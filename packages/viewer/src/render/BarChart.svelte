@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Stack } from '@arbitrary-ui/core/infer/bars';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { PointerTip, seriesFill, share } from './chart.svelte';
+	import { labelStride, PointerTip, seriesFill, share } from './chart.svelte';
 	import ChartTip from './ChartTip.svelte';
 	import './palette.css';
 
@@ -50,7 +50,7 @@
 	const every = $derived.by(() => {
 		if (!vertical) return 1;
 		if (!rowWidth || !widest) return Math.ceil(bars.length / 12);
-		return Math.max(1, Math.ceil((widest + 8) / (rowWidth / bars.length)));
+		return labelStride(rowWidth / bars.length, widest + 8);
 	});
 
 	const tip = new PointerTip<{ bar: number; series: number }>();

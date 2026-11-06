@@ -2,6 +2,10 @@
 export const share = (v: number, of: number) =>
 	of ? `${((v / of) * 100).toFixed(v / of < 0.1 ? 1 : 0)}%` : '—';
 
+/** Label every k-th slot, so labels `gap` pixels wide on slots `slot` pixels wide don't collide. */
+export const labelStride = (slot: number, gap: number) =>
+	Math.max(1, Math.ceil(gap / Math.max(slot, 0.001)));
+
 /** Palette slot by position; the last one is the neutral "Other" when the series fold into it. */
 export const seriesFill = (i: number, count: number, other: boolean) =>
 	other && i === count - 1 ? 'var(--cat-other)' : `var(--cat-${i + 1})`;

@@ -2,7 +2,7 @@
 	import IconX from '~icons/lucide/x';
 	import { niceStep, type Histogram } from '@arbitrary-ui/core/infer/table';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { PointerTip } from './chart.svelte';
+	import { labelStride, PointerTip } from './chart.svelte';
 	import ChartTip from './ChartTip.svelte';
 	import { countFormatter } from './context';
 
@@ -43,7 +43,7 @@
 	const bw = $derived(data.counts.length ? plotW / data.counts.length : 0);
 
 	/** Label only every k-th position so labels never collide (~70px each). */
-	const labelEvery = $derived(Math.max(1, Math.ceil(70 / Math.max(bw, 1))));
+	const labelEvery = $derived(labelStride(bw, 70));
 
 	/**
 	 * Discrete data labels each bar's value under its centre. Continuous data labels bin edges;

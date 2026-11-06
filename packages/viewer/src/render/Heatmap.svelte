@@ -3,7 +3,7 @@
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { scaleFill } from './scale';
-	import { PointerTip } from './chart.svelte';
+	import { labelStride, PointerTip } from './chart.svelte';
 	import ChartTip from './ChartTip.svelte';
 	import { settings } from './context';
 
@@ -52,13 +52,10 @@
 		);
 	});
 
-	/** Every k-th label so neighbours keep their distance. */
-	const every = (size: number, gap: number) =>
-		Math.max(1, Math.ceil(gap / Math.max(size, 0.001)));
 	const ticks = (count: number, k: number) =>
 		Array.from({ length: count }, (_, i) => i).filter((i) => i % k === 0);
-	const xTicks = $derived(ticks(grid[0].length, every(cw, 48)));
-	const yTicks = $derived(ticks(grid.length, every(ch, 16)));
+	const xTicks = $derived(ticks(grid[0].length, labelStride(cw, 48)));
+	const yTicks = $derived(ticks(grid.length, labelStride(ch, 16)));
 
 	const tip = new PointerTip<{ r: number; c: number }>();
 	const cellAt = (e: PointerEvent) => {
