@@ -5,7 +5,7 @@
  *   node scripts/check-wide-sort.ts            (dev server; URL=http://localhost:5320 for a build)
  */
 import { chromium } from 'playwright';
-import { APP_URL as URL, loadExample } from './lib/app.ts';
+import { APP_URL as URL, loadExample, painted } from './lib/app.ts';
 
 const browser = await chromium.launch();
 try {
@@ -24,12 +24,7 @@ try {
 			const sortButton = heading.getByRole('button').first();
 			const start = Date.now();
 			await sortButton.click();
-			await page.evaluate(
-				() =>
-					new Promise((r) =>
-						requestAnimationFrame(() => requestAnimationFrame(r))
-					)
-			);
+			await painted(page);
 			times.push(Date.now() - start);
 		}
 		const cells = await page.locator('.au-table td').count();

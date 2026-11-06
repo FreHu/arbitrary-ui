@@ -10,7 +10,12 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium, type Page } from 'playwright';
-import { APP_URL as URL, longTasks, trackLongTasks } from './lib/app.ts';
+import {
+	APP_URL as URL,
+	longTasks,
+	painted,
+	trackLongTasks
+} from './lib/app.ts';
 import { loadHugeOrders, repeatOrders } from './lib/huge-table.ts';
 
 const N = Number(process.argv[2] ?? 1_000_000);
@@ -20,11 +25,6 @@ const file = join(dir, `orders-${N}.json`);
 writeFileSync(file, JSON.stringify(repeatOrders(loadHugeOrders(), N)));
 const total = N.toLocaleString('en');
 
-const painted = (page: Page) =>
-	page.evaluate(
-		() =>
-			new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
-	);
 const longest = async (page: Page) =>
 	Math.round(Math.max(0, ...(await longTasks(page, { reset: true }))));
 

@@ -23,6 +23,13 @@ export async function loadExample(
 	await item.click();
 }
 
+/** Waits until what has changed is on screen: the frame after the next one has started. */
+export const painted = (page: Page) =>
+	page.evaluate(
+		() =>
+			new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+	);
+
 type LongTasks = { longTasks: number[] };
 
 /** Starts recording the page's long tasks (main-thread work over 50 ms) for `longTasks`. */

@@ -5,7 +5,7 @@
  *   node scripts/profile-wide-sort.ts          (URL=http://localhost:5320 for a build)
  */
 import { chromium } from 'playwright';
-import { APP_URL as URL, loadExample } from './lib/app.ts';
+import { APP_URL as URL, loadExample, painted } from './lib/app.ts';
 
 interface ProfileNode {
 	id: number;
@@ -29,10 +29,7 @@ try {
 	// a trace names it.
 	await browser.startTracing(page, { categories: ['devtools.timeline'] });
 	await button.click();
-	await page.evaluate(
-		() =>
-			new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
-	);
+	await painted(page);
 	const trace = JSON.parse((await browser.stopTracing()).toString()) as {
 		traceEvents: { name: string; dur?: number; ph: string }[];
 	};
@@ -59,10 +56,7 @@ try {
 	await cdp.send('Profiler.setSamplingInterval', { interval: 100 });
 	await cdp.send('Profiler.start');
 	await button.click();
-	await page.evaluate(
-		() =>
-			new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
-	);
+	await painted(page);
 	const { profile } = (await cdp.send('Profiler.stop')) as {
 		profile: {
 			nodes: ProfileNode[];
