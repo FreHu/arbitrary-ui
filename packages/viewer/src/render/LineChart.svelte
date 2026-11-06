@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Stack } from '@arbitrary-ui/core/infer/bars';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { seriesFill } from './chart.svelte';
+	import { percentScale, seriesFill } from './chart.svelte';
 	import ChartTip from './ChartTip.svelte';
 	import './palette.css';
 
@@ -18,13 +18,13 @@
 
 	const points = $derived(stack.bars);
 	const all = $derived(points.flatMap((p) => p.values));
-	const lo = $derived(Math.min(0, ...all));
-	const hi = $derived(Math.max(0, ...all));
-	const range = $derived(hi - lo || 1);
+	const { lo, hi, at } = $derived(
+		percentScale(Math.min(0, ...all), Math.max(0, ...all))
+	);
 	/** Position in percent of the plot: x by period, y by value from the bottom. */
 	const x = (i: number) =>
 		points.length > 1 ? (i / (points.length - 1)) * 100 : 50;
-	const y = (v: number) => 100 - ((v - lo) / range) * 100;
+	const y = (v: number) => 100 - at(v);
 	const line = (j: number) =>
 		points.map((p, i) => `${x(i)},${y(p.values[j] ?? 0)}`).join(' ');
 	const colour = (j: number) => seriesFill(j, stack.series.length, stack.other);

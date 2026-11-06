@@ -2,6 +2,20 @@
 export const share = (v: number, of: number) =>
 	of ? `${((v / of) * 100).toFixed(v / of < 0.1 ? 1 : 0)}%` : '—';
 
+/**
+ * A value axis from `lo` to `hi` in percent of the plot: `at` places a value, `span` sizes a
+ * length. An empty range counts as 1 wide.
+ */
+export function percentScale(lo: number, hi: number) {
+	const range = hi - lo || 1;
+	return {
+		lo,
+		hi,
+		at: (n: number) => ((n - lo) / range) * 100,
+		span: (n: number) => (n / range) * 100
+	};
+}
+
 /** Label every k-th slot, so labels `gap` pixels wide on slots `slot` pixels wide don't collide. */
 export const labelStride = (slot: number, gap: number) =>
 	Math.max(1, Math.ceil(gap / Math.max(slot, 0.001)));

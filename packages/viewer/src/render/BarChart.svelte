@@ -1,7 +1,13 @@
 <script lang="ts">
 	import type { Stack } from '@arbitrary-ui/core/infer/bars';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { labelStride, PointerTip, seriesFill, share } from './chart.svelte';
+	import {
+		labelStride,
+		percentScale,
+		PointerTip,
+		seriesFill,
+		share
+	} from './chart.svelte';
 	import ChartTip from './ChartTip.svelte';
 	import './palette.css';
 
@@ -25,10 +31,12 @@
 	const more = $derived(stack.bars.length - bars.length);
 	const stacked = $derived(stack.series.length > 1);
 
-	const lo = $derived(Math.min(0, ...bars.map((b) => b.total)));
-	const hi = $derived(Math.max(0, ...bars.map((b) => b.total)));
-	const range = $derived(hi - lo || 1);
-	const at = (n: number) => ((n - lo) / range) * 100;
+	const { lo, hi, at, span } = $derived(
+		percentScale(
+			Math.min(0, ...bars.map((b) => b.total)),
+			Math.max(0, ...bars.map((b) => b.total))
+		)
+	);
 
 	const fill = (j: number) => seriesFill(j, stack.series.length, stack.other);
 
@@ -111,7 +119,7 @@
 								? 'rounded-b'
 								: 'rounded-t'}"
 							style:bottom="{at(Math.min(0, b.total))}%"
-							style:height="{(Math.abs(b.total) / range) * 100}%"
+							style:height="{span(Math.abs(b.total))}%"
 						>
 							{@render segments(b, i)}
 						</div>
@@ -155,7 +163,7 @@
 							? 'rounded-l'
 							: 'rounded-r'}"
 						style:left="{at(Math.min(0, b.total))}%"
-						style:width="{(Math.abs(b.total) / range) * 100}%"
+						style:width="{span(Math.abs(b.total))}%"
 					>
 						{@render segments(b, i)}
 					</div>

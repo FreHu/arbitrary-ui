@@ -2,7 +2,7 @@
 	import { axis } from '@arbitrary-ui/core/infer/scatter';
 	import type { Spread } from '@arbitrary-ui/core/infer/spread';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { PointerTip } from './chart.svelte';
+	import { percentScale, PointerTip } from './chart.svelte';
 	import ChartTip from './ChartTip.svelte';
 	import { countFormatter } from './context';
 	import './palette.css';
@@ -38,10 +38,7 @@
 			Math.min(Math.max(...shown.map((g) => g.spread.max)), highs + pad)
 		)
 	);
-	const lo = $derived(scale.min);
-	const hi = $derived(scale.max);
-	const range = $derived(hi - lo || 1);
-	const at = (n: number) => ((n - lo) / range) * 100;
+	const { lo, hi, at } = $derived(percentScale(scale.min, scale.max));
 
 	/** Label, track, median. */
 	const GRID = 'minmax(0, max-content) minmax(8rem, 1fr) max-content';
