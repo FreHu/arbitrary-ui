@@ -3,7 +3,7 @@
 	import { t, useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { decodeBytes } from '@arbitrary-ui/core/input/decode';
 	import { followColorScheme } from '@arbitrary-ui/viewer/colorScheme';
-	import { withCapture, type Capture } from './capture';
+	import { isJson, MAX_BYTES, withCapture, type Capture } from './capture';
 	import CaptureBrowser from './CaptureBrowser.svelte';
 
 	/**
@@ -12,9 +12,6 @@
 	 * requests sent before its scripts ran), but only since DevTools opened.
 	 */
 	useLanguage(navigator.language);
-
-	const MAX_BYTES = 20 * 1024 * 1024;
-	const isJson = (type?: string) => /\bjson\b|\+json/i.test(type ?? '');
 
 	let page = $state<string>();
 	let captures = $state.raw<Capture[]>([]);

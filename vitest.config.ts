@@ -50,6 +50,7 @@ export default defineConfig({
 			node('examples', 'packages/examples'),
 			node('web', 'apps/web'),
 			node('vscode', 'apps/vscode'),
+			node('chrome', 'apps/chrome'),
 			browser('web-browser', 'apps/web')
 		]
 	}

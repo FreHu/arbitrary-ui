@@ -13,13 +13,21 @@ export interface Capture {
 	count: number;
 }
 
-/** How many captures a panel keeps, as relay.js does. */
+/** How many captures a panel keeps. relay.js keeps as many; capture.spec.ts checks it. */
 export const KEEP = 40;
+
+/** A response body longer than this isn't captured. hook.js has the same; capture.spec.ts checks it. */
+export const MAX_BYTES = 20 * 1024 * 1024;
+
+/** A content type with JSON in it: `application/json`, `application/problem+json`. */
+export const JSON_TYPE = /\bjson\b|\+json/i;
+export const isJson = (type?: string | null) => JSON_TYPE.test(type ?? '');
 
 /**
  * The list with one more response, newest last. A response the page loaded before, same
  * method, URL and body, moves to the end with its count raised instead of being listed twice:
- * pages poll. relay.js does the same in the page, in plain JavaScript.
+ * pages poll. relay.js does the same in the page, in plain JavaScript; capture.spec.ts runs
+ * both on the same responses.
  */
 export function withCapture(
 	list: Capture[],
