@@ -9,6 +9,8 @@
  * - syslog: RFC 3164 (`Oct 27 10:00:00 web1 sshd[42]: …`) and RFC 5424 (`<34>1 2026-…`).
  * - Plain lines: `2026-10-27 10:00:00,123 ERROR [main] c.e.App - message`, Java, Python, .NET.
  */
+import { isPlainObject } from './guards';
+
 export type LogFormat = 'json' | 'logfmt' | 'access' | 'syslog' | 'plain';
 
 export interface ParsedLog {
@@ -83,9 +85,7 @@ const json: LineReader = (line) => {
 	if (!t.startsWith('{')) return undefined;
 	try {
 		const v: unknown = JSON.parse(t);
-		return typeof v === 'object' && v !== null && !Array.isArray(v)
-			? (v as Record<string, unknown>)
-			: undefined;
+		return isPlainObject(v) ? v : undefined;
 	} catch {
 		return undefined;
 	}
