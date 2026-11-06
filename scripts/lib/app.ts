@@ -22,3 +22,29 @@ export async function loadExample(
 		await closed.first().click();
 	await item.click();
 }
+
+type LongTasks = { longTasks: number[] };
+
+/** Starts recording the page's long tasks (main-thread work over 50 ms) for `longTasks`. */
+export async function trackLongTasks(page: Page) {
+	await page.evaluate(() => {
+		const w = window as unknown as LongTasks;
+		w.longTasks = [];
+		new PerformanceObserver((l) =>
+			l.getEntries().forEach((e) => w.longTasks.push(e.duration))
+		).observe({ type: 'longtask', buffered: false });
+	});
+}
+
+/** The durations of the long tasks since `trackLongTasks`, or since the last `reset`. */
+export async function longTasks(
+	page: Page,
+	{ reset = false } = {}
+): Promise<number[]> {
+	return page.evaluate((reset) => {
+		const w = window as unknown as LongTasks;
+		const out = w.longTasks;
+		if (reset) w.longTasks = [];
+		return out;
+	}, reset);
+}

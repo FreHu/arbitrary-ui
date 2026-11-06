@@ -10,7 +10,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium, type Page } from 'playwright';
-import { APP_URL as URL } from './lib/app.ts';
+import { APP_URL as URL, longTasks, trackLongTasks } from './lib/app.ts';
 
 const N = Number(process.argv[2] ?? 1_000_000);
 const base = JSON.parse(
@@ -36,14 +36,8 @@ const painted = (page: Page) =>
 		() =>
 			new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
 	);
-async function longest(page: Page): Promise<number> {
-	return page.evaluate(() => {
-		const w = window as unknown as { longTasks: number[] };
-		const max = Math.max(0, ...w.longTasks);
-		w.longTasks = [];
-		return Math.round(max);
-	});
-}
+const longest = async (page: Page) =>
+	Math.round(Math.max(0, ...(await longTasks(page, { reset: true }))));
 
 const browser = await chromium.launch();
 try {
@@ -61,13 +55,7 @@ try {
 	};
 	await page.goto(URL);
 	await page.getByRole('heading', { name: 'Arbitrary UI' }).waitFor();
-	await page.evaluate(() => {
-		const w = window as unknown as { longTasks: number[] };
-		w.longTasks = [];
-		new PerformanceObserver((l) =>
-			l.getEntries().forEach((e) => w.longTasks.push(e.duration))
-		).observe({ type: 'longtask', buffered: false });
-	});
+	await trackLongTasks(page);
 	const report = async (name: string, ms: number) =>
 		console.log(
 			`${name.padEnd(30)} ${String(ms).padStart(7)} ms   longest freeze ${String(await longest(page)).padStart(6)} ms   heap ${await heap()} MB`

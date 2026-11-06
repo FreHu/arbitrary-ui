@@ -9,7 +9,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
-import { APP_URL as URL } from './lib/app.ts';
+import { APP_URL as URL, longTasks, trackLongTasks } from './lib/app.ts';
 import { csv } from './lib/text-formats.ts';
 
 const rows = JSON.parse(
@@ -42,13 +42,7 @@ try {
 			});
 			await page.goto(URL);
 			await page.getByRole('heading', { name: 'Arbitrary UI' }).waitFor();
-			await page.evaluate(() => {
-				const w = window as unknown as { longTasks: number[] };
-				w.longTasks = [];
-				new PerformanceObserver((l) =>
-					l.getEntries().forEach((e) => w.longTasks.push(e.duration))
-				).observe({ type: 'longtask', buffered: false });
-			});
+			await trackLongTasks(page);
 			const t0 = Date.now();
 			await page.locator('input[type=file]').first().setInputFiles(path);
 			await page
@@ -56,9 +50,7 @@ try {
 				.first()
 				.waitFor({ timeout: 60_000 });
 			const ms = Date.now() - t0;
-			const long = await page.evaluate(
-				() => (window as unknown as { longTasks: number[] }).longTasks
-			);
+			const long = await longTasks(page);
 			console.log(
 				`run ${run} ${kind.padEnd(4)} ${String(ms).padStart(6)} ms to the table · long tasks ${long.length}, longest ${Math.round(Math.max(0, ...long))} ms, total ${Math.round(long.reduce((a, b) => a + b, 0))} ms`
 			);
