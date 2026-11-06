@@ -6,8 +6,7 @@ import {
 	withLabels,
 	type Hints
 } from '@arbitrary-ui/core/infer/hints';
-import { parseJson } from '@arbitrary-ui/core/infer/json';
-import { schemaHints } from '@arbitrary-ui/core/infer/schema';
+import { schemaHintsOf } from '@arbitrary-ui/core/infer/schema';
 
 export function sidecarHints(beside: {
 	hints?: string;
@@ -20,16 +19,6 @@ export function sidecarHints(beside: {
 	const labels = labelsIn(beside.labels, beside.language);
 	return {
 		hints: labels ? withLabels(hints, labels.hints) : hints,
-		schemaHints: schemaOf(beside.schema)
+		schemaHints: schemaHintsOf(beside.schema)
 	};
-}
-
-/** Nothing from a schema that doesn't parse. */
-function schemaOf(text: string | undefined): Hints | undefined {
-	if (!text?.trim()) return undefined;
-	try {
-		return schemaHints(parseJson(text));
-	} catch {
-		return undefined;
-	}
 }

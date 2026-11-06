@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { resolveHint } from './hints';
-import { schemaHints } from './schema';
+import { schemaHints, schemaHintsOf } from './schema';
 
 const orders = {
 	type: 'array',
@@ -37,6 +37,15 @@ const orders = {
 		}
 	}
 };
+
+describe('schemaHintsOf', () => {
+	it('reads a schema file, and gives nothing for blank or broken text', () => {
+		expect(schemaHintsOf(JSON.stringify(orders))).toEqual(schemaHints(orders));
+		expect(schemaHintsOf(undefined)).toBeUndefined();
+		expect(schemaHintsOf('  \n')).toBeUndefined();
+		expect(schemaHintsOf('{"properties": ')).toBeUndefined();
+	});
+});
 
 describe('schemaHints', () => {
 	const hints = schemaHints(orders);

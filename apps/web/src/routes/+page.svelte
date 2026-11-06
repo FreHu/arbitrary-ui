@@ -46,8 +46,7 @@
 		labelsLanguage,
 		sidecarNames
 	} from '@arbitrary-ui/core/input/sidecar';
-	import { parseJson } from '@arbitrary-ui/core/infer/json';
-	import { schemaHints } from '@arbitrary-ui/core/infer/schema';
+	import { schemaHintsOf } from '@arbitrary-ui/core/infer/schema';
 	import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 	import { isSoundName } from '@arbitrary-ui/core/infer/audio';
 	import { pathAt, type TextFormat } from '@arbitrary-ui/core/infer/locate';
@@ -654,15 +653,8 @@
 	const shownHints = $derived(
 		labels ? withLabels(hints.hints, labels.hints) : hints.hints
 	);
-	/** What the data's JSON Schema says, under the hints; nothing from a schema that doesn't parse. */
-	const fromSchema = $derived.by(() => {
-		if (!schemaText.trim()) return undefined;
-		try {
-			return schemaHints(parseJson(schemaText));
-		} catch {
-			return undefined;
-		}
-	});
+	/** What the data's JSON Schema says, under the hints. */
+	const fromSchema = $derived(schemaHintsOf(schemaText));
 	/** Under the reader's hints: the schema's, and a YAML file's comments as descriptions. */
 	const underHints = $derived(
 		comments ? { ...comments, ...fromSchema } : fromSchema

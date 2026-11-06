@@ -1,6 +1,17 @@
 import { isPlainObject } from './guards';
 import type { Hint, Hints } from './hints';
+import { parseJson } from './json';
 import { columnKey } from './shape';
+
+/** `schemaHints` of a schema file's text; nothing from blank text or a schema that doesn't parse. */
+export function schemaHintsOf(text: string | undefined): Hints | undefined {
+	if (!text?.trim()) return undefined;
+	try {
+		return schemaHints(parseJson(text));
+	} catch {
+		return undefined;
+	}
+}
 
 /**
  * A JSON Schema read as hints: what it says for sure about each field, laid under the reader's
