@@ -20,6 +20,13 @@ describe('parseLog', () => {
 		);
 	});
 
+	it('a long JSON line parsed again still has its pino level named', () => {
+		const long = `{"level":30,"msg":"${'x'.repeat(20_000)}"}`;
+		const text = `${long}\n{"level":50,"msg":"db down"}\n`;
+		parseLog(text);
+		expect(parseLog(text)!.rows.map((r) => r.level)).toEqual(['info', 'error']);
+	});
+
 	it('logfmt: pairs, quoted values, numbers', () => {
 		const log = parseLog(
 			'time=2026-10-27T10:00:00Z level=info msg="request done" status=200 dur=12ms\n'

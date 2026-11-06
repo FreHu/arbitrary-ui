@@ -142,8 +142,11 @@ export function compactJson(
 	return `${open}\n${items.map((i) => indent + i).join(',\n')}\n${close}`;
 }
 
-/** Returns the parsed value if `s` is a JSON object or array encoded as a string. */
-export const parseJsonString = memoLong((s: string): unknown => {
+/**
+ * The parsed value if `s` is a JSON object or array encoded as a string; a new value each call,
+ * so the caller may change it.
+ */
+export function parseJsonStringFresh(s: string): unknown {
 	const t = s.trim();
 	if (t.length < 2) return undefined;
 	const first = t[0];
@@ -156,4 +159,10 @@ export const parseJsonString = memoLong((s: string): unknown => {
 	} catch {
 		return undefined;
 	}
-});
+}
+
+/**
+ * `parseJsonStringFresh`, remembered for long strings: callers of the same string share one
+ * value and must not change it.
+ */
+export const parseJsonString = memoLong(parseJsonStringFresh);

@@ -10,6 +10,7 @@
  * - Plain lines: `2026-10-27 10:00:00,123 ERROR [main] c.e.App - message`, Java, Python, .NET.
  */
 import { isPlainObject } from './guards';
+import { parseJsonStringFresh } from './json';
 
 export type LogFormat = 'json' | 'logfmt' | 'access' | 'syslog' | 'plain';
 
@@ -81,14 +82,8 @@ function splitLines(text: string) {
 }
 
 const json: LineReader = (line) => {
-	const t = line.trim();
-	if (!t.startsWith('{')) return undefined;
-	try {
-		const v: unknown = JSON.parse(t);
-		return isPlainObject(v) ? v : undefined;
-	} catch {
-		return undefined;
-	}
+	const v = parseJsonStringFresh(line);
+	return isPlainObject(v) ? v : undefined;
 };
 
 /** `key=value`, `key="quoted \" value"`, or a bare `key`, between spaces. */
