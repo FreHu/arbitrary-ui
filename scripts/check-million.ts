@@ -5,9 +5,9 @@
  *
  *   node --expose-gc scripts/check-million.ts [rows]      (default 1000000; needs `npm run examples`)
  */
-import { readFileSync } from 'node:fs';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { runnerImport } from 'vite';
+import { loadHugeOrders, repeatOrders } from './lib/huge-table.ts';
 
 const N = Number(process.argv[2] ?? 1_000_000);
 const load = async <T>(path: string) =>
@@ -42,17 +42,10 @@ function step<T>(name: string, run: () => T): T {
 	return out;
 }
 
-const base = JSON.parse(
-	readFileSync('packages/examples/src/01-tables/07-huge-table.json', 'utf8')
-) as Record<string, unknown>[];
-let text = step(`build ${N.toLocaleString('en')} rows as JSON`, () => {
-	const rows = Array.from({ length: N }, (_, i) => ({
-		...base[i % base.length],
-		id: 100_000 + i,
-		orderNumber: `ORD-${String(i).padStart(9, '0')}`
-	}));
-	return JSON.stringify(rows);
-});
+const base = loadHugeOrders();
+let text = step(`build ${N.toLocaleString('en')} rows as JSON`, () =>
+	JSON.stringify(repeatOrders(base, N))
+);
 console.log(`text: ${Math.round(text.length / 1e6)} MB`);
 
 const parsed = step('parseResponse (JSON.parse and framing)', () =>

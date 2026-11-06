@@ -5,16 +5,15 @@
  *
  *   node scripts/check-csv-load.ts            (dev server; URL=http://localhost:5320 for a build)
  */
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { APP_URL as URL, longTasks, trackLongTasks } from './lib/app.ts';
+import { loadHugeOrders } from './lib/huge-table.ts';
 import { csv } from './lib/text-formats.ts';
 
-const rows = JSON.parse(
-	readFileSync('packages/examples/src/01-tables/07-huge-table.json', 'utf8')
-) as Record<string, unknown>[];
+const rows = loadHugeOrders();
 const keys = Object.keys(rows[0]);
 const text = (v: unknown) => {
 	if (v == null) return '';

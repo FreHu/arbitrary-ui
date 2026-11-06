@@ -6,29 +6,18 @@
  *
  *   node scripts/check-million-app.ts [rows]      (dev server; default 1000000; `npm run examples` first)
  */
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium, type Page } from 'playwright';
 import { APP_URL as URL, longTasks, trackLongTasks } from './lib/app.ts';
+import { loadHugeOrders, repeatOrders } from './lib/huge-table.ts';
 
 const N = Number(process.argv[2] ?? 1_000_000);
-const base = JSON.parse(
-	readFileSync('packages/examples/src/01-tables/07-huge-table.json', 'utf8')
-) as Record<string, unknown>[];
 const dir = join(tmpdir(), 'arbitrary-ui-million');
 mkdirSync(dir, { recursive: true });
 const file = join(dir, `orders-${N}.json`);
-writeFileSync(
-	file,
-	JSON.stringify(
-		Array.from({ length: N }, (_, i) => ({
-			...base[i % base.length],
-			id: 100_000 + i,
-			orderNumber: `ORD-${String(i).padStart(9, '0')}`
-		}))
-	)
-);
+writeFileSync(file, JSON.stringify(repeatOrders(loadHugeOrders(), N)));
 const total = N.toLocaleString('en');
 
 const painted = (page: Page) =>
