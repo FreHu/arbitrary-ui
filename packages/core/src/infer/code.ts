@@ -1,0 +1,168 @@
+import { memoLong } from './memo';
+
+/**
+ * Code carried in a string (a theme's CSS, an email's HTML, a logged query) is minified more
+ * often than not. Recognised here, then laid out one declaration, tag or clause per line:
+ * readable, not a full formatter.
+ */
+export type CodeLang = 'css' | 'html' | 'xml' | 'sql';
+
+/** Shorter strings read fine as they are. */
+const MIN_LENGTH = 80;
+
+/**
+ * A selector and its body, both bounded: unbounded, a long run without a brace makes the regex
+ * retry from every position, and two million characters take minutes.
+ */
+const CSS_RULE = /[^{};]{1,300}\{([^{}]{0,2000})\}/g;
+const DECLARATION = /[a-z-]+\s*:/i;
+/**
+ * A rule opening the string with three declarations: one rule can run past what is read
+ * (a theme's thousands of custom properties), so its closing brace is never seen.
+ */
+const OPENING_RULE = /^[^{};]{1,300}\{(?:\s*[\w-]+\s*:[^;{}]{1,500};){3}/;
+/** Enough to recognise code by; the checks never read further. */
+const HEAD = 4000;
+const SQL_START =
+	/^\s*(select\b[\s\S]+\bfrom\b|with\s+\w+\s+as\s*\(|insert\s+into\b|update\s+\S+\s+set\b|delete\s+from\b|create\s+(or\s+replace\s+)?(table|view|index|function|procedure)\b|alter\s+table\b)/i;
+
+export const detectCode = memoLong((s: string): CodeLang | undefined => {
+	if (s.length < MIN_LENGTH) return undefined;
+	const t = s.slice(0, HEAD).trimStart();
+	if (/^<\?xml\b/i.test(t)) return 'xml';
+	if (t.startsWith('<') && /<\/[a-z][\w:-]*\s*>/i.test(t)) {
+		if (
+			/^<!doctype html|^<(html|head|body|div|span|p|table|a|style|script)\b/i.test(
+				t
+			)
+		)
+			return 'html';
+		// A namespaced root (`<soap:Envelope>`) is XML; other markup reads as HTML.
+		return /^<[a-z][\w-]*:[\w-]+/i.test(t) ? 'xml' : 'html';
+	}
+	if (SQL_START.test(t)) return 'sql';
+	if (!t.includes('{') || !t.includes(':')) return undefined;
+	if (OPENING_RULE.test(t)) return 'css';
+	// Two rules with declarations, or one with several: prose with a brace in it has neither.
+	let rules = 0;
+	let several = false;
+	for (const m of t.matchAll(CSS_RULE)) {
+		if (!DECLARATION.test(m[1])) continue;
+		rules++;
+		if (m[1].includes(';')) several = true;
+		if (rules >= 2) return 'css';
+	}
+	return rules === 1 && several ? 'css' : undefined;
+});
+
+export function formatCode(s: string, lang: CodeLang): string {
+	if (lang === 'css') return formatCss(s);
+	if (lang === 'sql') return formatSql(s);
+	return formatMarkup(s);
+}
+
+/** Splits outside quotes and comments, so `content: "a;b"` stays one declaration. */
+function formatCss(s: string): string {
+	const out: string[] = [];
+	let line = '';
+	let depth = 0;
+	const push = () => {
+		const l = line.replace(/\s+/g, ' ').trim();
+		if (l) out.push('  '.repeat(depth) + l);
+		line = '';
+	};
+	for (let i = 0; i < s.length; i++) {
+		const c = s[i];
+		if (c === '"' || c === "'") {
+			const end = s.indexOf(c, i + 1);
+			const stop = end < 0 ? s.length : end + 1;
+			line += s.slice(i, stop);
+			i = stop - 1;
+		} else if (c === '/' && s[i + 1] === '*') {
+			const end = s.indexOf('*/', i + 2);
+			const stop = end < 0 ? s.length : end + 2;
+			line += s.slice(i, stop);
+			i = stop - 1;
+		} else if (c === '{') {
+			line = `${line.trim()} {`;
+			push();
+			depth++;
+		} else if (c === '}') {
+			push();
+			depth = Math.max(0, depth - 1);
+			line = '}';
+			push();
+		} else if (c === ';') {
+			line += ';';
+			push();
+		} else if (c === '\n' || c === '\r' || c === '\t') {
+			line += ' ';
+		} else {
+			line += c;
+		}
+	}
+	push();
+	return out.join('\n');
+}
+
+const VOID = new Set([
+	'area',
+	'base',
+	'br',
+	'col',
+	'embed',
+	'hr',
+	'img',
+	'input',
+	'link',
+	'meta',
+	'source',
+	'track',
+	'wbr'
+]);
+
+/** One tag per line, nested tags indented; text between tags on its own line. */
+function formatMarkup(s: string): string {
+	const out: string[] = [];
+	let depth = 0;
+	for (const part of s.split(/(<[^>]*>)/)) {
+		const p = part.replace(/\s+/g, ' ').trim();
+		if (!p) continue;
+		const closing = /^<\//.test(p);
+		const tag = /^<([a-z][\w:-]*)/i.exec(p)?.[1]?.toLowerCase();
+		const opens =
+			!!tag
+			&& !closing
+			&& !p.endsWith('/>')
+			&& !VOID.has(tag)
+			&& !/^<[!?]/.test(p);
+		if (closing) depth = Math.max(0, depth - 1);
+		out.push('  '.repeat(depth) + p);
+		if (opens) depth++;
+	}
+	return out.join('\n');
+}
+
+const SQL_CLAUSE =
+	/\b(select|from|where|group by|order by|having|limit|offset|union( all)?|values|set|returning|(left |right |full |inner |cross |outer )*join|on conflict)\b/gi;
+
+/** A new line before each clause, outside quoted strings. */
+function formatSql(s: string): string {
+	const parts = s.split(/('(?:[^']|'')*'|"(?:[^"]|"")*")/);
+	return parts
+		.map((p, i) =>
+			i % 2 ? p : p.replace(/\s+/g, ' ').replace(SQL_CLAUSE, (m) => `\n${m}`)
+		)
+		.join('')
+		.split('\n')
+		.map((l) => l.trim())
+		.filter(Boolean)
+		.join('\n');
+}
+
+export const CODE_NAMES: Record<CodeLang, string> = {
+	css: 'CSS',
+	html: 'HTML',
+	xml: 'XML',
+	sql: 'SQL'
+};

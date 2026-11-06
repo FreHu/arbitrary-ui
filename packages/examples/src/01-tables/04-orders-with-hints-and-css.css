@@ -1,0 +1,14 @@
+.au-th {
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	font-size: 11px;
+}
+.au-td[data-key='amount'] {
+	font-weight: 600;
+}
+.au-row:nth-child(even) {
+	background: color-mix(in oklab, currentColor 4%, transparent);
+}
+.au-chip[data-value='cancelled'] {
+	text-decoration: line-through;
+}

@@ -1,0 +1,127 @@
+/**
+ * Loads build/extension into Chromium, opens a fake site that fetches JSON two ways (fetch and
+ * XHR), and checks each layer: the page still gets its data, the content script captured both
+ * responses, the side panel renders the list, and "Open in app" hands it to the dev server.
+ * Screenshot: .scratch/claude/extension-panel.png
+ *
+ * Run `npm run build:extension` first, then `node scripts/try-extension.ts`.
+ */
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import type { CaptureList } from '../apps/chrome/src/capture.ts';
+import { activeTabId, launchExtension } from './lib/extension.ts';
+
+const root = join(import.meta.dirname, '..');
+const SITE = 'https://shop.test';
+
+const orders = Array.from({ length: 30 }, (_, i) => ({
+	id: 1000 + i,
+	customer: ['Ann Novak', 'Bob Smith', 'Cleo Berg'][i % 3],
+	status: ['paid', 'pending', 'shipped'][i % 3],
+	amount: Math.round(((i * 37) % 500) * 100 + 99) / 100,
+	currency: 'EUR',
+	createdAt: new Date(Date.UTC(2026, 5, 1 + i)).toISOString()
+}));
+
+const page = `<!doctype html><title>Old shop admin</title><pre id="out">loading</pre><script>
+	fetch('/api/orders?page=1').then((r) => r.json()).then((d) => {
+		out.textContent = 'page got ' + d.items.length + ' orders';
+	});
+	const x = new XMLHttpRequest();
+	x.open('GET', '/api/me');
+	x.send();
+	// The same response again: the panel should list it once, as ×2.
+	setTimeout(() => fetch('/api/me'), 300);
+	// Gmail-style positional arrays, newest of all: listed, but not opened by itself.
+	setTimeout(() => fetch('/sync', { method: 'POST' }), 400);
+</script>`;
+
+const { ctx, worker, extId } = await launchExtension();
+await ctx.route(`${SITE}/**`, (route) => {
+	const url = new URL(route.request().url());
+	if (url.pathname === '/api/orders')
+		return route.fulfill({ json: { items: orders, total: 30, page: 1 } });
+	if (url.pathname === '/sync')
+		return route.fulfill({
+			json: [
+				null,
+				null,
+				[
+					'0000001792195129163',
+					[
+						[20, [88147817, [1]]],
+						[16, [88147817, [2]]]
+					]
+				]
+			]
+		});
+	if (url.pathname === '/api/me')
+		return route.fulfill({ json: { name: 'Frederik', role: 'admin' } });
+	return route.fulfill({ contentType: 'text/html', body: page });
+});
+
+const site = await ctx.newPage();
+await site.goto(`${SITE}/admin`);
+await site.waitForFunction(() =>
+	document.getElementById('out')?.textContent?.startsWith('page got')
+);
+console.log('page:', await site.locator('#out').textContent());
+await site.waitForTimeout(600); // the repeat request
+
+const tabId = await activeTabId(worker);
+const { captures } = await worker.evaluate(
+	(id) => chrome.tabs.sendMessage<CaptureList>(id, { type: 'list' }),
+	tabId
+);
+console.log(
+	'captured:',
+	captures.map((c) => `${c.method} ${c.url}`).join(', ')
+);
+
+const panel = await ctx.newPage();
+await panel.setViewportSize({ width: 420, height: 800 });
+await panel.goto(`chrome-extension://${extId}/sidepanel.html?tab=${tabId}`);
+await panel.waitForSelector('.au-root');
+console.log(
+	'panel list:',
+	(
+		await panel
+			.locator('[aria-label="Captured responses"] button')
+			.allInnerTexts()
+	).map((t) => t.replace(/\s+/g, ' '))
+);
+console.log('panel rows:', await panel.locator('.au-root tbody tr').count());
+
+// "Open raw" puts the captured text in a tab of its own.
+const [raw] = await Promise.all([
+	ctx.waitForEvent('page'),
+	panel.getByRole('button', { name: 'Open raw' }).click()
+]);
+await raw.waitForLoadState();
+const rawText = await raw.evaluate(() => document.body.innerText);
+console.log(
+	'raw tab:',
+	raw.url().startsWith('blob:') ? 'blob' : raw.url(),
+	JSON.parse(rawText.match(/\{[\s\S]*\}/)![0]).items.length,
+	'items'
+);
+// "Open in app" hands the response to the web app, tab to tab: the local dev server here.
+await panel
+	.getByRole('combobox', { name: 'Which app to open it in' })
+	.selectOption('local');
+const [app] = await Promise.all([
+	ctx.waitForEvent('page'),
+	panel.getByRole('button', { name: 'Open in app' }).click()
+]);
+await app.waitForSelector('.au-table tbody tr', { timeout: 30_000 });
+console.log(
+	'app tab:',
+	new URL(app.url()).host,
+	await app.locator('.au-table tbody tr').count(),
+	'rows'
+);
+mkdirSync(join(root, '.scratch', 'claude'), { recursive: true });
+await panel.screenshot({
+	path: join(root, '.scratch', 'claude', 'extension-panel.png')
+});
+await ctx.close();

@@ -1,0 +1,643 @@
+import { describe, expect, it } from 'vitest';
+import { humanizeKey, inSentence, keyLabel, keyWords } from './keys';
+import {
+	formatValue,
+	keyTooltip,
+	languageLabel,
+	parseJsonString,
+	toneOf
+} from './values';
+import { asTable, cols, EN_UTC, keysOf, labels, rowsOf } from './testing';
+import {
+	detectShape,
+	flattenLeaves,
+	KEY_COLUMN,
+	shapeFor,
+	summarize,
+	titleOf,
+	VALUE_COLUMN
+} from './shape';
+import {
+	aggregate,
+	commonFields,
+	differingCells,
+	filterRows,
+	GROUP_COUNT,
+	GROUP_ROWS,
+	groupAggKey,
+	groupRows,
+	histogram,
+	numericRange,
+	rangePosition,
+	sortRows,
+	toCsv
+} from './table';
+
+const fmt = (key: string | undefined, v: unknown, parent?: unknown) =>
+	formatValue(key, v, parent, EN_UTC);
+
+describe('keys', () => {
+	it.each([
+		['createdAt', ['created', 'at']],
+		['customer_id', ['customer', 'id']],
+		['HTTPStatus', ['http', 'status']],
+		['order-no', ['order', 'no']]
+	])('splits %s into words', (key, words) => {
+		expect(keyWords(key)).toEqual(words);
+	});
+	it.each([
+		['createdAt', 'Created At'],
+		['price_per_unit', 'Price per Unit'],
+		['ofTheMonth', 'Of the Month'],
+		['customer_id', 'Customer ID'],
+		['avatarUrl', 'Avatar URL']
+	])('humanizes %s as %s', (key, label) => {
+		expect(humanizeKey(key)).toBe(label);
+	});
+	it('lowercases a label mid-sentence, acronyms kept', () => {
+		expect(inSentence('Order Total (EUR)')).toBe('order total (EUR)');
+	});
+	it('labels, hint labels, or property names as written', () => {
+		expect(keyLabel('orderNumber', {})).toBe('Order Number');
+		expect(keyLabel('orderNumber', {}, 'Order #')).toBe('Order #');
+		expect(keyLabel('orderNumber', { keys: 'names' }, 'Order #')).toBe(
+			'orderNumber'
+		);
+	});
+});
+
+describe('empty values', () => {
+	it('null and "" read as written; a missing value as a dash', () => {
+		expect(formatValue('note', null).text).toBe('null');
+		expect(formatValue('note', '').text).toBe('""');
+		expect(formatValue('note', undefined).text).toBe('—');
+	});
+});
+
+describe('media fields', () => {
+	const en = { locale: 'en-US' };
+	it('bitrates read in bits per second units', () => {
+		expect(formatValue('bitrate', 32368, undefined, en).text).toBe('32.4 kb/s');
+		expect(formatValue('averageBitrate', 1_234_567, undefined, en).text).toBe(
+			'1.2 Mb/s'
+		);
+		expect(formatValue('bit_rate', 640, undefined, en).text).toBe('640 bit/s');
+	});
+	it('MIME types are one kind however long: not a chip when short and text when long', () => {
+		const short = formatValue('mimeType', 'video/mp4; codecs="avc1.640028"');
+		const long = formatValue(
+			'mimeType',
+			'video/mp4; codecs="avc1.42001E, mp4a.40.2"'
+		);
+		expect([short.kind, long.kind]).toEqual(['plain', 'plain']);
+		expect(formatValue('type', 'premium').kind).toBe('chip');
+	});
+	it('country and language codes are named in the tooltip, in the UI locale', () => {
+		const en = { locale: 'en-US' };
+		expect(formatValue('country', 'CZ', undefined, en)).toMatchObject({
+			kind: 'chip',
+			text: 'CZ',
+			title: 'Czechia'
+		});
+		expect(formatValue('countryCode', 'us', undefined, en)).toMatchObject({
+			kind: 'plain',
+			title: 'United States'
+		});
+		expect(
+			formatValue('country', 'CZ', undefined, { locale: 'cs-CZ' }).title
+		).toBe('Česko');
+		expect(formatValue('lang', 'pt-BR', undefined, en).title).toBe(
+			'Brazilian Portuguese'
+		);
+		expect(
+			formatValue('country', 'Czechia', undefined, en).title
+		).toBeUndefined();
+		expect(
+			formatValue('language', 'English', undefined, en).title
+		).toBeUndefined();
+	});
+});
+
+describe('formatValue numbers', () => {
+	it.each([
+		// Ids, years and coordinates stay raw.
+		['id', 1234567, '1234567'],
+		['customerId', 1234567, '1234567'],
+		['year', 2024, '2024'],
+		['lat', 50.0755381, '50.0755381'],
+		['amount', 1234.5, '1,234.50'],
+		['priceUsd', 10, '$10.00'],
+		['priceRon', 10, 'RON 10.00'],
+		// A currency code that is also a word isn't one.
+		['totalAll', 10, '10.00'],
+		// Counts are integers, not money.
+		['totalCount', 12000, '12,000'],
+		['discountPercent', 15, '15%'],
+		['conversionRate', 0.034, '3.4%'],
+		['exchangeRate', 0.04, '0.04'],
+		['sizeBytes', 1536, '1.5 KB'],
+		['durationMs', 1500, '1.5 s'],
+		// A unitless duration: whole numbers are milliseconds, fractions seconds.
+		['duration', 250, '250 ms'],
+		['duration', 0.273, '273 ms'],
+		['timeoutSeconds', 90, '1.5 min'],
+		['midi', 72, 'C5'],
+		['midi', 61, 'C♯4'],
+		['population', 1234567.891, '1,234,567.891'],
+		// Extreme magnitudes: scientific notation instead of 0 or 300 digits.
+		['tiny', 1e-12, '1E-12'],
+		['huge', 1.7976931348623157e308, '1.7977E308'],
+		['zero', 0, '0']
+	])('%s: %s reads as %s', (key, value, text) => {
+		expect(fmt(key, value).text).toBe(text);
+	});
+	it.each([
+		// Words ending in "id" aren't ids.
+		['paid', 1234.5, 'money'],
+		['valid', true, 'bool'],
+		['total', '99.9', 'money'],
+		['exchangeRate', 25.3, 'number'],
+		['fxRate', 0.9, 'number'],
+		['size', 10, 'number'],
+		['createdAt', 1700000000, 'date']
+	])('%s: %s is %s', (key, value, kind) => {
+		expect(fmt(key, value).kind).toBe(kind);
+	});
+	it('money takes a sibling currency', () => {
+		expect(fmt('amount', 1234.5, { currency: 'EUR' }).text).toBe('€1,234.50');
+	});
+	it('a pitch beside note timing reads as a note; epochs in s and ms agree', () => {
+		expect(formatValue('pitch', 60, { time: 0, duration: 1 }).text).toBe('C4');
+		expect(formatValue('key', 60, { name: 'x' }).text).toBe('60');
+		expect(fmt('createdAt', 1700000000000).text).toBe(
+			fmt('createdAt', 1700000000).text
+		);
+	});
+});
+
+describe('formatValue strings', () => {
+	it.each([
+		['x', '2024-03-05', 'Mar 5, 2024'],
+		['x', '2024-03-05T14:30:00Z', 'Mar 5, 2024, 2:30 PM']
+	])('%s: %s reads as %s', (key, value, text) => {
+		expect(fmt(key, value).text).toBe(text);
+	});
+	it.each([
+		['x', '2024-13-45', 'text'],
+		['homepage', 'https://example.com/a', 'url'],
+		['x', 'https://example.com/a.png', 'image'],
+		['avatar', 'https://example.com/u/1', 'image'],
+		['x', 'ann@example.com', 'email'],
+		['x', '#ff8800', 'color'],
+		['x', 'rgb(255, 136, 0)', 'color'],
+		['x', 'rgba(255,136,0,.5)', 'color'],
+		['x', 'hsl(32deg 100% 50% / 50%)', 'color'],
+		['x', 'oklch(0.75 0.18 60)', 'color'],
+		// A hash and digits is an order or ticket number, unless the key says colour.
+		['order', '#1201', 'text'],
+		['x', '#123', 'text'],
+		['background', '#111', 'color'],
+		['x', 'rgb(1, 2)', 'text'],
+		['x', 'lab(see notes)', 'text'],
+		['orderNumber', 'ORD-202600001', 'plain'],
+		['code', 'has spaces in it', 'text'],
+		['description', 'shipped', 'text']
+	])('%s: %s is %s', (key, value, kind) => {
+		expect(fmt(key, value).kind).toBe(kind);
+	});
+	it('a mailto link reads as its address', () => {
+		expect(fmt('contact', 'mailto:ann@example.com')).toMatchObject({
+			kind: 'email',
+			text: 'ann@example.com',
+			href: 'mailto:ann@example.com'
+		});
+	});
+	it('chips for status-like keys with semantic tone', () => {
+		const f = fmt('status', 'shipped');
+		expect(f.kind).toBe('chip');
+		expect(f.tone).toBe('good');
+		expect(toneOf('cancelled')).toBe('bad');
+		expect(toneOf('in-progress')).toBe('warn');
+		expect(toneOf('on hold')).toBe('warn');
+		expect(toneOf('On-Hold')).toBe('warn');
+		expect(typeof toneOf('on')).toBe('number');
+		expect(typeof toneOf('gold')).toBe('number');
+	});
+	it('json inside a string', () => {
+		const f = fmt('payload', '{"customer":{"id":7,"tier":"gold"}}');
+		expect(f.kind).toBe('json');
+		expect(f.parsed).toEqual({ customer: { id: 7, tier: 'gold' } });
+		expect(fmt('defaultValue', '[""]')).toMatchObject({
+			kind: 'plain',
+			text: '[""]'
+		});
+		expect(parseJsonString('[1, 2')).toBeUndefined();
+		expect(parseJsonString('"x"')).toBeUndefined();
+	});
+	it('tooltips only when they add something', () => {
+		expect(fmt('items', 42).title).toBeUndefined();
+		expect(fmt('city', 'Brno').title).toBeUndefined();
+		expect(fmt('amount', 1234.5).title).toBe('1234.5');
+		expect(fmt('homepage', 'https://example.com/a?b=1').title).toBe(
+			'https://example.com/a?b=1'
+		);
+		expect(keyTooltip('orderNumber', 'Order number')).toBeUndefined();
+		expect(keyTooltip('customer_id', 'Customer ID')).toBeUndefined();
+		expect(keyTooltip('items', 'Qty')).toBe('items');
+	});
+	it('null and booleans', () => {
+		expect(fmt('x', null).kind).toBe('null');
+		expect(fmt('x', false).text).toBe('No');
+	});
+	it('an object or list as text reads as a table cell shows it, never [object Object]', () => {
+		expect(fmt('customer', { name: 'Cleo Müller', city: 'Brno' }).text).toBe(
+			'Cleo Müller'
+		);
+		expect(fmt('tags', ['a', 'b']).text).toBe('2 items');
+	});
+});
+
+describe('detectShape', () => {
+	it('array of objects is a table with union columns', () => {
+		const s = asTable(detectShape([{ a: 1 }, { a: 2, b: 3 }]));
+		expect(s.columns).toEqual(['a', 'b']);
+	});
+	it('one row, or a few rows of one field, are a list', () => {
+		expect(detectShape([{ a: 1, b: 2 }]).kind).toBe('list');
+		expect(detectShape([{ a: 1 }, { a: 2 }]).kind).toBe('list');
+		expect(
+			detectShape(Array.from({ length: 6 }, (_, i) => ({ a: i }))).kind
+		).toBe('table');
+		expect(
+			detectShape([
+				{ a: 1, b: 1 },
+				{ a: 2, b: 2 }
+			]).kind
+		).toBe('table');
+	});
+	it('disjoint objects are a list, not a sparse table', () => {
+		const s = detectShape([{ a: 1 }, { b: 1 }, { c: 1 }, { d: 1 }, { e: 1 }]);
+		expect(s.kind).toBe('list');
+	});
+	it('short strings are chips, long primitive arrays a table', () => {
+		expect(detectShape(['a', 'b']).kind).toBe('chips');
+		const many = Array.from({ length: 50 }, (_, i) => `item ${i}`);
+		expect(asTable(detectShape(many)).columns).toEqual([VALUE_COLUMN]);
+		expect(detectShape([1, 'x', null]).kind).toBe('list');
+	});
+	it('many objects sharing a core of fields are a table, rare extras or not; a shared key path moves to the heading', () => {
+		const lock = Object.fromEntries(
+			Array.from({ length: 12 }, (_, i) => [
+				`node_modules/pkg-${i}`,
+				{
+					version: '1.0.0',
+					license: 'MIT',
+					...(i === 0 && { cpu: ['x64'], os: ['linux'], bin: {}, funding: {} })
+				}
+			])
+		);
+		const t = asTable(detectShape({ '': { name: 'root' }, ...lock }));
+		expect(t.rows[1].cells[KEY_COLUMN]).toBe('pkg-0');
+		expect(t.rows[1].key).toBe('node_modules/pkg-0');
+		expect(t.labels).toEqual({ [KEY_COLUMN]: 'Key: node_modules/…' });
+	});
+	it('names pinned to versions are a table of name and version; a few stay fields', () => {
+		const deps = asTable(
+			detectShape({ svelte: '^5.0.0', vite: '8.3.4', 'd3-force': '~3.0' })
+		);
+		expect(deps.columns).toEqual(['name', 'version']);
+		expect(deps.rows[2].cells).toEqual({ name: 'd3-force', version: '~3.0' });
+		expect(detectShape({ node: '>=18', npm: '>=9' }).kind).toBe('object');
+		expect(
+			detectShape({ dev: 'vite dev', build: 'vite build', test: 'vitest' }).kind
+		).toBe('object');
+	});
+	it('header-row matrix', () => {
+		const s = asTable(
+			detectShape([
+				['name', 'age'],
+				['Ann', 3],
+				['Bob', 4]
+			])
+		);
+		expect(s.rows[1].cells).toEqual({ name: 'Bob', age: 4 });
+	});
+	it('dictionary of similar objects is a keyed table', () => {
+		const s = asTable(
+			detectShape({ u1: { n: 1 }, u2: { n: 2 }, u3: { n: 3, m: 1 } })
+		);
+		expect(s.columns).toEqual([KEY_COLUMN, 'n', 'm']);
+		expect(s.rows[0].cells[KEY_COLUMN]).toBe('u1');
+	});
+	it('ordinary object and empties', () => {
+		expect(detectShape({ a: 1, b: { c: 2 } }).kind).toBe('object');
+		expect(detectShape([])).toEqual({ kind: 'empty', of: 'array' });
+		expect(detectShape({})).toEqual({ kind: 'empty', of: 'object' });
+	});
+});
+
+describe('pivot', () => {
+	const bundle = {
+		en: { common: { save: 'Save', cancel: 'Cancel' }, nav: { home: 'Home' } },
+		fr: { common: { save: 'Enregistrer' }, nav: { home: 'Accueil' } },
+		de: { common: { save: 'Speichern' }, extra: 'Nur deutsch' }
+	};
+	it('locale-keyed objects pivot to one row per key path, one column per language', () => {
+		const s = asTable(detectShape(bundle));
+		expect(s.pivot).toBe('missing');
+		expect(s.columns).toEqual([KEY_COLUMN, 'en', 'fr', 'de']);
+		expect(keysOf(s.rows)).toEqual([
+			'common.save',
+			'common.cancel',
+			'nav.home',
+			'extra'
+		]);
+		expect(s.rows[1].cells).toEqual({
+			[KEY_COLUMN]: 'common.cancel',
+			en: 'Cancel'
+		});
+		expect(s.rows[3].cells.de).toBe('Nur deutsch');
+	});
+	it('only locale-like keys pivot automatically; view: pivot forces it', () => {
+		const users = {
+			u1: { name: 'A', age: 1 },
+			u2: { name: 'B', age: 2 },
+			u3: { name: 'C', age: 3 }
+		};
+		expect(detectShape(users)).not.toHaveProperty('pivot');
+		expect(shapeFor(users, undefined, 'pivot')).toMatchObject({
+			pivot: 'differs'
+		});
+		expect(
+			detectShape({ 'pt-BR': { a: 'x' }, zh_Hant: { a: 'y' } })
+		).toMatchObject({
+			pivot: 'missing'
+		});
+		expect(detectShape({ en: { a: 'x' } })).not.toHaveProperty('pivot');
+		const perLocaleRecords = {
+			'cs-CZ': { language: 'Czech', speakers: 10700000, rtl: false },
+			'de-DE': { language: 'German', speakers: 95000000, rtl: false },
+			'pl-PL': { language: 'Polish', speakers: 40000000, rtl: false }
+		};
+		expect(detectShape(perLocaleRecords)).not.toHaveProperty('pivot');
+	});
+	it('translation keys are any language tag, and only language tags', () => {
+		const longTags = {
+			'zh-Hant-TW': { hello: '你好' },
+			'es-419': { hello: 'Hola' },
+			'sr-Latn-RS': { hello: 'Zdravo' }
+		};
+		expect(detectShape(longTags)).toHaveProperty('pivot', 'missing');
+		const services = {
+			api: { url: 'https://api.example.com' },
+			web: { url: 'https://example.com' }
+		};
+		expect(detectShape(services)).not.toHaveProperty('pivot', 'missing');
+	});
+	it('language columns are named in the UI locale', () => {
+		expect(languageLabel('fr', 'en-US')).toBe('French (fr)');
+		expect(languageLabel('pt-BR', 'en-US')).toBe(
+			'Brazilian Portuguese (pt-BR)'
+		);
+		expect(languageLabel('fr', 'cs-CZ')).toBe('francouzština (fr)');
+		expect(languageLabel('xx', 'en-US')).toBe('xx');
+	});
+	it('environment names pivot automatically', () => {
+		const s = detectShape({
+			dev: { pool: 5 },
+			staging: { pool: 20 },
+			prod: { pool: 20 }
+		});
+		expect(s).toMatchObject({ pivot: 'differs' });
+		expect(detectShape({ dev: { a: 1 }, alice: { a: 2 } })).not.toHaveProperty(
+			'pivot'
+		);
+	});
+	it('differingCells flags the cells that disagree with the majority', () => {
+		const cols = ['dev', 'staging', 'prod'];
+		const row = (cells: Record<string, unknown>) => ({ key: 'k', cells });
+		expect(
+			differingCells(row({ dev: 5, staging: 20, prod: 20 }), cols)
+		).toEqual(new Set(['dev']));
+		expect(differingCells(row({ dev: 1, staging: 1, prod: 1 }), cols)).toEqual(
+			new Set()
+		);
+		expect(differingCells(row({ dev: 1, staging: 2, prod: 3 }), cols)).toEqual(
+			new Set(cols)
+		);
+		expect(differingCells(row({ dev: true, staging: true }), cols)).toEqual(
+			new Set(['prod'])
+		);
+		expect(
+			differingCells(row({ dev: [1, 2], staging: [1, 2], prod: [1, 2] }), cols)
+				.size
+		).toBe(0);
+		expect(differingCells(row({ a: 1, b: 2 }), ['a', 'b'])).toEqual(
+			new Set(['a', 'b'])
+		);
+	});
+	it('flattenLeaves keeps arrays and empty objects as values', () => {
+		expect([...flattenLeaves({ a: { b: 1, c: [1] }, d: {} })]).toEqual([
+			['a.b', 1],
+			['a.c', [1]],
+			['d', {}]
+		]);
+	});
+});
+
+describe('summarize', () => {
+	// By the title field, else the first short values: three at most, about 40 characters.
+	it.each([
+		[{ id: 7, name: 'Cleo', tier: 'gold' }, 'Cleo'],
+		// One or two plain values keep their keys, unless a key names the object.
+		[{ method: 'card', amount: 5 }, 'method: card, amount: 5'],
+		[{ type: 'string', format: 'uri' }, 'type: string, format: uri'],
+		[{ brand: 'visa', last4: '8735', note: 'x' }, 'visa · 8735 · x'],
+		[
+			{ street: '14 Main St', city: 'Prague', country: 'CZ' },
+			'14 Main St · Prague · CZ'
+		],
+		[{ a: 'one', b: 'two', c: 'three', d: 'four' }, 'one · two · three'],
+		// A dependency list: who, not which version, even when there is one.
+		[{ tinyexec: '^1.0.1' }, 'tinyexec'],
+		[
+			{ tinyexec: '^1.0.1', keyv: '^5.6.0', semver: '7.8.5', ms: '2.1.3' },
+			'tinyexec, keyv, semver +1'
+		],
+		[
+			{
+				street: 'Wenceslas Square 1',
+				city: 'Prague 1 Old Town',
+				country: 'CZ'
+			},
+			'Wenceslas Square 1 · Prague 1 Old Town'
+		],
+		[{ name: 'x'.repeat(80), b: 1 }, '1'],
+		// A one-field level reads as what it holds, as sections fold such levels.
+		[{ nested: { a: 1 } }, 'a: 1'],
+		[{ type: 'string' }, 'type: string'],
+		[{ a: { b: 1 }, c: { d: 2 } }, '{…}'],
+		[[1, 2], '2 items'],
+		['{"title":"In a string"}', 'In a string']
+	])('summarizes %j as %s', (value, expected) => {
+		expect(summarize(value)).toBe(expected);
+	});
+	// Ranked by what the field's name means, not a fixed list.
+	it.each([
+		[{ id: 100000, orderNumber: 'ORD-1', status: 'paid' }, 'ORD-1'],
+		[{ customerId: 7, productName: 'Lamp' }, 'Lamp'],
+		[{ id: 7, displayName: 'Cleo', email: 'c@x.io' }, 'Cleo'],
+		[{ id: 'evt_1', type: 'login' }, 'evt_1'],
+		[{ method: 'card', amount: 5 }, 'card'],
+		[{ amount: 5, currency: 'EUR' }, undefined]
+	])('titles %j with %s', (value, expected) => {
+		expect(titleOf(value)).toBe(expected);
+	});
+	it('a title hint field wins when it holds a value', () => {
+		expect(titleOf({ name: 'Cleo', tier: 'gold' }, 'tier')).toBe('gold');
+		expect(titleOf({ name: 'Cleo', tier: null }, 'tier')).toBe('Cleo');
+	});
+});
+
+describe('table ops', () => {
+	const rows = rowsOf([
+		{ name: 'beta', n: 10, s: 'paid' },
+		{ name: 'Alpha', n: 2, s: null },
+		{ name: 'alpha 10', n: null, s: 'open' },
+		{ name: 'alpha 9', n: 1000, s: 'paid' }
+	]);
+	it.each([
+		['n', 'asc', [1, 0, 3, 2]],
+		['n', 'desc', [3, 0, 1, 2]],
+		['name', 'asc', [1, 3, 2, 0]]
+	] as const)(
+		'sorts by %s %s: numerically, naturally, empties last',
+		(col, dir, expected) => {
+			expect(keysOf(sortRows(rows, col, dir))).toEqual(expected);
+		}
+	);
+	it('keeps equal values in their order both ways; a column of numbers and text sorts as before', () => {
+		const ties = rowsOf([{ n: 2 }, { n: 1 }, { n: 2 }, { n: null }, { n: 1 }]);
+		expect(keysOf(sortRows(ties, 'n', 'asc'))).toEqual([1, 4, 0, 2, 3]);
+		expect(keysOf(sortRows(ties, 'n', 'desc'))).toEqual([0, 2, 1, 4, 3]);
+		const mixed = rowsOf([{ v: 'b' }, { v: 10 }, { v: 'a' }, { v: 9 }]);
+		expect(keysOf(sortRows(mixed, 'v', 'asc'))).toEqual([3, 1, 2, 0]);
+	});
+	it('filters by raw and formatted text, tokens ANDed', () => {
+		expect(keysOf(filterRows(rows, ['name', 'n', 's'], 'alpha paid'))).toEqual([
+			3
+		]);
+		expect(keysOf(filterRows(rows, ['n'], '1,000'))).toEqual([3]);
+		expect(filterRows(rows, ['name'], '').length).toBe(4);
+	});
+	it('finds text whatever its accents and case, both ways', () => {
+		const people = [
+			{ key: 0, cells: { name: 'Žofie Dvořáková' } },
+			{ key: 1, cells: { name: 'Zofie Dvorakova' } },
+			{ key: 2, cells: { name: 'Jürgen Straße' } }
+		];
+		expect(keysOf(filterRows(people, ['name'], 'zofie dvorak'))).toEqual([
+			0, 1
+		]);
+		expect(keysOf(filterRows(people, ['name'], 'ŽOFIE'))).toEqual([0, 1]);
+		expect(keysOf(filterRows(people, ['name'], 'jurgen strasse'))).toEqual([2]);
+	});
+	it('numeric range and position for colour scales', () => {
+		const range = numericRange(rows, 'n');
+		expect(range).toEqual({ min: 2, max: 1000 });
+		expect(rangePosition(2, range)).toBe(0);
+		expect(rangePosition(1000, range)).toBe(1);
+		expect(rangePosition(null, range)).toBeUndefined();
+		expect(numericRange(rows, 'name')).toBeUndefined();
+		expect(rangePosition(7, { min: 7, max: 7 })).toBe(0.5);
+	});
+	it.each([
+		['n', 'count', 3],
+		['n', 'sum', 1012],
+		['n', 'min', 2],
+		['n', 'max', 1000],
+		['s', 'distinct', 2],
+		['name', 'min', 'Alpha'],
+		['name', 'sum', undefined]
+	] as const)(
+		'aggregates %s by %s, ignoring empties, min/max in sort order',
+		(col, op, expected) => {
+			expect(aggregate(rows, col, op)).toBe(expected);
+		}
+	);
+	it('sums drop float noise, as a summed list does', () => {
+		const prices = rowsOf([{ p: 0.1 }, { p: 0.2 }]);
+		expect(aggregate(prices, 'p', 'sum')).toBe(0.3);
+	});
+	it('aggregates: averages, no rows, dates', () => {
+		expect(aggregate(rows, 'n', 'avg')).toBeCloseTo(337.33, 2);
+		expect(aggregate([], 'n', 'max')).toBeUndefined();
+		const dates = rowsOf([{ d: '2026-03-01' }, { d: '2025-12-24' }]);
+		expect(aggregate(dates, 'd', 'min')).toBe('2025-12-24');
+	});
+	it('groups rows by value, largest first, with aggregates', () => {
+		const g = groupRows(rows, 's', [
+			['n', 'sum'],
+			['name', 'count']
+		]);
+		expect(g.columns).toEqual([
+			's',
+			GROUP_COUNT,
+			'n',
+			groupAggKey('count', 'name'),
+			GROUP_ROWS
+		]);
+		expect(
+			g.rows.map((r) => [r.cells.s, r.cells[GROUP_COUNT], r.cells.n])
+		).toEqual([
+			['paid', 2, 1010],
+			[null, 1, 2],
+			['open', 1, null]
+		]);
+		expect((g.rows[0].cells[GROUP_ROWS] as unknown[]).length).toBe(2);
+		expect(new Set(keysOf(g.rows)).size).toBe(3);
+	});
+	it('histogram uses round edges and counts every value once', () => {
+		const values = Array.from({ length: 100 }, (_, i) => i * 1.37);
+		const h = histogram(values)!;
+		expect(h.counts.reduce((a, b) => a + b, 0)).toBe(100);
+		expect(h.edges[0]).toBeLessThanOrEqual(0);
+		expect(h.edges.at(-1)!).toBeGreaterThanOrEqual(99 * 1.37);
+		const step = h.edges[1] - h.edges[0];
+		expect([1, 2, 5, 10, 20, 50].includes(step)).toBe(true);
+		expect(h.counts.length).toBeGreaterThanOrEqual(5);
+	});
+	it('histogram edge cases', () => {
+		expect(histogram([])).toBeUndefined();
+		expect(histogram([NaN, Infinity])).toBeUndefined();
+		expect(histogram([7, 7, 7])).toEqual({
+			edges: [7, 8],
+			counts: [3],
+			discrete: true
+		});
+		const ints = histogram([1, 2, 3, 4, 5, 6])!;
+		expect(ints.edges[1] - ints.edges[0]).toBeGreaterThanOrEqual(1);
+		expect(ints.discrete).toBe(true);
+		expect(histogram([0.5, 1.5, 2.5, 3.5, 9.9])!.discrete).toBe(false);
+		expect(ints.counts.reduce((a, b) => a + b, 0)).toBe(6);
+		const neg = histogram([-5, -1, 0, 3])!;
+		expect(neg.edges[0]).toBeLessThanOrEqual(-5);
+		expect(neg.counts.reduce((a, b) => a + b, 0)).toBe(4);
+	});
+	it('commonFields keeps only values shared by every row', () => {
+		const r = [
+			{ key: 0, cells: { currency: 'EUR', a: 1, o: {} } },
+			{ key: 1, cells: { currency: 'EUR', a: 2, o: {} } }
+		];
+		expect(commonFields(r)).toEqual({ currency: 'EUR' });
+		expect(
+			commonFields([...r, { key: 2, cells: { currency: 'USD', a: 1 } }])
+		).toEqual({});
+	});
+	it('exports CSV with quoting and JSON for nested values', () => {
+		const csv = toCsv(cols('a', 'b'), labels('A', 'B'), [
+			{ key: 0, cells: { a: 'x,"y"', b: { c: 1 } } }
+		]);
+		expect(csv).toBe('A,B\r\n"x,""y""","{""c"":1}"\r\n');
+	});
+});

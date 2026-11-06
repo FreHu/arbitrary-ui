@@ -1,0 +1,24 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`colour scales > profit diverges red below zero and blue above; visits get bars 1`] = `
+{
+  "profit": [
+    "linear-gradient(color-mix(in oklab, var(--scale-pos) 28.7%, transparent), color-mix(in oklab, var(--scale-pos) 28.7%, transparent))",
+    "linear-gradient(color-mix(in oklab, var(--scale-neg) 8.1%, transparent), color-mix(in oklab, var(--scale-neg) 8.1%, transparent))",
+    "linear-gradient(color-mix(in oklab, var(--scale-pos) 1.9%, transparent), color-mix(in oklab, var(--scale-pos) 1.9%, transparent))",
+    "linear-gradient(color-mix(in oklab, var(--scale-neg) 35.9%, transparent), color-mix(in oklab, var(--scale-neg) 35.9%, transparent))",
+    "linear-gradient(color-mix(in oklab, var(--scale-pos) 0.0%, transparent), color-mix(in oklab, var(--scale-pos) 0.0%, transparent))",
+    "linear-gradient(color-mix(in oklab, var(--scale-pos) 15.3%, transparent), color-mix(in oklab, var(--scale-pos) 15.3%, transparent))",
+    "linear-gradient(color-mix(in oklab, var(--scale-pos) 55.0%, transparent), color-mix(in oklab, var(--scale-pos) 55.0%, transparent))",
+  ],
+  "visits": [
+    "linear-gradient(to right, color-mix(in oklab, var(--scale-pos) 30%, transparent) 16.7%, transparent 0)",
+    "linear-gradient(to right, color-mix(in oklab, var(--scale-pos) 30%, transparent) 66.7%, transparent 0)",
+    "linear-gradient(to right, color-mix(in oklab, var(--scale-pos) 30%, transparent) 41.7%, transparent 0)",
+    "linear-gradient(to right, color-mix(in oklab, var(--scale-pos) 30%, transparent) 8.3%, transparent 0)",
+    "linear-gradient(to right, color-mix(in oklab, var(--scale-pos) 30%, transparent) 100.0%, transparent 0)",
+    "linear-gradient(to right, color-mix(in oklab, var(--scale-pos) 30%, transparent) 55.0%, transparent 0)",
+    "linear-gradient(to right, color-mix(in oklab, var(--scale-pos) 30%, transparent) 30.0%, transparent 0)",
+  ],
+}
+`;

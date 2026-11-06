@@ -1,0 +1,136 @@
+import { describe, expect, it } from 'vitest';
+import { parseResponse } from './wire';
+
+describe('parseResponse', () => {
+	it('bare JSON as is', () => {
+		expect(parseResponse('{"a":1}')).toEqual({ value: { a: 1 } });
+	});
+	const chunk = (s: string) =>
+		`${new TextEncoder().encode(s).length.toString(16)}\r\n${s}\r\n`;
+
+	it('HTTP chunked encoding left in the body (Reddit Matrix sync)', () => {
+		const json = `{"next_batch":"${'s'.repeat(400)}","note":"žluťoučký"}`;
+		const r = parseResponse(chunk(json));
+		expect(r.value).toMatchObject({ note: 'žluťoučký' });
+		expect(r.framing).toBe('in HTTP chunks');
+	});
+	it('a value split across chunks, sizes with hex letters, a final 0', () => {
+		const json = `{"items":[${'1,'.repeat(300)}2]}`;
+		const body = `${chunk(json.slice(0, 250)) + chunk(json.slice(250))}0\r\n\r\n`;
+		expect(body).toMatch(/^fa\r\n/);
+		expect(
+			(parseResponse(body).value as { items: number[] }).items
+		).toHaveLength(301);
+	});
+	it('a size line that does not match its chunk: the size is dropped', () => {
+		const r = parseResponse('375\n{"next_batch":"s1","rooms":{}}\n');
+		expect(r.value).toEqual({ next_batch: 's1', rooms: {} });
+		expect(r.framing).toBe('size-prefixed chunks');
+	});
+	it('guarded and chunked (Google batchexecute)', () => {
+		const r = parseResponse(
+			`)]}'\n\n24\n[["wrb.fr","x",null]]\n8\n[["di",9]]\n`
+		);
+		expect(r.value).toEqual([[['wrb.fr', 'x', null]], [['di', 9]]]);
+		expect(r.framing).toBe(`after )]}', size-prefixed chunks`);
+	});
+	it('guards alone', () => {
+		expect(parseResponse(`)]}'\n{"a":1}`).value).toEqual({ a: 1 });
+		expect(parseResponse('for (;;);{"a":1}').value).toEqual({ a: 1 });
+		expect(parseResponse('while(1);[1]').value).toEqual([1]);
+	});
+	it('one value per line', () => {
+		const r = parseResponse('{"n":1}\n{"n":2}\n');
+		expect(r.value).toEqual([{ n: 1 }, { n: 2 }]);
+		expect(r.framing).toBe('one value per line');
+	});
+	it('still rejects what is not JSON', () => {
+		expect(() => parseResponse('<html>\n<body>')).toThrow();
+		expect(() => parseResponse('{"a":')).toThrow();
+	});
+});
+
+describe('logs', () => {
+	it('syslog reads as a log, not as YAML mappings; JSON lines survive a banner line', () => {
+		const sys = parseResponse(
+			'Oct 27 10:00:00 web1 sshd[4242]: Accepted publickey\nOct 27 10:00:03 web1 CRON[4300]: (root) CMD\n'
+		);
+		expect(sys.log).toBe('syslog');
+		expect((sys.value as unknown[]).length).toBe(2);
+		const json = parseResponse('booting\n{"msg":"a"}\n{"msg":"b"}\n');
+		expect(json).toMatchObject({
+			log: 'json',
+			value: [{ message: 'booting' }, { msg: 'a' }, { msg: 'b' }]
+		});
+	});
+	it('pure JSON lines read as a log too: pino’s numeric levels named', () => {
+		const r = parseResponse(
+			'{"level":30,"msg":"up"}\n{"level":50,"msg":"down"}\n'
+		);
+		expect(r).toMatchObject({
+			framing: 'one value per line',
+			log: 'json',
+			value: [
+				{ level: 'info', msg: 'up' },
+				{ level: 'error', msg: 'down' }
+			]
+		});
+	});
+});
+
+describe('CSV and TSV', () => {
+	it('pasted rows with a header read as a table, before YAML could take them for a mapping', () => {
+		expect(parseResponse('id,title\n1,Ann: CEO\n2,Bob: CTO\n')).toEqual({
+			value: [
+				{ id: 1, title: 'Ann: CEO' },
+				{ id: 2, title: 'Bob: CTO' }
+			],
+			csv: ','
+		});
+		expect(parseResponse('a\tb\n1\t2').csv).toBe('\t');
+	});
+});
+
+describe('YAML', () => {
+	it('an object or list reads as YAML', () => {
+		expect(
+			parseResponse('# app\nname: web\nports:\n  - 80\n  - 443\n')
+		).toEqual({
+			value: { name: 'web', ports: [80, 443] },
+			yaml: true,
+			// Right above the key, with no blank line between, a comment describes it.
+			comments: { '$.name': { description: 'app' } }
+		});
+	});
+	it('core schema: dates and yes stay strings, 01234 is 1234; big integers stay exact', () => {
+		expect(
+			parseResponse(
+				'when: 2024-05-01\nok: yes\nzip: 01234\nid: 12345678901234567890\nn: 42\n'
+			).value
+		).toEqual({
+			when: '2024-05-01',
+			ok: 'yes',
+			zip: 1234,
+			id: 12345678901234567890n,
+			n: 42
+		});
+	});
+	it('several documents become a list', () => {
+		expect(parseResponse('kind: A\n---\nkind: B\n').value).toEqual([
+			{ kind: 'A' },
+			{ kind: 'B' }
+		]);
+	});
+	it('half-typed JSON stays a JSON error instead of passing as YAML', () => {
+		expect(() => parseResponse('{"a": }')).toThrow(/JSON/);
+		expect(() => parseResponse('[1, 2')).toThrow(/JSON/);
+	});
+	it('broken YAML reports where', () => {
+		expect(() => parseResponse('a: 1\n  b: 2\n')).toThrow(
+			/at line 1, column 4/
+		);
+	});
+	it('a lone word is neither', () => {
+		expect(() => parseResponse('hello')).toThrow(/JSON/);
+	});
+});

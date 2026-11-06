@@ -1,0 +1,479 @@
+import {
+	extent,
+	finiteNumber,
+	internalKey,
+	order,
+	isEmpty,
+	isNumeric,
+	tidySum,
+	type Brand,
+	type Extent
+} from './guards';
+import { csvField } from './csv-field';
+import { fold } from './fold';
+import { parseDuration } from './durations';
+import { stringify } from './json';
+import { compareSemver, parseSemver, type Semver } from './semver';
+import { columnKey, isPrimitive, type ColumnKey, type Row } from './shape';
+import type { Label } from './keys';
+import { formatValue, moneyOf, type FormatOptions } from './values';
+
+export type SortDir = 'asc' | 'desc';
+
+/** The text a cell shows (formatted), which search matches alongside its raw text. */
+export function cellText(
+	column: string,
+	value: unknown,
+	row: Row,
+	o?: FormatOptions
+): string {
+	if (value === undefined || value === null) return '';
+	if (!isPrimitive(value)) return stringify(value);
+	return formatValue(column, value, row.cells, o).text;
+}
+
+/**
+ * A value's identity as text ("1234.5"), what filters, grouping and duplicates go by; `''` for
+ * an empty cell. Not what the reader sees ("€1,234.50"), which is formatValue's text.
+ */
+export type RawText = Brand<string, 'RawText'>;
+
+export function rawText(value: unknown): RawText {
+	if (value === undefined || value === null) return '' as RawText;
+	return (isPrimitive(value) ? String(value) : stringify(value)) as RawText;
+}
+
+/** Folded raw + formatted text per row (see fold), built once per rows array and reused per keystroke. */
+const indexes = new WeakMap<Row[], { key: string; hay: string[] }>();
+
+function searchIndex(
+	rows: Row[],
+	columns: string[],
+	o?: FormatOptions
+): string[] {
+	const key = `${columns.join('\u0000')}|${o?.locale}|${o?.timeZone}`;
+	const cached = indexes.get(rows);
+	if (cached?.key === key) return cached.hay;
+	const hay = rows.map((row) =>
+		fold(
+			columns
+				.map((c) => {
+					const v = row.cells[c];
+					return `${rawText(v)}\u0001${isPrimitive(v) ? cellText(c, v, row, o) : ''}`;
+				})
+				.join('\u0002')
+		)
+	);
+	indexes.set(rows, { key, hay });
+	return hay;
+}
+
+/** Substring match on raw and formatted cell text, ignoring case and accents. Tokens are ANDed. */
+export function filterRows(
+	rows: Row[],
+	columns: string[],
+	query: string,
+	o?: FormatOptions
+): Row[] {
+	const tokens = fold(query).split(/\s+/).filter(Boolean);
+	if (tokens.length === 0) return rows;
+	const hay = searchIndex(rows, columns, o);
+	return rows.filter((_, i) => tokens.every((t) => hay[i].includes(t)));
+}
+
+const collator = new Intl.Collator(undefined, {
+	numeric: true,
+	sensitivity: 'base'
+});
+/** Text in the table's order: "9" before "10", case ignored. */
+export const compareText = collator.compare;
+
+function rank(v: unknown): number {
+	if (isEmpty(v)) return 3;
+	if (typeof v === 'object') return 2;
+	return 0;
+}
+
+/**
+ * What comparing a value needs, worked out once: a sort reads each row's key once instead of
+ * parsing both values again in each of its ~20M comparisons.
+ */
+interface SortKey {
+	rank: number;
+	value: unknown;
+	money?: number;
+	/** A duration's length: as text "PT45M" would sort after "PT1H30M". */
+	ms?: number;
+	version?: Semver;
+	text: RawText;
+}
+
+function sortKey(value: unknown): SortKey {
+	const r = rank(value);
+	if (r === 3) return { rank: r, value, text: '' as RawText };
+	const text = typeof value === 'string';
+	return {
+		rank: r,
+		value,
+		money: moneyOf(value)?.amount,
+		ms: text ? parseDuration(value, true)?.ms : undefined,
+		version: text ? parseSemver(value) : undefined,
+		text: rawText(value)
+	};
+}
+
+function compareKeys(a: SortKey, b: SortKey): number {
+	if (a.rank !== b.rank) return a.rank - b.rank;
+	if (a.rank === 3) return 0;
+	const x = a.value;
+	const y = b.value;
+	if (isNumeric(x) && isNumeric(y)) return order<number | bigint>(x, y);
+	// Money objects by amount; as text "100.00" would sort before "24.90".
+	if (a.money !== undefined && b.money !== undefined) return a.money - b.money;
+	if (a.ms !== undefined && b.ms !== undefined) return a.ms - b.ms;
+	// Versions by semver: `1.0.0-rc.1` before `1.0.0`, `v1.2.0` among the rest.
+	if (a.version && b.version) return compareSemver(a.version, b.version);
+	if (typeof x === 'boolean' && typeof y === 'boolean')
+		return Number(x) - Number(y);
+	if (Array.isArray(x) && Array.isArray(y)) return x.length - y.length;
+	return collator.compare(a.text, b.text);
+}
+
+export const compareValues = (a: unknown, b: unknown): number =>
+	compareKeys(sortKey(a), sortKey(b));
+
+/**
+ * Stable sort; empty values stay last in both directions. Each row's value is read once and
+ * the row numbers sorted: a million rows make ~20M comparisons, and looking the cells up in
+ * each one cost more than comparing them. A column of plain numbers compares from a typed
+ * array, with no type checks per comparison.
+ */
+export function sortRows(rows: Row[], column: string, dir: SortDir): Row[] {
+	const sign = dir === 'asc' ? 1 : -1;
+	const values = rows.map((r) => r.cells[column]);
+	const filled: number[] = [];
+	const empty: number[] = [];
+	values.forEach((v, i) => (isEmpty(v) ? empty : filled).push(i));
+	if (filled.every((i) => typeof values[i] === 'number')) {
+		const keys = Float64Array.from(values, (v) => (v as number) ?? 0);
+		filled.sort((i, j) => (keys[i] - keys[j]) * sign || i - j);
+	} else {
+		const keys = values.map(sortKey);
+		filled.sort((i, j) => compareKeys(keys[i], keys[j]) * sign || i - j);
+	}
+	return [...filled, ...empty].map((i) => rows[i]);
+}
+
+/** Min and max of a column's numbers across all rows, or undefined when it has none. */
+export function numericRange(rows: Row[], column: string): Extent | undefined {
+	return extent(
+		rows
+			.map((r) => finiteNumber(r.cells[column]))
+			.filter((n) => n !== undefined)
+	);
+}
+
+/** Where `v` sits between the column's min (0) and max (1); 0.5 when every value is equal. */
+export function rangePosition(
+	v: unknown,
+	range: Extent | undefined
+): number | undefined {
+	const n = finiteNumber(v);
+	if (!range || n === undefined) return undefined;
+	if (range.max === range.min) return 0.5;
+	return (n - range.min) / (range.max - range.min);
+}
+
+export const AGGREGATES = [
+	'count',
+	'distinct',
+	'sum',
+	'avg',
+	'min',
+	'max'
+] as const;
+export type Aggregate = (typeof AGGREGATES)[number];
+
+/** What a column holds, as far as totals go. */
+export type ColumnKind = 'measure' | 'date' | 'other';
+
+/**
+ * Totals that mean something for a column: sums and averages for measures, earliest and latest
+ * for dates; for IDs, text and flags only counting. Min of a status is just alphabetical order.
+ */
+export function aggregatesFor(kind: ColumnKind): Aggregate[] {
+	if (kind === 'measure') return [...AGGREGATES];
+	if (kind === 'date') return ['count', 'distinct', 'min', 'max'];
+	return ['count', 'distinct'];
+}
+
+/** A column's kind from how its values format: `number`, `money` → measure; `plain` IDs aren't. */
+export function columnKind(formattedKind: string | undefined): ColumnKind {
+	if (formattedKind === 'date') return 'date';
+	return formattedKind && MEASURE_KINDS.has(formattedKind)
+		? 'measure'
+		: 'other';
+}
+/** Formatted kinds that are amounts: they sum, average and chart. */
+export const MEASURE_KINDS = new Set([
+	'number',
+	'money',
+	'percent',
+	'bytes',
+	'duration'
+]);
+
+/**
+ * Aggregates one column. Sum/avg use numbers only; min/max use the table's sort order, so dates
+ * and text work too. Returns undefined when there is nothing to aggregate.
+ */
+export function aggregate(rows: Row[], column: string, fn: Aggregate): unknown {
+	const values = rows.map((r) => r.cells[column]).filter((v) => !isEmpty(v));
+	switch (fn) {
+		case 'count':
+			return values.length;
+		case 'distinct':
+			return new Set(values.map(rawText)).size;
+		case 'sum':
+		case 'avg': {
+			const nums = values.map(finiteNumber).filter((n) => n !== undefined);
+			if (nums.length === 0) return undefined;
+			const sum = nums.reduce((a, b) => a + b, 0);
+			return fn === 'sum' ? tidySum(sum) : sum / nums.length;
+		}
+		case 'min':
+		case 'max': {
+			const comparable = values.filter((v) => typeof v !== 'object');
+			if (comparable.length === 0) return undefined;
+			if (comparable.every((v) => typeof v === 'number')) {
+				let m = comparable[0];
+				for (const v of comparable) if (fn === 'min' ? v < m : v > m) m = v;
+				return m;
+			}
+			const keys = comparable.map(sortKey);
+			let best = 0;
+			for (let i = 1; i < keys.length; i++) {
+				const c = compareKeys(keys[i], keys[best]);
+				if (fn === 'min' ? c < 0 : c > 0) best = i;
+			}
+			return comparable[best];
+		}
+	}
+}
+
+/**
+ * Primitive fields whose value is the same in every row, e.g. a shared `currency`.
+ * Used as the "parent" when formatting an aggregate, so sibling hints apply only when they hold.
+ */
+export function commonFields(rows: Row[]): Record<string, unknown> {
+	if (rows.length === 0) return {};
+	const out: Record<string, unknown> = {};
+	for (const [k, v] of Object.entries(rows[0].cells)) {
+		if (typeof v === 'object' && v !== null) continue;
+		if (rows.every((r) => r.cells[k] === v)) out[k] = v;
+	}
+	return out;
+}
+
+/**
+ * In a pivot row, the columns whose value disagrees with the majority; empty when all agree.
+ * An absent value counts as its own value, so a key one column lacks is a difference.
+ * With no majority (every value distinct, or an even split), every column is flagged.
+ */
+export function differingCells(
+	row: Row,
+	columns: readonly string[]
+): Set<string> {
+	const keyOf = (c: string) =>
+		c in row.cells ? rawText(row.cells[c]) : internalKey('missing');
+	const counts = new Map<string, number>();
+	for (const c of columns)
+		counts.set(keyOf(c), (counts.get(keyOf(c)) ?? 0) + 1);
+	if (counts.size <= 1) return new Set();
+	const top = Math.max(...counts.values());
+	const majority = [...counts].filter(([, n]) => n === top);
+	if (majority.length > 1) return new Set(columns);
+	const mode = majority[0][0];
+	return new Set(columns.filter((c) => keyOf(c) !== mode));
+}
+
+export interface Histogram {
+	/** Bin edges; bin i covers [edges[i], edges[i + 1]), the last bin includes its upper edge. */
+	edges: number[];
+	counts: number[];
+	/** Integer data in bins one unit wide: each bin is a single value, labelled under its bar. */
+	discrete: boolean;
+}
+
+/** A round step near `raw`: 1, 2 or 5 times a power of ten, so bin edges read as round numbers. */
+export function niceStep(raw: number): number {
+	const p = 10 ** Math.floor(Math.log10(raw));
+	const f = raw / p;
+	return ([1, 2, 5].find((s) => f <= s) ?? 10) * p;
+}
+
+/**
+ * Bins finite numbers into round-edged buckets. The bin count follows the square-root rule,
+ * clamped to 5–30; integer data never gets bins narrower than 1.
+ */
+export function histogram(
+	values: number[],
+	maxBins = 30
+): Histogram | undefined {
+	const nums = values.filter((v) => Number.isFinite(v));
+	const range = extent(nums);
+	if (!range) return undefined;
+	const { min, max } = range;
+	const ints = nums.every(Number.isInteger);
+	if (min === max)
+		return { edges: [min, min + 1], counts: [nums.length], discrete: ints };
+	const target = Math.min(
+		maxBins,
+		Math.max(5, Math.round(Math.sqrt(nums.length)))
+	);
+	let step = niceStep((max - min) / target);
+	if (ints) step = Math.max(1, Math.round(step));
+	const start = Math.floor(min / step) * step;
+	// The max lands in the last bin even when it sits exactly on the top edge.
+	const bins = Math.max(1, Math.ceil((max - start) / step + 1e-9));
+	const edges = Array.from(
+		{ length: bins + 1 },
+		(_, i) => +(start + i * step).toPrecision(12)
+	);
+	const counts = new Array(bins).fill(0);
+	for (const v of nums)
+		counts[Math.min(bins - 1, Math.floor((v - start) / step))]++;
+	return { edges, counts, discrete: ints && step === 1 };
+}
+
+export const GROUP_COUNT = columnKey(internalKey('count'));
+export const GROUP_ROWS = columnKey(internalKey('rows'));
+/** Column key for a count/distinct per group, kept apart so it isn't formatted like its source. */
+export const groupAggKey = (fn: Aggregate, column: string) =>
+	columnKey(internalKey(`${fn}:${column}`));
+
+/**
+ * One row per distinct value of `column`, largest group first. Each group row holds the value,
+ * a count, the chosen aggregates, and its member rows. Sum/avg/min/max keep the source column's
+ * key so they format the same way; fields every member shares (e.g. `currency`) ride along so
+ * sibling-aware formatting still applies.
+ */
+export function groupRows(
+	rows: Row[],
+	column: string,
+	aggregates: [string, Aggregate][],
+	/** Groups by period instead of value (see buckets.ts): in key order, shown by label. */
+	by?: {
+		key: (v: unknown) => string | undefined;
+		label: (key: string) => string;
+	}
+): { columns: ColumnKey[]; rows: Row[] } {
+	const groups = new Map<string, Row[]>();
+	for (const r of rows) {
+		const k = by ? (by.key(r.cells[column]) ?? '') : rawText(r.cells[column]);
+		let g = groups.get(k);
+		if (!g) groups.set(k, (g = []));
+		g.push(r);
+	}
+	const aggColumns = aggregates
+		.filter(([c]) => c !== column)
+		.map(
+			([c, fn]) =>
+				[
+					c,
+					fn,
+					fn === 'count' || fn === 'distinct' ? groupAggKey(fn, c) : c
+				] as const
+		);
+	// Periods read in time order, with no date last; values largest group first.
+	const entries = [...groups].sort(
+		by
+			? ([a], [b]) => Number(a === '') - Number(b === '') || order(a, b)
+			: ([, a], [, b]) => b.length - a.length
+	);
+	const valueOf = (k: string, members: Row[]) => {
+		if (!by) return members[0].cells[column] ?? null;
+		return k ? by.label(k) : null;
+	};
+	const out: Row[] = entries.map(([k, members]) => {
+		const cells: Record<string, unknown> = {
+			...commonFields(members),
+			[column]: valueOf(k, members),
+			[GROUP_COUNT]: members.length
+		};
+		for (const [c, fn, key] of aggColumns)
+			cells[key] = aggregate(members, c, fn) ?? null;
+		cells[GROUP_ROWS] = members.map((m) => m.cells);
+		// A period's label names it in headings; it's as unique as its key.
+		const name = by ? k && by.label(k) : rawText(members[0].cells[column]);
+		return { key: name || internalKey('empty'), cells };
+	});
+	return {
+		columns: [
+			columnKey(column),
+			GROUP_COUNT,
+			...aggColumns.map(([, , key]) => columnKey(key)),
+			GROUP_ROWS
+		],
+		rows: out
+	};
+}
+
+/** RFC 4180 CSV. Exports raw values so the file round-trips; nested values become JSON. */
+export const toCsv = (
+	columns: readonly ColumnKey[],
+	headers: readonly Label[],
+	rows: Row[]
+) => delimited(columns, headers, rows, csvField, ',', '\r\n');
+
+function delimited(
+	columns: readonly ColumnKey[],
+	headers: readonly string[],
+	rows: Row[],
+	field: (s: string) => string,
+	separator: string,
+	eol: string
+): string {
+	const lines = [headers.map(field).join(separator)];
+	for (const row of rows)
+		lines.push(
+			columns.map((c) => field(rawText(row.cells[c]))).join(separator)
+		);
+	return lines.join(eol) + eol;
+}
+
+/**
+ * One column's values for pasting elsewhere (a list of order IDs into a query or a ticket):
+ * raw text, empty cells left out, joined by `separator`.
+ */
+export function columnText(
+	rows: Row[],
+	column: ColumnKey,
+	separator: string
+): string {
+	const out: string[] = [];
+	for (const r of rows) {
+		const v = r.cells[column];
+		if (isEmpty(v)) continue;
+		out.push(rawText(v));
+	}
+	return out.join(separator);
+}
+
+/**
+ * Tab-separated rows for the clipboard: spreadsheets split tabs into cells on paste (commas they
+ * don't). Tabs and line breaks inside a value become spaces so a cell stays one cell.
+ */
+export const toTsv = (
+	columns: readonly ColumnKey[],
+	headers: readonly Label[],
+	rows: Row[]
+) =>
+	delimited(
+		columns,
+		headers,
+		rows,
+		(s) => s.replace(/[\t\r\n]+/g, ' '),
+		'\t',
+		'\n'
+	);

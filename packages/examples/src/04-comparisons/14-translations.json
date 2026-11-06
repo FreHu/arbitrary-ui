@@ -1,0 +1,73 @@
+{
+	"en": {
+		"common": {
+			"save": "Save",
+			"cancel": "Cancel",
+			"delete": "Delete",
+			"confirm": "Are you sure?",
+			"loading": "Loading…"
+		},
+		"nav": {
+			"home": "Home",
+			"orders": "Orders",
+			"customers": "Customers",
+			"settings": "Settings"
+		},
+		"orders": {
+			"title": "Orders",
+			"empty": "No orders yet",
+			"count": "{count, plural, one {# order} other {# orders}}",
+			"status": {
+				"pending": "Pending",
+				"shipped": "Shipped",
+				"delivered": "Delivered"
+			}
+		},
+		"errors": {
+			"network": "Check your connection and try again.",
+			"notFound": "We couldn’t find that page.",
+			"forbidden": "You don’t have access to this."
+		}
+	},
+	"fr": {
+		"common": {
+			"save": "Enregistrer",
+			"cancel": "Annuler",
+			"delete": "Supprimer",
+			"confirm": "Êtes-vous sûr ?",
+			"loading": "Chargement…"
+		},
+		"nav": {
+			"home": "Accueil",
+			"orders": "Commandes",
+			"settings": "Paramètres"
+		},
+		"orders": {
+			"title": "Commandes",
+			"count": "{count, plural, one {# commande} other {# commandes}}",
+			"status": {
+				"pending": "En attente",
+				"shipped": "Expédiée",
+				"delivered": "Livrée"
+			}
+		},
+		"errors": {
+			"network": "Vérifiez votre connexion et réessayez.",
+			"notFound": "Page introuvable."
+		}
+	},
+	"de": {
+		"common": {
+			"save": "Speichern",
+			"cancel": "Abbrechen",
+			"loading": "Wird geladen…"
+		},
+		"nav": { "home": "Start", "orders": "Bestellungen", "customers": "Kunden" },
+		"orders": {
+			"title": "Bestellungen",
+			"status": { "pending": "Ausstehend", "shipped": "Versandt" },
+			"export": "Exportieren"
+		},
+		"errors": { "network": "Prüfe deine Verbindung und versuche es erneut." }
+	}
+}

@@ -1,0 +1,146 @@
+import { describe, expect, it } from 'vitest';
+import { audioOf, midiOf, notesOf, peaksOf } from './audio';
+import { imageOf } from './encoded';
+import { keyWords } from './keys';
+import { formatValue } from './values';
+
+/** Base64 of a file that opens with `head`, padded out past the length checks. */
+const file = (head: string) =>
+	btoa(head + '\0'.repeat(400 - head.length)).replace(/=+$/, '');
+
+describe('audioOf', () => {
+	it('data URIs and base64 that opens like an audio file', () => {
+		expect(audioOf('data:audio/mpeg;base64,SUQzBAAAAA')).toMatchObject({
+			format: 'MP3',
+			inline: true
+		});
+		const wav = file('RIFF\x24\x08\0\0WAVEfmt ');
+		expect(audioOf(wav)).toMatchObject({
+			format: 'WAV',
+			src: `data:audio/wav;base64,${wav}`
+		});
+		expect(audioOf(file('OggS'))?.format).toBe('OGG');
+		expect(audioOf(file('ID3\x04'))?.format).toBe('MP3');
+		expect(audioOf(file('hello world'))).toBeUndefined();
+	});
+	it('a WAV is not a WebP, though both are RIFF', () => {
+		expect(imageOf(file('RIFF\x24\x08\0\0WAVEfmt '))).toBeUndefined();
+		expect(imageOf(file('RIFF\x24\x08\0\0WEBPVP8 '))?.format).toBe('WEBP');
+	});
+	it('links by extension, key, track context or sibling type', () => {
+		const words = (k: string) => keyWords(k);
+		expect(audioOf('https://x.test/a.mp3?sig=1')?.format).toBe('MP3');
+		expect(audioOf('https://x.test/clip/9', words('audioUrl'))).toBeDefined();
+		expect(
+			audioOf('https://p.scdn.co/mp3-preview/ab', words('preview_url'), {
+				name: 'Song',
+				artists: []
+			})
+		).toBeDefined();
+		expect(
+			audioOf('https://x.test/preview/9', words('preview'), { title: 'Page' })
+		).toBeUndefined();
+		expect(
+			audioOf('https://x.test/f/9', words('url'), { type: 'audio/ogg' })
+		).toBeDefined();
+		expect(audioOf('https://x.test/page')).toBeUndefined();
+	});
+	it('a path to a file beside the data, as a dataset lists its clips; never one leaving the folder', () => {
+		expect(audioOf('clips/common_voice_cs_123.mp3')).toEqual({
+			src: 'clips/common_voice_cs_123.mp3',
+			format: 'MP3',
+			inline: false,
+			local: true
+		});
+		expect(audioOf('./take 2.wav')?.src).toBe('take 2.wav');
+		for (const away of ['../a.mp3', '/srv/a.mp3', 'C:\\a.mp3', 'file:///a.mp3'])
+			expect(audioOf(away)).toBeUndefined();
+		expect(audioOf('notes.txt')).toBeUndefined();
+	});
+	it('an image path beside the data reads as a local image', () => {
+		expect(formatValue('logo', 'img/logo.png')).toMatchObject({
+			kind: 'image',
+			local: 'img/logo.png'
+		});
+		expect(formatValue('logo', '../logo.png').kind).not.toBe('image');
+	});
+	it('formats as audio, with format and size', () => {
+		const f = formatValue('audioContent', file('ID3\x04'));
+		expect(f.kind).toBe('audio');
+		expect(f.text).toBe('MP3 · 400 B');
+	});
+});
+
+describe('peaksOf', () => {
+	it('BBC audiowaveform, channels merged', () => {
+		const p = peaksOf({
+			version: 2,
+			channels: 2,
+			sample_rate: 44100,
+			samples_per_pixel: 441,
+			bits: 8,
+			length: 2,
+			data: [-64, 64, -128, 32, -10, 10, -20, 127]
+		});
+		expect(p?.min).toEqual([-1, -20 / 128]);
+		expect(p?.max).toEqual([0.5, 127 / 128]);
+		expect(p?.duration).toBeCloseTo(0.02);
+	});
+	it('a peaks list under a peaks key only', () => {
+		const levels = Array.from({ length: 20 }, (_, i) => i);
+		expect(peaksOf(levels, 'peaks')?.max.at(-1)).toBe(1);
+		expect(peaksOf(levels, 'scores')).toBeUndefined();
+	});
+});
+
+describe('notesOf', () => {
+	const scale = ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5'];
+	it('note names and MIDI numbers', () => {
+		expect(midiOf('C4')).toBe(60);
+		expect(midiOf('f#3')).toBe(54);
+		expect(midiOf('Eb5')).toBe(75);
+		expect(midiOf(200)).toBeUndefined();
+	});
+	it('a list of events', () => {
+		const n = notesOf(
+			scale.map((note, i) => ({ time: i / 2, duration: 0.5, note }))
+		);
+		expect(n?.notes.map((x) => x.midi)).toEqual([
+			60, 62, 64, 65, 67, 69, 71, 72
+		]);
+		expect(n?.tracks).toEqual(['']);
+	});
+	it('Tone.js MIDI JSON, a track per instrument', () => {
+		const notes = (base: number) =>
+			Array.from({ length: 4 }, (_, i) => ({
+				midi: base + i,
+				time: i,
+				duration: 1,
+				velocity: 0.8
+			}));
+		const n = notesOf({
+			header: { bpm: 120 },
+			tracks: [
+				{ name: 'Bass', notes: notes(36) },
+				{ name: '', notes: notes(60) },
+				{ name: 'Empty', notes: [] }
+			]
+		});
+		expect(n?.tracks).toEqual(['Bass', 'Track 2']);
+		expect(n?.notes).toHaveLength(8);
+	});
+	it('too few, or not notes at all', () => {
+		expect(
+			notesOf(scale.slice(0, 3).map((note, i) => ({ time: i, d: 1, note })))
+		).toBeUndefined();
+		expect(
+			notesOf(
+				Array.from({ length: 10 }, (_, i) => ({
+					time: i,
+					duration: 1,
+					value: 'high'
+				}))
+			)
+		).toBeUndefined();
+	});
+});

@@ -1,0 +1,101 @@
+<script lang="ts">
+	import { parseResponse } from '@arbitrary-ui/core/infer/wire';
+	import type { Hints } from '@arbitrary-ui/core/infer/hints';
+	import { pathAt, type TextFormat } from '@arbitrary-ui/core/infer/locate';
+	import { untrack } from 'svelte';
+	import type { Reveal } from './render/context';
+	import { altClickedValue, formatOf } from './source';
+	import type { ViewerDoc, ViewerHost } from './types';
+	import ValueViewer from './ValueViewer.svelte';
+
+	/**
+	 * A document rendered for any host: reads the text, shows it as the app does, and says where
+	 * an Alt+clicked value sits in the text. Text that doesn't parse (mid-edit) leaves the last
+	 * good rendering up, with the error above it.
+	 */
+	let {
+		doc,
+		host = {},
+		reveal,
+		revealAt
+	}: {
+		doc: ViewerDoc;
+		host?: ViewerHost;
+		/** A path to bring into view and flash, e.g. the editor's cursor. */
+		reveal?: Reveal;
+		/**
+		 * A place in the text to bring its value into view, e.g. the editor's cursor: found here, in
+		 * the format the text was read as. A new place in the same value doesn't flash it again.
+		 */
+		revealAt?: { offset: number; seq: number };
+	} = $props();
+
+	// Raw: the document is never mutated, and deep proxies made walking 100k rows ~100x slower.
+	let value = $state.raw<unknown>();
+	let comments = $state.raw<Hints>();
+	let textFormat = $state<TextFormat>('json');
+	let error = $state<string>();
+	$effect.pre(() => {
+		try {
+			const r = parseResponse(doc.text, doc.name);
+			value = r.value;
+			comments = r.comments;
+			textFormat = formatOf(r);
+			error = undefined;
+		} catch (e) {
+			error = (e as Error).message;
+		}
+	});
+
+	/** A YAML file's comments describe its keys, under the schema's hints and the reader's. */
+	const settings = $derived(
+		comments
+			? { ...doc, schemaHints: { ...comments, ...doc.schemaHints } }
+			: doc
+	);
+
+	/** The latest of the two ways to reveal: a path, or a place in the text. */
+	let shown = $state<Reveal>();
+	$effect(() => {
+		if (reveal) shown = reveal;
+	});
+	/** The path last revealed from a place in the text. */
+	let cursorPath: string | undefined;
+	$effect(() => {
+		if (!revealAt) return;
+		const path = pathAt(doc.text, revealAt.offset, textFormat);
+		const key = JSON.stringify(path);
+		if (key === cursorPath) return;
+		cursorPath = key;
+		shown = { path, seq: (untrack(() => shown)?.seq ?? 0) + 1 };
+	});
+
+	function showInSource(e: MouseEvent) {
+		const hit = altClickedValue(e, doc.text, textFormat);
+		if (!hit || !host.showInSource) return;
+		e.preventDefault();
+		e.stopPropagation();
+		host.showInSource(hit.range, hit.path);
+	}
+</script>
+
+{#if error}
+	<p
+		class="border-b border-red-200 bg-red-50 px-4 py-2 font-mono text-xs text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-300"
+		role="alert"
+	>
+		{error}
+	</p>
+{/if}
+<div
+	class:opacity-50={error}
+	onclickcapture={showInSource}
+>
+	<ValueViewer
+		{value}
+		{settings}
+		reveal={shown}
+		markPaths
+		localFile={host.localFile}
+	/>
+</div>

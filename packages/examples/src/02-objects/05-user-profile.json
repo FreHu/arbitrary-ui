@@ -1,0 +1,36 @@
+{
+	"id": 4821,
+	"username": "cleo.berg",
+	"displayName": "Cleo Berg",
+	"email": "cleo@example.com",
+	"avatar": "https://i.pravatar.cc/120?img=47",
+	"homepage": "https://cleo.example.com",
+	"role": "admin",
+	"status": "active",
+	"verified": true,
+	"createdAt": "2023-04-12T09:15:00Z",
+	"lastLoginAt": 1760340000,
+	"favoriteColor": "#7c3aed",
+	"roles": ["admin", "billing", "support"],
+	"address": {
+		"street": "Vinohradská 12",
+		"city": "Prague",
+		"zip": "12000",
+		"country": "CZ",
+		"lat": 50.0755381,
+		"lng": 14.4378005
+	},
+	"settings": {
+		"theme": "dark",
+		"language": "cs",
+		"notifications": { "email": true, "sms": false, "push": true },
+		"quietHours": { "from": "22:00", "to": "07:00" }
+	},
+	"bio": "Runs the support desk.\nLikes long hikes and short meetings.",
+	"subscription": {
+		"plan": "pro",
+		"priceMonthly": 19,
+		"currency": "EUR",
+		"renewsOn": "2026-11-01"
+	}
+}

@@ -1,0 +1,165 @@
+import { listOf, t } from '../i18n/language.svelte';
+import { parseJson } from './json';
+import { looksDelimited, parseDelimited } from './csv';
+import { isPlainObject } from './guards';
+import { parseLog, pinoLevels, type LogFormat } from './logs';
+import { parseYaml, yamlComments } from './yaml';
+import type { Hints } from './hints';
+import { isMarkdownName, parseMarkdown } from './markdown';
+import { isLrcName } from './lrc';
+
+/** Guards some APIs put before JSON so a <script> tag can't run it: Google's `)]}'`, `for(;;);`, `while(1);`. */
+const GUARD =
+	/^\s*(?:\)\]\}'|for\s*\(\s*;\s*;\s*\)\s*;|while\s*\(\s*1\s*\)\s*;)/;
+/** A chunk size: hex in HTTP chunked encoding (Reddit), decimal in Google's batchexecute. */
+const SIZE = /^[0-9a-f]+$/i;
+
+export interface Parsed {
+	value: unknown;
+	/** How the JSON was wrapped, when it wasn't bare. */
+	framing?: string;
+	/** Read as YAML. */
+	yaml?: boolean;
+	/** A YAML file's comments, as descriptions of the keys they sit above (see yamlComments). */
+	comments?: Hints;
+	/** Read as CSV or TSV, split by this. */
+	csv?: string;
+	/** Read as a log, in this format. */
+	log?: LogFormat;
+	/** Read as markdown, by its file's name: `value` is a MarkdownDoc. */
+	markdown?: boolean;
+}
+
+const JSON_START = /^\s*[[{]/;
+
+/**
+ * JSON, framed as `parseFramed` reads it, else a log (see parseLog), else CSV or TSV, else YAML
+ * that holds an object or list. Text that opens like JSON stays JSON: read as YAML, a half-typed
+ * `{"a": }` would pass as `a: null`. Logs and CSV go before YAML, which takes a syslog line or a
+ * row like `1,Ann: CEO` for a mapping.
+ *
+ * Markdown only by its file's name (`.md`): text is never guessed to be markdown.
+ */
+export function parseResponse(text: string, name?: string): Parsed {
+	if (name && isMarkdownName(name))
+		return { value: parseMarkdown(text), markdown: true };
+	// Lyrics, shown as such by the value's own detection. Only by name: `[12:34:56] started` opens
+	// many a log line, and reads as LRC.
+	if (name && isLrcName(name)) return { value: text };
+	try {
+		return parseFramed(text);
+	} catch (e) {
+		// Before the JSON guard: JSON-lines logs open with `{`, and a half-typed document never
+		// has most of its lines whole JSON objects.
+		const log = parseLog(text);
+		if (log) return { value: log.rows, log: log.format };
+		if (JSON_START.test(text)) throw e;
+		if (looksDelimited(text)) {
+			const { rows, delimiter } = parseDelimited(text);
+			return { value: rows, csv: delimiter };
+		}
+		const value = parseYaml(text);
+		if (typeof value === 'object' && value !== null) {
+			const comments = text.includes('#') ? yamlComments(text) : {};
+			return Object.keys(comments).length
+				? { value, yaml: true, comments }
+				: { value, yaml: true };
+		}
+		throw e;
+	}
+}
+
+/**
+ * A response body as JSON, also when it's guarded (`)]}'`), still in HTTP chunked encoding
+ * (Reddit's Matrix sync), streamed one value per line, or with a size line before each chunk
+ * (Google batchexecute). Several values come back as a list.
+ */
+function parseFramed(text: string): Parsed {
+	try {
+		return { value: parseJson(text) };
+	} catch (e) {
+		const guard = GUARD.exec(text);
+		let body = guard ? text.slice(guard[0].length) : text;
+		const framing = guard
+			? [t('wire.afterGuard', { guard: guard[0].trim() })]
+			: [];
+		const done = (value: unknown) => ({
+			value,
+			framing: listOf(framing, 'unit')
+		});
+		if (guard)
+			try {
+				return done(parseJson(body));
+			} catch {
+				// Guarded and framed, like batchexecute.
+			}
+		const joined = dechunk(body);
+		if (joined !== undefined) {
+			framing.push(t('wire.httpChunks'));
+			body = joined;
+			try {
+				return done(parseJson(body));
+			} catch {
+				// Chunks holding a value per line.
+			}
+		}
+		const lines = body
+			.split('\n')
+			.map((l) => l.trim())
+			.filter(Boolean);
+		if (lines.length < 2) throw e;
+		const sized =
+			lines.some((l) => SIZE.test(l)) && lines.some((l) => !SIZE.test(l));
+		const values: unknown[] = [];
+		for (const l of lines) {
+			if (sized && SIZE.test(l)) continue;
+			try {
+				values.push(parseJson(l));
+			} catch {
+				throw e;
+			}
+		}
+		framing.push(t(sized ? 'wire.sizePrefixed' : 'wire.valuePerLine'));
+		// Objects one per line are what loggers write: read as a JSON-lines log, levels named.
+		if (!sized && values.length > 1 && values.every(isPlainObject)) {
+			pinoLevels(values);
+			return { ...done(values), log: 'json' as const };
+		}
+		return done(values.length === 1 ? values[0] : values);
+	}
+}
+
+/**
+ * The data of an HTTP chunked body (`<hex size>\r\n<data>\r\n`, …, `0\r\n\r\n`), or undefined
+ * unless every size matches its chunk exactly. Sizes count UTF-8 bytes.
+ */
+function dechunk(text: string): string | undefined {
+	const first = text.indexOf('\n');
+	if (first < 0 || !SIZE.test(text.slice(0, first).trim())) return undefined;
+	const bytes = new TextEncoder().encode(text);
+	const decoder = new TextDecoder('utf-8', { fatal: true });
+	const LF = 10;
+	const CR = 13;
+	const parts: string[] = [];
+	let i = 0;
+	while (i < bytes.length) {
+		const eol = bytes.indexOf(LF, i);
+		if (eol < 0) return undefined;
+		const line = new TextDecoder().decode(bytes.subarray(i, eol)).trim();
+		if (!SIZE.test(line)) return undefined;
+		const size = parseInt(line, 16);
+		i = eol + 1;
+		if (size === 0) break;
+		if (i + size > bytes.length) return undefined;
+		try {
+			parts.push(decoder.decode(bytes.subarray(i, i + size)));
+		} catch {
+			return undefined;
+		}
+		i += size;
+		if (bytes[i] === CR) i++;
+		if (i < bytes.length && bytes[i] !== LF) return undefined;
+		i++;
+	}
+	return parts.length ? parts.join('') : undefined;
+}

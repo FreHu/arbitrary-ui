@@ -1,0 +1,116 @@
+/**
+ * Grouping dates by calendar period. Grouping by exact timestamp gives one group per row, so a
+ * date column groups by day, ISO week, month, quarter or year, picked from the dates' span.
+ * Keys sort in time order as plain strings (`2026-03`, `2026-W11`, `2026-Q1`).
+ */
+import { t } from '../i18n/language.svelte';
+import { extent } from './guards';
+import { dateFormat } from './intl';
+
+export type DateBucket = 'day' | 'week' | 'month' | 'quarter' | 'year';
+export const DATE_BUCKETS: readonly DateBucket[] = [
+	'day',
+	'week',
+	'month',
+	'quarter',
+	'year'
+];
+
+const DAY = 86_400_000;
+
+/** The period that gives a handful to a few dozen groups over this span of dates. */
+export function pickBucket(dates: Date[]): DateBucket {
+	if (dates.length < 2) return 'day';
+	const { min, max } = extent(dates.map((d) => d.getTime()))!;
+	const days = (max - min) / DAY;
+	if (days <= 45) return 'day';
+	if (days <= 26 * 7) return 'week';
+	if (days <= 4 * 366) return 'month';
+	if (days <= 12 * 366) return 'quarter';
+	return 'year';
+}
+
+/** Calendar year, month and day of `d` where the reader is (or in `timeZone`). */
+function calendar(d: Date, timeZone?: string) {
+	const f = dateFormat('en-US', {
+		timeZone,
+		year: 'numeric',
+		month: 'numeric',
+		day: 'numeric'
+	});
+	const p = Object.fromEntries(
+		f.formatToParts(d).map((x) => [x.type, x.value])
+	);
+	return { y: Number(p.year), m: Number(p.month), d: Number(p.day) };
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/** ISO 8601 week: weeks start on Monday, week 1 holds the year's first Thursday. */
+function isoWeek(
+	y: number,
+	m: number,
+	d: number
+): { year: number; week: number } {
+	const t = new Date(Date.UTC(y, m - 1, d));
+	const weekday = t.getUTCDay() || 7;
+	t.setUTCDate(t.getUTCDate() + 4 - weekday);
+	const start = Date.UTC(t.getUTCFullYear(), 0, 1);
+	return {
+		year: t.getUTCFullYear(),
+		week: Math.ceil(((t.getTime() - start) / DAY + 1) / 7)
+	};
+}
+
+export function bucketKey(
+	d: Date,
+	bucket: DateBucket,
+	timeZone?: string
+): string {
+	const c = calendar(d, timeZone);
+	switch (bucket) {
+		case 'day':
+			return `${c.y}-${pad(c.m)}-${pad(c.d)}`;
+		case 'week': {
+			const w = isoWeek(c.y, c.m, c.d);
+			return `${w.year}-W${pad(w.week)}`;
+		}
+		case 'month':
+			return `${c.y}-${pad(c.m)}`;
+		case 'quarter':
+			return `${c.y}-Q${Math.ceil(c.m / 3)}`;
+		case 'year':
+			return String(c.y);
+	}
+}
+
+/** `2026-03` → "Mar 2026", `2026-W11` → "Week 11, 2026", in the reader's language. */
+export function bucketLabel(
+	key: string,
+	bucket: DateBucket,
+	locale?: string
+): string {
+	const [y, rest] = key.split('-');
+	switch (bucket) {
+		case 'day':
+			return dateFormat(locale, {
+				dateStyle: 'medium',
+				timeZone: 'UTC'
+			}).format(new Date(`${key}T00:00:00Z`));
+		case 'week':
+			return t('value.week', { week: Number(rest.slice(1)), year: y });
+		case 'month':
+			return dateFormat(locale, {
+				month: 'short',
+				year: 'numeric',
+				timeZone: 'UTC'
+			}).format(new Date(Date.UTC(Number(y), Number(rest) - 1, 1)));
+		case 'quarter':
+			return t('group.quarterOfYear', {
+				quarter: Number(rest.slice(1)),
+				year: y
+			});
+		case 'year':
+			return y;
+	}
+}

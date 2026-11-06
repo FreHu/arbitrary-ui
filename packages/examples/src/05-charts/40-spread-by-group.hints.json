@@ -1,0 +1,4 @@
+{
+	"hours": { "label": "Delivery time (h)", "aggregate": "avg" },
+	"$": { "groupBy": "carrier", "chart": "spread", "measure": "hours" }
+}

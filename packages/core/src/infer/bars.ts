@@ -1,0 +1,115 @@
+import { t } from '../i18n/language.svelte';
+import { finiteNumber, internalKey } from './guards';
+import { rawText } from './table';
+
+/** One colour per validated palette slot; past that, the smallest series fold into "Other". */
+export const MAX_SERIES = 8;
+/** A split column with more values than this makes a legend nobody can match to colours. */
+const MAX_SPLIT_VALUES = 12;
+
+export interface Series {
+	key: string;
+	label: string;
+}
+
+export interface Bar {
+	label: string;
+	/** One per series, in series order. */
+	values: number[];
+	total: number;
+}
+
+export interface Stack {
+	series: Series[];
+	bars: Bar[];
+	/** The last series is "Other", drawn neutral. */
+	other: boolean;
+	/** Negative amounts can't stack, so they were left out. */
+	clipped: boolean;
+}
+
+export interface Group {
+	label: string;
+	members: Record<string, unknown>[];
+}
+
+/** A member's share of the measure: one for a count, else its amount in `measure`. */
+function amount(m: Record<string, unknown>, measure: string | undefined) {
+	if (measure === undefined) return 1;
+	return finiteNumber(m[measure]) ?? 0;
+}
+
+/**
+ * Each group's members split by `split`: one segment per value, the values ordered by their
+ * total, largest first, so the biggest series sits on the baseline where it reads best.
+ */
+export function stackBars(
+	groups: Group[],
+	split: string,
+	measure: string | undefined,
+	label: (raw: unknown) => string
+): Stack {
+	const totals = new Map<string, { raw: unknown; total: number }>();
+	let clipped = false;
+	const per = groups.map((g) => {
+		const by = new Map<string, number>();
+		for (const m of g.members) {
+			const k = rawText(m[split]);
+			let n = amount(m, measure);
+			if (n < 0) {
+				clipped = true;
+				n = 0;
+			}
+			by.set(k, (by.get(k) ?? 0) + n);
+			const t = totals.get(k);
+			if (t) t.total += n;
+			else totals.set(k, { raw: m[split], total: n });
+		}
+		return by;
+	});
+	const ranked = [...totals].sort(([, a], [, b]) => b.total - a.total);
+	const fold = ranked.length > MAX_SERIES;
+	const kept = fold ? ranked.slice(0, MAX_SERIES - 1) : ranked;
+	const series: Series[] = kept.map(([key, { raw }]) => ({
+		key,
+		label: key === '' ? t('common.empty') : label(raw)
+	}));
+	if (fold)
+		series.push({
+			key: internalKey('other'),
+			label: t('group.other', { count: ranked.length - kept.length })
+		});
+	const keptKeys = new Set(kept.map(([k]) => k));
+	const bars = groups.map((g, i) => {
+		const values = kept.map(([k]) => per[i].get(k) ?? 0);
+		if (fold) {
+			let rest = 0;
+			for (const [k, n] of per[i]) if (!keptKeys.has(k)) rest += n;
+			values.push(rest);
+		}
+		return {
+			label: g.label,
+			values,
+			total: values.reduce((a, b) => a + b, 0)
+		};
+	});
+	return { series, bars, other: fold, clipped };
+}
+
+/** Columns worth splitting bars by: a handful of distinct plain values. */
+export function splitCandidates<C extends string>(
+	rows: Record<string, unknown>[],
+	columns: C[]
+): C[] {
+	const sample = rows.slice(0, 2000);
+	return columns.filter((c) => {
+		const seen = new Set<string>();
+		for (const r of sample) {
+			const v = r[c];
+			if (v !== null && typeof v === 'object') return false;
+			seen.add(rawText(v));
+			if (seen.size > MAX_SPLIT_VALUES) return false;
+		}
+		return seen.size >= 2;
+	});
+}

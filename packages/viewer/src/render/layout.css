@@ -1,0 +1,150 @@
+@import 'tailwindcss';
+/* Every host's build finds this package's classes: its own scan starts from the host's folder. */
+@source '../';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/jetbrains-mono';
+@import './hooks.css';
+
+/* The page sets data-theme from the theme switch (system resolves to light or dark). */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* Two scales a theme can re-tune (dark mode reads further down the same scale), and the roles
+   components use, each a step of a scale in light and in dark. */
+@theme {
+	/* Inter and JetBrains Mono cover the same scripts (Latin, Cyrillic, Greek, Vietnamese), so a
+	   word never mixes two fonts; other scripts come from the system's fonts. */
+	--font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+	--font-mono:
+		'JetBrains Mono Variable', ui-monospace, 'Cascadia Code', monospace;
+
+	--color-zinc-*: initial;
+	--color-sky-*: initial;
+
+	--color-neutral-50: oklch(98.5% 0 none);
+	--color-neutral-100: oklch(96.7% 0.001 286.375);
+	--color-neutral-200: oklch(92% 0.004 286.32);
+	--color-neutral-300: oklch(87.1% 0.006 286.286);
+	--color-neutral-400: oklch(70.5% 0.015 286.067);
+	--color-neutral-500: oklch(55.2% 0.016 285.938);
+	--color-neutral-600: oklch(44.2% 0.017 285.786);
+	--color-neutral-700: oklch(37% 0.013 285.805);
+	--color-neutral-800: oklch(27.4% 0.006 286.033);
+	--color-neutral-900: oklch(21% 0.006 285.885);
+	--color-neutral-950: oklch(14.1% 0.005 285.823);
+
+	--color-accent-50: oklch(97.7% 0.013 236.62);
+	--color-accent-100: oklch(95.1% 0.026 236.824);
+	--color-accent-200: oklch(90.1% 0.058 230.902);
+	--color-accent-300: oklch(82.8% 0.111 230.318);
+	--color-accent-400: oklch(74.6% 0.16 232.661);
+	--color-accent-500: oklch(68.5% 0.169 237.323);
+	--color-accent-600: oklch(58.8% 0.158 241.966);
+	--color-accent-700: oklch(50% 0.134 242.749);
+	--color-accent-800: oklch(44.3% 0.11 240.79);
+	--color-accent-900: oklch(39.1% 0.09 240.876);
+	--color-accent-950: oklch(29.3% 0.066 243.157);
+}
+
+/* Only registers the names for utilities; the values are below, under :root and .au-root: a theme
+   sets the scales on .au-root, and a role declared only on :root would resolve its var() there,
+   before the theme. */
+@theme reference {
+	--color-canvas: currentColor;
+	--color-surface: currentColor;
+	--color-subtle: currentColor;
+	--color-tint: currentColor;
+	--color-line-faint: currentColor;
+	--color-line: currentColor;
+	--color-line-strong: currentColor;
+	--color-ink: currentColor;
+	--color-ink-soft: currentColor;
+	--color-muted: currentColor;
+	--color-faint: currentColor;
+	--color-accent: currentColor;
+	--color-accent-solid: currentColor;
+	--color-accent-soft: currentColor;
+	--color-accent-line: currentColor;
+}
+
+@layer base {
+	:root,
+	.au-root {
+		--color-canvas: var(--color-neutral-50);
+		/* Tables and cards. */
+		--color-surface: var(--color-white);
+		/* Table heads, toolbars. */
+		--color-subtle: var(--color-neutral-50);
+		/* Hover, chips, code blocks. */
+		--color-tint: var(--color-neutral-100);
+		--color-line-faint: var(--color-neutral-100);
+		--color-line: var(--color-neutral-200);
+		--color-line-strong: var(--color-neutral-300);
+		--color-ink: var(--color-neutral-900);
+		--color-ink-soft: var(--color-neutral-700);
+		/* Secondary text that still meets WCAG AA (4.5:1) on this app's surfaces in both modes
+		   (scripts/check-contrast.ts). */
+		--color-muted: var(--color-neutral-500);
+		/* Placeholders, separators, idle icons: not for text that must be read. */
+		--color-faint: var(--color-neutral-400);
+		/* Links, active text. */
+		--color-accent: var(--color-accent-700);
+		/* Filled buttons, checkboxes, focus. */
+		--color-accent-solid: var(--color-accent-600);
+		/* Selected items. */
+		--color-accent-soft: var(--color-accent-50);
+		--color-accent-line: var(--color-accent-300);
+	}
+	:root[data-theme='dark'],
+	:root[data-theme='dark'] .au-root {
+		--color-canvas: var(--color-neutral-950);
+		--color-surface: var(--color-neutral-900);
+		--color-subtle: var(--color-neutral-900);
+		--color-tint: var(--color-neutral-800);
+		--color-line-faint: var(--color-neutral-800);
+		--color-line: var(--color-neutral-700);
+		--color-line-strong: var(--color-neutral-600);
+		--color-ink: var(--color-neutral-100);
+		--color-ink-soft: var(--color-neutral-300);
+		--color-muted: var(--color-neutral-400);
+		--color-faint: var(--color-neutral-600);
+		--color-accent: var(--color-accent-400);
+		--color-accent-solid: var(--color-accent-500);
+		--color-accent-soft: var(--color-accent-950);
+		--color-accent-line: var(--color-accent-800);
+	}
+}
+
+:root {
+	color-scheme: light;
+}
+
+@layer base {
+	/* One focus ring for every control the keyboard reaches, instead of each browser's own. */
+	:where(
+		button,
+		select,
+		input,
+		textarea,
+		summary,
+		a,
+		[tabindex]
+	):focus-visible {
+		outline: 2px solid var(--color-accent-solid);
+		outline-offset: 1px;
+	}
+	/* Tailwind v4 gives buttons the default arrow; anything clickable should show the hand. */
+	button:not(:disabled),
+	[role='button']:not([aria-disabled='true']),
+	summary,
+	label:has(> input[type='checkbox']) {
+		cursor: pointer;
+	}
+}
+:root[data-theme='dark'] {
+	color-scheme: dark;
+}
+
+* {
+	scrollbar-width: thin;
+	scrollbar-color: var(--color-line-strong) transparent;
+}

@@ -1,0 +1,1247 @@
+# The UI in English, the source language: every message exists here first.
+# Edit this file, then run `npm run i18n` to write en.json, which the app reads.
+# Messages are ICU MessageFormat. Quote every message, or write it as a block (| or >).
+# A comment above a message gives translators its context.
+
+# Words used in several places across the UI.
+common:
+  # Button or submenu that copies something: a value, a captured response, rows. A verb.
+  copy: 'Copy'
+  # Name for a blank value: in a filter's list of values and its chips, and for the group of
+  # rows with no value in the grouping column.
+  empty: '(empty)'
+  # Settings that tell the app how to show the data: the editor tab's label, and the file type
+  # in the browser's open-file dialog.
+  hints: 'Hints'
+  # Option for table headings: the property names exactly as in the data, e.g. order_date,
+  # rather than readable labels.
+  propertyNames: 'Property names'
+  # A table's rows, a noun: heading of the column listing each group's rows, and the submenu
+  # with row selection and maximizing in a small table.
+  rows: 'Rows'
+
+# Names of the calculations (sum, average, …) a user can pick for a column when grouping rows.
+aggregate:
+  average: 'Average'
+  # Calculation name in a menu: the number of different values in each group, not counting repeats.
+  distinct: 'Distinct'
+  # Calculation name in a menu, for date columns: the earliest date in each group.
+  earliest: 'Earliest'
+  # Calculation name in a menu, for date columns: the latest date in each group.
+  latest: 'Latest'
+  # Calculation name in a menu, for number columns: the largest value in each group.
+  max: 'Max'
+  # Calculation name in a menu, for number columns: the smallest value in each group.
+  min: 'Min'
+  # Calculation name in a menu: the total of a number column in each group.
+  sum: 'Sum'
+  # How many rows each group has: a calculation in menus, and the name of that column and
+  # measure in a grouped table.
+  count: 'Count'
+
+# Main page of the web app: header toolbar, editor tabs, preview pane, banners and errors.
+app:
+  # Tooltip on the path shown in the header, e.g. $.orders[3].customer: where the editor's cursor
+  # is in the data. A click copies it; written as a key in the Hints tab, it applies to that value.
+  cursorPathTitle: 'Where the cursor is in the data. Click to copy; as a key in the hints, it applies to this value'
+  # Group heading in the theme picker, above the themes that ship with the app (as opposed to themes
+  # found in the user's folders).
+  builtInThemes: 'Built in'
+  # Warning banner. Followed by the buttons "Load from disk" and "Keep mine".
+  conflict: 'The file changed on disk while you had unsaved edits.'
+  # Button in the warning banner about a page freeze. Copies a technical report to the clipboard.
+  copyReport: 'Copy report'
+  # Screen-reader name of the dropdown that chooses between exact and relative dates.
+  dateStyle: 'Date style'
+  # Tooltip on the date style dropdown.
+  dateStyleTitle: 'Columns with their own date style keep it'
+  # Button that closes the freeze warning banner.
+  dismiss: 'Dismiss'
+  # Screen-reader name of the toolbar button that opens the display settings menu.
+  displaySettings: 'Display settings'
+  # Tooltip on the button that opens the display settings menu (language, time zone, date style,
+  # headings).
+  displaySettingsTitle: 'Language, time zone, dates and headings'
+  # Overlay shown over the page while the user drags files onto it.
+  dropFiles: 'Drop files to open them · several are combined for comparison'
+  # Screen-reader name of the group of editor tabs (Data, Hints, CSS, Labels).
+  editors: 'Editors'
+  # Placeholder in the empty preview. An example is one of the sample documents in the sidebar.
+  empty: 'Paste data into the editor, or pick an example.'
+  # Option in the date style dropdown: dates shown in full, e.g. 12 March 2025.
+  exactDates: 'Exact dates'
+  # Toolbar button label (hidden on narrow screens, where only its icon shows). A verb: saves the
+  # document as a standalone page.
+  exportPage: 'Export'
+  # Tooltip on the Export button. "Hints" and "CSS" are names of the app's tabs.
+  exportPageTitle: 'Save as one HTML page that shows this document as it looks here, with its hints, CSS and theme: it sorts, filters and opens rows without the app, offline'
+  # Button label above the editor. A verb: reformats the text.
+  format: 'Format'
+  # Tooltip on the Format button.
+  formatTitle: "Tidy the indentation and spacing of the current tab's text"
+  # Warning at the top of the page. {time} is a clock time, e.g. 14:03:22; {action} is the last
+  # thing the user did, e.g. "sort column Price", mostly in English.
+  frozeNever: 'The page froze last time ({time} UTC, it never recovered). Last action: {action}.'
+  # Fills {action} in the page-freeze warning when nothing was recorded.
+  frozeNoAction: 'none recorded'
+  # Warning at the top of the page. {time} is a clock time, e.g. 14:03:22; {seconds} is a number of
+  # seconds, e.g. 4; {action} is the last thing the user did, e.g. "sort column Price", mostly in
+  # English.
+  frozeRecovered: 'The page froze last time ({time} UTC, back after {seconds} s). Last action: {action}.'
+  # Screen-reader name of the dropdown that chooses how column headings are written. Headings are
+  # the column titles of tables.
+  headings: 'Headings'
+  # Option in the Headings dropdown: column titles turned into readable text, e.g. "Order date".
+  headingsLabels: 'Labels'
+  # Tooltip on the Headings dropdown.
+  headingsTitle: 'Headings as readable labels, or the property names as in the data'
+  # Tooltip on the icon button that closes the sidebar.
+  hideDocuments: 'Hide documents'
+  # Error line under the editor. {error} is a validation message, in English.
+  hintsError: 'Hints: {error}'
+  # Button in the file-conflict banner: keep the user's unsaved edits.
+  keepMine: 'Keep mine'
+  # Tooltip on the Keep mine button.
+  keepMineTitle: 'Saving overwrites the version on the disk'
+  # Error line under the editor. {lang} is a language code, e.g. cs; {error} is a validation
+  # message, in English.
+  labelsError: 'Labels ({lang}): {error}'
+  # Example column title shown as grey sample text in the empty Labels editor, next to the property
+  # name "amount".
+  labelsSampleLabel: 'Amount'
+  # Screen-reader name of the group of four buttons that choose how editor and preview are arranged.
+  layout: 'Layout'
+  # Tooltip and screen-reader name of an icon button: the editor is shown above and the preview
+  # below it.
+  layoutBelow: 'Editor above the preview'
+  # Tooltip and screen-reader name of an icon button: only the editor is shown.
+  layoutEditor: 'Editor only'
+  # Tooltip and screen-reader name of an icon button: only the preview is shown.
+  layoutPreview: 'Preview only'
+  # Tooltip and screen-reader name of an icon button: editor and preview are shown next to each
+  # other.
+  layoutSide: 'Editor beside the preview'
+  # Button in the file-conflict banner: replace the editor text with the file's new content from
+  # disk.
+  loadFromDisk: 'Load from disk'
+  # Option in the time zone dropdown: use the computer's own time zone. The other option is UTC.
+  localTime: 'Local time'
+  # Last line of an error list. # is how many errors are not shown.
+  moreErrors: '{count, plural, other {…and # more}}'
+  # Header button with a tooltip next to it. A verb: opens the file picker.
+  openFiles: 'Open files…'
+  # Tooltip on the Open files button.
+  openFilesTitle: 'Open files from your disk. Pick several to compare them side by side.'
+  # Screen-reader name of the preview area, which shows the data as a readable page.
+  preview: 'Preview'
+  # Option in the date style dropdown: dates shown as time from now, e.g. "3 days ago".
+  relativeDates: 'Relative dates'
+  # Screen-reader name of the draggable divider between the editor (above) and the preview (below).
+  resizeRows: 'Resize editor and preview, one above the other'
+  # Screen-reader name of the draggable divider at the right edge of the sidebar.
+  resizeSidebar: 'Resize the sidebar'
+  # Screen-reader name of the draggable divider between the editor (left) and the preview (right).
+  resizeSplit: 'Resize editor and preview'
+  # Tooltip on the draggable dividers between panes.
+  resizeSplitTitle: 'Drag to resize, double-click to reset'
+  # Button label above the editor. A verb: writes the text to its file on disk.
+  save: 'Save'
+  # Button label above the editor. A verb: asks the user where to store the hints, CSS or labels
+  # file; "beside the file" means in the same folder as the data file.
+  saveBeside: 'Save beside the file…'
+  # Tooltip on the Save beside the file button. {kind} chooses the word for what is saved: hints,
+  # labels, or styles (CSS).
+  saveBesideTitle: 'The browser asks where to save these {kind, select, hints {hints} labels {labels} other {styles}}, starting beside the file. After that they save as you type.'
+  # Button label above the editor, disabled: there is nothing to save. An adjective, not an action.
+  saved: 'Saved'
+  # Tooltip on the disabled Saved button.
+  savedTitle: 'The data matches its file'
+  # Tooltip on the Save button. Ctrl+S is the keyboard shortcut.
+  saveTitle: 'Write the data to its file (Ctrl+S)'
+  # Tooltip on the icon button that opens the sidebar.
+  showDocuments: 'Show documents'
+  # Warning line. {name} is a file name, e.g. orders.csv, shown in bold; {error} is the reason, in
+  # English.
+  skippedFile: "Skipped {name}: couldn't read it ({error})"
+  # Editor tab label. CSS is the name of the style sheet language; keep it.
+  tabCss: 'CSS'
+  # Editor tab label. The tab holds the JSON or YAML text being shown.
+  tabData: 'Data'
+  # Editor tab label. Labels are translated column titles. {lang} is a language code, e.g. cs.
+  tabLabels: 'Labels ({lang})'
+  # Screen-reader name of the theme toggle button. {theme} is the current theme name, e.g. dark.
+  themeLabel: 'Theme: {theme}'
+  # Fills {theme} in the theme button texts. "system" means the theme follows the operating system
+  # setting.
+  themeName: |-
+    {theme, select,
+      light {light}
+      dark {dark}
+      other {system}}
+  # Tooltip on the button that cycles light, dark and system themes. {theme} is the current theme
+  # name, e.g. dark.
+  themeTitle: 'Theme: {theme} (click to change)'
+  # Screen-reader name of the dropdown that chooses the time zone used to show dates.
+  timeZone: 'Time zone for dates'
+
+# Players for audio files and the piano roll shown for note data.
+audio:
+  # Caption under a piano roll while the pointer is over a note. {note} is a note name, e.g. C#4;
+  # {time} is seconds from the start, e.g. 1.25; {duration} is the note length in seconds, e.g.
+  # 0.50.
+  noteAt: '{note} · at {time} s · {duration} s'
+  # Caption of an audio player. {caption} is the file name or title, e.g. intro.mp3.
+  noWaveform: '{caption} · no waveform'
+  # Tooltip on a line of synchronized lyrics beside a sound: a click plays from there. {time} is
+  # where the line starts, e.g. 1:05.
+  playFrom: 'Play from {time}'
+  # Read by screen readers only, where the page shows 0:03 / 0:17 while a sound plays. {time} and
+  # {length} are spoken lengths of time, e.g. 3 seconds and 1 minute, 32 seconds.
+  elapsedOf: '{time} of {length}'
+  # Name of the button group over a playing sound's picture, which picks how the sound is drawn.
+  pictureGroup: 'Show the sound as'
+  # The icon button over a playing sound's picture that fills the screen with it, and its tooltip;
+  # exitFullScreen names the same button while the screen is filled.
+  fullScreen: 'Full screen'
+  fullScreenTitle: 'Fill the screen with the picture, the lyrics sung over it; Esc restores it'
+  exitFullScreen: 'Exit full screen'
+  # The buttons in that group, after audio.spectrogram. Bars: a spectrum analyser
+  # as old music players had. Scope: an oscilloscope's line. Tunnel: rings flying outward.
+  # Stars: flying through a starfield. Birds: a flock of birds flying to the music.
+  pictureBars: 'Bars'
+  pictureScope: 'Scope'
+  pictureTunnel: 'Tunnel'
+  pictureStars: 'Stars'
+  pictureBirds: 'Birds'
+  # Over a playlist's list of songs. {n} is how many, already formatted; {length} how long they
+  # play together, e.g. 48:10.
+  songs: '{count, plural, one {{n} song} other {{n} songs}}'
+  songsLength: '{count, plural, one {{n} song} other {{n} songs}} · {length}'
+  # Caption of an audio player whose sound is a file beside the data that can't be read: no folder
+  # is open, or the file isn't in it. {caption} is the file's path, e.g. clips/intro.mp3.
+  notInFolder: '{caption} · not in the opened folder'
+  # Tooltip on the caption of an audio link, once played: links play from their source, so no
+  # waveform (the graph of loudness over time) is drawn.
+  linkTitle: 'A link plays from where it lives; nothing is downloaded to draw its waveform'
+  # Name of the play button while audio plays. A verb.
+  pause: 'Pause'
+  # Caption of a piano roll (notes drawn as bars over time). {n} is the formatted note count,
+  # {count} the raw number for plurals, {length} the duration, e.g. 1:32.
+  pianoRoll: 'Piano roll · {count, plural, one {{n} note} other {{n} notes}} · {length}'
+  # Name of an icon-only button. A verb: starts the audio.
+  play: 'Play'
+  # Name of an icon-only button. A verb: plays the notes of a piano roll.
+  playNotes: 'Play the notes'
+  # Tooltip on the Play the notes button. A synth is a simple software instrument.
+  playNotesTitle: 'Plays the notes on a simple synth'
+  # Screen-reader name of the waveform: clicking it jumps to that moment of the audio. A verb.
+  seek: 'Seek'
+  # Label of a chart that shows which frequencies sound over time. A noun.
+  spectrogram: 'Spectrogram'
+  # Name of the icon-only button that stops playback of the notes. A verb.
+  stop: 'Stop'
+  # Tooltip on a toggle button that shows the frequencies of the played notes. Harmonics are the
+  # overtones of a note.
+  synthSpectrumTitle: 'The spectrum of what the synth plays: each note with its harmonics'
+  # Default name of a music track that has none. {n} is its number, e.g. 2.
+  track: 'Track {n}'
+
+# Control inside a table cell that holds long text.
+cell:
+  # Tooltip on a button in a table cell. A verb: collapses the full text again.
+  close: 'Close'
+  # Tooltip on a button in a table cell that holds long text. A verb: shows the full text in a row
+  # below the cell.
+  openText: 'Show all of it below'
+
+# Charts: bar, pie, line, scatter, histogram, heatmap, box plot and graph views, with their
+# captions, legends, tooltips and screen-reader names.
+chart:
+  # Note under a bar chart or box plot that shows only the biggest groups. {shown} and {total} are
+  # numbers of groups, e.g. 12 of 40. The table below lists every group.
+  barsFirst: 'The first {shown} of {total}; the table below has every group.'
+  # Range of one histogram bar in its tooltip, where {to} itself is not included. {from} and {to}
+  # are formatted numbers, e.g. 100 – 200 (excl.).
+  binRange: '{from} – {to} (excl.)'
+  # Range of the last histogram bar in its tooltip, where {to} is included. {from} and {to} are
+  # formatted numbers, e.g. 900 – 1,000.
+  binRangeLast: '{from} – {to}'
+  # Screen-reader name of a chart's close button. {title} is the chart's heading, e.g. Distribution
+  # of amount.
+  close: 'Close “{title}”'
+  # Screen-reader name of a drop-down on a scatter chart that picks the column deciding the colour
+  # of the dots.
+  colourBy: 'Colour the dots by'
+  # Option in the scatter chart's colour drop-down. {column} is a column name, e.g. Country.
+  colouredBy: 'By {column}'
+  # Tooltip line for a node of a graph: how many links it has to other nodes. {count} is the number,
+  # {n} is the same number formatted.
+  connections: |-
+    {count, plural,
+      one {{n} connection}
+      other {{n} connections}}
+  # Caption on a scatter chart: the correlation coefficient of the two axes. {r} is a number between
+  # -1 and 1 with two decimals, e.g. 0.87.
+  correlation: 'correlation {r}'
+  # Caption above a graph of nodes joined by links. {nodeCount} and {edgeCount} are raw numbers for
+  # plurals, {nodes} and {edges} the same formatted. {weighted} is yes when links carry a weight
+  # (then they are called links, otherwise edges). {coloured} is yes when nodes are coloured by a
+  # column named {group}. Example: 24 nodes · 31 links · coloured by Team.
+  graphSummary: '{nodeCount, plural, one {{nodes} node} other {{nodes} nodes}} · {weighted, select, yes {{edgeCount, plural, one {{edges} link} other {{edges} links}}} other {{edgeCount, plural, one {{edges} edge} other {{edges} edges}}}}{coloured, select, yes { · coloured by {group}} other {}}'
+  # Message shown instead of a graph when the data has no coordinates for nodes and is too big to
+  # arrange automatically. {n} is a formatted node limit, e.g. 2,000.
+  graphTooLarge: 'No positions in the data, and more than {n} nodes to lay out here.'
+  # Screen-reader description of a heatmap. {title} is its heading, {rows} and {columns} are numbers
+  # of cells along each side, {rowLabel} and {columnLabel} name what the rows and columns stand for,
+  # e.g. Orders: 7 Weekday by 24 Hour.
+  heatmapLabel: '{title}: {rows} {rowLabel} by {columns} {columnLabel}'
+  # Screen-reader description of a histogram (a bar chart of how values are spread out). {title} is
+  # its heading, {bins} the number of bars, {from} and {to} the lowest and highest value shown.
+  histogramLabel: '{title}: {bins, plural, one {# bin} other {# bins}} from {from} to {to}'
+  # Screen-reader description of a line chart over time. {title} is its heading, {from} and {to} are
+  # the first and last points on the horizontal axis, e.g. Revenue by month: from Jan 2025 to Dec
+  # 2025.
+  lineLabel: '{title}: from {from} to {to}'
+  # Note under a stacked bar chart: values below zero are not drawn.
+  negativeLeftOut: "Negative amounts can't stack and are left out."
+  # Option in the scatter chart's colour drop-down: all dots get the same colour.
+  noColour: 'One colour'
+  # Part of a box plot tooltip: how many values lie far outside the typical range.
+  outliers: |-
+    {count, plural,
+      one {# outlier}
+      other {# outliers}}
+  # Message under a pie chart with too many groups to read. {share} is a formatted percentage that
+  # is lumped into the Other slice, e.g. 38%. The table below lists every group.
+  pieTooManyGroups: 'Too many groups for a pie: {share} would land in “Other”. The table below has every group; grouping by a column with fewer values gives a readable chart.'
+  # Name and tooltip of a drop-down on a scatter chart that picks the column on the vertical axis.
+  scatterAgainst: 'Vertical axis'
+  # Screen-reader description of a scatter chart. {title} is its heading, {count} the number of
+  # dots, {x} and {y} the column names on the horizontal and vertical axes.
+  scatterLabel: '{title}: {count, plural, one {# row} other {# rows}}, {x} across, {y} up'
+  # Heading of a scatter chart. {x} is the column on the horizontal axis and {y} the one on the
+  # vertical axis, e.g. Price against Weight.
+  scatterTitle: '{x} against {y}'
+  # Legend under a box plot (a chart of how values are spread out) explaining its symbols: the box
+  # is the middle half of the values, the bar inside it is the median, dots are outliers, and ›
+  # marks an outlier beyond the visible scale.
+  spreadKey: 'box: the middle half · bar: median · dots: outliers, › past the scale'
+  # Box plot tooltip line. {median} is the middle value of the group, formatted, e.g. 42.5.
+  spreadMedian: 'Median {median}'
+  # Box plot tooltip line: the range holding the middle half of the values, from the first to the
+  # third quartile. {q1} and {q3} are formatted numbers.
+  spreadMiddle: 'Middle half {q1} – {q3}'
+  # Box plot tooltip line: the smallest and largest values. {min} and {max} are formatted numbers.
+  spreadRange: 'From {min} to {max}'
+  # Tooltip line on a stacked bar: the sum of all its parts. {total} is a formatted value, e.g.
+  # 1,250.
+  total: 'Total {total}'
+  # Chart tooltip or caption: number of values behind it. {count} values, already formatted as {n}.
+  values: |-
+    {count, plural,
+      one {{n} value}
+      other {{n} values}}
+  # The smaller groups merged into one: a pie slice, a legend entry. A number of groups may
+  # follow it.
+  other: 'Other'
+
+# Headings of columns the app calculates from nested lists and from time values.
+column:
+  # Heading of a calculated column showing how many entries a nested list has. {list} is the list's
+  # column name, e.g. Line Items · Count.
+  listCount: '{list} · Count'
+  # Heading of a calculated column showing the distance between the first and last value of a field
+  # in a nested list, e.g. dates. {list} is the list's name and {field} the field's name, e.g. Line
+  # Items · Delivery date span.
+  listSpan: '{list} · {field} span'
+  # Heading of a calculated column showing the time between a row's date and the previous row's
+  # date. {column} is the date column's name, e.g. Created · since previous.
+  sincePrevious: '{column} · since previous'
+
+# Short counts of things shown inside table cells.
+count:
+  # Cell summary of a list. {count} entries, already formatted as {n}.
+  items: |-
+    {count, plural,
+      one {{n} item}
+      other {{n} items}}
+  # A number of rows, already formatted as {n}, e.g. 1,200 rows: in a table's toolbar, under a
+  # scatter chart, in a graph node's tooltip.
+  rows: |-
+    {count, plural,
+      one {{n} row}
+      other {{n} rows}}
+
+# Comparison of two opened files shown row by row: before and after, with each row marked added,
+# removed, changed or same.
+diff:
+  # Status label of a row that exists only in the second file.
+  added: 'added'
+  # Option in the 'Rows matched by' drop-down: rows are paired by their order (first with first),
+  # not by a column's value.
+  byPosition: 'position'
+  # Status label of a row present in both files whose values differ.
+  changed: 'changed'
+  # Column heading for a column only the second file has. {column} is the heading, e.g. Colour
+  # (added).
+  columnAdded: '{column} (added)'
+  # Column heading for a column only the first file has. {column} is the heading, e.g. Colour
+  # (removed).
+  columnRemoved: '{column} (removed)'
+  # Caption of a comparison: {before} is the first file's name and {after} the second's, e.g.
+  # orders-2025.json → orders-2026.json.
+  comparing: '{before} → {after}'
+  # Summary count of rows only in the second file. {n} is the formatted number, e.g. 12 added.
+  count.added: |-
+    {count, plural,
+      one {{n} added}
+      other {{n} added}}
+  # Summary count of rows that differ between the files. {n} is the formatted number, e.g. 4
+  # changed.
+  count.changed: |-
+    {count, plural,
+      one {{n} changed}
+      other {{n} changed}}
+  # Summary count of rows only in the first file. {n} is the formatted number, e.g. 3 removed.
+  count.removed: |-
+    {count, plural,
+      one {{n} removed}
+      other {{n} removed}}
+  # Summary count of rows identical in both files. {n} is the formatted number, e.g. 85 the same.
+  count.same: |-
+    {count, plural,
+      one {{n} the same}
+      other {{n} the same}}
+  # Label of a drop-down: the column used to pair rows from the two files.
+  matchedBy: 'Rows matched by'
+  # Message shown when the two files have no differing rows.
+  noChanges: 'No differences.'
+  # Status label of a row that exists only in the first file.
+  removed: 'removed'
+  # Status label of a row identical in both files.
+  same: 'same'
+  # Checkbox label: also list rows that did not change.
+  showSame: 'Show unchanged rows'
+  # Column heading of the column holding each row's status (added, removed, changed, same).
+  status: 'Change'
+  # Button: exchanges which file is before and which is after. 'Swap' is a verb.
+  swap: 'Swap'
+  # Tooltip of the Swap button.
+  swapTitle: 'Compare the other way round: the second file before, the first after'
+
+# Code editor (Monaco) on the left of the page.
+editor:
+  # Placeholder shown while the code editor loads.
+  loading: 'Loading editor…'
+  # Item in the editor's right-click menu. A verb: scrolls the preview to what the cursor is on.
+  showInPreview: 'Show in preview'
+
+# Notice shown above the editor when a file is not UTF-8 text and the user can pick how it is
+# read.
+encoding:
+  # Group heading in the encoding dropdown, above the full list of text encodings.
+  all: 'Every encoding'
+  # Option in the encoding dropdown. {encoding} is an encoding name, e.g. windows-1250; {confidence}
+  # is a percentage, e.g. 87 %.
+  candidate: '{encoding} ({confidence})'
+  # Option in the encoding dropdown. {encoding} is an encoding name, e.g. windows-1250; {lang} is a
+  # language name, e.g. Czech; {confidence} is a percentage, e.g. 87 %.
+  candidateLang: '{encoding}, {lang} ({confidence})'
+  # Text before an encoding dropdown, which follows directly. {file} is a file name, e.g.
+  # orders.csv.
+  chosen: '{file} is read as'
+  # Text before an encoding dropdown, which follows directly. {file} is a file name, e.g.
+  # orders.csv. The sentence ends with the guessed encoding in the dropdown.
+  guessed: "{file} isn't UTF-8. Guessed to be"
+  # Group heading in the encoding dropdown, above the encodings the app thinks fit best.
+  likely: 'Likely'
+  # Tooltip on a line of text from the file, shown as decoded. Garbled means wrong characters, such
+  # as Ã© instead of é.
+  sampleTitle: "The first line with letters beyond ASCII, as read: if it's garbled, pick another encoding"
+  # Shown after saving a file that was not UTF-8, when the edited text has a character its encoding
+  # cannot hold. {file} is a file name, e.g. orders.csv; {encoding} an encoding name, e.g.
+  # windows-1250; {char} the character, {code} its Unicode code point, e.g. U+0159. UTF-8 stays.
+  savedAsUtf8: 'Saved {file} as UTF-8: {encoding} has no “{char}” ({code}).'
+  # Note shown beside the encoding dropdown: saving writes the file in the encoding picked there.
+  savesAs: 'Saving keeps this encoding.'
+
+# The browser extension's side panel and DevTools tab, which list the JSON responses captured from
+# a page.
+extension:
+  # Screen-reader-only name of the list of captured responses.
+  captured: 'Captured responses'
+  # Empty state in the DevTools tab. The tab only sees responses loaded after DevTools was opened.
+  devtoolsEmpty: 'No JSON responses since DevTools opened. Reload the page to see what it loads.'
+  # Placeholder and screen-reader name of a text box that narrows the captured list by URL.
+  filter: 'Filter by URL'
+  # Status line under a response. {framing} is how the body was wrapped, e.g. "in HTTP chunks"; JSON
+  # stays as is.
+  framing: 'JSON {framing}'
+  # Tooltip on a captured response: how many times the page requested it. {count} is a number.
+  loadedTimes: 'Loaded {count, plural, one {# time} other {# times}}'
+  # Empty state of the side panel: the current page has loaded no JSON yet.
+  noCaptures: 'No JSON responses on this page yet.'
+  # Shown in the captured list when the URL filter matches nothing.
+  noMatch: "No response's URL matches."
+  # Short label on a captured response whose body could not be read as JSON.
+  notJson: 'not JSON'
+  # Short label on a captured response whose JSON is a single object, shown instead of a row count.
+  object: 'object'
+  # Button opening the response in the full Arbitrary UI app. The app name stays as is.
+  openInApp: 'Open in app'
+  # Tooltip of the Open in app button. {url} is the app's address, e.g. https://example.org; hints
+  # are display settings the user can add.
+  openInAppTitle: 'Open this response in the Arbitrary UI app ({url}), to edit it and give it hints, CSS and a theme. It passes straight from tab to tab, through no server.'
+  # Button opening the response's unformatted text in a new browser tab.
+  openRaw: 'Open raw'
+  openRawTitle: 'Open the response text in a new tab'
+  # Short label on a captured response whose rows are arrays without field names, like serialized
+  # protobuf.
+  positional: 'positional'
+  # Tooltip of the Property names checkbox. Property names are the keys of JSON objects.
+  propertyNamesTitle: 'Headings as the property names in the JSON, instead of readable labels'
+  # Short label on a captured response that is a table; {count} is the row count.
+  rows: |-
+    {count, plural,
+      one {# row}
+      other {# rows}}
+  # Empty state in the side panel when the page was loaded before the extension could watch it.
+  unreachable: 'Reload the page to start capturing its JSON.'
+
+# Names of file types in the browser's file-open dialog.
+files:
+  # File type description in the browser's open-file dialog.
+  pickerData: 'Data files, with their hints, CSS and labels'
+  # File type description in the browser's open-file dialog. Labels are translated column titles.
+  pickerLabels: 'Labels'
+
+# Filter popup opened from a column heading, and the chips that summarise active filters.
+filter:
+  # Filter chip text: every value is kept except {count} of them, e.g. all but 3 values.
+  allBut: 'all but {count, plural, one {# value} other {# values}}'
+  # Note in the filter popup: no value repeats. {n} is the number of distinct values, e.g. All 120
+  # values are unique. Shown only for columns of more than 50 different values.
+  allUnique: |-
+    {count, plural,
+      one {The {n} value is unique}
+      other {All {n} values are unique}}
+  # Screen-reader name of the lower-bound number field of a range filter; the placeholder is 'min'.
+  atLeast: 'At least'
+  # Screen-reader name of the upper-bound number field of a range filter; the placeholder is 'max'.
+  atMost: 'At most'
+  # Button in the filter popup: removes this column's filter. 'Clear' is a verb.
+  clear: 'Clear'
+  # Button in the filter popup: unticks every value in the list.
+  clearAll: 'Clear all'
+  # Button in the filter popup: unticks only the values that match the current search.
+  clearShown: 'Clear shown'
+  # Filter chip text: cells contain a text. {term} is the text, e.g. contains Prague or Brno.
+  contains: 'contains {term}'
+  # Detail next to the duplicates-only checkbox: {n} values that repeat, across {rows} rows, e.g. 4
+  # values in 12 rows.
+  duplicateCounts: '{count, plural, one {{n} value} other {{n} values}} in {rowCount, plural, one {{rows} row} other {{rows} rows}}'
+  # Filter chip text: only values that appear more than once are kept.
+  duplicates: 'duplicates'
+  # Checkbox in the filter popup: keep only rows whose value appears more than once in the column.
+  duplicatesOnly: 'Duplicates only'
+  # Checkbox in the filter popup: the typed text must equal the whole cell, not just be part of it.
+  exactMatch: 'Exact match'
+  # Filter chip text: all values are kept except the named ones. {names} is a list, e.g. except Jan
+  # and Cleo.
+  except: 'except {names}'
+  # Placeholder of the text field in the filter popup that filters by typed or pasted text.
+  findPlaceholder: 'Find a value, or paste a list (one per line, or comma separated)'
+  # Screen-reader name of the text field in the filter popup that filters by typed or pasted text.
+  findValues: 'Find values'
+  # Screen-reader name of the start-date field of a date range filter.
+  from: 'From'
+  # Filter chip text for a date filter with only a start. {day} is a date, e.g. from 3 Mar 2026.
+  fromDay: 'from {day}'
+  # Placeholder of the upper-bound number field of a range filter.
+  maxPlaceholder: 'max'
+  # Placeholder of the lower-bound number field of a range filter.
+  minPlaceholder: 'min'
+  # Note under the value list: {n} further values are not listed; the user must search to reach
+  # them, e.g. 250 more.
+  moreValues: '{count, plural, other {{n} more; search to find them.}}'
+  # Message in the filter popup's value list when the search matches no value.
+  noMatches: 'No matching values'
+  # Placeholder of the search field above the value list in the filter popup. {n} is the number of
+  # values, e.g. Search 120 values…
+  searchValues: 'Search {count, plural, one {{n} value} other {{n} values}}…'
+  # Button in the filter popup: ticks every value in the list.
+  selectAll: 'Select all'
+  # Button in the filter popup: ticks only the values that match the current search.
+  selectShown: 'Select shown'
+  # Filter chip text for a text filter with many terms, e.g. 5 terms.
+  termCount: |-
+    {count, plural,
+      one {# term}
+      other {# terms}}
+  # Screen-reader name of the end-date field of a date range filter.
+  to: 'To'
+  # Filter chip text for a date filter with only an end. {day} is a date, e.g. until 3 Mar 2026.
+  untilDay: 'until {day}'
+  # Filter chip text: a number of values is kept, e.g. 5 values.
+  valueCount: |-
+    {count, plural,
+      one {# value}
+      other {# values}}
+  # A column's filter: heading and screen-reader name of its popup, and tooltip of the funnel
+  # icon in its heading. {column} is the heading, e.g. Filter City.
+  title: 'Filter {column}'
+
+# The grouping toolbar above a table that is grouped by a column, the chart-type buttons next to
+# it, and the names of the grouped table's calculated columns and chart titles.
+group:
+  # Heading of a calculated column in a grouped table. {aggregate} is a calculation name (Average,
+  # Max, …) and {column} the column it applies to, e.g. Average price.
+  aggregateOf: '{aggregate} {column}'
+  # Button label that shows the grouped table as a bar chart with horizontal bars.
+  bars: 'Bar'
+  # Heading of the grouping column when dates are grouped by a calendar unit. {column} is the date
+  # column, e.g. Created (month).
+  # {bucket} is the calendar unit, named by the browser in the UI's language: "quarter", "čtvrtletí"
+  bucketedColumn: '{column} ({bucket})'
+  # Option in a drop-down that groups dates. {bucket} is the calendar unit the dates are grouped
+  # into, e.g. By month.
+  byBucket: |-
+    {bucket, select,
+      day {By day}
+      week {By week}
+      month {By month}
+      quarter {By quarter}
+      other {By year}}
+  # Screen-reader name of a drop-down that picks which number a grouped chart shows.
+  chartMeasure: 'Chart measure'
+  # Heading of a stacked chart of a grouped table. {measure} is what is shown, {group} the column it
+  # is grouped by and {split} the column each bar is stacked by, e.g. Count by country and status.
+  chartTitleSplit: '{measure} by {group} and {split}'
+  # Button label that shows the grouped table as a bar chart with vertical bars.
+  columns: 'Column'
+  # Option in the date-grouping drop-down: do not group dates into calendar units, use each exact
+  # date and time.
+  exactTime: 'Exact time'
+  # Name and tooltip of a drop-down that picks the calendar unit (day, month, …) dates are grouped
+  # by.
+  groupDatesBy: 'Group dates by'
+  # Label before a drop-down that picks the column the table is grouped by.
+  groupedBy: 'Grouped by'
+  line: 'Line'
+  # Measure name in a chart picker for a money column whose amounts are in several currencies.
+  # {measure} is the column name, e.g. Revenue (mixed currencies).
+  mixedCurrencies: '{measure} (mixed currencies)'
+  # Option in the stack drop-down: bars are not split into parts.
+  noStacking: 'No stacking'
+  # Legend entry that merges all remaining groups of a stacked chart. {count} is the number of
+  # groups merged, e.g. Other (7).
+  other: 'Other ({count})'
+  pie: 'Pie'
+  # Label of a calendar quarter. {quarter} is 1 to 4 and {year} the year, e.g. Q3 2025.
+  quarterOfYear: 'Q{quarter} {year}'
+  # Button label that shows the grouped table as a box plot (how values are spread out within each
+  # group).
+  spread: 'Spread'
+  # Name of a drop-down that picks the column whose values split each bar into coloured parts.
+  stackBy: 'Stack by'
+  stackByTitle: "Stack each bar by this column's values"
+  # Option in the stack drop-down. {column} is a column name, e.g. Stacked by Status.
+  stackedBy: 'Stacked by {column}'
+  # Button label (verb) that removes the grouping and shows the plain table again.
+  ungroup: 'Ungroup'
+  # Heading of a grouped table's chart or box plot. {measure} is what is shown and {group} the
+  # grouping column, e.g. Count by country.
+  chartTitle: '{measure} by {group}'
+
+# Error messages in the hints editor's error list, shown when the hints JSON is malformed.
+hints:
+  # Hints error. {pattern} is a field name or path, e.g. orders.total. The braces are literal;
+  # "label" and "values" are keys users type and stay untranslated.
+  errorBadLabel: '"{pattern}": expected a label, or ''{'' "label", "values" ''}'' with text values'
+  # Hints error. {pattern} is a field name or path, e.g. orders.total; the hint for it must be a
+  # JSON object.
+  errorEntryNotObject: '"{pattern}": expected an object'
+  # Hints error: labels must be a JSON object whose keys are field names or paths.
+  errorLabelsNotObject: 'Labels must be an object keyed by field name or path'
+  # Hints error: the whole hints text must be a JSON object whose keys are field names or paths.
+  errorNotObject: 'Hints must be an object keyed by field name or path'
+  # Hints error, for an option that applies to the whole document set on a field. {pattern} is the
+  # field name or path it was set on, e.g. orders; {hint} the option name, e.g. heading. "$" is how
+  # hints name the document root: keep it. Option names stay untranslated.
+  errorRootOnly: '"{pattern}".{hint}: only on "$", the whole document'
+  # Hints error. {pattern} is a field name or path, e.g. orders.total; {hint} is the option name the
+  # user typed. Option names stay untranslated.
+  errorUnknownHint: '"{pattern}": unknown hint "{hint}"'
+  # Hints error. {pattern} is a field name or path, {hint} an option name such as currency, {value}
+  # the rejected JSON value, e.g. 42 or "abc". Option names stay untranslated.
+  errorUnsupportedValue: '"{pattern}".{hint}: unsupported value {value}'
+
+# Context menu of a table's column headings and cells (right-click or heading click): submenus,
+# items and section headings.
+menu:
+  # Item in a column's menu: closes the opened nested values in this column on every row.
+  collapse: 'Collapse'
+  # Tooltip of the Collapse item in a column's menu.
+  collapseTitle: 'Close this column on every row'
+  # Submenu in a column's menu: choose how numbers in the column are coloured. 'Colour' is a noun,
+  # as in colour scale.
+  colour: 'Colour'
+  # Option in the Colour submenu: a bar behind each number.
+  colourBar: 'Bar'
+  # Tooltip of the Bar option in the Colour submenu.
+  colourBarTitle: 'A bar behind each value, its length by value'
+  # Option in the Colour submenu: colours below and above zero differ; ± means plus or minus.
+  colourDiverge: '± around 0'
+  # Tooltip of the ± around 0 option in the Colour submenu.
+  colourDivergeTitle: 'One colour below zero, another above, stronger further out'
+  # Option in the Colour submenu: no colouring.
+  colourOff: 'Off'
+  # Option in the Colour submenu: cell background shaded by value.
+  colourShade: 'Shade'
+  # Tooltip of the Shade option in the Colour submenu.
+  colourShadeTitle: 'Light to dark blue, low to high'
+  # Submenu in a column's menu grouping actions for the column (filter, group, expand, histogram).
+  # 'Column' is a noun.
+  column: 'Column'
+  # Section heading in the column menu above the list of columns to show or hide.
+  columns: 'Columns'
+  # Section heading in a money column's menu: converting its amounts to another currency.
+  convert: 'Convert'
+  # Disabled, ticked item in a money column's menu: the conversion is set by the data's hints
+  # (settings beside the file), not chosen here.
+  convertedByHint: 'Converted by hint'
+  # Section heading in a money column's menu. {currency} is a currency code, e.g. Convert to EUR.
+  convertTo: 'Convert to {currency}'
+  # Item in the Copy submenu: copies the column's values as one line separated by commas.
+  copyCommaSeparated: 'Comma separated'
+  # Item in the Copy submenu: copies the matching rows as CSV; CSV is the file format.
+  copyCsv: 'CSV'
+  # Tooltip of the CSV item in the Copy submenu.
+  copyCsvTitle: 'Copy the matching rows as CSV'
+  # Item in the Copy submenu: copies the column's values, each on its own line.
+  copyOnePerLine: 'One per line'
+  # Item in the Copy submenu: copies the value of the cell that was right-clicked.
+  copyValue: 'Value'
+  # Option in the Dates submenu: the viewer picks the date format.
+  dateAuto: 'Automatic'
+  # Option in the Dates submenu: show the date without a time.
+  dateDate: 'Date'
+  # Option in the Dates submenu: show date and time.
+  dateDateTime: 'Date and time'
+  # Option in the Dates submenu: the international ISO 8601 format, e.g. 2026-03-03T14:05:00Z.
+  dateIso: 'ISO 8601'
+  # Option in the Dates submenu: how long ago or from now, e.g. 3 days ago. Translate the example
+  # too.
+  dateRelative: 'Relative (3 days ago)'
+  # Submenu in a date column's menu: choose how dates are displayed. 'Dates' is a noun.
+  dates: 'Dates'
+  # Option in the Dates submenu: show only the time of day, without the date.
+  dateTime: 'Time'
+  # Option under the Convert heading: show amounts in their own currency.
+  dontConvert: "Don't convert"
+  # Item in the Copy submenu: saves the matching rows as a CSV file. 'Download' is a verb.
+  download: 'Download'
+  # Tooltip of the Download item in the Copy submenu.
+  downloadTitle: 'Download the matching rows as a CSV file'
+  # Item in a column's menu: opens the nested values (objects or lists) of this column on every row.
+  expand: 'Expand'
+  # Tooltip of the Expand item in a column's menu.
+  expandTitle: 'Open this column on every row'
+  # Item in a column's menu: opens the filter popup for this column. 'Filter' is a verb.
+  filter: 'Filter'
+  # Tooltip of the graph item in a column's menu (the item's label is e.g. Graph: Origin →
+  # Destination).
+  graphTitle: 'Each row as a link between the two values'
+  # Item in a column's menu: groups rows by this column. 'Group' is a verb.
+  group: 'Group'
+  # Tooltip of the Group item in a column's menu.
+  groupTitle: 'Group the rows by this column'
+  # Item in a column's menu: hides the column. 'Hide' is a verb.
+  hide: 'Hide'
+  # Tooltip of the Hide item in a column's menu.
+  hideTitle: 'Hide this column'
+  # Item in a column's menu: shows a chart of how the column's numbers are distributed (bars by
+  # range).
+  histogram: 'Histogram'
+  # Item in the Rows submenu: makes the table fill the window. 'Maximize' is a verb.
+  maximize: 'Maximize'
+  # Tooltip of the Maximize item in the Rows submenu; Esc is the key.
+  maximizeTitle: 'Fill the window with this table; Esc restores it'
+  # Icon button at the top of a column's menu: keeps the column at the table's left edge while the
+  # table scrolls sideways. 'Pin' is a verb. Its name, read by screen readers.
+  pinLeft: 'Pin left'
+  # Tooltip of that button.
+  pinLeftTitle: 'Keep at the left edge while scrolling sideways'
+  # Icon button beside Pin left: keeps the column at the table's right edge instead.
+  pinRight: 'Pin right'
+  # Tooltip of that button.
+  pinRightTitle: 'Keep at the right edge while scrolling sideways'
+  # Icon button at the top of a column's menu, beside the pins: shows the column in full on a line under
+  # each row instead of in a column. Its name, read by screen readers.
+  detail: 'Show below the row'
+  # Tooltip of that button while the column is still a column.
+  detailTitle: 'Show in full on a line under each row, across the table'
+  # Tooltip of that button while the column shows under each row: makes it a column again.
+  detailOffTitle: 'Show as a column again'
+  # Section heading in a column's menu above a list of nested fields; ticking one adds it to the
+  # table as a column of its own.
+  projectColumn: 'Show as a column'
+  # Item in a column's menu: removes a column that was added from the menu (not from the data).
+  # 'Remove' is a verb.
+  remove: 'Remove'
+  # Item in a column's menu: shows a scatter chart (dots) of this column against another.
+  scatter: 'Scatter'
+  # Tooltip of the Scatter item in a column's menu.
+  scatterTitle: 'Each row as a dot: this column across, another number column up'
+  # Item in the Rows submenu: turns on row selection mode (checkboxes). The ellipsis shows that more
+  # follows.
+  select: 'Select…'
+  # Tooltip of the Select item in the Rows submenu.
+  selectTitle: 'Checkboxes, and arrow keys to move between rows'
+  # Item in the column menu: shows every hidden column again. Disabled when none is hidden.
+  showAllColumns: 'Show all columns'
+  # Submenu in a column's menu: sort rows by this column. 'Sort' is a verb.
+  sort: 'Sort'
+  # Option in the Sort submenu: smallest or A first.
+  sortAscending: 'Ascending'
+  # Option in the Sort submenu: removes the sorting. 'Clear' is a verb.
+  sortClear: 'Clear'
+  # Tooltip of the Clear option in the Sort submenu. {column} is the heading the table is sorted by.
+  sortClearTitle: 'Clear the sort by “{column}”'
+  # Option in the Sort submenu: largest or Z first.
+  sortDescending: 'Descending'
+  # Item in the Rows submenu: turns off row selection mode.
+  stopSelecting: 'Stop selecting'
+  # Submenu in a number column's menu: choose which total (sum, average and so on) shows in the
+  # table's footer. 'Total' is a noun.
+  total: 'Total'
+  # Option in the Total submenu: no total in the footer.
+  totalNone: 'None'
+  # Item in a column's menu: releases a pinned column. 'Unpin' is a verb.
+  unpin: 'Unpin'
+
+# Language and number/date format dropdowns in the display settings.
+settings:
+  # Option in the language dropdown: use the language the browser is set to.
+  browserLanguage: 'Browser language'
+  # Screen-reader name and tooltip of the dropdown that chooses the locale for formatting numbers
+  # and dates, e.g. 1,234.5 or 1 234,5.
+  dataFormat: 'Number and date format'
+  # Option in the number and date format dropdown: format like the chosen UI language does.
+  formatsAsLanguage: 'Same as the language'
+  # Screen-reader name and tooltip of the dropdown that chooses the app's language.
+  language: 'Language'
+
+# Left sidebar: the opened files and folders, the examples and the themes.
+sidebar:
+  # Error under the file tree when the browser refused a rename, new file or delete. {reason} is the
+  # browser's own message.
+  changeFailed: "Couldn't change the folder on disk: {reason}"
+  # Context menu item on a file or folder in an opened folder: deletes it from disk after asking.
+  delete: 'Delete…'
+  # Question before deleting, in a browser dialog with OK and Cancel. {name} is the file or folder
+  # name; {kind} is folder or file.
+  deleteConfirm: "{kind, select, folder {Delete the folder “{name}” and everything in it? It's deleted from disk, not moved to the recycle bin.} other {Delete “{name}”? It's deleted from disk, not moved to the recycle bin.}}"
+  # Question before deleting a data file that has files of its own beside it (its hints, CSS,
+  # labels). {others} is a list of those file names, e.g. orders.hints.json and orders.css.
+  deleteConfirmWith: "Delete “{name}” with {others}? They're deleted from disk, not moved to the recycle bin."
+  # Context menu item on a file: makes a copy beside it, named e.g. orders copy.json.
+  duplicate: 'Duplicate'
+  # Error under a name field: the typed name is empty or has a character file names can't have.
+  nameInvalid: 'Pick a name without / \ : * ? " < > |'
+  # Error under a name field: a file or folder of that name is already in the folder.
+  nameTaken: '“{name}” is already here: pick another name'
+  # Context menu item on a folder: a field opens in it to type the new file's name.
+  newFile: 'New file…'
+  # Screen-reader name of the field where the new file's name is typed.
+  newFileName: 'Name of the new file'
+  # Context menu item on a folder: a field opens in it to type the new subfolder's name.
+  newFolder: 'New folder…'
+  # Screen-reader name of the field where the new folder's name is typed.
+  newFolderName: 'Name of the new folder'
+  # Context menu item on a file or folder: its name turns into a field to type a new one.
+  rename: 'Rename…'
+  # Screen-reader name of the field where a file or folder's new name is typed. {name} is the
+  # current name.
+  renameTo: 'New name for “{name}”'
+  # Entry in the theme list: the preview with no theme applied.
+  defaultLook: 'Default look'
+  # Tooltip on the Default look entry. CSS is the style sheet language; keep it.
+  defaultLookTitle: "The preview as it comes; a file's own CSS still applies"
+  # Heading of the sidebar section listing sample documents.
+  examples: 'Examples'
+  # Heading of the sidebar section listing opened files and folders from the user's disk.
+  files: 'Files'
+  # Screen-reader name of an icon button. A verb: removes {name} from the list. {name} is a file or
+  # folder name, e.g. orders.csv.
+  forget: 'Forget {name}'
+  # Tooltip on the icon button that removes {name} from the list. {name} is a file or folder name,
+  # e.g. orders.csv.
+  forgetTitle: 'Forget {name}: the file stays on disk'
+  # Screen-reader name of the icon button on a folder that holds songs. {name} is the folder name.
+  playFolder: 'Play the songs in “{name}”'
+  # Tooltip on that button.
+  playFolderTitle: 'Play the songs in it one after another, in the order of their names'
+  # Message under an opened folder that contains no JSON, YAML or similar data files.
+  noDataFiles: 'No data files'
+  # Message when the search box matches no file.
+  noMatchingFiles: 'No matching files'
+  # Message in the Files section while nothing is opened.
+  noneOpened: 'Open a file or folder to keep it here between visits.'
+  # Tooltip on the Open files… button where the browser lets the page keep opened files (Chrome,
+  # Edge). Hints and CSS are the app's side files.
+  openFilesTitle: 'They stay listed between visits, with their hints and CSS saved beside them. Pick several to compare them side by side.'
+  # Screen-reader name of an icon button. A verb: opens a folder picker.
+  openFolder: 'Open folder'
+  # Tooltip on the icon button that opens a folder picker. Hints and CSS are the app's side files.
+  openFolderTitle: 'Open a folder: its data files, each with hints and CSS beside it'
+  # Small label at the end of a file or folder entry. The browser lost access to it; clicking
+  # restores access. A verb.
+  reconnect: 'reconnect'
+  # Tooltip on a file or folder entry whose access was lost. {name} is a file or folder name, e.g.
+  # orders.csv.
+  reconnectTitle: '{name}: click to let the page read it again'
+  # Placeholder of the search box in the Files section.
+  searchFiles: 'Search files…'
+  # Heading of the sidebar section listing themes (visual styles for the preview).
+  themes: 'Themes'
+  # Message in the Files section when the browser cannot open files from disk.
+  unsupported: 'Opening files from disk needs Chrome or Edge on a computer. Drop files on the page to view them.'
+  # Screen-reader name of the sidebar listing files and examples, and of the icon button that
+  # shows or hides it.
+  documents: 'Documents'
+
+# Table view: toolbar, search, pager, column headings, footer totals, selection mode and grouped
+# (tree or comparison) rows.
+table:
+  # Tooltip on a struck-through old value shown beside the new one in a comparison; it is what the
+  # cell held in the first file.
+  before: 'Before'
+  # Screen-reader name of a small icon in a column heading: the column is computed by the viewer (a
+  # sum, a count), not part of the data.
+  calculated: 'Calculated'
+  # Tooltip on a computed column's heading: explains the column was computed by the viewer and is
+  # not in the original data.
+  calculatedHere: 'Calculated here, not in the data as a column'
+  # Toolbar icon button (tooltip and screen-reader name): opens a menu to show or hide columns.
+  chooseColumns: 'Choose columns'
+  # Tooltip of the choose-columns toolbar button when some columns are hidden. {n} is the number
+  # hidden, e.g. 3.
+  chooseColumnsHidden: 'Choose columns ({n} hidden)'
+  # Button in the selection bar: deselects all selected rows. 'Clear' is a verb.
+  clearSelection: 'Clear'
+  # Screen-reader name of the button that closes the table's search box.
+  closeSearch: 'Close search'
+  # Heading of a column converted to another currency. {column} is the original heading, {currency}
+  # the target code, e.g. Price (EUR).
+  convertedColumn: '{column} ({currency})'
+  # Heading of a converted money column when the target currency is unknown. {column} is the
+  # original heading, e.g. Price (converted).
+  convertedColumnNoCurrency: '{column} (converted)'
+  # Tooltip on a converted column's heading. {source} is the heading of the column it was converted
+  # from, e.g. Price.
+  convertedHere: 'Converted here from {source}, not in the data as a column'
+  # Button in the selection bar: copies the selected rows to the clipboard as CSV text.
+  copyCsv: 'Copy as CSV'
+  # Name of a calculated column in a column's menu: how many items the list in each cell holds.
+  countOfItems: 'Count of items'
+  # Toggle that hides rows without differences between environments or files. {n} is the number of
+  # rows that differ, e.g. 12.
+  differencesOnly: 'Differences only ({n})'
+  # Title of a histogram. {column} is a column heading, e.g. Distribution of price.
+  distribution: 'Distribution of {column}'
+  # Title of a histogram of a money column whose rows use different currencies, so the amounts are
+  # not comparable. {column} is a column heading.
+  distributionMixed: 'Distribution of {column} (mixed currencies)'
+  # Button in the selection bar: leaves selection mode.
+  doneSelecting: 'Done'
+  downloadCsv: 'Download CSV'
+  # Name of a calculated column in a column's menu: the span (first to last) of a field across the
+  # list in each cell. {field} is a field name, e.g. date.
+  fieldSpan: '{field} span'
+  # Chip showing one active filter. {column} is a column heading, {filter} a short description of
+  # the filter, e.g. City: Prague or Brno.
+  filterChip: '{column}: {filter}'
+  # Tooltip of the funnel icon in a column heading while it is filtered. {filter} is a short
+  # description, e.g. Prague or Brno.
+  filteredBy: 'Filtered: {filter}'
+  firstPage: 'First page'
+  # Toolbar toggle label: switches a keyed table from tree back to one flat row per key.
+  flat: 'Flat'
+  # Tooltip of the toolbar toggle that switches from tree to flat view.
+  flatTitle: 'Show every key as one row'
+  # Screen-reader name of a small icon in a column heading: the column holds values taken from
+  # inside a nested field.
+  fromNestedField: 'From a nested field'
+  # Title of a graph drawn from two columns. {from} and {to} are column headings, e.g. Graph: Origin
+  # → Destination.
+  graphTitle: 'Graph: {from} → {to}'
+  # Badge on a group line when comparing environments: {n} keys have differing values, e.g. 3
+  # differ.
+  groupDiffer: '{n} differ'
+  # Size of a group line, counting keys (names in a translation or settings file), e.g. 12 keys.
+  groupKeys: |-
+    {count, plural,
+      one {{n} key}
+      other {{n} keys}}
+  # Badge on a group line of a translation table: {n} keys lack a value in some language, e.g. 3
+  # missing.
+  groupMissing: '{n} missing'
+  # Column heading for the names (keys) of an object's entries, next to the Value column.
+  key: 'Key'
+  lastPage: 'Last page'
+  # Screen-reader name of the toolbar button that makes the table fill the window.
+  maximize: 'Maximize table'
+  # Tooltip of the toolbar button that makes the table fill the window.
+  maximizeTitle: 'Fill the window with this table'
+  # Badge shown in a cell of a translation table where a value does not exist.
+  missingCell: 'missing'
+  # Toggle that hides complete rows of a translation table. {n} is the number of rows with something
+  # missing, e.g. 5.
+  missingOnly: 'Missing only ({n})'
+  # Tooltip on a footer total: the column mixes currencies, so the total adds amounts without
+  # converting them.
+  mixedCurrenciesTotal: 'Rows use different currencies; this is a raw sum.'
+  # Small label beside a footer total whose rows use different currencies.
+  mixedTotal: 'mixed'
+  nextPage: 'Next page'
+  # Label of the differences-only toggle when nothing differs between the compared environments or
+  # files.
+  noDifferences: 'No differences'
+  # Message in the table body when the search or filters leave no rows.
+  noMatches: 'No matches'
+  # Label of the missing-only toggle when no translation is missing.
+  nothingMissing: 'Nothing missing'
+  # Column heading in a translation table, after the key: what explains each key, taken from the
+  # comments in the files compared. A noun.
+  note: 'Note'
+  # Tooltip of a pager button while keyboard selection is on. {action} is the button's name, {key} a
+  # key name, e.g. First page (Home).
+  pageButtonKey: '{action} ({key})'
+  previousPage: 'Previous page'
+  # Tooltip on a column heading: the column shows a field from inside nested data and is not a
+  # column of the data itself.
+  pulledUpHere: 'Pulled up from a nested field, not in the data as a column'
+  # {first}–{last} of {total}: the rows shown on this page, e.g. 1–25 of 1,200.
+  range: '{first}–{last} of {total}'
+  # Tooltip on a cell that references another record; clicking closes the record shown below the
+  # row. {ref} is the reference, e.g. order-1042.
+  refCloseTitle: '{ref} · click to close it below'
+  # Tooltip on a cell that references another record; clicking opens the record below the row. {ref}
+  # is the reference, e.g. order-1042.
+  refOpenTitle: '{ref} · click to open it below'
+  # Screen-reader name of the x button on a filter chip; removes that column's filter. {column} is
+  # the heading.
+  removeFilter: 'Remove the {column} filter'
+  # Tooltip of the button that returns a maximized table to normal size; (Esc) names the keyboard
+  # shortcut.
+  restoreSizeTitle: 'Restore size (Esc)'
+  # Label for the top-level entry of a tree, which has no key of its own.
+  rootValue: '(value)'
+  # Count in the toolbar of a table whose rows are grouped into sections, the same whichever
+  # sections are open, e.g. 18 rows · 4 groups. {n} and {groups} are formatted counts.
+  rowsInGroups: |-
+    {count, plural, one {{n} row} other {{n} rows}} · {groupCount, plural, one {{groups} group} other {{groups} groups}}
+  # Tooltip and screen-reader name of the drop-down choosing how many rows each page shows.
+  rowsPerPage: 'Rows per page'
+  # Search result count: {matched} rows match out of {total} rows, e.g. 12 of 1,200.
+  searchMatches: '{matched} of {total}'
+  # Placeholder of the table's search box. {n} is the number of rows searched, e.g. Search 1,200
+  # rows…
+  searchPlaceholder: |-
+    {count, plural,
+      one {Search {n} row…}
+      other {Search {n} rows…}}
+  # Toolbar icon button (tooltip and screen-reader name): opens a search box for the table's rows.
+  searchRows: 'Search rows'
+  # Screen-reader name of the checkbox in the heading that selects every row.
+  selectAllRows: 'Select all rows'
+  # Selection bar status: {selected} is the selected count, shown in bold, {total} the number of
+  # rows, e.g. 3 of 120 selected.
+  selectedOf: '{selected} of {total} selected'
+  # Keyboard help line shown in selection mode, listing keys and what each does; keep the key names
+  # (Space, Shift, Ctrl, Enter).
+  selectionKeys: '↑↓ move · Space selects · Shift extends · Ctrl+A all · Ctrl+C copies · Enter opens'
+  # Screen-reader name of a row's checkbox.
+  selectRow: 'Select row'
+  # Tooltip of the grip at the edge of a column's heading.
+  resizeTitle: 'Drag to resize; double-click fits the content'
+  # Screen-reader name of the toolbar button that turns on row selection mode.
+  selectRows: 'Select rows'
+  # Tooltip of the toolbar button that turns on row selection mode; the part in brackets lists
+  # keyboard shortcuts (F, 1–9 are keys).
+  selectRowsTitle: "Select rows (keyboard navigation: F searches, 1–9 open a column's menu)"
+  # Name of a calculated column: the sum of a column. {column} is a heading, e.g. Σ Revenue.
+  sumOf: 'Σ {column}'
+  # Short symbol (Σ) beside a footer total meaning 'sum'; keep as the sum sign unless your language
+  # uses another.
+  sumSign: 'Σ'
+  # Name of a calculated column in a column's menu: the time elapsed since the previous row's date.
+  timeSincePrevious: 'Time since previous'
+  # Name of a calculated column in a column's menu: the time from this date until another date
+  # field. {field} is its heading, e.g. Until Delivered.
+  timeUntil: 'Until {field}'
+  # Toolbar toggle label: switches to a tree view that groups keys by their path.
+  tree: 'Tree'
+  # Tooltip of the toolbar toggle that switches to the tree view.
+  treeModeTitle: 'Group keys by their path'
+  # Title of a tree drawn from two columns. {from} and {to} are column headings, e.g. Tree: Parent →
+  # Child.
+  treeTitle: 'Tree: {from} → {to}'
+  # Column heading for the values of an object's entries, next to the Key column.
+  value: 'Value'
+  # Returns a maximized table to its normal size: a toolbar button's screen-reader name, and a
+  # menu item.
+  restoreSize: 'Restore size'
+
+# How a single value is shown in a table cell, an opened row or a list: badges, tooltips, expand
+# and collapse links, screen-reader names.
+value:
+  # Caption of an accessibility tree. ARIA (the web accessibility standard) stays as is; {n} is a
+  # node count.
+  ariaCaption: |-
+    {count, plural,
+      one {ARIA · {n} node}
+      other {ARIA · {n} nodes}}
+  # Tooltip on a cell holding an accessibility tree. Playwright and ariaSnapshot are tool names and
+  # stay as is.
+  ariaTitle: "An accessibility tree, as Playwright's ariaSnapshot writes it"
+  # Fallback label of a playable sound in a cell, shown when its format and size are unknown. A
+  # noun.
+  audio: 'Audio'
+  # Tooltip on an inline image: clicking shows it at full size.
+  clickToEnlarge: 'Click to enlarge'
+  # Tooltip on a long text that is currently expanded: clicking collapses it.
+  clickToShorten: 'Click to shorten'
+  # Tooltip on an inline image that is currently enlarged: clicking makes it small again.
+  clickToShrink: 'Click to shrink'
+  # Tooltip of the Copy button: copies the text as it is in the file, not as displayed.
+  copyOriginal: 'Copy the original'
+  # Placeholder where an image could not be shown. {format} is the image type, e.g. PNG.
+  damagedImage: '{format} image, damaged in export'
+  # Tooltip on a damaged image. The export is the program that produced the data file; base64 and
+  # hex are encodings and stay as is.
+  damagedImageTitle: "The export wrote the image's bytes as text and lost those that aren't valid text. Export the column as base64 or hex to see the image."
+  # Tooltip on the marker for an array with no items.
+  emptyList: 'Empty list'
+  # Tooltip on the marker for an object with no fields.
+  emptyObject: 'Empty object'
+  # Badge on a text cell that holds JSON encoded as base64; base64 and JSON stay as is.
+  encodedBase64Json: 'base64 JSON'
+  # Name of an encoding in a column description. JWT (JSON Web Token) stays as is.
+  encodedJwt: 'JWT'
+  # Tooltip of a toggle that removes the item numbers from a list. A verb.
+  hidePositions: 'Hide positions'
+  # Tooltip on a link to an online image. {url} is its address; the app deliberately never downloads
+  # it.
+  imageNotLoaded: 'An image online, not loaded: opening a file fetches nothing from the internet. Opens in your browser: {url}'
+  # Small link after a decoded value; hides the original encoded text. Lowercase on purpose.
+  hideRaw: 'hide raw'
+  # Tooltip: a text that looks like JSON is displayed as plain text, not parsed.
+  jsonStringAsWritten: 'A JSON string, shown as written'
+  # Badge on a text cell that contains JSON written as a string; JSON stays as is.
+  jsonStringBadge: 'JSON string'
+  # Badge on a cell holding a JSON Web Token. {alg} is the token's algorithm, e.g. HS256; JWT stays
+  # as is.
+  jwtBadge: 'JWT · {alg}'
+  # Tooltip on a JWT badge. {header} is a small JSON object, e.g. {"alg":"HS256"}; JWT stays as is.
+  jwtTitle: 'JSON Web Token payload. Header: {header}. The signature is not checked.'
+  # Heading of the first column of a table built from an object's keys. {prefix} is the part all
+  # keys start with, e.g. "user_"; the ellipsis follows it.
+  keyColumn: 'Key: {prefix}…'
+  # Caption of synchronized lyrics where there is no room for them (a table cell). {n} is the
+  # number of sung lines, already formatted.
+  lyrics: '{count, plural, one {Lyrics · {n} line} other {Lyrics · {n} lines}}'
+  # Tooltip on a sound or image that is a path to a file beside the data, when it can't be read.
+  # {path} is the path as the data writes it, e.g. clips/intro.mp3.
+  localMissing: "{path} isn't in the opened folder, or no folder is open: open the data's folder to see it"
+  # Placeholder inside text where a Markdown table was. The square brackets are literal; {n} is the
+  # row count.
+  markdownTable: |-
+    {count, plural,
+      one {[Table · {n} row]}
+      other {[Table · {n} rows]}}
+  # Tooltip on a note name such as C4. {raw} is the original MIDI number, e.g. 60; MIDI stays as is.
+  midiNote: 'MIDI {raw}'
+  # Small link after a shortened text, expanding it. {n} is how many characters are hidden.
+  # Lowercase on purpose.
+  moreChars: |-
+    {count, plural,
+      one {+{n} char}
+      other {+{n} chars}}
+  # Marker at the end of a truncated list. {n} is how many items are not shown.
+  moreItems: '… {n} more'
+  # Link text for deeply nested data. {depth} is a number, e.g. 8; "show" is a verb that expands it.
+  nestedDeep: 'Nested {depth}+ levels deep · show'
+  'no': 'No'
+  # Summary line of a collapsible section listing a graph's raw data: nodes (points) and edges
+  # (links between them).
+  nodesAndEdges: 'Nodes and edges'
+  # Link text for a coordinate. {lat} and {lng} are numbers, e.g. 50.08, 14.43; clicking opens a
+  # map.
+  openOnMap: '{lat}, {lng} · open on a map'
+  # Caption above data whose rows are arrays without field names.
+  positional: 'positional arrays · no field names'
+  # Tooltip on the positional caption. Protobuf is a binary data format and stays as is.
+  positionalTitle: "Fields are identified by position, like serialized protobuf; their names aren't in the data."
+  # Tooltip on a link to another part of the document that is currently expanded in place. {ref} is
+  # its identifier, e.g. #user-1.
+  refClose: '{ref} · click to close it here'
+  # Link text for a reference that points to the whole document.
+  refDocument: 'document'
+  # Small badge on a reference that points to another file, not the open one.
+  refExternal: 'another file'
+  # Small red badge on a reference whose target does not exist in the opened data.
+  refNotFound: 'not found'
+  # Tooltip on a link to another part of the document; clicking shows it in place. {ref} is its
+  # identifier, e.g. #user-1.
+  refOpen: '{ref} · click to open it here'
+  # Small link after an expanded long text; collapses it. Lowercase on purpose.
+  showLess: 'less'
+  # Button at the end of a list. {n} is how many more items it reveals.
+  showMore: 'Show {n} more'
+  # Button at the end of an opened row's fields. {shown} is how many fields it reveals, {n} how many
+  # are still hidden in total.
+  showMoreFields: 'Show {shown} more of {count, plural, one {{n} field} other {{n} fields}}'
+  # Button at the end of a list. {step} is how many items it reveals, {n} how many are hidden in
+  # total.
+  showMoreOf: 'Show {step} more of {n}'
+  # Screen-reader-only name of a toggle that numbers the items in a list. A verb.
+  showPositions: 'Show positions'
+  # Tooltip of the same toggle: position is the item's index in the list.
+  showPositionsTitle: "Show each item's position"
+  # Small link after a decoded value; shows the original encoded text. Lowercase on purpose.
+  showRaw: 'raw'
+  # Screen-reader-only description of a small line chart. {count} is the number of values; {first},
+  # {last}, {min}, {max} are formatted values, e.g. $12.50.
+  sparkline: '{count, plural, one {# value} other {# values}} from {first} to {last}, between {min} and {max}'
+  # Caption under a sound wave drawing. {n} is the number of bars drawn.
+  waveform: 'Waveform · {count, plural, one {{n} column} other {{n} columns}}'
+  # Caption under a sound wave drawing. {n} is the number of bars, {duration} the clip length, e.g.
+  # 1:23.
+  waveformTimed: 'Waveform · {count, plural, one {{n} column} other {{n} columns}} · {duration}'
+  'yes': 'Yes'
+  # Tooltip on a time zone name. {offset} is the UTC offset, e.g. GMT+01:00; {time} the current
+  # local time there, e.g. 14:05.
+  zoneNow: '{offset} · {time} there now'
+  # A calendar week. {week} is its number and {year} the year, e.g. Week 14, 2025.
+  week: 'Week {week}, {year}'
+
+# Short descriptions of how a response or file was wrapped, and why a file can't be combined or
+# shown as a table.
+wire:
+  # Describes a response that starts with a security prefix before its JSON. {guard} is that prefix,
+  # e.g. )]}'.
+  afterGuard: 'after {guard}'
+  # Describes a response body sent in HTTP chunked encoding (a transfer format); shown after "JSON".
+  httpChunks: 'in HTTP chunks'
+  # Error shown when a Markdown file is opened together with other files. Markdown stays as is.
+  markdownAlone: 'markdown opens on its own, not in a comparison'
+  # Error shown for a CSV-like file in which no group of rows has the same number of columns under a
+  # header row.
+  notDelimited: 'no rows of the same width under a header'
+  # Describes a response made of chunks that each start with a line giving their size; shown after
+  # "JSON".
+  sizePrefixed: 'size-prefixed chunks'
+  # Describes a response with one JSON value on each line; shown after "JSON".
+  valuePerLine: 'one value per line'

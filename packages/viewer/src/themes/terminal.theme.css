@@ -1,0 +1,80 @@
+/* Terminal: green phosphor on black, monospace, in light and dark alike. */
+
+/*
+ * See paper.theme.css for what a theme can set. The trick here: in light mode the neutral and
+ * accent scales run backwards (50 is the darkest), so the light look's dark text on a pale
+ * surface comes out pale text on a dark one. Dark mode runs them the usual way round.
+ */
+
+& {
+	font-family: var(--font-mono);
+	background: var(--color-canvas);
+	--color-surface: #0c120c;
+	--color-neutral-50: #0c120c;
+	--color-neutral-100: #121a12;
+	--color-neutral-200: #1c281c;
+	--color-neutral-300: #2a3d2a;
+	--color-neutral-400: #4a6b4a;
+	--color-neutral-500: #6f9a6f;
+	--color-neutral-600: #8fbf8f;
+	--color-neutral-700: #a9d8a9;
+	--color-neutral-800: #c4ecc4;
+	--color-neutral-900: #dcf8dc;
+	--color-neutral-950: #effff0;
+	--color-accent-50: #0d1f0d;
+	--color-accent-100: #143014;
+	--color-accent-200: #1d4a1d;
+	--color-accent-300: #2a6a2a;
+	--color-accent-400: #3f8f3f;
+	--color-accent-500: #57b357;
+	--color-accent-600: #6fd36f;
+	--color-accent-700: #8ff08f;
+	--color-accent-800: #b0ffb0;
+	--color-accent-900: #d0ffd0;
+	--color-accent-950: #e8ffe8;
+	--cat-surface: #0c120c;
+	--cat-1: #57d357;
+	--cat-2: #e0b84a;
+	--cat-3: #4ac9d8;
+	--cat-4: #d86fd8;
+	--cat-5: #f07a5a;
+	--cat-6: #a8e05a;
+	--cat-7: #7a9af0;
+	--cat-8: #f05a7a;
+	--cat-other: #4a6b4a;
+	--scale-pos: #57d357;
+	--scale-neg: #f05a7a;
+}
+
+:root[data-theme='dark'] & {
+	--color-surface: #050805;
+	--color-neutral-50: #effff0;
+	--color-neutral-100: #dcf8dc;
+	--color-neutral-200: #c4ecc4;
+	--color-neutral-300: #a9d8a9;
+	--color-neutral-400: #8fbf8f;
+	--color-neutral-500: #6f9a6f;
+	--color-neutral-600: #4a6b4a;
+	--color-neutral-700: #2a3d2a;
+	--color-neutral-800: #1c281c;
+	--color-neutral-900: #121a12;
+	--color-neutral-950: #050805;
+	--color-accent-50: #e8ffe8;
+	--color-accent-100: #d0ffd0;
+	--color-accent-200: #b0ffb0;
+	--color-accent-300: #8ff08f;
+	--color-accent-400: #6fd36f;
+	--color-accent-500: #57b357;
+	--color-accent-600: #3f8f3f;
+	--color-accent-700: #2a6a2a;
+	--color-accent-800: #1d4a1d;
+	--color-accent-900: #143014;
+	--color-accent-950: #0d1f0d;
+	--cat-surface: #050805;
+}
+
+/* A glow on the text, as on an old screen. */
+.au-td,
+.au-th {
+	text-shadow: 0 0 6px color-mix(in oklab, currentColor 35%, transparent);
+}

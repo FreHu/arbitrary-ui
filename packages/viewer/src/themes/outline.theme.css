@@ -1,0 +1,59 @@
+/* Outline: square and minimal; nesting shown by guide lines, as in a code editor. */
+
+/*
+ * See paper.theme.css for what a theme can set. This one keeps the default colours and changes
+ * shape only: sections and list items lose their boxes, each level's content hangs off a thin
+ * line under its heading, corners are square, and keys read as code. Tables keep their lines:
+ * those are rows and columns.
+ */
+
+/* Square corners everywhere, as on a terminal or a spreadsheet. */
+& *,
+& *::before,
+& *::after {
+	border-radius: 0 !important;
+}
+
+/* Field names and column headings read as the keys they are. */
+.au-label,
+.au-th {
+	font-family: var(--font-mono);
+	font-size: 0.75rem;
+	font-weight: 400;
+}
+
+/* A table's heading row: the rows' own surface, set off by a firmer rule instead of a fill. */
+.au-table-box {
+	--edge-bg: var(--color-surface);
+	--edge-line: var(--color-line-strong);
+}
+
+.au-section {
+	border: 0;
+	border-radius: 0;
+	background: none;
+}
+
+.au-section-title {
+	padding: 0.125rem 0;
+}
+
+.au-section-body {
+	border-top: 0;
+	/* Under the title's chevron, so the line drops from it. */
+	margin-left: 0.4rem;
+	padding: 0.25rem 0 0.5rem 1rem;
+	border-left: 1px solid var(--color-line);
+}
+
+.au-boxed {
+	border: 0;
+	border-radius: 0;
+	padding: 0 0 0 0.75rem;
+	border-left: 1px solid var(--color-line);
+}
+
+/* Tighter steps between nested blocks, since nothing frames them now. */
+.au-object {
+	gap: 0.25rem;
+}

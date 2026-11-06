@@ -1,0 +1,138 @@
+[
+	{
+		"id": 100000,
+		"orderNumber": "ORD-202600001",
+		"customer": "Ann Berg",
+		"city": "Vienna",
+		"status": "cancelled",
+		"items": 1,
+		"amount": 1830.91,
+		"currency": "EUR",
+		"createdAt": "2026-01-15T20:52:28.608Z",
+		"express": true,
+		"tags": ["gift", "priority"],
+		"shipping": {
+			"carrier": "GLS",
+			"trackingUrl": "https://track.example.com/100000"
+		}
+	},
+	{
+		"id": 100001,
+		"orderNumber": "ORD-202600002",
+		"customer": "Jan Horvat",
+		"city": "Vienna",
+		"status": "shipped",
+		"items": 3,
+		"amount": 915.17,
+		"currency": "CZK",
+		"createdAt": "2026-08-07T08:20:20.809Z",
+		"express": false,
+		"tags": ["wholesale"],
+		"shipping": {
+			"carrier": "DHL",
+			"trackingUrl": "https://track.example.com/100001"
+		}
+	},
+	{
+		"id": 100002,
+		"orderNumber": "ORD-202600003",
+		"customer": "Bob Silva",
+		"city": "Brno",
+		"status": "shipped",
+		"items": 1,
+		"amount": 1403.02,
+		"currency": "USD",
+		"createdAt": "2026-04-11T06:31:08.263Z",
+		"express": true,
+		"tags": [],
+		"shipping": {
+			"carrier": "GLS",
+			"trackingUrl": "https://track.example.com/100002"
+		}
+	},
+	{
+		"id": 100003,
+		"orderNumber": "ORD-202600004",
+		"customer": "Jan Novak",
+		"city": "Brno",
+		"status": "shipped",
+		"items": 1,
+		"amount": 32.5,
+		"currency": "CZK",
+		"createdAt": "2026-08-05T09:24:34.186Z",
+		"express": true,
+		"tags": ["gift", "priority"],
+		"shipping": {
+			"carrier": "DHL",
+			"trackingUrl": "https://track.example.com/100003"
+		}
+	},
+	{
+		"id": 100004,
+		"orderNumber": "ORD-202600005",
+		"customer": "Dan Berg",
+		"city": "Prague",
+		"status": "paid",
+		"items": 2,
+		"amount": 244.55,
+		"currency": "EUR",
+		"createdAt": "2026-07-19T06:32:30.362Z",
+		"express": false,
+		"tags": ["wholesale"],
+		"shipping": {
+			"carrier": "GLS",
+			"trackingUrl": "https://track.example.com/100004"
+		}
+	},
+	{
+		"id": 100005,
+		"orderNumber": "ORD-202600006",
+		"customer": "Ann Silva",
+		"city": "Vienna",
+		"status": "delivered",
+		"items": 9,
+		"amount": 587,
+		"currency": "EUR",
+		"createdAt": "2026-03-13T00:52:58.594Z",
+		"express": false,
+		"tags": [],
+		"shipping": {
+			"carrier": "DHL",
+			"trackingUrl": "https://track.example.com/100005"
+		}
+	},
+	{
+		"id": 100006,
+		"orderNumber": "ORD-202600007",
+		"customer": "Cleo Smith",
+		"city": "Prague",
+		"status": "shipped",
+		"items": 1,
+		"amount": 0.01,
+		"currency": "CZK",
+		"createdAt": "2026-08-01T19:28:12.441Z",
+		"express": true,
+		"tags": ["gift", "priority"],
+		"shipping": {
+			"carrier": "GLS",
+			"trackingUrl": "https://track.example.com/100006"
+		}
+	},
+	{
+		"id": 100007,
+		"orderNumber": "ORD-202600008",
+		"customer": "Cleo Kowalski",
+		"city": "Bratislava",
+		"status": "delivered",
+		"items": 2,
+		"amount": 1018.78,
+		"currency": "USD",
+		"createdAt": "2026-05-22T00:19:37.441Z",
+		"express": false,
+		"tags": ["wholesale"],
+		"shipping": {
+			"carrier": "DHL",
+			"trackingUrl": "https://track.example.com/100007"
+		}
+	}
+]

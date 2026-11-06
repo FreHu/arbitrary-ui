@@ -1,0 +1,175 @@
+/**
+ * WCAG text contrast in both themes: loads examples, and for every element with text of its
+ * own measures its colour against the background actually behind it (translucent layers
+ * composited), then lists the pairs under 4.5:1 (3:1 for large or bold text) with a sample.
+ * Covers the page, open sections, a column's context menu and its filter popup.
+ * Background images (row washes, colour scales) are not composited; check those cells by eye.
+ *
+ * Needs the dev server (`npm run dev`), then `node scripts/check-contrast.ts`.
+ */
+import { chromium } from 'playwright';
+import { APP_URL as URL, loadExample } from './lib/app.ts';
+
+const EXAMPLES = [
+	'Orders with hints and CSS',
+	'Large table',
+	'Translations',
+	'User profile',
+	'Strings with content',
+	'GraphQL shop',
+	'Numbers in disguise',
+	'API versions'
+];
+
+interface Finding {
+	theme: string;
+	fg: string;
+	bg: string;
+	ratio: number;
+	need: number;
+	cls: string;
+	text: string;
+	where: string;
+}
+
+/** Runs in the page: every element with text of its own, against what is behind it. */
+function measure({
+	theme,
+	where
+}: {
+	theme: string;
+	where: string;
+}): Finding[] {
+	const canvas = document.createElement('canvas');
+	canvas.width = canvas.height = 1;
+	const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+	/** Any CSS colour (oklch, color-mix…) as sRGB 0–255 and alpha, by painting it. */
+	const rgba = (c: string): number[] => {
+		ctx.clearRect(0, 0, 1, 1);
+		ctx.fillStyle = '#000';
+		ctx.fillStyle = c;
+		ctx.fillRect(0, 0, 1, 1);
+		const d = ctx.getImageData(0, 0, 1, 1).data;
+		return [d[0], d[1], d[2], d[3] / 255];
+	};
+	const over = (top: number[], under: number[]) =>
+		[0, 1, 2].map((i) => top[i] * top[3] + under[i] * (1 - top[3])).concat(1);
+	const lum = (c: number[]) => {
+		const f = (v: number) => {
+			v /= 255;
+			return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+		};
+		return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]);
+	};
+	const ratio = (a: number[], b: number[]) => {
+		const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+		return (x + 0.05) / (y + 0.05);
+	};
+	const backdrop = (el: Element): number[] => {
+		const layers: number[][] = [];
+		for (let e: Element | null = el; e; e = e.parentElement) {
+			const c = rgba(getComputedStyle(e).backgroundColor);
+			if (c[3] > 0) layers.push(c);
+			if (c[3] >= 1) break;
+		}
+		let bg = [255, 255, 255, 1];
+		for (const l of layers.reverse()) bg = over(l, bg);
+		return bg;
+	};
+	const hex = (c: number[]) =>
+		`#${c
+			.slice(0, 3)
+			.map((v) => Math.round(v).toString(16).padStart(2, '0'))
+			.join('')}`;
+	const out: Finding[] = [];
+	for (const el of document.querySelectorAll('body *')) {
+		if (
+			![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim())
+		)
+			continue;
+		if (el.closest('.monaco-editor')) continue; // Monaco's own theme
+		if ((el as HTMLButtonElement).disabled || el.closest(':disabled')) continue; // exempt in WCAG
+		const s = getComputedStyle(el);
+		if (s.visibility === 'hidden' || s.display === 'none' || +s.opacity === 0)
+			continue;
+		const r = el.getBoundingClientRect();
+		if (!r.width || !r.height) continue;
+		const bg = backdrop(el);
+		const fg = over(rgba(s.color), bg);
+		const px = parseFloat(s.fontSize);
+		const need = px >= 24 || (+s.fontWeight >= 700 && px >= 18.66) ? 3 : 4.5;
+		const k = ratio(fg, bg);
+		if (k < need)
+			out.push({
+				theme,
+				fg: hex(fg),
+				bg: hex(bg),
+				ratio: Math.round(k * 100) / 100,
+				need,
+				cls: String((el as HTMLElement).className).slice(0, 90),
+				text: el.textContent.trim().slice(0, 30),
+				where
+			});
+	}
+	return out;
+}
+
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+await page.goto(URL);
+await page.waitForTimeout(1500);
+const all: Finding[] = [];
+
+for (const theme of ['light', 'dark']) {
+	await page.evaluate(
+		(t) => localStorage.setItem('arbitrary-ui:theme', t),
+		theme
+	);
+	for (const where of EXAMPLES) {
+		await page.goto(URL);
+		await page.waitForTimeout(1200);
+		await loadExample(page, { label: where });
+		await page.waitForTimeout(1200);
+		for (const d of (
+			await page.locator('details:not([open]) > summary').all()
+		).slice(0, 6))
+			await d.click().catch(() => {});
+		await page.waitForTimeout(300);
+		all.push(...(await page.evaluate(measure, { theme, where })));
+		// Popups exist only while open.
+		const th = page.locator('.au-root thead th[data-key]').first();
+		if (!(await th.count())) continue;
+		await th.click({ button: 'right' });
+		await page.waitForTimeout(200);
+		all.push(
+			...(await page.evaluate(measure, { theme, where: `${where} (menu)` }))
+		);
+		await page.keyboard.press('Escape');
+		await th.hover();
+		const funnel = th.getByRole('button', { name: /^Filter/ });
+		if (await funnel.count()) {
+			await funnel.click();
+			await page.waitForTimeout(200);
+			all.push(
+				...(await page.evaluate(measure, { theme, where: `${where} (filter)` }))
+			);
+			await page.keyboard.press('Escape');
+		}
+	}
+}
+await browser.close();
+
+// One line per theme, colour pair and class, worst first.
+const groups = new Map<string, Finding & { count: number }>();
+for (const f of all) {
+	const key = `${f.theme} ${f.fg} ${f.bg} ${f.cls}`;
+	const g = groups.get(key);
+	if (g) g.count++;
+	else groups.set(key, { ...f, count: 1 });
+}
+const rows = [...groups.values()].sort((a, b) => a.ratio - b.ratio);
+for (const g of rows)
+	console.log(
+		`${g.theme.padEnd(5)} ${g.ratio.toFixed(2).padStart(5)}:1 (need ${g.need}) ${g.fg} on ${g.bg} ×${g.count}  "${g.text}" in ${g.where}  .${g.cls.split(' ').slice(0, 6).join('.')}`
+	);
+console.log(rows.length ? `${rows.length} failing pairs` : 'all text passes');

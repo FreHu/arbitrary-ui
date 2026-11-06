@@ -1,0 +1,78 @@
+# Development
+
+Running, testing and building arbitrary-ui. What it does for its users is in the [README](../README.md); how the code is laid out, and the rules it follows, is in [CLAUDE.md](../CLAUDE.md).
+
+## Running
+
+```sh
+npm install
+npm run examples   # once on a fresh clone: writes the gitignored huge example
+npm run dev        # http://localhost:5317
+```
+
+| Command            | Does                                                                              |
+| ------------------ | --------------------------------------------------------------------------------- |
+| `npm test`         | Every test project: pure TypeScript in node, rendering specs in headless Chromium |
+| `npm run check`    | svelte-check over everything, then each package on its own tsconfig               |
+| `npm run lint`     | prettier, then ESLint with type-aware rules                                       |
+| `npm run format`   | prettier --write over everything                                                  |
+| `npm run examples` | Rewrites the generated examples                                                   |
+| `npm run i18n`     | Writes the UI catalogs' JSON from their YAML                                      |
+| `npm run build`    | The web app, into `apps/web/build/`                                               |
+
+The formatting and search benchmark runs on the 100,000-row example:
+
+```sh
+npx vitest bench --run packages/core/src/infer/infer.bench.ts
+```
+
+## Examples
+
+Every `name.json` or `name.yaml` in a category folder of `packages/examples/src/` is an example in the picker.
+
+- Files beside it load into the other tabs: `name.hints.json` into Hints, `name.css` into CSS, `name.cs.labels.json` into Labels.
+- A folder inside a category is one example, its files loaded as if opened together (e.g. `orders-api.v1.json` beside `orders-api.v2.json`).
+- A leading number (`04-orders-with-hints-and-css.json`) sets the order and is left out of the name shown; unnumbered files follow alphabetically.
+- The numbered examples are written by `npm run examples` (`scripts/generate-examples.ts`): edit the script, not the files, and run it again. `07-huge-table.json` (~20 MB) is gitignored.
+- **Arbitrary UI files** holds this repo's own files (`package.json`, its lock file), unnumbered and checked in as they are, beside the hints schema and the UI's translations, read from the code. Data from elsewhere isn't checked in: generate an example of its shape instead.
+- `scripts/speak-lyrics.ts` writes the **Spoken lyrics** example with Windows' speech engine. Windows only; run it again only to change the words.
+
+## Exported pages
+
+The renderer an exported page carries is built by `npm run build:export` into `apps/web/static/export/` (gitignored). `npm run dev` and `npm run build` run it first; `npm run dev:export` rebuilds it on change.
+
+- `node scripts/check-export.ts` exports an example and opens the file with the network cut off.
+- `node scripts/check-export-size.ts` breaks down what the page adds on top of the data.
+
+## Browser extension
+
+```sh
+npm run build:extension
+```
+
+Open `chrome://extensions`, turn on Developer mode, **Load unpacked** and pick `apps/chrome/build/extension`. Click the toolbar button on any site to open the panel.
+
+- While working on it, load the folder once and run `npm run dev:extension`: it rebuilds on every change, and the loaded extension picks the rebuild up by itself.
+  - A change to the panel reloads the panel.
+  - A change to `apps/chrome/public/` (content scripts, manifest) reloads the whole extension, which closes the panel; open tabs need a reload to get the new content scripts.
+- `npm run try:extension` builds it and checks it end to end in Chromium against a fake site.
+- `node scripts/try-extension-reload.ts` checks the self-reload in Edge, after a `dev:extension` build.
+- `node scripts/try-devtools-panel.ts` checks the DevTools tab against a simulated network log; Playwright can't open DevTools itself.
+
+## VS Code extension
+
+```sh
+npm run build:vscode
+```
+
+Press F5 in this repo ("VS Code extension"): a VS Code window opens on the examples with it loaded.
+
+## Checks against the running app
+
+`scripts/` holds Playwright probes against the dev server and the built extension: contrast, scroll, sort timing, nested re-render. They expect the dev server on port 5317.
+
+- `node scripts/check-encodings.ts` measures the encoding detector on its corpus. Short texts fool it: a Czech two-sentence text is guessed right at low confidence, German in Mac Roman wrong at high confidence. DOS code pages (CP852, CP850) can't be read at all: browsers don't decode them.
+
+## Licenses
+
+Every build runs `scripts/licenses.ts`: it fails on a shipped package whose license isn't on its allowlist, and writes `THIRD-PARTY-NOTICES.txt`, `sbom.cdx.json` (a CycloneDX SBOM of what that build ships) and `LICENSE.md` into the output. See [LICENSING.md](../LICENSING.md).

@@ -1,0 +1,44 @@
+<script lang="ts">
+	import { useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
+	import type { LocalFile, Reveal } from './render/context';
+	import Preview from './render/Preview.svelte';
+	import { followColorScheme } from './colorScheme';
+	import type { ViewerSettings } from './types';
+
+	/**
+	 * A document already read, shown as the app shows it. Without the text there is nothing to
+	 * parse or point back into, so no parser comes along: what an exported page carries.
+	 */
+	let {
+		value,
+		settings,
+		reveal,
+		markPaths = false,
+		localFile
+	}: {
+		value: unknown;
+		settings: ViewerSettings;
+		/** A path to bring into view and flash, e.g. the editor's cursor; needs `markPaths`. */
+		reveal?: Reveal;
+		/** Values carry their path, for a host with the text: Alt+click and `reveal` use them. */
+		markPaths?: boolean;
+		/** Reads files beside the document (see ViewerHost.localFile). */
+		localFile?: LocalFile;
+	} = $props();
+
+	$effect.pre(() => useLanguage(settings.language, settings.catalogs));
+	$effect(() => followColorScheme(settings.mode));
+</script>
+
+<Preview
+	{value}
+	hints={settings.hints}
+	schemaHints={settings.schemaHints}
+	format={settings.format}
+	theme={settings.theme}
+	css={settings.css}
+	{reveal}
+	{markPaths}
+	{localFile}
+	class="min-h-screen px-2.5 py-4 md:px-4"
+/>

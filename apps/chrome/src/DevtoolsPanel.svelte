@@ -1,0 +1,95 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { t, useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { decodeBytes } from '@arbitrary-ui/core/input/decode';
+	import { followColorScheme } from '@arbitrary-ui/viewer/colorScheme';
+	import { withCapture, type Capture } from './capture';
+	import CaptureBrowser from './CaptureBrowser.svelte';
+
+	/**
+	 * A tab in DevTools: the inspected page's JSON responses from DevTools' own network log. It
+	 * needs nothing in the page, and sees what the page's own code never touches (workers, frames,
+	 * requests sent before its scripts ran), but only since DevTools opened.
+	 */
+	useLanguage(navigator.language);
+
+	const MAX_BYTES = 20 * 1024 * 1024;
+	const isJson = (type?: string) => /\bjson\b|\+json/i.test(type ?? '');
+
+	let page = $state<string>();
+	let captures = $state.raw<Capture[]>([]);
+	/** A navigation starts the list afresh, as DevTools' Network tab does. */
+	let loads = $state(0);
+	let next = 0;
+	/** The log's entries already taken: a request can come both from the log and as it finishes. */
+	// Not state: nothing renders from it.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
+	const seen = new Set<string>();
+
+	function record(r: chrome.devtools.Request) {
+		if (!isJson(r.response.content.mimeType)) return;
+		const key = `${r.startedDateTime} ${r.request.method} ${r.request.url}`;
+		if (seen.has(key)) return;
+		seen.add(key);
+		r.getContent((content, encoding) => {
+			if (!content || content.length > MAX_BYTES) return;
+			const text =
+				encoding === 'base64'
+					? decodeBytes(Uint8Array.from(atob(content), (c) => c.charCodeAt(0)))
+							.text
+					: content;
+			captures = withCapture(
+				captures,
+				{
+					method: r.request.method,
+					url: r.request.url,
+					status: r.response.status,
+					text,
+					at: Date.parse(r.startedDateTime) || Date.now()
+				},
+				() => next++
+			);
+		});
+	}
+
+	onMount(() => {
+		const network = chrome.devtools.network;
+		const onNavigated = (url: string) => {
+			page = url;
+			captures = [];
+			seen.clear();
+			loads++;
+		};
+		chrome.devtools.inspectedWindow.eval<string>(
+			'location.href',
+			(href) => (page ??= href)
+		);
+		network.getHAR((har) => har.entries.forEach(record));
+		network.onRequestFinished.addListener(record);
+		network.onNavigated.addListener(onNavigated);
+		return () => {
+			network.onRequestFinished.removeListener(record);
+			network.onNavigated.removeListener(onNavigated);
+		};
+	});
+
+	// DevTools has a theme of its own; the panel matches it rather than the system's.
+	$effect(() =>
+		followColorScheme(
+			chrome.devtools.panels.themeName === 'dark' ? 'dark' : 'light'
+		)
+	);
+</script>
+
+<div class="flex min-h-screen flex-col gap-3 p-3 text-sm">
+	{#key loads}
+		<CaptureBrowser
+			{captures}
+			{page}
+		>
+			{#snippet empty()}
+				<p class="text-muted">{t('extension.devtoolsEmpty')}</p>
+			{/snippet}
+		</CaptureBrowser>
+	{/key}
+</div>

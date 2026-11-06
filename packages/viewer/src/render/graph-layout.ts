@@ -1,0 +1,165 @@
+// Where each node of a graph is drawn, how big, in which colour slot.
+import {
+	forceCenter,
+	forceLink,
+	forceManyBody,
+	forceSimulation,
+	type SimulationNodeDatum
+} from 'd3-force';
+import { stratify, tree } from 'd3-hierarchy';
+import type { Graph, NodeId } from '@arbitrary-ui/core/infer/graph';
+
+/** Past this many nodes without positions, a layout takes longer than the page should freeze for. */
+export const LAYOUT_MAX_NODES = 3000;
+/** Groups beyond this many share the neutral "Other" colour; the palette has eight. */
+const COLOUR_SLOTS = 7;
+
+export interface Placed {
+	x: Float64Array;
+	y: Float64Array;
+	/** Edges as node indices. */
+	edges: Int32Array;
+	degree: Int32Array;
+	/** Rows through each node, when edges were merged from a table; the degree otherwise. */
+	weight: Float64Array;
+	/** Colour slot per node: 0 … COLOUR_SLOTS-1, COLOUR_SLOTS for "Other", -1 when ungrouped. */
+	slot: Int8Array;
+	/** The group in each slot, most frequent first, and how many nodes it has. */
+	legend: { group: string | number; count: number }[];
+	/** Nodes folded into "Other". */
+	other: number;
+	bounds: { x0: number; y0: number; w: number; h: number };
+}
+
+/**
+ * Positions as the data gives them, or from a force layout run to rest: linked nodes pull
+ * together, all push apart. Undefined for a graph too big to lay out.
+ */
+export function place(graph: Graph): Placed | undefined {
+	const n = graph.nodes.length;
+	if (!graph.placed && !graph.tree && n > LAYOUT_MAX_NODES) return undefined;
+	const index = new Map<NodeId, number>(
+		graph.nodes.map((node, i) => [node.id, i])
+	);
+	const edges = new Int32Array(graph.edges.length * 2);
+	const degree = new Int32Array(n);
+	const weight = new Float64Array(n);
+	graph.edges.forEach(([a, b], i) => {
+		const ia = index.get(a)!;
+		const ib = index.get(b)!;
+		edges[2 * i] = ia;
+		edges[2 * i + 1] = ib;
+		degree[ia]++;
+		degree[ib]++;
+		const w = graph.weights?.[i] ?? 1;
+		weight[ia] += w;
+		weight[ib] += w;
+	});
+
+	const x = new Float64Array(n);
+	const y = new Float64Array(n);
+	if (graph.tree && layTree(graph, x, y)) {
+		// The tree layout has written the positions.
+	} else if (graph.placed) {
+		graph.nodes.forEach((node, i) => {
+			x[i] = node.x!;
+			y[i] = node.y!;
+		});
+	} else {
+		const sim: SimulationNodeDatum[] = graph.nodes.map(() => ({}));
+		const links = graph.edges.map((_, i) => ({
+			source: edges[2 * i],
+			target: edges[2 * i + 1]
+		}));
+		const run = forceSimulation(sim)
+			.force('link', forceLink(links))
+			.force('charge', forceManyBody())
+			.force('center', forceCenter())
+			.stop();
+		run.tick(
+			Math.ceil(Math.log(run.alphaMin()) / Math.log(1 - run.alphaDecay()))
+		);
+		sim.forEach((d, i) => {
+			x[i] = d.x!;
+			y[i] = d.y!;
+		});
+	}
+
+	const counts = new Map<string | number, number>();
+	for (const node of graph.nodes)
+		if (node.group !== undefined)
+			counts.set(node.group, (counts.get(node.group) ?? 0) + 1);
+	const ranked = [...counts].sort((a, b) => b[1] - a[1]);
+	const slotOf = new Map(ranked.slice(0, COLOUR_SLOTS).map(([g], i) => [g, i]));
+	const slot = new Int8Array(n);
+	graph.nodes.forEach((node, i) => {
+		slot[i] =
+			node.group === undefined ? -1 : (slotOf.get(node.group) ?? COLOUR_SLOTS);
+	});
+
+	let x0 = Infinity;
+	let x1 = -Infinity;
+	let y0 = Infinity;
+	let y1 = -Infinity;
+	for (let i = 0; i < n; i++) {
+		x0 = Math.min(x0, x[i]);
+		x1 = Math.max(x1, x[i]);
+		y0 = Math.min(y0, y[i]);
+		y1 = Math.max(y1, y[i]);
+	}
+	return {
+		x,
+		y,
+		edges,
+		degree,
+		weight,
+		slot,
+		legend: ranked
+			.slice(0, COLOUR_SLOTS)
+			.map(([group, count]) => ({ group, count })),
+		other: ranked.slice(COLOUR_SLOTS).reduce((sum, [, c]) => sum + c, 0),
+		bounds: { x0, y0, w: x1 - x0 || 1, h: y1 - y0 || 1 }
+	};
+}
+
+/** Stands above several roots, so they lay out side by side as one tree; never drawn. */
+const ABOVE_ROOTS = '\u0000';
+
+/**
+ * Children below their parent, one row per depth, siblings side by side. False when the links
+ * don't form a tree after all (a cycle), and the caller falls back to a force layout.
+ */
+function layTree(graph: Graph, x: Float64Array, y: Float64Array): boolean {
+	const parent = new Map(
+		graph.edges.map(([child, p]) => [String(child), String(p)])
+	);
+	const ids = graph.nodes.map((node) => String(node.id));
+	const rows = ids.map((id) => ({
+		id,
+		parentId: parent.get(id) ?? ABOVE_ROOTS
+	}));
+	rows.push({ id: ABOVE_ROOTS, parentId: '' });
+	let root;
+	try {
+		root = stratify<{ id: string; parentId: string }>()
+			.id((d) => d.id)
+			.parentId((d) => d.parentId || null)(rows);
+	} catch {
+		return false;
+	}
+	// Depths three sibling gaps apart: rows read as levels, not a smear.
+	const laid = tree<{ id: string; parentId: string }>().nodeSize([1, 3])(root);
+	const at = new Map(ids.map((id, i) => [id, i]));
+	for (const d of laid.descendants()) {
+		const i = at.get(d.data.id);
+		if (i === undefined) continue;
+		x[i] = d.x;
+		y[i] = d.y;
+	}
+	return true;
+}
+
+export function slotColour(slot: number) {
+	if (slot >= COLOUR_SLOTS) return '--cat-other';
+	return `--cat-${Math.max(slot, 0) + 1}`;
+}

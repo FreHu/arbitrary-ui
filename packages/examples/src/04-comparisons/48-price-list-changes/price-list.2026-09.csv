@@ -1,0 +1,19 @@
+sku,name,category,price,stock
+LMP-100,Desk lamp,Lighting,49.9,15
+LMP-120,Floor lamp,Lighting,129,37
+LMP-140,Wall light,Lighting,79.5,41
+CHR-200,Office chair,Seating,249,26
+CHR-210,Stool,Seating,59,22
+CHR-220,Armchair,Seating,399,30
+DSK-300,Standing desk,Desks,549,2
+DSK-310,Writing desk,Desks,289,36
+DSK-320,Corner desk,Desks,369,55
+SHF-400,Bookshelf,Storage,159,20
+SHF-410,Wall shelf,Storage,39.9,34
+SHF-420,Filing cabinet,Storage,219,36
+SHF-430,Storage box set,Storage,24.9,30
+ACC-500,Monitor arm,Accessories,119,34
+ACC-510,Cable tray,Accessories,29.9,57
+ACC-520,Desk mat,Accessories,34.5,53
+ACC-530,Footrest,Accessories,44,3
+ACC-540,Laptop stand,Accessories,54.9,2

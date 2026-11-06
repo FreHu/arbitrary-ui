@@ -1,0 +1,247 @@
+import { listOf, t } from '../i18n/language.svelte';
+import { bucketKey } from './buckets';
+import { fold } from './fold';
+import { finiteNumber, isEmpty } from './guards';
+import { isPrimitive, summarize, type Row } from './shape';
+import { compareText, rawText, type RawText } from './table';
+import { toDate } from './values';
+
+/**
+ * Per-column filters, like a spreadsheet's AutoFilter: a checklist of values for text, a range
+ * for numbers, a from/to day for dates. Rows pass when every filtered column matches.
+ */
+export type ColumnFilter =
+	/** Values to keep, by their raw text; `''` keeps empty cells. */
+	| { kind: 'values'; keep: Set<RawText> }
+	| { kind: 'range'; min?: number; max?: number }
+	/** Inclusive calendar days as `yyyy-mm-dd`, in the display time zone. */
+	| { kind: 'dates'; from?: string; to?: string }
+	/** Any of these terms, in the value (or equal to it, `exact`), ignoring case. */
+	| { kind: 'match'; terms: string[]; exact: boolean }
+	/** Rows whose value appears more than once in the column: the find in an ID column. */
+	| { kind: 'duplicates' };
+
+/** Pasted text into terms: one per line, comma or space, e.g. a list of IDs. */
+export function splitTerms(text: string): string[] {
+	return text
+		.split(/[\s,;]+/)
+		.map((t) => t.trim())
+		.filter(Boolean);
+}
+
+/**
+ * A column where nearly every value is distinct (IDs, order numbers): a checklist of all of
+ * them is useless, so its filter finds values and duplicates instead.
+ */
+export function isMostlyUnique(distinct: number, rows: number): boolean {
+	return distinct > 50 && distinct >= rows * 0.9;
+}
+
+export function matchesFilter(
+	v: unknown,
+	f: ColumnFilter,
+	timeZone?: string
+): boolean {
+	switch (f.kind) {
+		case 'values':
+			// Nothing ticked is a step on the way ("clear all, then tick one"), not a wish to
+			// see no rows: it filters nothing.
+			return !f.keep.size || f.keep.has(valueKey(v));
+		case 'range': {
+			const n = finiteNumber(v);
+			if (n === undefined) return false;
+			return (
+				(f.min === undefined || n >= f.min)
+				&& (f.max === undefined || n <= f.max)
+			);
+		}
+		case 'dates': {
+			const d = toDate(v);
+			if (!d) return false;
+			const day = bucketKey(d, 'day', timeZone);
+			return (!f.from || day >= f.from) && (!f.to || day <= f.to);
+		}
+		case 'match': {
+			if (isEmpty(v)) return false;
+			const text = rawText(v);
+			return f.terms.some((t) =>
+				f.exact
+					? text.toLowerCase() === t.toLowerCase()
+					: fold(text).includes(fold(t))
+			);
+		}
+		case 'duplicates':
+			// Needs the whole column; applyFilters answers it.
+			return true;
+	}
+}
+
+/** Raw texts that occur more than once in a column. */
+export function duplicateKeys(rows: Row[], column: string): Set<string> {
+	const seen = new Set<string>();
+	const twice = new Set<string>();
+	for (const r of rows) {
+		const v = r.cells[column];
+		if (isEmpty(v)) continue;
+		const k = rawText(v);
+		if (seen.has(k)) twice.add(k);
+		else seen.add(k);
+	}
+	return twice;
+}
+
+/** A filter that keeps everything: an empty checklist, as above. */
+export const filtersNothing = (f: ColumnFilter) =>
+	f.kind === 'values' && f.keep.size === 0;
+
+export function applyFilters(
+	rows: Row[],
+	filters: ReadonlyMap<string, ColumnFilter>,
+	timeZone?: string
+): Row[] {
+	if (!filters.size) return rows;
+	const list = [...filters];
+	// Duplicates are counted over the rows coming in, before any filter narrows them.
+	const dupes = new Map(
+		list
+			.filter(([, f]) => f.kind === 'duplicates')
+			.map(([c]) => [c, duplicateKeys(rows, c)])
+	);
+	return rows.filter((r) =>
+		list.every(([c, f]) => {
+			const v = r.cells[c];
+			if (f.kind === 'duplicates')
+				return !isEmpty(v) && dupes.get(c)!.has(rawText(v));
+			return matchesFilter(v, f, timeZone);
+		})
+	);
+}
+
+/**
+ * Ticks or unticks values in a checklist filter. No filter means every value ticked, so the
+ * first untick keeps all the others; ticking everything again removes the filter.
+ */
+export function toggleValues(
+	current: ColumnFilter | undefined,
+	all: RawText[],
+	keys: RawText[],
+	on: boolean
+): ColumnFilter | undefined {
+	const keep = new Set(current?.kind === 'values' ? current.keep : all);
+	for (const k of keys) {
+		if (on) keep.add(k);
+		else keep.delete(k);
+	}
+	return keep.size === all.length ? undefined : { kind: 'values', keep };
+}
+
+/**
+ * "Select shown" after a search. With no filter every value is already ticked, so it means
+ * what Excel's "Select all search results" does: keep only what the search found.
+ * With a filter, the found values join it.
+ */
+export function selectShown(
+	current: ColumnFilter | undefined,
+	all: RawText[],
+	shown: RawText[]
+): ColumnFilter | undefined {
+	if (current?.kind === 'values')
+		return toggleValues(current, all, shown, true);
+	return toggleValues({ kind: 'values', keep: new Set() }, all, shown, true);
+}
+
+/**
+ * What a values filter groups a cell by: its raw text, or for a list or object what its cell
+ * shows ("3 items", "Cleo Müller"). No two lists of line items are alike, so their JSON would
+ * make a checklist of one entry per row.
+ */
+export function valueKey(v: unknown): RawText {
+	return isPrimitive(v) ? rawText(v) : (summarize(v) as RawText);
+}
+
+export interface ValueCount {
+	/** {@link valueKey}, the filter's key; `''` for empty cells. */
+	key: RawText;
+	/** A cell holding this value, for formatting the checklist entry like the column. */
+	sample: unknown;
+	count: number;
+}
+
+const distinct = new WeakMap<Row[], Map<string, RawText[]>>();
+
+/** Every value key a column holds (see valueKey), counted once per rows array. */
+export function columnValueKeys(rows: Row[], column: string): RawText[] {
+	let byColumn = distinct.get(rows);
+	if (!byColumn) distinct.set(rows, (byColumn = new Map()));
+	let keys = byColumn.get(column);
+	if (!keys) {
+		keys = [...new Set(rows.map((r) => valueKey(r.cells[column])))];
+		byColumn.set(column, keys);
+	}
+	return keys;
+}
+
+/** Distinct values of a column, most common first; empty cells as one entry. */
+export function valueCounts(rows: Row[], column: string): ValueCount[] {
+	const counts = new Map<RawText, ValueCount>();
+	for (const r of rows) {
+		const v = r.cells[column];
+		const key = valueKey(v);
+		const c = counts.get(key);
+		if (c) c.count++;
+		else counts.set(key, { key, sample: v, count: 1 });
+	}
+	return [...counts.values()].sort(
+		(a, b) => b.count - a.count || compareText(a.key, b.key)
+	);
+}
+
+/** A filter in a few words, for the toolbar: "3 values", "≥ 100", "Mar 1 – Mar 31". */
+export function describeFilter(
+	f: ColumnFilter,
+	formatNumber: (n: number) => string,
+	formatDay: (day: string) => string,
+	/** A kept value as the column shows it; `''` is an empty cell. */
+	formatKey: (key: RawText) => string = (k) => k,
+	/** Every value the column holds, to name what a filter leaves out when that's shorter. */
+	all?: readonly RawText[]
+): string {
+	switch (f.kind) {
+		case 'values': {
+			const names = (keys: Iterable<RawText>, type: Intl.ListFormatType) =>
+				listOf(
+					[...keys].map((k) => (k ? formatKey(k) : t('common.empty'))),
+					type
+				);
+			// One or two kept values read better named: "City: Prague or Brno".
+			if (f.keep.size && f.keep.size <= 2) return names(f.keep, 'disjunction');
+			// Nearly all kept: what's left out is what the filter says. "Customer: except Jan Müller".
+			const left = all?.filter((k) => !f.keep.has(k)) ?? [];
+			if (left.length && left.length < f.keep.size)
+				return left.length <= 2
+					? t('filter.except', { names: names(left, 'conjunction') })
+					: t('filter.allBut', { count: left.length });
+			return t('filter.valueCount', { count: f.keep.size });
+		}
+		case 'range':
+			if (f.min !== undefined && f.max !== undefined)
+				return `${formatNumber(f.min)} – ${formatNumber(f.max)}`;
+			return f.min !== undefined
+				? `≥ ${formatNumber(f.min)}`
+				: `≤ ${formatNumber(f.max!)}`;
+		case 'dates':
+			if (f.from && f.to) return `${formatDay(f.from)} – ${formatDay(f.to)}`;
+			return f.from
+				? t('filter.fromDay', { day: formatDay(f.from) })
+				: t('filter.untilDay', { day: formatDay(f.to!) });
+		case 'match':
+			if (f.terms.length > 2)
+				return f.exact
+					? t('filter.valueCount', { count: f.terms.length })
+					: t('filter.termCount', { count: f.terms.length });
+			if (f.exact) return listOf(f.terms, 'disjunction');
+			return t('filter.contains', { term: listOf(f.terms, 'disjunction') });
+		case 'duplicates':
+			return t('filter.duplicates');
+	}
+}

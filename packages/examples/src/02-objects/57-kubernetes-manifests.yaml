@@ -1,0 +1,105 @@
+# The shop's web front end and the cache behind it.
+apiVersion: v1
+kind: Service
+metadata:
+  name: cache
+  labels:
+    app: shop
+    tier: backend
+spec:
+  ports:
+    - port: 6379
+      targetPort: 6379
+  selector:
+    app: shop
+    tier: backend
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cache
+spec:
+  selector:
+    matchLabels:
+      app: shop
+      tier: backend
+  # One copy: the cache can be rebuilt, so it isn't replicated.
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: shop
+        tier: backend
+    spec:
+      containers:
+        - name: cache
+          image: valkey/valkey:8 # any Redis-compatible server
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+          ports:
+            - containerPort: 6379
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: web-settings
+data:
+  # Where the web front end finds the cache.
+  CACHE_HOST: cache
+  CURRENCY: EUR
+  ITEMS_PER_PAGE: '48'
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  selector:
+    matchLabels:
+      app: shop
+      tier: frontend
+  # Three copies, so one can restart during a release.
+  replicas: 3
+  template:
+    metadata:
+      labels:
+        app: shop
+        tier: frontend
+    spec:
+      containers:
+        - name: web
+          image: registry.example.com/shop/web:2.14.0
+          envFrom:
+            - configMapRef:
+                name: web-settings
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  labels:
+    app: shop
+    tier: frontend
+spec:
+  # Reachable from outside the cluster.
+  type: LoadBalancer
+  ports:
+    - port: 80
+      targetPort: 8080
+  selector:
+    app: shop
+    tier: frontend

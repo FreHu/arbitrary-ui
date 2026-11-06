@@ -1,0 +1,57 @@
+/** `v` as a share of `of`: one decimal under 10%, none above; a dash when there is no total. */
+export const share = (v: number, of: number) =>
+	of ? `${((v / of) * 100).toFixed(v / of < 0.1 ? 1 : 0)}%` : '—';
+
+/** Palette slot by position; the last one is the neutral "Other" when the series fold into it. */
+export const seriesFill = (i: number, count: number, other: boolean) =>
+	other && i === count - 1 ? 'var(--cat-other)' : `var(--cat-${i + 1})`;
+
+/**
+ * What the pointer is over and where, relative to `box`, for a chart's tooltip. A mouse shows it
+ * by hovering. A finger has no hover: a tap shows it and it stays after the finger lifts, until a
+ * tap on another mark or anywhere outside `box`. A finger dragging over the chart is scrolling.
+ */
+export class PointerTip<T> {
+	active = $state<T>();
+	at = $state<{ x: number; y: number }>();
+	box = $state<HTMLElement>();
+	#pinned = false;
+
+	#away = (e: PointerEvent) => {
+		if (!this.box?.isConnected || !this.box.contains(e.target as Node))
+			this.leave();
+	};
+
+	/** The pointer handlers for one mark; `follow: false` for one whose tooltip doesn't move. */
+	on(active: T, follow = true) {
+		return {
+			onpointermove: (e: PointerEvent) => {
+				if (e.pointerType !== 'touch') this.#show(e, active, follow);
+			},
+			onpointerdown: (e: PointerEvent) => {
+				if (e.pointerType !== 'touch') return;
+				this.#show(e, active, follow);
+				if (this.#pinned) return;
+				this.#pinned = true;
+				document.addEventListener('pointerdown', this.#away, true);
+			},
+			onpointerleave: (e: PointerEvent) => {
+				if (!(e.pointerType === 'touch' && this.#pinned)) this.leave();
+			}
+		};
+	}
+
+	#show(e: PointerEvent, active: T, follow: boolean) {
+		this.active = active;
+		if (!follow || !this.box) return;
+		const r = this.box.getBoundingClientRect();
+		this.at = { x: e.clientX - r.left, y: e.clientY - r.top };
+	}
+
+	leave() {
+		this.active = undefined;
+		this.at = undefined;
+		this.#pinned = false;
+		document.removeEventListener('pointerdown', this.#away, true);
+	}
+}

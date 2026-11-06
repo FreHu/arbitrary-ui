@@ -1,0 +1,691 @@
+import type { Conversion } from './convert';
+import { internalKey, isOneOf, isPlainObject } from './guards';
+import { parseJson } from './json';
+import { t } from '../i18n/language.svelte';
+import { fallbackChain } from '../i18n/index';
+import { columnKey, type ColumnKey } from './shape';
+import { AGGREGATES, type Aggregate } from './table';
+import {
+	DATE_FORMATS,
+	NAMED_TONES,
+	type DateFormat,
+	type Kind,
+	type Tone
+} from './values';
+
+export type FormatKind = Exclude<Kind, 'null' | 'multiline'>;
+/** The formats a hint can name. */
+const FORMATS = [
+	'text',
+	'plain',
+	'number',
+	'money',
+	'percent',
+	'bytes',
+	'duration',
+	'date',
+	'chip',
+	'url',
+	'image',
+	'audio',
+	'email',
+	'color',
+	'bool',
+	'json',
+	'markdown'
+] as const satisfies readonly FormatKind[];
+/** As markdown names them: a heading level, and emphasis (markdown writes underline as `<u>`). */
+const TEXT_STYLES = [
+	'h1',
+	'h2',
+	'h3',
+	'h4',
+	'h5',
+	'h6',
+	'bold',
+	'italic',
+	'underline'
+] as const;
+export type TextStyle = (typeof TEXT_STYLES)[number];
+
+/** The heading level a field's `text` hint gives it, 1–6. */
+export function headingLevel(hint: Hint | undefined): number | undefined {
+	const h = hint?.text?.find((s) => s.startsWith('h'));
+	return h && Number(h.slice(1));
+}
+
+const ELLIPSES = ['middle', 'end', 'none'] as const;
+export type Ellipsis = (typeof ELLIPSES)[number];
+const VIEWS = [
+	'auto',
+	'table',
+	'pivot',
+	'list',
+	'object',
+	'chips',
+	'json',
+	'graph',
+	'diff',
+	'playlist'
+] as const;
+export type View = (typeof VIEWS)[number];
+const SCALES = ['shade', 'bar', 'diverge'] as const;
+export type ColorScale = (typeof SCALES)[number];
+const CHARTS = ['bars', 'line', 'pie', 'spread'] as const;
+export type ChartKind = (typeof CHARTS)[number];
+export type NamedTone = Exclude<Tone, number>;
+
+/** Rendering hints for one field, keyed in {@link Hints} by field name or path pattern. */
+export interface Hint {
+	label?: string;
+	/**
+	 * The document's heading, big above everything, whatever the data holds; an exported page's
+	 * title too. On the root `$` only.
+	 */
+	heading?: string;
+	/** How dates show: `relative` ("3 days ago"), `date`, `datetime`, `time`, `iso`, or `auto`. */
+	dateFormat?: DateFormat;
+	/** Field that names these objects in summaries and detail labels, e.g. "method". */
+	title?: string;
+	hidden?: boolean;
+	/** Table column kept at an edge while the table scrolls sideways; `true` is the left. */
+	pinned?: boolean | 'left' | 'right';
+	/** Table column shown in full on a line of its own under each row, rather than as a column. */
+	detail?: boolean;
+	format?: FormatKind;
+	/**
+	 * A simple value as markdown would set it: `h1`–`h6` a heading (in an object, without its
+	 * field's name), `bold`, `italic`, `underline`; several at once, one heading level at most.
+	 */
+	text?: TextStyle[];
+	/**
+	 * Where a table cell's value too wide for its column loses characters: `middle` keeps its end
+	 * (a path's file name, an ID's last characters), `end` its start, `none` wraps it whole.
+	 * Unset, paths and IDs lose their middle and other text wraps.
+	 */
+	ellipsis?: Ellipsis;
+	currency?: string;
+	decimals?: number;
+	view?: View;
+	/** Table columns to show, in this order. */
+	columns?: ColumnKey[];
+	pageSize?: number;
+	collapsed?: boolean;
+	/** Table column total shown in the footer row. */
+	aggregate?: Aggregate;
+	/** Number column coloured by value: shaded cells, a bar, or blue/red around zero. */
+	scale?: ColorScale;
+	/** Convert a money column to one currency for totals, sorting and charts. */
+	convert?: Conversion;
+	/** Table grouped by this column when it opens. */
+	groupBy?: ColumnKey;
+	/** Chart shown above a grouped table. */
+	chart?: ChartKind;
+	/** Summed column the chart measures; a row count without one. A spread's number column. */
+	measure?: ColumnKey;
+	/** Column whose values stack within each bar. */
+	split?: ColumnKey;
+	/** With `view: "graph"`: the columns each row joins, e.g. "origin" and "destination". */
+	from?: ColumnKey;
+	to?: ColumnKey;
+	/** Chip colour per value, e.g. { "on hold": "warn" }. */
+	tones?: Record<string, NamedTone>;
+	/** What a value reads as, e.g. { "P": "Paid" }; the value itself shows on hover. */
+	values?: Record<string, string>;
+	/** What the field means, on hover over its name. */
+	description?: string;
+	/** Table columns first, in this order; columns it doesn't name follow, unlike `columns`. */
+	order?: ColumnKey[];
+	/** A table's rows as dots: one number column across, another up, optionally coloured by a third. */
+	scatter?: { x: ColumnKey; y: ColumnKey; color?: ColumnKey };
+}
+
+export type Hints = Record<string, Hint>;
+export type Path = readonly (string | number)[];
+
+/** Path segment for "every row" when resolving a table column's hint. Matches only `*`. */
+export const EACH = internalKey('*');
+
+interface Rule {
+	/** Undefined for a bare field name, which matches at any depth. */
+	segments?: string[];
+	specificity: number;
+	hint: Hint;
+}
+
+/** A JSONPath segment: `['a.b']` or `["a.b"]` (a key with dots), `[2]`, `[*]`, `[]`, or `.name`. */
+const SEGMENT =
+	/\[(['"])((?:\\.|(?!\1)[^\\])*)\1\]|\[(\d*|\*)\]|\.?([^.[\]]+)/y;
+
+/**
+ * `$.orders[].amount`, `orders.*.amount`, `orders[2].id` → segments; `amount` → name rule.
+ * A key with dots or brackets in it is quoted, as JSONPath (RFC 9535) writes it: `$.diff['count.added']`.
+ */
+export function parsePattern(pattern: string): string[] | undefined {
+	const s = pattern.trim();
+	const segments: string[] = [];
+	let bracketed = false;
+	for (let i = s.startsWith('$') ? 1 : 0; i < s.length;) {
+		SEGMENT.lastIndex = i;
+		const m = SEGMENT.exec(s);
+		if (!m) return undefined;
+		i = SEGMENT.lastIndex;
+		if (m[1]) {
+			bracketed = true;
+			segments.push(
+				m[1] === '"'
+					? (JSON.parse(`"${m[2]}"`) as string)
+					: m[2].replace(/\\(.)/g, '$1')
+			);
+		} else if (m[3] !== undefined) segments.push(m[3] === '' ? '*' : m[3]);
+		else segments.push(m[4]);
+	}
+	return segments.length === 1 && !s.startsWith('$') && !bracketed
+		? undefined
+		: segments;
+}
+
+/** A path as a pattern that matches it alone: `["orders", 0, "a.b"]` → `$.orders[0]["a.b"]`. */
+export function pathPattern(path: Path): string {
+	const segment = (p: string | number) => {
+		if (typeof p === 'number') return `[${p}]`;
+		const plain = /^[^.[\]'"*\s]+$/.test(p) && !/^\d+$/.test(p);
+		return plain ? `.${p}` : `[${JSON.stringify(p)}]`;
+	};
+	return `$${path.map(segment).join('')}`;
+}
+
+const compiled = new WeakMap<
+	Hints,
+	{ names: Map<string, Hint>; paths: Rule[] }
+>();
+
+function compile(hints: Hints) {
+	let c = compiled.get(hints);
+	if (c) return c;
+	const names = new Map<string, Hint>();
+	const paths: Rule[] = [];
+	for (const [pattern, hint] of Object.entries(hints)) {
+		const segments = parsePattern(pattern);
+		if (segments === undefined) names.set(pattern.trim(), hint);
+		else
+			paths.push({
+				segments,
+				hint,
+				specificity: segments.filter((s) => s !== '*').length
+			});
+	}
+	paths.sort((a, b) => a.specificity - b.specificity);
+	c = { names, paths };
+	compiled.set(hints, c);
+	return c;
+}
+
+function matches(segments: string[], path: Path): boolean {
+	if (segments.length !== path.length) return false;
+	return segments.every((s, i) => {
+		const p = path[i];
+		if (s === '*') return true;
+		return p !== EACH && s === String(p);
+	});
+}
+
+/** Merges every hint that applies to `path`: name rules first, then path rules, most specific last. */
+export function resolveHint(
+	hints: Hints | undefined,
+	path: Path
+): Hint | undefined {
+	if (!hints || path.length === 0) return undefined;
+	const { names, paths } = compile(hints);
+	const last = path[path.length - 1];
+	const byName =
+		typeof last === 'string' && last !== EACH ? names.get(last) : undefined;
+	let out: Hint | undefined = byName ? { ...byName } : undefined;
+	for (const r of paths)
+		if (matches(r.segments!, path)) out = { ...out, ...r.hint };
+	return out;
+}
+
+/** Hints for the document root, written as `"$"`. */
+export function rootHint(hints: Hints | undefined): Hint | undefined {
+	return hints?.['$'];
+}
+
+export interface ParsedHints {
+	hints: Hints;
+	errors: string[];
+	/** The text isn't JSON at all, so callers can keep the last good hints while it's being typed. */
+	invalid?: boolean;
+}
+
+function parseConversion(o: unknown): Conversion | undefined {
+	if (!isPlainObject(o)) return undefined;
+	const c: Conversion = {};
+	if (typeof o.to === 'string') c.to = o.to;
+	if (typeof o.rate === 'string') c.rate = o.rate;
+	if (typeof o.divide === 'boolean') c.divide = o.divide;
+	if (isPlainObject(o.rates)) {
+		const entries = Object.entries(o.rates).filter(
+			([, r]) => typeof r === 'number'
+		);
+		if (entries.length)
+			c.rates = Object.fromEntries(entries) as Record<string, number>;
+	}
+	return c.rate || c.rates ? c : undefined;
+}
+
+/** Parses the hints editor text. Bad entries are dropped and reported, the rest still apply. */
+export function parseHints(text: string): ParsedHints {
+	if (!text.trim()) return { hints: {}, errors: [] };
+	let raw: unknown;
+	try {
+		raw = parseJson(text);
+	} catch (e) {
+		return { hints: {}, errors: [(e as Error).message], invalid: true };
+	}
+	if (!isPlainObject(raw))
+		return {
+			hints: {},
+			errors: [t('hints.errorNotObject')]
+		};
+
+	const hints: Hints = {};
+	const errors: string[] = [];
+	for (const [pattern, h] of Object.entries(raw)) {
+		if (!isPlainObject(h)) {
+			errors.push(t('hints.errorEntryNotObject', { pattern }));
+			continue;
+		}
+		const hint: Hint = {};
+		for (const [k, v] of Object.entries(h)) {
+			const bad = () =>
+				errors.push(
+					t('hints.errorUnsupportedValue', {
+						pattern,
+						hint: k,
+						value: JSON.stringify(v)
+					})
+				);
+			switch (k) {
+				case 'heading':
+					if (pattern !== '$')
+						errors.push(t('hints.errorRootOnly', { pattern, hint: k }));
+					else if (typeof v === 'string') hint.heading = v;
+					else bad();
+					break;
+				case 'label':
+				case 'title':
+				case 'currency':
+				case 'description':
+					if (typeof v === 'string') hint[k] = v;
+					else bad();
+					break;
+				// Hints name columns by their keys.
+				case 'groupBy':
+				case 'measure':
+				case 'split':
+				case 'from':
+				case 'to':
+					if (typeof v === 'string') hint[k] = columnKey(v);
+					else bad();
+					break;
+				case 'chart':
+					if (isOneOf(CHARTS, v)) hint.chart = v;
+					else bad();
+					break;
+				case 'pinned':
+					if (typeof v === 'boolean' || v === 'left' || v === 'right')
+						hint.pinned = v;
+					else bad();
+					break;
+				case 'hidden':
+				case 'detail':
+				case 'collapsed':
+					if (typeof v === 'boolean') hint[k] = v;
+					else bad();
+					break;
+				case 'decimals':
+				case 'pageSize':
+					if (
+						typeof v === 'number'
+						&& Number.isInteger(v)
+						&& v >= 0
+						&& v <= 1000
+					)
+						hint[k] = v;
+					else bad();
+					break;
+				case 'format':
+					if (isOneOf(FORMATS, v)) hint.format = v;
+					else bad();
+					break;
+				case 'text': {
+					const list: unknown[] = Array.isArray(v) ? v : [v];
+					if (
+						list.length > 0
+						&& list.every((s): s is TextStyle => isOneOf(TEXT_STYLES, s))
+						&& list.filter((s) => s.startsWith('h')).length <= 1
+					)
+						hint.text = list;
+					else bad();
+					break;
+				}
+				case 'ellipsis':
+					if (isOneOf(ELLIPSES, v)) hint.ellipsis = v;
+					else bad();
+					break;
+				case 'view':
+					if (isOneOf(VIEWS, v)) hint.view = v;
+					else bad();
+					break;
+				case 'aggregate':
+					if (isOneOf(AGGREGATES, v)) hint.aggregate = v;
+					else bad();
+					break;
+				case 'scale':
+					if (isOneOf(SCALES, v)) hint.scale = v;
+					else bad();
+					break;
+				case 'dateFormat':
+					if (isOneOf(DATE_FORMATS, v)) hint.dateFormat = v;
+					else bad();
+					break;
+				case 'convert': {
+					const c = parseConversion(v);
+					if (c) hint.convert = c;
+					else bad();
+					break;
+				}
+				case 'columns':
+				case 'order':
+					if (Array.isArray(v) && v.every((c) => typeof c === 'string'))
+						hint[k] = v.map(columnKey);
+					else bad();
+					break;
+				case 'tones':
+					if (
+						isPlainObject(v)
+						&& Object.values(v).every((t) => isOneOf(NAMED_TONES, t))
+					)
+						hint.tones = v as Record<string, NamedTone>;
+					else bad();
+					break;
+				case 'values':
+					if (isTextMap(v)) hint.values = v;
+					else bad();
+					break;
+				case 'scatter':
+					if (
+						isTextMap(v)
+						&& v.x
+						&& v.y
+						&& Object.keys(v).every((k) => ['x', 'y', 'color'].includes(k))
+					)
+						hint.scatter = {
+							x: columnKey(v.x),
+							y: columnKey(v.y),
+							...(v.color && { color: columnKey(v.color) })
+						};
+					else bad();
+					break;
+				default:
+					errors.push(t('hints.errorUnknownHint', { pattern, hint: k }));
+			}
+		}
+		hints[pattern] = hint;
+	}
+	return { hints, errors };
+}
+
+const isTextMap = (v: unknown): v is Record<string, string> =>
+	isPlainObject(v) && Object.values(v).every((t) => typeof t === 'string');
+
+/**
+ * A labels file: one language's wording for the data, keyed like hints. A field's label alone
+ * (`"amount": "Částka"`), or with what its values read as
+ * (`"status": { "label": "Stav", "values": { "paid": "Zaplaceno" } }`).
+ */
+export function parseLabels(text: string): ParsedHints {
+	if (!text.trim()) return { hints: {}, errors: [] };
+	let raw: unknown;
+	try {
+		raw = parseJson(text);
+	} catch (e) {
+		return { hints: {}, errors: [(e as Error).message], invalid: true };
+	}
+	if (!isPlainObject(raw))
+		return {
+			hints: {},
+			errors: [t('hints.errorLabelsNotObject')]
+		};
+	const hints: Hints = {};
+	const errors: string[] = [];
+	for (const [pattern, v] of Object.entries(raw)) {
+		if (typeof v === 'string') hints[pattern] = { label: v };
+		else if (
+			isPlainObject(v)
+			&& Object.keys(v).every((k) => k === 'label' || k === 'values')
+			&& (v.label === undefined || typeof v.label === 'string')
+			&& (v.values === undefined || isTextMap(v.values))
+		)
+			hints[pattern] = v;
+		else errors.push(t('hints.errorBadLabel', { pattern }));
+	}
+	return { hints, errors };
+}
+
+/** The labels file in the reader's language, the nearest there is (cs-CZ, then cs), parsed. */
+export function labelsIn(
+	texts: Record<string, string>,
+	language: string
+): (ParsedHints & { lang: string }) | undefined {
+	const keys = Object.keys(texts);
+	const lang = fallbackChain(language)
+		.map((l) => keys.find((k) => k.toLowerCase() === l.toLowerCase()))
+		.find((k) => k !== undefined);
+	return lang === undefined ? undefined : { lang, ...parseLabels(texts[lang]) };
+}
+
+/** Hints with a labels file's wording laid over them; a value's own words merge with the hints'. */
+export function withLabels(hints: Hints, labels: Hints): Hints {
+	const out: Hints = { ...hints };
+	for (const [pattern, l] of Object.entries(labels)) {
+		const h = out[pattern];
+		out[pattern] = {
+			...h,
+			...(l.label !== undefined && { label: l.label }),
+			...((h?.values || l.values) && { values: { ...h?.values, ...l.values } })
+		};
+	}
+	return out;
+}
+
+/** JSON Schema for the hints editor, so Monaco can validate and autocomplete. */
+export const HINTS_SCHEMA = {
+	type: 'object',
+	description:
+		'Keys are a field name ("amount", any depth) or a path from the root ("$.orders[].amount", "orders.*.amount"). "$" alone is the root.',
+	additionalProperties: {
+		type: 'object',
+		additionalProperties: false,
+		properties: {
+			label: {
+				type: 'string',
+				description: 'Display name instead of the humanized key'
+			},
+			heading: {
+				type: 'string',
+				description:
+					'On "$" only: the document\'s heading, big above everything, and an exported page\'s title'
+			},
+			title: {
+				type: 'string',
+				description:
+					'Field that names these objects in summaries, e.g. "method" for payments'
+			},
+			hidden: {
+				type: 'boolean',
+				description: 'Do not show this field or column'
+			},
+			pinned: {
+				enum: [true, false, 'left', 'right'],
+				description:
+					'Keep this table column at an edge while the table scrolls sideways: true or "left" for the left, "right" for the right'
+			},
+			detail: {
+				type: 'boolean',
+				description:
+					'Show this table column in full on a line of its own under each row, across the table'
+			},
+			format: {
+				enum: [...FORMATS],
+				description: 'Force how a value is formatted'
+			},
+			text: {
+				anyOf: [
+					{ enum: [...TEXT_STYLES] },
+					{ type: 'array', items: { enum: [...TEXT_STYLES] }, minItems: 1 }
+				],
+				description:
+					'Set a simple value as markdown would: h1–h6 a heading (in an object, without the field\'s name), bold, italic, underline; a list combines them, e.g. ["h2", "bold"]'
+			},
+			ellipsis: {
+				enum: [...ELLIPSES],
+				description:
+					'Where a table cell too narrow for its value puts the "…": middle keeps the end (a file name, an ID), end keeps the start, none wraps the whole value'
+			},
+			currency: {
+				type: 'string',
+				description: 'ISO 4217 code for money, e.g. "EUR"'
+			},
+			decimals: {
+				type: 'integer',
+				minimum: 0,
+				description: 'Fraction digits for numbers and money'
+			},
+			view: {
+				enum: [...VIEWS],
+				description:
+					'Force how a structure is laid out; "graph" draws a table\'s rows as links between its "from" and "to" columns; "diff" compares two lists of rows, matched by a key column; "playlist" plays rows that each hold a sound one after another'
+			},
+			columns: {
+				type: 'array',
+				items: { type: 'string' },
+				description: 'Table columns to show, in order'
+			},
+			order: {
+				type: 'array',
+				items: { type: 'string' },
+				description:
+					'Table columns first, in this order; the ones it leaves out follow instead of hiding'
+			},
+			description: {
+				type: 'string',
+				description: 'What the field means, on hover over its name'
+			},
+			pageSize: {
+				type: 'integer',
+				minimum: 1,
+				description: 'Rows per table page'
+			},
+			collapsed: {
+				type: 'boolean',
+				description: 'Start this section collapsed'
+			},
+			dateFormat: {
+				enum: [...DATE_FORMATS],
+				description:
+					'How dates show: relative ("3 days ago"), date, datetime, time, iso, auto'
+			},
+			aggregate: {
+				enum: [...AGGREGATES],
+				description: 'Table column total in the footer row'
+			},
+			scale: {
+				enum: [...SCALES],
+				description:
+					'Colour a number column by value: shade (light to dark blue), bar (a bar behind the value), diverge (red below zero, blue above)'
+			},
+			convert: {
+				type: 'object',
+				description:
+					'Convert money to one currency for totals, sorting and charts. Use a per-row rate field or a fixed rates table.',
+				additionalProperties: false,
+				properties: {
+					to: {
+						type: 'string',
+						description: 'Target ISO currency, e.g. "EUR"'
+					},
+					rate: {
+						type: 'string',
+						description: 'Field on each row holding its exchange rate'
+					},
+					divide: {
+						type: 'boolean',
+						description:
+							'Divide by the rate instead of multiplying (rate = units per target)'
+					},
+					rates: {
+						type: 'object',
+						additionalProperties: { type: 'number' },
+						description:
+							'1 unit of each currency = this many units of "to", e.g. { "CZK": 0.04 }'
+					}
+				}
+			},
+			tones: {
+				type: 'object',
+				additionalProperties: { enum: [...NAMED_TONES] },
+				description: 'Chip colour per value'
+			},
+			scatter: {
+				type: 'object',
+				additionalProperties: false,
+				required: ['x', 'y'],
+				properties: {
+					x: { type: 'string', description: 'Number column across' },
+					y: { type: 'string', description: 'Number column up' },
+					color: {
+						type: 'string',
+						description: 'Column the dots are coloured by'
+					}
+				},
+				description: "A table's rows as dots: one number column against another"
+			},
+			values: {
+				type: 'object',
+				additionalProperties: { type: 'string' },
+				description:
+					'What a value reads as, e.g. { "P": "Paid" }; the value itself shows on hover'
+			},
+			groupBy: {
+				type: 'string',
+				description: 'Open this table grouped by a column'
+			},
+			chart: {
+				enum: [...CHARTS],
+				description:
+					"Chart above a grouped table: bars (columns when grouped by date), line (grouped by date), pie, or spread (each group's values as a box plot)"
+			},
+			measure: {
+				type: 'string',
+				description:
+					'Summed column the chart measures (needs "aggregate": "sum" on it); row count without one. For "spread", any number column'
+			},
+			split: {
+				type: 'string',
+				description: "Stack each bar by this column's values"
+			},
+			from: {
+				type: 'string',
+				description:
+					'With "view": "graph": the column holding one end of each row\'s link, e.g. "origin"'
+			},
+			to: {
+				type: 'string',
+				description:
+					'With "view": "graph": the column holding the other end, e.g. "destination"'
+			}
+		}
+	}
+};

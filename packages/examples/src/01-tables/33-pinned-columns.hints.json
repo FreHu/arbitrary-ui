@@ -1,0 +1,5 @@
+{
+	"sku": { "pinned": true },
+	"name": { "pinned": true },
+	"total": { "pinned": "right" }
+}

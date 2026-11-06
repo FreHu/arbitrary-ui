@@ -1,0 +1,60 @@
+// What the extension host and the preview webview say to each other.
+import type { InputFile, SkippedFile } from '@arbitrary-ui/core/input/combine';
+
+/**
+ * What a preview shows, as the webview keeps it (setState): VS Code hands it back to the
+ * extension after a restart, to show the same again.
+ */
+export type PanelState =
+	| { kind: 'follow'; uri: string }
+	| { kind: 'compare'; uris: string[]; title: string };
+
+/** Host → webview: one data file's text and what lies beside it, whenever any of it changes. */
+export interface DocMessage {
+	type: 'doc';
+	text: string;
+	/** The file's name: a `.md` file reads as markdown by it. */
+	name: string;
+	/** The `.hints.json` beside the data, if there is one. */
+	hints?: string;
+	/** The `.css` beside the data, if there is one. */
+	css?: string;
+	/** Its JSON Schema: where its `"$schema"` points beside it, else `name.schema.json`. */
+	schema?: string;
+	/** Its labels files, by language: `name.cs.labels.json` under `cs`. */
+	labels: Record<string, string>;
+	/** The built-in theme picked in the settings (`paper`, `nord`…), empty for none. */
+	theme: string;
+	/** VS Code's display language: `en`, `cs`, `pt-br`. */
+	language: string;
+	/** What the webview keeps for the next session. */
+	state: PanelState;
+}
+
+/** Host → webview: files to compare, combined there (see combineFiles), whenever one changes. */
+export interface FilesMessage {
+	type: 'files';
+	files: InputFile[];
+	theme: string;
+	language: string;
+	/** What the webview keeps for the next session. */
+	state: PanelState;
+}
+
+/** Host → webview: the editor's cursor moved, in the shown file's saved text. */
+export interface CursorMessage {
+	type: 'cursor';
+	offset: number;
+}
+
+export type ToWebview = DocMessage | FilesMessage | CursorMessage;
+
+export type ToHost =
+	| { type: 'ready' }
+	/**
+	 * Alt+click on a value: its offsets in the text, to select there; in a comparison, in which
+	 * of the files (its index in the files sent).
+	 */
+	| { type: 'showInSource'; start: number; end: number; file?: number }
+	/** Files a comparison left out, and why. */
+	| { type: 'skipped'; files: SkippedFile[] };

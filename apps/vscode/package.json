@@ -1,0 +1,132 @@
+{
+	"name": "arbitrary-ui-vscode",
+	"displayName": "Arbitrary UI",
+	"description": "Shows a JSON, JSONC, YAML, CSV, log or markdown file as a readable page beside its text: tables, charts, graphs, comparisons.",
+	"publisher": "frehu",
+	"license": "PolyForm-Small-Business-1.0.0 OR PolyForm-Noncommercial-1.0.0",
+	"private": true,
+	"version": "0.0.1",
+	"engines": {
+		"vscode": "^1.105.0"
+	},
+	"categories": [
+		"Visualization"
+	],
+	"main": "./build/extension.cjs",
+	"activationEvents": [
+		"onWebviewPanel:arbitraryUi.preview"
+	],
+	"contributes": {
+		"configuration": {
+			"title": "Arbitrary UI",
+			"properties": {
+				"arbitraryUi.theme": {
+					"type": "string",
+					"default": "",
+					"enum": [
+						"",
+						"paper",
+						"nord",
+						"outline",
+						"terminal"
+					],
+					"enumItemLabels": [
+						"Plain",
+						"Paper",
+						"Nord",
+						"Outline",
+						"Terminal"
+					],
+					"description": "A built-in look for the preview. A file's own CSS (name.css beside it) still applies on top."
+				},
+				"arbitraryUi.followCursor": {
+					"type": "boolean",
+					"default": true,
+					"description": "Bring the value under the editor's cursor into view in the preview. Paused while the file has unsaved changes: the preview shows what's saved."
+				}
+			}
+		},
+		"configurationDefaults": {
+			"workbench.editor.autoLockGroups": {
+				"mainThreadWebview-arbitraryUi.preview": true
+			}
+		},
+		"jsonValidation": [
+			{
+				"fileMatch": "*.hints.json",
+				"url": "./build/hints.schema.json"
+			}
+		],
+		"commands": [
+			{
+				"command": "arbitraryUi.openPreview",
+				"title": "Open Preview to the Side",
+				"category": "Arbitrary UI",
+				"icon": "$(open-preview)"
+			},
+			{
+				"command": "arbitraryUi.compare",
+				"title": "Compare in Preview",
+				"category": "Arbitrary UI"
+			},
+			{
+				"command": "arbitraryUi.previewFolder",
+				"title": "Compare Folder in Preview",
+				"category": "Arbitrary UI"
+			}
+		],
+		"menus": {
+			"commandPalette": [
+				{
+					"command": "arbitraryUi.compare",
+					"when": "false"
+				},
+				{
+					"command": "arbitraryUi.previewFolder",
+					"when": "false"
+				}
+			],
+			"explorer/context": [
+				{
+					"command": "arbitraryUi.openPreview",
+					"when": "!listMultiSelection && resourceFilename =~ /^(?!.*\\.(hints|labels|ui)\\.json$).*\\.(jsonc?|ya?ml|csv|tsv|log|jsonl|ndjson|md|markdown)$/i",
+					"group": "navigation"
+				},
+				{
+					"command": "arbitraryUi.compare",
+					"when": "listMultiSelection && !explorerResourceIsFolder",
+					"group": "3_compare"
+				},
+				{
+					"command": "arbitraryUi.previewFolder",
+					"when": "explorerResourceIsFolder",
+					"group": "3_compare"
+				}
+			],
+			"editor/title": [
+				{
+					"command": "arbitraryUi.openPreview",
+					"when": "resourceFilename =~ /^(?!.*\\.(hints|labels|ui)\\.json$).*\\.(jsonc?|ya?ml|csv|tsv|log|jsonl|ndjson)$/i",
+					"group": "navigation"
+				}
+			]
+		}
+	},
+	"scripts": {
+		"build": "vite build && vite build -c vite.host.config.ts",
+		"dev": "vite build -c vite.host.config.ts && vite build --watch"
+	},
+	"dependencies": {
+		"@arbitrary-ui/core": "*",
+		"@arbitrary-ui/viewer": "*"
+	},
+	"devDependencies": {
+		"@sveltejs/vite-plugin-svelte": "7.3.1",
+		"@tailwindcss/vite": "4.3.3",
+		"@types/vscode": "1.105.0",
+		"svelte": "5.57.3",
+		"tailwindcss": "4.3.3",
+		"unplugin-icons": "24.0.0",
+		"vite": "8.3.5"
+	}
+}

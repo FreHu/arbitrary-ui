@@ -1,0 +1,183 @@
+<script lang="ts">
+	import IconArrowLeftRight from '~icons/lucide/arrow-left-right';
+	import {
+		diffRows,
+		keyCandidates,
+		type RowStatus
+	} from '@arbitrary-ui/core/infer/diff';
+	import { internalKey } from '@arbitrary-ui/core/infer/guards';
+	import type { Hint, Path } from '@arbitrary-ui/core/infer/hints';
+	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
+	import {
+		columnKey,
+		type ColumnKey,
+		type Row
+	} from '@arbitrary-ui/core/infer/shape';
+	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { countFormatter, settings } from './context';
+	import { BUTTON, SELECT } from './table-view';
+	import TableView from './TableView.svelte';
+
+	/**
+	 * Two lists of rows compared: rows matched by a key column, each marked added, removed,
+	 * changed or the same, changed cells showing what they held before. The rows are an ordinary
+	 * table, so they sort, filter, group and page like any other.
+	 */
+	let {
+		lists,
+		path = [],
+		depth = 0
+	}: {
+		/** The two lists by name, before first: as two files opened together are keyed. */
+		lists: [
+			string,
+			Record<string, unknown>[],
+			string,
+			Record<string, unknown>[]
+		];
+		path?: Path;
+		depth?: number;
+	} = $props();
+
+	const s = settings();
+	const count = countFormatter();
+	/** The reader turned it round: the second list is before, the first after. */
+	let reversed = $state(false);
+	const [beforeName, before, afterName, after] = $derived(
+		reversed ? [lists[2], lists[3], lists[0], lists[1]] : lists
+	);
+
+	const candidates = $derived(keyCandidates(before, after));
+	/** The reader's key: a column, `null` for by position, unset for the best candidate. */
+	let chosen = $state<string | null>();
+	const diff = $derived(
+		diffRows(
+			before,
+			after,
+			chosen === undefined || chosen === null || candidates.includes(chosen)
+				? chosen
+				: undefined
+		)
+	);
+	/** Unchanged rows are hidden until asked for: the changes are the point. */
+	let showSame = $state(false);
+
+	const STATUS = columnKey(internalKey('change'));
+	const columns = $derived<ColumnKey[]>([
+		STATUS,
+		...diff.columns.map((c) => columnKey(c.name))
+	]);
+	const shown = $derived(
+		diff.rows.filter((r) => showSame || r.status !== 'same')
+	);
+	const rows = $derived<Row[]>(
+		shown.map((r) => ({
+			key: r.key,
+			cells: { [STATUS]: r.status, ...(r.after ?? r.before) }
+		}))
+	);
+	/** What each changed cell held before. */
+	const previous = $derived(
+		new Map(
+			shown
+				.filter((r) => r.changed.length)
+				.map((r) => [
+					r.key,
+					Object.fromEntries(r.changed.map((c) => [c, r.before![c]]))
+				])
+		)
+	);
+
+	const onlyIn = $derived(
+		new Map(
+			shown
+				.filter((r) => r.status === 'added' || r.status === 'removed')
+				.map((r) => [r.key, r.status === 'added' ? 'after' : 'before'] as const)
+		)
+	);
+
+	const STATUSES: RowStatus[] = ['added', 'removed', 'changed', 'same'];
+	const statusHint = $derived<Hint>({
+		format: 'chip',
+		tones: { added: 'good', removed: 'bad', changed: 'warn', same: 'neutral' },
+		values: Object.fromEntries(
+			STATUSES.map((st) => [st, t(`diff.${st}` as const)])
+		)
+	});
+	/** Columns only one side has say so in their heading. */
+	const labels = $derived({
+		[STATUS]: t('diff.status'),
+		...Object.fromEntries(
+			diff.columns
+				.filter((c) => c.side !== 'both')
+				.map((c) => [
+					c.name,
+					t(c.side === 'added' ? 'diff.columnAdded' : 'diff.columnRemoved', {
+						column: keyLabel(c.name, s.format)
+					})
+				])
+		)
+	});
+</script>
+
+<div class="au-diff-view flex min-w-0 flex-col gap-2">
+	<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+		<span>
+			{t('diff.comparing', { before: beforeName, after: afterName })}
+		</span>
+		<button
+			class="inline-flex items-center gap-1 {BUTTON}"
+			title={t('diff.swapTitle')}
+			aria-pressed={reversed}
+			onclick={() => (reversed = !reversed)}
+		>
+			<IconArrowLeftRight
+				class="size-3.5"
+				aria-hidden="true"
+			/>
+			{t('diff.swap')}
+		</button>
+		<label class="flex items-center gap-1">
+			{t('diff.matchedBy')}
+			<select
+				class={SELECT}
+				value={diff.key ?? ''}
+				onchange={(e) => (chosen = e.currentTarget.value || null)}
+			>
+				{#each candidates as c (c)}<option value={c}>
+						{keyLabel(c, s.format)}
+					</option>{/each}
+				<option value="">{t('diff.byPosition')}</option>
+			</select>
+		</label>
+		<span class="tabular-nums">
+			{STATUSES.map((st) =>
+				t(`diff.count.${st}` as const, {
+					count: diff.counts[st],
+					n: count(diff.counts[st])
+				})
+			).join(' · ')}
+		</span>
+		<label class="flex items-center gap-1">
+			<input
+				type="checkbox"
+				bind:checked={showSame}
+			/>
+			{t('diff.showSame')}
+		</label>
+	</div>
+	{#if rows.length}
+		<TableView
+			{columns}
+			{rows}
+			{path}
+			{depth}
+			{labels}
+			{previous}
+			{onlyIn}
+			columnOverrides={{ [STATUS]: statusHint }}
+		/>
+	{:else}
+		<p class="text-sm text-muted">{t('diff.noChanges')}</p>
+	{/if}
+</div>

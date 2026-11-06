@@ -1,0 +1,249 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import IconExternalLink from '~icons/lucide/external-link';
+	import {
+		load as loadSetting,
+		save as saveSetting
+	} from '@arbitrary-ui/core/input/storage';
+	import {
+		APP_URLS,
+		sendToApp,
+		type AppTarget
+	} from '@arbitrary-ui/core/input/handoff';
+	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
+	import {
+		pick,
+		size,
+		summarize,
+		urlParts,
+		type Capture,
+		type Summary
+	} from './capture';
+
+	/**
+	 * Captured responses, newest first, and the one picked rendered below them: the side panel's
+	 * and the DevTools panel's shared body. Ids must stay unique while it is mounted; a new page
+	 * whose ids start over gets a new one ({#key}).
+	 */
+	let {
+		captures,
+		page,
+		empty
+	}: {
+		captures: Capture[];
+		/** The inspected page's URL: requests to its own origin are listed without the host. */
+		page?: string;
+		/** Shown while nothing is captured. */
+		empty: Snippet;
+	} = $props();
+
+	/** Parsed once per capture; responses can be megabytes. */
+	// A cache, not state: `summaries` fills it while deriving.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
+	const parsed = new Map<number, Summary>();
+	const summaries = $derived.by(() => {
+		for (const c of captures)
+			if (!parsed.has(c.id)) parsed.set(c.id, summarize(c));
+		return new Map(parsed);
+	});
+	/** Set once the user picks; until then the newest list is shown as responses arrive. */
+	let picked = $state<number>();
+	const chosen = $derived(picked ?? pick(captures, summaries)?.id);
+
+	/** Words the URL (or method) must all contain, any case: `orders get` finds GET …/orders. */
+	let query = $state('');
+	const listed = $derived.by(() => {
+		const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+		const newest = [...captures].reverse();
+		return words.length
+			? newest.filter((c) => {
+					const hay = `${c.method} ${c.url}`.toLowerCase();
+					return words.every((w) => hay.includes(w));
+				})
+			: newest;
+	});
+
+	const current = $derived(captures.find((c) => c.id === chosen));
+	const summary = $derived(current && summaries.get(current.id));
+	const KEYS = 'arbitrary-ui:keys';
+	let names = $state(loadSetting(KEYS) === 'names');
+	$effect(() => saveSetting(KEYS, names ? 'names' : 'labels'));
+	const format = $derived({
+		locale: navigator.language,
+		keys: names ? ('names' as const) : ('labels' as const)
+	});
+
+	/**
+	 * Loaded unpacked: the developer's own copy, which may open "Open in app" in a dev server on
+	 * this machine. Everyone else's goes to the deployed app, with no choice to show.
+	 */
+	let developing = $state(false);
+	if (typeof chrome !== 'undefined' && chrome.management)
+		void chrome.management
+			.getSelf()
+			.then((self) => (developing = self.installType === 'development'));
+	/** Where "Open in app" goes: the deployed app, or a dev server on this machine. */
+	let chosenTarget = $state<AppTarget>(
+		loadSetting('arbitrary-ui:app-target') === 'local' ? 'local' : 'web'
+	);
+	$effect(() => saveSetting('arbitrary-ui:app-target', chosenTarget));
+	const appTarget = $derived<AppTarget>(developing ? chosenTarget : 'web');
+
+	const btn =
+		'shrink-0 rounded-md border border-line px-2 py-0.5 text-ink-soft hover:bg-tint';
+
+	/**
+	 * The captured text in a tab of its own, as a blob URL: the browser's JSON viewer (with its
+	 * pretty-print toggle) takes over from there.
+	 */
+	function openRaw(c: Capture) {
+		const type = c.text.trimStart().match(/^[[{]/)
+			? 'application/json'
+			: 'text/plain';
+		const url = URL.createObjectURL(new Blob([c.text], { type }));
+		window.open(url, '_blank');
+		// The new tab has read it by then; until revoked the blob stays in memory.
+		setTimeout(() => URL.revokeObjectURL(url), 60_000);
+	}
+
+	function what(c: Capture): string {
+		const s = summaries.get(c.id);
+		if (s?.error) return t('extension.notJson');
+		if (s?.positional) return t('extension.positional');
+		return s?.rows
+			? t('extension.rows', { count: s.rows })
+			: t('extension.object');
+	}
+</script>
+
+{#if captures.length}
+	<input
+		type="search"
+		bind:value={query}
+		placeholder={t('extension.filter')}
+		aria-label={t('extension.filter')}
+		class="-mb-2 rounded-md border border-line bg-transparent px-2 py-1 text-xs"
+	/>
+	<!-- A list, not a <select>: the native popup draws outside the panel. -->
+	<ul
+		class="max-h-44 overflow-y-auto rounded-md border border-line text-xs"
+		aria-label={t('extension.captured')}
+	>
+		{#each listed as c (c.id)}
+			{@const u = urlParts(c.url, page)}
+			<li>
+				<button
+					class="flex w-full min-w-0 items-baseline gap-1.5 px-2 py-1 text-left {c.id
+					=== chosen
+						? 'bg-accent-soft'
+						: 'hover:bg-tint'}"
+					class:opacity-60={summaries.get(c.id)?.positional}
+					aria-current={c.id === chosen}
+					title={c.url}
+					onclick={() => (picked = c.id)}
+				>
+					<span class="shrink-0 font-mono text-[10px] text-muted">
+						{c.method}
+					</span>
+					<span class="truncate text-muted">{u.lead}</span>
+					<span class="max-w-[60%] shrink-0 truncate font-medium">
+						{u.name}{u.query}
+					</span>
+					<span
+						class="ml-auto shrink-0 pl-2 whitespace-nowrap text-muted tabular-nums"
+					>
+						{what(c)} · {size(c.text)}{#if c.count > 1}<span
+								class="ml-1 text-muted"
+								title={t('extension.loadedTimes', { count: c.count })}
+							>
+								×{c.count}
+							</span>{/if}{#if c.status >= 400}<span
+								class="ml-1 text-red-600 dark:text-red-400"
+							>
+								{c.status}
+							</span>{/if}
+					</span>
+				</button>
+			</li>
+		{:else}
+			<li class="px-2 py-1 text-muted">{t('extension.noMatch')}</li>
+		{/each}
+	</ul>
+	{#if current}
+		<!-- The response as captured, for when the rendering isn't what's needed. -->
+		<div class="flex items-center gap-2 text-xs">
+			<span
+				class="min-w-0 flex-1 truncate text-muted"
+				title={current.url}
+			>
+				{current.method}
+				{current.url}
+			</span>
+			<button
+				class="{btn} {names ? 'bg-tint' : ''}"
+				aria-pressed={names}
+				onclick={() => (names = !names)}
+				title={t('extension.propertyNamesTitle')}
+			>
+				{t('common.propertyNames')}
+			</button>
+			<button
+				class="{btn} inline-flex items-center gap-1"
+				onclick={() => sendToApp(appTarget, current.text, current.url)}
+				title={t('extension.openInAppTitle', { url: APP_URLS[appTarget] })}
+			>
+				{t('extension.openInApp')}
+				<IconExternalLink
+					class="size-3"
+					aria-hidden="true"
+				/>
+			</button>
+			{#if developing}
+				<!-- Only the developer sees it, so it stays out of the translations. -->
+				<select
+					bind:value={chosenTarget}
+					class={btn}
+					aria-label="Which app to open it in"
+				>
+					<option value="web">Web</option>
+					<option value="local">Local dev</option>
+				</select>
+			{/if}
+			<button
+				class="{btn} inline-flex items-center gap-1"
+				onclick={() => openRaw(current)}
+				title={t('extension.openRawTitle')}
+			>
+				{t('extension.openRaw')}
+				<IconExternalLink
+					class="size-3"
+					aria-hidden="true"
+				/>
+			</button>
+			<button
+				class={btn}
+				onclick={() => navigator.clipboard?.writeText(current.text)}
+			>
+				{t('common.copy')}
+			</button>
+		</div>
+	{/if}
+	{#if summary?.error}
+		<p class="text-red-700 dark:text-red-400">{summary.error}</p>
+	{:else if summary}
+		{#if summary.framing}
+			<p class="-mt-1 text-xs text-muted">
+				{t('extension.framing', { framing: summary.framing })}
+			</p>
+		{/if}
+		{#key current?.id}
+			<Preview
+				value={summary.value}
+				{format}
+			/>
+		{/key}
+	{/if}
+{:else}
+	{@render empty()}
+{/if}

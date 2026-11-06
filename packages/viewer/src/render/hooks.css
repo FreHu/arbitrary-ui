@@ -1,0 +1,474 @@
+/* The looks of what a document repeats (cells, headings, values, fields, list items), as rules on
+   their hook classes instead of a class list in each of them: a page of rows carried ~80 bytes of
+   classes per cell, half of a server-rendered page (scripts/check-render-size.ts). Imported by
+   layout.css. */
+
+/* Base looks: in the components layer, so a utility on an element and a file's own CSS still win. */
+@layer components {
+	/* A popup in the top layer (see floating.ts): placed and padded by its own classes, not the
+	   browser's centred, padded, CanvasText default. */
+	[popover] {
+		margin: 0;
+		inset: auto;
+		padding: 0;
+		color: inherit;
+	}
+	/* The `heading` hint: the document's title, above everything. */
+	.au-heading {
+		@apply mb-4 text-3xl font-bold tracking-tight text-balance text-ink;
+	}
+	/* The `text` hint: a value as markdown would set it. Sized as a document's headings step down. */
+	.au-h1 {
+		@apply text-3xl font-bold tracking-tight text-balance;
+	}
+	.au-h2 {
+		@apply text-2xl font-bold tracking-tight text-balance;
+	}
+	.au-h3 {
+		@apply text-xl font-semibold text-balance;
+	}
+	.au-h4 {
+		@apply text-lg font-semibold;
+	}
+	.au-h5 {
+		@apply text-base font-semibold;
+	}
+	.au-h6 {
+		@apply text-sm font-semibold text-ink-soft;
+	}
+	.au-bold {
+		@apply font-bold;
+	}
+	.au-italic {
+		@apply italic;
+	}
+	.au-underline {
+		@apply underline underline-offset-2;
+	}
+	.au-td {
+		@apply border-b border-line-faint px-3 py-1.5 align-top;
+	}
+	/* A number column's cell; a short text's, kept on one line; a long text's, wrapping anywhere. */
+	.au-td-num {
+		@apply text-right whitespace-nowrap;
+	}
+	.au-td-line {
+		@apply whitespace-nowrap;
+	}
+	.au-td-long {
+		@apply min-w-48 wrap-anywhere;
+	}
+	/* A value too wide for its cell (ellipsis.ts): its end after the "…". Generated, not text in
+	   the page, so selecting, copying or finding the value gets it once; the empty alternative
+	   keeps screen readers from reading the end twice. */
+	.au-ellipsis[data-overflowing]::after {
+		content: attr(data-end) / '';
+		flex-shrink: 0;
+		white-space: nowrap;
+	}
+	.au-row {
+		@apply hover:bg-subtle;
+	}
+	/* A comparison's columns keep their widths as sections open (see TableView's colgroup), so
+	   a value wraps within its column rather than widening it. */
+	.au-fixed {
+		table-layout: fixed;
+	}
+	.au-fixed .au-td {
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+	/* A row's detail columns, on a line of their own under it: no line between them. */
+	.au-has-detail > td {
+		border-bottom-color: transparent;
+	}
+	.au-detail > td {
+		@apply border-b border-line-faint px-3 pt-0 pb-2 text-muted;
+	}
+	/* Relative, for its resize grip; a sticky header's own rule outranks this layer. */
+	.au-th {
+		@apply relative px-3 py-2 text-left font-medium whitespace-nowrap text-ink-soft;
+	}
+	.au-th-num {
+		@apply text-right;
+	}
+	.au-th-sort {
+		@apply inline-flex items-center gap-1 hover:text-ink;
+	}
+	.au-th-sort-icon {
+		@apply size-3.5 text-faint;
+	}
+	@media (hover: hover) {
+		.au-th-sort:hover .au-th-sort-icon {
+			@apply text-muted;
+		}
+		.au-th:hover .au-th-filter {
+			@apply opacity-100;
+		}
+	}
+	/* The funnel: faint until its heading is hovered or it has focus, accented while it filters. */
+	.au-th-filter {
+		@apply ml-1 inline-flex text-faint opacity-0 hover:text-ink-soft focus-visible:opacity-100;
+	}
+	/* A number column's heading is right-aligned over its numbers: its funnel goes first, so
+	   the heading ends where they do rather than at a hidden button. */
+	.au-th-num .au-th-filter {
+		@apply order-first mr-1 ml-0;
+	}
+	.au-th-filter.au-th-filter-on {
+		@apply text-accent opacity-100;
+	}
+	/* A column dragged to a width: its heading and cells wrap within it rather than holding it
+	   open, long text included. */
+	.au-sized {
+		@apply min-w-0 wrap-anywhere whitespace-normal;
+	}
+	/* The grip on a heading's edge (its start, for a column pinned right): a line shows on hover
+	   and while dragging. */
+	.au-resize {
+		@apply absolute inset-y-0 right-0 w-1.5 cursor-col-resize touch-none;
+	}
+	.au-resize.au-resize-start {
+		@apply right-auto left-0;
+	}
+	.au-resize:hover,
+	.au-resize.au-resizing {
+		@apply bg-accent-solid/60;
+	}
+	/* A cell's { label } or [ count ] that opens it below, and a reference that opens what it names. */
+	.au-expand {
+		@apply -mx-1 inline-flex items-baseline gap-0.5 rounded px-1 whitespace-nowrap hover:bg-tint;
+	}
+	.au-expand[aria-expanded='true'] {
+		@apply bg-accent-soft;
+	}
+	/* Text too long for its column: its glimpse wraps, unlike a { label }. */
+	.au-expand.au-long {
+		@apply max-w-full min-w-0 gap-1 text-left whitespace-normal;
+	}
+	.au-expand.au-ref {
+		@apply gap-1 font-mono text-[0.92em] text-accent;
+	}
+	.au-expand-chevron {
+		@apply inline size-3.5 self-center transition-transform;
+	}
+	.au-expand[aria-expanded='true'] .au-expand-chevron {
+		@apply rotate-90;
+	}
+	.au-object {
+		@apply @container flex min-w-0 flex-col gap-3;
+	}
+	/* Label | value, one field per line; label above value where the object is narrow. */
+	.au-fields {
+		@apply grid grid-cols-1 gap-x-4 gap-y-2 text-sm @3xl:grid-cols-[fit-content(14rem)_minmax(0,1fr)] @3xl:gap-y-1;
+	}
+	.au-field {
+		@apply min-w-0 @3xl:col-span-2 @3xl:grid @3xl:grid-cols-subgrid @3xl:items-baseline @3xl:has-data-wide:block;
+	}
+	/* A page-wide sound's fields, and its lyrics in a column right of them where there's room. */
+	.au-beside-lyrics {
+		@apply flex min-w-0 flex-col gap-3 @5xl:grid @5xl:grid-cols-[minmax(0,1fr)_minmax(16rem,24rem)] @5xl:items-start @5xl:gap-8;
+	}
+	.au-lyrics-side {
+		@apply flex min-w-0 flex-col gap-1 @5xl:sticky @5xl:top-2;
+	}
+	.au-lyrics-side .au-lyrics {
+		@apply @5xl:max-h-[calc(100vh-6rem)];
+	}
+	/* Code takes the whole row, label above: it's read as a block. */
+	.au-field-block {
+		@apply @3xl:block;
+	}
+	.au-label {
+		@apply truncate text-xs text-muted @3xl:text-sm;
+	}
+	.au-value {
+		@apply min-w-0 wrap-break-word text-ink;
+	}
+	.au-item {
+		@apply flex min-w-0 items-baseline gap-3 text-sm;
+	}
+	.au-empty {
+		@apply font-mono text-[0.92em] text-muted;
+	}
+	/* Digits that line up down a column, on one line. */
+	.au-aligned {
+		@apply whitespace-nowrap tabular-nums;
+	}
+	/* An ID stays on one line; a long one (a key path, a $ref) gets whitespace-normal wrap-anywhere. */
+	.au-plain {
+		@apply font-mono text-[0.92em] whitespace-nowrap tabular-nums;
+	}
+	.au-date {
+		@apply whitespace-nowrap;
+	}
+	.au-null {
+		@apply font-mono text-[0.92em] text-muted;
+	}
+	.au-bool {
+		@apply relative inline-flex align-[-0.15em] text-muted;
+	}
+	.au-bool-yes {
+		@apply text-emerald-700 dark:text-emerald-400;
+	}
+	.au-chip {
+		@apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset;
+	}
+	.au-chip-good {
+		@apply bg-emerald-100 text-emerald-800 ring-emerald-600/20 dark:bg-emerald-950 dark:text-emerald-300;
+	}
+	.au-chip-bad {
+		@apply bg-red-100 text-red-800 ring-red-600/20 dark:bg-red-950 dark:text-red-300;
+	}
+	.au-chip-warn {
+		@apply bg-amber-100 text-amber-900 ring-amber-600/25 dark:bg-amber-950 dark:text-amber-300;
+	}
+	.au-chip-neutral {
+		@apply bg-tint text-ink-soft ring-neutral-500/20;
+	}
+	/* A chip coloured by its text's hue (--h), for values with no tone of their own. */
+	.au-chip-hue {
+		background: oklch(0.95 0.04 var(--h));
+		color: oklch(0.4 0.1 var(--h));
+		--tw-ring-color: oklch(0.6 0.1 var(--h) / 0.25);
+	}
+	[data-theme='dark'] .au-chip-hue {
+		background: oklch(0.28 0.06 var(--h));
+		color: oklch(0.86 0.08 var(--h));
+	}
+	/* Markdown from the data: text-sized, so a description in a cell reads like its neighbours. */
+	.au-markdown {
+		@apply min-w-0 space-y-2 wrap-break-word;
+	}
+	.au-markdown :is(h1, h2, h3, h4, h5, h6) {
+		@apply font-semibold;
+	}
+	.au-markdown :is(h1, h2) {
+		@apply text-[1.1em];
+	}
+	.au-markdown :is(ul, ol) {
+		@apply space-y-0.5 pl-5;
+	}
+	.au-markdown ul {
+		@apply list-disc;
+	}
+	.au-markdown ol {
+		@apply list-decimal;
+	}
+	.au-markdown a {
+		@apply text-accent underline decoration-accent/30 underline-offset-2 hover:decoration-accent;
+	}
+	.au-markdown code {
+		@apply rounded bg-tint px-1 font-mono text-[0.9em];
+	}
+	.au-markdown pre {
+		@apply overflow-auto rounded-lg bg-tint p-3 text-xs;
+	}
+	.au-markdown pre code {
+		@apply bg-transparent p-0;
+	}
+	.au-markdown blockquote {
+		@apply border-l-2 border-line pl-3 text-muted;
+	}
+	/* A table inside the text (in a list, a quote): a document's own tables are data tables. */
+	.au-markdown table {
+		@apply border-collapse text-[0.95em];
+	}
+	.au-markdown :is(th, td) {
+		@apply border border-line px-2 py-1 text-left;
+	}
+	.au-markdown hr {
+		@apply border-line;
+	}
+}
+
+/* Chips in a cell stay on one line; the table scrolls instead. */
+.au-table-box td .chips {
+	flex-wrap: nowrap;
+}
+
+/* Pivot differences: an accent on the row's key cell, a wash on the cells that disagree.
+   A missing translation needs no wash: its badge already marks the cell. */
+.au-differs > td:first-child {
+	box-shadow: inset 3px 0 0 var(--color-amber-400);
+}
+/* Washes are images, not colours, so a pinned cell's solid colour stays under them. A
+   colour scale is the bottom image (--scale-bg); a row's wash stacks on top of it. */
+.au-td {
+	background-image: var(--scale-bg, none);
+}
+/* The colour behind the value carries the scale; the value keeps the text colour
+   (a red negative on a red wash would only lose contrast). */
+.au-scaled * {
+	color: inherit;
+}
+.au-diff,
+.au-selected > td {
+	background-image:
+		linear-gradient(var(--wash), var(--wash)),
+		var(--scale-bg, linear-gradient(transparent, transparent));
+}
+.au-diff {
+	--wash: color-mix(in oklab, var(--color-amber-400) 14%, transparent);
+}
+
+/* Selection mode: selected rows washed, the keyboard's row outlined. */
+.au-selected > td {
+	--wash: color-mix(in oklab, var(--color-accent-500) 12%, transparent);
+}
+.au-active > td {
+	box-shadow:
+		inset 0 1px 0 var(--color-accent-500),
+		inset 0 -1px 0 var(--color-accent-500);
+}
+.au-active > td:first-child {
+	box-shadow:
+		inset 2px 0 0 var(--color-accent-500),
+		inset 0 1px 0 var(--color-accent-500),
+		inset 0 -1px 0 var(--color-accent-500);
+}
+.au-selected,
+.au-active {
+	cursor: default;
+}
+/* The { } and [ ] around an expandable cell's label: a hint of its shape, not content. */
+.au-bracket {
+	font-family: var(--font-mono);
+	font-size: 0.85em;
+	color: var(--color-neutral-400);
+}
+[data-theme='dark'] .au-bracket {
+	color: var(--color-neutral-600);
+}
+.au-expand:hover .au-bracket,
+.au-expand[aria-expanded='true'] .au-bracket {
+	color: var(--color-accent-600);
+}
+
+/* Scrolling a row into view stops short of the sticky header and totals. */
+.au-row {
+	scroll-margin-block: 2.75rem;
+}
+
+.au-table-box {
+	--edge-bg: var(--color-neutral-50);
+	--edge-line: var(--color-neutral-200);
+	--body-bg: var(--color-neutral-50);
+	/* Positioned, so it clips what's absolutely positioned inside it too: hidden screen-reader
+	   text in a far-right column otherwise stretched the whole page sideways. */
+	position: relative;
+	/* Up to the pane's height (the viewport's, outside a size container): scrolled to, it fills
+	   the view instead of stopping short and scrolling inside itself. */
+	max-height: max(20rem, calc(100cqh - 2.75rem));
+	overflow: auto;
+}
+/* On a touch screen a long press opens the column menu; selecting the text under the finger
+   at the same time only gets in the way. Copying is in the menu. */
+@media (pointer: coarse) {
+	.au-table-box {
+		user-select: none;
+		-webkit-user-select: none;
+		-webkit-touch-callout: none;
+	}
+}
+/* Inside another table's opened row: no height of its own, so one scrollbar, the outer one. */
+.au-table-box.nested {
+	max-height: none;
+}
+/* A table that fills the pane gets the full height back, even nested. */
+.au-table-box.fill {
+	max-height: max(20rem, calc(100cqh - 2.75rem));
+}
+/* Maximized: the window's height, less the overlay's padding and the toolbar above. */
+.au-table-box.maximized {
+	max-height: calc(100vh - 5rem);
+}
+[data-theme='dark'] .au-table-box {
+	--edge-bg: var(--color-neutral-900);
+	--edge-line: var(--color-neutral-800);
+	--body-bg: var(--color-neutral-950);
+}
+/* A table that is a section's whole content takes its full width: the section's card, or its
+   guide line further down, frames it, so it has no frame of its own and reaches past the inset
+   that keeps the toolbar, grouping bar and charts off the edge. Not a table nested in an opened
+   row. Unlayered, to win over the body's padding utilities. */
+.au-section-body:has(> .au-table-block:only-child) {
+	padding: 0.5rem 0.75rem 0;
+}
+.au-section-body
+	> .au-table-block:only-child
+	.au-table-box:not(.nested, .maximized) {
+	border: 0;
+	border-radius: 0;
+	margin-inline: -0.75rem;
+	width: calc(100% + 1.5rem);
+	max-width: calc(100% + 1.5rem);
+}
+/* Nothing above it: flush with the section's top. */
+.au-section-body
+	> .au-table-block:only-child
+	.au-table-box:not(.nested, .maximized):first-child {
+	margin-top: -0.5rem;
+}
+/* In a card, the table's last row follows the card's rounded corners. */
+.au-section.border
+	> .au-section-body
+	> .au-table-block:only-child
+	.au-table-box:not(.nested, .maximized) {
+	border-bottom-left-radius: calc(var(--radius-lg) - 1px);
+	border-bottom-right-radius: calc(var(--radius-lg) - 1px);
+}
+/* Direct children only, so a nested table's header sticks in its own box. With collapsed
+   borders a border would scroll away from a sticky cell; an inset shadow stays put. */
+.au-table-box > table > thead > tr > th {
+	position: sticky;
+	top: 0;
+	z-index: 2;
+	background: var(--edge-bg);
+	box-shadow: inset 0 -1px 0 var(--edge-line);
+}
+.au-table-box > table > tfoot > tr > td {
+	position: sticky;
+	bottom: 0;
+	z-index: 2;
+	background: var(--edge-bg);
+	box-shadow: inset 0 1px 0 var(--edge-line);
+}
+
+/* Pinned cells stick to their edge over a solid background, so scrolled content passes under
+   them; corner cells (header and totals) stay above both. */
+.au-table-box > table > tbody > tr > td.pinned {
+	position: sticky;
+	z-index: 1;
+	background-color: var(--body-bg);
+}
+.au-table-box > table > thead > tr > th.pinned,
+.au-table-box > table > tfoot > tr > td.pinned {
+	z-index: 3;
+}
+.au-table-box > table > tbody > tr > td.pin-edge {
+	box-shadow: inset -1px 0 0 var(--edge-line);
+}
+.au-table-box > table > thead > tr > th.pin-edge {
+	box-shadow:
+		inset 0 -1px 0 var(--edge-line),
+		inset -1px 0 0 var(--edge-line);
+}
+.au-table-box > table > tfoot > tr > td.pin-edge {
+	box-shadow:
+		inset 0 1px 0 var(--edge-line),
+		inset -1px 0 0 var(--edge-line);
+}
+.au-table-box > table > tbody > tr > td.pin-edge-right {
+	box-shadow: inset 1px 0 0 var(--edge-line);
+}
+.au-table-box > table > thead > tr > th.pin-edge-right {
+	box-shadow:
+		inset 0 -1px 0 var(--edge-line),
+		inset 1px 0 0 var(--edge-line);
+}
+.au-table-box > table > tfoot > tr > td.pin-edge-right {
+	box-shadow:
+		inset 0 1px 0 var(--edge-line),
+		inset 1px 0 0 var(--edge-line);
+}

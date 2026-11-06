@@ -1,0 +1,171 @@
+import { createContext } from 'svelte';
+import {
+	resolveHint,
+	type Hint,
+	type Hints,
+	type Path
+} from '@arbitrary-ui/core/infer/hints';
+import { formatCount } from '@arbitrary-ui/core/infer/intl';
+import type { PinSide } from './table-columns';
+import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
+
+/** Settings every render component reads. Getters, so components react when they change. */
+export interface RenderSettings {
+	readonly hints: Hints;
+	readonly format: FormatOptions;
+	/** The whole document, for `$ref` pointers to resolve against. */
+	readonly root: unknown;
+	/** .NET `$id` → object (see normalizeRefs); empty for other documents. */
+	readonly ids: Map<string, unknown>;
+	/**
+	 * What the user changed about each table's columns, by table position (see layoutKey). A table
+	 * opened inside a row is made anew each time; this is how it keeps its added columns.
+	 */
+	readonly layouts: Map<string, TableLayout>;
+	/** A path to bring into view: sections open, tables page to its row, lists show it. */
+	readonly reveal?: Reveal;
+	/** What the document's JSON Schema says (see schemaHints), under the reader's hints. */
+	readonly schemaHints?: Hints;
+	/** Values carry their path (`data-path`), for a host that maps them to its text and back. */
+	readonly markPaths: boolean;
+	/** A file beside the data by a relative path (see localPath), for a host with its folder. */
+	readonly localFile?: LocalFile;
+}
+
+/** Reads a file beside the data: undefined when there's no folder or no such file. */
+export type LocalFile = (path: string) => Promise<Blob | undefined>;
+
+export interface Reveal {
+	path: Path;
+	/** Counts requests, so asking for the same path again reveals it again. */
+	seq: number;
+}
+
+/**
+ * What of the path to reveal lies below `at`, when it runs through it. Segments compare as text:
+ * a list index is a number in one place and a string in another.
+ */
+/** A `data-path` value: the path as JSON when the page marks paths, else nothing. */
+export const pathAttr = (s: RenderSettings, path: Path) =>
+	s.markPaths ? JSON.stringify(path) : undefined;
+
+export function revealBelow(
+	reveal: Reveal | undefined,
+	at: Path
+): Path | undefined {
+	if (!reveal || reveal.path.length < at.length) return undefined;
+	for (let i = 0; i < at.length; i++)
+		if (String(reveal.path[i]) !== String(at[i])) return undefined;
+	return reveal.path.slice(at.length);
+}
+
+export interface TableLayout {
+	/** Columns added from the menu: nested fields, list joins and sums, time spans. */
+	projections: string[];
+	hidden: string[];
+	pins: [string, PinSide | false][];
+	/** Columns shown on a line under each row, or back in their column, from the menu. */
+	details?: [string, boolean][];
+	/** Column widths in px, dragged at the heading's edge. */
+	widths?: [string, number][];
+}
+
+/**
+ * A table's position with row numbers as `*`: every order's history is one table to the user,
+ * so a column added to one shows in all of them.
+ */
+export const layoutKey = (path: Path, part = '') =>
+	[...path.map((p) => (typeof p === 'number' ? '*' : p)), part].join('\u0000');
+
+/** Not reactive on purpose: tables read it once when made and write it when they change. */
+export const newLayouts = () => new Map<string, TableLayout>();
+
+export const [getSettings, setSettings] = createContext<RenderSettings>();
+
+const [getInTable, setInTable] = createContext<true>();
+/** Marks what renders below as inside a table: an opened cell's nested tables. */
+export const markInTable = () => setInTable(true);
+/** Whether this renders inside another table's row, where the outer table does the scrolling. */
+export function inTable(): boolean {
+	try {
+		return getInTable() ?? false;
+	} catch {
+		return false;
+	}
+}
+
+const [getOpenApi, setOpenApi] = createContext<() => boolean>();
+/**
+ * Marks what renders below as one document, OpenAPI or not (see isOpenApi): the page's, and
+ * JSON in a string, which is a document of its own.
+ */
+export const markOpenApi = (is: () => boolean) => setOpenApi(is);
+/** Whether this renders inside an OpenAPI document, whose descriptions are markdown. */
+export function inOpenApi(): () => boolean {
+	try {
+		return getOpenApi();
+	} catch {
+		return () => false;
+	}
+}
+
+type Markup = Record<string, Record<string, string>>;
+const [getCellMarkup, setCellMarkup] = createContext<() => Markup>();
+/** Marks what renders below as a markdown table: its cells written with markup (see MarkdownBlock). */
+export const markCellMarkup = (markup: () => Markup) => setCellMarkup(markup);
+/** The markdown a cell was written as, by its column and the text it shows; outside a markdown table, none. */
+export function cellMarkup(): (
+	key: string | undefined,
+	value: unknown
+) => string | undefined {
+	try {
+		const markup = getCellMarkup();
+		return (key, value) =>
+			key === undefined ? undefined : markup()[key]?.[String(value)];
+	} catch {
+		return () => undefined;
+	}
+}
+
+/** Settings, or defaults when a component renders outside the page (e.g. in tests). */
+export function settings(): RenderSettings {
+	try {
+		return getSettings();
+	} catch {
+		return {
+			hints: {},
+			format: {},
+			root: undefined,
+			ids: new Map(),
+			layouts: newLayouts(),
+			markPaths: false
+		};
+	}
+}
+
+/** Counts in the reader's chosen locale; call during component setup, like settings(). */
+export function countFormatter(): (n: number) => string {
+	const s = settings();
+	return (n) => formatCount(n, s.format.locale);
+}
+
+/** The hint for `path`: the schema's, with the reader's own over it. */
+export function hintAt(s: RenderSettings, path: Path): Hint | undefined {
+	return layered(resolveHint(s.schemaHints, path), resolveHint(s.hints, path));
+}
+
+/** The document root's hint, layered the same way. */
+export const rootHintOf = (s: RenderSettings) =>
+	layered(s.schemaHints?.['$'], s.hints['$']);
+
+function layered(under: Hint | undefined, over: Hint | undefined) {
+	if (!under) return over;
+	if (!over) return under;
+	return {
+		...under,
+		...over,
+		...((under.values || over.values) && {
+			values: { ...under.values, ...over.values }
+		})
+	};
+}

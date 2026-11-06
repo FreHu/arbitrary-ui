@@ -1,0 +1,181 @@
+import { getLocation, parseTree, type Node as JsonNode } from 'jsonc-parser';
+import { isMap, isScalar, isSeq, parseAllDocuments, type Node } from 'yaml';
+import { delimitedLayout, fieldRanges, rowRanges } from './csv';
+import { parseLog } from './logs';
+import type { Path } from './hints';
+
+/** Offsets into the document's text, end exclusive. */
+export interface TextRange {
+	start: number;
+	end: number;
+}
+
+/**
+ * Where a value sits in the text it was parsed from: its key and value for an object's field.
+ * A path the text doesn't have all of (a computed column, JSON inside a string) lands on the
+ * deepest part it does have. Positions are worked out only when asked, so parsing stays fast.
+ */
+export type TextFormat = 'json' | 'yaml' | 'csv' | 'log' | 'markdown';
+
+/**
+ * The YAML text last asked about, parsed: a cursor moving through unchanged text walks the same
+ * documents rather than parsing a megabyte again on each move (~850 ms, locate.bench.ts).
+ */
+const parseYaml = (text: string) => parseAllDocuments(text);
+let lastYaml: { text: string; docs: ReturnType<typeof parseYaml> } | undefined;
+function yamlDocs(text: string) {
+	if (lastYaml?.text !== text) lastYaml = { text, docs: parseYaml(text) };
+	return lastYaml.docs;
+}
+
+/** A CSV's or a log's rows, by where they sit in the text. */
+const rowsOf = (text: string, format: 'csv' | 'log') =>
+	format === 'csv' ? rowRanges(text) : (parseLog(text)?.ranges ?? []);
+
+export function locate(
+	text: string,
+	path: Path,
+	format: TextFormat = 'json'
+): TextRange | undefined {
+	// A markdown document's values aren't addressed by path in its text.
+	if (format === 'markdown') return undefined;
+	if (format === 'csv') return locateDelimited(text, path);
+	if (format === 'log') return rowsOf(text, format)[Number(path[0])];
+	return format === 'yaml' ? locateYaml(text, path) : locateJson(text, path);
+}
+
+/** A CSV's row, or the field of it the path names; a column the header doesn't have (computed), the row. */
+function locateDelimited(text: string, path: Path): TextRange | undefined {
+	const { rows, names, delimiter } = delimitedLayout(text);
+	const row = rows[Number(path[0])];
+	const column = path.length > 1 ? names.indexOf(String(path[1])) : -1;
+	if (!row || column < 0) return row;
+	return fieldRanges(text, row, delimiter)[column] ?? row;
+}
+
+/** The path of the value at `offset` in the text: the field whose key or value it's on; a CSV's row. */
+export function pathAt(
+	text: string,
+	offset: number,
+	format: TextFormat = 'json'
+): Path {
+	if (format === 'markdown') return [];
+	if (format === 'csv' || format === 'log') {
+		const row = rowsOf(text, format).findIndex((r) => offset <= r.end);
+		return row < 0 ? [] : [row];
+	}
+	return format === 'yaml'
+		? yamlPathAt(text, offset)
+		: jsonPathAt(text, offset);
+}
+
+/**
+ * Between an object's fields (after a comma, at a line's end) the parser names a key not yet
+ * written, `""`: the path is then the object's.
+ */
+function jsonPathAt(text: string, offset: number): Path {
+	const at = getLocation(text, offset);
+	return at.path.at(-1) === '' && !at.previousNode
+		? at.path.slice(0, -1)
+		: at.path;
+}
+
+function yamlPathAt(text: string, offset: number): Path {
+	const docs = yamlDocs(text);
+	if (!Array.isArray(docs) || !docs.length) return [];
+	const path: (string | number)[] = [];
+	let d = docs.findIndex(
+		(doc) => doc.range[0] <= offset && offset <= doc.range[2]
+	);
+	if (d < 0) d = docs.length - 1;
+	if (docs.length > 1) path.push(d);
+	const within = (n: Node | null | undefined) =>
+		!!n?.range && n.range[0] <= offset && offset <= n.range[1];
+	let node: Node | null | undefined = docs[d].contents;
+	for (;;) {
+		if (isMap(node)) {
+			const pair = node.items.find(
+				(p) =>
+					within(p.key as Node)
+					|| within(p.value as Node)
+					|| (!!(p.key as Node | null)?.range
+						&& (p.key as Node).range![0] <= offset
+						&& offset <= ((p.value as Node | null)?.range?.[0] ?? -1))
+			);
+			if (!pair) return path;
+			path.push(String(isScalar(pair.key) ? pair.key.value : pair.key));
+			if (!within(pair.value as Node)) return path;
+			node = pair.value as Node;
+		} else if (isSeq(node)) {
+			const i = node.items.findIndex((item) => within(item as Node));
+			if (i < 0) return path;
+			path.push(i);
+			node = node.items[i] as Node;
+		} else return path;
+	}
+}
+
+function locateJson(text: string, path: Path): TextRange | undefined {
+	const root = parseTree(text, [], {
+		allowTrailingComma: true,
+		disallowComments: false
+	});
+	if (!root) return undefined;
+	let node: JsonNode = root;
+	let field: JsonNode | undefined;
+	for (const segment of path) {
+		const next = jsonChild(node, segment);
+		if (!next) break;
+		[node, field] = next;
+	}
+	const from = field ?? node;
+	return { start: from.offset, end: node.offset + node.length };
+}
+
+/** The child at `segment`, with the property (key and value) holding it in an object. */
+function jsonChild(
+	node: JsonNode,
+	segment: string | number
+): [JsonNode, JsonNode | undefined] | undefined {
+	if (node.type === 'object') {
+		// The last one wins, as JSON.parse keeps the last of duplicate keys.
+		const property = node.children?.findLast(
+			(p) => p.children?.[0]?.value === String(segment)
+		);
+		const value = property?.children?.[1];
+		return value && [value, property];
+	}
+	if (node.type === 'array') {
+		const item = node.children?.[Number(segment)];
+		return item && [item, undefined];
+	}
+	return undefined;
+}
+
+function locateYaml(text: string, path: Path): TextRange | undefined {
+	const docs = yamlDocs(text);
+	if (!Array.isArray(docs) || !docs.length) return undefined;
+	// Several documents read as a list of them.
+	const several = docs.length > 1;
+	const doc = several ? docs[Number(path[0])] : docs[0];
+	if (!doc?.contents) return undefined;
+	let node: Node = doc.contents;
+	let start = node.range?.[0];
+	for (const segment of several ? path.slice(1) : path) {
+		if (isMap(node)) {
+			const pair = node.items.findLast(
+				(p) => String(isScalar(p.key) ? p.key.value : p.key) === String(segment)
+			);
+			if (!pair || !pair.value) break;
+			node = pair.value as Node;
+			start = (pair.key as Node | null)?.range?.[0] ?? node.range?.[0];
+		} else if (isSeq(node)) {
+			const item = node.items[Number(segment)] as Node | undefined;
+			if (!item) break;
+			node = item;
+			start = node.range?.[0];
+		} else break;
+	}
+	if (!node.range || start === undefined) return undefined;
+	return { start, end: node.range[1] };
+}

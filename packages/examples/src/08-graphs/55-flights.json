@@ -1,0 +1,10502 @@
+[
+	{
+		"date": "2026-03-05 08:05",
+		"delay": -8,
+		"distance": 960,
+		"origin": "AMS",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-01-03 13:25",
+		"delay": 20,
+		"distance": 431,
+		"origin": "BER",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-31 16:55",
+		"delay": -1,
+		"distance": 463,
+		"origin": "BER",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-12 19:25",
+		"delay": -5,
+		"distance": 406,
+		"origin": "PRG",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-18 02:45",
+		"delay": 22,
+		"distance": 1317,
+		"origin": "OSL",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-02-12 05:40",
+		"delay": 30,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-31 13:10",
+		"delay": -7,
+		"distance": 1250,
+		"origin": "KRK",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-02-01 18:30",
+		"delay": 56,
+		"distance": 623,
+		"origin": "CPH",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-03-06 21:35",
+		"delay": 10,
+		"distance": 1317,
+		"origin": "ARN",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-02-16 03:35",
+		"delay": -8,
+		"distance": 778,
+		"origin": "MUC",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-01-27 20:40",
+		"delay": -6,
+		"distance": 665,
+		"origin": "AMS",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-02 22:05",
+		"delay": 110,
+		"distance": 800,
+		"origin": "KRK",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-02 17:30",
+		"delay": 15,
+		"distance": 261,
+		"origin": "ZRH",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-02-15 06:40",
+		"delay": 26,
+		"distance": 897,
+		"origin": "WAW",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-09 07:00",
+		"delay": 32,
+		"distance": 466,
+		"origin": "ARN",
+		"destination": "RIX"
+	},
+	{
+		"date": "2026-01-30 01:15",
+		"delay": 20,
+		"distance": 608,
+		"origin": "FRA",
+		"destination": "LJU"
+	},
+	{
+		"date": "2026-03-10 20:55",
+		"delay": -8,
+		"distance": 665,
+		"origin": "AMS",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-04 19:00",
+		"delay": 88,
+		"distance": 1815,
+		"origin": "ATH",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-30 11:10",
+		"delay": 5,
+		"distance": 406,
+		"origin": "FRA",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-03-17 22:45",
+		"delay": 5,
+		"distance": 1317,
+		"origin": "MUC",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-02-05 00:05",
+		"delay": -8,
+		"distance": 620,
+		"origin": "FRA",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-03-11 18:05",
+		"delay": 85,
+		"distance": 406,
+		"origin": "FRA",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-02-04 18:50",
+		"delay": 2,
+		"distance": 665,
+		"origin": "AMS",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-02-08 07:10",
+		"delay": -4,
+		"distance": 679,
+		"origin": "FRA",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-02-11 21:00",
+		"delay": 4,
+		"distance": 800,
+		"origin": "FRA",
+		"destination": "KRK"
+	},
+	{
+		"date": "2026-01-28 17:15",
+		"delay": 22,
+		"distance": 463,
+		"origin": "BER",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-02-09 17:45",
+		"delay": 70,
+		"distance": 877,
+		"origin": "CPH",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-01-03 05:40",
+		"delay": -3,
+		"distance": 633,
+		"origin": "CPH",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-03 11:25",
+		"delay": 67,
+		"distance": 431,
+		"origin": "FRA",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-03-06 09:30",
+		"delay": 17,
+		"distance": 960,
+		"origin": "AMS",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-02-03 00:15",
+		"delay": 49,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-25 16:25",
+		"delay": 55,
+		"distance": 713,
+		"origin": "RIX",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-02-25 23:45",
+		"delay": 13,
+		"distance": 1874,
+		"origin": "LIS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-24 08:10",
+		"delay": -4,
+		"distance": 1874,
+		"origin": "LIS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-20 01:25",
+		"delay": 7,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-10 22:45",
+		"delay": 15,
+		"distance": 1538,
+		"origin": "FRA",
+		"destination": "HEL"
+	},
+	{
+		"date": "2026-01-23 06:50",
+		"delay": 85,
+		"distance": 299,
+		"origin": "FRA",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-27 01:00",
+		"delay": 54,
+		"distance": 665,
+		"origin": "MUC",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-11 18:15",
+		"delay": 45,
+		"distance": 311,
+		"origin": "LJU",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-02-07 19:05",
+		"delay": -3,
+		"distance": 1141,
+		"origin": "FRA",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-01-22 12:55",
+		"delay": 14,
+		"distance": 620,
+		"origin": "VIE",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-30 09:40",
+		"delay": 26,
+		"distance": 355,
+		"origin": "VIE",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-08 21:30",
+		"delay": 9,
+		"distance": 303,
+		"origin": "BTS",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-03-11 11:45",
+		"delay": 94,
+		"distance": 620,
+		"origin": "VIE",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-05 09:40",
+		"delay": 29,
+		"distance": 432,
+		"origin": "LJU",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-02-18 23:25",
+		"delay": 50,
+		"distance": 506,
+		"origin": "KRK",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-01-26 19:35",
+		"delay": 0,
+		"distance": 1320,
+		"origin": "HEL",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-01-30 07:05",
+		"delay": 68,
+		"distance": 278,
+		"origin": "VIE",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-01-03 15:50",
+		"delay": 2,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-13 06:55",
+		"delay": -4,
+		"distance": 593,
+		"origin": "BER",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-18 09:15",
+		"delay": 91,
+		"distance": 841,
+		"origin": "BER",
+		"destination": "RIX"
+	},
+	{
+		"date": "2026-03-11 15:50",
+		"delay": 111,
+		"distance": 1286,
+		"origin": "VIE",
+		"destination": "ARN"
+	},
+	{
+		"date": "2026-02-10 19:55",
+		"delay": -6,
+		"distance": 286,
+		"origin": "FRA",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-02-14 16:30",
+		"delay": 109,
+		"distance": 623,
+		"origin": "CPH",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-03-31 13:35",
+		"delay": 92,
+		"distance": 604,
+		"origin": "ZRH",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-01 14:45",
+		"delay": 98,
+		"distance": 431,
+		"origin": "BER",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-23 06:20",
+		"delay": 103,
+		"distance": 604,
+		"origin": "AMS",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-03-28 16:10",
+		"delay": -8,
+		"distance": 1317,
+		"origin": "MUC",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-01-08 19:20",
+		"delay": 54,
+		"distance": 2472,
+		"origin": "LIS",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-02-05 01:00",
+		"delay": 19,
+		"distance": 959,
+		"origin": "OSL",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-04 18:05",
+		"delay": -7,
+		"distance": 2353,
+		"origin": "BTS",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-01-19 17:10",
+		"delay": 112,
+		"distance": 299,
+		"origin": "MUC",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-16 19:00",
+		"delay": 42,
+		"distance": 705,
+		"origin": "PRG",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-29 18:40",
+		"delay": 15,
+		"distance": 623,
+		"origin": "CPH",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-03-13 19:35",
+		"delay": -8,
+		"distance": 1278,
+		"origin": "VIE",
+		"destination": "ATH"
+	},
+	{
+		"date": "2026-01-17 07:10",
+		"delay": 33,
+		"distance": 247,
+		"origin": "KRK",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-03-14 09:45",
+		"delay": -8,
+		"distance": 909,
+		"origin": "AMS",
+		"destination": "BRQ"
+	},
+	{
+		"date": "2026-02-07 01:50",
+		"delay": 43,
+		"distance": 662,
+		"origin": "BTS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-22 03:25",
+		"delay": -4,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-21 06:25",
+		"delay": -7,
+		"distance": 960,
+		"origin": "VIE",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-02 18:05",
+		"delay": 74,
+		"distance": 665,
+		"origin": "MUC",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-20 09:15",
+		"delay": 48,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-30 22:00",
+		"delay": 84,
+		"distance": 1517,
+		"origin": "MUC",
+		"destination": "ATH"
+	},
+	{
+		"date": "2026-01-14 01:10",
+		"delay": 64,
+		"distance": 1169,
+		"origin": "AMS",
+		"destination": "BUD"
+	},
+	{
+		"date": "2026-03-19 04:05",
+		"delay": 1,
+		"distance": 1874,
+		"origin": "FRA",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-01-22 14:55",
+		"delay": 69,
+		"distance": 620,
+		"origin": "VIE",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-19 18:05",
+		"delay": 37,
+		"distance": 679,
+		"origin": "FRA",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-01-21 14:50",
+		"delay": -5,
+		"distance": 1317,
+		"origin": "MUC",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-02-14 12:25",
+		"delay": 70,
+		"distance": 431,
+		"origin": "BER",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-10 04:45",
+		"delay": -5,
+		"distance": 763,
+		"origin": "HEL",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-01-09 00:20",
+		"delay": 65,
+		"distance": 959,
+		"origin": "OSL",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-02 09:40",
+		"delay": -7,
+		"distance": 1874,
+		"origin": "FRA",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-01-24 17:45",
+		"delay": -8,
+		"distance": 960,
+		"origin": "AMS",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-03-23 13:55",
+		"delay": 19,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-28 11:00",
+		"delay": -8,
+		"distance": 406,
+		"origin": "FRA",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-01-12 01:15",
+		"delay": 59,
+		"distance": 1223,
+		"origin": "ARN",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-21 20:20",
+		"delay": 95,
+		"distance": 1847,
+		"origin": "LIS",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-22 14:40",
+		"delay": -8,
+		"distance": 778,
+		"origin": "MUC",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-02-20 18:20",
+		"delay": 42,
+		"distance": 566,
+		"origin": "BUD",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-04 16:05",
+		"delay": 51,
+		"distance": 299,
+		"origin": "FRA",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-21 06:45",
+		"delay": 4,
+		"distance": 299,
+		"origin": "FRA",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-26 22:20",
+		"delay": 58,
+		"distance": 521,
+		"origin": "BER",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-03-21 15:45",
+		"delay": 8,
+		"distance": 778,
+		"origin": "WAW",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-08 00:45",
+		"delay": 80,
+		"distance": 1361,
+		"origin": "BUD",
+		"destination": "ARN"
+	},
+	{
+		"date": "2026-02-25 22:10",
+		"delay": 19,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-04 12:05",
+		"delay": 107,
+		"distance": 834,
+		"origin": "FRA",
+		"destination": "BUD"
+	},
+	{
+		"date": "2026-02-07 11:50",
+		"delay": 54,
+		"distance": 286,
+		"origin": "ZRH",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-24 13:50",
+		"delay": 93,
+		"distance": 611,
+		"origin": "MUC",
+		"destination": "KRK"
+	},
+	{
+		"date": "2026-01-18 21:20",
+		"delay": -6,
+		"distance": 1141,
+		"origin": "OSL",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-31 00:30",
+		"delay": 21,
+		"distance": 406,
+		"origin": "FRA",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-02-26 04:50",
+		"delay": -8,
+		"distance": 286,
+		"origin": "FRA",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-03-17 01:00",
+		"delay": 2,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-03 23:15",
+		"delay": 6,
+		"distance": 299,
+		"origin": "FRA",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-02 14:35",
+		"delay": 68,
+		"distance": 770,
+		"origin": "BRQ",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-01-29 02:30",
+		"delay": -7,
+		"distance": 665,
+		"origin": "MUC",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-25 23:30",
+		"delay": -6,
+		"distance": 463,
+		"origin": "BER",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-13 21:45",
+		"delay": 0,
+		"distance": 355,
+		"origin": "MUC",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-03-16 09:05",
+		"delay": 34,
+		"distance": 1460,
+		"origin": "VIE",
+		"destination": "HEL"
+	},
+	{
+		"date": "2026-02-28 13:40",
+		"delay": 58,
+		"distance": 299,
+		"origin": "MUC",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-28 21:20",
+		"delay": -8,
+		"distance": 406,
+		"origin": "FRA",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-01-04 15:05",
+		"delay": -7,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-10 13:45",
+		"delay": 39,
+		"distance": 620,
+		"origin": "FRA",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-01-22 00:05",
+		"delay": 16,
+		"distance": 355,
+		"origin": "MUC",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-02-11 23:35",
+		"delay": -7,
+		"distance": 1078,
+		"origin": "WAW",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-03-10 08:05",
+		"delay": 7,
+		"distance": 1575,
+		"origin": "HEL",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-09 06:30",
+		"delay": 86,
+		"distance": 665,
+		"origin": "AMS",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-19 22:30",
+		"delay": 9,
+		"distance": 549,
+		"origin": "WAW",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-01-31 23:40",
+		"delay": 18,
+		"distance": 996,
+		"origin": "BTS",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-24 09:05",
+		"delay": 27,
+		"distance": 603,
+		"origin": "ZRH",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-03-24 11:05",
+		"delay": 85,
+		"distance": 705,
+		"origin": "AMS",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-01-22 16:30",
+		"delay": 66,
+		"distance": 897,
+		"origin": "FRA",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-03-12 19:55",
+		"delay": 62,
+		"distance": 311,
+		"origin": "LJU",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-27 04:40",
+		"delay": 78,
+		"distance": 1874,
+		"origin": "FRA",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-02-05 15:50",
+		"delay": 33,
+		"distance": 299,
+		"origin": "MUC",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-05 23:35",
+		"delay": 11,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-04 06:05",
+		"delay": -3,
+		"distance": 686,
+		"origin": "BER",
+		"destination": "BUD"
+	},
+	{
+		"date": "2026-03-27 23:05",
+		"delay": 28,
+		"distance": 48,
+		"origin": "VIE",
+		"destination": "BTS"
+	},
+	{
+		"date": "2026-03-10 10:00",
+		"delay": 2,
+		"distance": 1538,
+		"origin": "FRA",
+		"destination": "HEL"
+	},
+	{
+		"date": "2026-02-27 23:15",
+		"delay": -5,
+		"distance": 800,
+		"origin": "KRK",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-23 15:10",
+		"delay": 79,
+		"distance": 996,
+		"origin": "BTS",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-31 07:10",
+		"delay": -5,
+		"distance": 1521,
+		"origin": "HEL",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-25 05:50",
+		"delay": 18,
+		"distance": 897,
+		"origin": "WAW",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-03 15:35",
+		"delay": 23,
+		"distance": 261,
+		"origin": "MUC",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-01-27 13:05",
+		"delay": 107,
+		"distance": 1270,
+		"origin": "RIX",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-23 10:50",
+		"delay": -6,
+		"distance": 366,
+		"origin": "CPH",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-02-04 11:10",
+		"delay": 33,
+		"distance": 2181,
+		"origin": "AMS",
+		"destination": "ATH"
+	},
+	{
+		"date": "2026-02-07 03:05",
+		"delay": -5,
+		"distance": 665,
+		"origin": "AMS",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-30 19:30",
+		"delay": 39,
+		"distance": 431,
+		"origin": "BER",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-07 22:05",
+		"delay": 8,
+		"distance": 1223,
+		"origin": "FRA",
+		"destination": "ARN"
+	},
+	{
+		"date": "2026-01-09 16:05",
+		"delay": 18,
+		"distance": 355,
+		"origin": "MUC",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-01-30 19:20",
+		"delay": 88,
+		"distance": 463,
+		"origin": "MUC",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-03-19 21:15",
+		"delay": 16,
+		"distance": 355,
+		"origin": "MUC",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-02-14 14:15",
+		"delay": 110,
+		"distance": 269,
+		"origin": "BRQ",
+		"destination": "BUD"
+	},
+	{
+		"date": "2026-02-09 16:55",
+		"delay": 85,
+		"distance": 299,
+		"origin": "FRA",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-29 02:25",
+		"delay": 63,
+		"distance": 705,
+		"origin": "PRG",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-26 12:40",
+		"delay": -6,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-25 11:10",
+		"delay": -8,
+		"distance": 1815,
+		"origin": "FRA",
+		"destination": "ATH"
+	},
+	{
+		"date": "2026-03-13 18:50",
+		"delay": 42,
+		"distance": 1874,
+		"origin": "FRA",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-01-17 14:15",
+		"delay": 4,
+		"distance": 406,
+		"origin": "PRG",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-09 22:35",
+		"delay": 6,
+		"distance": 853,
+		"origin": "ARN",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-02-06 17:40",
+		"delay": 33,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-19 15:10",
+		"delay": 44,
+		"distance": 1487,
+		"origin": "ZRH",
+		"destination": "ARN"
+	},
+	{
+		"date": "2026-02-17 23:50",
+		"delay": -7,
+		"distance": 1517,
+		"origin": "ATH",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-30 10:45",
+		"delay": 101,
+		"distance": 286,
+		"origin": "FRA",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-02-21 01:35",
+		"delay": -8,
+		"distance": 1388,
+		"origin": "OSL",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-03-30 17:15",
+		"delay": 54,
+		"distance": 1779,
+		"origin": "HEL",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-03-28 22:20",
+		"delay": 87,
+		"distance": 665,
+		"origin": "MUC",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-08 00:50",
+		"delay": 27,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-11 01:50",
+		"delay": 47,
+		"distance": 1141,
+		"origin": "FRA",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-03-23 13:15",
+		"delay": 14,
+		"distance": 355,
+		"origin": "MUC",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-03-11 16:55",
+		"delay": 12,
+		"distance": 355,
+		"origin": "MUC",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-03-24 11:45",
+		"delay": 11,
+		"distance": 286,
+		"origin": "FRA",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-02-10 20:35",
+		"delay": 51,
+		"distance": 811,
+		"origin": "CPH",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-30 13:55",
+		"delay": 40,
+		"distance": 1017,
+		"origin": "BUD",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-01-11 14:15",
+		"delay": 73,
+		"distance": 1141,
+		"origin": "FRA",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-02-06 18:10",
+		"delay": -8,
+		"distance": 286,
+		"origin": "ZRH",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-20 17:30",
+		"delay": -4,
+		"distance": 620,
+		"origin": "VIE",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-24 06:05",
+		"delay": -4,
+		"distance": 834,
+		"origin": "BUD",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-18 19:40",
+		"delay": 47,
+		"distance": 265,
+		"origin": "MUC",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-03-15 03:40",
+		"delay": 0,
+		"distance": 897,
+		"origin": "FRA",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-01-30 08:05",
+		"delay": 16,
+		"distance": 406,
+		"origin": "FRA",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-02-28 14:15",
+		"delay": -6,
+		"distance": 679,
+		"origin": "FRA",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-01-07 07:15",
+		"delay": -1,
+		"distance": 960,
+		"origin": "AMS",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-02-24 13:10",
+		"delay": 45,
+		"distance": 1223,
+		"origin": "ARN",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-23 21:45",
+		"delay": -6,
+		"distance": 1815,
+		"origin": "FRA",
+		"destination": "ATH"
+	},
+	{
+		"date": "2026-03-12 13:10",
+		"delay": 34,
+		"distance": 1169,
+		"origin": "AMS",
+		"destination": "BUD"
+	},
+	{
+		"date": "2026-02-08 14:55",
+		"delay": 103,
+		"distance": 2769,
+		"origin": "OSL",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-03-25 14:10",
+		"delay": -6,
+		"distance": 2472,
+		"origin": "LIS",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-02-08 10:20",
+		"delay": -1,
+		"distance": 311,
+		"origin": "LJU",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-25 21:15",
+		"delay": 62,
+		"distance": 1286,
+		"origin": "VIE",
+		"destination": "ARN"
+	},
+	{
+		"date": "2026-01-09 14:05",
+		"delay": -3,
+		"distance": 897,
+		"origin": "WAW",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-06 04:55",
+		"delay": -2,
+		"distance": 1169,
+		"origin": "BUD",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-03 00:25",
+		"delay": -7,
+		"distance": 2305,
+		"origin": "LIS",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-02-08 07:25",
+		"delay": -8,
+		"distance": 1521,
+		"origin": "AMS",
+		"destination": "HEL"
+	},
+	{
+		"date": "2026-03-08 10:10",
+		"delay": -5,
+		"distance": 1102,
+		"origin": "AMS",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-02-10 18:05",
+		"delay": -6,
+		"distance": 511,
+		"origin": "PRG",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-02-18 20:40",
+		"delay": 42,
+		"distance": 299,
+		"origin": "FRA",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-02-25 00:05",
+		"delay": 6,
+		"distance": 1356,
+		"origin": "LJU",
+		"destination": "RIX"
+	},
+	{
+		"date": "2026-01-31 19:35",
+		"delay": 23,
+		"distance": 620,
+		"origin": "FRA",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-02-11 10:10",
+		"delay": 55,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-27 18:40",
+		"delay": 16,
+		"distance": 1847,
+		"origin": "AMS",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-03-08 11:50",
+		"delay": 5,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-12 04:40",
+		"delay": 12,
+		"distance": 1128,
+		"origin": "HEL",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-02-24 14:10",
+		"delay": 33,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-21 09:00",
+		"delay": 29,
+		"distance": 1152,
+		"origin": "ARN",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-06 15:45",
+		"delay": 86,
+		"distance": 1639,
+		"origin": "ATH",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-02-04 12:55",
+		"delay": 89,
+		"distance": 662,
+		"origin": "FRA",
+		"destination": "BTS"
+	},
+	{
+		"date": "2026-03-08 22:55",
+		"delay": 58,
+		"distance": 620,
+		"origin": "FRA",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-03-21 14:05",
+		"delay": 38,
+		"distance": 1073,
+		"origin": "KRK",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-14 18:20",
+		"delay": 14,
+		"distance": 809,
+		"origin": "RIX",
+		"destination": "KRK"
+	},
+	{
+		"date": "2026-03-11 20:25",
+		"delay": -8,
+		"distance": 960,
+		"origin": "VIE",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-17 05:55",
+		"delay": -5,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-12 16:45",
+		"delay": 53,
+		"distance": 463,
+		"origin": "MUC",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-02-26 07:55",
+		"delay": 49,
+		"distance": 620,
+		"origin": "VIE",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-01 16:35",
+		"delay": 81,
+		"distance": 1101,
+		"origin": "RIX",
+		"destination": "BUD"
+	},
+	{
+		"date": "2026-03-30 19:55",
+		"delay": 42,
+		"distance": 897,
+		"origin": "FRA",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-03-17 17:10",
+		"delay": 76,
+		"distance": 366,
+		"origin": "CPH",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-03-15 23:25",
+		"delay": 4,
+		"distance": 286,
+		"origin": "ZRH",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-30 07:35",
+		"delay": 52,
+		"distance": 299,
+		"origin": "FRA",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-02 13:15",
+		"delay": 39,
+		"distance": 463,
+		"origin": "MUC",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-02-23 15:35",
+		"delay": -5,
+		"distance": 811,
+		"origin": "CPH",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-02-19 16:00",
+		"delay": 16,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-20 01:25",
+		"delay": 59,
+		"distance": 1141,
+		"origin": "OSL",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-31 03:35",
+		"delay": -1,
+		"distance": 885,
+		"origin": "BTS",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-02-02 07:05",
+		"delay": 14,
+		"distance": 665,
+		"origin": "AMS",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-02-28 13:30",
+		"delay": -8,
+		"distance": 406,
+		"origin": "PRG",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-09 08:20",
+		"delay": 14,
+		"distance": 1847,
+		"origin": "LIS",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-14 20:40",
+		"delay": 31,
+		"distance": 355,
+		"origin": "MUC",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-01-29 21:05",
+		"delay": 8,
+		"distance": 620,
+		"origin": "VIE",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-18 15:25",
+		"delay": -7,
+		"distance": 1521,
+		"origin": "AMS",
+		"destination": "HEL"
+	},
+	{
+		"date": "2026-02-01 08:10",
+		"delay": 65,
+		"distance": 299,
+		"origin": "MUC",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-12 01:30",
+		"delay": -8,
+		"distance": 1487,
+		"origin": "ZRH",
+		"destination": "ARN"
+	},
+	{
+		"date": "2026-03-14 15:40",
+		"delay": 88,
+		"distance": 1141,
+		"origin": "OSL",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-13 08:00",
+		"delay": -3,
+		"distance": 1141,
+		"origin": "FRA",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-03-07 15:55",
+		"delay": 86,
+		"distance": 1102,
+		"origin": "WAW",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-16 22:50",
+		"delay": 36,
+		"distance": 1032,
+		"origin": "WAW",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-02-15 21:40",
+		"delay": 68,
+		"distance": 834,
+		"origin": "FRA",
+		"destination": "BUD"
+	},
+	{
+		"date": "2026-02-24 08:40",
+		"delay": 17,
+		"distance": 1779,
+		"origin": "HEL",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-02-06 10:20",
+		"delay": -6,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-01 05:45",
+		"delay": 91,
+		"distance": 779,
+		"origin": "KRK",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-02-20 11:50",
+		"delay": 9,
+		"distance": 286,
+		"origin": "FRA",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-02-27 13:20",
+		"delay": 12,
+		"distance": 1141,
+		"origin": "FRA",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-02-11 07:55",
+		"delay": 86,
+		"distance": 1223,
+		"origin": "FRA",
+		"destination": "ARN"
+	},
+	{
+		"date": "2026-02-20 17:50",
+		"delay": -8,
+		"distance": 1152,
+		"origin": "ARN",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-22 02:50",
+		"delay": 15,
+		"distance": 877,
+		"origin": "CPH",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-01-03 04:25",
+		"delay": 12,
+		"distance": 620,
+		"origin": "FRA",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-02-04 01:05",
+		"delay": 109,
+		"distance": 620,
+		"origin": "VIE",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-18 20:30",
+		"delay": 61,
+		"distance": 286,
+		"origin": "FRA",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-02-22 11:55",
+		"delay": 19,
+		"distance": 2472,
+		"origin": "LIS",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-01-16 01:25",
+		"delay": 91,
+		"distance": 258,
+		"origin": "BER",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-03-13 08:45",
+		"delay": 38,
+		"distance": 960,
+		"origin": "AMS",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-02-03 08:00",
+		"delay": 15,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-05 12:05",
+		"delay": 88,
+		"distance": 431,
+		"origin": "FRA",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-02-13 10:15",
+		"delay": 89,
+		"distance": 1361,
+		"origin": "ARN",
+		"destination": "BUD"
+	},
+	{
+		"date": "2026-03-13 06:55",
+		"delay": 14,
+		"distance": 877,
+		"origin": "VIE",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-03-11 10:50",
+		"delay": -8,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-27 07:15",
+		"delay": -7,
+		"distance": 521,
+		"origin": "WAW",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-03-05 02:35",
+		"delay": -8,
+		"distance": 1388,
+		"origin": "OSL",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-01-22 04:00",
+		"delay": 33,
+		"distance": 48,
+		"origin": "BTS",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-01-03 15:30",
+		"delay": -7,
+		"distance": 1874,
+		"origin": "LIS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-19 00:45",
+		"delay": -8,
+		"distance": 897,
+		"origin": "FRA",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-02-18 12:15",
+		"delay": 29,
+		"distance": 593,
+		"origin": "BRQ",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-16 17:05",
+		"delay": -6,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-16 01:20",
+		"delay": 0,
+		"distance": 278,
+		"origin": "VIE",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-03-11 23:35",
+		"delay": 98,
+		"distance": 620,
+		"origin": "FRA",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-03-10 10:25",
+		"delay": 19,
+		"distance": 406,
+		"origin": "FRA",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-01-17 07:55",
+		"delay": -8,
+		"distance": 521,
+		"origin": "WAW",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-02-20 02:35",
+		"delay": 33,
+		"distance": 1286,
+		"origin": "ARN",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-03-03 04:10",
+		"delay": 28,
+		"distance": 603,
+		"origin": "ZRH",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-03-27 20:00",
+		"delay": 59,
+		"distance": 370,
+		"origin": "MUC",
+		"destination": "BRQ"
+	},
+	{
+		"date": "2026-02-16 05:20",
+		"delay": 100,
+		"distance": 296,
+		"origin": "KRK",
+		"destination": "BUD"
+	},
+	{
+		"date": "2026-03-20 18:50",
+		"delay": 71,
+		"distance": 1278,
+		"origin": "VIE",
+		"destination": "ATH"
+	},
+	{
+		"date": "2026-03-24 05:55",
+		"delay": 78,
+		"distance": 2594,
+		"origin": "LIS",
+		"destination": "KRK"
+	},
+	{
+		"date": "2026-03-27 12:35",
+		"delay": -7,
+		"distance": 355,
+		"origin": "VIE",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-02-02 04:25",
+		"delay": 60,
+		"distance": 620,
+		"origin": "VIE",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-18 11:50",
+		"delay": 100,
+		"distance": 1255,
+		"origin": "RIX",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-01 11:55",
+		"delay": 26,
+		"distance": 2769,
+		"origin": "LIS",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-02-14 17:15",
+		"delay": 22,
+		"distance": 959,
+		"origin": "OSL",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-11 20:00",
+		"delay": 49,
+		"distance": 665,
+		"origin": "AMS",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-02-14 17:40",
+		"delay": 8,
+		"distance": 355,
+		"origin": "VIE",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-03 21:15",
+		"delay": 47,
+		"distance": 620,
+		"origin": "FRA",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-03-29 08:35",
+		"delay": -4,
+		"distance": 939,
+		"origin": "WAW",
+		"destination": "HEL"
+	},
+	{
+		"date": "2026-01-16 12:15",
+		"delay": 86,
+		"distance": 1017,
+		"origin": "BUD",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-03-22 18:10",
+		"delay": 3,
+		"distance": 620,
+		"origin": "FRA",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-03-07 01:45",
+		"delay": -4,
+		"distance": 841,
+		"origin": "BER",
+		"destination": "RIX"
+	},
+	{
+		"date": "2026-02-17 01:55",
+		"delay": 0,
+		"distance": 679,
+		"origin": "CPH",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-21 13:25",
+		"delay": 12,
+		"distance": 549,
+		"origin": "WAW",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-02-26 10:45",
+		"delay": 0,
+		"distance": 549,
+		"origin": "WAW",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-03-27 23:10",
+		"delay": -5,
+		"distance": 116,
+		"origin": "VIE",
+		"destination": "BRQ"
+	},
+	{
+		"date": "2026-03-30 20:10",
+		"delay": -4,
+		"distance": 679,
+		"origin": "FRA",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-02-16 18:55",
+		"delay": 77,
+		"distance": 2769,
+		"origin": "LIS",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-02-04 20:40",
+		"delay": -8,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-05 21:15",
+		"delay": 52,
+		"distance": 705,
+		"origin": "PRG",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-17 14:15",
+		"delay": 111,
+		"distance": 897,
+		"origin": "FRA",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-02-08 15:10",
+		"delay": -1,
+		"distance": 662,
+		"origin": "BTS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-20 02:15",
+		"delay": 73,
+		"distance": 593,
+		"origin": "BER",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-03 17:30",
+		"delay": 29,
+		"distance": 620,
+		"origin": "VIE",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-18 12:05",
+		"delay": 34,
+		"distance": 286,
+		"origin": "FRA",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-02-19 15:15",
+		"delay": 33,
+		"distance": 633,
+		"origin": "AMS",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-02-08 19:05",
+		"delay": 91,
+		"distance": 1169,
+		"origin": "BUD",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-16 14:35",
+		"delay": 106,
+		"distance": 299,
+		"origin": "MUC",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-31 02:50",
+		"delay": -8,
+		"distance": 800,
+		"origin": "FRA",
+		"destination": "KRK"
+	},
+	{
+		"date": "2026-03-16 09:05",
+		"delay": 87,
+		"distance": 593,
+		"origin": "BER",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-16 19:20",
+		"delay": 59,
+		"distance": 566,
+		"origin": "MUC",
+		"destination": "BUD"
+	},
+	{
+		"date": "2026-03-17 11:10",
+		"delay": 37,
+		"distance": 834,
+		"origin": "BUD",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-14 23:15",
+		"delay": 1,
+		"distance": 2305,
+		"origin": "VIE",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-02-24 02:00",
+		"delay": 96,
+		"distance": 800,
+		"origin": "KRK",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-31 18:15",
+		"delay": 40,
+		"distance": 1152,
+		"origin": "AMS",
+		"destination": "ARN"
+	},
+	{
+		"date": "2026-03-12 17:05",
+		"delay": 6,
+		"distance": 1348,
+		"origin": "BRQ",
+		"destination": "HEL"
+	},
+	{
+		"date": "2026-03-27 05:00",
+		"delay": -6,
+		"distance": 2305,
+		"origin": "LIS",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-03-04 06:00",
+		"delay": -7,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-28 17:35",
+		"delay": 28,
+		"distance": 521,
+		"origin": "VIE",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-01-28 20:10",
+		"delay": -8,
+		"distance": 620,
+		"origin": "VIE",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-27 05:40",
+		"delay": -8,
+		"distance": 679,
+		"origin": "FRA",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-01-18 10:30",
+		"delay": -5,
+		"distance": 265,
+		"origin": "PRG",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-28 19:40",
+		"delay": -7,
+		"distance": 471,
+		"origin": "PRG",
+		"destination": "BUD"
+	},
+	{
+		"date": "2026-02-02 17:50",
+		"delay": 79,
+		"distance": 519,
+		"origin": "WAW",
+		"destination": "BTS"
+	},
+	{
+		"date": "2026-03-01 21:45",
+		"delay": 95,
+		"distance": 800,
+		"origin": "FRA",
+		"destination": "KRK"
+	},
+	{
+		"date": "2026-01-25 00:40",
+		"delay": 74,
+		"distance": 1317,
+		"origin": "MUC",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-03-02 23:25",
+		"delay": 94,
+		"distance": 679,
+		"origin": "CPH",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-04 13:05",
+		"delay": -4,
+		"distance": 3137,
+		"origin": "RIX",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-01-09 08:35",
+		"delay": -7,
+		"distance": 1286,
+		"origin": "VIE",
+		"destination": "ARN"
+	},
+	{
+		"date": "2026-02-05 22:25",
+		"delay": -4,
+		"distance": 566,
+		"origin": "BUD",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-02-23 11:15",
+		"delay": 0,
+		"distance": 261,
+		"origin": "ZRH",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-14 08:45",
+		"delay": 38,
+		"distance": 679,
+		"origin": "FRA",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-01-30 00:00",
+		"delay": 24,
+		"distance": 877,
+		"origin": "CPH",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-02-17 20:05",
+		"delay": 24,
+		"distance": 2305,
+		"origin": "LIS",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-02-20 07:10",
+		"delay": 107,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-08 14:00",
+		"delay": 36,
+		"distance": 286,
+		"origin": "ZRH",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-20 19:30",
+		"delay": -3,
+		"distance": 1874,
+		"origin": "LIS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-25 14:50",
+		"delay": 2,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-15 16:55",
+		"delay": -2,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-26 08:50",
+		"delay": -7,
+		"distance": 1874,
+		"origin": "FRA",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-01-28 13:35",
+		"delay": -7,
+		"distance": 633,
+		"origin": "CPH",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-06 11:50",
+		"delay": 57,
+		"distance": 406,
+		"origin": "FRA",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-02-20 06:40",
+		"delay": 87,
+		"distance": 897,
+		"origin": "FRA",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-02-12 18:25",
+		"delay": 100,
+		"distance": 1599,
+		"origin": "ATH",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-02-24 22:30",
+		"delay": -5,
+		"distance": 406,
+		"origin": "FRA",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-02-02 01:35",
+		"delay": 45,
+		"distance": 665,
+		"origin": "AMS",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-06 13:55",
+		"delay": 111,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-07 09:00",
+		"delay": 33,
+		"distance": 1569,
+		"origin": "LJU",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-03-23 02:30",
+		"delay": 4,
+		"distance": 665,
+		"origin": "AMS",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-19 19:00",
+		"delay": -7,
+		"distance": 1152,
+		"origin": "AMS",
+		"destination": "ARN"
+	},
+	{
+		"date": "2026-01-30 23:35",
+		"delay": -7,
+		"distance": 975,
+		"origin": "LJU",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-27 02:55",
+		"delay": 60,
+		"distance": 299,
+		"origin": "MUC",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-09 16:30",
+		"delay": 16,
+		"distance": 1479,
+		"origin": "BUD",
+		"destination": "HEL"
+	},
+	{
+		"date": "2026-01-16 09:15",
+		"delay": 17,
+		"distance": 540,
+		"origin": "BUD",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-01-12 17:15",
+		"delay": 2,
+		"distance": 431,
+		"origin": "BER",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-11 19:10",
+		"delay": 2,
+		"distance": 662,
+		"origin": "FRA",
+		"destination": "BTS"
+	},
+	{
+		"date": "2026-02-27 10:10",
+		"delay": 47,
+		"distance": 665,
+		"origin": "AMS",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-07 09:15",
+		"delay": -5,
+		"distance": 1073,
+		"origin": "AMS",
+		"destination": "KRK"
+	},
+	{
+		"date": "2026-02-21 05:50",
+		"delay": 3,
+		"distance": 1538,
+		"origin": "FRA",
+		"destination": "HEL"
+	},
+	{
+		"date": "2026-02-08 04:05",
+		"delay": 81,
+		"distance": 258,
+		"origin": "BER",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-01-02 01:05",
+		"delay": 54,
+		"distance": 604,
+		"origin": "AMS",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-01-09 10:30",
+		"delay": -2,
+		"distance": 509,
+		"origin": "BER",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-03-29 16:05",
+		"delay": -7,
+		"distance": 1874,
+		"origin": "LIS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-20 13:45",
+		"delay": 100,
+		"distance": 1320,
+		"origin": "HEL",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-02-25 18:20",
+		"delay": 60,
+		"distance": 2181,
+		"origin": "AMS",
+		"destination": "ATH"
+	},
+	{
+		"date": "2026-03-25 06:05",
+		"delay": 16,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-24 15:40",
+		"delay": 12,
+		"distance": 620,
+		"origin": "FRA",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-02-02 10:40",
+		"delay": 86,
+		"distance": 299,
+		"origin": "MUC",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-16 06:30",
+		"delay": 61,
+		"distance": 521,
+		"origin": "PRG",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-01-24 11:50",
+		"delay": 6,
+		"distance": 679,
+		"origin": "FRA",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-02-06 17:35",
+		"delay": 53,
+		"distance": 897,
+		"origin": "FRA",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-03-27 09:40",
+		"delay": 74,
+		"distance": 662,
+		"origin": "FRA",
+		"destination": "BTS"
+	},
+	{
+		"date": "2026-01-05 09:00",
+		"delay": 19,
+		"distance": 320,
+		"origin": "KRK",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-03-30 01:50",
+		"delay": 60,
+		"distance": 299,
+		"origin": "MUC",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-12 04:20",
+		"delay": 10,
+		"distance": 593,
+		"origin": "BER",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-10 05:55",
+		"delay": 4,
+		"distance": 800,
+		"origin": "KRK",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-24 08:55",
+		"delay": 3,
+		"distance": 620,
+		"origin": "FRA",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-01-06 09:10",
+		"delay": 16,
+		"distance": 431,
+		"origin": "FRA",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-01-02 06:45",
+		"delay": 37,
+		"distance": 355,
+		"origin": "VIE",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-20 00:05",
+		"delay": 41,
+		"distance": 1874,
+		"origin": "LIS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-07 06:00",
+		"delay": 102,
+		"distance": 1847,
+		"origin": "LIS",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-05 11:35",
+		"delay": 67,
+		"distance": 1425,
+		"origin": "ZRH",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-01-07 17:40",
+		"delay": -1,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-24 11:30",
+		"delay": 74,
+		"distance": 620,
+		"origin": "VIE",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-11 01:15",
+		"delay": 9,
+		"distance": 2750,
+		"origin": "LIS",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-03-29 23:40",
+		"delay": -4,
+		"distance": 1575,
+		"origin": "MUC",
+		"destination": "HEL"
+	},
+	{
+		"date": "2026-03-16 17:25",
+		"delay": 109,
+		"distance": 402,
+		"origin": "MUC",
+		"destination": "BTS"
+	},
+	{
+		"date": "2026-02-23 00:10",
+		"delay": -7,
+		"distance": 1152,
+		"origin": "ARN",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-29 11:50",
+		"delay": 67,
+		"distance": 2181,
+		"origin": "AMS",
+		"destination": "ATH"
+	},
+	{
+		"date": "2026-02-14 20:25",
+		"delay": 47,
+		"distance": 1286,
+		"origin": "VIE",
+		"destination": "ARN"
+	},
+	{
+		"date": "2026-03-29 21:50",
+		"delay": 74,
+		"distance": 265,
+		"origin": "MUC",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-03-12 01:35",
+		"delay": 64,
+		"distance": 763,
+		"origin": "HEL",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-03-29 14:10",
+		"delay": 30,
+		"distance": 897,
+		"origin": "WAW",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-27 23:45",
+		"delay": 60,
+		"distance": 593,
+		"origin": "BRQ",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-13 01:50",
+		"delay": 56,
+		"distance": 2750,
+		"origin": "LIS",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-02-15 22:05",
+		"delay": 106,
+		"distance": 811,
+		"origin": "MUC",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-02-16 07:25",
+		"delay": -8,
+		"distance": 679,
+		"origin": "CPH",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-09 21:55",
+		"delay": -5,
+		"distance": 811,
+		"origin": "CPH",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-27 23:05",
+		"delay": -7,
+		"distance": 620,
+		"origin": "FRA",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-02-20 21:10",
+		"delay": 82,
+		"distance": 1278,
+		"origin": "ATH",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-01-21 15:35",
+		"delay": 83,
+		"distance": 679,
+		"origin": "FRA",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-02-12 22:05",
+		"delay": 66,
+		"distance": 366,
+		"origin": "BER",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-03-04 22:20",
+		"delay": -2,
+		"distance": 885,
+		"origin": "CPH",
+		"destination": "BTS"
+	},
+	{
+		"date": "2026-02-24 05:10",
+		"delay": 41,
+		"distance": 960,
+		"origin": "AMS",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-01-16 09:35",
+		"delay": 5,
+		"distance": 1538,
+		"origin": "HEL",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-09 07:55",
+		"delay": 22,
+		"distance": 841,
+		"origin": "BER",
+		"destination": "RIX"
+	},
+	{
+		"date": "2026-01-10 13:15",
+		"delay": 72,
+		"distance": 463,
+		"origin": "BER",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-02-19 18:25",
+		"delay": 37,
+		"distance": 959,
+		"origin": "AMS",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-03-18 09:35",
+		"delay": 108,
+		"distance": 2490,
+		"origin": "ATH",
+		"destination": "HEL"
+	},
+	{
+		"date": "2026-02-22 12:50",
+		"delay": 1,
+		"distance": 299,
+		"origin": "FRA",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-01 01:35",
+		"delay": 25,
+		"distance": 811,
+		"origin": "MUC",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-02-04 02:10",
+		"delay": 80,
+		"distance": 897,
+		"origin": "FRA",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-03-23 06:55",
+		"delay": 70,
+		"distance": 620,
+		"origin": "FRA",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-01-30 02:30",
+		"delay": 3,
+		"distance": 800,
+		"origin": "FRA",
+		"destination": "KRK"
+	},
+	{
+		"date": "2026-01-17 13:20",
+		"delay": 4,
+		"distance": 1032,
+		"origin": "WAW",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-01-09 19:40",
+		"delay": 2,
+		"distance": 1538,
+		"origin": "FRA",
+		"destination": "HEL"
+	},
+	{
+		"date": "2026-03-14 07:10",
+		"delay": 35,
+		"distance": 463,
+		"origin": "BER",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-02-19 07:00",
+		"delay": -8,
+		"distance": 897,
+		"origin": "WAW",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-26 23:05",
+		"delay": 48,
+		"distance": 662,
+		"origin": "BTS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-03 16:55",
+		"delay": 31,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-10 15:10",
+		"delay": 7,
+		"distance": 355,
+		"origin": "VIE",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-07 06:50",
+		"delay": 28,
+		"distance": 278,
+		"origin": "VIE",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-01-19 13:10",
+		"delay": 44,
+		"distance": 265,
+		"origin": "MUC",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-01-06 01:45",
+		"delay": 2,
+		"distance": 593,
+		"origin": "BRQ",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-16 12:25",
+		"delay": 101,
+		"distance": 800,
+		"origin": "FRA",
+		"destination": "KRK"
+	},
+	{
+		"date": "2026-01-07 19:25",
+		"delay": 12,
+		"distance": 431,
+		"origin": "BER",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-24 11:20",
+		"delay": 31,
+		"distance": 431,
+		"origin": "BER",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-18 13:55",
+		"delay": -6,
+		"distance": 834,
+		"origin": "BUD",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-22 02:40",
+		"delay": 105,
+		"distance": 2750,
+		"origin": "LIS",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-01-03 17:30",
+		"delay": 67,
+		"distance": 770,
+		"origin": "BRQ",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-01-08 12:30",
+		"delay": 96,
+		"distance": 1286,
+		"origin": "VIE",
+		"destination": "ARN"
+	},
+	{
+		"date": "2026-02-26 17:10",
+		"delay": -3,
+		"distance": 1053,
+		"origin": "CPH",
+		"destination": "LJU"
+	},
+	{
+		"date": "2026-02-07 21:55",
+		"delay": -7,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-12 09:00",
+		"delay": 103,
+		"distance": 959,
+		"origin": "AMS",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-02-16 11:25",
+		"delay": 86,
+		"distance": 608,
+		"origin": "FRA",
+		"destination": "LJU"
+	},
+	{
+		"date": "2026-02-02 02:05",
+		"delay": 80,
+		"distance": 299,
+		"origin": "MUC",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-09 03:50",
+		"delay": 39,
+		"distance": 1223,
+		"origin": "FRA",
+		"destination": "ARN"
+	},
+	{
+		"date": "2026-03-06 13:35",
+		"delay": 2,
+		"distance": 778,
+		"origin": "WAW",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-20 17:40",
+		"delay": 2,
+		"distance": 1569,
+		"origin": "LJU",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-02-01 00:00",
+		"delay": 0,
+		"distance": 2750,
+		"origin": "WAW",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-01-24 15:05",
+		"delay": 9,
+		"distance": 355,
+		"origin": "MUC",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-03-15 12:25",
+		"delay": 70,
+		"distance": 431,
+		"origin": "FRA",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-01-18 03:55",
+		"delay": 7,
+		"distance": 1479,
+		"origin": "BUD",
+		"destination": "HEL"
+	},
+	{
+		"date": "2026-01-03 23:25",
+		"delay": 72,
+		"distance": 620,
+		"origin": "VIE",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-30 00:30",
+		"delay": 77,
+		"distance": 355,
+		"origin": "MUC",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-03-19 14:25",
+		"delay": 88,
+		"distance": 1223,
+		"origin": "FRA",
+		"destination": "ARN"
+	},
+	{
+		"date": "2026-01-12 04:10",
+		"delay": 69,
+		"distance": 549,
+		"origin": "VIE",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-01-13 17:15",
+		"delay": 107,
+		"distance": 204,
+		"origin": "BRQ",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-02-05 17:40",
+		"delay": 100,
+		"distance": 2472,
+		"origin": "CPH",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-02-25 11:55",
+		"delay": 97,
+		"distance": 611,
+		"origin": "MUC",
+		"destination": "KRK"
+	},
+	{
+		"date": "2026-01-24 18:15",
+		"delay": 49,
+		"distance": 2472,
+		"origin": "LIS",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-01-04 13:00",
+		"delay": 65,
+		"distance": 2472,
+		"origin": "CPH",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-01-25 03:45",
+		"delay": -8,
+		"distance": 463,
+		"origin": "BER",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-30 03:25",
+		"delay": 60,
+		"distance": 370,
+		"origin": "BRQ",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-02-12 05:55",
+		"delay": -2,
+		"distance": 679,
+		"origin": "CPH",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-11 03:15",
+		"delay": -5,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-26 22:40",
+		"delay": 11,
+		"distance": 1460,
+		"origin": "HEL",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-01-31 09:25",
+		"delay": -7,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-01 13:05",
+		"delay": 75,
+		"distance": 2869,
+		"origin": "ATH",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-01-01 22:30",
+		"delay": 86,
+		"distance": 2472,
+		"origin": "LIS",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-02-20 04:00",
+		"delay": -7,
+		"distance": 1169,
+		"origin": "BUD",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-17 16:05",
+		"delay": 16,
+		"distance": 470,
+		"origin": "LJU",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-01-30 18:45",
+		"delay": -7,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-14 18:00",
+		"delay": 9,
+		"distance": 286,
+		"origin": "FRA",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-01-08 21:50",
+		"delay": 41,
+		"distance": 633,
+		"origin": "AMS",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-02-26 13:45",
+		"delay": 86,
+		"distance": 834,
+		"origin": "BUD",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-05 21:55",
+		"delay": 6,
+		"distance": 431,
+		"origin": "BER",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-01 09:10",
+		"delay": 27,
+		"distance": 779,
+		"origin": "CPH",
+		"destination": "KRK"
+	},
+	{
+		"date": "2026-02-07 22:00",
+		"delay": 66,
+		"distance": 509,
+		"origin": "WAW",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-03-07 12:15",
+		"delay": 75,
+		"distance": 48,
+		"origin": "VIE",
+		"destination": "BTS"
+	},
+	{
+		"date": "2026-03-07 08:45",
+		"delay": 65,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-18 06:15",
+		"delay": -8,
+		"distance": 406,
+		"origin": "FRA",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-02-10 01:55",
+		"delay": 80,
+		"distance": 299,
+		"origin": "FRA",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-22 21:45",
+		"delay": -6,
+		"distance": 1815,
+		"origin": "FRA",
+		"destination": "ATH"
+	},
+	{
+		"date": "2026-01-01 04:20",
+		"delay": 64,
+		"distance": 2750,
+		"origin": "LIS",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-02-26 11:30",
+		"delay": 68,
+		"distance": 687,
+		"origin": "LJU",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-02-09 09:45",
+		"delay": 104,
+		"distance": 909,
+		"origin": "AMS",
+		"destination": "BRQ"
+	},
+	{
+		"date": "2026-03-04 21:50",
+		"delay": 14,
+		"distance": 608,
+		"origin": "FRA",
+		"destination": "LJU"
+	},
+	{
+		"date": "2026-03-29 02:25",
+		"delay": -7,
+		"distance": 1487,
+		"origin": "ARN",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-03-30 02:05",
+		"delay": -7,
+		"distance": 540,
+		"origin": "BUD",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-01-05 05:45",
+		"delay": -6,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-30 12:45",
+		"delay": 73,
+		"distance": 633,
+		"origin": "AMS",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-01-15 20:15",
+		"delay": 21,
+		"distance": 1847,
+		"origin": "AMS",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-01-11 18:45",
+		"delay": 50,
+		"distance": 620,
+		"origin": "FRA",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-03-18 16:25",
+		"delay": -7,
+		"distance": 1874,
+		"origin": "LIS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-25 02:10",
+		"delay": 17,
+		"distance": 1141,
+		"origin": "OSL",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-04 02:15",
+		"delay": 23,
+		"distance": 2181,
+		"origin": "ATH",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-17 01:35",
+		"delay": 13,
+		"distance": 959,
+		"origin": "AMS",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-02-26 05:15",
+		"delay": -8,
+		"distance": 2181,
+		"origin": "AMS",
+		"destination": "ATH"
+	},
+	{
+		"date": "2026-03-16 15:30",
+		"delay": 29,
+		"distance": 665,
+		"origin": "MUC",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-18 04:05",
+		"delay": -6,
+		"distance": 278,
+		"origin": "VIE",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-03-06 10:15",
+		"delay": 85,
+		"distance": 422,
+		"origin": "BER",
+		"destination": "BRQ"
+	},
+	{
+		"date": "2026-03-18 01:25",
+		"delay": 63,
+		"distance": 258,
+		"origin": "PRG",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-02-08 08:00",
+		"delay": 19,
+		"distance": 960,
+		"origin": "VIE",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-10 13:10",
+		"delay": 47,
+		"distance": 370,
+		"origin": "BRQ",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-02-17 14:00",
+		"delay": 17,
+		"distance": 679,
+		"origin": "FRA",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-03-21 12:25",
+		"delay": 39,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-24 23:10",
+		"delay": 54,
+		"distance": 705,
+		"origin": "PRG",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-07 05:00",
+		"delay": -3,
+		"distance": 975,
+		"origin": "LJU",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-24 07:20",
+		"delay": -6,
+		"distance": 939,
+		"origin": "WAW",
+		"destination": "HEL"
+	},
+	{
+		"date": "2026-02-28 06:05",
+		"delay": 28,
+		"distance": 960,
+		"origin": "VIE",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-28 10:55",
+		"delay": 55,
+		"distance": 679,
+		"origin": "CPH",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-19 21:30",
+		"delay": 0,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-22 07:40",
+		"delay": 94,
+		"distance": 562,
+		"origin": "WAW",
+		"destination": "RIX"
+	},
+	{
+		"date": "2026-02-15 05:00",
+		"delay": 68,
+		"distance": 2181,
+		"origin": "ATH",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-20 19:15",
+		"delay": -2,
+		"distance": 355,
+		"origin": "VIE",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-20 23:40",
+		"delay": 39,
+		"distance": 1320,
+		"origin": "PRG",
+		"destination": "HEL"
+	},
+	{
+		"date": "2026-02-20 06:40",
+		"delay": -7,
+		"distance": 834,
+		"origin": "FRA",
+		"destination": "BUD"
+	},
+	{
+		"date": "2026-01-16 18:00",
+		"delay": 14,
+		"distance": 593,
+		"origin": "AMS",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-03-26 22:20",
+		"delay": 16,
+		"distance": 299,
+		"origin": "FRA",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-27 21:50",
+		"delay": 35,
+		"distance": 1270,
+		"origin": "RIX",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-12 14:00",
+		"delay": 96,
+		"distance": 662,
+		"origin": "BTS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-12 06:55",
+		"delay": 27,
+		"distance": 604,
+		"origin": "AMS",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-01-09 17:45",
+		"delay": 63,
+		"distance": 960,
+		"origin": "VIE",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-24 16:00",
+		"delay": 97,
+		"distance": 1815,
+		"origin": "FRA",
+		"destination": "ATH"
+	},
+	{
+		"date": "2026-02-16 08:55",
+		"delay": 103,
+		"distance": 540,
+		"origin": "BUD",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-01-25 08:25",
+		"delay": -8,
+		"distance": 2353,
+		"origin": "BTS",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-02-14 14:40",
+		"delay": 13,
+		"distance": 892,
+		"origin": "HEL",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-03-18 20:45",
+		"delay": 36,
+		"distance": 1102,
+		"origin": "AMS",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-03-21 06:10",
+		"delay": 39,
+		"distance": 1984,
+		"origin": "LIS",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-30 18:00",
+		"delay": 31,
+		"distance": 608,
+		"origin": "FRA",
+		"destination": "LJU"
+	},
+	{
+		"date": "2026-02-22 21:10",
+		"delay": -6,
+		"distance": 662,
+		"origin": "BTS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-23 23:35",
+		"delay": 77,
+		"distance": 355,
+		"origin": "MUC",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-03-27 23:30",
+		"delay": -1,
+		"distance": 1538,
+		"origin": "FRA",
+		"destination": "HEL"
+	},
+	{
+		"date": "2026-01-02 04:50",
+		"delay": 50,
+		"distance": 299,
+		"origin": "FRA",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-02-20 05:30",
+		"delay": 3,
+		"distance": 960,
+		"origin": "VIE",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-10 06:55",
+		"delay": 5,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-07 09:45",
+		"delay": 99,
+		"distance": 593,
+		"origin": "BRQ",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-16 18:10",
+		"delay": -6,
+		"distance": 2769,
+		"origin": "LIS",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-02-10 08:30",
+		"delay": 23,
+		"distance": 431,
+		"origin": "FRA",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-01-14 12:40",
+		"delay": 54,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-08 00:45",
+		"delay": 14,
+		"distance": 406,
+		"origin": "FRA",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-02-09 19:55",
+		"delay": 31,
+		"distance": 299,
+		"origin": "MUC",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-13 15:55",
+		"delay": -3,
+		"distance": 853,
+		"origin": "ARN",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-03-21 18:05",
+		"delay": 94,
+		"distance": 366,
+		"origin": "CPH",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-03-18 16:35",
+		"delay": 45,
+		"distance": 1223,
+		"origin": "ARN",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-14 21:35",
+		"delay": -8,
+		"distance": 1128,
+		"origin": "HEL",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-02-05 00:40",
+		"delay": 48,
+		"distance": 960,
+		"origin": "AMS",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-03-03 00:15",
+		"delay": 12,
+		"distance": 299,
+		"origin": "MUC",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-15 09:45",
+		"delay": 59,
+		"distance": 909,
+		"origin": "AMS",
+		"destination": "BRQ"
+	},
+	{
+		"date": "2026-01-23 00:05",
+		"delay": 6,
+		"distance": 519,
+		"origin": "WAW",
+		"destination": "BTS"
+	},
+	{
+		"date": "2026-01-27 23:25",
+		"delay": -1,
+		"distance": 406,
+		"origin": "PRG",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-21 02:20",
+		"delay": 100,
+		"distance": 264,
+		"origin": "VIE",
+		"destination": "LJU"
+	},
+	{
+		"date": "2026-03-06 17:55",
+		"delay": -3,
+		"distance": 877,
+		"origin": "VIE",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-01-03 06:00",
+		"delay": 39,
+		"distance": 299,
+		"origin": "FRA",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-31 09:20",
+		"delay": 31,
+		"distance": 299,
+		"origin": "MUC",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-16 14:50",
+		"delay": 67,
+		"distance": 809,
+		"origin": "RIX",
+		"destination": "KRK"
+	},
+	{
+		"date": "2026-01-09 00:55",
+		"delay": -1,
+		"distance": 1141,
+		"origin": "OSL",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-08 14:05",
+		"delay": 111,
+		"distance": 519,
+		"origin": "WAW",
+		"destination": "BTS"
+	},
+	{
+		"date": "2026-02-10 14:20",
+		"delay": 89,
+		"distance": 1513,
+		"origin": "OSL",
+		"destination": "BUD"
+	},
+	{
+		"date": "2026-01-18 02:50",
+		"delay": 71,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-12 03:35",
+		"delay": 5,
+		"distance": 666,
+		"origin": "WAW",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-01-09 05:25",
+		"delay": 0,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-11 11:20",
+		"delay": 17,
+		"distance": 834,
+		"origin": "FRA",
+		"destination": "BUD"
+	},
+	{
+		"date": "2026-01-13 13:35",
+		"delay": 60,
+		"distance": 960,
+		"origin": "AMS",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-03-18 01:20",
+		"delay": 48,
+		"distance": 1538,
+		"origin": "FRA",
+		"destination": "HEL"
+	},
+	{
+		"date": "2026-03-05 15:10",
+		"delay": 13,
+		"distance": 247,
+		"origin": "WAW",
+		"destination": "KRK"
+	},
+	{
+		"date": "2026-01-30 00:15",
+		"delay": 54,
+		"distance": 431,
+		"origin": "FRA",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-02-12 19:15",
+		"delay": 0,
+		"distance": 519,
+		"origin": "BTS",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-01-31 04:40",
+		"delay": -6,
+		"distance": 854,
+		"origin": "ARN",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-02-12 06:00",
+		"delay": -2,
+		"distance": 286,
+		"origin": "FRA",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-03-20 14:10",
+		"delay": 39,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-03 10:15",
+		"delay": -7,
+		"distance": 1521,
+		"origin": "AMS",
+		"destination": "HEL"
+	},
+	{
+		"date": "2026-01-15 18:55",
+		"delay": -1,
+		"distance": 549,
+		"origin": "WAW",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-03-02 11:10",
+		"delay": -8,
+		"distance": 662,
+		"origin": "FRA",
+		"destination": "BTS"
+	},
+	{
+		"date": "2026-01-06 11:15",
+		"delay": 90,
+		"distance": 1141,
+		"origin": "FRA",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-01-12 19:15",
+		"delay": 33,
+		"distance": 662,
+		"origin": "FRA",
+		"destination": "BTS"
+	},
+	{
+		"date": "2026-01-31 14:10",
+		"delay": 19,
+		"distance": 593,
+		"origin": "AMS",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-01-27 03:40",
+		"delay": 11,
+		"distance": 521,
+		"origin": "PRG",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-03-12 23:00",
+		"delay": 70,
+		"distance": 620,
+		"origin": "FRA",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-01-17 03:00",
+		"delay": 52,
+		"distance": 247,
+		"origin": "KRK",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-01-26 21:35",
+		"delay": 27,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-22 02:25",
+		"delay": 61,
+		"distance": 1521,
+		"origin": "AMS",
+		"destination": "HEL"
+	},
+	{
+		"date": "2026-02-27 07:00",
+		"delay": 4,
+		"distance": 303,
+		"origin": "BTS",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-03-06 00:10",
+		"delay": -3,
+		"distance": 897,
+		"origin": "FRA",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-03-03 04:45",
+		"delay": 67,
+		"distance": 1599,
+		"origin": "WAW",
+		"destination": "ATH"
+	},
+	{
+		"date": "2026-01-18 07:25",
+		"delay": 37,
+		"distance": 1847,
+		"origin": "AMS",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-03-13 15:10",
+		"delay": 13,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-04 03:05",
+		"delay": 5,
+		"distance": 611,
+		"origin": "KRK",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-28 07:25",
+		"delay": 13,
+		"distance": 665,
+		"origin": "MUC",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-19 12:40",
+		"delay": 14,
+		"distance": 1223,
+		"origin": "ARN",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-07 03:40",
+		"delay": -4,
+		"distance": 299,
+		"origin": "FRA",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-30 05:20",
+		"delay": -7,
+		"distance": 299,
+		"origin": "FRA",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-06 07:10",
+		"delay": 28,
+		"distance": 1874,
+		"origin": "FRA",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-03-10 11:20",
+		"delay": -1,
+		"distance": 705,
+		"origin": "PRG",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-21 16:35",
+		"delay": 55,
+		"distance": 841,
+		"origin": "RIX",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-03-29 00:45",
+		"delay": -4,
+		"distance": 1779,
+		"origin": "HEL",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-01-07 02:05",
+		"delay": 38,
+		"distance": 809,
+		"origin": "RIX",
+		"destination": "KRK"
+	},
+	{
+		"date": "2026-02-21 03:35",
+		"delay": 14,
+		"distance": 813,
+		"origin": "WAW",
+		"destination": "LJU"
+	},
+	{
+		"date": "2026-01-22 07:30",
+		"delay": 10,
+		"distance": 897,
+		"origin": "FRA",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-03-03 04:00",
+		"delay": 16,
+		"distance": 811,
+		"origin": "MUC",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-01-23 05:30",
+		"delay": 77,
+		"distance": 1102,
+		"origin": "WAW",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-20 18:35",
+		"delay": 3,
+		"distance": 662,
+		"origin": "FRA",
+		"destination": "BTS"
+	},
+	{
+		"date": "2026-03-02 06:05",
+		"delay": 48,
+		"distance": 406,
+		"origin": "PRG",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-26 20:40",
+		"delay": 100,
+		"distance": 431,
+		"origin": "FRA",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-02-13 13:15",
+		"delay": 23,
+		"distance": 778,
+		"origin": "MUC",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-03-02 00:10",
+		"delay": 13,
+		"distance": 370,
+		"origin": "MUC",
+		"destination": "BRQ"
+	},
+	{
+		"date": "2026-01-13 20:05",
+		"delay": 44,
+		"distance": 1223,
+		"origin": "ARN",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-21 14:10",
+		"delay": 78,
+		"distance": 608,
+		"origin": "LJU",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-04 18:50",
+		"delay": 79,
+		"distance": 406,
+		"origin": "FRA",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-01-26 13:05",
+		"delay": 0,
+		"distance": 620,
+		"origin": "VIE",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-31 02:25",
+		"delay": 46,
+		"distance": 299,
+		"origin": "FRA",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-16 16:50",
+		"delay": -3,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-15 23:35",
+		"delay": -7,
+		"distance": 2490,
+		"origin": "HEL",
+		"destination": "ATH"
+	},
+	{
+		"date": "2026-01-16 14:45",
+		"delay": 46,
+		"distance": 611,
+		"origin": "MUC",
+		"destination": "KRK"
+	},
+	{
+		"date": "2026-01-21 06:05",
+		"delay": -3,
+		"distance": 633,
+		"origin": "AMS",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-03-16 16:45",
+		"delay": 36,
+		"distance": 2769,
+		"origin": "LIS",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-03-24 15:20",
+		"delay": -6,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-10 00:35",
+		"delay": -5,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-11 03:05",
+		"delay": 93,
+		"distance": 566,
+		"origin": "MUC",
+		"destination": "BUD"
+	},
+	{
+		"date": "2026-01-02 21:25",
+		"delay": 28,
+		"distance": 778,
+		"origin": "MUC",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-03-19 04:10",
+		"delay": 57,
+		"distance": 608,
+		"origin": "FRA",
+		"destination": "LJU"
+	},
+	{
+		"date": "2026-02-18 23:25",
+		"delay": 46,
+		"distance": 265,
+		"origin": "PRG",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-01 20:45",
+		"delay": 70,
+		"distance": 355,
+		"origin": "MUC",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-03-24 21:45",
+		"delay": -6,
+		"distance": 1575,
+		"origin": "HEL",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-09 11:50",
+		"delay": -6,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-09 23:10",
+		"delay": 67,
+		"distance": 1874,
+		"origin": "FRA",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-01-03 00:45",
+		"delay": -7,
+		"distance": 960,
+		"origin": "VIE",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-06 22:25",
+		"delay": 70,
+		"distance": 2181,
+		"origin": "AMS",
+		"destination": "ATH"
+	},
+	{
+		"date": "2026-03-29 18:05",
+		"delay": 82,
+		"distance": 286,
+		"origin": "ZRH",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-10 17:35",
+		"delay": 36,
+		"distance": 1286,
+		"origin": "VIE",
+		"destination": "ARN"
+	},
+	{
+		"date": "2026-01-05 01:50",
+		"delay": 84,
+		"distance": 834,
+		"origin": "BUD",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-24 10:00",
+		"delay": 65,
+		"distance": 1874,
+		"origin": "FRA",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-02-06 22:00",
+		"delay": 30,
+		"distance": 299,
+		"origin": "FRA",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-02-03 11:10",
+		"delay": 34,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-25 16:20",
+		"delay": 64,
+		"distance": 1102,
+		"origin": "AMS",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-02-05 21:55",
+		"delay": -4,
+		"distance": 633,
+		"origin": "AMS",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-02-15 01:40",
+		"delay": -7,
+		"distance": 2481,
+		"origin": "BUD",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-02-27 16:50",
+		"delay": 105,
+		"distance": 431,
+		"origin": "FRA",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-02-22 08:55",
+		"delay": 89,
+		"distance": 1555,
+		"origin": "PRG",
+		"destination": "ATH"
+	},
+	{
+		"date": "2026-01-01 22:45",
+		"delay": 6,
+		"distance": 1797,
+		"origin": "BER",
+		"destination": "ATH"
+	},
+	{
+		"date": "2026-01-30 14:25",
+		"delay": -1,
+		"distance": 261,
+		"origin": "MUC",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-03-08 14:10",
+		"delay": 21,
+		"distance": 1223,
+		"origin": "FRA",
+		"destination": "ARN"
+	},
+	{
+		"date": "2026-01-25 11:50",
+		"delay": -7,
+		"distance": 3137,
+		"origin": "RIX",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-02-27 02:05",
+		"delay": 35,
+		"distance": 620,
+		"origin": "FRA",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-01-04 11:40",
+		"delay": 55,
+		"distance": 1270,
+		"origin": "RIX",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-04 16:55",
+		"delay": -8,
+		"distance": 1847,
+		"origin": "AMS",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-02-10 08:05",
+		"delay": -7,
+		"distance": 299,
+		"origin": "MUC",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-27 10:40",
+		"delay": -8,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-02 08:50",
+		"delay": 52,
+		"distance": 665,
+		"origin": "AMS",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-30 14:10",
+		"delay": 72,
+		"distance": 665,
+		"origin": "AMS",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-02-10 07:35",
+		"delay": 48,
+		"distance": 1874,
+		"origin": "FRA",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-02-01 21:35",
+		"delay": 43,
+		"distance": 1320,
+		"origin": "PRG",
+		"destination": "HEL"
+	},
+	{
+		"date": "2026-02-03 19:55",
+		"delay": 3,
+		"distance": 897,
+		"origin": "FRA",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-03-04 09:05",
+		"delay": 21,
+		"distance": 665,
+		"origin": "AMS",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-02-17 12:30",
+		"delay": 85,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-03 15:30",
+		"delay": 68,
+		"distance": 620,
+		"origin": "VIE",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-02 05:45",
+		"delay": 108,
+		"distance": 1388,
+		"origin": "OSL",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-03-02 01:30",
+		"delay": 0,
+		"distance": 116,
+		"origin": "BRQ",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-03-22 15:20",
+		"delay": -7,
+		"distance": 406,
+		"origin": "FRA",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-01-27 10:45",
+		"delay": 104,
+		"distance": 1815,
+		"origin": "ATH",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-02 06:30",
+		"delay": 26,
+		"distance": 960,
+		"origin": "VIE",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-01 05:55",
+		"delay": 68,
+		"distance": 1538,
+		"origin": "FRA",
+		"destination": "HEL"
+	},
+	{
+		"date": "2026-03-04 20:10",
+		"delay": 36,
+		"distance": 2229,
+		"origin": "LIS",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-02-01 21:50",
+		"delay": 82,
+		"distance": 1223,
+		"origin": "FRA",
+		"destination": "ARN"
+	},
+	{
+		"date": "2026-01-05 13:40",
+		"delay": 43,
+		"distance": 402,
+		"origin": "MUC",
+		"destination": "BTS"
+	},
+	{
+		"date": "2026-03-02 15:25",
+		"delay": 31,
+		"distance": 1102,
+		"origin": "WAW",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-21 02:15",
+		"delay": 2,
+		"distance": 620,
+		"origin": "FRA",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-02-24 20:10",
+		"delay": -8,
+		"distance": 406,
+		"origin": "PRG",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-05 20:20",
+		"delay": 107,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-04 22:30",
+		"delay": 13,
+		"distance": 1139,
+		"origin": "PRG",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-03-25 04:30",
+		"delay": 105,
+		"distance": 1223,
+		"origin": "FRA",
+		"destination": "ARN"
+	},
+	{
+		"date": "2026-03-16 08:20",
+		"delay": 26,
+		"distance": 506,
+		"origin": "KRK",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-03-04 04:00",
+		"delay": 48,
+		"distance": 1538,
+		"origin": "HEL",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-22 01:15",
+		"delay": 5,
+		"distance": 1169,
+		"origin": "BUD",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-26 22:35",
+		"delay": 3,
+		"distance": 261,
+		"origin": "MUC",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-01-10 19:35",
+		"delay": 7,
+		"distance": 261,
+		"origin": "MUC",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-03-09 13:15",
+		"delay": 13,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-19 03:15",
+		"delay": 9,
+		"distance": 431,
+		"origin": "FRA",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-03-25 18:35",
+		"delay": -2,
+		"distance": 1032,
+		"origin": "ZRH",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-02-15 05:30",
+		"delay": -7,
+		"distance": 286,
+		"origin": "ZRH",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-28 12:25",
+		"delay": 22,
+		"distance": 355,
+		"origin": "MUC",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-03-21 10:40",
+		"delay": 0,
+		"distance": 665,
+		"origin": "AMS",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-12 09:30",
+		"delay": 49,
+		"distance": 406,
+		"origin": "FRA",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-01-21 14:20",
+		"delay": 46,
+		"distance": 1487,
+		"origin": "ARN",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-03-23 16:40",
+		"delay": 20,
+		"distance": 1874,
+		"origin": "FRA",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-01-06 20:40",
+		"delay": 8,
+		"distance": 1223,
+		"origin": "ARN",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-18 06:10",
+		"delay": 9,
+		"distance": 261,
+		"origin": "ZRH",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-02-22 00:00",
+		"delay": 12,
+		"distance": 1333,
+		"origin": "AMS",
+		"destination": "RIX"
+	},
+	{
+		"date": "2026-01-19 18:05",
+		"delay": 25,
+		"distance": 1538,
+		"origin": "HEL",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-06 05:05",
+		"delay": -6,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-12 04:25",
+		"delay": 69,
+		"distance": 1141,
+		"origin": "FRA",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-03-20 19:00",
+		"delay": -2,
+		"distance": 811,
+		"origin": "MUC",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-01-25 22:50",
+		"delay": 61,
+		"distance": 265,
+		"origin": "PRG",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-29 11:55",
+		"delay": 110,
+		"distance": 834,
+		"origin": "FRA",
+		"destination": "BUD"
+	},
+	{
+		"date": "2026-01-12 23:15",
+		"delay": 45,
+		"distance": 1393,
+		"origin": "OSL",
+		"destination": "BTS"
+	},
+	{
+		"date": "2026-03-16 13:50",
+		"delay": 70,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-15 22:25",
+		"delay": 100,
+		"distance": 1815,
+		"origin": "FRA",
+		"destination": "ATH"
+	},
+	{
+		"date": "2026-03-12 17:45",
+		"delay": 107,
+		"distance": 299,
+		"origin": "FRA",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-09 14:00",
+		"delay": 70,
+		"distance": 1517,
+		"origin": "ATH",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-01 19:10",
+		"delay": 80,
+		"distance": 975,
+		"origin": "AMS",
+		"destination": "LJU"
+	},
+	{
+		"date": "2026-03-19 19:30",
+		"delay": -7,
+		"distance": 1460,
+		"origin": "HEL",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-01-04 12:25",
+		"delay": 15,
+		"distance": 1538,
+		"origin": "FRA",
+		"destination": "HEL"
+	},
+	{
+		"date": "2026-01-31 02:55",
+		"delay": 21,
+		"distance": 1984,
+		"origin": "LIS",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-02-03 22:10",
+		"delay": 109,
+		"distance": 939,
+		"origin": "WAW",
+		"destination": "HEL"
+	},
+	{
+		"date": "2026-03-20 06:00",
+		"delay": -1,
+		"distance": 115,
+		"origin": "BRQ",
+		"destination": "BTS"
+	},
+	{
+		"date": "2026-03-03 20:00",
+		"delay": 36,
+		"distance": 406,
+		"origin": "FRA",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-01-06 12:25",
+		"delay": 14,
+		"distance": 406,
+		"origin": "PRG",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-19 04:50",
+		"delay": 82,
+		"distance": 662,
+		"origin": "BTS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-05 04:00",
+		"delay": -2,
+		"distance": 1538,
+		"origin": "HEL",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-14 16:05",
+		"delay": 37,
+		"distance": 1575,
+		"origin": "MUC",
+		"destination": "HEL"
+	},
+	{
+		"date": "2026-02-20 00:45",
+		"delay": 81,
+		"distance": 3365,
+		"origin": "LIS",
+		"destination": "HEL"
+	},
+	{
+		"date": "2026-03-25 07:45",
+		"delay": 111,
+		"distance": 299,
+		"origin": "FRA",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-02-15 12:00",
+		"delay": 44,
+		"distance": 959,
+		"origin": "OSL",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-17 04:45",
+		"delay": 17,
+		"distance": 593,
+		"origin": "FRA",
+		"destination": "BRQ"
+	},
+	{
+		"date": "2026-03-22 01:10",
+		"delay": 3,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-11 14:05",
+		"delay": 3,
+		"distance": 355,
+		"origin": "MUC",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-01-21 22:05",
+		"delay": -7,
+		"distance": 1815,
+		"origin": "ATH",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-21 19:15",
+		"delay": -8,
+		"distance": 463,
+		"origin": "MUC",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-03-31 19:10",
+		"delay": -7,
+		"distance": 406,
+		"origin": "PRG",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-28 19:05",
+		"delay": -2,
+		"distance": 431,
+		"origin": "BER",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-16 09:30",
+		"delay": 46,
+		"distance": 264,
+		"origin": "VIE",
+		"destination": "LJU"
+	},
+	{
+		"date": "2026-03-02 11:30",
+		"delay": 58,
+		"distance": 662,
+		"origin": "FRA",
+		"destination": "BTS"
+	},
+	{
+		"date": "2026-01-09 03:15",
+		"delay": 62,
+		"distance": 651,
+		"origin": "BTS",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-03-13 22:25",
+		"delay": -2,
+		"distance": 1320,
+		"origin": "HEL",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-03-24 09:00",
+		"delay": -8,
+		"distance": 705,
+		"origin": "PRG",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-18 22:55",
+		"delay": 11,
+		"distance": 853,
+		"origin": "ARN",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-01-19 11:05",
+		"delay": 76,
+		"distance": 665,
+		"origin": "MUC",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-01 01:10",
+		"delay": 92,
+		"distance": 1538,
+		"origin": "HEL",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-01 09:55",
+		"delay": 83,
+		"distance": 1815,
+		"origin": "FRA",
+		"destination": "ATH"
+	},
+	{
+		"date": "2026-03-29 01:00",
+		"delay": -6,
+		"distance": 1270,
+		"origin": "FRA",
+		"destination": "RIX"
+	},
+	{
+		"date": "2026-03-26 21:15",
+		"delay": 4,
+		"distance": 1320,
+		"origin": "HEL",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-03-30 23:15",
+		"delay": -4,
+		"distance": 2181,
+		"origin": "ATH",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-07 20:50",
+		"delay": 25,
+		"distance": 800,
+		"origin": "FRA",
+		"destination": "KRK"
+	},
+	{
+		"date": "2026-01-27 13:05",
+		"delay": 26,
+		"distance": 811,
+		"origin": "CPH",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-24 09:25",
+		"delay": 42,
+		"distance": 1815,
+		"origin": "ATH",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-17 05:50",
+		"delay": 66,
+		"distance": 620,
+		"origin": "VIE",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-11 15:10",
+		"delay": 110,
+		"distance": 1639,
+		"origin": "ZRH",
+		"destination": "ATH"
+	},
+	{
+		"date": "2026-03-30 02:00",
+		"delay": 108,
+		"distance": 286,
+		"origin": "FRA",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-03-18 17:35",
+		"delay": -5,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-30 00:20",
+		"delay": -8,
+		"distance": 299,
+		"origin": "MUC",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-13 18:00",
+		"delay": -3,
+		"distance": 620,
+		"origin": "VIE",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-06 09:35",
+		"delay": -4,
+		"distance": 1102,
+		"origin": "WAW",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-06 17:10",
+		"delay": 77,
+		"distance": 355,
+		"origin": "VIE",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-02-07 16:00",
+		"delay": 10,
+		"distance": 432,
+		"origin": "LJU",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-03-30 19:40",
+		"delay": 55,
+		"distance": 1223,
+		"origin": "ARN",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-04 10:25",
+		"delay": 33,
+		"distance": 679,
+		"origin": "FRA",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-03-15 08:05",
+		"delay": 48,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-16 22:10",
+		"delay": 64,
+		"distance": 620,
+		"origin": "FRA",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-02-01 04:10",
+		"delay": -3,
+		"distance": 1874,
+		"origin": "FRA",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-02-20 20:05",
+		"delay": 90,
+		"distance": 1017,
+		"origin": "CPH",
+		"destination": "BUD"
+	},
+	{
+		"date": "2026-01-23 20:00",
+		"delay": 12,
+		"distance": 1984,
+		"origin": "LIS",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-20 23:30",
+		"delay": 64,
+		"distance": 1317,
+		"origin": "OSL",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-02-19 18:30",
+		"delay": 55,
+		"distance": 959,
+		"origin": "AMS",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-02-26 06:10",
+		"delay": -2,
+		"distance": 299,
+		"origin": "FRA",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-30 14:40",
+		"delay": 49,
+		"distance": 1073,
+		"origin": "AMS",
+		"destination": "KRK"
+	},
+	{
+		"date": "2026-02-11 05:05",
+		"delay": -8,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-17 07:45",
+		"delay": -8,
+		"distance": 992,
+		"origin": "RIX",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-03-12 15:35",
+		"delay": -3,
+		"distance": 1388,
+		"origin": "OSL",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-03-27 00:00",
+		"delay": -6,
+		"distance": 1460,
+		"origin": "VIE",
+		"destination": "HEL"
+	},
+	{
+		"date": "2026-02-06 23:40",
+		"delay": 42,
+		"distance": 1361,
+		"origin": "ARN",
+		"destination": "BUD"
+	},
+	{
+		"date": "2026-01-13 12:10",
+		"delay": 24,
+		"distance": 897,
+		"origin": "FRA",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-02-19 05:50",
+		"delay": 62,
+		"distance": 1032,
+		"origin": "WAW",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-01-03 12:05",
+		"delay": 29,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-06 07:50",
+		"delay": 13,
+		"distance": 1102,
+		"origin": "WAW",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-17 00:15",
+		"delay": 4,
+		"distance": 1874,
+		"origin": "FRA",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-01-07 14:35",
+		"delay": -7,
+		"distance": 299,
+		"origin": "MUC",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-10 17:30",
+		"delay": 28,
+		"distance": 247,
+		"origin": "WAW",
+		"destination": "KRK"
+	},
+	{
+		"date": "2026-02-20 22:05",
+		"delay": 65,
+		"distance": 633,
+		"origin": "CPH",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-17 16:45",
+		"delay": 1,
+		"distance": 705,
+		"origin": "PRG",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-03 09:35",
+		"delay": 38,
+		"distance": 666,
+		"origin": "CPH",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-03-26 13:55",
+		"delay": 3,
+		"distance": 286,
+		"origin": "ZRH",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-23 17:05",
+		"delay": 48,
+		"distance": 549,
+		"origin": "WAW",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-01-14 04:35",
+		"delay": -8,
+		"distance": 370,
+		"origin": "BRQ",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-02-16 00:20",
+		"delay": 35,
+		"distance": 1481,
+		"origin": "ZRH",
+		"destination": "RIX"
+	},
+	{
+		"date": "2026-02-17 07:50",
+		"delay": 20,
+		"distance": 620,
+		"origin": "FRA",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-02-10 18:00",
+		"delay": 71,
+		"distance": 299,
+		"origin": "FRA",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-20 23:10",
+		"delay": 59,
+		"distance": 679,
+		"origin": "CPH",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-04 17:40",
+		"delay": 26,
+		"distance": 258,
+		"origin": "BER",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-01-17 11:40",
+		"delay": 75,
+		"distance": 1223,
+		"origin": "FRA",
+		"destination": "ARN"
+	},
+	{
+		"date": "2026-01-31 01:05",
+		"delay": 110,
+		"distance": 662,
+		"origin": "BTS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-07 21:45",
+		"delay": -7,
+		"distance": 834,
+		"origin": "BUD",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-31 22:05",
+		"delay": 105,
+		"distance": 1847,
+		"origin": "AMS",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-03-18 11:20",
+		"delay": 2,
+		"distance": 834,
+		"origin": "FRA",
+		"destination": "BUD"
+	},
+	{
+		"date": "2026-02-16 19:20",
+		"delay": 25,
+		"distance": 431,
+		"origin": "FRA",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-01-18 08:25",
+		"delay": 106,
+		"distance": 1439,
+		"origin": "HEL",
+		"destination": "BTS"
+	},
+	{
+		"date": "2026-03-07 17:10",
+		"delay": 73,
+		"distance": 593,
+		"origin": "BRQ",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-12 21:40",
+		"delay": 3,
+		"distance": 800,
+		"origin": "FRA",
+		"destination": "KRK"
+	},
+	{
+		"date": "2026-03-17 00:15",
+		"delay": -6,
+		"distance": 1815,
+		"origin": "FRA",
+		"destination": "ATH"
+	},
+	{
+		"date": "2026-01-20 04:10",
+		"delay": 15,
+		"distance": 566,
+		"origin": "MUC",
+		"destination": "BUD"
+	},
+	{
+		"date": "2026-01-10 06:05",
+		"delay": -8,
+		"distance": 841,
+		"origin": "RIX",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-03-02 21:45",
+		"delay": 97,
+		"distance": 1874,
+		"origin": "FRA",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-02-06 00:45",
+		"delay": -3,
+		"distance": 264,
+		"origin": "VIE",
+		"destination": "LJU"
+	},
+	{
+		"date": "2026-03-23 08:40",
+		"delay": 35,
+		"distance": 959,
+		"origin": "AMS",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-03-04 08:45",
+		"delay": -8,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-28 08:40",
+		"delay": 73,
+		"distance": 261,
+		"origin": "ZRH",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-02 07:20",
+		"delay": -6,
+		"distance": 286,
+		"origin": "FRA",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-01-10 01:55",
+		"delay": 7,
+		"distance": 406,
+		"origin": "FRA",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-02-24 18:15",
+		"delay": 110,
+		"distance": 299,
+		"origin": "MUC",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-27 17:00",
+		"delay": 29,
+		"distance": 1538,
+		"origin": "FRA",
+		"destination": "HEL"
+	},
+	{
+		"date": "2026-02-26 22:55",
+		"delay": 25,
+		"distance": 834,
+		"origin": "BUD",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-22 17:10",
+		"delay": 107,
+		"distance": 355,
+		"origin": "MUC",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-02-08 12:10",
+		"delay": 2,
+		"distance": 662,
+		"origin": "BTS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-09 17:40",
+		"delay": -2,
+		"distance": 665,
+		"origin": "MUC",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-01 03:30",
+		"delay": 5,
+		"distance": 959,
+		"origin": "AMS",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-03-24 02:25",
+		"delay": -4,
+		"distance": 1847,
+		"origin": "LIS",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-14 00:40",
+		"delay": 4,
+		"distance": 406,
+		"origin": "FRA",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-03-10 23:30",
+		"delay": 25,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-27 14:40",
+		"delay": 49,
+		"distance": 1073,
+		"origin": "AMS",
+		"destination": "KRK"
+	},
+	{
+		"date": "2026-02-12 02:00",
+		"delay": 57,
+		"distance": 1517,
+		"origin": "ATH",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-02 11:45",
+		"delay": 76,
+		"distance": 431,
+		"origin": "FRA",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-01-02 18:20",
+		"delay": 59,
+		"distance": 1169,
+		"origin": "AMS",
+		"destination": "BUD"
+	},
+	{
+		"date": "2026-03-06 05:50",
+		"delay": 12,
+		"distance": 299,
+		"origin": "FRA",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-31 20:35",
+		"delay": 101,
+		"distance": 665,
+		"origin": "MUC",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-11 03:35",
+		"delay": 14,
+		"distance": 604,
+		"origin": "AMS",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-01-16 06:15",
+		"delay": 109,
+		"distance": 406,
+		"origin": "FRA",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-03-27 19:00",
+		"delay": 63,
+		"distance": 1874,
+		"origin": "LIS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-30 21:20",
+		"delay": 10,
+		"distance": 431,
+		"origin": "FRA",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-03-11 14:20",
+		"delay": -1,
+		"distance": 666,
+		"origin": "CPH",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-02-27 06:05",
+		"delay": -5,
+		"distance": 355,
+		"origin": "MUC",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-02-03 12:20",
+		"delay": 1,
+		"distance": 406,
+		"origin": "FRA",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-03-21 13:55",
+		"delay": -2,
+		"distance": 800,
+		"origin": "KRK",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-20 14:35",
+		"delay": 94,
+		"distance": 204,
+		"origin": "BRQ",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-03-09 14:15",
+		"delay": 12,
+		"distance": 406,
+		"origin": "FRA",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-01-10 14:00",
+		"delay": 28,
+		"distance": 466,
+		"origin": "RIX",
+		"destination": "ARN"
+	},
+	{
+		"date": "2026-03-22 08:50",
+		"delay": 71,
+		"distance": 355,
+		"origin": "MUC",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-01-05 10:20",
+		"delay": 6,
+		"distance": 355,
+		"origin": "VIE",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-28 12:40",
+		"delay": 111,
+		"distance": 355,
+		"origin": "MUC",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-02-15 13:35",
+		"delay": -8,
+		"distance": 620,
+		"origin": "FRA",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-03-06 17:00",
+		"delay": 22,
+		"distance": 829,
+		"origin": "OSL",
+		"destination": "RIX"
+	},
+	{
+		"date": "2026-02-17 11:20",
+		"delay": 61,
+		"distance": 1032,
+		"origin": "WAW",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-01-14 17:00",
+		"delay": 1,
+		"distance": 406,
+		"origin": "FRA",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-03-06 11:10",
+		"delay": 63,
+		"distance": 834,
+		"origin": "BUD",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-30 08:55",
+		"delay": 29,
+		"distance": 1847,
+		"origin": "AMS",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-01-11 04:45",
+		"delay": 58,
+		"distance": 2750,
+		"origin": "WAW",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-03-25 23:10",
+		"delay": 32,
+		"distance": 593,
+		"origin": "BRQ",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-03 07:30",
+		"delay": 1,
+		"distance": 549,
+		"origin": "VIE",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-02-08 10:10",
+		"delay": 102,
+		"distance": 892,
+		"origin": "CPH",
+		"destination": "HEL"
+	},
+	{
+		"date": "2026-03-15 07:45",
+		"delay": 32,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-09 18:50",
+		"delay": -7,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-15 15:20",
+		"delay": -7,
+		"distance": 705,
+		"origin": "AMS",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-02-16 18:40",
+		"delay": 47,
+		"distance": 604,
+		"origin": "ZRH",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-10 15:45",
+		"delay": 6,
+		"distance": 620,
+		"origin": "FRA",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-01-14 11:50",
+		"delay": -4,
+		"distance": 1317,
+		"origin": "OSL",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-02-14 01:15",
+		"delay": 39,
+		"distance": 662,
+		"origin": "FRA",
+		"destination": "BTS"
+	},
+	{
+		"date": "2026-01-12 04:55",
+		"delay": 19,
+		"distance": 593,
+		"origin": "BRQ",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-15 03:05",
+		"delay": -8,
+		"distance": 1223,
+		"origin": "FRA",
+		"destination": "ARN"
+	},
+	{
+		"date": "2026-02-13 08:05",
+		"delay": -8,
+		"distance": 620,
+		"origin": "VIE",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-18 01:05",
+		"delay": 78,
+		"distance": 1348,
+		"origin": "BRQ",
+		"destination": "HEL"
+	},
+	{
+		"date": "2026-01-18 07:50",
+		"delay": -6,
+		"distance": 662,
+		"origin": "FRA",
+		"destination": "BTS"
+	},
+	{
+		"date": "2026-02-19 19:30",
+		"delay": 100,
+		"distance": 1286,
+		"origin": "ARN",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-01-27 20:55",
+		"delay": 109,
+		"distance": 431,
+		"origin": "BER",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-17 22:55",
+		"delay": 95,
+		"distance": 286,
+		"origin": "ZRH",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-28 14:00",
+		"delay": 58,
+		"distance": 402,
+		"origin": "BTS",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-27 23:20",
+		"delay": 64,
+		"distance": 1815,
+		"origin": "FRA",
+		"destination": "ATH"
+	},
+	{
+		"date": "2026-03-05 20:00",
+		"delay": 90,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-29 14:25",
+		"delay": -7,
+		"distance": 834,
+		"origin": "BUD",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-01 08:20",
+		"delay": 26,
+		"distance": 705,
+		"origin": "PRG",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-02 06:05",
+		"delay": 39,
+		"distance": 620,
+		"origin": "FRA",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-03-20 08:25",
+		"delay": -4,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-09 09:35",
+		"delay": 1,
+		"distance": 1141,
+		"origin": "OSL",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-07 14:45",
+		"delay": 100,
+		"distance": 1078,
+		"origin": "WAW",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-01-24 15:50",
+		"delay": -8,
+		"distance": 265,
+		"origin": "PRG",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-13 19:30",
+		"delay": 12,
+		"distance": 2490,
+		"origin": "ATH",
+		"destination": "HEL"
+	},
+	{
+		"date": "2026-03-29 16:15",
+		"delay": 73,
+		"distance": 1141,
+		"origin": "OSL",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-12 09:55",
+		"delay": 26,
+		"distance": 1815,
+		"origin": "FRA",
+		"destination": "ATH"
+	},
+	{
+		"date": "2026-01-23 19:35",
+		"delay": 29,
+		"distance": 549,
+		"origin": "WAW",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-03-29 05:00",
+		"delay": 82,
+		"distance": 2181,
+		"origin": "ATH",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-09 12:15",
+		"delay": 97,
+		"distance": 258,
+		"origin": "BER",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-01-19 10:35",
+		"delay": -8,
+		"distance": 1815,
+		"origin": "ATH",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-07 04:55",
+		"delay": -8,
+		"distance": 1099,
+		"origin": "RIX",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-02-21 14:25",
+		"delay": 36,
+		"distance": 1141,
+		"origin": "OSL",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-20 22:50",
+		"delay": -8,
+		"distance": 651,
+		"origin": "BTS",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-03-26 18:50",
+		"delay": -5,
+		"distance": 562,
+		"origin": "WAW",
+		"destination": "RIX"
+	},
+	{
+		"date": "2026-02-08 14:30",
+		"delay": -7,
+		"distance": 593,
+		"origin": "BER",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-07 18:00",
+		"delay": 59,
+		"distance": 406,
+		"origin": "FRA",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-01-04 15:50",
+		"delay": -8,
+		"distance": 470,
+		"origin": "LJU",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-01-28 12:50",
+		"delay": 58,
+		"distance": 620,
+		"origin": "VIE",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-20 04:25",
+		"delay": -7,
+		"distance": 1317,
+		"origin": "MUC",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-03-13 02:40",
+		"delay": -8,
+		"distance": 1847,
+		"origin": "AMS",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-03-02 22:00",
+		"delay": 102,
+		"distance": 593,
+		"origin": "BER",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-24 07:50",
+		"delay": 103,
+		"distance": 608,
+		"origin": "LJU",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-04 09:20",
+		"delay": 80,
+		"distance": 299,
+		"origin": "FRA",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-25 04:00",
+		"delay": 41,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-25 12:55",
+		"delay": 86,
+		"distance": 779,
+		"origin": "KRK",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-03-29 19:40",
+		"delay": 80,
+		"distance": 566,
+		"origin": "MUC",
+		"destination": "BUD"
+	},
+	{
+		"date": "2026-02-17 18:30",
+		"delay": 88,
+		"distance": 897,
+		"origin": "FRA",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-03-29 11:15",
+		"delay": 11,
+		"distance": 960,
+		"origin": "VIE",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-21 16:35",
+		"delay": 81,
+		"distance": 662,
+		"origin": "BTS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-17 06:10",
+		"delay": -7,
+		"distance": 996,
+		"origin": "BTS",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-14 17:20",
+		"delay": 0,
+		"distance": 705,
+		"origin": "AMS",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-03-14 11:05",
+		"delay": 59,
+		"distance": 265,
+		"origin": "MUC",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-03-16 14:40",
+		"delay": 54,
+		"distance": 1317,
+		"origin": "MUC",
+		"destination": "ARN"
+	},
+	{
+		"date": "2026-01-14 02:35",
+		"delay": 7,
+		"distance": 679,
+		"origin": "FRA",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-01-23 11:30",
+		"delay": 8,
+		"distance": 834,
+		"origin": "FRA",
+		"destination": "BUD"
+	},
+	{
+		"date": "2026-01-10 23:45",
+		"delay": 100,
+		"distance": 1032,
+		"origin": "ZRH",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-01-21 02:15",
+		"delay": 11,
+		"distance": 800,
+		"origin": "FRA",
+		"destination": "KRK"
+	},
+	{
+		"date": "2026-01-26 22:40",
+		"delay": 55,
+		"distance": 269,
+		"origin": "BUD",
+		"destination": "BRQ"
+	},
+	{
+		"date": "2026-01-22 11:55",
+		"delay": 91,
+		"distance": 882,
+		"origin": "BER",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-01-22 20:55",
+		"delay": 40,
+		"distance": 939,
+		"origin": "WAW",
+		"destination": "HEL"
+	},
+	{
+		"date": "2026-03-22 13:05",
+		"delay": 37,
+		"distance": 633,
+		"origin": "AMS",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-02-03 21:15",
+		"delay": 68,
+		"distance": 1511,
+		"origin": "ARN",
+		"destination": "LJU"
+	},
+	{
+		"date": "2026-01-18 01:30",
+		"delay": 17,
+		"distance": 1102,
+		"origin": "AMS",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-02-12 19:10",
+		"delay": 17,
+		"distance": 1317,
+		"origin": "OSL",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-17 19:55",
+		"delay": -7,
+		"distance": 299,
+		"origin": "MUC",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-26 12:50",
+		"delay": -6,
+		"distance": 834,
+		"origin": "BUD",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-12 13:40",
+		"delay": 1,
+		"distance": 1223,
+		"origin": "FRA",
+		"destination": "ARN"
+	},
+	{
+		"date": "2026-03-23 14:45",
+		"delay": 55,
+		"distance": 1538,
+		"origin": "FRA",
+		"destination": "HEL"
+	},
+	{
+		"date": "2026-03-09 03:15",
+		"delay": 68,
+		"distance": 431,
+		"origin": "BER",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-18 15:40",
+		"delay": -2,
+		"distance": 633,
+		"origin": "CPH",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-15 12:50",
+		"delay": 20,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-28 08:35",
+		"delay": 46,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-21 09:20",
+		"delay": 48,
+		"distance": 2305,
+		"origin": "VIE",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-03-07 07:35",
+		"delay": 4,
+		"distance": 214,
+		"origin": "BUD",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-02-26 23:20",
+		"delay": -8,
+		"distance": 1223,
+		"origin": "ARN",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-12 22:30",
+		"delay": 2,
+		"distance": 406,
+		"origin": "PRG",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-14 11:55",
+		"delay": 90,
+		"distance": 1538,
+		"origin": "FRA",
+		"destination": "HEL"
+	},
+	{
+		"date": "2026-02-06 07:15",
+		"delay": -7,
+		"distance": 1032,
+		"origin": "WAW",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-02-16 23:55",
+		"delay": 17,
+		"distance": 355,
+		"origin": "MUC",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-01-30 05:55",
+		"delay": 102,
+		"distance": 1102,
+		"origin": "WAW",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-30 10:35",
+		"delay": 79,
+		"distance": 853,
+		"origin": "ARN",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-02-09 15:05",
+		"delay": -7,
+		"distance": 665,
+		"origin": "MUC",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-17 21:55",
+		"delay": 29,
+		"distance": 1139,
+		"origin": "PRG",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-02-07 22:25",
+		"delay": -8,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-08 13:20",
+		"delay": -4,
+		"distance": 1141,
+		"origin": "FRA",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-03-19 02:20",
+		"delay": 2,
+		"distance": 705,
+		"origin": "PRG",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-05 11:35",
+		"delay": 39,
+		"distance": 633,
+		"origin": "CPH",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-25 01:15",
+		"delay": 66,
+		"distance": 897,
+		"origin": "FRA",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-01-14 03:20",
+		"delay": -7,
+		"distance": 975,
+		"origin": "AMS",
+		"destination": "LJU"
+	},
+	{
+		"date": "2026-01-01 12:05",
+		"delay": 9,
+		"distance": 3137,
+		"origin": "LIS",
+		"destination": "RIX"
+	},
+	{
+		"date": "2026-02-27 03:15",
+		"delay": -6,
+		"distance": 1847,
+		"origin": "LIS",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-23 13:00",
+		"delay": 47,
+		"distance": 583,
+		"origin": "LJU",
+		"destination": "KRK"
+	},
+	{
+		"date": "2026-02-24 00:40",
+		"delay": 0,
+		"distance": 431,
+		"origin": "BER",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-29 13:35",
+		"delay": -6,
+		"distance": 299,
+		"origin": "MUC",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-29 12:50",
+		"delay": 20,
+		"distance": 1141,
+		"origin": "OSL",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-21 21:45",
+		"delay": 59,
+		"distance": 1278,
+		"origin": "VIE",
+		"destination": "ATH"
+	},
+	{
+		"date": "2026-02-05 06:40",
+		"delay": 0,
+		"distance": 299,
+		"origin": "MUC",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-24 00:00",
+		"delay": 17,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-22 10:25",
+		"delay": 23,
+		"distance": 834,
+		"origin": "FRA",
+		"destination": "BUD"
+	},
+	{
+		"date": "2026-01-15 05:45",
+		"delay": 16,
+		"distance": 1815,
+		"origin": "FRA",
+		"destination": "ATH"
+	},
+	{
+		"date": "2026-01-17 13:50",
+		"delay": 40,
+		"distance": 633,
+		"origin": "AMS",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-03-15 07:25",
+		"delay": 29,
+		"distance": 2181,
+		"origin": "ATH",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-21 04:50",
+		"delay": -6,
+		"distance": 1487,
+		"origin": "ARN",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-02-27 15:30",
+		"delay": 63,
+		"distance": 1102,
+		"origin": "AMS",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-01-22 02:00",
+		"delay": -5,
+		"distance": 593,
+		"origin": "BER",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-14 10:50",
+		"delay": -3,
+		"distance": 593,
+		"origin": "FRA",
+		"destination": "BRQ"
+	},
+	{
+		"date": "2026-01-18 15:40",
+		"delay": 15,
+		"distance": 1815,
+		"origin": "ATH",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-01 15:00",
+		"delay": 29,
+		"distance": 1286,
+		"origin": "ARN",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-02-05 10:40",
+		"delay": 69,
+		"distance": 406,
+		"origin": "FRA",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-01-19 10:20",
+		"delay": 8,
+		"distance": 265,
+		"origin": "PRG",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-02-23 04:30",
+		"delay": 13,
+		"distance": 620,
+		"origin": "VIE",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-19 03:55",
+		"delay": -8,
+		"distance": 1390,
+		"origin": "ATH",
+		"destination": "KRK"
+	},
+	{
+		"date": "2026-03-11 14:50",
+		"delay": 38,
+		"distance": 299,
+		"origin": "FRA",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-08 00:35",
+		"delay": -3,
+		"distance": 1847,
+		"origin": "LIS",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-28 11:55",
+		"delay": 10,
+		"distance": 705,
+		"origin": "PRG",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-16 05:40",
+		"delay": 98,
+		"distance": 1223,
+		"origin": "FRA",
+		"destination": "ARN"
+	},
+	{
+		"date": "2026-03-15 03:15",
+		"delay": 65,
+		"distance": 800,
+		"origin": "FRA",
+		"destination": "KRK"
+	},
+	{
+		"date": "2026-03-15 21:50",
+		"delay": 17,
+		"distance": 679,
+		"origin": "CPH",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-08 16:10",
+		"delay": -1,
+		"distance": 1460,
+		"origin": "VIE",
+		"destination": "HEL"
+	},
+	{
+		"date": "2026-01-08 16:50",
+		"delay": 71,
+		"distance": 1223,
+		"origin": "ARN",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-28 13:05",
+		"delay": 76,
+		"distance": 431,
+		"origin": "FRA",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-02-23 15:15",
+		"delay": 28,
+		"distance": 299,
+		"origin": "FRA",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-19 01:20",
+		"delay": 44,
+		"distance": 1815,
+		"origin": "FRA",
+		"destination": "ATH"
+	},
+	{
+		"date": "2026-02-04 14:10",
+		"delay": 108,
+		"distance": 897,
+		"origin": "WAW",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-21 18:30",
+		"delay": -8,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-26 23:55",
+		"delay": 105,
+		"distance": 665,
+		"origin": "MUC",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-18 11:40",
+		"delay": 3,
+		"distance": 355,
+		"origin": "MUC",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-02-14 02:50",
+		"delay": 22,
+		"distance": 834,
+		"origin": "FRA",
+		"destination": "BUD"
+	},
+	{
+		"date": "2026-03-25 20:40",
+		"delay": 70,
+		"distance": 1538,
+		"origin": "FRA",
+		"destination": "HEL"
+	},
+	{
+		"date": "2026-03-26 23:35",
+		"delay": -6,
+		"distance": 897,
+		"origin": "FRA",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-01-23 15:05",
+		"delay": -2,
+		"distance": 620,
+		"origin": "FRA",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-03-10 22:50",
+		"delay": -7,
+		"distance": 2353,
+		"origin": "LIS",
+		"destination": "BTS"
+	},
+	{
+		"date": "2026-01-13 11:40",
+		"delay": -8,
+		"distance": 662,
+		"origin": "FRA",
+		"destination": "BTS"
+	},
+	{
+		"date": "2026-02-18 00:05",
+		"delay": -8,
+		"distance": 278,
+		"origin": "PRG",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-02-04 16:05",
+		"delay": 84,
+		"distance": 666,
+		"origin": "WAW",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-02-27 14:20",
+		"delay": 32,
+		"distance": 406,
+		"origin": "PRG",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-06 03:15",
+		"delay": 21,
+		"distance": 406,
+		"origin": "FRA",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-02-16 04:00",
+		"delay": -8,
+		"distance": 633,
+		"origin": "AMS",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-03-11 15:40",
+		"delay": 7,
+		"distance": 1460,
+		"origin": "HEL",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-03-30 14:40",
+		"delay": -8,
+		"distance": 800,
+		"origin": "KRK",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-19 11:35",
+		"delay": 39,
+		"distance": 299,
+		"origin": "FRA",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-02-18 02:15",
+		"delay": 83,
+		"distance": 402,
+		"origin": "BTS",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-02-27 03:10",
+		"delay": 18,
+		"distance": 521,
+		"origin": "BER",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-03-03 16:10",
+		"delay": 12,
+		"distance": 116,
+		"origin": "BRQ",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-02-05 18:15",
+		"delay": -3,
+		"distance": 463,
+		"origin": "BER",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-02-20 15:25",
+		"delay": 7,
+		"distance": 299,
+		"origin": "FRA",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-01 12:55",
+		"delay": -6,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-12 10:20",
+		"delay": 79,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-06 10:15",
+		"delay": 98,
+		"distance": 665,
+		"origin": "AMS",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-19 06:20",
+		"delay": 74,
+		"distance": 265,
+		"origin": "PRG",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-07 08:45",
+		"delay": 54,
+		"distance": 382,
+		"origin": "RIX",
+		"destination": "HEL"
+	},
+	{
+		"date": "2026-03-04 06:30",
+		"delay": 27,
+		"distance": 897,
+		"origin": "WAW",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-16 14:05",
+		"delay": 6,
+		"distance": 406,
+		"origin": "FRA",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-01-03 08:15",
+		"delay": -6,
+		"distance": 1575,
+		"origin": "HEL",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-02-16 04:20",
+		"delay": 4,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-16 06:05",
+		"delay": 7,
+		"distance": 278,
+		"origin": "VIE",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-02-09 07:00",
+		"delay": 98,
+		"distance": 1223,
+		"origin": "FRA",
+		"destination": "ARN"
+	},
+	{
+		"date": "2026-03-16 16:00",
+		"delay": -5,
+		"distance": 811,
+		"origin": "MUC",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-01-27 22:55",
+		"delay": 26,
+		"distance": 651,
+		"origin": "BTS",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-01-31 19:00",
+		"delay": 6,
+		"distance": 299,
+		"origin": "MUC",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-24 13:10",
+		"delay": -3,
+		"distance": 960,
+		"origin": "VIE",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-01 15:15",
+		"delay": 39,
+		"distance": 897,
+		"origin": "FRA",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-01-11 21:15",
+		"delay": 66,
+		"distance": 1277,
+		"origin": "ARN",
+		"destination": "BTS"
+	},
+	{
+		"date": "2026-03-21 22:05",
+		"delay": -7,
+		"distance": 463,
+		"origin": "MUC",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-01-18 21:45",
+		"delay": -7,
+		"distance": 355,
+		"origin": "MUC",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-01-07 14:05",
+		"delay": 77,
+		"distance": 897,
+		"origin": "WAW",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-03 00:35",
+		"delay": 41,
+		"distance": 1388,
+		"origin": "OSL",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-01-04 22:40",
+		"delay": -8,
+		"distance": 1017,
+		"origin": "BUD",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-01-31 01:50",
+		"delay": 10,
+		"distance": 960,
+		"origin": "AMS",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-02-09 10:30",
+		"delay": -5,
+		"distance": 549,
+		"origin": "VIE",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-03-22 21:45",
+		"delay": -6,
+		"distance": 1123,
+		"origin": "ATH",
+		"destination": "BUD"
+	},
+	{
+		"date": "2026-02-10 01:10",
+		"delay": 62,
+		"distance": 406,
+		"origin": "PRG",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-27 13:35",
+		"delay": 94,
+		"distance": 778,
+		"origin": "MUC",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-02-07 07:15",
+		"delay": 1,
+		"distance": 975,
+		"origin": "AMS",
+		"destination": "LJU"
+	},
+	{
+		"date": "2026-02-15 03:50",
+		"delay": -8,
+		"distance": 593,
+		"origin": "BRQ",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-03 22:10",
+		"delay": 7,
+		"distance": 1521,
+		"origin": "HEL",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-15 07:00",
+		"delay": -8,
+		"distance": 299,
+		"origin": "MUC",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-06 02:35",
+		"delay": 16,
+		"distance": 834,
+		"origin": "BUD",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-20 03:35",
+		"delay": 0,
+		"distance": 549,
+		"origin": "VIE",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-02-25 09:45",
+		"delay": 44,
+		"distance": 2594,
+		"origin": "LIS",
+		"destination": "KRK"
+	},
+	{
+		"date": "2026-01-18 05:10",
+		"delay": 52,
+		"distance": 1141,
+		"origin": "OSL",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-07 05:50",
+		"delay": 99,
+		"distance": 666,
+		"origin": "WAW",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-01-05 14:15",
+		"delay": -8,
+		"distance": 959,
+		"origin": "OSL",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-09 01:55",
+		"delay": 41,
+		"distance": 1317,
+		"origin": "OSL",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-27 23:10",
+		"delay": -7,
+		"distance": 2869,
+		"origin": "ATH",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-02-03 03:50",
+		"delay": 0,
+		"distance": 593,
+		"origin": "BER",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-10 04:25",
+		"delay": 13,
+		"distance": 1538,
+		"origin": "HEL",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-06 22:05",
+		"delay": 43,
+		"distance": 1102,
+		"origin": "AMS",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-02-08 11:00",
+		"delay": 34,
+		"distance": 1141,
+		"origin": "OSL",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-09 15:25",
+		"delay": 48,
+		"distance": 633,
+		"origin": "AMS",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-02-02 01:25",
+		"delay": -5,
+		"distance": 705,
+		"origin": "PRG",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-12 16:50",
+		"delay": 24,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-03 21:10",
+		"delay": 41,
+		"distance": 286,
+		"origin": "ZRH",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-10 02:25",
+		"delay": -7,
+		"distance": 662,
+		"origin": "FRA",
+		"destination": "BTS"
+	},
+	{
+		"date": "2026-01-19 02:00",
+		"delay": 8,
+		"distance": 705,
+		"origin": "AMS",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-01-16 12:25",
+		"delay": -7,
+		"distance": 992,
+		"origin": "PRG",
+		"destination": "RIX"
+	},
+	{
+		"date": "2026-02-19 18:55",
+		"delay": 55,
+		"distance": 620,
+		"origin": "VIE",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-02 05:20",
+		"delay": -6,
+		"distance": 299,
+		"origin": "FRA",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-03 08:30",
+		"delay": 89,
+		"distance": 779,
+		"origin": "CPH",
+		"destination": "KRK"
+	},
+	{
+		"date": "2026-02-14 21:10",
+		"delay": 110,
+		"distance": 665,
+		"origin": "MUC",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-07 09:00",
+		"delay": 18,
+		"distance": 406,
+		"origin": "FRA",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-02-02 08:05",
+		"delay": 15,
+		"distance": 770,
+		"origin": "CPH",
+		"destination": "BRQ"
+	},
+	{
+		"date": "2026-03-12 17:05",
+		"delay": 19,
+		"distance": 1388,
+		"origin": "VIE",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-02-26 06:50",
+		"delay": 100,
+		"distance": 2181,
+		"origin": "AMS",
+		"destination": "ATH"
+	},
+	{
+		"date": "2026-02-05 12:55",
+		"delay": 97,
+		"distance": 665,
+		"origin": "MUC",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-26 01:00",
+		"delay": 18,
+		"distance": 406,
+		"origin": "PRG",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-05 20:55",
+		"delay": 57,
+		"distance": 620,
+		"origin": "FRA",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-01-28 03:00",
+		"delay": 14,
+		"distance": 406,
+		"origin": "FRA",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-01-08 03:30",
+		"delay": 97,
+		"distance": 662,
+		"origin": "FRA",
+		"destination": "BTS"
+	},
+	{
+		"date": "2026-02-25 11:30",
+		"delay": 28,
+		"distance": 834,
+		"origin": "BUD",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-21 00:30",
+		"delay": 21,
+		"distance": 877,
+		"origin": "VIE",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-01-08 14:50",
+		"delay": 54,
+		"distance": 1333,
+		"origin": "RIX",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-15 11:10",
+		"delay": 58,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-17 23:40",
+		"delay": 24,
+		"distance": 1487,
+		"origin": "ZRH",
+		"destination": "ARN"
+	},
+	{
+		"date": "2026-03-19 21:15",
+		"delay": -5,
+		"distance": 1170,
+		"origin": "ARN",
+		"destination": "BRQ"
+	},
+	{
+		"date": "2026-01-25 17:15",
+		"delay": -5,
+		"distance": 800,
+		"origin": "KRK",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-09 21:10",
+		"delay": -6,
+		"distance": 800,
+		"origin": "KRK",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-09 10:05",
+		"delay": 90,
+		"distance": 366,
+		"origin": "CPH",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-01-09 13:30",
+		"delay": -7,
+		"distance": 679,
+		"origin": "CPH",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-24 09:15",
+		"delay": -8,
+		"distance": 406,
+		"origin": "PRG",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-27 13:00",
+		"delay": 70,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-31 09:55",
+		"delay": -6,
+		"distance": 296,
+		"origin": "KRK",
+		"destination": "BUD"
+	},
+	{
+		"date": "2026-02-05 14:40",
+		"delay": 9,
+		"distance": 355,
+		"origin": "MUC",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-01-03 02:35",
+		"delay": -1,
+		"distance": 355,
+		"origin": "MUC",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-01-04 07:00",
+		"delay": -6,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-10 14:05",
+		"delay": 67,
+		"distance": 355,
+		"origin": "MUC",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-03-07 20:20",
+		"delay": 19,
+		"distance": 1575,
+		"origin": "MUC",
+		"destination": "HEL"
+	},
+	{
+		"date": "2026-02-16 12:15",
+		"delay": 87,
+		"distance": 2094,
+		"origin": "LJU",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-03-07 16:35",
+		"delay": 9,
+		"distance": 1206,
+		"origin": "LJU",
+		"destination": "ATH"
+	},
+	{
+		"date": "2026-01-24 07:55",
+		"delay": 108,
+		"distance": 431,
+		"origin": "BER",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-01 05:00",
+		"delay": 1,
+		"distance": 1078,
+		"origin": "WAW",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-01-05 21:30",
+		"delay": 102,
+		"distance": 406,
+		"origin": "FRA",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-02-05 05:55",
+		"delay": -8,
+		"distance": 834,
+		"origin": "FRA",
+		"destination": "BUD"
+	},
+	{
+		"date": "2026-02-22 14:15",
+		"delay": 8,
+		"distance": 311,
+		"origin": "LJU",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-27 12:50",
+		"delay": -5,
+		"distance": 834,
+		"origin": "FRA",
+		"destination": "BUD"
+	},
+	{
+		"date": "2026-02-22 23:10",
+		"delay": -4,
+		"distance": 299,
+		"origin": "FRA",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-02-15 00:35",
+		"delay": 108,
+		"distance": 521,
+		"origin": "WAW",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-03-06 03:05",
+		"delay": -7,
+		"distance": 960,
+		"origin": "AMS",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-03-04 19:15",
+		"delay": 39,
+		"distance": 665,
+		"origin": "MUC",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-05 05:35",
+		"delay": 26,
+		"distance": 265,
+		"origin": "PRG",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-22 03:10",
+		"delay": -6,
+		"distance": 1425,
+		"origin": "OSL",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-01-23 21:10",
+		"delay": 46,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-11 07:00",
+		"delay": 97,
+		"distance": 959,
+		"origin": "AMS",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-02-07 18:10",
+		"delay": 10,
+		"distance": 1388,
+		"origin": "VIE",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-02-25 14:50",
+		"delay": 88,
+		"distance": 1141,
+		"origin": "OSL",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-20 00:25",
+		"delay": 21,
+		"distance": 1270,
+		"origin": "RIX",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-13 10:05",
+		"delay": 40,
+		"distance": 1984,
+		"origin": "LIS",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-07 08:15",
+		"delay": 10,
+		"distance": 620,
+		"origin": "FRA",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-02-02 23:20",
+		"delay": -8,
+		"distance": 960,
+		"origin": "AMS",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-03-05 12:10",
+		"delay": 24,
+		"distance": 521,
+		"origin": "VIE",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-01-15 15:25",
+		"delay": 52,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-07 02:35",
+		"delay": 15,
+		"distance": 811,
+		"origin": "MUC",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-01-02 14:50",
+		"delay": 42,
+		"distance": 1141,
+		"origin": "OSL",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-16 12:15",
+		"delay": 33,
+		"distance": 665,
+		"origin": "MUC",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-10 06:20",
+		"delay": 7,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-19 20:45",
+		"delay": 21,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-31 15:45",
+		"delay": 42,
+		"distance": 566,
+		"origin": "BUD",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-02-13 16:00",
+		"delay": 30,
+		"distance": 811,
+		"origin": "CPH",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-02-28 06:00",
+		"delay": 46,
+		"distance": 620,
+		"origin": "VIE",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-02 04:55",
+		"delay": -4,
+		"distance": 1270,
+		"origin": "RIX",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-13 16:15",
+		"delay": 52,
+		"distance": 311,
+		"origin": "MUC",
+		"destination": "LJU"
+	},
+	{
+		"date": "2026-03-10 06:55",
+		"delay": 43,
+		"distance": 406,
+		"origin": "PRG",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-05 17:00",
+		"delay": 9,
+		"distance": 264,
+		"origin": "VIE",
+		"destination": "LJU"
+	},
+	{
+		"date": "2026-03-09 17:35",
+		"delay": -1,
+		"distance": 778,
+		"origin": "MUC",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-02-23 08:20",
+		"delay": 53,
+		"distance": 679,
+		"origin": "FRA",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-01-11 07:50",
+		"delay": 14,
+		"distance": 811,
+		"origin": "MUC",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-03-09 11:15",
+		"delay": 8,
+		"distance": 620,
+		"origin": "FRA",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-02-09 07:30",
+		"delay": -7,
+		"distance": 1101,
+		"origin": "RIX",
+		"destination": "BUD"
+	},
+	{
+		"date": "2026-03-04 11:15",
+		"delay": 5,
+		"distance": 2999,
+		"origin": "ARN",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-01-11 03:50",
+		"delay": 40,
+		"distance": 1333,
+		"origin": "RIX",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-02 21:05",
+		"delay": -8,
+		"distance": 258,
+		"origin": "BER",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-01-04 14:20",
+		"delay": 82,
+		"distance": 1152,
+		"origin": "ARN",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-04 12:00",
+		"delay": 83,
+		"distance": 406,
+		"origin": "FRA",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-02-27 14:30",
+		"delay": 0,
+		"distance": 800,
+		"origin": "FRA",
+		"destination": "KRK"
+	},
+	{
+		"date": "2026-01-04 00:25",
+		"delay": -1,
+		"distance": 662,
+		"origin": "BTS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-30 23:55",
+		"delay": 16,
+		"distance": 431,
+		"origin": "FRA",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-01-07 18:25",
+		"delay": 68,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-17 10:50",
+		"delay": 16,
+		"distance": 1555,
+		"origin": "ATH",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-03-05 11:15",
+		"delay": 26,
+		"distance": 834,
+		"origin": "BUD",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-17 14:00",
+		"delay": 20,
+		"distance": 406,
+		"origin": "PRG",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-25 10:55",
+		"delay": -8,
+		"distance": 549,
+		"origin": "VIE",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-01-22 22:25",
+		"delay": 77,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-13 21:05",
+		"delay": 12,
+		"distance": 1102,
+		"origin": "WAW",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-04 19:15",
+		"delay": 22,
+		"distance": 463,
+		"origin": "MUC",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-02-27 02:25",
+		"delay": 9,
+		"distance": 265,
+		"origin": "MUC",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-03-24 04:05",
+		"delay": 65,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-18 04:25",
+		"delay": -8,
+		"distance": 1388,
+		"origin": "VIE",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-02-24 18:50",
+		"delay": -8,
+		"distance": 214,
+		"origin": "BUD",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-03-23 06:00",
+		"delay": 16,
+		"distance": 1073,
+		"origin": "AMS",
+		"destination": "KRK"
+	},
+	{
+		"date": "2026-02-12 16:30",
+		"delay": 0,
+		"distance": 406,
+		"origin": "PRG",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-05 02:20",
+		"delay": 53,
+		"distance": 959,
+		"origin": "OSL",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-31 01:20",
+		"delay": 79,
+		"distance": 897,
+		"origin": "WAW",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-13 06:30",
+		"delay": 110,
+		"distance": 463,
+		"origin": "BER",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-06 13:20",
+		"delay": 5,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-02 14:55",
+		"delay": 91,
+		"distance": 355,
+		"origin": "VIE",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-08 07:45",
+		"delay": 5,
+		"distance": 1270,
+		"origin": "FRA",
+		"destination": "RIX"
+	},
+	{
+		"date": "2026-01-21 12:20",
+		"delay": 38,
+		"distance": 1538,
+		"origin": "FRA",
+		"destination": "HEL"
+	},
+	{
+		"date": "2026-03-01 04:50",
+		"delay": 9,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-10 02:45",
+		"delay": 91,
+		"distance": 286,
+		"origin": "ZRH",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-15 08:40",
+		"delay": -7,
+		"distance": 705,
+		"origin": "AMS",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-03-30 08:05",
+		"delay": -7,
+		"distance": 620,
+		"origin": "FRA",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-02-08 12:35",
+		"delay": -3,
+		"distance": 705,
+		"origin": "PRG",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-27 08:45",
+		"delay": 2,
+		"distance": 834,
+		"origin": "FRA",
+		"destination": "BUD"
+	},
+	{
+		"date": "2026-02-16 19:35",
+		"delay": 10,
+		"distance": 261,
+		"origin": "MUC",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-03-24 00:55",
+		"delay": 2,
+		"distance": 996,
+		"origin": "AMS",
+		"destination": "BTS"
+	},
+	{
+		"date": "2026-02-17 22:15",
+		"delay": 19,
+		"distance": 666,
+		"origin": "WAW",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-01-26 16:10",
+		"delay": 9,
+		"distance": 1223,
+		"origin": "ARN",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-24 13:25",
+		"delay": 111,
+		"distance": 278,
+		"origin": "PRG",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-01-28 23:30",
+		"delay": 85,
+		"distance": 665,
+		"origin": "AMS",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-24 18:55",
+		"delay": 59,
+		"distance": 2999,
+		"origin": "LIS",
+		"destination": "ARN"
+	},
+	{
+		"date": "2026-01-30 07:55",
+		"delay": 30,
+		"distance": 1538,
+		"origin": "HEL",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-24 14:55",
+		"delay": -3,
+		"distance": 299,
+		"origin": "MUC",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-19 11:20",
+		"delay": -5,
+		"distance": 665,
+		"origin": "MUC",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-02 15:05",
+		"delay": -6,
+		"distance": 620,
+		"origin": "VIE",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-25 08:55",
+		"delay": -7,
+		"distance": 2181,
+		"origin": "ATH",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-07 11:20",
+		"delay": -6,
+		"distance": 547,
+		"origin": "ARN",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-03-19 21:25",
+		"delay": -1,
+		"distance": 406,
+		"origin": "FRA",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-02-19 04:20",
+		"delay": -7,
+		"distance": 431,
+		"origin": "BER",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-20 21:25",
+		"delay": -7,
+		"distance": 897,
+		"origin": "FRA",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-01-11 01:10",
+		"delay": 13,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-06 22:15",
+		"delay": 88,
+		"distance": 604,
+		"origin": "ZRH",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-20 04:00",
+		"delay": 91,
+		"distance": 1261,
+		"origin": "BTS",
+		"destination": "ATH"
+	},
+	{
+		"date": "2026-03-13 14:00",
+		"delay": 1,
+		"distance": 521,
+		"origin": "WAW",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-03-01 12:00",
+		"delay": 109,
+		"distance": 299,
+		"origin": "FRA",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-20 07:30",
+		"delay": 61,
+		"distance": 1874,
+		"origin": "LIS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-06 14:45",
+		"delay": -4,
+		"distance": 299,
+		"origin": "MUC",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-20 12:25",
+		"delay": 39,
+		"distance": 1639,
+		"origin": "ZRH",
+		"destination": "ATH"
+	},
+	{
+		"date": "2026-01-15 23:40",
+		"delay": -2,
+		"distance": 665,
+		"origin": "MUC",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-22 00:00",
+		"delay": 25,
+		"distance": 1099,
+		"origin": "VIE",
+		"destination": "RIX"
+	},
+	{
+		"date": "2026-01-17 17:10",
+		"delay": 109,
+		"distance": 422,
+		"origin": "BRQ",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-03-11 22:30",
+		"delay": 86,
+		"distance": 402,
+		"origin": "BTS",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-18 17:10",
+		"delay": 51,
+		"distance": 299,
+		"origin": "MUC",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-18 06:50",
+		"delay": -8,
+		"distance": 470,
+		"origin": "LJU",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-03-31 04:40",
+		"delay": 3,
+		"distance": 1320,
+		"origin": "PRG",
+		"destination": "HEL"
+	},
+	{
+		"date": "2026-02-06 20:25",
+		"delay": 5,
+		"distance": 389,
+		"origin": "LJU",
+		"destination": "BUD"
+	},
+	{
+		"date": "2026-01-28 07:00",
+		"delay": 106,
+		"distance": 2634,
+		"origin": "ATH",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-01-02 11:25",
+		"delay": 41,
+		"distance": 1223,
+		"origin": "ARN",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-01 19:50",
+		"delay": 48,
+		"distance": 258,
+		"origin": "BER",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-02-11 08:50",
+		"delay": 17,
+		"distance": 611,
+		"origin": "MUC",
+		"destination": "KRK"
+	},
+	{
+		"date": "2026-02-27 04:30",
+		"delay": 77,
+		"distance": 1538,
+		"origin": "FRA",
+		"destination": "HEL"
+	},
+	{
+		"date": "2026-03-08 12:50",
+		"delay": 18,
+		"distance": 662,
+		"origin": "BTS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-17 07:45",
+		"delay": 106,
+		"distance": 620,
+		"origin": "FRA",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-02-13 08:05",
+		"delay": 100,
+		"distance": 265,
+		"origin": "MUC",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-01-23 21:10",
+		"delay": 18,
+		"distance": 666,
+		"origin": "WAW",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-01-30 12:15",
+		"delay": 31,
+		"distance": 1270,
+		"origin": "FRA",
+		"destination": "RIX"
+	},
+	{
+		"date": "2026-02-07 13:40",
+		"delay": -8,
+		"distance": 355,
+		"origin": "VIE",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-02-24 14:25",
+		"delay": 10,
+		"distance": 2229,
+		"origin": "PRG",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-01-10 11:35",
+		"delay": -4,
+		"distance": 402,
+		"origin": "MUC",
+		"destination": "BTS"
+	},
+	{
+		"date": "2026-02-04 15:50",
+		"delay": 11,
+		"distance": 1017,
+		"origin": "BUD",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-03-19 06:50",
+		"delay": 31,
+		"distance": 679,
+		"origin": "CPH",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-03 08:10",
+		"delay": 56,
+		"distance": 800,
+		"origin": "FRA",
+		"destination": "KRK"
+	},
+	{
+		"date": "2026-01-29 01:35",
+		"delay": 17,
+		"distance": 286,
+		"origin": "ZRH",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-24 19:55",
+		"delay": 82,
+		"distance": 604,
+		"origin": "ZRH",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-23 18:55",
+		"delay": 94,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-02 04:40",
+		"delay": 103,
+		"distance": 299,
+		"origin": "FRA",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-08 18:55",
+		"delay": 34,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-15 01:30",
+		"delay": 68,
+		"distance": 705,
+		"origin": "PRG",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-13 18:05",
+		"delay": -7,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-19 06:45",
+		"delay": 2,
+		"distance": 511,
+		"origin": "ZRH",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-02-03 10:50",
+		"delay": 39,
+		"distance": 1223,
+		"origin": "ARN",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-16 04:20",
+		"delay": 68,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-13 13:20",
+		"delay": 2,
+		"distance": 897,
+		"origin": "WAW",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-25 23:00",
+		"delay": 24,
+		"distance": 406,
+		"origin": "FRA",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-03-31 11:25",
+		"delay": 3,
+		"distance": 299,
+		"origin": "FRA",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-24 00:30",
+		"delay": 43,
+		"distance": 406,
+		"origin": "PRG",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-15 03:45",
+		"delay": 29,
+		"distance": 813,
+		"origin": "WAW",
+		"destination": "LJU"
+	},
+	{
+		"date": "2026-01-18 21:35",
+		"delay": 15,
+		"distance": 909,
+		"origin": "AMS",
+		"destination": "BRQ"
+	},
+	{
+		"date": "2026-01-22 01:20",
+		"delay": 43,
+		"distance": 1169,
+		"origin": "BUD",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-26 12:10",
+		"delay": 8,
+		"distance": 516,
+		"origin": "OSL",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-02-15 19:25",
+		"delay": 22,
+		"distance": 1517,
+		"origin": "ATH",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-02-28 07:35",
+		"delay": 16,
+		"distance": 665,
+		"origin": "AMS",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-06 10:15",
+		"delay": 3,
+		"distance": 299,
+		"origin": "MUC",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-14 03:50",
+		"delay": 55,
+		"distance": 877,
+		"origin": "VIE",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-03-27 16:15",
+		"delay": 55,
+		"distance": 1538,
+		"origin": "HEL",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-03 22:10",
+		"delay": -8,
+		"distance": 662,
+		"origin": "BTS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-08 01:30",
+		"delay": 62,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-05 19:40",
+		"delay": 33,
+		"distance": 834,
+		"origin": "FRA",
+		"destination": "BUD"
+	},
+	{
+		"date": "2026-02-13 10:25",
+		"delay": 29,
+		"distance": 320,
+		"origin": "VIE",
+		"destination": "KRK"
+	},
+	{
+		"date": "2026-02-08 08:05",
+		"delay": 12,
+		"distance": 593,
+		"origin": "FRA",
+		"destination": "BRQ"
+	},
+	{
+		"date": "2026-02-21 05:50",
+		"delay": 88,
+		"distance": 471,
+		"origin": "PRG",
+		"destination": "BUD"
+	},
+	{
+		"date": "2026-01-05 18:45",
+		"delay": 22,
+		"distance": 1141,
+		"origin": "FRA",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-03-26 15:30",
+		"delay": 48,
+		"distance": 1102,
+		"origin": "AMS",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-01-13 01:50",
+		"delay": 98,
+		"distance": 2490,
+		"origin": "HEL",
+		"destination": "ATH"
+	},
+	{
+		"date": "2026-02-01 14:05",
+		"delay": 23,
+		"distance": 431,
+		"origin": "FRA",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-01-05 20:35",
+		"delay": 87,
+		"distance": 303,
+		"origin": "BTS",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-01-18 07:25",
+		"delay": 83,
+		"distance": 265,
+		"origin": "MUC",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-03-04 03:05",
+		"delay": -8,
+		"distance": 1317,
+		"origin": "MUC",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-03-10 05:40",
+		"delay": 2,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-05 20:35",
+		"delay": 81,
+		"distance": 834,
+		"origin": "FRA",
+		"destination": "BUD"
+	},
+	{
+		"date": "2026-01-06 04:10",
+		"delay": -7,
+		"distance": 2181,
+		"origin": "ATH",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-25 18:10",
+		"delay": 16,
+		"distance": 1270,
+		"origin": "FRA",
+		"destination": "RIX"
+	},
+	{
+		"date": "2026-01-03 07:55",
+		"delay": 20,
+		"distance": 604,
+		"origin": "AMS",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-03-09 23:35",
+		"delay": -7,
+		"distance": 1102,
+		"origin": "WAW",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-14 23:10",
+		"delay": -8,
+		"distance": 1141,
+		"origin": "OSL",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-08 08:50",
+		"delay": 108,
+		"distance": 382,
+		"origin": "HEL",
+		"destination": "RIX"
+	},
+	{
+		"date": "2026-02-21 20:30",
+		"delay": 21,
+		"distance": 1169,
+		"origin": "AMS",
+		"destination": "BUD"
+	},
+	{
+		"date": "2026-01-05 14:45",
+		"delay": -7,
+		"distance": 996,
+		"origin": "BTS",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-05 05:25",
+		"delay": -5,
+		"distance": 620,
+		"origin": "VIE",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-14 06:15",
+		"delay": 108,
+		"distance": 665,
+		"origin": "MUC",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-02 03:10",
+		"delay": -1,
+		"distance": 431,
+		"origin": "FRA",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-03-19 00:55",
+		"delay": -6,
+		"distance": 800,
+		"origin": "KRK",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-11 09:20",
+		"delay": -6,
+		"distance": 593,
+		"origin": "FRA",
+		"destination": "BRQ"
+	},
+	{
+		"date": "2026-01-19 16:20",
+		"delay": 81,
+		"distance": 800,
+		"origin": "FRA",
+		"destination": "KRK"
+	},
+	{
+		"date": "2026-01-10 13:35",
+		"delay": -6,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-02 07:10",
+		"delay": 112,
+		"distance": 1847,
+		"origin": "AMS",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-02-17 00:30",
+		"delay": 62,
+		"distance": 549,
+		"origin": "WAW",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-01-19 15:50",
+		"delay": 107,
+		"distance": 662,
+		"origin": "BTS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-31 19:30",
+		"delay": 0,
+		"distance": 214,
+		"origin": "VIE",
+		"destination": "BUD"
+	},
+	{
+		"date": "2026-01-11 05:35",
+		"delay": 35,
+		"distance": 1575,
+		"origin": "HEL",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-16 04:30",
+		"delay": 17,
+		"distance": 583,
+		"origin": "LJU",
+		"destination": "KRK"
+	},
+	{
+		"date": "2026-03-30 11:20",
+		"delay": -8,
+		"distance": 778,
+		"origin": "MUC",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-02-01 05:20",
+		"delay": -8,
+		"distance": 679,
+		"origin": "FRA",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-01-02 05:35",
+		"delay": 23,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-21 14:05",
+		"delay": -5,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-23 02:25",
+		"delay": -6,
+		"distance": 1223,
+		"origin": "FRA",
+		"destination": "ARN"
+	},
+	{
+		"date": "2026-03-17 14:35",
+		"delay": 23,
+		"distance": 800,
+		"origin": "FRA",
+		"destination": "KRK"
+	},
+	{
+		"date": "2026-03-15 12:25",
+		"delay": -8,
+		"distance": 811,
+		"origin": "MUC",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-03-05 01:20",
+		"delay": 17,
+		"distance": 431,
+		"origin": "BER",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-16 07:15",
+		"delay": -6,
+		"distance": 620,
+		"origin": "FRA",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-02-27 16:15",
+		"delay": 4,
+		"distance": 299,
+		"origin": "MUC",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-18 01:15",
+		"delay": 40,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-20 03:50",
+		"delay": 90,
+		"distance": 432,
+		"origin": "LJU",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-03-03 09:45",
+		"delay": 88,
+		"distance": 686,
+		"origin": "BER",
+		"destination": "BUD"
+	},
+	{
+		"date": "2026-01-15 18:40",
+		"delay": 61,
+		"distance": 265,
+		"origin": "MUC",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-03-29 00:05",
+		"delay": 18,
+		"distance": 299,
+		"origin": "MUC",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-14 14:35",
+		"delay": -3,
+		"distance": 299,
+		"origin": "FRA",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-04 00:25",
+		"delay": 57,
+		"distance": 620,
+		"origin": "FRA",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-02-06 09:25",
+		"delay": -4,
+		"distance": 679,
+		"origin": "CPH",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-05 07:45",
+		"delay": 22,
+		"distance": 679,
+		"origin": "FRA",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-01-27 01:00",
+		"delay": 106,
+		"distance": 608,
+		"origin": "FRA",
+		"destination": "LJU"
+	},
+	{
+		"date": "2026-01-18 07:45",
+		"delay": 0,
+		"distance": 593,
+		"origin": "BRQ",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-06 10:25",
+		"delay": -7,
+		"distance": 470,
+		"origin": "ZRH",
+		"destination": "LJU"
+	},
+	{
+		"date": "2026-02-06 03:00",
+		"delay": 91,
+		"distance": 431,
+		"origin": "FRA",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-02-26 18:10",
+		"delay": 9,
+		"distance": 630,
+		"origin": "ZRH",
+		"destination": "BRQ"
+	},
+	{
+		"date": "2026-01-13 12:25",
+		"delay": 37,
+		"distance": 665,
+		"origin": "MUC",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-19 13:10",
+		"delay": 1,
+		"distance": 665,
+		"origin": "MUC",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-28 10:20",
+		"delay": 18,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-09 10:40",
+		"delay": 76,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-06 10:40",
+		"delay": 27,
+		"distance": 1073,
+		"origin": "AMS",
+		"destination": "KRK"
+	},
+	{
+		"date": "2026-03-31 07:10",
+		"delay": 3,
+		"distance": 996,
+		"origin": "AMS",
+		"destination": "BTS"
+	},
+	{
+		"date": "2026-03-24 12:00",
+		"delay": 1,
+		"distance": 633,
+		"origin": "AMS",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-03-01 22:45",
+		"delay": 31,
+		"distance": 431,
+		"origin": "FRA",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-03-10 15:20",
+		"delay": 75,
+		"distance": 1815,
+		"origin": "FRA",
+		"destination": "ATH"
+	},
+	{
+		"date": "2026-03-04 08:25",
+		"delay": 69,
+		"distance": 299,
+		"origin": "FRA",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-30 16:50",
+		"delay": 110,
+		"distance": 593,
+		"origin": "FRA",
+		"destination": "BRQ"
+	},
+	{
+		"date": "2026-02-25 12:05",
+		"delay": -7,
+		"distance": 1569,
+		"origin": "OSL",
+		"destination": "LJU"
+	},
+	{
+		"date": "2026-02-16 19:35",
+		"delay": 27,
+		"distance": 1278,
+		"origin": "BRQ",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-02-17 14:10",
+		"delay": 23,
+		"distance": 265,
+		"origin": "PRG",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-19 08:15",
+		"delay": -2,
+		"distance": 261,
+		"origin": "MUC",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-02-19 17:35",
+		"delay": 8,
+		"distance": 311,
+		"origin": "LJU",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-22 11:05",
+		"delay": 96,
+		"distance": 521,
+		"origin": "VIE",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-03-21 00:10",
+		"delay": 67,
+		"distance": 2181,
+		"origin": "AMS",
+		"destination": "ATH"
+	},
+	{
+		"date": "2026-02-06 06:25",
+		"delay": 2,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-03 04:30",
+		"delay": 101,
+		"distance": 299,
+		"origin": "MUC",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-14 13:25",
+		"delay": 28,
+		"distance": 2305,
+		"origin": "LIS",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-02-02 18:05",
+		"delay": 63,
+		"distance": 975,
+		"origin": "LJU",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-01 02:55",
+		"delay": 30,
+		"distance": 320,
+		"origin": "KRK",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-03-15 09:40",
+		"delay": 39,
+		"distance": 1521,
+		"origin": "HEL",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-03 20:45",
+		"delay": 74,
+		"distance": 1317,
+		"origin": "OSL",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-09 07:40",
+		"delay": 95,
+		"distance": 705,
+		"origin": "AMS",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-03-10 15:35",
+		"delay": 34,
+		"distance": 299,
+		"origin": "FRA",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-02-11 00:25",
+		"delay": 52,
+		"distance": 960,
+		"origin": "VIE",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-27 10:20",
+		"delay": 4,
+		"distance": 549,
+		"origin": "VIE",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-03-12 18:30",
+		"delay": 65,
+		"distance": 1555,
+		"origin": "PRG",
+		"destination": "ATH"
+	},
+	{
+		"date": "2026-01-24 23:50",
+		"delay": 112,
+		"distance": 370,
+		"origin": "MUC",
+		"destination": "BRQ"
+	},
+	{
+		"date": "2026-03-16 15:25",
+		"delay": 53,
+		"distance": 1223,
+		"origin": "ARN",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-12 07:15",
+		"delay": 3,
+		"distance": 2181,
+		"origin": "ATH",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-02 04:30",
+		"delay": 32,
+		"distance": 278,
+		"origin": "VIE",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-02-16 09:20",
+		"delay": 84,
+		"distance": 299,
+		"origin": "FRA",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-02 21:55",
+		"delay": 7,
+		"distance": 406,
+		"origin": "FRA",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-03-27 23:35",
+		"delay": 110,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-15 09:15",
+		"delay": 55,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-23 02:45",
+		"delay": 0,
+		"distance": 620,
+		"origin": "VIE",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-15 01:00",
+		"delay": 27,
+		"distance": 705,
+		"origin": "AMS",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-03-16 02:00",
+		"delay": 56,
+		"distance": 406,
+		"origin": "PRG",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-16 23:20",
+		"delay": 11,
+		"distance": 116,
+		"origin": "BRQ",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-01-19 23:30",
+		"delay": -2,
+		"distance": 355,
+		"origin": "VIE",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-14 19:15",
+		"delay": 28,
+		"distance": 320,
+		"origin": "KRK",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-03-10 11:10",
+		"delay": 65,
+		"distance": 1874,
+		"origin": "FRA",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-02-11 03:30",
+		"delay": 77,
+		"distance": 2229,
+		"origin": "LIS",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-01-09 19:10",
+		"delay": 19,
+		"distance": 540,
+		"origin": "WAW",
+		"destination": "BUD"
+	},
+	{
+		"date": "2026-03-11 08:10",
+		"delay": -8,
+		"distance": 116,
+		"origin": "VIE",
+		"destination": "BRQ"
+	},
+	{
+		"date": "2026-02-09 22:40",
+		"delay": 90,
+		"distance": 1569,
+		"origin": "LJU",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-03-19 14:45",
+		"delay": 15,
+		"distance": 1460,
+		"origin": "VIE",
+		"destination": "HEL"
+	},
+	{
+		"date": "2026-02-20 10:35",
+		"delay": -6,
+		"distance": 278,
+		"origin": "VIE",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-01-14 04:45",
+		"delay": -1,
+		"distance": 1223,
+		"origin": "ARN",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-22 12:55",
+		"delay": 16,
+		"distance": 299,
+		"origin": "MUC",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-12 07:35",
+		"delay": -8,
+		"distance": 770,
+		"origin": "BRQ",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-03-30 12:40",
+		"delay": 15,
+		"distance": 604,
+		"origin": "AMS",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-01-10 16:20",
+		"delay": 54,
+		"distance": 406,
+		"origin": "PRG",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-01 02:35",
+		"delay": 83,
+		"distance": 48,
+		"origin": "VIE",
+		"destination": "BTS"
+	},
+	{
+		"date": "2026-02-16 00:10",
+		"delay": 30,
+		"distance": 1521,
+		"origin": "HEL",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-08 17:35",
+		"delay": 67,
+		"distance": 2094,
+		"origin": "LJU",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-03-18 03:45",
+		"delay": 68,
+		"distance": 299,
+		"origin": "FRA",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-02-11 13:25",
+		"delay": 91,
+		"distance": 679,
+		"origin": "CPH",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-07 22:00",
+		"delay": 10,
+		"distance": 877,
+		"origin": "VIE",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-01-07 00:50",
+		"delay": 6,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-20 19:15",
+		"delay": -6,
+		"distance": 265,
+		"origin": "MUC",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-03-01 00:30",
+		"delay": 5,
+		"distance": 2634,
+		"origin": "ATH",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-02-13 09:20",
+		"delay": 60,
+		"distance": 679,
+		"origin": "FRA",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-02-23 01:40",
+		"delay": 102,
+		"distance": 406,
+		"origin": "FRA",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-01-07 14:55",
+		"delay": 20,
+		"distance": 1099,
+		"origin": "VIE",
+		"destination": "RIX"
+	},
+	{
+		"date": "2026-02-01 16:40",
+		"delay": 50,
+		"distance": 1538,
+		"origin": "HEL",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-26 03:15",
+		"delay": 6,
+		"distance": 2472,
+		"origin": "CPH",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-02-02 08:15",
+		"delay": 96,
+		"distance": 662,
+		"origin": "BTS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-28 10:00",
+		"delay": -2,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-11 13:20",
+		"delay": 93,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-12 21:50",
+		"delay": 61,
+		"distance": 829,
+		"origin": "RIX",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-02-01 06:10",
+		"delay": -8,
+		"distance": 471,
+		"origin": "PRG",
+		"destination": "BUD"
+	},
+	{
+		"date": "2026-01-24 14:50",
+		"delay": -6,
+		"distance": 1815,
+		"origin": "ATH",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-01 08:45",
+		"delay": -5,
+		"distance": 897,
+		"origin": "FRA",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-02-10 18:05",
+		"delay": -8,
+		"distance": 611,
+		"origin": "KRK",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-02-09 12:25",
+		"delay": 51,
+		"distance": 1270,
+		"origin": "FRA",
+		"destination": "RIX"
+	},
+	{
+		"date": "2026-03-21 09:25",
+		"delay": 88,
+		"distance": 665,
+		"origin": "AMS",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-22 15:15",
+		"delay": -5,
+		"distance": 1847,
+		"origin": "LIS",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-19 13:25",
+		"delay": 23,
+		"distance": 620,
+		"origin": "VIE",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-21 02:45",
+		"delay": 13,
+		"distance": 463,
+		"origin": "BER",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-21 05:20",
+		"delay": 23,
+		"distance": 603,
+		"origin": "VIE",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-01-31 05:55",
+		"delay": 109,
+		"distance": 1141,
+		"origin": "FRA",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-03-08 12:35",
+		"delay": -7,
+		"distance": 620,
+		"origin": "FRA",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-03-17 03:15",
+		"delay": 100,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-27 14:25",
+		"delay": -1,
+		"distance": 300,
+		"origin": "BTS",
+		"destination": "LJU"
+	},
+	{
+		"date": "2026-01-21 02:15",
+		"delay": 107,
+		"distance": 662,
+		"origin": "FRA",
+		"destination": "BTS"
+	},
+	{
+		"date": "2026-01-23 18:15",
+		"delay": 26,
+		"distance": 992,
+		"origin": "RIX",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-01-22 07:05",
+		"delay": 37,
+		"distance": 1141,
+		"origin": "FRA",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-01-15 11:40",
+		"delay": 97,
+		"distance": 897,
+		"origin": "WAW",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-07 17:00",
+		"delay": -8,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-11 00:10",
+		"delay": 17,
+		"distance": 204,
+		"origin": "PRG",
+		"destination": "BRQ"
+	},
+	{
+		"date": "2026-03-11 18:50",
+		"delay": 33,
+		"distance": 406,
+		"origin": "FRA",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-01-03 12:40",
+		"delay": 21,
+		"distance": 604,
+		"origin": "AMS",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-02-02 16:00",
+		"delay": -6,
+		"distance": 834,
+		"origin": "BUD",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-24 01:40",
+		"delay": 24,
+		"distance": 800,
+		"origin": "KRK",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-14 05:10",
+		"delay": 18,
+		"distance": 633,
+		"origin": "AMS",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-03-17 13:40",
+		"delay": 4,
+		"distance": 603,
+		"origin": "VIE",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-03-26 04:20",
+		"delay": -8,
+		"distance": 355,
+		"origin": "VIE",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-02-25 02:10",
+		"delay": 66,
+		"distance": 1317,
+		"origin": "MUC",
+		"destination": "ARN"
+	},
+	{
+		"date": "2026-01-15 11:30",
+		"delay": 1,
+		"distance": 286,
+		"origin": "ZRH",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-26 04:35",
+		"delay": 0,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-25 14:25",
+		"delay": 11,
+		"distance": 1071,
+		"origin": "KRK",
+		"destination": "ARN"
+	},
+	{
+		"date": "2026-01-13 09:05",
+		"delay": 20,
+		"distance": 1278,
+		"origin": "VIE",
+		"destination": "ATH"
+	},
+	{
+		"date": "2026-01-11 03:55",
+		"delay": 109,
+		"distance": 1152,
+		"origin": "AMS",
+		"destination": "ARN"
+	},
+	{
+		"date": "2026-02-17 17:10",
+		"delay": -7,
+		"distance": 283,
+		"origin": "KRK",
+		"destination": "BTS"
+	},
+	{
+		"date": "2026-01-03 13:05",
+		"delay": 97,
+		"distance": 1071,
+		"origin": "KRK",
+		"destination": "ARN"
+	},
+	{
+		"date": "2026-02-12 13:05",
+		"delay": 35,
+		"distance": 1847,
+		"origin": "AMS",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-01-14 16:40",
+		"delay": -8,
+		"distance": 1874,
+		"origin": "FRA",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-01-08 07:55",
+		"delay": -7,
+		"distance": 2229,
+		"origin": "LIS",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-02-14 00:40",
+		"delay": -3,
+		"distance": 679,
+		"origin": "CPH",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-15 15:10",
+		"delay": 12,
+		"distance": 355,
+		"origin": "VIE",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-15 11:00",
+		"delay": -8,
+		"distance": 1487,
+		"origin": "ZRH",
+		"destination": "ARN"
+	},
+	{
+		"date": "2026-02-19 04:50",
+		"delay": 58,
+		"distance": 1278,
+		"origin": "ATH",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-02-05 13:45",
+		"delay": -5,
+		"distance": 939,
+		"origin": "HEL",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-02-06 05:10",
+		"delay": -7,
+		"distance": 1333,
+		"origin": "RIX",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-14 21:45",
+		"delay": -7,
+		"distance": 811,
+		"origin": "MUC",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-02-12 14:35",
+		"delay": -8,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-09 08:35",
+		"delay": 33,
+		"distance": 665,
+		"origin": "AMS",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-27 13:25",
+		"delay": -4,
+		"distance": 422,
+		"origin": "BRQ",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-01-24 17:05",
+		"delay": 35,
+		"distance": 623,
+		"origin": "CPH",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-01-15 01:45",
+		"delay": -3,
+		"distance": 1874,
+		"origin": "FRA",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-02-26 07:35",
+		"delay": 71,
+		"distance": 540,
+		"origin": "BUD",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-01-27 20:40",
+		"delay": 0,
+		"distance": 299,
+		"origin": "MUC",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-04 18:25",
+		"delay": 32,
+		"distance": 2472,
+		"origin": "LIS",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-01-07 10:15",
+		"delay": 14,
+		"distance": 665,
+		"origin": "MUC",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-26 08:55",
+		"delay": -5,
+		"distance": 608,
+		"origin": "LJU",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-12 19:25",
+		"delay": 13,
+		"distance": 705,
+		"origin": "AMS",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-03-30 03:40",
+		"delay": 102,
+		"distance": 214,
+		"origin": "VIE",
+		"destination": "BUD"
+	},
+	{
+		"date": "2026-02-07 07:25",
+		"delay": 56,
+		"distance": 2229,
+		"origin": "PRG",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-03-23 10:45",
+		"delay": 3,
+		"distance": 877,
+		"origin": "VIE",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-02-23 09:05",
+		"delay": 64,
+		"distance": 834,
+		"origin": "FRA",
+		"destination": "BUD"
+	},
+	{
+		"date": "2026-03-28 02:55",
+		"delay": 72,
+		"distance": 1152,
+		"origin": "AMS",
+		"destination": "ARN"
+	},
+	{
+		"date": "2026-02-02 18:50",
+		"delay": 5,
+		"distance": 355,
+		"origin": "MUC",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-01-19 05:05",
+		"delay": 5,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-03 19:30",
+		"delay": -8,
+		"distance": 665,
+		"origin": "MUC",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-15 17:20",
+		"delay": 5,
+		"distance": 583,
+		"origin": "KRK",
+		"destination": "LJU"
+	},
+	{
+		"date": "2026-01-05 16:50",
+		"delay": -6,
+		"distance": 834,
+		"origin": "BUD",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-04 00:15",
+		"delay": 86,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-01 10:25",
+		"delay": -6,
+		"distance": 286,
+		"origin": "FRA",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-02-22 19:55",
+		"delay": 95,
+		"distance": 1278,
+		"origin": "VIE",
+		"destination": "ATH"
+	},
+	{
+		"date": "2026-03-28 14:55",
+		"delay": 78,
+		"distance": 834,
+		"origin": "BUD",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-01 04:25",
+		"delay": -7,
+		"distance": 1724,
+		"origin": "LIS",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-02-14 03:30",
+		"delay": 13,
+		"distance": 897,
+		"origin": "FRA",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-01-30 06:50",
+		"delay": 79,
+		"distance": 355,
+		"origin": "VIE",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-09 11:25",
+		"delay": -7,
+		"distance": 299,
+		"origin": "MUC",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-13 02:05",
+		"delay": 70,
+		"distance": 1255,
+		"origin": "RIX",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-29 10:25",
+		"delay": -6,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-08 19:20",
+		"delay": 49,
+		"distance": 620,
+		"origin": "FRA",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-03-18 22:20",
+		"delay": 8,
+		"distance": 471,
+		"origin": "PRG",
+		"destination": "BUD"
+	},
+	{
+		"date": "2026-01-12 07:00",
+		"delay": -6,
+		"distance": 665,
+		"origin": "MUC",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-21 17:25",
+		"delay": -8,
+		"distance": 1169,
+		"origin": "AMS",
+		"destination": "BUD"
+	},
+	{
+		"date": "2026-01-08 08:20",
+		"delay": 1,
+		"distance": 593,
+		"origin": "AMS",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-02-21 18:30",
+		"delay": -5,
+		"distance": 286,
+		"origin": "FRA",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-01-02 21:35",
+		"delay": 6,
+		"distance": 811,
+		"origin": "MUC",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-02-08 19:15",
+		"delay": 25,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-08 16:25",
+		"delay": 56,
+		"distance": 1317,
+		"origin": "MUC",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-01-27 12:10",
+		"delay": 43,
+		"distance": 431,
+		"origin": "FRA",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-01-16 06:55",
+		"delay": 2,
+		"distance": 811,
+		"origin": "MUC",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-03-23 06:40",
+		"delay": -7,
+		"distance": 299,
+		"origin": "MUC",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-07 04:40",
+		"delay": 52,
+		"distance": 265,
+		"origin": "MUC",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-01-28 10:10",
+		"delay": 13,
+		"distance": 909,
+		"origin": "AMS",
+		"destination": "BRQ"
+	},
+	{
+		"date": "2026-02-26 19:35",
+		"delay": 27,
+		"distance": 1102,
+		"origin": "AMS",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-03-24 05:10",
+		"delay": 54,
+		"distance": 549,
+		"origin": "VIE",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-03-29 13:05",
+		"delay": 12,
+		"distance": 1815,
+		"origin": "ATH",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-12 19:25",
+		"delay": -5,
+		"distance": 431,
+		"origin": "FRA",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-02-14 22:50",
+		"delay": -5,
+		"distance": 269,
+		"origin": "BUD",
+		"destination": "BRQ"
+	},
+	{
+		"date": "2026-03-08 01:55",
+		"delay": 103,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-29 11:20",
+		"delay": 14,
+		"distance": 593,
+		"origin": "BER",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-07 15:10",
+		"delay": 33,
+		"distance": 633,
+		"origin": "CPH",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-12 11:25",
+		"delay": 59,
+		"distance": 355,
+		"origin": "VIE",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-16 13:30",
+		"delay": -8,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-31 15:40",
+		"delay": 86,
+		"distance": 402,
+		"origin": "MUC",
+		"destination": "BTS"
+	},
+	{
+		"date": "2026-03-13 07:55",
+		"delay": 11,
+		"distance": 2304,
+		"origin": "LIS",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-01-06 01:00",
+		"delay": 67,
+		"distance": 299,
+		"origin": "MUC",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-01 06:05",
+		"delay": -1,
+		"distance": 666,
+		"origin": "WAW",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-01-15 02:10",
+		"delay": 69,
+		"distance": 258,
+		"origin": "PRG",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-01-07 03:30",
+		"delay": -3,
+		"distance": 549,
+		"origin": "WAW",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-02-22 20:25",
+		"delay": 89,
+		"distance": 800,
+		"origin": "FRA",
+		"destination": "KRK"
+	},
+	{
+		"date": "2026-02-22 01:35",
+		"delay": 16,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-17 07:05",
+		"delay": -7,
+		"distance": 422,
+		"origin": "BRQ",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-01-06 04:40",
+		"delay": 10,
+		"distance": 633,
+		"origin": "AMS",
+		"destination": "CPH"
+	},
+	{
+		"date": "2026-02-10 18:10",
+		"delay": 77,
+		"distance": 763,
+		"origin": "OSL",
+		"destination": "HEL"
+	},
+	{
+		"date": "2026-01-06 20:25",
+		"delay": 4,
+		"distance": 975,
+		"origin": "LJU",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-21 11:55",
+		"delay": 15,
+		"distance": 665,
+		"origin": "AMS",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-02 14:20",
+		"delay": -4,
+		"distance": 299,
+		"origin": "MUC",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-06 09:35",
+		"delay": 41,
+		"distance": 604,
+		"origin": "AMS",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-03-24 12:30",
+		"delay": 11,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-03 18:35",
+		"delay": -3,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-19 14:15",
+		"delay": 54,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-20 07:45",
+		"delay": 34,
+		"distance": 2305,
+		"origin": "LIS",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-01-12 04:30",
+		"delay": -4,
+		"distance": 620,
+		"origin": "FRA",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-02-27 10:50",
+		"delay": 60,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-10 21:05",
+		"delay": -4,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-27 10:20",
+		"delay": 83,
+		"distance": 665,
+		"origin": "AMS",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-28 04:25",
+		"delay": 67,
+		"distance": 1538,
+		"origin": "HEL",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-28 20:30",
+		"delay": 45,
+		"distance": 398,
+		"origin": "HEL",
+		"destination": "ARN"
+	},
+	{
+		"date": "2026-02-28 16:00",
+		"delay": 19,
+		"distance": 620,
+		"origin": "FRA",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-01-14 08:05",
+		"delay": -7,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-31 20:30",
+		"delay": 67,
+		"distance": 1479,
+		"origin": "BUD",
+		"destination": "HEL"
+	},
+	{
+		"date": "2026-01-11 08:05",
+		"delay": 32,
+		"distance": 800,
+		"origin": "FRA",
+		"destination": "KRK"
+	},
+	{
+		"date": "2026-03-31 21:35",
+		"delay": 16,
+		"distance": 620,
+		"origin": "VIE",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-18 00:15",
+		"delay": 27,
+		"distance": 665,
+		"origin": "AMS",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-02-18 11:45",
+		"delay": 60,
+		"distance": 834,
+		"origin": "FRA",
+		"destination": "BUD"
+	},
+	{
+		"date": "2026-01-21 04:40",
+		"delay": -2,
+		"distance": 975,
+		"origin": "LJU",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-23 16:25",
+		"delay": 39,
+		"distance": 705,
+		"origin": "AMS",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-01-30 06:15",
+		"delay": 36,
+		"distance": 620,
+		"origin": "FRA",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-01-14 23:00",
+		"delay": 17,
+		"distance": 620,
+		"origin": "VIE",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-31 23:55",
+		"delay": -5,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-02 03:05",
+		"delay": 43,
+		"distance": 286,
+		"origin": "ZRH",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-25 18:20",
+		"delay": -6,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-17 07:40",
+		"delay": 48,
+		"distance": 367,
+		"origin": "AMS",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-02-24 15:10",
+		"delay": 83,
+		"distance": 296,
+		"origin": "BUD",
+		"destination": "KRK"
+	},
+	{
+		"date": "2026-02-12 09:10",
+		"delay": 4,
+		"distance": 705,
+		"origin": "AMS",
+		"destination": "PRG"
+	},
+	{
+		"date": "2026-03-22 08:50",
+		"delay": 112,
+		"distance": 1874,
+		"origin": "FRA",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-01-12 16:20",
+		"delay": 14,
+		"distance": 406,
+		"origin": "PRG",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-14 08:25",
+		"delay": -5,
+		"distance": 620,
+		"origin": "VIE",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-16 17:45",
+		"delay": 78,
+		"distance": 620,
+		"origin": "FRA",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-01-07 18:50",
+		"delay": -8,
+		"distance": 960,
+		"origin": "AMS",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-01-24 23:50",
+		"delay": 41,
+		"distance": 1141,
+		"origin": "OSL",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-22 20:20",
+		"delay": 6,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-02-05 04:20",
+		"delay": 0,
+		"distance": 1333,
+		"origin": "RIX",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-15 13:30",
+		"delay": 9,
+		"distance": 406,
+		"origin": "PRG",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-06 16:00",
+		"delay": 33,
+		"distance": 299,
+		"origin": "FRA",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-02-22 00:40",
+		"delay": -8,
+		"distance": 662,
+		"origin": "FRA",
+		"destination": "BTS"
+	},
+	{
+		"date": "2026-01-02 01:25",
+		"delay": -7,
+		"distance": 299,
+		"origin": "MUC",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-20 19:35",
+		"delay": 13,
+		"distance": 778,
+		"origin": "MUC",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-02-19 07:35",
+		"delay": 52,
+		"distance": 897,
+		"origin": "WAW",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-23 21:55",
+		"delay": 28,
+		"distance": 2304,
+		"origin": "LIS",
+		"destination": "BER"
+	},
+	{
+		"date": "2026-01-28 13:25",
+		"delay": -2,
+		"distance": 897,
+		"origin": "FRA",
+		"destination": "WAW"
+	},
+	{
+		"date": "2026-03-12 20:15",
+		"delay": 34,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-20 16:55",
+		"delay": 21,
+		"distance": 960,
+		"origin": "AMS",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-01-28 02:10",
+		"delay": -5,
+		"distance": 679,
+		"origin": "CPH",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-21 11:15",
+		"delay": 96,
+		"distance": 665,
+		"origin": "MUC",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-23 12:20",
+		"delay": 8,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-15 20:50",
+		"delay": -7,
+		"distance": 651,
+		"origin": "BER",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-01-23 06:45",
+		"delay": 98,
+		"distance": 1032,
+		"origin": "WAW",
+		"destination": "ZRH"
+	},
+	{
+		"date": "2026-03-10 22:05",
+		"delay": -6,
+		"distance": 431,
+		"origin": "BER",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-01-26 02:20",
+		"delay": -8,
+		"distance": 367,
+		"origin": "FRA",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-31 05:55",
+		"delay": -1,
+		"distance": 470,
+		"origin": "ZRH",
+		"destination": "LJU"
+	},
+	{
+		"date": "2026-01-05 09:20",
+		"delay": 17,
+		"distance": 1984,
+		"origin": "MUC",
+		"destination": "LIS"
+	},
+	{
+		"date": "2026-03-12 20:35",
+		"delay": -1,
+		"distance": 620,
+		"origin": "VIE",
+		"destination": "FRA"
+	},
+	{
+		"date": "2026-03-14 15:15",
+		"delay": -2,
+		"distance": 665,
+		"origin": "AMS",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-28 23:55",
+		"delay": 1,
+		"distance": 1141,
+		"origin": "FRA",
+		"destination": "OSL"
+	},
+	{
+		"date": "2026-02-07 19:05",
+		"delay": 60,
+		"distance": 1460,
+		"origin": "VIE",
+		"destination": "HEL"
+	},
+	{
+		"date": "2026-02-07 04:00",
+		"delay": 13,
+		"distance": 1073,
+		"origin": "KRK",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-01-09 21:20",
+		"delay": 13,
+		"distance": 299,
+		"origin": "FRA",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-03-11 06:10",
+		"delay": 18,
+		"distance": 603,
+		"origin": "ZRH",
+		"destination": "VIE"
+	},
+	{
+		"date": "2026-02-09 16:10",
+		"delay": -7,
+		"distance": 566,
+		"origin": "BUD",
+		"destination": "MUC"
+	},
+	{
+		"date": "2026-01-30 19:05",
+		"delay": 56,
+		"distance": 593,
+		"origin": "BER",
+		"destination": "AMS"
+	},
+	{
+		"date": "2026-03-12 11:20",
+		"delay": 61,
+		"distance": 3137,
+		"origin": "RIX",
+		"destination": "LIS"
+	}
+]

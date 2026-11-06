@@ -1,0 +1,10 @@
+{
+	"visitors": { "aggregate": "sum" },
+	"signups": { "aggregate": "sum" },
+	"$": {
+		"groupBy": "date",
+		"chart": "line",
+		"measure": "visitors",
+		"split": "channel"
+	}
+}

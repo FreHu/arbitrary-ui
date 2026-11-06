@@ -1,0 +1,25 @@
+import { describe, expect, it } from 'vitest';
+import { swatch, themeOf } from './index';
+
+describe('themes', () => {
+	it('are named by their first comment, or else by their file', () => {
+		expect(
+			themeOf('x', 'paper.theme.css', '/* Paper: warm paper and ink. */\n& {}')
+		).toMatchObject({ name: 'Paper', description: 'warm paper and ink.' });
+		expect(themeOf('x', 'ocean-blue.theme.css', '& {}')).toMatchObject({
+			name: 'Ocean blue',
+			description: undefined
+		});
+	});
+	it('show by their surface, accent and first chart colour, the default where unset', () => {
+		expect(
+			swatch('& { --color-neutral-50: #fbf8f1; --cat-1: #a54b22; }')
+		).toEqual(['#fbf8f1', '#0284c7', '#a54b22']);
+		// The light version: the first value wins over a dark one later in the file.
+		expect(
+			swatch(
+				'& { --color-accent-600: #111; } :root[data-theme=dark] & { --color-accent-600: #eee; }'
+			)[1]
+		).toBe('#111');
+	});
+});

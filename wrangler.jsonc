@@ -1,0 +1,8 @@
+// Cloudflare Pages: the built site as static files, no Worker code. `npm run deploy` builds and
+// uploads. Pages serves index.html for every path (there is no 404.html) and applies
+// apps/web/build/_headers. A subdomain of a domain whose DNS lives elsewhere attaches with a CNAME
+// to the pages.dev name. At the repo's root: Pages' Git builds look for it here.
+{
+	"name": "arbitrary-ui",
+	"pages_build_output_dir": "./apps/web/build"
+}

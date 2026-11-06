@@ -1,0 +1,84 @@
+# arbitrary-ui
+
+Paste or open any JSON, JSONC or YAML and get a readable page: tables, formatted values, charts, graphs, comparisons. What it does for its users is in [README.md](README.md); hints, schema, labels, CSS hooks and themes in [docs/customizing.md](docs/customizing.md), running and building in [docs/development.md](docs/development.md). Keep them in step: a new feature gets a bullet in the README, a hint option or CSS hook a line in customizing.md.
+
+## Ground rules
+
+- **Local-first.** No backend, no network calls with the user's data. The CSP in `apps/web/src/csp.ts` enforces it (`connect-src` is self, data URIs and blobs; `csp.spec.ts` fails on any remote source). Opening a file fetches nothing either: an image link shows as a link (`img-src` is self, data and blobs), an audio link loads only when played; images inside the data (base64, data URIs) show, and so do sounds and images the data names by a path within its opened folder (`localPath`, read through the viewer's `localFile` as `blob:` URLs). Hints and CSS live beside the data file (`orders.hints.json`, `orders.css`; see `packages/core/src/input/sidecar.ts`). Chromium only (File System Access API).
+- **Generalize from standards and real data, not from one sample.** Detection that fits one file someone happened to paste is overfitting: look for the convention (file format specs, field-name conventions, real files from public repos) and test against several files.
+- **UI tests are vitest browser specs** (`*.svelte.spec.ts`) that render `Preview`/`TableView` through the helpers in `packages/viewer/src/render/table-testing.ts`, not probes against a running dev server.
+- **Measure before optimizing.** State the expected effect, then measure (`scripts/check-*.ts`, `packages/core/src/infer/infer.bench.ts`). Large-data behaviour is tested on the 100k-row example.
+- **What ships is ours to sell.** The code is source-available ([LICENSE.md](LICENSE.md), [LICENSING.md](LICENSING.md)), so every build runs `scripts/licenses.ts`: it fails on a shipped package whose license isn't on its allowlist, and writes `THIRD-PARTY-NOTICES.txt`, `sbom.cdx.json` (a CycloneDX SBOM of what that build ships) and `LICENSE.md` into the output. A new build config gets the plugin too. Widening the allowlist is the owner's decision, not a fix for a failing build.
+
+## Commands
+
+```sh
+npm run dev                        # http://localhost:5317 (scripts/lib/app.ts expects this port)
+npm test                           # every project: pure TS specs in node, rendering specs in headless Chromium
+npx vitest run --project core      # one project: core, viewer, viewer-browser, examples, web, web-browser, vscode
+npm run check                      # svelte-check over everything, then each package on its own tsconfig (as the editor reads it); run before every commit
+npm run lint                       # prettier, then ESLint with type-aware rules; both cached
+npm run format                     # prettier --write over everything, the examples included
+npm run build:extension            # apps/chrome/build/extension, loadable unpacked
+npm run build:vscode               # apps/vscode/build; F5 ("VS Code extension") opens the examples with it loaded
+npm run examples                   # rewrite generated examples, incl. the gitignored huge one
+npm run i18n                       # write the UI catalogs' JSON from their YAML
+```
+
+Run `npm run examples` once on a fresh clone: `01-tables/07-huge-table.json` (~20 MB) is not committed.
+
+ESLint's cache (`node_modules/.cache/eslint/`) keys on each file's own content: after changing a type that other files use, delete it for a full run, or the type-aware rules keep their old verdicts on those files.
+
+A web build (`npm run build`) writes `apps/web/build/`, the extension build `apps/chrome/build/`: neither clears the other.
+
+## Layout
+
+```
+text → infer/wire.ts parseResponse   (JSON, JSONC, guarded/chunked/NDJSON bodies, else YAML; markdown by file name, infer/markdown.ts)
+     → infer/shape.ts detectShape    (table, pivot, keyed table, grid, numbers, graph, …)
+     + infer/hints.ts parseHints     (Hints tab; HINTS_SCHEMA also drives Monaco validation)
+     → render/Preview.svelte         → TableView / ObjectView / ListView / charts / GraphView
+```
+
+npm workspaces. Dependencies run one way, enforced by lint: `core` ← `viewer` ← the apps; `examples` sits beside them (on `core`, and the viewer's specs on it). Packages are imported by name (`@arbitrary-ui/core/infer/wire`) and ship as TypeScript source: each `package.json` maps `./*` to `src/*`, so a specifier is the path under `src/` without `.ts` (`.svelte` and `.svelte.ts` keep theirs where the package says so).
+
+- `packages/core/`: reads a document, no components. Pure TypeScript apart from two runes modules (`i18n/language.svelte.ts`, `input/debounced.svelte.ts`). Unit-tested in node.
+  - `infer/`: detection, formatting (`values.ts`), tables (`table.ts`), graphs, dates, units.
+  - `input/`: combining several opened files (`combine.ts`), sidecar naming (`sidecar.ts`), decoding bytes (`decode.ts`), debounced parsing, storage.
+  - `i18n/`: the UI's words.
+- `packages/viewer/`: shows a document, for any host.
+  - `render/`: Svelte 5 components (runes only) and their browser specs; `layout.css` is every host's stylesheet and tells Tailwind where this package's classes are.
+  - `themes/`: the built-in `*.theme.css`.
+  - The entry: `Viewer.svelte` takes a `ViewerDoc` (text, hints, theme, language…) and a `ViewerHost` (`showInSource` for Alt+click), keeps the last good rendering up while text is mid-edit; `mountViewer` is the handle for hosts that aren't Svelte apps (a webview): `update`, `reveal`, `destroy`. `followColorScheme` sets light or dark.
+- `packages/examples/`: `NN-category/` folders. A file is one example; a folder inside a category is a multi-file example, loaded as if opened together. Numbered files are written by `scripts/generate-examples.ts`: edit the script, not the output. `09-arbitrary-ui-files/` holds this repo's own files, unnumbered and formatted by prettier. Data from other projects or people isn't checked in, whatever its license: generate an example of its shape instead. The exception is a standard's own conformance data that a spec checks against (`packages/core/src/infer/unicode/`), kept with its license and a README saying where it came from.
+- `apps/web/`: the SvelteKit app. `src/routes/` the page, `src/web/` (alias `#web/*`) what only it uses: `workspace/` (opened folders and files, File System Access), `editor/` (Monaco wrapper: documents over ~1 MB, or with very long lines, switch to plaintext and drop per-bracket decorations; the JSON worker froze the page for seconds on them), `debug/` (the freeze recorder).
+  - `src/export/`: the Export button's standalone page, a viewer host. `vite.export.config.ts` bundles it into `static/export/` (gitignored, built before dev and build); the page inlines it with the document. A renderer change shows in exports after `npm run build:export`.
+- `apps/chrome/`: Chromium extension: a side panel and a DevTools tab that capture a site's JSON responses and render them with the viewer.
+- `scripts/`: Playwright probes and checks against the dev server and the built extension (contrast, scroll, sort timing, nested re-render, extension end to end), and the examples generator.
+  - `lib/random-data.ts`: made-up data for examples. `random(seed)` is seeded, so regenerating doesn't churn the files, and leans the way real data does (`pick` favours the start of a list, `small` many small amounts); draw through its helpers (`int`, `between`, `chance`, `person`, `time`, `walk`…) rather than spelling out `r()` arithmetic. `text-formats.ts`: CSV, logfmt and log timestamps as their standards write them. `sound.ts`: notes, WAV and waveform peaks.
+  - `speak-lyrics.ts`: the Spoken lyrics example (`06-audio/spoken-lyrics.json`), read aloud by Windows' speech engine with the words timed where it said them. Windows only; run it again only to change the words.
+- `apps/vscode/`: VS Code extension. "Open Preview to the Side" follows the active data file and the cursor in it, with its `.hints.json`, `.css`, labels and schema (`webview/sidecars.ts` reads them as the web app does); "Compare in Preview" (Explorer multi-select, or a folder) combines files as the web app does with dropped ones. `src/extension.ts` (extension host, Node) sends saved text; `src/webview/main.ts` shows it with `mountViewer`, combining there (`combine.ts` needs the runes module), and maps an Alt+click in a comparison back to its file (`sources.ts`); `src/protocol.ts` is what they say to each other. Two Vite builds: `vite.config.ts` the webview, `vite.host.config.ts` the host.
+- Nothing in a package may assume the page it is in: every host builds its own bundle of the viewer.
+
+The UI's words (`packages/core/src/i18n/`): every visible text goes through `t(key, values)` from `@arbitrary-ui/core/i18n/language.svelte`, with the message in every catalog (`en.yaml`, `cs.yaml`, `sk.yaml`, `uk.yaml`), then `npm run i18n` to write the JSON the app and its types read (a test checks they match their YAML, and have the same keys and arguments). Messages are quoted or blocks: unquoted, YAML cuts an ICU message at `{` or ` #`. A sentence is one ICU message with placeholders, plurals are ICU plurals: never glue translated fragments in code or compare shown text in logic. Counts go in formatted as `n`, with the raw number as `count` for the plural. Text only the developer can reach stays in English, out of the catalogs: the extension's switch between the deployed app and the local dev server shows only when the extension is loaded unpacked.
+
+Copy, the words themselves:
+
+- **Say what is there and what happens.** "Data files", not "JSON files", when YAML and CSV open too. A tooltip says the consequence: "Saving writes your version over the one on disk".
+- **The reader's words, not ours.** No implementation terms ("Project column", "Locale"): say what the reader gets ("Show as a column", "Language"). Formats keep their names, in capitals: JSON, CSV, JWT, URL, HTML, badges included.
+- **No positions.** The layout moves (editor beside, above, hidden): "into the editor", never "on the left".
+- **A label is short; a tooltip adds what it can't**: scope, consequence, a shortcut ("Fill the window with this table; Esc restores it"). A tooltip that repeats the label, or that only restates it with a prefix ("Pin: keep…"), goes. A control whose visible text and `aria-expanded` already say everything gets no tooltip.
+- **Name the object only where nothing else does**: an icon-only button that can appear several times on a page, since its `aria-label` is all a screen reader's list of buttons shows. Name it by what makes it unique, usually the title next to it: "Close “Area against price”", not "Close" or "Close scatter plot". A title or name goes in quoted, so no language has to inflect it. Elsewhere the generic verb.
+- **Errors say what went wrong and what to do next**: "Skipped orders.csv: couldn't read it", "if it's garbled, pick another encoding". No "please", no exclamation marks, no "successfully".
+- **Typography:** sentence case; straight apostrophes; quotation marks as each language prints them (“Other”, „Ostatní“); `…` (one character) ends a label that opens a picker or asks for more; `·` separates the facets of a caption ("Piano roll · 12 notes · 0:30").
+- **Each language reads as written in it**, not translated word for word. When the Czech says it better, the English follows.
+
+## Svelte pitfalls hit here
+
+- Never move a DOM node Svelte rendered (e.g. re-parenting a popup to escape `overflow`): Svelte removes blocks by node range and leaves zombies behind. To escape `overflow` and stacking contexts, show it in the top layer instead (`floating.ts`: `popover` + `showPopover()`); raising an ancestor's z-index also lifts the rest of it over sticky headers.
+- Parsed documents are `$state.raw`: deep proxies made walking 100k rows ~100x slower.
+- `$derived` declarations must come before their first use in the script.
+
+## Commits
+
+One commit per change, on main. The subject is a sentence describing what the user now sees ("Cells open in several rows at once: opening one leaves the others open"), the body says why and what was measured.

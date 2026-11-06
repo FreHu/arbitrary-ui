@@ -1,0 +1,287 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import type * as Monaco from 'monaco-editor';
+	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+
+	let {
+		value = $bindable(''),
+		dark = false,
+		look,
+		language = 'json',
+		uri,
+		onreveal,
+		oncursor
+	}: {
+		value?: string;
+		dark?: boolean;
+		/** The page's theme, by any value that changes with it: the editor takes its colours again. */
+		look?: string;
+		language?: 'json' | 'yaml' | 'css' | 'plaintext';
+		/** Model URI; lets JSON schemas registered for it apply. */
+		uri?: string;
+		/** Alt+click or Alt+Enter: show what's at this text offset elsewhere. */
+		onreveal?: (offset: number) => void;
+		/** The cursor's text offset, once it has rested after moving. */
+		oncursor?: (offset: number) => void;
+	} = $props();
+
+	/** Reformats via Monaco's formatter, which edits text and so keeps numbers JSON.parse would round. */
+	export function format() {
+		editor?.getAction('editor.action.formatDocument')?.run();
+	}
+
+	/** Selects text by offsets and scrolls it into the middle of the editor. */
+	export function select(start: number, end: number) {
+		if (!editor || !model || !api) return;
+		const from = model.getPositionAt(start);
+		const to = model.getPositionAt(end);
+		const range = new api.Range(
+			from.lineNumber,
+			from.column,
+			to.lineNumber,
+			to.column
+		);
+		editor.setSelection(range);
+		editor.revealRangeInCenterIfOutsideViewport(range);
+		editor.focus();
+	}
+
+	/**
+	 * The editor in the page's palette (layout.css, or a theme's): Monaco's own light or dark,
+	 * recoloured from the page's variables, so the editor sits in the same colours as the rest.
+	 */
+	function themeOf(dark: boolean) {
+		const name = dark ? 'au-dark' : 'au-light';
+		if (!api) return name;
+		const page = getComputedStyle(document.documentElement);
+		const color = (role: string, alpha = '') => {
+			const hex = hexOf(page.getPropertyValue(`--color-${role}`));
+			return hex && hex + alpha;
+		};
+		const colors = Object.fromEntries(
+			Object.entries({
+				'editor.background': color('surface'),
+				'editor.foreground': color('ink'),
+				'editorGutter.background': color('surface'),
+				'editorLineNumber.foreground': color('faint'),
+				'editorLineNumber.activeForeground': color('muted'),
+				'editor.lineHighlightBackground': color('subtle'),
+				'editor.lineHighlightBorder': color('subtle'),
+				'editor.selectionBackground': color('accent-line', '80'),
+				'editor.inactiveSelectionBackground': color('tint'),
+				'editorCursor.foreground': color('accent-solid'),
+				'editorIndentGuide.background1': color('line-faint'),
+				'editorWidget.background': color('surface'),
+				'editorWidget.border': color('line'),
+				'editorSuggestWidget.background': color('surface'),
+				'editorSuggestWidget.border': color('line'),
+				'editorHoverWidget.background': color('surface'),
+				'editorHoverWidget.border': color('line')
+			}).filter(([, v]) => v)
+		) as Record<string, string>;
+		api.editor.defineTheme(name, {
+			base: dark ? 'vs-dark' : 'vs',
+			inherit: true,
+			rules: [],
+			colors
+		});
+		return name;
+	}
+
+	/** Any CSS colour as `#rrggbb`, which is all Monaco reads: painted on a pixel and read back. */
+	function hexOf(css: string): string | undefined {
+		if (!css.trim()) return undefined;
+		const g = document.createElement('canvas').getContext('2d', {
+			willReadFrequently: true
+		});
+		if (!g) return undefined;
+		g.fillStyle = css.trim();
+		g.fillRect(0, 0, 1, 1);
+		const [r, gr, b] = g.getImageData(0, 0, 1, 1).data;
+		return `#${[r, gr, b].map((n) => n.toString(16).padStart(2, '0')).join('')}`;
+	}
+
+	let el: HTMLDivElement;
+	let editor = $state<Monaco.editor.IStandaloneCodeEditor>();
+	let api = $state<typeof Monaco>();
+	let model: Monaco.editor.ITextModel | undefined;
+
+	onMount(() => {
+		let disposed = false;
+		import('./monaco').then(({ monaco }) => {
+			if (disposed) return;
+			api = monaco;
+			model = monaco.editor.createModel(
+				value,
+				language,
+				uri ? monaco.Uri.parse(uri) : undefined
+			);
+			// A model takes its line endings from its first text and converts all later text to
+			// them: started on a Windows file, it rewrote every example to CRLF, so the text no
+			// longer matched the example and the picker fell back to "Custom JSON".
+			model.setEOL(monaco.editor.EndOfLineSequence.LF);
+			editor = monaco.editor.create(el, {
+				model,
+				theme: themeOf(dark),
+				automaticLayout: true,
+				minimap: { enabled: false },
+				scrollBeyondLastLine: false,
+				tabSize: 2,
+				fontSize: 13,
+				// The page's monospace stack (layout.css), so code reads the same everywhere.
+				fontFamily: getComputedStyle(el).getPropertyValue('--font-mono'),
+				fontLigatures: true,
+				wordWrap: wrapFor(value),
+				// Alt+click is taken by onreveal; more cursors come with Ctrl/Cmd+click.
+				...(onreveal && { multiCursorModifier: 'ctrlCmd' as const }),
+				...lightenFor(model)
+			});
+			if (onreveal) {
+				editor.onMouseDown((e) => {
+					if (e.event.altKey && e.target.position)
+						onreveal(model!.getOffsetAt(e.target.position));
+				});
+				editor.addAction({
+					id: 'arbitrary-ui.show-in-preview',
+					label: t('editor.showInPreview'),
+					keybindings: [monaco.KeyMod.Alt | monaco.KeyCode.Enter],
+					contextMenuGroupId: 'navigation',
+					run: (ed) => {
+						const at = ed.getPosition();
+						if (at) onreveal(model!.getOffsetAt(at));
+					}
+				});
+			}
+			if (oncursor) {
+				// Once the cursor rests: holding an arrow key would look the path up on every line.
+				let rest: ReturnType<typeof setTimeout> | undefined;
+				editor.onDidChangeCursorPosition((e) => {
+					clearTimeout(rest);
+					rest = setTimeout(
+						() => oncursor(model!.getOffsetAt(e.position)),
+						200
+					);
+				});
+				editor.onDidDispose(() => clearTimeout(rest));
+			}
+			// Format pasted text, but not big pastes: Monaco's JSON formatter overflows the
+			// stack on a megabyte on one line. Pasted YAML lands before the language follows it,
+			// and the JSON formatter would mangle it.
+			editor.onDidPaste((e) => {
+				const pasted = model!.getValueLengthInRange(e.range);
+				const yamlSoon =
+					language === 'json' && !JSON_START.test(model!.getValue());
+				if (pasted <= FORMAT_PASTE_LIMIT && !yamlSoon) format();
+			});
+			synced = value;
+			// Monaco measures glyphs once; redo it after the web font arrives.
+			document.fonts.ready.then(() => monaco.editor.remeasureFonts());
+			editor.onDidChangeModelContent(() => {
+				// Before the next frame draws: a paste can turn the document heavy.
+				editor!.updateOptions(lightenFor(model!));
+				synced = editor!.getValue();
+				value = synced;
+			});
+		});
+		return () => {
+			disposed = true;
+			editor?.dispose();
+			model?.dispose();
+		};
+	});
+
+	$effect(() => {
+		void language;
+		if (editor && model) editor.updateOptions(lightenFor(model));
+	});
+
+	const JSON_START = /^\s*[[{]/;
+
+	/** Above this, word wrap and undoable replacement cost seconds; profiled at 18 MB. */
+	const LARGE = 2_000_000;
+	/** In characters. */
+	const FORMAT_PASTE_LIMIT = 200_000;
+
+	/**
+	 * Per-bracket extras off for heavy documents. Drawing a 5 MB line, Monaco colours and
+	 * decorates every bracket on it, which froze the page for seconds (profiled). Heavy means
+	 * large, or with a line too long for the extras to show anything useful.
+	 */
+	function lightenFor(m: import('monaco-editor').editor.ITextModel) {
+		let heavy = m.getValueLength() > 1_000_000;
+		if (!heavy && m.getValueLength() > 20_000) {
+			for (let i = 1, n = m.getLineCount(); i <= n && !heavy; i++)
+				heavy = m.getLineLength(i) > 20_000;
+		}
+		// The language worker outlines, folds and validates the whole document and posts it all back:
+		// on 20 MB that took seconds on the main thread (profiled). A heavy document is plain text.
+		const lang = heavy ? 'plaintext' : language;
+		if (m.getLanguageId() !== lang) api?.editor.setModelLanguage(m, lang);
+		// Bracket colours live on the model; the editor option doesn't reach them.
+		m.updateOptions({
+			bracketColorizationOptions: {
+				enabled: !heavy,
+				independentColorPoolPerBracketType: false
+			}
+		});
+		return {
+			bracketPairColorization: { enabled: !heavy },
+			matchBrackets: heavy ? ('never' as const) : ('always' as const),
+			stickyScroll: { enabled: !heavy },
+			guides: { bracketPairs: false, indentation: !heavy },
+			folding: !heavy,
+			occurrencesHighlight: heavy ? ('off' as const) : ('singleFile' as const),
+			selectionHighlight: !heavy,
+			// Each of these decorates matches along the whole line.
+			links: !heavy,
+			colorDecorators: !heavy,
+			unicodeHighlight: {
+				ambiguousCharacters: !heavy,
+				invisibleCharacters: !heavy,
+				nonBasicASCII: false
+			}
+		};
+	}
+	const wrapFor = (text: string) => (text.length > LARGE ? 'off' : 'on');
+	/** Last text the editor and `value` agreed on; compared instead of re-reading the whole model. */
+	let synced: string | undefined;
+
+	$effect(() => {
+		if (!editor || value === synced) return;
+		const text = value;
+		synced = text;
+		editor.updateOptions({ wordWrap: wrapFor(text) });
+		if (text.length > LARGE) {
+			editor.setValue(text);
+			// setValue picks the line endings afresh, and text without a line break gets the
+			// platform's: CRLF on Windows, which every later example was then converted to.
+			model!.setEOL(api!.editor.EndOfLineSequence.LF);
+		} else {
+			// Replace via an edit so the change stays undoable.
+			editor.pushUndoStop();
+			editor.executeEdits('external', [
+				{ range: model!.getFullModelRange(), text }
+			]);
+			editor.pushUndoStop();
+		}
+		editor.setScrollTop(0);
+	});
+
+	$effect(() => {
+		void look;
+		const d = dark;
+		if (!api) return;
+		// After the page's own effects, which set the theme's colours and dark mode.
+		const frame = requestAnimationFrame(() => api?.editor.setTheme(themeOf(d)));
+		return () => cancelAnimationFrame(frame);
+	});
+</script>
+
+<div
+	bind:this={el}
+	class="h-full w-full"
+>
+	{#if !editor}
+		<div class="p-4 text-sm text-muted">{t('editor.loading')}</div>
+	{/if}
+</div>

@@ -1,0 +1,36 @@
+{
+	"$id": "1",
+	"customers": {
+		"$id": "2",
+		"$values": [
+			{ "$id": "3", "id": 7, "name": "Ann Novak", "city": "Prague" },
+			{ "$id": "4", "id": 8, "name": "Bob Smith", "city": "Vienna" }
+		]
+	},
+	"orders": {
+		"$id": "5",
+		"$values": [
+			{
+				"$id": "6",
+				"id": 1001,
+				"total": 120.5,
+				"currency": "EUR",
+				"customer": { "$ref": "3" }
+			},
+			{
+				"$id": "7",
+				"id": 1002,
+				"total": 89,
+				"currency": "EUR",
+				"customer": { "$ref": "4" }
+			},
+			{
+				"$id": "8",
+				"id": 1003,
+				"total": 15.99,
+				"currency": "EUR",
+				"customer": { "$ref": "3" }
+			}
+		]
+	}
+}

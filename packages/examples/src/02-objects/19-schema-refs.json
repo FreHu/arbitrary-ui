@@ -1,0 +1,76 @@
+{
+	"openapi": "3.1.0",
+	"info": { "title": "Pet shop", "version": "1.0.0" },
+	"paths": {
+		"/pets": {
+			"get": {
+				"summary": "List pets",
+				"parameters": [{ "$ref": "#/components/parameters/Limit" }],
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": { "$ref": "#/components/schemas/Pet" }
+								}
+							}
+						}
+					},
+					"default": { "$ref": "#/components/responses/Problem" }
+				}
+			}
+		},
+		"/pets/{id}": {
+			"get": {
+				"summary": "Get a pet",
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Pet",
+									"description": "The pet, with its owner"
+								}
+							}
+						}
+					},
+					"404": { "$ref": "#/components/responses/NotFound" }
+				}
+			}
+		}
+	},
+	"components": {
+		"schemas": {
+			"Pet": {
+				"type": "object",
+				"required": ["id", "name"],
+				"properties": {
+					"id": { "type": "integer" },
+					"name": { "type": "string" },
+					"owner": { "$ref": "#/components/schemas/Owner" }
+				}
+			},
+			"Owner": {
+				"type": "object",
+				"properties": {
+					"name": { "type": "string" },
+					"pets": {
+						"type": "array",
+						"items": { "$ref": "#/components/schemas/Pet" }
+					}
+				}
+			}
+		},
+		"parameters": {
+			"Limit": {
+				"name": "limit",
+				"in": "query",
+				"schema": { "type": "integer", "maximum": 100 }
+			}
+		},
+		"responses": { "Problem": { "description": "Something went wrong" } }
+	}
+}

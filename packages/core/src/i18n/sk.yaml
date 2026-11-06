@@ -1,0 +1,1275 @@
+# The UI in Slovak. Edit this file, then run `npm run i18n` to write sk.json.
+# Messages are ICU MessageFormat. Quote every message, or write it as a block (| or >).
+
+# Words used in several places across the UI.
+common:
+  # Button or submenu that copies something: a value, a captured response, rows. A verb.
+  copy: 'Kopírovať'
+  # Name for a blank value: in a filter's list of values and its chips, and for the group of
+  # rows with no value in the grouping column.
+  empty: '(prázdne)'
+  # Settings that tell the app how to show the data: the editor tab's label, and the file type
+  # in the browser's open-file dialog.
+  hints: 'Pokyny'
+  # Option for table headings: the property names exactly as in the data, e.g. order_date,
+  # rather than readable labels.
+  propertyNames: 'Názvy vlastností'
+  # A table's rows, a noun: heading of the column listing each group's rows, and the submenu
+  # with row selection and maximizing in a small table.
+  rows: 'Riadky'
+
+# Names of the calculations (sum, average, …) a user can pick for a column when grouping rows.
+aggregate:
+  average: 'Priemer'
+  # Calculation name in a menu: the number of different values in each group, not counting repeats.
+  distinct: 'Rôznych'
+  # Calculation name in a menu, for date columns: the earliest date in each group.
+  earliest: 'Najskorší'
+  # Calculation name in a menu, for date columns: the latest date in each group.
+  latest: 'Najneskorší'
+  # Calculation name in a menu, for number columns: the largest value in each group.
+  max: 'Max'
+  # Calculation name in a menu, for number columns: the smallest value in each group.
+  min: 'Min'
+  # Calculation name in a menu: the total of a number column in each group.
+  sum: 'Súčet'
+  # How many rows each group has: a calculation in menus, and the name of that column and
+  # measure in a grouped table.
+  count: 'Počet'
+
+# Main page of the web app: header toolbar, editor tabs, preview pane, banners and errors.
+app:
+  # Tooltip on the path shown in the header, e.g. $.orders[3].customer: where the editor's cursor
+  # is in the data. A click copies it; written as a key in the Hints tab, it applies to that value.
+  cursorPathTitle: 'Kde v dátach je kurzor. Kliknutím skopírujete; ako kľúč v pokynoch platí pre túto hodnotu'
+  # Group heading in the theme picker, above the themes that ship with the app (as opposed to themes
+  # found in the user's folders).
+  builtInThemes: 'Vstavané'
+  # Warning banner. Followed by the buttons "Load from disk" and "Keep mine".
+  conflict: 'Súbor sa na disku zmenil, kým ste mali neuložené úpravy.'
+  # Button in the warning banner about a page freeze. Copies a technical report to the clipboard.
+  copyReport: 'Kopírovať hlásenie'
+  # Screen-reader name of the dropdown that chooses between exact and relative dates.
+  dateStyle: 'Štýl dátumu'
+  # Tooltip on the date style dropdown.
+  dateStyleTitle: 'Stĺpce s vlastným štýlom dátumu si ho ponechajú'
+  # Button that closes the freeze warning banner.
+  dismiss: 'Zavrieť'
+  # Screen-reader name of the toolbar button that opens the display settings menu.
+  displaySettings: 'Nastavenia zobrazenia'
+  # Tooltip on the button that opens the display settings menu (language, time zone, date style,
+  # headings).
+  displaySettingsTitle: 'Jazyk, časové pásmo, dátumy a hlavičky'
+  # Overlay shown over the page while the user drags files onto it.
+  dropFiles: 'Presuňte sem súbory a otvoria sa · viac súborov sa zobrazí na porovnanie'
+  # Screen-reader name of the group of editor tabs (Data, Hints, CSS, Labels).
+  editors: 'Editory'
+  # Placeholder in the empty preview. An example is one of the sample documents in the sidebar.
+  empty: 'Vložte dáta do editora alebo vyberte príklad.'
+  # Option in the date style dropdown: dates shown in full, e.g. 12 March 2025.
+  exactDates: 'Presné dátumy'
+  # Toolbar button label (hidden on narrow screens, where only its icon shows). A verb: saves the
+  # document as a standalone page.
+  exportPage: 'Exportovať'
+  # Tooltip on the Export button. "Hints" and "CSS" are names of the app's tabs.
+  exportPageTitle: 'Uložiť ako jednu HTML stránku, ktorá ukazuje tento dokument tak, ako vyzerá tu, s pokynmi, CSS a motívom: radí, filtruje a otvára riadky aj bez aplikácie, offline'
+  # Button label above the editor. A verb: reformats the text.
+  format: 'Formátovať'
+  # Tooltip on the Format button.
+  formatTitle: 'Upraviť odsadenie a medzery v texte aktuálnej karty'
+  # Warning at the top of the page. {time} is a clock time, e.g. 14:03:22; {action} is the last
+  # thing the user did, e.g. "sort column Price", mostly in English.
+  frozeNever: 'Stránka naposledy zamrzla ({time} UTC, už sa nespamätala). Posledná akcia: {action}.'
+  # Fills {action} in the page-freeze warning when nothing was recorded.
+  frozeNoAction: 'nezaznamenaná'
+  # Warning at the top of the page. {time} is a clock time, e.g. 14:03:22; {seconds} is a number of
+  # seconds, e.g. 4; {action} is the last thing the user did, e.g. "sort column Price", mostly in
+  # English.
+  frozeRecovered: 'Stránka naposledy zamrzla ({time} UTC, znova reagovala po {seconds} s). Posledná akcia: {action}.'
+  # Screen-reader name of the dropdown that chooses how column headings are written. Headings are
+  # the column titles of tables.
+  headings: 'Hlavičky'
+  # Option in the Headings dropdown: column titles turned into readable text, e.g. "Order date".
+  headingsLabels: 'Popisky'
+  # Tooltip on the Headings dropdown.
+  headingsTitle: 'Hlavičky ako čitateľné popisky alebo názvy vlastností ako v dátach'
+  # Tooltip on the icon button that closes the sidebar.
+  hideDocuments: 'Skryť dokumenty'
+  # Error line under the editor. {error} is a validation message, in English.
+  hintsError: 'Pokyny: {error}'
+  # Button in the file-conflict banner: keep the user's unsaved edits.
+  keepMine: 'Ponechať moju'
+  # Tooltip on the Keep mine button.
+  keepMineTitle: 'Uloženie prepíše verziu na disku tou vašou'
+  # Error line under the editor. {lang} is a language code, e.g. cs; {error} is a validation
+  # message, in English.
+  labelsError: 'Popisky ({lang}): {error}'
+  # Example column title shown as grey sample text in the empty Labels editor, next to the property
+  # name "amount".
+  labelsSampleLabel: 'Suma'
+  # Screen-reader name of the group of four buttons that choose how editor and preview are arranged.
+  layout: 'Rozloženie'
+  # Tooltip and screen-reader name of an icon button: the editor is shown above and the preview
+  # below it.
+  layoutBelow: 'Editor nad náhľadom'
+  # Tooltip and screen-reader name of an icon button: only the editor is shown.
+  layoutEditor: 'Len editor'
+  # Tooltip and screen-reader name of an icon button: only the preview is shown.
+  layoutPreview: 'Len náhľad'
+  # Tooltip and screen-reader name of an icon button: editor and preview are shown next to each
+  # other.
+  layoutSide: 'Editor vedľa náhľadu'
+  # Button in the file-conflict banner: replace the editor text with the file's new content from
+  # disk.
+  loadFromDisk: 'Načítať z disku'
+  # Option in the time zone dropdown: use the computer's own time zone. The other option is UTC.
+  localTime: 'Miestny čas'
+  # Last line of an error list. # is how many errors are not shown.
+  moreErrors: |-
+    {count, plural,
+      one {…a # ďalšia}
+      few {…a # ďalšie}
+      other {…a # ďalších}}
+  # Header button with a tooltip next to it. A verb: opens the file picker.
+  openFiles: 'Otvoriť súbory…'
+  # Tooltip on the Open files button.
+  openFilesTitle: 'Otvoriť súbory z disku. Vyberte ich viac a porovnajte ich vedľa seba.'
+  # Screen-reader name of the preview area, which shows the data as a readable page.
+  preview: 'Náhľad'
+  # Option in the date style dropdown: dates shown as time from now, e.g. "3 days ago".
+  relativeDates: 'Relatívne dátumy'
+  # Screen-reader name of the draggable divider between the editor (above) and the preview (below).
+  resizeRows: 'Zmeniť pomer editora a náhľadu nad sebou'
+  # Screen-reader name of the draggable divider at the right edge of the sidebar.
+  resizeSidebar: 'Zmeniť šírku bočného panela'
+  # Screen-reader name of the draggable divider between the editor (left) and the preview (right).
+  resizeSplit: 'Zmeniť pomer editora a náhľadu'
+  # Tooltip on the draggable dividers between panes.
+  resizeSplitTitle: 'Ťahaním zmeníte veľkosť, dvojklikom obnovíte'
+  # Button label above the editor. A verb: writes the text to its file on disk.
+  save: 'Uložiť'
+  # Button label above the editor. A verb: asks the user where to store the hints, CSS or labels
+  # file; "beside the file" means in the same folder as the data file.
+  saveBeside: 'Uložiť vedľa súboru…'
+  # Tooltip on the Save beside the file button. {kind} chooses the word for what is saved: hints,
+  # labels, or styles (CSS).
+  saveBesideTitle: 'Prehliadač sa opýta, kam {kind, select, hints {pokyny} labels {popisky} other {štýly}} uložiť, a ponúkne miesto vedľa súboru. Potom sa ukladajú priebežne pri písaní.'
+  # Button label above the editor, disabled: there is nothing to save. An adjective, not an action.
+  saved: 'Uložené'
+  # Tooltip on the disabled Saved button.
+  savedTitle: 'Dáta zodpovedajú súboru'
+  # Tooltip on the Save button. Ctrl+S is the keyboard shortcut.
+  saveTitle: 'Zapísať dáta do súboru (Ctrl+S)'
+  # Tooltip on the icon button that opens the sidebar.
+  showDocuments: 'Zobraziť dokumenty'
+  # Warning line. {name} is a file name, e.g. orders.csv, shown in bold; {error} is the reason, in
+  # English.
+  skippedFile: 'Preskočené {name}: nepodarilo sa prečítať ({error})'
+  # Editor tab label. CSS is the name of the style sheet language; keep it.
+  tabCss: 'CSS'
+  # Editor tab label. The tab holds the JSON or YAML text being shown.
+  tabData: 'Dáta'
+  # Editor tab label. Labels are translated column titles. {lang} is a language code, e.g. cs.
+  tabLabels: 'Popisky ({lang})'
+  # Screen-reader name of the theme toggle button. {theme} is the current theme name, e.g. dark.
+  themeLabel: 'Režim: {theme}'
+  # Fills {theme} in the theme button texts. "system" means the theme follows the operating system
+  # setting.
+  themeName: |-
+    {theme, select,
+      light {svetlý}
+      dark {tmavý}
+      other {systémový}}
+  # Tooltip on the button that cycles light, dark and system themes. {theme} is the current theme
+  # name, e.g. dark.
+  themeTitle: 'Režim: {theme} (kliknutím zmeníte)'
+  # Screen-reader name of the dropdown that chooses the time zone used to show dates.
+  timeZone: 'Časové pásmo pre dátumy'
+
+# Players for audio files and the piano roll shown for note data.
+audio:
+  # Caption under a piano roll while the pointer is over a note. {note} is a note name, e.g. C#4;
+  # {time} is seconds from the start, e.g. 1.25; {duration} is the note length in seconds, e.g.
+  # 0.50.
+  noteAt: '{note} · v {time} s · {duration} s'
+  # Caption of an audio player. {caption} is the file name or title, e.g. intro.mp3.
+  noWaveform: '{caption} · bez priebehu vlny'
+  # Tooltip on a line of synchronized lyrics beside a sound: a click plays from there. {time} is
+  # where the line starts, e.g. 1:05.
+  playFrom: 'Prehrať od {time}'
+  # Read by screen readers only, where the page shows 0:03 / 0:17 while a sound plays. {time} and
+  # {length} are spoken lengths of time, e.g. 3 seconds and 1 minute, 32 seconds.
+  elapsedOf: '{time} z {length}'
+  # Name of the button group over a playing sound's picture, which picks how the sound is drawn.
+  pictureGroup: 'Zobraziť zvuk ako'
+  # The icon button over a playing sound's picture that fills the screen with it, and its tooltip;
+  # exitFullScreen names the same button while the screen is filled.
+  fullScreen: 'Celá obrazovka'
+  fullScreenTitle: 'Roztiahnuť obraz na celú obrazovku, s textom piesne; Esc ho vráti'
+  exitFullScreen: 'Ukončiť celú obrazovku'
+  # The buttons in that group, after audio.spectrogram. Bars: a spectrum analyser
+  # as old music players had. Scope: an oscilloscope's line. Tunnel: rings flying outward.
+  # Stars: flying through a starfield. Birds: a flock of birds flying to the music.
+  pictureBars: 'Stĺpce'
+  pictureScope: 'Osciloskop'
+  pictureTunnel: 'Tunel'
+  pictureStars: 'Hviezdy'
+  pictureBirds: 'Vtáky'
+  # Over a playlist's list of songs. {n} is how many, already formatted; {length} how long they
+  # play together, e.g. 48:10.
+  songs: '{count, plural, one {{n} skladba} few {{n} skladby} other {{n} skladieb}}'
+  songsLength: '{count, plural, one {{n} skladba} few {{n} skladby} other {{n} skladieb}} · {length}'
+  # Caption of an audio player whose sound is a file beside the data that can't be read: no folder
+  # is open, or the file isn't in it. {caption} is the file's path, e.g. clips/intro.mp3.
+  notInFolder: '{caption} · nie je v otvorenom priečinku'
+  # Tooltip on the caption of an audio link, once played: links play from their source, so no
+  # waveform (the graph of loudness over time) is drawn.
+  linkTitle: 'Odkaz sa prehráva zo svojho zdroja; nič sa nesťahuje, a preto sa priebeh vlny nekreslí'
+  # Name of the play button while audio plays. A verb.
+  pause: 'Pozastaviť'
+  # Caption of a piano roll (notes drawn as bars over time). {n} is the formatted note count,
+  # {count} the raw number for plurals, {length} the duration, e.g. 1:32.
+  pianoRoll: 'Piano roll · {count, plural, one {{n} nota} few {{n} noty} other {{n} nôt}} · {length}'
+  # Name of an icon-only button. A verb: starts the audio.
+  play: 'Prehrať'
+  # Name of an icon-only button. A verb: plays the notes of a piano roll.
+  playNotes: 'Prehrať noty'
+  # Tooltip on the Play the notes button. A synth is a simple software instrument.
+  playNotesTitle: 'Prehrá noty na jednoduchom syntetizátore'
+  # Screen-reader name of the waveform: clicking it jumps to that moment of the audio. A verb.
+  seek: 'Pretočiť'
+  # Label of a chart that shows which frequencies sound over time. A noun.
+  spectrogram: 'Spektrogram'
+  # Name of the icon-only button that stops playback of the notes. A verb.
+  stop: 'Zastaviť'
+  # Tooltip on a toggle button that shows the frequencies of the played notes. Harmonics are the
+  # overtones of a note.
+  synthSpectrumTitle: 'Spektrum toho, čo hrá syntetizátor: každá nota so svojimi harmonickými'
+  # Default name of a music track that has none. {n} is its number, e.g. 2.
+  track: 'Stopa {n}'
+
+# Control inside a table cell that holds long text.
+cell:
+  # Tooltip on a button in a table cell. A verb: collapses the full text again.
+  close: 'Zavrieť'
+  # Tooltip on a button in a table cell that holds long text. A verb: shows the full text in a row
+  # below the cell.
+  openText: 'Zobraziť celé pod riadkom'
+
+# Charts: bar, pie, line, scatter, histogram, heatmap, box plot and graph views, with their
+# captions, legends, tooltips and screen-reader names.
+chart:
+  # Note under a bar chart or box plot that shows only the biggest groups. {shown} and {total} are
+  # numbers of groups, e.g. 12 of 40. The table below lists every group.
+  barsFirst: 'Prvých {shown} z {total}; tabuľka nižšie obsahuje všetky skupiny.'
+  # Range of one histogram bar in its tooltip, where {to} itself is not included. {from} and {to}
+  # are formatted numbers, e.g. 100 – 200 (excl.).
+  binRange: '{from} – {to} (bez hornej hranice)'
+  # Range of the last histogram bar in its tooltip, where {to} is included. {from} and {to} are
+  # formatted numbers, e.g. 900 – 1,000.
+  binRangeLast: '{from} – {to}'
+  # Screen-reader name of a chart's close button. {title} is the chart's heading, e.g. Distribution
+  # of amount.
+  close: 'Zavrieť „{title}“'
+  # Screen-reader name of a drop-down on a scatter chart that picks the column deciding the colour
+  # of the dots.
+  colourBy: 'Zafarbiť body podľa'
+  # Option in the scatter chart's colour drop-down. {column} is a column name, e.g. Country.
+  colouredBy: 'Podľa {column}'
+  # Tooltip line for a node of a graph: how many links it has to other nodes. {count} is the number,
+  # {n} is the same number formatted.
+  connections: |-
+    {count, plural,
+      one {{n} spojenie}
+      few {{n} spojenia}
+      other {{n} spojení}}
+  # Caption on a scatter chart: the correlation coefficient of the two axes. {r} is a number between
+  # -1 and 1 with two decimals, e.g. 0.87.
+  correlation: 'korelácia {r}'
+  # Caption above a graph of nodes joined by links. {nodeCount} and {edgeCount} are raw numbers for
+  # plurals, {nodes} and {edges} the same formatted. {weighted} is yes when links carry a weight
+  # (then they are called links, otherwise edges). {coloured} is yes when nodes are coloured by a
+  # column named {group}. Example: 24 nodes · 31 links · coloured by Team.
+  graphSummary: '{nodeCount, plural, one {{nodes} uzol} few {{nodes} uzly} other {{nodes} uzlov}} · {weighted, select, yes {{edgeCount, plural, one {{edges} väzba} few {{edges} väzby} other {{edges} väzieb}}} other {{edgeCount, plural, one {{edges} hrana} few {{edges} hrany} other {{edges} hrán}}}}{coloured, select, yes { · farby podľa {group}} other {}}'
+  # Message shown instead of a graph when the data has no coordinates for nodes and is too big to
+  # arrange automatically. {n} is a formatted node limit, e.g. 2,000.
+  graphTooLarge: 'Dáta neobsahujú pozície a uzlov je viac ako {n}, aby sa dali rozmiestniť tu.'
+  # Screen-reader description of a heatmap. {title} is its heading, {rows} and {columns} are numbers
+  # of cells along each side, {rowLabel} and {columnLabel} name what the rows and columns stand for,
+  # e.g. Orders: 7 Weekday by 24 Hour.
+  heatmapLabel: '{title}: {rows} {rowLabel} × {columns} {columnLabel}'
+  # Screen-reader description of a histogram (a bar chart of how values are spread out). {title} is
+  # its heading, {bins} the number of bars, {from} and {to} the lowest and highest value shown.
+  histogramLabel: '{title}: {bins, plural, one {# interval} few {# intervaly} other {# intervalov}} od {from} do {to}'
+  # Screen-reader description of a line chart over time. {title} is its heading, {from} and {to} are
+  # the first and last points on the horizontal axis, e.g. Revenue by month: from Jan 2025 to Dec
+  # 2025.
+  lineLabel: '{title}: od {from} do {to}'
+  # Note under a stacked bar chart: values below zero are not drawn.
+  negativeLeftOut: 'Záporné hodnoty sa nedajú skladať, preto sú vynechané.'
+  # Option in the scatter chart's colour drop-down: all dots get the same colour.
+  noColour: 'Jedna farba'
+  # Part of a box plot tooltip: how many values lie far outside the typical range.
+  outliers: |-
+    {count, plural,
+      one {# odľahlá hodnota}
+      few {# odľahlé hodnoty}
+      other {# odľahlých hodnôt}}
+  # Message under a pie chart with too many groups to read. {share} is a formatted percentage that
+  # is lumped into the Other slice, e.g. 38%. The table below lists every group.
+  pieTooManyGroups: 'Príliš veľa skupín pre koláčový graf: {share} by pripadlo do „Ostatné“. Tabuľka nižšie obsahuje všetky skupiny; zoskupenie podľa stĺpca s menším počtom hodnôt dá čitateľný graf.'
+  # Name and tooltip of a drop-down on a scatter chart that picks the column on the vertical axis.
+  scatterAgainst: 'Zvislo'
+  # Screen-reader description of a scatter chart. {title} is its heading, {count} the number of
+  # dots, {x} and {y} the column names on the horizontal and vertical axes.
+  scatterLabel: '{title}: {count, plural, one {# riadok} few {# riadky} other {# riadkov}}, {x} vodorovne, {y} zvislo'
+  # Heading of a scatter chart. {x} is the column on the horizontal axis and {y} the one on the
+  # vertical axis, e.g. Price against Weight.
+  scatterTitle: '{x} oproti {y}'
+  # Legend under a box plot (a chart of how values are spread out) explaining its symbols: the box
+  # is the middle half of the values, the bar inside it is the median, dots are outliers, and ›
+  # marks an outlier beyond the visible scale.
+  spreadKey: 'obdĺžnik: prostredná polovica · čiarka: medián · bodky: odľahlé hodnoty, › mimo mierky'
+  # Box plot tooltip line. {median} is the middle value of the group, formatted, e.g. 42.5.
+  spreadMedian: 'Medián {median}'
+  # Box plot tooltip line: the range holding the middle half of the values, from the first to the
+  # third quartile. {q1} and {q3} are formatted numbers.
+  spreadMiddle: 'Prostredná polovica {q1} – {q3}'
+  # Box plot tooltip line: the smallest and largest values. {min} and {max} are formatted numbers.
+  spreadRange: 'Od {min} do {max}'
+  # Tooltip line on a stacked bar: the sum of all its parts. {total} is a formatted value, e.g.
+  # 1,250.
+  total: 'Celkom {total}'
+  # Chart tooltip or caption: number of values behind it. {count} values, already formatted as {n}.
+  values: |-
+    {count, plural,
+      one {{n} hodnota}
+      few {{n} hodnoty}
+      other {{n} hodnôt}}
+  # The smaller groups merged into one: a pie slice, a legend entry. A number of groups may
+  # follow it.
+  other: 'Ostatné'
+
+# Headings of columns the app calculates from nested lists and from time values.
+column:
+  # Heading of a calculated column showing how many entries a nested list has. {list} is the list's
+  # column name, e.g. Line Items · Count.
+  listCount: '{list} · Počet'
+  # Heading of a calculated column showing the distance between the first and last value of a field
+  # in a nested list, e.g. dates. {list} is the list's name and {field} the field's name, e.g. Line
+  # Items · Delivery date span.
+  listSpan: '{list} · rozpätie {field}'
+  # Heading of a calculated column showing the time between a row's date and the previous row's
+  # date. {column} is the date column's name, e.g. Created · since previous.
+  sincePrevious: '{column} · od predchádzajúceho'
+
+# Short counts of things shown inside table cells.
+count:
+  # Cell summary of a list. {count} entries, already formatted as {n}.
+  items: |-
+    {count, plural,
+      one {{n} položka}
+      few {{n} položky}
+      other {{n} položiek}}
+  # A number of rows, already formatted as {n}, e.g. 1,200 rows: in a table's toolbar, under a
+  # scatter chart, in a graph node's tooltip.
+  rows: |-
+    {count, plural,
+      one {{n} riadok}
+      few {{n} riadky}
+      other {{n} riadkov}}
+
+# Comparison of two opened files shown row by row: before and after, with each row marked added,
+# removed, changed or same.
+diff:
+  # Status label of a row that exists only in the second file.
+  added: 'pridané'
+  # Option in the 'Rows matched by' drop-down: rows are paired by their order (first with first),
+  # not by a column's value.
+  byPosition: 'poradia'
+  # Status label of a row present in both files whose values differ.
+  changed: 'zmenené'
+  # Column heading for a column only the second file has. {column} is the heading, e.g. Colour
+  # (added).
+  columnAdded: '{column} (pridané)'
+  # Column heading for a column only the first file has. {column} is the heading, e.g. Colour
+  # (removed).
+  columnRemoved: '{column} (odobraté)'
+  # Caption of a comparison: {before} is the first file's name and {after} the second's, e.g.
+  # orders-2025.json → orders-2026.json.
+  comparing: '{before} → {after}'
+  # Summary count of rows only in the second file. {n} is the formatted number, e.g. 12 added.
+  count.added: |-
+    {count, plural,
+      one {{n} pridaný}
+      few {{n} pridané}
+      other {{n} pridaných}}
+  # Summary count of rows that differ between the files. {n} is the formatted number, e.g. 4
+  # changed.
+  count.changed: |-
+    {count, plural,
+      one {{n} zmenený}
+      few {{n} zmenené}
+      other {{n} zmenených}}
+  # Summary count of rows only in the first file. {n} is the formatted number, e.g. 3 removed.
+  count.removed: |-
+    {count, plural,
+      one {{n} odobratý}
+      few {{n} odobraté}
+      other {{n} odobratých}}
+  # Summary count of rows identical in both files. {n} is the formatted number, e.g. 85 the same.
+  count.same: |-
+    {count, plural,
+      one {{n} bez zmeny}
+      few {{n} bez zmeny}
+      other {{n} bez zmeny}}
+  # Label of a drop-down: the column used to pair rows from the two files.
+  matchedBy: 'Riadky spárované podľa'
+  # Message shown when the two files have no differing rows.
+  noChanges: 'Žiadne rozdiely.'
+  # Status label of a row that exists only in the first file.
+  removed: 'odobraté'
+  # Status label of a row identical in both files.
+  same: 'bez zmeny'
+  # Checkbox label: also list rows that did not change.
+  showSame: 'Zobraziť nezmenené riadky'
+  # Column heading of the column holding each row's status (added, removed, changed, same).
+  status: 'Zmena'
+  # Button: exchanges which file is before and which is after. 'Swap' is a verb.
+  swap: 'Vymeniť'
+  # Tooltip of the Swap button.
+  swapTitle: 'Porovnať opačne: druhý súbor ako pôvodný, prvý ako nový'
+
+# Code editor (Monaco) on the left of the page.
+editor:
+  # Placeholder shown while the code editor loads.
+  loading: 'Načítava sa editor…'
+  # Item in the editor's right-click menu. A verb: scrolls the preview to what the cursor is on.
+  showInPreview: 'Zobraziť v náhľade'
+
+# Notice shown above the editor when a file is not UTF-8 text and the user can pick how it is
+# read.
+encoding:
+  # Group heading in the encoding dropdown, above the full list of text encodings.
+  all: 'Všetky kódovania'
+  # Option in the encoding dropdown. {encoding} is an encoding name, e.g. windows-1250; {confidence}
+  # is a percentage, e.g. 87 %.
+  candidate: '{encoding} ({confidence})'
+  # Option in the encoding dropdown. {encoding} is an encoding name, e.g. windows-1250; {lang} is a
+  # language name, e.g. Czech; {confidence} is a percentage, e.g. 87 %.
+  candidateLang: '{encoding}, {lang} ({confidence})'
+  # Text before an encoding dropdown, which follows directly. {file} is a file name, e.g.
+  # orders.csv.
+  chosen: '{file} sa číta ako'
+  # Text before an encoding dropdown, which follows directly. {file} is a file name, e.g.
+  # orders.csv. The sentence ends with the guessed encoding in the dropdown.
+  guessed: '{file} nie je v UTF-8. Odhadnuté kódovanie'
+  # Group heading in the encoding dropdown, above the encodings the app thinks fit best.
+  likely: 'Pravdepodobné'
+  # Tooltip on a line of text from the file, shown as decoded. Garbled means wrong characters, such
+  # as Ã© instead of é.
+  sampleTitle: 'Prvý riadok so znakmi mimo ASCII, ako bol prečítaný: ak je rozsypaný, zvoľte iné kódovanie'
+  # Shown after saving a file that was not UTF-8, when the edited text has a character its encoding
+  # cannot hold. {file} is a file name, e.g. orders.csv; {encoding} an encoding name, e.g.
+  # windows-1250; {char} the character, {code} its Unicode code point, e.g. U+0159. UTF-8 stays.
+  savedAsUtf8: 'Súbor {file} sa uložil v UTF-8: {encoding} nemá znak „{char}“ ({code}).'
+  # Note shown beside the encoding dropdown: saving writes the file in the encoding picked there.
+  savesAs: 'Uloženie toto kódovanie zachová.'
+
+# The browser extension's side panel and DevTools tab, which list the JSON responses captured from
+# a page.
+extension:
+  # Screen-reader-only name of the list of captured responses.
+  captured: 'Zachytené odpovede'
+  # Empty state in the DevTools tab. The tab only sees responses loaded after DevTools was opened.
+  devtoolsEmpty: 'Od otvorenia DevTools žiadne odpovede v JSON. Obnovte stránku a uvidíte, čo načítava.'
+  # Placeholder and screen-reader name of a text box that narrows the captured list by URL.
+  filter: 'Filtrovať podľa URL'
+  # Status line under a response. {framing} is how the body was wrapped, e.g. "in HTTP chunks"; JSON
+  # stays as is.
+  framing: 'JSON {framing}'
+  # Tooltip on a captured response: how many times the page requested it. {count} is a number.
+  loadedTimes: |-
+    {count, plural,
+      one {Načítané #-krát}
+      few {Načítané #-krát}
+      other {Načítané #-krát}}
+  # Empty state of the side panel: the current page has loaded no JSON yet.
+  noCaptures: 'Na tejto stránke zatiaľ nie sú žiadne odpovede JSON.'
+  # Shown in the captured list when the URL filter matches nothing.
+  noMatch: 'Žiadna odpoveď so zodpovedajúcou URL.'
+  # Short label on a captured response whose body could not be read as JSON.
+  notJson: 'nie je JSON'
+  # Short label on a captured response whose JSON is a single object, shown instead of a row count.
+  object: 'objekt'
+  # Button opening the response in the full Arbitrary UI app. The app name stays as is.
+  openInApp: 'Otvoriť v aplikácii'
+  # Tooltip of the Open in app button. {url} is the app's address, e.g. https://example.org; hints
+  # are display settings the user can add.
+  openInAppTitle: 'Otvoriť túto odpoveď v aplikácii Arbitrary UI ({url}), kde ju môžete upraviť a pridať pokyny, CSS a motív. Odovzdá sa priamo z karty do karty, bez servera.'
+  # Button opening the response's unformatted text in a new browser tab.
+  openRaw: 'Otvoriť text'
+  openRawTitle: 'Otvoriť text odpovede na novej karte'
+  # Short label on a captured response whose rows are arrays without field names, like serialized
+  # protobuf.
+  positional: 'pozičné'
+  # Tooltip of the Property names checkbox. Property names are the keys of JSON objects.
+  propertyNamesTitle: 'Hlavičky ako názvy vlastností v JSON namiesto čitateľných popiskov'
+  # Short label on a captured response that is a table; {count} is the row count.
+  rows: |-
+    {count, plural,
+      one {# riadok}
+      few {# riadky}
+      other {# riadkov}}
+  # Empty state in the side panel when the page was loaded before the extension could watch it.
+  unreachable: 'Načítajte stránku znova a začne sa zachytávať jej JSON.'
+
+# Names of file types in the browser's file-open dialog.
+files:
+  # File type description in the browser's open-file dialog.
+  pickerData: 'Dátové súbory s pokynmi, CSS a popiskami'
+  # File type description in the browser's open-file dialog. Labels are translated column titles.
+  pickerLabels: 'Popisky'
+
+# Filter popup opened from a column heading, and the chips that summarise active filters.
+filter:
+  # Filter chip text: every value is kept except {count} of them, e.g. all but 3 values.
+  allBut: 'okrem {count, plural, one {# hodnoty} other {# hodnôt}}'
+  # Note in the filter popup: no value repeats. {n} is the number of distinct values, e.g. All 120
+  # values are unique. Shown only for columns of more than 50 different values.
+  allUnique: |-
+    {count, plural,
+      one {{n} hodnota je jedinečná}
+      few {Všetky {n} hodnoty sú jedinečné}
+      other {Všetkých {n} hodnôt je jedinečných}}
+  # Screen-reader name of the lower-bound number field of a range filter; the placeholder is 'min'.
+  atLeast: 'Najmenej'
+  # Screen-reader name of the upper-bound number field of a range filter; the placeholder is 'max'.
+  atMost: 'Najviac'
+  # Button in the filter popup: removes this column's filter. 'Clear' is a verb.
+  clear: 'Zrušiť'
+  # Button in the filter popup: unticks every value in the list.
+  clearAll: 'Zrušiť všetko'
+  # Button in the filter popup: unticks only the values that match the current search.
+  clearShown: 'Zrušiť zobrazené'
+  # Filter chip text: cells contain a text. {term} is the text, e.g. contains Prague or Brno.
+  contains: 'obsahuje {term}'
+  # Detail next to the duplicates-only checkbox: {n} values that repeat, across {rows} rows, e.g. 4
+  # values in 12 rows.
+  duplicateCounts: '{count, plural, one {{n} hodnota} few {{n} hodnoty} other {{n} hodnôt}} v {rowCount, plural, one {{rows} riadku} other {{rows} riadkoch}}'
+  # Filter chip text: only values that appear more than once are kept.
+  duplicates: 'duplicity'
+  # Checkbox in the filter popup: keep only rows whose value appears more than once in the column.
+  duplicatesOnly: 'Len duplicity'
+  # Checkbox in the filter popup: the typed text must equal the whole cell, not just be part of it.
+  exactMatch: 'Presná zhoda'
+  # Filter chip text: all values are kept except the named ones. {names} is a list, e.g. except Jan
+  # and Cleo.
+  except: 'okrem {names}'
+  # Placeholder of the text field in the filter popup that filters by typed or pasted text.
+  findPlaceholder: 'Nájdite hodnotu alebo vložte zoznam (jedna na riadok alebo oddelené čiarkou)'
+  # Screen-reader name of the text field in the filter popup that filters by typed or pasted text.
+  findValues: 'Nájsť hodnoty'
+  # Screen-reader name of the start-date field of a date range filter.
+  from: 'Od'
+  # Filter chip text for a date filter with only a start. {day} is a date, e.g. from 3 Mar 2026.
+  fromDay: 'od {day}'
+  # Placeholder of the upper-bound number field of a range filter.
+  maxPlaceholder: 'max'
+  # Placeholder of the lower-bound number field of a range filter.
+  minPlaceholder: 'min'
+  # Note under the value list: {n} further values are not listed; the user must search to reach
+  # them, e.g. 250 more.
+  moreValues: |-
+    {count, plural,
+      one {Ešte {n} ďalšia; nájdete ju hľadaním.}
+      few {Ešte {n} ďalšie; nájdete ich hľadaním.}
+      other {Ešte {n} ďalších; nájdete ich hľadaním.}}
+  # Message in the filter popup's value list when the search matches no value.
+  noMatches: 'Žiadne zodpovedajúce hodnoty'
+  # Placeholder of the search field above the value list in the filter popup. {n} is the number of
+  # values, e.g. Search 120 values…
+  searchValues: 'Hľadať v {count, plural, one {{n} hodnote} other {{n} hodnotách}}…'
+  # Button in the filter popup: ticks every value in the list.
+  selectAll: 'Vybrať všetko'
+  # Button in the filter popup: ticks only the values that match the current search.
+  selectShown: 'Vybrať zobrazené'
+  # Filter chip text for a text filter with many terms, e.g. 5 terms.
+  termCount: |-
+    {count, plural,
+      one {# výraz}
+      few {# výrazy}
+      other {# výrazov}}
+  # Screen-reader name of the end-date field of a date range filter.
+  to: 'Do'
+  # Filter chip text for a date filter with only an end. {day} is a date, e.g. until 3 Mar 2026.
+  untilDay: 'do {day}'
+  # Filter chip text: a number of values is kept, e.g. 5 values.
+  valueCount: |-
+    {count, plural,
+      one {# hodnota}
+      few {# hodnoty}
+      other {# hodnôt}}
+  # A column's filter: heading and screen-reader name of its popup, and tooltip of the funnel
+  # icon in its heading. {column} is the heading, e.g. Filter City.
+  title: 'Filtrovať: {column}'
+
+# The grouping toolbar above a table that is grouped by a column, the chart-type buttons next to
+# it, and the names of the grouped table's calculated columns and chart titles.
+group:
+  # Heading of a calculated column in a grouped table. {aggregate} is a calculation name (Average,
+  # Max, …) and {column} the column it applies to, e.g. Average price.
+  aggregateOf: '{aggregate} {column}'
+  # Button label that shows the grouped table as a bar chart with horizontal bars.
+  bars: 'Pruhový'
+  # Heading of the grouping column when dates are grouped by a calendar unit. {column} is the date
+  # column, e.g. Created (month).
+  # {bucket} is the calendar unit, named by the browser in the UI's language: "quarter", "čtvrtletí"
+  bucketedColumn: '{column} ({bucket})'
+  # Option in a drop-down that groups dates. {bucket} is the calendar unit the dates are grouped
+  # into, e.g. By month.
+  byBucket: |-
+    {bucket, select,
+      day {Po dňoch}
+      week {Po týždňoch}
+      month {Po mesiacoch}
+      quarter {Po štvrťrokoch}
+      other {Po rokoch}}
+  # Screen-reader name of a drop-down that picks which number a grouped chart shows.
+  chartMeasure: 'Hodnota v grafe'
+  # Heading of a stacked chart of a grouped table. {measure} is what is shown, {group} the column it
+  # is grouped by and {split} the column each bar is stacked by, e.g. Count by country and status.
+  chartTitleSplit: '{measure} podľa {group} a {split}'
+  # Button label that shows the grouped table as a bar chart with vertical bars.
+  columns: 'Stĺpcový'
+  # Option in the date-grouping drop-down: do not group dates into calendar units, use each exact
+  # date and time.
+  exactTime: 'Presný čas'
+  # Name and tooltip of a drop-down that picks the calendar unit (day, month, …) dates are grouped
+  # by.
+  groupDatesBy: 'Zoskupiť dátumy podľa obdobia'
+  # Label before a drop-down that picks the column the table is grouped by.
+  groupedBy: 'Zoskupené podľa'
+  line: 'Čiarový'
+  # Measure name in a chart picker for a money column whose amounts are in several currencies.
+  # {measure} is the column name, e.g. Revenue (mixed currencies).
+  mixedCurrencies: '{measure} (rôzne meny)'
+  # Option in the stack drop-down: bars are not split into parts.
+  noStacking: 'Bez skladania'
+  # Legend entry that merges all remaining groups of a stacked chart. {count} is the number of
+  # groups merged, e.g. Other (7).
+  other: 'Ostatné ({count})'
+  pie: 'Koláčový'
+  # Label of a calendar quarter. {quarter} is 1 to 4 and {year} the year, e.g. Q3 2025.
+  quarterOfYear: 'Q{quarter} {year}'
+  # Button label that shows the grouped table as a box plot (how values are spread out within each
+  # group).
+  spread: 'Rozptyl'
+  # Name of a drop-down that picks the column whose values split each bar into coloured parts.
+  stackBy: 'Skladať podľa'
+  stackByTitle: 'Rozdeliť každý pruh podľa hodnôt tohto stĺpca'
+  # Option in the stack drop-down. {column} is a column name, e.g. Stacked by Status.
+  stackedBy: 'Zložené podľa {column}'
+  # Button label (verb) that removes the grouping and shows the plain table again.
+  ungroup: 'Zrušiť'
+  # Heading of a grouped table's chart or box plot. {measure} is what is shown and {group} the
+  # grouping column, e.g. Count by country.
+  chartTitle: '{measure} podľa {group}'
+
+# Error messages in the hints editor's error list, shown when the hints JSON is malformed.
+hints:
+  # Hints error. {pattern} is a field name or path, e.g. orders.total. The braces are literal;
+  # "label" and "values" are keys users type and stay untranslated.
+  errorBadLabel: '"{pattern}": očakáva sa popisok alebo ''{'' "label", "values" ''}'' s textovými hodnotami'
+  # Hints error. {pattern} is a field name or path, e.g. orders.total; the hint for it must be a
+  # JSON object.
+  errorEntryNotObject: '"{pattern}": očakáva sa objekt'
+  # Hints error: labels must be a JSON object whose keys are field names or paths.
+  errorLabelsNotObject: 'Popisky musia byť objekt s kľúčmi podľa názvu alebo cesty poľa'
+  # Hints error: the whole hints text must be a JSON object whose keys are field names or paths.
+  errorNotObject: 'Pokyny musia byť objekt s kľúčmi podľa názvu alebo cesty poľa'
+  # Hints error, for an option that applies to the whole document set on a field. {pattern} is the
+  # field name or path it was set on, e.g. orders; {hint} the option name, e.g. heading. "$" is how
+  # hints name the document root: keep it. Option names stay untranslated.
+  errorRootOnly: '"{pattern}".{hint}: len pri "$", celom dokumente'
+  # Hints error. {pattern} is a field name or path, e.g. orders.total; {hint} is the option name the
+  # user typed. Option names stay untranslated.
+  errorUnknownHint: '"{pattern}": neznámy pokyn "{hint}"'
+  # Hints error. {pattern} is a field name or path, {hint} an option name such as currency, {value}
+  # the rejected JSON value, e.g. 42 or "abc". Option names stay untranslated.
+  errorUnsupportedValue: '"{pattern}".{hint}: nepodporovaná hodnota {value}'
+
+# Context menu of a table's column headings and cells (right-click or heading click): submenus,
+# items and section headings.
+menu:
+  # Item in a column's menu: closes the opened nested values in this column on every row.
+  collapse: 'Zbaliť'
+  # Tooltip of the Collapse item in a column's menu.
+  collapseTitle: 'Zavrieť tento stĺpec na všetkých riadkoch'
+  # Submenu in a column's menu: choose how numbers in the column are coloured. 'Colour' is a noun,
+  # as in colour scale.
+  colour: 'Farba'
+  # Option in the Colour submenu: a bar behind each number.
+  colourBar: 'Pruh'
+  # Tooltip of the Bar option in the Colour submenu.
+  colourBarTitle: 'Pruh za každou hodnotou, dlhý podľa hodnoty'
+  # Option in the Colour submenu: colours below and above zero differ; ± means plus or minus.
+  colourDiverge: '± okolo 0'
+  # Tooltip of the ± around 0 option in the Colour submenu.
+  colourDivergeTitle: 'Jedna farba pod nulou, iná nad ňou, tým sýtejšia, čím ďalej od nuly'
+  # Option in the Colour submenu: no colouring.
+  colourOff: 'Vypnuté'
+  # Option in the Colour submenu: cell background shaded by value.
+  colourShade: 'Odtieň'
+  # Tooltip of the Shade option in the Colour submenu.
+  colourShadeTitle: 'Od svetlomodrej po tmavomodrú, od najnižšej po najvyššiu'
+  # Submenu in a column's menu grouping actions for the column (filter, group, expand, histogram).
+  # 'Column' is a noun.
+  column: 'Stĺpec'
+  # Section heading in the column menu above the list of columns to show or hide.
+  columns: 'Stĺpce'
+  # Section heading in a money column's menu: converting its amounts to another currency.
+  convert: 'Previesť'
+  # Disabled, ticked item in a money column's menu: the conversion is set by the data's hints
+  # (settings beside the file), not chosen here.
+  convertedByHint: 'Prevedené podľa pokynov'
+  # Section heading in a money column's menu. {currency} is a currency code, e.g. Convert to EUR.
+  convertTo: 'Previesť na {currency}'
+  # Item in the Copy submenu: copies the column's values as one line separated by commas.
+  copyCommaSeparated: 'Oddelené čiarkou'
+  # Item in the Copy submenu: copies the matching rows as CSV; CSV is the file format.
+  copyCsv: 'CSV'
+  # Tooltip of the CSV item in the Copy submenu.
+  copyCsvTitle: 'Skopírovať zodpovedajúce riadky ako CSV'
+  # Item in the Copy submenu: copies the column's values, each on its own line.
+  copyOnePerLine: 'Jedna na riadok'
+  # Item in the Copy submenu: copies the value of the cell that was right-clicked.
+  copyValue: 'Hodnota'
+  # Option in the Dates submenu: the viewer picks the date format.
+  dateAuto: 'Automaticky'
+  # Option in the Dates submenu: show the date without a time.
+  dateDate: 'Dátum'
+  # Option in the Dates submenu: show date and time.
+  dateDateTime: 'Dátum a čas'
+  # Option in the Dates submenu: the international ISO 8601 format, e.g. 2026-03-03T14:05:00Z.
+  dateIso: 'ISO 8601'
+  # Option in the Dates submenu: how long ago or from now, e.g. 3 days ago. Translate the example
+  # too.
+  dateRelative: 'Relatívne (pred 3 dňami)'
+  # Submenu in a date column's menu: choose how dates are displayed. 'Dates' is a noun.
+  dates: 'Dátum'
+  # Option in the Dates submenu: show only the time of day, without the date.
+  dateTime: 'Čas'
+  # Option under the Convert heading: show amounts in their own currency.
+  dontConvert: 'Neprevádzať'
+  # Item in the Copy submenu: saves the matching rows as a CSV file. 'Download' is a verb.
+  download: 'Stiahnuť'
+  # Tooltip of the Download item in the Copy submenu.
+  downloadTitle: 'Stiahnuť zodpovedajúce riadky ako súbor CSV'
+  # Item in a column's menu: opens the nested values (objects or lists) of this column on every row.
+  expand: 'Rozbaliť'
+  # Tooltip of the Expand item in a column's menu.
+  expandTitle: 'Otvoriť tento stĺpec na všetkých riadkoch'
+  # Item in a column's menu: opens the filter popup for this column. 'Filter' is a verb.
+  filter: 'Filter'
+  # Tooltip of the graph item in a column's menu (the item's label is e.g. Graph: Origin →
+  # Destination).
+  graphTitle: 'Každý riadok ako spojenie medzi oboma hodnotami'
+  # Item in a column's menu: groups rows by this column. 'Group' is a verb.
+  group: 'Zoskupiť'
+  # Tooltip of the Group item in a column's menu.
+  groupTitle: 'Zoskupiť riadky podľa tohto stĺpca'
+  # Item in a column's menu: hides the column. 'Hide' is a verb.
+  hide: 'Skryť'
+  # Tooltip of the Hide item in a column's menu.
+  hideTitle: 'Skryť tento stĺpec'
+  # Item in a column's menu: shows a chart of how the column's numbers are distributed (bars by
+  # range).
+  histogram: 'Histogram'
+  # Item in the Rows submenu: makes the table fill the window. 'Maximize' is a verb.
+  maximize: 'Maximalizovať'
+  # Tooltip of the Maximize item in the Rows submenu; Esc is the key.
+  maximizeTitle: 'Roztiahnuť tabuľku na celé okno; Esc ju vráti'
+  # Icon button at the top of a column's menu: keeps the column at the table's left edge while the
+  # table scrolls sideways. 'Pin' is a verb. Its name, read by screen readers.
+  pinLeft: 'Pripnúť vľavo'
+  # Tooltip of that button.
+  pinLeftTitle: 'Držať pri ľavom okraji pri posúvaní do strán'
+  # Icon button beside Pin left: keeps the column at the table's right edge instead.
+  pinRight: 'Pripnúť vpravo'
+  # Tooltip of that button.
+  pinRightTitle: 'Držať pri pravom okraji pri posúvaní do strán'
+  # Icon button at the top of a column's menu, beside the pins: shows the column in full on a line under
+  # each row instead of in a column. Its name, read by screen readers.
+  detail: 'Zobraziť pod riadkom'
+  # Tooltip of that button while the column is still a column.
+  detailTitle: 'Zobraziť celé na vlastnom riadku pod každým riadkom, cez celú tabuľku'
+  # Tooltip of that button while the column shows under each row: makes it a column again.
+  detailOffTitle: 'Zobraziť znova ako stĺpec'
+  # Section heading in a column's menu above a list of nested fields; ticking one adds it to the
+  # table as a column of its own.
+  projectColumn: 'Zobraziť ako stĺpec'
+  # Item in a column's menu: removes a column that was added from the menu (not from the data).
+  # 'Remove' is a verb.
+  remove: 'Odobrať'
+  # Item in a column's menu: shows a scatter chart (dots) of this column against another.
+  scatter: 'Bodový graf'
+  # Tooltip of the Scatter item in a column's menu.
+  scatterTitle: 'Každý riadok ako bod: tento stĺpec vodorovne, iný číselný stĺpec zvislo'
+  # Item in the Rows submenu: turns on row selection mode (checkboxes). The ellipsis shows that more
+  # follows.
+  select: 'Vybrať…'
+  # Tooltip of the Select item in the Rows submenu.
+  selectTitle: 'Checkboxy a pohyb medzi riadkami šípkami'
+  # Item in the column menu: shows every hidden column again. Disabled when none is hidden.
+  showAllColumns: 'Zobraziť všetky stĺpce'
+  # Submenu in a column's menu: sort rows by this column. 'Sort' is a verb.
+  sort: 'Zoradiť'
+  # Option in the Sort submenu: smallest or A first.
+  sortAscending: 'Vzostupne'
+  # Option in the Sort submenu: removes the sorting. 'Clear' is a verb.
+  sortClear: 'Zrušiť'
+  # Tooltip of the Clear option in the Sort submenu. {column} is the heading the table is sorted by.
+  sortClearTitle: 'Zrušiť radenie podľa „{column}“'
+  # Option in the Sort submenu: largest or Z first.
+  sortDescending: 'Zostupne'
+  # Item in the Rows submenu: turns off row selection mode.
+  stopSelecting: 'Ukončiť výber'
+  # Submenu in a number column's menu: choose which total (sum, average and so on) shows in the
+  # table's footer. 'Total' is a noun.
+  total: 'Súhrn'
+  # Option in the Total submenu: no total in the footer.
+  totalNone: 'Žiadny'
+  # Item in a column's menu: releases a pinned column. 'Unpin' is a verb.
+  unpin: 'Odopnúť'
+
+# Language and number/date format dropdowns in the display settings.
+settings:
+  # Option in the language dropdown: use the language the browser is set to.
+  browserLanguage: 'Jazyk prehliadača'
+  # Screen-reader name and tooltip of the dropdown that chooses the locale for formatting numbers
+  # and dates, e.g. 1,234.5 or 1 234,5.
+  dataFormat: 'Formát čísel a dátumov'
+  # Option in the number and date format dropdown: format like the chosen UI language does.
+  formatsAsLanguage: 'Podľa jazyka'
+  # Screen-reader name and tooltip of the dropdown that chooses the app's language.
+  language: 'Jazyk'
+
+# Left sidebar: the opened files and folders, the examples and the themes.
+sidebar:
+  # Error under the file tree when the browser refused a rename, new file or delete. {reason} is the
+  # browser's own message.
+  changeFailed: 'Priečinok na disku sa nepodarilo zmeniť: {reason}'
+  # Context menu item on a file or folder in an opened folder: deletes it from disk after asking.
+  delete: 'Odstrániť…'
+  # Question before deleting, in a browser dialog with OK and Cancel. {name} is the file or folder
+  # name; {kind} is folder or file.
+  deleteConfirm: '{kind, select, folder {Odstrániť priečinok „{name}“ so všetkým, čo obsahuje? Odstráni sa z disku, nepresunie sa do koša.} other {Odstrániť „{name}“? Odstráni sa z disku, nepresunie sa do koša.}}'
+  # Question before deleting a data file that has files of its own beside it (its hints, CSS,
+  # labels). {others} is a list of those file names, e.g. orders.hints.json and orders.css.
+  deleteConfirmWith: 'Odstrániť „{name}“ aj {others}? Odstránia sa z disku, nepresunú sa do koša.'
+  # Context menu item on a file: makes a copy beside it, named e.g. orders copy.json.
+  duplicate: 'Duplikovať'
+  # Error under a name field: the typed name is empty or has a character file names can't have.
+  nameInvalid: 'Zvoľte názov bez / \ : * ? " < > |'
+  # Error under a name field: a file or folder of that name is already in the folder.
+  nameTaken: '„{name}“ už existuje: zvoľte iný názov'
+  # Context menu item on a folder: a field opens in it to type the new file's name.
+  newFile: 'Nový súbor…'
+  # Screen-reader name of the field where the new file's name is typed.
+  newFileName: 'Názov nového súboru'
+  # Context menu item on a folder: a field opens in it to type the new subfolder's name.
+  newFolder: 'Nový priečinok…'
+  # Screen-reader name of the field where the new folder's name is typed.
+  newFolderName: 'Názov nového priečinka'
+  # Context menu item on a file or folder: its name turns into a field to type a new one.
+  rename: 'Premenovať…'
+  # Screen-reader name of the field where a file or folder's new name is typed. {name} is the
+  # current name.
+  renameTo: 'Nový názov pre „{name}“'
+  # Entry in the theme list: the preview with no theme applied.
+  defaultLook: 'Predvolený vzhľad'
+  # Tooltip on the Default look entry. CSS is the style sheet language; keep it.
+  defaultLookTitle: 'Náhľad tak, ako je; vlastné CSS súboru platí ďalej'
+  # Heading of the sidebar section listing sample documents.
+  examples: 'Príklady'
+  # Heading of the sidebar section listing opened files and folders from the user's disk.
+  files: 'Súbory'
+  # Screen-reader name of an icon button. A verb: removes {name} from the list. {name} is a file or
+  # folder name, e.g. orders.csv.
+  forget: 'Zabudnúť {name}'
+  # Tooltip on the icon button that removes {name} from the list. {name} is a file or folder name,
+  # e.g. orders.csv.
+  forgetTitle: 'Zabudnúť {name}: súbor na disku zostane'
+  # Screen-reader name of the icon button on a folder that holds songs. {name} is the folder name.
+  playFolder: 'Prehrať skladby z priečinka „{name}“'
+  # Tooltip on that button.
+  playFolderTitle: 'Prehrať skladby z neho jednu po druhej, v poradí podľa názvov'
+  # Message under an opened folder that contains no JSON, YAML or similar data files.
+  noDataFiles: 'Žiadne dátové súbory'
+  # Message when the search box matches no file.
+  noMatchingFiles: 'Žiadne zodpovedajúce súbory'
+  # Message in the Files section while nothing is opened.
+  noneOpened: 'Otvorte súbor alebo priečinok a zostanú tu aj pri ďalšej návšteve.'
+  # Tooltip on the Open files… button where the browser lets the page keep opened files (Chrome,
+  # Edge). Hints and CSS are the app's side files.
+  openFilesTitle: 'Zostanú v zozname aj pri ďalšej návšteve a ich pokyny a CSS sa ukladajú vedľa nich. Vyberte ich viac a porovnajte ich vedľa seba.'
+  # Screen-reader name of an icon button. A verb: opens a folder picker.
+  openFolder: 'Otvoriť priečinok'
+  # Tooltip on the icon button that opens a folder picker. Hints and CSS are the app's side files.
+  openFolderTitle: 'Otvoriť priečinok: jeho dátové súbory, každý s pokynmi a CSS vedľa seba'
+  # Small label at the end of a file or folder entry. The browser lost access to it; clicking
+  # restores access. A verb.
+  reconnect: 'znova pripojiť'
+  # Tooltip on a file or folder entry whose access was lost. {name} is a file or folder name, e.g.
+  # orders.csv.
+  reconnectTitle: '{name}: kliknutím povolíte stránke súbor znova čítať'
+  # Placeholder of the search box in the Files section.
+  searchFiles: 'Hľadať súbory…'
+  # Heading of the sidebar section listing themes (visual styles for the preview).
+  themes: 'Motívy'
+  # Message in the Files section when the browser cannot open files from disk.
+  unsupported: 'Otváranie súborov z disku vyžaduje Chrome alebo Edge na počítači. Súbory zobrazíte presunutím na stránku.'
+  # Screen-reader name of the sidebar listing files and examples, and of the icon button that
+  # shows or hides it.
+  documents: 'Dokumenty'
+
+# Table view: toolbar, search, pager, column headings, footer totals, selection mode and grouped
+# (tree or comparison) rows.
+table:
+  # Tooltip on a struck-through old value shown beside the new one in a comparison; it is what the
+  # cell held in the first file.
+  before: 'Predtým'
+  # Screen-reader name of a small icon in a column heading: the column is computed by the viewer (a
+  # sum, a count), not part of the data.
+  calculated: 'Vypočítané'
+  # Tooltip on a computed column's heading: explains the column was computed by the viewer and is
+  # not in the original data.
+  calculatedHere: 'Vypočítané tu, v dátach ako stĺpec nie je'
+  # Toolbar icon button (tooltip and screen-reader name): opens a menu to show or hide columns.
+  chooseColumns: 'Vybrať stĺpce'
+  # Tooltip of the choose-columns toolbar button when some columns are hidden. {n} is the number
+  # hidden, e.g. 3.
+  chooseColumnsHidden: 'Vybrať stĺpce (skryté: {n})'
+  # Button in the selection bar: deselects all selected rows. 'Clear' is a verb.
+  clearSelection: 'Zrušiť výber'
+  # Screen-reader name of the button that closes the table's search box.
+  closeSearch: 'Zavrieť hľadanie'
+  # Heading of a column converted to another currency. {column} is the original heading, {currency}
+  # the target code, e.g. Price (EUR).
+  convertedColumn: '{column} ({currency})'
+  # Heading of a converted money column when the target currency is unknown. {column} is the
+  # original heading, e.g. Price (converted).
+  convertedColumnNoCurrency: '{column} (prevedené)'
+  # Tooltip on a converted column's heading. {source} is the heading of the column it was converted
+  # from, e.g. Price.
+  convertedHere: 'Prevedené tu zo stĺpca {source}, v dátach ako stĺpec nie je'
+  # Button in the selection bar: copies the selected rows to the clipboard as CSV text.
+  copyCsv: 'Kopírovať ako CSV'
+  # Name of a calculated column in a column's menu: how many items the list in each cell holds.
+  countOfItems: 'Počet položiek'
+  # Toggle that hides rows without differences between environments or files. {n} is the number of
+  # rows that differ, e.g. 12.
+  differencesOnly: 'Len rozdiely ({n})'
+  # Title of a histogram. {column} is a column heading, e.g. Distribution of price.
+  distribution: 'Rozloženie: {column}'
+  # Title of a histogram of a money column whose rows use different currencies, so the amounts are
+  # not comparable. {column} is a column heading.
+  distributionMixed: 'Rozloženie: {column} (rôzne meny)'
+  # Button in the selection bar: leaves selection mode.
+  doneSelecting: 'Hotovo'
+  downloadCsv: 'Stiahnuť CSV'
+  # Name of a calculated column in a column's menu: the span (first to last) of a field across the
+  # list in each cell. {field} is a field name, e.g. date.
+  fieldSpan: '{field} – rozpätie'
+  # Chip showing one active filter. {column} is a column heading, {filter} a short description of
+  # the filter, e.g. City: Prague or Brno.
+  filterChip: '{column}: {filter}'
+  # Tooltip of the funnel icon in a column heading while it is filtered. {filter} is a short
+  # description, e.g. Prague or Brno.
+  filteredBy: 'Filter: {filter}'
+  firstPage: 'Prvá stránka'
+  # Toolbar toggle label: switches a keyed table from tree back to one flat row per key.
+  flat: 'Zoznam'
+  # Tooltip of the toolbar toggle that switches from tree to flat view.
+  flatTitle: 'Zobraziť každý kľúč ako jeden riadok'
+  # Screen-reader name of a small icon in a column heading: the column holds values taken from
+  # inside a nested field.
+  fromNestedField: 'Z vnoreného poľa'
+  # Title of a graph drawn from two columns. {from} and {to} are column headings, e.g. Graph: Origin
+  # → Destination.
+  graphTitle: 'Graf: {from} → {to}'
+  # Badge on a group line when comparing environments: {n} keys have differing values, e.g. 3
+  # differ.
+  groupDiffer: 'líši sa: {n}'
+  # Size of a group line, counting keys (names in a translation or settings file), e.g. 12 keys.
+  groupKeys: |-
+    {count, plural,
+      one {{n} kľúč}
+      few {{n} kľúče}
+      other {{n} kľúčov}}
+  # Badge on a group line of a translation table: {n} keys lack a value in some language, e.g. 3
+  # missing.
+  groupMissing: 'chýba: {n}'
+  # Column heading for the names (keys) of an object's entries, next to the Value column.
+  key: 'Kľúč'
+  lastPage: 'Posledná stránka'
+  # Screen-reader name of the toolbar button that makes the table fill the window.
+  maximize: 'Maximalizovať tabuľku'
+  # Tooltip of the toolbar button that makes the table fill the window.
+  maximizeTitle: 'Roztiahnuť tabuľku na celé okno'
+  # Badge shown in a cell of a translation table where a value does not exist.
+  missingCell: 'chýba'
+  # Toggle that hides complete rows of a translation table. {n} is the number of rows with something
+  # missing, e.g. 5.
+  missingOnly: 'Len chýbajúce ({n})'
+  # Tooltip on a footer total: the column mixes currencies, so the total adds amounts without
+  # converting them.
+  mixedCurrenciesTotal: 'Riadky majú rôzne meny; toto je prostý súčet.'
+  # Small label beside a footer total whose rows use different currencies.
+  mixedTotal: 'zmiešané'
+  nextPage: 'Ďalšia stránka'
+  # Label of the differences-only toggle when nothing differs between the compared environments or
+  # files.
+  noDifferences: 'Žiadne rozdiely'
+  # Message in the table body when the search or filters leave no rows.
+  noMatches: 'Nič sa nenašlo'
+  # Label of the missing-only toggle when no translation is missing.
+  nothingMissing: 'Nič nechýba'
+  # Column heading in a translation table, after the key: what explains each key, taken from the
+  # comments in the files compared. A noun.
+  note: 'Poznámka'
+  # Tooltip of a pager button while keyboard selection is on. {action} is the button's name, {key} a
+  # key name, e.g. First page (Home).
+  pageButtonKey: '{action} ({key})'
+  previousPage: 'Predchádzajúca stránka'
+  # Tooltip on a column heading: the column shows a field from inside nested data and is not a
+  # column of the data itself.
+  pulledUpHere: 'Vytiahnuté z vnoreného poľa, v dátach ako stĺpec nie je'
+  # {first}–{last} of {total}: the rows shown on this page, e.g. 1–25 of 1,200.
+  range: '{first}–{last} z {total}'
+  # Tooltip on a cell that references another record; clicking closes the record shown below the
+  # row. {ref} is the reference, e.g. order-1042.
+  refCloseTitle: '{ref} · kliknutím zavriete'
+  # Tooltip on a cell that references another record; clicking opens the record below the row. {ref}
+  # is the reference, e.g. order-1042.
+  refOpenTitle: '{ref} · kliknutím otvoríte nižšie'
+  # Screen-reader name of the x button on a filter chip; removes that column's filter. {column} is
+  # the heading.
+  removeFilter: 'Odobrať filter {column}'
+  # Tooltip of the button that returns a maximized table to normal size; (Esc) names the keyboard
+  # shortcut.
+  restoreSizeTitle: 'Obnoviť veľkosť (Esc)'
+  # Label for the top-level entry of a tree, which has no key of its own.
+  rootValue: '(hodnota)'
+  # Count in the toolbar of a table whose rows are grouped into sections, the same whichever
+  # sections are open, e.g. 18 rows · 4 groups. {n} and {groups} are formatted counts.
+  rowsInGroups: |-
+    {count, plural, one {{n} riadok} few {{n} riadky} other {{n} riadkov}} · {groupCount, plural, one {{groups} skupina} few {{groups} skupiny} other {{groups} skupín}}
+  # Tooltip and screen-reader name of the drop-down choosing how many rows each page shows.
+  rowsPerPage: 'Riadkov na stránku'
+  # Search result count: {matched} rows match out of {total} rows, e.g. 12 of 1,200.
+  searchMatches: '{matched} z {total}'
+  # Placeholder of the table's search box. {n} is the number of rows searched, e.g. Search 1,200
+  # rows…
+  searchPlaceholder: |-
+    {count, plural,
+      one {Hľadať v {n} riadku…}
+      few {Hľadať v {n} riadkoch…}
+      other {Hľadať v {n} riadkoch…}}
+  # Toolbar icon button (tooltip and screen-reader name): opens a search box for the table's rows.
+  searchRows: 'Hľadať v riadkoch'
+  # Screen-reader name of the checkbox in the heading that selects every row.
+  selectAllRows: 'Vybrať všetky riadky'
+  # Selection bar status: {selected} is the selected count, shown in bold, {total} the number of
+  # rows, e.g. 3 of 120 selected.
+  selectedOf: 'Vybrané {selected} z {total}'
+  # Keyboard help line shown in selection mode, listing keys and what each does; keep the key names
+  # (Space, Shift, Ctrl, Enter).
+  selectionKeys: '↑↓ pohyb · Medzerník vyberie · Shift rozšíri · Ctrl+A všetko · Ctrl+C skopíruje · Enter otvorí'
+  # Screen-reader name of a row's checkbox.
+  selectRow: 'Vybrať riadok'
+  # Tooltip of the grip at the edge of a column's heading.
+  resizeTitle: 'Ťahaním zmeníte šírku, dvojklikom ju prispôsobíte obsahu'
+  # Screen-reader name of the toolbar button that turns on row selection mode.
+  selectRows: 'Vybrať riadky'
+  # Tooltip of the toolbar button that turns on row selection mode; the part in brackets lists
+  # keyboard shortcuts (F, 1–9 are keys).
+  selectRowsTitle: 'Vybrať riadky (ovládanie klávesnicou: F hľadá, 1–9 otvorí ponuku stĺpca)'
+  # Name of a calculated column: the sum of a column. {column} is a heading, e.g. Σ Revenue.
+  sumOf: 'Σ {column}'
+  # Short symbol (Σ) beside a footer total meaning 'sum'; keep as the sum sign unless your language
+  # uses another.
+  sumSign: 'Σ'
+  # Name of a calculated column in a column's menu: the time elapsed since the previous row's date.
+  timeSincePrevious: 'Čas od predchádzajúceho'
+  # Name of a calculated column in a column's menu: the time from this date until another date
+  # field. {field} is its heading, e.g. Until Delivered.
+  timeUntil: 'Čas do {field}'
+  # Toolbar toggle label: switches to a tree view that groups keys by their path.
+  tree: 'Strom'
+  # Tooltip of the toolbar toggle that switches to the tree view.
+  treeModeTitle: 'Zoskupiť kľúče podľa cesty'
+  # Title of a tree drawn from two columns. {from} and {to} are column headings, e.g. Tree: Parent →
+  # Child.
+  treeTitle: 'Strom: {from} → {to}'
+  # Column heading for the values of an object's entries, next to the Key column.
+  value: 'Hodnota'
+  # Returns a maximized table to its normal size: a toolbar button's screen-reader name, and a
+  # menu item.
+  restoreSize: 'Obnoviť veľkosť'
+
+# How a single value is shown in a table cell, an opened row or a list: badges, tooltips, expand
+# and collapse links, screen-reader names.
+value:
+  # Caption of an accessibility tree. ARIA (the web accessibility standard) stays as is; {n} is a
+  # node count.
+  ariaCaption: |-
+    {count, plural,
+      one {ARIA · {n} uzol}
+      few {ARIA · {n} uzly}
+      other {ARIA · {n} uzlov}}
+  # Tooltip on a cell holding an accessibility tree. Playwright and ariaSnapshot are tool names and
+  # stay as is.
+  ariaTitle: 'Strom prístupnosti, ako ho zapisuje ariaSnapshot z Playwrightu'
+  # Fallback label of a playable sound in a cell, shown when its format and size are unknown. A
+  # noun.
+  audio: 'Zvuk'
+  # Tooltip on an inline image: clicking shows it at full size.
+  clickToEnlarge: 'Kliknutím zväčšíte'
+  # Tooltip on a long text that is currently expanded: clicking collapses it.
+  clickToShorten: 'Kliknutím skrátite'
+  # Tooltip on an inline image that is currently enlarged: clicking makes it small again.
+  clickToShrink: 'Kliknutím zmenšíte'
+  # Tooltip of the Copy button: copies the text as it is in the file, not as displayed.
+  copyOriginal: 'Skopírovať originál'
+  # Placeholder where an image could not be shown. {format} is the image type, e.g. PNG.
+  damagedImage: 'Obrázok {format}, poškodený pri exporte'
+  # Tooltip on a damaged image. The export is the program that produced the data file; base64 and
+  # hex are encodings and stay as is.
+  damagedImageTitle: 'Export zapísal bajty obrázka ako text a stratil tie, ktoré nie sú platným textom. Exportujte stĺpec ako base64 alebo hex, aby ste obrázok videli.'
+  # Tooltip on the marker for an array with no items.
+  emptyList: 'Prázdny zoznam'
+  # Tooltip on the marker for an object with no fields.
+  emptyObject: 'Prázdny objekt'
+  # Badge on a text cell that holds JSON encoded as base64; base64 and JSON stay as is.
+  encodedBase64Json: 'base64 JSON'
+  # Name of an encoding in a column description. JWT (JSON Web Token) stays as is.
+  encodedJwt: 'JWT'
+  # Tooltip of a toggle that removes the item numbers from a list. A verb.
+  hidePositions: 'Skryť pozície'
+  # Tooltip on a link to an online image. {url} is its address; the app deliberately never downloads
+  # it.
+  imageNotLoaded: 'Obrázok na internete, nenačítaný: otvorenie súboru nič z internetu nesťahuje. Otvorí sa v prehliadači: {url}'
+  # Small link after a decoded value; hides the original encoded text. Lowercase on purpose.
+  hideRaw: 'skryť pôvodné'
+  # Tooltip: a text that looks like JSON is displayed as plain text, not parsed.
+  jsonStringAsWritten: 'Reťazec JSON, zobrazený tak, ako je zapísaný'
+  # Badge on a text cell that contains JSON written as a string; JSON stays as is.
+  jsonStringBadge: 'reťazec JSON'
+  # Badge on a cell holding a JSON Web Token. {alg} is the token's algorithm, e.g. HS256; JWT stays
+  # as is.
+  jwtBadge: 'JWT · {alg}'
+  # Tooltip on a JWT badge. {header} is a small JSON object, e.g. {"alg":"HS256"}; JWT stays as is.
+  jwtTitle: 'Obsah tokenu JSON Web Token. Hlavička: {header}. Podpis sa neoveruje.'
+  # Heading of the first column of a table built from an object's keys. {prefix} is the part all
+  # keys start with, e.g. "user_"; the ellipsis follows it.
+  keyColumn: 'Kľúč: {prefix}…'
+  # Caption of synchronized lyrics where there is no room for them (a table cell). {n} is the
+  # number of sung lines, already formatted.
+  lyrics: '{count, plural, one {Text · {n} riadok} few {Text · {n} riadky} other {Text · {n} riadkov}}'
+  # Tooltip on a sound or image that is a path to a file beside the data, when it can't be read.
+  # {path} is the path as the data writes it, e.g. clips/intro.mp3.
+  localMissing: '{path} nie je v otvorenom priečinku alebo nie je otvorený žiadny priečinok: otvorte priečinok s dátami'
+  # Placeholder inside text where a Markdown table was. The square brackets are literal; {n} is the
+  # row count.
+  markdownTable: |-
+    {count, plural,
+      one {[Tabuľka · {n} riadok]}
+      few {[Tabuľka · {n} riadky]}
+      other {[Tabuľka · {n} riadkov]}}
+  # Tooltip on a note name such as C4. {raw} is the original MIDI number, e.g. 60; MIDI stays as is.
+  midiNote: 'MIDI {raw}'
+  # Small link after a shortened text, expanding it. {n} is how many characters are hidden.
+  # Lowercase on purpose.
+  moreChars: |-
+    {count, plural,
+      one {+{n} znak}
+      few {+{n} znaky}
+      other {+{n} znakov}}
+  # Marker at the end of a truncated list. {n} is how many items are not shown.
+  moreItems: '… ďalších {n}'
+  # Link text for deeply nested data. {depth} is a number, e.g. 8; "show" is a verb that expands it.
+  nestedDeep: 'Vnorené {depth}+ úrovní · zobraziť'
+  'no': 'Nie'
+  # Summary line of a collapsible section listing a graph's raw data: nodes (points) and edges
+  # (links between them).
+  nodesAndEdges: 'Uzly a hrany'
+  # Link text for a coordinate. {lat} and {lng} are numbers, e.g. 50.08, 14.43; clicking opens a
+  # map.
+  openOnMap: '{lat}, {lng} · otvoriť na mape'
+  # Caption above data whose rows are arrays without field names.
+  positional: 'pozičné polia · bez názvov polí'
+  # Tooltip on the positional caption. Protobuf is a binary data format and stays as is.
+  positionalTitle: 'Polia sú určené pozíciou, ako v serializovanom protobufe; ich názvy v dátach nie sú.'
+  # Tooltip on a link to another part of the document that is currently expanded in place. {ref} is
+  # its identifier, e.g. #user-1.
+  refClose: '{ref} · kliknutím zavriete'
+  # Link text for a reference that points to the whole document.
+  refDocument: 'dokument'
+  # Small badge on a reference that points to another file, not the open one.
+  refExternal: 'iný súbor'
+  # Small red badge on a reference whose target does not exist in the opened data.
+  refNotFound: 'nenájdené'
+  # Tooltip on a link to another part of the document; clicking shows it in place. {ref} is its
+  # identifier, e.g. #user-1.
+  refOpen: '{ref} · kliknutím otvoríte tu'
+  # Small link after an expanded long text; collapses it. Lowercase on purpose.
+  showLess: 'menej'
+  # Button at the end of a list. {n} is how many more items it reveals.
+  showMore: 'Zobraziť ďalších {n}'
+  # Button at the end of an opened row's fields. {shown} is how many fields it reveals, {n} how many
+  # are still hidden in total.
+  showMoreFields: 'Zobraziť ďalších {shown} z {count, plural, one {{n} poľa} few {{n} polí} other {{n} polí}}'
+  # Button at the end of a list. {step} is how many items it reveals, {n} how many are hidden in
+  # total.
+  showMoreOf: 'Zobraziť ďalších {step} z {n}'
+  # Screen-reader-only name of a toggle that numbers the items in a list. A verb.
+  showPositions: 'Zobraziť pozície'
+  # Tooltip of the same toggle: position is the item's index in the list.
+  showPositionsTitle: 'Zobraziť pozíciu každej položky'
+  # Small link after a decoded value; shows the original encoded text. Lowercase on purpose.
+  showRaw: 'pôvodné'
+  # Screen-reader-only description of a small line chart. {count} is the number of values; {first},
+  # {last}, {min}, {max} are formatted values, e.g. $12.50.
+  sparkline: '{count, plural, one {# hodnota} few {# hodnoty} other {# hodnôt}} od {first} do {last}, v rozmedzí {min} až {max}'
+  # Caption under a sound wave drawing. {n} is the number of bars drawn.
+  waveform: 'Priebeh · {count, plural, one {{n} stĺpec} few {{n} stĺpce} other {{n} stĺpcov}}'
+  # Caption under a sound wave drawing. {n} is the number of bars, {duration} the clip length, e.g.
+  # 1:23.
+  waveformTimed: 'Priebeh · {count, plural, one {{n} stĺpec} few {{n} stĺpce} other {{n} stĺpcov}} · {duration}'
+  'yes': 'Áno'
+  # Tooltip on a time zone name. {offset} is the UTC offset, e.g. GMT+01:00; {time} the current
+  # local time there, e.g. 14:05.
+  zoneNow: '{offset} · tam je teraz {time}'
+  # A calendar week. {week} is its number and {year} the year, e.g. Week 14, 2025.
+  week: '{week}. týždeň {year}'
+
+# Short descriptions of how a response or file was wrapped, and why a file can't be combined or
+# shown as a table.
+wire:
+  # Describes a response that starts with a security prefix before its JSON. {guard} is that prefix,
+  # e.g. )]}'.
+  afterGuard: 'za {guard}'
+  # Describes a response body sent in HTTP chunked encoding (a transfer format); shown after "JSON".
+  httpChunks: 'v blokoch HTTP'
+  # Error shown when a Markdown file is opened together with other files. Markdown stays as is.
+  markdownAlone: 'markdown sa otvára samostatne, nie v porovnaní'
+  # Error shown for a CSV-like file in which no group of rows has the same number of columns under a
+  # header row.
+  notDelimited: 'žiadne riadky rovnakej šírky pod hlavičkou'
+  # Describes a response made of chunks that each start with a line giving their size; shown after
+  # "JSON".
+  sizePrefixed: 'bloky s predponou veľkosti'
+  # Describes a response with one JSON value on each line; shown after "JSON".
+  valuePerLine: 'jedna hodnota na riadok'

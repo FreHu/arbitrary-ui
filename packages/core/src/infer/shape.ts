@@ -1,0 +1,831 @@
+import { parseBase64Json, parseJwt } from './encoded';
+import { internalKey, isNumeric, isPlainObject, type Brand } from './guards';
+import { displayName } from './intl';
+import { refLabel, refOf } from './refs';
+import { isVersionSpec } from './semver';
+import type { View } from './hints';
+import { keyWords } from './keys';
+import { t } from '../i18n/language.svelte';
+import {
+	formatMoneyObject,
+	isChipListKey,
+	moneyOf,
+	parseJsonString
+} from './values';
+
+export type Primitive = string | number | boolean | null;
+
+export type Shape =
+	| { kind: 'primitive' }
+	| { kind: 'empty'; of: 'array' | 'object' }
+	| { kind: 'object' }
+	| { kind: 'chips' }
+	/** A few numbers, shown inline: `[ 6, 12 ]`. */
+	| { kind: 'numbers' }
+	/** A list of those, wrapped like chips: sizes, coordinates, ranges. */
+	| { kind: 'tuples' }
+	/** `{ "$ref": … }`: a link to another place in the document (see refs.ts). */
+	| { kind: 'ref' }
+	/** `{ amount, currencyCode }`: one amount, shown as money (see moneyOf). */
+	| { kind: 'money' }
+	| { kind: 'list' }
+	/** Shown as JSON text; `positional` when the data has no field names to show (see isPositional). */
+	| { kind: 'json'; positional?: boolean }
+	/** `pivot`: rows are leaf paths, columns the object's top-level keys (see pivotShape). */
+	| {
+			kind: 'table';
+			columns: ColumnKey[];
+			rows: Row[];
+			pivot?: PivotKind;
+			/** Pivot only: each row's key split into its real segments, for grouping. */
+			segments?: Map<string, string[]>;
+			/** Column headings the data itself suggests, e.g. a key column's shared path. */
+			labels?: Record<string, string>;
+	  };
+
+/**
+ * What a pivot is for. `missing`: columns are meant to hold different values for the same keys
+ * (translations), so gaps matter. `differs`: columns are meant to agree (environment configs),
+ * so disagreements matter.
+ */
+export type PivotKind = 'missing' | 'differs';
+
+/** Array index or object key a row came from. */
+export type RowKey = string | number;
+
+export interface Row {
+	key: RowKey;
+	cells: Record<string, unknown>;
+}
+
+/**
+ * A column's key: a field name, a derived column (`customer.name`, `lines[].total:sum`) or one
+ * of ours (internalKey). Not its heading, which is a Label.
+ */
+export type ColumnKey = Brand<string, 'ColumnKey'>;
+/** Marks a string as naming a column: field names from the data or the hints, derived keys. */
+export const columnKey = (key: string) => key as ColumnKey;
+
+export const KEY_COLUMN = columnKey(internalKey('key'));
+export const VALUE_COLUMN = columnKey(internalKey('value'));
+/** A pivot row's note: what explains its key (a YAML comment, a schema's description). */
+export const NOTE_COLUMN = columnKey(internalKey('note'));
+
+/** A pivot's columns being compared: every one but the key and the note. */
+export const isComparedColumn = (c: ColumnKey) =>
+	c !== KEY_COLUMN && c !== NOTE_COLUMN;
+
+/**
+ * Wide exports (BI tools, database dumps) run to a few hundred columns and still read as
+ * tables; past this, objects are maps (thousands of distinct keys), and a grid of them would
+ * cost more cells than anyone scrolls through.
+ */
+const MAX_COLUMNS = 300;
+/** At or below this many rows a table shows without search or paging. */
+export const SMALL_TABLE = 5;
+const CHIP_MAX_LEN = 24;
+const CHIP_MAX_ITEMS = 20;
+const PRIMITIVE_TABLE_MIN = 20;
+
+export function isPrimitive(v: unknown): v is Primitive {
+	return v === null || typeof v !== 'object';
+}
+
+/** Unwraps a string that contains JSON; leaves everything else untouched. */
+export function unwrap(v: unknown): unknown {
+	return typeof v === 'string' ? (parseJsonString(v) ?? v) : v;
+}
+
+export function unionKeys(objects: Record<string, unknown>[]): ColumnKey[] {
+	const seen = new Set<string>();
+	for (const o of objects) for (const k in o) seen.add(k);
+	return [...seen].map(columnKey);
+}
+
+/** Rows whose objects share keys well enough to read as columns. */
+function looksTabular(
+	objects: Record<string, unknown>[],
+	columns: string[]
+): boolean {
+	if (columns.length === 0 || columns.length > MAX_COLUMNS) return false;
+	// One row reads better as a field list; a few rows of one field don't need a grid either.
+	if (objects.length === 1) return false;
+	if (columns.length === 1 && objects.length <= SMALL_TABLE) return false;
+	return fill(objects, columns) >= 0.4 || sharedCore(objects, columns);
+}
+
+/** Share of the cells that hold a field: 1 when every object has every column. */
+function fill(objects: Record<string, unknown>[], columns: string[]): number {
+	const avg =
+		objects.reduce((n, o) => n + Object.keys(o).length, 0) / objects.length;
+	return avg / columns.length;
+}
+
+/** Below this many, a few odd objects decide what the rest share. */
+const CORE_MIN_ROWS = 10;
+
+/**
+ * Many objects sharing a core of fields, each having nearly all of it, plus rare extras
+ * that only some have: package lock entries all have a version, a few have `cpu` or `bin`.
+ * The extras leave most cells empty but don't make the objects any less alike.
+ */
+function sharedCore(
+	objects: Record<string, unknown>[],
+	columns: string[]
+): boolean {
+	if (objects.length < CORE_MIN_ROWS) return false;
+	const core = columns.filter(
+		(c) => objects.filter((o) => c in o).length * 2 >= objects.length
+	);
+	return core.length > 0 && fill(objects, core) >= 0.9;
+}
+
+/** Fewer entries read fine as fields: `engines: { node: ">=18" }`. */
+const VERSION_TABLE_MIN = 3;
+
+/**
+ * `{ "svelte": "^5.0.0", "vite": "8.3.4" }`: names pinned to versions, as a package's
+ * dependencies are. A table of name and version, one per row, sortable by version.
+ */
+function versionTable(entries: [string, unknown][]): Shape | undefined {
+	if (entries.length < VERSION_TABLE_MIN) return undefined;
+	if (!entries.every(([, v]) => typeof v === 'string' && isVersionSpec(v)))
+		return undefined;
+	const name = columnKey('name');
+	const version = columnKey('version');
+	return {
+		kind: 'table',
+		columns: [name, version],
+		rows: entries.map(([k, v]) => ({
+			key: k,
+			cells: { [name]: k, [version]: v }
+		}))
+	};
+}
+
+/**
+ * Objects keyed by name as rows, the key in a column of its own. A path every key starts
+ * with (`node_modules/` in a package lock) moves to the column's heading.
+ */
+function keyedTable(
+	entries: [RowKey, Record<string, unknown>][],
+	columns: ColumnKey[]
+): Shape {
+	const prefix = sharedPath(entries.map(([k]) => String(k)));
+	const shown = (k: RowKey) =>
+		prefix && String(k).startsWith(prefix) ? String(k).slice(prefix.length) : k;
+	return {
+		kind: 'table',
+		columns: [KEY_COLUMN, ...columns],
+		rows: entries.map(([k, v]) => ({
+			key: k,
+			cells: { [KEY_COLUMN]: shown(k), ...v }
+		})),
+		...(prefix && {
+			labels: { [KEY_COLUMN]: t('value.keyColumn', { prefix }) }
+		})
+	};
+}
+
+/** The leading path all non-empty keys share, through its last `/`; '' when there is none. */
+function sharedPath(keys: string[]): string {
+	const named = keys.filter(Boolean);
+	if (named.length < 2) return '';
+	let common = named[0];
+	for (const k of named) {
+		let i = 0;
+		while (i < common.length && common[i] === k[i]) i++;
+		common = common.slice(0, i);
+	}
+	return common.slice(0, common.lastIndexOf('/') + 1);
+}
+
+/**
+ * Protobuf-style arrays (Google's apps send these): fields by position, no names to show.
+ * Told apart from grids and header-row tables by an array that mixes nested arrays with
+ * values or nulls, and by having no objects at all. Looks at the first nodes only.
+ */
+export function isPositional(value: unknown[]): boolean {
+	let budget = 5000;
+	let mixed = false;
+	// A stack, not recursion: nesting can be thousands deep.
+	const stack: unknown[][] = [value];
+	while (stack.length && budget > 0) {
+		const a = stack.pop()!;
+		let arrays = 0;
+		for (const v of a) {
+			if (--budget < 0) break;
+			if (isPlainObject(v)) return false;
+			if (Array.isArray(v)) {
+				arrays++;
+				stack.push(v);
+			}
+		}
+		if (arrays > 0 && arrays < a.length) mixed = true;
+	}
+	return mixed;
+}
+
+export function detectShape(value: unknown, key?: string): Shape {
+	if (isPrimitive(value)) return { kind: 'primitive' };
+	if (refOf(value) !== undefined) return { kind: 'ref' };
+	if (moneyOf(value)) return { kind: 'money' };
+
+	if (Array.isArray(value)) {
+		if (value.length === 0) return { kind: 'empty', of: 'array' };
+		if (isPositional(value)) return { kind: 'json', positional: true };
+		const grid = gridShape(value);
+		if (grid) return grid;
+		if (value.every(isShortNumberList)) return { kind: 'tuples' };
+
+		const nonNull = value.filter((v) => v !== null);
+		if (nonNull.length > 0 && nonNull.every(isPlainObject)) {
+			const columns = unionKeys(nonNull);
+			if (looksTabular(nonNull, columns)) {
+				return {
+					kind: 'table',
+					columns,
+					rows: value.map((v, i) => ({
+						key: i,
+						cells: isPlainObject(v) ? v : {}
+					}))
+				};
+			}
+		}
+
+		const matrix = matrixShape(value);
+		if (matrix) return matrix;
+
+		if (value.every(isPrimitive)) {
+			const short = value.every(
+				(v) =>
+					typeof v === 'string' && v.length <= CHIP_MAX_LEN && !v.includes('\n')
+			);
+			if (short && (isChipListKey(key) || value.length <= CHIP_MAX_ITEMS))
+				return { kind: 'chips' };
+			// Inline at any length: a table of numbers by position adds nothing but rows.
+			if (value.every(isNumeric)) return { kind: 'numbers' };
+			if (value.length >= PRIMITIVE_TABLE_MIN) {
+				return {
+					kind: 'table',
+					columns: [VALUE_COLUMN],
+					rows: value.map((v, i) => ({ key: i, cells: { [VALUE_COLUMN]: v } }))
+				};
+			}
+		}
+		return { kind: 'list' };
+	}
+
+	const obj = value as Record<string, unknown>;
+	const entries = Object.entries(obj);
+	if (entries.length === 0) return { kind: 'empty', of: 'object' };
+
+	// Locale bundles ({ en: {...}, fr: {...} }) compare best key by key, one column per language.
+	const versions = versionTable(entries);
+	if (versions) return versions;
+	if (looksLikeTranslations(entries)) return pivotShape(obj, 'missing');
+	if (looksLikeEnvironments(entries)) return pivotShape(obj, 'differs');
+
+	// A dictionary keyed by id, e.g. { "u1": {...}, "u2": {...} }.
+	if (entries.length >= 3 && entries.every(([, v]) => isPlainObject(v))) {
+		const keyed = entries as [string, Record<string, unknown>][];
+		const objects = keyed.map(([, v]) => v);
+		const columns = unionKeys(objects);
+		if (
+			columns.length > 0
+			&& columns.length <= MAX_COLUMNS
+			&& (fill(objects, columns) >= 0.6 || sharedCore(objects, columns))
+		)
+			return keyedTable(keyed, columns);
+	}
+
+	return { kind: 'object' };
+}
+
+export type ViewShape = Shape;
+
+/** Shape for an explicit `view` hint; falls back to detection when the value can't take that view. */
+export function shapeFor(
+	value: unknown,
+	key: string | undefined,
+	view: View | undefined
+): ViewShape {
+	if (!view || view === 'auto' || isPrimitive(value))
+		return detectShape(value, key);
+	if (view === 'json') return { kind: 'json' };
+	const auto = detectShape(value, key);
+	if (auto.kind === 'empty') return auto;
+	switch (view) {
+		case 'object':
+			return { kind: 'object' };
+		case 'list':
+			return Array.isArray(value) ? { kind: 'list' } : auto;
+		case 'chips':
+			return Array.isArray(value) && value.every(isPrimitive)
+				? { kind: 'chips' }
+				: auto;
+		case 'table':
+		case 'graph':
+			// A graph of a table's rows opens above the table itself.
+			return auto.kind === 'table' ? auto : forceTable(value);
+		case 'pivot':
+			// An auto-detected translation pivot keeps its kind; anything else compares values.
+			if (auto.kind === 'table' && auto.pivot) return auto;
+			return isPlainObject(value) && Object.values(value).every(isPlainObject)
+				? pivotShape(value, 'differs')
+				: auto;
+		// Drawn by their own views (see rowLists, soundColumn); anything they can't take shows as detected.
+		case 'diff':
+		case 'playlist':
+			return auto;
+	}
+}
+
+/** `en`, `pt-BR`, `zh_Hant`, `es-419`: keys that name a language. `api` and `web` don't. */
+const isLocale = (k: string) => displayName('en', 'language', k) !== undefined;
+
+/** Keys that name a deployment environment. */
+const ENVIRONMENTS = new Set(
+	'local dev develop development test testing qa uat stage staging preprod preview demo sandbox prod production live'.split(
+		' '
+	)
+);
+
+/** `{ dev: {...}, staging: {...}, prod: {...} }`: per-environment config, compared setting by setting. */
+function looksLikeEnvironments(entries: [string, unknown][]): boolean {
+	return (
+		entries.length >= 2
+		&& entries.every(
+			([k, v]) => ENVIRONMENTS.has(k.toLowerCase()) && isPlainObject(v)
+		)
+	);
+}
+
+/**
+ * Locale keys holding mostly text. Locale keys alone aren't enough: per-locale records of
+ * numbers and flags ({ "cs-CZ": { speakers: 10700000, rtl: false } }) read better as a table.
+ */
+function looksLikeTranslations(entries: [string, unknown][]): boolean {
+	if (
+		entries.length < 2
+		|| !entries.every(([k, v]) => isPlainObject(v) && isLocale(k))
+	)
+		return false;
+	let leaves = 0;
+	let text = 0;
+	for (const [, v] of entries)
+		for (const leaf of flattenLeaves(v as Record<string, unknown>).values()) {
+			leaves++;
+			if (typeof leaf === 'string') text++;
+		}
+	return leaves > 0 && text / leaves >= 0.8;
+}
+
+/** Every primitive (or array) inside an object, by dotted path: `{a:{b:1}}` → `a.b` = 1. */
+export function flattenLeaves(
+	o: Record<string, unknown>,
+	prefix = ''
+): Map<string, unknown> {
+	const out = new Map<string, unknown>();
+	for (const [k, v] of Object.entries(o)) {
+		const p = prefix ? `${prefix}.${k}` : k;
+		if (isPlainObject(v) && Object.keys(v).length) {
+			for (const [q, leaf] of flattenLeaves(v, p)) out.set(q, leaf);
+		} else out.set(p, v);
+	}
+	return out;
+}
+
+/** Fields that name a list item, most telling first. */
+const ID_FIELDS = [
+	'id',
+	'key',
+	'name',
+	'clientId',
+	'alias',
+	'address',
+	'code',
+	'slug',
+	'email'
+];
+
+/**
+ * The field that tells items apart in every one of these lists: present on each item as a
+ * string or number, and unique within each list. Undefined unless every item is an object.
+ */
+export function identityField(lists: unknown[][]): string | undefined {
+	if (
+		!lists.some((l) => l.length)
+		|| !lists.every((l) => l.every(isPlainObject))
+	)
+		return;
+	return ID_FIELDS.find((f) =>
+		lists.every((l) => {
+			const seen = new Set<unknown>();
+			return l.every((item) => {
+				const v = item[f];
+				if ((typeof v !== 'string' && typeof v !== 'number') || seen.has(v))
+					return false;
+				seen.add(v);
+				return true;
+			});
+		})
+	);
+}
+
+const ABSENT = Symbol('absent');
+
+/**
+ * Walks all columns' values at one path together. Objects open into their keys; lists of
+ * objects open into their items by identity field (so `clients › shop-web` matches whatever
+ * position it has); anything else is a leaf row. A column holding a leaf where another holds
+ * an object gets the leaf row too.
+ */
+function walkTogether(
+	values: unknown[],
+	segments: string[],
+	out: Map<string, { segments: string[]; values: unknown[] }>
+) {
+	const lists = values.filter(Array.isArray);
+	const id = lists.length ? identityField(lists) : undefined;
+	// Objects without an identity line up by position: `servers › 0 › url` beats a "1 item" button.
+	const objectLists =
+		lists.some((l) => l.length) && lists.every((l) => l.every(isPlainObject));
+	const children = values.map((v): Map<string, unknown> | undefined => {
+		if (isPlainObject(v) && Object.keys(v).length)
+			return new Map(Object.entries(v));
+		if (!Array.isArray(v) || !v.length) return;
+		if (id)
+			return new Map(
+				v.map((item) => [String((item as Record<string, unknown>)[id]), item])
+			);
+		if (objectLists) return new Map(v.map((item, i) => [String(i), item]));
+	});
+	// An empty object or list beside a filled one adds nothing: its keys show as missing there.
+	const empty = (v: unknown) =>
+		(Array.isArray(v) && !v.length)
+		|| (isPlainObject(v) && !Object.keys(v).length);
+	const branches = children.some(Boolean);
+	if (
+		segments.length
+		&& values.some(
+			(v, i) => v !== ABSENT && !children[i] && !(branches && empty(v))
+		)
+	)
+		out.set(segments.join('.'), {
+			segments,
+			values: values.map((v, i) => (children[i] ? ABSENT : v))
+		});
+	const names = new Set(children.flatMap((c) => (c ? [...c.keys()] : [])));
+	for (const k of names)
+		walkTogether(
+			children.map((c) => (c?.has(k) ? c.get(k) : ABSENT)),
+			[...segments, k],
+			out
+		);
+}
+
+/**
+ * Turns `{ en: {...}, fr: {...} }` into one row per leaf path with a column per top-level key,
+ * so the same key's values sit side by side. A path one column lacks is simply absent from that
+ * row's cells (rendered as missing). Path order follows first appearance across columns.
+ */
+export function pivotShape(
+	o: Record<string, unknown>,
+	kind: PivotKind = 'differs'
+): Shape {
+	const columns = Object.keys(o).map(columnKey);
+	const entries = new Map<string, { segments: string[]; values: unknown[] }>();
+	walkTogether(
+		columns.map((c) => o[c]),
+		[],
+		entries
+	);
+	const segments = new Map([...entries].map(([p, e]) => [p, e.segments]));
+	return {
+		kind: 'table',
+		pivot: kind,
+		segments,
+		columns: [KEY_COLUMN, ...columns],
+		rows: [...entries].map(([p, e]) => {
+			const cells: Record<string, unknown> = { [KEY_COLUMN]: p };
+			columns.forEach((c, i) => {
+				if (e.values[i] !== ABSENT) cells[c] = e.values[i];
+			});
+			return { key: p, cells };
+		})
+	};
+}
+
+/**
+ * What the compared columns say of one key, as one note: said once when they agree, each
+ * column's own, named, when they don't ("en: Tooltip on Save" over "cs: Informal on purpose").
+ */
+export function joinNotes(
+	notes: [ColumnKey, string | undefined][]
+): string | undefined {
+	const said = notes.filter((n): n is [ColumnKey, string] => !!n[1]);
+	if (new Set(said.map(([, n]) => n)).size <= 1) return said[0]?.[1];
+	return said.map(([c, n]) => `${c}: ${n}`).join('\n');
+}
+
+/**
+ * A pivot with each row's note: what `describe` says of its key in each column compared
+ * (`describe(column, segments)`), joined by joinNotes. A translation pivot shows the notes as a
+ * column after the key, for a translator reading down the rows; any pivot keeps them for the
+ * key's tooltip.
+ */
+export function withNotes(
+	shape: Extract<Shape, { kind: 'table' }>,
+	describe: (column: ColumnKey, segments: string[]) => string | undefined
+): Extract<Shape, { kind: 'table' }> {
+	if (!shape.pivot || !shape.segments) return shape;
+	const compared = shape.columns.filter(isComparedColumn);
+	let any = false;
+	const rows = shape.rows.map((r) => {
+		const segments = shape.segments!.get(String(r.key)) ?? [];
+		const note = joinNotes(compared.map((c) => [c, describe(c, segments)]));
+		if (!note) return r;
+		any = true;
+		return { ...r, cells: { ...r.cells, [NOTE_COLUMN]: note } };
+	});
+	if (!any) return shape;
+	return {
+		...shape,
+		rows,
+		columns:
+			shape.pivot === 'missing'
+				? [KEY_COLUMN, NOTE_COLUMN, ...compared]
+				: shape.columns
+	};
+}
+
+/** Any array or object as rows: objects spread into columns, everything else in a value column. */
+function forceTable(value: unknown): Shape {
+	const entries: [RowKey, unknown][] = Array.isArray(value)
+		? value.map((v, i) => [i, v])
+		: Object.entries(value as Record<string, unknown>);
+	const keyed = !Array.isArray(value);
+	const objects = entries.every(([, v]) => isPlainObject(v));
+	if (objects) {
+		const rows = entries as [RowKey, Record<string, unknown>][];
+		const columns = unionKeys(rows.map(([, v]) => v));
+		return keyed
+			? keyedTable(rows, columns)
+			: {
+					kind: 'table',
+					columns,
+					rows: rows.map(([k, v]) => ({ key: k, cells: v }))
+				};
+	}
+	return {
+		kind: 'table',
+		columns: keyed ? [KEY_COLUMN, VALUE_COLUMN] : [VALUE_COLUMN],
+		rows: entries.map(([k, v]) => ({
+			key: k,
+			cells: keyed
+				? { [KEY_COLUMN]: k, [VALUE_COLUMN]: v }
+				: { [VALUE_COLUMN]: v }
+		}))
+	};
+}
+
+/** `[["name","age"],["Ann",3],...]`: a header row of strings followed by rows of equal width. */
+function matrixShape(value: unknown[]): Shape | undefined {
+	if (value.length < 2 || !value.every((r) => Array.isArray(r)))
+		return undefined;
+	const rows = value as unknown[][];
+	const [header, ...body] = rows;
+	const width = header.length;
+	if (width === 0 || width > MAX_COLUMNS) return undefined;
+	if (!header.every((h) => typeof h === 'string')) return undefined;
+	if (!body.every((r) => r.length === width && r.every(isPrimitive)))
+		return undefined;
+	if (new Set(header).size !== width) return undefined;
+	const columns = header.map(columnKey);
+	return {
+		kind: 'table',
+		columns,
+		rows: body.map((r, i) => ({
+			key: i + 1,
+			cells: Object.fromEntries(columns.map((c, j) => [c, r[j]]))
+		}))
+	};
+}
+
+/** Narrower rows (pairs: an edge, a point) read fine inline as tuples. */
+const GRID_MIN_WIDTH = 3;
+
+/**
+ * A grid of values with no header row: rows of one length, at least three wide, holding
+ * values only. A table with the positions for column names, rows numbered from 0: the
+ * matrix reads as one, column by column, where tuples wrapped inline lose the columns.
+ * A first row of distinct names is a header instead (see matrixShape).
+ */
+function gridShape(value: unknown[]): Shape | undefined {
+	if (value.length < 2 || !value.every((r) => Array.isArray(r)))
+		return undefined;
+	const rows = value as unknown[][];
+	const width = rows[0].length;
+	if (width < GRID_MIN_WIDTH || width > MAX_COLUMNS) return undefined;
+	if (!rows.every((r) => r.length === width && r.every(isPrimitive)))
+		return undefined;
+	if (rows[0].every((h) => typeof h === 'string') && matrixShape(value))
+		return undefined;
+	const columns = rows[0].map((_, j) => columnKey(String(j)));
+	return {
+		kind: 'table',
+		columns,
+		rows: rows.map((r, i) => ({
+			key: i,
+			cells: Object.fromEntries(columns.map((c, j) => [c, r[j]]))
+		}))
+	};
+}
+
+/** A list of at most a few numbers reads fine inline and needs no expanding. */
+export const isShortNumberList = (v: unknown): v is (number | bigint)[] =>
+	Array.isArray(v)
+	&& v.length > 0
+	&& v.length <= CHIP_MAX_ITEMS
+	&& v.every(isNumeric);
+
+/**
+ * Numbers that read as a series over something, worth a sparkline: long enough for a shape and
+ * short enough to draw. Shorter lists are coordinates, colours, versions: read as written.
+ */
+export const isSeries = (v: unknown): v is number[] =>
+	Array.isArray(v)
+	&& v.length >= 5
+	&& v.length <= 1000
+	&& v.every((n) => typeof n === 'number' && Number.isFinite(n));
+
+/** A token or base64 string holding JSON: worth opening, like an object. */
+export function encodedKind(v: unknown): string | undefined {
+	if (typeof v !== 'string') return undefined;
+	if (parseJwt(v)) return t('value.encodedJwt');
+	if (parseBase64Json(v) !== undefined) return t('value.encodedBase64Json');
+}
+
+/** Short inline description of a nested value, used in table cells. */
+export function summarize(v: unknown, titleField?: string, depth = 0): string {
+	const encoded = encodedKind(v);
+	if (encoded) return encoded;
+	const ref = refOf(v);
+	if (ref !== undefined) return `→ ${refLabel(ref)}`;
+	const money = moneyOf(v);
+	if (money) return formatMoneyObject(money);
+	const u = unwrap(v);
+	if (Array.isArray(u))
+		return t('count.items', { count: u.length, n: String(u.length) });
+	if (isPlainObject(u)) {
+		const keys = Object.keys(u);
+		const single = u[keys[0]];
+		const fields = fieldsSummary(u, titleField);
+		if (fields) return fields;
+		const title = titleOf(u, titleField);
+		if (title) return title;
+		// One field adds a level, not information: `{ minVariantPrice: … }` reads as its price.
+		// A name pinned to a version is the name, not a level: `{ tinyexec: "^1.0.1" }` reads as tinyexec.
+		if (
+			keys.length === 1
+			&& depth < 8
+			&& !(typeof single === 'string' && isVersionSpec(single))
+		)
+			return summarize(single, titleField, depth + 1);
+		return preview(u) ?? '{…}';
+	}
+	return String(u);
+}
+
+/**
+ * One or two short plain values with their keys, `type: string, format: uri`, unless a key
+ * names the object (`{name: Ann}` reads as `Ann`). A bare `string` wouldn't say what it is.
+ */
+export function fieldsSummary(
+	o: unknown,
+	titleField?: string
+): string | undefined {
+	if (!isPlainObject(o)) return undefined;
+	const keys = Object.keys(o);
+	if (
+		keys.length === 0
+		|| keys.length > 2
+		|| !keys.every(
+			(k) =>
+				k !== titleField
+				&& titleRank(k) < 2
+				&& isPrimitive(o[k])
+				&& o[k] !== null
+				&& String(o[k]).length <= PREVIEW_VALUE
+				&& !(typeof o[k] === 'string' && isVersionSpec(o[k]))
+		)
+	)
+		return undefined;
+	return keys.map((k) => `${k}: ${String(o[k])}`).join(', ');
+}
+
+/** Short values and how much of them fits in a summary, which also labels a table cell. */
+const PREVIEW_VALUE = 24;
+const PREVIEW_VALUES = 3;
+const PREVIEW_LENGTH = 40;
+
+/**
+ * Up to three short primitive values, for objects with no title field: "14 Main St · Prague · CZ",
+ * "visa · 8735 · 12/27". Stops before one that would run the summary past about 40 characters.
+ */
+function preview(o: Record<string, unknown>): string | undefined {
+	// Names pinned to versions say who, not which version: `tinyexec, keyv`.
+	const entries = Object.entries(o);
+	const versions =
+		entries.length > 0
+		&& entries.every(([, v]) => typeof v === 'string' && isVersionSpec(v));
+	const parts: string[] = [];
+	let length = 0;
+	for (const v of versions ? Object.keys(o) : Object.values(o)) {
+		const t = asTitle(v);
+		if (!t || t.length > PREVIEW_VALUE) continue;
+		const grown = length + (parts.length ? 3 : 0) + t.length;
+		if (grown > PREVIEW_LENGTH) break;
+		parts.push(t);
+		length = grown;
+		if (parts.length === PREVIEW_VALUES) break;
+	}
+	if (!parts.length) return undefined;
+	if (!versions) return parts.join(' · ');
+	const more = entries.length - parts.length;
+	return parts.join(', ') + (more ? ` +${more}` : '');
+}
+
+const NAME_WORDS = new Set([
+	'name',
+	'title',
+	'label',
+	'heading',
+	'subject',
+	'summary',
+	'caption'
+]);
+const HANDLE_WORDS = new Set(['username', 'login', 'handle', 'email', 'slug']);
+const CODE_WORDS = new Set([
+	'number',
+	'no',
+	'nr',
+	'code',
+	'sku',
+	'ref',
+	'reference',
+	'serial'
+]);
+const ID_WORDS = new Set(['id', 'uuid', 'guid', 'key']);
+const CATEGORY_WORDS = new Set([
+	'method',
+	'type',
+	'kind',
+	'category',
+	'plan',
+	'tier',
+	'role'
+]);
+
+/**
+ * How well a field names its object, by the last word of its key: a name beats a handle beats a
+ * human-facing code (`orderNumber`) beats a bare id beats a category (`method`). 0 = not a title.
+ */
+export function titleRank(key: string): number {
+	const last = keyWords(key).at(-1) ?? '';
+	if (NAME_WORDS.has(last)) return 5;
+	if (HANDLE_WORDS.has(last)) return 4;
+	if (CODE_WORDS.has(last)) return 3;
+	if (ID_WORDS.has(last)) return 2;
+	if (CATEGORY_WORDS.has(last)) return 1;
+	return 0;
+}
+
+const asTitle = (v: unknown) =>
+	(typeof v === 'string' && v.trim() && v.length <= 40) || typeof v === 'number'
+		? String(v)
+		: undefined;
+
+/**
+ * The field a person would use to name this object, if it has a short one.
+ * `field` (the `title` hint) wins when it holds a usable value; ties go to the earlier key.
+ */
+export function titleOf(
+	o: Record<string, unknown>,
+	field?: string
+): string | undefined {
+	if (field) {
+		const v = asTitle(o[field]);
+		if (v) return v;
+	}
+	let best: string | undefined;
+	let bestRank = 0;
+	for (const [k, v] of Object.entries(o)) {
+		const rank = titleRank(k);
+		if (rank <= bestRank) continue;
+		const t = asTitle(v);
+		if (t) [best, bestRank] = [t, rank];
+	}
+	return best;
+}

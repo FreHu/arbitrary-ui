@@ -1,0 +1,1549 @@
+[
+	{
+		"date": "2026-02-02",
+		"channel": "Organic search",
+		"visitors": 855,
+		"signups": 22
+	},
+	{
+		"date": "2026-02-02",
+		"channel": "Paid ads",
+		"visitors": 372,
+		"signups": 7
+	},
+	{ "date": "2026-02-02", "channel": "Social", "visitors": 227, "signups": 5 },
+	{
+		"date": "2026-02-03",
+		"channel": "Organic search",
+		"visitors": 866,
+		"signups": 21
+	},
+	{
+		"date": "2026-02-03",
+		"channel": "Paid ads",
+		"visitors": 386,
+		"signups": 10
+	},
+	{ "date": "2026-02-03", "channel": "Social", "visitors": 256, "signups": 5 },
+	{
+		"date": "2026-02-04",
+		"channel": "Organic search",
+		"visitors": 955,
+		"signups": 18
+	},
+	{
+		"date": "2026-02-04",
+		"channel": "Paid ads",
+		"visitors": 396,
+		"signups": 11
+	},
+	{ "date": "2026-02-04", "channel": "Social", "visitors": 247, "signups": 7 },
+	{
+		"date": "2026-02-05",
+		"channel": "Organic search",
+		"visitors": 900,
+		"signups": 21
+	},
+	{
+		"date": "2026-02-05",
+		"channel": "Paid ads",
+		"visitors": 368,
+		"signups": 8
+	},
+	{ "date": "2026-02-05", "channel": "Social", "visitors": 239, "signups": 7 },
+	{
+		"date": "2026-02-06",
+		"channel": "Organic search",
+		"visitors": 890,
+		"signups": 23
+	},
+	{
+		"date": "2026-02-06",
+		"channel": "Paid ads",
+		"visitors": 373,
+		"signups": 11
+	},
+	{ "date": "2026-02-06", "channel": "Social", "visitors": 252, "signups": 7 },
+	{
+		"date": "2026-02-07",
+		"channel": "Organic search",
+		"visitors": 523,
+		"signups": 14
+	},
+	{
+		"date": "2026-02-07",
+		"channel": "Paid ads",
+		"visitors": 224,
+		"signups": 6
+	},
+	{ "date": "2026-02-07", "channel": "Social", "visitors": 166, "signups": 5 },
+	{
+		"date": "2026-02-08",
+		"channel": "Organic search",
+		"visitors": 550,
+		"signups": 14
+	},
+	{
+		"date": "2026-02-08",
+		"channel": "Paid ads",
+		"visitors": 234,
+		"signups": 7
+	},
+	{ "date": "2026-02-08", "channel": "Social", "visitors": 155, "signups": 3 },
+	{
+		"date": "2026-02-09",
+		"channel": "Organic search",
+		"visitors": 891,
+		"signups": 20
+	},
+	{
+		"date": "2026-02-09",
+		"channel": "Paid ads",
+		"visitors": 394,
+		"signups": 8
+	},
+	{ "date": "2026-02-09", "channel": "Social", "visitors": 275, "signups": 8 },
+	{
+		"date": "2026-02-10",
+		"channel": "Organic search",
+		"visitors": 898,
+		"signups": 23
+	},
+	{
+		"date": "2026-02-10",
+		"channel": "Paid ads",
+		"visitors": 380,
+		"signups": 11
+	},
+	{ "date": "2026-02-10", "channel": "Social", "visitors": 276, "signups": 6 },
+	{
+		"date": "2026-02-11",
+		"channel": "Organic search",
+		"visitors": 912,
+		"signups": 25
+	},
+	{
+		"date": "2026-02-11",
+		"channel": "Paid ads",
+		"visitors": 370,
+		"signups": 8
+	},
+	{ "date": "2026-02-11", "channel": "Social", "visitors": 255, "signups": 6 },
+	{
+		"date": "2026-02-12",
+		"channel": "Organic search",
+		"visitors": 865,
+		"signups": 21
+	},
+	{
+		"date": "2026-02-12",
+		"channel": "Paid ads",
+		"visitors": 371,
+		"signups": 8
+	},
+	{ "date": "2026-02-12", "channel": "Social", "visitors": 264, "signups": 7 },
+	{
+		"date": "2026-02-13",
+		"channel": "Organic search",
+		"visitors": 882,
+		"signups": 19
+	},
+	{
+		"date": "2026-02-13",
+		"channel": "Paid ads",
+		"visitors": 427,
+		"signups": 13
+	},
+	{ "date": "2026-02-13", "channel": "Social", "visitors": 280, "signups": 8 },
+	{
+		"date": "2026-02-14",
+		"channel": "Organic search",
+		"visitors": 571,
+		"signups": 17
+	},
+	{
+		"date": "2026-02-14",
+		"channel": "Paid ads",
+		"visitors": 237,
+		"signups": 7
+	},
+	{ "date": "2026-02-14", "channel": "Social", "visitors": 155, "signups": 5 },
+	{
+		"date": "2026-02-15",
+		"channel": "Organic search",
+		"visitors": 553,
+		"signups": 14
+	},
+	{
+		"date": "2026-02-15",
+		"channel": "Paid ads",
+		"visitors": 227,
+		"signups": 5
+	},
+	{ "date": "2026-02-15", "channel": "Social", "visitors": 153, "signups": 4 },
+	{
+		"date": "2026-02-16",
+		"channel": "Organic search",
+		"visitors": 947,
+		"signups": 22
+	},
+	{
+		"date": "2026-02-16",
+		"channel": "Paid ads",
+		"visitors": 386,
+		"signups": 11
+	},
+	{ "date": "2026-02-16", "channel": "Social", "visitors": 277, "signups": 7 },
+	{
+		"date": "2026-02-17",
+		"channel": "Organic search",
+		"visitors": 971,
+		"signups": 24
+	},
+	{
+		"date": "2026-02-17",
+		"channel": "Paid ads",
+		"visitors": 365,
+		"signups": 7
+	},
+	{ "date": "2026-02-17", "channel": "Social", "visitors": 262, "signups": 5 },
+	{
+		"date": "2026-02-18",
+		"channel": "Organic search",
+		"visitors": 931,
+		"signups": 26
+	},
+	{
+		"date": "2026-02-18",
+		"channel": "Paid ads",
+		"visitors": 435,
+		"signups": 11
+	},
+	{ "date": "2026-02-18", "channel": "Social", "visitors": 269, "signups": 8 },
+	{
+		"date": "2026-02-19",
+		"channel": "Organic search",
+		"visitors": 1024,
+		"signups": 28
+	},
+	{
+		"date": "2026-02-19",
+		"channel": "Paid ads",
+		"visitors": 429,
+		"signups": 9
+	},
+	{ "date": "2026-02-19", "channel": "Social", "visitors": 298, "signups": 6 },
+	{
+		"date": "2026-02-20",
+		"channel": "Organic search",
+		"visitors": 931,
+		"signups": 23
+	},
+	{
+		"date": "2026-02-20",
+		"channel": "Paid ads",
+		"visitors": 436,
+		"signups": 12
+	},
+	{ "date": "2026-02-20", "channel": "Social", "visitors": 276, "signups": 6 },
+	{
+		"date": "2026-02-21",
+		"channel": "Organic search",
+		"visitors": 659,
+		"signups": 20
+	},
+	{
+		"date": "2026-02-21",
+		"channel": "Paid ads",
+		"visitors": 257,
+		"signups": 6
+	},
+	{ "date": "2026-02-21", "channel": "Social", "visitors": 167, "signups": 5 },
+	{
+		"date": "2026-02-22",
+		"channel": "Organic search",
+		"visitors": 630,
+		"signups": 15
+	},
+	{
+		"date": "2026-02-22",
+		"channel": "Paid ads",
+		"visitors": 232,
+		"signups": 6
+	},
+	{ "date": "2026-02-22", "channel": "Social", "visitors": 179, "signups": 4 },
+	{
+		"date": "2026-02-23",
+		"channel": "Organic search",
+		"visitors": 982,
+		"signups": 22
+	},
+	{
+		"date": "2026-02-23",
+		"channel": "Paid ads",
+		"visitors": 366,
+		"signups": 7
+	},
+	{ "date": "2026-02-23", "channel": "Social", "visitors": 269, "signups": 7 },
+	{
+		"date": "2026-02-24",
+		"channel": "Organic search",
+		"visitors": 1045,
+		"signups": 31
+	},
+	{
+		"date": "2026-02-24",
+		"channel": "Paid ads",
+		"visitors": 397,
+		"signups": 9
+	},
+	{ "date": "2026-02-24", "channel": "Social", "visitors": 290, "signups": 5 },
+	{
+		"date": "2026-02-25",
+		"channel": "Organic search",
+		"visitors": 905,
+		"signups": 21
+	},
+	{
+		"date": "2026-02-25",
+		"channel": "Paid ads",
+		"visitors": 415,
+		"signups": 11
+	},
+	{ "date": "2026-02-25", "channel": "Social", "visitors": 259, "signups": 5 },
+	{
+		"date": "2026-02-26",
+		"channel": "Organic search",
+		"visitors": 943,
+		"signups": 24
+	},
+	{
+		"date": "2026-02-26",
+		"channel": "Paid ads",
+		"visitors": 433,
+		"signups": 11
+	},
+	{ "date": "2026-02-26", "channel": "Social", "visitors": 260, "signups": 8 },
+	{
+		"date": "2026-02-27",
+		"channel": "Organic search",
+		"visitors": 1072,
+		"signups": 27
+	},
+	{
+		"date": "2026-02-27",
+		"channel": "Paid ads",
+		"visitors": 402,
+		"signups": 9
+	},
+	{ "date": "2026-02-27", "channel": "Social", "visitors": 260, "signups": 6 },
+	{
+		"date": "2026-02-28",
+		"channel": "Organic search",
+		"visitors": 665,
+		"signups": 12
+	},
+	{
+		"date": "2026-02-28",
+		"channel": "Paid ads",
+		"visitors": 237,
+		"signups": 7
+	},
+	{ "date": "2026-02-28", "channel": "Social", "visitors": 163, "signups": 4 },
+	{
+		"date": "2026-03-01",
+		"channel": "Organic search",
+		"visitors": 619,
+		"signups": 17
+	},
+	{
+		"date": "2026-03-01",
+		"channel": "Paid ads",
+		"visitors": 268,
+		"signups": 7
+	},
+	{ "date": "2026-03-01", "channel": "Social", "visitors": 166, "signups": 4 },
+	{
+		"date": "2026-03-02",
+		"channel": "Organic search",
+		"visitors": 1065,
+		"signups": 26
+	},
+	{
+		"date": "2026-03-02",
+		"channel": "Paid ads",
+		"visitors": 361,
+		"signups": 8
+	},
+	{ "date": "2026-03-02", "channel": "Social", "visitors": 313, "signups": 7 },
+	{
+		"date": "2026-03-03",
+		"channel": "Organic search",
+		"visitors": 949,
+		"signups": 22
+	},
+	{
+		"date": "2026-03-03",
+		"channel": "Paid ads",
+		"visitors": 425,
+		"signups": 8
+	},
+	{ "date": "2026-03-03", "channel": "Social", "visitors": 320, "signups": 9 },
+	{
+		"date": "2026-03-04",
+		"channel": "Organic search",
+		"visitors": 968,
+		"signups": 29
+	},
+	{
+		"date": "2026-03-04",
+		"channel": "Paid ads",
+		"visitors": 407,
+		"signups": 8
+	},
+	{ "date": "2026-03-04", "channel": "Social", "visitors": 304, "signups": 6 },
+	{
+		"date": "2026-03-05",
+		"channel": "Organic search",
+		"visitors": 998,
+		"signups": 20
+	},
+	{
+		"date": "2026-03-05",
+		"channel": "Paid ads",
+		"visitors": 368,
+		"signups": 8
+	},
+	{ "date": "2026-03-05", "channel": "Social", "visitors": 322, "signups": 7 },
+	{
+		"date": "2026-03-06",
+		"channel": "Organic search",
+		"visitors": 1009,
+		"signups": 23
+	},
+	{
+		"date": "2026-03-06",
+		"channel": "Paid ads",
+		"visitors": 413,
+		"signups": 11
+	},
+	{ "date": "2026-03-06", "channel": "Social", "visitors": 311, "signups": 8 },
+	{
+		"date": "2026-03-07",
+		"channel": "Organic search",
+		"visitors": 606,
+		"signups": 16
+	},
+	{
+		"date": "2026-03-07",
+		"channel": "Paid ads",
+		"visitors": 257,
+		"signups": 6
+	},
+	{ "date": "2026-03-07", "channel": "Social", "visitors": 187, "signups": 3 },
+	{
+		"date": "2026-03-08",
+		"channel": "Organic search",
+		"visitors": 685,
+		"signups": 15
+	},
+	{
+		"date": "2026-03-08",
+		"channel": "Paid ads",
+		"visitors": 259,
+		"signups": 7
+	},
+	{ "date": "2026-03-08", "channel": "Social", "visitors": 189, "signups": 6 },
+	{
+		"date": "2026-03-09",
+		"channel": "Organic search",
+		"visitors": 1138,
+		"signups": 33
+	},
+	{
+		"date": "2026-03-09",
+		"channel": "Paid ads",
+		"visitors": 362,
+		"signups": 8
+	},
+	{ "date": "2026-03-09", "channel": "Social", "visitors": 296, "signups": 7 },
+	{
+		"date": "2026-03-10",
+		"channel": "Organic search",
+		"visitors": 1130,
+		"signups": 30
+	},
+	{
+		"date": "2026-03-10",
+		"channel": "Paid ads",
+		"visitors": 437,
+		"signups": 9
+	},
+	{ "date": "2026-03-10", "channel": "Social", "visitors": 306, "signups": 9 },
+	{
+		"date": "2026-03-11",
+		"channel": "Organic search",
+		"visitors": 1043,
+		"signups": 24
+	},
+	{
+		"date": "2026-03-11",
+		"channel": "Paid ads",
+		"visitors": 373,
+		"signups": 9
+	},
+	{ "date": "2026-03-11", "channel": "Social", "visitors": 280, "signups": 8 },
+	{
+		"date": "2026-03-12",
+		"channel": "Organic search",
+		"visitors": 1005,
+		"signups": 24
+	},
+	{
+		"date": "2026-03-12",
+		"channel": "Paid ads",
+		"visitors": 407,
+		"signups": 9
+	},
+	{ "date": "2026-03-12", "channel": "Social", "visitors": 287, "signups": 7 },
+	{
+		"date": "2026-03-13",
+		"channel": "Organic search",
+		"visitors": 1128,
+		"signups": 31
+	},
+	{
+		"date": "2026-03-13",
+		"channel": "Paid ads",
+		"visitors": 380,
+		"signups": 9
+	},
+	{ "date": "2026-03-13", "channel": "Social", "visitors": 325, "signups": 6 },
+	{
+		"date": "2026-03-14",
+		"channel": "Organic search",
+		"visitors": 673,
+		"signups": 13
+	},
+	{
+		"date": "2026-03-14",
+		"channel": "Paid ads",
+		"visitors": 267,
+		"signups": 5
+	},
+	{ "date": "2026-03-14", "channel": "Social", "visitors": 182, "signups": 5 },
+	{
+		"date": "2026-03-15",
+		"channel": "Organic search",
+		"visitors": 641,
+		"signups": 17
+	},
+	{
+		"date": "2026-03-15",
+		"channel": "Paid ads",
+		"visitors": 248,
+		"signups": 5
+	},
+	{ "date": "2026-03-15", "channel": "Social", "visitors": 211, "signups": 5 },
+	{
+		"date": "2026-03-16",
+		"channel": "Organic search",
+		"visitors": 1138,
+		"signups": 28
+	},
+	{
+		"date": "2026-03-16",
+		"channel": "Paid ads",
+		"visitors": 407,
+		"signups": 7
+	},
+	{ "date": "2026-03-16", "channel": "Social", "visitors": 289, "signups": 6 },
+	{
+		"date": "2026-03-17",
+		"channel": "Organic search",
+		"visitors": 1135,
+		"signups": 24
+	},
+	{
+		"date": "2026-03-17",
+		"channel": "Paid ads",
+		"visitors": 417,
+		"signups": 11
+	},
+	{ "date": "2026-03-17", "channel": "Social", "visitors": 288, "signups": 7 },
+	{
+		"date": "2026-03-18",
+		"channel": "Organic search",
+		"visitors": 1037,
+		"signups": 19
+	},
+	{
+		"date": "2026-03-18",
+		"channel": "Paid ads",
+		"visitors": 406,
+		"signups": 10
+	},
+	{ "date": "2026-03-18", "channel": "Social", "visitors": 304, "signups": 8 },
+	{
+		"date": "2026-03-19",
+		"channel": "Organic search",
+		"visitors": 1000,
+		"signups": 29
+	},
+	{
+		"date": "2026-03-19",
+		"channel": "Paid ads",
+		"visitors": 438,
+		"signups": 9
+	},
+	{ "date": "2026-03-19", "channel": "Social", "visitors": 319, "signups": 8 },
+	{
+		"date": "2026-03-20",
+		"channel": "Organic search",
+		"visitors": 1147,
+		"signups": 34
+	},
+	{
+		"date": "2026-03-20",
+		"channel": "Paid ads",
+		"visitors": 421,
+		"signups": 10
+	},
+	{ "date": "2026-03-20", "channel": "Social", "visitors": 344, "signups": 7 },
+	{
+		"date": "2026-03-21",
+		"channel": "Organic search",
+		"visitors": 614,
+		"signups": 16
+	},
+	{
+		"date": "2026-03-21",
+		"channel": "Paid ads",
+		"visitors": 234,
+		"signups": 6
+	},
+	{ "date": "2026-03-21", "channel": "Social", "visitors": 205, "signups": 5 },
+	{
+		"date": "2026-03-22",
+		"channel": "Organic search",
+		"visitors": 736,
+		"signups": 16
+	},
+	{
+		"date": "2026-03-22",
+		"channel": "Paid ads",
+		"visitors": 267,
+		"signups": 5
+	},
+	{ "date": "2026-03-22", "channel": "Social", "visitors": 188, "signups": 5 },
+	{
+		"date": "2026-03-23",
+		"channel": "Organic search",
+		"visitors": 1176,
+		"signups": 22
+	},
+	{
+		"date": "2026-03-23",
+		"channel": "Paid ads",
+		"visitors": 403,
+		"signups": 8
+	},
+	{ "date": "2026-03-23", "channel": "Social", "visitors": 347, "signups": 7 },
+	{
+		"date": "2026-03-24",
+		"channel": "Organic search",
+		"visitors": 1172,
+		"signups": 24
+	},
+	{
+		"date": "2026-03-24",
+		"channel": "Paid ads",
+		"visitors": 384,
+		"signups": 10
+	},
+	{ "date": "2026-03-24", "channel": "Social", "visitors": 322, "signups": 9 },
+	{
+		"date": "2026-03-25",
+		"channel": "Organic search",
+		"visitors": 1139,
+		"signups": 34
+	},
+	{
+		"date": "2026-03-25",
+		"channel": "Paid ads",
+		"visitors": 414,
+		"signups": 8
+	},
+	{ "date": "2026-03-25", "channel": "Social", "visitors": 301, "signups": 7 },
+	{
+		"date": "2026-03-26",
+		"channel": "Organic search",
+		"visitors": 1207,
+		"signups": 26
+	},
+	{
+		"date": "2026-03-26",
+		"channel": "Paid ads",
+		"visitors": 383,
+		"signups": 8
+	},
+	{ "date": "2026-03-26", "channel": "Social", "visitors": 330, "signups": 8 },
+	{
+		"date": "2026-03-27",
+		"channel": "Organic search",
+		"visitors": 1182,
+		"signups": 35
+	},
+	{
+		"date": "2026-03-27",
+		"channel": "Paid ads",
+		"visitors": 367,
+		"signups": 10
+	},
+	{ "date": "2026-03-27", "channel": "Social", "visitors": 320, "signups": 6 },
+	{
+		"date": "2026-03-28",
+		"channel": "Organic search",
+		"visitors": 636,
+		"signups": 17
+	},
+	{
+		"date": "2026-03-28",
+		"channel": "Paid ads",
+		"visitors": 237,
+		"signups": 7
+	},
+	{ "date": "2026-03-28", "channel": "Social", "visitors": 208, "signups": 5 },
+	{
+		"date": "2026-03-29",
+		"channel": "Organic search",
+		"visitors": 662,
+		"signups": 16
+	},
+	{
+		"date": "2026-03-29",
+		"channel": "Paid ads",
+		"visitors": 230,
+		"signups": 6
+	},
+	{ "date": "2026-03-29", "channel": "Social", "visitors": 205, "signups": 6 },
+	{
+		"date": "2026-03-30",
+		"channel": "Organic search",
+		"visitors": 1168,
+		"signups": 27
+	},
+	{
+		"date": "2026-03-30",
+		"channel": "Paid ads",
+		"visitors": 364,
+		"signups": 9
+	},
+	{ "date": "2026-03-30", "channel": "Social", "visitors": 366, "signups": 7 },
+	{
+		"date": "2026-03-31",
+		"channel": "Organic search",
+		"visitors": 1031,
+		"signups": 27
+	},
+	{
+		"date": "2026-03-31",
+		"channel": "Paid ads",
+		"visitors": 425,
+		"signups": 12
+	},
+	{ "date": "2026-03-31", "channel": "Social", "visitors": 316, "signups": 9 },
+	{
+		"date": "2026-04-01",
+		"channel": "Organic search",
+		"visitors": 1060,
+		"signups": 29
+	},
+	{
+		"date": "2026-04-01",
+		"channel": "Paid ads",
+		"visitors": 427,
+		"signups": 8
+	},
+	{ "date": "2026-04-01", "channel": "Social", "visitors": 362, "signups": 8 },
+	{
+		"date": "2026-04-02",
+		"channel": "Organic search",
+		"visitors": 1066,
+		"signups": 24
+	},
+	{
+		"date": "2026-04-02",
+		"channel": "Paid ads",
+		"visitors": 416,
+		"signups": 12
+	},
+	{ "date": "2026-04-02", "channel": "Social", "visitors": 363, "signups": 10 },
+	{
+		"date": "2026-04-03",
+		"channel": "Organic search",
+		"visitors": 1135,
+		"signups": 25
+	},
+	{
+		"date": "2026-04-03",
+		"channel": "Paid ads",
+		"visitors": 1104,
+		"signups": 25
+	},
+	{ "date": "2026-04-03", "channel": "Social", "visitors": 320, "signups": 10 },
+	{
+		"date": "2026-04-04",
+		"channel": "Organic search",
+		"visitors": 719,
+		"signups": 15
+	},
+	{
+		"date": "2026-04-04",
+		"channel": "Paid ads",
+		"visitors": 601,
+		"signups": 16
+	},
+	{ "date": "2026-04-04", "channel": "Social", "visitors": 208, "signups": 6 },
+	{
+		"date": "2026-04-05",
+		"channel": "Organic search",
+		"visitors": 759,
+		"signups": 19
+	},
+	{
+		"date": "2026-04-05",
+		"channel": "Paid ads",
+		"visitors": 651,
+		"signups": 17
+	},
+	{ "date": "2026-04-05", "channel": "Social", "visitors": 233, "signups": 6 },
+	{
+		"date": "2026-04-06",
+		"channel": "Organic search",
+		"visitors": 1229,
+		"signups": 35
+	},
+	{
+		"date": "2026-04-06",
+		"channel": "Paid ads",
+		"visitors": 965,
+		"signups": 27
+	},
+	{ "date": "2026-04-06", "channel": "Social", "visitors": 327, "signups": 9 },
+	{
+		"date": "2026-04-07",
+		"channel": "Organic search",
+		"visitors": 1140,
+		"signups": 31
+	},
+	{
+		"date": "2026-04-07",
+		"channel": "Paid ads",
+		"visitors": 1000,
+		"signups": 20
+	},
+	{ "date": "2026-04-07", "channel": "Social", "visitors": 343, "signups": 10 },
+	{
+		"date": "2026-04-08",
+		"channel": "Organic search",
+		"visitors": 1128,
+		"signups": 28
+	},
+	{
+		"date": "2026-04-08",
+		"channel": "Paid ads",
+		"visitors": 1080,
+		"signups": 26
+	},
+	{ "date": "2026-04-08", "channel": "Social", "visitors": 380, "signups": 9 },
+	{
+		"date": "2026-04-09",
+		"channel": "Organic search",
+		"visitors": 1175,
+		"signups": 24
+	},
+	{
+		"date": "2026-04-09",
+		"channel": "Paid ads",
+		"visitors": 974,
+		"signups": 24
+	},
+	{ "date": "2026-04-09", "channel": "Social", "visitors": 325, "signups": 9 },
+	{
+		"date": "2026-04-10",
+		"channel": "Organic search",
+		"visitors": 1133,
+		"signups": 26
+	},
+	{
+		"date": "2026-04-10",
+		"channel": "Paid ads",
+		"visitors": 1036,
+		"signups": 26
+	},
+	{ "date": "2026-04-10", "channel": "Social", "visitors": 361, "signups": 11 },
+	{
+		"date": "2026-04-11",
+		"channel": "Organic search",
+		"visitors": 692,
+		"signups": 20
+	},
+	{
+		"date": "2026-04-11",
+		"channel": "Paid ads",
+		"visitors": 659,
+		"signups": 17
+	},
+	{ "date": "2026-04-11", "channel": "Social", "visitors": 239, "signups": 4 },
+	{
+		"date": "2026-04-12",
+		"channel": "Organic search",
+		"visitors": 692,
+		"signups": 15
+	},
+	{
+		"date": "2026-04-12",
+		"channel": "Paid ads",
+		"visitors": 673,
+		"signups": 17
+	},
+	{ "date": "2026-04-12", "channel": "Social", "visitors": 223, "signups": 5 },
+	{
+		"date": "2026-04-13",
+		"channel": "Organic search",
+		"visitors": 1278,
+		"signups": 33
+	},
+	{
+		"date": "2026-04-13",
+		"channel": "Paid ads",
+		"visitors": 1086,
+		"signups": 21
+	},
+	{ "date": "2026-04-13", "channel": "Social", "visitors": 385, "signups": 9 },
+	{
+		"date": "2026-04-14",
+		"channel": "Organic search",
+		"visitors": 1225,
+		"signups": 35
+	},
+	{
+		"date": "2026-04-14",
+		"channel": "Paid ads",
+		"visitors": 989,
+		"signups": 24
+	},
+	{ "date": "2026-04-14", "channel": "Social", "visitors": 366, "signups": 7 },
+	{
+		"date": "2026-04-15",
+		"channel": "Organic search",
+		"visitors": 1256,
+		"signups": 37
+	},
+	{
+		"date": "2026-04-15",
+		"channel": "Paid ads",
+		"visitors": 1041,
+		"signups": 30
+	},
+	{ "date": "2026-04-15", "channel": "Social", "visitors": 338, "signups": 7 },
+	{
+		"date": "2026-04-16",
+		"channel": "Organic search",
+		"visitors": 1230,
+		"signups": 35
+	},
+	{
+		"date": "2026-04-16",
+		"channel": "Paid ads",
+		"visitors": 1105,
+		"signups": 32
+	},
+	{ "date": "2026-04-16", "channel": "Social", "visitors": 355, "signups": 7 },
+	{
+		"date": "2026-04-17",
+		"channel": "Organic search",
+		"visitors": 1273,
+		"signups": 24
+	},
+	{
+		"date": "2026-04-17",
+		"channel": "Paid ads",
+		"visitors": 420,
+		"signups": 8
+	},
+	{ "date": "2026-04-17", "channel": "Social", "visitors": 364, "signups": 7 },
+	{
+		"date": "2026-04-18",
+		"channel": "Organic search",
+		"visitors": 796,
+		"signups": 19
+	},
+	{
+		"date": "2026-04-18",
+		"channel": "Paid ads",
+		"visitors": 255,
+		"signups": 7
+	},
+	{ "date": "2026-04-18", "channel": "Social", "visitors": 207, "signups": 6 },
+	{
+		"date": "2026-04-19",
+		"channel": "Organic search",
+		"visitors": 709,
+		"signups": 13
+	},
+	{
+		"date": "2026-04-19",
+		"channel": "Paid ads",
+		"visitors": 238,
+		"signups": 5
+	},
+	{ "date": "2026-04-19", "channel": "Social", "visitors": 204, "signups": 5 },
+	{
+		"date": "2026-04-20",
+		"channel": "Organic search",
+		"visitors": 1315,
+		"signups": 30
+	},
+	{
+		"date": "2026-04-20",
+		"channel": "Paid ads",
+		"visitors": 362,
+		"signups": 10
+	},
+	{ "date": "2026-04-20", "channel": "Social", "visitors": 359, "signups": 10 },
+	{
+		"date": "2026-04-21",
+		"channel": "Organic search",
+		"visitors": 1201,
+		"signups": 23
+	},
+	{
+		"date": "2026-04-21",
+		"channel": "Paid ads",
+		"visitors": 367,
+		"signups": 8
+	},
+	{ "date": "2026-04-21", "channel": "Social", "visitors": 338, "signups": 6 },
+	{
+		"date": "2026-04-22",
+		"channel": "Organic search",
+		"visitors": 1255,
+		"signups": 36
+	},
+	{
+		"date": "2026-04-22",
+		"channel": "Paid ads",
+		"visitors": 392,
+		"signups": 8
+	},
+	{ "date": "2026-04-22", "channel": "Social", "visitors": 359, "signups": 9 },
+	{
+		"date": "2026-04-23",
+		"channel": "Organic search",
+		"visitors": 1219,
+		"signups": 35
+	},
+	{
+		"date": "2026-04-23",
+		"channel": "Paid ads",
+		"visitors": 430,
+		"signups": 12
+	},
+	{ "date": "2026-04-23", "channel": "Social", "visitors": 357, "signups": 9 },
+	{
+		"date": "2026-04-24",
+		"channel": "Organic search",
+		"visitors": 1310,
+		"signups": 37
+	},
+	{
+		"date": "2026-04-24",
+		"channel": "Paid ads",
+		"visitors": 364,
+		"signups": 7
+	},
+	{ "date": "2026-04-24", "channel": "Social", "visitors": 385, "signups": 7 },
+	{
+		"date": "2026-04-25",
+		"channel": "Organic search",
+		"visitors": 698,
+		"signups": 19
+	},
+	{
+		"date": "2026-04-25",
+		"channel": "Paid ads",
+		"visitors": 264,
+		"signups": 6
+	},
+	{ "date": "2026-04-25", "channel": "Social", "visitors": 239, "signups": 5 },
+	{
+		"date": "2026-04-26",
+		"channel": "Organic search",
+		"visitors": 779,
+		"signups": 16
+	},
+	{
+		"date": "2026-04-26",
+		"channel": "Paid ads",
+		"visitors": 254,
+		"signups": 6
+	},
+	{ "date": "2026-04-26", "channel": "Social", "visitors": 239, "signups": 5 },
+	{
+		"date": "2026-04-27",
+		"channel": "Organic search",
+		"visitors": 1341,
+		"signups": 32
+	},
+	{
+		"date": "2026-04-27",
+		"channel": "Paid ads",
+		"visitors": 369,
+		"signups": 8
+	},
+	{ "date": "2026-04-27", "channel": "Social", "visitors": 339, "signups": 8 },
+	{
+		"date": "2026-04-28",
+		"channel": "Organic search",
+		"visitors": 1227,
+		"signups": 25
+	},
+	{
+		"date": "2026-04-28",
+		"channel": "Paid ads",
+		"visitors": 363,
+		"signups": 7
+	},
+	{ "date": "2026-04-28", "channel": "Social", "visitors": 372, "signups": 9 },
+	{
+		"date": "2026-04-29",
+		"channel": "Organic search",
+		"visitors": 1299,
+		"signups": 31
+	},
+	{
+		"date": "2026-04-29",
+		"channel": "Paid ads",
+		"visitors": 403,
+		"signups": 11
+	},
+	{ "date": "2026-04-29", "channel": "Social", "visitors": 343, "signups": 7 },
+	{
+		"date": "2026-04-30",
+		"channel": "Organic search",
+		"visitors": 1149,
+		"signups": 23
+	},
+	{
+		"date": "2026-04-30",
+		"channel": "Paid ads",
+		"visitors": 384,
+		"signups": 11
+	},
+	{ "date": "2026-04-30", "channel": "Social", "visitors": 394, "signups": 8 },
+	{
+		"date": "2026-05-01",
+		"channel": "Organic search",
+		"visitors": 1198,
+		"signups": 24
+	},
+	{
+		"date": "2026-05-01",
+		"channel": "Paid ads",
+		"visitors": 401,
+		"signups": 10
+	},
+	{ "date": "2026-05-01", "channel": "Social", "visitors": 366, "signups": 7 },
+	{
+		"date": "2026-05-02",
+		"channel": "Organic search",
+		"visitors": 737,
+		"signups": 18
+	},
+	{
+		"date": "2026-05-02",
+		"channel": "Paid ads",
+		"visitors": 244,
+		"signups": 7
+	},
+	{ "date": "2026-05-02", "channel": "Social", "visitors": 216, "signups": 6 },
+	{
+		"date": "2026-05-03",
+		"channel": "Organic search",
+		"visitors": 784,
+		"signups": 21
+	},
+	{
+		"date": "2026-05-03",
+		"channel": "Paid ads",
+		"visitors": 272,
+		"signups": 8
+	},
+	{ "date": "2026-05-03", "channel": "Social", "visitors": 236, "signups": 7 },
+	{
+		"date": "2026-05-04",
+		"channel": "Organic search",
+		"visitors": 1178,
+		"signups": 33
+	},
+	{
+		"date": "2026-05-04",
+		"channel": "Paid ads",
+		"visitors": 412,
+		"signups": 11
+	},
+	{ "date": "2026-05-04", "channel": "Social", "visitors": 418, "signups": 12 },
+	{
+		"date": "2026-05-05",
+		"channel": "Organic search",
+		"visitors": 1203,
+		"signups": 27
+	},
+	{
+		"date": "2026-05-05",
+		"channel": "Paid ads",
+		"visitors": 385,
+		"signups": 10
+	},
+	{ "date": "2026-05-05", "channel": "Social", "visitors": 354, "signups": 7 },
+	{
+		"date": "2026-05-06",
+		"channel": "Organic search",
+		"visitors": 1314,
+		"signups": 30
+	},
+	{
+		"date": "2026-05-06",
+		"channel": "Paid ads",
+		"visitors": 387,
+		"signups": 8
+	},
+	{ "date": "2026-05-06", "channel": "Social", "visitors": 396, "signups": 11 },
+	{
+		"date": "2026-05-07",
+		"channel": "Organic search",
+		"visitors": 1163,
+		"signups": 21
+	},
+	{
+		"date": "2026-05-07",
+		"channel": "Paid ads",
+		"visitors": 438,
+		"signups": 9
+	},
+	{ "date": "2026-05-07", "channel": "Social", "visitors": 355, "signups": 8 },
+	{
+		"date": "2026-05-08",
+		"channel": "Organic search",
+		"visitors": 1195,
+		"signups": 31
+	},
+	{
+		"date": "2026-05-08",
+		"channel": "Paid ads",
+		"visitors": 390,
+		"signups": 7
+	},
+	{ "date": "2026-05-08", "channel": "Social", "visitors": 409, "signups": 9 },
+	{
+		"date": "2026-05-09",
+		"channel": "Organic search",
+		"visitors": 846,
+		"signups": 24
+	},
+	{
+		"date": "2026-05-09",
+		"channel": "Paid ads",
+		"visitors": 260,
+		"signups": 7
+	},
+	{ "date": "2026-05-09", "channel": "Social", "visitors": 221, "signups": 4 },
+	{
+		"date": "2026-05-10",
+		"channel": "Organic search",
+		"visitors": 867,
+		"signups": 18
+	},
+	{
+		"date": "2026-05-10",
+		"channel": "Paid ads",
+		"visitors": 226,
+		"signups": 6
+	},
+	{ "date": "2026-05-10", "channel": "Social", "visitors": 245, "signups": 6 },
+	{
+		"date": "2026-05-11",
+		"channel": "Organic search",
+		"visitors": 1258,
+		"signups": 28
+	},
+	{
+		"date": "2026-05-11",
+		"channel": "Paid ads",
+		"visitors": 407,
+		"signups": 10
+	},
+	{ "date": "2026-05-11", "channel": "Social", "visitors": 365, "signups": 11 },
+	{
+		"date": "2026-05-12",
+		"channel": "Organic search",
+		"visitors": 1207,
+		"signups": 23
+	},
+	{
+		"date": "2026-05-12",
+		"channel": "Paid ads",
+		"visitors": 410,
+		"signups": 9
+	},
+	{ "date": "2026-05-12", "channel": "Social", "visitors": 372, "signups": 11 },
+	{
+		"date": "2026-05-13",
+		"channel": "Organic search",
+		"visitors": 1318,
+		"signups": 35
+	},
+	{
+		"date": "2026-05-13",
+		"channel": "Paid ads",
+		"visitors": 413,
+		"signups": 11
+	},
+	{ "date": "2026-05-13", "channel": "Social", "visitors": 410, "signups": 11 },
+	{
+		"date": "2026-05-14",
+		"channel": "Organic search",
+		"visitors": 1190,
+		"signups": 31
+	},
+	{
+		"date": "2026-05-14",
+		"channel": "Paid ads",
+		"visitors": 366,
+		"signups": 10
+	},
+	{ "date": "2026-05-14", "channel": "Social", "visitors": 421, "signups": 8 },
+	{
+		"date": "2026-05-15",
+		"channel": "Organic search",
+		"visitors": 1395,
+		"signups": 36
+	},
+	{
+		"date": "2026-05-15",
+		"channel": "Paid ads",
+		"visitors": 422,
+		"signups": 10
+	},
+	{ "date": "2026-05-15", "channel": "Social", "visitors": 377, "signups": 11 },
+	{
+		"date": "2026-05-16",
+		"channel": "Organic search",
+		"visitors": 781,
+		"signups": 21
+	},
+	{
+		"date": "2026-05-16",
+		"channel": "Paid ads",
+		"visitors": 262,
+		"signups": 8
+	},
+	{ "date": "2026-05-16", "channel": "Social", "visitors": 275, "signups": 8 },
+	{
+		"date": "2026-05-17",
+		"channel": "Organic search",
+		"visitors": 840,
+		"signups": 19
+	},
+	{
+		"date": "2026-05-17",
+		"channel": "Paid ads",
+		"visitors": 252,
+		"signups": 7
+	},
+	{ "date": "2026-05-17", "channel": "Social", "visitors": 266, "signups": 5 },
+	{
+		"date": "2026-05-18",
+		"channel": "Organic search",
+		"visitors": 1282,
+		"signups": 34
+	},
+	{
+		"date": "2026-05-18",
+		"channel": "Paid ads",
+		"visitors": 370,
+		"signups": 9
+	},
+	{ "date": "2026-05-18", "channel": "Social", "visitors": 379, "signups": 10 },
+	{
+		"date": "2026-05-19",
+		"channel": "Organic search",
+		"visitors": 1419,
+		"signups": 36
+	},
+	{
+		"date": "2026-05-19",
+		"channel": "Paid ads",
+		"visitors": 373,
+		"signups": 7
+	},
+	{ "date": "2026-05-19", "channel": "Social", "visitors": 449, "signups": 12 },
+	{
+		"date": "2026-05-20",
+		"channel": "Organic search",
+		"visitors": 1390,
+		"signups": 40
+	},
+	{
+		"date": "2026-05-20",
+		"channel": "Paid ads",
+		"visitors": 371,
+		"signups": 11
+	},
+	{ "date": "2026-05-20", "channel": "Social", "visitors": 437, "signups": 12 },
+	{
+		"date": "2026-05-21",
+		"channel": "Organic search",
+		"visitors": 1365,
+		"signups": 37
+	},
+	{
+		"date": "2026-05-21",
+		"channel": "Paid ads",
+		"visitors": 426,
+		"signups": 12
+	},
+	{ "date": "2026-05-21", "channel": "Social", "visitors": 410, "signups": 11 },
+	{
+		"date": "2026-05-22",
+		"channel": "Organic search",
+		"visitors": 1230,
+		"signups": 35
+	},
+	{
+		"date": "2026-05-22",
+		"channel": "Paid ads",
+		"visitors": 433,
+		"signups": 10
+	},
+	{ "date": "2026-05-22", "channel": "Social", "visitors": 381, "signups": 9 },
+	{
+		"date": "2026-05-23",
+		"channel": "Organic search",
+		"visitors": 810,
+		"signups": 17
+	},
+	{
+		"date": "2026-05-23",
+		"channel": "Paid ads",
+		"visitors": 235,
+		"signups": 6
+	},
+	{ "date": "2026-05-23", "channel": "Social", "visitors": 239, "signups": 6 },
+	{
+		"date": "2026-05-24",
+		"channel": "Organic search",
+		"visitors": 866,
+		"signups": 22
+	},
+	{
+		"date": "2026-05-24",
+		"channel": "Paid ads",
+		"visitors": 236,
+		"signups": 4
+	},
+	{ "date": "2026-05-24", "channel": "Social", "visitors": 277, "signups": 8 },
+	{
+		"date": "2026-05-25",
+		"channel": "Organic search",
+		"visitors": 1253,
+		"signups": 36
+	},
+	{
+		"date": "2026-05-25",
+		"channel": "Paid ads",
+		"visitors": 377,
+		"signups": 11
+	},
+	{ "date": "2026-05-25", "channel": "Social", "visitors": 384, "signups": 10 },
+	{
+		"date": "2026-05-26",
+		"channel": "Organic search",
+		"visitors": 1388,
+		"signups": 29
+	},
+	{
+		"date": "2026-05-26",
+		"channel": "Paid ads",
+		"visitors": 421,
+		"signups": 10
+	},
+	{ "date": "2026-05-26", "channel": "Social", "visitors": 430, "signups": 11 },
+	{
+		"date": "2026-05-27",
+		"channel": "Organic search",
+		"visitors": 1260,
+		"signups": 37
+	},
+	{
+		"date": "2026-05-27",
+		"channel": "Paid ads",
+		"visitors": 429,
+		"signups": 9
+	},
+	{ "date": "2026-05-27", "channel": "Social", "visitors": 434, "signups": 12 },
+	{
+		"date": "2026-05-28",
+		"channel": "Organic search",
+		"visitors": 1491,
+		"signups": 30
+	},
+	{
+		"date": "2026-05-28",
+		"channel": "Paid ads",
+		"visitors": 386,
+		"signups": 11
+	},
+	{ "date": "2026-05-28", "channel": "Social", "visitors": 445, "signups": 12 },
+	{
+		"date": "2026-05-29",
+		"channel": "Organic search",
+		"visitors": 1340,
+		"signups": 36
+	},
+	{
+		"date": "2026-05-29",
+		"channel": "Paid ads",
+		"visitors": 427,
+		"signups": 8
+	},
+	{ "date": "2026-05-29", "channel": "Social", "visitors": 434, "signups": 12 },
+	{
+		"date": "2026-05-30",
+		"channel": "Organic search",
+		"visitors": 879,
+		"signups": 18
+	},
+	{
+		"date": "2026-05-30",
+		"channel": "Paid ads",
+		"visitors": 271,
+		"signups": 8
+	},
+	{ "date": "2026-05-30", "channel": "Social", "visitors": 270, "signups": 6 },
+	{
+		"date": "2026-05-31",
+		"channel": "Organic search",
+		"visitors": 919,
+		"signups": 26
+	},
+	{
+		"date": "2026-05-31",
+		"channel": "Paid ads",
+		"visitors": 272,
+		"signups": 5
+	},
+	{ "date": "2026-05-31", "channel": "Social", "visitors": 252, "signups": 5 }
+]

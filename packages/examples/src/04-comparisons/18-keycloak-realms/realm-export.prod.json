@@ -1,0 +1,34 @@
+{
+	"realm": "shop",
+	"enabled": true,
+	"sslRequired": "all",
+	"registrationAllowed": false,
+	"accessTokenLifespan": 300,
+	"clients": [
+		{ "clientId": "admin-cli", "publicClient": true },
+		{
+			"clientId": "shop-web",
+			"publicClient": true,
+			"redirectUris": ["https://shop.example.com/*"],
+			"webOrigins": ["https://shop.example.com"]
+		},
+		{
+			"clientId": "shop-api",
+			"publicClient": false,
+			"serviceAccountsEnabled": true,
+			"attributes": { "access.token.lifespan": "300" }
+		}
+	],
+	"roles": {
+		"realm": [
+			{ "name": "customer", "composite": false },
+			{ "name": "support", "composite": false },
+			{ "name": "admin", "composite": true }
+		]
+	},
+	"smtpServer": {
+		"host": "smtp.example.com",
+		"port": "587",
+		"starttls": "true"
+	}
+}

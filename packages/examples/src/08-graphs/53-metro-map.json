@@ -1,0 +1,921 @@
+{
+	"format_version": "1.0",
+	"generated_by": "cytoscape-3.10.2",
+	"target_cytoscapejs_version": "~2.1",
+	"data": { "name": "Metro", "SUID": 52, "selected": true },
+	"elements": {
+		"nodes": [
+			{
+				"data": {
+					"id": "n0",
+					"name": "North Square",
+					"SUID": 1000,
+					"selected": false
+				},
+				"position": { "x": -4544, "y": 532 }
+			},
+			{
+				"data": {
+					"id": "n1",
+					"name": "North Street",
+					"SUID": 1001,
+					"selected": false
+				},
+				"position": { "x": -3782, "y": 236 }
+			},
+			{
+				"data": {
+					"id": "n2",
+					"name": "North Gardens",
+					"SUID": 1002,
+					"selected": false
+				},
+				"position": { "x": -2512, "y": 72 }
+			},
+			{
+				"data": {
+					"id": "n3",
+					"name": "North Cross",
+					"SUID": 1003,
+					"selected": false
+				},
+				"position": { "x": -1999, "y": 67 }
+			},
+			{
+				"data": {
+					"id": "n4",
+					"name": "North Yard",
+					"SUID": 1004,
+					"selected": false
+				},
+				"position": { "x": -1126, "y": 156 }
+			},
+			{
+				"data": {
+					"id": "n5",
+					"name": "North Hill",
+					"SUID": 1005,
+					"selected": false
+				},
+				"position": { "x": 0, "y": 0 }
+			},
+			{
+				"data": {
+					"id": "n6",
+					"name": "North Gate",
+					"SUID": 1006,
+					"selected": false
+				},
+				"position": { "x": 841, "y": -206 }
+			},
+			{
+				"data": {
+					"id": "n7",
+					"name": "North Quay",
+					"SUID": 1007,
+					"selected": false
+				},
+				"position": { "x": 1772, "y": -232 }
+			},
+			{
+				"data": {
+					"id": "n8",
+					"name": "Old Square",
+					"SUID": 1008,
+					"selected": false
+				},
+				"position": { "x": 2581, "y": -291 }
+			},
+			{
+				"data": {
+					"id": "n9",
+					"name": "Old Street",
+					"SUID": 1009,
+					"selected": false
+				},
+				"position": { "x": 3462, "y": -534 }
+			},
+			{
+				"data": {
+					"id": "n10",
+					"name": "Old Gardens",
+					"SUID": 1010,
+					"selected": false
+				},
+				"position": { "x": -3870, "y": -4158 }
+			},
+			{
+				"data": {
+					"id": "n11",
+					"name": "Old Cross",
+					"SUID": 1011,
+					"selected": false
+				},
+				"position": { "x": -3261, "y": -3494 }
+			},
+			{
+				"data": {
+					"id": "n12",
+					"name": "Old Yard",
+					"SUID": 1012,
+					"selected": false
+				},
+				"position": { "x": -2563, "y": -2670 }
+			},
+			{
+				"data": {
+					"id": "n13",
+					"name": "Old Hill",
+					"SUID": 1013,
+					"selected": false
+				},
+				"position": { "x": -1759, "y": -1779 }
+			},
+			{
+				"data": {
+					"id": "n14",
+					"name": "Old Gate",
+					"SUID": 1014,
+					"selected": false
+				},
+				"position": { "x": -1214, "y": -1380 }
+			},
+			{
+				"data": {
+					"id": "n15",
+					"name": "Old Quay",
+					"SUID": 1015,
+					"selected": false
+				},
+				"position": { "x": -594, "y": -637 }
+			},
+			{
+				"data": {
+					"id": "n16",
+					"name": "Market Square",
+					"SUID": 1016,
+					"selected": false
+				},
+				"position": { "x": 512, "y": 818 }
+			},
+			{
+				"data": {
+					"id": "n17",
+					"name": "Market Street",
+					"SUID": 1017,
+					"selected": false
+				},
+				"position": { "x": 1241, "y": 1274 }
+			},
+			{
+				"data": {
+					"id": "n18",
+					"name": "Market Gardens",
+					"SUID": 1018,
+					"selected": false
+				},
+				"position": { "x": 1961, "y": 2096 }
+			},
+			{
+				"data": {
+					"id": "n19",
+					"name": "Market Cross",
+					"SUID": 1019,
+					"selected": false
+				},
+				"position": { "x": 2517, "y": 2589 }
+			},
+			{
+				"data": {
+					"id": "n20",
+					"name": "Market Yard",
+					"SUID": 1020,
+					"selected": false
+				},
+				"position": { "x": 3086, "y": 3080 }
+			},
+			{
+				"data": {
+					"id": "n21",
+					"name": "Market Hill",
+					"SUID": 1021,
+					"selected": false
+				},
+				"position": { "x": 465, "y": -5457 }
+			},
+			{
+				"data": {
+					"id": "n22",
+					"name": "Market Gate",
+					"SUID": 1022,
+					"selected": false
+				},
+				"position": { "x": 436, "y": -4618 }
+			},
+			{
+				"data": {
+					"id": "n23",
+					"name": "Market Quay",
+					"SUID": 1023,
+					"selected": false
+				},
+				"position": { "x": 135, "y": -3607 }
+			},
+			{
+				"data": {
+					"id": "n24",
+					"name": "River Square",
+					"SUID": 1024,
+					"selected": false
+				},
+				"position": { "x": 204, "y": -2931 }
+			},
+			{
+				"data": {
+					"id": "n25",
+					"name": "River Street",
+					"SUID": 1025,
+					"selected": false
+				},
+				"position": { "x": 87, "y": -1899 }
+			},
+			{
+				"data": {
+					"id": "n26",
+					"name": "River Gardens",
+					"SUID": 1026,
+					"selected": false
+				},
+				"position": { "x": -90, "y": -837 }
+			},
+			{
+				"data": {
+					"id": "n27",
+					"name": "River Cross",
+					"SUID": 1027,
+					"selected": false
+				},
+				"position": { "x": -238, "y": 903 }
+			},
+			{
+				"data": {
+					"id": "n28",
+					"name": "River Yard",
+					"SUID": 1028,
+					"selected": false
+				},
+				"position": { "x": 0, "y": 2040 }
+			},
+			{
+				"data": {
+					"id": "n29",
+					"name": "River Hill",
+					"SUID": 1029,
+					"selected": false
+				},
+				"position": { "x": -170, "y": 2801 }
+			},
+			{
+				"data": {
+					"id": "n30",
+					"name": "River Gate",
+					"SUID": 1030,
+					"selected": false
+				},
+				"position": { "x": -378, "y": 3362 }
+			},
+			{
+				"data": {
+					"id": "n31",
+					"name": "River Quay",
+					"SUID": 1031,
+					"selected": false
+				},
+				"position": { "x": -172, "y": 4684 }
+			},
+			{
+				"data": {
+					"id": "n32",
+					"name": "Castle Square",
+					"SUID": 1032,
+					"selected": false
+				},
+				"position": { "x": -400, "y": 5414 }
+			},
+			{
+				"data": {
+					"id": "n33",
+					"name": "Castle Street",
+					"SUID": 1033,
+					"selected": false
+				},
+				"position": { "x": 4730, "y": -4272 }
+			},
+			{
+				"data": {
+					"id": "n34",
+					"name": "Castle Gardens",
+					"SUID": 1034,
+					"selected": false
+				},
+				"position": { "x": 3905, "y": -3550 }
+			},
+			{
+				"data": {
+					"id": "n35",
+					"name": "Castle Cross",
+					"SUID": 1035,
+					"selected": false
+				},
+				"position": { "x": 3308, "y": -3124 }
+			},
+			{
+				"data": {
+					"id": "n36",
+					"name": "Castle Yard",
+					"SUID": 1036,
+					"selected": false
+				},
+				"position": { "x": 2654, "y": -2430 }
+			},
+			{
+				"data": {
+					"id": "n37",
+					"name": "Castle Hill",
+					"SUID": 1037,
+					"selected": false
+				},
+				"position": { "x": 2039, "y": -1975 }
+			},
+			{
+				"data": {
+					"id": "n38",
+					"name": "Castle Gate",
+					"SUID": 1038,
+					"selected": false
+				},
+				"position": { "x": 1175, "y": -1041 }
+			},
+			{
+				"data": {
+					"id": "n39",
+					"name": "Castle Quay",
+					"SUID": 1039,
+					"selected": false
+				},
+				"position": { "x": 394, "y": -523 }
+			},
+			{
+				"data": {
+					"id": "n40",
+					"name": "Park Square",
+					"SUID": 1040,
+					"selected": false
+				},
+				"position": { "x": -779, "y": 813 }
+			},
+			{
+				"data": {
+					"id": "n41",
+					"name": "Park Street",
+					"SUID": 1041,
+					"selected": false
+				},
+				"position": { "x": -1219, "y": 1154 }
+			},
+			{
+				"data": {
+					"id": "n42",
+					"name": "Park Gardens",
+					"SUID": 1042,
+					"selected": false
+				},
+				"position": { "x": -2085, "y": 1861 }
+			},
+			{
+				"data": {
+					"id": "n43",
+					"name": "Park Cross",
+					"SUID": 1043,
+					"selected": false
+				},
+				"position": { "x": -2482, "y": 2391 }
+			},
+			{
+				"data": {
+					"id": "n44",
+					"name": "Park Yard",
+					"SUID": 1044,
+					"selected": false
+				},
+				"position": { "x": -3181, "y": 3040 }
+			},
+			{
+				"data": {
+					"id": "n45",
+					"name": "Park Hill",
+					"SUID": 1045,
+					"selected": false
+				},
+				"position": { "x": -3963, "y": 3705 }
+			}
+		],
+		"edges": [
+			{
+				"data": {
+					"id": "e0",
+					"source": "n0",
+					"target": "n1",
+					"line": "Red",
+					"minutes": 2,
+					"interaction": "Red",
+					"selected": false
+				}
+			},
+			{
+				"data": {
+					"id": "e1",
+					"source": "n1",
+					"target": "n2",
+					"line": "Red",
+					"minutes": 2,
+					"interaction": "Red",
+					"selected": false
+				}
+			},
+			{
+				"data": {
+					"id": "e2",
+					"source": "n2",
+					"target": "n3",
+					"line": "Red",
+					"minutes": 4,
+					"interaction": "Red",
+					"selected": false
+				}
+			},
+			{
+				"data": {
+					"id": "e3",
+					"source": "n3",
+					"target": "n4",
+					"line": "Red",
+					"minutes": 1,
+					"interaction": "Red",
+					"selected": false
+				}
+			},
+			{
+				"data": {
+					"id": "e4",
+					"source": "n4",
+					"target": "n5",
+					"line": "Red",
+					"minutes": 2,
+					"interaction": "Red",
+					"selected": false
+				}
+			},
+			{
+				"data": {
+					"id": "e5",
+					"source": "n5",
+					"target": "n6",
+					"line": "Red",
+					"minutes": 3,
+					"interaction": "Red",
+					"selected": false
+				}
+			},
+			{
+				"data": {
+					"id": "e6",
+					"source": "n6",
+					"target": "n7",
+					"line": "Red",
+					"minutes": 4,
+					"interaction": "Red",
+					"selected": false
+				}
+			},
+			{
+				"data": {
+					"id": "e7",
+					"source": "n7",
+					"target": "n8",
+					"line": "Red",
+					"minutes": 3,
+					"interaction": "Red",
+					"selected": false
+				}
+			},
+			{
+				"data": {
+					"id": "e8",
+					"source": "n8",
+					"target": "n9",
+					"line": "Red",
+					"minutes": 3,
+					"interaction": "Red",
+					"selected": false
+				}
+			},
+			{
+				"data": {
+					"id": "e9",
+					"source": "n10",
+					"target": "n11",
+					"line": "Blue",
+					"minutes": 1,
+					"interaction": "Blue",
+					"selected": false
+				}
+			},
+			{
+				"data": {
+					"id": "e10",
+					"source": "n11",
+					"target": "n12",
+					"line": "Blue",
+					"minutes": 2,
+					"interaction": "Blue",
+					"selected": false
+				}
+			},
+			{
+				"data": {
+					"id": "e11",
+					"source": "n12",
+					"target": "n13",
+					"line": "Blue",
+					"minutes": 1,
+					"interaction": "Blue",
+					"selected": false
+				}
+			},
+			{
+				"data": {
+					"id": "e12",
+					"source": "n13",
+					"target": "n14",
+					"line": "Blue",
+					"minutes": 1,
+					"interaction": "Blue",
+					"selected": false
+				}
+			},
+			{
+				"data": {
+					"id": "e13",
+					"source": "n14",
+					"target": "n15",
+					"line": "Blue",
+					"minutes": 1,
+					"interaction": "Blue",
+					"selected": false
+				}
+			},
+			{
+				"data": {
+					"id": "e14",
+					"source": "n15",
+					"target": "n5",
+					"line": "Blue",
+					"minutes": 3,
+					"interaction": "Blue",
+					"selected": false
+				}
+			},
+			{
+				"data": {
+					"id": "e15",
+					"source": "n5",
+					"target": "n16",
+					"line": "Blue",
+					"minutes": 4,
+					"interaction": "Blue",
+					"selected": false
+				}
+			},
+			{
+				"data": {
+					"id": "e16",
+					"source": "n16",
+					"target": "n17",
+					"line": "Blue",
+					"minutes": 1,
+					"interaction": "Blue",
+					"selected": false
+				}
+			},
+			{
+				"data": {
+					"id": "e17",
+					"source": "n17",
+					"target": "n18",
+					"line": "Blue",
+					"minutes": 4,
+					"interaction": "Blue",
+					"selected": false
+				}
+			},
+			{
+				"data": {
+					"id": "e18",
+					"source": "n18",
+					"target": "n19",
+					"line": "Blue",
+					"minutes": 4,
+					"interaction": "Blue",
+					"selected": false
+				}
+			},
+			{
+				"data": {
+					"id": "e19",
+					"source": "n19",
+					"target": "n20",
+					"line": "Blue",
+					"minutes": 4,
+					"interaction": "Blue",
+					"selected": false
+				}
+			},
+			{
+				"data": {
+					"id": "e20",
+					"source": "n21",
+					"target": "n22",
+					"line": "Green",
+					"minutes": 1,
+					"interaction": "Green",
+					"selected": false
+				}
+			},
+			{
+				"data": {
+					"id": "e21",
+					"source": "n22",
+					"target": "n23",
+					"line": "Green",
+					"minutes": 2,
+					"interaction": "Green",
+					"selected": false
+				}
+			},
+			{
+				"data": {
+					"id": "e22",
+					"source": "n23",
+					"target": "n24",
+					"line": "Green",
+					"minutes": 2,
+					"interaction": "Green",
+					"selected": false
+				}
+			},
+			{
+				"data": {
+					"id": "e23",
+					"source": "n24",
+					"target": "n25",
+					"line": "Green",
+					"minutes": 3,
+					"interaction": "Green",
+					"selected": false
+				}
+			},
+			{
+				"data": {
+					"id": "e24",
+					"source": "n25",
+					"target": "n26",
+					"line": "Green",
+					"minutes": 4,
+					"interaction": "Green",
+					"selected": false
+				}
+			},
+			{
+				"data": {
+					"id": "e25",
+					"source": "n26",
+					"target": "n5",
+					"line": "Green",
+					"minutes": 3,
+					"interaction": "Green",
+					"selected": false
+				}
+			},
+			{
+				"data": {
+					"id": "e26",
+					"source": "n5",
+					"target": "n27",
+					"line": "Green",
+					"minutes": 1,
+					"interaction": "Green",
+					"selected": false
+				}
+			},
+			{
+				"data": {
+					"id": "e27",
+					"source": "n27",
+					"target": "n28",
+					"line": "Green",
+					"minutes": 1,
+					"interaction": "Green",
+					"selected": false
+				}
+			},
+			{
+				"data": {
+					"id": "e28",
+					"source": "n28",
+					"target": "n29",
+					"line": "Green",
+					"minutes": 1,
+					"interaction": "Green",
+					"selected": false
+				}
+			},
+			{
+				"data": {
+					"id": "e29",
+					"source": "n29",
+					"target": "n30",
+					"line": "Green",
+					"minutes": 4,
+					"interaction": "Green",
+					"selected": false
+				}
+			},
+			{
+				"data": {
+					"id": "e30",
+					"source": "n30",
+					"target": "n31",
+					"line": "Green",
+					"minutes": 4,
+					"interaction": "Green",
+					"selected": false
+				}
+			},
+			{
+				"data": {
+					"id": "e31",
+					"source": "n31",
+					"target": "n32",
+					"line": "Green",
+					"minutes": 2,
+					"interaction": "Green",
+					"selected": false
+				}
+			},
+			{
+				"data": {
+					"id": "e32",
+					"source": "n33",
+					"target": "n34",
+					"line": "Yellow",
+					"minutes": 3,
+					"interaction": "Yellow",
+					"selected": false
+				}
+			},
+			{
+				"data": {
+					"id": "e33",
+					"source": "n34",
+					"target": "n35",
+					"line": "Yellow",
+					"minutes": 4,
+					"interaction": "Yellow",
+					"selected": false
+				}
+			},
+			{
+				"data": {
+					"id": "e34",
+					"source": "n35",
+					"target": "n36",
+					"line": "Yellow",
+					"minutes": 1,
+					"interaction": "Yellow",
+					"selected": false
+				}
+			},
+			{
+				"data": {
+					"id": "e35",
+					"source": "n36",
+					"target": "n37",
+					"line": "Yellow",
+					"minutes": 4,
+					"interaction": "Yellow",
+					"selected": false
+				}
+			},
+			{
+				"data": {
+					"id": "e36",
+					"source": "n37",
+					"target": "n38",
+					"line": "Yellow",
+					"minutes": 2,
+					"interaction": "Yellow",
+					"selected": false
+				}
+			},
+			{
+				"data": {
+					"id": "e37",
+					"source": "n38",
+					"target": "n39",
+					"line": "Yellow",
+					"minutes": 4,
+					"interaction": "Yellow",
+					"selected": false
+				}
+			},
+			{
+				"data": {
+					"id": "e38",
+					"source": "n39",
+					"target": "n5",
+					"line": "Yellow",
+					"minutes": 1,
+					"interaction": "Yellow",
+					"selected": false
+				}
+			},
+			{
+				"data": {
+					"id": "e39",
+					"source": "n5",
+					"target": "n40",
+					"line": "Yellow",
+					"minutes": 3,
+					"interaction": "Yellow",
+					"selected": false
+				}
+			},
+			{
+				"data": {
+					"id": "e40",
+					"source": "n40",
+					"target": "n41",
+					"line": "Yellow",
+					"minutes": 1,
+					"interaction": "Yellow",
+					"selected": false
+				}
+			},
+			{
+				"data": {
+					"id": "e41",
+					"source": "n41",
+					"target": "n42",
+					"line": "Yellow",
+					"minutes": 4,
+					"interaction": "Yellow",
+					"selected": false
+				}
+			},
+			{
+				"data": {
+					"id": "e42",
+					"source": "n42",
+					"target": "n43",
+					"line": "Yellow",
+					"minutes": 3,
+					"interaction": "Yellow",
+					"selected": false
+				}
+			},
+			{
+				"data": {
+					"id": "e43",
+					"source": "n43",
+					"target": "n44",
+					"line": "Yellow",
+					"minutes": 1,
+					"interaction": "Yellow",
+					"selected": false
+				}
+			},
+			{
+				"data": {
+					"id": "e44",
+					"source": "n44",
+					"target": "n45",
+					"line": "Yellow",
+					"minutes": 1,
+					"interaction": "Yellow",
+					"selected": false
+				}
+			}
+		]
+	}
+}

@@ -1,0 +1,275 @@
+import { describe, expect, it } from 'vitest';
+import {
+	EACH,
+	HINTS_SCHEMA,
+	headingLevel,
+	parseHints,
+	parseLabels,
+	parsePattern,
+	pathPattern,
+	resolveHint,
+	withLabels
+} from './hints';
+import { KEY_COLUMN, shapeFor, VALUE_COLUMN } from './shape';
+import { EN_UTC } from './testing';
+import { formatValue } from './values';
+
+describe('parsePattern', () => {
+	it('bare names match anywhere', () => {
+		expect(parsePattern('amount')).toBeUndefined();
+	});
+	it('paths in every notation', () => {
+		expect(parsePattern('$.orders[].amount')).toEqual([
+			'orders',
+			'*',
+			'amount'
+		]);
+		expect(parsePattern('orders.*.amount')).toEqual(['orders', '*', 'amount']);
+		expect(parsePattern('orders[2].id')).toEqual(['orders', '2', 'id']);
+		expect(parsePattern('$.status')).toEqual(['status']);
+		expect(parsePattern('$')).toEqual([]);
+	});
+	it('a key with dots or brackets is quoted, as JSONPath writes it', () => {
+		expect(parsePattern("$.diff['count.added']")).toEqual([
+			'diff',
+			'count.added'
+		]);
+		expect(parsePattern('$.labels["app.kubernetes.io/name"]')).toEqual([
+			'labels',
+			'app.kubernetes.io/name'
+		]);
+		expect(parsePattern(`$["it's"]['say "hi"']`)).toEqual(["it's", 'say "hi"']);
+	});
+	it('pathPattern writes a path that parses back to itself', () => {
+		const paths = [
+			['orders', 0, 'amount'],
+			['diff', 'count.added'],
+			['a[1]', '*', 'say "hi"', '0', '$x']
+		];
+		for (const path of paths) {
+			const pattern = pathPattern(path);
+			expect(parsePattern(pattern)).toEqual(path.map(String));
+			expect(resolveHint({ [pattern]: { label: 'L' } }, path)).toEqual({
+				label: 'L'
+			});
+		}
+		expect(pathPattern(['diff', 'count.added'])).toBe('$.diff["count.added"]');
+	});
+});
+
+describe('resolveHint', () => {
+	const hints = {
+		amount: { format: 'money' as const, decimals: 2 },
+		'orders[].amount': { currency: 'EUR' },
+		'orders[0].amount': { label: 'First' },
+		'$.amount': { hidden: true }
+	};
+	it('name rule applies at any depth', () => {
+		expect(resolveHint(hints, ['x', 'y', 'amount'])).toEqual({
+			format: 'money',
+			decimals: 2
+		});
+	});
+	it('path rules merge over name rules, most specific last', () => {
+		expect(resolveHint(hints, ['orders', 3, 'amount'])).toEqual({
+			format: 'money',
+			decimals: 2,
+			currency: 'EUR'
+		});
+		expect(resolveHint(hints, ['orders', 0, 'amount'])?.label).toBe('First');
+	});
+	it('root-anchored path does not leak into nested fields', () => {
+		expect(resolveHint(hints, ['amount'])?.hidden).toBe(true);
+		expect(resolveHint(hints, ['orders', 1, 'amount'])?.hidden).toBeUndefined();
+	});
+	it('column lookups match wildcards only, never a specific index', () => {
+		const h = resolveHint(hints, ['orders', EACH, 'amount']);
+		expect(h?.currency).toBe('EUR');
+		expect(h?.label).toBeUndefined();
+	});
+	it('no match', () => {
+		expect(resolveHint(hints, ['other'])).toBeUndefined();
+		expect(resolveHint(undefined, ['amount'])).toBeUndefined();
+	});
+});
+
+describe('formatValue with hints', () => {
+	it('format overrides the guess', () => {
+		expect(
+			formatValue('id', 1234567, undefined, EN_UTC, { format: 'number' }).text
+		).toBe('1,234,567');
+		expect(
+			formatValue('x', 0.25, undefined, EN_UTC, { format: 'percent' }).text
+		).toBe('25%');
+		expect(
+			formatValue('x', '42.5', undefined, EN_UTC, {
+				format: 'money',
+				currency: 'usd'
+			}).text
+		).toBe('$42.50');
+		expect(
+			formatValue('x', 1700000000, undefined, EN_UTC, { format: 'date' }).kind
+		).toBe('date');
+		expect(
+			formatValue('status', 'paid', undefined, EN_UTC, { format: 'text' }).kind
+		).toBe('text');
+	});
+	it('falls back to the guess when the value does not fit the format', () => {
+		expect(
+			formatValue('x', 'abc', undefined, EN_UTC, { format: 'money' }).kind
+		).toBe('text');
+		expect(
+			formatValue('x', 'not a url', undefined, EN_UTC, { format: 'url' }).kind
+		).toBe('text');
+	});
+	it('decimals and currency apply to guessed numbers too', () => {
+		expect(
+			formatValue('lat', 1.23456, undefined, EN_UTC, { decimals: 2 }).text
+		).toBe('1.23456');
+		expect(
+			formatValue('weight', 1.23456, undefined, EN_UTC, { decimals: 2 }).text
+		).toBe('1.23');
+		expect(
+			formatValue('amount', 10, undefined, EN_UTC, {
+				currency: 'EUR',
+				decimals: 0
+			}).text
+		).toBe('€10');
+		expect(
+			formatValue('amount', 10, undefined, EN_UTC, { currency: 'NOPE!' }).text
+		).toBe('10.00');
+	});
+	it('tones recolour chips', () => {
+		expect(
+			formatValue('status', 'on hold', undefined, EN_UTC, {
+				tones: { 'on hold': 'bad' }
+			}).tone
+		).toBe('bad');
+	});
+});
+
+describe('shapeFor', () => {
+	it('forces views where the value allows it', () => {
+		expect(shapeFor({ a: 1, b: 2 }, undefined, 'table')).toMatchObject({
+			kind: 'table',
+			columns: [KEY_COLUMN, VALUE_COLUMN]
+		});
+		expect(
+			shapeFor([{ a: 1 }, { b: 2 }, { c: 3 }], undefined, 'table')
+		).toMatchObject({
+			kind: 'table',
+			columns: ['a', 'b', 'c']
+		});
+		expect(shapeFor([{ a: 1 }, { a: 2 }], undefined, 'list').kind).toBe('list');
+		expect(shapeFor({ a: 1 }, undefined, 'json').kind).toBe('json');
+	});
+	it('ignores views that do not fit', () => {
+		expect(shapeFor({ a: 1 }, undefined, 'chips').kind).toBe('object');
+		expect(shapeFor(5, undefined, 'table').kind).toBe('primitive');
+		expect(shapeFor([], undefined, 'table').kind).toBe('empty');
+	});
+});
+
+describe('parseHints', () => {
+	it('keeps valid hints and reports bad ones', () => {
+		const { hints, errors } = parseHints(
+			'{"a": {"format": "money", "decimals": 1, "colour": "red"}, "b": {"view": "grid"}, "c": 5}'
+		);
+		expect(hints.a).toEqual({ format: 'money', decimals: 1 });
+		expect(hints.b).toEqual({});
+		expect(errors).toHaveLength(3);
+	});
+	it('tones and fixed rates are objects; lists of them are rejected', () => {
+		const { hints, errors } = parseHints(
+			'{"s": {"tones": ["good"]}, "a": {"convert": {"to": "EUR", "rates": [1, 2]}}}'
+		);
+		expect(hints.s).toEqual({});
+		expect(hints.a?.convert).toBeUndefined();
+		expect(errors).toHaveLength(2);
+	});
+	it('a heading names the whole document, so it goes on "$" only', () => {
+		const { hints, errors } = parseHints(
+			'{"$": {"heading": "Q3 returns", "title": "name"}, "title": {"label": "Name"}, "orders": {"heading": "Orders"}}'
+		);
+		// Beside the title option, and a field called "title", without touching either.
+		expect(hints.$).toEqual({ heading: 'Q3 returns', title: 'name' });
+		expect(hints.title).toEqual({ label: 'Name' });
+		expect(hints.orders).toEqual({});
+		expect(errors).toEqual([
+			'"orders".heading: only on "$", the whole document'
+		]);
+	});
+	it('text styles as markdown names them, one or several, one heading level at most', () => {
+		const { hints, errors } = parseHints(
+			'{"a": {"text": "h2"}, "b": {"text": ["h3", "bold", "italic"]}, "c": {"text": ["h1", "h2"]}, "d": {"text": "strike"}, "e": {"text": []}}'
+		);
+		expect(hints.a?.text).toEqual(['h2']);
+		expect(hints.b?.text).toEqual(['h3', 'bold', 'italic']);
+		expect(headingLevel(hints.b)).toBe(3);
+		expect(headingLevel({ text: ['bold'] })).toBe(undefined);
+		expect([hints.c?.text, hints.d?.text, hints.e?.text]).toEqual([
+			undefined,
+			undefined,
+			undefined
+		]);
+		expect(errors).toHaveLength(3);
+	});
+	it('reports syntax errors and empty text is fine', () => {
+		expect(parseHints('{').errors).toHaveLength(1);
+		expect(parseHints('  ')).toEqual({ hints: {}, errors: [] });
+		expect(parseHints('[]').errors).toHaveLength(1);
+	});
+	it('chart hints', () => {
+		const { hints, errors } = parseHints(
+			'{"$": {"groupBy": "region", "chart": "bars", "measure": "revenue", "split": "channel"}, "x": {"chart": "donut"}}'
+		);
+		expect(hints.$).toEqual({
+			groupBy: 'region',
+			chart: 'bars',
+			measure: 'revenue',
+			split: 'channel'
+		});
+		expect(errors).toHaveLength(1);
+		const props = Object.keys(
+			(HINTS_SCHEMA as { additionalProperties: { properties: object } })
+				.additionalProperties.properties
+		);
+		expect(props).toEqual(
+			expect.arrayContaining(['groupBy', 'chart', 'measure', 'split'])
+		);
+	});
+});
+
+describe('values and labels files', () => {
+	it('a value reads as its name, the raw value on hover; tones still key on the raw value', () => {
+		const { hints, errors } = parseHints(
+			'{ "status": { "values": { "P": "Paid" }, "tones": { "P": "good" }, "format": "chip" } }'
+		);
+		expect(errors).toEqual([]);
+		const f = formatValue('status', 'P', undefined, EN_UTC, hints.status);
+		expect([f.text, f.title, f.tone]).toEqual(['Paid', 'P', 'good']);
+		expect(
+			formatValue('status', 'X', undefined, EN_UTC, hints.status).text
+		).toBe('X');
+	});
+	it('a labels file names fields and values, over the hints', () => {
+		const labels = parseLabels(`{
+			"amount": "Částka",
+			"status": { "label": "Stav", "values": { "paid": "Zaplaceno" } },
+			"bad": { "format": "money" }
+		}`);
+		expect(labels.errors).toHaveLength(1);
+		const merged = withLabels(
+			{ status: { format: 'chip', values: { open: 'Open' } } },
+			labels.hints
+		);
+		expect(merged).toEqual({
+			amount: { label: 'Částka' },
+			status: {
+				format: 'chip',
+				label: 'Stav',
+				values: { open: 'Open', paid: 'Zaplaceno' }
+			}
+		});
+	});
+});

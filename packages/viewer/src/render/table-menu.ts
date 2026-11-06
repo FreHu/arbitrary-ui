@@ -1,0 +1,410 @@
+/*
+ * The table's right-click menu, a section at a time. Each builder takes only what its section
+ * shows and does, so TableView strings them together and the sections can be read (and tested)
+ * without the table around them.
+ */
+import IconArrowDownWideNarrow from '~icons/lucide/arrow-down-wide-narrow';
+import IconArrowLeftToLine from '~icons/lucide/arrow-left-to-line';
+import IconArrowRightToLine from '~icons/lucide/arrow-right-to-line';
+import IconArrowUpNarrowWide from '~icons/lucide/arrow-up-narrow-wide';
+import IconChartColumn from '~icons/lucide/chart-column';
+import IconChartScatter from '~icons/lucide/chart-scatter';
+import IconCopy from '~icons/lucide/copy';
+import IconDownload from '~icons/lucide/download';
+import IconEyeOff from '~icons/lucide/eye-off';
+import IconFunnel from '~icons/lucide/funnel';
+import IconGroup from '~icons/lucide/group';
+import IconListChecks from '~icons/lucide/list-checks';
+import IconMaximize from '~icons/lucide/maximize';
+import IconMinimize from '~icons/lucide/minimize';
+import IconPanelBottom from '~icons/lucide/panel-bottom';
+import IconUnfold from '~icons/lucide/unfold-vertical';
+import IconWaypoints from '~icons/lucide/waypoints';
+import IconX from '~icons/lucide/x';
+import type { Extent } from '@arbitrary-ui/core/infer/guards';
+import type { Conversion } from '@arbitrary-ui/core/infer/convert';
+import type { ColorScale } from '@arbitrary-ui/core/infer/hints';
+import type { ColumnKey } from '@arbitrary-ui/core/infer/shape';
+import type { Aggregate, SortDir } from '@arbitrary-ui/core/infer/table';
+import type { DateFormat } from '@arbitrary-ui/core/infer/values';
+import type { MenuItem, MenuOption } from './menu';
+import type { PinSide } from './table-columns';
+import { DATE_STYLES } from './table-view';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+
+/**
+ * Everything copyable on one line: the right-clicked cell's value, the column's values one per
+ * line or comma separated, and the matching rows as CSV, copied or downloaded.
+ */
+export function copyItem(o: {
+	value?: string;
+	column?: (separator: string) => void;
+	csv: { copy: () => void; download: () => void };
+}): MenuItem {
+	const options: MenuOption[] = [];
+	const { value, column } = o;
+	if (value !== undefined)
+		options.push({
+			label: t('menu.copyValue'),
+			icon: IconCopy,
+			onclick: () => navigator.clipboard?.writeText(value)
+		});
+	if (column)
+		options.push(
+			{ label: t('menu.copyOnePerLine'), onclick: () => column('\n') },
+			{ label: t('menu.copyCommaSeparated'), onclick: () => column(', ') }
+		);
+	options.push(
+		{
+			label: t('menu.copyCsv'),
+			icon: IconCopy,
+			title: t('menu.copyCsvTitle'),
+			onclick: o.csv.copy
+		},
+		{
+			label: t('menu.download'),
+			icon: IconDownload,
+			title: t('menu.downloadTitle'),
+			onclick: o.csv.download
+		}
+	);
+	return { label: t('common.copy'), options };
+}
+
+/** Selection mode and maximizing, for a small table, which has no toolbar to hold them. */
+export function rowsItem(o: {
+	selecting: boolean;
+	onselecting: () => void;
+	maximized: boolean;
+	onmaximized: () => void;
+}): MenuItem {
+	return {
+		label: t('common.rows'),
+		options: [
+			{
+				label: o.selecting ? t('menu.stopSelecting') : t('menu.select'),
+				icon: IconListChecks,
+				title: t('menu.selectTitle'),
+				checked: o.selecting,
+				onclick: o.onselecting
+			},
+			{
+				label: o.maximized ? t('table.restoreSize') : t('menu.maximize'),
+				icon: o.maximized ? IconMinimize : IconMaximize,
+				title: t('menu.maximizeTitle'),
+				checked: o.maximized,
+				onclick: o.onmaximized
+			}
+		]
+	};
+}
+
+export function sortItem(o: {
+	/** This column's sort direction, if it is the sorted one. */
+	dir: SortDir | undefined;
+	/** The column the table is sorted by, named in Clear's tooltip. */
+	sortedBy: string | undefined;
+	sort: (dir: SortDir | undefined) => void;
+}): MenuItem {
+	return {
+		label: t('menu.sort'),
+		options: [
+			{
+				label: t('menu.sortAscending'),
+				icon: IconArrowUpNarrowWide,
+				checked: o.dir === 'asc',
+				onclick: () => o.sort('asc')
+			},
+			{
+				label: t('menu.sortDescending'),
+				icon: IconArrowDownWideNarrow,
+				checked: o.dir === 'desc',
+				onclick: () => o.sort('desc')
+			},
+			{
+				label: t('menu.sortClear'),
+				icon: IconX,
+				title: o.sortedBy
+					? t('menu.sortClearTitle', { column: o.sortedBy })
+					: undefined,
+				disabled: o.sortedBy === undefined,
+				onclick: () => o.sort(undefined)
+			}
+		]
+	};
+}
+
+/**
+ * Pin to either edge, show below the row, and hide, as icons beside the column's name at the
+ * top of its menu.
+ */
+export function columnHeaderActions(o: {
+	canHide: boolean;
+	hide: () => void;
+	pinned: PinSide | undefined;
+	pin: (side: PinSide | false) => void;
+	detail: boolean;
+	toggleDetail: () => void;
+}): MenuOption[] {
+	return [
+		{
+			label: o.pinned === 'left' ? t('menu.unpin') : t('menu.pinLeft'),
+			icon: IconArrowLeftToLine,
+			title: o.pinned === 'left' ? undefined : t('menu.pinLeftTitle'),
+			checked: o.pinned === 'left',
+			onclick: () => o.pin(o.pinned === 'left' ? false : 'left')
+		},
+		{
+			label: o.pinned === 'right' ? t('menu.unpin') : t('menu.pinRight'),
+			icon: IconArrowRightToLine,
+			title: o.pinned === 'right' ? undefined : t('menu.pinRightTitle'),
+			checked: o.pinned === 'right',
+			onclick: () => o.pin(o.pinned === 'right' ? false : 'right')
+		},
+		{
+			label: t('menu.detail'),
+			icon: IconPanelBottom,
+			title: o.detail ? t('menu.detailOffTitle') : t('menu.detailTitle'),
+			checked: o.detail,
+			onclick: o.toggleDetail
+		},
+		{
+			label: t('menu.hide'),
+			icon: IconEyeOff,
+			title: t('menu.hideTitle'),
+			disabled: !o.canHide,
+			onclick: o.hide
+		}
+	];
+}
+
+/** Filter, and where they apply: group, expand, histogram, graph, remove an added column. */
+export function columnItem(o: {
+	filtered: boolean;
+	filter: () => void;
+	group?: () => void;
+	/** A column of objects or lists: open it on every row at once, or close them all. */
+	expand?: { all: boolean; toggle: () => void };
+	histogram?: { shown: boolean; toggle: () => void };
+	/** Rows as links between this column's values and a column sharing them, e.g. "Graph: Origin → Destination". */
+	graph?: { label: string; shown: boolean; toggle: () => void };
+	/** This number column against another, as dots. */
+	scatter?: { shown: boolean; toggle: () => void };
+	remove?: () => void;
+}): MenuItem {
+	const actions: MenuOption[] = [
+		{
+			label: t('menu.filter'),
+			icon: IconFunnel,
+			checked: o.filtered,
+			onclick: o.filter
+		}
+	];
+	if (o.group)
+		actions.push({
+			label: t('menu.group'),
+			icon: IconGroup,
+			title: t('menu.groupTitle'),
+			onclick: o.group
+		});
+	if (o.expand)
+		actions.push({
+			label: o.expand.all ? t('menu.collapse') : t('menu.expand'),
+			icon: IconUnfold,
+			title: o.expand.all ? t('menu.collapseTitle') : t('menu.expandTitle'),
+			checked: o.expand.all,
+			onclick: o.expand.toggle
+		});
+	if (o.histogram)
+		actions.push({
+			label: t('menu.histogram'),
+			icon: IconChartColumn,
+			checked: o.histogram.shown,
+			onclick: o.histogram.toggle
+		});
+	if (o.scatter)
+		actions.push({
+			label: t('menu.scatter'),
+			icon: IconChartScatter,
+			title: t('menu.scatterTitle'),
+			checked: o.scatter.shown,
+			onclick: o.scatter.toggle
+		});
+	if (o.graph)
+		actions.push({
+			label: o.graph.label,
+			icon: IconWaypoints,
+			title: t('menu.graphTitle'),
+			checked: o.graph.shown,
+			onclick: o.graph.toggle
+		});
+	// A column added from the menu goes again from here.
+	if (o.remove) actions.push({ label: t('menu.remove'), onclick: o.remove });
+	return { label: t('menu.column'), options: actions };
+}
+
+/** A number column's colour scale; `± around 0` only where zero sits inside the values. */
+export function colourItem(
+	range: Extent,
+	scale: ColorScale | undefined,
+	set: (scale: ColorScale | null) => void
+): MenuItem {
+	const options: MenuOption[] = [
+		{ label: t('menu.colourOff'), checked: !scale, onclick: () => set(null) },
+		{
+			label: t('menu.colourShade'),
+			title: t('menu.colourShadeTitle'),
+			checked: scale === 'shade',
+			onclick: () => set('shade')
+		},
+		{
+			label: t('menu.colourBar'),
+			title: t('menu.colourBarTitle'),
+			checked: scale === 'bar',
+			onclick: () => set('bar')
+		}
+	];
+	if (range.min < 0 && range.max > 0)
+		options.push({
+			label: t('menu.colourDiverge'),
+			title: t('menu.colourDivergeTitle'),
+			checked: scale === 'diverge',
+			onclick: () => set('diverge')
+		});
+	return { label: t('menu.colour'), options };
+}
+
+export function datesItem(
+	current: DateFormat,
+	set: (style: DateFormat) => void
+): MenuItem {
+	return {
+		label: t('menu.dates'),
+		options: DATE_STYLES.map(([style, label]) => ({
+			label: t(label),
+			checked: current === style,
+			onclick: () => set(style)
+		}))
+	};
+}
+
+/** Fields a column can lend the table as columns of their own, ticked while shown. */
+export function addColumnItems(
+	fields: { label: string; shown: boolean; toggle: () => void }[]
+): MenuItem[] {
+	if (!fields.length) return [];
+	return [
+		{ separator: true },
+		{ heading: t('menu.projectColumn') },
+		...fields.map((f) => ({
+			label: f.label,
+			checked: f.shown,
+			keepOpen: true,
+			onclick: f.toggle
+		}))
+	];
+}
+
+/** Converting a money column by the rows' rate field; the rate's direction is the user's call. */
+export function convertItems(o: {
+	to: string | undefined;
+	rateLabel: string;
+	current: Conversion | undefined;
+	viaRate: boolean;
+	set: (c: Conversion | null) => void;
+	rate: string;
+}): MenuItem[] {
+	const items: MenuItem[] = [
+		{ separator: true },
+		{
+			heading: o.to
+				? t('menu.convertTo', { currency: o.to })
+				: t('menu.convert')
+		},
+		{
+			label: t('menu.dontConvert'),
+			checked: !o.current,
+			onclick: () => o.set(null)
+		},
+		{
+			label: `× ${o.rateLabel}`,
+			checked: o.viaRate && !o.current?.divide,
+			onclick: () => o.set({ to: o.to, rate: o.rate })
+		},
+		{
+			label: `÷ ${o.rateLabel}`,
+			checked: o.viaRate && !!o.current?.divide,
+			onclick: () => o.set({ to: o.to, rate: o.rate, divide: true })
+		}
+	];
+	if (o.current && !o.viaRate)
+		items.push({
+			label: t('menu.convertedByHint'),
+			checked: true,
+			disabled: true,
+			onclick: () => {}
+		});
+	return items;
+}
+
+/** The footer total; one set by a hint stays listed, checked, so it can be seen and turned off. */
+export function totalItems(o: {
+	/** Null: turned off from the menu, over a hint. */
+	current: Aggregate | null | undefined;
+	allowed: Aggregate[];
+	label: (fn: Aggregate) => string;
+	set: (fn: Aggregate | null) => void;
+}): MenuItem[] {
+	const options =
+		o.current && !o.allowed.includes(o.current)
+			? [...o.allowed, o.current]
+			: o.allowed;
+	return [
+		{ separator: true },
+		{
+			label: t('menu.total'),
+			options: [
+				{
+					label: t('menu.totalNone'),
+					checked: !o.current,
+					onclick: () => o.set(null)
+				},
+				...options.map((a) => ({
+					label: o.label(a),
+					checked: o.current === a,
+					onclick: () => o.set(a)
+				}))
+			]
+		}
+	];
+}
+
+/** Every column, ticked while shown; the last visible one stays. */
+export function columnsItems(o: {
+	columns: { key: ColumnKey; label: string; shown: boolean }[];
+	hiddenCount: number;
+	showAll: () => void;
+	toggle: (c: ColumnKey) => void;
+	visibleCount: number;
+}): MenuItem[] {
+	// Always there, off while nothing is hidden: the list below doesn't jump when it comes and goes.
+	const items: MenuItem[] = [
+		{
+			label: t('menu.showAllColumns'),
+			disabled: !o.hiddenCount,
+			keepOpen: true,
+			onclick: o.showAll
+		}
+	];
+	items.push({ heading: t('menu.columns') });
+	for (const c of o.columns)
+		items.push({
+			label: c.label,
+			checked: c.shown,
+			keepOpen: true,
+			// A table with no columns has nothing to right-click.
+			disabled: c.shown && o.visibleCount <= 1,
+			onclick: () => o.toggle(c.key)
+		});
+	return items;
+}

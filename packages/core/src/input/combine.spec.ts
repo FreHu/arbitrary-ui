@@ -1,0 +1,219 @@
+import { describe, expect, it } from 'vitest';
+import { parseJson } from '../infer/json';
+import { columnKey, detectShape, joinNotes, shapeFor } from '../infer/shape';
+import { parseResponse } from '../infer/wire';
+import { combineFiles, fileKeys } from './combine';
+
+describe('fileKeys', () => {
+	// The part of the name that differs; whole names when stripping would collide or empty one.
+	it.each([
+		[
+			['config.prod.json', 'config.test.json'],
+			['prod', 'test']
+		],
+		[
+			['app-dev.json', 'app-staging.json', 'app-prod.json'],
+			['dev', 'staging', 'prod']
+		],
+		[
+			['settings.eu.json', 'settings.us-east.json'],
+			['eu', 'us-east']
+		],
+		[
+			['en.json', 'fr.json'],
+			['en', 'fr']
+		],
+		[
+			['prod.config.json', 'test.config.json'],
+			['prod', 'test']
+		],
+		[
+			['config.json', 'config.prod.json'],
+			['config', 'config.prod']
+		],
+		[
+			['a.json', 'a.json'],
+			['a', 'a (2)']
+		],
+		[['only.json'], ['only']]
+	])('%j → %j', (names, keys) => {
+		expect(fileKeys(names)).toEqual(keys);
+	});
+});
+
+describe('combineFiles', () => {
+	const prod = {
+		name: 'config.prod.json',
+		text: '{\n  "pool": 20,\n  "id": 12345678901234567890\n}'
+	};
+	const test = { name: 'config.test.json', text: '{ "pool": 5 }' };
+
+	it('one file loads as is, no hint', () => {
+		expect(combineFiles([prod])).toEqual({
+			text: prod.text,
+			skipped: [],
+			sources: [{ index: 0 }]
+		});
+	});
+	it("a song's .lrc becomes its lyrics; alone, or with no song of its name, it stays itself", () => {
+		const lrc = { name: 'Intro.lrc', text: '[00:01.00]One\n[00:02.00]Two' };
+		const song = {
+			name: 'Intro.mp3',
+			text: '{ "sound": "Intro.mp3", "lyrics": "in the tags" }'
+		};
+		expect(parseJson(combineFiles([lrc, song]).text)).toEqual({
+			sound: 'Intro.mp3',
+			lyrics: lrc.text
+		});
+		expect(combineFiles([lrc]).text).toBe(lrc.text);
+		const other = { ...song, name: 'Outro.mp3' };
+		expect(
+			Object.keys(parseJson(combineFiles([lrc, other]).text) as object)
+		).toEqual(['Intro', 'Outro']);
+	});
+	it('songs become a playlist in the order their names give, each with its .lrc', () => {
+		const song = (name: string) => ({
+			name,
+			text: `{ "sound": ${JSON.stringify(name)} }`
+		});
+		const c = combineFiles([
+			song('10 Outro.flac'),
+			song('2 Middle.mp3'),
+			{ name: '2 Middle.lrc', text: '[00:01.00]One\n[00:02.00]Two' },
+			song('1 Intro.mp3')
+		]);
+		expect(parseJson(c.text)).toEqual([
+			{ sound: '1 Intro.mp3' },
+			{ sound: '2 Middle.mp3', lyrics: '[00:01.00]One\n[00:02.00]Two' },
+			{ sound: '10 Outro.flac' }
+		]);
+		expect(JSON.parse(c.hints!)).toEqual({ $: { view: 'playlist' } });
+	});
+	it('several files become one document keyed by name, with a pivot hint', () => {
+		const c = combineFiles([prod, test]);
+		const doc = parseJson(c.text) as Record<string, Record<string, unknown>>;
+		expect(Object.keys(doc)).toEqual(['prod', 'test']);
+		expect(doc.prod.id).toBe(12345678901234567890n);
+		expect(JSON.parse(c.hints!)).toEqual({ $: { view: 'pivot' } });
+		expect(shapeFor(doc, undefined, 'pivot')).toMatchObject({
+			pivot: 'differs'
+		});
+		expect(detectShape(doc)).toMatchObject({ pivot: 'differs' });
+	});
+	it('a base file comes before the files that extend its name; others keep their order', () => {
+		const files = [
+			'appsettings.Production.json',
+			'appsettings.json',
+			'appsettings.Development.json'
+		];
+		const c = combineFiles(files.map((name) => ({ name, text: '{}' })));
+		expect(Object.keys(JSON.parse(c.text))).toEqual([
+			'appsettings',
+			'appsettings.Production',
+			'appsettings.Development'
+		]);
+		// Each key still names the file it came from, for finding a value in it.
+		expect(c.sources).toEqual([
+			{ index: 1, key: 'appsettings' },
+			{ index: 0, key: 'appsettings.Production' },
+			{ index: 2, key: 'appsettings.Development' }
+		]);
+	});
+	it('non-JSON files are skipped and reported; arrays get no pivot hint', () => {
+		const c = combineFiles([prod, { name: 'notes.txt', text: 'hello' }]);
+		expect(c.skipped.map((s) => s.name)).toEqual(['notes.txt']);
+		expect(c.text).toBe(prod.text);
+		expect(c.sources).toEqual([{ index: 0 }]);
+		const lists = combineFiles([
+			{ name: 'a.json', text: '[1]' },
+			{ name: 'b.json', text: '[2]' }
+		]);
+		expect(lists.hints).toBeUndefined();
+	});
+	it('two files of rows are compared row by row', () => {
+		// Picked newest first: the earlier name is still before.
+		const c = combineFiles([
+			{ name: 'prices.2026-10.csv', text: 'sku,price\nA,1\nB,3\n' },
+			{ name: 'prices.2026-09.csv', text: 'sku,price\nA,1\nB,2\n' }
+		]);
+		expect(JSON.parse(c.hints!)).toEqual({ $: { view: 'diff' } });
+		// `09` and `10` would be the parts that differ, but `10` would sort first as an integer key.
+		expect(Object.keys(JSON.parse(c.text))).toEqual([
+			'prices.2026-09',
+			'prices.2026-10'
+		]);
+	});
+	it('YAML files beside JSON ones are written into the document as JSON', () => {
+		const c = combineFiles([
+			prod,
+			{ name: 'config.test.yaml', text: 'pool: 5\nid: 12345678901234567890\n' }
+		]);
+		expect(c.skipped).toEqual([]);
+		const doc = parseJson(c.text) as Record<string, Record<string, unknown>>;
+		expect(doc.test).toEqual({ pool: 5, id: 12345678901234567890n });
+		expect(c.hints).toBeDefined();
+	});
+	it('one CSV file goes in as it is, checked by its shape; a file that isn’t rows is skipped', () => {
+		const csv = { name: 'orders.csv', text: 'id,total\n1,5\n2,7\n' };
+		expect(combineFiles([csv])).toEqual({
+			text: csv.text,
+			skipped: [],
+			sources: [{ index: 0 }]
+		});
+		const notes = combineFiles([
+			{ name: 'notes.csv', text: 'just a sentence' }
+		]);
+		expect(notes.text).toBe('');
+		expect(notes.skipped.map((s) => s.name)).toEqual(['notes.csv']);
+	});
+	it('YAML files together stay YAML, each under its key, their comments with them', () => {
+		const c = combineFiles([
+			{
+				name: 'messages.en.yaml',
+				text: '# English\n\napp:\n  # Tooltip on Save\n  save: Save\n'
+			},
+			{ name: 'messages.cs.yaml', text: 'app:\n  save: Uložit\n' }
+		]);
+		const r = parseResponse(c.text);
+		expect(r.value).toEqual({
+			en: { app: { save: 'Save' } },
+			cs: { app: { save: 'Uložit' } }
+		});
+		expect(r.comments).toEqual({
+			'$.en.app.save': { description: 'Tooltip on Save' }
+		});
+		expect(c.hints).toContain('pivot');
+	});
+	it("a key's notes from the files compared: once when they agree, each named when not", () => {
+		const en = columnKey('en');
+		const cs = columnKey('cs');
+		expect(
+			joinNotes([
+				[en, 'Save button'],
+				[cs, 'Save button']
+			])
+		).toBe('Save button');
+		expect(
+			joinNotes([
+				[en, 'Save button'],
+				[cs, undefined]
+			])
+		).toBe('Save button');
+		expect(
+			joinNotes([
+				[en, 'Save button'],
+				[cs, 'Informal']
+			])
+		).toBe('en: Save button\ncs: Informal');
+		expect(
+			joinNotes([
+				[en, undefined],
+				[cs, undefined]
+			])
+		).toBeUndefined();
+	});
+	it('one YAML file stays YAML', () => {
+		const one = { name: 'ci.yml', text: 'on: push\n' };
+		expect(combineFiles([one]).text).toBe(one.text);
+	});
+});

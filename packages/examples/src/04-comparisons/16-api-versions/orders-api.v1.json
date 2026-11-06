@@ -1,0 +1,76 @@
+{
+	"openapi": "3.1.0",
+	"info": { "title": "Orders API", "version": "1.0.0" },
+	"servers": [{ "url": "https://api.example.com/v1" }],
+	"paths": {
+		"/orders": {
+			"get": {
+				"tags": ["Orders"],
+				"summary": "List orders",
+				"parameters": [
+					{
+						"name": "page",
+						"in": "query",
+						"schema": { "type": "integer", "minimum": 1 }
+					},
+					{
+						"name": "pageSize",
+						"in": "query",
+						"schema": { "type": "integer", "maximum": 100 }
+					},
+					{ "name": "status", "in": "query", "schema": { "type": "string" } }
+				],
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/OrderList" }
+							}
+						}
+					}
+				}
+			},
+			"post": {
+				"tags": ["Orders"],
+				"summary": "Create order",
+				"parameters": [],
+				"responses": {
+					"201": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/Order" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/orders/{id}": {
+			"get": {
+				"tags": ["Orders"],
+				"summary": "Get an order",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"schema": { "type": "string" }
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/Order" }
+							}
+						}
+					},
+					"404": { "description": "Not found" }
+				}
+			}
+		}
+	}
+}

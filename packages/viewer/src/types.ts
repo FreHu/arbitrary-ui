@@ -1,0 +1,45 @@
+import type { Catalog } from '@arbitrary-ui/core/i18n/index';
+import type { Hints, Path } from '@arbitrary-ui/core/infer/hints';
+import type { TextRange } from '@arbitrary-ui/core/infer/locate';
+import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
+import type { LocalFile } from './render/context';
+
+/** How to show a document, whatever its text. */
+export interface ViewerSettings {
+	hints: Hints;
+	/** What the document's JSON Schema says, under `hints`. */
+	schemaHints?: Hints;
+	format: Omit<FormatOptions, 'now'>;
+	/** A theme's CSS, then the file's own. */
+	theme: string;
+	css: string;
+	/** The UI's language, and catalogs beyond the bundled ones. */
+	language: string;
+	catalogs?: Record<string, Catalog>;
+	/** Unset follows the reader's light or dark mode. */
+	mode?: 'light' | 'dark';
+}
+
+/** What a viewer shows: the text as opened, and how to show it. */
+export interface ViewerDoc extends ViewerSettings {
+	text: string;
+	/** The file's name, when there is one: a `.md` file reads as markdown, and only by its name. */
+	name?: string;
+}
+
+/** What a viewer asks of whatever hosts it: a page, a webview, an editor. */
+export interface ViewerHost {
+	/**
+	 * Alt+click on a value: where it sits in the document's text, for a host that has the text in
+	 * an editor to select there, and its path, for a host that made the text from other files (a
+	 * comparison). The range is unset for a value the text doesn't have (a converted column's).
+	 * Without it the click does nothing.
+	 */
+	showInSource?(range: TextRange | undefined, path: Path): void;
+	/**
+	 * Reads a file by its path relative to the document (`clips/intro.mp3`), for a host with the
+	 * document's folder: the data's links to sounds and images then show them. Without it they
+	 * stay paths.
+	 */
+	localFile?: LocalFile;
+}

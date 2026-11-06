@@ -1,0 +1,50 @@
+/**
+ * CSV parsing on 10k and 100k rows (the huge example's orders, written as CSV): each step of
+ * reading a pasted or opened file, so a slow one shows by name.
+ *
+ *   npx vitest bench --run packages/core/src/infer/csv.bench.ts
+ */
+import { expect, test } from 'vitest';
+import { exampleText } from '../testing';
+import { csvField } from './csv-field';
+import { looksDelimited, parseDelimited, rowRanges } from './csv';
+import { rawText } from './table';
+import { parseResponse } from './wire';
+
+const orders = JSON.parse(
+	exampleText('01-tables/07-huge-table.json')
+) as Record<string, unknown>[];
+
+function toCsv(rows: Record<string, unknown>[]): string {
+	const keys = Object.keys(rows[0]);
+	const cell = (v: unknown) => csvField(rawText(v));
+	return [
+		keys.join(','),
+		...rows.map((r) => keys.map((k) => cell(r[k])).join(','))
+	].join('\n');
+}
+
+for (const n of [10_000, 100_000]) {
+	const csv = toCsv(orders.slice(0, n));
+	test(
+		`${n} rows, ${(csv.length / 1e6).toFixed(1)} MB`,
+		{ timeout: 600_000 },
+		async ({ bench }) => {
+			const results = await bench.compare(
+				bench('looksDelimited (pasted text check)', () => {
+					looksDelimited(csv);
+				}),
+				bench('parseDelimited (parse and type the columns)', () => {
+					parseDelimited(csv);
+				}),
+				bench('parseResponse (JSON tried first, then CSV)', () => {
+					parseResponse(csv);
+				}),
+				bench('rowRanges (Alt+click on a row)', () => {
+					rowRanges(csv);
+				})
+			);
+			expect(results).toBeTruthy();
+		}
+	);
+}

@@ -1,0 +1,79 @@
+// Rendering a document as the page does, without the editor, for the render specs.
+import { expect } from 'vitest';
+import { page } from 'vitest/browser';
+import { render } from 'vitest-browser-svelte';
+import { parseHints, type Hints } from '@arbitrary-ui/core/infer/hints';
+import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
+import Preview from './Preview.svelte';
+// The page's stylesheet (Tailwind, fonts, theme), so cells lay out and align as they do there.
+import './layout.css';
+
+/** A desktop-sized window: the tables lay out as they do for a reader at a screen. */
+export async function show(
+	value: unknown,
+	hints: Hints = {},
+	format: FormatOptions = { locale: 'en-US', timeZone: 'UTC' }
+) {
+	await page.viewport(1400, 1000);
+	render(Preview, { value, hints, format });
+	await expect.poll(() => document.querySelector('.au-table')).toBeTruthy();
+}
+
+/** An example's hints file (imported with `?raw`), parsed as the page parses the hints tab. */
+export function hintsOf(raw: string): Hints {
+	const { hints, errors } = parseHints(raw);
+	if (errors.length) throw new Error(errors.join('\n'));
+	return hints;
+}
+
+/** The outermost table. */
+export const table = () =>
+	document.querySelector<HTMLTableElement>('.au-table')!;
+
+/** A heading of the outermost table, by its text. */
+export function heading(text: string): HTMLTableCellElement {
+	const th = [
+		...table().querySelectorAll<HTMLTableCellElement>('thead th')
+	].find((t) => t.textContent?.trim().startsWith(text));
+	if (!th) throw new Error(`no heading "${text}"`);
+	return th;
+}
+
+export const bodyRows = () => [...table().querySelectorAll('tbody tr')];
+export const selectedCount = () =>
+	table().querySelectorAll('tbody tr.au-selected').length;
+
+/** The page's visible text, whitespace collapsed: toolbars, pager, chips and cells alike. */
+export const text = () => document.body.innerText.replace(/\s+/g, ' ');
+
+/** The open context menu, a line per entry, with ticks and disabled entries marked. */
+export function menuLines(): string[] {
+	const m = document.querySelector('[role=menu]');
+	if (!m) throw new Error('no menu open');
+	const textOf = (el: Element) =>
+		(el.textContent ?? '').replace(/\s+/g, ' ').trim();
+	const item = (el: Element) => {
+		const on = el.getAttribute('aria-checked') === 'true' ? ' [x]' : '';
+		const off = (el as HTMLButtonElement).disabled ? ' (off)' : '';
+		return `${textOf(el)}${on}${off}`;
+	};
+	return [...m.children].flatMap((el) => {
+		const role = el.getAttribute('role');
+		if (role === 'separator') return ['—'];
+		if (role === 'group')
+			return [
+				`${el.getAttribute('aria-label')}:`,
+				...[...el.querySelectorAll('[role^=menuitem]')].map(
+					(o) => `  ${item(o)}`
+				)
+			];
+		if (role?.startsWith('menuitem')) return [item(el)];
+		// A heading or the title naming the column, with any icon buttons beside it by name.
+		const icons = [...el.querySelectorAll('[role^=menuitem]')].map((o) => {
+			const on = o.getAttribute('aria-checked') === 'true' ? ' [x]' : '';
+			const off = (o as HTMLButtonElement).disabled ? ' (off)' : '';
+			return `[${o.getAttribute('aria-label')}${on}${off}]`;
+		});
+		return [`» ${[textOf(el), ...icons].join(' ')}`];
+	});
+}

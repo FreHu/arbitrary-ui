@@ -1,0 +1,21 @@
+{
+	"webhook": "order.updated",
+	"deliveries": [
+		{
+			"id": "evt_01",
+			"status": "success",
+			"responseCode": 200,
+			"durationMs": 184,
+			"payload": "{\"orderId\":100231,\"status\":\"shipped\",\"amount\":129.9,\"currency\":\"EUR\"}"
+		},
+		{
+			"id": "evt_02",
+			"status": "failed",
+			"responseCode": 503,
+			"durationMs": 30012,
+			"payload": "{\"orderId\":100232,\"status\":\"cancelled\",\"amount\":0,\"currency\":\"EUR\"}",
+			"error": "Upstream timed out"
+		}
+	],
+	"config": "{\"retries\":3,\"backoff\":\"exponential\",\"endpoints\":[\"https://hooks.example.com/a\"]}"
+}

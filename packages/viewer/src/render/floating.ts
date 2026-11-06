@@ -1,0 +1,58 @@
+/** Narrower than this, a popup is a sheet along the bottom edge: next to a finger it won't fit. */
+const SHEET_BELOW = 640;
+
+/**
+ * Places a fixed-position popup at x/y, flipped left or up when it would leave the screen, and
+ * closes it on a click outside, the page scrolling (the anchor moves away), resize or blur.
+ * Scrolling inside the popup itself doesn't close it. On a phone it is a sheet along the bottom.
+ */
+export function floating(
+	node: HTMLElement,
+	o: {
+		x: number;
+		y: number;
+		onclose: () => void;
+		/** The button that opened it: a tap there toggles it rather than counting as outside. */
+		anchor?: HTMLElement;
+	}
+) {
+	// The top layer: drawn above every stacking context and scroll box on the page, while its
+	// node stays where Svelte put it. No ancestor needs raising to show it.
+	node.popover = 'manual';
+	node.showPopover();
+	// The visual viewport: what is on screen, even when the page is zoomed or wider than it.
+	const vw = visualViewport?.width ?? innerWidth;
+	const vh = visualViewport?.height ?? innerHeight;
+	if (vw < SHEET_BELOW) {
+		Object.assign(node.style, {
+			left: '8px',
+			right: '8px',
+			bottom: '8px',
+			top: 'auto',
+			width: 'auto',
+			maxWidth: 'none'
+		});
+	} else {
+		const r = node.getBoundingClientRect();
+		node.style.left = `${o.x + r.width > vw - 8 ? Math.max(8, o.x - r.width) : o.x}px`;
+		node.style.top = `${o.y + r.height > vh - 8 ? Math.max(8, vh - r.height - 8) : o.y}px`;
+	}
+
+	const outside = (e: Event) => {
+		const t = e.target as Node;
+		if (!node.contains(t) && !o.anchor?.contains(t)) o.onclose();
+	};
+	const close = () => o.onclose();
+	addEventListener('pointerdown', outside, true);
+	addEventListener('scroll', outside, true);
+	addEventListener('resize', close);
+	addEventListener('blur', close);
+	return {
+		destroy() {
+			removeEventListener('pointerdown', outside, true);
+			removeEventListener('scroll', outside, true);
+			removeEventListener('resize', close);
+			removeEventListener('blur', close);
+		}
+	};
+}

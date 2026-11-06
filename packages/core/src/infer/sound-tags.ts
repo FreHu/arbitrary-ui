@@ -1,0 +1,425 @@
+// What a sound file says about itself: its tags (title, artist, album, cover…) and its stream
+// (sample rate, channels, bit depth, length), read from the bytes without a library. The formats
+// are small and specified: ID3v2 (id3.org, v2.2 to v2.4) and ID3v1 in MP3s, metadata blocks in
+// FLAC (xiph.org/flac/format.html) with Vorbis comments, and chunks in WAV (RIFF INFO).
+import { bytesToBase64 } from './base64';
+
+export interface SoundTags {
+	title?: string;
+	artist?: string;
+	album?: string;
+	albumArtist?: string;
+	composer?: string;
+	year?: string;
+	/** "8/9": the track, and the album's count when known. */
+	track?: string;
+	genre?: string;
+	comment?: string;
+	/** The front cover, else the first picture, as a data: URI. */
+	cover?: string;
+	sampleRate?: number;
+	channels?: number;
+	bitDepth?: number;
+	/** In seconds, where the stream says (FLAC, WAV); an MP3 doesn't without reading its frames. */
+	duration?: number;
+	/** As LRC where the file times them (ID3 SYLT), else as written. */
+	lyrics?: string;
+	/** Every other tag as written: Vorbis comment names, ID3 frame IDs. */
+	tags?: Record<string, string>;
+}
+
+type Field = Exclude<keyof SoundTags, 'tags' | 'cover'>;
+
+/** ID3v2.3/2.4 frame IDs, and v2.2's three-letter ones, for the fields every format shares. */
+const ID3_FIELDS: Record<string, Field> = {
+	TIT2: 'title',
+	TT2: 'title',
+	TPE1: 'artist',
+	TP1: 'artist',
+	TALB: 'album',
+	TAL: 'album',
+	TPE2: 'albumArtist',
+	TP2: 'albumArtist',
+	TCOM: 'composer',
+	TCM: 'composer',
+	TYER: 'year',
+	TYE: 'year',
+	TDRC: 'year',
+	TRCK: 'track',
+	TRK: 'track',
+	TCON: 'genre',
+	TCO: 'genre'
+};
+
+/** Vorbis comment names (case doesn't matter) for the same fields. */
+const VORBIS_FIELDS: Record<string, Field> = {
+	TITLE: 'title',
+	ARTIST: 'artist',
+	ALBUM: 'album',
+	ALBUMARTIST: 'albumArtist',
+	'ALBUM ARTIST': 'albumArtist',
+	COMPOSER: 'composer',
+	DATE: 'year',
+	YEAR: 'year',
+	TRACKNUMBER: 'track',
+	GENRE: 'genre',
+	COMMENT: 'comment',
+	// Picard and foobar2000 write LYRICS, Mp3tag UNSYNCEDLYRICS; either may hold LRC.
+	LYRICS: 'lyrics',
+	UNSYNCEDLYRICS: 'lyrics'
+};
+
+/** RIFF INFO chunk IDs. */
+const INFO_FIELDS: Record<string, Field> = {
+	INAM: 'title',
+	IART: 'artist',
+	IPRD: 'album',
+	ICRD: 'year',
+	ITRK: 'track',
+	IGNR: 'genre',
+	ICMT: 'comment'
+};
+/** The other INFO IDs a tool writes, by what they mean: `ISFT` is the encoder. */
+const INFO_NAMES: Record<string, string> = {
+	ISFT: 'software',
+	ICOP: 'copyright',
+	IENG: 'engineer',
+	ITCH: 'technician',
+	ISRC: 'source',
+	IKEY: 'keywords',
+	ILNG: 'language'
+};
+
+const ascii = (b: Uint8Array, from: number, to: number) =>
+	String.fromCharCode(...b.subarray(from, to));
+const u32be = (b: Uint8Array, at: number) =>
+	((b[at] << 24) >>> 0) + (b[at + 1] << 16) + (b[at + 2] << 8) + b[at + 3];
+const u32le = (b: Uint8Array, at: number) =>
+	b[at] + (b[at + 1] << 8) + (b[at + 2] << 16) + ((b[at + 3] << 24) >>> 0);
+const u16le = (b: Uint8Array, at: number) => b[at] + (b[at + 1] << 8);
+/** ID3's 28-bit sizes: 7 bits a byte, the top bit always 0. */
+const syncsafe = (b: Uint8Array, at: number) =>
+	(b[at] << 21) | (b[at + 1] << 14) | (b[at + 2] << 7) | b[at + 3];
+
+/** Without a byte-order mark at the start, nulls at the end, or space around. */
+const cleaned = (s: string) =>
+	(s.charCodeAt(0) === 0xfeff ? s.slice(1) : s).replace(/\0+$/, '').trim();
+
+/** Text in one of ID3's encodings: Latin-1, UTF-16 with a BOM, UTF-16BE, UTF-8. */
+function id3Text(b: Uint8Array, encoding: number): string {
+	const label = ['latin1', 'utf-16', 'utf-16be', 'utf-8'][encoding] ?? 'latin1';
+	const text =
+		label === 'utf-16' && b[0] === 0xfe && b[1] === 0xff
+			? new TextDecoder('utf-16be').decode(b.subarray(2))
+			: new TextDecoder(label === 'utf-16' ? 'utf-16le' : label).decode(b);
+	// v2.4 separates several values with a null.
+	return cleaned(text).split('\0').map(cleaned).filter(Boolean).join(' / ');
+}
+
+/** Where a terminated string ends in an ID3 frame: one null, or two for UTF-16. */
+function textEnd(b: Uint8Array, from: number, encoding: number): number {
+	const wide = encoding === 1 || encoding === 2;
+	for (let i = from; i < b.length; i += wide ? 2 : 1)
+		if (b[i] === 0 && (!wide || b[i + 1] === 0)) return i;
+	return b.length;
+}
+
+const dataUri = (mime: string, bytes: Uint8Array) =>
+	`data:${mime || 'image/jpeg'};base64,${bytesToBase64(bytes)}`;
+
+/** A frame's size: three bytes in v2.2, four in v2.3, four syncsafe ones in v2.4. */
+function frameSize(b: Uint8Array, at: number, version: number): number {
+	if (version === 2) return (b[at + 3] << 16) | (b[at + 4] << 8) | b[at + 5];
+	return version === 4 ? syncsafe(b, at + 4) : u32be(b, at + 4);
+}
+
+/** ID3v2, from its header at the file's start. */
+function readId3v2(
+	b: Uint8Array,
+	out: SoundTags,
+	rest: Record<string, string>
+) {
+	const version = b[3];
+	const flags = b[5];
+	let body = b.subarray(10, 10 + syncsafe(b, 6));
+	// Unsynchronisation: every FF 00 stands for FF.
+	if (flags & 0x80) {
+		const plain: number[] = [];
+		for (let i = 0; i < body.length; i++) {
+			plain.push(body[i]);
+			if (body[i] === 0xff && body[i + 1] === 0) i++;
+		}
+		body = Uint8Array.from(plain);
+	}
+	let at = 0;
+	if (flags & 0x40) at = version === 4 ? syncsafe(body, 0) : u32be(body, 0) + 4;
+	const short = version === 2;
+	const head = short ? 6 : 10;
+	let cover: { front: boolean; uri: string } | undefined;
+	let synced: string | undefined;
+	while (at + head <= body.length) {
+		const id = ascii(body, at, at + (short ? 3 : 4));
+		if (!/^[A-Z0-9]{3,4}$/.test(id)) break;
+		const size = frameSize(body, at, version);
+		const frame = body.subarray(at + head, at + head + size);
+		at += head + size;
+		if (!frame.length) continue;
+		const encoding = frame[0];
+		if (id === 'APIC' || id === 'PIC') {
+			let p: number;
+			let mime: string;
+			if (short) {
+				const format = ascii(frame, 1, 4).toLowerCase();
+				mime = `image/${format === 'jpg' ? 'jpeg' : format}`;
+				p = 4;
+			} else {
+				const end = textEnd(frame, 1, 0);
+				mime = ascii(frame, 1, end);
+				p = end + 1;
+			}
+			const front = frame[p] === 3;
+			p =
+				textEnd(frame, p + 1, encoding)
+				+ (encoding === 1 || encoding === 2 ? 2 : 1);
+			if (!cover || (front && !cover.front))
+				cover = { front, uri: dataUri(mime, frame.subarray(p)) };
+		} else if (id === 'SYLT' || id === 'SLT') {
+			synced ??= syltToLrc(frame);
+		} else if (id === 'USLT' || id === 'ULT') {
+			const descEnd = textEnd(frame, 4, encoding);
+			const text = cleaned(
+				decodeLyrics(
+					frame.subarray(descEnd + (encoding === 1 || encoding === 2 ? 2 : 1)),
+					encoding
+				)
+			);
+			if (text && !out.lyrics) out.lyrics = text;
+		} else if (id === 'COMM' || id === 'COM') {
+			const descEnd = textEnd(frame, 4, encoding);
+			const text = id3Text(
+				frame.subarray(descEnd + (encoding === 1 || encoding === 2 ? 2 : 1)),
+				encoding
+			);
+			if (text && !out.comment) out.comment = text;
+		} else if (id.startsWith('T') && id !== 'TXXX' && id !== 'TXX') {
+			const text = id3Text(frame.subarray(1), encoding);
+			if (!text) continue;
+			const field = ID3_FIELDS[id];
+			if (field) {
+				if (!out[field]) Object.assign(out, { [field]: text });
+			} else rest[id] = text;
+		}
+	}
+	if (cover) out.cover = cover.uri;
+	if (synced) out.lyrics = synced;
+}
+
+/** Lyrics' text in an ID3 encoding, its lines kept: `\r\n` and `\r` as `\n`. */
+const decodeLyrics = (b: Uint8Array, encoding: number) => {
+	const text =
+		encoding === 1 && b[0] === 0xfe
+			? new TextDecoder('utf-16be').decode(b.subarray(2))
+			: new TextDecoder(
+					['latin1', 'utf-16le', 'utf-16be', 'utf-8'][encoding] ?? 'latin1'
+				).decode(b);
+	return (text.charCodeAt(0) === 0xfeff ? text.slice(1) : text).replace(
+		/\r\n?/g,
+		'\n'
+	);
+};
+
+const lrcStamp = (ms: number) => {
+	const cs = Math.round(ms / 10);
+	return `${String(Math.floor(cs / 6000)).padStart(2, '0')}:${((cs % 6000) / 100).toFixed(2).padStart(5, '0')}`;
+};
+
+/**
+ * A SYLT frame as LRC: encoding, language, time format (2 = milliseconds; 1, MPEG frames, can't
+ * be timed without decoding), content type, descriptor, then a text and a 32-bit time per entry.
+ * An entry starting with a line break starts a line, the rest of its line timed word by word;
+ * without breaks, each entry is a line.
+ */
+function syltToLrc(frame: Uint8Array): string | undefined {
+	const encoding = frame[0];
+	if (frame[4] !== 2) return undefined;
+	const nul = encoding === 1 || encoding === 2 ? 2 : 1;
+	let p = textEnd(frame, 6, encoding) + nul;
+	const entries: { ms: number; text: string }[] = [];
+	while (p < frame.length) {
+		const end = textEnd(frame, p, encoding);
+		if (end + nul + 4 > frame.length) break;
+		const text = decodeLyrics(frame.subarray(p, end), encoding);
+		entries.push({
+			ms: u32be(frame, end + nul),
+			text: (text.startsWith('\n') ? '\n' : '') + cleaned(text)
+		});
+		p = end + nul + 4;
+	}
+	if (!entries.length) return undefined;
+	const syllables = entries.some((e) => e.text.startsWith('\n'));
+	const lines: { ms: number; text: string }[][] = [];
+	for (const e of entries)
+		if (!syllables || e.text.startsWith('\n') || !lines.length)
+			lines.push([{ ms: e.ms, text: e.text.trim() }]);
+		else lines[lines.length - 1].push(e);
+	return lines
+		.map((l) =>
+			l.length === 1
+				? `[${lrcStamp(l[0].ms)}]${l[0].text}`
+				: `[${lrcStamp(l[0].ms)}]${l.map((w) => `<${lrcStamp(w.ms)}>${w.text}`).join(' ')}`
+		)
+		.join('\n');
+}
+
+/** ID3v1: the last 128 bytes, fixed-width Latin-1, for what ID3v2 didn't say. */
+function readId3v1(b: Uint8Array, out: SoundTags) {
+	const t = b.subarray(b.length - 128);
+	if (ascii(t, 0, 3) !== 'TAG') return;
+	const field = (from: number, to: number) =>
+		cleaned(new TextDecoder('latin1').decode(t.subarray(from, to)));
+	out.title ||= field(3, 33) || undefined;
+	out.artist ||= field(33, 63) || undefined;
+	out.album ||= field(63, 93) || undefined;
+	out.year ||= field(93, 97) || undefined;
+	// v1.1: a zero byte, then the track number.
+	if (t[125] === 0 && t[126]) out.track ||= String(t[126]);
+}
+
+/** FLAC's metadata blocks, after its `fLaC` marker. */
+function readFlac(b: Uint8Array, out: SoundTags, rest: Record<string, string>) {
+	let at = 4;
+	let total: number | undefined;
+	let tracks: string | undefined;
+	while (at + 4 <= b.length) {
+		const last = b[at] & 0x80;
+		const type = b[at] & 0x7f;
+		const length = (b[at + 1] << 16) | (b[at + 2] << 8) | b[at + 3];
+		const block = b.subarray(at + 4, at + 4 + length);
+		at += 4 + length;
+		if (type === 0 && block.length >= 18) {
+			out.sampleRate = (block[10] << 12) | (block[11] << 4) | (block[12] >> 4);
+			out.channels = ((block[12] >> 1) & 7) + 1;
+			out.bitDepth = (((block[12] & 1) << 4) | (block[13] >> 4)) + 1;
+			total = (block[13] & 0x0f) * 2 ** 32 + u32be(block, 14);
+		} else if (type === 4) {
+			let p = 4 + u32le(block, 0);
+			const count = u32le(block, p);
+			p += 4;
+			for (let i = 0; i < count && p + 4 <= block.length; i++) {
+				const n = u32le(block, p);
+				const entry = new TextDecoder().decode(
+					block.subarray(p + 4, p + 4 + n)
+				);
+				p += 4 + n;
+				const eq = entry.indexOf('=');
+				if (eq < 1) continue;
+				const name = entry.slice(0, eq);
+				const value = entry.slice(eq + 1).trim();
+				if (!value) continue;
+				const key = name.toUpperCase();
+				const field = VORBIS_FIELDS[key];
+				if (key === 'TRACKTOTAL' || key === 'TOTALTRACKS') tracks = value;
+				else if (field && !out[field]) Object.assign(out, { [field]: value });
+				else if (!field) rest[name.toLowerCase()] = value;
+			}
+		} else if (type === 6 && !out.cover) {
+			let p = 4;
+			const mimeLength = u32be(block, p);
+			const mime = ascii(block, p + 4, p + 4 + mimeLength);
+			p += 4 + mimeLength;
+			p += 4 + u32be(block, p) + 16;
+			const size = u32be(block, p);
+			out.cover = dataUri(mime, block.subarray(p + 4, p + 4 + size));
+		}
+		if (last) break;
+	}
+	if (out.track && tracks && !out.track.includes('/'))
+		out.track = `${out.track}/${tracks}`;
+	if (total && out.sampleRate) out.duration = total / out.sampleRate;
+}
+
+/** WAV's chunks: `fmt ` for the stream, `LIST`/`INFO` for tags, `data` for the length. */
+function readWav(b: Uint8Array, out: SoundTags, rest: Record<string, string>) {
+	let at = 12;
+	let bytesPerSecond = 0;
+	while (at + 8 <= b.length) {
+		const id = ascii(b, at, at + 4);
+		const size = u32le(b, at + 4);
+		const chunk = b.subarray(at + 8, at + 8 + size);
+		if (id === 'fmt ' && chunk.length >= 16) {
+			out.channels = u16le(chunk, 2);
+			out.sampleRate = u32le(chunk, 4);
+			bytesPerSecond = u32le(chunk, 8);
+			out.bitDepth = u16le(chunk, 14);
+		} else if (id === 'LIST' && ascii(chunk, 0, 4) === 'INFO') {
+			for (let p = 4; p + 8 <= chunk.length;) {
+				const sub = ascii(chunk, p, p + 4);
+				const n = u32le(chunk, p + 4);
+				const text = cleaned(
+					new TextDecoder().decode(chunk.subarray(p + 8, p + 8 + n))
+				);
+				p += 8 + n + (n & 1);
+				if (!text) continue;
+				const field = INFO_FIELDS[sub];
+				if (field) Object.assign(out, { [field]: text });
+				else rest[INFO_NAMES[sub] ?? sub] = text;
+			}
+		} else if (id === 'data' && bytesPerSecond)
+			out.duration = size / bytesPerSecond;
+		at += 8 + size + (size & 1);
+	}
+}
+
+/** The order a sound document lists its fields in: what it is, then how it's encoded. */
+const ORDER: Exclude<Field, 'lyrics'>[] = [
+	'title',
+	'artist',
+	'album',
+	'albumArtist',
+	'year',
+	'track',
+	'genre',
+	'composer',
+	'comment',
+	'duration',
+	'sampleRate',
+	'bitDepth',
+	'channels'
+];
+
+/**
+ * An opened sound file as a document: the sound itself by its name, a path the host reads it
+ * back by (so the bytes never pass through the text), then what the file says about itself.
+ */
+export function soundDocument(
+	name: string,
+	bytes: Uint8Array,
+	/** From a `.lrc` beside it, over what the file holds. */
+	lyricsBeside?: string
+): Record<string, unknown> {
+	const { cover, tags, lyrics: inFile, ...fields } = soundTags(bytes);
+	const lyrics = lyricsBeside ?? inFile;
+	const doc: Record<string, unknown> = { sound: name };
+	for (const f of ORDER) if (fields[f] !== undefined) doc[f] = fields[f];
+	if (cover) doc.cover = cover;
+	if (tags) doc.tags = tags;
+	if (lyrics) doc.lyrics = lyrics;
+	return doc;
+}
+
+/** What a sound file's bytes say about it; empty for a format these readers don't know. */
+export function soundTags(bytes: Uint8Array): SoundTags {
+	const out: SoundTags = {};
+	const rest: Record<string, string> = {};
+	try {
+		if (ascii(bytes, 0, 3) === 'ID3') readId3v2(bytes, out, rest);
+		else if (ascii(bytes, 0, 4) === 'fLaC') readFlac(bytes, out, rest);
+		else if (ascii(bytes, 0, 4) === 'RIFF' && ascii(bytes, 8, 12) === 'WAVE')
+			readWav(bytes, out, rest);
+		if (bytes.length > 128 && !out.title) readId3v1(bytes, out);
+	} catch {
+		// A tag cut short: what was read so far stands.
+	}
+	if (Object.keys(rest).length) out.tags = rest;
+	return out;
+}

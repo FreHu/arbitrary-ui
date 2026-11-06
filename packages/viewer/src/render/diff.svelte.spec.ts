@@ -1,0 +1,98 @@
+import { describe, expect, it } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-svelte';
+import september from '@arbitrary-ui/examples/04-comparisons/48-price-list-changes/price-list.2026-09.csv?raw';
+import october from '@arbitrary-ui/examples/04-comparisons/48-price-list-changes/price-list.2026-10.csv?raw';
+import { parseHints } from '@arbitrary-ui/core/infer/hints';
+import { combineFiles } from '@arbitrary-ui/core/input/combine';
+import { parseJson } from '@arbitrary-ui/core/infer/json';
+import Preview from './Preview.svelte';
+import './layout.css';
+
+const STATUS = new Set(['added', 'removed', 'changed', 'same']);
+/** Each row's status chip (the status column's key is internal, which CSS can't name). */
+const statuses = () =>
+	[...document.querySelectorAll('.au-diff-view tbody .au-chip')]
+		.map((c) => c.getAttribute('data-value'))
+		.filter((v) => STATUS.has(v ?? ''));
+
+/** A column's sum straight from the CSV text (these files have no quoting). */
+const sumOf = (csv: string, column: string) => {
+	const [head, ...lines] = csv.trim().split('\n');
+	const i = head.split(',').indexOf(column);
+	return lines.reduce((sum, l) => sum + Number(l.split(',')[i]), 0);
+};
+const amount = (n: number) =>
+	n.toLocaleString('en', {
+		minimumFractionDigits: 2,
+		maximumFractionDigits: 2
+	});
+const footer = (column: string) =>
+	document.querySelector(`.au-diff-view tfoot td[data-key="${column}"]`);
+
+describe('two exports of a table', () => {
+	it('match rows by key, mark them, show what changed cells held before', async () => {
+		const c = combineFiles([
+			{ name: 'price-list.2026-10.csv', text: october },
+			{ name: 'price-list.2026-09.csv', text: september }
+		]);
+		await render(Preview, {
+			value: parseJson(c.text),
+			hints: parseHints(
+				JSON.stringify({
+					...JSON.parse(c.hints!),
+					price: { aggregate: 'sum' }
+				})
+			).hints
+		});
+		await expect.poll(() => statuses().length).toBe(10);
+		expect(document.querySelector('.au-diff-view')?.textContent).toMatch(
+			/price-list\.2026-09 → price-list\.2026-10.*3 added · 2 removed · 5 changed · 11 the same/s
+		);
+		expect(new Set(statuses())).toEqual(
+			new Set(['added', 'removed', 'changed'])
+		);
+
+		const deskPrice = () =>
+			[...document.querySelectorAll('tr')]
+				.find((tr) => tr.textContent?.includes('DSK-300'))!
+				.querySelector('td[data-key="price"]')!;
+		expect(deskPrice().classList.contains('au-diff')).toBe(true);
+		expect(deskPrice().querySelector('.au-was')?.textContent).toBe('549.00');
+		expect(deskPrice().querySelector('.au-delta')?.textContent).toBe('−50.00');
+
+		expect(
+			[...document.querySelectorAll('thead th')].some((th) =>
+				th.textContent?.includes('Discount (added)')
+			)
+		).toBe(true);
+
+		await userEvent.click(
+			page.getByRole('checkbox', { name: 'Show unchanged rows' })
+		);
+		await expect.poll(() => statuses().length).toBe(21);
+
+		// Unchanged rows add the same to both sides, so the total moves as the whole files' do.
+		const moved = sumOf(october, 'price') - sumOf(september, 'price');
+		expect(footer('price')?.textContent).toContain(
+			amount(sumOf(october, 'price'))
+		);
+		expect(
+			footer('price')?.querySelector('.au-delta')?.textContent?.trim()
+		).toBe(`${moved > 0 ? '+' : '−'}${amount(Math.abs(moved))}`);
+
+		await userEvent.click(page.getByRole('button', { name: 'Swap' }));
+		await expect
+			.poll(() => document.querySelector('.au-diff-view')?.textContent)
+			.toMatch(
+				/price-list\.2026-10 → price-list\.2026-09.*2 added · 3 removed · 5 changed · 11 the same/s
+			);
+		expect(deskPrice().querySelector('.au-was')?.textContent).toBe('499.00');
+		expect(deskPrice().querySelector('.au-delta')?.textContent).toBe('+50.00');
+		expect(
+			[...document.querySelectorAll('thead th')].some((th) =>
+				th.textContent?.includes('Discount (removed)')
+			)
+		).toBe(true);
+	});
+});

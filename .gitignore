@@ -1,0 +1,33 @@
+node_modules
+
+# Output
+.output
+.vercel
+.netlify
+.wrangler
+/apps/web/.svelte-kit
+/apps/*/build
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Env
+.env
+.env.*
+!.env.example
+!.env.test
+
+# Vite
+vite.config.js.timestamp-*
+vite.config.ts.timestamp-*
+.playwright-mcp
+
+# Written by `npm run examples`; too big for the repository
+packages/examples/src/01-tables/07-huge-table.json
+
+# Written by `npm run build:export`: the renderer an exported page carries
+/apps/web/static/export
+
+# Downloaded by scripts that measure against public corpora
+/scripts/.cache

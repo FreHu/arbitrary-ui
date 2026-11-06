@@ -1,0 +1,137 @@
+import prettier from 'eslint-config-prettier';
+import path from 'node:path';
+import js from '@eslint/js';
+import svelte from 'eslint-plugin-svelte';
+import { defineConfig, includeIgnoreFile } from 'eslint/config';
+import globals from 'globals';
+import ts from 'typescript-eslint';
+
+const gitignorePath = path.resolve(import.meta.dirname, '.gitignore');
+
+export default defineConfig(
+	includeIgnoreFile(gitignorePath),
+	// Working files, ignored by the global git ignore rather than this repo's.
+	{ ignores: ['.scratch/'] },
+	js.configs.recommended,
+	ts.configs.recommended,
+	svelte.configs.recommended,
+	prettier,
+	svelte.configs.prettier,
+	{
+		languageOptions: {
+			globals: { ...globals.browser, ...globals.node, chrome: 'readonly' }
+		},
+		rules: {
+			// typescript-eslint strongly recommend that you do not use the no-undef lint rule on TypeScript projects.
+			// see: https://typescript-eslint.io/troubleshooting/faqs/eslint/#i-get-errors-from-the-no-undef-rule-about-global-variables-not-being-defined-even-though-there-are-no-typescript-errors
+			'no-undef': 'off',
+			// A choice between more than two outcomes reads better as ifs or a lookup table.
+			'no-nested-ternary': 'error',
+			eqeqeq: ['error', 'smart'],
+			'no-var': 'error',
+			'object-shorthand': 'error',
+			'prefer-template': 'error',
+			'no-else-return': 'error',
+			'no-lonely-if': 'error',
+			'no-unneeded-ternary': 'error',
+			'no-useless-rename': 'error',
+			'no-return-assign': 'error',
+			'prefer-object-spread': 'error',
+			'logical-assignment-operators': 'error',
+			'no-unused-expressions': 'error',
+			'default-case-last': 'error',
+			'max-depth': ['error', 4]
+		}
+	},
+	{
+		// Svelte's `let { … } = $props()` can't be const; svelte/prefer-const knows that.
+		files: ['**/*.ts', '**/*.js'],
+		rules: { 'prefer-const': 'error' }
+	},
+	{
+		files: ['**/*.svelte'],
+		rules: { 'svelte/prefer-const': 'error' }
+	},
+	{
+		// Rules that need types. Not the extension's and the site's plain scripts: no tsconfig has them.
+		files: ['**/*.ts', '**/*.svelte'],
+		// The same options as components get below: different ones start a second, slower project service.
+		languageOptions: {
+			parserOptions: {
+				projectService: true,
+				extraFileExtensions: ['.svelte'],
+				tsconfigRootDir: import.meta.dirname
+			}
+		},
+		rules: {
+			'@typescript-eslint/no-unnecessary-type-assertion': 'error',
+			// `[object Object]` in a cell or a tooltip: objects go through stringify or rawText.
+			'@typescript-eslint/no-base-to-string': 'error'
+		}
+	},
+	{
+		// Not in components: `value = $bindable()` marks a prop bindable, it isn't a default.
+		files: ['**/*.ts'],
+		rules: { '@typescript-eslint/no-useless-default-assignment': 'error' }
+	},
+	{
+		// Dependencies run one way: core <- viewer <- apps. A package never reaches up or sideways.
+		files: ['packages/core/src/**'],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					patterns: [
+						{
+							group: [
+								'@arbitrary-ui/viewer',
+								'@arbitrary-ui/viewer/*',
+								'@arbitrary-ui/examples',
+								'@arbitrary-ui/examples/*',
+								'@arbitrary-ui/web',
+								'@arbitrary-ui/chrome',
+								'**/apps/**'
+							],
+							message: 'core depends on nothing above it.'
+						}
+					]
+				}
+			]
+		}
+	},
+	{
+		// The viewer's own code needs the core only; examples are its specs' fixtures.
+		files: ['packages/viewer/src/**'],
+		ignores: ['**/*.spec.ts'],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					patterns: [
+						{
+							group: [
+								'@arbitrary-ui/examples',
+								'@arbitrary-ui/examples/*',
+								'@arbitrary-ui/web',
+								'@arbitrary-ui/chrome',
+								'**/apps/**'
+							],
+							message: 'viewer depends on core alone (examples only in specs).'
+						}
+					]
+				}
+			]
+		}
+	},
+	{
+		files: ['**/*.svelte', '**/*.svelte.ts', '**/*.svelte.js'],
+		languageOptions: {
+			parserOptions: {
+				projectService: true,
+				extraFileExtensions: ['.svelte'],
+				tsconfigRootDir: import.meta.dirname,
+				parser: ts.parser
+			}
+		}
+	}
+);

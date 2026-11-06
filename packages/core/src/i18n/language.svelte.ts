@@ -1,0 +1,34 @@
+import { displayName, formatList, spokenDuration } from '../infer/intl';
+import { SOURCE, translator, type Catalog, type Translate } from './index';
+
+// One language for the whole UI at a time, as state: whatever reads `t` while rendering or in a
+// derived re-renders when the language changes, plain .ts helpers included.
+let current = $state<Translate>(translator(SOURCE));
+let locale = $state(SOURCE);
+
+/** The UI's words in the current language. */
+export const t: Translate = (key, values) => current(key, values);
+
+/** Switches the UI to `next`, with the reader's own catalogs beside the bundled ones. */
+export function useLanguage(next: string, extra: Record<string, Catalog> = {}) {
+	current = translator(next, extra);
+	locale = next;
+}
+
+/**
+ * Items joined as the UI's language joins them, from the browser rather than the catalogs:
+ * "Prague and Brno" (`conjunction`), "Prague or Brno" (`disjunction`), "a, b" (`unit`).
+ */
+export const listOf = (items: string[], type: Intl.ListFormatType) =>
+	formatList(locale, type, items);
+
+/** A length of time as the UI's language says it aloud: "1 minute, 32 seconds", "2.5 seconds". */
+export const spokenLength = (seconds: number, tenths: boolean) =>
+	spokenDuration(locale, seconds, tenths);
+
+/** A calendar unit's name in the UI's language: `quarter` → "quarter", "čtvrtletí". */
+export const calendarUnit = (
+	unit: 'day' | 'week' | 'month' | 'quarter' | 'year'
+) =>
+	displayName(locale, 'dateTimeField', unit === 'week' ? 'weekOfYear' : unit)
+	?? unit;

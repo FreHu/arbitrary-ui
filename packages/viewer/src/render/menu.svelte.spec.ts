@@ -1,0 +1,261 @@
+import { describe, expect, it } from 'vitest';
+import { page } from 'vitest/browser';
+import orders from '@arbitrary-ui/examples/01-tables/01-orders.json';
+import nested from '@arbitrary-ui/examples/01-tables/02-orders-with-nested-objects.json';
+import rated from '@arbitrary-ui/examples/01-tables/03-orders-with-exchange-rates.json';
+import ratedHints from '@arbitrary-ui/examples/01-tables/03-orders-with-exchange-rates.hints.json?raw';
+import pinnedUnits from '@arbitrary-ui/examples/01-tables/33-pinned-columns.json';
+import pinnedHints from '@arbitrary-ui/examples/01-tables/33-pinned-columns.hints.json?raw';
+import apiV1 from '@arbitrary-ui/examples/04-comparisons/16-api-versions/orders-api.v1.json';
+import apiV2 from '@arbitrary-ui/examples/04-comparisons/16-api-versions/orders-api.v2.json';
+import { useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
+import { heading, menuLines, show, hintsOf } from './table-testing';
+
+/** Right-clicks a heading, as a reader opens its menu. */
+async function openMenu(text: string) {
+	const th = heading(text);
+	const r = th.getBoundingClientRect();
+	th.dispatchEvent(
+		new MouseEvent('contextmenu', {
+			bubbles: true,
+			cancelable: true,
+			clientX: r.left + 5,
+			clientY: r.top + 5
+		})
+	);
+	await expect.element(page.getByRole('menu')).toBeVisible();
+	return menuLines();
+}
+
+/** Where the text in `el` sits: an empty inline-block as its first child rests on its baseline. */
+function baseline(el: Element): number {
+	const mark = document.createElement('span');
+	mark.style.display = 'inline-block';
+	el.prepend(mark);
+	const y = mark.getBoundingClientRect().bottom;
+	mark.remove();
+	return y;
+}
+
+describe('a menu row of choices', () => {
+	it('sets its label on the same line as its buttons’ text, icons or not, in a serif font too', async () => {
+		await show(orders);
+		await openMenu('Status');
+		const menu = document.querySelector<HTMLElement>('[role="menu"]')!;
+		for (const font of ['', 'Georgia, serif']) {
+			menu.style.fontFamily = font;
+			for (const row of menu.querySelectorAll('[role="group"]')) {
+				const label = row.querySelector(':scope > span')!;
+				const text = row.querySelector('button span:not([aria-hidden])')!;
+				expect(
+					[label.textContent, Math.round(baseline(text) - baseline(label))],
+					font
+				).toEqual([label.textContent, 0]);
+			}
+		}
+	});
+});
+
+// Each menu whole, so a change to any entry, tick or order shows in the snapshot's diff.
+describe('the column menu', () => {
+	it('a money column with a rate field: colour, conversion, totals', async () => {
+		await show(rated, hintsOf(ratedHints));
+		expect(await openMenu('Amount')).toMatchSnapshot();
+	});
+
+	it('a date column: date styles, time since the previous row', async () => {
+		await show(orders);
+		expect(await openMenu('Created At')).toMatchSnapshot();
+	});
+
+	it('a pinned column offers Unpin', async () => {
+		await show(pinnedUnits, hintsOf(pinnedHints));
+		expect(await openMenu('SKU')).toMatchSnapshot();
+	});
+
+	it('the toolbar’s columns button lists the columns; the right-click menu leaves them out', async () => {
+		await show(orders);
+		expect(await openMenu('Status')).not.toContain('» Columns');
+		document.body.click();
+		await page.getByRole('button', { name: 'Choose columns' }).click();
+		const lines = menuLines();
+		// Always first, off while nothing is hidden, so the list doesn't move when it turns on.
+		expect(lines.slice(0, 2)).toEqual(['Show all columns (off)', '» Columns']);
+		expect(lines).toContain('Status [x]');
+	});
+
+	it('selecting and maximizing are toolbar buttons, not in the menu', async () => {
+		await show(orders);
+		expect(await openMenu('Status')).not.toContain('Rows:');
+	});
+
+	it('a small table, with no toolbar, has selecting, maximizing and the columns in the menu', async () => {
+		await show([
+			{ name: 'a', n: 1 },
+			{ name: 'b', n: 2 }
+		]);
+		const lines = await openMenu('Name');
+		expect(lines).toContain('  Select…');
+		expect(lines).toContain('  Maximize');
+		expect(lines).toContain('» Columns');
+	});
+
+	it('an object column offers its fields as columns', async () => {
+		await show(nested);
+		expect(await openMenu('Customer')).toMatchSnapshot();
+	});
+
+	it('a list column offers its items’ fields, sums and count', async () => {
+		await show(nested);
+		expect(await openMenu('Line Items')).toMatchSnapshot();
+	});
+
+	it('right-clicking again replaces the menu; none is left behind', async () => {
+		// Two API versions compared, as opening both files does: a tree of keys.
+		await show(
+			{ v1: apiV1, v2: apiV2 },
+			hintsOf('{ "$": { "view": "pivot" } }')
+		);
+		const rightClick = (text: string) => {
+			const th = heading(text);
+			const r = th.getBoundingClientRect();
+			const at = {
+				bubbles: true,
+				cancelable: true,
+				clientX: r.left + 5,
+				clientY: r.top + 5
+			};
+			// As a mouse does it: the press closes an open menu, then the menu event opens one.
+			th.dispatchEvent(new PointerEvent('pointerdown', { ...at, button: 2 }));
+			th.dispatchEvent(new MouseEvent('contextmenu', at));
+		};
+		for (const text of ['Key', 'v1', 'v2', 'Key']) {
+			rightClick(text);
+			await expect.element(page.getByRole('menu')).toBeVisible();
+		}
+		expect(document.querySelectorAll('[role=menu]')).toHaveLength(1);
+	});
+
+	it('a nested table’s menu shows above the rows opened below it', async () => {
+		await show(nested);
+		const choose = (label: string) =>
+			[...document.querySelectorAll<HTMLButtonElement>('[role=menuitemradio]')]
+				.find((b) => b.textContent?.trim() === label)!
+				.click();
+		await openMenu('Customer');
+		choose('Expand');
+		const history = [
+			...document.querySelectorAll<HTMLButtonElement>('.au-expand')
+		].find((b) => b.closest('td')?.dataset.key === 'history');
+		expect(history).toBeTruthy();
+		history!.click();
+		await expect
+			.poll(() => document.querySelectorAll('.au-table .au-table').length)
+			.toBeGreaterThan(0);
+		const inner = document.querySelector('.au-table .au-table')!;
+		const th = [...inner.querySelectorAll('th')].find(
+			(t) => t.textContent?.trim() === 'At'
+		)!;
+		const r = th.getBoundingClientRect();
+		th.dispatchEvent(
+			new MouseEvent('contextmenu', {
+				bubbles: true,
+				cancelable: true,
+				clientX: r.left + 5,
+				clientY: r.top + 5
+			})
+		);
+		await expect.element(page.getByRole('menu')).toBeVisible();
+		const m = document.querySelector('.au-menu')!.getBoundingClientRect();
+		const top = document.elementFromPoint(
+			m.left + m.width / 2,
+			m.top + m.height / 2
+		);
+		expect(top?.closest('.au-menu')).toBeTruthy();
+	});
+
+	it('Expand opens a column of lists on every row; then Collapse closes them all', async () => {
+		await show(nested);
+		const open = () =>
+			document.querySelectorAll('.au-expand[aria-expanded="true"]').length;
+		const choose = (label: string) =>
+			[...document.querySelectorAll<HTMLButtonElement>('[role=menuitemradio]')]
+				.find((b) => b.textContent?.trim() === label)!
+				.click();
+		await openMenu('Line Items');
+		choose('Expand');
+		// The first page: 25 rows, each with its line items open.
+		await expect.poll(open).toBe(25);
+		expect(await openMenu('Line Items')).toContain('  Collapse [x]');
+		choose('Collapse');
+		await expect.poll(open).toBe(0);
+	});
+});
+
+describe('on a phone', () => {
+	it('the menu is a sheet along the bottom edge, inside the screen', async () => {
+		await show(orders);
+		await page.viewport(400, 800);
+		await openMenu('Customer');
+		const r = document.querySelector('.au-menu')!.getBoundingClientRect();
+		expect(r.left).toBe(8);
+		expect(Math.round(r.right)).toBe(400 - 8);
+		expect(Math.round(r.bottom)).toBe(800 - 8);
+	});
+});
+
+describe('the menu in another language', () => {
+	it('row labels as long as Czech makes them leave room for their buttons, which line up', async () => {
+		useLanguage('cs-CZ');
+		// A wide font, as the Terminal theme sets: in the default one "Kopírovat" happens to fit.
+		const wide = document.createElement('style');
+		wide.textContent = '.au-menu { font-family: ui-monospace, monospace }';
+		document.head.append(wide);
+		try {
+			await show(orders);
+			await openMenu('Status');
+			const groups = [
+				...document.querySelectorAll<HTMLElement>('.au-menu [role=group]')
+			];
+			expect(groups.map((g) => g.getAttribute('aria-label'))).toContain(
+				'Kopírovat'
+			);
+			const starts = groups.map((g) => {
+				// The text, not its box: text spills out of a box too narrow for it.
+				const range = document.createRange();
+				range.selectNodeContents(g.firstElementChild!);
+				const label = range.getBoundingClientRect();
+				const first = g.querySelector('button')!.getBoundingClientRect();
+				expect(label.right).toBeLessThanOrEqual(first.left);
+				return Math.round(first.left);
+			});
+			expect(new Set(starts).size).toBe(1);
+		} finally {
+			wide.remove();
+			useLanguage('en');
+		}
+	});
+});
+
+describe('menus', () => {
+	it('open in the top layer: above sticky headers and scroll boxes, raising nothing', async () => {
+		await show(orders);
+		await openMenu('Customer');
+		const menu = document.querySelector('.au-menu')!;
+		expect(menu.matches(':popover-open')).toBe(true);
+		// Placed where it was opened, and what is drawn there: nothing covers it.
+		const r = menu.getBoundingClientRect();
+		const th = heading('Customer').getBoundingClientRect();
+		expect(Math.round(r.left)).toBe(Math.round(th.left + 5));
+		expect(r.width).toBeGreaterThan(100);
+		const top = document.elementFromPoint(r.left + r.width / 2, r.top + 20);
+		expect(menu.contains(top)).toBe(true);
+	});
+
+	it('a list of plain values has no columns to choose', async () => {
+		await show(Array.from({ length: 30 }, (_, i) => `version ${i}`));
+		expect(
+			page.getByRole('button', { name: 'Choose columns' }).query()
+		).toBeNull();
+	});
+});

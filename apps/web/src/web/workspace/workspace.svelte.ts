@@ -1,0 +1,688 @@
+// The reader's files and folders as the sidebar shows them: remembered across visits, listed
+// when the browser still lets the page read them, and loaded with what lies beside them.
+import { readCatalog, type Catalog } from '@arbitrary-ui/core/i18n/index';
+import { catalogFromYaml } from '@arbitrary-ui/core/i18n/source';
+import { isYamlName } from '@arbitrary-ui/core/infer/yaml';
+import { isSoundName } from '@arbitrary-ui/core/infer/audio';
+import {
+	readAs,
+	readFile,
+	type ReadFile
+} from '@arbitrary-ui/core/input/decode';
+import { encodeAs } from '@arbitrary-ui/core/input/encode';
+import { dataStem } from '@arbitrary-ui/core/input/sidecar';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { themeOf, type Theme } from '@arbitrary-ui/viewer/themes/index';
+import {
+	companions,
+	copyName,
+	dirAt,
+	duplicateIn,
+	fileAt,
+	holdsName,
+	renameIn,
+	listCatalogFiles,
+	listDataFiles,
+	listThemeFiles,
+	readSidecars,
+	readText,
+	writeSidecar,
+	writeFile,
+	type FolderFile
+} from './folder';
+import { holds, songFiles } from './tree';
+import {
+	catalogLanguage,
+	isDataFile,
+	labelsLanguage,
+	sidecarNames
+} from '@arbitrary-ui/core/input/sidecar';
+import {
+	deleteEntry,
+	findEntry,
+	listEntries,
+	putEntry,
+	type Entry
+} from './store';
+
+/**
+ * Whether the page may read the entry now. After a browser restart it asks again, and the
+ * browser only shows that question after a click: until then the entry waits to be reconnected.
+ */
+export type Access = 'granted' | 'prompt' | 'denied';
+
+export interface Opened {
+	entry: Entry;
+	access: Access;
+	/** A folder's data files, once it may be read. */
+	files?: FolderFile[];
+	/** And its subfolders with nothing in them, by path. */
+	emptyDirs?: string[];
+	/** And its themes. */
+	themeFiles?: FolderFile[];
+	/** And the UI in more languages. */
+	catalogFiles?: FolderFile[];
+}
+
+/** What is open in the editor: a file, or a file in a folder by its path. */
+export interface Current {
+	id: string;
+	path?: string;
+}
+
+export interface Loaded {
+	text: string;
+	/** The data file as read, its bytes kept for reading again in another encoding. */
+	file?: ReadFile;
+	hints?: string;
+	css?: string;
+	/** Labels files' text, by language. */
+	labels?: Record<string, string>;
+	/** The data's JSON Schema, read beside it or where its `$schema` points. */
+	schema?: string;
+}
+
+/**
+ * A folder is read and written from the start: hints and CSS are saved beside its files as they're
+ * typed. A single file only needs reading to open; writing is asked for on the first save, where
+ * Chrome's "Save changes to orders.json?" matches what the reader just did.
+ */
+const permission = (entry: Entry, request: boolean) => {
+	const mode = entry.kind === 'folder' ? 'readwrite' : 'read';
+	return request
+		? entry.handle.requestPermission({ mode })
+		: entry.handle.queryPermission({ mode });
+};
+
+/** Whether `h` may be written, asking the browser when it may not yet: needs a click or key press. */
+async function writable(h: FileSystemHandle) {
+	if ((await h.queryPermission({ mode: 'readwrite' })) === 'granted')
+		return true;
+	try {
+		return (await h.requestPermission({ mode: 'readwrite' })) === 'granted';
+	} catch {
+		return false;
+	}
+}
+
+/** File System Access exists in Chromium browsers only. */
+export const supported = () =>
+	typeof window !== 'undefined' && 'showOpenFilePicker' in window;
+
+export class Workspace {
+	opened = $state<Opened[]>([]);
+	current = $state<Current>();
+	/** Themes from `.theme.css` files in the opened folders. */
+	themes = $state<Theme[]>([]);
+	/** The UI's words from `xx.ui.json` files in the opened folders, by language. */
+	catalogs = $state<Record<string, Catalog>>({});
+
+	async init() {
+		const entries = await listEntries();
+		this.opened = await Promise.all(entries.map((e) => this.#view(e, false)));
+		await this.refreshThemes();
+	}
+
+	async #view(entry: Entry, request: boolean): Promise<Opened> {
+		let access: Access;
+		try {
+			access = await permission(entry, request);
+		} catch {
+			// Asking without a click throws; it stays to be reconnected.
+			access = 'prompt';
+		}
+		if (access !== 'granted' || entry.kind !== 'folder')
+			return { entry, access };
+		const dir = entry.handle as FileSystemDirectoryHandle;
+		const emptyDirs: string[] = [];
+		const [files, themeFiles, catalogFiles] = await Promise.all([
+			listDataFiles(dir, { emptyDirs }),
+			listThemeFiles(dir),
+			listCatalogFiles(dir)
+		]);
+		return { entry, access, files, emptyDirs, themeFiles, catalogFiles };
+	}
+
+	/** A subfolder (`dir`, '' for itself) of the opened folder `id`, while it may be written. */
+	async #folder(id: string, dir: string) {
+		const o = this.opened.find((x) => x.entry.id === id);
+		if (o?.entry.kind !== 'folder' || o.access !== 'granted') return undefined;
+		return dirAt(o.entry.handle as FileSystemDirectoryHandle, dir);
+	}
+
+	/** The folder `id` listed again, after a change to what's in it. */
+	async #relist(id: string) {
+		const o = this.opened.find((x) => x.entry.id === id);
+		if (!o) return;
+		const view = await this.#view(o.entry, false);
+		this.opened = this.opened.map((x) => (x.entry.id === id ? view : x));
+		await this.refreshThemes();
+	}
+
+	/**
+	 * Creates an empty file or folder called `name` in `dir` of the folder `id`, and returns its
+	 * path. Refuses (`taken`) a name already there.
+	 */
+	async create(
+		id: string,
+		dir: string,
+		name: string,
+		kind: 'file' | 'folder'
+	): Promise<string | 'taken' | undefined> {
+		const at = await this.#folder(id, dir);
+		if (!at) return undefined;
+		if (await holdsName(at, name)) return 'taken';
+		if (kind === 'file') await at.getFileHandle(name, { create: true });
+		else await at.getDirectoryHandle(name, { create: true });
+		await this.#relist(id);
+		return joinPath(dir, name);
+	}
+
+	/**
+	 * Renames the file or folder at `path` in the folder `id`; a data file's hints, CSS, schema and
+	 * labels follow it. The open file, or one inside the folder, stays open under its new path.
+	 */
+	async rename(
+		id: string,
+		path: string,
+		name: string
+	): Promise<string | 'taken' | undefined> {
+		const [dir, was] = splitPath(path);
+		const at = await this.#folder(id, dir);
+		if (!at) return undefined;
+		if (name === was) return path;
+		if (name.toLowerCase() !== was.toLowerCase() && (await holdsName(at, name)))
+			return 'taken';
+		const isFile = this.#isFile(id, path);
+		const along = isFile ? await companions(at, was, name) : [];
+		await renameIn(at, was, name);
+		for (const [from, to] of along) await renameIn(at, from, to);
+		const to = joinPath(dir, name);
+		const moved = (p: string) =>
+			p === path || (!isFile && holds(path, p)) ? to + p.slice(path.length) : p;
+		await this.#relist(id);
+		if (this.current?.id === id && this.current.path) {
+			const now = moved(this.current.path);
+			if (now !== this.current.path) await this.#reopen({ id, path: now });
+		}
+		return to;
+	}
+
+	/** A copy of the file at `path` beside it, `orders copy.json`, its hints and CSS copied too. */
+	async duplicate(id: string, path: string): Promise<string | undefined> {
+		const [dir, was] = splitPath(path);
+		const at = await this.#folder(id, dir);
+		if (!at) return undefined;
+		const name = await copyName(at, was);
+		await duplicateIn(at, was, name);
+		for (const [from, to] of await companions(at, was, name))
+			await duplicateIn(at, from, to);
+		await this.#relist(id);
+		return joinPath(dir, name);
+	}
+
+	/** The names of what deleting `path` takes with it: a data file's hints, CSS, schema and labels. */
+	async goesWith(id: string, path: string): Promise<string[]> {
+		const [dir, name] = splitPath(path);
+		const at = await this.#folder(id, dir);
+		if (!at || !this.#isFile(id, path)) return [];
+		return (await companions(at, name)).map(([from]) => from);
+	}
+
+	/** Deletes the file at `path`, with what goes with it, or the folder and all in it. */
+	async remove(id: string, path: string) {
+		const [dir, name] = splitPath(path);
+		const at = await this.#folder(id, dir);
+		if (!at) return;
+		const along = await this.goesWith(id, path);
+		await at.removeEntry(name, { recursive: true });
+		for (const n of along) await at.removeEntry(n);
+		const was = this.current?.path;
+		if (this.current?.id === id && (was === path || holds(path, was))) {
+			this.current = undefined;
+			this.#open = undefined;
+		}
+		await this.#relist(id);
+	}
+
+	#isFile = (id: string, path: string) =>
+		!!this.opened
+			.find((o) => o.entry.id === id)
+			?.files?.some((f) => f.path === path);
+
+	/** The open file at its new path: the handle it was read from moved, its text in the editor stays. */
+	async #reopen(at: Current) {
+		const f = this.opened
+			.find((o) => o.entry.id === at.id)
+			?.files?.find((x) => x.path === at.path);
+		if (!f || !this.#open) return;
+		this.#open = {
+			...this.#open,
+			data: f.handle,
+			dir: f.dir,
+			lastModified: (await f.handle.getFile()).lastModified
+		};
+		this.current = at;
+	}
+
+	/**
+	 * The `.theme.css` and `xx.ui.json` files in the folders that may be read, as themes and UI
+	 * languages, read afresh.
+	 */
+	async refreshThemes() {
+		const read = this.opened.flatMap((o) =>
+			(o.themeFiles ?? []).map(async (f) =>
+				themeOf(
+					`folder:${o.entry.id}:${f.path}`,
+					f.name,
+					await readText(f.handle)
+				)
+			)
+		);
+		const catalogs = this.opened.flatMap((o) =>
+			(o.catalogFiles ?? []).map(async (f) => {
+				const text = await readText(f.handle);
+				// A copy of en.yaml, comments and all; a message it misreads shows in English instead.
+				const catalog = isYamlName(f.name)
+					? catalogFromYaml(text).messages
+					: readCatalog(text);
+				return [catalogLanguage(f.name)!, catalog] as const;
+			})
+		);
+		[this.themes, this.catalogs] = await Promise.all([
+			Promise.all(read),
+			Promise.all(catalogs).then(Object.fromEntries)
+		]);
+	}
+
+	#replace(view: Opened) {
+		const rest = this.opened.filter((o) => o.entry.id !== view.entry.id);
+		this.opened = [view, ...rest];
+	}
+
+	async #remember(
+		kind: Entry['kind'],
+		handle: Entry['handle'],
+		extra: Partial<Entry> = {}
+	): Promise<Entry> {
+		const known = await findEntry(handle);
+		const entry: Entry = {
+			...(known ?? {
+				id: crypto.randomUUID(),
+				kind,
+				name: handle.name,
+				handle
+			}),
+			...extra,
+			openedAt: Date.now()
+		};
+		await putEntry(entry);
+		this.#replace(await this.#view(entry, false));
+		return entry;
+	}
+
+	/**
+	 * Data files picked one by one; a `.hints.json` or `.css` picked with its data file is
+	 * remembered as that file's. Returns each data file picked, to open or compare them.
+	 */
+	async pickFiles(): Promise<Current[]> {
+		let handles: FileSystemFileHandle[];
+		try {
+			handles = await window.showOpenFilePicker({
+				multiple: true,
+				types: [
+					{
+						description: t('files.pickerData'),
+						accept: {
+							'application/json': ['.json', '.jsonc'],
+							'application/yaml': ['.yaml', '.yml'],
+							'text/csv': ['.csv'],
+							'text/tab-separated-values': ['.tsv'],
+							'text/plain': ['.log', '.lrc'],
+							'text/markdown': ['.md', '.markdown'],
+							'application/x-ndjson': ['.jsonl', '.ndjson'],
+							'text/css': ['.css'],
+							'audio/*': [
+								'.mp3',
+								'.wav',
+								'.ogg',
+								'.oga',
+								'.opus',
+								'.flac',
+								'.aac',
+								'.m4a',
+								'.weba',
+								'.webm'
+							]
+						}
+					}
+				]
+			});
+		} catch {
+			return []; // cancelled
+		}
+		const named = (name: string) => handles.find((h) => h.name === name);
+		const picked: Current[] = [];
+		for (const h of handles) {
+			if (!isDataFile(h.name)) continue;
+			const names = sidecarNames(h.name);
+			const labels = Object.fromEntries(
+				handles.flatMap((l) => {
+					const lang = labelsLanguage(h.name, l.name);
+					return lang ? [[lang, l]] : [];
+				})
+			);
+			const entry = await this.#remember('file', h, {
+				hints: named(names.hints),
+				css: named(names.css),
+				schema: named(names.schema),
+				labels
+			});
+			picked.push({ id: entry.id });
+		}
+		return picked;
+	}
+
+	/** Remembered single files read as they are now: several picked together, to compare. */
+	async readFiles(at: Current[]): Promise<ReadFile[]> {
+		const handles = at.flatMap((c) => {
+			const e = this.opened.find((o) => o.entry.id === c.id)?.entry;
+			return e?.kind === 'file' ? [e.handle as FileSystemFileHandle] : [];
+		});
+		return Promise.all(handles.map(async (h) => readFile(await h.getFile())));
+	}
+
+	async pickFolder(): Promise<Opened | undefined> {
+		let handle: FileSystemDirectoryHandle;
+		try {
+			handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+		} catch {
+			return undefined;
+		}
+		const entry = await this.#remember('folder', handle);
+		await this.refreshThemes();
+		return this.opened.find((o) => o.entry.id === entry.id);
+	}
+
+	/** Asks the browser again, from a click on the entry. */
+	async reconnect(id: string): Promise<Access> {
+		const o = this.opened.find((x) => x.entry.id === id);
+		if (!o) return 'denied';
+		const view = await this.#view(o.entry, true);
+		this.opened = this.opened.map((x) => (x.entry.id === id ? view : x));
+		await this.refreshThemes();
+		return view.access;
+	}
+
+	async forget(id: string) {
+		await deleteEntry(id);
+		this.opened = this.opened.filter((o) => o.entry.id !== id);
+		if (this.current?.id === id) this.current = undefined;
+		await this.refreshThemes();
+	}
+
+	/** The open file as last read or written, to tell the reader's edits from changes on disk. */
+	#open?: {
+		entry: Entry;
+		data: FileSystemFileHandle;
+		/** A folder's file: its hints and CSS are written beside it without asking. */
+		dir?: FileSystemDirectoryHandle;
+		lastModified: number;
+		disk: Loaded;
+	};
+
+	async #read(at: Current) {
+		const o = this.opened.find((x) => x.entry.id === at.id);
+		if (!o || o.access !== 'granted') return undefined;
+		if (o.entry.kind === 'file') {
+			const data = o.entry.handle as FileSystemFileHandle;
+			const { hints, css, schema, labels = {} } = o.entry;
+			const [file, h, c, sc, l] = await Promise.all([
+				data.getFile(),
+				hints && readText(hints),
+				css && readText(css),
+				schema && readText(schema),
+				Promise.all(
+					Object.entries(labels).map(
+						async ([lang, handle]) => [lang, await readText(handle)] as const
+					)
+				)
+			]);
+			const read = await readFile(file);
+			const disk = {
+				text: read.decoded.text,
+				file: read,
+				hints: h,
+				css: c,
+				schema: sc,
+				labels: Object.fromEntries(l)
+			};
+			return { entry: o.entry, data, lastModified: file.lastModified, disk };
+		}
+		const f = o.files?.find((x) => x.path === at.path);
+		if (!f) return undefined;
+		const file = await f.handle.getFile();
+		// A song's `.lrc` beside it.
+		const lyrics = isSoundName(f.name)
+			? await (
+					await fileAt(f.dir, `${dataStem(f.name)}.lrc`)
+				)
+					?.getFile()
+					.then((l) => l.text())
+			: undefined;
+		const read = await readFile(file, lyrics);
+		const text = read.decoded.text;
+		const disk = {
+			text,
+			file: read,
+			...(await readSidecars(f.dir, f.name, text))
+		};
+		return {
+			entry: o.entry,
+			data: f.handle,
+			dir: f.dir,
+			lastModified: file.lastModified,
+			disk
+		};
+	}
+
+	/** The text of a file, with its hints and CSS; undefined while it may not be read. */
+	async load(at: Current): Promise<Loaded | undefined> {
+		const read = await this.#read(at);
+		if (!read) return undefined;
+		this.#open = read;
+		this.current = at;
+		return read.disk;
+	}
+
+	/** The open file again, when it changed on disk since it was read or written. */
+	async changedOnDisk(): Promise<Loaded | undefined> {
+		if (!this.#open || !this.current) return undefined;
+		const file = await this.#open.data.getFile().catch(() => undefined);
+		if (!file || file.lastModified === this.#open.lastModified)
+			return undefined;
+		return this.load(this.current);
+	}
+
+	/** The open file read again as another encoding, which saving then writes. */
+	readAs(encoding: string): ReadFile | undefined {
+		const open = this.#open;
+		const f = open?.disk.file;
+		if (!open || !f) return undefined;
+		const again = readAs(f, encoding);
+		open.disk = { ...open.disk, text: again.decoded.text, file: again };
+		return again;
+	}
+
+	/**
+	 * Writes the data in the encoding it was read as. Text that encoding can't hold is written as
+	 * UTF-8, and `missing` names that encoding and the first character it lacks.
+	 */
+	async saveData(text: string): Promise<
+		| {
+				file: ReadFile;
+				missing?: { encoding: string; char: string };
+		  }
+		| 'refused'
+		| undefined
+	> {
+		const open = this.#open;
+		// A sound file shows as the sound's text; writing that back would replace the sound.
+		if (!open || text === open.disk.text || isSoundName(open.data.name)) return;
+		if (!(await writable(open.data))) return 'refused';
+		const was = open.disk.file?.decoded ?? { encoding: 'utf-8', by: 'utf-8' };
+		const encoded = encodeAs(text, was);
+		const bytes = encoded.bytes ?? new TextEncoder().encode(text);
+		await writeFile(open.data, bytes);
+		const file: ReadFile = {
+			name: open.data.name,
+			bytes,
+			decoded: encoded.bytes
+				? { ...was, text }
+				: { text, encoding: 'utf-8', by: 'utf-8' }
+		};
+		open.disk = { ...open.disk, text, file };
+		open.lastModified = (await open.data.getFile()).lastModified;
+		return {
+			file,
+			missing:
+				encoded.missing === undefined
+					? undefined
+					: { encoding: was.encoding, char: encoded.missing }
+		};
+	}
+
+	/** The songs right in a subfolder (`dir`, '' for the folder itself), with their `.lrc` files: a playlist's. */
+	async songsIn(id: string, dir: string): Promise<ReadFile[]> {
+		const files = this.opened.find((o) => o.entry.id === id)?.files ?? [];
+		return Promise.all(
+			songFiles(files, dir).map(async (f) => readFile(await f.handle.getFile()))
+		);
+	}
+
+	/**
+	 * A file by its path relative to the open file, within its folder (`clips/intro.mp3`): what
+	 * the data's links to sounds and images read. Undefined for a single file, which has no folder.
+	 */
+	async fileBeside(path: string): Promise<File | undefined> {
+		// A sound file's document names the file itself (see readFile).
+		if (this.#open && path === this.#open.data.name)
+			return this.#open.data.getFile();
+		const dir = this.#open?.dir;
+		if (!dir) return undefined;
+		const h = await fileAt(dir, path);
+		return h?.getFile();
+	}
+
+	/**
+	 * Hints, CSS or a labels file written beside the open file: in a folder without asking, for a
+	 * single file to the file picked or saved for it. `needs-pick` when a single file has none
+	 * yet, or one it may only read, which only a click on {@link pickSidecar} can settle.
+	 */
+	async saveSidecar(
+		kind: Sidecar,
+		text: string
+	): Promise<'saved' | 'unchanged' | 'needs-pick'> {
+		const open = this.#open;
+		if (!open || text === (diskText(open.disk, kind) ?? '')) return 'unchanged';
+		if (open.dir) {
+			await writeSidecar(open.dir, sidecarName(open.data.name, kind), text);
+		} else {
+			const h = handleOf(open.entry, kind);
+			if (!h) return text.trim() ? 'needs-pick' : 'unchanged';
+			// Picked with its data file, it may only be read; asking needs a click.
+			if ((await h.queryPermission({ mode: 'readwrite' })) !== 'granted')
+				return 'needs-pick';
+			await writeFile(h, text);
+		}
+		open.disk = withDiskText(open.disk, kind, text);
+		return 'saved';
+	}
+
+	/** Picks where a single file's hints, CSS or labels go, beside it by default, and writes there. */
+	async pickSidecar(kind: Sidecar, text: string): Promise<boolean> {
+		const open = this.#open;
+		if (!open || open.dir) return false;
+		// Already has one, picked with the data and only readable: asking to write it is enough.
+		const known = handleOf(open.entry, kind);
+		if (known && (await writable(known))) {
+			await writeFile(known, text);
+			open.disk = withDiskText(open.disk, kind, text);
+			return true;
+		}
+		let h: FileSystemFileHandle;
+		try {
+			h = await window.showSaveFilePicker({
+				suggestedName: sidecarName(open.data.name, kind),
+				startIn: open.data,
+				types: [
+					kind === 'css'
+						? { description: 'CSS', accept: { 'text/css': ['.css'] } }
+						: {
+								description: t(
+									kind === 'hints' ? 'common.hints' : 'files.pickerLabels'
+								),
+								accept: { 'application/json': ['.json'] }
+							}
+				]
+			});
+		} catch {
+			return false; // cancelled
+		}
+		open.entry = withHandle(open.entry, kind, h);
+		await putEntry($state.snapshot<Entry>(open.entry));
+		this.opened = this.opened.map((o) =>
+			o.entry.id === open.entry.id ? { ...o, entry: open.entry } : o
+		);
+		await writeFile(h, text);
+		open.disk = withDiskText(open.disk, kind, text);
+		return true;
+	}
+}
+
+/** `exports/orders.json` → `exports`, `orders.json`. */
+const splitPath = (path: string): [dir: string, name: string] => {
+	const i = path.lastIndexOf('/');
+	return [path.slice(0, Math.max(i, 0)), path.slice(i + 1)];
+};
+const joinPath = (dir: string, name: string) => (dir ? `${dir}/${name}` : name);
+
+/** What can sit beside a data file: its hints, its CSS, or its labels in one language. */
+export type Sidecar = 'hints' | 'css' | `labels:${string}`;
+
+const labelsLang = (kind: Sidecar) =>
+	kind.startsWith('labels:') ? kind.slice('labels:'.length) : undefined;
+
+function sidecarName(dataName: string, kind: Sidecar): string {
+	const lang = labelsLang(kind);
+	const names = sidecarNames(dataName);
+	return lang ? names.labels(lang) : names[kind as 'hints' | 'css'];
+}
+
+function diskText(disk: Loaded, kind: Sidecar): string | undefined {
+	const lang = labelsLang(kind);
+	return lang ? disk.labels?.[lang] : disk[kind as 'hints' | 'css'];
+}
+
+function withDiskText(disk: Loaded, kind: Sidecar, text: string): Loaded {
+	const lang = labelsLang(kind);
+	return lang
+		? { ...disk, labels: { ...disk.labels, [lang]: text } }
+		: { ...disk, [kind]: text };
+}
+
+function handleOf(entry: Entry, kind: Sidecar) {
+	const lang = labelsLang(kind);
+	return lang ? entry.labels?.[lang] : entry[kind as 'hints' | 'css'];
+}
+
+function withHandle(
+	entry: Entry,
+	kind: Sidecar,
+	h: FileSystemFileHandle
+): Entry {
+	const lang = labelsLang(kind);
+	return lang
+		? { ...entry, labels: { ...entry.labels, [lang]: h } }
+		: { ...entry, [kind]: h };
+}

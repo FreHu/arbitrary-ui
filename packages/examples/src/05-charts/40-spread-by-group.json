@@ -1,0 +1,4202 @@
+[
+	{
+		"id": "PCL-70000",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-16T11:00:00.000Z",
+		"weightKg": 0.7,
+		"hours": 17.4
+	},
+	{
+		"id": "PCL-70001",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-06-29T17:00:00.000Z",
+		"weightKg": 0.6,
+		"hours": 66.1
+	},
+	{
+		"id": "PCL-70002",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-05-23T15:00:00.000Z",
+		"weightKg": 0.6,
+		"hours": 15.9
+	},
+	{
+		"id": "PCL-70003",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-30T09:00:00.000Z",
+		"weightKg": 2,
+		"hours": 68.6
+	},
+	{
+		"id": "PCL-70004",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-06-26T04:00:00.000Z",
+		"weightKg": 6,
+		"hours": 91.7
+	},
+	{
+		"id": "PCL-70005",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-07-01T17:00:00.000Z",
+		"weightKg": 0.4,
+		"hours": 19.7
+	},
+	{
+		"id": "PCL-70006",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-22T20:00:00.000Z",
+		"weightKg": 6.4,
+		"hours": 26.5
+	},
+	{
+		"id": "PCL-70007",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-19T14:00:00.000Z",
+		"weightKg": 2,
+		"hours": 14.6
+	},
+	{
+		"id": "PCL-70008",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-25T03:00:00.000Z",
+		"weightKg": 19.3,
+		"hours": 40
+	},
+	{
+		"id": "PCL-70009",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-08T10:00:00.000Z",
+		"weightKg": 6.7,
+		"hours": 17.7
+	},
+	{
+		"id": "PCL-70010",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-30T17:00:00.000Z",
+		"weightKg": 7.1,
+		"hours": 21.5
+	},
+	{
+		"id": "PCL-70011",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-20T17:00:00.000Z",
+		"weightKg": 9,
+		"hours": 49
+	},
+	{
+		"id": "PCL-70012",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-01T11:00:00.000Z",
+		"weightKg": 4.2,
+		"hours": 31.8
+	},
+	{
+		"id": "PCL-70013",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-26T01:00:00.000Z",
+		"weightKg": 12.3,
+		"hours": 52.6
+	},
+	{
+		"id": "PCL-70014",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-17T01:00:00.000Z",
+		"weightKg": 1.2,
+		"hours": 34.5
+	},
+	{
+		"id": "PCL-70015",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-09T16:00:00.000Z",
+		"weightKg": 15.3,
+		"hours": 39.7
+	},
+	{
+		"id": "PCL-70016",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-04T17:00:00.000Z",
+		"weightKg": 5.1,
+		"hours": 29.9
+	},
+	{
+		"id": "PCL-70017",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-31T06:00:00.000Z",
+		"weightKg": 18.9,
+		"hours": 33.2
+	},
+	{
+		"id": "PCL-70018",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-13T02:00:00.000Z",
+		"weightKg": 0.4,
+		"hours": 30.3
+	},
+	{
+		"id": "PCL-70019",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-18T19:00:00.000Z",
+		"weightKg": 4.7,
+		"hours": 50
+	},
+	{
+		"id": "PCL-70020",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-06-09T20:00:00.000Z",
+		"weightKg": 1.5,
+		"hours": 6.4
+	},
+	{
+		"id": "PCL-70021",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-17T03:00:00.000Z",
+		"weightKg": 4.8,
+		"hours": 46.8
+	},
+	{
+		"id": "PCL-70022",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-06T12:00:00.000Z",
+		"weightKg": 1.6,
+		"hours": 41.8
+	},
+	{
+		"id": "PCL-70023",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-06-06T21:00:00.000Z",
+		"weightKg": 0.4,
+		"hours": 102.9
+	},
+	{
+		"id": "PCL-70024",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-06-22T05:00:00.000Z",
+		"weightKg": 4,
+		"hours": 10
+	},
+	{
+		"id": "PCL-70025",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-04T04:00:00.000Z",
+		"weightKg": 10.6,
+		"hours": 41.7
+	},
+	{
+		"id": "PCL-70026",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-11T11:00:00.000Z",
+		"weightKg": 7.1,
+		"hours": 32.7
+	},
+	{
+		"id": "PCL-70027",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-24T05:00:00.000Z",
+		"weightKg": 3.9,
+		"hours": 24.3
+	},
+	{
+		"id": "PCL-70028",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-07T18:00:00.000Z",
+		"weightKg": 2.4,
+		"hours": 19.3
+	},
+	{
+		"id": "PCL-70029",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-05T08:00:00.000Z",
+		"weightKg": 1.1,
+		"hours": 34.8
+	},
+	{
+		"id": "PCL-70030",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-05-08T13:00:00.000Z",
+		"weightKg": 2.8,
+		"hours": 7.8
+	},
+	{
+		"id": "PCL-70031",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-06-16T11:00:00.000Z",
+		"weightKg": 1.8,
+		"hours": 7.1
+	},
+	{
+		"id": "PCL-70032",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-06-12T17:00:00.000Z",
+		"weightKg": 12.7,
+		"hours": 6
+	},
+	{
+		"id": "PCL-70033",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-06-26T01:00:00.000Z",
+		"weightKg": 4.9,
+		"hours": 86.6
+	},
+	{
+		"id": "PCL-70034",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-25T16:00:00.000Z",
+		"weightKg": 4.7,
+		"hours": 36.5
+	},
+	{
+		"id": "PCL-70035",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-05-20T17:00:00.000Z",
+		"weightKg": 5.2,
+		"hours": 40.1
+	},
+	{
+		"id": "PCL-70036",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-22T20:00:00.000Z",
+		"weightKg": 1.8,
+		"hours": 43.5
+	},
+	{
+		"id": "PCL-70037",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-08T02:00:00.000Z",
+		"weightKg": 1.2,
+		"hours": 26.8
+	},
+	{
+		"id": "PCL-70038",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-28T09:00:00.000Z",
+		"weightKg": 3.9,
+		"hours": 21.1
+	},
+	{
+		"id": "PCL-70039",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-29T12:00:00.000Z",
+		"weightKg": 0.3,
+		"hours": 27.4
+	},
+	{
+		"id": "PCL-70040",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-06-13T05:00:00.000Z",
+		"weightKg": 13.2,
+		"hours": 5.7
+	},
+	{
+		"id": "PCL-70041",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-03T18:00:00.000Z",
+		"weightKg": 0.7,
+		"hours": 58.6
+	},
+	{
+		"id": "PCL-70042",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-04T12:00:00.000Z",
+		"weightKg": 1.8,
+		"hours": 24.1
+	},
+	{
+		"id": "PCL-70043",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-26T00:00:00.000Z",
+		"weightKg": 16.4,
+		"hours": 123.6
+	},
+	{
+		"id": "PCL-70044",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-07-01T08:00:00.000Z",
+		"weightKg": 1.1,
+		"hours": 33
+	},
+	{
+		"id": "PCL-70045",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-05-06T22:00:00.000Z",
+		"weightKg": 14.5,
+		"hours": 77.3
+	},
+	{
+		"id": "PCL-70046",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-12T01:00:00.000Z",
+		"weightKg": 3,
+		"hours": 34.7
+	},
+	{
+		"id": "PCL-70047",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-13T23:00:00.000Z",
+		"weightKg": 2.5,
+		"hours": 53.6
+	},
+	{
+		"id": "PCL-70048",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-30T17:00:00.000Z",
+		"weightKg": 0.3,
+		"hours": 36.7
+	},
+	{
+		"id": "PCL-70049",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-23T07:00:00.000Z",
+		"weightKg": 2.2,
+		"hours": 29.6
+	},
+	{
+		"id": "PCL-70050",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-06-19T23:00:00.000Z",
+		"weightKg": 4.6,
+		"hours": 4.7
+	},
+	{
+		"id": "PCL-70051",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-06T20:00:00.000Z",
+		"weightKg": 0.8,
+		"hours": 36.1
+	},
+	{
+		"id": "PCL-70052",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-04T17:00:00.000Z",
+		"weightKg": 4.1,
+		"hours": 17.1
+	},
+	{
+		"id": "PCL-70053",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-01T02:00:00.000Z",
+		"weightKg": 12.4,
+		"hours": 42.6
+	},
+	{
+		"id": "PCL-70054",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-31T16:00:00.000Z",
+		"weightKg": 1.4,
+		"hours": 18.1
+	},
+	{
+		"id": "PCL-70055",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-19T19:00:00.000Z",
+		"weightKg": 7.7,
+		"hours": 34.8
+	},
+	{
+		"id": "PCL-70056",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-04T09:00:00.000Z",
+		"weightKg": 10.8,
+		"hours": 22.9
+	},
+	{
+		"id": "PCL-70057",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-07-01T19:00:00.000Z",
+		"weightKg": 10.9,
+		"hours": 30.6
+	},
+	{
+		"id": "PCL-70058",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-07T15:00:00.000Z",
+		"weightKg": 4.5,
+		"hours": 68
+	},
+	{
+		"id": "PCL-70059",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-06-14T17:00:00.000Z",
+		"weightKg": 16.6,
+		"hours": 7.9
+	},
+	{
+		"id": "PCL-70060",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-22T11:00:00.000Z",
+		"weightKg": 9.8,
+		"hours": 14.3
+	},
+	{
+		"id": "PCL-70061",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-02T15:00:00.000Z",
+		"weightKg": 8.8,
+		"hours": 61.3
+	},
+	{
+		"id": "PCL-70062",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-06-04T21:00:00.000Z",
+		"weightKg": 4.5,
+		"hours": 8.5
+	},
+	{
+		"id": "PCL-70063",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-16T01:00:00.000Z",
+		"weightKg": 2.2,
+		"hours": 12.2
+	},
+	{
+		"id": "PCL-70064",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-28T11:00:00.000Z",
+		"weightKg": 8.9,
+		"hours": 20.2
+	},
+	{
+		"id": "PCL-70065",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-16T11:00:00.000Z",
+		"weightKg": 0.4,
+		"hours": 22.7
+	},
+	{
+		"id": "PCL-70066",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-05-28T06:00:00.000Z",
+		"weightKg": 0.4,
+		"hours": 8.1
+	},
+	{
+		"id": "PCL-70067",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-06-20T02:00:00.000Z",
+		"weightKg": 0.4,
+		"hours": 119.4
+	},
+	{
+		"id": "PCL-70068",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-05-30T23:00:00.000Z",
+		"weightKg": 1.1,
+		"hours": 153.4
+	},
+	{
+		"id": "PCL-70069",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-06-02T08:00:00.000Z",
+		"weightKg": 10.6,
+		"hours": 6.8
+	},
+	{
+		"id": "PCL-70070",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-06-09T11:00:00.000Z",
+		"weightKg": 16.7,
+		"hours": 85
+	},
+	{
+		"id": "PCL-70071",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-04T05:00:00.000Z",
+		"weightKg": 15.9,
+		"hours": 133.3
+	},
+	{
+		"id": "PCL-70072",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-06-29T11:00:00.000Z",
+		"weightKg": 2.5,
+		"hours": 7.1
+	},
+	{
+		"id": "PCL-70073",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-19T15:00:00.000Z",
+		"weightKg": 11.3,
+		"hours": 33.5
+	},
+	{
+		"id": "PCL-70074",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-15T06:00:00.000Z",
+		"weightKg": 2.9,
+		"hours": 41.1
+	},
+	{
+		"id": "PCL-70075",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-18T16:00:00.000Z",
+		"weightKg": 4,
+		"hours": 16.7
+	},
+	{
+		"id": "PCL-70076",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-25T11:00:00.000Z",
+		"weightKg": 0.3,
+		"hours": 26.9
+	},
+	{
+		"id": "PCL-70077",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-09T16:00:00.000Z",
+		"weightKg": 3.4,
+		"hours": 47.4
+	},
+	{
+		"id": "PCL-70078",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-27T23:00:00.000Z",
+		"weightKg": 0.3,
+		"hours": 41.5
+	},
+	{
+		"id": "PCL-70079",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-07-01T08:00:00.000Z",
+		"weightKg": 0.4,
+		"hours": 19.5
+	},
+	{
+		"id": "PCL-70080",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-12T15:00:00.000Z",
+		"weightKg": 3.5,
+		"hours": 32.4
+	},
+	{
+		"id": "PCL-70081",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-27T19:00:00.000Z",
+		"weightKg": 3.3,
+		"hours": 37.6
+	},
+	{
+		"id": "PCL-70082",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-20T22:00:00.000Z",
+		"weightKg": 18.7,
+		"hours": 44.7
+	},
+	{
+		"id": "PCL-70083",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-11T01:00:00.000Z",
+		"weightKg": 4.3,
+		"hours": 19.6
+	},
+	{
+		"id": "PCL-70084",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-08T16:00:00.000Z",
+		"weightKg": 16.5,
+		"hours": 33.9
+	},
+	{
+		"id": "PCL-70085",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-30T23:00:00.000Z",
+		"weightKg": 19.1,
+		"hours": 17.2
+	},
+	{
+		"id": "PCL-70086",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-05-20T20:00:00.000Z",
+		"weightKg": 3.1,
+		"hours": 48.5
+	},
+	{
+		"id": "PCL-70087",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-29T19:00:00.000Z",
+		"weightKg": 17,
+		"hours": 17.6
+	},
+	{
+		"id": "PCL-70088",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-19T07:00:00.000Z",
+		"weightKg": 0.3,
+		"hours": 21.1
+	},
+	{
+		"id": "PCL-70089",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-21T04:00:00.000Z",
+		"weightKg": 0.3,
+		"hours": 45.3
+	},
+	{
+		"id": "PCL-70090",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-05T14:00:00.000Z",
+		"weightKg": 8.4,
+		"hours": 22.5
+	},
+	{
+		"id": "PCL-70091",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-18T17:00:00.000Z",
+		"weightKg": 3.8,
+		"hours": 23.4
+	},
+	{
+		"id": "PCL-70092",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-28T13:00:00.000Z",
+		"weightKg": 5.7,
+		"hours": 46.1
+	},
+	{
+		"id": "PCL-70093",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-06-14T19:00:00.000Z",
+		"weightKg": 0.5,
+		"hours": 38.7
+	},
+	{
+		"id": "PCL-70094",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-28T05:00:00.000Z",
+		"weightKg": 1.6,
+		"hours": 51.8
+	},
+	{
+		"id": "PCL-70095",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-14T06:00:00.000Z",
+		"weightKg": 6.6,
+		"hours": 11.5
+	},
+	{
+		"id": "PCL-70096",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-05-04T13:00:00.000Z",
+		"weightKg": 0.8,
+		"hours": 43.3
+	},
+	{
+		"id": "PCL-70097",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-07T05:00:00.000Z",
+		"weightKg": 2.7,
+		"hours": 29
+	},
+	{
+		"id": "PCL-70098",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-07-01T01:00:00.000Z",
+		"weightKg": 15.1,
+		"hours": 20.4
+	},
+	{
+		"id": "PCL-70099",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-02T21:00:00.000Z",
+		"weightKg": 7.1,
+		"hours": 56.5
+	},
+	{
+		"id": "PCL-70100",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-06-27T03:00:00.000Z",
+		"weightKg": 1,
+		"hours": 1868.8
+	},
+	{
+		"id": "PCL-70101",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-08T01:00:00.000Z",
+		"weightKg": 1.2,
+		"hours": 70.5
+	},
+	{
+		"id": "PCL-70102",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-18T20:00:00.000Z",
+		"weightKg": 6,
+		"hours": 27
+	},
+	{
+		"id": "PCL-70103",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-26T07:00:00.000Z",
+		"weightKg": 0.6,
+		"hours": 36.3
+	},
+	{
+		"id": "PCL-70104",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-06-25T14:00:00.000Z",
+		"weightKg": 0.3,
+		"hours": 129.5
+	},
+	{
+		"id": "PCL-70105",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-20T01:00:00.000Z",
+		"weightKg": 2.4,
+		"hours": 18.7
+	},
+	{
+		"id": "PCL-70106",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-24T08:00:00.000Z",
+		"weightKg": 0.5,
+		"hours": 67.8
+	},
+	{
+		"id": "PCL-70107",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-30T14:00:00.000Z",
+		"weightKg": 0.3,
+		"hours": 18
+	},
+	{
+		"id": "PCL-70108",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-23T04:00:00.000Z",
+		"weightKg": 1.8,
+		"hours": 20.7
+	},
+	{
+		"id": "PCL-70109",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-02T05:00:00.000Z",
+		"weightKg": 2.8,
+		"hours": 21.7
+	},
+	{
+		"id": "PCL-70110",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-15T23:00:00.000Z",
+		"weightKg": 11.8,
+		"hours": 98.2
+	},
+	{
+		"id": "PCL-70111",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-30T19:00:00.000Z",
+		"weightKg": 7,
+		"hours": 25.1
+	},
+	{
+		"id": "PCL-70112",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-06-10T01:00:00.000Z",
+		"weightKg": 6.8,
+		"hours": 26.8
+	},
+	{
+		"id": "PCL-70113",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-07-01T14:00:00.000Z",
+		"weightKg": 5.9,
+		"hours": 38.5
+	},
+	{
+		"id": "PCL-70114",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-06T02:00:00.000Z",
+		"weightKg": 17,
+		"hours": 30.4
+	},
+	{
+		"id": "PCL-70115",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-17T02:00:00.000Z",
+		"weightKg": 15.3,
+		"hours": 17
+	},
+	{
+		"id": "PCL-70116",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-21T19:00:00.000Z",
+		"weightKg": 4.8,
+		"hours": 25.5
+	},
+	{
+		"id": "PCL-70117",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-10T15:00:00.000Z",
+		"weightKg": 3.4,
+		"hours": 16.9
+	},
+	{
+		"id": "PCL-70118",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-05-15T14:00:00.000Z",
+		"weightKg": 11.5,
+		"hours": 7.3
+	},
+	{
+		"id": "PCL-70119",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-16T05:00:00.000Z",
+		"weightKg": 3,
+		"hours": 16.1
+	},
+	{
+		"id": "PCL-70120",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-05T11:00:00.000Z",
+		"weightKg": 2.6,
+		"hours": 66.3
+	},
+	{
+		"id": "PCL-70121",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-27T05:00:00.000Z",
+		"weightKg": 14.1,
+		"hours": 20.2
+	},
+	{
+		"id": "PCL-70122",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-13T16:00:00.000Z",
+		"weightKg": 1.9,
+		"hours": 25
+	},
+	{
+		"id": "PCL-70123",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-31T05:00:00.000Z",
+		"weightKg": 16,
+		"hours": 19.1
+	},
+	{
+		"id": "PCL-70124",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-09T11:00:00.000Z",
+		"weightKg": 2.8,
+		"hours": 18.9
+	},
+	{
+		"id": "PCL-70125",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-04T16:00:00.000Z",
+		"weightKg": 0.3,
+		"hours": 18
+	},
+	{
+		"id": "PCL-70126",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-06-07T00:00:00.000Z",
+		"weightKg": 3.1,
+		"hours": 29.1
+	},
+	{
+		"id": "PCL-70127",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-16T16:00:00.000Z",
+		"weightKg": 6,
+		"hours": 27.2
+	},
+	{
+		"id": "PCL-70128",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-07-02T19:00:00.000Z",
+		"weightKg": 6,
+		"hours": 20.7
+	},
+	{
+		"id": "PCL-70129",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-16T18:00:00.000Z",
+		"weightKg": 7,
+		"hours": 20.8
+	},
+	{
+		"id": "PCL-70130",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-14T17:00:00.000Z",
+		"weightKg": 10.1,
+		"hours": 25
+	},
+	{
+		"id": "PCL-70131",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-23T13:00:00.000Z",
+		"weightKg": 11.9,
+		"hours": 20.4
+	},
+	{
+		"id": "PCL-70132",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-20T16:00:00.000Z",
+		"weightKg": 10.9,
+		"hours": 21.7
+	},
+	{
+		"id": "PCL-70133",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-07-02T15:00:00.000Z",
+		"weightKg": 2,
+		"hours": 28.8
+	},
+	{
+		"id": "PCL-70134",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-27T09:00:00.000Z",
+		"weightKg": 12.2,
+		"hours": 36.8
+	},
+	{
+		"id": "PCL-70135",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-25T06:00:00.000Z",
+		"weightKg": 2.7,
+		"hours": 21.4
+	},
+	{
+		"id": "PCL-70136",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-13T23:00:00.000Z",
+		"weightKg": 7.6,
+		"hours": 40.5
+	},
+	{
+		"id": "PCL-70137",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-27T00:00:00.000Z",
+		"weightKg": 3.1,
+		"hours": 16.7
+	},
+	{
+		"id": "PCL-70138",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-20T23:00:00.000Z",
+		"weightKg": 17.3,
+		"hours": 67.1
+	},
+	{
+		"id": "PCL-70139",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-27T15:00:00.000Z",
+		"weightKg": 3.5,
+		"hours": 16.3
+	},
+	{
+		"id": "PCL-70140",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-06-07T20:00:00.000Z",
+		"weightKg": 9.1,
+		"hours": 67.8
+	},
+	{
+		"id": "PCL-70141",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-10T21:00:00.000Z",
+		"weightKg": 2.8,
+		"hours": 41.1
+	},
+	{
+		"id": "PCL-70142",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-06T22:00:00.000Z",
+		"weightKg": 2.3,
+		"hours": 23.6
+	},
+	{
+		"id": "PCL-70143",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-19T01:00:00.000Z",
+		"weightKg": 2.9,
+		"hours": 60.9
+	},
+	{
+		"id": "PCL-70144",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-02T00:00:00.000Z",
+		"weightKg": 1.4,
+		"hours": 54.3
+	},
+	{
+		"id": "PCL-70145",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-05-06T20:00:00.000Z",
+		"weightKg": 0.4,
+		"hours": 7.1
+	},
+	{
+		"id": "PCL-70146",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-07-02T03:00:00.000Z",
+		"weightKg": 18.5,
+		"hours": 15.1
+	},
+	{
+		"id": "PCL-70147",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-24T03:00:00.000Z",
+		"weightKg": 19.3,
+		"hours": 18
+	},
+	{
+		"id": "PCL-70148",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-06T11:00:00.000Z",
+		"weightKg": 4.9,
+		"hours": 49.1
+	},
+	{
+		"id": "PCL-70149",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-13T18:00:00.000Z",
+		"weightKg": 10.2,
+		"hours": 11.5
+	},
+	{
+		"id": "PCL-70150",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-08T21:00:00.000Z",
+		"weightKg": 8.6,
+		"hours": 62.3
+	},
+	{
+		"id": "PCL-70151",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-19T03:00:00.000Z",
+		"weightKg": 2.7,
+		"hours": 16.1
+	},
+	{
+		"id": "PCL-70152",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-06T19:00:00.000Z",
+		"weightKg": 3.2,
+		"hours": 10.8
+	},
+	{
+		"id": "PCL-70153",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-13T01:00:00.000Z",
+		"weightKg": 11.7,
+		"hours": 32.3
+	},
+	{
+		"id": "PCL-70154",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-29T22:00:00.000Z",
+		"weightKg": 0.3,
+		"hours": 18
+	},
+	{
+		"id": "PCL-70155",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-16T14:00:00.000Z",
+		"weightKg": 15.9,
+		"hours": 78.8
+	},
+	{
+		"id": "PCL-70156",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-30T00:00:00.000Z",
+		"weightKg": 11.4,
+		"hours": 26.4
+	},
+	{
+		"id": "PCL-70157",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-18T14:00:00.000Z",
+		"weightKg": 0.4,
+		"hours": 18.8
+	},
+	{
+		"id": "PCL-70158",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-24T11:00:00.000Z",
+		"weightKg": 8.3,
+		"hours": 81.3
+	},
+	{
+		"id": "PCL-70159",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-05-05T14:00:00.000Z",
+		"weightKg": 2.6,
+		"hours": 74.3
+	},
+	{
+		"id": "PCL-70160",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-20T09:00:00.000Z",
+		"weightKg": 1.3,
+		"hours": 71
+	},
+	{
+		"id": "PCL-70161",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-26T13:00:00.000Z",
+		"weightKg": 12.7,
+		"hours": 56.3
+	},
+	{
+		"id": "PCL-70162",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-13T02:00:00.000Z",
+		"weightKg": 10.3,
+		"hours": 26
+	},
+	{
+		"id": "PCL-70163",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-15T14:00:00.000Z",
+		"weightKg": 12.9,
+		"hours": 32.3
+	},
+	{
+		"id": "PCL-70164",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-06-19T21:00:00.000Z",
+		"weightKg": 1.8,
+		"hours": 6.5
+	},
+	{
+		"id": "PCL-70165",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-09T17:00:00.000Z",
+		"weightKg": 3.7,
+		"hours": 59.9
+	},
+	{
+		"id": "PCL-70166",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-28T21:00:00.000Z",
+		"weightKg": 3.6,
+		"hours": 32
+	},
+	{
+		"id": "PCL-70167",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-27T12:00:00.000Z",
+		"weightKg": 8.5,
+		"hours": 20.7
+	},
+	{
+		"id": "PCL-70168",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-05-22T17:00:00.000Z",
+		"weightKg": 1.1,
+		"hours": 73.9
+	},
+	{
+		"id": "PCL-70169",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-06-12T03:00:00.000Z",
+		"weightKg": 11.8,
+		"hours": 57.9
+	},
+	{
+		"id": "PCL-70170",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-05-22T07:00:00.000Z",
+		"weightKg": 9.9,
+		"hours": 5.4
+	},
+	{
+		"id": "PCL-70171",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-23T18:00:00.000Z",
+		"weightKg": 7.9,
+		"hours": 29.4
+	},
+	{
+		"id": "PCL-70172",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-25T15:00:00.000Z",
+		"weightKg": 0.7,
+		"hours": 18.7
+	},
+	{
+		"id": "PCL-70173",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-23T11:00:00.000Z",
+		"weightKg": 19.1,
+		"hours": 25.6
+	},
+	{
+		"id": "PCL-70174",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-12T08:00:00.000Z",
+		"weightKg": 2.8,
+		"hours": 25.2
+	},
+	{
+		"id": "PCL-70175",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-06-02T01:00:00.000Z",
+		"weightKg": 12.4,
+		"hours": 47.9
+	},
+	{
+		"id": "PCL-70176",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-06-06T17:00:00.000Z",
+		"weightKg": 0.3,
+		"hours": 55.6
+	},
+	{
+		"id": "PCL-70177",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-13T16:00:00.000Z",
+		"weightKg": 5.7,
+		"hours": 30.5
+	},
+	{
+		"id": "PCL-70178",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-26T08:00:00.000Z",
+		"weightKg": 0.3,
+		"hours": 53.4
+	},
+	{
+		"id": "PCL-70179",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-25T15:00:00.000Z",
+		"weightKg": 5.5,
+		"hours": 23.1
+	},
+	{
+		"id": "PCL-70180",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-14T16:00:00.000Z",
+		"weightKg": 8.7,
+		"hours": 19.1
+	},
+	{
+		"id": "PCL-70181",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-18T04:00:00.000Z",
+		"weightKg": 1.2,
+		"hours": 25.3
+	},
+	{
+		"id": "PCL-70182",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-09T01:00:00.000Z",
+		"weightKg": 0.5,
+		"hours": 52.8
+	},
+	{
+		"id": "PCL-70183",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-14T05:00:00.000Z",
+		"weightKg": 6,
+		"hours": 17.7
+	},
+	{
+		"id": "PCL-70184",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-13T10:00:00.000Z",
+		"weightKg": 8,
+		"hours": 22.3
+	},
+	{
+		"id": "PCL-70185",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-05-23T22:00:00.000Z",
+		"weightKg": 0.9,
+		"hours": 58.4
+	},
+	{
+		"id": "PCL-70186",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-06T19:00:00.000Z",
+		"weightKg": 16.6,
+		"hours": 17
+	},
+	{
+		"id": "PCL-70187",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-18T20:00:00.000Z",
+		"weightKg": 16.1,
+		"hours": 21.3
+	},
+	{
+		"id": "PCL-70188",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-06T11:00:00.000Z",
+		"weightKg": 3.1,
+		"hours": 47.3
+	},
+	{
+		"id": "PCL-70189",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-25T06:00:00.000Z",
+		"weightKg": 15,
+		"hours": 23.1
+	},
+	{
+		"id": "PCL-70190",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-12T06:00:00.000Z",
+		"weightKg": 5.7,
+		"hours": 48.4
+	},
+	{
+		"id": "PCL-70191",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-07T03:00:00.000Z",
+		"weightKg": 18.3,
+		"hours": 40.2
+	},
+	{
+		"id": "PCL-70192",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-05T17:00:00.000Z",
+		"weightKg": 1,
+		"hours": 13.7
+	},
+	{
+		"id": "PCL-70193",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-23T20:00:00.000Z",
+		"weightKg": 0.4,
+		"hours": 20.5
+	},
+	{
+		"id": "PCL-70194",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-05-24T12:00:00.000Z",
+		"weightKg": 16,
+		"hours": 5.4
+	},
+	{
+		"id": "PCL-70195",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-17T23:00:00.000Z",
+		"weightKg": 3.7,
+		"hours": 23.8
+	},
+	{
+		"id": "PCL-70196",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-07-01T12:00:00.000Z",
+		"weightKg": 0.7,
+		"hours": 55.5
+	},
+	{
+		"id": "PCL-70197",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-07-02T23:00:00.000Z",
+		"weightKg": 16,
+		"hours": 7.8
+	},
+	{
+		"id": "PCL-70198",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-24T04:00:00.000Z",
+		"weightKg": 11.6,
+		"hours": 40.2
+	},
+	{
+		"id": "PCL-70199",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-06T21:00:00.000Z",
+		"weightKg": 2.2,
+		"hours": 27.4
+	},
+	{
+		"id": "PCL-70200",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-23T14:00:00.000Z",
+		"weightKg": 0.8,
+		"hours": 28.6
+	},
+	{
+		"id": "PCL-70201",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-06-11T05:00:00.000Z",
+		"weightKg": 12.6,
+		"hours": 77.7
+	},
+	{
+		"id": "PCL-70202",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-06-15T15:00:00.000Z",
+		"weightKg": 9.6,
+		"hours": 499.6
+	},
+	{
+		"id": "PCL-70203",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-07-02T14:00:00.000Z",
+		"weightKg": 1,
+		"hours": 28
+	},
+	{
+		"id": "PCL-70204",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-04T00:00:00.000Z",
+		"weightKg": 18.3,
+		"hours": 26.7
+	},
+	{
+		"id": "PCL-70205",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-04T03:00:00.000Z",
+		"weightKg": 3.9,
+		"hours": 24
+	},
+	{
+		"id": "PCL-70206",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-05-14T09:00:00.000Z",
+		"weightKg": 3.1,
+		"hours": 65.4
+	},
+	{
+		"id": "PCL-70207",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-12T23:00:00.000Z",
+		"weightKg": 3.2,
+		"hours": 23.2
+	},
+	{
+		"id": "PCL-70208",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-18T08:00:00.000Z",
+		"weightKg": 2.5,
+		"hours": 41.5
+	},
+	{
+		"id": "PCL-70209",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-15T13:00:00.000Z",
+		"weightKg": 0.4,
+		"hours": 23.1
+	},
+	{
+		"id": "PCL-70210",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-27T00:00:00.000Z",
+		"weightKg": 19.2,
+		"hours": 15.4
+	},
+	{
+		"id": "PCL-70211",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-20T10:00:00.000Z",
+		"weightKg": 12.8,
+		"hours": 25.7
+	},
+	{
+		"id": "PCL-70212",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-20T23:00:00.000Z",
+		"weightKg": 2.4,
+		"hours": 35.5
+	},
+	{
+		"id": "PCL-70213",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-17T18:00:00.000Z",
+		"weightKg": 2.2,
+		"hours": 36.6
+	},
+	{
+		"id": "PCL-70214",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-28T18:00:00.000Z",
+		"weightKg": 2.4,
+		"hours": 20.7
+	},
+	{
+		"id": "PCL-70215",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-19T08:00:00.000Z",
+		"weightKg": 12.5,
+		"hours": 26.9
+	},
+	{
+		"id": "PCL-70216",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-25T22:00:00.000Z",
+		"weightKg": 17,
+		"hours": 18.5
+	},
+	{
+		"id": "PCL-70217",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-27T16:00:00.000Z",
+		"weightKg": 1.4,
+		"hours": 182.3
+	},
+	{
+		"id": "PCL-70218",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-07T17:00:00.000Z",
+		"weightKg": 0.8,
+		"hours": 22.4
+	},
+	{
+		"id": "PCL-70219",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-07-01T11:00:00.000Z",
+		"weightKg": 12,
+		"hours": 20
+	},
+	{
+		"id": "PCL-70220",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-24T16:00:00.000Z",
+		"weightKg": 2.5,
+		"hours": 36.1
+	},
+	{
+		"id": "PCL-70221",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-06-26T05:00:00.000Z",
+		"weightKg": 8.2,
+		"hours": 152.9
+	},
+	{
+		"id": "PCL-70222",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-07T08:00:00.000Z",
+		"weightKg": 0.8,
+		"hours": 43.2
+	},
+	{
+		"id": "PCL-70223",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-20T03:00:00.000Z",
+		"weightKg": 2.2,
+		"hours": 32.2
+	},
+	{
+		"id": "PCL-70224",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-14T11:00:00.000Z",
+		"weightKg": 1.6,
+		"hours": 27.5
+	},
+	{
+		"id": "PCL-70225",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-03T14:00:00.000Z",
+		"weightKg": 10.9,
+		"hours": 55.8
+	},
+	{
+		"id": "PCL-70226",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-04T18:00:00.000Z",
+		"weightKg": 7,
+		"hours": 21
+	},
+	{
+		"id": "PCL-70227",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-22T12:00:00.000Z",
+		"weightKg": 0.6,
+		"hours": 21.5
+	},
+	{
+		"id": "PCL-70228",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-14T12:00:00.000Z",
+		"weightKg": 2.2,
+		"hours": 20.8
+	},
+	{
+		"id": "PCL-70229",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-23T09:00:00.000Z",
+		"weightKg": 12.3,
+		"hours": 57.7
+	},
+	{
+		"id": "PCL-70230",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-22T08:00:00.000Z",
+		"weightKg": 7.3,
+		"hours": 23.5
+	},
+	{
+		"id": "PCL-70231",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-05-08T01:00:00.000Z",
+		"weightKg": 17.1,
+		"hours": 49.5
+	},
+	{
+		"id": "PCL-70232",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-28T01:00:00.000Z",
+		"weightKg": 3.6,
+		"hours": 16.2
+	},
+	{
+		"id": "PCL-70233",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-05-12T04:00:00.000Z",
+		"weightKg": 4.7,
+		"hours": 89.9
+	},
+	{
+		"id": "PCL-70234",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-12T07:00:00.000Z",
+		"weightKg": 2.5,
+		"hours": 50.5
+	},
+	{
+		"id": "PCL-70235",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-14T07:00:00.000Z",
+		"weightKg": 16.1,
+		"hours": 44.5
+	},
+	{
+		"id": "PCL-70236",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-15T08:00:00.000Z",
+		"weightKg": 3.4,
+		"hours": 43.2
+	},
+	{
+		"id": "PCL-70237",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-05-05T09:00:00.000Z",
+		"weightKg": 19,
+		"hours": 54.4
+	},
+	{
+		"id": "PCL-70238",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-30T20:00:00.000Z",
+		"weightKg": 15.5,
+		"hours": 20.1
+	},
+	{
+		"id": "PCL-70239",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-11T16:00:00.000Z",
+		"weightKg": 8.9,
+		"hours": 21.7
+	},
+	{
+		"id": "PCL-70240",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-09T13:00:00.000Z",
+		"weightKg": 0.5,
+		"hours": 46.8
+	},
+	{
+		"id": "PCL-70241",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-23T09:00:00.000Z",
+		"weightKg": 15.6,
+		"hours": 35.9
+	},
+	{
+		"id": "PCL-70242",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-04T02:00:00.000Z",
+		"weightKg": 1.5,
+		"hours": 48.9
+	},
+	{
+		"id": "PCL-70243",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-05-13T13:00:00.000Z",
+		"weightKg": 2.2,
+		"hours": 15.8
+	},
+	{
+		"id": "PCL-70244",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-07-01T18:00:00.000Z",
+		"weightKg": 1.4,
+		"hours": 5.6
+	},
+	{
+		"id": "PCL-70245",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-11T13:00:00.000Z",
+		"weightKg": 1.6,
+		"hours": 38.3
+	},
+	{
+		"id": "PCL-70246",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-05-18T03:00:00.000Z",
+		"weightKg": 4.2,
+		"hours": 108.8
+	},
+	{
+		"id": "PCL-70247",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-16T05:00:00.000Z",
+		"weightKg": 3.3,
+		"hours": 57
+	},
+	{
+		"id": "PCL-70248",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-07-01T00:00:00.000Z",
+		"weightKg": 6.6,
+		"hours": 6.5
+	},
+	{
+		"id": "PCL-70249",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-24T04:00:00.000Z",
+		"weightKg": 7.8,
+		"hours": 70.8
+	},
+	{
+		"id": "PCL-70250",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-28T23:00:00.000Z",
+		"weightKg": 3.5,
+		"hours": 37.1
+	},
+	{
+		"id": "PCL-70251",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-08T21:00:00.000Z",
+		"weightKg": 15.4,
+		"hours": 21.3
+	},
+	{
+		"id": "PCL-70252",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-06-29T07:00:00.000Z",
+		"weightKg": 10.6,
+		"hours": 7.9
+	},
+	{
+		"id": "PCL-70253",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-09T09:00:00.000Z",
+		"weightKg": 17.3,
+		"hours": 26.3
+	},
+	{
+		"id": "PCL-70254",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-07T14:00:00.000Z",
+		"weightKg": 0.3,
+		"hours": 23.2
+	},
+	{
+		"id": "PCL-70255",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-19T19:00:00.000Z",
+		"weightKg": 1.1,
+		"hours": 27
+	},
+	{
+		"id": "PCL-70256",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-05T13:00:00.000Z",
+		"weightKg": 2.5,
+		"hours": 24.6
+	},
+	{
+		"id": "PCL-70257",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-18T09:00:00.000Z",
+		"weightKg": 7.6,
+		"hours": 57.1
+	},
+	{
+		"id": "PCL-70258",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-30T19:00:00.000Z",
+		"weightKg": 0.6,
+		"hours": 25.3
+	},
+	{
+		"id": "PCL-70259",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-06T02:00:00.000Z",
+		"weightKg": 2,
+		"hours": 43.4
+	},
+	{
+		"id": "PCL-70260",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-15T13:00:00.000Z",
+		"weightKg": 19.5,
+		"hours": 51.4
+	},
+	{
+		"id": "PCL-70261",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-04T07:00:00.000Z",
+		"weightKg": 5.8,
+		"hours": 14.1
+	},
+	{
+		"id": "PCL-70262",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-10T11:00:00.000Z",
+		"weightKg": 5.8,
+		"hours": 41.5
+	},
+	{
+		"id": "PCL-70263",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-01T07:00:00.000Z",
+		"weightKg": 19.2,
+		"hours": 105.8
+	},
+	{
+		"id": "PCL-70264",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-14T14:00:00.000Z",
+		"weightKg": 0.3,
+		"hours": 15.6
+	},
+	{
+		"id": "PCL-70265",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-04T18:00:00.000Z",
+		"weightKg": 5.5,
+		"hours": 36.1
+	},
+	{
+		"id": "PCL-70266",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-07-01T15:00:00.000Z",
+		"weightKg": 15,
+		"hours": 45.9
+	},
+	{
+		"id": "PCL-70267",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-06T08:00:00.000Z",
+		"weightKg": 0.6,
+		"hours": 45.6
+	},
+	{
+		"id": "PCL-70268",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-28T07:00:00.000Z",
+		"weightKg": 12.9,
+		"hours": 19.9
+	},
+	{
+		"id": "PCL-70269",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-23T22:00:00.000Z",
+		"weightKg": 1.4,
+		"hours": 34.4
+	},
+	{
+		"id": "PCL-70270",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-15T00:00:00.000Z",
+		"weightKg": 9.5,
+		"hours": 10.5
+	},
+	{
+		"id": "PCL-70271",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-20T17:00:00.000Z",
+		"weightKg": 11.8,
+		"hours": 21.2
+	},
+	{
+		"id": "PCL-70272",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-09T18:00:00.000Z",
+		"weightKg": 8.4,
+		"hours": 17.4
+	},
+	{
+		"id": "PCL-70273",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-19T19:00:00.000Z",
+		"weightKg": 9.1,
+		"hours": 41
+	},
+	{
+		"id": "PCL-70274",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-20T23:00:00.000Z",
+		"weightKg": 8,
+		"hours": 33.5
+	},
+	{
+		"id": "PCL-70275",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-06-27T00:00:00.000Z",
+		"weightKg": 5.9,
+		"hours": 182.5
+	},
+	{
+		"id": "PCL-70276",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-11T01:00:00.000Z",
+		"weightKg": 20,
+		"hours": 17.7
+	},
+	{
+		"id": "PCL-70277",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-29T12:00:00.000Z",
+		"weightKg": 0.6,
+		"hours": 23.2
+	},
+	{
+		"id": "PCL-70278",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-05-30T06:00:00.000Z",
+		"weightKg": 0.4,
+		"hours": 21.9
+	},
+	{
+		"id": "PCL-70279",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-05T20:00:00.000Z",
+		"weightKg": 19.4,
+		"hours": 31.8
+	},
+	{
+		"id": "PCL-70280",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-25T10:00:00.000Z",
+		"weightKg": 9.9,
+		"hours": 24.9
+	},
+	{
+		"id": "PCL-70281",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-05T09:00:00.000Z",
+		"weightKg": 15.8,
+		"hours": 72.8
+	},
+	{
+		"id": "PCL-70282",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-12T17:00:00.000Z",
+		"weightKg": 12.8,
+		"hours": 21.4
+	},
+	{
+		"id": "PCL-70283",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-21T04:00:00.000Z",
+		"weightKg": 5.9,
+		"hours": 19.6
+	},
+	{
+		"id": "PCL-70284",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-06-06T07:00:00.000Z",
+		"weightKg": 18.1,
+		"hours": 92.5
+	},
+	{
+		"id": "PCL-70285",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-09T20:00:00.000Z",
+		"weightKg": 0.3,
+		"hours": 20.9
+	},
+	{
+		"id": "PCL-70286",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-07-02T07:00:00.000Z",
+		"weightKg": 18.2,
+		"hours": 17.5
+	},
+	{
+		"id": "PCL-70287",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-21T02:00:00.000Z",
+		"weightKg": 5.5,
+		"hours": 50.3
+	},
+	{
+		"id": "PCL-70288",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-06-01T08:00:00.000Z",
+		"weightKg": 2.9,
+		"hours": 89.1
+	},
+	{
+		"id": "PCL-70289",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-16T14:00:00.000Z",
+		"weightKg": 7.8,
+		"hours": 22.1
+	},
+	{
+		"id": "PCL-70290",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-26T07:00:00.000Z",
+		"weightKg": 0.5,
+		"hours": 20.2
+	},
+	{
+		"id": "PCL-70291",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-07-02T19:00:00.000Z",
+		"weightKg": 0.6,
+		"hours": 21.6
+	},
+	{
+		"id": "PCL-70292",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-22T07:00:00.000Z",
+		"weightKg": 17.8,
+		"hours": 23.4
+	},
+	{
+		"id": "PCL-70293",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-24T12:00:00.000Z",
+		"weightKg": 5.7,
+		"hours": 21.3
+	},
+	{
+		"id": "PCL-70294",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-20T03:00:00.000Z",
+		"weightKg": 0.8,
+		"hours": 21.8
+	},
+	{
+		"id": "PCL-70295",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-27T19:00:00.000Z",
+		"weightKg": 5.1,
+		"hours": 39
+	},
+	{
+		"id": "PCL-70296",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-16T05:00:00.000Z",
+		"weightKg": 0.4,
+		"hours": 25.3
+	},
+	{
+		"id": "PCL-70297",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-07-02T15:00:00.000Z",
+		"weightKg": 6.4,
+		"hours": 64.1
+	},
+	{
+		"id": "PCL-70298",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-07T07:00:00.000Z",
+		"weightKg": 5.3,
+		"hours": 57.9
+	},
+	{
+		"id": "PCL-70299",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-31T17:00:00.000Z",
+		"weightKg": 7.2,
+		"hours": 24.2
+	},
+	{
+		"id": "PCL-70300",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-20T06:00:00.000Z",
+		"weightKg": 5.5,
+		"hours": 38.1
+	},
+	{
+		"id": "PCL-70301",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-05-05T04:00:00.000Z",
+		"weightKg": 3.5,
+		"hours": 57.5
+	},
+	{
+		"id": "PCL-70302",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-05T17:00:00.000Z",
+		"weightKg": 13.8,
+		"hours": 29.5
+	},
+	{
+		"id": "PCL-70303",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-04T09:00:00.000Z",
+		"weightKg": 2.1,
+		"hours": 24.2
+	},
+	{
+		"id": "PCL-70304",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-06T20:00:00.000Z",
+		"weightKg": 4.4,
+		"hours": 22.8
+	},
+	{
+		"id": "PCL-70305",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-20T14:00:00.000Z",
+		"weightKg": 8.6,
+		"hours": 52.1
+	},
+	{
+		"id": "PCL-70306",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-07-02T06:00:00.000Z",
+		"weightKg": 1.5,
+		"hours": 33
+	},
+	{
+		"id": "PCL-70307",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-29T19:00:00.000Z",
+		"weightKg": 3.7,
+		"hours": 20.2
+	},
+	{
+		"id": "PCL-70308",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-09T12:00:00.000Z",
+		"weightKg": 4.3,
+		"hours": 23.3
+	},
+	{
+		"id": "PCL-70309",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-10T11:00:00.000Z",
+		"weightKg": 11.7,
+		"hours": 38.8
+	},
+	{
+		"id": "PCL-70310",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-14T02:00:00.000Z",
+		"weightKg": 1.8,
+		"hours": 44.5
+	},
+	{
+		"id": "PCL-70311",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-07-01T05:00:00.000Z",
+		"weightKg": 7,
+		"hours": 42.3
+	},
+	{
+		"id": "PCL-70312",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-06-22T00:00:00.000Z",
+		"weightKg": 4.4,
+		"hours": 113.5
+	},
+	{
+		"id": "PCL-70313",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-05-20T15:00:00.000Z",
+		"weightKg": 0.5,
+		"hours": 5.7
+	},
+	{
+		"id": "PCL-70314",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-18T14:00:00.000Z",
+		"weightKg": 13.3,
+		"hours": 38.6
+	},
+	{
+		"id": "PCL-70315",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-27T00:00:00.000Z",
+		"weightKg": 2.9,
+		"hours": 17.9
+	},
+	{
+		"id": "PCL-70316",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-12T07:00:00.000Z",
+		"weightKg": 13.2,
+		"hours": 37.3
+	},
+	{
+		"id": "PCL-70317",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-07-01T01:00:00.000Z",
+		"weightKg": 16.5,
+		"hours": 31.2
+	},
+	{
+		"id": "PCL-70318",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-27T07:00:00.000Z",
+		"weightKg": 0.6,
+		"hours": 35.9
+	},
+	{
+		"id": "PCL-70319",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-25T17:00:00.000Z",
+		"weightKg": 1.1,
+		"hours": 39.9
+	},
+	{
+		"id": "PCL-70320",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-01T11:00:00.000Z",
+		"weightKg": 1.3,
+		"hours": 15.2
+	},
+	{
+		"id": "PCL-70321",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-25T21:00:00.000Z",
+		"weightKg": 2.5,
+		"hours": 21.4
+	},
+	{
+		"id": "PCL-70322",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-14T21:00:00.000Z",
+		"weightKg": 16.8,
+		"hours": 45.3
+	},
+	{
+		"id": "PCL-70323",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-05-07T03:00:00.000Z",
+		"weightKg": 4.3,
+		"hours": 6.9
+	},
+	{
+		"id": "PCL-70324",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-05-09T20:00:00.000Z",
+		"weightKg": 14.9,
+		"hours": 7.9
+	},
+	{
+		"id": "PCL-70325",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-08T12:00:00.000Z",
+		"weightKg": 3.6,
+		"hours": 62.3
+	},
+	{
+		"id": "PCL-70326",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-15T07:00:00.000Z",
+		"weightKg": 1.3,
+		"hours": 19.7
+	},
+	{
+		"id": "PCL-70327",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-05-07T05:00:00.000Z",
+		"weightKg": 2.3,
+		"hours": 5.9
+	},
+	{
+		"id": "PCL-70328",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-21T22:00:00.000Z",
+		"weightKg": 1,
+		"hours": 42.4
+	},
+	{
+		"id": "PCL-70329",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-17T11:00:00.000Z",
+		"weightKg": 0.4,
+		"hours": 21.7
+	},
+	{
+		"id": "PCL-70330",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-26T15:00:00.000Z",
+		"weightKg": 5.9,
+		"hours": 12
+	},
+	{
+		"id": "PCL-70331",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-29T03:00:00.000Z",
+		"weightKg": 17.4,
+		"hours": 31.3
+	},
+	{
+		"id": "PCL-70332",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-21T10:00:00.000Z",
+		"weightKg": 0.7,
+		"hours": 67.4
+	},
+	{
+		"id": "PCL-70333",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-21T12:00:00.000Z",
+		"weightKg": 0.5,
+		"hours": 26.2
+	},
+	{
+		"id": "PCL-70334",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-17T04:00:00.000Z",
+		"weightKg": 9.4,
+		"hours": 29.1
+	},
+	{
+		"id": "PCL-70335",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-12T04:00:00.000Z",
+		"weightKg": 2,
+		"hours": 72
+	},
+	{
+		"id": "PCL-70336",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-22T05:00:00.000Z",
+		"weightKg": 0.3,
+		"hours": 49.3
+	},
+	{
+		"id": "PCL-70337",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-20T13:00:00.000Z",
+		"weightKg": 1.4,
+		"hours": 30.2
+	},
+	{
+		"id": "PCL-70338",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-10T08:00:00.000Z",
+		"weightKg": 16.5,
+		"hours": 34.8
+	},
+	{
+		"id": "PCL-70339",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-15T20:00:00.000Z",
+		"weightKg": 2.2,
+		"hours": 11.6
+	},
+	{
+		"id": "PCL-70340",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-29T08:00:00.000Z",
+		"weightKg": 4.8,
+		"hours": 63.6
+	},
+	{
+		"id": "PCL-70341",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-10T17:00:00.000Z",
+		"weightKg": 0.4,
+		"hours": 40.8
+	},
+	{
+		"id": "PCL-70342",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-30T20:00:00.000Z",
+		"weightKg": 14.1,
+		"hours": 24.6
+	},
+	{
+		"id": "PCL-70343",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-04T22:00:00.000Z",
+		"weightKg": 12,
+		"hours": 54.1
+	},
+	{
+		"id": "PCL-70344",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-18T01:00:00.000Z",
+		"weightKg": 7.5,
+		"hours": 49.5
+	},
+	{
+		"id": "PCL-70345",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-15T06:00:00.000Z",
+		"weightKg": 0.3,
+		"hours": 41.4
+	},
+	{
+		"id": "PCL-70346",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-03T12:00:00.000Z",
+		"weightKg": 5.2,
+		"hours": 25
+	},
+	{
+		"id": "PCL-70347",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-05-29T05:00:00.000Z",
+		"weightKg": 2.7,
+		"hours": 7.1
+	},
+	{
+		"id": "PCL-70348",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-06-22T20:00:00.000Z",
+		"weightKg": 15.3,
+		"hours": 3.7
+	},
+	{
+		"id": "PCL-70349",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-24T17:00:00.000Z",
+		"weightKg": 7,
+		"hours": 30.6
+	},
+	{
+		"id": "PCL-70350",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-07T09:00:00.000Z",
+		"weightKg": 2,
+		"hours": 39.3
+	},
+	{
+		"id": "PCL-70351",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-05-18T20:00:00.000Z",
+		"weightKg": 8.2,
+		"hours": 70.6
+	},
+	{
+		"id": "PCL-70352",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-13T06:00:00.000Z",
+		"weightKg": 0.6,
+		"hours": 16.1
+	},
+	{
+		"id": "PCL-70353",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-25T17:00:00.000Z",
+		"weightKg": 17.7,
+		"hours": 14.3
+	},
+	{
+		"id": "PCL-70354",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-25T16:00:00.000Z",
+		"weightKg": 0.3,
+		"hours": 27.9
+	},
+	{
+		"id": "PCL-70355",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-20T01:00:00.000Z",
+		"weightKg": 0.4,
+		"hours": 19.2
+	},
+	{
+		"id": "PCL-70356",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-14T03:00:00.000Z",
+		"weightKg": 8,
+		"hours": 20.6
+	},
+	{
+		"id": "PCL-70357",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-05T03:00:00.000Z",
+		"weightKg": 1.6,
+		"hours": 45.9
+	},
+	{
+		"id": "PCL-70358",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-28T00:00:00.000Z",
+		"weightKg": 13.1,
+		"hours": 122.8
+	},
+	{
+		"id": "PCL-70359",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-04T08:00:00.000Z",
+		"weightKg": 5.2,
+		"hours": 24.2
+	},
+	{
+		"id": "PCL-70360",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-07-02T17:00:00.000Z",
+		"weightKg": 3.7,
+		"hours": 20.3
+	},
+	{
+		"id": "PCL-70361",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-09T01:00:00.000Z",
+		"weightKg": 0.4,
+		"hours": 24.6
+	},
+	{
+		"id": "PCL-70362",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-03T19:00:00.000Z",
+		"weightKg": 7.3,
+		"hours": 29.6
+	},
+	{
+		"id": "PCL-70363",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-15T04:00:00.000Z",
+		"weightKg": 4.7,
+		"hours": 19.6
+	},
+	{
+		"id": "PCL-70364",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-20T14:00:00.000Z",
+		"weightKg": 16.3,
+		"hours": 46.3
+	},
+	{
+		"id": "PCL-70365",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-27T05:00:00.000Z",
+		"weightKg": 1,
+		"hours": 21.7
+	},
+	{
+		"id": "PCL-70366",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-21T02:00:00.000Z",
+		"weightKg": 8.4,
+		"hours": 21.2
+	},
+	{
+		"id": "PCL-70367",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-21T05:00:00.000Z",
+		"weightKg": 9,
+		"hours": 27.2
+	},
+	{
+		"id": "PCL-70368",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-25T22:00:00.000Z",
+		"weightKg": 1.1,
+		"hours": 32
+	},
+	{
+		"id": "PCL-70369",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-07-02T14:00:00.000Z",
+		"weightKg": 6.4,
+		"hours": 61.8
+	},
+	{
+		"id": "PCL-70370",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-05-12T18:00:00.000Z",
+		"weightKg": 2.9,
+		"hours": 6
+	},
+	{
+		"id": "PCL-70371",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-19T22:00:00.000Z",
+		"weightKg": 0.4,
+		"hours": 28.3
+	},
+	{
+		"id": "PCL-70372",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-10T08:00:00.000Z",
+		"weightKg": 6.7,
+		"hours": 34.3
+	},
+	{
+		"id": "PCL-70373",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-06-08T11:00:00.000Z",
+		"weightKg": 1.4,
+		"hours": 10.7
+	},
+	{
+		"id": "PCL-70374",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-05-22T02:00:00.000Z",
+		"weightKg": 1.8,
+		"hours": 91.8
+	},
+	{
+		"id": "PCL-70375",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-10T05:00:00.000Z",
+		"weightKg": 1.8,
+		"hours": 17.5
+	},
+	{
+		"id": "PCL-70376",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-06-14T21:00:00.000Z",
+		"weightKg": 1.6,
+		"hours": 6.3
+	},
+	{
+		"id": "PCL-70377",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-22T10:00:00.000Z",
+		"weightKg": 15.1,
+		"hours": 22.6
+	},
+	{
+		"id": "PCL-70378",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-05-28T19:00:00.000Z",
+		"weightKg": 17.9,
+		"hours": 47
+	},
+	{
+		"id": "PCL-70379",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-07T11:00:00.000Z",
+		"weightKg": 4.4,
+		"hours": 45.2
+	},
+	{
+		"id": "PCL-70380",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-14T23:00:00.000Z",
+		"weightKg": 9,
+		"hours": 23.2
+	},
+	{
+		"id": "PCL-70381",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-11T12:00:00.000Z",
+		"weightKg": 8,
+		"hours": 23.9
+	},
+	{
+		"id": "PCL-70382",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-05T02:00:00.000Z",
+		"weightKg": 0.3,
+		"hours": 22.8
+	},
+	{
+		"id": "PCL-70383",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-05-24T09:00:00.000Z",
+		"weightKg": 2.6,
+		"hours": 5.3
+	},
+	{
+		"id": "PCL-70384",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-06-09T11:00:00.000Z",
+		"weightKg": 1.2,
+		"hours": 54.3
+	},
+	{
+		"id": "PCL-70385",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-07-02T06:00:00.000Z",
+		"weightKg": 2.1,
+		"hours": 35.5
+	},
+	{
+		"id": "PCL-70386",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-06T14:00:00.000Z",
+		"weightKg": 1.8,
+		"hours": 28.8
+	},
+	{
+		"id": "PCL-70387",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-05T07:00:00.000Z",
+		"weightKg": 1.5,
+		"hours": 23.4
+	},
+	{
+		"id": "PCL-70388",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-20T19:00:00.000Z",
+		"weightKg": 4.4,
+		"hours": 31.3
+	},
+	{
+		"id": "PCL-70389",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-10T14:00:00.000Z",
+		"weightKg": 1.7,
+		"hours": 24.8
+	},
+	{
+		"id": "PCL-70390",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-21T07:00:00.000Z",
+		"weightKg": 5.2,
+		"hours": 18.8
+	},
+	{
+		"id": "PCL-70391",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-11T18:00:00.000Z",
+		"weightKg": 0.4,
+		"hours": 22.4
+	},
+	{
+		"id": "PCL-70392",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-05T16:00:00.000Z",
+		"weightKg": 19.3,
+		"hours": 30.8
+	},
+	{
+		"id": "PCL-70393",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-06-16T21:00:00.000Z",
+		"weightKg": 4,
+		"hours": 5.2
+	},
+	{
+		"id": "PCL-70394",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-06-08T00:00:00.000Z",
+		"weightKg": 5.7,
+		"hours": 167.6
+	},
+	{
+		"id": "PCL-70395",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-22T20:00:00.000Z",
+		"weightKg": 0.3,
+		"hours": 66.4
+	},
+	{
+		"id": "PCL-70396",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-31T19:00:00.000Z",
+		"weightKg": 7.8,
+		"hours": 23.6
+	},
+	{
+		"id": "PCL-70397",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-23T22:00:00.000Z",
+		"weightKg": 11.9,
+		"hours": 34.6
+	},
+	{
+		"id": "PCL-70398",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-06-03T11:00:00.000Z",
+		"weightKg": 8.4,
+		"hours": 286.6
+	},
+	{
+		"id": "PCL-70399",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-07-02T22:00:00.000Z",
+		"weightKg": 14.4,
+		"hours": 16
+	},
+	{
+		"id": "PCL-70400",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-06-13T19:00:00.000Z",
+		"weightKg": 1.2,
+		"hours": 24.2
+	},
+	{
+		"id": "PCL-70401",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-07T04:00:00.000Z",
+		"weightKg": 10.7,
+		"hours": 64.8
+	},
+	{
+		"id": "PCL-70402",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-23T04:00:00.000Z",
+		"weightKg": 3.4,
+		"hours": 34.6
+	},
+	{
+		"id": "PCL-70403",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-06-19T00:00:00.000Z",
+		"weightKg": 2.5,
+		"hours": 101.1
+	},
+	{
+		"id": "PCL-70404",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-05-31T17:00:00.000Z",
+		"weightKg": 11.4,
+		"hours": 4.8
+	},
+	{
+		"id": "PCL-70405",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-19T20:00:00.000Z",
+		"weightKg": 0.6,
+		"hours": 44.2
+	},
+	{
+		"id": "PCL-70406",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-05-12T18:00:00.000Z",
+		"weightKg": 3.3,
+		"hours": 46.8
+	},
+	{
+		"id": "PCL-70407",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-22T16:00:00.000Z",
+		"weightKg": 0.8,
+		"hours": 33.8
+	},
+	{
+		"id": "PCL-70408",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-16T15:00:00.000Z",
+		"weightKg": 0.4,
+		"hours": 26.7
+	},
+	{
+		"id": "PCL-70409",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-16T22:00:00.000Z",
+		"weightKg": 0.7,
+		"hours": 15.8
+	},
+	{
+		"id": "PCL-70410",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-15T13:00:00.000Z",
+		"weightKg": 1.3,
+		"hours": 20.1
+	},
+	{
+		"id": "PCL-70411",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-07-01T05:00:00.000Z",
+		"weightKg": 5.4,
+		"hours": 18
+	},
+	{
+		"id": "PCL-70412",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-01T04:00:00.000Z",
+		"weightKg": 0.3,
+		"hours": 31.8
+	},
+	{
+		"id": "PCL-70413",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-06-17T00:00:00.000Z",
+		"weightKg": 4.5,
+		"hours": 78.7
+	},
+	{
+		"id": "PCL-70414",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-17T14:00:00.000Z",
+		"weightKg": 6.1,
+		"hours": 81.1
+	},
+	{
+		"id": "PCL-70415",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-06T12:00:00.000Z",
+		"weightKg": 0.4,
+		"hours": 57.7
+	},
+	{
+		"id": "PCL-70416",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-06-18T18:00:00.000Z",
+		"weightKg": 6.9,
+		"hours": 61.3
+	},
+	{
+		"id": "PCL-70417",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-17T08:00:00.000Z",
+		"weightKg": 1.8,
+		"hours": 18.6
+	},
+	{
+		"id": "PCL-70418",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-13T14:00:00.000Z",
+		"weightKg": 19.1,
+		"hours": 16
+	},
+	{
+		"id": "PCL-70419",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-05T06:00:00.000Z",
+		"weightKg": 0.3,
+		"hours": 63
+	},
+	{
+		"id": "PCL-70420",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-18T10:00:00.000Z",
+		"weightKg": 6.2,
+		"hours": 42.1
+	},
+	{
+		"id": "PCL-70421",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-12T22:00:00.000Z",
+		"weightKg": 2.3,
+		"hours": 22.4
+	},
+	{
+		"id": "PCL-70422",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-25T22:00:00.000Z",
+		"weightKg": 0.9,
+		"hours": 27.1
+	},
+	{
+		"id": "PCL-70423",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-05-29T18:00:00.000Z",
+		"weightKg": 0.8,
+		"hours": 223.8
+	},
+	{
+		"id": "PCL-70424",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-13T21:00:00.000Z",
+		"weightKg": 15.5,
+		"hours": 25.5
+	},
+	{
+		"id": "PCL-70425",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-21T06:00:00.000Z",
+		"weightKg": 8.1,
+		"hours": 133.5
+	},
+	{
+		"id": "PCL-70426",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-22T18:00:00.000Z",
+		"weightKg": 14.5,
+		"hours": 71.8
+	},
+	{
+		"id": "PCL-70427",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-06-13T11:00:00.000Z",
+		"weightKg": 0.9,
+		"hours": 60.5
+	},
+	{
+		"id": "PCL-70428",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-02T14:00:00.000Z",
+		"weightKg": 13.4,
+		"hours": 37.2
+	},
+	{
+		"id": "PCL-70429",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-02T14:00:00.000Z",
+		"weightKg": 1.5,
+		"hours": 22.4
+	},
+	{
+		"id": "PCL-70430",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-10T09:00:00.000Z",
+		"weightKg": 1.3,
+		"hours": 34.6
+	},
+	{
+		"id": "PCL-70431",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-23T13:00:00.000Z",
+		"weightKg": 4.9,
+		"hours": 23.6
+	},
+	{
+		"id": "PCL-70432",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-05-25T05:00:00.000Z",
+		"weightKg": 3.1,
+		"hours": 32.4
+	},
+	{
+		"id": "PCL-70433",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-11T16:00:00.000Z",
+		"weightKg": 1.7,
+		"hours": 22.8
+	},
+	{
+		"id": "PCL-70434",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-19T15:00:00.000Z",
+		"weightKg": 11.2,
+		"hours": 31.4
+	},
+	{
+		"id": "PCL-70435",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-27T11:00:00.000Z",
+		"weightKg": 8,
+		"hours": 42.7
+	},
+	{
+		"id": "PCL-70436",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-29T00:00:00.000Z",
+		"weightKg": 13.9,
+		"hours": 68.6
+	},
+	{
+		"id": "PCL-70437",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-06T07:00:00.000Z",
+		"weightKg": 19.8,
+		"hours": 48.1
+	},
+	{
+		"id": "PCL-70438",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-31T18:00:00.000Z",
+		"weightKg": 18.4,
+		"hours": 36.3
+	},
+	{
+		"id": "PCL-70439",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-12T09:00:00.000Z",
+		"weightKg": 0.3,
+		"hours": 43.7
+	},
+	{
+		"id": "PCL-70440",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-05-08T16:00:00.000Z",
+		"weightKg": 17,
+		"hours": 42.5
+	},
+	{
+		"id": "PCL-70441",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-30T12:00:00.000Z",
+		"weightKg": 11.3,
+		"hours": 21.1
+	},
+	{
+		"id": "PCL-70442",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-06-10T02:00:00.000Z",
+		"weightKg": 1.1,
+		"hours": 8.2
+	},
+	{
+		"id": "PCL-70443",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-21T10:00:00.000Z",
+		"weightKg": 14.1,
+		"hours": 33
+	},
+	{
+		"id": "PCL-70444",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-18T17:00:00.000Z",
+		"weightKg": 3.6,
+		"hours": 38.8
+	},
+	{
+		"id": "PCL-70445",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-25T06:00:00.000Z",
+		"weightKg": 13.2,
+		"hours": 26.1
+	},
+	{
+		"id": "PCL-70446",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-15T10:00:00.000Z",
+		"weightKg": 7.1,
+		"hours": 38.2
+	},
+	{
+		"id": "PCL-70447",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-21T00:00:00.000Z",
+		"weightKg": 0.3,
+		"hours": 20.7
+	},
+	{
+		"id": "PCL-70448",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-11T12:00:00.000Z",
+		"weightKg": 13.5,
+		"hours": 23.1
+	},
+	{
+		"id": "PCL-70449",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-13T06:00:00.000Z",
+		"weightKg": 1,
+		"hours": 48.7
+	},
+	{
+		"id": "PCL-70450",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-05-27T02:00:00.000Z",
+		"weightKg": 12.3,
+		"hours": 178.3
+	},
+	{
+		"id": "PCL-70451",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-05T00:00:00.000Z",
+		"weightKg": 15.2,
+		"hours": 42.8
+	},
+	{
+		"id": "PCL-70452",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-06-20T05:00:00.000Z",
+		"weightKg": 2.4,
+		"hours": 108.8
+	},
+	{
+		"id": "PCL-70453",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-07-01T10:00:00.000Z",
+		"weightKg": 0.4,
+		"hours": 24.7
+	},
+	{
+		"id": "PCL-70454",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-05T08:00:00.000Z",
+		"weightKg": 0.3,
+		"hours": 28.7
+	},
+	{
+		"id": "PCL-70455",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-05-18T12:00:00.000Z",
+		"weightKg": 13.6,
+		"hours": 64.2
+	},
+	{
+		"id": "PCL-70456",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-05-28T05:00:00.000Z",
+		"weightKg": 12,
+		"hours": 53
+	},
+	{
+		"id": "PCL-70457",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-06-16T02:00:00.000Z",
+		"weightKg": 1.6,
+		"hours": 41.9
+	},
+	{
+		"id": "PCL-70458",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-18T19:00:00.000Z",
+		"weightKg": 3.4,
+		"hours": 21.8
+	},
+	{
+		"id": "PCL-70459",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-03T05:00:00.000Z",
+		"weightKg": 5.7,
+		"hours": 47
+	},
+	{
+		"id": "PCL-70460",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-06-09T11:00:00.000Z",
+		"weightKg": 0.3,
+		"hours": 7.1
+	},
+	{
+		"id": "PCL-70461",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-08T23:00:00.000Z",
+		"weightKg": 6.3,
+		"hours": 24
+	},
+	{
+		"id": "PCL-70462",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-06-30T15:00:00.000Z",
+		"weightKg": 17.1,
+		"hours": 114.4
+	},
+	{
+		"id": "PCL-70463",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-14T11:00:00.000Z",
+		"weightKg": 19.5,
+		"hours": 29.3
+	},
+	{
+		"id": "PCL-70464",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-30T09:00:00.000Z",
+		"weightKg": 0.4,
+		"hours": 55.3
+	},
+	{
+		"id": "PCL-70465",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-21T06:00:00.000Z",
+		"weightKg": 8.2,
+		"hours": 20.7
+	},
+	{
+		"id": "PCL-70466",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-25T01:00:00.000Z",
+		"weightKg": 1.2,
+		"hours": 35.3
+	},
+	{
+		"id": "PCL-70467",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-20T17:00:00.000Z",
+		"weightKg": 12.7,
+		"hours": 63.4
+	},
+	{
+		"id": "PCL-70468",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-06-06T17:00:00.000Z",
+		"weightKg": 1.9,
+		"hours": 3.9
+	},
+	{
+		"id": "PCL-70469",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-03T05:00:00.000Z",
+		"weightKg": 6.7,
+		"hours": 25.8
+	},
+	{
+		"id": "PCL-70470",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-18T06:00:00.000Z",
+		"weightKg": 8.3,
+		"hours": 23.9
+	},
+	{
+		"id": "PCL-70471",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-22T12:00:00.000Z",
+		"weightKg": 0.9,
+		"hours": 42.9
+	},
+	{
+		"id": "PCL-70472",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-21T20:00:00.000Z",
+		"weightKg": 3.6,
+		"hours": 69.9
+	},
+	{
+		"id": "PCL-70473",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-10T15:00:00.000Z",
+		"weightKg": 1.6,
+		"hours": 21.5
+	},
+	{
+		"id": "PCL-70474",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-08T20:00:00.000Z",
+		"weightKg": 14,
+		"hours": 22.8
+	},
+	{
+		"id": "PCL-70475",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-30T18:00:00.000Z",
+		"weightKg": 1.1,
+		"hours": 21.3
+	},
+	{
+		"id": "PCL-70476",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-17T13:00:00.000Z",
+		"weightKg": 5.7,
+		"hours": 18
+	},
+	{
+		"id": "PCL-70477",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-10T16:00:00.000Z",
+		"weightKg": 4.1,
+		"hours": 19
+	},
+	{
+		"id": "PCL-70478",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-07-01T20:00:00.000Z",
+		"weightKg": 13.3,
+		"hours": 21.5
+	},
+	{
+		"id": "PCL-70479",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-06T21:00:00.000Z",
+		"weightKg": 11.8,
+		"hours": 22.6
+	},
+	{
+		"id": "PCL-70480",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-05T03:00:00.000Z",
+		"weightKg": 0.3,
+		"hours": 28
+	},
+	{
+		"id": "PCL-70481",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-11T23:00:00.000Z",
+		"weightKg": 8.8,
+		"hours": 90.9
+	},
+	{
+		"id": "PCL-70482",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-13T19:00:00.000Z",
+		"weightKg": 16,
+		"hours": 66.6
+	},
+	{
+		"id": "PCL-70483",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-07T17:00:00.000Z",
+		"weightKg": 6.8,
+		"hours": 19.9
+	},
+	{
+		"id": "PCL-70484",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-06-30T06:00:00.000Z",
+		"weightKg": 9.8,
+		"hours": 129.4
+	},
+	{
+		"id": "PCL-70485",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-04T13:00:00.000Z",
+		"weightKg": 2,
+		"hours": 28.1
+	},
+	{
+		"id": "PCL-70486",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-06T13:00:00.000Z",
+		"weightKg": 10.8,
+		"hours": 65.7
+	},
+	{
+		"id": "PCL-70487",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-06-09T13:00:00.000Z",
+		"weightKg": 1,
+		"hours": 46.4
+	},
+	{
+		"id": "PCL-70488",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-03T02:00:00.000Z",
+		"weightKg": 6.3,
+		"hours": 27
+	},
+	{
+		"id": "PCL-70489",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-09T23:00:00.000Z",
+		"weightKg": 6.6,
+		"hours": 17.3
+	},
+	{
+		"id": "PCL-70490",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-06-11T11:00:00.000Z",
+		"weightKg": 2.1,
+		"hours": 59.4
+	},
+	{
+		"id": "PCL-70491",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-05-28T03:00:00.000Z",
+		"weightKg": 19.2,
+		"hours": 7.1
+	},
+	{
+		"id": "PCL-70492",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-19T04:00:00.000Z",
+		"weightKg": 0.3,
+		"hours": 18.5
+	},
+	{
+		"id": "PCL-70493",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-06T02:00:00.000Z",
+		"weightKg": 5.5,
+		"hours": 41.3
+	},
+	{
+		"id": "PCL-70494",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-08T09:00:00.000Z",
+		"weightKg": 17.4,
+		"hours": 38.9
+	},
+	{
+		"id": "PCL-70495",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-23T13:00:00.000Z",
+		"weightKg": 0.7,
+		"hours": 27.7
+	},
+	{
+		"id": "PCL-70496",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-30T14:00:00.000Z",
+		"weightKg": 13.1,
+		"hours": 36.4
+	},
+	{
+		"id": "PCL-70497",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-07-01T08:00:00.000Z",
+		"weightKg": 20.2,
+		"hours": 69
+	},
+	{
+		"id": "PCL-70498",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-15T12:00:00.000Z",
+		"weightKg": 1.4,
+		"hours": 27.3
+	},
+	{
+		"id": "PCL-70499",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-06-30T10:00:00.000Z",
+		"weightKg": 10.5,
+		"hours": 109.9
+	},
+	{
+		"id": "PCL-70500",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-29T17:00:00.000Z",
+		"weightKg": 18.9,
+		"hours": 12.6
+	},
+	{
+		"id": "PCL-70501",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-05-20T12:00:00.000Z",
+		"weightKg": 10.8,
+		"hours": 65.8
+	},
+	{
+		"id": "PCL-70502",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-29T11:00:00.000Z",
+		"weightKg": 1,
+		"hours": 13.7
+	},
+	{
+		"id": "PCL-70503",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-27T18:00:00.000Z",
+		"weightKg": 6.7,
+		"hours": 24.8
+	},
+	{
+		"id": "PCL-70504",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-20T11:00:00.000Z",
+		"weightKg": 15.9,
+		"hours": 19.6
+	},
+	{
+		"id": "PCL-70505",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-28T19:00:00.000Z",
+		"weightKg": 1.2,
+		"hours": 23.7
+	},
+	{
+		"id": "PCL-70506",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-25T10:00:00.000Z",
+		"weightKg": 0.5,
+		"hours": 34
+	},
+	{
+		"id": "PCL-70507",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-05-05T02:00:00.000Z",
+		"weightKg": 3.1,
+		"hours": 181
+	},
+	{
+		"id": "PCL-70508",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-08T03:00:00.000Z",
+		"weightKg": 1.7,
+		"hours": 32.6
+	},
+	{
+		"id": "PCL-70509",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-07T23:00:00.000Z",
+		"weightKg": 13.5,
+		"hours": 24.8
+	},
+	{
+		"id": "PCL-70510",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-06-16T22:00:00.000Z",
+		"weightKg": 6.6,
+		"hours": 6.8
+	},
+	{
+		"id": "PCL-70511",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-16T05:00:00.000Z",
+		"weightKg": 8.9,
+		"hours": 22.8
+	},
+	{
+		"id": "PCL-70512",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-13T12:00:00.000Z",
+		"weightKg": 0.8,
+		"hours": 20.3
+	},
+	{
+		"id": "PCL-70513",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-30T01:00:00.000Z",
+		"weightKg": 10.3,
+		"hours": 14.8
+	},
+	{
+		"id": "PCL-70514",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-26T21:00:00.000Z",
+		"weightKg": 6.3,
+		"hours": 28.1
+	},
+	{
+		"id": "PCL-70515",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-09T13:00:00.000Z",
+		"weightKg": 11.8,
+		"hours": 63.5
+	},
+	{
+		"id": "PCL-70516",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-07-01T19:00:00.000Z",
+		"weightKg": 16.5,
+		"hours": 30.8
+	},
+	{
+		"id": "PCL-70517",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-07-02T16:00:00.000Z",
+		"weightKg": 16.7,
+		"hours": 17.8
+	},
+	{
+		"id": "PCL-70518",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-23T18:00:00.000Z",
+		"weightKg": 2.4,
+		"hours": 19.1
+	},
+	{
+		"id": "PCL-70519",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-28T21:00:00.000Z",
+		"weightKg": 14.9,
+		"hours": 28.5
+	},
+	{
+		"id": "PCL-70520",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-07T15:00:00.000Z",
+		"weightKg": 1.1,
+		"hours": 23.3
+	},
+	{
+		"id": "PCL-70521",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-17T20:00:00.000Z",
+		"weightKg": 1.5,
+		"hours": 37.8
+	},
+	{
+		"id": "PCL-70522",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-06-16T10:00:00.000Z",
+		"weightKg": 5.3,
+		"hours": 86.9
+	},
+	{
+		"id": "PCL-70523",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-04T08:00:00.000Z",
+		"weightKg": 18,
+		"hours": 96.8
+	},
+	{
+		"id": "PCL-70524",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-05-15T02:00:00.000Z",
+		"weightKg": 0.4,
+		"hours": 50
+	},
+	{
+		"id": "PCL-70525",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-26T22:00:00.000Z",
+		"weightKg": 3.2,
+		"hours": 15.4
+	},
+	{
+		"id": "PCL-70526",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-25T03:00:00.000Z",
+		"weightKg": 0.3,
+		"hours": 17.5
+	},
+	{
+		"id": "PCL-70527",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-27T16:00:00.000Z",
+		"weightKg": 14.8,
+		"hours": 24
+	},
+	{
+		"id": "PCL-70528",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-13T15:00:00.000Z",
+		"weightKg": 15.8,
+		"hours": 25.9
+	},
+	{
+		"id": "PCL-70529",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-20T20:00:00.000Z",
+		"weightKg": 13.7,
+		"hours": 24.8
+	},
+	{
+		"id": "PCL-70530",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-11T16:00:00.000Z",
+		"weightKg": 0.6,
+		"hours": 44.1
+	},
+	{
+		"id": "PCL-70531",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-16T21:00:00.000Z",
+		"weightKg": 1.4,
+		"hours": 20.9
+	},
+	{
+		"id": "PCL-70532",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-03T06:00:00.000Z",
+		"weightKg": 1.9,
+		"hours": 50.1
+	},
+	{
+		"id": "PCL-70533",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-06-24T21:00:00.000Z",
+		"weightKg": 15.5,
+		"hours": 3.3
+	},
+	{
+		"id": "PCL-70534",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-13T03:00:00.000Z",
+		"weightKg": 3.6,
+		"hours": 31.7
+	},
+	{
+		"id": "PCL-70535",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-22T13:00:00.000Z",
+		"weightKg": 7.3,
+		"hours": 23.7
+	},
+	{
+		"id": "PCL-70536",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-24T09:00:00.000Z",
+		"weightKg": 2,
+		"hours": 79.6
+	},
+	{
+		"id": "PCL-70537",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-06-18T19:00:00.000Z",
+		"weightKg": 9.9,
+		"hours": 5.3
+	},
+	{
+		"id": "PCL-70538",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-21T05:00:00.000Z",
+		"weightKg": 1.6,
+		"hours": 123.4
+	},
+	{
+		"id": "PCL-70539",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-17T01:00:00.000Z",
+		"weightKg": 5.8,
+		"hours": 18.8
+	},
+	{
+		"id": "PCL-70540",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-17T20:00:00.000Z",
+		"weightKg": 2.1,
+		"hours": 42.8
+	},
+	{
+		"id": "PCL-70541",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-19T09:00:00.000Z",
+		"weightKg": 0.7,
+		"hours": 43.2
+	},
+	{
+		"id": "PCL-70542",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-06T03:00:00.000Z",
+		"weightKg": 0.3,
+		"hours": 33.9
+	},
+	{
+		"id": "PCL-70543",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-19T19:00:00.000Z",
+		"weightKg": 18.1,
+		"hours": 47.5
+	},
+	{
+		"id": "PCL-70544",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-19T08:00:00.000Z",
+		"weightKg": 4.6,
+		"hours": 14.7
+	},
+	{
+		"id": "PCL-70545",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-26T04:00:00.000Z",
+		"weightKg": 3.4,
+		"hours": 39.2
+	},
+	{
+		"id": "PCL-70546",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-05-17T16:00:00.000Z",
+		"weightKg": 5.3,
+		"hours": 91
+	},
+	{
+		"id": "PCL-70547",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-14T18:00:00.000Z",
+		"weightKg": 2.1,
+		"hours": 39.6
+	},
+	{
+		"id": "PCL-70548",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-27T01:00:00.000Z",
+		"weightKg": 16.2,
+		"hours": 31.1
+	},
+	{
+		"id": "PCL-70549",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-12T21:00:00.000Z",
+		"weightKg": 16,
+		"hours": 52.6
+	},
+	{
+		"id": "PCL-70550",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-06-16T23:00:00.000Z",
+		"weightKg": 2.9,
+		"hours": 257.4
+	},
+	{
+		"id": "PCL-70551",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-05-22T19:00:00.000Z",
+		"weightKg": 15.9,
+		"hours": 46.6
+	},
+	{
+		"id": "PCL-70552",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-29T00:00:00.000Z",
+		"weightKg": 8.5,
+		"hours": 17.2
+	},
+	{
+		"id": "PCL-70553",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-09T06:00:00.000Z",
+		"weightKg": 6.5,
+		"hours": 91.5
+	},
+	{
+		"id": "PCL-70554",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-21T21:00:00.000Z",
+		"weightKg": 6.2,
+		"hours": 16.9
+	},
+	{
+		"id": "PCL-70555",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-17T10:00:00.000Z",
+		"weightKg": 12.4,
+		"hours": 57
+	},
+	{
+		"id": "PCL-70556",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-03T22:00:00.000Z",
+		"weightKg": 0.3,
+		"hours": 34.6
+	},
+	{
+		"id": "PCL-70557",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-06-01T15:00:00.000Z",
+		"weightKg": 0.5,
+		"hours": 7.7
+	},
+	{
+		"id": "PCL-70558",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-01T23:00:00.000Z",
+		"weightKg": 1.7,
+		"hours": 30.6
+	},
+	{
+		"id": "PCL-70559",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-29T22:00:00.000Z",
+		"weightKg": 13.5,
+		"hours": 17.2
+	},
+	{
+		"id": "PCL-70560",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-10T04:00:00.000Z",
+		"weightKg": 9,
+		"hours": 52.9
+	},
+	{
+		"id": "PCL-70561",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-28T02:00:00.000Z",
+		"weightKg": 20,
+		"hours": 26.3
+	},
+	{
+		"id": "PCL-70562",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-14T12:00:00.000Z",
+		"weightKg": 19.7,
+		"hours": 14.9
+	},
+	{
+		"id": "PCL-70563",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-06-13T04:00:00.000Z",
+		"weightKg": 7.3,
+		"hours": 4.8
+	},
+	{
+		"id": "PCL-70564",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-06-05T20:00:00.000Z",
+		"weightKg": 3.2,
+		"hours": 5.9
+	},
+	{
+		"id": "PCL-70565",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-23T08:00:00.000Z",
+		"weightKg": 4.7,
+		"hours": 43.4
+	},
+	{
+		"id": "PCL-70566",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-06-08T09:00:00.000Z",
+		"weightKg": 4.4,
+		"hours": 104.4
+	},
+	{
+		"id": "PCL-70567",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-06T17:00:00.000Z",
+		"weightKg": 4.9,
+		"hours": 51.7
+	},
+	{
+		"id": "PCL-70568",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-28T16:00:00.000Z",
+		"weightKg": 2.3,
+		"hours": 46.9
+	},
+	{
+		"id": "PCL-70569",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-05-04T22:00:00.000Z",
+		"weightKg": 5.8,
+		"hours": 3.8
+	},
+	{
+		"id": "PCL-70570",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-20T05:00:00.000Z",
+		"weightKg": 9.2,
+		"hours": 49.7
+	},
+	{
+		"id": "PCL-70571",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-05-06T23:00:00.000Z",
+		"weightKg": 7.7,
+		"hours": 7.5
+	},
+	{
+		"id": "PCL-70572",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-16T05:00:00.000Z",
+		"weightKg": 14.7,
+		"hours": 21.4
+	},
+	{
+		"id": "PCL-70573",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-08T22:00:00.000Z",
+		"weightKg": 17.4,
+		"hours": 25.2
+	},
+	{
+		"id": "PCL-70574",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-05-09T08:00:00.000Z",
+		"weightKg": 16.5,
+		"hours": 4.6
+	},
+	{
+		"id": "PCL-70575",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-26T18:00:00.000Z",
+		"weightKg": 15.9,
+		"hours": 16.8
+	},
+	{
+		"id": "PCL-70576",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-16T13:00:00.000Z",
+		"weightKg": 8.3,
+		"hours": 18.7
+	},
+	{
+		"id": "PCL-70577",
+		"carrier": "Budget Freight",
+		"shippedAt": "2026-06-30T02:00:00.000Z",
+		"weightKg": 1.1,
+		"hours": 71.4
+	},
+	{
+		"id": "PCL-70578",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-05-18T17:00:00.000Z",
+		"weightKg": 9.7,
+		"hours": 46.8
+	},
+	{
+		"id": "PCL-70579",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-14T20:00:00.000Z",
+		"weightKg": 18.9,
+		"hours": 55.4
+	},
+	{
+		"id": "PCL-70580",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-04T12:00:00.000Z",
+		"weightKg": 7.2,
+		"hours": 19.7
+	},
+	{
+		"id": "PCL-70581",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-26T01:00:00.000Z",
+		"weightKg": 9.1,
+		"hours": 39.3
+	},
+	{
+		"id": "PCL-70582",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-20T00:00:00.000Z",
+		"weightKg": 13.9,
+		"hours": 25.6
+	},
+	{
+		"id": "PCL-70583",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-25T13:00:00.000Z",
+		"weightKg": 1.9,
+		"hours": 13.2
+	},
+	{
+		"id": "PCL-70584",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-26T19:00:00.000Z",
+		"weightKg": 6.7,
+		"hours": 118.8
+	},
+	{
+		"id": "PCL-70585",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-05-25T08:00:00.000Z",
+		"weightKg": 1.4,
+		"hours": 6.4
+	},
+	{
+		"id": "PCL-70586",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-27T18:00:00.000Z",
+		"weightKg": 9.9,
+		"hours": 122.4
+	},
+	{
+		"id": "PCL-70587",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-15T09:00:00.000Z",
+		"weightKg": 0.4,
+		"hours": 48.5
+	},
+	{
+		"id": "PCL-70588",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-05T06:00:00.000Z",
+		"weightKg": 0.4,
+		"hours": 160.1
+	},
+	{
+		"id": "PCL-70589",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-07T23:00:00.000Z",
+		"weightKg": 0.3,
+		"hours": 32.2
+	},
+	{
+		"id": "PCL-70590",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-06-19T23:00:00.000Z",
+		"weightKg": 3.1,
+		"hours": 61.2
+	},
+	{
+		"id": "PCL-70591",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-23T19:00:00.000Z",
+		"weightKg": 4.1,
+		"hours": 17.1
+	},
+	{
+		"id": "PCL-70592",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-22T06:00:00.000Z",
+		"weightKg": 0.5,
+		"hours": 17.3
+	},
+	{
+		"id": "PCL-70593",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-17T09:00:00.000Z",
+		"weightKg": 13.8,
+		"hours": 30.8
+	},
+	{
+		"id": "PCL-70594",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-08T16:00:00.000Z",
+		"weightKg": 0.3,
+		"hours": 25
+	},
+	{
+		"id": "PCL-70595",
+		"carrier": "Parcel One",
+		"shippedAt": "2026-06-04T11:00:00.000Z",
+		"weightKg": 10.4,
+		"hours": 22.9
+	},
+	{
+		"id": "PCL-70596",
+		"carrier": "EuroLink",
+		"shippedAt": "2026-05-23T15:00:00.000Z",
+		"weightKg": 9.4,
+		"hours": 55.1
+	},
+	{
+		"id": "PCL-70597",
+		"carrier": "Same Day Courier",
+		"shippedAt": "2026-05-29T13:00:00.000Z",
+		"weightKg": 7.8,
+		"hours": 4
+	},
+	{
+		"id": "PCL-70598",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-06-28T03:00:00.000Z",
+		"weightKg": 15.2,
+		"hours": 27.7
+	},
+	{
+		"id": "PCL-70599",
+		"carrier": "Swift Post",
+		"shippedAt": "2026-05-15T13:00:00.000Z",
+		"weightKg": 2.7,
+		"hours": 26.6
+	}
+]

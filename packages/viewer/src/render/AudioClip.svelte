@@ -1,0 +1,309 @@
+<script lang="ts">
+	import { onDestroy } from 'svelte';
+	import type { Peaks, Sound } from '@arbitrary-ui/core/infer/audio';
+	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import {
+		audioContext,
+		claimPlayback,
+		decode,
+		peaksFromBuffer,
+		releasePlayback,
+		spectrumTap
+	} from './audio';
+	import IconPause from '~icons/lucide/pause';
+	import IconPlay from '~icons/lucide/play';
+	import ClockTime from './ClockTime.svelte';
+	import PlayButton from './PlayButton.svelte';
+	import SoundPicture from './SoundPicture.svelte';
+	import Waveform from './Waveform.svelte';
+	import { settings } from './context';
+	import { FileBeside } from './file-beside.svelte';
+	import { playbackNearby, queueNearby } from './playback.svelte';
+	import LyricText from './LyricText.svelte';
+
+	let {
+		sound,
+		caption,
+		stage = false,
+		heading
+	}: {
+		sound: Sound;
+		caption: string;
+		/** The whole document is this sound (an opened .mp3): drawn across the page, large. */
+		stage?: boolean;
+		/** Its title and artist, when the data says: what a full-screen picture names. */
+		heading?: string;
+	} = $props();
+
+	/**
+	 * Past this the clip just plays: decoding reads the whole file into memory first. A 156 MB FLAC
+	 * decodes in 1.5 s (see decode); a long recording can be bigger still.
+	 */
+	const MAX_DECODE = 400 * 1024 * 1024;
+
+	let el = $state<HTMLAudioElement>();
+	let box = $state<HTMLElement>();
+	let playing = $state(false);
+	let time = $state(0);
+	let duration = $state(NaN);
+	let peaks = $state.raw<Peaks>();
+	let analyser = $state.raw<AnalyserNode>();
+	/**
+	 * A link plays from where it lives, never downloaded (the page may load media from the web,
+	 * not fetch data from it): only audio in the data, or in a file beside it, is drawn. Said
+	 * once a link has played.
+	 */
+	let playedLink = $state(false);
+	let fetched = false;
+	/** In a table cell a spectrogram opening under the clip would make the row jump. */
+	const inCell = $derived(!!box?.closest('td'));
+
+	const s = settings();
+	/** A table's clip beside the data waits for its first play: a page of them isn't all read. */
+	let wanted = $state(false);
+	let playWhenRead = false;
+	const beside = new FileBeside(s, () =>
+		sound.local && (wanted || !inCell) ? sound.src : undefined
+	);
+	/** What the <audio> plays: the sound itself, or the copy read from beside the data. */
+	const src = $derived(sound.local ? beside.url : sound.src);
+	/** Its bytes are at hand (in the data, or read from beside it): drawn, and heard by the analyser. */
+	const readable = $derived(sound.inline || !!beside.url);
+
+	/** Why there's nothing to draw: a file not in the folder, or a link played from where it lives. */
+	const captionTitle = $derived.by(() => {
+		if (beside.missing) return t('value.localMissing', { path: sound.src });
+		if (playedLink) return t('audio.linkTitle');
+		return undefined;
+	});
+
+	const playback = { stop: () => el?.pause() };
+	const total = $derived(peaks?.duration ?? duration);
+	/** Sibling fields following this sound: synchronized lyrics. */
+	const nearby = playbackNearby();
+	const seekHere = (seconds: number) => {
+		if (!el) return;
+		el.currentTime = seconds;
+		time = seconds;
+		if (el.paused) void toggle();
+	};
+	// Given back when this player goes, so lyrics left beside no sound stop offering to play.
+	$effect(() => {
+		if (!nearby) return;
+		nearby.seek = seekHere;
+		return () => {
+			if (nearby.seek === seekHere) nearby.seek = undefined;
+		};
+	});
+	$effect(() => {
+		if (!nearby) return;
+		nearby.playing = playing;
+		nearby.duration = total;
+	});
+	$effect(() => {
+		if (nearby) nearby.time = time;
+	});
+	// While playing, every frame: timeupdate comes four times a second, too coarse for words.
+	$effect(() => {
+		if (!nearby || !playing || !el) return;
+		const audio = el;
+		let frame = 0;
+		const tick = () => {
+			nearby.time = audio.currentTime;
+			frame = requestAnimationFrame(tick);
+		};
+		tick();
+		return () => cancelAnimationFrame(frame);
+	});
+	/** Where the lyrics' lines start, as ticks on the waveform. */
+	const marks = $derived(
+		nearby && Number.isFinite(total) && total > 0
+			? nearby.lines.filter((l) => l.text).map((l) => l.time / total)
+			: []
+	);
+	const sung = $derived(nearby?.lines[nearby.current]);
+
+	async function draw(b: ArrayBuffer) {
+		if (b.byteLength <= MAX_DECODE)
+			try {
+				peaks = peaksFromBuffer(await decode(b));
+			} catch {
+				// Undecodable here (an unsupported codec): it may still play.
+			}
+	}
+
+	// Audio in the data: its bytes from its data: or blob: URL.
+	$effect(() => {
+		if (!sound.inline || fetched) return;
+		fetched = true;
+		fetch(sound.src)
+			.then((r) => r.arrayBuffer())
+			.then(draw)
+			.catch(() => {});
+	});
+	// A file beside the data, once read.
+	$effect(() => {
+		const b = beside.blob;
+		if (b)
+			b.arrayBuffer()
+				.then(draw)
+				.catch(() => {});
+	});
+	// A play asked for before the file was read starts once it is.
+	$effect(() => {
+		if (!beside.url || !playWhenRead || !el) return;
+		playWhenRead = false;
+		connect();
+		void el.play().catch(() => {});
+	});
+
+	let wired: HTMLAudioElement | undefined;
+	function connect() {
+		// A link's sound comes from another origin: the analyser would hear only silence.
+		if (!el || wired === el || !readable) return;
+		try {
+			const ctx = audioContext();
+			const a = spectrumTap(ctx);
+			ctx.createMediaElementSource(el).connect(a).connect(ctx.destination);
+			wired = el;
+			analyser = a;
+		} catch {
+			// Already wired elsewhere or blocked: play without the spectrogram.
+		}
+	}
+
+	async function toggle() {
+		if (!el) return;
+		if (!el.paused) {
+			el.pause();
+			return;
+		}
+		claimPlayback(playback);
+		if (sound.local && !beside.url) {
+			if (beside.missing) return;
+			wanted = true;
+			playWhenRead = true;
+			return;
+		}
+		if (!sound.inline && !sound.local) playedLink = true;
+		connect();
+		await el.play().catch(() => {});
+	}
+
+	/** In a playlist, set when this track's sound plays across the page. */
+	const nearQueue = queueNearby();
+	const queue = $derived(stage ? nearQueue : undefined);
+	let started = false;
+	$effect(() => {
+		if (!el || started || !queue?.autoplay) return;
+		started = true;
+		void toggle();
+	});
+
+	function seek(f: number) {
+		if (el && Number.isFinite(el.duration)) el.currentTime = f * el.duration;
+	}
+
+	onDestroy(() => {
+		el?.pause();
+		releasePlayback(playback);
+	});
+</script>
+
+<div
+	class={[
+		'au-audio max-w-full min-w-0 flex-col gap-1.5',
+		stage ? 'flex w-full gap-3' : 'inline-flex',
+		!stage && analyser && !inCell && 'w-[min(100%,28rem)]'
+	]}
+	bind:this={box}
+>
+	{#snippet clockText()}
+		<span class="shrink-0 text-xs whitespace-nowrap text-muted tabular-nums">
+			{#if playing || time > 0}<ClockTime
+					seconds={time}
+					of={total}
+				/>{:else}<ClockTime seconds={total} />{/if}
+		</span>
+	{/snippet}
+	{#snippet captionText()}
+		<span
+			class="min-w-0 truncate text-xs text-muted"
+			title={captionTitle}
+		>
+			{#if beside.missing}{t('audio.notInFolder', { caption })}
+			{:else if playedLink}{t('audio.noWaveform', { caption })}
+			{:else}{caption}{/if}
+		</span>
+	{/snippet}
+	{#if stage}
+		<!-- On the page-wide player, what's playing and where, over the waveform, which then
+		     gets the row to itself. Indented past the play button, to start where it does. -->
+		<div class="flex min-w-0 items-baseline justify-between gap-3 pl-9">
+			{@render captionText()}
+			{@render clockText()}
+		</div>
+	{/if}
+	<div class="flex min-w-0 items-center gap-2">
+		<PlayButton
+			icon={playing ? IconPause : IconPlay}
+			label={playing ? t('audio.pause') : t('audio.play')}
+			title={sound.inline ? caption : sound.src}
+			onclick={toggle}
+		/>
+		{#if peaks}
+			<Waveform
+				{peaks}
+				progress={Number.isFinite(duration) && duration ? time / duration : 0}
+				{marks}
+				class={stage ? 'h-24 min-w-0 flex-1' : 'h-8 w-48 min-w-0 flex-1'}
+				onseek={seek}
+			/>
+		{/if}
+		{#if !stage}
+			{@render clockText()}
+			{@render captionText()}
+		{/if}
+	</div>
+	<!-- The lyric line being sung. Its room is kept while there are lyrics, so the spectrogram
+	     doesn't jump between lines. -->
+	{#if nearby?.lines.length}
+		<p
+			class={[
+				'au-sung min-h-[1.5em] font-medium text-ink',
+				stage ? 'pl-9 text-center text-2xl' : 'text-base'
+			]}
+		>
+			{#if sung}<LyricText
+					line={sung}
+					time={nearby.time}
+				/>{/if}
+		</p>
+	{/if}
+	<!-- Open from the first play on; it holds the last picture while stopped. -->
+	{#if analyser && !inCell}
+		<SoundPicture
+			{analyser}
+			running={playing}
+			tall={stage}
+			caption={heading ?? caption}
+			line={sung}
+			next={nearby?.lines[nearby.current + 1]}
+			time={nearby?.time ?? time}
+		/>
+	{/if}
+	<audio
+		bind:this={el}
+		{src}
+		preload={readable ? 'auto' : 'none'}
+		onplay={() => (playing = true)}
+		onpause={() => (playing = false)}
+		onended={() => {
+			playing = false;
+			releasePlayback(playback);
+			queue?.ended();
+		}}
+		ontimeupdate={() => (time = el?.currentTime ?? 0)}
+		onloadedmetadata={() => (duration = el?.duration ?? NaN)}
+	></audio>
+</div>

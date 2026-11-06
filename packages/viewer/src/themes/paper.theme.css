@@ -1,0 +1,80 @@
+/* Paper: warm paper and ink, serif text. */
+
+/*
+ * A theme is CSS for the preview, applied after the default look and before a file's own CSS.
+ * It is nested inside the preview's root (.au-root): `&` is that root, other rules reach what's
+ * inside it. The preview's colours come from variables, so most of a theme is these, on `&`; a host
+ * that shows more than the preview (the web app's header, sidebar and editor) takes them too:
+ *   --color-neutral-50 … --color-neutral-950   the neutral scale: surfaces, borders, text
+ *   --color-accent-50 … --color-accent-950     the accent: links, selection, active controls
+ *   --cat-1 … --cat-8, --cat-other             chart colours
+ *   --scale-pos, --scale-neg                   colour scales
+ * Dark mode reads further down the same scales, so a scale set once serves both. Roles pick a
+ * step of a scale and can be set on their own: --color-canvas, -surface (tables and cards),
+ * -subtle, -tint, -line-faint, -line, -line-strong, -ink, -ink-soft, -muted, -faint, -accent,
+ * -accent-solid, -accent-soft, -accent-line (layout.css has their defaults). A role set in `&`
+ * applies to dark mode too; the dark version goes in `:root[data-theme='dark'] & { … }`.
+ */
+
+& {
+	font-family:
+		Charter, 'Bitstream Charter', 'Sitka Text', Cambria, Georgia, serif;
+	background: var(--color-canvas);
+	--color-surface: #fffdf7;
+	--color-neutral-50: #fbf8f1;
+	--color-neutral-100: #f3eee2;
+	--color-neutral-200: #e6dfcf;
+	--color-neutral-300: #d2c8b3;
+	--color-neutral-400: #a89c85;
+	--color-neutral-500: #74684f;
+	--color-neutral-600: #5f5443;
+	--color-neutral-700: #4a4134;
+	--color-neutral-800: #362f26;
+	--color-neutral-900: #241f19;
+	--color-neutral-950: #16120e;
+	--color-accent-50: #fdf3ec;
+	--color-accent-100: #fae3d3;
+	--color-accent-200: #f3c4a6;
+	--color-accent-300: #e99f74;
+	--color-accent-400: #db7a4a;
+	--color-accent-500: #c45f2e;
+	--color-accent-600: #a54b22;
+	--color-accent-700: #843c1d;
+	--color-accent-800: #66301a;
+	--color-accent-900: #4d2516;
+	--color-accent-950: #2d140b;
+	--cat-surface: #fbf8f1;
+	--cat-1: #a54b22;
+	--cat-2: #3f6e8c;
+	--cat-3: #6b8e3d;
+	--cat-4: #c8962e;
+	--cat-5: #8c4f7a;
+	--cat-6: #3d7a6b;
+	--cat-7: #5b5199;
+	--cat-8: #b5443c;
+	--cat-other: #a89c85;
+	--scale-pos: #3f6e8c;
+	--scale-neg: #b5443c;
+}
+
+:root[data-theme='dark'] & {
+	--color-surface: #1c1813;
+	--cat-surface: #16120e;
+	--cat-1: #db7a4a;
+	--cat-2: #6f9ebd;
+	--cat-3: #95b866;
+	--cat-4: #e0b354;
+	--cat-5: #bd7aa9;
+	--cat-6: #66a896;
+	--cat-7: #8c82c9;
+	--cat-8: #d9695f;
+	--cat-other: #74684f;
+	--scale-pos: #6f9ebd;
+	--scale-neg: #d9695f;
+}
+
+/* Headings in small capitals, as a printed table would have them. */
+.au-th {
+	font-variant: small-caps;
+	letter-spacing: 0.02em;
+}

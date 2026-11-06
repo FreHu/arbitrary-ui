@@ -1,0 +1,98 @@
+import type { Brand } from './guards';
+import type { FormatOptions } from './values';
+const ACRONYMS = new Set([
+	'id',
+	'ids',
+	'url',
+	'uri',
+	'api',
+	'ip',
+	'uuid',
+	'guid',
+	'sku',
+	'vat',
+	'iban',
+	'ean',
+	'isbn',
+	'html',
+	'json',
+	'csv',
+	'css',
+	'sql',
+	'http',
+	'https',
+	'utc',
+	'ui'
+]);
+
+/** Words with a spelling of their own, neither title nor upper case. */
+const SPELLED: Record<string, string> = {
+	graphql: 'GraphQL',
+	oauth: 'OAuth',
+	jwt: 'JWT',
+	ios: 'iOS',
+	macos: 'macOS',
+	ipv4: 'IPv4',
+	ipv6: 'IPv6'
+};
+
+/** Splits camelCase, PascalCase, snake_case, kebab-case and dotted keys into lowercase words. */
+export function keyWords(key: string): string[] {
+	return key
+		.replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+		.replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
+		.split(/[\s_\-.]+/)
+		.map((w) => w.toLowerCase())
+		.filter(Boolean);
+}
+
+/** Joiners that stay lowercase mid-label. `at` and `by` aren't: in keys they name the field. */
+const MINOR = new Set([
+	'a',
+	'an',
+	'the',
+	'and',
+	'or',
+	'of',
+	'to',
+	'in',
+	'on',
+	'for',
+	'per',
+	'vs',
+	'via'
+]);
+
+/** Title case, as keys read as names: `createdAt` → "Created At", `pricePerUnit` → "Price per Unit". */
+export function humanizeKey(key: string): string {
+	// `_id`, `__proto__`, `$ref` are technical names; prettifying them hides what they are.
+	if (/^[_$]/.test(key)) return key;
+	const words = keyWords(key);
+	if (words.length === 0) return key;
+	return words
+		.map((w, i) => {
+			if (SPELLED[w]) return SPELLED[w];
+			if (ACRONYMS.has(w)) return w === 'ids' ? 'IDs' : w.toUpperCase();
+			if (i > 0 && MINOR.has(w)) return w;
+			return w[0].toUpperCase() + w.slice(1);
+		})
+		.join(' ');
+}
+
+/** Text shown to the reader for a column or field: a heading, never a key to look values up by. */
+export type Label = Brand<string, 'Label'>;
+export const asLabel = (text: string) => text as Label;
+
+/** A field's heading: its hint's label or a readable one, or with `names` the property name as is. */
+export function keyLabel(
+	key: string,
+	o: Pick<FormatOptions, 'keys'> | undefined,
+	label?: string
+): Label {
+	return asLabel(o?.keys === 'names' ? key : (label ?? humanizeKey(key)));
+}
+
+/** A label mid-sentence ("Sum of order total"): title-cased words lowered, acronyms kept. */
+export function inSentence(label: string): string {
+	return label.replace(/\b[A-Z][a-z]+\b/g, (w) => w.toLowerCase());
+}

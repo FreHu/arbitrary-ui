@@ -1,0 +1,220 @@
+import { isPlainObject } from '../infer/guards';
+import { parseJson, stringify } from '../infer/json';
+import { isYamlName, parseYaml } from '../infer/yaml';
+import { isDelimitedName, looksDelimited, parseDelimited } from '../infer/csv';
+import { t } from '../i18n/language.svelte';
+import { isLogName } from '../infer/logs';
+import { parseResponse } from '../infer/wire';
+import { isMarkdownName } from '../infer/markdown';
+import { isLrcName } from '../infer/lrc';
+import { isSoundName } from '../infer/audio';
+import { dataStem as stem } from './sidecar';
+
+export interface InputFile {
+	name: string;
+	text: string;
+}
+
+export interface Combined {
+	/** Data editor text. */
+	text: string;
+	/** Hints text to apply, or undefined to leave the Hints tab alone. */
+	hints?: string;
+	skipped: SkippedFile[];
+	/**
+	 * Which input file (its index) is where in `text`: under its `key`, or, keyless, the whole
+	 * text, as is. Maps a path in the combined document back to a file.
+	 */
+	sources: { index: number; key?: string }[];
+}
+
+/** A file left out of a combined document because it isn't JSON, with the reason. */
+export interface SkippedFile {
+	name: string;
+	error: string;
+}
+
+const tokens = (s: string) => s.split(/([.\-_ ])/);
+
+/**
+ * Keys that tell files apart: the parts of their names that differ. `config.prod.json` and
+ * `config.test.json` give `prod` and `test`; `en.json`, `fr.json` stay `en`, `fr`. When stripping
+ * would leave a name empty or two names equal, the whole stem is used instead.
+ */
+const INTEGER_KEY = /^(0|[1-9]\d*)$/;
+
+export function fileKeys(names: string[]): string[] {
+	const stems = names.map(stem);
+	if (stems.length < 2) return stems;
+	const parts = stems.map(tokens);
+	let pre = 0;
+	while (parts.every((p) => p.length > pre + 1 && p[pre] === parts[0][pre]))
+		pre++;
+	let suf = 0;
+	while (
+		parts.every(
+			(p) =>
+				p.length - suf - 1 > pre
+				&& p[p.length - 1 - suf] === parts[0][parts[0].length - 1 - suf]
+		)
+	)
+		suf++;
+	const keys = parts.map((p) =>
+		p
+			.slice(pre, p.length - suf)
+			.join('')
+			.replace(/^[.\-_ ]+|[.\-_ ]+$/g, '')
+	);
+	const usable =
+		keys.every(Boolean)
+		&& new Set(keys).size === keys.length
+		// JavaScript puts integer-like keys first: `10` would come before `09`, swapping two
+		// files compared as before and after.
+		&& !keys.some((k) => INTEGER_KEY.test(k));
+	return usable ? keys : uniqueStems(stems);
+}
+
+function uniqueStems(stems: string[]): string[] {
+	const seen = new Map<string, number>();
+	return stems.map((s) => {
+		const n = (seen.get(s) ?? 0) + 1;
+		seen.set(s, n);
+		return n === 1 ? s : `${s} (${n})`;
+	});
+}
+
+const indent = (text: string, by: string) =>
+	text.trim().replace(/\n/g, `\n${by}`);
+
+/** `converted`: not JSON, so written into a combined document as JSON rather than as is. */
+function parseFile(f: InputFile): { value: unknown; converted?: boolean } {
+	if (isMarkdownName(f.name)) throw new Error(t('wire.markdownAlone'));
+	if (isLrcName(f.name)) return { value: f.text, converted: true };
+	if (isYamlName(f.name)) return { value: parseYaml(f.text), converted: true };
+	if (isDelimitedName(f.name))
+		return { value: parseDelimited(f.text).rows, converted: true };
+	if (isLogName(f.name))
+		return { value: parseResponse(f.text).value, converted: true };
+	return { value: parseJson(f.text) };
+}
+
+/**
+ * One file loads as is. Several become one document keyed by what tells their names apart,
+ * pasting each file's text verbatim (so exact big integers survive), with a pivot hint when
+ * they're all objects: opening files together means "compare these".
+ */
+export function combineFiles(files: InputFile[]): Combined {
+	// A lone CSV goes in as it is and the page parses it once: a full parse here only to check
+	// it doubled the wait on a large file. Its shape is check enough.
+	if (files.length === 1 && isDelimitedName(files[0].name)) {
+		const [f] = files;
+		return looksDelimited(f.text)
+			? { text: f.text, skipped: [], sources: [{ index: 0 }] }
+			: {
+					text: '',
+					skipped: [{ name: f.name, error: t('wire.notDelimited') }],
+					sources: []
+				};
+	}
+	// A lone log too: the page reads it, and says so if it can't.
+	// A lone markdown or lyrics file too: the page reads it by its name.
+	if (
+		files.length === 1
+		&& (isMarkdownName(files[0].name) || isLrcName(files[0].name))
+	)
+		return { text: files[0].text, skipped: [], sources: [{ index: 0 }] };
+	if (files.length === 1 && isLogName(files[0].name))
+		return { text: files[0].text, skipped: [], sources: [{ index: 0 }] };
+	const skipped: Combined['skipped'] = [];
+	const ok: (InputFile & ReturnType<typeof parseFile> & { index: number })[] =
+		[];
+	for (const [index, f] of files.entries()) {
+		try {
+			ok.push({ ...f, ...parseFile(f), index });
+		} catch (e) {
+			skipped.push({ name: f.name, error: (e as Error).message });
+		}
+	}
+	// `song.lrc` with `song.mp3`: the song's lyrics, over any in its tags.
+	for (const lrc of ok.filter((f) => isLrcName(f.name))) {
+		const song = ok.find(
+			(f) =>
+				isSoundName(f.name)
+				&& stem(f.name) === stem(lrc.name)
+				&& isPlainObject(f.value)
+		);
+		if (!song) continue;
+		song.value = { ...(song.value as object), lyrics: lrc.text };
+		song.text = `${stringify(song.value, '\t')}\n`;
+		ok.splice(ok.indexOf(lrc), 1);
+	}
+	if (ok.length === 0) return { text: '', skipped, sources: [] };
+	if (ok.length === 1)
+		return { text: ok[0].text, skipped, sources: [{ index: ok[0].index }] };
+
+	// Songs: a playlist, in the order their names give (`01 Intro`, `02 …`, `10 …`).
+	if (ok.every((f) => isSoundName(f.name))) {
+		ok.sort((a, b) =>
+			a.name.localeCompare(b.name, undefined, { numeric: true })
+		);
+		return {
+			text: `[\n${ok.map((f) => `\t${indent(f.text, '\t')}`).join(',\n')}\n]\n`,
+			hints: `${JSON.stringify({ $: { view: 'playlist' } }, null, '\t')}\n`,
+			skipped,
+			sources: ok.map((f, i) => ({ index: f.index, key: String(i) }))
+		};
+	}
+
+	// Two files of rows (two exports of a table): compared row by row, the earlier name as
+	// before, so `prices.2026-09` comes ahead of `prices.2026-10` however they were picked.
+	const twoTables =
+		ok.length === 2
+		&& ok.every(
+			(f) =>
+				Array.isArray(f.value)
+				&& f.value.length > 0
+				&& f.value.every(isPlainObject)
+		);
+	if (twoTables)
+		ok.sort((a, b) =>
+			a.name.localeCompare(b.name, undefined, { numeric: true })
+		);
+	// A base file (`appsettings.json` beside `appsettings.Production.json`) comes first.
+	const isBase = (f: InputFile) =>
+		ok.some((g) => g !== f && stem(g.name).startsWith(`${stem(f.name)}.`));
+	ok.sort((a, b) => Number(isBase(b)) - Number(isBase(a)));
+	const keys = fileKeys(ok.map((f) => f.name));
+	// YAML files stay YAML, each indented under its key, so their comments still explain their
+	// keys. A file of several documents (---) can't be indented under one key: JSON then.
+	const asYaml = ok.every(
+		(f) => isYamlName(f.name) && !/^(---|\.\.\.|%)/m.test(f.text)
+	);
+	const body = asYaml
+		? ok
+				.map(
+					(f, i) =>
+						`${JSON.stringify(keys[i])}:\n${f.text.replace(/^(?=.*\S)/gm, '  ').trimEnd()}`
+				)
+				.join('\n')
+		: ok
+				.map(
+					(f, i) =>
+						`\t${JSON.stringify(keys[i])}: ${indent(f.converted ? stringify(f.value, '\t') : f.text, '\t')}`
+				)
+				.join(',\n');
+	const allObjects = ok.every(
+		(f) =>
+			typeof f.value === 'object' && f.value !== null && !Array.isArray(f.value)
+	);
+	let view: 'pivot' | 'diff' | undefined;
+	if (allObjects) view = 'pivot';
+	else if (twoTables) view = 'diff';
+	return {
+		text: asYaml ? `${body}\n` : `{\n${body}\n}\n`,
+		hints: view
+			? `${JSON.stringify({ $: { view } }, null, '\t')}\n`
+			: undefined,
+		skipped,
+		sources: ok.map((f, i) => ({ index: f.index, key: keys[i] }))
+	};
+}

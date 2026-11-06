@@ -1,0 +1,24 @@
+import type { Page } from 'playwright';
+
+/** The running dev server. */
+export const APP_URL = process.env.URL ?? 'http://localhost:5317';
+
+/** Picks an example in the sidebar, by id or `{ label }`, opening the sidebar if it is closed. */
+export async function loadExample(
+	page: Page,
+	example: string | { label: string }
+) {
+	const nav = page.getByRole('navigation', { name: 'Documents' });
+	await page.getByRole('heading', { name: 'Arbitrary UI' }).waitFor();
+	if (!(await nav.isVisible()))
+		await page.getByRole('button', { name: 'Documents' }).click();
+	const item =
+		typeof example === 'string'
+			? nav.getByTitle(`${example}.json`, { exact: true })
+			: nav.getByRole('button', { name: example.label, exact: true });
+	// Only the current example's category starts open.
+	const closed = nav.locator('button[aria-expanded="false"]');
+	while (!(await item.count()) && (await closed.count()))
+		await closed.first().click();
+	await item.click();
+}

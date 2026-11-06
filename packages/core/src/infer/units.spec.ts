@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest';
+import { formatValue } from './values';
+
+const fmt = (key: string, v: unknown, locale = 'en-US') =>
+	formatValue(key, v, undefined, { locale });
+
+describe('units a key ends in', () => {
+	it.each([
+		['weightKg', 72.5, '72.5 kg'],
+		['distance_km', 12.345, '12.35 km'],
+		['heightCm', 180, '180 cm'],
+		['elevationM', 1603, '1,603 m'],
+		['speedKmh', 90, '90 km/h'],
+		['tempC', 21.5, '21.5°C'],
+		['tempF', 70, '70°F'],
+		['volumeL', 1.5, '1.5 L'],
+		['distanceMiles', 3, '3 mi']
+	])('%s: %s reads as %s', (key, v, text) => {
+		expect(fmt(key, v).text).toBe(text);
+	});
+	it('in the UI locale', () => {
+		expect(fmt('weightKg', 72.5, 'cs-CZ').text).toBe('72,5 kg');
+	});
+	it('a one-letter unit only as a suffix', () => {
+		expect(fmt('m', 3).text).toBe('3');
+		expect(fmt('c', 3).text).toBe('3');
+	});
+	it('money and spans win over a unit', () => {
+		expect(fmt('pricePerKg', 120).kind).toBe('money');
+		expect(fmt('timeoutM', 5).text).toBe('5');
+	});
+});

@@ -1,0 +1,194 @@
+<script lang="ts">
+	import type { Hints, Path } from '@arbitrary-ui/core/infer/hints';
+	import { normalize } from '@arbitrary-ui/core/infer/normalize';
+	import { normalizeRefs } from '@arbitrary-ui/core/infer/refs';
+	import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
+	import { isOpenApi } from '@arbitrary-ui/core/infer/openapi';
+	import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
+	import {
+		markOpenApi,
+		newLayouts,
+		setSettings,
+		type LocalFile,
+		type Reveal
+	} from './context';
+	import IconSprite from './IconSprite.svelte';
+	import MarkdownDocument from './MarkdownDocument.svelte';
+	import Value from './Value.svelte';
+
+	let {
+		value,
+		hints = {},
+		format = {},
+		theme = '',
+		css = '',
+		reveal,
+		schemaHints,
+		markPaths = false,
+		localFile,
+		class: className = ''
+	}: {
+		value: unknown;
+		hints?: Hints;
+		format?: FormatOptions;
+		/** A theme's CSS, applied before the file's own. */
+		theme?: string;
+		css?: string;
+		/** A path to bring into view and flash. */
+		reveal?: Reveal;
+		/** What the document's JSON Schema says, under `hints`. */
+		schemaHints?: Hints;
+		/**
+		 * Values carry their path (`data-path`): for a host with the document's text, where Alt+click
+		 * finds a value's place in it and `reveal` finds the value. Without text they are dead weight.
+		 */
+		markPaths?: boolean;
+		/** Reads files beside the data, so its relative links to sounds and images show them. */
+		localFile?: LocalFile;
+		/** On the preview's root: where a theme's background reaches. */
+		class?: string;
+	} = $props();
+
+	/** The reader's heading for the whole document, whatever the data holds. */
+	const heading = $derived(hints.$?.heading?.trim());
+
+	// GraphQL connections and .NET `$values` wrappers become plain lists; `$ref`s resolve against
+	// the result.
+	const doc = $derived(
+		value instanceof MarkdownDoc
+			? { value: value as unknown, ids: new Map<string, unknown>() }
+			: normalizeRefs(normalize(value))
+	);
+	/** Column layouts belong to one document; another starts with none. */
+	const layouts = $derived.by(() => {
+		void doc;
+		return newLayouts();
+	});
+
+	markOpenApi(() => isOpenApi(doc.value));
+	setSettings({
+		get layouts() {
+			return layouts;
+		},
+		get hints() {
+			return hints;
+		},
+		get format() {
+			return format;
+		},
+		get root() {
+			return doc.value;
+		},
+		get ids() {
+			return doc.ids;
+		},
+		get reveal() {
+			return reveal;
+		},
+		get schemaHints() {
+			return schemaHints;
+		},
+		get markPaths() {
+			return markPaths;
+		},
+		get localFile() {
+			return localFile;
+		}
+	});
+
+	let root: HTMLDivElement;
+
+	/** The rendered element for the longest part of `path` there is one for. */
+	function deepest(path: Path): HTMLElement | undefined {
+		let best: HTMLElement | undefined;
+		let bestLength = -1;
+		for (const el of root.querySelectorAll<HTMLElement>('[data-path]')) {
+			const p = JSON.parse(el.dataset.path!) as Path;
+			if (p.length <= bestLength || p.length > path.length) continue;
+			if (p.every((s, i) => String(s) === String(path[i])))
+				[best, bestLength] = [el, p.length];
+		}
+		return best;
+	}
+
+	// Sections open and tables page level by level as each renders, so wait until the whole
+	// path shows or a few frames pass, then scroll to the deepest part of it and flash it.
+	$effect(() => {
+		if (!reveal) return;
+		const { path } = reveal;
+		let frames = 0;
+		let id = requestAnimationFrame(function step() {
+			const el = deepest(path);
+			const whole = el && JSON.parse(el.dataset.path!).length === path.length;
+			if (!whole && ++frames < 20) {
+				id = requestAnimationFrame(step);
+				return;
+			}
+			if (!el) return;
+			el.scrollIntoView({ block: 'center' });
+			for (const old of root.querySelectorAll('.au-flash'))
+				old.classList.remove('au-flash');
+			// Restarts the animation when the same element flashes again.
+			void el.offsetWidth;
+			el.classList.add('au-flash');
+		});
+		return () => cancelAnimationFrame(id);
+	});
+
+	// The theme, then the file's own CSS: later in the page, so the file's wins a tie. Both are
+	// nested under .au-root, so bare selectors only reach the preview. textContent (not
+	// innerHTML) means a stray </style> can't escape into markup.
+	$effect(() => {
+		const sheets = (
+			[
+				['theme', theme],
+				['custom', css]
+			] as const
+		)
+			.filter(([, text]) => text.trim())
+			.map(([kind, text]) => {
+				const el = document.createElement('style');
+				el.dataset.arbitraryUi = kind;
+				el.textContent = `.au-root {\n${text}\n}`;
+				document.head.append(el);
+				return el;
+			});
+		return () => sheets.forEach((el) => el.remove());
+	});
+</script>
+
+<!-- Its own text colour, from the palette as a theme sets it here: inherited from the page, the
+     colour would be resolved there, before the theme. -->
+<div
+	bind:this={root}
+	class="au-root text-ink {className}"
+	lang={format.locale}
+>
+	{#if heading}<h1 class="au-heading">{heading}</h1>{/if}
+	{#if doc.value instanceof MarkdownDoc}
+		<MarkdownDocument doc={doc.value} />
+	{:else}
+		<Value value={doc.value} />
+	{/if}
+	<IconSprite />
+</div>
+
+<style>
+	/* Where a jump from the editor landed. */
+	:global(.au-flash) {
+		animation: au-flash 1.6s ease-out;
+	}
+	@keyframes au-flash {
+		from {
+			box-shadow: 0 0 0 2px var(--color-accent-500);
+			background-color: color-mix(
+				in oklab,
+				var(--color-accent-500) 18%,
+				transparent
+			);
+		}
+		to {
+			box-shadow: 0 0 0 2px transparent;
+		}
+	}
+</style>

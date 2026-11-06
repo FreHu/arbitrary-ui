@@ -1,0 +1,159 @@
+import { memoLong } from './memo';
+
+type Reviver = (
+	key: string,
+	value: unknown,
+	context?: { source?: string }
+) => unknown;
+
+const BIG_INT_HINT = /\d{16,}/;
+const INT_SOURCE = /^-?\d+$/;
+
+const keepBigInts: Reviver = (_key, value, context) =>
+	typeof value === 'number'
+	&& !Number.isSafeInteger(value)
+	&& context?.source
+	&& INT_SOURCE.test(context.source)
+		? BigInt(context.source)
+		: value;
+
+const plainParse = (text: string): unknown =>
+	BIG_INT_HINT.test(text)
+		? JSON.parse(text, keepBigInts as Parameters<typeof JSON.parse>[1])
+		: JSON.parse(text);
+
+const isSpace = (c: string) =>
+	c === ' ' || c === '\n' || c === '\r' || c === '\t';
+
+/**
+ * JSONC as JSON: comments and trailing commas outside strings become spaces, line breaks
+ * stay, so error positions still point at the same place. An unclosed block comment is
+ * left for JSON.parse to reject.
+ */
+export function stripJsonc(text: string): string {
+	const blanks: [number, number][] = [];
+	let comma = -1;
+	for (let i = 0; i < text.length; i++) {
+		const c = text[i];
+		if (c === '"') {
+			comma = -1;
+			for (i++; i < text.length && text[i] !== '"'; i++)
+				if (text[i] === '\\') i++;
+		} else if (c === '/' && text[i + 1] === '/') {
+			const end = text.indexOf('\n', i);
+			const e = end < 0 ? text.length : end;
+			blanks.push([i, e]);
+			i = e - 1;
+		} else if (c === '/' && text[i + 1] === '*') {
+			const end = text.indexOf('*/', i + 2);
+			if (end < 0) break;
+			blanks.push([i, end + 2]);
+			i = end + 1;
+		} else if (c === ',') comma = i;
+		else if ((c === '}' || c === ']') && comma >= 0) {
+			blanks.push([comma, comma + 1]);
+			comma = -1;
+		} else if (!isSpace(c)) comma = -1;
+	}
+	if (!blanks.length) return text;
+	blanks.sort((a, b) => a[0] - b[0]);
+	let out = '';
+	let from = 0;
+	for (const [start, end] of blanks) {
+		out +=
+			text.slice(from, start) + text.slice(start, end).replace(/[^\n\r]/g, ' ');
+		from = end;
+	}
+	return out + text.slice(from);
+}
+
+/**
+ * JSON.parse that keeps integers beyond 2^53 exact as BigInt, and reads JSONC.
+ * The reviver costs ~2-3x, so it only runs when the text could hold such a number.
+ * Plain JSON goes straight through; comments are only looked for once parsing fails.
+ */
+export function parseJson(text: string): unknown {
+	try {
+		return plainParse(text);
+	} catch (e) {
+		const stripped = stripJsonc(text);
+		if (stripped === text) throw e;
+		return plainParse(stripped);
+	}
+}
+
+const rawJSON = (JSON as unknown as { rawJSON?: (s: string) => unknown })
+	.rawJSON;
+/** A bare number where the engine can write one (JSON.rawJSON), else its digits as a string. */
+const bigintJson = (v: bigint) =>
+	rawJSON ? rawJSON(v.toString()) : v.toString();
+
+/** JSON.stringify that writes BigInt as a bare number instead of throwing. */
+export function stringify(value: unknown, space?: number | string): string {
+	// Without a replacer first: it's faster, and a replacer overflows the stack on deep nesting.
+	// Plain JSON.stringify throws a TypeError only when it meets a BigInt.
+	try {
+		return JSON.stringify(value, null, space);
+	} catch (e) {
+		if (!(e instanceof TypeError)) throw e;
+	}
+	return JSON.stringify(
+		value,
+		(_k, v) => (typeof v === 'bigint' ? bigintJson(v) : v),
+		space
+	);
+}
+
+/**
+ * JSON with every array or object that fits in `width` on one line, the rest one item per line.
+ * Deeply nested arrays stay readable instead of running to thousands of lines.
+ */
+export function compactJson(
+	value: unknown,
+	width = 80,
+	indent = '  ',
+	depth = 0
+): string {
+	const flat = stringify(value) ?? 'null';
+	// Past a couple hundred levels the rest goes on one line; recursing on would overflow the stack.
+	if (
+		flat.length <= width
+		|| value === null
+		|| typeof value !== 'object'
+		|| depth > 200
+	)
+		return flat;
+	// Big documents: the per-level flat check costs a pass per depth, so indent plainly instead.
+	if (flat.length > 1_000_000) return stringify(value, 1);
+	const inner = (v: unknown) =>
+		compactJson(v, width - indent.length, indent, depth + 1).replace(
+			/\n/g,
+			`\n${indent}`
+		);
+	const [open, close, items] = Array.isArray(value)
+		? ['[', ']', value.map(inner)]
+		: [
+				'{',
+				'}',
+				Object.entries(value).map(
+					([k, v]) => `${JSON.stringify(k)}: ${inner(v)}`
+				)
+			];
+	return `${open}\n${items.map((i) => indent + i).join(',\n')}\n${close}`;
+}
+
+/** Returns the parsed value if `s` is a JSON object or array encoded as a string. */
+export const parseJsonString = memoLong((s: string): unknown => {
+	const t = s.trim();
+	if (t.length < 2) return undefined;
+	const first = t[0];
+	const last = t[t.length - 1];
+	if (!((first === '{' && last === '}') || (first === '[' && last === ']')))
+		return undefined;
+	try {
+		const v = JSON.parse(t);
+		return typeof v === 'object' && v !== null ? v : undefined;
+	} catch {
+		return undefined;
+	}
+});

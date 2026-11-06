@@ -1,0 +1,18 @@
+{
+	"$": {
+		"columns": [
+			"orderNumber",
+			"customer",
+			"status",
+			"items",
+			"amount",
+			"createdAt"
+		],
+		"pageSize": 15
+	},
+	"orderNumber": { "label": "Order" },
+	"items": { "label": "Qty" },
+	"amount": { "decimals": 0 },
+	"createdAt": { "label": "Placed", "format": "date" },
+	"status": { "tones": { "refunded": "warn", "delivered": "neutral" } }
+}

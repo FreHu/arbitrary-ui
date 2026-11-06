@@ -1,0 +1,278 @@
+# Customizing
+
+How to change what the preview shows and how it looks. Everything here lives in files beside the data (`orders.json` → `orders.hints.json`, `orders.css`, `orders.cs.labels.json`, `orders.schema.json`), so it travels with the data. In the web app, each has its own tab beside the Data tab.
+
+- [Hints](#hints)
+- [Currency conversion](#currency-conversion)
+- [JSON Schema](#json-schema)
+- [Comments in YAML](#comments-in-yaml)
+- [Labels in other languages](#labels-in-other-languages)
+- [The UI's language](#the-uis-language)
+- [Custom CSS](#custom-css)
+- [Colour scales](#colour-scales)
+- [Themes](#themes)
+
+## Hints
+
+The Hints tab takes a JSON object. Each key says which field it applies to; each value says how to render it. The editor checks and completes it as you type.
+
+```json
+{
+	"$": { "columns": ["orderNumber", "customer", "amount"], "pageSize": 15 },
+	"amount": { "format": "money", "currency": "EUR", "decimals": 0 },
+	"$.orders[].internalId": { "hidden": true },
+	"status": { "tones": { "on hold": "warn" } }
+}
+```
+
+### Keys
+
+| Key                                      | Matches                                                  |
+| ---------------------------------------- | -------------------------------------------------------- |
+| `amount`                                 | Any field named `amount`, at any depth                   |
+| `$.orders[].amount` or `orders.*.amount` | `amount` in every item of the root `orders` array        |
+| `orders[2].amount`                       | Only the third item                                      |
+| `$.labels["app.kubernetes.io/name"]`     | A key with dots or brackets in it, quoted as in JSONPath |
+| `$`                                      | The document root                                        |
+
+- When several keys match, they're merged: name keys first, then paths, the most specific path last.
+- Table column options go on the field name or on a `[]`/`*` path (`"orders[].amount"`).
+- Inside a table, keys with a specific index (`orders[2].amount`) are ignored. They apply only where items show as a list or as objects.
+
+### Options
+
+What a field is called and whether it shows:
+
+- `heading`, on `$` only: the document's title, in big letters above everything, and an exported page's title and file name. It doesn't touch a `title` field in the data, or the `title` option below.
+- `label`: the name shown instead of the key.
+- `description`: what the field means, on hover over its name.
+- `hidden`: don't show the field or column.
+- `collapsed`: start a section closed (`false` to start it open).
+- `title`: the field that names these objects in summaries, e.g. `"method"` for payments. Without it, a name-like field wins (`name`, `displayName`…), then a code (`orderNumber`, `sku`), then an id, then a category.
+
+How a value shows:
+
+- `format`: one of `text`, `plain`, `number`, `money`, `percent`, `bytes`, `duration`, `date`, `chip`, `bool`, `url`, `image`, `email`, `color`, `json`, `markdown`. Ignored when the value can't be shown that way.
+- `text`: a simple value as markdown would set it: `h1`–`h6`, `bold`, `italic`, `underline`, one or a list (`["h2", "bold"]`, one heading level at most). In an object, a heading takes the field's row without its name; in a table cell it only looks like one. Chips keep their own size.
+- `ellipsis`: where a table cell's value too wide for its column shows "…": `middle` keeps its end (`3f2a8c4e-…41ab07`, a path's file name), `end` keeps its start, `none` wraps the whole value. Unset, paths and IDs get `middle` and other text wraps.
+- `currency`: an ISO 4217 code for money, e.g. `"EUR"`.
+- `decimals`: fixed digits after the decimal point.
+- `dateFormat`: `auto`, `date`, `datetime`, `time`, `iso`, or `relative` ("3 days ago", the exact date on hover). Also per column from its right-click menu.
+- `values`: what a value reads as, e.g. `{ "P": "Paid" }`. The value itself shows on hover; `tones` and CSS keep using it.
+- `tones`: a chip's colour per value: `good`, `bad`, `warn`, `neutral`.
+
+Tables:
+
+- `columns`: the columns to show, in this order. A dotted path (`"customer.name"`) pulls a nested field up as a column, as **Add column** in the right-click menu does.
+- `order`: the columns to lead with; the others follow instead of hiding.
+- `pinned`: keep a column at an edge while the table scrolls sideways: `true` or `"left"` for the left, `"right"` for the right (a total, a status). Also from the column's menu.
+- `detail`: show a column in full on a line under each row instead of as a column (a description, a message). Search, sort and filters still use it.
+- `pageSize`: rows per page.
+- `aggregate`: a total in the footer row: `count`, `distinct`, `sum`, `avg`, `min`, `max`. Also from the column's menu.
+- `scale`: a colour scale behind a number column: `shade`, `bar`, `diverge`. See [Colour scales](#colour-scales).
+- `convert`: convert money to one currency. See [Currency conversion](#currency-conversion).
+
+Layout (`view`), which forces how a structure is laid out:
+
+- `auto`, `table`, `list`, `object`, `chips`, `json`
+- `pivot`: turns `{ a: {…}, b: {…} }` into one row per key with a column for each of `a`, `b`. It's automatic for translations keyed by language (missing keys highlighted) and configs keyed by environment (differences highlighted).
+- `diff`: compares two lists of rows, matched by a key column.
+- `graph`: draws a table's rows as links between two of its columns, named by `from` and `to` (e.g. `"origin"`, `"destination"`).
+- `playlist`: plays rows that each hold a sound one after another.
+
+Charts, on the root `$`:
+
+- `groupBy` with `chart` (`bars`, `line`, `pie`, `spread`), `measure` (the column to total or spread) and `split` (the column to stack by): `"$": { "groupBy": "carrier", "chart": "spread", "measure": "hours" }`.
+- `scatter`: `"$": { "scatter": { "x": "area", "y": "price", "color": "city" } }`.
+
+## Currency conversion
+
+A money column whose rows use different currencies can't be summed as is. `convert` adds a converted column next to it, e.g. **Amount (EUR)** (key `amount_EUR`), and leaves the original untouched.
+
+```json
+{
+	"amount": { "convert": { "to": "EUR", "rate": "exchangeRate" } },
+	"price": { "convert": { "to": "EUR", "rate": "czkPerEur", "divide": true } },
+	"total": { "convert": { "to": "EUR", "rates": { "CZK": 0.04, "USD": 0.92 } } }
+}
+```
+
+- `rate`: a field on each row. The amount is multiplied by it, or divided with `divide: true` (for "units per target" rates). The data can't tell the two apart, so the hint has to say.
+- `rates`: a fixed table keyed by the row's `currency` field: 1 unit of the key is that many units of `to`.
+- Rows already in `to` need no rate. Rows that can't be converted are left out of totals rather than added in the wrong unit.
+- The converted column is an ordinary column: total, sort, group, chart and export it. An `aggregate` on the source moves to it, since a total of mixed currencies means nothing.
+- When rows have a field named like `exchangeRate` or `fxRate`, the column's menu offers the same conversion without a hint.
+
+## JSON Schema
+
+A JSON Schema for the data is read as hints, under the Hints tab's own (which win where both say something):
+
+- `title` names a field or column; `description` explains it on hover.
+- `format` (`date-time`, `date`, `email`, `uri`) settles how values show.
+- A short `enum` of words shows as chips. Named values show their names (`oneOf: [{ "const": "P", "title": "Paid" }]`, or `enum` with `x-enumNames`).
+- A table's columns follow the order of its `properties`.
+- `$ref` within the schema, `allOf`, and nullable `anyOf` are followed.
+
+The schema comes from `orders.schema.json` beside `orders.json`, opened or dropped with it, or from the data's own `"$schema"` when that's a path within an opened folder. A `$schema` URL isn't fetched. The **Orders with schema** example shows a terse export made readable this way.
+
+## Comments in YAML
+
+A YAML file's comments explain its keys the way a schema's `description` does, on hover over the name.
+
+- A comment above a key, or after its value on the same line, belongs to that key.
+- A comment on a key inside list items explains that field in every item, so it shows on the table's column heading.
+- A comment set apart by a blank line (a file's header) belongs to no key.
+- In a comparison, comments that agree show once; ones that differ each show, named by their file.
+
+## Labels in other languages
+
+A labels file words the data in one language: `orders.cs.labels.json` beside `orders.json` (`pt-BR` and other regional tags work too). It's keyed like hints and holds a field's label, or its label and what its values read as:
+
+```json
+{
+	"amount": "Částka",
+	"status": {
+		"label": "Stav",
+		"values": { "paid": "zaplaceno", "cancelled": "zrušeno" }
+	}
+}
+```
+
+- The file in the reader's language applies over the hints: the language picked in the header, else the browser's, from region to language (`cs-CZ`, then `cs`).
+- Hints stay the same for every language.
+- The **Labels** tab edits the one in the reader's language, and starts one when there's none.
+
+## The UI's language
+
+- The header's first picker sets the UI's language. The one beside it sets how numbers and dates are written, following the language unless picked.
+- English, Czech, Slovak and Ukrainian are built in.
+- Another language comes from an `xx.ui.yaml` file (`de.ui.yaml`, `pt-BR.ui.yaml`) in an opened folder: a copy of [en.yaml](../packages/core/src/i18n/en.yaml), whose comments say where each message appears, with the messages translated. `xx.ui.json` with flat keys works too.
+- A message the file leaves out shows from the nearest language that has it: `de-AT`, then `de`, then English.
+- [The translator's guide](../packages/core/src/i18n/README.md) covers plurals, quoting and wording.
+
+## Custom CSS
+
+The CSS tab applies to the preview only: every rule is nested under `.au-root`. Use `&` for the root itself, e.g. `[data-theme="dark"] & .au-th { … }` for dark mode.
+
+```css
+.au-th {
+	text-transform: uppercase;
+	font-size: 11px;
+}
+.au-td[data-key='amount'] {
+	font-weight: 600;
+}
+.au-chip[data-value='cancelled'] {
+	text-decoration: line-through;
+}
+```
+
+| Hook                                                                                                                              | Element                                                                                               |
+| --------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `.au-heading`                                                                                                                     | The `heading` hint's title, above everything                                                          |
+| `.au-h1` … `.au-h6`, `.au-bold`, `.au-italic`, `.au-underline`                                                                    | A value set by the `text` hint                                                                        |
+| `.au-object`, `.au-fields`                                                                                                        | An object and its grid of simple fields                                                               |
+| `.au-field`, `.au-field-block`                                                                                                    | A field, and one whose value takes the whole row (code)                                               |
+| `.au-label`, `.au-value`                                                                                                          | A field's name and value (both carry `data-key`)                                                      |
+| `.au-section`, `.au-section-title`, `.au-section-body`                                                                            | A collapsible nested field (`data-key`), its title and content                                        |
+| `.au-list`, `.au-item`, `.au-boxed`                                                                                               | A list, its items (`data-index`), an item drawn as a card                                             |
+| `.au-table-block`, `.au-table-toolbar`, `.au-table-box`, `.au-table`                                                              | A table with its toolbar, the toolbar, its scrolling frame, the table itself                          |
+| `.au-th`, `.au-td`                                                                                                                | Header and body cells (`data-key` = column)                                                           |
+| `.au-th-num`, `.au-td-num`, `.au-td-line`, `.au-td-long`                                                                          | A number column's cells; short text on one line; long text                                            |
+| `.au-ellipsis`, `.au-ellipsis[data-overflowing]::after`                                                                           | A cell's value with an ellipsis when its column is too narrow (see `ellipsis`); its end after the "…" |
+| `.au-th-sort`, `.au-th-sort-icon`, `.au-th-filter`, `.au-th-filter-on`                                                            | A heading's sort button and arrows, its filter funnel                                                 |
+| `.au-resize`, `.au-resizing`, `.au-sized`                                                                                         | A heading's resize grip, the one being dragged; the cells of a column dragged to a width              |
+| `.au-expand`, `.au-expand-chevron`, `.au-long`                                                                                    | A cell's `{ … }` / `[ … ]`, reference or long text that opens below it                                |
+| `.au-row`                                                                                                                         | A table row (`data-row` = index or key)                                                               |
+| `.au-detail`, `.au-has-detail`                                                                                                    | The line under a row holding its detail columns, and a row that has one                               |
+| `.au-tfoot`, `.au-tf`                                                                                                             | Footer row and its cells (`data-key`, `data-aggregate`)                                               |
+| `.au-chip`, `.au-chip-good` / `-bad` / `-warn` / `-neutral` / `-hue`                                                              | Chips (`data-value` = text; `-hue` takes its colour from `--h`)                                       |
+| `.au-money`, `.au-number`, `.au-date`, `.au-plain`, `.au-percent`, `.au-bytes`, `.au-duration`                                    | Formatted values                                                                                      |
+| `.au-aligned`                                                                                                                     | A value whose digits line up down its column                                                          |
+| `.au-bool`, `.au-bool-yes`                                                                                                        | A true/false mark, and the true one                                                                   |
+| `.au-url`, `.au-email`, `.au-image`, `.au-image-link`, `.au-color`, `.au-text`, `.au-null`                                        | Other values (`.au-image-link`: an image online, shown as its link)                                   |
+| `.au-json`, `.au-json-string`, `.au-empty`                                                                                        | Raw JSON view, a JSON-in-a-string value, an empty list/object                                         |
+| `.au-aria`, `.au-aria-tree`, `.au-aria-node`, `.au-aria-line`, `.au-aria-role`, `.au-aria-name`, `.au-aria-attr`, `.au-aria-text` | An accessibility tree in a string: the value, its outline, each node and its parts                    |
+| `.au-markdown`                                                                                                                    | Markdown from the data, rendered (style its `h1`–`h6`, `p`, `ul`, `a`, `code`, `pre` inside)          |
+| `.au-audio`, `.au-sung`                                                                                                           | A sound's player, and the lyric line being sung under its waveform                                    |
+| `.au-sound-picture`, `.au-spectrogram`, `.au-visualizer`                                                                          | What plays under the waveform: the picker and the spectrogram or visualization (`data-visual`)        |
+| `.au-sung-full`                                                                                                                   | The lyrics sung over a full-screen picture                                                            |
+| `.au-lyrics`, `.au-lyric`, `.au-lyrics-side`                                                                                      | Synchronized lyrics, each line (`aria-current` on the one being sung), their own column               |
+| `.au-playlist`, `.au-tracks`, `.au-track`                                                                                         | A playlist, its list of songs, each song (`aria-current` on the one playing)                          |
+
+## Colour scales
+
+A number column's right-click menu has **Colour**:
+
+- **Shade**: light to dark, low to high.
+- **Bar**: a bar behind each value, from zero.
+- **± around 0**, when the column has values on both sides of zero: red below, blue above.
+
+The `scale` hint sets one up front: `"amount": { "scale": "shade" }`.
+
+For anything else, number cells carry two CSS custom properties:
+
+- `--value`: the raw number.
+- `--t`: where it sits in its column, from `0` (the lowest) to `1` (the highest), over all rows, not just the page shown.
+
+```css
+/* stronger green for larger amounts */
+.au-td[data-key='amount'] {
+	background: color-mix(in oklab, #16a34a calc(var(--t) * 45%), transparent);
+}
+/* red → yellow → green */
+.au-td[data-key='items'] {
+	background: hsl(calc(var(--t) * 120) 70% 50% / 0.3);
+}
+```
+
+`--t` compares raw numbers, so a column mixing currencies is scaled as if they were one unit.
+
+## Themes
+
+A theme restyles the preview, and its colours carry to the web app around it: header, sidebar and editor. Its variables on `&` (and `:root[data-theme='dark'] &`) apply to the whole page; its other rules reach the preview only. It applies after the default look and before a file's own CSS, so a file still has the last word. Each theme has a light and a dark version.
+
+- Built-in themes are the `*.theme.css` files in [packages/viewer/src/themes/](../packages/viewer/src/themes/).
+- Your own: put a `name.theme.css` in a folder opened from the sidebar, and it's listed under that folder's name. The page reads it again when you switch back to it.
+- The first comment names the theme in the picker; what follows a colon is its tooltip.
+
+A theme is the same kind of CSS as the CSS tab. Most of it is variables on `&`:
+
+| Variable                                     | Drives                                              |
+| -------------------------------------------- | --------------------------------------------------- |
+| `--color-neutral-50` … `--color-neutral-950` | The neutral scale: surfaces, borders, text          |
+| `--color-accent-50` … `--color-accent-950`   | The accent: links, selection, active controls       |
+| `--cat-1` … `--cat-8`, `--cat-other`         | Chart colours (`--cat-surface` is what they sit on) |
+| `--scale-pos`, `--scale-neg`                 | Colour scales: above and below zero                 |
+
+Dark mode reads further down the same two scales, so a scale set once serves both. For finer control, set a role on its own; each picks a step of a scale, a different one in dark mode:
+
+| Role                                                        | Light → dark              | Drives                              |
+| ----------------------------------------------------------- | ------------------------- | ----------------------------------- |
+| `--color-canvas`                                            | neutral 50→950            | Behind everything                   |
+| `--color-surface`                                           | white → 900               | Tables, cards, menus                |
+| `--color-subtle`, `--color-tint`                            | 50→900, 100→800           | Table heads; hover, chips, code     |
+| `--color-line-faint`, `--color-line`, `--color-line-strong` | 100→800, 200→700, 300→600 | Borders and rules                   |
+| `--color-ink`, `--color-ink-soft`                           | 900→100, 700→300          | Text                                |
+| `--color-muted`, `--color-faint`                            | 500→400, 400→600          | Secondary text; placeholders, icons |
+| `--color-accent`, `--color-accent-solid`                    | accent 700→400, 600→500   | Links; filled controls, focus       |
+| `--color-accent-soft`, `--color-accent-line`                | accent 50→950, 300→800    | Selected items, their border        |
+
+A role set in `&` applies to dark mode too; give it its dark value in the dark block.
+
+```css
+/* Ocean: deep blues. */
+& {
+	--color-accent-600: #0b5cad;
+	--color-surface: #f4f9ff;
+	background: var(--color-canvas);
+}
+:root[data-theme='dark'] & {
+	--color-surface: #0b1a2a;
+}
+.au-th {
+	letter-spacing: 0.04em;
+}
+```
+
+[paper.theme.css](../packages/viewer/src/themes/paper.theme.css) is a complete example.

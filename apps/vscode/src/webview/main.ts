@@ -1,0 +1,95 @@
+// The preview webview: shows what the host sends with the viewer, in VS Code's light or dark.
+import { parseHints, type Path } from '@arbitrary-ui/core/infer/hints';
+import type { TextRange } from '@arbitrary-ui/core/infer/locate';
+import { combineFiles } from '@arbitrary-ui/core/input/combine';
+import { mountViewer } from '@arbitrary-ui/viewer/mount.svelte.ts';
+import type { ViewerDoc } from '@arbitrary-ui/viewer/types';
+import type { PanelState, ToHost, ToWebview } from '../protocol';
+import { sourceAt } from './sources';
+import { sidecarHints } from './sidecars';
+import { builtInThemes } from '@arbitrary-ui/viewer/themes/index';
+import './webview.css';
+
+declare function acquireVsCodeApi(): {
+	postMessage(message: ToHost): void;
+	setState(state: PanelState): void;
+};
+
+const host = acquireVsCodeApi();
+
+/** VS Code marks its theme on the body: `vscode-light`, `vscode-dark`, `vscode-high-contrast`… */
+const mode = (): 'light' | 'dark' =>
+	document.body.classList.contains('vscode-light')
+	|| document.body.classList.contains('vscode-high-contrast-light')
+		? 'light'
+		: 'dark';
+
+let viewer: ReturnType<typeof mountViewer> | undefined;
+
+/** What an Alt+click selects: in the one file's text, or for a comparison, in one of its files. */
+let showInSource: (range: TextRange | undefined, path: Path) => void = () => {};
+
+new MutationObserver(() => viewer?.update({ mode: mode() })).observe(
+	document.body,
+	{ attributes: true, attributeFilter: ['class'] }
+);
+
+const settings = (language: string, theme: string) => ({
+	format: {
+		locale: navigator.language,
+		timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone
+	},
+	theme: builtInThemes.find((t) => t.id === `builtin:${theme}`)?.css ?? '',
+	language,
+	mode: mode()
+});
+
+function show(doc: ViewerDoc) {
+	if (viewer) viewer.update(doc);
+	else
+		viewer = mountViewer(document.getElementById('app')!, doc, {
+			showInSource: (range, path) => showInSource(range, path)
+		});
+}
+
+window.addEventListener('message', (e: MessageEvent<ToWebview>) => {
+	const m = e.data;
+	if (m.type === 'cursor') {
+		viewer?.revealAt(m.offset);
+		return;
+	}
+	host.setState(m.state);
+	if (m.type === 'doc') {
+		showInSource = (range) => {
+			if (range) host.postMessage({ type: 'showInSource', ...range });
+		};
+		show({
+			...settings(m.language, m.theme),
+			...sidecarHints(m),
+			text: m.text,
+			name: m.name,
+			css: m.css ?? ''
+		});
+	} else if (m.type === 'files') {
+		const combined = combineFiles(m.files);
+		if (combined.skipped.length)
+			host.postMessage({ type: 'skipped', files: combined.skipped });
+		showInSource = (_, path) => {
+			const hit = sourceAt(combined, m.files, path);
+			if (hit?.range)
+				host.postMessage({
+					type: 'showInSource',
+					file: hit.index,
+					...hit.range
+				});
+		};
+		show({
+			...settings(m.language, m.theme),
+			text: combined.text,
+			hints: combined.hints ? parseHints(combined.hints).hints : {},
+			css: ''
+		});
+	}
+});
+
+host.postMessage({ type: 'ready' });

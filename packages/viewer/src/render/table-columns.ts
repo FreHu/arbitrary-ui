@@ -1,0 +1,205 @@
+/*
+ * How a table's columns come together, step by step: the data's columns, pulled-up fields after
+ * their root column, converted money after its source, then what the hints and the reader show.
+ * Plain functions over plain values; TableView keeps one derived value per step, so each step
+ * reruns only when what it reads changes.
+ */
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import type { Hint } from '@arbitrary-ui/core/infer/hints';
+import { keyLabel } from '@arbitrary-ui/core/infer/keys';
+import { projectionRoot } from '@arbitrary-ui/core/infer/project';
+import {
+	isComparedColumn,
+	KEY_COLUMN,
+	NOTE_COLUMN,
+	type ColumnKey,
+	type PivotKind,
+	type Row
+} from '@arbitrary-ui/core/infer/shape';
+import type { Conversion } from '@arbitrary-ui/core/infer/convert';
+import { isEmpty } from '@arbitrary-ui/core/infer/guards';
+import {
+	formatValue,
+	languageLabel,
+	type DateFormat,
+	type FormatOptions
+} from '@arbitrary-ui/core/infer/values';
+
+/** Source columns with each projection right after its root column. */
+export function withProjections(
+	base: ColumnKey[],
+	projections: ColumnKey[]
+): ColumnKey[] {
+	return base
+		.filter((c) => !projections.includes(c))
+		.flatMap((c) => [
+			c,
+			...projections.filter((p) => projectionRoot(p, base) === c)
+		]);
+}
+
+/** Each converted column right after its source, also when the rows already carried it. */
+export function withConversions(
+	columns: ColumnKey[],
+	converted: ReadonlyMap<string, ColumnKey>
+): ColumnKey[] {
+	const keys = new Set(converted.values());
+	return columns
+		.filter((c) => !keys.has(c))
+		.flatMap((c) => {
+			const key = converted.get(c);
+			return key ? [c, key] : [c];
+		});
+}
+
+/**
+ * Columns whose values would come out partly as chips, partly as text: a `status` with an
+ * occasional long message. One look per column, so they show as text throughout.
+ */
+export function mixedChipColumns(
+	sample: Row[],
+	columns: ColumnKey[],
+	hintOf: (c: ColumnKey) => Hint | undefined,
+	format: FormatOptions
+): Set<string> {
+	const out = new Set<string>();
+	for (const c of columns) {
+		let chip = false;
+		let text = false;
+		for (const r of sample) {
+			const v = r.cells[c];
+			if (typeof v !== 'string' || v === '') continue;
+			const kind = formatValue(c, v, r.cells, format, hintOf(c)).kind;
+			if (kind === 'chip') chip = true;
+			else if (kind === 'text' || kind === 'multiline') text = true;
+			if (chip && text) {
+				out.add(c);
+				break;
+			}
+		}
+	}
+	return out;
+}
+
+/** What a column's hint becomes once the table's own knowledge is layered on. */
+export interface HintContext {
+	pivot: PivotKind | false | undefined;
+	format: FormatOptions;
+	/** Hints by path, before the table's own additions. */
+	base: (c: string) => Hint | undefined;
+	/** As `base`, for a column the hints name directly (a converted column's own hint). */
+	resolve: (c: ColumnKey) => Hint | undefined;
+	mixedChips: ReadonlySet<string>;
+	dateStyle: (c: string) => DateFormat | undefined;
+	/** Converted column → its source. */
+	convertedFrom: ReadonlyMap<string, string>;
+	conversions: ReadonlyMap<string, Conversion>;
+}
+
+export function columnHint(c: ColumnKey, o: HintContext): Hint | undefined {
+	const src = o.convertedFrom.get(c);
+	if (src) return convertedHint(c, src, o);
+	const base = o.base(c);
+	if (o.pivot && c === KEY_COLUMN)
+		return { format: 'plain', label: t('table.key'), ...base };
+	// Read under each row, so the languages compared keep the width.
+	if (c === NOTE_COLUMN)
+		return { format: 'text', label: t('table.note'), detail: true, ...base };
+	// Only translation columns are languages; elsewhere the column name is a name.
+	if (o.pivot === 'missing')
+		return { label: languageLabel(c, o.format.locale), ...base };
+	if (o.pivot) return { label: c, ...base };
+	// A column that would mix chips and text reads as text throughout.
+	const hinted =
+		!base?.format && o.mixedChips.has(c)
+			? { ...base, format: 'text' as const }
+			: base;
+	const style = o.dateStyle(c);
+	return style ? { ...hinted, dateFormat: style } : hinted;
+}
+
+/** A converted column reads as money in the target currency, named after its source. */
+function convertedHint(c: ColumnKey, src: string, o: HintContext): Hint {
+	const to = o.conversions.get(src)?.to?.toUpperCase();
+	const srcHint = o.base(src);
+	const own = o.resolve(c);
+	const column = keyLabel(src, o.format, srcHint?.label);
+	return {
+		...own,
+		label: to
+			? t('table.convertedColumn', { column, currency: to })
+			: t('table.convertedColumnNoCurrency', { column }),
+		format: 'money',
+		currency: to,
+		decimals: srcHint?.decimals,
+		// A total belongs on the converted column; on the mixed source it means nothing.
+		aggregate: own?.aggregate ?? srcHint?.aggregate
+	};
+}
+
+/**
+ * The columns a `columns` hint allows, in its order (the key column first; a converted column
+ * after its source even when the hint lists only the source), or all of them.
+ */
+export function hintedOrder(
+	all: ColumnKey[],
+	hinted: ColumnKey[] | undefined,
+	converted: ReadonlyMap<string, ColumnKey>,
+	/** Columns to lead with, the rest following rather than hidden. */
+	order?: ColumnKey[]
+): ColumnKey[] {
+	if (!hinted && order?.length) {
+		const first = order.filter((c) => all.includes(c) && c !== KEY_COLUMN);
+		return [
+			...all.filter((c) => c === KEY_COLUMN),
+			...first,
+			...all.filter((c) => c !== KEY_COLUMN && !first.includes(c))
+		];
+	}
+	if (!hinted) return all;
+	return [
+		...all.filter((c) => c === KEY_COLUMN),
+		...hinted
+			.filter((c) => all.includes(c))
+			.flatMap((c) => {
+				const key = converted.get(c);
+				return key && !hinted.includes(key) ? [c, key] : [c];
+			})
+	];
+}
+
+export type PinSide = 'left' | 'right';
+
+/**
+ * Columns pinned left lead and those pinned right trail, each in their own order, so they can
+ * stick to their edge together.
+ */
+export function pinnedToEdges(
+	columns: ColumnKey[],
+	sideOf: (c: ColumnKey) => PinSide | undefined
+): ColumnKey[] {
+	return [
+		...columns.filter((c) => sideOf(c) === 'left'),
+		...columns.filter((c) => !sideOf(c)),
+		...columns.filter((c) => sideOf(c) === 'right')
+	];
+}
+
+/** Below this many rows, a column is rare by chance, not by nature. */
+const RARE_MIN_ROWS = 50;
+/** Filled in fewer than this share of the rows. */
+const RARE_SHARE = 0.05;
+
+/**
+ * Columns only a few rows fill, as `cpu` or `bin` in a package lock: hidden to start with,
+ * so the columns most rows have fit; the column menu still lists them.
+ */
+export function rareColumns(rows: Row[], columns: ColumnKey[]): ColumnKey[] {
+	if (rows.length < RARE_MIN_ROWS) return [];
+	return columns.filter(
+		(c) =>
+			isComparedColumn(c)
+			&& rows.filter((r) => !isEmpty(r.cells[c])).length
+				< rows.length * RARE_SHARE
+	);
+}

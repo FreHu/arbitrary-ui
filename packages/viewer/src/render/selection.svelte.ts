@@ -1,0 +1,174 @@
+import { tick } from 'svelte';
+import { SvelteSet } from 'svelte/reactivity';
+import type { Row, RowKey } from '@arbitrary-ui/core/infer/shape';
+import { toggleIn, type JumpKey } from './table-view';
+
+/** What a table hands its selection: its rows and paging, and the element holding the rows. */
+export interface SelectionHost {
+	/** Rows in screen order over all pages; in a pivot tree, the visible leaves. */
+	rows: () => Row[];
+	/** A row's line among all pages' lines, for paging to it. */
+	lineOf: (key: RowKey) => number | undefined;
+	pageSize: () => number;
+	goToPage: (page: number) => void;
+	box: () => HTMLElement | undefined;
+}
+
+/** Each row's position on screen; rebuilt when the rows change, never changed in place. */
+const positions = (rows: Row[]) => new Map(rows.map((r, i) => [r.key, i]));
+
+/*
+ * Selection mode: a checkbox column, an active row the keyboard moves (across pages), and a bar
+ * that acts on the selection. Keys are row keys, so a selection survives sorting and search;
+ * rows no longer present simply drop out.
+ */
+export class RowSelection {
+	on = $state(false);
+	readonly selected = new SvelteSet<RowKey>();
+	active = $state<RowKey>();
+	#anchor: RowKey | undefined;
+	#host: SelectionHost;
+
+	readonly #index = $derived(positions(this.#rowsNow()));
+	/** The selected rows, in screen order. */
+	readonly rows = $derived(
+		this.#rowsNow().filter((r) => this.selected.has(r.key))
+	);
+	/** The active row, if it is still shown. */
+	readonly activeRow = $derived(
+		this.active === undefined
+			? undefined
+			: this.#rowsNow()[this.#index.get(this.active) ?? -1]
+	);
+
+	constructor(host: SelectionHost) {
+		this.#host = host;
+	}
+
+	#rowsNow() {
+		return this.#host.rows();
+	}
+
+	setOn(on: boolean) {
+		this.on = on;
+		if (!on) {
+			this.selected.clear();
+			this.active = this.#anchor = undefined;
+		} else tick().then(() => this.focus());
+	}
+
+	/** Back to the rows, so the keys reach them. */
+	focus() {
+		this.#host.box()?.focus({ preventScroll: true });
+	}
+
+	selectAll() {
+		for (const r of this.#rowsNow()) this.selected.add(r.key);
+	}
+
+	/** Selects from..to (by screen order), replacing what was selected. */
+	#selectRange(from: RowKey, to: RowKey) {
+		const a = this.#index.get(from) ?? 0;
+		const b = this.#index.get(to) ?? 0;
+		this.selected.clear();
+		for (const r of this.#rowsNow().slice(Math.min(a, b), Math.max(a, b) + 1))
+			this.selected.add(r.key);
+	}
+
+	#toggle(key: RowKey) {
+		toggleIn(this.selected, key);
+		this.#anchor = key;
+	}
+
+	#activeIndex() {
+		return this.active === undefined
+			? -1
+			: (this.#index.get(this.active) ?? -1);
+	}
+
+	/** Makes row `i` active: pages to it, scrolls it into view, extends the range on shift. */
+	#moveTo(i: number, extend: boolean) {
+		const rows = this.#rowsNow();
+		const r = rows[Math.max(0, Math.min(rows.length - 1, i))];
+		if (!r) return;
+		this.active = r.key;
+		if (extend) this.#selectRange(this.#anchor ?? r.key, r.key);
+		else this.#anchor = r.key;
+		this.#host.goToPage(
+			Math.floor((this.#host.lineOf(r.key) ?? 0) / this.#host.pageSize())
+		);
+		tick().then(() =>
+			this.#host
+				.box()
+				?.querySelector(`tr[data-row="${CSS.escape(String(r.key))}"]`)
+				?.scrollIntoView({ block: 'nearest' })
+		);
+	}
+
+	/** A page or to an end, from the active row: the keys, and the pager's buttons. */
+	jump(key: JumpKey, extend = false) {
+		const i = this.#activeIndex();
+		const size = this.#host.pageSize();
+		if (key === 'Home') this.#moveTo(0, extend);
+		else if (key === 'End') this.#moveTo(this.#rowsNow().length - 1, extend);
+		else this.#moveTo(key === 'PageDown' ? i + size : i - size, extend);
+	}
+
+	/** A click on a row's cells; links, buttons and inputs in it do their own thing. */
+	clickRow(e: MouseEvent, row: Row) {
+		if (!this.on) return;
+		if ((e.target as Element).closest('a, button, input, select')) return;
+		this.#pick(e, row);
+		this.focus();
+	}
+
+	clickCheckbox(e: MouseEvent, row: Row) {
+		if (e.shiftKey && this.#anchor !== undefined) e.preventDefault();
+		this.#pick(e, row);
+	}
+
+	/** Toggles the row, or with shift selects from the anchor to it. */
+	#pick(e: MouseEvent, row: Row) {
+		this.active = row.key;
+		if (e.shiftKey && this.#anchor !== undefined)
+			this.#selectRange(this.#anchor, row.key);
+		else this.#toggle(row.key);
+	}
+
+	/**
+	 * Moving and selecting by key: arrows, page keys, Space, Ctrl+A, Escape. Whether it handled
+	 * the key; the table's own keys (opening a cell, copying, searching) are the caller's.
+	 */
+	handleKey(e: KeyboardEvent): boolean {
+		// On a focused button inside a cell, Space presses the button.
+		const onControl = e.target !== this.#host.box();
+		const i = this.#activeIndex();
+		switch (e.key) {
+			case 'ArrowDown':
+				this.#moveTo(i + 1, e.shiftKey);
+				return true;
+			case 'ArrowUp':
+				this.#moveTo(i < 0 ? 0 : i - 1, e.shiftKey);
+				return true;
+			case 'PageDown':
+			case 'PageUp':
+			case 'Home':
+			case 'End':
+				this.jump(e.key, e.shiftKey);
+				return true;
+			case ' ':
+				if (onControl || !this.activeRow) return false;
+				this.#toggle(this.activeRow.key);
+				return true;
+			case 'Escape':
+				if (this.selected.size) this.selected.clear();
+				else this.setOn(false);
+				return true;
+			case 'a':
+				if (!(e.ctrlKey || e.metaKey)) return false;
+				this.selectAll();
+				return true;
+		}
+		return false;
+	}
+}

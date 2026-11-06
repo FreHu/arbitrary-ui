@@ -1,0 +1,389 @@
+<script lang="ts">
+	import IconChevronRight from '~icons/lucide/chevron-right';
+	import IconHash from '~icons/lucide/hash';
+	import {
+		headingLevel,
+		type Hint,
+		type Path
+	} from '@arbitrary-ui/core/infer/hints';
+	import { detectCode } from '@arbitrary-ui/core/infer/code';
+	import { keyLabel, keyWords } from '@arbitrary-ui/core/infer/keys';
+	import { audioOf } from '@arbitrary-ui/core/infer/audio';
+	import {
+		fieldsSummary,
+		isPrimitive,
+		shapeFor,
+		summarize,
+		unwrap
+	} from '@arbitrary-ui/core/infer/shape';
+	import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
+	import { keyTooltip, nestedJson } from '@arbitrary-ui/core/infer/values';
+	import { isLrc } from '@arbitrary-ui/core/infer/lrc';
+	import { untrack } from 'svelte';
+	import { hintAt, pathAttr, revealBelow, settings } from './context';
+	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import JsonDocument from './JsonDocument.svelte';
+	import Value from './Value.svelte';
+	import { providePlayback, stageDepth } from './playback.svelte';
+
+	let {
+		value,
+		path = [],
+		depth = 0
+	}: { value: Record<string, unknown>; path?: Path; depth?: number } = $props();
+
+	const s = settings();
+	// A sound and its lyrics side by side in this object share where the sound is.
+	providePlayback();
+	const stageAt = stageDepth();
+
+	/** Fields that render on one line go in the grid; structures get their own section. */
+	function isInline(v: unknown, key: string, hint: Hint | undefined): boolean {
+		if (
+			typeof v === 'string'
+			&& nestedJson(v) !== undefined
+			&& hint?.format !== 'text'
+		)
+			return false;
+		if (isPrimitive(v)) return true;
+		const shape = shapeFor(v, key, hint?.view);
+		return ['empty', 'chips', 'numbers', 'tuples', 'ref', 'money'].includes(
+			shape.kind
+		);
+	}
+
+	const isCode = (v: unknown) => typeof v === 'string' && !!detectCode(v);
+	/**
+	 * A sound in the document's top level, or a playlist's track, plays across the page (see Primitive's `stage`),
+	 * naming itself: the row is all its own, its label left to screen readers.
+	 */
+	const isStageSound = (key: string, v: unknown) =>
+		path.length === stageAt
+		&& typeof v === 'string'
+		&& !!audioOf(v, keyWords(key), value);
+
+	/** On hover over a field's name: what it means, when hints or a schema say, then its key. */
+	const tooltip = (f: Field, key: string | undefined) =>
+		[f.hint?.description, key].filter(Boolean).join('\n') || undefined;
+
+	interface Field {
+		/** This object's own key for the field; identifies it here. */
+		id: string;
+		/** The key of what renders: the last one when single-key levels were folded. */
+		key: string;
+		value: unknown;
+		hint: Hint | undefined;
+		label: string;
+		/** Folded levels, outermost first: `Analytics › Actions › On view`. */
+		labels: string[];
+		path: Path;
+	}
+
+	/**
+	 * An object whose only field is another object adds a level and nothing else, so its section
+	 * merges into the child's: one heading `Analytics › Actions › On view` instead of three.
+	 */
+	function fold(f: Field): Field {
+		for (;;) {
+			const v = unwrap(f.value);
+			if (
+				!isPlainObject(v)
+				|| shapeFor(v, f.key, f.hint?.view).kind !== 'object'
+			)
+				return f;
+			const keys = Object.keys(v);
+			if (keys.length !== 1) return f;
+			const [k] = keys;
+			const childPath = [...f.path, k];
+			const hint = hintAt(s, childPath);
+			if (hint?.hidden || isInline(v[k], k, hint)) return f;
+			const label = keyLabel(k, s.format, hint?.label);
+			f = {
+				...f,
+				key: k,
+				value: v[k],
+				hint,
+				label,
+				labels: [...f.labels, label],
+				path: childPath
+			};
+		}
+	}
+
+	const STEP = 200;
+	let limit = $state(STEP);
+	const fields = $derived.by(() => {
+		const out: Field[] = [];
+		for (const [k, v] of Object.entries(value)) {
+			const hint = hintAt(s, [...path, k]);
+			if (hint?.hidden) continue;
+			// A .NET `$id` only exists for `$ref`s to find; links name it as `#1`.
+			if (k === '$id' && s.ids.has(String(v))) continue;
+			const label = keyLabel(k, s.format, hint?.label);
+			out.push({
+				id: k,
+				key: k,
+				value: v,
+				hint,
+				label,
+				labels: [label],
+				path: [...path, k]
+			});
+		}
+		return out;
+	});
+	const shown = $derived(fields.slice(0, limit));
+	const inlineAll = $derived(
+		shown.filter((f) => isInline(f.value, f.key, f.hint))
+	);
+	/**
+	 * Synchronized lyrics beside a page-wide sound: a column of their own, right of the fields
+	 * where the object is wide enough, else under them.
+	 */
+	const sideLyrics = $derived(
+		inlineAll.some((f) => isStageSound(f.key, f.value))
+			? inlineAll.find((f) => typeof f.value === 'string' && isLrc(f.value))
+			: undefined
+	);
+	const inline = $derived(inlineAll.filter((f) => f !== sideLyrics));
+	const nested = $derived(
+		shown.filter((f) => !isInline(f.value, f.key, f.hint)).map(fold)
+	);
+
+	/**
+	 * An object that is one section and nothing else opens it: there's nothing else to read
+	 * here, so a closed one would cost a click for no choice. Each level decides for itself,
+	 * so a chain of them opens down to where there's a choice; the cap keeps hostile nesting cheap.
+	 */
+	const onlySection = $derived(
+		fields.length === 1 && nested.length === 1 && depth < 40
+	);
+
+	/** Collapsed sections render nothing, so deep or huge data costs only what is open. */
+	const toggled = $state<Record<string, boolean>>({});
+	const isOpen = (f: Field) =>
+		toggled[f.id]
+		?? (f.hint?.collapsed === undefined
+			? depth < 2 || onlySection
+			: !f.hint.collapsed);
+
+	// A path to reveal through one of these fields: show it, and open its section.
+	$effect(() => {
+		const rest = revealBelow(s.reveal, path);
+		if (!rest?.length) return;
+		untrack(() => {
+			const i = fields.findIndex((f) => f.id === String(rest[0]));
+			if (i < 0) return;
+			if (i >= limit) limit = Math.ceil((i + 1) / STEP) * STEP;
+			const f = fields[i];
+			if (!isInline(f.value, f.key, f.hint)) toggled[f.id] = true;
+		});
+	});
+
+	/** Sections whose list shows each item's position, turned on from the section's header. */
+	const indexed = $state<Record<string, boolean>>({});
+	/** A list whose items' positions can mean something: several of them, not plain text (bullets). */
+	function numberable(f: Field): boolean {
+		const v = unwrap(f.value);
+		return (
+			Array.isArray(v)
+			&& v.length > 1
+			&& !v.every((item) => typeof item === 'string')
+			&& shapeFor(v, f.key, f.hint?.view).kind === 'list'
+		);
+	}
+</script>
+
+<!-- A container, so the label column folds by the space this object gets, not the screen. -->
+<div class="au-object">
+	{#if sideLyrics}
+		<div class="au-beside-lyrics">
+			{@render fieldList()}
+			<section
+				class="au-lyrics-side"
+				data-key={sideLyrics.key}
+				data-path={pathAttr(s, [...path, sideLyrics.key])}
+			>
+				<h3
+					class="au-label"
+					title={tooltip(
+						sideLyrics,
+						keyTooltip(sideLyrics.key, sideLyrics.label)
+					)}
+				>
+					{sideLyrics.label}
+				</h3>
+				<Value
+					value={sideLyrics.value}
+					key={sideLyrics.key}
+					parent={value}
+					path={[...path, sideLyrics.key]}
+					hint={sideLyrics.hint}
+					{depth}
+				/>
+			</section>
+		</div>
+	{:else}
+		{@render fieldList()}
+	{/if}
+
+	{#snippet fieldList()}
+		{#if inline.length}
+			<!--
+				A list, label | value, one field per line; the label column as wide as the longest label
+				needs, up to a limit (subgrid keeps it aligned). In a narrow space, label above value.
+			-->
+			<dl class="au-fields">
+				{#each inline as f (f.key)}
+					{@const stage = isStageSound(f.key, f.value)}
+					{@const heading = !!headingLevel(f.hint)}
+					<!-- A value the `text` hint makes a heading is its own label: it takes the row. -->
+					<div
+						class="au-field"
+						class:au-field-block={isCode(f.value) || stage || heading}
+						data-key={f.key}
+						data-path={pathAttr(s, [...path, f.key])}
+					>
+						<dt
+							class={['au-label', (stage || heading) && 'sr-only']}
+							data-key={f.key}
+							title={tooltip(f, keyTooltip(f.key, f.label))}
+						>
+							{f.label}
+						</dt>
+						<dd
+							class="au-value"
+							data-key={f.key}
+						>
+							<Value
+								value={f.value}
+								key={f.key}
+								parent={value}
+								path={[...path, f.key]}
+								hint={f.hint}
+								{depth}
+							/>
+						</dd>
+					</div>
+				{/each}
+			</dl>
+		{/if}
+	{/snippet}
+
+	{#each nested as f (f.id)}
+		<details
+			open={isOpen(f)}
+			ontoggle={(e) => (toggled[f.id] = e.currentTarget.open)}
+			data-key={f.id}
+			data-path={pathAttr(s, f.path)}
+			class="au-section {depth > 0
+				? ''
+				: 'rounded-lg border border-line bg-surface/60'}"
+		>
+			<!-- A document's own sections are cards; deeper ones hang off a guide line, no box. -->
+			<summary
+				class="au-section-title flex cursor-pointer items-baseline gap-2 text-sm font-semibold text-ink-soft select-none {depth
+				> 0
+					? 'py-0.5'
+					: 'px-3 py-2'}"
+			>
+				<!-- Turned by its own section only: `group-open` would follow any open section around it. -->
+				<IconChevronRight
+					class="size-3.5 shrink-0 self-center text-muted transition-transform [details[open]>summary>&]:rotate-90"
+					aria-hidden="true"
+				/>
+				<span
+					title={tooltip(
+						f,
+						f.labels.length > 1
+							? f.path.slice(path.length).join('.')
+							: keyTooltip(f.key, f.label)
+					)}
+				>
+					{#each f.labels as l, i (i)}{#if i}<span
+								class="mx-1.5 font-normal text-muted"
+							>
+								›
+							</span>{/if}{l}{/each}
+				</span>
+				<!-- An open section shows its content; the summary only helps while it's collapsed. -->
+				{#if !isOpen(f)}
+					{@const summary = summarize(f.value, f.hint?.title)}
+					{#if summary !== '{…}'}
+						<!-- Keys with their values read as the object they are: `{type: string}`. -->
+						<span class="text-xs font-normal text-muted">
+							{summary === fieldsSummary(unwrap(f.value), f.hint?.title)
+								? `{${summary}}`
+								: summary}
+						</span>
+					{/if}
+				{:else if numberable(f)}
+					<!-- In the summary but its own button: preventDefault keeps the section from folding. -->
+					<button
+						class="ml-auto grid size-6 place-items-center self-center rounded text-muted hover:bg-tint hover:text-ink-soft {indexed[
+							f.id
+						]
+							? 'bg-tint text-ink-soft'
+							: ''}"
+						aria-pressed={!!indexed[f.id]}
+						aria-label={t('value.showPositions')}
+						title={indexed[f.id]
+							? t('value.hidePositions')
+							: t('value.showPositionsTitle')}
+						onclick={(e) => {
+							e.preventDefault();
+							indexed[f.id] = !indexed[f.id];
+						}}
+					>
+						<IconHash
+							class="size-3.5"
+							aria-hidden="true"
+						/>
+					</button>
+				{/if}
+			</summary>
+			{#if isOpen(f)}
+				<div
+					class="au-section-body min-w-0 {depth > 0
+						? 'mt-1 ml-1.5 border-l border-line py-1 pl-4'
+						: 'border-t border-line-faint px-3 py-3'}"
+				>
+					{#if unwrap(f.value) !== f.value}
+						<!-- JSON in a string: a document of its own. -->
+						<JsonDocument
+							value={unwrap(f.value)}
+							key={f.key}
+							path={f.path}
+							hint={f.hint}
+							depth={depth + 1}
+							indexes={!!indexed[f.id]}
+						/>
+					{:else}
+						<Value
+							value={f.value}
+							key={f.key}
+							parent={value}
+							path={f.path}
+							hint={f.hint}
+							depth={depth + 1}
+							indexes={!!indexed[f.id]}
+						/>
+					{/if}
+				</div>
+			{/if}
+		</details>
+	{/each}
+
+	{#if fields.length > limit}
+		<button
+			class="self-start text-sm text-accent hover:underline"
+			onclick={() => (limit += STEP)}
+		>
+			{t('value.showMoreFields', {
+				shown: String(Math.min(STEP, fields.length - limit)),
+				count: fields.length - limit,
+				n: String(fields.length - limit)
+			})}
+		</button>
+	{/if}
+</div>

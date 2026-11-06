@@ -1,0 +1,149 @@
+import { describe, expect, it } from 'vitest';
+import type { Hint } from '@arbitrary-ui/core/infer/hints';
+import { KEY_COLUMN, columnKey } from '@arbitrary-ui/core/infer/shape';
+import { cols, rowsOf } from '@arbitrary-ui/core/infer/testing';
+import {
+	columnHint,
+	hintedOrder,
+	mixedChipColumns,
+	pinnedToEdges,
+	rareColumns,
+	withConversions,
+	withProjections,
+	type HintContext,
+	type PinSide
+} from './table-columns';
+
+describe('rare columns', () => {
+	it('a column few rows fill starts hidden; in a short table nothing is rare', () => {
+		const rows = rowsOf(
+			Array.from({ length: 60 }, (_, i) => ({
+				version: '1.0.0',
+				...(i < 2 && { cpu: 'x64' })
+			}))
+		);
+		const columns = cols('version', 'cpu');
+		expect(rareColumns(rows, columns)).toEqual(['cpu']);
+		expect(rareColumns(rows.slice(0, 20), columns)).toEqual([]);
+	});
+});
+
+const context = (o: Partial<HintContext> = {}): HintContext => ({
+	pivot: undefined,
+	format: { locale: 'en-US' },
+	base: () => undefined,
+	resolve: () => undefined,
+	mixedChips: new Set(),
+	dateStyle: () => undefined,
+	convertedFrom: new Map(),
+	conversions: new Map(),
+	...o
+});
+
+describe('column order', () => {
+	it('pulled-up fields follow their root column', () => {
+		expect(
+			withProjections(
+				cols('id', 'customer', 'total'),
+				cols('customer.name', 'lines[]:count')
+			)
+		).toEqual(cols('id', 'customer', 'customer.name', 'total'));
+	});
+
+	it('a converted column follows its source, also when the rows carried it already', () => {
+		const converted = new Map([['amount', columnKey('amount_EUR')]]);
+		expect(
+			withConversions(cols('amount', 'amount_EUR', 'currency'), converted)
+		).toEqual(cols('amount', 'amount_EUR', 'currency'));
+		expect(withConversions(cols('amount', 'currency'), converted)).toEqual(
+			cols('amount', 'amount_EUR', 'currency')
+		);
+	});
+
+	it('a columns hint orders and limits them, key column first, conversions kept', () => {
+		const all = [KEY_COLUMN, ...cols('a', 'b', 'amount', 'amount_EUR')];
+		const converted = new Map([['amount', columnKey('amount_EUR')]]);
+		expect(hintedOrder(all, cols('amount', 'a', 'nope'), converted)).toEqual([
+			KEY_COLUMN,
+			...cols('amount', 'amount_EUR', 'a')
+		]);
+		expect(hintedOrder(all, undefined, converted)).toBe(all);
+	});
+
+	it('columns pinned left lead and those pinned right trail, in their own order', () => {
+		const sides = new Map<string, PinSide>([
+			['d', 'right'],
+			['c', 'left'],
+			['a', 'left'],
+			['b', 'right']
+		]);
+		expect(
+			pinnedToEdges(cols('a', 'b', 'c', 'd', 'e'), (c) => sides.get(c))
+		).toEqual(cols('a', 'c', 'e', 'b', 'd'));
+	});
+});
+
+describe('mixed chips', () => {
+	it('a status with the occasional long message reads as text throughout', () => {
+		const rows = rowsOf([
+			{ status: 'paid', note: 'ok' },
+			{
+				status: 'failed: the card was declined by the issuing bank, try another'
+			}
+		]);
+		expect(
+			mixedChipColumns(rows, cols('status', 'note'), () => undefined, {})
+		).toEqual(new Set(['status']));
+	});
+});
+
+describe('column hints', () => {
+	const base: Record<string, Hint> = { status: { label: 'State' } };
+
+	it('a mixed chip column gets the text format unless a hint picked one; date styles apply', () => {
+		const o = context({
+			base: (c) => base[c],
+			mixedChips: new Set(['status', 'created']),
+			dateStyle: (c) => (c === 'created' ? 'relative' : undefined)
+		});
+		expect(columnHint(columnKey('status'), o)).toEqual({
+			label: 'State',
+			format: 'text'
+		});
+		expect(columnHint(columnKey('created'), o)).toEqual({
+			format: 'text',
+			dateFormat: 'relative'
+		});
+	});
+
+	it('in a pivot the key column is plain, translations are languages, other columns names', () => {
+		expect(columnHint(KEY_COLUMN, context({ pivot: 'missing' }))).toEqual({
+			format: 'plain',
+			label: 'Key'
+		});
+		expect(columnHint(columnKey('fr'), context({ pivot: 'missing' }))).toEqual({
+			label: 'French (fr)'
+		});
+		expect(
+			columnHint(columnKey('prod'), context({ pivot: 'differs' }))
+		).toEqual({
+			label: 'prod'
+		});
+	});
+
+	it('a converted column is money in the target currency, named after its source', () => {
+		const o = context({
+			base: (c) =>
+				c === 'amount' ? { decimals: 0, aggregate: 'sum' } : undefined,
+			convertedFrom: new Map([['amount_EUR', 'amount']]),
+			conversions: new Map([['amount', { to: 'eur', rate: 'fx' }]])
+		});
+		expect(columnHint(columnKey('amount_EUR'), o)).toEqual({
+			label: 'Amount (EUR)',
+			format: 'money',
+			currency: 'EUR',
+			decimals: 0,
+			aggregate: 'sum'
+		});
+	});
+});

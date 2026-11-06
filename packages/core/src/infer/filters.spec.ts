@@ -1,0 +1,200 @@
+import { describe, expect, it } from 'vitest';
+import {
+	applyFilters,
+	columnValueKeys,
+	describeFilter,
+	valueCounts,
+	toggleValues,
+	selectShown,
+	splitTerms,
+	isMostlyUnique,
+	type ColumnFilter
+} from './filters';
+import { useLanguage } from '../i18n/language.svelte';
+import { keysOf as keys, raws, rowsOf } from './testing';
+import type { RawText } from './table';
+
+const rows = rowsOf([
+	{ city: 'Prague', amount: 120, at: '2026-03-01T10:00:00Z' },
+	{ city: 'Brno', amount: 80, at: '2026-03-15T23:30:00Z' },
+	{ city: 'Prague', amount: 15, at: '2026-04-02T08:00:00Z' },
+	{ city: null, amount: null, at: null }
+]);
+
+describe('column filters', () => {
+	it('a checklist keeps the ticked values; empty cells are a value of their own', () => {
+		const f = new Map([
+			['city', { kind: 'values' as const, keep: new Set(raws('Prague', '')) }]
+		]);
+		expect(keys(applyFilters(rows, f))).toEqual([0, 2, 3]);
+	});
+	it('a range keeps numbers inside it and drops empties', () => {
+		const f = new Map([['amount', { kind: 'range' as const, min: 50 }]]);
+		expect(keys(applyFilters(rows, f))).toEqual([0, 1]);
+	});
+	it('a date range compares calendar days in the display time zone', () => {
+		const f = new Map([['at', { kind: 'dates' as const, from: '2026-03-16' }]]);
+		expect(keys(applyFilters(rows, f, 'UTC'))).toEqual([2]);
+		// 23:30 UTC on 15 March is the 16th in Prague.
+		expect(keys(applyFilters(rows, f, 'Europe/Prague'))).toEqual([1, 2]);
+	});
+	it('every filtered column must match', () => {
+		const f = new Map<string, ColumnFilter>([
+			['city', { kind: 'values', keep: new Set(raws('Prague')) }],
+			['amount', { kind: 'range', max: 100 }]
+		]);
+		expect(keys(applyFilters(rows, f))).toEqual([2]);
+	});
+	it('an empty checklist filters nothing: it is a step towards ticking some', () => {
+		const f = new Map([
+			['city', { kind: 'values' as const, keep: new Set<RawText>() }]
+		]);
+		expect(keys(applyFilters(rows, f))).toEqual([0, 1, 2, 3]);
+	});
+	it('unticking from no filter keeps the rest; ticking all again removes it', () => {
+		const all = raws('a', 'b', 'c');
+		const f = toggleValues(undefined, all, raws('b'), false);
+		expect(f).toEqual({ kind: 'values', keep: new Set(raws('a', 'c')) });
+		expect(toggleValues(f, all, raws('b'), true)).toBeUndefined();
+	});
+	it('select shown keeps only the search results, or adds them to a filter', () => {
+		const all = raws('ann m', 'ann k', 'bob', 'eva');
+		const found = selectShown(undefined, all, raws('ann m', 'ann k'));
+		expect(found).toEqual({
+			kind: 'values',
+			keep: new Set(raws('ann m', 'ann k'))
+		});
+		expect(selectShown(found, all, raws('bob'))).toEqual({
+			kind: 'values',
+			keep: new Set(raws('ann m', 'ann k', 'bob'))
+		});
+		expect(selectShown(undefined, all, all)).toBeUndefined();
+	});
+	it('an ID column finds terms or duplicates', () => {
+		const ids = rowsOf(
+			[1001, 1002, 1003, 1002, 20010, null].map((id) => ({ id }))
+		);
+		const find = (f: ColumnFilter) =>
+			keys(applyFilters(ids, new Map([['id', f]])));
+		expect(
+			find({ kind: 'match', terms: splitTerms('1003,\n20010'), exact: true })
+		).toEqual([2, 4]);
+		expect(find({ kind: 'match', terms: ['100'], exact: false })).toEqual([
+			0, 1, 2, 3
+		]);
+		expect(find({ kind: 'duplicates' })).toEqual([1, 3]);
+		expect(isMostlyUnique(100_000, 100_000)).toBe(true);
+		expect(isMostlyUnique(8, 2000)).toBe(false);
+	});
+	it('counts values, most common first', () => {
+		expect(valueCounts(rows, 'city').map((v) => [v.key, v.count])).toEqual([
+			['Prague', 2],
+			['', 1],
+			['Brno', 1]
+		]);
+	});
+	it('lists and objects count by what their cell shows, and filter by it', () => {
+		const orders = rowsOf([
+			{ lines: [{ sku: 'A' }, { sku: 'B' }], customer: { name: 'Ann' } },
+			{ lines: [{ sku: 'C' }, { sku: 'D' }], customer: { name: 'Bob' } },
+			{ lines: [{ sku: 'E' }], customer: { name: 'Ann' } }
+		]);
+		expect(valueCounts(orders, 'lines').map((v) => [v.key, v.count])).toEqual([
+			['2 items', 2],
+			['1 item', 1]
+		]);
+		expect(valueCounts(orders, 'customer').map((v) => v.key)).toEqual([
+			'Ann',
+			'Bob'
+		]);
+		const f = new Map([
+			['lines', { kind: 'values' as const, keep: new Set(raws('2 items')) }]
+		]);
+		expect(keys(applyFilters(orders, f))).toEqual([0, 1]);
+	});
+	it('equally common values list in the table’s order, numbers by value', () => {
+		const sizes = rowsOf([10, 9, 100].map((size) => ({ size })));
+		expect(valueCounts(sizes, 'size').map((v) => v.key)).toEqual([
+			'9',
+			'10',
+			'100'
+		]);
+	});
+	it('describes a filter in a few words', () => {
+		const n = (x: number) => String(x);
+		const d = (x: string) => x;
+		const one = { kind: 'values' as const, keep: new Set(raws('Prague')) };
+		expect(describeFilter(one, n, d, (k) => k.toUpperCase())).toBe('PRAGUE');
+		const many = {
+			kind: 'values' as const,
+			keep: new Set(raws('a', 'b', 'c'))
+		};
+		expect(describeFilter(many, n, d)).toBe('3 values');
+		expect(describeFilter({ kind: 'range', min: 1, max: 9 }, n, d)).toBe(
+			'1 – 9'
+		);
+		expect(describeFilter({ kind: 'dates', to: '2026-03-31' }, n, d)).toBe(
+			'until 2026-03-31'
+		);
+	});
+	it('names what a filter leaves out when that is the shorter list', () => {
+		const n = (x: number) => String(x);
+		const d = (x: string) => x;
+		const all = raws('Jan', 'Cleo', 'Ann', 'Bob', 'Eva');
+		const keep = (...names: string[]) => ({
+			kind: 'values' as const,
+			keep: new Set(raws(...names))
+		});
+		expect(
+			describeFilter(keep('Cleo', 'Ann', 'Bob', 'Eva'), n, d, undefined, all)
+		).toBe('except Jan');
+		expect(
+			describeFilter(keep('Ann', 'Bob', 'Eva'), n, d, undefined, all)
+		).toBe('except Jan and Cleo');
+		// Two kept still reads by name, whatever is left out: rows holding either.
+		expect(describeFilter(keep('Ann', 'Bob'), n, d, undefined, all)).toBe(
+			'Ann or Bob'
+		);
+		const many = raws(...Array.from({ length: 10 }, (_, i) => `v${i}`));
+		expect(
+			describeFilter(
+				keep('v0', 'v1', 'v2', 'v3', 'v4', 'v5', 'v6'),
+				n,
+				d,
+				undefined,
+				many
+			)
+		).toBe('all but 3 values');
+	});
+	it('joins names and terms the way the UI language does', () => {
+		const n = (x: number) => String(x);
+		const d = (x: string) => x;
+		const all = raws('Jan', 'Cleo', 'Ann', 'Bob', 'Eva');
+		const keep = (...names: string[]) => ({
+			kind: 'values' as const,
+			keep: new Set(raws(...names))
+		});
+		const contains = {
+			kind: 'match' as const,
+			terms: ['ann', 'bob'],
+			exact: false
+		};
+		expect(describeFilter(contains, n, d)).toBe('contains ann or bob');
+		useLanguage('cs');
+		try {
+			expect(
+				describeFilter(keep('Ann', 'Bob', 'Eva'), n, d, undefined, all)
+			).toBe('kromě Jan a Cleo'); // Czech keeps a one-letter word off a line's end
+			expect(describeFilter(contains, n, d)).toBe('obsahuje ann nebo bob');
+		} finally {
+			useLanguage('en');
+		}
+	});
+	it('counts a column’s values once per rows array', () => {
+		const people = rowsOf([{ name: 'Ann' }, { name: 'Bob' }, { name: 'Ann' }]);
+		expect(columnValueKeys(people, 'name')).toEqual(['Ann', 'Bob']);
+		expect(columnValueKeys(people, 'name')).toBe(
+			columnValueKeys(people, 'name')
+		);
+	});
+});

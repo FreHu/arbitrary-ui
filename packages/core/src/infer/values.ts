@@ -1,0 +1,1361 @@
+import {
+	ariaCount,
+	ariaGlimpse,
+	parseAriaSnapshot,
+	type AriaNode
+} from './aria';
+import { audioOf, type Sound } from './audio';
+import { parseLrc, type Lyrics } from './lrc';
+import type { FormatKind, Hint } from './hints';
+import { CODE_NAMES, detectCode, type CodeLang } from './code';
+import { parseDuration, type TextDuration } from './durations';
+import { binaryImageOf, imageOf, parseBase64Json, parseJwt } from './encoded';
+import { groupedId, shortHash, shortIntegrity } from './identifiers';
+import { globalId } from './graphql';
+import {
+	dateFormat,
+	displayName,
+	formatCount,
+	numberFormat,
+	relativeFormat
+} from './intl';
+import { HTTP_URL, isInternalKey, isPlainObject, localPath } from './guards';
+import { parseJsonString } from './json';
+import { summarize } from './shape';
+import { keyWords } from './keys';
+import { mapLink, siteLink, telLink } from './links';
+import { parsePeriod, periodEnd, type Period } from './periods';
+import { unitOf } from './units';
+import { t } from '../i18n/language.svelte';
+
+export type Kind =
+	| 'null'
+	| 'bool'
+	| 'plain'
+	| 'money'
+	| 'percent'
+	| 'bytes'
+	| 'duration'
+	| 'number'
+	| 'date'
+	| 'url'
+	| 'image'
+	| 'audio'
+	| 'lyrics'
+	| 'email'
+	| 'color'
+	| 'chip'
+	| 'json'
+	| 'code'
+	| 'aria'
+	| 'markdown'
+	| 'multiline'
+	| 'text';
+
+export const NAMED_TONES = ['good', 'bad', 'warn', 'neutral'] as const;
+/** A named tone, or a category hue for values that are just different from each other. */
+export type Tone = (typeof NAMED_TONES)[number] | number;
+
+export interface Formatted {
+	kind: Kind;
+	text: string;
+	/** Original value, for tooltips. */
+	title?: string;
+	href?: string;
+	tone?: Tone;
+	align?: 'right';
+	/** Parsed payload of a JSON string. */
+	parsed?: unknown;
+	/** How the JSON was wrapped, when it wasn't plain text: base64, or a token's payload. */
+	encoded?: { as: 'base64' } | { as: 'jwt'; header: Record<string, unknown> };
+	/** An image carried in the value (a data URI): no link to open, `text` is its caption. */
+	inline?: boolean;
+	/** An image's path beside the data file (`img/logo.png`), read from its folder when the host can. */
+	local?: string;
+	/** Code in the string (`kind: 'code'`): its language, and "CSS · 6 KB" to label it. */
+	code?: { lang: CodeLang; caption: string };
+	/** An accessibility tree (`kind: 'aria'`): its nodes, "ARIA · 34 nodes", and its headings. */
+	aria?: { nodes: AriaNode[]; caption: string; glimpse: string };
+	/** Sound to play (`kind: 'audio'`); `text` is its caption. */
+	audio?: Sound;
+	/** Synchronized lyrics (`kind: 'lyrics'`), from LRC; `text` is their caption. */
+	lyrics?: Lyrics;
+	/** The truth value behind `kind: 'bool'`. */
+	bool?: boolean;
+	/** Text or title that goes stale as time passes ("3 days ago"): format it again now and then. */
+	live?: true;
+}
+
+export const DATE_FORMATS = [
+	'auto',
+	'date',
+	'datetime',
+	'time',
+	'relative',
+	'iso'
+] as const;
+export type DateFormat = (typeof DATE_FORMATS)[number];
+
+export interface FormatOptions {
+	locale?: string;
+	timeZone?: string;
+	/** Style for date columns without their own `dateFormat` hint. */
+	dates?: 'absolute' | 'relative';
+	/** "Now" for relative dates, in ms; fixed in tests, else the moment of formatting. */
+	now?: number;
+	/** Headings as readable labels ("Order Number") or the property names ("orderNumber"). */
+	keys?: 'labels' | 'names';
+}
+
+const PLAIN_LAST = new Set([
+	'id',
+	'ids',
+	'uuid',
+	'guid',
+	'key',
+	'code',
+	'sku',
+	'ean',
+	'isbn',
+	'iban',
+	'zip',
+	'zipcode',
+	'postcode',
+	'postal',
+	'phone',
+	'tel',
+	'mobile',
+	'year',
+	'port',
+	'pin',
+	'version',
+	'ver',
+	'no',
+	'nr',
+	'number',
+	'num',
+	'ref',
+	'reference',
+	'hash',
+	'sha',
+	'serial',
+	'ip',
+	'lat',
+	'lng',
+	'lon',
+	'long',
+	'latitude',
+	'longitude',
+	'index',
+	'idx',
+	'pid',
+	'uid',
+	'gid'
+]);
+const COUNT_LAST = new Set(['count', 'qty', 'quantity', 'items', 'n']);
+const MONEY_ANY = new Set([
+	'amount',
+	'price',
+	'cost',
+	'costs',
+	'total',
+	'subtotal',
+	'balance',
+	'salary',
+	'fee',
+	'fees',
+	'revenue',
+	'tax',
+	'vat',
+	'paid',
+	'payment',
+	'discount',
+	'income',
+	'spend',
+	'spent',
+	'budget',
+	'charge',
+	'refund',
+	'wage',
+	'profit',
+	'mrr',
+	'arr'
+]);
+const PERCENT_ANY = new Set(['percent', 'percentage', 'pct']);
+const RATIO_LAST = new Set([
+	'rate',
+	'ratio',
+	'share',
+	'progress',
+	'probability',
+	'confidence'
+]);
+const BYTES_LAST = new Set(['bytes', 'filesize']);
+/** Words anywhere in a key that make an epoch-sized number a point in time: `startMillisUtc`. */
+const MOMENT_ANY = new Set([
+	'start',
+	'end',
+	'begin',
+	'epoch',
+	'utc',
+	'gmt',
+	'timestamp',
+	'date',
+	'created',
+	'updated',
+	'modified',
+	'expires',
+	'deadline'
+]);
+/** …unless it measures a span: `durationMillis`, `uptimeSeconds`. */
+const SPAN_ANY = new Set([
+	'duration',
+	'elapsed',
+	'latency',
+	'uptime',
+	'ttl',
+	'timeout',
+	'interval'
+]);
+const DURATION_MS_LAST = new Set([
+	'ms',
+	'millis',
+	'milliseconds',
+	'duration',
+	'elapsed',
+	'latency'
+]);
+/** Durations that don't say their unit. */
+const UNITLESS_DURATION = new Set(['duration', 'elapsed', 'latency']);
+/** Words that make `1h30m` and `3:45` durations rather than text or a time of day. */
+const DURATION_TEXT_ANY = new Set([
+	...SPAN_ANY,
+	'runtime',
+	'delay',
+	'wait',
+	'period',
+	'length'
+]);
+const SECONDS_LAST = new Set(['seconds', 'secs', 'sec']);
+const DATE_LAST = new Set([
+	'at',
+	'time',
+	'timestamp',
+	'ts',
+	'date',
+	'created',
+	'updated',
+	'modified',
+	'expires',
+	'expiry',
+	'since',
+	'until',
+	'on',
+	// JSON Web Token claims, in epoch seconds.
+	'exp',
+	'iat',
+	'nbf'
+]);
+const CHIP_LAST = new Set([
+	'status',
+	'state',
+	'type',
+	'kind',
+	'category',
+	'role',
+	'level',
+	'priority',
+	'stage',
+	'tag',
+	'label',
+	'severity',
+	'plan',
+	'tier',
+	'method',
+	'mode',
+	'env',
+	'environment',
+	'phase',
+	'result',
+	'outcome',
+	'grade',
+	'lang',
+	'language',
+	'country',
+	'currency',
+	'gender',
+	'channel',
+	'source',
+	'provider',
+	'platform'
+]);
+export const CHIP_LIST_LAST = new Set([
+	'tags',
+	'labels',
+	'categories',
+	'roles',
+	'keywords',
+	'topics',
+	'flags',
+	'permissions',
+	'scopes',
+	'features',
+	'skills',
+	'genres',
+	'types',
+	'statuses'
+]);
+const IMAGE_KEY = new Set([
+	'avatar',
+	'image',
+	'img',
+	'photo',
+	'picture',
+	'thumbnail',
+	'thumb',
+	'logo',
+	'icon',
+	'cover',
+	'banner'
+]);
+
+const GOOD = new Set(
+	'active ok success succeeded successful paid done complete completed approved enabled delivered shipped published online open healthy passed pass up live resolved available verified confirmed won yes true'.split(
+		' '
+	)
+);
+const BAD = new Set(
+	'failed failure fail error errored err fatal crit alert emergency severe cancelled canceled rejected inactive disabled blocked overdue offline deleted closed down expired lost unpaid refused denied critical banned suspended no false'.split(
+		' '
+	)
+);
+const WARN = new Set(
+	// Several words joined by _, as toneOf joins them: "on hold" and "on-hold" match on_hold.
+	'pending waiting processing in_progress inprogress draft review queued warning warn partial scheduled on_hold onhold paused degraded trial new high'.split(
+		' '
+	)
+);
+
+const ISO_DATE =
+	/^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
+const IMAGE_EXT = /\.(png|jpe?g|gif|webp|avif|svg|bmp|ico)(\?.*)?$/i;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
+/** `#f80`, `#ff8800cc`, `rgb(255 136 0)`, `hsl(32, 100%, 50%)`, `oklch(0.75 0.18 60 / 50%)`. */
+const COLOR_RE = (() => {
+	const hex = '#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})';
+	const n = '[-+]?[\\d.]+(?:e-?\\d+)?(?:%|deg|turn|rad|grad)?';
+	const fn = `(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\\(\\s*${n}(?:(?:\\s*,\\s*|\\s+)${n}){2}(?:\\s*[,/]\\s*${n})?\\s*\\)`;
+	return new RegExp(`^(?:${hex}|${fn})$`, 'i');
+})();
+/**
+ * `#1201` is a colour by syntax but an order or ticket number by habit: a hex of digits alone is
+ * a colour only under a key that says so.
+ */
+const DIGITS_HEX = /^#\d+$/;
+const COLOR_WORDS = new Set([
+	'color',
+	'colour',
+	'colors',
+	'colours',
+	'hex',
+	'fill',
+	'stroke',
+	'background',
+	'bg',
+	'tint',
+	'accent',
+	'foreground',
+	'fg'
+]);
+/** `video/mp4; codecs="avc1.64001F"`: a registered top-level type, a subtype, parameters. */
+const MIME_RE =
+	/^(application|audio|font|image|message|model|multipart|text|video)\/[\w.+-]{1,100}(\s*;[^\n]{0,500})?$/i;
+const BIT_ANY = new Set(['bit', 'bits']);
+
+/** Bits per second in the largest unit that keeps the number at least 1: 32.4 kb/s, 1.2 Mb/s. */
+function formatBitrate(n: number, locale?: string): string {
+	const units = [
+		[1e9, 'gigabit-per-second'],
+		[1e6, 'megabit-per-second'],
+		[1e3, 'kilobit-per-second'],
+		[1, 'bit-per-second']
+	] as const;
+	const [scale, unit] =
+		units.find(([s]) => Math.abs(n) >= s) ?? units[units.length - 1];
+	return numberFormat(locale, {
+		style: 'unit',
+		unit,
+		unitDisplay: 'short',
+		maximumFractionDigits: 1
+	}).format(n / scale);
+}
+const NUMERIC_STRING = /^-?\d+(?:\.\d+)?$/;
+const CURRENCY_CODE = /^[A-Z]{3}$/;
+
+/** Hues for categorical chips, kept clear of the red/green/amber used for status tones. */
+const CATEGORY_HUES = [190, 215, 240, 265, 290, 315, 340];
+
+export function toneOf(text: string): Tone {
+	const t = text
+		.trim()
+		.toLowerCase()
+		.replace(/[-\s]+/g, ' ');
+	if (GOOD.has(t)) return 'good';
+	if (BAD.has(t)) return 'bad';
+	if (WARN.has(t) || WARN.has(t.replace(/ /g, '_'))) return 'warn';
+	let h = 0;
+	for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0;
+	return CATEGORY_HUES[Math.abs(h) % CATEGORY_HUES.length];
+}
+
+export { parseJsonString };
+
+/** JSON this short (`[""]`, `{"a":1}`) reads best as written, so it isn't opened up. */
+const SHORT_JSON = 32;
+
+/** The JSON a string holds, when it's long enough to be worth showing as structure. */
+export function nestedJson(s: string): unknown {
+	return s.length > SHORT_JSON ? parseJsonString(s) : undefined;
+}
+
+export function isChipKey(key: string | undefined): boolean {
+	if (!key) return false;
+	const last = keyWords(key).at(-1);
+	return !!last && CHIP_LAST.has(last);
+}
+
+export function isChipListKey(key: string | undefined): boolean {
+	if (!key) return false;
+	const last = keyWords(key).at(-1);
+	return !!last && (CHIP_LIST_LAST.has(last) || CHIP_LAST.has(last));
+}
+
+/** Sibling fields that name a row's currency. */
+export const CURRENCY_KEYS = [
+	'currency',
+	'currencyCode',
+	'currency_code',
+	'curr',
+	'ccy'
+];
+
+/** The ISO code a row's currency field holds, if any. */
+export function currencyOf(parent: unknown): string | undefined {
+	if (!isPlainObject(parent)) return undefined;
+	for (const k of CURRENCY_KEYS) {
+		const c = parent[k];
+		if (typeof c === 'string' && CURRENCY_CODE.test(c.toUpperCase()))
+			return c.toUpperCase();
+	}
+	return undefined;
+}
+
+function currencyFor(words: string[], parent: unknown): string | undefined {
+	const sibling = currencyOf(parent);
+	if (sibling) return sibling;
+	const suffix = words.at(-1)?.toUpperCase();
+	if (
+		suffix
+		&& words.length > 1
+		&& CURRENCY_CODE.test(suffix)
+		&& KNOWN_CURRENCIES.has(suffix)
+	)
+		return suffix;
+	return undefined;
+}
+
+/**
+ * Currencies a key may end in: `priceUsd`. Not every ISO code: ALL, TOP, PEN and MAD are words,
+ * and `totalAll` isn't in Albanian lek.
+ */
+const KNOWN_CURRENCIES = new Set(
+	'USD EUR GBP CZK CHF JPY CNY PLN HUF SEK NOK DKK ISK CAD AUD NZD INR BRL MXN ARS CLP COP RUB TRY UAH RON BGN ZAR EGP NGN KES ILS AED SAR QAR KRW SGD HKD TWD THB IDR MYR VND PHP'.split(
+		' '
+	)
+);
+
+const MONEY_FIELDS = new Set([
+	'amount',
+	'currencyCode',
+	'currency',
+	'__typename'
+]);
+
+/**
+ * An amount with its currency as one object, as GraphQL APIs send money (Shopify's MoneyV2:
+ * `{ amount: "24.90", currencyCode: "EUR" }`). Nothing else may ride along.
+ */
+export function moneyOf(
+	v: unknown
+): { amount: number; currency: string } | undefined {
+	if (!isPlainObject(v) || !Object.keys(v).every((k) => MONEY_FIELDS.has(k)))
+		return undefined;
+	const raw = v.currencyCode ?? v.currency;
+	const code = typeof raw === 'string' ? raw.toUpperCase() : undefined;
+	if (!code || !CURRENCY_CODE.test(code)) return undefined;
+	const n =
+		typeof v.amount === 'string' && NUMERIC_STRING.test(v.amount)
+			? Number(v.amount)
+			: v.amount;
+	return typeof n === 'number' && Number.isFinite(n)
+		? { amount: n, currency: code }
+		: undefined;
+}
+
+/** A money object as one amount: €24.90. */
+export function formatMoneyObject(
+	m: { amount: number; currency: string },
+	o: FormatOptions = {}
+): string {
+	return formatValue('amount', m.amount, { currency: m.currency }, o).text;
+}
+
+/** An image carried in the string itself, captioned "PNG · 126 KB" instead of its base64. */
+function imageFormatted(s: string, o: FormatOptions): Formatted | undefined {
+	const img = imageOf(s);
+	if (!img) {
+		const damaged = s.length < 64 ? undefined : binaryImageOf(s);
+		return damaged && 'damaged' in damaged
+			? {
+					kind: 'plain',
+					text: t('value.damagedImage', { format: damaged.damaged }),
+					title: t('value.damagedImageTitle'),
+					tone: 'bad'
+				}
+			: undefined;
+	}
+	return {
+		kind: 'image',
+		text: `${img.format} · ${formatBytes(img.bytes, o.locale)}`,
+		href: img.src,
+		inline: true
+	};
+}
+
+function audioFormatted(
+	a: Sound | undefined,
+	o: FormatOptions
+): Formatted | undefined {
+	if (!a) return undefined;
+	const size =
+		a.bytes === undefined ? undefined : formatBytes(a.bytes, o.locale);
+	return {
+		kind: 'audio',
+		// A file beside the data is named by its path: which clip it is says more than "MP3".
+		text: a.local
+			? a.src
+			: [a.format, size].filter(Boolean).join(' · ') || t('value.audio'),
+		title: a.inline ? undefined : a.src,
+		href: a.src,
+		audio: a
+	};
+}
+
+const NOTE_NAMES = [
+	'C',
+	'C♯',
+	'D',
+	'D♯',
+	'E',
+	'F',
+	'F♯',
+	'G',
+	'G♯',
+	'A',
+	'A♯',
+	'B'
+];
+const PITCH_LAST = new Set(['pitch', 'note', 'key']);
+
+/**
+ * A MIDI note number's name, 60 → "C4": always under a `midi` key, and under `pitch`, `note`
+ * or `key` in an object that also has a duration, like a note in a song.
+ */
+function noteName(
+	n: number,
+	last: string,
+	parent: unknown
+): string | undefined {
+	if (!Number.isInteger(n) || n < 0 || n > 127) return undefined;
+	if (last !== 'midi') {
+		if (!PITCH_LAST.has(last) || typeof parent !== 'object' || parent === null)
+			return undefined;
+		if (!Object.keys(parent).some((k) => /^(duration|dur|d|length)$/i.test(k)))
+			return undefined;
+	}
+	return `${NOTE_NAMES[n % 12]}${Math.floor(n / 12) - 1}`;
+}
+
+export function formatBytes(n: number, locale?: string): string {
+	const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'];
+	let i = 0;
+	let v = Math.abs(n);
+	while (v >= 1024 && i < units.length - 1) {
+		v /= 1024;
+		i++;
+	}
+	const s = numberFormat(locale, {
+		maximumFractionDigits: i === 0 ? 0 : 1
+	}).format(v);
+	return `${n < 0 ? '-' : ''}${s} ${units[i]}`;
+}
+
+const DURATION_UNITS: [number, string][] = [
+	[86_400_000, 'd'],
+	[3_600_000, 'h'],
+	[60_000, 'min'],
+	[1000, 's'],
+	[1, 'ms']
+];
+
+/**
+ * A duration's tooltip: exact in its largest units, then the milliseconds it came as,
+ * "1 d 12 h · 129,600,000 ms". The cell's rounded "1.5 d" can hide the hours.
+ */
+function durationTitle(ms: number, locale?: string): string {
+	let rest = Math.abs(Math.round(ms));
+	const parts: string[] = [];
+	for (const [size, unit] of DURATION_UNITS) {
+		const n = Math.floor(rest / size);
+		if (n && parts.length < 3) parts.push(`${n} ${unit}`);
+		rest -= n * size;
+	}
+	const exact = `${ms < 0 ? '−' : ''}${parts.join(' ') || '0 ms'}`;
+	return `${exact} · ${numberFormat(locale, {}).format(ms)} ms`;
+}
+
+function formatDuration(ms: number, locale?: string): string {
+	const abs = Math.abs(ms);
+	const f = (v: number, d = 1) =>
+		numberFormat(locale, { maximumFractionDigits: d }).format(v);
+	if (abs < 1000) return `${f(ms, 0)} ms`;
+	if (abs < 60_000) return `${f(ms / 1000)} s`;
+	if (abs < 3_600_000) return `${f(ms / 60_000)} min`;
+	if (abs < 86_400_000) return `${f(ms / 3_600_000)} h`;
+	return `${f(ms / 86_400_000)} d`;
+}
+
+function formatDate(d: Date, withTime: boolean, o: FormatOptions): string {
+	return dateFormat(o.locale, {
+		dateStyle: 'medium',
+		timeStyle: withTime ? 'short' : undefined,
+		timeZone: withTime ? o.timeZone : 'UTC'
+	}).format(d);
+}
+
+const RELATIVE_STEPS: [Intl.RelativeTimeFormatUnit, number][] = [
+	['second', 60],
+	['minute', 60],
+	['hour', 24],
+	['day', 7],
+	['week', 4.345],
+	['month', 12],
+	['year', Infinity]
+];
+
+/** "3 days ago", "in 2 hours", "yesterday": the largest unit that keeps the number at least 1. */
+export function relativeTime(d: Date, now: number, locale?: string): string {
+	const f = relativeFormat(locale);
+	let v = (d.getTime() - now) / 1000;
+	for (const [unit, size] of RELATIVE_STEPS) {
+		// Months and years round toward zero: 3½ years ago is "3 years ago", not "4".
+		if (Math.abs(v) < size)
+			return f.format(
+				unit === 'month' || unit === 'year' ? Math.trunc(v) : Math.round(v),
+				unit
+			);
+		v /= size;
+	}
+	return f.format(Math.trunc(v), 'year');
+}
+
+/**
+ * A date in the requested style. `hasTime` says whether the source carried a time of day;
+ * the tooltip always holds what the text leaves out (the absolute date, or the raw value).
+ */
+function dateText(
+	d: Date,
+	hasTime: boolean,
+	raw: string,
+	o: FormatOptions,
+	style: DateFormat | undefined
+): Formatted {
+	const s = style ?? (o.dates === 'relative' ? 'relative' : 'auto');
+	const absolute = formatDate(d, hasTime, o);
+	switch (s) {
+		case 'relative':
+			return {
+				kind: 'date',
+				text: relativeTime(d, o.now ?? Date.now(), o.locale),
+				title: absolute,
+				live: true
+			};
+		case 'iso':
+			return {
+				kind: 'date',
+				text: hasTime ? d.toISOString() : d.toISOString().slice(0, 10),
+				title: absolute
+			};
+		case 'date':
+			return {
+				kind: 'date',
+				// A timestamp's calendar day depends on the zone; a bare date string has none.
+				text: dateFormat(o.locale, {
+					dateStyle: 'medium',
+					timeZone: hasTime ? o.timeZone : 'UTC'
+				}).format(d),
+				title: raw
+			};
+		case 'datetime':
+			return { kind: 'date', text: formatDate(d, true, o), title: raw };
+		case 'time':
+			return {
+				kind: 'date',
+				text: dateFormat(o.locale, {
+					timeStyle: 'short',
+					timeZone: o.timeZone
+				}).format(d),
+				title: absolute
+			};
+		default:
+			return { kind: 'date', text: absolute, title: raw };
+	}
+}
+
+/** "Mar 2024"; "Week 10, 2024" with its days in the tooltip. */
+function periodText(p: Period, raw: string, o: FormatOptions): Formatted {
+	if (p.unit === 'month')
+		return {
+			kind: 'date',
+			text: dateFormat(o.locale, {
+				month: 'short',
+				year: 'numeric',
+				timeZone: 'UTC'
+			}).format(p.start),
+			title: raw
+		};
+	const days = dateFormat(o.locale, {
+		dateStyle: 'medium',
+		timeZone: 'UTC'
+	}).formatRange(p.start, periodEnd(p));
+	return {
+		kind: 'date',
+		text: t('value.week', { week: String(p.week), year: String(p.year) }),
+		title: `${raw} · ${days}`
+	};
+}
+
+/**
+ * Epoch seconds or milliseconds from 1973 to 2096. Below that, seconds and milliseconds overlap,
+ * and `20231114`-style dates would read as August 1970.
+ */
+function epochToDate(n: number): Date | undefined {
+	if (n >= 1e8 && n < 4e9) return new Date(n * 1000);
+	if (n >= 1e11 && n < 4e12) return new Date(n);
+	return undefined;
+}
+
+/**
+ * The moment a value names, read as cells read it: an ISO string or epoch seconds/ms.
+ * A month or week is its first day.
+ */
+export function toDate(v: unknown): Date | undefined {
+	if (typeof v === 'number') return epochToDate(v);
+	if (typeof v !== 'string') return undefined;
+	if (!ISO_DATE.test(v)) return parsePeriod(v)?.start;
+	const d = new Date(v.length === 10 ? `${v}T00:00:00Z` : v);
+	return isNaN(d.getTime()) ? undefined : d;
+}
+
+/** Longer than this, or on more lines, text doesn't fit a table's column. */
+const LONG_TEXT = 280;
+const LONG_LINES = 4;
+
+/**
+ * A value too big for a table's column (an ARIA snapshot, code, paragraphs): a table shows a
+ * glimpse in the cell and all of it in the row below.
+ */
+export const opensBelow = (f: Formatted) =>
+	f.kind === 'aria'
+	|| f.kind === 'lyrics'
+	|| f.kind === 'code'
+	|| ((f.kind === 'text' || f.kind === 'multiline' || f.kind === 'markdown')
+		&& (f.text.length > LONG_TEXT
+			|| f.text.split('\n', LONG_LINES + 1).length > LONG_LINES));
+
+/**
+ * Classifies and formats a primitive value. The key name and sibling fields drive the guess;
+ * an explicit hint overrides it.
+ */
+export function formatValue(
+	key: string | undefined,
+	value: unknown,
+	parent?: unknown,
+	o: FormatOptions = {},
+	hint?: Hint
+): Formatted {
+	// A list projection's sum formats like its field: `lineItems[].total:sum` reads as a total.
+	const words = key ? keyWords(key.replace(/:(sum|count)$/, '')) : [];
+	// Nothing to format: an empty string reads `""` whatever its hint (an OpenAPI description's markdown).
+	const f =
+		(hint?.format && value !== null && value !== undefined && value !== ''
+			? formatAs(hint.format, value, words, parent, o, hint)
+			: undefined) ?? guess(words, value, parent, o, hint);
+	const raw =
+		typeof value === 'string'
+		|| typeof value === 'number'
+		|| typeof value === 'boolean'
+			? String(value)
+			: undefined;
+	const named = raw !== undefined ? hint?.values?.[raw] : undefined;
+	const tone =
+		(raw !== undefined && hint?.tones?.[raw]) || hint?.tones?.[f.text];
+	const text = named ?? f.text;
+	// A tooltip repeating what the cell already shows is noise; a named value shows the raw one.
+	let title = named !== undefined ? f.text : f.title;
+	if (named === undefined && f.title === f.text) title = undefined;
+	return {
+		...f,
+		text,
+		title: title === text ? undefined : title,
+		tone: tone && (f.kind === 'chip' || f.kind === 'bool') ? tone : f.tone
+	};
+}
+
+const REGION_WORDS = new Set([
+	'country',
+	'nationality',
+	'citizenship',
+	'region'
+]);
+const LANGUAGE_WORDS = new Set(['lang', 'language', 'locale']);
+
+/** "Czechia" for `country: "CZ"`, "French" for `lang: "fr"`: the name behind a code. */
+function codeName(
+	words: string[],
+	s: string,
+	locale: string | undefined
+): string | undefined {
+	if (s.length > 16) return undefined;
+	if (words.some((w) => REGION_WORDS.has(w)))
+		return /^[a-z]{2}$/i.test(s)
+			? displayName(locale, 'region', s.toUpperCase())
+			: undefined;
+	if (words.some((w) => LANGUAGE_WORDS.has(w)))
+		return displayName(locale, 'language', s);
+	return undefined;
+}
+
+/**
+ * "GMT+02:00 · 3:05 PM there now" for `timeZone: "Europe/Prague"`: the zone's offset and
+ * local time, which its name doesn't say. Undefined when the browser doesn't know the zone.
+ */
+function zoneNow(
+	words: string[],
+	s: string,
+	o: FormatOptions
+): string | undefined {
+	const last = words.at(-1);
+	if (last !== 'zone' && last !== 'timezone' && last !== 'tz') return undefined;
+	try {
+		const at = o.now ?? Date.now();
+		const offset = dateFormat(o.locale, {
+			timeZone: s,
+			timeZoneName: 'longOffset'
+		})
+			.formatToParts(at)
+			.find((p) => p.type === 'timeZoneName')?.value;
+		const time = dateFormat(o.locale, {
+			timeZone: s,
+			timeStyle: 'short'
+		}).format(at);
+		return t('value.zoneNow', { offset: offset ?? '', time });
+	} catch {
+		return undefined;
+	}
+}
+
+/** "French (fr)" for a locale code, in the UI locale; the bare code when it isn't a language. */
+export function languageLabel(code: string, locale?: string): string {
+	const name = displayName(locale, 'language', code);
+	return name ? `${name} (${code})` : code;
+}
+
+/**
+ * The raw key, as a tooltip for its label, only when the label hides it: "Qty" for `items`
+ * shows `items`; "Order number" for `orderNumber` shows nothing.
+ */
+export function keyTooltip(key: string, label: string): string | undefined {
+	// Internal columns (row keys, counts…) have no key worth showing.
+	if (isInternalKey(key)) return undefined;
+	const squash = (s: string) => s.toLowerCase().replace(/[\s_\-.]/g, '');
+	return squash(key) === squash(label) ? undefined : key;
+}
+
+function toNumber(value: unknown): number | undefined {
+	if (typeof value === 'number') return value;
+	if (typeof value === 'bigint') return Number(value);
+	if (typeof value === 'string' && NUMERIC_STRING.test(value.trim()))
+		return Number(value);
+	return undefined;
+}
+
+const boolText = (b: boolean): Formatted => ({
+	kind: 'bool',
+	text: b ? t('value.yes') : t('value.no'),
+	bool: b,
+	tone: b ? 'good' : 'neutral'
+});
+
+/** 0.15 and 15 both mean 15%: fractions are taken as ratios, whole numbers as percents. */
+const asRatio = (n: number) =>
+	Math.abs(n) <= 1 && !Number.isInteger(n) ? n : n / 100;
+
+const percentText = (
+	ratio: number,
+	raw: string,
+	o: FormatOptions,
+	digits: Intl.NumberFormatOptions = { maximumFractionDigits: 2 }
+): Formatted => ({
+	kind: 'percent',
+	text: numberFormat(o.locale, { style: 'percent', ...digits }).format(ratio),
+	title: raw,
+	align: 'right'
+});
+
+const bytesText = (n: number, raw: string, o: FormatOptions): Formatted => ({
+	kind: 'bytes',
+	text: formatBytes(n, o.locale),
+	title: raw,
+	align: 'right'
+});
+
+/** A duration written as text; years and months stay as written, having no fixed length. */
+function textDuration(
+	span: TextDuration,
+	raw: string,
+	o: FormatOptions
+): Formatted {
+	return span.calendar
+		? { kind: 'duration', text: span.calendar, title: raw, align: 'right' }
+		: {
+				kind: 'duration',
+				text: formatDuration(span.ms, o.locale),
+				title: `${raw} · ${durationTitle(span.ms, o.locale)}`,
+				align: 'right'
+			};
+}
+
+/** `ann@example.com` or `mailto:ann@example.com`, shown as the address. */
+function emailText(s: string): Formatted {
+	const address = s.replace(/^mailto:/i, '');
+	return { kind: 'email', text: address, href: `mailto:${address}` };
+}
+
+const durationText = (ms: number, o: FormatOptions): Formatted => ({
+	kind: 'duration',
+	text: formatDuration(ms, o.locale),
+	title: durationTitle(ms, o.locale),
+	align: 'right'
+});
+
+/** Formats as the hinted kind, or returns undefined when the value can't be shown that way. */
+function formatAs(
+	kind: FormatKind,
+	value: unknown,
+	words: string[],
+	parent: unknown,
+	o: FormatOptions,
+	hint: Hint
+): Formatted | undefined {
+	const raw = String(value);
+	const n = toNumber(value);
+	const num = (f: () => Formatted) =>
+		n === undefined || !Number.isFinite(n) ? undefined : f();
+	switch (kind) {
+		case 'markdown':
+			return typeof value === 'string'
+				? { kind: 'markdown', text: value }
+				: undefined;
+		case 'text':
+			return { kind: 'text', text: raw };
+		case 'plain':
+			return { kind: 'plain', text: raw };
+		case 'number':
+			return num(() => ({
+				kind: 'number',
+				text: formatNumber(n!, o, hint),
+				title: raw,
+				align: 'right'
+			}));
+		case 'money':
+			return num(() => formatMoney(n!, words, parent, o, raw, hint));
+		case 'percent':
+			return num(() => percentText(asRatio(n!), raw, o, decimalsOf(hint, 2)));
+		case 'bytes':
+			return num(() => bytesText(n!, raw, o));
+		case 'duration': {
+			const span =
+				n === undefined && typeof value === 'string'
+					? parseDuration(value, true)
+					: undefined;
+			return span ? textDuration(span, raw, o) : num(() => durationText(n!, o));
+		}
+		case 'date': {
+			let d: Date | undefined;
+			if (n !== undefined) d = epochToDate(n) ?? new Date(n);
+			else if (typeof value === 'string') d = new Date(value);
+			if (!d || isNaN(d.getTime())) return undefined;
+			const dateOnly = typeof value === 'string' && value.length === 10;
+			return dateText(d, !dateOnly, raw, o, hint.dateFormat);
+		}
+		case 'chip':
+			return { kind: 'chip', text: raw, tone: toneOf(raw) };
+		case 'bool': {
+			return boolText(
+				!['false', '0', 'no', 'off', ''].includes(raw.trim().toLowerCase())
+			);
+		}
+		case 'audio':
+			// Hinted as sound: any link plays, as well as what's recognised anyway.
+			return typeof value === 'string'
+				? audioFormatted(
+						audioOf(value, ['audio'], parent)
+							?? (HTTP_URL.test(value)
+								? { src: value, inline: false }
+								: undefined),
+						o
+					)
+				: undefined;
+		case 'url':
+		case 'image':
+			if (kind === 'image' && typeof value === 'string') {
+				const inline = imageFormatted(value, o);
+				if (inline) return inline;
+			}
+			return typeof value === 'string' && HTTP_URL.test(value)
+				? {
+						kind,
+						text: kind === 'url' ? shortUrl(value) : value,
+						title: value,
+						href: value
+					}
+				: undefined;
+		case 'email':
+			return emailText(raw);
+		case 'color':
+			return { kind: 'color', text: raw };
+		case 'json': {
+			const parsed =
+				typeof value === 'string' ? parseJsonString(value) : undefined;
+			return parsed === undefined
+				? undefined
+				: { kind: 'json', text: raw, parsed };
+		}
+	}
+}
+
+/** Grouped decimals, or scientific notation where fixed digits would show 0 or hundreds of digits. */
+function formatNumber(
+	n: number,
+	o: FormatOptions,
+	hint: Hint | undefined
+): string {
+	const abs = Math.abs(n);
+	if (hint?.decimals === undefined && (abs >= 1e21 || (abs > 0 && abs < 1e-6)))
+		return numberFormat(o.locale, {
+			notation: 'scientific',
+			maximumFractionDigits: 4
+		}).format(n);
+	return numberFormat(o.locale, decimalsOf(hint, 6)).format(n);
+}
+
+function decimalsOf(
+	hint: Hint | undefined,
+	max: number
+): Intl.NumberFormatOptions {
+	return hint?.decimals === undefined
+		? { maximumFractionDigits: max }
+		: {
+				minimumFractionDigits: hint.decimals,
+				maximumFractionDigits: hint.decimals
+			};
+}
+
+function guess(
+	words: string[],
+	value: unknown,
+	parent: unknown,
+	o: FormatOptions,
+	hint: Hint | undefined
+): Formatted {
+	const last = words.at(-1) ?? '';
+	const any = (set: Set<string>) => words.some((w) => set.has(w));
+
+	// Shown as written, like "" for an empty string; a missing value (undefined) is a dash.
+	if (value === null) return { kind: 'null', text: 'null' };
+	if (value === undefined) return { kind: 'null', text: '—' };
+
+	if (typeof value === 'boolean') return boolText(value);
+
+	if (typeof value === 'number' || typeof value === 'bigint') {
+		const n = Number(value);
+		const raw = String(value);
+		if (!Number.isFinite(n))
+			return { kind: 'number', text: raw, align: 'right' };
+		if (PLAIN_LAST.has(last))
+			return {
+				kind: 'plain',
+				text: raw,
+				align: 'right',
+				...mapLink(words, n, parent)
+			};
+		if (typeof value === 'bigint')
+			return {
+				kind: 'number',
+				text: numberFormat(o.locale, {}).format(value),
+				title: raw,
+				align: 'right'
+			};
+		if (DATE_LAST.has(last) || (any(MOMENT_ANY) && !any(SPAN_ANY))) {
+			const d = epochToDate(n);
+			if (d) return dateText(d, true, raw, o, hint?.dateFormat);
+		}
+		// Bits per second: `bitrate`, `averageBitrate`, `bit_rate`, `bps`.
+		if (
+			last === 'bitrate'
+			|| last === 'bps'
+			|| (last === 'rate' && any(BIT_ANY))
+		)
+			return {
+				kind: 'number',
+				text: formatBitrate(n, o.locale),
+				title: raw,
+				align: 'right'
+			};
+		if (COUNT_LAST.has(last)) {
+			return {
+				kind: 'number',
+				text: numberFormat(o.locale, {}).format(n),
+				align: 'right'
+			};
+		}
+		if (any(PERCENT_ANY)) return percentText(asRatio(n), raw, o);
+		const note = noteName(n, last, parent);
+		if (note)
+			return { kind: 'plain', text: note, title: t('value.midiNote', { raw }) };
+		// An exchange rate of 0.04 is a multiplier, not 4%.
+		if (
+			RATIO_LAST.has(last)
+			&& Math.abs(n) <= 1
+			&& !words.some((w) => w === 'exchange' || w === 'fx')
+		)
+			return percentText(n, raw, o);
+		if (
+			BYTES_LAST.has(last)
+			|| (last === 'size' && Number.isInteger(n) && n >= 1024)
+		)
+			return bytesText(n, raw, o);
+		const seconds =
+			SECONDS_LAST.has(last)
+			// Milliseconds come as whole numbers; a fractional duration (0.273) is seconds.
+			|| (UNITLESS_DURATION.has(last) && !Number.isInteger(n));
+		if (DURATION_MS_LAST.has(last) || seconds)
+			return durationText(seconds ? n * 1000 : n, o);
+		if (any(MONEY_ANY) || hint?.currency)
+			return formatMoney(n, words, parent, o, raw, hint);
+		const unit = any(SPAN_ANY) ? undefined : unitOf(words);
+		if (unit)
+			return {
+				kind: 'number',
+				text: numberFormat(o.locale, {
+					style: 'unit',
+					unit,
+					...decimalsOf(hint, 2)
+				}).format(n),
+				title: raw,
+				align: 'right'
+			};
+		return {
+			kind: 'number',
+			text: formatNumber(n, o, hint),
+			title: raw,
+			align: 'right'
+		};
+	}
+
+	if (typeof value === 'string') {
+		const s = value;
+		if (s === '') return { kind: 'null', text: '""' };
+		// Named so (`markdown_description`, `bodyMarkdown`): the name is the only sign trusted, not the text.
+		if (words.includes('markdown')) return { kind: 'markdown', text: s };
+		const inline = imageFormatted(s, o);
+		if (inline) return inline;
+		const sound = audioFormatted(audioOf(s, words, parent), o);
+		if (sound) return sound;
+		// LRC: lrclib's `syncedLyrics`, a `lyrics` field, a song's LYRICS tag.
+		const lyrics = s.includes('\n') ? parseLrc(s) : undefined;
+		if (lyrics) {
+			const count = lyrics.lines.filter((l) => l.text).length;
+			return {
+				kind: 'lyrics',
+				text: t('value.lyrics', { count, n: formatCount(count, o.locale) }),
+				lyrics
+			};
+		}
+		const gid = globalId(s);
+		if (gid) return { kind: 'plain', text: `${gid.type} ${gid.id}`, title: s };
+		const period = parsePeriod(s);
+		if (period) return periodText(period, s, o);
+		const d = toDate(s);
+		if (d) return dateText(d, s.length > 10, s, o, hint?.dateFormat);
+		const span = parseDuration(s, any(DURATION_TEXT_ANY));
+		if (span) return textDuration(span, s, o);
+		if (HTTP_URL.test(s)) {
+			const image = IMAGE_EXT.test(s) || any(IMAGE_KEY);
+			return {
+				kind: image ? 'image' : 'url',
+				text: shortUrl(s),
+				title: s,
+				href: s
+			};
+		}
+		const local = localPath(s);
+		if (local && IMAGE_EXT.test(local))
+			return { kind: 'image', text: local, title: local, local };
+		if (EMAIL_RE.test(s)) return emailText(s);
+		const site = siteLink(words, s);
+		if (site) return { kind: 'url', text: s, title: site, href: site };
+		if (COLOR_RE.test(s) && (!DIGITS_HEX.test(s) || any(COLOR_WORDS)))
+			return { kind: 'color', text: s };
+		if (any(MONEY_ANY) && !PLAIN_LAST.has(last) && NUMERIC_STRING.test(s))
+			return formatMoney(Number(s), words, parent, o, s, hint);
+		const parsed = nestedJson(s);
+		if (parsed !== undefined) return { kind: 'json', text: s, parsed };
+		if (parseJsonString(s) !== undefined)
+			return {
+				kind: 'plain',
+				text: s,
+				title: t('value.jsonStringAsWritten')
+			};
+		const jwt = parseJwt(s);
+		if (jwt)
+			return {
+				kind: 'json',
+				text: s,
+				parsed: jwt.payload,
+				encoded: { as: 'jwt', header: jwt.header }
+			};
+		const b64 = parseBase64Json(s);
+		if (b64 !== undefined)
+			return { kind: 'json', text: s, parsed: b64, encoded: { as: 'base64' } };
+		const nodes = parseAriaSnapshot(s);
+		if (nodes) {
+			const count = ariaCount(nodes);
+			return {
+				kind: 'aria',
+				text: s,
+				title: t('value.ariaTitle'),
+				aria: {
+					nodes,
+					caption: t('value.ariaCaption', {
+						count,
+						n: formatCount(count, o.locale)
+					}),
+					glimpse: ariaGlimpse(nodes)
+				}
+			};
+		}
+		const lang = detectCode(s);
+		if (lang)
+			return {
+				kind: 'code',
+				text: s,
+				code: {
+					lang,
+					// Characters, not bytes: code is nearly all ASCII, and counting is free.
+					caption: `${CODE_NAMES[lang]} · ${formatBytes(s.length, o.locale)}`
+				}
+			};
+		const tel = telLink(words, s);
+		if (tel) return { kind: 'plain', text: s, ...tel };
+		const zone = zoneNow(words, s, o);
+		if (zone) return { kind: 'plain', text: s, title: zone, live: true };
+		const shown =
+			groupedId(words, s) ?? shortHash(words, s) ?? shortIntegrity(s);
+		if (shown) return { kind: 'plain', text: shown, title: s };
+		if (PLAIN_LAST.has(last) && s.length <= 64 && !/\s/.test(s))
+			return {
+				kind: 'plain',
+				text: s,
+				title: codeName(words, s, o.locale),
+				...mapLink(words, s, parent)
+			};
+		// A MIME type is a value, not a category: a chip when short and text when long split a column.
+		if (MIME_RE.test(s)) return { kind: 'plain', text: s };
+		if (CHIP_LAST.has(last) && s.length <= 40)
+			return {
+				kind: 'chip',
+				text: s,
+				tone: toneOf(s),
+				title: codeName(words, s, o.locale)
+			};
+		if (s.includes('\n')) return { kind: 'multiline', text: s };
+		return { kind: 'text', text: s };
+	}
+
+	// An object or list as text, for a chart label or a copied column: what a table cell shows.
+	return { kind: 'text', text: summarize(value, hint?.title) };
+}
+
+function formatMoney(
+	n: number,
+	words: string[],
+	parent: unknown,
+	o: FormatOptions,
+	raw: string,
+	hint?: Hint
+): Formatted {
+	const currency = hint?.currency?.toUpperCase() ?? currencyFor(words, parent);
+	// Hinted decimals win; a currency brings its own; a bare amount shows cents.
+	let digits: Intl.NumberFormatOptions = {
+		minimumFractionDigits: 2,
+		maximumFractionDigits: 2
+	};
+	if (hint?.decimals !== undefined) digits = decimalsOf(hint, 2);
+	else if (currency) digits = {};
+	let text: string;
+	try {
+		text = currency
+			? numberFormat(o.locale, {
+					style: 'currency',
+					currency,
+					...digits
+				}).format(n)
+			: numberFormat(o.locale, digits).format(n);
+	} catch {
+		// An invalid currency code from a hint throws; show the number rather than nothing.
+		text = numberFormat(
+			o.locale,
+			decimalsOf({ decimals: hint?.decimals ?? 2 }, 2)
+		).format(n);
+	}
+	return {
+		kind: 'money',
+		text,
+		title: raw,
+		align: 'right',
+		tone: n < 0 ? 'bad' : undefined
+	};
+}
+
+function shortUrl(s: string): string {
+	try {
+		const u = new URL(s);
+		const path = u.pathname === '/' ? '' : u.pathname;
+		const out = u.host + path + (u.search ? '?…' : '');
+		return out.length > 60 ? `${out.slice(0, 57)}…` : out;
+	} catch {
+		return s;
+	}
+}

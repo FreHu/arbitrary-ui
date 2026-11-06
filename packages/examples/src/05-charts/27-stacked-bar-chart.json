@@ -1,0 +1,3602 @@
+[
+	{
+		"id": 5000,
+		"date": "2025-11-03",
+		"region": "Nordics",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 3,
+		"revenue": 493.05
+	},
+	{
+		"id": 5001,
+		"date": "2025-04-23",
+		"region": "Balkans",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 5,
+		"revenue": 747.31
+	},
+	{
+		"id": 5002,
+		"date": "2025-05-20",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 5,
+		"revenue": 786.24
+	},
+	{
+		"id": 5003,
+		"date": "2025-08-15",
+		"region": "Nordics",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 1,
+		"revenue": 167.83
+	},
+	{
+		"id": 5004,
+		"date": "2026-02-19",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Running Shoes",
+		"units": 3,
+		"revenue": 367.47
+	},
+	{
+		"id": 5005,
+		"date": "2025-10-12",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Mechanical Keyboard",
+		"units": 4,
+		"revenue": 706.87
+	},
+	{
+		"id": 5006,
+		"date": "2025-12-13",
+		"region": "Baltics",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 1,
+		"revenue": 152.1
+	},
+	{
+		"id": 5007,
+		"date": "2026-06-10",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 4,
+		"revenue": 99.86
+	},
+	{
+		"id": 5008,
+		"date": "2025-10-31",
+		"region": "Baltics",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 4,
+		"revenue": 586.8
+	},
+	{
+		"id": 5009,
+		"date": "2025-11-30",
+		"region": "Nordics",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 1,
+		"revenue": 142.09
+	},
+	{
+		"id": 5010,
+		"date": "2025-03-16",
+		"region": "Central Europe",
+		"channel": "Partner",
+		"product": "Wireless Headphones",
+		"units": 5,
+		"revenue": 730.78
+	},
+	{
+		"id": 5011,
+		"date": "2025-01-08",
+		"region": "Nordics",
+		"channel": "Online",
+		"product": "Desk Lamp",
+		"units": 1,
+		"revenue": 53.33
+	},
+	{
+		"id": 5012,
+		"date": "2025-11-02",
+		"region": "Baltics",
+		"channel": "Store",
+		"product": "Organic Coffee Beans",
+		"units": 4,
+		"revenue": 113.77
+	},
+	{
+		"id": 5013,
+		"date": "2025-08-06",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 6,
+		"revenue": 1005.04
+	},
+	{
+		"id": 5014,
+		"date": "2026-01-01",
+		"region": "Nordics",
+		"channel": "Online",
+		"product": "Desk Lamp",
+		"units": 2,
+		"revenue": 89.33
+	},
+	{
+		"id": 5015,
+		"date": "2025-01-23",
+		"region": "Baltics",
+		"channel": "Store",
+		"product": "Organic Coffee Beans",
+		"units": 6,
+		"revenue": 165.37
+	},
+	{
+		"id": 5016,
+		"date": "2025-02-10",
+		"region": "Balkans",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 4,
+		"revenue": 104.82
+	},
+	{
+		"id": 5017,
+		"date": "2026-01-29",
+		"region": "Nordics",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 3,
+		"revenue": 464.44
+	},
+	{
+		"id": 5018,
+		"date": "2025-07-27",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 2,
+		"revenue": 330.24
+	},
+	{
+		"id": 5019,
+		"date": "2025-12-08",
+		"region": "Iberia",
+		"channel": "Online",
+		"product": "Desk Lamp",
+		"units": 4,
+		"revenue": 221.05
+	},
+	{
+		"id": 5020,
+		"date": "2026-03-11",
+		"region": "Nordics",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 3,
+		"revenue": 77.03
+	},
+	{
+		"id": 5021,
+		"date": "2026-02-17",
+		"region": "Baltics",
+		"channel": "Partner",
+		"product": "Wireless Headphones",
+		"units": 5,
+		"revenue": 760.13
+	},
+	{
+		"id": 5022,
+		"date": "2025-09-22",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Running Shoes",
+		"units": 6,
+		"revenue": 784.96
+	},
+	{
+		"id": 5023,
+		"date": "2026-02-06",
+		"region": "Nordics",
+		"channel": "Online",
+		"product": "Mechanical Keyboard",
+		"units": 5,
+		"revenue": 779.16
+	},
+	{
+		"id": 5024,
+		"date": "2025-09-04",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 2,
+		"revenue": 52.42
+	},
+	{
+		"id": 5025,
+		"date": "2026-01-05",
+		"region": "Iberia",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 2,
+		"revenue": 277.32
+	},
+	{
+		"id": 5026,
+		"date": "2025-01-20",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Mechanical Keyboard",
+		"units": 6,
+		"revenue": 844.38
+	},
+	{
+		"id": 5027,
+		"date": "2025-06-19",
+		"region": "Baltics",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 5,
+		"revenue": 720.37
+	},
+	{
+		"id": 5028,
+		"date": "2025-02-14",
+		"region": "Nordics",
+		"channel": "Partner",
+		"product": "Mechanical Keyboard",
+		"units": 5,
+		"revenue": 734.1
+	},
+	{
+		"id": 5029,
+		"date": "2026-01-15",
+		"region": "Iberia",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 1,
+		"revenue": 162.39
+	},
+	{
+		"id": 5030,
+		"date": "2025-08-16",
+		"region": "Baltics",
+		"channel": "Partner",
+		"product": "Wireless Headphones",
+		"units": 1,
+		"revenue": 169.74
+	},
+	{
+		"id": 5031,
+		"date": "2025-04-13",
+		"region": "Iberia",
+		"channel": "Online",
+		"product": "Water Bottle",
+		"units": 6,
+		"revenue": 228.95
+	},
+	{
+		"id": 5032,
+		"date": "2025-06-04",
+		"region": "Iberia",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 5,
+		"revenue": 133.02
+	},
+	{
+		"id": 5033,
+		"date": "2025-07-28",
+		"region": "Balkans",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 1,
+		"revenue": 141.03
+	},
+	{
+		"id": 5034,
+		"date": "2026-01-28",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 1,
+		"revenue": 130.72
+	},
+	{
+		"id": 5035,
+		"date": "2025-07-08",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 2,
+		"revenue": 315.54
+	},
+	{
+		"id": 5036,
+		"date": "2025-04-21",
+		"region": "Iberia",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 1,
+		"revenue": 23.92
+	},
+	{
+		"id": 5037,
+		"date": "2025-06-08",
+		"region": "Nordics",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 5,
+		"revenue": 699.24
+	},
+	{
+		"id": 5038,
+		"date": "2026-04-22",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 1,
+		"revenue": 129.55
+	},
+	{
+		"id": 5039,
+		"date": "2025-09-02",
+		"region": "Balkans",
+		"channel": "Online",
+		"product": "Desk Lamp",
+		"units": 1,
+		"revenue": 42.64
+	},
+	{
+		"id": 5040,
+		"date": "2025-06-27",
+		"region": "Nordics",
+		"channel": "Partner",
+		"product": "Mechanical Keyboard",
+		"units": 6,
+		"revenue": 1087.91
+	},
+	{
+		"id": 5041,
+		"date": "2026-05-21",
+		"region": "Iberia",
+		"channel": "Store",
+		"product": "Mechanical Keyboard",
+		"units": 1,
+		"revenue": 143.09
+	},
+	{
+		"id": 5042,
+		"date": "2025-12-05",
+		"region": "Nordics",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 1,
+		"revenue": 21.3
+	},
+	{
+		"id": 5043,
+		"date": "2026-01-16",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Water Bottle",
+		"units": 4,
+		"revenue": 146.89
+	},
+	{
+		"id": 5044,
+		"date": "2025-03-08",
+		"region": "Central Europe",
+		"channel": "Partner",
+		"product": "Water Bottle",
+		"units": 6,
+		"revenue": 220.24
+	},
+	{
+		"id": 5045,
+		"date": "2025-01-16",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Mechanical Keyboard",
+		"units": 4,
+		"revenue": 670.66
+	},
+	{
+		"id": 5046,
+		"date": "2025-06-06",
+		"region": "Nordics",
+		"channel": "Store",
+		"product": "Water Bottle",
+		"units": 1,
+		"revenue": 38.35
+	},
+	{
+		"id": 5047,
+		"date": "2025-01-08",
+		"region": "Iberia",
+		"channel": "Online",
+		"product": "Running Shoes",
+		"units": 5,
+		"revenue": 670.86
+	},
+	{
+		"id": 5048,
+		"date": "2025-09-06",
+		"region": "Iberia",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 3,
+		"revenue": 517.26
+	},
+	{
+		"id": 5049,
+		"date": "2025-02-12",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Running Shoes",
+		"units": 4,
+		"revenue": 545.1
+	},
+	{
+		"id": 5050,
+		"date": "2025-07-26",
+		"region": "Balkans",
+		"channel": "Store",
+		"product": "Running Shoes",
+		"units": 2,
+		"revenue": 237.35
+	},
+	{
+		"id": 5051,
+		"date": "2025-09-17",
+		"region": "Central Europe",
+		"channel": "Partner",
+		"product": "Mechanical Keyboard",
+		"units": 5,
+		"revenue": 904.09
+	},
+	{
+		"id": 5052,
+		"date": "2026-04-16",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 5,
+		"revenue": 791.8
+	},
+	{
+		"id": 5053,
+		"date": "2025-05-20",
+		"region": "Baltics",
+		"channel": "Partner",
+		"product": "Organic Coffee Beans",
+		"units": 1,
+		"revenue": 26.18
+	},
+	{
+		"id": 5054,
+		"date": "2025-01-01",
+		"region": "Balkans",
+		"channel": "Online",
+		"product": "Running Shoes",
+		"units": 2,
+		"revenue": 229.41
+	},
+	{
+		"id": 5055,
+		"date": "2025-04-13",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Organic Coffee Beans",
+		"units": 1,
+		"revenue": 21.63
+	},
+	{
+		"id": 5056,
+		"date": "2025-11-24",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 4,
+		"revenue": 107.09
+	},
+	{
+		"id": 5057,
+		"date": "2025-12-05",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 4,
+		"revenue": 604.4
+	},
+	{
+		"id": 5058,
+		"date": "2025-01-26",
+		"region": "Balkans",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 6,
+		"revenue": 988.95
+	},
+	{
+		"id": 5059,
+		"date": "2025-06-25",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Running Shoes",
+		"units": 3,
+		"revenue": 438.56
+	},
+	{
+		"id": 5060,
+		"date": "2025-09-30",
+		"region": "Nordics",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 4,
+		"revenue": 100.7
+	},
+	{
+		"id": 5061,
+		"date": "2025-12-04",
+		"region": "Nordics",
+		"channel": "Store",
+		"product": "Running Shoes",
+		"units": 5,
+		"revenue": 605.86
+	},
+	{
+		"id": 5062,
+		"date": "2025-05-18",
+		"region": "Iberia",
+		"channel": "Store",
+		"product": "Running Shoes",
+		"units": 5,
+		"revenue": 634.79
+	},
+	{
+		"id": 5063,
+		"date": "2025-11-10",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 4,
+		"revenue": 619.98
+	},
+	{
+		"id": 5064,
+		"date": "2026-01-05",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 1,
+		"revenue": 169
+	},
+	{
+		"id": 5065,
+		"date": "2026-05-08",
+		"region": "Nordics",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 1,
+		"revenue": 134.36
+	},
+	{
+		"id": 5066,
+		"date": "2025-01-16",
+		"region": "Nordics",
+		"channel": "Store",
+		"product": "Running Shoes",
+		"units": 1,
+		"revenue": 122.31
+	},
+	{
+		"id": 5067,
+		"date": "2026-04-28",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 6,
+		"revenue": 137.52
+	},
+	{
+		"id": 5068,
+		"date": "2025-01-21",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 5,
+		"revenue": 125.76
+	},
+	{
+		"id": 5069,
+		"date": "2025-09-29",
+		"region": "Iberia",
+		"channel": "Store",
+		"product": "Water Bottle",
+		"units": 4,
+		"revenue": 122.61
+	},
+	{
+		"id": 5070,
+		"date": "2025-02-26",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 5,
+		"revenue": 126.1
+	},
+	{
+		"id": 5071,
+		"date": "2025-09-25",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 3,
+		"revenue": 492.96
+	},
+	{
+		"id": 5072,
+		"date": "2025-10-19",
+		"region": "Iberia",
+		"channel": "Store",
+		"product": "Water Bottle",
+		"units": 1,
+		"revenue": 39.18
+	},
+	{
+		"id": 5073,
+		"date": "2025-04-26",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 6,
+		"revenue": 804.28
+	},
+	{
+		"id": 5074,
+		"date": "2025-01-08",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 2,
+		"revenue": 290.01
+	},
+	{
+		"id": 5075,
+		"date": "2025-05-25",
+		"region": "Balkans",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 2,
+		"revenue": 304.7
+	},
+	{
+		"id": 5076,
+		"date": "2025-07-23",
+		"region": "Iberia",
+		"channel": "Online",
+		"product": "Water Bottle",
+		"units": 2,
+		"revenue": 79.43
+	},
+	{
+		"id": 5077,
+		"date": "2025-08-23",
+		"region": "Balkans",
+		"channel": "Online",
+		"product": "Mechanical Keyboard",
+		"units": 5,
+		"revenue": 730.32
+	},
+	{
+		"id": 5078,
+		"date": "2025-07-15",
+		"region": "Central Europe",
+		"channel": "Partner",
+		"product": "Water Bottle",
+		"units": 3,
+		"revenue": 92.98
+	},
+	{
+		"id": 5079,
+		"date": "2025-08-07",
+		"region": "Baltics",
+		"channel": "Partner",
+		"product": "Desk Lamp",
+		"units": 4,
+		"revenue": 201.34
+	},
+	{
+		"id": 5080,
+		"date": "2026-04-20",
+		"region": "Iberia",
+		"channel": "Partner",
+		"product": "Organic Coffee Beans",
+		"units": 6,
+		"revenue": 140.41
+	},
+	{
+		"id": 5081,
+		"date": "2025-04-18",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Running Shoes",
+		"units": 3,
+		"revenue": 368.94
+	},
+	{
+		"id": 5082,
+		"date": "2026-05-12",
+		"region": "Balkans",
+		"channel": "Online",
+		"product": "Water Bottle",
+		"units": 1,
+		"revenue": 34.99
+	},
+	{
+		"id": 5083,
+		"date": "2025-08-07",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Running Shoes",
+		"units": 1,
+		"revenue": 115.36
+	},
+	{
+		"id": 5084,
+		"date": "2025-05-24",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 1,
+		"revenue": 159.04
+	},
+	{
+		"id": 5085,
+		"date": "2025-11-05",
+		"region": "Balkans",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 1,
+		"revenue": 26.57
+	},
+	{
+		"id": 5086,
+		"date": "2025-10-13",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 2,
+		"revenue": 310.38
+	},
+	{
+		"id": 5087,
+		"date": "2025-07-16",
+		"region": "Iberia",
+		"channel": "Store",
+		"product": "Mechanical Keyboard",
+		"units": 4,
+		"revenue": 564.58
+	},
+	{
+		"id": 5088,
+		"date": "2025-04-25",
+		"region": "Baltics",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 5,
+		"revenue": 131.46
+	},
+	{
+		"id": 5089,
+		"date": "2025-07-13",
+		"region": "Central Europe",
+		"channel": "Partner",
+		"product": "Wireless Headphones",
+		"units": 5,
+		"revenue": 647.23
+	},
+	{
+		"id": 5090,
+		"date": "2026-03-19",
+		"region": "Central Europe",
+		"channel": "Partner",
+		"product": "Mechanical Keyboard",
+		"units": 4,
+		"revenue": 669.53
+	},
+	{
+		"id": 5091,
+		"date": "2025-11-07",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Mechanical Keyboard",
+		"units": 2,
+		"revenue": 353.87
+	},
+	{
+		"id": 5092,
+		"date": "2025-04-27",
+		"region": "Iberia",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 5,
+		"revenue": 856.02
+	},
+	{
+		"id": 5093,
+		"date": "2025-02-27",
+		"region": "Nordics",
+		"channel": "Online",
+		"product": "Running Shoes",
+		"units": 4,
+		"revenue": 544.3
+	},
+	{
+		"id": 5094,
+		"date": "2026-02-02",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Water Bottle",
+		"units": 3,
+		"revenue": 113.65
+	},
+	{
+		"id": 5095,
+		"date": "2025-09-05",
+		"region": "Balkans",
+		"channel": "Store",
+		"product": "Running Shoes",
+		"units": 2,
+		"revenue": 271.41
+	},
+	{
+		"id": 5096,
+		"date": "2026-03-01",
+		"region": "Balkans",
+		"channel": "Online",
+		"product": "Running Shoes",
+		"units": 5,
+		"revenue": 603.89
+	},
+	{
+		"id": 5097,
+		"date": "2025-08-30",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Organic Coffee Beans",
+		"units": 4,
+		"revenue": 90.33
+	},
+	{
+		"id": 5098,
+		"date": "2026-04-25",
+		"region": "Iberia",
+		"channel": "Store",
+		"product": "Mechanical Keyboard",
+		"units": 3,
+		"revenue": 413.75
+	},
+	{
+		"id": 5099,
+		"date": "2026-03-02",
+		"region": "Nordics",
+		"channel": "Online",
+		"product": "Running Shoes",
+		"units": 4,
+		"revenue": 489.02
+	},
+	{
+		"id": 5100,
+		"date": "2025-08-29",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 6,
+		"revenue": 1021.75
+	},
+	{
+		"id": 5101,
+		"date": "2026-01-22",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Running Shoes",
+		"units": 6,
+		"revenue": 762.82
+	},
+	{
+		"id": 5102,
+		"date": "2026-01-07",
+		"region": "Balkans",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 4,
+		"revenue": 581.13
+	},
+	{
+		"id": 5103,
+		"date": "2025-05-10",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 3,
+		"revenue": 413.52
+	},
+	{
+		"id": 5104,
+		"date": "2025-10-13",
+		"region": "Balkans",
+		"channel": "Store",
+		"product": "Organic Coffee Beans",
+		"units": 1,
+		"revenue": 26.48
+	},
+	{
+		"id": 5105,
+		"date": "2026-05-12",
+		"region": "Iberia",
+		"channel": "Online",
+		"product": "Mechanical Keyboard",
+		"units": 1,
+		"revenue": 160.77
+	},
+	{
+		"id": 5106,
+		"date": "2025-06-30",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 4,
+		"revenue": 641.72
+	},
+	{
+		"id": 5107,
+		"date": "2025-05-13",
+		"region": "Iberia",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 3,
+		"revenue": 412.7
+	},
+	{
+		"id": 5108,
+		"date": "2026-03-20",
+		"region": "Balkans",
+		"channel": "Online",
+		"product": "Mechanical Keyboard",
+		"units": 5,
+		"revenue": 802.57
+	},
+	{
+		"id": 5109,
+		"date": "2026-06-20",
+		"region": "Iberia",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 6,
+		"revenue": 162.02
+	},
+	{
+		"id": 5110,
+		"date": "2025-11-12",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 1,
+		"revenue": 28.72
+	},
+	{
+		"id": 5111,
+		"date": "2025-03-30",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 1,
+		"revenue": 27.85
+	},
+	{
+		"id": 5112,
+		"date": "2026-06-14",
+		"region": "Iberia",
+		"channel": "Online",
+		"product": "Desk Lamp",
+		"units": 5,
+		"revenue": 250.17
+	},
+	{
+		"id": 5113,
+		"date": "2025-07-20",
+		"region": "Balkans",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 5,
+		"revenue": 137.59
+	},
+	{
+		"id": 5114,
+		"date": "2025-07-06",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 4,
+		"revenue": 96.2
+	},
+	{
+		"id": 5115,
+		"date": "2026-02-18",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Running Shoes",
+		"units": 3,
+		"revenue": 374.71
+	},
+	{
+		"id": 5116,
+		"date": "2026-03-05",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 4,
+		"revenue": 111.64
+	},
+	{
+		"id": 5117,
+		"date": "2026-04-25",
+		"region": "Nordics",
+		"channel": "Partner",
+		"product": "Desk Lamp",
+		"units": 3,
+		"revenue": 172.18
+	},
+	{
+		"id": 5118,
+		"date": "2025-02-11",
+		"region": "Nordics",
+		"channel": "Partner",
+		"product": "Wireless Headphones",
+		"units": 1,
+		"revenue": 150.93
+	},
+	{
+		"id": 5119,
+		"date": "2025-01-15",
+		"region": "Nordics",
+		"channel": "Partner",
+		"product": "Running Shoes",
+		"units": 6,
+		"revenue": 661.13
+	},
+	{
+		"id": 5120,
+		"date": "2025-05-06",
+		"region": "Central Europe",
+		"channel": "Partner",
+		"product": "Organic Coffee Beans",
+		"units": 1,
+		"revenue": 21.27
+	},
+	{
+		"id": 5121,
+		"date": "2026-06-07",
+		"region": "Baltics",
+		"channel": "Online",
+		"product": "Running Shoes",
+		"units": 2,
+		"revenue": 229.19
+	},
+	{
+		"id": 5122,
+		"date": "2025-01-07",
+		"region": "Nordics",
+		"channel": "Online",
+		"product": "Mechanical Keyboard",
+		"units": 3,
+		"revenue": 533.47
+	},
+	{
+		"id": 5123,
+		"date": "2025-05-05",
+		"region": "Balkans",
+		"channel": "Partner",
+		"product": "Organic Coffee Beans",
+		"units": 1,
+		"revenue": 21.68
+	},
+	{
+		"id": 5124,
+		"date": "2025-06-27",
+		"region": "Central Europe",
+		"channel": "Partner",
+		"product": "Mechanical Keyboard",
+		"units": 2,
+		"revenue": 308.6
+	},
+	{
+		"id": 5125,
+		"date": "2025-03-20",
+		"region": "Central Europe",
+		"channel": "Partner",
+		"product": "Organic Coffee Beans",
+		"units": 4,
+		"revenue": 93.52
+	},
+	{
+		"id": 5126,
+		"date": "2025-04-12",
+		"region": "Iberia",
+		"channel": "Online",
+		"product": "Running Shoes",
+		"units": 2,
+		"revenue": 219.74
+	},
+	{
+		"id": 5127,
+		"date": "2025-08-04",
+		"region": "Central Europe",
+		"channel": "Partner",
+		"product": "Water Bottle",
+		"units": 1,
+		"revenue": 34.81
+	},
+	{
+		"id": 5128,
+		"date": "2026-04-12",
+		"region": "Iberia",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 3,
+		"revenue": 504.95
+	},
+	{
+		"id": 5129,
+		"date": "2026-04-27",
+		"region": "Balkans",
+		"channel": "Partner",
+		"product": "Mechanical Keyboard",
+		"units": 1,
+		"revenue": 172.75
+	},
+	{
+		"id": 5130,
+		"date": "2025-06-01",
+		"region": "Iberia",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 3,
+		"revenue": 65.36
+	},
+	{
+		"id": 5131,
+		"date": "2025-01-10",
+		"region": "Iberia",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 1,
+		"revenue": 21.28
+	},
+	{
+		"id": 5132,
+		"date": "2026-04-08",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Desk Lamp",
+		"units": 5,
+		"revenue": 214.28
+	},
+	{
+		"id": 5133,
+		"date": "2026-02-06",
+		"region": "Iberia",
+		"channel": "Store",
+		"product": "Organic Coffee Beans",
+		"units": 4,
+		"revenue": 108.57
+	},
+	{
+		"id": 5134,
+		"date": "2025-05-23",
+		"region": "Nordics",
+		"channel": "Online",
+		"product": "Running Shoes",
+		"units": 5,
+		"revenue": 603.05
+	},
+	{
+		"id": 5135,
+		"date": "2025-02-10",
+		"region": "Balkans",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 4,
+		"revenue": 654.35
+	},
+	{
+		"id": 5136,
+		"date": "2026-04-22",
+		"region": "Iberia",
+		"channel": "Partner",
+		"product": "Wireless Headphones",
+		"units": 6,
+		"revenue": 766.37
+	},
+	{
+		"id": 5137,
+		"date": "2026-02-21",
+		"region": "Central Europe",
+		"channel": "Partner",
+		"product": "Wireless Headphones",
+		"units": 5,
+		"revenue": 796.69
+	},
+	{
+		"id": 5138,
+		"date": "2026-04-20",
+		"region": "Nordics",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 5,
+		"revenue": 741.34
+	},
+	{
+		"id": 5139,
+		"date": "2025-08-24",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Desk Lamp",
+		"units": 6,
+		"revenue": 324.07
+	},
+	{
+		"id": 5140,
+		"date": "2025-04-17",
+		"region": "Nordics",
+		"channel": "Store",
+		"product": "Running Shoes",
+		"units": 2,
+		"revenue": 241.47
+	},
+	{
+		"id": 5141,
+		"date": "2025-06-25",
+		"region": "Central Europe",
+		"channel": "Partner",
+		"product": "Organic Coffee Beans",
+		"units": 2,
+		"revenue": 54.71
+	},
+	{
+		"id": 5142,
+		"date": "2026-05-05",
+		"region": "Central Europe",
+		"channel": "Partner",
+		"product": "Water Bottle",
+		"units": 1,
+		"revenue": 36.69
+	},
+	{
+		"id": 5143,
+		"date": "2025-09-25",
+		"region": "Iberia",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 5,
+		"revenue": 711.48
+	},
+	{
+		"id": 5144,
+		"date": "2025-12-24",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Mechanical Keyboard",
+		"units": 6,
+		"revenue": 1064.85
+	},
+	{
+		"id": 5145,
+		"date": "2025-03-10",
+		"region": "Nordics",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 3,
+		"revenue": 473.87
+	},
+	{
+		"id": 5146,
+		"date": "2025-05-22",
+		"region": "Iberia",
+		"channel": "Store",
+		"product": "Desk Lamp",
+		"units": 1,
+		"revenue": 55.14
+	},
+	{
+		"id": 5147,
+		"date": "2025-04-03",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Desk Lamp",
+		"units": 3,
+		"revenue": 164.59
+	},
+	{
+		"id": 5148,
+		"date": "2025-10-01",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Running Shoes",
+		"units": 1,
+		"revenue": 138.84
+	},
+	{
+		"id": 5149,
+		"date": "2025-12-14",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Mechanical Keyboard",
+		"units": 6,
+		"revenue": 829.84
+	},
+	{
+		"id": 5150,
+		"date": "2026-05-03",
+		"region": "Baltics",
+		"channel": "Online",
+		"product": "Running Shoes",
+		"units": 5,
+		"revenue": 667.19
+	},
+	{
+		"id": 5151,
+		"date": "2025-04-15",
+		"region": "Nordics",
+		"channel": "Store",
+		"product": "Desk Lamp",
+		"units": 6,
+		"revenue": 295.77
+	},
+	{
+		"id": 5152,
+		"date": "2026-04-19",
+		"region": "Baltics",
+		"channel": "Partner",
+		"product": "Wireless Headphones",
+		"units": 1,
+		"revenue": 150.56
+	},
+	{
+		"id": 5153,
+		"date": "2026-03-09",
+		"region": "Balkans",
+		"channel": "Online",
+		"product": "Water Bottle",
+		"units": 5,
+		"revenue": 167.13
+	},
+	{
+		"id": 5154,
+		"date": "2025-10-20",
+		"region": "Balkans",
+		"channel": "Store",
+		"product": "Mechanical Keyboard",
+		"units": 3,
+		"revenue": 412.6
+	},
+	{
+		"id": 5155,
+		"date": "2026-01-22",
+		"region": "Iberia",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 5,
+		"revenue": 812.12
+	},
+	{
+		"id": 5156,
+		"date": "2025-04-26",
+		"region": "Iberia",
+		"channel": "Store",
+		"product": "Water Bottle",
+		"units": 1,
+		"revenue": 38.35
+	},
+	{
+		"id": 5157,
+		"date": "2026-06-20",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 5,
+		"revenue": 132.8
+	},
+	{
+		"id": 5158,
+		"date": "2025-04-06",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Running Shoes",
+		"units": 2,
+		"revenue": 255.53
+	},
+	{
+		"id": 5159,
+		"date": "2025-05-06",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 3,
+		"revenue": 488.55
+	},
+	{
+		"id": 5160,
+		"date": "2025-08-25",
+		"region": "Baltics",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 6,
+		"revenue": 133.22
+	},
+	{
+		"id": 5161,
+		"date": "2025-08-06",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Running Shoes",
+		"units": 6,
+		"revenue": 785.34
+	},
+	{
+		"id": 5162,
+		"date": "2025-08-22",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Mechanical Keyboard",
+		"units": 4,
+		"revenue": 647.12
+	},
+	{
+		"id": 5163,
+		"date": "2026-03-15",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Water Bottle",
+		"units": 2,
+		"revenue": 70.77
+	},
+	{
+		"id": 5164,
+		"date": "2026-05-28",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 2,
+		"revenue": 48.02
+	},
+	{
+		"id": 5165,
+		"date": "2025-12-17",
+		"region": "Central Europe",
+		"channel": "Partner",
+		"product": "Running Shoes",
+		"units": 5,
+		"revenue": 695.14
+	},
+	{
+		"id": 5166,
+		"date": "2026-01-23",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Desk Lamp",
+		"units": 2,
+		"revenue": 87.62
+	},
+	{
+		"id": 5167,
+		"date": "2025-12-13",
+		"region": "Nordics",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 1,
+		"revenue": 23.81
+	},
+	{
+		"id": 5168,
+		"date": "2025-08-23",
+		"region": "Balkans",
+		"channel": "Store",
+		"product": "Running Shoes",
+		"units": 2,
+		"revenue": 275.47
+	},
+	{
+		"id": 5169,
+		"date": "2026-02-01",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Organic Coffee Beans",
+		"units": 4,
+		"revenue": 97.51
+	},
+	{
+		"id": 5170,
+		"date": "2025-04-10",
+		"region": "Balkans",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 6,
+		"revenue": 138.83
+	},
+	{
+		"id": 5171,
+		"date": "2026-04-23",
+		"region": "Iberia",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 5,
+		"revenue": 125.86
+	},
+	{
+		"id": 5172,
+		"date": "2025-09-24",
+		"region": "Balkans",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 6,
+		"revenue": 891.04
+	},
+	{
+		"id": 5173,
+		"date": "2025-06-17",
+		"region": "Nordics",
+		"channel": "Online",
+		"product": "Running Shoes",
+		"units": 5,
+		"revenue": 563.85
+	},
+	{
+		"id": 5174,
+		"date": "2025-10-07",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Running Shoes",
+		"units": 5,
+		"revenue": 658.07
+	},
+	{
+		"id": 5175,
+		"date": "2026-04-04",
+		"region": "Balkans",
+		"channel": "Online",
+		"product": "Water Bottle",
+		"units": 6,
+		"revenue": 224.78
+	},
+	{
+		"id": 5176,
+		"date": "2025-02-09",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 2,
+		"revenue": 330.94
+	},
+	{
+		"id": 5177,
+		"date": "2025-05-13",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Running Shoes",
+		"units": 6,
+		"revenue": 802.95
+	},
+	{
+		"id": 5178,
+		"date": "2025-10-08",
+		"region": "Nordics",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 3,
+		"revenue": 66.97
+	},
+	{
+		"id": 5179,
+		"date": "2025-09-15",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 1,
+		"revenue": 165.34
+	},
+	{
+		"id": 5180,
+		"date": "2026-01-20",
+		"region": "Iberia",
+		"channel": "Partner",
+		"product": "Organic Coffee Beans",
+		"units": 1,
+		"revenue": 21.6
+	},
+	{
+		"id": 5181,
+		"date": "2025-10-11",
+		"region": "Nordics",
+		"channel": "Store",
+		"product": "Running Shoes",
+		"units": 1,
+		"revenue": 135.47
+	},
+	{
+		"id": 5182,
+		"date": "2025-10-05",
+		"region": "Nordics",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 4,
+		"revenue": 674.81
+	},
+	{
+		"id": 5183,
+		"date": "2025-03-12",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Running Shoes",
+		"units": 6,
+		"revenue": 741.29
+	},
+	{
+		"id": 5184,
+		"date": "2025-11-24",
+		"region": "Nordics",
+		"channel": "Online",
+		"product": "Water Bottle",
+		"units": 6,
+		"revenue": 193.21
+	},
+	{
+		"id": 5185,
+		"date": "2025-09-01",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 5,
+		"revenue": 126.31
+	},
+	{
+		"id": 5186,
+		"date": "2025-11-04",
+		"region": "Baltics",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 5,
+		"revenue": 847.92
+	},
+	{
+		"id": 5187,
+		"date": "2026-01-14",
+		"region": "Balkans",
+		"channel": "Online",
+		"product": "Water Bottle",
+		"units": 3,
+		"revenue": 103.98
+	},
+	{
+		"id": 5188,
+		"date": "2025-09-19",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 5,
+		"revenue": 128.8
+	},
+	{
+		"id": 5189,
+		"date": "2025-03-19",
+		"region": "Nordics",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 2,
+		"revenue": 327.86
+	},
+	{
+		"id": 5190,
+		"date": "2025-10-10",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 6,
+		"revenue": 965.78
+	},
+	{
+		"id": 5191,
+		"date": "2025-01-19",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Desk Lamp",
+		"units": 3,
+		"revenue": 153.41
+	},
+	{
+		"id": 5192,
+		"date": "2025-06-02",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 4,
+		"revenue": 101.37
+	},
+	{
+		"id": 5193,
+		"date": "2025-07-27",
+		"region": "Iberia",
+		"channel": "Online",
+		"product": "Water Bottle",
+		"units": 2,
+		"revenue": 68.17
+	},
+	{
+		"id": 5194,
+		"date": "2026-03-20",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Organic Coffee Beans",
+		"units": 3,
+		"revenue": 81.63
+	},
+	{
+		"id": 5195,
+		"date": "2025-12-22",
+		"region": "Iberia",
+		"channel": "Online",
+		"product": "Water Bottle",
+		"units": 3,
+		"revenue": 103.4
+	},
+	{
+		"id": 5196,
+		"date": "2025-12-19",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 1,
+		"revenue": 166.33
+	},
+	{
+		"id": 5197,
+		"date": "2026-02-05",
+		"region": "Balkans",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 4,
+		"revenue": 561.31
+	},
+	{
+		"id": 5198,
+		"date": "2025-04-06",
+		"region": "Nordics",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 6,
+		"revenue": 170.3
+	},
+	{
+		"id": 5199,
+		"date": "2026-03-23",
+		"region": "Nordics",
+		"channel": "Store",
+		"product": "Organic Coffee Beans",
+		"units": 1,
+		"revenue": 28.06
+	},
+	{
+		"id": 5200,
+		"date": "2025-05-27",
+		"region": "Iberia",
+		"channel": "Partner",
+		"product": "Running Shoes",
+		"units": 6,
+		"revenue": 662.48
+	},
+	{
+		"id": 5201,
+		"date": "2025-01-17",
+		"region": "Nordics",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 4,
+		"revenue": 617.35
+	},
+	{
+		"id": 5202,
+		"date": "2025-01-22",
+		"region": "Iberia",
+		"channel": "Online",
+		"product": "Desk Lamp",
+		"units": 2,
+		"revenue": 85.91
+	},
+	{
+		"id": 5203,
+		"date": "2026-04-24",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 2,
+		"revenue": 262.27
+	},
+	{
+		"id": 5204,
+		"date": "2026-05-31",
+		"region": "Baltics",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 4,
+		"revenue": 598.73
+	},
+	{
+		"id": 5205,
+		"date": "2025-02-06",
+		"region": "Nordics",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 6,
+		"revenue": 151.87
+	},
+	{
+		"id": 5206,
+		"date": "2026-04-13",
+		"region": "Iberia",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 4,
+		"revenue": 585.76
+	},
+	{
+		"id": 5207,
+		"date": "2026-05-18",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Water Bottle",
+		"units": 6,
+		"revenue": 192.41
+	},
+	{
+		"id": 5208,
+		"date": "2025-11-25",
+		"region": "Nordics",
+		"channel": "Partner",
+		"product": "Wireless Headphones",
+		"units": 1,
+		"revenue": 134.86
+	},
+	{
+		"id": 5209,
+		"date": "2026-02-13",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Running Shoes",
+		"units": 2,
+		"revenue": 272.78
+	},
+	{
+		"id": 5210,
+		"date": "2025-04-28",
+		"region": "Central Europe",
+		"channel": "Partner",
+		"product": "Water Bottle",
+		"units": 2,
+		"revenue": 75.53
+	},
+	{
+		"id": 5211,
+		"date": "2026-03-06",
+		"region": "Central Europe",
+		"channel": "Partner",
+		"product": "Organic Coffee Beans",
+		"units": 1,
+		"revenue": 21.95
+	},
+	{
+		"id": 5212,
+		"date": "2026-06-03",
+		"region": "Baltics",
+		"channel": "Store",
+		"product": "Mechanical Keyboard",
+		"units": 1,
+		"revenue": 173.17
+	},
+	{
+		"id": 5213,
+		"date": "2025-09-12",
+		"region": "Baltics",
+		"channel": "Online",
+		"product": "Running Shoes",
+		"units": 2,
+		"revenue": 288.36
+	},
+	{
+		"id": 5214,
+		"date": "2025-12-27",
+		"region": "Iberia",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 1,
+		"revenue": 158.67
+	},
+	{
+		"id": 5215,
+		"date": "2025-07-09",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Mechanical Keyboard",
+		"units": 1,
+		"revenue": 179.81
+	},
+	{
+		"id": 5216,
+		"date": "2025-03-13",
+		"region": "Baltics",
+		"channel": "Store",
+		"product": "Organic Coffee Beans",
+		"units": 5,
+		"revenue": 123.19
+	},
+	{
+		"id": 5217,
+		"date": "2026-02-14",
+		"region": "Balkans",
+		"channel": "Online",
+		"product": "Mechanical Keyboard",
+		"units": 3,
+		"revenue": 516.96
+	},
+	{
+		"id": 5218,
+		"date": "2025-10-03",
+		"region": "Nordics",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 5,
+		"revenue": 129.88
+	},
+	{
+		"id": 5219,
+		"date": "2025-02-27",
+		"region": "Iberia",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 4,
+		"revenue": 110.44
+	},
+	{
+		"id": 5220,
+		"date": "2025-01-05",
+		"region": "Iberia",
+		"channel": "Store",
+		"product": "Water Bottle",
+		"units": 4,
+		"revenue": 131.35
+	},
+	{
+		"id": 5221,
+		"date": "2025-07-09",
+		"region": "Iberia",
+		"channel": "Online",
+		"product": "Water Bottle",
+		"units": 5,
+		"revenue": 184.98
+	},
+	{
+		"id": 5222,
+		"date": "2025-06-09",
+		"region": "Nordics",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 5,
+		"revenue": 131.11
+	},
+	{
+		"id": 5223,
+		"date": "2025-03-12",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 2,
+		"revenue": 43.99
+	},
+	{
+		"id": 5224,
+		"date": "2025-08-15",
+		"region": "Central Europe",
+		"channel": "Partner",
+		"product": "Water Bottle",
+		"units": 5,
+		"revenue": 149.27
+	},
+	{
+		"id": 5225,
+		"date": "2025-09-25",
+		"region": "Iberia",
+		"channel": "Online",
+		"product": "Mechanical Keyboard",
+		"units": 1,
+		"revenue": 159.82
+	},
+	{
+		"id": 5226,
+		"date": "2025-04-02",
+		"region": "Central Europe",
+		"channel": "Partner",
+		"product": "Wireless Headphones",
+		"units": 1,
+		"revenue": 148.27
+	},
+	{
+		"id": 5227,
+		"date": "2025-06-04",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 1,
+		"revenue": 150.85
+	},
+	{
+		"id": 5228,
+		"date": "2025-03-21",
+		"region": "Nordics",
+		"channel": "Partner",
+		"product": "Organic Coffee Beans",
+		"units": 4,
+		"revenue": 104
+	},
+	{
+		"id": 5229,
+		"date": "2025-11-13",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Organic Coffee Beans",
+		"units": 6,
+		"revenue": 151.4
+	},
+	{
+		"id": 5230,
+		"date": "2025-01-15",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Water Bottle",
+		"units": 1,
+		"revenue": 32.59
+	},
+	{
+		"id": 5231,
+		"date": "2026-02-22",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 1,
+		"revenue": 163.87
+	},
+	{
+		"id": 5232,
+		"date": "2026-01-27",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Water Bottle",
+		"units": 6,
+		"revenue": 197.13
+	},
+	{
+		"id": 5233,
+		"date": "2025-03-08",
+		"region": "Nordics",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 5,
+		"revenue": 736.55
+	},
+	{
+		"id": 5234,
+		"date": "2025-09-17",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Running Shoes",
+		"units": 2,
+		"revenue": 294.37
+	},
+	{
+		"id": 5235,
+		"date": "2026-06-18",
+		"region": "Balkans",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 1,
+		"revenue": 139.96
+	},
+	{
+		"id": 5236,
+		"date": "2025-02-08",
+		"region": "Nordics",
+		"channel": "Store",
+		"product": "Organic Coffee Beans",
+		"units": 5,
+		"revenue": 108.28
+	},
+	{
+		"id": 5237,
+		"date": "2026-06-10",
+		"region": "Iberia",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 3,
+		"revenue": 73.44
+	},
+	{
+		"id": 5238,
+		"date": "2025-12-14",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Water Bottle",
+		"units": 2,
+		"revenue": 63.23
+	},
+	{
+		"id": 5239,
+		"date": "2026-01-07",
+		"region": "Baltics",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 2,
+		"revenue": 269.13
+	},
+	{
+		"id": 5240,
+		"date": "2026-05-10",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Water Bottle",
+		"units": 6,
+		"revenue": 228.54
+	},
+	{
+		"id": 5241,
+		"date": "2026-05-23",
+		"region": "Baltics",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 5,
+		"revenue": 668.16
+	},
+	{
+		"id": 5242,
+		"date": "2026-01-18",
+		"region": "Iberia",
+		"channel": "Online",
+		"product": "Water Bottle",
+		"units": 3,
+		"revenue": 103.12
+	},
+	{
+		"id": 5243,
+		"date": "2025-09-18",
+		"region": "Balkans",
+		"channel": "Store",
+		"product": "Organic Coffee Beans",
+		"units": 5,
+		"revenue": 124.42
+	},
+	{
+		"id": 5244,
+		"date": "2025-01-31",
+		"region": "Balkans",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 1,
+		"revenue": 135.86
+	},
+	{
+		"id": 5245,
+		"date": "2025-12-26",
+		"region": "Nordics",
+		"channel": "Store",
+		"product": "Water Bottle",
+		"units": 3,
+		"revenue": 89.71
+	},
+	{
+		"id": 5246,
+		"date": "2025-07-19",
+		"region": "Balkans",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 3,
+		"revenue": 445.15
+	},
+	{
+		"id": 5247,
+		"date": "2025-12-02",
+		"region": "Baltics",
+		"channel": "Store",
+		"product": "Running Shoes",
+		"units": 1,
+		"revenue": 130.86
+	},
+	{
+		"id": 5248,
+		"date": "2025-08-11",
+		"region": "Baltics",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 5,
+		"revenue": 795.62
+	},
+	{
+		"id": 5249,
+		"date": "2026-03-18",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Organic Coffee Beans",
+		"units": 1,
+		"revenue": 23.76
+	},
+	{
+		"id": 5250,
+		"date": "2025-01-14",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 6,
+		"revenue": 878.28
+	},
+	{
+		"id": 5251,
+		"date": "2025-02-26",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Water Bottle",
+		"units": 5,
+		"revenue": 195.06
+	},
+	{
+		"id": 5252,
+		"date": "2026-05-02",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Running Shoes",
+		"units": 6,
+		"revenue": 823.23
+	},
+	{
+		"id": 5253,
+		"date": "2025-11-27",
+		"region": "Baltics",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 1,
+		"revenue": 159.33
+	},
+	{
+		"id": 5254,
+		"date": "2026-03-16",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 6,
+		"revenue": 848.68
+	},
+	{
+		"id": 5255,
+		"date": "2025-02-24",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 6,
+		"revenue": 995.1
+	},
+	{
+		"id": 5256,
+		"date": "2025-03-07",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 1,
+		"revenue": 155.19
+	},
+	{
+		"id": 5257,
+		"date": "2025-12-10",
+		"region": "Nordics",
+		"channel": "Online",
+		"product": "Running Shoes",
+		"units": 4,
+		"revenue": 466.86
+	},
+	{
+		"id": 5258,
+		"date": "2025-09-02",
+		"region": "Nordics",
+		"channel": "Online",
+		"product": "Mechanical Keyboard",
+		"units": 4,
+		"revenue": 620.05
+	},
+	{
+		"id": 5259,
+		"date": "2026-01-04",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 5,
+		"revenue": 810.89
+	},
+	{
+		"id": 5260,
+		"date": "2026-04-09",
+		"region": "Nordics",
+		"channel": "Online",
+		"product": "Running Shoes",
+		"units": 2,
+		"revenue": 224.07
+	},
+	{
+		"id": 5261,
+		"date": "2026-06-19",
+		"region": "Nordics",
+		"channel": "Online",
+		"product": "Running Shoes",
+		"units": 3,
+		"revenue": 435.46
+	},
+	{
+		"id": 5262,
+		"date": "2026-04-29",
+		"region": "Nordics",
+		"channel": "Store",
+		"product": "Desk Lamp",
+		"units": 6,
+		"revenue": 316.82
+	},
+	{
+		"id": 5263,
+		"date": "2026-04-15",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Water Bottle",
+		"units": 6,
+		"revenue": 216.2
+	},
+	{
+		"id": 5264,
+		"date": "2025-07-26",
+		"region": "Iberia",
+		"channel": "Store",
+		"product": "Water Bottle",
+		"units": 2,
+		"revenue": 64.01
+	},
+	{
+		"id": 5265,
+		"date": "2026-01-31",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Organic Coffee Beans",
+		"units": 5,
+		"revenue": 121.13
+	},
+	{
+		"id": 5266,
+		"date": "2026-03-08",
+		"region": "Iberia",
+		"channel": "Online",
+		"product": "Water Bottle",
+		"units": 5,
+		"revenue": 174.69
+	},
+	{
+		"id": 5267,
+		"date": "2026-06-16",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 6,
+		"revenue": 819.41
+	},
+	{
+		"id": 5268,
+		"date": "2025-11-11",
+		"region": "Nordics",
+		"channel": "Store",
+		"product": "Water Bottle",
+		"units": 3,
+		"revenue": 92.18
+	},
+	{
+		"id": 5269,
+		"date": "2025-12-18",
+		"region": "Nordics",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 2,
+		"revenue": 275.42
+	},
+	{
+		"id": 5270,
+		"date": "2026-03-06",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 6,
+		"revenue": 777.31
+	},
+	{
+		"id": 5271,
+		"date": "2025-06-25",
+		"region": "Balkans",
+		"channel": "Store",
+		"product": "Mechanical Keyboard",
+		"units": 4,
+		"revenue": 575.11
+	},
+	{
+		"id": 5272,
+		"date": "2026-04-28",
+		"region": "Nordics",
+		"channel": "Partner",
+		"product": "Running Shoes",
+		"units": 5,
+		"revenue": 734.04
+	},
+	{
+		"id": 5273,
+		"date": "2025-06-27",
+		"region": "Baltics",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 5,
+		"revenue": 743.66
+	},
+	{
+		"id": 5274,
+		"date": "2025-11-17",
+		"region": "Nordics",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 4,
+		"revenue": 89.81
+	},
+	{
+		"id": 5275,
+		"date": "2025-03-21",
+		"region": "Balkans",
+		"channel": "Online",
+		"product": "Running Shoes",
+		"units": 6,
+		"revenue": 696.64
+	},
+	{
+		"id": 5276,
+		"date": "2025-01-29",
+		"region": "Nordics",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 6,
+		"revenue": 162.78
+	},
+	{
+		"id": 5277,
+		"date": "2025-10-22",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 2,
+		"revenue": 307.1
+	},
+	{
+		"id": 5278,
+		"date": "2026-04-20",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 1,
+		"revenue": 28.73
+	},
+	{
+		"id": 5279,
+		"date": "2026-05-31",
+		"region": "Balkans",
+		"channel": "Store",
+		"product": "Running Shoes",
+		"units": 6,
+		"revenue": 877.69
+	},
+	{
+		"id": 5280,
+		"date": "2025-12-21",
+		"region": "Balkans",
+		"channel": "Partner",
+		"product": "Organic Coffee Beans",
+		"units": 1,
+		"revenue": 27
+	},
+	{
+		"id": 5281,
+		"date": "2026-06-08",
+		"region": "Iberia",
+		"channel": "Store",
+		"product": "Mechanical Keyboard",
+		"units": 1,
+		"revenue": 176.65
+	},
+	{
+		"id": 5282,
+		"date": "2025-01-16",
+		"region": "Nordics",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 3,
+		"revenue": 497.26
+	},
+	{
+		"id": 5283,
+		"date": "2025-03-03",
+		"region": "Balkans",
+		"channel": "Partner",
+		"product": "Wireless Headphones",
+		"units": 5,
+		"revenue": 813.68
+	},
+	{
+		"id": 5284,
+		"date": "2025-10-13",
+		"region": "Balkans",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 4,
+		"revenue": 675.46
+	},
+	{
+		"id": 5285,
+		"date": "2025-04-05",
+		"region": "Central Europe",
+		"channel": "Partner",
+		"product": "Wireless Headphones",
+		"units": 1,
+		"revenue": 148.37
+	},
+	{
+		"id": 5286,
+		"date": "2025-12-16",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 2,
+		"revenue": 256.13
+	},
+	{
+		"id": 5287,
+		"date": "2026-02-20",
+		"region": "Central Europe",
+		"channel": "Partner",
+		"product": "Wireless Headphones",
+		"units": 1,
+		"revenue": 153.5
+	},
+	{
+		"id": 5288,
+		"date": "2026-05-08",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Mechanical Keyboard",
+		"units": 4,
+		"revenue": 679.96
+	},
+	{
+		"id": 5289,
+		"date": "2026-06-06",
+		"region": "Nordics",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 3,
+		"revenue": 397.03
+	},
+	{
+		"id": 5290,
+		"date": "2026-05-01",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 3,
+		"revenue": 478.59
+	},
+	{
+		"id": 5291,
+		"date": "2025-02-13",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 5,
+		"revenue": 745.82
+	},
+	{
+		"id": 5292,
+		"date": "2025-09-10",
+		"region": "Nordics",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 5,
+		"revenue": 811.1
+	},
+	{
+		"id": 5293,
+		"date": "2025-01-10",
+		"region": "Iberia",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 3,
+		"revenue": 396.98
+	},
+	{
+		"id": 5294,
+		"date": "2025-12-28",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 3,
+		"revenue": 395.27
+	},
+	{
+		"id": 5295,
+		"date": "2026-02-13",
+		"region": "Iberia",
+		"channel": "Partner",
+		"product": "Desk Lamp",
+		"units": 4,
+		"revenue": 175.3
+	},
+	{
+		"id": 5296,
+		"date": "2025-02-12",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Running Shoes",
+		"units": 4,
+		"revenue": 544.75
+	},
+	{
+		"id": 5297,
+		"date": "2026-03-23",
+		"region": "Nordics",
+		"channel": "Partner",
+		"product": "Organic Coffee Beans",
+		"units": 6,
+		"revenue": 135.01
+	},
+	{
+		"id": 5298,
+		"date": "2025-10-13",
+		"region": "Nordics",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 4,
+		"revenue": 560.54
+	},
+	{
+		"id": 5299,
+		"date": "2026-05-15",
+		"region": "Baltics",
+		"channel": "Partner",
+		"product": "Mechanical Keyboard",
+		"units": 5,
+		"revenue": 726.4
+	},
+	{
+		"id": 5300,
+		"date": "2025-09-17",
+		"region": "Nordics",
+		"channel": "Online",
+		"product": "Running Shoes",
+		"units": 6,
+		"revenue": 843.43
+	},
+	{
+		"id": 5301,
+		"date": "2026-06-11",
+		"region": "Balkans",
+		"channel": "Store",
+		"product": "Organic Coffee Beans",
+		"units": 4,
+		"revenue": 104.7
+	},
+	{
+		"id": 5302,
+		"date": "2025-10-05",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Water Bottle",
+		"units": 6,
+		"revenue": 208.61
+	},
+	{
+		"id": 5303,
+		"date": "2025-06-09",
+		"region": "Nordics",
+		"channel": "Store",
+		"product": "Running Shoes",
+		"units": 2,
+		"revenue": 227.57
+	},
+	{
+		"id": 5304,
+		"date": "2026-01-07",
+		"region": "Nordics",
+		"channel": "Store",
+		"product": "Water Bottle",
+		"units": 4,
+		"revenue": 124.43
+	},
+	{
+		"id": 5305,
+		"date": "2026-01-14",
+		"region": "Iberia",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 6,
+		"revenue": 148.07
+	},
+	{
+		"id": 5306,
+		"date": "2026-01-24",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 1,
+		"revenue": 22.46
+	},
+	{
+		"id": 5307,
+		"date": "2025-12-16",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Running Shoes",
+		"units": 1,
+		"revenue": 130.51
+	},
+	{
+		"id": 5308,
+		"date": "2025-05-19",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Mechanical Keyboard",
+		"units": 1,
+		"revenue": 151.63
+	},
+	{
+		"id": 5309,
+		"date": "2026-03-08",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Water Bottle",
+		"units": 1,
+		"revenue": 33.68
+	},
+	{
+		"id": 5310,
+		"date": "2026-01-13",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 1,
+		"revenue": 23.6
+	},
+	{
+		"id": 5311,
+		"date": "2025-11-28",
+		"region": "Baltics",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 5,
+		"revenue": 107.76
+	},
+	{
+		"id": 5312,
+		"date": "2025-06-25",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Water Bottle",
+		"units": 4,
+		"revenue": 147.65
+	},
+	{
+		"id": 5313,
+		"date": "2026-03-14",
+		"region": "Iberia",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 3,
+		"revenue": 397.73
+	},
+	{
+		"id": 5314,
+		"date": "2026-01-05",
+		"region": "Balkans",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 1,
+		"revenue": 160.02
+	},
+	{
+		"id": 5315,
+		"date": "2026-03-12",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Organic Coffee Beans",
+		"units": 1,
+		"revenue": 21.35
+	},
+	{
+		"id": 5316,
+		"date": "2025-10-01",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 2,
+		"revenue": 45.97
+	},
+	{
+		"id": 5317,
+		"date": "2025-10-19",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 3,
+		"revenue": 492.44
+	},
+	{
+		"id": 5318,
+		"date": "2025-11-29",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Organic Coffee Beans",
+		"units": 3,
+		"revenue": 71.66
+	},
+	{
+		"id": 5319,
+		"date": "2025-04-27",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 2,
+		"revenue": 279.45
+	},
+	{
+		"id": 5320,
+		"date": "2025-10-31",
+		"region": "Balkans",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 3,
+		"revenue": 502.06
+	},
+	{
+		"id": 5321,
+		"date": "2026-04-25",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Water Bottle",
+		"units": 4,
+		"revenue": 125.6
+	},
+	{
+		"id": 5322,
+		"date": "2026-06-15",
+		"region": "Baltics",
+		"channel": "Partner",
+		"product": "Mechanical Keyboard",
+		"units": 3,
+		"revenue": 519.03
+	},
+	{
+		"id": 5323,
+		"date": "2026-06-03",
+		"region": "Iberia",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 6,
+		"revenue": 812.98
+	},
+	{
+		"id": 5324,
+		"date": "2026-05-03",
+		"region": "Central Europe",
+		"channel": "Partner",
+		"product": "Wireless Headphones",
+		"units": 1,
+		"revenue": 156.43
+	},
+	{
+		"id": 5325,
+		"date": "2026-06-14",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Running Shoes",
+		"units": 1,
+		"revenue": 110.4
+	},
+	{
+		"id": 5326,
+		"date": "2025-09-15",
+		"region": "Iberia",
+		"channel": "Online",
+		"product": "Running Shoes",
+		"units": 4,
+		"revenue": 537.12
+	},
+	{
+		"id": 5327,
+		"date": "2025-06-23",
+		"region": "Nordics",
+		"channel": "Store",
+		"product": "Water Bottle",
+		"units": 3,
+		"revenue": 99.77
+	},
+	{
+		"id": 5328,
+		"date": "2026-05-01",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Running Shoes",
+		"units": 3,
+		"revenue": 429.52
+	},
+	{
+		"id": 5329,
+		"date": "2025-12-03",
+		"region": "Iberia",
+		"channel": "Store",
+		"product": "Water Bottle",
+		"units": 2,
+		"revenue": 74.15
+	},
+	{
+		"id": 5330,
+		"date": "2025-09-06",
+		"region": "Nordics",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 2,
+		"revenue": 46.27
+	},
+	{
+		"id": 5331,
+		"date": "2025-02-24",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 6,
+		"revenue": 992.11
+	},
+	{
+		"id": 5332,
+		"date": "2025-01-04",
+		"region": "Baltics",
+		"channel": "Store",
+		"product": "Organic Coffee Beans",
+		"units": 6,
+		"revenue": 154.96
+	},
+	{
+		"id": 5333,
+		"date": "2025-02-06",
+		"region": "Baltics",
+		"channel": "Partner",
+		"product": "Water Bottle",
+		"units": 5,
+		"revenue": 185.68
+	},
+	{
+		"id": 5334,
+		"date": "2025-05-14",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Organic Coffee Beans",
+		"units": 4,
+		"revenue": 90.49
+	},
+	{
+		"id": 5335,
+		"date": "2025-06-11",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 4,
+		"revenue": 530.01
+	},
+	{
+		"id": 5336,
+		"date": "2026-01-13",
+		"region": "Baltics",
+		"channel": "Partner",
+		"product": "Wireless Headphones",
+		"units": 3,
+		"revenue": 386.09
+	},
+	{
+		"id": 5337,
+		"date": "2025-02-17",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Organic Coffee Beans",
+		"units": 3,
+		"revenue": 66.12
+	},
+	{
+		"id": 5338,
+		"date": "2025-04-14",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 6,
+		"revenue": 1016.88
+	},
+	{
+		"id": 5339,
+		"date": "2025-02-19",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 1,
+		"revenue": 23.14
+	},
+	{
+		"id": 5340,
+		"date": "2025-04-28",
+		"region": "Baltics",
+		"channel": "Partner",
+		"product": "Wireless Headphones",
+		"units": 6,
+		"revenue": 983.68
+	},
+	{
+		"id": 5341,
+		"date": "2025-07-14",
+		"region": "Baltics",
+		"channel": "Store",
+		"product": "Organic Coffee Beans",
+		"units": 4,
+		"revenue": 98.31
+	},
+	{
+		"id": 5342,
+		"date": "2025-11-14",
+		"region": "Iberia",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 4,
+		"revenue": 632.42
+	},
+	{
+		"id": 5343,
+		"date": "2025-03-05",
+		"region": "Nordics",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 5,
+		"revenue": 640.87
+	},
+	{
+		"id": 5344,
+		"date": "2025-03-11",
+		"region": "Nordics",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 6,
+		"revenue": 962.49
+	},
+	{
+		"id": 5345,
+		"date": "2025-04-07",
+		"region": "Balkans",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 6,
+		"revenue": 820.91
+	},
+	{
+		"id": 5346,
+		"date": "2025-08-06",
+		"region": "Balkans",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 3,
+		"revenue": 394.27
+	},
+	{
+		"id": 5347,
+		"date": "2025-02-25",
+		"region": "Balkans",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 1,
+		"revenue": 140.49
+	},
+	{
+		"id": 5348,
+		"date": "2026-01-15",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Water Bottle",
+		"units": 2,
+		"revenue": 64.04
+	},
+	{
+		"id": 5349,
+		"date": "2025-09-04",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Desk Lamp",
+		"units": 3,
+		"revenue": 166.35
+	},
+	{
+		"id": 5350,
+		"date": "2026-03-02",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Organic Coffee Beans",
+		"units": 6,
+		"revenue": 134.74
+	},
+	{
+		"id": 5351,
+		"date": "2026-02-19",
+		"region": "Nordics",
+		"channel": "Store",
+		"product": "Water Bottle",
+		"units": 5,
+		"revenue": 158.12
+	},
+	{
+		"id": 5352,
+		"date": "2025-02-21",
+		"region": "Baltics",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 6,
+		"revenue": 1033.49
+	},
+	{
+		"id": 5353,
+		"date": "2025-02-01",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Water Bottle",
+		"units": 6,
+		"revenue": 207.98
+	},
+	{
+		"id": 5354,
+		"date": "2025-08-20",
+		"region": "Balkans",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 2,
+		"revenue": 45.28
+	},
+	{
+		"id": 5355,
+		"date": "2025-02-01",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Mechanical Keyboard",
+		"units": 1,
+		"revenue": 166.51
+	},
+	{
+		"id": 5356,
+		"date": "2025-07-04",
+		"region": "Baltics",
+		"channel": "Online",
+		"product": "Running Shoes",
+		"units": 3,
+		"revenue": 422.26
+	},
+	{
+		"id": 5357,
+		"date": "2025-08-25",
+		"region": "Nordics",
+		"channel": "Store",
+		"product": "Running Shoes",
+		"units": 2,
+		"revenue": 282.8
+	},
+	{
+		"id": 5358,
+		"date": "2026-01-14",
+		"region": "Central Europe",
+		"channel": "Partner",
+		"product": "Wireless Headphones",
+		"units": 3,
+		"revenue": 477.81
+	},
+	{
+		"id": 5359,
+		"date": "2026-01-16",
+		"region": "Iberia",
+		"channel": "Store",
+		"product": "Desk Lamp",
+		"units": 5,
+		"revenue": 260.79
+	},
+	{
+		"id": 5360,
+		"date": "2025-04-06",
+		"region": "Balkans",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 1,
+		"revenue": 134.98
+	},
+	{
+		"id": 5361,
+		"date": "2025-11-14",
+		"region": "Nordics",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 6,
+		"revenue": 815.57
+	},
+	{
+		"id": 5362,
+		"date": "2025-12-08",
+		"region": "Nordics",
+		"channel": "Store",
+		"product": "Mechanical Keyboard",
+		"units": 1,
+		"revenue": 164.06
+	},
+	{
+		"id": 5363,
+		"date": "2025-02-03",
+		"region": "Iberia",
+		"channel": "Online",
+		"product": "Running Shoes",
+		"units": 6,
+		"revenue": 886.45
+	},
+	{
+		"id": 5364,
+		"date": "2025-12-19",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Running Shoes",
+		"units": 1,
+		"revenue": 118.23
+	},
+	{
+		"id": 5365,
+		"date": "2025-06-15",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 3,
+		"revenue": 77.12
+	},
+	{
+		"id": 5366,
+		"date": "2026-01-07",
+		"region": "Nordics",
+		"channel": "Store",
+		"product": "Water Bottle",
+		"units": 6,
+		"revenue": 185.84
+	},
+	{
+		"id": 5367,
+		"date": "2025-06-06",
+		"region": "Central Europe",
+		"channel": "Partner",
+		"product": "Wireless Headphones",
+		"units": 6,
+		"revenue": 912.28
+	},
+	{
+		"id": 5368,
+		"date": "2025-11-05",
+		"region": "Balkans",
+		"channel": "Partner",
+		"product": "Mechanical Keyboard",
+		"units": 1,
+		"revenue": 165.84
+	},
+	{
+		"id": 5369,
+		"date": "2026-02-19",
+		"region": "Nordics",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 3,
+		"revenue": 473.79
+	},
+	{
+		"id": 5370,
+		"date": "2025-07-12",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 6,
+		"revenue": 136.84
+	},
+	{
+		"id": 5371,
+		"date": "2026-03-29",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Mechanical Keyboard",
+		"units": 6,
+		"revenue": 876.89
+	},
+	{
+		"id": 5372,
+		"date": "2026-02-05",
+		"region": "Nordics",
+		"channel": "Online",
+		"product": "Water Bottle",
+		"units": 5,
+		"revenue": 174.49
+	},
+	{
+		"id": 5373,
+		"date": "2025-08-14",
+		"region": "Balkans",
+		"channel": "Online",
+		"product": "Desk Lamp",
+		"units": 2,
+		"revenue": 87.41
+	},
+	{
+		"id": 5374,
+		"date": "2025-10-27",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 5,
+		"revenue": 775.79
+	},
+	{
+		"id": 5375,
+		"date": "2025-05-04",
+		"region": "Baltics",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 5,
+		"revenue": 705.04
+	},
+	{
+		"id": 5376,
+		"date": "2025-01-16",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Organic Coffee Beans",
+		"units": 2,
+		"revenue": 49.2
+	},
+	{
+		"id": 5377,
+		"date": "2025-04-02",
+		"region": "Iberia",
+		"channel": "Partner",
+		"product": "Wireless Headphones",
+		"units": 6,
+		"revenue": 887.26
+	},
+	{
+		"id": 5378,
+		"date": "2026-04-04",
+		"region": "Nordics",
+		"channel": "Online",
+		"product": "Water Bottle",
+		"units": 1,
+		"revenue": 32.3
+	},
+	{
+		"id": 5379,
+		"date": "2025-04-05",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 2,
+		"revenue": 306.44
+	},
+	{
+		"id": 5380,
+		"date": "2025-05-07",
+		"region": "Iberia",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 5,
+		"revenue": 132
+	},
+	{
+		"id": 5381,
+		"date": "2026-05-14",
+		"region": "Balkans",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 6,
+		"revenue": 1025.93
+	},
+	{
+		"id": 5382,
+		"date": "2025-09-18",
+		"region": "Nordics",
+		"channel": "Store",
+		"product": "Wireless Headphones",
+		"units": 5,
+		"revenue": 754.65
+	},
+	{
+		"id": 5383,
+		"date": "2026-06-24",
+		"region": "Central Europe",
+		"channel": "Partner",
+		"product": "Wireless Headphones",
+		"units": 2,
+		"revenue": 326.59
+	},
+	{
+		"id": 5384,
+		"date": "2026-02-27",
+		"region": "Nordics",
+		"channel": "Store",
+		"product": "Organic Coffee Beans",
+		"units": 5,
+		"revenue": 111.14
+	},
+	{
+		"id": 5385,
+		"date": "2025-07-26",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 1,
+		"revenue": 146.66
+	},
+	{
+		"id": 5386,
+		"date": "2025-04-26",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 3,
+		"revenue": 82.16
+	},
+	{
+		"id": 5387,
+		"date": "2025-07-12",
+		"region": "Nordics",
+		"channel": "Store",
+		"product": "Running Shoes",
+		"units": 5,
+		"revenue": 718.95
+	},
+	{
+		"id": 5388,
+		"date": "2025-04-26",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 1,
+		"revenue": 25.97
+	},
+	{
+		"id": 5389,
+		"date": "2025-04-21",
+		"region": "Balkans",
+		"channel": "Store",
+		"product": "Water Bottle",
+		"units": 4,
+		"revenue": 157.9
+	},
+	{
+		"id": 5390,
+		"date": "2026-06-10",
+		"region": "Nordics",
+		"channel": "Store",
+		"product": "Desk Lamp",
+		"units": 4,
+		"revenue": 226.81
+	},
+	{
+		"id": 5391,
+		"date": "2025-06-09",
+		"region": "Balkans",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 3,
+		"revenue": 460.21
+	},
+	{
+		"id": 5392,
+		"date": "2025-09-27",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Wireless Headphones",
+		"units": 5,
+		"revenue": 692.64
+	},
+	{
+		"id": 5393,
+		"date": "2025-08-27",
+		"region": "Balkans",
+		"channel": "Store",
+		"product": "Organic Coffee Beans",
+		"units": 3,
+		"revenue": 65.6
+	},
+	{
+		"id": 5394,
+		"date": "2025-06-29",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Running Shoes",
+		"units": 5,
+		"revenue": 684.13
+	},
+	{
+		"id": 5395,
+		"date": "2025-11-21",
+		"region": "Central Europe",
+		"channel": "Store",
+		"product": "Organic Coffee Beans",
+		"units": 4,
+		"revenue": 106.29
+	},
+	{
+		"id": 5396,
+		"date": "2025-03-27",
+		"region": "Iberia",
+		"channel": "Online",
+		"product": "Running Shoes",
+		"units": 2,
+		"revenue": 263.42
+	},
+	{
+		"id": 5397,
+		"date": "2025-06-18",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 5,
+		"revenue": 136.6
+	},
+	{
+		"id": 5398,
+		"date": "2026-02-26",
+		"region": "Central Europe",
+		"channel": "Online",
+		"product": "Organic Coffee Beans",
+		"units": 5,
+		"revenue": 124.37
+	},
+	{
+		"id": 5399,
+		"date": "2025-09-11",
+		"region": "Nordics",
+		"channel": "Partner",
+		"product": "Water Bottle",
+		"units": 2,
+		"revenue": 60.12
+	}
+]

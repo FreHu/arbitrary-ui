@@ -1,0 +1,14 @@
+// The renderer of an exported page: reads the document the page carries and shows it.
+import { parseJson } from '@arbitrary-ui/core/infer/json';
+import ValueViewer from '@arbitrary-ui/viewer/ValueViewer.svelte';
+import { mount } from 'svelte';
+import { DOC_ID, type ExportedDoc } from './page';
+import './export.css';
+
+const { value, ...settings } = parseJson(
+	document.getElementById(DOC_ID)!.textContent
+) as ExportedDoc;
+mount(ValueViewer, {
+	target: document.getElementById('app')!,
+	props: { value, settings }
+});

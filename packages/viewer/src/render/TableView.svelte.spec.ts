@@ -1,0 +1,432 @@
+import { describe, expect, it } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import orders from '@arbitrary-ui/examples/01-tables/01-orders.json';
+import czechOrders from '@arbitrary-ui/examples/01-tables/01-orders.cs.labels.json?raw';
+import { parseLabels, withLabels } from '@arbitrary-ui/core/infer/hints';
+import { render } from 'vitest-browser-svelte';
+import legacy from '@arbitrary-ui/examples/01-tables/41-orders-with-schema.json';
+import legacySchema from '@arbitrary-ui/examples/01-tables/41-orders-with-schema.schema.json?raw';
+import { schemaHints } from '@arbitrary-ui/core/infer/schema';
+import { parseResponse } from '@arbitrary-ui/core/infer/wire';
+import shopCsv from '@arbitrary-ui/examples/01-tables/42-csv-export.csv?raw';
+import Preview from './Preview.svelte';
+import nested from '@arbitrary-ui/examples/01-tables/02-orders-with-nested-objects.json';
+import translations from '@arbitrary-ui/examples/04-comparisons/14-translations.json';
+import environments from '@arbitrary-ui/examples/04-comparisons/15-environment-config.json';
+import rated from '@arbitrary-ui/examples/01-tables/03-orders-with-exchange-rates.json';
+import ratedHints from '@arbitrary-ui/examples/01-tables/03-orders-with-exchange-rates.hints.json?raw';
+import large from '@arbitrary-ui/examples/01-tables/06-large-table.json';
+import pinnedUnits from '@arbitrary-ui/examples/01-tables/33-pinned-columns.json';
+import pinnedHints from '@arbitrary-ui/examples/01-tables/33-pinned-columns.hints.json?raw';
+import {
+	bodyRows,
+	heading,
+	hintsOf,
+	selectedCount,
+	show,
+	table,
+	text
+} from './table-testing';
+import { MIN_COLUMN_WIDTH } from './column-window';
+
+describe('opening cells', () => {
+	it('cells in different rows stay open together; another cell of the same row takes its place', async () => {
+		await show(nested);
+		const buttons = () => [
+			...table().querySelectorAll<HTMLButtonElement>('.au-expand')
+		];
+		const customerOf = (row: number) =>
+			buttons().filter((b) => b.closest('tr') === bodyRows()[row])[0];
+		const open = () =>
+			buttons().filter((b) => b.getAttribute('aria-expanded') === 'true');
+
+		customerOf(0).click();
+		await expect.poll(() => open().length).toBe(1);
+		// The first row's detail sits right under it, so the second data row moves down one.
+		const second = bodyRows().filter((r) => r.querySelector('.au-expand'))[1];
+		buttons()
+			.filter((b) => b.closest('tr') === second)[0]
+			.click();
+		await expect.poll(() => open().length).toBe(2);
+
+		const lineItems = buttons().filter((b) => b.closest('tr') === second)[1];
+		lineItems.click();
+		await expect.poll(() => open().length).toBe(2);
+		expect(lineItems.getAttribute('aria-expanded')).toBe('true');
+	});
+
+	it('a $ref opens what it points at in the full-width row below, not inside its cell', async () => {
+		await show({
+			defs: { money: { type: 'number', minimum: 0 } },
+			fields: [
+				{ name: 'total', schema: { $ref: '#/defs/money' } },
+				{ name: 'tax', schema: { $ref: '#/defs/money' } },
+				{ name: 'note', schema: { $ref: '#/defs/missing' } }
+			]
+		});
+		const ref = [
+			...table().querySelectorAll<HTMLButtonElement>('button.au-ref')
+		];
+		expect(ref.map((b) => b.textContent?.trim())).toEqual(['money', 'money']);
+		ref[0].click();
+		await expect
+			.poll(() => table().querySelector('td[colspan]')?.textContent)
+			.toMatch(/Minimum\s*0/);
+		expect(ref[0].closest('td')?.textContent?.trim()).toBe('money');
+		expect(text()).toContain('not found');
+	});
+
+	it('what opens as one section and nothing else opens that section too, level after level', async () => {
+		await show({
+			defs: {
+				pattern: {
+					oneOf: [{ anyOf: [{ type: 'string' }, { type: 'number' }] }]
+				}
+			},
+			fields: [
+				{ name: 'include', schema: { $ref: '#/defs/pattern' } },
+				{ name: 'exclude', schema: { $ref: '#/defs/pattern' } }
+			]
+		});
+		const ref = document.querySelector<HTMLButtonElement>('button.au-ref')!;
+		const fieldsTable = ref.closest('table')!;
+		ref.click();
+		const detail = () => fieldsTable.querySelector('td[colspan]');
+		await expect.poll(() => detail()?.textContent).toMatch(/number/);
+		const sections = [...detail()!.querySelectorAll('details.au-section')];
+		expect(sections.map((s) => s.hasAttribute('open'))).toEqual([true, true]);
+	});
+
+	it('so does a $ref column, where references sit beside other fields', async () => {
+		await show({
+			defs: { money: { type: 'number', minimum: 0 } },
+			fields: [
+				{ name: 'total', $ref: '#/defs/money', description: 'Gross' },
+				{ name: 'tax', $ref: '#/defs/money', description: 'VAT' },
+				{ name: 'note', type: 'string' }
+			]
+		});
+		const ref = table().querySelector<HTMLButtonElement>('button.au-ref')!;
+		expect(ref.textContent?.trim()).toBe('money');
+		ref.click();
+		await expect
+			.poll(() => table().querySelector('td[colspan]')?.textContent)
+			.toMatch(/Minimum\s*0/);
+	});
+});
+
+/** "1–25 of 2,000": the pager's range. */
+const range = () => text().match(/\d[\d,.]*–\d[\d,.]* of [\d,.]+/)?.[0];
+
+describe('sorting', () => {
+	it('a heading cycles ascending, descending, unsorted', async () => {
+		await show(orders);
+		const states = [];
+		for (let i = 0; i < 3; i++) {
+			await userEvent.click(heading('Customer').querySelector('button')!);
+			states.push(heading('Customer').getAttribute('aria-sort'));
+		}
+		expect(states).toEqual(['ascending', 'descending', null]);
+	});
+});
+
+describe('selecting rows', () => {
+	it('clicks and shift-clicks select; Ctrl+A all; Escape clears, then leaves', async () => {
+		await show(orders);
+		await page.getByRole('button', { name: 'Select rows' }).click();
+		await userEvent.click(bodyRows()[0]);
+		await userEvent.click(bodyRows()[3], { modifiers: ['Shift'] });
+		expect(selectedCount()).toBe(4);
+		await userEvent.click(bodyRows()[5]);
+		expect(selectedCount()).toBe(5);
+		await userEvent.keyboard('{Control>}a{/Control}');
+		expect(selectedCount()).toBe(bodyRows().length);
+		await userEvent.keyboard('{Escape}');
+		expect(selectedCount()).toBe(0);
+		await userEvent.keyboard('{Escape}');
+		expect(table().querySelectorAll('tbody input[type=checkbox]')).toHaveLength(
+			0
+		);
+	});
+
+	it('arrows move the active row, Space ticks it, Shift+arrow extends', async () => {
+		await show(orders);
+		await page.getByRole('button', { name: 'Select rows' }).click();
+		await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+		const active = () =>
+			bodyRows().findIndex((r) => r.classList.contains('au-active'));
+		expect(active()).toBe(1);
+		await userEvent.keyboard(' ');
+		expect(selectedCount()).toBe(1);
+		await userEvent.keyboard('{Shift>}{ArrowDown}{/Shift}');
+		expect(selectedCount()).toBe(2);
+		expect(active()).toBe(2);
+	});
+});
+
+describe('paging', () => {
+	it('pages, picks a page size, and while selecting jumps the active row', async () => {
+		await show(large);
+		expect(range()).toBe('1–25 of 2,000');
+		await page.getByRole('button', { name: 'Next page' }).first().click();
+		expect(range()).toBe('26–50 of 2,000');
+		await page.getByRole('button', { name: 'Last page' }).first().click();
+		expect(range()).toBe('1,976–2,000 of 2,000');
+		await page
+			.getByRole('combobox', { name: 'Rows per page' })
+			.first()
+			.selectOptions('100');
+		expect(range()).toBe('1–100 of 2,000');
+
+		await page.getByRole('button', { name: 'Select rows' }).click();
+		const end = page.getByRole('button', { name: 'Last page' }).first();
+		await expect.element(end).toHaveTextContent('End');
+		await end.click();
+		expect(range()).toBe('1,901–2,000 of 2,000');
+		expect(table().querySelectorAll('tbody tr.au-active')).toHaveLength(1);
+	});
+
+	it('counts in the locale picked, not the browser’s', async () => {
+		await show(large, {}, { locale: 'de-DE', timeZone: 'UTC' });
+		expect(range()).toBe('1–25 of 2.000');
+	});
+});
+
+describe('filters', () => {
+	it('a checklist drops rows; its chip names what’s kept and removes it', async () => {
+		await show(orders);
+		const before = bodyRows().length;
+		await page.getByRole('button', { name: 'Filter Status' }).click();
+		const boxes = page.getByRole('dialog').getByRole('checkbox');
+		await boxes.nth(1).click();
+		expect(bodyRows().length).toBeLessThan(before);
+		await userEvent.keyboard('{Escape}');
+		const chip = page.getByRole('button', { name: /^Status:/ });
+		await expect.element(chip).toBeVisible();
+		await page
+			.getByRole('button', { name: 'Remove the Status filter' })
+			.click();
+		expect(bodyRows()).toHaveLength(before);
+		await expect.element(chip).not.toBeInTheDocument();
+	});
+});
+
+describe('cells', () => {
+	it('empty lists and objects read as [] and {}, with a tooltip, and don’t open', async () => {
+		await show(
+			Array.from({ length: 8 }, (_, id) => ({ id, meta: {}, tags: [] }))
+		);
+		const empties = [...table().querySelectorAll('td .au-empty')];
+		expect(empties).toHaveLength(16);
+		expect(new Set(empties.map((e) => e.getAttribute('title')))).toEqual(
+			new Set(['Empty object', 'Empty list'])
+		);
+		expect(table().querySelectorAll('.au-expand')).toHaveLength(0);
+	});
+});
+
+describe('pinned columns', () => {
+	it('stick at offsets that add up the widths before them, checkboxes included', async () => {
+		await show(pinnedUnits, hintsOf(pinnedHints));
+		const pinned = () =>
+			[...table().querySelectorAll<HTMLElement>('thead th[data-pin]')].map(
+				(th) => ({
+					left: parseFloat(th.style.left),
+					width: th.getBoundingClientRect().width
+				})
+			);
+		/** How far each sticky cell sits from where the widths before it put it; measured as it resizes. */
+		const drift = () => {
+			let x = 0;
+			return pinned().map((p) => {
+				const d = Math.round(Math.abs(p.left - x));
+				x += p.width;
+				return d;
+			});
+		};
+		await expect.poll(drift).toEqual([0, 0]);
+
+		await page.getByRole('button', { name: 'Select rows' }).click();
+		await expect.poll(drift).toEqual([0, 0, 0]);
+	});
+	it('a column pinned right comes last and stays at the right edge as the table scrolls', async () => {
+		await show(pinnedUnits, hintsOf(pinnedHints));
+		const box = table().closest<HTMLElement>('.scroll-box')!;
+		const total = () =>
+			table().querySelector<HTMLElement>('th[data-key="total"]')!;
+		/** Gap between the column's right side and the box's visible right edge. */
+		const gap = () =>
+			Math.round(
+				box.getBoundingClientRect().left
+					+ box.clientLeft
+					+ box.clientWidth
+					- total().getBoundingClientRect().right
+			);
+		expect(total().matches('th:last-child.pinned.pin-edge-right')).toBe(true);
+		await expect.poll(gap).toBe(0);
+		box.scrollLeft = box.scrollWidth / 3;
+		await expect.poll(gap).toBe(0);
+	});
+});
+
+describe('resizing columns', () => {
+	const th = (key: string) =>
+		table().querySelector<HTMLElement>(`thead th[data-key="${key}"]`)!;
+	const width = (key: string) =>
+		Math.round(th(key).getBoundingClientRect().width);
+	/** Drags the column's grip sideways by `dx` px. */
+	async function drag(key: string, dx: number) {
+		const grip = th(key).querySelector<HTMLElement>('.au-resize')!;
+		const r = grip.getBoundingClientRect();
+		const at = (x: number) => ({
+			pointerId: 1,
+			button: 0,
+			clientX: x,
+			clientY: r.top + r.height / 2,
+			bubbles: true
+		});
+		const x0 = r.left + r.width / 2;
+		grip.dispatchEvent(new PointerEvent('pointerdown', at(x0)));
+		grip.dispatchEvent(new PointerEvent('pointermove', at(x0 + dx)));
+		grip.dispatchEvent(new PointerEvent('pointerup', at(x0 + dx)));
+		await new Promise(requestAnimationFrame);
+	}
+
+	it('a column follows its grip, narrower than its content, which wraps; a double-click fits it again', async () => {
+		await show(orders);
+		const before = width('customer');
+		const rowHeight = () => bodyRows()[0].clientHeight;
+		const oneLine = rowHeight();
+		await drag('customer', 100);
+		expect(width('customer')).toBe(before + 100);
+		await drag('customer', -1000);
+		// The heading's sort and filter icons hold it a little above the grip's own floor.
+		expect(width('customer')).toBeLessThan(MIN_COLUMN_WIDTH * 2);
+		expect(rowHeight()).toBeGreaterThan(oneLine);
+		th('customer')
+			.querySelector('.au-resize')!
+			.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+		await expect.poll(() => width('customer')).toBe(before);
+	});
+	it('a column pinned right widens as its grip, on its left side, is dragged left', async () => {
+		await show(pinnedUnits, hintsOf(pinnedHints));
+		const before = width('total');
+		await drag('total', -60);
+		expect(width('total')).toBe(before + 60);
+	});
+});
+
+describe('comparisons', () => {
+	it('a missing translation is marked by its badge alone; a differing setting keeps its wash', async () => {
+		await show(translations);
+		await expect
+			.poll(() => table().querySelectorAll('.au-missing').length)
+			.toBeGreaterThan(0);
+		expect(table().querySelectorAll('.au-diff')).toHaveLength(0);
+		expect(table().querySelectorAll('.au-differs').length).toBeGreaterThan(0);
+	});
+	it('settings that differ between environments are washed', async () => {
+		await show(environments);
+		await expect
+			.poll(() => table().querySelectorAll('.au-diff').length)
+			.toBeGreaterThan(0);
+	});
+});
+
+describe('labels files', () => {
+	it('word the headings and values in the reader’s language; tones stay on the raw value', async () => {
+		const labels = parseLabels(czechOrders).hints;
+		await show(orders, withLabels({}, labels));
+		expect(heading('Stav')).toBeTruthy();
+		const paid = [...table().querySelectorAll('.au-chip')].find(
+			(c) => c.textContent?.trim() === 'zaplaceno'
+		);
+		expect(paid?.getAttribute('title')).toBe('paid');
+	});
+});
+
+describe('a CSV export', () => {
+	it('reads as a table: typed columns, packed tags as chips, JSON cells to open, ZIP codes as written', async () => {
+		await show(parseResponse(shopCsv).value);
+		expect(range()).toBe('1–25 of 60');
+		const tags = [...table().querySelectorAll('td[data-key="Tags"]')].find(
+			(td) => td.querySelectorAll('.au-chip').length === 2
+		);
+		expect(tags).toBeTruthy();
+		const meta = table().querySelector<HTMLButtonElement>(
+			'td[data-key="Metadata"] .au-expand'
+		);
+		expect(meta?.textContent).toMatch(/source/);
+		expect(
+			[...table().querySelectorAll('td[data-key="Zip"]')].some((td) =>
+				/^0\d{4}$/.test(td.textContent?.trim() ?? '')
+			)
+		).toBe(true);
+		expect(getComputedStyle(heading('Total')).textAlign).toBe('right');
+	});
+});
+
+describe('a JSON Schema', () => {
+	it('names columns, explains them on hover, names codes, orders columns; the reader’s hints win', async () => {
+		await render(Preview, {
+			value: legacy,
+			schemaHints: schemaHints(JSON.parse(legacySchema)),
+			hints: { cust: { label: 'Buyer' } }
+		});
+		await expect.poll(() => document.querySelector('td')).toBeTruthy();
+		const headings = [...table().querySelectorAll('thead th')].map((th) =>
+			th.textContent?.trim()
+		);
+		expect(headings.slice(0, 4)).toEqual([
+			'Order number',
+			'Placed',
+			'Buyer',
+			'Status'
+		]);
+		expect(heading('Amount').querySelector('button')?.title).toBe(
+			'Order total including VAT, in the order currency\namt'
+		);
+		const chips = [...table().querySelectorAll('td[data-key="st"] .au-chip')];
+		expect(new Set(chips.map((c) => c.textContent?.trim()))).toEqual(
+			new Set(['Paid', 'Shipped', 'Delivered', 'Cancelled'])
+		);
+		expect(
+			table()
+				.querySelector('td[data-key="chan"] .au-chip')
+				?.getAttribute('title')
+		).toMatch(/^[WST]$/);
+	});
+});
+
+describe('computed columns', () => {
+	it('a converted column is marked as calculated, its source named on hover', async () => {
+		await show(rated, hintsOf(ratedHints));
+		const th = heading('Amount (EUR)');
+		expect(th.querySelector('.au-derived')?.getAttribute('aria-label')).toBe(
+			'Calculated'
+		);
+		expect(th.querySelector('button')?.title).toContain(
+			'Converted here from Amount'
+		);
+		expect(heading('Amount').querySelector('.au-derived')).toBe(null);
+	});
+});
+
+describe('totals', () => {
+	it('a hinted sum shows in a sticky footer, right-aligned', async () => {
+		await show(rated, hintsOf(ratedHints));
+		const cells = [...table().querySelectorAll('tfoot td')].filter((td) =>
+			td.textContent?.trim()
+		);
+		expect(
+			cells.map((td) => td.textContent?.replace(/\s+/g, ' ').trim())
+		).toEqual(['Σ €39,974.37']);
+		expect(cells[0].querySelector('abbr')?.title).toBe('Sum');
+		const style = getComputedStyle(cells[0]);
+		expect([style.position, style.bottom, style.textAlign]).toEqual([
+			'sticky',
+			'0px',
+			'right'
+		]);
+	});
+});

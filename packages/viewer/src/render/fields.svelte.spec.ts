@@ -1,0 +1,136 @@
+import { describe, expect, it } from 'vitest';
+import { page } from 'vitest/browser';
+import { render } from 'vitest-browser-svelte';
+import Preview from './Preview.svelte';
+import './layout.css';
+
+/**
+ * Where the first line of text in `el` sits: an empty inline-block put before it rests on that
+ * line's baseline, whatever the text's size.
+ */
+function firstBaseline(el: Element): number {
+	const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
+		acceptNode: (n) =>
+			n.textContent?.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP
+	});
+	const text = walker.nextNode()!;
+	const mark = document.createElement('span');
+	mark.style.display = 'inline-block';
+	text.parentNode!.insertBefore(mark, text);
+	const y = mark.getBoundingClientRect().bottom;
+	mark.remove();
+	return y;
+}
+
+describe('a field list', () => {
+	it('sets each label on its value’s first line', async () => {
+		await page.viewport(1000, 800);
+		render(Preview, {
+			value: {
+				openapi: '3.1.0',
+				info: {
+					summary: 'Get Groups',
+					status: 'active',
+					description: 'Used to view `groups`.\n\nSecond paragraph.'
+				}
+			}
+		});
+		await page.getByText('Get Groups').click();
+		await expect.element(page.getByText('Second paragraph.')).toBeVisible();
+		const offsets = Object.fromEntries(
+			['summary', 'status', 'description'].map((key) => {
+				const field = document.querySelector(`.au-field[data-key="${key}"]`)!;
+				const label = field.querySelector('.au-label')!;
+				const value = field.querySelector('.au-value')!;
+				return [key, Math.round(firstBaseline(value) - firstBaseline(label))];
+			})
+		);
+		expect(offsets).toEqual({ summary: 0, status: 0, description: 0 });
+	});
+
+	it('opens two levels of sections; a lone row of a list is no level of its own', async () => {
+		// A database export: the query, its one row, and the row's object field.
+		render(Preview, {
+			value: {
+				'select * from specs': [
+					{ id: 1, spec: { info: { title: 'Orders API' }, paths: { a: 1 } } }
+				]
+			}
+		});
+		await expect.element(page.getByText('Orders API')).toBeVisible();
+		const open = [...document.querySelectorAll('details.au-section')].map(
+			(d) => `${d.getAttribute('data-key')} ${(d as HTMLDetailsElement).open}`
+		);
+		expect(open).toEqual([
+			'select * from specs true',
+			'spec true',
+			'info false',
+			'paths false'
+		]);
+	});
+
+	it('in a narrow pane: a label above its value, a section’s table as wide as the section', async () => {
+		// A pane beside an editor on a laptop, or a tablet: narrower still, a phone.
+		await page.viewport(700, 844);
+		render(Preview, {
+			value: {
+				about: 'Arbitrary UI turns any JSON into a page you can read.',
+				started: [
+					{ do: 'Paste JSON in the Data tab', see: 'The preview follows' },
+					{ do: 'Open a file', see: 'It stays listed' }
+				]
+			}
+		});
+		await expect.element(page.getByText('Open a file')).toBeVisible();
+		const field = document.querySelector('.au-field[data-key="about"]')!;
+		const label = field.querySelector('.au-label')!.getBoundingClientRect();
+		const value = field.querySelector('.au-value')!.getBoundingClientRect();
+		expect(label.bottom).toBeLessThanOrEqual(value.top + 1);
+
+		const section = document.querySelector('.au-section[data-key="started"]')!;
+		const table = section
+			.querySelector('.au-table-box')!
+			.getBoundingClientRect();
+		const card = section.getBoundingClientRect();
+		// Right inside the card's 1px border, no padding between. (Its width is its content's.)
+		expect(Math.round(table.left - card.left)).toBeLessThanOrEqual(1);
+	});
+
+	it('a number column’s heading ends where its numbers do, its hidden funnel aside', async () => {
+		await page.viewport(1000, 800);
+		render(Preview, {
+			value: [
+				{ rule: 'max-len', minimum: 0, maximum: 2 },
+				{ rule: 'max-depth', minimum: 1, maximum: 120 }
+			]
+		});
+		await expect.poll(() => document.querySelector('.au-table')).toBeTruthy();
+		const th = [...document.querySelectorAll('th')].find((h) =>
+			h.textContent?.includes('Minimum')
+		)!;
+		const sort = th.querySelector('.au-th-sort')!.getBoundingClientRect();
+		const cell = document.querySelector('tbody td[data-key="minimum"]')!;
+		const range = document.createRange();
+		range.selectNodeContents(cell);
+		const number = range.getBoundingClientRect();
+		expect(Math.round(Math.abs(sort.right - number.right))).toBeLessThanOrEqual(
+			1
+		);
+	});
+
+	it('sets a closed section’s summary on its title’s line', async () => {
+		render(Preview, {
+			value: {
+				tags: [{ name: 'Groups' }, { name: 'Tasks' }],
+				openapi: '3.1.0'
+			},
+			hints: { tags: { collapsed: true } }
+		});
+		await expect.element(page.getByText('2 items')).toBeVisible();
+		const title = document.querySelector(
+			'.au-section[data-key="tags"] summary'
+		)!;
+		const [label, summary] = title.querySelectorAll(':scope > span');
+		expect(Math.round(firstBaseline(summary) - firstBaseline(label))).toBe(0);
+	});
+});

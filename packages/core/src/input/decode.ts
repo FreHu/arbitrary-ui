@@ -1,0 +1,179 @@
+import { analyse } from 'chardet';
+import { isSoundName } from '../infer/audio';
+import { soundDocument } from '../infer/sound-tags';
+
+/** A file's bytes as text, and how its encoding was decided. */
+export interface Decoded {
+	text: string;
+	/** The encoding it was read as, as TextDecoder names it. */
+	encoding: string;
+	/** A byte-order mark said so, the bytes are valid UTF-8, a guess, or the reader picked it. */
+	by: 'bom' | 'utf-8' | 'guess' | 'chosen';
+	/** For a guess: what else the bytes could be, best first, the detector's confidence 0–100. */
+	candidates?: Candidate[];
+}
+
+export interface Candidate {
+	encoding: string;
+	confidence: number;
+	/** The language the detector matched, e.g. `cs`. */
+	lang?: string;
+}
+
+const BOMS: [number[], string][] = [
+	[[0xef, 0xbb, 0xbf], 'utf-8'],
+	[[0xfe, 0xff], 'utf-16be'],
+	[[0xff, 0xfe], 'utf-16le']
+];
+
+/** The detector reads this much; a guess from the first megabyte is as good as from all of it. */
+const SAMPLE = 1 << 20;
+
+/** The name TextDecoder knows an encoding by, or undefined if it can't decode it. */
+function decoderName(label: string): string | undefined {
+	try {
+		return new TextDecoder(label).encoding;
+	} catch {
+		return undefined;
+	}
+}
+
+/** Reads bytes as the encoding given. */
+export function decodeAs(bytes: Uint8Array, encoding: string): string {
+	return new TextDecoder(encoding).decode(bytes);
+}
+
+/** Every encoding a browser's TextDecoder reads (the WHATWG Encoding Standard's), for picking by hand. */
+export const ENCODINGS = [
+	'utf-8',
+	'utf-16le',
+	'utf-16be',
+	'windows-1250',
+	'windows-1251',
+	'windows-1252',
+	'windows-1253',
+	'windows-1254',
+	'windows-1255',
+	'windows-1256',
+	'windows-1257',
+	'windows-1258',
+	'windows-874',
+	'iso-8859-2',
+	'iso-8859-3',
+	'iso-8859-4',
+	'iso-8859-5',
+	'iso-8859-6',
+	'iso-8859-7',
+	'iso-8859-8',
+	'iso-8859-10',
+	'iso-8859-13',
+	'iso-8859-14',
+	'iso-8859-15',
+	'iso-8859-16',
+	'ibm866',
+	'koi8-r',
+	'koi8-u',
+	'macintosh',
+	'x-mac-cyrillic',
+	'shift_jis',
+	'euc-jp',
+	'iso-2022-jp',
+	'euc-kr',
+	'gbk',
+	'gb18030',
+	'big5'
+];
+
+const beyondAscii = (line: string) =>
+	[...line].filter((c) => c.charCodeAt(0) > 0x7f).length;
+
+/**
+ * Of the first `scan` lines, the one with the most characters beyond ASCII: where a wrong encoding
+ * shows most (a header often has a letter or two that read the same either way). Cut to `max`.
+ */
+export function sampleLine(
+	text: string,
+	max = 120,
+	scan = 500
+): string | undefined {
+	let best: string | undefined;
+	let most = 0;
+	for (const line of text.split('\n', scan)) {
+		const n = beyondAscii(line);
+		if (n > most) [best, most] = [line, n];
+	}
+	return best && (best.length > max ? `${best.slice(0, max)}…` : best);
+}
+
+/** An opened file: its bytes, kept so it can be read again in another encoding. */
+export interface ReadFile {
+	name: string;
+	/** Empty for a sound file, which has `file` instead and is never read as text again. */
+	bytes: Uint8Array;
+	decoded: Decoded;
+	/** A sound file itself, which its document names (see soundDocument): read back by name. */
+	file?: File;
+}
+
+/** `lyrics`: a sound file's `.lrc` beside it, which its document holds over its own. */
+export async function readFile(file: File, lyrics?: string): Promise<ReadFile> {
+	const bytes = new Uint8Array(await file.arrayBuffer());
+	// A sound file reads as a small document naming it, with what its tags say: a 150 MB FLAC
+	// never passes through the text. The page reads the sound back from `file` by that name.
+	if (isSoundName(file.name))
+		return {
+			name: file.name,
+			bytes: new Uint8Array(0),
+			file,
+			decoded: {
+				text: `${JSON.stringify(soundDocument(file.name, bytes, lyrics), null, '\t')}\n`,
+				encoding: 'utf-8',
+				by: 'utf-8'
+			}
+		};
+	return { name: file.name, bytes, decoded: decodeBytes(bytes) };
+}
+
+/** The same file read as the encoding the reader picked; the detector's candidates stay. */
+export const readAs = (f: ReadFile, encoding: string): ReadFile => ({
+	...f,
+	decoded: {
+		text: decodeAs(f.bytes, encoding),
+		encoding,
+		by: 'chosen',
+		candidates: f.decoded.candidates
+	}
+});
+
+/** Whether the encoding was a guess or a pick, which the reader should be shown. */
+export const uncertain = (d: Decoded) => d.by === 'guess' || d.by === 'chosen';
+
+/**
+ * Reads a file's bytes: by its byte-order mark, as UTF-8 when they are valid UTF-8 (plain ASCII
+ * is), else as the encoding the detector thinks likeliest among those the browser decodes.
+ */
+export function decodeBytes(bytes: Uint8Array): Decoded {
+	for (const [mark, encoding] of BOMS)
+		if (mark.every((b, i) => bytes[i] === b))
+			return { text: decodeAs(bytes, encoding), encoding, by: 'bom' };
+	try {
+		const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+		return { text, encoding: 'utf-8', by: 'utf-8' };
+	} catch {
+		// Not UTF-8: guessed below.
+	}
+	const candidates: Candidate[] = [];
+	for (const m of analyse(bytes.subarray(0, SAMPLE))) {
+		const encoding = decoderName(m.name);
+		if (encoding && !candidates.some((c) => c.encoding === encoding))
+			candidates.push({ encoding, confidence: m.confidence, lang: m.lang });
+	}
+	// Nothing fits: UTF-8 with the bad bytes replaced shows where the trouble is.
+	const encoding = candidates[0]?.encoding ?? 'utf-8';
+	return {
+		text: decodeAs(bytes, encoding),
+		encoding,
+		by: 'guess',
+		candidates
+	};
+}

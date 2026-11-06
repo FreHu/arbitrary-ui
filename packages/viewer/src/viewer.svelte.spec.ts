@@ -1,0 +1,344 @@
+import { describe, expect, it } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-svelte';
+import { parseHints, type Path } from '@arbitrary-ui/core/infer/hints';
+import { combineFiles } from '@arbitrary-ui/core/input/combine';
+import type { TextRange } from '@arbitrary-ui/core/infer/locate';
+import './render/layout.css';
+import { heading } from './render/table-testing';
+import { mountViewer } from './mount.svelte';
+import type { ViewerDoc } from './types';
+import Viewer from './Viewer.svelte';
+
+const CSV = 'sku,price\nA-1,10\nB-2,20\nC-3,30\n';
+
+const doc = (text: string, more: Partial<ViewerDoc> = {}): ViewerDoc => ({
+	text,
+	hints: {},
+	format: { locale: 'en-US', timeZone: 'UTC' },
+	theme: '',
+	css: '',
+	language: 'en',
+	...more
+});
+
+const rows = () => document.querySelectorAll('.au-table tbody tr').length;
+
+describe('a viewer', () => {
+	it('shows the text as a table and says where an Alt+clicked cell sits in it', async () => {
+		const ranges: (TextRange | undefined)[] = [];
+		const paths: Path[] = [];
+		await render(Viewer, {
+			doc: doc(CSV),
+			host: {
+				showInSource: (r: TextRange | undefined, path: Path) => {
+					ranges.push(r);
+					paths.push(path);
+				}
+			}
+		});
+		await expect.poll(rows).toBe(3);
+
+		const cell = page.getByText('B-2').element();
+		// Without Alt a click is the page's own.
+		await userEvent.click(cell);
+		expect(ranges).toEqual([]);
+		cell.dispatchEvent(
+			new MouseEvent('click', { bubbles: true, cancelable: true, altKey: true })
+		);
+		expect(ranges).toHaveLength(1);
+		expect(CSV.slice(ranges[0]!.start, ranges[0]!.end)).toBe('B-2');
+		expect(paths[0][0]).toBe(1);
+	});
+
+	it('shows a markdown file: front matter as fields, text rendered, tables as tables', async () => {
+		const md = `---\ntitle: Release notes\n---\n# Changes\n\n| Id | Name |\n|---:|------|\n| 10 | Ann |\n| 2 | Bob |\n\nDone.\n`;
+		await render(Viewer, { doc: doc(md, { name: 'notes.md' }) });
+		await expect.element(page.getByText('Release notes')).toBeVisible();
+		expect(document.querySelector('.au-markdown h1')?.textContent).toBe(
+			'Changes'
+		);
+		await expect.poll(rows).toBe(2);
+		// A table to sort: numbers by value, not as text.
+		await userEvent.click(heading('ID').querySelector('button')!);
+		const ids = () =>
+			[...document.querySelectorAll('.au-table tbody tr td:first-child')].map(
+				(td) => td.textContent?.trim()
+			);
+		await expect.poll(ids).toEqual(['2', '10']);
+		expect(document.body.textContent).toContain('Done.');
+	});
+
+	it('renders a markdown table’s cells as written, and sorts them by the text they show', async () => {
+		const md =
+			'| Approach | Friction |\n|---|---|\n'
+			+ '| [Zed](#zed) | Low |\n'
+			+ '| **Atom** | High |\n'
+			+ '| Brackets | `n/a` |\n';
+		await render(Viewer, { doc: doc(md, { name: 'tools.md' }) });
+		await expect.poll(rows).toBe(3);
+		const cells = () =>
+			[...document.querySelectorAll('.au-table tbody tr td:first-child')].map(
+				(td) => td.innerHTML.replace(/<!--.*?-->/g, '').replace(/\s+/g, ' ')
+			);
+		expect(cells().join(' ')).toMatch(/<strong>Atom<\/strong>/);
+		expect(document.querySelector('.au-table a')?.getAttribute('href')).toBe(
+			'#zed'
+		);
+		expect(document.querySelector('.au-table code')?.textContent).toBe('n/a');
+		// Sorted as Atom, Brackets, Zed: not by `**`, `[`.
+		await userEvent.click(heading('Approach').querySelector('button')!);
+		const shown = () =>
+			[...document.querySelectorAll('.au-table tbody tr td:first-child')].map(
+				(td) => td.textContent?.trim()
+			);
+		await expect.poll(shown).toEqual(['Atom', 'Brackets', 'Zed']);
+	});
+
+	it('brings the value at a place in the text into view: the editor’s cursor', async () => {
+		// Three levels down: closed until revealed.
+		const json =
+			'{"a": {"x": 1, "b": {"x": 1, "c": {"x": 1, "found": "deep value"}}}}';
+		const v = mountViewer(document.body, doc(json));
+		await expect.element(page.getByText('deep value')).not.toBeInTheDocument();
+		v.revealAt(json.indexOf('deep value'));
+		await expect.element(page.getByText('deep value')).toBeVisible();
+		v.destroy();
+	});
+
+	it('keeps the last good rendering up, with the error, while the text is mid-edit', async () => {
+		const props = $state({
+			doc: doc('[{"id":1,"name":"a"},{"id":2,"name":"b"}]')
+		});
+		await render(Viewer, props);
+		await expect.poll(rows).toBe(2);
+
+		props.doc = doc('[{"id":1,"name":"a"},{"id":2,"name":"b"},');
+		await expect.element(page.getByRole('alert')).toBeVisible();
+		expect(rows()).toBe(2);
+
+		props.doc = doc(
+			'[{"id":1,"name":"a"},{"id":2,"name":"b"},{"id":3,"name":"c"}]'
+		);
+		await expect.poll(rows).toBe(3);
+		expect(document.querySelector('[role=alert]')).toBeNull();
+	});
+
+	it('follows the mode it is given, and the host can update it after mounting', async () => {
+		const target = document.createElement('div');
+		document.body.append(target);
+		const v = mountViewer(
+			target,
+			doc('[{"id":1,"name":"a"}]', { mode: 'dark' })
+		);
+		await expect
+			.poll(() => document.documentElement.dataset.theme)
+			.toBe('dark');
+		v.update({
+			mode: 'light',
+			text: '[{"id":1,"name":"a"},{"id":2,"name":"b"},{"id":3,"name":"c"}]'
+		});
+		await expect
+			.poll(() => document.documentElement.dataset.theme)
+			.toBe('light');
+		await expect.poll(rows).toBe(3);
+		v.destroy();
+		target.remove();
+	});
+
+	it('compares translation files with their comments as a Note column', async () => {
+		const combined = combineFiles([
+			{
+				name: 'ui.en.yaml',
+				text: "# The main window\napp:\n  # Tooltip on the Save button\n  save: 'Save'\n  quit: 'Quit'\n"
+			},
+			{
+				name: 'ui.cs.yaml',
+				text: "app:\n  # Informal on purpose\n  save: 'Uložit'\n"
+			}
+		]);
+		await render(Viewer, {
+			doc: doc(combined.text, { hints: parseHints(combined.hints!).hints }),
+			host: {}
+		});
+		// A group line for `app`, its two keys, and the note under the one that has one.
+		await expect.poll(rows).toBe(4);
+		const rowOf = (key: string) =>
+			[...document.querySelectorAll('.au-table tbody tr.au-row')].find((r) =>
+				r.querySelector('td')?.textContent?.includes(key)
+			)!;
+		const headings = [...document.querySelectorAll('.au-table thead th')].map(
+			(th) => th.textContent?.trim()
+		);
+		// The note reads under its row, so the languages keep the width.
+		expect(headings).toEqual(['Key', 'English (en)', 'Czech (cs)']);
+		const save = rowOf('save');
+		expect(save.nextElementSibling?.classList).toContain('au-detail');
+		// The files' comments differ: each one shows, named by its file.
+		const both = 'en: Tooltip on the Save button\ncs: Informal on purpose';
+		expect(save.nextElementSibling?.textContent?.trim()).toBe(both);
+		expect(save.querySelector('td')?.title).toBe(both);
+		// A key without a comment has no note line, and its missing translation is flagged.
+		const quit = rowOf('quit');
+		expect(
+			quit.nextElementSibling?.classList.contains('au-detail') ?? false
+		).toBe(false);
+		expect(
+			quit.querySelectorAll('td')[2].querySelector('.au-missing')
+		).not.toBeNull();
+		// A section's comment shows on its line.
+		expect(
+			document.querySelector<HTMLElement>('.au-group [title]')?.title
+		).toBe('The main window');
+	});
+
+	it("keeps a comparison's column widths as its sections open", async () => {
+		const long =
+			'A message long enough to want the whole width of its column. '.repeat(3);
+		const file = (lang: string) => ({
+			name: `ui.${lang}.yaml`,
+			text: `short:\n  a: 'A'\n  b: 'B'\nlong:\n  a: '${long}'\n  b: '${long}'\n`
+		});
+		const combined = combineFiles([file('en'), file('cs')]);
+		await render(Viewer, {
+			doc: doc(combined.text, { hints: parseHints(combined.hints!).hints }),
+			host: {}
+		});
+		// Nothing differs, so both sections start closed.
+		await expect.poll(rows).toBe(2);
+		const widths = () =>
+			[...document.querySelectorAll('.au-table thead th')].map((th) =>
+				Math.round(th.getBoundingClientRect().width)
+			);
+		const closed = widths();
+		// The count is the data's, not what's open.
+		const count = page.getByText('4 rows · 2 groups', { exact: true });
+		await expect.element(count).toBeVisible();
+		await page.getByRole('button', { name: /^long/ }).click();
+		await expect.poll(rows).toBe(4);
+		expect(widths()).toEqual(closed);
+		await expect.element(count).toBeVisible();
+		// The languages share what the key leaves.
+		expect(closed[1]).toBe(closed[2]);
+		expect(closed[0]).toBeLessThan(closed[1]);
+	});
+
+	it('scrolls a comparison too wide for a phone sideways, its rows and section names with it', async () => {
+		const before = [window.innerWidth, window.innerHeight] as const;
+		await page.viewport(412, 900);
+		try {
+			const file = (lang: string) => ({
+				name: `ui.${lang}.yaml`,
+				text: `common:\n  save: 'Save'\n  quit: 'Quit'\n`
+			});
+			const combined = combineFiles(['en', 'cs', 'sk', 'uk'].map(file));
+			await render(Viewer, {
+				doc: doc(combined.text, { hints: parseHints(combined.hints!).hints }),
+				host: {}
+			});
+			await expect.poll(rows).toBe(1);
+			const box = document.querySelector<HTMLElement>('.au-table-box')!;
+			const table = box.querySelector('table')!;
+			// Each language keeps room to be read, so the table outgrows the box…
+			const languages = [...table.querySelectorAll('thead th')].slice(1);
+			for (const th of languages)
+				expect(th.getBoundingClientRect().width).toBeGreaterThanOrEqual(160);
+			// …and what scrolls is the table, rows included, not headings spilling past it.
+			expect(box.scrollWidth).toBe(table.offsetWidth);
+			const row = table.querySelector('tbody tr')!;
+			expect(row.getBoundingClientRect().width).toBe(
+				table.getBoundingClientRect().width
+			);
+			// Scrolled to the end, the section's name stays in view.
+			box.scrollLeft = box.scrollWidth;
+			const name = page.getByRole('button', { name: /^common/ });
+			await expect
+				.poll(
+					() =>
+						name.element().getBoundingClientRect().left
+						- box.getBoundingClientRect().left
+				)
+				.toBeLessThan(40);
+		} finally {
+			await page.viewport(...before);
+		}
+	});
+
+	it('shows a detail column on a line under each row, and back as a column from its menu', async () => {
+		const issues = [
+			{
+				id: 1,
+				title: 'Login fails',
+				body: 'After the update the login form spins forever.'
+			},
+			// Enough rows for the table to offer search.
+			...[2, 3, 4, 5, 6].map((id) => ({ id, title: `Typo ${id}`, body: '' }))
+		];
+		await render(Viewer, {
+			doc: doc(JSON.stringify(issues), { hints: { body: { detail: true } } }),
+			host: {}
+		});
+		// Six rows, and the detail line of the one with a body.
+		await expect.poll(rows).toBe(7);
+		const headings = () =>
+			[...document.querySelectorAll('.au-table thead th')].map((th) =>
+				th.textContent?.trim()
+			);
+		expect(headings()).toEqual(['ID', 'Title']);
+		const detail = document.querySelector('.au-detail')!;
+		expect(detail.textContent?.trim()).toBe(
+			'After the update the login form spins forever.'
+		);
+		expect(detail.previousElementSibling?.classList).toContain('au-has-detail');
+
+		// Search still reads it: the row and its detail line are what's left.
+		await page.getByRole('button', { name: 'Search rows' }).click();
+		await userEvent.keyboard('spins');
+		await expect.poll(rows).toBe(2);
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(rows).toBe(7);
+
+		// Its column's menu opens from the line, and turns it back into a column.
+		const line = detail.querySelector('[data-key="body"]')!;
+		const box = line.getBoundingClientRect();
+		line.dispatchEvent(
+			new MouseEvent('contextmenu', {
+				bubbles: true,
+				cancelable: true,
+				clientX: box.left + 5,
+				clientY: box.top + 5
+			})
+		);
+		await page
+			.getByRole('menuitemcheckbox', { name: 'Show below the row' })
+			.click();
+		await expect.poll(headings).toEqual(['ID', 'Title', 'Body']);
+		expect(document.querySelector('.au-detail')).toBeNull();
+	});
+
+	it("shows a YAML file's comments as the descriptions of the keys below them", async () => {
+		const yaml = `# Shop settings
+shop:
+  # Shown on invoices
+  name: Northwind
+  currency: EUR # ISO 4217
+orders:
+  - id: 1
+    # Gross, with VAT
+    amount: 12.5
+  - id: 2
+    amount: 7
+`;
+		await render(Viewer, { doc: doc(yaml), host: {} });
+		await expect.poll(rows).toBe(2);
+		const titleOf = (text: string) =>
+			[...document.querySelectorAll<HTMLElement>('[title]')]
+				.find((e) => e.textContent?.trim() === text)
+				?.title.split('\n')[0];
+		expect(titleOf('Name')).toBe('Shown on invoices');
+		expect(titleOf('Currency')).toBe('ISO 4217');
+		expect(
+			heading('Amount').querySelector<HTMLElement>('[title]')?.title
+		).toMatch(/^Gross, with VAT/);
+	});
+});

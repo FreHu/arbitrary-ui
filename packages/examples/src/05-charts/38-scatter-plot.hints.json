@@ -1,0 +1,5 @@
+{
+	"price": { "format": "money", "currency": "EUR", "decimals": 0 },
+	"area": { "label": "Area (m²)" },
+	"$": { "scatter": { "x": "area", "y": "price", "color": "city" } }
+}

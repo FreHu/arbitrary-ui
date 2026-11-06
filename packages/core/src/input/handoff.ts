@@ -1,0 +1,76 @@
+// A captured response handed from the browser extension to the web app, tab to tab, without a
+// server: the extension opens the app with `?from=extension`, the app tells it it's ready, and
+// the extension posts the text. Messages between tabs, so the app's no-network policy allows it.
+
+export const READY = 'arbitrary-ui:ready';
+export const OPEN = 'arbitrary-ui:open';
+
+export interface Handoff {
+	type: typeof OPEN;
+	text: string;
+	/** Where the response came from, a URL. */
+	source: string;
+}
+
+/** Where the extension opens the app: the deployed site, or a dev server on this machine. */
+export const APP_URLS = {
+	web: 'https://arbitrary-ui.pages.dev/',
+	local: 'http://localhost:5317/'
+} as const;
+export type AppTarget = keyof typeof APP_URLS;
+
+export const isHandoff = (v: unknown): v is Handoff =>
+	typeof v === 'object'
+	&& v !== null
+	&& (v as Handoff).type === OPEN
+	&& typeof (v as Handoff).text === 'string'
+	&& typeof (v as Handoff).source === 'string';
+
+/**
+ * Only an extension may hand the app something. Any extension, while ours is unpublished and its
+ * id differs per machine: the most another one could do is have the app show some JSON.
+ */
+export const fromExtension = (origin: string) =>
+	origin.startsWith('chrome-extension://');
+
+/** Extension side: opens the app and sends it `text` once it says it's ready. */
+export function sendToApp(target: AppTarget, text: string, source: string) {
+	const url = new URL(APP_URLS[target]);
+	url.searchParams.set('from', 'extension');
+	const tab = window.open(url, '_blank');
+	if (!tab) return;
+	const onMessage = (e: MessageEvent) => {
+		if (e.source !== tab || e.data?.type !== READY) return;
+		removeEventListener('message', onMessage);
+		const message: Handoff = { type: OPEN, text, source };
+		tab.postMessage(message, url.origin);
+	};
+	addEventListener('message', onMessage);
+	// A tab that never answers (closed, or an app without this) shouldn't leave the listener.
+	setTimeout(() => removeEventListener('message', onMessage), 60_000);
+}
+
+/**
+ * App side: when opened by the extension, says it's ready and passes on what it's sent. The
+ * `from` parameter is dropped from the address, so a reload doesn't wait for it again.
+ */
+export function receiveFromExtension(onOpen: (h: Handoff) => void) {
+	const params = new URLSearchParams(location.search);
+	if (params.get('from') !== 'extension' || !window.opener) return () => {};
+	const onMessage = (e: MessageEvent) => {
+		if (!fromExtension(e.origin) || !isHandoff(e.data)) return;
+		removeEventListener('message', onMessage);
+		onOpen(e.data);
+	};
+	addEventListener('message', onMessage);
+	params.delete('from');
+	const query = params.toString();
+	history.replaceState(
+		null,
+		'',
+		location.pathname + (query ? `?${query}` : '')
+	);
+	// The opener's origin is an extension's, unknown here; the message carries nothing private.
+	(window.opener as Window).postMessage({ type: READY }, '*');
+	return () => removeEventListener('message', onMessage);
+}

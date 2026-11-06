@@ -1,0 +1,526 @@
+// The extension host's side: opens previews, sends them the files they show as those are saved,
+// and selects in the editor what a preview points at (Alt+click). Two kinds:
+// - the preview: like the Markdown preview there is one, and it follows whichever data file is
+//   active, with its sidecars (hints, CSS);
+// - a comparison: several files picked in the Explorer, or a folder's, combined into one
+//   document (see combineFiles); one panel per set of files.
+import {
+	dataStem,
+	isDataFile,
+	labelsLanguage,
+	localSchemaPath,
+	sidecarNames
+} from '@arbitrary-ui/core/input/sidecar';
+import * as vscode from 'vscode';
+import type { PanelState, ToHost, ToWebview } from './protocol';
+
+/** A save arrives as an event and as a watcher change: one send for both. */
+const SEND_DELAY_MS = 150;
+
+/** The cursor comes to rest before the preview follows it: no scrolling at every keystroke. */
+const CURSOR_DELAY_MS = 200;
+
+/** Every preview's; package.json's onWebviewPanel activation names it too. */
+const VIEW_TYPE = 'arbitraryUi.preview';
+
+let preview: Following | undefined;
+const comparisons = new Map<string, Comparison>();
+
+export function activate(context: vscode.ExtensionContext) {
+	context.subscriptions.push(
+		vscode.commands.registerCommand(
+			'arbitraryUi.openPreview',
+			(uri?: vscode.Uri) => {
+				uri ??= vscode.window.activeTextEditor?.document.uri;
+				if (!uri) return;
+				if (preview) {
+					preview.follow(uri);
+					preview.panel.reveal(undefined, true);
+				} else preview = new Following(context, uri);
+			}
+		),
+		vscode.commands.registerCommand(
+			'arbitraryUi.compare',
+			(uri?: vscode.Uri, uris?: vscode.Uri[]) => {
+				const picked = uris ?? (uri ? [uri] : []);
+				const names = picked.map(fileName);
+				const files = picked.filter((_, i) => isComparedFile(names[i], names));
+				compare(
+					context,
+					files,
+					files.map((u) => dataStem(fileName(u))).join(' + ')
+				);
+			}
+		),
+		vscode.commands.registerCommand(
+			'arbitraryUi.previewFolder',
+			async (folder?: vscode.Uri) => {
+				if (!folder) return;
+				const entries = await vscode.workspace.fs.readDirectory(folder);
+				const names = entries
+					.filter(([, type]) => type === vscode.FileType.File)
+					.map(([name]) => name);
+				const files = names
+					.filter((n) => isComparedFile(n, names))
+					.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+					.map((n) => vscode.Uri.joinPath(folder, n));
+				compare(context, files, fileName(folder));
+			}
+		),
+		// The webview keeps what it shows as its state; VS Code hands that back after a restart.
+		vscode.window.registerWebviewPanelSerializer(VIEW_TYPE, {
+			// Files deleted meanwhile are left out; with none left the panel closes, and its group.
+			async deserializeWebviewPanel(panel, state?: PanelState) {
+				const files = await existing(
+					state?.kind === 'follow' ? [state.uri] : (state?.uris ?? [])
+				);
+				if (state?.kind === 'follow' && files.length && !preview)
+					preview = new Following(context, files[0], panel);
+				else if (state?.kind === 'compare' && files.length)
+					compare(context, files, state.title, panel);
+				else panel.dispose();
+			}
+		}),
+		vscode.workspace.onDidChangeConfiguration((e) => {
+			if (!e.affectsConfiguration('arbitraryUi.theme')) return;
+			preview?.refresh();
+			for (const c of comparisons.values()) c.refresh();
+		}),
+		vscode.window.onDidChangeActiveTextEditor((editor) => {
+			// Editing a hints or CSS file keeps its data in the preview.
+			const uri = editor?.document.uri;
+			if (preview && uri && isDataFile(fileName(uri))) preview.follow(uri);
+		})
+	);
+}
+
+export function deactivate() {
+	preview?.dispose();
+	for (const c of comparisons.values()) c.dispose();
+}
+
+const fileName = (uri: vscode.Uri) => uri.path.split('/').pop()!;
+const same = (a: vscode.Uri, b: vscode.Uri) => a.toString() === b.toString();
+
+/** The built-in theme picked in the settings, by name: `paper`, `nord`…; empty for the plain look. */
+const themeSetting = () =>
+	vscode.workspace.getConfiguration('arbitraryUi').get<string>('theme', '');
+
+/** The files of `uris` still on disk. */
+async function existing(uris: string[]): Promise<vscode.Uri[]> {
+	const all = uris.map((u) => vscode.Uri.parse(u));
+	const found = await Promise.all(
+		all.map((u) =>
+			vscode.workspace.fs.stat(u).then(
+				() => true,
+				() => false
+			)
+		)
+	);
+	return all.filter((_, i) => found[i]);
+}
+
+/** Data, and not the schema of another file among `names` (that one describes it), as the web app has it. */
+const isComparedFile = (name: string, names: string[]) =>
+	isDataFile(name)
+	&& !names.some((d) => d !== name && sidecarNames(d).schema === name);
+
+function compare(
+	context: vscode.ExtensionContext,
+	files: vscode.Uri[],
+	title: string,
+	restored?: vscode.WebviewPanel
+) {
+	if (!files.length) {
+		restored?.dispose();
+		void vscode.window.showInformationMessage(
+			'Arbitrary UI: no JSON, YAML, CSV or log files to compare.'
+		);
+		return;
+	}
+	const key = files.map(String).sort().join('\n');
+	const open = comparisons.get(key);
+	if (open) {
+		restored?.dispose();
+		open.panel.reveal(undefined, true);
+	} else
+		comparisons.set(key, new Comparison(context, files, title, key, restored));
+}
+
+/** A webview panel showing the viewer, and what keeps it up to date. */
+abstract class Panel {
+	readonly panel: vscode.WebviewPanel;
+	/** What watches the shown files on disk. */
+	private watching: vscode.Disposable[] = [];
+	private watched: vscode.Uri[] = [];
+	private patterns: vscode.RelativePattern[] = [];
+	protected readonly disposables: vscode.Disposable[] = [];
+	private timer: ReturnType<typeof setTimeout> | undefined;
+
+	/** `restored`: a panel VS Code brought back from the last session, to show in again. */
+	constructor(
+		context: vscode.ExtensionContext,
+		title: string,
+		restored?: vscode.WebviewPanel
+	) {
+		const assets = vscode.Uri.joinPath(
+			context.extensionUri,
+			'build',
+			'webview'
+		);
+		const options = { enableScripts: true, localResourceRoots: [assets] };
+		this.panel =
+			restored
+			?? vscode.window.createWebviewPanel(
+				VIEW_TYPE,
+				title,
+				{ viewColumn: vscode.ViewColumn.Beside, preserveFocus: true },
+				{ ...options, retainContextWhenHidden: true }
+			);
+		this.panel.webview.options = options;
+		this.panel.title = title;
+		this.panel.webview.html = html(this.panel.webview, assets);
+
+		// Its group locks as it opens, or is moved into a split of its own: package.json defaults
+		// workbench.editor.autoLockGroups on for it, so files keep opening beside it.
+		this.disposables.push(
+			// The watcher sees saves too, but not outside the workspace's folders.
+			vscode.workspace.onDidSaveTextDocument((d) => {
+				if (
+					this.watched.some((u) => same(u, d.uri))
+					|| this.patterns.some((p) =>
+						vscode.languages.match({ pattern: p }, d)
+					)
+				)
+					this.sendSoon();
+			}),
+			this.panel.webview.onDidReceiveMessage((m: ToHost) => this.receive(m)),
+			this.panel.onDidDispose(() => this.dispose())
+		);
+	}
+
+	/** Sends again whenever one of `files`, or a file `patterns` match, changes on disk. */
+	protected watch(
+		files: vscode.Uri[],
+		patterns: vscode.RelativePattern[] = []
+	) {
+		for (const d of this.watching.splice(0)) d.dispose();
+		this.watched = files;
+		this.patterns = patterns;
+		const byDir = Map.groupBy(files, (u) =>
+			vscode.Uri.joinPath(u, '..').toString()
+		);
+		const all = [
+			...[...byDir.values()].map(
+				(inDir) =>
+					new vscode.RelativePattern(
+						vscode.Uri.joinPath(inDir[0], '..'),
+						`{${inDir.map(fileName).join(',')}}`
+					)
+			),
+			...patterns
+		];
+		for (const pattern of all) {
+			const watcher = vscode.workspace.createFileSystemWatcher(pattern);
+			this.watching.push(
+				watcher,
+				watcher.onDidChange(() => this.sendSoon()),
+				watcher.onDidCreate(() => this.sendSoon()),
+				watcher.onDidDelete(() => this.sendSoon())
+			);
+		}
+	}
+
+	/** Shows what's on disk again: a setting it reads changed. */
+	refresh() {
+		this.sendSoon();
+	}
+
+	/** The file an Alt+click points into: the shown one, or for a comparison the `index`th. */
+	protected abstract fileAt(index: number | undefined): vscode.Uri | undefined;
+
+	/** What the webview shows now, read from disk; undefined when there's nothing to show. */
+	protected abstract message(): Promise<ToWebview | undefined>;
+
+	protected receive(m: ToHost) {
+		if (m.type === 'ready') void this.send();
+		else if (m.type === 'showInSource') {
+			const uri = this.fileAt(m.file);
+			if (uri) void select(uri, m.start, m.end);
+		}
+	}
+
+	protected sendSoon() {
+		clearTimeout(this.timer);
+		this.timer = setTimeout(() => void this.send(), SEND_DELAY_MS);
+	}
+
+	private async send() {
+		const message = await this.message();
+		if (message) void this.panel.webview.postMessage(message);
+	}
+
+	dispose() {
+		clearTimeout(this.timer);
+		for (const d of [...this.watching.splice(0), ...this.disposables.splice(0)])
+			d.dispose();
+		this.panel.dispose();
+	}
+}
+
+/** The preview: the active data file, with its hints and CSS. */
+class Following extends Panel {
+	private uri!: vscode.Uri;
+	private sidecars!: { hints: vscode.Uri; css: vscode.Uri; schema: vscode.Uri };
+
+	constructor(
+		context: vscode.ExtensionContext,
+		uri: vscode.Uri,
+		restored?: vscode.WebviewPanel
+	) {
+		super(context, 'Preview', restored);
+		this.follow(uri);
+		this.disposables.push(
+			vscode.window.onDidChangeTextEditorSelection((e) => this.cursorMoved(e))
+		);
+	}
+
+	private cursorTimer: ReturnType<typeof setTimeout> | undefined;
+
+	/**
+	 * The editor's cursor in the shown file: its value comes into view. Not while the file has
+	 * unsaved edits (the preview shows the saved text, so offsets would point elsewhere), nor for
+	 * a selection made by a command, such as Alt+click in the preview selecting the value.
+	 */
+	private cursorMoved(e: vscode.TextEditorSelectionChangeEvent) {
+		const doc = e.textEditor.document;
+		if (
+			!same(doc.uri, this.uri)
+			|| doc.isDirty
+			|| e.kind === vscode.TextEditorSelectionChangeKind.Command
+			|| !vscode.workspace
+				.getConfiguration('arbitraryUi')
+				.get<boolean>('followCursor', true)
+		)
+			return;
+		const offset = doc.offsetAt(e.selections[0].active);
+		clearTimeout(this.cursorTimer);
+		this.cursorTimer = setTimeout(
+			() => void this.panel.webview.postMessage({ type: 'cursor', offset }),
+			CURSOR_DELAY_MS
+		);
+	}
+
+	/** Shows another data file, with its own sidecars. */
+	follow(uri: vscode.Uri) {
+		if (this.uri && same(this.uri, uri)) return;
+		this.uri = uri;
+		const dir = vscode.Uri.joinPath(uri, '..');
+		const name = fileName(uri);
+		const names = sidecarNames(name);
+		this.sidecars = {
+			hints: vscode.Uri.joinPath(dir, names.hints),
+			css: vscode.Uri.joinPath(dir, names.css),
+			schema: vscode.Uri.joinPath(dir, names.schema)
+		};
+		this.panel.title = `Preview ${dataStem(name)}`;
+		this.watchSidecars();
+		this.sendSoon();
+	}
+
+	/** The data, its sidecars, and its labels files in every language. */
+	private watchSidecars() {
+		const { hints, css, schema } = this.sidecars;
+		const dir = vscode.Uri.joinPath(this.uri, '..');
+		this.watch(
+			[this.uri, hints, css, schema],
+			[
+				new vscode.RelativePattern(
+					dir,
+					sidecarNames(fileName(this.uri)).labels('*')
+				)
+			]
+		);
+	}
+
+	/** The data's schema: where its own `"$schema"` points, when that's a file beside it; else `name.schema.json`. */
+	private schemaOf(text: string): vscode.Uri {
+		const local = localSchemaPath(text);
+		if (!local) return this.sidecars.schema;
+		const at = vscode.Uri.joinPath(this.uri, '..', local);
+		if (!same(at, this.sidecars.schema)) {
+			this.sidecars.schema = at;
+			this.watchSidecars();
+		}
+		return at;
+	}
+
+	/** Every `name.<lang>.labels.json` beside the data, by language. */
+	private async labels(): Promise<Record<string, string>> {
+		const dir = vscode.Uri.joinPath(this.uri, '..');
+		const name = fileName(this.uri);
+		const entries = await vscode.workspace.fs.readDirectory(dir).then(
+			(e) => e,
+			() => []
+		);
+		const found = entries.flatMap(([n]) => {
+			const lang = labelsLanguage(name, n);
+			return lang ? [[lang, vscode.Uri.joinPath(dir, n)] as const] : [];
+		});
+		const texts = await Promise.all(found.map(([, u]) => readText(u)));
+		return Object.fromEntries(
+			found.flatMap(([lang], i) =>
+				texts[i] === undefined ? [] : [[lang, texts[i]]]
+			)
+		);
+	}
+
+	protected fileAt() {
+		return this.uri;
+	}
+
+	protected async message(): Promise<ToWebview | undefined> {
+		const uri = this.uri;
+		const text = await readText(uri);
+		// Another file was followed meanwhile, or this one is gone: its send is due or pointless.
+		if (text === undefined || !same(uri, this.uri)) return undefined;
+		const [hints, css, schema, labels] = await Promise.all([
+			readText(this.sidecars.hints),
+			readText(this.sidecars.css),
+			readText(this.schemaOf(text)),
+			this.labels()
+		]);
+		if (!same(uri, this.uri)) return undefined;
+		return {
+			type: 'doc',
+			text,
+			name: fileName(uri),
+			hints,
+			css,
+			schema,
+			labels,
+			theme: themeSetting(),
+			language: vscode.env.language,
+			state: { kind: 'follow', uri: uri.toString() }
+		};
+	}
+
+	override dispose() {
+		clearTimeout(this.cursorTimer);
+		preview = undefined;
+		super.dispose();
+	}
+}
+
+/** Several files as one document, the way the web app opens files dropped together. */
+class Comparison extends Panel {
+	/** The names of the files last left out, so a save doesn't repeat the warning. */
+	private skipped = '';
+
+	constructor(
+		context: vscode.ExtensionContext,
+		private readonly files: vscode.Uri[],
+		private readonly title: string,
+		private readonly key: string,
+		restored?: vscode.WebviewPanel
+	) {
+		super(context, `Compare ${title}`, restored);
+		this.watch(files);
+	}
+
+	protected fileAt(index: number | undefined) {
+		return index === undefined ? undefined : this.files[index];
+	}
+
+	protected override receive(m: ToHost) {
+		if (m.type !== 'skipped') return super.receive(m);
+		const names = m.files.map((f) => f.name).join(', ');
+		if (names === this.skipped) return;
+		this.skipped = names;
+		void vscode.window.showWarningMessage(
+			`Arbitrary UI: left out of the comparison: ${m.files.map((f) => `${f.name} (${f.error})`).join('; ')}`
+		);
+	}
+
+	protected async message(): Promise<ToWebview> {
+		const texts = await Promise.all(this.files.map(readText));
+		return {
+			type: 'files',
+			// A file gone from disk stays in as empty, so the indexes still match `files`.
+			files: this.files.map((u, i) => ({
+				name: fileName(u),
+				text: texts[i] ?? ''
+			})),
+			theme: themeSetting(),
+			language: vscode.env.language,
+			state: {
+				kind: 'compare',
+				uris: this.files.map(String),
+				title: this.title
+			}
+		};
+	}
+
+	override dispose() {
+		comparisons.delete(this.key);
+		super.dispose();
+	}
+}
+
+async function select(uri: vscode.Uri, start: number, end: number) {
+	const doc = await vscode.workspace.openTextDocument(uri);
+	const range = new vscode.Range(doc.positionAt(start), doc.positionAt(end));
+	const visible = vscode.window.visibleTextEditors.find(
+		(e) => e.document === doc
+	);
+	const editor = await vscode.window.showTextDocument(doc, {
+		viewColumn: visible?.viewColumn,
+		selection: range
+	});
+	editor.revealRange(
+		range,
+		vscode.TextEditorRevealType.InCenterIfOutsideViewport
+	);
+}
+
+/**
+ * A file's text as saved: the preview shows what's on disk, not every keystroke. An untitled
+ * document has none, so its editor text; undefined if missing.
+ */
+async function readText(uri: vscode.Uri): Promise<string | undefined> {
+	try {
+		return new TextDecoder().decode(await vscode.workspace.fs.readFile(uri));
+	} catch {
+		return vscode.workspace.textDocuments
+			.find((d) => same(d.uri, uri))
+			?.getText();
+	}
+}
+
+function html(webview: vscode.Webview, assets: vscode.Uri): string {
+	const nonce = crypto.randomUUID().replaceAll('-', '');
+	const asset = (name: string) =>
+		webview.asWebviewUri(vscode.Uri.joinPath(assets, name));
+	// Inline styles: Svelte's style attributes and the file's own CSS. Blobs: audio and downloads.
+	const csp = [
+		"default-src 'none'",
+		`script-src 'nonce-${nonce}'`,
+		`style-src ${webview.cspSource} 'unsafe-inline'`,
+		`font-src ${webview.cspSource} data:`,
+		`img-src ${webview.cspSource} data: blob:`,
+		'media-src data: blob:'
+	].join('; ');
+	return `<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta http-equiv="Content-Security-Policy" content="${csp}" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<link rel="stylesheet" href="${asset('webview.css')}" />
+	</head>
+	<body>
+		<div id="app"></div>
+		<script nonce="${nonce}" src="${asset('webview.js')}"></script>
+	</body>
+</html>`;
+}

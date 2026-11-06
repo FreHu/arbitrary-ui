@@ -1,0 +1,2644 @@
+/**
+ * Writes the built-in examples to packages/examples/src/NN-category/ as NN-name.json (+ .hints.json,
+ * .css). Deterministic: re-running produces identical files. Run with `npm run examples`.
+ *
+ * The NN- prefixes order the categories and the examples in them, and are stripped from the
+ * displayed names.
+ * Files listed in HUGE are gitignored; a fresh clone gets them from this script.
+ */
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { format, resolveConfig } from 'prettier';
+import {
+	cents,
+	CITIES,
+	DAY,
+	HOUR,
+	logTimes,
+	MINUTE,
+	random,
+	round
+} from './lib/random-data.ts';
+import { peaks, pluck, SOUND_RATE, wav } from './lib/sound.ts';
+import {
+	clfTime,
+	csv,
+	logbackTime,
+	logfmt,
+	syslogTime
+} from './lib/text-formats.ts';
+
+const OUT = join(import.meta.dirname, '..', 'packages', 'examples', 'src');
+
+interface Example {
+	file: string;
+	data?: unknown;
+	/** Raw JSON, for content a JS value can't hold (duplicate keys, exact big integers). */
+	text?: string;
+	hints?: unknown;
+	css?: string;
+	/** A JSON Schema written beside the data as `name.schema.json`. */
+	schema?: unknown;
+	/** Data in another format, written as is with its extension: `name.csv`, `name.log`. */
+	raw?: { ext: string; text: string };
+	/** A folder of files by name, loaded together as one comparison. */
+	files?: Record<string, unknown>;
+}
+
+/** Most common first: `pick` favours the start of a list. */
+const STATUSES = [
+	'delivered',
+	'shipped',
+	'paid',
+	'pending',
+	'refunded',
+	'cancelled'
+];
+function orders(count: number) {
+	const r = random(7);
+	const { pick } = r;
+	const start = Date.UTC(2026, 0, 1);
+	return Array.from({ length: count }, (_, i) => ({
+		id: 100000 + i,
+		orderNumber: `ORD-${2026}${String(i + 1).padStart(5, '0')}`,
+		customer: r.person().name,
+		city: pick(CITIES),
+		status: pick(STATUSES),
+		items: 1 + Math.floor(r.small() * 9),
+		amount: cents(r.small() * 2500),
+		currency: pick(['EUR', 'CZK', 'USD']),
+		createdAt: new Date(r.time(start, 280 * DAY)).toISOString(),
+		express: r.chance(0.3)
+	}));
+}
+
+/**
+ * The welcome page. Every section is plain JSON that the page lays out by itself, and says so;
+ * the hints file renames one section and draws the chart.
+ */
+function welcome() {
+	return {
+		whatThisIs:
+			'Arbitrary UI turns data into a page you can read: tables, formatted numbers and dates, charts. This page is a JSON file too: the editor buttons at the top right show the text behind it, beside this page or instead of it.',
+		whatItReads:
+			'JSON and JSONC, YAML, CSV and TSV, and logs: JSON lines, logfmt, web server access logs, syslog. Opened, dropped or pasted. Markdown files too, opened or dropped: their tables become tables.',
+		yourDataStaysWithYou:
+			'There is no server. Files you open are read and saved by your browser, on your own disk. Nothing is uploaded, and the page is not allowed to send anything anywhere.',
+		howMuchItHandles:
+			'It is tested on a table of 100,000 rows, a 20 MB file, and stays smooth: scrolling, sorting, searching. Bigger files likely work too; they just are not tested yet.',
+		gettingStarted: [
+			{
+				do: 'Paste or type data in the Data tab',
+				see: 'The preview follows as you type'
+			},
+			{
+				do: 'Open a file or folder from the sidebar (Chrome or Edge on a computer)',
+				see: 'It stays listed between visits; Ctrl+S saves your edits back to the file'
+			},
+			{
+				do: 'Drop several files on the page',
+				see: 'They are compared side by side, differences marked'
+			},
+			{
+				do: 'Write hints in the Hints tab',
+				see: 'Labels, formats, hidden columns and charts; saved beside the file as name.hints.json'
+			},
+			{
+				do: 'Install it from the address bar',
+				see: 'Its own window, and it works offline'
+			}
+		],
+		readByName: {
+			orderNumber: 'ORD-202600042',
+			status: 'shipped',
+			placedAt: '2026-03-05T14:30:00Z',
+			total: 1249.9,
+			currency: 'CZK',
+			weightKg: 2.4,
+			deliveryTime: 'P2DT4H',
+			country: 'CZ',
+			website: 'example.com',
+			phone: '+420 777 123 456',
+			tags: ['gift', 'express'],
+			brandColor: '#0ea5e9'
+		},
+		tables: orders(6).map((o) => ({
+			orderNumber: o.orderNumber,
+			customer: o.customer,
+			city: o.city,
+			status: o.status,
+			amount: o.amount,
+			currency: o.currency,
+			createdAt: o.createdAt
+		})),
+		sales: sales(16).map((s) => ({
+			date: s.date,
+			channel: s.channel,
+			product: s.product,
+			revenue: s.revenue
+		})),
+		tryThis: [
+			'Click a column heading to sort; click it again to reverse',
+			'Right-click a heading for its menu: filter, group, totals, colour scales, pin',
+			'The magnifier above a table searches every column',
+			'Pick an example in the sidebar: each shows what the page makes of a different shape of data'
+		]
+	};
+}
+
+const welcomeHints = {
+	readByName: {
+		label: 'Read by name: each field formatted for what its name says it is'
+	},
+	tables: { label: 'Tables: sort, filter, group and total' },
+	sales: {
+		label: 'Charts: revenue by channel, from a few lines in the Hints tab',
+		groupBy: 'channel',
+		chart: 'bars',
+		measure: 'revenue'
+	},
+	revenue: { format: 'money', currency: 'EUR', aggregate: 'sum' }
+};
+
+/** Orders as `mongoexport` writes them: Extended JSON for ids, dates and exact numbers. */
+function mongoOrders() {
+	return orders(6).map((o, i) => ({
+		_id: {
+			$oid: `65e6f1a2c3b4d5e6f7a8${String(o.id).padStart(6, '0')}`.slice(-24)
+		},
+		orderNumber: o.orderNumber,
+		customer: o.customer,
+		status: o.status,
+		items: o.items,
+		total: { $numberDecimal: o.amount.toFixed(2) },
+		currency: o.currency,
+		// Mongo writes dates outside 1970–9999 as milliseconds; some tools always do.
+		createdAt: {
+			$date:
+				i === 1 ? { $numberLong: String(Date.parse(o.createdAt)) } : o.createdAt
+		},
+		// Past 2^53: exact only as text.
+		sequence: { $numberLong: String(9007199254740993n + BigInt(i)) }
+	}));
+}
+
+/** The same orders as a DynamoDB Scan returns them: every value tagged with its type. */
+function dynamoScan() {
+	const items = orders(6).map((o) => ({
+		pk: { S: `ORDER#${o.orderNumber}` },
+		customer: { S: o.customer },
+		status: { S: o.status },
+		items: { N: String(o.items) },
+		total: { N: o.amount.toFixed(2) },
+		currency: { S: o.currency },
+		createdAt: { S: o.createdAt },
+		express: { BOOL: o.express },
+		note: o.express ? { S: 'Leave at the door' } : { NULL: true },
+		address: { M: { city: { S: o.city }, country: { S: 'CZ' } } }
+	}));
+	return { Items: items, Count: items.length, ScannedCount: items.length };
+}
+
+/** The same orders from Firestore's REST API: documents with typed fields one level down. */
+function firestoreDocuments() {
+	const place = [
+		[50.0755, 14.4378],
+		[49.1951, 16.6068],
+		[49.7384, 13.3736]
+	];
+	return {
+		documents: orders(6).map((o, i) => ({
+			name: `projects/shop/databases/(default)/documents/orders/${o.orderNumber}`,
+			fields: {
+				customer: { stringValue: o.customer },
+				status: { stringValue: o.status },
+				items: { integerValue: String(o.items) },
+				total: { doubleValue: o.amount },
+				currency: { stringValue: o.currency },
+				placedAt: { timestampValue: o.createdAt },
+				express: { booleanValue: o.express },
+				shipTo: {
+					geoPointValue: {
+						latitude: place[i % 3][0],
+						longitude: place[i % 3][1]
+					}
+				},
+				tags: {
+					arrayValue: o.express ? { values: [{ stringValue: 'express' }] } : {}
+				}
+			},
+			createTime: o.createdAt,
+			updateTime: o.createdAt
+		}))
+	};
+}
+
+/** Sales lines for the chart examples: uneven regions and channels, so the bars differ. */
+function sales(count: number) {
+	const r = random(23);
+	const { weighted } = r;
+	const start = Date.UTC(2025, 0, 1);
+	return Array.from({ length: count }, (_, i) => {
+		const [, product, price] = r.pick(PRODUCTS);
+		const units = r.int(1, 6);
+		return {
+			id: 5000 + i,
+			date: new Date(r.time(start, 540 * DAY, DAY)).toISOString().slice(0, 10),
+			region: weighted([
+				['Central Europe', 5],
+				['Nordics', 3],
+				['Iberia', 2],
+				['Balkans', 1.5],
+				['Baltics', 1]
+			]),
+			channel: weighted([
+				['Online', 5],
+				['Store', 3],
+				['Partner', 1.5]
+			]),
+			product,
+			units,
+			revenue: cents(units * price * r.between(0.85, 1.15))
+		};
+	});
+}
+/**
+ * A site's daily visitors per channel over four months: weekends dip, organic grows, a paid
+ * campaign spikes for two weeks. Too many periods for columns to read; lines do.
+ */
+function dailyTraffic() {
+	const r = random(37);
+	// Whole weeks from a Monday: a last week cut short would read as a collapse.
+	const start = Date.UTC(2026, 1, 2);
+	const days = 17 * 7;
+	const channels: [string, number, number][] = [
+		// Name, visitors on day one, growth per day.
+		['Organic search', 900, 4],
+		['Paid ads', 400, 0],
+		['Social', 250, 1.5]
+	];
+	return Array.from({ length: days }, (_, d) => {
+		const day = new Date(start + d * DAY);
+		const weekend = day.getUTCDay() === 0 || day.getUTCDay() === 6;
+		return channels.map(([channel, base, growth]) => {
+			const campaign = channel === 'Paid ads' && d >= 60 && d < 74 ? 2.6 : 1;
+			const visitors = Math.round(
+				(base + growth * d)
+					* (weekend ? 0.62 : 1)
+					* campaign
+					* r.between(0.9, 1.1)
+			);
+			return {
+				date: day.toISOString().slice(0, 10),
+				channel,
+				visitors,
+				signups: Math.round(visitors * r.between(0.018, 0.03))
+			};
+		});
+	}).flat();
+}
+
+/**
+ * Flats for sale: price rises with floor area, at a different rate per city, so the dots form a
+ * band per colour. A few overpriced outliers stand apart.
+ */
+function flats() {
+	const r = random(38);
+	const cities: [string, number, number][] = [
+		// City, price per m², weight.
+		['Prague', 5200, 5],
+		['Brno', 3600, 3],
+		['Ostrava', 1900, 2],
+		['Plzeň', 2800, 1.5]
+	];
+	const byWeight = cities.map((c): [typeof c, number] => [c, c[2]]);
+	return Array.from({ length: 300 }, (_, i) => {
+		const [city, perM2] = r.weighted(byWeight);
+		const rooms = 1 + Math.floor(r.small() * 5);
+		const area = Math.round(22 + rooms * 18 + r() * 20);
+		const outlier = r.chance(0.02) ? 1.6 : 1;
+		return {
+			id: `FL-${1000 + i}`,
+			city,
+			rooms,
+			area,
+			price:
+				Math.round((area * perM2 * r.between(0.85, 1.15) * outlier) / 100)
+				* 100,
+			floor: r.int(0, 8)
+		};
+	});
+}
+
+/** A watchlist: each stock's last 30 closing prices, a random walk with its own drift and swing. */
+function watchlist() {
+	const r = random(39);
+	const stocks: [string, string, number, number, number][] = [
+		// Symbol, name, start price, drift per day, swing per day.
+		['NRDC', 'Nordic Cables', 42, 0.006, 0.015],
+		['ALPS', 'Alpine Solar', 118, -0.004, 0.025],
+		['BRWN', 'Brno Wind', 23.5, 0.001, 0.01],
+		['TATR', 'Tatra Logistics', 310, 0.002, 0.008],
+		['DANU', 'Danube Foods', 67, -0.001, 0.012],
+		['MORA', 'Morava Chips', 15.2, 0.012, 0.04],
+		['VLTV', 'Vltava Bank', 88, 0, 0.006],
+		['KRKN', 'Krkonoše Pharma', 154, -0.008, 0.02]
+	];
+	return stocks.map(([symbol, name, start, drift, swing]) => {
+		const closes = r.walk(start, 30, drift, swing).map(cents);
+		const last = closes.at(-1)!;
+		return {
+			symbol,
+			name,
+			price: last,
+			change: round((last - closes[0]) / closes[0], 3),
+			last30Days: closes
+		};
+	});
+}
+
+/**
+ * Parcel deliveries: each carrier with its own typical time and how much it varies, a few parcels
+ * stuck for days. A sum or an average per carrier would hide all of that.
+ */
+function deliveries() {
+	const r = random(40);
+	const carriers: [string, number, number, number][] = [
+		// Carrier, typical hours, spread (log scale), weight.
+		['Swift Post', 22, 0.25, 4],
+		['Parcel One', 30, 0.45, 3],
+		['EuroLink', 44, 0.35, 2],
+		['Budget Freight', 70, 0.6, 1.5],
+		['Same Day Courier', 6, 0.3, 1]
+	];
+	const byWeight = carriers.map((c): [typeof c, number] => [c, c[3]]);
+	const start = Date.UTC(2026, 4, 4);
+	return Array.from({ length: 600 }, (_, i) => {
+		const [carrier, typical, sd] = r.weighted(byWeight);
+		const stuck = r.chance(0.02) ? r.between(4, 8) : 1;
+		return {
+			id: `PCL-${70000 + i}`,
+			carrier,
+			shippedAt: new Date(r.time(start, 60 * DAY, HOUR)).toISOString(),
+			weightKg: round(0.3 + r.small() * 20, 1),
+			// Log-normal: normal noise, exponentiated.
+			hours: round(typical * Math.exp(r.normal() * sd) * stuck, 1)
+		};
+	});
+}
+
+/** An old system's order export: terse keys and one-letter codes, readable only with its schema. */
+function legacyOrders() {
+	const r = random(41);
+	const { pick } = r;
+	const start = Date.UTC(2026, 2, 1);
+	return Array.from({ length: 120 }, (_, i) => ({
+		ord_no: `A${String(880001 + i).padStart(7, '0')}`,
+		cust: r.person().name,
+		st: pick(['P', 'P', 'P', 'S', 'S', 'D', 'C']),
+		chan: pick(['W', 'W', 'W', 'S', 'T']),
+		amt: cents(20 + r.small() * 900),
+		ccy: pick(['EUR', 'EUR', 'EUR', 'CZK']),
+		ts: new Date(r.time(start, 45 * DAY, MINUTE)).toISOString(),
+		upd_by: pick(['batch', 'batch', 'jnovak', 'pkral'])
+	}));
+}
+
+const LEGACY_ORDERS_SCHEMA = {
+	$schema: 'https://json-schema.org/draft/2020-12/schema',
+	title: 'Order export',
+	type: 'array',
+	items: { $ref: '#/$defs/order' },
+	$defs: {
+		order: {
+			type: 'object',
+			required: ['ord_no', 'st', 'amt', 'ccy', 'ts'],
+			properties: {
+				ord_no: { type: 'string', title: 'Order number' },
+				ts: {
+					type: 'string',
+					format: 'date-time',
+					title: 'Placed',
+					description: 'When the customer confirmed the order, in UTC'
+				},
+				cust: { type: 'string', title: 'Customer' },
+				st: {
+					title: 'Status',
+					description: 'Where the order is in fulfilment',
+					oneOf: [
+						{ const: 'P', title: 'Paid' },
+						{ const: 'S', title: 'Shipped' },
+						{ const: 'D', title: 'Delivered' },
+						{ const: 'C', title: 'Cancelled' }
+					]
+				},
+				amt: {
+					type: 'number',
+					title: 'Amount',
+					description: 'Order total including VAT, in the order currency'
+				},
+				ccy: { type: 'string', enum: ['EUR', 'CZK'], title: 'Currency' },
+				chan: {
+					type: 'string',
+					enum: ['W', 'S', 'T'],
+					'x-enumNames': ['Web shop', 'Store', 'Telephone'],
+					title: 'Channel'
+				},
+				upd_by: {
+					type: 'string',
+					title: 'Last changed by',
+					description: 'A user name, or "batch" for the nightly import'
+				}
+			}
+		}
+	}
+};
+
+/**
+ * An e-shop's order export as a spreadsheet would save it: a byte-order mark, quoted fields,
+ * tags packed with semicolons, JSON in a metadata column, ZIP codes with leading zeros.
+ */
+function shopExportCsv(): string {
+	const r = random(42);
+	const { pick } = r;
+	const start = Date.UTC(2026, 6, 1);
+	const header = [
+		'Order',
+		'Placed',
+		'Customer',
+		'Email',
+		'Zip',
+		'Total',
+		'Currency',
+		'Paid',
+		'Tags',
+		'Metadata'
+	];
+	const rows = Array.from({ length: 60 }, (_, i) => {
+		const person = r.person();
+		const source = pick(['newsletter', 'search', 'search', 'social', 'direct']);
+		const meta = r.chance(0.7)
+			? JSON.stringify({
+					source,
+					...(source === 'newsletter' && { campaign: 'summer-sale' }),
+					device: pick(['mobile', 'mobile', 'desktop', 'tablet'])
+				})
+			: '';
+		return [
+			`#${1201 + i}`,
+			new Date(r.time(start, 30 * DAY, MINUTE))
+				.toISOString()
+				.replace('.000', ''),
+			person.name,
+			person.email,
+			pick(['02134', '10115', '75001', '60601', '01067', '00100']),
+			String(cents(15 + r.small() * 400)),
+			pick(['EUR', 'EUR', 'USD']),
+			r.chance(0.9) ? 'true' : 'false',
+			pick([
+				'',
+				'gift',
+				'gift;priority',
+				'wholesale',
+				'priority',
+				'repeat;vip'
+			]),
+			meta
+		];
+	});
+	return `${String.fromCharCode(0xfeff)}${csv([header, ...rows])}`;
+}
+
+/** A Node service logging with pino: one JSON object per line. */
+function jsonLinesLog(): string {
+	const r = random(43);
+	const { pick } = r;
+	const times = logTimes(r, 160, Date.UTC(2026, 9, 27, 8));
+	const routes = [
+		'/api/orders',
+		'/api/orders',
+		'/api/cart',
+		'/api/login',
+		'/api/pay',
+		'/health'
+	];
+	const lines = times.map((time, i) => {
+		const url = pick(routes);
+		const slow = r.chance(0.06);
+		const failed = url === '/api/pay' && r.chance(0.35);
+		const ms = Math.round((slow ? 900 : 20) + r.small() * 400);
+		const base = {
+			time,
+			pid: 4711,
+			hostname: 'api-7c9f',
+			reqId: `req-${(1000 + i).toString(36)}`
+		};
+		if (failed)
+			return {
+				level: 50,
+				...base,
+				msg: 'payment provider timed out',
+				url,
+				responseTime: ms + 3000,
+				err: { type: 'TimeoutError', message: 'upstream timeout after 3000 ms' }
+			};
+		if (slow)
+			return { level: 40, ...base, msg: 'slow request', url, responseTime: ms };
+		return {
+			level: 30,
+			...base,
+			msg: 'request completed',
+			url,
+			method: url === '/api/pay' || url === '/api/login' ? 'POST' : 'GET',
+			statusCode: 200,
+			responseTime: ms
+		};
+	});
+	return `${lines.map((l) => JSON.stringify(l)).join('\n')}\n`;
+}
+
+/** An Nginx access log in the Combined Log Format. */
+function accessLog(): string {
+	const r = random(44);
+	const { pick } = r;
+	const times = logTimes(r, 220, Date.UTC(2026, 9, 27, 8));
+	const pages: [string, string, number][] = [
+		['GET', '/', 5120],
+		['GET', '/products', 18233],
+		['GET', '/products/42', 9811],
+		['GET', '/static/app.js', 152331],
+		['GET', '/static/app.css', 23110],
+		['POST', '/api/cart', 312],
+		['GET', '/favicon.ico', 1150]
+	];
+	const agents = [
+		'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0 Safari/537.36',
+		'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1',
+		'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+		'curl/8.9.1'
+	];
+	const ips = [
+		'203.0.113.7',
+		'198.51.100.23',
+		'192.0.2.144',
+		'203.0.113.92',
+		'198.51.100.5'
+	];
+	const lines = times.map((t) => {
+		const [method, path, size] = pick(pages);
+		const missing = r.chance(0.05);
+		const broken = !missing && r.chance(0.02);
+		let status = method === 'POST' ? 201 : 200;
+		let bytes = 153;
+		if (missing) status = 404;
+		else if (broken) [status, bytes] = [502, 157];
+		else bytes = Math.round(size * r.between(0.9, 1.1));
+		const referrer = path.startsWith('/static')
+			? 'https://shop.example.com/'
+			: '-';
+		return `${pick(ips)} - - [${clfTime(t)}] "${method} ${missing ? '/old-sale' : path} HTTP/1.1" ${status} ${bytes} "${referrer}" "${pick(agents)}"`;
+	});
+	return `${lines.join('\n')}\n`;
+}
+
+/** A Linux server's syslog (RFC 3164): logins, cron, the kernel, services restarting. */
+function syslogLog(): string {
+	const r = random(45);
+	const { pick } = r;
+	const times = logTimes(r, 90, Date.UTC(2026, 9, 27, 8));
+	const events: (() => string)[] = [
+		() =>
+			`sshd[${r.int(2000, 2899)}]: Accepted publickey for deploy from 203.0.113.7 port ${r.int(40000, 59999)} ssh2`,
+		() =>
+			`sshd[${r.int(2000, 2899)}]: Failed password for invalid user admin from 192.0.2.66 port ${r.int(40000, 59999)} ssh2`,
+		() => `CRON[${r.int(3000, 3899)}]: (root) CMD (/usr/local/bin/backup.sh)`,
+		() => `systemd[1]: Started Session ${r.int(100, 499)} of User deploy.`,
+		() =>
+			`kernel: [${r.between(10000, 100000).toFixed(6)}] TCP: request_sock_TCP: Possible SYN flooding on port 443.`,
+		() =>
+			'systemd[1]: nginx.service: Main process exited, code=killed, status=9/KILL',
+		() =>
+			'systemd[1]: nginx.service: Scheduled restart job, restart counter is at 1.'
+	];
+	return `${times.map((t) => `${syslogTime(t)} web1 ${pick(events)()}`).join('\n')}\n`;
+}
+
+/** A Spring service's Logback log: thread, logger, and a stack trace under each error. */
+function javaLog(): string {
+	const r = random(46);
+	const times = logTimes(r, 70, Date.UTC(2026, 9, 27, 8));
+	const lines: string[] = [];
+	times.forEach((t, i) => {
+		const thread = `http-nio-8080-exec-${r.int(1, 8)}`;
+		const roll = r();
+		if (i === 0) {
+			lines.push(
+				`${logbackTime(t)} INFO  [main] c.e.shop.ShopApplication - Started ShopApplication in 4.82 seconds`
+			);
+		} else if (roll < 0.08) {
+			lines.push(
+				`${logbackTime(t)} ERROR [${thread}] c.e.shop.pay.PaymentService - Charge failed for order ${880000 + i}`,
+				'java.lang.IllegalStateException: card declined: insufficient funds',
+				'\tat c.e.shop.pay.PaymentService.charge(PaymentService.java:118)',
+				'\tat c.e.shop.pay.PaymentController.pay(PaymentController.java:54)',
+				'\tat org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)'
+			);
+		} else if (roll < 0.2) {
+			lines.push(
+				`${logbackTime(t)} WARN  [${thread}] c.e.shop.stock.StockClient - Stock service slow: ${r.int(800, 2799)} ms`
+			);
+		} else if (roll < 0.35) {
+			lines.push(
+				`${logbackTime(t)} DEBUG [${thread}] c.e.shop.cart.CartService - Cart ${r.int(0, 89999)} has ${r.int(1, 6)} items`
+			);
+		} else {
+			lines.push(
+				`${logbackTime(t)} INFO  [${thread}] c.e.shop.order.OrderController - Order ${880000 + i} placed`
+			);
+		}
+	});
+	return `${lines.join('\n')}\n`;
+}
+
+/** A Go service logging with slog's text handler: logfmt. */
+function logfmtLog(): string {
+	const r = random(47);
+	const { pick } = r;
+	const times = logTimes(r, 120, Date.UTC(2026, 9, 27, 8));
+	const lines = times.map((t) => {
+		const route = pick([
+			'/v1/quotes',
+			'/v1/quotes',
+			'/v1/rates',
+			'/v1/convert'
+		]);
+		const failed = r.chance(0.07);
+		let level = 'ERROR';
+		if (!failed) level = r.chance(0.1) ? 'WARN' : 'INFO';
+		return logfmt([
+			['time', new Date(t).toISOString()],
+			['level', level],
+			['msg', failed ? 'upstream rates feed unavailable' : 'request handled'],
+			['method', 'GET'],
+			['path', route],
+			['status', failed ? 503 : 200],
+			['duration', `${Math.round(4 + r.small() * 300)}ms`],
+			['user_id', `u_${r.int(1000, 9999)}`]
+		]);
+	});
+	return `${lines.join('\n')}\n`;
+}
+
+/**
+ * A shop's price list exported in September and October: prices move, stock changes, two
+ * products are discontinued, three are new, the rows come out in another order, and October
+ * adds a discount column.
+ */
+function priceLists(): { september: string; october: string } {
+	const r = random(48);
+	const products: [string, string, string, number][] = [
+		['LMP-100', 'Desk lamp', 'Lighting', 49.9],
+		['LMP-120', 'Floor lamp', 'Lighting', 129],
+		['LMP-140', 'Wall light', 'Lighting', 79.5],
+		['CHR-200', 'Office chair', 'Seating', 249],
+		['CHR-210', 'Stool', 'Seating', 59],
+		['CHR-220', 'Armchair', 'Seating', 399],
+		['DSK-300', 'Standing desk', 'Desks', 549],
+		['DSK-310', 'Writing desk', 'Desks', 289],
+		['DSK-320', 'Corner desk', 'Desks', 369],
+		['SHF-400', 'Bookshelf', 'Storage', 159],
+		['SHF-410', 'Wall shelf', 'Storage', 39.9],
+		['SHF-420', 'Filing cabinet', 'Storage', 219],
+		['SHF-430', 'Storage box set', 'Storage', 24.9],
+		['ACC-500', 'Monitor arm', 'Accessories', 119],
+		['ACC-510', 'Cable tray', 'Accessories', 29.9],
+		['ACC-520', 'Desk mat', 'Accessories', 34.5],
+		['ACC-530', 'Footrest', 'Accessories', 44],
+		['ACC-540', 'Laptop stand', 'Accessories', 54.9]
+	];
+	const stock = new Map(products.map(([sku]) => [sku, r.int(0, 59)]));
+	const september = csv([
+		['sku', 'name', 'category', 'price', 'stock'],
+		...products.map(([sku, name, category, price]) => [
+			sku,
+			name,
+			category,
+			price,
+			stock.get(sku)!
+		])
+	]);
+	const discontinued = new Set(['CHR-220', 'SHF-430']);
+	const repriced: Record<string, number> = {
+		'LMP-100': 44.9,
+		'CHR-200': 269,
+		'DSK-300': 499,
+		'ACC-510': 32.9
+	};
+	const october = [
+		...products.filter(([sku]) => !discontinued.has(sku)),
+		['LMP-150', 'Reading lamp', 'Lighting', 69],
+		['DSK-330', 'Kids desk', 'Desks', 199],
+		['ACC-550', 'Headphone hook', 'Accessories', 14.9]
+	] as [string, string, string, number][];
+	// Sorted by category, then name: the September file was by SKU.
+	october.sort((a, b) => a[2].localeCompare(b[2]) || a[1].localeCompare(b[1]));
+	return {
+		september,
+		october: csv([
+			['sku', 'name', 'category', 'price', 'stock', 'discount'],
+			...october.map(([sku, name, category, price]) => [
+				sku,
+				name,
+				category,
+				repriced[sku] ?? price,
+				// Most stock stays put; some sells, some arrives.
+				r.chance(0.7) ? (stock.get(sku) ?? 20) : r.int(0, 59),
+				repriced[sku] && repriced[sku] < price ? 'autumn sale' : ''
+			])
+		])
+	};
+}
+
+const SALES_HINTS = {
+	revenue: { format: 'money', currency: 'EUR', aggregate: 'sum' },
+	units: { aggregate: 'sum' }
+};
+
+const PRODUCTS: [string, string, number][] = [
+	['WH-1001', 'Wireless Headphones', 149.99],
+	['CF-2001', 'Organic Coffee Beans', 24.99],
+	['RS-3001', 'Running Shoes', 129],
+	['WB-4001', 'Water Bottle', 34.99],
+	['MK-7001', 'Mechanical Keyboard', 159.99],
+	['DL-1002', 'Desk Lamp', 49.99]
+];
+
+/** Orders whose cells hold objects, arrays of objects, and objects containing arrays. */
+function nestedOrders(count: number) {
+	const r = random(11);
+	const { pick } = r;
+	const start = Date.UTC(2026, 3, 1);
+	return Array.from({ length: count }, (_, i) => {
+		const person = r.person();
+		const currency = pick(['EUR', 'USD']);
+		const lineItems = Array.from({ length: r.int(1, 4) }, () => {
+			const [sku, name, price] = pick(PRODUCTS);
+			const quantity = r.int(1, 3);
+			return {
+				sku,
+				name,
+				quantity,
+				unitPrice: price,
+				total: cents(price * quantity)
+			};
+		});
+		const placed = r.time(start, 150 * DAY);
+		const status = pick(['paid', 'shipped', 'delivered', 'refunded']);
+		const history = ['pending', 'paid', 'shipped', 'delivered']
+			.slice(0, r.int(2, 4))
+			.map((s, j) => ({
+				status: s,
+				at: new Date(placed + j * 36 * HOUR).toISOString()
+			}));
+		return {
+			orderNumber: `ORD-${String(5000 + i)}`,
+			placedAt: new Date(placed).toISOString(),
+			status,
+			customer: {
+				id: r.int(7000, 7899),
+				name: person.name,
+				email: person.email,
+				tier: pick(['bronze', 'silver', 'gold']),
+				address: {
+					street: `${r.int(1, 90)} Main St`,
+					city: pick(CITIES),
+					country: pick(['CZ', 'AT', 'DE', 'PL'])
+				}
+			},
+			lineItems,
+			payment: {
+				method: pick(['card', 'bank transfer', 'paypal']),
+				status: status === 'refunded' ? 'refunded' : 'captured',
+				currency,
+				amount: cents(lineItems.reduce((n, li) => n + li.total, 0)),
+				card: {
+					brand: pick(['visa', 'mastercard']),
+					last4: String(r.int(1000, 9999))
+				}
+			},
+			history,
+			notes: r.chance(0.4)
+				? ['Leave at the door', 'Gift wrap'].slice(0, r.int(1, 2))
+				: []
+		};
+	});
+}
+
+const deep = (n: number): unknown =>
+	n === 0 ? { bottom: true } : { level: n, next: deep(n - 1) };
+
+const problemText = `{
+	"tweetId": 1849263751093846017,
+	"balanceCents": 92233720368547758070,
+	"almostMax": 9007199254740993,
+	"__proto__": { "polluted": true },
+	"duplicate": "first",
+	"duplicate": "second wins",
+	"emptyString": "",
+	"whitespace": "   ",
+	"longText": "${'All work and no play makes Jack a dull boy. '.repeat(40).trim()}",
+	"unicode": { "名前": "テスト", "emoji 🎉": "✓ done", "rtl": "مرحبا بالعالم", "zalgo": "Z̷̢a̶l̸g̵o" },
+	"numbers": { "negativeZero": -0, "tiny": 1e-12, "huge": 1.7976931348623157e308, "amount": -42.5 },
+	"notReallyJson": "{this is not json}",
+	"jsonString": "[{\\"a\\":1},{\\"a\\":2}]",
+	"mixedTable": [{ "a": 1 }, { "a": "one" }, { "a": null }, { "a": [1, 2] }, { "b": true }],
+	"deep": ${JSON.stringify(deep(60))},
+	"wide": ${JSON.stringify(Object.fromEntries(Array.from({ length: 1000 }, (_, i) => [`field${i}`, i * 3])))}
+}
+`;
+
+const b64url = (o: unknown) =>
+	Buffer.from(JSON.stringify(o)).toString('base64url');
+
+/** A shop search the way a GraphQL storefront API answers it. */
+function graphqlShop() {
+	const r = random(21);
+	const products = [
+		'linen-tote-bag',
+		'canvas-backpack',
+		'waxed-cotton-wallet',
+		'wool-beanie',
+		'denim-apron',
+		'leather-keyring'
+	];
+	const collections = ['Bags', 'Gifts', 'New in', 'Sale'];
+	return {
+		data: {
+			search: {
+				totalCount: 42,
+				pageInfo: { hasNextPage: true, endCursor: 'eyJsYXN0IjoxMH0=' },
+				nodes: products.map((handle, i) => ({
+					__typename: 'Product',
+					id: `gid://shopify/Product/${7421006350130 - i * 9876543}`,
+					handle,
+					title: handle
+						.split('-')
+						.map((w) => w[0].toUpperCase() + w.slice(1))
+						.join(' '),
+					priceRange: {
+						minVariantPrice: {
+							__typename: 'MoneyV2',
+							amount: cents(r.between(19, 49)).toFixed(2),
+							currencyCode: 'EUR'
+						}
+					},
+					collections: {
+						nodes: collections
+							.filter((_, j) => (i + j) % 2 === 0)
+							.map((title, j) => ({
+								__typename: 'Collection',
+								id: `gid://shopify/Collection/${400 + j}`,
+								title
+							}))
+					},
+					variants: {
+						pageInfo: { hasNextPage: false },
+						edges: ['Black', 'Navy'].map((color, j) => ({
+							cursor: b64url({ i, j }),
+							node: {
+								__typename: 'ProductVariant',
+								id: `gid://shopify/ProductVariant/${50000 + i * 10 + j}`,
+								title: color,
+								availableForSale: r.chance(0.8),
+								price: {
+									__typename: 'MoneyV2',
+									amount: (24 + j * 5).toFixed(2),
+									currencyCode: 'EUR'
+								}
+							}
+						}))
+					}
+				}))
+			}
+		},
+		extensions: {
+			context: { country: 'SK', language: 'EN' },
+			cost: { requestedQueryCost: 26 }
+		}
+	};
+}
+
+/** Strings that hold something else: a token, base64 JSON, images, CSS, SQL, HTML. */
+function stringsWithContent() {
+	const token = [
+		b64url({ alg: 'RS256', typ: 'JWT', kid: 'shop-2026' }),
+		b64url({
+			sub: 'c9f1e2',
+			name: 'Ann Novák',
+			email: 'ann@example.com',
+			iat: 1792195200,
+			exp: 1792198800,
+			scope: 'openid email profile',
+			realm_access: { roles: ['customer'] }
+		}),
+		'c2lnbmF0dXJlLW5vdC1jaGVja2Vk'
+	].join('.');
+	const svg =
+		'<svg xmlns="http://www.w3.org/2000/svg" width="120" height="60"><rect width="120" height="60" rx="8" fill="#3987e5"/><text x="60" y="38" font-family="sans-serif" font-size="22" fill="#fff" text-anchor="middle">logo</text></svg>';
+	// A 2×2 red PNG, as bare base64 with no data: prefix.
+	const png =
+		'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFElEQVR4nGP4z8DwHwyBNAMDAwMAQ+ID/TbTWNsAAAAASUVORK5CYII=';
+	return {
+		session: {
+			accessToken: token,
+			tokenType: 'Bearer',
+			expiresIn: 300,
+			state: Buffer.from(
+				JSON.stringify({ returnTo: '/orders', nonce: 'x1y2' })
+			).toString('base64')
+		},
+		branding: {
+			logo: `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`,
+			favicon: png,
+			themeCss:
+				'.hs-button{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;margin:0;cursor:pointer;display:inline-block;font-weight:700;line-height:12px;text-align:center;background-color:#ff7a59;border-color:#ff7a59;color:#fff;border-radius:3px;padding:12px 24px}.hs-button:hover,.hs-button:focus{background-color:#ff8f73}@media (max-width:400px){.hs-form-field{width:100%}}'
+		},
+		report: {
+			query:
+				"SELECT o.id, o.total, c.email FROM orders o LEFT JOIN customers c ON c.id = o.customer_id WHERE o.created_at >= '2026-01-01' AND c.country = 'SK' ORDER BY o.total DESC LIMIT 50",
+			emailTemplate:
+				'<div class="mail"><h1>Your order shipped</h1><p>Hi {name}, your order <strong>{orderNumber}</strong> is on its way.</p><a href="{trackingUrl}">Track it</a></div>'
+		},
+		product: {
+			id: 'gid://shopify/Product/7421006350130',
+			price: { amount: '24.90', currencyCode: 'EUR' }
+		}
+	};
+}
+
+/** Numbers that are really dates, durations, sizes and IDs; and gains with losses. */
+function numbersInDisguise() {
+	const start = Date.UTC(2026, 9, 19, 9, 0);
+	return {
+		meetingDurationMillis: 1_200_000,
+		availabilities: Array.from({ length: 8 }, (_, i) => ({
+			startMillisUTC: start + i * 1_800_000,
+			endMillisUTC: start + i * 1_800_000 + 1_200_000
+		})),
+		slotSizes: [
+			[320, 50],
+			[300, 250],
+			[336, 280],
+			[728, 90],
+			[970, 250],
+			[300, 600]
+		],
+		user: { email: 'de@example.com', roleIds: [6], hasAvatar: false },
+		cities: [
+			['Prague', 1200, 10],
+			['Brno', -340, 40],
+			['Vienna', 80, 25],
+			['Berlin', -1500, 5],
+			['Oslo', 0, 60],
+			['Lisbon', 640, 33],
+			['Warsaw', 2300, 18]
+		].map(([city, profit, visits]) => ({ city, profit, visits }))
+	};
+}
+
+/** Units sold per product and month over two years: a row per product, a column per month. */
+function monthlyUnits() {
+	const r = random(33);
+	return PRODUCTS.map(([sku, name]) => {
+		const row: Record<string, unknown> = { sku, name };
+		let total = 0;
+		for (let m = 0; m < 24; m++) {
+			const month = new Date(Date.UTC(2025, m, 1)).toISOString().slice(0, 7);
+			total += row[month] = Math.round(r.between(40, 200));
+		}
+		row.total = total;
+		return row;
+	});
+}
+
+/** Rows of the wide export that repeat an earlier order, by row index. */
+const REPEATED_ORDERS: Record<number, number> = { 40: 10007, 90: 10063 };
+
+/** A BI-style export: 120 columns, and a few order IDs that appear twice. */
+function wideExport() {
+	const r = random(25);
+	return Array.from({ length: 150 }, (_, i) => {
+		// Rows 40 and 90 repeat earlier orders: the kind of thing the ID filter's
+		// "duplicates only" finds.
+		const order = REPEATED_ORDERS[i] ?? 10000 + i;
+		const row: Record<string, unknown> = {
+			orderId: order,
+			region: ['EU', 'US', 'APAC'][i % 3],
+			createdAt: new Date(Date.UTC(2026, 0, 1 + (i % 280))).toISOString()
+		};
+		for (let c = 1; c <= 117; c++)
+			row[`metric_${String(c).padStart(3, '0')}`] = cents(r() * 100);
+		return row;
+	});
+}
+
+const ARPEGGIO: [number, number, number][] = [
+	60, 64, 67, 72, 76, 72, 67, 64, 62, 65, 69, 74, 77, 74, 69, 65
+].map((m, i) => [m, i * 0.16, 0.9]);
+
+/** A TTS-style response, a chime as a data URI, and a table of short clips. */
+function audioExample() {
+	const clip = (notes: [number, number, number][], s: number) =>
+		`data:audio/wav;base64,${wav(pluck(notes, s))}`;
+	return {
+		speech: {
+			audioContent: wav(pluck(ARPEGGIO, 3.4)),
+			audioConfig: {
+				audioEncoding: 'LINEAR16',
+				sampleRateHertz: SOUND_RATE
+			}
+		},
+		chime: clip(
+			[
+				[84, 0, 1.2],
+				[79, 0.25, 1.2]
+			],
+			1.5
+		),
+		sounds: [
+			{
+				name: 'Notification',
+				durationMs: 600,
+				file: clip([[88, 0, 0.6]], 0.6)
+			},
+			{
+				name: 'Success',
+				durationMs: 700,
+				file: clip(
+					[
+						[72, 0, 0.6],
+						[79, 0.12, 0.6]
+					],
+					0.75
+				)
+			},
+			{
+				name: 'Error',
+				durationMs: 700,
+				file: clip(
+					[
+						[52, 0, 0.6],
+						[48, 0.15, 0.6]
+					],
+					0.75
+				)
+			}
+		]
+	};
+}
+
+/** BBC audiowaveform JSON (version 2) of the arpeggio. */
+function waveformPeaks() {
+	const spp = 64;
+	const data = peaks(pluck(ARPEGGIO, 3.4), spp);
+	return {
+		version: 2,
+		channels: 1,
+		sample_rate: SOUND_RATE,
+		samples_per_pixel: spp,
+		bits: 8,
+		length: data.length / 2,
+		data
+	};
+}
+
+/** Tone.js MIDI JSON: melody, bass and chords over C–G–Am–F, twice. */
+function midiSong() {
+	const r = random(31);
+	const beat = 60 / 110;
+	const chords = [
+		[60, 64, 67],
+		[59, 62, 67],
+		[57, 60, 64],
+		[57, 60, 65]
+	];
+	const note = (
+		midi: number,
+		time: number,
+		duration: number,
+		velocity: number
+	) => ({
+		midi,
+		time: round(time, 3),
+		duration: round(duration, 3),
+		velocity
+	});
+	const melody = [];
+	const bass = [];
+	const pads = [];
+	for (let bar = 0; bar < 8; bar++) {
+		const chord = chords[bar % 4];
+		const t = bar * 4 * beat;
+		bass.push(
+			note(chord[0] - 24, t, 2 * beat, 0.9),
+			note(chord[0] - 24, t + 2 * beat, 2 * beat, 0.7)
+		);
+		for (const m of chord) pads.push(note(m, t, 4 * beat, 0.35));
+		for (let step = 0; step < 8; step++) {
+			if (r.chance(0.25)) continue;
+			const m = chord[r.int(0, 2)] + 12 + (r.chance(0.2) ? 2 : 0);
+			melody.push(
+				note(m, t + (step * beat) / 2, beat / 2, r.between(0.6, 0.9))
+			);
+		}
+	}
+	return {
+		header: { name: 'Four chords', ppq: 480, tempos: [{ bpm: 110, ticks: 0 }] },
+		tracks: [
+			{
+				name: 'Melody',
+				channel: 0,
+				instrument: { name: 'electric piano' },
+				notes: melody
+			},
+			{
+				name: 'Bass',
+				channel: 1,
+				instrument: { name: 'synth bass' },
+				notes: bass
+			},
+			{ name: 'Chords', channel: 2, instrument: { name: 'pad' }, notes: pads }
+		]
+	};
+}
+
+const LOG_LEVEL = { dev: 'debug', staging: 'info', prod: 'warn' };
+
+/**
+ * Ten levels of tables inside tables: company → departments → projects → epics → sprints →
+ * tasks → subtasks → commits → changed files → line diffs. Every level has a few rows, so
+ * opening one row of the first table opens a table, which opens a table, all the way down.
+ */
+function deepNesting() {
+	const r = random(49);
+	const { pick } = r;
+	const start = Date.UTC(2026, 0, 5);
+	const sha = () =>
+		Array.from({ length: 40 }, () => r.int(0, 15).toString(16)).join('');
+	const VERBS = ['Add', 'Fix', 'Remove', 'Rename', 'Speed up', 'Test'];
+	const THINGS = [
+		'checkout total',
+		'login redirect',
+		'invoice export',
+		'search filters',
+		'cart badge',
+		'address form'
+	];
+	const PATHS = [
+		'src/cart/total.ts',
+		'src/auth/session.ts',
+		'src/invoices/export.ts',
+		'src/search/filters.svelte',
+		'src/ui/Badge.svelte',
+		'src/forms/address.ts'
+	];
+	const CODE = [
+		'const total = items.reduce((sum, i) => sum + i.price, 0);',
+		'if (!session) return redirect(302, "/login");',
+		'export const rows = invoices.map(toRow);',
+		'let query = $state("");',
+		'return count > 99 ? "99+" : String(count);',
+		'zip = zip.trim().toUpperCase();'
+	];
+	const title = () => `${pick(VERBS)} ${pick(THINGS)}`;
+	const lineDiffs = () =>
+		Array.from({ length: r.int(2, 4) }, () => ({
+			line: r.int(1, 240),
+			op: pick(['+', '-', ' ']),
+			text: pick(CODE)
+		}));
+	const changedFiles = () =>
+		Array.from({ length: r.int(1, 2) }, () => {
+			const lines = lineDiffs();
+			return {
+				path: pick(PATHS),
+				additions: lines.filter((l) => l.op === '+').length,
+				deletions: lines.filter((l) => l.op === '-').length,
+				lines
+			};
+		});
+	const commits = (at: number) =>
+		Array.from({ length: r.int(1, 3) }, (_, i) => ({
+			sha: sha(),
+			author: r.person().email,
+			committedAt: new Date(
+				at + i * HOUR + r.int(0, 50) * MINUTE
+			).toISOString(),
+			message: title(),
+			files: changedFiles()
+		}));
+	let taskNo = 100;
+	const subtasks = (key: string, at: number) =>
+		Array.from({ length: r.int(1, 2) }, (_, i) => ({
+			key: `${key}-${i + 1}`,
+			title: title(),
+			done: r.chance(0.6),
+			commits: commits(at + i * DAY)
+		}));
+	const tasks = (project: string, at: number) =>
+		Array.from({ length: r.int(2, 3) }, () => {
+			const key = `${project}-${++taskNo}`;
+			return {
+				key,
+				title: title(),
+				assignee: r.person().name,
+				points: pick([1, 2, 3, 5, 8, 13]),
+				status: pick(['done', 'in review', 'in progress', 'todo']),
+				subtasks: subtasks(key, at + r.int(0, 8) * DAY)
+			};
+		});
+	const sprints = (project: string, at: number) =>
+		Array.from({ length: 2 }, (_, i) => {
+			const from = at + i * 14 * DAY;
+			return {
+				name: `Sprint ${i + 1}`,
+				from: new Date(from).toISOString().slice(0, 10),
+				to: new Date(from + 13 * DAY).toISOString().slice(0, 10),
+				goal: `Ship ${pick(THINGS)}`,
+				tasks: tasks(project, from)
+			};
+		});
+	const epics = (project: string, at: number) =>
+		Array.from({ length: 2 }, (_, i) => ({
+			name: `${pick(['Faster', 'Simpler', 'Safer', 'Cheaper'])} ${pick(THINGS)}`,
+			owner: r.person().name,
+			progress: round(r.between(0.1, 1), 2),
+			sprints: sprints(project, at + i * 28 * DAY)
+		}));
+	const projects = (codes: string[]) =>
+		codes.slice(0, r.int(2, 3)).map((code) => ({
+			code,
+			name: `${code} ${pick(['web shop', 'mobile app', 'billing', 'warehouse'])}`,
+			budget: cents(r.between(20_000, 400_000)),
+			epics: epics(code, start + r.int(0, 30) * DAY)
+		}));
+	const departments: [string, string[]][] = [
+		['Engineering', ['SHOP', 'PAY', 'APP']],
+		['Operations', ['WMS', 'ROUTE', 'SCAN']],
+		['Finance', ['LEDG', 'TAX', 'PAYR']]
+	];
+	const company = (
+		name: string,
+		founded: number,
+		country: string,
+		depts: [string, string[]][]
+	) => ({
+		company: name,
+		founded,
+		country,
+		departments: depts.map(([dept, codes]) => ({
+			name: dept,
+			head: r.person().name,
+			headcount: r.int(8, 90),
+			projects: projects(codes)
+		}))
+	});
+	return [
+		company('Northwind Parcel s.r.o.', 2009, 'CZ', departments),
+		company('Lakeside Freight GmbH', 2016, 'AT', departments.slice(0, 2))
+	];
+}
+
+/**
+ * A shareholder register where every column wants a different reading: short commit-style hashes,
+ * notes in Markdown (tables and lists, over several lines), an amount whose currency changes row
+ * by row (yen without decimals), and a JSON dump of past transfers.
+ */
+function shareholderRegistryCsv(): string {
+	const r = random(50);
+	const { pick } = r;
+	const start = Date.UTC(2019, 0, 1);
+	const header = ['ID', 'Holder', 'Notes', 'Amount', 'Currency', 'Metadata'];
+	const CLASSES = ['A', 'B', 'Preferred'];
+	const day = () =>
+		new Date(r.time(start, 7 * 365 * DAY, DAY)).toISOString().slice(0, 10);
+	const rows = Array.from({ length: 1200 }, () => {
+		const id = Array.from({ length: 7 }, () => r.int(0, 15).toString(16)).join(
+			''
+		);
+		const person = r.person();
+		const currency = pick(['USD', 'EUR', 'JPY']);
+		const amount =
+			currency === 'JPY'
+				? Math.round(r.small() * 90_000_000)
+				: cents(r.small() * 600_000);
+		const shareClass = pick(CLASSES);
+		const transfers = Array.from({ length: r.int(0, 4) }, () => ({
+			date: day(),
+			from: r.person().name,
+			to: person.name,
+			shares: r.int(1, 400) * 25,
+			legs: Array.from({ length: r.int(1, 2) }, () => ({
+				class: pick(CLASSES),
+				price: cents(r.between(4, 180)),
+				currency
+			}))
+		}));
+		const notes = pick([
+			`**${shareClass} shares**, held directly.`,
+			[
+				`## ${person.name}`,
+				'',
+				`- Class ${shareClass}`,
+				`- Voting: ${r.chance(0.7) ? 'yes' : 'no'}`,
+				`- KYC checked ${day()}`
+			].join('\n'),
+			[
+				'| Year | Dividend |',
+				'| ---- | -------: |',
+				...[2023, 2024, 2025].map(
+					(y) => `| ${y} | ${cents(r.between(0.1, 3))} ${currency} |`
+				),
+				'',
+				'_Paid to the registered address._'
+			].join('\n'),
+			'',
+			`> Pledged to *${pick(['Raiffeisen', 'ČSOB', 'Mizuho', 'Citi'])}* until ${2026 + r.int(1, 4)}.\n\nSee \`pledge-${id}.pdf\`.`
+		]);
+		const metadata = JSON.stringify({
+			holderEmail: person.email,
+			class: shareClass,
+			restricted: r.chance(0.2),
+			transfers
+		});
+		return [id, person.name, notes, String(amount), currency, metadata];
+	});
+	return csv([header, ...rows]);
+}
+
+/** `count` different full names, in the order drawn. */
+function names(r: ReturnType<typeof random>, count: number): string[] {
+	const seen = new Set<string>();
+	while (seen.size < count) seen.add(r.person().name);
+	return [...seen];
+}
+
+/** A novel's characters as d3's force examples write them: `{ nodes, links }`, ids are names. */
+function characterNetwork() {
+	const r = random(51);
+	const groups = [9, 12, 7, 10, 6, 8];
+	const people = names(
+		r,
+		groups.reduce((a, b) => a + b, 0)
+	);
+	let at = 0;
+	const nodes = groups.flatMap((size, g) =>
+		people.slice(at, (at += size)).map((id) => ({ id, group: g + 1 }))
+	);
+	const links: { source: string; target: string; value: number }[] = [];
+	nodes.forEach((a, i) =>
+		nodes.slice(0, i).forEach((b) => {
+			// Characters mostly meet within their own part of the story.
+			if (r.chance(a.group === b.group ? 0.4 : 0.015))
+				links.push({
+					source: a.id,
+					target: b.id,
+					value: 1 + Math.floor(r.small() * 12)
+				});
+		})
+	);
+	return { nodes, links };
+}
+
+/** A NetworkX node-link export (`json_graph.node_link_data`): numeric ids, the graph's own fields. */
+function volunteerNetwork() {
+	const r = random(52);
+	const nodes = Array.from({ length: 30 }, (_, id) => ({
+		club: id < 16 ? 'Kitchen' : 'Garden',
+		id
+	}));
+	const links: { source: number; target: number }[] = [];
+	nodes.forEach((a) =>
+		nodes.slice(0, a.id).forEach((b) => {
+			if (r.chance(a.club === b.club ? 0.25 : 0.03))
+				links.push({ source: b.id, target: a.id });
+		})
+	);
+	return {
+		directed: false,
+		multigraph: false,
+		graph: { name: 'Volunteer rota' },
+		nodes,
+		links
+	};
+}
+
+/** A metro's lines as Cytoscape desktop exports them: stations placed on the map, an edge per hop. */
+function metroMap() {
+	const r = random(53);
+	const PARTS = [
+		['North', 'Old', 'Market', 'River', 'Castle', 'Park', 'Mill', 'Bridge'],
+		['Square', 'Street', 'Gardens', 'Cross', 'Yard', 'Hill', 'Gate', 'Quay']
+	];
+	const stationNames = PARTS[0].flatMap((a) =>
+		PARTS[1].map((b) => `${a} ${b}`)
+	);
+	const LINES = ['Red', 'Blue', 'Green', 'Yellow'];
+	const nodes: {
+		data: Record<string, unknown>;
+		position: { x: number; y: number };
+	}[] = [];
+	const edges: { data: Record<string, unknown> }[] = [];
+	// Every line crosses the centre at its own angle and stops at the one station there.
+	let hub: string | undefined;
+	LINES.forEach((line, l) => {
+		const angle = (l / LINES.length) * Math.PI + r.between(-0.2, 0.2);
+		const stops = r.int(10, 16);
+		const middle = Math.floor(stops / 2);
+		let previous: string | undefined;
+		for (let s = 0; s < stops; s++) {
+			const along =
+				s === middle ? 0 : (s - middle) * 900 + r.between(-150, 150);
+			const x = Math.round(
+				Math.cos(angle) * along + (s === middle ? 0 : r.between(-200, 200))
+			);
+			const y = Math.round(
+				Math.sin(angle) * along + (s === middle ? 0 : r.between(-200, 200))
+			);
+			const shared = s === middle ? hub : undefined;
+			const id = shared ?? `n${nodes.length}`;
+			if (s === middle) hub = id;
+			if (!shared)
+				nodes.push({
+					data: {
+						id,
+						name: stationNames[nodes.length % stationNames.length],
+						SUID: 1000 + nodes.length,
+						selected: false
+					},
+					position: { x, y }
+				});
+			if (previous)
+				edges.push({
+					data: {
+						id: `e${edges.length}`,
+						source: previous,
+						target: id,
+						line,
+						minutes: r.int(1, 4),
+						interaction: line,
+						selected: false
+					}
+				});
+			previous = id;
+		}
+	});
+	return {
+		format_version: '1.0',
+		generated_by: 'cytoscape-3.10.2',
+		target_cytoscapejs_version: '~2.1',
+		data: { name: 'Metro', SUID: 52, selected: true },
+		elements: { nodes, edges }
+	};
+}
+
+/** A collaboration network as graphology serializes it: `key` and `attributes`, placed by a layout. */
+function researchNetwork() {
+	const r = random(54);
+	const COUNTRIES = [
+		'Czech Republic',
+		'Germany',
+		'Austria',
+		'Poland',
+		'Portugal',
+		'Norway'
+	];
+	const TYPES = ['University', 'Research centre', 'Company', 'Public body'];
+	const centres = COUNTRIES.map((_, i) => ({
+		x: Math.cos((i / COUNTRIES.length) * 2 * Math.PI) * 600,
+		y: Math.sin((i / COUNTRIES.length) * 2 * Math.PI) * 600
+	}));
+	const nodes = Array.from({ length: 360 }, (_, i) => {
+		const c = r.int(0, COUNTRIES.length - 1);
+		return {
+			key: String(100 + i),
+			attributes: {
+				label: `${r.pick(PARTS_OF_NAMES)} ${r.pick(TYPES)} ${i}`,
+				country: COUNTRIES[c],
+				actor_type: r.pick(TYPES),
+				x: round(centres[c].x + r.normal() * 120, 2),
+				y: round(centres[c].y + r.normal() * 120, 2),
+				size: round(1 + r.small() * 9, 2)
+			}
+		};
+	});
+	const edges = Array.from({ length: 1400 }, (_, i) => {
+		const a = r.int(0, nodes.length - 1);
+		// Mostly within a country.
+		const near = nodes.filter(
+			(n) => n.attributes.country === nodes[a].attributes.country
+		);
+		const b = r.chance(0.85)
+			? near[r.int(0, near.length - 1)]
+			: nodes[r.int(0, nodes.length - 1)];
+		return {
+			key: String(i),
+			source: nodes[a].key,
+			target: b.key,
+			undirected: true
+		};
+	});
+	return {
+		attributes: {},
+		options: { type: 'undirected', multi: true, allowSelfLoops: true },
+		nodes,
+		edges
+	};
+}
+const PARTS_OF_NAMES = [
+	'Applied',
+	'Central',
+	'National',
+	'Northern',
+	'Open',
+	'Technical'
+];
+
+/** Airports with where they are: a flight's distance is the great circle between them. */
+const AIRPORTS: [string, number, number][] = [
+	['FRA', 50.03, 8.57],
+	['AMS', 52.31, 4.76],
+	['MUC', 48.35, 11.79],
+	['VIE', 48.11, 16.57],
+	['PRG', 50.1, 14.26],
+	['WAW', 52.17, 20.97],
+	['CPH', 55.62, 12.65],
+	['ZRH', 47.46, 8.55],
+	['BER', 52.37, 13.5],
+	['LIS', 38.77, -9.13],
+	['OSL', 60.19, 11.1],
+	['BUD', 47.44, 19.26],
+	['ARN', 59.65, 17.92],
+	['HEL', 60.32, 24.96],
+	['ATH', 37.94, 23.94],
+	['BTS', 48.17, 17.21],
+	['KRK', 50.08, 19.78],
+	['BRQ', 49.15, 16.69],
+	['RIX', 56.92, 23.97],
+	['LJU', 46.22, 14.46]
+];
+
+/** Flights as a table: origin and destination share their airports, so the rows make a network. */
+function flights() {
+	const r = random(55);
+	const start = Date.UTC(2026, 0, 1);
+	const km = (
+		[, lat1, lon1]: (typeof AIRPORTS)[number],
+		[, lat2, lon2]: (typeof AIRPORTS)[number]
+	) => {
+		const rad = Math.PI / 180;
+		const a =
+			Math.sin(((lat2 - lat1) * rad) / 2) ** 2
+			+ Math.cos(lat1 * rad)
+				* Math.cos(lat2 * rad)
+				* Math.sin(((lon2 - lon1) * rad) / 2) ** 2;
+		return Math.round(2 * 6371 * Math.asin(Math.sqrt(a)));
+	};
+	return Array.from({ length: 1500 }, () => {
+		const from = r.pick(AIRPORTS);
+		let to = r.pick(AIRPORTS);
+		while (to === from) to = r.pick(AIRPORTS);
+		return {
+			date: new Date(r.time(start, 90 * DAY, 5 * MINUTE))
+				.toISOString()
+				.slice(0, 16)
+				.replace('T', ' '),
+			// Most leave on time or a little early; a few are very late.
+			delay: Math.round(r.small() * 120 - 8),
+			distance: km(from, to),
+			origin: from[0],
+			destination: to[0]
+		};
+	});
+}
+
+/** A discussion thread from a search API: each comment names its parent, the first ones the story. */
+function commentThread() {
+	const r = random(56);
+	const story = 4100;
+	const start = Date.UTC(2026, 2, 9, 14);
+	const SAYINGS = [
+		'Local-first is the right default for anything holding customer data.',
+		'How does it handle a 200 MB export? That is where most viewers give up.',
+		'We paste API responses into a spreadsheet today. This would save an hour a week.',
+		'Does it read YAML comments? Our configs explain themselves in them.',
+		'The comparison view is the part I would pay for.',
+		'Chromium only is a dealbreaker for half my team.',
+		'Tried it on our logs: the stack traces stay with their lines, nice.',
+		'Why not just use jq?',
+		'Because jq does not draw a chart.'
+	];
+	const people = names(r, 24);
+	const hits: Record<string, unknown>[] = [];
+	for (let i = 0; i < 64; i++) {
+		const id = story + 7 + i * 3;
+		// Early comments answer the story; later ones mostly answer a recent comment.
+		const parent =
+			i < 4 || r.chance(0.2)
+				? story
+				: Number(hits[Math.max(0, i - 1 - Math.floor(r.small() * i))].objectID);
+		const at = start + i * 11 * MINUTE + r.int(0, 600) * 1000;
+		hits.push({
+			author: r.pick(people).replace(' ', '_').toLowerCase(),
+			comment_text: r.pick(SAYINGS),
+			created_at: `${new Date(at).toISOString().slice(0, 19)}Z`,
+			created_at_i: at / 1000,
+			objectID: String(id),
+			parent_id: parent,
+			story_id: story,
+			story_title: 'Show: a viewer for any JSON, YAML or CSV',
+			_tags: ['comment', `story_${story}`]
+		});
+	}
+	return {
+		hits,
+		hitsPerPage: 1000,
+		nbHits: hits.length,
+		nbPages: 1,
+		page: 0,
+		params: `tags=comment%2Cstory_${story}&hitsPerPage=1000`,
+		processingTimeMS: 4,
+		query: ''
+	};
+}
+
+/** Kubernetes manifests, several documents in one file, the comments explaining the keys under them. */
+const KUBERNETES_MANIFESTS = `# The shop's web front end and the cache behind it.
+apiVersion: v1
+kind: Service
+metadata:
+  name: cache
+  labels:
+    app: shop
+    tier: backend
+spec:
+  ports:
+    - port: 6379
+      targetPort: 6379
+  selector:
+    app: shop
+    tier: backend
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cache
+spec:
+  selector:
+    matchLabels:
+      app: shop
+      tier: backend
+  # One copy: the cache can be rebuilt, so it isn't replicated.
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: shop
+        tier: backend
+    spec:
+      containers:
+        - name: cache
+          image: valkey/valkey:8 # any Redis-compatible server
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+          ports:
+            - containerPort: 6379
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: web-settings
+data:
+  # Where the web front end finds the cache.
+  CACHE_HOST: cache
+  CURRENCY: EUR
+  ITEMS_PER_PAGE: '48'
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  selector:
+    matchLabels:
+      app: shop
+      tier: frontend
+  # Three copies, so one can restart during a release.
+  replicas: 3
+  template:
+    metadata:
+      labels:
+        app: shop
+        tier: frontend
+    spec:
+      containers:
+        - name: web
+          image: registry.example.com/shop/web:2.14.0
+          envFrom:
+            - configMapRef:
+                name: web-settings
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  labels:
+    app: shop
+    tier: frontend
+spec:
+  # Reachable from outside the cluster.
+  type: LoadBalancer
+  ports:
+    - port: 80
+      targetPort: 8080
+  selector:
+    app: shop
+    tier: frontend
+`;
+
+/** Too big for the repository; written locally and gitignored. */
+const HUGE = ['01-tables/07-huge-table.json'];
+
+const examples: Example[] = [
+	// The first thing a visitor sees: the app explained by a document it lays out.
+	{
+		file: '00-getting-started/00-welcome',
+		data: welcome(),
+		hints: welcomeHints
+	},
+	{
+		file: '01-tables/01-orders',
+		data: orders(8).map((o, i) => ({
+			...o,
+			tags: [['gift', 'priority'], ['wholesale'], []][i % 3],
+			shipping: {
+				carrier: i % 2 ? 'DHL' : 'GLS',
+				trackingUrl: `https://track.example.com/${o.id}`
+			}
+		}))
+	},
+	{ file: '01-tables/02-orders-with-nested-objects', data: nestedOrders(30) },
+	{
+		file: '01-tables/03-orders-with-exchange-rates',
+		data: orders(60).map((o) => ({
+			...o,
+			exchangeRate: (
+				{ EUR: 1, CZK: 0.0398, USD: 0.9213 } as Record<string, number>
+			)[o.currency]
+		})),
+		hints: {
+			$: { pageSize: 15 },
+			amount: { aggregate: 'sum', convert: { to: 'EUR', rate: 'exchangeRate' } }
+		}
+	},
+	{
+		file: '01-tables/04-orders-with-hints-and-css',
+		data: orders(40),
+		hints: {
+			$: {
+				columns: [
+					'orderNumber',
+					'customer',
+					'status',
+					'items',
+					'amount',
+					'createdAt'
+				],
+				pageSize: 15
+			},
+			orderNumber: { label: 'Order' },
+			items: { label: 'Qty' },
+			amount: { decimals: 0 },
+			createdAt: { label: 'Placed', format: 'date' },
+			status: { tones: { refunded: 'warn', delivered: 'neutral' } }
+		},
+		css: `.au-th {
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	font-size: 11px;
+}
+.au-td[data-key='amount'] {
+	font-weight: 600;
+}
+.au-row:nth-child(even) {
+	background: color-mix(in oklab, currentColor 4%, transparent);
+}
+.au-chip[data-value='cancelled'] {
+	text-decoration: line-through;
+}
+`
+	},
+	{
+		file: '02-objects/05-user-profile',
+		data: {
+			id: 4821,
+			username: 'cleo.berg',
+			displayName: 'Cleo Berg',
+			email: 'cleo@example.com',
+			avatar: 'https://i.pravatar.cc/120?img=47',
+			homepage: 'https://cleo.example.com',
+			role: 'admin',
+			status: 'active',
+			verified: true,
+			createdAt: '2023-04-12T09:15:00Z',
+			lastLoginAt: 1760340000,
+			favoriteColor: '#7c3aed',
+			roles: ['admin', 'billing', 'support'],
+			address: {
+				street: 'Vinohradská 12',
+				city: 'Prague',
+				zip: '12000',
+				country: 'CZ',
+				lat: 50.0755381,
+				lng: 14.4378005
+			},
+			settings: {
+				theme: 'dark',
+				language: 'cs',
+				notifications: { email: true, sms: false, push: true },
+				quietHours: { from: '22:00', to: '07:00' }
+			},
+			bio: 'Runs the support desk.\nLikes long hikes and short meetings.',
+			subscription: {
+				plan: 'pro',
+				priceMonthly: 19,
+				currency: 'EUR',
+				renewsOn: '2026-11-01'
+			}
+		}
+	},
+	{ file: '01-tables/06-large-table', data: orders(2000) },
+	{ file: '01-tables/07-huge-table', data: orders(100_000) },
+	{ file: '02-objects/08-problem-child', text: problemText },
+	{
+		file: '03-text-and-encodings/09-json-in-a-string',
+		data: {
+			webhook: 'order.updated',
+			deliveries: [
+				{
+					id: 'evt_01',
+					status: 'success',
+					responseCode: 200,
+					durationMs: 184,
+					payload:
+						'{"orderId":100231,"status":"shipped","amount":129.9,"currency":"EUR"}'
+				},
+				{
+					id: 'evt_02',
+					status: 'failed',
+					responseCode: 503,
+					durationMs: 30012,
+					payload:
+						'{"orderId":100232,"status":"cancelled","amount":0,"currency":"EUR"}',
+					error: 'Upstream timed out'
+				}
+			],
+			config:
+				'{"retries":3,"backoff":"exponential","endpoints":["https://hooks.example.com/a"]}'
+		}
+	},
+	{
+		file: '01-tables/10-keyed-records',
+		data: {
+			'cs-CZ': {
+				language: 'Czech',
+				speakers: 10700000,
+				rtl: false,
+				coverage: 0.98
+			},
+			'de-DE': {
+				language: 'German',
+				speakers: 95000000,
+				rtl: false,
+				coverage: 1
+			},
+			'ar-SA': {
+				language: 'Arabic',
+				speakers: 274000000,
+				rtl: true,
+				coverage: 0.61
+			},
+			'pl-PL': {
+				language: 'Polish',
+				speakers: 40000000,
+				rtl: false,
+				coverage: 0.87
+			}
+		}
+	},
+	{
+		file: '01-tables/11-rows-with-header',
+		data: [
+			['region', 'quarter', 'revenue', 'growthRate'],
+			['EU', 'Q1', 1250000, 0.042],
+			['EU', 'Q2', 1310000, 0.048],
+			['US', 'Q1', 2100000, -0.012],
+			['US', 'Q2', 2240000, 0.067]
+		]
+	},
+	{
+		file: '01-tables/12-paginated-api-response',
+		data: {
+			meta: {
+				page: 1,
+				perPage: 3,
+				totalCount: 1287,
+				requestId: 'req_8f2a91',
+				elapsedMs: 42
+			},
+			links: {
+				self: 'https://api.example.com/v1/files?page=1',
+				next: 'https://api.example.com/v1/files?page=2'
+			},
+			items: [
+				{
+					id: 'f_1',
+					name: 'invoice-2026-09.pdf',
+					sizeBytes: 482113,
+					mimeType: 'application/pdf',
+					updatedAt: '2026-09-30T16:02:11Z',
+					shared: true
+				},
+				{
+					id: 'f_2',
+					name: 'logo.svg',
+					sizeBytes: 5320,
+					mimeType: 'image/svg+xml',
+					updatedAt: '2026-08-14T08:40:00Z',
+					shared: false
+				},
+				{
+					id: 'f_3',
+					name: 'backup.tar.gz',
+					sizeBytes: 7340032000,
+					mimeType: 'application/gzip',
+					updatedAt: '2026-10-01T02:00:00Z',
+					shared: false
+				}
+			]
+		}
+	},
+	{
+		file: '02-objects/13-mixed-bag',
+		data: {
+			nothing: null,
+			emptyList: [],
+			emptyObject: {},
+			numbers: Array.from({ length: 30 }, (_, i) => i * i),
+			mixed: [1, 'two', { three: 3 }, [4, 4], null, true],
+			events: [
+				{ type: 'login', at: '2026-10-15T08:00:00Z' },
+				{ kind: 'purchase', total: 49.5 },
+				{ message: 'Unknown event shape', level: 'warning' }
+			]
+		}
+	},
+	{
+		// i18n bundle: en is complete, fr misses a few keys, de misses more and has one en lacks.
+		file: '04-comparisons/14-translations',
+		data: {
+			en: {
+				common: {
+					save: 'Save',
+					cancel: 'Cancel',
+					delete: 'Delete',
+					confirm: 'Are you sure?',
+					loading: 'Loading…'
+				},
+				nav: {
+					home: 'Home',
+					orders: 'Orders',
+					customers: 'Customers',
+					settings: 'Settings'
+				},
+				orders: {
+					title: 'Orders',
+					empty: 'No orders yet',
+					count: '{count, plural, one {# order} other {# orders}}',
+					status: {
+						pending: 'Pending',
+						shipped: 'Shipped',
+						delivered: 'Delivered'
+					}
+				},
+				errors: {
+					network: 'Check your connection and try again.',
+					notFound: 'We couldn’t find that page.',
+					forbidden: 'You don’t have access to this.'
+				}
+			},
+			fr: {
+				common: {
+					save: 'Enregistrer',
+					cancel: 'Annuler',
+					delete: 'Supprimer',
+					confirm: 'Êtes-vous sûr ?',
+					loading: 'Chargement…'
+				},
+				nav: { home: 'Accueil', orders: 'Commandes', settings: 'Paramètres' },
+				orders: {
+					title: 'Commandes',
+					count: '{count, plural, one {# commande} other {# commandes}}',
+					status: {
+						pending: 'En attente',
+						shipped: 'Expédiée',
+						delivered: 'Livrée'
+					}
+				},
+				errors: {
+					network: 'Vérifiez votre connexion et réessayez.',
+					notFound: 'Page introuvable.'
+				}
+			},
+			de: {
+				common: {
+					save: 'Speichern',
+					cancel: 'Abbrechen',
+					loading: 'Wird geladen…'
+				},
+				nav: { home: 'Start', orders: 'Bestellungen', customers: 'Kunden' },
+				orders: {
+					title: 'Bestellungen',
+					status: { pending: 'Ausstehend', shipped: 'Versandt' },
+					export: 'Exportieren'
+				},
+				errors: { network: 'Prüfe deine Verbindung und versuche es erneut.' }
+			}
+		}
+	},
+	{
+		// Per-environment config: mostly shared, a few settings drift, one exists only in prod.
+		file: '04-comparisons/15-environment-config',
+		data: Object.fromEntries(
+			(['dev', 'staging', 'prod'] as const).map((env) => {
+				const prod = env === 'prod';
+				return [
+					env,
+					{
+						api: {
+							baseUrl: `https://${env === 'prod' ? 'api' : `api.${env}`}.example.com`,
+							timeoutMs: 10000,
+							retries: env === 'dev' ? 0 : 3
+						},
+						database: {
+							host: `db-${env}.internal`,
+							port: 5432,
+							poolSize: env === 'dev' ? 5 : 20,
+							ssl: env !== 'dev'
+						},
+						cache: { ttlSeconds: 300, maxEntries: 10000 },
+						logging: {
+							level: LOG_LEVEL[env],
+							json: true
+						},
+						features: {
+							newCheckout: env !== 'prod',
+							darkMode: true,
+							betaReports: env === 'dev',
+							exportCsv: true
+						},
+						email: {
+							provider: 'postmark',
+							from: 'noreply@example.com',
+							...(prod ? { bcc: 'audit@example.com' } : {})
+						},
+						rateLimit: { perMinute: 600, burst: 50 }
+					}
+				];
+			})
+		)
+	},
+	{
+		// Two exports of a table: rows matched by SKU, not position; changed cells, added and removed rows.
+		file: '04-comparisons/48-price-list-changes',
+		files: (() => {
+			const { september, october } = priceLists();
+			return {
+				'price-list.2026-09.csv': september,
+				'price-list.2026-10.csv': october
+			};
+		})()
+	},
+	{
+		// Two versions of one API: v2 adds an endpoint, a parameter in front, and changes a response.
+		file: '04-comparisons/16-api-versions',
+		files: Object.fromEntries(
+			([1, 2] as const).map((v) => {
+				const v2 = v === 2;
+				const page = {
+					name: 'page',
+					in: 'query',
+					schema: { type: 'integer', minimum: 1 }
+				};
+				const size = {
+					name: 'pageSize',
+					in: 'query',
+					schema: { type: 'integer', maximum: 100 }
+				};
+				const status = {
+					name: 'status',
+					in: 'query',
+					schema: { type: 'string' }
+				};
+				const tenant = {
+					name: 'X-Tenant',
+					in: 'header',
+					required: true,
+					schema: { type: 'string' }
+				};
+				const ok = (ref: string) => ({
+					description: 'OK',
+					content: {
+						'application/json': {
+							schema: { $ref: `#/components/schemas/${ref}` }
+						}
+					}
+				});
+				return [
+					`orders-api.v${v}.json`,
+					{
+						openapi: '3.1.0',
+						info: { title: 'Orders API', version: `${v}.0.0` },
+						servers: [{ url: `https://api.example.com/v${v}` }],
+						paths: {
+							'/orders': {
+								get: {
+									tags: ['Orders'],
+									summary: 'List orders',
+									parameters: v2
+										? [tenant, page, size, status]
+										: [page, size, status],
+									responses: { 200: ok(v2 ? 'OrderPage' : 'OrderList') }
+								},
+								post: {
+									tags: ['Orders'],
+									summary: v2 ? 'Create an order' : 'Create order',
+									parameters: v2 ? [tenant] : [],
+									responses: {
+										201: ok('Order'),
+										...(v2 ? { 409: { description: 'Duplicate' } } : {})
+									}
+								}
+							},
+							'/orders/{id}': {
+								get: {
+									tags: ['Orders'],
+									summary: 'Get an order',
+									parameters: [
+										{
+											name: 'id',
+											in: 'path',
+											required: true,
+											schema: { type: 'string' }
+										}
+									],
+									responses: {
+										200: ok('Order'),
+										404: { description: 'Not found' }
+									}
+								}
+							},
+							...(v2
+								? {
+										'/orders/{id}/refunds': {
+											post: {
+												tags: ['Refunds'],
+												summary: 'Refund an order',
+												parameters: [tenant],
+												responses: { 201: ok('Refund') }
+											}
+										}
+									}
+								: {})
+						}
+					}
+				];
+			})
+		)
+	},
+	{
+		// .NET layering: the base file holds defaults, each environment overrides a few keys.
+		file: '04-comparisons/17-appsettings',
+		files: {
+			'appsettings.json': {
+				Logging: {
+					LogLevel: {
+						Default: 'Information',
+						'Microsoft.AspNetCore': 'Warning'
+					}
+				},
+				AllowedHosts: '*',
+				ConnectionStrings: {
+					Default: 'Server=localhost;Database=shop;User=shop'
+				},
+				Redis: { Configuration: 'localhost:6379', InstanceName: 'shop:' },
+				Features: { NewCheckout: false, ExportCsv: true }
+			},
+			'appsettings.Development.json': {
+				Logging: { LogLevel: { Default: 'Debug' } },
+				Features: { NewCheckout: true }
+			},
+			'appsettings.Production.json': {
+				Logging: { LogLevel: { Default: 'Warning' } },
+				AllowedHosts: 'shop.example.com',
+				ConnectionStrings: {
+					Default: 'Server=db.internal;Database=shop;User=shop;Ssl=true'
+				},
+				Redis: { Configuration: 'redis.internal:6379' },
+				Sentry: {
+					Dsn: 'https://key@sentry.example.com/4',
+					TracesSampleRate: 0.1
+				}
+			}
+		}
+	},
+	{
+		// Identity-provider exports: the same clients and roles, listed in a different order.
+		file: '04-comparisons/18-keycloak-realms',
+		files: Object.fromEntries(
+			(['dev', 'prod'] as const).map((env) => {
+				const prod = env === 'prod';
+				const host = prod ? 'shop.example.com' : 'dev.shop.example.com';
+				const clients = [
+					{
+						clientId: 'shop-web',
+						publicClient: true,
+						redirectUris: [
+							`https://${host}/*`,
+							...(prod ? [] : ['http://localhost:5173/*'])
+						],
+						webOrigins: [`https://${host}`]
+					},
+					{
+						clientId: 'shop-api',
+						publicClient: false,
+						serviceAccountsEnabled: true,
+						attributes: { 'access.token.lifespan': prod ? '300' : '3600' }
+					},
+					{ clientId: 'admin-cli', publicClient: true }
+				];
+				const roles = [
+					'admin',
+					'support',
+					'customer',
+					...(prod ? [] : ['tester'])
+				].map((name) => ({
+					name,
+					composite: name === 'admin'
+				}));
+				return [
+					`realm-export.${env}.json`,
+					{
+						realm: 'shop',
+						enabled: true,
+						sslRequired: prod ? 'all' : 'external',
+						registrationAllowed: !prod,
+						accessTokenLifespan: prod ? 300 : 3600,
+						// Exports don't keep a stable order, which is what makes them hard to compare.
+						clients: prod ? [clients[2], clients[0], clients[1]] : clients,
+						roles: { realm: prod ? roles.reverse() : roles },
+						smtpServer: prod
+							? { host: 'smtp.example.com', port: '587', starttls: 'true' }
+							: {}
+					}
+				];
+			})
+		)
+	},
+	{
+		// JSON Pointer refs into components, one with a sibling description, one broken.
+		file: '02-objects/19-schema-refs',
+		data: {
+			openapi: '3.1.0',
+			info: { title: 'Pet shop', version: '1.0.0' },
+			paths: {
+				'/pets': {
+					get: {
+						summary: 'List pets',
+						parameters: [{ $ref: '#/components/parameters/Limit' }],
+						responses: {
+							200: {
+								description: 'OK',
+								content: {
+									'application/json': {
+										schema: {
+											type: 'array',
+											items: { $ref: '#/components/schemas/Pet' }
+										}
+									}
+								}
+							},
+							default: { $ref: '#/components/responses/Problem' }
+						}
+					}
+				},
+				'/pets/{id}': {
+					get: {
+						summary: 'Get a pet',
+						responses: {
+							200: {
+								description: 'OK',
+								content: {
+									'application/json': {
+										schema: {
+											$ref: '#/components/schemas/Pet',
+											description: 'The pet, with its owner'
+										}
+									}
+								}
+							},
+							404: { $ref: '#/components/responses/NotFound' }
+						}
+					}
+				}
+			},
+			components: {
+				schemas: {
+					Pet: {
+						type: 'object',
+						required: ['id', 'name'],
+						properties: {
+							id: { type: 'integer' },
+							name: { type: 'string' },
+							owner: { $ref: '#/components/schemas/Owner' }
+						}
+					},
+					Owner: {
+						type: 'object',
+						properties: {
+							name: { type: 'string' },
+							pets: {
+								type: 'array',
+								items: { $ref: '#/components/schemas/Pet' }
+							}
+						}
+					}
+				},
+				parameters: {
+					Limit: {
+						name: 'limit',
+						in: 'query',
+						schema: { type: 'integer', maximum: 100 }
+					}
+				},
+				responses: {
+					Problem: { description: 'Something went wrong' }
+				}
+			}
+		}
+	},
+	{
+		// .NET ReferenceHandler.Preserve: each object once with an $id, repeats as {"$ref"}.
+		file: '02-objects/20-dotnet-references',
+		data: {
+			$id: '1',
+			customers: {
+				$id: '2',
+				$values: [
+					{ $id: '3', id: 7, name: 'Ann Novak', city: 'Prague' },
+					{ $id: '4', id: 8, name: 'Bob Smith', city: 'Vienna' }
+				]
+			},
+			orders: {
+				$id: '5',
+				$values: [
+					{
+						$id: '6',
+						id: 1001,
+						total: 120.5,
+						currency: 'EUR',
+						customer: { $ref: '3' }
+					},
+					{
+						$id: '7',
+						id: 1002,
+						total: 89,
+						currency: 'EUR',
+						customer: { $ref: '4' }
+					},
+					{
+						$id: '8',
+						id: 1003,
+						total: 15.99,
+						currency: 'EUR',
+						customer: { $ref: '3' }
+					}
+				]
+			}
+		}
+	},
+	// Connections (nodes and edges), global IDs, MoneyV2 prices, __typename everywhere.
+	{ file: '02-objects/21-graphql-shop', data: graphqlShop() },
+	// A token, base64 JSON, an SVG data URI, bare PNG base64, minified CSS, SQL and HTML.
+	{
+		file: '03-text-and-encodings/22-strings-with-content',
+		data: stringsWithContent()
+	},
+	// Epoch millis under start/end/UTC keys, durations, tuples, a one-number list, ± profit.
+	{
+		file: '03-text-and-encodings/24-numbers-in-disguise',
+		data: numbersInDisguise(),
+		hints: { profit: { scale: 'diverge' }, visits: { scale: 'bar' } }
+	},
+	// 120 columns, wider than any screen; two order IDs repeat.
+	{ file: '01-tables/25-wide-export', data: wideExport() },
+	// Charts open grouped (`groupBy`), drawn (`chart`), measured (`measure`) and stacked (`split`).
+	{
+		file: '05-charts/26-bar-chart',
+		data: sales(400),
+		hints: {
+			...SALES_HINTS,
+			$: { groupBy: 'region', chart: 'bars', measure: 'revenue' }
+		}
+	},
+	{
+		file: '05-charts/27-stacked-bar-chart',
+		data: sales(400),
+		hints: {
+			...SALES_HINTS,
+			$: {
+				groupBy: 'product',
+				chart: 'bars',
+				measure: 'revenue',
+				split: 'channel'
+			}
+		}
+	},
+	{
+		file: '05-charts/28-columns-over-time',
+		data: sales(400),
+		hints: {
+			...SALES_HINTS,
+			$: { groupBy: 'date', chart: 'bars', measure: 'units', split: 'region' }
+		}
+	},
+	{
+		file: '05-charts/29-pie-chart',
+		data: sales(400),
+		hints: {
+			...SALES_HINTS,
+			$: { groupBy: 'channel', chart: 'pie', measure: 'revenue' }
+		}
+	},
+	// Daily figures over months: a line per channel, where columns would be too thin to read.
+	{
+		file: '05-charts/37-line-chart',
+		data: dailyTraffic(),
+		hints: {
+			visitors: { aggregate: 'sum' },
+			signups: { aggregate: 'sum' },
+			$: {
+				groupBy: 'date',
+				chart: 'line',
+				measure: 'visitors',
+				split: 'channel'
+			}
+		}
+	},
+	// One number against another (`scatter`): does price follow area, and differently per city?
+	{
+		file: '05-charts/38-scatter-plot',
+		data: flats(),
+		hints: {
+			price: { format: 'money', currency: 'EUR', decimals: 0 },
+			area: { label: 'Area (m²)' },
+			$: { scatter: { x: 'area', y: 'price', color: 'city' } }
+		}
+	},
+	// A list of numbers in a cell is a series: a sparkline and where it ended, every value on hover.
+	{
+		file: '05-charts/39-sparklines',
+		data: watchlist(),
+		hints: {
+			price: { format: 'money', currency: 'EUR' },
+			last30Days: { format: 'money', currency: 'EUR', label: 'Last 30 days' },
+			change: { format: 'percent', scale: 'diverge' }
+		}
+	},
+	// How each group's values spread (`chart: spread`): typical time, how much it varies, the outliers.
+	{
+		file: '05-charts/40-spread-by-group',
+		data: deliveries(),
+		hints: {
+			hours: { label: 'Delivery time (h)', aggregate: 'avg' },
+			$: { groupBy: 'carrier', chart: 'spread', measure: 'hours' }
+		}
+	},
+	// Terse keys and one-letter codes, named by the JSON Schema beside them (`name.schema.json`).
+	{
+		file: '01-tables/41-orders-with-schema',
+		data: legacyOrders(),
+		schema: LEGACY_ORDERS_SCHEMA
+	},
+	// A spreadsheet export read natively: types per column, packed tags as chips, JSON cells opened.
+	{
+		file: '01-tables/42-csv-export',
+		raw: { ext: 'csv', text: shopExportCsv() }
+	},
+	// Logs as they're written, one example per format: rows with levels, times and messages.
+	{
+		file: '10-logs/43-json-lines',
+		raw: { ext: 'log', text: jsonLinesLog() }
+	},
+	{ file: '10-logs/44-access-log', raw: { ext: 'log', text: accessLog() } },
+	{ file: '10-logs/45-syslog', raw: { ext: 'log', text: syslogLog() } },
+	{ file: '10-logs/46-java-app', raw: { ext: 'log', text: javaLog() } },
+	{ file: '10-logs/47-logfmt', raw: { ext: 'log', text: logfmtLog() } },
+	// Base64 WAV as a TTS response's audioContent, a data URI, and a table of clips: play, seek, spectrogram.
+	{ file: '06-audio/30-audio', data: audioExample() },
+	// BBC audiowaveform JSON: drawn, not listed.
+	{ file: '06-audio/31-waveform-peaks', data: waveformPeaks() },
+	// Tone.js MIDI JSON: a piano roll that plays on a small synth.
+	{ file: '06-audio/32-midi-song', data: midiSong() },
+	// Wider than the screen: the product columns and the total stay put while the months scroll past.
+	{
+		file: '01-tables/33-pinned-columns',
+		data: monthlyUnits(),
+		hints: {
+			sku: { pinned: true },
+			name: { pinned: true },
+			total: { pinned: 'right' }
+		}
+	},
+	// Database exports that tag each value with its type: read as the values, so dates format,
+	// totals sort as numbers and big integers stay exact.
+	{ file: '07-database-exports/34-mongodb-export', data: mongoOrders() },
+	{ file: '07-database-exports/35-dynamodb-scan', data: dynamoScan() },
+	{
+		file: '07-database-exports/36-firestore-documents',
+		data: firestoreDocuments()
+	},
+	// Tables in tables ten levels deep: a company down to the lines a commit changed.
+	{ file: '02-objects/49-ten-levels-deep', data: deepNesting() },
+	// Every column a different reading: hashes, Markdown notes, amounts in USD, EUR and yen, JSON.
+	{
+		file: '01-tables/50-shareholder-registry',
+		raw: { ext: 'csv', text: shareholderRegistryCsv() }
+	},
+	// Networks in the JSON shapes graph tools write: drawn, coloured by group, placed where they say.
+	{ file: '08-graphs/51-character-network', data: characterNetwork() },
+	{ file: '08-graphs/52-volunteer-network', data: volunteerNetwork() },
+	{ file: '08-graphs/53-metro-map', data: metroMap() },
+	{ file: '08-graphs/54-research-network', data: researchNetwork() },
+	// Tables that are networks: shared airports, comments pointing at their parent.
+	{ file: '08-graphs/55-flights', data: flights() },
+	{ file: '08-graphs/56-comment-thread', data: commentThread() },
+	{
+		file: '02-objects/57-kubernetes-manifests',
+		raw: { ext: 'yaml', text: KUBERNETES_MANIFESTS }
+	}
+];
+
+/** Formatted by the repo's Prettier config, so regenerating doesn't fight `npm run format`. */
+async function write(path: string, text: string) {
+	const options = await resolveConfig(path);
+	writeFileSync(path, await format(text, { ...options, filepath: path }));
+}
+
+for (const e of examples) {
+	const base = join(OUT, e.file);
+	if (e.files) {
+		mkdirSync(base, { recursive: true });
+		for (const [name, data] of Object.entries(e.files))
+			// Text (a CSV) as built; Prettier has no formatter for it.
+			if (typeof data === 'string') writeFileSync(join(base, name), data);
+			else await write(join(base, name), JSON.stringify(data));
+		console.log(`wrote ${e.file}/`);
+		continue;
+	}
+	mkdirSync(dirname(base), { recursive: true });
+	// Huge files skip formatting: indentation would add megabytes for nothing.
+	if (HUGE.includes(`${e.file}.json`))
+		writeFileSync(`${base}.json`, JSON.stringify(e.data));
+	// Prettier has no CSV formatter: written as built.
+	else if (e.raw) writeFileSync(`${base}.${e.raw.ext}`, e.raw.text);
+	else await write(`${base}.json`, e.text ?? JSON.stringify(e.data));
+	if (e.hints) await write(`${base}.hints.json`, JSON.stringify(e.hints));
+	if (e.css) await write(`${base}.css`, e.css);
+	if (e.schema) await write(`${base}.schema.json`, JSON.stringify(e.schema));
+	console.log(`wrote ${e.file}`);
+}

@@ -1,0 +1,202 @@
+{
+	"whatThisIs": "Arbitrary UI turns data into a page you can read: tables, formatted numbers and dates, charts. This page is a JSON file too: the editor buttons at the top right show the text behind it, beside this page or instead of it.",
+	"whatItReads": "JSON and JSONC, YAML, CSV and TSV, and logs: JSON lines, logfmt, web server access logs, syslog. Opened, dropped or pasted. Markdown files too, opened or dropped: their tables become tables.",
+	"yourDataStaysWithYou": "There is no server. Files you open are read and saved by your browser, on your own disk. Nothing is uploaded, and the page is not allowed to send anything anywhere.",
+	"howMuchItHandles": "It is tested on a table of 100,000 rows, a 20 MB file, and stays smooth: scrolling, sorting, searching. Bigger files likely work too; they just are not tested yet.",
+	"gettingStarted": [
+		{
+			"do": "Paste or type data in the Data tab",
+			"see": "The preview follows as you type"
+		},
+		{
+			"do": "Open a file or folder from the sidebar (Chrome or Edge on a computer)",
+			"see": "It stays listed between visits; Ctrl+S saves your edits back to the file"
+		},
+		{
+			"do": "Drop several files on the page",
+			"see": "They are compared side by side, differences marked"
+		},
+		{
+			"do": "Write hints in the Hints tab",
+			"see": "Labels, formats, hidden columns and charts; saved beside the file as name.hints.json"
+		},
+		{
+			"do": "Install it from the address bar",
+			"see": "Its own window, and it works offline"
+		}
+	],
+	"readByName": {
+		"orderNumber": "ORD-202600042",
+		"status": "shipped",
+		"placedAt": "2026-03-05T14:30:00Z",
+		"total": 1249.9,
+		"currency": "CZK",
+		"weightKg": 2.4,
+		"deliveryTime": "P2DT4H",
+		"country": "CZ",
+		"website": "example.com",
+		"phone": "+420 777 123 456",
+		"tags": ["gift", "express"],
+		"brandColor": "#0ea5e9"
+	},
+	"tables": [
+		{
+			"orderNumber": "ORD-202600001",
+			"customer": "Ann Berg",
+			"city": "Vienna",
+			"status": "cancelled",
+			"amount": 1830.91,
+			"currency": "EUR",
+			"createdAt": "2026-01-15T20:52:28.608Z"
+		},
+		{
+			"orderNumber": "ORD-202600002",
+			"customer": "Jan Horvat",
+			"city": "Vienna",
+			"status": "shipped",
+			"amount": 915.17,
+			"currency": "CZK",
+			"createdAt": "2026-08-07T08:20:20.809Z"
+		},
+		{
+			"orderNumber": "ORD-202600003",
+			"customer": "Bob Silva",
+			"city": "Brno",
+			"status": "shipped",
+			"amount": 1403.02,
+			"currency": "USD",
+			"createdAt": "2026-04-11T06:31:08.263Z"
+		},
+		{
+			"orderNumber": "ORD-202600004",
+			"customer": "Jan Novak",
+			"city": "Brno",
+			"status": "shipped",
+			"amount": 32.5,
+			"currency": "CZK",
+			"createdAt": "2026-08-05T09:24:34.186Z"
+		},
+		{
+			"orderNumber": "ORD-202600005",
+			"customer": "Dan Berg",
+			"city": "Prague",
+			"status": "paid",
+			"amount": 244.55,
+			"currency": "EUR",
+			"createdAt": "2026-07-19T06:32:30.362Z"
+		},
+		{
+			"orderNumber": "ORD-202600006",
+			"customer": "Ann Silva",
+			"city": "Vienna",
+			"status": "delivered",
+			"amount": 587,
+			"currency": "EUR",
+			"createdAt": "2026-03-13T00:52:58.594Z"
+		}
+	],
+	"sales": [
+		{
+			"date": "2025-11-03",
+			"channel": "Store",
+			"product": "Wireless Headphones",
+			"revenue": 493.05
+		},
+		{
+			"date": "2025-04-23",
+			"channel": "Online",
+			"product": "Wireless Headphones",
+			"revenue": 747.31
+		},
+		{
+			"date": "2025-05-20",
+			"channel": "Online",
+			"product": "Wireless Headphones",
+			"revenue": 786.24
+		},
+		{
+			"date": "2025-08-15",
+			"channel": "Store",
+			"product": "Wireless Headphones",
+			"revenue": 167.83
+		},
+		{
+			"date": "2026-02-19",
+			"channel": "Online",
+			"product": "Running Shoes",
+			"revenue": 367.47
+		},
+		{
+			"date": "2025-10-12",
+			"channel": "Online",
+			"product": "Mechanical Keyboard",
+			"revenue": 706.87
+		},
+		{
+			"date": "2025-12-13",
+			"channel": "Online",
+			"product": "Wireless Headphones",
+			"revenue": 152.1
+		},
+		{
+			"date": "2026-06-10",
+			"channel": "Online",
+			"product": "Organic Coffee Beans",
+			"revenue": 99.86
+		},
+		{
+			"date": "2025-10-31",
+			"channel": "Online",
+			"product": "Wireless Headphones",
+			"revenue": 586.8
+		},
+		{
+			"date": "2025-11-30",
+			"channel": "Online",
+			"product": "Wireless Headphones",
+			"revenue": 142.09
+		},
+		{
+			"date": "2025-03-16",
+			"channel": "Partner",
+			"product": "Wireless Headphones",
+			"revenue": 730.78
+		},
+		{
+			"date": "2025-01-08",
+			"channel": "Online",
+			"product": "Desk Lamp",
+			"revenue": 53.33
+		},
+		{
+			"date": "2025-11-02",
+			"channel": "Store",
+			"product": "Organic Coffee Beans",
+			"revenue": 113.77
+		},
+		{
+			"date": "2025-08-06",
+			"channel": "Online",
+			"product": "Wireless Headphones",
+			"revenue": 1005.04
+		},
+		{
+			"date": "2026-01-01",
+			"channel": "Online",
+			"product": "Desk Lamp",
+			"revenue": 89.33
+		},
+		{
+			"date": "2025-01-23",
+			"channel": "Store",
+			"product": "Organic Coffee Beans",
+			"revenue": 165.37
+		}
+	],
+	"tryThis": [
+		"Click a column heading to sort; click it again to reverse",
+		"Right-click a heading for its menu: filter, group, totals, colour scales, pin",
+		"The magnifier above a table searches every column",
+		"Pick an example in the sidebar: each shows what the page makes of a different shape of data"
+	]
+}

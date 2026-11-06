@@ -1,0 +1,20 @@
+{
+	"extends": "$app/tsconfig",
+	"compilerOptions": {
+		"strict": true,
+		"types": ["$app/types", "node"]
+	},
+	// One program for everything, so one check covers the packages and both apps.
+	"include": [
+		"src",
+		"vite.config.ts",
+		"vite.export.config.ts",
+		"../chrome/src",
+		"../chrome/vite.config.ts",
+		"../../packages/*/src",
+		"../../scripts",
+		"../../vitest.config.ts"
+	],
+	// Checked on its own, with worker types: src/service-worker/tsconfig.json.
+	"exclude": ["src/service-worker"]
+}

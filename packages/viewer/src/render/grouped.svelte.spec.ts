@@ -1,0 +1,176 @@
+import { describe, expect, it } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import stacked from '@arbitrary-ui/examples/05-charts/27-stacked-bar-chart.json';
+import stackedHints from '@arbitrary-ui/examples/05-charts/27-stacked-bar-chart.hints.json?raw';
+import overTime from '@arbitrary-ui/examples/05-charts/28-columns-over-time.json';
+import overTimeHints from '@arbitrary-ui/examples/05-charts/28-columns-over-time.hints.json?raw';
+import pie from '@arbitrary-ui/examples/05-charts/29-pie-chart.json';
+import pieHints from '@arbitrary-ui/examples/05-charts/29-pie-chart.hints.json?raw';
+import line from '@arbitrary-ui/examples/05-charts/37-line-chart.json';
+import deliveries from '@arbitrary-ui/examples/05-charts/40-spread-by-group.json';
+import deliveryHints from '@arbitrary-ui/examples/05-charts/40-spread-by-group.hints.json?raw';
+import lineHints from '@arbitrary-ui/examples/05-charts/37-line-chart.hints.json?raw';
+import nested from '@arbitrary-ui/examples/01-tables/02-orders-with-nested-objects.json';
+import { columnKey } from '@arbitrary-ui/core/infer/shape';
+import { show, hintsOf } from './table-testing';
+
+const groupedBy = () => page.getByRole('combobox', { name: 'Grouped by' });
+/** The groups: one row each, holding the grouped column. */
+const groups = (column: string) =>
+	document.querySelectorAll(`.au-grouped ~ * tbody td[data-key="${column}"]`)
+		.length;
+const tooltip = (chart: string) =>
+	document
+		.querySelector(`${chart} .au-chart-tip`)
+		?.textContent?.replace(/\s+/g, ' ')
+		.trim();
+
+describe('grouped tables', () => {
+	it('a pie by channel: toolbar, slices, tooltip; switching to bars', async () => {
+		await show(pie, hintsOf(pieHints));
+		await expect.element(groupedBy()).toHaveDisplayValue('Channel');
+		expect(groups('channel')).toBe(3);
+		const slices = document.querySelectorAll('figure.au-pie svg .slice');
+		expect(slices).toHaveLength(3);
+		expect(
+			[...document.querySelectorAll('figure.au-pie li')].map((li) =>
+				li.textContent?.replace(/\s+/g, ' ').trim()
+			)
+		).toEqual([
+			'Online €64,631.63 47%',
+			'Store €51,660.73 38%',
+			'Partner €19,813.76 15%'
+		]);
+		await userEvent.hover(slices[0]);
+		expect(tooltip('.au-pie')).toBe('Online €64,631.63 · 47%');
+		expect(
+			document.querySelectorAll('figure.au-pie svg .slice.dim')
+		).toHaveLength(2);
+
+		// Counts and sums are the group's own calculation: marked, a sum as Σ.
+		const calculated = [...document.querySelectorAll('thead th')]
+			.filter((th) => th.querySelector('.au-derived[aria-label="Calculated"]'))
+			.map((th) => th.textContent?.trim());
+		expect(calculated).toEqual(['Count', 'Σ Units', 'Σ Revenue']);
+
+		await page.getByRole('button', { name: 'Bar', exact: true }).click();
+		expect(document.querySelectorAll('figure.au-pie')).toHaveLength(0);
+		expect(document.querySelectorAll('figure.au-bars')).toHaveLength(1);
+
+		await groupedBy().selectOptions('Product');
+		await expect.poll(() => groups('product')).toBe(6);
+	});
+
+	it('stacked bars: a legend per channel, a tooltip with the share; unstacking', async () => {
+		await show(stacked, hintsOf(stackedHints));
+		await expect.element(groupedBy()).toHaveDisplayValue('Product');
+		expect(groups('product')).toBe(6);
+		expect(document.querySelectorAll('figure.au-bars li')).toHaveLength(3);
+		await userEvent.hover(document.querySelector('figure.au-bars .seg')!);
+		expect(tooltip('.au-bars')).toBe(
+			'Wireless Headphones Online · €28,424.85 · 40% Total €70,397.30'
+		);
+		await page
+			.getByRole('combobox', { name: 'Stack by' })
+			.selectOptions('No stacking');
+		expect(document.querySelectorAll('figure.au-bars li')).toHaveLength(0);
+	});
+
+	it('dates group by period: months by default, quarters on request; ungrouping', async () => {
+		await show(overTime, hintsOf(overTimeHints));
+		await expect.element(groupedBy()).toHaveDisplayValue('Date');
+		expect(groups('date')).toBe(18);
+		await page
+			.getByRole('combobox', { name: 'Group dates by' })
+			.selectOptions('quarter');
+		await expect.poll(() => groups('date')).toBe(6);
+		await page.getByRole('button', { name: 'Ungroup' }).click();
+		expect(document.querySelectorAll('.au-grouped')).toHaveLength(0);
+	});
+	it('labels under columns thin out to fit a narrow chart, never overlapping', async () => {
+		await show(overTime, hintsOf(overTimeHints), {
+			locale: 'cs-CZ',
+			timeZone: 'UTC'
+		});
+		await page.viewport(420, 800);
+		const shown = () =>
+			[
+				...document.querySelectorAll(
+					'figure.au-bars .grid.text-\\[10px\\] span'
+				)
+			]
+				.filter((s) => s.textContent?.trim())
+				.map((s) => {
+					const r = document.createRange();
+					r.selectNodeContents(s);
+					return r.getBoundingClientRect();
+				});
+		await expect.poll(() => shown().length).toBeGreaterThan(1);
+		const labels = shown();
+		for (let i = 1; i < labels.length; i++)
+			expect(labels[i].left).toBeGreaterThan(labels[i - 1].right);
+	});
+
+	it('a line per series over time; hovering a period lists each series there', async () => {
+		await show(line, hintsOf(lineHints));
+		await expect
+			.poll(() => document.querySelectorAll('figure.au-line polyline').length)
+			.toBe(3);
+		expect(document.querySelectorAll('figure.au-line li')).toHaveLength(3);
+		const plot = document.querySelector<HTMLElement>(
+			'figure.au-line [role=presentation]'
+		)!;
+		await userEvent.hover(plot);
+		await expect
+			.poll(() => tooltip('.au-line'))
+			.toMatch(/Organic search · [\d,]+ Paid ads · [\d,]+ Social · [\d,]+$/);
+	});
+
+	it('a box plot per group of any number column, ranked by median; the median and quartiles on hover', async () => {
+		await show(deliveries, hintsOf(deliveryHints));
+		await expect
+			.poll(
+				() =>
+					document.querySelectorAll('figure.au-spread [role=presentation]')
+						.length
+			)
+			.toBe(5);
+		const labels = [
+			...document.querySelectorAll('figure.au-spread span.truncate')
+		].map((s) => s.textContent?.trim());
+		expect(labels[0]).toBe('Budget Freight');
+		expect(labels.at(-1)).toBe('Same Day Courier');
+		await userEvent.hover(
+			document.querySelector('figure.au-spread [role=presentation]')!
+		);
+		await expect
+			.poll(() => tooltip('.au-spread'))
+			.toMatch(
+				/^Budget Freight Median [\d.]+ Middle half [\d.]+ – [\d.]+ From [\d.]+ to [\d,.]+ \d+ values/
+			);
+	});
+
+	it('the line is offered only for dates; a line hint on categories draws bars', async () => {
+		await show(pie, { $: { groupBy: columnKey('channel'), chart: 'line' } });
+		await expect
+			.poll(() => document.querySelectorAll('figure.au-bars').length)
+			.toBe(1);
+		expect(
+			page.getByRole('button', { name: 'Line', exact: true }).query()
+		).toBe(null);
+	});
+
+	it('bars grouped by an object column are labelled as its cells read, not [object Object]', async () => {
+		await show(nested, {
+			$: { groupBy: columnKey('customer'), chart: 'bars' }
+		});
+		await expect
+			.poll(() => document.querySelector('figure.au-bars'))
+			.toBeTruthy();
+		const labels = [...document.querySelectorAll('figure.au-bars [title]')].map(
+			(e) => e.getAttribute('title')
+		);
+		expect(labels).toContain(nested[0].customer.name);
+		expect(labels.join()).not.toContain('[object Object]');
+	});
+});

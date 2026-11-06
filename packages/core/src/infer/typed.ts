@@ -1,0 +1,141 @@
+// Values a database export wraps in a one-field object to say their type, read as the value:
+// MongoDB Extended JSON (`{ "$date": … }`), DynamoDB (`{ "N": "12" }`), Firestore REST
+// (`{ "timestampValue": … }`), and protobuf timestamps (`{ seconds, nanos }`).
+import { isPlainObject } from './guards';
+
+/** Not a wrapper. Distinct from undefined so `{ "NULL": true }` can stand for null. */
+export const NOT_TYPED = Symbol('not typed');
+
+const INTEGER = /^-?\d+$/;
+const DECIMAL = /^-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?$/i;
+
+/** An integer as a number, or as BigInt past 2^53 where a number would round it. */
+function integer(s: string): number | bigint {
+	const n = Number(s);
+	return Number.isSafeInteger(n) ? n : BigInt(s);
+}
+
+/** A number written as text: exact integers stay exact; decimals become numbers. */
+function numeric(s: unknown): number | bigint | typeof NOT_TYPED {
+	if (typeof s === 'number') return s;
+	if (typeof s !== 'string') return NOT_TYPED;
+	if (INTEGER.test(s)) return integer(s);
+	if (DECIMAL.test(s)) return Number(s);
+	// `$numberDouble` writes these as words.
+	if (s === 'Infinity' || s === '-Infinity' || s === 'NaN') return Number(s);
+	return NOT_TYPED;
+}
+
+const text = (v: unknown) => (typeof v === 'string' ? v : NOT_TYPED);
+
+const iso = (ms: number) => {
+	const d = new Date(ms);
+	return isNaN(d.getTime()) ? NOT_TYPED : d.toISOString();
+};
+
+/** `{ "$date": "2024-…Z" }`, or `{ "$date": { "$numberLong": "<ms>" } }` outside 1970–9999. */
+function mongoDate(v: unknown): unknown {
+	if (typeof v === 'string') return v;
+	if (typeof v === 'number') return iso(v);
+	if (isPlainObject(v) && typeof v.$numberLong === 'string')
+		return iso(Number(v.$numberLong));
+	return NOT_TYPED;
+}
+
+const MONGO: Record<string, (v: unknown) => unknown> = {
+	$oid: text,
+	$date: mongoDate,
+	$numberLong: (v) =>
+		typeof v === 'string' && INTEGER.test(v) ? integer(v) : NOT_TYPED,
+	$numberInt: numeric,
+	$numberDouble: numeric,
+	$numberDecimal: numeric,
+	$uuid: text,
+	$symbol: text,
+	// Seconds, and an ordinal within the second: the seconds are the time.
+	$timestamp: (v) =>
+		isPlainObject(v) && typeof v.t === 'number' ? iso(v.t * 1000) : NOT_TYPED
+};
+
+const DYNAMO: Record<string, (v: unknown) => unknown> = {
+	S: text,
+	N: (v) => (typeof v === 'string' ? numeric(v) : NOT_TYPED),
+	BOOL: (v) => (typeof v === 'boolean' ? v : NOT_TYPED),
+	NULL: (v) => (v === true ? null : NOT_TYPED),
+	L: (v) => (Array.isArray(v) ? v : NOT_TYPED),
+	M: (v) => (isPlainObject(v) ? v : NOT_TYPED),
+	SS: (v) =>
+		Array.isArray(v) && v.every((x) => typeof x === 'string') ? v : NOT_TYPED,
+	NS: (v) => {
+		const ns = Array.isArray(v) ? v.map(numeric) : [NOT_TYPED];
+		return ns.includes(NOT_TYPED) ? NOT_TYPED : ns;
+	}
+};
+
+const FIRESTORE: Record<string, (v: unknown) => unknown> = {
+	stringValue: text,
+	integerValue: (v) =>
+		typeof v === 'string' && INTEGER.test(v) ? integer(v) : NOT_TYPED,
+	doubleValue: numeric,
+	booleanValue: (v) => (typeof v === 'boolean' ? v : NOT_TYPED),
+	nullValue: (v) => (v === null || v === 'NULL_VALUE' ? null : NOT_TYPED),
+	timestampValue: text,
+	referenceValue: text,
+	bytesValue: text,
+	geoPointValue: (v) =>
+		isPlainObject(v) ? { lat: v.latitude, lng: v.longitude } : NOT_TYPED,
+	// An empty array or map leaves out `values` or `fields`.
+	arrayValue: (v) => {
+		if (!isPlainObject(v)) return NOT_TYPED;
+		return Array.isArray(v.values) ? v.values : [];
+	},
+	mapValue: (v) => {
+		if (!isPlainObject(v)) return NOT_TYPED;
+		return isPlainObject(v.fields) ? v.fields : {};
+	}
+};
+
+/** The three never share a key. */
+const READERS = { ...MONGO, ...DYNAMO, ...FIRESTORE };
+
+const DOCUMENT_KEYS = new Set(['name', 'fields', 'createTime', 'updateTime']);
+
+/**
+ * A Firestore document as one record: its id (the path's last segment), its fields, then its
+ * times. As sent, the fields sit one level down, so a list of documents is a column of objects.
+ */
+function firestoreDocument(v: Record<string, unknown>): unknown {
+	const { name, fields } = v;
+	if (
+		typeof name !== 'string'
+		|| !/^projects\/[^/]+\/databases\/[^/]+\/documents\//.test(name)
+		|| !isPlainObject(fields)
+		|| !Object.keys(v).every((k) => DOCUMENT_KEYS.has(k))
+	)
+		return NOT_TYPED;
+	return {
+		id: name.slice(name.lastIndexOf('/') + 1),
+		...fields,
+		...(v.createTime !== undefined && { createTime: v.createTime }),
+		...(v.updateTime !== undefined && { updateTime: v.updateTime })
+	};
+}
+
+/** The value a type wrapper holds, or NOT_TYPED when `v` isn't one. */
+export function typedValue(v: unknown): unknown {
+	if (!isPlainObject(v)) return NOT_TYPED;
+	const keys = Object.keys(v);
+	if ('fields' in v) return firestoreDocument(v);
+	if (
+		keys.length === 2
+		&& 'seconds' in v
+		&& 'nanos' in v
+		&& typeof v.nanos === 'number'
+	) {
+		const s = numeric(v.seconds);
+		return typeof s === 'number' ? iso(s * 1000 + v.nanos / 1e6) : NOT_TYPED;
+	}
+	if (keys.length !== 1) return NOT_TYPED;
+	const [k] = keys;
+	return Object.hasOwn(READERS, k) ? READERS[k](v[k]) : NOT_TYPED;
+}

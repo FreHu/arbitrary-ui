@@ -1,0 +1,21 @@
+{
+	"session": {
+		"accessToken": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InNob3AtMjAyNiJ9.eyJzdWIiOiJjOWYxZTIiLCJuYW1lIjoiQW5uIE5vdsOhayIsImVtYWlsIjoiYW5uQGV4YW1wbGUuY29tIiwiaWF0IjoxNzkyMTk1MjAwLCJleHAiOjE3OTIxOTg4MDAsInNjb3BlIjoib3BlbmlkIGVtYWlsIHByb2ZpbGUiLCJyZWFsbV9hY2Nlc3MiOnsicm9sZXMiOlsiY3VzdG9tZXIiXX19.c2lnbmF0dXJlLW5vdC1jaGVja2Vk",
+		"tokenType": "Bearer",
+		"expiresIn": 300,
+		"state": "eyJyZXR1cm5UbyI6Ii9vcmRlcnMiLCJub25jZSI6IngxeTIifQ=="
+	},
+	"branding": {
+		"logo": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAiIGhlaWdodD0iNjAiPjxyZWN0IHdpZHRoPSIxMjAiIGhlaWdodD0iNjAiIHJ4PSI4IiBmaWxsPSIjMzk4N2U1Ii8+PHRleHQgeD0iNjAiIHk9IjM4IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiIgdGV4dC1hbmNob3I9Im1pZGRsZSI+bG9nbzwvdGV4dD48L3N2Zz4=",
+		"favicon": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFElEQVR4nGP4z8DwHwyBNAMDAwMAQ+ID/TbTWNsAAAAASUVORK5CYII=",
+		"themeCss": ".hs-button{font-family:\"Helvetica Neue\",Helvetica,Arial,sans-serif;margin:0;cursor:pointer;display:inline-block;font-weight:700;line-height:12px;text-align:center;background-color:#ff7a59;border-color:#ff7a59;color:#fff;border-radius:3px;padding:12px 24px}.hs-button:hover,.hs-button:focus{background-color:#ff8f73}@media (max-width:400px){.hs-form-field{width:100%}}"
+	},
+	"report": {
+		"query": "SELECT o.id, o.total, c.email FROM orders o LEFT JOIN customers c ON c.id = o.customer_id WHERE o.created_at >= '2026-01-01' AND c.country = 'SK' ORDER BY o.total DESC LIMIT 50",
+		"emailTemplate": "<div class=\"mail\"><h1>Your order shipped</h1><p>Hi {name}, your order <strong>{orderNumber}</strong> is on its way.</p><a href=\"{trackingUrl}\">Track it</a></div>"
+	},
+	"product": {
+		"id": "gid://shopify/Product/7421006350130",
+		"price": { "amount": "24.90", "currencyCode": "EUR" }
+	}
+}

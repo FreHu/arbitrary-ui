@@ -1,0 +1,148 @@
+import { describe, expect, it } from 'vitest';
+import { page } from 'vitest/browser';
+import { render } from 'vitest-browser-svelte';
+import Preview from './Preview.svelte';
+import sales from '@arbitrary-ui/examples/05-charts/29-pie-chart.json';
+import pieHints from '@arbitrary-ui/examples/05-charts/29-pie-chart.hints.json?raw';
+import flats from '@arbitrary-ui/examples/05-charts/38-scatter-plot.json';
+import watch from '@arbitrary-ui/examples/05-charts/39-sparklines.json';
+import watchHints from '@arbitrary-ui/examples/05-charts/39-sparklines.hints.json?raw';
+import flatsHints from '@arbitrary-ui/examples/05-charts/38-scatter-plot.hints.json?raw';
+import { heading, hintsOf, show } from './table-testing';
+
+/** A tooltip is the only absolutely positioned box with a value in the pie's figure. */
+const tooltip = () =>
+	document.querySelector('figure.au-pie .absolute')?.textContent?.trim();
+
+function pointer(target: Element, type: string, pointerType: string) {
+	const r = target.getBoundingClientRect();
+	target.dispatchEvent(
+		new PointerEvent(type, {
+			bubbles: type !== 'pointerleave',
+			pointerType,
+			clientX: r.left + r.width / 2,
+			clientY: r.top + r.height / 2
+		})
+	);
+}
+
+describe('chart tooltips', () => {
+	it('a tap shows one and keeps it after the finger lifts, until a tap elsewhere', async () => {
+		await show(sales, hintsOf(pieHints));
+		await expect
+			.poll(() => document.querySelector('figure.au-pie .slice'))
+			.toBeTruthy();
+		const [first, second] = document.querySelectorAll('figure.au-pie .slice');
+		pointer(first, 'pointerdown', 'touch');
+		pointer(first, 'pointerleave', 'touch');
+		await expect.poll(tooltip).toBeTruthy();
+		const firstTip = tooltip();
+		pointer(second, 'pointerdown', 'touch');
+		await expect.poll(tooltip).not.toBe(firstTip);
+		pointer(document.body, 'pointerdown', 'touch');
+		await expect.poll(tooltip).toBeUndefined();
+	});
+	it('a finger dragging over the chart shows nothing; a mouse hovering does', async () => {
+		await show(sales, hintsOf(pieHints));
+		await expect
+			.poll(() => document.querySelector('figure.au-pie .slice'))
+			.toBeTruthy();
+		const slice = document.querySelector('figure.au-pie .slice')!;
+		pointer(slice, 'pointermove', 'touch');
+		expect(tooltip()).toBeUndefined();
+		pointer(slice, 'pointermove', 'mouse');
+		await expect.poll(tooltip).toBeTruthy();
+		pointer(slice, 'pointerleave', 'mouse');
+		await expect.poll(tooltip).toBeUndefined();
+	});
+});
+
+describe('sparklines', () => {
+	it('a series in a cell draws its line and where it ended', async () => {
+		await show(watch, hintsOf(watchHints));
+		await expect
+			.poll(() => document.querySelectorAll('td .au-sparkline').length)
+			.toBe(8);
+		const first = document.querySelector<HTMLElement>('td .au-sparkline')!;
+		expect(first.textContent?.trim()).toMatch(/^€[\d,]+\.\d\d$/);
+		expect(first.title.split(', ')).toHaveLength(30);
+		expect(first.querySelector('svg')?.getAttribute('aria-label')).toMatch(
+			/^30 values from €[\d.,]+ to €[\d.,]+, between/
+		);
+	});
+
+	it('short lists of numbers, coordinates or colours, stay numbers', async () => {
+		await render(Preview, {
+			value: { point: [50.08, 14.43], rgb: [255, 0, 0] }
+		});
+		await expect
+			.poll(() => document.querySelectorAll('.au-numbers').length)
+			.toBe(2);
+		expect(document.querySelectorAll('.au-sparkline')).toHaveLength(0);
+	});
+});
+
+describe('scatter plot', () => {
+	const caption = () =>
+		document
+			.querySelector('figure.au-scatter > div')
+			?.textContent?.replace(/\s+/g, ' ')
+			.trim();
+
+	it('a hint plots one column against another, coloured, with how closely they follow', async () => {
+		await show(flats, hintsOf(flatsHints));
+		await expect
+			.poll(() => document.querySelectorAll('figure.au-scatter circle').length)
+			.toBe(300);
+		expect(caption()).toMatch(
+			/^Area \(m²\) against price · 300 rows · correlation 0\.\d\d/
+		);
+		expect(
+			[...document.querySelectorAll('figure.au-scatter li')].map((li) =>
+				li.textContent?.trim()
+			)
+		).toEqual(['Prague', 'Brno', 'Ostrava', 'Plzeň']);
+		const dot = document.querySelector('figure.au-scatter circle')!;
+		pointer(dot, 'pointermove', 'mouse');
+		await expect
+			.poll(() =>
+				document
+					.querySelector('figure.au-scatter .au-chart-tip')
+					?.textContent?.replace(/\s+/g, ' ')
+					.trim()
+			)
+			.toMatch(/^FL-1000 .*Area \(m²\): \d+ Price: €[\d,]+ \w+/);
+	});
+
+	it('follows a hint that arrives after the table, as an example’s hints do', async () => {
+		const { rerender } = await render(Preview, { value: flats });
+		await expect.poll(() => document.querySelector('td')).toBeTruthy();
+		expect(document.querySelector('figure.au-scatter')).toBe(null);
+		await rerender({ hints: hintsOf(flatsHints) });
+		await expect.poll(caption).toMatch(/^Area \(m²\) against price/);
+	});
+
+	it('opens from a number column’s menu, against the next number column', async () => {
+		await show(flats);
+		const th = heading('Area');
+		const r = th.getBoundingClientRect();
+		th.dispatchEvent(
+			new MouseEvent('contextmenu', {
+				bubbles: true,
+				cancelable: true,
+				clientX: r.left + 5,
+				clientY: r.top + 5
+			})
+		);
+		await page.getByRole('menuitemradio', { name: 'Scatter' }).click();
+		await expect.poll(caption).toMatch(/^Area against price/);
+
+		// Named by its title: several charts can be open, and a screen reader lists their buttons.
+		await page
+			.getByRole('button', { name: 'Close “Area against price”' })
+			.click();
+		await expect
+			.poll(() => document.querySelector('figure.au-scatter'))
+			.toBe(null);
+	});
+});

@@ -1,0 +1,26 @@
+{
+	"cs-CZ": {
+		"language": "Czech",
+		"speakers": 10700000,
+		"rtl": false,
+		"coverage": 0.98
+	},
+	"de-DE": {
+		"language": "German",
+		"speakers": 95000000,
+		"rtl": false,
+		"coverage": 1
+	},
+	"ar-SA": {
+		"language": "Arabic",
+		"speakers": 274000000,
+		"rtl": true,
+		"coverage": 0.61
+	},
+	"pl-PL": {
+		"language": "Polish",
+		"speakers": 40000000,
+		"rtl": false,
+		"coverage": 0.87
+	}
+}

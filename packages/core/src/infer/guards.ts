@@ -1,0 +1,80 @@
+// Small value helpers shared across the infer modules; this file imports nothing.
+
+declare const brand: unique symbol;
+/**
+ * A string that means one thing, so the compiler stops it being passed for another: a column key
+ * where a heading belongs. Made by a function that knows it is one, read as a plain string.
+ */
+export type Brand<T, Name extends string> = T & { readonly [brand]: Name };
+
+export function isPlainObject(v: unknown): v is Record<string, unknown> {
+	return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+export const HTTP_URL = /^https?:\/\/\S+$/i;
+
+/**
+ * A path to a file beside the data or below it: `clips/a.mp3`, `./img/logo.png`. A URL
+ * (`https:`, `data:`), an absolute path, or one climbing out with `..` isn't: the page reads
+ * only from the folder the reader opened, and fetches nothing.
+ */
+export function localPath(s: string): string | undefined {
+	const p = s.trim().replace(/^\.\//, '');
+	if (
+		!p
+		|| p.length > 1024
+		|| /^[a-z][a-z0-9+.-]*:|^[/\\]|(^|\/)\.\.(\/|$)|[\n\\]/i.test(p)
+	)
+		return undefined;
+	return p;
+}
+
+/**
+ * A key of our own among the data's (a row-key column, a group's count): it starts with a NUL,
+ * which JSON keys practically never do, so it can't collide with a field.
+ */
+export const internalKey = (name: string) => `\u0000${name}`;
+export const isInternalKey = (key: string) => key.startsWith('\u0000');
+
+/** Whether `v` is one of the listed strings, narrowing it to their union. */
+export const isOneOf = <T extends string>(
+	list: readonly T[],
+	v: unknown
+): v is T => typeof v === 'string' && (list as readonly string[]).includes(v);
+
+/** -1, 0 or 1 for a sort, by `<` and `>`: numbers, bigints and strings alike. */
+export const order = <T extends number | bigint | string>(a: T, b: T) =>
+	Number(a > b) - Number(a < b);
+
+export const isNumeric = (v: unknown): v is number | bigint =>
+	typeof v === 'number' || typeof v === 'bigint';
+
+/** A cell with nothing in it: missing, null or the empty string. */
+export const isEmpty = (v: unknown): v is undefined | null | '' =>
+	v === undefined || v === null || v === '';
+
+export interface Extent {
+	min: number;
+	max: number;
+}
+
+/** Smallest and largest of the numbers, or undefined when there are none. */
+export function extent(nums: Iterable<number>): Extent | undefined {
+	let min = Infinity;
+	let max = -Infinity;
+	for (const n of nums) {
+		if (n < min) min = n;
+		if (n > max) max = n;
+	}
+	return min <= max ? { min, max } : undefined;
+}
+
+/** A sum without float noise: 0.1 + 0.2 is 0.3, not 0.30000000000000004. Integers stay exact. */
+export const tidySum = (n: number) =>
+	Number.isInteger(n) ? n : Math.round(n * 1e9) / 1e9;
+
+/** A number or bigint as a finite number; anything else, NaN and infinities are undefined. */
+export function finiteNumber(v: unknown): number | undefined {
+	const n = typeof v === 'bigint' ? Number(v) : v;
+	return typeof n === 'number' && Number.isFinite(n) ? n : undefined;
+}

@@ -1,0 +1,9 @@
+{
+	"price": { "format": "money", "currency": "EUR" },
+	"last30Days": {
+		"format": "money",
+		"currency": "EUR",
+		"label": "Last 30 days"
+	},
+	"change": { "format": "percent", "scale": "diverge" }
+}

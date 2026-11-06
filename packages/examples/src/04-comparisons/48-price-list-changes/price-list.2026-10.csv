@@ -1,0 +1,20 @@
+sku,name,category,price,stock,discount
+ACC-510,Cable tray,Accessories,32.9,12,
+ACC-520,Desk mat,Accessories,34.5,53,
+ACC-530,Footrest,Accessories,44,3,
+ACC-550,Headphone hook,Accessories,14.9,20,
+ACC-540,Laptop stand,Accessories,54.9,2,
+ACC-500,Monitor arm,Accessories,119,34,
+DSK-320,Corner desk,Desks,369,55,
+DSK-330,Kids desk,Desks,199,25,
+DSK-300,Standing desk,Desks,499,2,autumn sale
+DSK-310,Writing desk,Desks,289,32,
+LMP-100,Desk lamp,Lighting,44.9,15,autumn sale
+LMP-120,Floor lamp,Lighting,129,37,
+LMP-150,Reading lamp,Lighting,69,20,
+LMP-140,Wall light,Lighting,79.5,41,
+CHR-200,Office chair,Seating,269,43,
+CHR-210,Stool,Seating,59,22,
+SHF-400,Bookshelf,Storage,159,20,
+SHF-420,Filing cabinet,Storage,219,36,
+SHF-410,Wall shelf,Storage,39.9,34,

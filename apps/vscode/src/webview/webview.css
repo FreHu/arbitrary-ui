@@ -1,0 +1,6 @@
+@import '@arbitrary-ui/viewer/render/layout.css';
+
+/* VS Code pads a webview's body; the viewer sets its own margins. */
+body {
+	padding: 0;
+}
