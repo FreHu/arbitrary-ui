@@ -19,7 +19,13 @@ import {
 	numberFormat,
 	relativeFormat
 } from './intl';
-import { HTTP_URL, isInternalKey, isPlainObject, localPath } from './guards';
+import {
+	HTTP_URL,
+	isFiniteNumber,
+	isInternalKey,
+	isPlainObject,
+	localPath
+} from './guards';
 import { parseJsonString } from './json';
 import { summarize } from './shape';
 import { keyWords } from './keys';
@@ -497,9 +503,7 @@ export function moneyOf(
 		typeof v.amount === 'string' && NUMERIC_STRING.test(v.amount)
 			? Number(v.amount)
 			: v.amount;
-	return typeof n === 'number' && Number.isFinite(n)
-		? { amount: n, currency: code }
-		: undefined;
+	return isFiniteNumber(n) ? { amount: n, currency: code } : undefined;
 }
 
 /** A money object as one amount: €24.90. */

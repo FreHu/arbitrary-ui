@@ -1,5 +1,11 @@
 import { parseBase64Json, parseJwt } from './encoded';
-import { internalKey, isNumeric, isPlainObject, type Brand } from './guards';
+import {
+	internalKey,
+	isFiniteNumber,
+	isNumeric,
+	isPlainObject,
+	type Brand
+} from './guards';
 import { displayName } from './intl';
 import { refLabel, refOf } from './refs';
 import { isVersionSpec } from './semver';
@@ -658,7 +664,7 @@ export const isSeries = (v: unknown): v is number[] =>
 	Array.isArray(v)
 	&& v.length >= 5
 	&& v.length <= 1000
-	&& v.every((n) => typeof n === 'number' && Number.isFinite(n));
+	&& v.every(isFiniteNumber);
 
 /** A token or base64 string holding JSON: worth opening, like an object. */
 export function encodedKind(v: unknown): string | undefined {

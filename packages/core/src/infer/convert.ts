@@ -1,4 +1,4 @@
-import { finiteNumber } from './guards';
+import { finiteNumber, isFiniteNumber } from './guards';
 import { keyWords } from './keys';
 import { columnKey, type ColumnKey, type Row } from './shape';
 import { currencyOf } from './values';
@@ -58,7 +58,7 @@ export function convertValue(
 		out = c.divide ? n / r : n * r;
 	} else if (c.rates && from) {
 		const r = c.rates[from] ?? c.rates[from.toLowerCase()];
-		out = typeof r === 'number' && Number.isFinite(r) ? n * r : undefined;
+		out = isFiniteNumber(r) ? n * r : undefined;
 	}
 	if (out === undefined) return undefined;
 	const f = 10 ** decimalsFor(to);

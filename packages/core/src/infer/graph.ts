@@ -1,6 +1,6 @@
 // A network in any of the JSON shapes graph tools write: d3 and NetworkX `{ nodes, links }`, JSON Graph
 // Format, Cytoscape elements and graphology exports; or one made from a table's rows (edgeTable).
-import { isPlainObject } from './guards';
+import { isFiniteNumber, isPlainObject } from './guards';
 import { titleOf } from './shape';
 
 export type NodeId = string | number;
@@ -58,9 +58,8 @@ function fieldsOf(item: Record<string, unknown>): Record<string, unknown> {
 }
 
 const isId = (v: unknown): v is NodeId =>
-	typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v));
-const num = (v: unknown) =>
-	typeof v === 'number' && Number.isFinite(v) ? v : undefined;
+	typeof v === 'string' || isFiniteNumber(v);
+const num = (v: unknown) => (isFiniteNumber(v) ? v : undefined);
 
 /**
  * The node and edge lists on the value itself, or one Cytoscape element list. A wrapper such as

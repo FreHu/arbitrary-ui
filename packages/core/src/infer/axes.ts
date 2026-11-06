@@ -1,5 +1,5 @@
 // A grid of numbers whose axes are its siblings: { steps: [0, 50, …], rates: [-1, …], counts: [[…], …] }.
-import { isPlainObject } from './guards';
+import { isFiniteNumber, isPlainObject } from './guards';
 import { columnKey, type ColumnKey, type Row } from './shape';
 
 export interface Axis {
@@ -21,16 +21,13 @@ const isNumberGrid = (v: unknown): v is number[][] =>
 	&& v[0].length >= 2
 	&& v.every(
 		(r) =>
-			Array.isArray(r)
-			&& r.length === v[0].length
-			&& r.every((n) => typeof n === 'number' && Number.isFinite(n))
+			Array.isArray(r) && r.length === v[0].length && r.every(isFiniteNumber)
 	);
 
 /** Strictly rising or falling: a scale, not a coincidence of length. */
 const isMonotonic = (v: unknown): v is number[] => {
 	if (!Array.isArray(v) || v.length < 2) return false;
-	if (!v.every((n) => typeof n === 'number' && Number.isFinite(n)))
-		return false;
+	if (!v.every(isFiniteNumber)) return false;
 	const up = v[1] > v[0];
 	return v.every((n, i) => i === 0 || (up ? n > v[i - 1] : n < v[i - 1]));
 };

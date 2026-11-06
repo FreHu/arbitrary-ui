@@ -1,6 +1,6 @@
 import { t as translate } from '../i18n/language.svelte';
 import { base64Bytes, base64DataUri, base64Head } from './base64';
-import { HTTP_URL, isPlainObject, localPath } from './guards';
+import { HTTP_URL, isFiniteNumber, isPlainObject, localPath } from './guards';
 import { keyWords } from './keys';
 
 export interface Sound {
@@ -152,8 +152,6 @@ export interface Peaks {
 }
 
 const PEAKS_KEY = new Set(['peaks', 'waveform']);
-const isNum = (v: unknown): v is number =>
-	typeof v === 'number' && Number.isFinite(v);
 
 /**
  * A waveform in the data: BBC audiowaveform JSON (`{ sample_rate, samples_per_pixel, bits,
@@ -163,7 +161,7 @@ export function peaksOf(value: unknown, key?: string): Peaks | undefined {
 	if (typeof value !== 'object' || value === null) return undefined;
 	if (Array.isArray(value)) {
 		if (!key || !keyWords(key).some((w) => PEAKS_KEY.has(w))) return undefined;
-		if (value.length < 16 || !value.every(isNum)) return undefined;
+		if (value.length < 16 || !value.every(isFiniteNumber)) return undefined;
 		let top = 0;
 		for (const v of value) top = Math.max(top, Math.abs(v));
 		const scale = top || 1;
@@ -175,14 +173,15 @@ export function peaksOf(value: unknown, key?: string): Peaks | undefined {
 	const o = value as Record<string, unknown>;
 	const data = o.data;
 	if (
-		!isNum(o.sample_rate)
-		|| !isNum(o.samples_per_pixel)
+		!isFiniteNumber(o.sample_rate)
+		|| !isFiniteNumber(o.samples_per_pixel)
 		|| !Array.isArray(data)
 		|| data.length < 4
-		|| !data.every(isNum)
+		|| !data.every(isFiniteNumber)
 	)
 		return undefined;
-	const channels = isNum(o.channels) && o.channels > 0 ? o.channels : 1;
+	const channels =
+		isFiniteNumber(o.channels) && o.channels > 0 ? o.channels : 1;
 	const full = o.bits === 16 ? 32768 : 128;
 	const min: number[] = [];
 	const max: number[] = [];
@@ -245,7 +244,7 @@ const MIN_NOTES = 8;
 
 /** A pitch as a MIDI number: `60`, or a name like `C4`, `f#3`, `Eb5`. */
 export function midiOf(v: unknown): number | undefined {
-	if (isNum(v)) return v >= 0 && v <= 127 ? v : undefined;
+	if (isFiniteNumber(v)) return v >= 0 && v <= 127 ? v : undefined;
 	if (typeof v !== 'string') return undefined;
 	const m = NOTE_NAME.exec(v.trim());
 	if (!m) return undefined;
@@ -273,12 +272,13 @@ function eventsOf(
 		if (typeof v !== 'object' || v === null) return undefined;
 		const e = v as Record<string, unknown>;
 		const midi = midiOf(e[p]);
-		if (!isNum(e[t]) || !isNum(e[d]) || midi === undefined) return undefined;
+		if (!isFiniteNumber(e[t]) || !isFiniteNumber(e[d]) || midi === undefined)
+			return undefined;
 		notes.push({
 			time: e[t],
 			duration: e[d],
 			midi,
-			velocity: isNum(e.velocity) ? e.velocity : undefined,
+			velocity: isFiniteNumber(e.velocity) ? e.velocity : undefined,
 			track: track ?? (tr ? trackName(e[tr]) : '')
 		});
 	}

@@ -73,8 +73,12 @@ export function extent(nums: Iterable<number>): Extent | undefined {
 export const tidySum = (n: number) =>
 	Number.isInteger(n) ? n : Math.round(n * 1e9) / 1e9;
 
+/** A number that isn't NaN or an infinity; a bigint isn't one. */
+export const isFiniteNumber = (v: unknown): v is number =>
+	typeof v === 'number' && Number.isFinite(v);
+
 /** A number or bigint as a finite number; anything else, NaN and infinities are undefined. */
 export function finiteNumber(v: unknown): number | undefined {
 	const n = typeof v === 'bigint' ? Number(v) : v;
-	return typeof n === 'number' && Number.isFinite(n) ? n : undefined;
+	return isFiniteNumber(n) ? n : undefined;
 }
