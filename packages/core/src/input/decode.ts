@@ -20,8 +20,11 @@ export interface Candidate {
 	lang?: string;
 }
 
+/** The UTF-8 byte-order mark, read and written. */
+export const UTF8_BOM = [0xef, 0xbb, 0xbf];
+
 const BOMS: [number[], string][] = [
-	[[0xef, 0xbb, 0xbf], 'utf-8'],
+	[UTF8_BOM, 'utf-8'],
 	[[0xfe, 0xff], 'utf-16be'],
 	[[0xff, 0xfe], 'utf-16le']
 ];

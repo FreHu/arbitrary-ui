@@ -1,4 +1,4 @@
-import type { Decoded } from './decode';
+import { UTF8_BOM, type Decoded } from './decode';
 
 /** Text as bytes, or the first character the encoding has no bytes for. */
 export type Encoded =
@@ -146,9 +146,9 @@ export function encodeAs(
 	if (encoding === 'utf-8') {
 		const body = new TextEncoder().encode(text);
 		if (!bom) return { bytes: body };
-		const bytes = new Uint8Array(body.length + 3);
-		bytes.set([0xef, 0xbb, 0xbf]);
-		bytes.set(body, 3);
+		const bytes = new Uint8Array(UTF8_BOM.length + body.length);
+		bytes.set(UTF8_BOM);
+		bytes.set(body, UTF8_BOM.length);
 		return { bytes };
 	}
 	if (encoding === 'utf-16le' || encoding === 'utf-16be')
