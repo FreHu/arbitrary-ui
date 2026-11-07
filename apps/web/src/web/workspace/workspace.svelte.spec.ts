@@ -366,6 +366,27 @@ describe('the workspace', () => {
 		expect((await ws.changedOnDisk())?.text).toBe('{"v":3}');
 		expect(await ws.changedOnDisk()).toBeUndefined();
 	});
+	it('notices a line appended to a log, though the append leaves its modified time as it was', async () => {
+		const log = await file(root, 'app.log', 'one\n');
+		await putEntry({
+			id: 'l',
+			kind: 'file',
+			name: 'app.log',
+			handle: log,
+			openedAt: 1
+		});
+		const ws = new Workspace();
+		await ws.init();
+		await ws.load({ id: 'l' });
+		const before = (await log.getFile()).lastModified;
+		const w = await log.createWritable({ keepExistingData: true });
+		await w.seek(4);
+		await w.write('two\n');
+		await w.close();
+		// The browser's own file system keeps the time; a disk can too, within its resolution.
+		expect((await log.getFile()).lastModified).toBe(before);
+		expect((await ws.changedOnDisk())?.text).toBe('one\ntwo\n');
+	});
 	it('forgetting an entry drops it from the list and from storage, not from disk', async () => {
 		const data = await file(root, 'a.json', '{}');
 		await putEntry({

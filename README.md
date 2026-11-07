@@ -90,6 +90,7 @@ Features built as plugins ([what that means](docs/plugins.md)). This build ships
 
 - **Open files…** in the header, or drop files anywhere on the page. Nothing is written back.
 - **Folders** opened from the sidebar stay listed between visits. Their files open with a click, and hints, CSS and labels are saved beside the file you're looking at.
+- **A file another program writes to**, a log, follows along about once a second while the page is in view, in the VS Code preview too. With unsaved edits in the editor, you choose which to keep.
 - **Right-click** in an opened folder for a new file or folder, rename (**F2**), duplicate or delete (**Delete**). A data file's hints, CSS, schema and labels files are renamed, copied and deleted with it. Deleting asks first and skips the recycle bin.
 - **Paths to files beside the data** (`img/logo.png`) show when the data is opened from a folder.
 - **Alt+click** a value in the preview to select it in the editor. **Alt+click** in the editor (or **Alt+Enter**) brings that value into view in the preview: sections open, tables page to the row.

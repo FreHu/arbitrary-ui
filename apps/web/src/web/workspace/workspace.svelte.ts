@@ -79,6 +79,12 @@ export interface Current {
 	path?: string;
 }
 
+/**
+ * A file's version: when it was last modified, and its size. The size too, as an append doesn't
+ * always move the time: the browser's own file system keeps it, FAT counts in 2 s steps.
+ */
+const versionOf = (f: File) => `${f.lastModified} ${f.size}`;
+
 export interface Loaded {
 	text: string;
 	/** The data file as read, its bytes kept for reading again in another encoding. */
@@ -288,7 +294,7 @@ export class Workspace {
 			...this.#open,
 			data: f.handle,
 			dir: f.dir,
-			lastModified: (await f.handle.getFile()).lastModified
+			version: versionOf(await f.handle.getFile())
 		};
 		this.current = at;
 	}
@@ -437,7 +443,8 @@ export class Workspace {
 		data: FileSystemFileHandle;
 		/** A folder's file: its hints and CSS are written beside it without asking. */
 		dir?: FileSystemDirectoryHandle;
-		lastModified: number;
+		/** When it was last read or written, as versionOf says: a change on disk is a new one. */
+		version: string;
 		disk: Loaded;
 	};
 
@@ -467,7 +474,7 @@ export class Workspace {
 				schema: sc,
 				labels: Object.fromEntries(l)
 			};
-			return { entry: o.entry, data, lastModified: file.lastModified, disk };
+			return { entry: o.entry, data, version: versionOf(file), disk };
 		}
 		const f = o.files?.find((x) => x.path === at.path);
 		if (!f) return undefined;
@@ -492,7 +499,7 @@ export class Workspace {
 			entry: o.entry,
 			data: f.handle,
 			dir: f.dir,
-			lastModified: file.lastModified,
+			version: versionOf(file),
 			disk
 		};
 	}
@@ -510,8 +517,7 @@ export class Workspace {
 	async changedOnDisk(): Promise<Loaded | undefined> {
 		if (!this.#open || !this.current) return undefined;
 		const file = await this.#open.data.getFile().catch(() => undefined);
-		if (!file || file.lastModified === this.#open.lastModified)
-			return undefined;
+		if (!file || versionOf(file) === this.#open.version) return undefined;
 		return this.load(this.current);
 	}
 
@@ -558,7 +564,7 @@ export class Workspace {
 				: { text, encoding: 'utf-8', by: 'utf-8' }
 		};
 		open.disk = { ...open.disk, text, file };
-		open.lastModified = (await open.data.getFile()).lastModified;
+		open.version = versionOf(await open.data.getFile());
 		return {
 			file,
 			missing:

@@ -91,6 +91,7 @@
 		type Loaded,
 		type Sidecar
 	} from '#web/workspace/workspace.svelte.ts';
+	import { followDisk } from '#web/workspace/follow.ts';
 
 	/** The editor beside the preview, above it, or either one alone. */
 	type Layout = 'side' | 'below' | 'preview' | 'editor';
@@ -285,11 +286,18 @@
 	async function recheck() {
 		// A theme file edited in another editor shows as soon as the page is back.
 		void ws.refreshThemes();
+		await reloadIfChanged();
+	}
+
+	/** The open file read again if it changed on disk; with unsaved edits, the reader decides. */
+	async function reloadIfChanged() {
 		const fresh = await ws.changedOnDisk();
 		if (!fresh) return;
 		if (dirty) conflict = fresh;
 		else showLoaded(fresh);
 	}
+	// A file something else writes to, a log, follows along while the page is in view.
+	$effect(() => followDisk(reloadIfChanged));
 
 	// The file open last time opens again, read fresh from disk, when the browser still allows it.
 	// Read before the effect below runs, which clears it while nothing is open yet.
