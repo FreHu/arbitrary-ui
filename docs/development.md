@@ -79,6 +79,8 @@ Press F5 in this repo ("VS Code extension"): a VS Code window opens on the examp
 
 ## Plugins
 
+Why they exist, what a plugin may and may not do, and the backlog: [plugins.md](plugins.md). The hooks:
+
 A plugin adds to every host kinds of value (how to recognise them, the `format` hint that asks for them, the component that shows them) and ways to draw a structure (a piano roll of a song's notes, a playlist of rows). Sound, lyrics, note names, piano rolls, waveforms and playlists are one (`music`).
 
 - `packages/core/src/plugins.ts`: `Plugin`, with

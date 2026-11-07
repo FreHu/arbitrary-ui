@@ -1,0 +1,62 @@
+# Plugins
+
+## What they are for
+
+A studio buys a license to Arbitrary UI. The license lets them change the code and publish their own builds. They want something the product doesn't do, say music: a song file that opens as a player, lyrics that scroll in time with it, a folder of songs that plays as a playlist. They add it as a plugin: a package of their own, listed in their build. They edit none of our files, so every update from us applies cleanly.
+
+Music is built exactly that way. It is a package (`packages/music`) that the app's core and viewer don't mention anywhere: a build without it works, and lint fails if core or the viewer imports a plugin.
+
+**Our own build always ships every plugin we make.** A plugin is how a feature is built, not a paid extra: the product a reader gets from us is the whole thing, and the plugin boundary exists so others can extend it.
+
+### Why not just edit the code
+
+A feature like music touches the function that decides what a value is, the component that shows values, the one that lays out objects, the code that reads files, the web app's file picker and sidebar, the VS Code extension, and the translation files. Written straight into those, a buyer's feature would sit in the same lines as our next release's changes, and every update would conflict there. Two teams changing the same lines, each correctly, is the arrangement that lost the Mars Climate Orbiter: each side's work checked out, and the combination still crashed. Plugins keep a buyer's lines and ours apart.
+
+## What a plugin can add
+
+- **Kinds of value.** A plugin recognises a value (a link to an MP3, a MIDI note number, lyrics with timestamps) and shows it with a component of its own: a player, a note name, scrolling lyrics. A `format` hint can ask for it by name.
+- **Ways to draw a structure.** A list of notes drawn as a piano roll above the data, a list of waveform levels drawn as a waveform instead of numbers, a list of songs played as a playlist when a `view` hint asks for one. The hints editor offers the plugin's view names.
+- **Layout of an object's fields.** A field can take its row whole (a page-wide player), or move into a column beside the others (the lyrics next to the song).
+- **Kinds of file.** Extensions the file picker offers. A text file can open as its own text (lyrics), a binary file as a short summary read from its bytes (a song with its tags) that is never saved back. A file of the same name can join it (`song.lrc` beside `song.mp3`), and a folder holding several can offer to open them as one (play the folder as a playlist).
+- **Words.** A plugin's own translations, in each language it has, joined to the app's.
+- **Styles.** A stylesheet: its own CSS rules, and the Tailwind classes its components use.
+
+## What a plugin can't do
+
+- **Reach the network, or widen what the page may load.** The page's security policy stays ours. The app's promise is that the reader's data never leaves their machine. That's what we sell, and no plugin can lift it.
+- **Be loaded at run time.** A plugin is source code, built into the app. Nobody installs a plugin into a running copy, and the page never runs code it didn't ship with.
+- **Change built-in detection.** Plugins are asked at fixed points: after markdown and images, before dates and links for text; after money, units and percentages for numbers. A plugin can't put itself ahead of money.
+
+## Adding one
+
+1. Make a package beside `packages/music` with its own `package.json`. It depends on `@arbitrary-ui/core` and `@arbitrary-ui/viewer`, nothing above them (lint enforces it).
+2. Export the plugin twice: its core half (`Plugin`: kinds of value, views, file types, messages) and the whole of it (`ViewerPlugin`: the same, plus components, icons and object layout). Music's are `packages/music/src/core.ts` and `viewer.ts`.
+3. List it in `packages/shipped`: the whole plugin in `plugins.ts`, its core half in `core.ts`, its stylesheet in `layout.css`. Every host (web page, exported page, Chrome extension, VS Code extension) installs that list. Nothing else changes.
+4. Its specs install it themselves (`install(plugin)`), and check the app without it where that matters (`uninstall`).
+
+[development.md](development.md#plugins) has the hooks, and music is the worked example of each.
+
+## How it fits together
+
+```
+core  ←  viewer  ←  plugins (music, a buyer's)  ←  shipped  ←  apps (web, Chrome, VS Code)
+```
+
+- **core** (`packages/core/src/plugins.ts`): the registry and the hooks that need no components: `ValueKind`, `StructureView`, `FileType`, `messages`. `install()` turns plugins on for the whole page, in order; the first plugin to claim a value has it.
+- **viewer** (`packages/viewer/src/plugins.ts`): `ViewerPlugin` adds components by kind or view name, icons, and `objectLayout`, which runs inside each object view so its Svelte context reaches the object's fields.
+- **shipped** (`packages/shipped`): what this build ships. `install.ts` is imported by every host's entry, `layout.css` by every host's stylesheet, `core.ts` by the VS Code extension's Node side (which needs file types, not components), `hints-schema.ts` by the step that writes the VS Code hints schema.
+- **Translations**: a plugin's catalogs live in its package, every key under its name (`music.play`), typed by its own generated `message-args.ts`. `npm run i18n` writes every package's.
+
+## Backlog
+
+What a buyer would still trip on, most likely first.
+
+- **Three lists for one plugin.** Adding a plugin means `plugins.ts`, `core.ts` and `layout.css` in `packages/shipped`. A spec catches the first two disagreeing; nothing catches a missing stylesheet, whose only symptom is unstyled components. A plugin package with fixed export names (`core`, `viewer`, `styles.css`) would let one list generate the rest.
+- **No stable contract.** The hooks are our internal interfaces. When we change one, a buyer's plugin stops compiling and nothing warned them. Wanted: a version number for the plugin contract, and a spec plugin that exercises every hook, so a change that breaks plugins fails our build first.
+- **Examples aren't a plugin's.** Music's examples (`packages/examples/src/06-audio`), their generator (`scripts/generate-examples.ts`, `scripts/lib/sound.ts`) and the spoken-lyrics script live outside its package. A plugin should bring its examples, and the examples list should take them.
+- **Docs aren't a plugin's.** Music's CSS hooks (`.au-audio`, `.au-lyrics`, `.au-playlist`…) are documented in [customizing.md](customizing.md), its features in the README. A buyer's plugin has nowhere to put its own.
+- **Hooks a buyer will ask for next.** Hint options of their own (not only `format` and `view` names), charts, actions in the web app's sidebar or toolbar, settings, behaviour in the Chrome extension's capture or the VS Code extension's Node side.
+- **Untyped payloads.** A plugin's value carries its data as `unknown` and a view's model as `any`; components cast them back. Typing them by kind would catch a mismatch at compile time.
+- **Order is fixed.** The first installed plugin wins a value, and plugins only ever run at their fixed points. Two plugins wanting the same values, or one wanting to go before a built-in rule, need a priority.
+- **Install first, or words go missing.** A message looked up before its plugin is installed is cached as its key. Every host installs at its entry, before anything shows; a warning when `t` runs before installing would make the mistake visible.
+- **A reader's translation covers plugins by hand.** A reader adding a language copies `en.yaml`; music's words are in another file they also have to find and copy.
