@@ -109,6 +109,8 @@ export function deactivate() {
 
 const fileName = (uri: vscode.Uri) => uri.path.split('/').pop()!;
 const same = (a: vscode.Uri, b: vscode.Uri) => a.toString() === b.toString();
+/** A new editor's text, in no file yet (Ctrl+N). */
+const isUntitled = (uri: vscode.Uri) => uri.scheme === 'untitled';
 
 /** The built-in theme picked in the settings, by name: `paper`, `nord`…; empty for the plain look. */
 const themeSetting = () =>
@@ -294,7 +296,12 @@ class Following extends Panel {
 		super(context, 'Preview', restored);
 		this.follow(uri);
 		this.disposables.push(
-			vscode.window.onDidChangeTextEditorSelection((e) => this.cursorMoved(e))
+			vscode.window.onDidChangeTextEditorSelection((e) => this.cursorMoved(e)),
+			// An untitled editor has no saved text to show: the preview follows what's typed in it.
+			vscode.workspace.onDidChangeTextDocument((e) => {
+				if (isUntitled(e.document.uri) && same(e.document.uri, this.uri))
+					this.sendSoon();
+			})
 		);
 	}
 
@@ -302,14 +309,15 @@ class Following extends Panel {
 
 	/**
 	 * The editor's cursor in the shown file: its value comes into view. Not while the file has
-	 * unsaved edits (the preview shows the saved text, so offsets would point elsewhere), nor for
-	 * a selection made by a command, such as Alt+click in the preview selecting the value.
+	 * unsaved edits (the preview shows the saved text, so offsets would point elsewhere; an
+	 * untitled one's is the text shown), nor for a selection made by a command, such as Alt+click
+	 * in the preview selecting the value.
 	 */
 	private cursorMoved(e: vscode.TextEditorSelectionChangeEvent) {
 		const doc = e.textEditor.document;
 		if (
 			!same(doc.uri, this.uri)
-			|| doc.isDirty
+			|| (doc.isDirty && !isUntitled(doc.uri))
 			|| e.kind === vscode.TextEditorSelectionChangeKind.Command
 			|| !vscode.workspace
 				.getConfiguration('arbitraryUi')

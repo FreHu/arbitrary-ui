@@ -97,6 +97,16 @@ void test('JSON pasted into a new, unsaved editor previews, as pasting into the 
 		const view = preview(page);
 		assert.deepEqual(await headings(view), ['SKU', 'Price']);
 		await previewShows(view, 'B-2');
+
+		// It has no saved text to wait for: the preview follows what's typed.
+		await step('paste other rows: the preview follows, with nothing to save');
+		await page
+			.locator('.editor-group-container')
+			.first()
+			.locator('.tab')
+			.click();
+		await replaceText(JSON.stringify([{ sku: 'C-3', price: 30 }]));
+		await previewShows(view, 'C-3');
 	}));
 
 void test('a table in the preview sorts by a column, as in the web app', () =>
