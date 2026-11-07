@@ -291,21 +291,24 @@
 		}
 	})();
 	onMount(() => {
-		const stop = receiveFromExtension((h) => {
-			ws.current = undefined;
-			opened = [];
-			guessed = [];
-			exampleId = '';
-			loadedText = undefined;
-			skippedFiles = [];
-			arrived = h.text;
-			text = h.text;
-			hintsText = '';
-			css = '';
-			labelsTexts = {};
-			schemaText = '';
-			tab = 'data';
-		});
+		const stop = receiveFromExtension(
+			(h) => {
+				ws.current = undefined;
+				opened = [];
+				guessed = [];
+				exampleId = '';
+				loadedText = undefined;
+				skippedFiles = [];
+				arrived = h.text;
+				text = h.text;
+				hintsText = '';
+				css = '';
+				labelsTexts = {};
+				schemaText = '';
+				tab = 'data';
+			},
+			() => toast(t('app.handoffUnreadable'))
+		);
 		void ws.init().then(() => {
 			if (lastFile && !handedOff) void openDoc(lastFile);
 		});

@@ -67,6 +67,7 @@
 	"app.showDocuments": "Zobraziť dokumenty",
 	"app.skippedFile": "Preskočené {name}: nepodarilo sa prečítať ({error})",
 	"app.exampleLoadFailed": "Príklad sa nepodarilo načítať: možno ste offline, alebo sa web medzitým aktualizoval. Načítajte stránku znova",
+	"app.handoffUnreadable": "Rozšírenie prehliadača poslalo niečo, čo táto verzia aplikácie nevie prečítať. Aktualizujte rozšírenie, alebo v ňom použite „Otvoriť text“ a text sem vložte",
 	"app.tabCss": "CSS",
 	"app.tabData": "Dáta",
 	"app.tabLabels": "Popisky ({lang})",

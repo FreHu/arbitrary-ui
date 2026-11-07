@@ -168,6 +168,9 @@ app:
   skippedFile: "Skipped {name}: couldn't read it ({error})"
   # Brief message at the bottom of the window when a built-in example's data didn't arrive.
   exampleLoadFailed: "Couldn't load the example: you may be offline, or the site was updated. Reload the page to try again"
+  # Brief message when the browser extension opened the app with a response in a shape it can't read:
+  # an older or newer extension. "Open raw" names the extension's button.
+  handoffUnreadable: "The browser extension sent something this version of the app can't read. Update the extension, or use its “Open raw” and paste the text here"
   # Editor tab label. CSS is the name of the style sheet language; keep it.
   tabCss: 'CSS'
   # Editor tab label. The tab holds the JSON or YAML text being shown.

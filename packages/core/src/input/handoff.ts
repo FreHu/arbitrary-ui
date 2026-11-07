@@ -2,6 +2,8 @@
 // server: the extension opens the app with `?from=extension`, the app tells it it's ready, and
 // the extension posts the text. Messages between tabs, so the app's no-network policy allows it.
 
+// A published format: an extension built from an older commit opens the deployed site, which
+// moves on with every push. handoff.svelte.spec.ts pins these strings and the fields.
 export const READY = 'arbitrary-ui:ready';
 export const OPEN = 'arbitrary-ui:open';
 
@@ -53,14 +55,20 @@ export function sendToApp(target: AppTarget, text: string, source: string) {
 /**
  * App side: when opened by the extension, says it's ready and passes on what it's sent. The
  * `from` parameter is dropped from the address, so a reload doesn't wait for it again.
+ * `onUnreadable`: the extension sent something else, likely from a version that hands over
+ * another shape.
  */
-export function receiveFromExtension(onOpen: (h: Handoff) => void) {
+export function receiveFromExtension(
+	onOpen: (h: Handoff) => void,
+	onUnreadable: () => void = () => {}
+) {
 	const params = new URLSearchParams(location.search);
 	if (params.get('from') !== 'extension' || !window.opener) return () => {};
 	const onMessage = (e: MessageEvent) => {
-		if (!fromExtension(e.origin) || !isHandoff(e.data)) return;
+		if (!fromExtension(e.origin)) return;
 		removeEventListener('message', onMessage);
-		onOpen(e.data);
+		if (isHandoff(e.data)) onOpen(e.data);
+		else onUnreadable();
 	};
 	addEventListener('message', onMessage);
 	params.delete('from');

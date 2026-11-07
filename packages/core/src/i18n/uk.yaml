@@ -166,6 +166,9 @@ app:
   skippedFile: 'Пропущено {name}: не вдалося прочитати ({error})'
   # Brief message at the bottom of the window when a built-in example's data didn't arrive.
   exampleLoadFailed: 'Не вдалося завантажити приклад: можливо, ви офлайн або сайт тим часом оновився. Перезавантажте сторінку'
+  # Brief message when the browser extension opened the app with a response in a shape it can't read:
+  # an older or newer extension. "Open raw" names the extension's button.
+  handoffUnreadable: 'Розширення браузера надіслало те, що ця версія застосунку не може прочитати. Оновіть розширення або натисніть у ньому «Відкрити текст» і вставте текст сюди'
   # Editor tab label. CSS is the name of the style sheet language; keep it.
   tabCss: 'CSS'
   # Editor tab label. The tab holds the JSON or YAML text being shown.

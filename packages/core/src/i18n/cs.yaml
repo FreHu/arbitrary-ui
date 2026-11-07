@@ -170,6 +170,9 @@ app:
   skippedFile: 'Přeskočeno {name}: nepodařilo se přečíst ({error})'
   # Brief message at the bottom of the window when a built-in example's data didn't arrive.
   exampleLoadFailed: 'Příklad se nepodařilo načíst: možná jste offline, nebo se web mezitím aktualizoval. Načtěte stránku znovu'
+  # Brief message when the browser extension opened the app with a response in a shape it can't read:
+  # an older or newer extension. "Open raw" names the extension's button.
+  handoffUnreadable: 'Rozšíření prohlížeče poslalo něco, co tato verze aplikace neumí přečíst. Aktualizujte rozšíření, nebo v něm použijte „Otevřít text“ a text sem vložte'
   # Editor tab label. CSS is the name of the style sheet language; keep it.
   tabCss: 'CSS'
   # Editor tab label. The tab holds the JSON or YAML text being shown.
