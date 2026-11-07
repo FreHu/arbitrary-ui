@@ -57,6 +57,28 @@ describe('chart tooltips', () => {
 	});
 });
 
+describe('pie chart', () => {
+	it('merges the smallest groups into one slice that says how many', async () => {
+		// Twelve groups, four more than the pie draws: the five small ones share a slice.
+		const rows = Array.from({ length: 12 }, (_, i) => ({
+			team: `Team ${i + 1}`,
+			hours: i < 7 ? 100 - i * 10 : 5
+		}));
+		await show(
+			rows,
+			hintsOf(
+				JSON.stringify({
+					hours: { aggregate: 'sum' },
+					$: { groupBy: 'team', chart: 'pie', measure: 'hours' }
+				})
+			)
+		);
+		await expect
+			.poll(() => document.querySelector('figure.au-pie')?.textContent)
+			.toContain('Other (5)');
+	});
+});
+
 describe('sparklines', () => {
 	it('a series in a cell draws its line and where it ended', async () => {
 		await show(watch, hintsOf(watchHints));

@@ -36,7 +36,7 @@
 		return [
 			...kept,
 			{
-				label: t('chart.other'),
+				label: t('group.other', { count: rest.length }),
 				value,
 				display: format(value),
 				other: true

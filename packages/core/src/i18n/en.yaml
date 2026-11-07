@@ -652,7 +652,7 @@ group:
   mixedCurrencies: '{measure} (mixed currencies)'
   # Option in the stack drop-down: bars are not split into parts.
   noStacking: 'No stacking'
-  # Legend entry that merges all remaining groups of a stacked chart. {count} is the number of
+  # Legend entry or pie slice that merges all remaining groups of a chart. {count} is the number of
   # groups merged, e.g. Other (7).
   other: 'Other ({count})'
   pie: 'Pie'
