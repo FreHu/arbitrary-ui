@@ -76,6 +76,20 @@ const CHARTS = ['bars', 'line', 'pie', 'spread'] as const;
 export type ChartKind = (typeof CHARTS)[number];
 export type NamedTone = Exclude<Tone, number>;
 
+/** The rows a table page may hold, by the `pageSize` hint: parseHints and the schema take this. */
+export const PAGE_SIZES = { min: 1, max: 1000 } as const;
+
+/**
+ * The hinted page size, if it's one a table can use. Hosts and sidecars hand hints over without
+ * parseHints: 0 would make every page empty.
+ */
+export function pageSizeOf(hint: Hint | undefined): number | undefined {
+	const n = hint?.pageSize;
+	return typeof n === 'number' && Number.isFinite(n)
+		? Math.min(Math.max(Math.trunc(n), PAGE_SIZES.min), PAGE_SIZES.max)
+		: undefined;
+}
+
 /** Rendering hints for one field, keyed in {@link Hints} by field name or path pattern. */
 export interface Hint {
 	label?: string;
@@ -359,8 +373,8 @@ export function parseHints(text: string): ParsedHints {
 					if (
 						typeof v === 'number'
 						&& Number.isInteger(v)
-						&& v >= 0
-						&& v <= 1000
+						&& v >= PAGE_SIZES.min
+						&& v <= PAGE_SIZES.max
 					)
 						hint[k] = v;
 					else bad();
@@ -589,7 +603,8 @@ const HINT_PROPERTIES = {
 	},
 	pageSize: {
 		type: 'integer',
-		minimum: 1,
+		minimum: PAGE_SIZES.min,
+		maximum: PAGE_SIZES.max,
 		description: 'Rows per table page'
 	},
 	collapsed: {

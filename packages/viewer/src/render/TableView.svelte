@@ -80,7 +80,8 @@
 		type ChartKind,
 		type ColorScale,
 		type Hint,
-		type Path
+		type Path,
+		pageSizeOf
 	} from '@arbitrary-ui/core/infer/hints';
 	import {
 		finiteNumber,
@@ -844,9 +845,9 @@
 	function defaultPageSize() {
 		return pivot && segments ? 100 : 25;
 	}
-	let pageSize = $state(untrack(() => hint?.pageSize ?? defaultPageSize()));
+	let pageSize = $state(untrack(() => pageSizeOf(hint) ?? defaultPageSize()));
 	$effect(() => {
-		const size = hint?.pageSize;
+		const size = pageSizeOf(hint);
 		if (size && size !== untrack(() => pageSize)) pageSize = size;
 	});
 	const pageSizes = $derived(

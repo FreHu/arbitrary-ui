@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { t } from '../i18n/language.svelte';
 import {
 	EACH,
 	HINTS_SCHEMA,
@@ -7,6 +8,7 @@ import {
 	parseLabels,
 	parsePattern,
 	pathPattern,
+	pageSizeOf,
 	resolveHint,
 	withLabels
 } from './hints';
@@ -121,6 +123,41 @@ describe('formatValue with hints', () => {
 		expect(
 			formatValue('x', 'not a url', undefined, EN_UTC, { format: 'url' }).kind
 		).toBe('text');
+	});
+	it('pageSize takes 1 to 1000, in the schema as in parseHints', () => {
+		const { hints, errors } = parseHints(
+			'{"a": {"pageSize": 1}, "b": {"pageSize": 1000}, "c": {"pageSize": 0}, "d": {"pageSize": 1001}}'
+		);
+		expect([hints.a?.pageSize, hints.b?.pageSize]).toEqual([1, 1000]);
+		expect([hints.c?.pageSize, hints.d?.pageSize]).toEqual([
+			undefined,
+			undefined
+		]);
+		expect(errors).toHaveLength(2);
+		const schema = (
+			HINTS_SCHEMA.additionalProperties.properties as Record<
+				string,
+				{ minimum?: number; maximum?: number }
+			>
+		).pageSize;
+		expect([schema.minimum, schema.maximum]).toEqual([1, 1000]);
+		// Hints a host hands over unparsed: held to the range.
+		expect([0, 5000, 2.5].map((n) => pageSizeOf({ pageSize: n }))).toEqual([
+			1, 1000, 2
+		]);
+	});
+	it('takes every option the schema offers', () => {
+		const unknown = (hint: string) =>
+			t('hints.errorUnknownHint', { pattern: 'x', hint });
+		const offered = Object.keys(HINTS_SCHEMA.additionalProperties.properties);
+		// A value no option takes: each may be refused as a bad value, never as unknown.
+		const { errors } = parseHints(
+			JSON.stringify({
+				x: Object.fromEntries([...offered, 'bogus'].map((k) => [k, {}]))
+			})
+		);
+		expect(errors).toContain(unknown('bogus'));
+		for (const k of offered) expect(errors, k).not.toContain(unknown(k));
 	});
 	it('decimals stop at the 100 a number format takes', () => {
 		const { hints, errors } = parseHints(
