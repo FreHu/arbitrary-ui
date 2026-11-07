@@ -45,6 +45,7 @@ export default defineConfig({
 		expect: { requireAssertions: true },
 		projects: [
 			node('core', 'packages/core'),
+			browser('core-browser', 'packages/core'),
 			node('viewer', 'packages/viewer'),
 			browser('viewer-browser', 'packages/viewer'),
 			node('examples', 'packages/examples'),
