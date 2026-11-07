@@ -2,19 +2,18 @@
 // `orders.css`, `orders.cs.labels.json`. The examples, the web app's folders and the VS Code
 // extension share this.
 import { localPath } from '../infer/guards';
+import { fileTypeOf } from '../plugins';
 
 const HINTS = /\.hints\.json$/i;
 
-// Sound files too: one opens as the sound, drawn (see readFile). Lyrics (`.lrc`) open on their own
-// or join the sound of the same name.
-const DATA =
-	/\.(?:jsonc?|ya?ml|csv|tsv|log|jsonl|ndjson|md|markdown|lrc|mp3|ogg|oga|opus|wav|m4a|aac|flac|weba|webm)$/i;
+/** Kinds of data the app reads itself; plugins add theirs (fileTypeOf). */
+const DATA = /\.(?:jsonc?|ya?ml|csv|tsv|log|jsonl|ndjson|md|markdown)$/i;
 /** One language's wording for some data: `orders.cs.labels.json`, `orders.pt-BR.labels.json`. */
 const LABELS = /\.([a-z]{2,3}(?:-[a-z0-9]{2,8})*)\.labels\.json$/i;
 
 /** A data file (JSON, YAML, CSV, a log, markdown…), not some data's hints or labels. */
 export const isDataFile = (name: string) =>
-	DATA.test(name)
+	(DATA.test(name) || !!fileTypeOf(name))
 	&& !HINTS.test(name)
 	&& !LABELS.test(name)
 	&& !UI_CATALOG.test(name);
@@ -31,7 +30,13 @@ export function labelsLanguage(
 }
 
 /** `orders.json` → `orders`. */
-export const dataStem = (name: string) => name.replace(DATA, '');
+export function dataStem(name: string): string {
+	if (DATA.test(name)) return name.replace(DATA, '');
+	const ext = fileTypeOf(name)?.extensions.find((e) =>
+		name.toLowerCase().endsWith(e)
+	);
+	return ext ? name.slice(0, -ext.length) : name;
+}
 
 /** The UI in another language: `de.ui.yaml`, `pt-BR.ui.json`. */
 const UI_CATALOG = /^([a-z]{2,3}(?:-[a-z0-9]{2,8})*)\.ui\.(?:json|ya?ml)$/i;

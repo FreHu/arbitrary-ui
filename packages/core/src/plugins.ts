@@ -53,11 +53,36 @@ export interface StructureView<Model = unknown> {
 	placement: 'above' | 'instead';
 }
 
-/** What a build adds to the app: kinds of value, and ways to draw structures. */
+/**
+ * A kind of file the app opens. A text one opens as its text, unparsed, for the plugin's own
+ * value kinds to recognise; one with `document` opens as what its bytes say about it.
+ */
+export interface FileType {
+	/** Lowercase, with the dot: `.lrc`. */
+	extensions: string[];
+	/** What an open dialog offers them under: `text/plain`, `audio/*`. */
+	mime: string;
+	/**
+	 * Read from its bytes, never as text (a 150 MB FLAC never passes through the editor): the
+	 * document it opens as. It is never saved back. Naming the file itself in the document lets
+	 * the viewer read it again (ViewerHost.localFile).
+	 */
+	document?(name: string, bytes: Uint8Array): Record<string, unknown>;
+	/** A file of the same name beside it (`song.lrc` by `song.mp3`), whose text joins its document. */
+	companion?: {
+		extension: string;
+		join(doc: Record<string, unknown>, text: string): Record<string, unknown>;
+	};
+	/** Several of it opened together, and nothing else: a list in name order, under these hints at its root. */
+	together?: Hint;
+}
+
+/** What a build adds to the app: kinds of value, ways to draw structures, kinds of file. */
 export interface Plugin {
 	/** Unique: installing a name twice keeps the first. */
 	name: string;
 	values?: ValueKind[];
+	files?: FileType[];
 	// Each plugin's own model type: the viewer hands it back to the plugin's component unread.
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	views?: StructureView<any>[];
@@ -84,6 +109,22 @@ export const valueKinds = (): ValueKind[] =>
 
 export const structureViews = (): StructureView[] =>
 	installed.flatMap((p) => p.views ?? []);
+
+export const fileTypes = (): FileType[] =>
+	installed.flatMap((p) => p.files ?? []);
+
+/** The installed file type a file's name says it is. */
+export function fileTypeOf(name: string): FileType | undefined {
+	const lower = name.toLowerCase();
+	return fileTypes().find((f) => f.extensions.some((e) => lower.endsWith(e)));
+}
+
+/** What the installed file types add to an open dialog's choices: extensions by MIME type. */
+export function acceptedFiles(): Record<string, string[]> {
+	const out: Record<string, string[]> = {};
+	for (const f of fileTypes()) (out[f.mime] ??= []).push(...f.extensions);
+	return out;
+}
 
 /**
  * The first installed view that draws the structure: the one its `view` hint names, or, with no

@@ -1,6 +1,5 @@
 import { analyse } from 'chardet';
-import { isSoundName } from '../infer/audio';
-import { soundDocument } from '../infer/sound-tags';
+import { fileTypeOf } from '../plugins';
 import type { SkippedFile } from './combine';
 
 /** A file's bytes as text, and how its encoding was decided. */
@@ -112,29 +111,34 @@ export function sampleLine(
 /** An opened file: its bytes, kept so it can be read again in another encoding. */
 export interface ReadFile {
 	name: string;
-	/** Empty for a sound file, which has `file` instead and is never read as text again. */
+	/** Empty for a file read from its bytes (FileType.document), which has `file` instead and is never read as text again. */
 	bytes: Uint8Array;
 	decoded: Decoded;
-	/** A sound file itself, which its document names (see soundDocument): read back by name. */
+	/** A file read from its bytes, itself: its document names it, for the viewer to read back. */
 	file?: File;
 }
 
-/** `lyrics`: a sound file's `.lrc` beside it, which its document holds over its own. */
-export async function readFile(file: File, lyrics?: string): Promise<ReadFile> {
+/** `companion`: the text of the file beside it that joins its document (FileType.companion). */
+export async function readFile(
+	file: File,
+	companion?: string
+): Promise<ReadFile> {
 	const bytes = new Uint8Array(await file.arrayBuffer());
-	// A sound file reads as a small document naming it, with what its tags say: a 150 MB FLAC
-	// never passes through the text. The page reads the sound back from `file` by that name.
-	if (isSoundName(file.name))
+	const type = fileTypeOf(file.name);
+	if (type?.document) {
+		let doc = type.document(file.name, bytes);
+		if (companion && type.companion) doc = type.companion.join(doc, companion);
 		return {
 			name: file.name,
 			bytes: new Uint8Array(0),
 			file,
 			decoded: {
-				text: `${JSON.stringify(soundDocument(file.name, bytes, lyrics), null, '\t')}\n`,
+				text: `${JSON.stringify(doc, null, '\t')}\n`,
 				encoding: 'utf-8',
 				by: 'utf-8'
 			}
 		};
+	}
 	return { name: file.name, bytes, decoded: decodeBytes(bytes) };
 }
 

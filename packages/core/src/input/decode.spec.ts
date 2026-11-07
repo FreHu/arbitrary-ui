@@ -1,7 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import { audioOf } from '../infer/audio';
 import { parseResponse } from '../infer/wire';
 import { decodeBytes, readAs, readFile, readFiles, sampleLine } from './decode';
+import { install, uninstall } from '../plugins';
+import { musicCore } from '../infer/music';
+
+// Songs and lyrics among the files: music's file types.
+install(musicCore);
+afterAll(() => uninstall('music'));
 
 /** Text as a single-byte encoding writes it, from that encoding's own decoding table. */
 function encode(text: string, encoding: string): Uint8Array {

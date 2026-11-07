@@ -5,6 +5,7 @@ import {
 	notesOf,
 	peaksOf,
 	soundColumn,
+	SOUND_EXTENSIONS,
 	type Notes,
 	type Peaks,
 	type Sound
@@ -14,6 +15,7 @@ import type { Formatted, FormatOptions } from './values';
 import { formatCount } from './intl';
 import { parseLrc, type Lyrics } from './lrc';
 import { HTTP_URL } from './guards';
+import { soundDocument } from './sound-tags';
 
 /** `kind: 'audio'`: the sound to play; `text` is its caption. */
 export type AudioFormatted = Formatted & { kind: 'audio'; data: Sound };
@@ -123,6 +125,23 @@ export const musicCore = {
 					: undefined;
 			}
 		}
+	],
+	files: [
+		{
+			extensions: SOUND_EXTENSIONS,
+			mime: 'audio/*',
+			document: (name, bytes) => soundDocument(name, bytes),
+			// The song's lyrics, over any in its tags.
+			companion: {
+				extension: '.lrc',
+				join: (doc, lyrics) => ({ ...doc, lyrics })
+			},
+			// Songs opened together: a playlist, in the order their names give (`01 Intro`, `02 …`).
+			together: { view: 'playlist' }
+		},
+		// Lyrics: shown as such by their own detection (see `lyrics`). Only by name: `[12:34:56]
+		// started` opens many a log line, and reads as LRC.
+		{ extensions: ['.lrc'], mime: 'text/plain' }
 	],
 	views: [
 		// The notes drawn and playable, the data itself below.

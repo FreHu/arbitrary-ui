@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import {
 	catalogLanguage,
 	isDataFile,
@@ -6,6 +6,12 @@ import {
 	localSchemaPath,
 	sidecarNames
 } from './sidecar';
+import { install, uninstall } from '../plugins';
+import { musicCore } from '../infer/music';
+
+// Songs and lyrics among the files: music's file types.
+install(musicCore);
+afterAll(() => uninstall('music'));
 
 describe('files beside the data', () => {
 	it('are named after it', () => {

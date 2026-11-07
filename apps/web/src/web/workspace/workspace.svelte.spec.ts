@@ -5,6 +5,8 @@ import { listDataFiles, readSidecars, readText, writeSidecar } from './folder';
 import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 import { deleteEntry, findEntry, listEntries, putEntry } from './store';
 import { Workspace } from './workspace.svelte';
+// The plugins the app ships: songs and lyrics among the files.
+import '@arbitrary-ui/viewer/install-shipped';
 
 let root: FileSystemDirectoryHandle;
 

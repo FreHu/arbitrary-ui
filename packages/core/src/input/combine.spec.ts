@@ -1,8 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import { parseJson } from '../infer/json';
 import { columnKey, detectShape, joinNotes, shapeFor } from '../infer/shape';
 import { parseResponse } from '../infer/wire';
 import { combineFiles, fileKeys } from './combine';
+import { install, uninstall } from '../plugins';
+import { musicCore } from '../infer/music';
+
+// Songs and lyrics among the files: music's file types.
+install(musicCore);
+afterAll(() => uninstall('music'));
 
 describe('fileKeys', () => {
 	// The part of the name that differs; whole names when stripping would collide or empty one.

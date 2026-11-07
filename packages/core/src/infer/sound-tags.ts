@@ -393,12 +393,9 @@ const ORDER: Exclude<Field, 'lyrics'>[] = [
  */
 export function soundDocument(
 	name: string,
-	bytes: Uint8Array,
-	/** From a `.lrc` beside it, over what the file holds. */
-	lyricsBeside?: string
+	bytes: Uint8Array
 ): Record<string, unknown> {
-	const { cover, tags, lyrics: inFile, ...fields } = soundTags(bytes);
-	const lyrics = lyricsBeside ?? inFile;
+	const { cover, tags, lyrics, ...fields } = soundTags(bytes);
 	const doc: Record<string, unknown> = { sound: name };
 	for (const f of ORDER) if (fields[f] !== undefined) doc[f] = fields[f];
 	if (cover) doc.cover = cover;

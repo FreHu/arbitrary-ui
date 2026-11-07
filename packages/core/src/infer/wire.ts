@@ -6,7 +6,7 @@ import { parseLog, pinoLevels, type LogFormat } from './logs';
 import { parseYaml, yamlComments } from './yaml';
 import type { Hints } from './hints';
 import { isMarkdownName, parseMarkdown } from './markdown';
-import { isLrcName } from './lrc';
+import { fileTypeOf } from '../plugins';
 
 /** Guards some APIs put before JSON so a <script> tag can't run it: Google's `)]}'`, `for(;;);`, `while(1);`. */
 const GUARD =
@@ -43,9 +43,9 @@ const JSON_START = /^\s*[[{]/;
 export function parseResponse(text: string, name?: string): Parsed {
 	if (name && isMarkdownName(name))
 		return { value: parseMarkdown(text), markdown: true };
-	// Lyrics, shown as such by the value's own detection. Only by name: `[12:34:56] started` opens
-	// many a log line, and reads as LRC.
-	if (name && isLrcName(name)) return { value: text };
+	// A plugin's text file: its text, for the plugin's own value kinds to recognise.
+	const type = name ? fileTypeOf(name) : undefined;
+	if (type && !type.document) return { value: text };
 	try {
 		return parseFramed(text);
 	} catch (e) {

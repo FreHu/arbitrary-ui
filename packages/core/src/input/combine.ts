@@ -6,8 +6,7 @@ import { t } from '../i18n/language.svelte';
 import { isLogName } from '../infer/logs';
 import { parseResponse } from '../infer/wire';
 import { isMarkdownName } from '../infer/markdown';
-import { isLrcName } from '../infer/lrc';
-import { isSoundName } from '../infer/audio';
+import { fileTypeOf } from '../plugins';
 import { dataStem as stem } from './sidecar';
 
 export interface InputFile {
@@ -86,10 +85,16 @@ function uniqueStems(stems: string[]): string[] {
 const indent = (text: string, by: string) =>
 	text.trim().replace(/\n/g, `\n${by}`);
 
+/** A plugin's text file (lyrics): read as its text, for the plugin's value kinds to recognise. */
+function isTextType(name: string) {
+	const type = fileTypeOf(name);
+	return !!type && !type.document;
+}
+
 /** `converted`: not JSON, so written into a combined document as JSON rather than as is. */
 function parseFile(f: InputFile): { value: unknown; converted?: boolean } {
 	if (isMarkdownName(f.name)) throw new Error(t('wire.markdownAlone'));
-	if (isLrcName(f.name)) return { value: f.text, converted: true };
+	if (isTextType(f.name)) return { value: f.text, converted: true };
 	if (isYamlName(f.name)) return { value: parseYaml(f.text), converted: true };
 	if (isDelimitedName(f.name))
 		return { value: parseDelimited(f.text).rows, converted: true };
@@ -117,10 +122,10 @@ export function combineFiles(files: InputFile[]): Combined {
 				};
 	}
 	// A lone log too: the page reads it, and says so if it can't.
-	// A lone markdown or lyrics file too: the page reads it by its name.
+	// A lone markdown file or plugin text file too: the page reads it by its name.
 	if (
 		files.length === 1
-		&& (isMarkdownName(files[0].name) || isLrcName(files[0].name))
+		&& (isMarkdownName(files[0].name) || isTextType(files[0].name))
 	)
 		return { text: files[0].text, skipped: [], sources: [{ index: 0 }] };
 	if (files.length === 1 && isLogName(files[0].name))
@@ -135,31 +140,31 @@ export function combineFiles(files: InputFile[]): Combined {
 			skipped.push({ name: f.name, error: (e as Error).message });
 		}
 	}
-	// `song.lrc` with `song.mp3`: the song's lyrics, over any in its tags.
-	for (const lrc of ok.filter((f) => isLrcName(f.name))) {
-		const song = ok.find(
-			(f) =>
-				isSoundName(f.name)
-				&& stem(f.name) === stem(lrc.name)
-				&& isPlainObject(f.value)
-		);
-		if (!song) continue;
-		song.value = { ...(song.value as object), lyrics: lrc.text };
-		song.text = `${stringify(song.value, '\t')}\n`;
-		ok.splice(ok.indexOf(lrc), 1);
+	// A file's companion beside it (`song.lrc` with `song.mp3`) joins its document.
+	for (const main of [...ok]) {
+		const companion = fileTypeOf(main.name)?.companion;
+		if (!companion || !isPlainObject(main.value)) continue;
+		const name = `${stem(main.name)}${companion.extension}`.toLowerCase();
+		const beside = ok.find((f) => f.name.toLowerCase() === name);
+		if (!beside) continue;
+		main.value = companion.join(main.value, beside.text);
+		main.text = `${stringify(main.value, '\t')}\n`;
+		ok.splice(ok.indexOf(beside), 1);
 	}
 	if (ok.length === 0) return { text: '', skipped, sources: [] };
 	if (ok.length === 1)
 		return { text: ok[0].text, skipped, sources: [{ index: ok[0].index }] };
 
-	// Songs: a playlist, in the order their names give (`01 Intro`, `02 …`, `10 …`).
-	if (ok.every((f) => isSoundName(f.name))) {
+	// All of one plugin's type, opened together: a list, in the order their names give
+	// (`01 Intro`, `02 …`, `10 …`), as the type says.
+	const type = fileTypeOf(ok[0].name);
+	if (type?.together && ok.every((f) => fileTypeOf(f.name) === type)) {
 		ok.sort((a, b) =>
 			a.name.localeCompare(b.name, undefined, { numeric: true })
 		);
 		return {
 			text: `[\n${ok.map((f) => `\t${indent(f.text, '\t')}`).join(',\n')}\n]\n`,
-			hints: `${JSON.stringify({ $: { view: 'playlist' } }, null, '\t')}\n`,
+			hints: `${JSON.stringify({ $: type.together }, null, '\t')}\n`,
 			skipped,
 			sources: ok.map((f, i) => ({ index: f.index, key: String(i) }))
 		};

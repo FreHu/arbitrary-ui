@@ -17,8 +17,23 @@ export interface Sound {
 }
 
 const DATA_AUDIO = base64DataUri('audio');
-// WebM too: a download of a video's sound (Opus in WebM) plays in <audio>, its picture unused.
-const AUDIO_EXT = /\.(mp3|ogg|oga|opus|wav|m4a|aac|flac|weba|webm)(?:\?.*)?$/i;
+/** WebM too: a download of a video's sound (Opus in WebM) plays in <audio>, its picture unused. */
+export const SOUND_EXTENSIONS = [
+	'.mp3',
+	'.wav',
+	'.ogg',
+	'.oga',
+	'.opus',
+	'.flac',
+	'.aac',
+	'.m4a',
+	'.weba',
+	'.webm'
+];
+const AUDIO_EXT = new RegExp(
+	`\\.(${SOUND_EXTENSIONS.map((e) => e.slice(1)).join('|')})(?:\\?.*)?$`,
+	'i'
+);
 /** Words in a key that make its link sound: `audio`, `voiceUrl`, `recording`… */
 const AUDIO_KEY = new Set([
 	'audio',

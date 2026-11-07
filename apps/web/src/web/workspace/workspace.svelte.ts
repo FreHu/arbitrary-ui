@@ -7,7 +7,7 @@ import {
 } from '@arbitrary-ui/core/i18n/index';
 import { catalogFromYaml } from '@arbitrary-ui/core/i18n/source';
 import { isYamlName } from '@arbitrary-ui/core/infer/yaml';
-import { isSoundName } from '@arbitrary-ui/core/infer/audio';
+import { acceptedFiles, fileTypeOf } from '@arbitrary-ui/core/plugins';
 import {
 	readAs,
 	readFile,
@@ -107,6 +107,23 @@ async function writable(h: FileSystemHandle) {
 	} catch {
 		return false;
 	}
+}
+
+/** What the file picker offers: the app's own kinds of data, and what installed plugins open. */
+function pickerAccept(): Record<string, string[]> {
+	const accept: Record<string, string[]> = {
+		'application/json': ['.json', '.jsonc'],
+		'application/yaml': ['.yaml', '.yml'],
+		'text/csv': ['.csv'],
+		'text/tab-separated-values': ['.tsv'],
+		'text/plain': ['.log'],
+		'text/markdown': ['.md', '.markdown'],
+		'application/x-ndjson': ['.jsonl', '.ndjson'],
+		'text/css': ['.css']
+	};
+	for (const [mime, extensions] of Object.entries(acceptedFiles()))
+		(accept[mime] ??= []).push(...extensions);
+	return accept;
 }
 
 /** File System Access exists in Chromium browsers only. */
@@ -340,28 +357,7 @@ export class Workspace {
 				types: [
 					{
 						description: t('files.pickerData'),
-						accept: {
-							'application/json': ['.json', '.jsonc'],
-							'application/yaml': ['.yaml', '.yml'],
-							'text/csv': ['.csv'],
-							'text/tab-separated-values': ['.tsv'],
-							'text/plain': ['.log', '.lrc'],
-							'text/markdown': ['.md', '.markdown'],
-							'application/x-ndjson': ['.jsonl', '.ndjson'],
-							'text/css': ['.css'],
-							'audio/*': [
-								'.mp3',
-								'.wav',
-								'.ogg',
-								'.oga',
-								'.opus',
-								'.flac',
-								'.aac',
-								'.m4a',
-								'.weba',
-								'.webm'
-							]
-						}
+						accept: pickerAccept()
 					}
 				]
 			});
@@ -469,15 +465,16 @@ export class Workspace {
 		const f = o.files?.find((x) => x.path === at.path);
 		if (!f) return undefined;
 		const file = await f.handle.getFile();
-		// A song's `.lrc` beside it.
-		const lyrics = isSoundName(f.name)
+		// The file beside it that joins its document (a song's `.lrc`).
+		const companion = fileTypeOf(f.name)?.companion;
+		const beside = companion
 			? await (
-					await fileAt(f.dir, `${dataStem(f.name)}.lrc`)
+					await fileAt(f.dir, `${dataStem(f.name)}${companion.extension}`)
 				)
 					?.getFile()
 					.then((l) => l.text())
 			: undefined;
-		const read = await readFile(file, lyrics);
+		const read = await readFile(file, beside);
 		const text = read.decoded.text;
 		const disk = {
 			text,
@@ -534,8 +531,13 @@ export class Workspace {
 		| undefined
 	> {
 		const open = this.#open;
-		// A sound file shows as the sound's text; writing that back would replace the sound.
-		if (!open || text === open.disk.text || isSoundName(open.data.name)) return;
+		// A file read from its bytes shows as a document about it; writing that back would replace it.
+		if (
+			!open
+			|| text === open.disk.text
+			|| fileTypeOf(open.data.name)?.document
+		)
+			return;
 		if (!(await writable(open.data))) return 'refused';
 		const was = open.disk.file?.decoded ?? { encoding: 'utf-8', by: 'utf-8' };
 		const encoded = encodeAs(text, was);

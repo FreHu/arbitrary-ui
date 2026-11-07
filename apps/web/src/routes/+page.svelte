@@ -48,7 +48,7 @@
 	} from '@arbitrary-ui/core/input/sidecar';
 	import { schemaHintsOf } from '@arbitrary-ui/core/infer/schema';
 	import { parseResponse } from '@arbitrary-ui/core/infer/wire';
-	import { isSoundName } from '@arbitrary-ui/core/infer/audio';
+	import { acceptedFiles, fileTypeOf } from '@arbitrary-ui/core/plugins';
 	import { pathAt, type TextFormat } from '@arbitrary-ui/core/infer/locate';
 	import { altClickedValue, formatOf } from '@arbitrary-ui/viewer/source';
 	import type { Reveal } from '@arbitrary-ui/viewer/render/context';
@@ -243,10 +243,10 @@
 
 	/** The open file's data as on disk, to tell whether the editor holds unsaved edits. */
 	let diskText = $state<string>();
-	// A sound file's text is the sound, not something to save back (see readFile).
+	// A file read from its bytes shows as a document about it, not something to save back (see readFile).
 	const dirty = $derived(
 		!!ws.current
-			&& !isSoundName(ws.current.path ?? '')
+			&& !fileTypeOf(ws.current.path ?? '')?.document
 			&& diskText !== undefined
 			&& text !== diskText
 	);
@@ -935,7 +935,10 @@
 		<input
 			bind:this={fileInput}
 			type="file"
-			accept=".json,.jsonc,.yaml,.yml,.csv,.tsv,.log,.jsonl,.ndjson,.md,.markdown,.lrc,application/json,application/yaml,text/csv,text/tab-separated-values,application/x-ndjson,text/markdown"
+			accept={[
+				'.json,.jsonc,.yaml,.yml,.csv,.tsv,.log,.jsonl,.ndjson,.md,.markdown,application/json,application/yaml,text/csv,text/tab-separated-values,application/x-ndjson,text/markdown',
+				...Object.values(acceptedFiles()).flat()
+			].join(',')}
 			multiple
 			class="hidden"
 			onchange={(e) => {
