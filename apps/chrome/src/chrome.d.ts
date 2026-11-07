@@ -12,6 +12,7 @@ declare namespace chrome {
 	}
 	namespace runtime {
 		interface Port {
+			name: string;
 			postMessage(msg: unknown): void;
 			disconnect(): void;
 			onMessage: Event<(msg: unknown) => void>;
@@ -21,6 +22,8 @@ declare namespace chrome {
 	const runtime: {
 		/** Read in onDisconnect, or Chrome logs it as unchecked. */
 		lastError?: { message?: string };
+		sendMessage<T = unknown>(msg: unknown): Promise<T>;
+		onConnect: Event<(port: runtime.Port) => void>;
 	};
 	const storage: {
 		session: {

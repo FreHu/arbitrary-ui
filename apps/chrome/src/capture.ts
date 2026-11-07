@@ -70,6 +70,28 @@ export function withMissed(list: Missed[], r: Omit<Missed, 'count'>): Missed[] {
 	return [...list.filter((m) => m !== same), missed].slice(-KEEP);
 }
 
+/**
+ * The list a side panel holds, with a capture relay.js sent: a repeat replaces its entry by id.
+ * Trimmed as relay.js trims its own, so the two hold the same captures and ids.
+ */
+export function withRelayed(list: Capture[], capture: Capture): Capture[] {
+	const kept = [...list.filter((c) => c.id !== capture.id), capture].slice(
+		-KEEP
+	);
+	let stored = kept.reduce((n, c) => n + c.text.length, 0);
+	while (stored > MAX_STORED) stored -= kept.shift()!.text.length;
+	return kept;
+}
+
+/**
+ * What hook.js (in the page's world) and relay.js (the extension's) say to each other with
+ * window.postMessage. Both are plain scripts, checked against these by their JSDoc.
+ */
+export type PageMessage =
+	| ({ arbitraryUi: 'capture' } & Omit<Capture, 'id' | 'count'>)
+	| ({ arbitraryUi: 'missed' } & Omit<Missed, 'count'>)
+	| { arbitraryUi: 'watch'; on: boolean };
+
 /** The name of the port a side panel opens to a tab's relay.js to watch it. */
 export const WATCH_PORT = 'arbitrary-ui-watch';
 

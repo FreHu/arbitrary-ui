@@ -7,6 +7,7 @@
 		urlParts,
 		WATCH_PORT,
 		watchKey,
+		withRelayed,
 		type Capture,
 		type Missed,
 		type RelayMessage
@@ -54,10 +55,7 @@
 				missed = m.missed;
 			} else if (m.type === 'capture')
 				// A repeat comes back with the same id and a higher count, as the newest entry.
-				captures = [
-					...captures.filter((c) => c.id !== m.capture.id),
-					m.capture
-				];
+				captures = withRelayed(captures, m.capture);
 			else
 				missed = [
 					...missed.filter(

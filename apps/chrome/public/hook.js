@@ -1,53 +1,75 @@
 // Runs in the page's own JavaScript context before its scripts, so it sees every fetch and XHR.
 // While a side panel watches the tab, hands JSON response bodies to relay.js; otherwise only what
 // was loaded, without reading the body again. The page still gets its responses untouched.
+// Its messages are PageMessage in src/capture.ts; `npm run check` holds this file to it.
 (() => {
 	const MAX_BYTES = 20 * 1024 * 1024;
 	/** relay.js answers at once; without it (the extension reloaded) nothing would ever read them. */
 	const UNANSWERED_MS = 3000;
+	/** @param {string | null | undefined} type */
 	const isJson = (type) => /\bjson\b|\+json/i.test(type ?? '');
 
-	// Unknown until relay.js says: bodies are read meanwhile, as a panel may be waiting for them.
+	/**
+	 * Unknown until relay.js says: bodies are read meanwhile, as a panel may be waiting for them.
+	 * @type {boolean | undefined}
+	 */
 	let watching;
 	window.addEventListener('message', (e) => {
-		if (e.source === window && e.data?.arbitraryUi === 'watch')
-			watching = !!e.data.on;
+		/** @type {import('../src/capture').PageMessage | undefined} */
+		const data = e.data;
+		if (e.source === window && data?.arbitraryUi === 'watch')
+			watching = !!data.on;
 	});
 	setTimeout(() => (watching ??= false), UNANSWERED_MS);
 	const reading = () => watching !== false;
 
+	/** @param {import('../src/capture').PageMessage} msg */
+	const postToRelay = (msg) => window.postMessage(msg, location.origin);
+
+	/**
+	 * @param {string} method
+	 * @param {string | URL} url
+	 * @param {number} status
+	 * @param {string | undefined} text
+	 */
 	function post(method, url, status, text) {
 		if (!text || text.length > MAX_BYTES) return;
-		window.postMessage(
-			{
-				arbitraryUi: 'capture',
-				method: String(method).toUpperCase(),
-				url: String(url),
-				status,
-				text,
-				at: Date.now()
-			},
-			location.origin
-		);
+		postToRelay({
+			arbitraryUi: 'capture',
+			method: String(method).toUpperCase(),
+			url: String(url),
+			status,
+			text,
+			at: Date.now()
+		});
 	}
 
+	/**
+	 * @param {string} method
+	 * @param {string | URL} url
+	 * @param {number} status
+	 * @param {number | undefined} size
+	 */
 	function postMissed(method, url, status, size) {
-		window.postMessage(
-			{
-				arbitraryUi: 'missed',
-				method: String(method).toUpperCase(),
-				url: String(url),
-				status,
-				size: size || undefined,
-				at: Date.now()
-			},
-			location.origin
-		);
+		postToRelay({
+			arbitraryUi: 'missed',
+			method: String(method).toUpperCase(),
+			url: String(url),
+			status,
+			size: size || undefined,
+			at: Date.now()
+		});
 	}
 
 	const fetch = window.fetch;
+	/**
+	 * @this {unknown}
+	 * @param {RequestInfo | URL} input
+	 * @param {RequestInit} [init]
+	 */
 	window.fetch = async function (input, init) {
-		const res = await fetch.apply(this, arguments);
+		/** @type {Response} */
+		const res = await Reflect.apply(fetch, this, arguments);
 		try {
 			if (isJson(res.headers.get('content-type'))) {
 				const method =
@@ -74,6 +96,11 @@
 	};
 
 	const open = XMLHttpRequest.prototype.open;
+	/**
+	 * @this {XMLHttpRequest}
+	 * @param {string} method
+	 * @param {string | URL} url
+	 */
 	XMLHttpRequest.prototype.open = function (method, url) {
 		this.addEventListener('load', () => {
 			try {
@@ -99,6 +126,6 @@
 				// Never break the page over a capture.
 			}
 		});
-		return open.apply(this, arguments);
+		return Reflect.apply(open, this, arguments);
 	};
 })();

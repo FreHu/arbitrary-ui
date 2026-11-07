@@ -10,6 +10,7 @@ import {
 	WATCH_PORT,
 	withCapture,
 	withMissed,
+	withRelayed,
 	type Capture,
 	type Missed,
 	type RelayMessage
@@ -77,17 +78,27 @@ function relayed(messages: object[]) {
 			origin: 'https://example.com'
 		}
 	);
+	const connect = () => {
+		const got: RelayMessage[] = [];
+		onConnect({
+			name: WATCH_PORT,
+			postMessage: (m: RelayMessage) => got.push(m),
+			onDisconnect: { addListener: () => {} }
+		});
+		return got;
+	};
+	// A panel watching all along: what it holds from the stream.
+	const live = connect();
 	for (const data of messages) onMessage({ source: win, data });
-	const got: RelayMessage[] = [];
-	onConnect({
-		name: WATCH_PORT,
-		postMessage: (m: RelayMessage) => got.push(m),
-		onDisconnect: { addListener: () => {} }
-	});
+	// A panel opening now: what relay.js holds.
+	const got = connect();
 	const hello = got[0] as Extract<RelayMessage, { type: 'hello' }>;
+	const captures = (ms: RelayMessage[]) =>
+		ms.flatMap((m) => (m.type === 'capture' ? [m.capture] : []));
 	return {
 		missed: hello.missed,
-		captures: got.flatMap((m) => (m.type === 'capture' ? [m.capture] : []))
+		captures: captures(got),
+		panel: captures(live).reduce<Capture[]>(withRelayed, [])
 	};
 }
 
@@ -173,6 +184,22 @@ describe('relay.js', () => {
 		expect(
 			relayed(responses.map((r) => ({ arbitraryUi: 'capture', ...r }))).captures
 		).toEqual(expected);
+	});
+
+	it('streams to an open panel the list it would send a panel opening now', () => {
+		// Repeats, one-offs and large changing bodies: entries drop by count and by size.
+		const big = 'x'.repeat(4 * 1024 * 1024);
+		const responses = Array.from({ length: 3 * KEEP }, (_, i) => ({
+			arbitraryUi: 'capture',
+			method: 'GET',
+			url: `https://example.com/${i % 3 ? `poll/${i % 5}` : `once/${i}`}`,
+			status: 200,
+			text: i % 7 ? `{"n":${i % 5}}` : `"${big}${i}"`,
+			at: i
+		}));
+		const { captures, panel } = relayed(responses);
+		expect(captures.length).toBeGreaterThan(0);
+		expect(panel).toEqual(captures);
 	});
 
 	it('lists what it missed as withMissed does', () => {

@@ -3,5 +3,6 @@
 	"compilerOptions": {
 		"types": ["node", "vite/client", "unplugin-icons/types/svelte5"]
 	},
-	"include": ["src", "vite.config.ts"]
+	// The page scripts too, so their messages are checked against src/capture.ts.
+	"include": ["src", "public/hook.js", "public/relay.js", "vite.config.ts"]
 }
