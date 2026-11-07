@@ -89,8 +89,8 @@ Press F5 in this repo ("VS Code extension"): a VS Code window opens with it load
 To install it in your own VS Code, build a VSIX and install that:
 
 ```sh
-npm run package:vscode             # builds, then writes apps/vscode/build/arbitrary-ui-vscode-<version>.vsix
-code --install-extension apps/vscode/build/arbitrary-ui-vscode-0.0.1.vsix
+npm run package:vscode             # builds, then writes apps/vscode/vsix/arbitrary-ui-vscode-<version>.vsix
+code --install-extension apps/vscode/vsix/arbitrary-ui-vscode-<version>.vsix
 ```
 
 `apps/vscode/.vscodeignore` decides what the VSIX holds: the build, the manifest, the extension's own README and changelog, and its icon. The workspace packages are bundled into the build, so it packs no `node_modules` (`--no-dependencies`).

@@ -127,7 +127,7 @@
 		"build": "vite build && vite build -c vite.host.config.ts",
 		"dev": "vite build -c vite.host.config.ts && vite build --watch",
 		"vscode:prepublish": "npm run build",
-		"package": "vsce package --no-dependencies --out build/"
+		"package": "node -e \"require('node:fs').mkdirSync('vsix', { recursive: true })\" && vsce package --no-dependencies --out vsix/"
 	},
 	"devDependencies": {
 		"@arbitrary-ui/core": "*",

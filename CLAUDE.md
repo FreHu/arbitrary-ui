@@ -21,7 +21,7 @@ npm run lint                       # prettier, then ESLint with type-aware rules
 npm run format                     # prettier --write over everything, the examples included
 npm run build:extension            # apps/chrome/build/extension, loadable unpacked
 npm run build:vscode               # apps/vscode/build; F5 ("VS Code extension") opens the examples with it loaded
-npm run package:vscode             # the same, packed as apps/vscode/build/*.vsix for `code --install-extension`
+npm run package:vscode             # the same, packed as apps/vscode/vsix/*.vsix for `code --install-extension`
 npm run build:cli                  # apps/cli/build/cli.mjs: `export <file>` writes the page Export saves; pack:cli makes the tarball
 npm run examples                   # rewrite generated examples, incl. the gitignored huge one
 npm run i18n                       # write the UI catalogs' JSON from their YAML
