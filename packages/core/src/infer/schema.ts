@@ -251,8 +251,10 @@ function fieldHint(s: Record<string, unknown>): Hint {
 	if (typeof s.title === 'string' && s.title.trim()) h.label = s.title.trim();
 	if (typeof s.description === 'string' && s.description.trim())
 		h.description = s.description.trim();
-	const format = FORMATS[String(s.format)];
+	const format = FORMATS[String(s.format)] ?? mediaFormat(s.contentMediaType);
 	if (format) h.format = format;
+	const decimals = decimalsOf(s);
+	if (decimals !== undefined) h.decimals = decimals;
 	// A short list of allowed words reads as chips; named ones show their names.
 	const names = enumNames(s);
 	if (names) {
@@ -269,8 +271,32 @@ const FORMATS: Record<string, Hint['format']> = {
 	'idn-email': 'email',
 	uri: 'url',
 	iri: 'url',
-	url: 'url'
+	url: 'url',
+	duration: 'duration'
 };
+
+/** What a string's `contentMediaType` says it holds: an image (base64 or a data URI), markdown. */
+function mediaFormat(type: unknown): Hint['format'] {
+	if (typeof type !== 'string') return undefined;
+	const t = type.toLowerCase().split(';')[0].trim();
+	if (t.startsWith('image/')) return 'image';
+	if (t === 'text/markdown') return 'markdown';
+	return undefined;
+}
+
+/**
+ * Fraction digits a number's schema fixes: none for an integer, as many as `multipleOf` has
+ * (0.01 → 2, 0.25 → 2, 5 → 0). Undefined when it fixes none.
+ */
+function decimalsOf(s: Record<string, unknown>): number | undefined {
+	const m = s.multipleOf;
+	if (typeof m === 'number' && Number.isFinite(m) && m > 0) {
+		const [, fraction = ''] = String(m).split('.');
+		// 1e-7 and smaller write as exponents: no step that fine is about display.
+		return /e/i.test(String(m)) ? undefined : fraction.length;
+	}
+	return s.type === 'integer' ? 0 : undefined;
+}
 
 /**
  * The value → name map of an enum, empty when its values have no names, undefined when it isn't

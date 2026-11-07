@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { resolveHint } from './hints';
+import { formatValue } from './values';
 import { schemaFiles, schemaHints, schemaHintsOf } from './schema';
 
 describe('references to other files', () => {
@@ -115,6 +116,48 @@ describe('schemaHintsOf', () => {
 		expect(schemaHintsOf(undefined)).toBeUndefined();
 		expect(schemaHintsOf('  \n')).toBeUndefined();
 		expect(schemaHintsOf('{"properties": ')).toBeUndefined();
+	});
+});
+
+describe('what a schema fixes about a value', () => {
+	const of = (field: Record<string, unknown>) =>
+		schemaHints({ properties: { f: field } })['$.f'];
+
+	it('decimals: none for an integer, as many as multipleOf has', () => {
+		expect(of({ type: 'integer' })).toEqual({ decimals: 0 });
+		expect(of({ type: 'number', multipleOf: 0.01 })).toEqual({ decimals: 2 });
+		expect(of({ type: 'number', multipleOf: 0.25 })).toEqual({ decimals: 2 });
+		expect(of({ type: 'integer', multipleOf: 5 })).toEqual({ decimals: 0 });
+		expect(of({ type: 'number', multipleOf: 1e-9 })).toBeUndefined();
+		expect(of({ type: 'number' })).toBeUndefined();
+	});
+
+	it('an ISO duration, an image or markdown in a string', () => {
+		expect(of({ type: 'string', format: 'duration' })).toEqual({
+			format: 'duration'
+		});
+		expect(
+			of({
+				type: 'string',
+				contentEncoding: 'base64',
+				contentMediaType: 'image/png'
+			})
+		).toEqual({ format: 'image' });
+		expect(
+			of({ type: 'string', contentMediaType: 'text/markdown; charset=utf-8' })
+		).toEqual({ format: 'markdown' });
+		expect(
+			of({ type: 'string', contentMediaType: 'application/pdf' })
+		).toBeUndefined();
+	});
+
+	it('an integer stays what its values are: an epoch time still reads as a date', () => {
+		const hint = of({ type: 'integer' });
+		const parent = { createdAt: 1700000000 };
+		expect(formatValue('createdAt', 1700000000, parent, {}, hint).kind).toBe(
+			'date'
+		);
+		expect(formatValue('items', 3.0, { items: 3 }, {}, hint).text).toBe('3');
 	});
 });
 
