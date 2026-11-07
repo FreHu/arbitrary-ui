@@ -83,6 +83,10 @@ const catalogsFor = (locale: string, extra: Record<string, Catalog>) =>
 		.flatMap((l) => [extra[l], BUNDLED[l]])
 		.filter((c): c is Catalog => !!c);
 
+/** The first catalog in the chain that has the message wins; none has it, the key itself. */
+const messageFrom = (catalogs: Catalog[], key: MessageKey): string =>
+	catalogs.find((c) => c[key] !== undefined)?.[key] ?? key;
+
 /** Every message as `locale` reads it, in one catalog: for a page that carries one language only. */
 export function resolvedCatalog(
 	locale: string,
@@ -92,7 +96,7 @@ export function resolvedCatalog(
 	return Object.fromEntries(
 		(Object.keys(BUNDLED[SOURCE]) as MessageKey[]).map((key) => [
 			key,
-			catalogs.find((c) => c[key] !== undefined)?.[key] ?? key
+			messageFrom(catalogs, key)
 		])
 	);
 }
@@ -110,7 +114,7 @@ export function translator(
 	) => {
 		let f = formats.get(key);
 		if (f === undefined) {
-			const text = catalogs.find((c) => c[key] !== undefined)?.[key] ?? key;
+			const text = messageFrom(catalogs, key);
 			try {
 				f = new IntlMessageFormat(text, locale);
 			} catch {
@@ -124,7 +128,7 @@ export function translator(
 			return String(f.format(values));
 		} catch {
 			// An argument missing: the message as written, rather than taking down what shows it.
-			return catalogs.find((c) => c[key] !== undefined)?.[key] ?? key;
+			return messageFrom(catalogs, key);
 		}
 	};
 	return translate;
