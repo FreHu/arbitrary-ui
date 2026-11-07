@@ -149,6 +149,12 @@ export async function withVSCode(
 		}, WINDOW)
 	);
 	await page.locator('.monaco-workbench').waitFor();
+	// The preview's errors and CSP refusals, printed when a test fails.
+	const errors: string[] = [];
+	page.on('console', (m) => {
+		if (m.type() === 'error') errors.push(m.text());
+	});
+	page.on('pageerror', (e) => errors.push(e.message));
 
 	const started = performance.now();
 	const step = async (label: string) => {
@@ -185,6 +191,8 @@ export async function withVSCode(
 		await body({ page, folder, userDataDir, step, replaceText });
 	} catch (err) {
 		failed = true;
+		if (errors.length)
+			console.log(`[${name}] console errors:\n${errors.join('\n')}`);
 		await page
 			.screenshot({ path: join(outDir, `${name}.failed.png`) })
 			.catch(() => {});

@@ -549,7 +549,9 @@ function html(webview: vscode.Webview, assets: vscode.Uri): string {
 		`style-src ${webview.cspSource} 'unsafe-inline'`,
 		`font-src ${webview.cspSource} data:`,
 		`img-src ${webview.cspSource} data: blob:`,
-		'media-src data: blob:'
+		'media-src data: blob:',
+		// The viewer checks values against the schema in a worker it starts from a blob.
+		'worker-src blob:'
 	].join('; ');
 	return `<!doctype html>
 <html lang="en">

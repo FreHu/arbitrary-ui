@@ -67,6 +67,8 @@ window.addEventListener('message', (e: MessageEvent<ToWebview>) => {
 		show({
 			...settings(m.language, m.theme),
 			...sidecarHints(m),
+			schema: m.schema,
+			schemaFiles: m.schemaFiles,
 			text: m.text,
 			name: m.name,
 			css: m.css ?? ''

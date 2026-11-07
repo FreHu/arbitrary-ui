@@ -112,3 +112,37 @@ void test("a schema's $refs into other files in the workspace are followed", () 
 			await previewShows(preview(page), 'Amount due');
 		}
 	));
+
+void test('a value that breaks the schema is flagged, and hovering it says what the schema expects', () =>
+	withVSCode(
+		'schema-flags',
+		{
+			files: {
+				'orders.json':
+					'[{ "id": "two", "total": 3 }, { "id": 3, "total": 500 }]',
+				'orders.schema.json':
+					'{ "items": { "properties": { "id": { "type": "integer" }, "total": { "$ref": "money.json" } } } }',
+				'money.json': '{ "maximum": 100 }'
+			}
+		},
+		async ({ page, step }) => {
+			await step('open orders.json beside orders.schema.json, and its preview');
+			await openFile(page, 'orders.json');
+			await clickOpenPreview(page);
+
+			await step(
+				'"two" is no whole number; 500 is over money.json\'s maximum, reached by $ref'
+			);
+			const flagged = preview(page).locator('td.au-invalid');
+			await flagged.nth(1).waitFor();
+			assert.deepEqual(
+				await flagged.evaluateAll((cells) =>
+					cells.map((c) => c.getAttribute('title'))
+				),
+				[
+					'The schema expects a whole number here, not text',
+					'The schema expects at most 100'
+				]
+			);
+		}
+	));
