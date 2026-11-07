@@ -90,6 +90,10 @@ export default defineConfig(
 								'@arbitrary-ui/examples/*',
 								'@arbitrary-ui/web',
 								'@arbitrary-ui/chrome',
+								'arbitrary-ui-vscode',
+								'arbitrary-ui-vscode/*',
+								'**/viewer/src/**',
+								'**/examples/src/**',
 								'**/apps/**'
 							],
 							message: 'core depends on nothing above it.'
@@ -114,6 +118,9 @@ export default defineConfig(
 								'@arbitrary-ui/examples/*',
 								'@arbitrary-ui/web',
 								'@arbitrary-ui/chrome',
+								'arbitrary-ui-vscode',
+								'arbitrary-ui-vscode/*',
+								'**/examples/src/**',
 								'**/apps/**'
 							],
 							message: 'viewer depends on core alone (examples only in specs).'
