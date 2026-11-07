@@ -10,8 +10,23 @@ declare namespace chrome {
 		addListener(f: F): void;
 		removeListener(f: F): void;
 	}
+	namespace runtime {
+		interface Port {
+			postMessage(msg: unknown): void;
+			disconnect(): void;
+			onMessage: Event<(msg: unknown) => void>;
+			onDisconnect: Event<() => void>;
+		}
+	}
 	const runtime: {
-		onMessage: Event<(msg: unknown, sender: MessageSender) => void>;
+		/** Read in onDisconnect, or Chrome logs it as unchecked. */
+		lastError?: { message?: string };
+	};
+	const storage: {
+		session: {
+			set(items: Record<string, unknown>): Promise<void>;
+			remove(key: string): Promise<void>;
+		};
 	};
 	/** `getSelf` needs no permission. */
 	const management: {
@@ -24,7 +39,8 @@ declare namespace chrome {
 			currentWindow?: boolean;
 			lastFocusedWindow?: boolean;
 		}): Promise<Tab[]>;
-		sendMessage<T>(tabId: number, msg: unknown): Promise<T>;
+		connect(tabId: number, o: { name: string }): runtime.Port;
+		reload(tabId: number): Promise<void>;
 		onActivated: Event<(info: { tabId: number }) => void>;
 		onUpdated: Event<(tabId: number, change: { status?: string }) => void>;
 	};

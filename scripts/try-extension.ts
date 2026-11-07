@@ -1,14 +1,14 @@
 /**
  * Loads build/extension into Chromium, opens a fake site that fetches JSON two ways (fetch and
- * XHR), and checks each layer: the page still gets its data, the content script captured both
- * responses, the side panel renders the list, and "Open in app" hands it to the dev server.
+ * XHR), and checks each layer: the page still gets its data, a panel opened afterwards lists
+ * what it missed, "Reload to capture" captures every response from the first, the side panel
+ * renders the list, and "Open in app" hands it to the dev server.
  * Screenshot: .scratch/claude/extension-panel.png
  *
  * Run `npm run build:extension` first, then `node scripts/try-extension.ts`.
  */
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import type { CaptureList } from '../apps/chrome/src/capture.ts';
 import { activeTabId, launchExtension } from './lib/extension.ts';
 
 const root = join(import.meta.dirname, '..');
@@ -69,19 +69,35 @@ console.log('page:', await site.locator('#out').textContent());
 await site.waitForTimeout(600); // the repeat request
 
 const tabId = await activeTabId(worker);
-const { captures } = await worker.evaluate(
-	(id) => chrome.tabs.sendMessage<CaptureList>(id, { type: 'list' }),
-	tabId
-);
-console.log(
-	'captured:',
-	captures.map((c) => `${c.method} ${c.url}`).join(', ')
-);
 
+// No panel watched the page as it loaded: it lists what it missed, without the bodies.
 const panel = await ctx.newPage();
 await panel.setViewportSize({ width: 420, height: 800 });
 await panel.goto(`chrome-extension://${extId}/sidepanel.html?tab=${tabId}`);
+const missed = panel.getByText(/before this panel opened/);
+await missed.waitFor();
+await missed.click();
+console.log(
+	'missed:',
+	await missed.innerText(),
+	'|',
+	(await panel.locator('details:has(summary) li').allInnerTexts())
+		.map((t) => t.replace(/\s+/g, ' '))
+		.join(', ')
+);
+console.log(
+	'captured before reload:',
+	await panel.locator('[aria-label="Captured responses"] button').count()
+);
+
+// A reload with the panel watching: read from the page's first response.
+await panel.getByRole('button', { name: 'Reload to capture' }).click();
 await panel.waitForSelector('.au-root');
+await panel.waitForTimeout(800); // the repeat request
+console.log(
+	'missed after reload:',
+	await panel.getByText(/before this panel opened/).count()
+);
 console.log(
 	'panel list:',
 	(

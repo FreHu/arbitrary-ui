@@ -17,7 +17,14 @@ import { activeTabId, launchExtension } from './lib/extension.ts';
 const root = join(import.meta.dirname, '..');
 const file =
 	process.argv[2]
-	?? join(root, 'src', 'lib', 'examples', '01-tables', '25-wide-export.json');
+	?? join(
+		root,
+		'packages',
+		'examples',
+		'src',
+		'01-tables',
+		'25-wide-export.json'
+	);
 const panelWidth = Number(process.argv[3] ?? 900);
 const SITE = 'https://site.test';
 const body = readFileSync(file, 'utf8');
@@ -44,6 +51,8 @@ try {
 	const panel = await ctx.newPage();
 	await panel.setViewportSize({ width: panelWidth, height: 900 });
 	await panel.goto(`chrome-extension://${extId}/sidepanel.html?tab=${tabId}`);
+	// Opened after the page loaded: it missed the response until a reload.
+	await panel.getByRole('button', { name: 'Reload to capture' }).click();
 	await panel.waitForSelector('.au-root *');
 	await panel.waitForTimeout(1000);
 

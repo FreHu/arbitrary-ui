@@ -501,6 +501,16 @@ extension:
       one {Načteno #krát}
       few {Načteno #krát}
       other {Načteno #krát}}
+  # Side panel note: JSON responses the page loaded while no panel watched it; their content wasn't
+  # read. {n} is the count, formatted.
+  missed: |-
+    {count, plural,
+      one {Před otevřením panelu stránka načetla {n} odpověď JSON}
+      few {Před otevřením panelu stránka načetla {n} odpovědi JSON}
+      other {Před otevřením panelu stránka načetla {n} odpovědí JSON}}
+  # Button beside that note: reloads the page so the panel captures its responses.
+  reloadToCapture: 'Načíst znovu a zachytit'
+  reloadToCaptureTitle: 'Načte stránku znovu: panel zachytí vše, co načte, od začátku'
   # Empty state of the side panel: the current page has loaded no JSON yet.
   noCaptures: 'Na této stránce zatím nejsou žádné odpovědi JSON.'
   # Shown in the captured list when the URL filter matches nothing.

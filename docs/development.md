@@ -57,6 +57,7 @@ Open `chrome://extensions`, turn on Developer mode, **Load unpacked** and pick `
   - A change to `apps/chrome/public/` (content scripts, manifest) reloads the whole extension, which closes the panel; open tabs need a reload to get the new content scripts.
 - `npm run try:extension` builds it and checks it end to end in Chromium against a fake site.
 - `node scripts/try-extension-reload.ts` checks the self-reload in Edge, after a `dev:extension` build.
+- `node scripts/check-extension-cost.ts` measures what the extension adds to a page fetching large JSON: without a panel (should match no extension), and with one watching.
 - `node scripts/try-devtools-panel.ts` checks the DevTools tab against a simulated network log; Playwright can't open DevTools itself.
 
 ## VS Code extension

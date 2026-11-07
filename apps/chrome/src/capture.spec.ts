@@ -2,22 +2,39 @@
 // them on stand-in globals and check they capture what the panels' TypeScript does.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { isJson, KEEP, MAX_BYTES, withCapture, type Capture } from './capture';
+import {
+	isJson,
+	KEEP,
+	MAX_BYTES,
+	MAX_STORED,
+	WATCH_PORT,
+	withCapture,
+	withMissed,
+	type Capture,
+	type Missed,
+	type RelayMessage
+} from './capture';
 
 const script = (name: string) =>
 	readFileSync(new URL(`../public/${name}`, import.meta.url), 'utf8');
 
-/** hook.js over a stand-in fetch: what it posts for one response. */
-async function hooked(type: string, body: string) {
-	const posted: unknown[] = [];
+type Listener = (e: { source: unknown; data: unknown }) => void;
+
+/** hook.js over a stand-in fetch, told `watch` first unless undefined: what it posts for one response. */
+async function hooked(type: string, body: string, watch?: boolean) {
+	const posted: { arbitraryUi: string; text?: string; size?: number }[] = [];
+	const listeners: Listener[] = [];
 	const win = {
 		fetch: async () => ({
 			url: 'https://example.com/api',
 			status: 200,
-			headers: { get: () => type },
+			headers: {
+				get: (h: string) => (h === 'content-type' ? type : String(body.length))
+			},
 			clone: () => ({ text: async () => body })
 		}),
-		postMessage: (m: unknown) => posted.push(m)
+		addEventListener: (_: string, f: Listener) => listeners.push(f),
+		postMessage: (m: (typeof posted)[number]) => posted.push(m)
 	};
 	class XMLHttpRequest {
 		open() {}
@@ -27,44 +44,51 @@ async function hooked(type: string, body: string) {
 		{ origin: 'https://example.com' },
 		XMLHttpRequest
 	);
+	if (watch !== undefined)
+		for (const f of listeners)
+			f({ source: win, data: { arbitraryUi: 'watch', on: watch } });
 	await win.fetch();
 	await new Promise((r) => setTimeout(r));
-	return posted.length > 0;
+	return posted;
 }
 
-/** relay.js's list after these responses arrive from hook.js. */
-function relayed(responses: Omit<Capture, 'id' | 'count'>[]): Capture[] {
-	let onMessage: (e: { source: unknown; data: unknown }) => void = () => {};
-	let onList: (
-		msg: unknown,
-		sender: unknown,
-		reply: (r: unknown) => void
-	) => void = () => {};
+const captured = async (type: string, body: string) =>
+	(await hooked(type, body, true)).some((m) => m.arbitraryUi === 'capture');
+
+/** relay.js after these messages from hook.js, as a panel connecting then sees it. */
+function relayed(messages: object[]) {
+	let onMessage: Listener = () => {};
+	let onConnect: (port: unknown) => void = () => {};
 	const win = {
-		addEventListener: (_: string, f: typeof onMessage) => (onMessage = f)
+		addEventListener: (_: string, f: Listener) => (onMessage = f),
+		postMessage: () => {}
 	};
 	const chrome = {
 		runtime: {
-			sendMessage: () => Promise.resolve(),
-			onMessage: { addListener: (f: typeof onList) => (onList = f) }
+			sendMessage: () => Promise.resolve(false),
+			onConnect: { addListener: (f: typeof onConnect) => (onConnect = f) }
 		}
 	};
 	new Function('window', 'chrome', 'location', script('relay.js'))(
 		win,
 		chrome,
 		{
-			href: 'https://example.com/'
+			href: 'https://example.com/',
+			origin: 'https://example.com'
 		}
 	);
-	for (const r of responses)
-		onMessage({ source: win, data: { arbitraryUi: 'capture', ...r } });
-	let captures: Capture[] = [];
-	onList(
-		{ type: 'list' },
-		{},
-		(r) => (captures = (r as { captures: Capture[] }).captures)
-	);
-	return captures;
+	for (const data of messages) onMessage({ source: win, data });
+	const got: RelayMessage[] = [];
+	onConnect({
+		name: WATCH_PORT,
+		postMessage: (m: RelayMessage) => got.push(m),
+		onDisconnect: { addListener: () => {} }
+	});
+	const hello = got[0] as Extract<RelayMessage, { type: 'hello' }>;
+	return {
+		missed: hello.missed,
+		captures: got.flatMap((m) => (m.type === 'capture' ? [m.capture] : []))
+	};
 }
 
 describe('hook.js', () => {
@@ -78,14 +102,31 @@ describe('hook.js', () => {
 			'application/jsonp',
 			''
 		])
-			expect(await hooked(type, '{}'), type).toBe(isJson(type));
+			expect(await captured(type, '{}'), type).toBe(isJson(type));
 	});
 
 	it('takes bodies up to MAX_BYTES', async () => {
-		expect(await hooked('application/json', 'x'.repeat(MAX_BYTES))).toBe(true);
-		expect(await hooked('application/json', 'x'.repeat(MAX_BYTES + 1))).toBe(
+		expect(await captured('application/json', 'x'.repeat(MAX_BYTES))).toBe(
+			true
+		);
+		expect(await captured('application/json', 'x'.repeat(MAX_BYTES + 1))).toBe(
 			false
 		);
+	});
+
+	it('reads no body while no panel watches: only what was loaded', async () => {
+		expect(await hooked('application/json', '{"a":1}', false)).toEqual([
+			expect.objectContaining({ arbitraryUi: 'missed', size: 7 })
+		]);
+		expect(
+			(await hooked('application/json', '{"a":1}', false))[0]
+		).not.toHaveProperty('text');
+	});
+
+	it('reads bodies before relay.js has said, as a panel may be waiting', async () => {
+		expect(await hooked('application/json', '{}')).toEqual([
+			expect.objectContaining({ arbitraryUi: 'capture', text: '{}' })
+		]);
 	});
 });
 
@@ -106,6 +147,46 @@ describe('relay.js', () => {
 		);
 		expect(expected.some((c) => c.count > 1)).toBe(true);
 		expect(expected).toHaveLength(KEEP);
-		expect(relayed(responses)).toEqual(expected);
+		expect(
+			relayed(responses.map((r) => ({ arbitraryUi: 'capture', ...r }))).captures
+		).toEqual(expected);
+	});
+
+	it('holds MAX_STORED of bodies at most, as withCapture does', () => {
+		// A large response polled with a cache-busting query: a new entry each time.
+		const body = `"${'x'.repeat(5 * 1024 * 1024)}"`;
+		const responses = Array.from({ length: 12 }, (_, i) => ({
+			method: 'GET',
+			url: `https://example.com/data?i=${i}`,
+			status: 200,
+			text: body,
+			at: i
+		}));
+		let next = 0;
+		const expected = responses.reduce<Capture[]>(
+			(list, r) => withCapture(list, r, () => next++),
+			[]
+		);
+		const stored = expected.reduce((n, c) => n + c.text.length, 0);
+		expect(stored).toBeLessThanOrEqual(MAX_STORED);
+		expect(expected.at(-1)?.url).toBe('https://example.com/data?i=11');
+		expect(
+			relayed(responses.map((r) => ({ arbitraryUi: 'capture', ...r }))).captures
+		).toEqual(expected);
+	});
+
+	it('lists what it missed as withMissed does', () => {
+		const responses = Array.from({ length: 2 * KEEP }, (_, i) => ({
+			method: 'GET',
+			url: `https://example.com/${i % 3 ? `poll/${i % 5}` : `once/${i}`}`,
+			status: 200,
+			size: i,
+			at: i
+		}));
+		const expected = responses.reduce<Missed[]>(withMissed, []);
+		expect(expected.some((m) => m.count > 1)).toBe(true);
+		expect(
+			relayed(responses.map((r) => ({ arbitraryUi: 'missed', ...r }))).missed
+		).toEqual(expected);
 	});
 });

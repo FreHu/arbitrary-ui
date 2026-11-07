@@ -19,6 +19,12 @@ export const KEEP = 40;
 /** A response body longer than this isn't captured. hook.js has the same; capture.spec.ts checks it. */
 export const MAX_BYTES = 20 * 1024 * 1024;
 
+/**
+ * The bodies a list holds at most, together: the oldest go first. A page polling a large,
+ * changing response would otherwise keep KEEP of them. relay.js has the same.
+ */
+export const MAX_STORED = 32 * 1024 * 1024;
+
 /** A content type with JSON in it: `application/json`, `application/problem+json`. */
 export const JSON_TYPE = /\bjson\b|\+json/i;
 export const isJson = (type?: string | null) => JSON_TYPE.test(type ?? '');
@@ -40,14 +46,44 @@ export function withCapture(
 	const capture = same
 		? { ...same, status: r.status, at: r.at, count: same.count + 1 }
 		: { ...r, id: nextId(), count: 1 };
-	return [...list.filter((c) => c !== same), capture].slice(-KEEP);
+	const kept = [...list.filter((c) => c !== same), capture].slice(-KEEP);
+	let stored = kept.reduce((n, c) => n + c.text.length, 0);
+	while (stored > MAX_STORED) stored -= kept.shift()!.text.length;
+	return kept;
 }
 
-/** relay.js's answer to `{ type: 'list' }`: the tab's page and what it captured there. */
-export interface CaptureList {
-	page: string;
-	captures: Capture[];
+/** A JSON response loaded while no panel watched the tab: what it was, not its body. */
+export interface Missed {
+	method: string;
+	url: string;
+	status: number;
+	/** From `content-length` or the text, when known. */
+	size?: number;
+	at: number;
+	count: number;
 }
+
+/** The missed list with one more response; a repeat of method and URL counts up, newest last. */
+export function withMissed(list: Missed[], r: Omit<Missed, 'count'>): Missed[] {
+	const same = list.find((m) => m.method === r.method && m.url === r.url);
+	const missed = { ...r, count: (same?.count ?? 0) + 1 };
+	return [...list.filter((m) => m !== same), missed].slice(-KEEP);
+}
+
+/** The name of the port a side panel opens to a tab's relay.js to watch it. */
+export const WATCH_PORT = 'arbitrary-ui-watch';
+
+/**
+ * What relay.js sends down that port: the page and what it missed first, then each capture
+ * stored so far and each new one, one per message (Chrome refuses a message over 64 MiB).
+ */
+export type RelayMessage =
+	| { type: 'hello'; page: string; missed: Missed[] }
+	| { type: 'capture'; capture: Capture }
+	| { type: 'missed'; missed: Missed };
+
+/** The `chrome.storage.session` key saying a side panel watches tab `id`. */
+export const watchKey = (id: number) => `watch:${id}`;
 
 export interface Summary {
 	value: unknown;
