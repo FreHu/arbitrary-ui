@@ -56,7 +56,7 @@ How a value shows:
 - `text`: a simple value as markdown would set it: `h1`–`h6`, `bold`, `italic`, `underline`, one or a list (`["h2", "bold"]`, one heading level at most). In an object, a heading takes the field's row without its name; in a table cell it only looks like one. Chips keep their own size.
 - `ellipsis`: where a table cell's value too wide for its column shows "…": `middle` keeps its end (`3f2a8c4e-…41ab07`, a path's file name), `end` keeps its start, `none` wraps the whole value. Unset, paths and IDs get `middle` and other text wraps.
 - `currency`: an ISO 4217 code for money, e.g. `"EUR"`.
-- `decimals`: fixed digits after the decimal point.
+- `decimals`: fixed digits after the decimal point, 0 to 100.
 - `dateFormat`: `auto`, `date`, `datetime`, `time`, `iso`, or `relative` ("3 days ago", the exact date on hover). Also per column from its right-click menu.
 - `values`: what a value reads as, e.g. `{ "P": "Paid" }`. The value itself shows on hover; `tones` and CSS keep using it.
 - `tones`: a chip's colour per value: `good`, `bad`, `warn`, `neutral`.

@@ -7,6 +7,7 @@ import { columnKey, type ColumnKey } from './shape';
 import { AGGREGATES, type Aggregate } from './table';
 import {
 	DATE_FORMATS,
+	MAX_DECIMALS,
 	NAMED_TONES,
 	type DateFormat,
 	type Kind,
@@ -345,6 +346,15 @@ export function parseHints(text: string): ParsedHints {
 					else bad();
 					break;
 				case 'decimals':
+					if (
+						typeof v === 'number'
+						&& Number.isInteger(v)
+						&& v >= 0
+						&& v <= MAX_DECIMALS
+					)
+						hint[k] = v;
+					else bad();
+					break;
 				case 'pageSize':
 					if (
 						typeof v === 'number'
@@ -554,6 +564,7 @@ const HINT_PROPERTIES = {
 	decimals: {
 		type: 'integer',
 		minimum: 0,
+		maximum: MAX_DECIMALS,
 		description: 'Fraction digits for numbers and money'
 	},
 	view: {

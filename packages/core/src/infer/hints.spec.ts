@@ -122,6 +122,29 @@ describe('formatValue with hints', () => {
 			formatValue('x', 'not a url', undefined, EN_UTC, { format: 'url' }).kind
 		).toBe('text');
 	});
+	it('decimals stop at the 100 a number format takes', () => {
+		const { hints, errors } = parseHints(
+			'{"a": {"decimals": 100}, "b": {"decimals": 101}}'
+		);
+		expect(hints.a?.decimals).toBe(100);
+		expect(hints.b?.decimals).toBeUndefined();
+		expect(errors).toHaveLength(1);
+		// Hints a host hands over unparsed: held to the range, not thrown on.
+		for (const hint of [
+			{ decimals: 150 },
+			{ decimals: 150, format: 'number' as const },
+			{ decimals: 150, format: 'percent' as const },
+			{ decimals: 150, format: 'money' as const },
+			{ decimals: -3 }
+		])
+			expect(
+				formatValue('price', 1.25, undefined, EN_UTC, hint).text,
+				JSON.stringify(hint)
+			).toMatch(/^\D*1/);
+		expect(
+			formatValue('weight', 1.5, undefined, EN_UTC, { decimals: 150 }).text
+		).toBe(`1.5${'0'.repeat(99)}`);
+	});
 	it('decimals and currency apply to guessed numbers too', () => {
 		expect(
 			formatValue('lat', 1.23456, undefined, EN_UTC, { decimals: 2 }).text

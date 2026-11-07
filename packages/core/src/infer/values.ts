@@ -1074,16 +1074,17 @@ function formatNumber(
 	return numberFormat(o.locale, decimalsOf(hint, 6)).format(n);
 }
 
+/** The most fraction digits Intl.NumberFormat takes; more throws a RangeError. */
+export const MAX_DECIMALS = 100;
+
 function decimalsOf(
 	hint: Hint | undefined,
 	max: number
 ): Intl.NumberFormatOptions {
-	return hint?.decimals === undefined
-		? { maximumFractionDigits: max }
-		: {
-				minimumFractionDigits: hint.decimals,
-				maximumFractionDigits: hint.decimals
-			};
+	if (hint?.decimals === undefined) return { maximumFractionDigits: max };
+	// Hosts and sidecars hand hints over without parseHints: held to the range here too.
+	const d = Math.min(Math.max(Math.trunc(hint.decimals) || 0, 0), MAX_DECIMALS);
+	return { minimumFractionDigits: d, maximumFractionDigits: d };
 }
 
 function guess(
