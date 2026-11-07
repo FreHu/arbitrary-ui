@@ -89,6 +89,8 @@ export interface Loaded {
 	labels?: Record<string, string>;
 	/** The data's JSON Schema, read beside it or where its `$schema` points. */
 	schema?: string;
+	/** The files the schema's `$ref`s reach, by path from its folder. */
+	schemaFiles?: Record<string, string>;
 }
 
 /**

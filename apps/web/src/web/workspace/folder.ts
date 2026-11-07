@@ -9,6 +9,7 @@ import {
 	localSchemaPath,
 	sidecarNames
 } from '@arbitrary-ui/core/input/sidecar';
+import { besideSchema, schemaFiles } from '@arbitrary-ui/core/infer/schema';
 
 export interface FolderFile {
 	/** Path from the folder, segments joined with `/`: `exports/orders.json`. */
@@ -97,23 +98,37 @@ export async function readSidecars(
 	hints?: string;
 	css?: string;
 	schema?: string;
+	/** The files the schema's `$ref`s reach, by path from its folder. */
+	schemaFiles: Record<string, string>;
 	labels: Record<string, string>;
 }> {
 	const names = sidecarNames(dataName);
 	const named = localSchemaPath(dataText);
-	const [hints, css, schema] = await Promise.all([
-		...[names.hints, names.css].map(async (n) => {
-			const h = await fileIn(dir, n);
-			return h && readText(h);
-		}),
-		(async () => {
-			const h =
-				(named && (await fileAt(dir, named)))
-				|| (await fileIn(dir, names.schema));
-			return h && readText(h);
+	const beside = async (n: string) => {
+		const h = await fileIn(dir, n);
+		return h && readText(h);
+	};
+	const [hints, css, [schemaPath, schema]] = await Promise.all([
+		beside(names.hints),
+		beside(names.css),
+		(async (): Promise<[string, string | undefined]> => {
+			const own = named && (await fileAt(dir, named));
+			if (own) return [named, await readText(own)];
+			return [names.schema, await beside(names.schema)];
 		})()
 	]);
-	return { hints, css, schema, labels: await readLabels(dir, dataName) };
+	// A path out of the data's folder (`../defs.json`) isn't found: a folder can't reach its parent.
+	const schemaRefs = await schemaFiles(schema, async (p) => {
+		const h = await fileAt(dir, besideSchema(schemaPath, p));
+		return h && readText(h);
+	});
+	return {
+		hints,
+		css,
+		schema,
+		schemaFiles: schemaRefs,
+		labels: await readLabels(dir, dataName)
+	};
 }
 
 /** A file by a `/`-separated path below `dir`. */

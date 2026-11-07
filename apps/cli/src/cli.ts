@@ -2,7 +2,7 @@
 // person or an agent at a terminal. `arbitrary-ui schema`: what a hints file may say.
 import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { basename, resolve } from 'node:path';
+import { basename, dirname, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { install } from '@arbitrary-ui/core/plugins';
 import { shippedCore } from '@arbitrary-ui/shipped/core';
@@ -19,6 +19,7 @@ const HELP = `Usage:
 Export options:
   -o, --out <file>       Where to write the page (default: <name>.html here)
   --hints <file|-|json>  Hints laid over the ones beside the data; - reads stdin
+  --schema <file|-|json> A JSON Schema of the data, in place of the one beside it
   --css <file|->         CSS after the data's own
   --theme <name|file>    paper, nord, outline, terminal, or a .theme.css
   --no-sidecars          Ignore the hints, CSS, labels and schema beside the data
@@ -38,6 +39,14 @@ function textArg(value: string | undefined, inline: boolean) {
 	if (value === '-') return readFileSync(0, 'utf8');
 	if (inline && value.trimStart().startsWith('{')) return value;
 	return readFileSync(value, 'utf8');
+}
+
+/** A schema as textArg reads it; its `$ref`s resolve from its file's folder, else from here. */
+function schemaArg(value: string | undefined) {
+	const text = textArg(value, true);
+	if (value === undefined || text === undefined) return undefined;
+	const inPlace = value === '-' || value.trimStart().startsWith('{');
+	return { text, dir: inPlace ? process.cwd() : dirname(resolve(value)) };
 }
 
 function oneOf<T extends string>(
@@ -71,6 +80,7 @@ async function exportCommand(args: string[]) {
 		options: {
 			out: { type: 'string', short: 'o' },
 			hints: { type: 'string' },
+			schema: { type: 'string' },
 			css: { type: 'string' },
 			theme: { type: 'string' },
 			'no-sidecars': { type: 'boolean' },
@@ -91,6 +101,7 @@ async function exportCommand(args: string[]) {
 		values.lang ?? Intl.DateTimeFormat().resolvedOptions().locale;
 	const o: ExportOptions = {
 		hints: textArg(values.hints, true),
+		schema: schemaArg(values.schema),
 		css: textArg(values.css, false),
 		theme: values.theme,
 		sidecars: !values['no-sidecars'],

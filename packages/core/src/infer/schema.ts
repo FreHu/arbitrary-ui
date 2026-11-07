@@ -3,25 +3,170 @@ import type { Hint, Hints } from './hints';
 import { parseJson } from './json';
 import { columnKey } from './shape';
 
-/** `schemaHints` of a schema file's text; nothing from blank text or a schema that doesn't parse. */
-export function schemaHintsOf(text: string | undefined): Hints | undefined {
+/**
+ * `schemaHints` of a schema file's text; nothing from blank text or a schema that doesn't parse.
+ * `files`: the texts of the files its `$ref`s point to (schemaFiles), by path from its folder.
+ */
+export function schemaHintsOf(
+	text: string | undefined,
+	files: Record<string, string> = {}
+): Hints | undefined {
 	if (!text?.trim()) return undefined;
 	try {
-		return schemaHints(parseJson(text));
+		return schemaHints(parseJson(text), parsedFiles(files));
 	} catch {
 		return undefined;
 	}
 }
 
+/** The files that parse; one that doesn't leaves its references unresolved. */
+function parsedFiles(files: Record<string, string>): Record<string, unknown> {
+	const out: Record<string, unknown> = {};
+	for (const [path, text] of Object.entries(files))
+		try {
+			out[path] = parseJson(text);
+		} catch {
+			// Left out: its $refs resolve to nothing, as a missing file's do.
+		}
+	return out;
+}
+
+/** At most this many files a schema's references reach, counting through each other. */
+const MAX_FILES = 32;
+
+/**
+ * The texts of the files a schema's `$ref`s reach (`defs.json#/$defs/money`), and theirs in
+ * turn, by path from the schema's folder. `read` takes such a path and gives the file's text,
+ * or undefined when it can't be read or lies outside what the host lets it read. URLs and
+ * absolute paths are left alone: the page fetches nothing.
+ */
+export async function schemaFiles(
+	text: string | undefined,
+	read: (path: string) => Promise<string | undefined>
+): Promise<Record<string, string>> {
+	const out: Record<string, string> = {};
+	let root: unknown;
+	try {
+		root = text?.trim() ? parseJson(text) : undefined;
+	} catch {
+		return out;
+	}
+	const queue = fileRefs(root, '');
+	const tried = new Set<string>();
+	while (queue.length && tried.size < MAX_FILES) {
+		const path = queue.shift()!;
+		if (tried.has(path)) continue;
+		tried.add(path);
+		const t = await read(path);
+		if (t === undefined) continue;
+		out[path] = t;
+		try {
+			queue.push(...fileRefs(parseJson(t), path));
+		} catch {
+			// A file that doesn't parse adds no references.
+		}
+	}
+	return out;
+}
+
+/**
+ * A path schemaFiles asks for, from the folder of the schema at `schemaPath` (`schemas/orders.json`)
+ * to one from the folder that holds it: `defs.json` → `schemas/defs.json`.
+ */
+export const besideSchema = (schemaPath: string, path: string) =>
+	normalize(
+		`${schemaPath.includes('/') ? schemaPath.slice(0, schemaPath.lastIndexOf('/') + 1) : ''}${path}`
+	);
+
+/** `a/b/../c.json` → `a/c.json`; `..` past the start stays, for the host to refuse or allow. */
+function normalize(path: string): string {
+	const out: string[] = [];
+	for (const seg of path.split('/')) {
+		if (seg === '' || seg === '.') continue;
+		if (seg === '..' && out.length && out.at(-1) !== '..') out.pop();
+		else out.push(seg);
+	}
+	return out.join('/');
+}
+
+/**
+ * A reference in the file at `from` ('' the schema itself) as one the resolver reads anywhere:
+ * `file#pointer`, the file by path from the schema's folder. Undefined for a URL or an absolute path.
+ */
+function canonicalRef(from: string, ref: string): string | undefined {
+	const hash = ref.indexOf('#');
+	const file = hash < 0 ? ref : ref.slice(0, hash);
+	const fragment = hash < 0 ? '' : ref.slice(hash + 1);
+	if (!file) return `${from}#${fragment}`;
+	if (/^[a-z][a-z0-9+.-]*:|^[/\\]|\\/i.test(file)) return undefined;
+	const dir = from.includes('/')
+		? from.slice(0, from.lastIndexOf('/') + 1)
+		: '';
+	try {
+		return `${normalize(decodeURI(dir + file))}#${fragment}`;
+	} catch {
+		return undefined;
+	}
+}
+
+/** The other files the `$ref`s in `doc` (the file at `from`) point to. */
+function fileRefs(doc: unknown, from: string): string[] {
+	const out = new Set<string>();
+	walkRefs(doc, (ref) => {
+		const c = canonicalRef(from, ref);
+		const file = c?.slice(0, c.indexOf('#'));
+		if (file && file !== from) out.add(file);
+	});
+	return [...out];
+}
+
+function walkRefs(v: unknown, each: (ref: string) => void, depth = 0) {
+	if (depth > 64) return;
+	if (Array.isArray(v)) for (const x of v) walkRefs(x, each, depth + 1);
+	else if (isPlainObject(v))
+		for (const [k, x] of Object.entries(v))
+			if (k === '$ref' && typeof x === 'string') each(x);
+			else walkRefs(x, each, depth + 1);
+}
+
+/** `doc` with each `$ref` canonical (canonicalRef), so it resolves the same from any file. */
+function withCanonicalRefs(v: unknown, from: string, depth = 0): unknown {
+	if (depth > 64) return v;
+	if (Array.isArray(v))
+		return v.map((x) => withCanonicalRefs(x, from, depth + 1));
+	if (!isPlainObject(v)) return v;
+	return Object.fromEntries(
+		Object.entries(v).map(([k, x]) => [
+			k,
+			k === '$ref' && typeof x === 'string'
+				? (canonicalRef(from, x) ?? x)
+				: withCanonicalRefs(x, from, depth + 1)
+		])
+	);
+}
+
 /**
  * A JSON Schema read as hints: what it says for sure about each field, laid under the reader's
  * own hints. Titles name fields, descriptions explain them, formats and enums settle what
- * inference guesses, and properties order a table's columns. Only `#/…` references resolve:
- * the page fetches nothing.
+ * inference guesses, and properties order a table's columns. References resolve within the
+ * schema (`#/$defs/…`) and into `files`, the parsed files beside it by path from its folder
+ * (schemaFiles reads them): the page fetches nothing.
  */
-export function schemaHints(schema: unknown): Hints {
+export function schemaHints(
+	schema: unknown,
+	files: Record<string, unknown> = {}
+): Hints {
 	const out: Hints = {};
 	if (!isPlainObject(schema)) return out;
+	const docs = new Map<string, unknown>([['', withCanonicalRefs(schema, '')]]);
+	for (const [path, doc] of Object.entries(files))
+		docs.set(path, withCanonicalRefs(doc, path));
+	const target = (ref: string) => {
+		const hash = ref.indexOf('#');
+		if (hash < 0) return undefined;
+		return pointer(docs.get(ref.slice(0, hash)), `#${ref.slice(hash + 1)}`);
+	};
+	const root = docs.get('');
 
 	const resolve = (
 		s: unknown,
@@ -33,10 +178,10 @@ export function schemaHints(schema: unknown): Hints {
 				if (seen.has(s.$ref)) return undefined;
 				seen.add(s.$ref);
 				const { $ref, ...rest } = s;
-				const target = pointer(schema, $ref);
-				if (!isPlainObject(target))
+				const to = target($ref);
+				if (!isPlainObject(to))
 					return Object.keys(rest).length ? rest : undefined;
-				s = { ...target, ...rest };
+				s = { ...to, ...rest };
 				continue;
 			}
 			// `anyOf: [X, { type: "null" }]` is X that may be missing.
@@ -96,7 +241,7 @@ export function schemaHints(schema: unknown): Hints {
 			visit(s.items, `${pattern}[]`, depth + 1, new Set(seen));
 		}
 	};
-	visit(schema, '$', 0, new Set());
+	visit(root, '$', 0, new Set());
 	return out;
 }
 

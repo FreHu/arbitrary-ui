@@ -5,6 +5,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { resolvedCatalog } from '@arbitrary-ui/core/i18n/index';
 import { parseHints, type Hints } from '@arbitrary-ui/core/infer/hints';
+import { schemaFiles, schemaHintsOf } from '@arbitrary-ui/core/infer/schema';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { readFile } from '@arbitrary-ui/core/input/decode';
 import {
@@ -22,6 +23,8 @@ import { builtInThemes } from '@arbitrary-ui/viewer/themes/index';
 export interface ExportOptions {
 	/** The agent's hints, as text: laid over the sidecar hints, pattern by pattern. */
 	hints?: string;
+	/** A JSON Schema of the data, in place of the one beside it; `$ref`s resolve from `dir`. */
+	schema?: { text: string; dir: string };
 	/** The agent's CSS: after the sidecar CSS, so it wins. */
 	css?: string;
 	/** A built-in theme's name (`paper`), a `.theme.css` beside the data by its name, or a path to one. */
@@ -100,7 +103,23 @@ export async function exportFile(
 	const names = sidecarNames(name);
 	const beside = (n: string) => (o.sidecars ? textOf(join(dir, n)) : undefined);
 	const hintsText = beside(names.hints);
-	const schemaPath = localSchemaPath(text) ?? names.schema;
+	const named = localSchemaPath(text);
+	// The caller's schema, else where the data's `$schema` points, else name.schema.json.
+	const besideData = (p: string | undefined) => {
+		const t = p === undefined ? undefined : beside(p);
+		return t === undefined
+			? undefined
+			: { text: t, dir: dirname(join(dir, p!)) };
+	};
+	const schema = o.schema ?? besideData(named) ?? besideData(names.schema);
+	const schemaRefs = await schemaFiles(schema?.text, (p) => {
+		const t = textOf(join(schema!.dir, p));
+		if (t === undefined)
+			warnings.push(`Schema: ${p} not found, its $refs left out.`);
+		return Promise.resolve(t);
+	});
+	if (schema && schemaHintsOf(schema.text) === undefined)
+		warnings.push('Schema: not JSON, left out.');
 	const labels: Record<string, string> = {};
 	if (o.sidecars)
 		for (const n of readdirSync(dir)) {
@@ -114,7 +133,8 @@ export async function exportFile(
 	const fromSidecars = sidecarHints({
 		hints: hintsText,
 		labels,
-		schema: beside(schemaPath),
+		schema: schema?.text,
+		schemaFiles: schemaRefs,
 		language: o.language
 	});
 	let hints = fromSidecars.hints;

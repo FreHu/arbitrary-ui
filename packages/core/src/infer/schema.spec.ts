@@ -1,6 +1,77 @@
 import { describe, expect, it } from 'vitest';
 import { resolveHint } from './hints';
-import { schemaHints, schemaHintsOf } from './schema';
+import { schemaFiles, schemaHints, schemaHintsOf } from './schema';
+
+describe('references to other files', () => {
+	// orders.schema.json beside the data, its definitions split as generated schemas split them.
+	const main = {
+		type: 'array',
+		items: { $ref: 'defs/order.json' }
+	};
+	const files: Record<string, string> = {
+		'defs/order.json': JSON.stringify({
+			properties: {
+				total: { $ref: 'money.json#/$defs/amount' },
+				placed: { $ref: '#/$defs/when' },
+				owner: { $ref: '../people.json' }
+			},
+			$defs: { when: { format: 'date-time', title: 'Placed' } }
+		}),
+		'defs/money.json': JSON.stringify({
+			$defs: { amount: { title: 'Total', description: 'In euros' } }
+		}),
+		'people.json': JSON.stringify({ title: 'Owner' })
+	};
+	const read = (path: string) => Promise.resolve(files[path]);
+
+	it('reads the files the references reach, each from where it is referred from', async () => {
+		const reached = await schemaFiles(JSON.stringify(main), read);
+		expect(Object.keys(reached).sort()).toEqual([
+			'defs/money.json',
+			'defs/order.json',
+			'people.json'
+		]);
+	});
+
+	it('resolves a pointer inside another file against that file, not the schema', async () => {
+		const text = JSON.stringify(main);
+		const h = schemaHintsOf(text, await schemaFiles(text, read))!;
+		expect(h['$[].total']).toEqual({ label: 'Total', description: 'In euros' });
+		expect(h['$[].placed']).toEqual({ label: 'Placed', format: 'date' });
+		expect(h['$[].owner']).toEqual({ label: 'Owner' });
+		expect(h.$.order).toEqual(['total', 'placed', 'owner']);
+	});
+
+	it('leaves a file it can’t read, and URLs, unresolved without losing the rest', async () => {
+		const text = JSON.stringify({
+			properties: {
+				a: { $ref: 'missing.json', title: 'A' },
+				b: { $ref: 'https://example.com/b.json' },
+				c: { title: 'C' }
+			}
+		});
+		const asked: string[] = [];
+		const reached = await schemaFiles(text, (p) => {
+			asked.push(p);
+			return Promise.resolve(undefined);
+		});
+		expect(asked).toEqual(['missing.json']);
+		const h = schemaHintsOf(text, reached)!;
+		expect(h['$.a']).toEqual({ label: 'A' });
+		expect(h['$.c']).toEqual({ label: 'C' });
+	});
+
+	it('stops at files that refer to each other', async () => {
+		const loop: Record<string, string> = {
+			'a.json': '{ "properties": { "b": { "$ref": "b.json" } } }',
+			'b.json': '{ "title": "B", "properties": { "a": { "$ref": "a.json" } } }'
+		};
+		const text = '{ "$ref": "a.json" }';
+		const reached = await schemaFiles(text, (p) => Promise.resolve(loop[p]));
+		expect(Object.keys(reached).sort()).toEqual(['a.json', 'b.json']);
+		expect(schemaHintsOf(text, reached)!['$.b']).toEqual({ label: 'B' });
+	});
+});
 
 const orders = {
 	type: 'array',

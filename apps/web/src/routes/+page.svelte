@@ -183,6 +183,8 @@
 	/** Labels files beside what's open, by language (see withLabels). */
 	/** The data's JSON Schema, from beside it (see schemaHints). */
 	let schemaText = $state('');
+	/** The files its `$ref`s reach, by path from its folder. */
+	let schemaRefFiles = $state.raw<Record<string, string>>({});
 	let labelsTexts = $state<Record<string, string>>(
 		(() => {
 			try {
@@ -202,6 +204,7 @@
 		css = l.css;
 		labelsTexts = l.labels;
 		schemaText = l.schema;
+		schemaRefFiles = {};
 	}
 
 	/** Opened by the browser extension to show a response it captured: that wins over the rest. */
@@ -244,6 +247,7 @@
 		css = d.css ?? '';
 		labelsTexts = d.labels ?? {};
 		schemaText = d.schema ?? '';
+		schemaRefFiles = d.schemaFiles ?? {};
 	}
 
 	/** The open file's data as on disk, to tell whether the editor holds unsaved edits. */
@@ -311,6 +315,7 @@
 				css = '';
 				labelsTexts = {};
 				schemaText = '';
+				schemaRefFiles = {};
 				tab = 'data';
 			},
 			() => toast(t('app.handoffUnreadable'))
@@ -411,6 +416,7 @@
 		labelsTexts = files.length === 1 ? labelsOf(files[0].name) : {};
 		schemaText =
 			files.length === 1 ? (schemaOf(files[0].name)?.text ?? '') : '';
+		schemaRefFiles = {};
 		tab = 'data';
 	}
 
@@ -681,7 +687,7 @@
 		labels ? withLabels(hints.hints, labels.hints) : hints.hints
 	);
 	/** What the data's JSON Schema says, under the hints. */
-	const fromSchema = $derived(schemaHintsOf(schemaText));
+	const fromSchema = $derived(schemaHintsOf(schemaText, schemaRefFiles));
 	/** Under the reader's hints: the schema's, and a YAML file's comments as descriptions. */
 	const underHints = $derived(
 		comments ? { ...comments, ...fromSchema } : fromSchema

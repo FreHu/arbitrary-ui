@@ -7,6 +7,8 @@ export function sidecarHints(beside: {
 	hints?: string;
 	labels: Record<string, string>;
 	schema?: string;
+	/** The files the schema's `$ref`s reach, by path from its folder (schemaFiles). */
+	schemaFiles?: Record<string, string>;
 	language: string;
 }): { hints: Hints; schemaHints?: Hints } {
 	const hints =
@@ -14,6 +16,6 @@ export function sidecarHints(beside: {
 	const labels = labelsIn(beside.labels, beside.language);
 	return {
 		hints: labels ? withLabels(hints, labels.hints) : hints,
-		schemaHints: schemaHintsOf(beside.schema)
+		schemaHints: schemaHintsOf(beside.schema, beside.schemaFiles)
 	};
 }

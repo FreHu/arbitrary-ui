@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -111,6 +111,43 @@ describe('exportFile', () => {
 		expect(doc.schemaHints?.['$.workers']?.description).toBe(
 			'How many at once'
 		);
+	});
+
+	it('follows the schema’s $refs into files beside it, from where the data’s $schema points', async () => {
+		mkdirSync(join(dir, 'schemas'));
+		const path = write({
+			'orders.json':
+				'{ "$schema": "schemas/orders.json", "rows": [{ "total": 3 }] }',
+			'schemas/orders.json':
+				'{ "properties": { "rows": { "items": { "properties": { "total": { "$ref": "money.json" } } } } } }',
+			'schemas/money.json': '{ "title": "Total", "description": "In euros" }'
+		});
+		const { doc, warnings } = await exportFile(path, o());
+		expect(warnings).toEqual([]);
+		expect(doc.schemaHints?.['$.rows[].total']).toEqual({
+			label: 'Total',
+			description: 'In euros'
+		});
+	});
+
+	it('takes the given schema over the one beside the data, and warns about a file its $refs miss', async () => {
+		const path = write({
+			'orders.json': '[{ "total": 3 }]',
+			'orders.schema.json':
+				'{ "items": { "properties": { "total": { "title": "Beside" } } } }',
+			'given.json':
+				'{ "items": { "properties": { "total": { "$ref": "gone.json", "title": "Given" } } } }'
+		});
+		const { doc, warnings } = await exportFile(
+			path,
+			o({
+				schema: { text: readFileSync(join(dir, 'given.json'), 'utf8'), dir }
+			})
+		);
+		expect(doc.schemaHints?.['$[].total']).toEqual({ label: 'Given' });
+		expect(warnings).toEqual([
+			'Schema: gone.json not found, its $refs left out.'
+		]);
 	});
 
 	it('carries the one language it shows', async () => {

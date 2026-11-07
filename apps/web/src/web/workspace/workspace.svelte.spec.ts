@@ -62,6 +62,7 @@ describe('a folder', () => {
 		expect(await readSidecars(root, 'orders.json')).toEqual({
 			hints: '{"a":{}}',
 			css: undefined,
+			schemaFiles: {},
 			labels: { cs: '{"a":"A"}' }
 		});
 		const { css } = sidecarNames('orders.json');
@@ -69,6 +70,21 @@ describe('a folder', () => {
 		expect(await readText(await root.getFileHandle('orders.css'))).toBe(
 			'.au-td { color: red }'
 		);
+	});
+	it('reads the files its schema’s $refs reach, from the schema’s folder, not out of the data’s', async () => {
+		const schemas = await root.getDirectoryHandle('schemas', { create: true });
+		await file(
+			schemas,
+			'orders.json',
+			'{ "properties": { "a": { "$ref": "money.json" }, "b": { "$ref": "../../up.json" } } }'
+		);
+		await file(schemas, 'money.json', '{ "title": "Total" }');
+		const read = await readSidecars(
+			root,
+			'orders.json',
+			'{ "$schema": "schemas/orders.json" }'
+		);
+		expect(read.schemaFiles).toEqual({ 'money.json': '{ "title": "Total" }' });
 	});
 	it('clearing hints that were never saved leaves no empty file', async () => {
 		await writeSidecar(root, 'orders.hints.json', '  ');
@@ -163,6 +179,7 @@ describe('the workspace', () => {
 			}),
 			hints: '{"id":{}}',
 			css: 'td{}',
+			schemaFiles: {},
 			labels: {}
 		});
 		expect(ws.current).toEqual({ id: 'f', path: 'orders.json' });
