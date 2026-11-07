@@ -1,0 +1,12 @@
+# Changelog
+
+## [0.1.0]
+
+The first version, installed from a VSIX.
+
+- **Open Preview to the Side** on a data file (JSON, JSONC, YAML, CSV, TSV, logs, markdown, lyrics) opens one preview that follows the active file and updates on save.
+- The value under the cursor comes into view in the preview; **Alt+click** in the preview selects the value in the editor.
+- **Compare in Preview** on several files, or **Compare Folder in Preview** on a folder, combines them into one document.
+- Hints, CSS, labels and a JSON Schema beside the data file apply to its preview. `*.hints.json` files get completion and checking.
+- Settings: `arbitraryUi.theme` (Plain, Paper, Nord, Outline, Terminal) and `arbitraryUi.followCursor`.
+- Works in untrusted and virtual workspaces.

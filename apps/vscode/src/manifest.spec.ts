@@ -24,6 +24,7 @@ interface MenuItem {
 	when?: string;
 }
 const manifest = JSON.parse(read('../package.json')) as {
+	version: string;
 	main: string;
 	icon: string;
 	engines: { vscode: string };
@@ -205,5 +206,11 @@ describe('engines.vscode', () => {
 		const [tMajor, tMinor] = minor(types);
 		const [fMajor, fMinor] = minor(floor);
 		expect(tMajor * 1000 + tMinor).toBeLessThanOrEqual(fMajor * 1000 + fMinor);
+	});
+});
+
+describe('CHANGELOG.md', () => {
+	it('has an entry for the version package.json gives', () => {
+		expect(read('../CHANGELOG.md')).toContain(`## [${manifest.version}]`);
 	});
 });

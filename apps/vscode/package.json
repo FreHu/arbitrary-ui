@@ -5,7 +5,7 @@
 	"publisher": "frehu",
 	"license": "SEE LICENSE IN build/LICENSE.md",
 	"private": true,
-	"version": "0.0.1",
+	"version": "0.1.0",
 	"icon": "icon.png",
 	"repository": {
 		"type": "git",
