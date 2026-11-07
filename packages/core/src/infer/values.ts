@@ -591,12 +591,21 @@ function noteName(
 }
 
 export function formatBytes(n: number, locale?: string): string {
-	const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'];
+	const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB'];
 	let i = 0;
 	let v = Math.abs(n);
 	while (v >= 1024 && i < units.length - 1) {
 		v /= 1024;
 		i++;
+	}
+	// Past the largest unit (a sentinel or a corrupted value): bytes in scientific notation, as
+	// numbers do, instead of hundreds of digits.
+	if (v >= 1024) {
+		const sci = numberFormat(locale, {
+			notation: 'scientific',
+			maximumFractionDigits: 4
+		}).format(n);
+		return `${sci} B`;
 	}
 	const s = numberFormat(locale, {
 		maximumFractionDigits: i === 0 ? 0 : 1

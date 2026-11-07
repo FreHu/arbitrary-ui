@@ -136,6 +136,10 @@ describe('formatValue numbers', () => {
 		['conversionRate', 0.034, '3.4%'],
 		['exchangeRate', 0.04, '0.04'],
 		['sizeBytes', 1536, '1.5 KB'],
+		['sizeBytes', 1.5 * 2 ** 60, '1.5 EB'],
+		['sizeBytes', 3 * 2 ** 80, '3 YB'],
+		// Past the largest unit: scientific, not ~290 digits.
+		['sizeBytes', 1e308, '1E308 B'],
 		['durationMs', 1500, '1.5 s'],
 		// A unitless duration: whole numbers are milliseconds, fractions seconds.
 		['duration', 250, '250 ms'],
