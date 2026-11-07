@@ -79,12 +79,17 @@
 		path: Path;
 	}
 
+	/** Levels one heading holds at most; more don't read as a heading anyway. */
+	const FOLDED = 8;
+
 	/**
 	 * An object whose only field is another object adds a level and nothing else, so its section
 	 * merges into the child's: one heading `Analytics › Actions › On view` instead of three.
+	 * At most FOLDED levels: past that the next section folds again, one level deeper, so a
+	 * pathological chain reaches Value's depth guard instead of one heading 20,000 levels long.
 	 */
 	function fold(f: Field): Field {
-		for (;;) {
+		while (f.labels.length < FOLDED) {
 			const v = unwrap(f.value);
 			if (
 				!isPlainObject(v)
@@ -108,6 +113,7 @@
 				path: childPath
 			};
 		}
+		return f;
 	}
 
 	const STEP = 200;
