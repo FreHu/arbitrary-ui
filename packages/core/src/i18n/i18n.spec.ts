@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { argumentsOf, messageArgsModule } from './arguments';
+import { argumentKinds, messageArgsModule } from './arguments';
 import { catalogFromYaml } from './source';
 import {
 	BUNDLED,
@@ -17,12 +17,13 @@ describe('bundled catalogs', () => {
 	const source = BUNDLED[SOURCE] as Required<Catalog>;
 	for (const [locale, catalog] of Object.entries(BUNDLED)) {
 		if (locale === SOURCE) continue;
-		it(`${locale} has every message, no others, with the same arguments`, () => {
+		it(`${locale} has every message, no others, with the same arguments used the same way`, () => {
 			expect(Object.keys(catalog).sort()).toEqual(Object.keys(source).sort());
+			// Names, what each is used as (counted, chosen by, shown), and a select's options.
 			for (const [key, message] of Object.entries(catalog))
-				expect([key, argumentsOf(message)]).toEqual([
+				expect([key, argumentKinds(message)]).toEqual([
 					key,
-					argumentsOf(source[key as keyof Catalog])
+					argumentKinds(source[key as keyof Catalog])
 				]);
 		});
 	}

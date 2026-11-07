@@ -1,37 +1,76 @@
 import { IntlMessageFormat } from 'intl-messageformat';
 
-/** The names a message takes as arguments: `{n}`, `{count, plural, …}`, sorted. */
-export function argumentsOf(message: string): string[] {
-	const names = new Set<string>();
+/**
+ * What a message does with an argument: counts it (`plural`, `number`), picks a branch by it
+ * (`select`, with its options other than `other`), or shows it as given.
+ */
+export type ArgumentKind =
+	{ kind: 'text' } | { kind: 'number' } | { kind: 'select'; options: string[] };
+
+interface Node {
+	value?: unknown;
+	type: number;
+	options?: Record<string, { value: unknown[] }>;
+	children?: unknown[];
+}
+
+// intl-messageformat's node types: literal 0, argument 1, number 2, date 3, time 4, select 5,
+// plural 6, pound 7, tag 8.
+const kindOf = (n: Node): ArgumentKind => {
+	if (n.type === 2 || n.type === 6) return { kind: 'number' };
+	if (n.type === 5)
+		return {
+			kind: 'select',
+			options: Object.keys(n.options ?? {})
+				.filter((o) => o !== 'other')
+				.sort()
+		};
+	return { kind: 'text' };
+};
+
+/** Each argument a message takes, by name, sorted, with what the message does with it. */
+export function argumentKinds(message: string): Record<string, ArgumentKind> {
+	const kinds: Record<string, ArgumentKind> = {};
 	const walk = (nodes: unknown[]) => {
-		for (const n of nodes as {
-			value?: unknown;
-			type: number;
-			options?: Record<string, { value: unknown[] }>;
-			children?: unknown[];
-		}[]) {
+		for (const n of nodes as Node[]) {
 			// Literal (0) and pound (7) carry no name.
-			if (n.type !== 0 && n.type !== 7 && typeof n.value === 'string')
-				names.add(n.value);
+			if (n.type !== 0 && n.type !== 7 && typeof n.value === 'string') {
+				const k = kindOf(n);
+				// A name used both as given and counted or chosen by: the stricter use.
+				if (!kinds[n.value] || k.kind !== 'text') kinds[n.value] = k;
+			}
 			for (const o of Object.values(n.options ?? {})) walk(o.value);
 			if (n.children) walk(n.children);
 		}
 	};
 	walk(new IntlMessageFormat(message, 'en').getAst());
-	return [...names].sort();
+	return Object.fromEntries(
+		Object.entries(kinds).sort(([a], [b]) => a.localeCompare(b))
+	);
 }
+
+/** The names a message takes as arguments: `{n}`, `{count, plural, …}`, sorted. */
+export const argumentsOf = (message: string): string[] =>
+	Object.keys(argumentKinds(message));
+
+const typeOf = (k: ArgumentKind) => {
+	if (k.kind === 'number') return 'number';
+	if (k.kind === 'select') return k.options.map((o) => `'${o}'`).join(' | ');
+	return 'string | number';
+};
 
 /**
  * `message-args.ts` for the source catalog: each key's arguments, which `Translate` takes, so a
- * call that leaves one out or misspells it doesn't compile. `npm run i18n` writes it.
+ * call that leaves one out, misspells it, gives a count as text or a select a value it doesn't
+ * name doesn't compile. `npm run i18n` writes it.
  */
 export function messageArgsModule(source: Record<string, string>): string {
 	const lines = Object.keys(source)
 		.sort()
 		.map((key) => {
-			const args = argumentsOf(source[key]);
+			const args = Object.entries(argumentKinds(source[key]));
 			const type = args.length
-				? `{ ${args.map((a) => `${a}: string | number`).join('; ')} }`
+				? `{ ${args.map(([a, k]) => `${a}: ${typeOf(k)}`).join('; ')} }`
 				: 'never';
 			return `\t'${key}': ${type};`;
 		});

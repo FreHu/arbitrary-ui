@@ -152,7 +152,7 @@ app:
   saveBeside: 'Зберегти поруч із файлом…'
   # Tooltip on the Save beside the file button. {kind} chooses the word for what is saved: hints,
   # labels, or styles (CSS).
-  saveBesideTitle: 'Браузер запитає, де зберегти ці {kind, select, hints {підказки} labels {підписи} other {стилі}}, і запропонує місце поруч із файлом. Далі вони зберігатимуться під час введення.'
+  saveBesideTitle: 'Браузер запитає, де зберегти ці {kind, select, hints {підказки} labels {підписи} css {стилі} other {стилі}}, і запропонує місце поруч із файлом. Далі вони зберігатимуться під час введення.'
   # Button label above the editor, disabled: there is nothing to save. An adjective, not an action.
   saved: 'Збережено'
   # Tooltip on the disabled Saved button.
@@ -183,6 +183,7 @@ app:
     {theme, select,
       light {світла}
       dark {темна}
+      system {системна}
       other {системна}}
   # Tooltip on the button that cycles light, dark and system themes. {theme} is the current theme
   # name, e.g. dark.
@@ -295,7 +296,7 @@ chart:
   # plurals, {nodes} and {edges} the same formatted. {weighted} is yes when links carry a weight
   # (then they are called links, otherwise edges). {coloured} is yes when nodes are coloured by a
   # column named {group}. Example: 24 nodes · 31 links · coloured by Team.
-  graphSummary: "{nodeCount, plural, one {{nodes} вузол} few {{nodes} вузли} many {{nodes} вузлів} other {{nodes} вузла}} · {weighted, select, yes {{edgeCount, plural, one {{edges} зв'язок} few {{edges} зв'язки} many {{edges} зв'язків} other {{edges} зв'язку}}} other {{edgeCount, plural, one {{edges} ребро} few {{edges} ребра} many {{edges} ребер} other {{edges} ребра}}}}{coloured, select, yes { · колір за {group}} other {}}"
+  graphSummary: "{nodeCount, plural, one {{nodes} вузол} few {{nodes} вузли} many {{nodes} вузлів} other {{nodes} вузла}} · {weighted, select, yes {{edgeCount, plural, one {{edges} зв'язок} few {{edges} зв'язки} many {{edges} зв'язків} other {{edges} зв'язку}}} no {{edgeCount, plural, one {{edges} ребро} few {{edges} ребра} many {{edges} ребер} other {{edges} ребра}}} other {{edgeCount, plural, one {{edges} ребро} few {{edges} ребра} many {{edges} ребер} other {{edges} ребра}}}}{coloured, select, yes { · колір за {group}} no {} other {}}"
   # Message shown instead of a graph when the data has no coordinates for nodes and is too big to
   # arrange automatically. {n} is a formatted node limit, e.g. 2,000.
   graphTooLarge: 'У даних немає позицій, а вузлів більше ніж {n}, щоб розташувати їх тут.'
@@ -661,6 +662,7 @@ group:
       week {За тижнями}
       month {За місяцями}
       quarter {За кварталами}
+      year {За роками}
       other {За роками}}
   # Screen-reader name of a drop-down that picks which number a grouped chart shows.
   chartMeasure: 'Показник діаграми'
@@ -891,7 +893,7 @@ sidebar:
   delete: 'Видалити…'
   # Question before deleting, in a browser dialog with OK and Cancel. {name} is the file or folder
   # name; {kind} is folder or file.
-  deleteConfirm: '{kind, select, folder {Видалити папку «{name}» з усім умістом? Її буде видалено з диска, а не переміщено в кошик.} other {Видалити «{name}»? Його буде видалено з диска, а не переміщено в кошик.}}'
+  deleteConfirm: '{kind, select, folder {Видалити папку «{name}» з усім умістом? Її буде видалено з диска, а не переміщено в кошик.} file {Видалити «{name}»? Його буде видалено з диска, а не переміщено в кошик.} other {Видалити «{name}»? Його буде видалено з диска, а не переміщено в кошик.}}'
   # Question before deleting a data file that has files of its own beside it (its hints, CSS,
   # labels). {others} is a list of those file names, e.g. orders.hints.json and orders.css.
   deleteConfirmWith: 'Видалити «{name}» разом із {others}? Їх буде видалено з диска, а не переміщено в кошик.'

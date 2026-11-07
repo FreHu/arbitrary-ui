@@ -154,7 +154,7 @@ app:
   saveBeside: 'Save beside the file…'
   # Tooltip on the Save beside the file button. {kind} chooses the word for what is saved: hints,
   # labels, or styles (CSS).
-  saveBesideTitle: 'The browser asks where to save these {kind, select, hints {hints} labels {labels} other {styles}}, starting beside the file. After that they save as you type.'
+  saveBesideTitle: 'The browser asks where to save these {kind, select, hints {hints} labels {labels} css {styles} other {styles}}, starting beside the file. After that they save as you type.'
   # Button label above the editor, disabled: there is nothing to save. An adjective, not an action.
   saved: 'Saved'
   # Tooltip on the disabled Saved button.
@@ -185,6 +185,7 @@ app:
     {theme, select,
       light {light}
       dark {dark}
+      system {system}
       other {system}}
   # Tooltip on the button that cycles light, dark and system themes. {theme} is the current theme
   # name, e.g. dark.
@@ -295,7 +296,7 @@ chart:
   # plurals, {nodes} and {edges} the same formatted. {weighted} is yes when links carry a weight
   # (then they are called links, otherwise edges). {coloured} is yes when nodes are coloured by a
   # column named {group}. Example: 24 nodes · 31 links · coloured by Team.
-  graphSummary: '{nodeCount, plural, one {{nodes} node} other {{nodes} nodes}} · {weighted, select, yes {{edgeCount, plural, one {{edges} link} other {{edges} links}}} other {{edgeCount, plural, one {{edges} edge} other {{edges} edges}}}}{coloured, select, yes { · coloured by {group}} other {}}'
+  graphSummary: '{nodeCount, plural, one {{nodes} node} other {{nodes} nodes}} · {weighted, select, yes {{edgeCount, plural, one {{edges} link} other {{edges} links}}} no {{edgeCount, plural, one {{edges} edge} other {{edges} edges}}} other {{edgeCount, plural, one {{edges} edge} other {{edges} edges}}}}{coloured, select, yes { · coloured by {group}} no {} other {}}'
   # Message shown instead of a graph when the data has no coordinates for nodes and is too big to
   # arrange automatically. {n} is a formatted node limit, e.g. 2,000.
   graphTooLarge: 'No positions in the data, and more than {n} nodes to lay out here.'
@@ -630,6 +631,7 @@ group:
       week {By week}
       month {By month}
       quarter {By quarter}
+      year {By year}
       other {By year}}
   # Screen-reader name of a drop-down that picks which number a grouped chart shows.
   chartMeasure: 'Chart measure'
@@ -860,7 +862,7 @@ sidebar:
   delete: 'Delete…'
   # Question before deleting, in a browser dialog with OK and Cancel. {name} is the file or folder
   # name; {kind} is folder or file.
-  deleteConfirm: "{kind, select, folder {Delete the folder “{name}” and everything in it? It's deleted from disk, not moved to the recycle bin.} other {Delete “{name}”? It's deleted from disk, not moved to the recycle bin.}}"
+  deleteConfirm: "{kind, select, folder {Delete the folder “{name}” and everything in it? It's deleted from disk, not moved to the recycle bin.} file {Delete “{name}”? It's deleted from disk, not moved to the recycle bin.} other {Delete “{name}”? It's deleted from disk, not moved to the recycle bin.}}"
   # Question before deleting a data file that has files of its own beside it (its hints, CSS,
   # labels). {others} is a list of those file names, e.g. orders.hints.json and orders.css.
   deleteConfirmWith: "Delete “{name}” with {others}? They're deleted from disk, not moved to the recycle bin."

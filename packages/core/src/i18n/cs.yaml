@@ -156,7 +156,7 @@ app:
   saveBeside: 'Uložit vedle souboru…'
   # Tooltip on the Save beside the file button. {kind} chooses the word for what is saved: hints,
   # labels, or styles (CSS).
-  saveBesideTitle: 'Prohlížeč se zeptá, kam {kind, select, hints {pokyny} labels {popisky} other {styly}} uložit, a nabídne místo vedle souboru. Potom se ukládají průběžně při psaní.'
+  saveBesideTitle: 'Prohlížeč se zeptá, kam {kind, select, hints {pokyny} labels {popisky} css {styly} other {styly}} uložit, a nabídne místo vedle souboru. Potom se ukládají průběžně při psaní.'
   # Button label above the editor, disabled: there is nothing to save. An adjective, not an action.
   saved: 'Uloženo'
   # Tooltip on the disabled Saved button.
@@ -187,6 +187,7 @@ app:
     {theme, select,
       light {světlý}
       dark {tmavý}
+      system {systémový}
       other {systémový}}
   # Tooltip on the button that cycles light, dark and system themes. {theme} is the current theme
   # name, e.g. dark.
@@ -298,7 +299,7 @@ chart:
   # plurals, {nodes} and {edges} the same formatted. {weighted} is yes when links carry a weight
   # (then they are called links, otherwise edges). {coloured} is yes when nodes are coloured by a
   # column named {group}. Example: 24 nodes · 31 links · coloured by Team.
-  graphSummary: '{nodeCount, plural, one {{nodes} uzel} few {{nodes} uzly} other {{nodes} uzlů}} · {weighted, select, yes {{edgeCount, plural, one {{edges} vazba} few {{edges} vazby} other {{edges} vazeb}}} other {{edgeCount, plural, one {{edges} hrana} few {{edges} hrany} other {{edges} hran}}}}{coloured, select, yes { · barvy podle {group}} other {}}'
+  graphSummary: '{nodeCount, plural, one {{nodes} uzel} few {{nodes} uzly} other {{nodes} uzlů}} · {weighted, select, yes {{edgeCount, plural, one {{edges} vazba} few {{edges} vazby} other {{edges} vazeb}}} no {{edgeCount, plural, one {{edges} hrana} few {{edges} hrany} other {{edges} hran}}} other {{edgeCount, plural, one {{edges} hrana} few {{edges} hrany} other {{edges} hran}}}}{coloured, select, yes { · barvy podle {group}} no {} other {}}'
   # Message shown instead of a graph when the data has no coordinates for nodes and is too big to
   # arrange automatically. {n} is a formatted node limit, e.g. 2,000.
   graphTooLarge: 'Data neobsahují pozice a uzlů je víc než {n}, aby se daly rozmístit zde.'
@@ -654,6 +655,7 @@ group:
       week {Po týdnech}
       month {Po měsících}
       quarter {Po čtvrtletích}
+      year {Po letech}
       other {Po letech}}
   # Screen-reader name of a drop-down that picks which number a grouped chart shows.
   chartMeasure: 'Hodnota v grafu'
@@ -884,7 +886,7 @@ sidebar:
   delete: 'Smazat…'
   # Question before deleting, in a browser dialog with OK and Cancel. {name} is the file or folder
   # name; {kind} is folder or file.
-  deleteConfirm: '{kind, select, folder {Smazat složku „{name}“ se vším, co obsahuje? Smaže se z disku, nepřesune se do koše.} other {Smazat „{name}“? Smaže se z disku, nepřesune se do koše.}}'
+  deleteConfirm: '{kind, select, folder {Smazat složku „{name}“ se vším, co obsahuje? Smaže se z disku, nepřesune se do koše.} file {Smazat „{name}“? Smaže se z disku, nepřesune se do koše.} other {Smazat „{name}“? Smaže se z disku, nepřesune se do koše.}}'
   # Question before deleting a data file that has files of its own beside it (its hints, CSS,
   # labels). {others} is a list of those file names, e.g. orders.hints.json and orders.css.
   deleteConfirmWith: 'Smazat „{name}“ i {others}? Smažou se z disku, nepřesunou se do koše.'
