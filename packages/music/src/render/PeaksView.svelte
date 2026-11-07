@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Peaks } from '../infer/audio';
-	import { spokenLength, t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { spokenLength } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { t } from '../i18n/index';
 	import type { ViewProps } from '@arbitrary-ui/viewer/plugins';
 	import { clock } from './audio';
 	import { settings } from '@arbitrary-ui/viewer/render/context';
@@ -19,7 +20,7 @@
 	<span class="text-xs text-muted tabular-nums">
 		{#if peaks.duration}
 			{@const timed = (duration: string) =>
-				t('value.waveformTimed', {
+				t('music.value.waveformTimed', {
 					count: peaks.min.length,
 					n: peaks.min.length.toLocaleString(s.format.locale),
 					duration
@@ -29,7 +30,7 @@
 				{timed(spokenLength(peaks.duration, peaks.duration < 10))}
 			</span>
 		{:else}
-			{t('value.waveform', {
+			{t('music.value.waveform', {
 				count: peaks.min.length,
 				n: peaks.min.length.toLocaleString(s.format.locale)
 			})}

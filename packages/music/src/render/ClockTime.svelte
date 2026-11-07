@@ -1,7 +1,8 @@
 <script lang="ts">
 	// A clock time, 1:32, that a screen reader says as a length: "1 minute, 32 seconds". With
 	// `of`, where playback is: 0:03 / 1:32, said "3 seconds of 1 minute, 32 seconds".
-	import { spokenLength, t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { spokenLength } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { t } from '../i18n/index';
 	import { clock } from './audio';
 
 	let {
@@ -24,7 +25,7 @@
 {:else}
 	<span aria-hidden="true">{clock(seconds, tenths)} / {clock(of, tenths)}</span>
 	<span class="sr-only">
-		{t('audio.elapsedOf', {
+		{t('music.elapsedOf', {
 			time: spokenLength(seconds, tenths),
 			length: spokenLength(of, tenths)
 		})}

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Peaks } from '../infer/audio';
-	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { t } from '../i18n/index';
 	import { drawPeaks } from './audio';
 	import { watchSize } from '@arbitrary-ui/viewer/render/canvas';
 
@@ -53,7 +53,7 @@
 	<button
 		bind:this={box}
 		class="au-waveform relative block shrink-0 {cls}"
-		aria-label={t('audio.seek')}
+		aria-label={t('music.seek')}
 		onclick={seek}
 	>
 		{@render surface()}

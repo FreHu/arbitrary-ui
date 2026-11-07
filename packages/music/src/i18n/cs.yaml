@@ -1,0 +1,80 @@
+# Players for audio files and the piano roll shown for note data.
+music:
+  # Caption under a piano roll while the pointer is over a note. {note} is a note name, e.g. C#4;
+  # {time} is seconds from the start, e.g. 1.25; {duration} is the note length in seconds, e.g.
+  # 0.50.
+  noteAt: '{note} · v {time} s · {duration} s'
+  # Caption of an audio player. {caption} is the file name or title, e.g. intro.mp3.
+  noWaveform: '{caption} · bez průběhu vlny'
+  # Tooltip on a line of synchronized lyrics beside a sound: a click plays from there. {time} is
+  # where the line starts, e.g. 1:05.
+  playFrom: 'Přehrát od {time}'
+  # Read by screen readers only, where the page shows 0:03 / 0:17 while a sound plays. {time} and
+  # {length} are spoken lengths of time, e.g. 3 seconds and 1 minute, 32 seconds.
+  elapsedOf: '{time} z {length}'
+  # Name of the button group over a playing sound's picture, which picks how the sound is drawn.
+  pictureGroup: 'Zobrazit zvuk jako'
+  # The icon button over a playing sound's picture that fills the screen with it, and its tooltip;
+  # exitFullScreen names the same button while the screen is filled.
+  fullScreen: 'Celá obrazovka'
+  fullScreenTitle: 'Roztáhnout obraz přes celou obrazovku, s textem písně; Esc ho vrátí'
+  exitFullScreen: 'Ukončit celou obrazovku'
+  # The buttons in that group, after music.spectrogram. Bars: a spectrum analyser
+  # as old music players had. Scope: an oscilloscope's line. Tunnel: rings flying outward.
+  # Stars: flying through a starfield. Birds: a flock of birds flying to the music.
+  pictureBars: 'Sloupce'
+  pictureScope: 'Osciloskop'
+  pictureTunnel: 'Tunel'
+  pictureStars: 'Hvězdy'
+  pictureBirds: 'Ptáci'
+  # Over a playlist's list of songs. {n} is how many, already formatted; {length} how long they
+  # play together, e.g. 48:10.
+  songs: '{count, plural, one {{n} skladba} few {{n} skladby} other {{n} skladeb}}'
+  songsLength: '{count, plural, one {{n} skladba} few {{n} skladby} other {{n} skladeb}} · {length}'
+  # Caption of an audio player whose sound is a file beside the data that can't be read: no folder
+  # is open, or the file isn't in it. {caption} is the file's path, e.g. clips/intro.mp3.
+  notInFolder: '{caption} · není v otevřené složce'
+  # Tooltip on the caption of an audio link, once played: links play from their source, so no
+  # waveform (the graph of loudness over time) is drawn.
+  linkTitle: 'Odkaz se přehrává ze svého zdroje; nic se nestahuje, a tak se průběh vlny nekreslí'
+  # Name of the play button while audio plays. A verb.
+  pause: 'Pozastavit'
+  # Caption of a piano roll (notes drawn as bars over time). {n} is the formatted note count,
+  # {count} the raw number for plurals, {length} the duration, e.g. 1:32.
+  pianoRoll: 'Piano roll · {count, plural, one {{n} nota} few {{n} noty} other {{n} not}} · {length}'
+  # Name of an icon-only button. A verb: starts the audio.
+  play: 'Přehrát'
+  # Name of an icon-only button. A verb: plays the notes of a piano roll.
+  playNotes: 'Přehrát noty'
+  # Tooltip on the Play the notes button. A synth is a simple software instrument.
+  playNotesTitle: 'Přehraje noty na jednoduchém syntezátoru'
+  # Screen-reader name of the waveform: clicking it jumps to that moment of the audio. A verb.
+  seek: 'Přetočit'
+  # Label of a chart that shows which frequencies sound over time. A noun.
+  spectrogram: 'Spektrogram'
+  # Name of the icon-only button that stops playback of the notes. A verb.
+  stop: 'Zastavit'
+  # Tooltip on a toggle button that shows the frequencies of the played notes. Harmonics are the
+  # overtones of a note.
+  synthSpectrumTitle: 'Spektrum toho, co hraje syntezátor: každá nota se svými harmonickými'
+  # Default name of a music track that has none. {n} is its number, e.g. 2.
+  track: 'Stopa {n}'
+  value:
+    # Fallback label of a playable sound in a cell, shown when its format and size are unknown. A
+    # noun.
+    audio: 'Zvuk'
+    # Caption of synchronized lyrics where there is no room for them (a table cell). {n} is the
+    # number of sung lines, already formatted.
+    lyrics: '{count, plural, one {Text · {n} řádek} few {Text · {n} řádky} other {Text · {n} řádků}}'
+    # Tooltip on a note name such as C4. {raw} is the original MIDI number, e.g. 60; MIDI stays as is.
+    midiNote: 'MIDI {raw}'
+    # Caption under a sound wave drawing. {n} is the number of bars drawn.
+    waveform: 'Průběh · {count, plural, one {{n} sloupec} few {{n} sloupce} other {{n} sloupců}}'
+    # Caption under a sound wave drawing. {n} is the number of bars, {duration} the clip length, e.g.
+    # 1:23.
+    waveformTimed: 'Průběh · {count, plural, one {{n} sloupec} few {{n} sloupce} other {{n} sloupců}} · {duration}'
+  sidebar:
+    # Screen-reader name of the icon button on a folder that holds songs. {name} is the folder name.
+    playFolder: 'Přehrát skladby ze složky „{name}“'
+    # Tooltip on that button.
+    playFolderTitle: 'Přehrát skladby z ní jednu po druhé, v pořadí podle názvů'

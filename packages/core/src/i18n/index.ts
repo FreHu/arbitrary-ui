@@ -32,6 +32,31 @@ export type Translate = <K extends MessageKey>(
 	...values: ValuesOf<K>
 ) => string;
 
+/** `t` for a plugin's messages, by its own `message-args.ts` (see translateFor). */
+export type TranslateFor<Args> = <K extends keyof Args & string>(
+	key: K,
+	...values: [Args[K]] extends [never] ? [] : [values: Args[K]]
+) => string;
+
+/**
+ * A plugin's messages, by language, joined to the bundled catalogs. Each key starts with the
+ * plugin's name and a dot (`music.play`), so no plugin takes another's words or the app's.
+ */
+export function addMessages(
+	plugin: string,
+	messages: Record<string, Record<string, string>>
+) {
+	for (const [locale, catalog] of Object.entries(messages)) {
+		const wrong = Object.keys(catalog).find((k) => !k.startsWith(`${plugin}.`));
+		if (wrong)
+			throw new Error(
+				`${plugin}: message ${wrong} doesn't start with "${plugin}."`
+			);
+		// In place: translators made before this read the same catalogs.
+		Object.assign((BUNDLED[locale] ??= {}), catalog);
+	}
+}
+
 /**
  * A reader's catalog without the messages whose placeholders English doesn't have (`{totl}`
  * for `{total}`): those show from the next language in line, as a message that doesn't parse does.

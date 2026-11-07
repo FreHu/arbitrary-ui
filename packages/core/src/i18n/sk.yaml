@@ -195,68 +195,6 @@ app:
   # Screen-reader name of the dropdown that chooses the time zone used to show dates.
   timeZone: 'Časové pásmo pre dátumy'
 
-# Players for audio files and the piano roll shown for note data.
-audio:
-  # Caption under a piano roll while the pointer is over a note. {note} is a note name, e.g. C#4;
-  # {time} is seconds from the start, e.g. 1.25; {duration} is the note length in seconds, e.g.
-  # 0.50.
-  noteAt: '{note} · v {time} s · {duration} s'
-  # Caption of an audio player. {caption} is the file name or title, e.g. intro.mp3.
-  noWaveform: '{caption} · bez priebehu vlny'
-  # Tooltip on a line of synchronized lyrics beside a sound: a click plays from there. {time} is
-  # where the line starts, e.g. 1:05.
-  playFrom: 'Prehrať od {time}'
-  # Read by screen readers only, where the page shows 0:03 / 0:17 while a sound plays. {time} and
-  # {length} are spoken lengths of time, e.g. 3 seconds and 1 minute, 32 seconds.
-  elapsedOf: '{time} z {length}'
-  # Name of the button group over a playing sound's picture, which picks how the sound is drawn.
-  pictureGroup: 'Zobraziť zvuk ako'
-  # The icon button over a playing sound's picture that fills the screen with it, and its tooltip;
-  # exitFullScreen names the same button while the screen is filled.
-  fullScreen: 'Celá obrazovka'
-  fullScreenTitle: 'Roztiahnuť obraz na celú obrazovku, s textom piesne; Esc ho vráti'
-  exitFullScreen: 'Ukončiť celú obrazovku'
-  # The buttons in that group, after audio.spectrogram. Bars: a spectrum analyser
-  # as old music players had. Scope: an oscilloscope's line. Tunnel: rings flying outward.
-  # Stars: flying through a starfield. Birds: a flock of birds flying to the music.
-  pictureBars: 'Stĺpce'
-  pictureScope: 'Osciloskop'
-  pictureTunnel: 'Tunel'
-  pictureStars: 'Hviezdy'
-  pictureBirds: 'Vtáky'
-  # Over a playlist's list of songs. {n} is how many, already formatted; {length} how long they
-  # play together, e.g. 48:10.
-  songs: '{count, plural, one {{n} skladba} few {{n} skladby} other {{n} skladieb}}'
-  songsLength: '{count, plural, one {{n} skladba} few {{n} skladby} other {{n} skladieb}} · {length}'
-  # Caption of an audio player whose sound is a file beside the data that can't be read: no folder
-  # is open, or the file isn't in it. {caption} is the file's path, e.g. clips/intro.mp3.
-  notInFolder: '{caption} · nie je v otvorenom priečinku'
-  # Tooltip on the caption of an audio link, once played: links play from their source, so no
-  # waveform (the graph of loudness over time) is drawn.
-  linkTitle: 'Odkaz sa prehráva zo svojho zdroja; nič sa nesťahuje, a preto sa priebeh vlny nekreslí'
-  # Name of the play button while audio plays. A verb.
-  pause: 'Pozastaviť'
-  # Caption of a piano roll (notes drawn as bars over time). {n} is the formatted note count,
-  # {count} the raw number for plurals, {length} the duration, e.g. 1:32.
-  pianoRoll: 'Piano roll · {count, plural, one {{n} nota} few {{n} noty} other {{n} nôt}} · {length}'
-  # Name of an icon-only button. A verb: starts the audio.
-  play: 'Prehrať'
-  # Name of an icon-only button. A verb: plays the notes of a piano roll.
-  playNotes: 'Prehrať noty'
-  # Tooltip on the Play the notes button. A synth is a simple software instrument.
-  playNotesTitle: 'Prehrá noty na jednoduchom syntetizátore'
-  # Screen-reader name of the waveform: clicking it jumps to that moment of the audio. A verb.
-  seek: 'Pretočiť'
-  # Label of a chart that shows which frequencies sound over time. A noun.
-  spectrogram: 'Spektrogram'
-  # Name of the icon-only button that stops playback of the notes. A verb.
-  stop: 'Zastaviť'
-  # Tooltip on a toggle button that shows the frequencies of the played notes. Harmonics are the
-  # overtones of a note.
-  synthSpectrumTitle: 'Spektrum toho, čo hrá syntetizátor: každá nota so svojimi harmonickými'
-  # Default name of a music track that has none. {n} is its number, e.g. 2.
-  track: 'Stopa {n}'
-
 # Control inside a table cell that holds long text.
 cell:
   # Tooltip on a button in a table cell. A verb: collapses the full text again.
@@ -923,10 +861,6 @@ sidebar:
   # Tooltip on the icon button that removes {name} from the list. {name} is a file or folder name,
   # e.g. orders.csv.
   forgetTitle: 'Zabudnúť {name}: súbor na disku zostane'
-  # Screen-reader name of the icon button on a folder that holds songs. {name} is the folder name.
-  playFolder: 'Prehrať skladby z priečinka „{name}“'
-  # Tooltip on that button.
-  playFolderTitle: 'Prehrať skladby z neho jednu po druhej, v poradí podľa názvov'
   # Message under an opened folder that contains no JSON, YAML or similar data files.
   noDataFiles: 'Žiadne dátové súbory'
   # Message when the search box matches no file.
@@ -1154,9 +1088,6 @@ value:
   # Tooltip on a cell holding an accessibility tree. Playwright and ariaSnapshot are tool names and
   # stay as is.
   ariaTitle: 'Strom prístupnosti, ako ho zapisuje ariaSnapshot z Playwrightu'
-  # Fallback label of a playable sound in a cell, shown when its format and size are unknown. A
-  # noun.
-  audio: 'Zvuk'
   # Tooltip on an inline image: clicking shows it at full size.
   clickToEnlarge: 'Kliknutím zväčšíte'
   # Tooltip on a long text that is currently expanded: clicking collapses it.
@@ -1197,9 +1128,6 @@ value:
   # Heading of the first column of a table built from an object's keys. {prefix} is the part all
   # keys start with, e.g. "user_"; the ellipsis follows it.
   keyColumn: 'Kľúč: {prefix}…'
-  # Caption of synchronized lyrics where there is no room for them (a table cell). {n} is the
-  # number of sung lines, already formatted.
-  lyrics: '{count, plural, one {Text · {n} riadok} few {Text · {n} riadky} other {Text · {n} riadkov}}'
   # Tooltip on a sound or image that is a path to a file beside the data, when it can't be read.
   # {path} is the path as the data writes it, e.g. clips/intro.mp3.
   localMissing: '{path} nie je v otvorenom priečinku alebo nie je otvorený žiadny priečinok: otvorte priečinok s dátami'
@@ -1210,8 +1138,6 @@ value:
       one {[Tabuľka · {n} riadok]}
       few {[Tabuľka · {n} riadky]}
       other {[Tabuľka · {n} riadkov]}}
-  # Tooltip on a note name such as C4. {raw} is the original MIDI number, e.g. 60; MIDI stays as is.
-  midiNote: 'MIDI {raw}'
   # Small link after a shortened text, expanding it. {n} is how many characters are hidden.
   # Lowercase on purpose.
   moreChars: |-
@@ -1265,11 +1191,6 @@ value:
   # Screen-reader-only description of a small line chart. {count} is the number of values; {first},
   # {last}, {min}, {max} are formatted values, e.g. $12.50.
   sparkline: '{count, plural, one {# hodnota} few {# hodnoty} other {# hodnôt}} od {first} do {last}, v rozmedzí {min} až {max}'
-  # Caption under a sound wave drawing. {n} is the number of bars drawn.
-  waveform: 'Priebeh · {count, plural, one {{n} stĺpec} few {{n} stĺpce} other {{n} stĺpcov}}'
-  # Caption under a sound wave drawing. {n} is the number of bars, {duration} the clip length, e.g.
-  # 1:23.
-  waveformTimed: 'Priebeh · {count, plural, one {{n} stĺpec} few {{n} stĺpce} other {{n} stĺpcov}} · {duration}'
   'yes': 'Áno'
   # Tooltip on a time zone name. {offset} is the UTC offset, e.g. GMT+01:00; {time} the current
   # local time there, e.g. 14:05.

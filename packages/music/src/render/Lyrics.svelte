@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Lyrics } from '../infer/lrc';
-	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { t } from '../i18n/index';
 	import { clock } from './audio';
 	import { playbackNearby } from './playback.svelte';
 	import ClockTime from './ClockTime.svelte';
@@ -57,7 +57,7 @@
 			<button
 				class="shrink-0 font-mono text-[0.85em] text-muted tabular-nums hover:text-accent"
 				title={live
-					? t('audio.playFrom', { time: clock(line.time, false) })
+					? t('music.playFrom', { time: clock(line.time, false) })
 					: undefined}
 				disabled={!live}
 				onclick={() => playback?.seek?.(line.time)}

@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { onDestroy, untrack } from 'svelte';
 	import type { Note, Notes } from '../infer/audio';
-	import { spokenLength, t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { spokenLength } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { t } from '../i18n/index';
 	import {
 		audioContext,
 		claimPlayback,
@@ -235,8 +236,8 @@
 	<figcaption class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
 		<PlayButton
 			icon={at === undefined ? IconPlay : IconSquare}
-			label={at === undefined ? t('audio.playNotes') : t('audio.stop')}
-			title={t('audio.playNotesTitle')}
+			label={at === undefined ? t('music.playNotes') : t('music.stop')}
+			title={t('music.playNotesTitle')}
 			onclick={play}
 		/>
 		<button
@@ -248,7 +249,7 @@
 				class="size-3.5 transition-transform {open ? 'rotate-90' : ''}"
 				aria-hidden="true"
 			/>
-			{#snippet caption(length: string)}{t('audio.pianoRoll', {
+			{#snippet caption(length: string)}{t('music.pianoRoll', {
 					count: notes.notes.length,
 					n: count(notes.notes.length),
 					length
@@ -277,13 +278,13 @@
 					? 'border-accent-line bg-accent-soft text-accent'
 					: 'border-line text-ink-soft hover:bg-tint'}"
 				aria-pressed={spectrum}
-				title={t('audio.synthSpectrumTitle')}
+				title={t('music.synthSpectrumTitle')}
 				onclick={() => {
 					spectrum = !spectrum;
 					if (spectrum) listener(audioContext());
 				}}
 			>
-				{t('audio.spectrogram')}
+				{t('music.spectrogram')}
 			</button>
 		{/if}
 	</figcaption>
@@ -333,7 +334,7 @@
 		</div>
 		<div class="h-4 text-xs text-muted tabular-nums">
 			{#if hover}
-				{t('audio.noteAt', {
+				{t('music.noteAt', {
 					note: nameOf(hover.midi),
 					time: hover.time.toFixed(2),
 					duration: hover.duration.toFixed(2)

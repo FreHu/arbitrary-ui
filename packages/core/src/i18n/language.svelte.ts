@@ -1,5 +1,11 @@
 import { displayName, formatList, spokenDuration } from '../infer/intl';
-import { SOURCE, translator, type Catalog, type Translate } from './index';
+import {
+	SOURCE,
+	translator,
+	type Catalog,
+	type Translate,
+	type TranslateFor
+} from './index';
 
 // One language for the whole UI at a time, as state: whatever reads `t` while rendering or in a
 // derived re-renders when the language changes, plain .ts helpers included.
@@ -8,6 +14,9 @@ let locale = $state(SOURCE);
 
 /** The UI's words in the current language. */
 export const t: Translate = (key, ...values) => current(key, ...values);
+
+/** `t` for a plugin's own messages, typed by its `message-args.ts`: `translateFor<MessageArgs>()`. */
+export const translateFor = <Args>() => t as unknown as TranslateFor<Args>;
 
 /** Switches the UI to `next`, with the reader's own catalogs beside the bundled ones. */
 export function useLanguage(next: string, extra: Record<string, Catalog> = {}) {

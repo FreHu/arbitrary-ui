@@ -1,4 +1,4 @@
-import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { messages, t } from './i18n/index';
 import type { Plugin } from '@arbitrary-ui/core/plugins';
 import {
 	audioOf,
@@ -34,7 +34,7 @@ function audioFormatted(
 		// A file beside the data is named by its path: which clip it is says more than "MP3".
 		text: a.local
 			? a.src
-			: [a.format, size].filter(Boolean).join(' · ') || t('value.audio'),
+			: [a.format, size].filter(Boolean).join(' · ') || t('music.value.audio'),
 		title: a.inline ? undefined : a.src,
 		href: a.src,
 		data: a
@@ -78,6 +78,7 @@ function noteName(
 
 export const musicCore = {
 	name: 'music',
+	messages,
 	values: [
 		{
 			kind: 'audio',
@@ -103,7 +104,7 @@ export const musicCore = {
 				const count = lyrics.lines.filter((l) => l.text).length;
 				return {
 					kind: 'lyrics',
-					text: t('value.lyrics', {
+					text: t('music.value.lyrics', {
 						count,
 						n: formatCount(count, c.o.locale)
 					}),
@@ -120,7 +121,7 @@ export const musicCore = {
 					? {
 							kind: 'plain',
 							text: note,
-							title: t('value.midiNote', { raw: String(n) })
+							title: t('music.value.midiNote', { raw: String(n) })
 						}
 					: undefined;
 			}
@@ -139,8 +140,8 @@ export const musicCore = {
 			// Songs opened together: a playlist, in the order their names give (`01 Intro`, `02 …`).
 			together: {
 				hints: { view: 'playlist' },
-				label: (name) => t('sidebar.playFolder', { name }),
-				title: () => t('sidebar.playFolderTitle'),
+				label: (name) => t('music.sidebar.playFolder', { name }),
+				title: () => t('music.sidebar.playFolderTitle'),
 				icon: 'playlist'
 			}
 		},

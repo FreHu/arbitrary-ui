@@ -1,4 +1,4 @@
-import { t as translate } from '@arbitrary-ui/core/i18n/language.svelte';
+import { t as translate } from '../i18n/index';
 import {
 	base64Bytes,
 	base64DataUri,
@@ -338,7 +338,7 @@ function findNotes(value: object): Notes | undefined {
 			const name =
 				typeof t.name === 'string' && t.name
 					? t.name
-					: translate('audio.track', { n: i + 1 });
+					: translate('music.track', { n: i + 1 });
 			const found = eventsOf(t.notes, name);
 			if (!found) return undefined;
 			notes.push(...found);

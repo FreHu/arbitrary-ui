@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 	import type { Peaks, Sound } from '../infer/audio';
-	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { t as appT } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { t } from '../i18n/index';
 	import {
 		audioContext,
 		claimPlayback,
@@ -72,8 +73,8 @@
 
 	/** Why there's nothing to draw: a file not in the folder, or a link played from where it lives. */
 	const captionTitle = $derived.by(() => {
-		if (beside.missing) return t('value.localMissing', { path: sound.src });
-		if (playedLink) return t('audio.linkTitle');
+		if (beside.missing) return appT('value.localMissing', { path: sound.src });
+		if (playedLink) return t('music.linkTitle');
 		return undefined;
 	});
 
@@ -231,8 +232,8 @@
 			class="min-w-0 truncate text-xs text-muted"
 			title={captionTitle}
 		>
-			{#if beside.missing}{t('audio.notInFolder', { caption })}
-			{:else if playedLink}{t('audio.noWaveform', { caption })}
+			{#if beside.missing}{t('music.notInFolder', { caption })}
+			{:else if playedLink}{t('music.noWaveform', { caption })}
 			{:else}{caption}{/if}
 		</span>
 	{/snippet}
@@ -247,7 +248,7 @@
 	<div class="flex min-w-0 items-center gap-2">
 		<PlayButton
 			icon={playing ? IconPause : IconPlay}
-			label={playing ? t('audio.pause') : t('audio.play')}
+			label={playing ? t('music.pause') : t('music.play')}
 			title={sound.inline ? caption : sound.src}
 			onclick={toggle}
 		/>

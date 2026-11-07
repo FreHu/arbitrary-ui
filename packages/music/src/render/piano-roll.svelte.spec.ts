@@ -2,8 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import type { Notes } from '../infer/audio';
+import { install } from '@arbitrary-ui/viewer/plugins';
+import { music } from '../viewer';
 import PianoRoll from './PianoRoll.svelte';
 import '@arbitrary-ui/viewer/render/layout.css';
+
+install(music);
 
 /** Three notes over 17 seconds. */
 const notes: Notes = {

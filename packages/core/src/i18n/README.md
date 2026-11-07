@@ -10,7 +10,9 @@ Every word the app shows comes from a catalog: [en.yaml](en.yaml) for English, t
 
 You don't need to translate everything at once. A message your file leaves out shows from the nearest language that has it: `de-AT`, then `de`, then English. A message the file gets wrong (see [Quoting](#quoting)), or one with a placeholder the English message doesn't have (`{totl}` for `{total}`), also shows in English, not cut short.
 
-To ship a language with the app, add it beside `cs.yaml` as `de.yaml`, run `npm run i18n`, and import the `de.json` it writes into `BUNDLED` in [index.ts](index.ts).
+Some words belong to a plugin, in its own catalogs: music's (players, lyrics, piano rolls) are in [packages/music/src/i18n](../../../music/src/i18n/en.yaml), under a `music:` section. Your file can translate them too: copy that section into it.
+
+To ship a language with the app, add it beside `cs.yaml` as `de.yaml`, and beside each plugin's `cs.yaml` too, run `npm run i18n`, and import the `de.json` it writes into `BUNDLED` in [index.ts](index.ts) and into the plugin's `messages` (its `i18n/index.ts`).
 
 ## Placeholders, plurals and choices
 

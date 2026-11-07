@@ -1,3 +1,4 @@
+import { addMessages } from './i18n/index';
 import type { Hint } from './infer/hints';
 import type { Formatted, FormatOptions } from './infer/values';
 
@@ -95,6 +96,11 @@ export interface Plugin {
 	name: string;
 	values?: ValueKind[];
 	files?: FileType[];
+	/**
+	 * Its words, by language (`en`, `cs`…), each key starting with its name (`music.play`). English
+	 * has every one; another language's missing ones show in English.
+	 */
+	messages?: Record<string, Record<string, string>>;
 	// Each plugin's own model type: the viewer hands it back to the plugin's component unread.
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	views?: StructureView<any>[];
@@ -104,8 +110,11 @@ const installed: Plugin[] = [];
 
 /** Turns plugins on for everything on the page; a host calls it once, before showing anything. */
 export function install(...plugins: Plugin[]) {
-	for (const p of plugins)
-		if (!installed.some((q) => q.name === p.name)) installed.push(p);
+	for (const p of plugins) {
+		if (installed.some((q) => q.name === p.name)) continue;
+		if (p.messages) addMessages(p.name, p.messages);
+		installed.push(p);
+	}
 }
 
 /** Turns a plugin off again: for specs that check the app without it. */

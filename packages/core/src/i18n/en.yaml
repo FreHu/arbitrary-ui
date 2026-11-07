@@ -193,68 +193,6 @@ app:
   # Screen-reader name of the dropdown that chooses the time zone used to show dates.
   timeZone: 'Time zone for dates'
 
-# Players for audio files and the piano roll shown for note data.
-audio:
-  # Caption under a piano roll while the pointer is over a note. {note} is a note name, e.g. C#4;
-  # {time} is seconds from the start, e.g. 1.25; {duration} is the note length in seconds, e.g.
-  # 0.50.
-  noteAt: '{note} · at {time} s · {duration} s'
-  # Caption of an audio player. {caption} is the file name or title, e.g. intro.mp3.
-  noWaveform: '{caption} · no waveform'
-  # Tooltip on a line of synchronized lyrics beside a sound: a click plays from there. {time} is
-  # where the line starts, e.g. 1:05.
-  playFrom: 'Play from {time}'
-  # Read by screen readers only, where the page shows 0:03 / 0:17 while a sound plays. {time} and
-  # {length} are spoken lengths of time, e.g. 3 seconds and 1 minute, 32 seconds.
-  elapsedOf: '{time} of {length}'
-  # Name of the button group over a playing sound's picture, which picks how the sound is drawn.
-  pictureGroup: 'Show the sound as'
-  # The icon button over a playing sound's picture that fills the screen with it, and its tooltip;
-  # exitFullScreen names the same button while the screen is filled.
-  fullScreen: 'Full screen'
-  fullScreenTitle: 'Fill the screen with the picture, the lyrics sung over it; Esc restores it'
-  exitFullScreen: 'Exit full screen'
-  # The buttons in that group, after audio.spectrogram. Bars: a spectrum analyser
-  # as old music players had. Scope: an oscilloscope's line. Tunnel: rings flying outward.
-  # Stars: flying through a starfield. Birds: a flock of birds flying to the music.
-  pictureBars: 'Bars'
-  pictureScope: 'Scope'
-  pictureTunnel: 'Tunnel'
-  pictureStars: 'Stars'
-  pictureBirds: 'Birds'
-  # Over a playlist's list of songs. {n} is how many, already formatted; {length} how long they
-  # play together, e.g. 48:10.
-  songs: '{count, plural, one {{n} song} other {{n} songs}}'
-  songsLength: '{count, plural, one {{n} song} other {{n} songs}} · {length}'
-  # Caption of an audio player whose sound is a file beside the data that can't be read: no folder
-  # is open, or the file isn't in it. {caption} is the file's path, e.g. clips/intro.mp3.
-  notInFolder: '{caption} · not in the opened folder'
-  # Tooltip on the caption of an audio link, once played: links play from their source, so no
-  # waveform (the graph of loudness over time) is drawn.
-  linkTitle: 'A link plays from where it lives; nothing is downloaded to draw its waveform'
-  # Name of the play button while audio plays. A verb.
-  pause: 'Pause'
-  # Caption of a piano roll (notes drawn as bars over time). {n} is the formatted note count,
-  # {count} the raw number for plurals, {length} the duration, e.g. 1:32.
-  pianoRoll: 'Piano roll · {count, plural, one {{n} note} other {{n} notes}} · {length}'
-  # Name of an icon-only button. A verb: starts the audio.
-  play: 'Play'
-  # Name of an icon-only button. A verb: plays the notes of a piano roll.
-  playNotes: 'Play the notes'
-  # Tooltip on the Play the notes button. A synth is a simple software instrument.
-  playNotesTitle: 'Plays the notes on a simple synth'
-  # Screen-reader name of the waveform: clicking it jumps to that moment of the audio. A verb.
-  seek: 'Seek'
-  # Label of a chart that shows which frequencies sound over time. A noun.
-  spectrogram: 'Spectrogram'
-  # Name of the icon-only button that stops playback of the notes. A verb.
-  stop: 'Stop'
-  # Tooltip on a toggle button that shows the frequencies of the played notes. Harmonics are the
-  # overtones of a note.
-  synthSpectrumTitle: 'The spectrum of what the synth plays: each note with its harmonics'
-  # Default name of a music track that has none. {n} is its number, e.g. 2.
-  track: 'Track {n}'
-
 # Control inside a table cell that holds long text.
 cell:
   # Tooltip on a button in a table cell. A verb: collapses the full text again.
@@ -899,10 +837,6 @@ sidebar:
   # Tooltip on the icon button that removes {name} from the list. {name} is a file or folder name,
   # e.g. orders.csv.
   forgetTitle: 'Forget {name}: the file stays on disk'
-  # Screen-reader name of the icon button on a folder that holds songs. {name} is the folder name.
-  playFolder: 'Play the songs in “{name}”'
-  # Tooltip on that button.
-  playFolderTitle: 'Play the songs in it one after another, in the order of their names'
   # Message under an opened folder that contains no JSON, YAML or similar data files.
   noDataFiles: 'No data files'
   # Message when the search box matches no file.
@@ -1127,9 +1061,6 @@ value:
   # Tooltip on a cell holding an accessibility tree. Playwright and ariaSnapshot are tool names and
   # stay as is.
   ariaTitle: "An accessibility tree, as Playwright's ariaSnapshot writes it"
-  # Fallback label of a playable sound in a cell, shown when its format and size are unknown. A
-  # noun.
-  audio: 'Audio'
   # Tooltip on an inline image: clicking shows it at full size.
   clickToEnlarge: 'Click to enlarge'
   # Tooltip on a long text that is currently expanded: clicking collapses it.
@@ -1170,9 +1101,6 @@ value:
   # Heading of the first column of a table built from an object's keys. {prefix} is the part all
   # keys start with, e.g. "user_"; the ellipsis follows it.
   keyColumn: 'Key: {prefix}…'
-  # Caption of synchronized lyrics where there is no room for them (a table cell). {n} is the
-  # number of sung lines, already formatted.
-  lyrics: '{count, plural, one {Lyrics · {n} line} other {Lyrics · {n} lines}}'
   # Tooltip on a sound or image that is a path to a file beside the data, when it can't be read.
   # {path} is the path as the data writes it, e.g. clips/intro.mp3.
   localMissing: "{path} isn't in the opened folder, or no folder is open: open the data's folder to see it"
@@ -1182,8 +1110,6 @@ value:
     {count, plural,
       one {[Table · {n} row]}
       other {[Table · {n} rows]}}
-  # Tooltip on a note name such as C4. {raw} is the original MIDI number, e.g. 60; MIDI stays as is.
-  midiNote: 'MIDI {raw}'
   # Small link after a shortened text, expanding it. {n} is how many characters are hidden.
   # Lowercase on purpose.
   moreChars: |-
@@ -1236,11 +1162,6 @@ value:
   # Screen-reader-only description of a small line chart. {count} is the number of values; {first},
   # {last}, {min}, {max} are formatted values, e.g. $12.50.
   sparkline: '{count, plural, one {# value} other {# values}} from {first} to {last}, between {min} and {max}'
-  # Caption under a sound wave drawing. {n} is the number of bars drawn.
-  waveform: 'Waveform · {count, plural, one {{n} column} other {{n} columns}}'
-  # Caption under a sound wave drawing. {n} is the number of bars, {duration} the clip length, e.g.
-  # 1:23.
-  waveformTimed: 'Waveform · {count, plural, one {{n} column} other {{n} columns}} · {duration}'
   'yes': 'Yes'
   # Tooltip on a time zone name. {offset} is the UTC offset, e.g. GMT+01:00; {time} the current
   # local time there, e.g. 14:05.

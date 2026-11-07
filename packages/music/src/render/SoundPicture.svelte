@@ -14,8 +14,7 @@
 
 <script lang="ts">
 	import type { LyricLine } from '../infer/lrc';
-	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import type { PlainKey } from '@arbitrary-ui/core/i18n/index';
+	import { t, type PlainKey } from '../i18n/index';
 	import IconMaximize from '~icons/lucide/maximize';
 	import IconMinimize from '~icons/lucide/minimize';
 	import LyricText from './LyricText.svelte';
@@ -48,12 +47,12 @@
 	} = $props();
 
 	const LABELS: Record<Kind, PlainKey> = {
-		spectrogram: 'audio.spectrogram',
-		bars: 'audio.pictureBars',
-		scope: 'audio.pictureScope',
-		tunnel: 'audio.pictureTunnel',
-		stars: 'audio.pictureStars',
-		birds: 'audio.pictureBirds'
+		spectrogram: 'music.spectrogram',
+		bars: 'music.pictureBars',
+		scope: 'music.pictureScope',
+		tunnel: 'music.pictureTunnel',
+		stars: 'music.pictureStars',
+		birds: 'music.pictureBirds'
 	};
 
 	function pick(k: Kind) {
@@ -128,7 +127,7 @@
 					&& 'opacity-0 group-hover/picture:opacity-100 focus-within:opacity-100'
 		]}
 		role="group"
-		aria-label={t('audio.pictureGroup')}
+		aria-label={t('music.pictureGroup')}
 	>
 		{#each KINDS as k (k)}
 			<button
@@ -147,8 +146,8 @@
 		<button
 			class="rounded p-1 text-white/60 hover:text-white"
 			aria-pressed={full}
-			aria-label={full ? t('audio.exitFullScreen') : t('audio.fullScreen')}
-			title={full ? undefined : t('audio.fullScreenTitle')}
+			aria-label={full ? t('music.exitFullScreen') : t('music.fullScreen')}
+			title={full ? undefined : t('music.fullScreenTitle')}
 			onclick={toggleFull}
 		>
 			{#if full}

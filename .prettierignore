@@ -12,4 +12,4 @@ LICENSE.md
 # Working files, ignored by the global git ignore rather than this repo's
 .scratch/
 # Written by npm run i18n; i18n.spec.ts compares it with what the script writes
-packages/core/src/i18n/message-args.ts
+packages/*/src/i18n/message-args.ts
