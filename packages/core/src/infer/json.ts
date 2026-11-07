@@ -7,6 +7,8 @@ type Reviver = (
 ) => unknown;
 
 const INT_SOURCE = /^-?\d+$/;
+/** How JSONC starts: an object, a list, or a comment before one. */
+const JSONC_START = /^\s*[[{/]/;
 
 const isDigit = (c: number) => c >= 48 && c <= 57;
 
@@ -94,6 +96,8 @@ export function parseJson(text: string): unknown {
 	try {
 		return plainParse(text);
 	} catch (e) {
+		// Not even JSONC (a CSV, a log): no need to scan it all for comments to find that out.
+		if (!JSONC_START.test(text)) throw e;
 		const stripped = stripJsonc(text);
 		if (stripped === text) throw e;
 		return plainParse(stripped);
