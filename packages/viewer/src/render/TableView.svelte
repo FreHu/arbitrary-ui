@@ -643,9 +643,9 @@
 				column:
 					column
 					&& ((sep) =>
-						navigator.clipboard?.writeText(columnText(of, column, sep))),
+						void navigator.clipboard?.writeText(columnText(of, column, sep))),
 				csv: {
-					copy: () => navigator.clipboard?.writeText(csvText()),
+					copy: () => void navigator.clipboard?.writeText(csvText()),
 					download: () => downloadCsv()
 				}
 			})
@@ -1672,20 +1672,20 @@
 				if (getSelection()?.toString()) return;
 				const of = sel.rows.length ? sel.rows : [row].filter((r) => !!r);
 				if (!of.length) return;
-				navigator.clipboard?.writeText(toTsv(columns, headers, of));
+				void navigator.clipboard?.writeText(toTsv(columns, headers, of));
 				break;
 			}
 			case 'f':
 				if (e.ctrlKey || e.metaKey || e.altKey) return;
 				searchOpen = true;
 				// Already open (with a query kept): back into it.
-				tick().then(() => searchInput?.focus());
+				void tick().then(() => searchInput?.focus());
 				break;
 			default:
 				if (/^[1-9]$/.test(e.key) && !(e.ctrlKey || e.metaKey || e.altKey)) {
 					const c = columns[Number(e.key) - 1];
 					if (!c) return;
-					headerMenu(c);
+					void headerMenu(c);
 					break;
 				}
 				return;

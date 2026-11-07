@@ -103,7 +103,7 @@ describe('a viewer', () => {
 		await expect.element(page.getByText('deep value')).not.toBeInTheDocument();
 		v.revealAt(json.indexOf('deep value'));
 		await expect.element(page.getByText('deep value')).toBeVisible();
-		v.destroy();
+		await v.destroy();
 	});
 
 	it('keeps the last good rendering up, with the error, while the text is mid-edit', async () => {
@@ -142,7 +142,7 @@ describe('a viewer', () => {
 			.poll(() => document.documentElement.dataset.theme)
 			.toBe('light');
 		await expect.poll(rows).toBe(3);
-		v.destroy();
+		await v.destroy();
 		target.remove();
 	});
 

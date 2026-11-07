@@ -25,7 +25,7 @@ function firstBaseline(el: Element): number {
 describe('a field list', () => {
 	it('sets each label on its value’s first line', async () => {
 		await page.viewport(1000, 800);
-		render(Preview, {
+		await render(Preview, {
 			value: {
 				openapi: '3.1.0',
 				info: {
@@ -50,7 +50,7 @@ describe('a field list', () => {
 
 	it('opens two levels of sections; a lone row of a list is no level of its own', async () => {
 		// A database export: the query, its one row, and the row's object field.
-		render(Preview, {
+		await render(Preview, {
 			value: {
 				'select * from specs': [
 					{ id: 1, spec: { info: { title: 'Orders API' }, paths: { a: 1 } } }
@@ -72,7 +72,7 @@ describe('a field list', () => {
 	it('in a narrow pane: a label above its value, a section’s table as wide as the section', async () => {
 		// A pane beside an editor on a laptop, or a tablet: narrower still, a phone.
 		await page.viewport(700, 844);
-		render(Preview, {
+		await render(Preview, {
 			value: {
 				about: 'Arbitrary UI turns any JSON into a page you can read.',
 				started: [
@@ -98,7 +98,7 @@ describe('a field list', () => {
 
 	it('a number column’s heading ends where its numbers do, its hidden funnel aside', async () => {
 		await page.viewport(1000, 800);
-		render(Preview, {
+		await render(Preview, {
 			value: [
 				{ rule: 'max-len', minimum: 0, maximum: 2 },
 				{ rule: 'max-depth', minimum: 1, maximum: 120 }
@@ -119,7 +119,7 @@ describe('a field list', () => {
 	});
 
 	it('sets a closed section’s summary on its title’s line', async () => {
-		render(Preview, {
+		await render(Preview, {
 			value: {
 				tags: [{ name: 'Groups' }, { name: 'Tasks' }],
 				openapi: '3.1.0'

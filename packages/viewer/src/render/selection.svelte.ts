@@ -54,7 +54,7 @@ export class RowSelection {
 		if (!on) {
 			this.selected.clear();
 			this.active = this.#anchor = undefined;
-		} else tick().then(() => this.focus());
+		} else void tick().then(() => this.focus());
 	}
 
 	/** Back to the rows, so the keys reach them. */
@@ -97,7 +97,7 @@ export class RowSelection {
 		this.#host.goToPage(
 			Math.floor((this.#host.lineOf(r.key) ?? 0) / this.#host.pageSize())
 		);
-		tick().then(() =>
+		void tick().then(() =>
 			this.#host
 				.box()
 				?.querySelector(`tr[data-row="${CSS.escape(String(r.key))}"]`)

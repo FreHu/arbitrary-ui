@@ -40,7 +40,7 @@ describe('a sound in the data', () => {
 			.toBeTruthy();
 		const stage = document.querySelector<HTMLElement>('.au-audio')!;
 		expect(stage.getBoundingClientRect().width).toBeGreaterThan(600);
-		unmount();
+		await unmount();
 
 		await render(Preview, {
 			value: { album: { title: 'Tone', sound: toneWav() } }
@@ -71,7 +71,7 @@ describe("a playing sound's picture", () => {
 			)
 			.toBe('tunnel');
 		expect(document.querySelector('.au-spectrogram')).toBeNull();
-		unmount();
+		await unmount();
 
 		await render(Preview, { value: toneWav() });
 		await page.getByRole('button', { name: 'Play' }).click();
@@ -312,7 +312,7 @@ describe('an audio link', () => {
 
 	it('plays from where it lives: nothing is downloaded, and the caption says why nothing is drawn', async () => {
 		const fetch = vi.spyOn(window, 'fetch');
-		render(Preview, {
+		await render(Preview, {
 			value: { title: 'Intro', preview: 'https://cdn.example.com/intro.mp3' }
 		});
 		const play = page.getByRole('button', { name: 'Play' });

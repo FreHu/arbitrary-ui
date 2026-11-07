@@ -10,7 +10,7 @@ const png =
 describe('images', () => {
 	it('an image online is a link with an icon, never fetched', async () => {
 		const avatar = 'https://attachments.example.com/profiles/avatar.png';
-		render(Preview, { value: { name: 'My Workspace', avatar } });
+		await render(Preview, { value: { name: 'My Workspace', avatar } });
 		const link = page.getByRole('link', { name: /avatar\.png/ });
 		await expect.element(link).toBeVisible();
 		expect(link.element().getAttribute('href')).toBe(avatar);
@@ -23,7 +23,7 @@ describe('images', () => {
 	});
 
 	it('an image in the data itself shows: its bytes are in the file', async () => {
-		render(Preview, {
+		await render(Preview, {
 			value: { name: 'My Workspace', avatar: `data:image/png;base64,${png}` }
 		});
 		await expect

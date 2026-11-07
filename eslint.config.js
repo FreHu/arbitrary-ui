@@ -66,7 +66,10 @@ export default defineConfig(
 		rules: {
 			'@typescript-eslint/no-unnecessary-type-assertion': 'error',
 			// `[object Object]` in a cell or a tooltip: objects go through stringify or rawText.
-			'@typescript-eslint/no-base-to-string': 'error'
+			'@typescript-eslint/no-base-to-string': 'error',
+			// A rejection nobody handles fails silently: `await`, `.catch`, or `void` when that's intended.
+			'@typescript-eslint/no-floating-promises': 'error',
+			'@typescript-eslint/no-misused-promises': 'error'
 		}
 	},
 	{

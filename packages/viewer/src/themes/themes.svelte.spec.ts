@@ -28,7 +28,7 @@ describe('themes', () => {
 	});
 	it('Outline drops sections’ frames and hangs their content off a guide line', async () => {
 		const outline = builtInThemes.find((t) => t.id === 'builtin:outline')!;
-		render(Preview, {
+		await render(Preview, {
 			value: { info: { title: 'Pet shop', version: '1.0.0' } },
 			theme: outline.css
 		});
@@ -41,7 +41,7 @@ describe('themes', () => {
 		expect(body.borderLeftWidth).toBe('1px');
 	});
 	it('a theme restyles the preview: its colours, font and background', async () => {
-		render(Preview, { value: orders, theme: paper.css });
+		await render(Preview, { value: orders, theme: paper.css });
 		await expect.poll(() => style().backgroundColor).toBe('rgb(251, 248, 241)');
 		expect(style().fontFamily).toContain('Charter');
 		expect(style().getPropertyValue('--cat-1').trim()).toBe('#a54b22');
@@ -50,11 +50,11 @@ describe('themes', () => {
 	});
 	it('its dark version follows the page', async () => {
 		document.documentElement.dataset.theme = 'dark';
-		render(Preview, { value: orders, theme: paper.css });
+		await render(Preview, { value: orders, theme: paper.css });
 		await expect.poll(() => style().backgroundColor).toBe('rgb(22, 18, 14)');
 	});
 	it('a file’s own CSS goes on top of the theme', async () => {
-		render(Preview, {
+		await render(Preview, {
 			value: orders,
 			theme: paper.css,
 			css: '& { background: rgb(1, 2, 3); }'

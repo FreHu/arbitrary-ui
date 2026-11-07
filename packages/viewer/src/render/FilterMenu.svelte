@@ -56,7 +56,9 @@
 
 	let el: HTMLDivElement;
 	onMount(() => {
-		tick().then(() => el.querySelector<HTMLInputElement>('input')?.focus());
+		void tick().then(() =>
+			el.querySelector<HTMLInputElement>('input')?.focus()
+		);
 	});
 
 	/** A long checklist shows its most common values; the search finds the rest. */

@@ -50,7 +50,7 @@ describe('the files section', () => {
 		const ws = new Workspace();
 		await ws.init();
 		const played: [string, string][] = [];
-		render(FilesSection, {
+		await render(FilesSection, {
 			onopenfiles: () => {},
 			oncompare: () => {},
 			ws,
@@ -70,7 +70,7 @@ describe('the files section', () => {
 	it('shows subfolders closed, opens and closes them and the folder, and finds files at any depth', async () => {
 		const ws = new Workspace();
 		await ws.init();
-		render(FilesSection, {
+		await render(FilesSection, {
 			onopenfiles: () => {},
 			oncompare: () => {},
 			ws,
@@ -111,7 +111,7 @@ describe('the files menu', () => {
 	async function show(onopen: (at: { path?: string }) => void = () => {}) {
 		const ws = new Workspace();
 		await ws.init();
-		render(FilesSection, {
+		await render(FilesSection, {
 			ws,
 			onopenfiles: () => {},
 			oncompare: () => {},

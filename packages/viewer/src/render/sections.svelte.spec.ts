@@ -14,7 +14,7 @@ const turned = (section: Element) =>
 
 describe('nested sections', () => {
 	it('a collapsed section inside an open one shows a collapsed chevron', async () => {
-		render(Preview, { value: schema });
+		await render(Preview, { value: schema });
 		await expect
 			.poll(() => document.querySelector('details.au-section[open]'))
 			.toBeTruthy();
@@ -94,7 +94,7 @@ describe('the text hint', () => {
 
 describe('list positions', () => {
 	it('a list shows no positions until its section header turns them on, the section staying open', async () => {
-		render(Preview, {
+		await render(Preview, {
 			value: { events: [{ type: 'login' }, { kind: 'purchase' }, 3] }
 		});
 		const markers = () =>

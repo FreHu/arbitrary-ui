@@ -47,7 +47,7 @@ export function copyItem(o: {
 		options.push({
 			label: t('menu.copyValue'),
 			icon: IconCopy,
-			onclick: () => navigator.clipboard?.writeText(value)
+			onclick: () => void navigator.clipboard?.writeText(value)
 		});
 	if (column)
 		options.push(

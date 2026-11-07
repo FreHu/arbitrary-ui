@@ -27,7 +27,7 @@
 
 	/** Reformats via Monaco's formatter, which edits text and so keeps numbers JSON.parse would round. */
 	export function format() {
-		editor?.getAction('editor.action.formatDocument')?.run();
+		void editor?.getAction('editor.action.formatDocument')?.run();
 	}
 
 	/** Selects text by offsets and scrolls it into the middle of the editor. */
@@ -108,7 +108,7 @@
 
 	onMount(() => {
 		let disposed = false;
-		import('./monaco').then(({ monaco }) => {
+		void import('./monaco').then(({ monaco }) => {
 			if (disposed) return;
 			api = monaco;
 			model = monaco.editor.createModel(
@@ -175,7 +175,7 @@
 			});
 			synced = value;
 			// Monaco measures glyphs once; redo it after the web font arrives.
-			document.fonts.ready.then(() => monaco.editor.remeasureFonts());
+			void document.fonts.ready.then(() => monaco.editor.remeasureFonts());
 			editor.onDidChangeModelContent(() => {
 				// Before the next frame draws: a paste can turn the document heavy.
 				editor!.updateOptions(lightenFor(model!));

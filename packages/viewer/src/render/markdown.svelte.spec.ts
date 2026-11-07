@@ -14,7 +14,7 @@ const api = {
 
 describe('markdown', () => {
 	it('renders an OpenAPI document’s descriptions; links open outside the page', async () => {
-		render(Preview, { value: api });
+		await render(Preview, { value: api });
 		await expect.element(page.getByText('bold', { exact: true })).toBeVisible();
 		expect(document.querySelector('.au-markdown strong')?.textContent).toBe(
 			'bold'
@@ -28,7 +28,7 @@ describe('markdown', () => {
 	});
 
 	it('leaves the same text alone in a document that isn’t OpenAPI', async () => {
-		render(Preview, { value: { info: { title: 'Notes', description } } });
+		await render(Preview, { value: { info: { title: 'Notes', description } } });
 		await expect.element(page.getByText(/\*\*bold\*\*/)).toBeVisible();
 		expect(document.querySelector('.au-markdown')).toBeNull();
 	});
@@ -48,7 +48,7 @@ describe('markdown', () => {
 
 	it('reads OpenAPI in a string as its own document in a field list too', async () => {
 		// A database export of one row: the query, and the row holding the spec as text.
-		render(Preview, {
+		await render(Preview, {
 			value: { 'select * from specs': [{ id: 1, spec: JSON.stringify(api) }] }
 		});
 		await page.getByText('3.1.0').click();
@@ -60,7 +60,7 @@ describe('markdown', () => {
 	});
 
 	it('keeps the text’s own markup and unsafe links out of the page', async () => {
-		render(Preview, {
+		await render(Preview, {
 			value: {
 				markdown_body:
 					'<img src=x onerror="window.hit=1"> and [click](javascript:window.hit=1)'

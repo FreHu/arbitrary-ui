@@ -15,7 +15,7 @@ export async function show(
 	format: FormatOptions = { locale: 'en-US', timeZone: 'UTC' }
 ) {
 	await page.viewport(1400, 1000);
-	render(Preview, { value, hints, format });
+	await render(Preview, { value, hints, format });
 	await expect.poll(() => document.querySelector('.au-table')).toBeTruthy();
 }
 

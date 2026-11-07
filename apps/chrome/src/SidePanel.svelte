@@ -42,7 +42,7 @@
 
 	$effect(() => {
 		// Its own state changes mustn't run this again.
-		untrack(load);
+		untrack(() => void load());
 		const onMessage = (msg: unknown, sender: chrome.MessageSender) => {
 			const m = msg as { type?: string; capture?: Capture };
 			if (m.type === 'capture' && m.capture && sender.tab?.id === tabId) {
@@ -54,9 +54,11 @@
 				];
 			}
 		};
-		const onActivated = () => fixedTab === undefined && load();
+		const onActivated = () => {
+			if (fixedTab === undefined) void load();
+		};
 		const onUpdated = (id: number, change: { status?: string }) => {
-			if (id === tabId && change.status === 'loading') load();
+			if (id === tabId && change.status === 'loading') void load();
 		};
 		chrome.runtime.onMessage.addListener(onMessage);
 		chrome.tabs.onActivated.addListener(onActivated);

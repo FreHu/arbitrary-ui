@@ -57,7 +57,7 @@ describe('revealing a path from the editor', () => {
 
 describe('rendered values know where they came from', () => {
 	it('fields, list items, table cells and opened references point back at their text', async () => {
-		render(Preview, { value: JSON.parse(text), markPaths: true });
+		await render(Preview, { value: JSON.parse(text), markPaths: true });
 		await expect.poll(() => document.querySelector('td')).toBeTruthy();
 
 		expect(source(document.querySelector('.au-field[data-key="title"]'))).toBe(
@@ -78,7 +78,7 @@ describe('rendered values know where they came from', () => {
 	});
 
 	it('carry no paths where nothing maps them back to text', async () => {
-		render(Preview, { value: JSON.parse(text) });
+		await render(Preview, { value: JSON.parse(text) });
 		await expect.poll(() => document.querySelector('td')).toBeTruthy();
 		expect(document.querySelector('[data-path]')).toBeNull();
 	});

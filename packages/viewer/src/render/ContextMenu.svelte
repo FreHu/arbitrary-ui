@@ -21,7 +21,7 @@
 	];
 
 	onMount(() => {
-		tick().then(() => buttons()[0]?.focus());
+		void tick().then(() => buttons()[0]?.focus());
 	});
 
 	function onkeydown(e: KeyboardEvent) {

@@ -201,7 +201,7 @@
 		new URLSearchParams(location.search).get('from') === 'extension';
 
 	if (initialExample) {
-		loadExample(initialExample).then((l) => {
+		void loadExample(initialExample).then((l) => {
 			// A file from disk opened meanwhile, from the last visit, or the extension handed one over.
 			if (ws.current || handedOff) return;
 			if (savedText === null) apply(l);
@@ -828,7 +828,7 @@
 		if (!hasFiles(e)) return;
 		e.preventDefault();
 		dropping = false;
-		if (e.dataTransfer) openFiles(e.dataTransfer.files);
+		if (e.dataTransfer) void openFiles(e.dataTransfer.files);
 	}}
 >
 	{#if dropping}
@@ -919,7 +919,7 @@
 			class="hidden"
 			onchange={(e) => {
 				const input = e.currentTarget;
-				if (input.files) openFiles(input.files);
+				if (input.files) void openFiles(input.files);
 				input.value = '';
 			}}
 		/>
@@ -1042,7 +1042,7 @@
 					{exampleId}
 					onpick={(id) => {
 						exampleId = id;
-						pickExample(id);
+						void pickExample(id);
 						closeDrawer();
 					}}
 				>

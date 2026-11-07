@@ -18,7 +18,7 @@ const notes: Notes = {
 describe('a piano roll', () => {
 	it('has seconds under it at round steps, as many as fit its width', async () => {
 		await page.viewport(420, 600);
-		render(PianoRoll, { notes });
+		await render(PianoRoll, { notes });
 		const axis = () =>
 			[...document.querySelectorAll('.au-time-axis span')].map((s) =>
 				s.textContent?.trim()
@@ -32,7 +32,7 @@ describe('a piano roll', () => {
 	});
 
 	it('says its length to a screen reader as a length, not as a clock', async () => {
-		render(PianoRoll, { notes });
+		await render(PianoRoll, { notes });
 		const caption = page.getByRole('button', { expanded: true });
 		await expect.element(caption).toHaveAccessibleName(/17 seconds/);
 		// What shows stays the clock.
