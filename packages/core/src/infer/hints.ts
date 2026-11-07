@@ -500,6 +500,187 @@ export function withLabels(hints: Hints, labels: Hints): Hints {
 	return out;
 }
 
+/** Each option of Hint, as the schema describes it: a missing or extra one is a type error. */
+const HINT_PROPERTIES = {
+	label: {
+		type: 'string',
+		description: 'Display name instead of the humanized key'
+	},
+	heading: {
+		type: 'string',
+		description:
+			'On "$" only: the document\'s heading, big above everything, and an exported page\'s title'
+	},
+	title: {
+		type: 'string',
+		description:
+			'Field that names these objects in summaries, e.g. "method" for payments'
+	},
+	hidden: {
+		type: 'boolean',
+		description: 'Do not show this field or column'
+	},
+	pinned: {
+		enum: [true, false, 'left', 'right'],
+		description:
+			'Keep this table column at an edge while the table scrolls sideways: true or "left" for the left, "right" for the right'
+	},
+	detail: {
+		type: 'boolean',
+		description:
+			'Show this table column in full on a line of its own under each row, across the table'
+	},
+	format: {
+		enum: [...FORMATS],
+		description: 'Force how a value is formatted'
+	},
+	text: {
+		anyOf: [
+			{ enum: [...TEXT_STYLES] },
+			{ type: 'array', items: { enum: [...TEXT_STYLES] }, minItems: 1 }
+		],
+		description:
+			'Set a simple value as markdown would: h1–h6 a heading (in an object, without the field\'s name), bold, italic, underline; a list combines them, e.g. ["h2", "bold"]'
+	},
+	ellipsis: {
+		enum: [...ELLIPSES],
+		description:
+			'Where a table cell too narrow for its value puts the "…": middle keeps the end (a file name, an ID), end keeps the start, none wraps the whole value'
+	},
+	currency: {
+		type: 'string',
+		description: 'ISO 4217 code for money, e.g. "EUR"'
+	},
+	decimals: {
+		type: 'integer',
+		minimum: 0,
+		description: 'Fraction digits for numbers and money'
+	},
+	view: {
+		enum: [...VIEWS],
+		description:
+			'Force how a structure is laid out; "graph" draws a table\'s rows as links between its "from" and "to" columns; "diff" compares two lists of rows, matched by a key column; "playlist" plays rows that each hold a sound one after another'
+	},
+	columns: {
+		type: 'array',
+		items: { type: 'string' },
+		description: 'Table columns to show, in order'
+	},
+	order: {
+		type: 'array',
+		items: { type: 'string' },
+		description:
+			'Table columns first, in this order; the ones it leaves out follow instead of hiding'
+	},
+	description: {
+		type: 'string',
+		description: 'What the field means, on hover over its name'
+	},
+	pageSize: {
+		type: 'integer',
+		minimum: 1,
+		description: 'Rows per table page'
+	},
+	collapsed: {
+		type: 'boolean',
+		description: 'Start this section collapsed'
+	},
+	dateFormat: {
+		enum: [...DATE_FORMATS],
+		description:
+			'How dates show: relative ("3 days ago"), date, datetime, time, iso, auto'
+	},
+	aggregate: {
+		enum: [...AGGREGATES],
+		description: 'Table column total in the footer row'
+	},
+	scale: {
+		enum: [...SCALES],
+		description:
+			'Colour a number column by value: shade (light to dark blue), bar (a bar behind the value), diverge (red below zero, blue above)'
+	},
+	convert: {
+		type: 'object',
+		description:
+			'Convert money to one currency for totals, sorting and charts. Use a per-row rate field or a fixed rates table.',
+		additionalProperties: false,
+		properties: {
+			to: {
+				type: 'string',
+				description: 'Target ISO currency, e.g. "EUR"'
+			},
+			rate: {
+				type: 'string',
+				description: 'Field on each row holding its exchange rate'
+			},
+			divide: {
+				type: 'boolean',
+				description:
+					'Divide by the rate instead of multiplying (rate = units per target)'
+			},
+			rates: {
+				type: 'object',
+				additionalProperties: { type: 'number' },
+				description:
+					'1 unit of each currency = this many units of "to", e.g. { "CZK": 0.04 }'
+			}
+		}
+	},
+	tones: {
+		type: 'object',
+		additionalProperties: { enum: [...NAMED_TONES] },
+		description: 'Chip colour per value'
+	},
+	scatter: {
+		type: 'object',
+		additionalProperties: false,
+		required: ['x', 'y'],
+		properties: {
+			x: { type: 'string', description: 'Number column across' },
+			y: { type: 'string', description: 'Number column up' },
+			color: {
+				type: 'string',
+				description: 'Column the dots are coloured by'
+			}
+		},
+		description: "A table's rows as dots: one number column against another"
+	},
+	values: {
+		type: 'object',
+		additionalProperties: { type: 'string' },
+		description:
+			'What a value reads as, e.g. { "P": "Paid" }; the value itself shows on hover'
+	},
+	groupBy: {
+		type: 'string',
+		description: 'Open this table grouped by a column'
+	},
+	chart: {
+		enum: [...CHARTS],
+		description:
+			"Chart above a grouped table: bars (columns when grouped by date), line (grouped by date), pie, or spread (each group's values as a box plot)"
+	},
+	measure: {
+		type: 'string',
+		description:
+			'Summed column the chart measures (needs "aggregate": "sum" on it); row count without one. For "spread", any number column'
+	},
+	split: {
+		type: 'string',
+		description: "Stack each bar by this column's values"
+	},
+	from: {
+		type: 'string',
+		description:
+			'With "view": "graph": the column holding one end of each row\'s link, e.g. "origin"'
+	},
+	to: {
+		type: 'string',
+		description:
+			'With "view": "graph": the column holding the other end, e.g. "destination"'
+	}
+} satisfies Record<keyof Hint, object>;
+
 /** JSON Schema for the hints editor, so Monaco can validate and autocomplete. */
 export const HINTS_SCHEMA = {
 	type: 'object',
@@ -508,184 +689,6 @@ export const HINTS_SCHEMA = {
 	additionalProperties: {
 		type: 'object',
 		additionalProperties: false,
-		properties: {
-			label: {
-				type: 'string',
-				description: 'Display name instead of the humanized key'
-			},
-			heading: {
-				type: 'string',
-				description:
-					'On "$" only: the document\'s heading, big above everything, and an exported page\'s title'
-			},
-			title: {
-				type: 'string',
-				description:
-					'Field that names these objects in summaries, e.g. "method" for payments'
-			},
-			hidden: {
-				type: 'boolean',
-				description: 'Do not show this field or column'
-			},
-			pinned: {
-				enum: [true, false, 'left', 'right'],
-				description:
-					'Keep this table column at an edge while the table scrolls sideways: true or "left" for the left, "right" for the right'
-			},
-			detail: {
-				type: 'boolean',
-				description:
-					'Show this table column in full on a line of its own under each row, across the table'
-			},
-			format: {
-				enum: [...FORMATS],
-				description: 'Force how a value is formatted'
-			},
-			text: {
-				anyOf: [
-					{ enum: [...TEXT_STYLES] },
-					{ type: 'array', items: { enum: [...TEXT_STYLES] }, minItems: 1 }
-				],
-				description:
-					'Set a simple value as markdown would: h1–h6 a heading (in an object, without the field\'s name), bold, italic, underline; a list combines them, e.g. ["h2", "bold"]'
-			},
-			ellipsis: {
-				enum: [...ELLIPSES],
-				description:
-					'Where a table cell too narrow for its value puts the "…": middle keeps the end (a file name, an ID), end keeps the start, none wraps the whole value'
-			},
-			currency: {
-				type: 'string',
-				description: 'ISO 4217 code for money, e.g. "EUR"'
-			},
-			decimals: {
-				type: 'integer',
-				minimum: 0,
-				description: 'Fraction digits for numbers and money'
-			},
-			view: {
-				enum: [...VIEWS],
-				description:
-					'Force how a structure is laid out; "graph" draws a table\'s rows as links between its "from" and "to" columns; "diff" compares two lists of rows, matched by a key column; "playlist" plays rows that each hold a sound one after another'
-			},
-			columns: {
-				type: 'array',
-				items: { type: 'string' },
-				description: 'Table columns to show, in order'
-			},
-			order: {
-				type: 'array',
-				items: { type: 'string' },
-				description:
-					'Table columns first, in this order; the ones it leaves out follow instead of hiding'
-			},
-			description: {
-				type: 'string',
-				description: 'What the field means, on hover over its name'
-			},
-			pageSize: {
-				type: 'integer',
-				minimum: 1,
-				description: 'Rows per table page'
-			},
-			collapsed: {
-				type: 'boolean',
-				description: 'Start this section collapsed'
-			},
-			dateFormat: {
-				enum: [...DATE_FORMATS],
-				description:
-					'How dates show: relative ("3 days ago"), date, datetime, time, iso, auto'
-			},
-			aggregate: {
-				enum: [...AGGREGATES],
-				description: 'Table column total in the footer row'
-			},
-			scale: {
-				enum: [...SCALES],
-				description:
-					'Colour a number column by value: shade (light to dark blue), bar (a bar behind the value), diverge (red below zero, blue above)'
-			},
-			convert: {
-				type: 'object',
-				description:
-					'Convert money to one currency for totals, sorting and charts. Use a per-row rate field or a fixed rates table.',
-				additionalProperties: false,
-				properties: {
-					to: {
-						type: 'string',
-						description: 'Target ISO currency, e.g. "EUR"'
-					},
-					rate: {
-						type: 'string',
-						description: 'Field on each row holding its exchange rate'
-					},
-					divide: {
-						type: 'boolean',
-						description:
-							'Divide by the rate instead of multiplying (rate = units per target)'
-					},
-					rates: {
-						type: 'object',
-						additionalProperties: { type: 'number' },
-						description:
-							'1 unit of each currency = this many units of "to", e.g. { "CZK": 0.04 }'
-					}
-				}
-			},
-			tones: {
-				type: 'object',
-				additionalProperties: { enum: [...NAMED_TONES] },
-				description: 'Chip colour per value'
-			},
-			scatter: {
-				type: 'object',
-				additionalProperties: false,
-				required: ['x', 'y'],
-				properties: {
-					x: { type: 'string', description: 'Number column across' },
-					y: { type: 'string', description: 'Number column up' },
-					color: {
-						type: 'string',
-						description: 'Column the dots are coloured by'
-					}
-				},
-				description: "A table's rows as dots: one number column against another"
-			},
-			values: {
-				type: 'object',
-				additionalProperties: { type: 'string' },
-				description:
-					'What a value reads as, e.g. { "P": "Paid" }; the value itself shows on hover'
-			},
-			groupBy: {
-				type: 'string',
-				description: 'Open this table grouped by a column'
-			},
-			chart: {
-				enum: [...CHARTS],
-				description:
-					"Chart above a grouped table: bars (columns when grouped by date), line (grouped by date), pie, or spread (each group's values as a box plot)"
-			},
-			measure: {
-				type: 'string',
-				description:
-					'Summed column the chart measures (needs "aggregate": "sum" on it); row count without one. For "spread", any number column'
-			},
-			split: {
-				type: 'string',
-				description: "Stack each bar by this column's values"
-			},
-			from: {
-				type: 'string',
-				description:
-					'With "view": "graph": the column holding one end of each row\'s link, e.g. "origin"'
-			},
-			to: {
-				type: 'string',
-				description:
-					'With "view": "graph": the column holding the other end, e.g. "destination"'
-			}
-		}
+		properties: HINT_PROPERTIES
 	}
 };
