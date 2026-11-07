@@ -137,7 +137,12 @@ export const musicCore = {
 				join: (doc, lyrics) => ({ ...doc, lyrics })
 			},
 			// Songs opened together: a playlist, in the order their names give (`01 Intro`, `02 …`).
-			together: { view: 'playlist' }
+			together: {
+				hints: { view: 'playlist' },
+				label: (name) => t('sidebar.playFolder', { name }),
+				title: () => t('sidebar.playFolderTitle'),
+				icon: 'playlist'
+			}
 		},
 		// Lyrics: shown as such by their own detection (see `lyrics`). Only by name: `[12:34:56]
 		// started` opens many a log line, and reads as LRC.

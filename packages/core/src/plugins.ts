@@ -73,8 +73,20 @@ export interface FileType {
 		extension: string;
 		join(doc: Record<string, unknown>, text: string): Record<string, unknown>;
 	};
-	/** Several of it opened together, and nothing else: a list in name order, under these hints at its root. */
-	together?: Hint;
+	/**
+	 * Several of it opened together, and nothing else: a list in name order (a playlist). A
+	 * folder holding two or more offers to open them so, with their companions.
+	 */
+	together?: {
+		/** At the list's root. */
+		hints: Hint;
+		/** The folder's button, for screen readers: 'Play the songs in “{folder}”'. */
+		label(folder: string): string;
+		/** Its tooltip. */
+		title(): string;
+		/** Its icon, by a name the plugin's viewer half gives one for (ViewerPlugin.icons). */
+		icon?: string;
+	};
 }
 
 /** What a build adds to the app: kinds of value, ways to draw structures, kinds of file. */
@@ -117,6 +129,32 @@ export const fileTypes = (): FileType[] =>
 export function fileTypeOf(name: string): FileType | undefined {
 	const lower = name.toLowerCase();
 	return fileTypes().find((f) => f.extensions.some((e) => lower.endsWith(e)));
+}
+
+/**
+ * The files right in `dir` ('' for the top) that open together, by type: two or more of a type
+ * with `together`, and the companions beside them.
+ */
+export function togetherIn<F extends { path: string }>(
+	files: F[],
+	dir: string
+): { type: FileType; files: F[] }[] {
+	const inDir = files.filter(
+		(f) =>
+			f.path.slice(0, f.path.lastIndexOf('/') + 1) === (dir ? `${dir}/` : '')
+	);
+	const out: { type: FileType; files: F[] }[] = [];
+	for (const type of fileTypes()) {
+		if (!type.together) continue;
+		const of = inDir.filter((f) => fileTypeOf(f.path) === type);
+		if (of.length < 2) continue;
+		const companion = type.companion?.extension;
+		const beside = companion
+			? inDir.filter((f) => f.path.toLowerCase().endsWith(companion))
+			: [];
+		out.push({ type, files: [...of, ...beside] });
+	}
+	return out;
 }
 
 /** What the installed file types add to an open dialog's choices: extensions by MIME type. */

@@ -71,6 +71,8 @@ export interface ViewerPlugin extends Plugin {
 	 * fields (a sound and its lyrics sharing where the sound is). Returns how to lay it out.
 	 */
 	objectLayout?: () => LayOutObject;
+	/** Icons by the names its core half uses (FileType.together.icon). */
+	icons?: Record<string, Component<{ class?: string }>>;
 }
 
 /** Starts every installed plugin's object layout: an object view calls it as it starts. */
@@ -97,3 +99,15 @@ export const componentFor = (kind: string) =>
 /** The component an installed plugin draws a structure view with. */
 export const viewComponentFor = (view: string) =>
 	componentNamed(view) as Component<ViewProps> | undefined;
+
+/** The icon an installed plugin gives under `name`. */
+export function iconFor(
+	name: string | undefined
+): Component<{ class?: string }> | undefined {
+	if (name === undefined) return undefined;
+	for (const p of plugins() as ViewerPlugin[]) {
+		const icon = p.icons?.[name];
+		if (icon) return icon;
+	}
+	return undefined;
+}

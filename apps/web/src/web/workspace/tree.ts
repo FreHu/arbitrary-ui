@@ -1,6 +1,4 @@
 // A folder's files as the sidebar shows them: nested by subfolder, or found by a search.
-import { isSoundName } from '@arbitrary-ui/core/infer/audio';
-import { isLrcName } from '@arbitrary-ui/core/infer/lrc';
 
 /** A subfolder: its own subfolders first, then its files, each by name. */
 export interface DirNode<F> {
@@ -39,21 +37,6 @@ export function fileTree<F extends { path: string }>(
 	};
 	sort(root);
 	return root;
-}
-
-/** The songs right in `dir` ('' for the folder itself) and their `.lrc` files; none for fewer than two songs. */
-export function songFiles<F extends { path: string }>(
-	files: F[],
-	dir: string
-): F[] {
-	const inDir = files.filter(
-		(f) =>
-			f.path.slice(0, f.path.lastIndexOf('/') + 1) === (dir ? `${dir}/` : '')
-	);
-	const songs = inDir.filter((f) => isSoundName(f.path));
-	return songs.length < 2
-		? []
-		: [...songs, ...inDir.filter((f) => isLrcName(f.path))];
 }
 
 /** Whether `dir` holds the file at `path`, at any depth. */

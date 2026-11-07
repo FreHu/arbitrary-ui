@@ -1084,8 +1084,8 @@
 							void openDoc(at);
 							closeDrawer();
 						}}
-						onplay={async (id, dir) => {
-							showFiles(await ws.songsIn(id, dir));
+						ontogether={async (id, dir, type) => {
+							showFiles(await ws.togetherIn(id, dir, type));
 							closeDrawer();
 						}}
 					/>

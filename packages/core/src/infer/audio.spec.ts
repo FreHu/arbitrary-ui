@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from 'vitest';
-import { install, structureViewOf, uninstall } from '../plugins';
+import { install, structureViewOf, togetherIn, uninstall } from '../plugins';
 import { musicCore } from './music';
 import { audioOf, midiOf, notesOf, peaksOf } from './audio';
 import { imageOf } from './encoded';
@@ -57,6 +57,30 @@ describe('music views', () => {
 		} finally {
 			install(musicCore);
 		}
+	});
+});
+
+describe('a folder of songs', () => {
+	it('make a playlist of the songs right in a folder, with their lyrics, from two songs on', () => {
+		const music = [
+			'album/01 Intro.mp3',
+			'album/01 Intro.lrc',
+			'album/02 Song.flac',
+			'album/cover.jpg',
+			'album/bonus/03 Extra.mp3',
+			'single/Only.mp3',
+			'loose.wav',
+			'other.mp3'
+		].map((path) => ({ path }));
+		const paths = (dir: string) =>
+			togetherIn(music, dir).flatMap((g) => g.files.map((f) => f.path));
+		expect(paths('album')).toEqual([
+			'album/01 Intro.mp3',
+			'album/02 Song.flac',
+			'album/01 Intro.lrc'
+		]);
+		expect(paths('single')).toEqual([]);
+		expect(paths('')).toEqual(['loose.wav', 'other.mp3']);
 	});
 });
 

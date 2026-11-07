@@ -3,7 +3,7 @@
 	import IconFileJson from '~icons/lucide/file-json';
 	import IconFolder from '~icons/lucide/folder';
 	import IconFolderPlus from '~icons/lucide/folder-plus';
-	import IconListMusic from '~icons/lucide/list-music';
+	import IconFiles from '~icons/lucide/files';
 	import IconX from '~icons/lucide/x';
 	import {
 		supported,
@@ -20,18 +20,19 @@
 		fileTree,
 		holds,
 		searchFiles,
-		songFiles,
 		type DirNode
 	} from '#web/workspace/tree.ts';
 	import IconChevronRight from '~icons/lucide/chevron-right';
 	import SidebarSection from './SidebarSection.svelte';
+	import { togetherIn, type FileType } from '@arbitrary-ui/core/plugins';
+	import { iconFor } from '@arbitrary-ui/viewer/plugins';
 
 	let {
 		ws,
 		onopenfiles,
 		oncompare,
 		onopen,
-		onplay
+		ontogether
 	}: {
 		ws: Workspace;
 		/** Opens files once, read and not remembered: for browsers that can't keep them. */
@@ -39,8 +40,8 @@
 		/** Several files picked together, to compare side by side. */
 		oncompare: (at: Current[]) => void;
 		onopen: (at: Current) => void;
-		/** Plays the songs right in a folder (`dir` under the opened one, '' for itself) as a playlist. */
-		onplay: (id: string, dir: string) => void;
+		/** Opens a folder's files of a type as one (`dir` under the opened one, '' for itself): a playlist of its songs. */
+		ontogether: (id: string, dir: string, type: FileType) => void;
 	} = $props();
 
 	const isCurrent = (id: string, path?: string) =>
@@ -328,25 +329,27 @@
 	{/if}
 {/snippet}
 
-{#snippet playButton(
+{#snippet togetherButtons(
 	id: string,
 	dir: string,
 	name: string,
 	files: FolderFile[]
 )}
-	{#if songFiles(files, dir).length}
+	{#each togetherIn(files, dir) as { type } (type)}
+		{@const together = type.together!}
+		{@const Icon = iconFor(together.icon) ?? IconFiles}
 		<button
 			class="{tool} invisible group-hover/row:visible focus-visible:visible"
-			title={t('sidebar.playFolderTitle')}
-			onclick={() => onplay(id, dir)}
+			title={together.title()}
+			onclick={() => ontogether(id, dir, type)}
 		>
-			<IconListMusic
+			<Icon
 				class="size-3.5"
 				aria-hidden="true"
 			/>
-			<span class="sr-only">{t('sidebar.playFolder', { name })}</span>
+			<span class="sr-only">{together.label(name)}</span>
 		</button>
-	{/if}
+	{/each}
 {/snippet}
 
 {#snippet subfolders(
@@ -383,7 +386,7 @@
 							/>
 							<span class="truncate">{d.name}</span>
 						</button>
-						{@render playButton(id, d.path, d.name, files)}
+						{@render togetherButtons(id, d.path, d.name, files)}
 					</div>
 				{/if}
 				{#if shown}{@render subfolders(id, d, files)}{/if}
@@ -503,7 +506,7 @@
 							{/if}
 						</button>
 						{#if o.files && o.access === 'granted'}
-							{@render playButton(id, '', name, o.files)}
+							{@render togetherButtons(id, '', name, o.files)}
 						{/if}
 						<button
 							class="{tool} invisible group-hover/row:visible focus-visible:visible"

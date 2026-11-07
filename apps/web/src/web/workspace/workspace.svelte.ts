@@ -7,7 +7,12 @@ import {
 } from '@arbitrary-ui/core/i18n/index';
 import { catalogFromYaml } from '@arbitrary-ui/core/i18n/source';
 import { isYamlName } from '@arbitrary-ui/core/infer/yaml';
-import { acceptedFiles, fileTypeOf } from '@arbitrary-ui/core/plugins';
+import {
+	acceptedFiles,
+	fileTypeOf,
+	togetherIn,
+	type FileType
+} from '@arbitrary-ui/core/plugins';
 import {
 	readAs,
 	readFile,
@@ -34,7 +39,7 @@ import {
 	writeFile,
 	type FolderFile
 } from './folder';
-import { holds, songFiles } from './tree';
+import { holds } from './tree';
 import {
 	catalogLanguage,
 	isDataFile,
@@ -561,11 +566,16 @@ export class Workspace {
 		};
 	}
 
-	/** The songs right in a subfolder (`dir`, '' for the folder itself), with their `.lrc` files: a playlist's. */
-	async songsIn(id: string, dir: string): Promise<ReadFile[]> {
+	/** A subfolder's (`dir`, '' for the folder itself) files of a type that open together, with their companions (togetherIn). */
+	async togetherIn(
+		id: string,
+		dir: string,
+		type: FileType
+	): Promise<ReadFile[]> {
 		const files = this.opened.find((o) => o.entry.id === id)?.files ?? [];
+		const group = togetherIn(files, dir).find((g) => g.type === type);
 		return Promise.all(
-			songFiles(files, dir).map(async (f) => readFile(await f.handle.getFile()))
+			(group?.files ?? []).map(async (f) => readFile(await f.handle.getFile()))
 		);
 	}
 

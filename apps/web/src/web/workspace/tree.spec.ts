@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fileTree, holds, searchFiles, songFiles } from './tree';
+import { fileTree, holds, searchFiles } from './tree';
 
 const files = [
 	'orders.json',
@@ -34,25 +34,5 @@ describe('a folder’s files', () => {
 			'exports/2026/march.json'
 		]);
 		expect(searchFiles(files, '  ')).toHaveLength(5);
-	});
-	it('make a playlist of the songs right in a folder, with their lyrics, from two songs on', () => {
-		const music = [
-			'album/01 Intro.mp3',
-			'album/01 Intro.lrc',
-			'album/02 Song.flac',
-			'album/cover.jpg',
-			'album/bonus/03 Extra.mp3',
-			'single/Only.mp3',
-			'loose.wav',
-			'other.mp3'
-		].map((path) => ({ path }));
-		const paths = (dir: string) => songFiles(music, dir).map((f) => f.path);
-		expect(paths('album')).toEqual([
-			'album/01 Intro.mp3',
-			'album/02 Song.flac',
-			'album/01 Intro.lrc'
-		]);
-		expect(paths('single')).toEqual([]);
-		expect(paths('')).toEqual(['loose.wav', 'other.mp3']);
 	});
 });

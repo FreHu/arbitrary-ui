@@ -9,6 +9,7 @@ import PeaksView from './PeaksView.svelte';
 import PianoRollView from './PianoRollView.svelte';
 import PlaylistView from './PlaylistView.svelte';
 import { providePlayback, stageDepth } from './playback.svelte';
+import IconListMusic from '~icons/lucide/list-music';
 
 /** Sounds, lyrics, note names, piano rolls, waveforms and playlists, as a plugin. */
 export const music: ViewerPlugin = {
@@ -20,6 +21,7 @@ export const music: ViewerPlugin = {
 		peaks: PeaksView,
 		playlist: PlaylistView
 	},
+	icons: { playlist: IconListMusic },
 	objectLayout: () => {
 		// A sound and its lyrics side by side in an object share where the sound is.
 		providePlayback();

@@ -164,7 +164,7 @@ export function combineFiles(files: InputFile[]): Combined {
 		);
 		return {
 			text: `[\n${ok.map((f) => `\t${indent(f.text, '\t')}`).join(',\n')}\n]\n`,
-			hints: `${JSON.stringify({ $: type.together }, null, '\t')}\n`,
+			hints: `${JSON.stringify({ $: type.together.hints }, null, '\t')}\n`,
 			skipped,
 			sources: ok.map((f, i) => ({ index: f.index, key: String(i) }))
 		};

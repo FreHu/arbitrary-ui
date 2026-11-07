@@ -57,7 +57,7 @@ describe('the files section', () => {
 			oncompare: () => {},
 			ws,
 			onopen: () => {},
-			onplay: (id, dir) => played.push([id, dir])
+			ontogether: (id, dir) => played.push([id, dir])
 		});
 		// It shows on hover over the folder.
 		await page.getByRole('button', { name: 'album', exact: true }).hover();
@@ -77,7 +77,7 @@ describe('the files section', () => {
 			oncompare: () => {},
 			ws,
 			onopen: () => {},
-			onplay: () => {}
+			ontogether: () => {}
 		});
 		await expect.poll(shown).toEqual(['ws', 'exports', 'orders.json']);
 
@@ -118,7 +118,7 @@ describe('the files menu', () => {
 			onopenfiles: () => {},
 			oncompare: () => {},
 			onopen,
-			onplay: () => {}
+			ontogether: () => {}
 		});
 		await expect.poll(shown).toContain('orders.json');
 		return ws;
