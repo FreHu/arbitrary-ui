@@ -67,6 +67,7 @@
 	import { load, oneOf, remove, save } from '@arbitrary-ui/core/input/storage';
 	import { downloadPage } from '../export/download.ts';
 	import { pageTitle } from '../export/page.ts';
+	import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
 	import { floating } from '@arbitrary-ui/viewer/render/floating';
 	import { copyText } from '@arbitrary-ui/viewer/render/clipboard';
 	import { toast } from '@arbitrary-ui/viewer/render/toast';
@@ -689,26 +690,25 @@
 			|| openedName
 			|| 'Arbitrary UI'
 	);
+	/** How the preview shows the document, and so how an export of it shows it too. */
+	const settings: ViewerSettings = $derived({
+		hints: shownHints,
+		schemaHints: underHints,
+		format,
+		theme: activeTheme?.css ?? '',
+		css: appliedCss,
+		language,
+		mode: theme === 'system' ? undefined : theme
+	});
 	let exporting = $state(false);
 	async function exportPage() {
 		exporting = true;
 		try {
 			await downloadPage({
+				...settings,
 				title: pageTitle(shownHints, docName),
 				value: parsed,
-				hints: shownHints,
-				schemaHints: underHints,
-				format: {
-					locale: format.locale,
-					timeZone: format.timeZone,
-					dates,
-					keys
-				},
-				theme: activeTheme?.css ?? '',
-				css: appliedCss,
-				language,
-				catalogs: { [language]: resolvedCatalog(language, ws.catalogs) },
-				mode: theme === 'system' ? undefined : theme
+				catalogs: { [language]: resolvedCatalog(language, ws.catalogs) }
 			});
 		} finally {
 			exporting = false;
@@ -1436,12 +1436,12 @@
 						     the content stays where the padding puts it. -->
 						<Preview
 							value={parsed}
-							hints={shownHints}
-							{format}
-							theme={activeTheme?.css ?? ''}
-							css={appliedCss}
+							hints={settings.hints}
+							format={settings.format}
+							theme={settings.theme}
+							css={settings.css}
 							{reveal}
-							schemaHints={underHints}
+							schemaHints={settings.schemaHints}
 							markPaths
 							localFile={async (path) =>
 								opened.find((f) => f.name === path)?.file
