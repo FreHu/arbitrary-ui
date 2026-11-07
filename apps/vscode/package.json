@@ -3,9 +3,14 @@
 	"displayName": "Arbitrary UI",
 	"description": "Shows a JSON, JSONC, YAML, CSV, log or markdown file as a readable page beside its text: tables, charts, graphs, comparisons.",
 	"publisher": "frehu",
-	"license": "PolyForm-Small-Business-1.0.0 OR PolyForm-Noncommercial-1.0.0",
+	"license": "SEE LICENSE IN build/LICENSE.md",
 	"private": true,
 	"version": "0.0.1",
+	"icon": "icon.png",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/FreHu/arbitrary-ui"
+	},
 	"engines": {
 		"vscode": "^1.105.0"
 	},
@@ -16,6 +21,12 @@
 	"activationEvents": [
 		"onWebviewPanel:arbitraryUi.preview"
 	],
+	"capabilities": {
+		"untrustedWorkspaces": {
+			"supported": true
+		},
+		"virtualWorkspaces": true
+	},
 	"contributes": {
 		"configuration": {
 			"title": "Arbitrary UI",
@@ -114,17 +125,18 @@
 	},
 	"scripts": {
 		"build": "vite build && vite build -c vite.host.config.ts",
-		"dev": "vite build -c vite.host.config.ts && vite build --watch"
-	},
-	"dependencies": {
-		"@arbitrary-ui/core": "*",
-		"@arbitrary-ui/shipped": "*",
-		"@arbitrary-ui/viewer": "*"
+		"dev": "vite build -c vite.host.config.ts && vite build --watch",
+		"vscode:prepublish": "npm run build",
+		"package": "vsce package --no-dependencies --out build/"
 	},
 	"devDependencies": {
+		"@arbitrary-ui/core": "*",
+		"@arbitrary-ui/shipped": "*",
+		"@arbitrary-ui/viewer": "*",
 		"@sveltejs/vite-plugin-svelte": "7.3.1",
 		"@tailwindcss/vite": "4.3.3",
 		"@types/vscode": "1.105.0",
+		"@vscode/vsce": "4.1.0",
 		"svelte": "5.57.3",
 		"tailwindcss": "4.3.3",
 		"unplugin-icons": "24.0.0",

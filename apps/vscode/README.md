@@ -1,0 +1,32 @@
+# Arbitrary UI
+
+A readable page beside the text of a data file: tables you can sort, filter and group, formatted values, charts, graphs and comparisons. It reads JSON (comments and trailing commas too), YAML, CSV and TSV, logs (JSON lines, logfmt, access logs, syslog) and markdown.
+
+Nothing you open leaves your machine: the preview fetches nothing from the internet, and image links show as links.
+
+## Use
+
+- **Open Preview to the Side** (the button in a data file's editor title, or the file's context menu in the Explorer) opens one preview that follows the active file, like VS Code's Markdown preview.
+- The preview updates on save. Changes you haven't saved yet don't show.
+- The value under the cursor comes into view in the preview. **Alt+click** a value in the preview to select it in the editor.
+- **Compare in Preview** on several files selected in the Explorer, or **Compare Folder in Preview** on a folder, combines them into one document.
+
+## Files beside the data
+
+For `orders.json`, the preview also reads:
+
+- `orders.hints.json`: how to show each field (columns, formats, labels, chips, charts). VS Code completes and checks these files.
+- `orders.schema.json`: a JSON Schema, read as hints: titles name fields, descriptions explain them.
+- `orders.cs.labels.json`: the data worded in one language, used when VS Code is in that language.
+- `orders.css`: your own styles on top of the theme.
+
+## Settings
+
+- `arbitraryUi.theme`: a built-in look (Plain, Paper, Nord, Outline, Terminal).
+- `arbitraryUi.followCursor`: bring the value under the cursor into view (on by default).
+
+The preview speaks VS Code's display language where it has a translation: English, Czech, Slovak and Ukrainian.
+
+## License
+
+Free for noncommercial use and for small businesses; see the license in the extension's files (`build/LICENSE.md`). The open-source components it ships and their licenses are listed in `build/THIRD-PARTY-NOTICES.txt` (the extension) and `build/webview/THIRD-PARTY-NOTICES.txt` (the preview).

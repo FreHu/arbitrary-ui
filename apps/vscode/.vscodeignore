@@ -1,0 +1,8 @@
+# What the VSIX holds: the build, the manifest, its README, changelog and icon.
+**
+!build/**
+build/*.vsix
+!package.json
+!README.md
+!CHANGELOG.md
+!icon.png
