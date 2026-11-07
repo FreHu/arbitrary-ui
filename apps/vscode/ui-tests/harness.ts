@@ -62,6 +62,8 @@ export interface VSCode {
 	page: Page;
 	/** The workspace folder, with the test's files in it. */
 	folder: string;
+	/** VS Code's profile: `User/settings.json` changes the settings of the running window. */
+	userDataDir: string;
 	/** Shows what the test is doing in a bar over the window (and the video), and logs it. */
 	step(label: string): Promise<void>;
 	/**
@@ -180,7 +182,7 @@ export async function withVSCode(
 
 	let failed = false;
 	try {
-		await body({ page, folder, step, replaceText });
+		await body({ page, folder, userDataDir, step, replaceText });
 	} catch (err) {
 		failed = true;
 		await page
