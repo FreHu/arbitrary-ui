@@ -6,8 +6,26 @@ type Reviver = (
 	context?: { source?: string }
 ) => unknown;
 
-const BIG_INT_HINT = /\d{16,}/;
 const INT_SOURCE = /^-?\d+$/;
+
+const isDigit = (c: number) => c >= 48 && c <= 57;
+
+/**
+ * Whether the text holds 16 digits in a row, so it could hold an integer beyond 2^53. Such a
+ * run covers a position that's a multiple of 16: only those are looked at, and the run around
+ * a digit there measured. A fifth of the time /\d{16,}/ takes (201 MB: 41 ms against 199).
+ */
+export function hasLongDigitRun(s: string): boolean {
+	for (let i = 15; i < s.length; i += 16) {
+		if (!isDigit(s.charCodeAt(i))) continue;
+		let start = i;
+		while (start > 0 && isDigit(s.charCodeAt(start - 1))) start--;
+		let end = i + 1;
+		while (end < s.length && isDigit(s.charCodeAt(end))) end++;
+		if (end - start >= 16) return true;
+	}
+	return false;
+}
 
 const keepBigInts: Reviver = (_key, value, context) =>
 	typeof value === 'number'
@@ -18,7 +36,7 @@ const keepBigInts: Reviver = (_key, value, context) =>
 		: value;
 
 const plainParse = (text: string): unknown =>
-	BIG_INT_HINT.test(text)
+	hasLongDigitRun(text)
 		? JSON.parse(text, keepBigInts as Parameters<typeof JSON.parse>[1])
 		: JSON.parse(text);
 

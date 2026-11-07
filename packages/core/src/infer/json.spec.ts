@@ -1,6 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import { parseHints } from './hints';
-import { parseJson, stripJsonc } from './json';
+import { hasLongDigitRun, parseJson, stripJsonc } from './json';
+
+describe('hasLongDigitRun', () => {
+	it('answers as /\\d{16,}/ does: runs of 15, 16 and 17 at every offset, at either end', () => {
+		const cases = ['', '1', '123456789012345', '1234567890123456'];
+		for (let off = 0; off < 40; off++)
+			for (const len of [15, 16, 17, 31, 32])
+				cases.push(
+					`${'x'.repeat(off)}${'1'.repeat(len)}${'y'.repeat(off % 5)}`
+				);
+		for (const s of cases)
+			expect(hasLongDigitRun(s), JSON.stringify(s)).toBe(/\d{16,}/.test(s));
+	});
+
+	it('keeps an integer beyond 2^53 exact wherever it sits', () => {
+		for (const pad of ['', ' ', 'x'.repeat(7), 'x'.repeat(15)])
+			expect(parseJson(`{"p": "${pad}", "n": 9007199254740993}`)).toEqual({
+				p: pad,
+				n: 9007199254740993n
+			});
+	});
+});
 
 describe('JSONC', () => {
 	it('reads line and block comments and trailing commas', () => {
