@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { parseResponse } from '@arbitrary-ui/core/infer/wire';
+	import { isPlainJson, parseResponse } from '@arbitrary-ui/core/infer/wire';
+	import type { DocSource } from './render/schema-check.svelte';
 	import type { Hints } from '@arbitrary-ui/core/infer/hints';
 	import { pathAt, type TextFormat } from '@arbitrary-ui/core/infer/locate';
 	import { untrack } from 'svelte';
@@ -34,6 +35,8 @@
 	let value = $state.raw<unknown>();
 	let comments = $state.raw<Hints>();
 	let textFormat = $state<TextFormat>('json');
+	/** The text itself, when the value is just that text read as JSON: the schema check copies it instead. */
+	let source = $state.raw<DocSource>();
 	let error = $state<string>();
 	$effect.pre(() => {
 		try {
@@ -41,6 +44,7 @@
 			value = r.value;
 			comments = r.comments;
 			textFormat = formatOf(r);
+			source = isPlainJson(r) ? { text: doc.text } : undefined;
 			error = undefined;
 		} catch (e) {
 			error = (e as Error).message;
@@ -96,6 +100,7 @@
 		{settings}
 		reveal={shown}
 		markPaths
+		{source}
 		localFile={host.localFile}
 	/>
 </div>

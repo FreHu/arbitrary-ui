@@ -30,6 +30,19 @@ export interface Parsed {
 	markdown?: boolean;
 }
 
+/**
+ * Whether `r.value` is its text read as bare JSON (parseJson), nothing unwrapped or converted:
+ * then the text alone stands for the value, a far cheaper copy to hand a worker.
+ */
+export const isPlainJson = (r: Parsed) =>
+	!r.framing
+	&& !r.yaml
+	&& !r.csv
+	&& !r.log
+	&& !r.markdown
+	&& typeof r.value === 'object'
+	&& r.value !== null;
+
 const JSON_START = /^\s*[[{]/;
 
 /**

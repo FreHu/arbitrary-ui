@@ -13,7 +13,7 @@
 		type Reveal
 	} from './context';
 	import IconSprite from './IconSprite.svelte';
-	import { SchemaCheck } from './schema-check.svelte';
+	import { SchemaCheck, type DocSource } from './schema-check.svelte';
 	import MarkdownDocument from './MarkdownDocument.svelte';
 	import Value from './Value.svelte';
 
@@ -27,6 +27,7 @@
 		schemaHints,
 		schema,
 		schemaFiles,
+		source,
 		markPaths = false,
 		localFile,
 		class: className = ''
@@ -45,6 +46,8 @@
 		schema?: string;
 		/** The files the schema's `$ref`s reach, by path from its folder. */
 		schemaFiles?: Record<string, string>;
+		/** Text that parses to `value` as bare JSON, when the host has it: the schema check copies that, not the value. */
+		source?: DocSource;
 		/**
 		 * Values carry their path (`data-path`): for a host with the document's text, where Alt+click
 		 * finds a value's place in it and `reveal` finds the value. Without text they are dead weight.
@@ -76,7 +79,7 @@
 	const check = new SchemaCheck();
 	$effect(() => {
 		if (value instanceof MarkdownDoc) check.run(undefined, undefined);
-		else check.run(value, schema, schemaFiles);
+		else check.run(value, schema, schemaFiles, source);
 	});
 	$effect(() => () => check.stop());
 

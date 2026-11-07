@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { LocalFile, Reveal } from './render/context';
+	import type { DocSource } from './render/schema-check.svelte';
 	import Preview from './render/Preview.svelte';
 	import { followColorScheme } from './colorScheme';
 	import type { ViewerSettings } from './types';
@@ -14,7 +15,8 @@
 		settings,
 		reveal,
 		markPaths = false,
-		localFile
+		localFile,
+		source
 	}: {
 		value: unknown;
 		settings: ViewerSettings;
@@ -24,6 +26,8 @@
 		markPaths?: boolean;
 		/** Reads files beside the document (see ViewerHost.localFile). */
 		localFile?: LocalFile;
+		/** Text that parses to `value` (see DocSource): the schema check copies that, not the value. */
+		source?: DocSource;
 	} = $props();
 
 	$effect.pre(() => useLanguage(settings.language, settings.catalogs));
@@ -36,6 +40,7 @@
 	schemaHints={settings.schemaHints}
 	schema={settings.schema}
 	schemaFiles={settings.schemaFiles}
+	{source}
 	format={settings.format}
 	theme={settings.theme}
 	css={settings.css}

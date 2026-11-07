@@ -52,7 +52,7 @@
 		sidecarNames
 	} from '@arbitrary-ui/core/input/sidecar';
 	import { schemaHintsOf } from '@arbitrary-ui/core/infer/schema';
-	import { parseResponse } from '@arbitrary-ui/core/infer/wire';
+	import { isPlainJson, parseResponse } from '@arbitrary-ui/core/infer/wire';
 	import { acceptedFiles, fileTypeOf } from '@arbitrary-ui/core/plugins';
 	import { pathAt, type TextFormat } from '@arbitrary-ui/core/infer/locate';
 	import { altClickedValue, formatOf } from '@arbitrary-ui/viewer/source';
@@ -425,6 +425,8 @@
 	// Raw: the document is never mutated, and deep proxies made walking 100k rows ~100x slower.
 	let parsed = $state.raw<unknown>(undefined);
 	let comments = $state.raw<Hints>();
+	/** The text itself, when `parsed` is just that text read as JSON: the schema check copies it instead. */
+	let parsedSource = $state.raw<{ text: string }>();
 	let hasValue = $state(false);
 	let error = $state<string>();
 	/** What the data was last read as; it stays while half-typed text fails to parse. */
@@ -465,6 +467,7 @@
 			const r = parseResponse(src, dataName);
 			parsed = r.value;
 			comments = r.comments;
+			parsedSource = isPlainJson(r) ? { text: src } : undefined;
 			textFormat = formatOf(r);
 			tabs = r.csv === '\t';
 			hasValue = true;
@@ -1460,6 +1463,7 @@
 							schemaHints={settings.schemaHints}
 							schema={settings.schema}
 							schemaFiles={settings.schemaFiles}
+							source={parsedSource}
 							markPaths
 							localFile={async (path) =>
 								opened.find((f) => f.name === path)?.file

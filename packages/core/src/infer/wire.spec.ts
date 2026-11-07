@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseResponse } from './wire';
+import { isPlainJson, parseResponse } from './wire';
 
 describe('parseResponse', () => {
 	it('bare JSON as is', () => {
@@ -132,5 +132,15 @@ describe('YAML', () => {
 	});
 	it('a lone word is neither', () => {
 		expect(() => parseResponse('hello')).toThrow(/JSON/);
+	});
+});
+
+describe('isPlainJson', () => {
+	it('only where the value is its text read as bare JSON', () => {
+		expect(isPlainJson(parseResponse('[{"a": 1}]'))).toBe(true);
+		expect(isPlainJson(parseResponse(")]}'\n[1]"))).toBe(false);
+		expect(isPlainJson(parseResponse('{"a": 1}\n{"a": 2}'))).toBe(false);
+		expect(isPlainJson(parseResponse('a: 1\nb: 2'))).toBe(false);
+		expect(isPlainJson(parseResponse('a,b\n1,2'))).toBe(false);
 	});
 });

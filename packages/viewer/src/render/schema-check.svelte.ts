@@ -3,7 +3,8 @@
 // whose CSP refuses workers from blob: URLs shows no errors rather than failing.
 import { indexErrors, type SchemaErrors } from './schema-index';
 import CheckWorker from './validate.worker?worker&inline';
-import type { CheckRequest, CheckResult } from './validate.worker';
+import type { CheckRequest, CheckResult, DocSource } from './validate.worker';
+export type { DocSource };
 
 export class SchemaCheck {
 	/** The last finished check; kept while the next runs, so flags don't blink as text is typed. */
@@ -12,11 +13,15 @@ export class SchemaCheck {
 	#id = 0;
 	#running = false;
 
-	/** Checks `value` against `schema`; a newer call drops a check still running. */
+	/**
+	 * Checks `value` against `schema`; a newer call drops a check still running. `source`: text
+	 * that parses to `value`, which the worker is handed instead (see DocSource).
+	 */
 	run(
 		value: unknown,
 		schema: string | undefined,
-		files: Record<string, string> = {}
+		files: Record<string, string> = {},
+		source?: DocSource
 	) {
 		if (!schema?.trim()) {
 			this.stop();
@@ -33,7 +38,9 @@ export class SchemaCheck {
 			this.#running = true;
 		};
 		try {
-			post({ id, value, schema, files });
+			post(
+				source ? { id, source, schema, files } : { id, value, schema, files }
+			);
 		} catch {
 			// A host holding the document in deep $state hands over proxies, which a worker can't
 			// receive: a snapshot is plain. Only then, as it copies the whole document here.

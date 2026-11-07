@@ -10,10 +10,15 @@ import {
 import './export.css';
 import '@arbitrary-ui/shipped/install';
 
-const { value, nonFinite, ...settings } = parseJson(
-	document.getElementById(DOC_ID)!.textContent
-) as ExportedDoc;
+const text = document.getElementById(DOC_ID)!.textContent;
+const { value, nonFinite, ...settings } = parseJson(text) as ExportedDoc;
 mount(ValueViewer, {
 	target: document.getElementById('app')!,
-	props: { value: withNonFinite(value, nonFinite), settings }
+	props: {
+		value: withNonFinite(value, nonFinite),
+		settings,
+		// The schema check parses the page's own JSON for the value, a far cheaper copy than the
+		// value; not where non-finite numbers were put back after parsing.
+		source: nonFinite?.length ? undefined : { text, key: 'value' }
+	}
 });
