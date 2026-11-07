@@ -13,14 +13,25 @@ export type PanelState =
 export function isPanelState(v: unknown): v is PanelState {
 	if (typeof v !== 'object' || v === null) return false;
 	const s = v as Record<string, unknown>;
-	if (s.kind === 'follow') return typeof s.uri === 'string';
 	return (
-		s.kind === 'compare'
-		&& typeof s.title === 'string'
-		&& Array.isArray(s.uris)
-		&& s.uris.every((u) => typeof u === 'string')
+		Object.hasOwn(PANEL_STATES, s.kind as string)
+		&& PANEL_STATES[s.kind as PanelState['kind']](s)
 	);
 }
+
+/**
+ * Each kind of state and what it must hold. Keyed by PanelState's kinds: a new kind doesn't
+ * compile until it's here, and a field added to one belongs in its check.
+ */
+const PANEL_STATES: {
+	[K in PanelState['kind']]: (s: Record<string, unknown>) => boolean;
+} = {
+	follow: (s) => typeof s.uri === 'string',
+	compare: (s) =>
+		typeof s.title === 'string'
+		&& Array.isArray(s.uris)
+		&& s.uris.every((u) => typeof u === 'string')
+};
 
 /** Host → webview: one data file's text and what lies beside it, whenever any of it changes. */
 export interface DocMessage {
