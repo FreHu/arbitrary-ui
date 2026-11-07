@@ -33,7 +33,7 @@ A feature like music touches the function that decides what a value is, the comp
 
 1. Make a package beside `packages/music` with its own `package.json`. It depends on `@arbitrary-ui/core` and `@arbitrary-ui/viewer`, nothing above them (lint enforces it).
 2. Export the plugin twice: its core half (`Plugin`: kinds of value, views, file types, messages) and the whole of it (`ViewerPlugin`: the same, plus components, icons, object layout and examples). Music's are `packages/music/src/core.ts` and `viewer.ts`.
-3. Give it a README for readers, and its examples in `src/examples/NN-category/` (listed by core's `examplesFrom`; a generator in `scripts/generate-examples.ts` runs with `npm run examples`).
+3. Give it a README for readers, and its examples in `src/examples/NN-category/` (listed by core's `examplesFrom`; a generator in `scripts/generate-examples.ts` runs with `npm run examples`; the folder goes in `.vscode/examples.code-workspace` for the VS Code extension's F5 window).
 4. List it in `packages/shipped`: the whole plugin in `plugins.ts`, its core half in `core.ts`, its stylesheet in `layout.css`. Every host (web page, exported page, Chrome extension, VS Code extension) installs that list. The README's **Built-in plugins** gets a line linking its README. Nothing else changes.
 5. Its specs install it themselves (`install(plugin)`), and check the app without it where that matters (`uninstall`).
 

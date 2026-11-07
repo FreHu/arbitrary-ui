@@ -75,7 +75,7 @@ Open `chrome://extensions`, turn on Developer mode, **Load unpacked** and pick `
 npm run build:vscode
 ```
 
-Press F5 in this repo ("VS Code extension"): a VS Code window opens on the examples with it loaded.
+Press F5 in this repo ("VS Code extension"): a VS Code window opens with it loaded, on the examples: the app's and each built-in plugin's, as the folders of `.vscode/examples.code-workspace`.
 
 ## Plugins
 

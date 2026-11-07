@@ -8,7 +8,7 @@
 			"args": [
 				"--extensionDevelopmentPath=${workspaceFolder}/apps/vscode",
 				"--disable-extensions",
-				"${workspaceFolder}/packages/examples/src"
+				"${workspaceFolder}/.vscode/examples.code-workspace"
 			],
 			"outFiles": ["${workspaceFolder}/apps/vscode/build/**/*.cjs"],
 			"preLaunchTask": "build:vscode"
