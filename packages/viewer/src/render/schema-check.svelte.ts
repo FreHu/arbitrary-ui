@@ -1,48 +1,9 @@
 // Where the shown document breaks its JSON Schema, found in a worker (validate.worker.ts) so the
 // page renders without waiting. Inline, so every host's single-file bundle carries it; a host
 // whose CSP refuses workers from blob: URLs shows no errors rather than failing.
-import type { Path } from '@arbitrary-ui/core/infer/hints';
-import type { SchemaError } from '@arbitrary-ui/core/infer/validate';
+import { indexErrors, type SchemaErrors } from './schema-index';
 import CheckWorker from './validate.worker?worker&inline';
 import type { CheckRequest, CheckResult } from './validate.worker';
-
-/** A path as the errors are found by: segments as text, so a list index matches either way. */
-export const pathKey = (path: Path) => JSON.stringify(path.map(String));
-
-export interface SchemaErrors {
-	/** The errors at each failing value, by pathKey. */
-	at: ReadonlyMap<string, SchemaError[]>;
-	/**
-	 * The required fields each object leaves out, by the object's pathKey: they have no element
-	 * of their own, so the object's title, or its table's header, carries them.
-	 */
-	missing: ReadonlyMap<string, { parent: Path; keys: string[] }>;
-	/** Every error, past the ones kept. */
-	total: number;
-}
-
-/** The errors by the path of the value they're at, and missing fields by their object's. */
-export function indexErrors(
-	errors: SchemaError[],
-	total: number
-): SchemaErrors {
-	const at = new Map<string, SchemaError[]>();
-	const missing = new Map<string, { parent: Path; keys: string[] }>();
-	for (const err of errors) {
-		const k = pathKey(err.path);
-		const list = at.get(k);
-		if (list) list.push(err);
-		else at.set(k, [err]);
-		if (err.keyword === 'required' && err.path.length) {
-			const parent = err.path.slice(0, -1);
-			const pk = pathKey(parent);
-			const entry = missing.get(pk) ?? { parent, keys: [] };
-			entry.keys.push(String(err.path.at(-1)));
-			missing.set(pk, entry);
-		}
-	}
-	return { at, missing, total };
-}
 
 export class SchemaCheck {
 	/** The last finished check; kept while the next runs, so flags don't blink as text is typed. */
@@ -67,12 +28,30 @@ export class SchemaCheck {
 		const worker = this.#start();
 		if (!worker) return;
 		const id = ++this.#id;
-		try {
-			worker.postMessage({ id, value, schema, files } satisfies CheckRequest);
+		const post = (r: CheckRequest) => {
+			worker.postMessage(r);
 			this.#running = true;
+		};
+		try {
+			post({ id, value, schema, files });
 		} catch {
-			// A value the browser can't copy to a worker (a class instance) isn't checked.
-			this.result = undefined;
+			// A host holding the document in deep $state hands over proxies, which a worker can't
+			// receive: a snapshot is plain. Only then, as it copies the whole document here.
+			try {
+				post({
+					id,
+					value: $state.snapshot(value),
+					schema,
+					files: $state.snapshot(files)
+				});
+			} catch (e) {
+				// Still not copyable (a class instance): unchecked, and said so.
+				console.error(
+					'Arbitrary UI: the document could not be checked against its schema',
+					e
+				);
+				this.result = undefined;
+			}
 		}
 	}
 

@@ -13,7 +13,7 @@ import {
 	missingFieldsText,
 	schemaErrorText
 } from '@arbitrary-ui/core/infer/schema-errors';
-import { pathKey, type SchemaErrors } from './schema-check.svelte';
+import { pathKey, type SchemaErrors } from './schema-index';
 
 /** Settings every render component reads. Getters, so components react when they change. */
 export interface RenderSettings {
