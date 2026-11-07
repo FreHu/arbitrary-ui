@@ -145,6 +145,8 @@ export interface Hint {
 	aggregate?: Aggregate;
 	/** Number column coloured by value: shaded cells, a bar, or blue/red around zero. */
 	scale?: ColorScale;
+	/** The values the colour scale runs between, low to high; unset, the column's own lowest and highest. */
+	range?: [number, number];
 	/** Convert a money column to one currency for totals, sorting and charts. */
 	convert?: Conversion;
 	/** Table grouped by this column when it opens. */
@@ -425,6 +427,16 @@ export function parseHints(text: string): ParsedHints {
 					if (isOneOf(SCALES, v)) hint.scale = v;
 					else bad();
 					break;
+				case 'range':
+					if (
+						Array.isArray(v)
+						&& v.length === 2
+						&& v.every((x) => typeof x === 'number' && Number.isFinite(x))
+						&& (v[0] as number) < (v[1] as number)
+					)
+						hint.range = [v[0] as number, v[1] as number];
+					else bad();
+					break;
 				case 'dateFormat':
 					if (isOneOf(DATE_FORMATS, v)) hint.dateFormat = v;
 					else bad();
@@ -651,6 +663,14 @@ const HINT_PROPERTIES = {
 		enum: [...SCALES],
 		description:
 			'Colour a number column by value: shade (light to dark blue), bar (a bar behind the value), diverge (red below zero, blue above)'
+	},
+	range: {
+		type: 'array',
+		items: { type: 'number' },
+		minItems: 2,
+		maxItems: 2,
+		description:
+			"The values a colour scale runs between, low to high: [1, 5] for a rating. Unset, the column's lowest and highest"
 	},
 	convert: {
 		type: 'object',

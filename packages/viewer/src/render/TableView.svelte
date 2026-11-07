@@ -1259,6 +1259,18 @@
 	const ranges = $derived(
 		columns.map((c, i) => (numeric[i] ? numericRange(rows, c) : undefined))
 	);
+	/** What a column's colour runs over: its `range` hint (a schema's minimum and maximum), else its values. */
+	const colourRanges = $derived(
+		columns.map((c, i) => {
+			const r = columnHints.get(c)?.range;
+			return r && ranges[i] ? { min: r[0], max: r[1] } : ranges[i];
+		})
+	);
+	/** A value's place in its column's colour range, held to it: data past a schema's bounds stays at an end. */
+	const colourPosition = (v: unknown, i: number) => {
+		const p = rangePosition(v, colourRanges[i]);
+		return p === undefined ? undefined : Math.min(1, Math.max(0, p));
+	};
 
 	function toggleSort(column: ColumnKey) {
 		if (sort?.column !== column) setSort(column);
@@ -2411,7 +2423,7 @@
 		     per cell to tell a column from a spacer (thousands of them, in nested tables). -->
 		{#snippet dataCell(c: ColumnKey, i: number)}
 			{@const v = row.cells[c]}
-			{@const pos = rangePosition(v, ranges[i])}
+			{@const pos = colourPosition(v, i)}
 			<!-- --value / --t (0 = column min, 1 = max) let custom CSS colour-code numbers. -->
 			<td
 				data-key={c}
@@ -2422,7 +2434,7 @@
 				oncontextmenu={(e) => columnMenu(e, c, v ?? null)}
 				style:--value={pos === undefined ? undefined : String(v)}
 				style:--t={pos === undefined ? undefined : pos.toFixed(4)}
-				style:--scale-bg={cellScale(c, v, pos, ranges[i])}
+				style:--scale-bg={cellScale(c, v, pos, colourRanges[i])}
 				class:au-scaled={!!scaleOf(c) && pos !== undefined}
 				style:padding-left={treeOn && c === KEY_COLUMN
 					? `${0.75 + line.depth * 1.25 + 1.125}rem`

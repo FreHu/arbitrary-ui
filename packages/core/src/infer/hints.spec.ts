@@ -159,6 +159,18 @@ describe('formatValue with hints', () => {
 		expect(errors).toContain(unknown('bogus'));
 		for (const k of offered) expect(errors, k).not.toContain(unknown(k));
 	});
+	it('a range is two numbers, low to high', () => {
+		const { hints, errors } = parseHints(
+			'{"a": {"range": [1, 5]}, "b": {"range": [5, 1]}, "c": {"range": [1]}, "d": {"range": [0, "9"]}}'
+		);
+		expect(hints.a?.range).toEqual([1, 5]);
+		expect([hints.b, hints.c, hints.d].map((h) => h?.range)).toEqual([
+			undefined,
+			undefined,
+			undefined
+		]);
+		expect(errors).toHaveLength(3);
+	});
 	it('decimals stop at the 100 a number format takes', () => {
 		const { hints, errors } = parseHints(
 			'{"a": {"decimals": 100}, "b": {"decimals": 101}}'

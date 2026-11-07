@@ -70,6 +70,7 @@ Tables:
 - `pageSize`: rows per page.
 - `aggregate`: a total in the footer row: `count`, `distinct`, `sum`, `avg`, `min`, `max`. Also from the column's menu.
 - `scale`: a colour scale behind a number column: `shade`, `bar`, `diverge`. See [Colour scales](#colour-scales).
+- `range`: the values that colour scale runs between, low to high: `[1, 5]` for a rating out of 5. Unset, the column's own lowest and highest.
 - `convert`: convert money to one currency. See [Currency conversion](#currency-conversion).
 
 Layout (`view`), which forces how a structure is laid out:
@@ -110,6 +111,7 @@ A JSON Schema for the data is read as hints, under the Hints tab's own (which wi
 - `title` names a field or column; `description` explains it on hover.
 - `format` (`date-time`, `date`, `duration`, `email`, `uri`) settles how values show; so does `contentMediaType` on a string: `image/…` shows its base64 as the image, `text/markdown` renders it.
 - `type: integer` shows no decimals; `multipleOf` as many as it has (`0.01` → two).
+- `minimum` and `maximum` together (or their `exclusive` forms) set the `range` a colour scale runs over. One alone sets nothing: `minimum: 0` says a value can't be negative, not where a scale ends.
 - A short `enum` of words shows as chips. Named values show their names (`oneOf: [{ "const": "P", "title": "Paid" }]`, or `enum` with `x-enumNames`).
 - A table's columns follow the order of its `properties`.
 - `$ref`, `allOf`, and nullable `anyOf` are followed. A `$ref` can point into another file by its path from the schema's folder (`"defs/money.json#/$defs/amount"`), as generated and OpenAPI schemas split theirs, when the data is in an opened folder; a file outside that folder, or a URL, is left out. The **Invoices with shared schema** and **Credit notes with shared schema** examples share one file of types; **API response with components** points into an OpenAPI-style definitions file.
@@ -207,12 +209,12 @@ A number column's right-click menu has **Colour**:
 - **Bar**: a bar behind each value, from zero.
 - **± around 0**, when the column has values on both sides of zero: red below, blue above.
 
-The `scale` hint sets one up front: `"amount": { "scale": "shade" }`.
+The `scale` hint sets one up front: `"amount": { "scale": "shade" }`. It runs from the column's lowest value to its highest, so ratings that all came in high still span light to dark; `"range": [1, 5]` runs it over the whole scale instead, as does a JSON Schema's `minimum` and `maximum`.
 
 For anything else, number cells carry two CSS custom properties:
 
 - `--value`: the raw number.
-- `--t`: where it sits in its column, from `0` (the lowest) to `1` (the highest), over all rows, not just the page shown.
+- `--t`: where it sits in its column, from `0` (the lowest) to `1` (the highest), over all rows, not just the page shown; with a `range`, where it sits in that range.
 
 ```css
 /* stronger green for larger amounts */

@@ -255,6 +255,13 @@ function fieldHint(s: Record<string, unknown>): Hint {
 	if (format) h.format = format;
 	const decimals = decimalsOf(s);
 	if (decimals !== undefined) h.decimals = decimals;
+	// Both ends, or nothing: `minimum: 0` alone says a value can't be negative, not where a scale ends.
+	const bound = (...ends: unknown[]) =>
+		ends.find((e): e is number => typeof e === 'number' && Number.isFinite(e));
+	const low = bound(s.minimum, s.exclusiveMinimum);
+	const high = bound(s.maximum, s.exclusiveMaximum);
+	if (low !== undefined && high !== undefined && low < high)
+		h.range = [low, high];
 	// A short list of allowed words reads as chips; named ones show their names.
 	const names = enumNames(s);
 	if (names) {
