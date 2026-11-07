@@ -12,7 +12,7 @@ import {
 	sidecarNames
 } from '@arbitrary-ui/core/input/sidecar';
 import * as vscode from 'vscode';
-import type { PanelState, ToHost, ToWebview } from './protocol';
+import { isPanelState, type ToHost, type ToWebview } from './protocol';
 
 /** A save arrives as an event and as a watcher change: one send for both. */
 const SEND_DELAY_MS = 150;
@@ -70,7 +70,9 @@ export function activate(context: vscode.ExtensionContext) {
 		// The webview keeps what it shows as its state; VS Code hands that back after a restart.
 		vscode.window.registerWebviewPanelSerializer(VIEW_TYPE, {
 			// Files deleted meanwhile are left out; with none left the panel closes, and its group.
-			async deserializeWebviewPanel(panel, state?: PanelState) {
+			// Written by whichever version ran last: anything else is no state.
+			async deserializeWebviewPanel(panel, saved: unknown) {
+				const state = isPanelState(saved) ? saved : undefined;
 				const files = await existing(
 					state?.kind === 'follow' ? [state.uri] : (state?.uris ?? [])
 				);
@@ -257,7 +259,12 @@ abstract class Panel {
 
 	private async send() {
 		const message = await this.message();
-		if (message) void this.panel.webview.postMessage(message);
+		if (message) void this.post(message);
+	}
+
+	/** Every message to the webview goes through here: VS Code types postMessage's as any. */
+	protected post(m: ToWebview) {
+		return this.panel.webview.postMessage(m);
 	}
 
 	dispose() {
@@ -306,7 +313,7 @@ class Following extends Panel {
 		const offset = doc.offsetAt(e.selections[0].active);
 		clearTimeout(this.cursorTimer);
 		this.cursorTimer = setTimeout(
-			() => void this.panel.webview.postMessage({ type: 'cursor', offset }),
+			() => void this.post({ type: 'cursor', offset }),
 			CURSOR_DELAY_MS
 		);
 	}

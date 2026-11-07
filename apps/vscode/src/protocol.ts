@@ -9,6 +9,19 @@ export type PanelState =
 	| { kind: 'follow'; uri: string }
 	| { kind: 'compare'; uris: string[]; title: string };
 
+/** A state VS Code hands back, from whichever version of the extension saved it. */
+export function isPanelState(v: unknown): v is PanelState {
+	if (typeof v !== 'object' || v === null) return false;
+	const s = v as Record<string, unknown>;
+	if (s.kind === 'follow') return typeof s.uri === 'string';
+	return (
+		s.kind === 'compare'
+		&& typeof s.title === 'string'
+		&& Array.isArray(s.uris)
+		&& s.uris.every((u) => typeof u === 'string')
+	);
+}
+
 /** Host → webview: one data file's text and what lies beside it, whenever any of it changes. */
 export interface DocMessage {
 	type: 'doc';
