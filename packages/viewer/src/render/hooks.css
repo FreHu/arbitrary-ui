@@ -165,14 +165,14 @@
 	.au-field {
 		@apply min-w-0 @3xl:col-span-2 @3xl:grid @3xl:grid-cols-subgrid @3xl:items-baseline @3xl:has-data-wide:block;
 	}
-	/* A page-wide sound's fields, and its lyrics in a column right of them where there's room. */
-	.au-beside-lyrics {
+	/* An object's fields, and one a plugin sets aside in a column right of them where there's room. */
+	.au-beside {
 		@apply flex min-w-0 flex-col gap-3 @5xl:grid @5xl:grid-cols-[minmax(0,1fr)_minmax(16rem,24rem)] @5xl:items-start @5xl:gap-8;
 	}
-	.au-lyrics-side {
+	.au-aside {
 		@apply flex min-w-0 flex-col gap-1 @5xl:sticky @5xl:top-2;
 	}
-	.au-lyrics-side .au-lyrics {
+	.au-aside .au-lyrics {
 		@apply @5xl:max-h-[calc(100vh-6rem)];
 	}
 	/* Code takes the whole row, label above: it's read as a block. */

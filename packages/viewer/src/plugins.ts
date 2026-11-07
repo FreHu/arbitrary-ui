@@ -41,11 +41,43 @@ export interface ViewProps<Model = unknown> {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyViewComponent = Component<ViewProps<any>>;
 
+/** An object's field that fits on one line, as an object layout sees it. */
+export interface ObjectField {
+	key: string;
+	value: unknown;
+}
+
+/** How a plugin lays out an object's one-line fields; keys not its own are ignored. */
+export interface ObjectLayout {
+	/** Fields that take their row whole, their label read only by screen readers. */
+	wholeRow?: ReadonlySet<string>;
+	/** A field in a column of its own beside the others where there's room, else under them. */
+	aside?: string;
+}
+
+/** Lays out one object's fields, again whenever they change. */
+export type LayOutObject = (o: {
+	value: Record<string, unknown>;
+	path: Path;
+	fields: ObjectField[];
+}) => ObjectLayout;
+
 /** A plugin as the viewer takes it, with the components that show its kinds of value and views. */
 export interface ViewerPlugin extends Plugin {
 	/** By kind (ValueKind.kind) or view (StructureView.name). */
 	components?: Record<string, Component<ValueProps> | AnyViewComponent>;
+	/**
+	 * Runs as each object view starts, inside it: Svelte context set here reaches the object's
+	 * fields (a sound and its lyrics sharing where the sound is). Returns how to lay it out.
+	 */
+	objectLayout?: () => LayOutObject;
 }
+
+/** Starts every installed plugin's object layout: an object view calls it as it starts. */
+export const objectLayouts = (): LayOutObject[] =>
+	(plugins() as ViewerPlugin[]).flatMap((p) =>
+		p.objectLayout ? [p.objectLayout()] : []
+	);
 
 /** Turns plugins on for every viewer on the page; a host calls it once, before mounting one. */
 export const install = (...p: ViewerPlugin[]) => installCore(...p);

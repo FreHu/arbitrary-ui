@@ -7,8 +7,7 @@
 		type Path
 	} from '@arbitrary-ui/core/infer/hints';
 	import { detectCode } from '@arbitrary-ui/core/infer/code';
-	import { keyLabel, keyWords } from '@arbitrary-ui/core/infer/keys';
-	import { audioOf } from '@arbitrary-ui/core/infer/audio';
+	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 	import {
 		fieldsSummary,
 		isPrimitive,
@@ -18,13 +17,12 @@
 	} from '@arbitrary-ui/core/infer/shape';
 	import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
 	import { keyTooltip, nestedJson } from '@arbitrary-ui/core/infer/values';
-	import { isLrc } from '@arbitrary-ui/core/infer/lrc';
 	import { untrack } from 'svelte';
 	import { hintAt, pathAttr, revealBelow, settings } from './context';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import JsonDocument from './JsonDocument.svelte';
 	import Value from './Value.svelte';
-	import { providePlayback, stageDepth } from './playback.svelte';
+	import { objectLayouts } from '../plugins';
 
 	let {
 		value,
@@ -33,9 +31,8 @@
 	}: { value: Record<string, unknown>; path?: Path; depth?: number } = $props();
 
 	const s = settings();
-	// A sound and its lyrics side by side in this object share where the sound is.
-	providePlayback();
-	const stageAt = stageDepth();
+	// Started here, inside this object: a plugin's context reaches its fields.
+	const layouts = objectLayouts();
 
 	/** Fields that render on one line go in the grid; structures get their own section. */
 	function isInline(v: unknown, key: string, hint: Hint | undefined): boolean {
@@ -53,15 +50,6 @@
 	}
 
 	const isCode = (v: unknown) => typeof v === 'string' && !!detectCode(v);
-	/**
-	 * A sound in the document's top level, or a playlist's track, plays across the page (see Primitive's `stage`),
-	 * naming itself: the row is all its own, its label left to screen readers.
-	 */
-	const isStageSound = (key: string, v: unknown) =>
-		path.length === stageAt
-		&& typeof v === 'string'
-		&& !!audioOf(v, keyWords(key), value);
-
 	/** On hover over a field's name: what it means, when hints or a schema say, then its key. */
 	const tooltip = (f: Field, key: string | undefined) =>
 		[f.hint?.description, key].filter(Boolean).join('\n') || undefined;
@@ -142,16 +130,25 @@
 	const inlineAll = $derived(
 		shown.filter((f) => isInline(f.value, f.key, f.hint))
 	);
-	/**
-	 * Synchronized lyrics beside a page-wide sound: a column of their own, right of the fields
-	 * where the object is wide enough, else under them.
-	 */
-	const sideLyrics = $derived(
-		inlineAll.some((f) => isStageSound(f.key, f.value))
-			? inlineAll.find((f) => typeof f.value === 'string' && isLrc(f.value))
-			: undefined
+	/** As the plugins lay out the one-line fields: rows of their own, a column beside them. */
+	const layout = $derived.by(() => {
+		const fields = inlineAll.map((f) => ({ key: f.key, value: f.value }));
+		const wholeRow: string[] = [];
+		let aside: string | undefined;
+		for (const lay of layouts) {
+			const l = lay({ value, path, fields });
+			if (l.wholeRow) wholeRow.push(...l.wholeRow);
+			aside ??= l.aside;
+		}
+		return { wholeRow, aside };
+	});
+	/** A column of its own, right of the fields where the object is wide enough, else under them. */
+	const aside = $derived(
+		layout.aside === undefined
+			? undefined
+			: inlineAll.find((f) => f.key === layout.aside)
 	);
-	const inline = $derived(inlineAll.filter((f) => f !== sideLyrics));
+	const inline = $derived(inlineAll.filter((f) => f !== aside));
 	const nested = $derived(
 		shown.filter((f) => !isInline(f.value, f.key, f.hint)).map(fold)
 	);
@@ -202,29 +199,26 @@
 
 <!-- A container, so the label column folds by the space this object gets, not the screen. -->
 <div class="au-object">
-	{#if sideLyrics}
-		<div class="au-beside-lyrics">
+	{#if aside}
+		<div class="au-beside">
 			{@render fieldList()}
 			<section
-				class="au-lyrics-side"
-				data-key={sideLyrics.key}
-				data-path={pathAttr(s, [...path, sideLyrics.key])}
+				class="au-aside"
+				data-key={aside.key}
+				data-path={pathAttr(s, [...path, aside.key])}
 			>
 				<h3
 					class="au-label"
-					title={tooltip(
-						sideLyrics,
-						keyTooltip(sideLyrics.key, sideLyrics.label)
-					)}
+					title={tooltip(aside, keyTooltip(aside.key, aside.label))}
 				>
-					{sideLyrics.label}
+					{aside.label}
 				</h3>
 				<Value
-					value={sideLyrics.value}
-					key={sideLyrics.key}
+					value={aside.value}
+					key={aside.key}
 					parent={value}
-					path={[...path, sideLyrics.key]}
-					hint={sideLyrics.hint}
+					path={[...path, aside.key]}
+					hint={aside.hint}
 					{depth}
 				/>
 			</section>
@@ -241,17 +235,17 @@
 			-->
 			<dl class="au-fields">
 				{#each inline as f (f.key)}
-					{@const stage = isStageSound(f.key, f.value)}
+					{@const whole = layout.wholeRow.includes(f.key)}
 					{@const heading = !!headingLevel(f.hint)}
 					<!-- A value the `text` hint makes a heading is its own label: it takes the row. -->
 					<div
 						class="au-field"
-						class:au-field-block={isCode(f.value) || stage || heading}
+						class:au-field-block={isCode(f.value) || whole || heading}
 						data-key={f.key}
 						data-path={pathAttr(s, [...path, f.key])}
 					>
 						<dt
-							class={['au-label', (stage || heading) && 'sr-only']}
+							class={['au-label', (whole || heading) && 'sr-only']}
 							data-key={f.key}
 							title={tooltip(f, keyTooltip(f.key, f.label))}
 						>
