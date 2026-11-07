@@ -403,6 +403,7 @@
 	"table.rowsInGroups": "{count, plural, one {{n} рядок} few {{n} рядки} many {{n} рядків} other {{n} рядка}} · {groupCount, plural, one {{groups} група} few {{groups} групи} many {{groups} груп} other {{groups} групи}}",
 	"table.rowsPerPage": "Рядків на сторінці",
 	"table.searchMatches": "{matched} з {total}",
+	"table.searchingMatches": "{matched} з {total} · шукаю {percent, number, percent}",
 	"table.searchPlaceholder": "{count, plural,\n  one {Шукати в {n} рядку…}\n  few {Шукати в {n} рядках…}\n  many {Шукати в {n} рядках…}\n  other {Шукати в {n} рядка…}}",
 	"table.searchRows": "Шукати в рядках",
 	"table.selectAllRows": "Вибрати всі рядки",

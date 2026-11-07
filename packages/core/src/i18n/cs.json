@@ -403,6 +403,7 @@
 	"table.rowsInGroups": "{count, plural, one {{n} řádek} few {{n} řádky} other {{n} řádků}} · {groupCount, plural, one {{groups} skupina} few {{groups} skupiny} other {{groups} skupin}}",
 	"table.rowsPerPage": "Řádků na stránku",
 	"table.searchMatches": "{matched} z {total}",
+	"table.searchingMatches": "{matched} z {total} · hledám {percent, number, percent}",
 	"table.searchPlaceholder": "{count, plural,\n  one {Hledat v {n} řádku…}\n  few {Hledat v {n} řádcích…}\n  other {Hledat v {n} řádcích…}}",
 	"table.searchRows": "Hledat v řádcích",
 	"table.selectAllRows": "Vybrat všechny řádky",

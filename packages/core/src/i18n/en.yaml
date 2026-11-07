@@ -1077,6 +1077,9 @@ table:
   rowsPerPage: 'Rows per page'
   # Search result count: {matched} rows match out of {total} rows, e.g. 12 of 1,200.
   searchMatches: '{matched} of {total}'
+  # Search result count while a big table is still being searched: {matched} rows found so far
+  # out of {total}, and how much of the search is done, e.g. 12 of 1,200 · searching 40%.
+  searchingMatches: '{matched} of {total} · searching {percent, number, percent}'
   # Placeholder of the table's search box. {n} is the number of rows searched, e.g. Search 1,200
   # rows…
   searchPlaceholder: |-

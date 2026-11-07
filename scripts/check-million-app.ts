@@ -71,14 +71,19 @@ try {
 		.first()
 		.waitFor({ timeout: 300_000 });
 	await painted(page);
-	await report('search "vienna" (first)', Date.now() - t);
+	const firstMatches = Date.now() - t;
+	// A big table's search streams: done when its count no longer says it's searching.
+	const done = page.getByText(/^[\d,]+ of [\d,]+$/).first();
+	await done.waitFor({ timeout: 300_000 });
+	await painted(page);
+	console.log(
+		`search "vienna" first matches   ${String(firstMatches).padStart(7)} ms`
+	);
+	await report('search "vienna" (complete)', Date.now() - t);
 
 	t = Date.now();
 	await search.fill('vienna ship');
-	await page
-		.getByText(/^[\d,]+ of /)
-		.first()
-		.waitFor({ timeout: 300_000 });
+	await done.waitFor({ timeout: 300_000 });
 	await painted(page);
 	await report('search "vienna ship" (next)', Date.now() - t);
 

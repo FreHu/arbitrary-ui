@@ -403,6 +403,7 @@
 	"table.rowsInGroups": "{count, plural, one {{n} riadok} few {{n} riadky} other {{n} riadkov}} · {groupCount, plural, one {{groups} skupina} few {{groups} skupiny} other {{groups} skupín}}",
 	"table.rowsPerPage": "Riadkov na stránku",
 	"table.searchMatches": "{matched} z {total}",
+	"table.searchingMatches": "{matched} z {total} · hľadám {percent, number, percent}",
 	"table.searchPlaceholder": "{count, plural,\n  one {Hľadať v {n} riadku…}\n  few {Hľadať v {n} riadkoch…}\n  other {Hľadať v {n} riadkoch…}}",
 	"table.searchRows": "Hľadať v riadkoch",
 	"table.selectAllRows": "Vybrať všetky riadky",

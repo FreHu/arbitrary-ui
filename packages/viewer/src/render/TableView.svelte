@@ -52,7 +52,6 @@
 	import {
 		aggregate,
 		commonFields,
-		filterRows,
 		GROUP_COUNT,
 		MEASURE_KINDS,
 		histogram,
@@ -117,6 +116,7 @@
 	} from './column-window';
 	import { WindowedColumns } from './column-window.svelte';
 	import { scaleFill, scaleLayer } from './scale';
+	import { TableSearch } from './table-search.svelte';
 	import { RowSelection } from './selection.svelte';
 	import { ColumnFilters } from './filters.svelte';
 	import { flaggedCount, pivotDiffs, signedChange } from './comparison';
@@ -932,16 +932,18 @@
 	const toolbar = $derived(
 		!small || !!pivot || filters.shown.size > 0 || sel.on || maximized
 	);
+	// Search goes over the table's own rows, so its index lasts while column filters come and go;
+	// they and the differences toggle narrow what it matched. A big table's matches stream in.
+	const tableSearch = new TableSearch();
+	$effect(() => () => tableSearch.stop());
+	const searched = $derived(
+		tableSearch.results(rows, columns, query, s.format)
+	);
 	const filtered = $derived(
-		filterRows(
-			applyFilters(
-				differencesOnly && diffs ? rows.filter(differs) : rows,
-				filters.active,
-				s.format.timeZone
-			),
-			columns,
-			query,
-			s.format
+		applyFilters(
+			differencesOnly && diffs ? searched.rows.filter(differs) : searched.rows,
+			filters.active,
+			s.format.timeZone
 		)
 	);
 
@@ -1910,11 +1912,21 @@
 								/>
 							</button>
 						</div>
-						<span class="shrink-0 text-xs text-muted tabular-nums">
-							{t('table.searchMatches', {
-								matched: fmtCount(sorted.length),
-								total: fmtCount(rows.length)
-							})}
+						<span
+							class="shrink-0 text-xs text-muted tabular-nums"
+							aria-live="polite"
+							aria-busy={searched.progress !== undefined}
+						>
+							{searched.progress === undefined
+								? t('table.searchMatches', {
+										matched: fmtCount(sorted.length),
+										total: fmtCount(rows.length)
+									})
+								: t('table.searchingMatches', {
+										matched: fmtCount(sorted.length),
+										total: fmtCount(rows.length),
+										percent: Math.floor(searched.progress * 100) / 100
+									})}
 						</span>
 					{:else}
 						<button

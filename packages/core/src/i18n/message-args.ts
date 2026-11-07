@@ -408,6 +408,7 @@ export interface MessageArgs {
 	'table.searchMatches': { matched: string | number; total: string | number };
 	'table.searchPlaceholder': { count: number; n: string | number };
 	'table.searchRows': never;
+	'table.searchingMatches': { matched: string | number; percent: number; total: string | number };
 	'table.selectAllRows': never;
 	'table.selectRow': never;
 	'table.selectRows': never;

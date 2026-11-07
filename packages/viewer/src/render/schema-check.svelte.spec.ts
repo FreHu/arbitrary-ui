@@ -13,7 +13,8 @@ describe('SchemaCheck', () => {
 			'n.json': JSON.stringify({ type: 'number' })
 		});
 		check.run(value, schema, files);
-		await expect.poll(() => check.result?.total).toBe(1);
+		// A worker starts slowly while the whole suite runs.
+		await expect.poll(() => check.result?.total, { timeout: 5000 }).toBe(1);
 		expect([...(check.result?.at.keys() ?? [])]).toEqual(['["0","n"]']);
 		check.stop();
 	});

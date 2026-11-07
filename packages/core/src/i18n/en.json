@@ -403,6 +403,7 @@
 	"table.rowsInGroups": "{count, plural, one {{n} row} other {{n} rows}} · {groupCount, plural, one {{groups} group} other {{groups} groups}}",
 	"table.rowsPerPage": "Rows per page",
 	"table.searchMatches": "{matched} of {total}",
+	"table.searchingMatches": "{matched} of {total} · searching {percent, number, percent}",
 	"table.searchPlaceholder": "{count, plural,\n  one {Search {n} row…}\n  other {Search {n} rows…}}",
 	"table.searchRows": "Search rows",
 	"table.selectAllRows": "Select all rows",

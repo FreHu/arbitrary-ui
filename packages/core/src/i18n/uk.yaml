@@ -1106,6 +1106,7 @@ table:
   rowsPerPage: 'Рядків на сторінці'
   # Search result count: {matched} rows match out of {total} rows, e.g. 12 of 1,200.
   searchMatches: '{matched} з {total}'
+  searchingMatches: '{matched} з {total} · шукаю {percent, number, percent}'
   # Placeholder of the table's search box. {n} is the number of rows searched, e.g. Search 1,200
   # rows…
   searchPlaceholder: |-

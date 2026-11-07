@@ -1100,6 +1100,7 @@ table:
   rowsPerPage: 'Riadkov na stránku'
   # Search result count: {matched} rows match out of {total} rows, e.g. 12 of 1,200.
   searchMatches: '{matched} z {total}'
+  searchingMatches: '{matched} z {total} · hľadám {percent, number, percent}'
   # Placeholder of the table's search box. {n} is the number of rows searched, e.g. Search 1,200
   # rows…
   searchPlaceholder: |-
