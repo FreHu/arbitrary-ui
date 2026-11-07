@@ -38,7 +38,7 @@
 	import {
 		fallbackChain,
 		resolvedCatalog,
-		type MessageKey
+		type PlainKey
 	} from '@arbitrary-ui/core/i18n/index';
 	import { t, useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 	import {
@@ -154,7 +154,7 @@
 	 * The layout buttons, as icons. Side by side sits between the others: hidden on a phone, it
 	 * leaves the outer two their rounded ends.
 	 */
-	const LAYOUTS: { id: Layout; label: MessageKey; icon: typeof IconEye }[] = [
+	const LAYOUTS: { id: Layout; label: PlainKey; icon: typeof IconEye }[] = [
 		{ id: 'preview', label: 'app.layoutPreview', icon: IconEye },
 		{ id: 'side', label: 'app.layoutSide', icon: IconColumns2 },
 		{ id: 'below', label: 'app.layoutBelow', icon: IconRows2 },
@@ -746,7 +746,7 @@
 			: ((e.clientX - r.left) / r.width) * 100;
 	};
 
-	const TABS: { id: Tab; label: MessageKey }[] = [
+	const TABS: { id: Tab; label: PlainKey | 'app.tabLabels' }[] = [
 		{ id: 'data', label: 'app.tabData' },
 		{ id: 'hints', label: 'common.hints' },
 		{ id: 'css', label: 'app.tabCss' },
@@ -1137,7 +1137,9 @@
 								? 'border-accent-solid text-ink'
 								: 'border-transparent text-muted hover:text-ink-soft'}"
 						>
-							{t(tb.label, { lang: labelsLang })}
+							{tb.label === 'app.tabLabels'
+								? t(tb.label, { lang: labelsLang })
+								: t(tb.label)}
 							{#if tabBadge[tb.id]}
 								<span
 									class="rounded px-1 text-[10px] {tabBadge[tb.id] === '!'

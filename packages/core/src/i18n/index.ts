@@ -1,8 +1,10 @@
 import { IntlMessageFormat } from 'intl-messageformat';
+import { argumentsOf } from './arguments';
 import cs from './cs.json';
 import en from './en.json';
 import sk from './sk.json';
 import uk from './uk.json';
+import type { MessageArgs } from './message-args';
 
 /**
  * The UI's words. Messages are ICU MessageFormat (`{n, plural, one {# item} other {# items}}`),
@@ -15,10 +17,41 @@ export type Catalog = Partial<Record<MessageKey, string>>;
 export const SOURCE = 'en';
 export const BUNDLED: Record<string, Catalog> = { en, cs, sk, uk };
 
-export type Translate = (
-	key: MessageKey,
-	values?: Record<string, string | number>
+/** What a message takes: nothing, or each of its arguments (`message-args.ts`, from en.yaml). */
+export type ValuesOf<K extends MessageKey> = [MessageArgs[K]] extends [never]
+	? []
+	: [values: MessageArgs[K]];
+
+/** A message that takes no arguments, for keys chosen at run time (a tab's label). */
+export type PlainKey = {
+	[K in MessageKey]: [MessageArgs[K]] extends [never] ? K : never;
+}[MessageKey];
+
+export type Translate = <K extends MessageKey>(
+	key: K,
+	...values: ValuesOf<K>
 ) => string;
+
+/**
+ * A reader's catalog without the messages whose placeholders English doesn't have (`{totl}`
+ * for `{total}`): those show from the next language in line, as a message that doesn't parse does.
+ */
+export function withSourceArguments(catalog: Catalog): Catalog {
+	const source = BUNDLED[SOURCE];
+	return Object.fromEntries(
+		Object.entries(catalog).filter(([key, message]) => {
+			const english = source[key as MessageKey];
+			if (english === undefined || message === undefined) return false;
+			try {
+				const allowed = new Set(argumentsOf(english));
+				return argumentsOf(message).every((a) => allowed.has(a));
+			} catch {
+				// Doesn't parse: translator shows it as written, as before.
+				return true;
+			}
+		})
+	);
+}
 
 /** A reader's catalog file: its text messages, whatever else it holds left out. */
 export function readCatalog(text: string): Catalog {
@@ -47,7 +80,7 @@ export function fallbackChain(locale: string): string[] {
 /** The catalogs `locale` reads from, first the most specific: a reader's own before the bundled. */
 const catalogsFor = (locale: string, extra: Record<string, Catalog>) =>
 	fallbackChain(locale)
-		.flatMap((l) => [extra[l], BUNDLED[l]])
+		.flatMap((l) => [extra[l] && withSourceArguments(extra[l]), BUNDLED[l]])
 		.filter((c): c is Catalog => !!c);
 
 /** Every message as `locale` reads it, in one catalog: for a page that carries one language only. */
@@ -71,7 +104,10 @@ export function translator(
 ): Translate {
 	const catalogs = catalogsFor(locale, extra);
 	const formats = new Map<MessageKey, IntlMessageFormat | string>();
-	return (key, values) => {
+	const translate = (
+		key: MessageKey,
+		values?: Record<string, string | number>
+	) => {
 		let f = formats.get(key);
 		if (f === undefined) {
 			const text = catalogs.find((c) => c[key] !== undefined)?.[key] ?? key;
@@ -83,6 +119,13 @@ export function translator(
 			}
 			formats.set(key, f);
 		}
-		return typeof f === 'string' ? f : String(f.format(values));
+		if (typeof f === 'string') return f;
+		try {
+			return String(f.format(values));
+		} catch {
+			// An argument missing: the message as written, rather than taking down what shows it.
+			return catalogs.find((c) => c[key] !== undefined)?.[key] ?? key;
+		}
 	};
+	return translate;
 }

@@ -3,7 +3,7 @@ import { internalKey } from '@arbitrary-ui/core/infer/guards';
 import { columnKey, type ColumnKey } from '@arbitrary-ui/core/infer/shape';
 import type { Aggregate } from '@arbitrary-ui/core/infer/table';
 import type { DateFormat } from '@arbitrary-ui/core/infer/values';
-import type { MessageKey } from '@arbitrary-ui/core/i18n/index';
+import type { PlainKey } from '@arbitrary-ui/core/i18n/index';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 
 /** The select and index columns stick before those pinned left (see PinOffsets). */
@@ -58,7 +58,7 @@ export type JumpKey = 'Home' | 'PageUp' | 'PageDown' | 'End';
 export const ARIA_SORT = { asc: 'ascending', desc: 'descending' } as const;
 
 /** Date styles offered in a date column's menu. */
-export const DATE_STYLES: [DateFormat, MessageKey][] = [
+export const DATE_STYLES: [DateFormat, PlainKey][] = [
 	['auto', 'menu.dateAuto'],
 	['relative', 'menu.dateRelative'],
 	['date', 'menu.dateDate'],
@@ -67,7 +67,7 @@ export const DATE_STYLES: [DateFormat, MessageKey][] = [
 	['iso', 'menu.dateIso']
 ];
 
-const AGG_LABELS: Record<Aggregate, MessageKey> = {
+const AGG_LABELS: Record<Aggregate, PlainKey> = {
 	count: 'aggregate.count',
 	distinct: 'aggregate.distinct',
 	sum: 'aggregate.sum',
@@ -76,7 +76,7 @@ const AGG_LABELS: Record<Aggregate, MessageKey> = {
 	max: 'aggregate.max'
 };
 /** Min and max of dates read as earliest and latest. */
-const DATE_AGG_LABELS: Partial<Record<Aggregate, MessageKey>> = {
+const DATE_AGG_LABELS: Partial<Record<Aggregate, PlainKey>> = {
 	min: 'aggregate.earliest',
 	max: 'aggregate.latest'
 };

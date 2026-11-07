@@ -1,7 +1,7 @@
-import { IntlMessageFormat } from 'intl-messageformat';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { argumentsOf, messageArgsModule } from './arguments';
 import { catalogFromYaml } from './source';
 import {
 	BUNDLED,
@@ -11,27 +11,6 @@ import {
 	translator,
 	type Catalog
 } from './index';
-
-/** The argument names a message uses, plural and select branches included. */
-function argumentsOf(message: string): string[] {
-	const names = new Set<string>();
-	const walk = (nodes: unknown[]) => {
-		for (const n of nodes as {
-			value?: unknown;
-			type: number;
-			options?: Record<string, { value: unknown[] }>;
-			children?: unknown[];
-		}[]) {
-			// Literal (0) and pound (7) carry no name.
-			if (n.type !== 0 && n.type !== 7 && typeof n.value === 'string')
-				names.add(n.value);
-			for (const o of Object.values(n.options ?? {})) walk(o.value);
-			if (n.children) walk(n.children);
-		}
-	};
-	walk(new IntlMessageFormat(message, 'en').getAst());
-	return [...names].sort();
-}
 
 describe('bundled catalogs', () => {
 	const source = BUNDLED[SOURCE] as Required<Catalog>;
@@ -60,6 +39,12 @@ describe('catalog sources', () => {
 			expect(messages).toEqual(BUNDLED[locale]);
 		});
 	}
+
+	it('message-args.ts is what en.yaml says: run npm run i18n after editing it', () => {
+		expect(readFileSync(join(dir, 'message-args.ts'), 'utf8')).toBe(
+			messageArgsModule(BUNDLED[SOURCE] as Record<string, string>)
+		);
+	});
 
 	it('refuses an unquoted message, which YAML would cut at its first " #"', () => {
 		const { messages, errors } = catalogFromYaml(
@@ -121,6 +106,25 @@ describe('translator', () => {
 	it('a broken message shows as written', () => {
 		const t = translator('xx', { xx: { 'table.range': '{first' } });
 		expect(t('table.range', { first: 1, last: 2, total: 3 })).toBe('{first');
+	});
+	it('a message missing an argument shows as written instead of throwing', () => {
+		const t = translator('en') as (k: string, v?: object) => string;
+		expect(t('table.range', { first: 1, last: 2 })).toBe(
+			BUNDLED.en['table.range']
+		);
+	});
+	it('a reader’s message naming an argument English doesn’t have shows in English', () => {
+		const t = translator('de', {
+			de: {
+				'table.range': '{first}–{last} von {totl}',
+				'count.items': '{count, plural, one {# Eintrag} other {# Einträge}}'
+			}
+		});
+		expect(t('table.range', { first: 1, last: 25, total: 60 })).toBe(
+			'1–25 of 60'
+		);
+		// Fewer arguments than English is fine.
+		expect(t('count.items', { count: 2, n: '2' })).toBe('2 Einträge');
 	});
 	it('one resolved catalog says every message as the whole chain would', () => {
 		const extra = { de: { 'table.range': '{first}–{last} von {total}' } };

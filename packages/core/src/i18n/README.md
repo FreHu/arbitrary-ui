@@ -8,7 +8,7 @@ Every word the app shows comes from a catalog: [en.yaml](en.yaml) for English, t
 2. Translate the messages. Keep the keys and the comments as they are.
 3. Put the file in a folder and open that folder in the app. Your language shows up in the language picker in the header.
 
-You don't need to translate everything at once. A message your file leaves out shows from the nearest language that has it: `de-AT`, then `de`, then English. A message the file gets wrong (see [Quoting](#quoting)) also shows in English, not cut short.
+You don't need to translate everything at once. A message your file leaves out shows from the nearest language that has it: `de-AT`, then `de`, then English. A message the file gets wrong (see [Quoting](#quoting)), or one with a placeholder the English message doesn't have (`{totl}` for `{total}`), also shows in English, not cut short.
 
 To ship a language with the app, add it beside `cs.yaml` as `de.yaml`, run `npm run i18n`, and import the `de.json` it writes into `BUNDLED` in [index.ts](index.ts).
 

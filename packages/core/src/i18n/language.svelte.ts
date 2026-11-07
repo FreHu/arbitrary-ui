@@ -7,7 +7,7 @@ let current = $state<Translate>(translator(SOURCE));
 let locale = $state(SOURCE);
 
 /** The UI's words in the current language. */
-export const t: Translate = (key, values) => current(key, values);
+export const t: Translate = (key, ...values) => current(key, ...values);
 
 /** Switches the UI to `next`, with the reader's own catalogs beside the bundled ones. */
 export function useLanguage(next: string, extra: Record<string, Catalog> = {}) {

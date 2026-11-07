@@ -15,7 +15,7 @@
 <script lang="ts">
 	import type { LyricLine } from '@arbitrary-ui/core/infer/lrc';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import type { MessageKey } from '@arbitrary-ui/core/i18n/index';
+	import type { PlainKey } from '@arbitrary-ui/core/i18n/index';
 	import IconMaximize from '~icons/lucide/maximize';
 	import IconMinimize from '~icons/lucide/minimize';
 	import LyricText from './LyricText.svelte';
@@ -47,7 +47,7 @@
 		time: number;
 	} = $props();
 
-	const LABELS: Record<Kind, MessageKey> = {
+	const LABELS: Record<Kind, PlainKey> = {
 		spectrogram: 'audio.spectrogram',
 		bars: 'audio.pictureBars',
 		scope: 'audio.pictureScope',
