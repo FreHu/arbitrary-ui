@@ -3,6 +3,7 @@ import { internalKey, isOneOf, isPlainObject } from './guards';
 import { parseJson } from './json';
 import { t } from '../i18n/language.svelte';
 import { fallbackChain } from '../i18n/index';
+import { valueKinds } from '../plugins';
 import { columnKey, type ColumnKey } from './shape';
 import { AGGREGATES, type Aggregate } from './table';
 import {
@@ -15,7 +16,7 @@ import {
 } from './values';
 
 export type FormatKind = Exclude<Kind, 'null' | 'multiline'>;
-/** The formats a hint can name. */
+/** The formats a hint can name, before plugins add theirs. */
 const FORMATS = [
 	'text',
 	'plain',
@@ -28,13 +29,19 @@ const FORMATS = [
 	'chip',
 	'url',
 	'image',
-	'audio',
 	'email',
 	'color',
 	'bool',
 	'json',
 	'markdown'
 ] as const satisfies readonly FormatKind[];
+/** The formats a hint can name: the built-in ones and those installed plugins format on request. */
+export const formats = (): FormatKind[] => [
+	...FORMATS,
+	...valueKinds()
+		.filter((k) => k.hinted)
+		.map((k) => k.kind)
+];
 /** As markdown names them: a heading level, and emphasis (markdown writes underline as `<u>`). */
 const TEXT_STYLES = [
 	'h1',
@@ -380,7 +387,7 @@ export function parseHints(text: string): ParsedHints {
 					else bad();
 					break;
 				case 'format':
-					if (isOneOf(FORMATS, v)) hint.format = v;
+					if (typeof v === 'string' && formats().includes(v)) hint.format = v;
 					else bad();
 					break;
 				case 'text': {
@@ -555,7 +562,9 @@ const HINT_PROPERTIES = {
 			'Show this table column in full on a line of its own under each row, across the table'
 	},
 	format: {
-		enum: [...FORMATS],
+		get enum() {
+			return formats();
+		},
 		description: 'Force how a value is formatted'
 	},
 	text: {
@@ -707,7 +716,10 @@ const HINT_PROPERTIES = {
 	}
 } satisfies Record<keyof Hint, object>;
 
-/** JSON Schema for the hints editor, so Monaco can validate and autocomplete. */
+/**
+ * JSON Schema for the hints editor, so Monaco can validate and autocomplete. It names what the
+ * plugins installed when it is read offer: read it after installing them.
+ */
 export const HINTS_SCHEMA = {
 	type: 'object',
 	description:

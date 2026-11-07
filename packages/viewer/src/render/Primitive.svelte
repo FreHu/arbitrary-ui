@@ -14,8 +14,7 @@
 	import SpriteIcon from './SpriteIcon.svelte';
 	import IconImage from '~icons/lucide/image';
 	import AriaTree from './AriaTree.svelte';
-	import AudioClip from './AudioClip.svelte';
-	import Lyrics from './Lyrics.svelte';
+	import { componentFor } from '../plugins';
 	import { FileBeside } from './file-beside.svelte';
 	import Chip from './Chip.svelte';
 	import { cellMarkup, countFormatter, inOpenApi, settings } from './context';
@@ -26,7 +25,6 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import RefLink from './RefLink.svelte';
 	import { everyMinute } from './clock.svelte';
-	import { stageDepth } from './playback.svelte';
 
 	let {
 		key,
@@ -57,16 +55,6 @@
 	} = $props();
 
 	const s = settings();
-	const stage = stageDepth();
-	/** A sound's title and artist, from the object holding it: what a full-screen picture names. */
-	function songHeading(of: unknown): string | undefined {
-		if (typeof of !== 'object' || of === null) return undefined;
-		const o = of as Record<string, unknown>;
-		const parts = [o.title ?? o.name, o.artist].filter(
-			(p): p is string => typeof p === 'string' && !!p
-		);
-		return parts.length ? parts.join(' · ') : undefined;
-	}
 	const openApi = inOpenApi();
 	const markupOf = cellMarkup();
 	const markup = $derived(markupOf(key, value));
@@ -82,6 +70,8 @@
 		if (formatted.live) everyMinute();
 		return formatted;
 	});
+	/** A plugin's kind, shown by its component. */
+	const Plugged = $derived(componentFor(f.kind));
 	let showFull = $state(false);
 	/** An image's path beside the data, read from its folder: shown as one in the data is. */
 	const beside = new FileBeside(s, () =>
@@ -208,19 +198,19 @@
 		>
 			{f.text}
 		</a>
-	{:else if f.kind === 'lyrics' && f.lyrics}
-		<Lyrics lyrics={f.lyrics} />
-	{:else if f.kind === 'audio' && f.audio}
-		<!-- A player per sound: another song in this place starts afresh, its own waveform, time and
-	     picture, not the last one's. -->
-		{#key f.audio.src}
-			<AudioClip
-				sound={f.audio}
-				caption={f.text}
-				stage={path !== undefined && path.length <= stage + 1}
-				heading={songHeading(parent)}
-			/>
-		{/key}
+	{:else if Plugged}
+		<Plugged
+			{f}
+			{key}
+			{value}
+			{parent}
+			{path}
+			{hint}
+			{depth}
+			{clamp}
+			{summary}
+			{open}
+		/>
 	{:else if f.kind === 'image' && (f.inline || beside.url)}
 		<!-- An image in the data itself, or read from beside it: browsers won't open a data or blob
 	     URI as a page, so it grows in place. -->

@@ -4,6 +4,7 @@ import ValueViewer from '@arbitrary-ui/viewer/ValueViewer.svelte';
 import { mount } from 'svelte';
 import { DOC_ID, withNonFinite, type ExportedDoc } from './page';
 import './export.css';
+import '@arbitrary-ui/viewer/install-shipped';
 
 const { value, nonFinite, ...settings } = parseJson(
 	document.getElementById(DOC_ID)!.textContent

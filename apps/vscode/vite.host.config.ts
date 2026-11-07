@@ -3,18 +3,25 @@
 // build/hints.schema.json, which package.json's jsonValidation points `*.hints.json` at.
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { join } from 'node:path';
+import Icons from 'unplugin-icons/vite';
 import { defineConfig, runnerImport, type Plugin } from 'vite';
 import { shippedLicenses } from '../../scripts/licenses.ts';
 
-/** The schema as the code has it, so it can't go stale. Svelte compiles core's runes modules. */
+/**
+ * The schema as the code has it, with what the shipped plugins add, so it can't go stale.
+ * Installing them loads their components: Svelte and its icons compile them.
+ */
 const hintsSchema: Plugin = {
 	name: 'hints-schema',
 	async generateBundle() {
 		const { module } = await runnerImport<
-			typeof import('@arbitrary-ui/core/infer/hints')
-		>('@arbitrary-ui/core/infer/hints', {
+			typeof import('@arbitrary-ui/viewer/hints-schema')
+		>('@arbitrary-ui/viewer/hints-schema', {
 			configFile: false,
-			plugins: [svelte({ compilerOptions: { runes: true } })]
+			plugins: [
+				Icons({ compiler: 'svelte' }),
+				svelte({ compilerOptions: { runes: true } })
+			]
 		});
 		this.emitFile({
 			type: 'asset',

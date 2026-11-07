@@ -1,0 +1,119 @@
+import { t } from '../i18n/language.svelte';
+import type { Plugin } from '../plugins';
+import { audioOf, type Sound } from './audio';
+import { formatBytes } from './values';
+import type { Formatted, FormatOptions } from './values';
+import { formatCount } from './intl';
+import { parseLrc, type Lyrics } from './lrc';
+import { HTTP_URL } from './guards';
+
+/** `kind: 'audio'`: the sound to play; `text` is its caption. */
+export type AudioFormatted = Formatted & { kind: 'audio'; data: Sound };
+/** `kind: 'lyrics'`: synchronized lyrics, from LRC; `text` is their caption. */
+export type LyricsFormatted = Formatted & { kind: 'lyrics'; data: Lyrics };
+
+function audioFormatted(
+	a: Sound | undefined,
+	o: FormatOptions
+): AudioFormatted | undefined {
+	if (!a) return undefined;
+	const size =
+		a.bytes === undefined ? undefined : formatBytes(a.bytes, o.locale);
+	return {
+		kind: 'audio',
+		// A file beside the data is named by its path: which clip it is says more than "MP3".
+		text: a.local
+			? a.src
+			: [a.format, size].filter(Boolean).join(' · ') || t('value.audio'),
+		title: a.inline ? undefined : a.src,
+		href: a.src,
+		data: a
+	};
+}
+
+const NOTE_NAMES = [
+	'C',
+	'C♯',
+	'D',
+	'D♯',
+	'E',
+	'F',
+	'F♯',
+	'G',
+	'G♯',
+	'A',
+	'A♯',
+	'B'
+];
+const PITCH_LAST = new Set(['pitch', 'note', 'key']);
+
+/**
+ * A MIDI note number's name, 60 → "C4": always under a `midi` key, and under `pitch`, `note`
+ * or `key` in an object that also has a duration, like a note in a song.
+ */
+function noteName(
+	n: number,
+	last: string,
+	parent: unknown
+): string | undefined {
+	if (!Number.isInteger(n) || n < 0 || n > 127) return undefined;
+	if (last !== 'midi') {
+		if (!PITCH_LAST.has(last) || typeof parent !== 'object' || parent === null)
+			return undefined;
+		if (!Object.keys(parent).some((k) => /^(duration|dur|d|length)$/i.test(k)))
+			return undefined;
+	}
+	return `${NOTE_NAMES[n % 12]}${Math.floor(n / 12) - 1}`;
+}
+
+export const musicCore = {
+	name: 'music',
+	values: [
+		{
+			kind: 'audio',
+			string: (s, c) => audioFormatted(audioOf(s, c.words, c.parent), c.o),
+			// Hinted as sound: any link plays, as well as what's recognised anyway.
+			hinted: (value, c) =>
+				typeof value === 'string'
+					? audioFormatted(
+							audioOf(value, ['audio'], c.parent)
+								?? (HTTP_URL.test(value)
+									? { src: value, inline: false }
+									: undefined),
+							c.o
+						)
+					: undefined
+		},
+		{
+			kind: 'lyrics',
+			// LRC: lrclib's `syncedLyrics`, a `lyrics` field, a song's LYRICS tag.
+			string: (s, c): LyricsFormatted | undefined => {
+				const lyrics = s.includes('\n') ? parseLrc(s) : undefined;
+				if (!lyrics) return undefined;
+				const count = lyrics.lines.filter((l) => l.text).length;
+				return {
+					kind: 'lyrics',
+					text: t('value.lyrics', {
+						count,
+						n: formatCount(count, c.o.locale)
+					}),
+					data: lyrics
+				};
+			},
+			opensBelow: true
+		},
+		{
+			kind: 'note',
+			number: (n, c) => {
+				const note = noteName(n, c.words.at(-1) ?? '', c.parent);
+				return note
+					? {
+							kind: 'plain',
+							text: note,
+							title: t('value.midiNote', { raw: String(n) })
+						}
+					: undefined;
+			}
+		}
+	]
+} satisfies Plugin;

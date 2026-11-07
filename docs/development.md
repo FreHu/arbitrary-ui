@@ -77,6 +77,17 @@ npm run build:vscode
 
 Press F5 in this repo ("VS Code extension"): a VS Code window opens on the examples with it loaded.
 
+## Plugins
+
+A plugin adds kinds of value to every host: how to recognise them, the `format` hint that asks for them, and the component that shows them. Sound, lyrics and MIDI note names are one (`music`).
+
+- `packages/core/src/plugins.ts`: `Plugin` and `ValueKind`: detectors for strings and numbers, a `hinted` formatter, `opensBelow`. What a detector returns is a `Formatted` whose `kind` is the plugin's own, its payload in `data`.
+- `packages/viewer/src/plugins.ts`: `ViewerPlugin` adds `components`, one per kind, given `ValueProps`.
+- `packages/viewer/src/shipped.ts`: the plugins a build ships. Every host's entry imports `install-shipped`, so a build adds its plugin to this list and nowhere else. The VS Code hints schema is written with them installed (`hints-schema.ts`).
+- Specs don't install anything by themselves: a plugin's specs call `install` (and `uninstall` to check the app without it).
+
+Plugins are installed for the whole page, in order: the first one to claim a value has it.
+
 ## Checks against the running app
 
 `scripts/` holds Playwright probes against the dev server and the built extension: contrast, scroll, sort timing, nested re-render. They expect the dev server on port 5317.

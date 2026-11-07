@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
+import { install, uninstall } from '../plugins';
+import { musicCore } from './music';
 import { audioOf, midiOf, notesOf, peaksOf } from './audio';
 import { imageOf } from './encoded';
 import { keyWords } from './keys';
@@ -7,6 +9,30 @@ import { formatValue } from './values';
 /** Base64 of a file that opens with `head`, padded out past the length checks. */
 const file = (head: string) =>
 	btoa(head + '\0'.repeat(400 - head.length)).replace(/=+$/, '');
+
+install(musicCore);
+afterAll(() => uninstall('music'));
+
+describe('note names', () => {
+	it.each([
+		['midi', 72, 'C5'],
+		['midi', 61, 'C♯4']
+	])('%s: %s reads as %s', (key, value, text) => {
+		expect(formatValue(key, value).text).toBe(text);
+	});
+	it('a pitch beside note timing reads as a note', () => {
+		expect(formatValue('pitch', 60, { time: 0, duration: 1 }).text).toBe('C4');
+		expect(formatValue('key', 60, { name: 'x' }).text).toBe('60');
+	});
+	it('are a plugin: without it, a number', () => {
+		uninstall('music');
+		try {
+			expect(formatValue('midi', 72).text).toBe('72');
+		} finally {
+			install(musicCore);
+		}
+	});
+});
 
 describe('audioOf', () => {
 	it('data URIs and base64 that opens like an audio file', () => {

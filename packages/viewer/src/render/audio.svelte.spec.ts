@@ -2,8 +2,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
+import { install } from '../plugins';
+import { music } from './music';
 import Preview from './Preview.svelte';
 import './layout.css';
+
+install(music);
 
 /** A short 8-bit mono WAV of a tone, as a data: URI. */
 function toneWav(): string {

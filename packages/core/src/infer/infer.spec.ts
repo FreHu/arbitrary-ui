@@ -145,8 +145,6 @@ describe('formatValue numbers', () => {
 		['duration', 250, '250 ms'],
 		['duration', 0.273, '273 ms'],
 		['timeoutSeconds', 90, '1.5 min'],
-		['midi', 72, 'C5'],
-		['midi', 61, 'C♯4'],
 		['population', 1234567.891, '1,234,567.891'],
 		// Extreme magnitudes: scientific notation instead of 0 or 300 digits.
 		['tiny', 1e-12, '1E-12'],
@@ -170,9 +168,7 @@ describe('formatValue numbers', () => {
 	it('money takes a sibling currency', () => {
 		expect(fmt('amount', 1234.5, { currency: 'EUR' }).text).toBe('€1,234.50');
 	});
-	it('a pitch beside note timing reads as a note; epochs in s and ms agree', () => {
-		expect(formatValue('pitch', 60, { time: 0, duration: 1 }).text).toBe('C4');
-		expect(formatValue('key', 60, { name: 'x' }).text).toBe('60');
+	it('epochs in s and ms agree', () => {
 		expect(fmt('createdAt', 1700000000000).text).toBe(
 			fmt('createdAt', 1700000000).text
 		);

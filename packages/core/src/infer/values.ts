@@ -4,8 +4,7 @@ import {
 	parseAriaSnapshot,
 	type AriaNode
 } from './aria';
-import { audioOf, type Sound } from './audio';
-import { parseLrc, type Lyrics } from './lrc';
+import { valueKinds, type ValueContext } from '../plugins';
 import type { FormatKind, Hint } from './hints';
 import { CODE_NAMES, detectCode, type CodeLang } from './code';
 import { parseDuration, type TextDuration } from './durations';
@@ -34,7 +33,7 @@ import { parsePeriod, periodEnd, type Period } from './periods';
 import { unitOf } from './units';
 import { t } from '../i18n/language.svelte';
 
-export type Kind =
+type BuiltinKind =
 	| 'null'
 	| 'bool'
 	| 'plain'
@@ -46,8 +45,6 @@ export type Kind =
 	| 'date'
 	| 'url'
 	| 'image'
-	| 'audio'
-	| 'lyrics'
 	| 'email'
 	| 'color'
 	| 'chip'
@@ -57,6 +54,8 @@ export type Kind =
 	| 'markdown'
 	| 'multiline'
 	| 'text';
+/** A built-in kind, or one a plugin adds (see plugins.ts). */
+export type Kind = BuiltinKind | (string & {});
 
 export const NAMED_TONES = ['good', 'bad', 'warn', 'neutral'] as const;
 /** A named tone, or a category hue for values that are just different from each other. */
@@ -82,10 +81,8 @@ export interface Formatted {
 	code?: { lang: CodeLang; caption: string };
 	/** An accessibility tree (`kind: 'aria'`): its nodes, "ARIA · 34 nodes", and its headings. */
 	aria?: { nodes: AriaNode[]; caption: string; glimpse: string };
-	/** Sound to play (`kind: 'audio'`); `text` is its caption. */
-	audio?: Sound;
-	/** Synchronized lyrics (`kind: 'lyrics'`), from LRC; `text` is their caption. */
-	lyrics?: Lyrics;
+	/** What a plugin's kind carries for its component. */
+	data?: unknown;
 	/** The truth value behind `kind: 'bool'`. */
 	bool?: boolean;
 	/** Text or title that goes stale as time passes ("3 days ago"): format it again now and then. */
@@ -536,60 +533,6 @@ function imageFormatted(s: string, o: FormatOptions): Formatted | undefined {
 	};
 }
 
-function audioFormatted(
-	a: Sound | undefined,
-	o: FormatOptions
-): Formatted | undefined {
-	if (!a) return undefined;
-	const size =
-		a.bytes === undefined ? undefined : formatBytes(a.bytes, o.locale);
-	return {
-		kind: 'audio',
-		// A file beside the data is named by its path: which clip it is says more than "MP3".
-		text: a.local
-			? a.src
-			: [a.format, size].filter(Boolean).join(' · ') || t('value.audio'),
-		title: a.inline ? undefined : a.src,
-		href: a.src,
-		audio: a
-	};
-}
-
-const NOTE_NAMES = [
-	'C',
-	'C♯',
-	'D',
-	'D♯',
-	'E',
-	'F',
-	'F♯',
-	'G',
-	'G♯',
-	'A',
-	'A♯',
-	'B'
-];
-const PITCH_LAST = new Set(['pitch', 'note', 'key']);
-
-/**
- * A MIDI note number's name, 60 → "C4": always under a `midi` key, and under `pitch`, `note`
- * or `key` in an object that also has a duration, like a note in a song.
- */
-function noteName(
-	n: number,
-	last: string,
-	parent: unknown
-): string | undefined {
-	if (!Number.isInteger(n) || n < 0 || n > 127) return undefined;
-	if (last !== 'midi') {
-		if (!PITCH_LAST.has(last) || typeof parent !== 'object' || parent === null)
-			return undefined;
-		if (!Object.keys(parent).some((k) => /^(duration|dur|d|length)$/i.test(k)))
-			return undefined;
-	}
-	return `${NOTE_NAMES[n % 12]}${Math.floor(n / 12) - 1}`;
-}
-
 export function formatBytes(n: number, locale?: string): string {
 	const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB'];
 	let i = 0;
@@ -790,7 +733,7 @@ const LONG_LINES = 4;
  */
 export const opensBelow = (f: Formatted) =>
 	f.kind === 'aria'
-	|| f.kind === 'lyrics'
+	|| valueKinds().some((k) => k.opensBelow && k.kind === f.kind)
 	|| f.kind === 'code'
 	|| ((f.kind === 'text' || f.kind === 'multiline' || f.kind === 'markdown')
 		&& (f.text.length > LONG_TEXT
@@ -1029,17 +972,6 @@ function formatAs(
 				!['false', '0', 'no', 'off', ''].includes(raw.trim().toLowerCase())
 			);
 		}
-		case 'audio':
-			// Hinted as sound: any link plays, as well as what's recognised anyway.
-			return typeof value === 'string'
-				? audioFormatted(
-						audioOf(value, ['audio'], parent)
-							?? (HTTP_URL.test(value)
-								? { src: value, inline: false }
-								: undefined),
-						o
-					)
-				: undefined;
 		case 'url':
 		case 'image':
 			if (kind === 'image' && typeof value === 'string') {
@@ -1065,6 +997,10 @@ function formatAs(
 				? undefined
 				: { kind: 'json', text: raw, parsed };
 		}
+		default:
+			return valueKinds()
+				.find((k) => k.kind === kind)
+				?.hinted?.(value, { words, parent, o, hint });
 	}
 }
 
@@ -1155,9 +1091,8 @@ function guess(
 			};
 		}
 		if (any(PERCENT_ANY)) return percentText(asRatio(n), raw, o);
-		const note = noteName(n, last, parent);
-		if (note)
-			return { kind: 'plain', text: note, title: t('value.midiNote', { raw }) };
+		const claimed = claim('number', n, { words, parent, o, hint });
+		if (claimed) return claimed;
 		// An exchange rate of 0.04 is a multiplier, not 4%.
 		if (
 			RATIO_LAST.has(last)
@@ -1205,18 +1140,8 @@ function guess(
 		if (words.includes('markdown')) return { kind: 'markdown', text: s };
 		const inline = imageFormatted(s, o);
 		if (inline) return inline;
-		const sound = audioFormatted(audioOf(s, words, parent), o);
-		if (sound) return sound;
-		// LRC: lrclib's `syncedLyrics`, a `lyrics` field, a song's LYRICS tag.
-		const lyrics = s.includes('\n') ? parseLrc(s) : undefined;
-		if (lyrics) {
-			const count = lyrics.lines.filter((l) => l.text).length;
-			return {
-				kind: 'lyrics',
-				text: t('value.lyrics', { count, n: formatCount(count, o.locale) }),
-				lyrics
-			};
-		}
+		const claimed = claim('string', s, { words, parent, o, hint });
+		if (claimed) return claimed;
 		const gid = globalId(s);
 		if (gid) return { kind: 'plain', text: `${gid.type} ${gid.id}`, title: s };
 		const period = parsePeriod(s);
@@ -1372,4 +1297,21 @@ function shortUrl(s: string): string {
 	} catch {
 		return s;
 	}
+}
+
+/** The first installed plugin's reading of the value, in the order they were installed. */
+function claim<T extends 'string' | 'number'>(
+	as: T,
+	value: T extends 'string' ? string : number,
+	c: ValueContext
+): Formatted | undefined {
+	for (const k of valueKinds()) {
+		const f = (
+			k[as] as
+				| ((v: typeof value, c: ValueContext) => Formatted | undefined)
+				| undefined
+		)?.(value, c);
+		if (f) return f;
+	}
+	return undefined;
 }
