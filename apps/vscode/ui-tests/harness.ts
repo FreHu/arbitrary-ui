@@ -267,7 +267,19 @@ export const explorerRow = (page: Page, name: string) =>
 
 /** Right-clicks `name` in the Explorer and picks `item` from its context menu. */
 export async function explorerMenu(page: Page, name: string, item: string) {
-	await explorerRow(page, name).click({ button: 'right' });
+	// A menu opened before VS Code has read the extension's menus lacks them for good: reopen it.
+	const entry = page.locator('.context-view .action-label', {
+		hasText: new RegExp(`^${escape(item)}$`)
+	});
+	for (let tries = 0; ; tries++) {
+		await explorerRow(page, name).click({ button: 'right' });
+		await page.locator('.context-view .monaco-menu').waitFor();
+		if (await entry.first().isVisible()) break;
+		await page.waitForTimeout(500);
+		if (await entry.first().isVisible()) break;
+		if (tries === 20) throw new Error(`No “${item}” in ${name}'s menu`);
+		await page.keyboard.press('Escape');
+	}
 	await pickContextMenu(page, item);
 }
 
