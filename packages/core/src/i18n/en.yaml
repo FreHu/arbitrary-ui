@@ -779,6 +779,70 @@ menu:
   # Item in a column's menu: releases a pinned column. 'Unpin' is a verb.
   unpin: 'Unpin'
 
+# Tooltips on a value that breaks the data's JSON Schema (a file beside the data that says what
+# it may hold). Each says what the schema expects there. {limit} and {step} are numbers.
+schemaError:
+  # The value matches none of the alternatives the schema lists for it.
+  anyOf: 'Matches none of the forms the schema allows here'
+  # {allowed} lists the allowed values, e.g. “P” or “S”.
+  enum: 'The schema allows only {allowed} here'
+  exclusiveMaximum: 'The schema expects less than {limit, number}'
+  exclusiveMinimum: 'The schema expects more than {limit, number}'
+  # {format} is the format's name in the schema, e.g. date-time or email.
+  format: 'The schema expects “{format}” here'
+  maxItems: |-
+    The schema allows at most {count, plural,
+      one {# item}
+      other {# items}}
+  maxLength: |-
+    The schema allows at most {count, plural,
+      one {# character}
+      other {# characters}}
+  maxProperties: |-
+    The schema allows at most {count, plural,
+      one {# field}
+      other {# fields}}
+  maximum: 'The schema expects at most {limit, number}'
+  minItems: |-
+    The schema expects at least {count, plural,
+      one {# item}
+      other {# items}}
+  minLength: |-
+    The schema expects at least {count, plural,
+      one {# character}
+      other {# characters}}
+  minProperties: |-
+    The schema expects at least {count, plural,
+      one {# field}
+      other {# fields}}
+  minimum: 'The schema expects at least {limit, number}'
+  multipleOf: 'The schema expects a multiple of {step, number}'
+  # A field the schema doesn't list, where it allows no others.
+  noField: 'The schema has no field by this name here'
+  # The schema's "not": the value matches what the schema rules out.
+  not: 'The schema rules this value out'
+  # The value matches none, or more than one, of alternatives of which it must match exactly one.
+  oneOf: 'Should match exactly one of the forms the schema allows here'
+  # Any other rule. {keyword} is the rule's name in the schema, e.g. dependentRequired.
+  other: 'Breaks the schema’s “{keyword}” rule'
+  # {pattern} is a regular expression, shown as written.
+  pattern: 'Doesn’t match the pattern the schema gives: {pattern}'
+  # One allowed value in the list of {allowed}, quoted.
+  quoted: '“{value}”'
+  # A field the data leaves out though the schema requires it; shown where it would be.
+  required: 'Missing: the schema requires it'
+  # {expected} and {actual} are kinds of value, e.g. The schema expects a number here, not text.
+  type: 'The schema expects {expected} here, not {actual}'
+  # Kinds of value, as {expected} and {actual} name them.
+  typeArray: 'a list'
+  typeBoolean: 'true or false'
+  typeInteger: 'a whole number'
+  typeNull: 'nothing (null)'
+  typeNumber: 'a number'
+  typeObject: 'an object'
+  typeString: 'text'
+  uniqueItems: 'The schema expects every item to be different'
+
 # Language and number/date format dropdowns in the display settings.
 settings:
   # Option in the language dropdown: use the language the browser is set to.

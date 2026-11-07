@@ -803,6 +803,68 @@ menu:
   # Item in a column's menu: releases a pinned column. 'Unpin' is a verb.
   unpin: 'Odepnout'
 
+schemaError:
+  anyOf: 'Neodpovídá žádné z podob, které tu schéma povoluje'
+  enum: 'Schéma tu povoluje jen {allowed}'
+  exclusiveMaximum: 'Schéma čeká méně než {limit, number}'
+  exclusiveMinimum: 'Schéma čeká víc než {limit, number}'
+  format: 'Schéma tu čeká formát „{format}“'
+  maxItems: |-
+    Schéma povoluje nejvýš {count, plural,
+      one {# položku}
+      few {# položky}
+      many {# položky}
+      other {# položek}}
+  maxLength: |-
+    Schéma povoluje nejvýš {count, plural,
+      one {# znak}
+      few {# znaky}
+      many {# znaku}
+      other {# znaků}}
+  maxProperties: |-
+    Schéma povoluje nejvýš {count, plural,
+      one {# pole}
+      few {# pole}
+      many {# pole}
+      other {# polí}}
+  maximum: 'Schéma čeká nejvýš {limit, number}'
+  minItems: |-
+    Schéma čeká aspoň {count, plural,
+      one {# položku}
+      few {# položky}
+      many {# položky}
+      other {# položek}}
+  minLength: |-
+    Schéma čeká aspoň {count, plural,
+      one {# znak}
+      few {# znaky}
+      many {# znaku}
+      other {# znaků}}
+  minProperties: |-
+    Schéma čeká aspoň {count, plural,
+      one {# pole}
+      few {# pole}
+      many {# pole}
+      other {# polí}}
+  minimum: 'Schéma čeká aspoň {limit, number}'
+  multipleOf: 'Schéma čeká násobek {step, number}'
+  noField: 'Pole tohoto jména tu schéma nezná'
+  not: 'Schéma tuhle hodnotu vylučuje'
+  oneOf: 'Má odpovídat právě jedné z podob, které tu schéma povoluje'
+  other: 'Porušuje pravidlo schématu „{keyword}“'
+  pattern: 'Neodpovídá vzoru ze schématu: {pattern}'
+  quoted: '„{value}“'
+  required: 'Chybí: schéma ho vyžaduje'
+  type: 'Schéma tu čeká {expected}, ne {actual}'
+  typeArray: 'seznam'
+  typeBoolean: 'ano, nebo ne'
+  typeInteger: 'celé číslo'
+  typeNull: 'nic (null)'
+  typeNumber: 'číslo'
+  typeObject: 'objekt'
+  typeString: 'text'
+  uniqueItems: 'Schéma čeká, že se žádná položka nebude opakovat'
+
 # Language and number/date format dropdowns in the display settings.
 settings:
   # Option in the language dropdown: use the language the browser is set to.

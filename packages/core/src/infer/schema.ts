@@ -20,7 +20,9 @@ export function schemaHintsOf(
 }
 
 /** The files that parse; one that doesn't leaves its references unresolved. */
-function parsedFiles(files: Record<string, string>): Record<string, unknown> {
+export function parsedFiles(
+	files: Record<string, string>
+): Record<string, unknown> {
 	const out: Record<string, unknown> = {};
 	for (const [path, text] of Object.entries(files))
 		try {
@@ -129,6 +131,30 @@ function walkRefs(v: unknown, each: (ref: string) => void, depth = 0) {
 			else walkRefs(x, each, depth + 1);
 }
 
+/**
+ * `doc` (the file at `from`) without the `$ref`s that reach nothing: a missing file, a URL, a
+ * pointer to nowhere. A validator then checks nothing there, rather than failing on them.
+ */
+export function withoutDeadRefs(
+	v: unknown,
+	from: string,
+	target: (ref: string) => unknown,
+	depth = 0
+): unknown {
+	if (depth > 64) return v;
+	if (Array.isArray(v))
+		return v.map((x) => withoutDeadRefs(x, from, target, depth + 1));
+	if (!isPlainObject(v)) return v;
+	return Object.fromEntries(
+		Object.entries(v).flatMap(([k, x]) => {
+			if (k !== '$ref' || typeof x !== 'string')
+				return [[k, withoutDeadRefs(x, from, target, depth + 1)]];
+			const c = canonicalRef(from, x);
+			return c !== undefined && target(c) !== undefined ? [[k, x]] : [];
+		})
+	);
+}
+
 /** `doc` with each `$ref` canonical (canonicalRef), so it resolves the same from any file. */
 function withCanonicalRefs(v: unknown, from: string, depth = 0): unknown {
 	if (depth > 64) return v;
@@ -146,6 +172,25 @@ function withCanonicalRefs(v: unknown, from: string, depth = 0): unknown {
 }
 
 /**
+ * A schema and the files beside it with every `$ref` canonical, and what a canonical
+ * reference (`file#pointer`, the file by path from the schema's folder) points to.
+ */
+export function schemaDocs(
+	schema: unknown,
+	files: Record<string, unknown> = {}
+): { root: unknown; target: (ref: string) => unknown } {
+	const docs = new Map<string, unknown>([['', withCanonicalRefs(schema, '')]]);
+	for (const [path, doc] of Object.entries(files))
+		docs.set(path, withCanonicalRefs(doc, path));
+	const target = (ref: string) => {
+		const hash = ref.indexOf('#');
+		if (hash < 0) return undefined;
+		return pointer(docs.get(ref.slice(0, hash)), `#${ref.slice(hash + 1)}`);
+	};
+	return { root: docs.get(''), target };
+}
+
+/**
  * A JSON Schema read as hints: what it says for sure about each field, laid under the reader's
  * own hints. Titles name fields, descriptions explain them, formats and enums settle what
  * inference guesses, and properties order a table's columns. References resolve within the
@@ -158,15 +203,7 @@ export function schemaHints(
 ): Hints {
 	const out: Hints = {};
 	if (!isPlainObject(schema)) return out;
-	const docs = new Map<string, unknown>([['', withCanonicalRefs(schema, '')]]);
-	for (const [path, doc] of Object.entries(files))
-		docs.set(path, withCanonicalRefs(doc, path));
-	const target = (ref: string) => {
-		const hash = ref.indexOf('#');
-		if (hash < 0) return undefined;
-		return pointer(docs.get(ref.slice(0, hash)), `#${ref.slice(hash + 1)}`);
-	};
-	const root = docs.get('');
+	const { root, target } = schemaDocs(schema, files);
 
 	const resolve = (
 		s: unknown,

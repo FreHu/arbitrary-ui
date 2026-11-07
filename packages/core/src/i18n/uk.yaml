@@ -810,6 +810,68 @@ menu:
   # Item in a column's menu: releases a pinned column. 'Unpin' is a verb.
   unpin: 'Відкріпити'
 
+schemaError:
+  anyOf: 'Не відповідає жодному з варіантів, які тут дозволяє схема'
+  enum: 'Схема дозволяє тут лише {allowed}'
+  exclusiveMaximum: 'Схема очікує менше ніж {limit, number}'
+  exclusiveMinimum: 'Схема очікує більше ніж {limit, number}'
+  format: 'Схема очікує тут формат «{format}»'
+  maxItems: |-
+    Схема дозволяє щонайбільше {count, plural,
+      one {# елемент}
+      few {# елементи}
+      many {# елементів}
+      other {# елемента}}
+  maxLength: |-
+    Схема дозволяє щонайбільше {count, plural,
+      one {# символ}
+      few {# символи}
+      many {# символів}
+      other {# символу}}
+  maxProperties: |-
+    Схема дозволяє щонайбільше {count, plural,
+      one {# поле}
+      few {# поля}
+      many {# полів}
+      other {# поля}}
+  maximum: 'Схема очікує щонайбільше {limit, number}'
+  minItems: |-
+    Схема очікує щонайменше {count, plural,
+      one {# елемент}
+      few {# елементи}
+      many {# елементів}
+      other {# елемента}}
+  minLength: |-
+    Схема очікує щонайменше {count, plural,
+      one {# символ}
+      few {# символи}
+      many {# символів}
+      other {# символу}}
+  minProperties: |-
+    Схема очікує щонайменше {count, plural,
+      one {# поле}
+      few {# поля}
+      many {# полів}
+      other {# поля}}
+  minimum: 'Схема очікує щонайменше {limit, number}'
+  multipleOf: 'Схема очікує кратне {step, number}'
+  noField: 'Схема не знає тут поля з такою назвою'
+  not: 'Схема виключає це значення'
+  oneOf: 'Має відповідати рівно одному з варіантів, які тут дозволяє схема'
+  other: 'Порушує правило схеми «{keyword}»'
+  pattern: 'Не відповідає шаблону зі схеми: {pattern}'
+  quoted: '«{value}»'
+  required: 'Бракує: схема його вимагає'
+  type: 'Схема очікує тут {expected}, а не {actual}'
+  typeArray: 'список'
+  typeBoolean: 'логічне значення'
+  typeInteger: 'ціле число'
+  typeNull: 'нічого (null)'
+  typeNumber: 'число'
+  typeObject: 'об’єкт'
+  typeString: 'текст'
+  uniqueItems: 'Схема очікує, що жоден елемент не повторюється'
+
 # Language and number/date format dropdowns in the display settings.
 settings:
   # Option in the language dropdown: use the language the browser is set to.

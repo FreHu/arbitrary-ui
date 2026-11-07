@@ -803,6 +803,68 @@ menu:
   # Item in a column's menu: releases a pinned column. 'Unpin' is a verb.
   unpin: 'Odopnúť'
 
+schemaError:
+  anyOf: 'Nezodpovedá žiadnej z podôb, ktoré tu schéma povoľuje'
+  enum: 'Schéma tu povoľuje iba {allowed}'
+  exclusiveMaximum: 'Schéma očakáva menej ako {limit, number}'
+  exclusiveMinimum: 'Schéma očakáva viac ako {limit, number}'
+  format: 'Schéma tu očakáva formát „{format}“'
+  maxItems: |-
+    Schéma povoľuje najviac {count, plural,
+      one {# položku}
+      few {# položky}
+      many {# položky}
+      other {# položiek}}
+  maxLength: |-
+    Schéma povoľuje najviac {count, plural,
+      one {# znak}
+      few {# znaky}
+      many {# znaku}
+      other {# znakov}}
+  maxProperties: |-
+    Schéma povoľuje najviac {count, plural,
+      one {# pole}
+      few {# polia}
+      many {# poľa}
+      other {# polí}}
+  maximum: 'Schéma očakáva najviac {limit, number}'
+  minItems: |-
+    Schéma očakáva aspoň {count, plural,
+      one {# položku}
+      few {# položky}
+      many {# položky}
+      other {# položiek}}
+  minLength: |-
+    Schéma očakáva aspoň {count, plural,
+      one {# znak}
+      few {# znaky}
+      many {# znaku}
+      other {# znakov}}
+  minProperties: |-
+    Schéma očakáva aspoň {count, plural,
+      one {# pole}
+      few {# polia}
+      many {# poľa}
+      other {# polí}}
+  minimum: 'Schéma očakáva aspoň {limit, number}'
+  multipleOf: 'Schéma očakáva násobok {step, number}'
+  noField: 'Pole s týmto názvom tu schéma nepozná'
+  not: 'Schéma túto hodnotu vylučuje'
+  oneOf: 'Má zodpovedať práve jednej z podôb, ktoré tu schéma povoľuje'
+  other: 'Porušuje pravidlo schémy „{keyword}“'
+  pattern: 'Nezodpovedá vzoru zo schémy: {pattern}'
+  quoted: '„{value}“'
+  required: 'Chýba: schéma ho vyžaduje'
+  type: 'Schéma tu očakáva {expected}, nie {actual}'
+  typeArray: 'zoznam'
+  typeBoolean: 'áno, alebo nie'
+  typeInteger: 'celé číslo'
+  typeNull: 'nič (null)'
+  typeNumber: 'číslo'
+  typeObject: 'objekt'
+  typeString: 'text'
+  uniqueItems: 'Schéma očakáva, že sa žiadna položka nebude opakovať'
+
 # Language and number/date format dropdowns in the display settings.
 settings:
   # Option in the language dropdown: use the language the browser is set to.

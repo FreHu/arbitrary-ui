@@ -26,6 +26,12 @@ The formatting and search benchmark runs on the 100,000-row example:
 npx vitest bench --run packages/core/src/infer/infer.bench.ts
 ```
 
+Validating 100,000 rows against a JSON Schema, in node and in Chromium (`--reporter=verbose` prints the table):
+
+```sh
+npx vitest bench --run --reporter=verbose packages/core/src/infer/validate.bench.ts
+```
+
 ## Examples
 
 Every `name.json` or `name.yaml` in a category folder of `packages/examples/src/` is an example in the picker.
