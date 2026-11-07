@@ -11,6 +11,7 @@ import {
 	localSchemaPath,
 	sidecarNames
 } from '@arbitrary-ui/core/input/sidecar';
+import { schemaFiles } from '@arbitrary-ui/core/infer/schema';
 import { install } from '@arbitrary-ui/core/plugins';
 import { shippedCore } from '@arbitrary-ui/shipped/core';
 import * as vscode from 'vscode';
@@ -396,12 +397,17 @@ class Following extends Panel {
 		const text = await readText(uri);
 		// Another file was followed meanwhile, or this one is gone: its send is due or pointless.
 		if (text === undefined || !same(uri, this.uri)) return undefined;
+		const schemaUri = this.schemaOf(text);
 		const [hints, css, schema, labels] = await Promise.all([
 			readText(this.sidecars.hints),
 			readText(this.sidecars.css),
-			readText(this.schemaOf(text)),
+			readText(schemaUri),
 			this.labels()
 		]);
+		// What the schema's $refs reach, as far as the data's workspace folder goes.
+		const refs = await schemaFiles(schema, (p) =>
+			readWithin(uri, vscode.Uri.joinPath(schemaUri, '..', p))
+		);
 		if (!same(uri, this.uri)) return undefined;
 		return {
 			type: 'doc',
@@ -410,6 +416,7 @@ class Following extends Panel {
 			hints,
 			css,
 			schema,
+			schemaFiles: refs,
 			labels,
 			theme: themeSetting(),
 			language: vscode.env.language,
@@ -507,6 +514,20 @@ async function readText(uri: vscode.Uri): Promise<string | undefined> {
 			.find((d) => same(d.uri, uri))
 			?.getText();
 	}
+}
+
+/** `target`'s text, if it lies in the workspace folder holding `data` (or, outside one, beside it). */
+async function readWithin(
+	data: vscode.Uri,
+	target: vscode.Uri
+): Promise<string | undefined> {
+	// VS Code matches the folder: paths compared as text differ in a drive letter's case.
+	const folder = vscode.workspace.getWorkspaceFolder(data);
+	const inside = folder
+		? vscode.workspace.getWorkspaceFolder(target)?.uri.toString()
+			=== folder.uri.toString()
+		: same(vscode.Uri.joinPath(target, '..'), vscode.Uri.joinPath(data, '..'));
+	return inside ? readText(target) : undefined;
 }
 
 function html(webview: vscode.Webview, assets: vscode.Uri): string {

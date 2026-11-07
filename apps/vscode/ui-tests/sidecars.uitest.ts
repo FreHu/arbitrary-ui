@@ -8,6 +8,7 @@ import {
 	headings,
 	openFile,
 	preview,
+	previewShows,
 	withVSCode
 } from './harness.ts';
 
@@ -84,5 +85,30 @@ void test("a JSON Schema beside the data names its columns, as the schema's titl
 			const columns = await headings(preview(page));
 			assert.ok(columns.includes('Order number'), columns.join(' | '));
 			assert.ok(columns.includes('Placed'), columns.join(' | '));
+		}
+	));
+
+void test("a schema's $refs into other files in the workspace are followed", () =>
+	withVSCode(
+		'schema-refs',
+		{
+			files: {
+				'orders.json':
+					'{ "$schema": "schemas/orders.json", "rows": [{ "total": 3 }] }',
+				'schemas/orders.json':
+					'{ "properties": { "rows": { "items": { "properties": { "total": { "$ref": "money.json" } } } } } }',
+				'schemas/money.json':
+					'{ "title": "Amount due", "description": "In euros" }'
+			}
+		},
+		async ({ page, step }) => {
+			await step('open orders.json: its $schema points to schemas/orders.json');
+			await openFile(page, 'orders.json');
+			await clickOpenPreview(page);
+
+			await step(
+				'whose total takes its title, Amount due, from schemas/money.json'
+			);
+			await previewShows(preview(page), 'Amount due');
 		}
 	));

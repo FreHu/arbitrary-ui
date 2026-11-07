@@ -45,6 +45,8 @@ export interface DocMessage {
 	css?: string;
 	/** Its JSON Schema: where its `"$schema"` points beside it, else `name.schema.json`. */
 	schema?: string;
+	/** The files the schema's `$ref`s reach, by path from its folder (core's schemaFiles). */
+	schemaFiles?: Record<string, string>;
 	/** Its labels files, by language: `name.cs.labels.json` under `cs`. */
 	labels: Record<string, string>;
 	/** The built-in theme picked in the settings (`paper`, `nord`…), empty for none. */
