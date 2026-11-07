@@ -284,6 +284,21 @@
 	flex-wrap: nowrap;
 }
 
+/* A value that breaks the data's JSON Schema: a flag before it, the reasons in its tooltip.
+   Drawn here rather than by a component, so the cells that pass cost nothing. */
+.au-invalid::before {
+	content: '';
+	display: inline-block;
+	flex: none;
+	width: 0.9em;
+	height: 0.9em;
+	margin-inline-end: 0.3em;
+	vertical-align: -0.12em;
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 8v4M12 16h.01'/%3E%3C/svg%3E")
+		center / contain no-repeat;
+	@apply bg-red-600 dark:bg-red-400;
+}
+
 /* Pivot differences: an accent on the row's key cell, a wash on the cells that disagree.
    A missing translation needs no wash: its badge already marks the cell. */
 .au-differs > td:first-child {

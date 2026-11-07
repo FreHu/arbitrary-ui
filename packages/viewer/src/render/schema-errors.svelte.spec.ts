@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest';
+import { page } from 'vitest/browser';
+import { render } from 'vitest-browser-svelte';
+import Preview from './Preview.svelte';
+import './layout.css';
+
+const flagged = () =>
+	[...document.querySelectorAll<HTMLElement>('.au-invalid')].map((el) => [
+		el.dataset.key ?? el.textContent?.trim(),
+		el.title
+	]);
+
+const schema = JSON.stringify({
+	type: 'array',
+	items: {
+		required: ['id', 'status'],
+		properties: {
+			id: { type: 'integer' },
+			status: { enum: ['paid', 'shipped'] },
+			total: { $ref: 'money.json' }
+		}
+	}
+});
+const schemaFiles = { 'money.json': JSON.stringify({ minimum: 0 }) };
+
+describe('values that break the schema', () => {
+	it('carry a flag and say why, once the worker has checked them; the rest carry nothing', async () => {
+		await page.viewport(1400, 1000);
+		await render(Preview, {
+			value: [
+				{ id: 1, status: 'paid', total: 10 },
+				{ id: 'two', status: 'lost', total: -5 },
+				{ id: 3, total: 1 }
+			],
+			schema,
+			schemaFiles,
+			format: { locale: 'en-US', timeZone: 'UTC' }
+		});
+		await expect.poll(() => flagged().length).toBe(4);
+		expect(flagged()).toEqual([
+			['id', 'The schema expects a whole number here, not text'],
+			['status', 'The schema allows only “paid” or “shipped” here'],
+			['total', 'The schema expects at least 0'],
+			['status', 'Missing: the schema requires it']
+		]);
+	});
+
+	it('in an object, on the field', async () => {
+		await render(Preview, {
+			value: { name: 'Shop', rating: 7 },
+			schema: JSON.stringify({ properties: { rating: { maximum: 5 } } })
+		});
+		await expect
+			.poll(() => flagged())
+			.toEqual([['rating', 'The schema expects at most 5']]);
+	});
+
+	it('without a schema, nothing is checked', async () => {
+		await render(Preview, { value: [{ id: 'x' }] });
+		await new Promise((r) => setTimeout(r, 200));
+		expect(flagged()).toEqual([]);
+	});
+});

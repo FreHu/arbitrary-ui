@@ -177,6 +177,7 @@
 		countFormatter,
 		hintAt,
 		inTable,
+		invalidTitle,
 		layoutKey,
 		markInTable,
 		pathAttr,
@@ -2424,13 +2425,20 @@
 		{#snippet dataCell(c: ColumnKey, i: number)}
 			{@const v = row.cells[c]}
 			{@const pos = colourPosition(v, i)}
+			{@const invalid = pivot ? undefined : invalidTitle(s, cellPath(row, c))}
 			<!-- --value / --t (0 = column min, 1 = max) let custom CSS colour-code numbers. -->
 			<td
 				data-key={c}
 				data-path={pivot ? undefined : pathAttr(s, cellPath(row, c))}
-				title={c === KEY_COLUMN && row.cells[NOTE_COLUMN] !== undefined
-					? String(row.cells[NOTE_COLUMN])
-					: undefined}
+				title={[
+					c === KEY_COLUMN && row.cells[NOTE_COLUMN] !== undefined
+						? String(row.cells[NOTE_COLUMN])
+						: undefined,
+					invalid
+				]
+					.filter(Boolean)
+					.join('\n') || undefined}
+				class:au-invalid={!!invalid}
 				oncontextmenu={(e) => columnMenu(e, c, v ?? null)}
 				style:--value={pos === undefined ? undefined : String(v)}
 				style:--t={pos === undefined ? undefined : pos.toFixed(4)}

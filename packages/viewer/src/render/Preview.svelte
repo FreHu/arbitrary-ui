@@ -13,6 +13,7 @@
 		type Reveal
 	} from './context';
 	import IconSprite from './IconSprite.svelte';
+	import { SchemaCheck } from './schema-check.svelte';
 	import MarkdownDocument from './MarkdownDocument.svelte';
 	import Value from './Value.svelte';
 
@@ -24,6 +25,8 @@
 		css = '',
 		reveal,
 		schemaHints,
+		schema,
+		schemaFiles,
 		markPaths = false,
 		localFile,
 		class: className = ''
@@ -38,6 +41,10 @@
 		reveal?: Reveal;
 		/** What the document's JSON Schema says, under `hints`. */
 		schemaHints?: Hints;
+		/** The JSON Schema's text: values that break it are flagged, once a worker has checked them. */
+		schema?: string;
+		/** The files the schema's `$ref`s reach, by path from its folder. */
+		schemaFiles?: Record<string, string>;
 		/**
 		 * Values carry their path (`data-path`): for a host with the document's text, where Alt+click
 		 * finds a value's place in it and `reveal` finds the value. Without text they are dead weight.
@@ -65,6 +72,14 @@
 		return newLayouts();
 	});
 
+	// The value as read, not as shown: the schema describes the file, wrappers and all.
+	const check = new SchemaCheck();
+	$effect(() => {
+		if (value instanceof MarkdownDoc) check.run(undefined, undefined);
+		else check.run(value, schema, schemaFiles);
+	});
+	$effect(() => () => check.stop());
+
 	markOpenApi(() => isOpenApi(doc.value));
 	setSettings({
 		get layouts() {
@@ -87,6 +102,9 @@
 		},
 		get schemaHints() {
 			return schemaHints;
+		},
+		get schemaErrors() {
+			return check.result;
 		},
 		get markPaths() {
 			return markPaths;

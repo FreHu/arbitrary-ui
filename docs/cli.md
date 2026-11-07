@@ -8,7 +8,7 @@ arbitrary-ui export orders.json --hints view.hints.json --css view.css --theme p
 arbitrary-ui schema > hints.schema.json
 ```
 
-It prints the path of the page it wrote. Problems it worked around (a hint it ignored, a theme it couldn't find) go to stderr as `warning: …`; data it can't read, or hints that aren't JSON, stop it with exit code 1.
+It prints the path of the page it wrote. Problems it worked around (a hint it ignored, a theme it couldn't find) go to stderr as `warning: …`, and so do values that break the schema, by path (`warning: $[3].amount: The schema expects at most 2,000`, the first 20 and a count of the rest); the page flags them too. Data it can't read, or hints that aren't JSON, stop it with exit code 1.
 
 ## Installing
 

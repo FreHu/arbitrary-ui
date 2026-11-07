@@ -150,6 +150,20 @@ describe('exportFile', () => {
 		]);
 	});
 
+	it('says where the data breaks its schema, and carries the schema for the page to flag it', async () => {
+		const path = write({
+			'orders.json': '[{ "id": 1 }, { "id": "two" }, {}]',
+			'orders.schema.json':
+				'{ "items": { "required": ["id"], "properties": { "id": { "type": "integer" } } } }'
+		});
+		const { doc, warnings } = await exportFile(path, o());
+		expect(warnings).toEqual([
+			'$[1].id: The schema expects a whole number here, not text',
+			'$[2].id: Missing: the schema requires it'
+		]);
+		expect(doc.schema).toContain('"required"');
+	});
+
 	it('carries the one language it shows', async () => {
 		const path = write({ 'orders.json': '[]' });
 		const { doc } = await exportFile(path, o({ language: 'cs' }));

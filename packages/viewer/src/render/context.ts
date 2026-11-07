@@ -8,6 +8,8 @@ import {
 import { formatCount } from '@arbitrary-ui/core/infer/intl';
 import type { PinSide } from './table-columns';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
+import { schemaErrorText } from '@arbitrary-ui/core/infer/schema-errors';
+import { pathKey, type SchemaErrors } from './schema-check.svelte';
 
 /** Settings every render component reads. Getters, so components react when they change. */
 export interface RenderSettings {
@@ -26,6 +28,8 @@ export interface RenderSettings {
 	readonly reveal?: Reveal;
 	/** What the document's JSON Schema says (see schemaHints), under the reader's hints. */
 	readonly schemaHints?: Hints;
+	/** Where the document breaks its JSON Schema, by pathKey; unset until checked, or without a schema. */
+	readonly schemaErrors?: SchemaErrors;
 	/** Values carry their path (`data-path`), for a host that maps them to its text and back. */
 	readonly markPaths: boolean;
 	/** A file beside the data by a relative path (see localPath), for a host with its folder. */
@@ -45,6 +49,18 @@ export interface Reveal {
  * What of the path to reveal lies below `at`, when it runs through it. Segments compare as text:
  * a list index is a number in one place and a string in another.
  */
+/**
+ * A value's schema errors as its tooltip, one per line; undefined where it breaks nothing. The
+ * element it goes on takes `au-invalid` (hooks.css draws the flag).
+ */
+export function invalidTitle(
+	s: RenderSettings,
+	path: Path
+): string | undefined {
+	const errors = s.schemaErrors?.at.get(pathKey(path));
+	return errors?.map(schemaErrorText).join('\n');
+}
+
 /** A `data-path` value: the path as JSON when the page marks paths, else nothing. */
 export const pathAttr = (s: RenderSettings, path: Path) =>
 	s.markPaths ? JSON.stringify(path) : undefined;

@@ -9,6 +9,10 @@ export interface ViewerSettings {
 	hints: Hints;
 	/** What the document's JSON Schema says, under `hints`. */
 	schemaHints?: Hints;
+	/** The JSON Schema's text, which values are checked against and flagged where they break it. */
+	schema?: string;
+	/** The files the schema's `$ref`s reach, by path from its folder (schemaFiles). */
+	schemaFiles?: Record<string, string>;
 	format: Omit<FormatOptions, 'now'>;
 	/** A theme's CSS, then the file's own. */
 	theme: string;

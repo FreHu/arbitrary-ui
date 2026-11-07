@@ -34,6 +34,8 @@
 	{value}
 	hints={settings.hints}
 	schemaHints={settings.schemaHints}
+	schema={settings.schema}
+	schemaFiles={settings.schemaFiles}
 	format={settings.format}
 	theme={settings.theme}
 	css={settings.css}

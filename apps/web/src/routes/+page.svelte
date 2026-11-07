@@ -705,6 +705,8 @@
 	const settings: ViewerSettings = $derived({
 		hints: shownHints,
 		schemaHints: underHints,
+		schema: schemaText || undefined,
+		schemaFiles: schemaRefFiles,
 		format,
 		theme: activeTheme?.css ?? '',
 		css: appliedCss,
@@ -1456,6 +1458,8 @@
 							css={settings.css}
 							{reveal}
 							schemaHints={settings.schemaHints}
+							schema={settings.schema}
+							schemaFiles={settings.schemaFiles}
 							markPaths
 							localFile={async (path) =>
 								opened.find((f) => f.name === path)?.file

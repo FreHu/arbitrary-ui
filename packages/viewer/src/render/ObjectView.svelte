@@ -18,7 +18,13 @@
 	import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
 	import { keyTooltip, nestedJson } from '@arbitrary-ui/core/infer/values';
 	import { untrack } from 'svelte';
-	import { hintAt, pathAttr, revealBelow, settings } from './context';
+	import {
+		hintAt,
+		invalidTitle,
+		pathAttr,
+		revealBelow,
+		settings
+	} from './context';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import JsonDocument from './JsonDocument.svelte';
 	import Value from './Value.svelte';
@@ -237,6 +243,7 @@
 				{#each inline as f (f.key)}
 					{@const whole = layout.wholeRow.includes(f.key)}
 					{@const heading = !!headingLevel(f.hint)}
+					{@const invalid = invalidTitle(s, [...path, f.key])}
 					<!-- A value the `text` hint makes a heading is its own label: it takes the row. -->
 					<div
 						class="au-field"
@@ -253,6 +260,8 @@
 						</dt>
 						<dd
 							class="au-value"
+							class:au-invalid={!!invalid}
+							title={invalid}
 							data-key={f.key}
 						>
 							<Value
@@ -271,6 +280,7 @@
 	{/snippet}
 
 	{#each nested as f (f.id)}
+		{@const sectionInvalid = invalidTitle(s, f.path)}
 		<details
 			open={isOpen(f)}
 			ontoggle={(e) => (toggled[f.id] = e.currentTarget.open)}
@@ -282,6 +292,8 @@
 		>
 			<!-- A document's own sections are cards; deeper ones hang off a guide line, no box. -->
 			<summary
+				class:au-invalid={!!sectionInvalid}
+				title={sectionInvalid}
 				class="au-section-title flex cursor-pointer items-baseline gap-2 text-sm font-semibold text-ink-soft select-none {depth
 				> 0
 					? 'py-0.5'

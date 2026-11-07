@@ -4,8 +4,15 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { resolvedCatalog } from '@arbitrary-ui/core/i18n/index';
-import { parseHints, type Hints } from '@arbitrary-ui/core/infer/hints';
-import { schemaFiles } from '@arbitrary-ui/core/infer/schema-refs';
+import {
+	parseHints,
+	pathPattern,
+	type Hints
+} from '@arbitrary-ui/core/infer/hints';
+import { parseJson } from '@arbitrary-ui/core/infer/json';
+import { schemaErrorText } from '@arbitrary-ui/core/infer/schema-errors';
+import { validate } from '@arbitrary-ui/core/infer/validate';
+import { parsedFiles, schemaFiles } from '@arbitrary-ui/core/infer/schema-refs';
 import { schemaHintsOf } from '@arbitrary-ui/core/infer/schema';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { readFile } from '@arbitrary-ui/core/input/decode';
@@ -49,6 +56,9 @@ export interface Exported {
 	/** What the reader would see flagged in the app: hint errors, a theme not found. */
 	warnings: string[];
 }
+
+/** At most this many schema errors told; the rest counted. */
+const MAX_SCHEMA_WARNINGS = 20;
 
 const textOf = (path: string) =>
 	existsSync(path) ? readFileSync(path, 'utf8') : undefined;
@@ -152,12 +162,34 @@ export async function exportFile(
 
 	const css = [beside(names.css), o.css].filter((c) => c?.trim()).join('\n');
 
+	// Where the data breaks the schema: the page flags it, and the caller hears it here.
+	if (schema) {
+		try {
+			const { errors, total } = validate(
+				parsed.value,
+				parseJson(schema.text),
+				parsedFiles(schemaRefs),
+				MAX_SCHEMA_WARNINGS
+			);
+			for (const e of errors)
+				warnings.push(`${pathPattern(e.path)}: ${schemaErrorText(e)}`);
+			if (total > errors.length)
+				warnings.push(
+					`…and ${total - errors.length} more values that break the schema.`
+				);
+		} catch {
+			// A schema that doesn't parse is already a warning.
+		}
+	}
+
 	return {
 		doc: {
 			title: o.title ?? pageTitle(hints, name.replace(/\.[^.]+$/, '')),
 			value: parsed.value,
 			hints,
 			schemaHints,
+			schema: schema?.text,
+			schemaFiles: schemaRefs,
 			format: {
 				locale: o.locale,
 				timeZone: o.timeZone,
