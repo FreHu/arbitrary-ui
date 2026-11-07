@@ -3,7 +3,7 @@
 	import type { Graph } from '@arbitrary-ui/core/infer/graph';
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { fitCanvas, watchSize } from './audio';
+	import { fitCanvas, watchSize } from './canvas';
 	import { PointerTip } from './chart.svelte';
 	import ChartTip from './ChartTip.svelte';
 	import { countFormatter, settings } from './context';

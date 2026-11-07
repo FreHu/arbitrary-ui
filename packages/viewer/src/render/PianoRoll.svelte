@@ -6,11 +6,10 @@
 		audioContext,
 		claimPlayback,
 		clock,
-		fitCanvas,
 		releasePlayback,
-		spectrumTap,
-		watchSize
+		spectrumTap
 	} from './audio';
+	import { fitCanvas, watchSize } from './canvas';
 	import IconChevronRight from '~icons/lucide/chevron-right';
 	import IconPlay from '~icons/lucide/play';
 	import IconSquare from '~icons/lucide/square';

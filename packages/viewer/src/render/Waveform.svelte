@@ -1,7 +1,8 @@
 <script lang="ts">
 	import type { Peaks } from '@arbitrary-ui/core/infer/audio';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { drawPeaks, watchSize } from './audio';
+	import { drawPeaks } from './audio';
+	import { watchSize } from './canvas';
 
 	let {
 		peaks,
