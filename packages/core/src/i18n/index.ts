@@ -80,7 +80,7 @@ export function fallbackChain(locale: string): string[] {
 /** The catalogs `locale` reads from, first the most specific: a reader's own before the bundled. */
 const catalogsFor = (locale: string, extra: Record<string, Catalog>) =>
 	fallbackChain(locale)
-		.flatMap((l) => [extra[l] && withSourceArguments(extra[l]), BUNDLED[l]])
+		.flatMap((l) => [extra[l], BUNDLED[l]])
 		.filter((c): c is Catalog => !!c);
 
 /** Every message as `locale` reads it, in one catalog: for a page that carries one language only. */

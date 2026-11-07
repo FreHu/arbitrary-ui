@@ -9,6 +9,7 @@ import {
 	resolvedCatalog,
 	SOURCE,
 	translator,
+	withSourceArguments,
 	type Catalog
 } from './index';
 
@@ -114,12 +115,12 @@ describe('translator', () => {
 		);
 	});
 	it('a reader’s message naming an argument English doesn’t have shows in English', () => {
-		const t = translator('de', {
-			de: {
-				'table.range': '{first}–{last} von {totl}',
-				'count.items': '{count, plural, one {# Eintrag} other {# Einträge}}'
-			}
+		// As the app reads a reader's catalog file.
+		const de = withSourceArguments({
+			'table.range': '{first}–{last} von {totl}',
+			'count.items': '{count, plural, one {# Eintrag} other {# Einträge}}'
 		});
+		const t = translator('de', { de });
 		expect(t('table.range', { first: 1, last: 25, total: 60 })).toBe(
 			'1–25 of 60'
 		);

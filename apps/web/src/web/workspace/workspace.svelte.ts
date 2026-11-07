@@ -1,6 +1,10 @@
 // The reader's files and folders as the sidebar shows them: remembered across visits, listed
 // when the browser still lets the page read them, and loaded with what lies beside them.
-import { readCatalog, type Catalog } from '@arbitrary-ui/core/i18n/index';
+import {
+	readCatalog,
+	withSourceArguments,
+	type Catalog
+} from '@arbitrary-ui/core/i18n/index';
 import { catalogFromYaml } from '@arbitrary-ui/core/i18n/source';
 import { isYamlName } from '@arbitrary-ui/core/infer/yaml';
 import { isSoundName } from '@arbitrary-ui/core/infer/audio';
@@ -282,10 +286,11 @@ export class Workspace {
 		const catalogs = this.opened.flatMap((o) =>
 			(o.catalogFiles ?? []).map(async (f) => {
 				const text = await readText(f.handle);
-				// A copy of en.yaml, comments and all; a message it misreads shows in English instead.
-				const catalog = isYamlName(f.name)
-					? catalogFromYaml(text).messages
-					: readCatalog(text);
+				// A copy of en.yaml, comments and all; a message it misreads, or one naming an
+				// argument English doesn't have, shows in English instead.
+				const catalog = withSourceArguments(
+					isYamlName(f.name) ? catalogFromYaml(text).messages : readCatalog(text)
+				);
 				return [catalogLanguage(f.name)!, catalog] as const;
 			})
 		);
