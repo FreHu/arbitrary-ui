@@ -146,6 +146,38 @@ describe('a viewer', () => {
 		target.remove();
 	});
 
+	// The check runs in a worker: what a host hands mountViewer has to reach it as plain data.
+	it("flags values that break the schema a host mounts it with, $ref'd files included", async () => {
+		const target = document.createElement('div');
+		document.body.append(target);
+		const v = mountViewer(
+			target,
+			doc('[{"id":"two","total":3},{"id":3,"total":500}]', {
+				schema: JSON.stringify({
+					items: {
+						properties: {
+							id: { type: 'integer' },
+							total: { $ref: 'money.json' }
+						}
+					}
+				}),
+				schemaFiles: { 'money.json': JSON.stringify({ maximum: 100 }) }
+			})
+		);
+		const titles = () =>
+			[...document.querySelectorAll<HTMLElement>('td.au-invalid')].map(
+				(td) => td.title
+			);
+		await expect
+			.poll(titles)
+			.toEqual([
+				'The schema expects a whole number here, not text',
+				'The schema expects at most 100'
+			]);
+		await v.destroy();
+		target.remove();
+	});
+
 	it('compares translation files with their comments as a Note column', async () => {
 		const combined = combineFiles([
 			{

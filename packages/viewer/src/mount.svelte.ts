@@ -13,22 +13,21 @@ export function mountViewer(
 	doc: ViewerDoc,
 	host: ViewerHost = {}
 ) {
-	const props = $state<{
-		doc: ViewerDoc;
-		reveal?: Reveal;
-		revealAt?: { offset: number; seq: number };
-	}>({ doc });
+	// Raw: a proxy can't be posted to the schema check's worker, and every update replaces the doc.
+	let current = $state.raw(doc);
+	let shown = $state.raw<Reveal>();
+	let at = $state.raw<{ offset: number; seq: number }>();
 	const app = mount(Viewer, {
 		target,
 		props: {
 			get doc() {
-				return props.doc;
+				return current;
 			},
 			get revealAt() {
-				return props.revealAt;
+				return at;
 			},
 			get reveal() {
-				return props.reveal;
+				return shown;
 			},
 			host
 		}
@@ -36,15 +35,15 @@ export function mountViewer(
 	return {
 		/** Shows other text, hints, settings…: whatever of the document changed. */
 		update(changes: Partial<ViewerDoc>) {
-			props.doc = { ...props.doc, ...changes };
+			current = { ...current, ...changes };
 		},
 		/** Brings the value at a place in the text into view: the editor's cursor. */
 		revealAt(offset: number) {
-			props.revealAt = { offset, seq: (props.revealAt?.seq ?? 0) + 1 };
+			at = { offset, seq: (at?.seq ?? 0) + 1 };
 		},
 		/** Brings the value at a path into view. */
 		reveal(path: Path) {
-			props.reveal = { path, seq: (props.reveal?.seq ?? 0) + 1 };
+			shown = { path, seq: (shown?.seq ?? 0) + 1 };
 		},
 		destroy: () => unmount(app)
 	};
