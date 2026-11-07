@@ -34,8 +34,6 @@ const TIMED = /^\s*\[\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?\]/;
 const seconds = (m: string, s: string, fraction = '') =>
 	Number(m) * 60 + Number(s) + (fraction ? Number(`0.${fraction}`) : 0);
 
-export const isLrcName = (name: string) => /\.lrc$/i.test(name);
-
 /** Whether text is LRC: two or more lines that open with a timestamp. */
 export function isLrc(text: string): boolean {
 	let timed = 0;

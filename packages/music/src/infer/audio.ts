@@ -74,9 +74,6 @@ const FORMAT: Record<string, string> = {
 	weba: 'WEBM'
 };
 
-/** A sound file, by its name: `intro.mp3`, `take-2.wav`, `clips/a.ogg?v=2`. */
-export const isSoundName = (name: string) => AUDIO_EXT.test(name);
-
 /** What a file's opening bytes say it is: an ID3 tag or an MP3 frame, RIFF WAVE, OggS, fLaC. */
 function sniff(s: string): [mime: string, format: string] | undefined {
 	const h = base64Head(s, 12);
