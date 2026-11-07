@@ -2,7 +2,7 @@
 // names take the slow path of folding letters beyond ASCII. Prints medians of five runs.
 import { expect, test } from 'vitest';
 import { detectShape } from './shape';
-import { filterRows } from './table';
+import { filterRows } from './search';
 
 const NAMES = [
 	'Žofie Dvořáková',

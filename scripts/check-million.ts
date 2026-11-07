@@ -23,7 +23,10 @@ const { parseResponse } = await load<
 const { detectShape } = await load<
 	typeof import('../packages/core/src/infer/shape.ts')
 >('./packages/core/src/infer/shape.ts');
-const { filterRows, sortRows, aggregate } = await load<
+const { filterRows } = await load<
+	typeof import('../packages/core/src/infer/search.ts')
+>('./packages/core/src/infer/search.ts');
+const { sortRows, aggregate } = await load<
 	typeof import('../packages/core/src/infer/table.ts')
 >('./packages/core/src/infer/table.ts');
 

@@ -1,0 +1,206 @@
+// A table's search, built a step at a time so a million rows never hold the page: first each
+// row's raw text (cheap, and what most searches match: names, ids, statuses), then the text its
+// cells show where that differs ("Jan 15, 2026", "€1,830.91", "Yes"), which costs nine tenths of
+// the work. A matcher per query tests only the rows indexed since it last looked.
+import { fold } from './fold';
+import { isPrimitive, type Row } from './shape';
+import { cellText, rawText } from './table';
+import type { FormatOptions } from './values';
+
+/** Between two columns' text in a row: no search token can reach across it. */
+const SEP = '\u0002';
+
+export class SearchIndex {
+	readonly rows: Row[];
+	readonly #columns: string[];
+	readonly #o?: FormatOptions;
+	/** Each row's raw text, folded, as far as `#rawDone`. */
+	readonly #raw: string[] = [];
+	/** Each row's shown text where it differs from the raw, folded ('' where it doesn't), as far as `#shownDone`. */
+	readonly #shown: string[] = [];
+	#rawDone = 0;
+	#shownDone = 0;
+
+	constructor(rows: Row[], columns: string[], o?: FormatOptions) {
+		this.rows = rows;
+		this.#columns = columns;
+		this.#o = o;
+	}
+
+	/** Every row's raw text is in: matches on it are complete. */
+	get rawDone() {
+		return this.#rawDone === this.rows.length;
+	}
+
+	get done() {
+		return this.#shownDone === this.rows.length;
+	}
+
+	/** 0..1, weighted as the two passes cost: the shown text is about nine times the raw. */
+	get progress() {
+		const n = this.rows.length;
+		return n ? (this.#rawDone + 9 * this.#shownDone) / (10 * n) : 1;
+	}
+
+	/** Indexes rows until `stop()` says so (asked every few rows), or all are in. */
+	step(stop: () => boolean = () => false) {
+		const n = this.rows.length;
+		const cols = this.#columns;
+		while (this.#rawDone < n) {
+			const end = Math.min(n, this.#rawDone + 256);
+			for (let i = this.#rawDone; i < end; i++) {
+				const cells = this.rows[i].cells;
+				let text = '';
+				for (const c of cols) text += rawText(cells[c]) + SEP;
+				this.#raw[i] = fold(text);
+			}
+			this.#rawDone = end;
+			if (stop()) return;
+		}
+		while (this.#shownDone < n) {
+			const end = Math.min(n, this.#shownDone + 64);
+			for (let i = this.#shownDone; i < end; i++) {
+				const row = this.rows[i];
+				let text = '';
+				for (const c of cols) {
+					const v = row.cells[c];
+					if (!isPrimitive(v) || v === null || v === undefined) continue;
+					const shown = cellText(c, v, row, this.#o);
+					if (shown !== rawText(v)) text += shown + SEP;
+				}
+				this.#shown[i] = text && fold(text);
+			}
+			this.#shownDone = end;
+			if (stop()) return;
+		}
+	}
+
+	/** The rows matching `query` among those indexed so far, kept up as more are. */
+	matcher(query: string): SearchMatcher {
+		return new SearchMatcher(this, fold(query).split(/\s+/).filter(Boolean));
+	}
+
+	/** For SearchMatcher: what's indexed, without handing out the arrays to change. */
+	view() {
+		return {
+			raw: this.#raw,
+			shown: this.#shown,
+			rawDone: this.#rawDone,
+			shownDone: this.#shownDone
+		} as const;
+	}
+}
+
+export class SearchMatcher {
+	readonly #index: SearchIndex;
+	readonly #tokens: string[];
+	readonly #hit: Uint8Array;
+	#rawSeen = 0;
+	#shownSeen = 0;
+
+	constructor(index: SearchIndex, tokens: string[]) {
+		this.#index = index;
+		this.#tokens = tokens;
+		this.#hit = new Uint8Array(index.rows.length);
+	}
+
+	/** Every token in the row's raw or shown text: a token never spans the two. */
+	#test(raw: string, shown: string | undefined) {
+		return this.#tokens.every(
+			(t) => raw.includes(t) || (!!shown && shown.includes(t))
+		);
+	}
+
+	/** Every row indexed so far has been tested. */
+	get caughtUp() {
+		const { rawDone, shownDone } = this.#index.view();
+		return this.#rawSeen === rawDone && this.#shownSeen === shownDone;
+	}
+
+	/** Every row's raw text tested: the raw matches are all in. */
+	get rawSeen() {
+		return this.#rawSeen === this.#index.rows.length;
+	}
+
+	/** 0..1 of the rows tested, weighted as the index weighs its passes; never ahead of it. */
+	get progress() {
+		const n = this.#index.rows.length;
+		return n ? (this.#rawSeen + 9 * this.#shownSeen) / (10 * n) : 1;
+	}
+
+	/** The matching rows, in the table's order, among those tested so far. */
+	rows(): Row[] {
+		const { rows } = this.#index;
+		if (!this.#tokens.length) return rows;
+		const out: Row[] = [];
+		for (let i = 0; i < this.#rawSeen; i++) if (this.#hit[i]) out.push(rows[i]);
+		return out;
+	}
+
+	/** advance, then rows. */
+	update(stop: () => boolean = () => false): Row[] {
+		this.advance(stop);
+		return this.rows();
+	}
+
+	/**
+	 * Tests the rows indexed since last time, until `stop()` says so (asked every few thousand
+	 * rows) or it has caught up.
+	 */
+	advance(stop: () => boolean = () => false) {
+		if (!this.#tokens.length) return;
+		const { raw, shown, rawDone, shownDone } = this.#index.view();
+		while (this.#rawSeen < rawDone) {
+			const end = Math.min(rawDone, this.#rawSeen + 4096);
+			for (let i = this.#rawSeen; i < end; i++) {
+				this.#hit[i] = this.#test(raw[i], shown[i]) ? 1 : 0;
+				// Its shown text was in already, so that test covered it too.
+				if (this.#shownSeen === i && i < shownDone) this.#shownSeen = i + 1;
+			}
+			this.#rawSeen = end;
+			if (stop()) break;
+		}
+		// A row's shown text can add a match its raw text lacked; it never takes one away. Only rows
+		// already tested on their raw text, so none is tested twice for the same text.
+		const shownEnd = Math.min(shownDone, this.#rawSeen);
+		while (this.#shownSeen < shownEnd && !stop()) {
+			const end = Math.min(shownEnd, this.#shownSeen + 4096);
+			for (let i = this.#shownSeen; i < end; i++)
+				if (!this.#hit[i] && shown[i])
+					this.#hit[i] = this.#test(raw[i], shown[i]) ? 1 : 0;
+			this.#shownSeen = end;
+		}
+	}
+}
+
+/**
+ * Substring match on raw and shown cell text, ignoring case and accents; tokens are ANDed. Builds
+ * the whole index at once: for a table on screen, TableSearch builds it a slice at a time.
+ */
+export function filterRows(
+	rows: Row[],
+	columns: string[],
+	query: string,
+	o?: FormatOptions
+): Row[] {
+	if (!fold(query).trim()) return rows;
+	const index = searchIndex(rows, columns, o);
+	index.step();
+	return index.matcher(query).update();
+}
+
+/** One index per rows array, columns and format: a new query reuses it, a new layout starts over. */
+const indexes = new WeakMap<Row[], { key: string; index: SearchIndex }>();
+
+export function searchIndex(
+	rows: Row[],
+	columns: string[],
+	o?: FormatOptions
+): SearchIndex {
+	const key = `${columns.join('\u0000')}|${o?.locale}|${o?.timeZone}|${o?.dates}`;
+	const cached = indexes.get(rows);
+	if (cached?.key === key) return cached.index;
+	const index = new SearchIndex(rows, columns, o);
+	indexes.set(rows, { key, index });
+	return index;
+}

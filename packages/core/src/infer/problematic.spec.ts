@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { parseJson, stringify } from './json';
 import { detectShape } from './shape';
-import { filterRows, sortRows, toCsv } from './table';
+import { filterRows } from './search';
+import { sortRows, toCsv } from './table';
 import { asTable, cols, EN_UTC, keysOf, labels, rowsOf } from './testing';
 import { formatValue } from './values';
 

@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { detectShape, type Row } from './shape';
-import { filterRows, sortRows } from './table';
+import { filterRows } from './search';
+import { sortRows } from './table';
 import { formatValue } from './values';
 
 const N = 100_000;

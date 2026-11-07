@@ -21,7 +21,6 @@ import {
 	aggregate,
 	commonFields,
 	differingCells,
-	filterRows,
 	GROUP_COUNT,
 	GROUP_ROWS,
 	groupAggKey,
@@ -32,6 +31,7 @@ import {
 	sortRows,
 	toCsv
 } from './table';
+import { filterRows } from './search';
 
 const fmt = (key: string | undefined, v: unknown, parent?: unknown) =>
 	formatValue(key, v, parent, EN_UTC);

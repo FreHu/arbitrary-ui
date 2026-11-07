@@ -10,7 +10,6 @@ import {
 	type Extent
 } from './guards';
 import { csvField } from './csv-field';
-import { fold } from './fold';
 import { parseDuration } from './durations';
 import { stringify } from './json';
 import { compareSemver, parseSemver, type Semver } from './semver';
@@ -41,44 +40,6 @@ export type RawText = Brand<string, 'RawText'>;
 export function rawText(value: unknown): RawText {
 	if (value === undefined || value === null) return '' as RawText;
 	return (isPrimitive(value) ? String(value) : stringify(value)) as RawText;
-}
-
-/** Folded raw + formatted text per row (see fold), built once per rows array and reused per keystroke. */
-const indexes = new WeakMap<Row[], { key: string; hay: string[] }>();
-
-function searchIndex(
-	rows: Row[],
-	columns: string[],
-	o?: FormatOptions
-): string[] {
-	const key = `${columns.join('\u0000')}|${o?.locale}|${o?.timeZone}`;
-	const cached = indexes.get(rows);
-	if (cached?.key === key) return cached.hay;
-	const hay = rows.map((row) =>
-		fold(
-			columns
-				.map((c) => {
-					const v = row.cells[c];
-					return `${rawText(v)}\u0001${isPrimitive(v) ? cellText(c, v, row, o) : ''}`;
-				})
-				.join('\u0002')
-		)
-	);
-	indexes.set(rows, { key, hay });
-	return hay;
-}
-
-/** Substring match on raw and formatted cell text, ignoring case and accents. Tokens are ANDed. */
-export function filterRows(
-	rows: Row[],
-	columns: string[],
-	query: string,
-	o?: FormatOptions
-): Row[] {
-	const tokens = fold(query).split(/\s+/).filter(Boolean);
-	if (tokens.length === 0) return rows;
-	const hay = searchIndex(rows, columns, o);
-	return rows.filter((_, i) => tokens.every((t) => hay[i].includes(t)));
 }
 
 const collator = new Intl.Collator(undefined, {
