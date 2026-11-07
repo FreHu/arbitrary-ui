@@ -2,13 +2,13 @@
 import { parseJson } from '@arbitrary-ui/core/infer/json';
 import ValueViewer from '@arbitrary-ui/viewer/ValueViewer.svelte';
 import { mount } from 'svelte';
-import { DOC_ID, type ExportedDoc } from './page';
+import { DOC_ID, withNonFinite, type ExportedDoc } from './page';
 import './export.css';
 
-const { value, ...settings } = parseJson(
+const { value, nonFinite, ...settings } = parseJson(
 	document.getElementById(DOC_ID)!.textContent
 ) as ExportedDoc;
 mount(ValueViewer, {
 	target: document.getElementById('app')!,
-	props: { value, settings }
+	props: { value: withNonFinite(value, nonFinite), settings }
 });

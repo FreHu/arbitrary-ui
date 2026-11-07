@@ -11,6 +11,66 @@ import { withUsedFonts } from './fonts';
 export interface ExportedDoc extends ViewerSettings {
 	title: string;
 	value: unknown;
+	/** Where `value` holds Infinity or NaN, which JSON writes as null: put back after reading. */
+	nonFinite?: NonFinite[];
+}
+
+/**
+ * `true` when every value of T survives JSON.stringify and JSON.parse as itself: no Map, Set,
+ * Date, RegExp, function or BigInt anywhere in it. page.spec.ts holds ExportedDoc's settings to it.
+ */
+export type JsonSafe<T> = false extends JsonSafeEach<T> ? false : true;
+type JsonSafeEach<T> = T extends string | number | boolean | null | undefined
+	? true
+	: T extends readonly (infer U)[]
+		? JsonSafe<U>
+		: T extends
+					| ((...args: never[]) => unknown)
+					| Date
+					| RegExp
+					| Map<unknown, unknown>
+					| Set<unknown>
+					| bigint
+					| symbol
+			? false
+			: T extends object
+				? false extends { [K in keyof T]-?: JsonSafe<T[K]> }[keyof T]
+					? false
+					: true
+				: false;
+
+/** A non-finite number (YAML's `.inf`, `.nan`) at a path of keys and indexes into the value. */
+export type NonFinite = [
+	path: (string | number)[],
+	number: 'Infinity' | '-Infinity' | 'NaN'
+];
+
+/** The value's non-finite numbers, for {@link withNonFinite} to put back. */
+export function nonFiniteOf(value: unknown): NonFinite[] {
+	const out: NonFinite[] = [];
+	const walk = (v: unknown, path: (string | number)[]) => {
+		if (typeof v === 'number') {
+			if (!Number.isFinite(v)) out.push([[...path], String(v) as NonFinite[1]]);
+		} else if (Array.isArray(v)) v.forEach((x, i) => walk(x, [...path, i]));
+		else if (v !== null && typeof v === 'object')
+			for (const [k, x] of Object.entries(v)) walk(x, [...path, k]);
+	};
+	walk(value, []);
+	return out;
+}
+
+/** The value read back from JSON, with its non-finite numbers where they were. */
+export function withNonFinite(
+	value: unknown,
+	nonFinite: NonFinite[] = []
+): unknown {
+	for (const [path, n] of nonFinite) {
+		if (!path.length) return Number(n);
+		let parent = value as Record<string | number, unknown>;
+		for (const k of path.slice(0, -1)) parent = parent[k] as typeof parent;
+		parent[path.at(-1)!] = Number(n);
+	}
+	return value;
 }
 
 /** An exported page's title, and its file's name: the `heading` hint, else the document's name. */
@@ -39,7 +99,8 @@ export function exportHtml(
 	runtime: { js: string; css: string },
 	doc: ExportedDoc
 ): string {
-	const json = scriptJson(doc);
+	const nonFinite = nonFiniteOf(doc.value);
+	const json = scriptJson(nonFinite.length ? { ...doc, nonFinite } : doc);
 	// An unset format locale is the reader's, unknown here: what it writes in another script falls
 	// back to a system font, as it does in the body font, which has no such subsets at all.
 	const locales = [doc.format.locale, doc.language].filter(

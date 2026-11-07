@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { minifySync } from 'rolldown/utils';
 import { build, type Plugin } from 'vite';
+import { RUNTIME_FILES } from '../apps/web/src/export/runtime-files.ts';
 
 const config = join(
 	import.meta.dirname,
@@ -50,8 +51,8 @@ function owner(id: string): string {
 	return own ? `${own[1]}/${own[2]}` : path.slice(-60);
 }
 
-const js = readFileSync(join(outDir, 'runtime.js'), 'utf8');
-const css = readFileSync(join(outDir, 'runtime.css'), 'utf8');
+const js = readFileSync(join(outDir, RUNTIME_FILES.js), 'utf8');
+const css = readFileSync(join(outDir, RUNTIME_FILES.css), 'utf8');
 const total = modules.reduce((n, [, size]) => n + size, 0);
 console.log(
 	`runtime.js  ${kb(js.length)}  (modules minified one by one: ${kb(total).trim()})`

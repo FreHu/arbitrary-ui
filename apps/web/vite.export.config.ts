@@ -6,6 +6,7 @@ import { shippedLicenses } from '../../scripts/licenses.ts';
 import { join } from 'node:path';
 import Icons from 'unplugin-icons/vite';
 import { defineConfig, type Plugin } from 'vite';
+import { RUNTIME_FILES, RUNTIME_NAME } from './src/export/runtime-files.ts';
 
 /** An exported page carries its own language's messages (see page.ts): the bundled catalogs stay out. */
 const noBundledCatalogs: Plugin = {
@@ -31,8 +32,8 @@ export default defineConfig({
 			entry: join(import.meta.dirname, 'src', 'export', 'main.ts'),
 			formats: ['iife'],
 			name: 'arbitraryUi',
-			fileName: () => 'runtime.js',
-			cssFileName: 'runtime'
+			fileName: () => RUNTIME_FILES.js,
+			cssFileName: RUNTIME_NAME
 		}
 	}
 });

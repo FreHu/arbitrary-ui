@@ -1,6 +1,15 @@
 import { parseJson } from '@arbitrary-ui/core/infer/json';
-import { describe, expect, it } from 'vitest';
-import { DOC_ID, exportHtml, pageTitle, type ExportedDoc } from './page';
+import { parseYaml } from '@arbitrary-ui/core/infer/yaml';
+import { describe, expect, expectTypeOf, it } from 'vitest';
+import {
+	DOC_ID,
+	exportHtml,
+	nonFiniteOf,
+	pageTitle,
+	withNonFinite,
+	type ExportedDoc,
+	type JsonSafe
+} from './page';
 
 const doc = (value: unknown): ExportedDoc => ({
 	title: 'orders </title><b>',
@@ -51,5 +60,34 @@ describe('exportHtml', () => {
 		const start = html.indexOf(open) + open.length;
 		const text = html.slice(start, html.indexOf('</script', start));
 		expect(parseJson(text)).toEqual(d);
+	});
+
+	it("keeps YAML's .inf and .nan, which JSON can't write", () => {
+		const value = parseYaml(
+			'max: .inf\nmin: -.inf\nrows:\n  - { ratio: .nan, n: 1 }\n  - { ratio: 0.5, n: 2 }'
+		);
+		const html = exportHtml({ js: '', css: '' }, doc(value));
+		const { value: read, nonFinite } = readBack(html) as ExportedDoc;
+		expect(withNonFinite(read, nonFinite)).toEqual({
+			max: Infinity,
+			min: -Infinity,
+			rows: [
+				{ ratio: NaN, n: 1 },
+				{ ratio: 0.5, n: 2 }
+			]
+		});
+		expect(withNonFinite(JSON.parse('null'), nonFiniteOf(NaN))).toBeNaN();
+	});
+
+	it('carries only settings that survive JSON', () => {
+		expectTypeOf<JsonSafe<Omit<ExportedDoc, 'value'>>>().toEqualTypeOf<true>();
+		expectTypeOf<
+			JsonSafe<{ a: string; b?: Map<string, string> }>
+		>().toEqualTypeOf<false>();
+		expectTypeOf<JsonSafe<{ a: { b: Date[] } }>>().toEqualTypeOf<false>();
+		expectTypeOf<JsonSafe<{ a: 'x' | (() => void) }>>().toEqualTypeOf<false>();
+		// `npm run check` holds the types; this, one document as it comes back.
+		const d = doc(null);
+		expect(JSON.parse(JSON.stringify(d))).toEqual(d);
 	});
 });
