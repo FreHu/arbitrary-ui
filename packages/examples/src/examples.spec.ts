@@ -22,6 +22,12 @@ describe('examples', () => {
 		]);
 	});
 
+	it("show this repo's package.json as it is now", async () => {
+		const own = examples.find((e) => e.id === 'npm-package')!;
+		const root = await import('../../../package.json');
+		expect(JSON.parse((await loadExample(own)).text)).toEqual(root.default);
+	});
+
 	it("show the app's own translations side by side, each message's comment with it", async () => {
 		const ui = examples.find((e) => e.id === 'arbitrary-ui-translations')!;
 		expect(Object.keys(ui.files ?? {}).sort()).toEqual([

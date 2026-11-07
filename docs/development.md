@@ -34,7 +34,7 @@ Every `name.json` or `name.yaml` in a category folder of `packages/examples/src/
 - A folder inside a category is one example, its files loaded as if opened together (e.g. `orders-api.v1.json` beside `orders-api.v2.json`).
 - A leading number (`04-orders-with-hints-and-css.json`) sets the order and is left out of the name shown; unnumbered files follow alphabetically.
 - The numbered examples are written by `npm run examples` (`scripts/generate-examples.ts`): edit the script, not the files, and run it again. `07-huge-table.json` (~20 MB) is gitignored.
-- **Arbitrary UI files** holds this repo's own files (`package.json`, its lock file), unnumbered and checked in as they are, beside the hints schema and the UI's translations, read from the code. Data from elsewhere isn't checked in: generate an example of its shape instead.
+- **Arbitrary UI files** shows this repo's own files (`package.json`, its lock file, the hints schema, the UI's translations), read from where they live (`packages/examples/src/index.ts`), so they can't go stale. Data from elsewhere isn't checked in: generate an example of its shape instead.
 - `scripts/speak-lyrics.ts` writes the **Spoken lyrics** example with Windows' speech engine. Windows only; run it again only to change the words.
 
 ## Exported pages

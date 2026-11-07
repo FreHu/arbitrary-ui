@@ -163,6 +163,21 @@ export const examples: Example[] = [
 		category: '09-arbitrary-ui-files',
 		files: catalogFiles
 	},
+	// This repo's package.json and its lock file, read where they live so they can't go stale.
+	{
+		id: 'npm-package',
+		file: 'package.json',
+		name: 'Npm package',
+		category: '09-arbitrary-ui-files',
+		load: async () => (await import('../../../package.json?raw')).default
+	},
+	{
+		id: 'npm-package-lock',
+		file: 'package-lock.json',
+		name: 'Npm package lock',
+		category: '09-arbitrary-ui-files',
+		load: async () => (await import('../../../package-lock.json?raw')).default
+	},
 	// The JSON Schema the Hints tab validates against, read from the code so it can't go stale.
 	{
 		id: 'hints-schema',
