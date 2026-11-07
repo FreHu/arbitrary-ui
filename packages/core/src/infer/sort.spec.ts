@@ -97,6 +97,38 @@ describe('sortRows', () => {
 		]
 	];
 
+	it('sorts a column of ISO timestamps by when they happen, offsets and dates alone included', () => {
+		const rows = rowsOf([
+			'2026-03-01T10:00:00+01:00', // 09:00 UTC
+			'2026-03-01T09:30:00Z',
+			'2026-03-01',
+			'2026-03-01T08:59:59.999-00:00',
+			'2026-02-28T23:30:00-02:00' // 01:30 UTC on the 1st
+		]);
+		const asc = (r: Row[]) => r.map((x) => x.cells.v);
+		expect(asc(sortRows(rows, 'v', 'asc'))).toEqual([
+			'2026-03-01',
+			'2026-02-28T23:30:00-02:00',
+			'2026-03-01T08:59:59.999-00:00',
+			'2026-03-01T10:00:00+01:00',
+			'2026-03-01T09:30:00Z'
+		]);
+		expect(asc(sortRows(rows, 'v', 'desc'))[0]).toBe('2026-03-01T09:30:00Z');
+	});
+
+	it('one value that isn’t a timestamp keeps the column in text order', () => {
+		const rows = rowsOf([
+			'2026-03-01T10:00:00+01:00',
+			'2026-03-01T09:30:00Z',
+			'soon'
+		]);
+		expect(sortRows(rows, 'v', 'asc').map((x) => x.cells.v)).toEqual([
+			'2026-03-01T09:30:00Z',
+			'2026-03-01T10:00:00+01:00',
+			'soon'
+		]);
+	});
+
 	for (const [label, value] of columns)
 		it(`orders ${label} as comparing one pair at a time does`, () => {
 			const rows = rowsOf(Array.from({ length: 2000 }, value));

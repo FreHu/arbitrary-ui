@@ -15,7 +15,7 @@ import { stringify } from './json';
 import { compareSemver, parseSemver, type Semver } from './semver';
 import { columnKey, isPrimitive, type ColumnKey, type Row } from './shape';
 import type { Label } from './keys';
-import { formatValue, moneyOf, type FormatOptions } from './values';
+import { formatValue, isoMoment, moneyOf, type FormatOptions } from './values';
 
 export type SortDir = 'asc' | 'desc';
 
@@ -152,6 +152,26 @@ export const compareValues = (a: unknown, b: unknown): number =>
 	compareKeys(sortKey(a), sortKey(b));
 
 /**
+ * Each value's moment, when every filled one is an ISO date or date-time (isoMoment): such a
+ * column sorts by time, so `+01:00` and `Z` fall where they happen. Decided for the whole column,
+ * as by time for some pairs and by text for others would contradict itself.
+ */
+function moments(
+	values: unknown[],
+	filled: number[]
+): Float64Array | undefined {
+	if (!filled.length) return undefined;
+	const out = new Float64Array(values.length);
+	for (const i of filled) {
+		const v = values[i];
+		const t = typeof v === 'string' ? isoMoment(v) : undefined;
+		if (t === undefined) return undefined;
+		out[i] = t;
+	}
+	return out;
+}
+
+/**
  * Stable sort; empty values stay last in both directions. Each row's value is read once and
  * the row numbers sorted: a million rows make ~20M comparisons, and looking the cells up in
  * each one cost more than comparing them. A column of plain numbers compares from a typed
@@ -163,9 +183,12 @@ export function sortRows(rows: Row[], column: string, dir: SortDir): Row[] {
 	const filled: number[] = [];
 	const empty: number[] = [];
 	values.forEach((v, i) => (isEmpty(v) ? empty : filled).push(i));
+	const times = moments(values, filled);
 	if (filled.every((i) => typeof values[i] === 'number')) {
 		const keys = Float64Array.from(values, (v) => (v as number) ?? 0);
 		filled.sort((i, j) => (keys[i] - keys[j]) * sign || i - j);
+	} else if (times) {
+		filled.sort((i, j) => (times[i] - times[j]) * sign || i - j);
 	} else {
 		const keys = values.map(sortKey);
 		rankTexts(keys);

@@ -713,6 +713,16 @@ function epochToDate(n: number): Date | undefined {
 }
 
 /**
+ * The moment an ISO 8601 date or date-time names, in ms, as its cell shows it (no offset: local
+ * time; a date alone: its start, UTC); undefined for anything else, a month or week included.
+ */
+export function isoMoment(s: string): number | undefined {
+	if (!ISO_DATE.test(s)) return undefined;
+	const t = new Date(s.length === 10 ? `${s}T00:00:00Z` : s).getTime();
+	return isNaN(t) ? undefined : t;
+}
+
+/**
  * The moment a value names, read as cells read it: an ISO string or epoch seconds/ms.
  * A month or week is its first day.
  */
