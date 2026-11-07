@@ -90,7 +90,7 @@ try {
 	await search.fill('');
 	await painted(page);
 	await longest(page);
-	for (const column of ['customer', 'amount']) {
+	for (const column of ['customer', 'amount', 'createdAt']) {
 		t = Date.now();
 		await page.locator(`th[data-key="${column}"] button`).first().click();
 		await painted(page);

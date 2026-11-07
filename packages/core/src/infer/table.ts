@@ -62,6 +62,10 @@ function rank(v: unknown): number {
 interface SortKey {
 	rank: number;
 	value: unknown;
+	/** A number or bigint: compared as one, decided here rather than in each comparison. */
+	numeric: boolean;
+	/** The text's place among the column's distinct texts (rankTexts), when a sort set it. */
+	textRank?: number;
 	money?: number;
 	/** A duration's length: as text "PT45M" would sort after "PT1H30M". */
 	ms?: number;
@@ -71,11 +75,12 @@ interface SortKey {
 
 function sortKey(value: unknown): SortKey {
 	const r = rank(value);
-	if (r === 3) return { rank: r, value, text: '' as RawText };
+	if (r === 3) return { rank: r, value, numeric: false, text: '' as RawText };
 	const text = typeof value === 'string';
 	return {
 		rank: r,
 		value,
+		numeric: isNumeric(value),
 		money: moneyOf(value)?.amount,
 		ms: text ? parseDuration(value, true)?.ms : undefined,
 		version: text ? parseSemver(value) : undefined,
@@ -88,7 +93,8 @@ function compareKeys(a: SortKey, b: SortKey): number {
 	if (a.rank === 3) return 0;
 	const x = a.value;
 	const y = b.value;
-	if (isNumeric(x) && isNumeric(y)) return order<number | bigint>(x, y);
+	if (a.numeric && b.numeric)
+		return order<number | bigint>(x as number | bigint, y as number | bigint);
 	// Money objects by amount; as text "100.00" would sort before "24.90".
 	if (a.money !== undefined && b.money !== undefined) return a.money - b.money;
 	if (a.ms !== undefined && b.ms !== undefined) return a.ms - b.ms;
@@ -97,7 +103,49 @@ function compareKeys(a: SortKey, b: SortKey): number {
 	if (typeof x === 'boolean' && typeof y === 'boolean')
 		return Number(x) - Number(y);
 	if (Array.isArray(x) && Array.isArray(y)) return x.length - y.length;
+	if (a.textRank !== undefined && b.textRank !== undefined)
+		return a.textRank - b.textRank;
 	return collator.compare(a.text, b.text);
+}
+
+/**
+ * The text's shape: each ASCII digit as 0, the rest as it is. Undefined beyond ASCII, where
+ * case and accents could tell two shapes apart that the collator calls the same.
+ */
+function shapeOf(text: string): string | undefined {
+	let out = '';
+	for (let i = 0; i < text.length; i++) {
+		const c = text.charCodeAt(i);
+		if (c > 127) return undefined;
+		out += c >= 48 && c <= 57 ? '0' : text[i];
+	}
+	return out;
+}
+
+const byCodeUnit = (a: string, b: string) => order(a, b);
+
+/**
+ * Gives each key its text's place among the distinct texts, so a sort's ~20M comparisons
+ * compare numbers: the distinct texts are sorted once. By the collator, texts it calls the same
+ * sharing a place; by code unit where that's the collator's order too, which is when every text
+ * has one shape (fixed-format timestamps, ids): the first difference is then a digit in both,
+ * in digit runs of one length, which compare as their numbers do.
+ */
+function rankTexts(keys: SortKey[]) {
+	const distinct = [
+		...new Set(keys.filter((k) => k.rank !== 3).map((k) => k.text))
+	];
+	const shape = distinct.length ? shapeOf(distinct[0]) : undefined;
+	const oneShape =
+		shape !== undefined && distinct.every((t) => shapeOf(t) === shape);
+	distinct.sort(oneShape ? byCodeUnit : collator.compare);
+	const ranks = new Map<string, number>();
+	let r = 0;
+	distinct.forEach((t, i) => {
+		if (i > 0 && (oneShape || collator.compare(distinct[i - 1], t) !== 0)) r++;
+		ranks.set(t, r);
+	});
+	for (const k of keys) if (k.rank !== 3) k.textRank = ranks.get(k.text);
 }
 
 export const compareValues = (a: unknown, b: unknown): number =>
@@ -120,6 +168,7 @@ export function sortRows(rows: Row[], column: string, dir: SortDir): Row[] {
 		filled.sort((i, j) => (keys[i] - keys[j]) * sign || i - j);
 	} else {
 		const keys = values.map(sortKey);
+		rankTexts(keys);
 		filled.sort((i, j) => compareKeys(keys[i], keys[j]) * sign || i - j);
 	}
 	return [...filled, ...empty].map((i) => rows[i]);

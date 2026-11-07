@@ -1,0 +1,111 @@
+import { describe, expect, it } from 'vitest';
+import { detectShape, type Row } from './shape';
+import { compareValues, sortRows } from './table';
+
+/** The order one comparison at a time gives, as a sort did before keys were ranked. */
+function reference(rows: Row[], column: string, sign: 1 | -1): Row[] {
+	const filled = rows.filter(
+		(r) => !['', null, undefined].includes(r.cells[column] as never)
+	);
+	const empty = rows.filter((r) =>
+		['', null, undefined].includes(r.cells[column] as never)
+	);
+	const index = new Map(rows.map((r, i) => [r, i]));
+	filled.sort(
+		(a, b) =>
+			compareValues(a.cells[column], b.cells[column]) * sign
+			|| index.get(a)! - index.get(b)!
+	);
+	return [...filled, ...empty];
+}
+
+const rowsOf = (values: unknown[]) => {
+	const shape = detectShape(values.map((v, i) => ({ i, v })));
+	if (shape.kind !== 'table') throw new Error(shape.kind);
+	return shape.rows;
+};
+
+/** Seeded, so a failure repeats. */
+function random(seed: number) {
+	return () => {
+		seed = (seed * 1664525 + 1013904223) % 4294967296;
+		return seed / 4294967296;
+	};
+}
+
+describe('sortRows', () => {
+	const r = random(7);
+	const pick = <T>(xs: T[]) => xs[Math.floor(r() * xs.length)];
+	const iso = () =>
+		new Date(
+			Date.UTC(
+				2026,
+				Math.floor(r() * 12),
+				1 + Math.floor(r() * 28),
+				Math.floor(r() * 24)
+			)
+		).toISOString();
+
+	const columns: [string, () => unknown][] = [
+		[
+			'text with case, accents and numbers',
+			() =>
+				pick([
+					'Žofie',
+					'zofie',
+					'Zofie',
+					'Anna',
+					'anna',
+					'Ánna',
+					'item 9',
+					'item 10',
+					'Item 2',
+					'b',
+					'B',
+					'ß',
+					'ss',
+					''
+				])
+		],
+		['one-shape timestamps', iso],
+		[
+			'timestamps with offsets and other shapes',
+			() =>
+				pick([
+					iso(),
+					iso().replace('Z', '+01:00'),
+					iso().slice(0, 10),
+					'2026-1-5'
+				])
+		],
+		['ids of different lengths', () => `ORD-${Math.floor(r() * 2_000_000)}`],
+		[
+			'mixed: numbers, text, booleans, empties',
+			() =>
+				pick([
+					Math.floor(r() * 100),
+					'x',
+					'X10',
+					'x9',
+					true,
+					false,
+					null,
+					'',
+					'1.5',
+					2.5
+				])
+		]
+	];
+
+	for (const [label, value] of columns)
+		it(`orders ${label} as comparing one pair at a time does`, () => {
+			const rows = rowsOf(Array.from({ length: 2000 }, value));
+			for (const [dir, sign] of [
+				['asc', 1],
+				['desc', -1]
+			] as const)
+				expect(sortRows(rows, 'v', dir).map((x) => x.key)).toEqual(
+					reference(rows, 'v', sign).map((x) => x.key)
+				);
+		});
+});
