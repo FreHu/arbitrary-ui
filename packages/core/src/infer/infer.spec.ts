@@ -158,6 +158,10 @@ describe('formatValue numbers', () => {
 		['paid', 1234.5, 'money'],
 		['valid', true, 'bool'],
 		['total', '99.9', 'money'],
+		// The abbreviation exports write: QuickBooks' TotalAmt, a gateway's txn_amt.
+		['TotalAmt', 1234.5, 'money'],
+		['txn_amt', 12.5, 'money'],
+		['finanzamt', 3, 'number'],
 		['exchangeRate', 25.3, 'number'],
 		['fxRate', 0.9, 'number'],
 		['size', 10, 'number'],

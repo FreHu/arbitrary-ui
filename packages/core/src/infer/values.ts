@@ -158,6 +158,7 @@ const PLAIN_LAST = new Set([
 const COUNT_LAST = new Set(['count', 'qty', 'quantity', 'items', 'n']);
 const MONEY_ANY = new Set([
 	'amount',
+	'amt',
 	'price',
 	'cost',
 	'costs',
