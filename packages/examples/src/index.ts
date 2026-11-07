@@ -6,7 +6,6 @@ import {
 	examplesFrom,
 	type Example
 } from '@arbitrary-ui/core/examples';
-import { plugins } from '@arbitrary-ui/core/plugins';
 
 export type { Example };
 
@@ -131,9 +130,9 @@ const own: Example[] = [
 	}
 ];
 
-/** Every example: the app's own and the installed plugins', in category and example order. */
-export const examples = (): Example[] =>
-	[...own, ...plugins().flatMap((p) => p.examples ?? [])].sort(
+/** Every example: the app's own and `extra` (the shipped plugins'), in category and example order. */
+export const examples = (extra: Example[] = []): Example[] =>
+	[...own, ...extra].sort(
 		(a, b) => byOrder(a.category, b.category) || byOrder(a.id, b.id)
 	);
 
@@ -144,8 +143,8 @@ export type ExampleGroup = {
 };
 
 /** The examples by category, in order, each named for display: "05-charts" → "Charts". */
-export const exampleGroups = (): ExampleGroup[] =>
-	examples().reduce<ExampleGroup[]>((groups, e) => {
+export const exampleGroups = (extra: Example[] = []): ExampleGroup[] =>
+	examples(extra).reduce<ExampleGroup[]>((groups, e) => {
 		const last = groups.at(-1);
 		if (last?.category === e.category) last.examples.push(e);
 		else

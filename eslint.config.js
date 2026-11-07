@@ -154,6 +154,24 @@ export default defineConfig(
 		}
 	},
 	{
+		// Single-file builds (the exported page, the VS Code webview, the CLI) can't split code: the
+		// plugins' examples would ride along inlined. Only the web app's library lists them.
+		files: ['apps/web/src/export/**', 'apps/vscode/src/**', 'apps/cli/src/**'],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					paths: [
+						{
+							name: '@arbitrary-ui/shipped/examples',
+							message: 'a single-file build would carry every example inlined.'
+						}
+					]
+				}
+			]
+		}
+	},
+	{
 		// A plugin builds on core and the viewer, not on the build that ships it nor on the apps.
 		files: ['packages/music/src/**'],
 		rules: {

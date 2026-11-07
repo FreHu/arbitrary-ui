@@ -26,9 +26,11 @@
 		loadExample,
 		type LoadedExample
 	} from '@arbitrary-ui/examples';
-	// The app's examples and the installed plugins' (+layout.ts installed them).
-	const allExamples = examples();
-	const groups = exampleGroups();
+	import { shippedExamples } from '@arbitrary-ui/shipped/examples';
+	// The app's examples and the shipped plugins'.
+	const pluginExamples = Object.values(shippedExamples).flat();
+	const allExamples = examples(pluginExamples);
+	const groups = exampleGroups(pluginExamples);
 	import {
 		labelsIn,
 		parseHints,
