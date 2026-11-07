@@ -1,0 +1,209 @@
+// package.json against the code it describes: the commands, settings, file names and build
+// output it names have to be the ones the extension registers, reads and writes. VS Code
+// says nothing when they part: a menu item does nothing, a setting is ignored.
+import { readdirSync, readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { isDataFile } from '@arbitrary-ui/core/input/sidecar';
+import { fileTypeOf, install } from '@arbitrary-ui/core/plugins';
+import { shippedCore } from '@arbitrary-ui/shipped/core';
+import { builtInThemes } from '@arbitrary-ui/viewer/themes/index';
+
+install(...shippedCore);
+
+const read = (path: string) =>
+	readFileSync(new URL(path, import.meta.url), 'utf8');
+
+interface Setting {
+	type: string;
+	default: unknown;
+	enum?: unknown[];
+	enumItemLabels?: string[];
+}
+interface MenuItem {
+	command: string;
+	when?: string;
+}
+const manifest = JSON.parse(read('../package.json')) as {
+	main: string;
+	icon: string;
+	engines: { vscode: string };
+	activationEvents: string[];
+	contributes: {
+		configuration: { properties: Record<string, Setting> };
+		jsonValidation: { fileMatch: string; url: string }[];
+		commands: { command: string }[];
+		menus: Record<string, MenuItem[]>;
+	};
+};
+const host = read('./extension.ts');
+const hostBuild = read('../vite.host.config.ts');
+
+const declaredCommands = manifest.contributes.commands.map((c) => c.command);
+const settings = manifest.contributes.configuration.properties;
+
+/** `'a'` → a, `true` → true: the literal a call passes. */
+const literal = (source: string) =>
+	JSON.parse(source.replace(/^'(.*)'$/, '"$1"')) as unknown;
+
+describe('commands', () => {
+	it('are the ones the extension registers', () => {
+		const registered = [...host.matchAll(/registerCommand\(\s*'([^']+)'/g)].map(
+			(m) => m[1]
+		);
+		expect(registered.sort()).toEqual([...declaredCommands].sort());
+	});
+
+	it('in menus are declared', () => {
+		const referenced = Object.values(manifest.contributes.menus)
+			.flat()
+			.map((m) => m.command);
+		expect(referenced.filter((c) => !declaredCommands.includes(c))).toEqual([]);
+	});
+});
+
+describe('settings', () => {
+	/** Each `getConfiguration('arbitraryUi').get('key', fallback)` in the host. */
+	const reads = [
+		...host.matchAll(
+			/getConfiguration\('arbitraryUi'\)\s*\.get(?:<[^>]*>)?\(\s*'([^']+)',\s*([^)]+?)\s*\)/g
+		)
+	].map((m) => ({ key: `arbitraryUi.${m[1]}`, fallback: literal(m[2]) }));
+
+	it('are the ones the extension reads', () => {
+		const keys = new Set(reads.map((r) => r.key));
+		expect([...keys].sort()).toEqual(Object.keys(settings).sort());
+	});
+
+	it("fall back in code to package.json's defaults", () => {
+		for (const { key, fallback } of reads)
+			expect(fallback, key).toEqual(settings[key].default);
+	});
+
+	it('that the extension watches exist', () => {
+		const watched = [
+			...host.matchAll(/affectsConfiguration\('([^']+)'\)/g)
+		].map((m) => m[1]);
+		expect(watched.filter((k) => !(k in settings))).toEqual([]);
+	});
+
+	it('default to one of their own values, of their type', () => {
+		for (const [key, s] of Object.entries(settings)) {
+			expect(typeof s.default, key).toBe(s.type);
+			if (s.enum) expect(s.enum, key).toContain(s.default);
+			if (s.enumItemLabels)
+				expect(s.enumItemLabels.length, key).toBe(s.enum?.length);
+		}
+	});
+
+	it("arbitraryUi.theme offers the viewer's built-in themes, by their names", () => {
+		const setting = settings['arbitraryUi.theme'];
+		const offered = (setting.enum as string[])
+			.map((id, i) => [id, setting.enumItemLabels![i]])
+			.sort();
+		expect(offered).toEqual(
+			[
+				['', 'Plain'],
+				...builtInThemes.map((t) => [t.id.replace(/^builtin:/, ''), t.name])
+			].sort()
+		);
+	});
+});
+
+describe('Open Preview to the Side', () => {
+	/**
+	 * Names to try the menus' file patterns on: every kind of data the app reads, the files
+	 * beside data that aren't data, and the plugins' file types.
+	 */
+	const names = [
+		...['json', 'jsonc', 'yaml', 'yml', 'csv', 'tsv', 'log', 'jsonl', 'ndjson'],
+		...['md', 'markdown', 'txt', 'css', 'xml', 'ts'],
+		...shippedCore.flatMap((p) => p.files ?? []).flatMap((f) => f.extensions)
+	]
+		.flatMap((ext) => {
+			const e = ext.replace(/^\./, '');
+			return [`orders.${e}`, `Orders.${e.toUpperCase()}`];
+		})
+		.concat([
+			'orders.hints.json',
+			'orders.cs.labels.json',
+			'orders.pt-BR.labels.json',
+			'orders.labels.json',
+			'orders.schema.json',
+			'orders.theme.css',
+			'cs.ui.yaml',
+			'pt-BR.ui.json',
+			'orders.ui.json',
+			'package.json'
+		]);
+
+	/** What the preview shows: data, read as text. Kinds read from their bytes don't open here. */
+	const previewable = (name: string) =>
+		isDataFile(name) && !fileTypeOf(name)?.document;
+
+	/** The `resourceFilename =~ /…/` of a menu item's `when`, as a RegExp. */
+	const pattern = (item: MenuItem) => {
+		const m = /resourceFilename =~ \/(.+)\/([a-z]*)/.exec(item.when ?? '');
+		if (!m) throw new Error(`no file name pattern in ${item.when}`);
+		return new RegExp(m[1], m[2]);
+	};
+	const item = (menu: string) =>
+		manifest.contributes.menus[menu].find(
+			(m) => m.command === 'arbitraryUi.openPreview'
+		)!;
+
+	it('is offered in the Explorer on what the preview shows', () => {
+		const re = pattern(item('explorer/context'));
+		expect(names.filter((n) => re.test(n) !== previewable(n))).toEqual([]);
+	});
+
+	// Markdown files have VS Code's own preview button there.
+	it("is offered in the editor's title on the same, but markdown", () => {
+		const re = pattern(item('editor/title'));
+		const markdown = /\.(md|markdown)$/i;
+		expect(
+			names.filter((n) => re.test(n) !== (previewable(n) && !markdown.test(n)))
+		).toEqual([]);
+	});
+});
+
+describe('build output', () => {
+	it("is where package.json's main points", () => {
+		expect(hostBuild).toContain(`outDir: join(import.meta.dirname, 'build')`);
+		expect(manifest.main).toBe(
+			`./build/${/entryFileNames: '([^']+)'/.exec(hostBuild)?.[1]}`
+		);
+	});
+
+	it('holds the hints schema *.hints.json files are checked against', () => {
+		const emitted = /fileName: '([^']+\.schema\.json)'/.exec(hostBuild)?.[1];
+		expect(manifest.contributes.jsonValidation).toEqual([
+			{ fileMatch: '*.hints.json', url: `./build/${emitted}` }
+		]);
+	});
+
+	it('activates on the panels the extension opens', () => {
+		const viewType = /const VIEW_TYPE = '([^']+)'/.exec(host)?.[1];
+		expect(manifest.activationEvents).toEqual([`onWebviewPanel:${viewType}`]);
+	});
+
+	it('ships an icon that is there', () => {
+		expect(readdirSync(new URL('..', import.meta.url))).toContain(
+			manifest.icon
+		);
+	});
+});
+
+describe('engines.vscode', () => {
+	it('is no older than the API the code is typed against', () => {
+		const types = (
+			JSON.parse(read('../package.json')) as {
+				devDependencies: Record<string, string>;
+			}
+		).devDependencies['@types/vscode'];
+		const floor = manifest.engines.vscode.replace(/^\^/, '');
+		const minor = (v: string) => v.split('.').slice(0, 2).map(Number);
+		const [tMajor, tMinor] = minor(types);
+		const [fMajor, fMinor] = minor(floor);
+		expect(tMajor * 1000 + tMinor).toBeLessThanOrEqual(fMajor * 1000 + fMinor);
+	});
+});

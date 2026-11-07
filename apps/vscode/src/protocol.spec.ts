@@ -1,6 +1,4 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { builtInThemes } from '@arbitrary-ui/viewer/themes/index';
 import { isPanelState } from './protocol';
 
 describe('isPanelState', () => {
@@ -28,25 +26,5 @@ describe('isPanelState', () => {
 			{ kind: 'split', uris: [] }
 		])
 			expect(isPanelState(s), JSON.stringify(s)).toBe(false);
-	});
-});
-
-describe('arbitraryUi.theme setting', () => {
-	it("offers the viewer's built-in themes, by their names", () => {
-		const setting = JSON.parse(
-			readFileSync(new URL('../package.json', import.meta.url), 'utf8')
-		).contributes.configuration.properties['arbitraryUi.theme'] as {
-			enum: string[];
-			enumItemLabels: string[];
-		};
-		const offered = setting.enum
-			.map((id, i) => [id, setting.enumItemLabels[i]])
-			.sort();
-		expect(offered).toEqual(
-			[
-				['', 'Plain'],
-				...builtInThemes.map((t) => [t.id.replace(/^builtin:/, ''), t.name])
-			].sort()
-		);
 	});
 });
