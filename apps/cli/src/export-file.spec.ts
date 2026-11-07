@@ -1,0 +1,121 @@
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { exportFile, type ExportOptions } from './export-file';
+
+let dir: string;
+const write = (files: Record<string, string>) => {
+	for (const [name, text] of Object.entries(files))
+		writeFileSync(join(dir, name), text);
+	return join(dir, Object.keys(files)[0]);
+};
+const o = (more: Partial<ExportOptions> = {}): ExportOptions => ({
+	sidecars: true,
+	language: 'en',
+	...more
+});
+
+beforeEach(() => {
+	dir = mkdtempSync(join(tmpdir(), 'arbitrary-ui-cli-'));
+});
+
+describe('exportFile', () => {
+	it('reads the hints, CSS, labels and schema beside the data, as the app does', async () => {
+		const path = write({
+			'orders.json': '[{ "status": "paid", "amount": 3 }]',
+			'orders.hints.json': '{ "status": { "label": "State", "hidden": true } }',
+			'orders.css': 'td { color: red }',
+			'orders.cs.labels.json': '{ "status": "Stav" }',
+			'orders.schema.json':
+				'{ "items": { "properties": { "amount": { "description": "In euros" } } } }'
+		});
+		const { doc, warnings } = await exportFile(path, o({ language: 'cs' }));
+		expect(warnings).toEqual([]);
+		expect(doc.hints.status).toEqual({ label: 'Stav', hidden: true });
+		expect(doc.css).toBe('td { color: red }');
+		expect(Object.values(doc.schemaHints ?? {})).toContainEqual(
+			expect.objectContaining({ description: 'In euros' })
+		);
+		expect(doc.title).toBe('orders');
+		expect(doc.value).toEqual([{ status: 'paid', amount: 3 }]);
+	});
+
+	it('leaves them out with sidecars off', async () => {
+		const path = write({
+			'orders.json': '[{ "status": "paid" }]',
+			'orders.hints.json': '{ "status": { "label": "State" } }',
+			'orders.css': 'td { color: red }'
+		});
+		const { doc } = await exportFile(path, o({ sidecars: false }));
+		expect(doc.hints).toEqual({});
+		expect(doc.css).toBe('');
+	});
+
+	it('lays the given hints over the sidecar ones, option by option, and its CSS after', async () => {
+		const path = write({
+			'orders.json': '[{ "status": "paid" }]',
+			'orders.hints.json': '{ "status": { "label": "State", "hidden": true } }',
+			'orders.css': 'td { color: red }'
+		});
+		const { doc } = await exportFile(
+			path,
+			o({
+				hints:
+					'{ "status": { "label": "Status" }, "$": { "heading": "Q3 orders" } }',
+				css: 'td { color: blue }'
+			})
+		);
+		expect(doc.hints.status).toEqual({ label: 'Status', hidden: true });
+		expect(doc.title).toBe('Q3 orders');
+		expect(doc.css).toBe('td { color: red }\ntd { color: blue }');
+	});
+
+	it('warns about hints it ignores, and refuses hints that are not JSON', async () => {
+		const path = write({
+			'orders.json': '[{ "status": "paid" }]',
+			'orders.hints.json': '{ "status": { "colour": "red" } }'
+		});
+		const { warnings } = await exportFile(
+			path,
+			o({ hints: '{ "status": { "bogus": 1 } }' })
+		);
+		expect(warnings).toHaveLength(2);
+		expect(warnings[0]).toMatch(/^orders\.hints\.json: /);
+		expect(warnings[1]).toMatch(/^--hints: /);
+		await expect(exportFile(path, o({ hints: '{ status' }))).rejects.toThrow(
+			/--hints: not JSON/
+		);
+	});
+
+	it('takes a theme by its built-in name or from beside the data, and warns about one it can’t find', async () => {
+		const path = write({
+			'orders.json': '[]',
+			'ocean.theme.css': ':root { --cat-1: teal }'
+		});
+		// Vitest reads stylesheets as empty: the built-in theme is found, its text isn't checked here.
+		expect((await exportFile(path, o({ theme: 'paper' }))).warnings).toEqual(
+			[]
+		);
+		expect((await exportFile(path, o({ theme: 'ocean' }))).doc.theme).toBe(
+			':root { --cat-1: teal }'
+		);
+		const missing = await exportFile(path, o({ theme: 'nope' }));
+		expect(missing.doc.theme).toBe('');
+		expect(missing.warnings[0]).toMatch(/Theme "nope" not found/);
+	});
+
+	it('describes YAML values by their comments, under the schema', async () => {
+		const path = write({ 'config.yaml': '# How many at once\nworkers: 4\n' });
+		const { doc } = await exportFile(path, o());
+		expect(doc.schemaHints?.['$.workers']?.description).toBe(
+			'How many at once'
+		);
+	});
+
+	it('carries the one language it shows', async () => {
+		const path = write({ 'orders.json': '[]' });
+		const { doc } = await exportFile(path, o({ language: 'cs' }));
+		expect(Object.keys(doc.catalogs ?? {})).toEqual(['cs']);
+	});
+});

@@ -53,6 +53,15 @@ The renderer an exported page carries is built by `npm run build:export` into `a
 - `node scripts/check-export.ts` exports an example and opens the file with the network cut off.
 - `node scripts/check-export-size.ts` breaks down what the page adds on top of the data.
 
+## Command line
+
+```sh
+npm run build:cli   # apps/cli/build/cli.mjs, with the export renderer built in
+npm run pack:cli    # the same, and apps/cli/build/arbitrary-ui-cli-<version>.tgz
+```
+
+`build:cli` runs `build:export` first, so the command carries the renderer of the commit it was built from. The renderer's own notices and SBOM go into `build/export-renderer/`. Using it: [cli.md](cli.md).
+
 ## Browser extension
 
 ```sh

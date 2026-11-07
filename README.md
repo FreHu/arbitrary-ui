@@ -104,6 +104,8 @@ Features built as plugins ([what that means](docs/plugins.md)). This build ships
 - It still sorts, filters and groups.
 - It opens offline: everything is inside the file, and it fetches nothing.
 
+`arbitrary-ui export orders.json --open` does the same from a terminal, so an agent can make the page: its own hints and CSS over the ones beside the data, a theme, a language. See [docs/cli.md](docs/cli.md).
+
 ## Making it yours
 
 - **Hints** say how a field shows: its label, format, currency, columns, totals, chips' colours, a chart, and markdown's headings, bold, italic and underline (`"text": ["h2", "bold"]`) without writing CSS. See [docs/customizing.md](docs/customizing.md#hints).

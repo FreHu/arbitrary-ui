@@ -1,0 +1,132 @@
+// `arbitrary-ui export <file>`: the data file as one page that shows it as the app does, for a
+// person or an agent at a terminal. `arbitrary-ui schema`: what a hints file may say.
+import { spawn } from 'node:child_process';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { basename, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
+import { install } from '@arbitrary-ui/core/plugins';
+import { shippedCore } from '@arbitrary-ui/shipped/core';
+import { exportHtml } from '@arbitrary-ui/viewer/export/page';
+import { hintsSchema, runtime } from 'virtual:cli-assets';
+import { exportFile, type ExportOptions } from './export-file';
+
+install(...shippedCore);
+
+const HELP = `Usage:
+  arbitrary-ui export <data file> [options]
+  arbitrary-ui schema              Print the JSON Schema of a hints file
+
+Export options:
+  -o, --out <file>       Where to write the page (default: <name>.html here)
+  --hints <file|-|json>  Hints laid over the ones beside the data; - reads stdin
+  --css <file|->         CSS after the data's own
+  --theme <name|file>    paper, nord, outline, terminal, or a .theme.css
+  --no-sidecars          Ignore the hints, CSS, labels and schema beside the data
+  --lang <tag>           The page's language: en, cs, sk, uk (default: the system's)
+  --locale <tag>         Numbers and dates in this locale (default: --lang, else the reader's)
+  --tz <zone>            Times in this zone (default: the reader's)
+  --dates <absolute|relative>
+  --keys <labels|names>  Headings from the keys' labels or as written
+  --mode <light|dark>    Default: the reader's
+  --title <text>         Default: the heading hint, else the file's name
+  --open                 Open the page in the default browser
+`;
+
+/** Text from a file, stdin (`-`), or written in place when it looks like JSON (`{…}`). */
+function textArg(value: string | undefined, inline: boolean) {
+	if (value === undefined) return undefined;
+	if (value === '-') return readFileSync(0, 'utf8');
+	if (inline && value.trimStart().startsWith('{')) return value;
+	return readFileSync(value, 'utf8');
+}
+
+function oneOf<T extends string>(
+	flag: string,
+	value: string | undefined,
+	allowed: readonly T[]
+): T | undefined {
+	if (value === undefined || (allowed as readonly string[]).includes(value))
+		return value as T | undefined;
+	throw new Error(`--${flag}: ${value}? One of ${allowed.join(', ')}.`);
+}
+
+/** Opens `path` as the system opens a file of its kind. */
+function open(path: string) {
+	const opener: Partial<Record<NodeJS.Platform, [string, string[]]>> = {
+		win32: ['cmd', ['/c', 'start', '""', `"${path}"`]],
+		darwin: ['open', [path]]
+	};
+	const [cmd, args] = opener[process.platform] ?? ['xdg-open', [path]];
+	spawn(cmd, args, {
+		detached: true,
+		stdio: 'ignore',
+		windowsVerbatimArguments: true
+	}).unref();
+}
+
+async function exportCommand(args: string[]) {
+	const { values, positionals } = parseArgs({
+		args,
+		allowPositionals: true,
+		options: {
+			out: { type: 'string', short: 'o' },
+			hints: { type: 'string' },
+			css: { type: 'string' },
+			theme: { type: 'string' },
+			'no-sidecars': { type: 'boolean' },
+			lang: { type: 'string' },
+			locale: { type: 'string' },
+			tz: { type: 'string' },
+			dates: { type: 'string' },
+			keys: { type: 'string' },
+			mode: { type: 'string' },
+			title: { type: 'string' },
+			open: { type: 'boolean' }
+		}
+	});
+	if (positionals.length !== 1)
+		throw new Error(`export takes one data file.\n\n${HELP}`);
+	const path = resolve(positionals[0]);
+	const language =
+		values.lang ?? Intl.DateTimeFormat().resolvedOptions().locale;
+	const o: ExportOptions = {
+		hints: textArg(values.hints, true),
+		css: textArg(values.css, false),
+		theme: values.theme,
+		sidecars: !values['no-sidecars'],
+		language,
+		locale: values.locale ?? values.lang,
+		timeZone: values.tz,
+		dates: oneOf('dates', values.dates, ['absolute', 'relative']),
+		keys: oneOf('keys', values.keys, ['labels', 'names']),
+		mode: oneOf('mode', values.mode, ['light', 'dark']),
+		title: values.title
+	};
+	const { doc, warnings } = await exportFile(path, o);
+	for (const w of warnings) console.error(`warning: ${w}`);
+	const out = resolve(
+		values.out ?? `${basename(path).replace(/\.[^.]+$/, '')}.html`
+	);
+	writeFileSync(out, exportHtml(runtime, doc));
+	console.log(out);
+	if (values.open) open(out);
+}
+
+async function main(argv: string[]) {
+	const [command, ...rest] = argv;
+	if (command === 'export') return exportCommand(rest);
+	if (command === 'schema') return void process.stdout.write(hintsSchema);
+	if (
+		!command
+		|| command === 'help'
+		|| command === '--help'
+		|| command === '-h'
+	)
+		return void process.stdout.write(HELP);
+	throw new Error(`Unknown command "${command}".\n\n${HELP}`);
+}
+
+main(process.argv.slice(2)).catch((e: unknown) => {
+	console.error(e instanceof Error ? e.message : String(e));
+	process.exitCode = 1;
+});

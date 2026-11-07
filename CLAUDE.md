@@ -15,12 +15,13 @@ Paste or open any JSON, JSONC or YAML and get a readable page: tables, formatted
 ```sh
 npm run dev                        # http://localhost:5317 (scripts/lib/app.ts expects this port)
 npm test                           # every project: pure TS specs in node, rendering specs in headless Chromium
-npx vitest run --project core      # one project: core, core-browser, viewer, viewer-browser, examples, web, web-browser, vscode, vscode-browser, chrome, chrome-browser
+npx vitest run --project core      # one project: core, core-browser, viewer, viewer-browser, examples, web, web-browser, vscode, vscode-browser, chrome, chrome-browser, cli
 npm run check                      # svelte-check over everything, then each package on its own tsconfig (as the editor reads it); run before every commit
 npm run lint                       # prettier, then ESLint with type-aware rules; both cached
 npm run format                     # prettier --write over everything, the examples included
 npm run build:extension            # apps/chrome/build/extension, loadable unpacked
 npm run build:vscode               # apps/vscode/build; F5 ("VS Code extension") opens the examples with it loaded
+npm run build:cli                  # apps/cli/build/cli.mjs: `export <file>` writes the page Export saves; pack:cli makes the tarball
 npm run examples                   # rewrite generated examples, incl. the gitignored huge one
 npm run i18n                       # write the UI catalogs' JSON from their YAML
 ```
@@ -62,6 +63,7 @@ npm workspaces. Dependencies run one way, enforced by lint: `core` ← `viewer` 
 - `scripts/`: Playwright probes and checks against the dev server and the built extension (contrast, scroll, sort timing, nested re-render, extension end to end), and the examples generator.
   - `lib/random-data.ts`: made-up data for examples. `random(seed)` is seeded, so regenerating doesn't churn the files, and leans the way real data does (`pick` favours the start of a list, `small` many small amounts); draw through its helpers (`int`, `between`, `chance`, `person`, `time`, `walk`…) rather than spelling out `r()` arithmetic. `text-formats.ts`: CSV, logfmt and log timestamps as their standards write them.
 - `apps/vscode/`: VS Code extension. "Open Preview to the Side" follows the active data file and the cursor in it, with its `.hints.json`, `.css`, labels and schema (`core/input/sidecar-hints.ts` lays them together as the web app does); "Compare in Preview" (Explorer multi-select, or a folder) combines files as the web app does with dropped ones. `src/extension.ts` (extension host, Node) sends saved text; `src/webview/main.ts` shows it with `mountViewer`, combining there (`combine.ts` needs the runes module), and maps an Alt+click in a comparison back to its file (`sources.ts`); `src/protocol.ts` is what they say to each other. Two Vite builds: `vite.config.ts` the webview, `vite.host.config.ts` the host.
+- `apps/cli/`: the `arbitrary-ui` command ([docs/cli.md](docs/cli.md)). `src/export-file.ts` reads a data file and its sidecars from disk into the `ExportedDoc` the Export button builds, with the caller's hints laid over (`overHints`) and CSS after; `src/cli.ts` parses flags, writes the page with `exportHtml`, opens it. `vite.config.ts` bundles it into one `build/cli.mjs` with the export renderer and the hints schema as text (`virtual:cli-assets`).
 - Nothing in a package may assume the page it is in: every host builds its own bundle of the viewer.
 - Plugins (`core/src/plugins.ts`, `viewer/src/plugins.ts`, `packages/shipped/`; see [docs/development.md](docs/development.md#plugins)): a feature a buyer could add or remove goes behind one, not into `values.ts`' chain, `Primitive.svelte`'s or `Value.svelte`'s `{#if}`, or a file-name check. `core` and `viewer` name no plugin; lint holds them to it.
 

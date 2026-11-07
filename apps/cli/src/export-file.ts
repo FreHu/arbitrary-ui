@@ -1,0 +1,154 @@
+// A data file on disk, with what lies beside it, as the page the web app's Export button saves:
+// the same parsing, the same sidecars, laid together the same way. An agent's own hints and CSS
+// go over the sidecars'.
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
+import { resolvedCatalog } from '@arbitrary-ui/core/i18n/index';
+import { parseHints, type Hints } from '@arbitrary-ui/core/infer/hints';
+import { parseResponse } from '@arbitrary-ui/core/infer/wire';
+import { readFile } from '@arbitrary-ui/core/input/decode';
+import {
+	dataStem,
+	labelsLanguage,
+	localSchemaPath,
+	sidecarNames,
+	THEME_SUFFIX
+} from '@arbitrary-ui/core/input/sidecar';
+import { sidecarHints } from '@arbitrary-ui/core/input/sidecar-hints';
+import { fileTypeOf } from '@arbitrary-ui/core/plugins';
+import { pageTitle, type ExportedDoc } from '@arbitrary-ui/viewer/export/page';
+import { builtInThemes } from '@arbitrary-ui/viewer/themes/index';
+
+export interface ExportOptions {
+	/** The agent's hints, as text: laid over the sidecar hints, pattern by pattern. */
+	hints?: string;
+	/** The agent's CSS: after the sidecar CSS, so it wins. */
+	css?: string;
+	/** A built-in theme's name (`paper`), a `.theme.css` beside the data by its name, or a path to one. */
+	theme?: string;
+	/** Read the hints, CSS, labels and schema beside the data. */
+	sidecars: boolean;
+	/** The UI's language. */
+	language: string;
+	/** Numbers and dates in this locale; unset, the reader's. */
+	locale?: string;
+	/** Unset, the reader's. */
+	timeZone?: string;
+	dates?: 'absolute' | 'relative';
+	keys?: 'labels' | 'names';
+	mode?: 'light' | 'dark';
+	title?: string;
+}
+
+export interface Exported {
+	doc: ExportedDoc;
+	/** What the reader would see flagged in the app: hint errors, a theme not found. */
+	warnings: string[];
+}
+
+const textOf = (path: string) =>
+	existsSync(path) ? readFileSync(path, 'utf8') : undefined;
+
+/** `over`'s hints win, option by option, where both have a pattern. */
+export function overHints(base: Hints, over: Hints): Hints {
+	const out: Hints = { ...base };
+	for (const [pattern, h] of Object.entries(over))
+		out[pattern] = { ...out[pattern], ...h };
+	return out;
+}
+
+/** The data as the app reads it: a plugin's file type from its bytes, with its companion. */
+async function readData(path: string): Promise<string> {
+	const name = basename(path);
+	const companion = fileTypeOf(name)?.companion;
+	const companionText =
+		companion
+		&& textOf(join(dirname(path), dataStem(name) + companion.extension));
+	const file = new File([readFileSync(path)], name);
+	return (await readFile(file, companionText || undefined)).decoded.text;
+}
+
+function themeCss(
+	theme: string | undefined,
+	dir: string,
+	warnings: string[]
+): string {
+	if (!theme) return '';
+	const builtIn = builtInThemes.find((t) => t.id === `builtin:${theme}`);
+	if (builtIn) return builtIn.css;
+	const beside = join(dir, `${theme}.theme.css`);
+	const css =
+		textOf(beside) ?? (THEME_SUFFIX.test(theme) ? textOf(theme) : undefined);
+	if (css !== undefined) return css;
+	const names = builtInThemes.map((t) => t.id.replace('builtin:', ''));
+	warnings.push(
+		`Theme "${theme}" not found: not built in (${names.join(', ')}), no ${theme}.theme.css beside the data. Exported without a theme.`
+	);
+	return '';
+}
+
+export async function exportFile(
+	path: string,
+	o: ExportOptions
+): Promise<Exported> {
+	const name = basename(path);
+	const dir = dirname(path);
+	const warnings: string[] = [];
+	const text = await readData(path);
+	const parsed = parseResponse(text, name);
+
+	const names = sidecarNames(name);
+	const beside = (n: string) => (o.sidecars ? textOf(join(dir, n)) : undefined);
+	const hintsText = beside(names.hints);
+	const schemaPath = localSchemaPath(text) ?? names.schema;
+	const labels: Record<string, string> = {};
+	if (o.sidecars)
+		for (const n of readdirSync(dir)) {
+			const lang = labelsLanguage(name, n);
+			if (lang) labels[lang] = readFileSync(join(dir, n), 'utf8');
+		}
+
+	if (hintsText !== undefined)
+		for (const e of parseHints(hintsText).errors)
+			warnings.push(`${names.hints}: ${e}`);
+	const fromSidecars = sidecarHints({
+		hints: hintsText,
+		labels,
+		schema: beside(schemaPath),
+		language: o.language
+	});
+	let hints = fromSidecars.hints;
+	if (o.hints !== undefined) {
+		const agent = parseHints(o.hints);
+		if (agent.invalid)
+			throw new Error(`--hints: not JSON. ${agent.errors.join(' ')}`);
+		for (const e of agent.errors) warnings.push(`--hints: ${e}`);
+		hints = overHints(hints, agent.hints);
+	}
+	const schemaHints = parsed.comments
+		? { ...parsed.comments, ...fromSidecars.schemaHints }
+		: fromSidecars.schemaHints;
+
+	const css = [beside(names.css), o.css].filter((c) => c?.trim()).join('\n');
+
+	return {
+		doc: {
+			title: o.title ?? pageTitle(hints, name.replace(/\.[^.]+$/, '')),
+			value: parsed.value,
+			hints,
+			schemaHints,
+			format: {
+				locale: o.locale,
+				timeZone: o.timeZone,
+				dates: o.dates ?? 'absolute',
+				keys: o.keys ?? 'labels'
+			},
+			theme: themeCss(o.theme, dir, warnings),
+			css,
+			language: o.language,
+			catalogs: { [o.language]: resolvedCatalog(o.language) },
+			mode: o.mode
+		},
+		warnings
+	};
+}
