@@ -42,7 +42,12 @@ const hintsSchema: Plugin = {
 
 export default defineConfig({
 	root: import.meta.dirname,
-	plugins: [shippedLicenses({ server: true }), hintsSchema],
+	// Svelte compiles the runes modules core's words reach the host through (`language.svelte.ts`).
+	plugins: [
+		shippedLicenses({ server: true }),
+		svelte({ compilerOptions: { runes: true } }),
+		hintsSchema
+	],
 	ssr: { noExternal: true },
 	build: {
 		outDir: join(import.meta.dirname, 'build'),
