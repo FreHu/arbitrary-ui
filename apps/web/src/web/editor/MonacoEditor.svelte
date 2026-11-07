@@ -1,3 +1,53 @@
+<script
+	lang="ts"
+	module
+>
+	/** The page's colours the editor takes, by their role (`--color-<role>`). */
+	const ROLES = [
+		'surface',
+		'ink',
+		'faint',
+		'muted',
+		'subtle',
+		'accent-line',
+		'tint',
+		'accent-solid',
+		'line-faint',
+		'line'
+	] as const;
+	type Role = (typeof ROLES)[number];
+
+	/** The colours each theme name was last defined from: Monaco's themes are global. */
+	const defined: Record<string, string> = {};
+
+	/**
+	 * CSS colours as `#rrggbb`, which is all Monaco reads: each painted on a pixel of one canvas,
+	 * all read back at once. A read-back waits for the page's pending drawing, so one per colour
+	 * cost ~11 ms each while a big file opened. Blank ones are undefined.
+	 */
+	function hexesOf(css: string[]): (string | undefined)[] {
+		const g = document
+			.createElement('canvas')
+			.getContext('2d', { willReadFrequently: true });
+		if (!g) return css.map(() => undefined);
+		g.canvas.width = css.length;
+		g.canvas.height = 1;
+		css.forEach((c, i) => {
+			if (!c) return;
+			g.fillStyle = c;
+			g.fillRect(i, 0, 1, 1);
+		});
+		const px = g.getImageData(0, 0, css.length, 1).data;
+		return css.map((c, i) =>
+			c
+				? `#${[px[i * 4], px[i * 4 + 1], px[i * 4 + 2]]
+						.map((n) => n.toString(16).padStart(2, '0'))
+						.join('')}`
+				: undefined
+		);
+	}
+</script>
+
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import type * as Monaco from 'monaco-editor';
@@ -54,9 +104,15 @@
 		const name = dark ? 'au-dark' : 'au-light';
 		if (!api) return name;
 		const page = getComputedStyle(document.documentElement);
-		const color = (role: string, alpha = '') => {
-			const hex = hexOf(page.getPropertyValue(`--color-${role}`));
-			return hex && hex + alpha;
+		const css = ROLES.map((r) => page.getPropertyValue(`--color-${r}`).trim());
+		// The four editors share one theme: defined again only when the page's colours change.
+		const key = `${name}|${css.join('|')}`;
+		if (defined[name] === key) return name;
+		defined[name] = key;
+		const hex = hexesOf(css);
+		const color = (role: Role, alpha = '') => {
+			const h = hex[ROLES.indexOf(role)];
+			return h && h + alpha;
 		};
 		const colors = Object.fromEntries(
 			Object.entries({
@@ -86,19 +142,6 @@
 			colors
 		});
 		return name;
-	}
-
-	/** Any CSS colour as `#rrggbb`, which is all Monaco reads: painted on a pixel and read back. */
-	function hexOf(css: string): string | undefined {
-		if (!css.trim()) return undefined;
-		const g = document.createElement('canvas').getContext('2d', {
-			willReadFrequently: true
-		});
-		if (!g) return undefined;
-		g.fillStyle = css.trim();
-		g.fillRect(0, 0, 1, 1);
-		const [r, gr, b] = g.getImageData(0, 0, 1, 1).data;
-		return `#${[r, gr, b].map((n) => n.toString(16).padStart(2, '0')).join('')}`;
 	}
 
 	let el: HTMLDivElement;
