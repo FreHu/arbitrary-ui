@@ -104,85 +104,90 @@
 	let el: HTMLDivElement;
 	let editor = $state<Monaco.editor.IStandaloneCodeEditor>();
 	let api = $state<typeof Monaco>();
+	/** Its code didn't arrive: offline, or the site was updated since this page loaded. */
+	let loadFailed = $state(false);
 	let model: Monaco.editor.ITextModel | undefined;
 
 	onMount(() => {
 		let disposed = false;
-		void import('./monaco').then(({ monaco }) => {
-			if (disposed) return;
-			api = monaco;
-			model = monaco.editor.createModel(
-				value,
-				language,
-				uri ? monaco.Uri.parse(uri) : undefined
-			);
-			// A model takes its line endings from its first text and converts all later text to
-			// them: started on a Windows file, it rewrote every example to CRLF, so the text no
-			// longer matched the example and the picker fell back to "Custom JSON".
-			model.setEOL(monaco.editor.EndOfLineSequence.LF);
-			editor = monaco.editor.create(el, {
-				model,
-				theme: themeOf(dark),
-				automaticLayout: true,
-				minimap: { enabled: false },
-				scrollBeyondLastLine: false,
-				tabSize: 2,
-				fontSize: 13,
-				// The page's monospace stack (layout.css), so code reads the same everywhere.
-				fontFamily: getComputedStyle(el).getPropertyValue('--font-mono'),
-				fontLigatures: true,
-				wordWrap: wrapFor(value),
-				// Alt+click is taken by onreveal; more cursors come with Ctrl/Cmd+click.
-				...(onreveal && { multiCursorModifier: 'ctrlCmd' as const }),
-				...lightenFor(model)
-			});
-			if (onreveal) {
-				editor.onMouseDown((e) => {
-					if (e.event.altKey && e.target.position)
-						onreveal(model!.getOffsetAt(e.target.position));
+		void import('./monaco').then(
+			({ monaco }) => {
+				if (disposed) return;
+				api = monaco;
+				model = monaco.editor.createModel(
+					value,
+					language,
+					uri ? monaco.Uri.parse(uri) : undefined
+				);
+				// A model takes its line endings from its first text and converts all later text to
+				// them: started on a Windows file, it rewrote every example to CRLF, so the text no
+				// longer matched the example and the picker fell back to "Custom JSON".
+				model.setEOL(monaco.editor.EndOfLineSequence.LF);
+				editor = monaco.editor.create(el, {
+					model,
+					theme: themeOf(dark),
+					automaticLayout: true,
+					minimap: { enabled: false },
+					scrollBeyondLastLine: false,
+					tabSize: 2,
+					fontSize: 13,
+					// The page's monospace stack (layout.css), so code reads the same everywhere.
+					fontFamily: getComputedStyle(el).getPropertyValue('--font-mono'),
+					fontLigatures: true,
+					wordWrap: wrapFor(value),
+					// Alt+click is taken by onreveal; more cursors come with Ctrl/Cmd+click.
+					...(onreveal && { multiCursorModifier: 'ctrlCmd' as const }),
+					...lightenFor(model)
 				});
-				editor.addAction({
-					id: 'arbitrary-ui.show-in-preview',
-					label: t('editor.showInPreview'),
-					keybindings: [monaco.KeyMod.Alt | monaco.KeyCode.Enter],
-					contextMenuGroupId: 'navigation',
-					run: (ed) => {
-						const at = ed.getPosition();
-						if (at) onreveal(model!.getOffsetAt(at));
-					}
+				if (onreveal) {
+					editor.onMouseDown((e) => {
+						if (e.event.altKey && e.target.position)
+							onreveal(model!.getOffsetAt(e.target.position));
+					});
+					editor.addAction({
+						id: 'arbitrary-ui.show-in-preview',
+						label: t('editor.showInPreview'),
+						keybindings: [monaco.KeyMod.Alt | monaco.KeyCode.Enter],
+						contextMenuGroupId: 'navigation',
+						run: (ed) => {
+							const at = ed.getPosition();
+							if (at) onreveal(model!.getOffsetAt(at));
+						}
+					});
+				}
+				if (oncursor) {
+					// Once the cursor rests: holding an arrow key would look the path up on every line.
+					let rest: ReturnType<typeof setTimeout> | undefined;
+					editor.onDidChangeCursorPosition((e) => {
+						clearTimeout(rest);
+						rest = setTimeout(
+							() => oncursor(model!.getOffsetAt(e.position)),
+							200
+						);
+					});
+					editor.onDidDispose(() => clearTimeout(rest));
+				}
+				// Format pasted text, but not big pastes: Monaco's JSON formatter overflows the
+				// stack on a megabyte on one line. Pasted YAML lands before the language follows it,
+				// and the JSON formatter would mangle it.
+				editor.onDidPaste((e) => {
+					const pasted = model!.getValueLengthInRange(e.range);
+					const yamlSoon =
+						language === 'json' && !JSON_START.test(model!.getValue());
+					if (pasted <= FORMAT_PASTE_LIMIT && !yamlSoon) format();
 				});
-			}
-			if (oncursor) {
-				// Once the cursor rests: holding an arrow key would look the path up on every line.
-				let rest: ReturnType<typeof setTimeout> | undefined;
-				editor.onDidChangeCursorPosition((e) => {
-					clearTimeout(rest);
-					rest = setTimeout(
-						() => oncursor(model!.getOffsetAt(e.position)),
-						200
-					);
+				synced = value;
+				// Monaco measures glyphs once; redo it after the web font arrives.
+				void document.fonts.ready.then(() => monaco.editor.remeasureFonts());
+				editor.onDidChangeModelContent(() => {
+					// Before the next frame draws: a paste can turn the document heavy.
+					editor!.updateOptions(lightenFor(model!));
+					synced = editor!.getValue();
+					value = synced;
 				});
-				editor.onDidDispose(() => clearTimeout(rest));
-			}
-			// Format pasted text, but not big pastes: Monaco's JSON formatter overflows the
-			// stack on a megabyte on one line. Pasted YAML lands before the language follows it,
-			// and the JSON formatter would mangle it.
-			editor.onDidPaste((e) => {
-				const pasted = model!.getValueLengthInRange(e.range);
-				const yamlSoon =
-					language === 'json' && !JSON_START.test(model!.getValue());
-				if (pasted <= FORMAT_PASTE_LIMIT && !yamlSoon) format();
-			});
-			synced = value;
-			// Monaco measures glyphs once; redo it after the web font arrives.
-			void document.fonts.ready.then(() => monaco.editor.remeasureFonts());
-			editor.onDidChangeModelContent(() => {
-				// Before the next frame draws: a paste can turn the document heavy.
-				editor!.updateOptions(lightenFor(model!));
-				synced = editor!.getValue();
-				value = synced;
-			});
-		});
+			},
+			() => (loadFailed = true)
+		);
 		return () => {
 			disposed = true;
 			editor?.dispose();
@@ -282,6 +287,8 @@
 	class="h-full w-full"
 >
 	{#if !editor}
-		<div class="p-4 text-sm text-muted">{t('editor.loading')}</div>
+		<div class="p-4 text-sm text-muted">
+			{loadFailed ? t('editor.loadFailed') : t('editor.loading')}
+		</div>
 	{/if}
 </div>

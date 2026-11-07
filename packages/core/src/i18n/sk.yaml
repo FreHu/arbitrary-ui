@@ -168,6 +168,8 @@ app:
   # Warning line. {name} is a file name, e.g. orders.csv, shown in bold; {error} is the reason, in
   # English.
   skippedFile: 'Preskočené {name}: nepodarilo sa prečítať ({error})'
+  # Brief message at the bottom of the window when a built-in example's data didn't arrive.
+  exampleLoadFailed: 'Príklad sa nepodarilo načítať: možno ste offline, alebo sa web medzitým aktualizoval. Načítajte stránku znova'
   # Editor tab label. CSS is the name of the style sheet language; keep it.
   tabCss: 'CSS'
   # Editor tab label. The tab holds the JSON or YAML text being shown.
@@ -447,6 +449,8 @@ diff:
 editor:
   # Placeholder shown while the code editor loads.
   loading: 'Načítava sa editor…'
+  # Shown in place of the code editor when its code didn't arrive.
+  loadFailed: 'Editor sa nepodarilo načítať: možno ste offline, alebo sa web medzitým aktualizoval. Načítajte stránku znova'
   # Item in the editor's right-click menu. A verb: scrolls the preview to what the cursor is on.
   showInPreview: 'Zobraziť v náhľade'
 

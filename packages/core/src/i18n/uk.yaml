@@ -164,6 +164,8 @@ app:
   # Warning line. {name} is a file name, e.g. orders.csv, shown in bold; {error} is the reason, in
   # English.
   skippedFile: 'Пропущено {name}: не вдалося прочитати ({error})'
+  # Brief message at the bottom of the window when a built-in example's data didn't arrive.
+  exampleLoadFailed: 'Не вдалося завантажити приклад: можливо, ви офлайн або сайт тим часом оновився. Перезавантажте сторінку'
   # Editor tab label. CSS is the name of the style sheet language; keep it.
   tabCss: 'CSS'
   # Editor tab label. The tab holds the JSON or YAML text being shown.
@@ -452,6 +454,8 @@ diff:
 editor:
   # Placeholder shown while the code editor loads.
   loading: 'Завантаження редактора…'
+  # Shown in place of the code editor when its code didn't arrive.
+  loadFailed: 'Не вдалося завантажити редактор: можливо, ви офлайн або сайт тим часом оновився. Перезавантажте сторінку'
   # Item in the editor's right-click menu. A verb: scrolls the preview to what the cursor is on.
   showInPreview: 'Показати в перегляді'
 

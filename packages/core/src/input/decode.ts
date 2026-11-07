@@ -1,6 +1,7 @@
 import { analyse } from 'chardet';
 import { isSoundName } from '../infer/audio';
 import { soundDocument } from '../infer/sound-tags';
+import type { SkippedFile } from './combine';
 
 /** A file's bytes as text, and how its encoding was decided. */
 export interface Decoded {
@@ -135,6 +136,28 @@ export async function readFile(file: File, lyrics?: string): Promise<ReadFile> {
 			}
 		};
 	return { name: file.name, bytes, decoded: decodeBytes(bytes) };
+}
+
+/**
+ * Files opened or dropped together. One the browser can't read (gone from disk since, no
+ * permission) is skipped with the reason, and the rest still open.
+ */
+export async function readFiles(
+	files: Iterable<File>
+): Promise<{ read: ReadFile[]; unreadable: SkippedFile[] }> {
+	const list = [...files];
+	const settled = await Promise.allSettled(list.map((f) => readFile(f)));
+	const read: ReadFile[] = [];
+	const unreadable: SkippedFile[] = [];
+	settled.forEach((s, i) => {
+		if (s.status === 'fulfilled') read.push(s.value);
+		else
+			unreadable.push({
+				name: list[i].name,
+				error: s.reason instanceof Error ? s.reason.message : String(s.reason)
+			});
+	});
+	return { read, unreadable };
 }
 
 /** The same file read as the encoding the reader picked; the detector's candidates stay. */

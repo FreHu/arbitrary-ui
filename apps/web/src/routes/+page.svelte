@@ -59,7 +59,7 @@
 	import { debounced } from '@arbitrary-ui/core/input/debounced.svelte';
 	import {
 		readAs,
-		readFile,
+		readFiles,
 		uncertain,
 		type ReadFile
 	} from '@arbitrary-ui/core/input/decode';
@@ -69,6 +69,7 @@
 	import { pageTitle } from '../export/page.ts';
 	import { floating } from '@arbitrary-ui/viewer/render/floating';
 	import { copyText } from '@arbitrary-ui/viewer/render/clipboard';
+	import { toast } from '@arbitrary-ui/viewer/render/toast';
 	import { builtInThemes } from '@arbitrary-ui/viewer/themes/index';
 	import { pageVariables } from '@arbitrary-ui/viewer/themes/page';
 	import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
@@ -202,12 +203,15 @@
 		new URLSearchParams(location.search).get('from') === 'extension';
 
 	if (initialExample) {
-		void loadExample(initialExample).then((l) => {
-			// A file from disk opened meanwhile, from the last visit, or the extension handed one over.
-			if (ws.current || handedOff) return;
-			if (savedText === null) apply(l);
-			else loadedText = l.text;
-		});
+		loadExample(initialExample).then(
+			(l) => {
+				// A file from disk opened meanwhile, from the last visit, or the extension handed one over.
+				if (ws.current || handedOff) return;
+				if (savedText === null) apply(l);
+				else loadedText = l.text;
+			},
+			() => toast(t('app.exampleLoadFailed'))
+		);
 	}
 
 	/** Shows a file from disk, with the hints and CSS beside it. */
@@ -317,8 +321,12 @@
 		if (!e) return;
 		ws.current = undefined;
 		loadedText = undefined;
-		const l = await loadExample(e);
-		if (exampleId === id) apply(l);
+		try {
+			const l = await loadExample(e);
+			if (exampleId === id) apply(l);
+		} catch {
+			toast(t('app.exampleLoadFailed'));
+		}
 	}
 
 	/** Files that couldn't be read as JSON on the last open or drop. */
@@ -332,7 +340,8 @@
 	let guessed = $state.raw<ReadFile[]>([]);
 
 	async function openFiles(list: FileList | File[]) {
-		showFiles(await Promise.all([...list].map((f) => readFile(f))));
+		const { read, unreadable } = await readFiles(list);
+		showFiles(read, unreadable);
 	}
 
 	/** Reads a shown file again as another encoding. */
@@ -350,7 +359,12 @@
 	}
 
 	/** One file loads as is; several become one document to compare (see combineFiles). */
-	function showFiles(read: ReadFile[]) {
+	function showFiles(read: ReadFile[], unreadable: SkippedFile[] = []) {
+		// None could be read: what is shown stays, and the reader learns why.
+		if (read.length === 0) {
+			skippedFiles = unreadable;
+			return;
+		}
 		opened = read;
 		guessed = read.filter((f) => uncertain(f.decoded));
 		const all = read.map((f) => ({ name: f.name, text: f.decoded.text }));
@@ -363,7 +377,10 @@
 				!isLabelsFile(f.name)
 				&& !all.some((d) => d !== f && schemaOf(d.name) === f)
 		);
-		if (files.length === 0) return;
+		if (files.length === 0) {
+			if (unreadable.length) skippedFiles = unreadable;
+			return;
+		}
 		const labelsOf = (data: string) =>
 			Object.fromEntries(
 				all.flatMap((f) => {
@@ -372,7 +389,7 @@
 				})
 			);
 		const c = combineFiles(files);
-		skippedFiles = c.skipped;
+		skippedFiles = [...unreadable, ...c.skipped];
 		if (!c.text) return;
 		ws.current = undefined;
 		exampleId = '';

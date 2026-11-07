@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { audioOf } from '../infer/audio';
 import { parseResponse } from '../infer/wire';
-import { decodeBytes, readAs, readFile, sampleLine } from './decode';
+import { decodeBytes, readAs, readFile, readFiles, sampleLine } from './decode';
 
 /** Text as a single-byte encoding writes it, from that encoding's own decoding table. */
 function encode(text: string, encoding: string): Uint8Array {
@@ -76,5 +76,28 @@ describe('readFile', () => {
 		expect(audioOf(doc.sound)).toMatchObject({ local: true, format: 'MP3' });
 		expect(read.file).toBe(file);
 		expect(read.bytes).toHaveLength(0);
+	});
+});
+
+describe('readFiles', () => {
+	it('skips a file the browser cannot read, with the reason, and reads the rest', async () => {
+		const gone = new File(['{}'], 'gone.json');
+		gone.arrayBuffer = () =>
+			Promise.reject(
+				new DOMException(
+					'The requested file could not be read.',
+					'NotReadableError'
+				)
+			);
+		const { read, unreadable } = await readFiles([
+			new File(['{"a":1}'], 'a.json'),
+			gone
+		]);
+		expect(read.map((f) => [f.name, f.decoded.text])).toEqual([
+			['a.json', '{"a":1}']
+		]);
+		expect(unreadable).toEqual([
+			{ name: 'gone.json', error: 'The requested file could not be read.' }
+		]);
 	});
 });
