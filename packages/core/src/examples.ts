@@ -1,0 +1,100 @@
+// Examples as the app lists them, from files named by convention: the app's own (packages/examples)
+// and each plugin's, which a plugin builds with examplesFrom over its own folder.
+import { humanizeKey, inSentence } from './infer/keys';
+import { labelsLanguage } from './input/sidecar';
+
+type Loader = () => Promise<string>;
+
+export interface Example {
+	/** File or folder name without its extension. */
+	id: string;
+	name: string;
+	/** The category folder it sits in, e.g. "05-charts". */
+	category: string;
+	/** A single-file example's file name, e.g. `55-flights.json`. */
+	file?: string;
+	/** A single-file example's data. */
+	load?: Loader;
+	/** A folder example's files by name, combined as if opened together. */
+	files?: Record<string, Loader>;
+	hints?: Loader;
+	css?: Loader;
+	/** Labels files by language: `name.cs.labels.json`. */
+	labels?: Record<string, Loader>;
+	/** Its JSON Schema: `name.schema.json`. */
+	schema?: Loader;
+}
+
+const ORDER_PREFIX = /^(\d+)[-_ ]/;
+const DATA_EXT = /\.(?:json|yaml|csv|tsv|log|jsonl)$/;
+
+/** `03-orders-with-hints` → "Orders with hints"; a name without separators (`1MB`) stays as written. */
+export function displayName(id: string): string {
+	const bare = id.replace(ORDER_PREFIX, '');
+	if (!/[-_\s]/.test(bare)) return bare.charAt(0).toUpperCase() + bare.slice(1);
+	// A title written as prose, so sentence case: "Orders with nested objects".
+	const title = humanizeKey(bare);
+	return title.charAt(0) + inSentence(title.slice(1));
+}
+
+/** Numbered first, in number order; the rest alphabetically after them. */
+export function byOrder(a: string, b: string): number {
+	const na = ORDER_PREFIX.exec(a)?.[1];
+	const nb = ORDER_PREFIX.exec(b)?.[1];
+	if (na && nb) return Number(na) - Number(nb);
+	if (na || nb) return na ? -1 : 1;
+	return displayName(a).localeCompare(displayName(b));
+}
+
+/**
+ * Examples from `import.meta.glob` results over a folder of categories, paths as `./NN-category/…`:
+ * every data file is an example, `name.hints.json`, `name.css`, `name.cs.labels.json` and
+ * `name.schema.json` beside it its sidecars; a folder of data files inside a category is one
+ * example, its files opened together.
+ */
+export function examplesFrom(globs: {
+	data: Record<string, Loader>;
+	hints?: Record<string, Loader>;
+	css?: Record<string, Loader>;
+	labels?: Record<string, Loader>;
+	schemas?: Record<string, Loader>;
+	folders?: Record<string, Loader>;
+}): Example[] {
+	const { hints = {}, css = {}, labels = {}, schemas = {} } = globs;
+	const folders = new Map<string, Record<string, Loader>>();
+	for (const [path, load] of Object.entries(globs.folders ?? {})) {
+		const [, category, dir, name] = path.split('/');
+		const key = `${category}/${dir}`;
+		if (!folders.has(key)) folders.set(key, {});
+		folders.get(key)![name] = load;
+	}
+	return [
+		...Object.entries(globs.data).map(([path, load]) => {
+			const base = path.replace(DATA_EXT, '');
+			const [, category, id] = base.split('/');
+			return {
+				id,
+				file: path.split('/').at(-1),
+				name: displayName(id),
+				category,
+				load,
+				hints: hints[`${base}.hints.json`],
+				css: css[`${base}.css`],
+				schema: schemas[`${base}.schema.json`],
+				labels: Object.fromEntries(
+					Object.entries(labels).flatMap(([p, l]) => {
+						const lang = labelsLanguage(
+							path.split('/').at(-1)!,
+							p.split('/').at(-1)!
+						);
+						return lang && p.startsWith(`./${category}/`) ? [[lang, l]] : [];
+					})
+				)
+			};
+		}),
+		...[...folders].map(([key, files]) => {
+			const [category, id] = key.split('/');
+			return { id, name: displayName(id), category, files };
+		})
+	];
+}

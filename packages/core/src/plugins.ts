@@ -1,3 +1,4 @@
+import type { Example } from './examples';
 import { addMessages } from './i18n/index';
 import type { Hint } from './infer/hints';
 import type { Formatted, FormatOptions } from './infer/values';
@@ -101,6 +102,8 @@ export interface Plugin {
 	 * has every one; another language's missing ones show in English.
 	 */
 	messages?: Record<string, Record<string, string>>;
+	/** Examples of what it shows, listed with the app's (examplesFrom over its own folder). */
+	examples?: Example[];
 	// Each plugin's own model type: the viewer hands it back to the plugin's component unread.
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	views?: StructureView<any>[];

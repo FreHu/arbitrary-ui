@@ -3,7 +3,7 @@
 	import type { Snippet } from 'svelte';
 	import IconBookOpen from '~icons/lucide/book-open';
 	import IconChevronRight from '~icons/lucide/chevron-right';
-	import type { exampleGroups } from '@arbitrary-ui/examples';
+	import type { ExampleGroup } from '@arbitrary-ui/examples';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import SidebarSection from './SidebarSection.svelte';
 
@@ -13,7 +13,7 @@
 		onpick,
 		children
 	}: {
-		groups: typeof exampleGroups;
+		groups: ExampleGroup[];
 		/** The example the editor still matches; '' when it shows something else. */
 		exampleId: string;
 		onpick: (id: string) => void;

@@ -1,8 +1,8 @@
 /**
- * Writes packages/examples/src/06-audio/spoken-lyrics.json: lyrics read aloud by Windows' own
+ * Writes packages/music/src/examples/06-audio/spoken-lyrics.json: lyrics read aloud by Windows' own
  * speech engine (SAPI, offline), with enhanced LRC (a time per word) taken from where the engine
  * says each word starts, so the lyrics on screen match what plays. Windows only; run it again
- * only to change the words: `node scripts/speak-lyrics.ts`.
+ * only to change the words: `node packages/music/scripts/speak-lyrics.ts`.
  *
  * SAPI reports a word's audio position as if the output were 16 kHz 16-bit whatever it is, so it
  * speaks at that rate, where the times are true, and the audio is shrunk to 8 kHz 8-bit here,
@@ -84,9 +84,8 @@ $words | ConvertTo-Json -Compress
 	const out = join(
 		import.meta.dirname,
 		'..',
-		'packages',
-		'examples',
 		'src',
+		'examples',
 		'06-audio',
 		'spoken-lyrics.json'
 	);

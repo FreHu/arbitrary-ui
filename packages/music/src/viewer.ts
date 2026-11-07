@@ -2,6 +2,7 @@ import { audioOf } from './infer/audio';
 import { keyWords } from '@arbitrary-ui/core/infer/keys';
 import { isLrc } from './infer/lrc';
 import { musicCore } from './core';
+import { musicExamples } from './examples/index';
 import type { ViewerPlugin } from '@arbitrary-ui/viewer/plugins';
 import AudioValue from './render/AudioValue.svelte';
 import LyricsValue from './render/LyricsValue.svelte';
@@ -14,6 +15,8 @@ import IconListMusic from '~icons/lucide/list-music';
 /** Sounds, lyrics, note names, piano rolls, waveforms and playlists, as a plugin. */
 export const music: ViewerPlugin = {
 	...musicCore,
+	// Here, not in the core half: a host without the viewer lists no examples.
+	examples: musicExamples,
 	components: {
 		audio: AudioValue,
 		lyrics: LyricsValue,

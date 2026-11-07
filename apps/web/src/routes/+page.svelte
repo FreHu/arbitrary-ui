@@ -26,6 +26,9 @@
 		loadExample,
 		type LoadedExample
 	} from '@arbitrary-ui/examples';
+	// The app's examples and the installed plugins' (+layout.ts installed them).
+	const allExamples = examples();
+	const groups = exampleGroups();
 	import {
 		labelsIn,
 		parseHints,
@@ -130,9 +133,9 @@
 	const MAX_SAVED_CHARS = 2_000_000;
 
 	const savedText = load(STORE.text);
-	const savedExample = examples.find((e) => e.id === load(STORE.example));
+	const savedExample = allExamples.find((e) => e.id === load(STORE.example));
 	const initialExample =
-		savedText === null ? (savedExample ?? examples[0]) : savedExample;
+		savedText === null ? (savedExample ?? allExamples[0]) : savedExample;
 	let text = $state(savedText ?? '');
 	let hintsText = $state(load(STORE.hints) ?? '');
 	let css = $state(load(STORE.css) ?? '');
@@ -321,7 +324,7 @@
 	});
 
 	async function pickExample(id: string) {
-		const e = examples.find((x) => x.id === id);
+		const e = allExamples.find((x) => x.id === id);
 		if (!e) return;
 		ws.current = undefined;
 		loadedText = undefined;
@@ -440,7 +443,7 @@
 	/** The shown file's name, for what only a name says: a `.md` file is markdown. */
 	const dataName = $derived(
 		currentName
-			?? examples.find((e) => e.id === exampleId)?.file
+			?? allExamples.find((e) => e.id === exampleId)?.file
 			?? (opened.length === 1 ? opened[0].name : undefined)
 	);
 
@@ -686,7 +689,7 @@
 	const stem = (name: string) => name.replace(/\.[^.]+$/, '');
 	const docName = $derived(
 		(currentName && stem(currentName))
-			|| examples.find((e) => e.id === exampleId)?.name
+			|| allExamples.find((e) => e.id === exampleId)?.name
 			|| openedName
 			|| 'Arbitrary UI'
 	);
@@ -1062,7 +1065,7 @@
 				class="w-56 shrink-0 max-md:absolute max-md:inset-y-0 max-md:left-0 max-md:z-40 max-md:shadow-xl md:w-(--sidebar)"
 			>
 				<Sidebar
-					groups={exampleGroups}
+					{groups}
 					{exampleId}
 					onpick={(id) => {
 						exampleId = id;
