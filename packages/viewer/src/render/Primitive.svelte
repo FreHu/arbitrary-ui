@@ -10,6 +10,7 @@
 	import { formatValue, type Tone } from '@arbitrary-ui/core/infer/values';
 	import { middleTail } from '@arbitrary-ui/core/infer/identifiers';
 	import { ellipsis } from './ellipsis';
+	import { copyText } from './clipboard';
 	import SpriteIcon from './SpriteIcon.svelte';
 	import IconImage from '~icons/lucide/image';
 	import AriaTree from './AriaTree.svelte';
@@ -135,7 +136,7 @@
 {#snippet copy()}
 	<button
 		class="absolute top-1.5 right-1.5 rounded border border-line bg-surface px-1.5 text-[10px] text-ink-soft hover:text-ink"
-		onclick={() => navigator.clipboard?.writeText(f.text)}
+		onclick={(e) => copyText(f.text, e.currentTarget)}
 		title={t('value.copyOriginal')}
 	>
 		{t('common.copy')}

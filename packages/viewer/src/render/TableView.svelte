@@ -98,6 +98,7 @@
 	import { type DateBucket } from '@arbitrary-ui/core/infer/buckets';
 	import { applyFilters } from '@arbitrary-ui/core/infer/filters';
 	import EmptyValue from './EmptyValue.svelte';
+	import { copyText } from './clipboard';
 	import FilterChips from './FilterChips.svelte';
 	import FilterMenu from './FilterMenu.svelte';
 	import GroupedTable from './GroupedTable.svelte';
@@ -640,12 +641,11 @@
 			{ separator: true },
 			copyItem({
 				value: cell === undefined ? undefined : cellText,
+				copy: (s) => void copyText(s, box),
 				column:
-					column
-					&& ((sep) =>
-						void navigator.clipboard?.writeText(columnText(of, column, sep))),
+					column && ((sep) => void copyText(columnText(of, column, sep), box)),
 				csv: {
-					copy: () => void navigator.clipboard?.writeText(csvText()),
+					copy: () => void copyText(csvText(), box),
 					download: () => downloadCsv()
 				}
 			})
@@ -1672,7 +1672,7 @@
 				if (getSelection()?.toString()) return;
 				const of = sel.rows.length ? sel.rows : [row].filter((r) => !!r);
 				if (!of.length) return;
-				void navigator.clipboard?.writeText(toTsv(columns, headers, of));
+				void copyText(toTsv(columns, headers, of), box);
 				break;
 			}
 			case 'f':
@@ -2011,7 +2011,7 @@
 					<button
 						class={BUTTON}
 						disabled={!sel.rows.length}
-						onclick={() => navigator.clipboard?.writeText(csvText(sel.rows))}
+						onclick={() => copyText(csvText(sel.rows), box)}
 					>
 						{t('table.copyCsv')}
 					</button>

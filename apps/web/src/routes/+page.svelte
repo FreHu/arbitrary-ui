@@ -68,6 +68,7 @@
 	import { downloadPage } from '../export/download.ts';
 	import { pageTitle } from '../export/page.ts';
 	import { floating } from '@arbitrary-ui/viewer/render/floating';
+	import { copyText } from '@arbitrary-ui/viewer/render/clipboard';
 	import { builtInThemes } from '@arbitrary-ui/viewer/themes/index';
 	import { pageVariables } from '@arbitrary-ui/viewer/themes/page';
 	import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
@@ -856,7 +857,7 @@
 			</span>
 			<button
 				class="rounded border border-amber-400 px-2 py-0.5 hover:bg-amber-100 dark:border-amber-700 dark:hover:bg-amber-900"
-				onclick={() => navigator.clipboard?.writeText(reportText(frozeLast!))}
+				onclick={(e) => copyText(reportText(frozeLast!), e.currentTarget)}
 			>
 				{t('app.copyReport')}
 			</button>
@@ -905,7 +906,7 @@
 			<button
 				class="hidden min-w-0 truncate rounded px-1 font-mono text-xs text-muted hover:bg-tint hover:text-ink-soft xl:inline"
 				title={t('app.cursorPathTitle')}
-				onclick={() => navigator.clipboard?.writeText(at)}
+				onclick={(e) => copyText(at, e.currentTarget)}
 			>
 				{at}
 			</button>

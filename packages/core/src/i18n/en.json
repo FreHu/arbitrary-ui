@@ -1,5 +1,6 @@
 {
 	"common.copy": "Copy",
+	"common.copyFailed": "Couldn't copy: the browser blocked the clipboard. Click into the page and try again",
 	"common.empty": "(empty)",
 	"common.hints": "Hints",
 	"common.propertyNames": "Property names",

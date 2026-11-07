@@ -12,6 +12,7 @@
 	} from '@arbitrary-ui/core/input/handoff';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
+	import { copyText } from '@arbitrary-ui/viewer/render/clipboard';
 	import {
 		pick,
 		size,
@@ -223,7 +224,7 @@
 			</button>
 			<button
 				class={btn}
-				onclick={() => navigator.clipboard?.writeText(current.text)}
+				onclick={(e) => copyText(current.text, e.currentTarget)}
 			>
 				{t('common.copy')}
 			</button>

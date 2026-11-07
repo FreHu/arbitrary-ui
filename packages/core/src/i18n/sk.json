@@ -1,5 +1,6 @@
 {
 	"common.copy": "Kopírovať",
+	"common.copyFailed": "Nepodarilo sa skopírovať: prehliadač nepovolil schránku. Kliknite do stránky a skúste to znova",
 	"common.empty": "(prázdne)",
 	"common.hints": "Pokyny",
 	"common.propertyNames": "Názvy vlastností",

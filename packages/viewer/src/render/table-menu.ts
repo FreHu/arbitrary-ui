@@ -38,6 +38,7 @@ import { t } from '@arbitrary-ui/core/i18n/language.svelte';
  */
 export function copyItem(o: {
 	value?: string;
+	copy: (text: string) => void;
 	column?: (separator: string) => void;
 	csv: { copy: () => void; download: () => void };
 }): MenuItem {
@@ -47,7 +48,7 @@ export function copyItem(o: {
 		options.push({
 			label: t('menu.copyValue'),
 			icon: IconCopy,
-			onclick: () => void navigator.clipboard?.writeText(value)
+			onclick: () => o.copy(value)
 		});
 	if (column)
 		options.push(

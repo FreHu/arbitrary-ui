@@ -7,6 +7,9 @@
 common:
   # Button or submenu that copies something: a value, a captured response, rows. A verb.
   copy: 'Copy'
+  # Brief message at the bottom of the window when the browser refused a copy to the clipboard:
+  # usually because the page wasn't focused (another window or the developer tools were).
+  copyFailed: "Couldn't copy: the browser blocked the clipboard. Click into the page and try again"
   # Name for a blank value: in a filter's list of values and its chips, and for the group of
   # rows with no value in the grouping column.
   empty: '(empty)'
