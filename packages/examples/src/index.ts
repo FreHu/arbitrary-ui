@@ -1,5 +1,5 @@
 import { SOURCE } from '@arbitrary-ui/core/i18n/index';
-import { schemaFiles } from '@arbitrary-ui/core/infer/schema';
+import { schemaFiles } from '@arbitrary-ui/core/infer/schema-refs';
 import { combineFiles } from '@arbitrary-ui/core/input/combine';
 import {
 	byOrder,

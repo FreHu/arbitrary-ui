@@ -5,7 +5,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { resolvedCatalog } from '@arbitrary-ui/core/i18n/index';
 import { parseHints, type Hints } from '@arbitrary-ui/core/infer/hints';
-import { schemaFiles, schemaHintsOf } from '@arbitrary-ui/core/infer/schema';
+import { schemaFiles } from '@arbitrary-ui/core/infer/schema-refs';
+import { schemaHintsOf } from '@arbitrary-ui/core/infer/schema';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { readFile } from '@arbitrary-ui/core/input/decode';
 import {

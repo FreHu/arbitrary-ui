@@ -8,7 +8,7 @@ import {
 } from '@cfworker/json-schema';
 import { isPlainObject } from './guards';
 import type { Path } from './hints';
-import { schemaDocs, withoutDeadRefs } from './schema';
+import { schemaDocs, withoutDeadRefs } from './schema-refs';
 
 export interface SchemaError {
 	/** The value that fails; for a missing required field, where it would be. */

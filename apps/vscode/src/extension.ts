@@ -11,7 +11,7 @@ import {
 	localSchemaPath,
 	sidecarNames
 } from '@arbitrary-ui/core/input/sidecar';
-import { schemaFiles } from '@arbitrary-ui/core/infer/schema';
+import { schemaFiles } from '@arbitrary-ui/core/infer/schema-refs';
 import { install } from '@arbitrary-ui/core/plugins';
 import { shippedCore } from '@arbitrary-ui/shipped/core';
 import * as vscode from 'vscode';

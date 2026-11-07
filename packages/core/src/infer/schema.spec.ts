@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { resolveHint } from './hints';
 import { formatValue } from './values';
-import { schemaFiles, schemaHints, schemaHintsOf } from './schema';
+import { schemaFiles } from './schema-refs';
+import { schemaHints, schemaHintsOf } from './schema';
 
 describe('references to other files', () => {
 	// orders.schema.json beside the data, its definitions split as generated schemas split them.

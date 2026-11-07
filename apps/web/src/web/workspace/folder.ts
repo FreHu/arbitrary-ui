@@ -9,7 +9,7 @@ import {
 	localSchemaPath,
 	sidecarNames
 } from '@arbitrary-ui/core/input/sidecar';
-import { besideSchema, schemaFiles } from '@arbitrary-ui/core/infer/schema';
+import { besideSchema, schemaFiles } from '@arbitrary-ui/core/infer/schema-refs';
 
 export interface FolderFile {
 	/** Path from the folder, segments joined with `/`: `exports/orders.json`. */
