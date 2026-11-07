@@ -118,7 +118,7 @@ A JSON Schema for the data is read as hints, under the Hints tab's own (which wi
 
 The schema comes from `orders.schema.json` beside `orders.json`, opened or dropped with it, or from the data's own `"$schema"` when that's a path within an opened folder. A `$schema` URL isn't fetched. The **Orders with schema** example shows a terse export made readable this way.
 
-The data is checked against the schema too: a value that breaks it (a wrong type, a value the schema doesn't list, a number past its `minimum` or `maximum`, a required field left out) carries a red flag, and hovering it says what the schema expects there. The check runs beside the page, so a large file shows first and its flags follow. Exported pages carry the schema and check it the same way.
+The data is checked against the schema too: a value that breaks it (a wrong type, a value the schema doesn't list, a number past its `minimum` or `maximum`, a required field left out) carries a red flag, and hovering it says what the schema expects there. A required field that has nowhere to show is named where it would be: a column no row holds on the table's header, an object's missing fields on its title (in red), the document's own above its fields. The check runs beside the page, so a large file shows first and its flags follow. Exported pages carry the schema and check it the same way.
 
 ## Comments in YAML
 

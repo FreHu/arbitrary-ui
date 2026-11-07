@@ -296,6 +296,8 @@
 	"schemaError.minLength": "Схема очікує щонайменше {count, plural,\n  one {# символ}\n  few {# символи}\n  many {# символів}\n  other {# символу}}",
 	"schemaError.minProperties": "Схема очікує щонайменше {count, plural,\n  one {# поле}\n  few {# поля}\n  many {# полів}\n  other {# поля}}",
 	"schemaError.minimum": "Схема очікує щонайменше {limit, number}",
+	"schemaError.missingColumn": "{column} бракує в {count, plural,\n  one {# рядку}\n  few {# рядках}\n  many {# рядках}\n  other {# рядка}}: схема його вимагає",
+	"schemaError.missingFields": "Бракує {fields}: схема {count, plural,\n  one {його}\n  other {їх}} вимагає",
 	"schemaError.multipleOf": "Схема очікує кратне {step, number}",
 	"schemaError.noField": "Схема не знає тут поля з такою назвою",
 	"schemaError.not": "Схема виключає це значення",

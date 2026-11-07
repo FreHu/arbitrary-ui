@@ -298,6 +298,14 @@
 		center / contain no-repeat;
 	@apply bg-red-600 dark:bg-red-400;
 }
+/* An object whose fields break the schema, or leave required ones out: its title in red too. */
+.au-section-title.au-invalid {
+	@apply text-red-700 dark:text-red-400;
+}
+/* After the title, not before its chevron. */
+.au-section-title.au-invalid::before {
+	order: 1;
+}
 
 /* Pivot differences: an accent on the row's key cell, a wash on the cells that disagree.
    A missing translation needs no wash: its badge already marks the cell. */

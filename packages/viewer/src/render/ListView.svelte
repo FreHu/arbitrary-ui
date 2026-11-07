@@ -2,7 +2,12 @@
 	import type { Path } from '@arbitrary-ui/core/infer/hints';
 	import { isShortNumberList } from '@arbitrary-ui/core/infer/shape';
 	import { untrack } from 'svelte';
-	import { invalidTitle, pathAttr, revealBelow, settings } from './context';
+	import {
+		objectInvalidTitle,
+		pathAttr,
+		revealBelow,
+		settings
+	} from './context';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import Value from './Value.svelte';
 
@@ -59,7 +64,7 @@
 		class="au-list flex min-w-0 flex-col gap-2"
 	>
 		{#each visible as item, i (i)}
-			{@const invalid = invalidTitle(s, [...path, i])}
+			{@const invalid = objectInvalidTitle(s, [...path, i])}
 			<!-- Baseline-aligned: the marker sits on the first line of its item's text. -->
 			<li
 				class="au-item"

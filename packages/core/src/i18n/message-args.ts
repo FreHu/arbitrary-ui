@@ -297,6 +297,8 @@ export interface MessageArgs {
 	'schemaError.minLength': { count: number };
 	'schemaError.minProperties': { count: number };
 	'schemaError.minimum': { limit: number };
+	'schemaError.missingColumn': { column: string | number; count: number };
+	'schemaError.missingFields': { count: number; fields: string | number };
 	'schemaError.multipleOf': { step: number };
 	'schemaError.noField': never;
 	'schemaError.not': never;

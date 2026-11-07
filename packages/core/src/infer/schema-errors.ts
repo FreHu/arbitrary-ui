@@ -32,6 +32,23 @@ function allowed(values: unknown[]): string {
 	return listOf(named, 'disjunction');
 }
 
+/** Required fields an object leaves out, for its title: “id” and “status”. */
+export const missingFieldsText = (keys: string[]) =>
+	t('schemaError.missingFields', {
+		fields: listOf(
+			keys.map((value) => t('schemaError.quoted', { value })),
+			'conjunction'
+		),
+		count: keys.length
+	});
+
+/** A required column a table's rows leave out, for its header: how many rows lack it. */
+export const missingColumnText = (key: string, rows: number) =>
+	t('schemaError.missingColumn', {
+		column: t('schemaError.quoted', { value: key }),
+		count: rows
+	});
+
 const isCount = (v: unknown): v is number =>
 	typeof v === 'number' && Number.isInteger(v) && v >= 0;
 

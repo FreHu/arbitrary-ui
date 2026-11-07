@@ -296,6 +296,8 @@
 	"schemaError.minLength": "Schéma čeká aspoň {count, plural,\n  one {# znak}\n  few {# znaky}\n  many {# znaku}\n  other {# znaků}}",
 	"schemaError.minProperties": "Schéma čeká aspoň {count, plural,\n  one {# pole}\n  few {# pole}\n  many {# pole}\n  other {# polí}}",
 	"schemaError.minimum": "Schéma čeká aspoň {limit, number}",
+	"schemaError.missingColumn": "{column} chybí v {count, plural,\n  one {# řádku}\n  few {# řádcích}\n  many {# řádku}\n  other {# řádcích}}: schéma ho vyžaduje",
+	"schemaError.missingFields": "{count, plural,\n  one {Chybí}\n  other {Chybějí}} {fields}: schéma {count, plural,\n  one {ho}\n  other {je}} vyžaduje",
 	"schemaError.multipleOf": "Schéma čeká násobek {step, number}",
 	"schemaError.noField": "Pole tohoto jména tu schéma nezná",
 	"schemaError.not": "Schéma tuhle hodnotu vylučuje",

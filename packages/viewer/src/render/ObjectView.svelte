@@ -21,6 +21,8 @@
 	import {
 		hintAt,
 		invalidTitle,
+		missingTitle,
+		objectInvalidTitle,
 		pathAttr,
 		revealBelow,
 		settings
@@ -37,6 +39,8 @@
 	}: { value: Record<string, unknown>; path?: Path; depth?: number } = $props();
 
 	const s = settings();
+	/** The document's own missing fields: nested objects show theirs on their title instead. */
+	const rootMissing = $derived(path.length ? undefined : missingTitle(s, path));
 	// Started here, inside this object: a plugin's context reaches its fields.
 	const layouts = objectLayouts();
 
@@ -205,6 +209,14 @@
 
 <!-- A container, so the label column folds by the space this object gets, not the screen. -->
 <div class="au-object">
+	<!-- The whole document has no title to carry the fields it leaves out: a line says so. -->
+	{#if rootMissing}
+		<p
+			class="au-invalid au-missing mb-2 text-sm text-red-700 dark:text-red-400"
+		>
+			{rootMissing}
+		</p>
+	{/if}
 	{#if aside}
 		<div class="au-beside">
 			{@render fieldList()}
@@ -280,7 +292,7 @@
 	{/snippet}
 
 	{#each nested as f (f.id)}
-		{@const sectionInvalid = invalidTitle(s, f.path)}
+		{@const sectionInvalid = objectInvalidTitle(s, f.path)}
 		<details
 			open={isOpen(f)}
 			ontoggle={(e) => (toggled[f.id] = e.currentTarget.open)}

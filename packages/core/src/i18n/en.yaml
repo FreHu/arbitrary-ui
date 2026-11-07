@@ -816,6 +816,18 @@ schemaError:
       one {# field}
       other {# fields}}
   minimum: 'The schema expects at least {limit, number}'
+  # One line of the tooltip on a table's header: a column the schema requires that rows leave
+  # out, so it has no cells to flag. {column} is its name, quoted, e.g. “id”.
+  missingColumn: |-
+    {column} is missing from {count, plural,
+      one {# row}
+      other {# rows}}: the schema requires it
+  # Tooltip on an object's title, or a line above its fields, when it leaves out fields the
+  # schema requires. {fields} lists them, quoted, e.g. “id” and “status”.
+  missingFields: |-
+    Missing {fields}: the schema requires {count, plural,
+      one {it}
+      other {them}}
   multipleOf: 'The schema expects a multiple of {step, number}'
   # A field the schema doesn't list, where it allows no others.
   noField: 'The schema has no field by this name here'

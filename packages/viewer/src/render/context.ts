@@ -8,7 +8,11 @@ import {
 import { formatCount } from '@arbitrary-ui/core/infer/intl';
 import type { PinSide } from './table-columns';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
-import { schemaErrorText } from '@arbitrary-ui/core/infer/schema-errors';
+import {
+	missingColumnText,
+	missingFieldsText,
+	schemaErrorText
+} from '@arbitrary-ui/core/infer/schema-errors';
 import { pathKey, type SchemaErrors } from './schema-check.svelte';
 
 /** Settings every render component reads. Getters, so components react when they change. */
@@ -59,6 +63,56 @@ export function invalidTitle(
 ): string | undefined {
 	const errors = s.schemaErrors?.at.get(pathKey(path));
 	return errors?.map(schemaErrorText).join('\n');
+}
+
+/**
+ * What an object's title says about it: its own schema errors, and the required fields it
+ * leaves out, which have no element of their own to flag.
+ */
+export function objectInvalidTitle(
+	s: RenderSettings,
+	path: Path
+): string | undefined {
+	return (
+		[invalidTitle(s, path), missingTitle(s, path)].filter(Boolean).join('\n')
+		|| undefined
+	);
+}
+
+/** The required fields the object at `path` leaves out, worded; undefined when none. */
+export function missingTitle(
+	s: RenderSettings,
+	path: Path
+): string | undefined {
+	const missing = s.schemaErrors?.missing.get(pathKey(path));
+	return missing && missingFieldsText(missing.keys);
+}
+
+/**
+ * A table's required columns that no shown column holds, with how many rows leave each out:
+ * one line each, for the table's header. Undefined when there are none.
+ */
+export function missingColumnsTitle(
+	s: RenderSettings,
+	tablePath: Path,
+	shown: Iterable<string>
+): string | undefined {
+	const missing = s.schemaErrors?.missing;
+	if (!missing?.size) return undefined;
+	const columns = new Set(shown);
+	const rows = new Map<string, number>();
+	for (const { parent, keys } of missing.values()) {
+		if (
+			parent.length !== tablePath.length + 1
+			|| !tablePath.every((p, i) => String(p) === String(parent[i]))
+		)
+			continue;
+		for (const k of keys)
+			if (!columns.has(k)) rows.set(k, (rows.get(k) ?? 0) + 1);
+	}
+	return rows.size
+		? [...rows].map(([k, n]) => missingColumnText(k, n)).join('\n')
+		: undefined;
 }
 
 /** A `data-path` value: the path as JSON when the page marks paths, else nothing. */

@@ -178,6 +178,7 @@
 		hintAt,
 		inTable,
 		invalidTitle,
+		missingColumnsTitle,
 		layoutKey,
 		markInTable,
 		pathAttr,
@@ -1260,6 +1261,10 @@
 	const ranges = $derived(
 		columns.map((c, i) => (numeric[i] ? numericRange(rows, c) : undefined))
 	);
+	/** The schema's required columns that no row holds: no cell can carry their flag. */
+	const missingColumns = $derived(
+		pivot ? undefined : missingColumnsTitle(s, path, columns.map(String))
+	);
 	/** What a column's colour runs over: its `range` hint (a schema's minimum and maximum), else its values. */
 	const colourRanges = $derived(
 		columns.map((c, i) => {
@@ -2143,6 +2148,15 @@
 								>
 									<!-- One flex row, so the funnel centres on the heading instead of its baseline. -->
 									<span class="inline-flex items-center">
+										<!-- Required columns no row holds have no cells: the header names them. -->
+										{#if missingColumns && c === columns[0]}
+											<span
+												class="au-invalid au-missing-columns"
+												role="img"
+												title={missingColumns}
+												aria-label={missingColumns}
+											></span>
+										{/if}
 										<button
 											class="au-th-sort"
 											onclick={() => toggleSort(c)}

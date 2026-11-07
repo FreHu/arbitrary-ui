@@ -854,6 +854,16 @@ schemaError:
       many {# полів}
       other {# поля}}
   minimum: 'Схема очікує щонайменше {limit, number}'
+  missingColumn: |-
+    {column} бракує в {count, plural,
+      one {# рядку}
+      few {# рядках}
+      many {# рядках}
+      other {# рядка}}: схема його вимагає
+  missingFields: |-
+    Бракує {fields}: схема {count, plural,
+      one {його}
+      other {їх}} вимагає
   multipleOf: 'Схема очікує кратне {step, number}'
   noField: 'Схема не знає тут поля з такою назвою'
   not: 'Схема виключає це значення'

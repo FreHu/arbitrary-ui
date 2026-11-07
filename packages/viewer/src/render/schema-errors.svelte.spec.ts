@@ -55,6 +55,42 @@ describe('values that break the schema', () => {
 			.toEqual([['rating', 'The schema expects at most 5']]);
 	});
 
+	it('a required column no row holds is named on the table’s header, with how many rows lack it', async () => {
+		await render(Preview, {
+			value: [{ id: 1 }, { id: 2 }, { id: 3, status: 'paid' }],
+			schema: JSON.stringify({
+				items: { required: ['id', 'status', 'total'] }
+			})
+		});
+		const header = () =>
+			document.querySelector<HTMLElement>('thead .au-missing-columns')?.title;
+		await expect
+			.poll(header)
+			.toBe('“total” is missing from 3 rows: the schema requires it');
+		// `status` has a column: its two empty cells carry the flag.
+		expect(flagged().filter(([k]) => k === 'status')).toHaveLength(2);
+	});
+
+	it('an object’s title, in red, names the fields it leaves out; the document says so above its fields', async () => {
+		await render(Preview, {
+			value: { name: 'Shop', address: { city: 'Brno' } },
+			schema: JSON.stringify({
+				required: ['name', 'owner'],
+				properties: { address: { required: ['city', 'zip', 'street'] } }
+			})
+		});
+		const title = () =>
+			document.querySelector<HTMLElement>(
+				'[data-key="address"] > .au-section-title.au-invalid'
+			)?.title;
+		await expect
+			.poll(title)
+			.toBe('Missing “zip” and “street”: the schema requires them');
+		expect(document.querySelector('.au-missing')?.textContent?.trim()).toBe(
+			'Missing “owner”: the schema requires it'
+		);
+	});
+
 	it('without a schema, nothing is checked', async () => {
 		await render(Preview, { value: [{ id: 'x' }] });
 		await new Promise((r) => setTimeout(r, 200));

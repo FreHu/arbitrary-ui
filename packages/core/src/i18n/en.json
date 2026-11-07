@@ -296,6 +296,8 @@
 	"schemaError.minLength": "The schema expects at least {count, plural,\n  one {# character}\n  other {# characters}}",
 	"schemaError.minProperties": "The schema expects at least {count, plural,\n  one {# field}\n  other {# fields}}",
 	"schemaError.minimum": "The schema expects at least {limit, number}",
+	"schemaError.missingColumn": "{column} is missing from {count, plural,\n  one {# row}\n  other {# rows}}: the schema requires it",
+	"schemaError.missingFields": "Missing {fields}: the schema requires {count, plural,\n  one {it}\n  other {them}}",
 	"schemaError.multipleOf": "The schema expects a multiple of {step, number}",
 	"schemaError.noField": "The schema has no field by this name here",
 	"schemaError.not": "The schema rules this value out",
