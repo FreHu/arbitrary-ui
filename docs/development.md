@@ -37,6 +37,15 @@ Every `name.json` or `name.yaml` in a category folder of `packages/examples/src/
 - **Arbitrary UI files** shows this repo's own files (`package.json`, its lock file, the hints schema, the UI's translations), read from where they live (`packages/examples/src/index.ts`), so they can't go stale. Data from elsewhere isn't checked in: generate an example of its shape instead.
 - `scripts/speak-lyrics.ts` writes the **Spoken lyrics** example with Windows' speech engine. Windows only; run it again only to change the words.
 
+## Deploying
+
+A push to `main` is a release: Cloudflare Pages builds the site from that commit and serves it at https://arbitrary-ui.pages.dev/.
+
+- Pages runs the build command set in its project settings (`npm run build`) and serves `apps/web/build`, which it reads from `wrangler.jsonc` at the repo's root.
+- Nothing on that path runs `npm run check`, `npm run lint` or `npm test`: run them before pushing.
+- Nothing uploads a build from this machine. A local build would carry whatever sits in the examples folder, gitignored or not.
+- To roll back, promote an earlier deployment in the Pages project's Deployments list, then fix forward on `main`.
+
 ## Exported pages
 
 The renderer an exported page carries is built by `npm run build:export` into `apps/web/static/export/` (gitignored). `npm run dev` and `npm run build` run it first; `npm run dev:export` rebuilds it on change.
