@@ -644,6 +644,69 @@ function shipmentPage() {
 	};
 }
 
+/**
+ * A marketplace's sellers, rated out of 5. Ratings run high, as they do on every marketplace,
+ * so by their own spread the worst-rated shop would look terrible; the schema's 1 to 5 says otherwise.
+ */
+function sellerRatings() {
+	const r = random(61);
+	const shops = [
+		'Kávovar.cz',
+		'Bike Point Brno',
+		'Zahrada Online',
+		'Hračky Ostrava',
+		'Pet Shop Praha',
+		'Outdoor Sever',
+		'Knihy Dobrovský',
+		'Elektro Plus',
+		'Bylinky a čaje',
+		'Fotolab',
+		'Sport Kutná Hora',
+		'Domácí potřeby'
+	];
+	return shops.map((shop) => ({
+		shop,
+		rating: round(r.between(3.6, 4.95), 1),
+		reviews: Math.round(20 + r.small() * 4000),
+		onTime: round(r.between(78, 99.5), 1),
+		dispatch: `PT${r.pick([4, 12, 18, 24, 24, 48, 72])}H`
+	}));
+}
+
+const SELLER_RATINGS_SCHEMA = {
+	$schema: 'https://json-schema.org/draft/2020-12/schema',
+	title: 'Seller ratings',
+	type: 'array',
+	items: {
+		type: 'object',
+		properties: {
+			shop: { type: 'string', title: 'Shop' },
+			rating: {
+				type: 'number',
+				title: 'Rating',
+				description: 'Average of the customers’ stars, 1 to 5',
+				minimum: 1,
+				maximum: 5,
+				multipleOf: 0.1
+			},
+			reviews: { type: 'integer', title: 'Reviews', minimum: 0 },
+			onTime: {
+				type: 'number',
+				title: 'Shipped on time (%)',
+				minimum: 0,
+				maximum: 100,
+				multipleOf: 0.1
+			},
+			dispatch: {
+				type: 'string',
+				format: 'duration',
+				title: 'Usual dispatch',
+				description: 'From the order to the parcel leaving the shop'
+			}
+		}
+	}
+};
+
 const SHIPPING_API_SCHEMA = {
 	$id: 'shipping-api.schema.json',
 	title: 'Shipping API definitions',
@@ -2702,6 +2765,13 @@ const examples: Example[] = [
 			$ref: 'shipping-api.schema.json#/components/schemas/ShipmentPage'
 		},
 		schemaFiles: { 'shipping-api.schema.json': SHIPPING_API_SCHEMA }
+	},
+	// Ratings out of 5 that all run high: the schema's minimum and maximum set where the shading runs.
+	{
+		file: '01-tables/61-seller-ratings-with-schema',
+		data: sellerRatings(),
+		schema: SELLER_RATINGS_SCHEMA,
+		hints: { rating: { scale: 'shade' }, onTime: { scale: 'bar' } }
 	},
 	// A spreadsheet export read natively: types per column, packed tags as chips, JSON cells opened.
 	{

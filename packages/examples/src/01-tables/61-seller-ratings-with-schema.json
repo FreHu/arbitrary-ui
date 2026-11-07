@@ -1,0 +1,86 @@
+[
+	{
+		"shop": "Kávovar.cz",
+		"rating": 4,
+		"reviews": 2654,
+		"onTime": 90.6,
+		"dispatch": "PT48H"
+	},
+	{
+		"shop": "Bike Point Brno",
+		"rating": 3.7,
+		"reviews": 236,
+		"onTime": 91.7,
+		"dispatch": "PT12H"
+	},
+	{
+		"shop": "Zahrada Online",
+		"rating": 4.3,
+		"reviews": 50,
+		"onTime": 88.2,
+		"dispatch": "PT12H"
+	},
+	{
+		"shop": "Hračky Ostrava",
+		"rating": 3.9,
+		"reviews": 3600,
+		"onTime": 98.1,
+		"dispatch": "PT72H"
+	},
+	{
+		"shop": "Pet Shop Praha",
+		"rating": 3.7,
+		"reviews": 248,
+		"onTime": 90.8,
+		"dispatch": "PT24H"
+	},
+	{
+		"shop": "Outdoor Sever",
+		"rating": 4.5,
+		"reviews": 3077,
+		"onTime": 84.1,
+		"dispatch": "PT18H"
+	},
+	{
+		"shop": "Knihy Dobrovský",
+		"rating": 3.8,
+		"reviews": 206,
+		"onTime": 89.7,
+		"dispatch": "PT12H"
+	},
+	{
+		"shop": "Elektro Plus",
+		"rating": 4.8,
+		"reviews": 2514,
+		"onTime": 82,
+		"dispatch": "PT12H"
+	},
+	{
+		"shop": "Bylinky a čaje",
+		"rating": 3.8,
+		"reviews": 558,
+		"onTime": 83,
+		"dispatch": "PT48H"
+	},
+	{
+		"shop": "Fotolab",
+		"rating": 4.8,
+		"reviews": 415,
+		"onTime": 94.8,
+		"dispatch": "PT12H"
+	},
+	{
+		"shop": "Sport Kutná Hora",
+		"rating": 4.8,
+		"reviews": 518,
+		"onTime": 93.7,
+		"dispatch": "PT24H"
+	},
+	{
+		"shop": "Domácí potřeby",
+		"rating": 4.8,
+		"reviews": 68,
+		"onTime": 84.7,
+		"dispatch": "PT24H"
+	}
+]
