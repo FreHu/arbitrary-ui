@@ -15,7 +15,7 @@ Paste or open any JSON, JSONC or YAML and get a readable page: tables, formatted
 ```sh
 npm run dev                        # http://localhost:5317 (scripts/lib/app.ts expects this port)
 npm test                           # every project: pure TS specs in node, rendering specs in headless Chromium
-npx vitest run --project core      # one project: core, core-browser, viewer, viewer-browser, examples, web, web-browser, vscode, chrome
+npx vitest run --project core      # one project: core, core-browser, viewer, viewer-browser, examples, web, web-browser, vscode, vscode-browser, chrome, chrome-browser
 npm run check                      # svelte-check over everything, then each package on its own tsconfig (as the editor reads it); run before every commit
 npm run lint                       # prettier, then ESLint with type-aware rules; both cached
 npm run format                     # prettier --write over everything, the examples included
@@ -42,7 +42,7 @@ text → infer/wire.ts parseResponse   (JSON, JSONC, guarded/chunked/NDJSON bodi
 
 npm workspaces. Dependencies run one way, enforced by lint: `core` ← `viewer` ← the apps; `examples` sits beside them (on `core`, and the viewer's specs on it). Packages are imported by name (`@arbitrary-ui/core/infer/wire`) and ship as TypeScript source: each `package.json` maps `./*` to `src/*`, so a specifier is the path under `src/` without `.ts` (`.svelte` and `.svelte.ts` keep theirs where the package says so).
 
-- `packages/core/`: reads a document, no components. Pure TypeScript apart from two runes modules (`i18n/language.svelte.ts`, `input/debounced.svelte.ts`). Unit-tested in node.
+- `packages/core/`: reads a document, no components. Pure TypeScript apart from two runes modules (`i18n/language.svelte.ts`, `input/debounced.svelte.ts`). Specs run in node; a `*.svelte.spec.ts` (the extension handoff) in Chromium, as `core-browser`.
   - `infer/`: detection, formatting (`values.ts`), tables (`table.ts`), graphs, dates, units.
   - `input/`: combining several opened files (`combine.ts`), sidecar naming (`sidecar.ts`), decoding bytes (`decode.ts`), debounced parsing, storage.
   - `i18n/`: the UI's words.
@@ -53,7 +53,10 @@ npm workspaces. Dependencies run one way, enforced by lint: `core` ← `viewer` 
 - `packages/examples/`: `NN-category/` folders. A file is one example; a folder inside a category is a multi-file example, loaded as if opened together. Numbered files are written by `scripts/generate-examples.ts`: edit the script, not the output. The **Arbitrary UI files** category (`09-arbitrary-ui-files`) has no folder: its examples (`package.json`, the lock file, the hints schema, the UI's translations) are read from where they live, in `index.ts`. Data from other projects or people isn't checked in, whatever its license: generate an example of its shape instead. The exception is a standard's own conformance data that a spec checks against (`packages/core/src/infer/unicode/`), kept with its license and a README saying where it came from.
 - `apps/web/`: the SvelteKit app. `src/routes/` the page, `src/web/` (alias `#web/*`) what only it uses: `workspace/` (opened folders and files, File System Access), `editor/` (Monaco wrapper: documents over ~1 MB, or with very long lines, switch to plaintext and drop per-bracket decorations; the JSON worker froze the page for seconds on them), `debug/` (the freeze recorder).
   - `src/export/`: the Export button's standalone page, a viewer host. `vite.export.config.ts` bundles it into `static/export/` (gitignored, built before dev and build); the page inlines it with the document. A renderer change shows in exports after `npm run build:export`.
-- `apps/chrome/`: Chromium extension: a side panel and a DevTools tab that capture a site's JSON responses and render them with the viewer.
+- `apps/chrome/`: Chromium extension: a side panel and a DevTools tab that capture a site's JSON responses and render them with the viewer. The DevTools tab reads DevTools' own network log (`DevtoolsPanel.svelte`). The side panel's path runs through plain scripts `manifest.json` loads, so no import leads to them:
+  - `public/hook.js`, in the page's own world, wraps `fetch` and XHR → `window.postMessage` (`PageMessage`) → `public/relay.js`, the content script, keeps the tab's captures → a port named `WATCH_PORT` (`RelayMessage`) → `src/SidePanel.svelte`. Bodies are read only while a panel watches; before that, `hook.js` posts what loaded as missed.
+  - `public/background.js`, the worker, answers `relay.js`'s `watched?` (`BackgroundMessage`) from `chrome.storage.session`, where the panel sets `watchKey(tab)`: a reload the panel asked for is read from its first response.
+  - `src/capture.ts` holds the types and the rules the plain scripts mirror (`KEEP`, `MAX_STORED`, `withCapture`, `withMissed`); `npm run check` holds the three scripts to its types and `capture.spec.ts` runs them on stand-in globals.
 - `scripts/`: Playwright probes and checks against the dev server and the built extension (contrast, scroll, sort timing, nested re-render, extension end to end), and the examples generator.
   - `lib/random-data.ts`: made-up data for examples. `random(seed)` is seeded, so regenerating doesn't churn the files, and leans the way real data does (`pick` favours the start of a list, `small` many small amounts); draw through its helpers (`int`, `between`, `chance`, `person`, `time`, `walk`…) rather than spelling out `r()` arithmetic. `text-formats.ts`: CSV, logfmt and log timestamps as their standards write them. `sound.ts`: notes, WAV and waveform peaks.
   - `speak-lyrics.ts`: the Spoken lyrics example (`06-audio/spoken-lyrics.json`), read aloud by Windows' speech engine with the words timed where it said them. Windows only; run it again only to change the words.

@@ -146,7 +146,7 @@ All of these live beside the data file (`orders.hints.json`, `orders.css`), so t
 
 A Chromium extension that shows the JSON a website loads, in the browser's side panel. Old admin pages that fetch their grids from an API become searchable, sortable tables.
 
-- Every JSON response the page loads while the panel is open is captured. The page still gets its responses unchanged.
+- Every JSON response the page loads while the panel is open is captured, up to 20 MB each; an XHR the page asked for as bytes (`blob`, `arraybuffer`) isn't. The page still gets its responses unchanged.
 - With the panel closed, pages pay almost nothing: the extension notes what loaded but doesn't read it. Open the panel later and it lists those responses; **Reload to capture** reads them from the page's first response.
 - The panel opens the newest response that holds a list, and follows new ones until you pick one.
 - An **Arbitrary UI** tab in DevTools does the same from DevTools' own network log. It also sees workers and frames, but only what loaded while DevTools was open.
