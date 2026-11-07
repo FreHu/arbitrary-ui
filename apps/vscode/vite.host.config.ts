@@ -23,8 +23,8 @@ const hintsSchema: Plugin = {
 	name: 'hints-schema',
 	async generateBundle() {
 		const { module } = await runnerImport<
-			typeof import('@arbitrary-ui/viewer/hints-schema')
-		>('@arbitrary-ui/viewer/hints-schema', {
+			typeof import('@arbitrary-ui/shipped/hints-schema')
+		>('@arbitrary-ui/shipped/hints-schema', {
 			configFile: false,
 			plugins: [
 				noStyles,

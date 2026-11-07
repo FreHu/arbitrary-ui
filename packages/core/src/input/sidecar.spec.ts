@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
 	catalogLanguage,
 	isDataFile,
@@ -6,12 +6,6 @@ import {
 	localSchemaPath,
 	sidecarNames
 } from './sidecar';
-import { install, uninstall } from '../plugins';
-import { musicCore } from '../infer/music';
-
-// Songs and lyrics among the files: music's file types.
-install(musicCore);
-afterAll(() => uninstall('music'));
 
 describe('files beside the data', () => {
 	it('are named after it', () => {
@@ -36,10 +30,9 @@ describe('files beside the data', () => {
 		expect(catalogLanguage('de.yaml')).toBeUndefined();
 		expect(isDataFile('pt-BR.ui.yaml')).toBe(false);
 	});
-	it('a sound file opens like data, its hints named after it', () => {
-		expect(isDataFile('intro.mp3')).toBe(true);
-		expect(isDataFile('take-2.WAV')).toBe(true);
-		expect(sidecarNames('intro.mp3').hints).toBe('intro.hints.json');
+	it('a sound file is no data file without a plugin that opens it', () => {
+		expect(isDataFile('intro.mp3')).toBe(false);
+		expect(isDataFile('intro.lrc')).toBe(false);
 	});
 	it('a schema sits beside the data, or where its own $schema points within the folder', () => {
 		expect(sidecarNames('orders.json').schema).toBe('orders.schema.json');

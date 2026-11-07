@@ -1,0 +1,3 @@
+/* Every host's stylesheet: the viewer's, and each shipped plugin's (its Tailwind classes, its rules). */
+@import '@arbitrary-ui/viewer/render/layout.css';
+@import '@arbitrary-ui/music/styles.css';

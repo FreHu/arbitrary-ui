@@ -1,13 +1,5 @@
-import { afterAll, describe, expect, it } from 'vitest';
-import { audioOf } from '../infer/audio';
-import { parseResponse } from '../infer/wire';
-import { decodeBytes, readAs, readFile, readFiles, sampleLine } from './decode';
-import { install, uninstall } from '../plugins';
-import { musicCore } from '../infer/music';
-
-// Songs and lyrics among the files: music's file types.
-install(musicCore);
-afterAll(() => uninstall('music'));
+import { describe, expect, it } from 'vitest';
+import { decodeBytes, readAs, readFiles, sampleLine } from './decode';
 
 /** Text as a single-byte encoding writes it, from that encoding's own decoding table. */
 function encode(text: string, encoding: string): Uint8Array {
@@ -60,28 +52,6 @@ describe('sampleLine', () => {
 	it('is the line with the most beyond ASCII, cut short', () => {
 		expect(sampleLine(CSV, 12)).toBe('2026-09-01;Ž…');
 		expect(sampleLine('a;b\n1;2')).toBeUndefined();
-	});
-});
-
-describe('readFile', () => {
-	it('reads a sound file as a document naming it, with its tags: the sound is read back from the file', async () => {
-		// An MP3 with an ID3v2.3 tag holding its title.
-		const title = [...'Intro'].map((c) => c.charCodeAt(0));
-		const frame = [0x54, 0x49, 0x54, 0x32, 0, 0, 0, 6, 0, 0, 0, ...title];
-		const bytes = new Uint8Array([
-			...[0x49, 0x44, 0x33, 3, 0, 0, 0, 0, 0, frame.length],
-			...frame
-		]);
-		const file = new File([bytes], 'intro.mp3');
-		const read = await readFile(file);
-		const doc = parseResponse(read.decoded.text).value as Record<
-			string,
-			string
-		>;
-		expect(doc).toEqual({ sound: 'intro.mp3', title: 'Intro' });
-		expect(audioOf(doc.sound)).toMatchObject({ local: true, format: 'MP3' });
-		expect(read.file).toBe(file);
-		expect(read.bytes).toHaveLength(0);
 	});
 });
 

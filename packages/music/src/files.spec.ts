@@ -1,0 +1,73 @@
+import { afterAll, describe, expect, it } from 'vitest';
+import { parseJson } from '@arbitrary-ui/core/infer/json';
+import { parseResponse } from '@arbitrary-ui/core/infer/wire';
+import { install, uninstall } from '@arbitrary-ui/core/plugins';
+import { combineFiles } from '@arbitrary-ui/core/input/combine';
+import { readFile } from '@arbitrary-ui/core/input/decode';
+import { isDataFile, sidecarNames } from '@arbitrary-ui/core/input/sidecar';
+import { musicCore } from './core';
+import { audioOf } from './infer/audio';
+
+install(musicCore);
+afterAll(() => uninstall('music'));
+
+describe('sound and lyrics files', () => {
+	it('a sound file opens like data, its hints named after it', () => {
+		expect(isDataFile('intro.mp3')).toBe(true);
+		expect(isDataFile('take-2.WAV')).toBe(true);
+		expect(sidecarNames('intro.mp3').hints).toBe('intro.hints.json');
+	});
+	it('reads a sound file as a document naming it, with its tags: the sound is read back from the file', async () => {
+		// An MP3 with an ID3v2.3 tag holding its title.
+		const title = [...'Intro'].map((c) => c.charCodeAt(0));
+		const frame = [0x54, 0x49, 0x54, 0x32, 0, 0, 0, 6, 0, 0, 0, ...title];
+		const bytes = new Uint8Array([
+			...[0x49, 0x44, 0x33, 3, 0, 0, 0, 0, 0, frame.length],
+			...frame
+		]);
+		const file = new File([bytes], 'intro.mp3');
+		const read = await readFile(file);
+		const doc = parseResponse(read.decoded.text).value as Record<
+			string,
+			string
+		>;
+		expect(doc).toEqual({ sound: 'intro.mp3', title: 'Intro' });
+		expect(audioOf(doc.sound)).toMatchObject({ local: true, format: 'MP3' });
+		expect(read.file).toBe(file);
+		expect(read.bytes).toHaveLength(0);
+	});
+	it("a song's .lrc becomes its lyrics; alone, or with no song of its name, it stays itself", () => {
+		const lrc = { name: 'Intro.lrc', text: '[00:01.00]One\n[00:02.00]Two' };
+		const song = {
+			name: 'Intro.mp3',
+			text: '{ "sound": "Intro.mp3", "lyrics": "in the tags" }'
+		};
+		expect(parseJson(combineFiles([lrc, song]).text)).toEqual({
+			sound: 'Intro.mp3',
+			lyrics: lrc.text
+		});
+		expect(combineFiles([lrc]).text).toBe(lrc.text);
+		const other = { ...song, name: 'Outro.mp3' };
+		expect(
+			Object.keys(parseJson(combineFiles([lrc, other]).text) as object)
+		).toEqual(['Intro', 'Outro']);
+	});
+	it('songs become a playlist in the order their names give, each with its .lrc', () => {
+		const song = (name: string) => ({
+			name,
+			text: `{ "sound": ${JSON.stringify(name)} }`
+		});
+		const c = combineFiles([
+			song('10 Outro.flac'),
+			song('2 Middle.mp3'),
+			{ name: '2 Middle.lrc', text: '[00:01.00]One\n[00:02.00]Two' },
+			song('1 Intro.mp3')
+		]);
+		expect(parseJson(c.text)).toEqual([
+			{ sound: '1 Intro.mp3' },
+			{ sound: '2 Middle.mp3', lyrics: '[00:01.00]One\n[00:02.00]Two' },
+			{ sound: '10 Outro.flac' }
+		]);
+		expect(JSON.parse(c.hints!)).toEqual({ $: { view: 'playlist' } });
+	});
+});

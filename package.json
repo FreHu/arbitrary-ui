@@ -20,7 +20,7 @@
 		"dev:vscode": "npm run dev -w arbitrary-ui-vscode",
 		"try:extension": "npm run build:extension && node scripts/try-extension.ts",
 		"check": "npm run check -w @arbitrary-ui/web && npm run check:packages",
-		"check:packages": "svelte-check --tsconfig packages/viewer/tsconfig.json && svelte-check --tsconfig apps/chrome/tsconfig.json && svelte-check --tsconfig apps/vscode/tsconfig.json && tsc --noEmit -p packages/core/tsconfig.json && tsc --noEmit -p packages/examples/tsconfig.json && tsc --noEmit -p apps/web/src/service-worker/tsconfig.json",
+		"check:packages": "svelte-check --tsconfig packages/viewer/tsconfig.json && svelte-check --tsconfig packages/music/tsconfig.json && svelte-check --tsconfig packages/shipped/tsconfig.json && svelte-check --tsconfig apps/chrome/tsconfig.json && svelte-check --tsconfig apps/vscode/tsconfig.json && tsc --noEmit -p packages/core/tsconfig.json && tsc --noEmit -p packages/examples/tsconfig.json && tsc --noEmit -p apps/web/src/service-worker/tsconfig.json",
 		"check:watch": "npm run check:watch -w @arbitrary-ui/web",
 		"lint": "prettier --check --cache . && eslint --cache --cache-strategy content --cache-location node_modules/.cache/eslint/ .",
 		"format": "prettier --write --cache .",

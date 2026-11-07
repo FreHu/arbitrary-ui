@@ -39,7 +39,8 @@ describe('lint keeps dependencies running one way', () => {
 		return result.messages.some((m) => m.ruleId === 'no-restricted-imports');
 	};
 	const core = 'packages/core/src/infer/keys.ts';
-	const viewer = 'packages/viewer/src/render/audio.ts';
+	const viewer = 'packages/viewer/src/render/canvas.ts';
+	const music = 'packages/music/src/core.ts';
 
 	it.each([
 		[core, '@arbitrary-ui/viewer/themes/index'],
@@ -49,14 +50,20 @@ describe('lint keeps dependencies running one way', () => {
 		[core, '../../../../apps/web/src/csp'],
 		[viewer, '../../../examples/src/index'],
 		[viewer, 'arbitrary-ui-vscode/src/protocol'],
-		[viewer, '@arbitrary-ui/web/csp']
+		[viewer, '@arbitrary-ui/web/csp'],
+		[core, '@arbitrary-ui/music/core'],
+		[viewer, '@arbitrary-ui/music/core'],
+		[viewer, '@arbitrary-ui/shipped/plugins'],
+		[music, '@arbitrary-ui/shipped/plugins'],
+		[music, '@arbitrary-ui/web/csp']
 	])('%s may not import %s', async (file, specifier) => {
 		expect(await restricted(file, specifier)).toBe(true);
 	});
 
 	it.each([
 		[core, './values'],
-		[viewer, '@arbitrary-ui/core/infer/wire']
+		[viewer, '@arbitrary-ui/core/infer/wire'],
+		[music, '@arbitrary-ui/viewer/plugins']
 	])('%s may import %s', async (file, specifier) => {
 		expect(await restricted(file, specifier)).toBe(false);
 	});

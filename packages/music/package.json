@@ -1,0 +1,21 @@
+{
+	"name": "@arbitrary-ui/music",
+	"private": true,
+	"version": "0.0.1",
+	"type": "module",
+	"description": "A plugin: plays sounds, shows lyrics in time with them, draws piano rolls and waveforms, plays folders of songs as playlists. `./core` for a host without the viewer, `./viewer` for one with it.",
+	"exports": {
+		"./*.svelte": "./src/*.svelte",
+		"./*.svelte.ts": "./src/*.svelte.ts",
+		"./*.css": "./src/*.css",
+		"./*": "./src/*.ts"
+	},
+	"dependencies": {
+		"@arbitrary-ui/core": "*",
+		"@arbitrary-ui/viewer": "*",
+		"@iconify-json/lucide": "1.2.145"
+	},
+	"peerDependencies": {
+		"svelte": "^5.0.0"
+	}
+}

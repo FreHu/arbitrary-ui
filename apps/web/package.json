@@ -18,6 +18,7 @@
 	},
 	"dependencies": {
 		"@arbitrary-ui/core": "*",
+		"@arbitrary-ui/shipped": "*",
 		"@arbitrary-ui/examples": "*",
 		"@arbitrary-ui/viewer": "*"
 	},

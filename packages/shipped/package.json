@@ -1,0 +1,16 @@
+{
+	"name": "@arbitrary-ui/shipped",
+	"private": true,
+	"version": "0.0.1",
+	"type": "module",
+	"description": "The plugins this build ships, for every host: `./install` turns them on, `./layout.css` is the stylesheet with theirs, `./core` lists their core halves for a host without the viewer.",
+	"exports": {
+		"./*.css": "./src/*.css",
+		"./*": "./src/*.ts"
+	},
+	"dependencies": {
+		"@arbitrary-ui/core": "*",
+		"@arbitrary-ui/music": "*",
+		"@arbitrary-ui/viewer": "*"
+	}
+}

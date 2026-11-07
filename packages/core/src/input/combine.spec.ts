@@ -1,14 +1,8 @@
-import { afterAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { parseJson } from '../infer/json';
 import { columnKey, detectShape, joinNotes, shapeFor } from '../infer/shape';
 import { parseResponse } from '../infer/wire';
 import { combineFiles, fileKeys } from './combine';
-import { install, uninstall } from '../plugins';
-import { musicCore } from '../infer/music';
-
-// Songs and lyrics among the files: music's file types.
-install(musicCore);
-afterAll(() => uninstall('music'));
 
 describe('fileKeys', () => {
 	// The part of the name that differs; whole names when stripping would collide or empty one.
@@ -60,40 +54,6 @@ describe('combineFiles', () => {
 			skipped: [],
 			sources: [{ index: 0 }]
 		});
-	});
-	it("a song's .lrc becomes its lyrics; alone, or with no song of its name, it stays itself", () => {
-		const lrc = { name: 'Intro.lrc', text: '[00:01.00]One\n[00:02.00]Two' };
-		const song = {
-			name: 'Intro.mp3',
-			text: '{ "sound": "Intro.mp3", "lyrics": "in the tags" }'
-		};
-		expect(parseJson(combineFiles([lrc, song]).text)).toEqual({
-			sound: 'Intro.mp3',
-			lyrics: lrc.text
-		});
-		expect(combineFiles([lrc]).text).toBe(lrc.text);
-		const other = { ...song, name: 'Outro.mp3' };
-		expect(
-			Object.keys(parseJson(combineFiles([lrc, other]).text) as object)
-		).toEqual(['Intro', 'Outro']);
-	});
-	it('songs become a playlist in the order their names give, each with its .lrc', () => {
-		const song = (name: string) => ({
-			name,
-			text: `{ "sound": ${JSON.stringify(name)} }`
-		});
-		const c = combineFiles([
-			song('10 Outro.flac'),
-			song('2 Middle.mp3'),
-			{ name: '2 Middle.lrc', text: '[00:01.00]One\n[00:02.00]Two' },
-			song('1 Intro.mp3')
-		]);
-		expect(parseJson(c.text)).toEqual([
-			{ sound: '1 Intro.mp3' },
-			{ sound: '2 Middle.mp3', lyrics: '[00:01.00]One\n[00:02.00]Two' },
-			{ sound: '10 Outro.flac' }
-		]);
-		expect(JSON.parse(c.hints!)).toEqual({ $: { view: 'playlist' } });
 	});
 	it('several files become one document keyed by name, with a pivot hint', () => {
 		const c = combineFiles([prod, test]);

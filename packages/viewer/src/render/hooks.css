@@ -172,9 +172,6 @@
 	.au-aside {
 		@apply flex min-w-0 flex-col gap-1 @5xl:sticky @5xl:top-2;
 	}
-	.au-aside .au-lyrics {
-		@apply @5xl:max-h-[calc(100vh-6rem)];
-	}
 	/* Code takes the whole row, label above: it's read as a block. */
 	.au-field-block {
 		@apply @3xl:block;

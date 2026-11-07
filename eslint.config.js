@@ -85,7 +85,8 @@ export default defineConfig(
 		rules: { '@typescript-eslint/no-useless-default-assignment': 'error' }
 	},
 	{
-		// Dependencies run one way: core <- viewer <- apps. A package never reaches up or sideways.
+		// Dependencies run one way: core <- viewer <- plugins (music) <- shipped <- apps. A package never
+		// reaches up or sideways.
 		files: ['packages/core/src/**'],
 		rules: {
 			'no-restricted-imports': [
@@ -96,6 +97,12 @@ export default defineConfig(
 							group: [
 								'@arbitrary-ui/viewer',
 								'@arbitrary-ui/viewer/*',
+								'@arbitrary-ui/music',
+								'@arbitrary-ui/music/*',
+								'@arbitrary-ui/shipped',
+								'@arbitrary-ui/shipped/*',
+								'**/music/src/**',
+								'**/shipped/src/**',
 								'@arbitrary-ui/examples',
 								'@arbitrary-ui/examples/*',
 								'@arbitrary-ui/web',
@@ -114,7 +121,7 @@ export default defineConfig(
 		}
 	},
 	{
-		// The viewer's own code needs the core only; examples are its specs' fixtures.
+		// The viewer's own code needs the core only; examples are its specs' fixtures. It names no plugin.
 		files: ['packages/viewer/src/**'],
 		ignores: ['**/*.spec.ts'],
 		rules: {
@@ -124,6 +131,12 @@ export default defineConfig(
 					patterns: [
 						{
 							group: [
+								'@arbitrary-ui/music',
+								'@arbitrary-ui/music/*',
+								'@arbitrary-ui/shipped',
+								'@arbitrary-ui/shipped/*',
+								'**/music/src/**',
+								'**/shipped/src/**',
 								'@arbitrary-ui/examples',
 								'@arbitrary-ui/examples/*',
 								'@arbitrary-ui/web',
@@ -134,6 +147,35 @@ export default defineConfig(
 								'**/apps/**'
 							],
 							message: 'viewer depends on core alone (examples only in specs).'
+						}
+					]
+				}
+			]
+		}
+	},
+	{
+		// A plugin builds on core and the viewer, not on the build that ships it nor on the apps.
+		files: ['packages/music/src/**'],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					patterns: [
+						{
+							group: [
+								'@arbitrary-ui/shipped',
+								'@arbitrary-ui/shipped/*',
+								'@arbitrary-ui/examples',
+								'@arbitrary-ui/examples/*',
+								'@arbitrary-ui/web',
+								'@arbitrary-ui/chrome',
+								'arbitrary-ui-vscode',
+								'arbitrary-ui-vscode/*',
+								'**/shipped/src/**',
+								'**/examples/src/**',
+								'**/apps/**'
+							],
+							message: 'a plugin depends on core and the viewer alone.'
 						}
 					]
 				}

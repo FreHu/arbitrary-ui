@@ -9,7 +9,7 @@ import { sourceAt } from './sources';
 import { sidecarHints } from './sidecars';
 import { builtInThemes } from '@arbitrary-ui/viewer/themes/index';
 import './webview.css';
-import '@arbitrary-ui/viewer/install-shipped';
+import '@arbitrary-ui/shipped/install';
 
 declare function acquireVsCodeApi(): {
 	postMessage(message: ToHost): void;

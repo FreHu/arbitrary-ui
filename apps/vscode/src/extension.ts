@@ -12,7 +12,7 @@ import {
 	sidecarNames
 } from '@arbitrary-ui/core/input/sidecar';
 import { install } from '@arbitrary-ui/core/plugins';
-import { shippedCore } from '@arbitrary-ui/viewer/shipped-core';
+import { shippedCore } from '@arbitrary-ui/shipped/core';
 import * as vscode from 'vscode';
 
 // Which files are data, and their names' stems: the plugins' file types count.

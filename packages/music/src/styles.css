@@ -1,0 +1,8 @@
+/* Music's classes for Tailwind, and its own rules. Imported by @arbitrary-ui/shipped/layout.css. */
+@source './';
+
+@layer components {
+	.au-aside .au-lyrics {
+		@apply @5xl:max-h-[calc(100vh-6rem)];
+	}
+}

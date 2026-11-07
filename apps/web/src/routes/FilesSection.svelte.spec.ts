@@ -6,7 +6,7 @@ import { Workspace } from '#web/workspace/workspace.svelte.ts';
 import FilesSection from './FilesSection.svelte';
 import '@arbitrary-ui/viewer/render/layout.css';
 // The plugins the app ships: songs and lyrics among the files.
-import '@arbitrary-ui/viewer/install-shipped';
+import '@arbitrary-ui/shipped/install';
 
 async function file(dir: FileSystemDirectoryHandle, name: string) {
 	const h = await dir.getFileHandle(name, { create: true });

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import '@arbitrary-ui/viewer/render/layout.css';
+	import '@arbitrary-ui/shipped/layout.css';
 	import favicon from '../assets/favicon.svg';
 	import type { LayoutProps } from './$types';
 
