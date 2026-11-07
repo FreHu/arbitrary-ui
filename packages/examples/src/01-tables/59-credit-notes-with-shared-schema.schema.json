@@ -1,0 +1,26 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "Credit note export",
+	"type": "array",
+	"items": {
+		"type": "object",
+		"properties": {
+			"cn_no": { "type": "string", "title": "Credit note" },
+			"inv_no": {
+				"type": "string",
+				"title": "Invoice",
+				"description": "The invoice it corrects"
+			},
+			"iss": { "$ref": "common.schema.json#/$defs/date", "title": "Issued" },
+			"st": { "$ref": "common.schema.json#/$defs/documentStatus" },
+			"buy": { "$ref": "common.schema.json#/$defs/party", "title": "Customer" },
+			"refund": {
+				"$ref": "common.schema.json#/$defs/amount",
+				"title": "Refund",
+				"description": "Negative: what goes back to the customer"
+			},
+			"ccy": { "$ref": "common.schema.json#/$defs/currency" },
+			"rsn": { "type": "string", "title": "Reason" }
+		}
+	}
+}

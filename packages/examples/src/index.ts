@@ -1,4 +1,5 @@
 import { SOURCE } from '@arbitrary-ui/core/i18n/index';
+import { schemaFiles } from '@arbitrary-ui/core/infer/schema';
 import { combineFiles } from '@arbitrary-ui/core/input/combine';
 import {
 	byOrder,
@@ -15,14 +16,17 @@ export interface LoadedExample {
 	css: string;
 	labels: Record<string, string>;
 	schema: string;
+	/** The files its schema's `$ref`s reach, by name (schemaFiles). */
+	schemaFiles: Record<string, string>;
 }
 
 /**
  * Each folder next to this file is a category (see examplesFrom); every `name.json`, `.yaml`, `.csv` or `.tsv` in it is an
  * example, each in its own lazily loaded chunk. `name.hints.json` and `name.css` beside it load
  * into the Hints and CSS tabs, `name.cs.labels.json` words it in Czech, `name.schema.json` describes
- * it. A folder of `.json` files
- * inside a category is one example: they load as if opened together, e.g. side by side.
+ * it, and the category's other `*.schema.json` files (not examples themselves) are what its `$ref`s
+ * may point to. A folder of `.json` files inside a category is one example: they load as if
+ * opened together, e.g. side by side.
  * A leading `NN-` orders categories and examples, and is left out of the displayed names.
  * `scripts/generate-examples.ts` writes the numbered ones; the rest are checked in as they are.
  */
@@ -52,7 +56,7 @@ const labelFiles = import.meta.glob<string>('./*/*.labels.json', {
 	query: '?raw',
 	import: 'default'
 });
-const schemaFiles = import.meta.glob<string>('./*/*.schema.json', {
+const schemaGlob = import.meta.glob<string>('./*/*.schema.json', {
 	query: '?raw',
 	import: 'default'
 });
@@ -89,7 +93,7 @@ const own: Example[] = [
 		hints: hintFiles,
 		css: cssFiles,
 		labels: labelFiles,
-		schemas: schemaFiles,
+		schemas: schemaGlob,
 		folders: folderFiles
 	}),
 	// This app's UI in the languages it ships, from its catalogs so it can't go stale: a
@@ -170,7 +174,8 @@ export async function loadExample(e: Example): Promise<LoadedExample> {
 			hints: c.hints ?? '',
 			css: '',
 			labels: {},
-			schema: ''
+			schema: '',
+			schemaFiles: {}
 		};
 	}
 	const [text, hints, css, schema, labels] = await Promise.all([
@@ -184,5 +189,16 @@ export async function loadExample(e: Example): Promise<LoadedExample> {
 			)
 		)
 	]);
-	return { text, hints, css, schema, labels: Object.fromEntries(labels) };
+	// Only what the schema refers to loads, each file in its own chunk.
+	const reached = await schemaFiles(schema, async (p) =>
+		e.schemaFiles?.[p]?.()
+	);
+	return {
+		text,
+		hints,
+		css,
+		schema,
+		schemaFiles: reached,
+		labels: Object.fromEntries(labels)
+	};
 }

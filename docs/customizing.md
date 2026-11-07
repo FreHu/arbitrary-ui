@@ -111,7 +111,7 @@ A JSON Schema for the data is read as hints, under the Hints tab's own (which wi
 - `format` (`date-time`, `date`, `email`, `uri`) settles how values show.
 - A short `enum` of words shows as chips. Named values show their names (`oneOf: [{ "const": "P", "title": "Paid" }]`, or `enum` with `x-enumNames`).
 - A table's columns follow the order of its `properties`.
-- `$ref`, `allOf`, and nullable `anyOf` are followed. A `$ref` can point into another file by its path from the schema's folder (`"defs/money.json#/$defs/amount"`), as generated and OpenAPI schemas split theirs, when the data is in an opened folder; a file outside that folder, or a URL, is left out.
+- `$ref`, `allOf`, and nullable `anyOf` are followed. A `$ref` can point into another file by its path from the schema's folder (`"defs/money.json#/$defs/amount"`), as generated and OpenAPI schemas split theirs, when the data is in an opened folder; a file outside that folder, or a URL, is left out. The **Invoices with shared schema** and **Credit notes with shared schema** examples share one file of types; **API response with components** points into an OpenAPI-style definitions file.
 
 The schema comes from `orders.schema.json` beside `orders.json`, opened or dropped with it, or from the data's own `"$schema"` when that's a path within an opened folder. A `$schema` URL isn't fetched. The **Orders with schema** example shows a terse export made readable this way.
 

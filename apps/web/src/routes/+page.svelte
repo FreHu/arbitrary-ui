@@ -204,7 +204,7 @@
 		css = l.css;
 		labelsTexts = l.labels;
 		schemaText = l.schema;
-		schemaRefFiles = {};
+		schemaRefFiles = l.schemaFiles;
 	}
 
 	/** Opened by the browser extension to show a response it captured: that wins over the rest. */

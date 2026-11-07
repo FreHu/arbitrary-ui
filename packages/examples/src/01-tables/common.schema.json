@@ -1,0 +1,51 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "common.schema.json",
+	"title": "Shared accounting types",
+	"$defs": {
+		"date": { "type": "string", "format": "date" },
+		"amount": {
+			"type": "number",
+			"description": "In the document currency, rounded to cents"
+		},
+		"currency": {
+			"type": "string",
+			"enum": ["EUR", "CZK"],
+			"title": "Currency"
+		},
+		"documentStatus": {
+			"title": "Status",
+			"description": "Where the document is in its life",
+			"oneOf": [
+				{ "const": "D", "title": "Draft" },
+				{ "const": "S", "title": "Sent" },
+				{ "const": "P", "title": "Paid" },
+				{ "const": "O", "title": "Overdue" }
+			]
+		},
+		"party": {
+			"type": "object",
+			"properties": {
+				"nm": { "type": "string", "title": "Name" },
+				"vat": {
+					"type": "string",
+					"title": "VAT ID",
+					"description": "Country prefix and number, as on the VIES register"
+				},
+				"addr": { "$ref": "#/$defs/address" }
+			}
+		},
+		"address": {
+			"type": "object",
+			"title": "Address",
+			"properties": {
+				"cty": { "type": "string", "title": "City" },
+				"ctry": {
+					"type": "string",
+					"title": "Country",
+					"description": "ISO 3166-1 alpha-2 code"
+				}
+			}
+		}
+	}
+}

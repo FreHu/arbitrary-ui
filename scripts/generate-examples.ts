@@ -20,7 +20,8 @@ import {
 	logTimes,
 	MINUTE,
 	random,
-	round
+	round,
+	type Random
 } from './lib/random-data.ts';
 import {
 	clfTime,
@@ -41,6 +42,8 @@ interface Example {
 	css?: string;
 	/** A JSON Schema written beside the data as `name.schema.json`. */
 	schema?: unknown;
+	/** Schema files its `$ref`s point to, written beside it by name; examples may share one. */
+	schemaFiles?: Record<string, unknown>;
 	/** Data in another format, written as is with its extension: `name.csv`, `name.log`. */
 	raw?: { ext: string; text: string };
 	/** A folder of files by name, loaded together as one comparison. */
@@ -450,6 +453,258 @@ const LEGACY_ORDERS_SCHEMA = {
 					type: 'string',
 					title: 'Last changed by',
 					description: 'A user name, or "batch" for the nightly import'
+				}
+			}
+		}
+	}
+};
+
+/**
+ * An accounting system's definitions, shared by its exports' schemas as `common.schema.json`:
+ * generated schemas split this way, each type once, referred to from every document that uses it.
+ */
+const ACCOUNTING_COMMON_SCHEMA = {
+	$schema: 'https://json-schema.org/draft/2020-12/schema',
+	$id: 'common.schema.json',
+	title: 'Shared accounting types',
+	$defs: {
+		date: { type: 'string', format: 'date' },
+		amount: {
+			type: 'number',
+			description: 'In the document currency, rounded to cents'
+		},
+		currency: { type: 'string', enum: ['EUR', 'CZK'], title: 'Currency' },
+		documentStatus: {
+			title: 'Status',
+			description: 'Where the document is in its life',
+			oneOf: [
+				{ const: 'D', title: 'Draft' },
+				{ const: 'S', title: 'Sent' },
+				{ const: 'P', title: 'Paid' },
+				{ const: 'O', title: 'Overdue' }
+			]
+		},
+		party: {
+			type: 'object',
+			properties: {
+				nm: { type: 'string', title: 'Name' },
+				vat: {
+					type: 'string',
+					title: 'VAT ID',
+					description: 'Country prefix and number, as on the VIES register'
+				},
+				addr: { $ref: '#/$defs/address' }
+			}
+		},
+		address: {
+			type: 'object',
+			title: 'Address',
+			properties: {
+				cty: { type: 'string', title: 'City' },
+				ctry: {
+					type: 'string',
+					title: 'Country',
+					description: 'ISO 3166-1 alpha-2 code'
+				}
+			}
+		}
+	}
+};
+
+const COMMON = 'common.schema.json#/$defs';
+
+/** A customer as the accounting export writes one: terse keys, an address nested in it. */
+function accountingParty(r: Random) {
+	const p = r.person();
+	const ctry = r.pick(['CZ', 'CZ', 'SK', 'AT', 'DE']);
+	return {
+		nm: `${p.last} ${r.pick(['s.r.o.', 'a.s.', 'GmbH', 'Trading'])}`,
+		vat: `${ctry}${r.int(10000000, 99999999)}`,
+		addr: { cty: r.pick(CITIES), ctry }
+	};
+}
+
+/** Issued invoices from an accounting system, readable through a schema that shares its types. */
+function invoices() {
+	const r = random(58);
+	const start = Date.UTC(2026, 1, 1);
+	const day = (t: number) => new Date(t).toISOString().slice(0, 10);
+	return Array.from({ length: 60 }, (_, i) => {
+		const issued = r.time(start, 90 * DAY, DAY);
+		const net = cents(80 + r.small() * 6000);
+		const vat = cents(net * 0.21);
+		return {
+			inv_no: `FV-2026-${String(412 + i).padStart(4, '0')}`,
+			iss: day(issued),
+			due: day(issued + 14 * DAY),
+			st: r.pick(['P', 'P', 'S', 'O', 'D']),
+			buy: accountingParty(r),
+			net_total: net,
+			vat,
+			total: cents(net + vat),
+			ccy: r.pick(['EUR', 'CZK'])
+		};
+	});
+}
+
+const INVOICES_SCHEMA = {
+	$schema: 'https://json-schema.org/draft/2020-12/schema',
+	title: 'Invoice export',
+	type: 'array',
+	items: {
+		type: 'object',
+		properties: {
+			inv_no: { type: 'string', title: 'Invoice' },
+			iss: { $ref: `${COMMON}/date`, title: 'Issued' },
+			due: { $ref: `${COMMON}/date`, title: 'Due' },
+			st: { $ref: `${COMMON}/documentStatus` },
+			buy: { $ref: `${COMMON}/party`, title: 'Customer' },
+			net_total: { $ref: `${COMMON}/amount`, title: 'Net' },
+			vat: { $ref: `${COMMON}/amount`, title: 'VAT' },
+			total: {
+				$ref: `${COMMON}/amount`,
+				title: 'Total',
+				description: 'Net plus VAT'
+			},
+			ccy: { $ref: `${COMMON}/currency` }
+		}
+	}
+};
+
+/** Credit notes from the same system: other fields, the same shared types. */
+function creditNotes() {
+	const r = random(59);
+	const start = Date.UTC(2026, 2, 1);
+	return Array.from({ length: 18 }, (_, i) => ({
+		cn_no: `DN-2026-${String(31 + i).padStart(4, '0')}`,
+		inv_no: `FV-2026-${String(r.int(412, 471)).padStart(4, '0')}`,
+		iss: new Date(r.time(start, 60 * DAY, DAY)).toISOString().slice(0, 10),
+		st: r.pick(['P', 'S', 'D']),
+		buy: accountingParty(r),
+		refund: -cents(10 + r.small() * 900),
+		ccy: r.pick(['EUR', 'CZK']),
+		rsn: r.pick([
+			'Returned goods',
+			'Price corrected',
+			'Damaged in transit',
+			'Duplicate invoice'
+		])
+	}));
+}
+
+const CREDIT_NOTES_SCHEMA = {
+	$schema: 'https://json-schema.org/draft/2020-12/schema',
+	title: 'Credit note export',
+	type: 'array',
+	items: {
+		type: 'object',
+		properties: {
+			cn_no: { type: 'string', title: 'Credit note' },
+			inv_no: {
+				type: 'string',
+				title: 'Invoice',
+				description: 'The invoice it corrects'
+			},
+			iss: { $ref: `${COMMON}/date`, title: 'Issued' },
+			st: { $ref: `${COMMON}/documentStatus` },
+			buy: { $ref: `${COMMON}/party`, title: 'Customer' },
+			refund: {
+				$ref: `${COMMON}/amount`,
+				title: 'Refund',
+				description: 'Negative: what goes back to the customer'
+			},
+			ccy: { $ref: `${COMMON}/currency` },
+			rsn: { type: 'string', title: 'Reason' }
+		}
+	}
+};
+
+/**
+ * A page of a shipping API's response. Its schema is one line pointing into the API's own
+ * definitions, kept as an OpenAPI document keeps them, under `components/schemas`.
+ */
+function shipmentPage() {
+	const r = random(60);
+	const start = Date.UTC(2026, 10, 2, 6);
+	const place = () => ({
+		cty: r.pick(CITIES),
+		zip: String(r.int(10000, 79999))
+	});
+	return {
+		data: Array.from({ length: 25 }, (_, i) => ({
+			id: `shp_${(0x5a10 + i * 37).toString(16)}`,
+			trk: `CZ${r.int(100000000, 999999999)}`,
+			state: r.pick(['in_transit', 'delivered', 'label_created', 'exception']),
+			from: place(),
+			to: place(),
+			kg: round(0.2 + r.small() * 24, 1),
+			eta: new Date(r.time(start, 6 * DAY, 30 * MINUTE)).toISOString()
+		})),
+		page: { n: 1, of: 9, total: 213 }
+	};
+}
+
+const SHIPPING_API_SCHEMA = {
+	$id: 'shipping-api.schema.json',
+	title: 'Shipping API definitions',
+	components: {
+		schemas: {
+			ShipmentPage: {
+				type: 'object',
+				properties: {
+					data: {
+						type: 'array',
+						title: 'Shipments',
+						items: { $ref: '#/components/schemas/Shipment' }
+					},
+					page: { $ref: '#/components/schemas/Page' }
+				}
+			},
+			Shipment: {
+				type: 'object',
+				properties: {
+					id: { type: 'string', title: 'Shipment' },
+					trk: {
+						type: 'string',
+						title: 'Tracking number',
+						description: 'The carrier’s, as printed on the label'
+					},
+					state: {
+						type: 'string',
+						title: 'State',
+						enum: ['label_created', 'in_transit', 'delivered', 'exception'],
+						'x-enumNames': [
+							'Label created',
+							'In transit',
+							'Delivered',
+							'Needs attention'
+						]
+					},
+					from: { $ref: '#/components/schemas/Place', title: 'From' },
+					to: { $ref: '#/components/schemas/Place', title: 'To' },
+					kg: { type: 'number', title: 'Weight (kg)' },
+					eta: {
+						type: 'string',
+						format: 'date-time',
+						title: 'Expected',
+						description: 'The carrier’s estimate; changes as the parcel moves'
+					}
+				}
+			},
+			Place: {
+				type: 'object',
+				properties: {
+					cty: { type: 'string', title: 'City' },
+					zip: { type: 'string', title: 'Postcode' }
+				}
+			},
+			Page: {
+				type: 'object',
+				title: 'Page',
+				properties: {
+					n: { type: 'integer', title: 'Page' },
+					of: { type: 'integer', title: 'Pages' },
+					total: { type: 'integer', title: 'Shipments in all' }
 				}
 			}
 		}
@@ -2426,6 +2681,28 @@ const examples: Example[] = [
 		data: legacyOrders(),
 		schema: LEGACY_ORDERS_SCHEMA
 	},
+	// Schemas split as generated ones are: two exports' schemas refer to one shared file of types.
+	{
+		file: '01-tables/58-invoices-with-shared-schema',
+		data: invoices(),
+		schema: INVOICES_SCHEMA,
+		schemaFiles: { 'common.schema.json': ACCOUNTING_COMMON_SCHEMA }
+	},
+	{
+		file: '01-tables/59-credit-notes-with-shared-schema',
+		data: creditNotes(),
+		schema: CREDIT_NOTES_SCHEMA,
+		schemaFiles: { 'common.schema.json': ACCOUNTING_COMMON_SCHEMA }
+	},
+	// An API response whose schema is one $ref into the API's definitions, kept OpenAPI's way.
+	{
+		file: '02-objects/60-api-response-with-components',
+		data: shipmentPage(),
+		schema: {
+			$ref: 'shipping-api.schema.json#/components/schemas/ShipmentPage'
+		},
+		schemaFiles: { 'shipping-api.schema.json': SHIPPING_API_SCHEMA }
+	},
 	// A spreadsheet export read natively: types per column, packed tags as chips, JSON cells opened.
 	{
 		file: '01-tables/42-csv-export',
@@ -2506,6 +2783,8 @@ for (const e of examples) {
 	if (e.hints) await write(`${base}.hints.json`, JSON.stringify(e.hints));
 	if (e.css) await write(`${base}.css`, e.css);
 	if (e.schema) await write(`${base}.schema.json`, JSON.stringify(e.schema));
+	for (const [name, s] of Object.entries(e.schemaFiles ?? {}))
+		await write(join(dirname(base), name), JSON.stringify(s));
 	console.log(`wrote ${e.file}`);
 }
 

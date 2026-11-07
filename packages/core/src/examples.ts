@@ -23,6 +23,8 @@ export interface Example {
 	labels?: Record<string, Loader>;
 	/** Its JSON Schema: `name.schema.json`. */
 	schema?: Loader;
+	/** The category's other schema files by name, for its schema's `$ref`s: `common.schema.json`. */
+	schemaFiles?: Record<string, Loader>;
 }
 
 const ORDER_PREFIX = /^(\d+)[-_ ]/;
@@ -81,6 +83,13 @@ export function examplesFrom(globs: {
 				hints: hints[`${base}.hints.json`],
 				css: css[`${base}.css`],
 				schema: schemas[`${base}.schema.json`],
+				schemaFiles: Object.fromEntries(
+					Object.entries(schemas).flatMap(([p, l]) =>
+						p.startsWith(`./${category}/`) && p !== `${base}.schema.json`
+							? [[p.split('/').at(-1)!, l]]
+							: []
+					)
+				),
 				labels: Object.fromEntries(
 					Object.entries(labels).flatMap(([p, l]) => {
 						const lang = labelsLanguage(

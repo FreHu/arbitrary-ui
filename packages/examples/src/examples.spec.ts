@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { schemaHintsOf } from '@arbitrary-ui/core/infer/schema';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { exampleGroups, examples, loadExample } from './index';
 
@@ -7,6 +8,32 @@ describe('examples', () => {
 		const orders = examples().find((e) => e.id === '01-orders')!;
 		expect(Object.keys(orders.labels ?? {})).toEqual(['cs']);
 		expect((await loadExample(orders)).labels.cs).toContain('"Stav"');
+	});
+
+	it('load the schema files their schema refers to, and only those', async () => {
+		const byId = (id: string) => examples().find((e) => e.id === id)!;
+		for (const id of [
+			'58-invoices-with-shared-schema',
+			'59-credit-notes-with-shared-schema'
+		]) {
+			const loaded = await loadExample(byId(id));
+			expect(Object.keys(loaded.schemaFiles)).toEqual(['common.schema.json']);
+			const hints = schemaHintsOf(loaded.schema, loaded.schemaFiles)!;
+			expect(hints['$[].st']?.values).toMatchObject({ P: 'Paid' });
+			expect(hints['$[].buy.addr.ctry']?.label).toBe('Country');
+		}
+		const api = await loadExample(byId('60-api-response-with-components'));
+		expect(Object.keys(api.schemaFiles)).toEqual(['shipping-api.schema.json']);
+		const hints = schemaHintsOf(api.schema, api.schemaFiles)!;
+		expect(hints['$.data[].trk']?.label).toBe('Tracking number');
+		expect(hints['$.data[].to.zip']?.label).toBe('Postcode');
+		expect(hints['$.page.total']?.label).toBe('Shipments in all');
+	});
+
+	it('leave shared schema files out of the list: they describe, they aren’t data', () => {
+		const ids = examples().map((e) => e.id);
+		expect(ids).not.toContain('common');
+		expect(ids).not.toContain('shipping-api');
 	});
 
 	it("gather the app's own files in one category", () => {
