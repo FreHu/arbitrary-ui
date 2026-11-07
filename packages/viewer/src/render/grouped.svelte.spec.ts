@@ -12,7 +12,7 @@ import deliveryHints from '@arbitrary-ui/examples/05-charts/40-spread-by-group.h
 import lineHints from '@arbitrary-ui/examples/05-charts/37-line-chart.hints.json?raw';
 import nested from '@arbitrary-ui/examples/01-tables/02-orders-with-nested-objects.json';
 import { columnKey } from '@arbitrary-ui/core/infer/shape';
-import { show, hintsOf } from './table-testing';
+import { show, hintsOf, pointer } from './table-testing';
 
 const groupedBy = () => page.getByRole('combobox', { name: 'Grouped by' });
 /** The groups: one row each, holding the grouped column. */
@@ -124,6 +124,19 @@ describe('grouped tables', () => {
 		await expect
 			.poll(() => tooltip('.au-line'))
 			.toMatch(/Organic search · [\d,]+ Paid ads · [\d,]+ Social · [\d,]+$/);
+	});
+
+	it('a tap on the line chart keeps its tooltip after the finger lifts, until a tap elsewhere', async () => {
+		await show(line, hintsOf(lineHints));
+		await expect
+			.poll(() => document.querySelector('figure.au-line [role=presentation]'))
+			.toBeTruthy();
+		const plot = document.querySelector('figure.au-line [role=presentation]')!;
+		pointer(plot, 'pointerdown', 'touch');
+		pointer(plot, 'pointerleave', 'touch');
+		await expect.poll(() => tooltip('.au-line')).toBeTruthy();
+		pointer(document.body, 'pointerdown', 'touch');
+		await expect.poll(() => tooltip('.au-line')).toBeFalsy();
 	});
 
 	it('a box plot per group of any number column, ranked by median; the median and quartiles on hover', async () => {

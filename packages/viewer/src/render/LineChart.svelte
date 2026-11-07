@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Stack } from '@arbitrary-ui/core/infer/bars';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { percentScale, seriesFill } from './chart.svelte';
+	import { PointerTip, percentScale, seriesFill } from './chart.svelte';
 	import ChartTip from './ChartTip.svelte';
 	import './palette.css';
 
@@ -33,21 +33,17 @@
 	/** Labels under the plot thin out so they don't run into each other. */
 	const every = $derived(Math.ceil(points.length / 8));
 
-	let plot = $state<HTMLDivElement>();
-	/** The period under the pointer, and where the pointer is in the figure. */
-	let active = $state<{ i: number; left: number; top: number }>();
-	function point(e: PointerEvent) {
-		if (!plot || !points.length) return;
-		const r = plot.getBoundingClientRect();
+	/** The period under the pointer, and where the pointer is in the plot. */
+	const tip = new PointerTip<number>();
+	const periodAt = (e: PointerEvent) => {
+		const r = tip.box!.getBoundingClientRect();
 		const i = Math.round(
 			((e.clientX - r.left) / r.width) * (points.length - 1)
 		);
-		active = {
-			i: Math.max(0, Math.min(points.length - 1, i)),
-			left: e.clientX - r.left,
-			top: e.clientY - r.top
-		};
-	}
+		return Math.max(0, Math.min(points.length - 1, i));
+	};
+	const on = (e: PointerEvent) => tip.on(periodAt(e));
+	const active = $derived(tip.active);
 </script>
 
 <figure
@@ -78,14 +74,12 @@
 	<div class="flex flex-col gap-1">
 		<div class="text-[10px] text-muted tabular-nums">{format(hi)}</div>
 		<div
-			bind:this={plot}
+			bind:this={tip.box}
 			class="relative h-48 border-b border-line-strong"
 			role="presentation"
-			onpointermove={point}
-			onpointerdown={point}
-			onpointerleave={(e) => {
-				if (e.pointerType !== 'touch') active = undefined;
-			}}
+			onpointermove={(e) => points.length && on(e).onpointermove(e)}
+			onpointerdown={(e) => points.length && on(e).onpointerdown(e)}
+			onpointerleave={(e) => points.length && on(e).onpointerleave(e)}
 		>
 			<svg
 				class="absolute inset-0 size-full overflow-visible"
@@ -116,16 +110,16 @@
 					/>
 				{/each}
 			</svg>
-			{#if active}
-				{@const p = points[active.i]}
+			{#if active !== undefined}
+				{@const p = points[active]}
 				<span
 					class="pointer-events-none absolute inset-y-0 w-px bg-neutral-400/60"
-					style:left="{x(active.i)}%"
+					style:left="{x(active)}%"
 				></span>
 				{#each p.values as v, j (j)}
 					<span
 						class="pointer-events-none absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-surface"
-						style:left="{x(active.i)}%"
+						style:left="{x(active)}%"
 						style:top="{y(v)}%"
 						style:background={colour(j)}
 					></span>
@@ -149,11 +143,11 @@
 		</div>
 	</div>
 
-	{#if active}
-		{@const p = points[active.i]}
+	{#if active !== undefined && tip.at}
+		{@const p = points[active]}
 		<ChartTip
-			left={active.left + 12}
-			top={active.top + 24}
+			left={tip.at.x + 12}
+			top={tip.at.y + 24}
 		>
 			<div class="font-medium text-ink">{p.label}</div>
 			{#each stack.series as s, j (s.key)}

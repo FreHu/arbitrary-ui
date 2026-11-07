@@ -77,3 +77,16 @@ export function menuLines(): string[] {
 		return [`» ${[textOf(el), ...icons].join(' ')}`];
 	});
 }
+
+/** A pointer event of `pointerType` (`mouse`, `touch`) at the middle of `target`. */
+export function pointer(target: Element, type: string, pointerType: string) {
+	const r = target.getBoundingClientRect();
+	target.dispatchEvent(
+		new PointerEvent(type, {
+			bubbles: type !== 'pointerleave',
+			pointerType,
+			clientX: r.left + r.width / 2,
+			clientY: r.top + r.height / 2
+		})
+	);
+}
