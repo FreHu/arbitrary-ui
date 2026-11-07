@@ -166,6 +166,10 @@ abstract class Panel {
 	private patterns: vscode.RelativePattern[] = [];
 	protected readonly disposables: vscode.Disposable[] = [];
 	private timer: ReturnType<typeof setTimeout> | undefined;
+	/** Whether the webview has loaded and said so. */
+	private ready = false;
+	/** What was read for the webview before it loaded. */
+	private early: Promise<ToWebview | undefined> | undefined;
 
 	/** `restored`: a panel VS Code brought back from the last session, to show in again. */
 	constructor(
@@ -253,20 +257,30 @@ abstract class Panel {
 	protected abstract message(): Promise<ToWebview | undefined>;
 
 	protected receive(m: ToHost) {
-		if (m.type === 'ready') void this.send();
-		else if (m.type === 'showInSource') {
+		if (m.type === 'ready') {
+			this.ready = true;
+			const early = this.early;
+			this.early = undefined;
+			void this.send(early);
+		} else if (m.type === 'showInSource') {
 			const uri = this.fileAt(m.file);
 			if (uri) void select(uri, m.start, m.end);
 		}
 	}
 
 	protected sendSoon() {
+		// Until the webview has loaded, read now and send once it asks: VS Code would hold a message
+		// sent sooner, and a 200 MB file would then be sent and shown twice.
+		if (!this.ready) {
+			this.early = this.message();
+			return;
+		}
 		clearTimeout(this.timer);
 		this.timer = setTimeout(() => void this.send(), SEND_DELAY_MS);
 	}
 
-	private async send() {
-		const message = await this.message();
+	private async send(prepared?: Promise<ToWebview | undefined>) {
+		const message = await (prepared ?? this.message());
 		if (message) void this.post(message);
 	}
 
@@ -402,10 +416,10 @@ class Following extends Panel {
 
 	protected async message(): Promise<ToWebview | undefined> {
 		const uri = this.uri;
-		const text = await readText(uri);
+		const text = await readSaved(uri);
 		// Another file was followed meanwhile, or this one is gone: its send is due or pointless.
 		if (text === undefined || !same(uri, this.uri)) return undefined;
-		const schemaUri = this.schemaOf(text);
+		const schemaUri = this.schemaOf(head(text));
 		const [hints, css, schema, labels] = await Promise.all([
 			readText(this.sidecars.hints),
 			readText(this.sidecars.css),
@@ -509,6 +523,27 @@ async function select(uri: vscode.Uri, start: number, end: number) {
 		vscode.TextEditorRevealType.InCenterIfOutsideViewport
 	);
 }
+
+/** Like readText, but a saved file's bytes as they are: the webview decodes them. */
+async function readSaved(
+	uri: vscode.Uri
+): Promise<string | Uint8Array | undefined> {
+	try {
+		const b = await vscode.workspace.fs.readFile(uri);
+		// A Node Buffer: its toJSON would send a list of numbers; a plain view goes as binary.
+		return new Uint8Array(b.buffer, b.byteOffset, b.byteLength);
+	} catch {
+		return vscode.workspace.textDocuments
+			.find((d) => same(d.uri, uri))
+			?.getText();
+	}
+}
+
+/** The start of a file, enough for its `"$schema"` (localSchemaPath reads 4096 characters). */
+const head = (text: string | Uint8Array) =>
+	typeof text === 'string'
+		? text
+		: new TextDecoder().decode(text.subarray(0, 4 * 4096));
 
 /**
  * A file's text as saved: the preview shows what's on disk, not every keystroke. An untitled

@@ -69,7 +69,8 @@ window.addEventListener('message', (e: MessageEvent<ToWebview>) => {
 			...sidecarHints(m),
 			schema: m.schema,
 			schemaFiles: m.schemaFiles,
-			text: m.text,
+			text:
+				typeof m.text === 'string' ? m.text : new TextDecoder().decode(m.text),
 			name: m.name,
 			css: m.css ?? ''
 		});

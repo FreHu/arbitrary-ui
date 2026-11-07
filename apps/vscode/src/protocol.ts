@@ -36,7 +36,11 @@ const PANEL_STATES: {
 /** Host → webview: one data file's text and what lies beside it, whenever any of it changes. */
 export interface DocMessage {
 	type: 'doc';
-	text: string;
+	/**
+	 * The saved file's bytes, UTF-8, decoded in the webview: VS Code sends bytes as they are but
+	 * JSON-escapes a string, seconds for a 200 MB file. An untitled document's text is a string.
+	 */
+	text: string | Uint8Array;
 	/** The file's name: a `.md` file reads as markdown by it. */
 	name: string;
 	/** The `.hints.json` beside the data, if there is one. */
