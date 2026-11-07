@@ -7,9 +7,17 @@ import Icons from 'unplugin-icons/vite';
 import { defineConfig, runnerImport, type Plugin } from 'vite';
 import { shippedLicenses } from '../../scripts/licenses.ts';
 
+/** Stylesheets imported by the shipped plugins' components: nothing, where only their names count. */
+const noStyles: Plugin = {
+	name: 'no-styles',
+	enforce: 'pre',
+	resolveId: (id) => (id.endsWith('.css') ? '\0no-styles' : undefined),
+	load: (id) => (id === '\0no-styles' ? '' : undefined)
+};
+
 /**
  * The schema as the code has it, with what the shipped plugins add, so it can't go stale.
- * Installing them loads their components: Svelte and its icons compile them.
+ * Installing them loads their components: Svelte and its icons compile them, styles left out.
  */
 const hintsSchema: Plugin = {
 	name: 'hints-schema',
@@ -19,6 +27,7 @@ const hintsSchema: Plugin = {
 		>('@arbitrary-ui/viewer/hints-schema', {
 			configFile: false,
 			plugins: [
+				noStyles,
 				Icons({ compiler: 'svelte' }),
 				svelte({ compilerOptions: { runes: true } })
 			]

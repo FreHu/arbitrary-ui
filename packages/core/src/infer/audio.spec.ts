@@ -1,9 +1,10 @@
 import { afterAll, describe, expect, it } from 'vitest';
-import { install, uninstall } from '../plugins';
+import { install, structureViewOf, uninstall } from '../plugins';
 import { musicCore } from './music';
 import { audioOf, midiOf, notesOf, peaksOf } from './audio';
 import { imageOf } from './encoded';
 import { keyWords } from './keys';
+import { parseHints } from './hints';
 import { formatValue } from './values';
 
 /** Base64 of a file that opens with `head`, padded out past the length checks. */
@@ -28,6 +29,31 @@ describe('note names', () => {
 		uninstall('music');
 		try {
 			expect(formatValue('midi', 72).text).toBe('72');
+		} finally {
+			install(musicCore);
+		}
+	});
+});
+
+describe('music views', () => {
+	const peaks = { peaks: Array.from({ length: 32 }, (_, i) => i % 5) };
+	const viewOf = (value: unknown, key?: string, view?: string) =>
+		structureViewOf(value, { key, parent: undefined, hint: { view } })?.view
+			.name;
+	it('draw peaks, and a playlist where the hints ask for one', () => {
+		expect(viewOf(peaks.peaks, 'peaks')).toBe('peaks');
+		expect(viewOf(peaks.peaks, 'peaks', 'table')).toBeUndefined();
+		const tracks = [{ file: 'a.mp3' }, { file: 'b.mp3' }];
+		expect(viewOf(tracks, undefined, 'playlist')).toBe('playlist');
+		expect(parseHints('{ "$": { "view": "playlist" } }').errors).toEqual([]);
+	});
+	it('are a plugin: without it, no view draws them and no hint names one', () => {
+		uninstall('music');
+		try {
+			expect(viewOf(peaks.peaks, 'peaks')).toBeUndefined();
+			expect(parseHints('{ "$": { "view": "playlist" } }').errors).toHaveLength(
+				1
+			);
 		} finally {
 			install(musicCore);
 		}

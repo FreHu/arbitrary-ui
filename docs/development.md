@@ -79,10 +79,12 @@ Press F5 in this repo ("VS Code extension"): a VS Code window opens on the examp
 
 ## Plugins
 
-A plugin adds kinds of value to every host: how to recognise them, the `format` hint that asks for them, and the component that shows them. Sound, lyrics and MIDI note names are one (`music`).
+A plugin adds to every host kinds of value (how to recognise them, the `format` hint that asks for them, the component that shows them) and ways to draw a structure (a piano roll of a song's notes, a playlist of rows). Sound, lyrics, note names, piano rolls, waveforms and playlists are one (`music`).
 
-- `packages/core/src/plugins.ts`: `Plugin` and `ValueKind`: detectors for strings and numbers, a `hinted` formatter, `opensBelow`. What a detector returns is a `Formatted` whose `kind` is the plugin's own, its payload in `data`.
-- `packages/viewer/src/plugins.ts`: `ViewerPlugin` adds `components`, one per kind, given `ValueProps`.
+- `packages/core/src/plugins.ts`: `Plugin`, with
+  - `ValueKind`: detectors for strings and numbers, a `hinted` formatter, `opensBelow`. What a detector returns is a `Formatted` whose `kind` is the plugin's own, its payload in `data`.
+  - `StructureView`: `detect` for data whose hints ask for no view, `hinted` for `"view": name` (its `description` goes into the hints schema), drawn `above` the data or `instead` of it. What either returns is the view's model.
+- `packages/viewer/src/plugins.ts`: `ViewerPlugin` adds `components` by kind or view name, given `ValueProps` or `ViewProps` (with the model).
 - `packages/viewer/src/shipped.ts`: the plugins a build ships. Every host's entry imports `install-shipped`, so a build adds its plugin to this list and nowhere else. The VS Code hints schema is written with them installed (`hints-schema.ts`).
 - Specs don't install anything by themselves: a plugin's specs call `install` (and `uninstall` to check the app without it).
 

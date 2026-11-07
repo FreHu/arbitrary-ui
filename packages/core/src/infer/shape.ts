@@ -340,9 +340,8 @@ export function shapeFor(
 			return isPlainObject(value) && Object.values(value).every(isPlainObject)
 				? pivotShape(value, 'differs')
 				: auto;
-		// Drawn by their own views (see rowLists, soundColumn); anything they can't take shows as detected.
-		case 'diff':
-		case 'playlist':
+		// Drawn by their own views (rowLists, a plugin's); anything they can't take shows as detected.
+		default:
 			return auto;
 	}
 }

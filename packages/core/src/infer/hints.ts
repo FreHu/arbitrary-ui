@@ -3,7 +3,7 @@ import { internalKey, isOneOf, isPlainObject } from './guards';
 import { parseJson } from './json';
 import { t } from '../i18n/language.svelte';
 import { fallbackChain } from '../i18n/index';
-import { valueKinds } from '../plugins';
+import { structureViews, valueKinds } from '../plugins';
 import { columnKey, type ColumnKey } from './shape';
 import { AGGREGATES, type Aggregate } from './table';
 import {
@@ -64,6 +64,7 @@ export function headingLevel(hint: Hint | undefined): number | undefined {
 
 const ELLIPSES = ['middle', 'end', 'none'] as const;
 export type Ellipsis = (typeof ELLIPSES)[number];
+/** The views a hint can name, before plugins add theirs. */
 const VIEWS = [
 	'auto',
 	'table',
@@ -73,10 +74,17 @@ const VIEWS = [
 	'chips',
 	'json',
 	'graph',
-	'diff',
-	'playlist'
+	'diff'
 ] as const;
-export type View = (typeof VIEWS)[number];
+/** A built-in view, or one a plugin adds (see plugins.ts). */
+export type View = (typeof VIEWS)[number] | (string & {});
+/** The views a hint can name: the built-in ones and those installed plugins draw on request. */
+export const views = (): View[] => [
+	...VIEWS,
+	...structureViews()
+		.filter((v) => v.hinted)
+		.map((v) => v.name)
+];
 const SCALES = ['shade', 'bar', 'diverge'] as const;
 export type ColorScale = (typeof SCALES)[number];
 const CHARTS = ['bars', 'line', 'pie', 'spread'] as const;
@@ -406,7 +414,7 @@ export function parseHints(text: string): ParsedHints {
 					else bad();
 					break;
 				case 'view':
-					if (isOneOf(VIEWS, v)) hint.view = v;
+					if (typeof v === 'string' && views().includes(v)) hint.view = v;
 					else bad();
 					break;
 				case 'aggregate':
@@ -591,9 +599,19 @@ const HINT_PROPERTIES = {
 		description: 'Fraction digits for numbers and money'
 	},
 	view: {
-		enum: [...VIEWS],
-		description:
-			'Force how a structure is laid out; "graph" draws a table\'s rows as links between its "from" and "to" columns; "diff" compares two lists of rows, matched by a key column; "playlist" plays rows that each hold a sound one after another'
+		get enum() {
+			return views();
+		},
+		get description() {
+			return [
+				'Force how a structure is laid out',
+				'"graph" draws a table\'s rows as links between its "from" and "to" columns',
+				'"diff" compares two lists of rows, matched by a key column',
+				...structureViews()
+					.filter((v) => v.hinted && v.description)
+					.map((v) => `"${v.name}" ${v.description}`)
+			].join('; ');
+		}
 	},
 	columns: {
 		type: 'array',

@@ -28,11 +28,39 @@ export interface ValueKind {
 	opensBelow?: boolean;
 }
 
-/** What a build adds to the app: kinds of value, so far. */
+/** Where a structure sits, for a plugin deciding whether to draw it. */
+export interface StructureContext {
+	key: string | undefined;
+	/** The object or list holding it. */
+	parent: unknown;
+	hint: Hint | undefined;
+}
+
+/**
+ * A way to draw a structure (a list, an object): a piano roll of notes, a playlist of rows.
+ * What it recognises (its model) goes to the component the plugin gives under `name`.
+ */
+export interface StructureView<Model = unknown> {
+	/** Its component's key, and what a `view` hint asks for it by (with `hinted`). */
+	name: string;
+	/** Recognised in data whose hints ask for no view. */
+	detect?(value: unknown, c: StructureContext): Model | undefined;
+	/** Under `"view": name`; undefined shows the structure as detected. */
+	hinted?(value: unknown, c: StructureContext): Model | undefined;
+	/** For the hints editor: what `"view": name` does. */
+	description?: string;
+	/** Drawn above the data, which stays below it, or in place of it. */
+	placement: 'above' | 'instead';
+}
+
+/** What a build adds to the app: kinds of value, and ways to draw structures. */
 export interface Plugin {
 	/** Unique: installing a name twice keeps the first. */
 	name: string;
 	values?: ValueKind[];
+	// Each plugin's own model type: the viewer hands it back to the plugin's component unread.
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	views?: StructureView<any>[];
 }
 
 const installed: Plugin[] = [];
@@ -53,3 +81,24 @@ export const plugins = (): readonly Plugin[] => installed;
 
 export const valueKinds = (): ValueKind[] =>
 	installed.flatMap((p) => p.values ?? []);
+
+export const structureViews = (): StructureView[] =>
+	installed.flatMap((p) => p.views ?? []);
+
+/**
+ * The first installed view that draws the structure: the one its `view` hint names, or, with no
+ * hint asking for a view, one that recognises it.
+ */
+export function structureViewOf(
+	value: unknown,
+	c: StructureContext
+): { view: StructureView; model: unknown } | undefined {
+	const asked = c.hint?.view;
+	const asIs = !asked || asked === 'auto';
+	for (const view of structureViews()) {
+		if (!asIs && asked !== view.name) continue;
+		const model = asIs ? view.detect?.(value, c) : view.hinted?.(value, c);
+		if (model !== undefined) return { view, model };
+	}
+	return undefined;
+}

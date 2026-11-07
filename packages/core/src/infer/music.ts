@@ -1,6 +1,14 @@
 import { t } from '../i18n/language.svelte';
 import type { Plugin } from '../plugins';
-import { audioOf, type Sound } from './audio';
+import {
+	audioOf,
+	notesOf,
+	peaksOf,
+	soundColumn,
+	type Notes,
+	type Peaks,
+	type Sound
+} from './audio';
 import { formatBytes } from './values';
 import type { Formatted, FormatOptions } from './values';
 import { formatCount } from './intl';
@@ -114,6 +122,27 @@ export const musicCore = {
 						}
 					: undefined;
 			}
+		}
+	],
+	views: [
+		// The notes drawn and playable, the data itself below.
+		{
+			name: 'notes',
+			detect: (v): Notes | undefined => notesOf(v),
+			placement: 'above'
+		},
+		// Peaks are numbers nobody reads one by one: the outline they draw.
+		{
+			name: 'peaks',
+			detect: (v, c): Peaks | undefined => peaksOf(v, c.key),
+			placement: 'instead'
+		},
+		{
+			name: 'playlist',
+			/** The key each row's sound is under. */
+			hinted: (v): string | undefined => soundColumn(v),
+			description: 'plays rows that each hold a sound one after another',
+			placement: 'instead'
 		}
 	]
 } satisfies Plugin;

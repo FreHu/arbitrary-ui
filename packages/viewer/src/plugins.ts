@@ -25,20 +25,43 @@ export interface ValueProps {
 	open: boolean;
 }
 
-/** A plugin as the viewer takes it: kinds of value, and the components that show them. */
+/** What a plugin's component for a structure view is given: what the view recognised, and where. */
+export interface ViewProps<Model = unknown> {
+	/** What StructureView.detect or .hinted returned. */
+	model: Model;
+	value: unknown;
+	key?: string;
+	parent?: unknown;
+	path: Path;
+	hint?: Hint;
+	depth: number;
+}
+
+// Each view's component takes its own model: ViewProps<Notes> is no ViewProps<unknown>.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type AnyViewComponent = Component<ViewProps<any>>;
+
+/** A plugin as the viewer takes it, with the components that show its kinds of value and views. */
 export interface ViewerPlugin extends Plugin {
-	/** By kind (ValueKind.kind). */
-	components?: Record<string, Component<ValueProps>>;
+	/** By kind (ValueKind.kind) or view (StructureView.name). */
+	components?: Record<string, Component<ValueProps> | AnyViewComponent>;
 }
 
 /** Turns plugins on for every viewer on the page; a host calls it once, before mounting one. */
 export const install = (...p: ViewerPlugin[]) => installCore(...p);
 
-/** The component an installed plugin shows a kind of value with. */
-export function componentFor(kind: string): Component<ValueProps> | undefined {
+function componentNamed(name: string) {
 	for (const p of plugins() as ViewerPlugin[]) {
-		const c = p.components?.[kind];
+		const c = p.components?.[name];
 		if (c) return c;
 	}
 	return undefined;
 }
+
+/** The component an installed plugin shows a kind of value with. */
+export const componentFor = (kind: string) =>
+	componentNamed(kind) as Component<ValueProps> | undefined;
+
+/** The component an installed plugin draws a structure view with. */
+export const viewComponentFor = (view: string) =>
+	componentNamed(view) as Component<ViewProps> | undefined;

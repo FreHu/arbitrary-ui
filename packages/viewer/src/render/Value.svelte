@@ -14,25 +14,18 @@
 	import Sparkline from './Sparkline.svelte';
 	import { rowLists } from '@arbitrary-ui/core/infer/diff';
 	import DiffView from './DiffView.svelte';
-	import {
-		notesOf,
-		peaksOf,
-		soundColumn
-	} from '@arbitrary-ui/core/infer/audio';
-	import Playlist from './Playlist.svelte';
+	import { structureViewOf } from '@arbitrary-ui/core/plugins';
+	import { viewComponentFor } from '../plugins';
 	import { axisTable, gridAxes } from '@arbitrary-ui/core/infer/axes';
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 	import { graphOf } from '@arbitrary-ui/core/infer/graph';
 	import GraphView from './GraphView.svelte';
 	import Heatmap from './Heatmap.svelte';
-	import { clock } from './audio';
 	import Chip from './Chip.svelte';
 	import EmptyValue from './EmptyValue.svelte';
-	import PianoRoll from './PianoRoll.svelte';
 	import RefLink from './RefLink.svelte';
-	import Waveform from './Waveform.svelte';
 	import { hintAt, rootHintOf, settings } from './context';
-	import { spokenLength, t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import ListView from './ListView.svelte';
 	import ObjectView from './ObjectView.svelte';
 	import Primitive from './Primitive.svelte';
@@ -73,18 +66,18 @@
 				)
 			: found;
 	});
-	/** Sound drawn from the data itself; a view hint asks for something else. */
+	/** Drawn from the data itself; a view hint asks for something else. */
 	const asIs = $derived(!hint?.view || hint.view === 'auto');
-	const peaks = $derived(asIs ? peaksOf(value, key) : undefined);
-	const notes = $derived(asIs ? notesOf(value) : undefined);
+	/** A plugin's view of it, and the component that draws it. */
+	const plugged = $derived.by(() => {
+		const found = structureViewOf(value, { key, parent, hint });
+		const component = found && viewComponentFor(found.view.name);
+		return component && { ...found, component };
+	});
 	const axes = $derived(asIs ? gridAxes(value, key, parent) : undefined);
 	const graph = $derived(asIs ? graphOf(value) : undefined);
 	/** Two lists of rows to compare, row by row, when the hints ask for a diff. */
 	const diffOf = $derived(hint?.view === 'diff' ? rowLists(value) : undefined);
-	/** The key each row's sound is under, when the hints ask for a playlist. */
-	const soundKey = $derived(
-		hint?.view === 'playlist' ? soundColumn(value) : undefined
-	);
 	/** Collapsed sections render nothing, so a graph's rows cost nothing until asked for. */
 	let graphData = $state(false);
 	/** Past this many cells a heatmap costs more to draw than it shows. */
@@ -102,16 +95,27 @@
 	const NUMBERS_SHOWN = 1000;
 </script>
 
-{#if notes}
-	<!-- The notes drawn and playable, the data itself below. -->
-	<div class="flex min-w-0 flex-col gap-3">
-		<!-- Only the document's own roll starts open; ones further in start as a title line. -->
-		<PianoRoll
-			{notes}
-			collapsed={depth > 0}
+{#if plugged}
+	{@const Plugged = plugged.component}
+	{#if plugged.view.placement === 'above'}
+		<div class="flex min-w-0 flex-col gap-3">
+			{@render view()}
+			{@render body()}
+		</div>
+	{:else}
+		{@render view()}
+	{/if}
+	{#snippet view()}
+		<Plugged
+			model={plugged.model}
+			{value}
+			{key}
+			{parent}
+			{path}
+			{hint}
+			{depth}
 		/>
-		{@render body()}
-	</div>
+	{/snippet}
 {:else if graph}
 	<!-- The network drawn from its rows; the rows themselves a click away. -->
 	<div class="flex min-w-0 flex-col gap-3">
@@ -130,13 +134,6 @@
 			{/if}
 		</details>
 	</div>
-{:else if soundKey}
-	<Playlist
-		tracks={value as Record<string, unknown>[]}
-		{soundKey}
-		{path}
-		{depth}
-	/>
 {:else if diffOf}
 	<DiffView
 		lists={diffOf}
@@ -174,34 +171,6 @@
 			{hint}
 			depth={0}
 		/>
-	{:else if peaks}
-		<!-- Peaks are numbers nobody reads one by one: the outline they draw. -->
-		<div class="au-peaks flex max-w-3xl min-w-0 flex-col gap-1">
-			<Waveform
-				{peaks}
-				progress={1}
-				class="h-20 w-full"
-			/>
-			<span class="text-xs text-muted tabular-nums">
-				{#if peaks.duration}
-					{@const timed = (duration: string) =>
-						t('value.waveformTimed', {
-							count: peaks.min.length,
-							n: peaks.min.length.toLocaleString(s.format.locale),
-							duration
-						})}
-					<span aria-hidden="true">{timed(clock(peaks.duration))}</span>
-					<span class="sr-only">
-						{timed(spokenLength(peaks.duration, peaks.duration < 10))}
-					</span>
-				{:else}
-					{t('value.waveform', {
-						count: peaks.min.length,
-						n: peaks.min.length.toLocaleString(s.format.locale)
-					})}
-				{/if}
-			</span>
-		</div>
 	{:else if shape.kind === 'primitive'}
 		<Primitive
 			{value}
