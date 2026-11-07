@@ -36,6 +36,10 @@ A feature like music touches the function that decides what a value is, the comp
 
 [development.md](development.md#plugins) has the hooks, and music is the worked example of each.
 
+## Leaving one out
+
+A build without a plugin takes it out of the same three places in `packages/shipped`, and out of its `package.json`. The app's specs pass either way: specs of a plugin's behaviour live in its package, and the app's own specs of plugin plumbing use a made-up plugin (`apps/web/src/web/workspace/test-plugin.ts`). What the plugin recognised then shows as plain data: a sound link as a link, lyrics as text.
+
 ## How it fits together
 
 ```

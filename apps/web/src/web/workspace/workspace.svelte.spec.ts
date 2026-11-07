@@ -5,8 +5,11 @@ import { listDataFiles, readSidecars, readText, writeSidecar } from './folder';
 import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 import { deleteEntry, findEntry, listEntries, putEntry } from './store';
 import { Workspace } from './workspace.svelte';
-// The plugins the app ships: songs and lyrics among the files.
-import '@arbitrary-ui/shipped/install';
+import { install } from '@arbitrary-ui/core/plugins';
+import { decks } from './test-plugin';
+
+// A plugin's files: read from their bytes, a companion beside them.
+install(decks);
 
 let root: FileSystemDirectoryHandle;
 
@@ -118,9 +121,9 @@ describe('the workspace', () => {
 		expect(await (await ws.fileBeside('clips/a.mp3'))?.text()).toBe('ID3');
 		expect(await ws.fileBeside('clips/none.mp3')).toBeUndefined();
 	});
-	it('opens a song with the .lrc beside it as its lyrics', async () => {
-		await file(root, 'song.mp3', 'ID3');
-		await file(root, 'song.lrc', '[00:01.00]One\n[00:02.00]Two');
+	it("opens a plugin's file as its document, with the companion beside it joined", async () => {
+		await file(root, 'intro.deck', 'DECK');
+		await file(root, 'intro.notes', 'Speak slowly');
 		await putEntry({
 			id: 'f',
 			kind: 'folder',
@@ -130,10 +133,11 @@ describe('the workspace', () => {
 		});
 		const ws = new Workspace();
 		await ws.init();
-		const loaded = await ws.load({ id: 'f', path: 'song.mp3' });
+		const loaded = await ws.load({ id: 'f', path: 'intro.deck' });
 		expect(JSON.parse(loaded!.text)).toEqual({
-			sound: 'song.mp3',
-			lyrics: '[00:01.00]One\n[00:02.00]Two'
+			deck: 'intro.deck',
+			bytes: 4,
+			notes: 'Speak slowly'
 		});
 	});
 	it('lists a remembered folder and opens a file in it with its hints and CSS', async () => {

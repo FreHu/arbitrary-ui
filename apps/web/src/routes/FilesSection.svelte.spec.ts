@@ -5,8 +5,11 @@ import { deleteEntry, listEntries, putEntry } from '#web/workspace/store.ts';
 import { Workspace } from '#web/workspace/workspace.svelte.ts';
 import FilesSection from './FilesSection.svelte';
 import '@arbitrary-ui/viewer/render/layout.css';
-// The plugins the app ships: songs and lyrics among the files.
-import '@arbitrary-ui/shipped/install';
+import { install } from '@arbitrary-ui/core/plugins';
+import { decks } from '#web/workspace/test-plugin.ts';
+
+// A plugin's files a folder can open together.
+install(decks);
 
 async function file(dir: FileSystemDirectoryHandle, name: string) {
 	const h = await dir.getFileHandle(name, { create: true });
@@ -42,13 +45,13 @@ beforeEach(async () => {
 });
 
 describe('the files section', () => {
-	it('offers to play a folder of songs as a playlist', async () => {
+	it("offers to open a folder's files of a plugin's type as one", async () => {
 		const root = await (
 			await navigator.storage.getDirectory()
 		).getDirectoryHandle('ws');
 		const album = await root.getDirectoryHandle('album', { create: true });
-		await file(album, 'a.mp3');
-		await file(album, 'b.mp3');
+		await file(album, 'a.deck');
+		await file(album, 'b.deck');
 		const ws = new Workspace();
 		await ws.init();
 		const played: [string, string][] = [];
@@ -62,11 +65,11 @@ describe('the files section', () => {
 		// It shows on hover over the folder.
 		await page.getByRole('button', { name: 'album', exact: true }).hover();
 		await page
-			.getByRole('button', { name: 'Play the songs in “album”' })
+			.getByRole('button', { name: 'Open the decks in “album”' })
 			.click();
 		expect(played).toEqual([['f', 'album']]);
 		expect(
-			document.querySelectorAll('button[title^="Play the songs in it"]')
+			document.querySelectorAll('button[title="Open them as one list"]')
 		).toHaveLength(1);
 	});
 	it('shows subfolders closed, opens and closes them and the folder, and finds files at any depth', async () => {
