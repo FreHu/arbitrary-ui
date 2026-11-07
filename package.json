@@ -20,6 +20,7 @@
 		"build:cli": "npm run build -w arbitrary-ui-cli",
 		"pack:cli": "npm run pack -w arbitrary-ui-cli",
 		"package:vscode": "npm run package -w arbitrary-ui-vscode",
+		"test:ui:vscode": "npm run test:ui -w arbitrary-ui-vscode",
 		"dev:vscode": "npm run dev -w arbitrary-ui-vscode",
 		"try:extension": "npm run build:extension && node scripts/try-extension.ts",
 		"check": "npm run check -w @arbitrary-ui/web && npm run check:packages",

@@ -95,6 +95,18 @@ code --install-extension apps/vscode/vsix/arbitrary-ui-vscode-<version>.vsix
 
 `apps/vscode/.vscodeignore` decides what the VSIX holds: the build, the manifest, the extension's own README and changelog, and its icon. The workspace packages are bundled into the build, so it packs no `node_modules` (`--no-dependencies`).
 
+### UI tests
+
+```sh
+npm run test:ui:vscode             # builds, then runs apps/vscode/ui-tests/*.uitest.ts in a real VS Code
+```
+
+They check that the extension works as the web app does, with VS Code in the editor's and the sidebar's place: a file opened from the Explorer or the editor's title shows beside it, the preview follows the active file and its saves, hints and CSS files apply, the cursor and Alt+click point between editor and preview, and files picked or a folder combine into one comparison. The viewer's own behaviour (sorting, filtering, formats) is the component specs' job, not theirs.
+
+`ui-tests/harness.ts` downloads a pinned VS Code into `.vscode-test/` on the first run (`UI_VSCODE_VERSION` tries another), starts it with a fresh profile and the extension from `apps/vscode/build`, on a folder of copies of the examples a test names (`example('01-tables')`), so a test can edit and save them. Playwright drives the window and reads the preview inside its webview (`preview(page)`).
+
+Every test is recorded: `.scratch/frederik/vscode-ui-tests/<test>.webm`, with the step it is on in a bar at the bottom; a failing one also leaves `<test>.failed.png`. One at a time (`--test-concurrency=1`): each test is its own VS Code window. Run one with `node --test --test-name-pattern="Alt+click" "ui-tests/*.uitest.ts"` from `apps/vscode`, after `npm run build:vscode`.
+
 ## Plugins
 
 Why they exist, what a plugin may and may not do, and the backlog: [plugins.md](plugins.md). The hooks:

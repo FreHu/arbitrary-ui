@@ -9,6 +9,9 @@ node_modules
 /apps/*/build
 /apps/vscode/vsix
 
+# VS Code builds the UI tests run, downloaded by @vscode/test-electron
+/.vscode-test
+
 # OS
 .DS_Store
 Thumbs.db

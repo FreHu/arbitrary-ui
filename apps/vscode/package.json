@@ -127,6 +127,7 @@
 		"build": "vite build && vite build -c vite.host.config.ts",
 		"dev": "vite build -c vite.host.config.ts && vite build --watch",
 		"vscode:prepublish": "npm run build",
+		"test:ui": "npm run build && node --test --test-concurrency=1 \"ui-tests/*.uitest.ts\"",
 		"package": "node -e \"require('node:fs').mkdirSync('vsix', { recursive: true })\" && vsce package --no-dependencies --out vsix/"
 	},
 	"devDependencies": {
@@ -136,6 +137,7 @@
 		"@sveltejs/vite-plugin-svelte": "7.3.1",
 		"@tailwindcss/vite": "4.3.3",
 		"@types/vscode": "1.105.0",
+		"@vscode/test-electron": "3.1.0",
 		"@vscode/vsce": "4.1.0",
 		"svelte": "5.57.3",
 		"tailwindcss": "4.3.3",

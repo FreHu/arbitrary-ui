@@ -6,7 +6,7 @@ Paste or open any JSON, JSONC or YAML and get a readable page: tables, formatted
 
 - **Local-first.** No backend, no network calls with the user's data. The CSP in `apps/web/src/csp.ts` enforces it (`connect-src` is self, data URIs and blobs; `csp.spec.ts` fails on any remote source). Opening a file fetches nothing either: an image link shows as a link (`img-src` is self, data and blobs), an audio link loads only when played; images inside the data (base64, data URIs) show, and so do sounds and images the data names by a path within its opened folder (`localPath`, read through the viewer's `localFile` as `blob:` URLs). Hints and CSS live beside the data file (`orders.hints.json`, `orders.css`; see `packages/core/src/input/sidecar.ts`). Chromium only (File System Access API).
 - **Generalize from standards and real data, not from one sample.** Detection that fits one file someone happened to paste is overfitting: look for the convention (file format specs, field-name conventions, real files from public repos) and test against several files.
-- **UI tests are vitest browser specs** (`*.svelte.spec.ts`) that render `Preview`/`TableView` through the helpers in `packages/viewer/src/render/table-testing.ts`, not probes against a running dev server.
+- **UI tests are vitest browser specs** (`*.svelte.spec.ts`) that render `Preview`/`TableView` through the helpers in `packages/viewer/src/render/table-testing.ts`, not probes against a running dev server. The exception is what only a host shows: the VS Code extension's UI tests (`apps/vscode/ui-tests/`, `npm run test:ui:vscode`) drive a real VS Code for its menus, editors and webview.
 - **Measure before optimizing.** State the expected effect, then measure (`scripts/check-*.ts`, `packages/core/src/infer/infer.bench.ts`). Large-data behaviour is tested on the 100k-row example.
 - **What ships is ours to sell.** The code is source-available ([LICENSE.md](LICENSE.md), [LICENSING.md](LICENSING.md)), so every build runs `scripts/licenses.ts`: it fails on a shipped package whose license isn't on its allowlist, and writes `THIRD-PARTY-NOTICES.txt`, `sbom.cdx.json` (a CycloneDX SBOM of what that build ships) and `LICENSE.md` into the output. A new build config gets the plugin too. Widening the allowlist is the owner's decision, not a fix for a failing build.
 
@@ -22,6 +22,7 @@ npm run format                     # prettier --write over everything, the examp
 npm run build:extension            # apps/chrome/build/extension, loadable unpacked
 npm run build:vscode               # apps/vscode/build; F5 ("VS Code extension") opens the examples with it loaded
 npm run package:vscode             # the same, packed as apps/vscode/vsix/*.vsix for `code --install-extension`
+npm run test:ui:vscode             # the extension in a real VS Code, each test recorded to .scratch/frederik/vscode-ui-tests/
 npm run build:cli                  # apps/cli/build/cli.mjs: `export <file>` writes the page Export saves; pack:cli makes the tarball
 npm run examples                   # rewrite generated examples, incl. the gitignored huge one
 npm run i18n                       # write the UI catalogs' JSON from their YAML

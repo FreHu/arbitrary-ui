@@ -1,0 +1,322 @@
+// UI tests: a real VS Code, pinned, with the built extension and a fresh profile, on a folder of
+// files each test writes. They check what VS Code and the preview render together: menus,
+// editors, the webview. Every test is recorded; the videos land in .scratch/frederik/.
+import {
+	copyFileSync,
+	cpSync,
+	mkdirSync,
+	rmSync,
+	writeFileSync
+} from 'node:fs';
+import { basename, dirname, join } from 'node:path';
+import { downloadAndUnzipVSCode } from '@vscode/test-electron';
+import {
+	_electron as electron,
+	type FrameLocator,
+	type Page
+} from 'playwright';
+
+const extensionRoot = join(import.meta.dirname, '..');
+const repoRoot = join(extensionRoot, '..', '..');
+
+/** Pinned so a run doesn't change with VS Code releases; `UI_VSCODE_VERSION` tries another. */
+const VSCODE_VERSION = process.env.UI_VSCODE_VERSION || '1.145.0';
+
+const WINDOW = { width: 1280, height: 800 };
+
+/** A quiet, identical window every run; menus drawn in the page, where Playwright sees them. */
+const USER_SETTINGS = {
+	'workbench.colorTheme': 'Default Dark Modern',
+	'workbench.startupEditor': 'none',
+	'workbench.tips.enabled': false,
+	'workbench.secondarySideBar.defaultVisibility': 'hidden',
+	'workbench.enableExperiments': false,
+	'window.zoomLevel': 0,
+	'window.restoreWindows': 'none',
+	'window.titleBarStyle': 'custom',
+	'window.menuStyle': 'custom',
+	'editor.fontSize': 14,
+	'editor.minimap.enabled': false,
+	'files.autoSave': 'off',
+	'update.mode': 'none',
+	'telemetry.telemetryLevel': 'off',
+	'extensions.autoCheckUpdates': false,
+	'extensions.ignoreRecommendations': true,
+	'security.workspace.trust.enabled': false,
+	'git.enabled': false,
+	'chat.disableAIFeatures': true
+};
+
+/**
+ * Started from a terminal inside VS Code, the environment carries ELECTRON_RUN_AS_NODE (Code.exe
+ * would start as plain Node) and VSCODE_* handles (the window would join the running VS Code).
+ */
+const cleanEnv = () =>
+	Object.fromEntries(
+		Object.entries(process.env).filter(
+			([k]) => !/^(ELECTRON_|VSCODE_)/i.test(k)
+		)
+	) as Record<string, string>;
+
+export interface VSCode {
+	page: Page;
+	/** The workspace folder, with the test's files in it. */
+	folder: string;
+	/** Shows what the test is doing in a bar over the window (and the video), and logs it. */
+	step(label: string): Promise<void>;
+	/**
+	 * Replaces the active editor's whole text, pasted: typed, Monaco would indent each line
+	 * and close brackets on its own.
+	 */
+	replaceText(text: string): Promise<void>;
+}
+
+/** The app's examples, by their path under packages/examples/src: `01-tables`, `04-comparisons/17-appsettings`. */
+export const example = (path: string) =>
+	join(repoRoot, 'packages', 'examples', 'src', path);
+/** Music's examples, by their path under packages/music/src/examples. */
+export const musicExample = (path: string) =>
+	join(repoRoot, 'packages', 'music', 'src', 'examples', path);
+
+/**
+ * Runs `body` against a fresh VS Code on a folder holding copies of `examples` (each by its own
+ * name, so a test may change them) and `files` (path → text). The video goes to
+ * .scratch/frederik/vscode-ui-tests/<name>.webm; on failure a screenshot beside it.
+ */
+export async function withVSCode(
+	name: string,
+	opts: {
+		examples?: string[];
+		files?: Record<string, string>;
+		settings?: Record<string, unknown>;
+	},
+	body: (vs: VSCode) => Promise<void>
+) {
+	const stateDir = join(
+		repoRoot,
+		'.scratch',
+		'claude',
+		'vscode-ui-tests',
+		name
+	);
+	const outDir = join(repoRoot, '.scratch', 'frederik', 'vscode-ui-tests');
+	const folder = join(stateDir, 'workspace');
+	rmSync(stateDir, { recursive: true, force: true });
+	mkdirSync(folder, { recursive: true });
+	mkdirSync(outDir, { recursive: true });
+	for (const path of opts.examples ?? [])
+		cpSync(path, join(folder, basename(path)), { recursive: true });
+	for (const [path, text] of Object.entries(opts.files ?? {})) {
+		mkdirSync(dirname(join(folder, path)), { recursive: true });
+		writeFileSync(join(folder, path), text);
+	}
+	const userDataDir = join(stateDir, 'user-data');
+	mkdirSync(join(userDataDir, 'User'), { recursive: true });
+	writeFileSync(
+		join(userDataDir, 'User', 'settings.json'),
+		JSON.stringify({ ...USER_SETTINGS, ...opts.settings }, null, 2)
+	);
+
+	const executablePath = await downloadAndUnzipVSCode({
+		version: VSCODE_VERSION,
+		cachePath: join(repoRoot, '.vscode-test')
+	});
+	const app = await electron.launch({
+		executablePath,
+		env: cleanEnv(),
+		recordVideo: { dir: join(stateDir, 'video'), size: WINDOW },
+		args: [
+			folder,
+			`--extensionDevelopmentPath=${extensionRoot}`,
+			`--user-data-dir=${userDataDir}`,
+			`--extensions-dir=${join(stateDir, 'extensions')}`,
+			'--disable-workspace-trust',
+			'--skip-welcome',
+			'--skip-release-notes',
+			'--disable-gpu-sandbox',
+			'--force-device-scale-factor=1',
+			'--new-window'
+		]
+	});
+	const page = await app.firstWindow();
+	await app.browserWindow(page).then((w) =>
+		w.evaluate((win, size) => {
+			win.unmaximize();
+			win.setContentSize(size.width, size.height);
+			win.center();
+		}, WINDOW)
+	);
+	await page.locator('.monaco-workbench').waitFor();
+
+	const started = performance.now();
+	const step = async (label: string) => {
+		const at = ((performance.now() - started) / 1000).toFixed(1);
+		console.log(`  [${name} +${at}s] ${label}`);
+		await page.evaluate((text) => {
+			let bar = document.getElementById('ui-test-step');
+			if (!bar) {
+				bar = document.createElement('div');
+				bar.id = 'ui-test-step';
+				bar.style.cssText =
+					'position:fixed;left:0;right:0;bottom:22px;z-index:100000;pointer-events:none;'
+					+ 'padding:6px 12px;font:600 15px system-ui;color:#fff;background:#b3006bdd';
+				document.body.append(bar);
+			}
+			bar.textContent = text;
+		}, `${name}: ${label}`);
+		// Long enough to read on the video.
+		await page.waitForTimeout(700);
+	};
+
+	const replaceText = async (text: string) => {
+		await app.evaluate(({ clipboard }, t) => clipboard.writeText(t), text);
+		await page
+			.locator('.editor-group-container.active .monaco-editor .view-lines')
+			.first()
+			.click();
+		await page.keyboard.press('Control+A');
+		await page.keyboard.press('Control+V');
+	};
+
+	let failed = false;
+	try {
+		await body({ page, folder, step, replaceText });
+	} catch (err) {
+		failed = true;
+		await page
+			.screenshot({ path: join(outDir, `${name}.failed.png`) })
+			.catch(() => {});
+		throw err;
+	} finally {
+		await page.waitForTimeout(failed ? 300 : 1000);
+		const video = page.video();
+		await app.close();
+		const path = await video?.path();
+		if (path)
+			copyFileSync(
+				path,
+				join(outDir, `${name}${failed ? '.failed' : ''}.webm`)
+			);
+	}
+}
+
+/** Runs a command by its exact label in the Command Palette, e.g. "Arbitrary UI: Open Preview to the Side". */
+export async function runCommand(page: Page, label: string) {
+	await page.keyboard.press('F1');
+	const input = page.locator('.quick-input-widget input');
+	await input.waitFor();
+	await input.fill(`>${label}`);
+	await page
+		.locator('.quick-input-list .monaco-list-row', {
+			has: page.getByText(label, { exact: true })
+		})
+		.first()
+		.click();
+}
+
+/** Opens a workspace file through Quick Open and waits for its editor. */
+export async function openFile(page: Page, fileName: string) {
+	await page.keyboard.press('Control+P');
+	const input = page.locator('.quick-input-widget input');
+	await input.waitFor();
+	await input.fill(fileName);
+	// By its exact name: `01-orders.json` also finds `01-orders.cs.labels.json`, sometimes first.
+	// Arrow keys, not a click: the list re-sorts as results come in, under the pointer.
+	const exact = page.locator('.label-name', {
+		hasText: new RegExp(`^${escape(fileName)}$`)
+	});
+	const focused = page.locator('.quick-input-list .monaco-list-row.focused');
+	await page
+		.locator('.quick-input-list .monaco-list-row', { has: exact })
+		.first()
+		.waitFor();
+	for (let i = 0; !(await focused.filter({ has: exact }).count()); i++) {
+		if (i > 20) throw new Error(`Quick Open: no ${fileName}`);
+		await page.keyboard.press('ArrowDown');
+	}
+	await page.keyboard.press('Enter');
+	await page.locator('.tab.active', { hasText: fileName }).waitFor();
+}
+
+/** Clicks Open Preview to the Side in the active editor's title. */
+export const clickOpenPreview = (page: Page) =>
+	page
+		.locator(
+			'.editor-actions .action-label[aria-label^="Open Preview to the Side"]'
+		)
+		.first()
+		.click();
+
+/** A file's row in the Explorer. */
+export const explorerRow = (page: Page, name: string) =>
+	page.locator('.explorer-folders-view .monaco-list-row', {
+		has: page.locator('.label-name', {
+			hasText: new RegExp(`^${escape(name)}$`)
+		})
+	});
+
+/** Right-clicks `name` in the Explorer and picks `item` from its context menu. */
+export async function explorerMenu(page: Page, name: string, item: string) {
+	await explorerRow(page, name).click({ button: 'right' });
+	await pickContextMenu(page, item);
+}
+
+/**
+ * Picks `item` from the open context menu. Hovered, then Enter: a click that lands while the
+ * menu is still opening is dropped, and the menu stays open.
+ */
+export async function pickContextMenu(page: Page, item: string) {
+	const entry = page
+		.locator('.context-view .action-item', {
+			has: page.locator('.action-label', {
+				hasText: new RegExp(`^${escape(item)}$`)
+			})
+		})
+		.first();
+	await entry.hover();
+	await page
+		.locator('.context-view .action-item.focused', { hasText: item })
+		.waitFor();
+	await page.keyboard.press('Enter');
+	await page.locator('.context-view .monaco-menu').waitFor({ state: 'hidden' });
+}
+
+/** The visible preview's page: the viewer, in the inner frame of VS Code's webview frame. */
+export const preview = (page: Page): FrameLocator =>
+	page
+		.locator('iframe.webview.ready')
+		.filter({ visible: true })
+		.first()
+		.contentFrame()
+		.locator('iframe#active-frame')
+		.contentFrame();
+
+/** The outermost table's column headings in the preview, once it shows one. */
+export async function headings(view: FrameLocator): Promise<string[]> {
+	const th = view.locator('.au-table').first().locator(':scope > thead th');
+	await th.first().waitFor({ timeout: 20_000 });
+	return (await th.allInnerTexts()).map((t) => t.trim()).filter(Boolean);
+}
+
+/** The preview's visible text, whitespace collapsed. */
+export const previewText = async (view: FrameLocator) =>
+	(await view.locator('body').innerText()).replace(/\s+/g, ' ');
+
+/** Waits until the preview's text has `text` in it. */
+export async function previewShows(view: FrameLocator, text: string) {
+	await view
+		.locator('body')
+		.filter({ hasText: text })
+		.waitFor({ timeout: 20_000 });
+}
+
+/** The status bar's cursor position: `Ln 4, Col 18 (13 selected)`. */
+export const cursorStatus = (page: Page) =>
+	page.locator('[id="status.editor.selection"]').innerText();
+
+/** The active editor tab's label. */
+export const activeTab = (page: Page) =>
+	page.locator('.tab.active .label-name');
+
+export const escape = (text: string) =>
+	text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
