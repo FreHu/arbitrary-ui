@@ -289,7 +289,9 @@ export class Workspace {
 				// A copy of en.yaml, comments and all; a message it misreads, or one naming an
 				// argument English doesn't have, shows in English instead.
 				const catalog = withSourceArguments(
-					isYamlName(f.name) ? catalogFromYaml(text).messages : readCatalog(text)
+					isYamlName(f.name)
+						? catalogFromYaml(text).messages
+						: readCatalog(text)
 				);
 				return [catalogLanguage(f.name)!, catalog] as const;
 			})
