@@ -1,6 +1,6 @@
 # arbitrary-ui
 
-Paste or open any JSON, JSONC or YAML and get a readable page: tables, formatted values, charts, graphs, comparisons. What it does for its users is in [README.md](README.md); hints, schema, labels, CSS hooks and themes in [docs/customizing.md](docs/customizing.md), running and building in [docs/development.md](docs/development.md), why plugins exist, what they may do and what is still missing in [docs/plugins.md](docs/plugins.md). Keep them in step: a new feature gets a bullet in the README, a hint option or CSS hook a line in customizing.md.
+Paste or open any JSON, JSONC or YAML and get a readable page: tables, formatted values, charts, graphs, comparisons. What it does for its users is in [README.md](README.md); hints, schema, labels, CSS hooks and themes in [docs/customizing.md](docs/customizing.md), running and building in [docs/development.md](docs/development.md), why plugins exist, what they may do and what is still missing in [docs/plugins.md](docs/plugins.md). Keep them in step: a new feature gets a bullet in the README, a hint option or CSS hook a line in customizing.md; a plugin's go in its own README (`packages/music/README.md`), which the README's **Built-in plugins** links.
 
 ## Ground rules
 

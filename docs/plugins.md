@@ -20,6 +20,8 @@ A feature like music touches the function that decides what a value is, the comp
 - **Kinds of file.** Extensions the file picker offers. A text file can open as its own text (lyrics), a binary file as a short summary read from its bytes (a song with its tags) that is never saved back. A file of the same name can join it (`song.lrc` beside `song.mp3`), and a folder holding several can offer to open them as one (play the folder as a playlist).
 - **Words.** A plugin's own translations, in each language it has, joined to the app's.
 - **Styles.** A stylesheet: its own CSS rules, and the Tailwind classes its components use.
+- **Examples.** Its own, listed in the example library with the app's while it is installed.
+- **Its README.** What it adds for a reader, its hints and its CSS hooks. The app's README lists the built-in plugins and links to theirs.
 
 ## What a plugin can't do
 
@@ -30,15 +32,16 @@ A feature like music touches the function that decides what a value is, the comp
 ## Adding one
 
 1. Make a package beside `packages/music` with its own `package.json`. It depends on `@arbitrary-ui/core` and `@arbitrary-ui/viewer`, nothing above them (lint enforces it).
-2. Export the plugin twice: its core half (`Plugin`: kinds of value, views, file types, messages) and the whole of it (`ViewerPlugin`: the same, plus components, icons and object layout). Music's are `packages/music/src/core.ts` and `viewer.ts`.
-3. List it in `packages/shipped`: the whole plugin in `plugins.ts`, its core half in `core.ts`, its stylesheet in `layout.css`. Every host (web page, exported page, Chrome extension, VS Code extension) installs that list. Nothing else changes.
-4. Its specs install it themselves (`install(plugin)`), and check the app without it where that matters (`uninstall`).
+2. Export the plugin twice: its core half (`Plugin`: kinds of value, views, file types, messages) and the whole of it (`ViewerPlugin`: the same, plus components, icons, object layout and examples). Music's are `packages/music/src/core.ts` and `viewer.ts`.
+3. Give it a README for readers, and its examples in `src/examples/NN-category/` (listed by core's `examplesFrom`; a generator in `scripts/generate-examples.ts` runs with `npm run examples`).
+4. List it in `packages/shipped`: the whole plugin in `plugins.ts`, its core half in `core.ts`, its stylesheet in `layout.css`. Every host (web page, exported page, Chrome extension, VS Code extension) installs that list. The README's **Built-in plugins** gets a line linking its README. Nothing else changes.
+5. Its specs install it themselves (`install(plugin)`), and check the app without it where that matters (`uninstall`).
 
 [development.md](development.md#plugins) has the hooks, and music is the worked example of each.
 
 ## Leaving one out
 
-A build without a plugin takes it out of the same three places in `packages/shipped`, and out of its `package.json`. The app's specs pass either way: specs of a plugin's behaviour live in its package, and the app's own specs of plugin plumbing use a made-up plugin (`apps/web/src/web/workspace/test-plugin.ts`). What the plugin recognised then shows as plain data: a sound link as a link, lyrics as text.
+A build without a plugin takes it out of the same three places in `packages/shipped`, out of its `package.json`, and out of the README's list of built-in plugins. Its examples and its docs go with it. The app's specs pass either way: specs of a plugin's behaviour live in its package, and the app's own specs of plugin plumbing use a made-up plugin (`apps/web/src/web/workspace/test-plugin.ts`). What the plugin recognised then shows as plain data: a sound link as a link, lyrics as text.
 
 ## How it fits together
 
@@ -57,8 +60,6 @@ What a buyer would still trip on, most likely first.
 
 - **Three lists for one plugin.** Adding a plugin means `plugins.ts`, `core.ts` and `layout.css` in `packages/shipped`. A spec catches the first two disagreeing; nothing catches a missing stylesheet, whose only symptom is unstyled components. A plugin package with fixed export names (`core`, `viewer`, `styles.css`) would let one list generate the rest.
 - **No stable contract.** The hooks are our internal interfaces. When we change one, a buyer's plugin stops compiling and nothing warned them. Wanted: a version number for the plugin contract, and a spec plugin that exercises every hook, so a change that breaks plugins fails our build first.
-- **Examples aren't a plugin's.** Music's examples (`packages/examples/src/06-audio`), their generator (`scripts/generate-examples.ts`, `scripts/lib/sound.ts`) and the spoken-lyrics script live outside its package. A plugin should bring its examples, and the examples list should take them.
-- **Docs aren't a plugin's.** Music's CSS hooks (`.au-audio`, `.au-lyrics`, `.au-playlist`…) are documented in [customizing.md](customizing.md), its features in the README. A buyer's plugin has nowhere to put its own.
 - **Hooks a buyer will ask for next.** Hint options of their own (not only `format` and `view` names), charts, actions in the web app's sidebar or toolbar, settings, behaviour in the Chrome extension's capture or the VS Code extension's Node side.
 - **Untyped payloads.** A plugin's value carries its data as `unknown` and a view's model as `any`; components cast them back. Typing them by kind would catch a mismatch at compile time.
 - **Order is fixed.** The first installed plugin wins a value, and plugins only ever run at their fixed points. Two plugins wanting the same values, or one wanting to go before a built-in rule, need a priority.

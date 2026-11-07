@@ -1,6 +1,6 @@
 # arbitrary-ui
 
-Paste or open any JSON, YAML, CSV, log or markdown file and get a readable page: tables you can sort, filter and group, formatted values, charts, comparisons, and sounds that play.
+Paste or open any JSON, YAML, CSV, log or markdown file and get a readable page: tables you can sort, filter and group, formatted values, charts, comparisons, and what the [built-in plugins](#built-in-plugins) add: sounds that play, with their lyrics.
 
 Everything happens in your browser. Nothing you open is uploaded, and opening a file fetches nothing from the internet.
 
@@ -22,8 +22,7 @@ To run it yourself, see [docs/development.md](docs/development.md).
   - syslog
   - plain `timestamp LEVEL [thread] logger - message` lines, with stack traces kept with their entry
 - **Markdown** (`.md`): front matter as fields, the text rendered, and each table in it as a real table to sort, filter and chart.
-- **Sound files**: see [Sound](#sound).
-- **Lyrics** (`.lrc`): see [Lyrics](#lyrics).
+- **Sound files and lyrics** (`.lrc`), with [Music](packages/music/README.md).
 
 Encodings: a file that isn't UTF-8 has its encoding guessed. The guess always shows above the preview, with the line a wrong guess would garble most, so you can pick another. Saving writes the file back in the encoding it was read as; when an edit adds a character that encoding can't hold, it writes UTF-8 and says so.
 
@@ -67,7 +66,6 @@ Open several files together (**Open files…**, or drop them on the page) and th
   - Rows are matched by a key column, which you can change.
   - Each row is marked added, removed, changed or the same. A changed cell shows its old value struck through, and how much a number moved.
   - Totals show how far they moved. **Swap** compares the other way round.
-- **Songs** become a playlist: see [Sound](#sound).
 
 ## Charts
 
@@ -82,44 +80,18 @@ Open several files together (**Open files…**, or drop them on the page) and th
 
 The **Charts** examples show each.
 
-## Sound
+## Built-in plugins
 
-- **Sound files** (`.mp3`, `.wav`, `.flac`, `.ogg`, `.opus`, `.aac`, `.m4a`, `.weba`, `.webm`) open as a player across the page:
-  - a waveform you can click to jump
-  - a spectrogram that scrolls as it plays, or a visualization picked over it: spectrum **Bars** as old music players had, an oscilloscope (**Scope**), a **Tunnel** of rings flying outward, a flight through **Stars**, **Birds**: a small flock for each band of the spectrum, in its colour, flying as high as its band is loud and rippling on each beat
-  - **Full screen** for the picture, with the lyrics sung over it in large type; Esc returns
-  - its tags: title, artist, album, year, track, genre, cover, lyrics
-  - its stream: length, sample rate, bit depth, channels
+Features built as plugins ([what that means](docs/plugins.md)). This build ships all of them; each has its own README with what it adds, its hints and its CSS hooks.
 
-  Tags are read from MP3 (ID3), FLAC and WAV. A 150 MB FLAC plays and draws in seconds, and nothing is written back to the file.
-
-- **Sounds inside data** play too: `data:audio/…` URIs, base64 from text-to-speech APIs, and links to audio, which play from where they live without being downloaded.
-- **Paths to files beside the data** (`clips/voice_123.mp3`, `img/logo.png`, as a dataset lists its clips) play and show when the data is opened from a folder.
-- **Playlists**: open several songs together, or use the play button on a sidebar folder that holds songs. The list is in file-name order:
-  - The track playing fills the page.
-  - The songs are listed beside it.
-  - Click one to play it. The next starts when one ends.
-
-## Lyrics
-
-- Synchronized lyrics (LRC, as `.lrc` files and lrclib.net write them) show as lines with their times.
-- Beside a sound, they follow it:
-  - The line being sung lights up, word by word when the file times words.
-  - It shows large under the waveform.
-  - Click a line to play from there.
-  - The waveform marks where each line starts.
-  - On a wide page they take a column of their own.
-- Lyrics come from:
-  - a field in the data
-  - the song's own tags (ID3 `SYLT`/`USLT`, FLAC `LYRICS`)
-  - a `song.lrc` beside `song.mp3`, which wins over the tags
-- The **Spoken lyrics** example is read aloud by Windows' speech engine, so you can hear the timing match.
+- **[Music](packages/music/README.md)**: sound files and sounds inside data play with a waveform, a spectrogram or a visualization; synchronized lyrics follow them; notes draw as a piano roll; folders of songs play as playlists.
 
 ## Opening files and folders
 
 - **Open files…** in the header, or drop files anywhere on the page. Nothing is written back.
 - **Folders** opened from the sidebar stay listed between visits. Their files open with a click, and hints, CSS and labels are saved beside the file you're looking at.
 - **Right-click** in an opened folder for a new file or folder, rename (**F2**), duplicate or delete (**Delete**). A data file's hints, CSS, schema and labels files are renamed, copied and deleted with it. Deleting asks first and skips the recycle bin.
+- **Paths to files beside the data** (`img/logo.png`) show when the data is opened from a folder.
 - **Alt+click** a value in the preview to select it in the editor. **Alt+click** in the editor (or **Alt+Enter**) brings that value into view in the preview: sections open, tables page to the row.
 - **The path under the cursor** shows in the header beside the file name (`$.orders[3].customer`). A click copies it; as a key in the hints, it applies to that value.
 

@@ -52,7 +52,7 @@ What a field is called and whether it shows:
 
 How a value shows:
 
-- `format`: one of `text`, `plain`, `number`, `money`, `percent`, `bytes`, `duration`, `date`, `chip`, `bool`, `url`, `image`, `audio`, `email`, `color`, `json`, `markdown`. `audio` shows a player for any link, a `data:audio/…` URI or base64 sound. Ignored when the value can't be shown that way.
+- `format`: one of `text`, `plain`, `number`, `money`, `percent`, `bytes`, `duration`, `date`, `chip`, `bool`, `url`, `image`, `email`, `color`, `json`, `markdown`, or one a plugin adds (Music's `audio`; see each plugin's README). Ignored when the value can't be shown that way.
 - `text`: a simple value as markdown would set it: `h1`–`h6`, `bold`, `italic`, `underline`, one or a list (`["h2", "bold"]`, one heading level at most). In an object, a heading takes the field's row without its name; in a table cell it only looks like one. Chips keep their own size.
 - `ellipsis`: where a table cell's value too wide for its column shows "…": `middle` keeps its end (`3f2a8c4e-…41ab07`, a path's file name), `end` keeps its start, `none` wraps the whole value. Unset, paths and IDs get `middle` and other text wraps.
 - `currency`: an ISO 4217 code for money, e.g. `"EUR"`.
@@ -78,7 +78,7 @@ Layout (`view`), which forces how a structure is laid out:
 - `pivot`: turns `{ a: {…}, b: {…} }` into one row per key with a column for each of `a`, `b`. It's automatic for translations keyed by language (missing keys highlighted) and configs keyed by environment (differences highlighted).
 - `diff`: compares two lists of rows, matched by a key column.
 - `graph`: draws a table's rows as links between two of its columns, named by `from` and `to` (e.g. `"origin"`, `"destination"`).
-- `playlist`: plays rows that each hold a sound one after another.
+- one a plugin adds (Music's `playlist`; see each plugin's README).
 
 Charts, on the root `$`:
 
@@ -195,11 +195,8 @@ The CSS tab applies to the preview only: every rule is nested under `.au-root`. 
 | `.au-json`, `.au-json-string`, `.au-empty`                                                                                        | Raw JSON view, a JSON-in-a-string value, an empty list/object                                         |
 | `.au-aria`, `.au-aria-tree`, `.au-aria-node`, `.au-aria-line`, `.au-aria-role`, `.au-aria-name`, `.au-aria-attr`, `.au-aria-text` | An accessibility tree in a string: the value, its outline, each node and its parts                    |
 | `.au-markdown`                                                                                                                    | Markdown from the data, rendered (style its `h1`–`h6`, `p`, `ul`, `a`, `code`, `pre` inside)          |
-| `.au-audio`, `.au-sung`                                                                                                           | A sound's player, and the lyric line being sung under its waveform                                    |
-| `.au-sound-picture`, `.au-spectrogram`, `.au-visualizer`                                                                          | What plays under the waveform: the picker and the spectrogram or visualization (`data-visual`)        |
-| `.au-sung-full`                                                                                                                   | The lyrics sung over a full-screen picture                                                            |
-| `.au-lyrics`, `.au-lyric`                                                                                                         | Synchronized lyrics, each line (`aria-current` on the one being sung)                                 |
-| `.au-playlist`, `.au-tracks`, `.au-track`                                                                                         | A playlist, its list of songs, each song (`aria-current` on the one playing)                          |
+
+A plugin's own hooks are in its README: [Music](../packages/music/README.md#css-hooks).
 
 ## Colour scales
 
