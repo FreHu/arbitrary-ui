@@ -1,12 +1,7 @@
 // What the files beside the data make of it, as the web app reads them: the hints, with the labels
 // file in the reader's language laid over them, and what the data's JSON Schema says beneath.
-import {
-	labelsIn,
-	parseHints,
-	withLabels,
-	type Hints
-} from '@arbitrary-ui/core/infer/hints';
-import { schemaHintsOf } from '@arbitrary-ui/core/infer/schema';
+import { labelsIn, parseHints, withLabels, type Hints } from '../infer/hints';
+import { schemaHintsOf } from '../infer/schema';
 
 export function sidecarHints(beside: {
 	hints?: string;

@@ -6,7 +6,7 @@ import { mountViewer } from '@arbitrary-ui/viewer/mount.svelte.ts';
 import type { ViewerDoc } from '@arbitrary-ui/viewer/types';
 import type { PanelState, ToHost, ToWebview } from '../protocol';
 import { sourceAt } from './sources';
-import { sidecarHints } from './sidecars';
+import { sidecarHints } from '@arbitrary-ui/core/input/sidecar-hints';
 import { builtInThemes } from '@arbitrary-ui/viewer/themes/index';
 import './webview.css';
 import '@arbitrary-ui/shipped/install';

@@ -69,7 +69,7 @@
 	import { receiveFromExtension } from '@arbitrary-ui/core/input/handoff';
 	import { load, oneOf, remove, save } from '@arbitrary-ui/core/input/storage';
 	import { downloadPage } from '../export/download.ts';
-	import { pageTitle } from '../export/page.ts';
+	import { pageTitle } from '@arbitrary-ui/viewer/export/page';
 	import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
 	import { floating } from '@arbitrary-ui/viewer/render/floating';
 	import { copyText } from '@arbitrary-ui/viewer/render/clipboard';

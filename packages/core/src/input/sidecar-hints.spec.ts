@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sidecarHints } from './sidecars';
+import { sidecarHints } from './sidecar-hints';
 
 describe('sidecarHints', () => {
 	const hints = '{ "status": { "label": "Status" } }';

@@ -1,4 +1,4 @@
-import { exportHtml, type ExportedDoc } from './page';
+import { exportHtml, type ExportedDoc } from '@arbitrary-ui/viewer/export/page';
 import { RUNTIME_FILES } from './runtime-files';
 import { downloadText } from '@arbitrary-ui/viewer/render/download';
 
