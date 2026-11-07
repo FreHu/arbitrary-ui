@@ -12,7 +12,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { activeTabId, launchExtension } from './lib/extension.ts';
+import { launchExtension, openSidePanel } from './lib/extension.ts';
 
 const root = join(import.meta.dirname, '..');
 const file =
@@ -29,7 +29,7 @@ const panelWidth = Number(process.argv[3] ?? 900);
 const SITE = 'https://site.test';
 const body = readFileSync(file, 'utf8');
 
-const { ctx, worker, extId } = await launchExtension();
+const { ctx, worker } = await launchExtension();
 try {
 	await ctx.route(`${SITE}/**`, (route) =>
 		new URL(route.request().url()).pathname === '/data'
@@ -46,11 +46,10 @@ try {
 	await site.waitForFunction(
 		() => document.getElementById('out')?.textContent === 'loaded'
 	);
-	const tabId = await activeTabId(worker);
-
-	const panel = await ctx.newPage();
-	await panel.setViewportSize({ width: panelWidth, height: 900 });
-	await panel.goto(`chrome-extension://${extId}/sidepanel.html?tab=${tabId}`);
+	const panel = await openSidePanel(ctx, worker, {
+		width: panelWidth,
+		height: 900
+	});
 	// Opened after the page loaded: it missed the response until a reload.
 	await panel.getByRole('button', { name: 'Reload to capture' }).click();
 	await panel.waitForSelector('.au-root *');

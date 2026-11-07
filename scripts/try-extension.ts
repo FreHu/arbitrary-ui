@@ -9,7 +9,7 @@
  */
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { activeTabId, launchExtension } from './lib/extension.ts';
+import { launchExtension, openSidePanel } from './lib/extension.ts';
 
 const root = join(import.meta.dirname, '..');
 const SITE = 'https://shop.test';
@@ -36,7 +36,7 @@ const page = `<!doctype html><title>Old shop admin</title><pre id="out">loading<
 	setTimeout(() => fetch('/sync', { method: 'POST' }), 400);
 </script>`;
 
-const { ctx, worker, extId } = await launchExtension();
+const { ctx, worker } = await launchExtension();
 await ctx.route(`${SITE}/**`, (route) => {
 	const url = new URL(route.request().url());
 	if (url.pathname === '/api/orders')
@@ -68,12 +68,8 @@ await site.waitForFunction(() =>
 console.log('page:', await site.locator('#out').textContent());
 await site.waitForTimeout(600); // the repeat request
 
-const tabId = await activeTabId(worker);
-
 // No panel watched the page as it loaded: it lists what it missed, without the bodies.
-const panel = await ctx.newPage();
-await panel.setViewportSize({ width: 420, height: 800 });
-await panel.goto(`chrome-extension://${extId}/sidepanel.html?tab=${tabId}`);
+const panel = await openSidePanel(ctx, worker, { width: 420, height: 800 });
 const missed = panel.getByText(/before this panel opened/);
 await missed.waitFor();
 await missed.click();

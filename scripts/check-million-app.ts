@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import { chromium, type Page } from 'playwright';
 import {
 	APP_URL as URL,
+	heapMb,
 	longTasks,
 	painted,
 	trackLongTasks
@@ -34,20 +35,12 @@ try {
 		viewport: { width: 1400, height: 900 }
 	});
 	const cdp = await page.context().newCDPSession(page);
-	await cdp.send('Performance.enable');
-	const heap = async () => {
-		await cdp.send('HeapProfiler.collectGarbage');
-		const { metrics } = await cdp.send('Performance.getMetrics');
-		return Math.round(
-			(metrics.find((m) => m.name === 'JSHeapUsedSize')?.value ?? 0) / 1e6
-		);
-	};
 	await page.goto(URL);
 	await page.getByRole('heading', { name: 'Arbitrary UI' }).waitFor();
 	await trackLongTasks(page);
 	const report = async (name: string, ms: number) =>
 		console.log(
-			`${name.padEnd(30)} ${String(ms).padStart(7)} ms   longest freeze ${String(await longest(page)).padStart(6)} ms   heap ${await heap()} MB`
+			`${name.padEnd(30)} ${String(ms).padStart(7)} ms   longest freeze ${String(await longest(page)).padStart(6)} ms   heap ${await heapMb(cdp)} MB`
 		);
 
 	let t = Date.now();

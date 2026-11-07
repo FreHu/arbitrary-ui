@@ -1,4 +1,4 @@
-import type { Page } from 'playwright';
+import type { CDPSession, Page } from 'playwright';
 
 /** The running dev server. */
 export const APP_URL = process.env.URL ?? 'http://localhost:5317';
@@ -54,4 +54,11 @@ export async function longTasks(
 		if (reset) w.longTasks = [];
 		return out;
 	}, reset);
+}
+
+/** The page's JS heap after a forced garbage collection, in MB to one decimal. */
+export async function heapMb(cdp: CDPSession): Promise<number> {
+	await cdp.send('HeapProfiler.collectGarbage');
+	const { usedSize } = await cdp.send('Runtime.getHeapUsage');
+	return Math.round(usedSize / 1e5) / 10;
 }

@@ -7,7 +7,12 @@
  * Run `npm run build:extension` first, then `node scripts/check-extension-cost.ts`.
  */
 import { chromium, type BrowserContext, type Page } from 'playwright';
-import { activeTabId, EXT_DIR, serviceWorker } from './lib/extension.ts';
+import { heapMb } from './lib/app.ts';
+import {
+	launchOptions,
+	openSidePanel,
+	serviceWorker
+} from './lib/extension.ts';
 
 const SITE = 'https://cost.test';
 const RUNS = 100;
@@ -21,15 +26,11 @@ const body = JSON.stringify({
 });
 
 async function launch(extension: boolean) {
-	const ctx = await chromium.launchPersistentContext('', {
-		channel: 'chromium',
-		args: extension
-			? [
-					`--disable-extensions-except=${EXT_DIR}`,
-					`--load-extension=${EXT_DIR}`
-				]
-			: []
-	});
+	// The control run differs from the others in the extension alone.
+	const ctx = await chromium.launchPersistentContext(
+		'',
+		launchOptions({ extension })
+	);
 	await ctx.route(`${SITE}/**`, (route) =>
 		new URL(route.request().url()).pathname === '/data'
 			? route.fulfill({ contentType: 'application/json', body })
@@ -53,12 +54,10 @@ async function measure(ctx: BrowserContext, site: Page) {
 	}, RUNS);
 	// Let the last copies arrive before weighing the heap.
 	await site.waitForTimeout(1000);
-	await cdp.send('HeapProfiler.collectGarbage');
-	const { usedSize } = await cdp.send('Runtime.getHeapUsage');
 	const sorted = times.sort((a, b) => a - b);
 	return {
 		medianMs: Math.round(sorted[sorted.length >> 1]),
-		heapMB: Math.round(usedSize / 1e5) / 10
+		heapMB: await heapMb(cdp)
 	};
 }
 
@@ -72,12 +71,7 @@ for (const mode of [
 	const site = await ctx.newPage();
 	await site.goto(`${SITE}/`);
 	if (mode === 'extension, panel watching') {
-		const worker = await serviceWorker(ctx);
-		const tabId = await activeTabId(worker);
-		const panel = await ctx.newPage();
-		await panel.goto(
-			`chrome-extension://${new URL(worker.url()).host}/sidepanel.html?tab=${tabId}`
-		);
+		const panel = await openSidePanel(ctx, await serviceWorker(ctx));
 		await panel.waitForSelector('#app > *');
 		await site.bringToFront();
 	}
