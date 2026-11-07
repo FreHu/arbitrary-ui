@@ -132,6 +132,11 @@
 		outline: 2px solid var(--color-accent-solid);
 		outline-offset: 1px;
 	}
+	/* Browsers keep buttons out of text-transform, as Tailwind's preflight does font and letter-spacing:
+	   a heading's text is its sort button's, and `.au-th { text-transform: uppercase }` should reach it. */
+	button {
+		text-transform: inherit;
+	}
 	/* Tailwind v4 gives buttons the default arrow; anything clickable should show the hand. */
 	button:not(:disabled),
 	[role='button']:not([aria-disabled='true']),

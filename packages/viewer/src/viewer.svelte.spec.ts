@@ -341,4 +341,14 @@ orders:
 			heading('Amount').querySelector<HTMLElement>('[title]')?.title
 		).toMatch(/^Gross, with VAT/);
 	});
+
+	// A heading's text is its sort button's, and browsers keep buttons out of text-transform.
+	it("applies the file's CSS to a heading's text: upper case, as the CSS tab's example sets", async () => {
+		await render(Viewer, {
+			doc: doc(CSV, { css: '.au-th { text-transform: uppercase; }' }),
+			host: {}
+		});
+		await expect.poll(rows).toBe(3);
+		expect(heading('Price').innerText.trim()).toBe('PRICE');
+	});
 });
