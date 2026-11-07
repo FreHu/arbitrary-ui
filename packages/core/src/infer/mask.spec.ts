@@ -68,6 +68,46 @@ describe('maskValue', () => {
 		expect(masked.c).toBe(doc.c);
 	});
 
+	const one = (mask: string, v: unknown) =>
+		(maskValue({ v }, hints(`{"v": {"mask": "${mask}"}}`)) as { v: unknown }).v;
+
+	it('ends: the last letters and digits, a quarter of them at most 4, separators kept', () => {
+		expect(one('ends', '4242 4242 4242 4242')).toBe('•••• •••• •••• 4242');
+		expect(one('ends', 'CZ65 0800 0000 1920 0014 5400')).toBe(
+			'•••• •••• •••• •••• •••• 5400'
+		);
+		expect(one('ends', '+420 777 123 456')).toBe('+••• ••• ••• 456');
+		// A short code shows next to nothing: never most of a value.
+		expect(one('ends', '123456')).toBe('•••••6');
+		expect(one('ends', '123')).toBe('•••');
+		expect(one('ends', 4242424242424242)).toBe('••••••••••••4242');
+	});
+
+	it('prefix: the kind of secret and its first few, then a fixed ending', () => {
+		expect(one('prefix', 'sk_live_51Hx9ZqA7bCdEfGh')).toBe('sk_live_51Hx…');
+		expect(one('prefix', 'ghp_16C7e42F292c6912E7710c838347Ae178B4a')).toBe(
+			'ghp_16C7…'
+		);
+		expect(one('prefix', 'xoxb-1234-5678-abcdefgh')).toBe('xoxb-1234…');
+		// No kind: just the first few; a short one, next to nothing.
+		expect(one('prefix', 'a1b2c3d4e5f6g7h8')).toBe('a1b2…');
+		expect(one('prefix', 'abc')).toBe('…');
+	});
+
+	it('email: the first letter and the domain; anything else redacted', () => {
+		expect(one('email', 'zofie.dvorakova@example.com')).toBe(
+			'z•••@example.com'
+		);
+		expect(one('email', 'Ž@x.cz')).toBe('Ž•••@x.cz');
+		expect(one('email', 'not an email')).toBe(REDACTED);
+		expect(one('email', '@example.com')).toBe(REDACTED);
+	});
+
+	it('a list or object is redacted whole, whatever the mask', () => {
+		for (const mask of ['ends', 'prefix', 'email'])
+			expect(one(mask, { card: '4242' })).toBe(REDACTED);
+	});
+
 	it('takes only masks it knows', () => {
 		const { hints: h, errors } = parseHints('{"card": {"mask": "shuffle"}}');
 		expect(h.card?.mask).toBeUndefined();

@@ -47,7 +47,14 @@ What a field is called and whether it shows:
 - `label`: the name shown instead of the key.
 - `description`: what the field means, on hover over its name.
 - `hidden`: don't show the field or column.
-- `mask`: hide the value itself. `"redact"` replaces it with a fixed-length `••••••••`, however long it was; a list or object goes whole, an empty value stays empty. Masked in the data, not just on screen: search, copies, charts and exported pages only ever get the mask. `hidden` only stops showing a field; an exported page still carries it.
+- `mask`: hide the value itself. Masked in the data, not just on screen: search, copies, charts and exported pages only ever get the mask. `hidden` only stops showing a field; an exported page still carries it.
+  - `"redact"`: a fixed-length `••••••••`, however long the value was.
+  - `"ends"`: the last letters and digits, a quarter of them and at most 4, separators kept: `•••• •••• •••• 4242`, `+••• ••• ••• 456`. Recognisable by its end, but it shows the value's length and layout.
+  - `"prefix"`: a secret's kind and its first few characters, then `…`: `sk_live_51Hx…`, `ghp_16C7…`. Which key it is shows, its length doesn't.
+  - `"email"`: the first letter and the domain, `z•••@example.com`; a value that isn't an email is redacted.
+
+  A list or object is redacted whole, whatever the mask; an empty value stays empty.
+
 - `collapsed`: start a section closed (`false` to start it open).
 - `title`: the field that names these objects in summaries, e.g. `"method"` for payments. Without it, a name-like field wins (`name`, `displayName`…), then a code (`orderNumber`, `sku`), then an id, then a category.
 

@@ -87,8 +87,8 @@ export const views = (): View[] => [
 ];
 const SCALES = ['shade', 'bar', 'diverge'] as const;
 export type ColorScale = (typeof SCALES)[number];
-/** How a value is masked (mask.ts): `redact` replaces it whole with a fixed-length string. */
-export const MASKS = ['redact'] as const;
+/** How a value is masked (mask.ts): `redact` whole, `ends` but for its last characters, `prefix` a secret but for its kind, `email` but for its first letter and domain. */
+export const MASKS = ['redact', 'ends', 'prefix', 'email'] as const;
 export type Mask = (typeof MASKS)[number];
 const CHARTS = ['bars', 'line', 'pie', 'spread'] as const;
 export type ChartKind = (typeof CHARTS)[number];
@@ -671,7 +671,7 @@ const HINT_PROPERTIES = {
 	mask: {
 		enum: [...MASKS],
 		description:
-			'Hide the value itself: redact shows a fixed-length ••••••••, also in search, copies and exported pages'
+			"Hide the value itself, also in search, copies and exported pages: redact shows a fixed-length ••••••••, ends the last few characters (•••• 4242), prefix a secret's kind and first few (sk_live_51Hx…), email the first letter and the domain (j•••@example.com)"
 	},
 	scale: {
 		enum: [...SCALES],

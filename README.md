@@ -110,7 +110,7 @@ Features built as plugins ([what that means](docs/plugins.md)). This build ships
 ## Making it yours
 
 - **Hints** say how a field shows: its label, format, currency, columns, totals, chips' colours, a chart, and markdown's headings, bold, italic and underline (`"text": ["h2", "bold"]`) without writing CSS. See [docs/customizing.md](docs/customizing.md#hints).
-- **Masking**: `"mask": "redact"` on a field (a card number, an API key) hides its value everywhere, exported pages included, so a page made from real data can be shared.
+- **Masking**: `"mask"` on a field hides its value everywhere, exported pages included, so a page made from real data can be shared: whole (`redact`), but for its end (`ends`: `•••• 4242`), a secret but for its kind (`prefix`: `sk_live_51Hx…`), an email but for its first letter and domain (`email`: `z•••@example.com`).
 - **A JSON Schema** for the data is read as hints (titles, descriptions, formats, the order of columns) and checked: a value that breaks it carries a flag that says what the schema expects. Its `$ref`s into other files in the opened folder are followed.
 - **Labels files** word the data in another language: `orders.cs.labels.json` beside `orders.json`.
 - **The UI's language**: English, Czech, Slovak and Ukrainian are built in. Add another with an `xx.ui.yaml` file in an opened folder.
