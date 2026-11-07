@@ -1,5 +1,6 @@
 import type { Hints } from '@arbitrary-ui/core/infer/hints';
 import { stringify } from '@arbitrary-ui/core/infer/json';
+import { maskValue } from '@arbitrary-ui/core/infer/mask';
 import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
 import { withUsedFonts } from './fonts';
 
@@ -99,8 +100,10 @@ export function exportHtml(
 	runtime: { js: string; css: string },
 	doc: ExportedDoc
 ): string {
-	const nonFinite = nonFiniteOf(doc.value);
-	const json = scriptJson(nonFinite.length ? { ...doc, nonFinite } : doc);
+	// Masked here, so no host can export a value its hints mask: the page carries the document.
+	const masked = { ...doc, value: maskValue(doc.value, doc.hints) };
+	const nonFinite = nonFiniteOf(masked.value);
+	const json = scriptJson(nonFinite.length ? { ...masked, nonFinite } : masked);
 	// An unset format locale is the reader's, unknown here: what it writes in another script falls
 	// back to a system font, as it does in the body font, which has no such subsets at all.
 	const locales = [doc.format.locale, doc.language].filter(

@@ -1,3 +1,4 @@
+import { REDACTED } from '@arbitrary-ui/core/infer/mask';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
 import { parseYaml } from '@arbitrary-ui/core/infer/yaml';
 import { describe, expect, expectTypeOf, it } from 'vitest';
@@ -29,6 +30,27 @@ function readBack(html: string): unknown {
 }
 
 describe('exportHtml', () => {
+	it('carries no value a mask hint covers, anywhere in the page', () => {
+		const secret = 'sk_live_51Hx9ZqA7b';
+		const html = exportHtml(
+			{ js: '', css: '' },
+			{
+				...doc([
+					{ name: 'Ann', key: secret },
+					{ name: 'Bob', key: `${secret}2` }
+				]),
+				hints: { key: { mask: 'redact' } }
+			}
+		);
+		expect(html).not.toContain('sk_live');
+		expect(readBack(html)).toMatchObject({
+			value: [
+				{ name: 'Ann', key: REDACTED },
+				{ name: 'Bob', key: REDACTED }
+			]
+		});
+	});
+
 	it('keeps text that would close the script element inside the document', () => {
 		const d = doc([{ note: '</script><!-- </SCRIPT>' }]);
 		const html = exportHtml({ js: 'const s = "</script>";', css: '' }, d);

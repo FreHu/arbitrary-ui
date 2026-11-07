@@ -87,6 +87,9 @@ export const views = (): View[] => [
 ];
 const SCALES = ['shade', 'bar', 'diverge'] as const;
 export type ColorScale = (typeof SCALES)[number];
+/** How a value is masked (mask.ts): `redact` replaces it whole with a fixed-length string. */
+export const MASKS = ['redact'] as const;
+export type Mask = (typeof MASKS)[number];
 const CHARTS = ['bars', 'line', 'pie', 'spread'] as const;
 export type ChartKind = (typeof CHARTS)[number];
 export type NamedTone = Exclude<Tone, number>;
@@ -118,6 +121,8 @@ export interface Hint {
 	/** Field that names these objects in summaries and detail labels, e.g. "method". */
 	title?: string;
 	hidden?: boolean;
+	/** Masked in the value itself: shown, searched, copied and exported only as its mask. */
+	mask?: Mask;
 	/** Table column kept at an edge while the table scrolls sideways; `true` is the left. */
 	pinned?: boolean | 'left' | 'right';
 	/** Table column shown in full on a line of its own under each row, rather than as a column. */
@@ -427,6 +432,10 @@ export function parseHints(text: string): ParsedHints {
 					if (isOneOf(SCALES, v)) hint.scale = v;
 					else bad();
 					break;
+				case 'mask':
+					if (isOneOf(MASKS, v)) hint.mask = v;
+					else bad();
+					break;
 				case 'range':
 					if (
 						Array.isArray(v)
@@ -658,6 +667,11 @@ const HINT_PROPERTIES = {
 	aggregate: {
 		enum: [...AGGREGATES],
 		description: 'Table column total in the footer row'
+	},
+	mask: {
+		enum: [...MASKS],
+		description:
+			'Hide the value itself: redact shows a fixed-length ••••••••, also in search, copies and exported pages'
 	},
 	scale: {
 		enum: [...SCALES],

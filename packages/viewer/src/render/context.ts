@@ -61,6 +61,8 @@ export function invalidTitle(
 	s: RenderSettings,
 	path: Path
 ): string | undefined {
+	// A masked value isn't itself any more: what the schema says of it would only mislead.
+	if (hintAt(s, path)?.mask) return undefined;
 	const errors = s.schemaErrors?.at.get(pathKey(path));
 	return errors?.map(schemaErrorText).join('\n');
 }

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Hints, Path } from '@arbitrary-ui/core/infer/hints';
+	import { maskValue } from '@arbitrary-ui/core/infer/mask';
 	import { normalize } from '@arbitrary-ui/core/infer/normalize';
 	import { normalizeRefs } from '@arbitrary-ui/core/infer/refs';
 	import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
@@ -67,7 +68,7 @@
 	const doc = $derived(
 		value instanceof MarkdownDoc
 			? { value: value as unknown, ids: new Map<string, unknown>() }
-			: normalizeRefs(normalize(value))
+			: normalizeRefs(normalize(maskValue(value, hints)))
 	);
 	/** Column layouts belong to one document; another starts with none. */
 	const layouts = $derived.by(() => {

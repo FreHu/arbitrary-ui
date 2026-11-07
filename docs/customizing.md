@@ -47,6 +47,7 @@ What a field is called and whether it shows:
 - `label`: the name shown instead of the key.
 - `description`: what the field means, on hover over its name.
 - `hidden`: don't show the field or column.
+- `mask`: hide the value itself. `"redact"` replaces it with a fixed-length `••••••••`, however long it was; a list or object goes whole, an empty value stays empty. Masked in the data, not just on screen: search, copies, charts and exported pages only ever get the mask. `hidden` only stops showing a field; an exported page still carries it.
 - `collapsed`: start a section closed (`false` to start it open).
 - `title`: the field that names these objects in summaries, e.g. `"method"` for payments. Without it, a name-like field wins (`name`, `displayName`…), then a code (`orderNumber`, `sku`), then an id, then a category.
 
