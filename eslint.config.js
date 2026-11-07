@@ -53,8 +53,15 @@ export default defineConfig(
 		rules: { 'svelte/prefer-const': 'error' }
 	},
 	{
-		// Rules that need types. Not the extension's and the site's plain scripts: no tsconfig has them.
-		files: ['**/*.ts', '**/*.svelte'],
+		// Rules that need types: everything a tsconfig includes. Of the plain scripts, only the
+		// extension's that apps/chrome/tsconfig.json checks; the site's and dev-reload.js have none.
+		files: [
+			'**/*.ts',
+			'**/*.svelte',
+			'apps/chrome/public/hook.js',
+			'apps/chrome/public/relay.js',
+			'apps/chrome/public/background.js'
+		],
 		// The same options as components get below: different ones start a second, slower project service.
 		languageOptions: {
 			parserOptions: {

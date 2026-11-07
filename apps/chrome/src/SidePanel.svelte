@@ -8,6 +8,7 @@
 		WATCH_PORT,
 		watchKey,
 		withRelayed,
+		withRelayedMissed,
 		type Capture,
 		type Missed,
 		type RelayMessage
@@ -56,13 +57,7 @@
 			} else if (m.type === 'capture')
 				// A repeat comes back with the same id and a higher count, as the newest entry.
 				captures = withRelayed(captures, m.capture);
-			else
-				missed = [
-					...missed.filter(
-						(x) => x.method !== m.missed.method || x.url !== m.missed.url
-					),
-					m.missed
-				];
+			else missed = withRelayedMissed(missed, m.missed);
 		});
 		p.onDisconnect.addListener(() => {
 			void chrome.runtime.lastError;

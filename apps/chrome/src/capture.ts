@@ -46,7 +46,12 @@ export function withCapture(
 	const capture = same
 		? { ...same, status: r.status, at: r.at, count: same.count + 1 }
 		: { ...r, id: nextId(), count: 1 };
-	const kept = [...list.filter((c) => c !== same), capture].slice(-KEEP);
+	return trimCaptures([...list.filter((c) => c !== same), capture]);
+}
+
+/** The newest KEEP, then the oldest dropped while the bodies exceed MAX_STORED. relay.js trims the same. */
+function trimCaptures(list: Capture[]): Capture[] {
+	const kept = list.slice(-KEEP);
 	let stored = kept.reduce((n, c) => n + c.text.length, 0);
 	while (stored > MAX_STORED) stored -= kept.shift()!.text.length;
 	return kept;
@@ -75,12 +80,18 @@ export function withMissed(list: Missed[], r: Omit<Missed, 'count'>): Missed[] {
  * Trimmed as relay.js trims its own, so the two hold the same captures and ids.
  */
 export function withRelayed(list: Capture[], capture: Capture): Capture[] {
-	const kept = [...list.filter((c) => c.id !== capture.id), capture].slice(
-		-KEEP
-	);
-	let stored = kept.reduce((n, c) => n + c.text.length, 0);
-	while (stored > MAX_STORED) stored -= kept.shift()!.text.length;
-	return kept;
+	return trimCaptures([...list.filter((c) => c.id !== capture.id), capture]);
+}
+
+/**
+ * The missed list a side panel holds, with an entry relay.js sent: it replaces the one for the
+ * same method and URL, its count as relay.js counted it, and the list keeps KEEP as relay.js does.
+ */
+export function withRelayedMissed(list: Missed[], missed: Missed): Missed[] {
+	return [
+		...list.filter((m) => m.method !== missed.method || m.url !== missed.url),
+		missed
+	].slice(-KEEP);
 }
 
 /**
@@ -104,7 +115,13 @@ export type RelayMessage =
 	| { type: 'capture'; capture: Capture }
 	| { type: 'missed'; missed: Missed };
 
-/** The `chrome.storage.session` key saying a side panel watches tab `id`. */
+/**
+ * What relay.js asks the extension's worker (background.js): whether a side panel watches its
+ * tab, and to forget that it did. capture.spec.ts runs background.js on them.
+ */
+export type BackgroundMessage = { type: 'watched?' } | { type: 'unwatch' };
+
+/** The `chrome.storage.session` key saying a side panel watches tab `id`. background.js builds it too. */
 export const watchKey = (id: number) => `watch:${id}`;
 
 export interface Summary {

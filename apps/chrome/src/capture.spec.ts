@@ -1,5 +1,5 @@
-// hook.js and relay.js run in the page as plain scripts and can't import capture.ts: these run
-// them on stand-in globals and check they capture what the panels' TypeScript does.
+// hook.js, relay.js and background.js run as plain scripts and can't import capture.ts: these run
+// them on stand-in globals and check they do what the panels' TypeScript does.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
@@ -11,6 +11,9 @@ import {
 	withCapture,
 	withMissed,
 	withRelayed,
+	withRelayedMissed,
+	watchKey,
+	type BackgroundMessage,
 	type Capture,
 	type Missed,
 	type RelayMessage
@@ -57,7 +60,7 @@ const captured = async (type: string, body: string) =>
 	(await hooked(type, body, true)).some((m) => m.arbitraryUi === 'capture');
 
 /** relay.js after these messages from hook.js, as a panel connecting then sees it. */
-function relayed(messages: object[]) {
+function relayed(messages: unknown[]) {
 	let onMessage: Listener = () => {};
 	let onConnect: (port: unknown) => void = () => {};
 	const win = {
@@ -98,8 +101,46 @@ function relayed(messages: object[]) {
 	return {
 		missed: hello.missed,
 		captures: captures(got),
-		panel: captures(live).reduce<Capture[]>(withRelayed, [])
+		panel: captures(live).reduce<Capture[]>(withRelayed, []),
+		panelMissed: live
+			.flatMap((m) => (m.type === 'missed' ? [m.missed] : []))
+			.reduce<Missed[]>(withRelayedMissed, [])
 	};
+}
+
+/** background.js on stand-ins: its answer to `msg` from a page in tab `tab`, and the storage after. */
+async function background(
+	msg: BackgroundMessage,
+	tab: number,
+	stored: Record<string, unknown>
+) {
+	let onMessage: (
+		m: unknown,
+		sender: unknown,
+		reply: (a: unknown) => void
+	) => unknown = () => {};
+	const chrome = {
+		sidePanel: { setPanelBehavior: () => Promise.resolve() },
+		runtime: {
+			onMessage: { addListener: (f: typeof onMessage) => (onMessage = f) }
+		},
+		storage: {
+			session: {
+				get: async (k: string) => ({ [k]: stored[k] }),
+				remove: async (k: string) => void delete stored[k]
+			}
+		},
+		tabs: { onRemoved: { addListener: () => {} } }
+	};
+	new Function('chrome', 'importScripts', script('background.js'))(
+		chrome,
+		() => {}
+	);
+	const answer = new Promise((r) => onMessage(msg, { tab: { id: tab } }, r));
+	return Promise.race([
+		answer,
+		new Promise((r) => setTimeout(() => r('no answer'), 50))
+	]);
 }
 
 describe('hook.js', () => {
@@ -202,8 +243,9 @@ describe('relay.js', () => {
 		expect(panel).toEqual(captures);
 	});
 
-	it('lists what it missed as withMissed does', () => {
-		const responses = Array.from({ length: 2 * KEEP }, (_, i) => ({
+	it('lists what it missed as withMissed does, and an open panel holds the same list', () => {
+		// More different responses than KEEP, polls among them.
+		const responses = Array.from({ length: 3 * KEEP }, (_, i) => ({
 			method: 'GET',
 			url: `https://example.com/${i % 3 ? `poll/${i % 5}` : `once/${i}`}`,
 			status: 200,
@@ -212,8 +254,49 @@ describe('relay.js', () => {
 		}));
 		const expected = responses.reduce<Missed[]>(withMissed, []);
 		expect(expected.some((m) => m.count > 1)).toBe(true);
-		expect(
-			relayed(responses.map((r) => ({ arbitraryUi: 'missed', ...r }))).missed
-		).toEqual(expected);
+		expect(expected).toHaveLength(KEEP);
+		const { missed, panelMissed } = relayed(
+			responses.map((r) => ({ arbitraryUi: 'missed', ...r }))
+		);
+		expect(missed).toEqual(expected);
+		expect(panelMissed).toEqual(expected);
+	});
+
+	it('takes only well-formed messages: a forged one breaks nothing after it', () => {
+		const ok = {
+			arbitraryUi: 'capture',
+			method: 'GET',
+			url: 'https://example.com/a',
+			status: 200,
+			text: '{}',
+			at: 1
+		};
+		const { captures, missed } = relayed([
+			{ arbitraryUi: 'capture', method: 'GET', url: 'x', status: 200, at: 0 },
+			{ ...ok, status: '200' },
+			{
+				arbitraryUi: 'missed',
+				method: 'GET',
+				url: 'x',
+				status: 200,
+				at: 0,
+				size: '1'
+			},
+			null,
+			'capture',
+			ok
+		]);
+		expect(captures.map((c) => c.url)).toEqual([ok.url]);
+		expect(missed).toEqual([]);
+	});
+});
+
+describe('background.js', () => {
+	it('answers whether a panel watches the tab by the key watchKey builds', async () => {
+		const stored: Record<string, unknown> = { [watchKey(7)]: true };
+		expect(await background({ type: 'watched?' }, 7, stored)).toBe(true);
+		expect(await background({ type: 'watched?' }, 8, stored)).toBe(false);
+		await background({ type: 'unwatch' }, 7, stored);
+		expect(stored).toEqual({});
 	});
 });

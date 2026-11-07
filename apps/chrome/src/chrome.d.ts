@@ -22,14 +22,29 @@ declare namespace chrome {
 	const runtime: {
 		/** Read in onDisconnect, or Chrome logs it as unchecked. */
 		lastError?: { message?: string };
-		sendMessage<T = unknown>(msg: unknown): Promise<T>;
+		/** To the extension's worker: only the messages background.js answers. */
+		sendMessage<T = unknown>(
+			msg: import('./capture').BackgroundMessage
+		): Promise<T>;
 		onConnect: Event<(port: runtime.Port) => void>;
+		/** `true` from the listener keeps `reply` open for an answer sent later. */
+		onMessage: Event<
+			(
+				msg: unknown,
+				sender: MessageSender,
+				reply: (answer: unknown) => void
+			) => boolean | undefined
+		>;
 	};
 	const storage: {
 		session: {
+			get(key: string): Promise<Record<string, unknown>>;
 			set(items: Record<string, unknown>): Promise<void>;
 			remove(key: string): Promise<void>;
 		};
+	};
+	const sidePanel: {
+		setPanelBehavior(o: { openPanelOnActionClick: boolean }): Promise<void>;
 	};
 	/** `getSelf` needs no permission. */
 	const management: {
@@ -46,6 +61,7 @@ declare namespace chrome {
 		reload(tabId: number): Promise<void>;
 		onActivated: Event<(info: { tabId: number }) => void>;
 		onUpdated: Event<(tabId: number, change: { status?: string }) => void>;
+		onRemoved: Event<(tabId: number) => void>;
 	};
 	/** Only in the devtools page and the panels it creates. */
 	namespace devtools {
@@ -76,3 +92,6 @@ declare namespace chrome {
 		};
 	}
 }
+
+/** The extension's service worker loads more scripts with this (background.js). */
+declare function importScripts(...urls: string[]): void;

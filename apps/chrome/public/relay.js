@@ -1,7 +1,7 @@
 // Keeps this tab's captures from hook.js and streams them to a side panel watching the tab. hook.js
 // reads response bodies only while one watches: other pages pay for a URL and a status, not a copy.
-// capture.ts holds the types and the same rules (withCapture, withMissed); capture.spec.ts runs both,
-// and `npm run check` holds this file to the types.
+// capture.ts holds the types and the same rules (withCapture and trimCaptures, withMissed);
+// capture.spec.ts runs both, and `npm run check` holds this file to the types.
 /** @import { Capture, Missed, PageMessage, RelayMessage } from '../src/capture' */
 (() => {
 	const KEEP = 40;
@@ -60,12 +60,36 @@
 		send({ type: 'missed', missed: m });
 	}
 
+	/** @param {unknown} v */
+	const isText = (v) => typeof v === 'string';
+	/** @param {unknown} v */
+	const isNumber = (v) => typeof v === 'number' && Number.isFinite(v);
+
+	// Any script in the page can post these, as hook.js does: only well-formed ones are taken, so a
+	// forged one can't break the list for every capture after it.
 	window.addEventListener('message', (e) => {
 		if (e.source !== window) return;
-		/** @type {PageMessage | undefined} */
-		const data = e.data;
-		if (data?.arbitraryUi === 'capture') addCapture(data);
-		else if (data?.arbitraryUi === 'missed') addMissed(data);
+		/** @type {Record<string, unknown> | null | undefined} */
+		const d = e.data;
+		if (
+			!d
+			|| !isText(d.method)
+			|| !isText(d.url)
+			|| !isNumber(d.status)
+			|| !isNumber(d.at)
+		)
+			return;
+		if (d.arbitraryUi === 'capture' && isText(d.text))
+			addCapture(
+				/** @type {Extract<PageMessage, { arbitraryUi: 'capture' }>} */ (d)
+			);
+		else if (
+			d.arbitraryUi === 'missed'
+			&& (d.size === undefined || isNumber(d.size))
+		)
+			addMissed(
+				/** @type {Extract<PageMessage, { arbitraryUi: 'missed' }>} */ (d)
+			);
 	});
 
 	chrome.runtime.onConnect.addListener((port) => {
