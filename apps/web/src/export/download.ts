@@ -1,5 +1,6 @@
 import { exportHtml, type ExportedDoc } from './page';
 import { RUNTIME_FILES } from './runtime-files';
+import { downloadText } from '@arbitrary-ui/viewer/render/download';
 
 /** The renderer `npm run build:export` writes, served beside the app. */
 async function runtime(): Promise<{ js: string; css: string }> {
@@ -16,12 +17,5 @@ async function runtime(): Promise<{ js: string; css: string }> {
 /** Saves the document as one page that shows it as the app does, without the app. */
 export async function downloadPage(doc: ExportedDoc) {
 	const html = exportHtml(await runtime(), doc);
-	const url = URL.createObjectURL(
-		new Blob([html], { type: 'text/html;charset=utf-8' })
-	);
-	const a = document.createElement('a');
-	a.href = url;
-	a.download = `${doc.title.replace(/[\\/:*?"<>|]+/g, '_')}.html`;
-	a.click();
-	URL.revokeObjectURL(url);
+	downloadText(`${doc.title}.html`, html, 'text/html;charset=utf-8');
 }

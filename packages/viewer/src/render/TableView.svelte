@@ -100,6 +100,7 @@
 	import { applyFilters } from '@arbitrary-ui/core/infer/filters';
 	import EmptyValue from './EmptyValue.svelte';
 	import { copyText } from './clipboard';
+	import { downloadText } from './download';
 	import FilterChips from './FilterChips.svelte';
 	import FilterMenu from './FilterMenu.svelte';
 	import GroupedTable from './GroupedTable.svelte';
@@ -1434,14 +1435,7 @@
 
 	function downloadCsv(of: Row[] = sorted) {
 		// The byte-order mark makes Excel read UTF-8 instead of guessing a legacy code page.
-		const url = URL.createObjectURL(
-			new Blob([`\uFEFF${csvText(of)}`], { type: 'text/csv;charset=utf-8' })
-		);
-		const a = document.createElement('a');
-		a.href = url;
-		a.download = 'table.csv';
-		a.click();
-		URL.revokeObjectURL(url);
+		downloadText('table.csv', `\uFEFF${csvText(of)}`, 'text/csv;charset=utf-8');
 	}
 
 	const pins = new PinOffsets(() => {
