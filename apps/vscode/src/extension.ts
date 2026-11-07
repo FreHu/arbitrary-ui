@@ -22,6 +22,11 @@ import { isPanelState, type ToHost, type ToWebview } from './protocol';
 
 /** A save arrives as an event and as a watcher change: one send for both. */
 const SEND_DELAY_MS = 150;
+/**
+ * At most this long between a change and its send while changes keep coming: a log written to
+ * faster than SEND_DELAY_MS never went quiet, and the preview stood still until it did.
+ */
+const SEND_MAX_WAIT_MS = 1000;
 
 /** The cursor comes to rest before the preview follows it: no scrolling at every keystroke. */
 const CURSOR_DELAY_MS = 200;
@@ -166,6 +171,8 @@ abstract class Panel {
 	private patterns: vscode.RelativePattern[] = [];
 	protected readonly disposables: vscode.Disposable[] = [];
 	private timer: ReturnType<typeof setTimeout> | undefined;
+	/** When the first change not yet sent came: the send waits no longer than SEND_MAX_WAIT_MS after it. */
+	private pendingSince: number | undefined;
 	/** Whether the webview has loaded and said so. */
 	private ready = false;
 	/** What was read for the webview before it loaded. */
@@ -276,7 +283,16 @@ abstract class Panel {
 			return;
 		}
 		clearTimeout(this.timer);
-		this.timer = setTimeout(() => void this.send(), SEND_DELAY_MS);
+		const now = Date.now();
+		this.pendingSince ??= now;
+		const wait = Math.min(
+			SEND_DELAY_MS,
+			Math.max(0, this.pendingSince + SEND_MAX_WAIT_MS - now)
+		);
+		this.timer = setTimeout(() => {
+			this.pendingSince = undefined;
+			void this.send();
+		}, wait);
 	}
 
 	private async send(prepared?: Promise<ToWebview | undefined>) {
