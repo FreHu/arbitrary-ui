@@ -1453,7 +1453,7 @@
 				{/if}
 				<!-- A size container, so a table can fill the pane's height (cqh) and scroll inside it. -->
 				<div
-					class="@container-size min-h-0 flex-1 overflow-auto px-2.5 py-4 md:px-4 {error
+					class="@container-size min-h-0 flex-1 overflow-auto px-2.5 py-2 md:px-4 {error
 						? 'opacity-50'
 						: ''}"
 					onclickcapture={showInEditor}
@@ -1476,7 +1476,7 @@
 							localFile={async (path) =>
 								opened.find((f) => f.name === path)?.file
 								?? (await ws.fileBeside(path))}
-							class="-mx-2.5 -my-4 min-h-[calc(100%+2rem)] px-2.5 py-4 md:-mx-4 md:px-4"
+							class="-mx-2.5 -my-2 min-h-[calc(100%+1rem)] px-2.5 py-2 md:-mx-4 md:px-4"
 						/>
 					{:else}
 						<p class="text-sm text-muted">
