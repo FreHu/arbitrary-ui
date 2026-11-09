@@ -507,6 +507,8 @@ filter:
   # Filter chip text: all values are kept except the named ones. {names} is a list, e.g. except Jan
   # and Cleo.
   except: 'except {names}'
+  # Filter chip text: a number or date filter leaves out {count} values, e.g. except 3 values.
+  exceptCount: 'except {count, plural, one {# value} other {# values}}'
   # Placeholder of the text field in the filter popup that filters by typed or pasted text.
   findPlaceholder: 'Find a value, or paste a list (one per line, or comma separated)'
   # Screen-reader name of the text field in the filter popup that filters by typed or pasted text.
@@ -708,6 +710,20 @@ menu:
   expandTitle: 'Open this column on every row'
   # Item in a column's menu: opens the filter popup for this column. 'Filter' is a verb.
   filter: 'Filter'
+  # Option in the Filter line of a cell's right-click menu: show only rows with the right-clicked
+  # value.
+  filterOnly: 'Only this value'
+  # Tooltip of filterOnly. {value} is the cell's value as shown, e.g. Keep only rows with “Prague”.
+  filterOnlyTitle: 'Keep only rows with “{value}”'
+  # Option in the Filter line of a cell's right-click menu: show every row but those with the
+  # right-clicked value.
+  filterWithout: 'Without this value'
+  # Tooltip of filterWithout. {value} is the cell's value as shown, e.g. Leave out rows with
+  # “Prague”.
+  filterWithoutTitle: 'Leave out rows with “{value}”'
+  # Option in the Filter line of a column's right-click menu: removes this column's filter. 'Clear'
+  # is a verb.
+  filterClear: 'Clear'
   # Tooltip of the graph item in a column's menu (the item's label is e.g. Graph: Origin →
   # Destination).
   graphTitle: 'Each row as a link between the two values'

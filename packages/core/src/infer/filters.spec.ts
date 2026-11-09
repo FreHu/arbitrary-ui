@@ -8,6 +8,7 @@ import {
 	selectShown,
 	splitTerms,
 	isMostlyUnique,
+	leaveOut,
 	type ColumnFilter
 } from './filters';
 import { useLanguage } from '../i18n/language.svelte';
@@ -37,6 +38,30 @@ describe('column filters', () => {
 		expect(keys(applyFilters(rows, f, 'UTC'))).toEqual([2]);
 		// 23:30 UTC on 15 March is the 16th in Prague.
 		expect(keys(applyFilters(rows, f, 'Europe/Prague'))).toEqual([1, 2]);
+	});
+	it('a number or day left out goes; with no bounds, cells without one stay', () => {
+		const amount = new Map([['amount', leaveOut(undefined, 80)]]);
+		expect(keys(applyFilters(rows, amount))).toEqual([0, 2, 3]);
+		const at = new Map([['at', leaveOut(undefined, '2026-03-01')]]);
+		expect(keys(applyFilters(rows, at, 'UTC'))).toEqual([1, 2, 3]);
+		const bounded = new Map([
+			['amount', leaveOut({ kind: 'range', min: 50 }, 80)]
+		]);
+		expect(keys(applyFilters(rows, bounded))).toEqual([0]);
+	});
+	it('leaving out adds to what is left out; leaving out the one value kept drops the bounds', () => {
+		const twice = leaveOut(leaveOut({ kind: 'range', max: 100 }, 15), 80);
+		expect(twice).toEqual({ kind: 'range', max: 100, except: [15, 80] });
+		expect(leaveOut({ kind: 'range', min: 80, max: 80 }, 80)).toEqual({
+			kind: 'range',
+			except: [80]
+		});
+		expect(
+			leaveOut(
+				{ kind: 'dates', from: '2026-03-01', to: '2026-03-01' },
+				'2026-03-01'
+			)
+		).toEqual({ kind: 'dates', except: ['2026-03-01'] });
 	});
 	it('every filtered column must match', () => {
 		const f = new Map<string, ColumnFilter>([
@@ -136,6 +161,19 @@ describe('column filters', () => {
 		expect(describeFilter({ kind: 'dates', to: '2026-03-31' }, n, d)).toBe(
 			'until 2026-03-31'
 		);
+		expect(
+			describeFilter({ kind: 'range', min: 5, except: [7, 9] }, n, d)
+		).toBe('≥ 5 · except 7 and 9');
+		expect(describeFilter({ kind: 'range', except: [1, 2, 3] }, n, d)).toBe(
+			'except 3 values'
+		);
+		expect(
+			describeFilter(
+				{ kind: 'dates', from: '2026-03-01', to: '2026-03-01' },
+				n,
+				d
+			)
+		).toBe('2026-03-01');
 	});
 	it('names what a filter leaves out when that is the shorter list', () => {
 		const n = (x: number) => String(x);

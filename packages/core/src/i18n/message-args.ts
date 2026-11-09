@@ -175,6 +175,7 @@ export interface MessageArgs {
 	'filter.duplicatesOnly': never;
 	'filter.exactMatch': never;
 	'filter.except': { names: string | number };
+	'filter.exceptCount': { count: number };
 	'filter.findPlaceholder': never;
 	'filter.findValues': never;
 	'filter.from': never;
@@ -256,6 +257,11 @@ export interface MessageArgs {
 	'menu.expand': never;
 	'menu.expandTitle': never;
 	'menu.filter': never;
+	'menu.filterClear': never;
+	'menu.filterOnly': never;
+	'menu.filterOnlyTitle': { value: string | number };
+	'menu.filterWithout': never;
+	'menu.filterWithoutTitle': { value: string | number };
 	'menu.graphTitle': never;
 	'menu.group': never;
 	'menu.groupTitle': never;

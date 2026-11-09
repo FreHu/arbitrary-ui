@@ -88,25 +88,27 @@
 	function setRange(which: 'min' | 'max', text: string) {
 		const n = text.trim() === '' ? undefined : Number(text);
 		if (n !== undefined && !Number.isFinite(n)) return;
-		const next = {
-			min: current?.kind === 'range' ? current.min : undefined,
-			max: current?.kind === 'range' ? current.max : undefined,
-			[which]: n
-		};
+		const range = current?.kind === 'range' ? current : undefined;
+		const next = { min: range?.min, max: range?.max, [which]: n };
 		onchange(
-			next.min === undefined && next.max === undefined
+			next.min === undefined && next.max === undefined && !range?.except?.length
 				? undefined
-				: { kind: 'range', ...next }
+				: { kind: 'range', ...next, except: range?.except }
 		);
 	}
 
 	function setDay(which: 'from' | 'to', day: string) {
+		const dates = current?.kind === 'dates' ? current : undefined;
 		const next = {
-			from: current?.kind === 'dates' ? current.from : undefined,
-			to: current?.kind === 'dates' ? current.to : undefined,
+			from: dates?.from,
+			to: dates?.to,
 			[which]: day || undefined
 		};
-		onchange(!next.from && !next.to ? undefined : { kind: 'dates', ...next });
+		onchange(
+			!next.from && !next.to && !dates?.except?.length
+				? undefined
+				: { kind: 'dates', ...next, except: dates?.except }
+		);
 	}
 
 	let exact = $state(

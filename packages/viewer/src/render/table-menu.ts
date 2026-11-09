@@ -72,6 +72,46 @@ export function copyItem(o: {
 	return { label: t('common.copy'), options };
 }
 
+/**
+ * The column's filter in one line: a right-clicked cell's value as one (only rows with it, or
+ * every row but those), and Clear. Undefined when there is nothing to offer: a heading on an unfiltered column.
+ */
+export function filterItem(o: {
+	/** The right-clicked value as its cell shows it, and filtering to it or away from it. */
+	cell?: { value: string; only: () => void; without: () => void };
+	/** This column's filter in words, if it has one, named in Clear's tooltip. */
+	filtered: string | undefined;
+	clear: () => void;
+}): MenuItem | undefined {
+	if (!o.cell && o.filtered === undefined) return undefined;
+	const options: MenuOption[] = [];
+	if (o.cell) {
+		const v = o.cell.value;
+		const value = v.length > 80 ? `${v.slice(0, 79).trimEnd()}…` : v;
+		options.push(
+			{
+				label: t('menu.filterOnly'),
+				icon: IconFunnel,
+				title: t('menu.filterOnlyTitle', { value }),
+				onclick: o.cell.only
+			},
+			{
+				label: t('menu.filterWithout'),
+				title: t('menu.filterWithoutTitle', { value }),
+				onclick: o.cell.without
+			}
+		);
+	}
+	options.push({
+		label: t('menu.filterClear'),
+		icon: IconX,
+		title: o.filtered && t('table.filteredBy', { filter: o.filtered }),
+		disabled: o.filtered === undefined,
+		onclick: o.clear
+	});
+	return { label: t('menu.filter'), options };
+}
+
 /** Selection mode and maximizing, for a small table, which has no toolbar to hold them. */
 export function rowsItem(o: {
 	selecting: boolean;

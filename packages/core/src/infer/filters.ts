@@ -13,9 +13,13 @@ import { toDate } from './values';
 export type ColumnFilter =
 	/** Values to keep, by their raw text; `''` keeps empty cells. */
 	| { kind: 'values'; keep: Set<RawText> }
-	| { kind: 'range'; min?: number; max?: number }
-	/** Inclusive calendar days as `yyyy-mm-dd`, in the display time zone. */
-	| { kind: 'dates'; from?: string; to?: string }
+	/** Numbers between the bounds, but not those in `except`. */
+	| { kind: 'range'; min?: number; max?: number; except?: number[] }
+	/**
+	 * Inclusive calendar days as `yyyy-mm-dd`, in the display time zone, but not the days in
+	 * `except`.
+	 */
+	| { kind: 'dates'; from?: string; to?: string; except?: string[] }
 	/** Any of these terms, in the value (or equal to it, `exact`), ignoring case. */
 	| { kind: 'match'; terms: string[]; exact: boolean }
 	/** Rows whose value appears more than once in the column: the find in an ID column. */
@@ -49,17 +53,23 @@ export function matchesFilter(
 			return !f.keep.size || f.keep.has(valueKey(v));
 		case 'range': {
 			const n = finiteNumber(v);
-			if (n === undefined) return false;
+			// Leaving values out, with no bounds, keeps the cells that hold no number.
+			if (n === undefined) return f.min === undefined && f.max === undefined;
 			return (
 				(f.min === undefined || n >= f.min)
 				&& (f.max === undefined || n <= f.max)
+				&& !f.except?.includes(n)
 			);
 		}
 		case 'dates': {
 			const d = toDate(v);
-			if (!d) return false;
+			if (!d) return !f.from && !f.to;
 			const day = bucketKey(d, 'day', timeZone);
-			return (!f.from || day >= f.from) && (!f.to || day <= f.to);
+			return (
+				(!f.from || day >= f.from)
+				&& (!f.to || day <= f.to)
+				&& !f.except?.includes(day)
+			);
 		}
 		case 'match': {
 			if (isEmpty(v)) return false;
@@ -196,6 +206,36 @@ export function valueCounts(rows: Row[], column: string): ValueCount[] {
 	);
 }
 
+/** A range's bounds and what it leaves out: "≥ 100 · except 120 and 150". */
+function withExcept(bounds: string | undefined, left: string[] = []): string {
+	if (!left.length) return bounds ?? '';
+	const except =
+		left.length <= 2
+			? t('filter.except', { names: listOf(left, 'conjunction') })
+			: t('filter.exceptCount', { count: left.length });
+	return bounds ? `${bounds} · ${except}` : except;
+}
+
+/**
+ * A range or dates filter that also leaves out `value` (a number, or a `yyyy-mm-dd` day). When
+ * the bounds would then keep nothing (they held only that value), it leaves out just the value.
+ */
+export function leaveOut(
+	current: ColumnFilter | undefined,
+	value: number | string
+): ColumnFilter {
+	if (typeof value === 'number') {
+		const f = current?.kind === 'range' ? current : { kind: 'range' as const };
+		if (f.min === value && f.max === value)
+			return { kind: 'range', except: [value] };
+		return { ...f, except: [...new Set([...(f.except ?? []), value])] };
+	}
+	const f = current?.kind === 'dates' ? current : { kind: 'dates' as const };
+	if (f.from === value && f.to === value)
+		return { kind: 'dates', except: [value] };
+	return { ...f, except: [...new Set([...(f.except ?? []), value])] };
+}
+
 /** A filter in a few words, for the toolbar: "3 values", "≥ 100", "Mar 1 – Mar 31". */
 export function describeFilter(
 	f: ColumnFilter,
@@ -223,17 +263,28 @@ export function describeFilter(
 					: t('filter.allBut', { count: left.length });
 			return t('filter.valueCount', { count: f.keep.size });
 		}
-		case 'range':
+		case 'range': {
+			let bounds: string | undefined;
 			if (f.min !== undefined && f.max !== undefined)
-				return `${formatNumber(f.min)} – ${formatNumber(f.max)}`;
-			return f.min !== undefined
-				? `≥ ${formatNumber(f.min)}`
-				: `≤ ${formatNumber(f.max!)}`;
-		case 'dates':
-			if (f.from && f.to) return `${formatDay(f.from)} – ${formatDay(f.to)}`;
-			return f.from
-				? t('filter.fromDay', { day: formatDay(f.from) })
-				: t('filter.untilDay', { day: formatDay(f.to!) });
+				bounds =
+					f.min === f.max
+						? formatNumber(f.min)
+						: `${formatNumber(f.min)} – ${formatNumber(f.max)}`;
+			else if (f.min !== undefined) bounds = `≥ ${formatNumber(f.min)}`;
+			else if (f.max !== undefined) bounds = `≤ ${formatNumber(f.max)}`;
+			return withExcept(bounds, f.except?.map(formatNumber));
+		}
+		case 'dates': {
+			let bounds: string | undefined;
+			if (f.from && f.to)
+				bounds =
+					f.from === f.to
+						? formatDay(f.from)
+						: `${formatDay(f.from)} – ${formatDay(f.to)}`;
+			else if (f.from) bounds = t('filter.fromDay', { day: formatDay(f.from) });
+			else if (f.to) bounds = t('filter.untilDay', { day: formatDay(f.to) });
+			return withExcept(bounds, f.except?.map(formatDay));
+		}
 		case 'match':
 			if (f.terms.length > 2)
 				return f.exact

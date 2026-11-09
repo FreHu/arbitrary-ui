@@ -9,7 +9,102 @@ import pinnedHints from '@arbitrary-ui/examples/01-tables/33-pinned-columns.hint
 import apiV1 from '@arbitrary-ui/examples/04-comparisons/16-api-versions/orders-api.v1.json';
 import apiV2 from '@arbitrary-ui/examples/04-comparisons/16-api-versions/orders-api.v2.json';
 import { useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
-import { heading, menuLines, show, hintsOf } from './table-testing';
+import { bodyRows, heading, menuLines, show, hintsOf } from './table-testing';
+
+/** Right-clicks a body cell of the column keyed `key`, on the given row. */
+async function openCellMenu(key: string, row = 0) {
+	const td = bodyRows()[row].querySelector(`td[data-key="${key}"]`)!;
+	const r = td.getBoundingClientRect();
+	td.dispatchEvent(
+		new MouseEvent('contextmenu', {
+			bubbles: true,
+			cancelable: true,
+			clientX: r.left + 5,
+			clientY: r.top + 5
+		})
+	);
+	await expect.element(page.getByRole('menu')).toBeVisible();
+	return menuLines();
+}
+
+/** Clicks the open menu's choice labelled `label`. */
+const choose = (label: string) =>
+	[...document.querySelectorAll<HTMLButtonElement>('[role=menuitemradio]')]
+		.find((b) => b.textContent?.trim() === label)!
+		.click();
+
+const column = (key: string) =>
+	bodyRows().map((r) =>
+		r.querySelector(`td[data-key="${key}"]`)?.textContent?.trim()
+	);
+
+describe('filtering from a cell', () => {
+	/** The open menu's choice labelled `label`: its tooltip. */
+	const titleOf = (label: string) =>
+		[
+			...document.querySelectorAll<HTMLButtonElement>('[role=menuitemradio]')
+		].find((b) => b.textContent?.trim() === label)?.title;
+
+	it('a right-clicked value filters to only it, to every row but it, or clears', async () => {
+		await show(orders);
+		const lines = await openCellMenu('city');
+		expect(lines.slice(1, 5)).toEqual([
+			'Filter:',
+			'  Only this value',
+			'  Without this value',
+			'  Clear (off)'
+		]);
+		// The value is named once, in the tooltips.
+		expect(titleOf('Only this value')).toBe('Keep only rows with “Vienna”');
+		expect(titleOf('Without this value')).toBe('Leave out rows with “Vienna”');
+		choose('Only this value');
+		await expect
+			.poll(() => column('city'))
+			.toEqual(['Vienna', 'Vienna', 'Vienna']);
+
+		// Leaving out the one value kept would leave nothing: it starts from every value.
+		await openCellMenu('city');
+		choose('Without this value');
+		await expect.poll(() => column('city')).toHaveLength(5);
+		expect(column('city')).not.toContain('Vienna');
+
+		// A second value left out adds to the first.
+		const next = column('city')[0]!;
+		await openCellMenu('city');
+		choose('Without this value');
+		await expect
+			.poll(() => column('city').some((c) => c === next || c === 'Vienna'))
+			.toBe(false);
+
+		expect(await openCellMenu('city')).toContain('  Clear');
+		choose('Clear');
+		await expect.poll(() => column('city')).toHaveLength(8);
+	});
+
+	it('a number or a date can be left out too, though its filter is a range', async () => {
+		await show(orders);
+		expect((await openCellMenu('items')).slice(1, 5)).toEqual([
+			'Filter:',
+			'  Only this value',
+			'  Without this value',
+			'  Clear (off)'
+		]);
+		const first = column('createdAt')[0];
+		await openCellMenu('createdAt');
+		choose('Without this value');
+		await expect.poll(() => column('createdAt')).toHaveLength(7);
+		expect(column('createdAt')).not.toContain(first);
+	});
+
+	it('a heading offers Clear only while its column is filtered', async () => {
+		await show(orders);
+		expect((await openMenu('City')).join('\n')).not.toMatch(/^Filter:/m);
+		await openCellMenu('city');
+		choose('Only this value');
+		const lines = await openMenu('City');
+		expect(lines.slice(1, 3)).toEqual(['Filter:', '  Clear']);
+	});
+});
 
 /** Right-clicks a heading, as a reader opens its menu. */
 async function openMenu(text: string) {
@@ -138,10 +233,6 @@ describe('the column menu', () => {
 
 	it('a nested table’s menu shows above the rows opened below it', async () => {
 		await show(nested);
-		const choose = (label: string) =>
-			[...document.querySelectorAll<HTMLButtonElement>('[role=menuitemradio]')]
-				.find((b) => b.textContent?.trim() === label)!
-				.click();
 		await openMenu('Customer');
 		choose('Expand');
 		const history = [
@@ -178,10 +269,6 @@ describe('the column menu', () => {
 		await show(nested);
 		const open = () =>
 			document.querySelectorAll('.au-expand[aria-expanded="true"]').length;
-		const choose = (label: string) =>
-			[...document.querySelectorAll<HTMLButtonElement>('[role=menuitemradio]')]
-				.find((b) => b.textContent?.trim() === label)!
-				.click();
 		await openMenu('Line Items');
 		choose('Expand');
 		// The first page: 25 rows, each with its line items open.

@@ -91,13 +91,25 @@
 		currencyOf,
 		formatValue,
 		moneyOf,
+		toDate,
 		keyTooltip,
 		nestedJson,
 		opensBelow,
 		type DateFormat
 	} from '@arbitrary-ui/core/infer/values';
-	import { type DateBucket } from '@arbitrary-ui/core/infer/buckets';
-	import { applyFilters } from '@arbitrary-ui/core/infer/filters';
+	import {
+		bucketKey,
+		bucketLabel,
+		type DateBucket
+	} from '@arbitrary-ui/core/infer/buckets';
+	import {
+		applyFilters,
+		columnValueKeys,
+		filtersNothing,
+		leaveOut,
+		toggleValues,
+		valueKey
+	} from '@arbitrary-ui/core/infer/filters';
 	import EmptyValue from './EmptyValue.svelte';
 	import { copyText } from './clipboard';
 	import { downloadText } from './download';
@@ -136,6 +148,7 @@
 	} from './table-columns';
 	import {
 		addColumnItems,
+		filterItem,
 		colourItem,
 		columnHeaderActions,
 		columnItem,
@@ -597,22 +610,97 @@
 		y: number;
 		column?: ColumnKey;
 		cell?: unknown;
+		/** The right-clicked cell's row, which formats its value (a currency beside an amount). */
+		cells?: Row['cells'];
 		/** Opened from the toolbar's columns button: only the column list. */
 		columns?: true;
 	}>();
 	// Derived so check marks follow toggles while the menu stays open.
 	const menuItems = $derived.by(() => {
 		if (!menu) return [];
-		return menu.columns ? columnList() : buildMenu(menu.column, menu.cell);
+		return menu.columns
+			? columnList()
+			: buildMenu(menu.column, menu.cell, menu.cells);
 	});
 
 	function columnMenu(
 		e: MouseEvent,
 		column: ColumnKey | undefined,
-		cell?: unknown
+		cell?: unknown,
+		cells?: Row['cells']
 	) {
 		e.preventDefault();
-		menu = { x: e.clientX, y: e.clientY, column, cell };
+		menu = { x: e.clientX, y: e.clientY, column, cell, cells };
+	}
+
+	/**
+	 * The column's filter line: filtering to the right-clicked value or away from it, and
+	 * clearing what the column has.
+	 */
+	function filterLine(
+		column: ColumnKey,
+		cell: unknown,
+		cells: Row['cells'] | undefined
+	): MenuItem | undefined {
+		if (!available.includes(column)) return undefined;
+		const current = filters.shown.get(column);
+		const line = {
+			filtered: current && filters.describe(column, current),
+			clear: () => filters.set(column, undefined)
+		};
+		if (!cells) return filterItem(line);
+		const shown = () =>
+			formatValue(column, cell, cells, s.format, columnHints.get(column)).text;
+		const kind = kindOf(column);
+		if (kind === 'measure') {
+			const n = finiteNumber(cell);
+			if (n === undefined) return filterItem(line);
+			return filterItem({
+				...line,
+				cell: {
+					value: shown(),
+					only: () => filters.set(column, { kind: 'range', min: n, max: n }),
+					without: () => filters.set(column, leaveOut(current, n))
+				}
+			});
+		}
+		if (kind === 'date') {
+			const d = toDate(cell);
+			if (!d) return filterItem(line);
+			const day = bucketKey(d, 'day', s.format.timeZone);
+			return filterItem({
+				...line,
+				cell: {
+					value: bucketLabel(day, 'day', s.format.locale),
+					only: () =>
+						filters.set(column, { kind: 'dates', from: day, to: day }),
+					without: () => filters.set(column, leaveOut(current, day))
+				}
+			});
+		}
+		const key = valueKey(cell);
+		const all = columnValueKeys(rows, column);
+		let value: string = key;
+		if (key === '') value = t('common.empty');
+		else if (isPrimitive(cell)) value = shown();
+		return filterItem({
+			...line,
+			cell: {
+				value,
+				only: () =>
+					filters.set(column, { kind: 'values', keep: new Set([key]) }),
+				// Adds to what the column already leaves out; if that would leave nothing, all but this.
+				without: () => {
+					const left = toggleValues(current, all, [key], false);
+					filters.set(
+						column,
+						left && filtersNothing(left)
+							? toggleValues(undefined, all, [key], false)
+							: left
+					);
+				}
+			}
+		});
 	}
 
 	/**
@@ -620,10 +708,15 @@
 	 * from it last, as the list can run long. A small table has no toolbar, so selecting,
 	 * maximizing and the column list come here instead.
 	 */
-	function buildMenu(column: ColumnKey | undefined, cell: unknown): MenuItem[] {
+	function buildMenu(
+		column: ColumnKey | undefined,
+		cell: unknown,
+		cells: Row['cells'] | undefined
+	): MenuItem[] {
 		const items: MenuItem[] = [];
 		// Named once at the top, so the actions below don't each repeat it.
-		if (column)
+		if (column) {
+			const filterHere = filterLine(column, cell, cells);
 			items.push(
 				{
 					title: labelOf(column),
@@ -636,8 +729,11 @@
 						toggleDetail: () => userDetails.set(column, !isDetail(column))
 					})
 				},
+				// First under the title: the one click a right-clicked value is most often for.
+				...(filterHere ? [filterHere] : []),
 				...columnSections(column)
 			);
+		}
 		// The column's values from the rows on offer: the selection if any, else all matching.
 		const of = sel.on && sel.rows.length ? sel.rows : sorted;
 		const cellText = isPrimitive(cell)
@@ -2489,7 +2585,7 @@
 					.filter(Boolean)
 					.join('\n') || undefined}
 				class:au-invalid={!!invalid}
-				oncontextmenu={(e) => columnMenu(e, c, v ?? null)}
+				oncontextmenu={(e) => columnMenu(e, c, v ?? null, row.cells)}
 				style:--value={pos === undefined ? undefined : String(v)}
 				style:--t={pos === undefined ? undefined : pos.toFixed(4)}
 				style:--scale-bg={cellScale(c, v, pos, colourRanges[i])}
@@ -2677,7 +2773,7 @@
 					const c = (e.target as Element)
 						.closest('[data-key]')
 						?.getAttribute('data-key');
-					if (c) columnMenu(e, columnKey(c), row.cells[c] ?? null);
+					if (c) columnMenu(e, columnKey(c), row.cells[c] ?? null, row.cells);
 				}}
 			>
 				<div

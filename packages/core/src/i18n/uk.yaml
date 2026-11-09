@@ -529,6 +529,7 @@ filter:
   # Filter chip text: all values are kept except the named ones. {names} is a list, e.g. except Jan
   # and Cleo.
   except: 'крім {names}'
+  exceptCount: 'крім {count, plural, one {# значення} few {# значень} many {# значень} other {# значення}}'
   # Placeholder of the text field in the filter popup that filters by typed or pasted text.
   findPlaceholder: 'Знайдіть значення або вставте список (по одному в рядку чи через кому)'
   # Screen-reader name of the text field in the filter popup that filters by typed or pasted text.
@@ -739,6 +740,11 @@ menu:
   expandTitle: 'Відкрити цей стовпець у всіх рядках'
   # Item in a column's menu: opens the filter popup for this column. 'Filter' is a verb.
   filter: 'Фільтрувати'
+  filterOnly: 'Лише це значення'
+  filterOnlyTitle: 'Залишити лише рядки з «{value}»'
+  filterWithout: 'Без цього значення'
+  filterWithoutTitle: 'Пропустити рядки з «{value}»'
+  filterClear: 'Скинути'
   # Tooltip of the graph item in a column's menu (the item's label is e.g. Graph: Origin →
   # Destination).
   graphTitle: "Кожен рядок як зв'язок між двома значеннями"

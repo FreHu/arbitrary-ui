@@ -525,6 +525,7 @@ filter:
   # Filter chip text: all values are kept except the named ones. {names} is a list, e.g. except Jan
   # and Cleo.
   except: 'kromě {names}'
+  exceptCount: 'kromě {count, plural, one {# hodnoty} other {# hodnot}}'
   # Placeholder of the text field in the filter popup that filters by typed or pasted text.
   findPlaceholder: 'Najděte hodnotu, nebo vložte seznam (jedna na řádek, nebo oddělené čárkou)'
   # Screen-reader name of the text field in the filter popup that filters by typed or pasted text.
@@ -732,6 +733,11 @@ menu:
   expandTitle: 'Otevřít tento sloupec na všech řádcích'
   # Item in a column's menu: opens the filter popup for this column. 'Filter' is a verb.
   filter: 'Filtr'
+  filterOnly: 'Jen tato hodnota'
+  filterOnlyTitle: 'Ponechat jen řádky s „{value}“'
+  filterWithout: 'Bez této hodnoty'
+  filterWithoutTitle: 'Vynechat řádky s „{value}“'
+  filterClear: 'Zrušit'
   # Tooltip of the graph item in a column's menu (the item's label is e.g. Graph: Origin →
   # Destination).
   graphTitle: 'Každý řádek jako spojení mezi oběma hodnotami'
