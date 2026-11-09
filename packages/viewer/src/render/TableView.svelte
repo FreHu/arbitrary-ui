@@ -65,6 +65,7 @@
 		columnText,
 		toCsv,
 		toTsv,
+		type RawText,
 		type SortDir
 	} from '@arbitrary-ui/core/infer/table';
 	import {
@@ -889,10 +890,20 @@
 				current: aggregateOf(column),
 				allowed: aggregatesFor(kindOf(column)),
 				label: (fn) => aggLabel(fn, column),
-				set: (fn) => userAggregates.set(column, fn)
+				set: (fn) => userAggregates.set(column, fn),
+				unique: everyValueUnique(column)
 			})
 		);
 		return items;
+	}
+
+	/** Every row holds a value in the column and no two the same, as the filter's checklist counts them. */
+	function everyValueUnique(column: ColumnKey) {
+		if (rows.length < 2) return undefined;
+		const keys = columnValueKeys(rows, column);
+		if (keys.length !== rows.length || keys.includes('' as RawText))
+			return undefined;
+		return { n: fmtCount(rows.length), count: rows.length };
 	}
 
 	/**

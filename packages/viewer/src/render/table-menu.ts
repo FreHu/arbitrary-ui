@@ -395,11 +395,18 @@ export function totalItems(o: {
 	allowed: Aggregate[];
 	label: (fn: Aggregate) => string;
 	set: (fn: Aggregate | null) => void;
+	/**
+	 * Every row's value, filled and none repeated: counting them, or their distinct values,
+	 * only gives the number of rows, so both are off and the line says why.
+	 */
+	unique?: { n: string; count: number };
 }): MenuItem[] {
 	const options =
 		o.current && !o.allowed.includes(o.current)
 			? [...o.allowed, o.current]
 			: o.allowed;
+	const redundant = (a: Aggregate) =>
+		!!o.unique && (a === 'count' || a === 'distinct') && o.current !== a;
 	return [
 		{ separator: true },
 		{
@@ -413,9 +420,11 @@ export function totalItems(o: {
 				...options.map((a) => ({
 					label: o.label(a),
 					checked: o.current === a,
+					disabled: redundant(a),
 					onclick: () => o.set(a)
 				}))
-			]
+			],
+			note: o.unique && t('filter.allUnique', o.unique)
 		}
 	];
 }

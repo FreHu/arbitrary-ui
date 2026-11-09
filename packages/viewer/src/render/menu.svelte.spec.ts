@@ -38,6 +38,29 @@ const column = (key: string) =>
 		r.querySelector(`td[data-key="${key}"]`)?.textContent?.trim()
 	);
 
+describe('a column of unique values', () => {
+	it('turns off Count and Distinct, which would only count the rows, and says why', async () => {
+		await show(orders);
+		const lines = await openMenu('Order Number');
+		const total = lines.indexOf('Total:');
+		expect(lines.slice(total + 1, total + 4)).toEqual([
+			'  None [x]',
+			'  Count (off)',
+			'  Distinct (off)'
+		]);
+		expect(document.querySelector('.au-menu-note')?.textContent?.trim()).toBe(
+			'All 8 values are unique'
+		);
+	});
+
+	it('a column with a repeat keeps them', async () => {
+		await show(orders);
+		const lines = await openMenu('City');
+		expect(lines).toContain('  Count');
+		expect(document.querySelector('.au-menu-note')).toBe(null);
+	});
+});
+
 describe('filtering from a cell', () => {
 	/** The open menu's choice labelled `label`: its tooltip. */
 	const titleOf = (label: string) =>

@@ -477,8 +477,9 @@ files:
 filter:
   # Filter chip text: every value is kept except {count} of them, e.g. all but 3 values.
   allBut: 'all but {count, plural, one {# value} other {# values}}'
-  # Note in the filter popup: no value repeats. {n} is the number of distinct values, e.g. All 120
-  # values are unique. Shown only for columns of more than 50 different values.
+  # Note that no value repeats, e.g. All 120 values are unique. {n} is the number of distinct
+  # values. In the filter popup, for columns of more than 50 different values; under the Total
+  # line of a column's menu, where Count and Distinct are then off.
   allUnique: |-
     {count, plural,
       one {The {n} value is unique}

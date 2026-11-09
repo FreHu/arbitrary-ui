@@ -128,6 +128,11 @@
 							<span class="self-baseline">{o.label}</span>
 						</button>
 					{/each}
+					{#if item.note}
+						<span class="au-menu-note basis-full text-xs text-muted">
+							{item.note}
+						</span>
+					{/if}
 				</div>
 			</div>
 		{:else}

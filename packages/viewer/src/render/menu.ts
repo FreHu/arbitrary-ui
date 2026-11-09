@@ -17,7 +17,12 @@ export type MenuItem =
 	/** What the menu is about, e.g. the column, named once at the top; `actions` as icons beside it. */
 	| { title: string; actions?: MenuOption[] }
 	/** One line of choices: `Sort [Ascending] [Descending] [Clear]`. Wraps when long. */
-	| { label: string; options: MenuOption[] };
+	| {
+			label: string;
+			options: MenuOption[];
+			/** A line under the choices, e.g. why some are off. */
+			note?: string;
+	  };
 
 export interface MenuOption {
 	label: string;
