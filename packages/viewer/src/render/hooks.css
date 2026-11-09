@@ -332,6 +332,21 @@
 	--wash: color-mix(in oklab, var(--color-amber-400) 14%, transparent);
 }
 
+/* The cell under the pointer, a shade deeper than its row: one more image on top, so a
+   scale, a difference or a selection still shows through. */
+@media (hover: hover) {
+	.au-row > .au-td:hover {
+		background-image:
+			linear-gradient(var(--hover-cell), var(--hover-cell)),
+			linear-gradient(var(--wash, transparent), var(--wash, transparent)),
+			var(--scale-bg, linear-gradient(transparent, transparent));
+		--hover-cell: var(
+			--cell-hover,
+			color-mix(in oklab, var(--color-accent-500) 10%, transparent)
+		);
+	}
+}
+
 /* Selection mode: selected rows washed, the keyboard's row outlined. */
 .au-selected > td {
 	--wash: color-mix(in oklab, var(--color-accent-500) 12%, transparent);

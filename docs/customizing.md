@@ -257,6 +257,7 @@ A theme is the same kind of CSS as the CSS tab. Most of it is variables on `&`:
 | `--color-accent-50` … `--color-accent-950`   | The accent: links, selection, active controls       |
 | `--cat-1` … `--cat-8`, `--cat-other`         | Chart colours (`--cat-surface` is what they sit on) |
 | `--scale-pos`, `--scale-neg`                 | Colour scales: above and below zero                 |
+| `--cell-hover`                               | The tint on the table cell under the pointer        |
 
 Dark mode reads further down the same two scales, so a scale set once serves both. For finer control, set a role on its own; each picks a step of a scale, a different one in dark mode:
 

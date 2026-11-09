@@ -118,6 +118,27 @@ describe('opening cells', () => {
 /** "1–25 of 2,000": the pager's range. */
 const range = () => text().match(/\d[\d,.]*–\d[\d,.]* of [\d,.]+/)?.[0];
 
+describe('hovering', () => {
+	it('tints the cell under the pointer, over its colour scale', async () => {
+		await show(
+			[
+				{ name: 'a', n: 1 },
+				{ name: 'b', n: 5 }
+			],
+			hintsOf('{ "n": { "scale": "shade" } }')
+		);
+		const cell = bodyRows()[1].querySelector<HTMLElement>('td[data-key="n"]')!;
+		const before = getComputedStyle(cell).backgroundImage;
+		await userEvent.hover(cell);
+		const after = getComputedStyle(cell).backgroundImage;
+		expect(after).not.toBe(before);
+		// The scale's own image is still the bottom layer.
+		expect(after.endsWith(before)).toBe(true);
+		const other = bodyRows()[0].querySelector('td[data-key="name"]')!;
+		expect(getComputedStyle(other).backgroundImage).toBe('none');
+	});
+});
+
 describe('sorting', () => {
 	it('a heading cycles ascending, descending, unsorted', async () => {
 		await show(orders);
