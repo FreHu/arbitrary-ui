@@ -46,7 +46,7 @@
 		@apply underline underline-offset-2;
 	}
 	.au-td {
-		@apply border-b border-line-faint px-3 py-1.5 align-top;
+		@apply border-b border-line-faint px-3 py-0.75 align-top;
 	}
 	/* A number column's cell; a short text's, kept on one line; a long text's, wrapping anywhere. */
 	.au-td-num {
