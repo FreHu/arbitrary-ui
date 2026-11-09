@@ -386,6 +386,7 @@
 	"table.missingOnly": "Jen chybějící ({n})",
 	"table.mixedCurrenciesTotal": "Řádky mají různé měny; toto je prostý součet.",
 	"table.mixedTotal": "smíšené",
+	"table.sortedByCurrency": "Seřazeno podle měny, pak podle částky: částky v různých měnách nelze porovnat",
 	"table.nextPage": "Další stránka",
 	"table.noDifferences": "Žádné rozdíly",
 	"table.noMatches": "Nic nenalezeno",

@@ -128,6 +128,29 @@ describe('sorting', () => {
 		}
 		expect(states).toEqual(['ascending', 'descending', null]);
 	});
+
+	it('amounts in several currencies sort within each currency, and the heading says so', async () => {
+		await show([
+			{ id: 'a', amount: 900, currency: 'CZK' },
+			{ id: 'b', amount: 20, currency: 'EUR' },
+			{ id: 'c', amount: 30, currency: 'CZK' },
+			{ id: 'd', amount: 50, currency: 'EUR' }
+		]);
+		const button = heading('Amount').querySelector('button')!;
+		await userEvent.click(button);
+		await userEvent.click(button);
+		// By the number alone, descending would be a, d, c, b.
+		const ids = bodyRows().map((r) =>
+			r.querySelector('td[data-key="id"]')?.textContent?.trim()
+		);
+		expect(ids).toEqual(['a', 'c', 'd', 'b']);
+		expect(
+			heading('Amount')
+				.querySelector('.au-sorted-by-currency')
+				?.getAttribute('aria-label')
+		).toContain('Sorted by currency, then by amount');
+		expect(table().querySelectorAll('.au-sorted-by-currency')).toHaveLength(1);
+	});
 });
 
 describe('selecting rows', () => {

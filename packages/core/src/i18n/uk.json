@@ -386,6 +386,7 @@
 	"table.missingOnly": "Лише неповні ({n})",
 	"table.mixedCurrenciesTotal": "Рядки мають різні валюти; це проста сума.",
 	"table.mixedTotal": "змішано",
+	"table.sortedByCurrency": "Упорядковано за валютою, потім за сумою: суми в різних валютах не порівнюються",
 	"table.nextPage": "Наступна сторінка",
 	"table.noDifferences": "Відмінностей немає",
 	"table.noMatches": "Нічого не знайдено",

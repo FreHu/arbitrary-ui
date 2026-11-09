@@ -176,25 +176,74 @@ function moments(
  * the row numbers sorted: a million rows make ~20M comparisons, and looking the cells up in
  * each one cost more than comparing them. A column of plain numbers compares from a typed
  * array, with no type checks per comparison.
+ *
+ * Amounts in different currencies don't compare: money objects, and a column whose currency
+ * `currencyOf` reads from each row, sort by currency code (in both directions), then by amount
+ * within it. Rows of no currency come after the rest.
  */
-export function sortRows(rows: Row[], column: string, dir: SortDir): Row[] {
+export function sortRows(
+	rows: Row[],
+	column: string,
+	dir: SortDir,
+	currencyOf?: (row: Row) => string | undefined
+): Row[] {
 	const sign = dir === 'asc' ? 1 : -1;
 	const values = rows.map((r) => r.cells[column]);
 	const filled: number[] = [];
 	const empty: number[] = [];
 	values.forEach((v, i) => (isEmpty(v) ? empty : filled).push(i));
 	const times = moments(values, filled);
+	let keys: SortKey[] | undefined;
+	let by: (i: number, j: number) => number;
 	if (filled.every((i) => typeof values[i] === 'number')) {
-		const keys = Float64Array.from(values, (v) => (v as number) ?? 0);
-		filled.sort((i, j) => (keys[i] - keys[j]) * sign || i - j);
+		const n = Float64Array.from(values, (v) => (v as number) ?? 0);
+		by = (i, j) => n[i] - n[j];
 	} else if (times) {
-		filled.sort((i, j) => (times[i] - times[j]) * sign || i - j);
+		by = (i, j) => times[i] - times[j];
 	} else {
-		const keys = values.map(sortKey);
-		rankTexts(keys);
-		filled.sort((i, j) => compareKeys(keys[i], keys[j]) * sign || i - j);
+		const k = (keys = values.map(sortKey));
+		rankTexts(k);
+		by = (i, j) => compareKeys(k[i], k[j]);
 	}
+	const blocks =
+		currencyOf || keys
+			? currencyBlocks(
+					rows.length,
+					filled,
+					(i) => currencyOf?.(rows[i]) ?? moneyOf(values[i])?.currency
+				)
+			: undefined;
+	filled.sort(
+		blocks
+			? (i, j) => blocks[i] - blocks[j] || by(i, j) * sign || i - j
+			: (i, j) => by(i, j) * sign || i - j
+	);
 	return [...filled, ...empty].map((i) => rows[i]);
+}
+
+/**
+ * Each row's place by its currency code, rows without one last; undefined when the rows
+ * share one currency (or none), so a plain column pays nothing.
+ */
+function currencyBlocks(
+	length: number,
+	filled: number[],
+	currencyOf: (i: number) => string | undefined
+): Int32Array | undefined {
+	const codes = new Map<number, string>();
+	const distinct = new Set<string>();
+	for (const i of filled) {
+		const c = currencyOf(i);
+		if (c === undefined) continue;
+		codes.set(i, c);
+		distinct.add(c);
+	}
+	if (distinct.size === 0) return undefined;
+	if (distinct.size === 1 && codes.size === filled.length) return undefined;
+	const place = new Map([...distinct].sort().map((c, n) => [c, n]));
+	const out = new Int32Array(length).fill(distinct.size);
+	for (const [i, c] of codes) out[i] = place.get(c)!;
+	return out;
 }
 
 /** Min and max of a column's numbers across all rows, or undefined when it has none. */

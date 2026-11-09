@@ -1035,6 +1035,9 @@ table:
   mixedCurrenciesTotal: 'Rows use different currencies; this is a raw sum.'
   # Small label beside a footer total whose rows use different currencies.
   mixedTotal: 'mixed'
+  # Tooltip of a warning icon on the heading of a sorted money column whose rows use different
+  # currencies.
+  sortedByCurrency: "Sorted by currency, then by amount: amounts in different currencies don't compare"
   nextPage: 'Next page'
   # Label of the differences-only toggle when nothing differs between the compared environments or
   # files.

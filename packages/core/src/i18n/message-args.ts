@@ -415,6 +415,7 @@ export interface MessageArgs {
 	'table.selectRowsTitle': never;
 	'table.selectedOf': { selected: string | number; total: string | number };
 	'table.selectionKeys': never;
+	'table.sortedByCurrency': never;
 	'table.sumOf': { column: string | number };
 	'table.sumSign': never;
 	'table.timeSincePrevious': never;

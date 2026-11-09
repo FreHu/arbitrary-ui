@@ -88,6 +88,7 @@
 		type Extent
 	} from '@arbitrary-ui/core/infer/guards';
 	import {
+		currencyOf,
 		formatValue,
 		moneyOf,
 		keyTooltip,
@@ -157,6 +158,7 @@
 	import IconColumns from '~icons/lucide/columns-3';
 	import IconListChecks from '~icons/lucide/list-checks';
 	import IconSearch from '~icons/lucide/search';
+	import IconTriangleAlert from '~icons/lucide/triangle-alert';
 	import IconX from '~icons/lucide/x';
 	import { maximize } from './maximize';
 	import {
@@ -1006,9 +1008,18 @@
 	const dupColumn = $derived(
 		[...filters.active].find(([, f]) => f.kind === 'duplicates')?.[0]
 	);
+	/** The sorted column's rows mix currencies, so they sort by currency, then by amount. */
+	const sortedByCurrency = $derived(
+		!!activeSort && mixedMoney(activeSort.column)
+	);
 	const sorted = $derived.by(() => {
 		if (activeSort)
-			return sortRows(filtered, activeSort.column, activeSort.dir);
+			return sortRows(
+				filtered,
+				activeSort.column,
+				activeSort.dir,
+				sortedByCurrency ? (r) => currencyOf(r.cells) : undefined
+			);
 		// Duplicates found: sorted by that column, so each value's rows sit together.
 		if (dupColumn) return sortRows(filtered, dupColumn, 'asc');
 		return filtered;
@@ -2204,6 +2215,19 @@
 													class="size-3.5 text-accent"
 													aria-hidden="true"
 												/>
+												{#if sortedByCurrency}
+													<span
+														class="au-sorted-by-currency"
+														role="img"
+														title={t('table.sortedByCurrency')}
+														aria-label={t('table.sortedByCurrency')}
+													>
+														<IconTriangleAlert
+															class="size-3.5 text-amber-600 dark:text-amber-400"
+															aria-hidden="true"
+														/>
+													</span>
+												{/if}
 											{:else}
 												<!-- Unsorted: both arrows, faint, so every header reads as sortable. -->
 												<SpriteIcon

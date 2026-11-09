@@ -129,6 +129,36 @@ describe('sortRows', () => {
 		]);
 	});
 
+	it('money in several currencies sorts by currency, then by amount, in both directions', () => {
+		const shape = detectShape([
+			{ amount: 900, currency: 'CZK' },
+			{ amount: 20, currency: 'EUR' },
+			{ amount: 5, currency: 'USD' },
+			{ amount: 300, currency: 'CZK' },
+			{ amount: 50 },
+			{ amount: 50, currency: 'EUR' }
+		]);
+		if (shape.kind !== 'table') throw new Error(shape.kind);
+		const of = (r: Row) => r.cells.currency as string | undefined;
+		const keys = (dir: 'asc' | 'desc') =>
+			sortRows(shape.rows, 'amount', dir, of).map((r) => r.key);
+		expect(keys('asc')).toEqual([3, 0, 1, 5, 2, 4]);
+		expect(keys('desc')).toEqual([0, 3, 5, 1, 2, 4]);
+		// Without the reader, the plain numbers as before.
+		expect(sortRows(shape.rows, 'amount', 'asc').map((r) => r.key)).toEqual([
+			2, 1, 4, 5, 3, 0
+		]);
+	});
+
+	it('money objects sort by currency, then by amount', () => {
+		const rows = rowsOf([
+			{ amount: '24.90', currencyCode: 'EUR' },
+			{ amount: '100.00', currencyCode: 'CZK' },
+			{ amount: '3.00', currencyCode: 'EUR' }
+		]);
+		expect(sortRows(rows, 'v', 'desc').map((x) => x.key)).toEqual([1, 0, 2]);
+	});
+
 	for (const [label, value] of columns)
 		it(`orders ${label} as comparing one pair at a time does`, () => {
 			const rows = rowsOf(Array.from({ length: 2000 }, value));

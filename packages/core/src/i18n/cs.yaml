@@ -1058,6 +1058,8 @@ table:
   mixedCurrenciesTotal: 'Řádky mají různé měny; toto je prostý součet.'
   # Small label beside a footer total whose rows use different currencies.
   mixedTotal: 'smíšené'
+  # Tooltip line on the heading of a sorted money column whose rows use different currencies.
+  sortedByCurrency: 'Seřazeno podle měny, pak podle částky: částky v různých měnách nelze porovnat'
   nextPage: 'Další stránka'
   # Label of the differences-only toggle when nothing differs between the compared environments or
   # files.

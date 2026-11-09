@@ -386,6 +386,7 @@
 	"table.missingOnly": "Missing only ({n})",
 	"table.mixedCurrenciesTotal": "Rows use different currencies; this is a raw sum.",
 	"table.mixedTotal": "mixed",
+	"table.sortedByCurrency": "Sorted by currency, then by amount: amounts in different currencies don't compare",
 	"table.nextPage": "Next page",
 	"table.noDifferences": "No differences",
 	"table.noMatches": "No matches",

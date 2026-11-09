@@ -45,7 +45,7 @@ Structures get a layout that fits them:
 
 - **Objects** as label and value, nested parts in sections that open and close.
 - **Lists of objects** as tables:
-  - sort (timestamps by when they happen, whatever their offset), filter and search; search ignores case and accents ("zofie" finds "Žofie", "strasse" "Straße"), as Unicode's default sort order compares letters. On a big table the first search builds its index a slice at a time: matches arrive as it goes, and the page doesn't freeze
+  - sort (timestamps by when they happen, whatever their offset; amounts in several currencies by currency, then by amount, with a warning on the heading), filter and search; search ignores case and accents ("zofie" finds "Žofie", "strasse" "Straße"), as Unicode's default sort order compares letters. On a big table the first search builds its index a slice at a time: matches arrive as it goes, and the page doesn't freeze
   - a path or an ID (a GUID, a token) too wide for its column loses its middle, not its end: `3f2a8c4e-…41ab07`, `/srv/exp…/orders-november.csv`; copying it still gets all of it. The `ellipsis` hint puts the "…" in the middle or at the end of any column, or wraps it whole
   - group and total, pin columns to either edge, drag their edges to resize them
   - pull nested fields up as columns

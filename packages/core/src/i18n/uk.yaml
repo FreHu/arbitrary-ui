@@ -1064,6 +1064,8 @@ table:
   mixedCurrenciesTotal: 'Рядки мають різні валюти; це проста сума.'
   # Small label beside a footer total whose rows use different currencies.
   mixedTotal: 'змішано'
+  # Tooltip line on the heading of a sorted money column whose rows use different currencies.
+  sortedByCurrency: 'Упорядковано за валютою, потім за сумою: суми в різних валютах не порівнюються'
   nextPage: 'Наступна сторінка'
   # Label of the differences-only toggle when nothing differs between the compared environments or
   # files.
