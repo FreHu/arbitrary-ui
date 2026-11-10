@@ -29,11 +29,13 @@ export interface FiltersHost {
 	format: () => FormatOptions;
 	/** A value as its column shows it: `true` as "Yes", a status as its chip's text. */
 	shown: (c: ColumnKey, value: unknown, cells: Row['cells']) => string;
+	/** The filters the hints open the table with, which the reader's own replace. */
+	hinted: () => ReadonlyMap<ColumnKey, ColumnFilter>;
 }
 
 /** The filters `keep` accepts, as a new map: derived each time, never changed in place. */
 function only(
-	filters: ReadonlyMap<ColumnKey, ColumnFilter>,
+	filters: Iterable<readonly [ColumnKey, ColumnFilter]>,
 	keep: (c: ColumnKey, f: ColumnFilter) => boolean
 ): ReadonlyMap<ColumnKey, ColumnFilter> {
 	return new Map([...filters].filter(([c, f]) => keep(c, f)));
@@ -44,16 +46,23 @@ function only(
  * the values the other filters leave, like a spreadsheet's.
  */
 export class ColumnFilters {
-	/** Every filter set, by column, also ones this data's columns lack. */
-	readonly all = new SvelteMap<ColumnKey, ColumnFilter>();
+	/**
+	 * The reader's filters, by column, also ones this data's columns lack; `null` where they
+	 * cleared a hinted one.
+	 */
+	readonly all = new SvelteMap<ColumnKey, ColumnFilter | null>();
 	/** The popup, at the button or chip that opened it. */
 	popup = $state<{ column: ColumnKey; x: number; y: number }>();
 	#host: FiltersHost;
 
-	/** The filters on columns this data has. */
-	readonly active = $derived(
-		only(this.all, (c) => this.#host.available().includes(c))
-	);
+	/** The filters on columns this data has: the hinted ones, with the reader's over them. */
+	readonly active = $derived.by(() => {
+		const hinted = [...this.#host.hinted()].filter(([c]) => !this.all.has(c));
+		const own = [...this.all].filter(
+			(e): e is [ColumnKey, ColumnFilter] => e[1] !== null
+		);
+		return only([...hinted, ...own], (c) => this.#host.available().includes(c));
+	});
 	/** Filters that actually narrow the rows: chips and blue funnels. */
 	readonly shown = $derived(only(this.active, (_, f) => !filtersNothing(f)));
 	/** What the popup offers for its column. */
@@ -100,17 +109,18 @@ export class ColumnFilters {
 		this.popup = { column, x, y };
 	}
 
-	/** Sets a column's filter, or drops it with `undefined`. */
+	/** Sets a column's filter, or drops it with `undefined`, a hinted one too. */
 	set(column: ColumnKey, f: ColumnFilter | undefined) {
 		if (f) this.all.set(column, f);
+		else if (this.#host.hinted().has(column)) this.all.set(column, null);
 		else this.all.delete(column);
 	}
 
 	/** Closes the popup; a filter left with nothing ticked goes with it. */
 	close() {
 		const c = this.popup?.column;
-		const f = c && this.all.get(c);
-		if (c && f && filtersNothing(f)) this.all.delete(c);
+		const f = c && this.active.get(c);
+		if (c && f && filtersNothing(f)) this.set(c, undefined);
 		this.popup = undefined;
 	}
 

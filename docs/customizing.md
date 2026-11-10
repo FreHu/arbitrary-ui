@@ -76,6 +76,14 @@ Tables:
 - `pinned`: keep a column at an edge while the table scrolls sideways: `true` or `"left"` for the left, `"right"` for the right (a total, a status). Also from the column's menu.
 - `detail`: show a column in full on a line under each row instead of as a column (a description, a message). Search, sort and filters still use it.
 - `pageSize`: rows per page.
+- `sort`, on the table (`$` for a root list, `orders` for a list inside): the column it opens sorted by, `"amount"`, or `{ "by": "amount", "dir": "desc" }`.
+- `filter`, on a column: what it opens filtered to. The reader can change or clear it; cleared, it stays cleared.
+  - `["paid", "shipped"]`: these values; `null` keeps empty cells.
+  - `{ "except": ["Vienna"] }`: every value but these. On a number or date column, numbers or `yyyy-mm-dd` days.
+  - `{ "min": 100, "max": 500 }`, either alone, with `except` for numbers inside the range to leave out.
+  - `{ "from": "2026-03-01", "to": "2026-03-31" }`, days in the display time zone, either alone, with `except` for days.
+  - `{ "contains": ["X-"] }` or `{ "equals": ["ORD-1", "ORD-2"] }`: text, ignoring case.
+  - `"duplicates"`: rows whose value appears more than once.
 - `aggregate`: a total in the footer row: `count`, `distinct`, `sum`, `avg`, `min`, `max`. Also from the column's menu.
 - `scale`: a colour scale behind a number column: `shade`, `bar`, `diverge`. See [Colour scales](#colour-scales).
 - `range`: the values that colour scale runs between, low to high: `[1, 5]` for a rating out of 5. Unset, the column's own lowest and highest.

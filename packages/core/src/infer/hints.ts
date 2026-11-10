@@ -5,7 +5,7 @@ import { t } from '../i18n/language.svelte';
 import { fallbackChain } from '../i18n/index';
 import { structureViews, valueKinds } from '../plugins';
 import { columnKey, type ColumnKey } from './shape';
-import { AGGREGATES, type Aggregate } from './table';
+import { AGGREGATES, type Aggregate, type SortDir } from './table';
 import {
 	DATE_FORMATS,
 	MAX_DECIMALS,
@@ -175,7 +175,38 @@ export interface Hint {
 	order?: ColumnKey[];
 	/** A table's rows as dots: one number column across, another up, optionally coloured by a third. */
 	scatter?: { x: ColumnKey; y: ColumnKey; color?: ColumnKey };
+	/** The table's sort when it opens. */
+	sort?: SortHint;
+	/** The column's filter when the table opens (filterFromHint reads it against the column). */
+	filter?: FilterHint;
 }
+
+export interface SortHint {
+	by: ColumnKey;
+	dir: SortDir;
+}
+
+/** A value a filter names: as the data holds it, `null` for an empty cell. */
+export type FilterValue = string | number | boolean | null;
+
+/**
+ * A column's filter as a hints file writes it: the values to keep (`["paid", "shipped"]`),
+ * `"duplicates"`, or one object: a number range (`min`, `max`), a day range (`from`, `to`, as
+ * `yyyy-mm-dd`), either with values left out (`except`), or `except` alone, or terms the value
+ * contains (`contains`) or equals (`equals`).
+ */
+export type FilterHint =
+	| FilterValue[]
+	| 'duplicates'
+	| {
+			min?: number;
+			max?: number;
+			from?: string;
+			to?: string;
+			except?: FilterValue[];
+			contains?: string[];
+			equals?: string[];
+	  };
 
 export type Hints = Record<string, Hint>;
 export type Path = readonly (string | number)[];
@@ -309,6 +340,67 @@ function parseConversion(o: unknown): Conversion | undefined {
 			c.rates = Object.fromEntries(entries) as Record<string, number>;
 	}
 	return c.rate || c.rates ? c : undefined;
+}
+
+/** `"amount"` (ascending) or `{ "by": "amount", "dir": "desc" }`. */
+function parseSort(v: unknown): SortHint | undefined {
+	if (typeof v === 'string' && v) return { by: columnKey(v), dir: 'asc' };
+	if (
+		!isPlainObject(v)
+		|| typeof v.by !== 'string'
+		|| !v.by
+		|| !Object.keys(v).every((k) => k === 'by' || k === 'dir')
+	)
+		return undefined;
+	if (v.dir !== undefined && v.dir !== 'asc' && v.dir !== 'desc')
+		return undefined;
+	return { by: columnKey(v.by), dir: v.dir ?? 'asc' };
+}
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const FILTER_KEYS = [
+	'min',
+	'max',
+	'from',
+	'to',
+	'except',
+	'contains',
+	'equals'
+];
+const isFilterValue = (x: unknown): x is FilterValue =>
+	x === null || ['string', 'number', 'boolean'].includes(typeof x);
+const isTextList = (x: unknown): x is string[] =>
+	Array.isArray(x) && x.length > 0 && x.every((s) => typeof s === 'string');
+
+/** A filter hint as FilterHint describes it; one kind of filter per object, never two mixed. */
+function parseFilter(v: unknown): FilterHint | undefined {
+	if (v === 'duplicates') return v;
+	if (Array.isArray(v)) return v.every(isFilterValue) ? v : undefined;
+	if (!isPlainObject(v)) return undefined;
+	const keys = Object.keys(v);
+	if (!keys.length || !keys.every((k) => FILTER_KEYS.includes(k)))
+		return undefined;
+	if (v.contains !== undefined || v.equals !== undefined) {
+		if (keys.length !== 1) return undefined;
+		return isTextList(v.contains ?? v.equals) ? v : undefined;
+	}
+	const numbers = v.min !== undefined || v.max !== undefined;
+	const days = v.from !== undefined || v.to !== undefined;
+	if (numbers && days) return undefined;
+	const number = (x: unknown) =>
+		x === undefined || (typeof x === 'number' && Number.isFinite(x));
+	const day = (x: unknown) =>
+		x === undefined || (typeof x === 'string' && DAY.test(x));
+	if (!number(v.min) || !number(v.max) || !day(v.from) || !day(v.to))
+		return undefined;
+	if (v.except !== undefined) {
+		if (!Array.isArray(v.except) || !v.except.every(isFilterValue))
+			return undefined;
+		if (numbers && !v.except.every((x) => typeof x === 'number'))
+			return undefined;
+		if (days && !v.except.every(day)) return undefined;
+	}
+	return v;
 }
 
 /** Parses the hints editor text. Bad entries are dropped and reported, the rest still apply. */
@@ -488,6 +580,18 @@ export function parseHints(text: string): ParsedHints {
 						};
 					else bad();
 					break;
+				case 'sort': {
+					const s = parseSort(v);
+					if (s) hint.sort = s;
+					else bad();
+					break;
+				}
+				case 'filter': {
+					const f = parseFilter(v);
+					if (f) hint.filter = f;
+					else bad();
+					break;
+				}
 				default:
 					errors.push(t('hints.errorUnknownHint', { pattern, hint: k }));
 			}
@@ -741,6 +845,70 @@ const HINT_PROPERTIES = {
 	groupBy: {
 		type: 'string',
 		description: 'Open this table grouped by a column'
+	},
+	sort: {
+		anyOf: [
+			{ type: 'string', minLength: 1 },
+			{
+				type: 'object',
+				additionalProperties: false,
+				required: ['by'],
+				properties: {
+					by: { type: 'string', minLength: 1, description: 'The column' },
+					dir: { enum: ['asc', 'desc'], description: 'Ascending unless "desc"' }
+				}
+			}
+		],
+		description:
+			'Open this table sorted by a column: "amount", or { "by": "amount", "dir": "desc" }'
+	},
+	filter: {
+		anyOf: [
+			{
+				type: 'array',
+				items: { type: ['string', 'number', 'boolean', 'null'] },
+				description: 'The values to keep; null keeps empty cells'
+			},
+			{ const: 'duplicates', description: 'Rows whose value repeats' },
+			{
+				type: 'object',
+				additionalProperties: false,
+				minProperties: 1,
+				properties: {
+					min: { type: 'number', description: 'Numbers from' },
+					max: { type: 'number', description: 'Numbers up to' },
+					from: {
+						type: 'string',
+						pattern: DAY.source,
+						description: 'Days from, as yyyy-mm-dd'
+					},
+					to: {
+						type: 'string',
+						pattern: DAY.source,
+						description: 'Days up to, as yyyy-mm-dd'
+					},
+					except: {
+						type: 'array',
+						items: { type: ['string', 'number', 'boolean', 'null'] },
+						description: 'Values, numbers or days to leave out'
+					},
+					contains: {
+						type: 'array',
+						items: { type: 'string' },
+						minItems: 1,
+						description: 'Keep values containing any of these, ignoring case'
+					},
+					equals: {
+						type: 'array',
+						items: { type: 'string' },
+						minItems: 1,
+						description: 'Keep values equal to any of these, ignoring case'
+					}
+				}
+			}
+		],
+		description:
+			'Open this table filtered on this column: values to keep (["paid", "shipped"]), { "min", "max" }, { "from", "to" }, { "except": [...] }, { "contains": [...] }, { "equals": [...] } or "duplicates"'
 	},
 	chart: {
 		enum: [...CHARTS],

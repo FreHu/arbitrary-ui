@@ -312,6 +312,55 @@ describe('parseHints', () => {
 	});
 });
 
+describe('sort and filter hints', () => {
+	const one = (hint: string, value: unknown) =>
+		parseHints(JSON.stringify({ x: { [hint]: value } }));
+
+	it('a sort names a column, ascending unless "desc"', () => {
+		expect(one('sort', 'amount').hints.x.sort).toEqual({
+			by: 'amount',
+			dir: 'asc'
+		});
+		expect(one('sort', { by: 'amount', dir: 'desc' }).hints.x.sort).toEqual({
+			by: 'amount',
+			dir: 'desc'
+		});
+		for (const bad of ['', { by: 'amount', dir: 'down' }, { dir: 'asc' }, 3])
+			expect(one('sort', bad).errors, JSON.stringify(bad)).toHaveLength(1);
+	});
+
+	it('a filter is values to keep, "duplicates", or one kind of range or match', () => {
+		for (const good of [
+			['paid', 'shipped', null, 3, true],
+			'duplicates',
+			{ min: 100 },
+			{ min: 1, max: 9, except: [5] },
+			{ from: '2026-03-01', to: '2026-03-31', except: ['2026-03-15'] },
+			{ except: ['Vienna', null] },
+			{ contains: ['X-'] },
+			{ equals: ['ORD-1'] }
+		])
+			expect(one('filter', good), JSON.stringify(good)).toEqual({
+				hints: { x: { filter: good } },
+				errors: []
+			});
+		for (const bad of [
+			'paid',
+			{},
+			{ min: 'a' },
+			{ min: 1, from: '2026-03-01' },
+			{ from: '1 March' },
+			{ min: 1, except: ['a'] },
+			{ from: '2026-03-01', except: [3] },
+			{ contains: ['a'], min: 1 },
+			{ contains: [] },
+			[{ nested: 1 }],
+			{ between: [1, 2] }
+		])
+			expect(one('filter', bad).errors, JSON.stringify(bad)).toHaveLength(1);
+	});
+});
+
 describe('values and labels files', () => {
 	it('a value reads as its name, the raw value on hover; tones still key on the raw value', () => {
 		const { hints, errors } = parseHints(

@@ -9,11 +9,13 @@ import {
 	splitTerms,
 	isMostlyUnique,
 	leaveOut,
+	filterFromHint,
 	type ColumnFilter
 } from './filters';
+import type { FilterHint } from './hints';
 import { useLanguage } from '../i18n/language.svelte';
 import { keysOf as keys, raws, rowsOf } from './testing';
-import type { RawText } from './table';
+import type { ColumnKind, RawText } from './table';
 
 const rows = rowsOf([
 	{ city: 'Prague', amount: 120, at: '2026-03-01T10:00:00Z' },
@@ -62,6 +64,41 @@ describe('column filters', () => {
 				'2026-03-01'
 			)
 		).toEqual({ kind: 'dates', except: ['2026-03-01'] });
+	});
+	it('a hinted filter reads as the filter it names, `except` alone by what the column holds', () => {
+		const all = () => raws('Prague', 'Brno', '');
+		const of = (h: FilterHint, kind: ColumnKind = 'other') =>
+			filterFromHint(h, kind, all);
+		expect(of(['Prague', null])).toEqual({
+			kind: 'values',
+			keep: new Set(raws('Prague', ''))
+		});
+		expect(of({ except: ['Prague'] })).toEqual({
+			kind: 'values',
+			keep: new Set(raws('Brno', ''))
+		});
+		expect(of({ except: [80] }, 'measure')).toEqual({
+			kind: 'range',
+			except: [80]
+		});
+		expect(of({ except: ['2026-03-01'] }, 'date')).toEqual({
+			kind: 'dates',
+			except: ['2026-03-01']
+		});
+		expect(of({ min: 50, except: [80] })).toEqual({
+			kind: 'range',
+			min: 50,
+			max: undefined,
+			except: [80]
+		});
+		expect(of({ contains: ['ag'] })).toEqual({
+			kind: 'match',
+			terms: ['ag'],
+			exact: false
+		});
+		expect(of('duplicates')).toEqual({ kind: 'duplicates' });
+		const f = new Map([['amount', of({ min: 50, except: [80] })!]]);
+		expect(keys(applyFilters(rows, f))).toEqual([0]);
 	});
 	it('every filtered column must match', () => {
 		const f = new Map<string, ColumnFilter>([

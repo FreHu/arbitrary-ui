@@ -106,6 +106,8 @@
 	import {
 		applyFilters,
 		columnValueKeys,
+		filterFromHint,
+		type ColumnFilter,
 		filtersNothing,
 		leaveOut,
 		toggleValues,
@@ -947,12 +949,13 @@
 	}
 
 	function setSort(column: ColumnKey | undefined, dir: SortDir = 'asc') {
-		sort = column ? { column, dir } : undefined;
+		sort = column ? { column, dir } : null;
 		page = 0;
 	}
 
 	let query = $state('');
-	let sort = $state<{ column: ColumnKey; dir: SortDir } | undefined>();
+	/** The reader's sort; unset follows the hints', `null` is none. */
+	let sort = $state<{ column: ColumnKey; dir: SortDir } | null>();
 	/** A pivot's tree pages by many lines; any other table by 25, which most fit on one page. */
 	function defaultPageSize() {
 		return pivot && segments ? 100 : 25;
@@ -1028,6 +1031,17 @@
 			: t('table.differencesOnly', { n });
 	});
 
+	/** The filters the column hints open the table with. */
+	const hintedFilters: ReadonlyMap<ColumnKey, ColumnFilter> = $derived(
+		new Map(
+			available.flatMap((c) => {
+				const h = columnHints.get(c)?.filter;
+				const f =
+					h && filterFromHint(h, kindOf(c), () => columnValueKeys(rows, c));
+				return f ? [[c, f] as const] : [];
+			})
+		)
+	);
 	/** Per-column filters (the header's funnel) and the popup that edits one. */
 	const filters = new ColumnFilters({
 		available: () => available,
@@ -1035,7 +1049,8 @@
 		kindOf: (c) => kindOf(c),
 		format: () => s.format,
 		shown: (c, v, cells) =>
-			formatValue(c, v, cells, s.format, columnHints.get(c)).text
+			formatValue(c, v, cells, s.format, columnHints.get(c)).text,
+		hinted: () => hintedFilters
 	});
 	/** Every row of a small table is visible, so search and paging would be noise. */
 	const toolbar = $derived(
@@ -1100,9 +1115,12 @@
 	});
 	// The component outlives its data (switching examples reuses it), so state naming a column
 	// the current data doesn't have is ignored rather than shown as an empty sort or detail row.
-	const activeSort = $derived(
-		sort && columns.includes(sort.column) ? sort : undefined
-	);
+	// `null`: the reader cleared the hinted sort.
+	const activeSort = $derived.by(() => {
+		const hinted = hint?.sort && { column: hint.sort.by, dir: hint.sort.dir };
+		const on = sort === undefined ? hinted : sort;
+		return on && columns.includes(on.column) ? on : undefined;
+	});
 	/** The row's open column, if it is still shown and still holds something to open. */
 	const openColumn = (row: Row): ColumnKey | undefined => {
 		const c = expanded.get(row.key);
@@ -1399,8 +1417,8 @@
 	};
 
 	function toggleSort(column: ColumnKey) {
-		if (sort?.column !== column) setSort(column);
-		else setSort(sort.dir === 'asc' ? column : undefined, 'desc');
+		if (activeSort?.column !== column) setSort(column);
+		else setSort(activeSort.dir === 'asc' ? column : undefined, 'desc');
 	}
 
 	/** Whether any cell (in the first rows) opens a detail row. */
@@ -2272,8 +2290,8 @@
 									oncontextmenu={(e) => columnMenu(e, c)}
 									class="au-th"
 									class:au-th-num={numeric[i]}
-									aria-sort={sort?.column === c
-										? ARIA_SORT[sort.dir]
+									aria-sort={activeSort?.column === c
+										? ARIA_SORT[activeSort.dir]
 										: undefined}
 								>
 									<!-- One flex row, so the funnel centres on the heading instead of its baseline. -->
@@ -2315,9 +2333,11 @@
 												/>
 											{/if}
 											{headers[i]}
-											{#if sort?.column === c}
+											{#if activeSort?.column === c}
 												{@const Arrow =
-													sort.dir === 'asc' ? IconChevronUp : IconChevronDown}
+													activeSort.dir === 'asc'
+														? IconChevronUp
+														: IconChevronDown}
 												<Arrow
 													class="size-3.5 text-accent"
 													aria-hidden="true"

@@ -3,7 +3,8 @@ import { bucketKey } from './buckets';
 import { fold } from './fold';
 import { finiteNumber, isEmpty } from './guards';
 import { isPrimitive, summarize, type Row } from './shape';
-import { compareText, rawText, type RawText } from './table';
+import type { FilterHint, FilterValue } from './hints';
+import { compareText, rawText, type ColumnKind, type RawText } from './table';
 import { toDate } from './values';
 
 /**
@@ -24,6 +25,36 @@ export type ColumnFilter =
 	| { kind: 'match'; terms: string[]; exact: boolean }
 	/** Rows whose value appears more than once in the column: the find in an ID column. */
 	| { kind: 'duplicates' };
+
+/** A hinted value as the filter keys it: its raw text, `''` for an empty cell. */
+const keyOf = (v: FilterValue) => (v === null ? '' : rawText(v)) as RawText;
+
+/**
+ * A hints file's filter for a column. `except` alone goes by what the column holds: numbers
+ * and days left out of a range filter, any other value out of the checklist, which then keeps
+ * the column's other values (`all`, asked for only then).
+ */
+export function filterFromHint(
+	h: FilterHint,
+	kind: ColumnKind,
+	all: () => readonly RawText[]
+): ColumnFilter | undefined {
+	if (h === 'duplicates') return { kind: 'duplicates' };
+	if (Array.isArray(h)) return { kind: 'values', keep: new Set(h.map(keyOf)) };
+	if (h.contains) return { kind: 'match', terms: h.contains, exact: false };
+	if (h.equals) return { kind: 'match', terms: h.equals, exact: true };
+	const numbers = h.except?.filter((x): x is number => typeof x === 'number');
+	const days = h.except?.filter((x): x is string => typeof x === 'string');
+	if (h.min !== undefined || h.max !== undefined)
+		return { kind: 'range', min: h.min, max: h.max, except: numbers };
+	if (h.from !== undefined || h.to !== undefined)
+		return { kind: 'dates', from: h.from, to: h.to, except: days };
+	if (!h.except?.length) return undefined;
+	if (kind === 'measure') return { kind: 'range', except: numbers };
+	if (kind === 'date') return { kind: 'dates', except: days };
+	const out = new Set(h.except.map(keyOf));
+	return { kind: 'values', keep: new Set(all().filter((k) => !out.has(k))) };
+}
 
 /** Pasted text into terms: one per line, comma or space, e.g. a list of IDs. */
 export function splitTerms(text: string): string[] {

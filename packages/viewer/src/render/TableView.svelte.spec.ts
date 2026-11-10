@@ -150,6 +150,31 @@ describe('sorting', () => {
 		expect(states).toEqual(['ascending', 'descending', null]);
 	});
 
+	it('opens sorted and filtered as the hints say; the reader can turn either off', async () => {
+		await show(
+			orders,
+			hintsOf(
+				'{ "$": { "sort": { "by": "items", "dir": "desc" } }, "city": { "filter": { "except": ["Vienna"] } } }'
+			)
+		);
+		const cells = (key: string) =>
+			bodyRows().map((r) =>
+				r.querySelector(`td[data-key="${key}"]`)?.textContent?.trim()
+			);
+		expect(heading('Items').getAttribute('aria-sort')).toBe('descending');
+		const items = cells('items').map(Number);
+		expect(items).toEqual([...items].sort((a, b) => b - a));
+		expect(cells('city')).toHaveLength(5);
+		expect(cells('city')).not.toContain('Vienna');
+
+		// Descending is the cycle's last step: one click turns the hinted sort off, and it stays off.
+		await userEvent.click(heading('Items').querySelector('button')!);
+		expect(heading('Items').getAttribute('aria-sort')).toBe(null);
+		expect(cells('items').map(Number)).not.toEqual(items);
+		await page.getByRole('button', { name: 'Remove the City filter' }).click();
+		await expect.poll(() => cells('city')).toHaveLength(8);
+	});
+
 	it('amounts in several currencies sort within each currency, and the heading says so', async () => {
 		await show([
 			{ id: 'a', amount: 900, currency: 'CZK' },
