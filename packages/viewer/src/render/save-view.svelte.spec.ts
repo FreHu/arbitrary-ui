@@ -43,6 +43,33 @@ describe('the view as edits to the hints', () => {
 		]);
 	});
 
+	it('a column hidden or shown is written as far as it differs from the rare-column rule', async () => {
+		// 60 rows, one with a note: rare, so hidden without a word from the hints.
+		const rows = Array.from({ length: 60 }, (_, i) => ({
+			id: i,
+			city: 'Brno',
+			...(i === 0 && { note: 'fragile' })
+		}));
+		let edits: HintEdit[] = [];
+		await show(rows, {}, undefined, { onviewedits: (e) => (edits = e) });
+		await page.getByRole('button', { name: 'Choose columns' }).click();
+		await page.getByRole('menuitemcheckbox', { name: 'City' }).click();
+		await page.getByRole('button', { name: 'Choose columns' }).click();
+		await page.getByRole('menuitemcheckbox', { name: 'Note' }).click();
+		await expect
+			.poll(() => edits)
+			.toEqual([
+				{ pattern: '$[].city', option: 'hidden', value: true },
+				{ pattern: '$[].note', option: 'hidden', value: false }
+			]);
+		// Hidden again, the note is as the rule has it: nothing to write.
+		await page.getByRole('button', { name: 'Choose columns' }).click();
+		await page.getByRole('menuitemcheckbox', { name: 'Note' }).click();
+		await expect
+			.poll(() => edits)
+			.toEqual([{ pattern: '$[].city', option: 'hidden', value: true }]);
+	});
+
 	it('what the hints already say is no edit; turning a hinted option off takes it off its key', async () => {
 		const edits = await showReporting(
 			'{ "$": { "sort": "items" }, "city": { "filter": ["Vienna"] } }'

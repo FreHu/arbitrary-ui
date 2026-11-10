@@ -58,7 +58,7 @@ app:
   dateStyleTitle: 'Sloupce s vlastním stylem data si ho ponechají'
   # Button that closes the freeze warning banner.
   dismiss: 'Zavřít'
-  viewNotInHints: 'Toto řazení, filtry nebo souhrny zatím nejsou v pokynech'
+  viewNotInHints: 'Co jste v tabulkách změnili, zatím není v pokynech'
   saveView: 'Uložit do pokynů'
   saveViewTitle: 'Zapíše je do pokynů, takže se soubor takto otevře i po obnovení stránky a v exportech'
   saveViewInvalid: 'Pokyny nejsou platný JSON; nejdřív je opravte'

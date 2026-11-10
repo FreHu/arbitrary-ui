@@ -16,7 +16,7 @@ How to change what the preview shows and how it looks. Everything here lives in 
 
 The Hints tab takes a JSON object. Each key says which field it applies to; each value says how to render it. The editor checks and completes it as you type.
 
-A table's sort, filters and totals can also be set by clicking. Until they're in the hints, a strip above the preview offers **Save to hints**, which writes them on the table's own path (`"$.orders"`, `"$.orders[].status"`), leaving the rest of the file as it was, and **Discard**. A table opened inside a row has no path of its own to write, so it offers neither.
+A table's sort, filters, totals and hidden columns can also be set by clicking (a column hidden or shown is written only where it differs from hiding the columns few rows fill). Until they're in the hints, a strip above the preview offers **Save to hints**, which writes them on the table's own path (`"$.orders"`, `"$.orders[].status"`), leaving the rest of the file as it was, and **Discard**. A table opened inside a row has no path of its own to write, so it offers neither.
 
 ```json
 {

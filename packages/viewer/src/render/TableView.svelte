@@ -1185,6 +1185,13 @@
 					'aggregate',
 					userAggregates.get(c),
 					columnHints.get(c)?.aggregate
+				),
+				// Only what differs from the rare-column rule, which every host applies anyway.
+				...edit(
+					[...path, EACH, c],
+					'hidden',
+					userHidden.get(c) === rare.has(c) ? null : userHidden.get(c),
+					columnHints.get(c)?.hidden
 				)
 			])
 		];

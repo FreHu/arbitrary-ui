@@ -20,7 +20,7 @@
 	"app.dateStyle": "Date style",
 	"app.dateStyleTitle": "Columns with their own date style keep it",
 	"app.dismiss": "Dismiss",
-	"app.viewNotInHints": "This sort, these filters or totals aren't in the hints yet",
+	"app.viewNotInHints": "What you changed in the tables isn't in the hints yet",
 	"app.saveView": "Save to hints",
 	"app.saveViewTitle": "Writes them into the hints, so the file opens this way here, after a reload and in exports",
 	"app.saveViewInvalid": "The hints aren't valid JSON; fix them first",

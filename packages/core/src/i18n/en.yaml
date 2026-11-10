@@ -60,9 +60,9 @@ app:
   dateStyleTitle: 'Columns with their own date style keep it'
   # Button that closes the freeze warning banner.
   dismiss: 'Dismiss'
-  # Strip above the preview when the reader sorted, filtered or added totals that the hints don't
-  # say yet.
-  viewNotInHints: "This sort, these filters or totals aren't in the hints yet"
+  # Strip above the preview when the reader sorted, filtered, added totals or hid columns in a way
+  # the hints don't say yet.
+  viewNotInHints: "What you changed in the tables isn't in the hints yet"
   # Button in that strip: writes them into the hints.
   saveView: 'Save to hints'
   # Tooltip of saveView.

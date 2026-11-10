@@ -20,7 +20,7 @@
 	"app.dateStyle": "Styl data",
 	"app.dateStyleTitle": "Sloupce s vlastním stylem data si ho ponechají",
 	"app.dismiss": "Zavřít",
-	"app.viewNotInHints": "Toto řazení, filtry nebo souhrny zatím nejsou v pokynech",
+	"app.viewNotInHints": "Co jste v tabulkách změnili, zatím není v pokynech",
 	"app.saveView": "Uložit do pokynů",
 	"app.saveViewTitle": "Zapíše je do pokynů, takže se soubor takto otevře i po obnovení stránky a v exportech",
 	"app.saveViewInvalid": "Pokyny nejsou platný JSON; nejdřív je opravte",
