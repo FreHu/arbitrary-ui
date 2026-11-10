@@ -81,6 +81,27 @@ describe('parseDelimited', () => {
 		]);
 		expect(typeof rows[0].note).toBe('string');
 	});
+	it('text keeps the spaces around it; a cell of spaces is missing; numbers lose theirs', () => {
+		const { rows } = parseDelimited('name,n\n" Ann ", 1\nBob,2\n"  ",3\n');
+		expect(rows).toEqual([
+			{ name: ' Ann ', n: 1 },
+			{ name: 'Bob', n: 2 },
+			{ n: 3 }
+		]);
+	});
+	it('a pipe only in prose packs no list, and one column’s list doesn’t make another’s', () => {
+		const { rows } = parseDelimited(
+			'tags,note,code\n'
+				+ 'a|b,"Ask Jana | reception is on the ground floor, by the lifts",x;y\n'
+				+ 'c,ok,z\n'
+		);
+		expect(rows[0]).toEqual({
+			tags: ['a', 'b'],
+			note: 'Ask Jana | reception is on the ground floor, by the lifts',
+			code: ['x', 'y']
+		});
+		expect(rows[1]).toEqual({ tags: ['c'], note: 'ok', code: ['z'] });
+	});
 	it('blank and repeated headers get names', () => {
 		expect(Object.keys(parseDelimited('a,,a\n1,2,3\n').rows[0])).toEqual([
 			'a',

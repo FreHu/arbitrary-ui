@@ -23,26 +23,63 @@ export function parseDelimited(text: string): Delimited {
 	});
 	const [head = [], ...body] = result.data;
 	const delimiter = result.meta.delimiter;
-	return { rows: typedRows(head, body, delimiter), delimiter };
+	// A separator the whole text lacks no column packs lists with: one search, not one a cell.
+	const separators = LIST_SEPARATORS.filter((s) => text.includes(s));
+	return { rows: typedRows(head, body, delimiter, separators), delimiter };
 }
+
+/** What a column may pack lists with (`gift;priority`, `a | b`). */
+const LIST_SEPARATORS = [';', '|'];
 
 /**
  * Text cells under a header as rows of objects, each column typed as a whole (see Delimited):
- * a CSV's, a markdown table's. `delimiter` is what separated the cells, never a list separator.
+ * a CSV's, a markdown table's. `delimiter` is what separated the cells, never a list separator;
+ * `separators`, the list separators a column may use.
  */
 export function typedRows(
 	head: string[],
 	body: (string | undefined)[][],
-	delimiter: string
+	delimiter: string,
+	separators: readonly string[] = LIST_SEPARATORS
 ): Record<string, unknown>[] {
 	const names = headerNames(head);
-	const columns = names.map((_, i) =>
-		convert(
-			body.map((r) => r[i]),
-			delimiter
-		)
-	);
+	const cells = trimmedColumns(body, names.length);
+	const lists = separators.filter((s) => s !== delimiter);
+	const columns = cells.map((c, i) => convert(c, body, i, delimiter, lists));
 	return body.map((_, r) => recordOf(names, (c) => columns[c][r]));
+}
+
+/** A column's cells trimmed, a blank as undefined (a missing value); the filled ones apart. */
+interface Cells {
+	trimmed: unknown[];
+	filled: string[];
+	/** Some cell had spaces around it, which text keeps. */
+	padded: boolean;
+}
+
+/** The cells of `width` columns, each read once, row by row: column by column read every row ten times. */
+function trimmedColumns(
+	body: (string | undefined)[][],
+	width: number
+): Cells[] {
+	const columns: Cells[] = Array.from({ length: width }, () => ({
+		trimmed: new Array<unknown>(body.length),
+		filled: [],
+		padded: false
+	}));
+	for (let r = 0; r < body.length; r++) {
+		const row = body[r];
+		for (let i = 0; i < width; i++) {
+			const c = row[i];
+			const t = c?.trim() || undefined;
+			const col = columns[i];
+			col.trimmed[r] = t;
+			if (t === undefined) continue;
+			col.filled.push(t);
+			if (t !== c) col.padded = true;
+		}
+	}
+	return columns;
 }
 
 /** Header cells as keys: blanks named by position, repeats numbered, as spreadsheets do. */
@@ -56,32 +93,43 @@ export function headerNames(head: string[]): string[] {
 	});
 }
 
-const INTEGER = /^-?(0|[1-9]\d{0,14})$/;
-const DECIMAL = /^-?(0|[1-9]\d{0,14})\.\d+$/;
+const NUMBER = /^-?(0|[1-9]\d{0,14})(\.\d+)?$/;
 const COMMA_DECIMAL = /^-?(0|[1-9]\d{0,14}),\d+$/;
 const BOOLEAN = /^(true|false)$/i;
 
-function convert(cells: (string | undefined)[], delimiter: string): unknown[] {
-	const filled = cells
-		.filter((c): c is string => !!c?.trim())
-		.map((c) => c.trim());
-	const all = (re: RegExp) =>
-		filled.length > 0 && filled.every((c) => re.test(c));
-	/** Each filled cell, trimmed, as `f` reads it; blanks stay missing. */
-	const each = (f: (c: string) => unknown) =>
-		cells.map((c) => (c?.trim() ? f(c.trim()) : undefined));
-	if (filled.length && filled.every((c) => INTEGER.test(c) || DECIMAL.test(c)))
-		return each(Number);
+/** Column `i` of `body`, typed as a whole (see Delimited); overwrites `cells.trimmed`. */
+function convert(
+	{ trimmed, filled, padded }: Cells,
+	body: (string | undefined)[][],
+	i: number,
+	delimiter: string,
+	separators: readonly string[]
+): unknown[] {
+	/** Each filled cell, trimmed, as `f` reads it, in place; blanks stay missing. */
+	const each = (f: (c: string, r: number) => unknown) => {
+		for (let r = 0; r < trimmed.length; r++)
+			if (trimmed[r] !== undefined) trimmed[r] = f(trimmed[r] as string, r);
+		return trimmed;
+	};
+	const numbers = readAll(trimmed, (c) => (NUMBER.test(c) ? Number(c) : NO));
+	if (numbers) return numbers;
 	// A comma decimal only where commas don't separate the fields.
-	if (delimiter !== ',' && all(COMMA_DECIMAL))
-		return each((c) => Number(c.replace(',', '.')));
+	const commaDecimals =
+		delimiter !== ','
+		&& readAll(trimmed, (c) =>
+			COMMA_DECIMAL.test(c) ? Number(c.replace(',', '.')) : NO
+		);
+	if (commaDecimals) return commaDecimals;
 	const local = localNumbers(filled, { commaDecimal: delimiter !== ',' });
 	if (local) {
 		let i = 0;
 		return each(() => local[i++]);
 	}
-	if (all(BOOLEAN)) return each((c) => c.toLowerCase() === 'true');
-	const sep = listSeparator(filled, delimiter);
+	const booleans = readAll(trimmed, (c) =>
+		BOOLEAN.test(c) ? c.toLowerCase() === 'true' : NO
+	);
+	if (booleans) return booleans;
+	const sep = listSeparator(filled, separators);
 	if (sep)
 		return each((c) =>
 			c
@@ -89,30 +137,67 @@ function convert(cells: (string | undefined)[], delimiter: string): unknown[] {
 				.map((s) => s.trim())
 				.filter(Boolean)
 		);
-	return cells.map((c) => (c?.trim() ? c : undefined));
+	// Text as written, its spaces kept: read again only where some cell had them.
+	return padded ? each((_, r) => body[r][i]) : trimmed;
+}
+
+/** What a reader in readAll returns for a cell it doesn't read. */
+const NO = Symbol('no');
+
+/**
+ * Every filled cell as `read` reads it, in one pass (a second pass over the same strings cost as
+ * much as the first); undefined at the first it doesn't read, or when no cell is filled.
+ */
+function readAll(
+	trimmed: unknown[],
+	read: (c: string) => unknown
+): unknown[] | undefined {
+	const out: unknown[] = new Array(trimmed.length);
+	let any = false;
+	for (let r = 0; r < trimmed.length; r++) {
+		const c = trimmed[r];
+		if (c === undefined) continue;
+		const v = read(c as string);
+		if (v === NO) return undefined;
+		out[r] = v;
+		any = true;
+	}
+	return any ? out : undefined;
 }
 
 /** Longer than this, a piece reads as prose a semicolon happens to split, not a list item. */
 const ITEM_MAX = 30;
+/** Any of LIST_SEPARATORS. */
+const ANY_SEPARATOR = /[;|]/;
 
 /**
- * The separator a column packs lists with (`gift;priority`, `a | b`), when every cell splits
- * on it into short items and some hold more than one. Never the field delimiter.
+ * The one of `separators` a column packs lists with, when every cell splits on it into short
+ * items and some hold more than one.
  */
 function listSeparator(
 	filled: string[],
-	delimiter: string
+	separators: readonly string[]
 ): string | undefined {
-	return [';', '|'].find((sep) => {
-		if (sep === delimiter || filled.length < 2) return false;
-		const several = filled.filter((c) => c.includes(sep)).length;
-		return (
-			several * 5 >= filled.length
+	if (filled.length < 2 || !separators.length) return undefined;
+	// How many cells hold each, in one pass that stops once none can reach a fifth: most
+	// columns hold none, which one search per cell says.
+	const needed = filled.length / 5;
+	const several = separators.map(() => 0);
+	let most = 0;
+	for (let k = 0; k < filled.length; k++) {
+		if (most + filled.length - k < needed) break;
+		const c = filled[k];
+		if (!ANY_SEPARATOR.test(c)) continue;
+		for (let j = 0; j < separators.length; j++)
+			if (c.includes(separators[j])) most = Math.max(most, ++several[j]);
+	}
+	return separators.find(
+		(sep, j) =>
+			several[j] * 5 >= filled.length
 			&& filled.every((c) =>
 				c.split(sep).every((s) => s.trim() && s.trim().length <= ITEM_MAX)
 			)
-		);
-	});
+	);
 }
 
 export const isDelimitedName = (name: string) => /\.(csv|tsv)$/i.test(name);
