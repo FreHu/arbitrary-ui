@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import orders from '@arbitrary-ui/examples/01-tables/01-orders.json';
 import nested from '@arbitrary-ui/examples/01-tables/02-orders-with-nested-objects.json';
+import large from '@arbitrary-ui/examples/01-tables/06-large-table.json';
 import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
 import { bodyRows, heading, hintsOf, show } from './table-testing';
 
@@ -162,6 +163,23 @@ describe('the view as edits to the hints', () => {
 				{ pattern: '$', option: 'add', value: ['customer.tier'] },
 				{ pattern: '$[].status', option: 'width', value: before + 80 }
 			]);
+	});
+
+	it('a page size picked is written; the default is no hint', async () => {
+		let edits: HintEdit[] = [];
+		await show(large, {}, undefined, { onviewedits: (e) => (edits = e) });
+		await userEvent.selectOptions(
+			document.querySelector<HTMLSelectElement>('select')!,
+			'100'
+		);
+		await expect
+			.poll(() => edits)
+			.toEqual([{ pattern: '$', option: 'pageSize', value: 100 }]);
+		await userEvent.selectOptions(
+			document.querySelector<HTMLSelectElement>('select')!,
+			'25'
+		);
+		await expect.poll(() => edits).toEqual([]);
 	});
 
 	it('what the hints already say is no edit; turning a hinted option off takes it off its key', async () => {

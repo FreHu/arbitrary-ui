@@ -1203,6 +1203,12 @@
 				hint?.measure
 			),
 			...edit(path, 'scatter', scatterOf ?? null, hint?.scatter),
+			...edit(
+				path,
+				'pageSize',
+				pageSize === defaultPageSize() ? null : pageSize,
+				hint?.pageSize
+			),
 			// Fields pulled up from the menu, beside what the hints already add.
 			...edit(
 				path,
