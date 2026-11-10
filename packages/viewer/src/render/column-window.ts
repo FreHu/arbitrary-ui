@@ -1,6 +1,7 @@
 // A wide table renders only the columns near the view: building cells is what a sort, a filter
 // or a page turn costs, and a phone showed 4 of 120 columns while building all of them.
-import { isPrimitive } from '@arbitrary-ui/core/infer/shape';
+import { isPrimitive, type ColumnKey } from '@arbitrary-ui/core/infer/shape';
+import type { Strip } from './table-view';
 
 /** Tables with more columns than this render a window of them; narrower ones render all. */
 export const WINDOW_FROM = 24;
@@ -75,4 +76,67 @@ export function estimateWidth(heading: string, values: unknown[]): number {
 	const head = heading.length * CHAR + HEADING_ICONS;
 	const body = Math.min(chars, 40) * CHAR;
 	return Math.round(Math.max(head, body, 48) + PADDING);
+}
+
+/**
+ * The columns rows render: `cells` (the shown columns, detail ones left out) split into those
+ * pinned left, the rest, and those pinned right; past WINDOW_FROM columns, only the window of
+ * the rest near the view. `width` and `view` are read only for a windowed table, so a narrow
+ * one doesn't depend on the scroll position.
+ */
+export function columnStrip(
+	cells: ColumnKey[],
+	pinnedLeft: number,
+	pinnedRight: number,
+	width: (i: number) => number,
+	view: () => { scrollLeft: number; width: number }
+): Strip {
+	const lead = cells.slice(0, pinnedLeft);
+	const trailStart = cells.length - pinnedRight;
+	const trail = cells.slice(trailStart);
+	if (cells.length <= WINDOW_FROM)
+		return {
+			windowed: false,
+			lead,
+			shown: cells.slice(pinnedLeft, trailStart),
+			start: pinnedLeft,
+			trail,
+			trailStart,
+			before: 0,
+			after: 0
+		};
+	let leadWidth = 0;
+	for (let i = 0; i < pinnedLeft; i++) leadWidth += width(i);
+	const rest = cells
+		.slice(pinnedLeft, trailStart)
+		.map((_, j) => width(pinnedLeft + j));
+	const { scrollLeft, width: viewport } = view();
+	const w = columnWindow(rest, scrollLeft, viewport, leadWidth, viewport);
+	return {
+		windowed: true,
+		lead,
+		shown: cells.slice(pinnedLeft + w.start, pinnedLeft + w.end),
+		start: pinnedLeft + w.start,
+		trail,
+		trailStart,
+		before: w.before,
+		after: w.after
+	};
+}
+
+const sameKeys = (a: ColumnKey[], b: ColumnKey[]) =>
+	a.length === b.length && a.every((c, i) => c === b[i]);
+
+/** Whether two strips render the same cells: then the old one is kept, and no row re-checks. */
+export function sameStrip(a: Strip | undefined, b: Strip): a is Strip {
+	return (
+		!!a
+		&& a.windowed === b.windowed
+		&& a.start === b.start
+		&& a.before === b.before
+		&& a.after === b.after
+		&& sameKeys(a.lead, b.lead)
+		&& sameKeys(a.shown, b.shown)
+		&& sameKeys(a.trail, b.trail)
+	);
 }

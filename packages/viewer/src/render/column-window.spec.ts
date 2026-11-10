@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { columnWindow, estimateWidth } from './column-window';
+import { columnKey } from '@arbitrary-ui/core/infer/shape';
+import {
+	columnStrip,
+	columnWindow,
+	estimateWidth,
+	sameStrip,
+	WINDOW_FROM
+} from './column-window';
 
 /** Ten columns of 100 px after a 50 px lead (index and pinned columns). */
 const widths = Array(10).fill(100);
@@ -34,6 +41,63 @@ describe('the columns a wide table renders', () => {
 		const w = columnWindow(widths, 5000, 300, 50, 100);
 		expect(w.end - w.start).toBe(0);
 		expect(w.before + w.after).toBe(1000);
+	});
+});
+
+describe('the columns rows render', () => {
+	const keys = (n: number) =>
+		Array.from({ length: n }, (_, i) => columnKey(`c${i}`));
+	const never = () => {
+		throw new Error('read for a narrow table');
+	};
+
+	it('a narrow table: all of them, pinned ones split off, without reading the view', () => {
+		const s = columnStrip(keys(5), 1, 1, never, never);
+		expect(s).toMatchObject({
+			windowed: false,
+			lead: ['c0'],
+			shown: ['c1', 'c2', 'c3'],
+			trail: ['c4'],
+			start: 1,
+			trailStart: 4,
+			before: 0,
+			after: 0
+		});
+	});
+
+	it('a wide table: the window near the view, spacers for the rest', () => {
+		const s = columnStrip(
+			keys(WINDOW_FROM + 6),
+			1,
+			0,
+			() => 100,
+			() => ({
+				scrollLeft: 0,
+				width: 300
+			})
+		);
+		expect(s.windowed).toBe(true);
+		expect(s.lead).toEqual(['c0']);
+		expect(s.shown[0]).toBe('c1');
+		expect(s.shown.length).toBeLessThan(WINDOW_FROM);
+		expect(s.after).toBeGreaterThan(0);
+	});
+
+	it('the same cells count as the same strip, a scroll that moves the window not', () => {
+		const wide = (scrollLeft: number) =>
+			columnStrip(
+				keys(WINDOW_FROM + 20),
+				0,
+				0,
+				() => 100,
+				() => ({
+					scrollLeft,
+					width: 300
+				})
+			);
+		expect(sameStrip(wide(0), wide(0))).toBe(true);
+		expect(sameStrip(wide(0), wide(1500))).toBe(false);
+		expect(sameStrip(undefined, wide(0))).toBe(false);
 	});
 });
 

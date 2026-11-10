@@ -70,10 +70,10 @@
 	import './palette.css';
 	import { PinOffsets } from './pins.svelte';
 	import {
-		columnWindow,
+		columnStrip,
 		estimateWidth,
 		MIN_COLUMN_WIDTH,
-		WINDOW_FROM
+		sameStrip
 	} from './column-window';
 	import { WindowedColumns } from './column-window.svelte';
 
@@ -889,55 +889,14 @@
 	 */
 	const strip = $derived.by((): Strip => {
 		// Detail columns come last in `columns` and render on a line of their own.
-		const cells = columns.slice(0, columns.length - details.length);
-		const lead = cells.slice(0, pinnedCount);
-		const trailStart = cells.length - pinnedRightCount;
-		const trail = cells.slice(trailStart);
-		let next: Strip;
-		if (cells.length <= WINDOW_FROM)
-			next = {
-				windowed: false,
-				lead,
-				shown: cells.slice(pinnedCount, trailStart),
-				start: pinnedCount,
-				trail,
-				trailStart,
-				before: 0,
-				after: 0
-			};
-		else {
-			let leadWidth = 0;
-			for (let i = 0; i < pinnedCount; i++) leadWidth += columnWidth(i);
-			const rest = cells
-				.slice(pinnedCount, trailStart)
-				.map((_, j) => columnWidth(pinnedCount + j));
-			const view = boxWidth || 1600;
-			const w = columnWindow(rest, windowing.scrollLeft, view, leadWidth, view);
-			next = {
-				windowed: true,
-				lead,
-				shown: cells.slice(pinnedCount + w.start, pinnedCount + w.end),
-				start: pinnedCount + w.start,
-				trail,
-				trailStart,
-				before: w.before,
-				after: w.after
-			};
-		}
-		const l = lastStrip;
-		const same =
-			l
-			&& l.windowed === next.windowed
-			&& l.start === next.start
-			&& l.before === next.before
-			&& l.after === next.after
-			&& l.lead.length === next.lead.length
-			&& l.lead.every((c, i) => c === next.lead[i])
-			&& l.shown.length === next.shown.length
-			&& l.shown.every((c, i) => c === next.shown[i])
-			&& l.trail.length === next.trail.length
-			&& l.trail.every((c, i) => c === next.trail[i]);
-		return (lastStrip = same ? l : next);
+		const next = columnStrip(
+			columns.slice(0, columns.length - details.length),
+			pinnedCount,
+			pinnedRightCount,
+			columnWidth,
+			() => ({ scrollLeft: windowing.scrollLeft, width: boxWidth || 1600 })
+		);
+		return (lastStrip = sameStrip(lastStrip, next) ? lastStrip : next);
 	});
 	$effect(() => {
 		if (!strip.windowed) return;
