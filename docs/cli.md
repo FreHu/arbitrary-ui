@@ -44,6 +44,7 @@ With a local tarball, give npx `--package`: given a bare Windows path in its pla
 | `--dates <absolute\|relative>` | `absolute`                                                     |
 | `--keys <labels\|names>`       | `labels`: headings from the keys' labels                       |
 | `--mode <light\|dark>`         | the reader's                                                   |
+| `--fonts <app\|system>`        | `app`: Inter and JetBrains Mono; `system` carries no fonts     |
 | `--title <text>`               | the `heading` hint on `$`, else the file's name                |
 | `--open`                       | off: opens the page in the default browser                     |
 

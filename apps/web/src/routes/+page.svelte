@@ -73,7 +73,8 @@
 	import { load, oneOf, remove, save } from '@arbitrary-ui/core/input/storage';
 	import { downloadPage } from '../export/download.ts';
 	import { pageTitle } from '@arbitrary-ui/viewer/export/page';
-	import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
+	import type { Fonts, ViewerSettings } from '@arbitrary-ui/viewer/types';
+	import { useFonts } from '@arbitrary-ui/viewer/colorScheme';
 	import { floating } from '@arbitrary-ui/viewer/render/floating';
 	import { copyText } from '@arbitrary-ui/viewer/render/clipboard';
 	import { toast } from '@arbitrary-ui/viewer/render/toast';
@@ -128,6 +129,7 @@
 		timeZone: 'arbitrary-ui:tz',
 		dates: 'arbitrary-ui:dates',
 		keys: 'arbitrary-ui:keys',
+		fonts: 'arbitrary-ui:fonts',
 		tab: 'arbitrary-ui:tab',
 		sidebar: 'arbitrary-ui:sidebar',
 		current: 'arbitrary-ui:current',
@@ -684,6 +686,11 @@
 		oneOf(load(STORE.dates), ['absolute', 'relative'], 'absolute')
 	);
 	let keys = $state(oneOf(load(STORE.keys), ['labels', 'names'], 'labels'));
+	let fonts = $state(oneOf<Fonts>(load(STORE.fonts), ['app', 'system'], 'app'));
+	$effect(() => {
+		useFonts(fonts);
+		save(STORE.fonts, fonts);
+	});
 	const format = $derived({
 		locale: dataLocale || locale || undefined,
 		timeZone: timeZone || undefined,
@@ -745,7 +752,8 @@
 		theme: activeTheme?.css ?? '',
 		css: appliedCss,
 		language,
-		mode: theme === 'system' ? undefined : theme
+		mode: theme === 'system' ? undefined : theme,
+		fonts
 	});
 	let exporting = $state(false);
 	async function exportPage() {
@@ -837,6 +845,19 @@
 			<option value="system">{t('app.themeSystem')}</option>
 			<option value="light">{t('app.themeLight')}</option>
 			<option value="dark">{t('app.themeDark')}</option>
+		</select>
+	</label>
+	<label
+		class={field}
+		title={t('app.fontsTitle')}
+	>
+		{t('app.fonts')}
+		<select
+			bind:value={fonts}
+			class={control}
+		>
+			<option value="app">{t('app.fontsApp')}</option>
+			<option value="system">{t('app.fontsSystem')}</option>
 		</select>
 	</label>
 	<label class={field}>
@@ -1250,7 +1271,7 @@
 							bind:this={editors.data}
 							bind:value={text}
 							{dark}
-							look={themeId}
+							look="{themeId} {fonts}"
 							language={textFormat === 'json' || textFormat === 'yaml'
 								? textFormat
 								: 'plaintext'}
@@ -1267,7 +1288,7 @@
 							bind:this={editors.hints}
 							bind:value={hintsText}
 							{dark}
-							look={themeId}
+							look="{themeId} {fonts}"
 							uri={HINTS_URI}
 						/>
 					</div>
@@ -1279,7 +1300,7 @@
 							bind:this={editors.css}
 							bind:value={css}
 							{dark}
-							look={themeId}
+							look="{themeId} {fonts}"
 							language="css"
 						/>
 					</div>
@@ -1294,7 +1315,7 @@
 								(v) => (labelsTexts = { ...labelsTexts, [labelsLang]: v })
 							}
 							{dark}
-							look={themeId}
+							look="{themeId} {fonts}"
 						/>
 					</div>
 					{#if tab === 'hints' && !hintsText.trim()}

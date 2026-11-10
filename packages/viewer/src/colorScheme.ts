@@ -1,3 +1,10 @@
+import type { Fonts } from './types';
+
+/** Sets which fonts the page draws in (`data-fonts`, which layout.css reads). */
+export function useFonts(fonts: Fonts = 'app') {
+	document.documentElement.dataset.fonts = fonts;
+}
+
 /**
  * Sets the page's colour scheme (`data-theme`, which the renderer's dark variant reads): the mode
  * given, else the system's, followed as it changes. Returns what stops following.

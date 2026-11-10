@@ -3,7 +3,7 @@
 	import type { LocalFile, Reveal } from './render/context';
 	import type { DocSource } from './render/schema-check.svelte';
 	import Preview from './render/Preview.svelte';
-	import { followColorScheme } from './colorScheme';
+	import { followColorScheme, useFonts } from './colorScheme';
 	import type { ViewerSettings } from './types';
 	import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
 
@@ -36,6 +36,7 @@
 
 	$effect.pre(() => useLanguage(settings.language, settings.catalogs));
 	$effect(() => followColorScheme(settings.mode));
+	$effect(() => useFonts(settings.fonts));
 </script>
 
 <Preview

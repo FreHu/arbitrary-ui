@@ -70,6 +70,17 @@ describe('exportHtml', () => {
 		expect(pageTitle({ $: { heading: '  ' } }, 'orders')).toBe('orders');
 	});
 
+	it('carries no fonts when drawn in the reader’s own', () => {
+		const face = (range: string) =>
+			`@font-face{font-family:Inter;src:url(data:font/woff2;base64,AAAA);unicode-range:${range}}`;
+		const css = `${face('U+0-FF')}${face('U+400-45F')}.a{color:red}`;
+		const html = (fonts?: 'app' | 'system') =>
+			exportHtml({ js: '', css }, { ...doc([]), fonts });
+		expect(html('system')).not.toContain('@font-face');
+		expect(html('system')).toContain('.a{color:red}');
+		expect(html()).toContain(face('U+0-FF'));
+	});
+
 	it('escapes the title', () => {
 		const html = exportHtml({ js: '', css: '' }, doc([]));
 		expect(html).toContain('<title>orders &lt;/title&gt;&lt;b&gt;</title>');

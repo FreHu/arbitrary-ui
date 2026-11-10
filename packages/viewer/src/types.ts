@@ -23,7 +23,11 @@ export interface ViewerSettings {
 	catalogs?: Record<string, Catalog>;
 	/** Unset follows the reader's light or dark mode. */
 	mode?: 'light' | 'dark';
+	/** `system`: the reader's own fonts, and an export carries none. Unset: Inter and JetBrains Mono. */
+	fonts?: Fonts;
 }
+
+export type Fonts = 'app' | 'system';
 
 /** What a viewer shows: the text as opened, and how to show it. */
 export interface ViewerDoc extends ViewerSettings {

@@ -66,9 +66,9 @@ app:
   discardViewTitle: 'Назад до вигляду, який задають підказки'
   # Screen-reader name of the toolbar button that opens the display settings menu.
   displaySettings: 'Параметри відображення'
-  # Tooltip on the button that opens the display settings menu (theme, language, time zone,
+  # Tooltip on the button that opens the display settings menu (theme, fonts, language, time zone,
   # date style, headings).
-  displaySettingsTitle: 'Тема, мова, часовий пояс, дати й заголовки'
+  displaySettingsTitle: 'Тема, шрифт, мова, часовий пояс, дати й заголовки'
   # Overlay shown over the page while the user drags files onto it.
   dropFiles: 'Перетягніть файли сюди, щоб відкрити їх · кілька файлів відкриються для порівняння'
   # Screen-reader name of the group of editor tabs (Data, Hints, CSS, Labels).
@@ -82,6 +82,14 @@ app:
   exportPage: 'Експортувати'
   # Tooltip on the Export button. "Hints" and "CSS" are names of the app's tabs.
   exportPageTitle: 'Зберегти як одну HTML-сторінку, що показує цей документ таким, яким він виглядає тут, з його підказками, CSS і темою: вона сортує, фільтрує й відкриває рядки без застосунку, офлайн'
+  # Label above the dropdown in the display settings that chooses the fonts text is drawn in.
+  fonts: 'Шрифт'
+  # Option in the fonts dropdown: the two fonts the app brings along, by their names.
+  fontsApp: 'Inter і JetBrains Mono'
+  # Option in the fonts dropdown: the fonts installed on the reader's device.
+  fontsSystem: 'Системний шрифт'
+  # Tooltip on the fonts dropdown. An exported page is the standalone HTML page the Export button saves.
+  fontsTitle: 'Системний шрифт бере шрифти вашого пристрою; експортовані сторінки тоді не містять шрифтів і тому менші'
   # Button label above the editor. A verb: reformats the text.
   format: 'Форматувати'
   # Tooltip on the Format button.

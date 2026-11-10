@@ -148,6 +148,12 @@
 :root[data-theme='dark'] {
 	color-scheme: dark;
 }
+/* The reader's own fonts, in place of the bundled ones. */
+:root[data-fonts='system'] {
+	--font-sans: system-ui, sans-serif;
+	--font-mono:
+		ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, monospace;
+}
 
 * {
 	scrollbar-width: thin;

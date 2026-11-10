@@ -64,7 +64,7 @@
 	}: {
 		value?: string;
 		dark?: boolean;
-		/** The page's theme, by any value that changes with it: the editor takes its colours again. */
+		/** The page's theme and fonts, by any value that changes with them: the editor takes its colours and font again. */
 		look?: string;
 		language?: 'json' | 'yaml' | 'css' | 'plaintext';
 		/** Model URI; lets JSON schemas registered for it apply. */
@@ -319,8 +319,13 @@
 		void look;
 		const d = dark;
 		if (!api) return;
-		// After the page's own effects, which set the theme's colours and dark mode.
-		const frame = requestAnimationFrame(() => api?.editor.setTheme(themeOf(d)));
+		// After the page's own effects, which set the theme's colours, fonts and dark mode.
+		const frame = requestAnimationFrame(() => {
+			api?.editor.setTheme(themeOf(d));
+			editor?.updateOptions({
+				fontFamily: getComputedStyle(el).getPropertyValue('--font-mono')
+			});
+		});
 		return () => cancelAnimationFrame(frame);
 	});
 </script>

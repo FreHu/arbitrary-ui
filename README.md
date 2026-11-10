@@ -101,6 +101,7 @@ Features built as plugins ([what that means](docs/plugins.md)). This build ships
 **Export** saves what you see as one `.html` file:
 
 - It keeps your hints, labels, CSS, theme and language.
+- With **System fonts** picked in the display settings it carries no fonts and reads in the reader's own, which makes it about a third smaller.
 - A heading you give it (the `heading` hint on `$`) tops the page in big letters, whatever the data says, and names the page and its file.
 - It still sorts, filters and groups.
 - It opens offline: everything is inside the file, and it fetches nothing.

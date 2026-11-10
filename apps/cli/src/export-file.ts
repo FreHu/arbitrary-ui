@@ -27,6 +27,7 @@ import { sidecarHints } from '@arbitrary-ui/core/input/sidecar-hints';
 import { fileTypeOf } from '@arbitrary-ui/core/plugins';
 import { pageTitle, type ExportedDoc } from '@arbitrary-ui/viewer/export/page';
 import { builtInThemes } from '@arbitrary-ui/viewer/themes/index';
+import type { Fonts } from '@arbitrary-ui/viewer/types';
 
 export interface ExportOptions {
 	/** The agent's hints, as text: laid over the sidecar hints, pattern by pattern. */
@@ -48,6 +49,7 @@ export interface ExportOptions {
 	dates?: 'absolute' | 'relative';
 	keys?: 'labels' | 'names';
 	mode?: 'light' | 'dark';
+	fonts?: Fonts;
 	title?: string;
 }
 
@@ -200,7 +202,8 @@ export async function exportFile(
 			css,
 			language: o.language,
 			catalogs: { [o.language]: resolvedCatalog(o.language) },
-			mode: o.mode
+			mode: o.mode,
+			fonts: o.fonts
 		},
 		warnings
 	};

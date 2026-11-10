@@ -26,6 +26,10 @@ export interface MessageArgs {
 	'app.exampleLoadFailed': never;
 	'app.exportPage': never;
 	'app.exportPageTitle': never;
+	'app.fonts': never;
+	'app.fontsApp': never;
+	'app.fontsSystem': never;
+	'app.fontsTitle': never;
 	'app.format': never;
 	'app.formatTitle': never;
 	'app.frozeNever': { action: string | number; time: string | number };

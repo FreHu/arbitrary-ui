@@ -29,6 +29,7 @@ Export options:
   --dates <absolute|relative>
   --keys <labels|names>  Headings from the keys' labels or as written
   --mode <light|dark>    Default: the reader's
+  --fonts <app|system>   system: the reader's fonts, and the page carries none (smaller)
   --title <text>         Default: the heading hint, else the file's name
   --open                 Open the page in the default browser
 `;
@@ -90,6 +91,7 @@ async function exportCommand(args: string[]) {
 			dates: { type: 'string' },
 			keys: { type: 'string' },
 			mode: { type: 'string' },
+			fonts: { type: 'string' },
 			title: { type: 'string' },
 			open: { type: 'boolean' }
 		}
@@ -111,6 +113,7 @@ async function exportCommand(args: string[]) {
 		dates: oneOf('dates', values.dates, ['absolute', 'relative']),
 		keys: oneOf('keys', values.keys, ['labels', 'names']),
 		mode: oneOf('mode', values.mode, ['light', 'dark']),
+		fonts: oneOf('fonts', values.fonts, ['app', 'system']),
 		title: values.title
 	};
 	const { doc, warnings } = await exportFile(path, o);

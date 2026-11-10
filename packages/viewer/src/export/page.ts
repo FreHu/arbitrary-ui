@@ -2,7 +2,7 @@ import type { Hints } from '@arbitrary-ui/core/infer/hints';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import { maskValue } from '@arbitrary-ui/core/infer/mask';
 import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
-import { withUsedFonts } from './fonts';
+import { withoutFonts, withUsedFonts } from './fonts';
 
 /**
  * What an exported page shows: the document as read, and how the app was showing it. The value
@@ -109,7 +109,10 @@ export function exportHtml(
 	const locales = [doc.format.locale, doc.language].filter(
 		(l): l is string => !!l
 	);
-	const css = withUsedFonts(runtime.css, json, locales);
+	const css =
+		doc.fonts === 'system'
+			? withoutFonts(runtime.css)
+			: withUsedFonts(runtime.css, json, locales);
 	return `<!doctype html>
 <html lang="${escapeHtml(doc.language)}">
 <head>

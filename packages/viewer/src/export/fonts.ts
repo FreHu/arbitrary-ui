@@ -49,3 +49,7 @@ export function withUsedFonts(
 		return '';
 	});
 }
+
+/** `css` without any @font-face: a page drawn in the reader's own fonts carries none. */
+export const withoutFonts = (css: string) =>
+	css.replace(/@font-face\{[^}]*\}/g, '');

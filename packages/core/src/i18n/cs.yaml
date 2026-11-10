@@ -66,9 +66,9 @@ app:
   discardViewTitle: 'Zpět k zobrazení podle pokynů'
   # Screen-reader name of the toolbar button that opens the display settings menu.
   displaySettings: 'Nastavení zobrazení'
-  # Tooltip on the button that opens the display settings menu (theme, language, time zone,
+  # Tooltip on the button that opens the display settings menu (theme, fonts, language, time zone,
   # date style, headings).
-  displaySettingsTitle: 'Režim, jazyk, časové pásmo, data a záhlaví'
+  displaySettingsTitle: 'Režim, písmo, jazyk, časové pásmo, data a záhlaví'
   # Overlay shown over the page while the user drags files onto it.
   dropFiles: 'Přetáhněte sem soubory a otevřou se · více souborů se zobrazí k porovnání'
   # Screen-reader name of the group of editor tabs (Data, Hints, CSS, Labels).
@@ -82,6 +82,14 @@ app:
   exportPage: 'Exportovat'
   # Tooltip on the Export button. "Hints" and "CSS" are names of the app's tabs.
   exportPageTitle: 'Uložit jako jednu HTML stránku, která ukazuje tento dokument tak, jak vypadá tady, s nápovědami, CSS a motivem: řadí, filtruje a otevírá řádky i bez aplikace, offline'
+  # Label above the dropdown in the display settings that chooses the fonts text is drawn in.
+  fonts: 'Písmo'
+  # Option in the fonts dropdown: the two fonts the app brings along, by their names.
+  fontsApp: 'Inter a JetBrains Mono'
+  # Option in the fonts dropdown: the fonts installed on the reader's device.
+  fontsSystem: 'Systémové písmo'
+  # Tooltip on the fonts dropdown. An exported page is the standalone HTML page the Export button saves.
+  fontsTitle: 'Systémové písmo použije písma vašeho zařízení; exportované stránky pak žádná písma neobsahují, a jsou proto menší'
   # Button label above the editor. A verb: reformats the text.
   format: 'Formátovat'
   # Tooltip on the Format button.

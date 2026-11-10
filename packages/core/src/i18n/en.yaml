@@ -75,9 +75,9 @@ app:
   discardViewTitle: 'Back to the view the hints describe'
   # Screen-reader name of the toolbar button that opens the display settings menu.
   displaySettings: 'Display settings'
-  # Tooltip on the button that opens the display settings menu (theme, language, time zone,
+  # Tooltip on the button that opens the display settings menu (theme, fonts, language, time zone,
   # date style, headings).
-  displaySettingsTitle: 'Theme, language, time zone, dates and headings'
+  displaySettingsTitle: 'Theme, fonts, language, time zone, dates and headings'
   # Overlay shown over the page while the user drags files onto it.
   dropFiles: 'Drop files to open them · several are combined for comparison'
   # Screen-reader name of the group of editor tabs (Data, Hints, CSS, Labels).
@@ -91,6 +91,14 @@ app:
   exportPage: 'Export'
   # Tooltip on the Export button. "Hints" and "CSS" are names of the app's tabs.
   exportPageTitle: 'Save as one HTML page that shows this document as it looks here, with its hints, CSS and theme: it sorts, filters and opens rows without the app, offline'
+  # Label above the dropdown in the display settings that chooses the fonts text is drawn in.
+  fonts: 'Fonts'
+  # Option in the fonts dropdown: the two fonts the app brings along, by their names.
+  fontsApp: 'Inter and JetBrains Mono'
+  # Option in the fonts dropdown: the fonts installed on the reader's device.
+  fontsSystem: 'System fonts'
+  # Tooltip on the fonts dropdown. An exported page is the standalone HTML page the Export button saves.
+  fontsTitle: 'System fonts use the fonts on your device; exported pages then carry no fonts, so they are smaller'
   # Button label above the editor. A verb: reformats the text.
   format: 'Format'
   # Tooltip on the Format button.
