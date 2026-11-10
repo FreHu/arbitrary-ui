@@ -1,13 +1,16 @@
 <script lang="ts">
 	import { markdownHtml } from '@arbitrary-ui/core/infer/markdown';
+	import { settings } from './context';
 
 	/**
 	 * Markdown from the data, as CommonMark with GFM tables. micromark escapes raw HTML and drops links with
 	 * unsafe protocols (`javascript:`) by default: the text can't put markup of its own in the page.
+	 * Its images on the web show only when the reader turned that on (WebMedia); else they're links.
 	 */
 	let { text }: { text: string } = $props();
 
-	const html = $derived(markdownHtml(text));
+	const s = settings();
+	const html = $derived(markdownHtml(text, { webImages: !!s.webMedia?.on }));
 
 	/** Links lead out of the page, to where the data points. */
 	function external(node: HTMLElement) {

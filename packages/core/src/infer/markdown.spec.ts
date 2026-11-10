@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { combineFiles } from '../input/combine';
-import { MarkdownDoc, markdownGlimpse, parseMarkdown } from './markdown';
+import {
+	MarkdownDoc,
+	markdownGlimpse,
+	markdownHtml,
+	parseMarkdown
+} from './markdown';
 import { parseResponse } from './wire';
 
 const DOC = `---
@@ -135,6 +140,30 @@ describe('markdownGlimpse', () => {
 			)
 		).toBe(
 			'Bob Berg\n• Class A\n• Voting: no\nPledged to ČSOB.\nSee pledge.pdf and the register & more.'
+		);
+	});
+});
+
+describe('markdownHtml', () => {
+	const md =
+		'![Logo](https://cdn.example.com/logo.png "Our logo") ![](//cdn.example.com/x.png) ![beside](img/a.png)';
+
+	it('an image on the web is a link to it, so the page loads nothing from the web', () => {
+		const html = markdownHtml(md);
+		expect(html).toContain(
+			'<a href="https://cdn.example.com/logo.png" class="au-image-link">Logo</a>'
+		);
+		expect(html).toContain(
+			'<a href="//cdn.example.com/x.png" class="au-image-link">//cdn.example.com/x.png</a>'
+		);
+		expect(html).not.toMatch(/<img src="(https:)?\/\//);
+		// Beside the data: nothing to tell anyone.
+		expect(html).toContain('<img src="img/a.png" alt="beside" />');
+	});
+
+	it('shows it when the reader turned web images on, telling its site nothing of the page', () => {
+		expect(markdownHtml(md, { webImages: true })).toContain(
+			'<img src="https://cdn.example.com/logo.png" alt="Logo" title="Our logo" referrerpolicy="no-referrer" loading="lazy" />'
 		);
 	});
 });

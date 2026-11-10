@@ -1235,6 +1235,9 @@ value:
   # Tooltip on a link to an online image. {url} is its address; the app deliberately never downloads
   # it.
   imageNotLoaded: 'Зображення в інтернеті, не завантажене: відкриття файлу нічого не завантажує з інтернету. Відкривається у браузері: {url}'
+  # The same, where the display settings can turn images from the web on. The setting is quoted
+  # as its checkbox reads.
+  imageNotLoadedSetting: 'Зображення в інтернеті, не завантажене: його завантаження повідомило б цьому сайту вашу IP-адресу і те, що ви відкрили цей файл. Щоб такі зображення показувалися тут, увімкніть «Завантажувати зображення і звуки з інтернету» в параметрах відображення. Відкривається у браузері: {url}'
   # Small link after a decoded value; hides the original encoded text. Lowercase on purpose.
   hideRaw: 'сховати вихідний'
   # Tooltip: a text that looks like JSON is displayed as plain text, not parsed.

@@ -77,6 +77,17 @@
 	const beside = new FileBeside(s, () =>
 		f.kind === 'image' ? f.local : undefined
 	);
+	/** It wouldn't load: shown as the link it is. */
+	let webFailed = $state(false);
+	/** An image on the web, shown because the reader turned that on (WebMedia). */
+	const webImage = $derived(
+		f.kind === 'image'
+			&& !f.inline
+			&& !f.local
+			&& !!f.href
+			&& !!s.webMedia?.on
+			&& !webFailed
+	);
 	/**
 	 * In a table cell, the characters a value too wide for its column keeps after the "…": a path's
 	 * or an ID's end unless the `ellipsis` hint says otherwise, none for `end`; undefined where
@@ -211,9 +222,9 @@
 			{summary}
 			{open}
 		/>
-	{:else if f.kind === 'image' && (f.inline || beside.url)}
-		<!-- An image in the data itself, or read from beside it: browsers won't open a data or blob
-	     URI as a page, so it grows in place. -->
+	{:else if f.kind === 'image' && (f.inline || beside.url || webImage)}
+		<!-- An image in the data itself, read from beside it, or from the web once the reader
+	     allowed that: it grows in place. -->
 		<button
 			class="au-image au-inline-image inline-flex max-w-full flex-col items-start gap-1 text-left"
 			aria-expanded={showFull}
@@ -222,8 +233,11 @@
 			onclick={() => (showFull = !showFull)}
 		>
 			<img
-				src={f.inline ? f.href : beside.url}
+				src={f.inline || webImage ? f.href : beside.url}
 				alt={key ?? ''}
+				referrerpolicy={webImage ? 'no-referrer' : undefined}
+				loading={webImage ? 'lazy' : undefined}
+				onerror={webImage ? () => (webFailed = true) : undefined}
 				class="rounded border border-line bg-[repeating-conic-gradient(var(--color-neutral-200)_0_25%,transparent_0_50%)] bg-size-[12px_12px] object-contain dark:bg-[repeating-conic-gradient(var(--color-neutral-700)_0_25%,transparent_0_50%)] {showFull
 					? 'max-h-96 max-w-full'
 					: 'h-10 max-w-40'}"
@@ -254,7 +268,10 @@
 			href={f.href}
 			target="_blank"
 			rel="noreferrer noopener"
-			title={t('value.imageNotLoaded', { url: f.title ?? f.href ?? '' })}
+			title={t(
+				s.webMedia ? 'value.imageNotLoadedSetting' : 'value.imageNotLoaded',
+				{ url: f.title ?? f.href ?? '' }
+			)}
 		>
 			<IconImage
 				class="size-3.5 shrink-0 text-muted"

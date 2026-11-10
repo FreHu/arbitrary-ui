@@ -466,6 +466,7 @@ export interface MessageArgs {
 	'value.hidePositions': never;
 	'value.hideRaw': never;
 	'value.imageNotLoaded': { url: string | number };
+	'value.imageNotLoadedSetting': { url: string | number };
 	'value.jsonStringAsWritten': never;
 	'value.jsonStringBadge': never;
 	'value.jwtBadge': { alg: string | number };

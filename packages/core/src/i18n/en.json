@@ -464,6 +464,7 @@
 	"value.encodedJwt": "JWT",
 	"value.hidePositions": "Hide positions",
 	"value.imageNotLoaded": "An image online, not loaded: opening a file fetches nothing from the internet. Opens in your browser: {url}",
+	"value.imageNotLoadedSetting": "An image on the web, not loaded: loading it would tell that site your IP address and that you opened this file. To show such images here, turn on “Load images and sounds from the web” in the display settings. Opens in your browser: {url}",
 	"value.hideRaw": "hide raw",
 	"value.jsonStringAsWritten": "A JSON string, shown as written",
 	"value.jsonStringBadge": "JSON string",

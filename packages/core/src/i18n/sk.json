@@ -464,6 +464,7 @@
 	"value.encodedJwt": "JWT",
 	"value.hidePositions": "Skryť pozície",
 	"value.imageNotLoaded": "Obrázok na internete, nenačítaný: otvorenie súboru nič z internetu nesťahuje. Otvorí sa v prehliadači: {url}",
+	"value.imageNotLoadedSetting": "Obrázok na webe, nenačítaný: jeho načítanie by tomu webu prezradilo vašu IP adresu a že ste tento súbor otvorili. Aby sa také obrázky zobrazovali tu, zapnite v nastaveniach zobrazenia „Načítavať obrázky a zvuky z webu“. Otvorí sa v prehliadači: {url}",
 	"value.hideRaw": "skryť pôvodné",
 	"value.jsonStringAsWritten": "Reťazec JSON, zobrazený tak, ako je zapísaný",
 	"value.jsonStringBadge": "reťazec JSON",

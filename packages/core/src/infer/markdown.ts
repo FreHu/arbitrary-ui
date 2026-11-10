@@ -36,11 +36,30 @@ const FRONT_MATTER =
 	/^---[ \t]*\r?\n([\s\S]*?)\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/;
 
 /** CommonMark and GFM tables as HTML: raw HTML in the text escaped, unsafe links dropped. */
-export const markdownHtml = (text: string) =>
-	micromark(text, {
+/** micromark's image, its attributes already escaped. */
+const IMG = /<img src="([^"]*)" alt="([^"]*)"((?: title="[^"]*")?) \/>/g;
+/** An address on another site: `https://…`, `http://…`, `//…`. */
+const ON_WEB = /^(?:https?:)?\/\//i;
+
+/**
+ * Markdown as HTML. An image on the web is a link to it unless `webImages` (the reader's
+ * choice): an <img> loads the moment it's on the page, telling its site who opened the file.
+ */
+export function markdownHtml(
+	text: string,
+	{ webImages = false }: { webImages?: boolean } = {}
+): string {
+	const html = micromark(text, {
 		extensions: [gfmTable()],
 		htmlExtensions: [gfmTableHtml()]
 	});
+	return html.replace(IMG, (img, src: string, alt: string, title: string) => {
+		if (!ON_WEB.test(src)) return img;
+		return webImages
+			? `<img src="${src}" alt="${alt}"${title} referrerpolicy="no-referrer" loading="lazy" />`
+			: `<a href="${src}" class="au-image-link">${alt || src}</a>`;
+	});
+}
 
 export function parseMarkdown(text: string): MarkdownDoc {
 	let frontMatter: unknown;

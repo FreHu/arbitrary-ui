@@ -1227,6 +1227,9 @@ value:
   # Tooltip on a link to an online image. {url} is its address; the app deliberately never downloads
   # it.
   imageNotLoaded: 'Obrázek na internetu, nenačtený: otevření souboru nic z internetu nestahuje. Otevře se v prohlížeči: {url}'
+  # The same, where the display settings can turn images from the web on. The setting is quoted
+  # as its checkbox reads.
+  imageNotLoadedSetting: 'Obrázek na webu, nenačtený: jeho načtení by tomu webu prozradilo vaši IP adresu a že jste tento soubor otevřeli. Aby se takové obrázky zobrazovaly tady, zapněte v nastavení zobrazení „Načítat obrázky a zvuky z webu“. Otevře se v prohlížeči: {url}'
   # Small link after a decoded value; hides the original encoded text. Lowercase on purpose.
   hideRaw: 'skrýt původní'
   # Tooltip: a text that looks like JSON is displayed as plain text, not parsed.
