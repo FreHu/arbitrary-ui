@@ -54,6 +54,57 @@ describe('structure layout', () => {
 		expect(boxes[0].rows[1].closed).toBe(orders);
 	});
 
+	it('points a repeating shape back to the box it repeats, drawing nothing below it', () => {
+		// A tree four levels deep: each level would be a box of its own.
+		const node = (depth: number): object => ({
+			id: depth,
+			name: `n${depth}`,
+			children: depth ? [node(depth - 1)] : []
+		});
+		const root = structureOf({ tree: node(4) });
+		const boxes = layOut(root, firstShapes(root));
+		expect(boxes.map((b) => b.key)).toEqual([undefined, 'tree']);
+		const children = boxes[1].rows.find((r) => r.key === 'children')!;
+		expect(children.back).toBe(1);
+		expect(children.child).toBeUndefined();
+	});
+
+	it('points an inline schema to the schemas it is one of, but not a parameter to a tag', () => {
+		// Enough schemas to read as a map of them, as an API's are.
+		const schemas = Object.fromEntries(
+			Array.from({ length: 40 }, (_, i) => [
+				`Schema${i}`,
+				{ type: 'object', description: `S${i}`, properties: {}, required: [] }
+			])
+		);
+		const root = structureOf({
+			tags: [{ name: 'orders', description: 'Orders' }],
+			components: { schemas },
+			paths: {
+				get: {
+					parameters: [
+						{ name: 'id', description: 'Its id', in: 'path', required: true }
+					],
+					response: { type: 'object', description: 'Found', properties: {} }
+				}
+			}
+		});
+		// Every box opened.
+		const all = new Set(layOut(root, firstShapes(root)).map((b) => b.shape));
+		let boxes: Box[] = [];
+		for (let round = 0; round < 10; round++) {
+			boxes = layOut(root, all);
+			for (const b of boxes)
+				for (const r of b.rows) if (r.closed) all.add(r.closed);
+		}
+		const row = (box: string, key: string) =>
+			boxes.find((b) => b.key === box)!.rows.find((r) => r.key === key)!;
+		const target = (box: string, key: string) =>
+			boxes[row(box, key).back!]?.key;
+		expect(target('get', 'response')).toBe('schemas');
+		expect(row('get', 'parameters').back).toBeUndefined();
+	});
+
 	it('draws the first levels of a big structure, not all of it', () => {
 		// 30 kinds of object (fewer than make a map), each with one nested object of its own.
 		const wide = Object.fromEntries(

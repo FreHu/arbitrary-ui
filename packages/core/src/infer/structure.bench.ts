@@ -22,9 +22,14 @@ const rows = Array.from({ length: 100_000 }, (_, i) => ({
 function boxes(root: Field): number {
 	let n = 0;
 	const todo: Field[] = [root];
+	// A merge can leave two fields sharing a shape: each shape counts once.
+	const seen = new Set<object>();
 	while (todo.length) {
 		const f = todo.pop()!;
-		if (f.object) {
+		if (seen.has(f)) continue;
+		seen.add(f);
+		if (f.object && !seen.has(f.object)) {
+			seen.add(f.object);
 			n++;
 			todo.push(...f.object.fields.values());
 		}

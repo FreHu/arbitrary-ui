@@ -177,6 +177,17 @@
 		zoomAt(factor, r.width / 2, r.height / 2);
 	};
 
+	/** The box just brought into view, flashed. */
+	let flashed = $state<number>();
+	/** Moves the drawing so `box` is in the middle of the pane, and flashes it. */
+	function show(box: Box) {
+		const r = pane!.getBoundingClientRect();
+		dx = r.width / 2 - (box.x + BOX_WIDTH / 2) * scale;
+		dy = r.height / 2 - (box.y + box.height / 2) * scale;
+		flashed = undefined;
+		requestAnimationFrame(() => (flashed = box.id));
+	}
+
 	/** A line from a row's right edge to the child box's header, curved. */
 	function edge(child: Box): string {
 		const parent = boxes[child.from!.box];
@@ -227,6 +238,7 @@
 			{#each boxes as box (box.id)}
 				<div
 					class="au-structure-box absolute overflow-hidden rounded-md border border-line bg-surface font-mono text-xs shadow-sm"
+					class:au-structure-flash={flashed === box.id}
 					style:left="{box.x}px"
 					style:top="{box.y}px"
 					style:width="{BOX_WIDTH}px"
@@ -256,7 +268,17 @@
 							{#if row.key}
 								<span class="shrink-0 text-ink">{row.key}</span>
 							{/if}
-							{#if row.closed || row.child !== undefined}
+							{#if row.back !== undefined}
+								{@const target = boxes[row.back]}
+								<!-- Recursion: points to the box it repeats, and brings it into view. -->
+								<button
+									class="min-w-0 truncate text-left text-accent hover:underline"
+									title={summary(row.field)}
+									onclick={() => show(target)}
+								>
+									{t('structure.sameAs', { name: target.key ?? '$' })}
+								</button>
+							{:else if row.closed || row.child !== undefined}
 								{@const shape = row.closed ?? boxes[row.child!].shape}
 								<!-- Draws the box it leads to, or puts it and what hangs from it away. -->
 								<button
@@ -336,3 +358,14 @@
 		</button>
 	</div>
 </div>
+
+<style>
+	.au-structure-flash {
+		animation: au-structure-flash 1.6s ease-out;
+	}
+	@keyframes au-structure-flash {
+		from {
+			box-shadow: 0 0 0 3px var(--color-accent-500);
+		}
+	}
+</style>

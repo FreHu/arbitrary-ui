@@ -976,6 +976,9 @@ structure:
   textOf: '{count, plural, one {текст, {n} символ} few {текст, {n} символи} many {текст, {n} символів} other {текст, {n} символу}}'
   # The field holds numbers from {min} to {max}.
   range: 'від {min} до {max}'
+  # A row that holds the same kind of object as a box above it (a schema inside a schema, a
+  # tree's children): it points there instead of drawing it again. {name} is that box's key.
+  sameAs: '↺ те саме, що «{name}»'
   # The field holds true or false.
   booleans: 'так/ні'
   # How many different values the field holds.

@@ -1,8 +1,10 @@
-import type {
-	Field,
-	ListShape,
-	MapShape,
-	ObjectShape
+import {
+	fitsIn,
+	sameKind,
+	type Field,
+	type ListShape,
+	type MapShape,
+	type ObjectShape
 } from '@arbitrary-ui/core/infer/structure';
 
 /**
@@ -35,6 +37,8 @@ export interface Row {
 	child?: number;
 	/** Its object, list or map, when not drawn: a click draws it. */
 	closed?: Shape;
+	/** The box it repeats, drawn already: recursion, folded into one box. */
+	back?: number;
 }
 
 export type Shape = ObjectShape | ListShape | MapShape;
@@ -69,6 +73,22 @@ function rowsOf(shape: ObjectShape | ListShape | MapShape): {
 	return { fields: [['', inner]], over: inner.count };
 }
 
+/** The object whose fields a box lists: its own, or its list's items', or its map's values'. */
+function objectIn(shape: Shape): ObjectShape | undefined {
+	if (shape.kind === 'object') return shape;
+	return (shape.kind === 'list' ? shape.item : shape.value).object;
+}
+
+/**
+ * Recursion: the nearest of `above` (a box and those it hangs from, nearest first) that `shape`
+ * repeats, as a schema inside a schema or a tree node's `children` do. Its index in `above`.
+ */
+function repeated(shape: Shape, above: (ObjectShape | undefined)[]): number {
+	const o = objectIn(shape);
+	if (!o) return -1;
+	return above.findIndex((a) => a && (a === o || sameKind(a, o)));
+}
+
 /** The shapes a box's rows lead to, in order. */
 function childShapes(shape: Shape): Shape[] {
 	return rowsOf(shape)
@@ -82,17 +102,23 @@ function childShapes(shape: Shape): Shape[] {
 /**
  * The shapes to draw at first: the top and its children, then each further level whole while
  * the boxes come to no more than FIRST_BOXES. A big structure starts as its outline, opened a
- * box at a time from there.
+ * box at a time from there. Shapes that repeat one above them aren't drawn: they point back.
  */
 export function firstShapes(root: Field): Set<Shape> {
 	const drawn = new Set<Shape>();
 	const top = boxedShape(root);
 	if (!top) return drawn;
-	let level: Shape[] = [top];
+	type Entry = { shape: Shape; above: (ObjectShape | undefined)[] };
+	let level: Entry[] = [{ shape: top, above: [] }];
 	for (let depth = 0; level.length; depth++) {
 		if (depth > 1 && drawn.size + level.length > FIRST_BOXES) break;
-		for (const s of level) drawn.add(s);
-		level = level.flatMap(childShapes);
+		for (const e of level) drawn.add(e.shape);
+		level = level.flatMap((e) => {
+			const above = [objectIn(e.shape), ...e.above];
+			return childShapes(e.shape)
+				.filter((s) => repeated(s, above) < 0)
+				.map((shape) => ({ shape, above }));
+		});
 	}
 	return drawn;
 }
@@ -142,10 +168,38 @@ export function layOut(
 		depthOf.push(depth);
 		children.push([]);
 		if (from) children[from.box].push(id);
+		// This box and those it hangs from, nearest first: what a row's shape may repeat.
+		const line: number[] = [];
+		for (
+			let b: number | undefined = id;
+			b !== undefined;
+			b = boxes[b].from?.box
+		)
+			line.push(b);
+		const above = line.map((b) => objectIn(boxes[b].shape));
 		rows.forEach((row, r) => {
 			// A row of a list's or map's own values (key '') is the box itself, not a child.
 			const inner = row.key === '' ? undefined : boxedShape(row.field);
 			if (!inner) return;
+			// Recursion: the same kind as a box above points back to it rather than drawing it.
+			const back = repeated(inner, above);
+			if (back >= 0) {
+				row.back = line[back];
+				return;
+			}
+			// One of a kind drawn elsewhere (an API's inline schema, one of its schemas): points
+			// there too, by the stricter test.
+			const o = objectIn(inner);
+			const elsewhere = o
+				? boxes.findIndex((b) => {
+						const k = objectIn(b.shape);
+						return k !== undefined && (k === o || fitsIn(o, k));
+					})
+				: -1;
+			if (elsewhere >= 0) {
+				row.back = elsewhere;
+				return;
+			}
 			if (!drawn.has(inner)) {
 				row.closed = inner;
 				return;

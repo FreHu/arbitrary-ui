@@ -368,6 +368,7 @@
 	"structure.text": "text, {min}–{max} znakov",
 	"structure.textOf": "{count, plural, one {text, {n} znak} few {text, {n} znaky} other {text, {n} znakov}}",
 	"structure.range": "{min} až {max}",
+	"structure.sameAs": "↺ rovnaké ako „{name}“",
 	"structure.booleans": "áno/nie",
 	"structure.distinct": "{count, plural, one {{n} rôzna} few {{n} rôzne} other {{n} rôznych}}",
 	"structure.moreFields": "{count, plural, one {Ukázať ďalšie {n} pole} few {Ukázať ďalšie {n} polia} other {Ukázať ďalších {n} polí}}",

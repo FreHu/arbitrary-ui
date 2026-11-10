@@ -215,18 +215,64 @@ export function structureOf(value: unknown): Field {
 	return root;
 }
 
+/** Every field in the structure once. */
+function* fieldsOf(root: Field): Generator<Field> {
+	const todo: Field[] = [root];
+	while (todo.length) {
+		const f = todo.pop()!;
+		yield f;
+		if (f.object) todo.push(...f.object.fields.values());
+		if (f.list) todo.push(f.list.item);
+		if (f.map) todo.push(f.map.value);
+	}
+}
+
+/** The smaller shape's fields the larger must have, and at least how many. */
+const SAME_KIND_OVERLAP = 0.8;
+const SAME_KIND_SHARED = 2;
+/** For `fitsIn`: a shape this small fits into too many others to say it is one of them. */
+const FITS_SHARED = 3;
+
+/**
+ * Whether `shape` is one of `kind`, as a stricter `sameKind` for shapes in different places: most
+ * of `shape`'s own fields, at least three, are `kind`'s. An inline schema fits the schemas it is
+ * like; a parameter (`name`, `description`, `in`, …) doesn't fit a tag (`name`, `description`).
+ */
+export function fitsIn(shape: ObjectShape, kind: ObjectShape): boolean {
+	let shared = 0;
+	for (const k of shape.fields.keys()) if (kind.fields.has(k)) shared++;
+	return (
+		shared >= FITS_SHARED && shared >= shape.fields.size * SAME_KIND_OVERLAP
+	);
+}
+
+/**
+ * Whether two object shapes are the same kind of object: most of the smaller one's fields are in
+ * the other (a schema inside a schema, a tree node among its children).
+ */
+export function sameKind(a: ObjectShape, b: ObjectShape): boolean {
+	const [small, big] =
+		a.fields.size <= b.fields.size
+			? [a.fields, b.fields]
+			: [b.fields, a.fields];
+	if (small.size < SAME_KIND_SHARED) return false;
+	let shared = 0;
+	for (const k of small.keys()) if (big.has(k)) shared++;
+	return shared >= SAME_KIND_SHARED && shared >= small.size * SAME_KIND_OVERLAP;
+}
+
 /**
  * Merged objects can turn out to be a map only together: each OpenAPI schema's `properties` has
  * a few keys, but over a thousand schemas they are thousands of names, each in a few of them.
  * An object shape of many fields, each held by few of its objects and mostly holding objects or
  * lists, is folded into a map. Top down, so a fold's merged insides are looked at in turn.
  */
-function foldSparseObjects(root: Field) {
-	const todo: Field[] = [root];
-	while (todo.length) {
-		const f = todo.pop()!;
+function foldSparseObjects(root: Field): boolean {
+	let folded = false;
+	for (const f of fieldsOf(root)) {
 		const o = f.object;
 		if (o && isSparse(o)) {
+			folded = true;
 			const map: MapShape = {
 				kind: 'map',
 				count: o.count,
@@ -242,10 +288,8 @@ function foldSparseObjects(root: Field) {
 			f.object = undefined;
 			mergeField(f, { count: 0, values: newStats(), map });
 		}
-		if (f.object) todo.push(...f.object.fields.values());
-		if (f.list) todo.push(f.list.item);
-		if (f.map) todo.push(f.map.value);
 	}
+	return folded;
 }
 
 /** Fields held by at most this share of their objects, on average, make a shape sparse. */
@@ -294,8 +338,13 @@ type Pairs = [Field, Field][];
 /** Merges `b` into `a`, field by field, with a stack rather than recursion. */
 function mergeField(a: Field, b: Field) {
 	const todo: Pairs = [[a, b]];
+	// A merge takes over the other side's shapes where this side has none, so the two can share
+	// them: each field is merged from once, and never into itself.
+	const merged = new Set<Field>();
 	while (todo.length) {
 		const [x, y] = todo.pop()!;
+		if (x === y || merged.has(y)) continue;
+		merged.add(y);
 		x.count += y.count;
 		mergeStats(x.values, y.values);
 		if (y.object) {
@@ -315,6 +364,7 @@ function mergeField(a: Field, b: Field) {
 
 /** Each merges what it can and leaves the fields both have on `todo`. */
 function mergeObjects(a: ObjectShape, b: ObjectShape, todo: Pairs) {
+	if (a === b) return;
 	a.count += b.count;
 	for (const [k, f] of b.fields) {
 		const mine = a.fields.get(k);
@@ -323,6 +373,7 @@ function mergeObjects(a: ObjectShape, b: ObjectShape, todo: Pairs) {
 	}
 }
 function mergeLists(a: ListShape, b: ListShape, todo: Pairs) {
+	if (a === b) return;
 	a.count += b.count;
 	a.items += b.items;
 	a.minLength = Math.min(a.minLength, b.minLength);
@@ -330,6 +381,7 @@ function mergeLists(a: ListShape, b: ListShape, todo: Pairs) {
 	todo.push([a.item, b.item]);
 }
 function mergeMaps(a: MapShape, b: MapShape, todo: Pairs) {
+	if (a === b) return;
 	a.count += b.count;
 	a.keys += b.keys;
 	for (const k of b.sampleKeys)

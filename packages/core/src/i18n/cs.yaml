@@ -971,6 +971,9 @@ structure:
   textOf: '{count, plural, one {text, {n} znak} few {text, {n} znaky} other {text, {n} znaků}}'
   # The field holds numbers from {min} to {max}.
   range: '{min} až {max}'
+  # A row that holds the same kind of object as a box above it (a schema inside a schema, a
+  # tree's children): it points there instead of drawing it again. {name} is that box's key.
+  sameAs: '↺ stejné jako „{name}“'
   # The field holds true or false.
   booleans: 'ano/ne'
   # How many different values the field holds.

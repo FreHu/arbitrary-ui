@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { structureOf, type ObjectShape } from './structure';
+import { sameKind, structureOf, type ObjectShape } from './structure';
 
 describe('structureOf', () => {
 	it('merges a list of objects into one shape, counting what fills each field', () => {
@@ -98,6 +98,38 @@ describe('structureOf', () => {
 			min: 0,
 			max: 3
 		});
+	});
+
+	it('tells a tree node among its children, and a schema inside a schema, as the same kind', () => {
+		const node = (depth: number): object => ({
+			id: depth,
+			name: `n${depth}`,
+			children: depth ? [node(depth - 1)] : []
+		});
+		const top = structureOf(node(3)).object!;
+		const child = top.fields.get('children')!.list!.item.object!;
+		expect(sameKind(top, child)).toBe(true);
+
+		const schema = structureOf({
+			type: 'object',
+			description: 'An order',
+			properties: {
+				customer: { type: 'object', description: 'Who ordered' }
+			}
+		}).object!;
+		const property = schema.fields
+			.get('properties')!
+			.object!.fields.get('customer')!.object!;
+		expect(sameKind(schema, property)).toBe(true);
+	});
+
+	it('keeps objects that share only a field apart', () => {
+		const order = structureOf({
+			id: 1,
+			name: 'order',
+			customer: { id: 7, email: 'a@b.c', phone: '1', address: 'x' }
+		}).object!;
+		expect(sameKind(order, order.fields.get('customer')!.object!)).toBe(false);
 	});
 
 	it('stops counting values past a few hundred different ones', () => {

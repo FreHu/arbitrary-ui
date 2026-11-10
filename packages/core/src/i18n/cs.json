@@ -368,6 +368,7 @@
 	"structure.text": "text, {min}–{max} znaků",
 	"structure.textOf": "{count, plural, one {text, {n} znak} few {text, {n} znaky} other {text, {n} znaků}}",
 	"structure.range": "{min} až {max}",
+	"structure.sameAs": "↺ stejné jako „{name}“",
 	"structure.booleans": "ano/ne",
 	"structure.distinct": "{count, plural, one {{n} různá} few {{n} různé} other {{n} různých}}",
 	"structure.moreFields": "{count, plural, one {Ukázat další {n} pole} few {Ukázat další {n} pole} other {Ukázat dalších {n} polí}}",
