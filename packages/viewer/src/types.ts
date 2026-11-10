@@ -1,5 +1,6 @@
 import type { Catalog } from '@arbitrary-ui/core/i18n/index';
 import type { Hints, Path } from '@arbitrary-ui/core/infer/hints';
+import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
 import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 import type { LocalFile } from './render/context';
@@ -34,6 +35,11 @@ export interface ViewerDoc extends ViewerSettings {
 	value?: unknown;
 	/** The file's name, when there is one: a `.md` file reads as markdown, and only by its name. */
 	name?: string;
+	/**
+	 * Writes what the reader changed in the tables into this document's hints file, for a host
+	 * that can (Save to hints); unset where there is no one file to write (a comparison).
+	 */
+	saveView?: (edits: HintEdit[]) => void;
 }
 
 /** What a viewer asks of whatever hosts it: a page, a webview, an editor. */

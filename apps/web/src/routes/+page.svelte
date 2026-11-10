@@ -83,6 +83,7 @@
 	import { builtInThemes } from '@arbitrary-ui/viewer/themes/index';
 	import { pageVariables } from '@arbitrary-ui/viewer/themes/page';
 	import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
+	import SaveViewBar from '@arbitrary-ui/viewer/render/SaveViewBar.svelte';
 	import Banner from './Banner.svelte';
 	import EncodingNotice from './EncodingNotice.svelte';
 	import Sidebar from './Sidebar.svelte';
@@ -1459,29 +1460,11 @@
 					</Banner>
 				{/if}
 				{#if viewEdits.length}
-					<Banner
-						tone="info"
-						class="au-save-view flex items-center gap-3"
-					>
-						<div class="min-w-0 flex-1">{t('app.viewNotInHints')}</div>
-						<button
-							class="shrink-0 font-medium text-accent hover:underline disabled:opacity-50 disabled:hover:no-underline"
-							disabled={hints.invalid}
-							title={hints.invalid
-								? t('app.saveViewInvalid')
-								: t('app.saveViewTitle')}
-							onclick={() => (hintsText = editHints(hintsText, viewEdits))}
-						>
-							{t('app.saveView')}
-						</button>
-						<button
-							class="shrink-0 hover:underline"
-							title={t('app.discardViewTitle')}
-							onclick={() => previewRun++}
-						>
-							{t('app.discardView')}
-						</button>
-					</Banner>
+					<SaveViewBar
+						invalid={hints.invalid}
+						onsave={() => (hintsText = editHints(hintsText, viewEdits))}
+						ondiscard={() => previewRun++}
+					/>
 				{/if}
 				{#if hints.errors.length}
 					<Banner

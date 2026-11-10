@@ -11,6 +11,7 @@ import {
 	localSchemaPath,
 	sidecarNames
 } from '@arbitrary-ui/core/input/sidecar';
+import { editHints, type HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
 import { schemaFiles } from '@arbitrary-ui/core/infer/schema-refs';
 import { install } from '@arbitrary-ui/core/plugins';
 import { shippedCore } from '@arbitrary-ui/shipped/core';
@@ -430,6 +431,19 @@ class Following extends Panel {
 		return this.uri;
 	}
 
+	protected override receive(m: ToHost) {
+		if (m.type !== 'saveView') return super.receive(m);
+		if (isUntitled(this.uri))
+			void vscode.window.showInformationMessage(
+				'Arbitrary UI: save the file first; its hints go beside it.'
+			);
+		// Sent at once: a watcher on a hints file that didn't exist yet took seconds to notice it.
+		else
+			void writeHints(this.sidecars.hints, m.edits).then(
+				(saved) => saved && this.sendSoon()
+			);
+	}
+
 	protected async message(): Promise<ToWebview | undefined> {
 		const uri = this.uri;
 		const text = await readSaved(uri);
@@ -565,6 +579,52 @@ const head = (text: string | Uint8Array) =>
  * A file's text as saved: the preview shows what's on disk, not every keystroke. An untitled
  * document has none, so its editor text; undefined if missing.
  */
+/**
+ * Save to hints: the edits made to the hints file as an editor edit, so Undo takes them back and
+ * an open editor shows them, then saved. A file with unsaved changes of its own is left unsaved:
+ * saving would save those too. True once saved.
+ */
+async function writeHints(
+	uri: vscode.Uri,
+	edits: HintEdit[]
+): Promise<boolean> {
+	const exists = await vscode.workspace.fs.stat(uri).then(
+		() => true,
+		() => false
+	);
+	if (!exists) await vscode.workspace.fs.writeFile(uri, new Uint8Array());
+	const doc = await vscode.workspace.openTextDocument(uri);
+	const dirty = doc.isDirty;
+	const before = doc.getText();
+	const after = editHints(before, edits);
+	const name = fileName(uri);
+	if (after === before) {
+		void vscode.window.showWarningMessage(
+			`Arbitrary UI: couldn't save the view: ${name} isn't a JSON object. Fix it, then save again.`
+		);
+		return false;
+	}
+	const edit = new vscode.WorkspaceEdit();
+	edit.replace(
+		uri,
+		new vscode.Range(doc.positionAt(0), doc.positionAt(before.length)),
+		after
+	);
+	if (!(await vscode.workspace.applyEdit(edit))) {
+		void vscode.window.showWarningMessage(
+			`Arbitrary UI: couldn't write the view into ${name}.`
+		);
+		return false;
+	}
+	if (dirty) {
+		void vscode.window.showInformationMessage(
+			`Arbitrary UI: the view is in ${name}, which has unsaved changes; save it to see them in the preview.`
+		);
+		return false;
+	}
+	return doc.save();
+}
+
 async function readText(uri: vscode.Uri): Promise<string | undefined> {
 	try {
 		return new TextDecoder().decode(await vscode.workspace.fs.readFile(uri));

@@ -5,6 +5,7 @@
 	import Preview from './render/Preview.svelte';
 	import { followColorScheme } from './colorScheme';
 	import type { ViewerSettings } from './types';
+	import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
 
 	/**
 	 * A document already read, shown as the app shows it. Without the text there is nothing to
@@ -16,7 +17,8 @@
 		reveal,
 		markPaths = false,
 		localFile,
-		source
+		source,
+		onviewedits
 	}: {
 		value: unknown;
 		settings: ViewerSettings;
@@ -28,6 +30,8 @@
 		localFile?: LocalFile;
 		/** Text that parses to `value` (see DocSource): the schema check copies that, not the value. */
 		source?: DocSource;
+		/** What the reader changed in the tables against the hints, each time it changes (see Preview). */
+		onviewedits?: (edits: HintEdit[]) => void;
 	} = $props();
 
 	$effect.pre(() => useLanguage(settings.language, settings.catalogs));
@@ -47,5 +51,6 @@
 	{reveal}
 	{markPaths}
 	{localFile}
+	{onviewedits}
 	class="min-h-screen px-2.5 py-4 md:px-4"
 />

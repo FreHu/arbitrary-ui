@@ -1,5 +1,6 @@
 // What the extension host and the preview webview say to each other.
 import type { InputFile, SkippedFile } from '@arbitrary-ui/core/input/combine';
+import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
 
 /**
  * What a preview shows, as the webview keeps it (setState): VS Code hands it back to the
@@ -87,4 +88,6 @@ export type ToHost =
 	 */
 	| { type: 'showInSource'; start: number; end: number; file?: number }
 	/** Files a comparison left out, and why. */
-	| { type: 'skipped'; files: SkippedFile[] };
+	| { type: 'skipped'; files: SkippedFile[] }
+	/** Save to hints: what the reader changed in the tables, for the shown file's `.hints.json`. */
+	| { type: 'saveView'; edits: HintEdit[] };

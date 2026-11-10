@@ -8,6 +8,8 @@
 	import { altClickedValue, formatOf } from './source';
 	import type { ViewerDoc, ViewerHost } from './types';
 	import ValueViewer from './ValueViewer.svelte';
+	import SaveViewBar from './render/SaveViewBar.svelte';
+	import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
 
 	/**
 	 * A document rendered for any host: reads the text, shows it as the app does, and says where
@@ -82,6 +84,11 @@
 		shown = { path, seq: (untrack(() => shown)?.seq ?? 0) + 1 };
 	});
 
+	/** What the reader changed in the tables, for a document whose host can save it. */
+	let viewEdits = $state.raw<HintEdit[]>([]);
+	/** Counts Discards: each makes the rendering anew, as the hints describe it. */
+	let run = $state(0);
+
 	function showInSource(e: MouseEvent) {
 		const hit = altClickedValue(e, doc.text, textFormat);
 		if (!hit || !host.showInSource) return;
@@ -99,16 +106,25 @@
 		{error}
 	</p>
 {/if}
+{#if doc.saveView && viewEdits.length}
+	<SaveViewBar
+		onsave={() => doc.saveView?.(viewEdits)}
+		ondiscard={() => run++}
+	/>
+{/if}
 <div
 	class:opacity-50={error}
 	onclickcapture={showInSource}
 >
-	<ValueViewer
-		{value}
-		{settings}
-		reveal={shown}
-		markPaths
-		{source}
-		localFile={host.localFile}
-	/>
+	{#key run}
+		<ValueViewer
+			{value}
+			{settings}
+			reveal={shown}
+			markPaths
+			{source}
+			localFile={host.localFile}
+			onviewedits={doc.saveView ? (e) => (viewEdits = e) : undefined}
+		/>
+	{/key}
 </div>
