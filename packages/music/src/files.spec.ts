@@ -32,6 +32,7 @@ describe('sound and lyrics files', () => {
 			string
 		>;
 		expect(doc).toEqual({ sound: 'intro.mp3', title: 'Intro' });
+		expect(read.value).toEqual(doc);
 		expect(audioOf(doc.sound)).toMatchObject({ local: true, format: 'MP3' });
 		expect(read.file).toBe(file);
 		expect(read.bytes).toHaveLength(0);

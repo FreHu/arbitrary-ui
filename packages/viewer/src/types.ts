@@ -27,6 +27,11 @@ export interface ViewerSettings {
 /** What a viewer shows: the text as opened, and how to show it. */
 export interface ViewerDoc extends ViewerSettings {
 	text: string;
+	/**
+	 * The document already read (a file read from its bytes): shown as it is, `text` unread. Alt+click
+	 * and the cursor still point into `text`.
+	 */
+	value?: unknown;
 	/** The file's name, when there is one: a `.md` file reads as markdown, and only by its name. */
 	name?: string;
 }

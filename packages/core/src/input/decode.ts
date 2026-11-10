@@ -116,6 +116,8 @@ export interface ReadFile {
 	decoded: Decoded;
 	/** A file read from its bytes, itself: its document names it, for the viewer to read back. */
 	file?: File;
+	/** A file read from its bytes: its document, to show as it is. `decoded.text` is that document as JSON, for the editor. */
+	value?: Record<string, unknown>;
 }
 
 /** `companion`: the text of the file beside it that joins its document (FileType.companion). */
@@ -132,6 +134,7 @@ export async function readFile(
 			name: file.name,
 			bytes: new Uint8Array(0),
 			file,
+			value: doc,
 			decoded: {
 				text: `${JSON.stringify(doc, null, '\t')}\n`,
 				encoding: 'utf-8',

@@ -238,6 +238,7 @@
 	}
 
 	function showLoaded(d: Loaded) {
+		readFromBytes(d.file);
 		opened = [];
 		guessed = d.file && uncertain(d.file.decoded) ? [d.file] : [];
 		savedAsUtf8 = undefined;
@@ -387,6 +388,7 @@
 			skippedFiles = unreadable;
 			return;
 		}
+		if (read.length === 1) readFromBytes(read[0]);
 		opened = read;
 		guessed = read.filter((f) => uncertain(f.decoded));
 		const all = read.map((f) => ({ name: f.name, text: f.decoded.text }));
@@ -465,7 +467,26 @@
 			?? (opened.length === 1 ? opened[0].name : undefined)
 	);
 
+	/**
+	 * The last file read from its bytes: its document shows as read while the editor holds its
+	 * text unchanged; edited, the text is read instead.
+	 */
+	let fromBytes: { text: string; value: unknown } | undefined;
+	function readFromBytes(f: ReadFile | undefined) {
+		if (f?.value) fromBytes = { text: f.decoded.text, value: f.value };
+	}
+
 	function parse(src: string) {
+		if (src === fromBytes?.text) {
+			parsed = fromBytes.value;
+			comments = undefined;
+			parsedSource = undefined;
+			textFormat = 'json';
+			tabs = false;
+			hasValue = true;
+			error = undefined;
+			return;
+		}
 		if (!src.trim()) {
 			hasValue = false;
 			error = undefined;

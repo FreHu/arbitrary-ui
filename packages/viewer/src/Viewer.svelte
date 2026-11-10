@@ -39,6 +39,14 @@
 	let source = $state.raw<DocSource>();
 	let error = $state<string>();
 	$effect.pre(() => {
+		if (doc.value !== undefined) {
+			value = doc.value;
+			comments = undefined;
+			textFormat = 'json';
+			source = undefined;
+			error = undefined;
+			return;
+		}
 		try {
 			const r = parseResponse(doc.text, doc.name);
 			value = r.value;

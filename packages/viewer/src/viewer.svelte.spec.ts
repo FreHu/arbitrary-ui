@@ -124,6 +124,21 @@ describe('a viewer', () => {
 		expect(document.querySelector('[role=alert]')).toBeNull();
 	});
 
+	it('shows a document already read as it is, without reading the text', async () => {
+		const value = [
+			{ id: 1, name: 'a' },
+			{ id: 2, name: 'b' },
+			{ id: 3, name: 'c' }
+		];
+		const props = $state({ doc: doc('read from bytes, not data', { value }) });
+		await render(Viewer, props);
+		await expect.poll(rows).toBe(3);
+		expect(document.querySelector('[role=alert]')).toBeNull();
+
+		props.doc = doc('read from bytes, not data');
+		await expect.element(page.getByRole('alert')).toBeVisible();
+	});
+
 	it('follows the mode it is given, and the host can update it after mounting', async () => {
 		const target = document.createElement('div');
 		document.body.append(target);
