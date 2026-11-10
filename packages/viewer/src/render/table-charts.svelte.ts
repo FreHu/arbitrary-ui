@@ -1,0 +1,219 @@
+import { untrack } from 'svelte';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { splitCandidates } from '@arbitrary-ui/core/infer/bars';
+import { edgeTable, pairedColumns } from '@arbitrary-ui/core/infer/graph';
+import { finiteNumber } from '@arbitrary-ui/core/infer/guards';
+import type { Hint } from '@arbitrary-ui/core/infer/hints';
+import { inSentence, type Label } from '@arbitrary-ui/core/infer/keys';
+import {
+	summarize,
+	type ColumnKey,
+	type Row
+} from '@arbitrary-ui/core/infer/shape';
+import {
+	commonFields,
+	histogram,
+	type ColumnKind
+} from '@arbitrary-ui/core/infer/table';
+import {
+	formatValue,
+	type FormatOptions
+} from '@arbitrary-ui/core/infer/values';
+import { scatterPoints } from './scatter-points';
+
+/** What a table hands its charts: its rows and columns, and how it names and shows them. */
+export interface ChartsHost {
+	hint: () => Hint | undefined;
+	/** The rows as the table was given them, before projections and conversions. */
+	input: () => Row[];
+	rows: () => Row[];
+	/** The rows matching the search and filters: what the charts draw. */
+	filtered: () => Row[];
+	columns: () => ColumnKey[];
+	numberColumns: () => ColumnKey[];
+	kindOf: (c: ColumnKey) => ColumnKind;
+	labelOf: (c: ColumnKey) => Label;
+	columnHint: (c: ColumnKey) => Hint | undefined;
+	format: () => FormatOptions;
+	/** Whether the column's amounts are in more than one currency. */
+	mixedMoney: (c: ColumnKey) => boolean;
+}
+
+type Ends = [ColumnKey, ColumnKey];
+type Scatter = { x: ColumnKey; y: ColumnKey; color?: ColumnKey };
+
+/** The charts a table opens above itself: a histogram, a scatter plot, a graph of its rows. */
+export class TableChartState {
+	#host: ChartsHost;
+
+	histColumn = $state<ColumnKey>();
+	/** The rows as dots, one number column against another; the hint can open it. */
+	scatterOf = $state<Scatter>();
+	/** The two columns each row joins when the rows show as a graph; a hint can open it. */
+	graphEnds = $derived.by((): Ends | undefined => {
+		const hint = this.#host.hint();
+		return hint?.view === 'graph' && hint.from && hint.to
+			? [hint.from, hint.to]
+			: undefined;
+	});
+
+	constructor(host: ChartsHost) {
+		this.#host = host;
+		this.scatterOf = untrack(() => host.hint()?.scatter);
+		// The hint arrives after the table is made (an example's hints load beside it) and changes as
+		// it's edited; re-parsed but the same, it leaves the reader's choice alone.
+		const scatterHint = $derived(JSON.stringify(host.hint()?.scatter ?? null));
+		$effect(() => {
+			const sc = JSON.parse(scatterHint) as Scatter | null;
+			untrack(() => (this.scatterOf = sc ?? undefined));
+		});
+	}
+
+	/** The rows matching the search and filters, as links between the two columns' values. */
+	readonly graph = $derived.by(
+		() =>
+			this.graphEnds
+			&& edgeTable(
+				this.#host.filtered(),
+				this.graphEnds[0],
+				this.graphEnds[1],
+				this.#host.hint()?.title
+			)
+	);
+
+	/** The columns `column` would make a graph with, `from` first; amounts never pair. */
+	graphPair(column: ColumnKey) {
+		const h = this.#host;
+		return h.kindOf(column) === 'measure'
+			? undefined
+			: (pairedColumns(
+					h.input(),
+					column,
+					h.columns().filter((c) => h.kindOf(c) !== 'measure')
+				) as { ends: Ends; tree: boolean } | undefined);
+	}
+
+	/** "Graph: Origin → Destination" for links, "Tree: Object ID → Parent ID" for rows pointing at their parent. */
+	graphTitle([from, to]: Ends, tree: boolean) {
+		return t(tree ? 'table.treeTitle' : 'table.graphTitle', {
+			from: this.#host.labelOf(from),
+			to: this.#host.labelOf(to)
+		});
+	}
+
+	/** The column menu's graph line: the graph `column` is in, or the one it would make. */
+	graphMenu(column: ColumnKey) {
+		const ends = this.graphEnds;
+		const shown = !!ends?.includes(column);
+		const pair =
+			shown && ends
+				? { ends, tree: !!this.graph?.tree }
+				: this.graphPair(column);
+		if (!pair) return undefined;
+		return {
+			label: this.graphTitle(pair.ends, pair.tree),
+			shown,
+			toggle: () => (this.graphEnds = shown ? undefined : pair.ends)
+		};
+	}
+
+	/** The column menu's histogram line. */
+	histogramMenu(column: ColumnKey) {
+		return {
+			shown: this.histColumn === column,
+			toggle: () =>
+				(this.histColumn = this.histColumn === column ? undefined : column)
+		};
+	}
+
+	/** The column menu's scatter line: against the next number column, wrapping round. */
+	scatterMenu(column: ColumnKey) {
+		const numbers = this.#host.numberColumns();
+		if (numbers.length < 2) return undefined;
+		return {
+			shown: this.scatterOf?.x === column,
+			toggle: () =>
+				(this.scatterOf =
+					this.scatterOf?.x === column
+						? undefined
+						: {
+								x: column,
+								// Columns tend to sit by what they relate to.
+								y: numbers[(numbers.indexOf(column) + 1) % numbers.length]
+							})
+		};
+	}
+
+	/** Distribution of one numeric column over the rows matching the search. */
+	readonly hist = $derived.by(() => {
+		const h = this.#host;
+		const c = this.histColumn;
+		if (!c || !h.columns().includes(c)) return undefined;
+		const filtered = h.filtered();
+		const data = histogram(
+			filtered.map((r) => finiteNumber(r.cells[c]) ?? NaN)
+		);
+		if (!data) return undefined;
+		const shared = commonFields(filtered);
+		const hint = h.columnHint(c);
+		return {
+			data,
+			title: t(
+				h.mixedMoney(c) ? 'table.distributionMixed' : 'table.distribution',
+				{ column: inSentence(h.labelOf(c)) }
+			),
+			format: (n: number) => formatValue(c, n, shared, h.format(), hint).text
+		};
+	});
+
+	/** The columns a scatter can colour its dots by: a handful of values each. */
+	readonly colourColumns = $derived.by(() => {
+		const sc = this.scatterOf;
+		return sc
+			? splitCandidates(
+					this.#host
+						.rows()
+						.slice(0, 2000)
+						.map((r) => r.cells),
+					this.#host.columns().filter((c) => c !== sc.x && c !== sc.y)
+				)
+			: [];
+	});
+
+	readonly scatter = $derived.by(() => {
+		const h = this.#host;
+		const sc = this.scatterOf;
+		const columns = h.columns();
+		if (!sc || !columns.includes(sc.x) || !columns.includes(sc.y))
+			return undefined;
+		const color =
+			sc.color && this.colourColumns.includes(sc.color) ? sc.color : undefined;
+		const filtered = h.filtered();
+		const shared = commonFields(filtered);
+		const { points, series } = scatterPoints(filtered, sc.x, sc.y, {
+			labelOf: (r) => summarize(r.cells, h.hint()?.title),
+			colourOf: color
+				? (r) =>
+						formatValue(
+							color,
+							r.cells[color],
+							r.cells,
+							h.format(),
+							h.columnHint(color)
+						).text
+				: undefined,
+			other: t('chart.other')
+		});
+		const fmt = (c: ColumnKey) => (n: number) =>
+			formatValue(c, n, shared, h.format(), h.columnHint(c)).text;
+		return {
+			points,
+			series,
+			x: sc.x,
+			y: sc.y,
+			color,
+			formatX: fmt(sc.x),
+			formatY: fmt(sc.y)
+		};
+	});
+}

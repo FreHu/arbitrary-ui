@@ -21,12 +21,7 @@
 		timeLabel,
 		timeProjection
 	} from '@arbitrary-ui/core/infer/project';
-	import {
-		asLabel,
-		inSentence,
-		keyLabel,
-		type Label
-	} from '@arbitrary-ui/core/infer/keys';
+	import { asLabel, keyLabel, type Label } from '@arbitrary-ui/core/infer/keys';
 	import {
 		encodedKind,
 		isPrimitive,
@@ -47,14 +42,12 @@
 		type RowKey
 	} from '@arbitrary-ui/core/infer/shape';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { splitCandidates } from '@arbitrary-ui/core/infer/bars';
 	import { refOf, resolveRef } from '@arbitrary-ui/core/infer/refs';
 	import {
 		aggregate,
 		commonFields,
 		GROUP_COUNT,
 		MEASURE_KINDS,
-		histogram,
 		aggregatesFor,
 		columnKind,
 		type ColumnKind,
@@ -140,7 +133,6 @@
 	import { RowSelection } from './selection.svelte';
 	import { ColumnFilters } from './filters.svelte';
 	import { flaggedCount, pivotDiffs, signedChange } from './comparison';
-	import { scatterPoints } from './scatter-points';
 	import TotalsRow from './TotalsRow.svelte';
 	import {
 		columnHint,
@@ -208,11 +200,9 @@
 		settings
 	} from './context';
 	import Primitive from './Primitive.svelte';
-	import HistogramChart from './HistogramChart.svelte';
-	import ScatterChart from './ScatterChart.svelte';
+	import TableCharts from './TableCharts.svelte';
+	import { TableChartState } from './table-charts.svelte';
 	import Sparkline from './Sparkline.svelte';
-	import { edgeTable, pairedColumns } from '@arbitrary-ui/core/infer/graph';
-	import GraphView from './GraphView.svelte';
 
 	import Value from './Value.svelte';
 
@@ -625,8 +615,6 @@
 	let split = $derived<ColumnKey | undefined>(hintedSplit);
 	let pieMeasure = $derived(hintedMeasure ?? GROUP_COUNT);
 
-	const measureOf = (r: Row, key: string) => finiteNumber(r.cells[key]) ?? NaN;
-
 	let menu = $state<{
 		x: number;
 		y: number;
@@ -805,27 +793,6 @@
 		});
 	}
 
-	function graphMenu(column: ColumnKey) {
-		const shown = !!graphEnds?.includes(column);
-		const pair =
-			shown && graphEnds
-				? { ends: graphEnds, tree: !!graph?.tree }
-				: graphPair(column);
-		if (!pair) return undefined;
-		return {
-			label: graphTitle(pair.ends, pair.tree),
-			shown,
-			toggle: () => (graphEnds = shown ? undefined : pair.ends)
-		};
-	}
-
-	/** "Graph: Origin → Destination" for links, "Tree: Object ID → Parent ID" for rows pointing at their parent. */
-	const graphTitle = ([from, to]: [ColumnKey, ColumnKey], tree: boolean) =>
-		t(tree ? 'table.treeTitle' : 'table.graphTitle', {
-			from: labelOf(from),
-			to: labelOf(to)
-		});
-
 	function groupOn(column: ColumnKey) {
 		groupBy = column;
 		dateBucket = undefined;
@@ -842,32 +809,9 @@
 				filter: () => menu && filters.open(column, menu.x, menu.y),
 				group: groupable ? () => groupOn(column) : undefined,
 				expand: expandAll(column),
-				histogram: isNumber
-					? {
-							shown: histColumn === column,
-							toggle: () =>
-								(histColumn = histColumn === column ? undefined : column)
-						}
-					: undefined,
-				graph: graphMenu(column),
-				scatter:
-					isNumber && numberColumns.length > 1
-						? {
-								shown: scatterOf?.x === column,
-								toggle: () =>
-									(scatterOf =
-										scatterOf?.x === column
-											? undefined
-											: {
-													x: column,
-													// The next number column, wrapping round: columns tend to sit by what they relate to.
-													y: numberColumns[
-														(numberColumns.indexOf(column) + 1)
-															% numberColumns.length
-													]
-												})
-							}
-						: undefined,
+				histogram: isNumber ? charts.histogramMenu(column) : undefined,
+				graph: charts.graphMenu(column),
+				scatter: isNumber ? charts.scatterMenu(column) : undefined,
 				remove: userProjections.includes(column)
 					? () =>
 							(userProjections = userProjections.filter((p) => p !== column))
@@ -1213,7 +1157,7 @@
 				pieMeasure === GROUP_COUNT ? null : pieMeasure,
 				hint?.measure
 			),
-			...edit(path, 'scatter', scatterOf ?? null, hint?.scatter),
+			...edit(path, 'scatter', charts.scatterOf ?? null, hint?.scatter),
 			...edit(
 				path,
 				'pageSize',
@@ -1326,96 +1270,19 @@
 		if (dupColumn) return sortRows(filtered, dupColumn, 'asc');
 		return filtered;
 	});
-	/** The two columns each row joins when the rows show as a graph; a hint can open it. */
-	let graphEnds = $derived<[ColumnKey, ColumnKey] | undefined>(
-		hint?.view === 'graph' && hint.from && hint.to
-			? [hint.from, hint.to]
-			: undefined
-	);
-	/** The rows matching the search and filters, as links between the two columns' values. */
-	const graph = $derived(
-		graphEnds && edgeTable(filtered, graphEnds[0], graphEnds[1], hint?.title)
-	);
-	/** The columns `column` would make a graph with, `from` first; amounts never pair. */
-	const graphPair = (column: ColumnKey) =>
-		kindOf(column) === 'measure'
-			? undefined
-			: (pairedColumns(
-					rowsProp,
-					column,
-					columns.filter((c) => kindOf(c) !== 'measure')
-				) as { ends: [ColumnKey, ColumnKey]; tree: boolean } | undefined);
-	let histColumn = $state<ColumnKey>();
-	/** Distribution of one numeric column over the rows matching the search. */
-	const hist = $derived.by(() => {
-		if (!histColumn || !columns.includes(histColumn)) return undefined;
-		const c = histColumn;
-		const values = filtered.map((r) => measureOf(r, c));
-		const data = histogram(values);
-		if (!data) return undefined;
-		const shared = commonFields(filtered);
-		const hint = columnHints.get(c);
-		return {
-			data,
-			title: t(
-				mixedMoney(c) ? 'table.distributionMixed' : 'table.distribution',
-				{ column: inSentence(labelOf(c)) }
-			),
-			format: (n: number) => formatValue(c, n, shared, s.format, hint).text
-		};
-	});
-
-	/** The rows as dots, one number column against another; the hint can open it. */
-	let scatterOf = $state(untrack(() => hint?.scatter));
-	// The hint arrives after the table is made (an example's hints load beside it) and changes as
-	// it's edited; re-parsed but the same, it leaves the reader's choice alone.
-	const scatterHint = $derived(JSON.stringify(hint?.scatter ?? null));
-	$effect(() => {
-		const sc = JSON.parse(scatterHint) as typeof scatterOf | null;
-		untrack(() => (scatterOf = sc ?? undefined));
-	});
 	const numberColumns = $derived(columns.filter((_, i) => numeric[i]));
-	/** The columns a scatter can colour its dots by: a handful of values each. */
-	const colourColumns = $derived(
-		scatterOf
-			? splitCandidates(
-					rows.slice(0, 2000).map((r) => r.cells),
-					columns.filter((c) => c !== scatterOf!.x && c !== scatterOf!.y)
-				)
-			: []
-	);
-	const scatter = $derived.by(() => {
-		const sc = scatterOf;
-		if (!sc || !columns.includes(sc.x) || !columns.includes(sc.y))
-			return undefined;
-		const color =
-			sc.color && colourColumns.includes(sc.color) ? sc.color : undefined;
-		const shared = commonFields(filtered);
-		const { points, series } = scatterPoints(filtered, sc.x, sc.y, {
-			labelOf: (r) => summarize(r.cells, hint?.title),
-			colourOf: color
-				? (r) =>
-						formatValue(
-							color,
-							r.cells[color],
-							r.cells,
-							s.format,
-							columnHints.get(color)
-						).text
-				: undefined,
-			other: t('chart.other')
-		});
-		const fmt = (c: ColumnKey) => (n: number) =>
-			formatValue(c, n, shared, s.format, columnHints.get(c)).text;
-		return {
-			points,
-			series,
-			x: sc.x,
-			y: sc.y,
-			color,
-			formatX: fmt(sc.x),
-			formatY: fmt(sc.y)
-		};
+	const charts = new TableChartState({
+		hint: () => hint,
+		input: () => rowsProp,
+		rows: () => rows,
+		filtered: () => filtered,
+		columns: () => columns,
+		numberColumns: () => numberColumns,
+		kindOf: (c) => kindOf(c),
+		labelOf: (c) => labelOf(c),
+		columnHint: (c) => columnHints.get(c),
+		format: () => s.format,
+		mixedMoney: (c) => mixedMoney(c)
 	});
 
 	/** Pivot keys as a tree of their path segments; off when the key column is hidden. */
@@ -2132,49 +1999,11 @@
 			/>
 		</GroupedTable>
 	{:else}
-		{#if hist}
-			<HistogramChart
-				data={hist.data}
-				title={hist.title}
-				format={hist.format}
-				onclose={() => (histColumn = undefined)}
-			/>
-		{/if}
-		{#if scatter && scatterOf}
-			<ScatterChart
-				points={scatter.points}
-				series={scatter.series}
-				title={t('chart.scatterTitle', {
-					x: labelOf(scatter.x),
-					y: inSentence(labelOf(scatter.y))
-				})}
-				xLabel={labelOf(scatter.x)}
-				yLabel={labelOf(scatter.y)}
-				formatX={scatter.formatX}
-				formatY={scatter.formatY}
-				yOptions={numberColumns
-					.filter((c) => c !== scatter.x)
-					.map((c) => ({ key: c, label: labelOf(c) }))}
-				bind:y={
-					() => scatter.y,
-					(v) => (scatterOf = { ...scatterOf!, y: v as ColumnKey })
-				}
-				colorOptions={colourColumns.map((c) => ({ key: c, label: labelOf(c) }))}
-				bind:color={
-					() => scatter.color,
-					(v) =>
-						(scatterOf = { ...scatterOf!, color: v as ColumnKey | undefined })
-				}
-				onclose={() => (scatterOf = undefined)}
-			/>
-		{/if}
-		{#if graph && graphEnds}
-			<GraphView
-				{graph}
-				title={graphTitle(graphEnds, !!graph.tree)}
-				onclose={() => (graphEnds = undefined)}
-			/>
-		{/if}
+		<TableCharts
+			{charts}
+			{numberColumns}
+			{labelOf}
+		/>
 		<!-- Sized to content up to the pane width: a full-width table strands narrow columns at the far
 		     edge. Tiny tables stretch to the block's minimum so the toolbar lines up with them. -->
 		<div class="flex max-w-full flex-col gap-2 {layoutWidth}">

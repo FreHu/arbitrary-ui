@@ -156,3 +156,46 @@ describe('scatter plot', () => {
 			.toBe(null);
 	});
 });
+
+describe('histogram', () => {
+	it('opens from a number column’s menu, over the rows the table shows', async () => {
+		await show(flats);
+		const th = heading('Price');
+		const r = th.getBoundingClientRect();
+		th.dispatchEvent(
+			new MouseEvent('contextmenu', {
+				bubbles: true,
+				cancelable: true,
+				clientX: r.left + 5,
+				clientY: r.top + 5
+			})
+		);
+		await page.getByRole('menuitemradio', { name: 'Histogram' }).click();
+		await expect
+			.poll(() => document.querySelector('figure.au-histogram')?.textContent)
+			.toContain('Distribution of price');
+	});
+});
+
+describe('graph', () => {
+	it('a hint shows the rows as links between two columns', async () => {
+		const rows = [
+			{ from: 'Prague', to: 'Brno' },
+			{ from: 'Brno', to: 'Ostrava' },
+			{ from: 'Prague', to: 'Plzeň' }
+		];
+		await show(
+			rows,
+			hintsOf(JSON.stringify({ $: { view: 'graph', from: 'from', to: 'to' } }))
+		);
+		await expect
+			.poll(() => document.querySelector('figure.au-graph')?.textContent)
+			.toMatch(/4 nodes · 3 \w+/);
+		await page
+			.getByRole('button', { name: /^Close “Graph: From → To”$/ })
+			.click();
+		await expect
+			.poll(() => document.querySelector('figure.au-graph'))
+			.toBe(null);
+	});
+});

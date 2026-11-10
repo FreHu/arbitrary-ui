@@ -1,0 +1,73 @@
+<script lang="ts">
+	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { inSentence, type Label } from '@arbitrary-ui/core/infer/keys';
+	import type { ColumnKey } from '@arbitrary-ui/core/infer/shape';
+	import GraphView from './GraphView.svelte';
+	import HistogramChart from './HistogramChart.svelte';
+	import ScatterChart from './ScatterChart.svelte';
+	import type { TableChartState } from './table-charts.svelte';
+
+	let {
+		charts,
+		numberColumns,
+		labelOf
+	}: {
+		charts: TableChartState;
+		numberColumns: ColumnKey[];
+		labelOf: (c: ColumnKey) => Label;
+	} = $props();
+
+	const hist = $derived(charts.hist);
+	const scatter = $derived(charts.scatter);
+	const graph = $derived(charts.graph);
+</script>
+
+{#if hist}
+	<HistogramChart
+		data={hist.data}
+		title={hist.title}
+		format={hist.format}
+		onclose={() => (charts.histColumn = undefined)}
+	/>
+{/if}
+{#if scatter && charts.scatterOf}
+	<ScatterChart
+		points={scatter.points}
+		series={scatter.series}
+		title={t('chart.scatterTitle', {
+			x: labelOf(scatter.x),
+			y: inSentence(labelOf(scatter.y))
+		})}
+		xLabel={labelOf(scatter.x)}
+		yLabel={labelOf(scatter.y)}
+		formatX={scatter.formatX}
+		formatY={scatter.formatY}
+		yOptions={numberColumns
+			.filter((c) => c !== scatter.x)
+			.map((c) => ({ key: c, label: labelOf(c) }))}
+		bind:y={
+			() => scatter.y,
+			(v) => (charts.scatterOf = { ...charts.scatterOf!, y: v as ColumnKey })
+		}
+		colorOptions={charts.colourColumns.map((c) => ({
+			key: c,
+			label: labelOf(c)
+		}))}
+		bind:color={
+			() => scatter.color,
+			(v) =>
+				(charts.scatterOf = {
+					...charts.scatterOf!,
+					color: v as ColumnKey | undefined
+				})
+		}
+		onclose={() => (charts.scatterOf = undefined)}
+	/>
+{/if}
+{#if graph && charts.graphEnds}
+	<GraphView
+		{graph}
+		title={charts.graphTitle(charts.graphEnds, !!graph.tree)}
+		onclose={() => (charts.graphEnds = undefined)}
+	/>
+{/if}
