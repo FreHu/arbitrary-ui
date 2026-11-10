@@ -2,7 +2,7 @@
 
 Paste or open any JSON, YAML, CSV, log or markdown file and get a readable page: tables you can sort, filter and group, formatted values, charts, comparisons, and what the [built-in plugins](#built-in-plugins) add: sounds that play, with their lyrics.
 
-Everything happens in your browser. Nothing you open is uploaded, and opening a file fetches nothing from the internet.
+Everything happens in your browser. Nothing you open is uploaded, and opening a file fetches nothing from the internet. A sound the data links to on the web loads only when you ask for it, after the app tells you what loading it reveals to that site; **Load images and sounds from the web** in the display settings skips the question.
 
 - **Web app**: an editor with the data beside a live preview, an example library, and your own files and folders in the sidebar. Chromium browsers only (Chrome, Edge…): it reads folders through the File System Access API.
 - **[Browser extension](#browser-extension)**: shows the JSON a website loads, as tables, in the side panel or a DevTools tab.

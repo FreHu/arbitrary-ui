@@ -501,5 +501,13 @@
 	"wire.markdownAlone": "markdown opens on its own, not in a comparison",
 	"wire.notDelimited": "no rows of the same width under a header",
 	"wire.sizePrefixed": "size-prefixed chunks",
-	"wire.valuePerLine": "one value per line"
+	"wire.valuePerLine": "one value per line",
+	"webMedia.title": "Load from {host}?",
+	"webMedia.body": "{kind, select, image {This image} video {This video} sound {This sound} other {This sound}} is on {host}, not in your file. Loading it tells that site your IP address and that you opened this file.",
+	"webMedia.once": "{kind, select, image {Show this one} video {Play this one} sound {Play this one} other {Play this one}}",
+	"webMedia.always": "Always load from the web",
+	"webMedia.alwaysNote": "Images then show and sounds play without asking. You can turn it off in the display settings.",
+	"webMedia.cancel": "Cancel",
+	"webMedia.setting": "Load images and sounds from the web",
+	"webMedia.settingTitle": "Off, each one asks first: loading it tells its site your IP address and that you opened this file"
 }

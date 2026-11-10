@@ -1323,3 +1323,22 @@ wire:
   sizePrefixed: 'size-prefixed chunks'
   # Describes a response with one JSON value on each line; shown after "JSON".
   valuePerLine: 'one value per line'
+
+# Images, sounds and videos the data links to on the web.
+webMedia:
+  # Title of the dialog before an image, sound or video loads from the web. {host} is the site, e.g. example.com.
+  title: 'Load from {host}?'
+  # {kind} is image, sound or video; {host} the site it is on.
+  body: '{kind, select, image {This image} video {This video} sound {This sound} other {This sound}} is on {host}, not in your file. Loading it tells that site your IP address and that you opened this file.'
+  # Button: loads just this one. {kind} as above.
+  once: '{kind, select, image {Show this one} video {Play this one} sound {Play this one} other {Play this one}}'
+  # Button: turns on loading images and sounds from the web for every file.
+  always: 'Always load from the web'
+  # Under that button: what it does and how to undo it.
+  alwaysNote: 'Images then show and sounds play without asking. You can turn it off in the display settings.'
+  # Button: closes the dialog, nothing loaded.
+  cancel: 'Cancel'
+  # Checkbox in the display settings.
+  setting: 'Load images and sounds from the web'
+  # Tooltip on that checkbox.
+  settingTitle: 'Off, each one asks first: loading it tells its site your IP address and that you opened this file'

@@ -312,6 +312,8 @@ describe('synchronized lyrics', () => {
 describe('an audio link', () => {
 	afterEach(() => {
 		vi.restoreAllMocks();
+		// A dialog a failed test left open would cover the next one's buttons.
+		document.querySelectorAll('dialog').forEach((d) => d.remove());
 	});
 
 	it('plays from where it lives: nothing is downloaded, and the caption says why nothing is drawn', async () => {
@@ -328,8 +330,73 @@ describe('an audio link', () => {
 		expect(caption()?.textContent).not.toContain('no waveform');
 
 		await play.click();
+		await page.getByRole('button', { name: 'Play this one' }).click();
 		await expect.poll(() => caption()?.textContent).toContain('no waveform');
 		expect(caption()?.title).toMatch(/^A link plays from where it lives/);
 		expect(fetch).not.toHaveBeenCalled();
+	});
+
+	it('from the web, asks first: nothing loads until the reader agrees, and Cancel loads nothing', async () => {
+		const src = () =>
+			document.querySelector('.au-audio audio')?.getAttribute('src');
+		await render(Preview, {
+			value: { title: 'Intro', preview: 'https://cdn.example.com/intro.mp3' }
+		});
+		const play = page.getByRole('button', { name: 'Play' });
+		await expect.element(play).toBeVisible();
+		expect(src()).toBeNull();
+
+		await play.click();
+		const dialog = page.getByRole('dialog', {
+			name: 'Load from cdn.example.com?'
+		});
+		await expect.element(dialog).toBeVisible();
+		expect(dialog.element().textContent).toContain(
+			'This sound is on cdn.example.com, not in your file'
+		);
+		// No host keeps the choice here, so there's no "Always".
+		expect(
+			dialog.getByRole('button', { name: 'Always load from the web' }).query()
+		).toBeNull();
+		await dialog.getByRole('button', { name: 'Cancel' }).click();
+		await expect.poll(() => document.querySelector('dialog')).toBeNull();
+		expect(src()).toBeNull();
+
+		await play.click();
+		await page.getByRole('button', { name: 'Play this one' }).click();
+		await expect.poll(src).toBe('https://cdn.example.com/intro.mp3');
+	});
+
+	it('with web media turned on, plays without asking; "Always" turns it on', async () => {
+		let on = false;
+		const webMedia = {
+			get on() {
+				return on;
+			},
+			turnOn: () => (on = true)
+		};
+		const src = () => document.querySelectorAll('.au-audio audio');
+		await render(Preview, {
+			value: {
+				a: 'https://cdn.example.com/a.mp3',
+				b: 'https://cdn.example.com/b.mp3'
+			},
+			webMedia
+		});
+		const [first, second] = page.getByRole('button', { name: 'Play' }).all();
+		await first.click();
+		await page
+			.getByRole('button', { name: 'Always load from the web' })
+			.click();
+		expect(on).toBe(true);
+		await expect
+			.poll(() => src()[0].getAttribute('src'))
+			.toBe('https://cdn.example.com/a.mp3');
+
+		await second.click();
+		await expect
+			.poll(() => src()[1].getAttribute('src'))
+			.toBe('https://cdn.example.com/b.mp3');
+		expect(document.querySelector('dialog')).toBeNull();
 	});
 });

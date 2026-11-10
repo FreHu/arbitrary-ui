@@ -1329,3 +1329,22 @@ wire:
   sizePrefixed: 'bloky s predponou veľkosti'
   # Describes a response with one JSON value on each line; shown after "JSON".
   valuePerLine: 'jedna hodnota na riadok'
+
+# Images, sounds and videos the data links to on the web.
+webMedia:
+  # Title of the dialog before an image, sound or video loads from the web. {host} is the site, e.g. example.com.
+  title: 'Načítať z webu {host}?'
+  # {kind} is image, sound or video; {host} the site it is on.
+  body: '{kind, select, image {Tento obrázok} video {Toto video} sound {Tento zvuk} other {Tento zvuk}} je na webe {host}, nie vo vašom súbore. Keď ho načítate, ten web sa dozvie vašu IP adresu a že ste tento súbor otvorili.'
+  # Button: loads just this one. {kind} as above.
+  once: '{kind, select, image {Zobraziť len tento} video {Prehrať len toto} sound {Prehrať len tento} other {Prehrať len tento}}'
+  # Button: turns on loading images and sounds from the web for every file.
+  always: 'Vždy načítavať z webu'
+  # Under that button: what it does and how to undo it.
+  alwaysNote: 'Obrázky sa potom zobrazia a zvuky prehrajú bez pýtania. Vypnúť sa to dá v nastaveniach zobrazenia.'
+  # Button: closes the dialog, nothing loaded.
+  cancel: 'Zrušiť'
+  # Checkbox in the display settings.
+  setting: 'Načítavať obrázky a zvuky z webu'
+  # Tooltip on that checkbox.
+  settingTitle: 'Vypnuté sa každý najprv opýta: keď sa načíta, jeho web sa dozvie vašu IP adresu a že ste tento súbor otvorili'

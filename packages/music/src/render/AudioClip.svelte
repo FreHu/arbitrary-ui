@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onDestroy } from 'svelte';
+	import { onDestroy, tick } from 'svelte';
 	import type { Peaks, Sound } from '../infer/audio';
 	import { t as appT } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { t } from '../i18n/index';
@@ -18,6 +18,7 @@
 	import SoundPicture from './SoundPicture.svelte';
 	import Waveform from './Waveform.svelte';
 	import { settings } from '@arbitrary-ui/viewer/render/context';
+	import { mayLoad } from '@arbitrary-ui/viewer/render/web-media';
 	import { FileBeside } from '@arbitrary-ui/viewer/render/file-beside.svelte.ts';
 	import { playbackNearby, queueNearby } from './playback.svelte';
 	import LyricText from './LyricText.svelte';
@@ -66,8 +67,14 @@
 	const beside = new FileBeside(s, () =>
 		sound.local && (wanted || !inCell) ? sound.src : undefined
 	);
-	/** What the <audio> plays: the sound itself, or the copy read from beside the data. */
-	const src = $derived(sound.local ? beside.url : sound.src);
+	const onWeb = $derived(!sound.inline && !sound.local);
+	/** A sound on the web the reader agreed to load: until then the <audio> has nothing to fetch. */
+	let webAllowed = $state(false);
+	/** What the <audio> plays: the sound itself, the copy read from beside the data, or nothing yet. */
+	const src = $derived.by(() => {
+		if (sound.local) return beside.url;
+		return onWeb && !webAllowed ? undefined : sound.src;
+	});
 	/** Its bytes are at hand (in the data, or read from beside it): drawn, and heard by the analyser. */
 	const readable = $derived(sound.inline || !!beside.url);
 
@@ -186,7 +193,12 @@
 			playWhenRead = true;
 			return;
 		}
-		if (!sound.inline && !sound.local) playedLink = true;
+		if (onWeb && !webAllowed) {
+			if (!(await mayLoad(s, sound.src, 'sound'))) return;
+			webAllowed = true;
+			await tick();
+		}
+		if (onWeb) playedLink = true;
 		connect();
 		await el.play().catch(() => {});
 	}

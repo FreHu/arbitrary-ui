@@ -40,6 +40,8 @@ export interface RenderSettings {
 	readonly markPaths: boolean;
 	/** A file beside the data by a relative path (see localPath), for a host with its folder. */
 	readonly localFile?: LocalFile;
+	/** Whether images and sounds load from the web unasked (see WebMedia); unset, each asks. */
+	readonly webMedia?: WebMedia;
 	/**
 	 * What the reader changed in each table against the hints, as edits to them, by table: for a
 	 * host that can write the hints (Save view). Unset, tables don't work it out.
@@ -49,6 +51,18 @@ export interface RenderSettings {
 
 /** Reads a file beside the data: undefined when there's no folder or no such file. */
 export type LocalFile = (path: string) => Promise<Blob | undefined>;
+
+/**
+ * The reader's choice to load images and sounds from the web, which the host keeps. Loading one
+ * tells its site the reader's IP address and that the file was opened, so it's off until the
+ * reader turns it on. Never part of a document: an exported page asks its own reader.
+ */
+export interface WebMedia {
+	/** Images show and sounds play from the web without asking. */
+	readonly on: boolean;
+	/** Turns it on for every document: the dialog's "Always" answer. */
+	turnOn(): void;
+}
 
 export interface Reveal {
 	path: Path;

@@ -497,6 +497,14 @@ export interface MessageArgs {
 	'value.week': { week: string | number; year: string | number };
 	'value.yes': never;
 	'value.zoneNow': { offset: string | number; time: string | number };
+	'webMedia.always': never;
+	'webMedia.alwaysNote': never;
+	'webMedia.body': { host: string | number; kind: 'image' | 'sound' | 'video' };
+	'webMedia.cancel': never;
+	'webMedia.once': { kind: 'image' | 'sound' | 'video' };
+	'webMedia.setting': never;
+	'webMedia.settingTitle': never;
+	'webMedia.title': { host: string | number };
 	'wire.afterGuard': { guard: string | number };
 	'wire.httpChunks': never;
 	'wire.markdownAlone': never;

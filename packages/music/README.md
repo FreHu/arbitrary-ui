@@ -13,7 +13,7 @@ A plugin for Arbitrary UI ([what plugins are](../../docs/plugins.md)): sound fil
 
   Tags are read from MP3 (ID3), FLAC and WAV. A 150 MB FLAC plays and draws in seconds, and nothing is written back to the file.
 
-- **Sounds inside data** play too: `data:audio/…` URIs, base64 from text-to-speech APIs, and links to audio, which play from where they live without being downloaded.
+- **Sounds inside data** play too: `data:audio/…` URIs, base64 from text-to-speech APIs, and links to audio on the web, which play from where they live, once the reader agrees: each asks before it first plays, as loading it tells that site the reader's IP address, unless **Load images and sounds from the web** is on in the display settings.
 - **Paths to sound files beside the data** (`clips/voice_123.mp3`, as a dataset lists its clips) play when the data is opened from a folder.
 - **Waveforms** in the data (BBC audiowaveform JSON, a `peaks` or `waveform` list of levels) are drawn, not listed.
 - **Notes** (`{ time, duration, midi }` events, Tone.js MIDI JSON) draw as a piano roll that plays on a small synth. A MIDI number under a `midi` key, or a `pitch` beside a duration, reads as a note name: 60 is C4.

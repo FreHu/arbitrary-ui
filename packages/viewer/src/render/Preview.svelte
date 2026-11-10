@@ -13,6 +13,7 @@
 		newLayouts,
 		setSettings,
 		type LocalFile,
+		type WebMedia,
 		type Reveal
 	} from './context';
 	import IconSprite from './IconSprite.svelte';
@@ -33,6 +34,7 @@
 		source,
 		markPaths = false,
 		localFile,
+		webMedia,
 		onviewedits,
 		class: className = ''
 	}: {
@@ -59,6 +61,8 @@
 		markPaths?: boolean;
 		/** Reads files beside the data, so its relative links to sounds and images show them. */
 		localFile?: LocalFile;
+		/** The reader's choice to load images and sounds from the web, which the host keeps; unset, each asks. */
+		webMedia?: WebMedia;
 		/**
 		 * What the reader changed in the tables (sort, filters, totals, grouping, columns…) against the hints, as edits
 		 * to them, each time it changes: for a host that can write the hints to save the view.
@@ -120,6 +124,9 @@
 		},
 		get markPaths() {
 			return markPaths;
+		},
+		get webMedia() {
+			return webMedia;
 		},
 		get localFile() {
 			return localFile;

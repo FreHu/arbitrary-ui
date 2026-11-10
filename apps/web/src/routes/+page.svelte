@@ -60,7 +60,7 @@
 	import { acceptedFiles, fileTypeOf } from '@arbitrary-ui/core/plugins';
 	import { pathAt, type TextFormat } from '@arbitrary-ui/core/infer/locate';
 	import { altClickedValue, formatOf } from '@arbitrary-ui/viewer/source';
-	import type { Reveal } from '@arbitrary-ui/viewer/render/context';
+	import type { Reveal, WebMedia } from '@arbitrary-ui/viewer/render/context';
 	import {
 		combineFiles,
 		type SkippedFile
@@ -137,7 +137,8 @@
 		sidebar: 'arbitrary-ui:sidebar',
 		current: 'arbitrary-ui:current',
 		look: 'arbitrary-ui:look',
-		exportAs: 'arbitrary-ui:export-as'
+		exportAs: 'arbitrary-ui:export-as',
+		webMedia: 'arbitrary-ui:web-media'
 	};
 
 	/** localStorage holds ~5 MB per origin; bigger documents are not persisted. */
@@ -692,6 +693,15 @@
 	);
 	let keys = $state(oneOf(load(STORE.keys), ['labels', 'names'], 'labels'));
 	let fonts = $state(oneOf<Fonts>(load(STORE.fonts), ['app', 'system'], 'app'));
+	/** Images and sounds load from the web without asking: off until the reader says so. */
+	let webMediaOn = $state(load(STORE.webMedia) === 'on');
+	$effect(() => save(STORE.webMedia, webMediaOn ? 'on' : 'off'));
+	const webMedia: WebMedia = {
+		get on() {
+			return webMediaOn;
+		},
+		turnOn: () => (webMediaOn = true)
+	};
 	$effect(() => {
 		useFonts(fonts);
 		save(STORE.fonts, fonts);
@@ -979,6 +989,17 @@
 			<option value="labels">{t('app.headingsLabels')}</option>
 			<option value="names">{t('common.propertyNames')}</option>
 		</select>
+	</label>
+	<label
+		class="flex items-center gap-2 text-xs"
+		title={t('webMedia.settingTitle')}
+	>
+		<input
+			type="checkbox"
+			bind:checked={webMediaOn}
+			class="accent-accent-solid"
+		/>
+		{t('webMedia.setting')}
 	</label>
 {/snippet}
 <svelte:window
@@ -1636,6 +1657,7 @@
 								schemaFiles={settings.schemaFiles}
 								source={parsedSource}
 								markPaths
+								{webMedia}
 								localFile={async (path) =>
 									opened.find((f) => f.name === path)?.file
 									?? (await ws.fileBeside(path))}

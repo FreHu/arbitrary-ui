@@ -501,5 +501,13 @@
 	"wire.markdownAlone": "markdown se otevírá samostatně, ne v porovnání",
 	"wire.notDelimited": "žádné řádky stejné šířky pod záhlavím",
 	"wire.sizePrefixed": "bloky s předponou velikosti",
-	"wire.valuePerLine": "jedna hodnota na řádek"
+	"wire.valuePerLine": "jedna hodnota na řádek",
+	"webMedia.title": "Načíst z webu {host}?",
+	"webMedia.body": "{kind, select, image {Tento obrázek} video {Toto video} sound {Tento zvuk} other {Tento zvuk}} je na webu {host}, ne ve vašem souboru. Když ho načtete, ten web se dozví vaši IP adresu a že jste tento soubor otevřeli.",
+	"webMedia.once": "{kind, select, image {Zobrazit jen tento} video {Přehrát jen toto} sound {Přehrát jen tento} other {Přehrát jen tento}}",
+	"webMedia.always": "Vždy načítat z webu",
+	"webMedia.alwaysNote": "Obrázky se pak zobrazí a zvuky přehrají bez ptaní. Vypnout to jde v nastavení zobrazení.",
+	"webMedia.cancel": "Zrušit",
+	"webMedia.setting": "Načítat obrázky a zvuky z webu",
+	"webMedia.settingTitle": "Vypnuto se každý nejdřív zeptá: když se načte, jeho web se dozví vaši IP adresu a že jste tento soubor otevřeli"
 }

@@ -1339,3 +1339,22 @@ wire:
   sizePrefixed: 'блоки з префіксом розміру'
   # Describes a response with one JSON value on each line; shown after "JSON".
   valuePerLine: 'одне значення в рядку'
+
+# Images, sounds and videos the data links to on the web.
+webMedia:
+  # Title of the dialog before an image, sound or video loads from the web. {host} is the site, e.g. example.com.
+  title: 'Завантажити із сайту {host}?'
+  # {kind} is image, sound or video; {host} the site it is on.
+  body: '{kind, select, image {Це зображення} video {Це відео} sound {Цей звук} other {Цей звук}} розміщено на сайті {host}, а не у вашому файлі. Якщо його завантажити, цей сайт дізнається вашу IP-адресу і те, що ви відкрили цей файл.'
+  # Button: loads just this one. {kind} as above.
+  once: '{kind, select, image {Показати лише це} video {Відтворити лише це} sound {Відтворити лише цей} other {Відтворити лише цей}}'
+  # Button: turns on loading images and sounds from the web for every file.
+  always: 'Завжди завантажувати з інтернету'
+  # Under that button: what it does and how to undo it.
+  alwaysNote: 'Тоді зображення показуватимуться, а звуки відтворюватимуться без запиту. Вимкнути це можна в параметрах відображення.'
+  # Button: closes the dialog, nothing loaded.
+  cancel: 'Скасувати'
+  # Checkbox in the display settings.
+  setting: 'Завантажувати зображення і звуки з інтернету'
+  # Tooltip on that checkbox.
+  settingTitle: 'Вимкнено: кожне спершу запитує, бо завантаження повідомляє його сайту вашу IP-адресу і те, що ви відкрили цей файл'
