@@ -142,18 +142,13 @@ app:
   # Example column title shown as grey sample text in the empty Labels editor, next to the property
   # name "amount".
   labelsSampleLabel: 'Сума'
-  # Screen-reader name of the group of four buttons that choose how editor and preview are arranged.
+  # Screen-reader name of the header controls that choose what the two panes show and how they
+  # are arranged.
   layout: 'Макет'
-  # Tooltip and screen-reader name of an icon button: the editor is shown above and the preview
-  # below it.
-  layoutBelow: "Редактор над прев'ю"
-  # Tooltip and screen-reader name of an icon button: only the editor is shown.
-  layoutEditor: 'Лише редактор'
-  # Tooltip and screen-reader name of an icon button: only the preview is shown.
-  layoutPreview: "Лише прев'ю"
-  # Tooltip and screen-reader name of an icon button: editor and preview are shown next to each
-  # other.
-  layoutSide: "Редактор поруч із прев'ю"
+  # Tooltip and screen-reader name of an icon button: the two panes are shown next to each other.
+  layoutSide: 'Поруч'
+  # Tooltip and screen-reader name of an icon button: one pane is shown above the other.
+  layoutStacked: 'Одне над одним'
   # Button in the file-conflict banner: replace the editor text with the file's new content from
   # disk.
   loadFromDisk: 'Завантажити з диска'
@@ -165,7 +160,20 @@ app:
   openFiles: 'Відкрити файли…'
   # Tooltip on the Open files button.
   openFilesTitle: 'Відкрити файли з диска. Виберіть кілька, щоб порівняти їх поруч.'
-  # Screen-reader name of the preview area, which shows the data as a readable page.
+  # Screen-reader name of the dropdown that picks what the bottom pane shows.
+  paneBottom: 'Нижня панель'
+  # Option in each pane's dropdown: the pane shows the editors for the data, hints, CSS and labels.
+  paneEditor: 'Редактор'
+  # Screen-reader name of the dropdown that picks what the left pane shows.
+  paneLeft: 'Ліва панель'
+  # Option in each pane's dropdown: the pane is left out, so the other one fills the space.
+  paneNothing: 'Нічого'
+  # Screen-reader name of the dropdown that picks what the right pane shows.
+  paneRight: 'Права панель'
+  # Screen-reader name of the dropdown that picks what the top pane shows.
+  paneTop: 'Верхня панель'
+  # Screen-reader name of the preview area, which shows the data as a readable page; also the
+  # option in each pane's dropdown that shows it.
   preview: 'Перегляд'
   # Option in the date style dropdown: dates shown as time from now, e.g. "3 days ago".
   relativeDates: 'Відносні дати'

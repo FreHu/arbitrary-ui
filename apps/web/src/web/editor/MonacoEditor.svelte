@@ -17,6 +17,12 @@
 	] as const;
 	type Role = (typeof ROLES)[number];
 
+	/** Models editors share by key, with how many editors use each. */
+	const shared: Record<
+		string,
+		{ model: import('monaco-editor').editor.ITextModel; users: number }
+	> = {};
+
 	/** The colours each theme name was last defined from: Monaco's themes are global. */
 	const defined: Record<string, string> = {};
 
@@ -59,6 +65,7 @@
 		look,
 		language = 'json',
 		uri,
+		share,
 		onreveal,
 		oncursor
 	}: {
@@ -69,6 +76,8 @@
 		language?: 'json' | 'yaml' | 'css' | 'plaintext';
 		/** Model URI; lets JSON schemas registered for it apply. */
 		uri?: string;
+		/** Editors with the same key edit one model: one text, one undo history. */
+		share?: string;
 		/** Alt+click or Alt+Enter: show what's at this text offset elsewhere. */
 		onreveal?: (offset: number) => void;
 		/** The cursor's text offset, once it has rested after moving. */
@@ -157,15 +166,22 @@
 			({ monaco }) => {
 				if (disposed) return;
 				api = monaco;
-				model = monaco.editor.createModel(
-					value,
-					language,
-					uri ? monaco.Uri.parse(uri) : undefined
-				);
-				// A model takes its line endings from its first text and converts all later text to
-				// them: started on a Windows file, it rewrote every example to CRLF, so the text no
-				// longer matched the example and the picker fell back to "Custom JSON".
-				model.setEOL(monaco.editor.EndOfLineSequence.LF);
+				const other = share ? shared[share] : undefined;
+				if (other) {
+					other.users++;
+					model = other.model;
+				} else {
+					model = monaco.editor.createModel(
+						value,
+						language,
+						uri ? monaco.Uri.parse(uri) : undefined
+					);
+					// A model takes its line endings from its first text and converts all later text to
+					// them: started on a Windows file, it rewrote every example to CRLF, so the text no
+					// longer matched the example and the picker fell back to "Custom JSON".
+					model.setEOL(monaco.editor.EndOfLineSequence.LF);
+					if (share) shared[share] = { model, users: 1 };
+				}
 				editor = monaco.editor.create(el, {
 					model,
 					theme: themeOf(dark),
@@ -219,7 +235,8 @@
 						language === 'json' && !JSON_START.test(model!.getValue());
 					if (pasted <= FORMAT_PASTE_LIMIT && !yamlSoon) format();
 				});
-				synced = value;
+				synced = model.getValue();
+				if (synced !== value) value = synced;
 				// Monaco measures glyphs once; redo it after the web font arrives.
 				void document.fonts.ready.then(() => monaco.editor.remeasureFonts());
 				editor.onDidChangeModelContent(() => {
@@ -234,6 +251,11 @@
 		return () => {
 			disposed = true;
 			editor?.dispose();
+			const entry = share ? shared[share] : undefined;
+			if (entry && entry.model === model) {
+				if (--entry.users > 0) return;
+				delete shared[share!];
+			}
 			model?.dispose();
 		};
 	});

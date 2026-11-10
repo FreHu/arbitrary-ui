@@ -84,7 +84,7 @@ function orders(count: number) {
 function welcome() {
 	return {
 		whatThisIs:
-			'Arbitrary UI turns data into a page you can read: tables, formatted numbers and dates, charts. This page is a JSON file too: the editor buttons at the top right show the text behind it, beside this page or instead of it.',
+			'Arbitrary UI turns data into a page you can read: tables, formatted numbers and dates, charts. This page is a JSON file too: the two pane pickers at the top right show the text behind it: beside this page, above it or instead of it, or two parts of it at once.',
 		whatItReads:
 			'JSON and JSONC, YAML, CSV and TSV, and logs: JSON lines, logfmt, web server access logs, syslog. Opened, dropped or pasted. Markdown files too, opened or dropped: their tables become tables.',
 		yourDataStaysWithYou:

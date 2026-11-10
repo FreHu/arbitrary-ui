@@ -151,18 +151,13 @@ app:
   # Example column title shown as grey sample text in the empty Labels editor, next to the property
   # name "amount".
   labelsSampleLabel: 'Amount'
-  # Screen-reader name of the group of four buttons that choose how editor and preview are arranged.
+  # Screen-reader name of the header controls that choose what the two panes show and how they
+  # are arranged.
   layout: 'Layout'
-  # Tooltip and screen-reader name of an icon button: the editor is shown above and the preview
-  # below it.
-  layoutBelow: 'Editor above the preview'
-  # Tooltip and screen-reader name of an icon button: only the editor is shown.
-  layoutEditor: 'Editor only'
-  # Tooltip and screen-reader name of an icon button: only the preview is shown.
-  layoutPreview: 'Preview only'
-  # Tooltip and screen-reader name of an icon button: editor and preview are shown next to each
-  # other.
-  layoutSide: 'Editor beside the preview'
+  # Tooltip and screen-reader name of an icon button: the two panes are shown next to each other.
+  layoutSide: 'Side by side'
+  # Tooltip and screen-reader name of an icon button: one pane is shown above the other.
+  layoutStacked: 'One above the other'
   # Button in the file-conflict banner: replace the editor text with the file's new content from
   # disk.
   loadFromDisk: 'Load from disk'
@@ -174,7 +169,20 @@ app:
   openFiles: 'Open files…'
   # Tooltip on the Open files button.
   openFilesTitle: 'Open files from your disk. Pick several to compare them side by side.'
-  # Screen-reader name of the preview area, which shows the data as a readable page.
+  # Screen-reader name of the dropdown that picks what the bottom pane shows.
+  paneBottom: 'Bottom pane'
+  # Option in each pane's dropdown: the pane shows the editors for the data, hints, CSS and labels.
+  paneEditor: 'Editor'
+  # Screen-reader name of the dropdown that picks what the left pane shows.
+  paneLeft: 'Left pane'
+  # Option in each pane's dropdown: the pane is left out, so the other one fills the space.
+  paneNothing: 'Nothing'
+  # Screen-reader name of the dropdown that picks what the right pane shows.
+  paneRight: 'Right pane'
+  # Screen-reader name of the dropdown that picks what the top pane shows.
+  paneTop: 'Top pane'
+  # Screen-reader name of the preview area, which shows the data as a readable page; also the
+  # option in each pane's dropdown that shows it.
   preview: 'Preview'
   # Option in the date style dropdown: dates shown as time from now, e.g. "3 days ago".
   relativeDates: 'Relative dates'

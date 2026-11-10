@@ -3,11 +3,9 @@
 	import { MediaQuery } from 'svelte/reactivity';
 	import { lightWhilePrinting } from '@arbitrary-ui/viewer/colorScheme';
 	import { printing } from '@arbitrary-ui/viewer/render/printing.svelte.ts';
-	import IconBraces from '~icons/lucide/braces';
 	import IconColumns2 from '~icons/lucide/columns-2';
 	import IconChevronDown from '~icons/lucide/chevron-down';
 	import IconDownload from '~icons/lucide/download';
-	import IconEye from '~icons/lucide/eye';
 	import IconRows2 from '~icons/lucide/rows-2';
 	import IconSlidersHorizontal from '~icons/lucide/sliders-horizontal';
 	import IconPanelLeftClose from '~icons/lucide/panel-left-close';
@@ -99,9 +97,17 @@
 	} from '#web/workspace/workspace.svelte.ts';
 	import { followDisk } from '#web/workspace/follow.ts';
 
-	/** The editor beside the preview, above it, or either one alone. */
-	type Layout = 'side' | 'below' | 'preview' | 'editor';
+	/** What a pane of the main area shows; 'none' leaves the pane out. */
+	type Pane = 'editor' | 'preview' | 'none';
 	type Tab = 'data' | 'hints' | 'css' | 'labels';
+	/** An editor pane: the tab it shows and its editors, one per tab. */
+	class Editors {
+		tab = $state<Tab>('data');
+		of: Partial<Record<Tab, MonacoEditor>> = $state({});
+		constructor(tab: Tab) {
+			this.tab = tab;
+		}
+	}
 	/** A freeze the recorder caught on an earlier visit, shown once. */
 	let frozeLast = $state<Report>();
 	onMount(() => {
@@ -122,6 +128,9 @@
 		css: 'arbitrary-ui:css',
 		labels: 'arbitrary-ui:labels',
 		layout: 'arbitrary-ui:layout',
+		panes: 'arbitrary-ui:panes',
+		stacked: 'arbitrary-ui:stacked',
+		tab2: 'arbitrary-ui:tab-2',
 		example: 'arbitrary-ui:example',
 		theme: 'arbitrary-ui:theme',
 		split: 'arbitrary-ui:split',
@@ -151,39 +160,91 @@
 	let text = $state(savedText ?? '');
 	let hintsText = $state(load(STORE.hints) ?? '');
 	let css = $state(load(STORE.css) ?? '');
-	// A phone has no room for the editor beside or above the preview: it starts without it.
-	let layout = $state(
-		oneOf<Layout>(
-			load(STORE.layout),
-			['side', 'below', 'preview', 'editor'],
-			innerWidth < 768 ? 'preview' : 'side'
-		)
-	);
-	/** The main area's rows and columns; side by side only where the screen is wide enough. */
-	const GRID: Record<Layout, string> = {
-		side: 'grid-rows-[minmax(12rem,40%)_minmax(0,1fr)] md:grid-cols-[minmax(0,var(--split))_auto_minmax(0,1fr)] md:grid-rows-1',
-		below: 'grid-rows-[minmax(0,var(--rows))_auto_minmax(0,1fr)]',
-		preview: 'grid-rows-1',
-		editor: 'grid-rows-1'
+	const PANES: Pane[] = ['editor', 'preview', 'none'];
+	const PANE_LABEL: Record<Pane, PlainKey> = {
+		editor: 'app.paneEditor',
+		preview: 'app.preview',
+		none: 'app.paneNothing'
 	};
-	/**
-	 * The layout buttons, as icons. Side by side sits between the others: hidden on a phone, it
-	 * leaves the outer two their rounded ends.
-	 */
-	const LAYOUTS: { id: Layout; label: PlainKey; icon: typeof IconEye }[] = [
-		{ id: 'preview', label: 'app.layoutPreview', icon: IconEye },
-		{ id: 'side', label: 'app.layoutSide', icon: IconColumns2 },
-		{ id: 'below', label: 'app.layoutBelow', icon: IconRows2 },
-		{ id: 'editor', label: 'app.layoutEditor', icon: IconBraces }
+	/** Each select's name, by where its pane is. */
+	const PANE_NAME: Record<'side' | 'stacked', [PlainKey, PlainKey]> = {
+		side: ['app.paneLeft', 'app.paneRight'],
+		stacked: ['app.paneTop', 'app.paneBottom']
+	};
+	const ARRANGEMENTS: {
+		stacked: boolean;
+		label: PlainKey;
+		icon: typeof IconColumns2;
+	}[] = [
+		{ stacked: false, label: 'app.layoutSide', icon: IconColumns2 },
+		{ stacked: true, label: 'app.layoutStacked', icon: IconRows2 }
 	];
-	let tab = $state(
+	/** The arrangement the layout buttons used to pick, for a reader who picked one. */
+	const OLD_LAYOUT: Record<string, [Pane, Pane]> = {
+		side: ['editor', 'preview'],
+		below: ['editor', 'preview'],
+		preview: ['none', 'preview'],
+		editor: ['editor', 'none']
+	};
+	function loadPanes(): [Pane, Pane] {
+		const saved = load(STORE.panes)?.split(',');
+		if (
+			saved?.length === 2
+			&& saved.every((p) => PANES.includes(p as Pane))
+			&& saved.some((p) => p !== 'none')
+		)
+			return saved as [Pane, Pane];
+		const old = OLD_LAYOUT[load(STORE.layout) ?? ''];
+		if (old) return old;
+		// A phone has no room for the editor beside or above the preview: it starts without it.
+		return innerWidth < 768 ? ['none', 'preview'] : ['editor', 'preview'];
+	}
+	/** The main area's two panes: left and right, or top and bottom. */
+	let panes = $state(loadPanes());
+	/** The panes one above the other rather than side by side. */
+	let stackedChoice = $state(
+		(load(STORE.stacked) ?? String(load(STORE.layout) === 'below')) === 'true'
+	);
+	/** The screen is wide enough for panes side by side. */
+	const wideQuery = matchMedia('(min-width: 768px)');
+	let wide = $state(wideQuery.matches);
+	wideQuery.addEventListener('change', (e) => (wide = e.matches));
+	const stacked = $derived(stackedChoice || !wide);
+	const both = $derived(!panes.includes('none'));
+	/** The main area's rows or columns: two panes with the splitter between, or one. */
+	const grid = $derived.by(() => {
+		if (!both) return 'grid-rows-1';
+		return stacked
+			? 'grid-rows-[minmax(0,var(--rows))_auto_minmax(0,1fr)]'
+			: 'grid-cols-[minmax(0,var(--split))_auto_minmax(0,1fr)] grid-rows-1';
+	});
+	/** Where a pane goes: the first before the splitter, the second after it. */
+	const SLOT = ['order-1', 'order-3'];
+	const editors = new Editors(
 		oneOf<Tab>(load(STORE.tab), ['data', 'hints', 'css', 'labels'], 'data')
 	);
+	/** The second editor pane, when both panes are editors. */
+	const editors2 = new Editors(
+		oneOf<Tab>(
+			load(STORE.tab2),
+			['data', 'hints', 'css', 'labels'],
+			editors.tab === 'data' ? 'hints' : 'data'
+		)
+	);
+	/** The panes with `kind` shown in one of them: in the empty one, else in place of the other kind. */
+	function withPane(kind: 'editor' | 'preview'): [Pane, Pane] {
+		if (panes.includes(kind)) return panes;
+		const empty = panes.indexOf('none');
+		if (empty >= 0) return panes.with(empty, kind) as [Pane, Pane];
+		return ['editor', 'preview'];
+	}
+	function setPane(i: number, kind: Pane) {
+		panes = panes.with(i, kind) as [Pane, Pane];
+	}
 	/** Example the editor still matches; '' once the text is edited away from it. */
 	let exampleId = $state(initialExample?.id ?? '');
 	/** Text of the picked example; undefined while it is still loading. */
 	let loadedText: string | undefined;
-	const editors: Partial<Record<Tab, MonacoEditor>> = $state({});
 
 	/** The reader's files and folders on disk. */
 	const ws = new Workspace();
@@ -243,7 +304,7 @@
 		conflict = undefined;
 		needsPick = {};
 		showLoaded(d);
-		tab = 'data';
+		editors.tab = 'data';
 	}
 
 	function showLoaded(d: Loaded) {
@@ -334,7 +395,7 @@
 				labelsTexts = {};
 				schemaText = '';
 				schemaRefFiles = {};
-				tab = 'data';
+				editors.tab = 'data';
 			},
 			() => toast(t('app.handoffUnreadable'))
 		);
@@ -436,7 +497,7 @@
 		schemaText =
 			files.length === 1 ? (schemaOf(files[0].name)?.text ?? '') : '';
 		schemaRefFiles = {};
-		tab = 'data';
+		editors.tab = 'data';
 	}
 
 	const hasFiles = (e: DragEvent) => !!e.dataTransfer?.types.includes('Files');
@@ -523,10 +584,18 @@
 		e.stopPropagation();
 		const { range } = hit;
 		if (!range) return;
-		if (layout === 'preview') layout = innerWidth < 768 ? 'below' : 'side';
-		tab = 'data';
+		panes = withPane('editor');
+		// The second editor pane when it already shows the data, else the first.
+		const pane =
+			both
+			&& panes[1] === 'editor'
+			&& editors2.tab === 'data'
+			&& editors.tab !== 'data'
+				? editors2
+				: editors;
+		pane.tab = 'data';
 		await tick();
-		editors.data?.select(range.start, range.end);
+		pane.of.data?.select(range.start, range.end);
 	}
 
 	/** What the preview should bring into view: the value at the editor's cursor. */
@@ -538,7 +607,7 @@
 		cursorPath = undefined;
 	});
 	function showInPreview(offset: number) {
-		if (layout === 'editor') layout = innerWidth < 768 ? 'below' : 'side';
+		panes = withPane('preview');
 		reveal = {
 			path: pathAt(text, offset, textFormat),
 			seq: (reveal?.seq ?? 0) + 1
@@ -634,9 +703,18 @@
 	function closeDrawer() {
 		if (narrow.current) sidebarOpen = false;
 	}
-	$effect(() => save(STORE.layout, layout));
+	$effect(() => save(STORE.panes, panes.join(',')));
+	$effect(() => save(STORE.stacked, String(stackedChoice)));
 	$effect(() => save(STORE.example, exampleId));
-	$effect(() => save(STORE.tab, tab));
+	$effect(() => save(STORE.tab, editors.tab));
+	$effect(() => save(STORE.tab2, editors2.tab));
+	/** A shown editor pane has the data open. */
+	const dataShown = $derived(
+		(panes.includes('editor') && editors.tab === 'data')
+			|| (panes[0] === 'editor'
+				&& panes[1] === 'editor'
+				&& editors2.tab === 'data')
+	);
 
 	type Theme = 'system' | 'light' | 'dark';
 	let theme = $state(
@@ -907,6 +985,344 @@
 
 <svelte:head><title>{dirty ? '• ' : ''}Arbitrary UI</title></svelte:head>
 
+{#snippet editorPane(pane: Editors, cls: string)}
+	<section
+		class="flex min-h-0 min-w-0 flex-col print:hidden {cls}"
+		aria-label={t('app.editors')}
+	>
+		<!-- A narrow editor scrolls its tabs sideways rather than spilling them over the preview. -->
+		<div
+			class="flex min-w-0 scrollbar-thin items-center gap-1 overflow-x-auto border-b border-line bg-surface px-2"
+			role="tablist"
+		>
+			{#each TABS as tb (tb.id)}
+				<button
+					role="tab"
+					aria-selected={pane.tab === tb.id}
+					onclick={() => (pane.tab = tb.id)}
+					class="inline-flex shrink-0 items-center gap-1.5 border-b-2 px-2.5 py-1.5 text-xs font-medium whitespace-nowrap {pane.tab
+					=== tb.id
+						? 'border-accent-solid text-ink'
+						: 'border-transparent text-muted hover:text-ink-soft'}"
+				>
+					{tb.label === 'app.tabLabels'
+						? t(tb.label, { lang: labelsLang })
+						: t(tb.label)}
+					{#if tabBadge[tb.id]}
+						<span
+							class="rounded px-1 text-[10px] {tabBadge[tb.id] === '!'
+								? 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300'
+								: 'bg-tint text-ink-soft'}"
+						>
+							{tabBadge[tb.id]}
+						</span>
+					{/if}
+				</button>
+			{/each}
+			<div class="ml-auto flex shrink-0 items-center whitespace-nowrap">
+				{#if ws.current && pane.tab !== 'data' && needsPick[sidecarOf(pane.tab)]}
+					<button
+						class="rounded px-2 py-1 text-xs font-medium text-accent hover:bg-accent-soft"
+						title={t('app.saveBesideTitle', { kind: pane.tab })}
+						onclick={async () => {
+							const side = pane.tab as Exclude<Tab, 'data'>;
+							const kind = sidecarOf(side);
+							const src = { hints: hintsText, css, labels: labelsText }[side];
+							if (await ws.pickSidecar(kind, src)) needsPick[kind] = false;
+						}}
+					>
+						{t('app.saveBeside')}
+					</button>
+				{/if}
+				{#if ws.current}
+					<button
+						class="rounded px-2 py-1 text-xs font-medium {dirty
+							? 'text-accent hover:bg-accent-soft'
+							: 'text-muted'}"
+						disabled={!dirty}
+						title={dirty ? t('app.saveTitle') : t('app.savedTitle')}
+						onclick={saveFile}
+					>
+						{dirty ? t('app.save') : t('app.saved')}
+					</button>
+				{/if}
+				<!-- Monaco formats JSON only. -->
+				{#if !(pane.tab === 'data' && textFormat !== 'json')}
+					<button
+						onclick={() => pane.of[pane.tab]?.format()}
+						class="rounded px-2 py-1 text-xs text-muted hover:bg-tint hover:text-ink-soft"
+						title={t('app.formatTitle')}
+					>
+						{t('app.format')}
+					</button>
+				{/if}
+			</div>
+		</div>
+		<!-- All three stay mounted so each keeps its own undo history and scroll position. -->
+		<!-- Clipped: an empty tab's sample text mustn't run over the preview. -->
+		<div class="relative min-h-0 flex-1 overflow-hidden">
+			<div
+				class="absolute inset-0"
+				class:invisible={pane.tab !== 'data'}
+			>
+				<MonacoEditor
+					bind:this={pane.of.data}
+					share="data"
+					bind:value={text}
+					{dark}
+					look="{themeId} {fonts}"
+					language={textFormat === 'json' || textFormat === 'yaml'
+						? textFormat
+						: 'plaintext'}
+					onreveal={showInPreview}
+					oncursor={(offset) => (cursorPath = pathAt(text, offset, textFormat))}
+				/>
+			</div>
+			<div
+				class="absolute inset-0"
+				class:invisible={pane.tab !== 'hints'}
+			>
+				<MonacoEditor
+					bind:this={pane.of.hints}
+					share="hints"
+					bind:value={hintsText}
+					{dark}
+					look="{themeId} {fonts}"
+					uri={HINTS_URI}
+				/>
+			</div>
+			<div
+				class="absolute inset-0"
+				class:invisible={pane.tab !== 'css'}
+			>
+				<MonacoEditor
+					bind:this={pane.of.css}
+					share="css"
+					bind:value={css}
+					{dark}
+					look="{themeId} {fonts}"
+					language="css"
+				/>
+			</div>
+			<div
+				class="absolute inset-0"
+				class:invisible={pane.tab !== 'labels'}
+			>
+				<MonacoEditor
+					bind:this={pane.of.labels}
+					share="labels"
+					bind:value={
+						() => labelsText,
+						(v) => (labelsTexts = { ...labelsTexts, [labelsLang]: v })
+					}
+					{dark}
+					look="{themeId} {fonts}"
+				/>
+			</div>
+			{#if pane.tab === 'hints' && !hintsText.trim()}
+				<div
+					class="pointer-events-none absolute top-0 right-0 left-14 p-1 font-mono text-xs leading-5 whitespace-pre text-muted"
+				>
+					{`{
+  "amount": { "format": "money", "currency": "EUR" },
+  "$.orders[].internalId": { "hidden": true },
+  "orders": { "columns": ["id", "customer", "amount"] }
+}`}
+				</div>
+			{:else if pane.tab === 'labels' && !labelsText.trim()}
+				<div
+					class="pointer-events-none absolute top-0 right-0 left-14 p-1 font-mono text-xs leading-5 whitespace-pre text-muted"
+				>
+					{`{
+  "amount": "${t('app.labelsSampleLabel')}",
+  "status": { "label": "…", "values": { "paid": "…" } }
+}`}
+				</div>
+			{:else if pane.tab === 'css' && !css.trim()}
+				<div
+					class="pointer-events-none absolute top-0 right-0 left-14 p-1 font-mono text-xs leading-5 whitespace-pre text-muted"
+				>
+					{`/* Scoped to the preview. Hooks: .au-table .au-th .au-td
+   .au-chip .au-label .au-value .au-section, [data-key="…"] */
+.au-td[data-key="amount"] { font-weight: 600; }`}
+				</div>
+			{/if}
+		</div>
+	</section>
+{/snippet}
+
+{#snippet previewPane(first: boolean, cls: string)}
+	<section
+		class="flex min-h-0 min-w-0 flex-col {cls}"
+		aria-label={t('app.preview')}
+	>
+		{#if first}
+			{#if error}
+				<Banner
+					tone="error"
+					mono
+				>
+					{error}
+				</Banner>
+			{/if}
+			{#if conflict}
+				<Banner
+					tone="warn"
+					class="flex items-center gap-3"
+				>
+					<span class="min-w-0 flex-1">
+						{t('app.conflict')}
+					</span>
+					<button
+						class="shrink-0 hover:underline"
+						onclick={() => {
+							showLoaded(conflict!);
+							conflict = undefined;
+						}}
+					>
+						{t('app.loadFromDisk')}
+					</button>
+					<button
+						class="shrink-0 hover:underline"
+						title={t('app.keepMineTitle')}
+						onclick={() => (conflict = undefined)}
+					>
+						{t('app.keepMine')}
+					</button>
+				</Banner>
+			{/if}
+			{#if guessed.length}
+				<EncodingNotice
+					files={guessed}
+					saving={!!ws.current}
+					onpick={pickEncoding}
+				/>
+			{/if}
+			{#if savedAsUtf8 && ws.current}
+				<Banner
+					tone="warn"
+					class="flex items-start gap-3"
+				>
+					<div class="min-w-0 flex-1">
+						{t('encoding.savedAsUtf8', {
+							...savedAsUtf8,
+							code: `U+${savedAsUtf8.char.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}`
+						})}
+					</div>
+					<button
+						class="shrink-0 hover:underline"
+						onclick={() => (savedAsUtf8 = undefined)}
+					>
+						{t('app.dismiss')}
+					</button>
+				</Banner>
+			{/if}
+			{#if skippedFiles.length}
+				<Banner
+					tone="warn"
+					class="flex items-start gap-3"
+				>
+					<div class="min-w-0 flex-1">
+						{#each skippedFiles as f (f.name)}
+							{@const [before, after] = t('app.skippedFile', {
+								name: '\u0000',
+								error: f.error
+							}).split('\u0000')}
+							<!-- The name goes in as a marker, so it is bold wherever the language puts it. -->
+							<div class="truncate">
+								{before}
+								<strong>{f.name}</strong>
+								{after}
+							</div>
+						{/each}
+					</div>
+					<button
+						class="shrink-0 hover:underline"
+						onclick={() => (skippedFiles = [])}
+					>
+						{t('app.dismiss')}
+					</button>
+				</Banner>
+			{/if}
+			{#if viewEdits.length}
+				<SaveViewBar
+					invalid={hints.invalid}
+					onsave={() => (hintsText = editHints(hintsText, viewEdits))}
+					ondiscard={() => previewRun++}
+				/>
+			{/if}
+			{#if hints.errors.length}
+				<Banner
+					tone="warn"
+					mono
+				>
+					{#each hints.errors.slice(0, 5) as e, i (i)}<div>
+							{t('app.hintsError', { error: e })}
+						</div>{/each}
+					{#if hints.errors.length > 5}<div>
+							{t('app.moreErrors', { count: hints.errors.length - 5 })}
+						</div>{/if}
+				</Banner>
+			{/if}
+			{#if labels?.errors.length}
+				<Banner
+					tone="warn"
+					mono
+				>
+					{#each labels.errors.slice(0, 5) as e, i (i)}<div>
+							{t('app.labelsError', { lang: labels.lang, error: e })}
+						</div>{/each}
+				</Banner>
+			{/if}
+		{/if}
+		<!-- A size container, so a table can fill the pane's height (cqh) and scroll inside it. -->
+		<div
+			class="@container-size min-h-0 flex-1 overflow-auto px-2.5 py-2 md:px-4 print:[container-type:normal] print:overflow-visible print:p-0 {error
+				? 'opacity-50'
+				: ''}"
+			onclickcapture={showInEditor}
+		>
+			{#if hasValue}
+				<!-- Out into the pane's padding, so a theme's background fills the pane;
+			     the content stays where the padding puts it. -->
+				{#key previewRun}<Preview
+						value={parsed}
+						onviewedits={(e) => (viewEdits = e)}
+						hints={settings.hints}
+						format={settings.format}
+						theme={settings.theme}
+						css={settings.css}
+						{reveal}
+						schemaHints={settings.schemaHints}
+						schema={settings.schema}
+						schemaFiles={settings.schemaFiles}
+						source={parsedSource}
+						markPaths
+						{webMedia}
+						localFile={async (path) =>
+							opened.find((f) => f.name === path)?.file
+							?? (await ws.fileBeside(path))}
+						class="-mx-2.5 -my-2 min-h-[calc(100%+1rem)] px-2.5 py-2 md:-mx-4 md:px-4"
+					/>{/key}
+			{:else}
+				<p class="text-sm text-muted">
+					{t('app.empty')}
+				</p>
+			{/if}
+			<!-- On paper: which file, and when. Each table says what of it is left out. -->
+			{#if printing.on && first}
+				<p class="mt-4 text-xs text-muted">
+					{currentName || docName} · {new Intl.DateTimeFormat(format.locale, {
+						dateStyle: 'medium',
+						timeStyle: 'short',
+						timeZone: format.timeZone
+					}).format(new Date())}
+				</p>
+			{/if}
+		</div>
+	</section>
+{/snippet}
+
 {#snippet displaySettings()}
 	<label class={field}>
 		{t('app.theme')}
@@ -1099,7 +1515,7 @@
 				{shownName}
 			</span>
 		{/if}
-		{#if tab === 'data' && cursorPath?.length}
+		{#if dataShown && cursorPath?.length}
 			{@const at = pathPattern(cursorPath)}
 			<button
 				class="hidden min-w-0 truncate rounded px-1 font-mono text-xs text-muted hover:bg-tint hover:text-ink-soft xl:inline"
@@ -1224,26 +1640,44 @@
 				</div>
 			{/if}
 			<div
-				class="flex"
+				class="flex items-center gap-1.5"
 				role="group"
 				aria-label={t('app.layout')}
 			>
-				{#each LAYOUTS as l (l.id)}
-					<button
-						class="{seg} {l.id === 'side' ? 'hidden md:block' : ''} {layout
-						=== l.id
-							? segOn
-							: segOff}"
-						aria-pressed={layout === l.id}
-						title={t(l.label)}
-						onclick={() => (layout = l.id)}
+				<!-- A phone has no room side by side: there the panes are always one above the other. -->
+				<div class="hidden md:flex">
+					{#each ARRANGEMENTS as a (a.label)}
+						<button
+							class="{seg} {stackedChoice === a.stacked ? segOn : segOff}"
+							aria-pressed={stackedChoice === a.stacked}
+							title={t(a.label)}
+							onclick={() => (stackedChoice = a.stacked)}
+						>
+							<a.icon
+								class="size-3.5"
+								aria-hidden="true"
+							/>
+							<span class="sr-only">{t(a.label)}</span>
+						</button>
+					{/each}
+				</div>
+				{#each panes as pane, i (i)}
+					<select
+						class={control}
+						aria-label={t(PANE_NAME[stacked ? 'stacked' : 'side'][i])}
+						value={pane}
+						onchange={(e) => setPane(i, e.currentTarget.value as Pane)}
 					>
-						<l.icon
-							class="size-3.5"
-							aria-hidden="true"
-						/>
-						<span class="sr-only">{t(l.label)}</span>
-					</button>
+						{#each PANES as p (p)}
+							<!-- One pane always shows something. -->
+							<option
+								value={p}
+								disabled={p === 'none' && panes[1 - i] === 'none'}
+							>
+								{t(PANE_LABEL[p])}
+							</option>
+						{/each}
+					</select>
 				{/each}
 			</div>
 		</div>
@@ -1314,177 +1748,14 @@
 			bind:this={mainEl}
 			style:--split="{split}%"
 			style:--rows="{rows}%"
-			class="grid min-h-0 min-w-0 flex-1 grid-cols-1 print:block {GRID[layout]}"
+			class="grid min-h-0 min-w-0 flex-1 grid-cols-1 print:block {grid}"
 		>
-			<!-- Hidden, not removed, in Preview: each editor keeps its undo history. -->
-			<section
-				class="flex min-h-0 min-w-0 flex-col border-b border-line print:hidden {layout
-				=== 'side'
-					? 'md:border-b-0'
-					: ''}"
-				class:hidden={layout === 'preview'}
-				aria-label={t('app.editors')}
-			>
-				<!-- A narrow editor scrolls its tabs sideways rather than spilling them over the preview. -->
-				<div
-					class="flex min-w-0 scrollbar-thin items-center gap-1 overflow-x-auto border-b border-line bg-surface px-2"
-					role="tablist"
-				>
-					{#each TABS as tb (tb.id)}
-						<button
-							role="tab"
-							aria-selected={tab === tb.id}
-							onclick={() => (tab = tb.id)}
-							class="inline-flex shrink-0 items-center gap-1.5 border-b-2 px-2.5 py-1.5 text-xs font-medium whitespace-nowrap {tab
-							=== tb.id
-								? 'border-accent-solid text-ink'
-								: 'border-transparent text-muted hover:text-ink-soft'}"
-						>
-							{tb.label === 'app.tabLabels'
-								? t(tb.label, { lang: labelsLang })
-								: t(tb.label)}
-							{#if tabBadge[tb.id]}
-								<span
-									class="rounded px-1 text-[10px] {tabBadge[tb.id] === '!'
-										? 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300'
-										: 'bg-tint text-ink-soft'}"
-								>
-									{tabBadge[tb.id]}
-								</span>
-							{/if}
-						</button>
-					{/each}
-					<div class="ml-auto flex shrink-0 items-center whitespace-nowrap">
-						{#if ws.current && tab !== 'data' && needsPick[sidecarOf(tab)]}
-							<button
-								class="rounded px-2 py-1 text-xs font-medium text-accent hover:bg-accent-soft"
-								title={t('app.saveBesideTitle', { kind: tab })}
-								onclick={async () => {
-									const side = tab as Exclude<Tab, 'data'>;
-									const kind = sidecarOf(side);
-									const src = { hints: hintsText, css, labels: labelsText }[
-										side
-									];
-									if (await ws.pickSidecar(kind, src)) needsPick[kind] = false;
-								}}
-							>
-								{t('app.saveBeside')}
-							</button>
-						{/if}
-						{#if ws.current}
-							<button
-								class="rounded px-2 py-1 text-xs font-medium {dirty
-									? 'text-accent hover:bg-accent-soft'
-									: 'text-muted'}"
-								disabled={!dirty}
-								title={dirty ? t('app.saveTitle') : t('app.savedTitle')}
-								onclick={saveFile}
-							>
-								{dirty ? t('app.save') : t('app.saved')}
-							</button>
-						{/if}
-						<!-- Monaco formats JSON only. -->
-						{#if !(tab === 'data' && textFormat !== 'json')}
-							<button
-								onclick={() => editors[tab]?.format()}
-								class="rounded px-2 py-1 text-xs text-muted hover:bg-tint hover:text-ink-soft"
-								title={t('app.formatTitle')}
-							>
-								{t('app.format')}
-							</button>
-						{/if}
-					</div>
-				</div>
-				<!-- All three stay mounted so each keeps its own undo history and scroll position. -->
-				<!-- Clipped: an empty tab's sample text mustn't run over the preview. -->
-				<div class="relative min-h-0 flex-1 overflow-hidden">
-					<div
-						class="absolute inset-0"
-						class:invisible={tab !== 'data'}
-					>
-						<MonacoEditor
-							bind:this={editors.data}
-							bind:value={text}
-							{dark}
-							look="{themeId} {fonts}"
-							language={textFormat === 'json' || textFormat === 'yaml'
-								? textFormat
-								: 'plaintext'}
-							onreveal={showInPreview}
-							oncursor={(offset) =>
-								(cursorPath = pathAt(text, offset, textFormat))}
-						/>
-					</div>
-					<div
-						class="absolute inset-0"
-						class:invisible={tab !== 'hints'}
-					>
-						<MonacoEditor
-							bind:this={editors.hints}
-							bind:value={hintsText}
-							{dark}
-							look="{themeId} {fonts}"
-							uri={HINTS_URI}
-						/>
-					</div>
-					<div
-						class="absolute inset-0"
-						class:invisible={tab !== 'css'}
-					>
-						<MonacoEditor
-							bind:this={editors.css}
-							bind:value={css}
-							{dark}
-							look="{themeId} {fonts}"
-							language="css"
-						/>
-					</div>
-					<div
-						class="absolute inset-0"
-						class:invisible={tab !== 'labels'}
-					>
-						<MonacoEditor
-							bind:this={editors.labels}
-							bind:value={
-								() => labelsText,
-								(v) => (labelsTexts = { ...labelsTexts, [labelsLang]: v })
-							}
-							{dark}
-							look="{themeId} {fonts}"
-						/>
-					</div>
-					{#if tab === 'hints' && !hintsText.trim()}
-						<div
-							class="pointer-events-none absolute top-0 right-0 left-14 p-1 font-mono text-xs leading-5 whitespace-pre text-muted"
-						>
-							{`{
-  "amount": { "format": "money", "currency": "EUR" },
-  "$.orders[].internalId": { "hidden": true },
-  "orders": { "columns": ["id", "customer", "amount"] }
-}`}
-						</div>
-					{:else if tab === 'labels' && !labelsText.trim()}
-						<div
-							class="pointer-events-none absolute top-0 right-0 left-14 p-1 font-mono text-xs leading-5 whitespace-pre text-muted"
-						>
-							{`{
-  "amount": "${t('app.labelsSampleLabel')}",
-  "status": { "label": "…", "values": { "paid": "…" } }
-}`}
-						</div>
-					{:else if tab === 'css' && !css.trim()}
-						<div
-							class="pointer-events-none absolute top-0 right-0 left-14 p-1 font-mono text-xs leading-5 whitespace-pre text-muted"
-						>
-							{`/* Scoped to the preview. Hooks: .au-table .au-th .au-td
-   .au-chip .au-label .au-value .au-section, [data-key="…"] */
-.au-td[data-key="amount"] { font-weight: 600; }`}
-						</div>
-					{/if}
-				</div>
-			</section>
-
-			{#if layout === 'side'}
+			<!-- Hidden, not removed, when not shown: each editor keeps its undo history; order puts each in its pane. -->
+			{@render editorPane(editors, SLOT[panes.indexOf('editor')] ?? 'hidden')}
+			{#if panes[0] === 'editor' && panes[1] === 'editor'}
+				{@render editorPane(editors2, SLOT[1])}
+			{/if}
+			{#if both && !stacked}
 				<Splitter
 					bind:value={split}
 					bind:dragging
@@ -1495,13 +1766,14 @@
 					at={(e) => share(e, false)}
 					label={t('app.resizeSplit')}
 					title={t('app.resizeSplitTitle')}
-					class="hidden md:block"
+					class="order-2"
 				/>
-			{:else if layout === 'below'}
+			{:else if both}
 				<Splitter
 					bind:value={rows}
 					bind:dragging
 					across
+					class="order-2"
 					min={MIN_SPLIT}
 					max={100 - MIN_SPLIT}
 					reset={40}
@@ -1512,177 +1784,13 @@
 				/>
 			{/if}
 
-			<section
-				class="flex min-h-0 min-w-0 flex-col print:block!"
-				class:hidden={layout === 'editor'}
-				aria-label={t('app.preview')}
-			>
-				{#if error}
-					<Banner
-						tone="error"
-						mono
-					>
-						{error}
-					</Banner>
-				{/if}
-				{#if conflict}
-					<Banner
-						tone="warn"
-						class="flex items-center gap-3"
-					>
-						<span class="min-w-0 flex-1">
-							{t('app.conflict')}
-						</span>
-						<button
-							class="shrink-0 hover:underline"
-							onclick={() => {
-								showLoaded(conflict!);
-								conflict = undefined;
-							}}
-						>
-							{t('app.loadFromDisk')}
-						</button>
-						<button
-							class="shrink-0 hover:underline"
-							title={t('app.keepMineTitle')}
-							onclick={() => (conflict = undefined)}
-						>
-							{t('app.keepMine')}
-						</button>
-					</Banner>
-				{/if}
-				{#if guessed.length}
-					<EncodingNotice
-						files={guessed}
-						saving={!!ws.current}
-						onpick={pickEncoding}
-					/>
-				{/if}
-				{#if savedAsUtf8 && ws.current}
-					<Banner
-						tone="warn"
-						class="flex items-start gap-3"
-					>
-						<div class="min-w-0 flex-1">
-							{t('encoding.savedAsUtf8', {
-								...savedAsUtf8,
-								code: `U+${savedAsUtf8.char.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}`
-							})}
-						</div>
-						<button
-							class="shrink-0 hover:underline"
-							onclick={() => (savedAsUtf8 = undefined)}
-						>
-							{t('app.dismiss')}
-						</button>
-					</Banner>
-				{/if}
-				{#if skippedFiles.length}
-					<Banner
-						tone="warn"
-						class="flex items-start gap-3"
-					>
-						<div class="min-w-0 flex-1">
-							{#each skippedFiles as f (f.name)}
-								{@const [before, after] = t('app.skippedFile', {
-									name: '\u0000',
-									error: f.error
-								}).split('\u0000')}
-								<!-- The name goes in as a marker, so it is bold wherever the language puts it. -->
-								<div class="truncate">
-									{before}
-									<strong>{f.name}</strong>
-									{after}
-								</div>
-							{/each}
-						</div>
-						<button
-							class="shrink-0 hover:underline"
-							onclick={() => (skippedFiles = [])}
-						>
-							{t('app.dismiss')}
-						</button>
-					</Banner>
-				{/if}
-				{#if viewEdits.length}
-					<SaveViewBar
-						invalid={hints.invalid}
-						onsave={() => (hintsText = editHints(hintsText, viewEdits))}
-						ondiscard={() => previewRun++}
-					/>
-				{/if}
-				{#if hints.errors.length}
-					<Banner
-						tone="warn"
-						mono
-					>
-						{#each hints.errors.slice(0, 5) as e, i (i)}<div>
-								{t('app.hintsError', { error: e })}
-							</div>{/each}
-						{#if hints.errors.length > 5}<div>
-								{t('app.moreErrors', { count: hints.errors.length - 5 })}
-							</div>{/if}
-					</Banner>
-				{/if}
-				{#if labels?.errors.length}
-					<Banner
-						tone="warn"
-						mono
-					>
-						{#each labels.errors.slice(0, 5) as e, i (i)}<div>
-								{t('app.labelsError', { lang: labels.lang, error: e })}
-							</div>{/each}
-					</Banner>
-				{/if}
-				<!-- A size container, so a table can fill the pane's height (cqh) and scroll inside it. -->
-				<div
-					class="@container-size min-h-0 flex-1 overflow-auto px-2.5 py-2 md:px-4 print:[container-type:normal] print:overflow-visible print:p-0 {error
-						? 'opacity-50'
-						: ''}"
-					onclickcapture={showInEditor}
-				>
-					{#if hasValue}
-						<!-- Out into the pane's padding, so a theme's background fills the pane;
-						     the content stays where the padding puts it. -->
-						{#key previewRun}<Preview
-								value={parsed}
-								onviewedits={(e) => (viewEdits = e)}
-								hints={settings.hints}
-								format={settings.format}
-								theme={settings.theme}
-								css={settings.css}
-								{reveal}
-								schemaHints={settings.schemaHints}
-								schema={settings.schema}
-								schemaFiles={settings.schemaFiles}
-								source={parsedSource}
-								markPaths
-								{webMedia}
-								localFile={async (path) =>
-									opened.find((f) => f.name === path)?.file
-									?? (await ws.fileBeside(path))}
-								class="-mx-2.5 -my-2 min-h-[calc(100%+1rem)] px-2.5 py-2 md:-mx-4 md:px-4"
-							/>{/key}
-					{:else}
-						<p class="text-sm text-muted">
-							{t('app.empty')}
-						</p>
-					{/if}
-					<!-- On paper: which file, and when. Each table says what of it is left out. -->
-					{#if printing.on}
-						<p class="mt-4 text-xs text-muted">
-							{currentName || docName} · {new Intl.DateTimeFormat(
-								format.locale,
-								{
-									dateStyle: 'medium',
-									timeStyle: 'short',
-									timeZone: format.timeZone
-								}
-							).format(new Date())}
-						</p>
-					{/if}
-				</div>
-			</section>
+			{@render previewPane(
+				true,
+				`${SLOT[panes.indexOf('preview')] ?? 'hidden'} print:block!`
+			)}
+			{#if panes[0] === 'preview' && panes[1] === 'preview'}
+				{@render previewPane(false, `${SLOT[1]} print:hidden`)}
+			{/if}
 		</main>
 	</div>
 </div>
