@@ -1,0 +1,59 @@
+import type { Hints } from '../infer/hints';
+import { stringify } from '../infer/json';
+import { maskValue } from '../infer/mask';
+import { dataStem, sidecarNames } from './sidecar';
+import type { ZipFile } from './zip';
+
+/** A document as the app holds it: the data's text and what lies beside it. */
+export interface WorkDoc {
+	/** The data file's name, `orders.csv`. */
+	name: string;
+	text: string;
+	/** The data as read, for masking. */
+	value: unknown;
+	/** The hints that apply, the schema's included: they say what is masked. */
+	hints: Hints;
+	/** The Hints, CSS and schema tabs' text, as written. */
+	hintsText: string;
+	css: string;
+	schema: string;
+	/** Files the schema's `$ref`s reach, by path from the data's folder. */
+	schemaFiles: Record<string, string>;
+	/** Labels files' text, by language. */
+	labels: Record<string, string>;
+}
+
+/**
+ * The files to hand over for someone to keep working on: the data and its hints, CSS, labels
+ * and schema, under the names the app finds them by. Data a `mask` hint covers goes masked,
+ * as JSON (a CSV or YAML file can't be masked as itself); otherwise as written.
+ */
+export function workFiles(doc: WorkDoc): ZipFile[] {
+	const masked = maskValue(doc.value, doc.hints);
+	const name = masked === doc.value ? doc.name : `${dataStem(doc.name)}.json`;
+	const side = sidecarNames(name);
+	const files: ZipFile[] = [
+		{
+			name,
+			data: masked === doc.value ? doc.text : `${stringify(masked, 2)}\n`
+		},
+		{ name: side.hints, data: doc.hintsText },
+		{ name: side.css, data: doc.css },
+		{ name: side.schema, data: doc.schema },
+		...Object.entries(doc.labels).map(([lang, data]) => ({
+			name: side.labels(lang),
+			data
+		})),
+		...Object.entries(doc.schemaFiles).map(([path, data]) => ({
+			name: path,
+			data
+		}))
+	];
+	const seen = new Set<string>();
+	return files.filter(
+		(f) =>
+			(typeof f.data !== 'string' || f.data.trim())
+			&& !seen.has(f.name)
+			&& seen.add(f.name)
+	);
+}

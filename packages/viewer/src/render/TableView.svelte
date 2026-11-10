@@ -61,7 +61,7 @@
 
 	import EmptyValue from './EmptyValue.svelte';
 	import { copyText } from './clipboard';
-	import { downloadText } from './download';
+	import { downloadFile } from './download';
 	import FilterChips from './FilterChips.svelte';
 	import FilterMenu from './FilterMenu.svelte';
 	import GroupedTable from './GroupedTable.svelte';
@@ -756,7 +756,7 @@
 
 	function downloadCsv(of: Row[] = rv.sorted) {
 		// The byte-order mark makes Excel read UTF-8 instead of guessing a legacy code page.
-		downloadText('table.csv', `\uFEFF${csvText(of)}`, 'text/csv;charset=utf-8');
+		downloadFile('table.csv', `\uFEFF${csvText(of)}`, 'text/csv;charset=utf-8');
 	}
 
 	const pins = new PinOffsets(() => {

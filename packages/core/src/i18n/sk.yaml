@@ -92,6 +92,12 @@ app:
   exportAsPdf: 'PDF'
   # Under that choice, and the Export button’s tooltip once it is picked.
   exportAsPdfHint: 'To, čo je teraz na obrazovke, ako PDF alebo na papier. Obsahuje len zobrazené riadky a súčty.'
+  # Export choice: the data and its hints, labels and CSS as separate files, zipped.
+  exportAsFiles: 'Súbory na ďalšiu prácu'
+  # Under that choice, and the Export button’s tooltip once it is picked.
+  exportAsFilesHint: 'Dáta s pokynmi, popiskami a CSS v jednom ZIPe. Pre niekoho, kto používa Arbitrary UI. Maskované hodnoty zostanú maskované.'
+  # The Export button’s label once the files are picked.
+  exportFiles: 'ZIP'
   # The Export button’s label once PDF is picked; it opens the print dialog.
   exportPdf: 'PDF…'
   # Label above the dropdown in the display settings that chooses the fonts text is drawn in.

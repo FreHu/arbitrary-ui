@@ -1,9 +1,9 @@
 /** Characters a file name can't hold on Windows, macOS or Linux. */
 const UNSAFE_NAME = /[\\/:*?"<>|]+/g;
 
-/** Saves text as a file the browser downloads, named `name` with unsafe characters replaced. */
-export function downloadText(name: string, text: string, type: string) {
-	const url = URL.createObjectURL(new Blob([text], { type }));
+/** Saves text or bytes as a file the browser downloads, named `name` with unsafe characters replaced. */
+export function downloadFile(name: string, data: BlobPart, type: string) {
+	const url = URL.createObjectURL(new Blob([data], { type }));
 	const a = document.createElement('a');
 	a.href = url;
 	a.download = name.replace(UNSAFE_NAME, '_');

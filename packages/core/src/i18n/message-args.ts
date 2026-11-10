@@ -24,11 +24,14 @@ export interface MessageArgs {
 	'app.empty': never;
 	'app.exactDates': never;
 	'app.exampleLoadFailed': never;
+	'app.exportAsFiles': never;
+	'app.exportAsFilesHint': never;
 	'app.exportAsPage': never;
 	'app.exportAsPageHint': never;
 	'app.exportAsPdf': never;
 	'app.exportAsPdfHint': never;
 	'app.exportChoices': never;
+	'app.exportFiles': never;
 	'app.exportPage': never;
 	'app.exportPageTitle': never;
 	'app.exportPdf': never;

@@ -101,6 +101,12 @@ app:
   exportAsPdf: 'PDF'
   # Under that choice, and the Export button’s tooltip once it is picked.
   exportAsPdfHint: 'What is on screen now, as a PDF or on paper. It holds only the rows and totals shown.'
+  # Export choice: the data and its hints, labels and CSS as separate files, zipped.
+  exportAsFiles: 'The files, to keep working on'
+  # Under that choice, and the Export button’s tooltip once it is picked.
+  exportAsFilesHint: 'The data with its hints, labels and CSS, zipped. For someone who uses Arbitrary UI. Masked values stay masked.'
+  # The Export button’s label once the files are picked.
+  exportFiles: 'ZIP'
   # The Export button’s label once PDF is picked; it opens the print dialog.
   exportPdf: 'PDF…'
   # Label above the dropdown in the display settings that chooses the fonts text is drawn in.

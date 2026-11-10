@@ -92,6 +92,12 @@ app:
   exportAsPdf: 'PDF'
   # Under that choice, and the Export button’s tooltip once it is picked.
   exportAsPdfHint: 'Те, що зараз на екрані, як PDF або на папері. Містить лише показані рядки й підсумки.'
+  # Export choice: the data and its hints, labels and CSS as separate files, zipped.
+  exportAsFiles: 'Файли для подальшої роботи'
+  # Under that choice, and the Export button’s tooltip once it is picked.
+  exportAsFilesHint: 'Дані з підказками, підписами й CSS в одному ZIP. Для того, хто користується Arbitrary UI. Замасковані значення лишаються замаскованими.'
+  # The Export button’s label once the files are picked.
+  exportFiles: 'ZIP'
   # The Export button’s label once PDF is picked; it opens the print dialog.
   exportPdf: 'PDF…'
   # Label above the dropdown in the display settings that chooses the fonts text is drawn in.

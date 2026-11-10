@@ -74,7 +74,7 @@
 	} from '@arbitrary-ui/core/input/decode';
 	import { receiveFromExtension } from '@arbitrary-ui/core/input/handoff';
 	import { load, oneOf, remove, save } from '@arbitrary-ui/core/input/storage';
-	import { downloadPage } from '../export/download.ts';
+	import { downloadPage, downloadWorkFiles } from '../export/download.ts';
 	import { pageTitle } from '@arbitrary-ui/viewer/export/page';
 	import type { Fonts, ViewerSettings } from '@arbitrary-ui/viewer/types';
 	import { useFonts } from '@arbitrary-ui/viewer/colorScheme';
@@ -774,12 +774,53 @@
 			exporting = false;
 		}
 	}
-	type ExportAs = 'page' | 'pdf';
+	/** The data and what lies beside it, zipped, as the app holds them now. */
+	async function exportFiles() {
+		exporting = true;
+		try {
+			await downloadWorkFiles(pageTitle(shownHints, docName), {
+				name: dataName ?? `${docName}.${textFormat}`,
+				text,
+				value: parsed,
+				hints: settings.hints,
+				hintsText,
+				css,
+				schema: schemaText,
+				schemaFiles: schemaRefFiles,
+				labels: labelsTexts
+			});
+		} finally {
+			exporting = false;
+		}
+	}
+	const EXPORT_AS = ['page', 'pdf', 'files'] as const;
+	type ExportAs = (typeof EXPORT_AS)[number];
 	/** What Export does: the choice made last time. */
 	let exportAs = $state<ExportAs>(
-		load(STORE.exportAs) === 'pdf' ? 'pdf' : 'page'
+		oneOf<ExportAs>(load(STORE.exportAs), EXPORT_AS, 'page')
 	);
 	$effect(() => save(STORE.exportAs, exportAs));
+	/** Each choice as the menu lists it, and as the Export button reads once it's picked. */
+	const exportChoices = $derived({
+		page: {
+			label: t('app.exportAsPage'),
+			hint: t('app.exportAsPageHint'),
+			button: t('app.exportPage'),
+			title: t('app.exportPageTitle')
+		},
+		pdf: {
+			label: t('app.exportAsPdf'),
+			hint: t('app.exportAsPdfHint'),
+			button: t('app.exportPdf'),
+			title: t('app.exportAsPdfHint')
+		},
+		files: {
+			label: t('app.exportAsFiles'),
+			hint: t('app.exportAsFilesHint'),
+			button: t('app.exportFiles'),
+			title: t('app.exportAsFilesHint')
+		}
+	} satisfies Record<ExportAs, Record<string, string>>);
 	let exportChoicesAt = $state<{ x: number; y: number }>();
 	let exportChoicesButton = $state<HTMLButtonElement>();
 	function exportNow(as: ExportAs) {
@@ -787,6 +828,7 @@
 		exportChoicesAt = undefined;
 		// The browser's print dialog saves the PDF.
 		if (as === 'pdf') print();
+		else if (as === 'files') void exportFiles();
 		else void exportPage();
 	}
 	$effect(() => save(STORE.keys, keys));
@@ -1101,16 +1143,14 @@
 					onclick={() => exportNow(exportAs)}
 					disabled={!hasValue || exporting}
 					class="inline-flex items-center gap-1.5 rounded-r-none {button}"
-					title={exportAs === 'pdf'
-						? t('app.exportAsPdfHint')
-						: t('app.exportPageTitle')}
+					title={exportChoices[exportAs].title}
 				>
 					<IconDownload
 						class="size-3.5"
 						aria-hidden="true"
 					/>
 					<span class="max-md:sr-only">
-						{exportAs === 'pdf' ? t('app.exportPdf') : t('app.exportPage')}
+						{exportChoices[exportAs].button}
 					</span>
 				</button>
 				<button
@@ -1145,7 +1185,8 @@
 					role="menu"
 					aria-label={t('app.exportChoices')}
 				>
-					{#each [['page', t('app.exportAsPage'), t('app.exportAsPageHint')], ['pdf', t('app.exportAsPdf'), t('app.exportAsPdfHint')]] as const as [as, label, hint] (as)}
+					{#each EXPORT_AS as as (as)}
+						{@const { label, hint } = exportChoices[as]}
 						<button
 							role="menuitemradio"
 							aria-checked={exportAs === as}
