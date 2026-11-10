@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { delimitedLayout } from './csv';
 import { locate, pathAt, type TextFormat } from './locate';
 
 const at = (
@@ -49,6 +50,24 @@ describe('locate', () => {
 		expect(at(tsv, [0, 'b'], 'csv')).toBe('2');
 		expect(pathAt(csv, csv.indexOf('plain'), 'csv')).toEqual([1]);
 		expect(pathAt(csv, csv.indexOf('lines'), 'csv')).toEqual([0]);
+	});
+	it('CSV read only up to the cursor or the row finds what reading it all does', () => {
+		const texts = [
+			'﻿id,note,n\r\n1,"two\r\nlines, quoted",3\r\n2,plain,4\r\n\r\n3,"a ""b""",5',
+			'a,b\n1,2\n3,4\n',
+			'a;b\n"x\ny";2\n'
+		];
+		for (const text of texts) {
+			const all = delimitedLayout(text).rows;
+			for (let offset = 0; offset <= text.length + 1; offset++)
+				expect(pathAt(text, offset, 'csv'), `${text} @${offset}`).toEqual(
+					((i) => (i < 0 ? [] : [i]))(all.findIndex((r) => offset <= r.end))
+				);
+			for (let row = 0; row <= all.length; row++)
+				expect(locate(text, [row], 'csv'), `${text} row ${row}`).toEqual(
+					all[row]
+				);
+		}
 	});
 });
 

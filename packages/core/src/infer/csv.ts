@@ -205,8 +205,15 @@ export const isDelimitedName = (name: string) => /\.(csv|tsv)$/i.test(name);
 /** Where each data row sits in the text, header left out; a quoted line break stays in its row. */
 export const rowRanges = (text: string) => delimitedLayout(text).rows;
 
-/** Where each row sits in the text, and what the header calls its fields, as parseDelimited does. */
-export function delimitedLayout(text: string): {
+/**
+ * Where each row sits in the text, and what the header calls its fields, as parseDelimited does.
+ * `until`: read only as far as needed, through the row that reaches `offset` or the first `rows`
+ * data rows; a cursor near the start of a 90 MB file needs its first rows, not all of them.
+ */
+export function delimitedLayout(
+	text: string,
+	until: { offset?: number; rows?: number } = {}
+): {
 	rows: { start: number; end: number }[];
 	names: string[];
 	delimiter: string;
@@ -217,12 +224,21 @@ export function delimitedLayout(text: string): {
 	let delimiter = ',';
 	Papa.parse<string[]>(withoutBom(text), {
 		skipEmptyLines: 'greedy',
-		step: (r) => {
+		step: (r, parser) => {
 			if (!ends.length) {
 				head = r.data;
 				delimiter = r.meta.delimiter;
 			}
-			ends.push(r.meta.cursor + bom);
+			const end = r.meta.cursor + bom;
+			ends.push(end);
+			// Past its line break by at most two characters: the row reaches `offset`. A data row
+			// at least, which an offset in the header names.
+			if (
+				ends.length > 1
+				&& ((until.offset !== undefined && end >= until.offset + 2)
+					|| (until.rows !== undefined && ends.length > until.rows))
+			)
+				parser.abort();
 		}
 	});
 	// The cursor stops past the line break that ends a row: its row goes up to the break.

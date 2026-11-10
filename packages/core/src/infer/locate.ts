@@ -1,6 +1,6 @@
 import { getLocation, parseTree, type Node as JsonNode } from 'jsonc-parser';
 import { isMap, isScalar, isSeq, parseAllDocuments, type Node } from 'yaml';
-import { delimitedLayout, fieldRanges, rowRanges } from './csv';
+import { delimitedLayout, fieldRanges } from './csv';
 import { parseLog } from './logs';
 import type { Path } from './hints';
 
@@ -28,9 +28,8 @@ function yamlDocs(text: string) {
 	return lastYaml.docs;
 }
 
-/** A CSV's or a log's rows, by where they sit in the text. */
-const rowsOf = (text: string, format: 'csv' | 'log') =>
-	format === 'csv' ? rowRanges(text) : (parseLog(text)?.ranges ?? []);
+/** A log's rows, by where they sit in the text. */
+const logRows = (text: string) => parseLog(text)?.ranges ?? [];
 
 export function locate(
 	text: string,
@@ -40,14 +39,17 @@ export function locate(
 	// A markdown document's values aren't addressed by path in its text.
 	if (format === 'markdown') return undefined;
 	if (format === 'csv') return locateDelimited(text, path);
-	if (format === 'log') return rowsOf(text, format)[Number(path[0])];
+	if (format === 'log') return logRows(text)[Number(path[0])];
 	return format === 'yaml' ? locateYaml(text, path) : locateJson(text, path);
 }
 
 /** A CSV's row, or the field of it the path names; a column the header doesn't have (computed), the row. */
 function locateDelimited(text: string, path: Path): TextRange | undefined {
-	const { rows, names, delimiter } = delimitedLayout(text);
-	const row = rows[Number(path[0])];
+	const index = Number(path[0]);
+	const { rows, names, delimiter } = delimitedLayout(text, {
+		rows: index + 1
+	});
+	const row = rows[index];
 	const column = path.length > 1 ? names.indexOf(String(path[1])) : -1;
 	if (!row || column < 0) return row;
 	return fieldRanges(text, row, delimiter)[column] ?? row;
@@ -61,7 +63,9 @@ export function pathAt(
 ): Path {
 	if (format === 'markdown') return [];
 	if (format === 'csv' || format === 'log') {
-		const row = rowsOf(text, format).findIndex((r) => offset <= r.end);
+		const rows =
+			format === 'csv' ? delimitedLayout(text, { offset }).rows : logRows(text);
+		const row = rows.findIndex((r) => offset <= r.end);
 		return row < 0 ? [] : [row];
 	}
 	return format === 'yaml'

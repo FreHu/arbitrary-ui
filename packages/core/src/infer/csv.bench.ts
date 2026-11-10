@@ -51,7 +51,7 @@ for (const n of [10_000, 100_000]) {
 				bench('parseResponse (JSON tried first, then CSV)', () => {
 					parseResponse(csv);
 				}),
-				bench('rowRanges (Alt+click on a row)', () => {
+				bench('rowRanges (a cursor at the end of the file)', () => {
 					rowRanges(csv);
 				})
 			);
