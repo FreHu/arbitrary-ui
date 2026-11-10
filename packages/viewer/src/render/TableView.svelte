@@ -1,23 +1,13 @@
 <script lang="ts">
 	import { tick, untrack, type Snippet } from 'svelte';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
-	import {
-		addConvertedColumns,
-		baseCurrency,
-		detectRateField,
-		type Conversion
-	} from '@arbitrary-ui/core/infer/convert';
+	import { baseCurrency } from '@arbitrary-ui/core/infer/convert';
 	import { stringify } from '@arbitrary-ui/core/infer/json';
 	import {
-		addProjectedColumns,
-		isDurationPath,
-		listLabel,
 		listProjection,
-		projectionRoot,
-		timeLabel,
 		timeProjection
 	} from '@arbitrary-ui/core/infer/project';
-	import { asLabel, keyLabel, type Label } from '@arbitrary-ui/core/infer/keys';
+
 	import {
 		encodedKind,
 		isPrimitive,
@@ -43,13 +33,7 @@
 		aggregate,
 		commonFields,
 		GROUP_COUNT,
-		MEASURE_KINDS,
 		aggregatesFor,
-		columnKind,
-		type ColumnKind,
-		numericRange,
-		type Aggregate,
-		rangePosition,
 		sortRows,
 		columnText,
 		toCsv,
@@ -69,20 +53,18 @@
 		matchingKeys,
 		pathPattern,
 		type ChartKind,
-		type ColorScale,
 		type Hint,
 		type Path,
 		pageSizeOf
 	} from '@arbitrary-ui/core/infer/hints';
-	import { isEmpty, type Extent } from '@arbitrary-ui/core/infer/guards';
+	import { isEmpty } from '@arbitrary-ui/core/infer/guards';
 	import {
 		currencyOf,
 		formatValue,
 		moneyOf,
 		keyTooltip,
 		nestedJson,
-		opensBelow,
-		type DateFormat
+		opensBelow
 	} from '@arbitrary-ui/core/infer/values';
 	import { type DateBucket } from '@arbitrary-ui/core/infer/buckets';
 	import {
@@ -110,24 +92,13 @@
 		WINDOW_FROM
 	} from './column-window';
 	import { WindowedColumns } from './column-window.svelte';
-	import { scaleFill, scaleLayer } from './scale';
+
 	import { TableSearch } from './table-search.svelte';
 	import { RowSelection } from './selection.svelte';
 	import { ColumnFilters } from './filters.svelte';
 	import { flaggedCount, pivotDiffs, signedChange } from './comparison';
 	import TotalsRow from './TotalsRow.svelte';
-	import {
-		addablePaths,
-		columnHint,
-		hintedOrder,
-		mixedChipColumns,
-		pinnedToEdges,
-		rareColumns,
-		withConversions,
-		withProjections as orderWithProjections,
-		type HintContext,
-		type PinSide
-	} from './table-columns';
+
 	import {
 		addColumnItems,
 		everyValueUnique,
@@ -158,7 +129,6 @@
 	import IconX from '~icons/lucide/x';
 	import { maximize } from './maximize';
 	import {
-		aggregateLabel,
 		ARIA_SORT,
 		BUTTON,
 		cellLayout,
@@ -176,7 +146,6 @@
 		hintAt,
 		inTable,
 		invalidTitle,
-		missingColumnsTitle,
 		layoutKey,
 		markInTable,
 		pathAttr,
@@ -186,6 +155,7 @@
 	import Primitive from './Primitive.svelte';
 	import TableCharts from './TableCharts.svelte';
 	import { TableChartState } from './table-charts.svelte';
+	import { ColumnModel } from './column-model.svelte';
 	import Sparkline from './Sparkline.svelte';
 
 	import Value from './Value.svelte';
@@ -255,291 +225,61 @@
 	const nested = untrack(() => nestedProp) ?? inTable();
 	markInTable();
 
-	/** Per-column hint, resolved for "any row" so index-specific rules don't hit whole columns. */
-	function resolveColumnHint(c: ColumnKey): Hint | undefined {
-		const resolved =
-			c === KEY_COLUMN || c === VALUE_COLUMN
-				? undefined
-				: hintAt(s, [...path, EACH, c]);
-		const extra = columnOverrides?.[c];
-		return extra ? { ...resolved, ...extra } : resolved;
-	}
-	/** This table's place in the document; tables in every row of a list share one layout. */
-	const layout = layoutKey(
-		untrack(() => path),
-		untrack(() => groupable) ? '' : 'grouped'
-	);
-	const saved = untrack(() => s.layouts.get(layout));
-	/**
-	 * Projected columns pull a nested field up into the table, e.g. `customer.name`. They come
-	 * from dotted paths in a `columns` hint or from the right-click menu.
-	 */
-	let userProjections = $state<string[]>(saved?.projections ?? []);
-	const projections = $derived(
-		[
-			...new Set([
-				...(hint?.columns ?? []),
-				...(hint?.add ?? []),
-				...userProjections
-			])
-		]
-			.map(columnKey)
-			.filter((p) => !baseColumns.includes(p) && projectionRoot(p, baseColumns))
-	);
-	/** Pulled up by the hints rather than the menu. */
-	const hintedProjections: string[] = $derived([
-		...(hint?.columns ?? []),
-		...(hint?.add ?? [])
-	]);
-	const projected = $derived(addProjectedColumns(inputRows, projections));
-	const withProjections = $derived(
-		orderWithProjections(baseColumns, projections)
-	);
-	/** The object a projected cell came from, so its siblings (e.g. `currency`) apply. */
-	const parentOf = (row: Row, c: ColumnKey) =>
-		projected.parents.get(row.key)?.get(c) ?? row.cells;
-	/** A joined list's items, each formatted like its field; undefined for other cells. */
-	function listShown(row: Row, c: ColumnKey): string | undefined {
-		const values = projected.items.get(row.key)?.get(c);
-		const list = values && listProjection(c);
-		if (!list) return undefined;
-		const field = list.field.at(-1);
-		const parent = parentOf(row, c);
-		return values
-			.map((v) => formatValue(field, v, parent, s.format).text)
-			.join(', ');
-	}
-
-	const baseHints = $derived(
-		new Map<string, Hint | undefined>(
-			withProjections.map((c) => {
-				const hint = resolveColumnHint(c);
-				// Time between dates comes out in milliseconds: shown as a duration, "1.5 d".
-				return [
-					c,
-					isDurationPath(c) ? { format: 'duration' as const, ...hint } : hint
-				];
-			})
+	const cm = new ColumnModel({
+		rows: () => inputRows,
+		columns: () => baseColumns,
+		hint: () => hint,
+		path: () => path,
+		overrides: () => columnOverrides,
+		pivot: () => pivot,
+		labels: () => labels,
+		settings: s,
+		layout: layoutKey(
+			untrack(() => path),
+			untrack(() => groupable) ? '' : 'grouped'
 		)
-	);
-
-	/** Menu choices of date style per column, layered over the hints. */
-	const userDateFormats = new SvelteMap<string, DateFormat>();
-	/** A column whose first values format as dates. */
-	function isDateColumn(c: ColumnKey): boolean {
-		let seen = 0;
-		for (const r of rows) {
-			const v = r.cells[c];
-			if (isEmpty(v)) continue;
-			if (
-				formatValue(c, v, r.cells, s.format, baseHints.get(c)).kind !== 'date'
-			)
-				return false;
-			if (++seen >= 5) break;
-		}
-		return seen > 0;
-	}
-
-	/** Menu choices; `null` turns off a conversion that came from a hint. */
-	const userConversions = new SvelteMap<string, Conversion | null>();
-	const conversionOf = (c: ColumnKey) =>
-		userConversions.has(c)
-			? (userConversions.get(c) ?? undefined)
-			: baseHints.get(c)?.convert;
-	const conversions = $derived(
-		new Map(
-			withProjections.flatMap((c) => {
-				const conv = conversionOf(c);
-				return conv ? [[c, conv] as [string, Conversion]] : [];
-			})
-		)
-	);
-	/** Each conversion adds a column beside its source, e.g. `amount_EUR`; the source is left as is. */
-	const converted = $derived(addConvertedColumns(projected.rows, conversions));
-	const rows = $derived(converted.rows);
-	const convertedFrom = $derived(
-		new Map([...converted.columns].map(([src, key]) => [key, src]))
-	);
-	const allColumns = $derived(
-		withConversions(withProjections, converted.columns)
-	);
-	const mixedChips = $derived(
-		mixedChipColumns(
-			inputRows.slice(0, 200),
-			withProjections,
-			(c) => baseHints.get(c),
-			s.format
-		)
-	);
-	const columnHints = $derived.by(() => {
-		const o: HintContext = {
-			pivot,
-			format: s.format,
-			base: (c) => baseHints.get(c),
-			resolve: resolveColumnHint,
-			mixedChips,
-			dateStyle: (c) => userDateFormats.get(c),
-			convertedFrom,
-			conversions
-		};
-		return new Map(allColumns.map((c) => [c as string, columnHint(c, o)]));
 	});
-	/** GraphQL's `__typename` with one value in every row says nothing a column should repeat. */
-	const sameTypename = $derived.by(() => {
-		const first = inputRows[0]?.cells.__typename;
-		return inputRows.every((r) => r.cells.__typename === first);
-	});
-	/** The table's columns, in hint order, hidden ones too (see isHidden): the column menu lists them all. */
-	const available = $derived.by(() => {
-		const ordered = hintedOrder(
-			allColumns,
-			hint?.columns,
-			converted.columns,
-			hint?.order
-		);
-		return ordered.filter(
-			(c) =>
-				// A .NET `$id` only exists for `$ref`s to find; links name their target instead.
-				!(c === '$id' && s.ids.size) && !(c === '__typename' && sameTypename)
-		);
-	});
-	/** Hidden (`true`) or shown from the menu: over the hints, and the rare-column rule. */
-	const userHidden = new SvelteMap<string, boolean>(saved?.hidden);
-	/**
-	 * The data's own columns that few rows fill, hidden to start with (rareColumns); added ones
-	 * (conversions, projections) aren't in the rows yet.
-	 */
-	const rare = untrack(() => new Set(rareColumns(inputRows, baseColumns)));
-	/** Hidden: by the menu, else by the hints, else as a rare column. Listed in the menu either way. */
-	const isHidden = (c: ColumnKey) =>
-		userHidden.get(c) ?? columnHints.get(c)?.hidden ?? rare.has(c);
-	/** Pins from the menu; a hint's `pinned` otherwise, and a comparison's key column. */
-	const userPins = new SvelteMap<string, PinSide | false>(saved?.pins);
-	/** Detail columns from the menu; a hint's `detail` otherwise. */
-	const userDetails = new SvelteMap<string, boolean>(saved?.details);
-	/** Widths in px a column's edge was dragged to; `null`, fitted to its content by a double-click. */
-	const userWidths = new SvelteMap<string, number | null>(saved?.widths);
-	// Kept outside the table, so it survives the table being closed and opened again.
-	$effect(() => {
-		s.layouts.set(layout, {
-			projections: userProjections,
-			hidden: [...userHidden],
-			pins: [...userPins],
-			details: [...userDetails],
-			widths: [...userWidths]
-		});
-	});
-	/** Shown in full on a line under each row instead of in a column of its own. */
-	const isDetail = (c: ColumnKey) =>
-		userDetails.get(c) ?? columnHints.get(c)?.detail ?? false;
-	const pinSide = (c: ColumnKey): PinSide | undefined => {
-		if (isDetail(c)) return undefined;
-		const p =
-			userPins.get(c)
-			?? columnHints.get(c)?.pinned
-			?? (!!pivot && c === KEY_COLUMN);
-		return p === true ? 'left' : p || undefined;
-	};
-	/**
-	 * Every column, detail ones last: search, sorting and filters see them all, while the header
-	 * and the cells stop before the details (see `details`), so indexes into this stay aligned.
-	 */
-	const columns = $derived.by(() => {
-		const ordered = pinnedToEdges(
-			available.filter((c) => !isHidden(c)),
-			pinSide
-		);
-		return [
-			...ordered.filter((c) => !isDetail(c)),
-			...ordered.filter(isDetail)
-		];
-	});
-	const details = $derived(columns.filter(isDetail));
-	const pinnedCount = $derived(
-		columns.filter((c) => pinSide(c) === 'left').length
-	);
-	const pinnedRightCount = $derived(
-		columns.filter((c) => pinSide(c) === 'right').length
-	);
-	const hiddenCount = $derived(available.length - columns.length);
-
-	const aggLabel = (fn: Aggregate, c: ColumnKey) =>
-		aggregateLabel(fn, kindOf(c) === 'date');
-	/** Menu choices; `null` turns off an aggregate that came from a hint. */
-	const userAggregates = new SvelteMap<string, Aggregate | null>();
-	/** Colour scales from the menu; `null` turns off one a hint set. */
-	const userScales = new SvelteMap<string, ColorScale | null>();
-	const scaleOf = (c: ColumnKey): ColorScale | undefined =>
-		userScales.has(c)
-			? (userScales.get(c) ?? undefined)
-			: columnHints.get(c)?.scale;
-	/** A cell's colour by value (see scale.ts), for the cells of a column with a scale. */
-	function cellScale(
-		c: ColumnKey,
-		v: unknown,
-		t: number | undefined,
-		range: Extent | undefined
-	): string | undefined {
-		const scale = scaleOf(c);
-		if (!scale || t === undefined || !range) return undefined;
-		const n = typeof v === 'bigint' ? Number(v) : (v as number);
-		return scaleLayer(scaleFill(scale, n, t, range));
-	}
-	const aggregateOf = (c: ColumnKey) => {
-		if (userAggregates.has(c)) return userAggregates.get(c);
-		// The hint's total moved to the converted column; summing mixed currencies is noise.
-		if (converted.columns.has(c)) return undefined;
-		// In a pivot, how many keys each column fills is the first question.
-		if (pivot === 'missing' && isComparedColumn(c))
-			return columnHints.get(c)?.aggregate ?? 'count';
-		return columnHints.get(c)?.aggregate;
-	};
-	const rateField = $derived(detectRateField(inputRows));
-
-	function ownLabel(c: ColumnKey) {
-		if (c === KEY_COLUMN) return t('table.key');
-		if (c === VALUE_COLUMN) return t('table.value');
-		if (c === NOTE_COLUMN) return t('table.note');
-	}
-	/** A column's heading: given by the caller, ours, a derived column's, or its hint's or key's. */
-	function labelOf(c: ColumnKey): Label {
-		const given = labels?.[c] ?? ownLabel(c) ?? derivedLabel(c);
-		return given === undefined
-			? keyLabel(c, s.format, columnHints.get(c)?.label)
-			: asLabel(given);
-	}
-
-	/** A field's heading as its own column would show it. */
-	const fieldLabel = (k: string) =>
-		keyLabel(k, s.format, baseHints.get(k)?.label);
-
-	/** A projection's name in its source column's menu, where that column goes without saying. */
-	function menuLabel(p: ColumnKey, column: ColumnKey): string {
-		const list = listProjection(p);
-		if (list) {
-			if (list.of === 'count') return t('table.countOfItems');
-			const field = list.field.map(fieldLabel).join(' · ');
-			if (list.of === 'sum') return t('table.sumOf', { column: field });
-			if (list.of === 'span') return t('table.fieldSpan', { field });
-			return field;
-		}
-		const time = timeProjection(p);
-		if (time)
-			return time.of === 'since'
-				? t('table.timeSincePrevious')
-				: t('table.timeUntil', { field: fieldLabel(time.to) });
-		return keyLabel(p.slice(column.length + 1), s.format);
-	}
-
-	/** A list or time projection's own heading, unless a hint names it or names are shown raw. */
-	function derivedLabel(c: ColumnKey): string | undefined {
-		if (columnHints.get(c)?.label || s.format.keys === 'names')
-			return undefined;
-		const list = listProjection(c);
-		if (list) return listLabel(list, fieldLabel);
-		const time = timeProjection(c);
-		if (time) return timeLabel(time, fieldLabel);
-	}
+	const rows = $derived(cm.rows);
+	const columns = $derived(cm.columns);
+	const available = $derived(cm.available);
+	const details = $derived(cm.details);
+	const pinnedCount = $derived(cm.pinnedCount);
+	const pinnedRightCount = $derived(cm.pinnedRightCount);
+	const hiddenCount = $derived(cm.hiddenCount);
+	const columnHints = $derived(cm.columnHints);
+	const convertedFrom = $derived(cm.convertedFrom);
+	const conversions = $derived(cm.conversions);
+	const rateField = $derived(cm.rateField);
+	const headers = $derived(cm.headers);
+	const numeric = $derived(cm.numeric);
+	const ranges = $derived(cm.ranges);
+	const colourRanges = $derived(cm.colourRanges);
+	const missingColumns = $derived(cm.missingColumns);
+	const projections = $derived(cm.projections);
+	const {
+		userDateFormats,
+		userConversions,
+		userHidden,
+		userPins,
+		userDetails,
+		userWidths,
+		userAggregates,
+		userScales,
+		listShown,
+		parentOf,
+		isDateColumn,
+		conversionOf,
+		isHidden,
+		isDetail,
+		pinSide,
+		aggLabel,
+		scaleOf,
+		cellScale,
+		aggregateOf,
+		labelOf,
+		kindOf,
+		colourPosition
+	} = cm;
 
 	/**
 	 * Grouping and chart as the hint sets them, until the user picks; a changed hint (edited, or
@@ -688,7 +428,7 @@
 				{ separator: true },
 				...columnList()
 			);
-		if (column) items.push(...addColumnItems(addableFields(column)));
+		if (column) items.push(...addColumnItems(cm.addableFields(column)));
 		return items;
 	}
 
@@ -727,9 +467,8 @@
 				histogram: isNumber ? charts.histogramMenu(column) : undefined,
 				graph: charts.graphMenu(column),
 				scatter: isNumber ? charts.scatterMenu(column) : undefined,
-				remove: userProjections.includes(column)
-					? () =>
-							(userProjections = userProjections.filter((p) => p !== column))
+				remove: cm.userProjections.includes(column)
+					? () => cm.removeProjection(column)
 					: undefined
 			}),
 			sortItem({
@@ -779,29 +518,6 @@
 			})
 		);
 		return items;
-	}
-
-	/** The fields `column` can lend the table, ticked while shown as columns. */
-	function addableFields(column: ColumnKey) {
-		const paths = addablePaths(inputRows, baseColumns, column, isDateColumn);
-		return paths.map((p) => {
-			const shown = projections.includes(p) && !isHidden(p);
-			return {
-				label: menuLabel(p, column),
-				shown,
-				toggle: () => {
-					if (shown) {
-						if (userProjections.includes(p))
-							userProjections = userProjections.filter((x) => x !== p);
-						else userHidden.set(p, true);
-					} else {
-						userHidden.set(p, false);
-						if (!projections.includes(p))
-							userProjections = [...userProjections, p];
-					}
-				}
-			};
-		});
 	}
 
 	function setSort(column: ColumnKey | undefined, dir: SortDir = 'asc') {
@@ -1059,8 +775,8 @@
 			...edit(
 				path,
 				'add',
-				userProjections.some((p) => !hintedProjections.includes(p))
-					? [...new Set([...(hint?.add ?? []), ...userProjections])]
+				cm.userProjections.some((p) => !cm.hintedProjections.includes(p))
+					? [...new Set([...(hint?.add ?? []), ...cm.userProjections])]
 					: undefined,
 				hint?.add
 			),
@@ -1120,7 +836,7 @@
 				...edit(
 					[...path, EACH, c],
 					'hidden',
-					userHidden.get(c) === rare.has(c) ? null : userHidden.get(c),
+					userHidden.get(c) === cm.isRare(c) ? null : userHidden.get(c),
 					columnHints.get(c)?.hidden
 				)
 			])
@@ -1280,76 +996,6 @@
 		searchOpen = false;
 		page = 0;
 	}
-
-	const headers = $derived(columns.map(labelOf));
-	/** Per column, what its totals can be (see aggregatesFor), from its first filled value. */
-	const kinds = $derived(
-		new Map(
-			available.map((c) => {
-				const r = rows.slice(0, 200).find((r) => !isEmpty(r.cells[c]));
-				const f =
-					r
-					&& formatValue(c, r.cells[c], r.cells, s.format, columnHints.get(c));
-				return [c, columnKind(f?.kind)];
-			})
-		)
-	);
-	const kindOf = (c: ColumnKey): ColumnKind => kinds.get(c) ?? 'other';
-
-	const numeric = $derived(
-		columns.map((c) => {
-			const f = columnHints.get(c)?.format;
-			if (f) return MEASURE_KINDS.has(f);
-			let nums = 0;
-			let filled = 0;
-			let money = 0;
-			let first: Row | undefined;
-			for (const r of rows.slice(0, 200)) {
-				const v = r.cells[c];
-				if (v === null || v === undefined) continue;
-				filled++;
-				if (moneyOf(v)) money++;
-				else if (typeof v === 'number' || typeof v === 'bigint') {
-					nums++;
-					first ??= r;
-				}
-			}
-			// Money objects (`{ amount, currencyCode }`) line up like amounts.
-			if (filled && money / filled > 0.8) return true;
-			if (!first || nums / filled <= 0.8) return false;
-			// Epoch timestamps are numbers but read as dates, left-aligned like other dates.
-			return (
-				formatValue(
-					c,
-					first.cells[c],
-					first.cells,
-					s.format,
-					columnHints.get(c)
-				).kind !== 'date'
-			);
-		})
-	);
-
-	/** Per numeric column, over all rows so a cell's colour doesn't shift between pages. */
-	const ranges = $derived(
-		columns.map((c, i) => (numeric[i] ? numericRange(rows, c) : undefined))
-	);
-	/** The schema's required columns that no row holds: no cell can carry their flag. */
-	const missingColumns = $derived(
-		pivot ? undefined : missingColumnsTitle(s, path, columns.map(String))
-	);
-	/** What a column's colour runs over: its `range` hint (a schema's minimum and maximum), else its values. */
-	const colourRanges = $derived(
-		columns.map((c, i) => {
-			const r = columnHints.get(c)?.range;
-			return r && ranges[i] ? { min: r[0], max: r[1] } : ranges[i];
-		})
-	);
-	/** A value's place in its column's colour range, held to it: data past a schema's bounds stays at an end. */
-	const colourPosition = (v: unknown, i: number) => {
-		const p = rangePosition(v, colourRanges[i]);
-		return p === undefined ? undefined : Math.min(1, Math.max(0, p));
-	};
 
 	function toggleSort(column: ColumnKey) {
 		if (activeSort?.column !== column) setSort(column);

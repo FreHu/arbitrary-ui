@@ -1,0 +1,526 @@
+/* eslint-disable svelte/prefer-svelte-reactivity -- the Maps and Sets here are derived values, built whole and never changed in place */
+import { untrack } from 'svelte';
+import { SvelteMap } from 'svelte/reactivity';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import {
+	addConvertedColumns,
+	detectRateField,
+	type Conversion
+} from '@arbitrary-ui/core/infer/convert';
+import { isEmpty, type Extent } from '@arbitrary-ui/core/infer/guards';
+import {
+	EACH,
+	type ColorScale,
+	type Hint,
+	type Path
+} from '@arbitrary-ui/core/infer/hints';
+import { asLabel, keyLabel, type Label } from '@arbitrary-ui/core/infer/keys';
+import {
+	addProjectedColumns,
+	isDurationPath,
+	listLabel,
+	listProjection,
+	projectionRoot,
+	timeLabel,
+	timeProjection
+} from '@arbitrary-ui/core/infer/project';
+import {
+	columnKey,
+	isComparedColumn,
+	KEY_COLUMN,
+	NOTE_COLUMN,
+	VALUE_COLUMN,
+	type ColumnKey,
+	type PivotKind,
+	type Row
+} from '@arbitrary-ui/core/infer/shape';
+import {
+	columnKind,
+	MEASURE_KINDS,
+	numericRange,
+	rangePosition,
+	type Aggregate,
+	type ColumnKind
+} from '@arbitrary-ui/core/infer/table';
+import {
+	formatValue,
+	moneyOf,
+	type DateFormat
+} from '@arbitrary-ui/core/infer/values';
+import { hintAt, missingColumnsTitle, type RenderSettings } from './context';
+import { scaleFill, scaleLayer } from './scale';
+import {
+	addablePaths,
+	columnHint,
+	hintedOrder,
+	mixedChipColumns,
+	pinnedToEdges,
+	rareColumns,
+	withConversions,
+	withProjections as orderWithProjections,
+	type HintContext,
+	type PinSide
+} from './table-columns';
+import { aggregateLabel } from './table-view';
+
+/** What a table hands its columns: its data and hints, and where it sits in the document. */
+export interface ColumnModelHost {
+	/** The rows as given, before projections and conversions. */
+	rows: () => Row[];
+	/** The data's own columns. */
+	columns: () => ColumnKey[];
+	hint: () => Hint | undefined;
+	path: () => Path;
+	/** Hints layered over the resolved ones, e.g. a grouped view's already-converted sums. */
+	overrides: () => Record<string, Hint> | undefined;
+	pivot: () => PivotKind | false;
+	/** Header names for synthetic columns, e.g. a grouped view's counts. */
+	labels: () => Record<string, string> | undefined;
+	settings: RenderSettings;
+	/** This table's place in the document (see layoutKey): what the reader changed is kept under it. */
+	layout: string;
+}
+
+/**
+ * A table's columns: the data's, fields pulled up, money converted; which show, in what order,
+ * pinned or as details; their hints, labels, kinds and ranges; and what the reader changed of
+ * them from the menu, over the hints. Works on all the rows, never on what a search or filter
+ * leaves, so a column doesn't change as the reader narrows the rows.
+ */
+export class ColumnModel {
+	#host: ColumnModelHost;
+
+	/**
+	 * Projected columns pull a nested field up into the table, e.g. `customer.name`. They come
+	 * from dotted paths in a `columns` hint or from the right-click menu.
+	 */
+	userProjections = $state<string[]>([]);
+	/** Menu choices of date style per column, layered over the hints. */
+	readonly userDateFormats = new SvelteMap<string, DateFormat>();
+	/** Menu choices; `null` turns off a conversion that came from a hint. */
+	readonly userConversions = new SvelteMap<string, Conversion | null>();
+	/** Hidden (`true`) or shown from the menu: over the hints, and the rare-column rule. */
+	readonly userHidden: SvelteMap<string, boolean>;
+	/** Pins from the menu; a hint's `pinned` otherwise, and a comparison's key column. */
+	readonly userPins: SvelteMap<string, PinSide | false>;
+	/** Detail columns from the menu; a hint's `detail` otherwise. */
+	readonly userDetails: SvelteMap<string, boolean>;
+	/** Widths in px a column's edge was dragged to; `null`, fitted to its content by a double-click. */
+	readonly userWidths: SvelteMap<string, number | null>;
+	/** Menu choices; `null` turns off an aggregate that came from a hint. */
+	readonly userAggregates = new SvelteMap<string, Aggregate | null>();
+	/** Colour scales from the menu; `null` turns off one a hint set. */
+	readonly userScales = new SvelteMap<string, ColorScale | null>();
+	/**
+	 * The data's own columns that few rows fill, hidden to start with (rareColumns); added ones
+	 * (conversions, projections) aren't in the rows yet.
+	 */
+	readonly #rare: Set<ColumnKey>;
+
+	constructor(host: ColumnModelHost) {
+		this.#host = host;
+		const saved = untrack(() => host.settings.layouts.get(host.layout));
+		this.userProjections = saved?.projections ?? [];
+		this.userHidden = new SvelteMap(saved?.hidden);
+		this.userPins = new SvelteMap(saved?.pins);
+		this.userDetails = new SvelteMap(saved?.details);
+		this.userWidths = new SvelteMap(saved?.widths);
+		this.#rare = untrack(
+			() => new Set(rareColumns(host.rows(), host.columns()))
+		);
+		// Kept outside the table, so it survives the table being closed and opened again.
+		$effect(() => {
+			host.settings.layouts.set(host.layout, {
+				projections: this.userProjections,
+				hidden: [...this.userHidden],
+				pins: [...this.userPins],
+				details: [...this.userDetails],
+				widths: [...this.userWidths]
+			});
+		});
+	}
+
+	/** Per-column hint, resolved for "any row" so index-specific rules don't hit whole columns. */
+	resolveColumnHint = (c: ColumnKey): Hint | undefined => {
+		const resolved =
+			c === KEY_COLUMN || c === VALUE_COLUMN
+				? undefined
+				: hintAt(this.#host.settings, [...this.#host.path(), EACH, c]);
+		const extra = this.#host.overrides()?.[c];
+		return extra ? { ...resolved, ...extra } : resolved;
+	};
+
+	readonly projections = $derived.by(() => {
+		const hint = this.#host.hint();
+		const base = this.#host.columns();
+		return [
+			...new Set([
+				...(hint?.columns ?? []),
+				...(hint?.add ?? []),
+				...this.userProjections
+			])
+		]
+			.map(columnKey)
+			.filter((p) => !base.includes(p) && projectionRoot(p, base));
+	});
+	/** Pulled up by the hints rather than the menu. */
+	readonly hintedProjections: string[] = $derived.by(() => {
+		const hint = this.#host.hint();
+		return [...(hint?.columns ?? []), ...(hint?.add ?? [])];
+	});
+	readonly projected = $derived.by(() =>
+		addProjectedColumns(this.#host.rows(), this.projections)
+	);
+	readonly withProjections = $derived.by(() =>
+		orderWithProjections(this.#host.columns(), this.projections)
+	);
+
+	/** The object a projected cell came from, so its siblings (e.g. `currency`) apply. */
+	parentOf = (row: Row, c: ColumnKey) =>
+		this.projected.parents.get(row.key)?.get(c) ?? row.cells;
+
+	/** A joined list's items, each formatted like its field; undefined for other cells. */
+	listShown = (row: Row, c: ColumnKey): string | undefined => {
+		const values = this.projected.items.get(row.key)?.get(c);
+		const list = values && listProjection(c);
+		if (!list) return undefined;
+		const field = list.field.at(-1);
+		const parent = this.parentOf(row, c);
+		const format = this.#host.settings.format;
+		return values
+			.map((v) => formatValue(field, v, parent, format).text)
+			.join(', ');
+	};
+
+	readonly baseHints = $derived(
+		new Map<string, Hint | undefined>(
+			this.withProjections.map((c) => {
+				const hint = this.resolveColumnHint(c);
+				// Time between dates comes out in milliseconds: shown as a duration, "1.5 d".
+				return [
+					c,
+					isDurationPath(c) ? { format: 'duration' as const, ...hint } : hint
+				];
+			})
+		)
+	);
+
+	/** A column whose first values format as dates. */
+	isDateColumn = (c: ColumnKey): boolean => {
+		let seen = 0;
+		const format = this.#host.settings.format;
+		for (const r of this.rows) {
+			const v = r.cells[c];
+			if (isEmpty(v)) continue;
+			if (
+				formatValue(c, v, r.cells, format, this.baseHints.get(c)).kind
+				!== 'date'
+			)
+				return false;
+			if (++seen >= 5) break;
+		}
+		return seen > 0;
+	};
+
+	conversionOf = (c: ColumnKey) =>
+		this.userConversions.has(c)
+			? (this.userConversions.get(c) ?? undefined)
+			: this.baseHints.get(c)?.convert;
+	readonly conversions = $derived(
+		new Map(
+			this.withProjections.flatMap((c) => {
+				const conv = this.conversionOf(c);
+				return conv ? [[c, conv] as [string, Conversion]] : [];
+			})
+		)
+	);
+	/** Each conversion adds a column beside its source, e.g. `amount_EUR`; the source is left as is. */
+	readonly converted = $derived(
+		addConvertedColumns(this.projected.rows, this.conversions)
+	);
+	/** Every row, with its pulled-up fields and converted amounts. */
+	readonly rows = $derived(this.converted.rows);
+	readonly convertedFrom = $derived(
+		new Map([...this.converted.columns].map(([src, key]) => [key, src]))
+	);
+	readonly allColumns = $derived(
+		withConversions(this.withProjections, this.converted.columns)
+	);
+	readonly mixedChips = $derived.by(() =>
+		mixedChipColumns(
+			this.#host.rows().slice(0, 200),
+			this.withProjections,
+			(c) => this.baseHints.get(c),
+			this.#host.settings.format
+		)
+	);
+	readonly columnHints = $derived.by(() => {
+		const o: HintContext = {
+			pivot: this.#host.pivot(),
+			format: this.#host.settings.format,
+			base: (c) => this.baseHints.get(c),
+			resolve: this.resolveColumnHint,
+			mixedChips: this.mixedChips,
+			dateStyle: (c) => this.userDateFormats.get(c),
+			convertedFrom: this.convertedFrom,
+			conversions: this.conversions
+		};
+		return new Map(this.allColumns.map((c) => [c as string, columnHint(c, o)]));
+	});
+	/** GraphQL's `__typename` with one value in every row says nothing a column should repeat. */
+	readonly #sameTypename = $derived.by(() => {
+		const rows = this.#host.rows();
+		const first = rows[0]?.cells.__typename;
+		return rows.every((r) => r.cells.__typename === first);
+	});
+	/** The table's columns, in hint order, hidden ones too (see isHidden): the column menu lists them all. */
+	readonly available = $derived.by(() => {
+		const hint = this.#host.hint();
+		const ordered = hintedOrder(
+			this.allColumns,
+			hint?.columns,
+			this.converted.columns,
+			hint?.order
+		);
+		return ordered.filter(
+			(c) =>
+				// A .NET `$id` only exists for `$ref`s to find; links name their target instead.
+				!(c === '$id' && this.#host.settings.ids.size)
+				&& !(c === '__typename' && this.#sameTypename)
+		);
+	});
+
+	/** Few rows fill it, so it starts hidden (see rareColumns). */
+	isRare = (c: ColumnKey) => this.#rare.has(c);
+	/** Hidden: by the menu, else by the hints, else as a rare column. Listed in the menu either way. */
+	isHidden = (c: ColumnKey) =>
+		this.userHidden.get(c) ?? this.columnHints.get(c)?.hidden ?? this.isRare(c);
+	/** Shown in full on a line under each row instead of in a column of its own. */
+	isDetail = (c: ColumnKey) =>
+		this.userDetails.get(c) ?? this.columnHints.get(c)?.detail ?? false;
+	pinSide = (c: ColumnKey): PinSide | undefined => {
+		if (this.isDetail(c)) return undefined;
+		const p =
+			this.userPins.get(c)
+			?? this.columnHints.get(c)?.pinned
+			?? (!!this.#host.pivot() && c === KEY_COLUMN);
+		return p === true ? 'left' : p || undefined;
+	};
+
+	/**
+	 * Every column, detail ones last: search, sorting and filters see them all, while the header
+	 * and the cells stop before the details (see `details`), so indexes into this stay aligned.
+	 */
+	readonly columns = $derived.by(() => {
+		const ordered = pinnedToEdges(
+			this.available.filter((c) => !this.isHidden(c)),
+			this.pinSide
+		);
+		return [
+			...ordered.filter((c) => !this.isDetail(c)),
+			...ordered.filter(this.isDetail)
+		];
+	});
+	readonly details = $derived(this.columns.filter(this.isDetail));
+	readonly pinnedCount = $derived(
+		this.columns.filter((c) => this.pinSide(c) === 'left').length
+	);
+	readonly pinnedRightCount = $derived(
+		this.columns.filter((c) => this.pinSide(c) === 'right').length
+	);
+	readonly hiddenCount = $derived(this.available.length - this.columns.length);
+
+	aggLabel = (fn: Aggregate, c: ColumnKey) =>
+		aggregateLabel(fn, this.kindOf(c) === 'date');
+	scaleOf = (c: ColumnKey): ColorScale | undefined =>
+		this.userScales.has(c)
+			? (this.userScales.get(c) ?? undefined)
+			: this.columnHints.get(c)?.scale;
+	/** A cell's colour by value (see scale.ts), for the cells of a column with a scale. */
+	cellScale = (
+		c: ColumnKey,
+		v: unknown,
+		at: number | undefined,
+		range: Extent | undefined
+	): string | undefined => {
+		const scale = this.scaleOf(c);
+		if (!scale || at === undefined || !range) return undefined;
+		const n = typeof v === 'bigint' ? Number(v) : (v as number);
+		return scaleLayer(scaleFill(scale, n, at, range));
+	};
+	aggregateOf = (c: ColumnKey) => {
+		if (this.userAggregates.has(c)) return this.userAggregates.get(c);
+		// The hint's total moved to the converted column; summing mixed currencies is noise.
+		if (this.converted.columns.has(c)) return undefined;
+		// In a pivot, how many keys each column fills is the first question.
+		if (this.#host.pivot() === 'missing' && isComparedColumn(c))
+			return this.columnHints.get(c)?.aggregate ?? 'count';
+		return this.columnHints.get(c)?.aggregate;
+	};
+	readonly rateField = $derived.by(() => detectRateField(this.#host.rows()));
+
+	#ownLabel(c: ColumnKey) {
+		if (c === KEY_COLUMN) return t('table.key');
+		if (c === VALUE_COLUMN) return t('table.value');
+		if (c === NOTE_COLUMN) return t('table.note');
+	}
+	/** A column's heading: given by the caller, ours, a derived column's, or its hint's or key's. */
+	labelOf = (c: ColumnKey): Label => {
+		const given =
+			this.#host.labels()?.[c] ?? this.#ownLabel(c) ?? this.#derivedLabel(c);
+		return given === undefined
+			? keyLabel(c, this.#host.settings.format, this.columnHints.get(c)?.label)
+			: asLabel(given);
+	};
+	/** A field's heading as its own column would show it. */
+	#fieldLabel = (k: string) =>
+		keyLabel(k, this.#host.settings.format, this.baseHints.get(k)?.label);
+
+	/** A projection's name in its source column's menu, where that column goes without saying. */
+	menuLabel(p: ColumnKey, column: ColumnKey): string {
+		const list = listProjection(p);
+		if (list) {
+			if (list.of === 'count') return t('table.countOfItems');
+			const field = list.field.map(this.#fieldLabel).join(' · ');
+			if (list.of === 'sum') return t('table.sumOf', { column: field });
+			if (list.of === 'span') return t('table.fieldSpan', { field });
+			return field;
+		}
+		const time = timeProjection(p);
+		if (time)
+			return time.of === 'since'
+				? t('table.timeSincePrevious')
+				: t('table.timeUntil', { field: this.#fieldLabel(time.to) });
+		return keyLabel(p.slice(column.length + 1), this.#host.settings.format);
+	}
+
+	/** A list or time projection's own heading, unless a hint names it or names are shown raw. */
+	#derivedLabel(c: ColumnKey): string | undefined {
+		if (
+			this.columnHints.get(c)?.label
+			|| this.#host.settings.format.keys === 'names'
+		)
+			return undefined;
+		const list = listProjection(c);
+		if (list) return listLabel(list, this.#fieldLabel);
+		const time = timeProjection(c);
+		if (time) return timeLabel(time, this.#fieldLabel);
+	}
+
+	/** Drops a column the menu pulled up. */
+	removeProjection(column: ColumnKey) {
+		this.userProjections = this.userProjections.filter((p) => p !== column);
+	}
+
+	/** The fields `column` can lend the table, ticked while shown as columns. */
+	addableFields(column: ColumnKey) {
+		const paths = addablePaths(
+			this.#host.rows(),
+			this.#host.columns(),
+			column,
+			this.isDateColumn
+		);
+		return paths.map((p) => {
+			const shown = this.projections.includes(p) && !this.isHidden(p);
+			return {
+				label: this.menuLabel(p, column),
+				shown,
+				toggle: () => {
+					if (shown) {
+						if (this.userProjections.includes(p)) this.removeProjection(p);
+						else this.userHidden.set(p, true);
+					} else {
+						this.userHidden.set(p, false);
+						if (!this.projections.includes(p))
+							this.userProjections = [...this.userProjections, p];
+					}
+				}
+			};
+		});
+	}
+
+	readonly headers = $derived(this.columns.map(this.labelOf));
+	/** The schema's required columns that no row holds: no cell can carry their flag. */
+	readonly missingColumns = $derived.by(() =>
+		this.#host.pivot()
+			? undefined
+			: missingColumnsTitle(
+					this.#host.settings,
+					this.#host.path(),
+					this.columns.map(String)
+				)
+	);
+	/** Per column, what its totals can be (see aggregatesFor), from its first filled value. */
+	readonly #kinds = $derived.by(
+		() =>
+			new Map(
+				this.available.map((c) => {
+					const r = this.rows.slice(0, 200).find((r) => !isEmpty(r.cells[c]));
+					const f =
+						r
+						&& formatValue(
+							c,
+							r.cells[c],
+							r.cells,
+							this.#host.settings.format,
+							this.columnHints.get(c)
+						);
+					return [c, columnKind(f?.kind)];
+				})
+			)
+	);
+	kindOf = (c: ColumnKey): ColumnKind => this.#kinds.get(c) ?? 'other';
+
+	/** Per shown column, whether it holds amounts: right-aligned, coloured, charted. */
+	readonly numeric = $derived(
+		this.columns.map((c) => {
+			const f = this.columnHints.get(c)?.format;
+			if (f) return MEASURE_KINDS.has(f);
+			let nums = 0;
+			let filled = 0;
+			let money = 0;
+			let first: Row | undefined;
+			for (const r of this.rows.slice(0, 200)) {
+				const v = r.cells[c];
+				if (v === null || v === undefined) continue;
+				filled++;
+				if (moneyOf(v)) money++;
+				else if (typeof v === 'number' || typeof v === 'bigint') {
+					nums++;
+					first ??= r;
+				}
+			}
+			// Money objects (`{ amount, currencyCode }`) line up like amounts.
+			if (filled && money / filled > 0.8) return true;
+			if (!first || nums / filled <= 0.8) return false;
+			// Epoch timestamps are numbers but read as dates, left-aligned like other dates.
+			return (
+				formatValue(
+					c,
+					first.cells[c],
+					first.cells,
+					this.#host.settings.format,
+					this.columnHints.get(c)
+				).kind !== 'date'
+			);
+		})
+	);
+	/** Per numeric column, over all rows so a cell's colour doesn't shift between pages. */
+	readonly ranges = $derived(
+		this.columns.map((c, i) =>
+			this.numeric[i] ? numericRange(this.rows, c) : undefined
+		)
+	);
+	/** What a column's colour runs over: its `range` hint (a schema's minimum and maximum), else its values. */
+	readonly colourRanges = $derived(
+		this.columns.map((c, i) => {
+			const r = this.columnHints.get(c)?.range;
+			return r && this.ranges[i] ? { min: r[0], max: r[1] } : this.ranges[i];
+		})
+	);
+	/** A value's place in its column's colour range, held to it: data past a schema's bounds stays at an end. */
+	colourPosition = (v: unknown, i: number) => {
+		const p = rangePosition(v, this.colourRanges[i]);
+		return p === undefined ? undefined : Math.min(1, Math.max(0, p));
+	};
+}

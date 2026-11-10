@@ -55,6 +55,41 @@ describe('opening cells', () => {
 		expect(lineItems.getAttribute('aria-expanded')).toBe('true');
 	});
 
+	it('a table opened in a row keeps its hidden columns when closed and opened again', async () => {
+		await show(nested);
+		// The second order has three items: a table, where one item would show as an object.
+		const lineItems = () =>
+			[...bodyRows()[1].querySelectorAll<HTMLButtonElement>('.au-expand')][1];
+		const innerHeadings = () =>
+			[...table().querySelectorAll('tbody .au-table thead th')].map((th) =>
+				th.textContent?.trim()
+			);
+		lineItems().click();
+		await expect.poll(innerHeadings).toContain('Unit Price');
+		const th = [...table().querySelectorAll('tbody .au-table thead th')].find(
+			(t) => t.textContent?.trim() === 'Unit Price'
+		)!;
+		const r = th.getBoundingClientRect();
+		th.dispatchEvent(
+			new MouseEvent('contextmenu', {
+				bubbles: true,
+				cancelable: true,
+				clientX: r.left + 5,
+				clientY: r.top + 5
+			})
+		);
+		await page
+			.getByRole('menuitemcheckbox', { name: 'Hide', exact: true })
+			.click();
+		await expect.poll(innerHeadings).not.toContain('Unit Price');
+
+		lineItems().click();
+		await expect.poll(innerHeadings).toEqual([]);
+		lineItems().click();
+		await expect.poll(innerHeadings).toContain('Total');
+		expect(innerHeadings()).not.toContain('Unit Price');
+	});
+
 	it('a $ref opens what it points at in the full-width row below, not inside its cell', async () => {
 		await show({
 			defs: { money: { type: 'number', minimum: 0 } },
