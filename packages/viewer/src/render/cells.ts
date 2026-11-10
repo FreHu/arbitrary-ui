@@ -1,0 +1,56 @@
+// What a table cell points at, where it sits in the document, and the key its value formats by.
+import type { Path } from '@arbitrary-ui/core/infer/hints';
+import { refOf, resolveRef } from '@arbitrary-ui/core/infer/refs';
+import {
+	columnKey,
+	KEY_COLUMN,
+	NOTE_COLUMN,
+	summarize,
+	VALUE_COLUMN,
+	type ColumnKey,
+	type PivotKind,
+	type RowKey
+} from '@arbitrary-ui/core/infer/shape';
+
+const REF_COLUMN = columnKey('$ref');
+
+/**
+ * What a reference cell points at, when it's in this document; it opens in the row below.
+ * A reference is `{ "$ref": … }`, or the string in a `$ref` column (one beside other fields).
+ */
+export function cellRef(
+	v: unknown,
+	column: ColumnKey,
+	root: unknown,
+	ids: Map<string, unknown>
+): { name: string; value: unknown; path?: Path } | undefined {
+	const ref =
+		refOf(v)
+		?? (column === REF_COLUMN && typeof v === 'string' ? v : undefined);
+	if (ref === undefined) return undefined;
+	const target = resolveRef(ref, root, ids);
+	if (!target.found) return undefined;
+	// A .NET id says nothing (`#3`); the object it names does.
+	return {
+		name: ids.has(ref) ? summarize(target.value) : target.label,
+		value: target.value,
+		path: target.path
+	};
+}
+
+/** Where a cell's value sits in the document; a column the data doesn't have lands on the row. */
+export function cellPath(table: Path, row: RowKey, c: ColumnKey): Path {
+	if (c === KEY_COLUMN || c === VALUE_COLUMN) return [...table, row];
+	return [...table, row, c];
+}
+
+/** The key a cell's value formats by: a pivot's row key names the field there. */
+export function formatKey(
+	pivot: PivotKind | false,
+	row: RowKey,
+	c: ColumnKey
+): string | undefined {
+	if (c === NOTE_COLUMN) return undefined;
+	if (pivot && c !== KEY_COLUMN) return String(row);
+	return c === VALUE_COLUMN ? undefined : c;
+}

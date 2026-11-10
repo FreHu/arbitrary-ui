@@ -28,7 +28,7 @@
 		type RowKey
 	} from '@arbitrary-ui/core/infer/shape';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { refOf, resolveRef } from '@arbitrary-ui/core/infer/refs';
+	import { refOf } from '@arbitrary-ui/core/infer/refs';
 	import {
 		GROUP_COUNT,
 		aggregatesFor,
@@ -136,6 +136,7 @@
 	import { ColumnModel } from './column-model.svelte';
 	import { RowView } from './row-view.svelte';
 	import { tableViewEdits } from './view-edits';
+	import { cellPath as cellPathIn, cellRef, formatKey } from './cells';
 	import Sparkline from './Sparkline.svelte';
 
 	import Value from './Value.svelte';
@@ -659,29 +660,7 @@
 			.some((r) => columns.some((c) => isComplex(r.cells[c], c)))
 	);
 
-	const REF_COLUMN = columnKey('$ref');
-
-	/**
-	 * What a reference cell points at, when it's in this document; it opens in the row below.
-	 * A reference is `{ "$ref": … }`, or the string in a `$ref` column (one beside other fields).
-	 */
-	function refTarget(
-		v: unknown,
-		column: ColumnKey
-	): { name: string; value: unknown; path?: Path } | undefined {
-		const ref =
-			refOf(v)
-			?? (column === REF_COLUMN && typeof v === 'string' ? v : undefined);
-		if (ref === undefined) return undefined;
-		const t = resolveRef(ref, s.root, s.ids);
-		if (!t.found) return undefined;
-		// A .NET id says nothing (`#3`); the object it names does.
-		return {
-			name: s.ids.has(ref) ? summarize(t.value) : t.label,
-			value: t.value,
-			path: t.path
-		};
-	}
+	const refTarget = (v: unknown, c: ColumnKey) => cellRef(v, c, s.root, s.ids);
 
 	/** A diff's row whose cell changed: it has a value from before. */
 	const wasIn = (row: Row, c: ColumnKey) =>
@@ -717,11 +696,7 @@
 			: t('table.pulledUpHere');
 	}
 
-	/** Where a cell's value sits in the document; a column the data doesn't have lands on the row. */
-	function cellPath(row: Row, c: ColumnKey): Path {
-		if (c === KEY_COLUMN || c === VALUE_COLUMN) return [...path, row.key];
-		return [...path, row.key, c];
-	}
+	const cellPath = (row: Row, c: ColumnKey) => cellPathIn(path, row.key, c);
 
 	/** Text too big for its column (see opensBelow): a glimpse in the cell, all of it below. */
 	function longText(v: unknown, column: ColumnKey): v is string {
@@ -783,12 +758,7 @@
 		else expanded.set(row.key, column);
 	}
 
-	/** The key a cell's value formats by: a pivot's row key names the field there. */
-	function primitiveKey(row: Row, c: ColumnKey): string | undefined {
-		if (c === NOTE_COLUMN) return undefined;
-		if (pivot && c !== KEY_COLUMN) return String(row.key);
-		return c === VALUE_COLUMN ? undefined : c;
-	}
+	const primitiveKey = (row: Row, c: ColumnKey) => formatKey(pivot, row.key, c);
 
 	const layoutWidth = $derived.by(() => {
 		// A detail row is laid out at the full width: a table that can open one takes it from
