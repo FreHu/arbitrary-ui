@@ -507,3 +507,37 @@
 		inset 0 1px 0 var(--edge-line),
 		inset 1px 0 0 var(--edge-line);
 }
+
+/* Printed: every row the table shows, at full height, its header on top of each sheet; no
+   scrolling box, so nothing sticks or is cut at the box's edge. A row stays on one sheet. */
+@media print {
+	@page {
+		margin: 12mm;
+	}
+	.au-table-box,
+	.au-table-box.fill,
+	.au-table-box.maximized {
+		max-height: none;
+		overflow: visible;
+	}
+	.au-table-box > table > thead > tr > th,
+	.au-table-box > table > tfoot > tr > td,
+	.au-table-box > table > tbody > tr > td.pinned {
+		position: static;
+	}
+	.au-table-box > table > thead {
+		display: table-header-group;
+	}
+	.au-table-box > table > tfoot {
+		display: table-footer-group;
+	}
+	.au-table-box tr,
+	figure {
+		break-inside: avoid;
+	}
+	/* An unsorted column's arrows say it can be sorted: nothing paper can do. */
+	.au-resize,
+	.au-th-sort-icon {
+		display: none;
+	}
+}

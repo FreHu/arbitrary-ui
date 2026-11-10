@@ -31,7 +31,7 @@
 			{t('table.filterChip', { column: labelOf(c), filter: describe(c, f) })}
 		</button>
 		<button
-			class="px-1.5 py-1 text-accent/70 hover:text-accent"
+			class="px-1.5 py-1 text-accent/70 hover:text-accent print:hidden"
 			aria-label={t('table.removeFilter', { column: labelOf(c) })}
 			onclick={() => onremove(c)}
 		>

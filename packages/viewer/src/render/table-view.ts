@@ -25,9 +25,9 @@ export interface Strip {
 	after: number;
 }
 
-/** The table's toolbar and pager buttons. */
+/** The table's toolbar and pager buttons; paper has nothing to press. */
 export const BUTTON =
-	'rounded-md border border-line px-2 py-1 text-xs text-ink-soft hover:bg-tint disabled:opacity-40 disabled:hover:bg-transparent';
+	'rounded-md border border-line px-2 py-1 text-xs text-ink-soft hover:bg-tint disabled:opacity-40 disabled:hover:bg-transparent print:hidden';
 
 /** A button led by an icon: a zero-width strut a text line tall keeps it as tall as the others. */
 export const ICON_BUTTON = `${BUTTON} inline-flex items-center px-1.5 before:h-4 before:content-['']`;

@@ -82,6 +82,18 @@ app:
   exportPage: 'Експортувати'
   # Tooltip on the Export button. "Hints" and "CSS" are names of the app's tabs.
   exportPageTitle: 'Зберегти як одну HTML-сторінку, що показує цей документ таким, яким він виглядає тут, з його підказками, CSS і темою: вона сортує, фільтрує й відкриває рядки без застосунку, офлайн'
+  # Screen-reader name and tooltip of the arrow beside Export that opens what to export as.
+  exportChoices: 'Експортувати як…'
+  # Export choice: the document as one HTML page that sorts and filters.
+  exportAsPage: 'Сторінка для дослідження'
+  # Under that choice: what it is and who it's for.
+  exportAsPageHint: 'Один файл, який відкривається в будь-якому браузері. Хто його отримає, може сам сортувати, фільтрувати й будувати з нього графіки. Якщо пошта не пропускає HTML-файли, спершу запакуйте його в ZIP.'
+  # Export choice: what is on screen, through the browser’s print dialog.
+  exportAsPdf: 'PDF'
+  # Under that choice, and the Export button’s tooltip once it is picked.
+  exportAsPdfHint: 'Те, що зараз на екрані, як PDF або на папері. Містить лише показані рядки й підсумки.'
+  # The Export button’s label once PDF is picked; it opens the print dialog.
+  exportPdf: 'PDF…'
   # Label above the dropdown in the display settings that chooses the fonts text is drawn in.
   fonts: 'Шрифт'
   # Option in the fonts dropdown: the two fonts the app brings along, by their names.
@@ -1121,6 +1133,9 @@ table:
     {count, plural, one {{n} рядок} few {{n} рядки} many {{n} рядків} other {{n} рядка}} · {groupCount, plural, one {{groups} група} few {{groups} групи} many {{groups} груп} other {{groups} групи}}
   # Tooltip and screen-reader name of the drop-down choosing how many rows each page shows.
   rowsPerPage: 'Рядків на сторінці'
+  # Under a printed table too wide for the page: {shown} of its {total} columns are printed,
+  # from the left, already formatted.
+  printedColumns: 'Стовпці на папері: {shown} з {total}; решта не вміщається по ширині сторінки'
   # Search result count: {matched} rows match out of {total} rows, e.g. 12 of 1,200.
   searchMatches: '{matched} з {total}'
   searchingMatches: '{matched} з {total} · шукаю {percent, number, percent}'

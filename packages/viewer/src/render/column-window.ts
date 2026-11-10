@@ -89,12 +89,14 @@ export function columnStrip(
 	pinnedLeft: number,
 	pinnedRight: number,
 	width: (i: number) => number,
-	view: () => { scrollLeft: number; width: number }
+	view: () => { scrollLeft: number; width: number },
+	/** Past how many columns it windows: printed, never. */
+	windowFrom = WINDOW_FROM
 ): Strip {
 	const lead = cells.slice(0, pinnedLeft);
 	const trailStart = cells.length - pinnedRight;
 	const trail = cells.slice(trailStart);
-	if (cells.length <= WINDOW_FROM)
+	if (cells.length <= windowFrom)
 		return {
 			windowed: false,
 			lead,

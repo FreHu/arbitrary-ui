@@ -91,6 +91,18 @@ app:
   exportPage: 'Export'
   # Tooltip on the Export button. "Hints" and "CSS" are names of the app's tabs.
   exportPageTitle: 'Save as one HTML page that shows this document as it looks here, with its hints, CSS and theme: it sorts, filters and opens rows without the app, offline'
+  # Screen-reader name and tooltip of the arrow beside Export that opens what to export as.
+  exportChoices: 'Export as…'
+  # Export choice: the document as one HTML page that sorts and filters.
+  exportAsPage: 'A page to explore'
+  # Under that choice: what it is and who it's for.
+  exportAsPageHint: 'One file that opens in any browser. Whoever gets it can sort, filter and chart it themselves. If your mail refuses HTML files, zip it first.'
+  # Export choice: what is on screen, through the browser’s print dialog.
+  exportAsPdf: 'PDF'
+  # Under that choice, and the Export button’s tooltip once it is picked.
+  exportAsPdfHint: 'What is on screen now, as a PDF or on paper. It holds only the rows and totals shown.'
+  # The Export button’s label once PDF is picked; it opens the print dialog.
+  exportPdf: 'PDF…'
   # Label above the dropdown in the display settings that chooses the fonts text is drawn in.
   fonts: 'Fonts'
   # Option in the fonts dropdown: the two fonts the app brings along, by their names.
@@ -1111,6 +1123,9 @@ table:
     {count, plural, one {{n} row} other {{n} rows}} · {groupCount, plural, one {{groups} group} other {{groups} groups}}
   # Tooltip and screen-reader name of the drop-down choosing how many rows each page shows.
   rowsPerPage: 'Rows per page'
+  # Under a printed table too wide for the page: {shown} of its {total} columns are printed,
+  # from the left, already formatted.
+  printedColumns: "Columns on paper: {shown} of {total}; the rest don't fit across the page"
   # Search result count: {matched} rows match out of {total} rows, e.g. 12 of 1,200.
   searchMatches: '{matched} of {total}'
   # Search result count while a big table is still being searched: {matched} rows found so far

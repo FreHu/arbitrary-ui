@@ -77,6 +77,12 @@
 		sameStrip
 	} from './column-window';
 	import { WindowedColumns } from './column-window.svelte';
+	import {
+		LANDSCAPE_PX,
+		onPrint,
+		PORTRAIT_PX,
+		printing
+	} from './printing.svelte';
 
 	import { RowSelection } from './selection.svelte';
 
@@ -821,6 +827,8 @@
 	}
 
 	let lastStrip: Strip | undefined;
+	/** Printed and too wide for the page even scaled down: how many of its columns are. */
+	let printCut = $state<{ shown: number; total: number }>();
 	/**
 	 * The columns rows render, in one derived value. Column names, not objects, and no block per
 	 * cell to tell a spacer from a column; and one value rather than a chain of them: a re-render
@@ -830,14 +838,48 @@
 	 */
 	const strip = $derived.by((): Strip => {
 		// Detail columns come last in `columns` and render on a line of their own.
+		const cells = cm.columns.slice(0, cm.columns.length - cm.details.length);
+		// Printed: every column, or those that fit across the page, from the left.
+		const cut = printing.on && printCut ? printCut.shown : cells.length;
 		const next = columnStrip(
-			cm.columns.slice(0, cm.columns.length - cm.details.length),
-			cm.pinnedCount,
-			cm.pinnedRightCount,
+			cells.slice(0, cut),
+			Math.min(cm.pinnedCount, cut),
+			cut < cells.length ? 0 : cm.pinnedRightCount,
 			columnWidth,
-			() => ({ scrollLeft: windowing.scrollLeft, width: boxWidth || 1600 })
+			() => ({ scrollLeft: windowing.scrollLeft, width: boxWidth || 1600 }),
+			printing.on ? Infinity : undefined
 		);
 		return (lastStrip = sameStrip(lastStrip, next) ? lastStrip : next);
+	});
+
+	/** A printed table no wider than the page: scaled down to it, but not below this. */
+	const MIN_PRINT_SCALE = 0.6;
+	$effect(() =>
+		onPrint(() => {
+			const table = box?.querySelector('table');
+			if (!box || !table) return;
+			const width = table.scrollWidth;
+			if (width <= PORTRAIT_PX) return;
+			printing.landscape = true;
+			const scale = Math.min(
+				1,
+				Math.max(MIN_PRINT_SCALE, LANDSCAPE_PX / width)
+			);
+			box.style.zoom = String(scale);
+			if (width * scale <= LANDSCAPE_PX) return;
+			const left = table.getBoundingClientRect().left;
+			const heads = [...table.querySelectorAll('thead th[data-key]')];
+			const shown = heads.filter(
+				(th) =>
+					(th.getBoundingClientRect().right - left) * scale <= LANDSCAPE_PX
+			).length;
+			printCut = { shown: Math.max(1, shown), total: heads.length };
+		})
+	);
+	$effect(() => {
+		if (printing.on) return;
+		printCut = undefined;
+		if (box) box.style.zoom = '';
 	});
 	$effect(() => {
 		if (!strip.windowed) return;
@@ -1591,8 +1633,16 @@
 					{/if}
 				</table>
 			</div>
+			{#if printCut}
+				<p class="hidden text-xs text-muted print:block">
+					{t('table.printedColumns', {
+						shown: fmtCount(printCut.shown),
+						total: fmtCount(printCut.total)
+					})}
+				</p>
+			{/if}
 
-			{#if rv.pageCount > 1}<div class="contain-[inline-size]">
+			{#if rv.pageCount > 1}<div class="contain-[inline-size] print:hidden">
 					{@render pager()}
 				</div>{/if}
 		</div>

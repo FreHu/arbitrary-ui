@@ -24,8 +24,14 @@ export interface MessageArgs {
 	'app.empty': never;
 	'app.exactDates': never;
 	'app.exampleLoadFailed': never;
+	'app.exportAsPage': never;
+	'app.exportAsPageHint': never;
+	'app.exportAsPdf': never;
+	'app.exportAsPdfHint': never;
+	'app.exportChoices': never;
 	'app.exportPage': never;
 	'app.exportPageTitle': never;
+	'app.exportPdf': never;
 	'app.fonts': never;
 	'app.fontsApp': never;
 	'app.fontsSystem': never;
@@ -411,6 +417,7 @@ export interface MessageArgs {
 	'table.nothingMissing': never;
 	'table.pageButtonKey': { action: string | number; key: string | number };
 	'table.previousPage': never;
+	'table.printedColumns': { shown: string | number; total: string | number };
 	'table.pulledUpHere': never;
 	'table.range': { first: string | number; last: string | number; total: string | number };
 	'table.refCloseTitle': { ref: string | number };

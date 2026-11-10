@@ -82,6 +82,18 @@ app:
   exportPage: 'Exportovať'
   # Tooltip on the Export button. "Hints" and "CSS" are names of the app's tabs.
   exportPageTitle: 'Uložiť ako jednu HTML stránku, ktorá ukazuje tento dokument tak, ako vyzerá tu, s pokynmi, CSS a motívom: radí, filtruje a otvára riadky aj bez aplikácie, offline'
+  # Screen-reader name and tooltip of the arrow beside Export that opens what to export as.
+  exportChoices: 'Exportovať ako…'
+  # Export choice: the document as one HTML page that sorts and filters.
+  exportAsPage: 'Stránka na preskúmanie'
+  # Under that choice: what it is and who it's for.
+  exportAsPageHint: 'Jeden súbor, ktorý otvorí každý prehliadač. Kto ho dostane, môže si ho sám radiť, filtrovať a kresliť z neho grafy. Keď vám pošta HTML súbory neprepustí, najprv ho zazipujte.'
+  # Export choice: what is on screen, through the browser’s print dialog.
+  exportAsPdf: 'PDF'
+  # Under that choice, and the Export button’s tooltip once it is picked.
+  exportAsPdfHint: 'To, čo je teraz na obrazovke, ako PDF alebo na papier. Obsahuje len zobrazené riadky a súčty.'
+  # The Export button’s label once PDF is picked; it opens the print dialog.
+  exportPdf: 'PDF…'
   # Label above the dropdown in the display settings that chooses the fonts text is drawn in.
   fonts: 'Písmo'
   # Option in the fonts dropdown: the two fonts the app brings along, by their names.
@@ -1115,6 +1127,9 @@ table:
     {count, plural, one {{n} riadok} few {{n} riadky} other {{n} riadkov}} · {groupCount, plural, one {{groups} skupina} few {{groups} skupiny} other {{groups} skupín}}
   # Tooltip and screen-reader name of the drop-down choosing how many rows each page shows.
   rowsPerPage: 'Riadkov na stránku'
+  # Under a printed table too wide for the page: {shown} of its {total} columns are printed,
+  # from the left, already formatted.
+  printedColumns: 'Stĺpce na papieri: {shown} z {total}; ostatné sa na šírku strany nezmestia'
   # Search result count: {matched} rows match out of {total} rows, e.g. 12 of 1,200.
   searchMatches: '{matched} z {total}'
   searchingMatches: '{matched} z {total} · hľadám {percent, number, percent}'

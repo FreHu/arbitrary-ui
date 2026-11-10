@@ -51,7 +51,7 @@
 	aria-valuemax={max}
 	tabindex="0"
 	{title}
-	class="group relative bg-line outline-none {across
+	class="group relative bg-line outline-none print:hidden {across
 		? 'h-px cursor-row-resize'
 		: 'w-px cursor-col-resize'} {className}"
 	onpointerdown={(e) => {

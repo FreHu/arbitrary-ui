@@ -66,7 +66,7 @@
 </script>
 
 <div class="au-grouped flex flex-wrap items-center gap-2 text-xs text-muted">
-	<label class="flex items-center gap-1.5">
+	<label class="flex items-center gap-1.5 print:hidden">
 		{t('group.groupedBy')}
 		<select
 			class="{SELECT} font-semibold"

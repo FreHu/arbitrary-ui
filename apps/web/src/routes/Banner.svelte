@@ -22,7 +22,7 @@
 </script>
 
 <div
-	class="border-b px-4 py-2 text-xs {TONES[tone]} {extra}"
+	class="border-b px-4 py-2 text-xs print:hidden {TONES[tone]} {extra}"
 	class:font-mono={mono}
 	role={tone === 'error' ? 'alert' : 'status'}
 >

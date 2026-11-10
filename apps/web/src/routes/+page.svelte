@@ -1,8 +1,11 @@
 <script lang="ts">
 	import { onMount, tick, untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
+	import { lightWhilePrinting } from '@arbitrary-ui/viewer/colorScheme';
+	import { printing } from '@arbitrary-ui/viewer/render/printing.svelte.ts';
 	import IconBraces from '~icons/lucide/braces';
 	import IconColumns2 from '~icons/lucide/columns-2';
+	import IconChevronDown from '~icons/lucide/chevron-down';
 	import IconDownload from '~icons/lucide/download';
 	import IconEye from '~icons/lucide/eye';
 	import IconRows2 from '~icons/lucide/rows-2';
@@ -133,7 +136,8 @@
 		tab: 'arbitrary-ui:tab',
 		sidebar: 'arbitrary-ui:sidebar',
 		current: 'arbitrary-ui:current',
-		look: 'arbitrary-ui:look'
+		look: 'arbitrary-ui:look',
+		exportAs: 'arbitrary-ui:export-as'
 	};
 
 	/** localStorage holds ~5 MB per origin; bigger documents are not persisted. */
@@ -649,6 +653,7 @@
 		document.documentElement.dataset.theme = dark ? 'dark' : 'light';
 		save(STORE.theme, theme);
 	});
+	$effect(lightWhilePrinting);
 
 	const LOCALES = [
 		'en-US',
@@ -768,6 +773,21 @@
 		} finally {
 			exporting = false;
 		}
+	}
+	type ExportAs = 'page' | 'pdf';
+	/** What Export does: the choice made last time. */
+	let exportAs = $state<ExportAs>(
+		load(STORE.exportAs) === 'pdf' ? 'pdf' : 'page'
+	);
+	$effect(() => save(STORE.exportAs, exportAs));
+	let exportChoicesAt = $state<{ x: number; y: number }>();
+	let exportChoicesButton = $state<HTMLButtonElement>();
+	function exportNow(as: ExportAs) {
+		exportAs = as;
+		exportChoicesAt = undefined;
+		// The browser's print dialog saves the PDF.
+		if (as === 'pdf') print();
+		else void exportPage();
 	}
 	$effect(() => save(STORE.keys, keys));
 	$effect(() => save(STORE.locale, locale));
@@ -930,7 +950,7 @@
 
 <!-- Dropping JSON files anywhere opens them; several at once are combined for comparison. -->
 <div
-	class="relative flex h-dvh flex-col bg-canvas text-ink"
+	class="relative flex h-dvh flex-col bg-canvas text-ink print:block print:h-auto"
 	role="presentation"
 	ondragover={(e) => {
 		if (!hasFiles(e)) return;
@@ -958,7 +978,7 @@
 		{@const time = frozeLast.at.slice(11, 19)}
 		{@const action = frozeLast.crumbs.at(-1)?.what ?? t('app.frozeNoAction')}
 		<div
-			class="au-freeze-report flex flex-wrap items-center gap-2 border-b border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200"
+			class="au-freeze-report flex flex-wrap items-center gap-2 border-b border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200 print:hidden"
 			role="alert"
 		>
 			<span class="min-w-0 flex-1">
@@ -985,7 +1005,7 @@
 		</div>
 	{/if}
 	<header
-		class="flex flex-wrap items-center gap-x-2 gap-y-2 border-b border-line bg-surface px-2.5 py-2 sm:gap-x-3 sm:px-4"
+		class="flex flex-wrap items-center gap-x-2 gap-y-2 border-b border-line bg-surface px-2.5 py-2 sm:gap-x-3 sm:px-4 print:hidden"
 	>
 		<button
 			class="rounded p-1 text-muted hover:bg-tint hover:text-ink-soft"
@@ -1076,18 +1096,71 @@
 					{@render displaySettings()}
 				</div>
 			{/if}
-			<button
-				onclick={exportPage}
-				disabled={!hasValue || exporting}
-				class="inline-flex items-center gap-1.5 {button}"
-				title={t('app.exportPageTitle')}
-			>
-				<IconDownload
-					class="size-3.5"
-					aria-hidden="true"
-				/>
-				<span class="max-md:sr-only">{t('app.exportPage')}</span>
-			</button>
+			<div class="flex">
+				<button
+					onclick={() => exportNow(exportAs)}
+					disabled={!hasValue || exporting}
+					class="inline-flex items-center gap-1.5 rounded-r-none {button}"
+					title={exportAs === 'pdf'
+						? t('app.exportAsPdfHint')
+						: t('app.exportPageTitle')}
+				>
+					<IconDownload
+						class="size-3.5"
+						aria-hidden="true"
+					/>
+					<span class="max-md:sr-only">
+						{exportAs === 'pdf' ? t('app.exportPdf') : t('app.exportPage')}
+					</span>
+				</button>
+				<button
+					bind:this={exportChoicesButton}
+					disabled={!hasValue || exporting}
+					class="-ml-px inline-flex items-center rounded-l-none px-1 {button}"
+					aria-expanded={exportChoicesAt !== undefined}
+					aria-label={t('app.exportChoices')}
+					title={t('app.exportChoices')}
+					onclick={() => {
+						if (exportChoicesAt) exportChoicesAt = undefined;
+						else {
+							const r = exportChoicesButton!.getBoundingClientRect();
+							exportChoicesAt = { x: r.right - 288, y: r.bottom + 4 };
+						}
+					}}
+				>
+					<IconChevronDown
+						class="size-3.5"
+						aria-hidden="true"
+					/>
+				</button>
+			</div>
+			{#if exportChoicesAt}
+				<div
+					use:floating={{
+						...exportChoicesAt,
+						anchor: exportChoicesButton,
+						onclose: () => (exportChoicesAt = undefined)
+					}}
+					class="fixed z-50 flex w-72 flex-col rounded-lg border border-line bg-surface p-1 shadow-lg"
+					role="menu"
+					aria-label={t('app.exportChoices')}
+				>
+					{#each [['page', t('app.exportAsPage'), t('app.exportAsPageHint')], ['pdf', t('app.exportAsPdf'), t('app.exportAsPdfHint')]] as const as [as, label, hint] (as)}
+						<button
+							role="menuitemradio"
+							aria-checked={exportAs === as}
+							class="flex flex-col gap-0.5 rounded-md px-2.5 py-2 text-left hover:bg-tint {exportAs
+							=== as
+								? 'bg-accent-soft'
+								: ''}"
+							onclick={() => exportNow(as)}
+						>
+							<span class="text-sm font-medium text-ink">{label}</span>
+							<span class="text-xs text-muted">{hint}</span>
+						</button>
+					{/each}
+				</div>
+			{/if}
 			<div
 				class="flex"
 				role="group"
@@ -1115,7 +1188,7 @@
 	</header>
 
 	<div
-		class="relative flex min-h-0 flex-1"
+		class="relative flex min-h-0 flex-1 print:block"
 		class:select-none={dragging}
 	>
 		{#if sidebarOpen}
@@ -1124,7 +1197,7 @@
 				id="sidebar"
 				bind:this={sidebarEl}
 				style:--sidebar="{sidebarWidth}px"
-				class="w-56 shrink-0 max-md:absolute max-md:inset-y-0 max-md:left-0 max-md:z-40 max-md:shadow-xl md:w-(--sidebar)"
+				class="w-56 shrink-0 max-md:absolute max-md:inset-y-0 max-md:left-0 max-md:z-40 max-md:shadow-xl md:w-(--sidebar) print:hidden"
 			>
 				<Sidebar
 					{groups}
@@ -1179,11 +1252,11 @@
 			bind:this={mainEl}
 			style:--split="{split}%"
 			style:--rows="{rows}%"
-			class="grid min-h-0 min-w-0 flex-1 grid-cols-1 {GRID[layout]}"
+			class="grid min-h-0 min-w-0 flex-1 grid-cols-1 print:block {GRID[layout]}"
 		>
 			<!-- Hidden, not removed, in Preview: each editor keeps its undo history. -->
 			<section
-				class="flex min-h-0 min-w-0 flex-col border-b border-line {layout
+				class="flex min-h-0 min-w-0 flex-col border-b border-line print:hidden {layout
 				=== 'side'
 					? 'md:border-b-0'
 					: ''}"
@@ -1378,7 +1451,7 @@
 			{/if}
 
 			<section
-				class="flex min-h-0 min-w-0 flex-col"
+				class="flex min-h-0 min-w-0 flex-col print:block!"
 				class:hidden={layout === 'editor'}
 				aria-label={t('app.preview')}
 			>
@@ -1501,7 +1574,7 @@
 				{/if}
 				<!-- A size container, so a table can fill the pane's height (cqh) and scroll inside it. -->
 				<div
-					class="@container-size min-h-0 flex-1 overflow-auto px-2.5 py-2 md:px-4 {error
+					class="@container-size min-h-0 flex-1 overflow-auto px-2.5 py-2 md:px-4 print:[container-type:normal] print:overflow-visible print:p-0 {error
 						? 'opacity-50'
 						: ''}"
 					onclickcapture={showInEditor}
@@ -1530,6 +1603,19 @@
 					{:else}
 						<p class="text-sm text-muted">
 							{t('app.empty')}
+						</p>
+					{/if}
+					<!-- On paper: which file, and when. Each table says what of it is left out. -->
+					{#if printing.on}
+						<p class="mt-4 text-xs text-muted">
+							{currentName || docName} · {new Intl.DateTimeFormat(
+								format.locale,
+								{
+									dateStyle: 'medium',
+									timeStyle: 'short',
+									timeZone: format.timeZone
+								}
+							).format(new Date())}
 						</p>
 					{/if}
 				</div>
