@@ -1007,6 +1007,17 @@
 		goToPage: (p) => (page = p),
 		box: () => box
 	});
+	/**
+	 * Another page from the pager starts at its first row: clicked at the bottom of a page, the
+	 * next one would show its own bottom. Scrolls only as far as it takes, the box first.
+	 */
+	async function toPage(p: number) {
+		page = p;
+		await tick();
+		if (!box) return;
+		box.scrollTop = 0;
+		box.querySelector('tbody .au-row')?.scrollIntoView({ block: 'nearest' });
+	}
 	/** Shown over the whole window (see maximize.ts). */
 	let maximized = $state(false);
 	/** The page size before maximizing, given back on restore unless the user picked another. */
@@ -2062,7 +2073,7 @@
 		bind:pageSize
 		selecting={sel.on}
 		canJump={navRows.length > 0}
-		onpage={(p) => (page = p)}
+		onpage={toPage}
 		onjump={(key) => {
 			sel.jump(key);
 			sel.focus();

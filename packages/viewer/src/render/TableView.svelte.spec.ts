@@ -118,6 +118,22 @@ describe('opening cells', () => {
 /** "1–25 of 2,000": the pager's range. */
 const range = () => text().match(/\d[\d,.]*–\d[\d,.]* of [\d,.]+/)?.[0];
 
+describe('paging', () => {
+	it('the next page starts at its top, clicked from the bottom of the last', async () => {
+		await show(large, hintsOf('{ "$": { "pageSize": 100 } }'));
+		const box = document.querySelector<HTMLElement>('.au-table-box')!;
+		const first = () => bodyRows()[0].querySelector('td')?.textContent;
+		box.scrollTop = box.scrollHeight;
+		// Taller than the window, so there is a bottom to be at.
+		expect(box.scrollTop).toBeGreaterThan(0);
+		const page1 = first();
+		const next = page.getByRole('button', { name: 'Next page' }).last();
+		await next.click();
+		await expect.poll(first).not.toBe(page1);
+		expect(box.scrollTop).toBe(0);
+	});
+});
+
 describe('hovering', () => {
 	it('tints the cell under the pointer, over its colour scale', async () => {
 		await show(
