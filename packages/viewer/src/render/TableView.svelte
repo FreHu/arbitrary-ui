@@ -137,6 +137,7 @@
 	import { RowView } from './row-view.svelte';
 	import { tableViewEdits } from './view-edits';
 	import { cellPath as cellPathIn, cellRef, formatKey } from './cells';
+	import { followPointer } from './drag';
 	import Sparkline from './Sparkline.svelte';
 
 	import Value from './Value.svelte';
@@ -806,26 +807,19 @@
 	function startResize(e: PointerEvent, c: ColumnKey) {
 		if (e.button !== 0) return;
 		e.preventDefault();
-		const handle = e.currentTarget as HTMLElement;
-		const from = handle.parentElement!.getBoundingClientRect().width;
-		const x0 = e.clientX;
+		const th = (e.currentTarget as HTMLElement).parentElement!;
+		const from = th.getBoundingClientRect().width;
 		// A column pinned right has its handle on its left side: dragging left widens it.
 		const dir = pinSide(c) === 'right' ? -1 : 1;
-		const move = (m: PointerEvent) =>
-			userWidths.set(
-				c,
-				Math.max(MIN_COLUMN_WIDTH, Math.round(from + dir * (m.clientX - x0)))
-			);
-		const end = () => {
-			resizing = undefined;
-			handle.removeEventListener('pointermove', move);
-			handle.removeEventListener('pointerup', end);
-			handle.removeEventListener('pointercancel', end);
-		};
-		handle.setPointerCapture(e.pointerId);
-		handle.addEventListener('pointermove', move);
-		handle.addEventListener('pointerup', end);
-		handle.addEventListener('pointercancel', end);
+		followPointer(
+			e,
+			(dx) =>
+				userWidths.set(
+					c,
+					Math.max(MIN_COLUMN_WIDTH, Math.round(from + dir * dx))
+				),
+			() => (resizing = undefined)
+		);
 		resizing = c;
 	}
 
