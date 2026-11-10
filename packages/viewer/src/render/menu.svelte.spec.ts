@@ -29,9 +29,7 @@ async function openCellMenu(key: string, row = 0) {
 
 /** Clicks the open menu's choice labelled `label`. */
 const choose = (label: string) =>
-	[...document.querySelectorAll<HTMLButtonElement>('[role=menuitemradio]')]
-		.find((b) => b.textContent?.trim() === label)!
-		.click();
+	page.getByRole('menuitemradio', { name: label, exact: true }).click();
 
 const column = (key: string) =>
 	bodyRows().map((r) =>
@@ -80,27 +78,31 @@ describe('filtering from a cell', () => {
 		// The value is named once, in the tooltips.
 		expect(titleOf('Only this value')).toBe('Keep only rows with “Vienna”');
 		expect(titleOf('Without this value')).toBe('Leave out rows with “Vienna”');
-		choose('Only this value');
+		await choose('Only this value');
 		await expect
 			.poll(() => column('city'))
 			.toEqual(['Vienna', 'Vienna', 'Vienna']);
 
 		// Leaving out the one value kept would leave nothing: it starts from every value.
 		await openCellMenu('city');
-		choose('Without this value');
+		await choose('Without this value');
 		await expect.poll(() => column('city')).toHaveLength(5);
 		expect(column('city')).not.toContain('Vienna');
 
 		// A second value left out adds to the first.
 		const next = column('city')[0]!;
 		await openCellMenu('city');
-		choose('Without this value');
+		await choose('Without this value');
 		await expect
 			.poll(() => column('city').some((c) => c === next || c === 'Vienna'))
 			.toBe(false);
 
 		expect(await openCellMenu('city')).toContain('  Clear');
-		choose('Clear');
+		// Sort has a Clear too: the Filter line's.
+		await page
+			.getByRole('group', { name: 'Filter' })
+			.getByRole('menuitemradio', { name: 'Clear' })
+			.click();
 		await expect.poll(() => column('city')).toHaveLength(8);
 	});
 
@@ -114,7 +116,7 @@ describe('filtering from a cell', () => {
 		]);
 		const first = column('createdAt')[0];
 		await openCellMenu('createdAt');
-		choose('Without this value');
+		await choose('Without this value');
 		await expect.poll(() => column('createdAt')).toHaveLength(7);
 		expect(column('createdAt')).not.toContain(first);
 	});
@@ -123,7 +125,7 @@ describe('filtering from a cell', () => {
 		await show(orders);
 		expect((await openMenu('City')).join('\n')).not.toMatch(/^Filter:/m);
 		await openCellMenu('city');
-		choose('Only this value');
+		await choose('Only this value');
 		const lines = await openMenu('City');
 		expect(lines.slice(1, 3)).toEqual(['Filter:', '  Clear']);
 	});
@@ -281,7 +283,7 @@ describe('the column menu', () => {
 	it('a nested table’s menu shows above the rows opened below it', async () => {
 		await show(nested);
 		await openMenu('Customer');
-		choose('Expand');
+		await choose('Expand');
 		const history = [
 			...document.querySelectorAll<HTMLButtonElement>('.au-expand')
 		].find((b) => b.closest('td')?.dataset.key === 'history');
@@ -317,11 +319,11 @@ describe('the column menu', () => {
 		const open = () =>
 			document.querySelectorAll('.au-expand[aria-expanded="true"]').length;
 		await openMenu('Line Items');
-		choose('Expand');
+		await choose('Expand');
 		// The first page: 25 rows, each with its line items open.
 		await expect.poll(open).toBe(25);
 		expect(await openMenu('Line Items')).toContain('  Collapse [x]');
-		choose('Collapse');
+		await choose('Collapse');
 		await expect.poll(open).toBe(0);
 	});
 });

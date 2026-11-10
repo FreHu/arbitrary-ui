@@ -17,6 +17,11 @@ export async function show(
 	more: { onviewedits?: (edits: HintEdit[]) => void } = {}
 ) {
 	await page.viewport(1400, 1000);
+	// The resize event lands a frame or two after the new size: a menu opened before it would
+	// close on it (floating.ts), and a locator then finds nothing to click.
+	await new Promise((r) =>
+		requestAnimationFrame(() => requestAnimationFrame(r))
+	);
 	await render(Preview, { value, hints, format, ...more });
 	await expect.poll(() => document.querySelector('.au-table')).toBeTruthy();
 }
