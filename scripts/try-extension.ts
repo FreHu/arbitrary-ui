@@ -3,7 +3,7 @@
  * XHR), and checks each layer: the page still gets its data, a panel opened afterwards lists
  * what it missed, "Reload to capture" captures every response from the first, the side panel
  * renders the list, and "Open in app" hands it to the dev server.
- * Screenshot: .scratch/claude/extension-panel.png
+ * Screenshots: .scratch/claude/extension-panel.png, and extension-panel-dark.png in dark mode.
  *
  * Run `npm run build:extension` first, then `node scripts/try-extension.ts`.
  */
@@ -135,5 +135,9 @@ console.log(
 mkdirSync(join(root, '.scratch', 'claude'), { recursive: true });
 await panel.screenshot({
 	path: join(root, '.scratch', 'claude', 'extension-panel.png')
+});
+await panel.emulateMedia({ colorScheme: 'dark' });
+await panel.screenshot({
+	path: join(root, '.scratch', 'claude', 'extension-panel-dark.png')
 });
 await ctx.close();
