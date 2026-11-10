@@ -412,8 +412,9 @@
 	/** A line's background: the match in view, another match, or none but on hover. */
 	function tint(id: string) {
 		if (id === current)
-			return 'au-outline-current bg-accent-soft ring-1 ring-accent-line';
-		if (matched.has(id)) return 'au-outline-match bg-accent-soft';
+			return 'au-outline-current bg-accent-soft ring-2 ring-accent-solid';
+		if (matched.has(id))
+			return 'au-outline-match shadow-[inset_3px_0_0_var(--color-accent-solid)]';
 		return 'hover:bg-subtle';
 	}
 	function go(i: number) {

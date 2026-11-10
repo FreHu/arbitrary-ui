@@ -236,8 +236,9 @@
 	/** A row's or header's background: the match in view, another match, or its own. */
 	function tint(box: Box, row: string, own: string) {
 		if (isCurrent(box, row))
-			return 'bg-accent-soft ring-1 ring-accent-line ring-inset';
-		if (marked.get(box.shape)?.has(row)) return 'bg-accent-soft';
+			return 'au-structure-current bg-accent-soft ring-2 ring-accent-solid ring-inset';
+		if (marked.get(box.shape)?.has(row))
+			return 'au-structure-match shadow-[inset_3px_0_0_var(--color-accent-solid)]';
 		return own;
 	}
 
