@@ -896,8 +896,8 @@
 			+ (sel.on ? 1 : 0)
 	);
 	/**
-	 * A heading keeps the width it was sized to: as a width alone, the table squeezed it to fit
-	 * the box. In a wide table, a rendered heading also keeps the width it was measured at.
+	 * A heading keeps the width it was sized to as its minimum too: a width alone lets the table
+	 * squeeze it to fit the box. In a wide table, a rendered heading keeps its measured width.
 	 */
 	const minWidth = (c: ColumnKey) => {
 		const w =
