@@ -14,6 +14,8 @@ export interface MessageArgs {
 	'app.cursorPathTitle': never;
 	'app.dateStyle': never;
 	'app.dateStyleTitle': never;
+	'app.discardView': never;
+	'app.discardViewTitle': never;
 	'app.dismiss': never;
 	'app.displaySettings': never;
 	'app.displaySettingsTitle': never;
@@ -59,6 +61,9 @@ export interface MessageArgs {
 	'app.saveBeside': never;
 	'app.saveBesideTitle': { kind: 'css' | 'hints' | 'labels' };
 	'app.saveTitle': never;
+	'app.saveView': never;
+	'app.saveViewInvalid': never;
+	'app.saveViewTitle': never;
 	'app.saved': never;
 	'app.savedTitle': never;
 	'app.showDocuments': never;
@@ -70,6 +75,7 @@ export interface MessageArgs {
 	'app.themeName': { theme: 'dark' | 'light' | 'system' };
 	'app.themeTitle': { theme: string | number };
 	'app.timeZone': never;
+	'app.viewNotInHints': never;
 	'cell.close': never;
 	'cell.openText': never;
 	'chart.barsFirst': { shown: string | number; total: string | number };

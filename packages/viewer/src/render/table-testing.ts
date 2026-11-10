@@ -1,5 +1,6 @@
 // Rendering a document as the page does, without the editor, for the render specs.
 import { expect } from 'vitest';
+import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { parseHints, type Hints } from '@arbitrary-ui/core/infer/hints';
@@ -12,10 +13,11 @@ import './layout.css';
 export async function show(
 	value: unknown,
 	hints: Hints = {},
-	format: FormatOptions = { locale: 'en-US', timeZone: 'UTC' }
+	format: FormatOptions = { locale: 'en-US', timeZone: 'UTC' },
+	more: { onviewedits?: (edits: HintEdit[]) => void } = {}
 ) {
 	await page.viewport(1400, 1000);
-	await render(Preview, { value, hints, format });
+	await render(Preview, { value, hints, format, ...more });
 	await expect.poll(() => document.querySelector('.au-table')).toBeTruthy();
 }
 

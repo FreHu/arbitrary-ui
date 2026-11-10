@@ -58,6 +58,12 @@ app:
   dateStyleTitle: 'Стовпці з власним виглядом дат зберігають його'
   # Button that closes the freeze warning banner.
   dismiss: 'Закрити'
+  viewNotInHints: 'Цього сортування, фільтрів або підсумків ще немає в підказках'
+  saveView: 'Зберегти в підказки'
+  saveViewTitle: 'Записує їх у підказки, тож файл відкриватиметься так тут, після перезавантаження і в експортах'
+  saveViewInvalid: 'Підказки не є коректним JSON; спершу виправте їх'
+  discardView: 'Скасувати'
+  discardViewTitle: 'Назад до вигляду, який задають підказки'
   # Screen-reader name of the toolbar button that opens the display settings menu.
   displaySettings: 'Параметри відображення'
   # Tooltip on the button that opens the display settings menu (language, time zone, date style,

@@ -56,6 +56,40 @@ export function filterFromHint(
 	return { kind: 'values', keep: new Set(all().filter((k) => !out.has(k))) };
 }
 
+/**
+ * A filter as a hints file writes it, what filterFromHint reads back. A checklist is written as
+ * the values it keeps, or as `except` when that names fewer of the column's values (`all`).
+ */
+export function hintFromFilter(
+	f: ColumnFilter,
+	all: readonly RawText[]
+): FilterHint | undefined {
+	const value = (k: RawText): FilterValue => (k === '' ? null : k);
+	switch (f.kind) {
+		case 'values': {
+			if (!f.keep.size) return undefined;
+			const left = all.filter((k) => !f.keep.has(k));
+			return left.length < f.keep.size
+				? { except: left.map(value) }
+				: [...f.keep].map(value);
+		}
+		case 'range':
+		case 'dates': {
+			const out = Object.fromEntries(
+				Object.entries(f).filter(
+					([k, v]) =>
+						k !== 'kind' && v !== undefined && !(Array.isArray(v) && !v.length)
+				)
+			);
+			return Object.keys(out).length ? out : undefined;
+		}
+		case 'match':
+			return f.exact ? { equals: f.terms } : { contains: f.terms };
+		case 'duplicates':
+			return 'duplicates';
+	}
+}
+
 /** Pasted text into terms: one per line, comma or space, e.g. a list of IDs. */
 export function splitTerms(text: string): string[] {
 	return text

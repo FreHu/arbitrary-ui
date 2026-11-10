@@ -1,4 +1,6 @@
 import { createContext } from 'svelte';
+import type { SvelteMap } from 'svelte/reactivity';
+import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
 import {
 	resolveHint,
 	type Hint,
@@ -38,6 +40,11 @@ export interface RenderSettings {
 	readonly markPaths: boolean;
 	/** A file beside the data by a relative path (see localPath), for a host with its folder. */
 	readonly localFile?: LocalFile;
+	/**
+	 * What the reader changed in each table against the hints, as edits to them, by table: for a
+	 * host that can write the hints (Save view). Unset, tables don't work it out.
+	 */
+	readonly viewEdits?: SvelteMap<object, readonly HintEdit[]>;
 }
 
 /** Reads a file beside the data: undefined when there's no folder or no such file. */

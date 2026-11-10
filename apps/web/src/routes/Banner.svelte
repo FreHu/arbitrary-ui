@@ -8,7 +8,7 @@
 		class: extra = '',
 		children
 	}: {
-		tone: 'error' | 'warn';
+		tone: 'error' | 'warn' | 'info';
 		mono?: boolean;
 		class?: string;
 		children: Snippet;
@@ -17,7 +17,8 @@
 	const TONES = {
 		error:
 			'border-red-200 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-300',
-		warn: 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300'
+		warn: 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300',
+		info: 'border-line bg-accent-soft text-ink-soft'
 	};
 </script>
 

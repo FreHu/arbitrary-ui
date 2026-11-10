@@ -58,6 +58,12 @@ app:
   dateStyleTitle: 'Sloupce s vlastním stylem data si ho ponechají'
   # Button that closes the freeze warning banner.
   dismiss: 'Zavřít'
+  viewNotInHints: 'Toto řazení, filtry nebo souhrny zatím nejsou v pokynech'
+  saveView: 'Uložit do pokynů'
+  saveViewTitle: 'Zapíše je do pokynů, takže se soubor takto otevře i po obnovení stránky a v exportech'
+  saveViewInvalid: 'Pokyny nejsou platný JSON; nejdřív je opravte'
+  discardView: 'Zahodit'
+  discardViewTitle: 'Zpět k zobrazení podle pokynů'
   # Screen-reader name of the toolbar button that opens the display settings menu.
   displaySettings: 'Nastavení zobrazení'
   # Tooltip on the button that opens the display settings menu (language, time zone, date style,

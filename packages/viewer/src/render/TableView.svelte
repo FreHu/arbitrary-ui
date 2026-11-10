@@ -75,8 +75,11 @@
 		type TreeGroup,
 		type TreeNode
 	} from '@arbitrary-ui/core/infer/tree';
+	import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
 	import {
 		EACH,
+		matchingKeys,
+		pathPattern,
 		type ChartKind,
 		type ColorScale,
 		type Hint,
@@ -107,6 +110,7 @@
 		applyFilters,
 		columnValueKeys,
 		filterFromHint,
+		hintFromFilter,
 		type ColumnFilter,
 		filtersNothing,
 		leaveOut,
@@ -1120,6 +1124,71 @@
 		const hinted = hint?.sort && { column: hint.sort.by, dir: hint.sort.dir };
 		const on = sort === undefined ? hinted : sort;
 		return on && columns.includes(on.column) ? on : undefined;
+	});
+
+	/**
+	 * One option as the reader set it (`undefined` untouched, `null` turned off) against the
+	 * hints': setting it writes it on this exact path, which outranks the file's other keys;
+	 * turning it off takes it off every key that gives it here.
+	 */
+	function edit(
+		at: Path,
+		option: keyof Hint,
+		mine: unknown,
+		hinted: unknown
+	): HintEdit[] {
+		if (mine === undefined) return [];
+		const value = mine ?? undefined;
+		if (JSON.stringify(value) === JSON.stringify(hinted)) return [];
+		if (value !== undefined)
+			return [{ pattern: pathPattern(at), option, value }];
+		return matchingKeys(s.hints, at)
+			.filter((k) => s.hints[k]?.[option] !== undefined)
+			.map((pattern) => ({ pattern, option, value: undefined }));
+	}
+
+	/**
+	 * What the reader changed here against the hints, as edits to them. Only a table that hints
+	 * can name on its own: not one opened in a row (its path holds the row), a pivot or a group's.
+	 */
+	const viewEdits = $derived.by((): HintEdit[] => {
+		if (!s.viewEdits || pivot || !groupable) return [];
+		if (path.some((p) => typeof p === 'number')) return [];
+		const own = available.filter((c) => c !== KEY_COLUMN && c !== VALUE_COLUMN);
+		const filterOf = (c: ColumnKey) => {
+			const f = filters.all.get(c);
+			if (!f) return f;
+			return hintFromFilter(f, columnValueKeys(rows, c)) ?? null;
+		};
+		return [
+			...edit(
+				path,
+				'sort',
+				sort && { by: sort.column, dir: sort.dir },
+				hint?.sort
+			),
+			...own.flatMap((c) => [
+				...edit(
+					[...path, EACH, c],
+					'filter',
+					filterOf(c),
+					columnHints.get(c)?.filter
+				),
+				...edit(
+					[...path, EACH, c],
+					'aggregate',
+					userAggregates.get(c),
+					columnHints.get(c)?.aggregate
+				)
+			])
+		];
+	});
+	const viewKey = {};
+	$effect(() => {
+		const registry = s.viewEdits;
+		if (!registry) return;
+		registry.set(viewKey, viewEdits);
+		return () => registry.delete(viewKey);
 	});
 	/** The row's open column, if it is still shown and still holds something to open. */
 	const openColumn = (row: Row): ColumnKey | undefined => {

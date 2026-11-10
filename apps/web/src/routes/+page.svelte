@@ -41,6 +41,10 @@
 		type Path
 	} from '@arbitrary-ui/core/infer/hints';
 	import {
+		editHints,
+		type HintEdit
+	} from '@arbitrary-ui/core/infer/hints-edit';
+	import {
 		fallbackChain,
 		resolvedCatalog,
 		type PlainKey
@@ -549,6 +553,11 @@
 			else if (exampleId) remove(STORE.text);
 		}
 	);
+
+	/** What the reader changed in the preview's tables against the hints: Save to hints writes it. */
+	let viewEdits = $state.raw<HintEdit[]>([]);
+	/** Counts Discards: each makes the preview anew, as the hints describe it. */
+	let previewRun = $state(0);
 
 	// Hints and CSS are small and edited in short bursts; a short debounce keeps typing smooth.
 	let hints = $state(parseHints(untrack(() => hintsText)));
@@ -1449,6 +1458,31 @@
 						</button>
 					</Banner>
 				{/if}
+				{#if viewEdits.length}
+					<Banner
+						tone="info"
+						class="au-save-view flex items-center gap-3"
+					>
+						<div class="min-w-0 flex-1">{t('app.viewNotInHints')}</div>
+						<button
+							class="shrink-0 font-medium text-accent hover:underline disabled:opacity-50 disabled:hover:no-underline"
+							disabled={hints.invalid}
+							title={hints.invalid
+								? t('app.saveViewInvalid')
+								: t('app.saveViewTitle')}
+							onclick={() => (hintsText = editHints(hintsText, viewEdits))}
+						>
+							{t('app.saveView')}
+						</button>
+						<button
+							class="shrink-0 hover:underline"
+							title={t('app.discardViewTitle')}
+							onclick={() => previewRun++}
+						>
+							{t('app.discardView')}
+						</button>
+					</Banner>
+				{/if}
 				{#if hints.errors.length}
 					<Banner
 						tone="warn"
@@ -1482,23 +1516,24 @@
 					{#if hasValue}
 						<!-- Out into the pane's padding, so a theme's background fills the pane;
 						     the content stays where the padding puts it. -->
-						<Preview
-							value={parsed}
-							hints={settings.hints}
-							format={settings.format}
-							theme={settings.theme}
-							css={settings.css}
-							{reveal}
-							schemaHints={settings.schemaHints}
-							schema={settings.schema}
-							schemaFiles={settings.schemaFiles}
-							source={parsedSource}
-							markPaths
-							localFile={async (path) =>
-								opened.find((f) => f.name === path)?.file
-								?? (await ws.fileBeside(path))}
-							class="-mx-2.5 -my-2 min-h-[calc(100%+1rem)] px-2.5 py-2 md:-mx-4 md:px-4"
-						/>
+						{#key previewRun}<Preview
+								value={parsed}
+								onviewedits={(e) => (viewEdits = e)}
+								hints={settings.hints}
+								format={settings.format}
+								theme={settings.theme}
+								css={settings.css}
+								{reveal}
+								schemaHints={settings.schemaHints}
+								schema={settings.schema}
+								schemaFiles={settings.schemaFiles}
+								source={parsedSource}
+								markPaths
+								localFile={async (path) =>
+									opened.find((f) => f.name === path)?.file
+									?? (await ws.fileBeside(path))}
+								class="-mx-2.5 -my-2 min-h-[calc(100%+1rem)] px-2.5 py-2 md:-mx-4 md:px-4"
+							/>{/key}
 					{:else}
 						<p class="text-sm text-muted">
 							{t('app.empty')}

@@ -1,5 +1,7 @@
 <script lang="ts">
 	import type { Hints, Path } from '@arbitrary-ui/core/infer/hints';
+	import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
+	import { SvelteMap } from 'svelte/reactivity';
 	import { maskValue } from '@arbitrary-ui/core/infer/mask';
 	import { normalize } from '@arbitrary-ui/core/infer/normalize';
 	import { normalizeRefs } from '@arbitrary-ui/core/infer/refs';
@@ -31,6 +33,7 @@
 		source,
 		markPaths = false,
 		localFile,
+		onviewedits,
 		class: className = ''
 	}: {
 		value: unknown;
@@ -56,6 +59,11 @@
 		markPaths?: boolean;
 		/** Reads files beside the data, so its relative links to sounds and images show them. */
 		localFile?: LocalFile;
+		/**
+		 * What the reader changed in the tables (sort, filters, totals) against the hints, as edits
+		 * to them, each time it changes: for a host that can write the hints to save the view.
+		 */
+		onviewedits?: (edits: HintEdit[]) => void;
 		/** On the preview's root: where a theme's background reaches. */
 		class?: string;
 	} = $props();
@@ -115,8 +123,15 @@
 		},
 		get localFile() {
 			return localFile;
+		},
+		get viewEdits() {
+			return onviewedits && viewEdits;
 		}
 	});
+
+	/** Each table's edits, for Save view; a document's own, so another starts with none. */
+	const viewEdits = new SvelteMap<object, readonly HintEdit[]>();
+	$effect(() => onviewedits?.([...viewEdits.values()].flat()));
 
 	let root: HTMLDivElement;
 

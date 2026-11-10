@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import orders from '@arbitrary-ui/examples/01-tables/01-orders.json';
+import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
+import { bodyRows, heading, hintsOf, show } from './table-testing';
+
+/** The edits the preview last reported, read when asked. */
+async function showReporting(hints = '{}') {
+	let edits: HintEdit[] = [];
+	await show(orders, hintsOf(hints), undefined, {
+		onviewedits: (e) => (edits = e)
+	});
+	return () => edits;
+}
+
+/** Right-clicks a body cell of the column keyed `key` and clicks the menu choice `label`. */
+async function fromCell(key: string, label: string) {
+	const td = bodyRows()[0].querySelector(`td[data-key="${key}"]`)!;
+	const r = td.getBoundingClientRect();
+	td.dispatchEvent(
+		new MouseEvent('contextmenu', {
+			bubbles: true,
+			cancelable: true,
+			clientX: r.left + 5,
+			clientY: r.top + 5
+		})
+	);
+	await expect.element(page.getByRole('menu')).toBeVisible();
+	[...document.querySelectorAll<HTMLButtonElement>('[role=menuitemradio]')]
+		.find((b) => b.textContent?.trim() === label)!
+		.click();
+}
+
+describe('the view as edits to the hints', () => {
+	it('a sort and a filter clicked are written on the table and the column', async () => {
+		const edits = await showReporting();
+		expect(edits()).toEqual([]);
+		await userEvent.click(heading('Items').querySelector('button')!);
+		await fromCell('city', 'Only this value');
+		await expect.poll(edits).toEqual([
+			{ pattern: '$', option: 'sort', value: { by: 'items', dir: 'asc' } },
+			{ pattern: '$[].city', option: 'filter', value: ['Vienna'] }
+		]);
+	});
+
+	it('what the hints already say is no edit; turning a hinted option off takes it off its key', async () => {
+		const edits = await showReporting(
+			'{ "$": { "sort": "items" }, "city": { "filter": ["Vienna"] } }'
+		);
+		expect(edits()).toEqual([]);
+		// Ascending, the hinted sort: one click makes it descending.
+		await userEvent.click(heading('Items').querySelector('button')!);
+		await page.getByRole('button', { name: 'Remove the City filter' }).click();
+		await expect.poll(edits).toEqual([
+			{ pattern: '$', option: 'sort', value: { by: 'items', dir: 'desc' } },
+			{ pattern: 'city', option: 'filter', value: undefined }
+		]);
+	});
+});

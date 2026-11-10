@@ -10,9 +10,10 @@ import {
 	isMostlyUnique,
 	leaveOut,
 	filterFromHint,
+	hintFromFilter,
 	type ColumnFilter
 } from './filters';
-import type { FilterHint } from './hints';
+import { parseHints, type FilterHint } from './hints';
 import { useLanguage } from '../i18n/language.svelte';
 import { keysOf as keys, raws, rowsOf } from './testing';
 import type { ColumnKind, RawText } from './table';
@@ -99,6 +100,39 @@ describe('column filters', () => {
 		expect(of('duplicates')).toEqual({ kind: 'duplicates' });
 		const f = new Map([['amount', of({ min: 50, except: [80] })!]]);
 		expect(keys(applyFilters(rows, f))).toEqual([0]);
+	});
+	it('a filter written as a hint reads back as the same filter', () => {
+		const all = raws('Prague', 'Brno', 'Vienna', '');
+		const filters: [ColumnFilter, ColumnKind][] = [
+			[{ kind: 'values', keep: new Set(raws('Prague')) }, 'other'],
+			[{ kind: 'values', keep: new Set(raws('Prague', 'Brno', '')) }, 'other'],
+			[{ kind: 'range', min: 1, except: [5] }, 'measure'],
+			[{ kind: 'range', except: [5] }, 'measure'],
+			[{ kind: 'dates', from: '2026-03-01', to: '2026-03-31' }, 'date'],
+			[{ kind: 'dates', except: ['2026-03-02'] }, 'date'],
+			[{ kind: 'match', terms: ['ag'], exact: false }, 'other'],
+			[{ kind: 'match', terms: ['ORD-1'], exact: true }, 'other'],
+			[{ kind: 'duplicates' }, 'other']
+		];
+		for (const [f, kind] of filters) {
+			const h = hintFromFilter(f, all)!;
+			expect(parseHints(JSON.stringify({ c: { filter: h } })).errors).toEqual(
+				[]
+			);
+			const back = filterFromHint(h, kind, () => all);
+			const defined = (x: object) =>
+				Object.fromEntries(
+					Object.entries(x).filter(([, v]) => v !== undefined)
+				);
+			expect(defined(back!), JSON.stringify(f)).toEqual(defined(f));
+		}
+		// The shorter list: three kept of four is written as the one left out.
+		expect(
+			hintFromFilter(
+				{ kind: 'values', keep: new Set(raws('Prague', 'Brno', '')) },
+				all
+			)
+		).toEqual({ except: ['Vienna'] });
 	});
 	it('every filtered column must match', () => {
 		const f = new Map<string, ColumnFilter>([

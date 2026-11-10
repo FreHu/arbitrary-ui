@@ -253,10 +253,14 @@ export function parsePattern(pattern: string): string[] | undefined {
 		: segments;
 }
 
-/** A path as a pattern that matches it alone: `["orders", 0, "a.b"]` → `$.orders[0]["a.b"]`. */
+/**
+ * A path as a pattern that matches it alone: `["orders", 0, "a.b"]` → `$.orders[0]["a.b"]`;
+ * EACH, a table's every row, as `[]`.
+ */
 export function pathPattern(path: Path): string {
 	const segment = (p: string | number) => {
 		if (typeof p === 'number') return `[${p}]`;
+		if (p === EACH) return '[]';
 		const plain = /^[^.[\]'"*\s]+$/.test(p) && !/^\d+$/.test(p);
 		return plain ? `.${p}` : `[${JSON.stringify(p)}]`;
 	};
@@ -312,6 +316,17 @@ export function resolveHint(
 	for (const r of paths)
 		if (matches(r.segments!, path)) out = { ...out, ...r.hint };
 	return out;
+}
+
+/** The keys whose hints apply to `path`, as resolveHint finds them; `"$"` for the root. */
+export function matchingKeys(hints: Hints, path: Path): string[] {
+	if (path.length === 0) return '$' in hints ? ['$'] : [];
+	const last = path[path.length - 1];
+	return Object.keys(hints).filter((pattern) => {
+		const segments = parsePattern(pattern);
+		if (segments) return matches(segments, path);
+		return typeof last === 'string' && last !== EACH && pattern.trim() === last;
+	});
 }
 
 /** Hints for the document root, written as `"$"`. */
