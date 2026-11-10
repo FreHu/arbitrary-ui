@@ -4,7 +4,9 @@ import { parseYaml } from '@arbitrary-ui/core/infer/yaml';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import {
 	DOC_ID,
+	docText,
 	exportHtml,
+	PACKED_TYPE,
 	nonFiniteOf,
 	pageTitle,
 	withNonFinite,
@@ -22,17 +24,43 @@ const doc = (value: unknown): ExportedDoc => ({
 	language: 'en'
 });
 
-/** The page's document, read back as a browser would: up to the first `</script`. */
-function readBack(html: string): unknown {
-	const open = `<script type="application/json" id="${DOC_ID}">`;
-	const start = html.indexOf(open) + open.length;
-	return JSON.parse(html.slice(start, html.indexOf('</script', start)));
+/** The page's document script, as a browser would read it: up to the first `</script`. */
+function docScript(html: string) {
+	const m = new RegExp(`<script type="([^"]+)" id="${DOC_ID}">`).exec(html)!;
+	const start = m.index + m[0].length;
+	const text = html.slice(start, html.indexOf('</script', start));
+	return {
+		textContent: text,
+		getAttribute: (name: string) => (name === 'type' ? m[1] : null)
+	};
 }
+/** The page's document as JSON text, unpacked as the page does. */
+const docOf = (html: string) => docText(docScript(html));
+const readBack = async (html: string): Promise<unknown> =>
+	JSON.parse(await docOf(html));
+const readable = { readable: true };
 
 describe('exportHtml', () => {
-	it('carries no value a mask hint covers, anywhere in the page', () => {
+	it('carries the document compressed, and reads it back as it was', async () => {
+		const rows = Array.from({ length: 2000 }, (_, i) => ({
+			id: i,
+			city: i % 3 ? 'Prague' : 'Brno',
+			note: '</script> ü 😀'
+		}));
+		const d = doc(rows);
+		const packed = await exportHtml({ js: '', css: '' }, d);
+		const plain = await exportHtml({ js: '', css: '' }, d, readable);
+		expect(packed).toContain(`type="${PACKED_TYPE}"`);
+		expect(packed).not.toContain('Prague');
+		expect(await readBack(packed)).toEqual(d);
+		expect(packed.length).toBeLessThan(plain.length / 5);
+		expect(plain).toContain('Prague');
+		expect(await readBack(plain)).toEqual(d);
+	});
+
+	it('carries no value a mask hint covers, anywhere in the page', async () => {
 		const secret = 'sk_live_51Hx9ZqA7b';
-		const html = exportHtml(
+		const html = await exportHtml(
 			{ js: '', css: '' },
 			{
 				...doc([
@@ -42,8 +70,8 @@ describe('exportHtml', () => {
 				hints: { key: { mask: 'redact' } }
 			}
 		);
-		expect(html).not.toContain('sk_live');
-		expect(readBack(html)).toMatchObject({
+		expect(await docOf(html)).not.toContain('sk_live');
+		expect(await readBack(html)).toMatchObject({
 			value: [
 				{ name: 'Ann', key: REDACTED },
 				{ name: 'Bob', key: REDACTED }
@@ -51,12 +79,18 @@ describe('exportHtml', () => {
 		});
 	});
 
-	it('keeps text that would close the script element inside the document', () => {
+	it('keeps text that would close the script element inside the document', async () => {
 		const d = doc([{ note: '</script><!-- </SCRIPT>' }]);
-		const html = exportHtml({ js: 'const s = "</script>";', css: '' }, d);
-		expect(readBack(html)).toEqual(d);
-		// The document's script, the runtime's, nothing else.
-		expect(html.match(/<\/script/gi)).toHaveLength(2);
+		for (const o of [{}, readable]) {
+			const html = await exportHtml(
+				{ js: 'const s = "</script>";', css: '' },
+				d,
+				o
+			);
+			expect(await readBack(html)).toEqual(d);
+			// The document's script, the runtime's, nothing else.
+			expect(html.match(/<\/script/gi)).toHaveLength(2);
+		}
 	});
 
 	it('takes its title from the heading hint, else the document’s name', () => {
@@ -70,37 +104,34 @@ describe('exportHtml', () => {
 		expect(pageTitle({ $: { heading: '  ' } }, 'orders')).toBe('orders');
 	});
 
-	it('carries no fonts when drawn in the reader’s own', () => {
+	it('carries no fonts when drawn in the reader’s own', async () => {
 		const face = (range: string) =>
 			`@font-face{font-family:Inter;src:url(data:font/woff2;base64,AAAA);unicode-range:${range}}`;
 		const css = `${face('U+0-FF')}${face('U+400-45F')}.a{color:red}`;
 		const html = (fonts?: 'app' | 'system') =>
 			exportHtml({ js: '', css }, { ...doc([]), fonts });
-		expect(html('system')).not.toContain('@font-face');
-		expect(html('system')).toContain('.a{color:red}');
-		expect(html()).toContain(face('U+0-FF'));
+		expect(await html('system')).not.toContain('@font-face');
+		expect(await html('system')).toContain('.a{color:red}');
+		expect(await html()).toContain(face('U+0-FF'));
 	});
 
-	it('escapes the title', () => {
-		const html = exportHtml({ js: '', css: '' }, doc([]));
+	it('escapes the title', async () => {
+		const html = await exportHtml({ js: '', css: '' }, doc([]));
 		expect(html).toContain('<title>orders &lt;/title&gt;&lt;b&gt;</title>');
 	});
 
-	it('keeps integers beyond 2^53 exact', () => {
+	it('keeps integers beyond 2^53 exact', async () => {
 		const d = doc({ id: 9007199254740993n });
-		const html = exportHtml({ js: '', css: '' }, d);
-		const open = `<script type="application/json" id="${DOC_ID}">`;
-		const start = html.indexOf(open) + open.length;
-		const text = html.slice(start, html.indexOf('</script', start));
-		expect(parseJson(text)).toEqual(d);
+		const html = await exportHtml({ js: '', css: '' }, d);
+		expect(parseJson(await docOf(html))).toEqual(d);
 	});
 
-	it("keeps YAML's .inf and .nan, which JSON can't write", () => {
+	it("keeps YAML's .inf and .nan, which JSON can't write", async () => {
 		const value = parseYaml(
 			'max: .inf\nmin: -.inf\nrows:\n  - { ratio: .nan, n: 1 }\n  - { ratio: 0.5, n: 2 }'
 		);
-		const html = exportHtml({ js: '', css: '' }, doc(value));
-		const { value: read, nonFinite } = readBack(html) as ExportedDoc;
+		const html = await exportHtml({ js: '', css: '' }, doc(value));
+		const { value: read, nonFinite } = (await readBack(html)) as ExportedDoc;
 		expect(withNonFinite(read, nonFinite)).toEqual({
 			max: Infinity,
 			min: -Infinity,

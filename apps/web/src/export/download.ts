@@ -16,6 +16,6 @@ async function runtime(): Promise<{ js: string; css: string }> {
 
 /** Saves the document as one page that shows it as the app does, without the app. */
 export async function downloadPage(doc: ExportedDoc) {
-	const html = exportHtml(await runtime(), doc);
+	const html = await exportHtml(await runtime(), doc);
 	downloadText(`${doc.title}.html`, html, 'text/html;charset=utf-8');
 }

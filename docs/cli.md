@@ -46,6 +46,7 @@ With a local tarball, give npx `--package`: given a bare Windows path in its pla
 | `--mode <light\|dark>`         | the reader's                                                   |
 | `--fonts <app\|system>`        | `app`: Inter and JetBrains Mono; `system` carries no fonts     |
 | `--title <text>`               | the `heading` hint on `$`, else the file's name                |
+| `--readable-data`              | off: the data is compressed, about 5× smaller                  |
 | `--open`                       | off: opens the page in the default browser                     |
 
 ## For agents

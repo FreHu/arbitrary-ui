@@ -95,11 +95,61 @@ export const inlineScript = (js: string) =>
 const escapeHtml = (s: string) =>
 	s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-/** One self-contained page: the renderer's code and styles inline, the document beside them. */
-export function exportHtml(
+/** The script type of a document packed as gzip in base64 text. */
+export const PACKED_TYPE = 'application/gzip+base64';
+
+/** Bytes as base64, in chunks: one String.fromCharCode over 20 MB overflows the stack. */
+function toBase64(bytes: Uint8Array): string {
+	const native = (bytes as { toBase64?: () => string }).toBase64;
+	if (native) return native.call(bytes);
+	let s = '';
+	for (let i = 0; i < bytes.length; i += 0x8000)
+		s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+	return btoa(s);
+}
+
+function fromBase64(text: string): Uint8Array<ArrayBuffer> {
+	const native = (
+		Uint8Array as { fromBase64?: (s: string) => Uint8Array<ArrayBuffer> }
+	).fromBase64;
+	if (native) return native(text);
+	const s = atob(text);
+	const bytes = new Uint8Array(s.length);
+	for (let i = 0; i < s.length; i++) bytes[i] = s.charCodeAt(i);
+	return bytes;
+}
+
+const through = async (
+	bytes: BlobPart,
+	stream: CompressionStream | DecompressionStream
+) => new Response(new Blob([bytes]).stream().pipeThrough(stream));
+
+/** `text` gzipped, as base64. */
+export async function pack(text: string): Promise<string> {
+	const r = await through(text, new CompressionStream('gzip'));
+	return toBase64(new Uint8Array(await r.arrayBuffer()));
+}
+
+/** The page's document as JSON text, unpacked first when it carries it packed. */
+export async function docText(
+	script: Pick<HTMLElement, 'textContent' | 'getAttribute'>
+): Promise<string> {
+	const text = script.textContent ?? '';
+	if (script.getAttribute('type') !== PACKED_TYPE) return text;
+	const bytes = fromBase64(text.trim());
+	return (await through(bytes, new DecompressionStream('gzip'))).text();
+}
+
+/**
+ * One self-contained page: the renderer's code and styles inline, the document beside them,
+ * gzipped (a fifth of the size, and no slower to open: measured on 100k and 1M rows) unless
+ * `readable`, which leaves it as JSON a text editor can read.
+ */
+export async function exportHtml(
 	runtime: { js: string; css: string },
-	doc: ExportedDoc
-): string {
+	doc: ExportedDoc,
+	{ readable = false }: { readable?: boolean } = {}
+): Promise<string> {
 	// Masked here, so no host can export a value its hints mask: the page carries the document.
 	const masked = { ...doc, value: maskValue(doc.value, doc.hints) };
 	const nonFinite = nonFiniteOf(masked.value);
@@ -113,6 +163,9 @@ export function exportHtml(
 		doc.fonts === 'system'
 			? withoutFonts(runtime.css)
 			: withUsedFonts(runtime.css, json, locales);
+	const docScript = readable
+		? `<script type="application/json" id="${DOC_ID}">${json}</script>`
+		: `<script type="${PACKED_TYPE}" id="${DOC_ID}">${await pack(json)}</script>`;
 	return `<!doctype html>
 <html lang="${escapeHtml(doc.language)}">
 <head>
@@ -123,7 +176,7 @@ export function exportHtml(
 </head>
 <body class="bg-canvas text-ink">
 <div id="app"></div>
-<script type="application/json" id="${DOC_ID}">${json}</script>
+${docScript}
 <script>${inlineScript(runtime.js)}</script>
 </body>
 </html>

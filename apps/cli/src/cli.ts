@@ -31,6 +31,7 @@ Export options:
   --mode <light|dark>    Default: the reader's
   --fonts <app|system>   system: the reader's fonts, and the page carries none (smaller)
   --title <text>         Default: the heading hint, else the file's name
+  --readable-data        The data as JSON a text editor can read (default: compressed, about 5x smaller)
   --open                 Open the page in the default browser
 `;
 
@@ -93,6 +94,7 @@ async function exportCommand(args: string[]) {
 			mode: { type: 'string' },
 			fonts: { type: 'string' },
 			title: { type: 'string' },
+			'readable-data': { type: 'boolean' },
 			open: { type: 'boolean' }
 		}
 	});
@@ -121,7 +123,10 @@ async function exportCommand(args: string[]) {
 	const out = resolve(
 		values.out ?? `${basename(path).replace(/\.[^.]+$/, '')}.html`
 	);
-	writeFileSync(out, exportHtml(runtime, doc));
+	writeFileSync(
+		out,
+		await exportHtml(runtime, doc, { readable: values['readable-data'] })
+	);
 	console.log(out);
 	if (values.open) open(out);
 }

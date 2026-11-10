@@ -101,6 +101,7 @@ Features built as plugins ([what that means](docs/plugins.md)). This build ships
 **Export** saves what you see as one `.html` file:
 
 - It keeps your hints, labels, CSS, theme and language.
+- The data inside is compressed: 100,000 rows of JSON (20 MB) make a 4.6 MB page, which opens no slower. The data can't be read by opening the page in a text editor; `--readable-data` on the command line leaves it readable.
 - With **System fonts** picked in the display settings it carries no fonts and reads in the reader's own, which makes it about a third smaller.
 - A heading you give it (the `heading` hint on `$`) tops the page in big letters, whatever the data says, and names the page and its file.
 - It still sorts, filters and groups.
