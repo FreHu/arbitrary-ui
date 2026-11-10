@@ -120,6 +120,7 @@ export interface Hint {
 	dateFormat?: DateFormat;
 	/** Field that names these objects in summaries and detail labels, e.g. "method". */
 	title?: string;
+	/** Not shown; a table column starts hidden and stays listed. `false` shows a rare column. */
 	hidden?: boolean;
 	/** Masked in the value itself: shown, searched, copied and exported only as its mask. */
 	mask?: Mask;
@@ -697,7 +698,8 @@ const HINT_PROPERTIES = {
 	},
 	hidden: {
 		type: 'boolean',
-		description: 'Do not show this field or column'
+		description:
+			'Do not show this field. A table column starts hidden and stays in the column list; false shows a column few rows fill, which starts hidden otherwise'
 	},
 	pinned: {
 		enum: [true, false, 'left', 'right'],

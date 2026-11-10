@@ -48,7 +48,7 @@ What a field is called and whether it shows:
 - `heading`, on `$` only: the document's title, in big letters above everything, and an exported page's title and file name. It doesn't touch a `title` field in the data, or the `title` option below.
 - `label`: the name shown instead of the key.
 - `description`: what the field means, on hover over its name.
-- `hidden`: don't show the field or column.
+- `hidden`: don't show the field. A table column starts hidden but stays in the column list, so a reader can show it. A column that fewer than 1 in 20 rows fill starts hidden on its own; `false` shows it.
 - `mask`: hide the value itself. Masked in the data, not just on screen: search, copies, charts and exported pages only ever get the mask. `hidden` only stops showing a field; an exported page still carries it.
   - `"redact"`: a fixed-length `••••••••`, however long the value was.
   - `"ends"`: the last letters and digits, a quarter of them and at most 4, separators kept: `•••• •••• •••• 4242`, `+••• ••• ••• 456`. Recognisable by its end, but it shows the value's length and layout.

@@ -404,7 +404,7 @@
 		const first = inputRows[0]?.cells.__typename;
 		return inputRows.every((r) => r.cells.__typename === first);
 	});
-	/** Columns the hints allow, in hint order; the user can hide more from the context menu. */
+	/** The table's columns, in hint order, hidden ones too (see isHidden): the column menu lists them all. */
 	const available = $derived.by(() => {
 		const ordered = hintedOrder(
 			allColumns,
@@ -414,16 +414,20 @@
 		);
 		return ordered.filter(
 			(c) =>
-				!columnHints.get(c)?.hidden
 				// A .NET `$id` only exists for `$ref`s to find; links name their target instead.
-				&& !(c === '$id' && s.ids.size)
-				&& !(c === '__typename' && sameTypename)
+				!(c === '$id' && s.ids.size) && !(c === '__typename' && sameTypename)
 		);
 	});
-	const hiddenByUser = new SvelteSet<string>(
-		// The data's own columns: added ones (conversions, projections) aren't in the rows yet.
-		saved?.hidden ?? untrack(() => rareColumns(inputRows, baseColumns))
-	);
+	/** Hidden (`true`) or shown from the menu: over the hints, and the rare-column rule. */
+	const userHidden = new SvelteMap<string, boolean>(saved?.hidden);
+	/**
+	 * The data's own columns that few rows fill, hidden to start with (rareColumns); added ones
+	 * (conversions, projections) aren't in the rows yet.
+	 */
+	const rare = untrack(() => new Set(rareColumns(inputRows, baseColumns)));
+	/** Hidden: by the menu, else by the hints, else as a rare column. Listed in the menu either way. */
+	const isHidden = (c: ColumnKey) =>
+		userHidden.get(c) ?? columnHints.get(c)?.hidden ?? rare.has(c);
 	/** Pins from the menu; a hint's `pinned` otherwise, and a comparison's key column. */
 	const userPins = new SvelteMap<string, PinSide | false>(saved?.pins);
 	/** Detail columns from the menu; a hint's `detail` otherwise. */
@@ -434,7 +438,7 @@
 	$effect(() => {
 		s.layouts.set(layout, {
 			projections: userProjections,
-			hidden: [...hiddenByUser],
+			hidden: [...userHidden],
 			pins: [...userPins],
 			details: [...userDetails],
 			widths: [...userWidths]
@@ -457,7 +461,7 @@
 	 */
 	const columns = $derived.by(() => {
 		const ordered = pinnedToEdges(
-			available.filter((c) => !hiddenByUser.has(c)),
+			available.filter((c) => !isHidden(c)),
 			pinSide
 		);
 		return [
@@ -729,7 +733,7 @@
 					title: labelOf(column),
 					actions: columnHeaderActions({
 						canHide: columns.length > 1,
-						hide: () => hiddenByUser.add(column),
+						hide: () => userHidden.set(column, true),
 						pinned: pinSide(column),
 						pin: (side) => userPins.set(column, side),
 						detail: isDetail(column),
@@ -779,11 +783,13 @@
 			columns: available.map((c) => ({
 				key: c,
 				label: labelOf(c),
-				shown: !hiddenByUser.has(c)
+				shown: !isHidden(c)
 			})),
 			hiddenCount,
-			showAll: () => hiddenByUser.clear(),
-			toggle: (c) => toggleIn(hiddenByUser, c),
+			showAll: () => {
+				for (const c of available) userHidden.set(c, false);
+			},
+			toggle: (c) => userHidden.set(c, !isHidden(c)),
 			visibleCount: columns.length
 		});
 	}
@@ -933,7 +939,7 @@
 				: [])
 		];
 		return paths.map((p) => {
-			const shown = projections.includes(p) && !hiddenByUser.has(p);
+			const shown = projections.includes(p) && !isHidden(p);
 			return {
 				label: menuLabel(p, column),
 				shown,
@@ -941,9 +947,9 @@
 					if (shown) {
 						if (userProjections.includes(p))
 							userProjections = userProjections.filter((x) => x !== p);
-						else hiddenByUser.add(p);
+						else userHidden.set(p, true);
 					} else {
-						hiddenByUser.delete(p);
+						userHidden.set(p, false);
 						if (!projections.includes(p))
 							userProjections = [...userProjections, p];
 					}

@@ -202,6 +202,30 @@ describe('the column menu', () => {
 		expect(lines).toContain('Status [x]');
 	});
 
+	it('a column the hints hide is listed, off, and comes back with a click', async () => {
+		await show(orders, hintsOf('{ "status": { "hidden": true } }'));
+		expect(document.querySelector('th[data-key="status"]')).toBe(null);
+		await page.getByRole('button', { name: 'Choose columns' }).click();
+		expect(menuLines()).toContain('Status');
+		await page.getByRole('menuitemcheckbox', { name: 'Status' }).click();
+		await expect
+			.poll(() => document.querySelector('th[data-key="status"]'))
+			.not.toBe(null);
+	});
+
+	it('a column few rows fill starts hidden, unless the hints show it', async () => {
+		// 60 rows, one with a note: rarer than the 1 in 20 that hides a column.
+		const rows = Array.from({ length: 60 }, (_, i) => ({
+			id: i,
+			...(i === 0 && { note: 'fragile' })
+		}));
+		await show(rows);
+		expect(document.querySelector('th[data-key="note"]')).toBe(null);
+		document.body.replaceChildren();
+		await show(rows, hintsOf('{ "note": { "hidden": false } }'));
+		expect(document.querySelector('th[data-key="note"]')).not.toBe(null);
+	});
+
 	it('selecting and maximizing are toolbar buttons, not in the menu', async () => {
 		await show(orders);
 		expect(await openMenu('Status')).not.toContain('Rows:');
