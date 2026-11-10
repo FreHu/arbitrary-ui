@@ -221,23 +221,6 @@
 			untrack(() => groupable) ? '' : 'grouped'
 		)
 	});
-	const rows = $derived(cm.rows);
-	const columns = $derived(cm.columns);
-	const available = $derived(cm.available);
-	const details = $derived(cm.details);
-	const pinnedCount = $derived(cm.pinnedCount);
-	const pinnedRightCount = $derived(cm.pinnedRightCount);
-	const hiddenCount = $derived(cm.hiddenCount);
-	const columnHints = $derived(cm.columnHints);
-	const convertedFrom = $derived(cm.convertedFrom);
-	const conversions = $derived(cm.conversions);
-	const rateField = $derived(cm.rateField);
-	const headers = $derived(cm.headers);
-	const numeric = $derived(cm.numeric);
-	const ranges = $derived(cm.ranges);
-	const colourRanges = $derived(cm.colourRanges);
-	const missingColumns = $derived(cm.missingColumns);
-	const projections = $derived(cm.projections);
 	const fmtCount = countFormatter();
 	const rv = new RowView({
 		columns: cm,
@@ -249,22 +232,6 @@
 		settings: s,
 		count: fmtCount
 	});
-	const diffs = $derived(rv.diffs);
-	const diffCount = $derived(rv.diffCount);
-	const diffToggleLabel = $derived(rv.diffToggleLabel);
-	const filtered = $derived(rv.filtered);
-	const totals = $derived(rv.totals);
-	const activeSort = $derived(rv.activeSort);
-	const sortedByCurrency = $derived(rv.sortedByCurrency);
-	const sorted = $derived(rv.sorted);
-	const treeOn = $derived(rv.treeOn);
-	const tree = $derived(rv.tree);
-	const lines = $derived(rv.lines);
-	const pageCount = $derived(rv.pageCount);
-	const current = $derived(rv.current);
-	const visible = $derived(rv.visible);
-	const rangeText = $derived(rv.rangeText);
-	const pageSizes = $derived(rv.pageSizes);
 	const { filters, differs, isOpen, toggleGroup, mixedMoney } = rv;
 	const { signed } = cm;
 	const setSort = (c: ColumnKey | undefined, dir?: SortDir) =>
@@ -306,7 +273,7 @@
 	const hintedMeasure = $derived(hint?.measure);
 	let groupBy = $derived<ColumnKey | undefined>(hintedGroup);
 	const activeGroup = $derived(
-		groupBy && available.includes(groupBy) ? groupBy : undefined
+		groupBy && cm.available.includes(groupBy) ? groupBy : undefined
 	);
 	/** The user's period for grouping a date column; unset picks one from the dates' span. */
 	let dateBucket = $state<DateBucket | 'exact'>();
@@ -317,11 +284,11 @@
 	 */
 	const groupOverrides = $derived(
 		Object.fromEntries([
-			...[...convertedFrom.keys()].map((key) => [
+			...[...cm.convertedFrom.keys()].map((key) => [
 				key,
-				columnHints.get(key) ?? {}
+				cm.columnHints.get(key) ?? {}
 			]),
-			...[...conversions.keys()].map((src) => [src, { convert: undefined }])
+			...[...cm.conversions.keys()].map((src) => [src, { convert: undefined }])
 		])
 	);
 
@@ -376,7 +343,7 @@
 				{
 					title: labelOf(column),
 					actions: columnHeaderActions({
-						canHide: columns.length > 1,
+						canHide: cm.columns.length > 1,
 						hide: () => userHidden.set(column, true),
 						pinned: pinSide(column),
 						pin: (side) => userPins.set(column, side),
@@ -390,7 +357,7 @@
 			);
 		}
 		// The column's values from the rows on offer: the selection if any, else all matching.
-		const of = sel.on && sel.rows.length ? sel.rows : sorted;
+		const of = sel.on && sel.rows.length ? sel.rows : rv.sorted;
 		const cellText = isPrimitive(cell)
 			? String(cell ?? '')
 			: stringify(cell, 2);
@@ -424,17 +391,17 @@
 
 	function columnList(): MenuItem[] {
 		return columnsItems({
-			columns: available.map((c) => ({
+			columns: cm.available.map((c) => ({
 				key: c,
 				label: labelOf(c),
 				shown: !isHidden(c)
 			})),
-			hiddenCount,
+			hiddenCount: cm.hiddenCount,
 			showAll: () => {
-				for (const c of available) userHidden.set(c, false);
+				for (const c of cm.available) userHidden.set(c, false);
 			},
 			toggle: (c) => userHidden.set(c, !isHidden(c)),
-			visibleCount: columns.length
+			visibleCount: cm.columns.length
 		});
 	}
 
@@ -446,7 +413,7 @@
 
 	/** The menu's sections about one column: actions, sort, colour, dates, conversion, totals. */
 	function columnSections(column: ColumnKey): MenuItem[] {
-		const isNumber = numeric[columns.indexOf(column)];
+		const isNumber = cm.numeric[cm.columns.indexOf(column)];
 		const items: MenuItem[] = [
 			columnItem({
 				filtered: filters.shown.has(column),
@@ -462,36 +429,36 @@
 					: undefined
 			}),
 			sortItem({
-				dir: activeSort?.column === column ? activeSort.dir : undefined,
-				sortedBy: activeSort && labelOf(activeSort.column),
+				dir: rv.activeSort?.column === column ? rv.activeSort.dir : undefined,
+				sortedBy: rv.activeSort && labelOf(rv.activeSort.column),
 				sort: (dir) => (dir ? setSort(column, dir) : setSort(undefined))
 			})
 		];
-		const range = ranges[columns.indexOf(column)];
+		const range = cm.ranges[cm.columns.indexOf(column)];
 		if (range && kindOf(column) === 'measure')
 			items.push(
 				colourItem(range, scaleOf(column), (s) => userScales.set(column, s))
 			);
 		if (isDateColumn(column))
 			items.push(
-				datesItem(columnHints.get(column)?.dateFormat ?? 'auto', (style) =>
+				datesItem(cm.columnHints.get(column)?.dateFormat ?? 'auto', (style) =>
 					userDateFormats.set(column, style)
 				)
 			);
 		if (
-			rateField
-			&& column !== rateField
-			&& !convertedFrom.has(column)
+			cm.rateField
+			&& column !== cm.rateField
+			&& !cm.convertedFrom.has(column)
 			&& isNumber
 		) {
 			const current = conversionOf(column);
 			items.push(
 				...convertItems({
-					to: baseCurrency(rows, rateField),
-					rateLabel: labelOf(rateField),
+					to: baseCurrency(cm.rows, cm.rateField),
+					rateLabel: labelOf(cm.rateField),
 					current,
-					viaRate: current?.rate === rateField,
-					rate: rateField,
+					viaRate: current?.rate === cm.rateField,
+					rate: cm.rateField,
 					set: (c) => userConversions.set(column, c)
 				})
 			);
@@ -502,8 +469,8 @@
 				allowed: aggregatesFor(kindOf(column)),
 				label: (fn) => aggLabel(fn, column),
 				set: (fn) => userAggregates.set(column, fn),
-				unique: everyValueUnique(rows, column)
-					? { n: fmtCount(rows.length), count: rows.length }
+				unique: everyValueUnique(cm.rows, column)
+					? { n: fmtCount(cm.rows.length), count: cm.rows.length }
 					: undefined
 			})
 		);
@@ -512,10 +479,10 @@
 
 	/** The scroll box's inner width, scrollbar excluded: an open detail row fills exactly this. */
 	let boxWidth = $state(0);
-	const small = $derived(rows.length <= SMALL_TABLE);
+	const small = $derived(cm.rows.length <= SMALL_TABLE);
 	/** A list of bare values has no field that names its rows, so show the index. */
 	const showIndex = $derived(
-		columns.length === 1 && columns[0] === VALUE_COLUMN
+		cm.columns.length === 1 && cm.columns[0] === VALUE_COLUMN
 	);
 	/** The scrolling box around the table; focused while selecting, so the keys reach it. */
 	let box = $state<HTMLDivElement>();
@@ -593,22 +560,24 @@
 	/** The row's open column, if it is still shown and still holds something to open. */
 	const openColumn = (row: Row): ColumnKey | undefined => {
 		const c = expanded.get(row.key);
-		return c !== undefined && columns.includes(c) && isComplex(row.cells[c], c)
+		return c !== undefined
+			&& cm.columns.includes(c)
+			&& isComplex(row.cells[c], c)
 			? c
 			: undefined;
 	};
-	const anyOpen = $derived(rows.some((r) => openColumn(r) !== undefined));
-	const numberColumns = $derived(columns.filter((_, i) => numeric[i]));
+	const anyOpen = $derived(cm.rows.some((r) => openColumn(r) !== undefined));
+	const numberColumns = $derived(cm.columns.filter((_, i) => cm.numeric[i]));
 	const charts = new TableChartState({
 		hint: () => hint,
 		input: () => rowsProp,
-		rows: () => rows,
-		filtered: () => filtered,
-		columns: () => columns,
+		rows: () => cm.rows,
+		filtered: () => rv.filtered,
+		columns: () => cm.columns,
 		numberColumns: () => numberColumns,
 		kindOf: (c) => kindOf(c),
 		labelOf: (c) => labelOf(c),
-		columnHint: (c) => columnHints.get(c),
+		columnHint: (c) => cm.columnHints.get(c),
 		format: () => s.format,
 		mixedMoney: (c) => mixedMoney(c)
 	});
@@ -619,26 +588,26 @@
 	 * reflow the table, and the columns compared share the rest equally.
 	 */
 	const keyColumnRem = $derived.by(() => {
-		if (!pivot || !columns.includes(KEY_COLUMN)) return undefined;
+		if (!pivot || !cm.columns.includes(KEY_COLUMN)) return undefined;
 		let widest = 0;
 		const measure = (chars: number, indent: number) =>
 			(widest = Math.max(widest, indent + chars * 0.5));
-		if (tree) {
+		if (rv.tree) {
 			const walk = (nodes: TreeNode[]) => {
 				for (const n of nodes)
 					if (n.kind === 'leaf')
 						measure(n.label.join(' › ').length, 2.625 + n.depth * 1.25);
 					else walk(n.children);
 			};
-			walk(tree);
-		} else for (const r of rows) measure(String(r.key).length, 1.5);
+			walk(rv.tree);
+		} else for (const r of cm.rows) measure(String(r.key).length, 1.5);
 		return widest;
 	});
 	/** On hover over a group's line: what each column compared says of that part of the keys. */
 	function groupNote(g: TreeGroup): string | undefined {
 		const at = groupSegments(g);
 		return joinNotes(
-			columns
+			cm.columns
 				.filter(isComparedColumn)
 				.map((c) => [c, hintAt(s, [...path, c, ...at])?.description])
 		);
@@ -656,9 +625,9 @@
 
 	/** Whether any cell (in the first rows) opens a detail row. */
 	const expandable = $derived(
-		rows
+		cm.rows
 			.slice(0, 100)
-			.some((r) => columns.some((c) => isComplex(r.cells[c], c)))
+			.some((r) => cm.columns.some((c) => isComplex(r.cells[c], c)))
 	);
 
 	const refTarget = (v: unknown, c: ColumnKey) => cellRef(v, c, s.root, s.ids);
@@ -676,7 +645,7 @@
 					old,
 					previous!.get(row.key),
 					s.format,
-					columnHints.get(c)
+					cm.columnHints.get(c)
 				).text
 			: summarize(old);
 	}
@@ -686,12 +655,12 @@
 
 	/** Why a column isn't in the data as such: converted, calculated, or pulled up from inside a field. */
 	function derivedNote(c: ColumnKey): string | undefined {
-		if (convertedFrom.has(c))
+		if (cm.convertedFrom.has(c))
 			return t('table.convertedHere', {
-				source: labelOf(convertedFrom.get(c) as ColumnKey)
+				source: labelOf(cm.convertedFrom.get(c) as ColumnKey)
 			});
 		if (calculated?.includes(c)) return t('table.calculatedHere');
-		if (!projections.includes(c)) return undefined;
+		if (!cm.projections.includes(c)) return undefined;
 		return listProjection(c) || timeProjection(c)
 			? t('table.calculatedHere')
 			: t('table.pulledUpHere');
@@ -705,7 +674,7 @@
 			typeof v === 'string'
 			&& v.length >= 80
 			&& opensBelow(
-				formatValue(column, v, undefined, s.format, columnHints.get(column))
+				formatValue(column, v, undefined, s.format, cm.columnHints.get(column))
 			)
 		);
 	}
@@ -738,7 +707,7 @@
 	 */
 	function expandAll(column: ColumnKey) {
 		if (pivot) return undefined;
-		const openable = rows.filter((r) => isComplex(r.cells[column], column));
+		const openable = cm.rows.filter((r) => isComplex(r.cells[column], column));
 		if (!openable.length) return undefined;
 		const all = openable.every((r) => expanded.get(r.key) === column);
 		return {
@@ -769,26 +738,26 @@
 	});
 
 	/** CSV of the given rows; by default every row matching the search, in the current sort. */
-	const csvText = (of: Row[] = sorted) => toCsv(columns, headers, of);
+	const csvText = (of: Row[] = rv.sorted) => toCsv(cm.columns, cm.headers, of);
 
-	function downloadCsv(of: Row[] = sorted) {
+	function downloadCsv(of: Row[] = rv.sorted) {
 		// The byte-order mark makes Excel read UTF-8 instead of guessing a legacy code page.
 		downloadText('table.csv', `\uFEFF${csvText(of)}`, 'text/csv;charset=utf-8');
 	}
 
 	const pins = new PinOffsets(() => {
-		void columns;
+		void cm.columns;
 		void sel.on;
-		return pinnedCount + pinnedRightCount > 0;
+		return cm.pinnedCount + cm.pinnedRightCount > 0;
 	});
 	const pin = (k: ColumnKey) => pins.left(k);
 	const pinRight = (k: ColumnKey) => pins.right(k);
 	const lastPinned = $derived(
-		pinnedCount ? columns[pinnedCount - 1] : undefined
+		cm.pinnedCount ? cm.columns[cm.pinnedCount - 1] : undefined
 	);
 	const firstPinnedRight = $derived(
-		pinnedRightCount
-			? columns[columns.length - details.length - pinnedRightCount]
+		cm.pinnedRightCount
+			? cm.columns[cm.columns.length - cm.details.length - cm.pinnedRightCount]
 			: undefined
 	);
 
@@ -796,7 +765,7 @@
 	const sizedWidth = (c: ColumnKey) =>
 		userWidths.has(c)
 			? (userWidths.get(c) ?? undefined)
-			: columnHints.get(c)?.width;
+			: cm.columnHints.get(c)?.width;
 	const widthOf = (c: ColumnKey) => {
 		const w = sizedWidth(c);
 		return w === undefined ? undefined : `${w}px`;
@@ -832,13 +801,13 @@
 	const estimated = new Map<string, number>();
 	/** A column's width: as sized by the user, else as measured once rendered, estimated before. */
 	function columnWidth(i: number): number {
-		const c = columns[i];
+		const c = cm.columns[i];
 		const measured = sizedWidth(c) ?? windowing.widths.get(c);
 		if (measured !== undefined) return measured;
 		let w = estimated.get(c);
 		if (w === undefined) {
-			const sample = untrack(() => rows.slice(0, 50)).map((r) => r.cells[c]);
-			estimated.set(c, (w = estimateWidth(headers[i], sample)));
+			const sample = untrack(() => cm.rows.slice(0, 50)).map((r) => r.cells[c]);
+			estimated.set(c, (w = estimateWidth(cm.headers[i], sample)));
 		}
 		return w;
 	}
@@ -854,9 +823,9 @@
 	const strip = $derived.by((): Strip => {
 		// Detail columns come last in `columns` and render on a line of their own.
 		const next = columnStrip(
-			columns.slice(0, columns.length - details.length),
-			pinnedCount,
-			pinnedRightCount,
+			cm.columns.slice(0, cm.columns.length - cm.details.length),
+			cm.pinnedCount,
+			cm.pinnedRightCount,
 			columnWidth,
 			() => ({ scrollLeft: windowing.scrollLeft, width: boxWidth || 1600 })
 		);
@@ -907,7 +876,7 @@
 
 	/** Rows in screen order over all pages; in a pivot tree, the visible leaves. */
 	const navRows = $derived(
-		lines.flatMap((l) => (l.kind === 'leaf' ? [l.row] : []))
+		rv.lines.flatMap((l) => (l.kind === 'leaf' ? [l.row] : []))
 	);
 	/** "{selected} of {total} selected" around the bold count: the text before it and after. */
 	const selectedText = $derived(
@@ -918,7 +887,7 @@
 	);
 	const lineIndex = $derived(
 		new Map(
-			lines.flatMap((l, i) => (l.kind === 'leaf' ? [[l.row.key, i]] : []))
+			rv.lines.flatMap((l, i) => (l.kind === 'leaf' ? [[l.row.key, i]] : []))
 		)
 	);
 
@@ -927,11 +896,11 @@
 		const rest = revealBelow(s.reveal, path);
 		if (!rest?.length || pivot) return;
 		untrack(() => {
-			const row = rows.find((r) => String(r.key) === String(rest[0]));
+			const row = cm.rows.find((r) => String(r.key) === String(rest[0]));
 			const line = row && lineIndex.get(row.key);
 			if (!row || line === undefined) return;
 			rv.page = Math.floor(line / rv.pageSize);
-			const c = columns.find((c) => String(c) === String(rest[1]));
+			const c = cm.columns.find((c) => String(c) === String(rest[1]));
 			if (c !== undefined && rest.length > 2 && isComplex(row.cells[c], c))
 				expanded.set(row.key, c);
 		});
@@ -951,7 +920,7 @@
 		switch (e.key) {
 			case 'Enter': {
 				if (onControl || !row) return;
-				const c = columns.find((c) => isComplex(row.cells[c], c));
+				const c = cm.columns.find((c) => isComplex(row.cells[c], c));
 				if (c) toggle(row, c);
 				break;
 			}
@@ -961,7 +930,7 @@
 				if (getSelection()?.toString()) return;
 				const of = sel.rows.length ? sel.rows : [row].filter((r) => !!r);
 				if (!of.length) return;
-				void copyText(toTsv(columns, headers, of), box);
+				void copyText(toTsv(cm.columns, cm.headers, of), box);
 				break;
 			}
 			case 'f':
@@ -972,7 +941,7 @@
 				break;
 			default:
 				if (/^[1-9]$/.test(e.key) && !(e.ctrlKey || e.metaKey || e.altKey)) {
-					const c = columns[Number(e.key) - 1];
+					const c = cm.columns[Number(e.key) - 1];
 					if (!c) return;
 					void headerMenu(c);
 					break;
@@ -1005,9 +974,9 @@
 		let th = find();
 		// Outside a wide table's window: scroll to where it starts, let it render, then open.
 		if (!th && strip.windowed && box) {
-			const i = columns.indexOf(column);
+			const i = cm.columns.indexOf(column);
 			let x = 0;
-			for (let j = pinnedCount; j < i; j++) x += columnWidth(j);
+			for (let j = cm.pinnedCount; j < i; j++) x += columnWidth(j);
 			box.scrollLeft = x;
 			windowing.scrollLeft = box.scrollLeft;
 			await tick();
@@ -1022,11 +991,11 @@
 
 {#snippet pager()}
 	<Pager
-		{current}
-		{pageCount}
-		{rangeText}
-		lineCount={lines.length}
-		{pageSizes}
+		current={rv.current}
+		pageCount={rv.pageCount}
+		rangeText={rv.rangeText}
+		lineCount={rv.lines.length}
+		pageSizes={rv.pageSizes}
 		bind:pageSize={rv.pageSize}
 		selecting={sel.on}
 		canJump={navRows.length > 0}
@@ -1054,14 +1023,14 @@
 	{#if activeGroup}
 		<GroupedTable
 			group={activeGroup}
-			{rows}
-			{filtered}
-			{columns}
+			rows={cm.rows}
+			filtered={rv.filtered}
+			columns={cm.columns}
 			{aggregateOf}
 			{aggLabel}
 			{labelOf}
 			{isDateColumn}
-			hintOf={(c) => columnHints.get(c)}
+			hintOf={(c) => cm.columnHints.get(c)}
 			{mixedMoney}
 			overrides={groupOverrides}
 			pageSize={hint?.pageSize}
@@ -1117,8 +1086,8 @@
 								type="search"
 								bind:this={searchInput}
 								placeholder={t('table.searchPlaceholder', {
-									count: rows.length,
-									n: fmtCount(rows.length)
+									count: cm.rows.length,
+									n: fmtCount(cm.rows.length)
 								})}
 								bind:value={rv.query}
 								oninput={() => (rv.page = 0)}
@@ -1155,12 +1124,12 @@
 						>
 							{rv.searched.progress === undefined
 								? t('table.searchMatches', {
-										matched: fmtCount(sorted.length),
-										total: fmtCount(rows.length)
+										matched: fmtCount(rv.sorted.length),
+										total: fmtCount(cm.rows.length)
 									})
 								: t('table.searchingMatches', {
-										matched: fmtCount(sorted.length),
-										total: fmtCount(rows.length),
+										matched: fmtCount(rv.sorted.length),
+										total: fmtCount(cm.rows.length),
 										percent: Math.floor(rv.searched.progress * 100) / 100
 									})}
 						</span>
@@ -1191,7 +1160,7 @@
 							/>
 						</button>
 						<!-- One column (a list of values) has nothing to choose between. -->
-						{#if available.length > 1}
+						{#if cm.available.length > 1}
 							<button
 								class={ICON_BUTTON}
 								onclick={(e) => {
@@ -1199,9 +1168,9 @@
 									menu = { x: r.left, y: r.bottom + 4, columns: true };
 								}}
 								aria-label={t('table.chooseColumns')}
-								title={hiddenCount
+								title={cm.hiddenCount
 									? t('table.chooseColumnsHidden', {
-											n: fmtCount(hiddenCount)
+											n: fmtCount(cm.hiddenCount)
 										})
 									: t('table.chooseColumns')}
 							>
@@ -1209,8 +1178,10 @@
 									class="size-3.5"
 									aria-hidden="true"
 								/>
-								{#if hiddenCount}
-									<span class="ml-1 text-xs tabular-nums">{hiddenCount}</span>
+								{#if cm.hiddenCount}
+									<span class="ml-1 text-xs tabular-nums">
+										{cm.hiddenCount}
+									</span>
 								{/if}
 							</button>
 						{/if}
@@ -1226,16 +1197,16 @@
 								? 'border-amber-400 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200'
 								: ''}"
 							aria-pressed={rv.differencesOnly}
-							disabled={diffCount === 0 && !rv.differencesOnly}
+							disabled={rv.diffCount === 0 && !rv.differencesOnly}
 							onclick={() => {
 								rv.differencesOnly = !rv.differencesOnly;
 								rv.page = 0;
 							}}
 						>
-							{diffToggleLabel}
+							{rv.diffToggleLabel}
 						</button>
 					{/if}
-					{#if pivot && segments && columns.includes(KEY_COLUMN)}
+					{#if pivot && segments && cm.columns.includes(KEY_COLUMN)}
 						<button
 							class="{BUTTON} shrink-0"
 							onclick={() => {
@@ -1349,7 +1320,7 @@
 									navRows.length > 0 && sel.rows.length === navRows.length}
 								<th
 									class="au-select w-0 py-2 pr-0 pl-2.5"
-									data-pin={pinnedCount ? PIN_SELECT : undefined}
+									data-pin={cm.pinnedCount ? PIN_SELECT : undefined}
 									class:pinned={!!pin(PIN_SELECT)}
 									style:left={pin(PIN_SELECT)}
 								>
@@ -1369,7 +1340,7 @@
 							{#if showIndex}
 								<th
 									class="px-3 py-2 text-right font-medium text-muted"
-									data-pin={pinnedCount ? PIN_INDEX : undefined}
+									data-pin={cm.pinnedCount ? PIN_INDEX : undefined}
 									class:pinned={!!pin(PIN_INDEX)}
 									style:left={pin(PIN_INDEX)}
 								>
@@ -1391,37 +1362,37 @@
 									class:au-sized={!!widthOf(c)}
 									oncontextmenu={(e) => columnMenu(e, c)}
 									class="au-th"
-									class:au-th-num={numeric[i]}
-									aria-sort={activeSort?.column === c
-										? ARIA_SORT[activeSort.dir]
+									class:au-th-num={cm.numeric[i]}
+									aria-sort={rv.activeSort?.column === c
+										? ARIA_SORT[rv.activeSort.dir]
 										: undefined}
 								>
 									<!-- One flex row, so the funnel centres on the heading instead of its baseline. -->
 									<span class="inline-flex items-center">
 										<!-- Required columns no row holds have no cells: the header names them. -->
-										{#if missingColumns && c === columns[0]}
+										{#if cm.missingColumns && c === cm.columns[0]}
 											<span
 												class="au-invalid au-missing-columns"
 												role="img"
-												title={missingColumns}
-												aria-label={missingColumns}
+												title={cm.missingColumns}
+												aria-label={cm.missingColumns}
 											></span>
 										{/if}
 										<button
 											class="au-th-sort"
 											onclick={() => toggleSort(c)}
 											title={[
-												columnHints.get(c)?.description,
-												keyTooltip(c, headers[i]),
+												cm.columnHints.get(c)?.description,
+												keyTooltip(c, cm.headers[i]),
 												derivedNote(c)
 											]
 												.filter(Boolean)
 												.join('\n') || undefined}
 										>
-											{#if projections.includes(c) || convertedFrom.has(c) || calculated?.includes(c)}
+											{#if cm.projections.includes(c) || cm.convertedFrom.has(c) || calculated?.includes(c)}
 												<!-- Not in the data as such: pulled up from inside a field, calculated, or converted. -->
 												{@const Mark =
-													convertedFrom.has(c)
+													cm.convertedFrom.has(c)
 													|| calculated?.includes(c)
 													|| listProjection(c)
 													|| timeProjection(c)
@@ -1434,17 +1405,17 @@
 														: t('table.fromNestedField')}
 												/>
 											{/if}
-											{headers[i]}
-											{#if activeSort?.column === c}
+											{cm.headers[i]}
+											{#if rv.activeSort?.column === c}
 												{@const Arrow =
-													activeSort.dir === 'asc'
+													rv.activeSort.dir === 'asc'
 														? IconChevronUp
 														: IconChevronDown}
 												<Arrow
 													class="size-3.5 text-accent"
 													aria-hidden="true"
 												/>
-												{#if sortedByCurrency}
+												{#if rv.sortedByCurrency}
 													<span
 														class="au-sorted-by-currency"
 														role="img"
@@ -1473,9 +1444,9 @@
 												? t('table.filteredBy', {
 														filter: filters.describe(c, filters.shown.get(c)!)
 													})
-												: t('filter.title', { column: headers[i] })}
+												: t('filter.title', { column: cm.headers[i] })}
 											aria-label={t('filter.title', {
-												column: headers[i]
+												column: cm.headers[i]
 											})}
 											onclick={(e) => openFilterUnder(e, c)}
 										>
@@ -1523,7 +1494,7 @@
 						</tr>
 					</thead>
 					<tbody>
-						{#each visible as line (line.kind === 'group' ? `\u0001${line.id}` : line.row.key)}
+						{#each rv.visible as line (line.kind === 'group' ? `\u0001${line.id}` : line.row.key)}
 							{#if line.kind === 'group'}
 								{@const open = isOpen(line)}
 								<tr
@@ -1595,11 +1566,11 @@
 							</tr>
 						{/each}
 					</tbody>
-					{#if totals}
+					{#if rv.totals}
 						<TotalsRow
 							{strip}
-							{totals}
-							{numeric}
+							totals={rv.totals}
+							numeric={cm.numeric}
 							selecting={sel.on}
 							{showIndex}
 							{pin}
@@ -1613,7 +1584,7 @@
 				</table>
 			</div>
 
-			{#if pageCount > 1}<div class="contain-[inline-size]">
+			{#if rv.pageCount > 1}<div class="contain-[inline-size]">
 					{@render pager()}
 				</div>{/if}
 		</div>
@@ -1645,7 +1616,7 @@
 			unique={filters.choices.unique}
 			format={(v) =>
 				isPrimitive(v.sample)
-					? formatValue(c, v.sample, undefined, s.format, columnHints.get(c))
+					? formatValue(c, v.sample, undefined, s.format, cm.columnHints.get(c))
 							.text
 					: v.key}
 			current={filters.active.get(c)}
@@ -1663,11 +1634,11 @@
 
 {#snippet dataRow(line: TreeNode & { kind: 'leaf' })}
 	{@const row = line.row}
-	{@const detailed = details.filter((c) => !isEmpty(row.cells[c]))}
+	{@const detailed = cm.details.filter((c) => !isEmpty(row.cells[c]))}
 	<tr
 		class="au-row hover:bg-subtle"
 		class:au-has-detail={detailed.length > 0}
-		class:au-differs={diffs && differs(row)}
+		class:au-differs={rv.diffs && differs(row)}
 		class:au-selected={sel.on && sel.selected.has(row.key)}
 		class:au-active={sel.on && sel.active === row.key}
 		data-row={row.key}
@@ -1721,19 +1692,19 @@
 				oncontextmenu={(e) => columnMenu(e, c, v ?? null, row.cells)}
 				style:--value={pos === undefined ? undefined : String(v)}
 				style:--t={pos === undefined ? undefined : pos.toFixed(4)}
-				style:--scale-bg={cellScale(c, v, pos, colourRanges[i])}
+				style:--scale-bg={cellScale(c, v, pos, cm.colourRanges[i])}
 				class:au-scaled={!!scaleOf(c) && pos !== undefined}
-				style:padding-left={treeOn && c === KEY_COLUMN
+				style:padding-left={rv.treeOn && c === KEY_COLUMN
 					? `${0.75 + line.depth * 1.25 + 1.125}rem`
 					: undefined}
-				class:au-diff={(pivot !== 'missing' && diffs?.get(row.key)?.has(c))
+				class:au-diff={(pivot !== 'missing' && rv.diffs?.get(row.key)?.has(c))
 					|| wasIn(row, c)}
 				class:pinned={!!(pin(c) || pinRight(c))}
 				class:pin-edge={c === lastPinned}
 				class:pin-edge-right={c === firstPinnedRight}
 				style:left={pin(c)}
 				style:right={pinRight(c)}
-				class="au-td {cellLayout(numeric[i], v)}"
+				class="au-td {cellLayout(cm.numeric[i], v)}"
 				class:au-sized={!!widthOf(c)}
 			>
 				{#if wasIn(row, c)}
@@ -1745,7 +1716,7 @@
 						{wasText(row, c)}
 					</span>
 				{/if}
-				{#if treeOn && c === KEY_COLUMN}
+				{#if rv.treeOn && c === KEY_COLUMN}
 					<!-- The group lines above carry the rest of the path. -->
 					<span
 						class="font-mono text-[0.92em] wrap-anywhere"
@@ -1769,7 +1740,8 @@
 					<Sparkline
 						values={v}
 						format={(n) =>
-							formatValue(c, n, row.cells, s.format, columnHints.get(c)).text}
+							formatValue(c, n, row.cells, s.format, cm.columnHints.get(c))
+								.text}
 					/>
 				{:else if refTarget(v, c)}
 					{@const open =
@@ -1807,7 +1779,7 @@
 							key={primitiveKey(row, c)}
 							value={v}
 							parent={parentOf(row, c)}
-							hint={columnHints.get(c)}
+							hint={cm.columnHints.get(c)}
 							summary
 						/>
 					</button>
@@ -1823,14 +1795,14 @@
 					>
 						<!-- Brackets as a quiet cue (the label carries the meaning): light and tight. -->
 						<span class="au-bracket">{list ? '[' : '{'}</span>
-						<span>{summarize(v, columnHints.get(c)?.title)}</span>
+						<span>{summarize(v, cm.columnHints.get(c)?.title)}</span>
 						<span class="au-bracket">{list ? ']' : '}'}</span>
 					</button>
 				{:else if listShown(row, c) !== undefined}
 					<!-- A joined list: each item as its field shows it (a date in the reader's format). -->
 					<Primitive
 						value={listShown(row, c)}
-						hint={{ ...columnHints.get(c), format: 'text' }}
+						hint={{ ...cm.columnHints.get(c), format: 'text' }}
 						{depth}
 						clamp
 					/>
@@ -1840,7 +1812,7 @@
 						value={v}
 						parent={parentOf(row, c)}
 						path={[...path, row.key, c]}
-						hint={columnHints.get(c)}
+						hint={cm.columnHints.get(c)}
 						{depth}
 						clamp
 					/>
@@ -1850,7 +1822,7 @@
 						key={pivot && isComparedColumn(c) ? String(row.key) : c}
 						parent={row.cells}
 						path={[...path, row.key, c]}
-						hint={columnHints.get(c)}
+						hint={cm.columnHints.get(c)}
 						{depth}
 					/>
 				{/if}
@@ -1899,7 +1871,7 @@
 			<!-- A detail's column menu, as its heading would open it: the detail has no heading. -->
 			<td
 				colspan={span}
-				style:padding-left={treeOn
+				style:padding-left={rv.treeOn
 					? `${0.75 + line.depth * 1.25 + 1.125}rem`
 					: undefined}
 				oncontextmenu={(e) => {
@@ -1915,9 +1887,9 @@
 				>
 					{#each detailed as c (c)}
 						<div data-key={c}>
-							{#if details.length > 1}
+							{#if cm.details.length > 1}
 								<span class="mr-1.5 text-xs font-medium text-muted">
-									{headers[columns.indexOf(c)]}
+									{cm.headers[cm.columns.indexOf(c)]}
 								</span>
 							{/if}
 							{#if isPrimitive(row.cells[c])}
@@ -1926,7 +1898,7 @@
 									value={row.cells[c]}
 									parent={parentOf(row, c)}
 									path={cellPath(row, c)}
-									hint={columnHints.get(c)}
+									hint={cm.columnHints.get(c)}
 									open
 								/>
 							{:else}
@@ -1935,7 +1907,7 @@
 									key={c}
 									parent={row.cells}
 									path={cellPath(row, c)}
-									hint={columnHints.get(c)}
+									hint={cm.columnHints.get(c)}
 									depth={depth + 1}
 								/>
 							{/if}
@@ -1971,7 +1943,7 @@
 							value={unwrap(v)}
 							key={String(row.key)}
 							path={[...path, row.key, c]}
-							hint={columnHints.get(c)}
+							hint={cm.columnHints.get(c)}
 							depth={depth + 1}
 						/>
 					{:else if c !== KEY_COLUMN && v !== undefined}
@@ -1980,7 +1952,7 @@
 							key={String(row.key)}
 							parent={row.cells}
 							path={[...path, row.key, c]}
-							hint={columnHints.get(c)}
+							hint={cm.columnHints.get(c)}
 							depth={depth + 1}
 						/>
 					{/if}
@@ -2027,7 +1999,7 @@
 							value={row.cells[openCol]}
 							parent={parentOf(row, openCol)}
 							path={openPath}
-							hint={columnHints.get(openCol)}
+							hint={cm.columnHints.get(openCol)}
 							open
 						/>
 					{:else if !ref && unwrap(row.cells[openCol]) !== row.cells[openCol]}
@@ -2035,7 +2007,7 @@
 							value={unwrap(row.cells[openCol])}
 							key={openCol}
 							path={openPath}
-							hint={columnHints.get(openCol)}
+							hint={cm.columnHints.get(openCol)}
 							depth={depth + 1}
 						/>
 					{:else}
@@ -2044,7 +2016,7 @@
 							key={openCol}
 							parent={row.cells}
 							path={openPath}
-							hint={columnHints.get(openCol)}
+							hint={cm.columnHints.get(openCol)}
 							depth={depth + 1}
 						/>
 					{/if}
