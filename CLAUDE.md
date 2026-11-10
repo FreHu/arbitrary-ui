@@ -15,7 +15,8 @@ Paste or open any JSON, JSONC or YAML and get a readable page: tables, formatted
 ```sh
 npm run dev                        # http://localhost:5317 (scripts/lib/app.ts expects this port)
 npm test                           # every project: pure TS specs in node, rendering specs in headless Chromium
-npx vitest run --project core      # one project: core, core-browser, viewer, viewer-browser, examples, web, web-browser, vscode, vscode-browser, chrome, chrome-browser, cli
+npx vitest run --project core      # one package's node specs: core, viewer, music, shipped, examples, web, vscode, chrome, cli
+npx vitest run --project browser packages/viewer   # rendering specs, every package's in one Chromium; a path narrows them
 npm run check                      # svelte-check over everything, then each package on its own tsconfig (as the editor reads it); run before every commit
 npm run lint                       # prettier, then ESLint with type-aware rules; both cached
 npm run format                     # prettier --write over everything, the examples included
@@ -45,7 +46,7 @@ text → infer/wire.ts parseResponse   (JSON, JSONC, guarded/chunked/NDJSON bodi
 
 npm workspaces. Dependencies run one way, enforced by lint: `core` ← `viewer` ← plugins (`music`) ← `shipped` ← the apps; `examples` sits beside them (on `core`, and the viewer's specs on it). Packages are imported by name (`@arbitrary-ui/core/infer/wire`) and ship as TypeScript source: each `package.json` maps `./*` to `src/*`, so a specifier is the path under `src/` without `.ts` (`.svelte` and `.svelte.ts` keep theirs where the package says so).
 
-- `packages/core/`: reads a document, no components. Pure TypeScript apart from two runes modules (`i18n/language.svelte.ts`, `input/debounced.svelte.ts`). Specs run in node; a `*.svelte.spec.ts` (the extension handoff) in Chromium, as `core-browser`.
+- `packages/core/`: reads a document, no components. Pure TypeScript apart from two runes modules (`i18n/language.svelte.ts`, `input/debounced.svelte.ts`). Specs run in node; a `*.svelte.spec.ts` (the extension handoff) in Chromium, in the `browser` project.
   - `infer/`: detection, formatting (`values.ts`), tables (`table.ts`), graphs, dates, units.
   - `input/`: combining several opened files (`combine.ts`), sidecar naming (`sidecar.ts`), decoding bytes (`decode.ts`), debounced parsing, storage.
   - `i18n/`: the UI's words.

@@ -1,4 +1,5 @@
-// Every package's specs from one place: `npm test` here, `--project <name>` for one.
+// Every package's specs from one place: `npm test` here, `--project <name>` for one package's node
+// specs, `--project browser <path>` for its rendering specs.
 // Pure TypeScript specs (`*.spec.ts`) run in node; specs that render (`*.svelte.spec.ts`) in
 // headless Chromium. The web app's specs use the Svelte plugins alone, without SvelteKit, which
 // wants to be started from the app's own folder.
@@ -26,39 +27,37 @@ const node = (name: string, root: string) => ({
 	}
 });
 
-const browser = (name: string, root: string) => ({
+/** Every package's rendering specs in one Chromium, which takes one port. */
+const browser = {
 	plugins: plugins(),
-	root,
 	test: {
-		name,
+		name: 'browser',
 		browser: {
 			enabled: true,
 			provider: playwright(),
 			instances: [{ browser: 'chromium' as const, headless: true }]
 		},
-		include: ['src/**/*.svelte.{test,spec}.{js,ts}']
+		// Above the dev server's 5317. Vitest's default, 63315, falls in ranges Windows reserves
+		// for Hyper-V, which move at boot.
+		api: { port: 5320 },
+		include: ['{packages,apps}/*/src/**/*.svelte.{test,spec}.{js,ts}']
 	}
-});
+};
 
 export default defineConfig({
 	test: {
 		expect: { requireAssertions: true },
 		projects: [
 			node('core', 'packages/core'),
-			browser('core-browser', 'packages/core'),
 			node('viewer', 'packages/viewer'),
-			browser('viewer-browser', 'packages/viewer'),
 			node('music', 'packages/music'),
-			browser('music-browser', 'packages/music'),
 			node('shipped', 'packages/shipped'),
 			node('examples', 'packages/examples'),
 			node('web', 'apps/web'),
 			node('vscode', 'apps/vscode'),
-			browser('vscode-browser', 'apps/vscode'),
 			node('chrome', 'apps/chrome'),
 			node('cli', 'apps/cli'),
-			browser('chrome-browser', 'apps/chrome'),
-			browser('web-browser', 'apps/web')
+			browser
 		]
 	}
 });
