@@ -27,7 +27,8 @@ function toCsv(rows: Record<string, unknown>[]): string {
 
 for (const n of [10_000, 100_000]) {
 	const csv = toCsv(orders.slice(0, n));
-	const papa = () => Papa.parse<string[]>(csv, { skipEmptyLines: 'greedy' });
+	// As parseDelimited calls it: the delimiter given (guessed from the first megabyte), blank rows filtered after.
+	const papa = () => Papa.parse<string[]>(csv, { delimiter: ',' });
 	const [head, ...body] = papa().data;
 	// The list separators the text holds, as parseDelimited passes them.
 	const separators = [';', '|'].filter((s) => csv.includes(s));

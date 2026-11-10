@@ -17,11 +17,39 @@ export interface Delimited {
 const withoutBom = (text: string) =>
 	text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
 
-export function parseDelimited(text: string): Delimited {
-	const result = Papa.parse<string[]>(withoutBom(text), {
-		skipEmptyLines: 'greedy'
+/** How far Papa looks to guess line endings, and so how far delimiterOf reads. */
+const GUESS_SPAN = 1024 * 1024;
+
+/**
+ * The delimiter Papa would guess, from the first megabyte. Papa guesses from the first ten rows,
+ * but to find them splits the whole text, once per candidate (six), when it holds no quotes: at
+ * a million rows, 0.4 s of a 1 s parse. Undefined when the first ten rows run past it: Papa then
+ * guesses as it does.
+ */
+function delimiterOf(text: string): string | undefined {
+	const head = text.slice(0, GUESS_SPAN);
+	const r = Papa.parse<string[]>(head, {
+		skipEmptyLines: 'greedy',
+		preview: 11
 	});
-	const [head = [], ...body] = result.data;
+	return head.length === text.length || r.data.length > 10
+		? r.meta.delimiter
+		: undefined;
+}
+
+/** A row Papa's `skipEmptyLines: 'greedy'` drops; it joins every row to ask. */
+const isBlankRow = (row: string[]) => row.every((c) => !c.trim());
+
+export function parseDelimited(text: string): Delimited {
+	const input = withoutBom(text);
+	const result = Papa.parse<string[]>(input, {
+		delimiter: delimiterOf(input)
+	});
+	// Copied only to drop blank rows; most files have none, and the header comes off in place.
+	const body = result.data.some(isBlankRow)
+		? result.data.filter((r) => !isBlankRow(r))
+		: result.data;
+	const head = body.shift() ?? [];
 	const delimiter = result.meta.delimiter;
 	// A separator the whole text lacks no column packs lists with: one search, not one a cell.
 	const separators = LIST_SEPARATORS.filter((s) => text.includes(s));
@@ -222,8 +250,10 @@ export function delimitedLayout(
 	const ends: number[] = [];
 	let head: string[] = [];
 	let delimiter = ',';
-	Papa.parse<string[]>(withoutBom(text), {
+	const input = withoutBom(text);
+	Papa.parse<string[]>(input, {
 		skipEmptyLines: 'greedy',
+		delimiter: delimiterOf(input),
 		step: (r, parser) => {
 			if (!ends.length) {
 				head = r.data;

@@ -1,8 +1,12 @@
+import Papa from 'papaparse';
 import { describe, expect, it } from 'vitest';
-import { looksDelimited, parseDelimited } from './csv';
+import { exampleText } from '../testing';
+import { looksDelimited, parseDelimited, typedRows } from './csv';
 
 /** The byte-order mark spreadsheet exports start with. */
 const BOM = String.fromCharCode(0xfeff);
+const withoutBomForSpec = (text: string) =>
+	text.startsWith(BOM) ? text.slice(1) : text;
 
 describe('parseDelimited', () => {
 	it('rows keyed by the header; columns convert only when every value agrees', () => {
@@ -110,6 +114,39 @@ describe('parseDelimited', () => {
 		]);
 	});
 
+	it('reads the rows Papa’s own delimiter guess and blank-line skipping read', () => {
+		const long = 'x'.repeat(150_000);
+		const rows = (n: number, row: (i: number) => string) =>
+			Array.from({ length: n }, (_, i) => row(i)).join('\n');
+		const texts = [
+			...[
+				'01-tables/42-csv-export.csv',
+				'01-tables/50-shareholder-registry.csv',
+				'04-comparisons/48-price-list-changes/price-list.2026-09.csv'
+			].map(exampleText),
+			'a\tb\n1\t2\n',
+			'a;b\n1,5;2\n',
+			'a|b|c\n1|2|3\n',
+			`${BOM}a,b\r\n1,"two\r\nlines"\r\n\r\n  ,  \r\n3,4\r\n`,
+			'a,b\n\n \t\n1,2\n,\n',
+			'only\none\ncolumn\n',
+			'a,b\n1\n2,3,4\n',
+			// The first ten rows past a megabyte: Papa guesses as it does.
+			`a;b\n${rows(12, (i) => `${long};${i}`)}`,
+			// No quote in the first megabyte, one after it.
+			`a,b\n${rows(30_000, (i) => `${i},${'y'.repeat(40)}`)}\n"q,uoted",1\n`
+		];
+		for (const text of texts) {
+			const r = Papa.parse<string[]>(withoutBomForSpec(text), {
+				skipEmptyLines: 'greedy'
+			});
+			const [head = [], ...body] = r.data;
+			expect(parseDelimited(text), text.slice(0, 40)).toEqual({
+				rows: typedRows(head, body, r.meta.delimiter),
+				delimiter: r.meta.delimiter
+			});
+		}
+	});
 	it('a __proto__ header is a field like any other', () => {
 		const [row] = parseDelimited('__proto__,a\nx,1\n').rows;
 		expect(Object.keys(row)).toEqual(['__proto__', 'a']);
