@@ -35,6 +35,15 @@ describe('parseDelimited', () => {
 			}
 		]);
 	});
+	it('a column of versions stays as written: 1.10 is not 1.1', () => {
+		const { rows } = parseDelimited(
+			'version,appVersion,size\n1.10,2.0,1.10\n10.20,3.00,2\n'
+		);
+		expect(rows).toEqual([
+			{ version: '1.10', appVersion: '2.0', size: 1.1 },
+			{ version: '10.20', appVersion: '3.00', size: 2 }
+		]);
+	});
 	it('long IDs stay text; a JSON cell stays text for the renderer to open', () => {
 		const { rows } = parseDelimited(
 			'order,meta\n12345678901234567890,"{""source"": ""web""}"\n'

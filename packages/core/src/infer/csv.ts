@@ -1,11 +1,12 @@
 import Papa from 'papaparse';
+import { keyWords } from './keys';
 import { localNumbers } from './numerals';
 import { recordOf } from './record';
 
 /**
  * CSV and TSV as rows of objects keyed by the header. Every cell arrives as text, so each column
  * converts as a whole and only when all its values agree: numbers that are plainly numbers (not
- * `007`, a ZIP code or a 20-digit ID), `true`/`false`. Dates and JSON in a cell stay text: the
+ * `007`, a ZIP code, a 20-digit ID or a column of versions), `true`/`false`. Dates and JSON in a cell stay text: the
  * renderer reads those already. An empty cell is a missing value: no field, not a written `null`.
  */
 export interface Delimited {
@@ -73,7 +74,9 @@ export function typedRows(
 	const names = headerNames(head);
 	const cells = trimmedColumns(body, names.length);
 	const lists = separators.filter((s) => s !== delimiter);
-	const columns = cells.map((c, i) => convert(c, body, i, delimiter, lists));
+	const columns = cells.map((c, i) =>
+		convert(c, body, i, delimiter, lists, namesVersion(names[i]))
+	);
 	return body.map((_, r) => recordOf(names, (c) => columns[c][r]));
 }
 
@@ -121,6 +124,15 @@ export function headerNames(head: string[]): string[] {
 	});
 }
 
+/**
+ * A header like `version`, `appVersion`, `api_ver`: its `1.10` is not `1.1`, so no number is
+ * read in it.
+ */
+function namesVersion(header: string): boolean {
+	const last = keyWords(header).at(-1);
+	return last === 'version' || last === 'ver';
+}
+
 const NUMBER = /^-?(0|[1-9]\d{0,14})(\.\d+)?$/;
 const COMMA_DECIMAL = /^-?(0|[1-9]\d{0,14}),\d+$/;
 const BOOLEAN = /^(true|false)$/i;
@@ -131,7 +143,8 @@ function convert(
 	body: (string | undefined)[][],
 	i: number,
 	delimiter: string,
-	separators: readonly string[]
+	separators: readonly string[],
+	versions: boolean
 ): unknown[] {
 	/** Each filled cell, trimmed, as `f` reads it, in place; blanks stay missing. */
 	const each = (f: (c: string, r: number) => unknown) => {
@@ -139,19 +152,21 @@ function convert(
 			if (trimmed[r] !== undefined) trimmed[r] = f(trimmed[r] as string, r);
 		return trimmed;
 	};
-	const numbers = readAll(trimmed, (c) => (NUMBER.test(c) ? Number(c) : NO));
-	if (numbers) return numbers;
-	// A comma decimal only where commas don't separate the fields.
-	const commaDecimals =
-		delimiter !== ','
-		&& readAll(trimmed, (c) =>
-			COMMA_DECIMAL.test(c) ? Number(c.replace(',', '.')) : NO
-		);
-	if (commaDecimals) return commaDecimals;
-	const local = localNumbers(filled, { commaDecimal: delimiter !== ',' });
-	if (local) {
-		let i = 0;
-		return each(() => local[i++]);
+	if (!versions) {
+		const numbers = readAll(trimmed, (c) => (NUMBER.test(c) ? Number(c) : NO));
+		if (numbers) return numbers;
+		// A comma decimal only where commas don't separate the fields.
+		const commaDecimals =
+			delimiter !== ','
+			&& readAll(trimmed, (c) =>
+				COMMA_DECIMAL.test(c) ? Number(c.replace(',', '.')) : NO
+			);
+		if (commaDecimals) return commaDecimals;
+		const local = localNumbers(filled, { commaDecimal: delimiter !== ',' });
+		if (local) {
+			let i = 0;
+			return each(() => local[i++]);
+		}
 	}
 	const booleans = readAll(trimmed, (c) =>
 		BOOLEAN.test(c) ? c.toLowerCase() === 'true' : NO
