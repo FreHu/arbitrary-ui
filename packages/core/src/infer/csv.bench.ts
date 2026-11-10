@@ -7,7 +7,8 @@
 import { expect, test } from 'vitest';
 import { exampleText } from '../testing';
 import { csvField } from './csv-field';
-import { looksDelimited, parseDelimited, rowRanges } from './csv';
+import Papa from 'papaparse';
+import { looksDelimited, parseDelimited, rowRanges, typedRows } from './csv';
 import { rawText } from './table';
 import { parseResponse } from './wire';
 
@@ -26,6 +27,8 @@ function toCsv(rows: Record<string, unknown>[]): string {
 
 for (const n of [10_000, 100_000]) {
 	const csv = toCsv(orders.slice(0, n));
+	const papa = () => Papa.parse<string[]>(csv, { skipEmptyLines: 'greedy' });
+	const [head, ...body] = papa().data;
 	test(
 		`${n} rows, ${(csv.length / 1e6).toFixed(1)} MB`,
 		{ timeout: 600_000 },
@@ -36,6 +39,12 @@ for (const n of [10_000, 100_000]) {
 				}),
 				bench('parseDelimited (parse and type the columns)', () => {
 					parseDelimited(csv);
+				}),
+				bench("Papa.parse alone (the library's part of parseDelimited)", () => {
+					papa();
+				}),
+				bench('typedRows alone (ours: typing columns, building rows)', () => {
+					typedRows(head, body, ',');
 				}),
 				bench('parseResponse (JSON tried first, then CSV)', () => {
 					parseResponse(csv);
