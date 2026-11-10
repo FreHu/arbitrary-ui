@@ -312,6 +312,25 @@ describe('parseHints', () => {
 	});
 });
 
+describe('add and width hints', () => {
+	it('add names fields to pull up; width is whole pixels', () => {
+		const { hints, errors } = parseHints(
+			'{ "$": { "add": ["customer.name"] }, "status": { "width": 120 } }'
+		);
+		expect(errors).toEqual([]);
+		expect(hints).toEqual({
+			$: { add: ['customer.name'] },
+			status: { width: 120 }
+		});
+		for (const bad of [
+			'{ "a": { "width": 0 } }',
+			'{ "a": { "width": 12.5 } }',
+			'{ "a": { "add": "x" } }'
+		])
+			expect(parseHints(bad).errors, bad).toHaveLength(1);
+	});
+});
+
 describe('sort and filter hints', () => {
 	const one = (hint: string, value: unknown) =>
 		parseHints(JSON.stringify({ x: { [hint]: value } }));

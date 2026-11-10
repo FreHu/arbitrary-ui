@@ -128,6 +128,42 @@ describe('the view as edits to the hints', () => {
 			]);
 	});
 
+	it('a field pulled up and a width dragged to are written too', async () => {
+		let edits: HintEdit[] = [];
+		await show(nested, {}, undefined, { onviewedits: (e) => (edits = e) });
+		const th = heading('Customer');
+		const r = th.getBoundingClientRect();
+		th.dispatchEvent(
+			new MouseEvent('contextmenu', {
+				bubbles: true,
+				cancelable: true,
+				clientX: r.left + 5,
+				clientY: r.top + 5
+			})
+		);
+		await page.getByRole('menuitemcheckbox', { name: 'Tier' }).click();
+		// The grip on Status's edge, dragged 80 px wider.
+		const grip = heading('Status').querySelector<HTMLElement>('.au-resize')!;
+		const g = grip.getBoundingClientRect();
+		const at = (x: number) => ({
+			pointerId: 1,
+			button: 0,
+			clientX: x,
+			clientY: g.top + g.height / 2,
+			bubbles: true
+		});
+		const before = Math.round(heading('Status').getBoundingClientRect().width);
+		grip.dispatchEvent(new PointerEvent('pointerdown', at(g.left)));
+		grip.dispatchEvent(new PointerEvent('pointermove', at(g.left + 80)));
+		grip.dispatchEvent(new PointerEvent('pointerup', at(g.left + 80)));
+		await expect
+			.poll(() => edits)
+			.toEqual([
+				{ pattern: '$', option: 'add', value: ['customer.tier'] },
+				{ pattern: '$[].status', option: 'width', value: before + 80 }
+			]);
+	});
+
 	it('what the hints already say is no edit; turning a hinted option off takes it off its key', async () => {
 		const edits = await showReporting(
 			'{ "$": { "sort": "items" }, "city": { "filter": ["Vienna"] } }'

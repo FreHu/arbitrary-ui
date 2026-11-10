@@ -302,10 +302,21 @@
 	 */
 	let userProjections = $state<string[]>(saved?.projections ?? []);
 	const projections = $derived(
-		[...new Set([...(hint?.columns ?? []), ...userProjections])]
+		[
+			...new Set([
+				...(hint?.columns ?? []),
+				...(hint?.add ?? []),
+				...userProjections
+			])
+		]
 			.map(columnKey)
 			.filter((p) => !baseColumns.includes(p) && projectionRoot(p, baseColumns))
 	);
+	/** Pulled up by the hints rather than the menu. */
+	const hintedProjections: string[] = $derived([
+		...(hint?.columns ?? []),
+		...(hint?.add ?? [])
+	]);
 	const projected = $derived(addProjectedColumns(inputRows, projections));
 	const withProjections = $derived(
 		orderWithProjections(baseColumns, projections)
@@ -432,8 +443,8 @@
 	const userPins = new SvelteMap<string, PinSide | false>(saved?.pins);
 	/** Detail columns from the menu; a hint's `detail` otherwise. */
 	const userDetails = new SvelteMap<string, boolean>(saved?.details);
-	/** Widths in px a column's edge was dragged to; the others size to their content. */
-	const userWidths = new SvelteMap<string, number>(saved?.widths);
+	/** Widths in px a column's edge was dragged to; `null`, fitted to its content by a double-click. */
+	const userWidths = new SvelteMap<string, number | null>(saved?.widths);
 	// Kept outside the table, so it survives the table being closed and opened again.
 	$effect(() => {
 		s.layouts.set(layout, {
@@ -1192,6 +1203,15 @@
 				hint?.measure
 			),
 			...edit(path, 'scatter', scatterOf ?? null, hint?.scatter),
+			// Fields pulled up from the menu, beside what the hints already add.
+			...edit(
+				path,
+				'add',
+				userProjections.some((p) => !hintedProjections.includes(p))
+					? [...new Set([...(hint?.add ?? []), ...userProjections])]
+					: undefined,
+				hint?.add
+			),
 			...own.flatMap((c) => [
 				...edit(
 					[...path, EACH, c],
@@ -1222,6 +1242,12 @@
 					'convert',
 					userConversions.get(c),
 					columnHints.get(c)?.convert
+				),
+				...edit(
+					[...path, EACH, c],
+					'width',
+					userWidths.get(c),
+					columnHints.get(c)?.width
 				),
 				// Off is no hint at all: unpinned, back in its column.
 				...edit(
@@ -1744,8 +1770,13 @@
 			: undefined
 	);
 
+	/** A column's width in px: dragged to, else as the hints set it; unset sizes to the content. */
+	const sizedWidth = (c: ColumnKey) =>
+		userWidths.has(c)
+			? (userWidths.get(c) ?? undefined)
+			: columnHints.get(c)?.width;
 	const widthOf = (c: ColumnKey) => {
-		const w = userWidths.get(c);
+		const w = sizedWidth(c);
 		return w === undefined ? undefined : `${w}px`;
 	};
 	/** The column whose edge is being dragged. */
@@ -1787,7 +1818,7 @@
 	/** A column's width: as sized by the user, else as measured once rendered, estimated before. */
 	function columnWidth(i: number): number {
 		const c = columns[i];
-		const measured = userWidths.get(c) ?? windowing.widths.get(c);
+		const measured = sizedWidth(c) ?? windowing.widths.get(c);
 		if (measured !== undefined) return measured;
 		let w = estimated.get(c);
 		if (w === undefined) {
@@ -1896,8 +1927,7 @@
 	 */
 	const minWidth = (c: ColumnKey) => {
 		const w =
-			userWidths.get(c)
-			?? (strip.windowed ? windowing.widths.get(c) : undefined);
+			sizedWidth(c) ?? (strip.windowed ? windowing.widths.get(c) : undefined);
 		return w === undefined ? undefined : `${w}px`;
 	};
 
@@ -2420,7 +2450,7 @@
 									style:right={pinRight(c)}
 									style:min-width={minWidth(c)}
 									style:width={widthOf(c)}
-									class:au-sized={userWidths.has(c)}
+									class:au-sized={!!widthOf(c)}
 									oncontextmenu={(e) => columnMenu(e, c)}
 									class="au-th"
 									class:au-th-num={numeric[i]}
@@ -2525,7 +2555,7 @@
 										aria-hidden="true"
 										title={t('table.resizeTitle')}
 										onpointerdown={(e) => startResize(e, c)}
-										ondblclick={() => userWidths.delete(c)}
+										ondblclick={() => userWidths.set(c, null)}
 									></span>
 								</th>
 							{/snippet}
@@ -2766,7 +2796,7 @@
 				style:left={pin(c)}
 				style:right={pinRight(c)}
 				class="au-td {cellLayout(numeric[i], v)}"
-				class:au-sized={userWidths.has(c)}
+				class:au-sized={!!widthOf(c)}
 			>
 				{#if wasIn(row, c)}
 					<!-- What the cell held before, struck through, ahead of what it holds now. -->

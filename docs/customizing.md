@@ -16,7 +16,7 @@ How to change what the preview shows and how it looks. Everything here lives in 
 
 The Hints tab takes a JSON object. Each key says which field it applies to; each value says how to render it. The editor checks and completes it as you type.
 
-Most of what a table's menus set can also go into the hints: sort, filters, totals, grouping and its chart, a scatter plot, hidden, pinned and below-the-row columns, colour scales, date styles and conversions. A column hidden or shown is written only where it differs from hiding the columns few rows fill; column widths and columns pulled up from nested fields aren't written. Until they're in the hints, a strip above the preview offers **Save to hints**, which writes them on the table's own path (`"$.orders"`, `"$.orders[].status"`), leaving the rest of the file as it was, and **Discard**. A table opened inside a list's row is written for every row's (`"$.orders[].lineItems"`), as they share one layout; a pivot's or a grouped table's isn't written.
+Most of what a table's menus set can also go into the hints: sort, filters, totals, grouping and its chart, a scatter plot, hidden, pinned and below-the-row columns, their widths, fields pulled up from nested objects, colour scales, date styles and conversions. A column hidden or shown is written only where it differs from hiding the columns few rows fill. Until they're in the hints, a strip above the preview offers **Save to hints**, which writes them on the table's own path (`"$.orders"`, `"$.orders[].status"`), leaving the rest of the file as it was, and **Discard**. A table opened inside a list's row is written for every row's (`"$.orders[].lineItems"`), as they share one layout; a pivot's or a grouped table's isn't written.
 
 ```json
 {
@@ -73,7 +73,9 @@ How a value shows:
 
 Tables:
 
-- `columns`: the columns to show, in this order. A dotted path (`"customer.name"`) pulls a nested field up as a column, as **Add column** in the right-click menu does.
+- `columns`: the columns to show, in this order. A dotted path (`"customer.name"`) pulls a nested field up as a column, as **Show as a column** in the right-click menu does.
+- `add`, on the table: nested fields to pull up as columns (`["customer.name"]`), each beside the field it comes from; unlike `columns`, the others still show.
+- `width`, on a column: its width in pixels, as dragging its edge sets it. A double-click on the edge still fits it to its content.
 - `order`: the columns to lead with; the others follow instead of hiding.
 - `pinned`: keep a column at an edge while the table scrolls sideways: `true` or `"left"` for the left, `"right"` for the right (a total, a status). Also from the column's menu.
 - `detail`: show a column in full on a line under each row instead of as a column (a description, a message). Search, sort and filters still use it.

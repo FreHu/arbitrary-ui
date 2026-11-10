@@ -145,6 +145,10 @@ export interface Hint {
 	view?: View;
 	/** Table columns to show, in this order. */
 	columns?: ColumnKey[];
+	/** Nested fields pulled up as table columns, beside the field they come from; the rest still show. */
+	add?: ColumnKey[];
+	/** A table column's width in px, as dragging its edge sets it. */
+	width?: number;
 	pageSize?: number;
 	collapsed?: boolean;
 	/** Table column total shown in the footer row. */
@@ -211,6 +215,9 @@ export type FilterHint =
 
 export type Hints = Record<string, Hint>;
 export type Path = readonly (string | number)[];
+
+/** The widest a column's `width` hint may set it, in px. */
+const MAX_WIDTH = 4000;
 
 /** Path segment for "every row" when resolving a table column's hint. Matches only `*`. */
 export const EACH = internalKey('*');
@@ -499,6 +506,16 @@ export function parseHints(text: string): ParsedHints {
 						hint[k] = v;
 					else bad();
 					break;
+				case 'width':
+					if (
+						typeof v === 'number'
+						&& Number.isInteger(v)
+						&& v >= 1
+						&& v <= MAX_WIDTH
+					)
+						hint[k] = v;
+					else bad();
+					break;
 				case 'pageSize':
 					if (
 						typeof v === 'number'
@@ -566,6 +583,7 @@ export function parseHints(text: string): ParsedHints {
 				}
 				case 'columns':
 				case 'order':
+				case 'add':
 					if (Array.isArray(v) && v.every((c) => typeof c === 'string'))
 						hint[k] = v.map(columnKey);
 					else bad();
@@ -759,6 +777,19 @@ const HINT_PROPERTIES = {
 		type: 'array',
 		items: { type: 'string' },
 		description: 'Table columns to show, in order'
+	},
+	add: {
+		type: 'array',
+		items: { type: 'string' },
+		description:
+			'Nested fields to pull up as table columns, e.g. "customer.name", beside the field they come from; unlike columns, the others still show'
+	},
+	width: {
+		type: 'integer',
+		minimum: 1,
+		maximum: MAX_WIDTH,
+		description:
+			"A table column's width in pixels, as dragging its edge sets it"
 	},
 	order: {
 		type: 'array',

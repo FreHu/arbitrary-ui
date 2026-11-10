@@ -361,6 +361,11 @@ describe('resizing columns', () => {
 		await new Promise(requestAnimationFrame);
 	}
 
+	it('a column opens as wide as its width hint says', async () => {
+		await show(orders, hintsOf('{ "customer": { "width": 300 } }'));
+		expect(width('customer')).toBe(300);
+	});
+
 	it('a column follows its grip, narrower than its content, which wraps; a double-click fits it again', async () => {
 		await show(orders);
 		const before = width('customer');

@@ -147,7 +147,7 @@ export interface TableLayout {
 	/** Columns shown on a line under each row, or back in their column, from the menu. */
 	details?: [string, boolean][];
 	/** Column widths in px, dragged at the heading's edge. */
-	widths?: [string, number][];
+	widths?: [string, number | null][];
 }
 
 /**
