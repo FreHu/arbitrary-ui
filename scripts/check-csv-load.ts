@@ -17,27 +17,17 @@ import {
 	tableShown,
 	trackLongTasks
 } from './lib/app.ts';
-import { loadHugeOrders, repeatOrders } from './lib/huge-table.ts';
-import { csv } from './lib/text-formats.ts';
+import { loadHugeOrders, ordersCsv, repeatOrders } from './lib/huge-table.ts';
 
 const N = Number(process.argv[2] ?? 100_000);
-const rows: Record<string, unknown>[] = repeatOrders(loadHugeOrders(), N);
-const keys = Object.keys(rows[0]);
-const text = (v: unknown) => {
-	if (v == null) return '';
-	if (typeof v === 'string') return v;
-	return JSON.stringify(v);
-};
+const rows = repeatOrders(loadHugeOrders(), N);
 const dir = join(tmpdir(), 'arbitrary-ui-csv-load');
 mkdirSync(dir, { recursive: true });
 const files = {
 	csv: join(dir, `orders-${N}.csv`),
 	json: join(dir, `orders-${N}.json`)
 };
-writeFileSync(
-	files.csv,
-	csv([keys, ...rows.map((r) => keys.map((k) => text(r[k])))])
-);
+writeFileSync(files.csv, ordersCsv(rows));
 writeFileSync(files.json, JSON.stringify(rows));
 const runs = N > 200_000 ? [1] : [1, 2];
 
