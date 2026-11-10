@@ -1,5 +1,6 @@
 import Papa from 'papaparse';
 import { localNumbers } from './numerals';
+import { recordOf } from './record';
 
 /**
  * CSV and TSV as rows of objects keyed by the header. Every cell arrives as text, so each column
@@ -41,13 +42,7 @@ export function typedRows(
 			delimiter
 		)
 	);
-	return body.map((_, r) =>
-		Object.fromEntries(
-			names.flatMap((n, c) =>
-				columns[c][r] === undefined ? [] : [[n, columns[c][r]]]
-			)
-		)
-	);
+	return body.map((_, r) => recordOf(names, (c) => columns[c][r]));
 }
 
 /** Header cells as keys: blanks named by position, repeats numbered, as spreadsheets do. */

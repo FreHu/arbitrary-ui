@@ -1,6 +1,7 @@
 // A network in any of the JSON shapes graph tools write: d3 and NetworkX `{ nodes, links }`, JSON Graph
 // Format, Cytoscape elements and graphology exports; or one made from a table's rows (edgeTable).
 import { isFiniteNumber, isPlainObject } from './guards';
+import { recordOf } from './record';
 import { titleOf } from './shape';
 
 export type NodeId = string | number;
@@ -259,9 +260,8 @@ function labelRows(
 	for (const r of rows) {
 		const i = index.get(idText(r.cells[from]) ?? '');
 		if (i === undefined) continue;
-		const named = Object.fromEntries(
-			Object.entries(r.cells).filter(([k]) => !constant.has(k))
-		);
+		const keys = Object.keys(r.cells).filter((k) => !constant.has(k));
+		const named = recordOf(keys, (j) => r.cells[keys[j]]);
 		nodes[i].fields = r.cells;
 		nodes[i].label = titleOf(named, title) ?? nodes[i].label;
 	}

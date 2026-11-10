@@ -1,5 +1,6 @@
 // A grid of numbers whose axes are its siblings: { steps: [0, 50, …], rates: [-1, …], counts: [[…], …] }.
 import { isFiniteNumber, isPlainObject } from './guards';
+import { recordOf } from './record';
 import { columnKey, type ColumnKey, type Row } from './shape';
 
 export interface Axis {
@@ -77,14 +78,12 @@ export function axisTable(
 ): { columns: ColumnKey[]; rows: Row[]; labels: Record<string, string> } {
 	const lead = columnKey(axes.rows.key);
 	const cols = axes.columns.values.map((_, j) => columnKey(String(j)));
+	const columns = [lead, ...cols];
 	return {
-		columns: [lead, ...cols],
+		columns,
 		rows: grid.map((r, i) => ({
 			key: i,
-			cells: {
-				[lead]: axes.rows.values[i],
-				...Object.fromEntries(cols.map((c, j) => [c, r[j]]))
-			}
+			cells: recordOf(columns, (j) => (j ? r[j - 1] : axes.rows.values[i]))
 		})),
 		labels: Object.fromEntries(
 			cols.map((c, j) => [c, format(axes.columns.values[j])])

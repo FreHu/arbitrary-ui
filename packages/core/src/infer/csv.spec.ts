@@ -88,6 +88,13 @@ describe('parseDelimited', () => {
 			'a (2)'
 		]);
 	});
+
+	it('a __proto__ header is a field like any other', () => {
+		const [row] = parseDelimited('__proto__,a\nx,1\n').rows;
+		expect(Object.keys(row)).toEqual(['__proto__', 'a']);
+		expect(row['__proto__']).toBe('x');
+		expect(Object.getPrototypeOf(row)).toBe(Object.prototype);
+	});
 });
 
 describe('looksDelimited', () => {

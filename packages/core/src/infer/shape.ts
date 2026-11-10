@@ -1,4 +1,5 @@
 import { parseBase64Json, parseJwt } from './encoded';
+import { recordOf } from './record';
 import {
 	internalKey,
 	isFiniteNumber,
@@ -613,7 +614,7 @@ function matrixShape(value: unknown[]): Shape | undefined {
 		columns,
 		rows: body.map((r, i) => ({
 			key: i + 1,
-			cells: Object.fromEntries(columns.map((c, j) => [c, r[j]]))
+			cells: recordOf(columns, (j) => r[j])
 		}))
 	};
 }
@@ -643,7 +644,7 @@ function gridShape(value: unknown[]): Shape | undefined {
 		columns,
 		rows: rows.map((r, i) => ({
 			key: i,
-			cells: Object.fromEntries(columns.map((c, j) => [c, r[j]]))
+			cells: recordOf(columns, (j) => r[j])
 		}))
 	};
 }
