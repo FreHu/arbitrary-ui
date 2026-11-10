@@ -15,6 +15,7 @@ import {
 	heapMb,
 	longTasks,
 	painted,
+	tableShown,
 	trackLongTasks
 } from './lib/app.ts';
 import { loadHugeOrders, repeatOrders } from './lib/huge-table.ts';
@@ -45,11 +46,7 @@ try {
 
 	let t = Date.now();
 	await page.locator('input[type=file]').first().setInputFiles(file);
-	// The pager's `1–25 of N`: the welcome page mentions row counts too.
-	await page
-		.getByText(new RegExp(`^1–\\d+ of ${total}$`))
-		.first()
-		.waitFor({ timeout: 300_000 });
+	await tableShown(page, N, 300_000);
 	await painted(page);
 	await report(`open ${total} rows`, Date.now() - t);
 

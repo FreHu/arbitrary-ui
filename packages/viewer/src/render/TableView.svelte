@@ -550,6 +550,13 @@
 					filters: filters.all
 				})
 	);
+	// After the DOM update: the rows are on the page. What scripts and profiles wait for (`au:table`).
+	$effect(() => {
+		void rv.visible;
+		performance.mark('au:table', {
+			detail: { rows: cm.rows.length, nested }
+		});
+	});
 	const viewKey = {};
 	$effect(() => {
 		const registry = s.viewEdits;

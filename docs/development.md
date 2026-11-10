@@ -132,7 +132,7 @@ Plugins are installed for the whole page, in order: the first one to claim a val
 
 ## Checks against the running app
 
-`scripts/` holds Playwright probes against the dev server and the built extension: contrast, scroll, sort timing, nested re-render. They expect the dev server on port 5317.
+`scripts/` holds Playwright probes against the dev server and the built extension: contrast, scroll, sort timing, nested re-render. They expect the dev server on port 5317. To know a table is up, they wait for its `au:table` performance mark (`tableShown` in `scripts/lib/app.ts`), which carries the row count, not for text on the page; the same marks show on DevTools' Performance timeline.
 
 - `node scripts/check-encodings.ts` measures the encoding detector on its corpus. Short texts fool it: a Czech two-sentence text is guessed right at low confidence, German in Mac Roman wrong at high confidence. DOS code pages (CP852, CP850) can't be read at all: browsers don't decode them.
 

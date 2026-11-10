@@ -62,3 +62,21 @@ export async function heapMb(cdp: CDPSession): Promise<number> {
 	const { usedSize } = await cdp.send('Runtime.getHeapUsage');
 	return Math.round(usedSize / 1e5) / 10;
 }
+
+/**
+ * Waits until a table of `rows` rows, not one inside another's opened row, is on the page:
+ * TableView marks `au:table` with its row count after each DOM update. Marks are buffered, so
+ * one made before the wait started counts. Text such as "of 100,000" can be prose.
+ */
+export async function tableShown(page: Page, rows: number, timeout = 600_000) {
+	await page.waitForFunction(
+		(rows) =>
+			performance.getEntriesByName('au:table').some((e) => {
+				const d = (e as PerformanceMark).detail as
+					{ rows: number; nested: boolean } | undefined;
+				return d?.rows === rows && !d.nested;
+			}),
+		rows,
+		{ timeout, polling: 100 }
+	);
+}
