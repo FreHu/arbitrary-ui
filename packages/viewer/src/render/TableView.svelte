@@ -1173,6 +1173,17 @@
 				sort && { by: sort.column, dir: sort.dir },
 				hint?.sort
 			),
+			// Derived from the hint until the reader picks: as the hint has it, no edit.
+			...edit(path, 'groupBy', groupBy ?? null, hint?.groupBy),
+			...edit(path, 'chart', chart ?? null, hint?.chart),
+			...edit(path, 'split', split ?? null, hint?.split),
+			...edit(
+				path,
+				'measure',
+				pieMeasure === GROUP_COUNT ? null : pieMeasure,
+				hint?.measure
+			),
+			...edit(path, 'scatter', scatterOf ?? null, hint?.scatter),
 			...own.flatMap((c) => [
 				...edit(
 					[...path, EACH, c],
@@ -1185,6 +1196,39 @@
 					'aggregate',
 					userAggregates.get(c),
 					columnHints.get(c)?.aggregate
+				),
+				...edit(
+					[...path, EACH, c],
+					'scale',
+					userScales.get(c),
+					columnHints.get(c)?.scale
+				),
+				...edit(
+					[...path, EACH, c],
+					'dateFormat',
+					userDateFormats.get(c) === 'auto' ? null : userDateFormats.get(c),
+					columnHints.get(c)?.dateFormat
+				),
+				...edit(
+					[...path, EACH, c],
+					'convert',
+					userConversions.get(c),
+					columnHints.get(c)?.convert
+				),
+				// Off is no hint at all: unpinned, back in its column.
+				...edit(
+					[...path, EACH, c],
+					'pinned',
+					userPins.get(c) === false ? null : userPins.get(c),
+					columnHints.get(c)?.pinned === true
+						? 'left'
+						: columnHints.get(c)?.pinned || undefined
+				),
+				...edit(
+					[...path, EACH, c],
+					'detail',
+					userDetails.get(c) === false ? null : userDetails.get(c),
+					columnHints.get(c)?.detail || undefined
 				),
 				// Only what differs from the rare-column rule, which every host applies anyway.
 				...edit(

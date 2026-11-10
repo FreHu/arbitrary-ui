@@ -60,7 +60,7 @@
 		/** Reads files beside the data, so its relative links to sounds and images show them. */
 		localFile?: LocalFile;
 		/**
-		 * What the reader changed in the tables (sort, filters, totals, hidden columns) against the hints, as edits
+		 * What the reader changed in the tables (sort, filters, totals, grouping, columns…) against the hints, as edits
 		 * to them, each time it changes: for a host that can write the hints to save the view.
 		 */
 		onviewedits?: (edits: HintEdit[]) => void;

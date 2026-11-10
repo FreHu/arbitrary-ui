@@ -70,6 +70,37 @@ describe('the view as edits to the hints', () => {
 			.toEqual([{ pattern: '$[].city', option: 'hidden', value: true }]);
 	});
 
+	it('a pin and a grouping are written too', async () => {
+		const edits = await showReporting();
+		/** Right-clicks a heading and clicks the menu's item named `name`. */
+		const choose = async (text: string, name: string) => {
+			const th = heading(text);
+			const r = th.getBoundingClientRect();
+			th.dispatchEvent(
+				new MouseEvent('contextmenu', {
+					bubbles: true,
+					cancelable: true,
+					clientX: r.left + 5,
+					clientY: r.top + 5
+				})
+			);
+			await expect.element(page.getByRole('menu')).toBeVisible();
+			[...document.querySelectorAll<HTMLElement>('[role^=menuitem]')]
+				.find(
+					(b) =>
+						b.getAttribute('aria-label') === name
+						|| b.textContent?.trim() === name
+				)!
+				.click();
+		};
+		await choose('Customer', 'Pin left');
+		await choose('City', 'Group');
+		await expect.poll(edits).toEqual([
+			{ pattern: '$', option: 'groupBy', value: 'city' },
+			{ pattern: '$[].customer', option: 'pinned', value: 'left' }
+		]);
+	});
+
 	it('what the hints already say is no edit; turning a hinted option off takes it off its key', async () => {
 		const edits = await showReporting(
 			'{ "$": { "sort": "items" }, "city": { "filter": ["Vienna"] } }'
