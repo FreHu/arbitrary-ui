@@ -7,7 +7,13 @@
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { Hint } from '@arbitrary-ui/core/infer/hints';
 import { keyLabel } from '@arbitrary-ui/core/infer/keys';
-import { projectionRoot } from '@arbitrary-ui/core/infer/project';
+import {
+	betweenKey,
+	leafPaths,
+	listPaths,
+	projectionRoot,
+	sinceKey
+} from '@arbitrary-ui/core/infer/project';
 import {
 	isComparedColumn,
 	KEY_COLUMN,
@@ -24,6 +30,32 @@ import {
 	type DateFormat,
 	type FormatOptions
 } from '@arbitrary-ui/core/infer/values';
+
+/**
+ * Fields a column can lend the table as columns of their own: an object's fields, a list's
+ * items' fields joined or summed and their count, and for a date column the time since the
+ * previous row's and until each other date column's. None for a column the data doesn't have.
+ */
+export function addablePaths(
+	rows: Row[],
+	columns: ColumnKey[],
+	column: ColumnKey,
+	isDate: (c: ColumnKey) => boolean
+): ColumnKey[] {
+	if (!columns.includes(column)) return [];
+	return [
+		...leafPaths(rows, column),
+		...listPaths(rows, column),
+		...(isDate(column)
+			? [
+					sinceKey(column),
+					...columns
+						.filter((o) => o !== column && isDate(o))
+						.map((o) => betweenKey(column, o))
+				]
+			: [])
+	];
+}
 
 /** Source columns with each projection right after its root column. */
 export function withProjections(

@@ -10,14 +10,10 @@
 	import { stringify } from '@arbitrary-ui/core/infer/json';
 	import {
 		addProjectedColumns,
-		leafPaths,
-		betweenKey,
 		isDurationPath,
 		listLabel,
-		listPaths,
 		listProjection,
 		projectionRoot,
-		sinceKey,
 		timeLabel,
 		timeProjection
 	} from '@arbitrary-ui/core/infer/project';
@@ -58,7 +54,6 @@
 		columnText,
 		toCsv,
 		toTsv,
-		type RawText,
 		type SortDir
 	} from '@arbitrary-ui/core/infer/table';
 	import {
@@ -79,36 +74,23 @@
 		type Path,
 		pageSizeOf
 	} from '@arbitrary-ui/core/infer/hints';
-	import {
-		finiteNumber,
-		isEmpty,
-		type Extent
-	} from '@arbitrary-ui/core/infer/guards';
+	import { isEmpty, type Extent } from '@arbitrary-ui/core/infer/guards';
 	import {
 		currencyOf,
 		formatValue,
 		moneyOf,
-		toDate,
 		keyTooltip,
 		nestedJson,
 		opensBelow,
 		type DateFormat
 	} from '@arbitrary-ui/core/infer/values';
-	import {
-		bucketKey,
-		bucketLabel,
-		type DateBucket
-	} from '@arbitrary-ui/core/infer/buckets';
+	import { type DateBucket } from '@arbitrary-ui/core/infer/buckets';
 	import {
 		applyFilters,
 		columnValueKeys,
 		filterFromHint,
 		hintFromFilter,
-		type ColumnFilter,
-		filtersNothing,
-		leaveOut,
-		toggleValues,
-		valueKey
+		type ColumnFilter
 	} from '@arbitrary-ui/core/infer/filters';
 	import EmptyValue from './EmptyValue.svelte';
 	import { copyText } from './clipboard';
@@ -135,6 +117,7 @@
 	import { flaggedCount, pivotDiffs, signedChange } from './comparison';
 	import TotalsRow from './TotalsRow.svelte';
 	import {
+		addablePaths,
 		columnHint,
 		hintedOrder,
 		mixedChipColumns,
@@ -147,6 +130,7 @@
 	} from './table-columns';
 	import {
 		addColumnItems,
+		everyValueUnique,
 		filterItem,
 		colourItem,
 		columnHeaderActions,
@@ -644,76 +628,6 @@
 	}
 
 	/**
-	 * The column's filter line: filtering to the right-clicked value or away from it, and
-	 * clearing what the column has.
-	 */
-	function filterLine(
-		column: ColumnKey,
-		cell: unknown,
-		cells: Row['cells'] | undefined
-	): MenuItem | undefined {
-		if (!available.includes(column)) return undefined;
-		const current = filters.shown.get(column);
-		const line = {
-			filtered: current && filters.describe(column, current),
-			clear: () => filters.set(column, undefined)
-		};
-		if (!cells) return filterItem(line);
-		const shown = () =>
-			formatValue(column, cell, cells, s.format, columnHints.get(column)).text;
-		const kind = kindOf(column);
-		if (kind === 'measure') {
-			const n = finiteNumber(cell);
-			if (n === undefined) return filterItem(line);
-			return filterItem({
-				...line,
-				cell: {
-					value: shown(),
-					only: () => filters.set(column, { kind: 'range', min: n, max: n }),
-					without: () => filters.set(column, leaveOut(current, n))
-				}
-			});
-		}
-		if (kind === 'date') {
-			const d = toDate(cell);
-			if (!d) return filterItem(line);
-			const day = bucketKey(d, 'day', s.format.timeZone);
-			return filterItem({
-				...line,
-				cell: {
-					value: bucketLabel(day, 'day', s.format.locale),
-					only: () =>
-						filters.set(column, { kind: 'dates', from: day, to: day }),
-					without: () => filters.set(column, leaveOut(current, day))
-				}
-			});
-		}
-		const key = valueKey(cell);
-		const all = columnValueKeys(rows, column);
-		let value: string = key;
-		if (key === '') value = t('common.empty');
-		else if (isPrimitive(cell)) value = shown();
-		return filterItem({
-			...line,
-			cell: {
-				value,
-				only: () =>
-					filters.set(column, { kind: 'values', keep: new Set([key]) }),
-				// Adds to what the column already leaves out; if that would leave nothing, all but this.
-				without: () => {
-					const left = toggleValues(current, all, [key], false);
-					filters.set(
-						column,
-						left && filtersNothing(left)
-							? toggleValues(undefined, all, [key], false)
-							: left
-					);
-				}
-			}
-		});
-	}
-
-	/**
 	 * The column's actions, sort and display choices first; copying after; columns to project
 	 * from it last, as the list can run long. A small table has no toolbar, so selecting,
 	 * maximizing and the column list come here instead.
@@ -726,7 +640,8 @@
 		const items: MenuItem[] = [];
 		// Named once at the top, so the actions below don't each repeat it.
 		if (column) {
-			const filterHere = filterLine(column, cell, cells);
+			const line = filters.menuLine(column, cell, cells);
+			const filterHere = line && filterItem(line);
 			items.push(
 				{
 					title: labelOf(column),
@@ -858,41 +773,17 @@
 				allowed: aggregatesFor(kindOf(column)),
 				label: (fn) => aggLabel(fn, column),
 				set: (fn) => userAggregates.set(column, fn),
-				unique: everyValueUnique(column)
+				unique: everyValueUnique(rows, column)
+					? { n: fmtCount(rows.length), count: rows.length }
+					: undefined
 			})
 		);
 		return items;
 	}
 
-	/** Every row holds a value in the column and no two the same, as the filter's checklist counts them. */
-	function everyValueUnique(column: ColumnKey) {
-		if (rows.length < 2) return undefined;
-		const keys = columnValueKeys(rows, column);
-		if (keys.length !== rows.length || keys.includes('' as RawText))
-			return undefined;
-		return { n: fmtCount(rows.length), count: rows.length };
-	}
-
-	/**
-	 * Fields a column can lend the table as columns of their own: an object's fields, a list's
-	 * items' fields joined or summed and their count, and for a date column the time since the
-	 * previous row's and until each other date column's.
-	 */
+	/** The fields `column` can lend the table, ticked while shown as columns. */
 	function addableFields(column: ColumnKey) {
-		if (!baseColumns.includes(column)) return [];
-		const dated = isDateColumn(column);
-		const paths = [
-			...leafPaths(inputRows, column),
-			...listPaths(inputRows, column),
-			...(dated
-				? [
-						sinceKey(column),
-						...baseColumns
-							.filter((o) => o !== column && isDateColumn(o))
-							.map((o) => betweenKey(column, o))
-					]
-				: [])
-		];
+		const paths = addablePaths(inputRows, baseColumns, column, isDateColumn);
 		return paths.map((p) => {
 			const shown = projections.includes(p) && !isHidden(p);
 			return {

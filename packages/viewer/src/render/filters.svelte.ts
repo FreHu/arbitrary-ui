@@ -6,11 +6,14 @@ import {
 	describeFilter,
 	filtersNothing,
 	isMostlyUnique,
+	leaveOut,
+	toggleValues,
 	valueCounts,
 	valueKey,
 	type ColumnFilter
 } from '@arbitrary-ui/core/infer/filters';
-import type { Extent } from '@arbitrary-ui/core/infer/guards';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { finiteNumber, type Extent } from '@arbitrary-ui/core/infer/guards';
 import {
 	isPrimitive,
 	type ColumnKey,
@@ -31,6 +34,13 @@ export interface FiltersHost {
 	shown: (c: ColumnKey, value: unknown, cells: Row['cells']) => string;
 	/** The filters the hints open the table with, which the reader's own replace. */
 	hinted: () => ReadonlyMap<ColumnKey, ColumnFilter>;
+}
+
+/** What the menu's filter line offers: see `filterItem`. */
+export interface CellFilterLine {
+	cell?: { value: string; only: () => void; without: () => void };
+	filtered: string | undefined;
+	clear: () => void;
 }
 
 /** The filters `keep` accepts, as a new map: derived each time, never changed in place. */
@@ -122,6 +132,76 @@ export class ColumnFilters {
 		const f = c && this.active.get(c);
 		if (c && f && filtersNothing(f)) this.set(c, undefined);
 		this.popup = undefined;
+	}
+
+	/**
+	 * The column's line in the right-click menu: filtering to the right-clicked value or away
+	 * from it, and clearing what the column has. Undefined for a column this data lacks.
+	 */
+	menuLine(
+		column: ColumnKey,
+		cell: unknown,
+		cells: Row['cells'] | undefined
+	): CellFilterLine | undefined {
+		if (!this.#host.available().includes(column)) return undefined;
+		const current = this.shown.get(column);
+		const line = {
+			filtered: current && this.describe(column, current),
+			clear: () => this.set(column, undefined)
+		};
+		if (!cells) return line;
+		const kind = this.#host.kindOf(column);
+		if (kind === 'measure') {
+			const n = finiteNumber(cell);
+			if (n === undefined) return line;
+			return {
+				...line,
+				cell: {
+					value: this.#host.shown(column, cell, cells),
+					only: () => this.set(column, { kind: 'range', min: n, max: n }),
+					without: () => this.set(column, leaveOut(current, n))
+				}
+			};
+		}
+		if (kind === 'date') {
+			const d = toDate(cell);
+			if (!d) return line;
+			const { timeZone, locale } = this.#host.format();
+			const day = bucketKey(d, 'day', timeZone);
+			return {
+				...line,
+				cell: {
+					value: bucketLabel(day, 'day', locale),
+					only: () => this.set(column, { kind: 'dates', from: day, to: day }),
+					without: () => this.set(column, leaveOut(current, day))
+				}
+			};
+		}
+		const key = valueKey(cell);
+		const all = columnValueKeys(this.#host.rows(), column);
+		let value: string = key;
+		if (key === '') value = t('common.empty');
+		else if (isPrimitive(cell)) value = this.#host.shown(column, cell, cells);
+		return {
+			...line,
+			cell: {
+				value,
+				only: () =>
+					// A filter is replaced whole, never changed in place.
+					// eslint-disable-next-line svelte/prefer-svelte-reactivity
+					this.set(column, { kind: 'values', keep: new Set([key]) }),
+				// Adds to what the column already leaves out; if that would leave nothing, all but this.
+				without: () => {
+					const left = toggleValues(current, all, [key], false);
+					this.set(
+						column,
+						left && filtersNothing(left)
+							? toggleValues(undefined, all, [key], false)
+							: left
+					);
+				}
+			}
+		};
 	}
 
 	/** A filter in words, its values as the column shows them. */

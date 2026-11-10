@@ -24,7 +24,9 @@ import IconX from '~icons/lucide/x';
 import type { Extent } from '@arbitrary-ui/core/infer/guards';
 import type { Conversion } from '@arbitrary-ui/core/infer/convert';
 import type { ColorScale } from '@arbitrary-ui/core/infer/hints';
-import type { ColumnKey } from '@arbitrary-ui/core/infer/shape';
+import { columnValueKeys } from '@arbitrary-ui/core/infer/filters';
+import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
+import type { RawText } from '@arbitrary-ui/core/infer/table';
 import type { Aggregate, SortDir } from '@arbitrary-ui/core/infer/table';
 import type { DateFormat } from '@arbitrary-ui/core/infer/values';
 import type { MenuItem, MenuOption } from './menu';
@@ -386,6 +388,13 @@ export function convertItems(o: {
 			onclick: () => {}
 		});
 	return items;
+}
+
+/** Every row holds a value in the column and no two the same, as the filter's checklist counts them. */
+export function everyValueUnique(rows: Row[], column: ColumnKey): boolean {
+	if (rows.length < 2) return false;
+	const keys = columnValueKeys(rows, column);
+	return keys.length === rows.length && !keys.includes('' as RawText);
 }
 
 /** The footer total; one set by a hint stays listed, checked, so it can be seen and turned off. */
