@@ -52,7 +52,7 @@ app:
   conflict: 'Файл на диску змінився, поки у вас були незбережені зміни.'
   # Button in the warning banner about a page freeze. Copies a technical report to the clipboard.
   copyReport: 'Копіювати звіт'
-  # Screen-reader name of the dropdown that chooses between exact and relative dates.
+  # Label above the dropdown that chooses between exact and relative dates.
   dateStyle: 'Вигляд дат'
   # Tooltip on the date style dropdown.
   dateStyleTitle: 'Стовпці з власним виглядом дат зберігають його'
@@ -66,9 +66,9 @@ app:
   discardViewTitle: 'Назад до вигляду, який задають підказки'
   # Screen-reader name of the toolbar button that opens the display settings menu.
   displaySettings: 'Параметри відображення'
-  # Tooltip on the button that opens the display settings menu (language, time zone, date style,
-  # headings).
-  displaySettingsTitle: 'Мова, часовий пояс, дати й заголовки'
+  # Tooltip on the button that opens the display settings menu (theme, language, time zone,
+  # date style, headings).
+  displaySettingsTitle: 'Тема, мова, часовий пояс, дати й заголовки'
   # Overlay shown over the page while the user drags files onto it.
   dropFiles: 'Перетягніть файли сюди, щоб відкрити їх · кілька файлів відкриються для порівняння'
   # Screen-reader name of the group of editor tabs (Data, Hints, CSS, Labels).
@@ -95,7 +95,7 @@ app:
   # seconds, e.g. 4; {action} is the last thing the user did, e.g. "sort column Price", mostly in
   # English.
   frozeRecovered: 'Минулого разу сторінка зависла ({time} UTC, відновилася через {seconds} с). Остання дія: {action}.'
-  # Screen-reader name of the dropdown that chooses how column headings are written. Headings are
+  # Label above the dropdown that chooses how column headings are written. Headings are
   # the column titles of tables.
   headings: 'Заголовки'
   # Option in the Headings dropdown: column titles turned into readable text, e.g. "Order date".
@@ -181,20 +181,15 @@ app:
   tabData: 'Дані'
   # Editor tab label. Labels are translated column titles. {lang} is a language code, e.g. cs.
   tabLabels: 'Підписи ({lang})'
-  # Screen-reader name of the theme toggle button. {theme} is the current theme name, e.g. dark.
-  themeLabel: 'Тема: {theme}'
-  # Fills {theme} in the theme button texts. "system" means the theme follows the operating system
-  # setting.
-  themeName: |-
-    {theme, select,
-      light {світла}
-      dark {темна}
-      system {системна}
-      other {системна}}
-  # Tooltip on the button that cycles light, dark and system themes. {theme} is the current theme
-  # name, e.g. dark.
-  themeTitle: 'Тема: {theme} (клацніть, щоб змінити)'
-  # Screen-reader name of the dropdown that chooses the time zone used to show dates.
+  # Label above the dropdown in the display settings that chooses light or dark colours.
+  theme: 'Тема'
+  # Option in the theme dropdown: follow the operating system's light or dark setting.
+  themeSystem: 'Як у системі'
+  # Option in the theme dropdown.
+  themeLight: 'Світла'
+  # Option in the theme dropdown.
+  themeDark: 'Темна'
+  # Label above the dropdown that chooses the time zone used to show dates.
   timeZone: 'Часовий пояс для дат'
 
 # Control inside a table cell that holds long text.
@@ -898,12 +893,12 @@ schemaError:
 settings:
   # Option in the language dropdown: use the language the browser is set to.
   browserLanguage: 'Мова браузера'
-  # Screen-reader name and tooltip of the dropdown that chooses the locale for formatting numbers
+  # Label above the dropdown that chooses the locale for formatting numbers
   # and dates, e.g. 1,234.5 or 1 234,5.
   dataFormat: 'Формат чисел і дат'
   # Option in the number and date format dropdown: format like the chosen UI language does.
   formatsAsLanguage: 'Як у мові інтерфейсу'
-  # Screen-reader name and tooltip of the dropdown that chooses the app's language.
+  # Label above the dropdown that chooses the app's language.
   language: 'Мова'
 
 # Left sidebar: the opened files and folders, the examples and the themes.

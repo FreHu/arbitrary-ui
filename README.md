@@ -114,7 +114,7 @@ Features built as plugins ([what that means](docs/plugins.md)). This build ships
 - **A JSON Schema** for the data is read as hints (titles, descriptions, formats, the order of columns) and checked: a value that breaks it carries a flag that says what the schema expects. Its `$ref`s into other files in the opened folder are followed.
 - **Labels files** word the data in another language: `orders.cs.labels.json` beside `orders.json`.
 - **The UI's language**: English, Czech, Slovak and Ukrainian are built in. Add another with an `xx.ui.yaml` file in an opened folder.
-- **CSS and themes** restyle the preview; a theme's colours carry to the header, sidebar and editor too. Built-in themes sit beside the light/dark switch, and a `name.theme.css` in an opened folder adds your own.
+- **CSS and themes** restyle the preview; a theme's colours carry to the header, sidebar and editor too. Built-in themes are listed in the sidebar, light or dark is picked in the display settings, and a `name.theme.css` in an opened folder adds your own.
 
 All of these live beside the data file (`orders.hints.json`, `orders.css`), so they travel with it. [docs/customizing.md](docs/customizing.md) covers each.
 

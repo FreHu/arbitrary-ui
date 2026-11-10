@@ -54,7 +54,7 @@ app:
   conflict: 'The file changed on disk while you had unsaved edits.'
   # Button in the warning banner about a page freeze. Copies a technical report to the clipboard.
   copyReport: 'Copy report'
-  # Screen-reader name of the dropdown that chooses between exact and relative dates.
+  # Label above the dropdown that chooses between exact and relative dates.
   dateStyle: 'Date style'
   # Tooltip on the date style dropdown.
   dateStyleTitle: 'Columns with their own date style keep it'
@@ -75,9 +75,9 @@ app:
   discardViewTitle: 'Back to the view the hints describe'
   # Screen-reader name of the toolbar button that opens the display settings menu.
   displaySettings: 'Display settings'
-  # Tooltip on the button that opens the display settings menu (language, time zone, date style,
-  # headings).
-  displaySettingsTitle: 'Language, time zone, dates and headings'
+  # Tooltip on the button that opens the display settings menu (theme, language, time zone,
+  # date style, headings).
+  displaySettingsTitle: 'Theme, language, time zone, dates and headings'
   # Overlay shown over the page while the user drags files onto it.
   dropFiles: 'Drop files to open them · several are combined for comparison'
   # Screen-reader name of the group of editor tabs (Data, Hints, CSS, Labels).
@@ -104,7 +104,7 @@ app:
   # seconds, e.g. 4; {action} is the last thing the user did, e.g. "sort column Price", mostly in
   # English.
   frozeRecovered: 'The page froze last time ({time} UTC, back after {seconds} s). Last action: {action}.'
-  # Screen-reader name of the dropdown that chooses how column headings are written. Headings are
+  # Label above the dropdown that chooses how column headings are written. Headings are
   # the column titles of tables.
   headings: 'Headings'
   # Option in the Headings dropdown: column titles turned into readable text, e.g. "Order date".
@@ -190,20 +190,15 @@ app:
   tabData: 'Data'
   # Editor tab label. Labels are translated column titles. {lang} is a language code, e.g. cs.
   tabLabels: 'Labels ({lang})'
-  # Screen-reader name of the theme toggle button. {theme} is the current theme name, e.g. dark.
-  themeLabel: 'Theme: {theme}'
-  # Fills {theme} in the theme button texts. "system" means the theme follows the operating system
-  # setting.
-  themeName: |-
-    {theme, select,
-      light {light}
-      dark {dark}
-      system {system}
-      other {system}}
-  # Tooltip on the button that cycles light, dark and system themes. {theme} is the current theme
-  # name, e.g. dark.
-  themeTitle: 'Theme: {theme} (click to change)'
-  # Screen-reader name of the dropdown that chooses the time zone used to show dates.
+  # Label above the dropdown in the display settings that chooses light or dark colours.
+  theme: 'Theme'
+  # Option in the theme dropdown: follow the operating system's light or dark setting.
+  themeSystem: 'Same as the system'
+  # Option in the theme dropdown.
+  themeLight: 'Light'
+  # Option in the theme dropdown.
+  themeDark: 'Dark'
+  # Label above the dropdown that chooses the time zone used to show dates.
   timeZone: 'Time zone for dates'
 
 # Control inside a table cell that holds long text.
@@ -889,12 +884,12 @@ schemaError:
 settings:
   # Option in the language dropdown: use the language the browser is set to.
   browserLanguage: 'Browser language'
-  # Screen-reader name and tooltip of the dropdown that chooses the locale for formatting numbers
+  # Label above the dropdown that chooses the locale for formatting numbers
   # and dates, e.g. 1,234.5 or 1 234,5.
   dataFormat: 'Number and date format'
   # Option in the number and date format dropdown: format like the chosen UI language does.
   formatsAsLanguage: 'Same as the language'
-  # Screen-reader name and tooltip of the dropdown that chooses the app's language.
+  # Label above the dropdown that chooses the app's language.
   language: 'Language'
 
 # Left sidebar: the opened files and folders, the examples and the themes.

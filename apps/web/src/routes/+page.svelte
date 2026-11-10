@@ -5,13 +5,10 @@
 	import IconColumns2 from '~icons/lucide/columns-2';
 	import IconDownload from '~icons/lucide/download';
 	import IconEye from '~icons/lucide/eye';
-	import IconMoon from '~icons/lucide/moon';
 	import IconRows2 from '~icons/lucide/rows-2';
 	import IconSlidersHorizontal from '~icons/lucide/sliders-horizontal';
 	import IconPanelLeftClose from '~icons/lucide/panel-left-close';
 	import IconPanelLeftOpen from '~icons/lucide/panel-left-open';
-	import IconSun from '~icons/lucide/sun';
-	import IconSunMoon from '~icons/lucide/sun-moon';
 	import { startFreezeRecorder } from '#web/debug/freeze.ts';
 	import {
 		reportText,
@@ -621,7 +618,7 @@
 		document.head.append(el);
 		return () => el.remove();
 	});
-	/** Where the display settings popup opens on a phone; undefined while it's closed. */
+	/** Where the display settings popup opens; undefined while it's closed. */
 	let settingsAt = $state<{ x: number; y: number }>();
 	let settingsButton = $state<HTMLButtonElement>();
 	/** Below this the sidebar is a drawer over the content. */
@@ -650,11 +647,6 @@
 		document.documentElement.dataset.theme = dark ? 'dark' : 'light';
 		save(STORE.theme, theme);
 	});
-	const nextTheme: Record<Theme, Theme> = {
-		system: 'light',
-		light: 'dark',
-		dark: 'system'
-	};
 
 	const LOCALES = [
 		'en-US',
@@ -825,6 +817,8 @@
 
 	const control = 'rounded-md border border-line bg-surface px-2 py-1 text-xs';
 	const button = `${control} font-medium hover:bg-subtle`;
+	const field =
+		'flex flex-col gap-1 text-xs font-medium text-ink-soft [&_select]:font-normal [&_select]:text-ink';
 	const seg =
 		'px-2.5 py-1 text-xs font-medium first:rounded-l-md last:rounded-r-md border border-line -ml-px first:ml-0';
 	const segOn = 'bg-ink text-surface border-ink';
@@ -834,50 +828,75 @@
 <svelte:head><title>{dirty ? '• ' : ''}Arbitrary UI</title></svelte:head>
 
 {#snippet displaySettings()}
-	<select
-		bind:value={locale}
-		class="max-w-36 {control}"
-		aria-label={t('settings.language')}
-		title={t('settings.language')}
-	>
-		<option value="">{t('settings.browserLanguage')}</option>
-		{#each languages as id (id)}<option value={id}>{endonym(id)}</option>{/each}
-	</select>
-	<select
-		bind:value={dataLocale}
-		class="max-w-36 {control}"
-		aria-label={t('settings.dataFormat')}
-		title={t('settings.dataFormat')}
-	>
-		<option value="">{t('settings.formatsAsLanguage')}</option>
-		{#each LOCALES as id (id)}<option value={id}>{endonym(id)}</option>{/each}
-	</select>
-	<select
-		bind:value={timeZone}
-		class={control}
-		aria-label={t('app.timeZone')}
-	>
-		<option value="">{t('app.localTime')}</option>
-		<option value="UTC">UTC</option>
-	</select>
-	<select
-		bind:value={dates}
-		class={control}
-		aria-label={t('app.dateStyle')}
+	<label class={field}>
+		{t('app.theme')}
+		<select
+			bind:value={theme}
+			class={control}
+		>
+			<option value="system">{t('app.themeSystem')}</option>
+			<option value="light">{t('app.themeLight')}</option>
+			<option value="dark">{t('app.themeDark')}</option>
+		</select>
+	</label>
+	<label class={field}>
+		{t('settings.language')}
+		<select
+			bind:value={locale}
+			class={control}
+		>
+			<option value="">{t('settings.browserLanguage')}</option>
+			{#each languages as id (id)}<option value={id}>
+					{endonym(id)}
+				</option>{/each}
+		</select>
+	</label>
+	<label class={field}>
+		{t('settings.dataFormat')}
+		<select
+			bind:value={dataLocale}
+			class={control}
+		>
+			<option value="">{t('settings.formatsAsLanguage')}</option>
+			{#each LOCALES as id (id)}<option value={id}>{endonym(id)}</option>{/each}
+		</select>
+	</label>
+	<label class={field}>
+		{t('app.timeZone')}
+		<select
+			bind:value={timeZone}
+			class={control}
+		>
+			<option value="">{t('app.localTime')}</option>
+			<option value="UTC">UTC</option>
+		</select>
+	</label>
+	<label
+		class={field}
 		title={t('app.dateStyleTitle')}
 	>
-		<option value="absolute">{t('app.exactDates')}</option>
-		<option value="relative">{t('app.relativeDates')}</option>
-	</select>
-	<select
-		bind:value={keys}
-		class={control}
-		aria-label={t('app.headings')}
+		{t('app.dateStyle')}
+		<select
+			bind:value={dates}
+			class={control}
+		>
+			<option value="absolute">{t('app.exactDates')}</option>
+			<option value="relative">{t('app.relativeDates')}</option>
+		</select>
+	</label>
+	<label
+		class={field}
 		title={t('app.headingsTitle')}
 	>
-		<option value="labels">{t('app.headingsLabels')}</option>
-		<option value="names">{t('common.propertyNames')}</option>
-	</select>
+		{t('app.headings')}
+		<select
+			bind:value={keys}
+			class={control}
+		>
+			<option value="labels">{t('app.headingsLabels')}</option>
+			<option value="names">{t('common.propertyNames')}</option>
+		</select>
+	</label>
 {/snippet}
 <svelte:window
 	onkeydown={(e) => {
@@ -1003,11 +1022,9 @@
 			}}
 		/>
 		<div class="ml-auto flex items-center gap-1.5 sm:gap-2">
-			<!-- How values read: in the header where there's room, behind one button on a phone. -->
-			<div class="contents max-md:hidden">{@render displaySettings()}</div>
 			<button
 				bind:this={settingsButton}
-				class="inline-flex items-center md:hidden {button}"
+				class="inline-flex items-center {button}"
 				aria-expanded={settingsAt !== undefined}
 				title={t('app.displaySettingsTitle')}
 				onclick={() => {
@@ -1031,7 +1048,7 @@
 						anchor: settingsButton,
 						onclose: () => (settingsAt = undefined)
 					}}
-					class="fixed z-50 flex flex-col gap-2 rounded-lg border border-line bg-surface p-3 shadow-lg [&_select]:max-w-none"
+					class="fixed z-50 flex w-64 flex-col gap-3 rounded-lg border border-line bg-surface p-3 shadow-lg"
 					role="dialog"
 					aria-label={t('app.displaySettings')}
 				>
@@ -1049,34 +1066,6 @@
 					aria-hidden="true"
 				/>
 				<span class="max-md:sr-only">{t('app.exportPage')}</span>
-			</button>
-			<button
-				onclick={() => (theme = nextTheme[theme])}
-				class="inline-flex items-center gap-1.5 {button}"
-				title={t('app.themeTitle', { theme: t('app.themeName', { theme }) })}
-				aria-label={t('app.themeLabel', {
-					theme: t('app.themeName', { theme })
-				})}
-			>
-				{#if theme === 'light'}
-					<IconSun
-						class="size-3.5"
-						aria-hidden="true"
-					/>
-				{:else if theme === 'dark'}
-					<IconMoon
-						class="size-3.5"
-						aria-hidden="true"
-					/>
-				{:else}
-					<IconSunMoon
-						class="size-3.5"
-						aria-hidden="true"
-					/>
-				{/if}
-				<span class="capitalize max-md:sr-only">
-					{t('app.themeName', { theme })}
-				</span>
 			</button>
 			<div
 				class="flex"

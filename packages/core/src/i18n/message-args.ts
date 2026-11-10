@@ -71,9 +71,10 @@ export interface MessageArgs {
 	'app.tabCss': never;
 	'app.tabData': never;
 	'app.tabLabels': { lang: string | number };
-	'app.themeLabel': { theme: string | number };
-	'app.themeName': { theme: 'dark' | 'light' | 'system' };
-	'app.themeTitle': { theme: string | number };
+	'app.theme': never;
+	'app.themeDark': never;
+	'app.themeLight': never;
+	'app.themeSystem': never;
 	'app.timeZone': never;
 	'app.viewNotInHints': never;
 	'cell.close': never;

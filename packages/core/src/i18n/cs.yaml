@@ -52,7 +52,7 @@ app:
   conflict: 'Soubor se na disku změnil, zatímco jste měli neuložené úpravy.'
   # Button in the warning banner about a page freeze. Copies a technical report to the clipboard.
   copyReport: 'Kopírovat hlášení'
-  # Screen-reader name of the dropdown that chooses between exact and relative dates.
+  # Label above the dropdown that chooses between exact and relative dates.
   dateStyle: 'Styl data'
   # Tooltip on the date style dropdown.
   dateStyleTitle: 'Sloupce s vlastním stylem data si ho ponechají'
@@ -66,9 +66,9 @@ app:
   discardViewTitle: 'Zpět k zobrazení podle pokynů'
   # Screen-reader name of the toolbar button that opens the display settings menu.
   displaySettings: 'Nastavení zobrazení'
-  # Tooltip on the button that opens the display settings menu (language, time zone, date style,
-  # headings).
-  displaySettingsTitle: 'Jazyk, časové pásmo, data a záhlaví'
+  # Tooltip on the button that opens the display settings menu (theme, language, time zone,
+  # date style, headings).
+  displaySettingsTitle: 'Režim, jazyk, časové pásmo, data a záhlaví'
   # Overlay shown over the page while the user drags files onto it.
   dropFiles: 'Přetáhněte sem soubory a otevřou se · více souborů se zobrazí k porovnání'
   # Screen-reader name of the group of editor tabs (Data, Hints, CSS, Labels).
@@ -95,7 +95,7 @@ app:
   # seconds, e.g. 4; {action} is the last thing the user did, e.g. "sort column Price", mostly in
   # English.
   frozeRecovered: 'Stránka minule zamrzla ({time} UTC, znovu reagovala po {seconds} s). Poslední akce: {action}.'
-  # Screen-reader name of the dropdown that chooses how column headings are written. Headings are
+  # Label above the dropdown that chooses how column headings are written. Headings are
   # the column titles of tables.
   headings: 'Záhlaví'
   # Option in the Headings dropdown: column titles turned into readable text, e.g. "Order date".
@@ -185,20 +185,15 @@ app:
   tabData: 'Data'
   # Editor tab label. Labels are translated column titles. {lang} is a language code, e.g. cs.
   tabLabels: 'Popisky ({lang})'
-  # Screen-reader name of the theme toggle button. {theme} is the current theme name, e.g. dark.
-  themeLabel: 'Režim: {theme}'
-  # Fills {theme} in the theme button texts. "system" means the theme follows the operating system
-  # setting.
-  themeName: |-
-    {theme, select,
-      light {světlý}
-      dark {tmavý}
-      system {systémový}
-      other {systémový}}
-  # Tooltip on the button that cycles light, dark and system themes. {theme} is the current theme
-  # name, e.g. dark.
-  themeTitle: 'Režim: {theme} (kliknutím změníte)'
-  # Screen-reader name of the dropdown that chooses the time zone used to show dates.
+  # Label above the dropdown in the display settings that chooses light or dark colours.
+  theme: 'Režim'
+  # Option in the theme dropdown: follow the operating system's light or dark setting.
+  themeSystem: 'Podle systému'
+  # Option in the theme dropdown.
+  themeLight: 'Světlý'
+  # Option in the theme dropdown.
+  themeDark: 'Tmavý'
+  # Label above the dropdown that chooses the time zone used to show dates.
   timeZone: 'Časové pásmo pro data'
 
 # Control inside a table cell that holds long text.
@@ -893,12 +888,12 @@ schemaError:
 settings:
   # Option in the language dropdown: use the language the browser is set to.
   browserLanguage: 'Jazyk prohlížeče'
-  # Screen-reader name and tooltip of the dropdown that chooses the locale for formatting numbers
+  # Label above the dropdown that chooses the locale for formatting numbers
   # and dates, e.g. 1,234.5 or 1 234,5.
   dataFormat: 'Formát čísel a dat'
   # Option in the number and date format dropdown: format like the chosen UI language does.
   formatsAsLanguage: 'Podle jazyka'
-  # Screen-reader name and tooltip of the dropdown that chooses the app's language.
+  # Label above the dropdown that chooses the app's language.
   language: 'Jazyk'
 
 # Left sidebar: the opened files and folders, the examples and the themes.
