@@ -16,7 +16,7 @@ How to change what the preview shows and how it looks. Everything here lives in 
 
 The Hints tab takes a JSON object. Each key says which field it applies to; each value says how to render it. The editor checks and completes it as you type.
 
-Most of what a table's menus set can also go into the hints: sort, filters, totals, grouping and its chart, a scatter plot, hidden, pinned and below-the-row columns, colour scales, date styles and conversions. A column hidden or shown is written only where it differs from hiding the columns few rows fill; column widths and columns pulled up from nested fields aren't written. Until they're in the hints, a strip above the preview offers **Save to hints**, which writes them on the table's own path (`"$.orders"`, `"$.orders[].status"`), leaving the rest of the file as it was, and **Discard**. A table opened inside a row has no path of its own to write, so it offers neither.
+Most of what a table's menus set can also go into the hints: sort, filters, totals, grouping and its chart, a scatter plot, hidden, pinned and below-the-row columns, colour scales, date styles and conversions. A column hidden or shown is written only where it differs from hiding the columns few rows fill; column widths and columns pulled up from nested fields aren't written. Until they're in the hints, a strip above the preview offers **Save to hints**, which writes them on the table's own path (`"$.orders"`, `"$.orders[].status"`), leaving the rest of the file as it was, and **Discard**. A table opened inside a list's row is written for every row's (`"$.orders[].lineItems"`), as they share one layout; a pivot's or a grouped table's isn't written.
 
 ```json
 {

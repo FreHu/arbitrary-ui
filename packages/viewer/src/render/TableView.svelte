@@ -1146,20 +1146,28 @@
 		if (mine === undefined) return [];
 		const value = mine ?? undefined;
 		if (JSON.stringify(value) === JSON.stringify(hinted)) return [];
+		// A row's index as every row's (`[]`): the tables opened in a list's rows share one layout.
 		if (value !== undefined)
-			return [{ pattern: pathPattern(at), option, value }];
+			return [
+				{
+					pattern: pathPattern(
+						at.map((p) => (typeof p === 'number' ? EACH : p))
+					),
+					option,
+					value
+				}
+			];
 		return matchingKeys(s.hints, at)
 			.filter((k) => s.hints[k]?.[option] !== undefined)
 			.map((pattern) => ({ pattern, option, value: undefined }));
 	}
 
 	/**
-	 * What the reader changed here against the hints, as edits to them. Only a table that hints
-	 * can name on its own: not one opened in a row (its path holds the row), a pivot or a group's.
+	 * What the reader changed here against the hints, as edits to them. Not a pivot's or a
+	 * group's table, which are made from the data rather than read from it.
 	 */
 	const viewEdits = $derived.by((): HintEdit[] => {
 		if (!s.viewEdits || pivot || !groupable) return [];
-		if (path.some((p) => typeof p === 'number')) return [];
 		const own = available.filter((c) => c !== KEY_COLUMN && c !== VALUE_COLUMN);
 		const filterOf = (c: ColumnKey) => {
 			const f = filters.all.get(c);

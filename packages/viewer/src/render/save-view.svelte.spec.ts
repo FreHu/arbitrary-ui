@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import orders from '@arbitrary-ui/examples/01-tables/01-orders.json';
+import nested from '@arbitrary-ui/examples/01-tables/02-orders-with-nested-objects.json';
 import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
 import { bodyRows, heading, hintsOf, show } from './table-testing';
 
@@ -99,6 +100,32 @@ describe('the view as edits to the hints', () => {
 			{ pattern: '$', option: 'groupBy', value: 'city' },
 			{ pattern: '$[].customer', option: 'pinned', value: 'left' }
 		]);
+	});
+
+	it('a table opened in a row is written for every row’s, as they share one layout', async () => {
+		let edits: HintEdit[] = [];
+		await show(nested, {}, undefined, { onviewedits: (e) => (edits = e) });
+		// An order with several line items, which show as a table (one shows as an object).
+		const at = nested.findIndex((o) => o.lineItems.length > 1);
+		bodyRows()
+			[at].querySelector<HTMLElement>('td[data-key="lineItems"] .au-expand')!
+			.click();
+		const innerHeading = () =>
+			[...document.querySelectorAll<HTMLElement>('td[colspan] th')].find((th) =>
+				th.textContent?.includes('Quantity')
+			);
+		await expect.poll(innerHeading).toBeTruthy();
+		const qty = innerHeading()!;
+		await userEvent.click(qty.querySelector('button')!);
+		await expect
+			.poll(() => edits)
+			.toEqual([
+				{
+					pattern: '$[].lineItems',
+					option: 'sort',
+					value: { by: 'quantity', dir: 'asc' }
+				}
+			]);
 	});
 
 	it('what the hints already say is no edit; turning a hinted option off takes it off its key', async () => {
