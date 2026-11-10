@@ -6,6 +6,7 @@ import {
 	type MapShape,
 	type ObjectShape
 } from '@arbitrary-ui/core/infer/structure';
+import { fold } from '@arbitrary-ui/core/infer/fold';
 
 /**
  * The structure as boxes laid out left to right, one column per level: a box is what one field
@@ -130,8 +131,10 @@ export function firstShapes(root: Field): Set<Shape> {
  */
 export function layOut(
 	root: Field,
-	drawn: ReadonlySet<Shape>,
-	allRows: ReadonlySet<Shape> = new Set()
+	drawn: Pick<ReadonlySet<Shape>, 'has'>,
+	allRows: Pick<ReadonlySet<Shape>, 'has'> = new Set(),
+	/** Rows shown past a box's first ones, by key: a search's match far down a long box. */
+	alsoRows: ReadonlyMap<Shape, ReadonlySet<string>> = new Map()
 ): Box[] {
 	const boxes: Box[] = [];
 	const top = boxedShape(root);
@@ -149,7 +152,10 @@ export function layOut(
 		const [shape, key, from, depth] = queue[q];
 		const id = boxes.length;
 		const { fields, over } = rowsOf(shape);
-		const shown = allRows.has(shape) ? fields : fields.slice(0, ROWS_SHOWN);
+		const also = alsoRows.get(shape);
+		const shown = allRows.has(shape)
+			? fields
+			: fields.filter(([k], i) => i < ROWS_SHOWN || also?.has(k));
 		const rows: Row[] = shown.map(([k, field]) => ({ key: k, field }));
 		boxes.push({
 			id,
@@ -232,4 +238,54 @@ export function layOut(
 		boxes[id].y = spanTop[id] + (span[id] - boxes[id].height) / 2;
 	}
 	return boxes;
+}
+
+/** Every shape drawn, every row shown: the whole structure as boxes, as far as it isn't repeats. */
+const EVERYTHING = { has: () => true };
+
+/**
+ * The whole structure laid out, every box and row, for `findInStructure` to search. Costs as
+ * much as drawing all of it: made once per document, not per search.
+ */
+export const searchable = (root: Field) => layOut(root, EVERYTHING, EVERYTHING);
+
+/** A box or row that matches a search, and the boxes that lead to it, from the top. */
+export interface StructureMatch {
+	/** The shapes of the boxes from the top down to the one that holds the match. */
+	path: Shape[];
+	/** The matching row's key; undefined where the box's own key matches. */
+	row?: string;
+}
+
+/**
+ * Every box and row of the whole structure, drawn or not, whose key matches `query`, or whose
+ * values do (`shipped` finds `status`). Compared as `fold` compares text: case and accents aside.
+ * In the order a reader meets them: level by level, each box top down.
+ */
+export function findInStructure(
+	boxes: readonly Box[],
+	query: string
+): StructureMatch[] {
+	const q = fold(query.trim());
+	if (!q) return [];
+	const pathOf = (box: Box) => {
+		const path: Shape[] = [];
+		for (let b: Box | undefined = box; b; b = b.from && boxes[b.from.box])
+			path.push(b.shape);
+		return path.reverse();
+	};
+	const has = (text: string) => fold(text).includes(q);
+	const found: StructureMatch[] = [];
+	for (const box of boxes) {
+		if (box.key !== undefined && has(box.key))
+			found.push({ path: pathOf(box) });
+		for (const row of box.rows) {
+			const values = row.field.values.top;
+			const hit =
+				(row.key !== '' && has(row.key))
+				|| (values !== undefined && [...values.keys()].some(has));
+			if (hit) found.push({ path: pathOf(box), row: row.key });
+		}
+	}
+	return found;
 }

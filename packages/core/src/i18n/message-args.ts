@@ -407,6 +407,7 @@ export interface MessageArgs {
 	'structure.objects': { count: number; n: string | number };
 	'structure.range': { max: string | number; min: string | number };
 	'structure.sameAs': { name: string | number };
+	'structure.search': never;
 	'structure.text': { max: string | number; min: string | number };
 	'structure.textOf': { count: number; n: string | number };
 	'structure.zoomIn': never;

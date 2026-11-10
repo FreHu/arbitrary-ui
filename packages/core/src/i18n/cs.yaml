@@ -974,6 +974,9 @@ structure:
   # A row that holds the same kind of object as a box above it (a schema inside a schema, a
   # tree's children): it points there instead of drawing it again. {name} is that box's key.
   sameAs: '↺ stejné jako „{name}“'
+  # Placeholder and screen-reader name of the search box over the structure: finds field names
+  # and the values fields hold, in boxes drawn or not.
+  search: 'Hledat pole a hodnoty…'
   # The field holds true or false.
   booleans: 'ano/ne'
   # How many different values the field holds.

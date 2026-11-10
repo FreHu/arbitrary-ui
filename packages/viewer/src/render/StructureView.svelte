@@ -1,8 +1,10 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
-	import { SvelteSet } from 'svelte/reactivity';
+	import { tick, untrack } from 'svelte';
+	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import { structureOf, type Field } from '@arbitrary-ui/core/infer/structure';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import IconChevronDown from '~icons/lucide/chevron-down';
+	import IconChevronUp from '~icons/lucide/chevron-up';
 	import IconMaximize from '~icons/lucide/maximize';
 	import IconMinus from '~icons/lucide/minus';
 	import IconPlus from '~icons/lucide/plus';
@@ -10,6 +12,8 @@
 		BOX_WIDTH,
 		HEADER_HEIGHT,
 		ROW_HEIGHT,
+		findInStructure,
+		searchable,
 		firstShapes,
 		layOut,
 		type Box,
@@ -28,15 +32,18 @@
 	const drawn = new SvelteSet<Shape>();
 	/** Boxes opened to show every row. */
 	const allRows = new SvelteSet<Shape>();
+	/** Rows a search's match brought into a box past its first ones. */
+	const alsoRows = new SvelteMap<Shape, Set<string>>();
 	$effect.pre(() => {
 		const s = structure;
 		untrack(() => {
 			drawn.clear();
 			allRows.clear();
+			alsoRows.clear();
 			for (const shape of firstShapes(s)) drawn.add(shape);
 		});
 	});
-	const boxes = $derived(layOut(structure, drawn, allRows));
+	const boxes = $derived(layOut(structure, drawn, allRows, alsoRows));
 
 	const number = new Intl.NumberFormat();
 	const percent = new Intl.NumberFormat(undefined, { style: 'percent' });
@@ -188,6 +195,107 @@
 		requestAnimationFrame(() => (flashed = box.id));
 	}
 
+	// Search: over the whole structure, drawn or not, once typing pauses.
+	let query = $state('');
+	let searched = $state('');
+	$effect(() => {
+		const q = query;
+		const wait = setTimeout(() => (searched = q), 150);
+		return () => clearTimeout(wait);
+	});
+	/** Laid out whole for the search, once a search is typed, and then once per document. */
+	const searching = $derived(searched.trim() !== '');
+	const index = $derived(searching ? searchable(structure) : []);
+	const matches = $derived(findInStructure(index, searched));
+	/** The match in view, by its place in `matches`. */
+	let at = $state<number>();
+	// A new search goes to its first match.
+	$effect(() => {
+		const found = matches;
+		untrack(() => {
+			at = undefined;
+			if (found.length) void go(0);
+		});
+	});
+	/** Matched rows by the shape of their box; '' for a box's own key. */
+	const marked = $derived.by(() => {
+		// Made anew with each search and not changed after: not state.
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity
+		const byBox = new Map<Shape, Set<string>>();
+		for (const m of matches) {
+			const box = m.path.at(-1)!;
+			// eslint-disable-next-line svelte/prefer-svelte-reactivity
+			const rows = byBox.get(box) ?? new Set<string>();
+			byBox.set(box, rows.add(m.row ?? ''));
+		}
+		return byBox;
+	});
+	const current = $derived(at === undefined ? undefined : matches[at]);
+	const isCurrent = (box: Box, row: string) =>
+		current?.path.at(-1) === box.shape && (current.row ?? '') === row;
+	/** A row's or header's background: the match in view, another match, or its own. */
+	function tint(box: Box, row: string, own: string) {
+		if (isCurrent(box, row))
+			return 'bg-accent-soft ring-1 ring-accent-line ring-inset';
+		if (marked.get(box.shape)?.has(row)) return 'bg-accent-soft';
+		return own;
+	}
+
+	/** Opens the boxes that lead to a match, every row of its own, and brings it into view. */
+	async function go(i: number) {
+		const n = matches.length;
+		if (!n) return;
+		at = ((i % n) + n) % n;
+		const m = matches[at];
+		for (const shape of m.path) drawn.add(shape);
+		const shape = m.path.at(-1)!;
+		// A row far down a long box joins its first ones, rather than opening all of them.
+		if (m.row !== undefined)
+			alsoRows.set(shape, new Set([...(alsoRows.get(shape) ?? []), m.row]));
+		await tick();
+		const box = boxes.find((b) => b.shape === shape);
+		if (box) show(box);
+	}
+	function onsearchkey(e: KeyboardEvent) {
+		if (e.key === 'Enter') void go((at ?? -1) + (e.shiftKey ? -1 : 1));
+		else if (e.key === 'Escape' && query) query = '';
+		else return;
+		e.preventDefault();
+	}
+	const count = $derived.by(() => {
+		if (!searched.trim()) return '';
+		if (!matches.length) return t('outline.noMatches');
+		return t('outline.matchAt', {
+			at: n((at ?? 0) + 1),
+			n: n(matches.length)
+		});
+	});
+
+	// The minimap: every box drawn, small, and the part of the drawing the pane shows.
+	let paneWidth = $state(0);
+	let paneHeight = $state(0);
+	const MAP_WIDTH = 180;
+	const MAP_HEIGHT = 120;
+	const mapScale = $derived(
+		width && height ? Math.min(MAP_WIDTH / width, MAP_HEIGHT / height) : 0
+	);
+	/** Only when the drawing doesn't fit the pane: else there is nothing to find on it. */
+	const mapShown = $derived(
+		boxes.length > 1
+			&& (width * scale > paneWidth || height * scale > paneHeight)
+	);
+	/** Moves the drawing so the minimap's point under the pointer is in the middle of the pane. */
+	function onmappointer(e: PointerEvent) {
+		if (e.type === 'pointermove' && !e.buttons) return;
+		if (e.type === 'pointerdown')
+			(e.currentTarget as Element).setPointerCapture(e.pointerId);
+		const r = (e.currentTarget as Element).getBoundingClientRect();
+		const x = (e.clientX - r.left) / mapScale;
+		const y = (e.clientY - r.top) / mapScale;
+		dx = paneWidth / 2 - x * scale;
+		dy = paneHeight / 2 - y * scale;
+	}
+
 	/** A line from a row's right edge to the child box's header, curved. */
 	function edge(child: Box): string {
 		const parent = boxes[child.from!.box];
@@ -206,6 +314,8 @@
 >
 	<div
 		bind:this={pane}
+		bind:clientWidth={paneWidth}
+		bind:clientHeight={paneHeight}
 		class="absolute inset-0 cursor-grab active:cursor-grabbing"
 		role="presentation"
 		{onwheel}
@@ -245,7 +355,11 @@
 					style:height="{box.height}px"
 				>
 					<div
-						class="flex items-baseline gap-2 border-b border-line bg-subtle px-2"
+						class="flex items-baseline gap-2 border-b border-line px-2 {tint(
+							box,
+							'',
+							'bg-subtle'
+						)}"
 						style:height="{HEADER_HEIGHT}px"
 						style:line-height="{HEADER_HEIGHT}px"
 					>
@@ -261,7 +375,7 @@
 					{#each box.rows as row, r (r)}
 						{@const share = fill(row.field, box.over)}
 						<div
-							class="flex items-baseline gap-2 px-2"
+							class="flex items-baseline gap-2 px-2 {tint(box, row.key, '')}"
 							style:height="{ROW_HEIGHT}px"
 							style:line-height="{ROW_HEIGHT}px"
 						>
@@ -324,6 +438,84 @@
 			{/each}
 		</div>
 	</div>
+	<div
+		class="absolute top-2 left-2 flex w-80 max-w-[calc(100%-1rem)] items-center gap-1 rounded-md border border-line bg-surface px-1.5 py-1 shadow-sm"
+		role="search"
+	>
+		<input
+			type="search"
+			bind:value={query}
+			onkeydown={onsearchkey}
+			placeholder={t('structure.search')}
+			aria-label={t('structure.search')}
+			class="min-w-0 flex-1 bg-transparent px-1 text-xs outline-none"
+		/>
+		{#if count}
+			<span
+				class="shrink-0 text-xs text-ink-soft tabular-nums"
+				aria-live="polite"
+			>
+				{count}
+			</span>
+			<button
+				class="rounded p-1 text-ink-soft hover:bg-tint disabled:opacity-40"
+				disabled={!matches.length}
+				aria-label={t('outline.previousMatch')}
+				title={t('outline.previousMatchTitle')}
+				onclick={() => go((at ?? 0) - 1)}
+			>
+				<IconChevronUp
+					class="size-3.5"
+					aria-hidden="true"
+				/>
+			</button>
+			<button
+				class="rounded p-1 text-ink-soft hover:bg-tint disabled:opacity-40"
+				disabled={!matches.length}
+				aria-label={t('outline.nextMatch')}
+				title={t('outline.nextMatchTitle')}
+				onclick={() => go((at ?? -1) + 1)}
+			>
+				<IconChevronDown
+					class="size-3.5"
+					aria-hidden="true"
+				/>
+			</button>
+		{/if}
+	</div>
+	{#if mapShown}
+		<!-- A pointer's shortcut over the drawing; search and the buttons do it by keyboard. -->
+		<svg
+			class="au-structure-map absolute bottom-2 left-2 cursor-pointer rounded-md border border-line bg-surface/90 shadow-sm"
+			width={width * mapScale + 8}
+			height={height * mapScale + 8}
+			aria-hidden="true"
+			onpointerdown={onmappointer}
+			onpointermove={onmappointer}
+		>
+			<g transform="translate(4 4)">
+				{#each boxes as box (box.id)}
+					<rect
+						x={box.x * mapScale}
+						y={box.y * mapScale}
+						width={BOX_WIDTH * mapScale}
+						height={Math.max(1, box.height * mapScale)}
+						class={marked.has(box.shape)
+							? 'fill-accent-solid'
+							: 'fill-line-strong'}
+					/>
+				{/each}
+				<rect
+					x={(-dx / scale) * mapScale}
+					y={(-dy / scale) * mapScale}
+					width={(paneWidth / scale) * mapScale}
+					height={(paneHeight / scale) * mapScale}
+					class="fill-accent-solid/10 stroke-accent-solid"
+					stroke-width="1"
+				/>
+			</g>
+		</svg>
+	{/if}
 	<div class="absolute right-2 bottom-2 flex gap-1">
 		<button
 			class="rounded-md border border-line bg-surface p-1.5 text-ink-soft hover:bg-subtle"

@@ -49,4 +49,32 @@ describe('StructureView', () => {
 		opener.click();
 		await expect.poll(() => heads().length).toBe(25);
 	});
+
+	it('finds a field in a box not drawn, opens the way to it, and marks it on the minimap', async () => {
+		await page.viewport(900, 500);
+		// Past the first levels: the field sought sits two levels below what is drawn at first.
+		const value = Object.fromEntries(
+			Array.from({ length: 30 }, (_, i) => [
+				`kind${i}`,
+				{ inner: i === 17 ? { needle: 'found it', other: 1 } : { deeper: i } }
+			])
+		);
+		await render(StructureView, { value });
+		await expect.poll(() => heads().length).toBe(25);
+		await page.getByRole('searchbox').fill('needle');
+		await expect.element(page.getByText('1 of 1')).toBeInTheDocument();
+		// kind17's inner box is drawn, its row the one in view.
+		await expect.poll(() => heads().length).toBe(26);
+		const row = [...document.querySelectorAll('.au-structure-box div')].find(
+			(d) => d.textContent?.trim().startsWith('needle')
+		);
+		expect(row?.className).toContain('ring-1');
+		// The drawing doesn't fit the pane: the minimap shows, the box with the match in colour.
+		expect(
+			document.querySelector('.au-structure-map .fill-accent-solid')
+		).not.toBeNull();
+		// By value too.
+		await page.getByRole('searchbox').fill('found it');
+		await expect.element(page.getByText('1 of 1')).toBeInTheDocument();
+	});
 });
