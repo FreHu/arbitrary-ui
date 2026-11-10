@@ -65,6 +65,52 @@ describe('pie chart', () => {
 			.poll(() => document.querySelector('figure.au-pie')?.textContent)
 			.toContain('Other (5)');
 	});
+
+	it('sums the measured column without a total on it, and offers every number column', async () => {
+		const rows = [
+			{ city: 'Prague', items: 3, amount: 10 },
+			{ city: 'Prague', items: 4, amount: 20 },
+			{ city: 'Brno', items: 1, amount: 5 }
+		];
+		await show(
+			rows,
+			hintsOf(
+				JSON.stringify({
+					$: { groupBy: 'city', chart: 'pie', measure: 'items' }
+				})
+			)
+		);
+		await expect
+			.poll(() => document.querySelector('figure.au-pie')?.textContent)
+			.toContain('Σ Items by city');
+		const slices = [...document.querySelectorAll('figure.au-pie .slice')];
+		pointer(slices[0], 'pointermove', 'mouse');
+		await expect.poll(tooltip).toContain('7');
+		const options = [...document.querySelectorAll('select option')].map((o) =>
+			o.textContent?.trim()
+		);
+		expect(options).toEqual(
+			expect.arrayContaining(['Count', 'Σ Items', 'Σ Amount'])
+		);
+	});
+
+	it('a table inside the document takes its chart on its own path', async () => {
+		const orders = [
+			{ city: 'Prague', items: 3 },
+			{ city: 'Brno', items: 1 }
+		];
+		await show(
+			{ orders },
+			hintsOf(
+				JSON.stringify({
+					'$.orders': { groupBy: 'city', chart: 'pie', measure: 'items' }
+				})
+			)
+		);
+		await expect
+			.poll(() => document.querySelector('figure.au-pie')?.textContent)
+			.toContain('Σ Items by city');
+	});
 });
 
 describe('sparklines', () => {

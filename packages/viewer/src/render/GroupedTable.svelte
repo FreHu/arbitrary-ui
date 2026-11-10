@@ -150,26 +150,7 @@
 		return { ...g, labels: names, calculated };
 	});
 
-	/** Count, plus any summed column; averages, mins and maxes don't add up to a whole. */
-	const measures = $derived([
-		{ key: GROUP_COUNT, label: t('aggregate.count') },
-		...grouped.columns
-			.filter((c) => c !== group && aggregateOf(c) === 'sum')
-			.map((c) => {
-				const label = grouped.labels[c] ?? labelOf(c);
-				return {
-					key: c,
-					label: mixedMoney(c)
-						? t('group.mixedCurrencies', { measure: label })
-						: label
-				};
-			})
-	]);
-	const chartMeasure = $derived(
-		measures.find((m) => m.key === measure) ?? measures[0]
-	);
-
-	/** The rows' number columns: what a spread can show per group, summed or not. */
+	/** The rows' number columns: what a spread can show per group, and what the other charts sum. */
 	const numberColumns = $derived(
 		columns
 			.filter(
@@ -181,6 +162,32 @@
 					)
 			)
 			.map((c) => ({ key: c, label: labelOf(c) }))
+	);
+	/**
+	 * Count, plus the sum of every number column: the chart sums one whether or not the table
+	 * shows its total.
+	 */
+	const measures = $derived([
+		{ key: GROUP_COUNT, label: t('aggregate.count') },
+		...columns
+			.filter(
+				(c) =>
+					c !== group
+					&& (aggregateOf(c) === 'sum'
+						|| numberColumns.some((n) => n.key === c))
+			)
+			.map((c) => {
+				const label = t('table.sumOf', { column: labelOf(c) });
+				return {
+					key: c,
+					label: mixedMoney(c)
+						? t('group.mixedCurrencies', { measure: label })
+						: label
+				};
+			})
+	]);
+	const chartMeasure = $derived(
+		measures.find((m) => m.key === measure) ?? measures[0]
 	);
 	const spreadColumn = $derived(
 		numberColumns.find((m) => m.key === measure) ?? numberColumns[0]
@@ -214,12 +221,24 @@
 		...overrides,
 		...Object.fromEntries(
 			measures
-				.filter((m) => !mixedMoney(m.key))
+				.filter(
+					(m) =>
+						(m.key === GROUP_COUNT || aggregateOf(m.key) === 'sum')
+						&& !mixedMoney(m.key)
+				)
 				.map((m) => [m.key, { scale: 'bar' as const, ...overrides[m.key] }])
 		)
 	});
 
-	const measureOf = (r: Row, key: string) => finiteNumber(r.cells[key]) ?? NaN;
+	/** A group's count, or its sum of a column: the table's total if it shows one, else added up here. */
+	function measureOf(r: Row, key: ColumnKey): number {
+		if (key === GROUP_COUNT || aggregateOf(key) === 'sum')
+			return finiteNumber(r.cells[key]) ?? NaN;
+		let sum = 0;
+		for (const m of r.cells[GROUP_ROWS] as Record<string, unknown>[])
+			sum += finiteNumber(m[key]) ?? 0;
+		return sum;
+	}
 	/** A chart's measure as text: a count plainly, an amount the way its column shows it. */
 	function measureText(key: string, n: number, cells: unknown): string {
 		return key === GROUP_COUNT

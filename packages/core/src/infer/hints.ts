@@ -163,7 +163,7 @@ export interface Hint {
 	groupBy?: ColumnKey;
 	/** Chart shown above a grouped table. */
 	chart?: ChartKind;
-	/** Summed column the chart measures; a row count without one. A spread's number column. */
+	/** Number column the chart sums per group; a row count without one. A spread's number column. */
 	measure?: ColumnKey;
 	/** Column whose values stack within each bar. */
 	split?: ColumnKey;
@@ -966,7 +966,7 @@ const HINT_PROPERTIES = {
 	measure: {
 		type: 'string',
 		description:
-			'Summed column the chart measures (needs "aggregate": "sum" on it); row count without one. For "spread", any number column'
+			'Number column whose sum per group the chart shows, whether or not the table totals it; unset, the chart counts rows. For "spread", the number column whose values it spreads'
 	},
 	split: {
 		type: 'string',

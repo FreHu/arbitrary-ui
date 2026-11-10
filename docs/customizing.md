@@ -101,9 +101,16 @@ Layout (`view`), which forces how a structure is laid out:
 - `graph`: draws a table's rows as links between two of its columns, named by `from` and `to` (e.g. `"origin"`, `"destination"`).
 - one a plugin adds (Music's `playlist`; see each plugin's README).
 
-Charts, on the root `$`:
+Charts, on the table: `$` when the data is the list itself, the list's path when it's inside (`"$.orders"` for `{ "orders": [...] }`):
 
-- `groupBy` with `chart` (`bars`, `line`, `pie`, `spread`), `measure` (the column to total or spread) and `split` (the column to stack by): `"$": { "groupBy": "carrier", "chart": "spread", "measure": "hours" }`.
+- `groupBy` with `chart` (`bars`, `line`, `pie`, `spread`), `measure` and `split` (the column to stack by). `measure` is the number column whose sum per group the chart shows, with or without a total on it in the table; unset, the chart counts rows. For `spread`, the column whose values it spreads.
+
+  ```json
+  { "$.orders": { "groupBy": "city", "chart": "pie", "measure": "items" } }
+  ```
+
+  Items by city: each slice is the sum of `items` over that city's orders.
+
 - `scatter`: `"$": { "scatter": { "x": "area", "y": "price", "color": "city" } }`.
 
 ## Currency conversion
