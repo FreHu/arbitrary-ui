@@ -1,0 +1,251 @@
+import { describe, expect, it, vi } from 'vitest';
+import { render } from 'vitest-browser-svelte';
+import { page, userEvent } from 'vitest/browser';
+import { numberSpellings } from '@arbitrary-ui/core/infer/spelling';
+import Outline from './Outline.svelte';
+import './layout.css';
+
+const doc = {
+	name: 'Order book',
+	open: true,
+	note: null,
+	orders: Array.from({ length: 250 }, (_, i) => ({ id: i, amount: i * 10 })),
+	meta: { owner: { name: 'Ana' } }
+};
+
+/** The drawn line at `path`: each segment the next line one level deeper with that key. */
+function lineOf(path: (string | number)[]): HTMLElement | null {
+	const lines = [...document.querySelectorAll<HTMLElement>('[data-outline]')];
+	let at = 0;
+	if (!lines.length) return null;
+	for (const [i, segment] of path.entries()) {
+		const depth = i + 1;
+		let found = -1;
+		for (let j = at + 1; j < lines.length; j++) {
+			const d = Number(lines[j].dataset.depth);
+			if (d < depth) break;
+			const key = lines[j].querySelector('.au-outline-key, .au-outline-index');
+			if (d === depth && key?.textContent?.trim() === String(segment)) {
+				found = j;
+				break;
+			}
+		}
+		if (found < 0) return null;
+		at = found;
+	}
+	return lines[at];
+}
+
+describe('Outline', () => {
+	it('shows the top level and, when it is small, its children; deeper stays closed', async () => {
+		await render(Outline, { value: doc });
+		await expect.element(page.getByText('"Order book"')).toBeVisible();
+		expect(lineOf(['orders'])?.textContent).toContain('[250]');
+		// Open: its first items show, each closed.
+		expect(lineOf(['orders', 0])?.textContent).toContain('{2}');
+		expect(lineOf(['orders', 0, 'id'])).toBeNull();
+		expect(lineOf(['meta', 'owner', 'name'])).toBeNull();
+	});
+
+	it('keeps the sign of a negative zero', async () => {
+		await render(Outline, { value: { zero: -0 } });
+		expect(lineOf(['zero'])?.textContent).toContain('-0');
+	});
+
+	it('shows an empty object or list as a value, with nothing to open', async () => {
+		await render(Outline, { value: { tags: [], extra: {} } });
+		// The colon after the key is CSS, not text.
+		expect(lineOf(['tags'])?.textContent?.replace(/\s/g, '')).toBe('tags[]');
+		expect(lineOf(['extra'])?.textContent?.replace(/\s/g, '')).toBe('extra{}');
+		expect(lineOf(['tags'])?.querySelector('[aria-expanded]')).toBeNull();
+	});
+
+	it('opens an object with a click and pages a long list', async () => {
+		await render(Outline, { value: doc });
+		await page.getByRole('button', { name: /owner/ }).click();
+		await expect.element(page.getByText('"Ana"')).toBeVisible();
+		expect(lineOf(['orders', 99])).not.toBeNull();
+		expect(lineOf(['orders', 100])).toBeNull();
+		await page.getByRole('button', { name: 'Show 100 more of 150' }).click();
+		expect(lineOf(['orders', 199])).not.toBeNull();
+	});
+
+	it('opens the way to a revealed path, past the items shown', async () => {
+		const { rerender } = await render(Outline, { value: doc });
+		await rerender({ reveal: { path: ['orders', 230, 'amount'], seq: 1 } });
+		await expect.poll(() => lineOf(['orders', 230, 'amount'])).not.toBeNull();
+		await expect
+			.poll(() =>
+				lineOf(['orders', 230, 'amount'])?.classList.contains(
+					'au-outline-flash'
+				)
+			)
+			.toBe(true);
+	});
+
+	const altDown = (el: Element | null) =>
+		el?.dispatchEvent(
+			new PointerEvent('pointerdown', { bubbles: true, altKey: true })
+		);
+
+	it('gives a line its path as Alt goes down on it, only when asked', async () => {
+		await render(Outline, { value: doc, markPaths: true });
+		altDown(lineOf(['meta', 'owner']));
+		expect(lineOf(['meta', 'owner'])?.dataset.path).toBe('["meta","owner"]');
+		document.body.innerHTML = '';
+		await render(Outline, { value: doc });
+		altDown(lineOf(['name']));
+		expect(lineOf(['name'])?.dataset.path).toBeUndefined();
+	});
+
+	it('cuts a long value short until asked for the rest', async () => {
+		const cover = `data:image/jpeg;base64,${'A'.repeat(5000)}`;
+		await render(Outline, { value: { cover } });
+		const text = () => lineOf(['cover'])!.textContent;
+		// 280 characters, the opening quote among them.
+		expect(text()).toContain(`${JSON.stringify(cover).slice(0, 280)}…`);
+		expect(text()).not.toContain('A'.repeat(300));
+		await page.getByRole('button', { name: '+4745 chars' }).click();
+		expect(text()).toContain(`${cover}"`);
+		await page.getByRole('button', { name: 'less' }).click();
+		expect(text()).not.toContain('A'.repeat(300));
+	});
+
+	it('shows a number as the text writes it, where it is given the text', async () => {
+		const text = '{"zero": -0, "price": 1.50, "big": 1E5, "plain": 7}';
+		await render(Outline, {
+			value: JSON.parse(text) as unknown,
+			spellings: (path, limit) => numberSpellings(text, 'json', path, limit)
+		});
+		const shownAs = (k: string) =>
+			lineOf([k])?.querySelector('.au-outline-value')?.textContent?.trim();
+		expect([
+			shownAs('zero'),
+			shownAs('price'),
+			shownAs('big'),
+			shownAs('plain')
+		]).toEqual(['-0', '1.50', '1E5', '7']);
+	});
+
+	const rightClick = (path: (string | number)[]) =>
+		lineOf(path)!.dispatchEvent(
+			new MouseEvent('contextmenu', { bubbles: true, clientX: 10, clientY: 10 })
+		);
+
+	it('expands and collapses everything below a line from its menu', async () => {
+		await render(Outline, { value: doc });
+		rightClick(['meta']);
+		await page.getByRole('menuitem', { name: 'Expand all' }).click();
+		await expect.poll(() => lineOf(['meta', 'owner', 'name'])).not.toBeNull();
+		rightClick(['meta']);
+		await page.getByRole('menuitem', { name: 'Collapse all' }).click();
+		await expect.poll(() => lineOf(['meta', 'owner'])).toBeNull();
+		// Opened again, what was below stays closed.
+		await page.getByRole('button', { name: /meta/ }).click();
+		expect(lineOf(['meta', 'owner'])).not.toBeNull();
+		expect(lineOf(['meta', 'owner', 'name'])).toBeNull();
+	});
+
+	it('copies a line’s path from its menu', async () => {
+		const write = vi
+			.spyOn(navigator.clipboard, 'writeText')
+			.mockResolvedValue(undefined);
+		await render(Outline, { value: doc });
+		rightClick(['orders', 3]);
+		await page.getByRole('menuitem', { name: 'Copy path' }).click();
+		await expect.poll(() => write.mock.calls[0]?.[0]).toBe('$.orders[3]');
+		write.mockRestore();
+	});
+
+	it('expands a document nested thousands of levels deep without overflowing', async () => {
+		const DEPTH = 5000;
+		let deep: unknown = 'bottom';
+		for (let i = 0; i < DEPTH; i++) deep = { next: deep };
+		await render(Outline, { value: { deep } });
+		rightClick(['deep']);
+		// From the keyboard: the menu focuses its first item. A click would scroll it into view,
+		// and a scroll closes the menu.
+		await expect
+			.element(page.getByRole('menuitem', { name: 'Expand all' }))
+			.toHaveFocus();
+		await userEvent.keyboard('{Enter}');
+		await expect
+			.element(page.getByText('"bottom"'), { timeout: 10_000 })
+			.toBeInTheDocument();
+	});
+
+	it('searches keys and values, opening the way to each match in turn', async () => {
+		const value = {
+			team: [
+				{ name: 'Ana', city: 'Brno' },
+				{ name: 'Žofie', city: 'Košice' },
+				{ name: 'Petr', city: 'Brno', manager: { name: 'Ana Brno' } }
+			]
+		};
+		await render(Outline, { value });
+		await page.getByRole('searchbox').fill('brno');
+		// The first match is brought into view, closed rows opened to reach it.
+		await expect.element(page.getByText('1 of 3')).toBeInTheDocument();
+		expect(lineOf(['team', 0, 'city'])?.classList).toContain(
+			'au-outline-current'
+		);
+		await userEvent.keyboard('{Enter}');
+		await expect.element(page.getByText('2 of 3')).toBeInTheDocument();
+		await userEvent.keyboard('{Enter}');
+		await expect
+			.poll(() => lineOf(['team', 2, 'manager', 'name'])?.classList)
+			.toContain('au-outline-current');
+		expect(lineOf(['team', 0, 'city'])?.classList).toContain(
+			'au-outline-match'
+		);
+		// Past the last, back to the first; Shift+Enter goes back.
+		await userEvent.keyboard('{Enter}');
+		await expect.element(page.getByText('1 of 3')).toBeInTheDocument();
+		await userEvent.keyboard('{Shift>}{Enter}{/Shift}');
+		await expect.element(page.getByText('3 of 3')).toBeInTheDocument();
+
+		await page.getByRole('searchbox').fill('zofie');
+		await expect.element(page.getByText('1 of 1')).toBeInTheDocument();
+		await page.getByRole('searchbox').fill('nowhere');
+		await expect.element(page.getByText('No matches')).toBeInTheDocument();
+	});
+
+	it('moves, opens and closes from the keyboard, as a file tree does', async () => {
+		await render(Outline, { value: doc });
+		const focused = () => document.activeElement?.closest('[data-outline]');
+		const press = (keys: string) => userEvent.keyboard(keys);
+		// One tab stop: the search box, then the tree's first line.
+		await page.getByRole('searchbox').click();
+		await press('{ArrowDown}');
+		await expect.poll(focused).toBe(lineOf([]));
+
+		// meta is open (a small top level opens its children), so the last line is owner, closed.
+		await press('{End}');
+		await expect.poll(focused).toBe(lineOf(['meta', 'owner']));
+		// Right opens it, then steps into its first child.
+		await press('{ArrowRight}');
+		await expect.poll(() => lineOf(['meta', 'owner', 'name'])).not.toBeNull();
+		expect(lineOf(['meta', 'owner'])?.getAttribute('aria-expanded')).toBe(
+			'true'
+		);
+		await press('{ArrowRight}');
+		await expect.poll(focused).toBe(lineOf(['meta', 'owner', 'name']));
+		// Left steps out to the parent, then closes it.
+		await press('{ArrowLeft}');
+		await expect.poll(focused).toBe(lineOf(['meta', 'owner']));
+		await press('{ArrowLeft}');
+		await expect.poll(() => lineOf(['meta', 'owner', 'name'])).toBeNull();
+		await press('{Enter}');
+		await expect.poll(() => lineOf(['meta', 'owner', 'name'])).not.toBeNull();
+
+		await press('{Home}');
+		await expect.poll(focused).toBe(lineOf([]));
+		await press('{ArrowDown}');
+		await expect.poll(focused).toBe(lineOf(['name']));
+		// The line's menu from the keyboard.
+		await press('{Shift>}{F10}{/Shift}');
+		await expect
+			.element(page.getByRole('menuitem', { name: 'Copy path' }))
+			.toBeInTheDocument();
+	});
+});

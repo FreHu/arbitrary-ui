@@ -66,6 +66,7 @@ export interface MessageArgs {
 	'app.paneEditor': never;
 	'app.paneLeft': never;
 	'app.paneNothing': never;
+	'app.paneOutline': never;
 	'app.paneRight': never;
 	'app.paneTop': never;
 	'app.preview': never;
@@ -314,6 +315,18 @@ export interface MessageArgs {
 	'menu.total': never;
 	'menu.totalNone': never;
 	'menu.unpin': never;
+	'outline.collapseAll': never;
+	'outline.copyPath': never;
+	'outline.copyValue': never;
+	'outline.expandAll': never;
+	'outline.matchAt': { at: string | number; n: string | number };
+	'outline.nextMatch': never;
+	'outline.nextMatchTitle': never;
+	'outline.noMatches': never;
+	'outline.previousMatch': never;
+	'outline.previousMatchTitle': never;
+	'outline.search': never;
+	'outline.searching': { n: string | number };
 	'schemaError.anyOf': never;
 	'schemaError.enum': { allowed: string | number };
 	'schemaError.exclusiveMaximum': { limit: number };

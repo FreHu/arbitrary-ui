@@ -172,6 +172,9 @@ app:
   paneLeft: 'Levý panel'
   # Option in each pane's dropdown: the pane is left out, so the other one fills the space.
   paneNothing: 'Nic'
+  # Option in each pane's dropdown, and the screen-reader name of that pane: the data as it is
+  # written, keys and values indented, each object and list opened with a click.
+  paneOutline: 'Osnova'
   # Screen-reader name of the dropdown that picks what the right pane shows.
   paneRight: 'Pravý panel'
   # Screen-reader name of the dropdown that picks what the top pane shows.
@@ -917,6 +920,33 @@ schemaError:
   typeObject: 'objekt'
   typeString: 'text'
   uniqueItems: 'Schéma čeká, že se žádná položka nebude opakovat'
+
+# The outline: the data as written, keys and values, each object and list opened with a click.
+outline:
+  # Item in the menu a right-click on a line opens: opens everything below that line.
+  expandAll: 'Rozbalit vše'
+  # Item in the same menu: closes that line and everything below it.
+  collapseAll: 'Sbalit vše'
+  # Item in the same menu: copies where the value is in the data, e.g. $.orders[3].customer.
+  copyPath: 'Kopírovat cestu'
+  # Item in the same menu: copies the value itself, as JSON for an object or list.
+  copyValue: 'Kopírovat hodnotu'
+  # Placeholder and screen-reader name of the search box above the outline.
+  search: 'Hledat v klíčích a hodnotách…'
+  # Count beside the search box while it is still searching: {n} matches found so far.
+  searching: 'zatím {n}…'
+  # Beside the search box when nothing matches.
+  noMatches: 'Nic nenalezeno'
+  # Beside the search box: the match in view is the {at}th of {n}, e.g. 3 of 120.
+  matchAt: '{at} z {n}'
+  # Screen-reader name of the icon button that brings the previous match into view.
+  previousMatch: 'Předchozí výskyt'
+  # Tooltip on that button, with its key.
+  previousMatchTitle: 'Předchozí výskyt · Shift+Enter'
+  # Screen-reader name of the icon button that brings the next match into view.
+  nextMatch: 'Další výskyt'
+  # Tooltip on that button, with its key.
+  nextMatchTitle: 'Další výskyt · Enter'
 
 # Language and number/date format dropdowns in the display settings.
 settings:

@@ -23,7 +23,7 @@ export type TextFormat = 'json' | 'yaml' | 'csv' | 'log' | 'markdown';
  */
 const parseYaml = (text: string) => parseAllDocuments(text);
 let lastYaml: { text: string; docs: ReturnType<typeof parseYaml> } | undefined;
-function yamlDocs(text: string) {
+export function yamlDocs(text: string) {
 	if (lastYaml?.text !== text) lastYaml = { text, docs: parseYaml(text) };
 	return lastYaml.docs;
 }

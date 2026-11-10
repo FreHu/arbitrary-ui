@@ -168,6 +168,9 @@ app:
   paneLeft: 'Ліва панель'
   # Option in each pane's dropdown: the pane is left out, so the other one fills the space.
   paneNothing: 'Нічого'
+  # Option in each pane's dropdown, and the screen-reader name of that pane: the data as it is
+  # written, keys and values indented, each object and list opened with a click.
+  paneOutline: 'Структура'
   # Screen-reader name of the dropdown that picks what the right pane shows.
   paneRight: 'Права панель'
   # Screen-reader name of the dropdown that picks what the top pane shows.
@@ -922,6 +925,33 @@ schemaError:
   typeObject: 'об’єкт'
   typeString: 'текст'
   uniqueItems: 'Схема очікує, що жоден елемент не повторюється'
+
+# The outline: the data as written, keys and values, each object and list opened with a click.
+outline:
+  # Item in the menu a right-click on a line opens: opens everything below that line.
+  expandAll: 'Розгорнути все'
+  # Item in the same menu: closes that line and everything below it.
+  collapseAll: 'Згорнути все'
+  # Item in the same menu: copies where the value is in the data, e.g. $.orders[3].customer.
+  copyPath: 'Копіювати шлях'
+  # Item in the same menu: copies the value itself, as JSON for an object or list.
+  copyValue: 'Копіювати значення'
+  # Placeholder and screen-reader name of the search box above the outline.
+  search: 'Шукати в ключах і значеннях…'
+  # Count beside the search box while it is still searching: {n} matches found so far.
+  searching: 'поки що {n}…'
+  # Beside the search box when nothing matches.
+  noMatches: 'Нічого не знайдено'
+  # Beside the search box: the match in view is the {at}th of {n}, e.g. 3 of 120.
+  matchAt: '{at} з {n}'
+  # Screen-reader name of the icon button that brings the previous match into view.
+  previousMatch: 'Попередній збіг'
+  # Tooltip on that button, with its key.
+  previousMatchTitle: 'Попередній збіг · Shift+Enter'
+  # Screen-reader name of the icon button that brings the next match into view.
+  nextMatch: 'Наступний збіг'
+  # Tooltip on that button, with its key.
+  nextMatchTitle: 'Наступний збіг · Enter'
 
 # Language and number/date format dropdowns in the display settings.
 settings:

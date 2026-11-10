@@ -177,6 +177,9 @@ app:
   paneLeft: 'Left pane'
   # Option in each pane's dropdown: the pane is left out, so the other one fills the space.
   paneNothing: 'Nothing'
+  # Option in each pane's dropdown, and the screen-reader name of that pane: the data as it is
+  # written, keys and values indented, each object and list opened with a click.
+  paneOutline: 'Outline'
   # Screen-reader name of the dropdown that picks what the right pane shows.
   paneRight: 'Right pane'
   # Screen-reader name of the dropdown that picks what the top pane shows.
@@ -913,6 +916,33 @@ schemaError:
   typeObject: 'an object'
   typeString: 'text'
   uniqueItems: 'The schema expects every item to be different'
+
+# The outline: the data as written, keys and values, each object and list opened with a click.
+outline:
+  # Item in the menu a right-click on a line opens: opens everything below that line.
+  expandAll: 'Expand all'
+  # Item in the same menu: closes that line and everything below it.
+  collapseAll: 'Collapse all'
+  # Item in the same menu: copies where the value is in the data, e.g. $.orders[3].customer.
+  copyPath: 'Copy path'
+  # Item in the same menu: copies the value itself, as JSON for an object or list.
+  copyValue: 'Copy value'
+  # Placeholder and screen-reader name of the search box above the outline.
+  search: 'Search keys and values…'
+  # Count beside the search box while it is still searching: {n} matches found so far.
+  searching: '{n} so far…'
+  # Beside the search box when nothing matches.
+  noMatches: 'No matches'
+  # Beside the search box: the match in view is the {at}th of {n}, e.g. 3 of 120.
+  matchAt: '{at} of {n}'
+  # Screen-reader name of the icon button that brings the previous match into view.
+  previousMatch: 'Previous match'
+  # Tooltip on that button, with its key.
+  previousMatchTitle: 'Previous match · Shift+Enter'
+  # Screen-reader name of the icon button that brings the next match into view.
+  nextMatch: 'Next match'
+  # Tooltip on that button, with its key.
+  nextMatchTitle: 'Next match · Enter'
 
 # Language and number/date format dropdowns in the display settings.
 settings:

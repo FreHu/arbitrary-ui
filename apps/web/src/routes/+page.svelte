@@ -57,6 +57,7 @@
 	import { isPlainJson, parseResponse } from '@arbitrary-ui/core/infer/wire';
 	import { acceptedFiles, fileTypeOf } from '@arbitrary-ui/core/plugins';
 	import { pathAt, type TextFormat } from '@arbitrary-ui/core/infer/locate';
+	import { numberSpellings } from '@arbitrary-ui/core/infer/spelling';
 	import { altClickedValue, formatOf } from '@arbitrary-ui/viewer/source';
 	import type { Reveal, WebMedia } from '@arbitrary-ui/viewer/render/context';
 	import {
@@ -82,6 +83,7 @@
 	import { builtInThemes } from '@arbitrary-ui/viewer/themes/index';
 	import { pageVariables } from '@arbitrary-ui/viewer/themes/page';
 	import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
+	import Outline from '@arbitrary-ui/viewer/render/Outline.svelte';
 	import SaveViewBar from '@arbitrary-ui/viewer/render/SaveViewBar.svelte';
 	import Banner from './Banner.svelte';
 	import EncodingNotice from './EncodingNotice.svelte';
@@ -98,7 +100,7 @@
 	import { followDisk } from '#web/workspace/follow.ts';
 
 	/** What a pane of the main area shows; 'none' leaves the pane out. */
-	type Pane = 'editor' | 'preview' | 'none';
+	type Pane = 'editor' | 'preview' | 'outline' | 'none';
 	type Tab = 'data' | 'hints' | 'css' | 'labels';
 	/** An editor pane: the tab it shows and its editors, one per tab. */
 	class Editors {
@@ -160,10 +162,11 @@
 	let text = $state(savedText ?? '');
 	let hintsText = $state(load(STORE.hints) ?? '');
 	let css = $state(load(STORE.css) ?? '');
-	const PANES: Pane[] = ['editor', 'preview', 'none'];
+	const PANES: Pane[] = ['editor', 'preview', 'outline', 'none'];
 	const PANE_LABEL: Record<Pane, PlainKey> = {
 		editor: 'app.paneEditor',
 		preview: 'app.preview',
+		outline: 'app.paneOutline',
 		none: 'app.paneNothing'
 	};
 	/** Each select's name, by where its pane is. */
@@ -231,12 +234,18 @@
 			editors.tab === 'data' ? 'hints' : 'data'
 		)
 	);
-	/** The panes with `kind` shown in one of them: in the empty one, else in place of the other kind. */
-	function withPane(kind: 'editor' | 'preview'): [Pane, Pane] {
+	/**
+	 * The panes with `kind` shown in one of them: in the empty one, else in place of the pane
+	 * other than `keep` (the one clicked in), else the editor in the first and anything else in
+	 * the second.
+	 */
+	function withPane(kind: Pane, keep?: number): [Pane, Pane] {
 		if (panes.includes(kind)) return panes;
 		const empty = panes.indexOf('none');
 		if (empty >= 0) return panes.with(empty, kind) as [Pane, Pane];
-		return ['editor', 'preview'];
+		if (keep === 0 || keep === 1)
+			return panes.with(1 - keep, kind) as [Pane, Pane];
+		return kind === 'editor' ? [kind, panes[1]] : [panes[0], kind];
 	}
 	function setPane(i: number, kind: Pane) {
 		panes = panes.with(i, kind) as [Pane, Pane];
@@ -507,6 +516,16 @@
 	let comments = $state.raw<Hints>();
 	/** The text itself, when `parsed` is just that text read as JSON: the schema check copies it instead. */
 	let parsedSource = $state.raw<{ text: string }>();
+	/** The text the data was parsed from, where the outline can read its numbers as written. */
+	let spelledFrom = $state.raw<{ text: string; format: 'json' | 'yaml' }>();
+	const spellings = $derived.by(() => {
+		const from = spelledFrom;
+		return (
+			from
+			&& ((path: Path, limit: number) =>
+				numberSpellings(from.text, from.format, path, limit))
+		);
+	});
 	let hasValue = $state(false);
 	let error = $state<string>();
 	/** What the data was last read as; it stays while half-typed text fails to parse. */
@@ -551,6 +570,7 @@
 			parsed = fromBytes.value;
 			comments = undefined;
 			parsedSource = undefined;
+			spelledFrom = undefined;
 			textFormat = 'json';
 			tabs = false;
 			hasValue = true;
@@ -567,6 +587,8 @@
 			parsed = r.value;
 			comments = r.comments;
 			parsedSource = isPlainJson(r) ? { text: src } : undefined;
+			const spelledAs = parsedSource ? 'json' : r.yaml && 'yaml';
+			spelledFrom = spelledAs ? { text: src, format: spelledAs } : undefined;
 			textFormat = formatOf(r);
 			tabs = r.csv === '\t';
 			hasValue = true;
@@ -584,7 +606,10 @@
 		e.stopPropagation();
 		const { range } = hit;
 		if (!range) return;
-		panes = withPane('editor');
+		const slot = (e.currentTarget as Element).closest<HTMLElement>(
+			'[data-slot]'
+		)?.dataset.slot;
+		panes = withPane('editor', slot === undefined ? undefined : Number(slot));
 		// The second editor pane when it already shows the data, else the first.
 		const pane =
 			both
@@ -607,7 +632,8 @@
 		cursorPath = undefined;
 	});
 	function showInPreview(offset: number) {
-		panes = withPane('preview');
+		// The outline follows the cursor as well as the preview does.
+		if (!panes.includes('outline')) panes = withPane('preview');
 		reveal = {
 			path: pathAt(text, offset, textFormat),
 			seq: (reveal?.seq ?? 0) + 1
@@ -1155,6 +1181,7 @@
 	<section
 		class="flex min-h-0 min-w-0 flex-col {cls}"
 		aria-label={t('app.preview')}
+		data-slot={first ? panes.indexOf('preview') : 1}
 	>
 		{#if first}
 			{#if error}
@@ -1791,6 +1818,29 @@
 			{#if panes[0] === 'preview' && panes[1] === 'preview'}
 				{@render previewPane(false, `${SLOT[1]} print:hidden`)}
 			{/if}
+			{#each panes as pane, i (i)}
+				{#if pane === 'outline'}
+					<section
+						class="flex min-h-0 min-w-0 flex-col print:hidden {SLOT[i]} {error
+							? 'opacity-50'
+							: ''}"
+						aria-label={t('app.paneOutline')}
+						data-slot={i}
+						onclickcapture={showInEditor}
+					>
+						{#if hasValue}
+							<Outline
+								value={parsed}
+								{reveal}
+								{spellings}
+								markPaths
+							/>
+						{:else}
+							<p class="text-sm text-muted">{t('app.empty')}</p>
+						{/if}
+					</section>
+				{/if}
+			{/each}
 		</main>
 	</div>
 </div>
