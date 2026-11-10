@@ -1255,7 +1255,7 @@ function guess(
 	}
 
 	// An object or list as text, for a chart label or a copied column: what a table cell shows.
-	return { kind: 'text', text: summarize(value, hint?.title) };
+	return { kind: 'text', text: summarize(value, hint?.title, o.locale) };
 }
 
 function formatMoney(

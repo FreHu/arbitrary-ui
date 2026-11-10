@@ -31,6 +31,7 @@
 	import { refOf } from '@arbitrary-ui/core/infer/refs';
 	import {
 		GROUP_COUNT,
+		GROUP_ROWS,
 		aggregatesFor,
 		columnText,
 		toCsv,
@@ -654,7 +655,7 @@
 					s.format,
 					cm.columnHints.get(c)
 				).text
-			: summarize(old);
+			: summarize(old, undefined, s.format.locale);
 	}
 
 	const deltaOf = (row: Row, c: ColumnKey) =>
@@ -1802,7 +1803,11 @@
 					>
 						<!-- Brackets as a quiet cue (the label carries the meaning): light and tight. -->
 						<span class="au-bracket">{list ? '[' : '{'}</span>
-						<span>{summarize(v, cm.columnHints.get(c)?.title)}</span>
+						<span>
+							{c === GROUP_ROWS && Array.isArray(v)
+								? t('count.rows', { count: v.length, n: fmtCount(v.length) })
+								: summarize(v, cm.columnHints.get(c)?.title, s.format.locale)}
+						</span>
 						<span class="au-bracket">{list ? ']' : '}'}</span>
 					</button>
 				{:else if listShown(row, c) !== undefined}

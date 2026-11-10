@@ -26,6 +26,21 @@ const tooltip = (chart: string) =>
 		.trim();
 
 describe('grouped tables', () => {
+	it("a group's rows read as a formatted count of rows, whatever the data's columns are called", async () => {
+		const rows = Array.from({ length: 1200 }, (_, i) => ({
+			city: i < 1100 ? 'Prague' : 'Brno',
+			items: 1
+		}));
+		await show(rows, hintsOf(JSON.stringify({ $: { groupBy: 'city' } })));
+		await expect
+			.poll(() =>
+				[...document.querySelectorAll('.au-expand')].map((b) =>
+					b.textContent?.replace(/\s+/g, ' ').trim()
+				)
+			)
+			.toEqual(['[ 1,100 rows ]', '[ 100 rows ]']);
+	});
+
 	it('a pie by channel: toolbar, slices, tooltip; switching to bars', async () => {
 		await show(pie, hintsOf(pieHints));
 		await expect.element(groupedBy()).toHaveDisplayValue('Channel');

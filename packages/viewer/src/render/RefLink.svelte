@@ -18,7 +18,9 @@
 	const target = $derived(resolveRef(ref, s.root, s.ids));
 	/** A .NET id says nothing (`#3`); the object it names does (`Ann Novak`). */
 	const name = $derived(
-		s.ids.has(ref) ? summarize(target.value) : target.label
+		s.ids.has(ref)
+			? summarize(target.value, undefined, s.format.locale)
+			: target.label
 	);
 	/** Opened in place: the target may sit in a closed section or on another table page. */
 	let open = $state(false);

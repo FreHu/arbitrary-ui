@@ -7,7 +7,7 @@ import {
 	isPlainObject,
 	type Brand
 } from './guards';
-import { displayName } from './intl';
+import { displayName, formatCount } from './intl';
 import { refLabel, refOf } from './refs';
 import { isVersionSpec } from './semver';
 import type { View } from './hints';
@@ -673,8 +673,13 @@ export function encodedKind(v: unknown): string | undefined {
 	if (parseBase64Json(v) !== undefined) return t('value.encodedBase64Json');
 }
 
-/** Short inline description of a nested value, used in table cells. */
-export function summarize(v: unknown, titleField?: string, depth = 0): string {
+/** Short inline description of a nested value, used in table cells; a list's count in `locale`. */
+export function summarize(
+	v: unknown,
+	titleField?: string,
+	locale?: string,
+	depth = 0
+): string {
 	const encoded = encodedKind(v);
 	if (encoded) return encoded;
 	const ref = refOf(v);
@@ -683,7 +688,10 @@ export function summarize(v: unknown, titleField?: string, depth = 0): string {
 	if (money) return formatMoneyObject(money);
 	const u = unwrap(v);
 	if (Array.isArray(u))
-		return t('count.items', { count: u.length, n: String(u.length) });
+		return t('count.items', {
+			count: u.length,
+			n: formatCount(u.length, locale)
+		});
 	if (isPlainObject(u)) {
 		const keys = Object.keys(u);
 		const single = u[keys[0]];
@@ -698,7 +706,7 @@ export function summarize(v: unknown, titleField?: string, depth = 0): string {
 			&& depth < 8
 			&& !(typeof single === 'string' && isVersionSpec(single))
 		)
-			return summarize(single, titleField, depth + 1);
+			return summarize(single, titleField, locale, depth + 1);
 		return preview(u) ?? '{…}';
 	}
 	return String(u);

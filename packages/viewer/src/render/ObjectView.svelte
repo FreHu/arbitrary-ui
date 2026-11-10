@@ -332,7 +332,7 @@
 				</span>
 				<!-- An open section shows its content; the summary only helps while it's collapsed. -->
 				{#if !isOpen(f)}
-					{@const summary = summarize(f.value, f.hint?.title)}
+					{@const summary = summarize(f.value, f.hint?.title, s.format.locale)}
 					{#if summary !== '{…}'}
 						<!-- Keys with their values read as the object they are: `{type: string}`. -->
 						<span class="text-xs font-normal text-muted">
