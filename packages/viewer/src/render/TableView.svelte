@@ -44,9 +44,6 @@
 	} from '@arbitrary-ui/core/infer/tree';
 	import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
 	import {
-		EACH,
-		matchingKeys,
-		pathPattern,
 		type ChartKind,
 		type Hint,
 		type Path
@@ -60,10 +57,7 @@
 		opensBelow
 	} from '@arbitrary-ui/core/infer/values';
 	import { type DateBucket } from '@arbitrary-ui/core/infer/buckets';
-	import {
-		columnValueKeys,
-		hintFromFilter
-	} from '@arbitrary-ui/core/infer/filters';
+
 	import EmptyValue from './EmptyValue.svelte';
 	import { copyText } from './clipboard';
 	import { downloadText } from './download';
@@ -141,6 +135,7 @@
 	import { TableChartState } from './table-charts.svelte';
 	import { ColumnModel } from './column-model.svelte';
 	import { RowView } from './row-view.svelte';
+	import { tableViewEdits } from './view-edits';
 	import Sparkline from './Sparkline.svelte';
 
 	import Value from './Value.svelte';
@@ -569,142 +564,23 @@
 	);
 
 	/**
-	 * One option as the reader set it (`undefined` untouched, `null` turned off) against the
-	 * hints': setting it writes it on this exact path, which outranks the file's other keys;
-	 * turning it off takes it off every key that gives it here.
-	 */
-	function edit(
-		at: Path,
-		option: keyof Hint,
-		mine: unknown,
-		hinted: unknown
-	): HintEdit[] {
-		if (mine === undefined) return [];
-		const value = mine ?? undefined;
-		if (JSON.stringify(value) === JSON.stringify(hinted)) return [];
-		// A row's index as every row's (`[]`): the tables opened in a list's rows share one layout.
-		if (value !== undefined)
-			return [
-				{
-					pattern: pathPattern(
-						at.map((p) => (typeof p === 'number' ? EACH : p))
-					),
-					option,
-					value
-				}
-			];
-		return matchingKeys(s.hints, at)
-			.filter((k) => s.hints[k]?.[option] !== undefined)
-			.map((pattern) => ({ pattern, option, value: undefined }));
-	}
-
-	/**
 	 * What the reader changed here against the hints, as edits to them. Not a pivot's or a
 	 * group's table, which are made from the data rather than read from it.
 	 */
-	const viewEdits = $derived.by((): HintEdit[] => {
-		if (!s.viewEdits || pivot || !groupable) return [];
-		const own = available.filter((c) => c !== KEY_COLUMN && c !== VALUE_COLUMN);
-		const filterOf = (c: ColumnKey) => {
-			const f = filters.all.get(c);
-			if (!f) return f;
-			return hintFromFilter(f, columnValueKeys(rows, c)) ?? null;
-		};
-		return [
-			...edit(
-				path,
-				'sort',
-				rv.sort && { by: rv.sort.column, dir: rv.sort.dir },
-				hint?.sort
-			),
-			// Derived from the hint until the reader picks: as the hint has it, no edit.
-			...edit(path, 'groupBy', groupBy ?? null, hint?.groupBy),
-			...edit(path, 'chart', chart ?? null, hint?.chart),
-			...edit(path, 'split', split ?? null, hint?.split),
-			...edit(
-				path,
-				'measure',
-				pieMeasure === GROUP_COUNT ? null : pieMeasure,
-				hint?.measure
-			),
-			...edit(path, 'scatter', charts.scatterOf ?? null, hint?.scatter),
-			...edit(
-				path,
-				'pageSize',
-				rv.pageSize === rv.defaultPageSize() ? null : rv.pageSize,
-				hint?.pageSize
-			),
-			// Fields pulled up from the menu, beside what the hints already add.
-			...edit(
-				path,
-				'add',
-				cm.userProjections.some((p) => !cm.hintedProjections.includes(p))
-					? [...new Set([...(hint?.add ?? []), ...cm.userProjections])]
-					: undefined,
-				hint?.add
-			),
-			...own.flatMap((c) => [
-				...edit(
-					[...path, EACH, c],
-					'filter',
-					filterOf(c),
-					columnHints.get(c)?.filter
-				),
-				...edit(
-					[...path, EACH, c],
-					'aggregate',
-					userAggregates.get(c),
-					columnHints.get(c)?.aggregate
-				),
-				...edit(
-					[...path, EACH, c],
-					'scale',
-					userScales.get(c),
-					columnHints.get(c)?.scale
-				),
-				...edit(
-					[...path, EACH, c],
-					'dateFormat',
-					userDateFormats.get(c) === 'auto' ? null : userDateFormats.get(c),
-					columnHints.get(c)?.dateFormat
-				),
-				...edit(
-					[...path, EACH, c],
-					'convert',
-					userConversions.get(c),
-					columnHints.get(c)?.convert
-				),
-				...edit(
-					[...path, EACH, c],
-					'width',
-					userWidths.get(c),
-					columnHints.get(c)?.width
-				),
-				// Off is no hint at all: unpinned, back in its column.
-				...edit(
-					[...path, EACH, c],
-					'pinned',
-					userPins.get(c) === false ? null : userPins.get(c),
-					columnHints.get(c)?.pinned === true
-						? 'left'
-						: columnHints.get(c)?.pinned || undefined
-				),
-				...edit(
-					[...path, EACH, c],
-					'detail',
-					userDetails.get(c) === false ? null : userDetails.get(c),
-					columnHints.get(c)?.detail || undefined
-				),
-				// Only what differs from the rare-column rule, which every host applies anyway.
-				...edit(
-					[...path, EACH, c],
-					'hidden',
-					userHidden.get(c) === cm.isRare(c) ? null : userHidden.get(c),
-					columnHints.get(c)?.hidden
-				)
-			])
-		];
-	});
+	const viewEdits = $derived.by((): HintEdit[] =>
+		!s.viewEdits || pivot || !groupable
+			? []
+			: tableViewEdits(s.hints, path, hint, cm, {
+					sort: rv.sort,
+					groupBy,
+					chart,
+					split,
+					measure: pieMeasure,
+					scatter: charts.scatterOf,
+					pageSize: rv.pageSize === rv.defaultPageSize() ? null : rv.pageSize,
+					filters: filters.all
+				})
+	);
 	const viewKey = {};
 	$effect(() => {
 		const registry = s.viewEdits;
