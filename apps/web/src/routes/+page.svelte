@@ -84,6 +84,7 @@
 	import { pageVariables } from '@arbitrary-ui/viewer/themes/page';
 	import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
 	import Outline from '@arbitrary-ui/viewer/render/Outline.svelte';
+	import StructureView from '@arbitrary-ui/viewer/render/StructureView.svelte';
 	import SaveViewBar from '@arbitrary-ui/viewer/render/SaveViewBar.svelte';
 	import Banner from './Banner.svelte';
 	import EncodingNotice from './EncodingNotice.svelte';
@@ -100,7 +101,7 @@
 	import { followDisk } from '#web/workspace/follow.ts';
 
 	/** What a pane of the main area shows; 'none' leaves the pane out. */
-	type Pane = 'editor' | 'preview' | 'outline' | 'none';
+	type Pane = 'editor' | 'preview' | 'outline' | 'structure' | 'none';
 	type Tab = 'data' | 'hints' | 'css' | 'labels';
 	/** An editor pane: the tab it shows and its editors, one per tab. */
 	class Editors {
@@ -162,11 +163,12 @@
 	let text = $state(savedText ?? '');
 	let hintsText = $state(load(STORE.hints) ?? '');
 	let css = $state(load(STORE.css) ?? '');
-	const PANES: Pane[] = ['editor', 'preview', 'outline', 'none'];
+	const PANES: Pane[] = ['editor', 'preview', 'outline', 'structure', 'none'];
 	const PANE_LABEL: Record<Pane, PlainKey> = {
 		editor: 'app.paneEditor',
 		preview: 'app.preview',
 		outline: 'app.paneOutline',
+		structure: 'app.paneStructure',
 		none: 'app.paneNothing'
 	};
 	/** Each select's name, by where its pane is. */
@@ -1837,6 +1839,20 @@
 							/>
 						{:else}
 							<p class="text-sm text-muted">{t('app.empty')}</p>
+						{/if}
+					</section>
+				{:else if pane === 'structure'}
+					<section
+						class="flex min-h-0 min-w-0 flex-col print:hidden {SLOT[i]} {error
+							? 'opacity-50'
+							: ''}"
+						aria-label={t('app.paneStructure')}
+						data-slot={i}
+					>
+						{#if hasValue}
+							<StructureView value={parsed} />
+						{:else}
+							<p class="p-2 text-sm text-muted">{t('app.empty')}</p>
 						{/if}
 					</section>
 				{/if}

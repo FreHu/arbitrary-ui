@@ -1,0 +1,339 @@
+/**
+ * A document's structure with every list's items merged: one box per kind of object, not per
+ * object. A list of 100,000 orders is one shape that says which fields its items have, how many
+ * of them fill each, and what the values look like. So the structure's size follows how
+ * complex the document is, not how much data it holds.
+ *
+ * Built in one pass over the document with a stack, not by recursion: depth costs nothing.
+ */
+
+/** What an object, list or map holds, merged over every place it occurs. */
+export type Shape = ObjectShape | ListShape | MapShape;
+
+interface ShapeBase {
+	/** How many objects, lists or maps were merged into this shape. */
+	count: number;
+}
+
+export interface ObjectShape extends ShapeBase {
+	kind: 'object';
+	/** In the order first seen. */
+	fields: Map<string, Field>;
+}
+
+export interface ListShape extends ShapeBase {
+	kind: 'list';
+	/** Items in all, over every list merged. */
+	items: number;
+	/** The shortest and longest list. */
+	minLength: number;
+	maxLength: number;
+	/** What the items are. */
+	item: Field;
+}
+
+/**
+ * An object used as a dictionary: many keys, each holding the same kind of thing
+ * (`{"user-1": {...}, "user-2": {...}}`, OpenAPI's `paths`). Its keys aren't fields.
+ */
+export interface MapShape extends ShapeBase {
+	kind: 'map';
+	/** Keys in all, over every map merged. */
+	keys: number;
+	/** A few of its keys, for the reader to recognise it by. */
+	sampleKeys: string[];
+	value: Field;
+}
+
+/** One field of an object (or a list's items, or a map's values), merged over every place. */
+export interface Field {
+	/** How many of the places hold it. */
+	count: number;
+	/** Values that aren't objects or lists, by type. */
+	values: ValueStats;
+	/** The shapes of the objects, lists and maps it holds. */
+	object?: ObjectShape;
+	list?: ListShape;
+	map?: MapShape;
+}
+
+export interface ValueStats {
+	string: number;
+	number: number;
+	boolean: number;
+	null: number;
+	/** The smallest and largest number. */
+	min?: number;
+	max?: number;
+	/** The shortest and longest text, in characters. */
+	minLength?: number;
+	maxLength?: number;
+	/** Each text or number seen, with how often, until there are more than `TOP_LIMIT`. */
+	top?: Map<string, number>;
+	/** More different values than `top` keeps. */
+	many?: boolean;
+	/** Every text is a date or a date and time, as ISO 8601 writes it. */
+	dates?: boolean;
+}
+
+const ISO_DATE =
+	/^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
+
+/** Different values kept count of per field; past it, only that there are more. */
+const TOP_LIMIT = 200;
+/** An object with more keys than this, mostly holding objects or lists, is a map. */
+const MAP_KEYS = 32;
+/** The share of a map's values that are objects or lists. */
+const MAP_SHARE = 0.8;
+
+const isBranch = (v: unknown): v is object =>
+	typeof v === 'object' && v !== null && !(v instanceof Date);
+
+const newStats = (): ValueStats => ({
+	string: 0,
+	number: 0,
+	boolean: 0,
+	null: 0,
+	top: new Map()
+});
+const newField = (): Field => ({ count: 0, values: newStats() });
+
+function noteValue(s: ValueStats, v: unknown) {
+	let text: string;
+	if (typeof v === 'string' || v instanceof Date) {
+		text = typeof v === 'string' ? v : v.toISOString();
+		s.dates = (s.string === 0 || s.dates === true) && ISO_DATE.test(text);
+		s.string++;
+		s.minLength = Math.min(s.minLength ?? Infinity, text.length);
+		s.maxLength = Math.max(s.maxLength ?? 0, text.length);
+	} else if (typeof v === 'number' || typeof v === 'bigint') {
+		const n = Number(v);
+		s.number++;
+		s.min = Math.min(s.min ?? Infinity, n);
+		s.max = Math.max(s.max ?? -Infinity, n);
+		text = String(v);
+	} else if (typeof v === 'boolean') {
+		s.boolean++;
+		text = String(v);
+	} else {
+		s.null++;
+		return;
+	}
+	if (!s.top) return;
+	const seen = s.top.get(text);
+	if (seen !== undefined) s.top.set(text, seen + 1);
+	else if (s.top.size < TOP_LIMIT) s.top.set(text, 1);
+	else {
+		s.many = true;
+		s.top = undefined;
+	}
+}
+
+function isMap(o: object): boolean {
+	const values = Object.values(o);
+	if (values.length <= MAP_KEYS) return false;
+	let branches = 0;
+	for (const v of values) if (isBranch(v)) branches++;
+	return branches >= values.length * MAP_SHARE;
+}
+
+/** Puts `v` into `field`, and returns the shape its insides go into, if it has any. */
+function place(field: Field, v: unknown): [Shape, object] | undefined {
+	field.count++;
+	if (!isBranch(v)) {
+		noteValue(field.values, v);
+		return undefined;
+	}
+	if (Array.isArray(v)) {
+		const list = (field.list ??= {
+			kind: 'list',
+			count: 0,
+			items: 0,
+			minLength: Infinity,
+			maxLength: 0,
+			item: newField()
+		});
+		return [list, v];
+	}
+	if (isMap(v)) {
+		const map = (field.map ??= {
+			kind: 'map',
+			count: 0,
+			keys: 0,
+			sampleKeys: [],
+			value: newField()
+		});
+		return [map, v];
+	}
+	const object = (field.object ??= {
+		kind: 'object',
+		count: 0,
+		fields: new Map()
+	});
+	return [object, v];
+}
+
+/** The document's structure, rooted in a field that holds the document once. */
+export function structureOf(value: unknown): Field {
+	const root = newField();
+	const todo: [Shape, object][] = [];
+	const first = place(root, value);
+	if (first) todo.push(first);
+	const children: [Shape, object][] = [];
+	while (todo.length) {
+		const [shape, v] = todo.pop()!;
+		shape.count++;
+		const into = (field: Field, child: unknown) => {
+			const next = place(field, child);
+			if (next) children.push(next);
+		};
+		if (shape.kind === 'list') {
+			const list = v as unknown[];
+			shape.items += list.length;
+			shape.minLength = Math.min(shape.minLength, list.length);
+			shape.maxLength = Math.max(shape.maxLength, list.length);
+			for (const item of list) into(shape.item, item);
+		} else if (shape.kind === 'map') {
+			const keys = Object.keys(v);
+			shape.keys += keys.length;
+			for (const k of keys) {
+				if (shape.sampleKeys.length < 5) shape.sampleKeys.push(k);
+				into(shape.value, (v as Record<string, unknown>)[k]);
+			}
+		} else {
+			for (const [k, child] of Object.entries(v)) {
+				let field = shape.fields.get(k);
+				if (!field) shape.fields.set(k, (field = newField()));
+				into(field, child);
+			}
+		}
+		// Last first onto the stack, so they come off in the document's order: fields are listed
+		// in the order first seen.
+		while (children.length) todo.push(children.pop()!);
+	}
+	foldSparseObjects(root);
+	return root;
+}
+
+/**
+ * Merged objects can turn out to be a map only together: each OpenAPI schema's `properties` has
+ * a few keys, but over a thousand schemas they are thousands of names, each in a few of them.
+ * An object shape of many fields, each held by few of its objects and mostly holding objects or
+ * lists, is folded into a map. Top down, so a fold's merged insides are looked at in turn.
+ */
+function foldSparseObjects(root: Field) {
+	const todo: Field[] = [root];
+	while (todo.length) {
+		const f = todo.pop()!;
+		const o = f.object;
+		if (o && isSparse(o)) {
+			const map: MapShape = {
+				kind: 'map',
+				count: o.count,
+				keys: 0,
+				sampleKeys: [],
+				value: newField()
+			};
+			for (const [k, field] of o.fields) {
+				map.keys += field.count;
+				if (map.sampleKeys.length < 5) map.sampleKeys.push(k);
+				mergeField(map.value, field);
+			}
+			f.object = undefined;
+			mergeField(f, { count: 0, values: newStats(), map });
+		}
+		if (f.object) todo.push(...f.object.fields.values());
+		if (f.list) todo.push(f.list.item);
+		if (f.map) todo.push(f.map.value);
+	}
+}
+
+/** Fields held by at most this share of their objects, on average, make a shape sparse. */
+const SPARSE_FILL = 0.25;
+
+function isSparse(o: ObjectShape): boolean {
+	if (o.fields.size <= MAP_KEYS || o.count < 2) return false;
+	let filled = 0;
+	let branches = 0;
+	for (const f of o.fields.values()) {
+		filled += f.count;
+		if (f.object || f.list || f.map) branches++;
+	}
+	return (
+		filled / (o.fields.size * o.count) <= SPARSE_FILL
+		&& branches >= o.fields.size * MAP_SHARE
+	);
+}
+
+function mergeStats(a: ValueStats, b: ValueStats) {
+	a.string += b.string;
+	a.number += b.number;
+	a.boolean += b.boolean;
+	a.null += b.null;
+	if (b.min !== undefined) a.min = Math.min(a.min ?? Infinity, b.min);
+	if (b.max !== undefined) a.max = Math.max(a.max ?? -Infinity, b.max);
+	if (b.minLength !== undefined)
+		a.minLength = Math.min(a.minLength ?? Infinity, b.minLength);
+	if (b.maxLength !== undefined)
+		a.maxLength = Math.max(a.maxLength ?? 0, b.maxLength);
+	if (b.string) a.dates = (a.string === b.string || !!a.dates) && !!b.dates;
+	if (!a.top || !b.top || b.many) {
+		a.many ||= b.many || (!!b.top && !a.top);
+		a.top = undefined;
+		return;
+	}
+	for (const [k, n] of b.top) a.top.set(k, (a.top.get(k) ?? 0) + n);
+	if (a.top.size > TOP_LIMIT) {
+		a.many = true;
+		a.top = undefined;
+	}
+}
+
+type Pairs = [Field, Field][];
+
+/** Merges `b` into `a`, field by field, with a stack rather than recursion. */
+function mergeField(a: Field, b: Field) {
+	const todo: Pairs = [[a, b]];
+	while (todo.length) {
+		const [x, y] = todo.pop()!;
+		x.count += y.count;
+		mergeStats(x.values, y.values);
+		if (y.object) {
+			if (x.object) mergeObjects(x.object, y.object, todo);
+			else x.object = y.object;
+		}
+		if (y.list) {
+			if (x.list) mergeLists(x.list, y.list, todo);
+			else x.list = y.list;
+		}
+		if (y.map) {
+			if (x.map) mergeMaps(x.map, y.map, todo);
+			else x.map = y.map;
+		}
+	}
+}
+
+/** Each merges what it can and leaves the fields both have on `todo`. */
+function mergeObjects(a: ObjectShape, b: ObjectShape, todo: Pairs) {
+	a.count += b.count;
+	for (const [k, f] of b.fields) {
+		const mine = a.fields.get(k);
+		if (mine) todo.push([mine, f]);
+		else a.fields.set(k, f);
+	}
+}
+function mergeLists(a: ListShape, b: ListShape, todo: Pairs) {
+	a.count += b.count;
+	a.items += b.items;
+	a.minLength = Math.min(a.minLength, b.minLength);
+	a.maxLength = Math.max(a.maxLength, b.maxLength);
+	todo.push([a.item, b.item]);
+}
+function mergeMaps(a: MapShape, b: MapShape, todo: Pairs) {
+	a.count += b.count;
+	a.keys += b.keys;
+	for (const k of b.sampleKeys)
+		if (a.sampleKeys.length < 5 && !a.sampleKeys.includes(k))
+			a.sampleKeys.push(k);
+	todo.push([a.value, b.value]);
+}

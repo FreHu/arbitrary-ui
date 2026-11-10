@@ -171,6 +171,9 @@ app:
   # Option in each pane's dropdown, and the screen-reader name of that pane: the data as it is
   # written, keys and values indented, each object and list opened with a click.
   paneOutline: 'Структура'
+  # Option in each pane's dropdown, and the screen-reader name of that pane: the document's
+  # structure drawn as boxes, one per kind of object, with what their fields hold.
+  paneStructure: 'Структура'
   # Screen-reader name of the dropdown that picks what the right pane shows.
   paneRight: 'Права панель'
   # Screen-reader name of the dropdown that picks what the top pane shows.
@@ -952,6 +955,39 @@ outline:
   nextMatch: 'Наступний збіг'
   # Tooltip on that button, with its key.
   nextMatchTitle: 'Наступний збіг · Enter'
+
+# The structure view: the document's shape as boxes, one per kind of object.
+structure:
+  # Box heading: the box shows one object.
+  object: "об'єкт"
+  # Box heading: the box shows {n} objects of one kind, merged.
+  objects: "{count, plural, one {{n} об'єкт} few {{n} об'єкти} many {{n} об'єктів} other {{n} об'єкта}}"
+  # A list: {n} items in it (over every such list, merged).
+  items: '{count, plural, one {{n} елемент} few {{n} елементи} many {{n} елементів} other {{n} елемента}}'
+  # An object used as a dictionary, whose keys are names, not fields: {n} keys in it.
+  mapKeys: '{count, plural, one {словник · {n} ключ} few {словник · {n} ключі} many {словник · {n} ключів} other {словник · {n} ключа}}'
+  # A nested object with {n} fields.
+  fields: '{count, plural, one {{n} поле} few {{n} поля} many {{n} полів} other {{n} поля}}'
+  # The field holds dates.
+  dates: 'дати'
+  # The field holds text, from {min} to {max} characters long.
+  text: 'текст, {min}–{max} символів'
+  # The field holds text, every value {n} characters long.
+  textOf: '{count, plural, one {текст, {n} символ} few {текст, {n} символи} many {текст, {n} символів} other {текст, {n} символу}}'
+  # The field holds numbers from {min} to {max}.
+  range: 'від {min} до {max}'
+  # The field holds true or false.
+  booleans: 'так/ні'
+  # How many different values the field holds.
+  distinct: '{count, plural, one {{n} різне} few {{n} різні} many {{n} різних} other {{n} різного}}'
+  # Button at the foot of a box: shows its {n} fields not yet listed.
+  moreFields: '{count, plural, one {Показати ще {n} поле} few {Показати ще {n} поля} many {Показати ще {n} полів} other {Показати ще {n} поля}}'
+  # Screen-reader name of an icon button: makes the drawing bigger.
+  zoomIn: 'Збільшити'
+  # Screen-reader name of an icon button: makes the drawing smaller.
+  zoomOut: 'Зменшити'
+  # Name and tooltip of an icon button: scales the drawing to fit the pane.
+  fit: 'Вмістити в панель'
 
 # Language and number/date format dropdowns in the display settings.
 settings:

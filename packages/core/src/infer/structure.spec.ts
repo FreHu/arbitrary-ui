@@ -1,0 +1,125 @@
+import { describe, expect, it } from 'vitest';
+import { structureOf, type ObjectShape } from './structure';
+
+describe('structureOf', () => {
+	it('merges a list of objects into one shape, counting what fills each field', () => {
+		const root = structureOf({
+			orders: [
+				{ id: 1, status: 'paid', note: 'gift' },
+				{ id: 2, status: 'paid' },
+				{ id: 3, status: 'shipped', note: null }
+			]
+		});
+		const orders = root.object!.fields.get('orders')!.list!;
+		expect(orders).toMatchObject({ count: 1, items: 3, minLength: 3 });
+		const item = orders.item.object!;
+		expect(item.count).toBe(3);
+		expect([...item.fields.keys()]).toEqual(['id', 'status', 'note']);
+		const id = item.fields.get('id')!;
+		expect(id.count).toBe(3);
+		expect(id.values).toMatchObject({ number: 3, min: 1, max: 3 });
+		expect([...item.fields.get('status')!.values.top!]).toEqual([
+			['paid', 2],
+			['shipped', 1]
+		]);
+		// In two of three orders, once as null.
+		expect(item.fields.get('note')).toMatchObject({
+			count: 2,
+			values: { string: 1, null: 1 }
+		});
+	});
+
+	it('merges nested lists across every item, and keeps a field that is sometimes a list', () => {
+		const root = structureOf([
+			{ lines: [{ sku: 'a' }, { sku: 'b' }], tags: 'x' },
+			{ lines: [{ sku: 'c', qty: 2 }], tags: ['y', 'z'] }
+		]);
+		const item = root.list!.item.object!;
+		const lines = item.fields.get('lines')!.list!;
+		expect(lines).toMatchObject({
+			count: 2,
+			items: 3,
+			minLength: 1,
+			maxLength: 2
+		});
+		expect(lines.item.object!.fields.get('qty')!.count).toBe(1);
+		const tags = item.fields.get('tags')!;
+		expect(tags.values.string).toBe(1);
+		expect(tags.list!.items).toBe(2);
+	});
+
+	it('reads an object of many keys holding objects as a map, not as fields', () => {
+		const paths = Object.fromEntries(
+			Array.from({ length: 100 }, (_, i) => [
+				`/items/${i}`,
+				{ get: { summary: `s${i}` } }
+			])
+		);
+		const root = structureOf({ openapi: '3.1.0', paths });
+		const map = root.object!.fields.get('paths')!.map!;
+		expect(map).toMatchObject({
+			keys: 100,
+			sampleKeys: ['/items/0', '/items/1', '/items/2', '/items/3', '/items/4']
+		});
+		expect(map.value.object!.fields.get('get')!.object!.count).toBe(100);
+		// A small object stays an object.
+		expect(
+			(root.object as ObjectShape).fields.get('openapi')!.values.string
+		).toBe(1);
+	});
+
+	it('folds objects into a map when only merged they have many keys, each in few of them', () => {
+		// As OpenAPI's schemas: each has a few properties, a thousand schemas have thousands.
+		const schemas = Object.fromEntries(
+			Array.from({ length: 1000 }, (_, i) => [
+				`Schema${i}`,
+				{
+					type: 'object',
+					properties: Object.fromEntries(
+						Array.from({ length: 4 }, (_, j) => [
+							`prop${i * 4 + j}`,
+							{ type: 'string', maxLength: j }
+						])
+					)
+				}
+			])
+		);
+		const root = structureOf({ components: { schemas } });
+		const schema = root
+			.object!.fields.get('components')!
+			.object!.fields.get('schemas')!.map!.value.object!;
+		const properties = schema.fields.get('properties')!;
+		expect(properties.object).toBeUndefined();
+		expect(properties.map).toMatchObject({ count: 1000, keys: 4000 });
+		const property = properties.map!.value.object!;
+		expect(property.count).toBe(4000);
+		expect(property.fields.get('maxLength')!.values).toMatchObject({
+			number: 4000,
+			min: 0,
+			max: 3
+		});
+	});
+
+	it('stops counting values past a few hundred different ones', () => {
+		const root = structureOf(
+			Array.from({ length: 1000 }, (_, i) => ({ id: `id-${i}` }))
+		);
+		const id = root.list!.item.object!.fields.get('id')!.values;
+		expect(id.many).toBe(true);
+		expect(id.top).toBeUndefined();
+		expect(id).toMatchObject({ string: 1000, minLength: 4, maxLength: 6 });
+	});
+
+	it('walks a document nested thousands of levels deep', () => {
+		let deep: unknown = 'bottom';
+		for (let i = 0; i < 10_000; i++) deep = { next: deep };
+		let field = structureOf(deep);
+		let depth = 0;
+		while (field.object) {
+			field = field.object.fields.get('next')!;
+			depth++;
+		}
+		expect(depth).toBe(10_000);
+		expect(field.values.string).toBe(1);
+	});
+});

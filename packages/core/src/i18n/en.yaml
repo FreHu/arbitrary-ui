@@ -180,6 +180,9 @@ app:
   # Option in each pane's dropdown, and the screen-reader name of that pane: the data as it is
   # written, keys and values indented, each object and list opened with a click.
   paneOutline: 'Outline'
+  # Option in each pane's dropdown, and the screen-reader name of that pane: the document's
+  # structure drawn as boxes, one per kind of object, with what their fields hold.
+  paneStructure: 'Structure'
   # Screen-reader name of the dropdown that picks what the right pane shows.
   paneRight: 'Right pane'
   # Screen-reader name of the dropdown that picks what the top pane shows.
@@ -943,6 +946,39 @@ outline:
   nextMatch: 'Next match'
   # Tooltip on that button, with its key.
   nextMatchTitle: 'Next match · Enter'
+
+# The structure view: the document's shape as boxes, one per kind of object.
+structure:
+  # Box heading: the box shows one object.
+  object: 'object'
+  # Box heading: the box shows {n} objects of one kind, merged.
+  objects: '{count, plural, one {{n} object} other {{n} objects}}'
+  # A list: {n} items in it (over every such list, merged).
+  items: '{count, plural, one {{n} item} other {{n} items}}'
+  # An object used as a dictionary, whose keys are names, not fields: {n} keys in it.
+  mapKeys: '{count, plural, one {map · {n} key} other {map · {n} keys}}'
+  # A nested object with {n} fields.
+  fields: '{count, plural, one {{n} field} other {{n} fields}}'
+  # The field holds dates.
+  dates: 'dates'
+  # The field holds text, from {min} to {max} characters long.
+  text: 'text, {min}–{max} chars'
+  # The field holds text, every value {n} characters long.
+  textOf: '{count, plural, one {text, {n} char} other {text, {n} chars}}'
+  # The field holds numbers from {min} to {max}.
+  range: '{min} to {max}'
+  # The field holds true or false.
+  booleans: 'true/false'
+  # How many different values the field holds.
+  distinct: '{count, plural, one {{n} different} other {{n} different}}'
+  # Button at the foot of a box: shows its {n} fields not yet listed.
+  moreFields: '{count, plural, one {Show {n} more field} other {Show {n} more fields}}'
+  # Screen-reader name of an icon button: makes the drawing bigger.
+  zoomIn: 'Zoom in'
+  # Screen-reader name of an icon button: makes the drawing smaller.
+  zoomOut: 'Zoom out'
+  # Name and tooltip of an icon button: scales the drawing to fit the pane.
+  fit: 'Fit to the pane'
 
 # Language and number/date format dropdowns in the display settings.
 settings:

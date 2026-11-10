@@ -175,6 +175,9 @@ app:
   # Option in each pane's dropdown, and the screen-reader name of that pane: the data as it is
   # written, keys and values indented, each object and list opened with a click.
   paneOutline: 'Osnova'
+  # Option in each pane's dropdown, and the screen-reader name of that pane: the document's
+  # structure drawn as boxes, one per kind of object, with what their fields hold.
+  paneStructure: 'Struktura'
   # Screen-reader name of the dropdown that picks what the right pane shows.
   paneRight: 'Pravý panel'
   # Screen-reader name of the dropdown that picks what the top pane shows.
@@ -947,6 +950,39 @@ outline:
   nextMatch: 'Další výskyt'
   # Tooltip on that button, with its key.
   nextMatchTitle: 'Další výskyt · Enter'
+
+# The structure view: the document's shape as boxes, one per kind of object.
+structure:
+  # Box heading: the box shows one object.
+  object: 'objekt'
+  # Box heading: the box shows {n} objects of one kind, merged.
+  objects: '{count, plural, one {{n} objekt} few {{n} objekty} other {{n} objektů}}'
+  # A list: {n} items in it (over every such list, merged).
+  items: '{count, plural, one {{n} položka} few {{n} položky} other {{n} položek}}'
+  # An object used as a dictionary, whose keys are names, not fields: {n} keys in it.
+  mapKeys: '{count, plural, one {mapa · {n} klíč} few {mapa · {n} klíče} other {mapa · {n} klíčů}}'
+  # A nested object with {n} fields.
+  fields: '{count, plural, one {{n} pole} few {{n} pole} other {{n} polí}}'
+  # The field holds dates.
+  dates: 'data'
+  # The field holds text, from {min} to {max} characters long.
+  text: 'text, {min}–{max} znaků'
+  # The field holds text, every value {n} characters long.
+  textOf: '{count, plural, one {text, {n} znak} few {text, {n} znaky} other {text, {n} znaků}}'
+  # The field holds numbers from {min} to {max}.
+  range: '{min} až {max}'
+  # The field holds true or false.
+  booleans: 'ano/ne'
+  # How many different values the field holds.
+  distinct: '{count, plural, one {{n} různá} few {{n} různé} other {{n} různých}}'
+  # Button at the foot of a box: shows its {n} fields not yet listed.
+  moreFields: '{count, plural, one {Ukázat další {n} pole} few {Ukázat další {n} pole} other {Ukázat dalších {n} polí}}'
+  # Screen-reader name of an icon button: makes the drawing bigger.
+  zoomIn: 'Přiblížit'
+  # Screen-reader name of an icon button: makes the drawing smaller.
+  zoomOut: 'Oddálit'
+  # Name and tooltip of an icon button: scales the drawing to fit the pane.
+  fit: 'Přizpůsobit panelu'
 
 # Language and number/date format dropdowns in the display settings.
 settings:
