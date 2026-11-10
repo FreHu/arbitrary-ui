@@ -36,6 +36,7 @@ import {
 } from '@arbitrary-ui/core/infer/shape';
 import {
 	columnKind,
+	commonFields,
 	MEASURE_KINDS,
 	numericRange,
 	rangePosition,
@@ -61,7 +62,8 @@ import {
 	type HintContext,
 	type PinSide
 } from './table-columns';
-import { aggregateLabel } from './table-view';
+import { signedChange } from './comparison';
+import { aggregateLabel, type Delta } from './table-view';
 
 /** What a table hands its columns: its data and hints, and where it sits in the document. */
 export interface ColumnModelHost {
@@ -522,5 +524,39 @@ export class ColumnModel {
 	colourPosition = (v: unknown, i: number) => {
 		const p = rangePosition(v, this.colourRanges[i]);
 		return p === undefined ? undefined : Math.min(1, Math.max(0, p));
+	};
+
+	/** How much a number moved, signed, formatted as `c` formats values; none when it didn't. */
+	signed = (
+		c: ColumnKey | 'count',
+		old: unknown,
+		now: unknown,
+		cells?: Record<string, unknown>
+	): Delta | undefined =>
+		signedChange(
+			old,
+			now,
+			(size) =>
+				formatValue(
+					c,
+					size,
+					cells,
+					this.#host.settings.format,
+					c === 'count' ? undefined : this.columnHints.get(c)
+				).text
+		);
+
+	/**
+	 * A money column whose rows don't share one currency, so its sums add unlike amounts. Judged on
+	 * the rows that are summed: filtered to EUR, a column of mixed currencies sums plainly.
+	 */
+	mixedMoney = (c: ColumnKey, of: Row[]): boolean => {
+		if (of.length === 0) return false;
+		const probe = 1;
+		const format = this.#host.settings.format;
+		const hint = this.columnHints.get(c);
+		const shared = formatValue(c, probe, commonFields(of), format, hint);
+		const first = formatValue(c, probe, of[0].cells, format, hint);
+		return shared.kind === 'money' && shared.text !== first.text;
 	};
 }

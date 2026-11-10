@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { tick, untrack, type Snippet } from 'svelte';
-	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
+	import { SvelteMap } from 'svelte/reactivity';
 	import { baseCurrency } from '@arbitrary-ui/core/infer/convert';
 	import { stringify } from '@arbitrary-ui/core/infer/json';
 	import {
@@ -30,20 +30,15 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { refOf, resolveRef } from '@arbitrary-ui/core/infer/refs';
 	import {
-		aggregate,
-		commonFields,
 		GROUP_COUNT,
 		aggregatesFor,
-		sortRows,
 		columnText,
 		toCsv,
 		toTsv,
 		type SortDir
 	} from '@arbitrary-ui/core/infer/table';
 	import {
-		buildTree,
 		groupSegments,
-		visibleNodes,
 		type TreeGroup,
 		type TreeNode
 	} from '@arbitrary-ui/core/infer/tree';
@@ -54,12 +49,10 @@
 		pathPattern,
 		type ChartKind,
 		type Hint,
-		type Path,
-		pageSizeOf
+		type Path
 	} from '@arbitrary-ui/core/infer/hints';
 	import { isEmpty } from '@arbitrary-ui/core/infer/guards';
 	import {
-		currencyOf,
 		formatValue,
 		moneyOf,
 		keyTooltip,
@@ -68,11 +61,8 @@
 	} from '@arbitrary-ui/core/infer/values';
 	import { type DateBucket } from '@arbitrary-ui/core/infer/buckets';
 	import {
-		applyFilters,
 		columnValueKeys,
-		filterFromHint,
-		hintFromFilter,
-		type ColumnFilter
+		hintFromFilter
 	} from '@arbitrary-ui/core/infer/filters';
 	import EmptyValue from './EmptyValue.svelte';
 	import { copyText } from './clipboard';
@@ -93,10 +83,8 @@
 	} from './column-window';
 	import { WindowedColumns } from './column-window.svelte';
 
-	import { TableSearch } from './table-search.svelte';
 	import { RowSelection } from './selection.svelte';
-	import { ColumnFilters } from './filters.svelte';
-	import { flaggedCount, pivotDiffs, signedChange } from './comparison';
+
 	import TotalsRow from './TotalsRow.svelte';
 
 	import {
@@ -133,13 +121,9 @@
 		BUTTON,
 		cellLayout,
 		ICON_BUTTON,
-		PAGE_SIZES,
 		PIN_INDEX,
 		PIN_SELECT,
-		toggleIn,
-		type Delta,
-		type Strip,
-		type Total
+		type Strip
 	} from './table-view';
 	import {
 		countFormatter,
@@ -156,6 +140,7 @@
 	import TableCharts from './TableCharts.svelte';
 	import { TableChartState } from './table-charts.svelte';
 	import { ColumnModel } from './column-model.svelte';
+	import { RowView } from './row-view.svelte';
 	import Sparkline from './Sparkline.svelte';
 
 	import Value from './Value.svelte';
@@ -256,6 +241,38 @@
 	const colourRanges = $derived(cm.colourRanges);
 	const missingColumns = $derived(cm.missingColumns);
 	const projections = $derived(cm.projections);
+	const fmtCount = countFormatter();
+	const rv = new RowView({
+		columns: cm,
+		hint: () => hint,
+		pivot: () => pivot,
+		segments: () => segments,
+		previous: () => previous,
+		onlyIn: () => onlyIn,
+		settings: s,
+		count: fmtCount
+	});
+	const diffs = $derived(rv.diffs);
+	const diffCount = $derived(rv.diffCount);
+	const diffToggleLabel = $derived(rv.diffToggleLabel);
+	const filtered = $derived(rv.filtered);
+	const totals = $derived(rv.totals);
+	const activeSort = $derived(rv.activeSort);
+	const sortedByCurrency = $derived(rv.sortedByCurrency);
+	const sorted = $derived(rv.sorted);
+	const treeOn = $derived(rv.treeOn);
+	const tree = $derived(rv.tree);
+	const lines = $derived(rv.lines);
+	const pageCount = $derived(rv.pageCount);
+	const current = $derived(rv.current);
+	const visible = $derived(rv.visible);
+	const rangeText = $derived(rv.rangeText);
+	const pageSizes = $derived(rv.pageSizes);
+	const { filters, differs, isOpen, toggleGroup, mixedMoney } = rv;
+	const { signed } = cm;
+	const setSort = (c: ColumnKey | undefined, dir?: SortDir) =>
+		rv.setSort(c, dir);
+	const toggleSort = (c: ColumnKey) => rv.toggleSort(c);
 	const {
 		userDateFormats,
 		userConversions,
@@ -296,30 +313,6 @@
 	);
 	/** The user's period for grouping a date column; unset picks one from the dates' span. */
 	let dateBucket = $state<DateBucket | 'exact'>();
-
-	/**
-	 * A money column whose rows don't share one currency, so its sums add unlike amounts. Judged on
-	 * the rows that are summed: filtered to EUR, a column of mixed currencies sums plainly.
-	 */
-	function mixedMoney(c: ColumnKey, of: Row[] = filtered): boolean {
-		if (of.length === 0) return false;
-		const probe = 1;
-		const shared = formatValue(
-			c,
-			probe,
-			commonFields(of),
-			s.format,
-			columnHints.get(c)
-		);
-		const first = formatValue(
-			c,
-			probe,
-			of[0].cells,
-			s.format,
-			columnHints.get(c)
-		);
-		return shared.kind === 'money' && shared.text !== first.text;
-	}
 
 	/**
 	 * The grouped table can't resolve a converted column's hints by path, so hand them over; its
@@ -451,7 +444,7 @@
 	function groupOn(column: ColumnKey) {
 		groupBy = column;
 		dateBucket = undefined;
-		query = '';
+		rv.query = '';
 	}
 
 	/** The menu's sections about one column: actions, sort, colour, dates, conversion, totals. */
@@ -520,27 +513,6 @@
 		return items;
 	}
 
-	function setSort(column: ColumnKey | undefined, dir: SortDir = 'asc') {
-		sort = column ? { column, dir } : null;
-		page = 0;
-	}
-
-	let query = $state('');
-	/** The reader's sort; unset follows the hints', `null` is none. */
-	let sort = $state<{ column: ColumnKey; dir: SortDir } | null>();
-	/** A pivot's tree pages by many lines; any other table by 25, which most fit on one page. */
-	function defaultPageSize() {
-		return pivot && segments ? 100 : 25;
-	}
-	let pageSize = $state(untrack(() => pageSizeOf(hint) ?? defaultPageSize()));
-	$effect(() => {
-		const size = pageSizeOf(hint);
-		if (size && size !== untrack(() => pageSize)) pageSize = size;
-	});
-	const pageSizes = $derived(
-		[...new Set([...PAGE_SIZES, pageSize])].sort((a, b) => a - b)
-	);
-	let page = $state(0);
 	/** The scroll box's inner width, scrollbar excluded: an open detail row fills exactly this. */
 	let boxWidth = $state(0);
 	const small = $derived(rows.length <= SMALL_TABLE);
@@ -554,8 +526,8 @@
 	const sel = new RowSelection({
 		rows: () => navRows,
 		lineOf: (key) => lineIndex.get(key),
-		pageSize: () => pageSize,
-		goToPage: (p) => (page = p),
+		pageSize: () => rv.pageSize,
+		goToPage: (p) => (rv.page = p),
 		box: () => box
 	});
 	/**
@@ -563,7 +535,7 @@
 	 * next one would show its own bottom. Scrolls only as far as it takes, the box first.
 	 */
 	async function toPage(p: number) {
-		page = p;
+		rv.page = p;
 		await tick();
 		if (!box) return;
 		box.scrollTop = 0;
@@ -578,132 +550,23 @@
 		if (on === maximized) return;
 		maximized = on;
 		if (on) {
-			sizeBefore = pageSize;
+			sizeBefore = rv.pageSize;
 			// A window's worth of rows rather than the inline view's few.
-			if (pageSize < MAXIMIZED_PAGE) pageSize = MAXIMIZED_PAGE;
+			if (rv.pageSize < MAXIMIZED_PAGE) rv.pageSize = MAXIMIZED_PAGE;
 		} else {
-			if (sizeBefore !== undefined && pageSize === MAXIMIZED_PAGE)
-				pageSize = sizeBefore;
+			if (sizeBefore !== undefined && rv.pageSize === MAXIMIZED_PAGE)
+				rv.pageSize = sizeBefore;
 			sizeBefore = undefined;
 		}
-		page = 0;
+		rv.page = 0;
 	}
 	/** Each row's open cell: several rows can be open at once, each showing one of its cells. */
 	const expanded = new SvelteMap<RowKey, ColumnKey>();
 
-	/**
-	 * Pivot only: per row, the cells worth a look. A `differs` pivot flags values that disagree
-	 * with the majority; a `missing` pivot (translations) flags the columns lacking the key.
-	 */
-	const diffs = $derived(
-		pivot
-			? pivotDiffs(rows, columns.filter(isComparedColumn), pivot)
-			: undefined
-	);
-	const diffCount = $derived(diffs ? flaggedCount(diffs) : 0);
-	let differencesOnly = $state(false);
-	const differs = (r: Row) => (diffs?.get(r.key)?.size ?? 0) > 0;
-	/** The toggle names what a translation pivot lacks, or where environments differ. */
-	const diffToggleLabel = $derived.by(() => {
-		const missing = pivot === 'missing';
-		if (diffCount === 0)
-			return missing ? t('table.nothingMissing') : t('table.noDifferences');
-		const n = fmtCount(diffCount);
-		return missing
-			? t('table.missingOnly', { n })
-			: t('table.differencesOnly', { n });
-	});
-
-	/** The filters the column hints open the table with. */
-	const hintedFilters: ReadonlyMap<ColumnKey, ColumnFilter> = $derived(
-		new Map(
-			available.flatMap((c) => {
-				const h = columnHints.get(c)?.filter;
-				const f =
-					h && filterFromHint(h, kindOf(c), () => columnValueKeys(rows, c));
-				return f ? [[c, f] as const] : [];
-			})
-		)
-	);
-	/** Per-column filters (the header's funnel) and the popup that edits one. */
-	const filters = new ColumnFilters({
-		available: () => available,
-		rows: () => rows,
-		kindOf: (c) => kindOf(c),
-		format: () => s.format,
-		shown: (c, v, cells) =>
-			formatValue(c, v, cells, s.format, columnHints.get(c)).text,
-		hinted: () => hintedFilters
-	});
 	/** Every row of a small table is visible, so search and paging would be noise. */
 	const toolbar = $derived(
 		!small || !!pivot || filters.shown.size > 0 || sel.on || maximized
 	);
-	// Search goes over the table's own rows, so its index lasts while column filters come and go;
-	// they and the differences toggle narrow what it matched. A big table's matches stream in.
-	const tableSearch = new TableSearch();
-	$effect(() => () => tableSearch.stop());
-	const searched = $derived(
-		tableSearch.results(rows, columns, query, s.format)
-	);
-	const filtered = $derived(
-		applyFilters(
-			differencesOnly && diffs ? searched.rows.filter(differs) : searched.rows,
-			filters.active,
-			s.format.timeZone
-		)
-	);
-
-	/** A diff's matching rows as each side has them, for totals that compare. */
-	const sides = $derived(
-		previous
-			&& onlyIn && {
-				after: filtered.filter((r) => onlyIn.get(r.key) !== 'before'),
-				before: filtered
-					.filter((r) => onlyIn.get(r.key) !== 'after')
-					.map((r) =>
-						previous.has(r.key)
-							? { ...r, cells: { ...r.cells, ...previous.get(r.key) } }
-							: r
-					)
-			}
-	);
-	/** Footer totals over every matching row, not just the visible page; a diff's over the rows after. */
-	const totals = $derived.by((): (Total | undefined)[] | undefined => {
-		if (!columns.some((c) => aggregateOf(c))) return undefined;
-		const shared = commonFields(filtered);
-		return columns.map((c) => {
-			const fn = aggregateOf(c);
-			if (!fn) return undefined;
-			const v = aggregate(sides?.after ?? filtered, c, fn);
-			if (v === undefined) return { fn, text: '—' };
-			const old = sides && aggregate(sides.before, c, fn);
-			if (fn === 'count' || fn === 'distinct')
-				return {
-					fn,
-					text: formatValue('count', v, undefined, s.format).text,
-					delta: signed('count', old, v)
-				};
-			const hint = columnHints.get(c);
-			const f = formatValue(c, v, shared, s.format, hint);
-			// A money total formats differently with the first row's currency than with the shared
-			// fields only when rows disagree on currency; then the sum is not one amount.
-			const first =
-				filtered[0] && formatValue(c, v, filtered[0].cells, s.format, hint);
-			const mixed = f.kind === 'money' && first?.text !== f.text;
-			const delta =
-				mixed || kindOf(c) === 'date' ? undefined : signed(c, old, v, shared);
-			return { fn, text: f.text, mixed, delta };
-		});
-	});
-	// The component outlives its data (switching examples reuses it), so state naming a column
-	// the current data doesn't have is ignored rather than shown as an empty sort or detail row.
-	// `null`: the reader cleared the hinted sort.
-	const activeSort = $derived.by(() => {
-		const hinted = hint?.sort && { column: hint.sort.by, dir: hint.sort.dir };
-		const on = sort === undefined ? hinted : sort;
-		return on && columns.includes(on.column) ? on : undefined;
-	});
 
 	/**
 	 * One option as the reader set it (`undefined` untouched, `null` turned off) against the
@@ -751,7 +614,7 @@
 			...edit(
 				path,
 				'sort',
-				sort && { by: sort.column, dir: sort.dir },
+				rv.sort && { by: rv.sort.column, dir: rv.sort.dir },
 				hint?.sort
 			),
 			// Derived from the hint until the reader picks: as the hint has it, no edit.
@@ -768,7 +631,7 @@
 			...edit(
 				path,
 				'pageSize',
-				pageSize === defaultPageSize() ? null : pageSize,
+				rv.pageSize === rv.defaultPageSize() ? null : rv.pageSize,
 				hint?.pageSize
 			),
 			// Fields pulled up from the menu, beside what the hints already add.
@@ -857,26 +720,6 @@
 			: undefined;
 	};
 	const anyOpen = $derived(rows.some((r) => openColumn(r) !== undefined));
-	/** The column whose filter shows only duplicates, if any. */
-	const dupColumn = $derived(
-		[...filters.active].find(([, f]) => f.kind === 'duplicates')?.[0]
-	);
-	/** The sorted column's rows mix currencies, so they sort by currency, then by amount. */
-	const sortedByCurrency = $derived(
-		!!activeSort && mixedMoney(activeSort.column)
-	);
-	const sorted = $derived.by(() => {
-		if (activeSort)
-			return sortRows(
-				filtered,
-				activeSort.column,
-				activeSort.dir,
-				sortedByCurrency ? (r) => currencyOf(r.cells) : undefined
-			);
-		// Duplicates found: sorted by that column, so each value's rows sit together.
-		if (dupColumn) return sortRows(filtered, dupColumn, 'asc');
-		return filtered;
-	});
 	const numberColumns = $derived(columns.filter((_, i) => numeric[i]));
 	const charts = new TableChartState({
 		hint: () => hint,
@@ -892,20 +735,6 @@
 		mixedMoney: (c) => mixedMoney(c)
 	});
 
-	/** Pivot keys as a tree of their path segments; off when the key column is hidden. */
-	let treeMode = $state(true);
-	const treeOn = $derived(
-		!!pivot && !!segments && treeMode && columns.includes(KEY_COLUMN)
-	);
-	const tree = $derived(
-		treeOn
-			? buildTree(
-					sorted,
-					(r) => segments?.get(String(r.key)) ?? [String(r.key)],
-					differs
-				)
-			: undefined
-	);
 	/**
 	 * A comparison's key column as wide as its longest key, closed sections included (in rem, at
 	 * the key's monospace size, its indent and padding added): opening a section then can't
@@ -936,70 +765,15 @@
 				.map((c) => [c, hintAt(s, [...path, c, ...at])?.description])
 		);
 	}
-	/** Groups the user flipped away from their default state. */
-	const toggled = new SvelteSet<string>();
-	/**
-	 * Groups with something to look at start open: all of them when the result is small or
-	 * searched, else the top level. Groups where nothing differs start closed.
-	 */
-	const openByDefault = (g: TreeGroup) =>
-		!!query || (g.flagged > 0 && (sorted.length <= 200 || g.depth === 0));
-	const isOpen = (g: TreeGroup) => openByDefault(g) !== toggled.has(g.id);
-	const toggleGroup = (g: TreeGroup) => toggleIn(toggled, g.id);
-	/** What gets paged: tree lines, or plain rows. */
-	const lines = $derived<TreeNode[]>(
-		tree
-			? visibleNodes(tree, isOpen)
-			: sorted.map((row) => ({ kind: 'leaf', row, label: [], depth: 0 }))
-	);
-	const groupCount = $derived(
-		tree
-			? visibleNodes(tree, () => true).filter((n) => n.kind === 'group').length
-			: 0
-	);
 	/** A top-level pivot is the whole document: it takes the pane's full width and height. */
 	const fill = $derived(!!pivot && depth === 0);
-
-	const pageCount = $derived(Math.max(1, Math.ceil(lines.length / pageSize)));
-	const current = $derived(Math.min(page, pageCount - 1));
-	const visible = $derived(
-		lines.slice(current * pageSize, (current + 1) * pageSize)
-	);
-
-	const fmtCount = countFormatter();
-	const rangeText = $derived.by(() => {
-		const n = lines.length;
-		if (pageCount > 1) {
-			const first = current * pageSize + 1;
-			const last = Math.min(n, (current + 1) * pageSize);
-			return t('table.range', {
-				first: fmtCount(first),
-				last: fmtCount(last),
-				total: fmtCount(n)
-			});
-		}
-		// The data's size, not what's open: opening a section doesn't change it.
-		const rows = { count: sorted.length, n: fmtCount(sorted.length) };
-		return groupCount
-			? t('table.rowsInGroups', {
-					...rows,
-					groupCount,
-					groups: fmtCount(groupCount)
-				})
-			: t('count.rows', rows);
-	});
 
 	let searchOpen = $state(false);
 	let searchInput = $state<HTMLInputElement>();
 	function closeSearch() {
-		query = '';
+		rv.query = '';
 		searchOpen = false;
-		page = 0;
-	}
-
-	function toggleSort(column: ColumnKey) {
-		if (activeSort?.column !== column) setSort(column);
-		else setSort(activeSort.dir === 'asc' ? column : undefined, 'desc');
+		rv.page = 0;
 	}
 
 	/** Whether any cell (in the first rows) opens a detail row. */
@@ -1051,26 +825,6 @@
 			: summarize(old);
 	}
 
-	/** How much a number moved, signed, formatted as `c` formats values; none when it didn't. */
-	function signed(
-		c: ColumnKey | 'count',
-		old: unknown,
-		now: unknown,
-		cells?: Record<string, unknown>
-	): Delta | undefined {
-		return signedChange(
-			old,
-			now,
-			(size) =>
-				formatValue(
-					c,
-					size,
-					cells,
-					s.format,
-					c === 'count' ? undefined : columnHints.get(c)
-				).text
-		);
-	}
 	const deltaOf = (row: Row, c: ColumnKey) =>
 		signed(c, previous?.get(row.key)?.[c], row.cells[c], row.cells);
 
@@ -1377,7 +1131,7 @@
 			const row = rows.find((r) => String(r.key) === String(rest[0]));
 			const line = row && lineIndex.get(row.key);
 			if (!row || line === undefined) return;
-			page = Math.floor(line / pageSize);
+			rv.page = Math.floor(line / rv.pageSize);
 			const c = columns.find((c) => String(c) === String(rest[1]));
 			if (c !== undefined && rest.length > 2 && isComplex(row.cells[c], c))
 				expanded.set(row.key, c);
@@ -1442,7 +1196,7 @@
 
 	function removeFilter(column: ColumnKey) {
 		filters.set(column, undefined);
-		page = 0;
+		rv.page = 0;
 	}
 
 	/** The column's menu, opened under its heading as a right-click there would. */
@@ -1474,7 +1228,7 @@
 		{rangeText}
 		lineCount={lines.length}
 		{pageSizes}
-		bind:pageSize
+		bind:pageSize={rv.pageSize}
 		selecting={sel.on}
 		canJump={navRows.length > 0}
 		onpage={toPage}
@@ -1567,8 +1321,8 @@
 									count: rows.length,
 									n: fmtCount(rows.length)
 								})}
-								bind:value={query}
-								oninput={() => (page = 0)}
+								bind:value={rv.query}
+								oninput={() => (rv.page = 0)}
 								onkeydown={(e) => {
 									if (e.key === 'Escape') {
 										closeSearch();
@@ -1579,7 +1333,7 @@
 										refocus();
 									}
 								}}
-								onblur={() => !query && closeSearch()}
+								onblur={() => !rv.query && closeSearch()}
 								autofocus
 								class="min-w-0 flex-1 bg-transparent py-1 text-sm outline-none [&::-webkit-search-cancel-button]:hidden"
 							/>
@@ -1598,9 +1352,9 @@
 						<span
 							class="shrink-0 text-xs text-muted tabular-nums"
 							aria-live="polite"
-							aria-busy={searched.progress !== undefined}
+							aria-busy={rv.searched.progress !== undefined}
 						>
-							{searched.progress === undefined
+							{rv.searched.progress === undefined
 								? t('table.searchMatches', {
 										matched: fmtCount(sorted.length),
 										total: fmtCount(rows.length)
@@ -1608,7 +1362,7 @@
 								: t('table.searchingMatches', {
 										matched: fmtCount(sorted.length),
 										total: fmtCount(rows.length),
-										percent: Math.floor(searched.progress * 100) / 100
+										percent: Math.floor(rv.searched.progress * 100) / 100
 									})}
 						</span>
 					{:else}
@@ -1669,14 +1423,14 @@
 					{#if !searchOpen}{@render pager()}{/if}
 					{#if pivot}
 						<button
-							class="{BUTTON} shrink-0 {differencesOnly
+							class="{BUTTON} shrink-0 {rv.differencesOnly
 								? 'border-amber-400 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200'
 								: ''}"
-							aria-pressed={differencesOnly}
-							disabled={diffCount === 0 && !differencesOnly}
+							aria-pressed={rv.differencesOnly}
+							disabled={diffCount === 0 && !rv.differencesOnly}
 							onclick={() => {
-								differencesOnly = !differencesOnly;
-								page = 0;
+								rv.differencesOnly = !rv.differencesOnly;
+								rv.page = 0;
 							}}
 						>
 							{diffToggleLabel}
@@ -1686,12 +1440,14 @@
 						<button
 							class="{BUTTON} shrink-0"
 							onclick={() => {
-								treeMode = !treeMode;
-								page = 0;
+								rv.treeMode = !rv.treeMode;
+								rv.page = 0;
 							}}
-							title={treeMode ? t('table.flatTitle') : t('table.treeModeTitle')}
+							title={rv.treeMode
+								? t('table.flatTitle')
+								: t('table.treeModeTitle')}
 						>
-							{treeMode ? t('table.flat') : t('table.tree')}
+							{rv.treeMode ? t('table.flat') : t('table.tree')}
 						</button>
 					{/if}
 					<FilterChips
@@ -2096,7 +1852,7 @@
 			current={filters.active.get(c)}
 			onchange={(f) => {
 				filters.set(c, f);
-				page = 0;
+				rv.page = 0;
 			}}
 			onclose={() => {
 				filters.close();
