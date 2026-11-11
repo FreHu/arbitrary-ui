@@ -31,10 +31,10 @@ try {
 	});
 	// Clicked as an event: where the menu lands on screen doesn't matter here.
 	await page
-		.locator('.au-menu')
-		.getByText('Group by', { exact: true })
+		.getByRole('menuitemradio', { name: 'Group', exact: true })
 		.dispatchEvent('click');
-	// The largest group opens by itself: a table and a piano roll inside the grouped table.
+	// The largest group, listed first, opened: a table and a piano roll inside the grouped table.
+	await page.locator('.au-grouped ~ * .au-expand').first().click();
 	await page.locator('.au-piano-roll').nth(2).waitFor();
 
 	const start = Date.now();
