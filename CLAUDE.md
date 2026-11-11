@@ -31,7 +31,7 @@ npm run i18n                       # write the UI catalogs' JSON from their YAML
 
 Run `npm run examples` once on a fresh clone: `01-tables/07-huge-table.json` (~20 MB) is not committed.
 
-ESLint's cache (`node_modules/.cache/eslint/`) keys on each file's own content: after changing a type that other files use, delete it for a full run, or the type-aware rules keep their old verdicts on those files.
+ESLint's cache (`node_modules/.cache/eslint/`) keys on each file's own content: after changing a type that other files use, delete it for a full run, or the type-aware rules keep their old verdicts on those files. Vitest's (`node_modules/.vitest-cache/`) does the same with `import.meta.glob`: after adding, renaming or removing an example, delete it, or `examples()` lists the old files.
 
 A web build (`npm run build`) writes `apps/web/build/`, the extension build `apps/chrome/build/`: neither clears the other.
 
