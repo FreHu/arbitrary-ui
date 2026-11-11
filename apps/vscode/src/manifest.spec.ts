@@ -219,7 +219,7 @@ describe('Open Preview to the Side', () => {
 	 */
 	const names = [
 		...['json', 'jsonc', 'yaml', 'yml', 'csv', 'tsv', 'log', 'jsonl', 'ndjson'],
-		...['md', 'markdown', 'txt', 'css', 'xml', 'ts'],
+		...['md', 'markdown', 'txt', 'css', 'xml', 'rss', 'atom', 'svg', 'ts'],
 		...shippedCore.flatMap((p) => p.files ?? []).flatMap((f) => f.extensions)
 	]
 		.flatMap((ext) => {

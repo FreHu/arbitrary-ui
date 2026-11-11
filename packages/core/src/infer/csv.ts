@@ -137,14 +137,14 @@ export function headerNames(head: string[]): string[] {
  * A header like `version`, `appVersion`, `api_ver`: its `1.10` is not `1.1`, so no number is
  * read in it.
  */
-function namesVersion(header: string): boolean {
+export function namesVersion(header: string): boolean {
 	const last = keyWords(header).at(-1);
 	return last === 'version' || last === 'ver';
 }
 
-const NUMBER = /^-?(0|[1-9]\d{0,14})(\.\d+)?$/;
+export const NUMBER = /^-?(0|[1-9]\d{0,14})(\.\d+)?$/;
 const COMMA_DECIMAL = /^-?(0|[1-9]\d{0,14}),\d+$/;
-const BOOLEAN = /^(true|false)$/i;
+export const BOOLEAN = /^(true|false)$/i;
 
 /** Column `i` of `body`, typed as a whole (see Delimited); overwrites `cells.trimmed`. */
 function convert(

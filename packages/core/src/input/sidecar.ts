@@ -7,7 +7,8 @@ import { fileTypeOf } from '../plugins';
 const HINTS = /\.hints\.json$/i;
 
 /** Kinds of data the app reads itself; plugins add theirs (fileTypeOf). */
-const DATA = /\.(?:jsonc?|ya?ml|csv|tsv|log|jsonl|ndjson|md|markdown)$/i;
+const DATA =
+	/\.(?:jsonc?|ya?ml|csv|tsv|log|jsonl|ndjson|md|markdown|xml|rss|atom)$/i;
 /** One language's wording for some data: `orders.cs.labels.json`, `orders.pt-BR.labels.json`. */
 const LABELS = /\.([a-z]{2,3}(?:-[a-z0-9]{2,8})*)\.labels\.json$/i;
 /** Any labels file: one language's, a data file's own in every language (`orders.labels.json`), a folder's. */
@@ -16,7 +17,7 @@ const ANY_LABELS = /(?:^|\.)labels\.json$/i;
 /** A folder's labels: every data file in it and below it, keyed by field name, every language in it. */
 export const FOLDER_LABELS = 'labels.json';
 
-/** A data file (JSON, YAML, CSV, a log, markdown…), not some data's hints or labels. */
+/** A data file (JSON, YAML, CSV, XML, a log, markdown…), not some data's hints or labels. */
 export const isDataFile = (name: string) =>
 	(DATA.test(name) || !!fileTypeOf(name))
 	&& !HINTS.test(name)

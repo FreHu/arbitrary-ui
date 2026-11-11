@@ -3,6 +3,7 @@ import { isMap, isScalar, isSeq, parseAllDocuments, type Node } from 'yaml';
 import { delimitedLayout, fieldRanges } from './csv';
 import { parseLog } from './logs';
 import type { Path } from './hints';
+import { locateXml, xmlPathAt } from './xml';
 
 /** Offsets into the document's text, end exclusive. */
 export interface TextRange {
@@ -15,7 +16,7 @@ export interface TextRange {
  * A path the text doesn't have all of (a computed column, JSON inside a string) lands on the
  * deepest part it does have. Positions are worked out only when asked, so parsing stays fast.
  */
-export type TextFormat = 'json' | 'yaml' | 'csv' | 'log' | 'markdown';
+export type TextFormat = 'json' | 'yaml' | 'csv' | 'log' | 'markdown' | 'xml';
 
 /**
  * The YAML text last asked about, parsed: a cursor moving through unchanged text walks the same
@@ -38,6 +39,7 @@ export function locate(
 ): TextRange | undefined {
 	// A markdown document's values aren't addressed by path in its text.
 	if (format === 'markdown') return undefined;
+	if (format === 'xml') return locateXml(text, path);
 	if (format === 'csv') return locateDelimited(text, path);
 	if (format === 'log') return logRows(text)[Number(path[0])];
 	return format === 'yaml' ? locateYaml(text, path) : locateJson(text, path);
@@ -62,6 +64,7 @@ export function pathAt(
 	format: TextFormat = 'json'
 ): Path {
 	if (format === 'markdown') return [];
+	if (format === 'xml') return xmlPathAt(text, offset);
 	if (format === 'csv' || format === 'log') {
 		const rows =
 			format === 'csv' ? delimitedLayout(text, { offset }).rows : logRows(text);

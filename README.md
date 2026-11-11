@@ -1,6 +1,6 @@
 # arbitrary-ui
 
-Paste or open any JSON, YAML, CSV, log or markdown file and get a readable page: tables you can sort, filter and group, formatted values, charts, comparisons, and what the [built-in plugins](#built-in-plugins) add: sounds that play, with their lyrics.
+Paste or open any JSON, YAML, XML, CSV, log or markdown file and get a readable page: tables you can sort, filter and group, formatted values, charts, comparisons, and what the [built-in plugins](#built-in-plugins) add: sounds that play, with their lyrics.
 
 Everything happens in your browser. Nothing you open is uploaded, and opening a file fetches nothing from the internet. Images and sounds the data links to on the web load only when you ask, as loading one tells its site that you opened the file: an image stays a link, a sound asks before it plays. **Load images and sounds from the web** in the display settings shows and plays them without asking. For a company's security review, [docs/security.md](docs/security.md) says what each part asks for, what it reads and what leaves the machine.
 
@@ -14,6 +14,7 @@ To run it yourself, see [docs/development.md](docs/development.md).
 
 - **JSON**, including JSONC (comments, trailing commas), and JSON wrapped the way APIs send it (anti-hijacking prefixes, chunked bodies).
 - **YAML** (`.yaml`, `.yml`), its comments shown as explanations of the keys they sit on.
+- **XML** (`.xml`, `.rss`, `.atom`, or anything that opens with `<?xml` or is well-formed markup): feeds, test reports, sitemaps, build files. It becomes the same document JSON does, so tables, the outline, search and hints work on it: attributes as `@name`, an element repeated anywhere as a list wherever it occurs, so every row has the same shape. Comments explain the element below them, as YAML's do. Entities from a DTD are never expanded and nothing outside the file is read. How hints name its paths: [docs/customizing.md](docs/customizing.md#xml).
 - **CSV and TSV**, the delimiter detected. A column only becomes numbers, dates or yes/no when every value agrees: `007`, ZIP codes and long IDs stay text. Numbers read as any language writes them: `1 234,50`, `1.234.567`, `1’234.5`, `1,23,456`, Arabic or Devanagari digits. A column that could be read two ways (`1,234`: a thousand, or one and a bit) stays text, and so do phone numbers.
 - **Logs** (`.log`, `.jsonl`, `.ndjson`, or pasted lines), one row per entry:
   - JSON lines (pino, bunyan, zap, Serilog, Docker)

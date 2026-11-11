@@ -1147,7 +1147,9 @@
 					bind:value={text}
 					{dark}
 					look="{themeId} {fonts}"
-					language={textFormat === 'json' || textFormat === 'yaml'
+					language={textFormat === 'json'
+					|| textFormat === 'yaml'
+					|| textFormat === 'xml'
 						? textFormat
 						: 'plaintext'}
 					onreveal={showInPreview}

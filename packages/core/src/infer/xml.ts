@@ -1,0 +1,346 @@
+// XML as the app's document model, by Goessner's convention ("Converting Between XML and JSON",
+// XML.com, 2006), the one fast-xml-parser and xml2js follow too: the root element is the one key,
+// an attribute is `@name`, an element's text beside attributes or elements is `#text`, an element
+// holding text alone is that text, an empty one null. Two choices are the document's, not the
+// element's, so a table's rows come out alike: an element name repeated among its siblings
+// anywhere is a list wherever that path occurs, and an element that has attributes or elements
+// anywhere is an object everywhere. Text is typed as a CSV's columns are, a path at a time.
+//
+// The parser (saxes) reads no DTD: an entity the XML spec doesn't predefine stays as written
+// (`&nbsp;`), nothing is expanded and nothing outside the text is ever read.
+import { SaxesParser } from 'saxes';
+import { BOOLEAN, NUMBER, namesVersion } from './csv';
+import { pathPattern, type Hints, type Path } from './hints';
+import type { TextRange } from './locate';
+
+/** Files named as XML data: `.xml`, and feeds (`.rss`, `.atom`). SVG is a drawing, not data. */
+export const isXmlName = (name: string) => /\.(xml|rss|atom)$/i.test(name);
+
+/** Opens with an XML declaration (`<?xml version="1.0"?>`), a byte order mark or blanks before it. */
+export const hasXmlDeclaration = (text: string) => /^\s*<\?xml[\s?]/.test(text);
+
+/** Opens like markup: a tag, a declaration, a comment or a doctype. */
+export const looksXml = (text: string) => /^\s*<[?!A-Za-z_:]/.test(text);
+
+export const ATTRIBUTE_PREFIX = '@';
+export const TEXT_KEY = '#text';
+
+interface Element {
+	name: string;
+	attributes: [string, string][];
+	children: Element[];
+	/** Runs of text and CDATA, split where an element comes between them. */
+	text: string[];
+	/** The comments right above it, among its siblings. */
+	comments: string[];
+	/** Offsets of its `<`, of its start tag's end, and of its end tag's end. */
+	start: number;
+	tagEnd: number;
+	end: number;
+}
+
+/** The text read as elements. Throws the parser's error on text that isn't well-formed. */
+function parseTree(text: string): Element {
+	const parser = new SaxesParser({ position: true });
+	const stack: Element[] = [];
+	let root: Element | undefined;
+	let run = '';
+	let comments: string[] = [];
+	const top = () => stack.at(-1);
+	const endRun = () => {
+		const el = top();
+		if (el && run) el.text.push(run);
+		run = '';
+	};
+	parser.on('opentagstart', (tag) => {
+		endRun();
+		const el: Element = {
+			name: tag.name,
+			attributes: [],
+			children: [],
+			text: [],
+			comments,
+			start: text.lastIndexOf('<', parser.position - 1),
+			tagEnd: 0,
+			end: 0
+		};
+		comments = [];
+		const parent = top();
+		if (parent) parent.children.push(el);
+		else root = el;
+		stack.push(el);
+	});
+	parser.on('attribute', (a) => top()?.attributes.push([a.name, a.value]));
+	parser.on('opentag', () => {
+		top()!.tagEnd = parser.position;
+	});
+	parser.on('closetag', () => {
+		endRun();
+		comments = [];
+		stack.pop()!.end = parser.position;
+	});
+	parser.on('text', (t) => {
+		if (stack.length) run += t;
+	});
+	parser.on('cdata', (t) => {
+		run += t;
+	});
+	parser.on('comment', (c) => {
+		const said = c.trim();
+		if (said) comments.push(said);
+	});
+	parser.on('error', (e) => {
+		// No DTD is read, so its entities aren't known: they stay as written.
+		if (!/undefined entity/.test(e.message)) throw e;
+	});
+	parser.write(text).close();
+	if (!root) throw new Error('no root element');
+	return root;
+}
+
+/** The text of an element: its runs trimmed, the filled ones joined; undefined for none. */
+function textOf(el: Element): string | undefined {
+	const parts = el.text.map((t) => t.trim()).filter(Boolean);
+	return parts.length ? parts.join(' ') : undefined;
+}
+
+/** A path by element names alone, list positions left out: what one table column shares. */
+const childKey = (key: string, name: string) => `${key}/${name}`;
+
+interface Shape {
+	/** Paths whose element repeats among its siblings somewhere. */
+	lists: Set<string>;
+	/** Paths whose element has attributes or elements somewhere. */
+	objects: Set<string>;
+	/** Each attribute's and each text's path: whether every value read as a number, a boolean. */
+	reads: Map<string, { number: boolean; boolean: boolean }>;
+}
+
+/** What the document's elements share, path by path (see the file's head). */
+function shapeOf(root: Element): Shape {
+	const shape: Shape = {
+		lists: new Set(),
+		objects: new Set(),
+		reads: new Map()
+	};
+	const read = (key: string, name: string, value: string) => {
+		const r = shape.reads.get(key) ?? { number: true, boolean: true };
+		r.number &&= NUMBER.test(value) && !namesVersion(name);
+		r.boolean &&= BOOLEAN.test(value);
+		shape.reads.set(key, r);
+	};
+	const walk = (el: Element, key: string) => {
+		if (el.attributes.length || el.children.length) shape.objects.add(key);
+		for (const [name, value] of el.attributes)
+			read(childKey(key, ATTRIBUTE_PREFIX + name), name, value);
+		const text = textOf(el);
+		if (text !== undefined) read(childKey(key, TEXT_KEY), el.name, text);
+		const seen = new Set<string>();
+		for (const child of el.children) {
+			const k = childKey(key, child.name);
+			if (seen.has(child.name)) shape.lists.add(k);
+			seen.add(child.name);
+			walk(child, k);
+		}
+	};
+	walk(root, root.name);
+	return shape;
+}
+
+/** Sets `obj[key]`, also `__proto__`, as JSON.parse does: an own field, never the prototype. */
+function put(obj: Record<string, unknown>, key: string, value: unknown) {
+	if (key === '__proto__')
+		Object.defineProperty(obj, key, {
+			value,
+			enumerable: true,
+			writable: true,
+			configurable: true
+		});
+	else obj[key] = value;
+}
+
+/** The children of an element by name, in the order each name first appears. */
+function byName(el: Element): Map<string, Element[]> {
+	const groups = new Map<string, Element[]>();
+	for (const child of el.children) {
+		const group = groups.get(child.name);
+		if (group) group.push(child);
+		else groups.set(child.name, [child]);
+	}
+	return groups;
+}
+
+function valueOf(el: Element, key: string, shape: Shape): unknown {
+	const typed = (k: string, value: string) => {
+		const r = shape.reads.get(k);
+		if (r?.number) return Number(value);
+		return r?.boolean ? value.toLowerCase() === 'true' : value;
+	};
+	const text = textOf(el);
+	const textKey = childKey(key, TEXT_KEY);
+	if (!shape.objects.has(key))
+		return text === undefined ? null : typed(textKey, text);
+	const obj: Record<string, unknown> = {};
+	for (const [name, value] of el.attributes) {
+		const field = ATTRIBUTE_PREFIX + name;
+		put(obj, field, typed(childKey(key, field), value));
+	}
+	if (text !== undefined) put(obj, TEXT_KEY, typed(textKey, text));
+	for (const [name, children] of byName(el)) {
+		const k = childKey(key, name);
+		const values = children.map((c) => valueOf(c, k, shape));
+		put(obj, name, shape.lists.has(k) ? values : values[0]);
+	}
+	return obj;
+}
+
+export interface XmlRead {
+	value: Record<string, unknown>;
+	/** Its comments, as descriptions of the elements below them (see xmlComments). */
+	comments: Hints;
+}
+
+/** XML text as the document model (see the file's head). Throws on text that isn't well-formed. */
+export function parseXml(text: string): XmlRead {
+	const root = parseTree(text);
+	const shape = shapeOf(root);
+	const value: Record<string, unknown> = {};
+	put(value, root.name, valueOf(root, root.name, shape));
+	return { value, comments: xmlComments(root, shape) };
+}
+
+/** A path segment for every item of a list. */
+const EVERY = Symbol('every item');
+type Segment = string | number | typeof EVERY;
+
+/**
+ * Comments as descriptions of the element right below them, the way YAML's describe the key below:
+ * above one item of a list, that item; inside list items, that element in every item, so a
+ * table's column heading shows it. Keyed by path, as hints.
+ */
+function xmlComments(root: Element, shape: Shape): Hints {
+	const out: Hints = {};
+	const add = (path: Segment[], comments: string[]) => {
+		if (!comments.length) return;
+		const at = `$${path.map((s) => (s === EVERY ? '[*]' : pathPattern([s]).slice(1))).join('')}`;
+		const description = comments.join('\n');
+		const before = out[at]?.description;
+		out[at] = {
+			description: before ? `${before}\n${description}` : description
+		};
+	};
+	const walk = (el: Element, key: string, path: Segment[]) => {
+		for (const [name, children] of byName(el)) {
+			const k = childKey(key, name);
+			const list = shape.lists.has(k);
+			children.forEach((c, i) => {
+				add(list ? [...path, name, i] : [...path, name], c.comments);
+				walk(c, k, list ? [...path, name, EVERY] : [...path, name]);
+			});
+		}
+	};
+	add([root.name], root.comments);
+	walk(root, root.name, [root.name]);
+	return out;
+}
+
+/** The text last asked about, read: a cursor moving through unchanged text doesn't parse it again. */
+let last: { text: string; root: Element; shape: Shape } | undefined;
+function read(text: string) {
+	if (last?.text !== text) {
+		const root = parseTree(text);
+		last = { text, root, shape: shapeOf(root) };
+	}
+	return last;
+}
+
+/** Where an attribute sits in its element's start tag: its name and value. */
+function attributeRange(
+	text: string,
+	el: Element,
+	name: string
+): TextRange | undefined {
+	const tag = text.slice(el.start, el.tagEnd);
+	const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+	const m = new RegExp(`\\s(${escaped}\\s*=\\s*(?:"[^"]*"|'[^']*'))`).exec(tag);
+	if (!m) return undefined;
+	const start = el.start + m.index + m[0].length - m[1].length;
+	return { start, end: start + m[1].length };
+}
+
+/**
+ * Where the value at `path` sits in XML text: its element, start tag to end tag, or an attribute
+ * in it. A path the text doesn't have all of lands on the deepest element it does have; text that
+ * isn't well-formed, nowhere.
+ */
+export function locateXml(text: string, path: Path): TextRange | undefined {
+	let doc;
+	try {
+		doc = read(text);
+	} catch {
+		return undefined;
+	}
+	const { root, shape } = doc;
+	if (path[0] !== root.name) return undefined;
+	let el = root;
+	let key = root.name;
+	const whole = (e: Element) => ({ start: e.start, end: e.end });
+	for (let i = 1; i < path.length; i++) {
+		const segment = path[i];
+		if (typeof segment !== 'string') return whole(el);
+		if (segment.startsWith(ATTRIBUTE_PREFIX))
+			return attributeRange(text, el, segment.slice(1)) ?? whole(el);
+		if (segment === TEXT_KEY) return whole(el);
+		const k = childKey(key, segment);
+		const group = el.children.filter((c) => c.name === segment);
+		let index = 0;
+		if (shape.lists.has(k)) {
+			const next = path[i + 1];
+			if (typeof next !== 'number')
+				return group[0] ? whole(group[0]) : whole(el);
+			index = next;
+			i++;
+		}
+		const child = group[index];
+		if (!child) return whole(el);
+		el = child;
+		key = k;
+	}
+	return whole(el);
+}
+
+/** The path of the value at `offset` in XML text: the deepest element around it, or its attribute. */
+export function xmlPathAt(text: string, offset: number): Path {
+	let doc;
+	try {
+		doc = read(text);
+	} catch {
+		return [];
+	}
+	const { root, shape } = doc;
+	const within = (e: Element) => e.start <= offset && offset < e.end;
+	if (!within(root)) return [];
+	const path: (string | number)[] = [root.name];
+	let el = root;
+	let key = root.name;
+	for (;;) {
+		if (offset < el.tagEnd) {
+			for (const [name] of el.attributes) {
+				const r = attributeRange(text, el, name);
+				if (r && r.start <= offset && offset <= r.end)
+					return [...path, ATTRIBUTE_PREFIX + name];
+			}
+			return path;
+		}
+		const child = el.children.find(within);
+		if (!child) return path;
+		const k = childKey(key, child.name);
+		path.push(child.name);
+		if (shape.lists.has(k))
+			path.push(
+				el.children.filter((c) => c.name === child.name).indexOf(child)
+			);
+		el = child;
+		key = k;
+	}
+}

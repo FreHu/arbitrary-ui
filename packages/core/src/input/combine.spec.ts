@@ -120,6 +120,18 @@ describe('combineFiles', () => {
 		expect(doc.test).toEqual({ pool: 5, id: 12345678901234567890n });
 		expect(c.hints).toBeDefined();
 	});
+	it('XML files beside JSON ones are written into the document as JSON', () => {
+		const c = combineFiles([
+			prod,
+			{
+				name: 'config.test.xml',
+				text: '<config pool="5"><host>db</host></config>'
+			}
+		]);
+		expect(c.skipped).toEqual([]);
+		const doc = parseJson(c.text) as Record<string, Record<string, unknown>>;
+		expect(doc.test).toEqual({ config: { '@pool': 5, host: 'db' } });
+	});
 	it('one CSV file goes in as it is, checked by its shape; a file that isn’t rows is skipped', () => {
 		const csv = { name: 'orders.csv', text: 'id,total\n1,5\n2,7\n' };
 		expect(combineFiles([csv])).toEqual({

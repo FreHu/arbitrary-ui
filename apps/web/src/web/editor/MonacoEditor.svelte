@@ -73,7 +73,7 @@
 		dark?: boolean;
 		/** The page's theme and fonts, by any value that changes with them: the editor takes its colours and font again. */
 		look?: string;
-		language?: 'json' | 'yaml' | 'css' | 'plaintext';
+		language?: 'json' | 'yaml' | 'xml' | 'css' | 'plaintext';
 		/** Model URI; lets JSON schemas registered for it apply. */
 		uri?: string;
 		/** Editors with the same key edit one model: one text, one undo history. */

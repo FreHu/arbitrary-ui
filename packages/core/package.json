@@ -19,6 +19,7 @@
 		"micromark-extension-gfm-table": "2.1.2",
 		"micromark-util-decode-numeric-character-reference": "2.0.2",
 		"papaparse": "^5.7.0",
+		"saxes": "6.0.0",
 		"yaml": "^2.9.1"
 	},
 	"devDependencies": {

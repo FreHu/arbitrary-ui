@@ -6,6 +6,7 @@ import { t } from '../i18n/language.svelte';
 import { isLogName } from '../infer/logs';
 import { editHints } from '../infer/hints-edit';
 import { parseResponse } from '../infer/wire';
+import { isXmlName, parseXml } from '../infer/xml';
 import { isMarkdownName } from '../infer/markdown';
 import { fileTypeOf } from '../plugins';
 import {
@@ -119,6 +120,8 @@ function parseFile(f: InputFile): { value: unknown; converted?: boolean } {
 	if (isYamlName(f.name)) return { value: parseYaml(f.text), converted: true };
 	if (isDelimitedName(f.name))
 		return { value: parseDelimited(f.text).rows, converted: true };
+	if (isXmlName(f.name))
+		return { value: parseXml(f.text).value, converted: true };
 	if (isLogName(f.name))
 		return { value: parseResponse(f.text).value, converted: true };
 	return { value: parseJson(f.text) };

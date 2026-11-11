@@ -39,7 +39,7 @@ A web build (`npm run build`) writes `apps/web/build/`, the extension build `app
 ## Layout
 
 ```
-text → infer/wire.ts parseResponse   (JSON, JSONC, guarded/chunked/NDJSON bodies, else YAML; markdown by file name, infer/markdown.ts)
+text → infer/wire.ts parseResponse   (JSON, JSONC, guarded/chunked/NDJSON bodies, XML (infer/xml.ts), else YAML; markdown by file name, infer/markdown.ts)
      → infer/shape.ts detectShape    (table, pivot, keyed table, grid, numbers, graph, …)
      + infer/hints.ts parseHints     (Hints tab; HINTS_SCHEMA also drives Monaco validation)
      → render/Preview.svelte         → TableView / ObjectView / ListView / charts / GraphView

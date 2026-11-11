@@ -7,6 +7,7 @@ import { parseYaml, yamlComments } from './yaml';
 import type { Hints } from './hints';
 import { isMarkdownName, parseMarkdown } from './markdown';
 import { fileTypeOf } from '../plugins';
+import { hasXmlDeclaration, isXmlName, looksXml, parseXml } from './xml';
 
 /** Guards some APIs put before JSON so a <script> tag can't run it: Google's `)]}'`, `for(;;);`, `while(1);`. */
 const GUARD =
@@ -28,6 +29,8 @@ export interface Parsed {
 	log?: LogFormat;
 	/** Read as markdown, by its file's name: `value` is a MarkdownDoc. */
 	markdown?: boolean;
+	/** Read as XML (see parseXml); `comments` are its comments. */
+	xml?: boolean;
 }
 
 /**
@@ -40,6 +43,7 @@ export const isPlainJson = (r: Parsed) =>
 	&& !r.csv
 	&& !r.log
 	&& !r.markdown
+	&& !r.xml
 	&& typeof r.value === 'object'
 	&& r.value !== null;
 
@@ -51,14 +55,18 @@ const JSON_START = /^\s*[[{]/;
  * `{"a": }` would pass as `a: null`. Logs and CSV go before YAML, which takes a syslog line or a
  * row like `1,Ann: CEO` for a mapping.
  *
- * Markdown only by its file's name (`.md`): text is never guessed to be markdown.
+ * Markdown only by its file's name (`.md`): text is never guessed to be markdown. XML by its
+ * file's name (isXmlName) or its declaration (`<?xml`), and otherwise text that opens with a tag
+ * when it is well-formed: an HTML page, or a syslog line's `<34>`, isn't.
  */
 export function parseResponse(text: string, name?: string): Parsed {
 	if (name && isMarkdownName(name))
 		return { value: parseMarkdown(text), markdown: true };
+	if (name && isXmlName(name)) return readXml(text);
 	// A plugin's text file: its text, for the plugin's own value kinds to recognise.
 	const type = name ? fileTypeOf(name) : undefined;
 	if (type && !type.document) return { value: text };
+	if (hasXmlDeclaration(text)) return readXml(text);
 	try {
 		return parseFramed(text);
 	} catch (e) {
@@ -67,6 +75,13 @@ export function parseResponse(text: string, name?: string): Parsed {
 		const log = parseLog(text);
 		if (log) return { value: log.rows, log: log.format };
 		if (JSON_START.test(text)) throw e;
+		let xmlError: unknown;
+		if (looksXml(text))
+			try {
+				return readXml(text);
+			} catch (x) {
+				xmlError = x;
+			}
 		if (looksDelimited(text)) {
 			const { rows, delimiter } = parseDelimited(text);
 			return { value: rows, csv: delimiter };
@@ -78,8 +93,15 @@ export function parseResponse(text: string, name?: string): Parsed {
 				? { value, yaml: true, comments }
 				: { value, yaml: true };
 		}
-		throw e;
+		throw xmlError ?? e;
 	}
+}
+
+function readXml(text: string): Parsed {
+	const { value, comments } = parseXml(text);
+	return Object.keys(comments).length
+		? { value, xml: true, comments }
+		: { value, xml: true };
 }
 
 /**

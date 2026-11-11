@@ -8,10 +8,12 @@ import {
 } from '@arbitrary-ui/core/infer/locate';
 import { isLogName } from '@arbitrary-ui/core/infer/logs';
 import { isYamlName } from '@arbitrary-ui/core/infer/yaml';
+import { isXmlName } from '@arbitrary-ui/core/infer/xml';
 import type { Combined, InputFile } from '@arbitrary-ui/core/input/combine';
 
 function formatOfName(name: string): TextFormat {
 	if (isYamlName(name)) return 'yaml';
+	if (isXmlName(name)) return 'xml';
 	if (isDelimitedName(name)) return 'csv';
 	return isLogName(name) ? 'log' : 'json';
 }

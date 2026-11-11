@@ -6,6 +6,7 @@ How to change what the preview shows and how it looks. Everything here lives in 
 - [Currency conversion](#currency-conversion)
 - [JSON Schema](#json-schema)
 - [Comments in YAML](#comments-in-yaml)
+- [XML](#xml)
 - [Labels in other languages](#labels-in-other-languages)
 - [The UI's language](#the-uis-language)
 - [Custom CSS](#custom-css)
@@ -202,6 +203,42 @@ A YAML file's comments explain its keys the way a schema's `description` does, o
 - A comment on a key inside list items explains that field in every item, so it shows on the table's column heading.
 - A comment set apart by a blank line (a file's header) belongs to no key.
 - In a comparison, comments that agree show once; ones that differ each show, named by their file.
+
+## XML
+
+An XML file is read into the same document JSON is, so hints name its paths the same way. The mapping follows Goessner's convention ("Converting Between XML and JSON", XML.com, 2006), the one most XML-to-JSON libraries use:
+
+| XML                                    | Document                                           |
+| -------------------------------------- | -------------------------------------------------- |
+| `<rss>…</rss>`                         | `{ "rss": … }`: the root element is the key        |
+| `<ttl>60</ttl>`                        | `"ttl": 60`                                        |
+| `<skipped/>`                           | `"skipped": null`                                  |
+| `<guid isPermaLink="false">a1</guid>`  | `"guid": { "@isPermaLink": false, "#text": "a1" }` |
+| `<item>…</item><item>…</item>`         | `"item": [ … ]`                                    |
+| `<atom:link href="…"/>`                | `"atom:link": { "@href": "…" }`                    |
+| `<![CDATA[<b>bold</b>]]>`, `&lt;b&gt;` | text: `<b>bold</b>`                                |
+
+- **Lists and objects are decided for the whole file.** An element that repeats among its siblings anywhere is a list at every place with that path, so a test suite with one test case still has a list of them. An element with attributes or child elements anywhere is an object everywhere: its text then goes under `#text`, and an empty one is `{}`. Rows of a table come out with the same columns. A file in which an element never repeats (a feed with one item) still reads it as one object: nothing in the file says it could be more.
+- **Text becomes numbers and yes/no a path at a time**, the way a CSV column does: `time="0.4"` is a number when every test case's `time` is one. `0123`, numbers past 15 digits and anything named `version` stay text.
+- **Namespace prefixes stay as written** (`atom:link`, `dc:creator`), and so do `xmlns` declarations, as attributes.
+- **Mixed content** (`<p>Hello <b>you</b></p>`) keeps the text runs joined under `#text` and the elements beside it; their order between each other is lost.
+- **Comments** explain the element right below them, as YAML's explain a key. Inside list items they explain that field in every item.
+- **Entities** other than XML's own five and character references (`&nbsp;` from a DTD) stay as written: no DTD is read, so nothing is expanded and no outside file is fetched.
+
+Paths in hints, for a JUnit report and an RSS feed:
+
+```json
+{
+	"$.testsuites.testsuite[].testcase": {
+		"columns": ["@name", "@time", "failure"]
+	},
+	"$.testsuites.testsuite[].testcase[].@time": { "label": "Seconds" },
+	"$.rss.channel.atom:link": { "hidden": true },
+	"$.rss.channel.item[].guid[\"#text\"]": { "format": "url" }
+}
+```
+
+`#text` is quoted in brackets, as JSONPath needs; `@name` and prefixed names (`atom:link`) go as they are.
 
 ## Labels in other languages
 

@@ -31,6 +31,22 @@ describe('a copy of a data file with the added fields', () => {
 		);
 	});
 
+	it("XML is written as JSON, and says its format doesn't come along", () => {
+		const copy = copyWithAddedFields(
+			'<orders><order id="1"><n>Ann</n></order></orders>',
+			'orders.xml',
+			{ '$.orders.order': { add: cols('n.length') } }
+		)!;
+		expect(copy).toMatchObject({
+			format: 'json',
+			name: 'orders.with-fields.json',
+			lost: ['format']
+		});
+		expect(JSON.parse(copy.text)).toMatchObject({
+			orders: { order: { '@id': 1, n: 'Ann' } }
+		});
+	});
+
 	it("JSONC is written as JSON, and says its comments don't come along", () => {
 		const text =
 			'// orders\n[{ "id": 1, "customer": { "name": "Ann" }, }, { "id": 2, "customer": { "name": "Ben" } },]';

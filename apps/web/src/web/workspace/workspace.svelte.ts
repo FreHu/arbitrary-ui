@@ -132,6 +132,7 @@ function pickerAccept(): Record<string, string[]> {
 	const accept: Record<string, string[]> = {
 		'application/json': ['.json', '.jsonc'],
 		'application/yaml': ['.yaml', '.yml'],
+		'application/xml': ['.xml', '.rss', '.atom'],
 		'text/csv': ['.csv'],
 		'text/tab-separated-values': ['.tsv'],
 		'text/plain': ['.log'],

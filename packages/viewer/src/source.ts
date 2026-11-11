@@ -10,6 +10,7 @@ import type { Parsed } from '@arbitrary-ui/core/infer/wire';
 export function formatOf(r: Parsed): TextFormat {
 	if (r.markdown) return 'markdown';
 	if (r.yaml) return 'yaml';
+	if (r.xml) return 'xml';
 	if (r.csv) return 'csv';
 	return r.log ? 'log' : 'json';
 }
