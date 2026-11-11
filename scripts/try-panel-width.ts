@@ -29,7 +29,7 @@ const panelWidth = Number(process.argv[3] ?? 900);
 const SITE = 'https://site.test';
 const body = readFileSync(file, 'utf8');
 
-const { ctx, worker } = await launchExtension();
+const { ctx, worker } = await launchExtension({ sites: [SITE] });
 try {
 	await ctx.route(`${SITE}/**`, (route) =>
 		new URL(route.request().url()).pathname === '/data'

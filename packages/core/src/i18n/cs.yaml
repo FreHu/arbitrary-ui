@@ -513,16 +513,33 @@ extension:
   # Short label on a captured response whose rows are arrays without field names, like serialized
   # protobuf.
   positional: 'poziční'
-  # Tooltip of the Property names checkbox. Property names are the keys of JSON objects.
-  propertyNamesTitle: 'Záhlaví jako názvy vlastností v JSON místo čitelných popisků'
+  # Screen-reader name of the panels' list of ways to show a response: Preview, Outline,
+  # Structure.
+  showAs: 'Zobrazit jako'
   # Short label on a captured response that is a table; {count} is the row count.
   rows: |-
     {count, plural,
       one {# řádek}
       few {# řádky}
       other {# řádků}}
-  # Empty state in the side panel when the page was loaded before the extension could watch it.
-  unreachable: 'Načtěte stránku znovu a začne se zachytávat její JSON.'
+  # Side panel note on a tab the extension may not read yet. The button is the
+  # extension's own, in the browser's toolbar; the product name stays as is.
+  noAccess: 'Klikněte na tlačítko Arbitrary UI na liště prohlížeče a uvidíte JSON, který tato karta načítá.'
+  # Side panel note: the tab is read only because the person clicked the toolbar button on it.
+  thisTab: 'Zobrazuje se, co tato karta načítá od této chvíle.'
+  # Tooltip of the Reload to capture button beside that note: it has the browser ask for the
+  # site first. {site} is the site's address, e.g. shop.example.com.
+  captureFromStartTitle: 'Číst, co {site} načítá, od začátku každé stránky, a tuto načíst znovu. Prohlížeč se zeptá jednou.'
+  # Side panel note on a page that was open before the extension could read it.
+  loadedBefore: 'Tato stránka už byla otevřená: co načetla předtím, v seznamu není.'
+  # Status in the side panel: the person had this site read from the start of each page.
+  alwaysOnFor: 'Zapnuto pro {site}'
+  # Button beside that status: undoes it for the site.
+  turnOff: 'Vypnout'
+  turnOffTitle: 'Přestat číst {site}, dokud nekliknete na tlačítko'
+  # Checkbox in the side panel: the extension reads every web site from the start of each page.
+  everySite: 'Zapnuto pro všechny weby'
+  everySiteTitle: 'Zobrazovat, co načítá kterýkoli web, bez ptaní u každého zvlášť. Prohlížeč se zeptá jednou.'
 
 # Names of file types in the browser's file-open dialog.
 files:

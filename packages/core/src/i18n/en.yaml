@@ -504,15 +504,32 @@ extension:
   # Short label on a captured response whose rows are arrays without field names, like serialized
   # protobuf.
   positional: 'positional'
-  # Tooltip of the Property names checkbox. Property names are the keys of JSON objects.
-  propertyNamesTitle: 'Headings as the property names in the JSON, instead of readable labels'
+  # Screen-reader name of the panels' list of ways to show a response: Preview, Outline,
+  # Structure.
+  showAs: 'Show as'
   # Short label on a captured response that is a table; {count} is the row count.
   rows: |-
     {count, plural,
       one {# row}
       other {# rows}}
-  # Empty state in the side panel when the page was loaded before the extension could watch it.
-  unreachable: 'Reload the page to start capturing its JSON.'
+  # Side panel note on a tab the extension may not read yet. The button is the
+  # extension's own, in the browser's toolbar; the product name stays as is.
+  noAccess: 'Click the Arbitrary UI button in the toolbar to see the JSON this tab loads.'
+  # Side panel note: the tab is read only because the person clicked the toolbar button on it.
+  thisTab: 'Showing what this tab loads from now on.'
+  # Tooltip of the Reload to capture button beside that note: it has the browser ask for the
+  # site first. {site} is the site's address, e.g. shop.example.com.
+  captureFromStartTitle: 'Read what {site} loads from the start of each page, and reload this one. The browser asks once.'
+  # Side panel note on a page that was open before the extension could read it.
+  loadedBefore: "This page was already open: what it loaded before isn't listed."
+  # Status in the side panel: the person had this site read from the start of each page.
+  alwaysOnFor: 'On for {site}'
+  # Button beside that status: undoes it for the site.
+  turnOff: 'Turn off'
+  turnOffTitle: 'Stop reading {site} until you click the button'
+  # Checkbox in the side panel: the extension reads every web site from the start of each page.
+  everySite: 'On for every site'
+  everySiteTitle: 'Show what any site loads, without asking for each. The browser asks once.'
 
 # Names of file types in the browser's file-open dialog.
 files:

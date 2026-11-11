@@ -3,6 +3,7 @@
 	import IconExternalLink from '~icons/lucide/external-link';
 	import {
 		load as loadSetting,
+		oneOf,
 		save as saveSetting
 	} from '@arbitrary-ui/core/input/storage';
 	import {
@@ -11,8 +12,12 @@
 		type AppTarget
 	} from '@arbitrary-ui/core/input/handoff';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import DisplaySettingsMenu from '@arbitrary-ui/viewer/render/DisplaySettingsMenu.svelte';
+	import Outline from '@arbitrary-ui/viewer/render/Outline.svelte';
 	import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
+	import StructureView from '@arbitrary-ui/viewer/render/StructureView.svelte';
 	import { copyText } from '@arbitrary-ui/viewer/render/clipboard';
+	import type { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
 	import {
 		pick,
 		size,
@@ -30,11 +35,14 @@
 	let {
 		captures,
 		page,
+		settings,
 		empty
 	}: {
 		captures: Capture[];
 		/** The inspected page's URL: requests to its own origin are listed without the host. */
 		page?: string;
+		/** The reader's display settings, which the panel holds: their menu is among the buttons here. */
+		settings: DisplaySettings;
 		/** Shown while nothing is captured. */
 		empty: Snippet;
 	} = $props();
@@ -67,13 +75,22 @@
 
 	const current = $derived(captures.find((c) => c.id === chosen));
 	const summary = $derived(current && summaries.get(current.id));
-	const KEYS = 'arbitrary-ui:keys';
-	let names = $state(loadSetting(KEYS) === 'names');
-	$effect(() => saveSetting(KEYS, names ? 'names' : 'labels'));
+	// Numbers and dates as the browser writes them until the reader picks.
 	const format = $derived({
-		locale: navigator.language,
-		keys: names ? ('names' as const) : ('labels' as const)
+		...settings.format,
+		locale: settings.format.locale ?? navigator.language
 	});
+
+	/** How the picked response is shown, as a pane of the web app shows a document. */
+	const VIEWS = ['preview', 'outline', 'structure'] as const;
+	const VIEW_LABEL = {
+		preview: 'app.preview',
+		outline: 'app.paneOutline',
+		structure: 'app.paneStructure'
+	} as const;
+	const VIEW = 'arbitrary-ui:panel-view';
+	let view = $state(oneOf(loadSetting(VIEW), VIEWS, 'preview'));
+	$effect(() => saveSetting(VIEW, view));
 
 	/**
 	 * Loaded unpacked: the developer's own copy, which may open "Open in app" in a dev server on
@@ -173,22 +190,28 @@
 	</ul>
 	{#if current}
 		<!-- The response as captured, for when the rendering isn't what's needed. -->
-		<div class="flex items-center gap-2 text-xs">
+		<!-- Wraps: a side panel is narrower than its buttons. -->
+		<div class="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs">
 			<span
-				class="min-w-0 flex-1 truncate text-muted"
+				class="min-w-0 flex-1 basis-40 truncate text-muted"
 				title={current.url}
 			>
 				{current.method}
 				{current.url}
 			</span>
-			<button
-				class="{btn} {names ? 'bg-tint' : ''}"
-				aria-pressed={names}
-				onclick={() => (names = !names)}
-				title={t('extension.propertyNamesTitle')}
+			<select
+				bind:value={view}
+				class={btn}
+				aria-label={t('extension.showAs')}
 			>
-				{t('common.propertyNames')}
-			</button>
+				{#each VIEWS as v (v)}
+					<option value={v}>{t(VIEW_LABEL[v])}</option>
+				{/each}
+			</select>
+			<DisplaySettingsMenu
+				{settings}
+				class={btn}
+			/>
 			<button
 				class="{btn} inline-flex items-center gap-1"
 				onclick={() => sendToApp(appTarget, current.text, current.url)}
@@ -239,10 +262,22 @@
 			</p>
 		{/if}
 		{#key current?.id}
-			<Preview
-				value={summary.value}
-				{format}
-			/>
+			{#if view === 'outline'}
+				<Outline value={summary.value} />
+			{:else if view === 'structure'}
+				<!-- Boxes laid out on a surface that pans: it fills a height, so it is given one. -->
+				<div
+					class="h-[75vh] min-h-64 overflow-hidden rounded-md border border-line"
+				>
+					<StructureView value={summary.value} />
+				</div>
+			{:else}
+				<Preview
+					value={summary.value}
+					{format}
+					webMedia={settings.webMedia}
+				/>
+			{/if}
 		{/key}
 	{/if}
 {:else}

@@ -1,3 +1,5 @@
+import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
 	chromium,
@@ -24,20 +26,49 @@ interface LaunchOptions {
 	headless?: boolean;
 	/** `false`: the same browser without it, for a probe's control run. */
 	extension?: boolean;
+	/**
+	 * Sites the extension reads from a page's first response, as a person grants them with
+	 * "Always on": `https://shop.test`. Playwright can't answer the browser's own question, so a
+	 * copy of the build is loaded with them written into its manifest.
+	 */
+	sites?: string[];
+}
+
+/** The build as it is, or a copy whose manifest has `sites` granted from the start. */
+function extensionDir(sites: string[] = []): string {
+	if (!sites.length) return EXT_DIR;
+	const dir = mkdtempSync(join(tmpdir(), 'arbitrary-ui-extension-'));
+	cpSync(EXT_DIR, dir, { recursive: true });
+	const file = join(dir, 'manifest.json');
+	const manifest = JSON.parse(readFileSync(file, 'utf8'));
+	manifest.host_permissions = sites.map((s) => `${s}/*`);
+	writeFileSync(file, JSON.stringify(manifest, null, '\t'));
+	return dir;
 }
 
 /** How every probe launches its browser: with build/extension loaded unless told not to. */
-export const launchOptions = (o: LaunchOptions = {}) => ({
-	channel: o.channel ?? 'chromium',
-	headless: o.headless,
-	args:
-		o.extension === false
-			? []
-			: [
-					`--disable-extensions-except=${EXT_DIR}`,
-					`--load-extension=${EXT_DIR}`
-				]
-});
+export function launchOptions(o: LaunchOptions = {}) {
+	const dir = o.extension === false ? undefined : extensionDir(o.sites);
+	return {
+		channel: o.channel ?? 'chromium',
+		headless: o.headless,
+		args: dir
+			? [`--disable-extensions-except=${dir}`, `--load-extension=${dir}`]
+			: []
+	};
+}
+
+/** Waits until the worker has registered the page scripts for the sites granted. */
+export async function pageScriptsRegistered(worker: Worker) {
+	for (let i = 0; i < 50; i++) {
+		const n = await worker.evaluate(
+			async () => (await chrome.scripting.getRegisteredContentScripts()).length
+		);
+		if (n) return;
+		await new Promise((r) => setTimeout(r, 100));
+	}
+	throw new Error('The extension registered no page scripts');
+}
 
 /** A browser with build/extension loaded, its service worker and the extension's id. */
 export async function launchExtension(
@@ -45,12 +76,43 @@ export async function launchExtension(
 ) {
 	const ctx = await chromium.launchPersistentContext('', launchOptions(o));
 	const worker = await serviceWorker(ctx);
+	if (o.sites?.length) await pageScriptsRegistered(worker);
 	return { ctx, worker, extId: new URL(worker.url()).host };
 }
 
 /**
+ * A browser with the DevTools-only build loaded (`npm run build:extension:devtools`). It has no
+ * worker to ask for its id, so the browser's own list of extensions is read.
+ */
+export async function launchDevtoolsOnly() {
+	const dir = `${EXT_DIR}-devtools`;
+	const ctx = await chromium.launchPersistentContext('', {
+		channel: 'chromium',
+		args: [`--disable-extensions-except=${dir}`, `--load-extension=${dir}`]
+	});
+	const list = await ctx.newPage();
+	await list.goto('chrome://extensions');
+	const extId = await list.evaluate(async () => {
+		type Listed = { id: string; name: string };
+		const privateApi = (
+			globalThis as unknown as {
+				chrome: {
+					developerPrivate: { getExtensionsInfo(): Promise<Listed[]> };
+				};
+			}
+		).chrome.developerPrivate;
+		const all = await privateApi.getExtensionsInfo();
+		return all.find((e) => e.name.startsWith('Arbitrary UI'))?.id;
+	});
+	await list.close();
+	if (!extId) throw new Error('The DevTools-only build did not load');
+	return { ctx, extId };
+}
+
+/**
  * The side panel, opened as a page that watches the active tab (`sidepanel.html?tab=<id>`):
- * Playwright can't open the browser's own side panel.
+ * Playwright can't open the browser's own side panel, nor click the toolbar button that lends
+ * the extension a tab, so the tab's site has to be granted (`sites`).
  */
 export async function openSidePanel(
 	ctx: BrowserContext,

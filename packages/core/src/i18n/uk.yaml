@@ -515,8 +515,9 @@ extension:
   # Short label on a captured response whose rows are arrays without field names, like serialized
   # protobuf.
   positional: 'позиційний'
-  # Tooltip of the Property names checkbox. Property names are the keys of JSON objects.
-  propertyNamesTitle: 'Заголовки як назви властивостей у JSON замість зрозумілих підписів'
+  # Screen-reader name of the panels' list of ways to show a response: Preview, Outline,
+  # Structure.
+  showAs: 'Показати як'
   # Short label on a captured response that is a table; {count} is the row count.
   rows: |-
     {count, plural,
@@ -524,8 +525,24 @@ extension:
       few {# рядки}
       many {# рядків}
       other {# рядка}}
-  # Empty state in the side panel when the page was loaded before the extension could watch it.
-  unreachable: 'Перезавантажте сторінку, щоб почати перехоплювати її JSON.'
+  # Side panel note on a tab the extension may not read yet. The button is the
+  # extension's own, in the browser's toolbar; the product name stays as is.
+  noAccess: 'Натисніть кнопку Arbitrary UI на панелі браузера, щоб побачити JSON, який завантажує ця вкладка.'
+  # Side panel note: the tab is read only because the person clicked the toolbar button on it.
+  thisTab: 'Показано те, що ця вкладка завантажує відтепер.'
+  # Tooltip of the Reload to capture button beside that note: it has the browser ask for the
+  # site first. {site} is the site's address, e.g. shop.example.com.
+  captureFromStartTitle: 'Читати, що завантажує {site}, від початку кожної сторінки, і перезавантажити цю. Браузер запитає один раз.'
+  # Side panel note on a page that was open before the extension could read it.
+  loadedBefore: 'Ця сторінка вже була відкрита: того, що вона завантажила раніше, у списку немає.'
+  # Status in the side panel: the person had this site read from the start of each page.
+  alwaysOnFor: 'Увімкнено для {site}'
+  # Button beside that status: undoes it for the site.
+  turnOff: 'Вимкнути'
+  turnOffTitle: 'Більше не читати {site}, доки не натиснете кнопку'
+  # Checkbox in the side panel: the extension reads every web site from the start of each page.
+  everySite: 'Увімкнено для всіх сайтів'
+  everySiteTitle: 'Показувати, що завантажує будь-який сайт, не питаючи про кожен окремо. Браузер запитає один раз.'
 
 # Names of file types in the browser's file-open dialog.
 files:

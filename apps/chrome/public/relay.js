@@ -1,9 +1,20 @@
+// Runs beside hook.js, on the same pages: a site the person granted, or a tab they clicked the
+// toolbar button on.
 // Keeps this tab's captures from hook.js and streams them to a side panel watching the tab. hook.js
 // reads response bodies only while one watches: other pages pay for a URL and a status, not a copy.
 // capture.ts holds the types and the same rules (withCapture and trimCaptures, withMissed);
 // capture.spec.ts runs both, and `npm run check` holds this file to the types.
-/** @import { Capture, Missed, PageMessage, RelayMessage } from '../src/capture' */
+/** @import { Capture, Missed, PageDocument, PageMessage, RelayMessage } from '../src/capture' */
 (() => {
+	// Put in a second time, it would answer every panel twice.
+	const marks = /** @type {{ arbitraryUiRelay?: boolean }} */ (
+		/** @type {unknown} */ (window)
+	);
+	if (marks.arbitraryUiRelay) return;
+	marks.arbitraryUiRelay = true;
+	/** The page was under way when this started: what it loaded before isn't known, even as missed. */
+	const late = (window.document?.readyState ?? 'loading') !== 'loading';
+
 	const KEEP = 40;
 	const MAX_STORED = 32 * 1024 * 1024;
 	const WATCH_PORT = 'arbitrary-ui-watch';
@@ -24,6 +35,37 @@
 		const msg = { arbitraryUi: 'watch', on };
 		window.postMessage(msg, location.origin);
 	};
+	const MAX_BYTES = 20 * 1024 * 1024;
+	/** capture.ts's TEXT_DOCUMENT: what the browser shows as text and may be data. */
+	const TEXT_DOCUMENT =
+		/^text\/(?!html|css|javascript|ecmascript|xml)|\bjson\b|\+json|yaml|ndjson/i;
+
+	/**
+	 * The page itself, when the tab shows a file as text and not an HTML page (`orders.json` opened
+	 * by its address): read from the tab as it is, so nothing is fetched and a late start misses
+	 * nothing. Read afresh for each panel, not kept. The panel decides whether it is data.
+	 * @returns {PageDocument | undefined}
+	 */
+	function pageDocument() {
+		const doc = window.document;
+		const contentType = doc?.contentType ?? '';
+		if (!TEXT_DOCUMENT.test(contentType)) return undefined;
+		// The browser puts such a file in one <pre>; beside it, for JSON, its own pretty-print box.
+		const text =
+			doc.querySelector('body > pre')?.textContent ?? doc.body?.innerText;
+		if (!text || text.length > MAX_BYTES) return undefined;
+		return { url: location.href, contentType, text, at: Date.now() };
+	}
+	/** @param {Iterable<chrome.runtime.Port>} to */
+	function tellDocument(to) {
+		const document = pageDocument();
+		if (document)
+			for (const p of to) p.postMessage({ type: 'document', document });
+	}
+	// Whole only once the page has loaded: panels watching by then are told here, later ones as
+	// they connect.
+	window.addEventListener('load', () => tellDocument(ports));
+
 	/** @param {RelayMessage} msg */
 	const send = (msg) => {
 		for (const p of ports) p.postMessage(msg);
@@ -98,12 +140,13 @@
 		tellHook(true);
 		/** @type {RelayMessage[]} */
 		const first = [
-			{ type: 'hello', page: location.href, missed },
+			{ type: 'hello', page: location.href, missed, late },
 			...captures.map(
 				(capture) => /** @type {const} */ ({ type: 'capture', capture })
 			)
 		];
 		for (const msg of first) port.postMessage(msg);
+		if (window.document?.readyState === 'complete') tellDocument([port]);
 		port.onDisconnect.addListener(() => {
 			ports.delete(port);
 			if (!ports.size) tellHook(false);

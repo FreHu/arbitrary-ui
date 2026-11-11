@@ -76,13 +76,18 @@ npm run build:extension
 
 Open `chrome://extensions`, turn on Developer mode, **Load unpacked** and pick `apps/chrome/build/extension`. Click the toolbar button on any site to open the panel.
 
+- What it may read (`apps/chrome/public/manifest.json`): no site at install. Three ways in, each the person's own doing:
+  - The click on the toolbar button lends the tab (`activeTab`) until it leaves the site: the panel puts the page scripts in then (`putIn` in `SidePanel.svelte`).
+  - A lent tab's scripts go in after its page has started, so a reload can't be read from its first response. **Reload to capture** on such a tab grants its site first (`captureFromStart`), **On for every site** all of them (`optional_host_permissions`, asked with `chrome.permissions.request`). `background.js` registers the page scripts for exactly the granted sites, to run from a page's start.
+  - Both prompts are the browser's own: read them by hand after a change to the manifest, in Chrome and in Edge.
+- `npm run build:extension:devtools` builds the DevTools tab alone into `apps/chrome/build/extension-devtools`: no side panel, no page scripts, a manifest that asks for nothing.
 - While working on it, load the folder once and run `npm run dev:extension`: it rebuilds on every change, and the loaded extension picks the rebuild up by itself.
   - A change to the panel reloads the panel.
-  - A change to `apps/chrome/public/` (content scripts, manifest) reloads the whole extension, which closes the panel; open tabs need a reload to get the new content scripts.
-- `npm run try:extension` builds it and checks it end to end in Chromium against a fake site.
+  - A change to `apps/chrome/public/` (page scripts, manifest) reloads the whole extension, which closes the panel; open tabs need a reload to get the new page scripts.
+- `npm run try:extension` builds it and checks it end to end in Chromium against fake sites: one granted, one not. Playwright can't click the toolbar button or answer the browser's question, so the granted site is written into a copy of the build's manifest (`scripts/lib/extension.ts`), and those two steps are checked by hand.
 - `node scripts/try-extension-reload.ts` checks the self-reload in Edge, after a `dev:extension` build.
-- `node scripts/check-extension-cost.ts` measures what the extension adds to a page fetching large JSON: without a panel (should match no extension), and with one watching.
-- `node scripts/try-devtools-panel.ts` checks the DevTools tab against a simulated network log; Playwright can't open DevTools itself.
+- `node scripts/check-extension-cost.ts` measures what the extension adds to a page fetching large JSON: on a site that isn't granted and on a granted one without a panel (both should match no extension), and with a panel watching.
+- `node scripts/try-devtools-panel.ts` checks the DevTools tab against a simulated network log; Playwright can't open DevTools itself. `--devtools-only` checks the DevTools-only build.
 
 ## VS Code extension
 

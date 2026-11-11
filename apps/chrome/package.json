@@ -5,6 +5,7 @@
 	"type": "module",
 	"scripts": {
 		"build": "vite build",
+		"build:devtools": "vite build --mode devtools",
 		"dev": "vite build --watch"
 	},
 	"dependencies": {

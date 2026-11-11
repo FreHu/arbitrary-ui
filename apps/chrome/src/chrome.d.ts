@@ -2,6 +2,18 @@
 declare namespace chrome {
 	interface Tab {
 		id?: number;
+		windowId?: number;
+	}
+	/** Sites as match patterns: `https://shop.test/*`. */
+	interface Sites {
+		origins?: string[];
+	}
+	interface PageScript {
+		id: string;
+		js: string[];
+		matches: string[];
+		runAt: 'document_start';
+		world: 'MAIN' | 'ISOLATED';
 	}
 	interface MessageSender {
 		tab?: Tab;
@@ -22,11 +34,14 @@ declare namespace chrome {
 	const runtime: {
 		/** Read in onDisconnect, or Chrome logs it as unchecked. */
 		lastError?: { message?: string };
-		/** To the extension's worker: only the messages background.js answers. */
+		/** To the extension's worker (what background.js answers) or from it to an open panel. */
 		sendMessage<T = unknown>(
-			msg: import('./capture').BackgroundMessage
+			msg:
+				import('./capture').BackgroundMessage | import('./capture').PanelMessage
 		): Promise<T>;
 		onConnect: Event<(port: runtime.Port) => void>;
+		onInstalled: Event<() => void>;
+		onStartup: Event<() => void>;
 		/** `true` from the listener keeps `reply` open for an answer sent later. */
 		onMessage: Event<
 			(
@@ -45,6 +60,35 @@ declare namespace chrome {
 	};
 	const sidePanel: {
 		setPanelBehavior(o: { openPanelOnActionClick: boolean }): Promise<void>;
+		/** Only within the person's gesture, such as the click on the toolbar button. */
+		open(o: { windowId: number }): Promise<void>;
+	};
+	/** The toolbar button. A click on it lends the extension the tab (`activeTab`). */
+	const action: {
+		onClicked: Event<(tab: Tab) => void>;
+	};
+	/** Needs the tab lent by a click, or its site granted; rejects otherwise. */
+	const scripting: {
+		executeScript(o: {
+			target: { tabId: number };
+			files: string[];
+			world?: 'MAIN' | 'ISOLATED';
+		}): Promise<unknown>;
+		getRegisteredContentScripts(): Promise<
+			{ id: string; matches?: string[] }[]
+		>;
+		registerContentScripts(scripts: PageScript[]): Promise<void>;
+		updateContentScripts(scripts: PageScript[]): Promise<void>;
+		unregisterContentScripts(): Promise<void>;
+	};
+	const permissions: {
+		getAll(): Promise<Sites>;
+		contains(p: Sites): Promise<boolean>;
+		/** Only within the person's gesture; the browser asks them. */
+		request(p: Sites): Promise<boolean>;
+		remove(p: Sites): Promise<boolean>;
+		onAdded: Event<(p: Sites) => void>;
+		onRemoved: Event<(p: Sites) => void>;
 	};
 	/** `getSelf` needs no permission. */
 	const management: {

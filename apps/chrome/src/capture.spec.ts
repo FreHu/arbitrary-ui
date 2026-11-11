@@ -3,10 +3,16 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
+	DOCUMENT_ID,
+	documentCapture,
+	EVERY_SITE,
 	isJson,
 	KEEP,
 	MAX_BYTES,
 	MAX_STORED,
+	sitePattern,
+	summarize,
+	TEXT_DOCUMENT,
 	WATCH_PORT,
 	withCapture,
 	withMissed,
@@ -59,13 +65,36 @@ async function hooked(type: string, body: string, watch?: boolean) {
 const captured = async (type: string, body: string) =>
 	(await hooked(type, body, true)).some((m) => m.arbitraryUi === 'capture');
 
-/** relay.js after these messages from hook.js, as a panel connecting then sees it. */
-function relayed(messages: unknown[]) {
+/** What the tab shows, for relay.js to read: a file as text (`contentType`, `text`) or a page. */
+interface Shown {
+	href: string;
+	contentType: string;
+	text: string;
+	/** Still loading when relay.js starts and the first panel connects. */
+	loading?: boolean;
+}
+
+/**
+ * relay.js after these messages from hook.js, as a panel connecting then sees it. `shown`: the
+ * tab's own document, loaded (if it was loading) before the second panel connects.
+ */
+function relayed(messages: unknown[], shown?: Shown) {
 	let onMessage: Listener = () => {};
+	let onLoad: () => void = () => {};
 	let onConnect: (port: unknown) => void = () => {};
+	const doc = shown && {
+		readyState: shown.loading ? 'loading' : 'complete',
+		contentType: shown.contentType,
+		querySelector: () => ({ textContent: shown.text }),
+		body: { innerText: shown.text }
+	};
 	const win = {
-		addEventListener: (_: string, f: Listener) => (onMessage = f),
-		postMessage: () => {}
+		addEventListener: (name: string, f: Listener) => {
+			if (name === 'message') onMessage = f;
+			else if (name === 'load') onLoad = f as unknown as () => void;
+		},
+		postMessage: () => {},
+		document: doc
 	};
 	const chrome = {
 		runtime: {
@@ -77,7 +106,7 @@ function relayed(messages: unknown[]) {
 		win,
 		chrome,
 		{
-			href: 'https://example.com/',
+			href: shown?.href ?? 'https://example.com/',
 			origin: 'https://example.com'
 		}
 	);
@@ -93,14 +122,22 @@ function relayed(messages: unknown[]) {
 	// A panel watching all along: what it holds from the stream.
 	const live = connect();
 	for (const data of messages) onMessage({ source: win, data });
+	if (doc?.readyState === 'loading') {
+		doc.readyState = 'complete';
+		onLoad();
+	}
 	// A panel opening now: what relay.js holds.
 	const got = connect();
 	const hello = got[0] as Extract<RelayMessage, { type: 'hello' }>;
 	const captures = (ms: RelayMessage[]) =>
 		ms.flatMap((m) => (m.type === 'capture' ? [m.capture] : []));
+	const documents = (ms: RelayMessage[]) =>
+		ms.flatMap((m) => (m.type === 'document' ? [m.document] : []));
 	return {
 		missed: hello.missed,
 		captures: captures(got),
+		/** The page's own document, as the panel watching all along and the one opening now got it. */
+		documents: { live: documents(live), now: documents(got) },
 		panel: captures(live).reduce<Capture[]>(withRelayed, []),
 		panelMissed: live
 			.flatMap((m) => (m.type === 'missed' ? [m.missed] : []))
@@ -109,20 +146,59 @@ function relayed(messages: unknown[]) {
 }
 
 /** background.js on stand-ins: its answer to `msg` from a page in tab `tab`, and the storage after. */
-async function background(
-	msg: BackgroundMessage,
-	tab: number,
-	stored: Record<string, unknown>
-) {
+interface PageScript {
+	id: string;
+	js: string[];
+	matches: string[];
+	runAt: string;
+	world: string;
+}
+
+/**
+ * background.js on stand-ins: the sites granted (`granted`, changed by the test), the page scripts
+ * it has registered, and its listeners to call.
+ */
+function worker(stored: Record<string, unknown> = {}, granted: string[] = []) {
 	let onMessage: (
 		m: unknown,
 		sender: unknown,
 		reply: (a: unknown) => void
 	) => unknown = () => {};
+	let onClicked: (tab: { id?: number; windowId?: number }) => void = () => {};
+	let onGrants: () => void = () => {};
+	const state = {
+		granted,
+		registered: [] as PageScript[],
+		opened: [] as number[],
+		sent: [] as unknown[]
+	};
 	const chrome = {
-		sidePanel: { setPanelBehavior: () => Promise.resolve() },
+		sidePanel: {
+			setPanelBehavior: () => Promise.resolve(),
+			open: async (o: { windowId: number }) =>
+				void state.opened.push(o.windowId)
+		},
+		action: {
+			onClicked: { addListener: (f: typeof onClicked) => (onClicked = f) }
+		},
+		permissions: {
+			getAll: async () => ({ origins: state.granted }),
+			onAdded: { addListener: (f: typeof onGrants) => (onGrants = f) },
+			onRemoved: { addListener: () => {} }
+		},
+		scripting: {
+			getRegisteredContentScripts: async () => state.registered,
+			registerContentScripts: async (s: PageScript[]) =>
+				void (state.registered = s),
+			updateContentScripts: async (s: PageScript[]) =>
+				void (state.registered = s),
+			unregisterContentScripts: async () => void (state.registered = [])
+		},
 		runtime: {
-			onMessage: { addListener: (f: typeof onMessage) => (onMessage = f) }
+			onMessage: { addListener: (f: typeof onMessage) => (onMessage = f) },
+			onInstalled: { addListener: () => {} },
+			onStartup: { addListener: () => {} },
+			sendMessage: async (m: unknown) => void state.sent.push(m)
 		},
 		storage: {
 			session: {
@@ -136,12 +212,29 @@ async function background(
 		chrome,
 		() => {}
 	);
-	const answer = new Promise((r) => onMessage(msg, { tab: { id: tab } }, r));
-	return Promise.race([
-		answer,
-		new Promise((r) => setTimeout(() => r('no answer'), 50))
-	]);
+	return {
+		state,
+		click: (tab: { id?: number; windowId?: number }) => onClicked(tab),
+		/** The grants changed: what it has registered once it has caught up. */
+		async grantsChanged() {
+			onGrants();
+			await new Promise((r) => setTimeout(r));
+			return state.registered;
+		},
+		message: (msg: BackgroundMessage, tab: number) =>
+			Promise.race([
+				new Promise((r) => onMessage(msg, { tab: { id: tab } }, r)),
+				new Promise((r) => setTimeout(() => r('no answer'), 50))
+			])
+	};
 }
+
+/** Its answer to `msg` from a page in tab `tab`, and the storage after. */
+const background = (
+	msg: BackgroundMessage,
+	tab: number,
+	stored: Record<string, unknown>
+) => worker(stored).message(msg, tab);
 
 describe('hook.js', () => {
 	it('takes the content types isJson does', async () => {
@@ -291,6 +384,95 @@ describe('relay.js', () => {
 	});
 });
 
+describe('the page itself, when the tab shows a file', () => {
+	const file = (href: string, contentType: string, loading?: boolean) =>
+		relayed([], { href, contentType, text: '{"name":"jsonhero"}', loading })
+			.documents;
+
+	it('is read from the tab for each panel, as the browser has it', () => {
+		const { live, now } = file(
+			'https://raw.example.com/repo/package.json',
+			'text/plain'
+		);
+		for (const got of [live, now])
+			expect(got).toMatchObject([
+				{
+					url: 'https://raw.example.com/repo/package.json',
+					contentType: 'text/plain',
+					text: '{"name":"jsonhero"}'
+				}
+			]);
+	});
+
+	it('waits for a page still loading: its text is whole only then', () => {
+		const { live, now } = file(
+			'https://example.com/orders.json',
+			'application/json',
+			true
+		);
+		expect(live).toHaveLength(1);
+		expect(now).toHaveLength(1);
+	});
+
+	it('is never read from an HTML page, its styles or its scripts', () => {
+		for (const type of [
+			'text/html',
+			'application/xhtml+xml',
+			'text/css',
+			'text/javascript',
+			'image/svg+xml'
+		])
+			expect(file('https://example.com/orders.json', type).now).toEqual([]);
+		expect(script('relay.js')).toContain(TEXT_DOCUMENT.source);
+	});
+
+	it('is listed when it is data: by its content type, or by its name', () => {
+		const listed = (url: string, contentType: string) =>
+			documentCapture({ url, contentType, text: 'a: 1', at: 0 })?.name;
+		// Says data by itself, whatever the address.
+		expect(
+			listed('https://example.com/api/orders?page=2', 'application/json')
+		).toBe('orders');
+		expect(listed('https://example.com/export', 'text/csv')).toBe('export');
+		expect(listed('https://example.com/feed', 'application/problem+json')).toBe(
+			'feed'
+		);
+		// Plain text, as a file host serves everything: the name tells.
+		for (const name of [
+			'package.json',
+			'config.yaml',
+			'orders.csv',
+			'app.log',
+			'rows.ndjson'
+		])
+			expect(listed(`https://raw.example.com/repo/${name}`, 'text/plain')).toBe(
+				name
+			);
+		expect(
+			listed('https://raw.example.com/repo/my%20orders.json', 'text/plain')
+		).toBe('my orders.json');
+		// The YAML reader takes almost any text: reading proves nothing.
+		expect(
+			listed('https://example.com/notes.txt', 'text/plain')
+		).toBeUndefined();
+		expect(listed('https://example.com/robots', 'text/plain')).toBeUndefined();
+	});
+
+	it("takes the list's place a response would, and is read by its name", () => {
+		const own = documentCapture({
+			url: 'https://example.com/README.md',
+			contentType: 'text/plain',
+			text: '# Orders\n\nText.',
+			at: 5
+		})!;
+		expect(own.id).toBe(DOCUMENT_ID);
+		const list = withRelayed([], own);
+		// Sent again when a panel reconnects: one entry, not two.
+		expect(withRelayed(list, own)).toHaveLength(1);
+		expect(summarize(own).error).toBeUndefined();
+	});
+});
+
 describe('background.js', () => {
 	it('answers whether a panel watches the tab by the key watchKey builds', async () => {
 		const stored: Record<string, unknown> = { [watchKey(7)]: true };
@@ -298,5 +480,67 @@ describe('background.js', () => {
 		expect(await background({ type: 'watched?' }, 8, stored)).toBe(false);
 		await background({ type: 'unwatch' }, 7, stored);
 		expect(stored).toEqual({});
+	});
+
+	it('registers the page scripts for the sites granted, and for no other', async () => {
+		const w = worker();
+		expect(await w.grantsChanged()).toEqual([]);
+
+		w.state.granted = ['https://shop.test/*'];
+		const scripts = await w.grantsChanged();
+		expect(scripts.map((s) => [s.id, s.world, s.runAt])).toEqual([
+			['hook', 'MAIN', 'document_start'],
+			['relay', 'ISOLATED', 'document_start']
+		]);
+		expect(scripts.map((s) => s.matches)).toEqual([
+			['https://shop.test/*'],
+			['https://shop.test/*']
+		]);
+
+		w.state.granted = ['https://shop.test/*', 'https://api.test/*'];
+		expect((await w.grantsChanged()).map((s) => s.matches)).toEqual([
+			['https://shop.test/*', 'https://api.test/*'],
+			['https://shop.test/*', 'https://api.test/*']
+		]);
+
+		w.state.granted = [];
+		expect(await w.grantsChanged()).toEqual([]);
+	});
+
+	it('opens the panel on a click on its button, and tells an open one', () => {
+		const w = worker();
+		w.click({ id: 7, windowId: 2 });
+		expect(w.state.opened).toEqual([2]);
+		expect(w.state.sent).toEqual([{ type: 'lent', tab: 7 }]);
+	});
+});
+
+describe('the manifest', () => {
+	const manifest = JSON.parse(script('manifest.json')) as {
+		permissions: string[];
+		host_permissions?: string[];
+		optional_host_permissions: string[];
+		content_scripts?: unknown[];
+	};
+
+	it('asks for no site at install: sites are granted one by one, or all, by the person', () => {
+		expect(manifest.host_permissions).toBeUndefined();
+		expect(manifest.content_scripts).toBeUndefined();
+		expect(manifest.optional_host_permissions).toEqual(EVERY_SITE);
+		expect(manifest.permissions).not.toContain('tabs');
+	});
+});
+
+describe('sitePattern', () => {
+	it("grants a page's whole site, and nothing off the web", () => {
+		expect(sitePattern('https://shop.test/admin?x=1')).toBe(
+			'https://shop.test/*'
+		);
+		expect(sitePattern('http://localhost:5317/')).toBe(
+			'http://localhost:5317/*'
+		);
+		expect(sitePattern('chrome://extensions/')).toBeUndefined();
+		expect(sitePattern('file:///C:/orders.json')).toBeUndefined();
+		expect(sitePattern(undefined)).toBeUndefined();
 	});
 });

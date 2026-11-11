@@ -1,6 +1,7 @@
 import { isPositional } from '@arbitrary-ui/core/infer/shape';
 import { formatBytes } from '@arbitrary-ui/core/infer/values';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
+import { isDataFile } from '@arbitrary-ui/core/input/sidecar';
 
 export interface Capture {
 	id: number;
@@ -11,6 +12,8 @@ export interface Capture {
 	at: number;
 	/** How many times the page loaded this exact response. */
 	count: number;
+	/** The file's name, for the page's own document: read as its kind where only a name tells (`.md`). */
+	name?: string;
 }
 
 /** How many captures a panel keeps. relay.js keeps as many; capture.spec.ts checks it. */
@@ -95,6 +98,63 @@ export function withRelayedMissed(list: Missed[], missed: Missed): Missed[] {
 }
 
 /**
+ * The page itself, when the tab shows a file as text instead of an HTML page: `orders.json`
+ * opened by its address. relay.js reads it from the tab as it is, for a panel that watches.
+ */
+export interface PageDocument {
+	url: string;
+	/** As the browser has it (`document.contentType`): `text/plain`, `application/json`. */
+	contentType: string;
+	text: string;
+	at: number;
+}
+
+/**
+ * Content types the browser shows as text and that may hold data: any `text/` but a page's own
+ * (HTML, styles, scripts), and JSON, YAML and NDJSON under `application/`. relay.js has the same;
+ * capture.spec.ts checks it.
+ */
+export const TEXT_DOCUMENT =
+	/^text\/(?!html|css|javascript|ecmascript|xml)|\bjson\b|\+json|yaml|ndjson/i;
+
+/** Content types that say data by themselves, whatever the address ends in. */
+const DATA_TYPE =
+	/\bjson\b|\+json|yaml|ndjson|^text\/(csv|tab-separated-values)/i;
+
+/** The id of the page's own document in a panel's list: relay.js numbers responses from 0. */
+export const DOCUMENT_ID = -1;
+
+/** `https://host/files/orders.json?v=2` → `orders.json`. */
+function fileName(url: string): string {
+	try {
+		const last = new URL(url).pathname.split('/').pop() ?? '';
+		return decodeURIComponent(last);
+	} catch {
+		return '';
+	}
+}
+
+/**
+ * The page's own document as an entry in the list, when it is data: its content type says so, or
+ * its name is a data file's. A plain-text page with no telling name isn't: the YAML reader takes
+ * almost any text, so that it reads proves nothing.
+ */
+export function documentCapture(d: PageDocument): Capture | undefined {
+	const name = fileName(d.url);
+	if (!DATA_TYPE.test(d.contentType) && !isDataFile(name)) return undefined;
+	return {
+		id: DOCUMENT_ID,
+		method: 'GET',
+		url: d.url,
+		status: 200,
+		text: d.text,
+		at: d.at,
+		count: 1,
+		name: name || undefined
+	};
+}
+
+/**
  * What hook.js (in the page's world) and relay.js (the extension's) say to each other with
  * window.postMessage. Both are plain scripts, checked against these by their JSDoc.
  */
@@ -111,15 +171,51 @@ export const WATCH_PORT = 'arbitrary-ui-watch';
  * stored so far and each new one, one per message (Chrome refuses a message over 64 MiB).
  */
 export type RelayMessage =
-	| { type: 'hello'; page: string; missed: Missed[] }
+	| {
+			type: 'hello';
+			page: string;
+			missed: Missed[];
+			/** The page scripts started after the page did: what it loaded before isn't listed. */
+			late: boolean;
+	  }
 	| { type: 'capture'; capture: Capture }
-	| { type: 'missed'; missed: Missed };
+	| { type: 'missed'; missed: Missed }
+	/** Once the page has loaded, to each panel: the page's own text, when it isn't an HTML page. */
+	| { type: 'document'; document: PageDocument };
 
 /**
  * What relay.js asks the extension's worker (background.js): whether a side panel watches its
  * tab, and to forget that it did. capture.spec.ts runs background.js on them.
  */
 export type BackgroundMessage = { type: 'watched?' } | { type: 'unwatch' };
+
+/**
+ * What background.js tells an open side panel: the person clicked the toolbar button on this tab,
+ * which lends the extension the tab until it leaves the site.
+ */
+export type PanelMessage = { type: 'lent'; tab?: number };
+
+/** Every web site, as the manifest's `optional_host_permissions` lists them. */
+export const EVERY_SITE = ['https://*/*', 'http://*/*'];
+
+/** The pattern that grants a page's whole site (`https://shop.test/*`); none for a page off the web. */
+export function sitePattern(page?: string): string | undefined {
+	try {
+		const u = new URL(page ?? '');
+		return /^https?:$/.test(u.protocol) ? `${u.origin}/*` : undefined;
+	} catch {
+		return undefined;
+	}
+}
+
+/** A page's site as a person names it: `shop.test`, the port kept when it has one. */
+export function siteName(page?: string): string {
+	try {
+		return new URL(page ?? '').host;
+	} catch {
+		return '';
+	}
+}
 
 /** The `chrome.storage.session` key saying a side panel watches tab `id`. background.js builds it too. */
 export const watchKey = (id: number) => `watch:${id}`;
@@ -137,7 +233,7 @@ export interface Summary {
 
 export function summarize(c: Capture): Summary {
 	try {
-		const { value, framing } = parseResponse(c.text);
+		const { value, framing } = parseResponse(c.text, c.name);
 		if (Array.isArray(value) && isPositional(value))
 			return { value, rows: 0, positional: true, framing };
 		return { value, rows: rowCount(value), framing };

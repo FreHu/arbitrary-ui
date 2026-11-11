@@ -15,6 +15,7 @@
 		"dev:export": "npm run dev:export -w @arbitrary-ui/web",
 		"preview": "npm run preview -w @arbitrary-ui/web",
 		"build:extension": "npm run build -w @arbitrary-ui/chrome",
+		"build:extension:devtools": "npm run build:devtools -w @arbitrary-ui/chrome",
 		"dev:extension": "npm run dev -w @arbitrary-ui/chrome",
 		"build:vscode": "npm run build -w arbitrary-ui-vscode",
 		"build:cli": "npm run build -w arbitrary-ui-cli",

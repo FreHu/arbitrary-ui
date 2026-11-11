@@ -6,13 +6,16 @@
  * Screenshot: .scratch/claude/devtools-panel.png
  *
  * Run `npm run build:extension` first, then `node scripts/try-devtools-panel.ts`.
+ * `--devtools-only` checks the DevTools-only build instead (`npm run build:extension:devtools`).
  */
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { launchExtension } from './lib/extension.ts';
+import { launchDevtoolsOnly, launchExtension } from './lib/extension.ts';
 
 const root = join(import.meta.dirname, '..');
-const { ctx, extId } = await launchExtension();
+const { ctx, extId } = process.argv.includes('--devtools-only')
+	? await launchDevtoolsOnly()
+	: await launchExtension();
 
 // Runs in the panel before its scripts: a network log, and hooks to drive it from here.
 await ctx.addInitScript(() => {

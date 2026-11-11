@@ -129,11 +129,18 @@ All of these live beside the data file (`orders.hints.json`, `orders.css`), so t
 
 A Chromium extension that shows the JSON a website loads, in the browser's side panel. Old admin pages that fetch their grids from an API become searchable, sortable tables.
 
+- It reads a page only where you let it, and installing it asks the browser for no site:
+  - A click on its toolbar button shows what that tab loads from then on. Nothing is asked, and nothing is kept once the tab leaves the site.
+  - **Reload to capture**, in the panel, reads the page from its first response, which a tab that is only lent can't be. The browser asks once for the site, and from then on its pages are read from the start; **Turn off** takes that back.
+  - **On for every site** does the same everywhere.
+  - Until one of these, no script of the extension's is in any page.
 - Every JSON response the page loads while the panel is open is captured, up to 20 MB each; an XHR the page asked for as bytes (`blob`, `arraybuffer`) isn't. The page still gets its responses unchanged.
-- With the panel closed, pages pay almost nothing: the extension notes what loaded but doesn't read it. Open the panel later and it lists those responses; **Reload to capture** reads them from the page's first response.
+- With the panel closed, the pages of a site that is always on pay almost nothing: the extension notes what loaded but doesn't read it. Open the panel later and it lists those responses; **Reload to capture** reads them from the page's first response.
 - The panel opens the newest response that holds a list, and follows new ones until you pick one.
-- An **Arbitrary UI** tab in DevTools does the same from DevTools' own network log. It also sees workers and frames, but only what loaded while DevTools was open.
-- Pages rendered on the server send HTML, not JSON, so there's nothing to capture. Tabs opened before installing need a reload.
+- A response shows the ways a pane of the app shows a document: as the preview, as an outline, or as its structure. The app's display settings are there too: colours, fonts, language, how numbers and dates are written, headings, images and sounds from the web.
+- An **Arbitrary UI** tab in DevTools does the same from DevTools' own network log. It also sees workers and frames, but only what loaded while DevTools was open. A build with this tab alone (`npm run build:extension:devtools`) can read no page at all and asks the browser for nothing.
+- A tab that shows a data file itself, opened by its address, is listed too: anything served as JSON, YAML or CSV, and a file served as plain text whose name says what it is (`package.json` on a code host's raw view, `config.yaml`, `app.log`). It is read from the tab as it is, so one click on the toolbar button shows it, with no reload.
+- Pages rendered on the server send HTML, not JSON, so there's nothing to capture.
 
 It isn't in the Chrome Web Store yet: build it and load it unpacked ([docs/development.md](docs/development.md#browser-extension)).
 

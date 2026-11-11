@@ -1,8 +1,9 @@
 /**
  * What the extension costs a page that no panel watches: a page fetches a ~2.5 MB JSON response
  * 100 times (a changing URL, so nothing merges) and parses each, CPU throttled 4x. Compares
- * Chromium without the extension, with it and no panel, and with a side panel watching the tab:
- * median time per request (fetch and json()), and the tab's JS heap after a forced GC.
+ * Chromium without the extension, with it on a site that isn't granted (no script of its in the
+ * page), on a granted site with no panel, and with a side panel watching the tab: median time per
+ * request (fetch and json()), and the tab's JS heap after a forced GC.
  *
  * Run `npm run build:extension` first, then `node scripts/check-extension-cost.ts`.
  */
@@ -11,6 +12,7 @@ import { heapMb } from './lib/app.ts';
 import {
 	launchOptions,
 	openSidePanel,
+	pageScriptsRegistered,
 	serviceWorker
 } from './lib/extension.ts';
 
@@ -25,12 +27,13 @@ const body = JSON.stringify({
 	}))
 });
 
-async function launch(extension: boolean) {
+async function launch(extension: boolean, granted: boolean) {
 	// The control run differs from the others in the extension alone.
 	const ctx = await chromium.launchPersistentContext(
 		'',
-		launchOptions({ extension })
+		launchOptions({ extension, sites: granted ? [SITE] : [] })
 	);
+	if (granted) await pageScriptsRegistered(await serviceWorker(ctx));
 	await ctx.route(`${SITE}/**`, (route) =>
 		new URL(route.request().url()).pathname === '/data'
 			? route.fulfill({ contentType: 'application/json', body })
@@ -64,10 +67,14 @@ async function measure(ctx: BrowserContext, site: Page) {
 const results: Record<string, unknown> = {};
 for (const mode of [
 	'no extension',
-	'extension, no panel',
+	'extension, site not granted',
+	'extension, site granted, no panel',
 	'extension, panel watching'
 ]) {
-	const ctx = await launch(mode !== 'no extension');
+	const ctx = await launch(
+		mode !== 'no extension',
+		mode !== 'no extension' && mode !== 'extension, site not granted'
+	);
 	const site = await ctx.newPage();
 	await site.goto(`${SITE}/`);
 	if (mode === 'extension, panel watching') {

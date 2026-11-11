@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { t, useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { decodeBytes } from '@arbitrary-ui/core/input/decode';
-	import { followColorScheme } from '@arbitrary-ui/viewer/colorScheme';
+	import { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
 	import { isJson, MAX_BYTES, withCapture, type Capture } from './capture';
 	import CaptureBrowser from './CaptureBrowser.svelte';
 
@@ -11,7 +11,13 @@
 	 * needs nothing in the page, and sees what the page's own code never touches (workers, frames,
 	 * requests sent before its scripts ran), but only since DevTools opened.
 	 */
-	useLanguage(navigator.language);
+	const settings = new DisplaySettings();
+	// DevTools has a theme of its own: "same as the system" means DevTools' here.
+	settings.apply({
+		surroundingsDark: chrome.devtools.panels.themeName === 'dark'
+	});
+	// Before rendering, so the panel doesn't draw once in the old language.
+	$effect.pre(() => useLanguage(settings.language));
 
 	let page = $state<string>();
 	let captures = $state.raw<Capture[]>([]);
@@ -69,13 +75,6 @@
 			network.onNavigated.removeListener(onNavigated);
 		};
 	});
-
-	// DevTools has a theme of its own; the panel matches it rather than the system's.
-	$effect(() =>
-		followColorScheme(
-			chrome.devtools.panels.themeName === 'dark' ? 'dark' : 'light'
-		)
-	);
 </script>
 
 <div class="flex min-h-screen flex-col gap-3 p-3 text-sm">
@@ -83,6 +82,7 @@
 		<CaptureBrowser
 			{captures}
 			{page}
+			{settings}
 		>
 			{#snippet empty()}
 				<p class="text-muted">{t('extension.devtoolsEmpty')}</p>

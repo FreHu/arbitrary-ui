@@ -1,8 +1,17 @@
-// Runs in the page's own JavaScript context before its scripts, so it sees every fetch and XHR.
+// Runs in the page's own JavaScript context and sees every fetch and XHR from then on: before the
+// page's scripts on a site the person granted, from the click on the toolbar button otherwise.
 // While a side panel watches the tab, hands JSON response bodies to relay.js; otherwise only what
 // was loaded, without reading the body again. The page still gets its responses untouched.
 // Its messages are PageMessage in src/capture.ts; `npm run check` holds this file to it.
 (() => {
+	// Put in a second time (a click on a site that is granted too), it would wrap its own wrappers.
+	const HERE = Symbol.for('arbitrary-ui.hook');
+	const marks = /** @type {Record<symbol, boolean>} */ (
+		/** @type {unknown} */ (window)
+	);
+	if (marks[HERE]) return;
+	marks[HERE] = true;
+
 	const MAX_BYTES = 20 * 1024 * 1024;
 	/** relay.js answers at once; without it (the extension reloaded) nothing would ever read them. */
 	const UNANSWERED_MS = 3000;

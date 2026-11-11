@@ -1,18 +1,24 @@
 /**
- * Loads build/extension into Chromium, opens a fake site that fetches JSON two ways (fetch and
- * XHR), and checks each layer: the page still gets its data, a panel opened afterwards lists
- * what it missed, "Reload to capture" captures every response from the first, the side panel
- * renders the list, and "Open in app" hands it to the dev server.
+ * Loads build/extension into Chromium and checks each layer. On a site that isn't granted: nothing
+ * of the extension's is in the page, and the panel says how to look at the tab. On a granted fake
+ * site that fetches JSON two ways (fetch and XHR): the page still gets its data, a panel opened
+ * afterwards lists what it missed, "Reload to capture" captures every response from the first, the
+ * side panel renders the list, and "Open in app" hands it to the dev server.
+ * Not checked here, as Playwright can do neither: the click on the toolbar button that lends a tab,
+ * and the browser's question when a site is granted.
  * Screenshots: .scratch/claude/extension-panel.png, and extension-panel-dark.png in dark mode.
  *
  * Run `npm run build:extension` first, then `node scripts/try-extension.ts`.
  */
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import type { Page } from 'playwright';
 import { launchExtension, openSidePanel } from './lib/extension.ts';
 
 const root = join(import.meta.dirname, '..');
+/** Granted, as "Always on" grants a site. */
 const SITE = 'https://shop.test';
+const OTHER = 'https://other.test';
 
 const orders = Array.from({ length: 30 }, (_, i) => ({
 	id: 1000 + i,
@@ -36,7 +42,7 @@ const page = `<!doctype html><title>Old shop admin</title><pre id="out">loading<
 	setTimeout(() => fetch('/sync', { method: 'POST' }), 400);
 </script>`;
 
-const { ctx, worker } = await launchExtension();
+const { ctx, worker } = await launchExtension({ sites: [SITE] });
 await ctx.route(`${SITE}/**`, (route) => {
 	const url = new URL(route.request().url());
 	if (url.pathname === '/api/orders')
@@ -57,11 +63,53 @@ await ctx.route(`${SITE}/**`, (route) => {
 		});
 	if (url.pathname === '/api/me')
 		return route.fulfill({ json: { name: 'Frederik', role: 'admin' } });
+	// A file opened by its address, served the way a code host serves raw files: as plain text,
+	// under a policy that lets the page run and load nothing.
+	if (url.pathname.startsWith('/raw/'))
+		return route.fulfill({
+			headers: {
+				'content-type': 'text/plain; charset=utf-8',
+				'content-security-policy':
+					"default-src 'none'; style-src 'unsafe-inline'; sandbox",
+				'x-content-type-options': 'nosniff'
+			},
+			body: url.pathname.endsWith('.json')
+				? JSON.stringify(
+						{ name: 'shop', version: '1.2.0', scripts: { dev: 'vite' } },
+						null,
+						2
+					)
+				: 'Remember to water the plants.\n'
+		});
 	return route.fulfill({ contentType: 'text/html', body: page });
 });
 
+/** `fetch` as the browser made it: no script of the extension's has wrapped it. */
+const untouched = (p: Page) =>
+	p.evaluate(() => String(window.fetch).includes('[native code]'));
+
+// A site the person never granted: the extension puts nothing into its pages, and a panel on it
+// says how to look at the tab.
+const other = await ctx.newPage();
+await ctx.route(`${OTHER}/**`, (route) =>
+	route.fulfill({ contentType: 'text/html', body: '<!doctype html>other' })
+);
+await other.goto(`${OTHER}/`);
+console.log('site not granted, fetch untouched:', await untouched(other));
+const otherPanel = await openSidePanel(ctx, worker);
+await otherPanel.getByText(/Click the Arbitrary UI button/).waitFor();
+console.log(
+	'site not granted, panel:',
+	await otherPanel.getByText(/Click the Arbitrary UI button/).innerText(),
+	'| fetch still untouched:',
+	await untouched(other)
+);
+await otherPanel.close();
+await other.close();
+
 const site = await ctx.newPage();
 await site.goto(`${SITE}/admin`);
+console.log('granted site, fetch wrapped:', !(await untouched(site)));
 await site.waitForFunction(() =>
 	document.getElementById('out')?.textContent?.startsWith('page got')
 );
@@ -104,6 +152,47 @@ console.log(
 );
 console.log('panel rows:', await panel.locator('.au-root tbody tr').count());
 
+// The response shown the other ways a pane of the web app shows a document, and the app's display
+// settings, here too.
+const showAs = panel.getByRole('combobox', { name: 'Show as' });
+await showAs.selectOption('outline');
+await panel.locator('.au-outline').waitFor();
+console.log(
+	'as an outline:',
+	(await panel.locator('.au-outline-line').count()) > 3,
+	(await panel.locator('.au-outline').innerText())
+		.replace(/\s+/g, ' ')
+		.slice(0, 60)
+);
+await panel.screenshot({
+	path: join(root, '.scratch', 'claude', 'extension-panel-outline.png')
+});
+await showAs.selectOption('structure');
+await panel.locator('.au-structure').waitFor();
+await panel.waitForTimeout(400);
+await panel.screenshot({
+	path: join(root, '.scratch', 'claude', 'extension-panel-structure.png')
+});
+console.log(
+	'as a structure:',
+	(await panel.locator('.au-structure').innerText())
+		.replace(/\s+/g, ' ')
+		.slice(0, 70)
+);
+await showAs.selectOption('preview');
+await panel.locator('.au-root tbody tr').first().waitFor();
+await panel.getByRole('button', { name: 'Display settings' }).click();
+const settingsMenu = panel.getByRole('dialog');
+await settingsMenu.locator('select').nth(6).selectOption('names');
+console.log(
+	'settings menu:',
+	await settingsMenu.locator('label').count(),
+	'settings | headings as property names:',
+	(await panel.locator('.au-root thead th').allInnerTexts()).slice(0, 3)
+);
+await settingsMenu.locator('select').nth(6).selectOption('labels');
+await panel.keyboard.press('Escape');
+
 // "Open raw" puts the captured text in a tab of its own.
 const [raw] = await Promise.all([
 	ctx.waitForEvent('page'),
@@ -140,4 +229,71 @@ await panel.emulateMedia({ colorScheme: 'dark' });
 await panel.screenshot({
 	path: join(root, '.scratch', 'claude', 'extension-panel-dark.png')
 });
+
+// A page that was open before the extension could read it (as one is when its tab is lent by a
+// click): the panel puts the scripts in, says what it can't list, and reads what loads from then on.
+await worker.evaluate(() => chrome.scripting.unregisterContentScripts());
+const open = await ctx.newPage();
+await open.goto(`${SITE}/already-open`);
+await open.waitForFunction(() =>
+	document.getElementById('out')?.textContent?.startsWith('page got')
+);
+await open.waitForTimeout(600);
+console.log('page already open, fetch untouched:', await untouched(open));
+const latePanel = await openSidePanel(ctx, worker, { width: 420, height: 800 });
+await latePanel.getByText(/already open/).waitFor();
+console.log(
+	'page already open, panel:',
+	await latePanel.getByText(/already open/).innerText(),
+	'| captured:',
+	await latePanel.locator('[aria-label="Captured responses"] button').count()
+);
+await open.evaluate(() => fetch('/api/orders?page=2').then((r) => r.json()));
+await latePanel.waitForSelector('.au-root');
+console.log(
+	'page already open, after a new request:',
+	(
+		await latePanel
+			.locator('[aria-label="Captured responses"] button')
+			.allInnerTexts()
+	).map((t) => t.replace(/\s+/g, ' '))
+);
+await latePanel.screenshot({
+	path: join(root, '.scratch', 'claude', 'extension-panel-late.png')
+});
+
+// The tab shows a file, not a page: the panel lists the file itself, read from the tab as it is
+// (the scripts are still unregistered, so this is also a tab opened before it could be read).
+// A text file whose name says nothing isn't listed.
+const listedFor = async (path: string) => {
+	const tab = await ctx.newPage();
+	await tab.goto(`${SITE}${path}`);
+	const filePanel = await openSidePanel(ctx, worker, {
+		width: 420,
+		height: 800
+	});
+	await filePanel.getByText(/On for shop.test/).waitFor();
+	await filePanel.waitForTimeout(500);
+	const list = (
+		await filePanel
+			.locator('[aria-label="Captured responses"] button')
+			.allInnerTexts()
+	).map((t) => t.replace(/\s+/g, ' '));
+	const fields = await filePanel
+		.locator('.au-root')
+		.innerText()
+		.catch(() => '');
+	if (path.endsWith('.json'))
+		await filePanel.screenshot({
+			path: join(root, '.scratch', 'claude', 'extension-panel-file.png')
+		});
+	await filePanel.close();
+	await tab.close();
+	return { list, shows: fields.replace(/\s+/g, ' ').slice(0, 60) };
+};
+console.log(
+	'the tab shows package.json:',
+	await listedFor('/raw/package.json')
+);
+console.log('the tab shows notes.txt:', await listedFor('/raw/notes.txt'));
 await ctx.close();
