@@ -1,11 +1,16 @@
 // What the files beside the data make of it, as the web app reads them: the hints, with the labels
-// file in the reader's language laid over them, and what the data's JSON Schema says beneath.
-import { labelsIn, parseHints, withLabels, type Hints } from '../infer/hints';
+// in the reader's language laid over them, and what the data's JSON Schema says beneath.
+import { labelsFor, parseHints, withLabels, type Hints } from '../infer/hints';
 import { schemaHintsOf } from '../infer/schema';
 
 export function sidecarHints(beside: {
 	hints?: string;
+	/** One language's labels files, by language. */
 	labels: Record<string, string>;
+	/** The data's own labels file in every language. */
+	ownLabels?: string;
+	/** The folders' `labels.json`, nearest first. */
+	folderLabels?: string[];
 	schema?: string;
 	/** The files the schema's `$ref`s reach, by path from its folder (schemaFiles). */
 	schemaFiles?: Record<string, string>;
@@ -13,9 +18,16 @@ export function sidecarHints(beside: {
 }): { hints: Hints; schemaHints?: Hints } {
 	const hints =
 		beside.hints === undefined ? {} : parseHints(beside.hints).hints;
-	const labels = labelsIn(beside.labels, beside.language);
+	const labels = labelsFor(
+		{
+			byLanguage: beside.labels,
+			own: beside.ownLabels,
+			folders: beside.folderLabels
+		},
+		beside.language
+	);
 	return {
-		hints: labels ? withLabels(hints, labels.hints) : hints,
+		hints: withLabels(hints, labels),
 		schemaHints: schemaHintsOf(beside.schema, beside.schemaFiles)
 	};
 }

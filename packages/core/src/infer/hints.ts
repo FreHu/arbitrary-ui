@@ -708,17 +708,115 @@ export function parseLabels(text: string): ParsedHints {
 	const hints: Hints = {};
 	const errors: string[] = [];
 	for (const [pattern, v] of Object.entries(raw)) {
-		if (typeof v === 'string') hints[pattern] = { label: v };
-		else if (
-			isPlainObject(v)
-			&& Object.keys(v).every((k) => k === 'label' || k === 'values')
-			&& (v.label === undefined || typeof v.label === 'string')
-			&& (v.values === undefined || isTextMap(v.values))
-		)
-			hints[pattern] = v;
+		const hint = labelHint(v);
+		if (hint) hints[pattern] = hint;
 		else errors.push(t('hints.errorBadLabel', { pattern }));
 	}
 	return { hints, errors };
+}
+
+/** One field's wording in one language: its label, or `{ "label", "values" }`. */
+function labelHint(v: unknown): Hint | undefined {
+	if (typeof v === 'string') return { label: v };
+	if (
+		isPlainObject(v)
+		&& Object.keys(v).every((k) => k === 'label' || k === 'values')
+		&& (v.label === undefined || typeof v.label === 'string')
+		&& (v.values === undefined || isTextMap(v.values))
+	)
+		return v;
+	return undefined;
+}
+
+const LANGUAGE_TAG = /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i;
+
+export interface ParsedAllLanguages {
+	/** Each language's wording, as one language's labels file would give it. */
+	byLanguage: Record<string, Hints>;
+	errors: string[];
+	invalid?: boolean;
+}
+
+/**
+ * Labels in every language: each key's wording by language, as one language's file words it
+ * (`"status": { "en": "Status", "cs": { "label": "Stav", "values": { "paid": "zaplaceno" } } }`).
+ * A data file's own (`orders.labels.json`) is keyed like hints; a folder's (`labels.json`) by
+ * field name, as it words every file in the folder: `keys: 'name'` reports a path among them.
+ */
+export function parseAllLanguages(
+	text: string,
+	keys: 'pattern' | 'name' = 'pattern'
+): ParsedAllLanguages {
+	const byLanguage: Record<string, Hints> = {};
+	if (!text.trim()) return { byLanguage, errors: [] };
+	let raw: unknown;
+	try {
+		raw = parseJson(text);
+	} catch (e) {
+		return { byLanguage, errors: [(e as Error).message], invalid: true };
+	}
+	if (!isPlainObject(raw))
+		return { byLanguage, errors: [t('hints.errorLabelsNotObject')] };
+	const errors: string[] = [];
+	for (const [pattern, entry] of Object.entries(raw)) {
+		if (keys === 'name' && parsePattern(pattern) !== undefined) {
+			errors.push(t('hints.errorLabelsFieldName', { pattern }));
+			continue;
+		}
+		if (
+			!isPlainObject(entry)
+			|| !Object.keys(entry).every((l) => LANGUAGE_TAG.test(l))
+		) {
+			errors.push(t('hints.errorLabelsByLanguage', { pattern }));
+			continue;
+		}
+		for (const [lang, v] of Object.entries(entry)) {
+			const hint = labelHint(v);
+			if (hint) (byLanguage[lang] ??= {})[pattern] = hint;
+			else errors.push(t('hints.errorBadLabelIn', { pattern, lang }));
+		}
+	}
+	return { byLanguage, errors };
+}
+
+/** Where a document's labels come from, as each file's text. */
+export interface LabelTexts {
+	/** One language's files beside the data (`orders.cs.labels.json`), by language. */
+	byLanguage?: Record<string, string>;
+	/** The data's own file in every language: `orders.labels.json`. */
+	own?: string;
+	/** The `labels.json` of the data's folder and of those above it, nearest first. */
+	folders?: string[];
+}
+
+/**
+ * The wording in the reader's language, from every labels file there is. The closest language
+ * wins (cs-CZ, then cs, then English); within one language, the narrower file: a folder's
+ * `labels.json` under one nearer to the data, under the data's own file in every language, under
+ * its file in that one language.
+ */
+export function labelsFor(files: LabelTexts, language: string): Hints {
+	const layers: Record<string, Hints>[] = [
+		...[...(files.folders ?? [])]
+			.reverse()
+			.map((f) => parseAllLanguages(f, 'name').byLanguage),
+		...(files.own === undefined
+			? []
+			: [parseAllLanguages(files.own).byLanguage]),
+		Object.fromEntries(
+			Object.entries(files.byLanguage ?? {}).map(([l, text]) => [
+				l,
+				parseLabels(text).hints
+			])
+		)
+	];
+	let out: Hints = {};
+	for (const lang of [...fallbackChain(language)].reverse())
+		for (const layer of layers)
+			for (const [l, hints] of Object.entries(layer))
+				if (l.toLowerCase() === lang.toLowerCase())
+					out = withLabels(out, hints);
+	return out;
 }
 
 /** The labels file in the reader's language, the nearest there is (cs-CZ, then cs), parsed. */

@@ -50,6 +50,7 @@ describe('combineFiles', () => {
 
 	it('one file loads as is, no hint', () => {
 		expect(combineFiles([prod])).toEqual({
+			labels: {},
 			text: prod.text,
 			skipped: [],
 			sources: [{ index: 0 }]
@@ -122,6 +123,7 @@ describe('combineFiles', () => {
 	it('one CSV file goes in as it is, checked by its shape; a file that isn’t rows is skipped', () => {
 		const csv = { name: 'orders.csv', text: 'id,total\n1,5\n2,7\n' };
 		expect(combineFiles([csv])).toEqual({
+			labels: {},
 			text: csv.text,
 			skipped: [],
 			sources: [{ index: 0 }]
@@ -181,5 +183,59 @@ describe('combineFiles', () => {
 	it('one YAML file stays YAML', () => {
 		const one = { name: 'ci.yml', text: 'on: push\n' };
 		expect(combineFiles([one]).text).toBe(one.text);
+	});
+	it('labels files opened with one data file word it, and are no data', () => {
+		const c = combineFiles([
+			{ name: 'orders.json', text: '[{ "status": "paid" }]' },
+			{ name: 'orders.cs.labels.json', text: '{ "status": "Stav" }' },
+			{
+				name: 'orders.labels.json',
+				text: '{ "status": { "en": "State" } }'
+			},
+			{ name: 'labels.json', text: '{ "status": { "sk": "Stav" } }' }
+		]);
+		expect(c.sources).toEqual([{ index: 0 }]);
+		expect(c.labels).toEqual({
+			byLanguage: { cs: '{ "status": "Stav" }' },
+			own: '{ "status": { "en": "State" } }',
+			folders: ['{ "status": { "sk": "Stav" } }']
+		});
+	});
+	it('in a comparison, a file’s own labels word its part: paths under its key, field names where it has them', () => {
+		const files = [
+			{ name: 'labels.json', text: '{ "status": { "en": "Status" } }' },
+			{ name: 'orders.json', text: '[{ "status": "paid", "id": 1 }]' },
+			{
+				name: 'invoices.json',
+				text: '{ "issued": "2026-10-01", "rows": [{ "status": "due" }] }'
+			},
+			{
+				name: 'orders.labels.json',
+				text: '{ "status": { "en": "Order status" }, "$[].id": { "cs": "Číslo" } }'
+			},
+			{
+				name: 'orders.cs.labels.json',
+				text: '{ "status": "Stav objednávky" }'
+			},
+			{
+				name: 'invoices.labels.json',
+				text: '{ "$.issued": { "en": "Issued on" }, "rows[].status": { "en": "Paid?" } }'
+			}
+		];
+		const c = combineFiles(files);
+		expect(c.sources.map((s) => files[s.index].name).sort()).toEqual([
+			'invoices.json',
+			'orders.json'
+		]);
+		expect(c.labels.folders).toEqual([files[0].text]);
+		expect(JSON.parse(c.labels.own!)).toEqual({
+			'$.orders[].status': {
+				en: { label: 'Order status' },
+				cs: { label: 'Stav objednávky' }
+			},
+			'$.orders[].id': { cs: { label: 'Číslo' } },
+			'$.invoices.issued': { en: { label: 'Issued on' } },
+			'$.invoices.rows[].status': { en: { label: 'Paid?' } }
+		});
 	});
 });

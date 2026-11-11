@@ -733,6 +733,15 @@ hints:
   errorEntryNotObject: '"{pattern}": очікується об''єкт'
   # Hints error: labels must be a JSON object whose keys are field names or paths.
   errorLabelsNotObject: "Підписи мають бути об'єктом, ключі якого — назви полів або шляхи"
+  # Labels error, in a labels file with every language. {pattern} is a field name or path; its entry must
+  # hold its wording by language code. The braces are literal; "en" and "cs" are codes users type.
+  errorLabelsByLanguage: '"{pattern}": очікується текст за мовами, як ''{'' "en": "…", "cs": "…" ''}'''
+  # Labels error. {pattern} is a field name or path, {lang} a language code, e.g. cs. The braces are
+  # literal; "label" and "values" are keys users type and stay untranslated.
+  errorBadLabelIn: '"{pattern}" для "{lang}": очікується підпис або ''{'' "label", "values" ''}'' з текстовими значеннями'
+  # Labels error, in a folder's labels.json, which words every file in the folder: its keys are field
+  # names. {pattern} is a path. labels.json is a file name; keep it.
+  errorLabelsFieldName: '"{pattern}": ключі labels.json теки — назви полів, а не шляхи'
   # Hints error: the whole hints text must be a JSON object whose keys are field names or paths.
   errorNotObject: "Підказки мають бути об'єктом, ключі якого — назви полів або шляхи"
   # Hints error, for an option that applies to the whole document set on a field. {pattern} is the

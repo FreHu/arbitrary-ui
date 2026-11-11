@@ -1,7 +1,8 @@
 import type { Hints } from '../infer/hints';
-import { stringify } from '../infer/json';
+import { isPlainObject } from '../infer/guards';
+import { parseJson, stringify } from '../infer/json';
 import { maskValue } from '../infer/mask';
-import { dataStem, sidecarNames } from './sidecar';
+import { dataStem, FOLDER_LABELS, sidecarNames } from './sidecar';
 import type { ZipFile } from './zip';
 
 /** A document as the app holds it: the data's text and what lies beside it. */
@@ -21,6 +22,28 @@ export interface WorkDoc {
 	schemaFiles: Record<string, string>;
 	/** Labels files' text, by language. */
 	labels: Record<string, string>;
+	/** Its own labels file in every language. */
+	ownLabels?: string;
+	/** The folders' `labels.json`, nearest first: handed over as one. */
+	folderLabels?: string[];
+}
+
+/** Folders' labels as one `labels.json`: for each field and language, the nearest folder's. */
+function oneFolderLabels(texts: string[]): string {
+	if (texts.length < 2) return texts[0] ?? '';
+	const out: Record<string, Record<string, unknown>> = {};
+	for (const text of [...texts].reverse()) {
+		let raw: unknown;
+		try {
+			raw = parseJson(text);
+		} catch {
+			continue;
+		}
+		if (!isPlainObject(raw)) continue;
+		for (const [field, byLang] of Object.entries(raw))
+			if (isPlainObject(byLang)) out[field] = { ...out[field], ...byLang };
+	}
+	return `${stringify(out, '\t')}\n`;
 }
 
 /**
@@ -44,6 +67,8 @@ export function workFiles(doc: WorkDoc): ZipFile[] {
 			name: side.labels(lang),
 			data
 		})),
+		{ name: side.ownLabels, data: doc.ownLabels ?? '' },
+		{ name: FOLDER_LABELS, data: oneFolderLabels(doc.folderLabels ?? []) },
 		...Object.entries(doc.schemaFiles).map(([path, data]) => ({
 			name: path,
 			data

@@ -231,6 +231,8 @@ describe('Open Preview to the Side', () => {
 			'orders.cs.labels.json',
 			'orders.pt-BR.labels.json',
 			'orders.labels.json',
+			'labels.json',
+			'shipping-labels.json',
 			'orders.schema.json',
 			'orders.theme.css',
 			'cs.ui.yaml',

@@ -726,6 +726,15 @@ hints:
   errorEntryNotObject: '"{pattern}": očakáva sa objekt'
   # Hints error: labels must be a JSON object whose keys are field names or paths.
   errorLabelsNotObject: 'Popisky musia byť objekt s kľúčmi podľa názvu alebo cesty poľa'
+  # Labels error, in a labels file with every language. {pattern} is a field name or path; its entry must
+  # hold its wording by language code. The braces are literal; "en" and "cs" are codes users type.
+  errorLabelsByLanguage: '"{pattern}": očakáva sa znenie podľa jazyka, ako ''{'' "en": "…", "cs": "…" ''}'''
+  # Labels error. {pattern} is a field name or path, {lang} a language code, e.g. cs. The braces are
+  # literal; "label" and "values" are keys users type and stay untranslated.
+  errorBadLabelIn: '"{pattern}" v "{lang}": očakáva sa popisok alebo ''{'' "label", "values" ''}'' s textovými hodnotami'
+  # Labels error, in a folder's labels.json, which words every file in the folder: its keys are field
+  # names. {pattern} is a path. labels.json is a file name; keep it.
+  errorLabelsFieldName: '"{pattern}": labels.json priečinka má kľúče podľa názvu poľa, nie podľa cesty'
   # Hints error: the whole hints text must be a JSON object whose keys are field names or paths.
   errorNotObject: 'Pokyny musia byť objekt s kľúčmi podľa názvu alebo cesty poľa'
   # Hints error, for an option that applies to the whole document set on a field. {pattern} is the

@@ -714,6 +714,15 @@ hints:
   errorEntryNotObject: '"{pattern}": expected an object'
   # Hints error: labels must be a JSON object whose keys are field names or paths.
   errorLabelsNotObject: 'Labels must be an object keyed by field name or path'
+  # Labels error, in a labels file with every language. {pattern} is a field name or path; its entry must
+  # hold its wording by language code. The braces are literal; "en" and "cs" are codes users type.
+  errorLabelsByLanguage: '"{pattern}": expected its wording by language, as ''{'' "en": "…", "cs": "…" ''}'''
+  # Labels error. {pattern} is a field name or path, {lang} a language code, e.g. cs. The braces are
+  # literal; "label" and "values" are keys users type and stay untranslated.
+  errorBadLabelIn: '"{pattern}" in "{lang}": expected a label, or ''{'' "label", "values" ''}'' with text values'
+  # Labels error, in a folder's labels.json, which words every file in the folder: its keys are field
+  # names. {pattern} is a path. labels.json is a file name; keep it.
+  errorLabelsFieldName: '"{pattern}": a folder''s labels.json is keyed by field name, not by path'
   # Hints error: the whole hints text must be a JSON object whose keys are field names or paths.
   errorNotObject: 'Hints must be an object keyed by field name or path'
   # Hints error, for an option that applies to the whole document set on a field. {pattern} is the

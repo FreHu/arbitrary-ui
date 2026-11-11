@@ -7,7 +7,23 @@ import { isLogName } from '../infer/logs';
 import { parseResponse } from '../infer/wire';
 import { isMarkdownName } from '../infer/markdown';
 import { fileTypeOf } from '../plugins';
-import { dataStem as stem } from './sidecar';
+import {
+	FOLDER_LABELS,
+	isLabelsFile,
+	isOwnLabels,
+	labelsLanguage,
+	dataStem as stem
+} from './sidecar';
+import {
+	EACH,
+	parseAllLanguages,
+	parseLabels,
+	parsePattern,
+	pathPattern,
+	withLabels,
+	type Hints,
+	type LabelTexts
+} from '../infer/hints';
 
 export interface InputFile {
 	name: string;
@@ -19,6 +35,8 @@ export interface Combined {
 	text: string;
 	/** Hints text to apply, or undefined to leave the Hints tab alone. */
 	hints?: string;
+	/** The labels files opened with the data, as they word the document. */
+	labels: LabelTexts;
 	skipped: SkippedFile[];
 	/**
 	 * Which input file (its index) is where in `text`: under its `key`, or, keyless, the whole
@@ -106,9 +124,109 @@ function parseFile(f: InputFile): { value: unknown; converted?: boolean } {
 /**
  * One file loads as is. Several become one document keyed by what tells their names apart,
  * pasting each file's text verbatim (so exact big integers survive), with a pivot hint when
- * they're all objects: opening files together means "compare these".
+ * they're all objects: opening files together means "compare these". Labels files among them
+ * aren't data: they word it (see labelsAmong).
  */
 export function combineFiles(files: InputFile[]): Combined {
+	const data = files.flatMap((f, index) =>
+		isLabelsFile(f.name) ? [] : [{ ...f, index }]
+	);
+	const c = combineData(data);
+	const sources = c.sources.map((s) => ({ ...s, index: data[s.index].index }));
+	return {
+		...c,
+		sources,
+		labels: labelsAmong(files, sources)
+	};
+}
+
+/**
+ * The labels the files opened together give their document: a folder's `labels.json` among them,
+ * and one data file's own, as they are. In a comparison each file's own labels word its part:
+ * a path moves under the file's key, a field name becomes the paths it has in that file.
+ */
+export function labelsAmong(
+	files: InputFile[],
+	sources: { index: number; key?: string }[]
+): LabelTexts {
+	const folders = files
+		.filter((f) => f.name.toLowerCase() === FOLDER_LABELS)
+		.map((f) => f.text);
+	const ownOf = (dataName: string) => ({
+		own: files.find((f) => isOwnLabels(dataName, f.name))?.text,
+		byLanguage: Object.fromEntries(
+			files.flatMap((f) => {
+				const lang = labelsLanguage(dataName, f.name);
+				return lang ? [[lang, f.text]] : [];
+			})
+		)
+	});
+	if (sources.length === 1 && sources[0].key === undefined) {
+		const { own, byLanguage } = ownOf(files[sources[0].index].name);
+		return {
+			...(Object.keys(byLanguage).length && { byLanguage }),
+			...(own !== undefined && { own }),
+			...(folders.length && { folders })
+		};
+	}
+	const rooted: Record<string, Record<string, Hints[string]>> = {};
+	for (const { index, key } of sources) {
+		if (key === undefined) continue;
+		const file = files[index];
+		const { own, byLanguage } = ownOf(file.name);
+		const langs: Record<string, Hints> = own
+			? parseAllLanguages(own).byLanguage
+			: {};
+		for (const [l, text] of Object.entries(byLanguage))
+			langs[l] = withLabels(langs[l] ?? {}, parseLabels(text).hints);
+		if (!Object.keys(langs).length) continue;
+		let value: unknown;
+		const valueOf = () => {
+			try {
+				value ??= parseFile(file).value;
+			} catch {
+				value = null;
+			}
+			return value;
+		};
+		for (const [l, hints] of Object.entries(langs))
+			for (const [pattern, hint] of Object.entries(hints))
+				for (const p of rootPattern(pattern, key, valueOf))
+					(rooted[p] ??= {})[l] = hint;
+	}
+	return {
+		...(Object.keys(rooted).length && { own: JSON.stringify(rooted) }),
+		...(folders.length && { folders })
+	};
+}
+
+/** A file's pattern for its part of a comparison, under `key`: `$.status` → `$.orders.status`. */
+function rootPattern(
+	pattern: string,
+	key: string,
+	value: () => unknown
+): string[] {
+	const under = pathPattern([key]);
+	const s = pattern.trim();
+	if (parsePattern(s) !== undefined) {
+		// `$.status` and `$[0]` follow the key as they are; `orders[0]` is `$.orders[0]`.
+		const rooted = s.startsWith('$') || s.startsWith('[');
+		return [under + (rooted ? s.replace(/^\$/, '') : `.${s}`)];
+	}
+	const found = new Set<string>();
+	const walk = (v: unknown, path: (string | number)[]) => {
+		if (Array.isArray(v)) for (const item of v) walk(item, [...path, EACH]);
+		else if (isPlainObject(v))
+			for (const [k, child] of Object.entries(v)) {
+				if (k === s) found.add(pathPattern([key, ...path, k]));
+				walk(child, [...path, k]);
+			}
+	};
+	walk(value(), []);
+	return [...found];
+}
+
+function combineData(files: InputFile[]): Omit<Combined, 'labels'> {
 	// A lone CSV goes in as it is and the page parses it once: a full parse here only to check
 	// it doubled the wait on a large file. Its shape is check enough.
 	if (files.length === 1 && isDelimitedName(files[0].name)) {

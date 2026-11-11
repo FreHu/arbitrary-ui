@@ -260,7 +260,10 @@ export interface MessageArgs {
 	'group.stackedBy': { column: string | number };
 	'group.ungroup': never;
 	'hints.errorBadLabel': { pattern: string | number };
+	'hints.errorBadLabelIn': { lang: string | number; pattern: string | number };
 	'hints.errorEntryNotObject': { pattern: string | number };
+	'hints.errorLabelsByLanguage': { pattern: string | number };
+	'hints.errorLabelsFieldName': { pattern: string | number };
 	'hints.errorLabelsNotObject': never;
 	'hints.errorNotObject': never;
 	'hints.errorRootOnly': { hint: string | number; pattern: string | number };

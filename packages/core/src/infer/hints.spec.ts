@@ -4,6 +4,8 @@ import {
 	EACH,
 	HINTS_SCHEMA,
 	headingLevel,
+	labelsFor,
+	parseAllLanguages,
 	parseHints,
 	parseLabels,
 	parsePattern,
@@ -488,5 +490,58 @@ describe('the hints schema', () => {
 				properties: { c: { type: 'object' } }
 			})
 		).toEqual(['#/properties/c', '#/$defs/a/anyOf/0/properties/b']);
+	});
+});
+
+describe('labels in every language', () => {
+	it('word each key by language, as one language’s file would', () => {
+		const { byLanguage, errors } = parseAllLanguages(`{
+			"amount": { "en": "Amount", "cs": "Částka" },
+			"status": { "cs": { "label": "Stav", "values": { "paid": "zaplaceno" } } },
+			"bad": { "label": "Status" },
+			"worse": { "cs": { "format": "money" } }
+		}`);
+		expect(byLanguage).toEqual({
+			en: { amount: { label: 'Amount' } },
+			cs: {
+				amount: { label: 'Částka' },
+				status: { label: 'Stav', values: { paid: 'zaplaceno' } }
+			}
+		});
+		expect(errors).toEqual([
+			t('hints.errorLabelsByLanguage', { pattern: 'bad' }),
+			t('hints.errorBadLabelIn', { pattern: 'worse', lang: 'cs' })
+		]);
+	});
+	it('a folder’s are keyed by field name: a path among them is reported', () => {
+		const { byLanguage, errors } = parseAllLanguages(
+			'{ "amount": { "en": "Amount" }, "$.orders[].id": { "en": "Id" } }',
+			'name'
+		);
+		expect(byLanguage).toEqual({ en: { amount: { label: 'Amount' } } });
+		expect(errors).toEqual([
+			t('hints.errorLabelsFieldName', { pattern: '$.orders[].id' })
+		]);
+	});
+	it('the closest language wins, then the narrower file', () => {
+		const files = {
+			folders: [
+				'{ "amount": { "cs": "Částka (složka)" }, "note": { "cs": "Poznámka" } }',
+				'{ "amount": { "en": "Amount" }, "id": { "en": "Id", "cs": "Číslo (nahoře)" }, "city": { "cs": "Město" } }'
+			],
+			own: '{ "id": { "cs": "Číslo" }, "note": { "cs": "Pozn." } }',
+			byLanguage: { cs: '{ "note": "Poznámka k objednávce" }' }
+		};
+		expect(labelsFor(files, 'cs-CZ')).toEqual({
+			amount: { label: 'Částka (složka)' },
+			id: { label: 'Číslo' },
+			note: { label: 'Poznámka k objednávce' },
+			city: { label: 'Město' }
+		});
+		// A field the reader's language leaves out reads in English.
+		expect(labelsFor({ folders: files.folders }, 'de').amount).toEqual({
+			label: 'Amount'
+		});
+		expect(labelsFor({}, 'cs')).toEqual({});
 	});
 });

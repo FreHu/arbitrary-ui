@@ -42,6 +42,27 @@ describe('workFiles', () => {
 		]);
 	});
 
+	it('its own labels in every language go beside it, its folders’ as one labels.json, the nearest winning', () => {
+		const files = workFiles(
+			doc({
+				ownLabels: '{ "name": { "cs": "Jméno" } }',
+				folderLabels: [
+					'{ "card": { "cs": "Karta" } }',
+					'{ "card": { "cs": "Platební karta", "en": "Card" }, "name": { "en": "Name" } }'
+				]
+			})
+		);
+		expect(files.map((f) => f.name)).toEqual([
+			'orders.csv',
+			'orders.labels.json',
+			'labels.json'
+		]);
+		expect(JSON.parse(files[2].data as string)).toEqual({
+			card: { cs: 'Karta', en: 'Card' },
+			name: { en: 'Name' }
+		});
+	});
+
 	it('masked data goes masked, as JSON, the hints beside it renamed to match', () => {
 		const hintsText = '{ "card": { "mask": "ends" } }';
 		const files = workFiles(

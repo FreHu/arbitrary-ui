@@ -27,4 +27,19 @@ describe('sidecarHints', () => {
 			sidecarHints({ labels: {}, schema: '{ nope', language: 'en' }).schemaHints
 		).toBeUndefined();
 	});
+	it('lays the folder’s labels and the data’s own in every language over the hints too', () => {
+		const read = sidecarHints({
+			hints: '{ "status": { "format": "chip" } }',
+			labels: {},
+			ownLabels: '{ "status": { "sk": "Stav objednávky" } }',
+			folderLabels: [
+				'{ "status": { "sk": "Stav" }, "amount": { "sk": "Suma" } }'
+			],
+			language: 'sk'
+		});
+		expect(read.hints).toEqual({
+			status: { format: 'chip', label: 'Stav objednávky' },
+			amount: { label: 'Suma' }
+		});
+	});
 });

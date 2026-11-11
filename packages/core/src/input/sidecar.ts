@@ -10,23 +10,46 @@ const HINTS = /\.hints\.json$/i;
 const DATA = /\.(?:jsonc?|ya?ml|csv|tsv|log|jsonl|ndjson|md|markdown)$/i;
 /** One language's wording for some data: `orders.cs.labels.json`, `orders.pt-BR.labels.json`. */
 const LABELS = /\.([a-z]{2,3}(?:-[a-z0-9]{2,8})*)\.labels\.json$/i;
+/** Any labels file: one language's, a data file's own in every language (`orders.labels.json`), a folder's. */
+const ANY_LABELS = /(?:^|\.)labels\.json$/i;
+
+/** A folder's labels: every data file in it and below it, keyed by field name, every language in it. */
+export const FOLDER_LABELS = 'labels.json';
 
 /** A data file (JSON, YAML, CSV, a log, markdown…), not some data's hints or labels. */
 export const isDataFile = (name: string) =>
 	(DATA.test(name) || !!fileTypeOf(name))
 	&& !HINTS.test(name)
-	&& !LABELS.test(name)
+	&& !ANY_LABELS.test(name)
 	&& !UI_CATALOG.test(name);
 
-export const isLabelsFile = (name: string) => LABELS.test(name);
+export const isLabelsFile = (name: string) => ANY_LABELS.test(name);
 
-/** The language of a labels file beside `dataName`, if `name` is one. */
+/**
+ * The language of a labels file beside `dataName`, if `name` is one. Not when it's the data's own
+ * file in every language: `report.en.labels.json` is `report.en.json`'s.
+ */
 export function labelsLanguage(
 	dataName: string,
 	name: string
 ): string | undefined {
 	const m = LABELS.exec(name);
 	return m && name.slice(0, m.index) === dataStem(dataName) ? m[1] : undefined;
+}
+
+/** Whether `name` is `dataName`'s own labels file in every language: `orders.labels.json`. */
+export const isOwnLabels = (dataName: string, name: string) =>
+	name.toLowerCase() === sidecarNames(dataName).ownLabels.toLowerCase();
+
+/**
+ * Where a data file's folder labels can be, nearest first, by path from the opened folder:
+ * `2026/q3/orders.json` → `2026/q3/labels.json`, `2026/labels.json`, `labels.json`. Never above it.
+ */
+export function folderLabelsPaths(dataPath: string): string[] {
+	const dirs = dataPath.split('/').slice(0, -1);
+	return dirs
+		.map((_, i) => [...dirs.slice(0, dirs.length - i), FOLDER_LABELS].join('/'))
+		.concat(FOLDER_LABELS);
 }
 
 /** `orders.json` → `orders`. */
@@ -55,13 +78,16 @@ export function sidecarNames(dataName: string): {
 	css: string;
 	schema: string;
 	labels: (lang: string) => string;
+	/** Its own labels in every language. */
+	ownLabels: string;
 } {
 	const stem = dataStem(dataName);
 	return {
 		hints: `${stem}.hints.json`,
 		css: `${stem}.css`,
 		schema: `${stem}.schema.json`,
-		labels: (lang) => `${stem}.${lang}.labels.json`
+		labels: (lang) => `${stem}.${lang}.labels.json`,
+		ownLabels: `${stem}.labels.json`
 	};
 }
 

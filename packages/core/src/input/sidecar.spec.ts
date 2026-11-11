@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
 	catalogLanguage,
+	FOLDER_LABELS,
+	folderLabelsPaths,
 	isDataFile,
+	isLabelsFile,
+	isOwnLabels,
 	labelsLanguage,
 	localSchemaPath,
 	sidecarNames
@@ -56,5 +60,27 @@ describe('files beside the data', () => {
 		expect(labelsLanguage('orders.json', 'orders.hints.json')).toBe(undefined);
 		expect(isDataFile('orders.hints.json')).toBe(false);
 		expect(isDataFile('orders.css')).toBe(false);
+	});
+	it('a data file’s own labels in every language, and a folder’s, are no data', () => {
+		expect(sidecarNames('orders.yaml').ownLabels).toBe('orders.labels.json');
+		expect(isOwnLabels('orders.json', 'orders.labels.json')).toBe(true);
+		expect(isOwnLabels('orders.json', 'orders.cs.labels.json')).toBe(false);
+		// The data's own, not report.json's English one.
+		expect(isOwnLabels('report.en.json', 'report.en.labels.json')).toBe(true);
+		expect(labelsLanguage('report.en.json', 'report.en.labels.json')).toBe(
+			undefined
+		);
+		expect(isDataFile('orders.labels.json')).toBe(false);
+		expect(isDataFile(FOLDER_LABELS)).toBe(false);
+		expect(isLabelsFile(FOLDER_LABELS)).toBe(true);
+		expect(isDataFile('shipping-labels.json')).toBe(true);
+	});
+	it('a folder’s labels are looked for from the data’s folder up to the opened one, never above', () => {
+		expect(folderLabelsPaths('2026/q3/orders.json')).toEqual([
+			'2026/q3/labels.json',
+			'2026/labels.json',
+			'labels.json'
+		]);
+		expect(folderLabelsPaths('orders.json')).toEqual(['labels.json']);
 	});
 });
