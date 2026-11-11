@@ -189,7 +189,7 @@ A labels file words the data in one language: `orders.cs.labels.json` beside `or
 The same wording can come in every language at once, each entry holding its languages, in two kinds of file:
 
 - **A data file's own**, `orders.labels.json` beside `orders.json`, keyed like hints (by field name or path).
-- **A folder's**, `labels.json`, keyed by field name only. It words every data file in its folder and in the folders below it, so a folder of many small files in many languages needs one file. Where folders inside each other each have one, the nearest to the data file wins, field by field; the search stops at the opened folder and never reads above it.
+- **A folder's**, `labels.json`, keyed by field name only. It words every data file in its folder and in the folders below it, so a folder of many small files in many languages needs one file. Where folders inside each other each have one, the nearest to the data file wins, field by field; the search stops at the opened folder (in VS Code, the file's workspace folder) and never reads above it.
 
 ```json
 {

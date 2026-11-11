@@ -155,7 +155,7 @@ It isn't in the Chrome Web Store yet: build it and load it unpacked ([docs/devel
 A preview beside the editor, rendered the same way. Not on the Marketplace yet ([docs/development.md](docs/development.md#vs-code-extension)).
 
 - **Open Preview to the Side** on a data file opens one preview that follows the active file, like VS Code's Markdown preview.
-- It updates on save, along with the file's hints, CSS, labels and schema. `*.hints.json` files get completion and checking.
+- It updates on save, along with the file's hints, CSS, labels and schema, and the `labels.json` of its folder and those above it in the workspace folder. `*.hints.json` files get completion and checking.
 - **Save to hints** writes what you set in the preview's tables into the file's `.hints.json`, made if there is none, as an edit Undo takes back.
 - The value under the cursor comes into view in the preview. **Alt+click** in the preview selects the value in the editor.
 - **Compare in Preview** on several files, or **Compare Folder in Preview**, combines them as the web app does.

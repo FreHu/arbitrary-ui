@@ -6,6 +6,7 @@
 //   document (see combineFiles); one panel per set of files.
 import {
 	dataStem,
+	folderLabelsPaths,
 	isDataFile,
 	labelsLanguage,
 	localSchemaPath,
@@ -317,7 +318,13 @@ abstract class Panel {
 /** The preview: the active data file, with its hints and CSS. */
 class Following extends Panel {
 	private uri!: vscode.Uri;
-	private sidecars!: { hints: vscode.Uri; css: vscode.Uri; schema: vscode.Uri };
+	private sidecars!: {
+		hints: vscode.Uri;
+		css: vscode.Uri;
+		schema: vscode.Uri;
+		ownLabels: vscode.Uri;
+		folderLabels: vscode.Uri[];
+	};
 
 	constructor(
 		context: vscode.ExtensionContext,
@@ -373,7 +380,9 @@ class Following extends Panel {
 		this.sidecars = {
 			hints: vscode.Uri.joinPath(dir, names.hints),
 			css: vscode.Uri.joinPath(dir, names.css),
-			schema: vscode.Uri.joinPath(dir, names.schema)
+			schema: vscode.Uri.joinPath(dir, names.schema),
+			ownLabels: vscode.Uri.joinPath(dir, names.ownLabels),
+			folderLabels: folderLabelsOf(uri)
 		};
 		this.panel.title = vscode.l10n.t('Preview {name}', {
 			name: dataStem(name)
@@ -382,12 +391,12 @@ class Following extends Panel {
 		this.sendSoon();
 	}
 
-	/** The data, its sidecars, and its labels files in every language. */
+	/** The data, its sidecars, its labels files in every language and its folders'. */
 	private watchSidecars() {
-		const { hints, css, schema } = this.sidecars;
+		const { hints, css, schema, ownLabels, folderLabels } = this.sidecars;
 		const dir = vscode.Uri.joinPath(this.uri, '..');
 		this.watch(
-			[this.uri, hints, css, schema],
+			[this.uri, hints, css, schema, ownLabels, ...folderLabels],
 			[
 				new vscode.RelativePattern(
 					dir,
@@ -407,26 +416,6 @@ class Following extends Panel {
 			this.watchSidecars();
 		}
 		return at;
-	}
-
-	/** Every `name.<lang>.labels.json` beside the data, by language. */
-	private async labels(): Promise<Record<string, string>> {
-		const dir = vscode.Uri.joinPath(this.uri, '..');
-		const name = fileName(this.uri);
-		const entries = await vscode.workspace.fs.readDirectory(dir).then(
-			(e) => e,
-			() => []
-		);
-		const found = entries.flatMap(([n]) => {
-			const lang = labelsLanguage(name, n);
-			return lang ? [[lang, vscode.Uri.joinPath(dir, n)] as const] : [];
-		});
-		const texts = await Promise.all(found.map(([, u]) => readText(u)));
-		return Object.fromEntries(
-			found.flatMap(([lang], i) =>
-				texts[i] === undefined ? [] : [[lang, texts[i]]]
-			)
-		);
 	}
 
 	protected fileAt() {
@@ -454,12 +443,15 @@ class Following extends Panel {
 		// Another file was followed meanwhile, or this one is gone: its send is due or pointless.
 		if (text === undefined || !same(uri, this.uri)) return undefined;
 		const schemaUri = this.schemaOf(head(text));
-		const [hints, css, schema, labels] = await Promise.all([
-			readText(this.sidecars.hints),
-			readText(this.sidecars.css),
-			readText(schemaUri),
-			this.labels()
-		]);
+		const [hints, css, schema, labels, ownLabels, folderLabels] =
+			await Promise.all([
+				readText(this.sidecars.hints),
+				readText(this.sidecars.css),
+				readText(schemaUri),
+				labelsBeside(uri),
+				readText(this.sidecars.ownLabels),
+				readAll(this.sidecars.folderLabels)
+			]);
 		// What the schema's $refs reach, as far as the data's workspace folder goes.
 		const refs = await schemaFiles(schema, (p) =>
 			readWithin(uri, vscode.Uri.joinPath(schemaUri, '..', p))
@@ -474,6 +466,8 @@ class Following extends Panel {
 			schema,
 			schemaFiles: refs,
 			labels,
+			ownLabels,
+			folderLabels,
 			theme: themeSetting(),
 			language: vscode.env.language,
 			state: { kind: 'follow', uri: uri.toString() }
@@ -500,8 +494,29 @@ class Comparison extends Panel {
 		restored?: vscode.WebviewPanel
 	) {
 		super(context, vscode.l10n.t('Compare {title}', { title }), restored);
-		this.watch(files);
+		this.folderLabels = folderLabelsOf(
+			vscode.Uri.joinPath(commonFolder(files), '*')
+		);
+		this.watch(
+			[
+				...files,
+				...files.map((u) =>
+					vscode.Uri.joinPath(u, '..', sidecarNames(fileName(u)).ownLabels)
+				),
+				...this.folderLabels
+			],
+			files.map(
+				(u) =>
+					new vscode.RelativePattern(
+						vscode.Uri.joinPath(u, '..'),
+						sidecarNames(fileName(u)).labels('*')
+					)
+			)
+		);
 	}
+
+	/** The `labels.json` files above the compared ones: of the folder holding them all, and up. */
+	private readonly folderLabels: vscode.Uri[];
 
 	protected fileAt(index: number | undefined) {
 		return index === undefined ? undefined : this.files[index];
@@ -520,14 +535,22 @@ class Comparison extends Panel {
 	}
 
 	protected async message(): Promise<ToWebview> {
-		const texts = await Promise.all(this.files.map(readText));
+		const [texts, labels, folderLabels] = await Promise.all([
+			Promise.all(this.files.map(readText)),
+			Promise.all(this.files.map((u) => labelFilesBeside(u))),
+			readAll(this.folderLabels)
+		]);
 		return {
 			type: 'files',
 			// A file gone from disk stays in as empty, so the indexes still match `files`.
-			files: this.files.map((u, i) => ({
-				name: fileName(u),
-				text: texts[i] ?? ''
-			})),
+			files: [
+				...this.files.map((u, i) => ({
+					name: fileName(u),
+					text: texts[i] ?? ''
+				})),
+				...labels.flat()
+			],
+			folderLabels,
 			theme: themeSetting(),
 			language: vscode.env.language,
 			state: {
@@ -647,6 +670,72 @@ async function readText(uri: vscode.Uri): Promise<string | undefined> {
 			.find((d) => same(d.uri, uri))
 			?.getText();
 	}
+}
+
+/** The texts of those of `uris` that exist, in order. */
+async function readAll(uris: vscode.Uri[]): Promise<string[]> {
+	const texts = await Promise.all(uris.map(readText));
+	return texts.filter((t) => t !== undefined);
+}
+
+/** Every `name.<lang>.labels.json` beside the data file `uri`, by language. */
+async function labelsBeside(uri: vscode.Uri): Promise<Record<string, string>> {
+	const files = await labelFilesBeside(uri, false);
+	const name = fileName(uri);
+	return Object.fromEntries(
+		files.map((f) => [labelsLanguage(name, f.name)!, f.text])
+	);
+}
+
+/** The labels files beside the data file `uri`: by language, and unless `own` is false its own in every language. */
+async function labelFilesBeside(
+	uri: vscode.Uri,
+	own = true
+): Promise<{ name: string; text: string }[]> {
+	const dir = vscode.Uri.joinPath(uri, '..');
+	const name = fileName(uri);
+	const entries = await vscode.workspace.fs.readDirectory(dir).then(
+		(e) => e,
+		() => []
+	);
+	const found = entries
+		.map(([n]) => n)
+		.filter(
+			(n) =>
+				labelsLanguage(name, n) || (own && n === sidecarNames(name).ownLabels)
+		);
+	const texts = await Promise.all(
+		found.map((n) => readText(vscode.Uri.joinPath(dir, n)))
+	);
+	return found.flatMap((n, i) =>
+		texts[i] === undefined ? [] : [{ name: n, text: texts[i] }]
+	);
+}
+
+/**
+ * Where the `labels.json` files for a data file at `uri` can be, nearest first: its folder and those
+ * above it, up to its workspace folder and never above it, as the web app stops at the opened
+ * folder. Outside a workspace folder, none.
+ */
+function folderLabelsOf(uri: vscode.Uri): vscode.Uri[] {
+	const root = vscode.workspace.getWorkspaceFolder(uri)?.uri;
+	if (!root) return [];
+	const path = uri.path.slice(root.path.replace(/\/$/, '').length + 1);
+	return folderLabelsPaths(path).map((p) => vscode.Uri.joinPath(root, p));
+}
+
+/** The folder that holds all of `uris`. */
+function commonFolder(uris: vscode.Uri[]): vscode.Uri {
+	const dirs = uris.map((u) => vscode.Uri.joinPath(u, '..'));
+	const parts = dirs.map((d) => d.path.split('/'));
+	let n = 0;
+	while (
+		parts.every(
+			(p) => n < p.length && p[n].toLowerCase() === parts[0][n].toLowerCase()
+		)
+	)
+		n++;
+	return dirs[0].with({ path: parts[0].slice(0, n).join('/') || '/' });
 }
 
 /** `target`'s text, if it lies in the workspace folder holding `data` (or, outside one, beside it). */

@@ -17,7 +17,8 @@ For `orders.json`, the preview also reads:
 
 - `orders.hints.json`: how to show each field (columns, formats, labels, chips, charts). VS Code completes and checks these files.
 - `orders.schema.json`: a JSON Schema, read as hints: titles name fields, descriptions explain them.
-- `orders.cs.labels.json`: the data worded in one language, used when VS Code is in that language.
+- `orders.cs.labels.json`: the data worded in one language, used when VS Code is in that language; `orders.labels.json` words it in every language at once.
+- `labels.json` in its folder, or in any folder above it up to the workspace folder (the nearest wins): the wording of every data file there, by field name, in every language. A comparison takes the one of the folder holding all its files.
 - `orders.css`: your own styles on top of the theme.
 
 ## Settings

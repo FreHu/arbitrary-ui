@@ -10,6 +10,7 @@ import {
 	headings,
 	preview,
 	previewShows,
+	previewText,
 	withVSCode
 } from './harness.ts';
 
@@ -52,5 +53,31 @@ void test('Compare in Preview combines the files picked in the Explorer', () =>
 			await page
 				.locator('.tab', { hasText: 'Compare package.before + package.after' })
 				.waitFor();
+		}
+	));
+
+void test("a compared folder's labels.json words all its files, each file's own labels its part", () =>
+	withVSCode(
+		'compare-labels',
+		{
+			files: {
+				'shop/labels.json': '{ "status": { "en": "State" } }',
+				'shop/orders.json': '[{ "status": "paid" }, { "status": "new" }]',
+				'shop/orders.labels.json': '{ "status": { "en": "Order state" } }',
+				'shop/invoices.json':
+					'{ "issued": "2026-10-01", "rows": [{ "status": "due" }, { "status": "paid" }] }'
+			}
+		},
+		async ({ page, step }) => {
+			await step('right-click shop → Compare Folder in Preview');
+			await explorerMenu(page, 'shop', 'Compare Folder in Preview');
+
+			await step(
+				"the orders' status as orders.labels.json words it, the invoices' as labels.json does"
+			);
+			const view = preview(page);
+			await previewShows(view, 'Order state');
+			await previewShows(view, 'State');
+			assert.ok(!(await previewText(view)).includes('Status'));
 		}
 	));

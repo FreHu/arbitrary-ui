@@ -54,6 +54,10 @@ export interface DocMessage {
 	schemaFiles?: Record<string, string>;
 	/** Its labels files, by language: `name.cs.labels.json` under `cs`. */
 	labels: Record<string, string>;
+	/** Its own labels in every language: `name.labels.json`. */
+	ownLabels?: string;
+	/** The `labels.json` of its folder and those above it in its workspace folder, nearest first. */
+	folderLabels?: string[];
 	/** The built-in theme picked in the settings (`paper`, `nord`…), empty for none. */
 	theme: string;
 	/** VS Code's display language: `en`, `cs`, `pt-br`. */
@@ -65,7 +69,10 @@ export interface DocMessage {
 /** Host → webview: files to compare, combined there (see combineFiles), whenever one changes. */
 export interface FilesMessage {
 	type: 'files';
+	/** The files compared, then the labels files beside them (combineFiles sets those aside). */
 	files: InputFile[];
+	/** The `labels.json` of the folder that holds them all and those above it, nearest first. */
+	folderLabels?: string[];
 	theme: string;
 	language: string;
 	/** What the webview keeps for the next session. */

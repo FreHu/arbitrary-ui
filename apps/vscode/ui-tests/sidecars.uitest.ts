@@ -88,6 +88,39 @@ void test("a JSON Schema beside the data names its columns, as the schema's titl
 		}
 	));
 
+void test("a folder's labels.json words the files below it, the nearest winning, under the file's own labels", () =>
+	withVSCode(
+		'folder-labels',
+		{
+			files: {
+				'labels.json':
+					'{ "id": { "en": "Number" }, "city": { "en": "Town" }, "amount": { "en": "Sum" } }',
+				'2026/labels.json': '{ "id": { "en": "Order" } }',
+				'2026/orders.json':
+					'[{ "id": 1, "city": "Brno", "amount": 3 }, { "id": 2, "city": "Ostrava", "amount": 5 }]',
+				'2026/orders.labels.json': '{ "amount": { "en": "Amount due" } }'
+			}
+		},
+		async ({ page, step, replaceText }) => {
+			await step('open 2026/orders.json and its preview');
+			await openFile(page, 'orders.json');
+			await clickOpenPreview(page);
+			const view = preview(page);
+
+			await step(
+				"its folder's labels.json over the workspace's, its own orders.labels.json over both"
+			);
+			assert.deepEqual(await headings(view), ['Order', 'Town', 'Amount due']);
+
+			await step("edit the workspace's labels.json: City becomes Place, save");
+			await page.locator('.editor-group-container').first().click();
+			await openFile(page, 'labels.json');
+			await replaceText('{ "city": { "en": "Place" } }');
+			await page.keyboard.press('Control+S');
+			await view.locator('thead th', { hasText: 'Place' }).waitFor();
+		}
+	));
+
 void test("a schema's $refs into other files in the workspace are followed", () =>
 	withVSCode(
 		'schema-refs',

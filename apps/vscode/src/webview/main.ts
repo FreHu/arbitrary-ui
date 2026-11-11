@@ -1,5 +1,5 @@
 // The preview webview: shows what the host sends with the viewer, in VS Code's light or dark.
-import { parseHints, type Path } from '@arbitrary-ui/core/infer/hints';
+import type { Path } from '@arbitrary-ui/core/infer/hints';
 import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 import { combineFiles } from '@arbitrary-ui/core/input/combine';
 import { mountViewer } from '@arbitrary-ui/viewer/mount.svelte.ts';
@@ -91,7 +91,13 @@ window.addEventListener('message', (e: MessageEvent<ToWebview>) => {
 		show({
 			...settings(m.language, m.theme),
 			text: combined.text,
-			hints: combined.hints ? parseHints(combined.hints).hints : {},
+			...sidecarHints({
+				hints: combined.hints,
+				labels: combined.labels.byLanguage ?? {},
+				ownLabels: combined.labels.own,
+				folderLabels: m.folderLabels,
+				language: m.language
+			}),
 			css: '',
 			// Combined from several files' hints: none of them is the one to write.
 			saveView: undefined
