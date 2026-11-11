@@ -3056,6 +3056,17 @@ const examples: Example[] = [
 	{
 		file: '02-objects/57-kubernetes-manifests',
 		raw: { ext: 'yaml', text: KUBERNETES_MANIFESTS }
+	},
+	// The GraphQL response with only its products shown (`select`); other hints keep the
+	// response's own paths.
+	{
+		file: '02-objects/68-one-part-of-a-response',
+		data: graphqlShop(),
+		hints: {
+			$: { select: '$.data.search.nodes', heading: 'Products' },
+			'$.data.search.nodes[].id': { hidden: true },
+			'$.data.search.nodes[].__typename': { hidden: true }
+		}
 	}
 ];
 

@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import responseJson from '@arbitrary-ui/examples/02-objects/68-one-part-of-a-response.json?raw';
+import responseHints from '@arbitrary-ui/examples/02-objects/68-one-part-of-a-response.hints.json?raw';
+import { parseJson } from '@arbitrary-ui/core/infer/json';
 import Preview from './Preview.svelte';
 import { hintsOf, text } from './table-testing';
 import './layout.css';
@@ -92,6 +95,19 @@ describe('the select hint', () => {
 			.toContain(
 				"The select hint “$.data[” isn't a JSONPath query: unexpected end of query (character 8)"
 			);
+	});
+
+	it('the example: a GraphQL response’s products alone, its hints by the response’s paths', async () => {
+		await render(Preview, {
+			value: parseJson(responseJson),
+			hints: hintsOf(responseHints),
+			format
+		});
+		await expect.poll(() => document.querySelector('td')).toBeTruthy();
+		expect(text()).toContain('Products');
+		expect(text()).toContain('Linen Tote Bag');
+		expect(text()).not.toContain('gid://shopify/Product/');
+		expect(text()).not.toContain('requestedQueryCost');
 	});
 
 	it('a new query replaces the one still running', async () => {

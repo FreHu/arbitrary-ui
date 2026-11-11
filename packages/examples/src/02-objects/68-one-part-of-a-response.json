@@ -1,0 +1,374 @@
+{
+	"data": {
+		"search": {
+			"totalCount": 42,
+			"pageInfo": { "hasNextPage": true, "endCursor": "eyJsYXN0IjoxMH0=" },
+			"nodes": [
+				{
+					"__typename": "Product",
+					"id": "gid://shopify/Product/7421006350130",
+					"handle": "linen-tote-bag",
+					"title": "Linen Tote Bag",
+					"priceRange": {
+						"minVariantPrice": {
+							"__typename": "MoneyV2",
+							"amount": "26.33",
+							"currencyCode": "EUR"
+						}
+					},
+					"collections": {
+						"nodes": [
+							{
+								"__typename": "Collection",
+								"id": "gid://shopify/Collection/400",
+								"title": "Bags"
+							},
+							{
+								"__typename": "Collection",
+								"id": "gid://shopify/Collection/401",
+								"title": "New in"
+							}
+						]
+					},
+					"variants": {
+						"pageInfo": { "hasNextPage": false },
+						"edges": [
+							{
+								"cursor": "eyJpIjowLCJqIjowfQ",
+								"node": {
+									"__typename": "ProductVariant",
+									"id": "gid://shopify/ProductVariant/50000",
+									"title": "Black",
+									"availableForSale": true,
+									"price": {
+										"__typename": "MoneyV2",
+										"amount": "24.00",
+										"currencyCode": "EUR"
+									}
+								}
+							},
+							{
+								"cursor": "eyJpIjowLCJqIjoxfQ",
+								"node": {
+									"__typename": "ProductVariant",
+									"id": "gid://shopify/ProductVariant/50001",
+									"title": "Navy",
+									"availableForSale": true,
+									"price": {
+										"__typename": "MoneyV2",
+										"amount": "29.00",
+										"currencyCode": "EUR"
+									}
+								}
+							}
+						]
+					}
+				},
+				{
+					"__typename": "Product",
+					"id": "gid://shopify/Product/7420996473587",
+					"handle": "canvas-backpack",
+					"title": "Canvas Backpack",
+					"priceRange": {
+						"minVariantPrice": {
+							"__typename": "MoneyV2",
+							"amount": "32.36",
+							"currencyCode": "EUR"
+						}
+					},
+					"collections": {
+						"nodes": [
+							{
+								"__typename": "Collection",
+								"id": "gid://shopify/Collection/400",
+								"title": "Gifts"
+							},
+							{
+								"__typename": "Collection",
+								"id": "gid://shopify/Collection/401",
+								"title": "Sale"
+							}
+						]
+					},
+					"variants": {
+						"pageInfo": { "hasNextPage": false },
+						"edges": [
+							{
+								"cursor": "eyJpIjoxLCJqIjowfQ",
+								"node": {
+									"__typename": "ProductVariant",
+									"id": "gid://shopify/ProductVariant/50010",
+									"title": "Black",
+									"availableForSale": true,
+									"price": {
+										"__typename": "MoneyV2",
+										"amount": "24.00",
+										"currencyCode": "EUR"
+									}
+								}
+							},
+							{
+								"cursor": "eyJpIjoxLCJqIjoxfQ",
+								"node": {
+									"__typename": "ProductVariant",
+									"id": "gid://shopify/ProductVariant/50011",
+									"title": "Navy",
+									"availableForSale": true,
+									"price": {
+										"__typename": "MoneyV2",
+										"amount": "29.00",
+										"currencyCode": "EUR"
+									}
+								}
+							}
+						]
+					}
+				},
+				{
+					"__typename": "Product",
+					"id": "gid://shopify/Product/7420986597044",
+					"handle": "waxed-cotton-wallet",
+					"title": "Waxed Cotton Wallet",
+					"priceRange": {
+						"minVariantPrice": {
+							"__typename": "MoneyV2",
+							"amount": "30.87",
+							"currencyCode": "EUR"
+						}
+					},
+					"collections": {
+						"nodes": [
+							{
+								"__typename": "Collection",
+								"id": "gid://shopify/Collection/400",
+								"title": "Bags"
+							},
+							{
+								"__typename": "Collection",
+								"id": "gid://shopify/Collection/401",
+								"title": "New in"
+							}
+						]
+					},
+					"variants": {
+						"pageInfo": { "hasNextPage": false },
+						"edges": [
+							{
+								"cursor": "eyJpIjoyLCJqIjowfQ",
+								"node": {
+									"__typename": "ProductVariant",
+									"id": "gid://shopify/ProductVariant/50020",
+									"title": "Black",
+									"availableForSale": false,
+									"price": {
+										"__typename": "MoneyV2",
+										"amount": "24.00",
+										"currencyCode": "EUR"
+									}
+								}
+							},
+							{
+								"cursor": "eyJpIjoyLCJqIjoxfQ",
+								"node": {
+									"__typename": "ProductVariant",
+									"id": "gid://shopify/ProductVariant/50021",
+									"title": "Navy",
+									"availableForSale": true,
+									"price": {
+										"__typename": "MoneyV2",
+										"amount": "29.00",
+										"currencyCode": "EUR"
+									}
+								}
+							}
+						]
+					}
+				},
+				{
+					"__typename": "Product",
+					"id": "gid://shopify/Product/7420976720501",
+					"handle": "wool-beanie",
+					"title": "Wool Beanie",
+					"priceRange": {
+						"minVariantPrice": {
+							"__typename": "MoneyV2",
+							"amount": "42.65",
+							"currencyCode": "EUR"
+						}
+					},
+					"collections": {
+						"nodes": [
+							{
+								"__typename": "Collection",
+								"id": "gid://shopify/Collection/400",
+								"title": "Gifts"
+							},
+							{
+								"__typename": "Collection",
+								"id": "gid://shopify/Collection/401",
+								"title": "Sale"
+							}
+						]
+					},
+					"variants": {
+						"pageInfo": { "hasNextPage": false },
+						"edges": [
+							{
+								"cursor": "eyJpIjozLCJqIjowfQ",
+								"node": {
+									"__typename": "ProductVariant",
+									"id": "gid://shopify/ProductVariant/50030",
+									"title": "Black",
+									"availableForSale": true,
+									"price": {
+										"__typename": "MoneyV2",
+										"amount": "24.00",
+										"currencyCode": "EUR"
+									}
+								}
+							},
+							{
+								"cursor": "eyJpIjozLCJqIjoxfQ",
+								"node": {
+									"__typename": "ProductVariant",
+									"id": "gid://shopify/ProductVariant/50031",
+									"title": "Navy",
+									"availableForSale": true,
+									"price": {
+										"__typename": "MoneyV2",
+										"amount": "29.00",
+										"currencyCode": "EUR"
+									}
+								}
+							}
+						]
+					}
+				},
+				{
+					"__typename": "Product",
+					"id": "gid://shopify/Product/7420966843958",
+					"handle": "denim-apron",
+					"title": "Denim Apron",
+					"priceRange": {
+						"minVariantPrice": {
+							"__typename": "MoneyV2",
+							"amount": "22.84",
+							"currencyCode": "EUR"
+						}
+					},
+					"collections": {
+						"nodes": [
+							{
+								"__typename": "Collection",
+								"id": "gid://shopify/Collection/400",
+								"title": "Bags"
+							},
+							{
+								"__typename": "Collection",
+								"id": "gid://shopify/Collection/401",
+								"title": "New in"
+							}
+						]
+					},
+					"variants": {
+						"pageInfo": { "hasNextPage": false },
+						"edges": [
+							{
+								"cursor": "eyJpIjo0LCJqIjowfQ",
+								"node": {
+									"__typename": "ProductVariant",
+									"id": "gid://shopify/ProductVariant/50040",
+									"title": "Black",
+									"availableForSale": false,
+									"price": {
+										"__typename": "MoneyV2",
+										"amount": "24.00",
+										"currencyCode": "EUR"
+									}
+								}
+							},
+							{
+								"cursor": "eyJpIjo0LCJqIjoxfQ",
+								"node": {
+									"__typename": "ProductVariant",
+									"id": "gid://shopify/ProductVariant/50041",
+									"title": "Navy",
+									"availableForSale": false,
+									"price": {
+										"__typename": "MoneyV2",
+										"amount": "29.00",
+										"currencyCode": "EUR"
+									}
+								}
+							}
+						]
+					}
+				},
+				{
+					"__typename": "Product",
+					"id": "gid://shopify/Product/7420956967415",
+					"handle": "leather-keyring",
+					"title": "Leather Keyring",
+					"priceRange": {
+						"minVariantPrice": {
+							"__typename": "MoneyV2",
+							"amount": "28.08",
+							"currencyCode": "EUR"
+						}
+					},
+					"collections": {
+						"nodes": [
+							{
+								"__typename": "Collection",
+								"id": "gid://shopify/Collection/400",
+								"title": "Gifts"
+							},
+							{
+								"__typename": "Collection",
+								"id": "gid://shopify/Collection/401",
+								"title": "Sale"
+							}
+						]
+					},
+					"variants": {
+						"pageInfo": { "hasNextPage": false },
+						"edges": [
+							{
+								"cursor": "eyJpIjo1LCJqIjowfQ",
+								"node": {
+									"__typename": "ProductVariant",
+									"id": "gid://shopify/ProductVariant/50050",
+									"title": "Black",
+									"availableForSale": false,
+									"price": {
+										"__typename": "MoneyV2",
+										"amount": "24.00",
+										"currencyCode": "EUR"
+									}
+								}
+							},
+							{
+								"cursor": "eyJpIjo1LCJqIjoxfQ",
+								"node": {
+									"__typename": "ProductVariant",
+									"id": "gid://shopify/ProductVariant/50051",
+									"title": "Navy",
+									"availableForSale": true,
+									"price": {
+										"__typename": "MoneyV2",
+										"amount": "29.00",
+										"currencyCode": "EUR"
+									}
+								}
+							}
+						]
+					}
+				}
+			]
+		}
+	},
+	"extensions": {
+		"context": { "country": "SK", "language": "EN" },
+		"cost": { "requestedQueryCost": 26 }
+	}
+}
