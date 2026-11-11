@@ -2873,7 +2873,7 @@ const examples: Example[] = [
 	// The schema beside it written from the data (`arbitrary-ui infer-schema`): enums, formats and
 	// required fields with what each rests on; its three mistakes stay outside it, flagged.
 	{
-		file: '01-tables/62-orders-with-inferred-schema',
+		file: '01-tables/64-orders-with-inferred-schema',
 		data: EXPORTED_ORDERS,
 		schema: schemaFromData(EXPORTED_ORDERS).schema
 	},
