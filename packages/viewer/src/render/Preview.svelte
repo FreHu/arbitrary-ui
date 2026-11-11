@@ -300,7 +300,7 @@
 			{t('select.running', { query: query! })}
 		</p>
 	{:else if 'error' in shown}
-		<p class="au-select au-select-error text-bad text-sm">
+		<p class="au-select au-select-error text-sm text-bad">
 			{t('select.invalid', {
 				query: query!,
 				message: shown.error.message,

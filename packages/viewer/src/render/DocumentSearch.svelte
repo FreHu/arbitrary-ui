@@ -235,7 +235,7 @@
 				</p>
 				{#if search.problem}
 					<p
-						class="text-bad px-2.5 pb-1.5 text-xs"
+						class="px-2.5 pb-1.5 text-xs text-bad"
 						role="alert"
 					>
 						{t(search.problem === 'slow' ? 'find.slow' : 'find.invalid')}
