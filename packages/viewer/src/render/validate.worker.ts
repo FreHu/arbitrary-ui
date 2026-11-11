@@ -3,16 +3,8 @@
 import { parseJson } from '@arbitrary-ui/core/infer/json';
 import { parsedFiles } from '@arbitrary-ui/core/infer/schema-refs';
 import { validate, type SchemaError } from '@arbitrary-ui/core/infer/validate';
-
-/**
- * JSON text that parses to the document, so the page hands the worker a string instead of the
- * value: a string copies in a tenth of the time (1M rows: 100 ms against 1.1 s). `key`: the
- * document is that field of what the text parses to (an exported page's embedded JSON).
- */
-export interface DocSource {
-	text: string;
-	key?: string;
-}
+import { documentOf, type DocSource } from './doc-source';
+export type { DocSource };
 
 export interface CheckRequest {
 	id: number;
@@ -33,14 +25,6 @@ export interface CheckResult {
 /** The worker's own postMessage: `self` is typed as a window here. */
 const post = (r: CheckResult) =>
 	(self as unknown as { postMessage(m: CheckResult): void }).postMessage(r);
-
-function documentOf({ value, source }: CheckRequest): unknown {
-	if (!source) return value;
-	const parsed = parseJson(source.text);
-	return source.key === undefined
-		? parsed
-		: (parsed as Record<string, unknown>)[source.key];
-}
 
 self.onmessage = (e: MessageEvent<CheckRequest>) => {
 	const { id, schema, files } = e.data;

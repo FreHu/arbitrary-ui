@@ -12,6 +12,7 @@ import {
 	type Hints
 } from '@arbitrary-ui/core/infer/hints';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
+import { maskValue } from '@arbitrary-ui/core/infer/mask';
 import {
 	pointAt,
 	runQuery,
@@ -123,20 +124,39 @@ export async function readData(path: string): Promise<string> {
 	return (await readFile(file, companionText || undefined)).decoded.text;
 }
 
-/** What `query` finds in `value`: one match where it sits, several as a list. */
-function selectPart(value: unknown, query: string, name: string) {
+/**
+ * What `query` finds in `value`: one match where it sits, several as a list, each item masked
+ * by its path in the file (the page masks the list by the list's own). `from` names where the
+ * query came from in errors.
+ */
+function selectPart(
+	value: unknown,
+	query: string,
+	name: string,
+	hints: Hints,
+	from: string
+) {
 	if (value instanceof MarkdownDoc)
 		throw new Error(
-			`--select: ${name} is markdown, which has no parts to select.`
+			`${from}: ${name} is markdown, which has no parts to select.`
 		);
 	const r = runQuery(value, query);
 	if ('error' in r)
 		throw new Error(
-			`--select: ${r.error.message}\n${pointAt(query, r.error.position)}`
+			`${from}: ${r.error.message}\n${pointAt(query, r.error.position)}`
 		);
 	if (!r.matches.length)
-		throw new Error(`--select: nothing in ${name} matches ${query}.`);
-	return selectedValue(r.matches);
+		throw new Error(`${from}: nothing in ${name} matches ${query}.`);
+	return selectedValue(r.matches, (m) => maskValue(m.value, hints, m.path));
+}
+
+/** The hints without `select` on `$`: the page shows what was selected, and mustn't select again. */
+function withoutSelect(hints: Hints): Hints {
+	const root = hints.$;
+	if (root?.select === undefined) return hints;
+	const rest = { ...root };
+	delete rest.select;
+	return { ...hints, $: rest };
 }
 
 function themeCss(
@@ -310,10 +330,18 @@ export async function exportFile(
 		}
 	}
 
+	// --select, else the select hint: the page carries only what it finds.
+	const query = o.select ?? hints.$?.select;
 	const part =
-		o.select === undefined
+		query === undefined
 			? { value: parsed.value }
-			: selectPart(parsed.value, o.select, name);
+			: selectPart(
+					parsed.value,
+					query,
+					name,
+					hints,
+					o.select === undefined ? '"$".select' : '--select'
+				);
 
 	return {
 		doc: {
@@ -321,11 +349,11 @@ export async function exportFile(
 			fileName: name,
 			...part,
 			log: !!parsed.log,
-			hints,
+			hints: withoutSelect(hints),
 			schemaHints,
 			// The schema describes the whole file: the page would flag the part against it.
-			schema: o.select === undefined ? schema?.text : undefined,
-			schemaFiles: o.select === undefined ? schemaRefs : undefined,
+			schema: query === undefined ? schema?.text : undefined,
+			schemaFiles: query === undefined ? schemaRefs : undefined,
 			format: {
 				locale: o.locale,
 				timeZone: o.timeZone,

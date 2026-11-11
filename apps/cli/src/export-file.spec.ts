@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { REDACTED } from '@arbitrary-ui/core/infer/mask';
 import { exportFile, type ExportOptions } from './export-file';
 
 let dir: string;
@@ -239,6 +240,25 @@ describe('exportFile', () => {
 		await expect(exportFile(path, o({ select: '$.orders' }))).rejects.toThrow(
 			'--select: nothing in shop.json matches $.orders.'
 		);
+	});
+
+	it('selects by the select hint as by --select, and the page doesn’t select again', async () => {
+		const path = write({
+			'shop.json':
+				'{ "users": [{ "name": "Ann", "email": "ann@example.com" }, { "name": "Bo", "email": "bo@example.com" }] }',
+			'shop.hints.json':
+				'{ "$": { "select": "$.users[*]", "heading": "Users" }, "$.users[].email": { "mask": "redact" } }'
+		});
+		const { doc } = await exportFile(path, o());
+		// Several matches: each masked by its path in the file, which the list no longer has.
+		expect(doc.value).toEqual([
+			{ name: 'Ann', email: REDACTED },
+			{ name: 'Bo', email: REDACTED }
+		]);
+		expect(doc.hints.$).toEqual({ heading: 'Users' });
+		await expect(
+			exportFile(path, o({ hints: '{ "$": { "select": "$.orders" } }' }))
+		).rejects.toThrow('"$".select: nothing in shop.json matches $.orders.');
 	});
 
 	it('carries the one language it shows', async () => {

@@ -4,6 +4,12 @@
 	import { SvelteMap } from 'svelte/reactivity';
 	import { maskValue } from '@arbitrary-ui/core/infer/mask';
 	import { normalize } from '@arbitrary-ui/core/infer/normalize';
+	import { formatCount } from '@arbitrary-ui/core/infer/intl';
+	import {
+		selectedValue,
+		type QueryError
+	} from '@arbitrary-ui/core/infer/jsonpath';
+	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { normalizeRefs } from '@arbitrary-ui/core/infer/refs';
 	import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 	import { isOpenApi } from '@arbitrary-ui/core/infer/openapi';
@@ -19,6 +25,7 @@
 	import DocumentSearch from './DocumentSearch.svelte';
 	import IconSprite from './IconSprite.svelte';
 	import { SchemaCheck, type DocSource } from './schema-check.svelte';
+	import { QuerySelect } from './query-select.svelte';
 	import MarkdownDocument from './MarkdownDocument.svelte';
 	import Value from './Value.svelte';
 
@@ -85,16 +92,57 @@
 	/** The reader's heading for the whole document, whatever the data holds. */
 	const heading = $derived(hints.$?.heading?.trim());
 
+	/** The select hint's JSONPath query: only what it finds shows. */
+	const query = $derived(
+		value instanceof MarkdownDoc
+			? undefined
+			: hints.$?.select?.trim() || undefined
+	);
+	const querySelect = new QuerySelect();
+	$effect(() => querySelect.run(value, query, source));
+	$effect(() => () => querySelect.stop());
+
+	/**
+	 * What shows, and where it sits in the document. Several matches are a list with no place in
+	 * it (`path` unset): paths inside it are the list's own.
+	 */
+	const shown = $derived.by(
+		():
+			| { value: unknown; path?: Path; count?: number }
+			| { pending: true }
+			| { error: QueryError }
+			| { none: true } => {
+			if (!query) return { value, path };
+			const r = querySelect.result;
+			if (r?.query !== query) return { pending: true };
+			if ('error' in r.result) return { error: r.result.error };
+			const { matches } = r.result;
+			if (!matches.length) return { none: true };
+			const within = matches.map((m) => ({ ...m, path: [...path, ...m.path] }));
+			// Each of several masked by its path in the document, which the list no longer knows.
+			const one = selectedValue(within, (m) =>
+				maskValue(m.value, hints, m.path)
+			);
+			return { ...one, count: matches.length };
+		}
+	);
+	const shownValue = $derived('value' in shown ? shown.value : undefined);
+	const shownPath = $derived('value' in shown ? (shown.path ?? []) : []);
+	/** Several matches: their list has no place in the document to point back to. */
+	const listed = $derived('value' in shown && shown.path === undefined);
+
 	// GraphQL connections and .NET `$values` wrappers become plain lists; `$ref`s resolve against
 	// the result.
 	const doc = $derived(
-		value instanceof MarkdownDoc
-			? { value: value as unknown, ids: new Map<string, unknown>() }
-			: normalizeRefs(normalize(maskValue(value, hints, path)))
+		shownValue instanceof MarkdownDoc
+			? { value: shownValue as unknown, ids: new Map<string, unknown>() }
+			: normalizeRefs(normalize(maskValue(shownValue, hints, shownPath)))
 	);
 	/** The field the value is, for what a field's name tells (`tags` as chips). */
 	const key = $derived(
-		typeof path.at(-1) === 'string' ? (path.at(-1) as string) : undefined
+		typeof shownPath.at(-1) === 'string'
+			? (shownPath.at(-1) as string)
+			: undefined
 	);
 	/** Column layouts belong to one document; another starts with none. */
 	const layouts = $derived.by(() => {
@@ -103,15 +151,15 @@
 	});
 
 	/** The latest of the host's reveals and the document search's. */
-	let shown = $state.raw<Reveal>();
+	let revealed = $state.raw<Reveal>();
 	$effect.pre(() => {
-		if (reveal) shown = reveal;
+		if (reveal) revealed = reveal;
 	});
 	/** A value found by the search was chosen: values carry their paths from then on, to be found. */
 	let searched = $state(false);
 	function revealFound(path: Path) {
 		searched = true;
-		shown = { path, seq: (shown?.seq ?? 0) + 1 };
+		revealed = { path, seq: (revealed?.seq ?? 0) + 1 };
 	}
 	/** The source text describes the shown value only where masking and unwrapping changed nothing. */
 	const searchSource = $derived(doc.value === value ? source : undefined);
@@ -142,16 +190,16 @@
 			return doc.ids;
 		},
 		get reveal() {
-			return shown;
+			return listed ? undefined : revealed;
 		},
 		get schemaHints() {
 			return schemaHints;
 		},
 		get schemaErrors() {
-			return check.result;
+			return listed ? undefined : check.result;
 		},
 		get markPaths() {
-			return markPaths || searched;
+			return (markPaths || searched) && !listed;
 		},
 		get log() {
 			return log;
@@ -189,8 +237,8 @@
 	// Sections open and tables page level by level as each renders, so wait until the whole
 	// path shows or a few frames pass, then scroll to the deepest part of it and flash it.
 	$effect(() => {
-		if (!shown) return;
-		const { path } = shown;
+		if (!revealed) return;
+		const { path } = revealed;
 		let frames = 0;
 		let id = requestAnimationFrame(function step() {
 			const el = deepest(path);
@@ -247,12 +295,40 @@
 		/>
 	{/if}
 	{#if heading}<h1 class="au-heading">{heading}</h1>{/if}
-	{#if doc.value instanceof MarkdownDoc}
+	{#if 'pending' in shown}
+		<p class="au-select au-select-running text-sm text-muted">
+			{t('select.running', { query: query! })}
+		</p>
+	{:else if 'error' in shown}
+		<p class="au-select au-select-error text-bad text-sm">
+			{t('select.invalid', {
+				query: query!,
+				message: shown.error.message,
+				at:
+					shown.error.position === undefined
+						? '?'
+						: String(shown.error.position + 1)
+			})}
+		</p>
+	{:else if 'none' in shown}
+		<p class="au-select au-select-none text-sm text-muted">
+			{t('select.none', { query: query! })}
+		</p>
+	{:else if doc.value instanceof MarkdownDoc}
 		<MarkdownDocument doc={doc.value} />
 	{:else}
+		{#if query && shown.count !== undefined}
+			<p class="au-select au-select-caption mb-2 text-sm text-muted">
+				{t('select.caption', {
+					query,
+					count: shown.count,
+					n: formatCount(shown.count, format.locale)
+				})}
+			</p>
+		{/if}
 		<Value
 			value={doc.value}
-			{path}
+			path={shownPath}
 			{key}
 		/>
 	{/if}

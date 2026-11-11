@@ -285,6 +285,18 @@ describe('parseHints', () => {
 			'"orders".heading: only on "$", the whole document'
 		]);
 	});
+	it('select takes a JSONPath query on "$" only, and says where one that isn’t goes wrong', () => {
+		const { hints, errors } = parseHints(
+			'{"$": {"select": " $.data.products "}, "orders": {"select": "$.orders"}}'
+		);
+		expect(hints.$).toEqual({ select: '$.data.products' });
+		expect(errors).toEqual([
+			'"orders".select: only on "$", the whole document'
+		]);
+		expect(parseHints('{"$": {"select": "$.data["}}').errors).toEqual([
+			'"$".select: not a JSONPath query: unexpected end of query (character 8)'
+		]);
+	});
 	it('text styles as markdown names them, one or several, one heading level at most', () => {
 		const { hints, errors } = parseHints(
 			'{"a": {"text": "h2"}, "b": {"text": ["h3", "bold", "italic"]}, "c": {"text": ["h1", "h2"]}, "d": {"text": "strike"}, "e": {"text": []}}'

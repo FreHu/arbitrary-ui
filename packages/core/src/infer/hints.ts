@@ -2,6 +2,7 @@ import { DATE_BUCKETS, type DateBucket } from './buckets';
 import type { Conversion } from './convert';
 import { internalKey, isOneOf, isPlainObject } from './guards';
 import { parseJson } from './json';
+import { queryError } from './jsonpath';
 import { t } from '../i18n/language.svelte';
 import { fallbackChain } from '../i18n/index';
 import { structureViews, valueKinds } from '../plugins';
@@ -121,6 +122,11 @@ export interface Hint {
 	 * title too. On the root `$` only.
 	 */
 	heading?: string;
+	/**
+	 * A JSONPath query (RFC 9535): only what it finds shows, one match where it sits in the
+	 * document, several as a list of them. On the root `$` only.
+	 */
+	select?: string;
 	/** How dates show: `relative` ("3 days ago"), `date`, `datetime`, `time`, `iso`, or `auto`. */
 	dateFormat?: DateFormat;
 	/** Field that names these objects in summaries and detail labels, e.g. "method". */
@@ -510,6 +516,26 @@ export function parseHints(text: string): ParsedHints {
 					else if (typeof v === 'string') hint.heading = v;
 					else bad();
 					break;
+				case 'select': {
+					if (pattern !== '$') {
+						errors.push(t('hints.errorRootOnly', { pattern, hint: k }));
+						break;
+					}
+					if (typeof v !== 'string' || !v.trim()) {
+						bad();
+						break;
+					}
+					const e = queryError(v.trim());
+					if (e)
+						errors.push(
+							t('hints.errorSelect', {
+								message: e.message,
+								at: e.position === undefined ? '?' : String(e.position + 1)
+							})
+						);
+					else hint.select = v.trim();
+					break;
+				}
 				case 'label':
 				case 'title':
 				case 'currency':
@@ -856,6 +882,11 @@ const HINT_PROPERTIES = {
 		type: 'string',
 		description:
 			'On "$" only: the document\'s heading, big above everything, and an exported page\'s title (in the app, its file name too; the command line\'s --title overrides it). Not the same as "title"'
+	},
+	select: {
+		type: 'string',
+		description:
+			'On "$" only: a JSONPath query (RFC 9535), and only what it finds shows, e.g. "$.data.products" or "$..orders[?@.total > 100]". One match shows as that value, still at its place in the document: other hints name it by its paths in the document ("$.data.products[].price"). Several show as a list of them, a document of its own, which other hints name from "$" ("$[*].price"); field names apply either way. Nothing found, or a query that isn\'t JSONPath, says so in place of the document. Exports carry the whole document and select again when opened; the command line\'s --select (or this hint, there) carries only the selection'
 	},
 	title: {
 		type: 'string',

@@ -286,6 +286,7 @@ export interface MessageArgs {
 	'hints.errorLabelsNotObject': never;
 	'hints.errorNotObject': never;
 	'hints.errorRootOnly': { hint: string | number; pattern: string | number };
+	'hints.errorSelect': { at: string | number; message: string | number };
 	'hints.errorUnknownHint': { hint: string | number; pattern: string | number };
 	'hints.errorUnsupportedValue': { hint: string | number; pattern: string | number; value: string | number };
 	'menu.collapse': never;
@@ -401,6 +402,10 @@ export interface MessageArgs {
 	'schemaError.typeObject': never;
 	'schemaError.typeString': never;
 	'schemaError.uniqueItems': never;
+	'select.caption': { count: number; n: string | number; query: string | number };
+	'select.invalid': { at: string | number; message: string | number; query: string | number };
+	'select.none': { query: string | number };
+	'select.running': { query: string | number };
 	'settings.browserLanguage': never;
 	'settings.dataFormat': never;
 	'settings.formatsAsLanguage': never;

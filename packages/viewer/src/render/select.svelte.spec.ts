@@ -4,27 +4,104 @@ import Preview from './Preview.svelte';
 import { hintsOf, text } from './table-testing';
 import './layout.css';
 
+const format = { locale: 'en-US', timeZone: 'UTC' };
+
+/** The path of the first rendered element whose path ends at `key`. */
+const pathOf = (key: string) =>
+	[...document.querySelectorAll<HTMLElement>('[data-path]')]
+		.map((el) => JSON.parse(el.dataset.path!) as unknown[])
+		.find((p) => p.at(-1) === key);
+
+const shop = {
+	data: {
+		products: [
+			{ name: 'Mug', price: 9, code: 'sk-12345' },
+			{ name: 'Pen', price: 2, code: 'sk-67890' }
+		]
+	},
+	extensions: { cost: 3 }
+};
+
 describe('a part selected from a document', () => {
 	it('shows where it sits in the document: hints, masks and paths name it from there', async () => {
 		await render(Preview, {
-			value: [
-				{ name: 'Mug', price: 9, code: 'sk-12345' },
-				{ name: 'Pen', price: 2, code: 'sk-67890' }
-			],
+			value: shop.data.products,
 			path: ['data', 'products'],
 			hints: hintsOf(`{
 				"$.data.products[].price": { "currency": "EUR" },
 				"$.data.products[].code": { "mask": "redact" }
 			}`),
-			format: { locale: 'en-US', timeZone: 'UTC' },
+			format,
 			markPaths: true
 		});
 		await expect.poll(() => document.querySelector('td')).toBeTruthy();
 		expect(text()).toContain('€9.00');
 		expect(text()).not.toContain('sk-12345');
-		const cell = [...document.querySelectorAll<HTMLElement>('[data-path]')]
-			.map((el) => JSON.parse(el.dataset.path!) as unknown[])
-			.find((p) => p.at(-1) === 'name');
-		expect(cell).toEqual(['data', 'products', 0, 'name']);
+		expect(pathOf('name')).toEqual(['data', 'products', 0, 'name']);
+	});
+});
+
+describe('the select hint', () => {
+	it('one match: only it shows, where it sits in the document', async () => {
+		await render(Preview, {
+			value: shop,
+			hints: hintsOf(`{
+				"$": { "select": "$.data.products" },
+				"$.data.products[].price": { "currency": "EUR" }
+			}`),
+			format,
+			markPaths: true
+		});
+		await expect.poll(() => document.querySelector('td')).toBeTruthy();
+		expect(text()).toContain('Only “$.data.products” · 1 match');
+		expect(text()).toContain('€9.00');
+		expect(text()).not.toContain('Cost');
+		expect(pathOf('name')).toEqual(['data', 'products', 0, 'name']);
+	});
+
+	it('several: a list of them, each masked by its path in the document', async () => {
+		await render(Preview, {
+			value: shop,
+			hints: hintsOf(`{
+				"$": { "select": "$..products[?@.price > 1]" },
+				"$.data.products[].code": { "mask": "redact" }
+			}`),
+			format,
+			markPaths: true
+		});
+		await expect.poll(() => document.querySelector('td')).toBeTruthy();
+		expect(text()).toContain('2 matches');
+		expect(text()).toContain('Pen');
+		expect(text()).not.toContain('sk-');
+		// The list has no place in the document to point back to.
+		expect(document.querySelector('[data-path]')).toBeNull();
+	});
+
+	it('says so when nothing matches, and when the query isn’t JSONPath', async () => {
+		const { rerender } = await render(Preview, {
+			value: shop,
+			hints: { $: { select: '$.orders' } },
+			format
+		});
+		await expect
+			.poll(text)
+			.toContain('Nothing in the document matches the select hint “$.orders”');
+		await rerender({ hints: { $: { select: '$.data[' } } });
+		await expect
+			.poll(text)
+			.toContain(
+				"The select hint “$.data[” isn't a JSONPath query: unexpected end of query (character 8)"
+			);
+	});
+
+	it('a new query replaces the one still running', async () => {
+		const { rerender } = await render(Preview, {
+			value: shop,
+			hints: { $: { select: '$.extensions' } },
+			format
+		});
+		await rerender({ hints: { $: { select: '$.data.products[1]' } } });
+		await expect.poll(text).toContain('Pen');
+		expect(text()).not.toContain('Cost');
 	});
 });

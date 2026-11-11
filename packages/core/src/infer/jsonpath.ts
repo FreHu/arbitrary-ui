@@ -48,15 +48,19 @@ export function runQuery(value: unknown, query: string): QueryResult {
 
 /**
  * What a page shows of the matches: one, that value where it is in the document; several, the
- * list of them, a document of its own (no `path`).
+ * list of them, a document of its own (no `path`). `item` makes each of the list's items from
+ * its match: masking it by its path in the document, which the list no longer knows.
  */
-export function selectedValue(matches: readonly Match[]): {
+export function selectedValue(
+	matches: readonly Match[],
+	item: (m: Match) => unknown = (m) => m.value
+): {
 	value: unknown;
 	path?: Path;
 } {
 	return matches.length === 1
 		? { value: matches[0].value, path: matches[0].path }
-		: { value: matches.map((m) => m.value) };
+		: { value: matches.map(item) };
 }
 
 /** The query with a caret under where it stopped, for an error printed in a terminal. */

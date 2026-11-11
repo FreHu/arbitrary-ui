@@ -154,6 +154,15 @@ describe('selectedValue', () => {
 			])
 		).toEqual({ value: [1, 2] });
 		expect(selectedValue([])).toEqual({ value: [] });
+		expect(
+			selectedValue(
+				[
+					{ value: 1, path: ['a'] },
+					{ value: 2, path: ['b'] }
+				],
+				(m) => m.path[0]
+			)
+		).toEqual({ value: ['a', 'b'] });
 	});
 });
 

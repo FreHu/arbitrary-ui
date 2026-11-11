@@ -737,6 +737,9 @@ hints:
   # field name or path it was set on, e.g. orders; {hint} the option name, e.g. heading. "$" is how
   # hints name the document root: keep it. Option names stay untranslated.
   errorRootOnly: '"{pattern}".{hint}: only on "$", the whole document'
+  # Hints error: the select hint on "$" is not a JSONPath query (RFC 9535). {message} is the
+  # parser's message, in English; {at} the character it stopped at, counted from 1.
+  errorSelect: '"$".select: not a JSONPath query: {message} (character {at})'
   # Hints error. {pattern} is a field name or path, e.g. orders.total; {hint} is the option name the
   # user typed. Option names stay untranslated.
   errorUnknownHint: '"{pattern}": unknown hint "{hint}"'
@@ -901,6 +904,19 @@ menu:
   totalNone: 'None'
   # Item in a column's menu: releases a pinned column. 'Unpin' is a verb.
   unpin: 'Unpin'
+
+# The select hint on "$": the page shows only what its JSONPath query (RFC 9535) finds. {query} is
+# the query as written, e.g. $.data.products: keep it as it is.
+select:
+  # Caption above what the query found. {count} is the number of matches, {n} the same formatted.
+  caption: 'Only “{query}” · {count, plural, one {{n} match} other {{n} matches}}'
+  # Shown where the document goes while the query runs.
+  running: 'Selecting “{query}”…'
+  # Shown in place of the document. {message} is the parser's, in English; {at} the character it
+  # stopped at, counted from 1.
+  invalid: 'The select hint “{query}” isn''t a JSONPath query: {message} (character {at}). Correct it in the hints, under "$".'
+  # Shown in place of the document when the query finds nothing.
+  none: 'Nothing in the document matches the select hint “{query}”. Change it in the hints, under "$", or remove it to see the whole document.'
 
 # Tooltips on a value that breaks the data's JSON Schema (a file beside the data that says what
 # it may hold). Each says what the schema expects there. {limit} and {step} are numbers.

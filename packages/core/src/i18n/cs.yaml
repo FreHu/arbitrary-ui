@@ -749,6 +749,9 @@ hints:
   # field name or path it was set on, e.g. orders; {hint} the option name, e.g. heading. "$" is how
   # hints name the document root: keep it. Option names stay untranslated.
   errorRootOnly: '"{pattern}".{hint}: jen u "$", celého dokumentu'
+  # Hints error: the select hint on "$" is not a JSONPath query (RFC 9535). {message} is the
+  # parser's message, in English; {at} the character it stopped at, counted from 1.
+  errorSelect: '"$".select: není dotaz JSONPath: {message} (znak {at})'
   # Hints error. {pattern} is a field name or path, e.g. orders.total; {hint} is the option name the
   # user typed. Option names stay untranslated.
   errorUnknownHint: '"{pattern}": neznámý pokyn "{hint}"'
@@ -904,6 +907,19 @@ menu:
   totalNone: 'Žádný'
   # Item in a column's menu: releases a pinned column. 'Unpin' is a verb.
   unpin: 'Odepnout'
+
+# The select hint on "$": the page shows only what its JSONPath query (RFC 9535) finds. {query} is
+# the query as written, e.g. $.data.products: keep it as it is.
+select:
+  # Caption above what the query found. {count} is the number of matches, {n} the same formatted.
+  caption: 'Jen „{query}“ · {count, plural, one {{n} shoda} few {{n} shody} many {{n} shody} other {{n} shod}}'
+  # Shown where the document goes while the query runs.
+  running: 'Vybírám „{query}“…'
+  # Shown in place of the document. {message} is the parser's, in English; {at} the character it
+  # stopped at, counted from 1.
+  invalid: 'Pokyn select „{query}“ není dotaz JSONPath: {message} (znak {at}). Opravte ho v pokynech, pod "$".'
+  # Shown in place of the document when the query finds nothing.
+  none: 'Pokynu select „{query}“ nic v dokumentu neodpovídá. Změňte ho v pokynech, pod "$", nebo ho smažte a uvidíte celý dokument.'
 
 schemaError:
   anyOf: 'Neodpovídá žádné z podob, které tu schéma povoluje'
