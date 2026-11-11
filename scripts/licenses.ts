@@ -44,6 +44,15 @@ function packageDir(file: string): string | undefined {
 	return m?.[1];
 }
 
+/**
+ * Packages whose own build carries others inside its files, where no module id names them:
+ * they ship with it. Not every dependency (Svelte's compiler's never reach the page), only
+ * those found in the package's dist (json-p3's says `// node_modules/iregexp-check/…`).
+ */
+const BUNDLED_INSIDE: Record<string, string[]> = {
+	'json-p3': ['iregexp-check']
+};
+
 /** unplugin-icons' virtual modules: `~icons/lucide/search.svelte` is drawn from `@iconify-json/lucide`. */
 const iconCollection = (id: string) => /~icons\/([a-z0-9-]+)\//.exec(id)?.[1];
 
@@ -172,6 +181,19 @@ export function shippedLicenses({ server = false } = {}): Plugin {
 			for (const file of viaCss.get(this.environment.name) ?? []) add(file);
 			for (const out of Object.values(bundle))
 				if (out.type === 'asset') for (const f of out.originalFileNames) add(f);
+
+			for (const dir of [...dirs])
+				for (const inside of BUNDLED_INSIDE[read(dir).name] ?? []) {
+					const d = [
+						join(dir, 'node_modules', inside),
+						join(root, 'node_modules', inside)
+					].find((p) => existsSync(join(p, 'package.json')));
+					if (!d)
+						this.error(
+							`${inside}, bundled inside ${read(dir).name}, isn't installed (scripts/licenses.ts BUNDLED_INSIDE).`
+						);
+					dirs.add(d);
+				}
 
 			const shipped = new Map<string, Shipped>();
 			for (const dir of dirs) {
