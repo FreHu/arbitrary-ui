@@ -1,13 +1,11 @@
 <script lang="ts">
 	import { onMount, tick, untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
-	import { lightWhilePrinting } from '@arbitrary-ui/viewer/colorScheme';
 	import { printing } from '@arbitrary-ui/viewer/render/printing.svelte.ts';
 	import IconColumns2 from '~icons/lucide/columns-2';
 	import IconChevronDown from '~icons/lucide/chevron-down';
 	import IconDownload from '~icons/lucide/download';
 	import IconRows2 from '~icons/lucide/rows-2';
-	import IconSlidersHorizontal from '~icons/lucide/sliders-horizontal';
 	import IconPanelLeftClose from '~icons/lucide/panel-left-close';
 	import IconPanelLeftOpen from '~icons/lucide/panel-left-open';
 	import { startFreezeRecorder } from '#web/debug/freeze.ts';
@@ -43,7 +41,6 @@
 		type HintEdit
 	} from '@arbitrary-ui/core/infer/hints-edit';
 	import {
-		fallbackChain,
 		resolvedCatalog,
 		type PlainKey
 	} from '@arbitrary-ui/core/i18n/index';
@@ -59,7 +56,7 @@
 	import { pathAt, type TextFormat } from '@arbitrary-ui/core/infer/locate';
 	import { numberSpellings } from '@arbitrary-ui/core/infer/spelling';
 	import { altClickedValue, formatOf } from '@arbitrary-ui/viewer/source';
-	import type { Reveal, WebMedia } from '@arbitrary-ui/viewer/render/context';
+	import type { Reveal } from '@arbitrary-ui/viewer/render/context';
 	import {
 		combineFiles,
 		type SkippedFile
@@ -75,14 +72,15 @@
 	import { load, oneOf, remove, save } from '@arbitrary-ui/core/input/storage';
 	import { downloadPage, downloadWorkFiles } from '../export/download.ts';
 	import { pageTitle } from '@arbitrary-ui/viewer/export/page';
-	import type { Fonts, ViewerSettings } from '@arbitrary-ui/viewer/types';
-	import { useFonts } from '@arbitrary-ui/viewer/colorScheme';
+	import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
+	import { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
 	import { floating } from '@arbitrary-ui/viewer/render/floating';
 	import { copyText } from '@arbitrary-ui/viewer/render/clipboard';
 	import { toast } from '@arbitrary-ui/viewer/render/toast';
 	import { builtInThemes } from '@arbitrary-ui/viewer/themes/index';
 	import { pageVariables } from '@arbitrary-ui/viewer/themes/page';
 	import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
+	import DisplaySettingsMenu from '@arbitrary-ui/viewer/render/DisplaySettingsMenu.svelte';
 	import Outline from '@arbitrary-ui/viewer/render/Outline.svelte';
 	import StructureView from '@arbitrary-ui/viewer/render/StructureView.svelte';
 	import SaveViewBar from '@arbitrary-ui/viewer/render/SaveViewBar.svelte';
@@ -722,9 +720,6 @@
 		document.head.append(el);
 		return () => el.remove();
 	});
-	/** Where the display settings popup opens; undefined while it's closed. */
-	let settingsAt = $state<{ x: number; y: number }>();
-	let settingsButton = $state<HTMLButtonElement>();
 	/** Below this the sidebar is a drawer over the content. */
 	const narrow = new MediaQuery('max-width: 767px');
 	/** A drawer gets out of the way once the reader moves on; a sidebar beside the content stays. */
@@ -744,82 +739,16 @@
 				&& editors2.tab === 'data')
 	);
 
-	type Theme = 'system' | 'light' | 'dark';
-	let theme = $state(
-		oneOf<Theme>(load(STORE.theme), ['system', 'light', 'dark'], 'system')
-	);
-	const media = matchMedia('(prefers-color-scheme: dark)');
-	let systemDark = $state(media.matches);
-	const dark = $derived(theme === 'dark' || (theme === 'system' && systemDark));
-	$effect(() => {
-		const on = (e: MediaQueryListEvent) => (systemDark = e.matches);
-		media.addEventListener('change', on);
-		return () => media.removeEventListener('change', on);
-	});
-	$effect(() => {
-		document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-		save(STORE.theme, theme);
-	});
-	$effect(lightWhilePrinting);
-
-	const LOCALES = [
-		'en-US',
-		'en-GB',
-		'de-DE',
-		'fr-FR',
-		'cs-CZ',
-		'sk-SK',
-		'pl-PL',
-		'uk-UA',
-		'ja-JP',
-		'ar-EG',
-		'hi-IN'
-	];
-	/** A locale named in its own language: Čeština, Deutsch (Österreich). */
-	const endonym = (tag: string) => {
-		try {
-			return new Intl.DisplayNames([tag], { type: 'language' }).of(tag) ?? tag;
-		} catch {
-			return tag;
-		}
-	};
-	/** The bundled locales, and languages the reader added with `xx.ui.json` files. */
-	const languages = $derived([
-		...LOCALES,
-		...Object.keys(ws.catalogs).filter(
-			(l) => !LOCALES.some((x) => fallbackChain(x).includes(l))
-		)
-	]);
-	let locale = $state(load(STORE.locale) ?? '');
-	/** Numbers and dates in another locale than the language; empty follows the language. */
-	let dataLocale = $state(load(STORE.dataLocale) ?? '');
-	let timeZone = $state(load(STORE.timeZone) ?? '');
-	let dates = $state(
-		oneOf(load(STORE.dates), ['absolute', 'relative'], 'absolute')
-	);
-	let keys = $state(oneOf(load(STORE.keys), ['labels', 'names'], 'labels'));
-	let fonts = $state(oneOf<Fonts>(load(STORE.fonts), ['app', 'system'], 'app'));
-	/** Images and sounds load from the web without asking: off until the reader says so. */
-	let webMediaOn = $state(load(STORE.webMedia) === 'on');
-	$effect(() => save(STORE.webMedia, webMediaOn ? 'on' : 'off'));
-	const webMedia: WebMedia = {
-		get on() {
-			return webMediaOn;
-		},
-		turnOn: () => (webMediaOn = true)
-	};
-	$effect(() => {
-		useFonts(fonts);
-		save(STORE.fonts, fonts);
-	});
-	const format = $derived({
-		locale: dataLocale || locale || undefined,
-		timeZone: timeZone || undefined,
-		dates,
-		keys
-	});
+	/** The reader's display settings: the viewer package keeps them, as it does for the extension's panels. */
+	const display = new DisplaySettings();
+	display.apply();
+	const theme = $derived(display.theme);
+	const dark = $derived(display.dark);
+	const fonts = $derived(display.fonts);
+	const webMedia = display.webMedia;
+	const format = $derived(display.format);
 	/** The reader's language: the picked locale, else the browser's. */
-	const language = $derived(locale || navigator.language);
+	const language = $derived(display.language);
 	/** The labels file in the reader's language, the nearest one there is: cs-CZ, then cs. */
 	const labels = $derived(labelsIn(labelsTexts, language));
 	/**
@@ -947,13 +876,8 @@
 		else if (as === 'files') void exportFiles();
 		else void exportPage();
 	}
-	$effect(() => save(STORE.keys, keys));
-	$effect(() => save(STORE.locale, locale));
-	$effect(() => save(STORE.dataLocale, dataLocale));
 	// Before rendering, so the page doesn't draw once in the old language.
 	$effect.pre(() => useLanguage(language, ws.catalogs));
-	$effect(() => save(STORE.timeZone, timeZone));
-	$effect(() => save(STORE.dates, dates));
 
 	/** No pane narrower or shorter than this share of the main area. */
 	const MIN_SPLIT = 15;
@@ -1003,8 +927,6 @@
 
 	const control = 'rounded-md border border-line bg-surface px-2 py-1 text-xs';
 	const button = `${control} font-medium hover:bg-subtle`;
-	const field =
-		'flex flex-col gap-1 text-xs font-medium text-ink-soft [&_select]:font-normal [&_select]:text-ink';
 	const seg =
 		'px-2.5 py-1 text-xs font-medium first:rounded-l-md last:rounded-r-md border border-line -ml-px first:ml-0';
 	const segOn = 'bg-ink text-surface border-ink';
@@ -1352,101 +1274,6 @@
 	</section>
 {/snippet}
 
-{#snippet displaySettings()}
-	<label class={field}>
-		{t('app.theme')}
-		<select
-			bind:value={theme}
-			class={control}
-		>
-			<option value="system">{t('app.themeSystem')}</option>
-			<option value="light">{t('app.themeLight')}</option>
-			<option value="dark">{t('app.themeDark')}</option>
-		</select>
-	</label>
-	<label
-		class={field}
-		title={t('app.fontsTitle')}
-	>
-		{t('app.fonts')}
-		<select
-			bind:value={fonts}
-			class={control}
-		>
-			<option value="app">{t('app.fontsApp')}</option>
-			<option value="system">{t('app.fontsSystem')}</option>
-		</select>
-	</label>
-	<label class={field}>
-		{t('settings.language')}
-		<select
-			bind:value={locale}
-			class={control}
-		>
-			<option value="">{t('settings.browserLanguage')}</option>
-			{#each languages as id (id)}<option value={id}>
-					{endonym(id)}
-				</option>{/each}
-		</select>
-	</label>
-	<label class={field}>
-		{t('settings.dataFormat')}
-		<select
-			bind:value={dataLocale}
-			class={control}
-		>
-			<option value="">{t('settings.formatsAsLanguage')}</option>
-			{#each LOCALES as id (id)}<option value={id}>{endonym(id)}</option>{/each}
-		</select>
-	</label>
-	<label class={field}>
-		{t('app.timeZone')}
-		<select
-			bind:value={timeZone}
-			class={control}
-		>
-			<option value="">{t('app.localTime')}</option>
-			<option value="UTC">UTC</option>
-		</select>
-	</label>
-	<label
-		class={field}
-		title={t('app.dateStyleTitle')}
-	>
-		{t('app.dateStyle')}
-		<select
-			bind:value={dates}
-			class={control}
-		>
-			<option value="absolute">{t('app.exactDates')}</option>
-			<option value="relative">{t('app.relativeDates')}</option>
-		</select>
-	</label>
-	<label
-		class={field}
-		title={t('app.headingsTitle')}
-	>
-		{t('app.headings')}
-		<select
-			bind:value={keys}
-			class={control}
-		>
-			<option value="labels">{t('app.headingsLabels')}</option>
-			<option value="names">{t('common.propertyNames')}</option>
-		</select>
-	</label>
-	<label
-		class="flex items-center gap-2 text-xs"
-		title={t('webMedia.settingTitle')}
-	>
-		<input
-			type="checkbox"
-			bind:checked={webMediaOn}
-			class="accent-accent-solid"
-		/>
-		{t('webMedia.setting')}
-	</label>
-{/snippet}
 <svelte:window
 	onkeydown={(e) => {
 		if (!ws.current || !(e.ctrlKey || e.metaKey) || e.key !== 's') return;
@@ -1571,39 +1398,11 @@
 			}}
 		/>
 		<div class="ml-auto flex items-center gap-1.5 sm:gap-2">
-			<button
-				bind:this={settingsButton}
-				class="inline-flex items-center {button}"
-				aria-expanded={settingsAt !== undefined}
-				title={t('app.displaySettingsTitle')}
-				onclick={() => {
-					if (settingsAt) settingsAt = undefined;
-					else {
-						const r = settingsButton!.getBoundingClientRect();
-						settingsAt = { x: r.left, y: r.bottom + 4 };
-					}
-				}}
-			>
-				<IconSlidersHorizontal
-					class="size-3.5"
-					aria-hidden="true"
-				/>
-				<span class="sr-only">{t('app.displaySettings')}</span>
-			</button>
-			{#if settingsAt}
-				<div
-					use:floating={{
-						...settingsAt,
-						anchor: settingsButton,
-						onclose: () => (settingsAt = undefined)
-					}}
-					class="fixed z-50 flex w-64 flex-col gap-3 rounded-lg border border-line bg-surface p-3 shadow-lg"
-					role="dialog"
-					aria-label={t('app.displaySettings')}
-				>
-					{@render displaySettings()}
-				</div>
-			{/if}
+			<DisplaySettingsMenu
+				settings={display}
+				addedLanguages={Object.keys(ws.catalogs)}
+				class={button}
+			/>
 			<div class="flex">
 				<button
 					onclick={() => exportNow(exportAs)}

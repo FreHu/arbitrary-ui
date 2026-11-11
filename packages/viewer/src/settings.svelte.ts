@@ -1,0 +1,102 @@
+// The reader's display settings, for any host that offers them (the web app, the browser
+// extension's panels): what they are, where they are kept, and what the viewer takes from them.
+// DisplaySettingsMenu.svelte is the menu that sets them.
+import { load, oneOf, save } from '@arbitrary-ui/core/input/storage';
+import { lightWhilePrinting, useFonts } from './colorScheme';
+import type { WebMedia } from './render/context';
+import type { Fonts } from './types';
+
+export type ThemeChoice = 'system' | 'light' | 'dark';
+
+/** Kept in the page's own storage, so each host (and each origin) has its own. */
+const STORE = {
+	theme: 'arbitrary-ui:theme',
+	fonts: 'arbitrary-ui:fonts',
+	locale: 'arbitrary-ui:locale',
+	dataLocale: 'arbitrary-ui:data-locale',
+	timeZone: 'arbitrary-ui:tz',
+	dates: 'arbitrary-ui:dates',
+	keys: 'arbitrary-ui:keys',
+	webMedia: 'arbitrary-ui:web-media'
+};
+
+export class DisplaySettings {
+	theme = $state<ThemeChoice>(
+		oneOf(load(STORE.theme), ['system', 'light', 'dark'], 'system')
+	);
+	fonts = $state<Fonts>(oneOf(load(STORE.fonts), ['app', 'system'], 'app'));
+	/** The reader's language; empty follows the browser's. */
+	locale = $state(load(STORE.locale) ?? '');
+	/** Numbers and dates in another locale than the language; empty follows the language. */
+	dataLocale = $state(load(STORE.dataLocale) ?? '');
+	/** Empty for local time. */
+	timeZone = $state(load(STORE.timeZone) ?? '');
+	dates = $state(
+		oneOf(load(STORE.dates), ['absolute', 'relative'], 'absolute')
+	);
+	/** Headings as readable labels, or as the property names in the data. */
+	keys = $state(oneOf(load(STORE.keys), ['labels', 'names'], 'labels'));
+	/** Images and sounds load from the web without asking: off until the reader says so. */
+	webMediaOn = $state(load(STORE.webMedia) === 'on');
+
+	#systemDark = $state(matchMedia('(prefers-color-scheme: dark)').matches);
+	readonly dark = $derived(
+		this.theme === 'dark' || (this.theme === 'system' && this.#systemDark)
+	);
+	/** The picked language, else the browser's. */
+	readonly language = $derived(this.locale || navigator.language);
+	/** What the viewer formats values by. */
+	readonly format = $derived({
+		locale: this.dataLocale || this.locale || undefined,
+		timeZone: this.timeZone || undefined,
+		dates: this.dates,
+		keys: this.keys
+	});
+	/** The reader's choice about images and sounds on the web, as the viewer takes it. */
+	readonly webMedia: WebMedia;
+
+	constructor() {
+		// Arrow functions and a captured `this`: the viewer calls these detached.
+		const own = () => this;
+		this.webMedia = {
+			get on() {
+				return own().webMediaOn;
+			},
+			turnOn: () => (this.webMediaOn = true)
+		};
+	}
+
+	/**
+	 * Called once from the host's component: keeps each setting as it changes, and draws the page
+	 * in the colours and fonts picked (light while printing). The language is the host's to set
+	 * (`useLanguage(settings.language, …)`), as only it knows the catalogs it has.
+	 *
+	 * `surroundingsDark`: what "as the system" means where the page sits inside something with
+	 * colours of its own (a DevTools tab follows DevTools, not the operating system).
+	 */
+	apply(o: { surroundingsDark?: boolean } = {}) {
+		if (o.surroundingsDark !== undefined) this.#systemDark = o.surroundingsDark;
+		else
+			$effect(() => {
+				const media = matchMedia('(prefers-color-scheme: dark)');
+				const on = (e: MediaQueryListEvent) => (this.#systemDark = e.matches);
+				media.addEventListener('change', on);
+				return () => media.removeEventListener('change', on);
+			});
+		$effect(() => {
+			document.documentElement.dataset.theme = this.dark ? 'dark' : 'light';
+			save(STORE.theme, this.theme);
+		});
+		$effect(lightWhilePrinting);
+		$effect(() => {
+			useFonts(this.fonts);
+			save(STORE.fonts, this.fonts);
+		});
+		$effect(() => save(STORE.locale, this.locale));
+		$effect(() => save(STORE.dataLocale, this.dataLocale));
+		$effect(() => save(STORE.timeZone, this.timeZone));
+		$effect(() => save(STORE.dates, this.dates));
+		$effect(() => save(STORE.keys, this.keys));
+		$effect(() => save(STORE.webMedia, this.webMediaOn ? 'on' : 'off'));
+	}
+}
