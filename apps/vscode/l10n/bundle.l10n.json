@@ -1,0 +1,11 @@
+{
+	"Arbitrary UI: no JSON, YAML, CSV or log files to compare.": "Arbitrary UI: no JSON, YAML, CSV or log files to compare.",
+	"Preview": "Preview",
+	"Preview {name}": "Preview {name}",
+	"Arbitrary UI: save the file first; its hints go beside it.": "Arbitrary UI: save the file first; its hints go beside it.",
+	"Compare {title}": "Compare {title}",
+	"Arbitrary UI: left out of the comparison: {files}": "Arbitrary UI: left out of the comparison: {files}",
+	"Arbitrary UI: couldn't save the view: {name} isn't a JSON object. Fix it, then save again.": "Arbitrary UI: couldn't save the view: {name} isn't a JSON object. Fix it, then save again.",
+	"Arbitrary UI: couldn't write the view into {name}.": "Arbitrary UI: couldn't write the view into {name}.",
+	"Arbitrary UI: the view is in {name}, which has unsaved changes; save it to see them in the preview.": "Arbitrary UI: the view is in {name}, which has unsaved changes; save it to see them in the preview."
+}

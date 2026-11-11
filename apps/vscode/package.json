@@ -18,6 +18,7 @@
 		"Visualization"
 	],
 	"main": "./build/extension.cjs",
+	"l10n": "./l10n",
 	"activationEvents": [
 		"onWebviewPanel:arbitraryUi.preview"
 	],

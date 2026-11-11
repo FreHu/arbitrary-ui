@@ -150,7 +150,7 @@ function compare(
 	if (!files.length) {
 		restored?.dispose();
 		void vscode.window.showInformationMessage(
-			'Arbitrary UI: no JSON, YAML, CSV or log files to compare.'
+			vscode.l10n.t('Arbitrary UI: no JSON, YAML, CSV or log files to compare.')
 		);
 		return;
 	}
@@ -324,7 +324,7 @@ class Following extends Panel {
 		uri: vscode.Uri,
 		restored?: vscode.WebviewPanel
 	) {
-		super(context, 'Preview', restored);
+		super(context, vscode.l10n.t('Preview'), restored);
 		this.follow(uri);
 		this.disposables.push(
 			vscode.window.onDidChangeTextEditorSelection((e) => this.cursorMoved(e)),
@@ -375,7 +375,9 @@ class Following extends Panel {
 			css: vscode.Uri.joinPath(dir, names.css),
 			schema: vscode.Uri.joinPath(dir, names.schema)
 		};
-		this.panel.title = `Preview ${dataStem(name)}`;
+		this.panel.title = vscode.l10n.t('Preview {name}', {
+			name: dataStem(name)
+		});
 		this.watchSidecars();
 		this.sendSoon();
 	}
@@ -435,7 +437,9 @@ class Following extends Panel {
 		if (m.type !== 'saveView') return super.receive(m);
 		if (isUntitled(this.uri))
 			void vscode.window.showInformationMessage(
-				'Arbitrary UI: save the file first; its hints go beside it.'
+				vscode.l10n.t(
+					'Arbitrary UI: save the file first; its hints go beside it.'
+				)
 			);
 		// Sent at once: a watcher on a hints file that didn't exist yet took seconds to notice it.
 		else
@@ -495,7 +499,7 @@ class Comparison extends Panel {
 		private readonly key: string,
 		restored?: vscode.WebviewPanel
 	) {
-		super(context, `Compare ${title}`, restored);
+		super(context, vscode.l10n.t('Compare {title}', { title }), restored);
 		this.watch(files);
 	}
 
@@ -509,7 +513,9 @@ class Comparison extends Panel {
 		if (names === this.skipped) return;
 		this.skipped = names;
 		void vscode.window.showWarningMessage(
-			`Arbitrary UI: left out of the comparison: ${m.files.map((f) => `${f.name} (${f.error})`).join('; ')}`
+			vscode.l10n.t('Arbitrary UI: left out of the comparison: {files}', {
+				files: m.files.map((f) => `${f.name} (${f.error})`).join('; ')
+			})
 		);
 	}
 
@@ -600,7 +606,10 @@ async function writeHints(
 	const name = fileName(uri);
 	if (after === before) {
 		void vscode.window.showWarningMessage(
-			`Arbitrary UI: couldn't save the view: ${name} isn't a JSON object. Fix it, then save again.`
+			vscode.l10n.t(
+				"Arbitrary UI: couldn't save the view: {name} isn't a JSON object. Fix it, then save again.",
+				{ name }
+			)
 		);
 		return false;
 	}
@@ -612,13 +621,18 @@ async function writeHints(
 	);
 	if (!(await vscode.workspace.applyEdit(edit))) {
 		void vscode.window.showWarningMessage(
-			`Arbitrary UI: couldn't write the view into ${name}.`
+			vscode.l10n.t("Arbitrary UI: couldn't write the view into {name}.", {
+				name
+			})
 		);
 		return false;
 	}
 	if (dirty) {
 		void vscode.window.showInformationMessage(
-			`Arbitrary UI: the view is in ${name}, which has unsaved changes; save it to see them in the preview.`
+			vscode.l10n.t(
+				'Arbitrary UI: the view is in {name}, which has unsaved changes; save it to see them in the preview.',
+				{ name }
+			)
 		);
 		return false;
 	}

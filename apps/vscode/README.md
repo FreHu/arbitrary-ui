@@ -25,7 +25,7 @@ For `orders.json`, the preview also reads:
 - `arbitraryUi.theme`: a built-in look (Plain, Paper, Nord, Outline, Terminal).
 - `arbitraryUi.followCursor`: bring the value under the cursor into view (on by default).
 
-The preview speaks VS Code's display language where it has a translation: English, Czech, Slovak and Ukrainian.
+The extension speaks VS Code's display language where it has a translation (English, Czech, Slovak and Ukrainian): its commands, settings and messages, and the preview.
 
 ## License
 

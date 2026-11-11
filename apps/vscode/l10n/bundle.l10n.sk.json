@@ -1,0 +1,11 @@
+{
+	"Arbitrary UI: no JSON, YAML, CSV or log files to compare.": "Arbitrary UI: nie je čo porovnať, žiadne súbory JSON, YAML, CSV ani logy.",
+	"Preview": "Náhľad",
+	"Preview {name}": "Náhľad {name}",
+	"Arbitrary UI: save the file first; its hints go beside it.": "Arbitrary UI: najprv súbor uložte; pokyny sa ukladajú vedľa neho.",
+	"Compare {title}": "Porovnanie {title}",
+	"Arbitrary UI: left out of the comparison: {files}": "Arbitrary UI: vynechané z porovnania: {files}",
+	"Arbitrary UI: couldn't save the view: {name} isn't a JSON object. Fix it, then save again.": "Arbitrary UI: zobrazenie sa nepodarilo uložiť, súbor {name} nie je objekt JSON. Opravte ho a uložte znova.",
+	"Arbitrary UI: couldn't write the view into {name}.": "Arbitrary UI: zobrazenie sa nepodarilo zapísať do súboru {name}.",
+	"Arbitrary UI: the view is in {name}, which has unsaved changes; save it to see them in the preview.": "Arbitrary UI: zobrazenie je zapísané v súbore {name}, ktorý má neuložené zmeny; uložte ho a náhľad ho ukáže."
+}

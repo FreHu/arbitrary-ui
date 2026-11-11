@@ -27,6 +27,7 @@ interface MenuItem {
 const manifest = JSON.parse(read('../package.json')) as {
 	version: string;
 	main: string;
+	l10n: string;
 	icon: string;
 	engines: { vscode: string };
 	activationEvents: string[];
@@ -157,6 +158,57 @@ describe('package.nls files', () => {
 		expect(read('../.vscodeignore').split(/\r?\n/)).toContain(
 			'!package.nls*.json'
 		);
+	});
+});
+
+describe("the host's messages", () => {
+	/** Each `vscode.l10n.t('…')` message in the host, as written. */
+	const calls = [
+		...host.matchAll(/l10n\.t\(\s*(['"])((?:\\.|(?!\1)[^\\])*)\1/g)
+	];
+	const messages = calls.map((m) => m[2].replace(/\\(.)/g, '$1'));
+	/** `l10n/bundle.l10n.json` in English, `bundle.l10n.<lang>.json` for each translation. */
+	const bundles = Object.fromEntries(
+		readdirSync(new URL('../l10n', import.meta.url))
+			.filter((f) => /^bundle\.l10n(\.[a-z-]+)?\.json$/.test(f))
+			.map((f) => [
+				f,
+				JSON.parse(read(`../l10n/${f}`)) as Record<string, string>
+			])
+	);
+	const placeholders = (s: string) =>
+		[...s.matchAll(/\{\w+\}/g)].map((m) => m[0]).sort();
+
+	it('are written out where they are translated', () => {
+		expect(calls.length).toBe(host.split('l10n.t(').length - 1);
+		expect(messages.length).toBeGreaterThan(0);
+	});
+
+	it('are each in every bundle, with the same placeholders, and no others', () => {
+		for (const [file, bundle] of Object.entries(bundles)) {
+			expect(Object.keys(bundle).sort(), file).toEqual(
+				[...new Set(messages)].sort()
+			);
+			for (const [message, words] of Object.entries(bundle))
+				expect(placeholders(words), `${file}: ${message}`).toEqual(
+					placeholders(message)
+				);
+		}
+	});
+
+	it("are one bundle per language the viewer's words come in", () => {
+		expect(manifest.l10n).toBe('./l10n');
+		expect(Object.keys(bundles).sort()).toEqual(
+			Object.keys(BUNDLED)
+				.map((l) =>
+					l === SOURCE ? 'bundle.l10n.json' : `bundle.l10n.${l}.json`
+				)
+				.sort()
+		);
+	});
+
+	it('go into the VSIX', () => {
+		expect(read('../.vscodeignore').split(/\r?\n/)).toContain('!l10n/**');
 	});
 });
 

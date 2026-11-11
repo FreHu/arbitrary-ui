@@ -5,6 +5,7 @@
 !build/**
 !package.json
 !package.nls*.json
+!l10n/**
 !README.md
 !CHANGELOG.md
 !icon.png

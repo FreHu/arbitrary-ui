@@ -11,3 +11,4 @@ The first version, installed from a VSIX.
 - A new, unsaved editor (Ctrl+N) previews too, from the Command Palette, and its preview follows what's typed: there's nothing to save.
 - Settings: `arbitraryUi.theme` (Plain, Paper, Nord, Outline, Terminal) and `arbitraryUi.followCursor`.
 - Works in untrusted and virtual workspaces.
+- In English, Czech, Slovak and Ukrainian, as VS Code's display language: the commands, settings, messages and the preview.
