@@ -1,0 +1,89 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$comment": "Written by Arbitrary UI from the data: each $comment says what a restriction rests on",
+	"type": "array",
+	"items": {
+		"type": "object",
+		"properties": {
+			"orderNumber": { "$comment": "In all 1,200 rows", "type": "string" },
+			"placedAt": {
+				"$comment": "In all 1,200 rows. All 1,200 fit date-time",
+				"type": "string",
+				"format": "date-time"
+			},
+			"status": {
+				"$comment": "In all 1,200 rows. 6 values in 1,200 rows, and 1 other (\"shiped\")",
+				"type": "string",
+				"enum": [
+					"delivered",
+					"shipped",
+					"paid",
+					"pending",
+					"refunded",
+					"cancelled"
+				]
+			},
+			"channel": {
+				"$comment": "In all 1,200 rows. 4 values in 1,200 rows",
+				"type": "string",
+				"enum": ["web", "app", "store", "phone"]
+			},
+			"customer": {
+				"$comment": "In all 1,200 rows",
+				"type": "object",
+				"properties": {
+					"name": { "$comment": "In all 1,200 rows", "type": "string" },
+					"email": {
+						"$comment": "1 of 1,200 rows lacks it. All 1,199 fit email",
+						"type": "string",
+						"format": "email"
+					},
+					"country": {
+						"$comment": "In all 1,200 rows. 5 values in 1,200 rows",
+						"type": "string",
+						"enum": ["CZ", "SK", "AT", "DE", "PL"]
+					}
+				},
+				"required": ["name", "email", "country"]
+			},
+			"items": {
+				"$comment": "In all 1,200 rows. All 1,200 are whole numbers",
+				"type": "integer"
+			},
+			"amount": {
+				"$comment": "In all 1,200 rows. Exceptions: 1 null",
+				"type": "number"
+			},
+			"currency": {
+				"$comment": "In all 1,200 rows. 2 values in 1,200 rows",
+				"type": "string",
+				"enum": ["EUR", "CZK"]
+			},
+			"trackingUrl": {
+				"$comment": "In 680 of 1,200 rows. All 680 fit uri",
+				"type": "string",
+				"format": "uri"
+			},
+			"deliveredOn": {
+				"$comment": "In 427 of 1,200 rows. All 427 fit date",
+				"type": "string",
+				"format": "date"
+			},
+			"coupon": {
+				"$comment": "In 102 of 1,200 rows. 3 values in 102 rows",
+				"type": "string",
+				"enum": ["SPRING10", "WELCOME", "VIP"]
+			}
+		},
+		"required": [
+			"orderNumber",
+			"placedAt",
+			"status",
+			"channel",
+			"customer",
+			"items",
+			"amount",
+			"currency"
+		]
+	}
+}

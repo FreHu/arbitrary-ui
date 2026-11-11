@@ -12,6 +12,8 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { format, resolveConfig } from 'prettier';
+import { svelte } from '@sveltejs/vite-plugin-svelte';
+import { runnerImport } from 'vite';
 import {
 	cents,
 	CITIES,
@@ -32,6 +34,17 @@ import {
 } from './lib/text-formats.ts';
 
 const OUT = join(import.meta.dirname, '..', 'packages', 'examples', 'src');
+
+// Core's detection runs on Svelte's runes, so it loads through Vite.
+const { schemaFromData } = (
+	await runnerImport<
+		typeof import('../packages/core/src/infer/schema-from-data.ts')
+	>('./packages/core/src/infer/schema-from-data.ts', {
+		configFile: false,
+		logLevel: 'silent',
+		plugins: [svelte({ compilerOptions: { runes: true } })]
+	})
+).module;
 
 interface Example {
 	file: string;
@@ -391,6 +404,58 @@ function deliveries() {
 		};
 	});
 }
+
+/**
+ * A shop's order export with three mistakes in 1,200 rows, as exports have them: a misspelt
+ * status, an order without its customer's email, an amount left null. The schema written from it
+ * holds anyway and names them.
+ */
+function exportedOrders() {
+	const r = random(62);
+	const { pick } = r;
+	const start = Date.UTC(2026, 0, 1);
+	const rows = Array.from({ length: 1200 }, (_, i) => {
+		const person = r.person();
+		const placed = r.time(start, 280 * DAY, MINUTE);
+		const status = pick(STATUSES);
+		const sent = ['shipped', 'delivered'].includes(status);
+		return {
+			orderNumber: `SO-${String(40001 + i)}`,
+			placedAt: new Date(placed).toISOString(),
+			status,
+			channel: pick(['web', 'app', 'store', 'phone']),
+			customer: {
+				name: person.name,
+				email: person.email,
+				country: pick(['CZ', 'SK', 'AT', 'DE', 'PL'])
+			},
+			items: 1 + Math.floor(r.small() * 6),
+			amount: cents(15 + r.small() * 1200),
+			currency: pick(['EUR', 'CZK']),
+			...(r.chance(0.08)
+				? { coupon: pick(['SPRING10', 'WELCOME', 'VIP']) }
+				: {}),
+			...(sent
+				? {
+						trackingUrl: `https://track.example.com/p/${(placed % 1e9).toString(36).toUpperCase()}`
+					}
+				: {}),
+			...(status === 'delivered'
+				? {
+						deliveredOn: new Date(placed + r.int(1, 6) * DAY)
+							.toISOString()
+							.slice(0, 10)
+					}
+				: {})
+		};
+	});
+	rows[211].status = 'shiped';
+	delete (rows[534].customer as { email?: string }).email;
+	(rows[987] as { amount: number | null }).amount = null;
+	return rows;
+}
+
+const EXPORTED_ORDERS = exportedOrders();
 
 /** An old system's order export: terse keys and one-letter codes, readable only with its schema. */
 function legacyOrders() {
@@ -2804,6 +2869,13 @@ const examples: Example[] = [
 		file: '01-tables/41-orders-with-schema',
 		data: legacyOrders(),
 		schema: LEGACY_ORDERS_SCHEMA
+	},
+	// The schema beside it written from the data (`arbitrary-ui infer-schema`): enums, formats and
+	// required fields with what each rests on; its three mistakes stay outside it, flagged.
+	{
+		file: '01-tables/62-orders-with-inferred-schema',
+		data: EXPORTED_ORDERS,
+		schema: schemaFromData(EXPORTED_ORDERS).schema
 	},
 	// Schemas split as generated ones are: two exports' schemas refer to one shared file of types.
 	{

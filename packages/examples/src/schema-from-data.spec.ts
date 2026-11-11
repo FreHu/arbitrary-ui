@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { parseJson } from '@arbitrary-ui/core/infer/json';
 import { schemaFromData } from '@arbitrary-ui/core/infer/schema-from-data';
 import { validate } from '@arbitrary-ui/core/infer/validate';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
@@ -11,6 +12,27 @@ const valueOf = async (id: string) => {
 };
 
 describe('the schema written from an example', () => {
+	it('is the one beside the orders example, and flags only its three mistakes', async () => {
+		const { loaded, value } = await valueOf('62-orders-with-inferred-schema');
+		const { schema, exceptions } = schemaFromData(value);
+		expect(schema).toEqual(parseJson(loaded.schema));
+		expect(exceptions).toBe(3);
+		expect(validate(value, schema).errors).toEqual([
+			{
+				path: [211, 'status'],
+				keyword: 'enum',
+				expected: expect.arrayContaining(['shipped'])
+			},
+			{ path: [534, 'customer', 'email'], keyword: 'required' },
+			{
+				path: [987, 'amount'],
+				keyword: 'type',
+				expected: 'number',
+				actual: 'null'
+			}
+		]);
+	});
+
 	it('holds for every example but the exceptions it counts', async () => {
 		for (const e of examples().filter((x) => x.file)) {
 			const { value } = await valueOf(e.id);
