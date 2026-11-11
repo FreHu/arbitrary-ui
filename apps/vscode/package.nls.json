@@ -1,0 +1,9 @@
+{
+	"description": "Shows a JSON, JSONC, YAML, CSV, log or markdown file as a readable page beside its text: tables, charts, graphs, comparisons.",
+	"command.openPreview": "Open Preview to the Side",
+	"command.compare": "Compare in Preview",
+	"command.previewFolder": "Compare Folder in Preview",
+	"config.theme.description": "A built-in look for the preview. A file's own CSS (name.css beside it) still applies on top.",
+	"config.theme.plain": "Plain",
+	"config.followCursor.description": "Bring the value under the editor's cursor into view in the preview. Paused while the file has unsaved changes: the preview shows what's saved."
+}

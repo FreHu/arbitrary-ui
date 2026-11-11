@@ -3,6 +3,7 @@
 // says nothing when they part: a menu item does nothing, a setting is ignored.
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { BUNDLED, SOURCE } from '@arbitrary-ui/core/i18n/index';
 import { isDataFile } from '@arbitrary-ui/core/input/sidecar';
 import { fileTypeOf, install } from '@arbitrary-ui/core/plugins';
 import { shippedCore } from '@arbitrary-ui/shipped/core';
@@ -37,6 +38,17 @@ const manifest = JSON.parse(read('../package.json')) as {
 	};
 };
 const host = read('./extension.ts');
+
+/** The manifest's words: `package.nls.json` in English, `package.nls.<lang>.json` for each translation. */
+const nls = Object.fromEntries(
+	readdirSync(new URL('..', import.meta.url))
+		.filter((f) => /^package\.nls(\.[a-z-]+)?\.json$/.test(f))
+		.map((f) => [f, JSON.parse(read(`../${f}`)) as Record<string, string>])
+);
+const english = nls['package.nls.json'];
+/** `%key%` → its English words; anything else as it is. */
+const inEnglish = (s: string) =>
+	s.replace(/^%(.+)%$/, (_, k: string) => english[k] ?? s);
 const hostBuild = read('../vite.host.config.ts');
 
 const declaredCommands = manifest.contributes.commands.map((c) => c.command);
@@ -99,13 +111,51 @@ describe('settings', () => {
 	it("arbitraryUi.theme offers the viewer's built-in themes, by their names", () => {
 		const setting = settings['arbitraryUi.theme'];
 		const offered = (setting.enum as string[])
-			.map((id, i) => [id, setting.enumItemLabels![i]])
+			.map((id, i) => [id, inEnglish(setting.enumItemLabels![i])])
 			.sort();
 		expect(offered).toEqual(
 			[
 				['', 'Plain'],
 				...builtInThemes.map((t) => [t.id.replace(/^builtin:/, ''), t.name])
 			].sort()
+		);
+	});
+});
+
+describe('package.nls files', () => {
+	it('word every %key% package.json names', () => {
+		const keys = [...read('../package.json').matchAll(/"%([^"%]+)%"/g)].map(
+			(m) => m[1]
+		);
+		expect(keys.length).toBeGreaterThan(0);
+		for (const [file, words] of Object.entries(nls))
+			expect(
+				keys.filter((k) => !words[k]?.trim()),
+				file
+			).toEqual([]);
+		expect(Object.keys(english).filter((k) => !keys.includes(k))).toEqual([]);
+	});
+
+	it('have the same keys', () => {
+		for (const [file, words] of Object.entries(nls))
+			expect(Object.keys(words).sort(), file).toEqual(
+				Object.keys(english).sort()
+			);
+	});
+
+	it("are one per language the viewer's words come in", () => {
+		expect(Object.keys(nls).sort()).toEqual(
+			Object.keys(BUNDLED)
+				.map((l) =>
+					l === SOURCE ? 'package.nls.json' : `package.nls.${l}.json`
+				)
+				.sort()
+		);
+	});
+
+	it('go into the VSIX', () => {
+		expect(read('../.vscodeignore').split(/\r?\n/)).toContain(
+			'!package.nls*.json'
 		);
 	});
 });

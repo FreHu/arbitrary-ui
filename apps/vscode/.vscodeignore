@@ -1,8 +1,10 @@
-# What the VSIX holds: the build, the manifest, its README, changelog and icon. vsce applies
+# What the VSIX holds: the build, the manifest and its words in each language, its README,
+# changelog and icon. vsce applies
 # the `!` lines after every other, so nothing under build/ can be left out again here.
 **
 !build/**
 !package.json
+!package.nls*.json
 !README.md
 !CHANGELOG.md
 !icon.png

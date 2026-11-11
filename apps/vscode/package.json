@@ -1,7 +1,7 @@
 {
 	"name": "arbitrary-ui-vscode",
 	"displayName": "Arbitrary UI",
-	"description": "Shows a JSON, JSONC, YAML, CSV, log or markdown file as a readable page beside its text: tables, charts, graphs, comparisons.",
+	"description": "%description%",
 	"publisher": "frehu",
 	"license": "SEE LICENSE IN build/LICENSE.md",
 	"private": true,
@@ -42,18 +42,18 @@
 						"terminal"
 					],
 					"enumItemLabels": [
-						"Plain",
+						"%config.theme.plain%",
 						"Paper",
 						"Nord",
 						"Outline",
 						"Terminal"
 					],
-					"description": "A built-in look for the preview. A file's own CSS (name.css beside it) still applies on top."
+					"description": "%config.theme.description%"
 				},
 				"arbitraryUi.followCursor": {
 					"type": "boolean",
 					"default": true,
-					"description": "Bring the value under the editor's cursor into view in the preview. Paused while the file has unsaved changes: the preview shows what's saved."
+					"description": "%config.followCursor.description%"
 				}
 			}
 		},
@@ -71,18 +71,18 @@
 		"commands": [
 			{
 				"command": "arbitraryUi.openPreview",
-				"title": "Open Preview to the Side",
+				"title": "%command.openPreview%",
 				"category": "Arbitrary UI",
 				"icon": "$(open-preview)"
 			},
 			{
 				"command": "arbitraryUi.compare",
-				"title": "Compare in Preview",
+				"title": "%command.compare%",
 				"category": "Arbitrary UI"
 			},
 			{
 				"command": "arbitraryUi.previewFolder",
-				"title": "Compare Folder in Preview",
+				"title": "%command.previewFolder%",
 				"category": "Arbitrary UI"
 			}
 		],

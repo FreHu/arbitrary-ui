@@ -12,7 +12,7 @@ You don't need to translate everything at once. A message your file leaves out s
 
 Some words belong to a plugin, in its own catalogs: music's (players, lyrics, piano rolls) are in [packages/music/src/i18n](../../../music/src/i18n/en.yaml), under a `music:` section. Your file can translate them too: copy that section into it.
 
-To ship a language with the app, add it beside `cs.yaml` as `de.yaml`, and beside each plugin's `cs.yaml` too, run `npm run i18n`, and import the `de.json` it writes into `BUNDLED` in [index.ts](index.ts) and into the plugin's `messages` (its `i18n/index.ts`).
+To ship a language with the app, add it beside `cs.yaml` as `de.yaml`, and beside each plugin's `cs.yaml` too, run `npm run i18n`, and import the `de.json` it writes into `BUNDLED` in [index.ts](index.ts) and into the plugin's `messages` (its `i18n/index.ts`). The VS Code extension words its menus and settings in `apps/vscode/package.nls.de.json` beside `package.nls.cs.json`.
 
 ## Placeholders, plurals and choices
 
