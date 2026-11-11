@@ -107,6 +107,12 @@ app:
   exportAsFilesHint: 'The data with its hints, labels and CSS, zipped. For someone who uses Arbitrary UI. Masked values stay masked.'
   # The Export button’s label once the files are picked.
   exportFiles: 'ZIP'
+  # Export choice: a copy of the data file with the columns the hints add written in as fields.
+  exportAsFields: 'The data with the added columns'
+  # Under that choice, and the Export button’s tooltip once it is picked.
+  exportAsFieldsHint: 'A copy of the data file in its own format, the columns your hints add written in as real fields, for spreadsheets and other programs. No hints, CSS or comments go with it. Masked values stay masked.'
+  # The Export button’s label once the copy of the data is picked.
+  exportFields: 'Data'
   # The Export button’s label once PDF is picked; it opens the print dialog.
   exportPdf: 'PDF…'
   # Label above the dropdown in the display settings that chooses the fonts text is drawn in.

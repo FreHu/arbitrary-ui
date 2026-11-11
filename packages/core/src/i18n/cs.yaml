@@ -98,6 +98,9 @@ app:
   exportAsFilesHint: 'Data s nápovědami, popisky a CSS v jednom ZIPu. Pro někoho, kdo používá Arbitrary UI. Maskované hodnoty zůstanou maskované.'
   # The Export button’s label once the files are picked.
   exportFiles: 'ZIP'
+  exportAsFields: 'Data s přidanými sloupci'
+  exportAsFieldsHint: 'Kopie datového souboru v jeho formátu, ve které jsou sloupce přidané nápovědami skutečnými poli. Pro tabulkové procesory a jiné programy. Nápovědy, CSS ani komentáře se nepřenesou. Maskované hodnoty zůstanou maskované.'
+  exportFields: 'Data'
   # The Export button’s label once PDF is picked; it opens the print dialog.
   exportPdf: 'PDF…'
   # Label above the dropdown in the display settings that chooses the fonts text is drawn in.

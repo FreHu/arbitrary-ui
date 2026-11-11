@@ -2,6 +2,7 @@ import { exportHtml, type ExportedDoc } from '@arbitrary-ui/viewer/export/page';
 import { RUNTIME_FILES } from './runtime-files';
 import { downloadFile } from '@arbitrary-ui/viewer/render/download';
 import { zip, type ZipFile } from '@arbitrary-ui/core/input/zip';
+import type { DataCopy } from '@arbitrary-ui/core/infer/data-copy';
 
 /** The renderer `npm run build:export` writes, served beside the app. */
 async function runtime(): Promise<{ js: string; css: string }> {
@@ -19,6 +20,22 @@ async function runtime(): Promise<{ js: string; css: string }> {
 export async function downloadPage(doc: ExportedDoc) {
 	const html = await exportHtml(await runtime(), doc);
 	downloadFile(`${doc.title}.html`, html, 'text/html;charset=utf-8');
+}
+
+const COPY_TYPES: Record<DataCopy['format'], string> = {
+	json: 'application/json',
+	yaml: 'application/yaml',
+	csv: 'text/csv',
+	ndjson: 'application/x-ndjson'
+};
+
+/** Saves a copy of the data with the columns its hints add (copyWithAddedFields), by its name. */
+export function downloadDataCopy(copy: DataCopy) {
+	downloadFile(
+		copy.name,
+		copy.text,
+		`${COPY_TYPES[copy.format]};charset=utf-8`
+	);
 }
 
 /** Saves the files to keep working on (see workFiles, comparisonFiles) as one zip, `<title>.zip`. */

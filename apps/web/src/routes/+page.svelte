@@ -77,7 +77,15 @@
 	} from '@arbitrary-ui/core/input/decode';
 	import { receiveFromExtension } from '@arbitrary-ui/core/input/handoff';
 	import { load, oneOf, remove, save } from '@arbitrary-ui/core/input/storage';
-	import { downloadPage, downloadWorkFiles } from '../export/download.ts';
+	import {
+		downloadDataCopy,
+		downloadPage,
+		downloadWorkFiles
+	} from '../export/download.ts';
+	import {
+		canCopyWithAddedFields,
+		copyWithAddedFields
+	} from '@arbitrary-ui/core/infer/data-copy';
 	import { pageTitle } from '@arbitrary-ui/viewer/export/page';
 	import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
 	import { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
@@ -886,13 +894,28 @@
 			exporting = false;
 		}
 	}
-	const EXPORT_AS = ['page', 'pdf', 'files'] as const;
+	/** The data's file name, for what only a name says (markdown) and for naming a copy. */
+	const exportName = $derived(dataName ?? `${docName}.${textFormat}`);
+	/** A copy needs text that reads: half-typed, there's only the last good rendering. */
+	const canExportFields = $derived(
+		!error && canCopyWithAddedFields(exportName)
+	);
+	/** The data again, in its format, with the columns its hints add as real fields. */
+	function exportAddedFields() {
+		const copy = copyWithAddedFields(text, exportName, shownHints, underHints);
+		if (copy) downloadDataCopy(copy);
+	}
+	const EXPORT_AS = ['page', 'pdf', 'files', 'fields'] as const;
 	type ExportAs = (typeof EXPORT_AS)[number];
 	/** What Export does: the choice made last time. */
 	let exportAs = $state<ExportAs>(
 		oneOf<ExportAs>(load(STORE.exportAs), EXPORT_AS, 'page')
 	);
 	$effect(() => save(STORE.exportAs, exportAs));
+	/** The choice made last time, unless this document can't be copied: then the page. */
+	const exportNext = $derived<ExportAs>(
+		exportAs === 'fields' && !canExportFields ? 'page' : exportAs
+	);
 	/** Each choice as the menu lists it, and as the Export button reads once it's picked. */
 	const exportChoices = $derived({
 		page: {
@@ -912,6 +935,12 @@
 			hint: t('app.exportAsFilesHint'),
 			button: t('app.exportFiles'),
 			title: t('app.exportAsFilesHint')
+		},
+		fields: {
+			label: t('app.exportAsFields'),
+			hint: t('app.exportAsFieldsHint'),
+			button: t('app.exportFields'),
+			title: t('app.exportAsFieldsHint')
 		}
 	} satisfies Record<ExportAs, Record<string, string>>);
 	let exportChoicesAt = $state<{ x: number; y: number }>();
@@ -922,6 +951,7 @@
 		// The browser's print dialog saves the PDF.
 		if (as === 'pdf') print();
 		else if (as === 'files') void exportFiles();
+		else if (as === 'fields') exportAddedFields();
 		else void exportPage();
 	}
 	// Before rendering, so the page doesn't draw once in the old language.
@@ -1448,17 +1478,17 @@
 			/>
 			<div class="flex">
 				<button
-					onclick={() => exportNow(exportAs)}
+					onclick={() => exportNow(exportNext)}
 					disabled={!hasValue || exporting}
 					class="inline-flex items-center gap-1.5 rounded-r-none {button}"
-					title={exportChoices[exportAs].title}
+					title={exportChoices[exportNext].title}
 				>
 					<IconDownload
 						class="size-3.5"
 						aria-hidden="true"
 					/>
 					<span class="max-md:sr-only">
-						{exportChoices[exportAs].button}
+						{exportChoices[exportNext].button}
 					</span>
 				</button>
 				<button
@@ -1497,8 +1527,9 @@
 						{@const { label, hint } = exportChoices[as]}
 						<button
 							role="menuitemradio"
-							aria-checked={exportAs === as}
-							class="flex flex-col gap-0.5 rounded-md px-2.5 py-2 text-left hover:bg-tint {exportAs
+							aria-checked={exportNext === as}
+							disabled={as === 'fields' && !canExportFields}
+							class="flex flex-col gap-0.5 rounded-md px-2.5 py-2 text-left hover:bg-tint disabled:opacity-50 disabled:hover:bg-transparent {exportNext
 							=== as
 								? 'bg-accent-soft'
 								: ''}"

@@ -24,6 +24,8 @@ export interface MessageArgs {
 	'app.empty': never;
 	'app.exactDates': never;
 	'app.exampleLoadFailed': never;
+	'app.exportAsFields': never;
+	'app.exportAsFieldsHint': never;
 	'app.exportAsFiles': never;
 	'app.exportAsFilesHint': never;
 	'app.exportAsPage': never;
@@ -31,6 +33,7 @@ export interface MessageArgs {
 	'app.exportAsPdf': never;
 	'app.exportAsPdfHint': never;
 	'app.exportChoices': never;
+	'app.exportFields': never;
 	'app.exportFiles': never;
 	'app.exportPage': never;
 	'app.exportPageTitle': never;

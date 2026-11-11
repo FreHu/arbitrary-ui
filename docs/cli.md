@@ -66,7 +66,7 @@ Put the schema beside the data as `orders.schema.json` and the app and `export` 
 
 ## A copy with the added columns
 
-Hints can add columns that aren't in the file: a nested field pulled up (`"add": ["customer.name"]`), a list's items joined, summed or counted (`lineItems[].total:sum`), the time between two dates (`placedAt→deliveredAt`), money converted (`convert`). The app marks them as calculated. `arbitrary-ui add-fields` writes a copy of the data where they are real fields, for software that can't read the nesting: a spreadsheet, a database import, a script.
+Hints can add columns that aren't in the file: a nested field pulled up (`"add": ["customer.name"]`), a list's items joined, summed or counted (`lineItems[].total:sum`), the time between two dates (`placedAt→deliveredAt`), money converted (`convert`). The app marks them as calculated. `arbitrary-ui add-fields` writes a copy of the data where they are real fields, for software that can't read the nesting: a spreadsheet, a database import, a script. The web app saves the same copy from **The data with the added columns** under Export, with the hints it shows.
 
 ```sh
 arbitrary-ui add-fields orders.json                         # writes orders.with-fields.json here
