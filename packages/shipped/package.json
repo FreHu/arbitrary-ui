@@ -12,5 +12,8 @@
 		"@arbitrary-ui/core": "*",
 		"@arbitrary-ui/music": "*",
 		"@arbitrary-ui/viewer": "*"
+	},
+	"devDependencies": {
+		"@arbitrary-ui/examples": "*"
 	}
 }
