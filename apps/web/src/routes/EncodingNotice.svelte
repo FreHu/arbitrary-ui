@@ -24,7 +24,7 @@
 
 	const percent = new Intl.NumberFormat(undefined, { style: 'percent' });
 	const SELECT =
-		'rounded border border-amber-300 bg-surface px-1 py-0.5 text-ink dark:border-amber-800';
+		'rounded border border-warn-line bg-surface px-1 py-0.5 text-ink';
 </script>
 
 <Banner

@@ -176,9 +176,7 @@
 								title={t('extension.loadedTimes', { count: c.count })}
 							>
 								×{c.count}
-							</span>{/if}{#if c.status >= 400}<span
-								class="ml-1 text-red-600 dark:text-red-400"
-							>
+							</span>{/if}{#if c.status >= 400}<span class="ml-1 text-bad">
 								{c.status}
 							</span>{/if}
 					</span>
@@ -254,7 +252,7 @@
 		</div>
 	{/if}
 	{#if summary?.error}
-		<p class="text-red-700 dark:text-red-400">{summary.error}</p>
+		<p class="text-bad">{summary.error}</p>
 	{:else if summary}
 		{#if summary.framing}
 			<p class="-mt-1 text-xs text-muted">

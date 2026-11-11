@@ -289,7 +289,7 @@
 			{#if editing.error}
 				<p
 					role="alert"
-					class="px-1 pt-0.5 text-[11px] text-red-700 dark:text-red-400"
+					class="px-1 pt-0.5 text-[11px] text-bad"
 				>
 					{editing.error}
 				</p>
@@ -545,7 +545,7 @@
 	{#if failure}
 		<p
 			role="alert"
-			class="px-2 pt-1 text-xs text-red-700 dark:text-red-400"
+			class="px-2 pt-1 text-xs text-bad"
 		>
 			{failure}
 		</p>

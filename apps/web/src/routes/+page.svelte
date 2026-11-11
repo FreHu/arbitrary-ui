@@ -1087,7 +1087,7 @@
 					{#if tabBadge[tb.id]}
 						<span
 							class="rounded px-1 text-[10px] {tabBadge[tb.id] === '!'
-								? 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300'
+								? 'bg-bad-tint text-bad-ink'
 								: 'bg-tint text-ink-soft'}"
 						>
 							{tabBadge[tb.id]}
@@ -1444,7 +1444,7 @@
 		{@const time = frozeLast.at.slice(11, 19)}
 		{@const action = frozeLast.crumbs.at(-1)?.what ?? t('app.frozeNoAction')}
 		<div
-			class="au-freeze-report flex flex-wrap items-center gap-2 border-b border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200 print:hidden"
+			class="au-freeze-report flex flex-wrap items-center gap-2 border-b border-warn-line bg-warn-soft px-4 py-2 text-sm text-warn-ink print:hidden"
 			role="alert"
 		>
 			<span class="min-w-0 flex-1">
@@ -1457,13 +1457,13 @@
 						})}
 			</span>
 			<button
-				class="rounded border border-amber-400 px-2 py-0.5 hover:bg-amber-100 dark:border-amber-700 dark:hover:bg-amber-900"
+				class="rounded border border-warn-line px-2 py-0.5 hover:bg-warn-100 dark:hover:bg-warn-900"
 				onclick={(e) => copyText(reportText(frozeLast!), e.currentTarget)}
 			>
 				{t('app.copyReport')}
 			</button>
 			<button
-				class="rounded px-2 py-0.5 hover:bg-amber-100 dark:hover:bg-amber-900"
+				class="rounded px-2 py-0.5 hover:bg-warn-100 dark:hover:bg-warn-900"
 				onclick={() => (frozeLast = undefined)}
 			>
 				{t('app.dismiss')}

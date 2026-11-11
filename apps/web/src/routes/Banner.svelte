@@ -15,9 +15,8 @@
 	} = $props();
 
 	const TONES = {
-		error:
-			'border-red-200 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-300',
-		warn: 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300'
+		error: 'border-bad-line bg-bad-soft text-bad-ink',
+		warn: 'border-warn-line bg-warn-soft text-warn-ink'
 	};
 </script>
 
