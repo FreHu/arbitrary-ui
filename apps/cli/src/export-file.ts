@@ -12,6 +12,12 @@ import {
 	type Hints
 } from '@arbitrary-ui/core/infer/hints';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
+import {
+	pointAt,
+	runQuery,
+	selectedValue
+} from '@arbitrary-ui/core/infer/jsonpath';
+import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import { schemaErrorText } from '@arbitrary-ui/core/infer/schema-errors';
 import { validate } from '@arbitrary-ui/core/infer/validate';
 import { parsedFiles, schemaFiles } from '@arbitrary-ui/core/infer/schema-refs';
@@ -62,6 +68,8 @@ export interface ExportOptions extends ReadOptions {
 	mode?: 'light' | 'dark';
 	fonts?: Fonts;
 	title?: string;
+	/** A JSONPath query (RFC 9535): the page shows and carries only what it finds. */
+	select?: string;
 }
 
 export interface Exported {
@@ -113,6 +121,22 @@ export async function readData(path: string): Promise<string> {
 		&& textOf(join(dirname(path), dataStem(name) + companion.extension));
 	const file = new File([readFileSync(path)], name);
 	return (await readFile(file, companionText || undefined)).decoded.text;
+}
+
+/** What `query` finds in `value`: one match where it sits, several as a list. */
+function selectPart(value: unknown, query: string, name: string) {
+	if (value instanceof MarkdownDoc)
+		throw new Error(
+			`--select: ${name} is markdown, which has no parts to select.`
+		);
+	const r = runQuery(value, query);
+	if ('error' in r)
+		throw new Error(
+			`--select: ${r.error.message}\n${pointAt(query, r.error.position)}`
+		);
+	if (!r.matches.length)
+		throw new Error(`--select: nothing in ${name} matches ${query}.`);
+	return selectedValue(r.matches);
 }
 
 function themeCss(
@@ -286,16 +310,22 @@ export async function exportFile(
 		}
 	}
 
+	const part =
+		o.select === undefined
+			? { value: parsed.value }
+			: selectPart(parsed.value, o.select, name);
+
 	return {
 		doc: {
 			title: o.title ?? pageTitle(hints, name.replace(/\.[^.]+$/, '')),
 			fileName: name,
-			value: parsed.value,
+			...part,
 			log: !!parsed.log,
 			hints,
 			schemaHints,
-			schema: schema?.text,
-			schemaFiles: schemaRefs,
+			// The schema describes the whole file: the page would flag the part against it.
+			schema: o.select === undefined ? schema?.text : undefined,
+			schemaFiles: o.select === undefined ? schemaRefs : undefined,
 			format: {
 				locale: o.locale,
 				timeZone: o.timeZone,

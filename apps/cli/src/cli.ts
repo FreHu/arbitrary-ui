@@ -45,6 +45,7 @@ Export options:
   --mode <light|dark>    Default: the reader's
   --fonts <app|system>   system: the reader's fonts, and the page carries none (smaller)
   --title <text>         Default: the heading hint, else the file's name
+  --select <jsonpath>    Only what this JSONPath query (RFC 9535) finds: one match, or a list of them
   --readable-data        The data as JSON a text editor can read (default: compressed, about 5x smaller)
   --open                 Open the page in the default browser
 `;
@@ -109,6 +110,7 @@ async function exportCommand(args: string[]) {
 			mode: { type: 'string' },
 			fonts: { type: 'string' },
 			title: { type: 'string' },
+			select: { type: 'string' },
 			'readable-data': { type: 'boolean' },
 			open: { type: 'boolean' }
 		}
@@ -132,7 +134,8 @@ async function exportCommand(args: string[]) {
 		keys: oneOf('keys', values.keys, ['labels', 'names']),
 		mode: oneOf('mode', values.mode, ['light', 'dark']),
 		fonts: oneOf('fonts', values.fonts, ['app', 'system']),
-		title: values.title
+		title: values.title,
+		select: values.select
 	};
 	const { doc, warnings } = await exportFile(path, o);
 	for (const w of warnings) console.error(`warning: ${w}`);

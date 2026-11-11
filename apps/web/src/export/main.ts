@@ -12,13 +12,14 @@ import './export.css';
 import '@arbitrary-ui/shipped/install';
 
 void docText(document.getElementById(DOC_ID)!).then((text) => {
-	const { value, nonFinite, fileName, log, ...settings } = parseJson(
+	const { value, path, nonFinite, fileName, log, ...settings } = parseJson(
 		text
 	) as ExportedDoc;
 	mount(ValueViewer, {
 		target: document.getElementById('app')!,
 		props: {
 			value: withNonFinite(value, nonFinite),
+			path,
 			settings,
 			printedName: fileName,
 			log,

@@ -6,6 +6,7 @@
 arbitrary-ui export orders.json --open
 arbitrary-ui export orders.json --hints view.hints.json --css view.css --theme paper -o q3.html
 arbitrary-ui infer-schema orders.json -o orders.schema.json
+arbitrary-ui export shop.json --select '$.data.products' --open
 arbitrary-ui schema > hints.schema.json
 ```
 
@@ -33,7 +34,8 @@ With a local tarball, give npx `--package`: given a bare Windows path in its pla
 3. **`--schema`**: a JSON Schema of the data, in place of the one beside it, read as the app reads one ([customizing.md](customizing.md#json-schema)): titles, descriptions, formats, enums, the order of columns. A schema the agent already has (generated from a model, or an OpenAPI response schema) says this without writing hints. Its `$ref`s to other files resolve from its folder (from the current folder for `-` or JSON written in place); one it can't find is a warning. Takes a file, `-` or JSON in place.
 4. **`--hints`**: laid over the hints beside the data, pattern by pattern and option by option. `{ "amount": { "label": "Total" } }` relabels `amount` and keeps the format the sidecar gave it. Takes a file, `-` for stdin, or JSON written in place (`--hints '{"$":{"heading":"Q3"}}'`).
 5. **`--css`**: after the CSS beside the data, so it wins. A file or `-`.
-6. **`--theme`**: a built-in theme (`paper`, `nord`, `outline`, `terminal`), a `name.theme.css` beside the data by its name, or a path to a `.theme.css`.
+6. **`--select`**: a JSONPath query ([RFC 9535](https://www.rfc-editor.org/rfc/rfc9535)), when the page should show one part of a large file: `--select '$.data.products'`, `--select '$..orders[?@.total > 100]'`. One match shows as that value, still at its place in the file, so hints name it by its paths in the file (`$.data.products[].price`); several show as a list of them, a document of its own, which hints name as `$[*]`. The page carries only what was selected; it leaves the schema out (it describes the whole file, and would flag the part), while the warnings still check the file against it. A query that isn't JSONPath stops it with the message and a caret under where it went wrong; one that finds nothing stops it too. A filter's `match()` and `search()` take a regular expression and run it as JavaScript does, with no time limit: a pattern like `(a+)+$` can take forever on a long value, so stop it with Ctrl+C.
+7. **`--theme`**: a built-in theme (`paper`, `nord`, `outline`, `terminal`), a `name.theme.css` beside the data by its name, or a path to a `.theme.css`.
 
 `arbitrary-ui schema` prints the JSON Schema of a hints file, with what the built-in plugins add: read it before writing hints. What each hint does, the CSS hooks and how themes work are in [customizing.md](customizing.md).
 
@@ -100,6 +102,7 @@ Wrappers the app reads through are written as it shows them: a database's typed 
 ## For agents
 
 - Have a JSON Schema of the data (a model's, an API's)? Pass it with `--schema` before writing any hints. None? `arbitrary-ui infer-schema <file>` writes one to start from, and its warnings are the values that look like mistakes.
+- A large file and the person wants one part of it? `--select` it rather than writing a new file.
 - Export first without hints and look at what the page does on its own; add hints only for what it gets wrong.
 - Write hints to a file beside your work rather than inline: shells quote JSON differently.
 - Treat every `warning:` as a mistake to fix: an ignored hint does nothing on the page.

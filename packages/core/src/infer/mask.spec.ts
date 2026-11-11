@@ -35,6 +35,19 @@ describe('maskValue', () => {
 		});
 	});
 
+	it('masks a part selected from a document by the document’s paths, the part itself too', () => {
+		const masks = hints(
+			'{"$.users[].email": {"mask": "redact"}, "$.token": {"mask": "redact"}}'
+		);
+		expect(maskValue([{ email: 'ann@example.com' }], masks, ['users'])).toEqual(
+			[{ email: REDACTED }]
+		);
+		expect(maskValue('abc', masks, ['token'])).toBe(REDACTED);
+		expect(maskValue({ email: 'a@b.c' }, masks, ['support'])).toEqual({
+			email: 'a@b.c'
+		});
+	});
+
 	it('masks a list or object whole, keeps empty values empty, and every mask one length', () => {
 		const doc = [
 			{ secret: { key: 'abc', scopes: ['read'] } },

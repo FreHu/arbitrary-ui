@@ -203,6 +203,44 @@ describe('exportFile', () => {
 		expect(doc.schema).toContain('"required"');
 	});
 
+	it('selects one part by a JSONPath query: that value, where it sits in the file', async () => {
+		const path = write({
+			'shop.json':
+				'{ "data": { "products": [{ "name": "Mug", "price": 9 }] }, "extensions": { "cost": 3 } }',
+			'shop.schema.json': '{ "required": ["data"] }'
+		});
+		const { doc } = await exportFile(path, o({ select: '$.data.products' }));
+		expect(doc.value).toEqual([{ name: 'Mug', price: 9 }]);
+		expect(doc.path).toEqual(['data', 'products']);
+		// The schema describes the whole file: the page would flag the part against it.
+		expect(doc.schema).toBeUndefined();
+	});
+
+	it('selects several parts as a list of them', async () => {
+		const path = write({
+			'shop.json':
+				'{ "products": [{ "name": "Mug", "price": 9 }, { "name": "Pen", "price": 2 }] }'
+		});
+		const { doc } = await exportFile(
+			path,
+			o({ select: '$.products[?@.price > 1].name' })
+		);
+		expect(doc.value).toEqual(['Mug', 'Pen']);
+		expect(doc.path).toBeUndefined();
+	});
+
+	it('refuses a query that isn’t JSONPath, pointing at where, and one that finds nothing', async () => {
+		const path = write({ 'shop.json': '{ "products": [] }' });
+		await expect(
+			exportFile(path, o({ select: '$.products[' }))
+		).rejects.toThrow(
+			'--select: unexpected end of query\n$.products[\n           ^'
+		);
+		await expect(exportFile(path, o({ select: '$.orders' }))).rejects.toThrow(
+			'--select: nothing in shop.json matches $.orders.'
+		);
+	});
+
 	it('carries the one language it shows', async () => {
 		const path = write({ 'orders.json': '[]' });
 		const { doc } = await exportFile(path, o({ language: 'cs' }));

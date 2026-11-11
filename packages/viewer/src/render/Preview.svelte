@@ -24,6 +24,7 @@
 
 	let {
 		value,
+		path = [],
 		hints = {},
 		format = {},
 		theme = '',
@@ -41,6 +42,11 @@
 		class: className = ''
 	}: {
 		value: unknown;
+		/**
+		 * Where `value` sits in the document it was selected from: hints, paths and `reveal` name it
+		 * from there.
+		 */
+		path?: Path;
 		hints?: Hints;
 		format?: FormatOptions;
 		/** A theme's CSS, applied before the file's own. */
@@ -84,7 +90,11 @@
 	const doc = $derived(
 		value instanceof MarkdownDoc
 			? { value: value as unknown, ids: new Map<string, unknown>() }
-			: normalizeRefs(normalize(maskValue(value, hints)))
+			: normalizeRefs(normalize(maskValue(value, hints, path)))
+	);
+	/** The field the value is, for what a field's name tells (`tags` as chips). */
+	const key = $derived(
+		typeof path.at(-1) === 'string' ? (path.at(-1) as string) : undefined
 	);
 	/** Column layouts belong to one document; another starts with none. */
 	const layouts = $derived.by(() => {
@@ -240,7 +250,11 @@
 	{#if doc.value instanceof MarkdownDoc}
 		<MarkdownDocument doc={doc.value} />
 	{:else}
-		<Value value={doc.value} />
+		<Value
+			value={doc.value}
+			{path}
+			{key}
+		/>
 	{/if}
 	<IconSprite />
 </div>

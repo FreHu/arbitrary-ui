@@ -7,6 +7,7 @@
 	import { followColorScheme, useFonts } from './colorScheme';
 	import type { ViewerSettings } from './types';
 	import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
+	import type { Path } from '@arbitrary-ui/core/infer/hints';
 
 	/**
 	 * A document already read, shown as the app shows it. Without the text there is nothing to
@@ -14,6 +15,7 @@
 	 */
 	let {
 		value,
+		path,
 		settings,
 		reveal,
 		markPaths = false,
@@ -24,6 +26,8 @@
 		onviewedits
 	}: {
 		value: unknown;
+		/** Where `value` sits in the document it was selected from (see Preview). */
+		path?: Path;
 		settings: ViewerSettings;
 		/** The document was read as a log (see Preview). */
 		log?: boolean;
@@ -48,6 +52,7 @@
 
 <Preview
 	{value}
+	{path}
 	hints={settings.hints}
 	schemaHints={settings.schemaHints}
 	schema={settings.schema}

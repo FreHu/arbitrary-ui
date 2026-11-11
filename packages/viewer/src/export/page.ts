@@ -1,4 +1,4 @@
-import type { Hints } from '@arbitrary-ui/core/infer/hints';
+import type { Hints, Path } from '@arbitrary-ui/core/infer/hints';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import { maskValue } from '@arbitrary-ui/core/infer/mask';
 import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
@@ -14,6 +14,8 @@ export interface ExportedDoc extends ViewerSettings {
 	/** The file the document was read from (`orders.csv`, `a + b` for a comparison), printed under it. */
 	fileName?: string;
 	value: unknown;
+	/** Where `value` sits in the document it was selected from (`--select`); unset, it is the document. */
+	path?: Path;
 	/** The value was read from a log (see Preview's `log`). */
 	log?: boolean;
 	/** Where `value` holds Infinity or NaN, which JSON writes as null: put back after reading. */
@@ -155,7 +157,7 @@ export async function exportHtml(
 	{ readable = false }: { readable?: boolean } = {}
 ): Promise<string> {
 	// Masked here, so no host can export a value its hints mask: the page carries the document.
-	const masked = { ...doc, value: maskValue(doc.value, doc.hints) };
+	const masked = { ...doc, value: maskValue(doc.value, doc.hints, doc.path) };
 	const nonFinite = nonFiniteOf(masked.value);
 	const json = scriptJson(nonFinite.length ? { ...masked, nonFinite } : masked);
 	// An unset format locale is the reader's, unknown here: what it writes in another script falls

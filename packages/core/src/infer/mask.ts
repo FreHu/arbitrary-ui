@@ -72,9 +72,14 @@ function maskOne(v: unknown, mask: Mask): string {
 /**
  * `value` with every value a `mask` hint covers replaced, a list or object whole; an empty value
  * (null, missing, '') stays empty, as it hides nothing. A new value where anything is masked;
- * `value` itself, untouched, where nothing is.
+ * `value` itself, untouched, where nothing is. `path`: where `value` sits in the document the
+ * hints name, when it is a part selected from one.
  */
-export function maskValue(value: unknown, hints: Hints | undefined): unknown {
+export function maskValue(
+	value: unknown,
+	hints: Hints | undefined,
+	path: Path = []
+): unknown {
 	if (!hints) return value;
 	const names = new Set<string>();
 	let byPath = false;
@@ -127,5 +132,5 @@ export function maskValue(value: unknown, hints: Hints | undefined): unknown {
 			return v === null || v === undefined || v === '' ? v : maskOne(v, mask);
 		return walk(v, path, depth + 1);
 	};
-	return walk(value, [], 0);
+	return visit(value, [...path], 0);
 }
