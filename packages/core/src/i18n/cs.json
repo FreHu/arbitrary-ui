@@ -417,7 +417,7 @@
 	"sidebar.reconnectTitle": "{name}: kliknutím povolíte stránce soubor znovu číst",
 	"sidebar.searchFiles": "Hledat soubory…",
 	"sidebar.themes": "Motivy",
-	"sidebar.unsupported": "Otevírání souborů z disku vyžaduje Chrome nebo Edge na počítači. Soubory zobrazíte přetažením na stránku.",
+	"sidebar.unsupported": "Soubory se tu otevřou jen jednou: tento prohlížeč si je nezapamatuje, neotevře složku a neuloží do nich změny. Chrome nebo Edge na počítači to umí.",
 	"sidebar.documents": "Dokumenty",
 	"table.before": "Předtím",
 	"table.calculated": "Vypočteno",

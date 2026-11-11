@@ -52,7 +52,7 @@
 	} from '@arbitrary-ui/core/input/sidecar';
 	import { schemaHintsOf } from '@arbitrary-ui/core/infer/schema';
 	import { isPlainJson, parseResponse } from '@arbitrary-ui/core/infer/wire';
-	import { acceptedFiles, fileTypeOf } from '@arbitrary-ui/core/plugins';
+	import { fileTypeOf } from '@arbitrary-ui/core/plugins';
 	import { pathAt, type TextFormat } from '@arbitrary-ui/core/infer/locate';
 	import { numberSpellings } from '@arbitrary-ui/core/infer/spelling';
 	import { altClickedValue, formatOf } from '@arbitrary-ui/viewer/source';
@@ -1382,13 +1382,11 @@
 			</button>
 		{/if}
 
+		<!-- No accept list: iOS greys out every file whose extension it has no type for (.jsonl,
+			.ndjson, .lrc), with no way past it. Dropped files aren't filtered either. -->
 		<input
 			bind:this={fileInput}
 			type="file"
-			accept={[
-				'.json,.jsonc,.yaml,.yml,.csv,.tsv,.log,.jsonl,.ndjson,.md,.markdown,application/json,application/yaml,text/csv,text/tab-separated-values,application/x-ndjson,text/markdown',
-				...Object.values(acceptedFiles()).flat()
-			].join(',')}
 			multiple
 			class="hidden"
 			onchange={(e) => {

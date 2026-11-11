@@ -1084,8 +1084,9 @@ sidebar:
   searchFiles: 'Search files…'
   # Heading of the sidebar section listing themes (visual styles for the preview).
   themes: 'Themes'
-  # Message in the Files section when the browser cannot open files from disk.
-  unsupported: 'Opening files from disk needs Chrome or Edge on a computer. Drop files on the page to view them.'
+  # Message in the Files section where the browser only reads the files picked with Open files…
+  # (Safari, Firefox, any phone): it can't keep them listed, open a folder or write to a file.
+  unsupported: "Files open here once: this browser can't keep them listed, open a folder or save back to them. Chrome or Edge on a computer can."
   # Screen-reader name of the sidebar listing files and examples, and of the icon button that
   # shows or hides it.
   documents: 'Documents'

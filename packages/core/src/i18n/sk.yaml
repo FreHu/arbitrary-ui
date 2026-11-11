@@ -1088,8 +1088,9 @@ sidebar:
   searchFiles: 'Hľadať súbory…'
   # Heading of the sidebar section listing themes (visual styles for the preview).
   themes: 'Motívy'
-  # Message in the Files section when the browser cannot open files from disk.
-  unsupported: 'Otváranie súborov z disku vyžaduje Chrome alebo Edge na počítači. Súbory zobrazíte presunutím na stránku.'
+  # Message in the Files section where the browser only reads the files picked with Open files…
+  # (Safari, Firefox, any phone): it can't keep them listed, open a folder or write to a file.
+  unsupported: 'Súbory sa tu otvoria len raz: tento prehliadač si ich nezapamätá, neotvorí priečinok a neuloží do nich zmeny. Chrome alebo Edge na počítači to vedia.'
   # Screen-reader name of the sidebar listing files and examples, and of the icon button that
   # shows or hides it.
   documents: 'Dokumenty'

@@ -1093,8 +1093,9 @@ sidebar:
   searchFiles: 'Шукати файли…'
   # Heading of the sidebar section listing themes (visual styles for the preview).
   themes: 'Теми'
-  # Message in the Files section when the browser cannot open files from disk.
-  unsupported: "Щоб відкривати файли з диска, потрібен Chrome або Edge на комп'ютері. Перетягніть файли на сторінку, щоб переглянути їх."
+  # Message in the Files section where the browser only reads the files picked with Open files…
+  # (Safari, Firefox, any phone): it can't keep them listed, open a folder or write to a file.
+  unsupported: "Файли тут відкриваються лише раз: цей браузер не запам'ятовує їх, не відкриває папок і не зберігає в них змін. Chrome або Edge на комп'ютері це вміють."
   # Screen-reader name of the sidebar listing files and examples, and of the icon button that
   # shows or hides it.
   documents: 'Документи'

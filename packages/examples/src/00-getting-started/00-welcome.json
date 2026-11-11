@@ -9,11 +9,11 @@
 			"see": "The preview follows as you type"
 		},
 		{
-			"do": "Open a file or folder from the sidebar (Chrome or Edge on a computer)",
-			"see": "It stays listed between visits; Ctrl+S saves your edits back to the file"
+			"do": "Open files from the sidebar",
+			"see": "Any browser shows them. In Chrome or Edge on a computer they stay listed between visits, a whole folder opens too, and Ctrl+S saves your edits back to the file"
 		},
 		{
-			"do": "Drop several files on the page",
+			"do": "Pick several files together, or drop them on the page",
 			"see": "They are compared side by side, differences marked"
 		},
 		{
@@ -21,8 +21,8 @@
 			"see": "Labels, formats, hidden columns and charts; saved beside the file as name.hints.json"
 		},
 		{
-			"do": "Install it from the address bar",
-			"see": "Its own window, and it works offline"
+			"do": "Install it: the install button in the address bar of Chrome or Edge, Add to Home Screen in the browser menu on Android, Share > Add to Home Screen on an iPhone or iPad",
+			"see": "Its own window or icon, and it works offline"
 		}
 	],
 	"readByName": {

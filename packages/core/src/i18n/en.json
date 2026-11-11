@@ -417,7 +417,7 @@
 	"sidebar.reconnectTitle": "{name}: click to let the page read it again",
 	"sidebar.searchFiles": "Search files…",
 	"sidebar.themes": "Themes",
-	"sidebar.unsupported": "Opening files from disk needs Chrome or Edge on a computer. Drop files on the page to view them.",
+	"sidebar.unsupported": "Files open here once: this browser can't keep them listed, open a folder or save back to them. Chrome or Edge on a computer can.",
 	"sidebar.documents": "Documents",
 	"table.before": "Before",
 	"table.calculated": "Calculated",
