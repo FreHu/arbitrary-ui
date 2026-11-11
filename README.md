@@ -21,6 +21,7 @@ To run it yourself, see [docs/development.md](docs/development.md).
   - Apache and Nginx access logs
   - syslog
   - plain `timestamp LEVEL [thread] logger - message` lines, with stack traces kept with their entry
+  - every field gets its column, however few lines have it: the `err` on two lines out of 160 is what you opened the log for
 - **Markdown** (`.md`): front matter as fields, the text rendered, and each table in it as a real table to sort, filter and chart.
 - **Sound files and lyrics** (`.lrc`), with [Music](packages/music/README.md).
 
@@ -49,6 +50,7 @@ Structures get a layout that fits them:
   - a path or an ID (a GUID, a token) too wide for its column loses its middle, not its end: `3f2a8c4e-…41ab07`, `/srv/exp…/orders-november.csv`; copying it still gets all of it. The `ellipsis` hint puts the "…" in the middle or at the end of any column, or wraps it whole
   - group and total, pin columns to either edge, drag their edges to resize them
   - pull nested fields up as columns
+  - a column fewer than 1 in 20 rows fill (an old `fax`) starts hidden, so the rest fit; the columns button's tooltip names every hidden column
   - page through 100,000 rows
   - long cells show a glimpse and open in full under the row
 - **Grids of numbers** as heatmaps, **lists of numbers** as sparklines.

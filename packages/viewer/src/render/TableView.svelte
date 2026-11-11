@@ -141,6 +141,7 @@
 	import TableCharts from './TableCharts.svelte';
 	import { TableChartState } from './table-charts.svelte';
 	import { ColumnModel } from './column-model.svelte';
+	import { hiddenColumnsTitle } from './table-columns';
 	import { RowView } from './row-view.svelte';
 	import { tableViewEdits } from './view-edits';
 	import { cellPath as cellPathIn, cellRef, formatKey } from './cells';
@@ -229,6 +230,7 @@
 		)
 	});
 	const fmtCount = countFormatter();
+	const hiddenTitle = $derived(hiddenColumnsTitle(cm.hiddenLabels, fmtCount));
 	const rv = new RowView({
 		columns: cm,
 		hint: () => hint,
@@ -1219,11 +1221,7 @@
 									menu = { x: r.left, y: r.bottom + 4, columns: true };
 								}}
 								aria-label={t('table.chooseColumns')}
-								title={cm.hiddenCount
-									? t('table.chooseColumnsHidden', {
-											n: fmtCount(cm.hiddenCount)
-										})
-									: t('table.chooseColumns')}
+								title={hiddenTitle}
 							>
 								<IconColumns
 									class="size-3.5"

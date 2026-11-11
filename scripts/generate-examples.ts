@@ -1362,6 +1362,33 @@ function wideExport() {
 	});
 }
 
+/** An address book where a few old entries still have a fax: rarer than 1 in 20, so it starts hidden. */
+function contacts() {
+	const r = random(62);
+	const COMPANIES = [
+		'Novak Logistics',
+		'Berg & Silva',
+		'Horvat Print',
+		'Kowalski Tools',
+		'Svoboda Legal'
+	];
+	return Array.from({ length: 200 }, (_, i) => {
+		const p = r.person();
+		const phone = `+420 ${r.int(600, 799)} ${r.int(100, 999)} ${r.int(100, 999)}`;
+		return {
+			id: i + 1,
+			name: p.name,
+			email: p.email,
+			phone,
+			company: r.pick(COMPANIES),
+			city: r.pick(CITIES),
+			...(r.chance(1 / 40) && {
+				fax: `+420 ${r.int(200, 599)} ${r.int(100, 999)} ${r.int(100, 999)}`
+			})
+		};
+	});
+}
+
 const LOG_LEVEL = { dev: 'debug', staging: 'info', prod: 'warn' };
 
 /**
@@ -2779,6 +2806,8 @@ const examples: Example[] = [
 		schema: SELLER_RATINGS_SCHEMA,
 		hints: { rating: { scale: 'shade' }, onTime: { scale: 'bar' } }
 	},
+	// A field few rows have starts hidden; the columns button's tooltip names it.
+	{ file: '01-tables/62-contacts-with-rare-fax', data: contacts() },
 	// A spreadsheet export read natively: types per column, packed tags as chips, JSON cells opened.
 	{
 		file: '01-tables/42-csv-export',

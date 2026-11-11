@@ -1107,11 +1107,18 @@ table:
   # Tooltip on a computed column's heading: explains the column was computed by the viewer and is
   # not in the original data.
   calculatedHere: 'Vypočteno zde, v datech jako sloupec není'
-  # Toolbar icon button (tooltip and screen-reader name): opens a menu to show or hide columns.
+  # Screen-reader name of the toolbar icon button that opens a menu to show or hide columns.
   chooseColumns: 'Vybrat sloupce'
-  # Tooltip of the choose-columns toolbar button when some columns are hidden. {n} is the number
-  # hidden, e.g. 3.
-  chooseColumnsHidden: 'Vybrat sloupce (skryto: {n})'
+  # Tooltip of the choose-columns toolbar button while some columns are hidden. {columns} lists
+  # their headings, e.g. Hidden: Fax and Error.
+  chooseColumnsHidden: 'Skryté: {columns}'
+  # Last item of that list when it names only the first few hidden columns: {n} columns more,
+  # e.g. Hidden: Fax, Error, and 3 more.
+  chooseColumnsMore: |-
+    {count, plural,
+      one {{n} další}
+      few {{n} další}
+      other {{n} dalších}}
   # Button in the selection bar: deselects all selected rows. 'Clear' is a verb.
   clearSelection: 'Zrušit výběr'
   # Screen-reader name of the button that closes the table's search box.

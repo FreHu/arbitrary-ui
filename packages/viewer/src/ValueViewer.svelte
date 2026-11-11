@@ -17,6 +17,7 @@
 		settings,
 		reveal,
 		markPaths = false,
+		log = false,
 		localFile,
 		source,
 		printedName,
@@ -24,6 +25,8 @@
 	}: {
 		value: unknown;
 		settings: ViewerSettings;
+		/** The document was read as a log (see Preview). */
+		log?: boolean;
 		/** A path to bring into view and flash, e.g. the editor's cursor; needs `markPaths`. */
 		reveal?: Reveal;
 		/** Values carry their path, for a host with the text: Alt+click and `reveal` use them. */
@@ -55,6 +58,7 @@
 	css={settings.css}
 	{reveal}
 	{markPaths}
+	{log}
 	{localFile}
 	{onviewedits}
 	class="min-h-screen px-2.5 py-4 md:px-4 {printedName ? 'print:min-h-0' : ''}"

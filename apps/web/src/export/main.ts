@@ -12,7 +12,7 @@ import './export.css';
 import '@arbitrary-ui/shipped/install';
 
 void docText(document.getElementById(DOC_ID)!).then((text) => {
-	const { value, nonFinite, fileName, ...settings } = parseJson(
+	const { value, nonFinite, fileName, log, ...settings } = parseJson(
 		text
 	) as ExportedDoc;
 	mount(ValueViewer, {
@@ -21,6 +21,7 @@ void docText(document.getElementById(DOC_ID)!).then((text) => {
 			value: withNonFinite(value, nonFinite),
 			settings,
 			printedName: fileName,
+			log,
 			// The schema check parses the page's own JSON for the value, a far cheaper copy than the
 			// value; not where non-finite numbers were put back after parsing.
 			source: nonFinite?.length ? undefined : { text, key: 'value' }

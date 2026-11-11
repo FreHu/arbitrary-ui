@@ -228,15 +228,17 @@ export interface Summary {
 	positional?: boolean;
 	/** How the JSON was wrapped (a guard, chunk lengths), when it wasn't bare. */
 	framing?: string;
+	/** Read as a log (NDJSON lines). */
+	log?: boolean;
 	error?: string;
 }
 
 export function summarize(c: Capture): Summary {
 	try {
-		const { value, framing } = parseResponse(c.text, c.name);
+		const { value, framing, log } = parseResponse(c.text, c.name);
 		if (Array.isArray(value) && isPositional(value))
 			return { value, rows: 0, positional: true, framing };
-		return { value, rows: rowCount(value), framing };
+		return { value, rows: rowCount(value), framing, log: !!log };
 	} catch (e) {
 		return { value: undefined, rows: 0, error: (e as Error).message };
 	}

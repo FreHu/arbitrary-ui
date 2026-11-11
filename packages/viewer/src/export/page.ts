@@ -14,6 +14,8 @@ export interface ExportedDoc extends ViewerSettings {
 	/** The file the document was read from (`orders.csv`, `a + b` for a comparison), printed under it. */
 	fileName?: string;
 	value: unknown;
+	/** The value was read from a log (see Preview's `log`). */
+	log?: boolean;
 	/** Where `value` holds Infinity or NaN, which JSON writes as null: put back after reading. */
 	nonFinite?: NonFinite[];
 }

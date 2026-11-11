@@ -424,7 +424,8 @@ export interface MessageArgs {
 	'table.calculated': never;
 	'table.calculatedHere': never;
 	'table.chooseColumns': never;
-	'table.chooseColumnsHidden': { n: string | number };
+	'table.chooseColumnsHidden': { columns: string | number };
+	'table.chooseColumnsMore': { count: number; n: string | number };
 	'table.clearSelection': never;
 	'table.closeSearch': never;
 	'table.convertedColumn': { column: string | number; currency: string | number };

@@ -14,7 +14,7 @@ export async function show(
 	value: unknown,
 	hints: Hints = {},
 	format: FormatOptions = { locale: 'en-US', timeZone: 'UTC' },
-	more: { onviewedits?: (edits: HintEdit[]) => void } = {}
+	more: { onviewedits?: (edits: HintEdit[]) => void; log?: boolean } = {}
 ) {
 	await page.viewport(1400, 1000);
 	// The resize event lands a frame or two after the new size: a menu opened before it would

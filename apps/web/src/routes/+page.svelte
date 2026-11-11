@@ -850,6 +850,7 @@
 				title: pageTitle(shownHints, docName),
 				fileName: printedName,
 				value: parsed,
+				log: textFormat === 'log',
 				catalogs: { [language]: resolvedCatalog(language, ws.catalogs) }
 			});
 		} finally {
@@ -1296,6 +1297,7 @@
 						schemaFiles={settings.schemaFiles}
 						source={parsedSource}
 						markPaths
+						log={textFormat === 'log'}
 						{webMedia}
 						localFile={async (path) =>
 							opened.find((f) => f.name === path)?.file

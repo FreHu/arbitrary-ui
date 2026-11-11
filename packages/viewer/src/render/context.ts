@@ -38,6 +38,8 @@ export interface RenderSettings {
 	readonly schemaErrors?: SchemaErrors;
 	/** Values carry their path (`data-path`), for a host that maps them to its text and back. */
 	readonly markPaths: boolean;
+	/** Read as a log: no column starts hidden for being rare (see rareColumns). */
+	readonly log?: boolean;
 	/** A file beside the data by a relative path (see localPath), for a host with its folder. */
 	readonly localFile?: LocalFile;
 	/** Whether images and sounds load from the web unasked (see WebMedia); unset, each asks. */

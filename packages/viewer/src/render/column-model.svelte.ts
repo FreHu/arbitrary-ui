@@ -127,8 +127,12 @@ export class ColumnModel {
 		this.userPins = new SvelteMap(saved?.pins);
 		this.userDetails = new SvelteMap(saved?.details);
 		this.userWidths = new SvelteMap(saved?.widths);
+		// A log's rare field is often the one it was opened for: `err` on the lines that failed.
 		this.#rare = untrack(
-			() => new Set(rareColumns(host.rows(), host.columns()))
+			() =>
+				new Set(
+					host.settings.log ? [] : rareColumns(host.rows(), host.columns())
+				)
 		);
 		// Kept outside the table, so it survives the table being closed and opened again.
 		$effect(() => {
@@ -331,6 +335,10 @@ export class ColumnModel {
 		this.columns.filter((c) => this.pinSide(c) === 'right').length
 	);
 	readonly hiddenCount = $derived(this.available.length - this.columns.length);
+	/** The hidden columns' headings, in the menu's order. */
+	readonly hiddenLabels = $derived(
+		this.available.filter(this.isHidden).map((c) => this.labelOf(c))
+	);
 
 	aggLabel = (fn: Aggregate, c: ColumnKey) =>
 		aggregateLabel(fn, this.kindOf(c) === 'date');

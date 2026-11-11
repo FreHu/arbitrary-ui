@@ -4,7 +4,7 @@
  * Plain functions over plain values; TableView keeps one derived value per step, so each step
  * reruns only when what it reads changes.
  */
-import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { listOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { Hint } from '@arbitrary-ui/core/infer/hints';
 import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 import {
@@ -215,6 +215,31 @@ export function pinnedToEdges(
 		...columns.filter((c) => !sideOf(c)),
 		...columns.filter((c) => sideOf(c) === 'right')
 	];
+}
+
+/** Past this many, the columns button's tooltip names the first ones and counts the rest. */
+const NAMED_HIDDEN = 10;
+
+/**
+ * The columns button's tooltip: the hidden columns by their headings, so a rare one the reader
+ * came for can be found without opening the menu. None while every column shows.
+ */
+export function hiddenColumnsTitle(
+	labels: string[],
+	fmtCount: (n: number) => string
+): string | undefined {
+	if (!labels.length) return undefined;
+	const rest = labels.length - NAMED_HIDDEN;
+	const named =
+		rest > 1
+			? [
+					...labels.slice(0, NAMED_HIDDEN),
+					t('table.chooseColumnsMore', { n: fmtCount(rest), count: rest })
+				]
+			: labels;
+	return t('table.chooseColumnsHidden', {
+		columns: listOf(named, 'conjunction')
+	});
 }
 
 /** Below this many rows, a column is rare by chance, not by nature. */

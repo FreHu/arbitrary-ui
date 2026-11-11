@@ -274,6 +274,7 @@
 			{:else}
 				<Preview
 					value={summary.value}
+					log={summary.log}
 					{format}
 					webMedia={settings.webMedia}
 				/>

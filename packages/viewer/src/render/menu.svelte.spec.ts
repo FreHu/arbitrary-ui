@@ -6,6 +6,9 @@ import rated from '@arbitrary-ui/examples/01-tables/03-orders-with-exchange-rate
 import ratedHints from '@arbitrary-ui/examples/01-tables/03-orders-with-exchange-rates.hints.json?raw';
 import pinnedUnits from '@arbitrary-ui/examples/01-tables/33-pinned-columns.json';
 import pinnedHints from '@arbitrary-ui/examples/01-tables/33-pinned-columns.hints.json?raw';
+import contacts from '@arbitrary-ui/examples/01-tables/62-contacts-with-rare-fax.json';
+import jsonLines from '@arbitrary-ui/examples/10-logs/43-json-lines.log?raw';
+import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import apiV1 from '@arbitrary-ui/examples/04-comparisons/16-api-versions/orders-api.v1.json';
 import apiV2 from '@arbitrary-ui/examples/04-comparisons/16-api-versions/orders-api.v2.json';
 import { useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -226,6 +229,52 @@ describe('the column menu', () => {
 		document.body.replaceChildren();
 		await show(rows, hintsOf('{ "note": { "hidden": false } }'));
 		expect(document.querySelector('th[data-key="note"]')).not.toBe(null);
+	});
+
+	it('the columns button names the hidden columns as their headings read', async () => {
+		await show(contacts);
+		expect(document.querySelector('th[data-key="fax"]')).toBe(null);
+		const button = page.getByRole('button', { name: 'Choose columns' });
+		await expect.element(button).toHaveAttribute('title', 'Hidden: Fax');
+		document.body.replaceChildren();
+		await show(contacts, hintsOf('{ "city": { "hidden": true } }'));
+		await expect
+			.element(button)
+			.toHaveAttribute('title', 'Hidden: City and Fax');
+		document.body.replaceChildren();
+		// Nothing hidden: the tooltip would only repeat the button's name.
+		await show(contacts, hintsOf('{ "fax": { "hidden": false } }'));
+		await expect.element(button).not.toHaveAttribute('title');
+	});
+
+	it('past ten hidden columns, the tooltip names ten and counts the rest', async () => {
+		const row = Object.fromEntries(
+			Array.from({ length: 14 }, (_, i) => [`field${i + 1}`, i])
+		);
+		await show(
+			Array.from({ length: 30 }, (_, id) => ({ id, ...row })),
+			hintsOf(
+				JSON.stringify(
+					Object.fromEntries(Object.keys(row).map((k) => [k, { hidden: true }]))
+				)
+			)
+		);
+		await expect
+			.element(page.getByRole('button', { name: 'Choose columns' }))
+			.toHaveAttribute(
+				'title',
+				`Hidden: ${Array.from({ length: 10 }, (_, i) => `Field${i + 1}`).join(', ')}, and 4 more`
+			);
+	});
+
+	it('in a log, a field few lines have shows from the start', async () => {
+		const parsed = parseResponse(jsonLines, '43-json-lines.log');
+		await show(parsed.value, {}, undefined, { log: !!parsed.log });
+		expect(document.querySelector('th[data-key="err"]')).not.toBe(null);
+		document.body.replaceChildren();
+		// The same lines as plain data: the rule holds outside a log.
+		await show(parsed.value);
+		expect(document.querySelector('th[data-key="err"]')).toBe(null);
 	});
 
 	it('selecting and maximizing are toolbar buttons, not in the menu', async () => {

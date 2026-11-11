@@ -1103,11 +1103,14 @@ table:
   # Tooltip on a computed column's heading: explains the column was computed by the viewer and is
   # not in the original data.
   calculatedHere: 'Calculated here, not in the data as a column'
-  # Toolbar icon button (tooltip and screen-reader name): opens a menu to show or hide columns.
+  # Screen-reader name of the toolbar icon button that opens a menu to show or hide columns.
   chooseColumns: 'Choose columns'
-  # Tooltip of the choose-columns toolbar button when some columns are hidden. {n} is the number
-  # hidden, e.g. 3.
-  chooseColumnsHidden: 'Choose columns ({n} hidden)'
+  # Tooltip of the choose-columns toolbar button while some columns are hidden. {columns} lists
+  # their headings, e.g. Hidden: Fax and Error.
+  chooseColumnsHidden: 'Hidden: {columns}'
+  # Last item of that list when it names only the first few hidden columns: {n} columns more,
+  # e.g. Hidden: Fax, Error, and 3 more.
+  chooseColumnsMore: '{count, plural, other {{n} more}}'
   # Button in the selection bar: deselects all selected rows. 'Clear' is a verb.
   clearSelection: 'Clear'
   # Screen-reader name of the button that closes the table's search box.

@@ -33,6 +33,7 @@
 		schemaFiles,
 		source,
 		markPaths = false,
+		log = false,
 		localFile,
 		webMedia,
 		onviewedits,
@@ -59,6 +60,8 @@
 		 * finds a value's place in it and `reveal` finds the value. Without text they are dead weight.
 		 */
 		markPaths?: boolean;
+		/** The document was read as a log: no column starts hidden for being rare. */
+		log?: boolean;
 		/** Reads files beside the data, so its relative links to sounds and images show them. */
 		localFile?: LocalFile;
 		/** The reader's choice to load images and sounds from the web, which the host keeps; unset, each asks. */
@@ -124,6 +127,9 @@
 		},
 		get markPaths() {
 			return markPaths;
+		},
+		get log() {
+			return log;
 		},
 		get webMedia() {
 			return webMedia;

@@ -122,6 +122,7 @@
 			{settings}
 			reveal={shown}
 			markPaths
+			log={textFormat === 'log'}
 			{source}
 			localFile={host.localFile}
 			onviewedits={doc.saveView ? (e) => (viewEdits = e) : undefined}
