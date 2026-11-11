@@ -2,6 +2,7 @@ import { createContext } from 'svelte';
 import type { SvelteMap } from 'svelte/reactivity';
 import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
 import {
+	layered,
 	resolveHint,
 	type Hint,
 	type Hints,
@@ -253,15 +254,3 @@ export function hintAt(s: RenderSettings, path: Path): Hint | undefined {
 /** The document root's hint, layered the same way. */
 export const rootHintOf = (s: RenderSettings) =>
 	layered(s.schemaHints?.['$'], s.hints['$']);
-
-function layered(under: Hint | undefined, over: Hint | undefined) {
-	if (!under) return over;
-	if (!over) return under;
-	return {
-		...under,
-		...over,
-		...((under.values || over.values) && {
-			values: { ...under.values, ...over.values }
-		})
-	};
-}

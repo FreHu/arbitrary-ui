@@ -1,0 +1,202 @@
+// A data file's text again, with the fields the hints add to its tables written in (see
+// added-fields.ts), in the file's own format where that can be written: JSON, YAML, CSV and TSV,
+// JSON lines. A CSV's and a JSON-lines file's own cells are kept as written.
+import { fileTypeOf } from '../plugins';
+import { withAddedFields, withFields, type AddedFields } from './added-fields';
+import { delimitedCells, headerNames } from './csv';
+import { delimitedField } from './csv-field';
+import { isPlainObject } from './guards';
+import type { Hints } from './hints';
+import { parseJson, stringify } from './json';
+import { isMarkdownName } from './markdown';
+import { rawText } from './table';
+import { parseResponse, type Parsed } from './wire';
+import { stringifyYaml, yamlDocumentCount } from './yaml';
+
+export type CopyFormat = 'json' | 'yaml' | 'csv' | 'ndjson';
+
+/** What the copy can't carry over from the file. */
+export type CopyLoss =
+	/** JSONC's or YAML's comments; YAML's anchors and quoting too. */
+	| 'comments'
+	/** The file's own format can't be written: the copy is JSON or JSON lines. */
+	| 'format';
+
+export interface DataCopy {
+	text: string;
+	format: CopyFormat;
+	/** The copy's file name: the original's stem, `.with-fields`, the format's extension. */
+	name: string;
+	/** The tables that gained fields; none, and the copy holds the data as it was. */
+	added: AddedFields[];
+	lost: CopyLoss[];
+}
+
+/** A markdown file's or a plugin's text file's value has no tables to add fields to. */
+export const canCopyWithAddedFields = (name: string) =>
+	!isMarkdownName(name) && !fileTypeOf(name);
+
+/**
+ * `text`, read as the app reads a file named `name`, again as text with the columns `hints` add
+ * written into the rows as real fields (see withAddedFields). Undefined for a file it can't copy
+ * (canCopyWithAddedFields). Throws as parseResponse does on text it can't read.
+ */
+export function copyWithAddedFields(
+	text: string,
+	name: string,
+	hints: Hints,
+	under?: Hints
+): DataCopy | undefined {
+	if (!canCopyWithAddedFields(name)) return undefined;
+	const parsed = parseResponse(text, name);
+	const { value, added } = withAddedFields(parsed.value, hints, under);
+	const ext = /\.[^.]+$/.exec(name)?.[0] ?? '';
+	const stem = ext ? name.slice(0, -ext.length) : name;
+	const copy = (
+		format: CopyFormat,
+		out: string,
+		lost: CopyLoss[] = [],
+		extension = ext
+	): DataCopy => ({
+		text: out,
+		format,
+		name: `${stem}.with-fields${extension}`,
+		added,
+		lost
+	});
+	const eol = text.endsWith('\n') ? '\n' : '';
+
+	if (parsed.csv) {
+		const out = delimitedCopy(text, parsed, value, added);
+		if (out !== undefined) return copy('csv', out);
+	}
+	if (parsed.log) {
+		const own = parsed.log === 'json';
+		return copy(
+			'ndjson',
+			jsonLines(text, parsed, value, added) + eol,
+			own ? [] : ['format'],
+			own ? ext : '.ndjson'
+		);
+	}
+	if (parsed.yaml) {
+		const documents = yamlDocumentCount(text) > 1;
+		const comments = !!parsed.comments || /^\s*#/m.test(text);
+		return copy(
+			'yaml',
+			stringifyYaml(value, documents),
+			comments ? ['comments'] : []
+		);
+	}
+	// Guarded or chunked JSON, a CSV whose rows the app read as something else.
+	if (parsed.framing || parsed.csv)
+		return copy('json', `${stringify(value, 2)}\n`, ['format'], '.json');
+	return copy(
+		'json',
+		stringify(value, jsonIndent(text)) + eol,
+		isJsonc(text) ? ['comments'] : []
+	);
+}
+
+/** The indent the text's first nested line uses; none for JSON on one line. */
+function jsonIndent(text: string): string | undefined {
+	const m = /^\s*[[{][ \t]*\r?\n([ \t]+)\S/.exec(text);
+	if (m) return m[1];
+	return /^\s*[[{][ \t]*\r?\n/.test(text) ? '' : undefined;
+}
+
+/** Read as JSONC: plain JSON.parse refuses its comments or trailing commas. */
+function isJsonc(text: string): boolean {
+	try {
+		JSON.parse(text);
+		return false;
+	} catch {
+		return true;
+	}
+}
+
+/** `values` of the root table's new fields for row `i`. */
+function rowValues(rows: unknown[], i: number, fields: readonly string[]) {
+	const row = rows[i];
+	const out: Record<string, unknown> = {};
+	for (const f of fields) out[f] = isPlainObject(row) ? row[f] : null;
+	return out;
+}
+
+/** A CSV or TSV with its cells as written, masked ones replaced, new columns beside their source. */
+function delimitedCopy(
+	text: string,
+	parsed: Parsed,
+	value: unknown,
+	added: AddedFields[]
+): string | undefined {
+	const read = parsed.value as Record<string, unknown>[];
+	if (!Array.isArray(value) || value.length !== read.length) return undefined;
+	const { head, body, delimiter } = delimitedCells(text);
+	const names = headerNames(head);
+	const root = added.find((a) => a.path.length === 0);
+	const fields = root?.fields ?? [];
+	const after = root?.after ?? new Map<string, string[]>();
+	const field = (s: string) => delimitedField(s, delimiter);
+	const line = (cells: string[]) => cells.join(delimiter);
+	const header = names.flatMap((n, i) => [head[i], ...(after.get(n) ?? [])]);
+	const lines = [line(header.map((h) => field(h ?? '')))];
+	body.forEach((cells, r) => {
+		const row = value[r] as Record<string, unknown>;
+		const extra = rowValues(value, r, fields);
+		const out = names.flatMap((n, i) => {
+			const v = row[n];
+			// Masked: the mask; otherwise the cell as written.
+			const cell = v === read[r][n] ? field(cells[i] ?? '') : field(rawText(v));
+			return [
+				cell,
+				...(after.get(n) ?? []).map((f) => field(rawText(extra[f])))
+			];
+		});
+		lines.push(line(out));
+	});
+	const eol = text.includes('\r\n') ? '\r\n' : '\n';
+	const bom = text.charCodeAt(0) === 0xfeff ? '﻿' : '';
+	return bom + lines.join(eol) + (/\r?\n$/.test(text) ? eol : '');
+}
+
+/**
+ * JSON lines, one row each: a JSON-lines file's own lines with their fields as written (a pino
+ * level stays a number), other logs' rows as the app reads them.
+ */
+function jsonLines(
+	text: string,
+	parsed: Parsed,
+	value: unknown,
+	added: AddedFields[]
+): string {
+	const rows = Array.isArray(value) ? value : [value];
+	const root = added.find((a) => a.path.length === 0);
+	const read = parsed.value as unknown[];
+	const lines = text.split(/\r?\n/).filter((l) => l.trim());
+	const own = parsed.log === 'json' && lines.length === rows.length;
+	return rows
+		.map((row, i) => {
+			if (!own || !isPlainObject(row)) return stringify(row);
+			let raw: unknown;
+			try {
+				raw = parseJson(lines[i]);
+			} catch {
+				return stringify(row);
+			}
+			const before = read[i];
+			if (!isPlainObject(raw) || !isPlainObject(before)) return stringify(row);
+			// Each field as written, unless the app changed it (a mask, an unwrapped value).
+			const kept = Object.fromEntries(
+				Object.entries(raw).map(([k, v]) => [
+					k,
+					row[k] === before[k] ? v : row[k]
+				])
+			);
+			if (!root) return stringify(kept);
+			return stringify(
+				withFields(kept, rowValues(rows, i, root.fields), root.after)
+			);
+		})
+		.join('\n');
+}

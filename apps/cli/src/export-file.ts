@@ -14,7 +14,7 @@ import { schemaErrorText } from '@arbitrary-ui/core/infer/schema-errors';
 import { validate } from '@arbitrary-ui/core/infer/validate';
 import { parsedFiles, schemaFiles } from '@arbitrary-ui/core/infer/schema-refs';
 import { schemaHintsOf } from '@arbitrary-ui/core/infer/schema';
-import { parseResponse } from '@arbitrary-ui/core/infer/wire';
+import { parseResponse, type Parsed } from '@arbitrary-ui/core/infer/wire';
 import { readFile } from '@arbitrary-ui/core/input/decode';
 import {
 	dataStem,
@@ -29,19 +29,22 @@ import { pageTitle, type ExportedDoc } from '@arbitrary-ui/viewer/export/page';
 import { builtInThemes } from '@arbitrary-ui/viewer/themes/index';
 import type { Fonts } from '@arbitrary-ui/viewer/types';
 
-export interface ExportOptions {
+export interface ReadOptions {
 	/** The agent's hints, as text: laid over the sidecar hints, pattern by pattern. */
 	hints?: string;
 	/** A JSON Schema of the data, in place of the one beside it; `$ref`s resolve from `dir`. */
 	schema?: { text: string; dir: string };
+	/** Read the hints, CSS, labels and schema beside the data. */
+	sidecars: boolean;
+	/** The UI's language, and the labels file read. */
+	language: string;
+}
+
+export interface ExportOptions extends ReadOptions {
 	/** The agent's CSS: after the sidecar CSS, so it wins. */
 	css?: string;
 	/** A built-in theme's name (`paper`), a `.theme.css` beside the data by its name, or a path to one. */
 	theme?: string;
-	/** Read the hints, CSS, labels and schema beside the data. */
-	sidecars: boolean;
-	/** The UI's language. */
-	language: string;
 	/** Numbers and dates in this locale; unset, the reader's. */
 	locale?: string;
 	/** Unset, the reader's. */
@@ -123,10 +126,27 @@ function themeCss(
 	return '';
 }
 
-export async function exportFile(
+/** A data file read as the app reads it, with its hints laid together as the app lays them. */
+export interface ReadDocument {
+	name: string;
+	dir: string;
+	text: string;
+	parsed: Parsed;
+	hints: Hints;
+	/** A schema's hints and a YAML file's comments, beneath `hints`. */
+	schemaHints?: Hints;
+	schema?: { text: string; dir: string };
+	schemaRefs: Record<string, string>;
+	/** The CSS beside the data. */
+	css?: string;
+	/** Hint errors, schema files not found. */
+	warnings: string[];
+}
+
+export async function readDocument(
 	path: string,
-	o: ExportOptions
-): Promise<Exported> {
+	o: ReadOptions
+): Promise<ReadDocument> {
 	const name = basename(path);
 	const dir = dirname(path);
 	const warnings: string[] = [];
@@ -181,8 +201,28 @@ export async function exportFile(
 	const schemaHints = parsed.comments
 		? { ...parsed.comments, ...fromSidecars.schemaHints }
 		: fromSidecars.schemaHints;
+	return {
+		name,
+		dir,
+		text,
+		parsed,
+		hints,
+		schemaHints,
+		schema,
+		schemaRefs,
+		css: beside(names.css),
+		warnings
+	};
+}
 
-	const css = [beside(names.css), o.css].filter((c) => c?.trim()).join('\n');
+export async function exportFile(
+	path: string,
+	o: ExportOptions
+): Promise<Exported> {
+	const read = await readDocument(path, o);
+	const { name, dir, parsed, hints, schemaHints, schema, schemaRefs } = read;
+	const warnings = [...read.warnings];
+	const css = [read.css, o.css].filter((c) => c?.trim()).join('\n');
 
 	// Where the data breaks the schema: the page flags it, and the caller hears it here.
 	if (schema) {

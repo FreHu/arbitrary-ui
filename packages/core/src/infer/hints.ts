@@ -348,6 +348,19 @@ export function resolveHint(
 	return out;
 }
 
+/** One hint over another, option by option: the reader's over a schema's. `values` merge. */
+export function layered(under: Hint | undefined, over: Hint | undefined) {
+	if (!under) return over;
+	if (!over) return under;
+	return {
+		...under,
+		...over,
+		...((under.values || over.values) && {
+			values: { ...under.values, ...over.values }
+		})
+	};
+}
+
 /** The keys whose hints apply to `path`, as resolveHint finds them; `"$"` for the root. */
 export function matchingKeys(hints: Hints, path: Path): string[] {
 	if (path.length === 0) return '$' in hints ? ['$'] : [];

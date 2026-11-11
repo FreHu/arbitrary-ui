@@ -117,6 +117,8 @@ The arrow beside **Export** offers a **PDF** instead: what is on screen, through
 
 `arbitrary-ui export orders.json --open` does the same from a terminal, so an agent can make the page: its own hints and CSS over the ones beside the data, a theme, a language. See [docs/cli.md](docs/cli.md).
 
+`arbitrary-ui add-fields orders.json` writes a copy of the data where the columns the hints add (a customer's name pulled up out of its object, the sum of an order's lines, money converted, the time between two dates) are real fields, for software that can't read the nesting. The copy is in the file's own format (JSON, YAML, CSV, TSV, JSON lines) and holds what the table shows, masks included. See [docs/cli.md](docs/cli.md#a-copy-with-the-added-columns).
+
 ## Making it yours
 
 - **Hints** say how a field shows: its label, format, currency, columns, totals, chips' colours, a chart, and markdown's headings, bold, italic and underline (`"text": ["h2", "bold"]`) without writing CSS. See [docs/customizing.md](docs/customizing.md#hints). What you set by clicking (sort, filters, totals, grouping and the period dates group by, hidden and pinned columns…) goes into them with **Save to hints**, so the file opens that way after a reload and in exports.

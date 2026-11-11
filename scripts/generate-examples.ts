@@ -2112,6 +2112,12 @@ const examples: Example[] = [
 		}))
 	},
 	{ file: '01-tables/02-orders-with-nested-objects', data: nestedOrders(30) },
+	// Columns that aren't in the file: `arbitrary-ui add-fields` writes them into a copy.
+	{
+		file: '01-tables/05-orders-with-added-columns',
+		data: nestedOrders(30),
+		hints: { $: { add: ['customer.name', 'lineItems[].total:sum'] } }
+	},
 	{
 		file: '01-tables/03-orders-with-exchange-rates',
 		data: orders(60).map((o) => ({

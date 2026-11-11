@@ -41,7 +41,12 @@ function delimiterOf(text: string): string | undefined {
 /** A row Papa's `skipEmptyLines: 'greedy'` drops; it joins every row to ask. */
 const isBlankRow = (row: string[]) => row.every((c) => !c.trim());
 
-export function parseDelimited(text: string): Delimited {
+/** The cells as written, the header apart and blank rows left out: one row each of `rows`. */
+export function delimitedCells(text: string): {
+	head: string[];
+	body: string[][];
+	delimiter: string;
+} {
 	const input = withoutBom(text);
 	const result = Papa.parse<string[]>(input, {
 		delimiter: delimiterOf(input)
@@ -51,7 +56,11 @@ export function parseDelimited(text: string): Delimited {
 		? result.data.filter((r) => !isBlankRow(r))
 		: result.data;
 	const head = body.shift() ?? [];
-	const delimiter = result.meta.delimiter;
+	return { head, body, delimiter: result.meta.delimiter };
+}
+
+export function parseDelimited(text: string): Delimited {
+	const { head, body, delimiter } = delimitedCells(text);
 	// A separator the whole text lacks no column packs lists with: one search, not one a cell.
 	const separators = LIST_SEPARATORS.filter((s) => text.includes(s));
 	return { rows: typedRows(head, body, delimiter, separators), delimiter };

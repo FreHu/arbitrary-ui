@@ -1,0 +1,106 @@
+import { describe, expect, it } from 'vitest';
+import { copyWithAddedFields } from './data-copy';
+import type { Hints } from './hints';
+import { cols } from './testing';
+
+const add: Hints = { $: { add: cols('customer.name') } };
+
+describe('a copy of a data file with the added fields', () => {
+	it('JSON keeps its indent and its final line break', () => {
+		const text =
+			'[\n\t{ "id": 1, "customer": { "name": "Ann" } },\n\t{ "id": 2, "customer": {} }\n]\n';
+		const copy = copyWithAddedFields(text, 'orders.json', add)!;
+		expect(copy.text).toBe(
+			'[\n\t{\n\t\t"id": 1,\n\t\t"customer": {\n\t\t\t"name": "Ann"\n\t\t},\n\t\t"customer.name": "Ann"\n\t},\n\t{\n\t\t"id": 2,\n\t\t"customer": {},\n\t\t"customer.name": null\n\t}\n]\n'
+		);
+		expect(copy).toMatchObject({
+			format: 'json',
+			name: 'orders.with-fields.json',
+			lost: []
+		});
+	});
+
+	it('JSON on one line stays on one line', () => {
+		const copy = copyWithAddedFields(
+			'[{"id":1,"customer":{"name":"Ann"}},{"id":2,"customer":{"name":"Ben"}}]',
+			'o.json',
+			add
+		)!;
+		expect(copy.text).toBe(
+			'[{"id":1,"customer":{"name":"Ann"},"customer.name":"Ann"},{"id":2,"customer":{"name":"Ben"},"customer.name":"Ben"}]'
+		);
+	});
+
+	it("JSONC is written as JSON, and says its comments don't come along", () => {
+		const text =
+			'// orders\n[{ "id": 1, "customer": { "name": "Ann" }, }, { "id": 2, "customer": { "name": "Ben" } },]';
+		const copy = copyWithAddedFields(text, 'o.jsonc', add)!;
+		expect(JSON.parse(copy.text)).toEqual([
+			{ id: 1, customer: { name: 'Ann' }, 'customer.name': 'Ann' },
+			{ id: 2, customer: { name: 'Ben' }, 'customer.name': 'Ben' }
+		]);
+		expect(copy.lost).toEqual(['comments']);
+	});
+
+	it('YAML is written as YAML, each document as one', () => {
+		const first =
+			'# orders\n- id: 1\n  customer: { name: Ann }\n- id: 2\n  customer: { name: Ben }\n';
+		const one = copyWithAddedFields(first, 'o.yaml', add)!;
+		expect(one.text).toBe(
+			'- id: 1\n  customer:\n    name: Ann\n  customer.name: Ann\n- id: 2\n  customer:\n    name: Ben\n  customer.name: Ben\n'
+		);
+		expect(one).toMatchObject({ format: 'yaml', lost: ['comments'] });
+		const two = copyWithAddedFields(`${first}---\nid: 3\n`, 'o.yaml', {})!;
+		expect(two.text.split('---\n')).toHaveLength(2);
+		expect(two.added).toEqual([]);
+	});
+
+	it("CSV keeps its cells as written, the new column beside its source, the file's line ends", () => {
+		const text =
+			'﻿id;placed;tags;zip\r\n007;2026-04-01;"gift|x";01000\r\n8;2026-04-03;a|b|c;02000\r\n';
+		const copy = copyWithAddedFields(text, 'o.csv', {
+			$: { add: cols('tags[]:count', 'placed:since') }
+		})!;
+		expect(copy.text).toBe(
+			'﻿id;placed;placed:since;tags;tags[]:count;zip\r\n007;2026-04-01;;gift|x;2;01000\r\n8;2026-04-03;172800000;a|b|c;3;02000\r\n'
+		);
+		expect(copy.format).toBe('csv');
+	});
+
+	it('TSV quotes a tab, and a masked cell is written masked', () => {
+		const text = 'name\tcard\nAnn\t4242 4242 4242 4242\n"B\ten"\t\n';
+		const copy = copyWithAddedFields(text, 'o.tsv', {
+			card: { mask: 'ends' }
+		})!;
+		expect(copy.text).toBe('name\tcard\nAnn\t•••• •••• •••• 4242\n"B\ten"\t\n');
+	});
+
+	it('JSON lines keep each line as written, a pino level a number', () => {
+		const text =
+			'{"level":30,"time":1793091701000,"req":{"url":"/a"}}\n{"level":50,"time":1793091704000,"req":{"url":"/b"}}\n';
+		const copy = copyWithAddedFields(text, 'app.log', {
+			$: { add: cols('req.url', 'time:since') }
+		})!;
+		expect(copy.text).toBe(
+			'{"level":30,"time":1793091701000,"time:since":null,"req":{"url":"/a"},"req.url":"/a"}\n{"level":50,"time":1793091704000,"time:since":3000,"req":{"url":"/b"},"req.url":"/b"}\n'
+		);
+		expect(copy).toMatchObject({ format: 'ndjson', lost: [] });
+	});
+
+	it('a log in a format it can’t write comes out as JSON lines, and says so', () => {
+		const text =
+			'level=info msg="started" port=80\nlevel=warn msg="slow" port=81\n';
+		const copy = copyWithAddedFields(text, 'app.log', {})!;
+		expect(copy.text.split('\n')[0]).toBe(
+			'{"level":"info","msg":"started","port":80}'
+		);
+		expect(copy).toMatchObject({
+			name: 'app.with-fields.ndjson',
+			lost: ['format']
+		});
+	});
+
+	it("markdown has no tables to add to: there's no copy", () => {
+		expect(copyWithAddedFields('# Hi', 'notes.md', add)).toBe(undefined);
+	});
+});

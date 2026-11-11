@@ -75,6 +75,7 @@ Tables:
 
 - `columns`: the only columns the table has, in this order; the others aren't in its column list either, and `order` is ignored beside it. A dotted path (`"customer.name"`) pulls a nested field up as a column, as **Show as a column** in the right-click menu does.
 - `add`, on the table: nested fields to pull up as columns (`["customer.name"]`), each beside the field it comes from; unlike `columns`, the others still show.
+- Columns pulled up or converted aren't in the file; `arbitrary-ui add-fields` writes a copy of it where they are ([cli.md](cli.md#a-copy-with-the-added-columns)).
 - `width`, on a column: its width in pixels, as dragging its edge sets it. A double-click on the edge still fits it to its content.
 - `order`: the columns to lead with; the others follow instead of hiding.
 - `pinned`: keep a column at an edge while the table scrolls sideways: `true` or `"left"` for the left, `"right"` for the right (a total, a status). Also from the column's menu.

@@ -11,6 +11,9 @@ import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import shopCsv from '@arbitrary-ui/examples/01-tables/42-csv-export.csv?raw';
 import Preview from './Preview.svelte';
 import nested from '@arbitrary-ui/examples/01-tables/02-orders-with-nested-objects.json';
+import addedText from '@arbitrary-ui/examples/01-tables/05-orders-with-added-columns.json?raw';
+import addedHints from '@arbitrary-ui/examples/01-tables/05-orders-with-added-columns.hints.json?raw';
+import { withAddedFields } from '@arbitrary-ui/core/infer/added-fields';
 import translations from '@arbitrary-ui/examples/04-comparisons/14-translations.json';
 import environments from '@arbitrary-ui/examples/04-comparisons/15-environment-config.json';
 import rated from '@arbitrary-ui/examples/01-tables/03-orders-with-exchange-rates.json';
@@ -578,6 +581,39 @@ describe('computed columns', () => {
 			'Converted here from Amount'
 		);
 		expect(heading('Amount').querySelector('.au-derived')).toBe(null);
+	});
+
+	it('the added columns hold what a copy with the added fields writes', async () => {
+		const value = JSON.parse(addedText) as unknown;
+		const hints = hintsOf(addedHints);
+		const copy = withAddedFields(value, hints).value as Record<
+			string,
+			unknown
+		>[];
+		await show(value, hints);
+		const column = (label: string) => {
+			const index = [...table().querySelectorAll('thead th')].indexOf(
+				heading(label)
+			);
+			return bodyRows().map((tr) =>
+				tr.children[index].textContent?.replace(/\s+/g, ' ').trim()
+			);
+		};
+		const names = column('Customer Name');
+		expect(names.length).toBeGreaterThan(10);
+		expect(names).toEqual(
+			copy.slice(0, names.length).map((r) => r['customer.name'])
+		);
+		// A column of prices shows every total with cents.
+		const totals = column('Line Items · Σ Total');
+		const cents = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
+		expect(totals).toEqual(
+			copy
+				.slice(0, totals.length)
+				.map((r) =>
+					(r['lineItems[].total:sum'] as number).toLocaleString('en-US', cents)
+				)
+		);
 	});
 });
 

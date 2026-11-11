@@ -4,6 +4,7 @@ import {
 	isScalar,
 	isSeq,
 	parseAllDocuments,
+	stringify,
 	type Document,
 	type Node
 } from 'yaml';
@@ -33,6 +34,21 @@ export function parseYaml(text: string): unknown {
 }
 
 export const isYamlName = (name: string) => /\.ya?ml$/i.test(name);
+
+/** How many documents (`---`) the text holds: parseYaml reads more than one as a list. */
+export const yamlDocumentCount = (text: string) =>
+	parseAllDocuments(text).length;
+
+/**
+ * YAML text of `value`; with `documents`, a list's items as documents of their own, as parseYaml
+ * read them. Long strings stay on one line.
+ */
+export function stringifyYaml(value: unknown, documents = false): string {
+	const one = (v: unknown) => stringify(v, { lineWidth: 0 });
+	return documents && Array.isArray(value)
+		? value.map(one).join('---\n')
+		: one(value);
+}
 
 /**
  * A comment as written, its `#` gone: lines kept, each trimmed. Only the paragraph nearest the

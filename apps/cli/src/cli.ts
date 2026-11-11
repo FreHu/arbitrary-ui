@@ -1,5 +1,6 @@
 // `arbitrary-ui export <file>`: the data file as one page that shows it as the app does, for a
-// person or an agent at a terminal. `arbitrary-ui schema`: what a hints file may say.
+// person or an agent at a terminal. `arbitrary-ui add-fields <file>`: a copy of the data with the
+// columns its hints add as real fields. `arbitrary-ui schema`: what a hints file may say.
 // `arbitrary-ui infer-schema <file>`: a JSON Schema of the data file, inferred from it.
 import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -9,6 +10,7 @@ import { install } from '@arbitrary-ui/core/plugins';
 import { shippedCore } from '@arbitrary-ui/shipped/core';
 import { exportHtml } from '@arbitrary-ui/viewer/export/page';
 import { hintsSchema, runtime } from 'virtual:cli-assets';
+import { addedLines, addFieldsFile } from './add-fields-file';
 import { exportFile, type ExportOptions } from './export-file';
 import { dataSchemaFile } from './infer-schema';
 
@@ -16,10 +18,16 @@ install(...shippedCore);
 
 const HELP = `Usage:
   arbitrary-ui export <data file> [options]
+  arbitrary-ui add-fields <data file> [options]
+                                   A copy of the data with the columns its hints add as real fields
   arbitrary-ui schema              Print the JSON Schema of a hints file
   arbitrary-ui infer-schema <data file> [-o <file>]
                                    Write a JSON Schema of the data, inferred from it: types,
                                    formats, enums, required fields (default: to stdout)
+
+add-fields options:
+  -o, --out <file>       Where to write the copy (default: <name>.with-fields.<ext> here)
+  --hints, --schema, --no-sidecars    As for export
 
 Export options:
   -o, --out <file>       Where to write the page (default: <name>.html here)
@@ -152,10 +160,40 @@ async function inferSchemaCommand(args: string[]) {
 	console.log(out);
 }
 
+async function addFieldsCommand(args: string[]) {
+	const { values, positionals } = parseArgs({
+		args,
+		allowPositionals: true,
+		options: {
+			out: { type: 'string', short: 'o' },
+			hints: { type: 'string' },
+			schema: { type: 'string' },
+			'no-sidecars': { type: 'boolean' }
+		}
+	});
+	if (positionals.length !== 1)
+		throw new Error(`add-fields takes one data file.\n\n${HELP}`);
+	const path = resolve(positionals[0]);
+	const { copy, warnings } = await addFieldsFile(path, {
+		hints: textArg(values.hints, true),
+		schema: schemaArg(values.schema),
+		sidecars: !values['no-sidecars'],
+		language: Intl.DateTimeFormat().resolvedOptions().locale
+	});
+	for (const w of warnings) console.error(`warning: ${w}`);
+	const out = resolve(values.out ?? copy.name);
+	if (out === path)
+		throw new Error(`${basename(path)}: the copy can't overwrite the file.`);
+	writeFileSync(out, copy.text);
+	for (const line of addedLines(copy)) console.error(`added ${line}`);
+	console.log(out);
+}
+
 async function main(argv: string[]) {
 	const [command, ...rest] = argv;
 	if (command === 'export') return exportCommand(rest);
 	if (command === 'infer-schema') return inferSchemaCommand(rest);
+	if (command === 'add-fields') return addFieldsCommand(rest);
 	if (command === 'schema') return void process.stdout.write(hintsSchema);
 	if (
 		!command

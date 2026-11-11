@@ -64,6 +64,35 @@ Put the schema beside the data as `orders.schema.json` and the app and `export` 
 | `--readable-data`              | off: the data is compressed, about 5× smaller                  |
 | `--open`                       | off: opens the page in the default browser                     |
 
+## A copy with the added columns
+
+Hints can add columns that aren't in the file: a nested field pulled up (`"add": ["customer.name"]`), a list's items joined, summed or counted (`lineItems[].total:sum`), the time between two dates (`placedAt→deliveredAt`), money converted (`convert`). The app marks them as calculated. `arbitrary-ui add-fields` writes a copy of the data where they are real fields, for software that can't read the nesting: a spreadsheet, a database import, a script.
+
+```sh
+arbitrary-ui add-fields orders.json                         # writes orders.with-fields.json here
+arbitrary-ui add-fields orders.csv --hints view.hints.json -o flat.csv
+```
+
+- **What it adds**: each column the hints add to a table, worked out by the code that fills the table, so the copy holds what the table shows. It goes right after the field it comes from, under the column's key (`customer.name`, `lineItems[].total:sum`, `amount_EUR`), in every row of the table; a cell the table shows empty is `null` (in CSV, an empty cell). Tables inside rows (`"$.orders[].lineItems"`) get theirs too.
+- **What stays**: every field the file had, in its order. Fields with a `mask` hint are written masked, as an exported page carries them. A column the data already has is never written again, so running it on its own copy changes nothing.
+- **Values, not what the cell shows**: a converted amount is a number rounded to its currency's cents, a time between dates is milliseconds, a joined list is text (`Shoes, Coffee`). The column's label, format and other hints aren't in the copy.
+- **The same hints as export**: the ones beside the data, `--hints` over them, `--schema` in place of the schema beside it, `--no-sidecars` for none. Nothing is written beside the copy: no hints, CSS, labels or schema.
+- **It prints** the path of the copy, and to stderr each table's new fields (`added $: customer.name, lineItems[].total:sum`). When no hint adds a column, the copy holds the data as it is and a warning says so. It refuses to write over the file it reads.
+
+The copy is in the file's own format, and loses what that writer can't carry:
+
+| The file                       | The copy                                                                       |
+| ------------------------------ | ------------------------------------------------------------------------------ |
+| JSON                           | JSON, indented as the file was (tabs, spaces, or on one line)                  |
+| JSONC                          | JSON: its comments and trailing commas are gone                                |
+| YAML                           | YAML, one document per document: comments, anchors and quoting styles are gone |
+| CSV, TSV                       | The same delimiter and line ends, each cell as written, the new columns beside |
+| JSON lines (`.jsonl`, `.log`…) | JSON lines, each line's fields as written                                      |
+| Other logs (logfmt, syslog…)   | JSON lines of the entries the app reads (`.ndjson`), with a warning            |
+| JSON with a prefix or chunked  | Plain JSON, with a warning                                                     |
+
+Wrappers the app reads through are written as it shows them: a database's typed values (`{ "$date": … }`) as the value, a GraphQL connection as its list, a list of key/value pairs as an object. Markdown and the plugins' file types have no tables to add to: it stops with exit code 1.
+
 ## For agents
 
 - Have a JSON Schema of the data (a model's, an API's)? Pass it with `--schema` before writing any hints. None? `arbitrary-ui infer-schema <file>` writes one to start from, and its warnings are the values that look like mistakes.
