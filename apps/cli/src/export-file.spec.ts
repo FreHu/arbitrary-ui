@@ -38,6 +38,7 @@ describe('exportFile', () => {
 			expect.objectContaining({ description: 'In euros' })
 		);
 		expect(doc.title).toBe('orders');
+		expect(doc.fileName).toBe('orders.json');
 		expect(doc.value).toEqual([{ status: 'paid', amount: 3 }]);
 	});
 

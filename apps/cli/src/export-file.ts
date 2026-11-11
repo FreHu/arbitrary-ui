@@ -187,6 +187,7 @@ export async function exportFile(
 	return {
 		doc: {
 			title: o.title ?? pageTitle(hints, name.replace(/\.[^.]+$/, '')),
+			fileName: name,
 			value: parsed.value,
 			hints,
 			schemaHints,

@@ -39,4 +39,29 @@ describe('an exported page', () => {
 			/\b[a-z]+\.[a-z][A-Za-z]+\b/
 		);
 	});
+
+	it('prints the line naming its file and date under the document', async () => {
+		const screen = await render(ValueViewer, {
+			value: [{ id: 1 }],
+			printedName: 'orders.csv',
+			settings: {
+				hints: {},
+				format: { locale: 'en', timeZone: 'UTC' },
+				theme: '',
+				css: '',
+				language: 'en',
+				catalogs: { en: JSON.parse(enText) as Catalog }
+			}
+		});
+		const line = screen.getByText(/^orders\.csv · /);
+		await expect.element(line).not.toBeInTheDocument();
+		dispatchEvent(new Event('beforeprint'));
+		try {
+			await expect.element(line).toBeInTheDocument();
+			const year = String(new Date().getUTCFullYear());
+			expect(line.element().textContent).toContain(year);
+		} finally {
+			dispatchEvent(new Event('afterprint'));
+		}
+	});
 });

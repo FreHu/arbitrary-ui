@@ -11,6 +11,8 @@ import { withoutFonts, withUsedFonts } from './fonts';
  */
 export interface ExportedDoc extends ViewerSettings {
 	title: string;
+	/** The file the document was read from (`orders.csv`, `a + b` for a comparison), printed under it. */
+	fileName?: string;
 	value: unknown;
 	/** Where `value` holds Infinity or NaN, which JSON writes as null: put back after reading. */
 	nonFinite?: NonFinite[];

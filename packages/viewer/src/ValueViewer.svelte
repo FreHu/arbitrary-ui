@@ -3,6 +3,7 @@
 	import type { LocalFile, Reveal } from './render/context';
 	import type { DocSource } from './render/schema-check.svelte';
 	import Preview from './render/Preview.svelte';
+	import PrintedName from './render/PrintedName.svelte';
 	import { followColorScheme, useFonts } from './colorScheme';
 	import type { ViewerSettings } from './types';
 	import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
@@ -18,6 +19,7 @@
 		markPaths = false,
 		localFile,
 		source,
+		printedName,
 		onviewedits
 	}: {
 		value: unknown;
@@ -30,6 +32,8 @@
 		localFile?: LocalFile;
 		/** Text that parses to `value` (see DocSource): the schema check copies that, not the value. */
 		source?: DocSource;
+		/** The file's name, printed under the document with the date. */
+		printedName?: string;
 		/** What the reader changed in the tables against the hints, each time it changes (see Preview). */
 		onviewedits?: (edits: HintEdit[]) => void;
 	} = $props();
@@ -53,5 +57,13 @@
 	{markPaths}
 	{localFile}
 	{onviewedits}
-	class="min-h-screen px-2.5 py-4 md:px-4"
+	class="min-h-screen px-2.5 py-4 md:px-4 {printedName ? 'print:min-h-0' : ''}"
 />
+{#if printedName}
+	<div class="px-2.5 md:px-4">
+		<PrintedName
+			name={printedName}
+			format={settings.format}
+		/>
+	</div>
+{/if}

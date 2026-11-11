@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount, tick, untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
-	import { printing } from '@arbitrary-ui/viewer/render/printing.svelte.ts';
+	import PrintedName from '@arbitrary-ui/viewer/render/PrintedName.svelte';
 	import IconColumns2 from '~icons/lucide/columns-2';
 	import IconChevronDown from '~icons/lucide/chevron-down';
 	import IconDownload from '~icons/lucide/download';
@@ -792,6 +792,8 @@
 			|| openedName
 			|| 'Arbitrary UI'
 	);
+	/** The name printed under the document, and carried in an export for its print. */
+	const printedName = $derived(currentName || docName);
 	/** How the preview shows the document, and so how an export of it shows it too. */
 	const settings: ViewerSettings = $derived({
 		hints: shownHints,
@@ -812,6 +814,7 @@
 			await downloadPage({
 				...settings,
 				title: pageTitle(shownHints, docName),
+				fileName: printedName,
 				value: parsed,
 				catalogs: { [language]: resolvedCatalog(language, ws.catalogs) }
 			});
@@ -1260,15 +1263,11 @@
 					{t('app.empty')}
 				</p>
 			{/if}
-			<!-- On paper: which file, and when. Each table says what of it is left out. -->
-			{#if printing.on && first}
-				<p class="mt-4 text-xs text-muted">
-					{currentName || docName} · {new Intl.DateTimeFormat(format.locale, {
-						dateStyle: 'medium',
-						timeStyle: 'short',
-						timeZone: format.timeZone
-					}).format(new Date())}
-				</p>
+			{#if first}
+				<PrintedName
+					name={printedName}
+					{format}
+				/>
 			{/if}
 		</div>
 	</section>
