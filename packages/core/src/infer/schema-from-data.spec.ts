@@ -1,0 +1,206 @@
+import { describe, expect, it } from 'vitest';
+import { schemaFromData, type JsonSchema } from './schema-from-data';
+import { validate } from './validate';
+
+const STATUSES = ['paid', 'shipped', 'delivered', 'cancelled'];
+
+/** `n` orders, each field filled the same way, `change` laying mistakes over them. */
+function orders(
+	n: number,
+	change: (rows: Record<string, unknown>[]) => void = () => {}
+) {
+	const rows: Record<string, unknown>[] = [];
+	for (let i = 0; i < n; i++)
+		rows.push({
+			id: i + 1,
+			email: `user${i}@example.com`,
+			status: STATUSES[i % STATUSES.length],
+			amount: ((i * 37) % 900) + 0.99,
+			placed: new Date(Date.UTC(2026, 0, 1) + i * 3_600_000).toISOString(),
+			day: new Date(Date.UTC(2026, 0, 1) + i * 86_400_000)
+				.toISOString()
+				.slice(0, 10),
+			site: `https://shop.example.com/o/${i}`,
+			...(i % 3 === 0 ? { coupon: 'SPRING' } : {})
+		});
+	change(rows);
+	return rows;
+}
+
+const fieldsOf = (schema: JsonSchema) =>
+	(schema.items as JsonSchema).properties as Record<string, JsonSchema>;
+const requiredOf = (schema: JsonSchema) =>
+	(schema.items as JsonSchema).required as string[];
+
+/** The places where the data breaks its own schema: one per value, however many keywords it fails. */
+function breaks(value: unknown, schema: JsonSchema) {
+	const { errors } = validate(value, schema, {}, 100_000);
+	return new Set(errors.map((e) => JSON.stringify(e.path))).size;
+}
+
+describe('schemaFromData', () => {
+	it('writes types, formats, enums and required fields, each saying what it rests on', () => {
+		const data = orders(1000);
+		const { schema, exceptions } = schemaFromData(data);
+		expect(schema.$schema).toBe('https://json-schema.org/draft/2020-12/schema');
+		expect(schema.type).toBe('array');
+		const f = fieldsOf(schema);
+		expect(f.id).toEqual({
+			$comment: 'In all 1,000 rows. All 1,000 are whole numbers',
+			type: 'integer'
+		});
+		expect(f.amount.type).toBe('number');
+		expect(f.email.format).toBe('email');
+		expect(f.placed).toMatchObject({ type: 'string', format: 'date-time' });
+		expect(f.day.format).toBe('date');
+		expect(f.site.format).toBe('uri');
+		expect(f.status).toEqual({
+			$comment: 'In all 1,000 rows. 4 values in 1,000 rows',
+			type: 'string',
+			enum: ['paid', 'shipped', 'delivered', 'cancelled']
+		});
+		expect(f.coupon.$comment).toBe('In 334 of 1,000 rows');
+		expect(requiredOf(schema)).toEqual([
+			'id',
+			'email',
+			'status',
+			'amount',
+			'placed',
+			'day',
+			'site'
+		]);
+		expect(exceptions).toBe(0);
+		expect(breaks(data, schema)).toBe(0);
+	});
+
+	it('takes a rare exception for a mistake: the schema holds, the comment records it', () => {
+		const data = orders(1000, (rows) => {
+			delete rows[10].email;
+			rows[20].amount = null;
+			rows[30].status = 'shiped';
+			rows[40].amount = '12.50';
+			rows[50].placed = 'yesterday';
+		});
+		const { schema, exceptions } = schemaFromData(data);
+		const f = fieldsOf(schema);
+		expect(requiredOf(schema)).toContain('email');
+		expect(f.email.$comment).toBe(
+			'1 of 1,000 rows lacks it. All 999 fit email'
+		);
+		expect(f.amount).toEqual({
+			$comment: 'In all 1,000 rows. Exceptions: 1 null, 1 string ("12.50")',
+			type: 'number'
+		});
+		expect(f.status.enum).toEqual([
+			'paid',
+			'shipped',
+			'cancelled',
+			'delivered'
+		]);
+		expect(f.status.$comment).toBe(
+			'In all 1,000 rows. 4 values in 1,000 rows, and 1 other ("shiped")'
+		);
+		expect(f.placed.$comment).toBe(
+			`In all 1,000 rows. 999 of 1,000 fit date-time, and 1 doesn't ("yesterday")`
+		);
+		// Validating the data against its own schema flags the mistakes, and only them.
+		expect(exceptions).toBe(5);
+		expect(breaks(data, schema)).toBe(5);
+	});
+
+	it('bends to what more than a rare few values do', () => {
+		const data = orders(1000, (rows) => {
+			for (const i of [10, 11]) delete rows[i].email;
+			for (const i of [20, 21]) rows[i].amount = null;
+		});
+		const { schema, exceptions } = schemaFromData(data);
+		expect(requiredOf(schema)).not.toContain('email');
+		expect(fieldsOf(schema).email.$comment).toBe(
+			'In 998 of 1,000 rows. All 998 fit email'
+		);
+		expect(fieldsOf(schema).amount.type).toEqual(['number', 'null']);
+		expect(exceptions).toBe(0);
+		expect(breaks(data, schema)).toBe(0);
+	});
+
+	it('allows no exceptions under 1,000 values: one missing field in 100 rows is optional', () => {
+		const data = orders(100, (rows) => delete rows[5].email);
+		const { schema } = schemaFromData(data);
+		expect(requiredOf(schema)).not.toContain('email');
+	});
+
+	it('makes no enum of names, long text, one value, or too few rows', () => {
+		const products = ['Running Shoes', 'Water Bottle', 'Desk Lamp'];
+		const rows = Array.from({ length: 200 }, (_, i) => ({
+			name: products[i % 3],
+			note: `${'A long free text note, longer than any category name '}${i % 3}`,
+			host: 'web1',
+			level: ['info', 'warn'][i % 2]
+		}));
+		const f = fieldsOf(schemaFromData(rows).schema);
+		expect(f.name.enum).toBeUndefined();
+		expect(f.note.enum).toBeUndefined();
+		expect(f.host.enum).toBeUndefined();
+		expect(f.level.enum).toEqual(['info', 'warn']);
+		const few = fieldsOf(schemaFromData(rows.slice(0, 49)).schema);
+		expect(few.level.enum).toBeUndefined();
+	});
+
+	it('makes no enum past twelve values, nor of identifiers or dates', () => {
+		const rows = Array.from({ length: 500 }, (_, i) => ({
+			category: `c${i % 13}`,
+			sku: `SKU-${i % 4}`,
+			day: `2026-01-0${(i % 5) + 1}`
+		}));
+		const f = fieldsOf(schemaFromData(rows).schema);
+		expect(f.category.enum).toBeUndefined();
+		expect(f.sku.enum).toBeUndefined();
+		expect(f.day).toMatchObject({ format: 'date' });
+		expect(f.day.enum).toBeUndefined();
+	});
+
+	it('reads an object keyed by name as a map of one schema', () => {
+		const locales = {
+			'cs-CZ': { language: 'Czech', speakers: 10_700_000 },
+			'de-DE': { language: 'German', speakers: 95_000_000 },
+			'pl-PL': { language: 'Polish', speakers: 38_000_000, rtl: false }
+		};
+		const { schema } = schemaFromData(locales);
+		expect(schema.properties).toBeUndefined();
+		expect(schema.additionalProperties).toMatchObject({
+			type: 'object',
+			properties: {
+				language: { type: 'string' },
+				speakers: { type: 'integer' },
+				rtl: { type: 'boolean' }
+			},
+			required: ['language', 'speakers']
+		});
+	});
+
+	it('marks nothing required from one object: it can’t tell required from present', () => {
+		const { schema } = schemaFromData({
+			meta: { page: 1 },
+			items: [{ id: 'a' }, { id: 'b' }]
+		});
+		expect(schema.required).toBeUndefined();
+		expect((schema.properties as Record<string, JsonSchema>).items).toEqual({
+			type: 'array',
+			items: {
+				type: 'object',
+				properties: { id: { $comment: 'In all 2 rows', type: 'string' } },
+				required: ['id']
+			}
+		});
+	});
+
+	it('keeps several types when no one type holds nearly all values', () => {
+		const rows = Array.from({ length: 10 }, (_, i) => ({
+			v: i % 2 ? 'n/a' : i,
+			tags: i % 2 ? [] : ['x']
+		}));
+		const f = fieldsOf(schemaFromData(rows).schema);
+		expect(f.v.type).toEqual(['integer', 'string']);
+		expect(f.tags).toMatchObject({ type: 'array', items: { type: 'string' } });
+	});
+});
