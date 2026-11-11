@@ -25,9 +25,21 @@ export interface ViewerSettings {
 	mode?: 'light' | 'dark';
 	/** `system`: the reader's own fonts, and an export carries none. Unset: Inter and JetBrains Mono. */
 	fonts?: Fonts;
+	/**
+	 * The small line under the document: unset, the product's name linking to the web app; `false`,
+	 * none. The host's to set, never the document's: a hint lives beside the data, where anyone can
+	 * change it.
+	 */
+	brand?: Brand | false;
 }
 
 export type Fonts = 'app' | 'system';
+
+/** Who made what shows the document: a name, and where it links (http or https only). */
+export interface Brand {
+	text: string;
+	link?: string;
+}
 
 /** What a viewer shows: the text as opened, and how to show it. */
 export interface ViewerDoc extends ViewerSettings {

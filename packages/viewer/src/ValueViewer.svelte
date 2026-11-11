@@ -4,6 +4,7 @@
 	import type { DocSource } from './render/schema-check.svelte';
 	import Preview from './render/Preview.svelte';
 	import PrintedName from './render/PrintedName.svelte';
+	import BrandLine from './render/BrandLine.svelte';
 	import { followColorScheme, useFonts } from './colorScheme';
 	import type { ViewerSettings } from './types';
 	import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
@@ -76,3 +77,4 @@
 		/>
 	</div>
 {/if}
+<BrandLine brand={settings.brand} />

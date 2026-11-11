@@ -37,7 +37,7 @@ import { sidecarHints } from '@arbitrary-ui/core/input/sidecar-hints';
 import { fileTypeOf } from '@arbitrary-ui/core/plugins';
 import { pageTitle, type ExportedDoc } from '@arbitrary-ui/viewer/export/page';
 import { builtInThemes } from '@arbitrary-ui/viewer/themes/index';
-import type { Fonts } from '@arbitrary-ui/viewer/types';
+import type { Brand, Fonts } from '@arbitrary-ui/viewer/types';
 
 export interface ReadOptions {
 	/** The agent's hints, as text: laid over the sidecar hints, pattern by pattern. */
@@ -71,6 +71,8 @@ export interface ExportOptions extends ReadOptions {
 	title?: string;
 	/** A JSONPath query (RFC 9535): the page shows and carries only what it finds. */
 	select?: string;
+	/** The line under the page: unset, the product's name; `false`, none (see ViewerSettings.brand). */
+	brand?: Brand | false;
 }
 
 export interface Exported {
@@ -365,7 +367,8 @@ export async function exportFile(
 			language: o.language,
 			catalogs: { [o.language]: resolvedCatalog(o.language) },
 			mode: o.mode,
-			fonts: o.fonts
+			fonts: o.fonts,
+			brand: o.brand
 		},
 		warnings
 	};

@@ -56,20 +56,23 @@ Put the schema beside the data as `orders.schema.json` and the app and `export` 
 
 ## How it reads
 
-| Option                         | Default                                                        |
-| ------------------------------ | -------------------------------------------------------------- |
-| `-o, --out <file>`             | `<name>.html` in the current folder                            |
-| `--lang <tag>`                 | the system's language; `en`, `cs`, `sk`, `uk` are built in     |
-| `--locale <tag>`               | `--lang` when given, else the reader's when they open the page |
-| `--tz <zone>`                  | the reader's                                                   |
-| `--dates <absolute\|relative>` | `absolute`                                                     |
-| `--keys <labels\|names>`       | `labels`: headings from the keys' labels                       |
-| `--root <folder>`              | the data's folder: no `labels.json` above it is read           |
-| `--mode <light\|dark>`         | the reader's                                                   |
-| `--fonts <app\|system>`        | `app`: Inter and JetBrains Mono; `system` carries no fonts     |
-| `--title <text>`               | the `heading` hint on `$`, else the file's name                |
-| `--readable-data`              | off: the data is compressed, about 5× smaller                  |
-| `--open`                       | off: opens the page in the default browser                     |
+| Option                         | Default                                                          |
+| ------------------------------ | ---------------------------------------------------------------- |
+| `-o, --out <file>`             | `<name>.html` in the current folder                              |
+| `--lang <tag>`                 | the system's language; `en`, `cs`, `sk`, `uk` are built in       |
+| `--locale <tag>`               | `--lang` when given, else the reader's when they open the page   |
+| `--tz <zone>`                  | the reader's                                                     |
+| `--dates <absolute\|relative>` | `absolute`                                                       |
+| `--keys <labels\|names>`       | `labels`: headings from the keys' labels                         |
+| `--root <folder>`              | the data's folder: no `labels.json` above it is read             |
+| `--mode <light\|dark>`         | the reader's                                                     |
+| `--fonts <app\|system>`        | `app`: Inter and JetBrains Mono; `system` carries no fonts       |
+| `--title <text>`               | the `heading` hint on `$`, else the file's name                  |
+| `--brand <text>`               | Arbitrary UI, linking to its site: the small line under the page |
+| `--brand-link <url>`           | none: `--brand`'s text links nowhere; http or https only         |
+| `--no-brand`                   | off: no line under the page                                      |
+| `--readable-data`              | off: the data is compressed, about 5× smaller                    |
+| `--open`                       | off: opens the page in the default browser                       |
 
 ## A copy with the added columns
 

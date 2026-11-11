@@ -10,6 +10,7 @@ import { parseArgs } from 'node:util';
 import { install } from '@arbitrary-ui/core/plugins';
 import { shippedCore } from '@arbitrary-ui/shipped/core';
 import { exportHtml } from '@arbitrary-ui/viewer/export/page';
+import type { Brand } from '@arbitrary-ui/viewer/types';
 import { hintsSchema, runtime } from 'virtual:cli-assets';
 import { addedLines, addFieldsFile } from './add-fields-file';
 import { exportFile, type ExportOptions } from './export-file';
@@ -58,6 +59,9 @@ Export options:
   --mode <light|dark>    Default: the reader's
   --fonts <app|system>   system: the reader's fonts, and the page carries none (smaller)
   --title <text>         Default: the heading hint, else the file's name
+  --brand <text>         The line under the page (default: Arbitrary UI, linking to its site)
+  --brand-link <url>     Where --brand links: an http or https address (default: no link)
+  --no-brand             No line under the page
   --select <jsonpath>    Only what this JSONPath query (RFC 9535) finds: one match, or a list of them
   --readable-data        The data as JSON a text editor can read (default: compressed, about 5x smaller)
   --open                 Open the page in the default browser
@@ -87,6 +91,24 @@ function oneOf<T extends string>(
 	if (value === undefined || (allowed as readonly string[]).includes(value))
 		return value as T | undefined;
 	throw new Error(`--${flag}: ${value}? One of ${allowed.join(', ')}.`);
+}
+
+/** The page's brand line from --brand, --brand-link and --no-brand; unset, the product's. */
+function brandArg(
+	text: string | undefined,
+	link: string | undefined,
+	off: boolean | undefined
+): Brand | false | undefined {
+	if (off) {
+		if (text !== undefined || link !== undefined)
+			throw new Error('--no-brand: drop --brand and --brand-link.');
+		return false;
+	}
+	if (link !== undefined && text === undefined)
+		throw new Error('--brand-link: name the brand with --brand too.');
+	if (link !== undefined && !/^https?:\/\//i.test(link))
+		throw new Error(`--brand-link: ${link}? An http or https address.`);
+	return text === undefined ? undefined : { text, link };
 }
 
 /** Opens `path` as the system opens a file of its kind. */
@@ -124,6 +146,9 @@ async function exportCommand(args: string[]) {
 			fonts: { type: 'string' },
 			title: { type: 'string' },
 			select: { type: 'string' },
+			brand: { type: 'string' },
+			'brand-link': { type: 'string' },
+			'no-brand': { type: 'boolean' },
 			'readable-data': { type: 'boolean' },
 			open: { type: 'boolean' }
 		}
@@ -148,7 +173,8 @@ async function exportCommand(args: string[]) {
 		mode: oneOf('mode', values.mode, ['light', 'dark']),
 		fonts: oneOf('fonts', values.fonts, ['app', 'system']),
 		title: values.title,
-		select: values.select
+		select: values.select,
+		brand: brandArg(values.brand, values['brand-link'], values['no-brand'])
 	};
 	const { doc, warnings } = await exportFile(path, o);
 	for (const w of warnings) console.error(`warning: ${w}`);

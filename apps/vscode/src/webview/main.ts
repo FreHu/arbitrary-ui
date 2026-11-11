@@ -42,7 +42,9 @@ const settings = (language: string, theme: string) => ({
 	},
 	theme: builtInThemes.find((t) => t.id === `builtin:${theme}`)?.css ?? '',
 	language,
-	mode: mode()
+	mode: mode(),
+	// The reader installed the extension by its name and opened this from its command.
+	brand: false as const
 });
 
 function show(doc: ViewerDoc) {

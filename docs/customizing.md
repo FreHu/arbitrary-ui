@@ -302,6 +302,8 @@ The CSS tab applies to the preview only: every rule is nested under `.au-root`. 
 
 A plugin's own hooks are in its README: [Music](../packages/music/README.md#css-hooks).
 
+`.au-brand`, the line under the document naming what shows it, sits outside `.au-root`: the data's CSS doesn't reach it, the page hosting the viewer does. See [embedding.md](embedding.md#the-line-under-the-document).
+
 ## Colour scales
 
 A number column's right-click menu has **Colour**:

@@ -22,6 +22,14 @@ beforeEach(() => {
 });
 
 describe('exportFile', () => {
+	it("carries the caller's brand line, or none", async () => {
+		const path = write({ 'orders.json': '[{ "id": 1 }]' });
+		expect((await exportFile(path, o())).doc.brand).toBeUndefined();
+		const brand = { text: 'Acme', link: 'https://acme.example/' };
+		expect((await exportFile(path, o({ brand }))).doc.brand).toEqual(brand);
+		expect((await exportFile(path, o({ brand: false }))).doc.brand).toBe(false);
+	});
+
 	it('reads the hints, CSS, labels and schema beside the data, as the app does', async () => {
 		const path = write({
 			'orders.json': '[{ "status": "paid", "amount": 3 }]',

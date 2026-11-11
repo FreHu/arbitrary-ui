@@ -389,6 +389,30 @@ orders:
 		).toMatch(/^Gross, with VAT/);
 	});
 
+	it("ends with the product's name, the host's own line, or none", async () => {
+		const line = () => document.querySelector<HTMLElement>('.au-brand');
+		const target = document.createElement('div');
+		document.body.append(target);
+		const viewer = mountViewer(target, doc(CSV));
+		try {
+			await expect.poll(rows).toBe(3);
+			expect(line()?.textContent?.trim()).toBe('Arbitrary UI');
+			expect(line()?.querySelector('a')?.href).toMatch(/^https:\/\//);
+
+			viewer.update({ brand: { text: 'Acme Inspector' } });
+			await expect
+				.poll(() => line()?.textContent?.trim())
+				.toBe('Acme Inspector');
+			expect(line()?.querySelector('a')).toBeNull();
+
+			viewer.update({ brand: false });
+			await expect.poll(line).toBeNull();
+		} finally {
+			await viewer.destroy();
+			target.remove();
+		}
+	});
+
 	// A heading's text is its sort button's, and browsers keep buttons out of text-transform.
 	it("applies the file's CSS to a heading's text: upper case, as the CSS tab's example sets", async () => {
 		await render(Viewer, {
