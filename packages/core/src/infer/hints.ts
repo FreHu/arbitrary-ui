@@ -1,3 +1,4 @@
+import { DATE_BUCKETS, type DateBucket } from './buckets';
 import type { Conversion } from './convert';
 import { internalKey, isOneOf, isPlainObject } from './guards';
 import { parseJson } from './json';
@@ -93,6 +94,9 @@ export const MASKS = ['redact', 'ends', 'prefix', 'email'] as const;
 export type Mask = (typeof MASKS)[number];
 const CHARTS = ['bars', 'line', 'pie', 'spread'] as const;
 export type ChartKind = (typeof CHARTS)[number];
+/** What a date column's groups span: a calendar period, or each timestamp its own group. */
+export const PERIODS = [...DATE_BUCKETS, 'exact'] as const;
+export type GroupPeriod = DateBucket | 'exact';
 export type NamedTone = Exclude<Tone, number>;
 
 /** The rows a table page may hold, by the `pageSize` hint: parseHints and the schema take this. */
@@ -162,6 +166,8 @@ export interface Hint {
 	convert?: Conversion;
 	/** Table grouped by this column when it opens. */
 	groupBy?: ColumnKey;
+	/** The period a date `groupBy` column's rows are grouped by; unset, one picked from the dates' span. */
+	period?: GroupPeriod;
 	/** Chart shown above a grouped table. */
 	chart?: ChartKind;
 	/** Number column the chart sums per group; a row count without one. A spread's number column. */
@@ -484,6 +490,10 @@ export function parseHints(text: string): ParsedHints {
 					break;
 				case 'chart':
 					if (isOneOf(CHARTS, v)) hint.chart = v;
+					else bad();
+					break;
+				case 'period':
+					if (isOneOf(PERIODS, v)) hint.period = v;
 					else bad();
 					break;
 				case 'pinned':
@@ -936,6 +946,11 @@ const HINT_PROPERTIES = {
 		type: 'string',
 		description:
 			'On the table: the column it opens grouped by, one row per value. "chart", "measure" and "split" need it'
+	},
+	period: {
+		enum: [...PERIODS],
+		description:
+			'With "groupBy" naming a date column: the calendar period each group spans. "day", "week" (ISO weeks, starting on Monday), "month", "quarter" or "year", in the time zone the dates are shown in; "exact" makes each distinct value its own group, as a column of text groups. Unset, the period that gives a handful to a few dozen groups over the dates\' span (day up to 45 days, week up to 26 weeks, month up to 4 years, quarter up to 12, then year). Ignored unless the grouped column holds dates. The chart above the groups draws one bar or point per period, in time order; with "exact" its bars are sorted by size and "line" draws as bars'
 	},
 	sort: {
 		anyOf: [

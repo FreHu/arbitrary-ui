@@ -58,6 +58,8 @@ export function hintEdit(
 export interface TableChoices {
 	sort: { column: ColumnKey; dir: SortDir } | null | undefined;
 	groupBy: ColumnKey | undefined;
+	/** Unset while the period is picked from the dates' span. */
+	period: Hint['period'];
 	chart: Hint['chart'];
 	split: ColumnKey | undefined;
 	measure: string;
@@ -96,6 +98,7 @@ export function tableViewEdits(
 		),
 		// Derived from the hint until the reader picks: as the hint has it, no edit.
 		...edit(path, 'groupBy', choices.groupBy ?? null, hint?.groupBy),
+		...edit(path, 'period', choices.period ?? null, hint?.period),
 		...edit(path, 'chart', choices.chart ?? null, hint?.chart),
 		...edit(path, 'split', choices.split ?? null, hint?.split),
 		...edit(

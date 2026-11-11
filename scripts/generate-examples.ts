@@ -2683,7 +2683,13 @@ const examples: Example[] = [
 		data: sales(400),
 		hints: {
 			...SALES_HINTS,
-			$: { groupBy: 'date', chart: 'bars', measure: 'units', split: 'region' }
+			$: {
+				groupBy: 'date',
+				period: 'quarter',
+				chart: 'bars',
+				measure: 'units',
+				split: 'region'
+			}
 		}
 	},
 	{

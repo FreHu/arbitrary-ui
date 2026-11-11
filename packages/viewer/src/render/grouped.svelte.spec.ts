@@ -15,6 +15,7 @@ import { columnKey } from '@arbitrary-ui/core/infer/shape';
 import { show, hintsOf, pointer } from './table-testing';
 
 const groupedBy = () => page.getByRole('combobox', { name: 'Grouped by' });
+const byPeriod = () => page.getByRole('combobox', { name: 'Group dates by' });
 /** The groups: one row each, holding the grouped column. */
 const groups = (column: string) =>
 	document.querySelectorAll(`.au-grouped ~ * tbody td[data-key="${column}"]`)
@@ -91,14 +92,21 @@ describe('grouped tables', () => {
 		expect(document.querySelectorAll('figure.au-bars li')).toHaveLength(0);
 	});
 
-	it('dates group by period: months by default, quarters on request; ungrouping', async () => {
-		await show(overTime, hintsOf(overTimeHints));
+	it('dates group by a period picked from their span: months over a year and a half', async () => {
+		const { period, ...unhinted } = JSON.parse(overTimeHints).$;
+		expect(period).toBe('quarter');
+		await show(overTime, hintsOf(JSON.stringify({ $: unhinted })));
 		await expect.element(groupedBy()).toHaveDisplayValue('Date');
+		await expect.element(byPeriod()).toHaveValue('month');
 		expect(groups('date')).toBe(18);
-		await page
-			.getByRole('combobox', { name: 'Group dates by' })
-			.selectOptions('quarter');
-		await expect.poll(() => groups('date')).toBe(6);
+	});
+
+	it('dates group by the hinted period, then the one chosen; ungrouping', async () => {
+		await show(overTime, hintsOf(overTimeHints));
+		await expect.element(byPeriod()).toHaveValue('quarter');
+		expect(groups('date')).toBe(6);
+		await byPeriod().selectOptions('year');
+		await expect.poll(() => groups('date')).toBe(2);
 		await page.getByRole('button', { name: 'Ungroup' }).click();
 		expect(document.querySelectorAll('.au-grouped')).toHaveLength(0);
 	});

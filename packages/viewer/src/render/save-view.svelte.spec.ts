@@ -3,6 +3,7 @@ import { page, userEvent } from 'vitest/browser';
 import orders from '@arbitrary-ui/examples/01-tables/01-orders.json';
 import nested from '@arbitrary-ui/examples/01-tables/02-orders-with-nested-objects.json';
 import large from '@arbitrary-ui/examples/01-tables/06-large-table.json';
+import overTime from '@arbitrary-ui/examples/05-charts/28-columns-over-time.json';
 import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
 import { bodyRows, heading, hintsOf, show } from './table-testing';
 
@@ -70,6 +71,43 @@ describe('the view as edits to the hints', () => {
 		await expect
 			.poll(() => edits)
 			.toEqual([{ pattern: '$[].city', option: 'hidden', value: true }]);
+	});
+
+	/** The edits reported over the dates example, grouped by date by the hints. */
+	async function showDates(period?: string) {
+		let edits: HintEdit[] = [];
+		await show(
+			overTime,
+			hintsOf(JSON.stringify({ $: { groupBy: 'date', period } })),
+			undefined,
+			{ onviewedits: (e) => (edits = e) }
+		);
+		return () => edits;
+	}
+	const byPeriod = () => page.getByRole('combobox', { name: 'Group dates by' });
+
+	it("a date grouping's period is written once picked", async () => {
+		const edits = await showDates();
+		await expect.element(byPeriod()).toHaveValue('month');
+		expect(edits()).toEqual([]);
+		await byPeriod().selectOptions('week');
+		await expect
+			.poll(edits)
+			.toEqual([{ pattern: '$', option: 'period', value: 'week' }]);
+	});
+
+	it('a hinted period is taken off once the table is grouped by another column', async () => {
+		const edits = await showDates('quarter');
+		await expect.element(byPeriod()).toHaveValue('quarter');
+		expect(edits()).toEqual([]);
+		await page
+			.getByRole('combobox', { name: 'Grouped by' })
+			.selectOptions('Region');
+		await expect.poll(edits).toContainEqual({
+			pattern: '$',
+			option: 'period',
+			value: undefined
+		});
 	});
 
 	it('a pin and a grouping are written too', async () => {

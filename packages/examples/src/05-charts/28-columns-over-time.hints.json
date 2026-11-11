@@ -3,6 +3,7 @@
 	"units": { "aggregate": "sum" },
 	"$": {
 		"groupBy": "date",
+		"period": "quarter",
 		"chart": "bars",
 		"measure": "units",
 		"split": "region"

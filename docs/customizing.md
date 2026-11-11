@@ -111,6 +111,19 @@ Charts, on the table: `$` when the data is the list itself, the list's path when
 
   Items by city: each slice is the sum of `items` over that city's orders.
 
+- `period`, when `groupBy` names a date column: what each group spans, `day`, `week` (ISO weeks, from Monday), `month`, `quarter` or `year`, in the time zone the dates are shown in; `exact` makes each distinct value its own group. Unset, the period that gives a handful to a few dozen groups over the dates' span. Picking one in the table's **Group dates by** and **Save to hints** writes it.
+
+  ```json
+  {
+  	"$": {
+  		"groupBy": "date",
+  		"period": "quarter",
+  		"chart": "bars",
+  		"measure": "units"
+  	}
+  }
+  ```
+
 - `scatter`: `"$": { "scatter": { "x": "area", "y": "price", "color": "city" } }`.
 
 ## Currency conversion

@@ -46,6 +46,7 @@
 	import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
 	import {
 		type ChartKind,
+		type GroupPeriod,
 		type Hint,
 		type Path
 	} from '@arbitrary-ui/core/infer/hints';
@@ -57,7 +58,6 @@
 		nestedJson,
 		opensBelow
 	} from '@arbitrary-ui/core/infer/values';
-	import { type DateBucket } from '@arbitrary-ui/core/infer/buckets';
 
 	import EmptyValue from './EmptyValue.svelte';
 	import { copyText } from './clipboard';
@@ -282,8 +282,8 @@
 	const activeGroup = $derived(
 		groupBy && cm.available.includes(groupBy) ? groupBy : undefined
 	);
-	/** The user's period for grouping a date column; unset picks one from the dates' span. */
-	let dateBucket = $state<DateBucket | 'exact'>();
+	/** The period a date column groups by, as hinted or picked; unset picks one from the dates' span. */
+	let dateBucket = $derived<GroupPeriod | undefined>(hint?.period);
 
 	/**
 	 * The grouped table can't resolve a converted column's hints by path, so hand them over; its
@@ -549,6 +549,7 @@
 			: tableViewEdits(s.hints, path, hint, cm, {
 					sort: rv.sort,
 					groupBy,
+					period: dateBucket,
 					chart,
 					split,
 					measure: pieMeasure,

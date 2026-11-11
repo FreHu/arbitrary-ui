@@ -305,21 +305,22 @@ describe('parseHints', () => {
 	});
 	it('chart hints', () => {
 		const { hints, errors } = parseHints(
-			'{"$": {"groupBy": "region", "chart": "bars", "measure": "revenue", "split": "channel"}, "x": {"chart": "donut"}}'
+			'{"$": {"groupBy": "region", "period": "week", "chart": "bars", "measure": "revenue", "split": "channel"}, "x": {"chart": "donut", "period": "fortnight"}}'
 		);
 		expect(hints.$).toEqual({
 			groupBy: 'region',
+			period: 'week',
 			chart: 'bars',
 			measure: 'revenue',
 			split: 'channel'
 		});
-		expect(errors).toHaveLength(1);
+		expect(errors).toHaveLength(2);
 		const props = Object.keys(
 			(HINTS_SCHEMA as { additionalProperties: { properties: object } })
 				.additionalProperties.properties
 		);
 		expect(props).toEqual(
-			expect.arrayContaining(['groupBy', 'chart', 'measure', 'split'])
+			expect.arrayContaining(['groupBy', 'period', 'chart', 'measure', 'split'])
 		);
 	});
 });
