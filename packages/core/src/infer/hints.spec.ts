@@ -425,3 +425,60 @@ describe('values and labels files', () => {
 		});
 	});
 });
+
+/**
+ * Every property and definition in a JSON Schema without a description, by its path: the
+ * descriptions are what an editor's tooltips and an agent writing hints read.
+ */
+function undescribed(schema: unknown, at = '#'): string[] {
+	if (!schema || typeof schema !== 'object') return [];
+	if (Array.isArray(schema))
+		return schema.flatMap((s, i) => undescribed(s, `${at}/${i}`));
+	const s = schema as Record<string, unknown>;
+	const out: string[] = [];
+	for (const named of [
+		'properties',
+		'patternProperties',
+		'$defs',
+		'definitions'
+	])
+		for (const [k, sub] of Object.entries(s[named] ?? {})) {
+			const description = (sub as { description?: unknown }).description;
+			if (typeof description !== 'string' || !description.trim())
+				out.push(`${at}/${named}/${k}`);
+			out.push(...undescribed(sub, `${at}/${named}/${k}`));
+		}
+	for (const nested of [
+		'additionalProperties',
+		'items',
+		'prefixItems',
+		'anyOf',
+		'oneOf',
+		'allOf',
+		'not',
+		'if',
+		'then',
+		'else'
+	])
+		out.push(...undescribed(s[nested], `${at}/${nested}`));
+	return out;
+}
+
+describe('the hints schema', () => {
+	it('describes every property, at any depth', () => {
+		expect(undescribed(HINTS_SCHEMA)).toEqual([]);
+	});
+	it('finds a property left undescribed, however deep', () => {
+		expect(
+			undescribed({
+				$defs: {
+					a: {
+						description: 'A',
+						anyOf: [{ properties: { b: { type: 'string' } } }]
+					}
+				},
+				properties: { c: { type: 'object' } }
+			})
+		).toEqual(['#/properties/c', '#/$defs/a/anyOf/0/properties/b']);
+	});
+});

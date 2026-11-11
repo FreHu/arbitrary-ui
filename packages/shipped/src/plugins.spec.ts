@@ -15,3 +15,13 @@ describe('the shipped plugins', () => {
 			expect(names, name).toContain(name);
 	});
 });
+
+describe('the hints schema with the shipped plugins', () => {
+	it('explains every format and view it offers', async () => {
+		const { HINTS_SCHEMA } = await import('./hints-schema');
+		const { format, view } = HINTS_SCHEMA.additionalProperties.properties;
+		for (const f of format.enum)
+			expect(format.description, f).toMatch(new RegExp(`(^|; )${f}: `));
+		for (const v of view.enum) expect(view.description, v).toContain(`"${v}" `);
+	});
+});
