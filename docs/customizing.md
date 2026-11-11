@@ -62,7 +62,7 @@ What a field is called and whether it shows:
 
 How a value shows:
 
-- `format`: one of `text`, `plain`, `number`, `money`, `percent`, `bytes`, `duration`, `date`, `chip`, `bool`, `url`, `image`, `email`, `color`, `json`, `markdown`, or one a plugin adds (Music's `audio`; see each plugin's README). Ignored when the value can't be shown that way.
+- `format`: one of `text`, `plain`, `number`, `money`, `percent`, `bytes`, `duration`, `date`, `chip`, `bool`, `url`, `image`, `email`, `color`, `json`, `markdown`, `code` (as written, in the code font: a shell command, an expression; CSS, HTML, XML and SQL as a block, laid out), or one a plugin adds (Music's `audio`; see each plugin's README). Ignored when the value can't be shown that way.
 - `text`: a simple value as markdown would set it: `h1`–`h6`, `bold`, `italic`, `underline`, one or a list (`["h2", "bold"]`, one heading level at most). In an object, a heading takes the field's row without its name; in a table cell it only looks like one. Chips keep their own size.
 - `ellipsis`: where a table cell's value too wide for its column shows "…": `middle` keeps its end (`3f2a8c4e-…41ab07`, a path's file name), `end` keeps its start, `none` wraps the whole value. Unset, paths and IDs get `middle` and other text wraps.
 - `currency`: an ISO 4217 code for money, e.g. `"EUR"`.

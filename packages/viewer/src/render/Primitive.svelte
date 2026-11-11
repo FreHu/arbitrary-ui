@@ -417,7 +417,10 @@
 			{showFull ? f.text : f.text.slice(0, LONG * 2)}
 		</button>
 	{:else if f.kind === 'multiline' || f.text.length > LONG}
-		<span class="au-text whitespace-pre-wrap">
+		<span
+			class="au-text whitespace-pre-wrap"
+			class:font-mono={f.kind === 'code'}
+		>
 			{showFull ? f.text : f.text.slice(0, LONG)}
 		</span>
 		{#if f.text.length > LONG}
@@ -449,7 +452,9 @@
 				f.kind === 'plain'
 					&& f.text.length > 32
 					&& 'wrap-anywhere whitespace-normal',
-				f.tone === 'bad' && 'text-red-700 dark:text-red-400'
+				f.tone === 'bad' && 'text-red-700 dark:text-red-400',
+				// Code the hints asked for, in no language it knows: as written, in the code font.
+				f.kind === 'code' && 'font-mono text-[0.9em]'
 			]}
 			title={f.title}
 		>

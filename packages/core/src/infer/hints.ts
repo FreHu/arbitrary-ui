@@ -33,7 +33,8 @@ const FORMATS = [
 	'color',
 	'bool',
 	'json',
-	'markdown'
+	'markdown',
+	'code'
 ] as const satisfies readonly FormatKind[];
 /** The formats a hint can name: the built-in ones and those installed plugins format on request. */
 export const formats = (): FormatKind[] => [

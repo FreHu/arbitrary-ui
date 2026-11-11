@@ -116,6 +116,18 @@ describe('formatValue with hints', () => {
 			formatValue('status', 'paid', undefined, EN_UTC, { format: 'text' }).kind
 		).toBe('text');
 	});
+	it('shows code as written: a shell command inline, a language it knows as a block', () => {
+		const command = 'npm run build:css && remix build';
+		expect(
+			formatValue('build', command, undefined, EN_UTC, { format: 'code' })
+		).toEqual({ kind: 'code', text: command });
+		// Long enough to be laid out: shorter code reads fine inline.
+		const sql =
+			'SELECT id, name, email, created_at FROM users WHERE active = 1 AND deleted_at IS NULL ORDER BY name';
+		const block = formatValue('q', sql, undefined, EN_UTC, { format: 'code' });
+		expect(block.kind).toBe('code');
+		expect(block.code?.lang).toBe('sql');
+	});
 	it('falls back to the guess when the value does not fit the format', () => {
 		expect(
 			formatValue('x', 'abc', undefined, EN_UTC, { format: 'money' }).kind

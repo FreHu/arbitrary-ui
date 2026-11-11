@@ -926,6 +926,21 @@ const durationText = (ms: number, o: FormatOptions): Formatted => ({
 	align: 'right'
 });
 
+/** Code in a string, in a language it knows, as a block with "CSS · 6 KB" to label it. */
+function codeIn(s: string, o: FormatOptions): Formatted | undefined {
+	const lang = detectCode(s);
+	if (!lang) return undefined;
+	return {
+		kind: 'code',
+		text: s,
+		code: {
+			lang,
+			// Characters, not bytes: code is nearly all ASCII, and counting is free.
+			caption: `${CODE_NAMES[lang]} · ${formatBytes(s.length, o.locale)}`
+		}
+	};
+}
+
 /** Formats as the hinted kind, or returns undefined when the value can't be shown that way. */
 function formatAs(
 	kind: FormatKind,
@@ -948,6 +963,15 @@ function formatAs(
 			return { kind: 'text', text: raw };
 		case 'plain':
 			return { kind: 'plain', text: raw };
+		case 'code':
+			// A language it knows (CSS, SQL…) as a block; anything else, a shell command or an
+			// expression, as it is in the code font.
+			return (
+				(typeof value === 'string' && codeIn(value, o)) || {
+					kind: 'code',
+					text: raw
+				}
+			);
 		case 'number':
 			return num(() => ({
 				kind: 'number',
@@ -1216,17 +1240,8 @@ function guess(
 				}
 			};
 		}
-		const lang = detectCode(s);
-		if (lang)
-			return {
-				kind: 'code',
-				text: s,
-				code: {
-					lang,
-					// Characters, not bytes: code is nearly all ASCII, and counting is free.
-					caption: `${CODE_NAMES[lang]} · ${formatBytes(s.length, o.locale)}`
-				}
-			};
+		const code = codeIn(s, o);
+		if (code) return code;
 		const tel = telLink(words, s);
 		if (tel) return { kind: 'plain', text: s, ...tel };
 		const zone = zoneNow(words, s, o);
