@@ -1,7 +1,7 @@
 // Examples as the app lists them, from files named by convention: the app's own (packages/examples)
 // and each plugin's, which a plugin builds with examplesFrom over its own folder.
 import { humanizeKey, inSentence } from './infer/keys';
-import { labelsLanguage } from './input/sidecar';
+import { dataStem, labelsLanguage } from './input/sidecar';
 
 type Loader = () => Promise<string>;
 
@@ -28,7 +28,6 @@ export interface Example {
 }
 
 const ORDER_PREFIX = /^(\d+)[-_ ]/;
-const DATA_EXT = /\.(?:json|yaml|csv|tsv|log|jsonl)$/;
 
 /** `03-orders-with-hints` → "Orders with hints"; a name without separators (`1MB`) stays as written. */
 export function displayName(id: string): string {
@@ -72,7 +71,7 @@ export function examplesFrom(globs: {
 	}
 	return [
 		...Object.entries(globs.data).map(([path, load]) => {
-			const base = path.replace(DATA_EXT, '');
+			const base = dataStem(path);
 			const [, category, id] = base.split('/');
 			return {
 				id,

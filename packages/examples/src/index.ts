@@ -39,6 +39,7 @@ const files = import.meta.glob<string>(
 		'./*/*.tsv',
 		'./*/*.log',
 		'./*/*.jsonl',
+		'./*/*.ndjson',
 		'!./*/*.hints.json',
 		'!./*/*.labels.json',
 		'!./*/*.schema.json'
