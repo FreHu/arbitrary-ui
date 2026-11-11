@@ -91,6 +91,8 @@ export async function withVSCode(
 		examples?: string[];
 		files?: Record<string, string>;
 		settings?: Record<string, unknown>;
+		/** VS Code's display language (`cs`): its own UI stays English, the extension's follows. */
+		locale?: string;
 	},
 	body: (vs: VSCode) => Promise<void>
 ) {
@@ -118,6 +120,7 @@ export async function withVSCode(
 		join(userDataDir, 'User', 'settings.json'),
 		JSON.stringify({ ...USER_SETTINGS, ...opts.settings }, null, 2)
 	);
+	if (opts.locale) fakeLanguagePack(userDataDir, opts.locale);
 
 	const executablePath = await downloadAndUnzipVSCode({
 		version: VSCODE_VERSION,
@@ -137,7 +140,8 @@ export async function withVSCode(
 			'--skip-release-notes',
 			'--disable-gpu-sandbox',
 			'--force-device-scale-factor=1',
-			'--new-window'
+			'--new-window',
+			...(opts.locale ? [`--locale=${opts.locale}`] : [])
 		]
 	});
 	const page = await app.firstWindow();
@@ -208,6 +212,27 @@ export async function withVSCode(
 				join(outDir, `${name}${failed ? '.failed' : ''}.webm`)
 			);
 	}
+}
+
+/**
+ * VS Code takes a display language only with its language pack installed; without one it stays
+ * English, and so does `vscode.env.language`. A pack it has on record, translating none of VS
+ * Code's own words, switches the language without a download from the Marketplace.
+ */
+function fakeLanguagePack(userDataDir: string, locale: string) {
+	const translations = join(userDataDir, 'fake-language-pack.json');
+	writeFileSync(translations, JSON.stringify({ contents: {} }));
+	writeFileSync(
+		join(userDataDir, 'languagepacks.json'),
+		JSON.stringify({
+			[locale]: {
+				hash: 'ui-test',
+				extensions: [],
+				translations: { vscode: translations },
+				label: locale
+			}
+		})
+	);
 }
 
 /** Runs a command by its exact label in the Command Palette, e.g. "Arbitrary UI: Open Preview to the Side". */
