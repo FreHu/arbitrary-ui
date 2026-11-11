@@ -1,0 +1,133 @@
+# Security and privacy
+
+For a security reviewer asked to approve Arbitrary UI, and for whoever is buying it. Everything here is what the code does; each claim names the file that does it, and most are held by a test that fails the build if they stop being true.
+
+Arbitrary UI turns data files (JSON, YAML, CSV, logs) into readable pages. It comes as a web app, a VS Code extension and a Chromium browser extension.
+
+## In short
+
+- **The data never leaves the machine.** There is no backend and no account. The web app is static files; once loaded, it reads files through the browser and renders them in the page. Its Content Security Policy forbids the page to fetch from, or post a form to, any other origin.
+- **Nothing is fetched because a file was opened.** Images and sounds the data links to on the web load only when the reader asks, or after the reader turned that on. It is off by default.
+- **Each host asks for little, and only when the person acts:** a file or folder they pick in the web app; the file in the editor in VS Code; in the browser extension, no site at install, a tab only when its button is clicked, and a site only when the person grants it.
+- **The hosting provider sees what any website's host sees:** requests for the app's files, with IP address and browser. Never the data. A company that minds hosts the static files itself.
+- **Every build lists what it ships:** third-party notices, a CycloneDX SBOM, and the licence. A dependency under a licence not on the allowlist fails the build.
+
+| Host                | What it can read                                            | What it asks the browser or editor for                                  | Network                                                            |
+| ------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Web app             | Files and folders the person picks                          | File System Access, per file or folder; optionally install              | Its own files from its host; web images and sounds only when asked |
+| VS Code extension   | The data shown, and the files beside it that describe it    | Nothing: VS Code has no extension permissions                           | None: its webview can't load anything from the web                 |
+| Browser extension   | Responses a page loads, on a tab or site the person allowed | Side panel, session storage, scripting, the clicked tab; sites optional | None of its own                                                    |
+| DevTools-only build | DevTools' network log, while DevTools is open               | Nothing                                                                 | None of its own                                                    |
+
+## No data leaves the machine
+
+### The web app's Content Security Policy
+
+The page carries a Content Security Policy (CSP: the browser's list of where a page may load from or send to), so "nothing leaves the browser" is enforced by the browser, not only promised by the code. It is defined in [`apps/web/src/csp.ts`](../apps/web/src/csp.ts), written into the page as a `<meta>` tag at build time, and sent again as an HTTP header by the hosted site (`scripts/write-headers.ts`, which adds `frame-ancestors 'none'`, `Referrer-Policy: no-referrer` and `X-Content-Type-Options: nosniff`).
+
+| Directive              | Allows                                     | Why                                                                                        |
+| ---------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| `connect-src`          | `'self'`, `data:`, `blob:`                 | Fetches and XHR, the way a page sends data anywhere: only to its own origin and local data |
+| `script-src`           | `'self'` and the build's own inline hashes | No script from anywhere else                                                               |
+| `form-action`          | `'none'`                                   | No form posts anywhere                                                                     |
+| `default-src`          | `'self'`                                   | Everything not listed falls back to the page's own origin                                  |
+| `object-src`           | `'none'`                                   | No plugins                                                                                 |
+| `style-src`            | `'self'`, `'unsafe-inline'`                | The framework, the editor and the reader's own CSS write inline styles                     |
+| `font-src`             | `'self'`, `data:`                          | Fonts ship with the app                                                                    |
+| `worker-src`           | `'self'`, `blob:`                          | Background work (schema checks) in local workers                                           |
+| `img-src`, `media-src` | `'self'`, `data:`, `blob:`, `https:`       | See below                                                                                  |
+
+[`csp.spec.ts`](../apps/web/src/csp.spec.ts) fails the build if any directive other than `img-src` and `media-src` names a source beyond the page's own origin and local data, or if `connect-src` changes.
+
+`'self'` is the origin the app is served from. The app's code sends nothing there: its only requests to its own origin are for its own files (the service worker, and the export renderer). The CSP alone would not stop a changed version of the app from sending data to its own host, which is one more reason a company that minds hosts it itself ([below](#what-the-hosting-provider-sees)).
+
+### Why images and sounds may come from `https:`
+
+Data often links to images and sounds by URL: a product photo, a text-to-speech result. Only the browser can load those, so `img-src` and `media-src` allow `https:`. Loading one tells its site that someone opened the file (IP address, browser, time), so the viewer never loads one by itself:
+
+- By default a web image shows as its link, and a web sound asks in a dialog, naming the site, before it plays ("once", "always" or "no").
+- **Load images and sounds from the web**, in the display settings, loads them without asking. It is off by default, is the reader's own setting, and a document can't turn it on ([`web-media.ts`](../packages/viewer/src/render/web-media.ts)).
+- Images inside the data (base64, `data:` URIs) and files the data names within the folder the person opened are read locally and always show.
+
+An image request carries no data from the file beyond the URL the file already contains, and `connect-src` keeps scripts from reading the response.
+
+### Exported pages
+
+**Export** saves one self-contained `.html` file: the data, the renderer and the fonts are inside it, and it fetches nothing to open. Values the hints mask (`"mask"`) are masked before the data is written into the file, so the file never carries them. A field that is only hidden is still in the file. An exported page has no CSP of its own; what keeps it local is that its code makes no requests (`scripts/check-export.ts` opens one with the network cut off). Web images in it stay links and web sounds ask first, as in the app; it has no setting to load them unasked.
+
+The command line ([cli.md](cli.md)) writes the same page from a terminal. It reads the data file and the files beside it and writes one file; it makes no network requests.
+
+## The web app
+
+It is a static site: HTML, JavaScript and CSS, no server code. It runs in Chromium browsers (Chrome, Edge) only, because it reads folders through the File System Access API.
+
+- **Files and folders:** the browser's file picker, or drag and drop. A file opened alone is read; the browser asks again before the first save writes it back. A folder is opened for reading and writing, because hints and CSS are saved beside its files as they're typed. Each grant is the browser's own permission prompt, per file or folder, and the browser can revoke it.
+- **Remembered across visits, in this browser only:** the files and folders opened (as browser file handles in IndexedDB; the browser asks for permission again on a later visit), the last text typed or pasted (in `localStorage`, up to 2 million characters), and display settings. A freeze recorder keeps a short record of clicks and timings before a page freeze in IndexedDB and shows it on the next load; it is never sent anywhere.
+- **Installing it** (the browser's "Install app") adds a window of its own and lets the operating system open `.json` files with it ([`manifest.webmanifest`](../apps/web/static/manifest.webmanifest)). A service worker keeps the app's own files so the installed app works offline; it handles only requests to the app's own origin and leaves the rest (web images and sounds) to the browser.
+- **No analytics, no telemetry, no third-party scripts.** Fonts and icons ship with the app.
+
+## The VS Code extension
+
+Declared in [`apps/vscode/package.json`](../apps/vscode/package.json).
+
+- **Activation:** only when a preview opens (`onWebviewPanel:arbitraryUi.preview`), from **Open Preview to the Side**, **Compare in Preview** or **Compare Folder in Preview**.
+- **Reads:** the data the preview shows (the active file, or the files or folder picked for a comparison), and the files beside it that describe it (`orders.hints.json`, `orders.css`, labels, schema), only from within the same workspace folder, or the same folder outside a workspace.
+- **Rights:** VS Code has no permission prompts for extensions; like every extension, this one runs with the editor's rights. What it does with them is listed here.
+- **Writes:** only `orders.hints.json` beside the data, when the person clicks **Save to hints**, as an editor edit that Undo takes back.
+- **The preview** is a webview with a CSP of its own: `default-src 'none'`, scripts only with a per-load nonce, images and media only from the extension and local data (`data:`, `blob:`). It has no `connect-src`, so it can't fetch, and web images and sounds don't load in it at all.
+- **Settings:** a theme and whether the preview follows the cursor. It also supplies the hints schema for `*.hints.json` files from its own folder.
+- **Untrusted workspaces:** supported, as it runs nothing from the workspace. A workspace's CSS styles the preview but can load nothing from the web.
+
+## The browser extension
+
+A Chromium extension (Manifest V3) that shows the JSON a website loads, in the side panel or a DevTools tab. The manifest is [`apps/chrome/public/manifest.json`](../apps/chrome/public/manifest.json).
+
+**Installing it grants no site.** The manifest has no `host_permissions` and no `content_scripts`, and doesn't ask for `tabs`; [`capture.spec.ts`](../apps/chrome/src/capture.spec.ts) fails the build if that changes.
+
+| Permission                                      | What for                                                                                        |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `activeTab`                                     | A click on the toolbar button lends the extension that one tab, until it leaves the site        |
+| `scripting`                                     | Putting its two page scripts into a lent tab, and registering them for sites the person granted |
+| `sidePanel`                                     | Its view                                                                                        |
+| `storage`                                       | Session storage: which tabs have a panel watching them. No captured data                        |
+| `optional_host_permissions`: every http(s) site | Asked for only when the person picks it, one site or all                                        |
+
+A page is read only in one of three ways, each the person's doing:
+
+1. **A click on the toolbar button** lends the extension that tab. Its scripts go in, and the responses the page loads from then on are captured while the panel is open. The browser asks nothing, and nothing carries over once the tab leaves the site.
+2. **Reload to capture**, in the panel, asks the browser for that one site (the browser shows its own prompt). From then on the scripts run from the start of each of that site's pages. **Turn off** takes the grant back.
+3. **On for every site** asks the browser for every site, with the same effect everywhere.
+
+Until one of these, no script of the extension's is in any page. A compromised update could reach the sites the person granted, not every site.
+
+**What it does inside a page:** a small script in the page wraps `fetch` and XHR to copy each JSON response body as the page receives it; the page still gets its responses unchanged. Bodies are copied only while a panel watches the tab, up to 20 MB each and 32 MB together, the most recent 40 responses; with the panel closed it notes only which responses loaded. The copies stay in that tab's memory and the panel; they are never written to disk or sent anywhere. This script runs in the page's own context, so the page can see it, and could post messages that look like its own: at most, a page can put fake captures into its own list. The extension takes only well-formed messages, and a malformed one breaks nothing after it.
+
+**DevTools-only build:** `npm run build:extension:devtools` builds the DevTools tab alone, for a company whose review allows no extension that can read a page. Its manifest asks for nothing: no permissions, no sites, no side panel, no page scripts. It reads DevTools' own network log, only while DevTools is open.
+
+The extension isn't in the Chrome Web Store yet; it's built from source and loaded unpacked.
+
+## What the hosting provider sees
+
+The hosted web app is served by Cloudflare Pages, from https://arbitrary-ui.pages.dev/. Like the host of any website, Cloudflare sees each request for the app's files: the IP address, the browser (User-Agent), the time and the path. Once the page has loaded it requests nothing more from its host while files are opened and read, and the installed app works offline. File contents are never sent.
+
+**Currently, the hosted site sends Cloudflare's Network Error Logging headers** (`NEL` and `Report-To`), which tell the browser to report failed requests for the site (a DNS failure, a dropped connection: the URL, the IP address, the error) to Cloudflare. These come from Cloudflare's settings, not from the app. They are being switched off.
+
+**Self-hosting** removes the provider from the picture. The licence allows a company to host the web app inside its own network ([LICENSING.md](../LICENSING.md)). `npm run build` writes the whole app as static files to `apps/web/build/`; any static file server will do. The CSP is in the page itself; serve the headers in `apps/web/build/_headers` as well to add `frame-ancestors 'none'` and the other headers above.
+
+## What ships
+
+Every build (the web app, each extension, the command line) runs [`scripts/licenses.ts`](../scripts/licenses.ts), which writes beside the build's output:
+
+- `THIRD-PARTY-NOTICES.txt`: every third-party package in the build, with its version, licence and licence text.
+- `sbom.cdx.json`: a CycloneDX software bill of materials of exactly what that build ships.
+- `LICENSE.md`: the product's own licence.
+
+The build fails on a shipped package whose licence isn't on the allowlist in that script: permissive licences (MIT, ISC, BSD, Apache 2.0 and the like) that ask at most for their notice to come along. Copyleft and non-commercial licences would bind what's shipped, so they fail the build until the owner decides.
+
+The source is available to read: a reviewer can check every claim on this page against it.
+
+## Licence
+
+Arbitrary UI is source-available: free for individuals, noncommercial organizations and small companies, paid for bigger companies. The licence texts are in [LICENSE.md](../LICENSE.md); who needs what, and what a commercial licence covers, in [LICENSING.md](../LICENSING.md).
+
+**Price: [OWNER: price to be filled in]**
