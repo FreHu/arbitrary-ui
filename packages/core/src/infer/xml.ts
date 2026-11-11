@@ -196,7 +196,10 @@ function valueOf(el: Element, key: string, shape: Shape): unknown {
 
 export interface XmlRead {
 	value: Record<string, unknown>;
-	/** Its comments, as descriptions of the elements below them (see xmlComments). */
+	/**
+	 * Hints the file gives itself: its comments, as descriptions of the elements below them
+	 * (see xmlComments), and its third level's sections open (see openBelowRoot).
+	 */
 	comments: Hints;
 }
 
@@ -206,7 +209,29 @@ export function parseXml(text: string): XmlRead {
 	const shape = shapeOf(root);
 	const value: Record<string, unknown> = {};
 	put(value, root.name, valueOf(root, root.name, shape));
-	return { value, comments: xmlComments(root, shape) };
+	const comments = xmlComments(root, shape);
+	for (const at of openBelowRoot(root, shape))
+		comments[at] = { ...comments[at], collapsed: false };
+	return { value, comments };
+}
+
+/**
+ * The sections a document's top two levels would be if the root element weren't one: a feed's
+ * items (`$.rss.channel.item`) sit where a JSON feed's would sit one level up, and open as those
+ * would. Under a list (`testsuite`, a table's rows) nothing: those are cells.
+ */
+function openBelowRoot(root: Element, shape: Shape): string[] {
+	const out: string[] = [];
+	for (const [name, [child]] of byName(root)) {
+		const k = childKey(root.name, name);
+		if (shape.lists.has(k) || !shape.objects.has(k)) continue;
+		for (const [grand] of byName(child)) {
+			const g = childKey(k, grand);
+			if (shape.lists.has(g) || shape.objects.has(g))
+				out.push(pathPattern([root.name, name, grand]));
+		}
+	}
+	return out;
 }
 
 /** A path segment for every item of a list. */

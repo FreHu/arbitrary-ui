@@ -223,6 +223,7 @@ An XML file is read into the same document JSON is, so hints name its paths the 
 - **Namespace prefixes stay as written** (`atom:link`, `dc:creator`), and so do `xmlns` declarations, as attributes.
 - **Headings read the names as words**: `@time` is headed "Time", `#text` "Text", `dc:creator` "Dc Creator". **Headings: Property names** in the display settings shows them as written.
 - **Mixed content** (`<p>Hello <b>you</b></p>`) keeps the text runs joined under `#text` and the elements beside it; their order between each other is lost.
+- **The root element costs no level** of what starts open: a feed's items open with the page, as a JSON feed's would.
 - **Comments** explain the element right below them, as YAML's explain a key. Inside list items they explain that field in every item.
 - **Entities** other than XML's own five and character references (`&nbsp;` from a DTD) stay as written: no DTD is read, so nothing is expanded and no outside file is fetched.
 

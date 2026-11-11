@@ -182,8 +182,18 @@ describe('parseXml', () => {
 			'$.project.dependencies.dependency[*].artifactId': {
 				description: 'Maven coordinates of the library'
 			},
-			'$.project.dependencies.dependency[1]': { description: 'Only for tests' }
+			'$.project.dependencies.dependency[1]': { description: 'Only for tests' },
+			'$.project.dependencies.dependency': { collapsed: false }
 		});
+	});
+
+	it('opens the sections a JSON document would have in its top two levels: the root costs none', () => {
+		expect(parseXml(RSS).comments).toEqual({
+			'$.rss.channel.atom:link': { collapsed: false },
+			'$.rss.channel.item': { collapsed: false }
+		});
+		// Under a list are a table's cells: nothing is opened there.
+		expect(parseXml(JUNIT).comments).toEqual({});
 	});
 
 	it('leaves entities no one predefined as written: nothing expands, nothing is fetched', () => {
