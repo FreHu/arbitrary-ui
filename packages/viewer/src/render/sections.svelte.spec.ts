@@ -107,9 +107,17 @@ describe('list positions', () => {
 			.poll(() => document.querySelectorAll('.au-item').length)
 			.toBe(3);
 		expect(markers()).toEqual([]);
-		document
-			.querySelector<HTMLButtonElement>('[aria-label="Show positions"]')!
-			.click();
+		const button = document.querySelector<HTMLButtonElement>(
+			'[aria-label="Show positions"]'
+		)!;
+		// At the summary's end, on its line, though not inside it: a control within a control.
+		const summary = document.querySelector('details.au-section > summary')!;
+		expect(summary.contains(button)).toBe(false);
+		const [b, s] = [button, summary].map((e) => e.getBoundingClientRect());
+		expect(b.top).toBeGreaterThanOrEqual(s.top);
+		expect(b.bottom).toBeLessThanOrEqual(s.bottom);
+		expect(s.right - b.right).toBeLessThanOrEqual(12);
+		button.click();
 		await expect.poll(markers).toEqual(['0', '1', '2']);
 		expect(
 			document.querySelector('details.au-section')!.hasAttribute('open')

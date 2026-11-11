@@ -35,11 +35,6 @@ const TAGS = [
 /** Violations left open on purpose, by rule and page: each needs a design decision first. */
 const KNOWN: { rule: string; pages: RegExp; why: string }[] = [
 	{
-		rule: 'nested-interactive',
-		pages: /^13-mixed-bag$/,
-		why: 'the button that numbers a list sits inside its section’s summary'
-	},
-	{
 		rule: 'target-size',
 		pages: /^(state-filter-menu|state-document-search)$/,
 		why: 'WCAG 2.5.8: the heading funnel (12px) and a cell’s { … } button (20px high) are smaller than 24px; growing them changes the table’s density'

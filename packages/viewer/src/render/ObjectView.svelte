@@ -317,13 +317,15 @@
 			ontoggle={(e) => (toggled[f.id] = e.currentTarget.open)}
 			data-key={f.id}
 			data-path={pathAttr(s, f.path)}
-			class="au-section {depth > 0
+			class="au-section relative {depth > 0
 				? ''
 				: 'rounded-lg border border-line bg-surface/60'}"
 		>
 			<!-- A document's own sections are cards; deeper ones hang off a guide line, no box. -->
 			<summary
 				class:au-invalid={!!sectionInvalid}
+				class:pr-7={depth > 0 && isOpen(f) && numberable(f)}
+				class:pr-9={depth === 0 && isOpen(f) && numberable(f)}
 				title={sectionInvalid}
 				class="au-section-title flex cursor-pointer items-baseline gap-2 text-sm font-semibold text-ink-soft select-none {depth
 				> 0
@@ -360,31 +362,29 @@
 								: summary}
 						</span>
 					{/if}
-				{:else if numberable(f)}
-					<!-- In the summary but its own button: preventDefault keeps the section from folding. -->
-					<button
-						class="ml-auto grid size-6 place-items-center self-center rounded text-muted hover:bg-tint hover:text-ink-soft {indexed[
-							f.id
-						]
-							? 'bg-tint text-ink-soft'
-							: ''}"
-						aria-pressed={!!indexed[f.id]}
-						aria-label={t('value.showPositions')}
-						title={indexed[f.id]
-							? t('value.hidePositions')
-							: t('value.showPositionsTitle')}
-						onclick={(e) => {
-							e.preventDefault();
-							indexed[f.id] = !indexed[f.id];
-						}}
-					>
-						<IconHash
-							class="size-3.5"
-							aria-hidden="true"
-						/>
-					</button>
 				{/if}
 			</summary>
+			{#if isOpen(f) && numberable(f)}
+				<!-- Over the summary's end, not inside it: a button inside the summary is a control
+				     within a control, which screen readers announce as one. -->
+				<button
+					class="absolute grid size-6 place-items-center rounded text-muted hover:bg-tint hover:text-ink-soft {depth
+					> 0
+						? 'top-0 right-0'
+						: 'top-1.5 right-3'} {indexed[f.id] ? 'bg-tint text-ink-soft' : ''}"
+					aria-pressed={!!indexed[f.id]}
+					aria-label={t('value.showPositions')}
+					title={indexed[f.id]
+						? t('value.hidePositions')
+						: t('value.showPositionsTitle')}
+					onclick={() => (indexed[f.id] = !indexed[f.id])}
+				>
+					<IconHash
+						class="size-3.5"
+						aria-hidden="true"
+					/>
+				</button>
+			{/if}
 			{#if isOpen(f)}
 				<div
 					class="au-section-body min-w-0 {depth > 0
