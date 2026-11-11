@@ -42,6 +42,44 @@ describe('exportFile', () => {
 		expect(doc.value).toEqual([{ status: 'paid', amount: 3 }]);
 	});
 
+	it('reads the data’s own labels in every language, and labels.json from its folder up to --root, never above', async () => {
+		const top = dir;
+		writeFileSync(join(top, 'labels.json'), '{ "id": { "sk": "Kód" } }');
+		dir = join(top, 'shop');
+		mkdirSync(join(dir, '2026'), { recursive: true });
+		write({
+			'labels.json':
+				'{ "id": { "sk": "Číslo" }, "city": { "sk": "Mesto" }, "$.x": { "sk": "X" } }',
+			'2026/orders.json': '[{ "id": 1, "city": "Brno", "amount": 3 }]',
+			'2026/labels.json': '{ "amount": { "sk": "Suma" } }',
+			'2026/orders.labels.json': '{ "amount": { "sk": "Suma na úhradu" } }'
+		});
+		const path = join(dir, '2026', 'orders.json');
+		const own = await exportFile(path, o({ language: 'sk' }));
+		expect(own.doc.hints).toEqual({ amount: { label: 'Suma na úhradu' } });
+
+		const { doc, warnings } = await exportFile(
+			path,
+			o({ language: 'sk', root: dir })
+		);
+		expect(doc.hints).toEqual({
+			id: { label: 'Číslo' },
+			city: { label: 'Mesto' },
+			amount: { label: 'Suma na úhradu' }
+		});
+		expect(warnings).toEqual([
+			expect.stringMatching(/labels\.json: "\$\.x": .*field name/)
+		]);
+
+		const outside = await exportFile(
+			path,
+			o({ language: 'sk', root: join(top, 'elsewhere') })
+		);
+		expect(outside.warnings[0]).toMatch(/^--root: /);
+		expect(outside.doc.hints.amount).toEqual({ label: 'Suma na úhradu' });
+		expect(outside.doc.hints.id).toBeUndefined();
+	});
+
 	it('leaves them out with sidecars off', async () => {
 		const path = write({
 			'orders.json': '[{ "status": "paid" }]',

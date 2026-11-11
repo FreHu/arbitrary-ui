@@ -26,7 +26,10 @@ With a local tarball, give npx `--package`: given a bare Windows path in its pla
 ## What goes into the page
 
 1. **The data**, read as the app reads it: JSON, JSONC, YAML, CSV, logs, NDJSON, markdown, and the file types of the built-in plugins.
-2. **What lies beside it**, by the same names the app uses: `orders.hints.json`, `orders.css`, `orders.<lang>.labels.json` in the page's language, and the schema (`orders.schema.json`, or where the data's own `"$schema"` points within its folder). A YAML file's comments describe its values. `--no-sidecars` leaves all of these out.
+2. **What lies beside it**, by the same names the app uses: `orders.hints.json`, `orders.css`, `orders.<lang>.labels.json` in the page's language, `orders.labels.json` in every language, the `labels.json` of the data's folder ([customizing.md](customizing.md#labels-in-other-languages)), and the schema (`orders.schema.json`, or where the data's own `"$schema"` points within its folder). A YAML file's comments describe its values. `--no-sidecars` leaves all of these out.
+
+   A file has no opened folder here, so by default only the `labels.json` beside the data is read. `--root <folder>` stands for the folder the app would have open: the `labels.json` of every folder from the data's up to it is read, the nearest winning, and nothing above it. A `--root` that doesn't hold the data is a warning, and only the folder beside the data counts.
+
 3. **`--schema`**: a JSON Schema of the data, in place of the one beside it, read as the app reads one ([customizing.md](customizing.md#json-schema)): titles, descriptions, formats, enums, the order of columns. A schema the agent already has (generated from a model, or an OpenAPI response schema) says this without writing hints. Its `$ref`s to other files resolve from its folder (from the current folder for `-` or JSON written in place); one it can't find is a warning. Takes a file, `-` or JSON in place.
 4. **`--hints`**: laid over the hints beside the data, pattern by pattern and option by option. `{ "amount": { "label": "Total" } }` relabels `amount` and keeps the format the sidecar gave it. Takes a file, `-` for stdin, or JSON written in place (`--hints '{"$":{"heading":"Q3"}}'`).
 5. **`--css`**: after the CSS beside the data, so it wins. A file or `-`.
@@ -58,6 +61,7 @@ Put the schema beside the data as `orders.schema.json` and the app and `export` 
 | `--tz <zone>`                  | the reader's                                                   |
 | `--dates <absolute\|relative>` | `absolute`                                                     |
 | `--keys <labels\|names>`       | `labels`: headings from the keys' labels                       |
+| `--root <folder>`              | the data's folder: no `labels.json` above it is read           |
 | `--mode <light\|dark>`         | the reader's                                                   |
 | `--fonts <app\|system>`        | `app`: Inter and JetBrains Mono; `system` carries no fonts     |
 | `--title <text>`               | the `heading` hint on `$`, else the file's name                |

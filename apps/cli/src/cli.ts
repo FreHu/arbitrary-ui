@@ -36,6 +36,7 @@ Export options:
   --css <file|->         CSS after the data's own
   --theme <name|file>    paper, nord, outline, terminal, or a .theme.css
   --no-sidecars          Ignore the hints, CSS, labels and schema beside the data
+  --root <folder>        Read labels.json from the data's folder up to this one (default: its own folder only)
   --lang <tag>           The page's language: en, cs, sk, uk (default: the system's)
   --locale <tag>         Numbers and dates in this locale (default: --lang, else the reader's)
   --tz <zone>            Times in this zone (default: the reader's)
@@ -99,6 +100,7 @@ async function exportCommand(args: string[]) {
 			css: { type: 'string' },
 			theme: { type: 'string' },
 			'no-sidecars': { type: 'boolean' },
+			root: { type: 'string' },
 			lang: { type: 'string' },
 			locale: { type: 'string' },
 			tz: { type: 'string' },
@@ -122,6 +124,7 @@ async function exportCommand(args: string[]) {
 		css: textArg(values.css, false),
 		theme: values.theme,
 		sidecars: !values['no-sidecars'],
+		root: values.root === undefined ? undefined : resolve(values.root),
 		language,
 		locale: values.locale ?? values.lang,
 		timeZone: values.tz,

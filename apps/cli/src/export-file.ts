@@ -2,10 +2,12 @@
 // the same parsing, the same sidecars, laid together the same way. An agent's own hints and CSS
 // go over the sidecars'.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { resolvedCatalog } from '@arbitrary-ui/core/i18n/index';
 import {
+	parseAllLanguages,
 	parseHints,
+	parseLabels,
 	pathPattern,
 	type Hints
 } from '@arbitrary-ui/core/infer/hints';
@@ -18,6 +20,7 @@ import { parseResponse, type Parsed } from '@arbitrary-ui/core/infer/wire';
 import { readFile } from '@arbitrary-ui/core/input/decode';
 import {
 	dataStem,
+	folderLabelsPaths,
 	labelsLanguage,
 	localSchemaPath,
 	sidecarNames,
@@ -36,6 +39,11 @@ export interface ReadOptions {
 	schema?: { text: string; dir: string };
 	/** Read the hints, CSS, labels and schema beside the data. */
 	sidecars: boolean;
+	/**
+	 * The folder whose `labels.json`, and its subfolders' down to the data's, word the data, as an
+	 * opened folder's do in the app. Unset, the data's own folder only: nothing above it is read.
+	 */
+	root?: string;
 	/** The UI's language, and the labels file read. */
 	language: string;
 }
@@ -143,6 +151,32 @@ export interface ReadDocument {
 	warnings: string[];
 }
 
+/**
+ * The `labels.json` files from the data's folder up to `root`, nearest first, their errors
+ * warned. A data file outside `root` takes its own folder's only.
+ */
+function folderLabelsOf(
+	path: string,
+	root: string,
+	warnings: string[]
+): string[] {
+	let within = relative(root, path);
+	if (within.startsWith('..') || isAbsolute(within)) {
+		warnings.push(
+			`--root: ${root} doesn't hold the data, so only the labels.json beside it is read.`
+		);
+		root = dirname(path);
+		within = basename(path);
+	}
+	return folderLabelsPaths(within.split(sep).join('/')).flatMap((p) => {
+		const text = textOf(join(root, p));
+		if (text === undefined) return [];
+		for (const e of parseAllLanguages(text, 'name').errors)
+			warnings.push(`${join(root, p)}: ${e}`);
+		return [text];
+	});
+}
+
 export async function readDocument(
 	path: string,
 	o: ReadOptions
@@ -177,8 +211,19 @@ export async function readDocument(
 	if (o.sidecars)
 		for (const n of readdirSync(dir)) {
 			const lang = labelsLanguage(name, n);
-			if (lang) labels[lang] = readFileSync(join(dir, n), 'utf8');
+			if (lang) {
+				labels[lang] = readFileSync(join(dir, n), 'utf8');
+				for (const e of parseLabels(labels[lang]).errors)
+					warnings.push(`${n}: ${e}`);
+			}
 		}
+	const ownLabels = beside(names.ownLabels);
+	if (ownLabels !== undefined)
+		for (const e of parseAllLanguages(ownLabels).errors)
+			warnings.push(`${names.ownLabels}: ${e}`);
+	const folderLabels = o.sidecars
+		? folderLabelsOf(path, o.root ?? dir, warnings)
+		: [];
 
 	if (hintsText !== undefined)
 		for (const e of parseHints(hintsText).errors)
@@ -186,6 +231,8 @@ export async function readDocument(
 	const fromSidecars = sidecarHints({
 		hints: hintsText,
 		labels,
+		ownLabels,
+		folderLabels,
 		schema: schema?.text,
 		schemaFiles: schemaRefs,
 		language: o.language
