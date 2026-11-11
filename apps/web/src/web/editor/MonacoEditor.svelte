@@ -186,6 +186,9 @@
 					model,
 					theme: themeOf(dark),
 					automaticLayout: true,
+					// Suggestions, their docs and hovers can reach past the editor: the pane beside
+					// it clipped a suggestion's description.
+					fixedOverflowWidgets: true,
 					minimap: { enabled: false },
 					scrollBeyondLastLine: false,
 					tabSize: 2,
