@@ -55,6 +55,9 @@ Structures get a layout that fits them:
   - page through 100,000 rows
   - long cells show a glimpse and open in full under the row
 - **Grids of numbers** as heatmaps, **lists of numbers** as sparklines.
+
+**Search the whole document** (Ctrl+F in the preview, or the magnifier at its top corner): every value in every table, list and section, listed with where it is ("Orders › #48 › Customer") and the match marked. Choosing one brings it into view, paging its table and opening its section; Enter and Shift+Enter step through. Words match as the table search does, case and accents aside; `.*` reads the search as a regular expression. It runs beside the page, so typing never waits on a 20 MB file, and a pattern that runs away is stopped and said so. Pressed again in its box, Ctrl+F opens the browser's own find.
+
 - **Networks** (rows that link a "from" to a "to") as graphs.
 
 ## Comparing files

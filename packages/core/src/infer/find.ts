@@ -14,11 +14,11 @@ interface Frame {
 	parent?: Frame;
 }
 
-const isBranch = (v: unknown): v is object =>
+export const isBranch = (v: unknown): v is object =>
 	typeof v === 'object' && v !== null && !(v instanceof Date);
 
 /** A value that isn't an object or list, as text to search. */
-function leafText(v: unknown): string | undefined {
+export function leafText(v: unknown): string | undefined {
 	if (typeof v === 'string') return v;
 	if (typeof v === 'number' || typeof v === 'bigint' || typeof v === 'boolean')
 		return String(v);

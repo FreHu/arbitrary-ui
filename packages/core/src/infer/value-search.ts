@@ -1,0 +1,310 @@
+// A search over every value of a document, wherever it sits. The values are collected once into
+// flat arrays (each one's text, and where it sits as its parent and key), then scanned on each
+// search, with no index: on 900,000 values a scan takes 12 to 35 ms (scripts/check-search.ts),
+// and an index would do nothing for a regular expression. Collecting and scanning run a slice at
+// a time, so the first hits show while the rest of a large document is still being read.
+import { isBranch, leafText } from './find';
+import { fold } from './fold';
+import type { Path } from './hints';
+
+/** What the reader looks for: every word of `text`, case and accents aside, or a regular expression. */
+export interface ValueQuery {
+	text: string;
+	regex?: boolean;
+}
+
+export interface ValueHit {
+	path: Path;
+	/** The value's text, or the part of a long one around its first match. */
+	text: string;
+	/** Where the matches are in `text`, as [start, end). */
+	ranges: [number, number][];
+	/** `text` starts after the value's start, or ends before its end. */
+	cutStart: boolean;
+	cutEnd: boolean;
+}
+
+/** Every value a document holds, as text, collected a slice at a time in document order. */
+export class ValueList {
+	/** Every branch and value walked: its parent's place in these two, and its key there. */
+	readonly #parent: number[] = [];
+	readonly #key: (string | number)[] = [];
+	/** Per value: its place in #parent and #key, its text, and its text folded once searched. */
+	readonly #entry: number[] = [];
+	readonly texts: string[] = [];
+	readonly #folded: (string | undefined)[] = [];
+	/** What's left to walk, as three stacks: an object per entry costs a third more. */
+	readonly #todo: unknown[];
+	readonly #todoParent: number[] = [-1];
+	readonly #todoKey: (string | number)[] = [''];
+
+	constructor(root: unknown) {
+		this.#todo = [root];
+	}
+
+	get done() {
+		return !this.#todo.length;
+	}
+
+	/** The values collected so far. */
+	get size() {
+		return this.texts.length;
+	}
+
+	/** Walks on for up to `limit` entries, or until `stop()` (asked every 1024); true once all are in. */
+	grow(stop: () => boolean = () => false, limit = Infinity): boolean {
+		const todo = this.#todo;
+		const todoParent = this.#todoParent;
+		const todoKey = this.#todoKey;
+		for (let n = 0; todo.length && n < limit; n++) {
+			if ((n & 1023) === 1023 && stop()) break;
+			const value = todo.pop();
+			const parent = todoParent.pop()!;
+			const key = todoKey.pop()!;
+			const at = this.#parent.length;
+			this.#parent.push(parent);
+			this.#key.push(key);
+			if (!isBranch(value)) {
+				const text = leafText(value);
+				if (text !== undefined) {
+					this.#entry.push(at);
+					this.texts.push(text);
+					this.#folded.push(undefined);
+				}
+				continue;
+			}
+			// Pushed last first, so they come off the stack in the document's order.
+			if (Array.isArray(value))
+				for (let i = value.length - 1; i >= 0; i--) {
+					todo.push(value[i]);
+					todoParent.push(at);
+					todoKey.push(i);
+				}
+			else {
+				const keys = Object.keys(value);
+				for (let i = keys.length - 1; i >= 0; i--) {
+					todo.push((value as Record<string, unknown>)[keys[i]]);
+					todoParent.push(at);
+					todoKey.push(keys[i]);
+				}
+			}
+		}
+		return this.done;
+	}
+
+	/** The value's text as search compares it; folded on first use, as a regular expression never needs it. */
+	folded(i: number): string {
+		return (this.#folded[i] ??= fold(this.texts[i]));
+	}
+
+	path(i: number): Path {
+		const path: (string | number)[] = [];
+		for (let e = this.#entry[i]; this.#parent[e] !== -1; e = this.#parent[e])
+			path.push(this.#key[e]);
+		return path.reverse();
+	}
+}
+
+/** A compiled query: whether the value at `i` matches, and where in a text. */
+export interface ValueMatcher {
+	test(list: ValueList, i: number): boolean;
+	/** The matches in `text`, the first `max` of them. */
+	ranges(text: string, max: number): [number, number][];
+}
+
+/**
+ * The query compiled, or undefined when there's nothing to look for. Throws a SyntaxError for a
+ * regular expression that isn't one.
+ */
+export function valueMatcher(q: ValueQuery): ValueMatcher | undefined {
+	if (q.regex) {
+		if (!q.text) return undefined;
+		// As written: case matters, as it does in every other regular expression the reader knows.
+		const re = new RegExp(q.text);
+		const all = new RegExp(q.text, 'g');
+		return {
+			test: (list, i) => re.test(list.texts[i]),
+			ranges(text, max) {
+				const out: [number, number][] = [];
+				all.lastIndex = 0;
+				for (
+					let m = all.exec(text);
+					m && out.length < max;
+					m = all.exec(text)
+				) {
+					if (m[0].length) out.push([m.index, m.index + m[0].length]);
+					else all.lastIndex++;
+				}
+				return out;
+			}
+		};
+	}
+	const words = fold(q.text).split(/\s+/).filter(Boolean);
+	if (!words.length) return undefined;
+	const [first] = words;
+	return {
+		test:
+			words.length === 1
+				? (list, i) => list.folded(i).includes(first)
+				: (list, i) => {
+						const f = list.folded(i);
+						return words.every((w) => f.includes(w));
+					},
+		ranges: (text, max) => foldedRanges(text, words, max)
+	};
+}
+
+const ASCII = /^[\0-\x7f]$/;
+
+/**
+ * Where `words` (folded) occur in `text`, in its own offsets: folding can change a text's length
+ * ("ß" folds to "ss"), so each folded character remembers the character it came from. A match
+ * that takes part of one ("s" of "ß") covers all of it.
+ */
+function foldedRanges(
+	text: string,
+	words: string[],
+	max: number
+): [number, number][] {
+	const from: number[] = [];
+	const to: number[] = [];
+	let folded = '';
+	for (let i = 0; i < text.length;) {
+		const c = String.fromCodePoint(text.codePointAt(i)!);
+		const f = ASCII.test(c) ? c.toLowerCase() : fold(c);
+		for (let k = 0; k < f.length; k++) {
+			from.push(i);
+			to.push(i + c.length);
+		}
+		folded += f;
+		i += c.length;
+	}
+	const found: [number, number][] = [];
+	for (const w of words)
+		for (
+			let at = folded.indexOf(w);
+			at >= 0 && found.length < max * words.length;
+			at = folded.indexOf(w, at + w.length)
+		)
+			found.push([from[at], to[at + w.length - 1]]);
+	found.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+	// Words can overlap ("an" and "na" in "banana"): one range for the stretch.
+	const out: [number, number][] = [];
+	for (const r of found) {
+		const last = out.at(-1);
+		if (last && r[0] <= last[1]) last[1] = Math.max(last[1], r[1]);
+		else if (out.length < max) out.push([r[0], r[1]]);
+		else break;
+	}
+	return out;
+}
+
+/** How much of a long value a hit shows, and how much of it before the first match. */
+const SNIPPET = 160;
+const LEAD = 40;
+/** The matches marked in one value. */
+const MAX_RANGES = 20;
+
+/** The hit for the value at `i`: its path, and its text cut down to the part around the first match. */
+export function valueHit(
+	list: ValueList,
+	i: number,
+	matcher: ValueMatcher
+): ValueHit {
+	const whole = list.texts[i];
+	const all = matcher.ranges(whole, MAX_RANGES);
+	if (whole.length <= SNIPPET)
+		return {
+			path: list.path(i),
+			text: whole,
+			ranges: all,
+			cutStart: false,
+			cutEnd: false
+		};
+	let start = Math.max(0, (all[0]?.[0] ?? 0) - LEAD);
+	const end = Math.min(whole.length, start + SNIPPET);
+	start = Math.max(0, end - SNIPPET);
+	// Never half a surrogate pair at either edge.
+	if (/[\udc00-\udfff]/.test(whole[start] ?? '')) start++;
+	const stop = /[\ud800-\udbff]/.test(whole[end - 1] ?? '') ? end - 1 : end;
+	return {
+		path: list.path(i),
+		text: whole.slice(start, stop),
+		ranges: all
+			.filter(([a, b]) => b > start && a < stop)
+			.map(([a, b]) => [Math.max(a, start) - start, Math.min(b, stop) - start]),
+		cutStart: start > 0,
+		cutEnd: stop < whole.length
+	};
+}
+
+/**
+ * One search over a ValueList, a slice at a time: `step` collects what's missing as it goes and
+ * scans what's collected; `take` hands over the hits found since it was last called.
+ */
+export class ValueScan {
+	readonly hits: ValueHit[] = [];
+	/** Every match so far, the ones past `keep` included. */
+	total = 0;
+	readonly #list: ValueList;
+	readonly #matcher: ValueMatcher;
+	readonly #keep: number;
+	#next = 0;
+	#taken = 0;
+
+	constructor(list: ValueList, matcher: ValueMatcher, keep = 1000) {
+		this.#list = list;
+		this.#matcher = matcher;
+		this.#keep = keep;
+	}
+
+	get done() {
+		return this.#list.done && this.#next === this.#list.size;
+	}
+
+	/** The values tested so far. */
+	get scanned() {
+		return this.#next;
+	}
+
+	/** Searches on until `stop()` says so (asked every 256 values) or it's through; true once through. */
+	step(stop: () => boolean = () => false): boolean {
+		const list = this.#list;
+		const m = this.#matcher;
+		for (;;) {
+			const size = list.size;
+			while (this.#next < size) {
+				const end = Math.min(size, this.#next + 256);
+				for (let i = this.#next; i < end; i++)
+					if (m.test(list, i) && this.total++ < this.#keep)
+						this.hits.push(valueHit(list, i, m));
+				this.#next = end;
+				if (stop()) return this.done;
+			}
+			if (list.done) return true;
+			// Collected in slices between scans, so the first hits come before the whole is read.
+			// What it collects is scanned before `stop` is asked again: each slice ends with its hits.
+			list.grow(stop, 16_384);
+		}
+	}
+
+	/** The hits found since the last call. */
+	take(): ValueHit[] {
+		const out = this.hits.slice(this.#taken);
+		this.#taken = this.hits.length;
+		return out;
+	}
+}
+
+/** Every value of `doc` matching `query`, at once: the first `keep` hits and how many there are. */
+export function searchValues(
+	doc: unknown,
+	query: ValueQuery,
+	keep = 1000
+): { hits: ValueHit[]; total: number } {
+	const m = valueMatcher(query);
+	if (!m) return { hits: [], total: 0 };
+	const scan = new ValueScan(new ValueList(doc), m, keep);
+	scan.step();
+	return { hits: scan.hits, total: scan.total };
+}

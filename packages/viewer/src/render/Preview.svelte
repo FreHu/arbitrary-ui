@@ -16,6 +16,7 @@
 		type WebMedia,
 		type Reveal
 	} from './context';
+	import DocumentSearch from './DocumentSearch.svelte';
 	import IconSprite from './IconSprite.svelte';
 	import { SchemaCheck, type DocSource } from './schema-check.svelte';
 	import MarkdownDocument from './MarkdownDocument.svelte';
@@ -91,6 +92,20 @@
 		return newLayouts();
 	});
 
+	/** The latest of the host's reveals and the document search's. */
+	let shown = $state.raw<Reveal>();
+	$effect.pre(() => {
+		if (reveal) shown = reveal;
+	});
+	/** A value found by the search was chosen: values carry their paths from then on, to be found. */
+	let searched = $state(false);
+	function revealFound(path: Path) {
+		searched = true;
+		shown = { path, seq: (shown?.seq ?? 0) + 1 };
+	}
+	/** The source text describes the shown value only where masking and unwrapping changed nothing. */
+	const searchSource = $derived(doc.value === value ? source : undefined);
+
 	// The value as read, not as shown: the schema describes the file, wrappers and all.
 	const check = new SchemaCheck();
 	$effect(() => {
@@ -117,7 +132,7 @@
 			return doc.ids;
 		},
 		get reveal() {
-			return reveal;
+			return shown;
 		},
 		get schemaHints() {
 			return schemaHints;
@@ -126,7 +141,7 @@
 			return check.result;
 		},
 		get markPaths() {
-			return markPaths;
+			return markPaths || searched;
 		},
 		get log() {
 			return log;
@@ -164,8 +179,8 @@
 	// Sections open and tables page level by level as each renders, so wait until the whole
 	// path shows or a few frames pass, then scroll to the deepest part of it and flash it.
 	$effect(() => {
-		if (!reveal) return;
-		const { path } = reveal;
+		if (!shown) return;
+		const { path } = shown;
 		let frames = 0;
 		let id = requestAnimationFrame(function step() {
 			const el = deepest(path);
@@ -214,6 +229,13 @@
 	class="au-root text-ink {className}"
 	lang={format.locale}
 >
+	{#if !(doc.value instanceof MarkdownDoc)}
+		<DocumentSearch
+			value={doc.value}
+			source={searchSource}
+			onreveal={revealFound}
+		/>
+	{/if}
 	{#if heading}<h1 class="au-heading">{heading}</h1>{/if}
 	{#if doc.value instanceof MarkdownDoc}
 		<MarkdownDocument doc={doc.value} />

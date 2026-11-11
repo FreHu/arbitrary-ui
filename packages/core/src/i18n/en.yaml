@@ -1005,6 +1005,41 @@ outline:
   # Tooltip on that button, with its key.
   nextMatchTitle: 'Next match · Enter'
 
+# The search over the whole document: every value anywhere, listed with where it is.
+find:
+  # Screen-reader name of the icon button that opens the search.
+  open: 'Search the document'
+  # Tooltip on that button: what it searches, and its key.
+  openTitle: 'Every value in the document, in every table and list · Ctrl+F'
+  # Placeholder and screen-reader name of the search box.
+  placeholder: 'Search every value…'
+  # Screen-reader name of the toggle that reads the search as a regular expression.
+  regex: 'Regular expression'
+  # Tooltip on that toggle: what changes when it is on.
+  regexTitle: 'Read the search as a regular expression, in which case matters'
+  # Screen-reader name and tooltip of the icon button that closes the search.
+  close: 'Close search'
+  # Screen-reader name of the list of values found.
+  results: 'Values found'
+  # Beside the search box while it is still searching: {n} values found so far.
+  searching: '{n} so far…'
+  # Beside the search box when no value matches.
+  noMatches: 'No value matches'
+  # Beside the search box: how many values match, e.g. 120 values.
+  count: '{count, plural, one {{n} value} other {{n} values}}'
+  # Beside the search box when there are more matches than the list holds: {listed} are listed of {n}.
+  countListed: '{count, plural, one {{n} value} other {{n} values}}, the first {listed} listed'
+  # Beside the search box: the value in view is the {at}th of {n}, e.g. 3 of 120.
+  matchAt: '{at} of {n}'
+  # Below the search box when the regular expression doesn't parse.
+  invalid: 'Not a regular expression: check its brackets and backslashes'
+  # Below the search box when the regular expression ran so long on one value that it was stopped.
+  slow: 'Stopped: the pattern took too long on one value. Make it narrower, e.g. without a repeat inside a repeat like (a+)+'
+  # A position in a list, in the path above a value found: #3 is the third item.
+  item: '#{n}'
+  # The path above a value found when the document is that one value.
+  wholeDocument: 'The whole document'
+
 # The structure view: the document's shape as boxes, one per kind of object.
 structure:
   # Box heading: the box shows one object.

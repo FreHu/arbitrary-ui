@@ -1,0 +1,150 @@
+import { describe, expect, it } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-svelte';
+import Preview from './Preview.svelte';
+import { ValueSearch } from './value-search.svelte';
+import './layout.css';
+
+const doc = {
+	shop: 'Novák & syn',
+	orders: Array.from({ length: 60 }, (_, i) => ({
+		id: `ORD-${1000 + i}`,
+		customer: i % 20 === 7 ? 'Žofie Nováková' : `Customer ${i}`,
+		total: i * 10
+	}))
+};
+
+const box = () =>
+	document.querySelector<HTMLInputElement>('.au-find input[type=search]');
+const hits = () =>
+	[...document.querySelectorAll<HTMLElement>('.au-find-hit')].map((b) =>
+		[...b.children]
+			.map((c) => c.textContent?.replace(/\s+/g, ' ').trim())
+			.join(' | ')
+	);
+const status = () =>
+	document.querySelector('.au-find [aria-live]')?.textContent?.trim();
+const flashed = () =>
+	document.querySelector<HTMLElement>('.au-flash')?.dataset.path;
+
+async function typeQuery(text: string) {
+	await userEvent.fill(box()!, text);
+}
+
+describe('searching the whole document', () => {
+	it('opens with Ctrl+F, lists each value found with where it is, in labels, and the match marked', async () => {
+		await page.viewport(1200, 800);
+		await render(Preview, {
+			value: doc,
+			hints: { customer: { label: 'Buyer' } },
+			format: { locale: 'en-US', timeZone: 'UTC' }
+		});
+		await expect.poll(() => document.querySelector('.au-table')).toBeTruthy();
+		await userEvent.keyboard('{Control>}f{/Control}');
+		await expect.poll(() => document.activeElement === box()).toBe(true);
+
+		await typeQuery('novak');
+		await expect.poll(status).toBe('4 values');
+		expect(hits()).toEqual([
+			'Shop | Novák & syn',
+			'Orders › #8 › Buyer | Žofie Nováková',
+			'Orders › #28 › Buyer | Žofie Nováková',
+			'Orders › #48 › Buyer | Žofie Nováková'
+		]);
+		expect(
+			[...document.querySelectorAll('.au-find-hit mark')].map(
+				(m) => m.textContent
+			)
+		).toEqual(['Novák', 'Novák', 'Novák', 'Novák']);
+	});
+
+	it('brings a chosen value into view, paging its table; Enter and Shift+Enter step through', async () => {
+		await page.viewport(1200, 800);
+		await render(Preview, { value: doc });
+		await expect.poll(() => document.querySelector('.au-table')).toBeTruthy();
+		await userEvent.click(
+			page.getByRole('button', { name: 'Search the document' })
+		);
+		await typeQuery('zofie');
+		await expect.poll(() => hits().length).toBe(3);
+
+		await userEvent.click(document.querySelectorAll('.au-find-hit')[2]);
+		await expect.poll(flashed).toBe(JSON.stringify(['orders', 47, 'customer']));
+		expect(document.body.textContent).toContain('26–50 of 60');
+		expect(status()).toBe('3 of 3');
+
+		await userEvent.click(box()!);
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(flashed).toBe(JSON.stringify(['orders', 7, 'customer']));
+		await userEvent.keyboard('{Shift>}{Enter}{/Shift}');
+		await expect.poll(flashed).toBe(JSON.stringify(['orders', 47, 'customer']));
+		expect(status()).toBe('3 of 3');
+
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(box).toBeNull();
+	});
+
+	it('reads a regular expression when asked, and says when the pattern is none', async () => {
+		await render(Preview, { value: doc });
+		await userEvent.click(
+			page.getByRole('button', { name: 'Search the document' })
+		);
+		await typeQuery('ORD-10[0-2]5');
+		await expect.poll(status).toBe('No value matches');
+		await userEvent.click(
+			page.getByRole('button', { name: 'Regular expression' })
+		);
+		await expect
+			.poll(hits)
+			.toEqual([
+				'Orders › #6 › ID | ORD-1005',
+				'Orders › #16 › ID | ORD-1015',
+				'Orders › #26 › ID | ORD-1025'
+			]);
+		await typeQuery('ORD-(');
+		await expect
+			.poll(() => document.querySelector('.au-find [role=alert]')?.textContent)
+			.toContain('Not a regular expression');
+	});
+
+	it('lists the first thousand and counts the rest', async () => {
+		const many = Array.from({ length: 2500 }, (_, i) => ({
+			name: `item ${i}`
+		}));
+		await render(Preview, { value: many });
+		await userEvent.click(
+			page.getByRole('button', { name: 'Search the document' })
+		);
+		await typeQuery('item');
+		await expect.poll(status).toBe('2,500 values, the first 1,000 listed');
+		expect(hits()).toHaveLength(1000);
+	});
+});
+
+describe('ValueSearch', () => {
+	it('ends a worker a regular expression holds, says so, and searches again with a new one', async () => {
+		const search = new ValueSearch(300);
+		// Exponential backtracking: (a+)+ against a run of a's that ends in something else.
+		search.setDocument({ evil: `${'a'.repeat(40)}!`, fine: 'abc' });
+		search.search({ text: '^(a+)+$', regex: true });
+		await expect.poll(() => search.problem, { timeout: 5000 }).toBe('slow');
+		expect(search.searching).toBe(false);
+		search.search({ text: 'ab', regex: true });
+		await expect
+			.poll(() => search.hits.map((h) => h.path), { timeout: 5000 })
+			.toEqual([['fine']]);
+		expect(search.problem).toBeUndefined();
+		search.destroy();
+	});
+
+	it('drops a search typed over: only the latest query answers', async () => {
+		const search = new ValueSearch();
+		search.setDocument(Array.from({ length: 50_000 }, (_, i) => `row ${i}`));
+		search.search({ text: 'row' });
+		search.search({ text: 'row 4999' });
+		await expect.poll(() => search.searching, { timeout: 5000 }).toBe(false);
+		// Both words in one value: row 4999, 14999, 24999, 34999, 44999 and 49990 to 49999.
+		expect(search.total).toBe(15);
+		search.destroy();
+	});
+});
