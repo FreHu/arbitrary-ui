@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 import { numberSpellings } from '@arbitrary-ui/core/infer/spelling';
@@ -37,6 +37,14 @@ function lineOf(path: (string | number)[]): HTMLElement | null {
 }
 
 describe('Outline', () => {
+	// A test that scrolled the page leaves it scrolled. Removing its outline shortens the page, and
+	// the scroll that follows is dispatched a frame later: in the next test, after a menu has opened,
+	// which a scroll closes.
+	beforeEach(async () => {
+		scrollTo(0, 0);
+		await new Promise(requestAnimationFrame);
+	});
+
 	it('shows the top level and, when it is small, its children; deeper stays closed', async () => {
 		await render(Outline, { value: doc });
 		await expect.element(page.getByText('"Order book"')).toBeVisible();
