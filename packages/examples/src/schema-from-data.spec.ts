@@ -33,6 +33,7 @@ describe('the schema written from an example', () => {
 		]);
 	});
 
+	// Every example, each inferred and validated in full: it grows with the library.
 	it('holds for every example but the exceptions it counts', async () => {
 		for (const e of examples().filter((x) => x.file)) {
 			const { value } = await valueOf(e.id);
@@ -44,5 +45,5 @@ describe('the schema written from an example', () => {
 				breaks: exceptions
 			});
 		}
-	});
+	}, 30_000);
 });
