@@ -84,6 +84,8 @@
 		class="fixed z-50 flex w-64 flex-col gap-3 rounded-lg border border-line bg-surface p-3 shadow-lg"
 		role="dialog"
 		aria-label={t('app.displaySettings')}
+		tabindex="-1"
+		onkeydown={(e) => e.key === 'Escape' && (at = undefined)}
 	>
 		<label class={field}>
 			{t('app.theme')}

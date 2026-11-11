@@ -5,6 +5,8 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import orders from '@arbitrary-ui/examples/01-tables/01-orders.json';
 import nested from '@arbitrary-ui/examples/01-tables/02-orders-with-nested-objects.json';
+import { DisplaySettings } from '../settings.svelte';
+import DisplaySettingsMenu from './DisplaySettingsMenu.svelte';
 import Outline from './Outline.svelte';
 import { bodyRows, heading, show } from './table-testing';
 
@@ -107,6 +109,23 @@ describe('a table from the keyboard', () => {
 		await userEvent.keyboard('{Escape}');
 		await expect.poll(() => document.querySelector('.au-find')).toBeNull();
 		expect(focused()).toBe(sortButton('City'));
+	});
+});
+
+describe('the display settings from the keyboard', () => {
+	it('Enter opens them, Tab goes in, Esc closes them, focus back on their button', async () => {
+		await render(DisplaySettingsMenu, { settings: new DisplaySettings() });
+		const button = () =>
+			document.querySelector<HTMLButtonElement>('button[aria-expanded]');
+		await tabTo(button);
+		await userEvent.keyboard('{Enter}');
+		const dialog = page.getByRole('dialog', { name: 'Display settings' });
+		await expect.element(dialog).toBeVisible();
+		await userEvent.keyboard('{Tab}');
+		expect(dialog.element().contains(focused())).toBe(true);
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(() => dialog.query()).toBeNull();
+		expect(focused()).toBe(button());
 	});
 });
 
