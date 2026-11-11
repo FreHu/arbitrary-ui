@@ -73,8 +73,28 @@ export function overHints(base: Hints, over: Hints): Hints {
 	return out;
 }
 
+/**
+ * Where `value` breaks `schema`, by path: the first MAX_SCHEMA_WARNINGS and a count of the rest.
+ * `files`: the parsed files the schema's `$ref`s reach.
+ */
+export function schemaBreaks(
+	value: unknown,
+	schema: unknown,
+	files: Record<string, unknown> = {}
+): string[] {
+	const { errors, total } = validate(value, schema, files, MAX_SCHEMA_WARNINGS);
+	const out = errors.map(
+		(e) => `${pathPattern(e.path)}: ${schemaErrorText(e)}`
+	);
+	if (total > errors.length)
+		out.push(
+			`…and ${total - errors.length} more values that break the schema.`
+		);
+	return out;
+}
+
 /** The data as the app reads it: a plugin's file type from its bytes, with its companion. */
-async function readData(path: string): Promise<string> {
+export async function readData(path: string): Promise<string> {
 	const name = basename(path);
 	const companion = fileTypeOf(name)?.companion;
 	const companionText =
@@ -167,18 +187,13 @@ export async function exportFile(
 	// Where the data breaks the schema: the page flags it, and the caller hears it here.
 	if (schema) {
 		try {
-			const { errors, total } = validate(
-				parsed.value,
-				parseJson(schema.text),
-				parsedFiles(schemaRefs),
-				MAX_SCHEMA_WARNINGS
+			warnings.push(
+				...schemaBreaks(
+					parsed.value,
+					parseJson(schema.text),
+					parsedFiles(schemaRefs)
+				)
 			);
-			for (const e of errors)
-				warnings.push(`${pathPattern(e.path)}: ${schemaErrorText(e)}`);
-			if (total > errors.length)
-				warnings.push(
-					`…and ${total - errors.length} more values that break the schema.`
-				);
 		} catch {
 			// A schema that doesn't parse is already a warning.
 		}

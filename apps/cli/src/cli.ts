@@ -1,5 +1,6 @@
 // `arbitrary-ui export <file>`: the data file as one page that shows it as the app does, for a
 // person or an agent at a terminal. `arbitrary-ui schema`: what a hints file may say.
+// `arbitrary-ui infer-schema <file>`: a JSON Schema of the data file, inferred from it.
 import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, resolve } from 'node:path';
@@ -9,12 +10,16 @@ import { shippedCore } from '@arbitrary-ui/shipped/core';
 import { exportHtml } from '@arbitrary-ui/viewer/export/page';
 import { hintsSchema, runtime } from 'virtual:cli-assets';
 import { exportFile, type ExportOptions } from './export-file';
+import { dataSchemaFile } from './infer-schema';
 
 install(...shippedCore);
 
 const HELP = `Usage:
   arbitrary-ui export <data file> [options]
   arbitrary-ui schema              Print the JSON Schema of a hints file
+  arbitrary-ui infer-schema <data file> [-o <file>]
+                                   Write a JSON Schema of the data, inferred from it: types,
+                                   formats, enums, required fields (default: to stdout)
 
 Export options:
   -o, --out <file>       Where to write the page (default: <name>.html here)
@@ -131,9 +136,26 @@ async function exportCommand(args: string[]) {
 	if (values.open) open(out);
 }
 
+async function inferSchemaCommand(args: string[]) {
+	const { values, positionals } = parseArgs({
+		args,
+		allowPositionals: true,
+		options: { out: { type: 'string', short: 'o' } }
+	});
+	if (positionals.length !== 1)
+		throw new Error(`infer-schema takes one data file.\n\n${HELP}`);
+	const { text, warnings } = await dataSchemaFile(resolve(positionals[0]));
+	for (const w of warnings) console.error(`warning: ${w}`);
+	if (!values.out) return void process.stdout.write(text);
+	const out = resolve(values.out);
+	writeFileSync(out, text);
+	console.log(out);
+}
+
 async function main(argv: string[]) {
 	const [command, ...rest] = argv;
 	if (command === 'export') return exportCommand(rest);
+	if (command === 'infer-schema') return inferSchemaCommand(rest);
 	if (command === 'schema') return void process.stdout.write(hintsSchema);
 	if (
 		!command

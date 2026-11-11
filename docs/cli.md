@@ -5,6 +5,7 @@
 ```sh
 arbitrary-ui export orders.json --open
 arbitrary-ui export orders.json --hints view.hints.json --css view.css --theme paper -o q3.html
+arbitrary-ui infer-schema orders.json -o orders.schema.json
 arbitrary-ui schema > hints.schema.json
 ```
 
@@ -33,6 +34,20 @@ With a local tarball, give npx `--package`: given a bare Windows path in its pla
 
 `arbitrary-ui schema` prints the JSON Schema of a hints file, with what the built-in plugins add: read it before writing hints. What each hint does, the CSS hooks and how themes work are in [customizing.md](customizing.md).
 
+## Inferring a schema from the data
+
+`arbitrary-ui infer-schema <file>` writes a JSON Schema (draft 2020-12) of a data file to stdout, or to the file `-o` names (then it prints that file's path). It reads the file as `export` does, and writes what the viewer detects in it:
+
+- **`type`**, `integer` where every number is whole.
+- **`format`**, only the ones JSON Schema defines that the viewer recognises: `date-time`, `date`, `email`, `uri`, `duration`.
+- **`enum`** for a field of 2 to 12 short words over at least 50 values. Not for names, titles, user names, codes, ids or dates, which grow with the data however few a file holds.
+- **`required`** for a field all but 1 in 1,000 of the objects have, from two objects up: one object can't tell a required field from one it happens to have.
+- An object whose keys are names, each holding the same kind of object (`package-lock.json`'s `packages`, a locale bundle), as `additionalProperties`: any key, one schema.
+
+Each rule carries a `$comment` saying what it rests on: `"In all 1,200 rows. 6 values in 1,200 rows, and 1 other (\"shiped\")"`, `"1 of 1,200 rows lacks it"`, `"In 427 of 1,200 rows. All 427 fit date"`. A value that breaks a rule, as long as such values are 1 in 1,000 or fewer, is taken for a mistake in the data: the rule holds, the comment counts the value, and the command names it on stderr as `warning: $[211].status: …`, as the page will flag it. More than that and the rule bends: the field is optional, nullable, of two types, or has no enum.
+
+Put the schema beside the data as `orders.schema.json` and the app and `export` read it: the allowed values show as chips, and the exceptions carry a flag. Edit it before you do: add titles and descriptions, drop an enum that only this file's values make (a list of product names), widen what the next export may hold.
+
 ## How it reads
 
 | Option                         | Default                                                        |
@@ -51,7 +66,7 @@ With a local tarball, give npx `--package`: given a bare Windows path in its pla
 
 ## For agents
 
-- Have a JSON Schema of the data (a model's, an API's)? Pass it with `--schema` before writing any hints.
+- Have a JSON Schema of the data (a model's, an API's)? Pass it with `--schema` before writing any hints. None? `arbitrary-ui infer-schema <file>` writes one to start from, and its warnings are the values that look like mistakes.
 - Export first without hints and look at what the page does on its own; add hints only for what it gets wrong.
 - Write hints to a file beside your work rather than inline: shells quote JSON differently.
 - Treat every `warning:` as a mistake to fix: an ignored hint does nothing on the page.
