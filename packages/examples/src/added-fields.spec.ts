@@ -31,9 +31,9 @@ function expectOriginalKept(before: Rec[], after: Rec[], fields: string[]) {
 
 describe('a copy with the added fields, of the examples', () => {
 	it("nested orders: the customer's name and the order's line total", async () => {
-		const { name, text, hints } = await example('05-orders-with-added-columns');
+		const { name, text, hints } = await example('65-orders-with-added-columns');
 		const copy = copyWithAddedFields(text, name, hints)!;
-		expect(copy.name).toBe('05-orders-with-added-columns.with-fields.json');
+		expect(copy.name).toBe('65-orders-with-added-columns.with-fields.json');
 		const before = JSON.parse(text) as Rec[];
 		const after = JSON.parse(copy.text) as Rec[];
 		const fields = ['customer.name', 'lineItems[].total:sum'];
