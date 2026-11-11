@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta
+			name="viewport"
+			content="width=device-width, initial-scale=1"
+		/>
+		<title>&lt;arbitrary-ui&gt; demo</title>
+		<!-- A page with styles of its own, some of them hostile: none of it reaches inside the tag,
+		     and the tag's reset doesn't reach out. -->
+		<style>
+			* {
+				all: revert;
+			}
+			body {
+				font-family: Georgia, serif;
+				max-width: 60rem;
+				margin: 2rem auto;
+				padding: 0 1rem;
+			}
+			table {
+				border: 3px solid red;
+				color: red;
+			}
+			td {
+				padding: 1rem;
+			}
+			arbitrary-ui {
+				border: 1px solid #ccc;
+				margin: 1rem 0;
+			}
+			arbitrary-ui::part(brand) {
+				font-style: italic;
+			}
+		</style>
+		<script src="arbitrary-ui.js"></script>
+	</head>
+	<body>
+		<h1>A page that embeds &lt;arbitrary-ui&gt;</h1>
+		<p>The page's own table, styled by the page:</p>
+		<table>
+			<tr>
+				<td>red border</td>
+				<td>red text</td>
+			</tr>
+		</table>
+		<p>
+			<button id="next">Another order</button>
+			<label>
+				Theme
+				<select id="theme">
+					<option value="">Default</option>
+					<option value="paper">Paper</option>
+					<option value="nord">Nord</option>
+					<option value="outline">Outline</option>
+					<option value="terminal">Terminal</option>
+				</select>
+			</label>
+			<label>
+				Mode
+				<select id="mode">
+					<option value="">The reader's</option>
+					<option value="light">Light</option>
+					<option value="dark">Dark</option>
+				</select>
+			</label>
+		</p>
+
+		<arbitrary-ui
+			id="view"
+			lang="en"
+			brand="Acme Inspector"
+			brand-link="https://example.com/"
+		></arbitrary-ui>
+
+		<p>
+			Alt+click a value:
+			<code id="clicked">nothing yet</code>
+		</p>
+
+		<script>
+			const orders = (n) =>
+				JSON.stringify(
+					Array.from({ length: n }, (_, i) => ({
+						id: 1000 + i,
+						customer: {
+							name: ['Ann Novak', 'Bob Smith', 'Eva Horak'][i % 3],
+							email: `c${i}@example.com`
+						},
+						status: ['paid', 'shipped', 'cancelled'][i % 3],
+						placed: new Date(Date.UTC(2026, 9, 1 + i, 9, 30)).toISOString(),
+						lines: [
+							{
+								sku: `A-${i}`,
+								qty: 1 + (i % 4),
+								price: { amount: 12.5 * (1 + (i % 5)), currency: 'EUR' }
+							},
+							{ sku: `B-${i}`, qty: 1, price: { amount: 3.2, currency: 'EUR' } }
+						]
+					})),
+					null,
+					2
+				);
+			const view = document.getElementById('view');
+			let count = 6;
+			view.hints = {
+				status: { format: 'chip', tones: { paid: 'good', cancelled: 'bad' } }
+			};
+			view.text = orders(count);
+			document.getElementById('next').onclick = () =>
+				(view.text = orders(++count));
+			document.getElementById('theme').onchange = (e) =>
+				view.setAttribute('theme', e.target.value);
+			document.getElementById('mode').onchange = (e) =>
+				e.target.value
+					? view.setAttribute('mode', e.target.value)
+					: view.removeAttribute('mode');
+			view.addEventListener('show-in-source', (e) => {
+				document.getElementById('clicked').textContent = JSON.stringify(
+					e.detail.path
+				);
+			});
+		</script>
+	</body>
+</html>

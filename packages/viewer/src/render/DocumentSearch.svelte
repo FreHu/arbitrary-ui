@@ -9,6 +9,7 @@
 	import { countFormatter, hintAt, settings } from './context';
 	import type { DocSource } from './validate.worker';
 	import { ValueSearch } from './value-search.svelte';
+	import { focusedNear } from './shadow';
 
 	/**
 	 * A search over every value of the document, wherever it sits: each value found is listed
@@ -75,9 +76,9 @@
 		if (e.key.toLowerCase() !== 'f' || !(e.ctrlKey || e.metaKey)) return;
 		if (e.altKey || e.shiftKey || !box) return;
 		// Again from the box: the browser's own find, for the words around the values.
-		if (document.activeElement === input) return;
+		const focused = focusedNear(box);
+		if (focused === input) return;
 		const root = box.closest('.au-root');
-		const focused = document.activeElement;
 		const mine =
 			focused && focused !== document.body
 				? !!root?.contains(focused)

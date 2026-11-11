@@ -1,0 +1,17 @@
+{
+	"name": "@arbitrary-ui/element",
+	"description": "<arbitrary-ui>: the viewer as one script and one tag, for someone else's page.",
+	"license": "PolyForm-Small-Business-1.0.0 OR PolyForm-Noncommercial-1.0.0",
+	"private": true,
+	"version": "0.0.1",
+	"type": "module",
+	"scripts": {
+		"build": "vite build",
+		"demo": "vite build && vite preview --port 5331 --strictPort"
+	},
+	"devDependencies": {
+		"@arbitrary-ui/core": "*",
+		"@arbitrary-ui/shipped": "*",
+		"@arbitrary-ui/viewer": "*"
+	}
+}

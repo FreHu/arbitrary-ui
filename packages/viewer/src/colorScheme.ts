@@ -1,8 +1,13 @@
 import type { Fonts } from './types';
 
+// `root` carries the scheme: the page's html, or a viewer's own element in a shadow root.
+
 /** Sets which fonts the page draws in (`data-fonts`, which layout.css reads). */
-export function useFonts(fonts: Fonts = 'app') {
-	document.documentElement.dataset.fonts = fonts;
+export function useFonts(
+	fonts: Fonts = 'app',
+	root: HTMLElement = document.documentElement
+) {
+	root.dataset.fonts = fonts;
 }
 
 /**
@@ -10,8 +15,9 @@ export function useFonts(fonts: Fonts = 'app') {
  * than a dark page. `data-theme` turns light before printing, so themes and canvas charts redraw
  * too, and back after. Returns what stops it.
  */
-export function lightWhilePrinting(): () => void {
-	const root = document.documentElement;
+export function lightWhilePrinting(
+	root: HTMLElement = document.documentElement
+): () => void {
 	let shown: string | undefined;
 	const before = () => {
 		shown = root.dataset.theme;
@@ -34,9 +40,11 @@ export function lightWhilePrinting(): () => void {
  * given, else the system's, followed as it changes; light when printed. Returns what stops
  * following.
  */
-export function followColorScheme(mode?: 'light' | 'dark'): () => void {
-	const root = document.documentElement;
-	const printing = lightWhilePrinting();
+export function followColorScheme(
+	mode?: 'light' | 'dark',
+	root: HTMLElement = document.documentElement
+): () => void {
+	const printing = lightWhilePrinting(root);
 	if (mode) {
 		root.dataset.theme = mode;
 		return printing;

@@ -107,6 +107,7 @@ export default defineConfig(
 								'@arbitrary-ui/examples/*',
 								'@arbitrary-ui/web',
 								'@arbitrary-ui/chrome',
+								'@arbitrary-ui/element',
 								'arbitrary-ui-vscode',
 								'arbitrary-ui-vscode/*',
 								'**/viewer/src/**',
@@ -141,6 +142,7 @@ export default defineConfig(
 								'@arbitrary-ui/examples/*',
 								'@arbitrary-ui/web',
 								'@arbitrary-ui/chrome',
+								'@arbitrary-ui/element',
 								'arbitrary-ui-vscode',
 								'arbitrary-ui-vscode/*',
 								'**/examples/src/**',
@@ -154,9 +156,14 @@ export default defineConfig(
 		}
 	},
 	{
-		// Single-file builds (the exported page, the VS Code webview, the CLI) can't split code: the
-		// plugins' examples would ride along inlined. Only the web app's library lists them.
-		files: ['apps/web/src/export/**', 'apps/vscode/src/**', 'apps/cli/src/**'],
+		// Single-file builds (the exported page, the VS Code webview, the CLI, the tag) can't split
+		// code: the plugins' examples would ride along inlined. Only the web app's library lists them.
+		files: [
+			'apps/web/src/export/**',
+			'apps/vscode/src/**',
+			'apps/cli/src/**',
+			'apps/element/src/**'
+		],
 		rules: {
 			'no-restricted-imports': [
 				'error',
@@ -187,6 +194,7 @@ export default defineConfig(
 								'@arbitrary-ui/examples/*',
 								'@arbitrary-ui/web',
 								'@arbitrary-ui/chrome',
+								'@arbitrary-ui/element',
 								'arbitrary-ui-vscode',
 								'arbitrary-ui-vscode/*',
 								'**/shipped/src/**',

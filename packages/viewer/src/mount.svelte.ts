@@ -2,11 +2,13 @@ import { mount, unmount } from 'svelte';
 import type { Path } from '@arbitrary-ui/core/infer/hints';
 import type { Reveal } from './render/context';
 import Viewer from './Viewer.svelte';
+import { shadowOf } from './render/shadow';
 import type { ViewerDoc, ViewerHost } from './types';
 
 /**
  * Puts a viewer in the page and returns its handle: for a host that isn't a Svelte app, such as
- * a webview, where messages from the editor arrive as calls.
+ * a webview, where messages from the editor arrive as calls. A target inside a shadow root keeps
+ * the viewer's colour scheme and styles inside it (see render/shadow.ts).
  */
 export function mountViewer(
 	target: HTMLElement,
@@ -29,7 +31,9 @@ export function mountViewer(
 			get reveal() {
 				return shown;
 			},
-			host
+			host,
+			// In a shadow root the scheme goes on the target: the page's html is the page's own.
+			scheme: shadowOf(target) ? target : undefined
 		}
 	});
 	return {

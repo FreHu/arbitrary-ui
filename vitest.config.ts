@@ -59,6 +59,7 @@ export default defineConfig({
 			node('vscode', 'apps/vscode'),
 			node('chrome', 'apps/chrome'),
 			node('cli', 'apps/cli'),
+			node('element', 'apps/element'),
 			browser
 		]
 	}

@@ -1,3 +1,5 @@
+import { shadowOf } from './shadow';
+
 /**
  * Calls `changed` when the box's size or the theme changes, nothing else. A canvas must sit
  * absolutely inside such a box: its pixel buffer (CSS size × devicePixelRatio) would otherwise
@@ -14,9 +16,12 @@ export function watchSize(box: HTMLElement, changed: () => void): () => void {
 	});
 	size.observe(box);
 	const theme = new MutationObserver(changed);
-	theme.observe(document.documentElement, {
+	// In a shadow root the scheme sits on an element inside it, not on the page's html.
+	const shadow = shadowOf(box);
+	theme.observe(shadow ?? document.documentElement, {
 		attributes: true,
-		attributeFilter: ['data-theme']
+		attributeFilter: ['data-theme'],
+		subtree: !!shadow
 	});
 	return () => {
 		size.disconnect();

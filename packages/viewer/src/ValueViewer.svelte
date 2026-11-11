@@ -24,6 +24,7 @@
 		localFile,
 		source,
 		printedName,
+		scheme,
 		onviewedits
 	}: {
 		value: unknown;
@@ -42,13 +43,15 @@
 		source?: DocSource;
 		/** The file's name, printed under the document with the date. */
 		printedName?: string;
+		/** The element carrying the colour scheme and fonts (`data-theme`); unset, the page's html. */
+		scheme?: HTMLElement;
 		/** What the reader changed in the tables against the hints, each time it changes (see Preview). */
 		onviewedits?: (edits: HintEdit[]) => void;
 	} = $props();
 
 	$effect.pre(() => useLanguage(settings.language, settings.catalogs));
-	$effect(() => followColorScheme(settings.mode));
-	$effect(() => useFonts(settings.fonts));
+	$effect(() => followColorScheme(settings.mode, scheme));
+	$effect(() => useFonts(settings.fonts, scheme));
 </script>
 
 <Preview

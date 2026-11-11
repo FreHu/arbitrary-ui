@@ -1,0 +1,154 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import type { ArbitraryUiElement, ShowInSourceDetail } from './element';
+import './main';
+
+// A page with rules of its own, some hostile: none of them may reach inside the tag, and the
+// tag's reset (Tailwind's preflight) may not reach out.
+const HOSTILE = `
+* { all: revert; }
+body { font-family: Georgia, serif; }
+table { border: 3px solid rgb(255, 0, 0); color: rgb(255, 0, 0); }
+td { padding: 40px; }
+`;
+
+const ORDERS = [
+	{ sku: 'A-1', price: 10 },
+	{ sku: 'B-2', price: 20 }
+];
+
+let added: Element[] = [];
+afterEach(() => {
+	for (const e of added) e.remove();
+	added = [];
+});
+
+function add<T extends Element>(e: T): T {
+	document.body.append(e);
+	added.push(e);
+	return e;
+}
+
+function tag(attrs: Record<string, string> = {}) {
+	const el = document.createElement('arbitrary-ui');
+	for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+	return add(el);
+}
+
+const shadow = (el: ArbitraryUiElement) => el.shadowRoot!;
+const rows = (el: ArbitraryUiElement) =>
+	shadow(el).querySelectorAll('.au-table tbody tr').length;
+
+describe('<arbitrary-ui>', () => {
+	it('shows the JSON set on it as a table, and again when the text changes', async () => {
+		const el = tag();
+		el.text = JSON.stringify(ORDERS);
+		await expect.poll(() => rows(el)).toBe(2);
+		el.text = JSON.stringify([...ORDERS, { sku: 'C-3', price: 30 }]);
+		await expect.poll(() => rows(el)).toBe(3);
+		el.value = [
+			{ sku: 'D-4', price: 4 },
+			{ sku: 'E-5', price: 5 }
+		];
+		await expect.poll(() => rows(el)).toBe(2);
+	});
+
+	it("keeps the page's styles out and its own in", async () => {
+		const style = add(document.createElement('style'));
+		style.textContent = HOSTILE;
+		document.head.append(style);
+		const outside = add(document.createElement('table'));
+		outside.innerHTML = '<tr><td>page</td></tr>';
+		const heading = add(document.createElement('h1'));
+		heading.textContent = 'page';
+		const pageStyles = () => [
+			getComputedStyle(outside.querySelector('td')!).paddingTop,
+			getComputedStyle(heading).fontSize,
+			getComputedStyle(heading).fontFamily,
+			getComputedStyle(document.body).margin,
+			getComputedStyle(document.body).lineHeight
+		];
+		const before = pageStyles();
+
+		const el = tag();
+		el.text = JSON.stringify(ORDERS);
+		await expect.poll(() => rows(el)).toBe(2);
+
+		const table = shadow(el).querySelector('.au-table')!;
+		const cell = shadow(el).querySelector<HTMLElement>('.au-td')!;
+		expect(getComputedStyle(table).borderTopWidth).not.toBe('3px');
+		expect(getComputedStyle(cell).color).not.toBe('rgb(255, 0, 0)');
+		expect(getComputedStyle(cell).paddingTop).not.toBe('40px');
+		// Inherited through the tag unless the view starts afresh.
+		expect(getComputedStyle(cell).fontFamily).not.toContain('Georgia');
+
+		// Preflight would zero cells' padding, shrink headings to the text's size, set the font.
+		expect(pageStyles()).toEqual(before);
+		expect(before[0]).toBe('40px');
+	});
+
+	it("keeps its colour scheme on itself: the page's html keeps its own", async () => {
+		document.documentElement.dataset.theme = 'page-own';
+		try {
+			const el = tag({ mode: 'dark', theme: 'paper' });
+			el.text = JSON.stringify(ORDERS);
+			await expect.poll(() => rows(el)).toBe(2);
+			const page = shadow(el).querySelector<HTMLElement>('.au-page')!;
+			expect(page.dataset.theme).toBe('dark');
+			expect(document.documentElement.dataset.theme).toBe('page-own');
+			// The theme's stylesheet goes inside, where it reaches the view.
+			expect(
+				shadow(el).querySelector('style[data-arbitrary-ui="theme"]')
+			).not.toBeNull();
+			expect(
+				document.head.querySelector('style[data-arbitrary-ui]')
+			).toBeNull();
+
+			const dark = getComputedStyle(page).backgroundColor;
+			el.setAttribute('mode', 'light');
+			await expect.poll(() => page.dataset.theme).toBe('light');
+			expect(getComputedStyle(page).backgroundColor).not.toBe(dark);
+		} finally {
+			delete document.documentElement.dataset.theme;
+		}
+	});
+
+	it('ends with the brand its attributes name, or none', async () => {
+		const el = tag({
+			brand: 'Acme Inspector',
+			'brand-link': 'https://acme.example/'
+		});
+		el.text = JSON.stringify(ORDERS);
+		const line = () => shadow(el).querySelector<HTMLElement>('.au-brand');
+		await expect.poll(() => line()?.textContent?.trim()).toBe('Acme Inspector');
+		expect(line()!.querySelector('a')!.href).toBe('https://acme.example/');
+		el.setAttribute('no-brand', '');
+		await expect.poll(line).toBeNull();
+	});
+
+	it('tells the page where an Alt+clicked value sits in the text', async () => {
+		const el = tag();
+		const text = JSON.stringify(ORDERS);
+		el.text = text;
+		await expect.poll(() => rows(el)).toBe(2);
+		const heard: ShowInSourceDetail[] = [];
+		document.addEventListener('show-in-source', (e) =>
+			heard.push((e as CustomEvent<ShowInSourceDetail>).detail)
+		);
+		const cell = [...shadow(el).querySelectorAll('.au-td')].find(
+			(td) => td.textContent?.trim() === 'B-2'
+		)!;
+		cell.dispatchEvent(
+			new MouseEvent('click', {
+				bubbles: true,
+				cancelable: true,
+				composed: true,
+				altKey: true
+			})
+		);
+		expect(heard).toHaveLength(1);
+		expect(text.slice(heard[0].range!.start, heard[0].range!.end)).toContain(
+			'"B-2"'
+		);
+		expect(heard[0].path).toEqual([1, 'sku']);
+	});
+});

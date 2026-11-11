@@ -168,6 +168,10 @@ A preview beside the editor, rendered the same way. Not on the Marketplace yet (
 - **Compare in Preview** on several files, or **Compare Folder in Preview**, combines them as the web app does.
 - `arbitraryUi.theme` picks a theme. VS Code's language picks the UI's.
 
+## In your own page
+
+`<arbitrary-ui>` puts the view in any web page, whatever it is built with: one script, one tag, and the data set on it from script. The page's styles don't reach into it and its styles don't leak out. A small line under it names Arbitrary UI; a licensee puts its own name there or none. See [docs/embedding.md](docs/embedding.md).
+
 ## License
 
 Free for personal use, noncommercial organizations, and companies with fewer than 100 people and under $1 million in revenue: the [PolyForm Noncommercial or PolyForm Small Business License 1.0.0](LICENSE.md), whichever fits. Bigger companies buy one license that covers every part: see [LICENSING.md](LICENSING.md).

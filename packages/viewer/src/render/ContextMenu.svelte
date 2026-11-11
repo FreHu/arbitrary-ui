@@ -3,6 +3,7 @@
 	import type { MenuItem } from './menu';
 	import IconCheck from '~icons/lucide/check';
 	import { floating } from './floating';
+	import { focusedNear } from './shadow';
 
 	let {
 		x,
@@ -26,7 +27,7 @@
 
 	function onkeydown(e: KeyboardEvent) {
 		const list = buttons();
-		const i = list.indexOf(document.activeElement as HTMLButtonElement);
+		const i = list.findIndex((b) => b === focusedNear(b));
 		if (e.key === 'Escape') onclose();
 		// Left/right walk a row of choices; up/down walk everything, rows included.
 		else if (e.key === 'ArrowDown' || e.key === 'ArrowRight')

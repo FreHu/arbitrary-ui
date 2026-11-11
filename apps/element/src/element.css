@@ -1,0 +1,26 @@
+@import '@arbitrary-ui/shipped/layout.css';
+/* The charts' colours, which they import themselves where a page has one stylesheet. */
+@import '@arbitrary-ui/viewer/render/palette.css';
+
+/* The page's rules for the tag itself win over :host, so this is only the default. */
+:host {
+	display: block;
+}
+
+/* Inherited properties cross into a shadow root: the page's font, colour, letter spacing… would
+   reach the view through the tag. The view starts from none of them. */
+.au-page {
+	all: initial;
+	display: block;
+	background-color: var(--color-canvas);
+	color: var(--color-ink);
+	font-family: var(--default-font-family);
+	line-height: 1.5;
+	-webkit-text-size-adjust: 100%;
+	tab-size: 4;
+}
+
+/* In someone else's page the viewer is as tall as what it shows, not the window. */
+.au-page .au-root {
+	min-height: 0;
+}

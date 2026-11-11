@@ -2,6 +2,7 @@
 	import type { Hints, Path } from '@arbitrary-ui/core/infer/hints';
 	import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
 	import { SvelteMap } from 'svelte/reactivity';
+	import { styleParent } from './shadow';
 	import { maskValue } from '@arbitrary-ui/core/infer/mask';
 	import { normalize } from '@arbitrary-ui/core/infer/normalize';
 	import { formatCount } from '@arbitrary-ui/core/infer/intl';
@@ -276,7 +277,7 @@
 				const el = document.createElement('style');
 				el.dataset.arbitraryUi = kind;
 				el.textContent = `.au-root {\n${text}\n}`;
-				document.head.append(el);
+				styleParent(root).append(el);
 				return el;
 			});
 		return () => sheets.forEach((el) => el.remove());

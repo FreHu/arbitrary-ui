@@ -36,7 +36,8 @@ export class PointerTip<T> {
 	#pinned = false;
 
 	#away = (e: PointerEvent) => {
-		if (!this.box?.isConnected || !this.box.contains(e.target as Node))
+		// The path, not the target: from inside a shadow root the target is the root's host.
+		if (!this.box?.isConnected || !e.composedPath().includes(this.box))
 			this.leave();
 	};
 

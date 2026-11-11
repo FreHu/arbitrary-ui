@@ -20,7 +20,8 @@
 		doc,
 		host = {},
 		reveal,
-		revealAt
+		revealAt,
+		scheme
 	}: {
 		doc: ViewerDoc;
 		host?: ViewerHost;
@@ -31,6 +32,8 @@
 		 * the format the text was read as. A new place in the same value doesn't flash it again.
 		 */
 		revealAt?: { offset: number; seq: number };
+		/** The element carrying the colour scheme and fonts; unset, the page's html (see ValueViewer). */
+		scheme?: HTMLElement;
 	} = $props();
 
 	// Raw: the document is never mutated, and deep proxies made walking 100k rows ~100x slower.
@@ -124,6 +127,7 @@
 			markPaths
 			log={textFormat === 'log'}
 			{source}
+			{scheme}
 			localFile={host.localFile}
 			onviewedits={doc.saveView ? (e) => (viewEdits = e) : undefined}
 		/>

@@ -57,6 +57,12 @@ An image request carries no data from the file beyond the URL the file already c
 
 The command line ([cli.md](cli.md)) writes the same page from a terminal. It reads the data file and the files beside it and writes one file; it makes no network requests.
 
+The line under an exported page links to the web app's address (or a licensee's): a link the reader may follow, not a request the page makes. Links other than `http:` and `https:` show as text, since anyone can edit an exported page's settings.
+
+### The `<arbitrary-ui>` tag
+
+The tag ([embedding.md](embedding.md#the-arbitrary-ui-tag)) runs on someone else's page, under that page's policy. It makes no requests: the page hands it the data. Its workers are `blob:` URLs made from code inside the script, its fonts `data:` URLs. Under `default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; worker-src blob:` it renders and searches with no violation reported (checked in Chromium against the built script). It writes two kinds of rule into the page's document, fonts and registered CSS properties, and nothing else outside its shadow root.
+
 ## The web app
 
 It is a static site: HTML, JavaScript and CSS, no server code. It runs in Chromium browsers (Chrome, Edge) only, because it reads folders through the File System Access API.

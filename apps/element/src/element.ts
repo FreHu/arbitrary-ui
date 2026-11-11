@@ -1,0 +1,221 @@
+// <arbitrary-ui>: the viewer as a tag for someone else's page (docs/embedding.md). A host like the
+// others, around mountViewer, in a shadow root: the page's styles don't reach the viewer, and the
+// viewer's reset and theme don't reach the page.
+import {
+	parseHints,
+	type Hints,
+	type Path
+} from '@arbitrary-ui/core/infer/hints';
+import type { TextRange } from '@arbitrary-ui/core/infer/locate';
+import { mountViewer } from '@arbitrary-ui/viewer/mount.svelte.ts';
+import type { LocalFile } from '@arbitrary-ui/viewer/render/context';
+import { builtInThemes } from '@arbitrary-ui/viewer/themes/index';
+import type { Brand, ViewerDoc } from '@arbitrary-ui/viewer/types';
+import css from './element.css?inline';
+import { documentRules, PAGE_CLASS, scoped } from './styles';
+
+export const TAG = 'arbitrary-ui';
+
+/** What an Alt+click on a value tells the page: where it sits in `text`, and its path. */
+export interface ShowInSourceDetail {
+	/** Unset for a value the text doesn't have (a column the hints add). */
+	range?: TextRange;
+	path: Path;
+}
+
+const THEMES = new Map(
+	builtInThemes.map((t) => [t.id.replace(/^builtin:/, ''), t.css])
+);
+
+/** One stylesheet for every tag on the page; the rules only the document honours go there once. */
+let sheet: CSSStyleSheet | undefined;
+function viewerSheet(): CSSStyleSheet {
+	if (sheet) return sheet;
+	sheet = new CSSStyleSheet();
+	sheet.replaceSync(scoped(css));
+	const page = new CSSStyleSheet();
+	page.replaceSync(documentRules(sheet.cssRules).join('\n'));
+	document.adoptedStyleSheets = [...document.adoptedStyleSheets, page];
+	return sheet;
+}
+
+const oneOf = <T extends string>(v: string | null, allowed: readonly T[]) =>
+	(allowed as readonly (string | null)[]).includes(v) ? (v as T) : undefined;
+
+export class ArbitraryUiElement extends HTMLElement {
+	static observedAttributes = [
+		'theme',
+		'lang',
+		'mode',
+		'locale',
+		'time-zone',
+		'fonts',
+		'brand',
+		'brand-link',
+		'no-brand'
+	];
+
+	#text = '';
+	#value: unknown;
+	#name: string | undefined;
+	#hints: Hints = {};
+	#css = '';
+	#brand: Brand | false | undefined;
+	#page: HTMLDivElement;
+	#viewer: ReturnType<typeof mountViewer> | undefined;
+	#queued = false;
+
+	/**
+	 * Reads a file by its path relative to the document, for data that names sounds and images
+	 * beside it. Set it before the text: the viewer asks once, as it starts.
+	 */
+	localFile: LocalFile | undefined;
+
+	constructor() {
+		super();
+		const root = this.attachShadow({ mode: 'open' });
+		root.adoptedStyleSheets = [viewerSheet()];
+		this.#page = document.createElement('div');
+		this.#page.className = PAGE_CLASS;
+		root.append(this.#page);
+	}
+
+	/** The document's text: JSON, JSONC, YAML, CSV, NDJSON, a log; markdown with a `.md` `name`. */
+	get text() {
+		return this.#text;
+	}
+	set text(text: string) {
+		this.#text = text;
+		this.#value = undefined;
+		this.#changed();
+	}
+
+	/** Data already read (an object from `fetch().json()`): shown as it is, no text parsed. */
+	get value() {
+		return this.#value;
+	}
+	set value(value: unknown) {
+		this.#value = value;
+		this.#text = '';
+		this.#changed();
+	}
+
+	/** The document's file name: `notes.md` reads as markdown. */
+	get name() {
+		return this.#name;
+	}
+	set name(name: string | undefined) {
+		this.#name = name;
+		this.#changed();
+	}
+
+	/** Hints, as a hints file holds them: an object, or its JSON text. */
+	get hints(): Hints {
+		return this.#hints;
+	}
+	set hints(hints: Hints | string) {
+		const parsed = parseHints(
+			typeof hints === 'string' ? hints : JSON.stringify(hints)
+		);
+		for (const e of parsed.errors) console.warn(`<${TAG}> hints: ${e}`);
+		this.#hints = parsed.hints;
+		this.#changed();
+	}
+
+	/** CSS for the view, as a data file's own `.css` (nested under `.au-root`). */
+	get css() {
+		return this.#css;
+	}
+	set css(css: string) {
+		this.#css = css;
+		this.#changed();
+	}
+
+	/**
+	 * The line under the document: `{ text, link }`, `false` for none; unset, the product's name.
+	 * The `brand`, `brand-link` and `no-brand` attributes win over it.
+	 */
+	get brand(): Brand | false | undefined {
+		if (this.hasAttribute('no-brand')) return false;
+		const text = this.getAttribute('brand');
+		if (text !== null)
+			return { text, link: this.getAttribute('brand-link') ?? undefined };
+		return this.#brand;
+	}
+	set brand(brand: Brand | false | undefined) {
+		this.#brand = brand;
+		this.#changed();
+	}
+
+	connectedCallback() {
+		this.#changed();
+	}
+
+	disconnectedCallback() {
+		// Moved, not removed, when it is back before the microtask: the view keeps its state.
+		queueMicrotask(() => {
+			if (this.isConnected) return;
+			void this.#viewer?.destroy();
+			this.#viewer = undefined;
+		});
+	}
+
+	attributeChangedCallback() {
+		this.#changed();
+	}
+
+	/** Several properties set in one go make one update. */
+	#changed() {
+		if (this.#queued) return;
+		this.#queued = true;
+		queueMicrotask(() => {
+			this.#queued = false;
+			this.#render();
+		});
+	}
+
+	#render() {
+		if (!this.isConnected) return;
+		if (!this.#text && this.#value === undefined) return;
+		const doc = this.#doc();
+		if (this.#viewer) return this.#viewer.update(doc);
+		this.#viewer = mountViewer(this.#page, doc, {
+			showInSource: (range, path) =>
+				this.dispatchEvent(
+					new CustomEvent<ShowInSourceDetail>('show-in-source', {
+						detail: { range, path },
+						bubbles: true,
+						composed: true
+					})
+				),
+			...(this.localFile && {
+				localFile: (path: string) =>
+					this.localFile?.(path) ?? Promise.resolve(undefined)
+			})
+		});
+	}
+
+	#doc(): ViewerDoc {
+		const attr = (name: string) => this.getAttribute(name) ?? undefined;
+		return {
+			text: this.#text,
+			value: this.#value,
+			name: this.#name,
+			hints: this.#hints,
+			format: { locale: attr('locale'), timeZone: attr('time-zone') },
+			theme: scoped(THEMES.get(attr('theme') ?? '') ?? ''),
+			css: scoped(this.#css),
+			language:
+				this.lang || document.documentElement.lang || navigator.language,
+			mode: oneOf(this.getAttribute('mode'), ['light', 'dark']),
+			fonts: oneOf(this.getAttribute('fonts'), ['app', 'system']),
+			brand: this.brand
+		};
+	}
+}
+
+declare global {
+	interface HTMLElementTagNameMap {
+		'arbitrary-ui': ArbitraryUiElement;
+	}
+}

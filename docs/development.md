@@ -68,6 +68,15 @@ npm run pack:cli    # the same, and apps/cli/build/arbitrary-ui-cli-<version>.tg
 
 `build:cli` runs `build:export` first, so the command carries the renderer of the commit it was built from. The renderer's own notices and SBOM go into `build/export-renderer/`. Using it: [cli.md](cli.md).
 
+## The `<arbitrary-ui>` tag
+
+```sh
+npm run build:element   # apps/element/build/arbitrary-ui.js, with the demo page beside it
+npm run demo:element    # the same, then serves the demo at http://localhost:5331/
+```
+
+One classic script (it runs from a page opened as a file too), its stylesheet, fonts and workers inside it. The browser spec `apps/element/src/element.svelte.spec.ts` puts the tag in a page with a hostile stylesheet. Using it: [embedding.md](embedding.md#the-arbitrary-ui-tag).
+
 ## Browser extension
 
 ```sh
