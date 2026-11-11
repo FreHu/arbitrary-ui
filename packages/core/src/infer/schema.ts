@@ -79,20 +79,36 @@ export function schemaHints(
 		return undefined;
 	};
 
+	/** Where `add` writes: the result, or one branch's own while it's read. */
+	let sink = out;
 	const add = (pattern: string, hint: Hint) => {
-		if (Object.keys(hint).length) out[pattern] = { ...out[pattern], ...hint };
+		if (Object.keys(hint).length) sink[pattern] = { ...sink[pattern], ...hint };
 	};
 
+	/** `own`: what the node says names the value at `pattern`; a branch's title names the branch, not it. */
 	const visit = (
 		raw: unknown,
 		pattern: string,
 		depth: number,
-		seen: Set<string>
+		seen: Set<string>,
+		own = true
 	) => {
 		if (depth > 12) return;
 		const s = resolve(raw, seen);
 		if (!s) return;
-		if (pattern !== '$') add(pattern, fieldHint(s));
+		if (pattern !== '$' && own) add(pattern, fieldHint(s));
+		// The forms a value may take: what each says of its fields holds where the value takes it.
+		for (const alt of [s.oneOf, s.anyOf])
+			if (Array.isArray(alt) && !isEnumLike(alt)) {
+				const outer = sink;
+				const each = alt.map((branch) => {
+					sink = {};
+					visit(branch, pattern, depth + 1, new Set(seen), false);
+					return sink;
+				});
+				sink = outer;
+				for (const [p, h] of Object.entries(agreed(each))) add(p, h);
+			}
 		const props = isPlainObject(s.properties) ? s.properties : undefined;
 		if (props)
 			for (const [k, sub] of Object.entries(props))
@@ -109,6 +125,33 @@ export function schemaHints(
 		}
 	};
 	visit(root, '$', 0, new Set());
+	return out;
+}
+
+/**
+ * What the branches of a `oneOf` say of their fields, where they don't contradict each other: a
+ * field one branch titles "Amount" and another "Refunded" gets neither, as hints can't follow
+ * which branch a value takes.
+ */
+function agreed(branches: Hints[]): Hints {
+	const out: Hints = {};
+	const said = new Map<string, Map<string, string>>();
+	for (const hints of branches)
+		for (const [pattern, hint] of Object.entries(hints))
+			for (const [key, value] of Object.entries(hint)) {
+				const byKey = said.get(pattern) ?? new Map<string, string>();
+				said.set(pattern, byKey);
+				const json = JSON.stringify(value);
+				const before = byKey.get(key);
+				if (before === undefined) {
+					byKey.set(key, json);
+					out[pattern] = { ...out[pattern], [key]: value };
+				} else if (before !== json && out[pattern]) {
+					const { [key as keyof Hint]: dropped, ...rest } = out[pattern];
+					void dropped;
+					out[pattern] = rest;
+				}
+			}
 	return out;
 }
 

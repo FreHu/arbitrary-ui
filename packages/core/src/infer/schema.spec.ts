@@ -207,6 +207,48 @@ describe('schemaHints', () => {
 			'customer'
 		]);
 	});
+	it('reads the fields of each form a oneOf allows, without naming the value by a form’s title', () => {
+		const h = schemaHints({
+			properties: {
+				method: {
+					title: 'Payment method',
+					oneOf: [
+						{
+							title: 'Card',
+							properties: { last4: { title: 'Last four digits' } }
+						},
+						{
+							title: 'Bank transfer',
+							properties: { iban: { title: 'IBAN' } }
+						}
+					]
+				}
+			}
+		});
+		expect(h['$.method']).toEqual({ label: 'Payment method' });
+		expect(h['$.method.last4']).toEqual({ label: 'Last four digits' });
+		expect(h['$.method.iban']).toEqual({ label: 'IBAN' });
+	});
+	it('a field the forms describe differently takes what they agree on, not one form’s word for it', () => {
+		const h = schemaHints({
+			oneOf: [
+				{
+					properties: {
+						amount: { title: 'Amount', multipleOf: 0.01 },
+						order: { title: 'Order' }
+					}
+				},
+				{
+					properties: {
+						amount: { title: 'Refunded', multipleOf: 0.01 },
+						order: { title: 'Order' }
+					}
+				}
+			]
+		});
+		expect(h['$.amount']).toEqual({ decimals: 2 });
+		expect(h['$.order']).toEqual({ label: 'Order' });
+	});
 	it('stops where a schema refers back to itself', () => {
 		const tree = {
 			$ref: '#/$defs/node',
