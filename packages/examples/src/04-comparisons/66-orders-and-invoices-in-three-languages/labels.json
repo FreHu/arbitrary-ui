@@ -1,0 +1,45 @@
+{
+	"orderNumber": { "en": "Order", "cs": "Objednávka", "sk": "Objednávka" },
+	"invoiceNumber": { "en": "Invoice", "cs": "Faktura", "sk": "Faktúra" },
+	"customer": { "en": "Customer", "cs": "Zákazník", "sk": "Zákazník" },
+	"city": { "en": "City", "cs": "Město", "sk": "Mesto" },
+	"status": {
+		"en": {
+			"label": "Status",
+			"values": {
+				"delivered": "delivered",
+				"shipped": "shipped",
+				"paid": "paid",
+				"cancelled": "cancelled",
+				"due": "due",
+				"overdue": "overdue"
+			}
+		},
+		"cs": {
+			"label": "Stav",
+			"values": {
+				"delivered": "doručeno",
+				"shipped": "odesláno",
+				"paid": "zaplaceno",
+				"cancelled": "zrušeno",
+				"due": "k úhradě",
+				"overdue": "po splatnosti"
+			}
+		},
+		"sk": {
+			"label": "Stav",
+			"values": {
+				"delivered": "doručené",
+				"shipped": "odoslané",
+				"paid": "zaplatené",
+				"cancelled": "zrušené",
+				"due": "na úhradu",
+				"overdue": "po splatnosti"
+			}
+		}
+	},
+	"amount": { "en": "Amount", "cs": "Částka", "sk": "Suma" },
+	"placed": { "en": "Placed", "cs": "Objednáno", "sk": "Objednané" },
+	"due": { "en": "Due", "cs": "Splatnost", "sk": "Splatnosť" },
+	"issued": { "en": "Issued", "cs": "Vystaveno", "sk": "Vystavené" }
+}

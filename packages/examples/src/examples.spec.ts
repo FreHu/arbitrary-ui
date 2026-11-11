@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { labelsFor } from '@arbitrary-ui/core/infer/hints';
 import { schemaHintsOf } from '@arbitrary-ui/core/infer/schema';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { parseHints } from '@arbitrary-ui/core/infer/hints';
@@ -10,6 +11,29 @@ describe('examples', () => {
 		const orders = examples().find((e) => e.id === '01-orders')!;
 		expect(Object.keys(orders.labels ?? {})).toEqual(['cs']);
 		expect((await loadExample(orders)).labels.cs).toContain('"Stav"');
+	});
+
+	it('a folder of files is worded by its labels.json, and a file’s own labels word its part', async () => {
+		const e = examples().find(
+			(x) => x.id === '66-orders-and-invoices-in-three-languages'
+		)!;
+		const loaded = await loadExample(e);
+		expect(parseResponse(loaded.text).value).toMatchObject({
+			orders: expect.any(Array),
+			invoices: { issued: '2026-10-01' }
+		});
+		const hints = (lang: string) =>
+			labelsFor({ own: loaded.ownLabels, folders: loaded.folderLabels }, lang);
+		const sk = hints('sk');
+		expect(sk['$.orders[].status']?.label).toBe('Stav objednávky');
+		expect(sk.status).toEqual(
+			expect.objectContaining({
+				label: 'Stav',
+				values: expect.objectContaining({ paid: 'zaplatené' })
+			})
+		);
+		expect(hints('cs').amount?.label).toBe('Částka');
+		expect(hints('en-GB').customer?.label).toBe('Customer');
 	});
 
 	it('load the schema files their schema refers to, and only those', async () => {

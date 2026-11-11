@@ -91,6 +91,88 @@ function orders(count: number) {
 }
 
 /**
+ * A shop's orders and the invoices made from them, sharing their fields' names, worded in English,
+ * Czech and Slovak by one labels.json for the folder; orders.labels.json words the orders' status
+ * its own way. The invoices come with the date they were issued, so the two aren't compared row by row.
+ */
+function ordersAndInvoices() {
+	const r = random(66);
+	const { pick } = r;
+	const start = Date.UTC(2026, 8, 1);
+	const orders = Array.from({ length: 8 }, (_, i) => ({
+		orderNumber: `ORD-2026${String(i + 1).padStart(5, '0')}`,
+		customer: r.person().name,
+		city: pick(CITIES),
+		status: pick(['delivered', 'shipped', 'paid', 'cancelled']),
+		amount: cents(r.small() * 900),
+		placed: new Date(r.time(start, 30 * DAY)).toISOString().slice(0, 10)
+	}));
+	const invoices = orders
+		.filter((o) => o.status !== 'cancelled')
+		.map((o, i) => ({
+			invoiceNumber: `INV-2026${String(i + 1).padStart(4, '0')}`,
+			orderNumber: o.orderNumber,
+			customer: o.customer,
+			status: pick(['paid', 'due', 'overdue']),
+			amount: o.amount,
+			due: new Date(Date.parse(o.placed) + 14 * DAY).toISOString().slice(0, 10)
+		}));
+	const statuses = {
+		en: {
+			delivered: 'delivered',
+			shipped: 'shipped',
+			paid: 'paid',
+			cancelled: 'cancelled',
+			due: 'due',
+			overdue: 'overdue'
+		},
+		cs: {
+			delivered: 'doručeno',
+			shipped: 'odesláno',
+			paid: 'zaplaceno',
+			cancelled: 'zrušeno',
+			due: 'k úhradě',
+			overdue: 'po splatnosti'
+		},
+		sk: {
+			delivered: 'doručené',
+			shipped: 'odoslané',
+			paid: 'zaplatené',
+			cancelled: 'zrušené',
+			due: 'na úhradu',
+			overdue: 'po splatnosti'
+		}
+	};
+	return {
+		'orders.json': orders,
+		'invoices.json': { issued: '2026-10-01', invoices },
+		'labels.json': {
+			orderNumber: { en: 'Order', cs: 'Objednávka', sk: 'Objednávka' },
+			invoiceNumber: { en: 'Invoice', cs: 'Faktura', sk: 'Faktúra' },
+			customer: { en: 'Customer', cs: 'Zákazník', sk: 'Zákazník' },
+			city: { en: 'City', cs: 'Město', sk: 'Mesto' },
+			status: Object.fromEntries(
+				Object.entries(statuses).map(([lang, values]) => [
+					lang,
+					{ label: { en: 'Status', cs: 'Stav', sk: 'Stav' }[lang], values }
+				])
+			),
+			amount: { en: 'Amount', cs: 'Částka', sk: 'Suma' },
+			placed: { en: 'Placed', cs: 'Objednáno', sk: 'Objednané' },
+			due: { en: 'Due', cs: 'Splatnost', sk: 'Splatnosť' },
+			issued: { en: 'Issued', cs: 'Vystaveno', sk: 'Vystavené' }
+		},
+		'orders.labels.json': {
+			status: {
+				en: 'Order status',
+				cs: 'Stav objednávky',
+				sk: 'Stav objednávky'
+			}
+		}
+	};
+}
+
+/**
  * The welcome page. Every section is plain JSON that the page lays out by itself, and says so;
  * the hints file renames one section and draws the chart.
  */
@@ -2555,6 +2637,11 @@ const examples: Example[] = [
 				];
 			})
 		)
+	},
+	{
+		// Two files sharing field names, worded in three languages by their folder's labels.json.
+		file: '04-comparisons/66-orders-and-invoices-in-three-languages',
+		files: ordersAndInvoices()
 	},
 	{
 		// .NET layering: the base file holds defaults, each environment overrides a few keys.

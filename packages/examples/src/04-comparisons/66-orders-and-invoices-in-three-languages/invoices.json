@@ -1,0 +1,69 @@
+{
+	"issued": "2026-10-01",
+	"invoices": [
+		{
+			"invoiceNumber": "INV-20260001",
+			"orderNumber": "ORD-202600001",
+			"customer": "Ann Novak",
+			"status": "overdue",
+			"amount": 123.78,
+			"due": "2026-10-14"
+		},
+		{
+			"invoiceNumber": "INV-20260002",
+			"orderNumber": "ORD-202600002",
+			"customer": "Filip Novak",
+			"status": "overdue",
+			"amount": 496.33,
+			"due": "2026-10-13"
+		},
+		{
+			"invoiceNumber": "INV-20260003",
+			"orderNumber": "ORD-202600003",
+			"customer": "Ann Kowalski",
+			"status": "overdue",
+			"amount": 599.14,
+			"due": "2026-09-24"
+		},
+		{
+			"invoiceNumber": "INV-20260004",
+			"orderNumber": "ORD-202600004",
+			"customer": "Ann Novak",
+			"status": "overdue",
+			"amount": 363.67,
+			"due": "2026-10-14"
+		},
+		{
+			"invoiceNumber": "INV-20260005",
+			"orderNumber": "ORD-202600005",
+			"customer": "Filip Smith",
+			"status": "paid",
+			"amount": 734.51,
+			"due": "2026-10-11"
+		},
+		{
+			"invoiceNumber": "INV-20260006",
+			"orderNumber": "ORD-202600006",
+			"customer": "Ann Novak",
+			"status": "paid",
+			"amount": 42.73,
+			"due": "2026-09-30"
+		},
+		{
+			"invoiceNumber": "INV-20260007",
+			"orderNumber": "ORD-202600007",
+			"customer": "Ann Smith",
+			"status": "paid",
+			"amount": 292.74,
+			"due": "2026-10-09"
+		},
+		{
+			"invoiceNumber": "INV-20260008",
+			"orderNumber": "ORD-202600008",
+			"customer": "Cleo Müller",
+			"status": "due",
+			"amount": 79.13,
+			"due": "2026-09-27"
+		}
+	]
+}
