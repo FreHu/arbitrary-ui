@@ -1,8 +1,7 @@
 import { exportHtml, type ExportedDoc } from '@arbitrary-ui/viewer/export/page';
 import { RUNTIME_FILES } from './runtime-files';
 import { downloadFile } from '@arbitrary-ui/viewer/render/download';
-import { workFiles, type WorkDoc } from '@arbitrary-ui/core/input/work-files';
-import { zip } from '@arbitrary-ui/core/input/zip';
+import { zip, type ZipFile } from '@arbitrary-ui/core/input/zip';
 
 /** The renderer `npm run build:export` writes, served beside the app. */
 async function runtime(): Promise<{ js: string; css: string }> {
@@ -22,7 +21,7 @@ export async function downloadPage(doc: ExportedDoc) {
 	downloadFile(`${doc.title}.html`, html, 'text/html;charset=utf-8');
 }
 
-/** Saves the data and its hints, CSS, labels and schema as one zip, `<title>.zip`. */
-export async function downloadWorkFiles(title: string, doc: WorkDoc) {
-	downloadFile(`${title}.zip`, await zip(workFiles(doc)), 'application/zip');
+/** Saves the files to keep working on (see workFiles, comparisonFiles) as one zip, `<title>.zip`. */
+export async function downloadWorkFiles(title: string, files: ZipFile[]) {
+	downloadFile(`${title}.zip`, await zip(files), 'application/zip');
 }

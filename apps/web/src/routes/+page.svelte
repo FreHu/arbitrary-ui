@@ -59,8 +59,15 @@
 	import type { Reveal } from '@arbitrary-ui/viewer/render/context';
 	import {
 		combineFiles,
+		type InputFile,
 		type SkippedFile
 	} from '@arbitrary-ui/core/input/combine';
+	import {
+		comparisonFiles,
+		workFiles,
+		type WorkDoc
+	} from '@arbitrary-ui/core/input/work-files';
+	import type { ZipFile } from '@arbitrary-ui/core/input/zip';
 	import { debounced } from '@arbitrary-ui/core/input/debounced.svelte';
 	import {
 		readAs,
@@ -275,7 +282,28 @@
 		})()
 	);
 
+	/** Several files open as one comparison: what Export > the files zips while it's unchanged. */
+	let comparison = $state.raw<Compared>();
+	interface Compared {
+		/** Every file opened together, sidecars and those left out included. */
+		files: (ReadFile | InputFile)[];
+		text: string;
+		hints: string;
+	}
+	/** A file's bytes as read; a file read from its bytes (a sound) keeps them in `file`. */
+	async function zipped(f: ReadFile | InputFile): Promise<ZipFile> {
+		if ('text' in f) return { name: f.name, data: f.text };
+		if (f.file && !f.bytes.length)
+			return { name: f.name, data: new Uint8Array(await f.file.arrayBuffer()) };
+		return { name: f.name, data: f.bytes };
+	}
+
 	function apply(l: LoadedExample) {
+		comparison = l.files && {
+			files: l.files,
+			text: l.text,
+			hints: l.hints
+		};
 		guessed = [];
 		loadedText = l.text;
 		arrived = l.text;
@@ -319,6 +347,7 @@
 	function showLoaded(d: Loaded) {
 		readFromBytes(d.file);
 		opened = [];
+		comparison = undefined;
 		guessed = d.file && uncertain(d.file.decoded) ? [d.file] : [];
 		savedAsUtf8 = undefined;
 		diskText = d.text;
@@ -393,6 +422,7 @@
 			(h) => {
 				ws.current = undefined;
 				opened = [];
+				comparison = undefined;
 				guessed = [];
 				exampleId = '';
 				loadedText = undefined;
@@ -494,6 +524,10 @@
 		const c = combineFiles(files);
 		skippedFiles = [...unreadable, ...c.skipped];
 		if (!c.text) return;
+		comparison =
+			c.sources.length > 1
+				? { files: read, text: c.text, hints: c.hints ?? '' }
+				: undefined;
 		ws.current = undefined;
 		exampleId = '';
 		openedName = files.map((f) => stem(f.name)).join(' + ');
@@ -826,7 +860,7 @@
 	async function exportFiles() {
 		exporting = true;
 		try {
-			await downloadWorkFiles(pageTitle(shownHints, docName), {
+			const doc: WorkDoc = {
 				name: dataName ?? `${docName}.${textFormat}`,
 				text,
 				value: parsed,
@@ -836,7 +870,17 @@
 				schema: schemaText,
 				schemaFiles: schemaRefFiles,
 				labels: labelsTexts
-			});
+			};
+			const c = comparison;
+			await downloadWorkFiles(
+				pageTitle(shownHints, docName),
+				c
+					? comparisonFiles(
+							{ ...c, files: await Promise.all(c.files.map(zipped)) },
+							doc
+						)
+					: workFiles(doc)
+			);
 		} finally {
 			exporting = false;
 		}

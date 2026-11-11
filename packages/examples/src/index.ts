@@ -1,6 +1,6 @@
 import { SOURCE } from '@arbitrary-ui/core/i18n/index';
 import { schemaFiles } from '@arbitrary-ui/core/infer/schema-refs';
-import { combineFiles } from '@arbitrary-ui/core/input/combine';
+import { combineFiles, type InputFile } from '@arbitrary-ui/core/input/combine';
 import {
 	byOrder,
 	displayName,
@@ -18,6 +18,8 @@ export interface LoadedExample {
 	schema: string;
 	/** The files its schema's `$ref`s reach, by name (schemaFiles). */
 	schemaFiles: Record<string, string>;
+	/** A multi-file example's files, opened together as a comparison. */
+	files?: InputFile[];
 }
 
 /**
@@ -176,7 +178,8 @@ export async function loadExample(e: Example): Promise<LoadedExample> {
 			css: '',
 			labels: {},
 			schema: '',
-			schemaFiles: {}
+			schemaFiles: {},
+			files
 		};
 	}
 	const [text, hints, css, schema, labels] = await Promise.all([

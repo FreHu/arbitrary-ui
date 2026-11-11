@@ -57,3 +57,36 @@ export function workFiles(doc: WorkDoc): ZipFile[] {
 			&& seen.add(f.name)
 	);
 }
+
+/** Several files opened as one comparison: the files, and the text and hints combining them made. */
+export interface Comparison {
+	/** Every file opened together, sidecars included, as read. */
+	files: ZipFile[];
+	text: string;
+	hints: string;
+}
+
+/**
+ * What to hand over of a comparison: the files compared, each with the sidecars opened beside
+ * it, for someone to open together again. Once the data, hints or CSS were changed, or a `mask`
+ * hides something, the files no longer say what is shown: then the combined document, as
+ * {@link workFiles} writes it.
+ */
+export function comparisonFiles(c: Comparison, doc: WorkDoc): ZipFile[] {
+	const asOpened =
+		doc.text === c.text
+		&& doc.hintsText === c.hints
+		&& !doc.css.trim()
+		&& maskValue(doc.value, doc.hints) === doc.value;
+	if (!asOpened) return workFiles(doc);
+	// Two files of one name from different folders: the second becomes `name (2).json`.
+	const seen = new Map<string, number>();
+	return c.files.map((f) => {
+		const n = (seen.get(f.name) ?? 0) + 1;
+		seen.set(f.name, n);
+		if (n === 1) return f;
+		const dot = f.name.lastIndexOf('.');
+		const at = dot > 0 ? dot : f.name.length;
+		return { ...f, name: `${f.name.slice(0, at)} (${n})${f.name.slice(at)}` };
+	});
+}

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { parseDelimited } from '../infer/csv';
-import { workFiles, type WorkDoc } from './work-files';
+import { parseJson } from '../infer/json';
+import { combineFiles } from './combine';
+import { comparisonFiles, workFiles, type WorkDoc } from './work-files';
 
 const csv = 'name,card\nAnn,4111111111111111\nBob,5500005555555559\n';
 const doc = (over: Partial<WorkDoc> = {}): WorkDoc => ({
@@ -55,5 +57,58 @@ describe('workFiles', () => {
 			{ name: 'Ann', card: expect.stringMatching(/^•+1111$/) },
 			{ name: 'Bob', card: expect.stringMatching(/^•+5559$/) }
 		]);
+	});
+});
+
+describe('comparisonFiles', () => {
+	const v1 = '{ "a": 1 }';
+	const v2 = '{ "a": 2 }';
+	const files = [
+		{ name: 'config.v1.json', data: v1 },
+		{ name: 'config.v1.hints.json', data: '{ "a": { "label": "A" } }' },
+		{ name: 'config.v2.json', data: new TextEncoder().encode(v2) }
+	];
+	const combined = combineFiles([
+		{ name: 'config.v1.json', text: v1 },
+		{ name: 'config.v2.json', text: v2 }
+	]);
+	const comparison = { files, text: combined.text, hints: combined.hints! };
+	const shown = (over: Partial<WorkDoc> = {}) =>
+		doc({
+			name: 'config.v1 + config.v2.json',
+			text: combined.text,
+			value: parseJson(combined.text),
+			hintsText: combined.hints,
+			...over
+		});
+
+	it('each file compared, with what was opened beside it, as read', () => {
+		expect(comparisonFiles(comparison, shown())).toEqual(files);
+	});
+
+	it('the combined document once the data, hints or CSS changed, or a mask hides something', () => {
+		for (const over of [
+			{ text: `${combined.text} ` },
+			{ hintsText: '{}' },
+			{ css: 'td { color: red }' },
+			{ hints: { '$.v1.a': { mask: 'redact' as const } } }
+		]) {
+			const got = comparisonFiles(comparison, shown(over));
+			expect(got).toEqual(workFiles(shown(over)));
+			expect(got[0].name).toBe('config.v1 + config.v2.json');
+		}
+	});
+
+	it('two files of one name: the second numbered', () => {
+		const same = [
+			{ name: 'a.json', data: '1' },
+			{ name: 'a.json', data: '2' }
+		];
+		expect(
+			comparisonFiles(
+				{ files: same, text: 'x', hints: '' },
+				doc({ text: 'x', value: 'x' })
+			).map((f) => f.name)
+		).toEqual(['a.json', 'a (2).json']);
 	});
 });

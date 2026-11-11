@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { schemaHintsOf } from '@arbitrary-ui/core/infer/schema';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
+import { parseHints } from '@arbitrary-ui/core/infer/hints';
+import { comparisonFiles } from '@arbitrary-ui/core/input/work-files';
 import { exampleGroups, examples, loadExample } from './index';
 
 describe('examples', () => {
@@ -28,6 +30,34 @@ describe('examples', () => {
 		expect(hints['$.data[].trk']?.label).toBe('Tracking number');
 		expect(hints['$.data[].to.zip']?.label).toBe('Postcode');
 		expect(hints['$.page.total']?.label).toBe('Shipments in all');
+	});
+
+	it('hand over a comparison as the files compared', async () => {
+		const api = examples().find((e) => e.id === '16-api-versions')!;
+		const loaded = await loadExample(api);
+		const files = comparisonFiles(
+			{
+				files: loaded.files!.map((f) => ({ name: f.name, data: f.text })),
+				text: loaded.text,
+				hints: loaded.hints
+			},
+			{
+				name: 'orders-api.json',
+				text: loaded.text,
+				value: parseResponse(loaded.text).value,
+				hints: parseHints(loaded.hints).hints,
+				hintsText: loaded.hints,
+				css: '',
+				schema: '',
+				schemaFiles: {},
+				labels: {}
+			}
+		);
+		expect(files.map((f) => f.name).sort()).toEqual([
+			'orders-api.v1.json',
+			'orders-api.v2.json'
+		]);
+		expect(files.map((f) => f.data)).toEqual(loaded.files!.map((f) => f.text));
 	});
 
 	it('leave shared schema files out of the list: they describe, they aren’t data', () => {
