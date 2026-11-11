@@ -16,6 +16,13 @@ export function floating(
 		anchor?: HTMLElement;
 	}
 ) {
+	// Where the keyboard was when it opened (a heading's button, the filter's funnel): focus goes
+	// back there when it closes, or a keyboard reader starts again from the top of the page.
+	const opener =
+		document.activeElement instanceof HTMLElement
+		&& document.activeElement !== document.body
+			? document.activeElement
+			: undefined;
 	// The top layer: drawn above every stacking context and scroll box on the page, while its
 	// node stays where Svelte put it. No ancestor needs raising to show it.
 	node.popover = 'manual';
@@ -53,6 +60,13 @@ export function floating(
 			removeEventListener('scroll', outside, true);
 			removeEventListener('resize', close);
 			removeEventListener('blur', close);
+			// Only when focus was in the popup or lost with it: a click elsewhere keeps its own.
+			const now = document.activeElement;
+			if (
+				opener?.isConnected
+				&& (!now || now === document.body || node.contains(now))
+			)
+				opener.focus({ preventScroll: true });
 		}
 	};
 }

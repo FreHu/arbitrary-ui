@@ -46,6 +46,7 @@
 	/** The hit last chosen, by its place in the list. */
 	let at = $state<number>();
 	let box = $state<HTMLElement>();
+	let opener = $state<HTMLButtonElement>();
 	let input = $state<HTMLInputElement>();
 	let list = $state<HTMLElement>();
 
@@ -60,15 +61,27 @@
 		});
 	});
 
+	/** Where the keyboard was before the search opened, to go back to when it closes. */
+	let before: HTMLElement | undefined;
+
 	async function show() {
+		const was = document.activeElement;
+		if (!open)
+			before =
+				was instanceof HTMLElement && was !== document.body ? was : undefined;
 		open = true;
 		await tick();
 		input?.focus();
 		input?.select();
 	}
 
-	function close() {
+	async function close() {
 		open = false;
+		await tick();
+		// Focus was in the search, gone with it.
+		if (document.activeElement === document.body)
+			(before?.isConnected ? before : opener)?.focus({ preventScroll: true });
+		before = undefined;
 	}
 
 	/** Ctrl+F for this preview: focus in it, or on nothing and this the page's first preview. */
@@ -104,7 +117,7 @@
 		const step = e.shiftKey ? -1 : 1;
 		// The first Enter goes to the first hit, the first Shift+Enter to the last.
 		if (e.key === 'Enter') go(at === undefined ? Math.min(step, 0) : at + step);
-		else if (e.key === 'Escape') close();
+		else if (e.key === 'Escape') void close();
 		else return;
 		e.preventDefault();
 	}
@@ -157,6 +170,7 @@
 	class="au-find-opener flex justify-end print:hidden"
 >
 	<button
+		bind:this={opener}
 		class="rounded-md p-1 text-muted hover:bg-tint hover:text-ink-soft {open
 			? 'invisible'
 			: ''}"
@@ -216,7 +230,7 @@
 				</div>
 				<button
 					class="rounded p-1.5 text-muted hover:bg-tint hover:text-ink-soft"
-					onclick={close}
+					onclick={() => void close()}
 					aria-label={t('find.close')}
 					title={t('find.close')}
 				>
