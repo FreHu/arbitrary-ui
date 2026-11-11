@@ -220,18 +220,15 @@
 </figure>
 
 <style>
-	/* Single series: one sequential hue (reference palette blue); no legend, the title names it. */
+	/* Single series: one sequential hue (the first chart colour); no legend, the title names it. */
 	.hist {
-		--hist-bar: #2a78d6;
-		--hist-grid: #e4e4e7;
-		--hist-axis: #a1a1aa;
-		--hist-text: #71717a;
+		--hist-bar: var(--cat-1);
+		--hist-grid: var(--color-neutral-200);
+		--hist-axis: var(--color-faint);
+		--hist-text: var(--color-muted);
 	}
 	:global([data-theme='dark']) .hist {
-		--hist-bar: #3987e5;
-		--hist-grid: #27272a;
-		--hist-axis: #52525b;
-		--hist-text: #a1a1aa;
+		--hist-grid: var(--color-neutral-800);
 	}
 	.bar {
 		fill: var(--hist-bar);

@@ -211,9 +211,7 @@
 <div class="au-object">
 	<!-- The whole document has no title to carry the fields it leaves out: a line says so. -->
 	{#if rootMissing}
-		<p
-			class="au-invalid au-missing mb-2 text-sm text-red-700 dark:text-red-400"
-		>
+		<p class="au-invalid au-missing mb-2 text-sm text-bad">
 			{rootMissing}
 		</p>
 	{/if}

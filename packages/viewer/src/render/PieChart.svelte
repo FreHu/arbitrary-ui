@@ -87,7 +87,7 @@
 
 {#if otherShare > OTHER_WARN}
 	<!-- A pie whose biggest slice is "Other" answers nothing; say so instead of drawing it. -->
-	<p class="au-pie max-w-md text-xs text-amber-700 dark:text-amber-400">
+	<p class="au-pie max-w-md text-xs text-warn">
 		{t('chart.pieTooManyGroups', { share: pct(slices.at(-1)!.value) })}
 	</p>
 {:else}

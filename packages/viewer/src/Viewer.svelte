@@ -100,7 +100,7 @@
 
 {#if error}
 	<p
-		class="border-b border-red-200 bg-red-50 px-4 py-2 font-mono text-xs text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-300"
+		class="border-b border-bad-line bg-bad-soft px-4 py-2 font-mono text-xs text-bad-ink"
 		role="alert"
 	>
 		{error}

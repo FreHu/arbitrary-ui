@@ -1243,7 +1243,7 @@
 					{#if pivot}
 						<button
 							class="{BUTTON} shrink-0 {rv.differencesOnly
-								? 'border-amber-400 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200'
+								? 'border-changed-line bg-changed-soft text-changed-ink'
 								: ''}"
 							aria-pressed={rv.differencesOnly}
 							disabled={rv.diffCount === 0 && !rv.differencesOnly}
@@ -1448,7 +1448,7 @@
 														? IconCalculator
 														: IconCornerDownRight}
 												<Mark
-													class="au-derived size-3.5 shrink-0 text-violet-600 dark:text-violet-400"
+													class="au-derived size-3.5 shrink-0 text-info"
 													aria-label={Mark === IconCalculator
 														? t('table.calculated')
 														: t('table.fromNestedField')}
@@ -1472,7 +1472,7 @@
 														aria-label={t('table.sortedByCurrency')}
 													>
 														<IconTriangleAlert
-															class="size-3.5 text-amber-600 dark:text-amber-400"
+															class="size-3.5 text-warn"
 															aria-hidden="true"
 														/>
 													</span>
@@ -1591,7 +1591,7 @@
 											{#if line.flagged}
 												{@const flagged = { n: fmtCount(line.flagged) }}
 												<span
-													class="rounded bg-amber-100 px-1.5 text-xs whitespace-nowrap text-amber-800 tabular-nums dark:bg-amber-950 dark:text-amber-300"
+													class="rounded bg-changed-tint px-1.5 text-xs whitespace-nowrap text-changed-ink tabular-nums"
 												>
 													{pivot === 'missing'
 														? t('table.groupMissing', flagged)
@@ -1768,7 +1768,7 @@
 				{#if wasIn(row, c)}
 					<!-- What the cell held before, struck through, ahead of what it holds now. -->
 					<span
-						class="au-was mr-1.5 text-muted line-through decoration-red-400/70"
+						class="au-was mr-1.5 text-muted line-through decoration-removed/70"
 						title={t('table.before')}
 					>
 						{wasText(row, c)}
@@ -1784,7 +1784,7 @@
 					</span>
 				{:else if v === undefined && pivot && isComparedColumn(c)}
 					<span
-						class="au-missing rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-800 dark:bg-amber-950 dark:text-amber-300"
+						class="au-missing rounded bg-changed-tint px-1.5 py-0.5 text-xs text-changed-ink"
 					>
 						{t('table.missingCell')}
 					</span>
@@ -1893,8 +1893,8 @@
 					<!-- How far a changed number moved: up green, down red. -->
 					<span
 						class="au-delta ml-1.5 text-xs tabular-nums {d.up
-							? 'text-emerald-700 dark:text-emerald-400'
-							: 'text-red-700 dark:text-red-400'}"
+							? 'text-added'
+							: 'text-removed'}"
 					>
 						{d.text}
 					</span>

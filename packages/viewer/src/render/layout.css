@@ -43,6 +43,56 @@
 	--color-accent-800: oklch(44.3% 0.11 240.79);
 	--color-accent-900: oklch(39.1% 0.09 240.876);
 	--color-accent-950: oklch(29.3% 0.066 243.157);
+
+	/* What a value means: good, bad, a warning, a note. Named for the meaning, not the hue, so a
+	   theme can recolour one (blue for good, for a reader who can't tell red from green). */
+	--color-good-50: oklch(97.9% 0.021 166.113);
+	--color-good-100: oklch(95% 0.052 163.051);
+	--color-good-200: oklch(90.5% 0.093 164.15);
+	--color-good-300: oklch(84.5% 0.143 164.978);
+	--color-good-400: oklch(76.5% 0.177 163.223);
+	--color-good-500: oklch(69.6% 0.17 162.48);
+	--color-good-600: oklch(59.6% 0.145 163.225);
+	--color-good-700: oklch(50.8% 0.118 165.612);
+	--color-good-800: oklch(43.2% 0.095 166.913);
+	--color-good-900: oklch(37.8% 0.077 168.94);
+	--color-good-950: oklch(26.2% 0.051 172.552);
+
+	--color-bad-50: oklch(97.1% 0.013 17.38);
+	--color-bad-100: oklch(93.6% 0.032 17.717);
+	--color-bad-200: oklch(88.5% 0.062 18.334);
+	--color-bad-300: oklch(80.8% 0.114 19.571);
+	--color-bad-400: oklch(70.4% 0.191 22.216);
+	--color-bad-500: oklch(63.7% 0.237 25.331);
+	--color-bad-600: oklch(57.7% 0.245 27.325);
+	--color-bad-700: oklch(50.5% 0.213 27.518);
+	--color-bad-800: oklch(44.4% 0.177 26.899);
+	--color-bad-900: oklch(39.6% 0.141 25.723);
+	--color-bad-950: oklch(25.8% 0.092 26.042);
+
+	--color-warn-50: oklch(98.7% 0.022 95.277);
+	--color-warn-100: oklch(96.2% 0.059 95.617);
+	--color-warn-200: oklch(92.4% 0.12 95.746);
+	--color-warn-300: oklch(87.9% 0.169 91.605);
+	--color-warn-400: oklch(82.8% 0.189 84.429);
+	--color-warn-500: oklch(76.9% 0.188 70.08);
+	--color-warn-600: oklch(66.6% 0.179 58.318);
+	--color-warn-700: oklch(55.5% 0.163 48.998);
+	--color-warn-800: oklch(47.3% 0.137 46.201);
+	--color-warn-900: oklch(41.4% 0.112 45.904);
+	--color-warn-950: oklch(27.9% 0.077 45.635);
+
+	--color-info-50: oklch(96.9% 0.016 293.756);
+	--color-info-100: oklch(94.3% 0.029 294.588);
+	--color-info-200: oklch(89.4% 0.057 293.283);
+	--color-info-300: oklch(81.1% 0.111 293.571);
+	--color-info-400: oklch(70.2% 0.183 293.541);
+	--color-info-500: oklch(60.6% 0.25 292.717);
+	--color-info-600: oklch(54.1% 0.281 293.009);
+	--color-info-700: oklch(49.1% 0.27 292.581);
+	--color-info-800: oklch(43.2% 0.232 292.759);
+	--color-info-900: oklch(38% 0.189 293.745);
+	--color-info-950: oklch(28.3% 0.141 291.089);
 }
 
 /* Only registers the names for utilities; the values are below, under :root and .au-root: a theme
@@ -64,6 +114,35 @@
 	--color-accent-solid: currentColor;
 	--color-accent-soft: currentColor;
 	--color-accent-line: currentColor;
+	--color-on-accent: currentColor;
+
+	--color-good: currentColor;
+	--color-good-tint: currentColor;
+	--color-good-ink: currentColor;
+	--color-bad: currentColor;
+	--color-bad-solid: currentColor;
+	--color-bad-soft: currentColor;
+	--color-bad-tint: currentColor;
+	--color-bad-ink: currentColor;
+	--color-bad-line: currentColor;
+	--color-warn: currentColor;
+	--color-warn-soft: currentColor;
+	--color-warn-tint: currentColor;
+	--color-warn-ink: currentColor;
+	--color-warn-line: currentColor;
+	--color-info: currentColor;
+	--color-info-tint: currentColor;
+	--color-info-ink: currentColor;
+	--color-changed: currentColor;
+	--color-changed-soft: currentColor;
+	--color-changed-tint: currentColor;
+	--color-changed-ink: currentColor;
+	--color-changed-line: currentColor;
+	--color-added: currentColor;
+	--color-removed: currentColor;
+	--color-syntax-string: currentColor;
+	--color-syntax-number: currentColor;
+	--color-syntax-boolean: currentColor;
 }
 
 @layer base {
@@ -93,6 +172,46 @@
 		/* Selected items. */
 		--color-accent-soft: var(--color-accent-50);
 		--color-accent-line: var(--color-accent-300);
+		/* Text and icons on --color-accent-solid. */
+		--color-on-accent: var(--color-white);
+
+		/* Each meaning in the same steps: the bare name for text and icons, -soft for a strip's
+		   background, -tint for a chip's or a badge's, -ink for text on either, -line for a border. */
+		/* A yes, a good chip, a check that passed. */
+		--color-good: var(--color-good-700);
+		--color-good-tint: var(--color-good-100);
+		--color-good-ink: var(--color-good-800);
+		/* Errors, values that break the schema, a bad chip. */
+		--color-bad: var(--color-bad-700);
+		/* The invalid value's flag. */
+		--color-bad-solid: var(--color-bad-600);
+		--color-bad-soft: var(--color-bad-50);
+		--color-bad-tint: var(--color-bad-100);
+		--color-bad-ink: var(--color-bad-800);
+		--color-bad-line: var(--color-bad-300);
+		/* Warnings: a total over mixed units, a chart that can't answer. */
+		--color-warn: var(--color-warn-700);
+		--color-warn-soft: var(--color-warn-50);
+		--color-warn-tint: var(--color-warn-100);
+		--color-warn-ink: var(--color-warn-900);
+		--color-warn-line: var(--color-warn-300);
+		/* What the app worked out rather than read: a calculated column, JSON inside a string. */
+		--color-info: var(--color-info-600);
+		--color-info-tint: var(--color-info-100);
+		--color-info-ink: var(--color-info-800);
+		/* Where compared files differ; the bare name marks the row and washes the cell. */
+		--color-changed: var(--color-warn-400);
+		--color-changed-soft: var(--color-warn-50);
+		--color-changed-tint: var(--color-warn-100);
+		--color-changed-ink: var(--color-warn-900);
+		--color-changed-line: var(--color-warn-300);
+		/* A number that went up or down since the version compared with, a value struck out. */
+		--color-added: var(--color-good-700);
+		--color-removed: var(--color-bad-700);
+		/* The outline's values by type. */
+		--color-syntax-string: var(--color-good-700);
+		--color-syntax-number: var(--color-warn-700);
+		--color-syntax-boolean: var(--color-info-700);
 	}
 	:root[data-theme='dark'],
 	:root[data-theme='dark'] .au-root {
@@ -111,6 +230,35 @@
 		--color-accent-solid: var(--color-accent-500);
 		--color-accent-soft: var(--color-accent-950);
 		--color-accent-line: var(--color-accent-800);
+		--color-on-accent: var(--color-neutral-950);
+
+		--color-good: var(--color-good-400);
+		--color-good-tint: var(--color-good-950);
+		--color-good-ink: var(--color-good-300);
+		--color-bad: var(--color-bad-400);
+		--color-bad-solid: var(--color-bad-400);
+		--color-bad-soft: var(--color-bad-950);
+		--color-bad-tint: var(--color-bad-950);
+		--color-bad-ink: var(--color-bad-300);
+		--color-bad-line: var(--color-bad-800);
+		--color-warn: var(--color-warn-400);
+		--color-warn-soft: var(--color-warn-950);
+		--color-warn-tint: var(--color-warn-950);
+		--color-warn-ink: var(--color-warn-300);
+		--color-warn-line: var(--color-warn-800);
+		--color-info: var(--color-info-400);
+		--color-info-tint: var(--color-info-950);
+		--color-info-ink: var(--color-info-300);
+		--color-changed: var(--color-warn-400);
+		--color-changed-soft: var(--color-warn-950);
+		--color-changed-tint: var(--color-warn-950);
+		--color-changed-ink: var(--color-warn-300);
+		--color-changed-line: var(--color-warn-800);
+		--color-added: var(--color-good-400);
+		--color-removed: var(--color-bad-400);
+		--color-syntax-string: var(--color-good-400);
+		--color-syntax-number: var(--color-warn-300);
+		--color-syntax-boolean: var(--color-info-300);
 	}
 }
 

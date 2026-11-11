@@ -75,16 +75,14 @@
 				{#if t.delta}
 					<span
 						class="au-delta text-xs font-normal {t.delta.up
-							? 'text-emerald-700 dark:text-emerald-400'
-							: 'text-red-700 dark:text-red-400'}"
+							? 'text-added'
+							: 'text-removed'}"
 					>
 						{t.delta.text}
 					</span>
 				{/if}
 				{#if t.mixed}
-					<span
-						class="text-[10px] font-normal text-amber-600 dark:text-amber-400"
-					>
+					<span class="text-[10px] font-normal text-warn">
 						{tr('table.mixedTotal')}
 					</span>
 				{/if}

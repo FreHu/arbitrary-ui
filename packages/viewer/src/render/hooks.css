@@ -206,19 +206,19 @@
 		@apply relative inline-flex align-[-0.15em] text-muted;
 	}
 	.au-bool-yes {
-		@apply text-emerald-700 dark:text-emerald-400;
+		@apply text-good;
 	}
 	.au-chip {
 		@apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset;
 	}
 	.au-chip-good {
-		@apply bg-emerald-100 text-emerald-800 ring-emerald-600/20 dark:bg-emerald-950 dark:text-emerald-300;
+		@apply bg-good-tint text-good-ink ring-good-600/20;
 	}
 	.au-chip-bad {
-		@apply bg-red-100 text-red-800 ring-red-600/20 dark:bg-red-950 dark:text-red-300;
+		@apply bg-bad-tint text-bad-ink ring-bad-600/20;
 	}
 	.au-chip-warn {
-		@apply bg-amber-100 text-amber-900 ring-amber-600/25 dark:bg-amber-950 dark:text-amber-300;
+		@apply bg-warn-tint text-warn-ink ring-warn-600/25;
 	}
 	.au-chip-neutral {
 		@apply bg-tint text-ink-soft ring-neutral-500/20;
@@ -296,11 +296,11 @@
 	vertical-align: -0.12em;
 	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 8v4M12 16h.01'/%3E%3C/svg%3E")
 		center / contain no-repeat;
-	@apply bg-red-600 dark:bg-red-400;
+	@apply bg-bad-solid;
 }
 /* An object whose fields break the schema, or leave required ones out: its title in red too. */
 .au-section-title.au-invalid {
-	@apply text-red-700 dark:text-red-400;
+	@apply text-bad;
 }
 /* After the title, not before its chevron. */
 .au-section-title.au-invalid::before {
@@ -310,7 +310,7 @@
 /* Pivot differences: an accent on the row's key cell, a wash on the cells that disagree.
    A missing translation needs no wash: its badge already marks the cell. */
 .au-differs > td:first-child {
-	box-shadow: inset 3px 0 0 var(--color-amber-400);
+	box-shadow: inset 3px 0 0 var(--color-changed);
 }
 /* Washes are images, not colours, so a pinned cell's solid colour stays under them. A
    colour scale is the bottom image (--scale-bg); a row's wash stacks on top of it. */
@@ -329,7 +329,7 @@
 		var(--scale-bg, linear-gradient(transparent, transparent));
 }
 .au-diff {
-	--wash: color-mix(in oklab, var(--color-amber-400) 14%, transparent);
+	--wash: color-mix(in oklab, var(--color-changed) 14%, transparent);
 }
 
 /* The cell under the pointer, a shade deeper than its row: one more image on top, so a
@@ -370,10 +370,7 @@
 .au-bracket {
 	font-family: var(--font-mono);
 	font-size: 0.85em;
-	color: var(--color-neutral-400);
-}
-[data-theme='dark'] .au-bracket {
-	color: var(--color-neutral-600);
+	color: var(--color-faint);
 }
 .au-expand:hover .au-bracket,
 .au-expand[aria-expanded='true'] .au-bracket {
@@ -386,9 +383,9 @@
 }
 
 .au-table-box {
-	--edge-bg: var(--color-neutral-50);
+	--edge-bg: var(--color-subtle);
 	--edge-line: var(--color-neutral-200);
-	--body-bg: var(--color-neutral-50);
+	--body-bg: var(--color-canvas);
 	/* Positioned, so it clips what's absolutely positioned inside it too: hidden screen-reader
 	   text in a far-right column otherwise stretched the whole page sideways. */
 	position: relative;
@@ -419,9 +416,7 @@
 	max-height: calc(100vh - 5rem);
 }
 [data-theme='dark'] .au-table-box {
-	--edge-bg: var(--color-neutral-900);
 	--edge-line: var(--color-neutral-800);
-	--body-bg: var(--color-neutral-950);
 }
 /* A table that is a section's whole content takes its full width: the section's card, or its
    guide line further down, frames it, so it has no frame of its own and reaches past the inset

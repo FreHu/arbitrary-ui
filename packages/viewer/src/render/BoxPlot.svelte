@@ -94,7 +94,7 @@
 				></span>
 				{#each s.outliers.filter((o) => o >= lo && o <= hi) as o, k (k)}
 					<span
-						class="absolute top-1/2 size-1.5 -translate-1/2 rounded-full border border-neutral-500 dark:border-neutral-400"
+						class="absolute top-1/2 size-1.5 -translate-1/2 rounded-full border border-muted"
 						style:left="{at(o)}%"
 					></span>
 				{/each}

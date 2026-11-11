@@ -176,12 +176,8 @@
 
 <style>
 	.heat {
-		--heat-text: #71717a;
-		--heat-cursor: #18181b;
-	}
-	:global([data-theme='dark']) .heat {
-		--heat-text: #a1a1aa;
-		--heat-cursor: #fafafa;
+		--heat-text: var(--color-muted);
+		--heat-cursor: var(--color-ink);
 	}
 	.tick {
 		fill: var(--heat-text);

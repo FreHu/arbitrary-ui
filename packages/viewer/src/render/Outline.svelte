@@ -552,11 +552,10 @@
 	/** Each kind of value in its own colour, so text, numbers and the rest tell apart at a glance. */
 	function leafClass(v: unknown) {
 		if (typeof v === 'string' || v instanceof Date)
-			return 'au-outline-string text-emerald-700 dark:text-emerald-400';
+			return 'au-outline-string text-syntax-string';
 		if (typeof v === 'number' || typeof v === 'bigint')
-			return 'au-outline-number text-amber-700 dark:text-amber-300';
-		if (typeof v === 'boolean')
-			return 'au-outline-boolean text-violet-700 dark:text-violet-300';
+			return 'au-outline-number text-syntax-number';
+		if (typeof v === 'boolean') return 'au-outline-boolean text-syntax-boolean';
 		if (isBranch(v)) return 'au-outline-empty text-ink-soft';
 		return 'au-outline-null text-ink-soft italic';
 	}

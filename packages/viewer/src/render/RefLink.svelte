@@ -60,7 +60,7 @@
 		<span
 			class="rounded px-1.5 text-xs {target.external
 				? 'bg-tint text-muted'
-				: 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300'}"
+				: 'bg-bad-tint text-bad-ink'}"
 		>
 			{target.external ? t('value.refExternal') : t('value.refNotFound')}
 		</span>

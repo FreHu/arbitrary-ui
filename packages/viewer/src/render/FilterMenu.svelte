@@ -241,7 +241,7 @@
 		</label>
 		<div class="border-t border-line-faint pt-2">
 			{#if unique.values === 0}
-				<p class="text-xs text-emerald-700 dark:text-emerald-400">
+				<p class="text-xs text-good">
 					{t('filter.allUnique', {
 						count: unique.distinct,
 						n: count(unique.distinct)

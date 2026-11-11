@@ -7,12 +7,15 @@
  * that shows more than the preview (the web app's header, sidebar and editor) takes them too:
  *   --color-neutral-50 … --color-neutral-950   the neutral scale: surfaces, borders, text
  *   --color-accent-50 … --color-accent-950     the accent: links, selection, active controls
+ *   --color-good-*, -bad-*, -warn-*, -info-*   what a value means: good, bad, a warning, a note
  *   --cat-1 … --cat-8, --cat-other             chart colours
  *   --scale-pos, --scale-neg                   colour scales
  * Dark mode reads further down the same scales, so a scale set once serves both. Roles pick a
  * step of a scale and can be set on their own: --color-canvas, -surface (tables and cards),
  * -subtle, -tint, -line-faint, -line, -line-strong, -ink, -ink-soft, -muted, -faint, -accent,
- * -accent-solid, -accent-soft, -accent-line (layout.css has their defaults). A role set in `&`
+ * -accent-solid, -accent-soft, -accent-line, -on-accent, and for each meaning -good, -good-tint,
+ * -bad-soft, -warn-ink, -changed, -added, -removed and the rest (layout.css has them all, with
+ * their defaults). A role set in `&`
  * applies to dark mode too; the dark version goes in `:root[data-theme='dark'] & { … }`.
  */
 

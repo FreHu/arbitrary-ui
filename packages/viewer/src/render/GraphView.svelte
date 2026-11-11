@@ -309,13 +309,8 @@
 
 <style>
 	.graph {
-		--graph-edge: #71717a;
-		--graph-ring: #fafafa;
-		--graph-text: #3f3f46;
-	}
-	:global([data-theme='dark']) .graph {
-		--graph-edge: #a1a1aa;
-		--graph-ring: #09090b;
-		--graph-text: #d4d4d8;
+		--graph-edge: var(--color-muted);
+		--graph-ring: var(--cat-surface);
+		--graph-text: var(--color-ink-soft);
 	}
 </style>

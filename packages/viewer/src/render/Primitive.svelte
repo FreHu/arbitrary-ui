@@ -238,7 +238,7 @@
 				referrerpolicy={webImage ? 'no-referrer' : undefined}
 				loading={webImage ? 'lazy' : undefined}
 				onerror={webImage ? () => (webFailed = true) : undefined}
-				class="rounded border border-line bg-[repeating-conic-gradient(var(--color-neutral-200)_0_25%,transparent_0_50%)] bg-size-[12px_12px] object-contain dark:bg-[repeating-conic-gradient(var(--color-neutral-700)_0_25%,transparent_0_50%)] {showFull
+				class="rounded border border-line bg-[repeating-conic-gradient(var(--color-line)_0_25%,transparent_0_50%)] bg-size-[12px_12px] object-contain {showFull
 					? 'max-h-96 max-w-full'
 					: 'h-10 max-w-40'}"
 			/>
@@ -297,7 +297,7 @@
 	{:else if f.kind === 'json'}
 		<div class="au-json-string mt-1">
 			<span
-				class="mb-1 inline-block rounded bg-violet-100 px-1.5 text-[10px] font-semibold tracking-wide text-violet-800 uppercase dark:bg-violet-950 dark:text-violet-300"
+				class="mb-1 inline-block rounded bg-info-tint px-1.5 text-[10px] font-semibold tracking-wide text-info-ink uppercase"
 				title={badge.title}
 			>
 				{badge.text}
@@ -452,7 +452,7 @@
 				f.kind === 'plain'
 					&& f.text.length > 32
 					&& 'wrap-anywhere whitespace-normal',
-				f.tone === 'bad' && 'text-red-700 dark:text-red-400',
+				f.tone === 'bad' && 'text-bad',
 				// Code the hints asked for, in no language it knows: as written, in the code font.
 				f.kind === 'code' && 'font-mono text-[0.9em]'
 			]}

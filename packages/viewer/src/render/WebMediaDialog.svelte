@@ -47,7 +47,7 @@
 	<p class="mb-4 text-ink-soft">{t('webMedia.body', { host, kind })}</p>
 	<div class="flex flex-col gap-2">
 		<button
-			class="rounded-md bg-accent-solid px-3 py-1.5 font-medium text-white hover:opacity-90 dark:text-neutral-950"
+			class="rounded-md bg-accent-solid px-3 py-1.5 font-medium text-on-accent hover:opacity-90"
 			onclick={() => answer('once')}
 		>
 			{t('webMedia.once', { kind })}
