@@ -16,7 +16,7 @@
 </script>
 
 <button
-	class="grid size-7 shrink-0 place-items-center rounded-full bg-accent-solid text-white hover:brightness-110 dark:text-neutral-950"
+	class="grid size-7 shrink-0 place-items-center rounded-full bg-accent-solid text-on-accent hover:brightness-110"
 	aria-label={label}
 	{title}
 	{onclick}

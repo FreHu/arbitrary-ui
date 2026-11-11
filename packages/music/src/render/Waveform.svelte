@@ -44,7 +44,7 @@
 {#snippet surface()}
 	<canvas
 		bind:this={canvas}
-		class="absolute inset-0 size-full text-accent [--rest:var(--color-neutral-300)] dark:[--rest:var(--color-neutral-600)]"
+		class="absolute inset-0 size-full text-accent [--rest:var(--color-line-strong)]"
 		aria-hidden="true"
 	></canvas>
 {/snippet}
