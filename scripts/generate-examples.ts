@@ -1389,6 +1389,34 @@ function contacts() {
 	});
 }
 
+/**
+ * Customers from a CRM's API whose phone is empty three ways: never asked (no field), cleared
+ * by support (`null`), left blank on a form (`""`).
+ */
+function customersWithPhones() {
+	const r = random(63);
+	const start = Date.UTC(2025, 0, 1);
+	return Array.from({ length: 80 }, (_, i) => {
+		const p = r.person();
+		const phone = r.weighted<string | null | undefined>([
+			[`+420 ${r.int(600, 799)} ${r.int(100, 999)} ${r.int(100, 999)}`, 14],
+			[undefined, 2],
+			[null, 3],
+			['', 2]
+		]);
+		return {
+			id: `C-${1000 + i}`,
+			name: p.name,
+			email: p.email,
+			...(phone !== undefined && { phone }),
+			city: r.pick(CITIES),
+			signedUp: new Date(r.time(start, 600 * DAY, DAY))
+				.toISOString()
+				.slice(0, 10)
+		};
+	});
+}
+
 const LOG_LEVEL = { dev: 'debug', staging: 'info', prod: 'warn' };
 
 /**
@@ -2808,6 +2836,11 @@ const examples: Example[] = [
 	},
 	// A field few rows have starts hidden; the columns button's tooltip names it.
 	{ file: '01-tables/62-contacts-with-rare-fax', data: contacts() },
+	// Empty three ways: the phone filter's "Empty only" tells no field, null and "" apart.
+	{
+		file: '01-tables/63-customers-with-empty-phones',
+		data: customersWithPhones()
+	},
 	// A spreadsheet export read natively: types per column, packed tags as chips, JSON cells opened.
 	{
 		file: '01-tables/42-csv-export',

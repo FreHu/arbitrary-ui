@@ -582,6 +582,13 @@ filter:
   duplicates: 'дублікати'
   # Checkbox in the filter popup: keep only rows whose value appears more than once in the column.
   duplicatesOnly: 'Лише дублікати'
+  # Filter chip text: only empty cells are kept (no such field, null or "").
+  empty: 'порожні'
+  # Checkbox in the filter popup: keep only rows whose cell in this column is empty (no such field,
+  # null or "").
+  emptyOnly: 'Лише порожні'
+  # Tooltip of the "" entry under "Empty only": cells whose field holds a text with nothing in it.
+  emptyStringTitle: 'Поле містить текст, у якому нічого немає'
   # Checkbox in the filter popup: the typed text must equal the whole cell, not just be part of it.
   exactMatch: 'Точний збіг'
   # Filter chip text: all values are kept except the named ones. {names} is a list, e.g. except Jan
@@ -600,6 +607,11 @@ filter:
   maxPlaceholder: 'макс.'
   # Placeholder of the lower-bound number field of a range filter.
   minPlaceholder: 'мін.'
+  # Under "Empty only", and in filter chips: cells of rows that have no such field at all (shown as
+  # — in the table).
+  missing: 'бракує'
+  # Tooltip of the "missing" entry under "Empty only".
+  missingTitle: 'Рядок не має такого поля; таблиця показує —'
   # Note under the value list: {n} further values are not listed; the user must search to reach
   # them, e.g. 250 more.
   moreValues: |-
@@ -610,6 +622,12 @@ filter:
       other {Ще {n} значення; знайдіть їх пошуком.}}
   # Message in the filter popup's value list when the search matches no value.
   noMatches: 'Немає відповідних значень'
+  # Filter chip text: only cells that hold something are kept.
+  notEmpty: 'непорожні'
+  # Checkbox in the filter popup: keep only rows whose cell in this column holds something.
+  notEmptyOnly: 'Лише непорожні'
+  # Tooltip of the null entry under "Empty only". null stays as written: the table shows it so.
+  nullTitle: 'Поле є, зі значенням null'
   # Placeholder of the search field above the value list in the filter popup. {n} is the number of
   # values, e.g. Search 120 values…
   searchValues: 'Шукати серед {count, plural, one {{n} значення} few {{n} значень} many {{n} значень} other {{n} значення}}…'

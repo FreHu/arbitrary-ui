@@ -48,6 +48,7 @@ Structures get a layout that fits them:
 - **Lists of objects** as tables:
   - sort (timestamps by when they happen, whatever their offset; amounts in several currencies by currency, then by amount, with a warning on the heading), filter (right-click a value for only it or every row but it) and search; search ignores case and accents ("zofie" finds "Žofie", "strasse" "Straße"), as Unicode's default sort order compares letters. On a big table the first search builds its index a slice at a time: matches arrive as it goes, and the page doesn't freeze
   - a path or an ID (a GUID, a token) too wide for its column loses its middle, not its end: `3f2a8c4e-…41ab07`, `/srv/exp…/orders-november.csv`; copying it still gets all of it. The `ellipsis` hint puts the "…" in the middle or at the end of any column, or wraps it whole
+  - **Empty only** and **Not empty only** in every column's filter; empty only tells a missing field, `null` and `""` apart when a column has more than one of them
   - group and total, pin columns to either edge, drag their edges to resize them
   - pull nested fields up as columns
   - a column fewer than 1 in 20 rows fill (an old `fax`) starts hidden, so the rest fit; the columns button's tooltip names every hidden column

@@ -568,6 +568,13 @@ filter:
   duplicates: 'duplicates'
   # Checkbox in the filter popup: keep only rows whose value appears more than once in the column.
   duplicatesOnly: 'Duplicates only'
+  # Filter chip text: only empty cells are kept (no such field, null or "").
+  empty: 'empty'
+  # Checkbox in the filter popup: keep only rows whose cell in this column is empty (no such field,
+  # null or "").
+  emptyOnly: 'Empty only'
+  # Tooltip of the "" entry under "Empty only": cells whose field holds a text with nothing in it.
+  emptyStringTitle: 'The field holds a text with nothing in it'
   # Checkbox in the filter popup: the typed text must equal the whole cell, not just be part of it.
   exactMatch: 'Exact match'
   # Filter chip text: all values are kept except the named ones. {names} is a list, e.g. except Jan
@@ -587,11 +594,22 @@ filter:
   maxPlaceholder: 'max'
   # Placeholder of the lower-bound number field of a range filter.
   minPlaceholder: 'min'
+  # Under "Empty only", and in filter chips: cells of rows that have no such field at all (shown as
+  # — in the table).
+  missing: 'missing'
+  # Tooltip of the "missing" entry under "Empty only".
+  missingTitle: 'The row has no such field; the table shows —'
   # Note under the value list: {n} further values are not listed; the user must search to reach
   # them, e.g. 250 more.
   moreValues: '{count, plural, other {{n} more; search to find them.}}'
   # Message in the filter popup's value list when the search matches no value.
   noMatches: 'No matching values'
+  # Filter chip text: only cells that hold something are kept.
+  notEmpty: 'not empty'
+  # Checkbox in the filter popup: keep only rows whose cell in this column holds something.
+  notEmptyOnly: 'Not empty only'
+  # Tooltip of the null entry under "Empty only". null stays as written: the table shows it so.
+  nullTitle: 'The field is there, set to null'
   # Placeholder of the search field above the value list in the filter popup. {n} is the number of
   # values, e.g. Search 120 values…
   searchValues: 'Search {count, plural, one {{n} value} other {{n} values}}…'

@@ -4,6 +4,7 @@ import {
 	applyFilters,
 	columnValueKeys,
 	describeFilter,
+	emptyCounts,
 	filtersNothing,
 	isMostlyUnique,
 	leaveOut,
@@ -13,7 +14,11 @@ import {
 	type ColumnFilter
 } from '@arbitrary-ui/core/infer/filters';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import { finiteNumber, type Extent } from '@arbitrary-ui/core/infer/guards';
+import {
+	finiteNumber,
+	isEmpty,
+	type Extent
+} from '@arbitrary-ui/core/infer/guards';
 import {
 	isPrimitive,
 	type ColumnKey,
@@ -108,7 +113,7 @@ export class ColumnFilters {
 				distinct: values.length
 			};
 		}
-		return { kind, values, range, days, unique };
+		return { kind, values, range, days, unique, empties: emptyCounts(pool, c) };
 	});
 
 	constructor(host: FiltersHost) {
@@ -151,6 +156,16 @@ export class ColumnFilters {
 		};
 		if (!cells) return line;
 		const kind = this.#host.kindOf(column);
+		// A number or date column has no checklist to hold its empty cells: the presets do.
+		if ((kind === 'measure' || kind === 'date') && isEmpty(cell))
+			return {
+				...line,
+				cell: {
+					value: t('common.empty'),
+					only: () => this.set(column, { kind: 'empty' }),
+					without: () => this.set(column, { kind: 'notEmpty' })
+				}
+			};
 		if (kind === 'measure') {
 			const n = finiteNumber(cell);
 			if (n === undefined) return line;

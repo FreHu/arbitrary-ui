@@ -578,6 +578,13 @@ filter:
   duplicates: 'duplicity'
   # Checkbox in the filter popup: keep only rows whose value appears more than once in the column.
   duplicatesOnly: 'Jen duplicity'
+  # Filter chip text: only empty cells are kept (no such field, null or "").
+  empty: 'prázdné'
+  # Checkbox in the filter popup: keep only rows whose cell in this column is empty (no such field,
+  # null or "").
+  emptyOnly: 'Jen prázdné'
+  # Tooltip of the "" entry under "Empty only": cells whose field holds a text with nothing in it.
+  emptyStringTitle: 'Pole obsahuje text, ve kterém nic není'
   # Checkbox in the filter popup: the typed text must equal the whole cell, not just be part of it.
   exactMatch: 'Přesná shoda'
   # Filter chip text: all values are kept except the named ones. {names} is a list, e.g. except Jan
@@ -596,6 +603,11 @@ filter:
   maxPlaceholder: 'max'
   # Placeholder of the lower-bound number field of a range filter.
   minPlaceholder: 'min'
+  # Under "Empty only", and in filter chips: cells of rows that have no such field at all (shown as
+  # — in the table).
+  missing: 'chybí'
+  # Tooltip of the "missing" entry under "Empty only".
+  missingTitle: 'Řádek takové pole nemá; tabulka ukazuje —'
   # Note under the value list: {n} further values are not listed; the user must search to reach
   # them, e.g. 250 more.
   moreValues: |-
@@ -605,6 +617,12 @@ filter:
       other {Ještě {n} dalších; najdete je hledáním.}}
   # Message in the filter popup's value list when the search matches no value.
   noMatches: 'Žádné odpovídající hodnoty'
+  # Filter chip text: only cells that hold something are kept.
+  notEmpty: 'neprázdné'
+  # Checkbox in the filter popup: keep only rows whose cell in this column holds something.
+  notEmptyOnly: 'Jen neprázdné'
+  # Tooltip of the null entry under "Empty only". null stays as written: the table shows it so.
+  nullTitle: 'Pole tu je, s hodnotou null'
   # Placeholder of the search field above the value list in the filter popup. {n} is the number of
   # values, e.g. Search 120 values…
   searchValues: 'Hledat v {count, plural, one {{n} hodnotě} other {{n} hodnotách}}…'

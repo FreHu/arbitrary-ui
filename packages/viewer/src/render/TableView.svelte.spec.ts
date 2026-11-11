@@ -16,6 +16,7 @@ import environments from '@arbitrary-ui/examples/04-comparisons/15-environment-c
 import rated from '@arbitrary-ui/examples/01-tables/03-orders-with-exchange-rates.json';
 import ratedHints from '@arbitrary-ui/examples/01-tables/03-orders-with-exchange-rates.hints.json?raw';
 import large from '@arbitrary-ui/examples/01-tables/06-large-table.json';
+import customers from '@arbitrary-ui/examples/01-tables/63-customers-with-empty-phones.json';
 import pinnedUnits from '@arbitrary-ui/examples/01-tables/33-pinned-columns.json';
 import pinnedHints from '@arbitrary-ui/examples/01-tables/33-pinned-columns.hints.json?raw';
 import {
@@ -328,6 +329,49 @@ describe('filters', () => {
 			.click();
 		expect(bodyRows()).toHaveLength(before);
 		await expect.element(chip).not.toBeInTheDocument();
+	});
+
+	it('empty only tells no field, null and "" apart; not empty keeps the rest', async () => {
+		// 80 customers: 9 without a phone field, 9 with null, 8 with "".
+		await show(customers);
+		await page.getByRole('button', { name: 'Filter Phone' }).click();
+		const dialog = page.getByRole('dialog');
+		await dialog.getByRole('checkbox', { name: /^Empty only/ }).click();
+		await expect.poll(range).toBe('1–25 of 26');
+		// The kinds show once the filter is on, each with its count.
+		await dialog.getByRole('checkbox', { name: /^missing/ }).click();
+		await dialog
+			.getByTitle('The field holds a text with nothing in it')
+			.getByRole('checkbox')
+			.click();
+		await expect.poll(() => bodyRows().length).toBe(9);
+		// The last kind left can't be unticked: that would keep nothing.
+		await expect
+			.element(dialog.getByRole('checkbox', { name: /^null/ }))
+			.toBeDisabled();
+		await dialog.getByRole('checkbox', { name: /^Not empty only/ }).click();
+		await expect.poll(range).toBe('1–25 of 54');
+		await userEvent.keyboard('{Escape}');
+		await expect
+			.element(page.getByRole('button', { name: 'Phone: not empty' }))
+			.toBeVisible();
+	});
+
+	it('a number column offers empty only, and a hint opens the table with it', async () => {
+		const rows = Array.from({ length: 30 }, (_, i) => ({
+			id: i,
+			amount: i % 3 ? i * 10 : null
+		}));
+		await show(rows);
+		await page.getByRole('button', { name: 'Filter Amount' }).click();
+		await page
+			.getByRole('dialog')
+			.getByRole('checkbox', { name: /^Empty only/ })
+			.click();
+		await expect.poll(() => bodyRows().length).toBe(10);
+		document.body.replaceChildren();
+		await show(rows, hintsOf('{ "amount": { "filter": "notEmpty" } }'));
+		await expect.poll(() => bodyRows().length).toBe(20);
 	});
 });
 

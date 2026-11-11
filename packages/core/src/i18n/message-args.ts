@@ -207,6 +207,9 @@ export interface MessageArgs {
 	'filter.duplicateCounts': { count: number; n: string | number; rowCount: number; rows: string | number };
 	'filter.duplicates': never;
 	'filter.duplicatesOnly': never;
+	'filter.empty': never;
+	'filter.emptyOnly': never;
+	'filter.emptyStringTitle': never;
 	'filter.exactMatch': never;
 	'filter.except': { names: string | number };
 	'filter.exceptCount': { count: number };
@@ -216,8 +219,13 @@ export interface MessageArgs {
 	'filter.fromDay': { day: string | number };
 	'filter.maxPlaceholder': never;
 	'filter.minPlaceholder': never;
+	'filter.missing': never;
+	'filter.missingTitle': never;
 	'filter.moreValues': { count: number; n: string | number };
 	'filter.noMatches': never;
+	'filter.notEmpty': never;
+	'filter.notEmptyOnly': never;
+	'filter.nullTitle': never;
 	'filter.searchValues': { count: number; n: string | number };
 	'filter.selectAll': never;
 	'filter.selectShown': never;

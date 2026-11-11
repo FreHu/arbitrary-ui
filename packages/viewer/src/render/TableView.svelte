@@ -1671,6 +1671,7 @@
 			range={filters.choices.range}
 			days={filters.choices.days}
 			unique={filters.choices.unique}
+			empties={filters.choices.empties}
 			format={(v) =>
 				isPrimitive(v.sample)
 					? formatValue(c, v.sample, undefined, s.format, cm.columnHints.get(c))

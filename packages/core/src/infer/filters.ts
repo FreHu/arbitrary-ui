@@ -3,7 +3,12 @@ import { bucketKey } from './buckets';
 import { fold } from './fold';
 import { finiteNumber, isEmpty } from './guards';
 import { isPrimitive, summarize, type Row } from './shape';
-import type { FilterHint, FilterValue } from './hints';
+import {
+	EMPTY_KINDS,
+	type EmptyKind,
+	type FilterHint,
+	type FilterValue
+} from './hints';
 import { compareText, rawText, type ColumnKind, type RawText } from './table';
 import { toDate } from './values';
 
@@ -24,7 +29,44 @@ export type ColumnFilter =
 	/** Any of these terms, in the value (or equal to it, `exact`), ignoring case. */
 	| { kind: 'match'; terms: string[]; exact: boolean }
 	/** Rows whose value appears more than once in the column: the find in an ID column. */
-	| { kind: 'duplicates' };
+	| { kind: 'duplicates' }
+	/** Empty cells, of these kinds only when `of` is set (see emptyKind). */
+	| { kind: 'empty'; of?: EmptyKind[] }
+	/** Cells that hold something: none of the empty kinds. */
+	| { kind: 'notEmpty' };
+
+export { EMPTY_KINDS, type EmptyKind };
+
+export function emptyKind(v: unknown): EmptyKind | undefined {
+	if (v === undefined) return 'missing';
+	if (v === null) return 'null';
+	if (v === '') return 'emptyString';
+	return undefined;
+}
+
+/** How many cells of a column are empty, by kind, and how many hold something. */
+export type EmptyCounts = Record<EmptyKind | 'filled', number>;
+
+export function emptyCounts(rows: Row[], column: string): EmptyCounts {
+	const out: EmptyCounts = { missing: 0, null: 0, emptyString: 0, filled: 0 };
+	for (const r of rows) out[emptyKind(r.cells[column]) ?? 'filled']++;
+	return out;
+}
+
+/**
+ * An empty or not-empty filter as the checklist it amounts to, so ticking a value in the list
+ * starts from what the filter keeps; any other filter as it is.
+ */
+export function asChecklist(
+	f: ColumnFilter | undefined,
+	all: readonly RawText[]
+): ColumnFilter | undefined {
+	if (f?.kind === 'empty')
+		return { kind: 'values', keep: new Set(['' as RawText]) };
+	if (f?.kind === 'notEmpty')
+		return { kind: 'values', keep: new Set(all.filter((k) => k !== '')) };
+	return f;
+}
 
 /** A hinted value as the filter keys it: its raw text, `''` for an empty cell. */
 const keyOf = (v: FilterValue) => (v === null ? '' : rawText(v)) as RawText;
@@ -40,7 +82,10 @@ export function filterFromHint(
 	all: () => readonly RawText[]
 ): ColumnFilter | undefined {
 	if (h === 'duplicates') return { kind: 'duplicates' };
+	if (h === 'empty') return { kind: 'empty' };
+	if (h === 'notEmpty') return { kind: 'notEmpty' };
 	if (Array.isArray(h)) return { kind: 'values', keep: new Set(h.map(keyOf)) };
+	if (h.empty) return { kind: 'empty', of: h.empty };
 	if (h.contains) return { kind: 'match', terms: h.contains, exact: false };
 	if (h.equals) return { kind: 'match', terms: h.equals, exact: true };
 	const numbers = h.except?.filter((x): x is number => typeof x === 'number');
@@ -87,6 +132,10 @@ export function hintFromFilter(
 			return f.exact ? { equals: f.terms } : { contains: f.terms };
 		case 'duplicates':
 			return 'duplicates';
+		case 'empty':
+			return f.of ? { empty: f.of } : 'empty';
+		case 'notEmpty':
+			return 'notEmpty';
 	}
 }
 
@@ -148,6 +197,12 @@ export function matchesFilter(
 		case 'duplicates':
 			// Needs the whole column; applyFilters answers it.
 			return true;
+		case 'empty': {
+			const k = emptyKind(v);
+			return !!k && (!f.of || f.of.includes(k));
+		}
+		case 'notEmpty':
+			return !isEmpty(v);
 	}
 }
 
@@ -359,5 +414,17 @@ export function describeFilter(
 			return t('filter.contains', { term: listOf(f.terms, 'disjunction') });
 		case 'duplicates':
 			return t('filter.duplicates');
+		case 'empty':
+			return f.of
+				? listOf(f.of.map(emptyKindName), 'disjunction')
+				: t('filter.empty');
+		case 'notEmpty':
+			return t('filter.notEmpty');
 	}
+}
+
+/** An empty kind as the filter names it: "missing", "null", `""`. */
+export function emptyKindName(k: EmptyKind): string {
+	if (k === 'missing') return t('filter.missing');
+	return k === 'null' ? 'null' : '""';
 }

@@ -370,7 +370,10 @@ describe('sort and filter hints', () => {
 			{ from: '2026-03-01', to: '2026-03-31', except: ['2026-03-15'] },
 			{ except: ['Vienna', null] },
 			{ contains: ['X-'] },
-			{ equals: ['ORD-1'] }
+			{ equals: ['ORD-1'] },
+			'empty',
+			'notEmpty',
+			{ empty: ['null', 'emptyString'] }
 		])
 			expect(one('filter', good), JSON.stringify(good)).toEqual({
 				hints: { x: { filter: good } },
@@ -387,7 +390,11 @@ describe('sort and filter hints', () => {
 			{ contains: ['a'], min: 1 },
 			{ contains: [] },
 			[{ nested: 1 }],
-			{ between: [1, 2] }
+			{ between: [1, 2] },
+			{ empty: [] },
+			{ empty: ['blank'] },
+			{ empty: true },
+			{ empty: ['null'], min: 1 }
 		])
 			expect(one('filter', bad).errors, JSON.stringify(bad)).toHaveLength(1);
 	});

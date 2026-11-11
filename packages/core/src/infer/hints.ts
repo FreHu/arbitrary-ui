@@ -198,6 +198,17 @@ export interface SortHint {
 	dir: SortDir;
 }
 
+/**
+ * How a cell is empty, as the table shows it: no such field (—), `null`, or `""`. An API may
+ * mean different things by them (not sent, cleared, typed blank); a CSV can only have `""`.
+ */
+export type EmptyKind = 'missing' | 'null' | 'emptyString';
+export const EMPTY_KINDS: readonly EmptyKind[] = [
+	'missing',
+	'null',
+	'emptyString'
+];
+
 /** A value a filter names: as the data holds it, `null` for an empty cell. */
 export type FilterValue = string | number | boolean | null;
 
@@ -205,12 +216,16 @@ export type FilterValue = string | number | boolean | null;
  * A column's filter as a hints file writes it: the values to keep (`["paid", "shipped"]`),
  * `"duplicates"`, or one object: a number range (`min`, `max`), a day range (`from`, `to`, as
  * `yyyy-mm-dd`), either with values left out (`except`), or `except` alone, or terms the value
- * contains (`contains`) or equals (`equals`).
+ * contains (`contains`) or equals (`equals`), or `"empty"`, `"notEmpty"`, or `empty` with the kinds
+ * of empty cell to keep (`{ "empty": ["null"] }`).
  */
 export type FilterHint =
 	| FilterValue[]
 	| 'duplicates'
+	| 'empty'
+	| 'notEmpty'
 	| {
+			empty?: EmptyKind[];
 			min?: number;
 			max?: number;
 			from?: string;
@@ -395,7 +410,8 @@ const FILTER_KEYS = [
 	'to',
 	'except',
 	'contains',
-	'equals'
+	'equals',
+	'empty'
 ];
 const isFilterValue = (x: unknown): x is FilterValue =>
 	x === null || ['string', 'number', 'boolean'].includes(typeof x);
@@ -404,12 +420,21 @@ const isTextList = (x: unknown): x is string[] =>
 
 /** A filter hint as FilterHint describes it; one kind of filter per object, never two mixed. */
 function parseFilter(v: unknown): FilterHint | undefined {
-	if (v === 'duplicates') return v;
+	if (v === 'duplicates' || v === 'empty' || v === 'notEmpty') return v;
 	if (Array.isArray(v)) return v.every(isFilterValue) ? v : undefined;
 	if (!isPlainObject(v)) return undefined;
 	const keys = Object.keys(v);
 	if (!keys.length || !keys.every((k) => FILTER_KEYS.includes(k)))
 		return undefined;
+	if (v.empty !== undefined) {
+		const kinds = v.empty;
+		return keys.length === 1
+			&& Array.isArray(kinds)
+			&& kinds.length > 0
+			&& kinds.every((k) => isOneOf(EMPTY_KINDS, k))
+			? { empty: [...new Set(kinds)] }
+			: undefined;
+	}
 	if (v.contains !== undefined || v.equals !== undefined) {
 		if (keys.length !== 1) return undefined;
 		return isTextList(v.contains ?? v.equals) ? v : undefined;
@@ -977,6 +1002,11 @@ const HINT_PROPERTIES = {
 			},
 			{ const: 'duplicates', description: 'Rows whose value repeats' },
 			{
+				const: 'empty',
+				description: 'Empty cells: no such field, null or ""'
+			},
+			{ const: 'notEmpty', description: 'Cells that hold a value' },
+			{
 				type: 'object',
 				additionalProperties: false,
 				minProperties: 1,
@@ -1009,12 +1039,20 @@ const HINT_PROPERTIES = {
 						items: { type: 'string' },
 						minItems: 1,
 						description: 'Keep values equal to any of these, ignoring case'
+					},
+					empty: {
+						type: 'array',
+						items: { enum: [...EMPTY_KINDS] },
+						minItems: 1,
+						uniqueItems: true,
+						description:
+							'Keep empty cells of these kinds: "missing" (no such field), "null", "emptyString" ("")'
 					}
 				}
 			}
 		],
 		description:
-			'On a column: what the table opens filtered to; the reader can change or clear it. Values to keep (["paid", "shipped"]), { "min", "max" }, { "from", "to" }, { "except": [...] }, { "contains": [...] }, { "equals": [...] } or "duplicates". "contains" and "equals" stand alone; "except" stands alone or with a number or day range'
+			'On a column: what the table opens filtered to; the reader can change or clear it. Values to keep (["paid", "shipped"]), { "min", "max" }, { "from", "to" }, { "except": [...] }, { "contains": [...] }, { "equals": [...] }, "duplicates", "empty" (an empty cell of any kind), "notEmpty", or { "empty": [...] } with the kinds of empty to keep: "missing" (no such field), "null", "emptyString" (""). "contains" and "equals" stand alone; "except" stands alone or with a number or day range'
 	},
 	chart: {
 		enum: [...CHARTS],

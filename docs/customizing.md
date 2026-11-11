@@ -88,6 +88,8 @@ Tables:
   - `{ "from": "2026-03-01", "to": "2026-03-31" }`, days in the display time zone, either alone, with `except` for days.
   - `{ "contains": ["X-"] }` or `{ "equals": ["ORD-1", "ORD-2"] }`: text, ignoring case.
   - `"duplicates"`: rows whose value appears more than once.
+  - `"empty"`: empty cells, on any kind of column: no such field (shown as —), `null` or `""`. `"notEmpty"`: every other cell; `0`, `false` and `[]` are values.
+  - `{ "empty": ["null", "emptyString"] }`: only these kinds of empty: `"missing"` (no such field), `"null"`, `"emptyString"` (`""`). For an API where they mean different things: never sent, cleared, typed blank.
 - `aggregate`: a total in the footer row: `count`, `distinct`, `sum`, `avg`, `min`, `max`. Also from the column's menu.
 - `scale`: a colour scale behind a number column: `shade`, `bar`, `diverge`. See [Colour scales](#colour-scales).
 - `range`: the values that colour scale runs between, low to high: `[1, 5]` for a rating out of 5. Unset, the column's own lowest and highest.

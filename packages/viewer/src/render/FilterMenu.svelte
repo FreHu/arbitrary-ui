@@ -2,10 +2,15 @@
 	import { onMount, tick, untrack } from 'svelte';
 	import IconCheck from '~icons/lucide/check';
 	import {
+		asChecklist,
+		EMPTY_KINDS,
+		emptyKindName,
 		selectShown,
 		splitTerms,
 		toggleValues,
 		type ColumnFilter,
+		type EmptyCounts,
+		type EmptyKind,
 		type ValueCount
 	} from '@arbitrary-ui/core/infer/filters';
 	import type { Extent } from '@arbitrary-ui/core/infer/guards';
@@ -24,11 +29,14 @@
 		range,
 		days,
 		unique,
+		empties,
 		format,
 		current,
 		onchange,
 		onclose
 	}: {
+		/** The column's empty cells by kind, and the filled ones. */
+		empties: EmptyCounts;
 		x: number;
 		y: number;
 		label: string;
@@ -69,21 +77,45 @@
 			? values.filter((v) => fold(format(v)).includes(fold(search)))
 			: values
 	);
-	const kept = (key: RawText) =>
-		current?.kind !== 'values' || current.keep.has(key);
-
 	const allKeys = $derived(values.map((v) => v.key));
+	/** The filter as a checklist: an empty or not-empty one ticks what it keeps. */
+	const checklist = $derived(asChecklist(current, allKeys));
+	const kept = (key: RawText) =>
+		checklist?.kind !== 'values' || checklist.keep.has(key);
+
 	const toggleValue = (key: RawText, on: boolean) =>
-		onchange(toggleValues(current, allKeys, [key], on));
+		onchange(toggleValues(checklist, allKeys, [key], on));
 	/** Selecting keeps what the search shows (see selectShown); clearing unticks it, the rest as is. */
 	const setShown = (on: boolean) => {
 		const shown = matching.map((v) => v.key);
 		onchange(
 			on
-				? selectShown(current, allKeys, shown)
-				: toggleValues(current, allKeys, shown, false)
+				? selectShown(checklist, allKeys, shown)
+				: toggleValues(checklist, allKeys, shown, false)
 		);
 	};
+
+	const emptyTotal = $derived(
+		empties.missing + empties.null + empties.emptyString
+	);
+	/** The kinds of empty the column has: only these are offered. */
+	const presentKinds = $derived(EMPTY_KINDS.filter((k) => empties[k] > 0));
+	const KIND_TITLES = {
+		missing: 'filter.missingTitle',
+		null: 'filter.nullTitle',
+		emptyString: 'filter.emptyStringTitle'
+	} as const;
+	/** Ticking every kind again is the plain empty filter. */
+	function toggleKind(k: EmptyKind, on: boolean) {
+		const of =
+			current?.kind === 'empty' && current.of ? current.of : presentKinds;
+		const next = presentKinds.filter((p) => (p === k ? on : of.includes(p)));
+		onchange(
+			next.length === presentKinds.length
+				? { kind: 'empty' }
+				: { kind: 'empty', of: next }
+		);
+	}
 
 	function setRange(which: 'min' | 'max', text: string) {
 		const n = text.trim() === '' ? undefined : Number(text);
@@ -304,5 +336,60 @@
 				})}
 			</p>
 		{/if}
+	{/if}
+
+	{#if emptyTotal || current?.kind === 'empty' || current?.kind === 'notEmpty'}
+		<!-- Spreadsheets' "is empty" and "is not empty", for every kind of column. -->
+		<div class="flex flex-col gap-1 border-t border-line-faint pt-2">
+			<label class="flex items-baseline gap-2">
+				<input
+					type="checkbox"
+					checked={current?.kind === 'empty'}
+					onchange={(e) =>
+						onchange(e.currentTarget.checked ? { kind: 'empty' } : undefined)}
+					class="accent-accent-solid"
+				/>
+				<span class="flex-1">{t('filter.emptyOnly')}</span>
+				<span class="text-xs text-muted tabular-nums">{count(emptyTotal)}</span>
+			</label>
+			{#if current?.kind === 'empty' && presentKinds.length > 1}
+				<!-- The table shows each differently (—, null, ""): an API can mean different things by them. -->
+				{#each presentKinds as k (k)}
+					<label
+						class="ml-6 flex items-baseline gap-2"
+						title={t(KIND_TITLES[k])}
+					>
+						<input
+							type="checkbox"
+							checked={!current.of || current.of.includes(k)}
+							disabled={current.of?.length === 1 && current.of[0] === k}
+							onchange={(e) => toggleKind(k, e.currentTarget.checked)}
+							class="accent-accent-solid"
+						/>
+						<span class="flex-1 {k === 'missing' ? '' : 'font-mono text-xs'}">
+							{emptyKindName(k)}
+						</span>
+						<span class="text-xs text-muted tabular-nums">
+							{count(empties[k])}
+						</span>
+					</label>
+				{/each}
+			{/if}
+			<label class="flex items-baseline gap-2">
+				<input
+					type="checkbox"
+					checked={current?.kind === 'notEmpty'}
+					onchange={(e) =>
+						onchange(
+							e.currentTarget.checked ? { kind: 'notEmpty' } : undefined
+						)}
+					class="accent-accent-solid"
+				/>
+				<span class="flex-1">{t('filter.notEmptyOnly')}</span>
+				<span class="text-xs text-muted tabular-nums">
+					{count(empties.filled)}
+				</span>
+			</label>
+		</div>
 	{/if}
 </div>

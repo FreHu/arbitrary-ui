@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
 	applyFilters,
+	asChecklist,
 	columnValueKeys,
+	emptyCounts,
 	describeFilter,
 	valueCounts,
 	toggleValues,
@@ -112,7 +114,10 @@ describe('column filters', () => {
 			[{ kind: 'dates', except: ['2026-03-02'] }, 'date'],
 			[{ kind: 'match', terms: ['ag'], exact: false }, 'other'],
 			[{ kind: 'match', terms: ['ORD-1'], exact: true }, 'other'],
-			[{ kind: 'duplicates' }, 'other']
+			[{ kind: 'duplicates' }, 'other'],
+			[{ kind: 'empty' }, 'measure'],
+			[{ kind: 'empty', of: ['missing', 'null'] }, 'other'],
+			[{ kind: 'notEmpty' }, 'date']
 		];
 		for (const [f, kind] of filters) {
 			const h = hintFromFilter(f, all)!;
@@ -133,6 +138,49 @@ describe('column filters', () => {
 				all
 			)
 		).toEqual({ except: ['Vienna'] });
+	});
+	it('empty is no field, null or "", told apart when asked; not empty is anything else', () => {
+		const phones = rowsOf([
+			{ phone: '+420 777 1' },
+			{},
+			{ phone: null },
+			{ phone: '' },
+			{ phone: 0 },
+			{ phone: [] }
+		]);
+		const by = (f: ColumnFilter) =>
+			keys(applyFilters(phones, new Map([['phone', f]])));
+		expect(by({ kind: 'empty' })).toEqual([1, 2, 3]);
+		expect(by({ kind: 'empty', of: ['null'] })).toEqual([2]);
+		expect(by({ kind: 'empty', of: ['missing', 'emptyString'] })).toEqual([
+			1, 3
+		]);
+		// A zero and an empty list are values, as a spreadsheet's 0 isn't blank.
+		expect(by({ kind: 'notEmpty' })).toEqual([0, 4, 5]);
+		expect(emptyCounts(phones, 'phone')).toEqual({
+			missing: 1,
+			null: 1,
+			emptyString: 1,
+			filled: 3
+		});
+		const say = (f: ColumnFilter) =>
+			describeFilter(f, String, String, (k) => k);
+		expect(say({ kind: 'empty' })).toBe('empty');
+		expect(say({ kind: 'notEmpty' })).toBe('not empty');
+		expect(say({ kind: 'empty', of: ['missing', 'emptyString'] })).toBe(
+			'missing or ""'
+		);
+	});
+	it('ticking a value under an empty or not-empty filter starts from what it keeps', () => {
+		const all = raws('Prague', 'Brno', '');
+		expect(asChecklist({ kind: 'notEmpty' }, all)).toEqual({
+			kind: 'values',
+			keep: new Set(raws('Prague', 'Brno'))
+		});
+		expect(asChecklist({ kind: 'empty', of: ['null'] }, all)).toEqual({
+			kind: 'values',
+			keep: new Set(raws(''))
+		});
 	});
 	it('every filtered column must match', () => {
 		const f = new Map<string, ColumnFilter>([
