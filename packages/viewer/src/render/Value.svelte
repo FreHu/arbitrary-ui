@@ -14,6 +14,8 @@
 	import Sparkline from './Sparkline.svelte';
 	import { rowLists } from '@arbitrary-ui/core/infer/diff';
 	import DiffView from './DiffView.svelte';
+	import PivotView from './PivotView.svelte';
+	import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
 	import { structureViewOf } from '@arbitrary-ui/core/plugins';
 	import { viewComponentFor } from '../plugins';
 	import { axisTable, gridAxes } from '@arbitrary-ui/core/infer/axes';
@@ -138,6 +140,7 @@
 	<DiffView
 		lists={diffOf}
 		{path}
+		{hint}
 		{depth}
 	/>
 {:else if heatmap && axes}
@@ -271,16 +274,26 @@
 	{:else if shape.kind === 'table'}
 		<!-- Keyed so switching between a plain table and a pivot doesn't carry filters across. -->
 		{#key shape.pivot}
-			<TableView
-				columns={shape.columns}
-				rows={shape.rows}
-				pivot={shape.pivot}
-				segments={shape.segments}
-				labels={shape.labels}
-				{path}
-				{hint}
-				{depth}
-			/>
+			{#if shape.pivot === 'differs' && isPlainObject(value)}
+				<PivotView
+					{value}
+					{shape}
+					{path}
+					{hint}
+					{depth}
+				/>
+			{:else}
+				<TableView
+					columns={shape.columns}
+					rows={shape.rows}
+					pivot={shape.pivot}
+					segments={shape.segments}
+					labels={shape.labels}
+					{path}
+					{hint}
+					{depth}
+				/>
+			{/if}
 		{/key}
 	{:else if shape.kind === 'list'}
 		<ListView

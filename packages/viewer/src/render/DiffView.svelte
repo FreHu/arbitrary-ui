@@ -17,6 +17,8 @@
 	import { countFormatter, settings } from './context';
 	import { BUTTON, SELECT } from './table-view';
 	import TableView from './TableView.svelte';
+	import CompareMenu from './CompareMenu.svelte';
+	import { ComparisonRules } from './comparison-rules.svelte';
 
 	/**
 	 * Two lists of rows compared: rows matched by a key column, each marked added, removed,
@@ -26,6 +28,7 @@
 	let {
 		lists,
 		path = [],
+		hint,
 		depth = 0
 	}: {
 		/** The two lists by name, before first: as two files opened together are keyed. */
@@ -36,6 +39,8 @@
 			Record<string, unknown>[]
 		];
 		path?: Path;
+		/** The comparison's own hint: its `compare` rules. */
+		hint?: Hint;
 		depth?: number;
 	} = $props();
 
@@ -47,8 +52,14 @@
 		reversed ? [lists[2], lists[3], lists[0], lists[1]] : lists
 	);
 
+	const rules = new ComparisonRules({
+		settings: s,
+		path: () => path,
+		hint: () => hint,
+		sides: 2
+	});
 	const candidates = $derived(keyCandidates(before, after));
-	/** The reader's key: a column, `null` for by position, unset for the best candidate. */
+	/** The reader's key: a column, `null` for by position, unset for the hints' or the best. */
 	let chosen = $state<string | null>();
 	const diff = $derived(
 		diffRows(
@@ -56,7 +67,8 @@
 			after,
 			chosen === undefined || chosen === null || candidates.includes(chosen)
 				? chosen
-				: undefined
+				: undefined,
+			rules.rules
 		)
 	);
 	/** Unchanged rows are hidden until asked for: the changes are the point. */
@@ -104,7 +116,7 @@
 			STATUSES.map((st) => [st, t(`diff.${st}` as const)])
 		)
 	});
-	/** Columns only one side has say so in their heading. */
+	/** Columns only one side has, or not compared, say so in their heading. */
 	const labels = $derived({
 		[STATUS]: t('diff.status'),
 		...Object.fromEntries(
@@ -116,6 +128,12 @@
 						column: keyLabel(c.name, s.format)
 					})
 				])
+		),
+		...Object.fromEntries(
+			diff.notCompared.map((c) => [
+				c,
+				t('compare.columnNotCompared', { column: keyLabel(c, s.format) })
+			])
 		)
 	});
 </script>
@@ -165,6 +183,7 @@
 			/>
 			{t('diff.showSame')}
 		</label>
+		<CompareMenu {rules} />
 	</div>
 	{#if rows.length}
 		<TableView

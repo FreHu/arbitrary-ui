@@ -91,6 +91,57 @@ function orders(count: number) {
 }
 
 /**
+ * The same order fetched twice from an API, as a regression check compares the calls: the request
+ * id and the time always differ, the warehouses and the lines come back in another order, a price
+ * picks up a rounding error, the status its capitals and a note a trailing space. The hints file
+ * beside them says each of those doesn't count; what's left is the delivery date that moved.
+ */
+function apiResponsesCompared() {
+	const response = (second: boolean) => ({
+		requestId: second ? 'req_b81e04d6' : 'req_7f3a9c21',
+		timestamp: second ? '2026-11-10T09:14:41.097Z' : '2026-11-10T09:14:03.512Z',
+		order: {
+			id: 'ORD-1042',
+			status: second ? 'Shipped' : 'shipped',
+			customer: { name: 'Jana Nováková', email: 'jana.novakova@example.com' },
+			note: second ? 'Leave at the door ' : 'Leave at the door',
+			warehouses: second ? ['OSR', 'PRG', 'BRQ'] : ['PRG', 'BRQ', 'OSR'],
+			lines: (() => {
+				const lines = [
+					{ sku: 'TEA-GRN-100', name: 'Green tea', qty: 2, price: 6.4 },
+					{
+						sku: 'MUG-CER-350',
+						name: 'Ceramic mug',
+						qty: 1,
+						price: second ? 12.501 : 12.5
+					},
+					{ sku: 'HON-ACA-250', name: 'Acacia honey', qty: 3, price: 8.9 }
+				];
+				return second ? [...lines].reverse() : lines;
+			})(),
+			total: second ? 52.001 : 52,
+			currency: 'EUR',
+			shipping: {
+				carrier: 'PPL',
+				trackingNumber: '40512378961',
+				estimatedDelivery: second ? '2026-11-14' : '2026-11-12'
+			}
+		}
+	});
+	return {
+		'get-order.first-call.json': response(false),
+		'get-order.second-call.json': response(true),
+		'get-order.hints.json': {
+			$: { compare: { tolerance: 0.01, trim: true } },
+			requestId: { compare: false },
+			timestamp: { compare: false },
+			status: { compare: { ignoreCase: true } },
+			warehouses: { compare: { unordered: true } }
+		}
+	};
+}
+
+/**
  * A shop's orders and the invoices made from them, sharing their fields' names, worded in English,
  * Czech and Slovak by one labels.json for the folder; orders.labels.json words the orders' status
  * its own way. The invoices come with the date they were issued, so the two aren't compared row by row.
@@ -2963,6 +3014,12 @@ const examples: Example[] = [
 		// Two files sharing field names, worded in three languages by their folder's labels.json.
 		file: '04-comparisons/66-orders-and-invoices-in-three-languages',
 		files: ordersAndInvoices()
+	},
+	{
+		// One request made twice: the hints beside the responses leave out what always differs,
+		// so only the changed delivery date counts.
+		file: '04-comparisons/71-api-responses-with-comparison-rules',
+		files: apiResponsesCompared()
 	},
 	{
 		// .NET layering: the base file holds defaults, each environment overrides a few keys.

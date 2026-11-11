@@ -25,6 +25,9 @@ export const isDataFile = (name: string) =>
 
 export const isLabelsFile = (name: string) => ANY_LABELS.test(name);
 
+/** A hints file: beside one data file its own, among files opened together the comparison's. */
+export const isHintsFile = (name: string) => HINTS.test(name);
+
 /**
  * The language of a labels file beside `dataName`, if `name` is one. Not when it's the data's own
  * file in every language: `report.en.labels.json` is `report.en.json`'s.

@@ -44,6 +44,7 @@
 		type TreeNode
 	} from '@arbitrary-ui/core/infer/tree';
 	import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
+	import type { CompareRules } from '@arbitrary-ui/core/infer/compare';
 	import {
 		type ChartKind,
 		type GroupPeriod,
@@ -163,6 +164,8 @@
 		columnOverrides,
 		pivot = false,
 		segments,
+		compareRules,
+		comparisonMenu,
 		nested: nestedProp,
 		belowToolbar,
 		previous,
@@ -184,6 +187,10 @@
 		pivot?: PivotKind | false;
 		/** Pivot only: each row key's path segments, for showing keys as a tree. */
 		segments?: Map<string, string[]>;
+		/** Pivot only: what the comparison lets pass as the same (the `compare` hints). */
+		compareRules?: CompareRules;
+		/** Pivot only: the comparison's own controls, beside its differences toggle. */
+		comparisonMenu?: Snippet;
 		/** Set by a grouped view for its own table, which sits where the table would, not in a row. */
 		nested?: boolean;
 		/** Between the toolbar and the table: a grouped view's grouping bar and chart. */
@@ -238,6 +245,7 @@
 		hint: () => hint,
 		pivot: () => pivot,
 		segments: () => segments,
+		compareRules: () => compareRules,
 		previous: () => previous,
 		onlyIn: () => onlyIn,
 		settings: s,
@@ -1273,6 +1281,7 @@
 						>
 							{rv.diffToggleLabel}
 						</button>
+						{@render comparisonMenu?.()}
 					{/if}
 					{#if pivot && segments && cm.columns.includes(KEY_COLUMN)}
 						<button
@@ -1921,6 +1930,13 @@
 							: 'text-removed'}"
 					>
 						{d.text}
+					</span>
+				{/if}
+				{#if c === KEY_COLUMN && compareRules && rv.notCompared(row)}
+					<span
+						class="au-not-compared ml-1.5 text-xs whitespace-nowrap text-faint"
+					>
+						{t('compare.notCompared')}
 					</span>
 				{/if}
 			</td>

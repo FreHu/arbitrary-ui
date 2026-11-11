@@ -197,6 +197,50 @@ export interface Hint {
 	sort?: SortHint;
 	/** The column's filter when the table opens (filterFromHint reads it against the column). */
 	filter?: FilterHint;
+	/**
+	 * How a comparison (`view: "pivot"` or `"diff"`, files opened together) compares this and
+	 * everything inside it; `false`: not compared, still shown. On the comparison itself, every value.
+	 */
+	compare?: false | CompareHint;
+}
+
+/** What a comparison lets pass as the same; see {@link Hint.compare}. */
+export interface CompareHint {
+	/** A list compared as a set: the same items in any order. */
+	unordered?: boolean;
+	/** A list's items matched by this field, in any order; on the list itself, not inherited. */
+	by?: string;
+	/** Numbers this far apart are the same. */
+	tolerance?: number;
+	/** Numbers apart by at most this fraction of the larger are the same: 0.01 is 1%. */
+	relative?: number;
+	/** Text the same but for letter case is the same. */
+	ignoreCase?: boolean;
+	/** Text the same but for spaces at its ends is the same. */
+	trim?: boolean;
+}
+
+const COMPARE_FLAGS = ['unordered', 'ignoreCase', 'trim'] as const;
+const COMPARE_NUMBERS = ['tolerance', 'relative'] as const;
+
+/** `false`, or an object of {@link CompareHint}'s options, each of its type. */
+export function parseCompare(v: unknown): false | CompareHint | undefined {
+	if (v === false) return false;
+	if (!isPlainObject(v)) return undefined;
+	const out: CompareHint = {};
+	for (const [k, x] of Object.entries(v)) {
+		if (isOneOf(COMPARE_FLAGS, k) && typeof x === 'boolean') out[k] = x;
+		else if (
+			isOneOf(COMPARE_NUMBERS, k)
+			&& typeof x === 'number'
+			&& Number.isFinite(x)
+			&& x >= 0
+		)
+			out[k] = x;
+		else if (k === 'by' && typeof x === 'string' && x) out.by = x;
+		else return undefined;
+	}
+	return out;
 }
 
 export interface SortHint {
@@ -692,6 +736,12 @@ export function parseHints(text: string): ParsedHints {
 				case 'sort': {
 					const s = parseSort(v);
 					if (s) hint.sort = s;
+					else bad();
+					break;
+				}
+				case 'compare': {
+					const c = parseCompare(v);
+					if (c !== undefined) hint.compare = c;
 					else bad();
 					break;
 				}
@@ -1220,6 +1270,51 @@ const HINT_PROPERTIES = {
 		type: 'string',
 		description:
 			'On the table, with "view": "graph" and "from": the column holding the other end, e.g. "destination"'
+	},
+	compare: {
+		description:
+			'How files opened together, or a "pivot" or "diff" view, compare what this key matches and everything inside it. false: not compared; it still shows, marked as not compared, and never counts as a difference (a timestamp, a request id). On the comparison itself ("$" for files opened together), it applies to every value; on a field name ("updatedAt") or a path, to that field and what it holds, its options over the comparison\'s. A path starts at the comparison, with * for the compared side and [] for every row: "$.*.meta" in files opened together, "$.*[].price" in a diff of two lists',
+		oneOf: [
+			{ const: false },
+			{
+				type: 'object',
+				additionalProperties: false,
+				properties: {
+					unordered: {
+						type: 'boolean',
+						description:
+							'true: a list holds the same items in any order. Lists of objects are matched by their id field where they have one, else by their values'
+					},
+					by: {
+						type: 'string',
+						description:
+							'On a list of objects: the field its items are matched by, in any order (e.g. "sku"). On a diff of two lists: the column its rows are matched by. Applies to this list only, not to lists inside it'
+					},
+					tolerance: {
+						type: 'number',
+						minimum: 0,
+						description:
+							'Numbers at most this far apart are the same: 0.01 lets 9.999 and 10 pass'
+					},
+					relative: {
+						type: 'number',
+						minimum: 0,
+						description:
+							'Numbers apart by at most this fraction of the larger are the same: 0.01 is 1%. With "tolerance", passing either is enough'
+					},
+					ignoreCase: {
+						type: 'boolean',
+						description:
+							'true: text that differs only in letter case is the same ("Shipped", "SHIPPED")'
+					},
+					trim: {
+						type: 'boolean',
+						description:
+							'true: text that differs only in spaces, tabs or line breaks at its ends is the same'
+					}
+				}
+			}
+		]
 	}
 } satisfies Record<keyof Hint, object>;
 

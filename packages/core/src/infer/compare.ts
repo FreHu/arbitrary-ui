@@ -1,0 +1,166 @@
+// What a comparison lets pass as the same (the `compare` hint): fields not compared, lists in any
+// order, numbers within a tolerance, text whatever its case or the spaces at its ends. Every kind
+// of comparison asks here: files opened together and pivots (differingCells), diffs of two lists
+// (diffRows), and the differences handed on (patch.ts).
+import { isPlainObject } from './guards';
+import {
+	EACH,
+	resolveHint,
+	type CompareHint,
+	type Hint,
+	type Hints,
+	type Path
+} from './hints';
+import { stringify } from './json';
+
+/** The rules at one place in a compared value, the hints above it laid together. */
+export interface CompareRule extends CompareHint {
+	/** `false`: the hints leave it out of the comparison. */
+	compared: boolean;
+}
+
+/** The rule at a path inside one compared side: `[]` is the side itself, `["items", 0]` inside it. */
+export type CompareRules = (path: Path) => CompareRule;
+
+/** Whether any hint has a `compare`: without one, comparisons take their plain, faster path. */
+export const hasCompareHints = (hints: Hints, comparison?: Hint) =>
+	comparison?.compare !== undefined
+	|| Object.values(hints).some((h) => h.compare !== undefined);
+
+/**
+ * The rules of the comparison at `at` (hint `comparison`), each side `sides` levels below it:
+ * 1 for files opened together and pivots (`$.<file>.…`), 2 for a diff's rows (`$.<file>[].…`).
+ * Hints on a path apply to what it holds too; `by` only to the list it names. Undefined when no
+ * hint says anything about comparing.
+ */
+export function compareRules(
+	hints: Hints,
+	at: Path,
+	comparison: Hint | undefined,
+	sides: 1 | 2
+): CompareRules | undefined {
+	if (!hasCompareHints(hints, comparison)) return undefined;
+	const memo = new Map<string, CompareRule>();
+	const base = [...at, ...Array<string>(sides).fill(EACH)];
+	const top: CompareRule = layer({ compared: true }, comparison?.compare);
+	const rule = (path: Path): CompareRule => {
+		if (!path.length) return top;
+		const key = JSON.stringify(path);
+		let r = memo.get(key);
+		if (r) return r;
+		const above = rule(path.slice(0, -1));
+		r = layer(
+			{ ...above, by: undefined },
+			resolveHint(hints, [...base, ...path])?.compare
+		);
+		memo.set(key, r);
+		return r;
+	};
+	return rule;
+}
+
+function layer(
+	under: CompareRule,
+	over: false | CompareHint | undefined
+): CompareRule {
+	if (over === undefined) return under;
+	if (over === false || !under.compared) return { ...under, compared: false };
+	return { ...under, ...over };
+}
+
+/** Values as a comparison without rules sees them: as their JSON, so `{a, b}` and `{b, a}` differ. */
+const plainSame = (a: unknown, b: unknown) =>
+	a === b
+	|| (a !== undefined && b !== undefined && stringify(a) === stringify(b));
+
+/** Text as the rule reads it: trimmed, its case folded (ß and SS alike). */
+function textOf(s: string, r: CompareHint): string {
+	const t = r.trim ? s.trim() : s;
+	return r.ignoreCase ? t.toUpperCase().toLowerCase() : t;
+}
+
+function closeEnough(a: number, b: number, r: CompareHint): boolean {
+	const d = Math.abs(a - b);
+	if (d === 0) return true;
+	// A hair over the tolerance, as 10.001 − 10 is in binary, still passes.
+	const slack = 1e-9 * Math.max(Math.abs(a), Math.abs(b));
+	return (
+		(r.tolerance !== undefined && d <= r.tolerance + slack)
+		|| (r.relative !== undefined
+			&& d <= r.relative * Math.max(Math.abs(a), Math.abs(b)) + slack)
+	);
+}
+
+/**
+ * Whether two values are the same under the rules, at `path` inside a side. `loose`: a simple
+ * value compares as its text, as a pivot always has (`1` and `"1"` agree, `null` and `""` too).
+ * Without rules, as a comparison always has: by their JSON.
+ */
+export function sameUnder(
+	a: unknown,
+	b: unknown,
+	rules: CompareRules | undefined,
+	path: Path = [],
+	loose = false
+): boolean {
+	if (!rules) return plainSame(a, b);
+	const r = rules(path);
+	if (!r.compared) return true;
+	if (a === b) return true;
+	if (a === undefined || b === undefined) return false;
+	if (typeof a === 'number' && typeof b === 'number')
+		return closeEnough(a, b, r);
+	if (typeof a === 'string' && typeof b === 'string')
+		return textOf(a, r) === textOf(b, r);
+	if (Array.isArray(a) && Array.isArray(b)) {
+		if (a.length !== b.length) return false;
+		if (r.unordered || r.by) return sameItems(a, b, r, rules, path, loose);
+		return a.every((x, i) => sameUnder(x, b[i], rules, [...path, i], loose));
+	}
+	if (isPlainObject(a) && isPlainObject(b)) {
+		const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+		return [...keys].every((k) =>
+			sameUnder(a[k], b[k], rules, [...path, k], loose)
+		);
+	}
+	if (loose && isSimple(a) && isSimple(b))
+		return simpleText(a) === simpleText(b);
+	return stringify(a) === stringify(b);
+}
+
+type Simple = string | number | boolean | bigint | null;
+const isSimple = (v: unknown): v is Simple =>
+	v === null || ['string', 'number', 'boolean', 'bigint'].includes(typeof v);
+const simpleText = (v: Simple) => (v === null ? '' : String(v));
+
+/** Two lists of one length as sets: each item paired with one the same, in any order. */
+function sameItems(
+	a: unknown[],
+	b: unknown[],
+	r: CompareRule,
+	rules: CompareRules,
+	path: Path,
+	loose: boolean
+): boolean {
+	const by = r.by;
+	if (by && [...a, ...b].every((x) => isPlainObject(x) && by in x)) {
+		const others = new Map(
+			(b as Record<string, unknown>[]).map((x) => [stringify(x[by]), x])
+		);
+		return (a as Record<string, unknown>[]).every((x, i) => {
+			const key = stringify(x[by]);
+			const y = others.get(key);
+			others.delete(key);
+			return y !== undefined && sameUnder(x, y, rules, [...path, i], loose);
+		});
+	}
+	const left = [...b];
+	return a.every((x, i) => {
+		const j = left.findIndex((y) =>
+			sameUnder(x, y, rules, [...path, i], loose)
+		);
+		if (j < 0) return false;
+		left.splice(j, 1);
+		return true;
+	});
+}

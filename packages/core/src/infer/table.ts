@@ -361,11 +361,14 @@ export function commonFields(rows: Row[]): Record<string, unknown> {
  * In a pivot row, the columns whose value disagrees with the majority; empty when all agree.
  * An absent value counts as its own value, so a key one column lacks is a difference.
  * With no majority (every value distinct, or an even split), every column is flagged.
+ * `same` tells two present values alike, where the comparison has rules (see compare.ts).
  */
 export function differingCells(
 	row: Row,
-	columns: readonly string[]
+	columns: readonly string[],
+	same?: (a: unknown, b: unknown) => boolean
 ): Set<string> {
+	if (same) return differingBy(row, columns, same);
 	const keyOf = (c: string) =>
 		c in row.cells ? rawText(row.cells[c]) : internalKey('missing');
 	const counts = new Map<string, number>();
@@ -377,6 +380,29 @@ export function differingCells(
 	if (majority.length > 1) return new Set(columns);
 	const mode = majority[0][0];
 	return new Set(columns.filter((c) => keyOf(c) !== mode));
+}
+
+/** differingCells with values grouped by `same`, which a tolerance makes no key can stand for. */
+function differingBy(
+	row: Row,
+	columns: readonly string[],
+	same: (a: unknown, b: unknown) => boolean
+): Set<string> {
+	const groups: { value: unknown; missing: boolean; columns: string[] }[] = [];
+	for (const c of columns) {
+		const missing = !(c in row.cells);
+		const v = row.cells[c];
+		const g = groups.find(
+			(g) => g.missing === missing && (missing || same(g.value, v))
+		);
+		if (g) g.columns.push(c);
+		else groups.push({ value: v, missing, columns: [c] });
+	}
+	if (groups.length <= 1) return new Set();
+	const top = Math.max(...groups.map((g) => g.columns.length));
+	const majority = groups.filter((g) => g.columns.length === top);
+	if (majority.length > 1) return new Set(columns);
+	return new Set(columns.filter((c) => !majority[0].columns.includes(c)));
 }
 
 export interface Histogram {

@@ -101,7 +101,7 @@ Layout (`view`), which forces how a structure is laid out:
 
 - `auto`, `table`, `list`, `object`, `chips`, `json`
 - `pivot`: turns `{ a: {…}, b: {…} }` into one row per key with a column for each of `a`, `b`. It's automatic for translations keyed by language (missing keys highlighted) and configs keyed by environment (differences highlighted).
-- `diff`: compares two lists of rows, matched by a key column.
+- `diff`: compares two lists of rows, matched by a key column. Both comparisons follow the `compare` rules: see [Comparison rules](#comparison-rules).
 - `graph`: draws a table's rows as links between two of its columns, named by `from` and `to` (e.g. `"origin"`, `"destination"`).
 - one a plugin adds (Music's `playlist`; see each plugin's README).
 
@@ -147,6 +147,34 @@ A money column whose rows use different currencies can't be summed as is. `conve
 - Rows already in `to` need no rate. Rows that can't be converted are left out of totals rather than added in the wrong unit.
 - The converted column is an ordinary column: total, sort, group, chart and export it. An `aggregate` on the source moves to it, since a total of mixed currencies means nothing.
 - When rows have a field named like `exchangeRate` or `fxRate`, the column's menu offers the same conversion without a hint.
+
+## Comparison rules
+
+Calling the same API twice gives two responses that differ in their `requestId` and `timestamp` every time. Compared as they are, those two rows hide the delivery date that really moved. `compare` says which differences don't count. It works the same in every comparison: files opened together, a `pivot` view, and a `diff` of two lists.
+
+```json
+{
+	"$": { "compare": { "tolerance": 0.01, "trim": true } },
+	"requestId": { "compare": false },
+	"timestamp": { "compare": false },
+	"status": { "compare": { "ignoreCase": true } },
+	"warehouses": { "compare": { "unordered": true } }
+}
+```
+
+- `false`: not compared. The field still shows, marked **not compared** (a diff's column says so in its heading), and never counts as a difference.
+- `unordered`: a list holds the same items in any order. Lists of objects are matched by their id field where they have one (they already are, side by side), else by their values.
+- `by`: the field a list of objects is matched by, in any order (`"lines": { "compare": { "by": "sku" } }`). On a diff of two lists, the column its rows are matched by. It applies to that list only.
+- `tolerance`: numbers at most this far apart are the same. `relative`: apart by at most this fraction of the larger (`0.01` is 1%). With both, passing either is enough.
+- `ignoreCase`: `Shipped` and `SHIPPED` are the same. `trim`: text that differs only in spaces, tabs or line breaks at its ends is the same.
+
+Where they go:
+
+- On the comparison itself (`"$"` for files opened together, the path of a `pivot` or `diff`), a rule applies to every value.
+- On a field name, at any depth, or a path, it applies to that field and to what it holds, its options over the comparison's. A path starts at the comparison, with `*` for the compared side and `[]` for every row: `"$.*.meta"` in files opened together, `"$.*[].price"` in a diff of two lists.
+- Files opened together read their rules from a `.hints.json` opened with them, any name (`get-order.hints.json` beside `get-order.first-call.json` and `get-order.second-call.json`). It is the comparison's hints; the view the files ask for is added to it when its `"$"` names none.
+
+The comparison's **Ignore…** button turns on letter case, spaces at the ends of text, the order of lists and a tolerance for numbers. **Save to hints** writes them as the comparison's `compare`.
 
 ## JSON Schema
 

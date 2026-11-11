@@ -4,11 +4,13 @@ import { isYamlName, parseYaml } from '../infer/yaml';
 import { isDelimitedName, looksDelimited, parseDelimited } from '../infer/csv';
 import { t } from '../i18n/language.svelte';
 import { isLogName } from '../infer/logs';
+import { editHints } from '../infer/hints-edit';
 import { parseResponse } from '../infer/wire';
 import { isMarkdownName } from '../infer/markdown';
 import { fileTypeOf } from '../plugins';
 import {
 	FOLDER_LABELS,
+	isHintsFile,
 	isLabelsFile,
 	isOwnLabels,
 	labelsLanguage,
@@ -17,6 +19,7 @@ import {
 import {
 	EACH,
 	parseAllLanguages,
+	parseHints,
 	parseLabels,
 	parsePattern,
 	pathPattern,
@@ -125,19 +128,29 @@ function parseFile(f: InputFile): { value: unknown; converted?: boolean } {
  * One file loads as is. Several become one document keyed by what tells their names apart,
  * pasting each file's text verbatim (so exact big integers survive), with a pivot hint when
  * they're all objects: opening files together means "compare these". Labels files among them
- * aren't data: they word it (see labelsAmong).
+ * aren't data: they word it (see labelsAmong). Nor is a hints file: it is the document's hints,
+ * how the files compare among them, given the view it doesn't name.
  */
 export function combineFiles(files: InputFile[]): Combined {
 	const data = files.flatMap((f, index) =>
-		isLabelsFile(f.name) ? [] : [{ ...f, index }]
+		isLabelsFile(f.name) || isHintsFile(f.name) ? [] : [{ ...f, index }]
 	);
 	const c = combineData(data);
 	const sources = c.sources.map((s) => ({ ...s, index: data[s.index].index }));
+	const hints = files.find((f) => isHintsFile(f.name))?.text;
 	return {
 		...c,
+		...(hints !== undefined && { hints: withViewOf(hints, c.hints) }),
 		sources,
 		labels: labelsAmong(files, sources)
 	};
+}
+
+/** The hints file's text, with the view the files' combining asks for where its `$` names none. */
+function withViewOf(text: string, generated: string | undefined): string {
+	const view = generated ? (JSON.parse(generated) as Hints).$?.view : undefined;
+	if (!view || parseHints(text).hints.$?.view) return text;
+	return editHints(text, [{ pattern: '$', option: 'view', value: view }]);
 }
 
 /**

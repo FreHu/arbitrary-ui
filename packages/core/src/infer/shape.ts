@@ -11,6 +11,8 @@ import { displayName, formatCount } from './intl';
 import { refLabel, refOf } from './refs';
 import { isVersionSpec } from './semver';
 import type { View } from './hints';
+import type { CompareRules } from './compare';
+import { stringify } from './json';
 import { keyWords } from './keys';
 import { t } from '../i18n/language.svelte';
 import {
@@ -445,18 +447,30 @@ const ABSENT = Symbol('absent');
  * Walks all columns' values at one path together. Objects open into their keys; lists of
  * objects open into their items by identity field (so `clients › shop-web` matches whatever
  * position it has); anything else is a leaf row. A column holding a leaf where another holds
- * an object gets the leaf row too.
+ * an object gets the leaf row too. The comparison's rules can name the field items match by
+ * (`by`), or let items without one line up in order of their values (`unordered`).
  */
 function walkTogether(
 	values: unknown[],
 	segments: string[],
-	out: Map<string, { segments: string[]; values: unknown[] }>
+	out: Map<string, { segments: string[]; values: unknown[] }>,
+	rules?: CompareRules
 ) {
 	const lists = values.filter(Array.isArray);
-	const id = lists.length ? identityField(lists) : undefined;
+	const rule = lists.length ? rules?.(segments) : undefined;
+	const id = lists.length
+		? (uniqueIn(lists, rule?.by) ?? identityField(lists))
+		: undefined;
 	// Objects without an identity line up by position: `servers › 0 › url` beats a "1 item" button.
 	const objectLists =
 		lists.some((l) => l.length) && lists.every((l) => l.every(isPlainObject));
+	const inOrder = (l: unknown[]) =>
+		rule?.unordered
+			? l
+					.map((item) => [stringify(item), item] as const)
+					.sort(([a], [b]) => (a < b ? -1 : Number(a > b)))
+					.map(([, item]) => item)
+			: l;
 	const children = values.map((v): Map<string, unknown> | undefined => {
 		if (isPlainObject(v) && Object.keys(v).length)
 			return new Map(Object.entries(v));
@@ -465,7 +479,8 @@ function walkTogether(
 			return new Map(
 				v.map((item) => [String((item as Record<string, unknown>)[id]), item])
 			);
-		if (objectLists) return new Map(v.map((item, i) => [String(i), item]));
+		if (objectLists)
+			return new Map(inOrder(v).map((item, i) => [String(i), item]));
 	});
 	// An empty object or list beside a filled one adds nothing: its keys show as missing there.
 	const empty = (v: unknown) =>
@@ -487,25 +502,46 @@ function walkTogether(
 		walkTogether(
 			children.map((c) => (c?.has(k) ? c.get(k) : ABSENT)),
 			[...segments, k],
-			out
+			out,
+			rules
 		);
+}
+
+/** `field` when every item of every list is an object holding it, text or a number, unique. */
+function uniqueIn(lists: unknown[][], field: string | undefined) {
+	if (field === undefined) return undefined;
+	return lists.every((l) => {
+		const seen = new Set<unknown>();
+		return l.every((item) => {
+			const v = isPlainObject(item) ? item[field] : undefined;
+			if ((typeof v !== 'string' && typeof v !== 'number') || seen.has(v))
+				return false;
+			seen.add(v);
+			return true;
+		});
+	})
+		? field
+		: undefined;
 }
 
 /**
  * Turns `{ en: {...}, fr: {...} }` into one row per leaf path with a column per top-level key,
  * so the same key's values sit side by side. A path one column lacks is simply absent from that
  * row's cells (rendered as missing). Path order follows first appearance across columns.
+ * `rules`, a comparison's (compare.ts), say how lists line up.
  */
 export function pivotShape(
 	o: Record<string, unknown>,
-	kind: PivotKind = 'differs'
+	kind: PivotKind = 'differs',
+	rules?: CompareRules
 ): Shape {
 	const columns = Object.keys(o).map(columnKey);
 	const entries = new Map<string, { segments: string[]; values: unknown[] }>();
 	walkTogether(
 		columns.map((c) => o[c]),
 		[],
-		entries
+		entries,
+		rules
 	);
 	const segments = new Map([...entries].map(([p, e]) => [p, e.segments]));
 	return {

@@ -1,0 +1,7 @@
+{
+	"$": { "compare": { "tolerance": 0.01, "trim": true } },
+	"requestId": { "compare": false },
+	"timestamp": { "compare": false },
+	"status": { "compare": { "ignoreCase": true } },
+	"warehouses": { "compare": { "unordered": true } }
+}

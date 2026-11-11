@@ -1,0 +1,26 @@
+{
+	"requestId": "req_7f3a9c21",
+	"timestamp": "2026-11-10T09:14:03.512Z",
+	"order": {
+		"id": "ORD-1042",
+		"status": "shipped",
+		"customer": {
+			"name": "Jana Nováková",
+			"email": "jana.novakova@example.com"
+		},
+		"note": "Leave at the door",
+		"warehouses": ["PRG", "BRQ", "OSR"],
+		"lines": [
+			{ "sku": "TEA-GRN-100", "name": "Green tea", "qty": 2, "price": 6.4 },
+			{ "sku": "MUG-CER-350", "name": "Ceramic mug", "qty": 1, "price": 12.5 },
+			{ "sku": "HON-ACA-250", "name": "Acacia honey", "qty": 3, "price": 8.9 }
+		],
+		"total": 52,
+		"currency": "EUR",
+		"shipping": {
+			"carrier": "PPL",
+			"trackingNumber": "40512378961",
+			"estimatedDelivery": "2026-11-12"
+		}
+	}
+}

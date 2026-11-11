@@ -1,0 +1,256 @@
+import { describe, expect, it } from 'vitest';
+import { compareRules, sameUnder } from './compare';
+import { diffRows } from './diff';
+import { parseHints, type Hints } from './hints';
+import { pivotShape } from './shape';
+import { differingCells } from './table';
+import { combineFiles } from '../input/combine';
+
+const hints = (h: unknown): Hints => {
+	const parsed = parseHints(JSON.stringify(h));
+	expect(parsed.errors).toEqual([]);
+	return parsed.hints;
+};
+/** The rules of a comparison on `$` whose sides are one level down, as files opened together. */
+const rulesOf = (h: unknown, sides: 1 | 2 = 1) => {
+	const hs = hints(h);
+	return compareRules(hs, [], hs.$, sides)!;
+};
+
+describe('compare hints', () => {
+	it('parse false and each option of its type, and refuse anything else', () => {
+		expect(parseHints('{"a": {"compare": false}}').hints.a.compare).toBe(false);
+		expect(
+			parseHints(
+				'{"$": {"compare": {"tolerance": 0.01, "relative": 0.1, "ignoreCase": true, "trim": true, "unordered": true, "by": "sku"}}}'
+			).hints.$.compare
+		).toEqual({
+			tolerance: 0.01,
+			relative: 0.1,
+			ignoreCase: true,
+			trim: true,
+			unordered: true,
+			by: 'sku'
+		});
+		for (const bad of [
+			'true',
+			'{"tolerance": -1}',
+			'{"ignoreCase": "yes"}',
+			'{"by": ""}',
+			'{"sloppy": true}'
+		])
+			expect(parseHints(`{"$": {"compare": ${bad}}}`).errors, bad).toHaveLength(
+				1
+			);
+	});
+
+	it('without any, there are no rules: comparisons keep their plain path', () => {
+		const hs = hints({ $: { view: 'pivot' }, amount: { label: 'Amount' } });
+		expect(compareRules(hs, [], hs.$, 1)).toBeUndefined();
+		expect(sameUnder({ a: 1, b: 2 }, { b: 2, a: 1 }, undefined)).toBe(false);
+	});
+});
+
+describe('sameUnder', () => {
+	it('leaves out a field not compared, by its name at any depth or by path', () => {
+		const rules = rulesOf({
+			$: { compare: {} },
+			requestId: { compare: false },
+			'$.*.meta': { compare: false }
+		});
+		expect(rules(['requestId']).compared).toBe(false);
+		expect(rules(['data', 'requestId']).compared).toBe(false);
+		expect(rules(['meta', 'timestamp']).compared).toBe(false);
+		expect(rules(['data']).compared).toBe(true);
+		expect(
+			sameUnder(
+				{ requestId: 'a', meta: { at: 1 }, total: 3 },
+				{ requestId: 'b', meta: { at: 2 }, total: 3 },
+				rules
+			)
+		).toBe(true);
+		expect(
+			sameUnder(
+				{ requestId: 'a', total: 3 },
+				{ requestId: 'b', total: 4 },
+				rules
+			)
+		).toBe(false);
+	});
+
+	it('lets numbers within the tolerance pass, absolute or relative', () => {
+		const abs = rulesOf({ $: { compare: { tolerance: 0.01 } } });
+		expect(sameUnder(10, 10.001, abs)).toBe(true);
+		expect(sameUnder(10, 10.01, abs)).toBe(true);
+		expect(sameUnder(10, 10.02, abs)).toBe(false);
+		expect(sameUnder(10, '10.001', abs)).toBe(false);
+		const rel = rulesOf({ $: { compare: { relative: 0.01 } } });
+		expect(sameUnder(1000, 1009, rel)).toBe(true);
+		expect(sameUnder(1, 1.02, rel)).toBe(false);
+	});
+
+	it('compares text without case or the spaces at its ends where asked', () => {
+		const rules = rulesOf({
+			$: { compare: { trim: true } },
+			status: { compare: { ignoreCase: true } }
+		});
+		expect(
+			sameUnder({ status: 'Shipped' }, { status: 'SHIPPED ' }, rules)
+		).toBe(true);
+		expect(sameUnder({ city: 'Brno' }, { city: 'BRNO' }, rules)).toBe(false);
+		expect(sameUnder({ city: 'Brno' }, { city: ' Brno\n' }, rules)).toBe(true);
+		expect(
+			sameUnder(
+				'Straße',
+				'STRASSE',
+				rulesOf({ $: { compare: { ignoreCase: true } } })
+			)
+		).toBe(true);
+	});
+
+	it('compares a list as a set where asked: by value, or by the field its items have', () => {
+		const rules = rulesOf({
+			$: { compare: {} },
+			tags: { compare: { unordered: true } },
+			lines: { compare: { by: 'sku' } }
+		});
+		expect(
+			sameUnder({ tags: ['a', 'b', 'b'] }, { tags: ['b', 'a', 'b'] }, rules)
+		).toBe(true);
+		expect(
+			sameUnder({ tags: ['a', 'b', 'b'] }, { tags: ['b', 'a', 'a'] }, rules)
+		).toBe(false);
+		expect(sameUnder({ other: [1, 2] }, { other: [2, 1] }, rules)).toBe(false);
+		expect(
+			sameUnder(
+				{
+					lines: [
+						{ sku: 'A', n: 1 },
+						{ sku: 'B', n: 2 }
+					]
+				},
+				{
+					lines: [
+						{ sku: 'B', n: 2 },
+						{ sku: 'A', n: 1 }
+					]
+				},
+				rules
+			)
+		).toBe(true);
+		expect(
+			sameUnder(
+				{
+					lines: [
+						{ sku: 'A', n: 1 },
+						{ sku: 'B', n: 2 }
+					]
+				},
+				{
+					lines: [
+						{ sku: 'B', n: 1 },
+						{ sku: 'A', n: 2 }
+					]
+				},
+				rules
+			)
+		).toBe(false);
+	});
+
+	it('loose, as a pivot compares, a number and its text agree', () => {
+		const rules = rulesOf({ $: { compare: { trim: true } } });
+		expect(sameUnder(1, '1', rules, [], true)).toBe(true);
+		expect(sameUnder(1, '1', rules)).toBe(false);
+	});
+});
+
+describe('every kind of comparison follows the rules', () => {
+	const before = {
+		requestId: 'r-1',
+		status: 'shipped',
+		total: 10,
+		warehouses: ['PRG', 'BRQ'],
+		lines: [
+			{ item: 'Pen', qty: 1 },
+			{ item: 'Ink', qty: 2 }
+		]
+	};
+	const after = {
+		requestId: 'r-2',
+		status: 'Shipped',
+		total: 10.001,
+		warehouses: ['BRQ', 'PRG'],
+		lines: [
+			{ item: 'Ink', qty: 2 },
+			{ item: 'Pen', qty: 3 }
+		]
+	};
+	const h = {
+		$: { view: 'pivot', compare: { tolerance: 0.01 } },
+		requestId: { compare: false },
+		status: { compare: { ignoreCase: true } },
+		warehouses: { compare: { unordered: true } },
+		lines: { compare: { unordered: true } }
+	};
+
+	it('a pivot flags only the row the rules leave', () => {
+		const rules = rulesOf(h);
+		const shape = pivotShape({ before, after }, 'differs', rules);
+		if (shape.kind !== 'table') throw new Error(shape.kind);
+		const flagged = shape.rows
+			.filter(
+				(r) =>
+					differingCells(r, ['before', 'after'], (a, b) =>
+						sameUnder(a, b, rules, shape.segments!.get(String(r.key)), true)
+					).size
+			)
+			.map((r) => r.key);
+		// The lines without an id line up by their values: Ink with Ink, Pen with Pen.
+		expect(flagged).toEqual(['lines.1.qty']);
+	});
+
+	it('a diff of two lists leaves a column out and lets a price within the tolerance pass', () => {
+		const rules = rulesOf(
+			{
+				$: { view: 'diff', compare: { tolerance: 0.01, by: 'sku' } },
+				syncedAt: { compare: false }
+			},
+			2
+		);
+		const d = diffRows(
+			[
+				{ sku: 'A', price: 1, syncedAt: 1, name: 'x' },
+				{ sku: 'B', price: 2, syncedAt: 1, name: 'y' }
+			],
+			[
+				{ sku: 'B', price: 2.001, syncedAt: 2, name: 'y' },
+				{ sku: 'A', price: 1, syncedAt: 2, name: 'z' }
+			],
+			undefined,
+			rules
+		);
+		expect(d.key).toBe('sku');
+		expect(d.notCompared).toEqual(['syncedAt']);
+		expect(d.rows.map((r) => [r.key, r.status, r.changed])).toEqual([
+			['B', 'same', []],
+			['A', 'changed', ['name']]
+		]);
+	});
+
+	it('a hints file opened with the files is the comparison’s, the view added', () => {
+		const c = combineFiles([
+			{ name: 'r.before.json', text: JSON.stringify(before) },
+			{ name: 'r.after.json', text: JSON.stringify(after) },
+			{
+				name: 'r.hints.json',
+				text: '{\n\t// leave out\n\t"requestId": { "compare": false }\n}\n'
+			}
+		]);
+		expect(c.sources).toHaveLength(2);
+		expect(c.hints).toContain('// leave out');
+		expect(parseHints(c.hints!).hints).toEqual({
+			requestId: { compare: false },
+			$: { view: 'pivot' }
+		});
+	});
+});

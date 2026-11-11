@@ -1,5 +1,5 @@
 import { isPlainObject } from './guards';
-import { stringify } from './json';
+import { sameUnder, type CompareRules } from './compare';
 import { titleRank } from './shape';
 
 /**
@@ -24,6 +24,8 @@ export interface TableDiff {
 	/** The column rows match by; undefined when they match by position. */
 	key: string | undefined;
 	columns: { name: string; side: 'both' | 'added' | 'removed' }[];
+	/** Columns the rules leave out of the comparison: shown, never a change. */
+	notCompared: string[];
 	rows: RowDiff[];
 	counts: Record<RowStatus, number>;
 }
@@ -65,21 +67,31 @@ export function keyCandidates(before: Rows, after: Rows): string[] {
 		.map((x) => x.c);
 }
 
-/** Values compare as their JSON: 1 and 1.0 are one number, `{a, b}` and `{b, a}` aren't. */
-const same = (a: unknown, b: unknown) =>
-	a === b
-	|| (a !== undefined && b !== undefined && stringify(a) === stringify(b));
-
-/** `key` picks the column rows match by; `null` matches by position; left out, the best candidate. */
+/**
+ * `key` picks the column rows match by; `null` matches by position; left out, the rules' `by`
+ * when both lists have it unique, else the best candidate. Cells compare under `rules` (paths
+ * from a row: `["price"]`); without them as their JSON, so 1 and 1.0 are one number, `{a, b}` and
+ * `{b, a}` aren't.
+ */
 export function diffRows(
 	before: Rows,
 	after: Rows,
-	key?: string | null
+	key?: string | null,
+	rules?: CompareRules
 ): TableDiff {
-	const k = key === null ? undefined : (key ?? keyCandidates(before, after)[0]);
+	const by = rules?.([]).by;
+	const k =
+		key === null
+			? undefined
+			: (key ?? preferredKey(keyCandidates(before, after), by));
 	const beforeCols = columnsOf(before);
 	const afterCols = columnsOf(after);
-	const shared = beforeCols.filter((c) => afterCols.includes(c));
+	const notCompared = rules
+		? afterCols.filter((c) => !rules([c]).compared)
+		: [];
+	const shared = beforeCols.filter(
+		(c) => afterCols.includes(c) && !notCompared.includes(c)
+	);
 	const columns: TableDiff['columns'] = [
 		...afterCols.map((name) => ({
 			name,
@@ -97,7 +109,7 @@ export function diffRows(
 		const b = old.get(id);
 		old.delete(id);
 		if (!b) return { status: 'added', key: id, after: r, changed: [] };
-		const changed = shared.filter((c) => !same(b[c], r[c]));
+		const changed = shared.filter((c) => !sameUnder(b[c], r[c], rules, [c]));
 		return {
 			status: changed.length ? 'changed' : 'same',
 			key: id,
@@ -110,8 +122,12 @@ export function diffRows(
 		rows.push({ status: 'removed', key: id, before: b, changed: [] });
 	const counts = { added: 0, removed: 0, changed: 0, same: 0 };
 	for (const r of rows) counts[r.status]++;
-	return { key: k, columns, rows, counts };
+	return { key: k, columns, notCompared, rows, counts };
 }
+
+/** The hints' `by` when it is one of the candidates; else the best of them. */
+export const preferredKey = (candidates: string[], by: string | undefined) =>
+	by !== undefined && candidates.includes(by) ? by : candidates[0];
 
 /** Two lists of rows, as two files of them opened together are. */
 export function rowLists(

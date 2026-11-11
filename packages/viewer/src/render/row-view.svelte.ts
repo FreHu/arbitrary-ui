@@ -31,7 +31,8 @@ import {
 } from '@arbitrary-ui/core/infer/tree';
 import { currencyOf, formatValue } from '@arbitrary-ui/core/infer/values';
 import type { ColumnModel } from './column-model.svelte';
-import { flaggedCount, pivotDiffs } from './comparison';
+import type { CompareRules } from '@arbitrary-ui/core/infer/compare';
+import { flaggedCount, notCompared, pivotDiffs } from './comparison';
 import type { RenderSettings } from './context';
 import { ColumnFilters } from './filters.svelte';
 import { TableSearch } from './table-search.svelte';
@@ -44,6 +45,8 @@ export interface RowViewHost {
 	pivot: () => PivotKind | false;
 	/** Pivot only: each row key's path segments, for showing keys as a tree. */
 	segments: () => Map<string, string[]> | undefined;
+	/** Pivot only: what the comparison lets pass as the same (the `compare` hints). */
+	compareRules: () => CompareRules | undefined;
 	/** A diff's changed cells, by row: what each held before. */
 	previous: () => Map<RowKey, Record<string, unknown>> | undefined;
 	/** A diff's rows only one side has: totals count them on that side only. */
@@ -126,9 +129,17 @@ export class RowView {
 		const pivot = this.#host.pivot();
 		const cm = this.#host.columns;
 		return pivot
-			? pivotDiffs(cm.rows, cm.columns.filter(isComparedColumn), pivot)
+			? pivotDiffs(
+					cm.rows,
+					cm.columns.filter(isComparedColumn),
+					pivot,
+					this.#host.compareRules(),
+					this.#host.segments()
+				)
 			: undefined;
 	});
+	notCompared = (r: Row) =>
+		notCompared(r, this.#host.compareRules(), this.#host.segments());
 	readonly diffCount = $derived(this.diffs ? flaggedCount(this.diffs) : 0);
 	differs = (r: Row) => (this.diffs?.get(r.key)?.size ?? 0) > 0;
 	/** The toggle names what a translation pivot lacks, or where environments differ. */

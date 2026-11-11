@@ -72,6 +72,7 @@ Open several files together (**Open files…**, or drop them on the page) and th
   - Rows are matched by a key column, which you can change.
   - Each row is marked added, removed, changed or the same. A changed cell shows its old value struck through, and how much a number moved.
   - Totals show how far they moved. **Swap** compares the other way round.
+- **Rules** say which differences don't count, so the ones that matter stand out: fields never compared (a request id, a timestamp), lists in any order, numbers within a tolerance, letter case, spaces at the ends of text. **Ignore…** turns them on; a `.hints.json` opened with the files keeps them for next time ([Comparison rules](docs/customizing.md#comparison-rules)).
 
 ## Charts
 

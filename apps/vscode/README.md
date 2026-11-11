@@ -9,7 +9,7 @@ Nothing you open leaves your machine: the preview fetches nothing from the inter
 - **Open Preview to the Side** (the button in a data file's editor title, or the file's context menu in the Explorer) opens one preview that follows the active file, like VS Code's Markdown preview.
 - The preview updates on save. Changes you haven't saved yet don't show.
 - The value under the cursor comes into view in the preview. **Alt+click** a value in the preview to select it in the editor.
-- **Compare in Preview** on several files selected in the Explorer, or **Compare Folder in Preview** on a folder, combines them into one document.
+- **Compare in Preview** on several files selected in the Explorer, or **Compare Folder in Preview** on a folder, combines them into one document. A `.hints.json` among them says how they compare (fields left out, lists in any order, a tolerance for numbers).
 
 ## Files beside the data
 

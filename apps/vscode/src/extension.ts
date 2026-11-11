@@ -8,6 +8,7 @@ import {
 	dataStem,
 	folderLabelsPaths,
 	isDataFile,
+	isHintsFile,
 	labelsLanguage,
 	localSchemaPath,
 	sidecarNames
@@ -61,7 +62,10 @@ export function activate(context: vscode.ExtensionContext) {
 				compare(
 					context,
 					files,
-					files.map((u) => dataStem(fileName(u))).join(' + ')
+					files
+						.filter((u) => isDataFile(fileName(u)))
+						.map((u) => dataStem(fileName(u)))
+						.join(' + ')
 				);
 			}
 		),
@@ -137,10 +141,14 @@ async function existing(uris: string[]): Promise<vscode.Uri[]> {
 	return all.filter((_, i) => found[i]);
 }
 
-/** Data, and not the schema of another file among `names` (that one describes it), as the web app has it. */
+/**
+ * Data, and not the schema of another file among `names` (that one describes it), as the web app
+ * has it; or a hints file, which says how they compare (see combineFiles).
+ */
 const isComparedFile = (name: string, names: string[]) =>
-	isDataFile(name)
-	&& !names.some((d) => d !== name && sidecarNames(d).schema === name);
+	isHintsFile(name)
+	|| (isDataFile(name)
+		&& !names.some((d) => d !== name && sidecarNames(d).schema === name));
 
 function compare(
 	context: vscode.ExtensionContext,
@@ -148,7 +156,7 @@ function compare(
 	title: string,
 	restored?: vscode.WebviewPanel
 ) {
-	if (!files.length) {
+	if (!files.some((u) => isDataFile(fileName(u)))) {
 		restored?.dispose();
 		void vscode.window.showInformationMessage(
 			vscode.l10n.t('Arbitrary UI: no JSON, YAML, CSV or log files to compare.')

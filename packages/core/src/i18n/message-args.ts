@@ -140,6 +140,15 @@ export interface MessageArgs {
 	'common.hints': never;
 	'common.propertyNames': never;
 	'common.rows': never;
+	'compare.columnNotCompared': { column: string | number };
+	'compare.ignore': never;
+	'compare.ignoreCase': never;
+	'compare.ignoreMenu': never;
+	'compare.ignoreTitle': never;
+	'compare.notCompared': never;
+	'compare.tolerance': never;
+	'compare.trim': never;
+	'compare.unordered': never;
 	'count.items': { count: number; n: string | number };
 	'count.rows': { count: number; n: string | number };
 	'diff.added': never;
