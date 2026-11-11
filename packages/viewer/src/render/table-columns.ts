@@ -11,7 +11,6 @@ import {
 	betweenKey,
 	leafPaths,
 	listPaths,
-	projectionRoot,
 	sinceKey
 } from '@arbitrary-ui/core/infer/project';
 import {
@@ -55,33 +54,6 @@ export function addablePaths(
 				]
 			: [])
 	];
-}
-
-/** Source columns with each projection right after its root column. */
-export function withProjections(
-	base: ColumnKey[],
-	projections: ColumnKey[]
-): ColumnKey[] {
-	return base
-		.filter((c) => !projections.includes(c))
-		.flatMap((c) => [
-			c,
-			...projections.filter((p) => projectionRoot(p, base) === c)
-		]);
-}
-
-/** Each converted column right after its source, also when the rows already carried it. */
-export function withConversions(
-	columns: ColumnKey[],
-	converted: ReadonlyMap<string, ColumnKey>
-): ColumnKey[] {
-	const keys = new Set(converted.values());
-	return columns
-		.filter((c) => !keys.has(c))
-		.flatMap((c) => {
-			const key = converted.get(c);
-			return key ? [c, key] : [c];
-		});
 }
 
 /**

@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest';
 import type { Hint } from '@arbitrary-ui/core/infer/hints';
 import { KEY_COLUMN, columnKey } from '@arbitrary-ui/core/infer/shape';
 import { cols, rowsOf } from '@arbitrary-ui/core/infer/testing';
+import { withConversions } from '@arbitrary-ui/core/infer/convert';
+import { withProjections } from '@arbitrary-ui/core/infer/project';
 import {
 	columnHint,
 	hintedOrder,
 	mixedChipColumns,
 	pinnedToEdges,
 	rareColumns,
-	withConversions,
-	withProjections,
 	type HintContext,
 	type PinSide
 } from './table-columns';

@@ -301,3 +301,32 @@ export function addProjectedColumns(
 	projectTimes(rows, out, times);
 	return { rows: out, parents, items };
 }
+
+/**
+ * The fields a table's hint pulls up as columns (`columns` and `add`), with `extra` ones (the
+ * reader's), each once: those the data lacks and can be read from one of its columns.
+ */
+export function hintedProjections(
+	hint: { columns?: readonly string[]; add?: readonly string[] } | undefined,
+	base: readonly ColumnKey[],
+	extra: readonly string[] = []
+): ColumnKey[] {
+	return [
+		...new Set([...(hint?.columns ?? []), ...(hint?.add ?? []), ...extra])
+	]
+		.map(columnKey)
+		.filter((p) => !base.includes(p) && projectionRoot(p, base));
+}
+
+/** Source columns with each projection right after its root column. */
+export function withProjections(
+	base: ColumnKey[],
+	projections: ColumnKey[]
+): ColumnKey[] {
+	return base
+		.filter((c) => !projections.includes(c))
+		.flatMap((c) => [
+			c,
+			...projections.filter((p) => projectionRoot(p, base) === c)
+		]);
+}

@@ -132,3 +132,17 @@ export function baseCurrency(
 	}
 	return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
 }
+
+/** Each converted column right after its source, also when the rows already carried it. */
+export function withConversions(
+	columns: ColumnKey[],
+	converted: ReadonlyMap<string, ColumnKey>
+): ColumnKey[] {
+	const keys = new Set(converted.values());
+	return columns
+		.filter((c) => !keys.has(c))
+		.flatMap((c) => {
+			const key = converted.get(c);
+			return key ? [c, key] : [c];
+		});
+}

@@ -5,6 +5,7 @@ import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import {
 	addConvertedColumns,
 	detectRateField,
+	withConversions,
 	type Conversion
 } from '@arbitrary-ui/core/infer/convert';
 import { isEmpty, type Extent } from '@arbitrary-ui/core/infer/guards';
@@ -17,15 +18,15 @@ import {
 import { asLabel, keyLabel, type Label } from '@arbitrary-ui/core/infer/keys';
 import {
 	addProjectedColumns,
+	hintedProjections,
 	isDurationPath,
 	listLabel,
 	listProjection,
-	projectionRoot,
 	timeLabel,
-	timeProjection
+	timeProjection,
+	withProjections as orderWithProjections
 } from '@arbitrary-ui/core/infer/project';
 import {
-	columnKey,
 	isComparedColumn,
 	KEY_COLUMN,
 	NOTE_COLUMN,
@@ -57,8 +58,6 @@ import {
 	mixedChipColumns,
 	pinnedToEdges,
 	rareColumns,
-	withConversions,
-	withProjections as orderWithProjections,
 	type HintContext,
 	type PinSide
 } from './table-columns';
@@ -156,19 +155,13 @@ export class ColumnModel {
 		return extra ? { ...resolved, ...extra } : resolved;
 	};
 
-	readonly projections = $derived.by(() => {
-		const hint = this.#host.hint();
-		const base = this.#host.columns();
-		return [
-			...new Set([
-				...(hint?.columns ?? []),
-				...(hint?.add ?? []),
-				...this.userProjections
-			])
-		]
-			.map(columnKey)
-			.filter((p) => !base.includes(p) && projectionRoot(p, base));
-	});
+	readonly projections = $derived.by(() =>
+		hintedProjections(
+			this.#host.hint(),
+			this.#host.columns(),
+			this.userProjections
+		)
+	);
 	/** Pulled up by the hints rather than the menu. */
 	readonly hintedProjections: string[] = $derived.by(() => {
 		const hint = this.#host.hint();
