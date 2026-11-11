@@ -55,7 +55,9 @@ export interface MessageArgs {
 	'app.hintsError': { error: string | number };
 	'app.keepMine': never;
 	'app.keepMineTitle': never;
+	'app.labelsAllError': { error: string | number };
 	'app.labelsError': { error: string | number; lang: string | number };
+	'app.labelsFileError': { error: string | number; file: string | number };
 	'app.labelsSampleLabel': never;
 	'app.layout': never;
 	'app.layoutSide': never;
@@ -93,6 +95,7 @@ export interface MessageArgs {
 	'app.tabCss': never;
 	'app.tabData': never;
 	'app.tabLabels': { lang: string | number };
+	'app.tabLabelsAll': never;
 	'app.theme': never;
 	'app.themeDark': never;
 	'app.themeLight': never;

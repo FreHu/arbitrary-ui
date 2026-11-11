@@ -13,6 +13,8 @@ export interface Entry {
 	schema?: FileSystemFileHandle;
 	/** For a single file: its labels files picked with it, by language. */
 	labels?: Record<string, FileSystemFileHandle>;
+	/** For a single file: its own labels in every language, picked with it or saved beside it. */
+	ownLabels?: FileSystemFileHandle;
 	openedAt: number;
 }
 

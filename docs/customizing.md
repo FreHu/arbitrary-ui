@@ -186,9 +186,29 @@ A labels file words the data in one language: `orders.cs.labels.json` beside `or
 }
 ```
 
-- The file in the reader's language applies over the hints: the language picked in the header, else the browser's, from region to language (`cs-CZ`, then `cs`).
+The same wording can come in every language at once, each entry holding its languages, in two kinds of file:
+
+- **A data file's own**, `orders.labels.json` beside `orders.json`, keyed like hints (by field name or path).
+- **A folder's**, `labels.json`, keyed by field name only. It words every data file in its folder and in the folders below it, so a folder of many small files in many languages needs one file. Where folders inside each other each have one, the nearest to the data file wins, field by field; the search stops at the opened folder and never reads above it.
+
+```json
+{
+	"orderNumber": { "en": "Order number", "cs": "Číslo objednávky" },
+	"status": {
+		"en": "Status",
+		"cs": { "label": "Stav", "values": { "paid": "zaplaceno" } }
+	}
+}
+```
+
+Which wording shows:
+
+- The labels apply over the hints in the reader's language: the language picked in the header, else the browser's. The closest language wins, from region to language to English (`cs-CZ`, then `cs`, then `en`), so a field the reader's language leaves out reads in English when a file has it.
+- Within one language, the narrower file wins, field by field: a folder's `labels.json`, then a nearer folder's, then the data file's own `orders.labels.json`, then its file in that one language, `orders.cs.labels.json`.
 - Hints stay the same for every language.
-- The **Labels** tab edits the one in the reader's language, and starts one when there's none.
+- Files opened or dropped together are compared as one document: a `labels.json` among them words them all, and each file's own labels word its part. A single file opened or dropped on its own has no folder, so no `labels.json`.
+- The **Labels** tab edits the data file's own `orders.labels.json` when it has one; otherwise the file in the reader's language, and it starts one when there's none. A folder's `labels.json` is edited outside the app; what's wrong in it shows under the preview.
+- A data file named like a language (`report.en.json`) reads `report.en.labels.json` as its own; for `report.json` beside it, that same file is its English one.
 
 ## The UI's language
 

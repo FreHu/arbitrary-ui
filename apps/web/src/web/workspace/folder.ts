@@ -3,6 +3,7 @@
 import {
 	catalogLanguage,
 	dataStem,
+	folderLabelsPaths,
 	isDataFile,
 	isThemeFile,
 	labelsLanguage,
@@ -104,6 +105,7 @@ export async function readSidecars(
 	/** The files the schema's `$ref`s reach, by path from its folder. */
 	schemaFiles: Record<string, string>;
 	labels: Record<string, string>;
+	ownLabels?: string;
 }> {
 	const names = sidecarNames(dataName);
 	const named = localSchemaPath(dataText);
@@ -111,9 +113,10 @@ export async function readSidecars(
 		const h = await fileIn(dir, n);
 		return h && readText(h);
 	};
-	const [hints, css, [schemaPath, schema]] = await Promise.all([
+	const [hints, css, ownLabels, [schemaPath, schema]] = await Promise.all([
 		beside(names.hints),
 		beside(names.css),
+		beside(names.ownLabels),
 		(async (): Promise<[string, string | undefined]> => {
 			const own = named && (await fileAt(dir, named));
 			if (own) return [named, await readText(own)];
@@ -130,8 +133,23 @@ export async function readSidecars(
 		css,
 		schema,
 		schemaFiles: schemaRefs,
-		labels: await readLabels(dir, dataName)
+		labels: await readLabels(dir, dataName),
+		ownLabels
 	};
+}
+
+/** The `labels.json` files from a data file's folder up to the opened one `root`, nearest first. */
+export async function readFolderLabels(
+	root: FileSystemDirectoryHandle,
+	dataPath: string
+): Promise<string[]> {
+	const texts = await Promise.all(
+		folderLabelsPaths(dataPath).map(async (p) => {
+			const h = await fileAt(root, p);
+			return h && readText(h);
+		})
+	);
+	return texts.filter((t) => t !== undefined);
 }
 
 /** A file by a `/`-separated path below `dir`. */
@@ -214,6 +232,7 @@ export async function companions(
 		if (name === was.hints) out.push([name, next.hints]);
 		else if (name === was.css) out.push([name, next.css]);
 		else if (name === was.schema) out.push([name, next.schema]);
+		else if (name === was.ownLabels) out.push([name, next.ownLabels]);
 		else if (lang) out.push([name, next.labels(lang)]);
 	}
 	return out;

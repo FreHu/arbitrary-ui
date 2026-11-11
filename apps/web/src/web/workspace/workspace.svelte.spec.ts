@@ -180,7 +180,8 @@ describe('the workspace', () => {
 			hints: '{"id":{}}',
 			css: 'td{}',
 			schemaFiles: {},
-			labels: {}
+			labels: {},
+			folderLabels: []
 		});
 		expect(ws.current).toEqual({ id: 'f', path: 'orders.json' });
 	});
@@ -302,6 +303,64 @@ describe('the workspace', () => {
 		expect(new TextDecoder().decode(await bytes())).toBe(
 			'jméno\nŽofie\nŠárka\n日本\n'
 		);
+	});
+	it('reads a file’s own labels in every language, and the folders’ labels.json up to the opened folder, nearest first', async () => {
+		const opfs = await navigator.storage.getDirectory();
+		// Above the opened folder: never read.
+		await file(opfs, 'labels.json', '{"id":{"en":"Outside"}}');
+		await file(root, 'labels.json', '{"id":{"en":"Id"}}');
+		const year = await root.getDirectoryHandle('2026', { create: true });
+		const q3 = await year.getDirectoryHandle('q3', { create: true });
+		await file(q3, 'orders.json', '[]');
+		await file(q3, 'orders.labels.json', '{"$[].id":{"cs":"Číslo"}}');
+		await file(q3, 'labels.json', '{"id":{"cs":"Kód"}}');
+		await putEntry({
+			id: 'f',
+			kind: 'folder',
+			name: 'ws',
+			handle: root,
+			openedAt: 1
+		});
+		const ws = new Workspace();
+		await ws.init();
+		expect(ws.opened[0].files?.map((f) => f.path)).toEqual([
+			'2026/q3/orders.json'
+		]);
+		const read = await ws.load({ id: 'f', path: '2026/q3/orders.json' });
+		expect(read?.ownLabels).toBe('{"$[].id":{"cs":"Číslo"}}');
+		expect(read?.folderLabels).toEqual([
+			'{"id":{"cs":"Kód"}}',
+			'{"id":{"en":"Id"}}'
+		]);
+		expect(await ws.saveSidecar('ownLabels', '{"id":{"sk":"Číslo"}}')).toBe(
+			'saved'
+		);
+		expect(await readText(await q3.getFileHandle('orders.labels.json'))).toBe(
+			'{"id":{"sk":"Číslo"}}'
+		);
+		await opfs.removeEntry('labels.json');
+	});
+	it('renames a data file’s own labels in every language with it', async () => {
+		await file(root, 'orders.json', '[]');
+		await file(root, 'orders.labels.json', '{}');
+		await file(root, 'labels.json', '{}');
+		await putEntry({
+			id: 'f',
+			kind: 'folder',
+			name: 'ws',
+			handle: root,
+			openedAt: 1
+		});
+		const ws = new Workspace();
+		await ws.init();
+		await ws.rename('f', 'orders.json', 'sales.json');
+		const names: string[] = [];
+		for await (const n of root.keys()) names.push(n);
+		expect(names.sort()).toEqual([
+			'labels.json',
+			'sales.json',
+			'sales.labels.json'
+		]);
 	});
 	it('writes hints beside a folder file, only when they changed', async () => {
 		await file(root, 'orders.json', '[]');

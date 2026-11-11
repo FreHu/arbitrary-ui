@@ -21,6 +21,8 @@ export interface Example {
 	css?: Loader;
 	/** Labels files by language: `name.cs.labels.json`. */
 	labels?: Record<string, Loader>;
+	/** Its own labels in every language: `name.labels.json`. */
+	ownLabels?: Loader;
 	/** Its JSON Schema: `name.schema.json`. */
 	schema?: Loader;
 	/** The category's other schema files by name, for its schema's `$ref`s: `common.schema.json`. */
@@ -49,7 +51,7 @@ export function byOrder(a: string, b: string): number {
 
 /**
  * Examples from `import.meta.glob` results over a folder of categories, paths as `./NN-category/…`:
- * every data file is an example, `name.hints.json`, `name.css`, `name.cs.labels.json` and
+ * every data file is an example, `name.hints.json`, `name.css`, `name.cs.labels.json`, `name.labels.json` and
  * `name.schema.json` beside it its sidecars; a folder of data files inside a category is one
  * example, its files opened together.
  */
@@ -89,6 +91,7 @@ export function examplesFrom(globs: {
 							: []
 					)
 				),
+				ownLabels: labels[`${base}.labels.json`],
 				labels: Object.fromEntries(
 					Object.entries(labels).flatMap(([p, l]) => {
 						const lang = labelsLanguage(

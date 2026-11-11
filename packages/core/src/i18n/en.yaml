@@ -154,6 +154,12 @@ app:
   # Error line under the editor. {lang} is a language code, e.g. cs; {error} is a validation
   # message, in English.
   labelsError: 'Labels ({lang}): {error}'
+  # Error line under the editor, for the data file's own labels file that holds every language.
+  # {error} is a validation message.
+  labelsAllError: 'Labels (all languages): {error}'
+  # Error line under the editor, for a folder's labels file. {file} is its file name, e.g. labels.json;
+  # {error} is a validation message.
+  labelsFileError: 'Labels in {file}: {error}'
   # Example column title shown as grey sample text in the empty Labels editor, next to the property
   # name "amount".
   labelsSampleLabel: 'Amount'
@@ -236,6 +242,8 @@ app:
   tabData: 'Data'
   # Editor tab label. Labels are translated column titles. {lang} is a language code, e.g. cs.
   tabLabels: 'Labels ({lang})'
+  # Editor tab label, when the data file has its own labels file holding every language at once.
+  tabLabelsAll: 'Labels (all languages)'
   # Label above the dropdown in the display settings that chooses light or dark colours.
   theme: 'Theme'
   # Option in the theme dropdown: follow the operating system's light or dark setting.

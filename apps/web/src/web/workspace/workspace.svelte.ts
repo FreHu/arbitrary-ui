@@ -33,6 +33,7 @@ import {
 	listCatalogFiles,
 	listDataFiles,
 	listThemeFiles,
+	readFolderLabels,
 	readSidecars,
 	readText,
 	writeSidecar,
@@ -93,6 +94,10 @@ export interface Loaded {
 	css?: string;
 	/** Labels files' text, by language. */
 	labels?: Record<string, string>;
+	/** Its own labels file in every language. */
+	ownLabels?: string;
+	/** The `labels.json` of its folder and those above it in the opened folder, nearest first. */
+	folderLabels?: string[];
 	/** The data's JSON Schema, read beside it or where its `$schema` points. */
 	schema?: string;
 	/** The files the schema's `$ref`s reach, by path from its folder. */
@@ -392,7 +397,8 @@ export class Workspace {
 				hints: named(names.hints),
 				css: named(names.css),
 				schema: named(names.schema),
-				labels
+				labels,
+				ownLabels: named(names.ownLabels)
 			});
 			picked.push({ id: entry.id });
 		}
@@ -453,12 +459,13 @@ export class Workspace {
 		if (!o || o.access !== 'granted') return undefined;
 		if (o.entry.kind === 'file') {
 			const data = o.entry.handle as FileSystemFileHandle;
-			const { hints, css, schema, labels = {} } = o.entry;
-			const [file, h, c, sc, l] = await Promise.all([
+			const { hints, css, schema, labels = {}, ownLabels } = o.entry;
+			const [file, h, c, sc, own, l] = await Promise.all([
 				data.getFile(),
 				hints && readText(hints),
 				css && readText(css),
 				schema && readText(schema),
+				ownLabels && readText(ownLabels),
 				Promise.all(
 					Object.entries(labels).map(
 						async ([lang, handle]) => [lang, await readText(handle)] as const
@@ -472,7 +479,8 @@ export class Workspace {
 				hints: h,
 				css: c,
 				schema: sc,
-				labels: Object.fromEntries(l)
+				labels: Object.fromEntries(l),
+				ownLabels: own
 			};
 			return { entry: o.entry, data, version: versionOf(file), disk };
 		}
@@ -490,11 +498,11 @@ export class Workspace {
 			: undefined;
 		const read = await readFile(file, beside);
 		const text = read.decoded.text;
-		const disk = {
-			text,
-			file: read,
-			...(await readSidecars(f.dir, f.name, text))
-		};
+		const [sidecars, folderLabels] = await Promise.all([
+			readSidecars(f.dir, f.name, text),
+			readFolderLabels(o.entry.handle as FileSystemDirectoryHandle, f.path)
+		]);
+		const disk = { text, file: read, ...sidecars, folderLabels };
 		return {
 			entry: o.entry,
 			data: f.handle,
@@ -674,21 +682,26 @@ const splitPath = (path: string): [dir: string, name: string] => {
 };
 const joinPath = (dir: string, name: string) => (dir ? `${dir}/${name}` : name);
 
-/** What can sit beside a data file: its hints, its CSS, or its labels in one language. */
-export type Sidecar = 'hints' | 'css' | `labels:${string}`;
+/**
+ * What can sit beside a data file: its hints, its CSS, its own labels in every language
+ * (`ownLabels`), or its labels in one language.
+ */
+export type Sidecar = 'hints' | 'css' | 'ownLabels' | `labels:${string}`;
 
 const labelsLang = (kind: Sidecar) =>
 	kind.startsWith('labels:') ? kind.slice('labels:'.length) : undefined;
 
+type Single = Exclude<Sidecar, `labels:${string}`>;
+
 function sidecarName(dataName: string, kind: Sidecar): string {
 	const lang = labelsLang(kind);
 	const names = sidecarNames(dataName);
-	return lang ? names.labels(lang) : names[kind as 'hints' | 'css'];
+	return lang ? names.labels(lang) : names[kind as Single];
 }
 
 function diskText(disk: Loaded, kind: Sidecar): string | undefined {
 	const lang = labelsLang(kind);
-	return lang ? disk.labels?.[lang] : disk[kind as 'hints' | 'css'];
+	return lang ? disk.labels?.[lang] : disk[kind as Single];
 }
 
 function withDiskText(disk: Loaded, kind: Sidecar, text: string): Loaded {
@@ -700,7 +713,7 @@ function withDiskText(disk: Loaded, kind: Sidecar, text: string): Loaded {
 
 function handleOf(entry: Entry, kind: Sidecar) {
 	const lang = labelsLang(kind);
-	return lang ? entry.labels?.[lang] : entry[kind as 'hints' | 'css'];
+	return lang ? entry.labels?.[lang] : entry[kind as Single];
 }
 
 function withHandle(
