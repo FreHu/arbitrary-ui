@@ -27,7 +27,7 @@ export interface LoadedExample {
 }
 
 /**
- * Each folder next to this file is a category (see examplesFrom); every `name.json`, `.yaml`, `.csv` or `.tsv` in it is an
+ * Each folder next to this file is a category (see examplesFrom); every `name.json`, `.yaml`, `.csv`, `.tsv`, log or `.xml` in it is an
  * example, each in its own lazily loaded chunk. `name.hints.json` and `name.css` beside it load
  * into the Hints and CSS tabs, `name.cs.labels.json` words it in Czech, `name.labels.json` in every
  * language, `name.schema.json` describes
@@ -47,6 +47,7 @@ const files = import.meta.glob<string>(
 		'./*/*.log',
 		'./*/*.jsonl',
 		'./*/*.ndjson',
+		'./*/*.xml',
 		'!./*/*.hints.json',
 		'!./*/*.labels.json',
 		'!./*/labels.json',

@@ -35,6 +35,36 @@ export function syslogTime(t: number) {
 	return `${MONTHS[d.getUTCMonth()]} ${String(d.getUTCDate()).padStart(2, ' ')} ${clock(d)}`;
 }
 
+/** Text or an attribute's value escaped for XML: `&`, `<`, `>` and `"`. */
+export const xmlText = (s: string | number) =>
+	String(s)
+		.replace(/&/g, '&amp;')
+		.replace(/</g, '&lt;')
+		.replace(/>/g, '&gt;')
+		.replace(/"/g, '&quot;');
+
+/**
+ * An XML element: attributes from `attrs` (undefined left out), then `body`, already XML; none
+ * makes it self-closing. A body of children is indented under it, their tags only: a line of
+ * text inside one (a stack trace) stays as written.
+ */
+export function xmlElement(
+	name: string,
+	attrs: Record<string, string | number | undefined>,
+	body?: string | string[]
+): string {
+	const a = Object.entries(attrs)
+		.filter(([, v]) => v !== undefined)
+		.map(([k, v]) => ` ${k}="${xmlText(v!)}"`)
+		.join('');
+	if (body === undefined) return `<${name}${a}/>`;
+	if (typeof body === 'string') return `<${name}${a}>${body}</${name}>`;
+	const inner = body
+		.map((c) => `  ${c.replace(/\n(\s*<)/g, '\n  $1')}`)
+		.join('\n');
+	return `<${name}${a}>\n${inner}\n</${name}>`;
+}
+
 /** Logback's and log4j's default, in UTC: `2026-10-27 08:15:02,123`. */
 export function logbackTime(t: number) {
 	const d = new Date(t);

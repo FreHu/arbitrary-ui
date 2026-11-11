@@ -24,12 +24,14 @@ const ACRONYMS = new Set([
 	'utc',
 	'ui',
 	'xml',
-	'rss'
+	'rss',
+	'pom'
 ]);
 
 /** Words with a spelling of their own, neither title nor upper case. */
 const SPELLED: Record<string, string> = {
 	graphql: 'GraphQL',
+	junit: 'JUnit',
 	oauth: 'OAuth',
 	jwt: 'JWT',
 	ios: 'iOS',

@@ -30,7 +30,9 @@ import {
 	csv,
 	logbackTime,
 	logfmt,
-	syslogTime
+	syslogTime,
+	xmlElement,
+	xmlText
 } from './lib/text-formats.ts';
 
 const OUT = join(import.meta.dirname, '..', 'packages', 'examples', 'src');
@@ -2436,6 +2438,384 @@ function commentThread() {
 	};
 }
 
+const XML_DECLARATION = '<?xml version="1.0" encoding="UTF-8"?>';
+
+/**
+ * An RSS 2.0 feed (rssboard.org's specification): the channel's own fields, then items with a
+ * GUID, categories (several on some), an author in Dublin Core and, on the podcast episodes, an
+ * enclosure. Descriptions hold HTML, escaped or in CDATA, as feeds write it.
+ */
+function rssFeed(): string {
+	const r = random(73);
+	const posts: [string, string[]][] = [
+		['Version 4.2 ships with offline sync', ['Releases']],
+		['How we cut cold starts in half', ['Engineering']],
+		['Meet the people behind the translations', ['Community']],
+		['Patch for the session cookie issue', ['Security', 'Releases']],
+		['Episode: what local-first means to us', ['Podcast']],
+		['Dark mode, finally', ['Releases']],
+		['Profiling a 100k-row table', ['Engineering']],
+		['Our first community meetup in Brno', ['Community']],
+		['Episode: shipping a browser extension', ['Podcast', 'Engineering']],
+		['Why we dropped the backend', ['Engineering', 'Security']],
+		['Keyboard shortcuts for everything', ['Releases']],
+		['Episode: designing for screen readers', ['Podcast']]
+	];
+	let t = Date.UTC(2026, 10, 10, 9);
+	const items = posts.map(([title, categories], i) => {
+		t -= r.int(1, 5) * DAY + r.int(0, 8) * HOUR;
+		const slug = title
+			.toLowerCase()
+			.replace(/[^a-z0-9]+/g, '-')
+			.replace(/^-|-$/g, '');
+		const link = `https://blog.example.org/${slug}`;
+		const episode = title.startsWith('Episode');
+		const author = r.person();
+		const summary = `${title}: <b>${r.int(2, 9)} minute</b> read.`;
+		return xmlElement('item', {}, [
+			xmlElement('title', {}, xmlText(title)),
+			xmlElement('link', {}, link),
+			xmlElement(
+				'description',
+				{},
+				i % 3 === 0 ? `<![CDATA[<p>${summary}</p>]]>` : xmlText(summary)
+			),
+			...categories.map((c) => xmlElement('category', {}, c)),
+			xmlElement('dc:creator', {}, xmlText(author.name)),
+			xmlElement('pubDate', {}, new Date(t).toUTCString()),
+			xmlElement('guid', { isPermaLink: 'true' }, link),
+			...(episode
+				? [
+						xmlElement('enclosure', {
+							url: `https://cdn.example.org/podcast/${slug}.mp3`,
+							length: r.int(18, 60) * 1_000_000,
+							type: 'audio/mpeg'
+						})
+					]
+				: [])
+		]);
+	});
+	const channel = xmlElement('channel', {}, [
+		xmlElement('title', {}, 'Example Blog'),
+		xmlElement('link', {}, 'https://blog.example.org/'),
+		xmlElement(
+			'description',
+			{},
+			'Releases, engineering notes and the podcast'
+		),
+		xmlElement('language', {}, 'en-us'),
+		xmlElement(
+			'lastBuildDate',
+			{},
+			new Date(Date.UTC(2026, 10, 10, 9)).toUTCString()
+		),
+		xmlElement('atom:link', {
+			href: 'https://blog.example.org/feed.xml',
+			rel: 'self',
+			type: 'application/rss+xml'
+		}),
+		'<!-- Minutes a reader may cache the feed for -->',
+		xmlElement('ttl', {}, '60'),
+		...items
+	]);
+	return `${XML_DECLARATION}\n${xmlElement(
+		'rss',
+		{
+			version: '2.0',
+			'xmlns:atom': 'http://www.w3.org/2005/Atom',
+			'xmlns:dc': 'http://purl.org/dc/elements/1.1/'
+		},
+		[channel]
+	)}\n`;
+}
+
+/**
+ * A JUnit XML report as Maven Surefire and Gradle write it: suites with their counts and times as
+ * attributes, cases that passed (empty), failed (a message, a type, the stack trace as text) or
+ * were skipped, and a suite's captured output.
+ */
+function junitReport(): string {
+	const r = random(74);
+	const suites = [
+		[
+			'orders.CartTest',
+			[
+				'addsItem',
+				'removesItem',
+				'mergesDuplicates',
+				'emptiesCart',
+				'keepsCouponOnReload'
+			]
+		],
+		['orders.PriceTest', ['roundsHalfUp', 'appliesVat', 'convertsCurrency']],
+		[
+			'orders.CheckoutIT',
+			[
+				'paysByCard',
+				'paysByTransfer',
+				'declinesExpiredCard',
+				'retriesOnTimeout',
+				'sendsReceipt',
+				'reservesStock'
+			]
+		],
+		[
+			'users.LoginTest',
+			['acceptsPassword', 'locksAfterFiveFailures', 'refreshesToken']
+		],
+		['users.ProfileTest', ['savesAvatar']]
+	] as const;
+	let total = { tests: 0, failures: 0, skipped: 0, time: 0 };
+	let at = Date.UTC(2026, 10, 10, 8, 0, 0);
+	const stamp = (t: number) => new Date(t).toISOString().slice(0, 19);
+	const xmlSuites = suites.map(([suite, names]) => {
+		let failures = 0;
+		let skipped = 0;
+		let suiteTime = 0;
+		const cases = names.map((name) => {
+			if (name === 'paysByTransfer' || name === 'declinesExpiredCard') {
+				skipped++;
+				return xmlElement('testcase', { name, classname: suite, time: 0 }, [
+					xmlElement('skipped', {
+						message: 'Disabled until the payment sandbox is back'
+					})
+				]);
+			}
+			const time = round(
+				suite.endsWith('IT') ? r.between(0.4, 3.5) : r.small() * 0.2,
+				3
+			);
+			suiteTime += time;
+			if (r() < 0.15) {
+				failures++;
+				const [expected, actual] = [r.int(1, 5), r.int(6, 9)];
+				const message = `expected: <${expected}> but was: <${actual}>`;
+				const trace = [
+					`org.opentest4j.AssertionFailedError: ${message}`,
+					`\tat org.junit.jupiter.api.AssertionUtils.fail(AssertionUtils.java:55)`,
+					`\tat ${suite}.${name}(${suite.split('.')[1]}.java:${r.int(20, 140)})`
+				].join('\n');
+				return xmlElement('testcase', { name, classname: suite, time }, [
+					xmlElement(
+						'failure',
+						{ message, type: 'org.opentest4j.AssertionFailedError' },
+						xmlText(trace)
+					)
+				]);
+			}
+			return xmlElement('testcase', { name, classname: suite, time });
+		});
+		suiteTime = round(suiteTime, 3);
+		total = {
+			tests: total.tests + names.length,
+			failures: total.failures + failures,
+			skipped: total.skipped + skipped,
+			time: round(total.time + suiteTime, 3)
+		};
+		const timestamp = stamp(at);
+		at += Math.ceil(suiteTime) * 1000;
+		return xmlElement(
+			'testsuite',
+			{
+				name: suite,
+				tests: names.length,
+				failures,
+				errors: 0,
+				skipped,
+				time: suiteTime,
+				timestamp,
+				hostname: 'ci-runner-3'
+			},
+			[
+				xmlElement('properties', {}, [
+					xmlElement('property', { name: 'java.version', value: '21.0.5' }),
+					xmlElement('property', { name: 'os.name', value: 'Linux' })
+				]),
+				...cases,
+				...(suite.endsWith('IT')
+					? [
+							xmlElement(
+								'system-out',
+								{},
+								'<![CDATA[Started sandbox on port 8089\nStopped sandbox]]>'
+							)
+						]
+					: [])
+			]
+		);
+	});
+	return `${XML_DECLARATION}\n${xmlElement(
+		'testsuites',
+		{ name: 'orders-service', ...total, errors: 0 },
+		xmlSuites
+	)}\n`;
+}
+
+/** A sitemap (sitemaps.org protocol 0.9): one `url` a page, its last change, how often and how much it matters. */
+function sitemap(): string {
+	const r = random(75);
+	const sections: [string, string[], string, number][] = [
+		['', [''], 'daily', 1],
+		[
+			'products/',
+			[
+				'desks',
+				'chairs',
+				'lamps',
+				'shelves',
+				'monitor-arms',
+				'cable-trays',
+				'footrests',
+				'whiteboards'
+			],
+			'weekly',
+			0.8
+		],
+		[
+			'guides/',
+			[
+				'standing-desk-setup',
+				'choosing-a-chair',
+				'lighting-your-desk',
+				'cable-management',
+				'small-office-layouts'
+			],
+			'monthly',
+			0.6
+		],
+		[
+			'help/',
+			['shipping', 'returns', 'warranty', 'assembly', 'contact'],
+			'yearly',
+			0.4
+		],
+		['about/', ['', 'careers', 'press'], 'yearly', 0.3]
+	];
+	const urls = sections.flatMap(([dir, pages, changefreq, priority]) =>
+		pages.map((page) => {
+			const lastmod = new Date(
+				Date.UTC(2026, 10, 10)
+					- r.int(0, changefreq === 'yearly' ? 300 : 40) * DAY
+			)
+				.toISOString()
+				.slice(0, 10);
+			return xmlElement('url', {}, [
+				xmlElement('loc', {}, `https://shop.example.com/${dir}${page}`),
+				xmlElement('lastmod', {}, lastmod),
+				xmlElement('changefreq', {}, changefreq),
+				xmlElement('priority', {}, priority.toFixed(1))
+			]);
+		})
+	);
+	return `${XML_DECLARATION}\n${xmlElement(
+		'urlset',
+		{ xmlns: 'http://www.sitemaps.org/schemas/sitemap/0.9' },
+		urls
+	)}\n`;
+}
+
+/**
+ * A Maven project file (POM 4.0.0): coordinates, properties, dependencies with their scopes, and
+ * build plugins with their configuration. Its comments explain the elements under them.
+ */
+function mavenPom(): string {
+	const dependency = (
+		groupId: string,
+		artifactId: string,
+		version?: string,
+		scope?: string
+	) =>
+		xmlElement('dependency', {}, [
+			xmlElement('groupId', {}, groupId),
+			xmlElement('artifactId', {}, artifactId),
+			...(version ? [xmlElement('version', {}, version)] : []),
+			...(scope ? [xmlElement('scope', {}, scope)] : [])
+		]);
+	const plugin = (
+		artifactId: string,
+		version: string,
+		configuration: string[]
+	) =>
+		xmlElement('plugin', {}, [
+			xmlElement('groupId', {}, 'org.apache.maven.plugins'),
+			xmlElement('artifactId', {}, artifactId),
+			xmlElement('version', {}, version),
+			xmlElement('configuration', {}, configuration)
+		]);
+	const project = xmlElement(
+		'project',
+		{
+			xmlns: 'http://maven.apache.org/POM/4.0.0',
+			'xmlns:xsi': 'http://www.w3.org/2001/XMLSchema-instance',
+			'xsi:schemaLocation':
+				'http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd'
+		},
+		[
+			xmlElement('modelVersion', {}, '4.0.0'),
+			'<!-- What other projects depend on this one by -->',
+			xmlElement('groupId', {}, 'org.example.shop'),
+			xmlElement('artifactId', {}, 'orders-service'),
+			xmlElement('version', {}, '2.4.0-SNAPSHOT'),
+			xmlElement('packaging', {}, 'jar'),
+			xmlElement('name', {}, 'Orders service'),
+			'<!-- Versions used in more than one place below -->',
+			xmlElement('properties', {}, [
+				xmlElement('java.version', {}, '21'),
+				xmlElement('project.build.sourceEncoding', {}, 'UTF-8'),
+				xmlElement('spring-boot.version', {}, '3.3.5'),
+				xmlElement('testcontainers.version', {}, '1.20.3')
+			]),
+			xmlElement('dependencies', {}, [
+				dependency(
+					'org.springframework.boot',
+					'spring-boot-starter-web',
+					'${spring-boot.version}'
+				),
+				dependency(
+					'org.springframework.boot',
+					'spring-boot-starter-data-jpa',
+					'${spring-boot.version}'
+				),
+				dependency('org.postgresql', 'postgresql', '42.7.4', 'runtime'),
+				dependency(
+					'com.fasterxml.jackson.datatype',
+					'jackson-datatype-jsr310',
+					'2.18.1'
+				),
+				'<!-- Only on the test classpath: not shipped -->',
+				dependency('org.junit.jupiter', 'junit-jupiter', '5.11.3', 'test'),
+				dependency(
+					'org.testcontainers',
+					'postgresql',
+					'${testcontainers.version}',
+					'test'
+				),
+				dependency('org.mockito', 'mockito-core', '5.14.2', 'test')
+			]),
+			xmlElement('build', {}, [
+				xmlElement('plugins', {}, [
+					plugin('maven-compiler-plugin', '3.13.0', [
+						xmlElement('release', {}, '${java.version}'),
+						xmlElement('parameters', {}, 'true')
+					]),
+					plugin('maven-surefire-plugin', '3.5.2', [
+						xmlElement('includes', {}, [
+							xmlElement('include', {}, '**/*Test.java')
+						]),
+						xmlElement('redirectTestOutputToFile', {}, 'true')
+					]),
+					plugin('maven-failsafe-plugin', '3.5.2', [
+						xmlElement('includes', {}, [
+							xmlElement('include', {}, '**/*IT.java')
+						])
+					])
+				])
+			])
+		]
+	);
+	return `${XML_DECLARATION}\n${project}\n`;
+}
+
 /** Kubernetes manifests, several documents in one file, the comments explaining the keys under them. */
 const KUBERNETES_MANIFESTS = `# The shop's web front end and the cache behind it.
 apiVersion: v1
@@ -3410,6 +3790,12 @@ const examples: Example[] = [
 	{ file: '10-logs/45-syslog', raw: { ext: 'log', text: syslogLog() } },
 	{ file: '10-logs/46-java-app', raw: { ext: 'log', text: javaLog() } },
 	{ file: '10-logs/47-logfmt', raw: { ext: 'log', text: logfmtLog() } },
+	// XML in the shapes it most often holds data: a feed, a report with attributes and nesting, a
+	// flat list, a nested build file with comments.
+	{ file: '11-xml/73-rss-feed', raw: { ext: 'xml', text: rssFeed() } },
+	{ file: '11-xml/74-junit-report', raw: { ext: 'xml', text: junitReport() } },
+	{ file: '11-xml/75-sitemap', raw: { ext: 'xml', text: sitemap() } },
+	{ file: '11-xml/76-maven-pom', raw: { ext: 'xml', text: mavenPom() } },
 	// Wider than the screen: the product columns and the total stay put while the months scroll past.
 	{
 		file: '01-tables/33-pinned-columns',

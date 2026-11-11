@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="orders-service" tests="18" failures="1" skipped="2" time="8.463" errors="0">
+  <testsuite name="orders.CartTest" tests="5" failures="0" errors="0" skipped="0" time="0.178" timestamp="2026-11-10T08:00:00" hostname="ci-runner-3">
+    <properties>
+      <property name="java.version" value="21.0.5"/>
+      <property name="os.name" value="Linux"/>
+    </properties>
+    <testcase name="addsItem" classname="orders.CartTest" time="0.014"/>
+    <testcase name="removesItem" classname="orders.CartTest" time="0.048"/>
+    <testcase name="mergesDuplicates" classname="orders.CartTest" time="0.099"/>
+    <testcase name="emptiesCart" classname="orders.CartTest" time="0.012"/>
+    <testcase name="keepsCouponOnReload" classname="orders.CartTest" time="0.005"/>
+  </testsuite>
+  <testsuite name="orders.PriceTest" tests="3" failures="1" errors="0" skipped="0" time="0.354" timestamp="2026-11-10T08:00:01" hostname="ci-runner-3">
+    <properties>
+      <property name="java.version" value="21.0.5"/>
+      <property name="os.name" value="Linux"/>
+    </properties>
+    <testcase name="roundsHalfUp" classname="orders.PriceTest" time="0.028"/>
+    <testcase name="appliesVat" classname="orders.PriceTest" time="0.163"/>
+    <testcase name="convertsCurrency" classname="orders.PriceTest" time="0.163">
+      <failure message="expected: &lt;1&gt; but was: &lt;7&gt;" type="org.opentest4j.AssertionFailedError">org.opentest4j.AssertionFailedError: expected: &lt;1&gt; but was: &lt;7&gt;
+	at org.junit.jupiter.api.AssertionUtils.fail(AssertionUtils.java:55)
+	at orders.PriceTest.convertsCurrency(PriceTest.java:77)</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="orders.CheckoutIT" tests="6" failures="0" errors="0" skipped="2" time="7.708" timestamp="2026-11-10T08:00:02" hostname="ci-runner-3">
+    <properties>
+      <property name="java.version" value="21.0.5"/>
+      <property name="os.name" value="Linux"/>
+    </properties>
+    <testcase name="paysByCard" classname="orders.CheckoutIT" time="1.226"/>
+    <testcase name="paysByTransfer" classname="orders.CheckoutIT" time="0">
+      <skipped message="Disabled until the payment sandbox is back"/>
+    </testcase>
+    <testcase name="declinesExpiredCard" classname="orders.CheckoutIT" time="0">
+      <skipped message="Disabled until the payment sandbox is back"/>
+    </testcase>
+    <testcase name="retriesOnTimeout" classname="orders.CheckoutIT" time="0.992"/>
+    <testcase name="sendsReceipt" classname="orders.CheckoutIT" time="2.116"/>
+    <testcase name="reservesStock" classname="orders.CheckoutIT" time="3.374"/>
+    <system-out><![CDATA[Started sandbox on port 8089
+Stopped sandbox]]></system-out>
+  </testsuite>
+  <testsuite name="users.LoginTest" tests="3" failures="0" errors="0" skipped="0" time="0.211" timestamp="2026-11-10T08:00:10" hostname="ci-runner-3">
+    <properties>
+      <property name="java.version" value="21.0.5"/>
+      <property name="os.name" value="Linux"/>
+    </properties>
+    <testcase name="acceptsPassword" classname="users.LoginTest" time="0.028"/>
+    <testcase name="locksAfterFiveFailures" classname="users.LoginTest" time="0.133"/>
+    <testcase name="refreshesToken" classname="users.LoginTest" time="0.05"/>
+  </testsuite>
+  <testsuite name="users.ProfileTest" tests="1" failures="0" errors="0" skipped="0" time="0.012" timestamp="2026-11-10T08:00:11" hostname="ci-runner-3">
+    <properties>
+      <property name="java.version" value="21.0.5"/>
+      <property name="os.name" value="Linux"/>
+    </properties>
+    <testcase name="savesAvatar" classname="users.ProfileTest" time="0.012"/>
+  </testsuite>
+</testsuites>

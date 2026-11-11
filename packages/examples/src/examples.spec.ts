@@ -56,6 +56,21 @@ describe('examples', () => {
 		expect(hints['$.page.total']?.label).toBe('Shipments in all');
 	});
 
+	it('list the XML ones under "XML", each read as XML by its name', async () => {
+		const group = exampleGroups().find((g) => g.category === '11-xml')!;
+		expect(group.name).toBe('XML');
+		expect(group.examples.map((e) => e.name)).toEqual([
+			'RSS feed',
+			'JUnit report',
+			'Sitemap',
+			'Maven POM'
+		]);
+		for (const e of group.examples) {
+			const loaded = await loadExample(e);
+			expect(parseResponse(loaded.text, e.file).xml, e.id).toBe(true);
+		}
+	});
+
 	it('hand over a comparison as the files compared', async () => {
 		const api = examples().find((e) => e.id === '16-api-versions')!;
 		const loaded = await loadExample(api);

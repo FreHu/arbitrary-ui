@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>Example Blog</title>
+    <link>https://blog.example.org/</link>
+    <description>Releases, engineering notes and the podcast</description>
+    <language>en-us</language>
+    <lastBuildDate>Tue, 10 Nov 2026 09:00:00 GMT</lastBuildDate>
+    <atom:link href="https://blog.example.org/feed.xml" rel="self" type="application/rss+xml"/>
+    <!-- Minutes a reader may cache the feed for -->
+    <ttl>60</ttl>
+    <item>
+      <title>Version 4.2 ships with offline sync</title>
+      <link>https://blog.example.org/version-4-2-ships-with-offline-sync</link>
+      <description><![CDATA[<p>Version 4.2 ships with offline sync: <b>2 minute</b> read.</p>]]></description>
+      <category>Releases</category>
+      <dc:creator>Filip Smith</dc:creator>
+      <pubDate>Sun, 08 Nov 2026 01:00:00 GMT</pubDate>
+      <guid isPermaLink="true">https://blog.example.org/version-4-2-ships-with-offline-sync</guid>
+    </item>
+    <item>
+      <title>How we cut cold starts in half</title>
+      <link>https://blog.example.org/how-we-cut-cold-starts-in-half</link>
+      <description>How we cut cold starts in half: &lt;b&gt;8 minute&lt;/b&gt; read.</description>
+      <category>Engineering</category>
+      <dc:creator>Cleo Müller</dc:creator>
+      <pubDate>Thu, 05 Nov 2026 18:00:00 GMT</pubDate>
+      <guid isPermaLink="true">https://blog.example.org/how-we-cut-cold-starts-in-half</guid>
+    </item>
+    <item>
+      <title>Meet the people behind the translations</title>
+      <link>https://blog.example.org/meet-the-people-behind-the-translations</link>
+      <description>Meet the people behind the translations: &lt;b&gt;7 minute&lt;/b&gt; read.</description>
+      <category>Community</category>
+      <dc:creator>Iris Smith</dc:creator>
+      <pubDate>Sat, 31 Oct 2026 12:00:00 GMT</pubDate>
+      <guid isPermaLink="true">https://blog.example.org/meet-the-people-behind-the-translations</guid>
+    </item>
+    <item>
+      <title>Patch for the session cookie issue</title>
+      <link>https://blog.example.org/patch-for-the-session-cookie-issue</link>
+      <description><![CDATA[<p>Patch for the session cookie issue: <b>5 minute</b> read.</p>]]></description>
+      <category>Security</category>
+      <category>Releases</category>
+      <dc:creator>Bob Novak</dc:creator>
+      <pubDate>Wed, 28 Oct 2026 05:00:00 GMT</pubDate>
+      <guid isPermaLink="true">https://blog.example.org/patch-for-the-session-cookie-issue</guid>
+    </item>
+    <item>
+      <title>Episode: what local-first means to us</title>
+      <link>https://blog.example.org/episode-what-local-first-means-to-us</link>
+      <description>Episode: what local-first means to us: &lt;b&gt;6 minute&lt;/b&gt; read.</description>
+      <category>Podcast</category>
+      <dc:creator>Bob Smith</dc:creator>
+      <pubDate>Fri, 23 Oct 2026 00:00:00 GMT</pubDate>
+      <guid isPermaLink="true">https://blog.example.org/episode-what-local-first-means-to-us</guid>
+      <enclosure url="https://cdn.example.org/podcast/episode-what-local-first-means-to-us.mp3" length="40000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Dark mode, finally</title>
+      <link>https://blog.example.org/dark-mode-finally</link>
+      <description>Dark mode, finally: &lt;b&gt;3 minute&lt;/b&gt; read.</description>
+      <category>Releases</category>
+      <dc:creator>Cleo Novak</dc:creator>
+      <pubDate>Sun, 18 Oct 2026 19:00:00 GMT</pubDate>
+      <guid isPermaLink="true">https://blog.example.org/dark-mode-finally</guid>
+    </item>
+    <item>
+      <title>Profiling a 100k-row table</title>
+      <link>https://blog.example.org/profiling-a-100k-row-table</link>
+      <description><![CDATA[<p>Profiling a 100k-row table: <b>9 minute</b> read.</p>]]></description>
+      <category>Engineering</category>
+      <dc:creator>Dan Horvat</dc:creator>
+      <pubDate>Fri, 16 Oct 2026 13:00:00 GMT</pubDate>
+      <guid isPermaLink="true">https://blog.example.org/profiling-a-100k-row-table</guid>
+    </item>
+    <item>
+      <title>Our first community meetup in Brno</title>
+      <link>https://blog.example.org/our-first-community-meetup-in-brno</link>
+      <description>Our first community meetup in Brno: &lt;b&gt;7 minute&lt;/b&gt; read.</description>
+      <category>Community</category>
+      <dc:creator>Cleo Novak</dc:creator>
+      <pubDate>Thu, 15 Oct 2026 12:00:00 GMT</pubDate>
+      <guid isPermaLink="true">https://blog.example.org/our-first-community-meetup-in-brno</guid>
+    </item>
+    <item>
+      <title>Episode: shipping a browser extension</title>
+      <link>https://blog.example.org/episode-shipping-a-browser-extension</link>
+      <description>Episode: shipping a browser extension: &lt;b&gt;2 minute&lt;/b&gt; read.</description>
+      <category>Podcast</category>
+      <category>Engineering</category>
+      <dc:creator>Bob Novak</dc:creator>
+      <pubDate>Wed, 14 Oct 2026 08:00:00 GMT</pubDate>
+      <guid isPermaLink="true">https://blog.example.org/episode-shipping-a-browser-extension</guid>
+      <enclosure url="https://cdn.example.org/podcast/episode-shipping-a-browser-extension.mp3" length="21000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Why we dropped the backend</title>
+      <link>https://blog.example.org/why-we-dropped-the-backend</link>
+      <description><![CDATA[<p>Why we dropped the backend: <b>9 minute</b> read.</p>]]></description>
+      <category>Engineering</category>
+      <category>Security</category>
+      <dc:creator>Bob Novak</dc:creator>
+      <pubDate>Sun, 11 Oct 2026 08:00:00 GMT</pubDate>
+      <guid isPermaLink="true">https://blog.example.org/why-we-dropped-the-backend</guid>
+    </item>
+    <item>
+      <title>Keyboard shortcuts for everything</title>
+      <link>https://blog.example.org/keyboard-shortcuts-for-everything</link>
+      <description>Keyboard shortcuts for everything: &lt;b&gt;9 minute&lt;/b&gt; read.</description>
+      <category>Releases</category>
+      <dc:creator>Hugo Müller</dc:creator>
+      <pubDate>Thu, 08 Oct 2026 04:00:00 GMT</pubDate>
+      <guid isPermaLink="true">https://blog.example.org/keyboard-shortcuts-for-everything</guid>
+    </item>
+    <item>
+      <title>Episode: designing for screen readers</title>
+      <link>https://blog.example.org/episode-designing-for-screen-readers</link>
+      <description>Episode: designing for screen readers: &lt;b&gt;7 minute&lt;/b&gt; read.</description>
+      <category>Podcast</category>
+      <dc:creator>Cleo Smith</dc:creator>
+      <pubDate>Sun, 04 Oct 2026 01:00:00 GMT</pubDate>
+      <guid isPermaLink="true">https://blog.example.org/episode-designing-for-screen-readers</guid>
+      <enclosure url="https://cdn.example.org/podcast/episode-designing-for-screen-readers.mp3" length="22000000" type="audio/mpeg"/>
+    </item>
+  </channel>
+</rss>

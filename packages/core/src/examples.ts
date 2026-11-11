@@ -34,10 +34,13 @@ const ORDER_PREFIX = /^(\d+)[-_ ]/;
 /** `03-orders-with-hints` → "Orders with hints"; a name without separators (`1MB`) stays as written. */
 export function displayName(id: string): string {
 	const bare = id.replace(ORDER_PREFIX, '');
+	// One word: as a heading spells it (`xml` → "XML").
+	if (/^[a-z]+$/.test(bare)) return humanizeKey(bare);
 	if (!/[-_\s]/.test(bare)) return bare.charAt(0).toUpperCase() + bare.slice(1);
 	// A title written as prose, so sentence case: "Orders with nested objects".
-	const title = humanizeKey(bare);
-	return title.charAt(0) + inSentence(title.slice(1));
+	// The first word as humanizeKey spells it ("JUnit report").
+	const [first, ...rest] = humanizeKey(bare).split(' ');
+	return [first, ...rest.map(inSentence)].join(' ');
 }
 
 /** Numbered first, in number order; the rest alphabetically after them. */
