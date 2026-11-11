@@ -3,7 +3,7 @@
 	import { t, useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { decodeBytes } from '@arbitrary-ui/core/input/decode';
 	import { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
-	import { isJson, MAX_BYTES, withCapture, type Capture } from './capture';
+	import { isCaptured, MAX_BYTES, withCapture, type Capture } from './capture';
 	import CaptureBrowser from './CaptureBrowser.svelte';
 
 	/**
@@ -30,7 +30,7 @@
 	const seen = new Set<string>();
 
 	function record(r: chrome.devtools.Request) {
-		if (!isJson(r.response.content.mimeType)) return;
+		if (!isCaptured(r.response.content.mimeType)) return;
 		const key = `${r.startedDateTime} ${r.request.method} ${r.request.url}`;
 		if (seen.has(key)) return;
 		seen.add(key);

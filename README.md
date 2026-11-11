@@ -148,7 +148,7 @@ A Chromium extension that shows the JSON a website loads, in the browser's side 
   - **Reload to capture**, in the panel, reads the page from its first response, which a tab that is only lent can't be. The browser asks once for the site, and from then on its pages are read from the start; **Turn off** takes that back.
   - **On for every site** does the same everywhere.
   - Until one of these, no script of the extension's is in any page.
-- Every JSON response the page loads while the panel is open is captured, up to 20 MB each; an XHR the page asked for as bytes (`blob`, `arraybuffer`) isn't. The page still gets its responses unchanged.
+- Every JSON or XML response the page loads while the panel is open is captured, up to 20 MB each; an XHR the page asked for as bytes (`blob`, `arraybuffer`) isn't. The page still gets its responses unchanged.
 - With the panel closed, the pages of a site that is always on pay almost nothing: the extension notes what loaded but doesn't read it. Open the panel later and it lists those responses; **Reload to capture** reads them from the page's first response.
 - The panel opens the newest response that holds a list, and follows new ones until you pick one.
 - A response shows the ways a pane of the app shows a document: as the preview, as an outline, or as its structure. The app's display settings are there too: colours, fonts, language, how numbers and dates are written, headings, images and sounds from the web.

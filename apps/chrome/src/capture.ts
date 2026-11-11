@@ -28,9 +28,15 @@ export const MAX_BYTES = 20 * 1024 * 1024;
  */
 export const MAX_STORED = 32 * 1024 * 1024;
 
-/** A content type with JSON in it: `application/json`, `application/problem+json`. */
-export const JSON_TYPE = /\bjson\b|\+json/i;
-export const isJson = (type?: string | null) => JSON_TYPE.test(type ?? '');
+/**
+ * Content types whose responses are captured: JSON (`application/json`, `application/problem+json`)
+ * and XML data (`application/xml`, `text/xml`, `application/rss+xml`), not a page's XHTML or an SVG
+ * drawing. hook.js has the same; capture.spec.ts checks it.
+ */
+export const CAPTURED_TYPE =
+	/\bjson\b|\+json|^(?:application|text)\/(?:xml|(?!xhtml\+|svg\+)[\w.-]+\+xml)\s*(?:;|$)/i;
+export const isCaptured = (type?: string | null) =>
+	CAPTURED_TYPE.test(type ?? '');
 
 /**
  * The list with one more response, newest last. A response the page loaded before, same

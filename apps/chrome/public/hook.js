@@ -1,6 +1,6 @@
 // Runs in the page's own JavaScript context and sees every fetch and XHR from then on: before the
 // page's scripts on a site the person granted, from the click on the toolbar button otherwise.
-// While a side panel watches the tab, hands JSON response bodies to relay.js; otherwise only what
+// While a side panel watches the tab, hands JSON and XML response bodies to relay.js; otherwise only what
 // was loaded, without reading the body again. The page still gets its responses untouched.
 // Its messages are PageMessage in src/capture.ts; `npm run check` holds this file to it.
 (() => {
@@ -15,8 +15,11 @@
 	const MAX_BYTES = 20 * 1024 * 1024;
 	/** relay.js answers at once; without it (the extension reloaded) nothing would ever read them. */
 	const UNANSWERED_MS = 3000;
+	/** capture.ts's CAPTURED_TYPE: JSON, and XML that is data. */
+	const CAPTURED_TYPE =
+		/\bjson\b|\+json|^(?:application|text)\/(?:xml|(?!xhtml\+|svg\+)[\w.-]+\+xml)\s*(?:;|$)/i;
 	/** @param {string | null | undefined} type */
-	const isJson = (type) => /\bjson\b|\+json/i.test(type ?? '');
+	const isCaptured = (type) => CAPTURED_TYPE.test(type ?? '');
 
 	/**
 	 * Unknown until relay.js says: bodies are read meanwhile, as a panel may be waiting for them.
@@ -80,7 +83,7 @@
 		/** @type {Response} */
 		const res = await Reflect.apply(fetch, this, arguments);
 		try {
-			if (isJson(res.headers.get('content-type'))) {
+			if (isCaptured(res.headers.get('content-type'))) {
 				const method =
 					init?.method ?? (input instanceof Request ? input.method : 'GET');
 				if (!reading())
@@ -113,7 +116,7 @@
 	XMLHttpRequest.prototype.open = function (method, url) {
 		this.addEventListener('load', () => {
 			try {
-				if (!isJson(this.getResponseHeader('content-type'))) return;
+				if (!isCaptured(this.getResponseHeader('content-type'))) return;
 				const t = this.responseType;
 				const asText = t === '' || t === 'text';
 				if (!reading()) {
@@ -126,10 +129,12 @@
 					);
 					return;
 				}
-				// Blobs and array buffers aren't read: the page asked for bytes, not JSON text.
+				// Blobs and array buffers aren't read: the page asked for bytes, not text.
 				let text;
 				if (asText) text = this.responseText;
 				else if (t === 'json') text = JSON.stringify(this.response);
+				else if (t === 'document' && this.responseXML)
+					text = new XMLSerializer().serializeToString(this.responseXML);
 				post(method, this.responseURL || url, this.status, text);
 			} catch {
 				// Never break the page over a capture.

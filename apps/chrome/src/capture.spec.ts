@@ -6,7 +6,8 @@ import {
 	DOCUMENT_ID,
 	documentCapture,
 	EVERY_SITE,
-	isJson,
+	isCaptured,
+	CAPTURED_TYPE,
 	KEEP,
 	MAX_BYTES,
 	MAX_STORED,
@@ -237,17 +238,29 @@ const background = (
 ) => worker(stored).message(msg, tab);
 
 describe('hook.js', () => {
-	it('takes the content types isJson does', async () => {
-		for (const type of [
-			'application/json',
-			'application/json; charset=utf-8',
-			'application/problem+json',
-			'text/x-json',
-			'text/html',
-			'application/jsonp',
-			''
-		])
-			expect(await captured(type, '{}'), type).toBe(isJson(type));
+	it('takes the content types isCaptured does: JSON, and XML that is data', async () => {
+		const types = {
+			'application/json': true,
+			'application/json; charset=utf-8': true,
+			'application/problem+json': true,
+			'text/x-json': true,
+			'application/xml': true,
+			'text/xml; charset=utf-8': true,
+			'application/rss+xml': true,
+			'application/atom+xml': true,
+			'application/soap+xml; charset=utf-8': true,
+			'application/xhtml+xml': false,
+			'image/svg+xml': false,
+			'application/xml-dtd': false,
+			'text/html': false,
+			'application/jsonp': false,
+			'': false
+		};
+		for (const [type, expected] of Object.entries(types)) {
+			expect(isCaptured(type), type).toBe(expected);
+			expect(await captured(type, '{}'), type).toBe(expected);
+		}
+		expect(script('hook.js')).toContain(CAPTURED_TYPE.source);
 	});
 
 	it('takes bodies up to MAX_BYTES', async () => {
@@ -470,6 +483,23 @@ describe('the page itself, when the tab shows a file', () => {
 		// Sent again when a panel reconnects: one entry, not two.
 		expect(withRelayed(list, own)).toHaveLength(1);
 		expect(summarize(own).error).toBeUndefined();
+	});
+});
+
+describe('summarize', () => {
+	it('reads an XML response, which has no name to go by', () => {
+		const xml: Capture = {
+			id: 0,
+			method: 'GET',
+			url: 'https://example.com/api/orders',
+			status: 200,
+			text: '<orders><order id="1"/><order id="2"/></orders>',
+			at: 0,
+			count: 1
+		};
+		expect(summarize(xml)).toMatchObject({
+			value: { orders: { order: [{ '@id': 1 }, { '@id': 2 }] } }
+		});
 	});
 });
 
