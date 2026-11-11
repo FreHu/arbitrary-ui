@@ -854,6 +854,327 @@ const SELLER_RATINGS_SCHEMA = {
 	}
 };
 
+/**
+ * A shop's payments, each paid by card, bank transfer or PayPal: one `method` field whose fields
+ * depend on which. One was taken in cash, which the schema doesn't allow.
+ */
+function paymentsByMethod() {
+	const r = random(69);
+	const { pick } = r;
+	const start = Date.UTC(2026, 9, 1);
+	const digits = (n: number) =>
+		Array.from({ length: n }, () => r.int(0, 9)).join('');
+	return Array.from({ length: 24 }, (_, i) => {
+		const who = r.person();
+		const methods = {
+			card: () => ({
+				type: 'card',
+				brand: pick(['visa', 'mastercard', 'amex']),
+				last4: digits(4),
+				expiry: `${String(r.int(1, 12)).padStart(2, '0')}/${r.int(27, 31)}`,
+				holder: who.name
+			}),
+			paypal: () => ({ type: 'paypal', email: who.email, payerId: digits(10) }),
+			bank: () => ({
+				type: 'bank_transfer',
+				iban: `CZ${digits(2)} 0800 ${digits(4)} ${digits(4)} ${digits(4)} ${digits(4)}`,
+				reference: `2026${String(i + 1).padStart(4, '0')}`
+			}),
+			cash: () => ({ type: 'cash', receivedBy: 'Store Brno' })
+		};
+		const kind =
+			i === 17
+				? 'cash'
+				: pick<keyof typeof methods>(['card', 'card', 'paypal', 'bank']);
+		const method = methods[kind]();
+		return {
+			id: `PAY-${String(5001 + i)}`,
+			order: `ORD-2026${String(301 + i).padStart(5, '0')}`,
+			customer: who.name,
+			amount: cents(12 + r.small() * 600),
+			currency: 'EUR',
+			paidAt: new Date(r.time(start, 20 * DAY, MINUTE)).toISOString(),
+			method
+		};
+	});
+}
+
+const PAYMENTS_SCHEMA = {
+	$schema: 'https://json-schema.org/draft/2020-12/schema',
+	title: 'Payments',
+	type: 'array',
+	items: {
+		type: 'object',
+		required: ['id', 'amount', 'currency', 'method'],
+		properties: {
+			id: { type: 'string', title: 'Payment' },
+			order: { type: 'string', title: 'Order' },
+			customer: { type: 'string', title: 'Customer' },
+			amount: { type: 'number', title: 'Amount', multipleOf: 0.01 },
+			currency: { type: 'string', enum: ['EUR', 'CZK'], title: 'Currency' },
+			paidAt: { type: 'string', format: 'date-time', title: 'Paid' },
+			method: {
+				title: 'Paid by',
+				description: 'How the customer paid: each way has its own fields',
+				oneOf: [
+					{ $ref: '#/$defs/card' },
+					{ $ref: '#/$defs/bankTransfer' },
+					{ $ref: '#/$defs/payPal' }
+				]
+			}
+		}
+	},
+	$defs: {
+		card: {
+			title: 'Card',
+			description: 'Charged to a payment card through the card gateway',
+			type: 'object',
+			required: ['type', 'brand', 'last4'],
+			properties: {
+				type: { const: 'card' },
+				brand: {
+					type: 'string',
+					title: 'Brand',
+					enum: ['visa', 'mastercard', 'amex'],
+					'x-enumNames': ['Visa', 'Mastercard', 'American Express']
+				},
+				last4: {
+					type: 'string',
+					pattern: '^\\d{4}$',
+					title: 'Last four digits'
+				},
+				expiry: { type: 'string', title: 'Expires' },
+				holder: { type: 'string', title: 'Name on card' }
+			}
+		},
+		bankTransfer: {
+			title: 'Bank transfer',
+			description:
+				'Paid to the shop’s account; matched to the order by its reference',
+			type: 'object',
+			required: ['type', 'iban', 'reference'],
+			properties: {
+				type: { const: 'bank_transfer' },
+				iban: { type: 'string', title: 'IBAN' },
+				reference: {
+					type: 'string',
+					title: 'Variable symbol',
+					description: 'The number the customer put on the transfer'
+				}
+			}
+		},
+		payPal: {
+			title: 'PayPal',
+			description: 'Paid from the customer’s PayPal account',
+			type: 'object',
+			required: ['type', 'email'],
+			properties: {
+				type: { const: 'paypal' },
+				email: { type: 'string', format: 'email', title: 'PayPal account' },
+				payerId: { type: 'string', title: 'Payer ID' }
+			}
+		}
+	}
+};
+
+/**
+ * A webhook endpoint's recent deliveries, each carrying one event. Each event type has its own
+ * fields under `data`, so the schema gives each type a branch; one event is of a type it doesn't know.
+ */
+function webhookDeliveries() {
+	const r = random(70);
+	const { pick } = r;
+	const start = Date.UTC(2026, 10, 3, 8);
+	let at = start;
+	const event = (type: string, i: number) => {
+		const who = r.person();
+		const order = `ORD-2026${String(700 + i).padStart(5, '0')}`;
+		const kinds: Record<string, () => object> = {
+			'order.paid': () => ({
+				order,
+				amount: cents(20 + r.small() * 500),
+				currency: 'EUR'
+			}),
+			'order.shipped': () => ({
+				order,
+				carrier: pick(['Zásilkovna', 'PPL', 'DPD']),
+				tracking: `Z${r.int(100000000, 999999999)}`
+			}),
+			'refund.created': () => ({
+				order,
+				amount: cents(5 + r.small() * 200),
+				reason: pick(['damaged', 'not_as_described', 'late'])
+			}),
+			'customer.updated': () => ({
+				customer: who.name,
+				changed: pick([['email'], ['address', 'phone'], ['name']])
+			})
+		};
+		const data = kinds[type]?.() ?? { order, cancelledBy: 'customer' };
+		return {
+			id: `evt_${(0x1f3a2b + i * 7919).toString(16)}`,
+			type,
+			created: new Date(at).toISOString(),
+			data
+		};
+	};
+	const types = [
+		'order.paid',
+		'order.shipped',
+		'refund.created',
+		'customer.updated'
+	];
+	const deliveries = Array.from({ length: 14 }, (_, i) => {
+		at += r.int(2, 90) * MINUTE;
+		const type = i === 9 ? 'order.cancelled' : pick(types);
+		const failed = r.chance(0.15);
+		return {
+			delivery: `dlv_${String(88100 + i)}`,
+			attempt: failed ? r.int(2, 4) : 1,
+			response: failed ? pick([500, 502, 504]) : 200,
+			tookMs: Math.round(40 + r.small() * 900),
+			event: event(type, i)
+		};
+	});
+	return {
+		endpoint: 'https://shop.example.com/hooks/payments',
+		active: true,
+		sampleEvent: event('order.paid', 99),
+		deliveries
+	};
+}
+
+const WEBHOOK_EVENT_DATA_ORDER = {
+	order: { type: 'string', title: 'Order' }
+};
+
+const WEBHOOK_SCHEMA = {
+	$schema: 'https://json-schema.org/draft/2020-12/schema',
+	title: 'Webhook deliveries',
+	type: 'object',
+	properties: {
+		endpoint: { type: 'string', format: 'uri', title: 'Endpoint' },
+		active: { type: 'boolean', title: 'Active' },
+		sampleEvent: {
+			$ref: '#/$defs/event',
+			title: 'Sample event',
+			description: 'What the shop sends when you press "Send test event"'
+		},
+		deliveries: {
+			type: 'array',
+			title: 'Deliveries',
+			items: {
+				type: 'object',
+				required: ['delivery', 'response', 'event'],
+				properties: {
+					delivery: { type: 'string', title: 'Delivery' },
+					attempt: { type: 'integer', minimum: 1, title: 'Attempt' },
+					response: { type: 'integer', title: 'Response status' },
+					tookMs: { type: 'integer', title: 'Took (ms)' },
+					event: { $ref: '#/$defs/event' }
+				}
+			}
+		}
+	},
+	$defs: {
+		event: {
+			title: 'Event',
+			oneOf: [
+				{ $ref: '#/$defs/orderPaid' },
+				{ $ref: '#/$defs/orderShipped' },
+				{ $ref: '#/$defs/refundCreated' },
+				{ $ref: '#/$defs/customerUpdated' }
+			]
+		},
+		envelope: {
+			type: 'object',
+			required: ['id', 'type', 'created', 'data'],
+			properties: {
+				id: { type: 'string', title: 'Event ID' },
+				created: { type: 'string', format: 'date-time', title: 'Created' }
+			}
+		},
+		orderPaid: {
+			title: 'Order paid',
+			description: 'The payment for an order went through',
+			allOf: [{ $ref: '#/$defs/envelope' }],
+			properties: {
+				type: { const: 'order.paid' },
+				data: {
+					type: 'object',
+					required: ['order', 'amount'],
+					properties: {
+						...WEBHOOK_EVENT_DATA_ORDER,
+						amount: { type: 'number', title: 'Amount' },
+						currency: { type: 'string', title: 'Currency' }
+					}
+				}
+			}
+		},
+		orderShipped: {
+			title: 'Order shipped',
+			description: 'The parcel left the warehouse',
+			allOf: [{ $ref: '#/$defs/envelope' }],
+			properties: {
+				type: { const: 'order.shipped' },
+				data: {
+					type: 'object',
+					required: ['order', 'carrier'],
+					properties: {
+						...WEBHOOK_EVENT_DATA_ORDER,
+						carrier: { type: 'string', title: 'Carrier' },
+						tracking: { type: 'string', title: 'Tracking number' }
+					}
+				}
+			}
+		},
+		refundCreated: {
+			title: 'Refund created',
+			description: 'Money is on its way back to the customer',
+			allOf: [{ $ref: '#/$defs/envelope' }],
+			properties: {
+				type: { const: 'refund.created' },
+				data: {
+					type: 'object',
+					required: ['order', 'amount', 'reason'],
+					properties: {
+						...WEBHOOK_EVENT_DATA_ORDER,
+						amount: { type: 'number', title: 'Refunded' },
+						reason: {
+							title: 'Reason',
+							oneOf: [
+								{ const: 'damaged', title: 'Arrived damaged' },
+								{ const: 'not_as_described', title: 'Not as described' },
+								{ const: 'late', title: 'Arrived late' }
+							]
+						}
+					}
+				}
+			}
+		},
+		customerUpdated: {
+			title: 'Customer updated',
+			description: 'A customer changed their details',
+			allOf: [{ $ref: '#/$defs/envelope' }],
+			properties: {
+				type: { const: 'customer.updated' },
+				data: {
+					type: 'object',
+					required: ['customer', 'changed'],
+					properties: {
+						customer: { type: 'string', title: 'Customer' },
+						changed: {
+							type: 'array',
+							title: 'Changed fields',
+							items: { type: 'string' }
+						}
+					}
+				}
+			}
+		}
+	}
+};
+
 const SHIPPING_API_SCHEMA = {
 	$id: 'shipping-api.schema.json',
 	title: 'Shipping API definitions',
@@ -2998,6 +3319,18 @@ const examples: Example[] = [
 		data: sellerRatings(),
 		schema: SELLER_RATINGS_SCHEMA,
 		hints: { rating: { scale: 'shade' }, onTime: { scale: 'bar' } }
+	},
+	// A payment's method is a card, a bank transfer or PayPal, each with its own fields: tabs show which.
+	{
+		file: '01-tables/69-payments-by-method',
+		data: paymentsByMethod(),
+		schema: PAYMENTS_SCHEMA
+	},
+	// Each event type has its own fields; the sample event's tabs show without opening anything.
+	{
+		file: '02-objects/70-webhook-deliveries',
+		data: webhookDeliveries(),
+		schema: WEBHOOK_SCHEMA
 	},
 	// A field few rows have starts hidden; the columns button's tooltip names it.
 	{ file: '01-tables/62-contacts-with-rare-fax', data: contacts() },

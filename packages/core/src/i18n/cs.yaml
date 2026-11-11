@@ -1508,6 +1508,16 @@ value:
   # A calendar week. {week} is its number and {year} the year, e.g. Week 14, 2025.
   week: '{week}. týden {year}'
 
+# Tabs above an object whose JSON Schema says it takes one of several forms (a payment is a card,
+# a bank transfer or PayPal). The form the value takes is the open tab; the others can't be opened.
+variants:
+  label: 'Podoby, které tu schéma povoluje'
+  form: 'Podoba {n, number}'
+  otherForm: 'Jiná podoba, kterou tu schéma povoluje; tahle hodnota ji nemá'
+  otherFormFields: 'Jiná podoba, kterou tu schéma povoluje, s poli {fields}; tahle hodnota ji nemá'
+  none: 'Neodpovídá žádné z těchto podob, proto není otevřená žádná'
+  several: 'Odpovídá zároveň podobám {forms}, proto není otevřená žádná: schéma povoluje právě jednu'
+
 # Short descriptions of how a response or file was wrapped, and why a file can't be combined or
 # shown as a table.
 wire:

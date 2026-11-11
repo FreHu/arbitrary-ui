@@ -1,0 +1,194 @@
+import { describe, expect, it } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-svelte';
+import { schemaHintsOf } from '@arbitrary-ui/core/infer/schema';
+import webhooks from '@arbitrary-ui/examples/02-objects/70-webhook-deliveries.json';
+import webhooksSchema from '@arbitrary-ui/examples/02-objects/70-webhook-deliveries.schema.json?raw';
+import Preview from './Preview.svelte';
+import './layout.css';
+
+const schema = JSON.stringify({
+	properties: {
+		method: {
+			title: 'Payment method',
+			oneOf: [
+				{
+					title: 'Card',
+					description: 'Charged to a payment card',
+					required: ['type', 'last4'],
+					properties: {
+						type: { const: 'card' },
+						last4: { type: 'string', title: 'Last four digits' }
+					}
+				},
+				{
+					required: ['type', 'iban'],
+					properties: {
+						type: { const: 'bank_transfer' },
+						iban: { type: 'string', title: 'IBAN' },
+						holder: { type: 'string', title: 'Account holder' }
+					}
+				},
+				{ $ref: '#/$defs/PayPal' }
+			]
+		}
+	},
+	$defs: {
+		PayPal: {
+			required: ['email'],
+			properties: { email: { type: 'string', format: 'email' } },
+			additionalProperties: false
+		}
+	}
+});
+
+const tabs = () => [
+	...document.querySelectorAll<HTMLElement>('.au-variants [role="tab"]')
+];
+const tabState = () =>
+	tabs().map((el) => [
+		el.textContent?.trim(),
+		el.getAttribute('aria-selected'),
+		el.getAttribute('aria-disabled')
+	]);
+
+describe('the forms a schema’s oneOf allows', () => {
+	it('show as tabs named by title, tag or definition, the one the value takes open and the others not to be opened', async () => {
+		await render(Preview, {
+			value: { id: 'PAY-1', method: { type: 'card', last4: '4242' } },
+			schema,
+			schemaHints: schemaHintsOf(schema)
+		});
+		await expect.poll(tabState, { timeout: 5000 }).toEqual([
+			['Card', 'true', 'false'],
+			['Bank Transfer', 'false', 'true'],
+			['Pay Pal', 'false', 'true']
+		]);
+		const [card, bank] = tabs();
+		expect(card.title).toBe('Charged to a payment card');
+		expect(bank.title).toBe(
+			'Another form the schema allows here, with Type, IBAN, and Account holder; this value doesn’t take it'
+		);
+		// The open tab names the fields below it; a click on another opens nothing.
+		const panel = document.querySelector('[role="tabpanel"]')!;
+		expect(panel.getAttribute('aria-labelledby')).toBe(card.id);
+		expect(panel.textContent).toContain('Last four digits');
+		bank.click();
+		await new Promise((r) => requestAnimationFrame(r));
+		expect(tabState()[0][1]).toBe('true');
+	});
+
+	it('the arrows move along every tab, the ones not open too; Tab lands on the open one', async () => {
+		await render(Preview, {
+			value: { method: { type: 'bank_transfer', iban: 'CZ65', holder: 'Jo' } },
+			schema
+		});
+		await expect.poll(() => tabs().length, { timeout: 5000 }).toBe(3);
+		expect(tabs().map((t) => t.tabIndex)).toEqual([-1, 0, -1]);
+		tabs()[1].focus();
+		await userEvent.keyboard('{ArrowRight}');
+		expect(document.activeElement).toBe(tabs()[2]);
+		await userEvent.keyboard('{ArrowRight}');
+		expect(document.activeElement).toBe(tabs()[0]);
+		await userEvent.keyboard('{End}');
+		expect(document.activeElement).toBe(tabs()[2]);
+	});
+
+	it('a value that takes none of the forms, or several, has none open and says so', async () => {
+		const { rerender } = await render(Preview, {
+			value: { method: { type: 'cash' } },
+			schema
+		});
+		await expect
+			.poll(() =>
+				document.querySelector('.au-variant-none')?.textContent?.trim()
+			)
+			.toBe('Matches none of these forms, so none is open');
+		expect(tabState().every(([, selected]) => selected === 'false')).toBe(true);
+		expect(document.querySelector('[role="tabpanel"]')).toBeNull();
+
+		await rerender({
+			value: { m: { a: 1, b: 2 } },
+			schema: JSON.stringify({
+				properties: {
+					m: {
+						oneOf: [
+							{ title: 'Has A', required: ['a'] },
+							{ title: 'Has B', required: ['b'] }
+						]
+					}
+				}
+			})
+		});
+		await expect
+			.poll(() =>
+				document.querySelector('.au-variant-none')?.textContent?.trim()
+			)
+			.toBe(
+				'Fits “Has A” and “Has B” at once, so none is open: the schema allows exactly one'
+			);
+	});
+
+	it('the Webhook deliveries example: the sample event’s type is open; an event of a type the schema doesn’t know has none', async () => {
+		await page.viewport(1200, 900);
+		await render(Preview, {
+			value: webhooks,
+			schema: webhooksSchema,
+			schemaHints: schemaHintsOf(webhooksSchema)
+		});
+		await expect
+			.poll(() => tabState().find(([, selected]) => selected === 'true'), {
+				timeout: 5000
+			})
+			.toEqual(['Order paid', 'true', 'false']);
+		expect(tabState().map(([name]) => name)).toEqual([
+			'Order paid',
+			'Order shipped',
+			'Refund created',
+			'Customer updated'
+		]);
+		// Delivery 10 carries `order.cancelled`: its row opens to tabs with none open.
+		const cancelled = webhooks.deliveries.findIndex(
+			(d) => d.event.type === 'order.cancelled'
+		);
+		const row = document.querySelectorAll('tbody tr.au-row')[cancelled];
+		row.querySelector<HTMLElement>('td[data-key="event"] .au-expand')!.click();
+		await expect
+			.poll(() =>
+				[...document.querySelectorAll('.au-variant-none')].map((el) =>
+					el.textContent?.trim()
+				)
+			)
+			.toEqual(['Matches none of these forms, so none is open']);
+	});
+
+	it('in a table, a cell names the form its object takes, unless its summary already does; the tabs show when it opens', async () => {
+		await page.viewport(1200, 800);
+		await render(Preview, {
+			value: [
+				{ id: 'PAY-1', method: { type: 'card', last4: '4242' } },
+				{ id: 'PAY-2', method: { email: 'jo@example.com' } }
+			],
+			schema: JSON.stringify({
+				items: JSON.parse(schema),
+				$defs: JSON.parse(schema).$defs
+			})
+		});
+		await expect
+			.poll(() =>
+				[...document.querySelectorAll('td .au-variant-name')].map((el) =>
+					el.textContent?.trim()
+				)
+			)
+			.toEqual(['Pay Pal ·']);
+		// The card reads as its `type`, "card": "Card · card" would say it twice.
+		expect(document.querySelector('td .au-expand')?.textContent).toContain(
+			'card'
+		);
+		expect(tabs()).toHaveLength(0);
+		await userEvent.click(
+			document.querySelector<HTMLElement>('td .au-expand')!
+		);
+		await expect.poll(() => tabState()[0]).toEqual(['Card', 'true', 'false']);
+	});
+});

@@ -1501,6 +1501,24 @@ value:
   # A calendar week. {week} is its number and {year} the year, e.g. Week 14, 2025.
   week: 'Week {week}, {year}'
 
+# Tabs above an object whose JSON Schema says it takes one of several forms (a payment is a card,
+# a bank transfer or PayPal). The form the value takes is the open tab; the others can't be opened.
+variants:
+  # Screen-reader name of the row of tabs.
+  label: 'Forms the schema allows here'
+  # Name of a form the schema gives no name to. {n} is its position, e.g. Form 2.
+  form: 'Form {n, number}'
+  # Tooltip on a tab the value doesn't take, when the schema lists no fields for it.
+  otherForm: 'Another form the schema allows here; this value doesn’t take it'
+  # Tooltip on a tab the value doesn't take. {fields} lists the fields that form has, e.g. IBAN and
+  # account holder.
+  otherFormFields: 'Another form the schema allows here, with {fields}; this value doesn’t take it'
+  # Shown under the tabs when the value takes none of the forms.
+  none: 'Matches none of these forms, so none is open'
+  # Shown under the tabs when the value fits several forms. {forms} lists them, each quoted, e.g.
+  # “Card” and “PayPal”.
+  several: 'Fits {forms} at once, so none is open: the schema allows exactly one'
+
 # Short descriptions of how a response or file was wrapped, and why a file can't be combined or
 # shown as a table.
 wire:

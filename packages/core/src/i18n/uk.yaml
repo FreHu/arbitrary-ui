@@ -1514,6 +1514,16 @@ value:
   # A calendar week. {week} is its number and {year} the year, e.g. Week 14, 2025.
   week: 'Тиждень {week}, {year}'
 
+# Tabs above an object whose JSON Schema says it takes one of several forms (a payment is a card,
+# a bank transfer or PayPal). The form the value takes is the open tab; the others can't be opened.
+variants:
+  label: 'Варіанти, які тут дозволяє схема'
+  form: 'Варіант {n, number}'
+  otherForm: 'Інший варіант, який тут дозволяє схема; це значення не таке'
+  otherFormFields: 'Інший варіант, який тут дозволяє схема, з полями {fields}; це значення не таке'
+  none: 'Не відповідає жодному з цих варіантів, тому жоден не відкритий'
+  several: 'Відповідає одразу варіантам {forms}, тому жоден не відкритий: схема дозволяє рівно один'
+
 # Short descriptions of how a response or file was wrapped, and why a file can't be combined or
 # shown as a table.
 wire:

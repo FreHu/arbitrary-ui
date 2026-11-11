@@ -1,0 +1,130 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "Webhook deliveries",
+	"type": "object",
+	"properties": {
+		"endpoint": { "type": "string", "format": "uri", "title": "Endpoint" },
+		"active": { "type": "boolean", "title": "Active" },
+		"sampleEvent": {
+			"$ref": "#/$defs/event",
+			"title": "Sample event",
+			"description": "What the shop sends when you press \"Send test event\""
+		},
+		"deliveries": {
+			"type": "array",
+			"title": "Deliveries",
+			"items": {
+				"type": "object",
+				"required": ["delivery", "response", "event"],
+				"properties": {
+					"delivery": { "type": "string", "title": "Delivery" },
+					"attempt": { "type": "integer", "minimum": 1, "title": "Attempt" },
+					"response": { "type": "integer", "title": "Response status" },
+					"tookMs": { "type": "integer", "title": "Took (ms)" },
+					"event": { "$ref": "#/$defs/event" }
+				}
+			}
+		}
+	},
+	"$defs": {
+		"event": {
+			"title": "Event",
+			"oneOf": [
+				{ "$ref": "#/$defs/orderPaid" },
+				{ "$ref": "#/$defs/orderShipped" },
+				{ "$ref": "#/$defs/refundCreated" },
+				{ "$ref": "#/$defs/customerUpdated" }
+			]
+		},
+		"envelope": {
+			"type": "object",
+			"required": ["id", "type", "created", "data"],
+			"properties": {
+				"id": { "type": "string", "title": "Event ID" },
+				"created": {
+					"type": "string",
+					"format": "date-time",
+					"title": "Created"
+				}
+			}
+		},
+		"orderPaid": {
+			"title": "Order paid",
+			"description": "The payment for an order went through",
+			"allOf": [{ "$ref": "#/$defs/envelope" }],
+			"properties": {
+				"type": { "const": "order.paid" },
+				"data": {
+					"type": "object",
+					"required": ["order", "amount"],
+					"properties": {
+						"order": { "type": "string", "title": "Order" },
+						"amount": { "type": "number", "title": "Amount" },
+						"currency": { "type": "string", "title": "Currency" }
+					}
+				}
+			}
+		},
+		"orderShipped": {
+			"title": "Order shipped",
+			"description": "The parcel left the warehouse",
+			"allOf": [{ "$ref": "#/$defs/envelope" }],
+			"properties": {
+				"type": { "const": "order.shipped" },
+				"data": {
+					"type": "object",
+					"required": ["order", "carrier"],
+					"properties": {
+						"order": { "type": "string", "title": "Order" },
+						"carrier": { "type": "string", "title": "Carrier" },
+						"tracking": { "type": "string", "title": "Tracking number" }
+					}
+				}
+			}
+		},
+		"refundCreated": {
+			"title": "Refund created",
+			"description": "Money is on its way back to the customer",
+			"allOf": [{ "$ref": "#/$defs/envelope" }],
+			"properties": {
+				"type": { "const": "refund.created" },
+				"data": {
+					"type": "object",
+					"required": ["order", "amount", "reason"],
+					"properties": {
+						"order": { "type": "string", "title": "Order" },
+						"amount": { "type": "number", "title": "Refunded" },
+						"reason": {
+							"title": "Reason",
+							"oneOf": [
+								{ "const": "damaged", "title": "Arrived damaged" },
+								{ "const": "not_as_described", "title": "Not as described" },
+								{ "const": "late", "title": "Arrived late" }
+							]
+						}
+					}
+				}
+			}
+		},
+		"customerUpdated": {
+			"title": "Customer updated",
+			"description": "A customer changed their details",
+			"allOf": [{ "$ref": "#/$defs/envelope" }],
+			"properties": {
+				"type": { "const": "customer.updated" },
+				"data": {
+					"type": "object",
+					"required": ["customer", "changed"],
+					"properties": {
+						"customer": { "type": "string", "title": "Customer" },
+						"changed": {
+							"type": "array",
+							"title": "Changed fields",
+							"items": { "type": "string" }
+						}
+					}
+				}
+			}
+		}
+	}
+}

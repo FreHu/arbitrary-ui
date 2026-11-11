@@ -2,9 +2,12 @@
 // there. @cfworker/json-schema does the validating; it interprets the schema rather than
 // compiling it to code, which the pages' CSP (no eval) needs.
 import {
-	Validator,
+	dereference,
+	validate as check,
 	type OutputUnit,
-	type SchemaDraft
+	type Schema,
+	type SchemaDraft,
+	type ValidationResult
 } from '@cfworker/json-schema';
 import { isPlainObject } from './guards';
 import type { Path } from './hints';
@@ -118,6 +121,61 @@ function nodeAt(
 	return isPlainObject(at) ? at : undefined;
 }
 
+export interface Checker {
+	/** The schema as registered: each `$ref` knows its target in `lookup`. */
+	schema: Schema | boolean;
+	/** Every registered schema node, by its absolute URI. */
+	lookup: Record<string, Schema | boolean>;
+	/** The schema and what its canonical references point to (schemaDocs). */
+	root: unknown;
+	target: (ref: string) => unknown;
+	/** Checks `value` against `under`, a node of `schema`; `shortCircuit` stops at the first error, for a yes or no. */
+	check(
+		value: unknown,
+		under?: Schema | boolean,
+		shortCircuit?: boolean
+	): ValidationResult;
+}
+
+/**
+ * A checker for `schema`, with the files its `$ref`s reach registered by their paths from its
+ * folder; a reference that reaches nothing is dropped, so it fails nothing. Undefined for what
+ * isn't a schema.
+ */
+export function validatorFor(
+	schema: unknown,
+	files: Record<string, unknown> = {}
+): Checker | undefined {
+	if (!isPlainObject(schema) && typeof schema !== 'boolean') return undefined;
+	const { root, target } = schemaDocs(schema, files);
+	const live = (doc: unknown, from: string, id: string) =>
+		isPlainObject(doc)
+			? ({
+					...(withoutDeadRefs(doc, from, target) as object),
+					$id: id
+				} as Schema)
+			: (doc as boolean);
+	const draft = draftOf(schema);
+	try {
+		const top = live(schema, '', ROOT);
+		const lookup = dereference(top);
+		for (const [path, doc] of Object.entries(files))
+			if (isPlainObject(doc))
+				dereference(live(doc, path, new URL(path, BASE).href), lookup);
+		return {
+			schema: top,
+			lookup,
+			root,
+			target,
+			check: (value, under = top, shortCircuit = false) =>
+				check(value, under, draft, lookup, shortCircuit)
+		};
+	} catch {
+		// Two files claiming one URI: nothing to check against.
+		return undefined;
+	}
+}
+
 /**
  * Where `value` breaks `schema`. `files`: the parsed files its `$ref`s reach, by path from its
  * folder (schemaFiles reads them). A reference that reaches nothing fails nothing.
@@ -128,23 +186,12 @@ export function validate(
 	files: Record<string, unknown> = {},
 	max = 10_000
 ): Validation {
-	if (!isPlainObject(schema) && typeof schema !== 'boolean')
-		return { errors: [], total: 0 };
-	const { root, target } = schemaDocs(schema, files);
-	const live = (doc: unknown, from: string, id: string) =>
-		isPlainObject(doc)
-			? ({
-					...(withoutDeadRefs(doc, from, target) as object),
-					$id: id
-				} as never)
-			: (doc as never);
-	const v = new Validator(live(schema, '', ROOT), draftOf(schema), false);
-	for (const [path, doc] of Object.entries(files))
-		if (isPlainObject(doc))
-			v.addSchema(live(doc, path, new URL(path, BASE).href));
+	const checker = validatorFor(schema, files);
+	if (!checker) return { errors: [], total: 0 };
+	const { root, target } = checker;
 	let units: OutputUnit[];
 	try {
-		units = v.validate(value).errors;
+		units = checker.check(value).errors;
 	} catch {
 		// What the library can't resolve or run, checks nothing.
 		return { errors: [], total: 0 };

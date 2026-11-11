@@ -1,0 +1,204 @@
+{
+	"endpoint": "https://shop.example.com/hooks/payments",
+	"active": true,
+	"sampleEvent": {
+		"id": "evt_2b3098",
+		"type": "order.paid",
+		"created": "2026-11-03T17:12:00.000Z",
+		"data": { "order": "ORD-202600799", "amount": 493.4, "currency": "EUR" }
+	},
+	"deliveries": [
+		{
+			"delivery": "dlv_88100",
+			"attempt": 1,
+			"response": 200,
+			"tookMs": 100,
+			"event": {
+				"id": "evt_1f3a2b",
+				"type": "order.shipped",
+				"created": "2026-11-03T08:25:00.000Z",
+				"data": {
+					"order": "ORD-202600700",
+					"carrier": "Zásilkovna",
+					"tracking": "Z793668640"
+				}
+			}
+		},
+		{
+			"delivery": "dlv_88101",
+			"attempt": 1,
+			"response": 200,
+			"tookMs": 449,
+			"event": {
+				"id": "evt_1f591a",
+				"type": "order.shipped",
+				"created": "2026-11-03T08:37:00.000Z",
+				"data": {
+					"order": "ORD-202600701",
+					"carrier": "DPD",
+					"tracking": "Z227274792"
+				}
+			}
+		},
+		{
+			"delivery": "dlv_88102",
+			"attempt": 1,
+			"response": 200,
+			"tookMs": 506,
+			"event": {
+				"id": "evt_1f7809",
+				"type": "order.paid",
+				"created": "2026-11-03T09:17:00.000Z",
+				"data": { "order": "ORD-202600702", "amount": 70.12, "currency": "EUR" }
+			}
+		},
+		{
+			"delivery": "dlv_88103",
+			"attempt": 1,
+			"response": 200,
+			"tookMs": 829,
+			"event": {
+				"id": "evt_1f96f8",
+				"type": "order.paid",
+				"created": "2026-11-03T09:42:00.000Z",
+				"data": { "order": "ORD-202600703", "amount": 79.67, "currency": "EUR" }
+			}
+		},
+		{
+			"delivery": "dlv_88104",
+			"attempt": 1,
+			"response": 200,
+			"tookMs": 652,
+			"event": {
+				"id": "evt_1fb5e7",
+				"type": "customer.updated",
+				"created": "2026-11-03T10:26:00.000Z",
+				"data": { "customer": "Filip Novak", "changed": ["address", "phone"] }
+			}
+		},
+		{
+			"delivery": "dlv_88105",
+			"attempt": 1,
+			"response": 200,
+			"tookMs": 265,
+			"event": {
+				"id": "evt_1fd4d6",
+				"type": "refund.created",
+				"created": "2026-11-03T11:31:00.000Z",
+				"data": {
+					"order": "ORD-202600705",
+					"amount": 125.29,
+					"reason": "damaged"
+				}
+			}
+		},
+		{
+			"delivery": "dlv_88106",
+			"attempt": 1,
+			"response": 200,
+			"tookMs": 59,
+			"event": {
+				"id": "evt_1ff3c5",
+				"type": "customer.updated",
+				"created": "2026-11-03T11:42:00.000Z",
+				"data": { "customer": "Ann Müller", "changed": ["email"] }
+			}
+		},
+		{
+			"delivery": "dlv_88107",
+			"attempt": 1,
+			"response": 200,
+			"tookMs": 180,
+			"event": {
+				"id": "evt_2012b4",
+				"type": "order.paid",
+				"created": "2026-11-03T12:22:00.000Z",
+				"data": {
+					"order": "ORD-202600707",
+					"amount": 110.52,
+					"currency": "EUR"
+				}
+			}
+		},
+		{
+			"delivery": "dlv_88108",
+			"attempt": 1,
+			"response": 200,
+			"tookMs": 52,
+			"event": {
+				"id": "evt_2031a3",
+				"type": "order.paid",
+				"created": "2026-11-03T13:21:00.000Z",
+				"data": { "order": "ORD-202600708", "amount": 82.12, "currency": "EUR" }
+			}
+		},
+		{
+			"delivery": "dlv_88109",
+			"attempt": 1,
+			"response": 200,
+			"tookMs": 161,
+			"event": {
+				"id": "evt_205092",
+				"type": "order.cancelled",
+				"created": "2026-11-03T13:36:00.000Z",
+				"data": { "order": "ORD-202600709", "cancelledBy": "customer" }
+			}
+		},
+		{
+			"delivery": "dlv_88110",
+			"attempt": 1,
+			"response": 200,
+			"tookMs": 41,
+			"event": {
+				"id": "evt_206f81",
+				"type": "customer.updated",
+				"created": "2026-11-03T15:00:00.000Z",
+				"data": { "customer": "Cleo Smith", "changed": ["email"] }
+			}
+		},
+		{
+			"delivery": "dlv_88111",
+			"attempt": 1,
+			"response": 200,
+			"tookMs": 41,
+			"event": {
+				"id": "evt_208e70",
+				"type": "customer.updated",
+				"created": "2026-11-03T15:41:00.000Z",
+				"data": { "customer": "Ann Smith", "changed": ["email"] }
+			}
+		},
+		{
+			"delivery": "dlv_88112",
+			"attempt": 1,
+			"response": 200,
+			"tookMs": 408,
+			"event": {
+				"id": "evt_20ad5f",
+				"type": "order.paid",
+				"created": "2026-11-03T16:28:00.000Z",
+				"data": {
+					"order": "ORD-202600712",
+					"amount": 500.44,
+					"currency": "EUR"
+				}
+			}
+		},
+		{
+			"delivery": "dlv_88113",
+			"attempt": 1,
+			"response": 200,
+			"tookMs": 136,
+			"event": {
+				"id": "evt_20cc4e",
+				"type": "order.paid",
+				"created": "2026-11-03T17:12:00.000Z",
+				"data": {
+					"order": "ORD-202600713",
+					"amount": 411.14,
+					"currency": "EUR"
+				}
+			}
+		}
+	]
+}

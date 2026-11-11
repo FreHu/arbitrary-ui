@@ -1,7 +1,12 @@
 // Where the shown document breaks its JSON Schema, found in a worker (validate.worker.ts) so the
 // page renders without waiting. Inline, so every host's single-file bundle carries it; a host
 // whose CSP refuses workers from blob: URLs shows no errors rather than failing.
-import { indexErrors, type SchemaErrors } from './schema-index';
+import {
+	indexErrors,
+	indexVariants,
+	type SchemaErrors,
+	type SchemaVariants
+} from './schema-index';
 import CheckWorker from './validate.worker?worker&inline';
 import type { CheckRequest, CheckResult, DocSource } from './validate.worker';
 export type { DocSource };
@@ -9,6 +14,8 @@ export type { DocSource };
 export class SchemaCheck {
 	/** The last finished check; kept while the next runs, so flags don't blink as text is typed. */
 	result = $state.raw<SchemaErrors>();
+	/** The forms its values under a `oneOf` take, from the same check; kept the same way. */
+	variants = $state.raw<SchemaVariants>();
 	#worker?: Worker;
 	#id = 0;
 	#running = false;
@@ -25,7 +32,7 @@ export class SchemaCheck {
 	) {
 		if (!schema?.trim()) {
 			this.stop();
-			this.result = undefined;
+			this.#clear();
 			return;
 		}
 		// A check of an older value is wasted work: start over rather than queue behind it.
@@ -57,7 +64,7 @@ export class SchemaCheck {
 					'Arbitrary UI: the document could not be checked against its schema',
 					e
 				);
-				this.result = undefined;
+				this.#clear();
 			}
 		}
 	}
@@ -67,19 +74,28 @@ export class SchemaCheck {
 		try {
 			const w = new CheckWorker();
 			w.onmessage = (e: MessageEvent<CheckResult>) => {
-				if (e.data.id !== this.#id) return;
-				this.#running = false;
-				this.result = indexErrors(e.data.errors, e.data.total);
+				const r = e.data;
+				if (r.id !== this.#id) return;
+				if (r.kind === 'errors') this.result = indexErrors(r.errors, r.total);
+				else {
+					this.#running = false;
+					this.variants = indexVariants(r);
+				}
 			};
 			w.onerror = () => {
 				this.stop();
-				this.result = undefined;
+				this.#clear();
 			};
 			this.#worker = w;
 			return w;
 		} catch {
 			return undefined;
 		}
+	}
+
+	#clear() {
+		this.result = undefined;
+		this.variants = undefined;
 	}
 
 	stop() {

@@ -16,7 +16,12 @@ import {
 	missingFieldsText,
 	schemaErrorText
 } from '@arbitrary-ui/core/infer/schema-errors';
-import { pathKey, type SchemaErrors } from './schema-index';
+import {
+	pathKey,
+	type SchemaErrors,
+	type SchemaVariants,
+	type VariantAt
+} from './schema-index';
 
 /** Settings every render component reads. Getters, so components react when they change. */
 export interface RenderSettings {
@@ -37,6 +42,8 @@ export interface RenderSettings {
 	readonly schemaHints?: Hints;
 	/** Where the document breaks its JSON Schema, by pathKey; unset until checked, or without a schema. */
 	readonly schemaErrors?: SchemaErrors;
+	/** The values under a `oneOf`, with the branches they match, by pathKey; unset like schemaErrors. */
+	readonly schemaVariants?: SchemaVariants;
 	/** Values carry their path (`data-path`), for a host that maps them to its text and back. */
 	readonly markPaths: boolean;
 	/** Read as a log: no column starts hidden for being rare (see rareColumns). */
@@ -103,6 +110,15 @@ export function objectInvalidTitle(
 		[invalidTitle(s, path), missingTitle(s, path)].filter(Boolean).join('\n')
 		|| undefined
 	);
+}
+
+/** The forms the schema offers the value at `path` (`oneOf`), and which it takes; undefined where it offers no choice. */
+export function variantAt(
+	s: RenderSettings,
+	path: Path
+): VariantAt | undefined {
+	if (hintAt(s, path)?.mask) return undefined;
+	return s.schemaVariants?.get(pathKey(path));
 }
 
 /** The required fields the object at `path` leaves out, worded; undefined when none. */

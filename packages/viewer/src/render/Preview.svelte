@@ -198,6 +198,9 @@
 		get schemaErrors() {
 			return listed ? undefined : check.result;
 		},
+		get schemaVariants() {
+			return check.variants;
+		},
 		get markPaths() {
 			return (markPaths || searched) && !listed;
 		},

@@ -25,11 +25,14 @@
 		objectInvalidTitle,
 		pathAttr,
 		revealBelow,
+		variantAt,
 		settings
 	} from './context';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import JsonDocument from './JsonDocument.svelte';
 	import Value from './Value.svelte';
+	import VariantTabs from './VariantTabs.svelte';
+	import { openBranch } from './variants';
 	import { objectLayouts } from '../plugins';
 
 	let {
@@ -41,6 +44,11 @@
 	const s = settings();
 	/** The document's own missing fields: nested objects show theirs on their title instead. */
 	const rootMissing = $derived(path.length ? undefined : missingTitle(s, path));
+	/** The forms a schema's `oneOf` offers this object: tabs above its fields. */
+	const variant = $derived(variantAt(s, path));
+	const open = $derived(variant && openBranch(variant));
+	const uid = $props.id();
+	const tabId = (i: number) => `${uid}-form-${i}`;
 	// Started here, inside this object: a plugin's context reaches its fields.
 	const layouts = objectLayouts();
 
@@ -207,8 +215,21 @@
 	}
 </script>
 
+{#if variant}
+	<VariantTabs
+		{variant}
+		{path}
+		panel="{uid}-fields"
+		{tabId}
+	/>
+{/if}
 <!-- A container, so the label column folds by the space this object gets, not the screen. -->
-<div class="au-object">
+<div
+	class="au-object"
+	id={variant ? `${uid}-fields` : undefined}
+	role={open === undefined ? undefined : 'tabpanel'}
+	aria-labelledby={open === undefined ? undefined : tabId(open)}
+>
 	<!-- The whole document has no title to carry the fields it leaves out: a line says so. -->
 	{#if rootMissing}
 		<p class="au-invalid au-missing mb-2 text-sm text-bad">

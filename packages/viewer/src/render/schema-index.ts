@@ -1,7 +1,8 @@
 // The schema errors a check found, indexed for the views: by the path of the value each is at,
-// and missing required fields by their object's.
+// and missing required fields by their object's. The forms values under a `oneOf` take, by path.
 import type { Path } from '@arbitrary-ui/core/infer/hints';
 import type { SchemaError } from '@arbitrary-ui/core/infer/validate';
+import type { Branch, Variants } from '@arbitrary-ui/core/infer/variants';
 
 /** A path as the errors are found by: segments as text, so a list index matches either way. */
 export const pathKey = (path: Path) => JSON.stringify(path.map(String));
@@ -16,6 +17,24 @@ export interface SchemaErrors {
 	missing: ReadonlyMap<string, { parent: Path; keys: string[] }>;
 	/** Every error, past the ones kept. */
 	total: number;
+}
+
+/** A value under a `oneOf`: the branches the schema offers there, and which it matches. */
+export interface VariantAt {
+	branches: Branch[];
+	matched: number[];
+}
+
+/** The values under a `oneOf`, by pathKey. */
+export type SchemaVariants = ReadonlyMap<string, VariantAt>;
+
+export function indexVariants({ choices, matches }: Variants): SchemaVariants {
+	return new Map(
+		matches.map((m) => [
+			pathKey(m.path),
+			{ branches: choices[m.choice].branches, matched: m.matched }
+		])
+	);
 }
 
 /** The errors by the path of the value they're at, and missing fields by their object's. */

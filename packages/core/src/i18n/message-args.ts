@@ -580,6 +580,12 @@ export interface MessageArgs {
 	'value.week': { week: string | number; year: string | number };
 	'value.yes': never;
 	'value.zoneNow': { offset: string | number; time: string | number };
+	'variants.form': { n: number };
+	'variants.label': never;
+	'variants.none': never;
+	'variants.otherForm': never;
+	'variants.otherFormFields': { fields: string | number };
+	'variants.several': { forms: string | number };
 	'webMedia.always': never;
 	'webMedia.alwaysNote': never;
 	'webMedia.body': { host: string | number; kind: 'image' | 'sound' | 'video' };

@@ -135,9 +135,11 @@
 		markInTable,
 		pathAttr,
 		revealBelow,
-		settings
+		settings,
+		variantAt
 	} from './context';
 	import Primitive from './Primitive.svelte';
+	import { branchNames, openBranch } from './variants';
 	import TableCharts from './TableCharts.svelte';
 	import { TableChartState } from './table-charts.svelte';
 	import { ColumnModel } from './column-model.svelte';
@@ -684,6 +686,23 @@
 	}
 
 	const cellPath = (row: Row, c: ColumnKey) => cellPathIn(path, row.key, c);
+
+	/**
+	 * The form a schema's `oneOf` says a cell's object takes, named before its summary; the tabs
+	 * for all of them show when it opens.
+	 */
+	function formOf(row: Row, c: ColumnKey, summary: string): string | undefined {
+		if (pivot) return undefined;
+		const p = cellPath(row, c);
+		const v = variantAt(s, p);
+		const i = v && openBranch(v);
+		if (i === undefined) return undefined;
+		const name = branchNames(s, p, v!.branches)[i];
+		// `bank_transfer` already says Bank transfer.
+		const bare = (text: string) =>
+			text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+		return bare(summary).startsWith(bare(name)) ? undefined : name;
+	}
 
 	/** Text too big for its column (see opensBelow): a glimpse in the cell, all of it below. */
 	function longText(v: unknown, column: ColumnKey): v is string {
@@ -1845,6 +1864,11 @@
 					{@const open =
 						expanded.has(row.key) && (!!pivot || expanded.get(row.key) === c)}
 					{@const list = Array.isArray(unwrap(v))}
+					{@const summary =
+						c === GROUP_ROWS && Array.isArray(v)
+							? t('count.rows', { count: v.length, n: fmtCount(v.length) })
+							: summarize(v, cm.columnHints.get(c)?.title, s.format.locale)}
+					{@const form = list ? undefined : formOf(row, c, summary)}
 					<!-- An object reads { its title }, a list [ its count ]: what opens, before it does. -->
 					<button
 						class="au-expand"
@@ -1854,9 +1878,9 @@
 						<!-- Brackets as a quiet cue (the label carries the meaning): light and tight. -->
 						<span class="au-bracket">{list ? '[' : '{'}</span>
 						<span>
-							{c === GROUP_ROWS && Array.isArray(v)
-								? t('count.rows', { count: v.length, n: fmtCount(v.length) })
-								: summarize(v, cm.columnHints.get(c)?.title, s.format.locale)}
+							{#if form}<span class="au-variant-name mr-1 text-muted">
+									{form} ·
+								</span>{/if}{summary}
 						</span>
 						<span class="au-bracket">{list ? ']' : '}'}</span>
 					</button>
