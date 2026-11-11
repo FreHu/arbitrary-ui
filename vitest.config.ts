@@ -22,6 +22,8 @@ const node = (name: string, root: string) => ({
 	test: {
 		name,
 		environment: 'node' as const,
+		// Vitest empties CSS imports in node, `?raw` ones too: a theme's text names it.
+		css: { include: [/\.theme\.css/] },
 		include: ['src/**/*.{test,spec}.{js,ts}'],
 		exclude: ['src/**/*.svelte.{test,spec}.{js,ts}']
 	}
