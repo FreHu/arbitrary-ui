@@ -20,6 +20,7 @@
 		onanswer: (a: WebMediaAnswer) => void;
 	} = $props();
 
+	const title = $props.id();
 	let dialog = $state<HTMLDialogElement>();
 	let answered = false;
 	const answer = (a: WebMediaAnswer) => {
@@ -35,11 +36,11 @@
 <dialog
 	bind:this={dialog}
 	class="au-web-media m-auto w-[min(26rem,calc(100vw-2rem))] rounded-lg border border-line bg-surface p-4 text-sm text-ink shadow-xl backdrop:bg-black/40"
-	aria-labelledby="au-web-media-title"
+	aria-labelledby={title}
 	onclose={() => answer('no')}
 >
 	<h2
-		id="au-web-media-title"
+		id={title}
 		class="mb-2 text-base font-semibold"
 	>
 		{t('webMedia.title', { host })}

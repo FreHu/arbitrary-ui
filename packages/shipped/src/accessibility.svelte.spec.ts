@@ -224,6 +224,22 @@ describe.each(['light', 'dark'] as const)('what a reader opens, %s', (mode) => {
 		await check('state-document-search', annotate);
 	});
 
+	it('two documents’ searches open, nothing typed', async ({ annotate }) => {
+		await page.viewport(1400, 1000);
+		const format = { locale: 'en-US', timeZone: 'UTC' };
+		await render(Preview, { value: orders, format });
+		await render(Preview, { value: nested, format });
+		colours();
+		for (const b of document.querySelectorAll<HTMLButtonElement>(
+			'.au-find-opener button'
+		))
+			b.click();
+		await expect
+			.poll(() => document.querySelectorAll('.au-find').length)
+			.toBe(2);
+		await check('state-two-searches', annotate);
+	});
+
 	it('the dialog before a sound loads from the web', async ({ annotate }) => {
 		await render(Preview, {
 			value: { title: 'Intro', preview: 'https://cdn.example.com/intro.mp3' }

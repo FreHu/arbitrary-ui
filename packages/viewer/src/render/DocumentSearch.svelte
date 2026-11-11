@@ -47,6 +47,8 @@
 	let at = $state<number>();
 	let box = $state<HTMLElement>();
 	let opener = $state<HTMLButtonElement>();
+	/** Its own, so two documents on a page each name their list. */
+	const results = $props.id();
 	let input = $state<HTMLInputElement>();
 	let list = $state<HTMLElement>();
 
@@ -210,7 +212,9 @@
 						onkeydown={onkey}
 						placeholder={t('find.placeholder')}
 						aria-label={t('find.placeholder')}
-						aria-controls="au-find-results"
+						aria-controls={query.trim() && search.hits.length
+							? results
+							: undefined}
 						class="min-w-0 flex-1 bg-transparent py-1 text-sm outline-none [&::-webkit-search-cancel-button]:hidden"
 					/>
 					<button
@@ -258,7 +262,7 @@
 				{/if}
 				{#if search.hits.length}
 					<ul
-						id="au-find-results"
+						id={results}
 						bind:this={list}
 						class="min-h-0 overflow-y-auto border-t border-line py-1"
 						aria-label={t('find.results')}
