@@ -1076,6 +1076,31 @@ find:
   # The path above a value found when the document is that one value.
   wholeDocument: 'The whole document'
 
+patch:
+  # First line of the differences copied as Markdown. {before} and {after} name the compared files.
+  heading: 'Differences from {before} to {after}'
+  # A line of the differences copied as Markdown: a value that changed. {path} is where, in code.
+  changed: '{path}: {before} → {after}'
+  # A line of the differences copied as Markdown: a value, list item or row only the second file has.
+  added: '{path} added: {value}'
+  # A line of the differences copied as Markdown: a value, list item or row only the first file has.
+  removed: '{path} removed, was {value}'
+  # A line of a diff's differences copied as Markdown: a column only the second file has.
+  columnAdded: 'Column {column} added'
+  # A line of a diff's differences copied as Markdown: a column only the first file has.
+  columnRemoved: 'Column {column} removed'
+  # The differences copied as Markdown when there are none.
+  none: 'No differences.'
+  # Button in a comparison's toolbar: opens a menu of the formats to copy the differences in.
+  copy: 'Copy differences…'
+  # Tooltip on the 'Copy differences…' button.
+  copyTitle: "What differs under the comparison's rules: a list to paste into a ticket, or a JSON Patch that turns the first file into the second"
+  # Accessible name of the 'Copy differences…' menu.
+  menu: 'Copy the differences as'
+  # Item in the 'Copy differences…' menu.
+  asMarkdown: 'Markdown, a list for a ticket'
+  # Item in the 'Copy differences…' menu. RFC 6902 is the standard's number.
+  asJsonPatch: 'JSON Patch (RFC 6902)'
 # The structure view: the document's shape as boxes, one per kind of object.
 structure:
   # Box heading: the box shows one object.

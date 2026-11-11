@@ -174,7 +174,7 @@ Where they go:
 - On a field name, at any depth, or a path, it applies to that field and to what it holds, its options over the comparison's. A path starts at the comparison, with `*` for the compared side and `[]` for every row: `"$.*.meta"` in files opened together, `"$.*[].price"` in a diff of two lists.
 - Files opened together read their rules from a `.hints.json` opened with them, any name (`get-order.hints.json` beside `get-order.first-call.json` and `get-order.second-call.json`). It is the comparison's hints; the view the files ask for is added to it when its `"$"` names none.
 
-The comparison's **Ignore…** button turns on letter case, spaces at the ends of text, the order of lists and a tolerance for numbers. **Save to hints** writes them as the comparison's `compare`.
+The comparison's **Ignore…** button turns on letter case, spaces at the ends of text, the order of lists and a tolerance for numbers. **Save to hints** writes them as the comparison's `compare`. **Copy differences…** beside it copies what differs under the rules, as a Markdown list or a JSON Patch; `arbitrary-ui diff` writes the same ([cli.md](cli.md#the-differences-between-two-files)).
 
 ## JSON Schema
 

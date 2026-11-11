@@ -1,12 +1,15 @@
 <script lang="ts">
 	import type { Hint, Path } from '@arbitrary-ui/core/infer/hints';
 	import {
+		isComparedColumn,
 		pivotShape,
 		withNotes,
 		type Shape
 	} from '@arbitrary-ui/core/infer/shape';
 	import { ComparisonRules } from './comparison-rules.svelte';
 	import CompareMenu from './CompareMenu.svelte';
+	import CopyDifferences from './CopyDifferences.svelte';
+	import { valueChanges, type Compared } from '@arbitrary-ui/core/infer/patch';
 	import { hintAt, settings } from './context';
 	import TableView from './TableView.svelte';
 
@@ -54,6 +57,16 @@
 				)
 			: detected;
 	});
+	/** Two sides have a patch from one to the other; three or more don't. */
+	const sides = $derived(shape.columns.filter(isComparedColumn));
+	const compared = (): Compared => {
+		const [before, after] = sides;
+		return {
+			before,
+			after,
+			changes: valueChanges(value[before], value[after], rules.rules)
+		};
+	};
 </script>
 
 <TableView
@@ -67,5 +80,8 @@
 	{hint}
 	{depth}
 >
-	{#snippet comparisonMenu()}<CompareMenu {rules} />{/snippet}
+	{#snippet comparisonMenu()}
+		<CompareMenu {rules} />
+		{#if sides.length === 2}<CopyDifferences {compared} />{/if}
+	{/snippet}
 </TableView>

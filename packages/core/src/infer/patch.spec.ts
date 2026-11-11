@@ -1,0 +1,169 @@
+import { describe, expect, it } from 'vitest';
+import { compareRules } from './compare';
+import { parseHints, type Hints } from './hints';
+import {
+	comparisonOf,
+	jsonPatch,
+	markdownOf,
+	pointer,
+	valueChanges,
+	type PatchOperation
+} from './patch';
+
+/** RFC 6902's add, remove and replace, applied to a copy, as a patch's reader would. */
+function apply(doc: unknown, ops: PatchOperation[]): unknown {
+	const root = { doc: structuredClone<unknown>(doc) };
+	for (const op of ops) {
+		const keys = op.path
+			.split('/')
+			.slice(1)
+			.map((k) => k.replace(/~1/g, '/').replace(/~0/g, '~'));
+		let parent = root as Record<string, unknown> | unknown[];
+		let key: string = 'doc';
+		for (const k of keys) {
+			parent = (parent as Record<string, unknown>)[key] as typeof parent;
+			key = k;
+		}
+		if (Array.isArray(parent)) {
+			const i = key === '-' ? parent.length : Number(key);
+			if (op.op === 'add') parent.splice(i, 0, op.value);
+			else if (op.op === 'remove') parent.splice(i, 1);
+			else parent[i] = op.value;
+		} else if (op.op === 'remove') delete parent[key];
+		else parent[key] = op.value;
+	}
+	return root.doc;
+}
+
+const hints = (h: unknown): Hints => parseHints(JSON.stringify(h)).hints;
+
+describe('JSON Patch', () => {
+	it('escapes ~ and / in a pointer', () => {
+		expect(pointer(['a/b', 'c~d', 0])).toBe('/a~1b/c~0d/0');
+	});
+
+	it('without rules, applied to the first, gives the second', () => {
+		const a = {
+			name: 'x',
+			gone: 1,
+			tags: ['a', 'b', 'c'],
+			nested: { deep: [1, 2], keep: true },
+			'a/b': 1
+		};
+		const b = {
+			name: 'y',
+			tags: ['a', 'z'],
+			nested: { deep: [1, 2, 3], keep: true },
+			added: { n: 1 },
+			'a/b': 2
+		};
+		const ops = jsonPatch(valueChanges(a, b));
+		expect(apply(a, ops)).toEqual(b);
+		expect(ops).toContainEqual({ op: 'remove', path: '/gone' });
+		expect(ops).toContainEqual({ op: 'replace', path: '/a~1b', value: 2 });
+	});
+
+	it('matches a list of objects by id, as the comparison lines them up', () => {
+		const a = {
+			lines: [
+				{ id: 1, qty: 1 },
+				{ id: 2, qty: 1 },
+				{ id: 3, qty: 1 }
+			]
+		};
+		const b = {
+			lines: [
+				{ id: 3, qty: 1 },
+				{ id: 1, qty: 5 },
+				{ id: 4, qty: 1 }
+			]
+		};
+		const changes = valueChanges(a, b);
+		expect(jsonPatch(changes)).toEqual([
+			{ op: 'replace', path: '/lines/0/qty', value: 5 },
+			{ op: 'remove', path: '/lines/1' },
+			{ op: 'add', path: '/lines/-', value: { id: 4, qty: 1 } }
+		]);
+		expect(changes.map((c) => c.label.join('.'))).toEqual([
+			'lines.1.qty',
+			'lines.2',
+			'lines.4'
+		]);
+	});
+
+	it('leaves out what the rules say doesn’t count', () => {
+		const h = hints({
+			$: { compare: { tolerance: 0.01 } },
+			requestId: { compare: false },
+			tags: { compare: { unordered: true } }
+		});
+		const rules = compareRules(h, [], h.$, 1);
+		const changes = valueChanges(
+			{ requestId: 'a', price: 1, tags: ['x', 'y'], status: 'new' },
+			{ requestId: 'b', price: 1.001, tags: ['y', 'x', 'z'], status: 'old' },
+			rules
+		);
+		expect(jsonPatch(changes)).toEqual([
+			{ op: 'add', path: '/tags/-', value: 'z' },
+			{ op: 'replace', path: '/status', value: 'old' }
+		]);
+	});
+});
+
+describe('the comparison a document is', () => {
+	it('two files of objects: from the first to the second, as Markdown', () => {
+		const c = comparisonOf(
+			{
+				'first-call': { requestId: 'a', order: { status: 'new', note: 'a`b' } },
+				'second-call': {
+					requestId: 'b',
+					order: { status: 'paid', note: 'a`b' }
+				}
+			},
+			hints({ $: { view: 'pivot' }, requestId: { compare: false } })
+		)!;
+		expect(markdownOf(c.changes, c)).toBe(
+			'**Differences from first-call to second-call**\n\n- `order.status`: `new` → `paid`\n'
+		);
+	});
+
+	it('a diff of two lists: rows by their key, a new column said once', () => {
+		const before = [
+			{ sku: 'A', price: 1 },
+			{ sku: 'B', price: 2 },
+			{ sku: 'C', price: 3 }
+		];
+		const after = [
+			{ sku: 'A', price: 1, stock: 4 },
+			{ sku: 'C', price: 30, stock: 0 },
+			{ sku: 'D', price: 5, stock: 1 }
+		];
+		const c = comparisonOf(
+			{ old: before, new: after },
+			hints({ $: { view: 'diff' } })
+		)!;
+		const ops = jsonPatch(c.changes);
+		const sorted = (rows: unknown) =>
+			[...(rows as { sku: string }[])].sort((x, y) =>
+				x.sku.localeCompare(y.sku)
+			);
+		expect(sorted(apply(before, ops))).toEqual(sorted(after));
+		expect(markdownOf(c.changes, c, c.columns)).toBe(
+			[
+				'**Differences from old to new**',
+				'',
+				'- Column `stock` added',
+				'- `sku C.price`: `3` → `30`',
+				'- `sku B` removed, was `{"sku":"B","price":2}`',
+				'- `sku D` added: `{"sku":"D","price":5,"stock":1}`',
+				''
+			].join('\n')
+		);
+	});
+
+	it('three files have no patch from one to another', () => {
+		expect(
+			comparisonOf({ a: {}, b: {}, c: {} }, hints({ $: { view: 'pivot' } }))
+		).toBeUndefined();
+	});
+});

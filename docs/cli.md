@@ -7,6 +7,7 @@ arbitrary-ui export orders.json --open
 arbitrary-ui export orders.json --hints view.hints.json --css view.css --theme paper -o q3.html
 arbitrary-ui infer-schema orders.json -o orders.schema.json
 arbitrary-ui export shop.json --select '$.data.products' --open
+arbitrary-ui diff config.test.json config.prod.json --format patch
 arbitrary-ui schema > hints.schema.json
 ```
 
@@ -98,6 +99,29 @@ The copy is in the file's own format, and loses what that writer can't carry:
 | JSON with a prefix or chunked  | Plain JSON, with a warning                                                     |
 
 Wrappers the app reads through are written as it shows them: a database's typed values (`{ "$date": … }`) as the value, a GraphQL connection as its list, a list of key/value pairs as an object. Markdown and the plugins' file types have no tables to add to: it stops with exit code 1.
+
+## The differences between two files
+
+`arbitrary-ui diff` compares two data files as the app compares files opened together, and writes what differs: a Markdown list to paste into a ticket, or a JSON Patch (RFC 6902) that turns the first file into the second.
+
+```sh
+arbitrary-ui diff get-order.first-call.json get-order.second-call.json get-order.hints.json
+arbitrary-ui diff prices.2026-09.csv prices.2026-10.csv --format patch -o changes.json
+```
+
+```md
+**Differences from first to second**
+
+- `order.shipping.estimatedDelivery`: `2026-11-12` → `2026-11-14`
+```
+
+- **The rules**: a `.hints.json` among the files is the comparison's, as in the app ([Comparison rules](customizing.md#comparison-rules)): fields not compared, lists in any order, a tolerance for numbers, letter case, spaces at the ends of text. `--hints` lays more over it.
+- **Which comes first**: two lists of rows by their names (`prices.2026-09` before `prices.2026-10`), as the app does; two objects as given, a base file (`appsettings.json` beside `appsettings.Production.json`) first.
+- **Two objects** are compared key by key; lists of objects match by their id field (`id`, `key`, `name`…) or the rules' `by`, wherever they sit. **Two lists of rows** (two CSV exports) match rows by their key column, the rules' `by` when it is one; a column only one side has is said once in the list, and the patch adds or removes it on every row.
+- **The patch** lists each value's change, then removals from the end of a list back, then additions at its end, so it applies in order. It doesn't reorder: a list matched by id or as a set comes out in the first file's order, with additions at the end.
+- `--lang` sets the list's language (`en`, `cs`, `sk`, `uk`). It prints the text, or with `-o` writes it and prints the path. More or fewer than two files that can be read, or files that aren't two objects or two lists of rows, stop it with exit code 1.
+
+The app's comparisons copy the same two from **Copy differences…**.
 
 ## For agents
 

@@ -73,6 +73,7 @@ Open several files together (**Open files…**, or drop them on the page) and th
   - Each row is marked added, removed, changed or the same. A changed cell shows its old value struck through, and how much a number moved.
   - Totals show how far they moved. **Swap** compares the other way round.
 - **Rules** say which differences don't count, so the ones that matter stand out: fields never compared (a request id, a timestamp), lists in any order, numbers within a tolerance, letter case, spaces at the ends of text. **Ignore…** turns them on; a `.hints.json` opened with the files keeps them for next time ([Comparison rules](docs/customizing.md#comparison-rules)).
+- **Copy differences…** hands them on: a Markdown list to paste into a ticket, or a JSON Patch (RFC 6902) that turns the first file into the second. `arbitrary-ui diff a.json b.json` writes the same from a terminal ([docs/cli.md](docs/cli.md#the-differences-between-two-files)).
 
 ## Charts
 

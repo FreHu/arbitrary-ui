@@ -2,6 +2,7 @@
 // person or an agent at a terminal. `arbitrary-ui add-fields <file>`: a copy of the data with the
 // columns its hints add as real fields. `arbitrary-ui schema`: what a hints file may say.
 // `arbitrary-ui infer-schema <file>`: a JSON Schema of the data file, inferred from it.
+// `arbitrary-ui diff <a> <b>`: the differences between two data files, as Markdown or a JSON Patch.
 import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, resolve } from 'node:path';
@@ -13,6 +14,8 @@ import { hintsSchema, runtime } from 'virtual:cli-assets';
 import { addedLines, addFieldsFile } from './add-fields-file';
 import { exportFile, type ExportOptions } from './export-file';
 import { dataSchemaFile } from './infer-schema';
+import { DIFF_FORMATS, diffFiles } from './diff-files';
+import { useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 
 install(...shippedCore);
 
@@ -20,10 +23,20 @@ const HELP = `Usage:
   arbitrary-ui export <data file> [options]
   arbitrary-ui add-fields <data file> [options]
                                    A copy of the data with the columns its hints add as real fields
+  arbitrary-ui diff <file> <file> [<name>.hints.json] [options]
+                                   The differences between two data files, under the
+                                   comparison rules of a hints file among them
   arbitrary-ui schema              Print the JSON Schema of a hints file
   arbitrary-ui infer-schema <data file> [-o <file>]
                                    Write a JSON Schema of the data, inferred from it: types,
                                    formats, enums, required fields (default: to stdout)
+
+diff options:
+  --format <markdown|patch>  A list for a ticket, or a JSON Patch (RFC 6902) from the first
+                         file to the second (default: markdown)
+  -o, --out <file>       Write it there and print its path (default: to stdout)
+  --hints <file|-|json>  Hints laid over the hints file among the files
+  --lang <tag>           The list's language: en, cs, sk, uk (default: the system's)
 
 add-fields options:
   -o, --out <file>       Where to write the copy (default: <name>.with-fields.<ext> here)
@@ -195,9 +208,38 @@ async function addFieldsCommand(args: string[]) {
 	console.log(out);
 }
 
+function diffCommand(args: string[]) {
+	const { values, positionals } = parseArgs({
+		args,
+		allowPositionals: true,
+		options: {
+			out: { type: 'string', short: 'o' },
+			format: { type: 'string' },
+			hints: { type: 'string' },
+			lang: { type: 'string' }
+		}
+	});
+	if (positionals.length < 2)
+		throw new Error(`diff takes two data files.\n\n${HELP}`);
+	useLanguage(values.lang ?? Intl.DateTimeFormat().resolvedOptions().locale);
+	const { text, warnings } = diffFiles(
+		positionals.map((p) => resolve(p)),
+		{
+			hints: textArg(values.hints, true),
+			format: oneOf('format', values.format, DIFF_FORMATS) ?? 'markdown'
+		}
+	);
+	for (const w of warnings) console.error(`warning: ${w}`);
+	if (!values.out) return void process.stdout.write(text);
+	const out = resolve(values.out);
+	writeFileSync(out, text);
+	console.log(out);
+}
+
 async function main(argv: string[]) {
 	const [command, ...rest] = argv;
 	if (command === 'export') return exportCommand(rest);
+	if (command === 'diff') return diffCommand(rest);
 	if (command === 'infer-schema') return inferSchemaCommand(rest);
 	if (command === 'add-fields') return addFieldsCommand(rest);
 	if (command === 'schema') return void process.stdout.write(hintsSchema);

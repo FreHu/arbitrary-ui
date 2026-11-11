@@ -18,6 +18,8 @@
 	import { BUTTON, SELECT } from './table-view';
 	import TableView from './TableView.svelte';
 	import CompareMenu from './CompareMenu.svelte';
+	import CopyDifferences from './CopyDifferences.svelte';
+	import { rowChanges } from '@arbitrary-ui/core/infer/patch';
 	import { ComparisonRules } from './comparison-rules.svelte';
 
 	/**
@@ -184,6 +186,14 @@
 			{t('diff.showSame')}
 		</label>
 		<CompareMenu {rules} />
+		<CopyDifferences
+			compared={() => ({
+				before: beforeName,
+				after: afterName,
+				changes: rowChanges(before, diff, rules.rules),
+				columns: diff.columns
+			})}
+		/>
 	</div>
 	{#if rows.length}
 		<TableView

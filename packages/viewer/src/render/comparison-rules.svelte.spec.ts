@@ -1,6 +1,6 @@
 // A comparison's rules (the `compare` hints and the Ignore… menu): what always differs leaves the
 // differences that matter.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import first from '@arbitrary-ui/examples/04-comparisons/71-api-responses-with-comparison-rules/get-order.first-call.json?raw';
 import second from '@arbitrary-ui/examples/04-comparisons/71-api-responses-with-comparison-rules/get-order.second-call.json?raw';
@@ -94,5 +94,54 @@ describe('comparison rules', () => {
 		);
 		await expect.poll(() => text()).toContain('1 changed · 1 the same');
 		expect(text()).toContain('Synced At (not compared)');
+	});
+});
+
+describe('copying the differences', () => {
+	/** Opens Copy differences… and picks `item`; what went to the clipboard. */
+	async function copied(item: string) {
+		const write = vi
+			.spyOn(navigator.clipboard, 'writeText')
+			.mockResolvedValue(undefined);
+		await userEvent.click(
+			page.getByRole('button', { name: 'Copy differences…' })
+		);
+		await userEvent.click(page.getByRole('menuitem', { name: item }));
+		await expect.poll(() => write.mock.calls.length).toBe(1);
+		const [[text]] = write.mock.calls;
+		write.mockRestore();
+		return text;
+	}
+
+	it('the example’s one difference as a list for a ticket, and as a JSON Patch', async () => {
+		const { value, hints } = opened(true);
+		await show(value, hints);
+		expect(await copied('Markdown, a list for a ticket')).toBe(
+			'**Differences from first to second**\n\n- `order.shipping.estimatedDelivery`: `2026-11-12` → `2026-11-14`\n'
+		);
+		expect(JSON.parse(await copied('JSON Patch (RFC 6902)'))).toEqual([
+			{
+				op: 'replace',
+				path: '/order/shipping/estimatedDelivery',
+				value: '2026-11-14'
+			}
+		]);
+	});
+
+	it('a diff of two lists hands on its rows by their key', async () => {
+		await show(
+			{
+				before: [{ sku: 'A', price: 1 }],
+				after: [
+					{ sku: 'A', price: 2 },
+					{ sku: 'B', price: 3 }
+				]
+			},
+			hintsOf('{"$": {"view": "diff"}}')
+		);
+		expect(JSON.parse(await copied('JSON Patch (RFC 6902)'))).toEqual([
+			{ op: 'replace', path: '/0/price', value: 2 },
+			{ op: 'add', path: '/-', value: { sku: 'B', price: 3 } }
+		]);
 	});
 });

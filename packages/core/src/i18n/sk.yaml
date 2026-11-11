@@ -1077,6 +1077,31 @@ find:
   # The path above a value found when the document is that one value.
   wholeDocument: 'Celý dokument'
 
+patch:
+  # First line of the differences copied as Markdown. {before} and {after} name the compared files.
+  heading: 'Rozdiely medzi {before} a {after}'
+  # A line of the differences copied as Markdown: a value that changed. {path} is where, in code.
+  changed: '{path}: {before} → {after}'
+  # A line of the differences copied as Markdown: a value, list item or row only the second file has.
+  added: '{path} pribudlo: {value}'
+  # A line of the differences copied as Markdown: a value, list item or row only the first file has.
+  removed: '{path} ubudlo, bolo {value}'
+  # A line of a diff's differences copied as Markdown: a column only the second file has.
+  columnAdded: 'Pribudol stĺpec {column}'
+  # A line of a diff's differences copied as Markdown: a column only the first file has.
+  columnRemoved: 'Ubudol stĺpec {column}'
+  # The differences copied as Markdown when there are none.
+  none: 'Žiadne rozdiely.'
+  # Button in a comparison's toolbar: opens a menu of the formats to copy the differences in.
+  copy: 'Kopírovať rozdiely…'
+  # Tooltip on the 'Copy differences…' button.
+  copyTitle: 'Čo sa líši podľa pravidiel porovnania: zoznam na vloženie do úlohy, alebo JSON Patch, ktorý z prvého súboru urobí druhý'
+  # Accessible name of the 'Copy differences…' menu.
+  menu: 'Kopírovať rozdiely ako'
+  # Item in the 'Copy differences…' menu.
+  asMarkdown: 'Markdown, zoznam do úlohy'
+  # Item in the 'Copy differences…' menu. RFC 6902 is the standard's number.
+  asJsonPatch: 'JSON Patch (RFC 6902)'
 # The structure view: the document's shape as boxes, one per kind of object.
 structure:
   # Box heading: the box shows one object.

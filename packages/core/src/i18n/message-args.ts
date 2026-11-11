@@ -379,6 +379,18 @@ export interface MessageArgs {
 	'outline.previousMatchTitle': never;
 	'outline.search': never;
 	'outline.searching': { n: string | number };
+	'patch.added': { path: string | number; value: string | number };
+	'patch.asJsonPatch': never;
+	'patch.asMarkdown': never;
+	'patch.changed': { after: string | number; before: string | number; path: string | number };
+	'patch.columnAdded': { column: string | number };
+	'patch.columnRemoved': { column: string | number };
+	'patch.copy': never;
+	'patch.copyTitle': never;
+	'patch.heading': { after: string | number; before: string | number };
+	'patch.menu': never;
+	'patch.none': never;
+	'patch.removed': { path: string | number; value: string | number };
 	'schemaError.anyOf': never;
 	'schemaError.enum': { allowed: string | number };
 	'schemaError.exclusiveMaximum': { limit: number };
