@@ -55,9 +55,9 @@ describe('the view as edits to the hints', () => {
 		}));
 		let edits: HintEdit[] = [];
 		await show(rows, {}, undefined, { onviewedits: (e) => (edits = e) });
-		await page.getByRole('button', { name: 'Choose columns' }).click();
+		await page.getByRole('button', { name: /^Choose columns/ }).click();
 		await page.getByRole('menuitemcheckbox', { name: 'City' }).click();
-		await page.getByRole('button', { name: 'Choose columns' }).click();
+		await page.getByRole('button', { name: /^Choose columns/ }).click();
 		await page.getByRole('menuitemcheckbox', { name: 'Note' }).click();
 		await expect
 			.poll(() => edits)
@@ -66,7 +66,7 @@ describe('the view as edits to the hints', () => {
 				{ pattern: '$[].note', option: 'hidden', value: false }
 			]);
 		// Hidden again, the note is as the rule has it: nothing to write.
-		await page.getByRole('button', { name: 'Choose columns' }).click();
+		await page.getByRole('button', { name: /^Choose columns/ }).click();
 		await page.getByRole('menuitemcheckbox', { name: 'Note' }).click();
 		await expect
 			.poll(() => edits)

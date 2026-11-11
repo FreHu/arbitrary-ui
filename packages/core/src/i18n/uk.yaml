@@ -1257,6 +1257,14 @@ table:
   # Last item of that list when it names only the first few hidden columns: {n} columns more,
   # e.g. Hidden: Fax, Error, and 3 more.
   chooseColumnsMore: '{count, plural, other {ще {n}}}'
+  # Screen-reader name of the choose-columns button while some columns are hidden: the button
+  # shows {n}, the count, beside its icon, and the name must contain what it shows.
+  chooseColumnsWithHidden: |-
+    {count, plural,
+      one {Вибрати стовпці, {n} прихований}
+      few {Вибрати стовпці, {n} приховані}
+      many {Вибрати стовпці, {n} прихованих}
+      other {Вибрати стовпці, {n} прихованого}}
   # Button in the selection bar: deselects all selected rows. 'Clear' is a verb.
   clearSelection: 'Скасувати вибір'
   # Screen-reader name of the button that closes the table's search box.

@@ -1247,7 +1247,12 @@
 									const r = e.currentTarget.getBoundingClientRect();
 									menu = { x: r.left, y: r.bottom + 4, columns: true };
 								}}
-								aria-label={t('table.chooseColumns')}
+								aria-label={cm.hiddenCount
+									? t('table.chooseColumnsWithHidden', {
+											count: cm.hiddenCount,
+											n: fmtCount(cm.hiddenCount)
+										})
+									: t('table.chooseColumns')}
 								title={hiddenTitle}
 							>
 								<IconColumns
@@ -1256,7 +1261,7 @@
 								/>
 								{#if cm.hiddenCount}
 									<span class="ml-1 text-xs tabular-nums">
-										{cm.hiddenCount}
+										{fmtCount(cm.hiddenCount)}
 									</span>
 								{/if}
 							</button>

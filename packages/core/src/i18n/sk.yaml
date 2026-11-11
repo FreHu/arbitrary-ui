@@ -1256,6 +1256,13 @@ table:
       one {{n} ďalší}
       few {{n} ďalšie}
       other {{n} ďalších}}
+  # Screen-reader name of the choose-columns button while some columns are hidden: the button
+  # shows {n}, the count, beside its icon, and the name must contain what it shows.
+  chooseColumnsWithHidden: |-
+    {count, plural,
+      one {Vybrať stĺpce, {n} skrytý}
+      few {Vybrať stĺpce, {n} skryté}
+      other {Vybrať stĺpce, {n} skrytých}}
   # Button in the selection bar: deselects all selected rows. 'Clear' is a verb.
   clearSelection: 'Zrušiť výber'
   # Screen-reader name of the button that closes the table's search box.

@@ -487,6 +487,7 @@
 	"table.chooseColumns": "Vybrat sloupce",
 	"table.chooseColumnsHidden": "Skryté: {columns}",
 	"table.chooseColumnsMore": "{count, plural,\n  one {{n} další}\n  few {{n} další}\n  other {{n} dalších}}",
+	"table.chooseColumnsWithHidden": "{count, plural,\n  one {Vybrat sloupce, {n} skrytý}\n  few {Vybrat sloupce, {n} skryté}\n  other {Vybrat sloupce, {n} skrytých}}",
 	"table.clearSelection": "Zrušit výběr",
 	"table.closeSearch": "Zavřít hledání",
 	"table.convertedColumn": "{column} ({currency})",

@@ -200,7 +200,7 @@ describe('the column menu', () => {
 		await show(orders);
 		expect(await openMenu('Status')).not.toContain('» Columns');
 		document.body.click();
-		await page.getByRole('button', { name: 'Choose columns' }).click();
+		await page.getByRole('button', { name: /^Choose columns/ }).click();
 		const lines = menuLines();
 		// Always first, off while nothing is hidden, so the list doesn't move when it turns on.
 		expect(lines.slice(0, 2)).toEqual(['Show all columns (off)', '» Columns']);
@@ -210,7 +210,7 @@ describe('the column menu', () => {
 	it('a column the hints hide is listed, off, and comes back with a click', async () => {
 		await show(orders, hintsOf('{ "status": { "hidden": true } }'));
 		expect(document.querySelector('th[data-key="status"]')).toBe(null);
-		await page.getByRole('button', { name: 'Choose columns' }).click();
+		await page.getByRole('button', { name: /^Choose columns/ }).click();
 		expect(menuLines()).toContain('Status');
 		await page.getByRole('menuitemcheckbox', { name: 'Status' }).click();
 		await expect
@@ -234,8 +234,12 @@ describe('the column menu', () => {
 	it('the columns button names the hidden columns as their headings read', async () => {
 		await show(contacts);
 		expect(document.querySelector('th[data-key="fax"]')).toBe(null);
-		const button = page.getByRole('button', { name: 'Choose columns' });
+		const button = page.getByRole('button', { name: /^Choose columns/ });
 		await expect.element(button).toHaveAttribute('title', 'Hidden: Fax');
+		// The count it shows is in its name too (WCAG 2.5.3, label in name).
+		await expect
+			.element(button)
+			.toHaveAccessibleName('Choose columns, 1 hidden');
 		document.body.replaceChildren();
 		await show(contacts, hintsOf('{ "city": { "hidden": true } }'));
 		await expect
@@ -260,7 +264,7 @@ describe('the column menu', () => {
 			)
 		);
 		await expect
-			.element(page.getByRole('button', { name: 'Choose columns' }))
+			.element(page.getByRole('button', { name: /^Choose columns/ }))
 			.toHaveAttribute(
 				'title',
 				`Hidden: ${Array.from({ length: 10 }, (_, i) => `Field${i + 1}`).join(', ')}, and 4 more`
@@ -440,7 +444,7 @@ describe('menus', () => {
 	it('a list of plain values has no columns to choose', async () => {
 		await show(Array.from({ length: 30 }, (_, i) => `version ${i}`));
 		expect(
-			page.getByRole('button', { name: 'Choose columns' }).query()
+			page.getByRole('button', { name: /^Choose columns/ }).query()
 		).toBeNull();
 	});
 });

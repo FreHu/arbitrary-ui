@@ -35,12 +35,6 @@ const TAGS = [
 /** Violations left open on purpose, by rule and page: each needs a design decision first. */
 const KNOWN: { rule: string; pages: RegExp; why: string }[] = [
 	{
-		rule: 'label-content-name-mismatch',
-		pages:
-			/^(62-contacts-with-rare-fax|68-one-part-of-a-response|npm-package-lock)$/,
-		why: 'the column chooser shows how many columns are hidden, and its name leaves the number out'
-	},
-	{
 		rule: 'nested-interactive',
 		pages: /^13-mixed-bag$/,
 		why: 'the button that numbers a list sits inside its section’s summary'

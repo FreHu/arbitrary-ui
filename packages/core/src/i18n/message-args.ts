@@ -488,6 +488,7 @@ export interface MessageArgs {
 	'table.chooseColumns': never;
 	'table.chooseColumnsHidden': { columns: string | number };
 	'table.chooseColumnsMore': { count: number; n: string | number };
+	'table.chooseColumnsWithHidden': { count: number; n: string | number };
 	'table.clearSelection': never;
 	'table.closeSearch': never;
 	'table.convertedColumn': { column: string | number; currency: string | number };
