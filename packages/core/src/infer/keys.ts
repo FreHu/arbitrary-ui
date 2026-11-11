@@ -22,7 +22,9 @@ const ACRONYMS = new Set([
 	'http',
 	'https',
 	'utc',
-	'ui'
+	'ui',
+	'xml',
+	'rss'
 ]);
 
 /** Words with a spelling of their own, neither title nor upper case. */
@@ -36,12 +38,15 @@ const SPELLED: Record<string, string> = {
 	ipv6: 'IPv6'
 };
 
-/** Splits camelCase, PascalCase, snake_case, kebab-case and dotted keys into lowercase words. */
+/**
+ * Splits camelCase, PascalCase, snake_case, kebab-case and dotted keys into lowercase words; also
+ * XML's and JSON-LD's markers (`@name`, `#text`) and namespace prefixes (`dc:creator`).
+ */
 export function keyWords(key: string): string[] {
 	return key
 		.replace(/([a-z0-9])([A-Z])/g, '$1 $2')
 		.replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
-		.split(/[\s_\-.]+/)
+		.split(/[\s_\-.:@#]+/)
 		.map((w) => w.toLowerCase())
 		.filter(Boolean);
 }

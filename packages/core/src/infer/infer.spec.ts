@@ -50,7 +50,11 @@ describe('keys', () => {
 		['price_per_unit', 'Price per Unit'],
 		['ofTheMonth', 'Of the Month'],
 		['customer_id', 'Customer ID'],
-		['avatarUrl', 'Avatar URL']
+		['avatarUrl', 'Avatar URL'],
+		['@name', 'Name'],
+		['#text', 'Text'],
+		['dc:creator', 'Dc Creator'],
+		['@xmlns:atom', 'Xmlns Atom']
 	])('humanizes %s as %s', (key, label) => {
 		expect(humanizeKey(key)).toBe(label);
 	});
