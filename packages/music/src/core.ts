@@ -93,7 +93,9 @@ export const musicCore = {
 									: undefined),
 							c.o
 						)
-					: undefined
+					: undefined,
+			description:
+				'a player for a data:audio URI, base64 sound or http(s) link; a link asks before it plays unless the reader turned on web media'
 		},
 		{
 			kind: 'lyrics',

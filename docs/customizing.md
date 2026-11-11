@@ -48,7 +48,7 @@ What a field is called and whether it shows:
 - `heading`, on `$` only: the document's title, in big letters above everything, and an exported page's title and file name. It doesn't touch a `title` field in the data, or the `title` option below.
 - `label`: the name shown instead of the key.
 - `description`: what the field means, on hover over its name.
-- `hidden`: don't show the field. A table column starts hidden but stays in the column list, so a reader can show it. A column that fewer than 1 in 20 rows fill starts hidden on its own; `false` shows it.
+- `hidden`: don't show the field. A table column starts hidden but stays in the column list, so a reader can show it. In a table of 50 rows or more, a column that fewer than 1 in 20 rows fill starts hidden on its own; `false` shows it.
 - `mask`: hide the value itself. Masked in the data, not just on screen: search, copies, charts and exported pages only ever get the mask. `hidden` only stops showing a field; an exported page still carries it.
   - `"redact"`: a fixed-length `••••••••`, however long the value was.
   - `"ends"`: the last letters and digits, a quarter of them and at most 4, separators kept: `•••• •••• •••• 4242`, `+••• ••• ••• 456`. Recognisable by its end, but it shows the value's length and layout.
@@ -57,29 +57,29 @@ What a field is called and whether it shows:
 
   A list or object is redacted whole, whatever the mask; an empty value stays empty.
 
-- `collapsed`: start a section closed (`false` to start it open).
+- `collapsed`: start a section closed (`false` to start it open). Unset, the document's top two levels start open and deeper ones closed.
 - `title`: the field that names these objects in summaries, e.g. `"method"` for payments. Without it, a name-like field wins (`name`, `displayName`…), then a code (`orderNumber`, `sku`), then an id, then a category.
 
 How a value shows:
 
-- `format`: one of `text`, `plain`, `number`, `money`, `percent`, `bytes`, `duration`, `date`, `chip`, `bool`, `url`, `image`, `email`, `color`, `json`, `markdown`, `code` (as written, in the code font: a shell command, an expression; CSS, HTML, XML and SQL as a block, laid out), or one a plugin adds (Music's `audio`; see each plugin's README). Ignored when the value can't be shown that way.
+- `format`: one of `text`, `plain`, `number`, `money`, `percent`, `bytes`, `duration`, `date`, `chip`, `bool`, `url`, `image`, `email`, `color`, `json`, `markdown`, `code` (as written, in the code font: a shell command, an expression; CSS, HTML, XML and SQL as a block, laid out), or one a plugin adds (Music's `audio`; see each plugin's README). Ignored when the value can't be shown that way. A number under `percent` reads 0.15 and 15 alike as 15%, under `duration` as milliseconds, under `date` as Unix seconds or milliseconds.
 - `text`: a simple value as markdown would set it: `h1`–`h6`, `bold`, `italic`, `underline`, one or a list (`["h2", "bold"]`, one heading level at most). In an object, a heading takes the field's row without its name; in a table cell it only looks like one. Chips keep their own size.
 - `ellipsis`: where a table cell's value too wide for its column shows "…": `middle` keeps its end (`3f2a8c4e-…41ab07`, a path's file name), `end` keeps its start, `none` wraps the whole value. Unset, paths and IDs get `middle` and other text wraps.
-- `currency`: an ISO 4217 code for money, e.g. `"EUR"`.
-- `decimals`: fixed digits after the decimal point, 0 to 100.
+- `currency`: an ISO 4217 code for money, e.g. `"EUR"`; a number with it shows as money. It wins over the row's own currency field (`currency`, `currencyCode`…), so leave it out when rows name theirs.
+- `decimals`: fixed digits after the decimal point, 0 to 100, for numbers, money and percentages.
 - `dateFormat`: `auto`, `date`, `datetime`, `time`, `iso`, or `relative` ("3 days ago", the exact date on hover). Also per column from its right-click menu.
 - `values`: what a value reads as, e.g. `{ "P": "Paid" }`. The value itself shows on hover; `tones` and CSS keep using it.
-- `tones`: a chip's colour per value: `good`, `bad`, `warn`, `neutral`.
+- `tones`: a chip's colour per value: `good`, `bad`, `warn`, `neutral`. Only a value shown as a chip (or a yes/no mark) takes it; give another `"format": "chip"`.
 
 Tables:
 
-- `columns`: the columns to show, in this order. A dotted path (`"customer.name"`) pulls a nested field up as a column, as **Show as a column** in the right-click menu does.
+- `columns`: the only columns the table has, in this order; the others aren't in its column list either, and `order` is ignored beside it. A dotted path (`"customer.name"`) pulls a nested field up as a column, as **Show as a column** in the right-click menu does.
 - `add`, on the table: nested fields to pull up as columns (`["customer.name"]`), each beside the field it comes from; unlike `columns`, the others still show.
 - `width`, on a column: its width in pixels, as dragging its edge sets it. A double-click on the edge still fits it to its content.
 - `order`: the columns to lead with; the others follow instead of hiding.
 - `pinned`: keep a column at an edge while the table scrolls sideways: `true` or `"left"` for the left, `"right"` for the right (a total, a status). Also from the column's menu.
 - `detail`: show a column in full on a line under each row instead of as a column (a description, a message). Search, sort and filters still use it.
-- `pageSize`: rows per page.
+- `pageSize`: rows per page, 25 unset.
 - `sort`, on the table (`$` for a root list, `orders` for a list inside): the column it opens sorted by, `"amount"`, or `{ "by": "amount", "dir": "desc" }`.
 - `filter`, on a column: what it opens filtered to. The reader can change or clear it; cleared, it stays cleared.
   - `["paid", "shipped"]`: these values; `null` keeps empty cells.
@@ -103,7 +103,7 @@ Layout (`view`), which forces how a structure is laid out:
 
 Charts, on the table: `$` when the data is the list itself, the list's path when it's inside (`"$.orders"` for `{ "orders": [...] }`):
 
-- `groupBy` with `chart` (`bars`, `line`, `pie`, `spread`), `measure` and `split` (the column to stack by). `measure` is the number column whose sum per group the chart shows, with or without a total on it in the table; unset, the chart counts rows. For `spread`, the column whose values it spreads.
+- `groupBy` with `chart` (`bars`, `line`, `pie`, `spread`), `measure` and `split` (the column to stack by, one with 2 to 12 values); without `groupBy` they do nothing, and a `line` over groups that aren't dates draws bars. `measure` is the number column whose sum per group the chart shows, with or without a total on it in the table; unset, the chart counts rows. For `spread`, the column whose values it spreads.
 
   ```json
   { "$.orders": { "groupBy": "city", "chart": "pie", "measure": "items" } }

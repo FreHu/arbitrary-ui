@@ -703,38 +703,63 @@ export function withLabels(hints: Hints, labels: Hints): Hints {
 const HINT_PROPERTIES = {
 	label: {
 		type: 'string',
-		description: 'Display name instead of the humanized key'
+		description:
+			'The name shown for the field or column instead of its key, which shows humanized otherwise ("orderNumber" as "Order Number")'
 	},
 	heading: {
 		type: 'string',
 		description:
-			'On "$" only: the document\'s heading, big above everything, and an exported page\'s title'
+			'On "$" only: the document\'s heading, big above everything, and an exported page\'s title (in the app, its file name too; the command line\'s --title overrides it). Not the same as "title"'
 	},
 	title: {
 		type: 'string',
 		description:
-			'Field that names these objects in summaries, e.g. "method" for payments'
+			'The field whose value names these objects in one-line summaries, e.g. "method" for payments: on a field holding them, its collapsed section\'s summary; on a column holding them, its cells; on the table, its rows in a scatter plot or graph. Unset, a name-like field wins (name, displayName…), then a code (orderNumber, sku), then an id, then a category'
 	},
 	hidden: {
 		type: 'boolean',
 		description:
-			'Do not show this field. A table column starts hidden and stays in the column list; false shows a column few rows fill, which starts hidden otherwise'
+			'true: do not show this field; an exported page still carries it (see "mask"). A table column starts hidden and stays in the column list, so the reader can show it. In a table of 50 rows or more, a column fewer than 1 in 20 rows fill starts hidden; false shows it'
 	},
 	pinned: {
 		enum: [true, false, 'left', 'right'],
 		description:
-			'Keep this table column at an edge while the table scrolls sideways: true or "left" for the left, "right" for the right'
+			'On a column: keep it at an edge while the table scrolls sideways: true or "left" for the left, "right" for the right; false unpins a column pinned by default (a comparison\'s key column). A "detail" column is never pinned'
 	},
 	detail: {
 		type: 'boolean',
 		description:
-			'Show this table column in full on a line of its own under each row, across the table'
+			'On a column: show it in full on a line of its own under each row, across the table, instead of as a column (a description, a message). Search, sort and filters still use it'
 	},
 	format: {
 		get enum() {
 			return formats();
 		},
-		description: 'Force how a value is formatted'
+		get description() {
+			return [
+				"Force how a value is formatted, in place of what its key and value suggest; ignored for a value that can't be shown that way, and for an empty one",
+				'text: as written, wrapping, nothing detected (JSON in a string stays a string)',
+				'plain: as written in the code font on one line (an ID, a code)',
+				'number: grouped digits',
+				'money: with the "currency" hint, else the row\'s currency field, else a code the key ends in (priceUsd)',
+				'percent: 0.15 and 15 both show as 15%',
+				'bytes: a number of bytes as KB, MB…',
+				'duration: a number as milliseconds, or an ISO 8601 duration string',
+				'date: a date string, or a number as Unix seconds or milliseconds; shown as "dateFormat" says',
+				'chip: a coloured label (see "tones")',
+				'bool: a yes/no mark; false, 0, no, off and "" read no, anything else yes',
+				'url: an http(s) link',
+				'image: base64, a data URI, or an http(s) URL, which shows as a link until the reader turns on web media',
+				'email: a mailto link',
+				'color: a CSS colour with its swatch',
+				'json: a string holding JSON, shown as the structure',
+				'markdown: a string rendered as markdown',
+				'code: in the code font; CSS, HTML, XML, SQL and other known languages as a laid-out block',
+				...valueKinds()
+					.filter((k) => k.hinted && k.description)
+					.map((k) => `${k.kind}: ${k.description}`)
+			].join('; ');
+		}
 	},
 	text: {
 		anyOf: [
@@ -742,22 +767,24 @@ const HINT_PROPERTIES = {
 			{ type: 'array', items: { enum: [...TEXT_STYLES] }, minItems: 1 }
 		],
 		description:
-			'Set a simple value as markdown would: h1–h6 a heading (in an object, without the field\'s name), bold, italic, underline; a list combines them, e.g. ["h2", "bold"]'
+			'Set a simple value as markdown would: h1–h6 a heading (in an object, it takes the field\'s row without its name; in a table cell it only looks like one), bold, italic, underline; a list combines them, one heading level at most, e.g. ["h2", "bold"]. Chips keep their own size'
 	},
 	ellipsis: {
 		enum: [...ELLIPSES],
 		description:
-			'Where a table cell too narrow for its value puts the "…": middle keeps the end (a file name, an ID), end keeps the start, none wraps the whole value'
+			'Where a table cell too narrow for its value puts the "…": middle keeps the end (a file name, an ID), end keeps the start, none wraps the whole value. Unset, paths and IDs get middle and other text wraps'
 	},
 	currency: {
 		type: 'string',
-		description: 'ISO 4217 code for money, e.g. "EUR"'
+		description:
+			'ISO 4217 code for money, e.g. "EUR". A number with it shows as money. It wins over a currency field in the row (currency, currencyCode, currency_code, curr, ccy), so leave it out when rows name their own'
 	},
 	decimals: {
 		type: 'integer',
 		minimum: 0,
 		maximum: MAX_DECIMALS,
-		description: 'Fraction digits for numbers and money'
+		description:
+			'Fixed digits after the decimal point for numbers, money and percentages; not bytes or durations'
 	},
 	view: {
 		get enum() {
@@ -765,9 +792,16 @@ const HINT_PROPERTIES = {
 		},
 		get description() {
 			return [
-				'Force how a structure is laid out',
-				'"graph" draws a table\'s rows as links between its "from" and "to" columns',
-				'"diff" compares two lists of rows, matched by a key column',
+				"Force how a structure is laid out; one that can't be laid out that way shows as detected",
+				'"auto" as detected',
+				'"table" one row per item or key',
+				'"pivot" { a: {…}, b: {…} } as one row per inner key with a column for each of a, b, differences highlighted',
+				'"list" a list\'s items one under another',
+				'"object" fields and their values',
+				'"chips" a list of simple values as chips',
+				'"json" the raw JSON',
+				'"graph" draws a table\'s rows as links between its "from" and "to" columns, above the table',
+				'"diff" on an object of exactly two lists of rows ({ "before": […], "after": […] }): one table of what was added, removed and changed, rows matched by a key column',
 				...structureViews()
 					.filter((v) => v.hinted && v.description)
 					.map((v) => `"${v.name}" ${v.description}`)
@@ -777,59 +811,63 @@ const HINT_PROPERTIES = {
 	columns: {
 		type: 'array',
 		items: { type: 'string' },
-		description: 'Table columns to show, in order'
+		description:
+			'On the table: the only columns it has, in this order; the others are gone, from the column list too (to keep them, use "order"; to start one hidden, "hidden" on it). A dotted path ("customer.name") pulls a nested field up as a column. With it, "order" is ignored'
 	},
 	add: {
 		type: 'array',
 		items: { type: 'string' },
 		description:
-			'Nested fields to pull up as table columns, e.g. "customer.name", beside the field they come from; unlike columns, the others still show'
+			'On the table: nested fields to pull up as columns, e.g. "customer.name", each beside the field it comes from; unlike "columns", the others still show'
 	},
 	width: {
 		type: 'integer',
 		minimum: 1,
 		maximum: MAX_WIDTH,
 		description:
-			"A table column's width in pixels, as dragging its edge sets it"
+			'On a column: its width in pixels, as dragging its edge sets it'
 	},
 	order: {
 		type: 'array',
 		items: { type: 'string' },
 		description:
-			'Table columns first, in this order; the ones it leaves out follow instead of hiding'
+			'On the table: the columns to lead with, in this order; the ones it leaves out follow instead of going, unlike "columns"'
 	},
 	description: {
 		type: 'string',
-		description: 'What the field means, on hover over its name'
+		description:
+			"What the field means, on hover over its name or its column's heading"
 	},
 	pageSize: {
 		type: 'integer',
 		minimum: PAGE_SIZES.min,
 		maximum: PAGE_SIZES.max,
-		description: 'Rows per table page'
+		description: 'On the table: rows per page. Unset, 25'
 	},
 	collapsed: {
 		type: 'boolean',
-		description: 'Start this section collapsed'
+		description:
+			"On a field holding a list or object: true starts its section closed, false open. Unset, the document's top two levels start open and deeper ones closed"
 	},
 	dateFormat: {
 		enum: [...DATE_FORMATS],
 		description:
-			'How dates show: relative ("3 days ago"), date, datetime, time, iso, auto'
+			'How dates show: relative ("3 days ago", the exact date on hover), date, datetime, time, iso, or auto (the date, and its time when the value has one). Unset, as the reader\'s settings say'
 	},
 	aggregate: {
 		enum: [...AGGREGATES],
-		description: 'Table column total in the footer row'
+		description:
+			'On a column: the total in the footer row (count, distinct values, sum, average, lowest, highest)'
 	},
 	mask: {
 		enum: [...MASKS],
 		description:
-			"Hide the value itself, also in search, copies and exported pages: redact shows a fixed-length ••••••••, ends the last few characters (•••• 4242), prefix a secret's kind and first few (sk_live_51Hx…), email the first letter and the domain (j•••@example.com)"
+			"Hide the value itself, in the data and not only on screen: search, copies, charts and exported pages get only the mask. redact: a fixed-length ••••••••; ends: the last letters and digits, a quarter of them and at most 4, separators kept (•••• •••• •••• 4242); prefix: a secret's kind and first few characters (sk_live_51Hx…); email: the first letter and the domain (j•••@example.com), and a value that isn't an email is redacted. A list or object is redacted whole"
 	},
 	scale: {
 		enum: [...SCALES],
 		description:
-			'Colour a number column by value: shade (light to dark blue), bar (a bar behind the value), diverge (red below zero, blue above)'
+			'On a number column: colour it by value: shade (light to dark, low to high), bar (a bar behind the value, from zero), diverge (red below zero, blue above)'
 	},
 	range: {
 		type: 'array',
@@ -837,39 +875,41 @@ const HINT_PROPERTIES = {
 		minItems: 2,
 		maxItems: 2,
 		description:
-			"The values a colour scale runs between, low to high: [1, 5] for a rating. Unset, the column's lowest and highest"
+			"On a number column: the values its colour scale runs between, low to high: [1, 5] for a rating. Unset, the column's lowest and highest"
 	},
 	convert: {
 		type: 'object',
 		description:
-			'Convert money to one currency for totals, sorting and charts. Use a per-row rate field or a fixed rates table.',
+			'On a money column whose rows use different currencies: adds a column beside it in one currency (key "<column>_<to>", e.g. "amount_EUR") that totals, sorts and charts; the original stays, and its "aggregate" moves to the new column. Needs "rate" or "rates". Rows already in "to" need no rate; rows that can\'t be converted are left out of totals',
 		additionalProperties: false,
 		properties: {
 			to: {
 				type: 'string',
-				description: 'Target ISO currency, e.g. "EUR"'
+				description: 'The ISO 4217 currency to convert to, e.g. "EUR"'
 			},
 			rate: {
 				type: 'string',
-				description: 'Field on each row holding its exchange rate'
+				description:
+					'The field on each row holding its exchange rate; the amount is multiplied by it'
 			},
 			divide: {
 				type: 'boolean',
 				description:
-					'Divide by the rate instead of multiplying (rate = units per target)'
+					'With "rate": divide by it instead, for a rate given as units per "to" currency'
 			},
 			rates: {
 				type: 'object',
 				additionalProperties: { type: 'number' },
 				description:
-					'1 unit of each currency = this many units of "to", e.g. { "CZK": 0.04 }'
+					'A fixed table keyed by the currency the row\'s currency field names (currency, currencyCode, currency_code, curr, ccy): 1 unit of it is this many units of "to", e.g. { "CZK": 0.04 }'
 			}
 		}
 	},
 	tones: {
 		type: 'object',
 		additionalProperties: { enum: [...NAMED_TONES] },
-		description: 'Chip colour per value'
+		description:
+			'The colour per value of a value shown as a chip or a yes/no mark, e.g. { "on hold": "warn" }; on other values it does nothing, so add "format": "chip"'
 	},
 	scatter: {
 		type: 'object',
@@ -883,17 +923,19 @@ const HINT_PROPERTIES = {
 				description: 'Column the dots are coloured by'
 			}
 		},
-		description: "A table's rows as dots: one number column against another"
+		description:
+			'On the table: its rows as dots above it, one number column against another'
 	},
 	values: {
 		type: 'object',
 		additionalProperties: { type: 'string' },
 		description:
-			'What a value reads as, e.g. { "P": "Paid" }; the value itself shows on hover'
+			'What a value reads as, e.g. { "P": "Paid" }; the value itself shows on hover, and "tones" and CSS still match it'
 	},
 	groupBy: {
 		type: 'string',
-		description: 'Open this table grouped by a column'
+		description:
+			'On the table: the column it opens grouped by, one row per value. "chart", "measure" and "split" need it'
 	},
 	sort: {
 		anyOf: [
@@ -909,7 +951,7 @@ const HINT_PROPERTIES = {
 			}
 		],
 		description:
-			'Open this table sorted by a column: "amount", or { "by": "amount", "dir": "desc" }'
+			'On the table: the column it opens sorted by, "amount" (ascending), or { "by": "amount", "dir": "desc" }'
 	},
 	filter: {
 		anyOf: [
@@ -957,31 +999,32 @@ const HINT_PROPERTIES = {
 			}
 		],
 		description:
-			'Open this table filtered on this column: values to keep (["paid", "shipped"]), { "min", "max" }, { "from", "to" }, { "except": [...] }, { "contains": [...] }, { "equals": [...] } or "duplicates"'
+			'On a column: what the table opens filtered to; the reader can change or clear it. Values to keep (["paid", "shipped"]), { "min", "max" }, { "from", "to" }, { "except": [...] }, { "contains": [...] }, { "equals": [...] } or "duplicates". "contains" and "equals" stand alone; "except" stands alone or with a number or day range'
 	},
 	chart: {
 		enum: [...CHARTS],
 		description:
-			"Chart above a grouped table: bars (columns when grouped by date), line (grouped by date), pie, or spread (each group's values as a box plot)"
+			'On the table, with "groupBy": the chart above the groups: bars (columns when grouped by date), line (when grouped by date; else bars), pie, or spread (each group\'s values as a box plot)'
 	},
 	measure: {
 		type: 'string',
 		description:
-			'Number column whose sum per group the chart shows, whether or not the table totals it; unset, the chart counts rows. For "spread", the number column whose values it spreads'
+			'On the table, with "groupBy": the number column whose sum per group the chart shows, whether or not the table totals it; unset, the chart counts rows. For "spread", the number column whose values it spreads'
 	},
 	split: {
 		type: 'string',
-		description: "Stack each bar by this column's values"
+		description:
+			'On the table, with "groupBy" and a bars or line chart: the column whose values stack each bar or split the line, one with 2 to 12 values'
 	},
 	from: {
 		type: 'string',
 		description:
-			'With "view": "graph": the column holding one end of each row\'s link, e.g. "origin"'
+			'On the table, with "view": "graph" and "to": the column holding one end of each row\'s link, e.g. "origin"'
 	},
 	to: {
 		type: 'string',
 		description:
-			'With "view": "graph": the column holding the other end, e.g. "destination"'
+			'On the table, with "view": "graph" and "from": the column holding the other end, e.g. "destination"'
 	}
 } satisfies Record<keyof Hint, object>;
 
@@ -992,9 +1035,11 @@ const HINT_PROPERTIES = {
 export const HINTS_SCHEMA = {
 	type: 'object',
 	description:
-		'Keys are a field name ("amount", any depth) or a path from the root ("$.orders[].amount", "orders.*.amount"). "$" alone is the root.',
+		'Keys are a field name ("amount", at any depth) or a path from the root ("$.orders[].amount", "orders.*.amount", "orders[2].amount" for the third item only, $.labels["app.kubernetes.io/name"] for a key with dots). "$" alone is the root. Where an option goes: options marked "on the table" go on the list\'s own key ("$" when the document is the list, "orders" or "$.orders" for { "orders": [...] }); options marked "on a column" go on the field name ("amount") or a path through every row ("$.orders[].amount"); a path with an index is ignored inside a table. When several keys match, they merge: field names first, then paths, the most specific last.',
 	additionalProperties: {
 		type: 'object',
+		description:
+			'How to show what the key matches: a value, a field, a table or its columns',
 		additionalProperties: false,
 		properties: HINT_PROPERTIES
 	}

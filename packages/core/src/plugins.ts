@@ -25,6 +25,8 @@ export interface ValueKind {
 	number?(n: number, c: ValueContext): Formatted | undefined;
 	/** The value under `"format": kind`; undefined shows it as guessed. */
 	hinted?(value: unknown, c: ValueContext): Formatted | undefined;
+	/** For the hints schema: what `"format": kind` does. */
+	description?: string;
 	/** Too big for a table's column: a glimpse in the cell, all of it in the row below. */
 	opensBelow?: boolean;
 }
