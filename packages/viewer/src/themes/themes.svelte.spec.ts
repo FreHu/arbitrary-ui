@@ -19,6 +19,7 @@ afterEach(() => {
 describe('themes', () => {
 	it('the built-in ones load, each named and with its CSS', () => {
 		expect(builtInThemes.map((t) => t.name)).toEqual([
+			'Colour-blind safe',
 			'Nord',
 			'Outline',
 			'Paper',
