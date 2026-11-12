@@ -40,7 +40,12 @@
 </button>
 {#if at}
 	<div
-		use:floating={{ ...at, anchor: button, onclose: () => (at = undefined) }}
+		use:floating={{
+			...at,
+			anchor: button,
+			onclose: () => (at = undefined),
+			focus: 'input'
+		}}
 		class="fixed z-50 flex w-64 flex-col gap-2 rounded-lg border border-line bg-surface p-3 text-xs shadow-lg"
 		role="dialog"
 		aria-label={t('compare.ignoreMenu')}

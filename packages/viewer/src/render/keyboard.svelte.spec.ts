@@ -140,7 +140,7 @@ describe('a comparison’s menus from the keyboard', () => {
 		await show(parseJson(c.text), hintsOf(c.hints!));
 	}
 
-	it('Ignore…: Enter opens it, Tab goes in, Esc closes it, focus back on its button', async () => {
+	it('Ignore…: Enter opens it on its first choice, Esc closes it, focus back on its button', async () => {
 		await compared();
 		const button = () =>
 			document.querySelector<HTMLButtonElement>('.au-compare-menu');
@@ -148,8 +148,7 @@ describe('a comparison’s menus from the keyboard', () => {
 		await userEvent.keyboard('{Enter}');
 		const dialog = page.getByRole('dialog', { name: 'Differences to ignore' });
 		await expect.element(dialog).toBeVisible();
-		await userEvent.keyboard('{Tab}');
-		expect(dialog.element().contains(focused())).toBe(true);
+		await expect.poll(focused).toBe(dialog.element().querySelector('input'));
 		await userEvent.keyboard('{Escape}');
 		await expect.poll(() => dialog.query()).toBeNull();
 		expect(focused()).toBe(button());
@@ -174,7 +173,7 @@ describe('a comparison’s menus from the keyboard', () => {
 });
 
 describe('the display settings from the keyboard', () => {
-	it('Enter opens them, Tab goes in, Esc closes them, focus back on their button', async () => {
+	it('Enter opens them on the first setting, Esc closes them, focus back on their button', async () => {
 		await render(DisplaySettingsMenu, { settings: new DisplaySettings() });
 		const button = () =>
 			document.querySelector<HTMLButtonElement>('button[aria-expanded]');
@@ -182,8 +181,9 @@ describe('the display settings from the keyboard', () => {
 		await userEvent.keyboard('{Enter}');
 		const dialog = page.getByRole('dialog', { name: 'Display settings' });
 		await expect.element(dialog).toBeVisible();
-		await userEvent.keyboard('{Tab}');
-		expect(dialog.element().contains(focused())).toBe(true);
+		await expect
+			.element(page.getByRole('combobox', { name: 'Theme' }))
+			.toHaveFocus();
 		await userEvent.keyboard('{Escape}');
 		await expect.poll(() => dialog.query()).toBeNull();
 		expect(focused()).toBe(button());
