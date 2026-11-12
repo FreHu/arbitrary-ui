@@ -55,6 +55,9 @@
 	import { schemaHintsOf } from '@arbitrary-ui/core/infer/schema';
 	import { isPlainJson, parseResponse } from '@arbitrary-ui/core/infer/wire';
 	import { fileTypeOf } from '@arbitrary-ui/core/plugins';
+	import { exampleFromLink, exampleLink } from '@arbitrary-ui/core/examples';
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import { pathAt, type TextFormat } from '@arbitrary-ui/core/infer/locate';
 	import { numberSpellings } from '@arbitrary-ui/core/infer/spelling';
 	import { altClickedValue, formatOf } from '@arbitrary-ui/viewer/source';
@@ -174,10 +177,16 @@
 	/** localStorage holds ~5 MB per origin; bigger documents are not persisted. */
 	const MAX_SAVED_CHARS = 2_000_000;
 
-	const savedText = load(STORE.text);
+	/** `?example=huge-table`: a link to one example opens it, as if this browser had nothing open. */
+	const linkedName = new URLSearchParams(location.search).get('example');
+	const linkedExample = linkedName
+		? exampleFromLink(allExamples, linkedName)
+		: undefined;
+	const savedText = linkedExample ? null : load(STORE.text);
 	const savedExample = allExamples.find((e) => e.id === load(STORE.example));
 	const initialExample =
-		savedText === null ? (savedExample ?? allExamples[0]) : savedExample;
+		linkedExample
+		?? (savedText === null ? (savedExample ?? allExamples[0]) : savedExample);
 	let text = $state(savedText ?? '');
 	let hintsText = $state(load(STORE.hints) ?? '');
 	let css = $state(load(STORE.css) ?? '');
@@ -321,6 +330,12 @@
 			return { name: f.name, data: new Uint8Array(await f.file.arrayBuffer()) };
 		return { name: f.name, data: f.bytes };
 	}
+	/**
+	 * An example's text as the editor will hold it: without a byte-order mark (a spreadsheet's CSV
+	 * starts with one), which the editor drops, so the example would read as edited away.
+	 */
+	const editorText = (s: string) => s.replace(/^\uFEFF/, '');
+
 
 	function apply(l: LoadedExample) {
 		comparison = l.files && {
@@ -329,9 +344,10 @@
 			hints: l.hints
 		};
 		guessed = [];
-		loadedText = l.text;
-		arrived = l.text;
-		text = l.text;
+		const body = editorText(l.text);
+		loadedText = body;
+		arrived = body;
+		text = body;
 		exampleHints = l.hints;
 		hintsText = (exampleId && load(exampleHintsKey(exampleId))) || l.hints;
 		css = l.css;
@@ -353,7 +369,7 @@
 				if (ws.current || handedOff) return;
 				if (savedText === null) apply(l);
 				else {
-					loadedText = l.text;
+					loadedText = editorText(l.text);
 					exampleHints = l.hints;
 				}
 			},
@@ -473,7 +489,7 @@
 			() => toast(t('app.handoffUnreadable'))
 		);
 		void ws.init().then(() => {
-			if (lastFile && !handedOff) void openDoc(lastFile);
+			if (lastFile && !handedOff && !linkedExample) void openDoc(lastFile);
 		});
 		return stop;
 	});
@@ -824,6 +840,15 @@
 	}
 	$effect(() => save(STORE.panes, panes.join(',')));
 	$effect(() => save(STORE.stacked, String(stackedChoice)));
+	// The address names the example shown, so it can be copied and sent; never a file of the reader's.
+	$effect(() => {
+		const e = allExamples.find((x) => x.id === exampleId);
+		const url = new URL(location.href);
+		if (e) url.searchParams.set('example', exampleLink(e));
+		else url.searchParams.delete('example');
+		if (url.href !== location.href)
+			void goto(url, { state: page.state, shallow: true, replace: true });
+	});
 	$effect(() => save(STORE.example, exampleId));
 	$effect(() => save(STORE.tab, editors.tab));
 	$effect(() => save(STORE.tab2, editors2.tab));

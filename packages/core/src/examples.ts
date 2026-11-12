@@ -38,6 +38,21 @@ export interface Example {
 
 const ORDER_PREFIX = /^(\d+)[-_ ]/;
 
+/** An example's name in a link (`?example=huge-table`): its id without the number that orders it, so renumbering keeps links. */
+export const exampleLink = (e: Pick<Example, 'id'>) =>
+	e.id.replace(ORDER_PREFIX, '');
+
+/** The example a link names: its id as written, else the one example whose link it is. */
+export function exampleFromLink<E extends Pick<Example, 'id'>>(
+	list: readonly E[],
+	link: string
+): E | undefined {
+	const exact = list.find((e) => e.id === link);
+	if (exact) return exact;
+	const named = list.filter((e) => exampleLink(e) === link);
+	return named.length === 1 ? named[0] : undefined;
+}
+
 /** `03-orders-with-hints` → "Orders with hints"; a name without separators (`1MB`) stays as written. */
 export function displayName(id: string): string {
 	const bare = id.replace(ORDER_PREFIX, '');

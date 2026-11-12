@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { examplesFrom } from './examples';
+import { exampleFromLink, exampleLink, examplesFrom } from './examples';
 
 const text = (s: string) => async () => s;
 
@@ -39,5 +39,27 @@ describe('examplesFrom', () => {
 	it('gives a folder example the labels above its own, which stay among its files', async () => {
 		expect(await loaded('09-pair')).toEqual(['tables', 'every']);
 		expect(Object.keys(byId('09-pair').files!)).toContain('labels.json');
+	});
+});
+
+describe('example links', () => {
+	const list = [
+		{ id: '07-huge-table' },
+		{ id: '12-orders' },
+		{ id: '30-orders' },
+		{ id: 'unnumbered' }
+	];
+
+	it('name an example without the number that orders it', () => {
+		expect(exampleLink({ id: '07-huge-table' })).toBe('huge-table');
+		expect(exampleLink({ id: 'unnumbered' })).toBe('unnumbered');
+	});
+
+	it('find it by that name, or by its id as written; a name two share finds neither', () => {
+		expect(exampleFromLink(list, 'huge-table')?.id).toBe('07-huge-table');
+		expect(exampleFromLink(list, '07-huge-table')?.id).toBe('07-huge-table');
+		expect(exampleFromLink(list, '30-orders')?.id).toBe('30-orders');
+		expect(exampleFromLink(list, 'orders')).toBeUndefined();
+		expect(exampleFromLink(list, 'nothing')).toBeUndefined();
 	});
 });
