@@ -838,6 +838,33 @@ const CATEGORY_WORDS = new Set([
 	'role'
 ]);
 
+/** Last words of a key whose value is a person: `customer`, `assignee`, `orderOwner`. */
+const PERSON_WORDS = new Set([
+	'customer',
+	'client',
+	'user',
+	'member',
+	'person',
+	'employee',
+	'manager',
+	'author',
+	'owner',
+	'assignee',
+	'reporter',
+	'contact',
+	'sender',
+	'recipient',
+	'buyer',
+	'seller'
+]);
+
+/**
+ * A field that holds a person, by the last word of its key. Not a title: a customer doesn't name
+ * the order it's on. Its values are names, which grow with the data however few a file holds.
+ */
+export const holdsPerson = (key: string) =>
+	PERSON_WORDS.has(keyWords(key).at(-1) ?? '');
+
 /**
  * How well a field names its object, by the last word of its key: a name beats a handle beats a
  * human-facing code (`orderNumber`) beats a bare id beats a category (`method`). 0 = not a title.

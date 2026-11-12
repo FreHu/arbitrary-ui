@@ -174,7 +174,7 @@ No `enum` for:
 
 - a field with a format (dates, emails, links);
 - identifiers, numbers and anything longer than a short label;
-- a field named like a name: `name`, `title`, `username`, `email` and the like. Names grow with the data, however few a file holds.
+- a field named like a name or a person: `name`, `title`, `username`, `email`, `customer`, `assignee`, `author` and the like. Names grow with the data, however few a file holds.
 
 60 orders:
 
@@ -408,7 +408,7 @@ An agent with no schema to start from runs `infer-schema` first, and reads its w
 ## Limits
 
 - **It describes one file.** A status the file doesn't hold isn't in the `enum`; a field every row of this file has may still be optional.
-- **A short list of names becomes an `enum`** when the field isn't named like one. 60 orders from 4 customers, in a field called `customer`, give an `enum` of the 4 names.
+- **A short list of names becomes an `enum`** when the field is named neither like a name nor like a person: 60 orders from 4 people in a field called `placedBy` give an `enum` of the 4 names.
 - **No titles or descriptions**: the data doesn't say what a field means.
 - **Only the formats JSON Schema defines.** Money, percentages and colours, which the viewer recognises, have no JSON Schema format.
 - **One schema per field across the file.** Where a field holds different kinds of values in different rows, it gets a list of types, not a separate shape for each kind of row (`oneOf`).

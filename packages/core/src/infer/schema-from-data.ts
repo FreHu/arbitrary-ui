@@ -4,7 +4,7 @@
 // comment, so validating the data against its own schema flags exactly those values.
 import { format as formats } from '@cfworker/json-schema';
 import { isPlainObject } from './guards';
-import { detectShape, titleRank } from './shape';
+import { detectShape, holdsPerson, titleRank } from './shape';
 import { formatValue } from './values';
 
 /** At most this many distinct strings make an enum… */
@@ -223,8 +223,9 @@ function emit(n: Node, key: string | undefined, noun: string): Emitted {
 	if (types.includes('string')) {
 		const format = settled(n.formats, f.string);
 		const word = (s: string) => ENUM_KINDS.has(formatValue(key, s).kind);
-		// Names and handles grow with the data, however few the sample has.
-		const named = key !== undefined && titleRank(key) >= NAME_RANK;
+		// Names, handles and people grow with the data, however few the sample has.
+		const named =
+			key !== undefined && (titleRank(key) >= NAME_RANK || holdsPerson(key));
 		const values = !format && !named && types.length === 1 && enumOf(n, word);
 		if (format) {
 			const [name, misses] = format;

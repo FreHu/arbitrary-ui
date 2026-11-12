@@ -146,6 +146,20 @@ describe('schemaFromData', () => {
 		expect(few.level.enum).toBeUndefined();
 	});
 
+	it('makes no enum of people, however few a file holds; a short list of places still is one', () => {
+		const people = ['Ann Berg', 'Jan Novak', 'Bob Silva', 'Eva Horvat'];
+		const cities = ['New York', 'Prague', 'Vienna'];
+		const rows = Array.from({ length: 60 }, (_, i) => ({
+			customer: people[i % 4],
+			ticketAssignee: people[(i + 1) % 4],
+			city: cities[i % 3]
+		}));
+		const f = fieldsOf(schemaFromData(rows).schema);
+		expect(f.customer.enum).toBeUndefined();
+		expect(f.ticketAssignee.enum).toBeUndefined();
+		expect(f.city.enum).toEqual(['New York', 'Prague', 'Vienna']);
+	});
+
 	it('makes no enum past twelve values, nor of identifiers or dates', () => {
 		const rows = Array.from({ length: 500 }, (_, i) => ({
 			category: `c${i % 13}`,
