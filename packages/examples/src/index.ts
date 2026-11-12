@@ -19,6 +19,8 @@ export interface LoadedExample {
 	ownLabels?: string;
 	/** The `labels.json` files that word it, nearest first: a folder example's own, its category's, every example's. */
 	folderLabels: string[];
+	/** Where each of `folderLabels` sits, in the same order: `labels.json`, `01-tables/labels.json`. */
+	folderLabelNames: string[];
 	schema: string;
 	/** The files its schema's `$ref`s reach, by name (schemaFiles). */
 	schemaFiles: Record<string, string>;
@@ -190,13 +192,18 @@ export async function loadExample(e: Example): Promise<LoadedExample> {
 			}))
 		);
 		const c = combineFiles(files);
+		const own = c.labels.folders ?? [];
 		return {
 			text: c.text,
 			hints: c.hints ?? '',
 			css: '',
 			labels: c.labels.byLanguage ?? {},
 			ownLabels: c.labels.own,
-			folderLabels: [...(c.labels.folders ?? []), ...(await above)],
+			folderLabels: [...own, ...(await above)],
+			folderLabelNames: [
+				...own.map(() => `${e.category}/${e.id}/labels.json`),
+				...(e.folderLabelNames ?? [])
+			],
 			schema: '',
 			schemaFiles: {},
 			files
@@ -228,6 +235,7 @@ export async function loadExample(e: Example): Promise<LoadedExample> {
 		schemaFiles: reached,
 		labels: Object.fromEntries(labels),
 		ownLabels,
-		folderLabels
+		folderLabels,
+		folderLabelNames: e.folderLabelNames ?? []
 	};
 }

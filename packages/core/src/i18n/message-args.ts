@@ -93,6 +93,9 @@ export interface MessageArgs {
 	'app.saveViewTitle': never;
 	'app.saved': never;
 	'app.savedTitle': never;
+	'app.sharedLabels': { count: number; n: string | number };
+	'app.sharedLabelsNote': never;
+	'app.sharedLabelsValues': never;
 	'app.showDocuments': never;
 	'app.skippedFile': { error: string | number; name: string | number };
 	'app.tabCss': never;

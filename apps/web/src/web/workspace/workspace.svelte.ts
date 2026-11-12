@@ -98,6 +98,8 @@ export interface Loaded {
 	ownLabels?: string;
 	/** The `labels.json` of its folder and those above it in the opened folder, nearest first. */
 	folderLabels?: string[];
+	/** Where each of `folderLabels` sits in the opened folder, in the same order. */
+	folderLabelNames?: string[];
 	/** The data's JSON Schema, read beside it or where its `$schema` points. */
 	schema?: string;
 	/** The files the schema's `$ref`s reach, by path from its folder. */
@@ -499,11 +501,17 @@ export class Workspace {
 			: undefined;
 		const read = await readFile(file, beside);
 		const text = read.decoded.text;
-		const [sidecars, folderLabels] = await Promise.all([
+		const [sidecars, folders] = await Promise.all([
 			readSidecars(f.dir, f.name, text),
 			readFolderLabels(o.entry.handle as FileSystemDirectoryHandle, f.path)
 		]);
-		const disk = { text, file: read, ...sidecars, folderLabels };
+		const disk = {
+			text,
+			file: read,
+			...sidecars,
+			folderLabels: folders.map((l) => l.text),
+			folderLabelNames: folders.map((l) => l.path)
+		};
 		return {
 			entry: o.entry,
 			data: f.handle,

@@ -30,6 +30,8 @@ export interface Example {
 	ownLabels?: Loader;
 	/** The `labels.json` of its category and of the folder of categories, nearest first. */
 	folderLabels?: Loader[];
+	/** Where each of `folderLabels` sits, in the same order: `01-tables/labels.json`. */
+	folderLabelNames?: string[];
 	/** Its JSON Schema: `name.schema.json`. */
 	schema?: Loader;
 	/** The category's other schema files by name, for its schema's `$ref`s: `common.schema.json`. */
@@ -99,11 +101,15 @@ export function examplesFrom(globs: {
 		folderLabels = {}
 	} = globs;
 	// A folder example's own labels.json is among its files; these are the ones above it.
-	const foldersAbove = (category: string, name: string) =>
-		folderLabelsPaths(`${category}/${name}`).flatMap((p) => {
-			const load = folderLabels[`./${p}`];
-			return load ? [load] : [];
-		});
+	const foldersAbove = (category: string, name: string) => {
+		const paths = folderLabelsPaths(`${category}/${name}`).filter(
+			(p) => folderLabels[`./${p}`]
+		);
+		return {
+			folderLabels: paths.map((p) => folderLabels[`./${p}`]),
+			folderLabelNames: paths
+		};
+	};
 	const folders = new Map<string, Record<string, Loader>>();
 	for (const [path, load] of Object.entries(globs.folders ?? {})) {
 		const [, category, dir, name] = path.split('/');
@@ -143,7 +149,7 @@ export function examplesFrom(globs: {
 							return lang && p.startsWith(`./${category}/`) ? [[lang, l]] : [];
 						})
 					),
-					folderLabels: foldersAbove(category, id)
+					...foldersAbove(category, id)
 				}
 			];
 		}),
@@ -154,7 +160,7 @@ export function examplesFrom(globs: {
 				name: displayName(id),
 				category,
 				files,
-				folderLabels: foldersAbove(category, id)
+				...foldersAbove(category, id)
 			};
 		})
 	];

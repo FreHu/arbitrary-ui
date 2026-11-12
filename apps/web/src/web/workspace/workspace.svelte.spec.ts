@@ -181,7 +181,8 @@ describe('the workspace', () => {
 			css: 'td{}',
 			schemaFiles: {},
 			labels: {},
-			folderLabels: []
+			folderLabels: [],
+			folderLabelNames: []
 		});
 		expect(ws.current).toEqual({ id: 'f', path: 'orders.json' });
 	});
@@ -331,6 +332,10 @@ describe('the workspace', () => {
 		expect(read?.folderLabels).toEqual([
 			'{"id":{"cs":"Kód"}}',
 			'{"id":{"en":"Id"}}'
+		]);
+		expect(read?.folderLabelNames).toEqual([
+			'2026/q3/labels.json',
+			'labels.json'
 		]);
 		expect(await ws.saveSidecar('ownLabels', '{"id":{"sk":"Číslo"}}')).toBe(
 			'saved'

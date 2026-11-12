@@ -154,6 +154,14 @@ app:
   # Example column title shown as grey sample text in the empty Labels editor, next to the property
   # name "amount".
   labelsSampleLabel: 'Částka'
+  sharedLabels: |-
+    {count, plural,
+      one {{n} pole popisuje sdílený soubor popisků}
+      few {{n} pole popisují sdílené soubory popisků}
+      many {{n} pole popisují sdílené soubory popisků}
+      other {{n} polí popisují sdílené soubory popisků}}
+  sharedLabelsNote: 'Soubor labels.json ve složce popisuje každý soubor v ní i pod ní. Upravuje se mimo aplikaci; popisek v upravovaném souboru má přednost.'
+  sharedLabelsValues: 'jeho hodnoty'
   # Screen-reader name of the header controls that choose what the two panes show and how they
   # are arranged.
   layout: 'Rozložení'

@@ -154,6 +154,14 @@ app:
   # Example column title shown as grey sample text in the empty Labels editor, next to the property
   # name "amount".
   labelsSampleLabel: 'Сума'
+  sharedLabels: |-
+    {count, plural,
+      one {{n} поле підписує спільний файл підписів}
+      few {{n} поля підписують спільні файли підписів}
+      many {{n} полів підписують спільні файли підписів}
+      other {{n} поля підписують спільні файли підписів}}
+  sharedLabelsNote: 'Файл labels.json у теці підписує кожен файл у ній і нижче. Його змінюють поза застосунком; підпис у файлі, який редагують, має перевагу.'
+  sharedLabelsValues: 'його значення'
   # Screen-reader name of the header controls that choose what the two panes show and how they
   # are arranged.
   layout: 'Макет'

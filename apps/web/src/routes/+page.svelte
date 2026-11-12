@@ -29,11 +29,13 @@
 	const allExamples = examples(pluginExamples);
 	const groups = exampleGroups(pluginExamples);
 	import {
+		fieldNamesOf,
 		labelsFor,
 		parseAllLanguages,
 		parseHints,
 		parseLabels,
 		pathPattern,
+		sharedLabels,
 		withLabels,
 		type Hints,
 		type Path
@@ -106,6 +108,7 @@
 	import ExampleChangedBar from './ExampleChangedBar.svelte';
 	import Banner from './Banner.svelte';
 	import EncodingNotice from './EncodingNotice.svelte';
+	import SharedLabels from './SharedLabels.svelte';
 	import Sidebar from './Sidebar.svelte';
 	import FilesSection from './FilesSection.svelte';
 	import ThemesSection from './ThemesSection.svelte';
@@ -150,6 +153,7 @@
 		labels: 'arbitrary-ui:labels',
 		ownLabels: 'arbitrary-ui:own-labels',
 		folderLabels: 'arbitrary-ui:folder-labels',
+		folderLabelNames: 'arbitrary-ui:folder-label-names',
 		layout: 'arbitrary-ui:layout',
 		panes: 'arbitrary-ui:panes',
 		stacked: 'arbitrary-ui:stacked',
@@ -313,6 +317,10 @@
 	let folderLabelsTexts = $state.raw<string[]>(
 		loadJson<string[]>(STORE.folderLabels, [])
 	);
+	/** Where each of those sits (`01-tables/labels.json`), in the same order. */
+	let folderLabelNames = $state.raw<string[]>(
+		loadJson<string[]>(STORE.folderLabelNames, [])
+	);
 
 	/** Several files open as one comparison: what Export > the files zips while it's unchanged. */
 	let comparison = $state.raw<Compared>();
@@ -353,6 +361,7 @@
 		labelsTexts = l.labels;
 		ownLabelsText = l.ownLabels;
 		folderLabelsTexts = l.folderLabels;
+		folderLabelNames = l.folderLabelNames;
 		schemaText = l.schema;
 		schemaRefFiles = l.schemaFiles;
 	}
@@ -403,6 +412,7 @@
 		labelsTexts = d.labels ?? {};
 		ownLabelsText = d.ownLabels;
 		folderLabelsTexts = d.folderLabels ?? [];
+		folderLabelNames = d.folderLabelNames ?? [];
 		schemaText = d.schema ?? '';
 		schemaRefFiles = d.schemaFiles ?? {};
 	}
@@ -481,6 +491,7 @@
 				labelsTexts = {};
 				ownLabelsText = undefined;
 				folderLabelsTexts = [];
+				folderLabelNames = [];
 				schemaText = '';
 				schemaRefFiles = {};
 				editors.tab = 'data';
@@ -584,6 +595,7 @@
 		labelsTexts = c.labels.byLanguage ?? {};
 		ownLabelsText = c.labels.own;
 		folderLabelsTexts = c.labels.folders ?? [];
+		folderLabelNames = folderLabelsTexts.map(() => 'labels.json');
 		schemaText =
 			files.length === 1 ? (schemaOf(files[0].name)?.text ?? '') : '';
 		schemaRefFiles = {};
@@ -922,6 +934,23 @@
 		}
 	);
 	$effect(() => save(STORE.folderLabels, JSON.stringify(folderLabelsTexts)));
+	$effect(() => save(STORE.folderLabelNames, JSON.stringify(folderLabelNames)));
+	/** What the data's own labels files word, in the reader's language: the Labels tab edits these. */
+	const ownLabels = $derived(
+		labelsFor({ byLanguage: labelsTexts, own: ownLabelsText }, language)
+	);
+	/** The fields the folders' shared labels.json word, and which file: shown read only beside them. */
+	const shared = $derived(
+		sharedLabels(
+			folderLabelsTexts.map((text, i) => ({
+				name: folderLabelNames[i] ?? 'labels.json',
+				text
+			})),
+			language,
+			fieldNamesOf(parsed),
+			ownLabels
+		)
+	);
 	const shownHints = $derived(withLabels(hints.hints, labels));
 	/** What the data's JSON Schema says, under the hints. */
 	const fromSchema = $derived(schemaHintsOf(schemaText, schemaRefFiles));
@@ -1111,7 +1140,10 @@
 		labels:
 			editedLabels.errors.length || editedLabels.invalid
 				? '!'
-				: hintCount(labels)
+				: hintCount({
+						...ownLabels,
+						...Object.fromEntries(shared.map((s) => [s.field, s]))
+					})
 	});
 
 	const control = 'rounded-md border border-line bg-surface px-2 py-1 text-xs';
@@ -1231,29 +1263,34 @@
 						</div>
 					{/if}
 				{:else}
-					<MonacoEditor
-						bind:this={pane.of.labels}
-						share="labels"
-						bind:value={
-							() => labelsText,
-							(v) => {
-								if (editsOwnLabels) ownLabelsText = v;
-								else labelsTexts = { ...labelsTexts, [labelsLang]: v };
-							}
-						}
-						{dark}
-						look="{themeId} {fonts}"
-					/>
-					{#if !labelsText.trim()}
-						<div
-							class="pointer-events-none absolute top-0 right-0 left-14 p-1 font-mono text-xs leading-5 whitespace-pre text-muted"
-						>
-							{`{
+					<div class="flex h-full flex-col">
+						{#if shared.length}<SharedLabels {shared} />{/if}
+						<div class="relative min-h-0 flex-1">
+							<MonacoEditor
+								bind:this={pane.of.labels}
+								share="labels"
+								bind:value={
+									() => labelsText,
+									(v) => {
+										if (editsOwnLabels) ownLabelsText = v;
+										else labelsTexts = { ...labelsTexts, [labelsLang]: v };
+									}
+								}
+								{dark}
+								look="{themeId} {fonts}"
+							/>
+							{#if !labelsText.trim()}
+								<div
+									class="pointer-events-none absolute top-0 right-0 left-14 p-1 font-mono text-xs leading-5 whitespace-pre text-muted"
+								>
+									{`{
   "amount": "${t('app.labelsSampleLabel')}",
   "status": { "label": "…", "values": { "paid": "…" } }
 }`}
+								</div>
+							{/if}
 						</div>
-					{/if}
+					</div>
 				{/if}
 			{/snippet}
 		</EditorTabs>

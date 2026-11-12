@@ -142,14 +142,15 @@ export async function readSidecars(
 export async function readFolderLabels(
 	root: FileSystemDirectoryHandle,
 	dataPath: string
-): Promise<string[]> {
-	const texts = await Promise.all(
-		folderLabelsPaths(dataPath).map(async (p) => {
-			const h = await fileAt(root, p);
-			return h && readText(h);
+): Promise<{ path: string; text: string }[]> {
+	const files = await Promise.all(
+		folderLabelsPaths(dataPath).map(async (path) => {
+			const h = await fileAt(root, path);
+			const text = h && (await readText(h));
+			return text === undefined ? [] : [{ path, text }];
 		})
 	);
-	return texts.filter((t) => t !== undefined);
+	return files.flat();
 }
 
 /** A file by a `/`-separated path below `dir`. */

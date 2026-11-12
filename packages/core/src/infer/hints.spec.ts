@@ -4,7 +4,9 @@ import {
 	EACH,
 	HINTS_SCHEMA,
 	headingLevel,
+	fieldNamesOf,
 	labelsFor,
+	sharedLabels,
 	parseAllLanguages,
 	parseHints,
 	parseLabels,
@@ -555,5 +557,51 @@ describe('labels in every language', () => {
 			label: 'Amount'
 		});
 		expect(labelsFor({}, 'cs')).toEqual({});
+	});
+});
+
+describe('sharedLabels', () => {
+	const every = JSON.stringify({
+		amount: { cs: 'Částka', en: 'Amount' },
+		status: {
+			cs: { label: 'Stav', values: { paid: 'zaplaceno' } }
+		},
+		sku: { cs: 'Kód' }
+	});
+	const tables = JSON.stringify({ amount: { cs: 'Celkem' } });
+	const folders = [
+		{ name: '01-tables/labels.json', text: tables },
+		{ name: 'labels.json', text: every }
+	];
+
+	it('lists only the fields the document has, from the nearest file that words them', () => {
+		expect(
+			sharedLabels(folders, 'cs', ['amount', 'status', 'city'], {})
+		).toEqual([
+			{ field: 'amount', label: 'Celkem', from: '01-tables/labels.json' },
+			{ field: 'status', label: 'Stav', from: 'labels.json' }
+		]);
+	});
+
+	it('leaves out what the data’s own labels word, and falls back to English', () => {
+		expect(
+			sharedLabels(folders, 'de', ['amount', 'status'], {
+				status: { label: 'Status' }
+			})
+		).toEqual([{ field: 'amount', label: 'Amount', from: 'labels.json' }]);
+	});
+});
+
+describe('fieldNamesOf', () => {
+	it('names every field, nested ones too, a long list by its first rows', () => {
+		const rows = Array.from({ length: 1000 }, (_, i) =>
+			i < 999 ? { id: i, customer: { name: 'A' } } : { id: i, late: true }
+		);
+		expect([...fieldNamesOf({ orders: rows })]).toEqual([
+			'orders',
+			'id',
+			'customer',
+			'name'
+		]);
 	});
 });

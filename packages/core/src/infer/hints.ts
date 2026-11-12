@@ -895,6 +895,58 @@ export function labelsFor(files: LabelTexts, language: string): Hints {
 	return out;
 }
 
+/** One field of the document as a shared `labels.json` words it, and which file that is. */
+export interface SharedLabel {
+	field: string;
+	/** Its name in the reader's language; undefined when the file words only its values. */
+	label?: string;
+	/** The file's path, e.g. `01-tables/labels.json`. */
+	from: string;
+}
+
+/**
+ * The fields of the document that a folder's `labels.json` words in the reader's language, the
+ * nearest file winning, with the file each comes from. Fields `own` already words are left out:
+ * the Labels tab shows those in its editor.
+ */
+export function sharedLabels(
+	folders: { name: string; text: string }[],
+	language: string,
+	fields: Iterable<string>,
+	own: Hints
+): SharedLabel[] {
+	const files = folders.map((f) => ({
+		from: f.name,
+		hints: labelsFor({ folders: [f.text] }, language)
+	}));
+	const out: SharedLabel[] = [];
+	for (const field of fields) {
+		if (own[field]) continue;
+		const file = files.find((f) => f.hints[field]);
+		if (file)
+			out.push({ field, label: file.hints[field].label, from: file.from });
+	}
+	return out;
+}
+
+/** Most items of a list looked at for its fields: a big table's rows share them. */
+const FIELD_SAMPLE = 200;
+
+/** The field names in a document, in the order first met; a list's first items stand for the rest. */
+export function fieldNamesOf(value: unknown): Set<string> {
+	const names = new Set<string>();
+	const walk = (v: unknown) => {
+		if (Array.isArray(v)) v.slice(0, FIELD_SAMPLE).forEach(walk);
+		else if (v && typeof v === 'object')
+			for (const [k, x] of Object.entries(v)) {
+				names.add(k);
+				walk(x);
+			}
+	};
+	walk(value);
+	return names;
+}
+
 /** The labels file in the reader's language, the nearest there is (cs-CZ, then cs), parsed. */
 export function labelsIn(
 	texts: Record<string, string>,
