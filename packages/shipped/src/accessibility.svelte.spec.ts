@@ -8,7 +8,7 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { sidecarHints } from '@arbitrary-ui/core/input/sidecar-hints';
-import { examples, loadExample } from '@arbitrary-ui/examples';
+import { examples, loadExample, type Example } from '@arbitrary-ui/examples';
 import orders from '@arbitrary-ui/examples/01-tables/01-orders.json';
 import nested from '@arbitrary-ui/examples/01-tables/02-orders-with-nested-objects.json';
 import mixed from '@arbitrary-ui/examples/02-objects/13-mixed-bag.json';
@@ -119,32 +119,39 @@ const all = examples(Object.values(shippedExamples).flat()).filter(
 	(e) => e.id !== '07-huge-table'
 );
 
+/** An example as a host shows it: its hints, labels, schema and CSS. */
+async function showExample(e: Example, mode: 'light' | 'dark') {
+	await page.viewport(1400, 1000);
+	const l = await loadExample(e);
+	const { hints, schemaHints } = sidecarHints({ ...l, language: 'en' });
+	await render(Viewer, {
+		doc: {
+			text: l.text,
+			name: e.file,
+			hints,
+			schemaHints,
+			schema: l.schema,
+			schemaFiles: l.schemaFiles,
+			css: l.css,
+			theme: '',
+			language: 'en',
+			mode,
+			format: { locale: 'en-US', timeZone: 'UTC' }
+		}
+	});
+	await expect
+		.poll(() => document.querySelector('.au-root')?.childElementCount)
+		.toBeGreaterThan(1);
+}
+
+const example = (id: string) => all.find((e) => e.id === id)!;
+
 describe.each(['light', 'dark'] as const)('every example, %s', (mode) => {
 	it.for(all.map((e) => [e.id, e] as const))(
 		'%s',
 		{ timeout: 60_000 },
 		async ([id, e], { annotate }) => {
-			await page.viewport(1400, 1000);
-			const l = await loadExample(e);
-			const { hints, schemaHints } = sidecarHints({ ...l, language: 'en' });
-			await render(Viewer, {
-				doc: {
-					text: l.text,
-					name: e.file,
-					hints,
-					schemaHints,
-					schema: l.schema,
-					schemaFiles: l.schemaFiles,
-					css: l.css,
-					theme: '',
-					language: 'en',
-					mode,
-					format: { locale: 'en-US', timeZone: 'UTC' }
-				}
-			});
-			await expect
-				.poll(() => document.querySelector('.au-root')?.childElementCount)
-				.toBeGreaterThan(1);
+			await showExample(e, mode);
 			await check(id, annotate);
 		}
 	);
@@ -285,6 +292,22 @@ describe.each(['light', 'dark'] as const)('what a reader opens, %s', (mode) => {
 		await render(StructureView, { value: nested });
 		colours();
 		await check('state-structure', annotate);
+	});
+
+	it('a comparison’s Ignore… menu', async ({ annotate }) => {
+		await showExample(example('71-api-responses-with-comparison-rules'), mode);
+		await page.getByRole('button', { name: /^Ignore…/ }).click();
+		await expect
+			.element(page.getByRole('dialog', { name: 'Differences to ignore' }))
+			.toBeVisible();
+		await check('state-compare-ignore', annotate);
+	});
+
+	it('a comparison’s Copy differences… menu', async ({ annotate }) => {
+		await showExample(example('71-api-responses-with-comparison-rules'), mode);
+		await page.getByRole('button', { name: 'Copy differences…' }).click();
+		await expect.element(page.getByRole('menu')).toBeVisible();
+		await check('state-compare-copy', annotate);
 	});
 
 	it('the display settings', async ({ annotate }) => {
