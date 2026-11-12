@@ -3,7 +3,6 @@
 	import { MediaQuery } from 'svelte/reactivity';
 	import PrintedName from '@arbitrary-ui/viewer/render/PrintedName.svelte';
 	import IconColumns2 from '~icons/lucide/columns-2';
-	import IconChevronDown from '~icons/lucide/chevron-down';
 	import IconDownload from '~icons/lucide/download';
 	import IconRows2 from '~icons/lucide/rows-2';
 	import IconPanelLeftClose from '~icons/lucide/panel-left-close';
@@ -16,6 +15,7 @@
 	} from '#web/debug/freeze-store.ts';
 	import MonacoEditor from '#web/editor/MonacoEditor.svelte';
 	import EditorTabs from './EditorTabs.svelte';
+	import ExportChoices from './ExportChoices.svelte';
 	import { HINTS_URI } from '#web/editor/uris.ts';
 	import {
 		examples,
@@ -94,7 +94,6 @@
 	import { pageTitle } from '@arbitrary-ui/viewer/export/page';
 	import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
 	import { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
-	import { floating } from '@arbitrary-ui/viewer/render/floating';
 	import { copyText } from '@arbitrary-ui/viewer/render/clipboard';
 	import { toast } from '@arbitrary-ui/viewer/render/toast';
 	import { builtInThemes } from '@arbitrary-ui/viewer/themes/index';
@@ -1050,11 +1049,8 @@
 			title: t('app.exportAsFieldsHint')
 		}
 	} satisfies Record<ExportAs, Record<string, string>>);
-	let exportChoicesAt = $state<{ x: number; y: number }>();
-	let exportChoicesButton = $state<HTMLButtonElement>();
 	function exportNow(as: ExportAs) {
 		exportAs = as;
-		exportChoicesAt = undefined;
 		// The browser's print dialog saves the PDF.
 		if (as === 'pdf') print();
 		else if (as === 'files') void exportFiles();
@@ -1584,56 +1580,20 @@
 						{exportChoices[exportNext].button}
 					</span>
 				</button>
-				<button
-					bind:this={exportChoicesButton}
+				<ExportChoices
+					choices={EXPORT_AS.map((as) => ({
+						id: as,
+						label: exportChoices[as].label,
+						hint: exportChoices[as].hint,
+						disabled: as === 'fields' && !canExportFields
+					}))}
+					value={exportNext}
+					onchoose={exportNow}
+					label={t('app.exportChoices')}
 					disabled={!hasValue || exporting}
 					class="-ml-px inline-flex items-center rounded-l-none px-1 {button}"
-					aria-expanded={exportChoicesAt !== undefined}
-					aria-label={t('app.exportChoices')}
-					title={t('app.exportChoices')}
-					onclick={() => {
-						if (exportChoicesAt) exportChoicesAt = undefined;
-						else {
-							const r = exportChoicesButton!.getBoundingClientRect();
-							exportChoicesAt = { x: r.right - 288, y: r.bottom + 4 };
-						}
-					}}
-				>
-					<IconChevronDown
-						class="size-3.5"
-						aria-hidden="true"
-					/>
-				</button>
+				/>
 			</div>
-			{#if exportChoicesAt}
-				<div
-					use:floating={{
-						...exportChoicesAt,
-						anchor: exportChoicesButton,
-						onclose: () => (exportChoicesAt = undefined)
-					}}
-					class="fixed z-50 flex w-72 flex-col rounded-lg border border-line bg-surface p-1 shadow-lg"
-					role="menu"
-					aria-label={t('app.exportChoices')}
-				>
-					{#each EXPORT_AS as as (as)}
-						{@const { label, hint } = exportChoices[as]}
-						<button
-							role="menuitemradio"
-							aria-checked={exportNext === as}
-							disabled={as === 'fields' && !canExportFields}
-							class="flex flex-col gap-0.5 rounded-md px-2.5 py-2 text-left hover:bg-tint disabled:opacity-50 disabled:hover:bg-transparent {exportNext
-							=== as
-								? 'bg-accent-soft'
-								: ''}"
-							onclick={() => exportNow(as)}
-						>
-							<span class="text-sm font-medium text-ink">{label}</span>
-							<span class="text-xs text-muted">{hint}</span>
-						</button>
-					{/each}
-				</div>
-			{/if}
 			<div
 				class="flex items-center gap-1.5"
 				role="group"
