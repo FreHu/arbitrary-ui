@@ -1,0 +1,42 @@
+{
+	"name": { "cs": "Název", "sk": "Názov", "uk": "Назва" },
+	"founded": {
+		"cs": "Rok založení",
+		"sk": "Rok založenia",
+		"uk": "Рік заснування"
+	},
+	"departments": { "cs": "Oddělení", "sk": "Oddelenia", "uk": "Відділи" },
+	"head": { "cs": "Vedoucí", "sk": "Vedúci", "uk": "Керівник" },
+	"headcount": { "cs": "Počet lidí", "sk": "Počet ľudí", "uk": "Працівників" },
+	"projects": { "cs": "Projekty", "sk": "Projekty", "uk": "Проєкти" },
+	"code": { "cs": "Kód", "sk": "Kód", "uk": "Код" },
+	"budget": { "cs": "Rozpočet", "sk": "Rozpočet", "uk": "Бюджет" },
+	"epics": { "cs": "Epiky", "sk": "Epiky", "uk": "Епіки" },
+	"owner": { "cs": "Vlastník", "sk": "Vlastník", "uk": "Відповідальний" },
+	"progress": { "cs": "Postup", "sk": "Postup", "uk": "Прогрес" },
+	"sprints": { "cs": "Sprinty", "sk": "Šprinty", "uk": "Спринти" },
+	"goal": { "cs": "Cíl", "sk": "Cieľ", "uk": "Мета" },
+	"tasks": { "cs": "Úkoly", "sk": "Úlohy", "uk": "Завдання" },
+	"key": { "cs": "Klíč", "sk": "Kľúč", "uk": "Ключ" },
+	"title": { "cs": "Název", "sk": "Názov", "uk": "Назва" },
+	"assignee": { "cs": "Řešitel", "sk": "Riešiteľ", "uk": "Виконавець" },
+	"points": { "cs": "Body", "sk": "Body", "uk": "Бали" },
+	"subtasks": { "cs": "Dílčí úkoly", "sk": "Podúlohy", "uk": "Підзавдання" },
+	"done": { "cs": "Hotovo", "sk": "Hotové", "uk": "Виконано" },
+	"commits": { "cs": "Commity", "sk": "Commity", "uk": "Коміти" },
+	"author": { "cs": "Autor", "sk": "Autor", "uk": "Автор" },
+	"committedAt": {
+		"cs": "Čas commitu",
+		"sk": "Čas commitu",
+		"uk": "Час коміту"
+	},
+	"message": { "cs": "Zpráva", "sk": "Správa", "uk": "Повідомлення" },
+	"files": { "cs": "Soubory", "sk": "Súbory", "uk": "Файли" },
+	"path": { "cs": "Cesta", "sk": "Cesta", "uk": "Шлях" },
+	"additions": { "cs": "Přidáno", "sk": "Pridané", "uk": "Додано" },
+	"deletions": { "cs": "Odebráno", "sk": "Odobrané", "uk": "Видалено" },
+	"lines": { "cs": "Řádky", "sk": "Riadky", "uk": "Рядки" },
+	"line": { "cs": "Řádek", "sk": "Riadok", "uk": "Рядок" },
+	"op": { "cs": "Změna", "sk": "Zmena", "uk": "Зміна" },
+	"text": { "cs": "Text", "sk": "Text", "uk": "Текст" }
+}

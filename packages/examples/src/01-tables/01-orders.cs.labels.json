@@ -1,21 +1,3 @@
 {
-	"orderNumber": "Číslo objednávky",
-	"customer": "Zákazník",
-	"city": "Město",
-	"status": {
-		"label": "Stav",
-		"values": {
-			"paid": "zaplaceno",
-			"shipped": "odesláno",
-			"delivered": "doručeno",
-			"cancelled": "zrušeno"
-		}
-	},
-	"items": "Položky",
-	"amount": "Částka",
-	"currency": "Měna",
-	"createdAt": "Vytvořeno",
-	"express": "Expres",
-	"tags": "Štítky",
-	"shipping": "Doprava"
+	"items": "Počet položek"
 }

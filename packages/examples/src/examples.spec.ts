@@ -10,7 +10,7 @@ describe('examples', () => {
 	it('load their labels files by language', async () => {
 		const orders = examples().find((e) => e.id === '01-orders')!;
 		expect(Object.keys(orders.labels ?? {})).toEqual(['cs']);
-		expect((await loadExample(orders)).labels.cs).toContain('"Stav"');
+		expect((await loadExample(orders)).labels.cs).toContain('"Počet položek"');
 	});
 
 	it('a folder of files is worded by its labels.json, and a file’s own labels word its part', async () => {
@@ -33,7 +33,7 @@ describe('examples', () => {
 			})
 		);
 		expect(hints('cs').amount?.label).toBe('Částka');
-		expect(hints('en-GB').customer?.label).toBe('Customer');
+		expect(hints('en-GB').orderNumber?.label).toBe('Order');
 	});
 
 	it('load the schema files their schema refers to, and only those', async () => {

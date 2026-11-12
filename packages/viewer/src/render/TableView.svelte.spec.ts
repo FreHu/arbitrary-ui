@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import orders from '@arbitrary-ui/examples/01-tables/01-orders.json';
-import czechOrders from '@arbitrary-ui/examples/01-tables/01-orders.cs.labels.json?raw';
 import { parseLabels, withLabels } from '@arbitrary-ui/core/infer/hints';
 import { render } from 'vitest-browser-svelte';
 import legacy from '@arbitrary-ui/examples/01-tables/41-orders-with-schema.json';
@@ -507,7 +506,9 @@ describe('comparisons', () => {
 
 describe('labels files', () => {
 	it('word the headings and values in the reader’s language; tones stay on the raw value', async () => {
-		const labels = parseLabels(czechOrders).hints;
+		const labels = parseLabels(
+			'{ "status": { "label": "Stav", "values": { "paid": "zaplaceno" } } }'
+		).hints;
 		await show(orders, withLabels({}, labels));
 		expect(heading('Stav')).toBeTruthy();
 		const paid = [...table().querySelectorAll('.au-chip')].find(

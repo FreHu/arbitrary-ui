@@ -1,0 +1,5 @@
+{
+	"orderNumber": { "cs": "Objednávka", "sk": "Objednávka", "uk": "Замовлення" },
+	"items": { "cs": "Ks", "sk": "Ks", "uk": "К-сть" },
+	"createdAt": { "cs": "Objednáno", "sk": "Objednané", "uk": "Замовлено" }
+}

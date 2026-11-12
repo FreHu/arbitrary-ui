@@ -1,5 +1,5 @@
 /**
- * Writes the built-in examples to packages/examples/src/NN-category/ as NN-name.json (+ .hints.json,
+ * Writes the built-in examples to packages/examples/src/NN-category/ as NN-name.json (+ .hints.json, .labels.json,
  * .css). Deterministic: re-running produces identical files. Run with `npm run examples`.
  *
  * The NN- prefixes order the categories and the examples in them, and are stripped from the
@@ -61,9 +61,17 @@ interface Example {
 	schemaFiles?: Record<string, unknown>;
 	/** Data in another format, written as is with its extension: `name.csv`, `name.log`. */
 	raw?: { ext: string; text: string };
+	/** Its own labels in every language, written beside the data as `name.labels.json`. */
+	labels?: unknown;
 	/** A folder of files by name, loaded together as one comparison. */
 	files?: Record<string, unknown>;
 }
+
+/**
+ * `name` worded for a thing (a product, a file). The tables' `labels.json` words it for a person,
+ * as most of their names are; an example of things says so in its own labels.
+ */
+const THING_NAME = { name: { cs: 'Název', sk: 'Názov', uk: 'Назва' } };
 
 /** Most common first: `pick` favours the start of a list. */
 const STATUSES = [
@@ -145,8 +153,8 @@ function apiResponsesCompared() {
 
 /**
  * A shop's orders and the invoices made from them, sharing their fields' names, worded in English,
- * Czech and Slovak by one labels.json for the folder; orders.labels.json words the orders' status
- * its own way. The invoices come with the date they were issued, so the two aren't compared row by row.
+ * Czech and Slovak by one labels.json for the folder, over the examples' shared one (customer,
+ * status, amount…); orders.labels.json words the orders' status its own way. The invoices come with the date they were issued, so the two aren't compared row by row.
  */
 function ordersAndInvoices() {
 	const r = random(66);
@@ -170,47 +178,12 @@ function ordersAndInvoices() {
 			amount: o.amount,
 			due: new Date(Date.parse(o.placed) + 14 * DAY).toISOString().slice(0, 10)
 		}));
-	const statuses = {
-		en: {
-			delivered: 'delivered',
-			shipped: 'shipped',
-			paid: 'paid',
-			cancelled: 'cancelled',
-			due: 'due',
-			overdue: 'overdue'
-		},
-		cs: {
-			delivered: 'doručeno',
-			shipped: 'odesláno',
-			paid: 'zaplaceno',
-			cancelled: 'zrušeno',
-			due: 'k úhradě',
-			overdue: 'po splatnosti'
-		},
-		sk: {
-			delivered: 'doručené',
-			shipped: 'odoslané',
-			paid: 'zaplatené',
-			cancelled: 'zrušené',
-			due: 'na úhradu',
-			overdue: 'po splatnosti'
-		}
-	};
 	return {
 		'orders.json': orders,
 		'invoices.json': { issued: '2026-10-01', invoices },
 		'labels.json': {
 			orderNumber: { en: 'Order', cs: 'Objednávka', sk: 'Objednávka' },
 			invoiceNumber: { en: 'Invoice', cs: 'Faktura', sk: 'Faktúra' },
-			customer: { en: 'Customer', cs: 'Zákazník', sk: 'Zákazník' },
-			city: { en: 'City', cs: 'Město', sk: 'Mesto' },
-			status: Object.fromEntries(
-				Object.entries(statuses).map(([lang, values]) => [
-					lang,
-					{ label: { en: 'Status', cs: 'Stav', sk: 'Stav' }[lang], values }
-				])
-			),
-			amount: { en: 'Amount', cs: 'Částka', sk: 'Suma' },
 			placed: { en: 'Placed', cs: 'Objednáno', sk: 'Objednané' },
 			due: { en: 'Due', cs: 'Splatnost', sk: 'Splatnosť' },
 			issued: { en: 'Issued', cs: 'Vystaveno', sk: 'Vystavené' }
@@ -2986,6 +2959,12 @@ const examples: Example[] = [
 			createdAt: { label: 'Placed', format: 'date' },
 			status: { tones: { refunded: 'warn', delivered: 'neutral' } }
 		},
+		// The hints' shorter headings in every language, over the shared labels' longer ones.
+		labels: {
+			orderNumber: { cs: 'Objednávka', sk: 'Objednávka', uk: 'Замовлення' },
+			items: { cs: 'Ks', sk: 'Ks', uk: 'К-сть' },
+			createdAt: { cs: 'Objednáno', sk: 'Objednané', uk: 'Замовлено' }
+		},
 		css: `.au-th {
 	text-transform: uppercase;
 	letter-spacing: 0.06em;
@@ -3098,6 +3077,16 @@ const examples: Example[] = [
 				rtl: false,
 				coverage: 0.87
 			}
+		},
+		labels: {
+			speakers: { cs: 'Mluvčí', sk: 'Hovoriaci', uk: 'Носії' },
+			rtl: {
+				en: 'Right to left',
+				cs: 'Zprava doleva',
+				sk: 'Sprava doľava',
+				uk: 'Справа наліво'
+			},
+			coverage: { cs: 'Pokrytí', sk: 'Pokrytie', uk: 'Покриття' }
 		}
 	},
 	{
@@ -3150,7 +3139,8 @@ const examples: Example[] = [
 					shared: false
 				}
 			]
-		}
+		},
+		labels: THING_NAME
 	},
 	{
 		file: '02-objects/13-mixed-bag',
@@ -3289,7 +3279,8 @@ const examples: Example[] = [
 			const { september, october } = priceLists();
 			return {
 				'price-list.2026-09.csv': september,
-				'price-list.2026-10.csv': october
+				'price-list.2026-10.csv': october,
+				'labels.json': THING_NAME
 			};
 		})()
 	},
@@ -3694,6 +3685,9 @@ const examples: Example[] = [
 			price: { format: 'money', currency: 'EUR', decimals: 0 },
 			area: { label: 'Area (m²)' },
 			$: { scatter: { x: 'area', y: 'price', color: 'city' } }
+		},
+		labels: {
+			area: { cs: 'Plocha (m²)', sk: 'Plocha (m²)', uk: 'Площа (м²)' }
 		}
 	},
 	// A list of numbers in a cell is a series: a sparkline and where it ended, every value on hover.
@@ -3704,7 +3698,8 @@ const examples: Example[] = [
 			price: { format: 'money', currency: 'EUR' },
 			last30Days: { format: 'money', currency: 'EUR', label: 'Last 30 days' },
 			change: { format: 'percent', scale: 'diverge' }
-		}
+		},
+		labels: THING_NAME
 	},
 	// How each group's values spread (`chart: spread`): typical time, how much it varies, the outliers.
 	{
@@ -3713,6 +3708,13 @@ const examples: Example[] = [
 		hints: {
 			hours: { label: 'Delivery time (h)', aggregate: 'avg' },
 			$: { groupBy: 'carrier', chart: 'spread', measure: 'hours' }
+		},
+		labels: {
+			hours: {
+				cs: 'Doba doručení (h)',
+				sk: 'Doba doručenia (h)',
+				uk: 'Час доставки (год)'
+			}
 		}
 	},
 	// Terse keys and one-letter codes, named by the JSON Schema beside them (`name.schema.json`).
@@ -3779,7 +3781,20 @@ const examples: Example[] = [
 	// A spreadsheet export read natively: types per column, packed tags as chips, JSON cells opened.
 	{
 		file: '01-tables/42-csv-export',
-		raw: { ext: 'csv', text: shopExportCsv() }
+		raw: { ext: 'csv', text: shopExportCsv() },
+		// A spreadsheet's headings, capitalized, aren't the shared labels' field names.
+		labels: {
+			Order: { cs: 'Objednávka', sk: 'Objednávka', uk: 'Замовлення' },
+			Placed: { cs: 'Objednáno', sk: 'Objednané', uk: 'Замовлено' },
+			Customer: { cs: 'Zákazník', sk: 'Zákazník', uk: 'Клієнт' },
+			Email: { cs: 'E-mail', sk: 'E-mail', uk: 'Ел. пошта' },
+			Zip: { cs: 'PSČ', sk: 'PSČ', uk: 'Індекс' },
+			Total: { cs: 'Celkem', sk: 'Spolu', uk: 'Разом' },
+			Currency: { cs: 'Měna', sk: 'Mena', uk: 'Валюта' },
+			Paid: { cs: 'Zaplaceno', sk: 'Zaplatené', uk: 'Оплачено' },
+			Tags: { cs: 'Štítky', sk: 'Štítky', uk: 'Теги' },
+			Metadata: { cs: 'Metadata', sk: 'Metadáta', uk: 'Метадані' }
+		}
 	},
 	// Logs as they're written, one example per format: rows with levels, times and messages.
 	{
@@ -3804,7 +3819,8 @@ const examples: Example[] = [
 			sku: { pinned: true },
 			name: { pinned: true },
 			total: { pinned: 'right' }
-		}
+		},
+		labels: THING_NAME
 	},
 	// Database exports that tag each value with its type: read as the values, so dates format,
 	// totals sort as numbers and big integers stay exact.
@@ -3815,11 +3831,60 @@ const examples: Example[] = [
 		data: firestoreDocuments()
 	},
 	// Tables in tables ten levels deep: a company down to the lines a commit changed.
-	{ file: '02-objects/49-ten-levels-deep', data: deepNesting() },
+	{
+		file: '02-objects/49-ten-levels-deep',
+		data: deepNesting(),
+		labels: {
+			...THING_NAME,
+			founded: {
+				cs: 'Rok založení',
+				sk: 'Rok založenia',
+				uk: 'Рік заснування'
+			},
+			departments: { cs: 'Oddělení', sk: 'Oddelenia', uk: 'Відділи' },
+			head: { cs: 'Vedoucí', sk: 'Vedúci', uk: 'Керівник' },
+			headcount: { cs: 'Počet lidí', sk: 'Počet ľudí', uk: 'Працівників' },
+			projects: { cs: 'Projekty', sk: 'Projekty', uk: 'Проєкти' },
+			code: { cs: 'Kód', sk: 'Kód', uk: 'Код' },
+			budget: { cs: 'Rozpočet', sk: 'Rozpočet', uk: 'Бюджет' },
+			epics: { cs: 'Epiky', sk: 'Epiky', uk: 'Епіки' },
+			owner: { cs: 'Vlastník', sk: 'Vlastník', uk: 'Відповідальний' },
+			progress: { cs: 'Postup', sk: 'Postup', uk: 'Прогрес' },
+			sprints: { cs: 'Sprinty', sk: 'Šprinty', uk: 'Спринти' },
+			goal: { cs: 'Cíl', sk: 'Cieľ', uk: 'Мета' },
+			tasks: { cs: 'Úkoly', sk: 'Úlohy', uk: 'Завдання' },
+			key: { cs: 'Klíč', sk: 'Kľúč', uk: 'Ключ' },
+			title: { cs: 'Název', sk: 'Názov', uk: 'Назва' },
+			assignee: { cs: 'Řešitel', sk: 'Riešiteľ', uk: 'Виконавець' },
+			points: { cs: 'Body', sk: 'Body', uk: 'Бали' },
+			subtasks: { cs: 'Dílčí úkoly', sk: 'Podúlohy', uk: 'Підзавдання' },
+			done: { cs: 'Hotovo', sk: 'Hotové', uk: 'Виконано' },
+			commits: { cs: 'Commity', sk: 'Commity', uk: 'Коміти' },
+			author: { cs: 'Autor', sk: 'Autor', uk: 'Автор' },
+			committedAt: { cs: 'Čas commitu', sk: 'Čas commitu', uk: 'Час коміту' },
+			message: { cs: 'Zpráva', sk: 'Správa', uk: 'Повідомлення' },
+			files: { cs: 'Soubory', sk: 'Súbory', uk: 'Файли' },
+			path: { cs: 'Cesta', sk: 'Cesta', uk: 'Шлях' },
+			additions: { cs: 'Přidáno', sk: 'Pridané', uk: 'Додано' },
+			deletions: { cs: 'Odebráno', sk: 'Odobrané', uk: 'Видалено' },
+			// A diff's lines, not an order's.
+			lines: { cs: 'Řádky', sk: 'Riadky', uk: 'Рядки' },
+			line: { cs: 'Řádek', sk: 'Riadok', uk: 'Рядок' },
+			op: { cs: 'Změna', sk: 'Zmena', uk: 'Зміна' },
+			text: { cs: 'Text', sk: 'Text', uk: 'Текст' }
+		}
+	},
 	// Every column a different reading: hashes, Markdown notes, amounts in USD, EUR and yen, JSON.
 	{
 		file: '01-tables/50-shareholder-registry',
-		raw: { ext: 'csv', text: shareholderRegistryCsv() }
+		raw: { ext: 'csv', text: shareholderRegistryCsv() },
+		labels: {
+			Holder: { cs: 'Akcionář', sk: 'Akcionár', uk: 'Акціонер' },
+			Notes: { cs: 'Poznámky', sk: 'Poznámky', uk: 'Примітки' },
+			Amount: { cs: 'Částka', sk: 'Suma', uk: 'Сума' },
+			Currency: { cs: 'Měna', sk: 'Mena', uk: 'Валюта' },
+			Metadata: { cs: 'Metadata', sk: 'Metadáta', uk: 'Метадані' }
+		}
 	},
 	// Networks in the JSON shapes graph tools write: drawn, coloured by group, placed where they say.
 	{ file: '08-graphs/51-character-network', data: characterNetwork() },
@@ -3871,6 +3936,7 @@ for (const e of examples) {
 	else if (e.raw) writeFileSync(`${base}.${e.raw.ext}`, e.raw.text);
 	else await write(`${base}.json`, e.text ?? JSON.stringify(e.data));
 	if (e.hints) await write(`${base}.hints.json`, JSON.stringify(e.hints));
+	if (e.labels) await write(`${base}.labels.json`, JSON.stringify(e.labels));
 	if (e.css) await write(`${base}.css`, e.css);
 	if (e.schema) await write(`${base}.schema.json`, JSON.stringify(e.schema));
 	for (const [name, s] of Object.entries(e.schemaFiles ?? {}))

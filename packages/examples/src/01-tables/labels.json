@@ -1,0 +1,92 @@
+{
+	"name": { "cs": "Jméno", "sk": "Meno", "uk": "Ім'я" },
+	"method": {
+		"cs": {
+			"label": "Způsob platby",
+			"values": {
+				"card": "karta",
+				"bank transfer": "bankovní převod",
+				"paypal": "PayPal"
+			}
+		},
+		"sk": {
+			"label": "Spôsob platby",
+			"values": {
+				"card": "karta",
+				"bank transfer": "bankový prevod",
+				"paypal": "PayPal"
+			}
+		},
+		"uk": {
+			"label": "Спосіб оплати",
+			"values": {
+				"card": "картка",
+				"bank transfer": "банківський переказ",
+				"paypal": "PayPal"
+			}
+		}
+	},
+	"type": {
+		"cs": {
+			"label": "Druh",
+			"values": {
+				"card": "karta",
+				"bank_transfer": "bankovní převod",
+				"cash": "hotově",
+				"paypal": "PayPal"
+			}
+		},
+		"sk": {
+			"label": "Druh",
+			"values": {
+				"card": "karta",
+				"bank_transfer": "bankový prevod",
+				"cash": "v hotovosti",
+				"paypal": "PayPal"
+			}
+		},
+		"uk": {
+			"label": "Вид",
+			"values": {
+				"card": "картка",
+				"bank_transfer": "банківський переказ",
+				"cash": "готівка",
+				"paypal": "PayPal"
+			}
+		}
+	},
+	"tier": {
+		"cs": {
+			"label": "Úroveň",
+			"values": { "bronze": "bronzová", "silver": "stříbrná", "gold": "zlatá" }
+		},
+		"sk": {
+			"label": "Úroveň",
+			"values": {
+				"bronze": "bronzová",
+				"silver": "strieborná",
+				"gold": "zlatá"
+			}
+		},
+		"uk": {
+			"label": "Рівень",
+			"values": {
+				"bronze": "бронзовий",
+				"silver": "срібний",
+				"gold": "золотий"
+			}
+		}
+	},
+	"brand": { "cs": "Typ karty", "sk": "Typ karty", "uk": "Платіжна система" },
+	"payerId": { "cs": "ID plátce", "sk": "ID platiteľa", "uk": "ID платника" },
+	"receivedBy": {
+		"cs": "Místo platby",
+		"sk": "Miesto platby",
+		"uk": "Місце оплати"
+	},
+	"reference": {
+		"cs": "Variabilní symbol",
+		"sk": "Variabilný symbol",
+		"uk": "Номер платежу"
+	}
+}
