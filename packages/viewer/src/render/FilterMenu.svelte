@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount, tick, untrack } from 'svelte';
+	import { untrack } from 'svelte';
 	import IconCheck from '~icons/lucide/check';
 	import {
 		asChecklist,
@@ -61,13 +61,6 @@
 	} = $props();
 
 	const count = countFormatter();
-
-	let el: HTMLDivElement;
-	onMount(() => {
-		void tick().then(() =>
-			el.querySelector<HTMLInputElement>('input')?.focus()
-		);
-	});
 
 	/** A long checklist shows its most common values; the search finds the rest. */
 	const SHOWN = 300;
@@ -157,11 +150,10 @@
 </script>
 
 <div
-	bind:this={el}
 	role="dialog"
 	aria-label={t('filter.title', { column: label })}
 	tabindex="-1"
-	use:floating={{ x, y, onclose }}
+	use:floating={{ x, y, onclose, focus: 'input' }}
 	class="au-filter fixed z-50 flex max-h-[min(70vh,28rem)] w-72 max-w-[calc(100vw-1rem)] flex-col gap-2 rounded-lg border border-line bg-surface p-3 text-sm shadow-lg"
 >
 	<div class="flex items-baseline gap-2">

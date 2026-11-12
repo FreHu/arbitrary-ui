@@ -1,3 +1,4 @@
+import { tick } from 'svelte';
 import { focusedNear } from './shadow';
 
 /** Narrower than this, a popup is a sheet along the bottom edge: next to a finger it won't fit. */
@@ -16,6 +17,8 @@ export function floating(
 		onclose: () => void;
 		/** The button that opened it: a tap there toggles it rather than counting as outside. */
 		anchor?: HTMLElement;
+		/** What takes the keyboard when it opens: the first element inside matching this selector. */
+		focus?: string;
 	}
 ) {
 	// Where the keyboard was when it opened (a heading's button, the filter's funnel): focus goes
@@ -27,6 +30,10 @@ export function floating(
 	// node stays where Svelte put it. No ancestor needs raising to show it.
 	node.popover = 'manual';
 	node.showPopover();
+	if (o.focus) {
+		const selector = o.focus;
+		void tick().then(() => node.querySelector<HTMLElement>(selector)?.focus());
+	}
 	// The visual viewport: what is on screen, even when the page is zoomed or wider than it.
 	const vw = visualViewport?.width ?? innerWidth;
 	const vh = visualViewport?.height ?? innerHeight;
