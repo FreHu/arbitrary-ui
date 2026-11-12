@@ -2115,6 +2115,107 @@ function shareholderRegistryCsv(): string {
 	return csv([header, ...rows]);
 }
 
+/**
+ * One column per kind of value a spreadsheet rewrites when it opens a CSV, one row per column:
+ * the row's Note says what Excel does to its value in that column (Excel for Microsoft 365,
+ * default settings, opened and saved back). The other cells are more values of the same kinds.
+ */
+function spreadsheetChangesCsv(): string {
+	const columns: { name: string; values: string[]; note: string }[] = [
+		{
+			name: 'ZIP',
+			values: ['00100', '01067', '10115', '02134'],
+			note: 'ZIP 00100: Excel drops the leading zeros and writes 100.'
+		},
+		{
+			name: 'Order ID',
+			values: [
+				'1234567890123456789',
+				'9876543210987654321',
+				'1000000000000000001'
+			],
+			note: 'Order ID 1234567890123456789: Excel keeps 15 digits and shows 1.23457E+18; saved back, the last four digits are zeros.'
+		},
+		{
+			name: 'Card',
+			values: ['4111111111111111', '5500005555555559', '6011000000000004'],
+			note: 'Card 4111111111111111: Excel shows 4.11111E+15, and saved back the last digit is a zero.'
+		},
+		{
+			name: 'Phone',
+			values: [
+				'+421900123456',
+				'+420777123456',
+				'+14155550123',
+				'+442071234567'
+			],
+			note: 'Phone +421900123456: Excel reads a number, drops the + and shows 4.219E+11.'
+		},
+		{
+			name: 'Date',
+			values: ['2026-07-01', '2026-12-24', '2027-01-31', '2026-02-28'],
+			note: 'Date 2026-07-01: Excel rewrites it in the computer’s own format, 7/1/2026 in the US.'
+		},
+		{
+			name: 'US date',
+			values: ['3/4/2026', '1/2/2026', '12/31/2026', '2/28/2026'],
+			note: 'US date 3/4/2026: on a computer set to day-first dates Excel reads 3 April, not March 4; 12/31/2026 stays text there.'
+		},
+		{
+			name: 'Part no.',
+			values: ['03-04', '11-12', '01-02', '09-10'],
+			note: 'Part no. 03-04: Excel reads a date and writes 4-Mar.'
+		},
+		{
+			name: 'Gene',
+			values: ['MARCH1', 'SEPT2', 'DEC1', 'OCT4'],
+			note: 'Gene MARCH1: Excel writes 1-Mar. Geneticists renamed MARCH1 to MARCHF1 and SEPT2 to SEPTIN2 in 2020 because of it.'
+		},
+		{
+			name: 'Product code',
+			values: ['1E5', '2E3', '7E2', '9E1'],
+			note: 'Product code 1E5: Excel reads 1 × 10⁵ and writes 1.00E+05.'
+		},
+		{
+			name: 'Version',
+			values: ['1.10', '2.0', '10.20', '3.00'],
+			note: 'Version 1.10: Excel writes 1.1, and 3.00 as 3: a different version.'
+		},
+		{
+			name: 'Size',
+			values: ['1/2', '3/4', '5/8', '7/16'],
+			note: 'Size 1/2: Excel reads a date and writes 2-Jan.'
+		},
+		{
+			name: 'Time',
+			values: ['08:05', '12:30', '23:59', '00:00'],
+			note: 'Time 08:05: Excel writes 8:05.'
+		},
+		{
+			name: 'Discount',
+			values: ['12.5%', '5%', '100%', '0.5%'],
+			note: 'Discount 12.5%: Excel stores 0.125 and writes 12.50%.'
+		},
+		{
+			name: 'Active',
+			values: ['true', 'false'],
+			note: 'Active true: Excel writes TRUE.'
+		},
+		{
+			name: 'Comment',
+			values: ['=1+1', '-foo', 'call before 5pm', '=A1'],
+			note: 'Comment =1+1: Excel runs it as a formula and writes 2. A comment starting with - (-foo) becomes #NAME?.'
+		}
+	];
+	const rows = columns.map((_, row) => [
+		...columns.map(
+			(c, col) => c.values[(row - col + c.values.length * 15) % c.values.length]
+		),
+		columns[row].note
+	]);
+	return csv([[...columns.map((c) => c.name), 'Note'], ...rows]);
+}
+
 /** `count` different full names, in the order drawn. */
 function names(r: ReturnType<typeof random>, count: number): string[] {
 	const seen = new Set<string>();
@@ -3884,6 +3985,38 @@ const examples: Example[] = [
 			Amount: { cs: 'Částka', sk: 'Suma', uk: 'Сума' },
 			Currency: { cs: 'Měna', sk: 'Mena', uk: 'Валюта' },
 			Metadata: { cs: 'Metadata', sk: 'Metadáta', uk: 'Метадані' }
+		}
+	},
+	// Every kind of value a spreadsheet rewrites on opening a CSV, each row's note saying how.
+	{
+		file: '01-tables/77-what-spreadsheets-change',
+		raw: { ext: 'csv', text: spreadsheetChangesCsv() },
+		hints: { Note: { detail: true } },
+		labels: {
+			ZIP: { cs: 'PSČ', sk: 'PSČ', uk: 'Індекс' },
+			'Order ID': {
+				cs: 'Číslo objednávky',
+				sk: 'Číslo objednávky',
+				uk: 'Номер замовлення'
+			},
+			Card: { cs: 'Karta', sk: 'Karta', uk: 'Картка' },
+			Phone: { cs: 'Telefon', sk: 'Telefón', uk: 'Телефон' },
+			Date: { cs: 'Datum', sk: 'Dátum', uk: 'Дата' },
+			'US date': { cs: 'Datum v USA', sk: 'Dátum v USA', uk: 'Дата в США' },
+			'Part no.': { cs: 'Číslo dílu', sk: 'Číslo dielu', uk: 'Номер деталі' },
+			Gene: { cs: 'Gen', sk: 'Gén', uk: 'Ген' },
+			'Product code': {
+				cs: 'Kód výrobku',
+				sk: 'Kód výrobku',
+				uk: 'Код товару'
+			},
+			Version: { cs: 'Verze', sk: 'Verzia', uk: 'Версія' },
+			Size: { cs: 'Rozměr', sk: 'Rozmer', uk: 'Розмір' },
+			Time: { cs: 'Čas', sk: 'Čas', uk: 'Час' },
+			Discount: { cs: 'Sleva', sk: 'Zľava', uk: 'Знижка' },
+			Active: { cs: 'Aktivní', sk: 'Aktívny', uk: 'Активний' },
+			Comment: { cs: 'Komentář', sk: 'Komentár', uk: 'Коментар' },
+			Note: { cs: 'Poznámka', sk: 'Poznámka', uk: 'Примітка' }
 		}
 	},
 	// Networks in the JSON shapes graph tools write: drawn, coloured by group, placed where they say.

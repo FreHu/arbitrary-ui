@@ -1,0 +1,26 @@
+{
+	"ZIP": { "cs": "PSČ", "sk": "PSČ", "uk": "Індекс" },
+	"Order ID": {
+		"cs": "Číslo objednávky",
+		"sk": "Číslo objednávky",
+		"uk": "Номер замовлення"
+	},
+	"Card": { "cs": "Karta", "sk": "Karta", "uk": "Картка" },
+	"Phone": { "cs": "Telefon", "sk": "Telefón", "uk": "Телефон" },
+	"Date": { "cs": "Datum", "sk": "Dátum", "uk": "Дата" },
+	"US date": { "cs": "Datum v USA", "sk": "Dátum v USA", "uk": "Дата в США" },
+	"Part no.": { "cs": "Číslo dílu", "sk": "Číslo dielu", "uk": "Номер деталі" },
+	"Gene": { "cs": "Gen", "sk": "Gén", "uk": "Ген" },
+	"Product code": {
+		"cs": "Kód výrobku",
+		"sk": "Kód výrobku",
+		"uk": "Код товару"
+	},
+	"Version": { "cs": "Verze", "sk": "Verzia", "uk": "Версія" },
+	"Size": { "cs": "Rozměr", "sk": "Rozmer", "uk": "Розмір" },
+	"Time": { "cs": "Čas", "sk": "Čas", "uk": "Час" },
+	"Discount": { "cs": "Sleva", "sk": "Zľava", "uk": "Знижка" },
+	"Active": { "cs": "Aktivní", "sk": "Aktívny", "uk": "Активний" },
+	"Comment": { "cs": "Komentář", "sk": "Komentár", "uk": "Коментар" },
+	"Note": { "cs": "Poznámka", "sk": "Poznámka", "uk": "Примітка" }
+}
