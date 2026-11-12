@@ -3412,14 +3412,72 @@ const examples: Example[] = [
 					required: true,
 					schema: { type: 'string' }
 				};
-				const ok = (ref: string) => ({
-					description: 'OK',
-					content: {
-						'application/json': {
-							schema: { $ref: `#/components/schemas/${ref}` }
-						}
-					}
+				const id = {
+					name: 'id',
+					in: 'path',
+					required: true,
+					schema: { type: 'string' }
+				};
+				const ref = (name: string) => ({
+					$ref: `#/components/schemas/${name}`
 				});
+				const ok = (name: string) => ({
+					description: 'OK',
+					content: { 'application/json': { schema: ref(name) } }
+				});
+				// v2 moves money into an object with its currency.
+				const money = v2 ? ref('Money') : { type: 'number' };
+				const schemas = {
+					Order: {
+						type: 'object',
+						required: ['id', 'status', 'total'],
+						properties: {
+							id: { type: 'string' },
+							status: {
+								type: 'string',
+								enum: ['pending', 'paid', 'shipped', 'cancelled']
+							},
+							total: money,
+							placedAt: { type: 'string', format: 'date-time' }
+						}
+					},
+					...(v2
+						? {
+								OrderPage: {
+									type: 'object',
+									properties: {
+										items: { type: 'array', items: ref('Order') },
+										nextCursor: { type: ['string', 'null'] }
+									}
+								},
+								Money: {
+									type: 'object',
+									required: ['amount', 'currency'],
+									properties: {
+										amount: { type: 'number' },
+										currency: { type: 'string', pattern: '^[A-Z]{3}$' }
+									}
+								},
+								Refund: {
+									type: 'object',
+									properties: {
+										id: { type: 'string' },
+										orderId: { type: 'string' },
+										amount: ref('Money'),
+										reason: { type: 'string' }
+									}
+								}
+							}
+						: {
+								OrderList: {
+									type: 'object',
+									properties: {
+										items: { type: 'array', items: ref('Order') },
+										total: { type: 'integer' }
+									}
+								}
+							})
+				};
 				return [
 					`orders-api.v${v}.json`,
 					{
@@ -3450,14 +3508,7 @@ const examples: Example[] = [
 								get: {
 									tags: ['Orders'],
 									summary: 'Get an order',
-									parameters: [
-										{
-											name: 'id',
-											in: 'path',
-											required: true,
-											schema: { type: 'string' }
-										}
-									],
+									parameters: [id],
 									responses: {
 										200: ok('Order'),
 										404: { description: 'Not found' }
@@ -3470,13 +3521,14 @@ const examples: Example[] = [
 											post: {
 												tags: ['Refunds'],
 												summary: 'Refund an order',
-												parameters: [tenant],
+												parameters: [id, tenant],
 												responses: { 201: ok('Refund') }
 											}
 										}
 									}
 								: {})
-						}
+						},
+						components: { schemas }
 					}
 				];
 			})
