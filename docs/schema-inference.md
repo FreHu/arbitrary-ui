@@ -1,0 +1,394 @@
+# Writing a schema from the data
+
+A team receives an orders export every week and has never had a description of it. Someone wants to know which fields every order has, which statuses exist, and whether this week's file holds anything odd. `arbitrary-ui infer-schema` reads the file and writes a JSON Schema of it: what type each field is, which dates, emails and links it holds, which fields take only a few values, which fields every row has. Every rule says in a comment what it rests on, and a value that looks like a mistake (one `shiped` among a thousand `shipped`) is left outside the schema, so the page and the command both point at it.
+
+The schema is a starting point to edit, not a contract: it describes this file, and the next one may hold a status this one didn't.
+
+- [Running it](#running-it)
+- [What it writes](#what-it-writes): [types](#types), [formats](#formats), [allowed values](#allowed-values), [required fields](#required-fields), [values that look like mistakes](#values-that-look-like-mistakes), [objects keyed by name](#objects-keyed-by-name), [CSV](#csv)
+- [Using the schema](#using-the-schema)
+- [Limits](#limits)
+
+## Running it
+
+```sh
+arbitrary-ui infer-schema orders.json                          # the schema to stdout
+arbitrary-ui infer-schema orders.json -o orders.schema.json   # to a file, and prints its path
+```
+
+- **It reads** whatever the app opens: JSON, JSONC, YAML, CSV and TSV, JSON lines and other logs, XML.
+- **It writes** JSON Schema draft 2020-12, indented with tabs.
+- **Values that break the schema it just wrote** go to stderr as `warning:` lines, by path, the first 20 and a count of the rest. They are the [values that look like mistakes](#values-that-look-like-mistakes).
+- **A file it can't read** stops it with exit code 1.
+
+Installing the command: [cli.md](cli.md#installing).
+
+In the examples below, the input is shown as the data, and the output trimmed to the part the example is about. Every output is what the command wrote for that input.
+
+## What it writes
+
+Every schema starts with a comment that says where it came from:
+
+```json
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$comment": "Written by Arbitrary UI from the data: each $comment says what a restriction rests on",
+	"type": "array",
+	"items": { … }
+}
+```
+
+Each field's `$comment` then says what its rules rest on: how many rows have it, and what the values were.
+
+### Types
+
+A field's type is the one its values have. Whole numbers are `integer`, numbers with a fraction `number`. A field that is sometimes `null` takes both types; a list's items get a schema of their own.
+
+```json
+[
+	{
+		"id": 1,
+		"price": 12.5,
+		"inStock": true,
+		"tags": ["new", "sale"],
+		"discontinued": null
+	},
+	{
+		"id": 2,
+		"price": 8,
+		"inStock": false,
+		"tags": [],
+		"discontinued": "2026-03-01"
+	},
+	{
+		"id": 3,
+		"price": 15.25,
+		"inStock": true,
+		"tags": ["sale"],
+		"discontinued": null
+	}
+]
+```
+
+```json
+"id": {
+	"$comment": "In all 3 rows. All 3 are whole numbers",
+	"type": "integer"
+},
+"price": {
+	"$comment": "In all 3 rows",
+	"type": "number"
+},
+"inStock": {
+	"$comment": "In all 3 rows",
+	"type": "boolean"
+},
+"tags": {
+	"$comment": "In all 3 rows",
+	"type": "array",
+	"items": {
+		"type": "string"
+	}
+},
+"discontinued": {
+	"$comment": "In all 3 rows. Fits date",
+	"type": ["string", "null"],
+	"format": "date"
+}
+```
+
+### Formats
+
+A string field gets a `format` when the viewer recognises its values as one JSON Schema defines, and a JSON Schema validator agrees: `date-time`, `date`, `email`, `uri`, `duration`.
+
+```json
+[
+	{
+		"placedAt": "2026-11-02T09:14:00Z",
+		"deliverBy": "2026-11-05",
+		"email": "ann.berg@example.com",
+		"tracking": "https://track.example.com/p/48213",
+		"window": "PT2H"
+	},
+	{
+		"placedAt": "2026-11-03T16:40:12Z",
+		"deliverBy": "2026-11-07",
+		…
+	}
+]
+```
+
+```json
+"placedAt": {
+	"$comment": "In all 2 rows. All 2 fit date-time",
+	"type": "string",
+	"format": "date-time"
+},
+"deliverBy": {
+	"$comment": "In all 2 rows. All 2 fit date",
+	"type": "string",
+	"format": "date"
+},
+"email": {
+	"$comment": "In all 2 rows. All 2 fit email",
+	"type": "string",
+	"format": "email"
+},
+"tracking": {
+	"$comment": "In all 2 rows. All 2 fit uri",
+	"type": "string",
+	"format": "uri"
+},
+"window": {
+	"$comment": "In all 2 rows. All 2 fit duration",
+	"type": "string",
+	"format": "duration"
+}
+```
+
+### Allowed values
+
+A string field gets an `enum` when its values are 2 to 12 short words, over at least 50 values, most common first. Fewer than 50 values can't tell a short list from a field that happens to repeat itself.
+
+No `enum` for:
+
+- a field with a format (dates, emails, links);
+- identifiers, numbers and anything longer than a short label;
+- a field named like a name: `name`, `title`, `username`, `email` and the like. Names grow with the data, however few a file holds.
+
+60 orders:
+
+```json
+[
+	{
+		"orderNumber": "ORD-1001",
+		"customer": "Ann Berg",
+		"status": "delivered",
+		"currency": "EUR"
+	},
+	{
+		"orderNumber": "ORD-1002",
+		"customer": "Jan Berg",
+		"status": "cancelled",
+		"currency": "USD"
+	},
+	…
+]
+```
+
+```json
+"orderNumber": {
+	"$comment": "In all 60 rows",
+	"type": "string"
+},
+"customer": {
+	"$comment": "In all 60 rows",
+	"type": "string"
+},
+"status": {
+	"$comment": "In all 60 rows. 4 values in 60 rows",
+	"type": "string",
+	"enum": ["delivered", "cancelled", "pending", "shipped"]
+},
+"currency": {
+	"$comment": "In all 60 rows. 3 values in 60 rows",
+	"type": "string",
+	"enum": ["EUR", "USD", "CZK"]
+}
+```
+
+`orderNumber` has 60 different values and `customer` 24, more than a short list holds.
+
+### Required fields
+
+A field is `required` when all but 1 in 1,000 of the objects have it. It takes at least two objects: one can't tell a required field from one it happens to have. A field only some objects have says how many in its comment.
+
+```json
+[
+	{
+		"id": 1,
+		"total": 120,
+		"coupon": "WELCOME10"
+	},
+	{
+		"id": 2,
+		"total": 80
+	},
+	{
+		"id": 3,
+		"total": 45
+	}
+]
+```
+
+```json
+"properties": {
+	"id": {
+		"$comment": "In all 3 rows. All 3 are whole numbers",
+		"type": "integer"
+	},
+	"total": {
+		"$comment": "In all 3 rows. All 3 are whole numbers",
+		"type": "integer"
+	},
+	"coupon": {
+		"$comment": "In 1 of 3 rows",
+		"type": "string"
+	}
+},
+"required": ["id", "total"]
+```
+
+### Values that look like mistakes
+
+A value that breaks a rule the rest of the field keeps, 1 in 1,000 values or fewer, is taken for a mistake in the data: the rule holds, the comment counts the value and quotes it, and the command names it on stderr. More often than that, and the rule bends instead: the field takes both types, loses its `enum` or its format, or stops being required.
+
+1,200 orders, one with the status `shiped`, one with the total `"n/a"`:
+
+```json
+[
+	{
+		"id": 1,
+		"status": "delivered",
+		"total": 10
+	},
+	…
+	{
+		"id": 212,
+		"status": "shiped",
+		"total": 41
+	},
+	…
+	{
+		"id": 641,
+		"status": "delivered",
+		"total": "n/a"
+	},
+	…
+]
+```
+
+```
+warning: $[211].status: The schema allows only “delivered”, “shipped”, “pending”, or “cancelled” here
+warning: $[640].total: The schema expects a whole number here, not text
+```
+
+```json
+"status": {
+	"$comment": "In all 1,200 rows. 4 values in 1,200 rows, and 1 other (\"shiped\")",
+	"type": "string",
+	"enum": ["delivered", "shipped", "pending", "cancelled"]
+},
+"total": {
+	"$comment": "In all 1,200 rows. All 1,199 are whole numbers. Exceptions: 1 string (\"n/a\")",
+	"type": "integer"
+}
+```
+
+Below 1,000 values a single odd one is already more than 1 in 1,000, so in a small file every value counts and nothing is left out.
+
+### Objects keyed by name
+
+An object whose keys are names, each holding the same kind of object (a locale bundle, `package-lock.json`'s `packages`), gets one schema for every key, under `additionalProperties`, not a field per name.
+
+```json
+{
+	"locales": {
+		"cs-CZ": {
+			"name": "Czech",
+			"currency": "CZK",
+			"decimal": ","
+		},
+		"de-DE": {
+			"name": "German",
+			"currency": "EUR",
+			"decimal": ","
+		},
+		"en-US": {
+			"name": "English",
+			"currency": "USD",
+			"decimal": "."
+		}
+	}
+}
+```
+
+```json
+"locales": {
+	"$comment": "Keyed by name: 3 entries",
+	"type": "object",
+	"additionalProperties": {
+		"type": "object",
+		"properties": {
+			"name": {
+				"$comment": "In all 3 entries",
+				"type": "string"
+			},
+			"currency": {
+				"$comment": "In all 3 entries",
+				"type": "string"
+			},
+			"decimal": {
+				"$comment": "In all 3 entries",
+				"type": "string"
+			}
+		},
+		"required": ["name", "currency", "decimal"]
+	}
+}
+```
+
+### CSV
+
+A CSV's types are the ones the app reads in it: a column becomes numbers or yes/no only when every value agrees, and ZIP codes, phone numbers, long IDs and versions stay text ([README](../README.md#what-it-reads)).
+
+```csv
+zip,phone,version,joined,newsletter
+00100,+421900123456,1.10,2026-01-15,true
+10115,+420777123456,2.0,2026-02-01,false
+02134,+14155550123,1.2,2026-03-20,true
+```
+
+```json
+"zip": {
+	"$comment": "In all 3 rows",
+	"type": "string"
+},
+"phone": {
+	"$comment": "In all 3 rows",
+	"type": "string"
+},
+"version": {
+	"$comment": "In all 3 rows",
+	"type": "string"
+},
+"joined": {
+	"$comment": "In all 3 rows. All 3 fit date",
+	"type": "string",
+	"format": "date"
+},
+"newsletter": {
+	"$comment": "In all 3 rows",
+	"type": "boolean"
+}
+```
+
+## Using the schema
+
+Save it beside the data as `orders.schema.json`, and the app and `arbitrary-ui export` read it ([customizing.md](customizing.md#json-schema)): allowed values show as chips, and the values that look like mistakes carry a red flag that says what the schema expects.
+
+Edit it before relying on it:
+
+- Add `title` and `description` to the fields: the app shows them as names and on hover.
+- Drop an `enum` that only this file's values make: a list of warehouses that will grow, products, customers.
+- Widen what next week's file may hold: a field required here may be optional in fact.
+
+An agent with no schema to start from runs `infer-schema` first, and reads its warnings as the values to ask about ([cli.md](cli.md#for-agents)).
+
+## Limits
+
+- **It describes one file.** A status the file doesn't hold isn't in the `enum`; a field every row of this file has may still be optional.
+- **A short list of names becomes an `enum`** when the field isn't named like one. 60 orders from 4 customers, in a field called `customer`, give an `enum` of the 4 names.
+- **No titles or descriptions**: the data doesn't say what a field means.
+- **Only the formats JSON Schema defines.** Money, percentages and colours, which the viewer recognises, have no JSON Schema format.
+- **One schema per field across the file.** Where a field holds different kinds of values in different rows, it gets a list of types, not a separate shape for each kind of row (`oneOf`).
