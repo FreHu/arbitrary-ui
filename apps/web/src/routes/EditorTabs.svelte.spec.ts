@@ -52,7 +52,7 @@ describe('the editor tabs', () => {
 	it('names each panel by its tab; the closed ones stay laid out, out of sight and reach', async () => {
 		await setup();
 		const panels = [
-			...document.querySelectorAll<HTMLElement>('[data-tabs-content]')
+			...document.querySelectorAll<HTMLElement>('[role=tabpanel]')
 		];
 		expect(panels).toHaveLength(3);
 		const open = page.getByRole('tabpanel', { name: 'Data' });

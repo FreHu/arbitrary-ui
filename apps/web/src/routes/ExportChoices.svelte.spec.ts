@@ -66,8 +66,8 @@ describe('the ways to export', () => {
 		let clicked = 0;
 		const other = document.body.appendChild(document.createElement('button'));
 		other.textContent = 'Elsewhere';
-		// Clear of the menu, which opens over what's below the button.
-		other.style.cssText = 'position: fixed; right: 8px; bottom: 8px';
+		// Clear of the menu: below the button, or a sheet along the bottom on a narrow screen.
+		other.style.cssText = 'position: fixed; right: 8px; top: 8px';
 		other.onclick = () => clicked++;
 		await userEvent.click(trigger);
 		await expect.element(menu()).toBeVisible();
