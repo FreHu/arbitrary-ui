@@ -67,7 +67,7 @@
 	let before: HTMLElement | undefined;
 
 	async function show() {
-		const was = document.activeElement;
+		const was = box && focusedNear(box);
 		if (!open)
 			before =
 				was instanceof HTMLElement && was !== document.body ? was : undefined;
@@ -81,7 +81,8 @@
 		open = false;
 		await tick();
 		// Focus was in the search, gone with it.
-		if (document.activeElement === document.body)
+		const now = box && focusedNear(box);
+		if (!now || now === document.body)
 			(before?.isConnected ? before : opener)?.focus({ preventScroll: true });
 		before = undefined;
 	}

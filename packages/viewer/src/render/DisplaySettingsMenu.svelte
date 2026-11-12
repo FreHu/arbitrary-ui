@@ -85,7 +85,6 @@
 		role="dialog"
 		aria-label={t('app.displaySettings')}
 		tabindex="-1"
-		onkeydown={(e) => e.key === 'Escape' && (at = undefined)}
 	>
 		<label class={field}>
 			{t('app.theme')}

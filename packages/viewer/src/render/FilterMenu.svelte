@@ -161,7 +161,6 @@
 	role="dialog"
 	aria-label={t('filter.title', { column: label })}
 	tabindex="-1"
-	onkeydown={(e) => e.key === 'Escape' && onclose()}
 	use:floating={{ x, y, onclose }}
 	class="au-filter fixed z-50 flex max-h-[min(70vh,28rem)] w-72 max-w-[calc(100vw-1rem)] flex-col gap-2 rounded-lg border border-line bg-surface p-3 text-sm shadow-lg"
 >

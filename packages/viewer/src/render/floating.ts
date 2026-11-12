@@ -1,3 +1,5 @@
+import { focusedNear } from './shadow';
+
 /** Narrower than this, a popup is a sheet along the bottom edge: next to a finger it won't fit. */
 const SHEET_BELOW = 640;
 
@@ -18,11 +20,9 @@ export function floating(
 ) {
 	// Where the keyboard was when it opened (a heading's button, the filter's funnel): focus goes
 	// back there when it closes, or a keyboard reader starts again from the top of the page.
+	const was = focusedNear(node);
 	const opener =
-		document.activeElement instanceof HTMLElement
-		&& document.activeElement !== document.body
-			? document.activeElement
-			: undefined;
+		was instanceof HTMLElement && was !== document.body ? was : undefined;
 	// The top layer: drawn above every stacking context and scroll box on the page, while its
 	// node stays where Svelte put it. No ancestor needs raising to show it.
 	node.popover = 'manual';
@@ -50,6 +50,11 @@ export function floating(
 		if (!node.contains(t) && !o.anchor?.contains(t)) o.onclose();
 	};
 	const close = () => o.onclose();
+	// Esc closes every popup.
+	const escape = (e: KeyboardEvent) => {
+		if (e.key === 'Escape') o.onclose();
+	};
+	node.addEventListener('keydown', escape);
 	addEventListener('pointerdown', outside, true);
 	addEventListener('scroll', outside, true);
 	addEventListener('resize', close);
@@ -60,8 +65,9 @@ export function floating(
 			removeEventListener('scroll', outside, true);
 			removeEventListener('resize', close);
 			removeEventListener('blur', close);
+			node.removeEventListener('keydown', escape);
 			// Only when focus was in the popup or lost with it: a click elsewhere keeps its own.
-			const now = document.activeElement;
+			const now = focusedNear(opener ?? node);
 			if (
 				opener?.isConnected
 				&& (!now || now === document.body || node.contains(now))

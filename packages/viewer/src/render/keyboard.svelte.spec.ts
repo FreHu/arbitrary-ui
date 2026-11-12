@@ -5,10 +5,14 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import orders from '@arbitrary-ui/examples/01-tables/01-orders.json';
 import nested from '@arbitrary-ui/examples/01-tables/02-orders-with-nested-objects.json';
+import first from '@arbitrary-ui/examples/04-comparisons/71-api-responses-with-comparison-rules/get-order.first-call.json?raw';
+import second from '@arbitrary-ui/examples/04-comparisons/71-api-responses-with-comparison-rules/get-order.second-call.json?raw';
+import { parseJson } from '@arbitrary-ui/core/infer/json';
+import { combineFiles } from '@arbitrary-ui/core/input/combine';
 import { DisplaySettings } from '../settings.svelte';
 import DisplaySettingsMenu from './DisplaySettingsMenu.svelte';
 import Outline from './Outline.svelte';
-import { bodyRows, heading, show } from './table-testing';
+import { bodyRows, heading, hintsOf, show } from './table-testing';
 
 const focused = () => document.activeElement;
 const menu = () => document.querySelector('[role=menu]');
@@ -124,6 +128,31 @@ describe('selecting rows from the keyboard', () => {
 			grid.getAttribute('aria-activedescendant')!
 		);
 		expect(active).toBe(bodyRows()[1]);
+	});
+});
+
+describe('a comparison’s Ignore… menu from the keyboard', () => {
+	async function compared() {
+		const c = combineFiles([
+			{ name: 'get-order.first-call.json', text: first },
+			{ name: 'get-order.second-call.json', text: second }
+		]);
+		await show(parseJson(c.text), hintsOf(c.hints!));
+	}
+
+	it('Ignore…: Enter opens it, Tab goes in, Esc closes it, focus back on its button', async () => {
+		await compared();
+		const button = () =>
+			document.querySelector<HTMLButtonElement>('.au-compare-menu');
+		await tabTo(button);
+		await userEvent.keyboard('{Enter}');
+		const dialog = page.getByRole('dialog', { name: 'Differences to ignore' });
+		await expect.element(dialog).toBeVisible();
+		await userEvent.keyboard('{Tab}');
+		expect(dialog.element().contains(focused())).toBe(true);
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(() => dialog.query()).toBeNull();
+		expect(focused()).toBe(button());
 	});
 });
 
