@@ -9,6 +9,7 @@
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 	import { hintAt, settings } from './context';
 	import type { VariantAt } from './schema-index';
+	import { tooltip } from './tooltip';
 	import { branchNames, openBranch } from './variants';
 
 	let {
@@ -36,7 +37,7 @@
 	const quoted = (value: string) => t('schemaError.quoted', { value });
 
 	/** On hover or focus: what the form is, and for one the value doesn't take, the fields it would have. */
-	function tooltip(i: number): string | undefined {
+	function describe(i: number): string | undefined {
 		const b = variant.branches[i];
 		const lines = [b.description];
 		if (i !== open) {
@@ -92,7 +93,7 @@
 				aria-disabled={i !== open}
 				aria-controls={i === open ? panel : undefined}
 				tabindex={i === stop ? 0 : -1}
-				title={tooltip(i)}
+				use:tooltip={describe(i)}
 				onfocus={() => (focused = i)}
 				{onkeydown}
 			>

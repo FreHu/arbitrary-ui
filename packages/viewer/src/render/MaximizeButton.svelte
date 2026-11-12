@@ -2,6 +2,7 @@
 	import IconMaximize from '~icons/lucide/maximize';
 	import IconMinimize from '~icons/lucide/minimize';
 	import { ICON_BUTTON } from './table-view';
+	import { tooltip } from './tooltip';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 
 	/** Fills the window with the table, or restores it. */
@@ -14,7 +15,9 @@
 	aria-pressed={maximized}
 	{onclick}
 	aria-label={maximized ? t('table.restoreSize') : t('table.maximize')}
-	title={maximized ? t('table.restoreSizeTitle') : t('table.maximizeTitle')}
+	use:tooltip={maximized
+		? t('table.restoreSizeTitle')
+		: t('table.maximizeTitle')}
 >
 	{#if maximized}
 		<IconMinimize

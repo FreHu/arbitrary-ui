@@ -65,8 +65,10 @@ describe('the forms a schema’s oneOf allows', () => {
 			['Pay Pal', 'false', 'true']
 		]);
 		const [card, bank] = tabs();
-		expect(card.title).toBe('Charged to a payment card');
-		expect(bank.title).toBe(
+		expect(card.getAttribute('aria-description')).toBe(
+			'Charged to a payment card'
+		);
+		expect(bank.getAttribute('aria-description')).toBe(
 			'Another form the schema allows here, with Type, IBAN, and Account holder; this value doesn’t take it'
 		);
 		// The open tab names the fields below it; a click on another opens nothing.

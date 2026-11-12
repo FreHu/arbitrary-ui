@@ -338,6 +338,7 @@ The CSS tab applies to the preview only: every rule is nested under `.au-root`. 
 | `.au-json`, `.au-json-string`, `.au-empty`                                                                                        | Raw JSON view, a JSON-in-a-string value, an empty list/object                                                        |
 | `.au-aria`, `.au-aria-tree`, `.au-aria-node`, `.au-aria-line`, `.au-aria-role`, `.au-aria-name`, `.au-aria-attr`, `.au-aria-text` | An accessibility tree in a string: the value, its outline, each node and its parts                                   |
 | `.au-markdown`                                                                                                                    | Markdown from the data, rendered (style its `h1`–`h6`, `p`, `ul`, `a`, `code`, `pre` inside)                         |
+| `.au-tooltip`                                                                                                                     | A tooltip, on hover, keyboard focus or a long press                                                                  |
 
 A plugin's own hooks are in its README: [Music](../packages/music/README.md#css-hooks).
 

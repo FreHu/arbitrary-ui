@@ -98,6 +98,7 @@
 	import { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
 	import { copyText } from '@arbitrary-ui/viewer/render/clipboard';
 	import { toast } from '@arbitrary-ui/viewer/render/toast';
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	import { builtInThemes } from '@arbitrary-ui/viewer/themes/index';
 	import { pageVariables } from '@arbitrary-ui/viewer/themes/page';
 	import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
@@ -1642,7 +1643,7 @@
 						<button
 							class="{seg} {stackedChoice === a.stacked ? segOn : segOff}"
 							aria-pressed={stackedChoice === a.stacked}
-							title={t(a.label)}
+							use:tooltip={t(a.label)}
 							onclick={() => (stackedChoice = a.stacked)}
 						>
 							<a.icon

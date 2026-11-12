@@ -4,6 +4,7 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { DisplaySettings } from '../settings.svelte';
 	import { floating } from './floating';
+	import { tooltip } from './tooltip';
 
 	/**
 	 * The button that opens the reader's display settings, and the settings: colours, fonts,
@@ -63,7 +64,7 @@
 	bind:this={button}
 	class="inline-flex items-center {buttonClass}"
 	aria-expanded={at !== undefined}
-	title={t('app.displaySettingsTitle')}
+	use:tooltip={t('app.displaySettingsTitle')}
 	onclick={() => {
 		if (at) at = undefined;
 		else {
@@ -104,7 +105,7 @@
 		</label>
 		<label
 			class={field}
-			title={t('app.fontsTitle')}
+			use:tooltip={t('app.fontsTitle')}
 		>
 			{t('app.fonts')}
 			<select
@@ -151,7 +152,7 @@
 		</label>
 		<label
 			class={field}
-			title={t('app.dateStyleTitle')}
+			use:tooltip={t('app.dateStyleTitle')}
 		>
 			{t('app.dateStyle')}
 			<select
@@ -164,7 +165,7 @@
 		</label>
 		<label
 			class={field}
-			title={t('app.headingsTitle')}
+			use:tooltip={t('app.headingsTitle')}
 		>
 			{t('app.headings')}
 			<select
@@ -177,7 +178,7 @@
 		</label>
 		<label
 			class="flex items-center gap-2 text-xs"
-			title={t('webMedia.settingTitle')}
+			use:tooltip={t('webMedia.settingTitle')}
 		>
 			<input
 				type="checkbox"

@@ -6,6 +6,7 @@
 	import IconChevronDown from '~icons/lucide/chevron-down';
 	import { floating } from '@arbitrary-ui/viewer/render/floating';
 	import { focusedNear } from '@arbitrary-ui/viewer/render/shadow';
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 
 	let {
 		choices,
@@ -61,7 +62,7 @@
 	aria-label={label}
 	aria-haspopup="menu"
 	aria-expanded={at !== undefined}
-	title={label}
+	use:tooltip={label}
 	onclick={() => {
 		if (at) at = undefined;
 		else {
