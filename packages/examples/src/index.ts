@@ -17,7 +17,7 @@ export interface LoadedExample {
 	labels: Record<string, string>;
 	/** Its own labels file in every language. */
 	ownLabels?: string;
-	/** Its folder's `labels.json`, for a folder of files. */
+	/** The `labels.json` files that word it, nearest first: a folder example's own, its category's, every example's. */
 	folderLabels: string[];
 	schema: string;
 	/** The files its schema's `$ref`s reach, by name (schemaFiles). */
@@ -34,6 +34,8 @@ export interface LoadedExample {
  * it, and the category's other `*.schema.json` files (not examples themselves) are what its `$ref`s
  * may point to. A folder of `.json` files inside a category is one example: they load as if
  * opened together, e.g. side by side, worded by the labels files among them (`labels.json`).
+ * A category's `labels.json` words every example in it, the one beside this file every example,
+ * as a folder's words the files below it: the nearest wins, an example's own labels over both.
  * A leading `NN-` orders categories and examples, and is left out of the displayed names.
  * `scripts/generate-examples.ts` writes the numbered ones; the rest are checked in as they are.
  */
@@ -74,6 +76,13 @@ const cssFiles = import.meta.glob<string>('./*/*.css', {
 	query: '?raw',
 	import: 'default'
 });
+const folderLabelFiles = import.meta.glob<string>(
+	['./labels.json', './*/labels.json'],
+	{
+		query: '?raw',
+		import: 'default'
+	}
+);
 const folderFiles = import.meta.glob<string>(
 	['./*/*/*.json', './*/*/*.yaml', './*/*/*.csv'],
 	{
@@ -104,7 +113,8 @@ const own: Example[] = [
 		css: cssFiles,
 		labels: labelFiles,
 		schemas: schemaGlob,
-		folders: folderFiles
+		folders: folderFiles,
+		folderLabels: folderLabelFiles
 	}),
 	// This app's UI in the languages it ships, from its catalogs so it can't go stale: a
 	// translation table, each message's comment as its note.
@@ -171,6 +181,7 @@ export const exampleGroups = (extra: Example[] = []): ExampleGroup[] =>
 	}, []);
 
 export async function loadExample(e: Example): Promise<LoadedExample> {
+	const above = Promise.all((e.folderLabels ?? []).map((load) => load()));
 	if (e.files) {
 		const files = await Promise.all(
 			Object.entries(e.files).map(async ([name, load]) => ({
@@ -185,24 +196,26 @@ export async function loadExample(e: Example): Promise<LoadedExample> {
 			css: '',
 			labels: c.labels.byLanguage ?? {},
 			ownLabels: c.labels.own,
-			folderLabels: c.labels.folders ?? [],
+			folderLabels: [...(c.labels.folders ?? []), ...(await above)],
 			schema: '',
 			schemaFiles: {},
 			files
 		};
 	}
-	const [text, hints, css, schema, ownLabels, labels] = await Promise.all([
-		e.load?.() ?? '',
-		e.hints?.() ?? '',
-		e.css?.() ?? '',
-		e.schema?.() ?? '',
-		e.ownLabels?.(),
-		Promise.all(
-			Object.entries(e.labels ?? {}).map(
-				async ([lang, load]) => [lang, await load()] as const
-			)
-		)
-	]);
+	const [text, hints, css, schema, ownLabels, labels, folderLabels] =
+		await Promise.all([
+			e.load?.() ?? '',
+			e.hints?.() ?? '',
+			e.css?.() ?? '',
+			e.schema?.() ?? '',
+			e.ownLabels?.(),
+			Promise.all(
+				Object.entries(e.labels ?? {}).map(
+					async ([lang, load]) => [lang, await load()] as const
+				)
+			),
+			above
+		]);
 	// Only what the schema refers to loads, each file in its own chunk.
 	const reached = await schemaFiles(schema, async (p) =>
 		e.schemaFiles?.[p]?.()
@@ -215,6 +228,6 @@ export async function loadExample(e: Example): Promise<LoadedExample> {
 		schemaFiles: reached,
 		labels: Object.fromEntries(labels),
 		ownLabels,
-		folderLabels: []
+		folderLabels
 	};
 }

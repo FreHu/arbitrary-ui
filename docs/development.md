@@ -38,6 +38,7 @@ Every `name.json` or `name.yaml` in a category folder of `packages/examples/src/
 
 - Files beside it load into the other tabs: `name.hints.json` into Hints, `name.css` into CSS, `name.cs.labels.json` into Labels.
 - A folder inside a category is one example, its files loaded as if opened together (e.g. `orders-api.v1.json` beside `orders-api.v2.json`).
+- `labels.json` words the examples by field name, as a folder's does the files below it: `packages/examples/src/labels.json` every example, a category's own the examples in it. The nearest wins, and an example's own labels win over both. A plugin's examples folder reads its own the same way.
 - A leading number (`04-orders-with-hints-and-css.json`) sets the order and is left out of the name shown; unnumbered files follow alphabetically.
 - The numbered examples are written by `npm run examples` (`scripts/generate-examples.ts`): edit the script, not the files, and run it again. `07-huge-table.json` (~20 MB) is gitignored.
 - **Arbitrary UI files** shows this repo's own files (`package.json`, its lock file, the hints schema, the UI's translations), read from where they live (`packages/examples/src/index.ts`), so they can't go stale. Data from elsewhere isn't checked in: generate an example of its shape instead.

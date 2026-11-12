@@ -1,7 +1,12 @@
 // Examples as the app lists them, from files named by convention: the app's own (packages/examples)
 // and each plugin's, which a plugin builds with examplesFrom over its own folder.
 import { humanizeKey, inSentence } from './infer/keys';
-import { dataStem, labelsLanguage } from './input/sidecar';
+import {
+	dataStem,
+	folderLabelsPaths,
+	isDataFile,
+	labelsLanguage
+} from './input/sidecar';
 
 type Loader = () => Promise<string>;
 
@@ -23,6 +28,8 @@ export interface Example {
 	labels?: Record<string, Loader>;
 	/** Its own labels in every language: `name.labels.json`. */
 	ownLabels?: Loader;
+	/** The `labels.json` of its category and of the folder of categories, nearest first. */
+	folderLabels?: Loader[];
 	/** Its JSON Schema: `name.schema.json`. */
 	schema?: Loader;
 	/** The category's other schema files by name, for its schema's `$ref`s: `common.schema.json`. */
@@ -56,7 +63,8 @@ export function byOrder(a: string, b: string): number {
  * Examples from `import.meta.glob` results over a folder of categories, paths as `./NN-category/…`:
  * every data file is an example, `name.hints.json`, `name.css`, `name.cs.labels.json`, `name.labels.json` and
  * `name.schema.json` beside it its sidecars; a folder of data files inside a category is one
- * example, its files opened together.
+ * example, its files opened together. A `labels.json` in a category words its examples, one beside
+ * the categories (`./labels.json`) every example, as a folder's does the files below it.
  */
 export function examplesFrom(globs: {
 	data: Record<string, Loader>;
@@ -65,8 +73,22 @@ export function examplesFrom(globs: {
 	labels?: Record<string, Loader>;
 	schemas?: Record<string, Loader>;
 	folders?: Record<string, Loader>;
+	/** `./labels.json` and `./NN-category/labels.json`. */
+	folderLabels?: Record<string, Loader>;
 }): Example[] {
-	const { hints = {}, css = {}, labels = {}, schemas = {} } = globs;
+	const {
+		hints = {},
+		css = {},
+		labels = {},
+		schemas = {},
+		folderLabels = {}
+	} = globs;
+	// A folder example's own labels.json is among its files; these are the ones above it.
+	const foldersAbove = (category: string, name: string) =>
+		folderLabelsPaths(`${category}/${name}`).flatMap((p) => {
+			const load = folderLabels[`./${p}`];
+			return load ? [load] : [];
+		});
 	const folders = new Map<string, Record<string, Loader>>();
 	for (const [path, load] of Object.entries(globs.folders ?? {})) {
 		const [, category, dir, name] = path.split('/');
@@ -75,40 +97,50 @@ export function examplesFrom(globs: {
 		folders.get(key)![name] = load;
 	}
 	return [
-		...Object.entries(globs.data).map(([path, load]) => {
+		...Object.entries(globs.data).flatMap(([path, load]) => {
+			if (!isDataFile(path.split('/').at(-1)!)) return [];
 			const base = dataStem(path);
 			const [, category, id] = base.split('/');
-			return {
-				id,
-				file: path.split('/').at(-1),
-				name: displayName(id),
-				category,
-				load,
-				hints: hints[`${base}.hints.json`],
-				css: css[`${base}.css`],
-				schema: schemas[`${base}.schema.json`],
-				schemaFiles: Object.fromEntries(
-					Object.entries(schemas).flatMap(([p, l]) =>
-						p.startsWith(`./${category}/`) && p !== `${base}.schema.json`
-							? [[p.split('/').at(-1)!, l]]
-							: []
-					)
-				),
-				ownLabels: labels[`${base}.labels.json`],
-				labels: Object.fromEntries(
-					Object.entries(labels).flatMap(([p, l]) => {
-						const lang = labelsLanguage(
-							path.split('/').at(-1)!,
-							p.split('/').at(-1)!
-						);
-						return lang && p.startsWith(`./${category}/`) ? [[lang, l]] : [];
-					})
-				)
-			};
+			return [
+				{
+					id,
+					file: path.split('/').at(-1),
+					name: displayName(id),
+					category,
+					load,
+					hints: hints[`${base}.hints.json`],
+					css: css[`${base}.css`],
+					schema: schemas[`${base}.schema.json`],
+					schemaFiles: Object.fromEntries(
+						Object.entries(schemas).flatMap(([p, l]) =>
+							p.startsWith(`./${category}/`) && p !== `${base}.schema.json`
+								? [[p.split('/').at(-1)!, l]]
+								: []
+						)
+					),
+					ownLabels: labels[`${base}.labels.json`],
+					labels: Object.fromEntries(
+						Object.entries(labels).flatMap(([p, l]) => {
+							const lang = labelsLanguage(
+								path.split('/').at(-1)!,
+								p.split('/').at(-1)!
+							);
+							return lang && p.startsWith(`./${category}/`) ? [[lang, l]] : [];
+						})
+					),
+					folderLabels: foldersAbove(category, id)
+				}
+			];
 		}),
 		...[...folders].map(([key, files]) => {
 			const [category, id] = key.split('/');
-			return { id, name: displayName(id), category, files };
+			return {
+				id,
+				name: displayName(id),
+				category,
+				files,
+				folderLabels: foldersAbove(category, id)
+			};
 		})
 	];
 }
