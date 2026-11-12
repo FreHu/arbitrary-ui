@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-svelte';
+import { createRawSnippet } from 'svelte';
+import EditorTabs from './EditorTabs.svelte';
+import '@arbitrary-ui/viewer/render/layout.css';
+
+const panel = createRawSnippet((id: () => string) => ({
+	render: () => `<textarea aria-label="${id()} editor"></textarea>`
+}));
+
+async function setup() {
+	const props = $state({
+		tabs: [
+			{ id: 'data', label: 'Data' },
+			{ id: 'hints', label: 'Hints', badge: '2' },
+			{ id: 'css', label: 'CSS' }
+		],
+		value: 'data',
+		panel
+	});
+	// As in the page: a pane of fixed height the panels fill.
+	const pane = document.body.appendChild(document.createElement('div'));
+	pane.style.cssText = 'display: flex; flex-direction: column; height: 300px';
+	await render(EditorTabs, { props, target: pane });
+	return props;
+}
+
+describe('the editor tabs', () => {
+	it('arrows move between tabs and open them; Tab leaves the list for the open editor', async () => {
+		const props = await setup();
+		const tab = (name: string) => page.getByRole('tab', { name });
+		await expect.element(tab('Data')).toHaveAttribute('aria-selected', 'true');
+		await expect.element(tab('Data')).toHaveAttribute('tabindex', '0');
+		await expect.element(tab('Hints 2')).toHaveAttribute('tabindex', '-1');
+
+		tab('Data').element().focus();
+		await userEvent.keyboard('{ArrowRight}');
+		await expect.element(tab('Hints 2')).toHaveFocus();
+		expect(props.value).toBe('hints');
+		await userEvent.keyboard('{End}');
+		expect(props.value).toBe('css');
+		await userEvent.keyboard('{ArrowRight}');
+		expect(props.value).toBe('data');
+
+		await userEvent.keyboard('{Tab}');
+		await expect
+			.element(page.getByRole('textbox', { name: 'data editor' }))
+			.toHaveFocus();
+	});
+
+	it('names each panel by its tab; the closed ones stay laid out, out of sight and reach', async () => {
+		await setup();
+		const panels = [
+			...document.querySelectorAll<HTMLElement>('[data-tabs-content]')
+		];
+		expect(panels).toHaveLength(3);
+		const open = page.getByRole('tabpanel', { name: 'Data' });
+		await expect.element(open).toBeVisible();
+		const closed = panels[1];
+		// Laid out, so its editor keeps its size and scroll position while hidden.
+		expect(closed.getBoundingClientRect().height).toBeGreaterThan(0);
+		expect(getComputedStyle(closed).visibility).toBe('hidden');
+		expect(closed.querySelector('textarea')).not.toBeNull();
+
+		await userEvent.click(page.getByRole('tab', { name: 'Hints 2' }));
+		await expect
+			.element(page.getByRole('tabpanel', { name: 'Hints 2' }))
+			.toBeVisible();
+		expect(getComputedStyle(panels[0]).visibility).toBe('hidden');
+	});
+});

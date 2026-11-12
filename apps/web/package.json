@@ -20,7 +20,8 @@
 		"@arbitrary-ui/core": "*",
 		"@arbitrary-ui/shipped": "*",
 		"@arbitrary-ui/examples": "*",
-		"@arbitrary-ui/viewer": "*"
+		"@arbitrary-ui/viewer": "*",
+		"bits-ui": "2.20.2"
 	},
 	"devDependencies": {
 		"@sveltejs/adapter-static": "4.0.0",

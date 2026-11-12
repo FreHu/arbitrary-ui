@@ -15,6 +15,7 @@
 		type Report
 	} from '#web/debug/freeze-store.ts';
 	import MonacoEditor from '#web/editor/MonacoEditor.svelte';
+	import EditorTabs from './EditorTabs.svelte';
 	import { HINTS_URI } from '#web/editor/uris.ts';
 	import {
 		examples,
@@ -1107,34 +1108,15 @@
 		class="flex min-h-0 min-w-0 flex-col print:hidden {cls}"
 		aria-label={t('app.editors')}
 	>
-		<!-- A narrow editor scrolls its tabs sideways rather than spilling them over the preview. -->
-		<div
-			class="flex min-w-0 scrollbar-thin items-center gap-1 overflow-x-auto border-b border-line bg-surface px-2"
-			role="tablist"
+		<EditorTabs
+			tabs={TABS.map((tb) => ({
+				id: tb.id,
+				label: tb.label === 'app.tabLabels' ? labelsTabName : t(tb.label),
+				badge: tabBadge[tb.id]
+			}))}
+			bind:value={() => pane.tab, (v) => (pane.tab = v)}
 		>
-			{#each TABS as tb (tb.id)}
-				<button
-					role="tab"
-					aria-selected={pane.tab === tb.id}
-					onclick={() => (pane.tab = tb.id)}
-					class="inline-flex shrink-0 items-center gap-1.5 border-b-2 px-2.5 py-1.5 text-xs font-medium whitespace-nowrap {pane.tab
-					=== tb.id
-						? 'border-accent-solid text-ink'
-						: 'border-transparent text-muted hover:text-ink-soft'}"
-				>
-					{tb.label === 'app.tabLabels' ? labelsTabName : t(tb.label)}
-					{#if tabBadge[tb.id]}
-						<span
-							class="rounded px-1 text-[10px] {tabBadge[tb.id] === '!'
-								? 'bg-bad-tint text-bad-ink'
-								: 'bg-tint text-ink-soft'}"
-						>
-							{tabBadge[tb.id]}
-						</span>
-					{/if}
-				</button>
-			{/each}
-			<div class="ml-auto flex shrink-0 items-center whitespace-nowrap">
+			{#snippet actions()}
 				{#if ws.current && pane.tab !== 'data' && needsPick[sidecarOf(pane.tab)]}
 					<button
 						class="rounded px-2 py-1 text-xs font-medium text-accent hover:bg-accent-soft"
@@ -1171,103 +1153,89 @@
 						{t('app.format')}
 					</button>
 				{/if}
-			</div>
-		</div>
-		<!-- All three stay mounted so each keeps its own undo history and scroll position. -->
-		<!-- Clipped: an empty tab's sample text mustn't run over the preview. -->
-		<div class="relative min-h-0 flex-1 overflow-hidden">
-			<div
-				class="absolute inset-0"
-				class:invisible={pane.tab !== 'data'}
-			>
-				<MonacoEditor
-					bind:this={pane.of.data}
-					share="data"
-					bind:value={text}
-					{dark}
-					look="{themeId} {fonts}"
-					language={textFormat === 'json'
-					|| textFormat === 'yaml'
-					|| textFormat === 'xml'
-						? textFormat
-						: 'plaintext'}
-					onreveal={showInPreview}
-					oncursor={(offset) => (cursorPath = pathAt(text, offset, textFormat))}
-				/>
-			</div>
-			<div
-				class="absolute inset-0"
-				class:invisible={pane.tab !== 'hints'}
-			>
-				<MonacoEditor
-					bind:this={pane.of.hints}
-					share="hints"
-					bind:value={hintsText}
-					{dark}
-					look="{themeId} {fonts}"
-					uri={HINTS_URI}
-				/>
-			</div>
-			<div
-				class="absolute inset-0"
-				class:invisible={pane.tab !== 'css'}
-			>
-				<MonacoEditor
-					bind:this={pane.of.css}
-					share="css"
-					bind:value={css}
-					{dark}
-					look="{themeId} {fonts}"
-					language="css"
-				/>
-			</div>
-			<div
-				class="absolute inset-0"
-				class:invisible={pane.tab !== 'labels'}
-			>
-				<MonacoEditor
-					bind:this={pane.of.labels}
-					share="labels"
-					bind:value={
-						() => labelsText,
-						(v) => {
-							if (editsOwnLabels) ownLabelsText = v;
-							else labelsTexts = { ...labelsTexts, [labelsLang]: v };
-						}
-					}
-					{dark}
-					look="{themeId} {fonts}"
-				/>
-			</div>
-			{#if pane.tab === 'hints' && !hintsText.trim()}
-				<div
-					class="pointer-events-none absolute top-0 right-0 left-14 p-1 font-mono text-xs leading-5 whitespace-pre text-muted"
-				>
-					{`{
+			{/snippet}
+			{#snippet panel(id)}
+				{#if id === 'data'}
+					<MonacoEditor
+						bind:this={pane.of.data}
+						share="data"
+						bind:value={text}
+						{dark}
+						look="{themeId} {fonts}"
+						language={textFormat === 'json'
+						|| textFormat === 'yaml'
+						|| textFormat === 'xml'
+							? textFormat
+							: 'plaintext'}
+						onreveal={showInPreview}
+						oncursor={(offset) =>
+							(cursorPath = pathAt(text, offset, textFormat))}
+					/>
+				{:else if id === 'hints'}
+					<MonacoEditor
+						bind:this={pane.of.hints}
+						share="hints"
+						bind:value={hintsText}
+						{dark}
+						look="{themeId} {fonts}"
+						uri={HINTS_URI}
+					/>
+					{#if !hintsText.trim()}
+						<div
+							class="pointer-events-none absolute top-0 right-0 left-14 p-1 font-mono text-xs leading-5 whitespace-pre text-muted"
+						>
+							{`{
   "amount": { "format": "money", "currency": "EUR" },
   "$.orders[].internalId": { "hidden": true },
   "orders": { "columns": ["id", "customer", "amount"] }
 }`}
-				</div>
-			{:else if pane.tab === 'labels' && !labelsText.trim()}
-				<div
-					class="pointer-events-none absolute top-0 right-0 left-14 p-1 font-mono text-xs leading-5 whitespace-pre text-muted"
-				>
-					{`{
+						</div>
+					{/if}
+				{:else if id === 'css'}
+					<MonacoEditor
+						bind:this={pane.of.css}
+						share="css"
+						bind:value={css}
+						{dark}
+						look="{themeId} {fonts}"
+						language="css"
+					/>
+					{#if !css.trim()}
+						<div
+							class="pointer-events-none absolute top-0 right-0 left-14 p-1 font-mono text-xs leading-5 whitespace-pre text-muted"
+						>
+							{`/* Scoped to the preview. Hooks: .au-table .au-th .au-td
+   .au-chip .au-label .au-value .au-section, [data-key="…"] */
+.au-td[data-key="amount"] { font-weight: 600; }`}
+						</div>
+					{/if}
+				{:else}
+					<MonacoEditor
+						bind:this={pane.of.labels}
+						share="labels"
+						bind:value={
+							() => labelsText,
+							(v) => {
+								if (editsOwnLabels) ownLabelsText = v;
+								else labelsTexts = { ...labelsTexts, [labelsLang]: v };
+							}
+						}
+						{dark}
+						look="{themeId} {fonts}"
+					/>
+					{#if !labelsText.trim()}
+						<div
+							class="pointer-events-none absolute top-0 right-0 left-14 p-1 font-mono text-xs leading-5 whitespace-pre text-muted"
+						>
+							{`{
   "amount": "${t('app.labelsSampleLabel')}",
   "status": { "label": "…", "values": { "paid": "…" } }
 }`}
-				</div>
-			{:else if pane.tab === 'css' && !css.trim()}
-				<div
-					class="pointer-events-none absolute top-0 right-0 left-14 p-1 font-mono text-xs leading-5 whitespace-pre text-muted"
-				>
-					{`/* Scoped to the preview. Hooks: .au-table .au-th .au-td
-   .au-chip .au-label .au-value .au-section, [data-key="…"] */
-.au-td[data-key="amount"] { font-weight: 600; }`}
-				</div>
-			{/if}
-		</div>
+						</div>
+					{/if}
+				{/if}
+			{/snippet}
+		</EditorTabs>
 	</section>
 {/snippet}
 
