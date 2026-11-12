@@ -405,7 +405,7 @@
 	{#snippet actions()}
 		<!-- Where the browser lets the page keep files, they stay listed; elsewhere they're read once. -->
 		<button
-			class="mr-1 rounded border border-line px-1.5 py-0.5 text-xs font-medium tracking-normal text-ink-soft normal-case hover:bg-subtle"
+			class="mr-1 min-w-0 truncate rounded border border-line px-1.5 py-0.5 text-xs font-medium tracking-normal text-ink-soft normal-case hover:bg-subtle"
 			title={t(supported() ? 'sidebar.openFilesTitle' : 'app.openFilesTitle')}
 			onclick={async () => {
 				if (!supported()) return onopenfiles();

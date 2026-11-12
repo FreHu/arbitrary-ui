@@ -30,7 +30,7 @@
 		class="flex items-center px-1 pb-1 text-[11px] font-semibold tracking-wide text-muted uppercase"
 	>
 		<button
-			class="flex min-w-0 flex-1 items-center gap-1.5 rounded px-1 py-0.5 text-left uppercase hover:text-ink-soft"
+			class="flex flex-1 shrink-0 items-center gap-1.5 rounded px-1 py-0.5 text-left whitespace-nowrap uppercase hover:text-ink-soft"
 			aria-expanded={open}
 			onclick={() => (open = !open)}
 		>
