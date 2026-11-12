@@ -503,16 +503,21 @@
 	const showIndex = $derived(
 		cm.columns.length === 1 && cm.columns[0] === VALUE_COLUMN
 	);
-	/** The scrolling box around the table; focused while selecting, so the keys reach it. */
+	/** The scrolling box around the table. */
 	let box = $state<HTMLDivElement>();
+	/** The table itself: a grid, focused while selecting, so the keys reach it. */
+	let grid = $state<HTMLTableElement>();
 	/** Selection mode: a checkbox column, keyboard navigation, actions on the selection. */
 	const sel = new RowSelection({
 		rows: () => navRows,
 		lineOf: (key) => lineIndex.get(key),
 		pageSize: () => rv.pageSize,
 		goToPage: (p) => (rv.page = p),
-		box: () => box
+		box: () => grid
 	});
+	/** A row's id while selecting, for the grid to name its active row to a screen reader. */
+	const gridId = $props.id();
+	const rowId = (key: RowKey) => `${gridId}-${lineIndex.get(key)}`;
 	/**
 	 * Another page from the pager starts at its first row: clicked at the bottom of a page, the
 	 * next one would show its own bottom. Scrolls only as far as it takes, the box first.
@@ -995,7 +1000,7 @@
 			return;
 		}
 		// On a focused button inside a cell, Enter presses the button.
-		const onControl = e.target !== box;
+		const onControl = e.target !== grid;
 		const row = sel.activeRow;
 		switch (e.key) {
 			case 'Enter': {
@@ -1358,25 +1363,31 @@
 			{/if}
 			<!-- Scrolls both ways so the header and totals can stick: a sticky cell only sticks
 			     inside its nearest scrolling box, and horizontal overflow already makes this one.
-			     Focusable while selecting, so the arrow keys reach it. -->
-			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+			     The ring shows while the table in it has the keyboard. -->
 			<div
 				bind:this={box}
-				class="au-table-box scroll-box w-full max-w-full rounded-lg border border-line outline-none focus-visible:ring-2 focus-visible:ring-accent-solid/50"
+				class="au-table-box scroll-box w-full max-w-full rounded-lg border border-line has-[>table:focus-visible]:ring-2 has-[>table:focus-visible]:ring-accent-solid/50"
 				class:nested
 				class:fill
 				class:maximized
 				bind:clientWidth={boxWidth}
 				onscroll={strip.windowed ? windowing.onscroll : undefined}
-				tabindex={sel.on ? 0 : undefined}
-				onkeydown={onBoxKey}
-				role={sel.on ? 'grid' : undefined}
-				aria-multiselectable={sel.on || undefined}
 			>
+				<!-- A grid while selecting: focusable, so the arrow keys reach it, its rows its
+				     children as a grid's must be, and the active row named to a screen reader. -->
+				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 				<table
-					class="au-table w-full border-collapse text-sm"
+					bind:this={grid}
+					class="au-table w-full border-collapse text-sm outline-none"
 					class:au-fixed={fixedWidths}
 					style:min-width={fixedWidths ? `${fixedMinRem}rem` : undefined}
+					tabindex={sel.on ? 0 : undefined}
+					onkeydown={onBoxKey}
+					role={sel.on ? 'grid' : undefined}
+					aria-multiselectable={sel.on || undefined}
+					aria-activedescendant={sel.on && sel.activeRow
+						? rowId(sel.activeRow.key)
+						: undefined}
 				>
 					{#if fixedWidths}
 						<!-- A comparison's widths: the key's from every key, at most 40% (a column ignores
@@ -1733,6 +1744,7 @@
 		class:au-selected={sel.on && sel.selected.has(row.key)}
 		class:au-active={sel.on && sel.active === row.key}
 		data-row={row.key}
+		id={sel.on ? rowId(row.key) : undefined}
 		aria-selected={sel.on ? sel.selected.has(row.key) : undefined}
 		onclick={(e) => sel.clickRow(e, row)}
 	>

@@ -259,6 +259,28 @@ describe.each(['light', 'dark'] as const)('what a reader opens, %s', (mode) => {
 		await check('state-outline', annotate);
 	});
 
+	it('a line’s menu in the outline', async ({ annotate }) => {
+		await render(Outline, { value: mixed });
+		colours();
+		await expect
+			.poll(() => document.querySelectorAll('[data-outline]').length)
+			.toBeGreaterThan(3);
+		contextMenu(document.querySelectorAll('[role=treeitem]')[1]);
+		await expect.element(page.getByRole('menu')).toBeVisible();
+		await check('state-outline-menu', annotate);
+	});
+
+	it('rows selectable, two selected, the table maximized', async ({
+		annotate
+	}) => {
+		await show(orders);
+		colours();
+		await page.getByRole('button', { name: 'Select rows' }).click();
+		await userEvent.keyboard('{ArrowDown}{Shift>}{ArrowDown}{/Shift}');
+		await page.getByRole('button', { name: 'Maximize table' }).click();
+		await check('state-selecting-maximized', annotate);
+	});
+
 	it('the structure', async ({ annotate }) => {
 		await render(StructureView, { value: nested });
 		colours();

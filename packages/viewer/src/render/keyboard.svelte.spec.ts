@@ -112,6 +112,21 @@ describe('a table from the keyboard', () => {
 	});
 });
 
+describe('selecting rows from the keyboard', () => {
+	it('the table is the grid that has focus, and names the row the arrows reached', async () => {
+		await show(orders);
+		await page.getByRole('button', { name: 'Select rows' }).click();
+		const grid = document.querySelector('.au-table')!;
+		await expect.poll(focused).toBe(grid);
+		expect(grid.getAttribute('role')).toBe('grid');
+		await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+		const active = document.getElementById(
+			grid.getAttribute('aria-activedescendant')!
+		);
+		expect(active).toBe(bodyRows()[1]);
+	});
+});
+
 describe('the display settings from the keyboard', () => {
 	it('Enter opens them, Tab goes in, Esc closes them, focus back on their button', async () => {
 		await render(DisplaySettingsMenu, { settings: new DisplaySettings() });
