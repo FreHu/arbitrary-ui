@@ -87,7 +87,9 @@ export function searcher(
 				answer(r.id);
 				return;
 			}
-			list ??= new ValueList(doc);
+			// Collected once per document; again only when the query asks for field names and these lack them.
+			if (!list || (r.query.keys && !list.keys))
+				list = new ValueList(doc, r.query.keys);
 			current = { id: r.id, scan: new ValueScan(list, matcher, r.keep) };
 			queue();
 		}

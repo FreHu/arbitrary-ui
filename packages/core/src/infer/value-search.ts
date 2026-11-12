@@ -11,10 +11,15 @@ import type { Path } from './hints';
 export interface ValueQuery {
 	text: string;
 	regex?: boolean;
+	/** Field names match too, not only values. */
+	keys?: boolean;
 }
 
 export interface ValueHit {
 	path: Path;
+	/** The match is a field's name, the last key of `path`, its first occurrence; `count` says how many rows have it. */
+	key?: true;
+	count?: number;
 	/** The value's text, or the part of a long one around its first match. */
 	text: string;
 	/** Where the matches are in `text`, as [start, end). */
@@ -22,6 +27,14 @@ export interface ValueHit {
 	/** `text` starts after the value's start, or ends before its end. */
 	cutStart: boolean;
 	cutEnd: boolean;
+}
+
+/** A field at one place in the document's shape: its name, its first occurrence, how many there are. */
+export interface ValueField {
+	name: string;
+	/** Where it first occurs, as ValueList walked it. */
+	entry: number;
+	count: number;
 }
 
 /** Every value a document holds, as text, collected a slice at a time in document order. */
@@ -33,13 +46,26 @@ export class ValueList {
 	readonly #entry: number[] = [];
 	readonly texts: string[] = [];
 	readonly #folded: (string | undefined)[] = [];
+	/**
+	 * Each field once per place in the document's shape (`$[].city`, however many rows), with its
+	 * first occurrence and how many there are: a key search matches the field, not each row.
+	 */
+	readonly fields: ValueField[] = [];
+	/** Per walked entry, its place in the shape; per place, its children's and its field. */
+	readonly #shape: number[] = [];
+	readonly #named: Map<string, number>[] = [new Map()];
+	readonly #listed: number[] = [-1];
+	readonly #fieldOf: number[] = [-1];
 	/** What's left to walk, as three stacks: an object per entry costs a third more. */
 	readonly #todo: unknown[];
 	readonly #todoParent: number[] = [-1];
 	readonly #todoKey: (string | number)[] = [''];
+	/** Field names are entries too, each before its value. */
+	readonly keys: boolean;
 
-	constructor(root: unknown) {
+	constructor(root: unknown, keys = false) {
 		this.#todo = [root];
+		this.keys = keys;
 	}
 
 	get done() {
@@ -64,6 +90,7 @@ export class ValueList {
 			const at = this.#parent.length;
 			this.#parent.push(parent);
 			this.#key.push(key);
+			if (this.keys) this.#place(at, parent, key);
 			if (!isBranch(value)) {
 				const text = leafText(value);
 				if (text !== undefined) {
@@ -92,14 +119,49 @@ export class ValueList {
 		return this.done;
 	}
 
+	/** Where the walked entry `at` sits in the document's shape, and its field counted. */
+	#place(at: number, parent: number, key: string | number) {
+		if (parent === -1) {
+			this.#shape.push(0);
+			return;
+		}
+		const up = this.#shape[parent];
+		let place: number | undefined;
+		if (typeof key === 'number') {
+			place = this.#listed[up];
+			if (place === -1) place = this.#listed[up] = this.#newPlace(-1);
+		} else {
+			place = this.#named[up].get(key);
+			if (place === undefined) {
+				this.fields.push({ name: key, entry: at, count: 0 });
+				place = this.#newPlace(this.fields.length - 1);
+				this.#named[up].set(key, place);
+			}
+			this.fields[this.#fieldOf[place]].count++;
+		}
+		this.#shape.push(place);
+	}
+
+	#newPlace(field: number): number {
+		this.#named.push(new Map());
+		this.#listed.push(-1);
+		this.#fieldOf.push(field);
+		return this.#fieldOf.length - 1;
+	}
+
 	/** The value's text as search compares it; folded on first use, as a regular expression never needs it. */
 	folded(i: number): string {
 		return (this.#folded[i] ??= fold(this.texts[i]));
 	}
 
 	path(i: number): Path {
+		return this.pathOf(this.#entry[i]);
+	}
+
+	/** The path to a walked entry, a value's or a field's. */
+	pathOf(entry: number): Path {
 		const path: (string | number)[] = [];
-		for (let e = this.#entry[i]; this.#parent[e] !== -1; e = this.#parent[e])
+		for (let e = entry; this.#parent[e] !== -1; e = this.#parent[e])
 			path.push(this.#key[e]);
 		return path.reverse();
 	}
@@ -108,6 +170,9 @@ export class ValueList {
 /** A compiled query: whether the value at `i` matches, and where in a text. */
 export interface ValueMatcher {
 	test(list: ValueList, i: number): boolean;
+	/** Whether a field's name matches; asked only when `keys`. */
+	name(text: string): boolean;
+	keys: boolean;
 	/** The matches in `text`, the first `max` of them. */
 	ranges(text: string, max: number): [number, number][];
 }
@@ -124,6 +189,8 @@ export function valueMatcher(q: ValueQuery): ValueMatcher | undefined {
 		const all = new RegExp(q.text, 'g');
 		return {
 			test: (list, i) => re.test(list.texts[i]),
+			name: (text) => re.test(text),
+			keys: !!q.keys,
 			ranges(text, max) {
 				const out: [number, number][] = [];
 				all.lastIndex = 0;
@@ -150,6 +217,11 @@ export function valueMatcher(q: ValueQuery): ValueMatcher | undefined {
 						const f = list.folded(i);
 						return words.every((w) => f.includes(w));
 					},
+		name: (text) => {
+			const f = fold(text);
+			return words.every((w) => f.includes(w));
+		},
+		keys: !!q.keys,
 		ranges: (text, max) => foldedRanges(text, words, max)
 	};
 }
@@ -251,6 +323,7 @@ export class ValueScan {
 	readonly #keep: number;
 	#next = 0;
 	#taken = 0;
+	#fieldsDone = false;
 
 	constructor(list: ValueList, matcher: ValueMatcher, keep = 1000) {
 		this.#list = list;
@@ -279,13 +352,38 @@ export class ValueScan {
 					if (m.test(list, i) && this.total++ < this.#keep)
 						this.hits.push(valueHit(list, i, m));
 				this.#next = end;
-				if (stop()) return this.done;
+				if (stop()) {
+					if (this.done) this.#matchFields();
+					return this.done;
+				}
 			}
-			if (list.done) return true;
+			if (list.done) {
+				this.#matchFields();
+				return true;
+			}
 			// Collected in slices between scans, so the first hits come before the whole is read.
 			// What it collects is scanned before `stop` is asked again: each slice ends with its hits.
 			list.grow(stop, 16_384);
 		}
+	}
+
+	/** Each field whose name matches, once, after the values: its count is known only once all are in. */
+	#matchFields() {
+		if (this.#fieldsDone) return;
+		this.#fieldsDone = true;
+		const m = this.#matcher;
+		if (!m.keys) return;
+		for (const f of this.#list.fields)
+			if (m.name(f.name) && this.total++ < this.#keep)
+				this.hits.push({
+					path: this.#list.pathOf(f.entry),
+					key: true,
+					count: f.count,
+					text: f.name,
+					ranges: m.ranges(f.name, MAX_RANGES),
+					cutStart: false,
+					cutEnd: false
+				});
 	}
 
 	/** The hits found since the last call. */
@@ -304,7 +402,7 @@ export function searchValues(
 ): { hits: ValueHit[]; total: number } {
 	const m = valueMatcher(query);
 	if (!m) return { hits: [], total: 0 };
-	const scan = new ValueScan(new ValueList(doc), m, keep);
+	const scan = new ValueScan(new ValueList(doc, query.keys), m, keep);
 	scan.step();
 	return { hits: scan.hits, total: scan.total };
 }

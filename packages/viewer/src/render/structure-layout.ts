@@ -6,7 +6,10 @@ import {
 	type MapShape,
 	type ObjectShape
 } from '@arbitrary-ui/core/infer/structure';
-import { fold } from '@arbitrary-ui/core/infer/fold';
+import {
+	valueMatcher,
+	type ValueQuery
+} from '@arbitrary-ui/core/infer/value-search';
 
 /**
  * The structure as boxes laid out left to right, one column per level: a box is what one field
@@ -259,22 +262,30 @@ export interface StructureMatch {
 
 /**
  * Every box and row of the whole structure, drawn or not, whose key matches `query`, or whose
- * values do (`shipped` finds `status`). Compared as `fold` compares text: case and accents aside.
+ * values do (`shipped` finds `status`). Matched as the document search matches: every word, case and
+ * accents aside, or a regular expression.
  * In the order a reader meets them: level by level, each box top down.
  */
 export function findInStructure(
 	boxes: readonly Box[],
-	query: string
+	query: string | ValueQuery
 ): StructureMatch[] {
-	const q = fold(query.trim());
-	if (!q) return [];
+	const q = typeof query === 'string' ? { text: query } : query;
+	// The document search's matcher: every word, or a regular expression; one that isn't finds nothing.
+	let matcher;
+	try {
+		matcher = valueMatcher({ ...q, keys: true });
+	} catch {
+		return [];
+	}
+	if (!matcher) return [];
 	const pathOf = (box: Box) => {
 		const path: Shape[] = [];
 		for (let b: Box | undefined = box; b; b = b.from && boxes[b.from.box])
 			path.push(b.shape);
 		return path.reverse();
 	};
-	const has = (text: string) => fold(text).includes(q);
+	const has = (text: string) => matcher.name(text);
 	const found: StructureMatch[] = [];
 	for (const box of boxes) {
 		if (box.key !== undefined && has(box.key))

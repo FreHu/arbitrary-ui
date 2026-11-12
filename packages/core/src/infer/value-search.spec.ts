@@ -136,3 +136,65 @@ describe('ValueScan', () => {
 		expect(again.hits[0].path).toEqual([99_999, 'id']);
 	});
 });
+
+describe('field names', () => {
+	const rows = {
+		orders: [
+			{ city: 'Brno', lines: [{ sku: 'A' }, { sku: 'B' }] },
+			{ city: 'Wien', lines: [{ sku: 'C' }] },
+			{ cityCode: 'PRG' }
+		]
+	};
+
+	it('match once per field, with its first occurrence and how many have it, after the values', () => {
+		const { hits } = searchValues(rows, { text: 'city', keys: true });
+		expect(hits).toEqual([
+			expect.objectContaining({
+				path: ['orders', 0, 'city'],
+				key: true,
+				count: 2,
+				text: 'city'
+			}),
+			expect.objectContaining({
+				path: ['orders', 2, 'cityCode'],
+				key: true,
+				count: 1
+			})
+		]);
+	});
+
+	it('count a field nested in lists across every row', () => {
+		const { hits } = searchValues(rows, { text: 'sku', keys: true });
+		expect(hits).toEqual([
+			expect.objectContaining({
+				path: ['orders', 0, 'lines', 0, 'sku'],
+				count: 3
+			})
+		]);
+	});
+
+	it('match as values do: words, case and accents aside, or a regular expression', () => {
+		expect(searchValues(rows, { text: 'CITY code', keys: true }).total).toBe(1);
+		expect(
+			searchValues(rows, { text: '^city$', regex: true, keys: true }).hits[0]
+				.count
+		).toBe(2);
+	});
+
+	it('stay out of a search that doesn’t ask for them, even over a list that has them', () => {
+		expect(searchValues(rows, { text: 'city' }).total).toBe(0);
+		const list = new ValueList(rows, true);
+		const named = new ValueScan(
+			list,
+			valueMatcher({ text: 'city', keys: true })!
+		);
+		named.step();
+		expect(named.total).toBe(2);
+		const plain = new ValueScan(list, valueMatcher({ text: 'city' })!);
+		plain.step();
+		expect(plain.total).toBe(0);
+		expect(searchValues(rows, { text: 'brno', keys: true }).hits).toEqual([
+			expect.objectContaining({ path: ['orders', 0, 'city'], text: 'Brno' })
+		]);
+	});
+});

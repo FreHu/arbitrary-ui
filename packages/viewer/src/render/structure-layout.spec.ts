@@ -127,6 +127,19 @@ describe('structure layout', () => {
 			{ boxes: 3, row: undefined }
 		]);
 		expect(keys('nowhere')).toEqual([]);
+		// Every word, as the document search reads a query; or a regular expression.
+		expect(keys('cus tomer')).toEqual([
+			{ boxes: 2, row: 'customer' },
+			{ boxes: 3, row: undefined }
+		]);
+		expect(
+			findInStructure(searchable(root), { text: '^ci', regex: true }).map(
+				(m) => m.row
+			)
+		).toEqual(['city']);
+		expect(
+			findInStructure(searchable(root), { text: '(', regex: true })
+		).toEqual([]);
 	});
 
 	it('draws the first levels of a big structure, not all of it', () => {
