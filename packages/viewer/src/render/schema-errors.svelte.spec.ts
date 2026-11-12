@@ -7,7 +7,7 @@ import './layout.css';
 const flagged = () =>
 	[...document.querySelectorAll<HTMLElement>('.au-invalid')].map((el) => [
 		el.dataset.key ?? el.textContent?.trim(),
-		el.title
+		el.dataset.tooltip
 	]);
 
 const schema = JSON.stringify({
@@ -63,7 +63,7 @@ describe('values that break the schema', () => {
 			})
 		});
 		const header = () =>
-			document.querySelector<HTMLElement>('thead .au-missing-columns')?.title;
+			document.querySelector<HTMLElement>('thead .au-missing-columns')?.dataset.tooltip;
 		await expect
 			.poll(header)
 			.toBe('“total” is missing from 3 rows: the schema requires it');
@@ -82,7 +82,7 @@ describe('values that break the schema', () => {
 		const title = () =>
 			document.querySelector<HTMLElement>(
 				'[data-key="address"] > .au-section-title.au-invalid'
-			)?.title;
+			)?.dataset.tooltip;
 		await expect
 			.poll(title)
 			.toBe('Missing “zip” and “street”: the schema requires them');

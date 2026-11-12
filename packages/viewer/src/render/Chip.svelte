@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from './tooltip';
 	import type { Tone } from '@arbitrary-ui/core/infer/values';
 
 	let {
@@ -23,7 +24,7 @@
 	<span
 		class="au-chip au-chip-hue"
 		data-value={value}
-		{title}
+		use:tooltip={title}
 		style:--h={tone}
 	>
 		{text}
@@ -32,7 +33,7 @@
 	<span
 		class="au-chip au-chip-{tone}"
 		data-value={value}
-		{title}
+		use:tooltip={title}
 	>
 		{text}
 	</span>

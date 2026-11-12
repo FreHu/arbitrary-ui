@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 
 	/** Strip above an example whose hints this browser changed: Reset puts its own back. */
@@ -12,7 +13,7 @@
 	<div class="min-w-0 flex-1">{t('app.exampleChanged')}</div>
 	<button
 		class="shrink-0 font-medium text-accent hover:underline"
-		title={t('app.resetExampleTitle')}
+		use:tooltip={t('app.resetExampleTitle')}
 		onclick={onreset}
 	>
 		{t('app.resetExample')}

@@ -121,7 +121,7 @@ describe('sparklines', () => {
 			.toBe(8);
 		const first = document.querySelector<HTMLElement>('td .au-sparkline')!;
 		expect(first.textContent?.trim()).toMatch(/^€[\d,]+\.\d\d$/);
-		expect(first.title.split(', ')).toHaveLength(30);
+		expect(first.dataset.tooltip?.split(', ')).toHaveLength(30);
 		expect(first.querySelector('svg')?.getAttribute('aria-label')).toMatch(
 			/^30 values from €[\d.,]+ to €[\d.,]+, between/
 		);

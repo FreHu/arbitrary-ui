@@ -1174,7 +1174,7 @@
 				{#if ws.current && pane.tab !== 'data' && needsPick[sidecarOf(pane.tab)]}
 					<button
 						class="rounded px-2 py-1 text-xs font-medium text-accent hover:bg-accent-soft"
-						title={t('app.saveBesideTitle', { kind: pane.tab })}
+						use:tooltip={t('app.saveBesideTitle', { kind: pane.tab })}
 						onclick={async () => {
 							const side = pane.tab as Exclude<Tab, 'data'>;
 							const kind = sidecarOf(side);
@@ -1191,7 +1191,7 @@
 							? 'text-accent hover:bg-accent-soft'
 							: 'text-muted'}"
 						disabled={!dirty}
-						title={dirty ? t('app.saveTitle') : t('app.savedTitle')}
+						use:tooltip={dirty ? t('app.saveTitle') : t('app.savedTitle')}
 						onclick={saveFile}
 					>
 						{dirty ? t('app.save') : t('app.saved')}
@@ -1202,7 +1202,7 @@
 					<button
 						onclick={() => pane.of[pane.tab]?.format()}
 						class="rounded px-2 py-1 text-xs text-muted hover:bg-tint hover:text-ink-soft"
-						title={t('app.formatTitle')}
+						use:tooltip={t('app.formatTitle')}
 					>
 						{t('app.format')}
 					</button>
@@ -1332,7 +1332,7 @@
 					</button>
 					<button
 						class="shrink-0 hover:underline"
-						title={t('app.keepMineTitle')}
+						use:tooltip={t('app.keepMineTitle')}
 						onclick={() => (conflict = undefined)}
 					>
 						{t('app.keepMine')}
@@ -1549,7 +1549,9 @@
 			onclick={() => (sidebarOpen = !sidebarOpen)}
 			aria-expanded={sidebarOpen}
 			aria-controls="sidebar"
-			title={sidebarOpen ? t('app.hideDocuments') : t('app.showDocuments')}
+			use:tooltip={sidebarOpen
+				? t('app.hideDocuments')
+				: t('app.showDocuments')}
 		>
 			{#if sidebarOpen}
 				<IconPanelLeftClose
@@ -1568,7 +1570,7 @@
 		{#if shownName}
 			<span
 				class="hidden truncate font-mono text-xs text-muted xl:inline"
-				title={ws.current?.path}
+				use:tooltip={ws.current?.path}
 			>
 				{shownName}
 			</span>
@@ -1577,7 +1579,7 @@
 			{@const at = pathPattern(cursorPath)}
 			<button
 				class="hidden min-w-0 truncate rounded px-1 font-mono text-xs text-muted hover:bg-tint hover:text-ink-soft xl:inline"
-				title={t('app.cursorPathTitle')}
+				use:tooltip={t('app.cursorPathTitle')}
 				onclick={(e) => copyText(at, e.currentTarget)}
 			>
 				{at}
@@ -1608,7 +1610,7 @@
 					onclick={() => exportNow(exportNext)}
 					disabled={!hasValue || exporting}
 					class="inline-flex items-center gap-1.5 rounded-r-none {button}"
-					title={exportChoices[exportNext].title}
+					use:tooltip={exportChoices[exportNext].title}
 				>
 					<IconDownload
 						class="size-3.5"

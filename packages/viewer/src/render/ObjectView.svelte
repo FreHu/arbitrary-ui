@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from './tooltip';
 	import IconChevronRight from '~icons/lucide/chevron-right';
 	import IconHash from '~icons/lucide/hash';
 	import {
@@ -69,7 +70,7 @@
 
 	const isCode = (v: unknown) => typeof v === 'string' && !!detectCode(v);
 	/** On hover over a field's name: what it means, when hints or a schema say, then its key. */
-	const tooltip = (f: Field, key: string | undefined) =>
+	const fieldTip = (f: Field, key: string | undefined) =>
 		[f.hint?.description, key].filter(Boolean).join('\n') || undefined;
 
 	interface Field {
@@ -246,7 +247,7 @@
 			>
 				<h3
 					class="au-label"
-					title={tooltip(aside, keyTooltip(aside.key, aside.label))}
+					use:tooltip={fieldTip(aside, keyTooltip(aside.key, aside.label))}
 				>
 					{aside.label}
 				</h3>
@@ -285,14 +286,14 @@
 						<dt
 							class={['au-label', (whole || heading) && 'sr-only']}
 							data-key={f.key}
-							title={tooltip(f, keyTooltip(f.key, f.label))}
+							use:tooltip={fieldTip(f, keyTooltip(f.key, f.label))}
 						>
 							{f.label}
 						</dt>
 						<dd
 							class="au-value"
 							class:au-invalid={!!invalid}
-							title={invalid}
+							use:tooltip={invalid}
 							data-key={f.key}
 						>
 							<Value
@@ -326,7 +327,7 @@
 				class:au-invalid={!!sectionInvalid}
 				class:pr-7={depth > 0 && isOpen(f) && numberable(f)}
 				class:pr-9={depth === 0 && isOpen(f) && numberable(f)}
-				title={sectionInvalid}
+				use:tooltip={sectionInvalid}
 				class="au-section-title flex cursor-pointer items-baseline gap-2 text-sm font-semibold text-ink-soft select-none {depth
 				> 0
 					? 'py-0.5'
@@ -338,7 +339,7 @@
 					aria-hidden="true"
 				/>
 				<span
-					title={tooltip(
+					use:tooltip={fieldTip(
 						f,
 						f.labels.length > 1
 							? f.path.slice(path.length).join('.')
@@ -374,7 +375,7 @@
 						: 'top-1.5 right-3'} {indexed[f.id] ? 'bg-tint text-ink-soft' : ''}"
 					aria-pressed={!!indexed[f.id]}
 					aria-label={t('value.showPositions')}
-					title={indexed[f.id]
+					use:tooltip={indexed[f.id]
 						? t('value.hidePositions')
 						: t('value.showPositionsTitle')}
 					onclick={() => (indexed[f.id] = !indexed[f.id])}

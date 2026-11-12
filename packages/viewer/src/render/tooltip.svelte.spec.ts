@@ -49,16 +49,32 @@ describe('a tooltip', () => {
 		await expect.poll(tip).toBeNull();
 	});
 
-	it('stays while the pointer moves onto it, so it can be read and selected', async () => {
+	it('never takes the pointer: what is under it stays reachable', async () => {
 		const { button, tip } = setup('A longer explanation');
 		await userEvent.hover(button);
 		await expect.poll(tip).not.toBeNull();
-		await userEvent.hover(tip()!);
-		await pause(300);
-		expect(tip()).not.toBeNull();
+		const r = tip()!.getBoundingClientRect();
+		expect(
+			document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+		).not.toBe(tip());
 	});
 
-	it('shows when the keyboard reaches it; Esc hides it and nothing else', async () => {
+	it('shows none while the page scrolls under a still pointer, then the one it rests on', async () => {
+		const { button, away, tip } = setup('Under the pointer');
+		// From elsewhere, so the pointer enters it.
+		await userEvent.hover(away);
+		dispatchEvent(new Event('scroll'));
+		await userEvent.hover(button);
+		expect(tip(), 'not as it passes under').toBeNull();
+		for (let i = 0; i < 12; i++) {
+			dispatchEvent(new Event('scroll'));
+			await pause(50);
+			expect(tip(), 'none while scrolling').toBeNull();
+		}
+		await expect.poll(tip).not.toBeNull();
+	});
+
+	it('shows when the keyboard reaches it; Esc hides it and still does what it does there', async () => {
 		const { before, button, tip } = setup(
 			'Saves your version over the one on disk'
 		);
@@ -74,7 +90,7 @@ describe('a tooltip', () => {
 		await userEvent.keyboard('{Escape}');
 		expect(tip()).toBeNull();
 		expect(document.activeElement).toBe(button);
-		expect(escapes).toBe(0);
+		expect(escapes, 'a menu it is in still closes').toBe(1);
 		await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
 		expect(tip()).toBeNull();
 	});
@@ -84,6 +100,27 @@ describe('a tooltip', () => {
 		await userEvent.click(button);
 		await pause(DELAY_AND_MORE);
 		expect(tip()).toBeNull();
+	});
+
+	it('a select’s opens above it, clear of the list that opens below', async () => {
+		const select = document.body.appendChild(document.createElement('select'));
+		select.append(new Option('10'), new Option('15'));
+		const action = tooltip(select, 'Rows per page');
+		cleanup.push(() => {
+			action.destroy();
+			select.remove();
+		});
+		// Room above it, as on a page.
+		select.style.cssText = 'position: fixed; top: 200px; left: 20px';
+		await userEvent.click(select);
+		await expect
+			.poll(() => document.querySelector('[role=tooltip]'))
+			.not.toBeNull();
+		const tip = document.querySelector('[role=tooltip]')!;
+		expect(tip.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+			select.getBoundingClientRect().top
+		);
+		await userEvent.keyboard('{Escape}');
 	});
 
 	it('says nothing more to a screen reader when it only repeats the name', () => {

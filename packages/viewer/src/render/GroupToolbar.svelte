@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from './tooltip';
 	import type { Snippet } from 'svelte';
 	import IconChartBar from '~icons/lucide/chart-bar';
 	import IconChartCandlestick from '~icons/lucide/chart-candlestick';
@@ -79,7 +80,7 @@
 	{#if dated}
 		<select
 			aria-label={t('group.groupDatesBy')}
-			title={t('group.groupDatesBy')}
+			use:tooltip={t('group.groupDatesBy')}
 			class={SELECT}
 			value={bucket}
 			onchange={(e) => onbucket(e.currentTarget.value as DateBucket | 'exact')}
@@ -144,7 +145,7 @@
 			<select
 				bind:value={split}
 				aria-label={t('group.stackBy')}
-				title={t('group.stackByTitle')}
+				use:tooltip={t('group.stackByTitle')}
 				class={SELECT}
 			>
 				<option value={undefined}>{t('group.noStacking')}</option>

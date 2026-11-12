@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from './tooltip';
 	import { BUTTON, PAGE_SIZES, SELECT, type JumpKey } from './table-view';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 
@@ -51,7 +52,7 @@
 		class="{BUTTON} {selecting ? 'font-mono text-[10px]' : ''}"
 		disabled={selecting ? !canJump : disabled}
 		aria-label={label}
-		title={selecting
+		use:tooltip={selecting
 			? t('table.pageButtonKey', { action: label, key: KEY_NAMES[key] })
 			: label}
 		onclick={() => (selecting ? onjump(key) : onpage(to))}
@@ -93,7 +94,7 @@
 			bind:value={pageSize}
 			onchange={() => onpage(0)}
 			aria-label={t('table.rowsPerPage')}
-			title={t('table.rowsPerPage')}
+			use:tooltip={t('table.rowsPerPage')}
 			class="ml-1 {SELECT}"
 		>
 			{#each pageSizes as size (size)}<option value={size}>

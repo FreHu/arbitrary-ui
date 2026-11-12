@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from './tooltip';
 	import type { Path } from '@arbitrary-ui/core/infer/hints';
 	import { isShortNumberList } from '@arbitrary-ui/core/infer/shape';
 	import { untrack } from 'svelte';
@@ -69,7 +70,7 @@
 			<li
 				class="au-item"
 				class:au-invalid={!!invalid}
-				title={invalid}
+				use:tooltip={invalid}
 				data-index={i}
 				data-path={pathAttr(s, [...path, i])}
 			>

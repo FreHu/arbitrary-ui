@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from './tooltip';
 	import IconArrowLeftRight from '~icons/lucide/arrow-left-right';
 	import {
 		diffRows,
@@ -147,7 +148,7 @@
 		</span>
 		<button
 			class="inline-flex items-center gap-1 {BUTTON}"
-			title={t('diff.swapTitle')}
+			use:tooltip={t('diff.swapTitle')}
 			aria-pressed={reversed}
 			onclick={() => (reversed = !reversed)}
 		>

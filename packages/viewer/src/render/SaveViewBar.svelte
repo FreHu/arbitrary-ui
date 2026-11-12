@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from './tooltip';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 
 	/**
@@ -25,14 +26,14 @@
 	<button
 		class="shrink-0 font-medium text-accent hover:underline disabled:opacity-50 disabled:hover:no-underline"
 		disabled={invalid}
-		title={invalid ? t('app.saveViewInvalid') : t('app.saveViewTitle')}
+		use:tooltip={invalid ? t('app.saveViewInvalid') : t('app.saveViewTitle')}
 		onclick={onsave}
 	>
 		{t('app.saveView')}
 	</button>
 	<button
 		class="shrink-0 hover:underline"
-		title={t('app.discardViewTitle')}
+		use:tooltip={t('app.discardViewTitle')}
 		onclick={ondiscard}
 	>
 		{t('app.discardView')}

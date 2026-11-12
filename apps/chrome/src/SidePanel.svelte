@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	import { untrack } from 'svelte';
 	import { t, useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { formatBytes } from '@arbitrary-ui/core/infer/values';
@@ -250,7 +251,7 @@
 {#snippet reload()}
 	<button
 		class="shrink-0 self-start rounded-md border border-line px-2 py-0.5 text-ink-soft hover:bg-tint"
-		title={t('extension.reloadToCaptureTitle')}
+		use:tooltip={t('extension.reloadToCaptureTitle')}
 		onclick={() => tabId !== undefined && void chrome.tabs.reload(tabId)}
 	>
 		{t('extension.reloadToCapture')}
@@ -268,7 +269,7 @@
 				{#if site}
 					<button
 						class="shrink-0 self-start rounded-md border border-line px-2 py-0.5 text-ink-soft hover:bg-tint"
-						title={t('extension.captureFromStartTitle', { site: host })}
+						use:tooltip={t('extension.captureFromStartTitle', { site: host })}
 						onclick={() => void captureFromStart()}
 					>
 						{t('extension.reloadToCapture')}
@@ -282,7 +283,7 @@
 				</span>
 				<button
 					class="shrink-0 rounded-md border border-line px-2 py-0.5 text-ink-soft hover:bg-tint"
-					title={t('extension.turnOffTitle', { site: host })}
+					use:tooltip={t('extension.turnOffTitle', { site: host })}
 					onclick={() => site && void revoke([site])}
 				>
 					{t('extension.turnOff')}
@@ -291,7 +292,7 @@
 		{/if}
 		<label
 			class="flex items-center gap-1.5 self-start text-xs text-muted"
-			title={t('extension.everySiteTitle')}
+			use:tooltip={t('extension.everySiteTitle')}
 		>
 			<input
 				type="checkbox"
@@ -330,7 +331,7 @@
 							{@const u = urlParts(m.url, page)}
 							<li
 								class="flex items-baseline gap-1.5"
-								title={m.url}
+								use:tooltip={m.url}
 							>
 								<span class="shrink-0 font-mono text-[10px] text-muted">
 									{m.method}

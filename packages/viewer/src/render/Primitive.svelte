@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from './tooltip';
 	// Links here point at URLs from the user's data, never at app routes.
 	/* eslint-disable svelte/no-navigation-without-resolve */
 	import { formatCode } from '@arbitrary-ui/core/infer/code';
@@ -138,7 +139,7 @@
 	<button
 		class="absolute top-1.5 right-1.5 rounded border border-line bg-surface px-1.5 text-[10px] text-ink-soft hover:text-ink"
 		onclick={(e) => copyText(f.text, e.currentTarget)}
-		title={t('value.copyOriginal')}
+		use:tooltip={t('value.copyOriginal')}
 	>
 		{t('common.copy')}
 	</button>
@@ -182,7 +183,7 @@
 		<span
 			class="au-bool"
 			class:au-bool-yes={yes}
-			title={String(value)}
+			use:tooltip={String(value)}
 		>
 			<SpriteIcon
 				name={yes ? 'check' : 'x'}
@@ -203,7 +204,7 @@
 				? 'inline-block max-w-[32ch] truncate align-bottom'
 				: ''}"
 			href={f.href}
-			title={f.title}
+			use:tooltip={f.title}
 			target="_blank"
 			rel="noreferrer noopener"
 		>
@@ -229,7 +230,9 @@
 			class="au-image au-inline-image inline-flex max-w-full flex-col items-start gap-1 text-left"
 			aria-expanded={showFull}
 			data-wide={showFull || undefined}
-			title={showFull ? t('value.clickToShrink') : t('value.clickToEnlarge')}
+			use:tooltip={showFull
+				? t('value.clickToShrink')
+				: t('value.clickToEnlarge')}
 			onclick={() => (showFull = !showFull)}
 		>
 			<img
@@ -250,7 +253,7 @@
 		<!-- A path to an image beside the data, while it's read, or with no folder to read it from. -->
 		<span
 			class="au-image au-image-local inline-flex max-w-full items-center gap-1.5"
-			title={beside.missing
+			use:tooltip={beside.missing
 				? t('value.localMissing', { path: f.local })
 				: undefined}
 		>
@@ -268,7 +271,7 @@
 			href={f.href}
 			target="_blank"
 			rel="noreferrer noopener"
-			title={t(
+			use:tooltip={t(
 				s.webMedia ? 'value.imageNotLoadedSetting' : 'value.imageNotLoaded',
 				{ url: f.title ?? f.href ?? '' }
 			)}
@@ -298,7 +301,7 @@
 		<div class="au-json-string mt-1">
 			<span
 				class="mb-1 inline-block rounded bg-info-tint px-1.5 text-[10px] font-semibold tracking-wide text-info-ink uppercase"
-				title={badge.title}
+				use:tooltip={badge.title}
 			>
 				{badge.text}
 			</span>
@@ -356,12 +359,12 @@
 		<!-- An accessibility tree: a label and its headings; opened, the outline. -->
 		<div class="au-aria min-w-0">
 			{#if open}
-				<span title={f.title}>{@render label(f.aria.caption)}</span>
+				<span use:tooltip={f.title}>{@render label(f.aria.caption)}</span>
 			{:else}
 				<button
 					class="flex max-w-full min-w-0 items-baseline gap-2 text-left"
 					aria-expanded={showFull}
-					title={f.title}
+					use:tooltip={f.title}
 					onclick={() => (showFull = !showFull)}
 				>
 					{@render label(f.aria.caption)}
@@ -392,7 +395,7 @@
 	     beside it (see ellipsis.ts and .au-ellipsis in hooks.css). -->
 		<span
 			class="au-{f.kind} au-ellipsis inline-flex max-w-full align-bottom"
-			title={f.title}
+			use:tooltip={f.title}
 			data-titled={f.title ? '' : undefined}
 			data-end={tail ? f.text.slice(-tail) : undefined}
 			{@attach ellipsis}
@@ -411,7 +414,7 @@
 				? 'block'
 				: 'line-clamp-2'}"
 			aria-expanded={showFull}
-			title={showFull ? t('value.clickToShorten') : f.text.slice(0, 2000)}
+			use:tooltip={showFull ? t('value.clickToShorten') : f.text.slice(0, 2000)}
 			onclick={() => (showFull = !showFull)}
 		>
 			{showFull ? f.text : f.text.slice(0, LONG * 2)}
@@ -456,7 +459,7 @@
 				// Code the hints asked for, in no language it knows: as written, in the code font.
 				f.kind === 'code' && 'font-mono text-[0.9em]'
 			]}
-			title={f.title}
+			use:tooltip={f.title}
 		>
 			{f.text}
 		</svelte:element>

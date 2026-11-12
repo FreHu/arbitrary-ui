@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from './tooltip';
 	import { tick, untrack } from 'svelte';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import { pathPattern, type Path } from '@arbitrary-ui/core/infer/hints';
@@ -590,7 +591,7 @@
 				class="rounded p-1 text-ink-soft hover:bg-tint disabled:opacity-40"
 				disabled={!found?.paths.length}
 				aria-label={t('outline.previousMatch')}
-				title={t('outline.previousMatchTitle')}
+				use:tooltip={t('outline.previousMatchTitle')}
 				onclick={() => go((at ?? 0) - 1)}
 			>
 				<IconChevronUp
@@ -602,7 +603,7 @@
 				class="rounded p-1 text-ink-soft hover:bg-tint disabled:opacity-40"
 				disabled={!found?.paths.length}
 				aria-label={t('outline.nextMatch')}
-				title={t('outline.nextMatchTitle')}
+				use:tooltip={t('outline.nextMatchTitle')}
 				onclick={() => go((at ?? -1) + 1)}
 			>
 				<IconChevronDown

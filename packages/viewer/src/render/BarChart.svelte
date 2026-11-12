@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from './tooltip';
 	import type { Stack } from '@arbitrary-ui/core/infer/bars';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import {
@@ -147,7 +148,7 @@
 			{#each bars as b, i (i)}
 				<span
 					class="truncate text-xs text-ink-soft"
-					title={b.label}
+					use:tooltip={b.label}
 				>
 					{b.label}
 				</span>

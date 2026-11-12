@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from './tooltip';
 	import { tick, untrack } from 'svelte';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import { structureOf, type Field } from '@arbitrary-ui/core/infer/structure';
@@ -388,7 +389,7 @@
 								<!-- Recursion: points to the box it repeats, and brings it into view. -->
 								<button
 									class="min-w-0 truncate text-left text-accent hover:underline"
-									title={summary(row.field)}
+									use:tooltip={summary(row.field)}
 									onclick={() => show(target)}
 								>
 									{t('structure.sameAs', { name: target.key ?? '$' })}
@@ -399,7 +400,7 @@
 								<button
 									class="min-w-0 truncate text-left text-accent hover:underline"
 									aria-expanded={!row.closed}
-									title={summary(row.field)}
+									use:tooltip={summary(row.field)}
 									onclick={() =>
 										row.closed ? drawn.add(shape) : drawn.delete(shape)}
 								>
@@ -409,7 +410,7 @@
 							{:else}
 								<span
 									class="min-w-0 truncate text-ink-soft"
-									title={summary(row.field)}
+									use:tooltip={summary(row.field)}
 								>
 									{summary(row.field)}
 								</span>
@@ -462,7 +463,7 @@
 				class="rounded p-1 text-ink-soft hover:bg-tint disabled:opacity-40"
 				disabled={!matches.length}
 				aria-label={t('outline.previousMatch')}
-				title={t('outline.previousMatchTitle')}
+				use:tooltip={t('outline.previousMatchTitle')}
 				onclick={() => go((at ?? 0) - 1)}
 			>
 				<IconChevronUp
@@ -474,7 +475,7 @@
 				class="rounded p-1 text-ink-soft hover:bg-tint disabled:opacity-40"
 				disabled={!matches.length}
 				aria-label={t('outline.nextMatch')}
-				title={t('outline.nextMatchTitle')}
+				use:tooltip={t('outline.nextMatchTitle')}
 				onclick={() => go((at ?? -1) + 1)}
 			>
 				<IconChevronDown
@@ -541,7 +542,7 @@
 		<button
 			class="rounded-md border border-line bg-surface p-1.5 text-ink-soft hover:bg-subtle"
 			aria-label={t('structure.fit')}
-			title={t('structure.fit')}
+			use:tooltip={t('structure.fit')}
 			onclick={fit}
 		>
 			<IconMaximize

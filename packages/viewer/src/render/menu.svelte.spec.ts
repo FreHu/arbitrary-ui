@@ -67,7 +67,7 @@ describe('filtering from a cell', () => {
 	const titleOf = (label: string) =>
 		[
 			...document.querySelectorAll<HTMLButtonElement>('[role=menuitemradio]')
-		].find((b) => b.textContent?.trim() === label)?.title;
+		].find((b) => b.textContent?.trim() === label)?.dataset.tooltip;
 
 	it('a right-clicked value filters to only it, to every row but it, or clears', async () => {
 		await show(orders);
@@ -235,7 +235,7 @@ describe('the column menu', () => {
 		await show(contacts);
 		expect(document.querySelector('th[data-key="fax"]')).toBe(null);
 		const button = page.getByRole('button', { name: /^Choose columns/ });
-		await expect.element(button).toHaveAttribute('title', 'Hidden: Fax');
+		await expect.element(button).toHaveAttribute('data-tooltip', 'Hidden: Fax');
 		// The count it shows is in its name too (WCAG 2.5.3, label in name).
 		await expect
 			.element(button)
@@ -244,11 +244,11 @@ describe('the column menu', () => {
 		await show(contacts, hintsOf('{ "city": { "hidden": true } }'));
 		await expect
 			.element(button)
-			.toHaveAttribute('title', 'Hidden: City and Fax');
+			.toHaveAttribute('data-tooltip', 'Hidden: City and Fax');
 		document.body.replaceChildren();
 		// Nothing hidden: the tooltip would only repeat the button's name.
 		await show(contacts, hintsOf('{ "fax": { "hidden": false } }'));
-		await expect.element(button).not.toHaveAttribute('title');
+		await expect.element(button).not.toHaveAttribute('data-tooltip');
 	});
 
 	it('past ten hidden columns, the tooltip names ten and counts the rest', async () => {
@@ -266,7 +266,7 @@ describe('the column menu', () => {
 		await expect
 			.element(page.getByRole('button', { name: /^Choose columns/ }))
 			.toHaveAttribute(
-				'title',
+				'data-tooltip',
 				`Hidden: ${Array.from({ length: 10 }, (_, i) => `Field${i + 1}`).join(', ')}, and 4 more`
 			);
 	});

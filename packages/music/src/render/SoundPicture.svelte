@@ -2,6 +2,7 @@
 	lang="ts"
 	module
 >
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	import { load, oneOf, save } from '@arbitrary-ui/core/input/storage';
 	import { VISUALS, type VisualKind } from './visuals';
 
@@ -147,7 +148,7 @@
 			class="rounded p-1 text-white/60 hover:text-white"
 			aria-pressed={full}
 			aria-label={full ? t('music.exitFullScreen') : t('music.fullScreen')}
-			title={full ? undefined : t('music.fullScreenTitle')}
+			use:tooltip={full ? undefined : t('music.fullScreenTitle')}
 			onclick={toggleFull}
 		>
 			{#if full}

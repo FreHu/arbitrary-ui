@@ -69,7 +69,7 @@ describe('the files section', () => {
 			.click();
 		expect(played).toEqual([['f', 'album']]);
 		expect(
-			document.querySelectorAll('button[title="Open them as one list"]')
+			document.querySelectorAll('button[data-tooltip="Open them as one list"]')
 		).toHaveLength(1);
 	});
 	it('shows subfolders closed, opens and closes them and the folder, and finds files at any depth', async () => {

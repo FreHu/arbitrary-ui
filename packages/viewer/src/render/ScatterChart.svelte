@@ -2,6 +2,7 @@
 	lang="ts"
 	module
 >
+	import { tooltip } from './tooltip';
 	export interface ScatterPoint {
 		x: number;
 		y: number;
@@ -103,7 +104,7 @@
 		<select
 			bind:value={y}
 			aria-label={t('chart.scatterAgainst')}
-			title={t('chart.scatterAgainst')}
+			use:tooltip={t('chart.scatterAgainst')}
 			class={SELECT}
 		>
 			{#each yOptions as o (o.key)}<option value={o.key}>

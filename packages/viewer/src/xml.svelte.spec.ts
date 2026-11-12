@@ -77,9 +77,9 @@ describe('XML', () => {
 			)
 			.toBe(7);
 		const titleOf = (text: string) =>
-			[...document.querySelectorAll<HTMLElement>('[title]')]
+			[...document.querySelectorAll<HTMLElement>('[data-tooltip]')]
 				.find((e) => e.textContent?.trim() === text)
-				?.title.split('\n')[0];
+				?.dataset.tooltip?.split('\n')[0];
 		expect(titleOf('Properties')).toBe(
 			'Versions used in more than one place below'
 		);

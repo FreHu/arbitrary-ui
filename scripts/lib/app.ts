@@ -14,7 +14,7 @@ export async function loadExample(
 		await page.getByRole('button', { name: 'Documents' }).click();
 	const item =
 		typeof example === 'string'
-			? nav.getByTitle(`${example}.json`, { exact: true })
+			? nav.locator(`[data-tooltip="${example}.json"]`)
 			: nav.getByRole('button', { name: example.label, exact: true });
 	// Only the current example's category starts open.
 	const closed = nav.locator('button[aria-expanded="false"]');

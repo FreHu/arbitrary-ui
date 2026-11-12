@@ -28,7 +28,7 @@ describe('images on the web', () => {
 		expect(webImages()).toEqual([]);
 		// The link says how to show them, in a host that has the setting.
 		expect(
-			document.querySelector('a.au-image')?.getAttribute('title')
+			document.querySelector('a.au-image')?.getAttribute('data-tooltip')
 		).toContain('Load images and sounds from the web');
 	});
 
@@ -55,7 +55,7 @@ describe('images on the web', () => {
 			.toBe(2);
 		expect(webImages()).toEqual([]);
 		expect(
-			document.querySelector('a.au-image')?.getAttribute('title')
+			document.querySelector('a.au-image')?.getAttribute('data-tooltip')
 		).not.toContain('display settings');
 	});
 });

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from './tooltip';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { TOGGLES, type ComparisonRules } from './comparison-rules.svelte';
 	import { floating } from './floating';
@@ -24,7 +25,7 @@
 	bind:this={button}
 	class="au-compare-menu inline-flex shrink-0 items-center gap-1 {BUTTON}"
 	aria-expanded={at !== undefined}
-	title={t('compare.ignoreTitle')}
+	use:tooltip={t('compare.ignoreTitle')}
 	onclick={() => {
 		if (at) at = undefined;
 		else {

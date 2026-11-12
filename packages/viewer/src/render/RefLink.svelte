@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from './tooltip';
 	import IconArrowRight from '~icons/lucide/arrow-right';
 	import IconChevronRight from '~icons/lucide/chevron-right';
 	import type { Path } from '@arbitrary-ui/core/infer/hints';
@@ -32,7 +33,7 @@
 			class="text-accent hover:underline {s.ids.has(ref)
 				? ''
 				: 'font-mono text-[0.92em]'}"
-			title={t(open ? 'value.refClose' : 'value.refOpen', {
+			use:tooltip={t(open ? 'value.refClose' : 'value.refOpen', {
 				ref: s.ids.has(ref) ? `#${ref}` : ref
 			})}
 			aria-expanded={open}
@@ -49,7 +50,7 @@
 	{:else}
 		<span
 			class="font-mono text-[0.92em] text-muted"
-			title={ref}
+			use:tooltip={ref}
 		>
 			<IconArrowRight
 				class="inline size-3.5 align-[-0.15em]"

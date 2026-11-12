@@ -203,8 +203,8 @@ describe('grouped tables', () => {
 		await expect
 			.poll(() => document.querySelector('figure.au-bars'))
 			.toBeTruthy();
-		const labels = [...document.querySelectorAll('figure.au-bars [title]')].map(
-			(e) => e.getAttribute('title')
+		const labels = [...document.querySelectorAll('figure.au-bars [data-tooltip]')].map(
+			(e) => e.getAttribute('data-tooltip')
 		);
 		expect(labels).toContain(nested[0].customer.name);
 		expect(labels.join()).not.toContain('[object Object]');

@@ -1,3 +1,5 @@
+import { tooltip } from './tooltip';
+
 /**
  * A table cell's value with an ellipsis where it doesn't fit: its first child holds the whole
  * value, wrapping anywhere but clamped to one line that ends in "…"; while lines are hidden
@@ -6,6 +8,8 @@
  * finding in the page get all of it. One observer for every such cell: a column resized or the
  * window narrowed sets them again.
  */
+const tips = new WeakMap<HTMLElement, ReturnType<typeof tooltip>>();
+
 const observer =
 	typeof ResizeObserver === 'undefined'
 		? undefined
@@ -23,10 +27,14 @@ const observer =
 					for (const [el, overflowing] of found) {
 						el.toggleAttribute('data-overflowing', overflowing);
 						// The whole value as the tooltip while it doesn't show, unless it has its own.
-						if (!el.hasAttribute('data-titled'))
-							el.title = overflowing
-								? (el.firstElementChild?.textContent?.trim() ?? '')
-								: '';
+						if (!el.hasAttribute('data-titled')) {
+							const whole = overflowing
+								? el.firstElementChild?.textContent?.trim()
+								: undefined;
+							const tip = tips.get(el);
+							if (tip) tip.update(whole);
+							else if (whole) tips.set(el, tooltip(el, whole));
+						}
 					}
 				});
 			});
@@ -34,5 +42,9 @@ const observer =
 /** `{@attach ellipsis}` on the value's element. */
 export function ellipsis(el: HTMLElement) {
 	observer?.observe(el);
-	return () => observer?.unobserve(el);
+	return () => {
+		observer?.unobserve(el);
+		tips.get(el)?.destroy();
+		tips.delete(el);
+	};
 }

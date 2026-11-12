@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from './tooltip';
 	import type { ColumnKey } from '@arbitrary-ui/core/infer/shape';
 	import { PIN_INDEX, PIN_SELECT, type Strip, type Total } from './table-view';
 	import { t as tr } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -51,7 +52,7 @@
 		oncontextmenu={(e) => oncontextmenu(e, c)}
 		class="au-tf px-3 py-1.5 font-medium whitespace-nowrap tabular-nums"
 		class:text-right={alignRight(i, t)}
-		title={t?.mixed ? tr('table.mixedCurrenciesTotal') : undefined}
+		use:tooltip={t?.mixed ? tr('table.mixedCurrenciesTotal') : undefined}
 	>
 		{#if t}
 			<!-- Flex, so the formatter's line breaks add no spaces. -->
@@ -63,7 +64,7 @@
 						<!-- As a sum's column is named: Σ Revenue. -->
 						<abbr
 							class="text-xs no-underline"
-							title={aggLabel(t.fn, c)}
+							use:tooltip={aggLabel(t.fn, c)}
 						>
 							{tr('table.sumSign')}
 						</abbr>

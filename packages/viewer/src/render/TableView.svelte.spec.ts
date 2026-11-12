@@ -342,9 +342,12 @@ describe('filters', () => {
 		await expect.poll(range).toBe('1–25 of 26');
 		// The kinds show once the filter is on, each with its count.
 		await dialog.getByRole('checkbox', { name: /^missing/ }).click();
-		await dialog
-			.getByTitle('The field holds a text with nothing in it')
-			.getByRole('checkbox')
+		await page
+			.elementLocator(
+				document.querySelector(
+					'[role=dialog] [data-tooltip="The field holds a text with nothing in it"] input'
+				)!
+			)
 			.click();
 		await expect.poll(() => bodyRows().length).toBe(9);
 		// The last kind left can't be unticked: that would keep nothing.
@@ -384,7 +387,7 @@ describe('cells', () => {
 		);
 		const empties = [...table().querySelectorAll('td .au-empty')];
 		expect(empties).toHaveLength(16);
-		expect(new Set(empties.map((e) => e.getAttribute('title')))).toEqual(
+		expect(new Set(empties.map((e) => e.getAttribute('data-tooltip')))).toEqual(
 			new Set(['Empty object', 'Empty list'])
 		);
 		expect(table().querySelectorAll('.au-expand')).toHaveLength(0);
@@ -514,7 +517,7 @@ describe('labels files', () => {
 		const paid = [...table().querySelectorAll('.au-chip')].find(
 			(c) => c.textContent?.trim() === 'zaplaceno'
 		);
-		expect(paid?.getAttribute('title')).toBe('paid');
+		expect(paid?.getAttribute('data-tooltip')).toBe('paid');
 	});
 });
 
@@ -556,7 +559,7 @@ describe('a JSON Schema', () => {
 			'Buyer',
 			'Status'
 		]);
-		expect(heading('Amount').querySelector('button')?.title).toBe(
+		expect(heading('Amount').querySelector('button')?.dataset.tooltip).toBe(
 			'Order total including VAT, in the order currency\namt'
 		);
 		const chips = [...table().querySelectorAll('td[data-key="st"] .au-chip')];
@@ -566,7 +569,7 @@ describe('a JSON Schema', () => {
 		expect(
 			table()
 				.querySelector('td[data-key="chan"] .au-chip')
-				?.getAttribute('title')
+				?.getAttribute('data-tooltip')
 		).toMatch(/^[WST]$/);
 	});
 });
@@ -578,7 +581,7 @@ describe('computed columns', () => {
 		expect(th.querySelector('.au-derived')?.getAttribute('aria-label')).toBe(
 			'Calculated'
 		);
-		expect(th.querySelector('button')?.title).toContain(
+		expect(th.querySelector('button')?.dataset.tooltip).toContain(
 			'Converted here from Amount'
 		);
 		expect(heading('Amount').querySelector('.au-derived')).toBe(null);
@@ -627,7 +630,7 @@ describe('totals', () => {
 		expect(
 			cells.map((td) => td.textContent?.replace(/\s+/g, ' ').trim())
 		).toEqual(['Σ €39,974.37']);
-		expect(cells[0].querySelector('abbr')?.title).toBe('Sum');
+		expect(cells[0].querySelector('abbr')?.dataset.tooltip).toBe('Sum');
 		const style = getComputedStyle(cells[0]);
 		expect([style.position, style.bottom, style.textAlign]).toEqual([
 			'sticky',

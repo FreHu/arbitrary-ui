@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	// What can be open: the reader's files and folders, and the examples.
 	import type { Snippet } from 'svelte';
 	import IconBookOpen from '~icons/lucide/book-open';
@@ -74,7 +75,7 @@
 									<button
 										class="{item} {e.id === exampleId ? itemOn : itemOff}"
 										aria-current={e.id === exampleId ? 'true' : undefined}
-										title={e.file ?? `${e.id}.json`}
+										use:tooltip={e.file ?? `${e.id}.json`}
 										onclick={() => onpick(e.id)}
 									>
 										<span class="truncate">{e.name}</span>

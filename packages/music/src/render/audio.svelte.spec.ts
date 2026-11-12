@@ -191,7 +191,7 @@ describe('paths to files beside the data', () => {
 		await expect
 			.poll(() => gone.textContent)
 			.toContain('not in the opened folder');
-		expect(gone.title).toMatch(
+		expect(gone.dataset.tooltip).toMatch(
 			/^clips\/missing\.mp3 isn't in the opened folder/
 		);
 	});
@@ -199,7 +199,7 @@ describe('paths to files beside the data', () => {
 	it('stay paths, saying why, with no folder to read them from', async () => {
 		await render(Preview, { value });
 		await expect
-			.poll(() => document.querySelector<HTMLElement>('.au-image-local')?.title)
+			.poll(() => document.querySelector<HTMLElement>('.au-image-local')?.dataset.tooltip)
 			.toMatch(/^img\/dot\.png isn't in the opened folder/);
 		expect(document.querySelector('.au-image img')).toBeNull();
 	});
@@ -325,14 +325,14 @@ describe('an audio link', () => {
 		await expect.element(play).toBeVisible();
 		const caption = () =>
 			document.querySelector<HTMLElement>(
-				'.au-audio span[title], .au-audio .truncate'
+				'.au-audio span[data-tooltip], .au-audio .truncate'
 			);
 		expect(caption()?.textContent).not.toContain('no waveform');
 
 		await play.click();
 		await page.getByRole('button', { name: 'Play this one' }).click();
 		await expect.poll(() => caption()?.textContent).toContain('no waveform');
-		expect(caption()?.title).toMatch(/^A link plays from where it lives/);
+		expect(caption()?.dataset.tooltip).toMatch(/^A link plays from where it lives/);
 		expect(fetch).not.toHaveBeenCalled();
 	});
 

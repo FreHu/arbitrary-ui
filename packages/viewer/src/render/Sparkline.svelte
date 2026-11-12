@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from './tooltip';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import './palette.css';
 
@@ -36,7 +37,7 @@
 
 <span
 	class="au-sparkline inline-flex items-center gap-1.5 whitespace-nowrap"
-	title={listed}
+	use:tooltip={listed}
 >
 	<svg
 		width={W}

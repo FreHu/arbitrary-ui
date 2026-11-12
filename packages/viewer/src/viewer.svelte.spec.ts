@@ -181,7 +181,7 @@ describe('a viewer', () => {
 		);
 		const titles = () =>
 			[...document.querySelectorAll<HTMLElement>('td.au-invalid')].map(
-				(td) => td.title
+				(td) => td.dataset.tooltip
 			);
 		await expect
 			.poll(titles)
@@ -224,7 +224,7 @@ describe('a viewer', () => {
 		// The files' comments differ: each one shows, named by its file.
 		const both = 'en: Tooltip on the Save button\ncs: Informal on purpose';
 		expect(save.nextElementSibling?.textContent?.trim()).toBe(both);
-		expect(save.querySelector('td')?.title).toBe(both);
+		expect(save.querySelector('td')?.dataset.tooltip).toBe(both);
 		// A key without a comment has no note line, and its missing translation is flagged.
 		const quit = rowOf('quit');
 		expect(
@@ -235,7 +235,7 @@ describe('a viewer', () => {
 		).not.toBeNull();
 		// A section's comment shows on its line.
 		expect(
-			document.querySelector<HTMLElement>('.au-group [title]')?.title
+			document.querySelector<HTMLElement>('.au-group [data-tooltip]')?.dataset.tooltip
 		).toBe('The main window');
 	});
 
@@ -379,13 +379,13 @@ orders:
 		await render(Viewer, { doc: doc(yaml), host: {} });
 		await expect.poll(rows).toBe(2);
 		const titleOf = (text: string) =>
-			[...document.querySelectorAll<HTMLElement>('[title]')]
+			[...document.querySelectorAll<HTMLElement>('[data-tooltip]')]
 				.find((e) => e.textContent?.trim() === text)
-				?.title.split('\n')[0];
+				?.dataset.tooltip?.split('\n')[0];
 		expect(titleOf('Name')).toBe('Shown on invoices');
 		expect(titleOf('Currency')).toBe('ISO 4217');
 		expect(
-			heading('Amount').querySelector<HTMLElement>('[title]')?.title
+			heading('Amount').querySelector<HTMLElement>('[data-tooltip]')?.dataset.tooltip
 		).toMatch(/^Gross, with VAT/);
 	});
 

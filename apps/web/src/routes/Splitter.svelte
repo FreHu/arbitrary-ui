@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	/**
 	 * A draggable line between two panes (the WAI-ARIA window splitter): drag it, or focus it and
 	 * use the arrow keys; double-click puts it back. `at` turns the pointer into a value, in
@@ -50,7 +51,7 @@
 	aria-valuemin={min}
 	aria-valuemax={max}
 	tabindex="0"
-	{title}
+	use:tooltip={title}
 	class="group relative bg-line outline-none print:hidden {across
 		? 'h-px cursor-row-resize'
 		: 'w-px cursor-col-resize'} {className}"

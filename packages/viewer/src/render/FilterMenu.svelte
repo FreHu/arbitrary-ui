@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from './tooltip';
 	import { untrack } from 'svelte';
 	import IconCheck from '~icons/lucide/check';
 	import {
@@ -348,7 +349,7 @@
 				{#each presentKinds as k (k)}
 					<label
 						class="ml-6 flex items-baseline gap-2"
-						title={t(KIND_TITLES[k])}
+						use:tooltip={t(KIND_TITLES[k])}
 					>
 						<input
 							type="checkbox"

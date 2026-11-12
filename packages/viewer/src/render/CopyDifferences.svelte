@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from './tooltip';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import {
 		jsonPatch,
@@ -38,7 +39,7 @@
 	bind:this={button}
 	class="au-copy-differences inline-flex shrink-0 items-center {BUTTON}"
 	aria-expanded={at !== undefined}
-	title={t('patch.copyTitle')}
+	use:tooltip={t('patch.copyTitle')}
 	onclick={() => {
 		if (at) at = undefined;
 		else {

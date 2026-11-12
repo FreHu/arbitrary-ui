@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	import type { Snippet } from 'svelte';
 	import IconExternalLink from '~icons/lucide/external-link';
 	import {
@@ -158,7 +159,7 @@
 						: 'hover:bg-tint'}"
 					class:opacity-60={summaries.get(c.id)?.positional}
 					aria-current={c.id === chosen}
-					title={c.url}
+					use:tooltip={c.url}
 					onclick={() => (picked = c.id)}
 				>
 					<span class="shrink-0 font-mono text-[10px] text-muted">
@@ -173,7 +174,7 @@
 					>
 						{what(c)} · {size(c.text)}{#if c.count > 1}<span
 								class="ml-1 text-muted"
-								title={t('extension.loadedTimes', { count: c.count })}
+								use:tooltip={t('extension.loadedTimes', { count: c.count })}
 							>
 								×{c.count}
 							</span>{/if}{#if c.status >= 400}<span class="ml-1 text-bad">
@@ -192,7 +193,7 @@
 		<div class="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs">
 			<span
 				class="min-w-0 flex-1 basis-40 truncate text-muted"
-				title={current.url}
+				use:tooltip={current.url}
 			>
 				{current.method}
 				{current.url}
@@ -213,7 +214,9 @@
 			<button
 				class="{btn} inline-flex items-center gap-1"
 				onclick={() => sendToApp(appTarget, current.text, current.url)}
-				title={t('extension.openInAppTitle', { url: APP_URLS[appTarget] })}
+				use:tooltip={t('extension.openInAppTitle', {
+					url: APP_URLS[appTarget]
+				})}
 			>
 				{t('extension.openInApp')}
 				<IconExternalLink
@@ -235,7 +238,7 @@
 			<button
 				class="{btn} inline-flex items-center gap-1"
 				onclick={() => openRaw(current)}
-				title={t('extension.openRawTitle')}
+				use:tooltip={t('extension.openRawTitle')}
 			>
 				{t('extension.openRaw')}
 				<IconExternalLink

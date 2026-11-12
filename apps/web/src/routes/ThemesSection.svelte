@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	// The preview's looks: the default, the built-in themes, and each opened folder's own.
 	import IconPalette from '~icons/lucide/palette';
 	import { swatch, type Theme } from '@arbitrary-ui/viewer/themes/index';
@@ -26,7 +27,7 @@
 		<button
 			class="{item} {active === id ? itemOn : itemOff}"
 			aria-pressed={active === id}
-			{title}
+			use:tooltip={title}
 			onclick={() => (active = id)}
 		>
 			<span
@@ -64,7 +65,7 @@
 			{#if i > 0}
 				<li
 					class="truncate px-2 pt-2 pb-0.5 text-[11px] text-muted"
-					title={g.label}
+					use:tooltip={g.label}
 				>
 					{g.label}
 				</li>

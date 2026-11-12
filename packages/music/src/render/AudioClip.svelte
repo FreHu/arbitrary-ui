@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	import { onDestroy, tick } from 'svelte';
 	import type { Peaks, Sound } from '../infer/audio';
 	import { t as appT } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -242,7 +243,7 @@
 	{#snippet captionText()}
 		<span
 			class="min-w-0 truncate text-xs text-muted"
-			title={captionTitle}
+			use:tooltip={captionTitle}
 		>
 			{#if beside.missing}{t('music.notInFolder', { caption })}
 			{:else if playedLink}{t('music.noWaveform', { caption })}

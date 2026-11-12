@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	// The reader's own files and folders, at the top of the sidebar.
 	import IconFileJson from '~icons/lucide/file-json';
 	import IconFolder from '~icons/lucide/folder';
@@ -319,7 +320,7 @@
 		<button
 			class="{item} {isCurrent(id, f.path) ? itemOn : itemOff}"
 			aria-current={isCurrent(id, f.path) ? 'true' : undefined}
-			title={f.path}
+			use:tooltip={f.path}
 			onclick={() => open({ id, path: f.path })}
 			oncontextmenu={(e) => openMenu(e, itemsFor(id, f.path, 'file'))}
 			onkeydown={(e) => onItemKey(e, id, f.path, 'file')}
@@ -340,7 +341,7 @@
 		{@const Icon = iconFor(together.icon) ?? IconFiles}
 		<button
 			class="{tool} invisible group-hover/row:visible focus-visible:visible"
-			title={together.title()}
+			use:tooltip={together.title()}
 			onclick={() => ontogether(id, dir, type)}
 		>
 			<Icon
@@ -369,7 +370,7 @@
 						<button
 							class="{item} {itemOff}"
 							aria-expanded={shown}
-							title={d.path}
+							use:tooltip={d.path}
 							onclick={() => toggle(id, d.path)}
 							oncontextmenu={(e) => openMenu(e, itemsFor(id, d.path, 'folder'))}
 							onkeydown={(e) => onItemKey(e, id, d.path, 'folder')}
@@ -406,7 +407,9 @@
 		<!-- Where the browser lets the page keep files, they stay listed; elsewhere they're read once. -->
 		<button
 			class="mr-1 min-w-0 truncate rounded border border-line px-1.5 py-0.5 text-xs font-medium tracking-normal text-ink-soft normal-case hover:bg-subtle"
-			title={t(supported() ? 'sidebar.openFilesTitle' : 'app.openFilesTitle')}
+			use:tooltip={t(
+				supported() ? 'sidebar.openFilesTitle' : 'app.openFilesTitle'
+			)}
 			onclick={async () => {
 				if (!supported()) return onopenfiles();
 				const picked = await ws.pickFiles();
@@ -420,7 +423,7 @@
 			<span class="flex gap-0.5 normal-case">
 				<button
 					class={tool}
-					title={t('sidebar.openFolderTitle')}
+					use:tooltip={t('sidebar.openFolderTitle')}
 					onclick={async () => {
 						const o = await ws.pickFolder();
 						const path = o?.files?.[0]?.path;
@@ -466,7 +469,7 @@
 							class="{item} {kind === 'file' && isCurrent(id)
 								? itemOn
 								: itemOff} {o.access === 'granted' ? '' : 'opacity-60'}"
-							title={o.access === 'granted'
+							use:tooltip={o.access === 'granted'
 								? name
 								: t('sidebar.reconnectTitle', { name })}
 							aria-expanded={kind === 'folder' && o.access === 'granted'
@@ -510,7 +513,7 @@
 						{/if}
 						<button
 							class="{tool} invisible group-hover/row:visible focus-visible:visible"
-							title={t('sidebar.forgetTitle', { name })}
+							use:tooltip={t('sidebar.forgetTitle', { name })}
 							onclick={() => ws.forget(id)}
 						>
 							<IconX

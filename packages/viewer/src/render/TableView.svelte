@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from './tooltip';
 	import { tick, untrack, type Snippet } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
 	import { baseCurrency } from '@arbitrary-ui/core/infer/convert';
@@ -1223,7 +1224,7 @@
 							class={ICON_BUTTON}
 							onclick={() => (searchOpen = true)}
 							aria-label={t('table.searchRows')}
-							title={t('table.searchRows')}
+							use:tooltip={t('table.searchRows')}
 						>
 							<IconSearch
 								class="size-3.5 shrink-0 text-muted"
@@ -1237,7 +1238,7 @@
 							aria-pressed={sel.on}
 							onclick={() => sel.setOn(!sel.on)}
 							aria-label={t('table.selectRows')}
-							title={t('table.selectRowsTitle')}
+							use:tooltip={t('table.selectRowsTitle')}
 						>
 							<IconListChecks
 								class="size-3.5"
@@ -1258,7 +1259,7 @@
 											n: fmtCount(cm.hiddenCount)
 										})
 									: t('table.chooseColumns')}
-								title={hiddenTitle}
+								use:tooltip={hiddenTitle}
 							>
 								<IconColumns
 									class="size-3.5"
@@ -1300,7 +1301,7 @@
 								rv.treeMode = !rv.treeMode;
 								rv.page = 0;
 							}}
-							title={rv.treeMode
+							use:tooltip={rv.treeMode
 								? t('table.flatTitle')
 								: t('table.treeModeTitle')}
 						>
@@ -1467,14 +1468,14 @@
 											<span
 												class="au-invalid au-missing-columns"
 												role="img"
-												title={cm.missingColumns}
+												use:tooltip={cm.missingColumns}
 												aria-label={cm.missingColumns}
 											></span>
 										{/if}
 										<button
 											class="au-th-sort"
 											onclick={() => toggleSort(c)}
-											title={[
+											use:tooltip={[
 												cm.columnHints.get(c)?.description,
 												keyTooltip(c, cm.headers[i]),
 												derivedNote(c)
@@ -1512,7 +1513,7 @@
 													<span
 														class="au-sorted-by-currency"
 														role="img"
-														title={t('table.sortedByCurrency')}
+														use:tooltip={t('table.sortedByCurrency')}
 														aria-label={t('table.sortedByCurrency')}
 													>
 														<IconTriangleAlert
@@ -1533,7 +1534,7 @@
 										<button
 											class="au-th-filter"
 											class:au-th-filter-on={filters.shown.has(c)}
-											title={filters.shown.has(c)
+											use:tooltip={filters.shown.has(c)
 												? t('table.filteredBy', {
 														filter: filters.describe(c, filters.shown.get(c)!)
 													})
@@ -1555,7 +1556,7 @@
 										class:au-resize-start={pinSide(c) === 'right'}
 										class:au-resizing={resizing === c}
 										aria-hidden="true"
-										title={t('table.resizeTitle')}
+										use:tooltip={t('table.resizeTitle')}
 										onpointerdown={(e) => startResize(e, c)}
 										ondblclick={() => userWidths.set(c, null)}
 									></span>
@@ -1620,7 +1621,7 @@
 												class="font-mono text-[0.92em] wrap-anywhere {line.flagged
 													? 'text-ink-soft'
 													: 'text-muted'}"
-												title={groupNote(line)}
+												use:tooltip={groupNote(line)}
 											>
 												{line.label.join(' › ')}
 											</span>
@@ -1783,7 +1784,7 @@
 			<td
 				data-key={c}
 				data-path={pivot ? undefined : pathAttr(s, cellPath(row, c))}
-				title={[
+				use:tooltip={[
 					c === KEY_COLUMN && row.cells[NOTE_COLUMN] !== undefined
 						? String(row.cells[NOTE_COLUMN])
 						: undefined,
@@ -1814,7 +1815,7 @@
 					<!-- What the cell held before, struck through, ahead of what it holds now. -->
 					<span
 						class="au-was mr-1.5 text-muted line-through decoration-removed/70"
-						title={t('table.before')}
+						use:tooltip={t('table.before')}
 					>
 						{wasText(row, c)}
 					</span>
@@ -1823,7 +1824,7 @@
 					<!-- The group lines above carry the rest of the path. -->
 					<span
 						class="font-mono text-[0.92em] wrap-anywhere"
-						title={String(row.key)}
+						use:tooltip={String(row.key)}
 					>
 						{line.label.length ? line.label.join(' › ') : t('table.rootValue')}
 					</span>
@@ -1853,9 +1854,12 @@
 					<button
 						class="au-expand au-ref"
 						aria-expanded={open}
-						title={t(open ? 'table.refCloseTitle' : 'table.refOpenTitle', {
-							ref: refOf(v) ?? (typeof v === 'string' ? v : '')
-						})}
+						use:tooltip={t(
+							open ? 'table.refCloseTitle' : 'table.refOpenTitle',
+							{
+								ref: refOf(v) ?? (typeof v === 'string' ? v : '')
+							}
+						)}
 						onclick={() => toggle(row, c)}
 					>
 						<SpriteIcon
@@ -1871,7 +1875,7 @@
 					<button
 						class="au-expand au-long"
 						aria-expanded={open}
-						title={open ? t('cell.close') : t('cell.openText')}
+						use:tooltip={open ? t('cell.close') : t('cell.openText')}
 						onclick={() => toggle(row, c)}
 					>
 						<SpriteIcon

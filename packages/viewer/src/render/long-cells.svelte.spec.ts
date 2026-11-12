@@ -63,7 +63,7 @@ describe('a path or an ID too wide for its column', () => {
 							after.content === 'none' || after.display === 'none'
 								? ''
 								: m.dataset.end,
-						tooltip: m.title
+						tooltip: m.dataset.tooltip ?? ''
 					};
 				});
 		await expect.poll(shown).toEqual([

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	import type { Lyrics } from '../infer/lrc';
 	import { t } from '../i18n/index';
 	import { clock } from './audio';
@@ -56,7 +57,7 @@
 		>
 			<button
 				class="shrink-0 font-mono text-[0.85em] text-muted tabular-nums hover:text-accent"
-				title={live
+				use:tooltip={live
 					? t('music.playFrom', { time: clock(line.time, false) })
 					: undefined}
 				disabled={!live}

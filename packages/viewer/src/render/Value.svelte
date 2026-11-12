@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from './tooltip';
 	import type { Hint, Path } from '@arbitrary-ui/core/infer/hints';
 	import { compactJson } from '@arbitrary-ui/core/infer/json';
 	import { refOf } from '@arbitrary-ui/core/infer/refs';
@@ -187,7 +188,7 @@
 		{#if shape.positional}
 			<div
 				class="mb-1 text-xs text-muted"
-				title={t('value.positionalTitle')}
+				use:tooltip={t('value.positionalTitle')}
 			>
 				{t('value.positional')}
 			</div>

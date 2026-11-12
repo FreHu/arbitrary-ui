@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from './tooltip';
 	import { axis } from '@arbitrary-ui/core/infer/scatter';
 	import type { Spread } from '@arbitrary-ui/core/infer/spread';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -65,7 +66,7 @@
 			{@const s = g.spread}
 			<span
 				class="truncate text-xs text-ink-soft"
-				title={g.label}
+				use:tooltip={g.label}
 			>
 				{g.label}
 			</span>

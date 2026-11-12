@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from './tooltip';
 	import type { MenuItem } from './menu';
 	import IconCheck from '~icons/lucide/check';
 	import { floating } from './floating';
@@ -77,7 +78,7 @@
 						role="menuitemcheckbox"
 						aria-checked={!!o.checked}
 						aria-label={o.label}
-						title={o.title ?? o.label}
+						use:tooltip={o.title ?? o.label}
 						disabled={o.disabled}
 						onclick={() => {
 							o.onclick();
@@ -110,7 +111,7 @@
 							role="menuitemradio"
 							aria-checked={!!o.checked}
 							disabled={o.disabled}
-							title={o.title}
+							use:tooltip={o.title}
 							onclick={() => {
 								o.onclick();
 								onclose();

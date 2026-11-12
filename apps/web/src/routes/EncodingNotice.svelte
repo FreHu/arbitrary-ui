@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import {
 		ENCODINGS,
@@ -75,7 +76,7 @@
 		{#if sample}
 			<div
 				class="truncate font-mono text-ink-soft"
-				title={t('encoding.sampleTitle')}
+				use:tooltip={t('encoding.sampleTitle')}
 			>
 				{sample}
 			</div>

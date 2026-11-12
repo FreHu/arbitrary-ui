@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from './tooltip';
 	/** An empty list or object, as written, like "" and null: [] and {}. */
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 
@@ -7,7 +8,7 @@
 
 <span
 	class="au-empty"
-	title={list ? t('value.emptyList') : t('value.emptyObject')}
+	use:tooltip={list ? t('value.emptyList') : t('value.emptyObject')}
 >
 	{list ? '[]' : '{}'}
 </span>

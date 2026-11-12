@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	import { onDestroy, untrack } from 'svelte';
 	import type { Note, Notes } from '../infer/audio';
 	import { spokenLength } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -278,7 +279,7 @@
 					? 'border-accent-line bg-accent-soft text-accent'
 					: 'border-line text-ink-soft hover:bg-tint'}"
 				aria-pressed={spectrum}
-				title={t('music.synthSpectrumTitle')}
+				use:tooltip={t('music.synthSpectrumTitle')}
 				onclick={() => {
 					spectrum = !spectrum;
 					if (spectrum) listener(audioContext());

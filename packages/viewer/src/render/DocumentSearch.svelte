@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from './tooltip';
 	import { tick, untrack } from 'svelte';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { Path } from '@arbitrary-ui/core/infer/hints';
@@ -179,7 +180,7 @@
 			: ''}"
 		onclick={show}
 		aria-label={t('find.open')}
-		title={t('find.openTitle')}
+		use:tooltip={t('find.openTitle')}
 	>
 		<IconSearch
 			class="size-3.5"
@@ -224,7 +225,7 @@
 							: 'text-muted hover:bg-tint'}"
 						aria-pressed={regex}
 						aria-label={t('find.regex')}
-						title={t('find.regexTitle')}
+						use:tooltip={t('find.regexTitle')}
 						onclick={() => {
 							regex = !regex;
 							input?.focus();
@@ -237,7 +238,7 @@
 					class="rounded p-1.5 text-muted hover:bg-tint hover:text-ink-soft"
 					onclick={() => void close()}
 					aria-label={t('find.close')}
-					title={t('find.close')}
+					use:tooltip={t('find.close')}
 				>
 					<IconX
 						class="size-3.5"
