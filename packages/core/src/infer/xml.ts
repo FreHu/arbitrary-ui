@@ -9,7 +9,7 @@
 // The parser (saxes) reads no DTD: an entity the XML spec doesn't predefine stays as written
 // (`&nbsp;`), nothing is expanded and nothing outside the text is ever read.
 import { SaxesParser } from 'saxes';
-import { BOOLEAN, NUMBER, namesVersion } from './csv';
+import { BOOLEAN, NUMBER, namesWrittenAsIs } from './csv';
 import { pathPattern, type Hints, type Path } from './hints';
 import type { TextRange } from './locate';
 
@@ -125,7 +125,7 @@ function shapeOf(root: Element): Shape {
 	};
 	const read = (key: string, name: string, value: string) => {
 		const r = shape.reads.get(key) ?? { number: true, boolean: true };
-		r.number &&= NUMBER.test(value) && !namesVersion(name);
+		r.number &&= NUMBER.test(value) && !namesWrittenAsIs(name);
 		r.boolean &&= BOOLEAN.test(value);
 		shape.reads.set(key, r);
 	};

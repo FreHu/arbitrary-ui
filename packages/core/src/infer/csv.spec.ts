@@ -37,11 +37,30 @@ describe('parseDelimited', () => {
 	});
 	it('a column of versions stays as written: 1.10 is not 1.1', () => {
 		const { rows } = parseDelimited(
-			'version,appVersion,size\n1.10,2.0,1.10\n10.20,3.00,2\n'
+			'version,appVersion,size\n1.10,2.0,1.10\n10.20,3.00,2.00\n'
 		);
 		expect(rows).toEqual([
 			{ version: '1.10', appVersion: '2.0', size: 1.1 },
 			{ version: '10.20', appVersion: '3.00', size: 2 }
+		]);
+	});
+	it('versions stay as written whatever the header: trailing zeros, and decimals that vary', () => {
+		const { rows } = parseDelimited(
+			'Datasheet,price,weight,reading\n1.10,12.50,1.5,12.0\n2.0,3.00,2,13.5\n1.2,7.10,0.25,14.25\n'
+		);
+		expect(rows.map((r) => r.Datasheet)).toEqual(['1.10', '2.0', '1.2']);
+		// Padded alike, not padded at all, or floats as pandas writes them: numbers.
+		expect(rows.map((r) => r.price)).toEqual([12.5, 3, 7.1]);
+		expect(rows.map((r) => r.weight)).toEqual([1.5, 2, 0.25]);
+		expect(rows.map((r) => r.reading)).toEqual([12, 13.5, 14.25]);
+	});
+	it('a column named for a code or a revision keeps its digits: 7412.20 is a customs code', () => {
+		const { rows } = parseDelimited(
+			'Customs code,Rev.,zipCode\n7412.20,3,10115\n3917.40,4,60601\n'
+		);
+		expect(rows).toEqual([
+			{ 'Customs code': '7412.20', 'Rev.': '3', zipCode: '10115' },
+			{ 'Customs code': '3917.40', 'Rev.': '4', zipCode: '60601' }
 		]);
 	});
 	it('long IDs stay text; a JSON cell stays text for the renderer to open', () => {

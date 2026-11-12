@@ -6,7 +6,7 @@ import { recordOf } from './record';
 /**
  * CSV and TSV as rows of objects keyed by the header. Every cell arrives as text, so each column
  * converts as a whole and only when all its values agree: numbers that are plainly numbers (not
- * `007`, a ZIP code, a 20-digit ID or a column of versions), `true`/`false`. Dates and JSON in a cell stay text: the
+ * `007`, a ZIP code, a 20-digit ID, versions or codes like `7412.20`), `true`/`false`. Dates and JSON in a cell stay text: the
  * renderer reads those already. An empty cell is a missing value: no field, not a written `null`.
  */
 export interface Delimited {
@@ -84,7 +84,7 @@ export function typedRows(
 	const cells = trimmedColumns(body, names.length);
 	const lists = separators.filter((s) => s !== delimiter);
 	const columns = cells.map((c, i) =>
-		convert(c, body, i, delimiter, lists, namesVersion(names[i]))
+		convert(c, body, i, delimiter, lists, namesWrittenAsIs(names[i]))
 	);
 	return body.map((_, r) => recordOf(names, (c) => columns[c][r]));
 }
@@ -133,13 +133,38 @@ export function headerNames(head: string[]): string[] {
 	});
 }
 
+/** Last words of a header whose digits name something rather than count it. */
+const WRITTEN_AS_IS = new Set(['version', 'ver', 'revision', 'rev', 'code']);
+
 /**
- * A header like `version`, `appVersion`, `api_ver`: its `1.10` is not `1.1`, so no number is
- * read in it.
+ * A header like `version`, `api_ver`, `Rev.`, `Customs code`, `zipCode`: its `1.10` is not `1.1`
+ * and its `7412.20` not `7412.2`, so no number is read in it.
  */
-export function namesVersion(header: string): boolean {
-	const last = keyWords(header).at(-1);
-	return last === 'version' || last === 'ver';
+export function namesWrittenAsIs(header: string): boolean {
+	return WRITTEN_AS_IS.has(keyWords(header).at(-1) ?? '');
+}
+
+/**
+ * Numbers with a trailing zero after two or more decimals, and not all with the same count of
+ * decimals: `1.10`, `2.0`, `3.00` are versions, whatever the header says. A writer that pads
+ * prices pads them all alike (`12.50`, `3.00`).
+ */
+function versionsByValue(filled: string[]): boolean {
+	let decimals: number | undefined;
+	let varies = false;
+	let trailingZero = false;
+	for (const c of filled) {
+		// `1,234.50` beside `12,345,678` is a spreadsheet's amounts, not versions.
+		if (!NUMBER.test(c)) return false;
+		const point = c.indexOf('.');
+		const n = point < 0 ? 0 : c.length - point - 1;
+		// Not `12.0`: Python and pandas write every whole float that way, beside `13.5`.
+		if (n > 1 && c.endsWith('0')) trailingZero = true;
+		if (decimals === undefined) decimals = n;
+		else if (n !== decimals) varies = true;
+		if (trailingZero && varies) return true;
+	}
+	return false;
 }
 
 export const NUMBER = /^-?(0|[1-9]\d{0,14})(\.\d+)?$/;
@@ -153,7 +178,7 @@ function convert(
 	i: number,
 	delimiter: string,
 	separators: readonly string[],
-	versions: boolean
+	asWritten: boolean
 ): unknown[] {
 	/** Each filled cell, trimmed, as `f` reads it, in place; blanks stay missing. */
 	const each = (f: (c: string, r: number) => unknown) => {
@@ -161,7 +186,7 @@ function convert(
 			if (trimmed[r] !== undefined) trimmed[r] = f(trimmed[r] as string, r);
 		return trimmed;
 	};
-	if (!versions) {
+	if (!asWritten && !versionsByValue(filled)) {
 		const numbers = readAll(trimmed, (c) => (NUMBER.test(c) ? Number(c) : NO));
 		if (numbers) return numbers;
 		// A comma decimal only where commas don't separate the fields.
