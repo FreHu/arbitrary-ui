@@ -214,6 +214,15 @@ describe('Outline', () => {
 
 		await page.getByRole('searchbox').fill('zofie');
 		await expect.element(page.getByText('1 of 1')).toBeInTheDocument();
+		// Every word, wherever in the value: as the preview's document search reads a query.
+		await page.getByRole('searchbox').fill('brno ana');
+		await expect.element(page.getByText('1 of 1')).toBeInTheDocument();
+		expect(lineOf(['team', 2, 'manager', 'name'])?.classList).toContain(
+			'au-outline-current'
+		);
+		// A field's name: once, at its first line, however many rows have it.
+		await page.getByRole('searchbox').fill('manager');
+		await expect.element(page.getByText('1 of 1')).toBeInTheDocument();
 		await page.getByRole('searchbox').fill('nowhere');
 		await expect.element(page.getByText('No matches')).toBeInTheDocument();
 	});

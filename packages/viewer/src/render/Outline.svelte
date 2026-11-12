@@ -6,7 +6,7 @@
 	import { stringify } from '@arbitrary-ui/core/infer/json';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { copyText } from './clipboard';
-	import { DocumentSearch, type Found } from '@arbitrary-ui/core/infer/find';
+	import { ValueSearch } from './value-search.svelte';
 	import IconChevronDown from '~icons/lucide/chevron-down';
 	import IconChevronUp from '~icons/lucide/chevron-up';
 	import ContextMenu from './ContextMenu.svelte';
@@ -363,52 +363,48 @@
 	}
 
 	let query = $state('');
-	/** What the search has found so far; renewed after each slice of it. */
-	let found = $state.raw<Found>();
-	let searching = $state(false);
+	/** The preview's search, in a worker: keys and values, every word, case and accents aside. */
+	const search = new ValueSearch();
+	$effect(() => () => search.destroy());
+	$effect(() => {
+		const v = value;
+		untrack(() => search.setDocument(v));
+	});
+	/** The query the search was last given: its hits are the last query's until typing pauses. */
+	let searched = $state('');
+	/** What the search has found so far, for the query typed. */
+	const found = $derived(
+		query.trim() && searched === query.trim()
+			? { paths: search.hits.map((h) => h.path), total: search.total }
+			: undefined
+	);
+	const searching = $derived(search.searching);
 	/** The match brought into view, by its place in `found.paths`. */
 	let at = $state<number>();
 	/** Lines that match, by id, for the shown matches. */
-	/** The matches' paths: the same list while only the count moves on, so lines aren't marked again. */
 	const paths = $derived(found?.paths);
 	const matched = $derived(new Set(paths?.map((p) => walk(p)) ?? []));
 	const current = $derived(
 		at !== undefined && found?.paths[at] ? walk(found.paths[at]) : undefined
 	);
 
-	// Waits for typing to pause, then searches a slice at a time; typing on drops the search.
+	// Waits for typing to pause; each query starts the worker's search over.
 	$effect(() => {
 		const q = query.trim();
-		const doc = value;
-		found = undefined;
 		at = undefined;
-		searching = false;
-		if (!q) return;
-		let timer: ReturnType<typeof setTimeout> | undefined = setTimeout(() => {
-			const search = new DocumentSearch(doc, q);
-			searching = true;
-			// The count after each slice; the matches, which the lines are marked from, at most four
-			// times a second: marking them all after every slice tripled the search's time.
-			let published = 0;
-			const slice = () => {
-				const done = search.run(performance.now() + 8);
-				const now = performance.now();
-				const first = at === undefined && search.found.paths.length > 0;
-				if (done || first || now - published > 250) {
-					published = now;
-					found = {
-						paths: search.found.paths.slice(),
-						total: search.found.total
-					};
-				} else if (found?.total !== search.found.total)
-					found = { paths: found?.paths ?? [], total: search.found.total };
-				if (first) go(0);
-				if (done) searching = false;
-				else timer = setTimeout(slice);
-			};
-			slice();
-		}, 150);
+		const timer = setTimeout(
+			() =>
+				untrack(() => {
+					searched = q;
+					search.search({ text: q, keys: true });
+				}),
+			q ? 150 : 0
+		);
 		return () => clearTimeout(timer);
+	});
+	// The first match comes into view as soon as it is found.
+	$effect(() => {
+		if (at === undefined && paths?.length) untrack(() => go(0));
 	});
 	/** A line's background: the match in view, another match, or none but on hover. */
 	function tint(id: string) {
@@ -422,8 +418,8 @@
 		const n = found?.paths.length;
 		if (!n) return;
 		at = ((i % n) + n) % n;
-		revealPath(found!.paths[at]);
-		active = walk(found!.paths[at]);
+		revealPath(found.paths[at]);
+		active = walk(found.paths[at]);
 	}
 	function onsearchkey(e: KeyboardEvent) {
 		if (e.key === 'Enter') go((at ?? -1) + (e.shiftKey ? -1 : 1));
