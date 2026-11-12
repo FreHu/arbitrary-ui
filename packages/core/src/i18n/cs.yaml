@@ -64,6 +64,9 @@ app:
   saveViewInvalid: 'Pokyny nejsou platný JSON; nejdřív je opravte'
   discardView: 'Zahodit'
   discardViewTitle: 'Zpět k zobrazení podle pokynů'
+  exampleChanged: 'Tohle není původní příklad: vaše úpravy zobrazení si pamatuje tento prohlížeč'
+  resetExample: 'Vrátit původní'
+  resetExampleTitle: 'Vrátí příkladu jeho vlastní pokyny; vaše úpravy zmizí'
   # Screen-reader name of the toolbar button that opens the display settings menu.
   displaySettings: 'Nastavení zobrazení'
   # Tooltip on the button that opens the display settings menu (theme, fonts, language, time zone,

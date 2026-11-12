@@ -23,6 +23,7 @@ export interface MessageArgs {
 	'app.editors': never;
 	'app.empty': never;
 	'app.exactDates': never;
+	'app.exampleChanged': never;
 	'app.exampleLoadFailed': never;
 	'app.exportAsFields': never;
 	'app.exportAsFieldsHint': never;
@@ -77,6 +78,8 @@ export interface MessageArgs {
 	'app.paneTop': never;
 	'app.preview': never;
 	'app.relativeDates': never;
+	'app.resetExample': never;
+	'app.resetExampleTitle': never;
 	'app.resizeRows': never;
 	'app.resizeSidebar': never;
 	'app.resizeSplit': never;

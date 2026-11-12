@@ -64,6 +64,9 @@ app:
   saveViewInvalid: 'Підказки не є коректним JSON; спершу виправте їх'
   discardView: 'Скасувати'
   discardViewTitle: 'Назад до вигляду, який задають підказки'
+  exampleChanged: 'Це не початковий приклад: ваші зміни вигляду зберігаються в цьому браузері'
+  resetExample: 'Повернути початковий'
+  resetExampleTitle: 'Повертає прикладу його власні підказки; ваші зміни зникнуть'
   # Screen-reader name of the toolbar button that opens the display settings menu.
   displaySettings: 'Параметри відображення'
   # Tooltip on the button that opens the display settings menu (theme, fonts, language, time zone,

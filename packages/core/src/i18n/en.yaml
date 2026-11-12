@@ -73,6 +73,13 @@ app:
   discardView: 'Discard'
   # Tooltip of discardView.
   discardViewTitle: 'Back to the view the hints describe'
+  # Strip above an example whose hints were changed in this browser: by clicks in its tables or in
+  # the Hints tab. The changes are kept and come back when the example is opened again.
+  exampleChanged: "This isn't the original example: your changes to its view are kept in this browser"
+  # Button in that strip: puts the example's own hints back.
+  resetExample: 'Reset to the original'
+  # Tooltip of resetExample: what is lost.
+  resetExampleTitle: "Puts back the example's own hints; what you changed goes"
   # Screen-reader name of the toolbar button that opens the display settings menu.
   displaySettings: 'Display settings'
   # Tooltip on the button that opens the display settings menu (theme, fonts, language, time zone,

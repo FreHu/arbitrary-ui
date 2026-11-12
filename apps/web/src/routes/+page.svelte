@@ -100,6 +100,7 @@
 	import Outline from '@arbitrary-ui/viewer/render/Outline.svelte';
 	import StructureView from '@arbitrary-ui/viewer/render/StructureView.svelte';
 	import SaveViewBar from '@arbitrary-ui/viewer/render/SaveViewBar.svelte';
+	import ExampleChangedBar from './ExampleChangedBar.svelte';
 	import Banner from './Banner.svelte';
 	import EncodingNotice from './EncodingNotice.svelte';
 	import Sidebar from './Sidebar.svelte';
@@ -272,6 +273,10 @@
 	let exampleId = $state(initialExample?.id ?? '');
 	/** Text of the picked example; undefined while it is still loading. */
 	let loadedText: string | undefined;
+	/** The picked example's own hints, to tell the reader's changes from them and to reset to. */
+	let exampleHints = $state<string>();
+	/** Where an example's hints, as this browser changed them, are kept: they come back with it. */
+	const exampleHintsKey = (id: string) => `arbitrary-ui:example-hints:${id}`;
 
 	/** The reader's files and folders on disk. */
 	const ws = new Workspace();
@@ -326,7 +331,8 @@
 		loadedText = l.text;
 		arrived = l.text;
 		text = l.text;
-		hintsText = l.hints;
+		exampleHints = l.hints;
+		hintsText = (exampleId && load(exampleHintsKey(exampleId))) || l.hints;
 		css = l.css;
 		labelsTexts = l.labels;
 		ownLabelsText = l.ownLabels;
@@ -345,7 +351,10 @@
 				// A file from disk opened meanwhile, from the last visit, or the extension handed one over.
 				if (ws.current || handedOff) return;
 				if (savedText === null) apply(l);
-				else loadedText = l.text;
+				else {
+					loadedText = l.text;
+					exampleHints = l.hints;
+				}
 			},
 			() => toast(t('app.exampleLoadFailed'))
 		);
@@ -729,6 +738,12 @@
 			save(STORE.hints, src);
 			// Beside an open file only once they parse: half-typed JSON there would break its reader.
 			if (!next.invalid) void saveBeside('hints', src);
+			const id = untrack(() => exampleId);
+			const own = untrack(() => exampleHints);
+			if (id && own !== undefined) {
+				if (src === own) remove(exampleHintsKey(id));
+				else save(exampleHintsKey(id), src);
+			}
 		}
 	);
 	debounced(
@@ -740,6 +755,30 @@
 			void saveBeside('css', src);
 		}
 	);
+
+	// An example keeps what the reader changes in its tables at once: there's no file to write, and
+	// its own hints are a click away (ExampleChangedBar). A file waits for Save to hints.
+	const keepsView = $derived(!!exampleId && !hints.invalid);
+	$effect(() => {
+		const edits = viewEdits;
+		if (!keepsView || !edits.length) return;
+		const id = setTimeout(() => {
+			hintsText = editHints(
+				untrack(() => hintsText),
+				edits
+			);
+		}, 300);
+		return () => clearTimeout(id);
+	});
+	const exampleChanged = $derived(
+		!!exampleId && exampleHints !== undefined && hintsText !== exampleHints
+	);
+	function resetExample() {
+		if (exampleHints === undefined) return;
+		hintsText = exampleHints;
+		remove(exampleHintsKey(exampleId));
+		previewRun++;
+	}
 
 	async function saveBeside(kind: Sidecar, src: string) {
 		if (!ws.current) return;
@@ -1326,7 +1365,10 @@
 					</button>
 				</Banner>
 			{/if}
-			{#if viewEdits.length}
+			{#if exampleChanged}
+				<ExampleChangedBar onreset={resetExample} />
+			{/if}
+			{#if viewEdits.length && !keepsView}
 				<SaveViewBar
 					invalid={hints.invalid}
 					onsave={() => (hintsText = editHints(hintsText, viewEdits))}
