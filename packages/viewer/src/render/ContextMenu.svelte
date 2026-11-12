@@ -22,14 +22,12 @@
 		label?: string;
 	} = $props();
 
-	let el: HTMLDivElement;
-
 	/** What the arrow keys walk, and the first of it takes the keyboard on opening. */
 	const ITEM = '[role^="menuitem"]:not(:disabled)';
-	const buttons = () => [...el.querySelectorAll<HTMLButtonElement>(ITEM)];
 
-	function onkeydown(e: KeyboardEvent) {
-		const list = buttons();
+	function onkeydown(e: KeyboardEvent & { currentTarget: HTMLElement }) {
+		// The menu from the event: Esc has already closed it and unbound any reference.
+		const list = [...e.currentTarget.querySelectorAll<HTMLElement>(ITEM)];
 		const i = list.findIndex((b) => b === focusedNear(b));
 		if (e.key === 'Escape') onclose();
 		// Left/right walk a row of choices; up/down walk everything, rows included.
@@ -46,7 +44,6 @@
 </script>
 
 <div
-	bind:this={el}
 	role="menu"
 	aria-label={label}
 	tabindex="-1"
