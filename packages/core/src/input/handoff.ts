@@ -16,7 +16,7 @@ export interface Handoff {
 
 /** Where the extension opens the app: the deployed site, or a dev server on this machine. */
 export const APP_URLS = {
-	web: 'https://arbitrary-ui.pages.dev/',
+	web: 'https://arbitrary-ui.idempotent.space/',
 	local: 'http://localhost:5317/'
 } as const;
 export type AppTarget = keyof typeof APP_URLS;

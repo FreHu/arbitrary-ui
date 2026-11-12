@@ -114,9 +114,9 @@ The extension isn't in the Chrome Web Store yet; it's built from source and load
 
 ## What the hosting provider sees
 
-The hosted web app is served by Cloudflare Pages, from https://arbitrary-ui.pages.dev/. Like the host of any website, Cloudflare sees each request for the app's files: the IP address, the browser (User-Agent), the time and the path. Once the page has loaded it requests nothing more from its host while files are opened and read, and the installed app works offline. File contents are never sent.
+The hosted web app is served by Cloudflare Pages, from https://arbitrary-ui.idempotent.space/. Like the host of any website, Cloudflare sees each request for the app's files: the IP address, the browser (User-Agent), the time and the path. Once the page has loaded it requests nothing more from its host while files are opened and read, and the installed app works offline. File contents are never sent.
 
-**Currently, the hosted site sends Cloudflare's Network Error Logging headers** (`NEL` and `Report-To`), which tell the browser to report failed requests for the site (a DNS failure, a dropped connection: the URL, the IP address, the error) to Cloudflare. These come from Cloudflare's settings, not from the app. They are being switched off.
+**No error reports go to Cloudflare.** Pages adds Network Error Logging headers (`NEL`, `Report-To`) to every response, which would have the browser report failed requests for the site (the URL, the IP address, the error) to Cloudflare. A rule on the domain removes both before they reach the browser. The same app at `arbitrary-ui.pages.dev`, Cloudflare's own domain, still carries them.
 
 **Self-hosting** removes the provider from the picture. The licence allows a company to host the web app inside its own network ([LICENSING.md](../LICENSING.md)). `npm run build` writes the whole app as static files to `apps/web/build/`; any static file server will do. The CSP is in the page itself; serve the headers in `apps/web/build/_headers` as well to add `frame-ancestors 'none'` and the other headers above.
 
