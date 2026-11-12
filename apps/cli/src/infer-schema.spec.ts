@@ -25,6 +25,42 @@ describe('dataSchemaFile', () => {
 		expect(warnings).toEqual([expect.stringMatching(/^\$\[7\]\.status: /)]);
 	});
 
+	it('puts what each rule rests on in the schema, lists it by data path, or leaves it out', async () => {
+		const dir = mkdtempSync(join(tmpdir(), 'arbitrary-ui-cli-'));
+		const path = join(dir, 'o.json');
+		writeFileSync(
+			path,
+			JSON.stringify({
+				orders: [
+					{ id: 1, tags: ['a'] },
+					{ id: 2, tags: [] }
+				],
+				locales: { 'cs-CZ': { decimal: ',' }, 'en-US': { decimal: '.' } }
+			})
+		);
+		const comments = (s: unknown): string[] =>
+			JSON.stringify(s).match(/"\$comment"/g) ?? [];
+
+		const inline = await dataSchemaFile(path);
+		expect(
+			JSON.parse(inline.text).properties.orders.items.properties.id.$comment
+		).toBe('In all 2 rows. All 2 are whole numbers');
+		expect(inline.comments).toEqual([]);
+
+		const listed = await dataSchemaFile(path, 'stdout');
+		expect(comments(JSON.parse(listed.text))).toEqual([]);
+		expect(listed.comments).toEqual([
+			'$.orders[].id: In all 2 rows. All 2 are whole numbers',
+			'$.orders[].tags: In all 2 rows',
+			'$.locales: Keyed by name: 2 entries',
+			'$.locales.*.decimal: In all 2 entries'
+		]);
+
+		const none = await dataSchemaFile(path, 'none');
+		expect(none.text).toBe(listed.text);
+		expect(none.comments).toEqual([]);
+	});
+
 	it('reads a CSV file as the app does', async () => {
 		const dir = mkdtempSync(join(tmpdir(), 'arbitrary-ui-cli-'));
 		writeFileSync(join(dir, 'a.csv'), 'id,day\n1,2026-01-02\n2,2026-01-03\n');

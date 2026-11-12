@@ -42,7 +42,7 @@ With a local tarball, give npx `--package`: given a bare Windows path in its pla
 
 ## Inferring a schema from the data
 
-`arbitrary-ui infer-schema <file>` writes a JSON Schema (draft 2020-12) of a data file to stdout, or to the file `-o` names: each field's type, the formats JSON Schema defines that the viewer recognises, the few values a field takes, the fields every row has, each with a `$comment` saying what it rests on. A value that looks like a mistake (1 in 1,000 or fewer) is left outside the schema and named on stderr as `warning: $[211].status: …`. What it writes, with an example of each: [schema-inference.md](schema-inference.md).
+`arbitrary-ui infer-schema <file>` writes a JSON Schema (draft 2020-12) of a data file to stdout, or to the file `-o` names (`--comments stdout` lists the explanations apart, `none` leaves them out): each field's type, the formats JSON Schema defines that the viewer recognises, the few values a field takes, the fields every row has, each with a `$comment` saying what it rests on. A value that looks like a mistake (1 in 1,000 or fewer) is left outside the schema and named on stderr as `warning: $[211].status: …`. What it writes, with an example of each: [schema-inference.md](schema-inference.md).
 
 ## How it reads
 

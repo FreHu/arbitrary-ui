@@ -21,6 +21,26 @@ arbitrary-ui infer-schema orders.json -o orders.schema.json   # to a file, and p
 - **Values that break the schema it just wrote** go to stderr as `warning:` lines, by path, the first 20 and a count of the rest. They are the [values that look like mistakes](#values-that-look-like-mistakes).
 - **A file it can't read** stops it with exit code 1.
 
+### Where the comments go
+
+`--comments` says where each rule's explanation goes:
+
+- **`schema`** (the default): inside the schema, as `$comment` on each field.
+- **`stdout`**: the schema is written without them, and they are listed after its path, one per field by the data path it describes. It needs `-o`, so the list never mixes with the schema's JSON.
+- **`none`**: left out.
+
+```
+$ arbitrary-ui infer-schema orders.json --comments stdout -o orders.schema.json
+warning: $[211].status: The schema allows only “delivered”, “shipped”, “pending”, or “cancelled” here
+warning: $[640].total: The schema expects a whole number here, not text
+D:\data\orders.schema.json
+$[].id: In all 1,200 rows. All 1,200 are whole numbers
+$[].status: In all 1,200 rows. 4 values in 1,200 rows, and 1 other ("shiped")
+$[].total: In all 1,200 rows. All 1,199 are whole numbers. Exceptions: 1 string ("n/a")
+```
+
+The paths are written as hints name fields: `$[]` for every row of a list, `.*` for every entry of an object keyed by name (`$.locales.*.decimal`).
+
 Installing the command: [cli.md](cli.md#installing).
 
 In the examples below, the input is shown as the data, and the output trimmed to the part the example is about. Every output is what the command wrote for that input.

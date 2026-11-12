@@ -14,7 +14,7 @@ import type { Brand } from '@arbitrary-ui/viewer/types';
 import { hintsSchema, runtime } from 'virtual:cli-assets';
 import { addedLines, addFieldsFile } from './add-fields-file';
 import { exportFile, type ExportOptions } from './export-file';
-import { dataSchemaFile } from './infer-schema';
+import { COMMENT_PLACES, dataSchemaFile } from './infer-schema';
 import { DIFF_FORMATS, diffFiles } from './diff-files';
 import { useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 
@@ -28,9 +28,15 @@ const HELP = `Usage:
                                    The differences between two data files, under the
                                    comparison rules of a hints file among them
   arbitrary-ui schema              Print the JSON Schema of a hints file
-  arbitrary-ui infer-schema <data file> [-o <file>]
+  arbitrary-ui infer-schema <data file> [-o <file>] [--comments <schema|stdout|none>]
                                    Write a JSON Schema of the data, inferred from it: types,
                                    formats, enums, required fields (default: to stdout)
+
+infer-schema options:
+  -o, --out <file>       Write the schema there and print its path (default: to stdout)
+  --comments <where>     What each rule rests on: schema, as $comment in it (default);
+                         stdout, listed by data path after the path, the schema without
+                         them (needs -o); none, left out
 
 diff options:
   --format <markdown|patch>  A list for a ticket, or a JSON Patch (RFC 6902) from the first
@@ -193,16 +199,29 @@ async function inferSchemaCommand(args: string[]) {
 	const { values, positionals } = parseArgs({
 		args,
 		allowPositionals: true,
-		options: { out: { type: 'string', short: 'o' } }
+		options: {
+			out: { type: 'string', short: 'o' },
+			comments: { type: 'string' }
+		}
 	});
 	if (positionals.length !== 1)
 		throw new Error(`infer-schema takes one data file.\n\n${HELP}`);
-	const { text, warnings } = await dataSchemaFile(resolve(positionals[0]));
+	const place = oneOf('comments', values.comments, COMMENT_PLACES);
+	// The list on stdout beside the schema on stdout would break whatever reads the JSON.
+	if (place === 'stdout' && !values.out)
+		throw new Error(
+			'--comments stdout needs -o: the schema goes to the file, its comments here.'
+		);
+	const { text, warnings, comments } = await dataSchemaFile(
+		resolve(positionals[0]),
+		place
+	);
 	for (const w of warnings) console.error(`warning: ${w}`);
 	if (!values.out) return void process.stdout.write(text);
 	const out = resolve(values.out);
 	writeFileSync(out, text);
 	console.log(out);
+	for (const c of comments) console.log(c);
 }
 
 async function addFieldsCommand(args: string[]) {
