@@ -131,7 +131,7 @@ describe('selecting rows from the keyboard', () => {
 	});
 });
 
-describe('a comparison’s Ignore… menu from the keyboard', () => {
+describe('a comparison’s menus from the keyboard', () => {
 	async function compared() {
 		const c = combineFiles([
 			{ name: 'get-order.first-call.json', text: first },
@@ -152,6 +152,23 @@ describe('a comparison’s Ignore… menu from the keyboard', () => {
 		expect(dialog.element().contains(focused())).toBe(true);
 		await userEvent.keyboard('{Escape}');
 		await expect.poll(() => dialog.query()).toBeNull();
+		expect(focused()).toBe(button());
+	});
+
+	it('Copy differences…: Enter opens it on its first choice, arrows move, Esc closes it, focus back on its button', async () => {
+		await compared();
+		const button = () =>
+			page.getByRole('button', { name: 'Copy differences…' }).element();
+		await tabTo(button);
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(menu).toBeTruthy();
+		await expect.poll(() => focused()?.getAttribute('role')).toBe('menuitem');
+		const firstItem = focused();
+		await userEvent.keyboard('{ArrowDown}');
+		expect(focused()).not.toBe(firstItem);
+		expect(focused()?.getAttribute('role')).toBe('menuitem');
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(menu).toBeNull();
 		expect(focused()).toBe(button());
 	});
 });

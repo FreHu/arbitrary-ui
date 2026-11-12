@@ -6,7 +6,7 @@
 		type Compared
 	} from '@arbitrary-ui/core/infer/patch';
 	import { copyText } from './clipboard';
-	import { floating } from './floating';
+	import ContextMenu from './ContextMenu.svelte';
 	import { BUTTON } from './table-view';
 
 	/**
@@ -49,26 +49,16 @@
 >
 	{t('patch.copy')}
 </button>
+<!-- A menu as the others are: focus on its first choice, arrows between them, Esc closes. -->
 {#if at}
-	<div
-		use:floating={{ ...at, anchor: button, onclose: () => (at = undefined) }}
-		class="fixed z-50 flex flex-col rounded-lg border border-line bg-surface py-1 text-xs shadow-lg"
-		role="menu"
-		aria-label={t('patch.menu')}
-	>
-		<button
-			role="menuitem"
-			class="px-3 py-1.5 text-left hover:bg-tint"
-			onclick={() => copy('markdown')}
-		>
-			{t('patch.asMarkdown')}
-		</button>
-		<button
-			role="menuitem"
-			class="px-3 py-1.5 text-left hover:bg-tint"
-			onclick={() => copy('patch')}
-		>
-			{t('patch.asJsonPatch')}
-		</button>
-	</div>
+	<ContextMenu
+		{...at}
+		anchor={button}
+		label={t('patch.menu')}
+		items={[
+			{ label: t('patch.asMarkdown'), onclick: () => copy('markdown') },
+			{ label: t('patch.asJsonPatch'), onclick: () => copy('patch') }
+		]}
+		onclose={() => (at = undefined)}
+	/>
 {/if}

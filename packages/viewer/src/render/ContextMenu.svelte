@@ -9,9 +9,19 @@
 		x,
 		y,
 		items,
-		onclose
-	}: { x: number; y: number; items: MenuItem[]; onclose: () => void } =
-		$props();
+		onclose,
+		anchor,
+		label
+	}: {
+		x: number;
+		y: number;
+		items: MenuItem[];
+		onclose: () => void;
+		/** The button that opened it, for a menu a button toggles (see floating). */
+		anchor?: HTMLElement;
+		/** What the menu is, where no title item names it. */
+		label?: string;
+	} = $props();
 
 	let el: HTMLDivElement;
 
@@ -45,10 +55,11 @@
 <div
 	bind:this={el}
 	role="menu"
+	aria-label={label}
 	tabindex="-1"
 	{onkeydown}
 	oncontextmenu={(e) => e.preventDefault()}
-	use:floating={{ x, y, onclose }}
+	use:floating={{ x, y, onclose, anchor }}
 	class="au-menu fixed z-50 grid max-h-[min(70vh,28rem)] max-w-[min(27rem,calc(100vw-1rem))] min-w-44 grid-cols-[max-content_minmax(0,1fr)] content-start overflow-y-auto rounded-lg border border-line bg-surface py-1 text-sm shadow-lg *:col-span-2"
 >
 	{#each items as item, i (i)}
