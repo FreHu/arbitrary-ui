@@ -858,8 +858,10 @@
 		const url = new URL(location.href);
 		if (e) url.searchParams.set('example', exampleLink(e));
 		else url.searchParams.delete('example');
-		if (url.href !== location.href)
-			void goto(url, { state: page.state, shallow: true, replace: true });
+		if (url.href === location.href) return;
+		// The page's own address with only its query changed: already resolved, and resolve() takes no query.
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		void goto(url, { state: page.state, shallow: true, replace: true });
 	});
 	$effect(() => save(STORE.example, exampleId));
 	$effect(() => save(STORE.tab, editors.tab));
