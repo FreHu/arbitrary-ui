@@ -17,6 +17,10 @@ describe('the CSP', () => {
 		// Fetches are how a page sends a document anywhere: never beyond this machine.
 		expect(CSP_DIRECTIVES?.['connect-src']).toEqual(['self', 'data:', 'blob:']);
 	});
+	it('lets an image or sound from the web through once the reader turned web media on', () => {
+		expect(CSP_DIRECTIVES?.['img-src']).toContain('https:');
+		expect(CSP_DIRECTIVES?.['media-src']).toContain('https:');
+	});
 	it('falls back to self, and sends no form anywhere', () => {
 		expect(CSP_DIRECTIVES?.['default-src']).toEqual(['self']);
 		expect(CSP_DIRECTIVES?.['form-action']).toEqual(['none']);
