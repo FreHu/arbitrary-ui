@@ -118,7 +118,7 @@
 				></span>
 				{#each p.values as v, j (j)}
 					<span
-						class="pointer-events-none absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-surface"
+						class="pointer-events-none absolute size-2 -translate-1/2 rounded-full ring-2 ring-surface"
 						style:left="{x(active)}%"
 						style:top="{y(v)}%"
 						style:background={colour(j)}

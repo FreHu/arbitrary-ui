@@ -551,11 +551,11 @@
 			/>
 		</div>{/if}
 
-	<div class="min-h-0 flex-1 overflow-auto px-2 py-2">
+	<div class="min-h-0 flex-1 overflow-auto p-2">
 		<!-- Each level indents by one guide's width; the guides are drawn as a background. -->
 		<ul
 			bind:this={root}
-			class="au-outline font-mono text-xs leading-5"
+			class="au-outline font-mono text-xs/5"
 			role="tree"
 			aria-label={t('app.paneOutline')}
 			{oncontextmenu}

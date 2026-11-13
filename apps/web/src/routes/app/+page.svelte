@@ -1293,7 +1293,7 @@
 					/>
 					{#if !hintsText.trim()}
 						<div
-							class="pointer-events-none absolute top-0 right-0 left-14 p-1 font-mono text-xs leading-5 whitespace-pre text-muted"
+							class="pointer-events-none absolute top-0 right-0 left-14 p-1 font-mono text-xs/5 whitespace-pre text-muted"
 						>
 							{`{
   "amount": { "format": "money", "currency": "EUR" },
@@ -1313,7 +1313,7 @@
 					/>
 					{#if !css.trim()}
 						<div
-							class="pointer-events-none absolute top-0 right-0 left-14 p-1 font-mono text-xs leading-5 whitespace-pre text-muted"
+							class="pointer-events-none absolute top-0 right-0 left-14 p-1 font-mono text-xs/5 whitespace-pre text-muted"
 						>
 							{`/* Scoped to the preview. Hooks: .au-table .au-th .au-td
    .au-chip .au-label .au-value .au-section, [data-key="…"] */
@@ -1339,7 +1339,7 @@
 							/>
 							{#if !labelsText.trim()}
 								<div
-									class="pointer-events-none absolute top-0 right-0 left-14 p-1 font-mono text-xs leading-5 whitespace-pre text-muted"
+									class="pointer-events-none absolute top-0 right-0 left-14 p-1 font-mono text-xs/5 whitespace-pre text-muted"
 								>
 									{`{
   "amount": "${t('app.labelsSampleLabel')}",
@@ -1490,7 +1490,7 @@
 		{/if}
 		<!-- A size container, so a table can fill the pane's height (cqh) and scroll inside it. -->
 		<div
-			class="@container-size min-h-0 flex-1 overflow-auto px-2.5 py-2 md:px-4 print:[container-type:normal] print:overflow-visible print:p-0 {error
+			class="@container-size min-h-0 flex-1 overflow-auto px-2.5 py-2 md:px-4 print:@container-normal print:overflow-visible print:p-0 {error
 				? 'opacity-50'
 				: ''}"
 			onclickcapture={showInEditor}
@@ -1612,7 +1612,7 @@
 		</div>
 	{/if}
 	<header
-		class="flex flex-wrap items-center gap-x-2 gap-y-2 border-b border-line bg-surface px-2.5 py-2 sm:gap-x-3 sm:px-4 print:hidden"
+		class="flex flex-wrap items-center gap-2 border-b border-line bg-surface px-2.5 py-2 sm:gap-x-3 sm:px-4 print:hidden"
 	>
 		<button
 			class="rounded p-1 text-muted hover:bg-tint hover:text-ink-soft"
@@ -1664,7 +1664,7 @@
 		{/if}
 
 		<div
-			class="au-header-find relative order-last w-full sm:order-none sm:w-80"
+			class="au-header-find relative order-last w-full sm:order-0 sm:w-80"
 			role="search"
 			onfocusin={() => (findListOpen = true)}
 			oninput={() => (findListOpen = true)}

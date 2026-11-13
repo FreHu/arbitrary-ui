@@ -2078,7 +2078,7 @@
 			{#snippet comparedCell(c: ColumnKey)}
 				{@const v = row.cells[c]}
 				<td
-					class="border-b border-line bg-subtle/60 px-3 py-3 align-top"
+					class="border-b border-line bg-subtle/60 p-3 align-top"
 					class:pinned={!!(pin(c) || pinRight(c))}
 					class:pin-edge={c === lastPinned}
 					class:pin-edge-right={c === firstPinnedRight}
@@ -2135,7 +2135,7 @@
 			<td
 				colspan={span}
 				data-path={pathAttr(s, openPath)}
-				class="border-b border-line bg-subtle/60 px-3 py-3"
+				class="border-b border-line bg-subtle/60 p-3"
 			>
 				<div
 					class="sticky left-3"

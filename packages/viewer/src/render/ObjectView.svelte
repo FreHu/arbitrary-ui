@@ -394,7 +394,7 @@
 				<div
 					class="au-section-body min-w-0 {depth > 0
 						? 'mt-1 ml-1.5 border-l border-line py-1 pl-4'
-						: 'border-t border-line-faint px-3 py-3'}"
+						: 'border-t border-line-faint p-3 '}"
 				>
 					{#if unwrap(f.value) !== f.value}
 						<!-- JSON in a string: a document of its own. -->

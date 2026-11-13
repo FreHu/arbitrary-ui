@@ -132,7 +132,7 @@
 	/>
 
 	<main>
-		<section class="mx-auto max-w-6xl px-4 pt-16 pb-16 sm:pt-24">
+		<section class="mx-auto max-w-6xl px-4 py-16 sm:pt-24">
 			<p class="text-sm font-medium tracking-wide text-accent uppercase">
 				For companies
 			</p>

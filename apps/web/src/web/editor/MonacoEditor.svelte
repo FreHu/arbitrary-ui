@@ -366,7 +366,7 @@
 	puts beside the editor rather than in it. -->
 <div
 	bind:this={el}
-	class="monaco-component h-full w-full"
+	class="monaco-component size-full"
 >
 	{#if !editor}
 		<div class="p-4 text-sm text-muted">

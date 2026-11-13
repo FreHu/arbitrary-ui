@@ -73,8 +73,8 @@
 	<!-- A wider invisible hit area; the line itself stays 1px. -->
 	<div
 		class="absolute z-10 {across
-			? 'inset-x-0 -top-1 -bottom-1'
-			: 'inset-y-0 -right-1 -left-1'}"
+			? 'inset-x-0 -inset-y-1 '
+			: '-inset-x-1 inset-y-0 '}"
 	></div>
 	<div
 		class="absolute transition-colors group-hover:bg-accent-solid group-focus-visible:bg-accent-solid {across
