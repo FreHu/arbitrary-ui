@@ -1,11 +1,10 @@
 <script lang="ts">
-	import { isPlainJson, parseResponse } from '@arbitrary-ui/core/infer/wire';
 	import type { DocSource } from './render/schema-check.svelte';
 	import type { Hints } from '@arbitrary-ui/core/infer/hints';
 	import { pathAt, type TextFormat } from '@arbitrary-ui/core/infer/locate';
 	import { untrack } from 'svelte';
 	import type { Reveal } from './render/context';
-	import { altClickedValue, formatOf } from './source';
+	import { altClickedValue, readText, withComments } from './source';
 	import type { ViewerDoc, ViewerHost } from './types';
 	import ValueViewer from './ValueViewer.svelte';
 	import SaveViewBar from './render/SaveViewBar.svelte';
@@ -51,13 +50,7 @@
 		if (doc.value !== undefined)
 			return (lastGood = { value: doc.value, textFormat: 'json' });
 		try {
-			const r = parseResponse(doc.text, doc.name);
-			return (lastGood = {
-				value: r.value,
-				comments: r.comments,
-				textFormat: formatOf(r),
-				source: isPlainJson(r) ? { text: doc.text } : undefined
-			});
+			return (lastGood = readText(doc.text, doc.name));
 		} catch (e) {
 			return { ...lastGood, error: (e as Error).message };
 		}
@@ -69,10 +62,9 @@
 	const source = $derived(read.source);
 	const error = $derived(read.error);
 
-	/** A YAML file's comments describe its keys, under the schema's hints and the reader's. */
 	const settings = $derived(
 		comments
-			? { ...doc, schemaHints: { ...comments, ...doc.schemaHints } }
+			? { ...doc, schemaHints: withComments(comments, doc.schemaHints) }
 			: doc
 	);
 

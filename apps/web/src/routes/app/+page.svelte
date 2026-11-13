@@ -55,7 +55,6 @@
 		sidecarNames
 	} from '@arbitrary-ui/core/input/sidecar';
 	import { sidecarHints } from '@arbitrary-ui/core/input/sidecar-hints';
-	import { isPlainJson, parseResponse } from '@arbitrary-ui/core/infer/wire';
 	import { fileTypeOf } from '@arbitrary-ui/core/plugins';
 	import { exampleFromLink, exampleLink } from '@arbitrary-ui/core/examples';
 	import { goto } from '$app/navigation';
@@ -64,7 +63,11 @@
 	import Logo from '@arbitrary-ui/viewer/render/Logo.svelte';
 	import { pathAt, type TextFormat } from '@arbitrary-ui/core/infer/locate';
 	import { numberSpellings } from '@arbitrary-ui/core/infer/spelling';
-	import { altClickedValue, formatOf } from '@arbitrary-ui/viewer/source';
+	import {
+		altClickedValue,
+		readText,
+		withComments
+	} from '@arbitrary-ui/viewer/source';
 	import type { Reveal } from '@arbitrary-ui/viewer/render/context';
 	import {
 		combineFiles,
@@ -685,14 +688,14 @@
 			return;
 		}
 		try {
-			const r = parseResponse(src, dataName);
+			const r = readText(src, dataName);
 			parsed = r.value;
 			comments = r.comments;
-			parsedSource = isPlainJson(r) ? { text: src } : undefined;
-			const spelledAs = parsedSource ? 'json' : r.yaml && 'yaml';
+			parsedSource = r.source;
+			const spelledAs = parsedSource ? 'json' : r.parsed.yaml && 'yaml';
 			spelledFrom = spelledAs ? { text: src, format: spelledAs } : undefined;
-			textFormat = formatOf(r);
-			tabs = r.csv === '\t';
+			textFormat = r.textFormat;
+			tabs = r.parsed.csv === '\t';
 			hasValue = true;
 			error = undefined;
 		} catch (e) {
@@ -998,11 +1001,7 @@
 	);
 	const shownHints = $derived(fromSidecars.hints);
 	/** Under the reader's hints: the schema's, and a YAML file's comments as descriptions. */
-	const underHints = $derived(
-		comments
-			? { ...comments, ...fromSidecars.schemaHints }
-			: fromSidecars.schemaHints
-	);
+	const underHints = $derived(withComments(comments, fromSidecars.schemaHints));
 	/** The names of the files last opened by picking or dropping, for naming an export. */
 	let openedName = $state('');
 	const stem = (name: string) => name.replace(/\.[^.]+$/, '');

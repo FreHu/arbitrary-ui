@@ -1,10 +1,46 @@
-import type { Path } from '@arbitrary-ui/core/infer/hints';
+import type { Hints, Path } from '@arbitrary-ui/core/infer/hints';
 import {
 	locate,
 	type TextFormat,
 	type TextRange
 } from '@arbitrary-ui/core/infer/locate';
-import type { Parsed } from '@arbitrary-ui/core/infer/wire';
+import {
+	isPlainJson,
+	parseResponse,
+	type Parsed
+} from '@arbitrary-ui/core/infer/wire';
+import type { DocSource } from './render/schema-check.svelte';
+
+/** A document's text read as every host reads it, for the viewer. */
+export interface ReadText {
+	/** The parse itself, for what a host asks of it besides (a CSV's separator). */
+	parsed: Parsed;
+	value: unknown;
+	/** A YAML file's comments, as descriptions of the keys below them. */
+	comments?: Hints;
+	textFormat: TextFormat;
+	/** The text itself, when the value is just that text read as JSON: the schema check copies it instead. */
+	source?: DocSource;
+}
+
+/** Reads `text` (named `name`, when it has a name); throws where it doesn't parse. */
+export function readText(text: string, name?: string): ReadText {
+	const r = parseResponse(text, name);
+	return {
+		parsed: r,
+		value: r.value,
+		comments: r.comments,
+		textFormat: formatOf(r),
+		source: isPlainJson(r) ? { text } : undefined
+	};
+}
+
+/** A YAML file's comments describe its keys, under the schema's hints (and the reader's above both). */
+export const withComments = (
+	comments: Hints | undefined,
+	schemaHints: Hints | undefined
+): Hints | undefined =>
+	comments ? { ...comments, ...schemaHints } : schemaHints;
 
 /** What a parse read the text as: the format `locate` and `pathAt` need to map values to text. */
 export function formatOf(r: Parsed): TextFormat {
