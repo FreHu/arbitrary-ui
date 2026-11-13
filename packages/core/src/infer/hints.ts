@@ -521,6 +521,29 @@ function parseFilter(v: unknown): FilterHint | undefined {
 	return v;
 }
 
+/**
+ * Whether two hints texts say the same: the same text, or both read to the same hints however
+ * written (`{}` and nothing, keys in another order, other spacing). Text that doesn't read is
+ * the same only as itself.
+ */
+export function sameHints(a: string, b: string): boolean {
+	if (a === b) return true;
+	const [x, y] = [parseHints(a), parseHints(b)];
+	if (x.invalid || y.invalid) return false;
+	return canonical(x.hints) === canonical(y.hints);
+}
+
+/** JSON with every object's keys sorted. */
+function canonical(value: unknown): string {
+	return JSON.stringify(value, (_, v: unknown) =>
+		isPlainObject(v)
+			? Object.fromEntries(
+					Object.entries(v).sort(([p], [q]) => Number(p > q) - Number(p < q))
+				)
+			: v
+	);
+}
+
 /** Parses the hints editor text. Bad entries are dropped and reported, the rest still apply. */
 export function parseHints(text: string): ParsedHints {
 	if (!text.trim()) return { hints: {}, errors: [] };

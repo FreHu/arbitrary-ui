@@ -14,11 +14,30 @@ import {
 	pathPattern,
 	pageSizeOf,
 	resolveHint,
+	sameHints,
 	withLabels
 } from './hints';
 import { KEY_COLUMN, shapeFor, VALUE_COLUMN } from './shape';
 import { EN_UTC } from './testing';
 import { formatValue } from './values';
+
+describe('sameHints', () => {
+	it('reads the texts: nothing and an empty object, keys in another order, spacing', () => {
+		expect(sameHints('', '{\n}\n')).toBe(true);
+		expect(
+			sameHints(
+				'{ "$.orders": { "pageSize": 50, "sort": "amount" } }',
+				'{"$.orders":{"sort":"amount","pageSize":50}}'
+			)
+		).toBe(true);
+		expect(sameHints('', '{ "$.orders": { "pageSize": 50 } }')).toBe(false);
+	});
+
+	it('takes text that doesn’t read as the same only as itself', () => {
+		expect(sameHints('{', '{')).toBe(true);
+		expect(sameHints('{', '')).toBe(false);
+	});
+});
 
 describe('parsePattern', () => {
 	it('bare names match anywhere', () => {

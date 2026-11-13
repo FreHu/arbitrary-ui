@@ -41,6 +41,19 @@ describe('maximizing', () => {
 		await expect.poll(shown).toEqual([]);
 	});
 
+	it('keeps the larger page a maximized table shows out of the view’s changes: nothing to save', async () => {
+		const edits: unknown[][] = [];
+		await show(orders, {}, undefined, { onviewedits: (e) => edits.push(e) });
+		await userEvent.click(page.getByRole('button', { name: 'Maximize table' }));
+		await expect
+			.poll(() => document.querySelector('.au-maximized'))
+			.toBeTruthy();
+		expect(edits.at(-1) ?? []).toEqual([]);
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(shown).toEqual([]);
+		expect(edits.at(-1) ?? []).toEqual([]);
+	});
+
 	it('restores the document by its button too', async () => {
 		await show(orders);
 		await userEvent.click(

@@ -35,6 +35,7 @@
 		parseHints,
 		parseLabels,
 		pathPattern,
+		sameHints,
 		sharedLabels,
 		withLabels,
 		type Hints,
@@ -802,7 +803,7 @@
 			const id = untrack(() => exampleId);
 			const own = untrack(() => exampleHints);
 			if (id && own !== undefined) {
-				if (src === own) remove(exampleHintsKey(id));
+				if (sameHints(src, own)) remove(exampleHintsKey(id));
 				else save(exampleHintsKey(id), src);
 			}
 		}
@@ -832,7 +833,9 @@
 		return () => clearTimeout(id);
 	});
 	const exampleChanged = $derived(
-		!!exampleId && exampleHints !== undefined && hintsText !== exampleHints
+		!!exampleId
+			&& exampleHints !== undefined
+			&& !sameHints(hintsText, exampleHints)
 	);
 	function resetExample() {
 		if (exampleHints === undefined) return;

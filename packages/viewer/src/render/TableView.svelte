@@ -534,8 +534,14 @@
 	let maximized = $state(false);
 	let block = $state<HTMLElement>();
 	/** The page size before maximizing, given back on restore unless the user picked another. */
-	let sizeBefore: number | undefined;
+	let sizeBefore = $state<number>();
 	const MAXIMIZED_PAGE = 100;
+	/** The page size the reader chose: maximizing's window of rows is for as long as it lasts, not a choice to keep. */
+	const chosenPageSize = $derived(
+		maximized && sizeBefore !== undefined && rv.pageSize === MAXIMIZED_PAGE
+			? sizeBefore
+			: rv.pageSize
+	);
 	function setMaximized(on: boolean) {
 		if (on === maximized) return;
 		maximized = on;
@@ -573,7 +579,8 @@
 					split,
 					measure: pieMeasure,
 					scatter: charts.scatterOf,
-					pageSize: rv.pageSize === rv.defaultPageSize() ? null : rv.pageSize,
+					pageSize:
+						chosenPageSize === rv.defaultPageSize() ? null : chosenPageSize,
 					filters: filters.all
 				})
 	);
