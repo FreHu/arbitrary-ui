@@ -36,33 +36,38 @@
 		scheme?: HTMLElement;
 	} = $props();
 
-	// Raw: the document is never mutated, and deep proxies made walking 100k rows ~100x slower.
-	let value = $state.raw<unknown>();
-	let comments = $state.raw<Hints>();
-	let textFormat = $state<TextFormat>('json');
-	/** The text itself, when the value is just that text read as JSON: the schema check copies it instead. */
-	let source = $state.raw<DocSource>();
-	let error = $state<string>();
-	$effect.pre(() => {
-		if (doc.value !== undefined) {
-			value = doc.value;
-			comments = undefined;
-			textFormat = 'json';
-			source = undefined;
-			error = undefined;
-			return;
-		}
+	interface Read {
+		value: unknown;
+		comments?: Hints;
+		textFormat: TextFormat;
+		/** The text itself, when the value is just that text read as JSON: the schema check copies it instead. */
+		source?: DocSource;
+	}
+	/** The last text that parsed, shown while the current one doesn't. Not state: only `read` reads it. */
+	let lastGood: Read = { value: undefined, textFormat: 'json' };
+	// A derived, not an effect that writes state: an effect writing what the whole document reads
+	// makes Svelte walk every reader of it on each new text.
+	const read = $derived.by((): Read & { error?: string } => {
+		if (doc.value !== undefined)
+			return (lastGood = { value: doc.value, textFormat: 'json' });
 		try {
 			const r = parseResponse(doc.text, doc.name);
-			value = r.value;
-			comments = r.comments;
-			textFormat = formatOf(r);
-			source = isPlainJson(r) ? { text: doc.text } : undefined;
-			error = undefined;
+			return (lastGood = {
+				value: r.value,
+				comments: r.comments,
+				textFormat: formatOf(r),
+				source: isPlainJson(r) ? { text: doc.text } : undefined
+			});
 		} catch (e) {
-			error = (e as Error).message;
+			return { ...lastGood, error: (e as Error).message };
 		}
 	});
+	// The document is never mutated, and deep proxies made walking 100k rows ~100x slower: none here.
+	const value = $derived(read.value);
+	const comments = $derived(read.comments);
+	const textFormat = $derived(read.textFormat);
+	const source = $derived(read.source);
+	const error = $derived(read.error);
 
 	/** A YAML file's comments describe its keys, under the schema's hints and the reader's. */
 	const settings = $derived(

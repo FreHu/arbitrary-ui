@@ -18,10 +18,22 @@ export const t: Translate = (key, ...values) => current(key, ...values);
 /** `t` for a plugin's own messages, typed by its `message-args.ts`: `translateFor<MessageArgs>()`. */
 export const translateFor = <Args>() => t as unknown as TranslateFor<Args>;
 
-/** Switches the UI to `next`, with the reader's own catalogs beside the bundled ones. */
+let currentExtra: Record<string, Catalog> = {};
+
+/**
+ * Switches the UI to `next`, with the reader's own catalogs beside the bundled ones. The same
+ * language and catalogs again change nothing: every text on the page reads `current`, so a new
+ * translator re-renders all of them (a host passes its settings anew with each document).
+ */
 export function useLanguage(next: string, extra: Record<string, Catalog> = {}) {
+	const sameExtra =
+		extra === currentExtra
+		|| (Object.keys(extra).length === 0
+			&& Object.keys(currentExtra).length === 0);
+	if (next === locale && sameExtra) return;
 	current = translator(next, extra);
 	locale = next;
+	currentExtra = extra;
 }
 
 /**
