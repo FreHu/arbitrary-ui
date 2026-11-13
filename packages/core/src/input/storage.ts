@@ -24,6 +24,42 @@ export function remove(key: string) {
 	}
 }
 
+/**
+ * The JSON stored under `key` when `is` takes it, else `fallback`: stored values may be an older
+ * build's or edited, and a value of another shape would fail where it is used.
+ */
+export function loadJson<T>(
+	key: string,
+	is: (v: unknown) => v is T,
+	fallback: T
+): T {
+	const raw = load(key);
+	if (raw === null) return fallback;
+	try {
+		const v: unknown = JSON.parse(raw);
+		return is(v) ? v : fallback;
+	} catch {
+		return fallback;
+	}
+}
+
+export const isString = (v: unknown): v is string => typeof v === 'string';
+
+/** A guard for an array of what `is` takes. */
+export const arrayOf =
+	<T>(is: (v: unknown) => v is T) =>
+	(v: unknown): v is T[] =>
+		Array.isArray(v) && v.every(is);
+
+/** A guard for an object whose every value `is` takes. */
+export const recordOf =
+	<T>(is: (v: unknown) => v is T) =>
+	(v: unknown): v is Record<string, T> =>
+		typeof v === 'object'
+		&& v !== null
+		&& !Array.isArray(v)
+		&& Object.values(v).every(is);
+
 /** `raw` when it is one of `allowed`, else `fallback`: stored values may be stale or edited. */
 export function oneOf<const T extends string>(
 	raw: string | null,

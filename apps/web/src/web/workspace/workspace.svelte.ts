@@ -80,6 +80,12 @@ export interface Current {
 	path?: string;
 }
 
+export const isCurrent = (v: unknown): v is Current =>
+	typeof v === 'object'
+	&& v !== null
+	&& typeof (v as Current).id === 'string'
+	&& ['string', 'undefined'].includes(typeof (v as Current).path);
+
 /**
  * A file's version: when it was last modified, and its size. The size too, as an append doesn't
  * always move the time: the browser's own file system keeps it, FAT counts in 2 s steps.

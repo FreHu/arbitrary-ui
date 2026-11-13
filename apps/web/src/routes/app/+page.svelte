@@ -85,7 +85,16 @@
 		type ReadFile
 	} from '@arbitrary-ui/core/input/decode';
 	import { receiveFromExtension } from '@arbitrary-ui/core/input/handoff';
-	import { load, oneOf, remove, save } from '@arbitrary-ui/core/input/storage';
+	import {
+		arrayOf,
+		isString,
+		load,
+		loadJson,
+		oneOf,
+		recordOf,
+		remove,
+		save
+	} from '@arbitrary-ui/core/input/storage';
 	import {
 		downloadDataCopy,
 		downloadPage,
@@ -122,6 +131,7 @@
 	import Splitter from './Splitter.svelte';
 	import {
 		Workspace,
+		isCurrent,
 		type Current,
 		type Loaded,
 		type Sidecar
@@ -307,26 +317,21 @@
 	let schemaText = $state('');
 	/** The files its `$ref`s reach, by path from its folder. */
 	let schemaRefFiles = $state.raw<Record<string, string>>({});
-	const loadJson = <T,>(key: string, empty: T): T => {
-		try {
-			return (JSON.parse(load(key) ?? 'null') as T | null) ?? empty;
-		} catch {
-			return empty;
-		}
-	};
 	/** Labels files beside what's open, by language (see labelsFor). */
-	let labelsTexts = $state<Record<string, string>>(loadJson(STORE.labels, {}));
+	let labelsTexts = $state<Record<string, string>>(
+		loadJson(STORE.labels, recordOf(isString), {})
+	);
 	/** Its own labels file in every language, when it has one. */
 	let ownLabelsText = $state<string | undefined>(
-		loadJson<string | undefined>(STORE.ownLabels, undefined)
+		loadJson<string | undefined>(STORE.ownLabels, isString, undefined)
 	);
 	/** The `labels.json` of its folder and those above it, nearest first. */
 	let folderLabelsTexts = $state.raw<string[]>(
-		loadJson<string[]>(STORE.folderLabels, [])
+		loadJson(STORE.folderLabels, arrayOf(isString), [])
 	);
 	/** Where each of those sits (`01-tables/labels.json`), in the same order. */
 	let folderLabelNames = $state.raw<string[]>(
-		loadJson<string[]>(STORE.folderLabelNames, [])
+		loadJson(STORE.folderLabelNames, arrayOf(isString), [])
 	);
 
 	/** Several files open as one comparison: what Export > the files zips while it's unchanged. */
@@ -473,13 +478,7 @@
 
 	// The file open last time opens again, read fresh from disk, when the browser still allows it.
 	// Read before the effect below runs, which clears it while nothing is open yet.
-	const lastFile = (() => {
-		try {
-			return JSON.parse(load(STORE.current) ?? 'null') as Current | null;
-		} catch {
-			return null;
-		}
-	})();
+	const lastFile = loadJson(STORE.current, isCurrent, null);
 	onMount(() => {
 		const stop = receiveFromExtension(
 			(h) => {

@@ -13,7 +13,7 @@
 		type Workspace
 	} from '#web/workspace/workspace.svelte.ts';
 	import { listOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { load, save } from '@arbitrary-ui/core/input/storage';
+	import { loadJson, recordOf, save } from '@arbitrary-ui/core/input/storage';
 	import ContextMenu from '@arbitrary-ui/viewer/render/ContextMenu.svelte';
 	import type { MenuItem } from '@arbitrary-ui/viewer/render/menu';
 	import { badName, type FolderFile } from '#web/workspace/folder.ts';
@@ -67,13 +67,11 @@
 	 * an opened folder shows, and a subfolder only when it holds the file on show.
 	 */
 	let toggled = $state<Record<string, boolean>>(
-		(() => {
-			try {
-				return JSON.parse(load(OPEN_KEY) ?? '{}');
-			} catch {
-				return {};
-			}
-		})()
+		loadJson(
+			OPEN_KEY,
+			recordOf((v) => typeof v === 'boolean'),
+			{}
+		)
 	);
 	$effect(() => save(OPEN_KEY, JSON.stringify(toggled)));
 	const isOpen = (id: string, dir = '') =>

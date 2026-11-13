@@ -1,0 +1,45 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { arrayOf, isString, loadJson, recordOf } from './storage';
+
+/** localStorage holding `stored`, by key. */
+function storing(stored: Record<string, string>) {
+	vi.stubGlobal('localStorage', {
+		getItem: (k: string) => stored[k] ?? null
+	});
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('loadJson', () => {
+	it('reads a stored value of the shape asked for', () => {
+		storing({ names: '["a.json","b.json"]', labels: '{"cs":"{}"}' });
+		expect(loadJson('names', arrayOf(isString), [])).toEqual([
+			'a.json',
+			'b.json'
+		]);
+		expect(loadJson('labels', recordOf(isString), {})).toEqual({ cs: '{}' });
+	});
+
+	it('falls back on nothing stored, text that isn’t JSON, and JSON of another shape', () => {
+		storing({
+			broken: '[1,',
+			other: '{"a":1}',
+			mixed: '["a",2]'
+		});
+		const strings = arrayOf(isString);
+		expect(loadJson('missing', strings, [])).toEqual([]);
+		expect(loadJson('broken', strings, [])).toEqual([]);
+		expect(loadJson('other', strings, [])).toEqual([]);
+		expect(loadJson('mixed', strings, [])).toEqual([]);
+		expect(loadJson('mixed', recordOf(isString), {})).toEqual({});
+	});
+
+	it('falls back where storage is blocked', () => {
+		vi.stubGlobal('localStorage', {
+			getItem: () => {
+				throw new Error('blocked');
+			}
+		});
+		expect(loadJson('names', arrayOf(isString), ['x'])).toEqual(['x']);
+	});
+});
