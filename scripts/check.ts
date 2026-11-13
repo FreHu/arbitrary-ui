@@ -1,0 +1,164 @@
+/**
+ * `npm run check` and `npm run lint`: their steps run at once, each timed, then the total. A step's
+ * own output shows only when it found something (an error, a warning, a file to format).
+ *
+ *   node scripts/check.ts types | lint
+ */
+import { spawn } from 'node:child_process';
+import { join } from 'node:path';
+
+const root = join(import.meta.dirname, '..');
+const bin = (path: string) => join(root, 'node_modules', path);
+const svelteCheck = bin('svelte-check/bin/svelte-check');
+const tsc = bin('typescript/bin/tsc');
+
+interface Step {
+	name: string;
+	args: string[];
+	cwd?: string;
+	/** Run first, on its own: what the other steps read. */
+	before?: true;
+}
+
+/** A tsconfig of its own, as the editor reads that package; tsc keeps what it checked for the next run. */
+const tscStep = (dir: string): Step => ({
+	name: dir,
+	args: [
+		tsc,
+		'--noEmit',
+		'--incremental',
+		'--tsBuildInfoFile',
+		bin(`.cache/tsc/${dir.replaceAll('/', '-')}.tsbuildinfo`),
+		'-p',
+		`${dir}/tsconfig.json`
+	]
+});
+const svelteStep = (dir: string): Step => ({
+	name: dir,
+	args: [svelteCheck, '--tsconfig', `${dir}/tsconfig.json`]
+});
+
+const STEPS: Record<string, Step[]> = {
+	types: [
+		{
+			name: 'svelte-kit sync',
+			args: [bin('@sveltejs/kit/svelte-kit.js'), 'sync'],
+			cwd: join(root, 'apps/web'),
+			before: true
+		},
+		// Everything, as the web app's tsconfig reaches it.
+		{
+			name: 'apps/web',
+			args: [
+				svelteCheck,
+				'--workspace',
+				'../..',
+				'--tsconfig',
+				'apps/web/tsconfig.json'
+			],
+			cwd: join(root, 'apps/web')
+		},
+		...[
+			'packages/viewer',
+			'packages/music',
+			'packages/shipped',
+			'apps/chrome',
+			'apps/vscode',
+			'apps/cli',
+			'apps/element'
+		].map(svelteStep),
+		...[
+			'packages/core',
+			'packages/examples',
+			'apps/web/src/service-worker'
+		].map(tscStep)
+	],
+	lint: [
+		{
+			name: 'prettier',
+			args: [bin('prettier/bin/prettier.cjs'), '--check', '--cache', '.']
+		},
+		{
+			name: 'eslint',
+			args: [
+				bin('eslint/bin/eslint.js'),
+				'--cache',
+				'--cache-strategy',
+				'content',
+				'--cache-location',
+				'node_modules/.cache/eslint/',
+				'.'
+			]
+		}
+	]
+};
+
+interface Result {
+	step: Step;
+	code: number;
+	ms: number;
+	output: string;
+}
+
+function run(step: Step): Promise<Result> {
+	const start = performance.now();
+	return new Promise((resolve) => {
+		const child = spawn(process.execPath, step.args, {
+			cwd: step.cwd ?? root,
+			env: { ...process.env, FORCE_COLOR: '0' }
+		});
+		let output = '';
+		child.stdout.on('data', (d) => (output += d));
+		child.stderr.on('data', (d) => (output += d));
+		child.on('close', (code) =>
+			resolve({
+				step,
+				code: code ?? 1,
+				ms: performance.now() - start,
+				output
+			})
+		);
+	});
+}
+
+/** svelte-check's machine output says START and COMPLETED with nothing between when all is well. */
+const quiet = (output: string) =>
+	output
+		.split('\n')
+		.every(
+			(l) =>
+				!l.trim()
+				|| /^\d+ START /.test(l)
+				|| / COMPLETED .* 0 ERRORS 0 WARNINGS /.test(l)
+				|| /^Checking formatting\.\.\.|^All matched files use Prettier/.test(l)
+		);
+
+const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
+
+const which = process.argv[2];
+const steps = STEPS[which];
+if (!steps) {
+	console.error(
+		`Usage: node scripts/check.ts ${Object.keys(STEPS).join(' | ')}`
+	);
+	process.exit(2);
+}
+const start = performance.now();
+const results: Result[] = [];
+for (const step of steps.filter((s) => s.before)) results.push(await run(step));
+results.push(...(await Promise.all(steps.filter((s) => !s.before).map(run))));
+
+for (const r of results)
+	if (r.code !== 0 || !quiet(r.output))
+		console.log(`\n── ${r.step.name} ──\n${r.output.trim()}`);
+const width = Math.max(...results.map((r) => r.step.name.length));
+console.log('');
+for (const r of results)
+	console.log(
+		`${r.code === 0 ? '✓' : '✗'} ${r.step.name.padEnd(width)}  ${seconds(r.ms).padStart(7)}`
+	);
+const failed = results.filter((r) => r.code !== 0);
+console.log(
+	`${which}: ${seconds(performance.now() - start)}${failed.length ? `, ${failed.length} failed` : ''}`
+);
+process.exitCode = failed.length ? 1 : 0;

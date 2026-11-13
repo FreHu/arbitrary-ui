@@ -17,8 +17,8 @@ npm run dev                        # http://localhost:5317, the app at /app (scr
 npm test                           # every project: pure TS specs in node, rendering specs in headless Chromium
 npx vitest run --project core      # one package's node specs: core, viewer, music, shipped, examples, web, vscode, chrome, cli, element
 npx vitest run --project browser packages/viewer   # rendering specs, every package's in one Chromium; a path narrows them
-npm run check                      # svelte-check over everything, then each package on its own tsconfig (as the editor reads it); run before every commit
-npm run lint                       # prettier, then ESLint with type-aware rules; both cached
+npm run check                      # svelte-check over everything and each package on its own tsconfig (as the editor reads it), all at once, each timed; run before every commit
+npm run lint                       # prettier and ESLint with type-aware rules, at once, each timed; both cached
 npm run format                     # prettier --write over everything, the examples included
 npm run build:extension            # apps/chrome/build/extension, loadable unpacked
 npm run build:vscode               # apps/vscode/build; F5 ("VS Code extension") opens the examples with it loaded

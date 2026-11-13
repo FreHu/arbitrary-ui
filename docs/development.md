@@ -10,15 +10,15 @@ npm run examples   # once on a fresh clone: writes the gitignored huge example
 npm run dev        # http://localhost:5317: the landing page, the app at /app
 ```
 
-| Command            | Does                                                                              |
-| ------------------ | --------------------------------------------------------------------------------- |
-| `npm test`         | Every test project: pure TypeScript in node, rendering specs in headless Chromium |
-| `npm run check`    | svelte-check over everything, then each package on its own tsconfig               |
-| `npm run lint`     | prettier, then ESLint with type-aware rules                                       |
-| `npm run format`   | prettier --write over everything                                                  |
-| `npm run examples` | Rewrites the generated examples                                                   |
-| `npm run i18n`     | Writes the UI catalogs' JSON from their YAML                                      |
-| `npm run build`    | The web app, into `apps/web/build/`                                               |
+| Command            | Does                                                                                            |
+| ------------------ | ----------------------------------------------------------------------------------------------- |
+| `npm test`         | Every test project: pure TypeScript in node, rendering specs in headless Chromium               |
+| `npm run check`    | svelte-check over everything and each package on its own tsconfig, all at once, each step timed |
+| `npm run lint`     | prettier and ESLint with type-aware rules, at once, each timed                                  |
+| `npm run format`   | prettier --write over everything                                                                |
+| `npm run examples` | Rewrites the generated examples                                                                 |
+| `npm run i18n`     | Writes the UI catalogs' JSON from their YAML                                                    |
+| `npm run build`    | The web app, into `apps/web/build/`                                                             |
 
 Accessibility: `packages/shipped/src/accessibility.svelte.spec.ts` runs axe (Deque's checker) over every example, in light and dark, and over what a reader opens (menus, dialogs, the searches, the outline), against WCAG 2.2 A and AA. A violation fails it unless its `KNOWN` list names it with why it is still open; colour contrast is reported in the test's annotations (`--reporter=verbose`), not failed. The keyboard flows (a table's menus and filter, the document search, the outline as a tree), each closing with focus back where it was, are in `packages/viewer/src/render/keyboard.svelte.spec.ts`.
 
