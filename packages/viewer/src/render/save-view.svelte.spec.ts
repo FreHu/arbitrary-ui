@@ -26,6 +26,12 @@ async function fromCell(key: string, label: string) {
 		.click();
 }
 
+/** Shows or hides a column from the column chooser. */
+async function chooseColumn(name: string) {
+	await page.getByRole('button', { name: /^Choose columns/ }).click();
+	await page.getByRole('menuitemcheckbox', { name }).click();
+}
+
 describe('the view as edits to the hints', () => {
 	it('a sort and a filter clicked are written on the table and the column', async () => {
 		const edits = await showReporting();
@@ -55,10 +61,8 @@ describe('the view as edits to the hints', () => {
 		}));
 		let edits: HintEdit[] = [];
 		await show(rows, {}, undefined, { onviewedits: (e) => (edits = e) });
-		await page.getByRole('button', { name: /^Choose columns/ }).click();
-		await page.getByRole('menuitemcheckbox', { name: 'City' }).click();
-		await page.getByRole('button', { name: /^Choose columns/ }).click();
-		await page.getByRole('menuitemcheckbox', { name: 'Note' }).click();
+		await chooseColumn('City');
+		await chooseColumn('Note');
 		await expect
 			.poll(() => edits)
 			.toEqual([
@@ -74,8 +78,7 @@ describe('the view as edits to the hints', () => {
 				}
 			]);
 		// Hidden again, the note is as the rule has it: nothing to write.
-		await page.getByRole('button', { name: /^Choose columns/ }).click();
-		await page.getByRole('menuitemcheckbox', { name: 'Note' }).click();
+		await chooseColumn('Note');
 		await expect
 			.poll(() => edits)
 			.toEqual([
