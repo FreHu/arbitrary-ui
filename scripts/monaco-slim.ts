@@ -2,12 +2,13 @@ import type { Plugin } from 'vite';
 
 /**
  * Monaco's entry registers every language it ships, and the TypeScript and HTML ones bring
- * workers of 7 and 0.7 MB that the editor never starts: it edits JSON and CSS only. This drops
- * the other languages' registrations from that entry at build time, so the files aren't built,
- * deployed or cached by installed copies. Filtering Monaco's own entry, rather than listing its
- * editor features by hand, keeps every feature an upgrade adds.
+ * workers of 7 and 0.7 MB that the editor never starts. This drops every language not in `keep`
+ * from that entry at build time, so the files aren't built, deployed or cached by installed
+ * copies. Dev doesn't run it: a language missing from `keep` highlights in dev and not in the
+ * build. Filtering Monaco's own entry, rather than listing its editor features by hand, keeps
+ * every feature an upgrade adds.
  */
-export function monacoSlim(keep = ['json', 'css']): Plugin {
+export function monacoSlim(keep: readonly string[]): Plugin {
 	const kept = keep.join('|');
 	const unused = [
 		// The language client for remote language servers: nothing here talks to one.

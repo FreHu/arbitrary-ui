@@ -7,12 +7,13 @@ import Icons from 'unplugin-icons/vite';
 import { freezeSink } from '../../scripts/freeze-sink.ts';
 import { monacoSlim } from '../../scripts/monaco-slim.ts';
 import { CSP_DIRECTIVES } from './src/csp.ts';
+import { EDITOR_LANGUAGES } from './src/web/editor/languages.ts';
 
 export default defineConfig({
 	plugins: [
 		shippedLicenses(),
 		freezeSink(),
-		monacoSlim(),
+		monacoSlim(EDITOR_LANGUAGES),
 		// `import X from '~icons/lucide/<name>'`: one Svelte component per Lucide icon used.
 		Icons({ compiler: 'svelte' }),
 		tailwindcss(),

@@ -57,6 +57,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import type * as Monaco from 'monaco-editor';
+	import type { EditorLanguage } from './languages';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 
 	let {
@@ -73,7 +74,7 @@
 		dark?: boolean;
 		/** The page's theme and fonts, by any value that changes with them: the editor takes its colours and font again. */
 		look?: string;
-		language?: 'json' | 'yaml' | 'xml' | 'css' | 'plaintext';
+		language?: EditorLanguage;
 		/** Model URI; lets JSON schemas registered for it apply. */
 		uri?: string;
 		/** Editors with the same key edit one model: one text, one undo history. */
