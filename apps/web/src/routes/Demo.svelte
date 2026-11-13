@@ -259,9 +259,8 @@
 			>
 				<pre
 					class="px-4 py-3 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap text-ink-soft">{#each tokens as t, i (i)}{#if t.kind}<span
-								class={TOKEN_CLASS[
-									t.kind
-								]}>{t.text}</span>{:else}{t.text}{/if}{/each}</pre>
+								class={TOKEN_CLASS[t.kind]}>{t.text}</span
+							>{:else}{t.text}{/if}{/each}</pre>
 			</div>
 		</div>
 	</div>
