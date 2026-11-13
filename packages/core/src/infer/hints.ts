@@ -4,7 +4,7 @@ import { internalKey, isOneOf, isPlainObject } from './guards';
 import { parseJson } from './json';
 import { queryError } from './jsonpath';
 import { t } from '../i18n/language.svelte';
-import { fallbackChain } from '../i18n/index';
+import { fallbackChain, type PlainKey } from '../i18n/index';
 import { structureViews, valueKinds } from '../plugins';
 import { columnKey, type ColumnKey } from './shape';
 import { AGGREGATES, type Aggregate, type SortDir } from './table';
@@ -544,24 +544,32 @@ function canonical(value: unknown): string {
 	);
 }
 
-/** Parses the hints editor text. Bad entries are dropped and reported, the rest still apply. */
-export function parseHints(text: string): ParsedHints {
-	if (!text.trim()) return { hints: {}, errors: [] };
+/**
+ * A hints or labels file's text as the object it has to hold, else what's wrong with it: empty
+ * text is nothing wrong, text that isn't JSON is `invalid` (the last good parse stays).
+ */
+function objectIn(
+	text: string,
+	notObject: PlainKey
+): { object: Record<string, unknown> } | { errors: string[]; invalid?: true } {
+	if (!text.trim()) return { errors: [] };
 	let raw: unknown;
 	try {
 		raw = parseJson(text);
 	} catch (e) {
 		return {
-			hints: {},
 			errors: [(e as Error).message],
 			invalid: true
 		};
 	}
-	if (!isPlainObject(raw))
-		return {
-			hints: {},
-			errors: [t('hints.errorNotObject')]
-		};
+	return isPlainObject(raw) ? { object: raw } : { errors: [t(notObject)] };
+}
+
+/** Parses the hints editor text. Bad entries are dropped and reported, the rest still apply. */
+export function parseHints(text: string): ParsedHints {
+	const read = objectIn(text, 'hints.errorNotObject');
+	if (!('object' in read)) return { hints: {}, ...read };
+	const raw = read.object;
 
 	const hints: Hints = {};
 	const errors: string[] = [];
@@ -802,22 +810,9 @@ const isTextMap = (v: unknown): v is Record<string, string> =>
  * (`"status": { "label": "Stav", "values": { "paid": "Zaplaceno" } }`).
  */
 export function parseLabels(text: string): ParsedHints {
-	if (!text.trim()) return { hints: {}, errors: [] };
-	let raw: unknown;
-	try {
-		raw = parseJson(text);
-	} catch (e) {
-		return {
-			hints: {},
-			errors: [(e as Error).message],
-			invalid: true
-		};
-	}
-	if (!isPlainObject(raw))
-		return {
-			hints: {},
-			errors: [t('hints.errorLabelsNotObject')]
-		};
+	const read = objectIn(text, 'hints.errorLabelsNotObject');
+	if (!('object' in read)) return { hints: {}, ...read };
+	const raw = read.object;
 	const hints: Hints = {};
 	const errors: string[] = [];
 	for (const [pattern, v] of Object.entries(raw)) {
@@ -861,19 +856,9 @@ export function parseAllLanguages(
 	keys: 'pattern' | 'name' = 'pattern'
 ): ParsedAllLanguages {
 	const byLanguage: Record<string, Hints> = {};
-	if (!text.trim()) return { byLanguage, errors: [] };
-	let raw: unknown;
-	try {
-		raw = parseJson(text);
-	} catch (e) {
-		return {
-			byLanguage,
-			errors: [(e as Error).message],
-			invalid: true
-		};
-	}
-	if (!isPlainObject(raw))
-		return { byLanguage, errors: [t('hints.errorLabelsNotObject')] };
+	const read = objectIn(text, 'hints.errorLabelsNotObject');
+	if (!('object' in read)) return { byLanguage, ...read };
+	const raw = read.object;
 	const errors: string[] = [];
 	for (const [pattern, entry] of Object.entries(raw)) {
 		if (keys === 'name' && parsePattern(pattern) !== undefined) {
