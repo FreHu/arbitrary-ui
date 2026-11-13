@@ -14,7 +14,10 @@ import {
 	sidecarNames
 } from '@arbitrary-ui/core/input/sidecar';
 import { editHints, type HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
-import { schemaFiles } from '@arbitrary-ui/core/infer/schema-refs';
+import {
+	readBeside,
+	type FolderReader
+} from '@arbitrary-ui/core/input/read-beside';
 // Which files are data, and their names' stems: the plugins' file types count.
 import '@arbitrary-ui/shipped/install-core';
 import * as vscode from 'vscode';
@@ -327,7 +330,10 @@ class Following extends Panel {
 	private sidecars!: {
 		hints: vscode.Uri;
 		css: vscode.Uri;
+		/** `name.schema.json`: the schema when the data's `"$schema"` names none beside it. */
 		schema: vscode.Uri;
+		/** Where the data's own `"$schema"` points, when that's a file beside it. */
+		namedSchema?: vscode.Uri;
 		ownLabels: vscode.Uri;
 		folderLabels: vscode.Uri[];
 	};
@@ -399,10 +405,19 @@ class Following extends Panel {
 
 	/** The data, its sidecars, its labels files in every language and its folders'. */
 	private watchSidecars() {
-		const { hints, css, schema, ownLabels, folderLabels } = this.sidecars;
+		const { hints, css, schema, namedSchema, ownLabels, folderLabels } =
+			this.sidecars;
 		const dir = vscode.Uri.joinPath(this.uri, '..');
 		this.watch(
-			[this.uri, hints, css, schema, ownLabels, ...folderLabels],
+			[
+				this.uri,
+				hints,
+				css,
+				schema,
+				...(namedSchema ? [namedSchema] : []),
+				ownLabels,
+				...folderLabels
+			],
 			[
 				new vscode.RelativePattern(
 					dir,
@@ -412,16 +427,14 @@ class Following extends Panel {
 		);
 	}
 
-	/** The data's schema: where its own `"$schema"` points, when that's a file beside it; else `name.schema.json`. */
-	private schemaOf(text: string): vscode.Uri {
+	/** Watches where the data's own `"$schema"` points, beside `name.schema.json`, as it changes. */
+	private watchNamedSchema(text: string) {
 		const local = localSchemaPath(text);
-		if (!local) return this.sidecars.schema;
-		const at = vscode.Uri.joinPath(this.uri, '..', local);
-		if (!same(at, this.sidecars.schema)) {
-			this.sidecars.schema = at;
-			this.watchSidecars();
-		}
-		return at;
+		const at = local ? vscode.Uri.joinPath(this.uri, '..', local) : undefined;
+		const was = this.sidecars.namedSchema;
+		if (at === was || (at && was && same(at, was))) return;
+		this.sidecars.namedSchema = at;
+		this.watchSidecars();
 	}
 
 	protected fileAt() {
@@ -448,31 +461,22 @@ class Following extends Panel {
 		const text = await readSaved(uri);
 		// Another file was followed meanwhile, or this one is gone: its send is due or pointless.
 		if (text === undefined || !same(uri, this.uri)) return undefined;
-		const schemaUri = this.schemaOf(head(text));
-		const [hints, css, schema, labels, ownLabels, folderLabels] =
-			await Promise.all([
-				readText(this.sidecars.hints),
-				readText(this.sidecars.css),
-				readText(schemaUri),
-				labelsBeside(uri),
-				readText(this.sidecars.ownLabels),
-				readAll(this.sidecars.folderLabels)
-			]);
-		// What the schema's $refs reach, as far as the data's workspace folder goes.
-		const refs = await schemaFiles(schema, (p) =>
-			readWithin(uri, vscode.Uri.joinPath(schemaUri, '..', p))
-		);
+		this.watchNamedSchema(head(text));
+		const [beside, folderLabels] = await Promise.all([
+			readBeside(folderOf(uri), fileName(uri), head(text)),
+			readAll(this.sidecars.folderLabels)
+		]);
 		if (!same(uri, this.uri)) return undefined;
 		return {
 			type: 'doc',
 			text,
 			name: fileName(uri),
-			hints,
-			css,
-			schema,
-			schemaFiles: refs,
-			labels,
-			ownLabels,
+			hints: beside.hints,
+			css: beside.css,
+			schema: beside.schema,
+			schemaFiles: beside.schemaFiles,
+			labels: beside.labels,
+			ownLabels: beside.ownLabels,
 			folderLabels,
 			theme: themeSetting(),
 			language: vscode.env.language,
@@ -684,19 +688,9 @@ async function readAll(uris: vscode.Uri[]): Promise<string[]> {
 	return texts.filter((t) => t !== undefined);
 }
 
-/** Every `name.<lang>.labels.json` beside the data file `uri`, by language. */
-async function labelsBeside(uri: vscode.Uri): Promise<Record<string, string>> {
-	const files = await labelFilesBeside(uri, false);
-	const name = fileName(uri);
-	return Object.fromEntries(
-		files.map((f) => [labelsLanguage(name, f.name)!, f.text])
-	);
-}
-
-/** The labels files beside the data file `uri`: by language, and unless `own` is false its own in every language. */
+/** The labels files beside the data file `uri`: by language, and its own in every language. */
 async function labelFilesBeside(
-	uri: vscode.Uri,
-	own = true
+	uri: vscode.Uri
 ): Promise<{ name: string; text: string }[]> {
 	const dir = vscode.Uri.joinPath(uri, '..');
 	const name = fileName(uri);
@@ -707,8 +701,7 @@ async function labelFilesBeside(
 	const found = entries
 		.map(([n]) => n)
 		.filter(
-			(n) =>
-				labelsLanguage(name, n) || (own && n === sidecarNames(name).ownLabels)
+			(n) => labelsLanguage(name, n) || n === sidecarNames(name).ownLabels
 		);
 	const texts = await Promise.all(
 		found.map((n) => readText(vscode.Uri.joinPath(dir, n)))
@@ -742,6 +735,25 @@ function commonFolder(uris: vscode.Uri[]): vscode.Uri {
 	)
 		n++;
 	return dirs[0].with({ path: parts[0].slice(0, n).join('/') || '/' });
+}
+
+/**
+ * The folder of the data file `data`, read as far as its workspace folder goes (outside one, the
+ * folder itself): a schema's `$ref` reaches no further.
+ */
+function folderOf(data: vscode.Uri): FolderReader {
+	const dir = vscode.Uri.joinPath(data, '..');
+	return {
+		read: (path) => readWithin(data, vscode.Uri.joinPath(dir, path)),
+		names: () =>
+			Promise.resolve(vscode.workspace.fs.readDirectory(dir)).then(
+				(entries) =>
+					entries
+						.filter(([, type]) => type === vscode.FileType.File)
+						.map(([name]) => name),
+				() => []
+			)
+	};
 }
 
 /** `target`'s text, if it lies in the workspace folder holding `data` (or, outside one, beside it). */
