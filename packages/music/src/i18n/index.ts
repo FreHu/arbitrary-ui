@@ -1,3 +1,4 @@
+import type { PlainKeyOf } from '@arbitrary-ui/core/i18n/index';
 import { translateFor } from '@arbitrary-ui/core/i18n/language.svelte';
 import cs from './cs.json';
 import en from './en.json';
@@ -9,9 +10,7 @@ import uk from './uk.json';
 export const t = translateFor<MessageArgs>();
 
 /** A message of music's without arguments, for keys chosen at run time (a picture's name). */
-export type PlainKey = {
-	[K in keyof MessageArgs]: [MessageArgs[K]] extends [never] ? K : never;
-}[keyof MessageArgs];
+export type PlainKey = PlainKeyOf<MessageArgs>;
 
 /** Music's catalogs, which installing it joins to the app's. */
 export const messages: Record<string, Record<string, string>> = {

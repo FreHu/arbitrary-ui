@@ -22,15 +22,21 @@ export const BUNDLED: Record<string, Catalog> = {
 	uk
 };
 
-/** What a message takes: nothing, or each of its arguments (`message-args.ts`, from en.yaml). */
-export type ValuesOf<K extends MessageKey> = [MessageArgs[K]] extends [never]
+/** What a message of a catalog takes, by its `message-args.ts`: nothing, or each of its arguments. */
+export type ValuesIn<Args, K extends keyof Args> = [Args[K]] extends [never]
 	? []
-	: [values: MessageArgs[K]];
+	: [values: Args[K]];
+
+/** What a message takes (`message-args.ts`, from en.yaml). */
+export type ValuesOf<K extends MessageKey> = ValuesIn<MessageArgs, K>;
+
+/** A catalog's messages that take no arguments, for keys chosen at run time. */
+export type PlainKeyOf<Args> = {
+	[K in keyof Args]: [Args[K]] extends [never] ? K : never;
+}[keyof Args];
 
 /** A message that takes no arguments, for keys chosen at run time (a tab's label). */
-export type PlainKey = {
-	[K in MessageKey]: [MessageArgs[K]] extends [never] ? K : never;
-}[MessageKey];
+export type PlainKey = PlainKeyOf<MessageArgs>;
 
 export type Translate = <K extends MessageKey>(
 	key: K,
@@ -40,7 +46,7 @@ export type Translate = <K extends MessageKey>(
 /** `t` for a plugin's messages, by its own `message-args.ts` (see translateFor). */
 export type TranslateFor<Args> = <K extends keyof Args & string>(
 	key: K,
-	...values: [Args[K]] extends [never] ? [] : [values: Args[K]]
+	...values: ValuesIn<Args, K>
 ) => string;
 
 /**
