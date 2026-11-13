@@ -1,7 +1,6 @@
 /* The looks of what a document repeats (cells, headings, values, fields, list items), as rules on
    their hook classes instead of a class list in each of them: a page of rows carried ~80 bytes of
-   classes per cell, half of a server-rendered page (scripts/check-render-size.ts). Imported by
-   layout.css. */
+   classes per cell, half of a server-rendered page. Imported by layout.css. */
 
 /* Base looks: in the components layer, so a utility on an element and a file's own CSS still win. */
 @layer components {
