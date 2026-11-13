@@ -13,3 +13,5 @@ LICENSE.md
 .scratch/
 # Written by npm run i18n; i18n.spec.ts compares it with what the script writes
 packages/*/src/i18n/message-args.ts
+# Written by npx jscpd --update-baseline
+.jscpd-baseline.json
