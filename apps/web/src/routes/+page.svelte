@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ContactLink from './ContactLink.svelte';
 	import { browser } from '$app/env';
 	import { resolve } from '$app/paths';
 	import IconBlocks from '~icons/lucide/blocks';
@@ -6,28 +7,24 @@
 	import IconGlobe from '~icons/lucide/globe';
 	import IconLock from '~icons/lucide/lock';
 	import IconTerminal from '~icons/lucide/terminal';
-	import Logo from '@arbitrary-ui/viewer/render/Logo.svelte';
 	import Demo from './Demo.svelte';
+	import PageMeta from './PageMeta.svelte';
+	import SiteFooter from './SiteFooter.svelte';
+	import Prose from './Prose.svelte';
+	import SiteHeader from './SiteHeader.svelte';
+	import { PREVIEW_IMAGE, SITE } from './site';
 
 	const APP = resolve('/app');
-	const HOME = resolve('/');
-	const BUY =
-		'mailto:frederik.hudak@gmail.com?subject=Arbitrary%20UI%20license';
 
-	/** The one address search engines and link previews should use; not arbitrary-ui.pages.dev. */
-	const SITE = 'https://arbitrary-ui.idempotent.space/';
-	const TITLE = 'Arbitrary UI: arbitrary input, reasonable output';
 	const DESCRIPTION =
 		'Drop in JSON, YAML, CSV, XML or a log and read it like a page: tables that sort, charts, diffs. All in your browser. Your data never leaves it.';
-	/** Written by scripts/og-image.ts from this page. */
-	const IMAGE = `${SITE}og.png`;
 	/** What the page is, for search engines that show apps as apps. */
 	const STRUCTURED = JSON.stringify({
 		'@context': 'https://schema.org',
 		'@type': 'SoftwareApplication',
 		name: 'Arbitrary UI',
 		url: SITE,
-		image: IMAGE,
+		image: PREVIEW_IMAGE,
 		description: DESCRIPTION,
 		applicationCategory: 'DeveloperApplication',
 		operatingSystem: 'Any, in a web browser',
@@ -49,6 +46,30 @@
 		'syslog',
 		'Markdown',
 		'Sound files'
+	];
+
+	/** The rebuttal to "an LLM reads the file for me", from the product strategy's comparison. */
+	const AI = [
+		{
+			title: 'Four clicks beat a prompt.',
+			text: 'Group by another column, chart it as something else: done before an AI has finished reading the request. And for a one-word change it often writes the whole page again.'
+		},
+		{
+			title: 'Every row, every time.',
+			text: 'On a big file an AI reads part of it, and sometimes says it read it all. Here code does the counting, over every row: the same file gives the same totals, every time.'
+		},
+		{
+			title: 'You see the values, not a summary of them.',
+			text: 'A chat answer asks you to trust it. Here every total opens to the rows it was counted from, and every value stands as the file has it.'
+		},
+		{
+			title: 'Your file stays yours.',
+			text: 'Asking an AI sends the data to its vendor, and maybe your company doesn’t allow that. Here nothing leaves the browser, and no account is needed.'
+		},
+		{
+			title: 'Or use both.',
+			text: 'An AI can drive it from the command line, a local model too if the data must stay in the building. It doesn’t write a page: to turn a bar chart into a pie, it changes `"chart": "bars"` to `"chart": "pie"` in the hints. The AI decides what to show; code does the counting and the drawing. Less for it to get wrong, less to pay for, and a mistake costs a wrong look, never a broken page.'
+		}
 	];
 
 	type Status = 'available' | 'soon';
@@ -108,7 +129,7 @@
 			icon: IconCode,
 			title: 'In your own page',
 			status: 'soon',
-			text: 'One script, one tag: <arbitrary-ui>. Works in any page, whatever it’s built with.',
+			text: 'One script, one tag: `<arbitrary-ui>`. Works in any page, whatever it’s built with.',
 			points: [
 				'Your styles stay out. Its styles stay in',
 				'Licensed? Put your own name under it, or nothing'
@@ -118,103 +139,29 @@
 	];
 </script>
 
+<PageMeta
+	title="Arbitrary UI: arbitrary input, reasonable output"
+	description={DESCRIPTION}
+	previewTitle="Arbitrary UI"
+	previewDescription="Arbitrary input, reasonable output. Any data file, read like a page, in your browser."
+	path=""
+/>
+
 <svelte:head>
-	<title>{TITLE}</title>
-	<meta
-		name="description"
-		content={DESCRIPTION}
-	/>
-	<link
-		rel="canonical"
-		href={SITE}
-	/>
-	<meta
-		property="og:type"
-		content="website"
-	/>
-	<meta
-		property="og:site_name"
-		content="Arbitrary UI"
-	/>
-	<meta
-		property="og:url"
-		content={SITE}
-	/>
-	<meta
-		property="og:title"
-		content="Arbitrary UI"
-	/>
-	<meta
-		property="og:description"
-		content="Arbitrary input, reasonable output. Any data file, read like a page, in your browser."
-	/>
-	<meta
-		property="og:image"
-		content={IMAGE}
-	/>
-	<meta
-		property="og:image:width"
-		content="1200"
-	/>
-	<meta
-		property="og:image:height"
-		content="630"
-	/>
-	<meta
-		property="og:image:alt"
-		content="The Arbitrary UI page: its headline above a table of orders it made from a JSON file"
-	/>
-	<meta
-		name="twitter:card"
-		content="summary_large_image"
-	/>
 	<!-- Data, not a script: the browser never runs it, so the CSP has nothing to allow. -->
 	<!-- eslint-disable-next-line svelte/no-at-html-tags -- a constant, with `<` escaped -->
 	{@html STRUCTURED_TAG}
 </svelte:head>
 
 <div class="min-h-dvh bg-canvas text-ink">
-	<header
-		class="sticky top-0 z-10 border-b border-line bg-canvas/90 backdrop-blur"
-	>
-		<nav
-			class="mx-auto flex max-w-6xl items-center gap-6 px-4 py-3"
-			aria-label="Sections"
-		>
-			<a
-				href={HOME}
-				class="flex items-center gap-2 font-semibold"
-			>
-				<Logo class="size-7 rounded-md" />Arbitrary UI
-			</a>
-			<div class="hidden gap-5 text-sm text-muted sm:flex">
-				<a
-					class="hover:text-ink"
-					href="#where"
-				>
-					Where it runs
-				</a>
-				<a
-					class="hover:text-ink"
-					href="#privacy"
-				>
-					Privacy
-				</a>
-				<a
-					class="hover:text-ink"
-					href="#pricing"
-				>
-					Pricing
-				</a>
-			</div>
-			<a
-				href={APP}
-				class="ml-auto rounded-md bg-accent-solid px-3 py-1.5 text-sm font-medium text-on-accent"
-			>
-				Open the app
-			</a>
-		</nav>
-	</header>
+	<SiteHeader
+		links={[
+			{ route: '/', hash: 'where', label: 'Where it runs' },
+			{ route: '/', hash: 'privacy', label: 'Privacy' },
+			{ route: '/', hash: 'pricing', label: 'Pricing' },
+			{ route: '/business', label: 'For companies' }
+		]}
+	/>
 
 	<main>
 		<section class="mx-auto max-w-6xl px-4 pt-16 pb-10 sm:pt-24">
@@ -260,6 +207,29 @@
 		</section>
 
 		<section
+			id="ai"
+			class="scroll-mt-16 border-t border-line"
+		>
+			<div class="mx-auto max-w-6xl px-4 py-20">
+				<h2 class="text-3xl font-semibold tracking-tight">
+					Why not just ask an AI?
+				</h2>
+				<p class="mt-3 max-w-2xl text-ink-soft">
+					Do, for the one-off question. Then the second question comes, and the
+					third, and someone else needs to read the same file.
+				</p>
+				<dl class="mt-10 grid gap-x-12 gap-y-8 md:grid-cols-2">
+					{#each AI as a (a.title)}
+						<div>
+							<dt class="text-lg font-medium">{a.title}</dt>
+							<dd class="mt-2 text-ink-soft"><Prose text={a.text} /></dd>
+						</div>
+					{/each}
+				</dl>
+			</div>
+		</section>
+
+		<section
 			id="where"
 			class="scroll-mt-16 border-t border-line bg-subtle"
 		>
@@ -288,7 +258,7 @@
 									{s.status === 'available' ? 'Available' : 'Coming soon'}
 								</span>
 							</div>
-							<p class="mt-3 text-sm text-ink-soft">{s.text}</p>
+							<p class="mt-3 text-sm text-ink-soft"><Prose text={s.text} /></p>
 							<ul class="mt-3 list-disc space-y-1 pl-5 text-sm text-ink-soft">
 								{#each s.points as p (p)}
 									<li>{p}</li>
@@ -388,31 +358,32 @@
 							the viewer in your internal tools. Try it free for 30 days. I’m
 							still setting prices, so write me and we’ll find one that works.
 						</p>
-						<a
-							href={BUY}
-							class="mt-4 inline-block text-sm font-medium text-accent hover:underline"
-						>
-							Write me
-						</a>
+						<div class="mt-4 flex flex-wrap gap-4 text-sm font-medium">
+							<a
+								href={resolve('/business')}
+								class="text-accent hover:underline"
+							>
+								What a company gets
+							</a>
+							<ContactLink class="text-accent hover:underline">
+								Write me
+							</ContactLink>
+						</div>
 					</article>
 				</div>
+				<p class="mt-8 text-ink-soft">
+					Using it for free and want to chip in anyway? You can
+					<a
+						href="https://github.com/sponsors/FreHu"
+						class="text-accent hover:underline"
+					>
+						sponsor me on GitHub
+					</a>
+					, no strings attached.
+				</p>
 			</div>
 		</section>
 	</main>
 
-	<footer class="border-t border-line">
-		<div
-			class="mx-auto flex max-w-6xl flex-wrap gap-4 px-4 py-8 text-sm text-muted"
-		>
-			<span class="flex items-center gap-2">
-				<Logo class="size-5 rounded" />Arbitrary UI
-			</span>
-			<a
-				class="hover:text-ink"
-				href={BUY}
-			>
-				Licensing
-			</a>
-		</div>
-	</footer>
+	<SiteFooter />
 </div>
