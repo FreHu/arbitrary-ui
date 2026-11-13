@@ -39,6 +39,23 @@ async function workspaceWith(entry: Omit<Entry, 'openedAt'>) {
 	return ws;
 }
 
+/** A workspace with one file `name` opened by itself, as its own entry, and loaded. */
+async function openedFile(
+	name: string,
+	text: string | Uint8Array<ArrayBuffer>,
+	id = 'a'
+) {
+	const handle = await file(root, name, text);
+	const ws = await workspaceWith({
+		id,
+		kind: 'file',
+		name,
+		handle
+	});
+	await ws.load({ id });
+	return { ws, handle };
+}
+
 beforeEach(async () => {
 	const opfs = await navigator.storage.getDirectory();
 	await opfs.removeEntry('ws', { recursive: true }).catch(() => {});
@@ -281,14 +298,10 @@ describe('the workspace', () => {
 		);
 		const cp1250 = (s: string) =>
 			Uint8Array.from([...s], (c) => table.indexOf(c));
-		const data = await file(root, 'a.csv', cp1250('jméno\nŽofie\n'));
-		const ws = await workspaceWith({
-			id: 'a',
-			kind: 'file',
-			name: 'a.csv',
-			handle: data
-		});
-		await ws.load({ id: 'a' });
+		const { ws, handle: data } = await openedFile(
+			'a.csv',
+			cp1250('jméno\nŽofie\n')
+		);
 		ws.readAs('windows-1250');
 		const bytes = async () =>
 			new Uint8Array(await (await data.getFile()).arrayBuffer());
@@ -386,27 +399,13 @@ describe('the workspace', () => {
 		);
 	});
 	it('a single file without a hints file needs one picked first', async () => {
-		const data = await file(root, 'a.json', '{}');
-		const ws = await workspaceWith({
-			id: 'a',
-			kind: 'file',
-			name: 'a.json',
-			handle: data
-		});
-		await ws.load({ id: 'a' });
+		const { ws } = await openedFile('a.json', '{}');
 		expect(await ws.saveSidecar('hints', '{"x":{}}')).toBe('needs-pick');
 		expect(await ws.saveSidecar('css', '  ')).toBe('unchanged');
 		expect(await ws.saveSidecar('labels:de', '{"x":"X"}')).toBe('needs-pick');
 	});
 	it('saves the data, and notices a change made on disk by something else', async () => {
-		const data = await file(root, 'a.json', '{"v":1}');
-		const ws = await workspaceWith({
-			id: 'a',
-			kind: 'file',
-			name: 'a.json',
-			handle: data
-		});
-		await ws.load({ id: 'a' });
+		const { ws, handle: data } = await openedFile('a.json', '{"v":1}');
 		await ws.saveData('{"v":2}');
 		expect(await readText(data)).toBe('{"v":2}');
 		// Its own write is not a change on disk.
@@ -417,14 +416,7 @@ describe('the workspace', () => {
 		expect(await ws.changedOnDisk()).toBeUndefined();
 	});
 	it('notices a line appended to a log, though the append leaves its modified time as it was', async () => {
-		const log = await file(root, 'app.log', 'one\n');
-		const ws = await workspaceWith({
-			id: 'l',
-			kind: 'file',
-			name: 'app.log',
-			handle: log
-		});
-		await ws.load({ id: 'l' });
+		const { ws, handle: log } = await openedFile('app.log', 'one\n', 'l');
 		const before = (await log.getFile()).lastModified;
 		const w = await log.createWritable({ keepExistingData: true });
 		await w.seek(4);
@@ -435,14 +427,7 @@ describe('the workspace', () => {
 		expect((await ws.changedOnDisk())?.text).toBe('one\ntwo\n');
 	});
 	it('forgetting an entry drops it from the list and from storage, not from disk', async () => {
-		const data = await file(root, 'a.json', '{}');
-		const ws = await workspaceWith({
-			id: 'a',
-			kind: 'file',
-			name: 'a.json',
-			handle: data
-		});
-		await ws.load({ id: 'a' });
+		const { ws } = await openedFile('a.json', '{}');
 		await ws.forget('a');
 		expect(ws.opened).toEqual([]);
 		expect(ws.current).toBeUndefined();
