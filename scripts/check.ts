@@ -18,6 +18,8 @@ interface Step {
 	cwd?: string;
 	/** Run first, on its own: what the other steps read. */
 	before?: true;
+	/** Its output only when it fails: a passing run's report is noise. */
+	quietWhenPassing?: true;
 }
 
 /** A tsconfig of its own, as the editor reads that package; tsc keeps what it checked for the next run. */
@@ -89,6 +91,12 @@ const STEPS: Record<string, Step[]> = {
 				'node_modules/.cache/eslint/',
 				'.'
 			]
+		},
+		// Copied code: fails on a clone .jscpd-baseline.json doesn't list (config in .jscpd.json).
+		{
+			name: 'jscpd',
+			args: [bin('jscpd/run-jscpd.js')],
+			quietWhenPassing: true
 		}
 	]
 };
@@ -149,7 +157,7 @@ for (const step of steps.filter((s) => s.before)) results.push(await run(step));
 results.push(...(await Promise.all(steps.filter((s) => !s.before).map(run))));
 
 for (const r of results)
-	if (r.code !== 0 || !quiet(r.output))
+	if (r.code !== 0 || (!r.step.quietWhenPassing && !quiet(r.output)))
 		console.log(`\n── ${r.step.name} ──\n${r.output.trim()}`);
 const width = Math.max(...results.map((r) => r.step.name.length));
 console.log('');

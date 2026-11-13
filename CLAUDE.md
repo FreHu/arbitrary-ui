@@ -18,7 +18,7 @@ npm test                           # every project: pure TS specs in node, rende
 npx vitest run --project core      # one package's node specs: core, viewer, music, shipped, examples, web, vscode, chrome, cli, element
 npx vitest run --project browser packages/viewer   # rendering specs, every package's in one Chromium; a path narrows them
 npm run check                      # svelte-check over everything and each package on its own tsconfig (as the editor reads it), all at once, each timed; run before every commit
-npm run lint                       # prettier and ESLint with type-aware rules, at once, each timed; both cached
+npm run lint                       # prettier, ESLint with type-aware rules and jscpd (copied code), at once, each timed
 npm run format                     # prettier --write over everything, the examples included
 npm run build:extension            # apps/chrome/build/extension, loadable unpacked
 npm run build:vscode               # apps/vscode/build; F5 ("VS Code extension") opens the examples with it loaded
@@ -31,6 +31,8 @@ npm run i18n                       # write the UI catalogs' JSON from their YAML
 ```
 
 Run `npm run examples` once on a fresh clone: `01-tables/07-huge-table.json` (~20 MB) is not committed.
+
+jscpd fails on a copied block `.jscpd-baseline.json` doesn't list. Move the copy into one shared function instead of listing it; after removing a listed clone, `npx jscpd --update-baseline` drops it from the list.
 
 ESLint's cache (`node_modules/.cache/eslint/`) keys on each file's own content: after changing a type that other files use, delete it for a full run, or the type-aware rules keep their old verdicts on those files. Vitest's (`node_modules/.vitest-cache/`) does the same with `import.meta.glob`: after adding, renaming or removing an example, delete it, or `examples()` lists the old files.
 

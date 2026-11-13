@@ -1,0 +1,18 @@
+{
+	"path": ["packages", "apps", "scripts"],
+	"format": ["typescript", "javascript", "svelte"],
+	"ignore": [
+		"**/node_modules/**",
+		"**/build/**",
+		"**/.svelte-kit/**",
+		"**/static/**",
+		"**/vsix/**",
+		"**/.vscode-test/**",
+		"**/message-args.ts",
+		"packages/examples/src/**",
+		"packages/music/examples/**"
+	],
+	"baseline": ".jscpd-baseline.json",
+	"failOnNewClones": 0,
+	"reporters": ["console"]
+}
