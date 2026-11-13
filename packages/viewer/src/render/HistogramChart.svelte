@@ -1,5 +1,5 @@
 <script lang="ts">
-	import IconX from '~icons/lucide/x';
+	import ChartCloseButton from './ChartCloseButton.svelte';
 	import { niceStep, type Histogram } from '@arbitrary-ui/core/infer/table';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { labelStride, PointerTip } from './chart.svelte';
@@ -120,16 +120,10 @@
 			· {t('chart.values', { count: total, n: count(total) })}
 		</span>
 		{#if onclose}
-			<button
-				class="ml-auto rounded px-1.5 text-muted hover:bg-tint hover:text-ink-soft"
-				onclick={onclose}
-				aria-label={t('chart.close', { title })}
-			>
-				<IconX
-					class="size-3.5"
-					aria-hidden="true"
-				/>
-			</button>
+			<ChartCloseButton
+				{title}
+				{onclose}
+			/>
 		{/if}
 	</div>
 	<div

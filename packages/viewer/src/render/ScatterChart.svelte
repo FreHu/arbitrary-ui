@@ -14,7 +14,7 @@
 </script>
 
 <script lang="ts">
-	import IconX from '~icons/lucide/x';
+	import ChartCloseButton from './ChartCloseButton.svelte';
 	import { axis, correlation } from '@arbitrary-ui/core/infer/scatter';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { PointerTip, seriesFill } from './chart.svelte';
@@ -129,16 +129,10 @@
 			</select>
 		{/if}
 		{#if onclose}
-			<button
-				class="ml-auto rounded px-1.5 text-muted hover:bg-tint hover:text-ink-soft"
-				onclick={onclose}
-				aria-label={t('chart.close', { title })}
-			>
-				<IconX
-					class="size-3.5"
-					aria-hidden="true"
-				/>
-			</button>
+			<ChartCloseButton
+				{title}
+				{onclose}
+			/>
 		{/if}
 	</div>
 	{#if series.length}

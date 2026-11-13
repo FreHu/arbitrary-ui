@@ -1,5 +1,5 @@
 <script lang="ts">
-	import IconX from '~icons/lucide/x';
+	import ChartCloseButton from './ChartCloseButton.svelte';
 	import type { Graph } from '@arbitrary-ui/core/infer/graph';
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -225,16 +225,10 @@
 			group: groupLabel || ''
 		})}
 		{#if onclose}
-			<button
-				class="ml-auto rounded px-1.5 hover:bg-tint hover:text-ink-soft"
-				onclick={onclose}
-				aria-label={t('chart.close', { title: title ?? '' })}
-			>
-				<IconX
-					class="size-3.5"
-					aria-hidden="true"
-				/>
-			</button>
+			<ChartCloseButton
+				title={title ?? ''}
+				{onclose}
+			/>
 		{/if}
 	</figcaption>
 	{#if !placed}
