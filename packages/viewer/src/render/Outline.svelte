@@ -690,13 +690,15 @@
 <style>
 	.au-outline-guides {
 		--guide: 1rem;
-		padding-left: calc(var(--depth) * var(--guide));
-		background-image: repeating-linear-gradient(
+		/* A line per level, 0.4rem into each. */
+		--guides: repeating-linear-gradient(
 			to right,
 			transparent 0 0.4rem,
 			var(--color-line-strong) 0.4rem calc(0.4rem + 1px),
 			transparent calc(0.4rem + 1px) var(--guide)
 		);
+		padding-left: calc(var(--depth) * var(--guide));
+		background-image: var(--guides);
 		background-size: calc(var(--depth) * var(--guide)) 100%;
 		background-repeat: no-repeat;
 	}
@@ -704,12 +706,7 @@
 	.au-outline-lit {
 		background-image:
 			linear-gradient(var(--color-ink-soft), var(--color-ink-soft)),
-			repeating-linear-gradient(
-				to right,
-				transparent 0 0.4rem,
-				var(--color-line-strong) 0.4rem calc(0.4rem + 1px),
-				transparent calc(0.4rem + 1px) var(--guide)
-			);
+			var(--guides);
 		background-size:
 			1px 100%,
 			calc(var(--depth) * var(--guide)) 100%;
