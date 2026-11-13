@@ -449,6 +449,17 @@ describe('the page itself, when the tab shows a file', () => {
 		expect(script('relay.js')).toContain(TEXT_DOCUMENT.source);
 	});
 
+	it('is read up to MAX_BYTES, as a response is', () => {
+		const sized = (length: number) =>
+			relayed([], {
+				href: 'https://example.com/orders.json',
+				contentType: 'application/json',
+				text: 'x'.repeat(length)
+			}).documents.now;
+		expect(sized(MAX_BYTES)).toHaveLength(1);
+		expect(sized(MAX_BYTES + 1)).toEqual([]);
+	});
+
 	it('is listed when it is data: by its content type, or by its name', () => {
 		const listed = (url: string, contentType: string) =>
 			documentCapture({

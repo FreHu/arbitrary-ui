@@ -19,7 +19,10 @@ export interface Capture {
 /** How many captures a panel keeps. relay.js keeps as many; capture.spec.ts checks it. */
 export const KEEP = 40;
 
-/** A response body longer than this isn't captured. hook.js has the same; capture.spec.ts checks it. */
+/**
+ * A response body, or a page shown as text, longer than this isn't captured. hook.js and relay.js
+ * have the same; capture.spec.ts checks both.
+ */
 export const MAX_BYTES = 20 * 1024 * 1024;
 
 /**
