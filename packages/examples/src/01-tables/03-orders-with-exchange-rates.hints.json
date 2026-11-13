@@ -1,7 +1,12 @@
 {
-	"$": { "pageSize": 15 },
+	"$": {
+		"pageSize": 15
+	},
 	"amount": {
 		"aggregate": "sum",
-		"convert": { "to": "EUR", "rate": "exchangeRate" }
+		"convert": {
+			"to": "EUR",
+			"rate": "exchangeRate"
+		}
 	}
 }

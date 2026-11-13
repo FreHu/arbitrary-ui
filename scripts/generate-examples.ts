@@ -47,6 +47,17 @@ const { schemaFromData } = (
 		plugins: [svelte({ compilerOptions: { runes: true } })]
 	})
 ).module;
+// A hint per line, as the app writes them (hints-edit.ts).
+const { formatHints } = (
+	await runnerImport<typeof import('../packages/core/src/infer/hints-edit.ts')>(
+		'./packages/core/src/infer/hints-edit.ts',
+		{
+			configFile: false,
+			logLevel: 'silent'
+		}
+	)
+).module;
+type Hints = Parameters<typeof formatHints>[0];
 
 interface Example {
 	file: string;
@@ -4109,6 +4120,8 @@ for (const e of examples) {
 		for (const [name, data] of Object.entries(e.files))
 			// Text (a CSV) as built; Prettier has no formatter for it.
 			if (typeof data === 'string') writeFileSync(join(base, name), data);
+			else if (name.endsWith('.hints.json'))
+				await write(join(base, name), formatHints(data as Hints));
 			else await write(join(base, name), JSON.stringify(data));
 		console.log(`wrote ${e.file}/`);
 		continue;
@@ -4120,7 +4133,7 @@ for (const e of examples) {
 	// Prettier has no CSV formatter: written as built.
 	else if (e.raw) writeFileSync(`${base}.${e.raw.ext}`, e.raw.text);
 	else await write(`${base}.json`, e.text ?? JSON.stringify(e.data));
-	if (e.hints) await write(`${base}.hints.json`, JSON.stringify(e.hints));
+	if (e.hints) await write(`${base}.hints.json`, formatHints(e.hints as Hints));
 	if (e.labels) await write(`${base}.labels.json`, JSON.stringify(e.labels));
 	if (e.css) await write(`${base}.css`, e.css);
 	if (e.schema) await write(`${base}.schema.json`, JSON.stringify(e.schema));

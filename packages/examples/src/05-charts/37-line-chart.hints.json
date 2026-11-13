@@ -1,6 +1,10 @@
 {
-	"visitors": { "aggregate": "sum" },
-	"signups": { "aggregate": "sum" },
+	"visitors": {
+		"aggregate": "sum"
+	},
+	"signups": {
+		"aggregate": "sum"
+	},
 	"$": {
 		"groupBy": "date",
 		"chart": "line",

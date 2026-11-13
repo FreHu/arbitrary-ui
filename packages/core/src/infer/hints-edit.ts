@@ -1,7 +1,11 @@
 import {
 	applyEdits,
+	findNodeAtLocation,
+	getNodeValue,
 	modify,
 	parse,
+	parseTree,
+	visit,
 	type FormattingOptions,
 	type ParseError
 } from 'jsonc-parser';
@@ -25,8 +29,9 @@ function formattingOf(text: string): FormattingOptions {
 
 /**
  * The hints text with the edits made, the rest of it (comments, order, layout) as it was. A key
- * left with no options goes. Text that isn't a JSON object is left as it is, as nothing
- * could be written into it without losing it.
+ * left with no options goes; a key edited is laid out a property per line, as hints files are,
+ * unless a comment inside it would be lost. Text that isn't a JSON object is left as it is, as
+ * nothing could be written into it without losing it.
  */
 export function editHints(text: string, edits: readonly HintEdit[]): string {
 	let out = text.trim() ? text : '{}\n';
@@ -44,5 +49,59 @@ export function editHints(text: string, edits: readonly HintEdit[]): string {
 		if (isPlainObject(entry) && Object.keys(entry).length === 0)
 			write([e.pattern], undefined);
 	}
+	const unit = formattingOptions.insertSpaces
+		? ' '.repeat(formattingOptions.tabSize ?? 2)
+		: '\t';
+	for (const pattern of new Set(edits.map((e) => e.pattern)))
+		out = laidOutAt(out, pattern, unit);
 	return out;
+}
+
+/** The key's value laid out a property per line (see layOut), where it holds no comment to lose. */
+function laidOutAt(text: string, pattern: string, unit: string): string {
+	const node = findNodeAtLocation(
+		parseTree(text, [], { allowTrailingComma: true })!,
+		[pattern]
+	);
+	if (!node) return text;
+	const { offset, length } = node;
+	if (hasComment(text.slice(offset, offset + length))) return text;
+	return (
+		text.slice(0, offset)
+		+ layOut(getNodeValue(node), unit, 1)
+		+ text.slice(offset + length)
+	);
+}
+
+function hasComment(text: string): boolean {
+	let found = false;
+	visit(text, { onComment: () => (found = true) });
+	return found;
+}
+
+/** Hints as a file writes them, a property per line (see layOut). */
+export function formatHints(hints: Readonly<Record<string, unknown>>): string {
+	return `${layOut(hints, '\t', 0)}\n`;
+}
+
+/**
+ * JSON as hints files write it: an object a property per line, a list of plain values on one
+ * (`["id", "city"]`), as Prettier leaves them. `depth`: the indentation the value starts at.
+ */
+function layOut(value: unknown, unit: string, depth: number): string {
+	const inner = unit.repeat(depth + 1);
+	const close = unit.repeat(depth);
+	if (Array.isArray(value)) {
+		if (!value.some((v) => Array.isArray(v) || isPlainObject(v)))
+			return `[${value.map((v) => JSON.stringify(v)).join(', ')}]`;
+		const items = value.map((v) => inner + layOut(v, unit, depth + 1));
+		return `[\n${items.join(',\n')}\n${close}]`;
+	}
+	if (!isPlainObject(value)) return JSON.stringify(value);
+	const entries = Object.entries(value);
+	if (!entries.length) return '{}';
+	const lines = entries.map(
+		([k, v]) => `${inner}${JSON.stringify(k)}: ${layOut(v, unit, depth + 1)}`
+	);
+	return `{\n${lines.join(',\n')}\n${close}}`;
 }

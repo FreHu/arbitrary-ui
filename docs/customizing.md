@@ -21,10 +21,23 @@ Most of what a table's menus set can also go into the hints: sort, filters, tota
 
 ```json
 {
-	"$": { "columns": ["orderNumber", "customer", "amount"], "pageSize": 15 },
-	"amount": { "format": "money", "currency": "EUR", "decimals": 0 },
-	"$.orders[].internalId": { "hidden": true },
-	"status": { "tones": { "on hold": "warn" } }
+	"$": {
+		"columns": ["orderNumber", "customer", "amount"],
+		"pageSize": 15
+	},
+	"amount": {
+		"format": "money",
+		"currency": "EUR",
+		"decimals": 0
+	},
+	"$.orders[].internalId": {
+		"hidden": true
+	},
+	"status": {
+		"tones": {
+			"on hold": "warn"
+		}
+	}
 }
 ```
 
@@ -137,9 +150,28 @@ A money column whose rows use different currencies can't be summed as is. `conve
 
 ```json
 {
-	"amount": { "convert": { "to": "EUR", "rate": "exchangeRate" } },
-	"price": { "convert": { "to": "EUR", "rate": "czkPerEur", "divide": true } },
-	"total": { "convert": { "to": "EUR", "rates": { "CZK": 0.04, "USD": 0.92 } } }
+	"amount": {
+		"convert": {
+			"to": "EUR",
+			"rate": "exchangeRate"
+		}
+	},
+	"price": {
+		"convert": {
+			"to": "EUR",
+			"rate": "czkPerEur",
+			"divide": true
+		}
+	},
+	"total": {
+		"convert": {
+			"to": "EUR",
+			"rates": {
+				"CZK": 0.04,
+				"USD": 0.92
+			}
+		}
+	}
 }
 ```
 
@@ -155,11 +187,28 @@ Calling the same API twice gives two responses that differ in their `requestId` 
 
 ```json
 {
-	"$": { "compare": { "tolerance": 0.01, "trim": true } },
-	"requestId": { "compare": false },
-	"timestamp": { "compare": false },
-	"status": { "compare": { "ignoreCase": true } },
-	"warehouses": { "compare": { "unordered": true } }
+	"$": {
+		"compare": {
+			"tolerance": 0.01,
+			"trim": true
+		}
+	},
+	"requestId": {
+		"compare": false
+	},
+	"timestamp": {
+		"compare": false
+	},
+	"status": {
+		"compare": {
+			"ignoreCase": true
+		}
+	},
+	"warehouses": {
+		"compare": {
+			"unordered": true
+		}
+	}
 }
 ```
 
@@ -234,9 +283,15 @@ Paths in hints, for a JUnit report and an RSS feed:
 	"$.testsuites.testsuite[].testcase": {
 		"columns": ["@name", "@time", "failure"]
 	},
-	"$.testsuites.testsuite[].testcase[].@time": { "label": "Seconds" },
-	"$.rss.channel.atom:link": { "hidden": true },
-	"$.rss.channel.item[].guid[\"#text\"]": { "format": "url" }
+	"$.testsuites.testsuite[].testcase[].@time": {
+		"label": "Seconds"
+	},
+	"$.rss.channel.atom:link": {
+		"hidden": true
+	},
+	"$.rss.channel.item[].guid[\"#text\"]": {
+		"format": "url"
+	}
 }
 ```
 

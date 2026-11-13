@@ -1,5 +1,11 @@
 {
-	"sku": { "pinned": true },
-	"name": { "pinned": true },
-	"total": { "pinned": "right" }
+	"sku": {
+		"pinned": true
+	},
+	"name": {
+		"pinned": true
+	},
+	"total": {
+		"pinned": "right"
+	}
 }

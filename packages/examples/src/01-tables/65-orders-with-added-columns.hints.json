@@ -1,1 +1,5 @@
-{ "$": { "add": ["customer.name", "lineItems[].total:sum"] } }
+{
+	"$": {
+		"add": ["customer.name", "lineItems[].total:sum"]
+	}
+}

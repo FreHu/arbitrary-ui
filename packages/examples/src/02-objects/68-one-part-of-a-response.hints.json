@@ -1,5 +1,12 @@
 {
-	"$": { "select": "$.data.search.nodes", "heading": "Products" },
-	"$.data.search.nodes[].id": { "hidden": true },
-	"$.data.search.nodes[].__typename": { "hidden": true }
+	"$": {
+		"select": "$.data.search.nodes",
+		"heading": "Products"
+	},
+	"$.data.search.nodes[].id": {
+		"hidden": true
+	},
+	"$.data.search.nodes[].__typename": {
+		"hidden": true
+	}
 }

@@ -1,1 +1,8 @@
-{ "rating": { "scale": "shade" }, "onTime": { "scale": "bar" } }
+{
+	"rating": {
+		"scale": "shade"
+	},
+	"onTime": {
+		"scale": "bar"
+	}
+}

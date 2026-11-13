@@ -2,12 +2,18 @@
 	"readByName": {
 		"label": "Read by name: each field formatted for what its name says it is"
 	},
-	"tables": { "label": "Tables: sort, filter, group and total" },
+	"tables": {
+		"label": "Tables: sort, filter, group and total"
+	},
 	"sales": {
 		"label": "Charts: revenue by channel, from a few lines in the Hints tab",
 		"groupBy": "channel",
 		"chart": "bars",
 		"measure": "revenue"
 	},
-	"revenue": { "format": "money", "currency": "EUR", "aggregate": "sum" }
+	"revenue": {
+		"format": "money",
+		"currency": "EUR",
+		"aggregate": "sum"
+	}
 }

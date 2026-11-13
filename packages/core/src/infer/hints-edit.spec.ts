@@ -1,8 +1,78 @@
 import { describe, expect, it } from 'vitest';
-import { editHints } from './hints-edit';
+import { editHints, formatHints } from './hints-edit';
 import { parseHints } from './hints';
 
+describe('formatHints', () => {
+	it('writes a property per line, a list of plain values on one', () => {
+		expect(
+			formatHints({
+				$: { columns: ['id', 'city'], sort: { by: 'id', dir: 'asc' } },
+				city: { label: 'City' }
+			})
+		).toBe(
+			[
+				'{',
+				'\t"$": {',
+				'\t\t"columns": ["id", "city"],',
+				'\t\t"sort": {',
+				'\t\t\t"by": "id",',
+				'\t\t\t"dir": "asc"',
+				'\t\t}',
+				'\t},',
+				'\t"city": {',
+				'\t\t"label": "City"',
+				'\t}',
+				'}',
+				''
+			].join('\n')
+		);
+		expect(formatHints({})).toBe('{}\n');
+	});
+});
+
 describe('editHints', () => {
+	it('lays out each key it edits a property per line, in the file’s indentation, and leaves the others as written', () => {
+		const text = [
+			'{',
+			'  "amount": { "format": "money" },',
+			'  "$": { "pageSize": 15 }',
+			'}',
+			''
+		].join('\n');
+		const out = editHints(text, [
+			{ pattern: '$', option: 'sort', value: { by: 'amount', dir: 'desc' } },
+			{ pattern: '$[].city', option: 'filter', value: ['Prague', 'Brno'] }
+		]);
+		expect(out).toBe(
+			[
+				'{',
+				'  "amount": { "format": "money" },',
+				'  "$": {',
+				'    "pageSize": 15,',
+				'    "sort": {',
+				'      "by": "amount",',
+				'      "dir": "desc"',
+				'    }',
+				'  },',
+				'  "$[].city": {',
+				'    "filter": ["Prague", "Brno"]',
+				'  }',
+				'}',
+				''
+			].join('\n')
+		);
+	});
+
+	it('keeps a key with a comment inside as written, so the comment stays', () => {
+		const text = '{\n\t"$": {\n\t\t// first\n\t\t"pageSize": 15\n\t}\n}\n';
+		const out = editHints(text, [
+			{ pattern: '$', option: 'sort', value: 'id' }
+		]);
+		expect(out).toContain('// first');
+		expect(out).toContain('"pageSize": 15,');
+		expect(out).toContain('"sort": "id"');
+	});
+
 	it('sets an option where the file has its key, comments and layout kept', () => {
 		const text = [
 			'{',
