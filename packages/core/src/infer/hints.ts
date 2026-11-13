@@ -571,7 +571,13 @@ export function parseHints(text: string): ParsedHints {
 			continue;
 		}
 		const hint: Hint = {};
-		for (const [k, v] of Object.entries(h)) {
+		for (const [name, v] of Object.entries(h)) {
+			if (!Object.hasOwn(HINT_PROPERTIES, name)) {
+				errors.push(t('hints.errorUnknownHint', { pattern, hint: name }));
+				continue;
+			}
+			// Every option of Hint has its case: one without fails to compile at `default`.
+			const k = name as keyof Hint;
 			const bad = () =>
 				errors.push(
 					t('hints.errorUnsupportedValue', {
@@ -779,7 +785,7 @@ export function parseHints(text: string): ParsedHints {
 					break;
 				}
 				default:
-					errors.push(t('hints.errorUnknownHint', { pattern, hint: k }));
+					k satisfies never;
 			}
 		}
 		hints[pattern] = hint;
