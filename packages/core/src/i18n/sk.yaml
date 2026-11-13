@@ -1038,12 +1038,6 @@ outline:
   copyValue: 'Kopírovať hodnotu'
   # Placeholder and screen-reader name of the search box above the outline.
   search: 'Hľadať v kľúčoch a hodnotách…'
-  # Count beside the search box while it is still searching: {n} matches found so far.
-  searching: 'zatiaľ {n}…'
-  # Beside the search box when nothing matches.
-  noMatches: 'Nič sa nenašlo'
-  # Beside the search box: the match in view is the {at}th of {n}, e.g. 3 of 120.
-  matchAt: '{at} z {n}'
 
 # The search over the whole document: every value anywhere, listed with where it is.
 find:
@@ -1052,7 +1046,7 @@ find:
   # Tooltip on that button: what it searches, and its key.
   openTitle: 'Všetky hodnoty v dokumente, vo všetkých tabuľkách a zoznamoch · Ctrl+F'
   # Placeholder and screen-reader name of the search box.
-  placeholder: 'Hľadať vo všetkých hodnotách…'
+  placeholder: 'Hľadať v kľúčoch a hodnotách…'
   # Screen-reader name of the toggle that reads the search as a regular expression.
   regex: 'Regulárny výraz'
   # Tooltip on that toggle: what changes when it is on.
@@ -1060,15 +1054,15 @@ find:
   # Screen-reader name and tooltip of the icon button that closes the search.
   close: 'Zavrieť hľadanie'
   # Screen-reader name of the list of values found.
-  results: 'Nájdené hodnoty'
+  results: 'Nájdené zhody'
   # Beside the search box while it is still searching: {n} values found so far.
   searching: 'zatiaľ {n}…'
   # Beside the search box when no value matches.
-  noMatches: 'Žiadna hodnota nezodpovedá'
+  noMatches: 'Nič sa nenašlo'
   # Beside the search box: how many values match, e.g. 120 values.
-  count: '{count, plural, one {{n} hodnota} few {{n} hodnoty} other {{n} hodnôt}}'
-  # Beside the search box when there are more matches than the list holds: {listed} are listed of {n}.
-  countListed: '{count, plural, one {{n} hodnota} few {{n} hodnoty} other {{n} hodnôt}}, v zozname prvých {listed}'
+  count: '{count, plural, one {{n} zhoda} few {{n} zhody} other {{n} zhôd}}'
+  # Under the list of matches when there are more than it holds: the first {listed} of {n}.
+  listed: 'V zozname je prvých {listed} z {n}'
   # Beside the search box: the value in view is the {at}th of {n}, e.g. 3 of 120.
   matchAt: '{at} z {n}'
   # Below the search box when the regular expression doesn't parse.

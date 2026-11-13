@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { tooltip } from './tooltip';
 	import FindBox from './FindBox.svelte';
-	import type { DocumentFind } from './document-find.svelte';
+	import { DocumentFind } from './document-find.svelte';
 	import { tick, untrack } from 'svelte';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import { structureOf, type Field } from '@arbitrary-ui/core/infer/structure';
@@ -13,9 +13,7 @@
 		BOX_WIDTH,
 		HEADER_HEIGHT,
 		ROW_HEIGHT,
-		findInStructure,
 		matchAt,
-		searchable,
 		firstShapes,
 		layOut,
 		type Box,
@@ -30,10 +28,10 @@
 	 */
 	let {
 		value,
-		find
+		find: shared
 	}: {
 		value: unknown;
-		/** A find shared with other views of the document: this view marks its matches and follows it. */
+		/** A find shared with other views of the document, which its host gives the document to: this view marks its matches and follows it. */
 		find?: DocumentFind;
 	} = $props();
 
@@ -205,72 +203,61 @@
 		requestAnimationFrame(() => (flashed = box.id));
 	}
 
-	// Search: over the whole structure, drawn or not, once typing pauses.
-	let query = $state('');
-	let regex = $state(false);
-	let searched = $state('');
-	let searchedRegex = $state(false);
+	// Search: the document's, every value and field name, each match counted at the row that
+	// draws it. A shared find steps through the matches; this view's own, through the rows.
+	// svelte-ignore state_referenced_locally
+	const find = shared ?? new DocumentFind();
 	$effect(() => {
-		const [q, re] = find ? [find.query, find.regex] : [query, regex];
-		const wait = setTimeout(() => {
-			searched = q;
-			searchedRegex = re;
-		}, 150);
-		return () => clearTimeout(wait);
+		if (shared) return;
+		const v = value;
+		untrack(() => find.setDocument(v));
 	});
-	/** A pattern that isn't a regular expression finds nothing, and says so. */
-	const invalid = $derived.by(() => {
-		if (!searchedRegex || !searched.trim()) return false;
-		try {
-			new RegExp(searched);
-			return false;
-		} catch {
-			return true;
+	/** Matches per row, by the shape of its box ('' for a box's own key), and the rows in the order found. */
+	const tally = $derived.by(() => {
+		// Made anew with each reply and not changed after: not state.
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity
+		const byBox = new Map<Shape, Map<string, number>>();
+		const rows: StructureMatch[] = [];
+		for (const p of find.found?.places.values() ?? []) {
+			const m = matchAt(structure, p.path);
+			if (!m) continue;
+			const box = m.path.at(-1)!;
+			// eslint-disable-next-line svelte/prefer-svelte-reactivity
+			const counts = byBox.get(box) ?? new Map<string, number>();
+			byBox.set(box, counts);
+			const row = m.row ?? '';
+			if (!counts.has(row)) rows.push(m);
+			counts.set(row, (counts.get(row) ?? 0) + p.count);
 		}
+		return { byBox, rows };
 	});
-	/** Laid out whole for the search, once a search is typed, and then once per document. */
-	const searching = $derived(searched.trim() !== '');
-	const index = $derived(searching ? searchable(structure) : []);
-	const matches = $derived(
-		findInStructure(index, { text: searched, regex: searchedRegex })
-	);
-	/** The match in view, by its place in `matches`. */
+	const hitsAt = (box: Box, row: string) =>
+		tally.byBox.get(box.shape)?.get(row) ?? 0;
+	/** This view's own match in view, by its place in `tally.rows`. */
 	let at = $state<number>();
-	// A new search goes to its first match.
 	$effect(() => {
-		const found = matches;
-		untrack(() => {
-			at = undefined;
-			if (found.length && !find) void go(0);
-		});
+		void [find.query, find.regex];
+		untrack(() => (at = undefined));
+	});
+	// Its own search goes to its first row as soon as it is found.
+	$effect(() => {
+		if (!shared && at === undefined && tally.rows.length)
+			untrack(() => void go(0));
 	});
 	/** The shared find's match in view, as this view draws it. */
 	let followed = $state.raw<StructureMatch>();
 	$effect(() => {
-		const c = find?.current;
+		const c = shared?.current;
 		if (!c) return;
 		untrack(() => {
 			followed = matchAt(structure, c.path);
 			if (followed) void goTo(followed);
 		});
 	});
-	/** Matched rows by the shape of their box; '' for a box's own key. */
-	const marked = $derived.by(() => {
-		// Made anew with each search and not changed after: not state.
-		// eslint-disable-next-line svelte/prefer-svelte-reactivity
-		const byBox = new Map<Shape, Set<string>>();
-		for (const m of matches) {
-			const box = m.path.at(-1)!;
-			// eslint-disable-next-line svelte/prefer-svelte-reactivity
-			const rows = byBox.get(box) ?? new Set<string>();
-			byBox.set(box, rows.add(m.row ?? ''));
-		}
-		return byBox;
-	});
 	/** The match in view: the shared find's, followed, or this view's own. */
 	const current = $derived.by(() => {
-		if (find) return followed;
-		return at === undefined ? undefined : matches[at];
+		if (shared) return followed;
+		return at === undefined ? undefined : tally.rows[at];
 	});
 	const isCurrent = (box: Box, row: string) =>
 		current?.path.at(-1) === box.shape && (current.row ?? '') === row;
@@ -278,17 +265,17 @@
 	function tint(box: Box, row: string, own: string) {
 		if (isCurrent(box, row))
 			return 'au-structure-current bg-accent-soft ring-2 ring-accent-solid ring-inset';
-		if (marked.get(box.shape)?.has(row))
+		if (hitsAt(box, row))
 			return 'au-structure-match shadow-[inset_3px_0_0_var(--color-accent-solid)]';
 		return own;
 	}
 
 	/** Opens the boxes that lead to a match, every row of its own, and brings it into view. */
 	async function go(i: number) {
-		const n = matches.length;
+		const n = tally.rows.length;
 		if (!n) return;
 		at = ((i % n) + n) % n;
-		await goTo(matches[at]);
+		await goTo(tally.rows[at]);
 	}
 	/** Opens the boxes that lead to `m`, every row of its own, and brings it into view. */
 	async function goTo(m: StructureMatch) {
@@ -301,13 +288,13 @@
 		const box = boxes.find((b) => b.shape === shape);
 		if (box) show(box);
 	}
-	const count = $derived.by(() => {
-		if (!searched.trim()) return '';
-		if (!matches.length) return t('outline.noMatches');
-		return t('outline.matchAt', {
-			at: n((at ?? 0) + 1),
-			n: n(matches.length)
-		});
+	/** Its own box's status: as every box says it, of rows. */
+	const status = $derived.by(() => {
+		if (!find.found) return '';
+		const rows = n(tally.rows.length);
+		if (find.searching) return t('find.searching', { n: rows });
+		if (!tally.rows.length) return t('find.noMatches');
+		return t('find.matchAt', { at: n((at ?? 0) + 1), n: rows });
 	});
 
 	// The minimap: every box drawn, small, and the part of the drawing the pane shows.
@@ -348,6 +335,16 @@
 	}
 </script>
 
+<!-- How many matches the row or header stands for: a field's name, and its values in every row. -->
+{#snippet hitCount(hits: number)}
+	<span
+		class="au-structure-hits ml-auto shrink-0 rounded-full bg-accent-soft px-1.5 font-sans leading-4 text-accent-800 tabular-nums dark:text-accent-300"
+		use:tooltip={t('find.count', { count: hits, n: n(hits) })}
+	>
+		{n(hits)}
+	</span>
+{/snippet}
+
 <div
 	class="au-structure relative h-full min-h-0 overflow-hidden bg-canvas select-none"
 >
@@ -385,6 +382,7 @@
 				{/each}
 			</svg>
 			{#each boxes as box (box.id)}
+				{@const headHits = hitsAt(box, '')}
 				<div
 					class="au-structure-box absolute overflow-hidden rounded-md border border-line bg-surface font-mono text-xs shadow-sm"
 					class:au-structure-flash={flashed === box.id}
@@ -407,12 +405,20 @@
 						>
 							{box.key ?? '$'}
 						</span>
-						<span class="ml-auto shrink-0 font-sans text-ink-soft">
+						{#if headHits}
+							{@render hitCount(headHits)}
+						{/if}
+						<span
+							class="shrink-0 font-sans text-ink-soft {headHits
+								? ''
+								: 'ml-auto'}"
+						>
 							{headline(box)}
 						</span>
 					</div>
 					{#each box.rows as row, r (r)}
 						{@const share = fill(row.field, box.over)}
+						{@const hits = hitsAt(box, row.key)}
 						<div
 							class="flex items-baseline gap-2 px-2 {tint(box, row.key, '')}"
 							style:height="{ROW_HEIGHT}px"
@@ -452,9 +458,14 @@
 									{summary(row.field)}
 								</span>
 							{/if}
+							{#if hits}
+								{@render hitCount(hits)}
+							{/if}
 							{#if share}
 								<span
-									class="ml-auto shrink-0 font-sans text-ink-soft tabular-nums"
+									class="shrink-0 font-sans text-ink-soft tabular-nums {hits
+										? ''
+										: 'ml-auto'}"
 								>
 									{share}
 								</span>
@@ -477,17 +488,18 @@
 			{/each}
 		</div>
 	</div>
-	{#if !find}<div
+	{#if !shared}<div
 			class="au-structure-search absolute top-2 left-2 w-96 max-w-[calc(100%-1rem)] rounded-md border border-line bg-surface p-1 shadow-sm"
 			role="search"
 		>
 			<FindBox
-				bind:query
-				bind:regex
+				bind:query={find.query}
+				bind:regex={find.regex}
 				label={t('structure.search')}
-				status={count}
-				problem={invalid ? t('find.invalid') : undefined}
-				canStep={matches.length > 0}
+				{status}
+				busy={find.searching}
+				problem={find.problem}
+				canStep={tally.rows.length > 0}
 				onstep={(by) => void go((at ?? (by > 0 ? -1 : 0)) + by)}
 			/>
 		</div>{/if}
@@ -509,7 +521,7 @@
 						y={box.y * mapScale}
 						width={BOX_WIDTH * mapScale}
 						height={Math.max(1, box.height * mapScale)}
-						class={marked.has(box.shape)
+						class={tally.byBox.has(box.shape)
 							? 'fill-accent-solid'
 							: 'fill-line-strong'}
 					/>

@@ -108,6 +108,8 @@
 	import Outline from '@arbitrary-ui/viewer/render/Outline.svelte';
 	import StructureView from '@arbitrary-ui/viewer/render/StructureView.svelte';
 	import FindBox from '@arbitrary-ui/viewer/render/FindBox.svelte';
+	import FindResults from '@arbitrary-ui/viewer/render/FindResults.svelte';
+	import { formatCount } from '@arbitrary-ui/core/infer/intl';
 	import { DocumentFind } from '@arbitrary-ui/viewer/render/document-find.svelte.ts';
 	import SaveViewBar from '@arbitrary-ui/viewer/render/SaveViewBar.svelte';
 	import ExampleChangedBar from './ExampleChangedBar.svelte';
@@ -741,6 +743,14 @@
 		panes.some((p) => p === 'preview' || p === 'outline' || p === 'structure')
 	);
 	let findInput = $state<HTMLInputElement>();
+	/** The list of matches under the header's box: open while the box or the list has focus, Esc closes it. */
+	let findListOpen = $state(false);
+	const findResults = $props.id();
+	function onfindfocusout(e: FocusEvent) {
+		const to = e.relatedTarget as Node | null;
+		if (!to || !(e.currentTarget as HTMLElement).contains(to))
+			findListOpen = false;
+	}
 	/** Where the data editor's cursor rests, as a path into the data, for the header. */
 	let cursorPath = $state<Path>();
 	$effect(() => {
@@ -1631,21 +1641,53 @@
 		{/if}
 
 		<div
-			class="au-header-find order-last w-full sm:order-none sm:w-80"
+			class="au-header-find relative order-last w-full sm:order-none sm:w-80"
 			role="search"
+			onfocusin={() => (findListOpen = true)}
+			oninput={() => (findListOpen = true)}
+			onfocusout={onfindfocusout}
 		>
 			<FindBox
 				bind:query={find.query}
 				bind:regex={find.regex}
 				bind:input={findInput}
 				label={t('find.placeholder')}
-				status={find.status()}
+				status={find.status((n) => formatCount(n, format.locale))}
 				busy={find.searching}
 				problem={find.problem}
 				canStep={!!find.found?.paths.length}
-				onstep={(by) => find.step(by)}
+				onstep={(by) => {
+					findListOpen = true;
+					find.step(by);
+				}}
+				onescape={() => {
+					if (findListOpen && find.found?.hits.length) findListOpen = false;
+					else find.query = '';
+				}}
+				ondown={() => {
+					findListOpen = true;
+					// Into the list, as a menu's arrow does.
+					document
+						.getElementById(findResults)
+						?.querySelector<HTMLElement>('.au-find-current, .au-find-hit')
+						?.focus();
+				}}
+				controls={findListOpen && find.found?.hits.length
+					? findResults
+					: undefined}
 				disabled={!findable}
 			/>
+			{#if findListOpen && find.found?.hits.length}
+				<div
+					class="au-header-find-results absolute top-full right-0 z-50 mt-1 flex max-h-[min(24rem,60vh)] w-[min(32rem,calc(100vw-1.25rem))] flex-col rounded-md border border-line bg-surface p-1 text-sm shadow-lg [&>ul]:mt-0 [&>ul]:border-t-0"
+				>
+					<FindResults
+						{find}
+						id={findResults}
+						words={settings}
+					/>
+				</div>
+			{/if}
 		</div>
 
 		<!-- No accept list: iOS greys out every file whose extension it has no type for (.jsonl,

@@ -44,7 +44,11 @@ describe('searching the whole document', () => {
 		await expect.poll(() => document.activeElement === box()).toBe(true);
 
 		await typeQuery('novak');
-		await expect.poll(status).toBe('4 values');
+		// The first match comes into view as it is found.
+		await expect.poll(status).toBe('1 of 4');
+		expect(document.querySelector('.au-find-current')?.textContent).toContain(
+			'Novák & syn'
+		);
 		expect(hits()).toEqual([
 			'Shop | Novák & syn',
 			'Orders › #8 › Buyer | Žofie Nováková',
@@ -90,7 +94,7 @@ describe('searching the whole document', () => {
 			page.getByRole('button', { name: 'Search the document' })
 		);
 		await typeQuery('ORD-10[0-2]5');
-		await expect.poll(status).toBe('No value matches');
+		await expect.poll(status).toBe('No matches');
 		await userEvent.click(
 			page.getByRole('button', { name: 'Regular expression' })
 		);
@@ -116,8 +120,11 @@ describe('searching the whole document', () => {
 			page.getByRole('button', { name: 'Search the document' })
 		);
 		await typeQuery('item');
-		await expect.poll(status).toBe('2,500 values, the first 1,000 listed');
+		await expect.poll(status).toBe('1 of 2,500');
 		expect(hits()).toHaveLength(1000);
+		expect(document.querySelector('.au-find-results')?.textContent).toContain(
+			'The first 1,000 of 2,500 are listed'
+		);
 	});
 });
 

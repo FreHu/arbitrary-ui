@@ -263,7 +263,10 @@ export function countFormatter(): (n: number) => string {
 }
 
 /** The hint for `path`: the schema's, with the reader's own over it. */
-export function hintAt(s: RenderSettings, path: Path): Hint | undefined {
+export function hintAt(
+	s: Pick<RenderSettings, 'hints' | 'schemaHints'>,
+	path: Path
+): Hint | undefined {
 	return layered(resolveHint(s.schemaHints, path), resolveHint(s.hints, path));
 }
 

@@ -2,9 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { structureOf } from '@arbitrary-ui/core/infer/structure';
 import {
 	BOX_WIDTH,
-	findInStructure,
 	matchAt,
-	searchable,
 	firstShapes,
 	layOut,
 	ROWS_SHOWN,
@@ -106,41 +104,6 @@ describe('structure layout', () => {
 			boxes[row(box, key).back!]?.key;
 		expect(target('get', 'response')).toBe('schemas');
 		expect(row('get', 'parameters').back).toBeUndefined();
-	});
-
-	it('finds keys and values anywhere in the structure, with the boxes that lead there', () => {
-		const root = structureOf({
-			orders: [
-				{ id: 1, status: 'shipped', customer: { name: 'Žofie', city: 'Brno' } }
-			]
-		});
-		const keys = (q: string) =>
-			findInStructure(searchable(root), q).map((m) => ({
-				boxes: m.path.length,
-				row: m.row
-			}));
-		// A row by its key, in a box not drawn at first: three boxes lead to it.
-		expect(keys('CITY')).toEqual([{ boxes: 3, row: 'city' }]);
-		// A row by what it holds; a box by its own key.
-		expect(keys('shipped')).toEqual([{ boxes: 2, row: 'status' }]);
-		expect(keys('customer')).toEqual([
-			{ boxes: 2, row: 'customer' },
-			{ boxes: 3, row: undefined }
-		]);
-		expect(keys('nowhere')).toEqual([]);
-		// Every word, as the document search reads a query; or a regular expression.
-		expect(keys('cus tomer')).toEqual([
-			{ boxes: 2, row: 'customer' },
-			{ boxes: 3, row: undefined }
-		]);
-		expect(
-			findInStructure(searchable(root), { text: '^ci', regex: true }).map(
-				(m) => m.row
-			)
-		).toEqual(['city']);
-		expect(
-			findInStructure(searchable(root), { text: '(', regex: true })
-		).toEqual([]);
 	});
 
 	it('draws the first levels of a big structure, not all of it', () => {

@@ -8,7 +8,7 @@
 	import { DocumentFind } from './document-find.svelte';
 	import FindBox from './FindBox.svelte';
 	import ContextMenu from './ContextMenu.svelte';
-	import type { Reveal } from './context';
+	import { countFormatter, type Reveal } from './context';
 	import type { MenuItem } from './menu';
 
 	/**
@@ -365,6 +365,7 @@
 
 	// svelte-ignore state_referenced_locally
 	const find = shared ?? new DocumentFind();
+	const fmt = countFormatter();
 	$effect(() => {
 		if (shared) return;
 		const v = value;
@@ -527,7 +528,7 @@
 				bind:query={find.query}
 				bind:regex={find.regex}
 				label={t('outline.search')}
-				status={find.status()}
+				status={find.status(fmt)}
 				busy={find.searching}
 				problem={find.problem}
 				canStep={!!found?.paths.length}

@@ -257,9 +257,9 @@ export interface MessageArgs {
 	'filter.valueCount': { count: number };
 	'find.close': never;
 	'find.count': { count: number; n: string | number };
-	'find.countListed': { count: number; listed: string | number; n: string | number };
 	'find.invalid': never;
 	'find.item': { n: string | number };
+	'find.listed': { listed: string | number; n: string | number };
 	'find.matchAt': { at: string | number; n: string | number };
 	'find.nextMatch': never;
 	'find.nextMatchTitle': never;
@@ -381,10 +381,7 @@ export interface MessageArgs {
 	'outline.copyPath': never;
 	'outline.copyValue': never;
 	'outline.expandAll': never;
-	'outline.matchAt': { at: string | number; n: string | number };
-	'outline.noMatches': never;
 	'outline.search': never;
-	'outline.searching': { n: string | number };
 	'patch.added': { path: string | number; value: string | number };
 	'patch.asJsonPatch': never;
 	'patch.asMarkdown': never;

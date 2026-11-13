@@ -1043,12 +1043,6 @@ outline:
   copyValue: 'Копіювати значення'
   # Placeholder and screen-reader name of the search box above the outline.
   search: 'Шукати в ключах і значеннях…'
-  # Count beside the search box while it is still searching: {n} matches found so far.
-  searching: 'поки що {n}…'
-  # Beside the search box when nothing matches.
-  noMatches: 'Нічого не знайдено'
-  # Beside the search box: the match in view is the {at}th of {n}, e.g. 3 of 120.
-  matchAt: '{at} з {n}'
 
 # The search over the whole document: every value anywhere, listed with where it is.
 find:
@@ -1057,7 +1051,7 @@ find:
   # Tooltip on that button: what it searches, and its key.
   openTitle: 'Усі значення в документі, у всіх таблицях і списках · Ctrl+F'
   # Placeholder and screen-reader name of the search box.
-  placeholder: 'Шукати в усіх значеннях…'
+  placeholder: 'Шукати в ключах і значеннях…'
   # Screen-reader name of the toggle that reads the search as a regular expression.
   regex: 'Регулярний вираз'
   # Tooltip on that toggle: what changes when it is on.
@@ -1065,15 +1059,15 @@ find:
   # Screen-reader name and tooltip of the icon button that closes the search.
   close: 'Закрити пошук'
   # Screen-reader name of the list of values found.
-  results: 'Знайдені значення'
+  results: 'Знайдені збіги'
   # Beside the search box while it is still searching: {n} values found so far.
   searching: 'поки що {n}…'
   # Beside the search box when no value matches.
-  noMatches: 'Жодне значення не підходить'
+  noMatches: 'Нічого не знайдено'
   # Beside the search box: how many values match, e.g. 120 values.
-  count: '{count, plural, one {{n} значення} few {{n} значення} many {{n} значень} other {{n} значення}}'
-  # Beside the search box when there are more matches than the list holds: {listed} are listed of {n}.
-  countListed: '{count, plural, one {{n} значення} few {{n} значення} many {{n} значень} other {{n} значення}}, у списку перші {listed}'
+  count: '{count, plural, one {{n} збіг} few {{n} збіги} many {{n} збігів} other {{n} збігу}}'
+  # Under the list of matches when there are more than it holds: the first {listed} of {n}.
+  listed: 'У списку перші {listed} з {n}'
   # Beside the search box: the value in view is the {at}th of {n}, e.g. 3 of 120.
   matchAt: '{at} з {n}'
   # Below the search box when the regular expression doesn't parse.

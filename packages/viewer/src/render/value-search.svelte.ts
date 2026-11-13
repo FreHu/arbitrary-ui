@@ -4,6 +4,7 @@
 // search. A host whose CSP refuses workers searches on the page, a slice at a time.
 import type {
 	ValueHit,
+	ValuePlace,
 	ValueQuery
 } from '@arbitrary-ui/core/infer/value-search';
 import {
@@ -18,12 +19,15 @@ import type { DocSource } from './validate.worker';
 export const STALL_MS = 1000;
 /** Hits listed; past these only counted. */
 export const KEEP = 1000;
+const NO_PLACES: ReadonlyMap<number, ValuePlace> = new Map();
 
 export class ValueSearch {
 	/** The hits so far, in document order, the first KEEP. */
 	hits = $state.raw<ValueHit[]>([]);
 	/** Every match so far. */
 	total = $state(0);
+	/** Every match so far by its place in the document's shape (see ValuePlace). */
+	places = $state.raw<ReadonlyMap<number, ValuePlace>>(NO_PLACES);
 	/** The scan is still going: more hits may come. */
 	searching = $state(false);
 	/** `invalid`: the pattern is no regular expression; `slow`: it ran too long and was stopped. */
@@ -60,6 +64,7 @@ export class ValueSearch {
 		const id = ++this.#id;
 		this.hits = [];
 		this.total = 0;
+		this.places = NO_PLACES;
 		this.problem = undefined;
 		this.searching = true;
 		if (!this.#send({ type: 'search', id, query: { ...query }, keep: KEEP }))
@@ -149,6 +154,13 @@ export class ValueSearch {
 		if (r.id !== this.#id) return;
 		if (r.hits.length) this.hits = [...this.hits, ...r.hits];
 		this.total = r.total;
+		if (r.places.length)
+			// Replaced whole with each reply, never changed in place: not state of its own.
+			// eslint-disable-next-line svelte/prefer-svelte-reactivity
+			this.places = new Map([
+				...this.places,
+				...r.places.map((p) => [p.place, p] as const)
+			]);
 		this.searching = !r.done;
 		if (r.invalid) this.problem = 'invalid';
 		this.#arm();

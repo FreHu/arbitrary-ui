@@ -7,10 +7,6 @@ import {
 	type MapShape,
 	type ObjectShape
 } from '@arbitrary-ui/core/infer/structure';
-import {
-	valueMatcher,
-	type ValueQuery
-} from '@arbitrary-ui/core/infer/value-search';
 
 /**
  * The structure as boxes laid out left to right, one column per level: a box is what one field
@@ -244,15 +240,6 @@ export function layOut(
 	return boxes;
 }
 
-/** Every shape drawn, every row shown: the whole structure as boxes, as far as it isn't repeats. */
-const EVERYTHING = { has: () => true };
-
-/**
- * The whole structure laid out, every box and row, for `findInStructure` to search. Costs as
- * much as drawing all of it: made once per document, not per search.
- */
-export const searchable = (root: Field) => layOut(root, EVERYTHING, EVERYTHING);
-
 /**
  * Where a value of the document is drawn: the boxes down to the one that lists it, and its row.
  * A list's index or a map's key stays in its box (the box stands for every item); a field's name
@@ -299,45 +286,4 @@ export interface StructureMatch {
 	path: Shape[];
 	/** The matching row's key; undefined where the box's own key matches. */
 	row?: string;
-}
-
-/**
- * Every box and row of the whole structure, drawn or not, whose key matches `query`, or whose
- * values do (`shipped` finds `status`). Matched as the document search matches: every word, case and
- * accents aside, or a regular expression.
- * In the order a reader meets them: level by level, each box top down.
- */
-export function findInStructure(
-	boxes: readonly Box[],
-	query: string | ValueQuery
-): StructureMatch[] {
-	const q = typeof query === 'string' ? { text: query } : query;
-	// The document search's matcher: every word, or a regular expression; one that isn't finds nothing.
-	let matcher;
-	try {
-		matcher = valueMatcher({ ...q, keys: true });
-	} catch {
-		return [];
-	}
-	if (!matcher) return [];
-	const pathOf = (box: Box) => {
-		const path: Shape[] = [];
-		for (let b: Box | undefined = box; b; b = b.from && boxes[b.from.box])
-			path.push(b.shape);
-		return path.reverse();
-	};
-	const has = (text: string) => matcher.name(text);
-	const found: StructureMatch[] = [];
-	for (const box of boxes) {
-		if (box.key !== undefined && has(box.key))
-			found.push({ path: pathOf(box) });
-		for (const row of box.rows) {
-			const values = row.field.values.top;
-			const hit =
-				(row.key !== '' && has(row.key))
-				|| (values !== undefined && [...values.keys()].some(has));
-			if (hit) found.push({ path: pathOf(box), row: row.key });
-		}
-	}
-	return found;
 }

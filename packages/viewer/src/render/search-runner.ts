@@ -7,6 +7,7 @@ import {
 	valueMatcher,
 	ValueScan,
 	type ValueHit,
+	type ValuePlace,
 	type ValueQuery
 } from '@arbitrary-ui/core/infer/value-search';
 import type { DocSource } from './validate.worker';
@@ -27,6 +28,8 @@ export type SearchReply =
 			/** Found since the last reply for this search. */
 			hits: ValueHit[];
 			total: number;
+			/** The places in the shape whose count changed since the last reply (see ValuePlace). */
+			places: ValuePlace[];
 			done: boolean;
 			/** The query is a regular expression that isn't one. */
 			invalid?: boolean;
@@ -58,14 +61,29 @@ export function searcher(
 		const { id, scan } = current;
 		const until = performance.now() + SLICE_MS;
 		const done = scan.step(() => performance.now() > until);
-		post({ type: 'hits', id, hits: scan.take(), total: scan.total, done });
+		post({
+			type: 'hits',
+			id,
+			hits: scan.take(),
+			total: scan.total,
+			places: scan.takePlaces(),
+			done
+		});
 		if (done) current = undefined;
 		else queue();
 	};
 
 	const answer = (id: number, invalid = false) => {
 		current = undefined;
-		post({ type: 'hits', id, hits: [], total: 0, done: true, invalid });
+		post({
+			type: 'hits',
+			id,
+			hits: [],
+			total: 0,
+			places: [],
+			done: true,
+			invalid
+		});
 	};
 
 	return (r) => {

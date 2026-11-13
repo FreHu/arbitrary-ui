@@ -3,11 +3,25 @@
 // and hands it to each, so they mark the same matches and follow the same one.
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { Path } from '@arbitrary-ui/core/infer/hints';
+import type {
+	ValueHit,
+	ValuePlace
+} from '@arbitrary-ui/core/infer/value-search';
 import { untrack } from 'svelte';
+import type { DocSource } from './validate.worker';
 import { ValueSearch } from './value-search.svelte';
 
 /** How long typing pauses before the search starts over. */
 const PAUSE_MS = 150;
+
+export interface Found {
+	/** The first matches, in document order (see KEEP); `total` counts them all. */
+	hits: readonly ValueHit[];
+	paths: Path[];
+	total: number;
+	/** Every match, counted by its place in the document's shape. */
+	places: ReadonlyMap<number, ValuePlace>;
+}
 
 export class DocumentFind {
 	query = $state('');
@@ -17,28 +31,35 @@ export class DocumentFind {
 	/** The match last gone to, numbered so going to the same one again moves the views again. */
 	current = $state<{ path: Path; seq: number }>();
 
-	readonly #search = new ValueSearch();
+	readonly #search: ValueSearch;
 	/** The query the search was last given: its hits are the last query's until typing pauses. */
 	#searched = $state('');
 
 	/** What the search has found so far, for the query typed; undefined with nothing typed. */
-	readonly found = $derived(
-		this.query.trim() && this.#searched === `${this.regex} ${this.query.trim()}`
-			? {
-					paths: this.#search.hits.map((h) => h.path),
-					total: this.#search.total
-				}
-			: undefined
-	);
-	readonly searching = $derived(this.#search.searching);
+	readonly found: Found | undefined = $derived.by(() => {
+		const q = this.query.trim();
+		if (!q || this.#searched !== `${this.regex} ${q}`) return undefined;
+		const s = this.#search;
+		return {
+			hits: s.hits,
+			paths: s.hits.map((h) => h.path),
+			total: s.total,
+			places: s.places
+		};
+	});
+	readonly searching = $derived.by(() => this.#search.searching);
 	/** Why nothing can be found, in the reader's words. */
-	readonly problem = $derived(
-		this.#search.problem
-			&& t(this.#search.problem === 'slow' ? 'find.slow' : 'find.invalid')
-	);
+	readonly problem = $derived.by(() => {
+		const p = this.#search.problem;
+		return p && t(p === 'slow' ? 'find.slow' : 'find.invalid');
+	});
 
-	/** Made while a component starts: its effects live as long as the component. */
-	constructor() {
+	/**
+	 * Made while a component starts: its effects live as long as the component. `stallMs`: how
+	 * long a regular expression may hold the worker (see ValueSearch); for specs.
+	 */
+	constructor(stallMs?: number) {
+		this.#search = new ValueSearch(stallMs);
 		$effect(() => () => this.#search.destroy());
 		// Waits for typing to pause; each query starts the worker's search over.
 		$effect(() => {
@@ -49,7 +70,8 @@ export class DocumentFind {
 				() =>
 					untrack(() => {
 						this.#searched = `${re} ${q}`;
-						this.#search.search({ text: q, regex: re, keys: true });
+						if (q) this.#search.search({ text: q, regex: re, keys: true });
+						else this.#search.stop();
 					}),
 				q ? PAUSE_MS : 0
 			);
@@ -62,8 +84,9 @@ export class DocumentFind {
 		});
 	}
 
-	setDocument(value: unknown) {
-		this.#search.setDocument(value);
+	/** The document to search: `source` is text that parses to `value`, cheaper to hand over (see DocSource). */
+	setDocument(value: unknown, source?: DocSource) {
+		this.#search.setDocument(value, source);
 	}
 
 	/** Goes to the `i`th match, past the last back to the first. */
@@ -82,16 +105,15 @@ export class DocumentFind {
 		this.go((this.at ?? (by > 0 ? -1 : 0)) + by);
 	}
 
-	/** What was found so far, as the box says it: "3 of 12", "No matches". */
+	/** What was found so far, as every box says it: "3 of 12", "No matches". */
 	status(format: (n: number) => string = String): string {
 		const found = this.found;
 		if (!found) return '';
-		if (this.searching)
-			return t('outline.searching', { n: format(found.total) });
-		if (!found.total) return t('outline.noMatches');
-		return t('outline.matchAt', {
-			at: format((this.at ?? 0) + 1),
-			n: format(found.total)
-		});
+		const n = format(found.total);
+		if (this.searching) return t('find.searching', { n });
+		if (!found.total) return t('find.noMatches');
+		if (this.at === undefined)
+			return t('find.count', { count: found.total, n });
+		return t('find.matchAt', { at: format(this.at + 1), n });
 	}
 }

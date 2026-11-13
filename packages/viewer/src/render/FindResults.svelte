@@ -1,0 +1,111 @@
+<script lang="ts">
+	import { tick } from 'svelte';
+	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import type { Path } from '@arbitrary-ui/core/infer/hints';
+	import { formatCount } from '@arbitrary-ui/core/infer/intl';
+	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
+	import type { ValueHit } from '@arbitrary-ui/core/infer/value-search';
+	import { hintAt, settings, type RenderSettings } from './context';
+	import type { DocumentFind } from './document-find.svelte';
+
+	/**
+	 * What a find found, each match with where it is, the one in view marked; choosing one goes
+	 * there. Under a FindBox, in its `below`.
+	 */
+	let {
+		find,
+		id,
+		words = settings()
+	}: {
+		find: DocumentFind;
+		/** For the box's `aria-controls`. */
+		id: string;
+		/** How fields are named: their labels and the reader's format. A host outside the preview passes its own. */
+		words?: Pick<RenderSettings, 'hints' | 'schemaHints' | 'format'>;
+	} = $props();
+
+	const fmt = (n: number) => formatCount(n, words.format.locale);
+	let list = $state<HTMLElement>();
+
+	// The match in view stays in view in the list too.
+	$effect(() => {
+		const at = find.at;
+		if (at === undefined) return;
+		void tick().then(() =>
+			list
+				?.querySelector(`[data-hit="${at}"]`)
+				?.scrollIntoView({ block: 'nearest' })
+		);
+	});
+
+	/** Where a value is, as the preview names it: labels for fields, positions for list items. */
+	function where(path: Path): string {
+		if (!path.length) return t('find.wholeDocument');
+		return path
+			.map((p, i) =>
+				typeof p === 'number'
+					? t('find.item', { n: fmt(p + 1) })
+					: keyLabel(
+							p,
+							words.format,
+							hintAt(words, path.slice(0, i + 1))?.label
+						)
+			)
+			.join(' › ');
+	}
+
+	/** A hit's text cut into plain and matched runs. */
+	function runs({ text, ranges }: ValueHit) {
+		const out: { text: string; match: boolean }[] = [];
+		let from = 0;
+		for (const [a, b] of ranges) {
+			if (a > from) out.push({ text: text.slice(from, a), match: false });
+			out.push({ text: text.slice(a, b), match: true });
+			from = b;
+		}
+		if (from < text.length) out.push({ text: text.slice(from), match: false });
+		return out;
+	}
+</script>
+
+{#if find.found?.hits.length}
+	{@const found = find.found}
+	<ul
+		{id}
+		bind:this={list}
+		class="au-find-results mt-1.5 min-h-0 overflow-y-auto border-t border-line py-1"
+		aria-label={t('find.results')}
+	>
+		{#each found.hits as hit, i (i)}
+			<li>
+				<button
+					class="au-find-hit block w-full px-2.5 py-1 text-left {i === find.at
+						? 'au-find-current bg-accent-soft'
+						: 'hover:bg-subtle'}"
+					data-hit={i}
+					aria-current={i === find.at ? 'true' : undefined}
+					onclick={() => find.go(i)}
+				>
+					<span class="block truncate text-xs text-muted">
+						{where(hit.path)}
+					</span>
+					<span class="block truncate">
+						{#if hit.cutStart}…{/if}{#each runs(hit) as r, j (j)}{#if r.match}<mark
+									class="bg-transparent font-semibold text-ink underline decoration-accent-solid decoration-2 underline-offset-2"
+								>
+									{r.text}
+								</mark>{:else}{r.text}{/if}{/each}{#if hit.cutEnd}…{/if}
+					</span>
+				</button>
+			</li>
+		{/each}
+		{#if found.total > found.hits.length}
+			<li class="px-2.5 py-1 text-xs text-muted">
+				{t('find.listed', {
+					listed: fmt(found.hits.length),
+					n: fmt(found.total)
+				})}
+			</li>
+		{/if}
+	</ul>
+{/if}

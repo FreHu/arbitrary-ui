@@ -35,6 +35,19 @@ export interface ValueField {
 	/** Where it first occurs, as ValueList walked it. */
 	entry: number;
 	count: number;
+	/** Its place in the shape (see ValuePlace). */
+	place: number;
+}
+
+/**
+ * The matches at one place in the document's shape (`$[].city`, however many rows): where a view
+ * that draws the shape, not each row, counts them. Every match counts, the ones past `keep` too.
+ */
+export interface ValuePlace {
+	place: number;
+	/** The first match's path there. */
+	path: Path;
+	count: number;
 }
 
 /** Every value a document holds, as text, collected a slice at a time in document order. */
@@ -133,8 +146,8 @@ export class ValueList {
 		} else {
 			place = this.#named[up].get(key);
 			if (place === undefined) {
-				this.fields.push({ name: key, entry: at, count: 0 });
-				place = this.#newPlace(this.fields.length - 1);
+				place = this.#newPlace(this.fields.length);
+				this.fields.push({ name: key, entry: at, count: 0, place });
 				this.#named[up].set(key, place);
 			}
 			this.fields[this.#fieldOf[place]].count++;
@@ -156,6 +169,11 @@ export class ValueList {
 
 	path(i: number): Path {
 		return this.pathOf(this.#entry[i]);
+	}
+
+	/** The value's place in the document's shape; collected only with `keys`. */
+	placeOf(i: number): number | undefined {
+		return this.#shape[this.#entry[i]];
 	}
 
 	/** The path to a walked entry, a value's or a field's. */
@@ -323,6 +341,9 @@ export class ValueScan {
 	readonly #keep: number;
 	#next = 0;
 	#taken = 0;
+	/** Matches per place in the shape, and the places changed since `takePlaces`. */
+	readonly #places = new Map<number, ValuePlace>();
+	readonly #changed = new Set<number>();
 	#fieldsDone = false;
 
 	constructor(list: ValueList, matcher: ValueMatcher, keep = 1000) {
@@ -349,8 +370,7 @@ export class ValueScan {
 			while (this.#next < size) {
 				const end = Math.min(size, this.#next + 256);
 				for (let i = this.#next; i < end; i++)
-					if (m.test(list, i) && this.total++ < this.#keep)
-						this.hits.push(valueHit(list, i, m));
+					if (m.test(list, i)) this.#found(i);
 				this.#next = end;
 				if (stop()) {
 					if (this.done) this.#matchFields();
@@ -373,8 +393,10 @@ export class ValueScan {
 		this.#fieldsDone = true;
 		const m = this.#matcher;
 		if (!m.keys) return;
-		for (const f of this.#list.fields)
-			if (m.name(f.name) && this.total++ < this.#keep)
+		for (const f of this.#list.fields) {
+			if (!m.name(f.name)) continue;
+			this.#tally(f.place, () => this.#list.pathOf(f.entry));
+			if (this.total++ < this.#keep)
 				this.hits.push({
 					path: this.#list.pathOf(f.entry),
 					key: true,
@@ -384,6 +406,30 @@ export class ValueScan {
 					cutStart: false,
 					cutEnd: false
 				});
+		}
+	}
+
+	/** The value at `i` matches: kept while there's room, and counted at its place. */
+	#found(i: number) {
+		const list = this.#list;
+		if (this.total++ < this.#keep)
+			this.hits.push(valueHit(list, i, this.#matcher));
+		const place = list.placeOf(i);
+		if (place !== undefined) this.#tally(place, () => list.path(i));
+	}
+
+	#tally(place: number, path: () => Path) {
+		const at = this.#places.get(place);
+		if (at) at.count++;
+		else this.#places.set(place, { place, path: path(), count: 1 });
+		this.#changed.add(place);
+	}
+
+	/** The places whose count changed since the last call, with their counts so far. */
+	takePlaces(): ValuePlace[] {
+		const out = [...this.#changed].map((p) => ({ ...this.#places.get(p)! }));
+		this.#changed.clear();
+		return out;
 	}
 
 	/** The hits found since the last call. */

@@ -1,15 +1,14 @@
 <script lang="ts">
 	import { tooltip } from './tooltip';
 	import FindBox from './FindBox.svelte';
+	import FindResults from './FindResults.svelte';
 	import { tick, untrack } from 'svelte';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { Path } from '@arbitrary-ui/core/infer/hints';
-	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
-	import type { ValueHit } from '@arbitrary-ui/core/infer/value-search';
 	import IconSearch from '~icons/lucide/search';
-	import { countFormatter, hintAt, settings } from './context';
+	import { countFormatter } from './context';
 	import type { DocSource } from './validate.worker';
-	import { ValueSearch } from './value-search.svelte';
+	import { DocumentFind } from './document-find.svelte';
 	import { focusedNear } from './shadow';
 
 	/**
@@ -31,38 +30,24 @@
 		stallMs?: number;
 	} = $props();
 
-	const s = settings();
 	const fmt = countFormatter();
 	// svelte-ignore state_referenced_locally
-	const search = new ValueSearch(stallMs);
-	$effect(() => () => search.destroy());
+	const find = new DocumentFind(stallMs);
 	$effect(() => {
 		const [v, src] = [value, source];
-		untrack(() => search.setDocument(v, src));
+		untrack(() => find.setDocument(v, src));
+	});
+	$effect(() => {
+		const c = find.current;
+		if (c) untrack(() => onreveal(c.path));
 	});
 
 	let open = $state(false);
-	let query = $state('');
-	let regex = $state(false);
-	/** The hit last chosen, by its place in the list. */
-	let at = $state<number>();
 	let box = $state<HTMLElement>();
 	let opener = $state<HTMLButtonElement>();
 	/** Its own, so two documents on a page each name their list. */
 	const results = $props.id();
 	let input = $state<HTMLInputElement>();
-	let list = $state<HTMLElement>();
-
-	$effect(() => {
-		const q = { text: query, regex };
-		const on = open;
-		// The search's own state isn't this effect's to follow: its replies would start it over.
-		untrack(() => {
-			at = undefined;
-			if (!on || !q.text.trim()) search.stop();
-			else search.search(q);
-		});
-	});
 
 	/** Where the keyboard was before the search opened, to go back to when it closes. */
 	let before: HTMLElement | undefined;
@@ -104,57 +89,6 @@
 		e.preventDefault();
 		void show();
 	}
-
-	function go(i: number) {
-		const n = search.hits.length;
-		if (!n) return;
-		at = ((i % n) + n) % n;
-		onreveal(search.hits[at].path);
-		void tick().then(() =>
-			list
-				?.querySelector(`[data-hit="${at}"]`)
-				?.scrollIntoView({ block: 'nearest' })
-		);
-	}
-
-	/** Where a value is, as the preview names it: labels for fields, positions for list items. */
-	function where(path: Path): string {
-		if (!path.length) return t('find.wholeDocument');
-		return path
-			.map((p, i) =>
-				typeof p === 'number'
-					? t('find.item', { n: fmt(p + 1) })
-					: keyLabel(p, s.format, hintAt(s, path.slice(0, i + 1))?.label)
-			)
-			.join(' › ');
-	}
-
-	/** A hit's text cut into plain and matched runs. */
-	function runs({ text, ranges }: ValueHit) {
-		const out: { text: string; match: boolean }[] = [];
-		let from = 0;
-		for (const [a, b] of ranges) {
-			if (a > from) out.push({ text: text.slice(from, a), match: false });
-			out.push({ text: text.slice(a, b), match: true });
-			from = b;
-		}
-		if (from < text.length) out.push({ text: text.slice(from), match: false });
-		return out;
-	}
-
-	const status = $derived.by(() => {
-		const n = fmt(search.total);
-		if (search.searching) return t('find.searching', { n });
-		if (!search.total) return t('find.noMatches');
-		if (at !== undefined) return t('find.matchAt', { at: fmt(at + 1), n });
-		return search.total > search.hits.length
-			? t('find.countListed', {
-					count: search.total,
-					n,
-					listed: fmt(search.hits.length)
-				})
-			: t('find.count', { count: search.total, n });
-	});
 </script>
 
 <svelte:window onkeydown={onwindowkey} />
@@ -192,54 +126,24 @@
 		>
 			<div class="flex min-h-0 flex-col p-1.5">
 				<FindBox
-					bind:query
-					bind:regex
+					bind:query={find.query}
+					bind:regex={find.regex}
 					bind:input
 					label={t('find.placeholder')}
-					{status}
-					busy={search.searching}
-					problem={search.problem
-						&& t(search.problem === 'slow' ? 'find.slow' : 'find.invalid')}
-					canStep={search.hits.length > 0}
-					onstep={(by) => go(at === undefined ? Math.min(by, 0) : at + by)}
+					status={find.status(fmt)}
+					busy={find.searching}
+					problem={find.problem}
+					canStep={!!find.found?.paths.length}
+					onstep={(by) => find.step(by)}
 					onescape={() => void close()}
 					onclose={() => void close()}
-					controls={query.trim() && search.hits.length ? results : undefined}
+					controls={find.found?.hits.length ? results : undefined}
 				>
 					{#snippet below()}
-						{#if query.trim() && search.hits.length}
-							<ul
-								id={results}
-								bind:this={list}
-								class="mt-1.5 min-h-0 overflow-y-auto border-t border-line py-1"
-								aria-label={t('find.results')}
-							>
-								{#each search.hits as hit, i (i)}
-									<li>
-										<button
-											class="au-find-hit block w-full px-2.5 py-1 text-left {i
-											=== at
-												? 'au-find-current bg-accent-soft'
-												: 'hover:bg-subtle'}"
-											data-hit={i}
-											aria-current={i === at ? 'true' : undefined}
-											onclick={() => go(i)}
-										>
-											<span class="block truncate text-xs text-muted">
-												{where(hit.path)}
-											</span>
-											<span class="block truncate">
-												{#if hit.cutStart}…{/if}{#each runs(hit) as r, j (j)}{#if r.match}<mark
-															class="bg-transparent font-semibold text-ink underline decoration-accent-solid decoration-2 underline-offset-2"
-														>
-															{r.text}
-														</mark>{:else}{r.text}{/if}{/each}{#if hit.cutEnd}…{/if}
-											</span>
-										</button>
-									</li>
-								{/each}
-							</ul>
-						{/if}
+						<FindResults
+							{find}
+							id={results}
+						/>
 					{/snippet}
 				</FindBox>
 			</div>

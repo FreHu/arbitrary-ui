@@ -181,6 +181,37 @@ describe('field names', () => {
 		).toBe(2);
 	});
 
+	it('count every match per place in the shape, the ones past those kept too', () => {
+		const scan = new ValueScan(
+			new ValueList(rows, true),
+			valueMatcher({ text: 'sku', regex: false, keys: true })!,
+			0
+		);
+		scan.step();
+		expect(scan.takePlaces()).toEqual([
+			{
+				place: expect.any(Number),
+				path: ['orders', 0, 'lines', 0, 'sku'],
+				count: 1
+			}
+		]);
+		const values = new ValueScan(
+			new ValueList(rows, true),
+			valueMatcher({ text: '^[ABC]$', regex: true, keys: true })!,
+			1
+		);
+		values.step();
+		expect(values.hits).toHaveLength(1);
+		expect(values.takePlaces()).toEqual([
+			{
+				place: expect.any(Number),
+				path: ['orders', 0, 'lines', 0, 'sku'],
+				count: 3
+			}
+		]);
+		expect(values.takePlaces()).toEqual([]);
+	});
+
 	it('stay out of a search that doesn’t ask for them, even over a list that has them', () => {
 		expect(searchValues(rows, { text: 'city' }).total).toBe(0);
 		const list = new ValueList(rows, true);

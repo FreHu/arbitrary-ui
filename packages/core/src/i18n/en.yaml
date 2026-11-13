@@ -1043,12 +1043,6 @@ outline:
   copyValue: 'Copy value'
   # Placeholder and screen-reader name of the search box above the outline.
   search: 'Search keys and values…'
-  # Count beside the search box while it is still searching: {n} matches found so far.
-  searching: '{n} so far…'
-  # Beside the search box when nothing matches.
-  noMatches: 'No matches'
-  # Beside the search box: the match in view is the {at}th of {n}, e.g. 3 of 120.
-  matchAt: '{at} of {n}'
 
 # The search over the whole document: every value anywhere, listed with where it is.
 find:
@@ -1057,24 +1051,24 @@ find:
   # Tooltip on that button: what it searches, and its key.
   openTitle: 'Every value in the document, in every table and list · Ctrl+F'
   # Placeholder and screen-reader name of the search box.
-  placeholder: 'Search every value…'
+  placeholder: 'Search keys and values…'
   # Screen-reader name of the toggle that reads the search as a regular expression.
   regex: 'Regular expression'
   # Tooltip on that toggle: what changes when it is on.
   regexTitle: 'Read the search as a regular expression, in which case matters'
   # Screen-reader name and tooltip of the icon button that closes the search.
   close: 'Close search'
-  # Screen-reader name of the list of values found.
-  results: 'Values found'
-  # Beside the search box while it is still searching: {n} values found so far.
+  # Screen-reader name of the list of matches: values, and field names.
+  results: 'Matches found'
+  # Beside the search box while it is still searching: {n} matches found so far.
   searching: '{n} so far…'
-  # Beside the search box when no value matches.
-  noMatches: 'No value matches'
-  # Beside the search box: how many values match, e.g. 120 values.
-  count: '{count, plural, one {{n} value} other {{n} values}}'
-  # Beside the search box when there are more matches than the list holds: {listed} are listed of {n}.
-  countListed: '{count, plural, one {{n} value} other {{n} values}}, the first {listed} listed'
-  # Beside the search box: the value in view is the {at}th of {n}, e.g. 3 of 120.
+  # Beside the search box when nothing matches.
+  noMatches: 'No matches'
+  # Beside the search box: how many values and field names match, e.g. 120 matches.
+  count: '{count, plural, one {{n} match} other {{n} matches}}'
+  # Under the list of matches when there are more than it holds: the first {listed} of {n}.
+  listed: 'The first {listed} of {n} are listed'
+  # Beside the search box: the match in view is the {at}th of {n}, e.g. 3 of 120.
   matchAt: '{at} of {n}'
   # Below the search box when the regular expression doesn't parse.
   invalid: 'Not a regular expression: check its brackets and backslashes'
