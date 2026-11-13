@@ -1,7 +1,24 @@
-import type { CDPSession, Page } from 'playwright';
+import type { Browser, CDPSession, Page } from 'playwright';
 
 /** The app on the running dev server. */
 export const APP_URL = process.env.URL ?? 'http://localhost:5317/app';
+
+/**
+ * The app in a new desktop-sized page, loaded, with a DevTools session for the heap and its
+ * long tasks recorded (see longTasks).
+ */
+export async function openApp(
+	browser: Browser
+): Promise<{ page: Page; cdp: CDPSession }> {
+	const page = await browser.newPage({
+		viewport: { width: 1400, height: 900 }
+	});
+	const cdp = await page.context().newCDPSession(page);
+	await page.goto(APP_URL);
+	await page.getByRole('heading', { name: 'Arbitrary UI' }).waitFor();
+	await trackLongTasks(page);
+	return { page, cdp };
+}
 
 /** Picks an example in the sidebar, by id or `{ label }`, opening the sidebar if it is closed. */
 export async function loadExample(

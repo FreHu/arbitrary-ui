@@ -10,13 +10,7 @@ import { mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
-import {
-	APP_URL as URL,
-	heapMb,
-	longTasks,
-	tableShown,
-	trackLongTasks
-} from './lib/app.ts';
+import { openApp, heapMb, longTasks, tableShown } from './lib/app.ts';
 import { loadHugeOrders, ordersCsv, repeatOrders } from './lib/huge-table.ts';
 
 const N = Number(process.argv[2] ?? 100_000);
@@ -35,15 +29,9 @@ const browser = await chromium.launch();
 try {
 	for (const run of runs)
 		for (const [kind, path] of Object.entries(files)) {
-			const page = await browser.newPage({
-				viewport: { width: 1400, height: 900 }
-			});
+			const { page, cdp } = await openApp(browser);
 			let crashed = false;
 			page.on('crash', () => (crashed = true));
-			const cdp = await page.context().newCDPSession(page);
-			await page.goto(URL);
-			await page.getByRole('heading', { name: 'Arbitrary UI' }).waitFor();
-			await trackLongTasks(page);
 			const mb = (statSync(path).size / 1e6).toFixed(0);
 			const t0 = Date.now();
 			await page.locator('input[type=file]').first().setInputFiles(path);

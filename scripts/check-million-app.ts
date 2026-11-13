@@ -10,14 +10,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium, type Page } from 'playwright';
-import {
-	APP_URL as URL,
-	heapMb,
-	longTasks,
-	painted,
-	tableShown,
-	trackLongTasks
-} from './lib/app.ts';
+import { openApp, heapMb, longTasks, painted, tableShown } from './lib/app.ts';
 import { loadHugeOrders, repeatOrders } from './lib/huge-table.ts';
 
 const N = Number(process.argv[2] ?? 1_000_000);
@@ -32,13 +25,7 @@ const longest = async (page: Page) =>
 
 const browser = await chromium.launch();
 try {
-	const page = await browser.newPage({
-		viewport: { width: 1400, height: 900 }
-	});
-	const cdp = await page.context().newCDPSession(page);
-	await page.goto(URL);
-	await page.getByRole('heading', { name: 'Arbitrary UI' }).waitFor();
-	await trackLongTasks(page);
+	const { page, cdp } = await openApp(browser);
 	const report = async (name: string, ms: number) =>
 		console.log(
 			`${name.padEnd(30)} ${String(ms).padStart(7)} ms   longest freeze ${String(await longest(page)).padStart(6)} ms   heap ${await heapMb(cdp)} MB`

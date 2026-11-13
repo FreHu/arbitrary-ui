@@ -9,7 +9,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
-import { APP_URL as URL, tableShown } from './lib/app.ts';
+import { openApp, tableShown } from './lib/app.ts';
 import { loadHugeOrders, ordersCsv, repeatOrders } from './lib/huge-table.ts';
 
 interface ProfileNode {
@@ -26,12 +26,7 @@ writeFileSync(file, ordersCsv(repeatOrders(loadHugeOrders(), N)));
 
 const browser = await chromium.launch();
 try {
-	const page = await browser.newPage({
-		viewport: { width: 1400, height: 900 }
-	});
-	await page.goto(URL);
-	await page.getByRole('heading', { name: 'Arbitrary UI' }).waitFor();
-	const cdp = await page.context().newCDPSession(page);
+	const { page, cdp } = await openApp(browser);
 	await cdp.send('Profiler.enable');
 	await cdp.send('Profiler.setSamplingInterval', { interval: 200 });
 	await cdp.send('Profiler.start');
