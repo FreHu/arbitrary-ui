@@ -1,31 +1,15 @@
 // The columns hints add to a table (fields pulled up from nested objects and lists, time spans,
 // converted money) written into the data as real fields, for software that can't read the
 // nesting. Computed by the code that fills the table, so the copy holds what the table shows.
-import { structureViewOf } from '../plugins';
-import {
-	addConvertedColumns,
-	withConversions,
-	type Conversion
-} from './convert';
-import { rowLists } from './diff';
 import { isPlainObject } from './guards';
+import type { Hints, Path } from './hints';
+import type { ColumnKey, RowKey } from './shape';
 import {
-	EACH,
-	layered,
-	resolveHint,
-	type Hint,
-	type Hints,
-	type Path
-} from './hints';
-import { maskValue } from './mask';
-import { normalize } from './normalize';
-import {
-	addProjectedColumns,
-	hintedProjections,
-	withProjections
-} from './project';
-import { normalizeRefs } from './refs';
-import { shapeFor, type ColumnKey, type RowKey } from './shape';
+	MAX_TABLE_DEPTH,
+	readAsShown,
+	shownTable,
+	type HintAt
+} from './shown-table';
 
 /** The fields one table gained, and where each goes in its rows. */
 export interface AddedFields {
@@ -44,9 +28,6 @@ export interface WithAddedFields {
 	added: AddedFields[];
 }
 
-/** Past this, nesting is copied as it is: no table sits this deep. */
-const MAX_DEPTH = 500;
-
 /**
  * `value` read as the viewer reads it (masks applied, wrappers unwrapped) with each column the
  * hints add to a table written into that table's rows, right after the field it comes from. The
@@ -58,12 +39,8 @@ export function withAddedFields(
 	hints: Hints,
 	under?: Hints
 ): WithAddedFields {
-	const doc = normalizeRefs(normalize(maskValue(value, hints))).value;
+	const { doc, hintAt } = readAsShown(value, hints, under);
 	const added: AddedFields[] = [];
-	const hintAt = (path: Path) =>
-		path.length === 0
-			? layered(under?.['$'], hints['$'])
-			: layered(resolveHint(under, path), resolveHint(hints, path));
 
 	const walk = (
 		v: unknown,
@@ -72,7 +49,9 @@ export function withAddedFields(
 		parent: unknown,
 		depth: number
 	): unknown => {
-		if (depth > MAX_DEPTH || (!Array.isArray(v) && !isPlainObject(v))) return v;
+		// Past this, nesting is copied as it is.
+		if (depth > MAX_TABLE_DEPTH || (!Array.isArray(v) && !isPlainObject(v)))
+			return v;
 		const table = tableFields(v, key, parent, path, hintAt);
 		let changed = false;
 		const child = (x: unknown, k: string | number) => {
@@ -117,33 +96,14 @@ function tableFields(
 	key: string | undefined,
 	parent: unknown,
 	path: Path,
-	hintAt: (path: Path) => Hint | undefined
+	hintAt: HintAt
 ):
 	| { fields: AddedFields; rows: Map<RowKey, Record<string, unknown>> }
 	| undefined {
-	const hint = hintAt(path);
-	// Drawn some other way, the table isn't shown: a plugin's view in its place, a comparison.
-	const plugged = structureViewOf(value, {
-		key,
-		parent,
-		hint
-	});
-	if (plugged && plugged.view.placement !== 'above') return undefined;
-	if (hint?.view === 'diff' && rowLists(value)) return undefined;
-	const shape = shapeFor(value, key, hint?.view);
-	if (shape.kind !== 'table' || shape.pivot) return undefined;
-
-	const base = shape.columns;
-	const projections = hintedProjections(hint, base);
-	const projected = addProjectedColumns(shape.rows, projections);
-	const ordered = withProjections(base, projections);
-	const conversions = new Map<string, Conversion>();
-	for (const c of ordered) {
-		const convert = hintAt([...path, EACH, c])?.convert;
-		if (convert) conversions.set(c, convert);
-	}
-	const converted = addConvertedColumns(projected.rows, conversions);
-	const columns = withConversions(ordered, converted.columns);
+	const table = shownTable(value, key, parent, path, hintAt);
+	if (!table) return undefined;
+	const base = table.shape.columns;
+	const columns = table.columns;
 	const fields = columns.filter((c) => !base.includes(c));
 	if (!fields.length) return undefined;
 
@@ -155,7 +115,7 @@ function tableFields(
 			after.set(anchor, [...(after.get(anchor) ?? []), c]);
 	}
 	const rows = new Map<RowKey, Record<string, unknown>>();
-	for (const r of converted.rows) {
+	for (const r of table.rows) {
 		const values: Record<string, unknown> = {};
 		for (const f of fields) values[f] = r.cells[f] ?? null;
 		rows.set(r.key, values);

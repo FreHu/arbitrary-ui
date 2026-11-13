@@ -2,18 +2,11 @@
 // its hints ask for and its groups with the chart's measure. Computed by the same steps a table
 // takes (see ColumnModel, RowView, GroupedTable) over the same core functions, so an agent that
 // quotes these numbers quotes what the page shows. report.svelte.spec.ts holds the two together.
-import { structureViewOf } from '@arbitrary-ui/core/plugins';
 import {
 	bucketKey,
 	bucketLabel,
 	pickBucket
 } from '@arbitrary-ui/core/infer/buckets';
-import {
-	addConvertedColumns,
-	withConversions,
-	type Conversion
-} from '@arbitrary-ui/core/infer/convert';
-import { rowLists } from '@arbitrary-ui/core/infer/diff';
 import {
 	applyFilters,
 	columnValueKeys,
@@ -23,28 +16,20 @@ import {
 import { isEmpty, isPlainObject } from '@arbitrary-ui/core/infer/guards';
 import {
 	EACH,
-	layered,
 	pathPattern,
-	resolveHint,
 	type Hint,
 	type Hints,
 	type Path
 } from '@arbitrary-ui/core/infer/hints';
 import { keyLabel } from '@arbitrary-ui/core/infer/keys';
-import { maskValue } from '@arbitrary-ui/core/infer/mask';
-import { normalize } from '@arbitrary-ui/core/infer/normalize';
+import { isDurationPath } from '@arbitrary-ui/core/infer/project';
+import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
 import {
-	addProjectedColumns,
-	hintedProjections,
-	isDurationPath,
-	withProjections
-} from '@arbitrary-ui/core/infer/project';
-import { normalizeRefs } from '@arbitrary-ui/core/infer/refs';
-import {
-	shapeFor,
-	type ColumnKey,
-	type Row
-} from '@arbitrary-ui/core/infer/shape';
+	MAX_TABLE_DEPTH,
+	readAsShown,
+	shownTable,
+	type HintAt
+} from '@arbitrary-ui/core/infer/shown-table';
 import {
 	aggregate,
 	columnKind,
@@ -106,9 +91,6 @@ export interface ReportTable {
 	};
 }
 
-/** Past this, nesting is not searched for tables: none sits this deep. */
-const MAX_DEPTH = 500;
-
 /**
  * Every table the page shows at the top of the document's nesting (a table inside a table's rows
  * is the reader's to open, one row at a time, and is not reported), with what it counts.
@@ -122,11 +104,7 @@ export function reportOf(
 	schemaHints?: Hints,
 	at: Path = []
 ): ReportTable[] {
-	const doc = normalizeRefs(normalize(maskValue(value, hints))).value;
-	const hintAt = (path: Path) =>
-		path.length === 0
-			? layered(schemaHints?.['$'], hints['$'])
-			: layered(resolveHint(schemaHints, path), resolveHint(hints, path));
+	const { doc, hintAt } = readAsShown(value, hints, schemaHints);
 	const out: ReportTable[] = [];
 	const walk = (
 		v: unknown,
@@ -135,7 +113,8 @@ export function reportOf(
 		parent: unknown,
 		depth: number
 	) => {
-		if (depth > MAX_DEPTH || (!Array.isArray(v) && !isPlainObject(v))) return;
+		if (depth > MAX_TABLE_DEPTH || (!Array.isArray(v) && !isPlainObject(v)))
+			return;
 		const table = tableReport(v, key, parent, path, hintAt, format);
 		if (table) return void out.push(table);
 		const entries: [string | number, unknown][] = Array.isArray(v)
@@ -160,25 +139,12 @@ function tableReport(
 	key: string | undefined,
 	parent: unknown,
 	path: Path,
-	hintAt: (path: Path) => Hint | undefined,
+	hintAt: HintAt,
 	format: FormatOptions
 ): ReportTable | undefined {
-	const hint = hintAt(path);
-	// Drawn some other way, the table isn't shown: a plugin's view in its place, a comparison.
-	const plugged = structureViewOf(value, {
-		key,
-		parent,
-		hint
-	});
-	if (plugged && plugged.view.placement !== 'above') return undefined;
-	if (hint?.view === 'diff' && rowLists(value)) return undefined;
-	const shape = shapeFor(value, key, hint?.view);
-	if (shape.kind !== 'table' || shape.pivot) return undefined;
-
-	// The columns as ColumnModel builds them: pulled-up fields, then converted money.
-	const projections = hintedProjections(hint, shape.columns);
-	const projected = addProjectedColumns(shape.rows, projections);
-	const ordered = withProjections(shape.columns, projections);
+	const drawn = shownTable(value, key, parent, path, hintAt);
+	if (!drawn) return undefined;
+	const { shape, hint, ordered, conversions, rows, columns } = drawn;
 	const resolve = (c: ColumnKey) => hintAt([...path, EACH, c]);
 	const base = new Map<string, Hint | undefined>(
 		ordered.map((c) => {
@@ -186,16 +152,8 @@ function tableReport(
 			return [c, isDurationPath(c) ? { format: 'duration' as const, ...h } : h];
 		})
 	);
-	const conversions = new Map<string, Conversion>();
-	for (const c of ordered) {
-		const convert = base.get(c)?.convert;
-		if (convert) conversions.set(c, convert);
-	}
-	const converted = addConvertedColumns(projected.rows, conversions);
-	const rows = converted.rows;
-	const columns = withConversions(ordered, converted.columns);
 	const convertedFrom = new Map(
-		[...converted.columns].map(([src, k]) => [k, src])
+		[...drawn.converted].map(([src, k]) => [k, src])
 	);
 	const mixedChips = mixedChipColumns(
 		shape.rows.slice(0, 200),
@@ -240,7 +198,7 @@ function tableReport(
 
 	// A total moves to the converted column: on the mixed source it means nothing.
 	const aggregateOf = (c: ColumnKey) =>
-		converted.columns.has(c) ? undefined : hintOf.get(c)?.aggregate;
+		drawn.converted.has(c) ? undefined : hintOf.get(c)?.aggregate;
 	const aggs = columns.flatMap((c) => {
 		const fn = aggregateOf(c);
 		return fn ? [[c, fn] as [ColumnKey, Aggregate]] : [];
