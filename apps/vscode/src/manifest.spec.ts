@@ -5,11 +5,10 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BUNDLED, SOURCE } from '@arbitrary-ui/core/i18n/index';
 import { isDataFile } from '@arbitrary-ui/core/input/sidecar';
-import { fileTypeOf, install } from '@arbitrary-ui/core/plugins';
+import { fileTypeOf } from '@arbitrary-ui/core/plugins';
 import { shippedCore } from '@arbitrary-ui/shipped/core';
+import '@arbitrary-ui/shipped/install-core';
 import { builtInThemes } from '@arbitrary-ui/viewer/themes/index';
-
-install(...shippedCore);
 
 const read = (path: string) =>
 	readFileSync(new URL(path, import.meta.url), 'utf8');

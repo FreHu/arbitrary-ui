@@ -15,12 +15,9 @@ import {
 } from '@arbitrary-ui/core/input/sidecar';
 import { editHints, type HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
 import { schemaFiles } from '@arbitrary-ui/core/infer/schema-refs';
-import { install } from '@arbitrary-ui/core/plugins';
-import { shippedCore } from '@arbitrary-ui/shipped/core';
-import * as vscode from 'vscode';
-
 // Which files are data, and their names' stems: the plugins' file types count.
-install(...shippedCore);
+import '@arbitrary-ui/shipped/install-core';
+import * as vscode from 'vscode';
 import { isPanelState, type ToHost, type ToWebview } from './protocol';
 
 /** A save arrives as an event and as a watcher change: one send for both. */

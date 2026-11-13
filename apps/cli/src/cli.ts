@@ -8,8 +8,7 @@ import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { install } from '@arbitrary-ui/core/plugins';
-import { shippedCore } from '@arbitrary-ui/shipped/core';
+import '@arbitrary-ui/shipped/install-core';
 import { exportHtml } from '@arbitrary-ui/viewer/export/page';
 import { reportOf } from '@arbitrary-ui/viewer/report';
 import type { Brand } from '@arbitrary-ui/viewer/types';
@@ -19,8 +18,6 @@ import { exportFile, type ExportOptions } from './export-file';
 import { COMMENT_PLACES, dataSchemaFile } from './infer-schema';
 import { DIFF_FORMATS, diffFiles } from './diff-files';
 import { useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
-
-install(...shippedCore);
 
 const HELP = `Usage:
   arbitrary-ui export <data file> [options]
