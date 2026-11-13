@@ -120,25 +120,32 @@ void test('a table in the preview sorts by a column, as in the web app', () =>
 			const view = preview(page);
 			await previewShows(view, 'ORD-202600001');
 
-			await step('click the Amount heading twice: largest first');
-			const amount = view
-				.locator('.au-table')
-				.first()
+			await step(
+				'click the Amount heading twice: each currency together, largest first'
+			);
+			const table = view.locator('.au-table').first();
+			const amount = table
 				.locator(':scope > thead th', { hasText: /^\s*Amount\s*$/ })
 				.locator('.au-th-sort');
 			await amount.click();
 			await amount.click();
 
-			const amounts = await view
-				.locator('.au-table')
-				.first()
-				.locator(':scope > tbody td[data-key="amount"]')
-				.allInnerTexts();
+			const column = (key: string) =>
+				table.locator(`:scope > tbody td[data-key="${key}"]`).allInnerTexts();
+			const amounts = await column('amount');
+			const currencies = (await column('currency')).map((c) => c.trim());
 			const numbers = amounts.map((a) => Number(a.replace(/[^\d.]/g, '')));
 			assert.ok(numbers.length > 2, amounts.join(' | '));
-			assert.deepEqual(
-				numbers,
-				[...numbers].sort((a, b) => b - a)
-			);
+			// Money in several currencies sorts by currency, then by amount (as sort.spec.ts says).
+			const runs = currencies.filter((c, i) => c !== currencies[i - 1]);
+			assert.deepEqual(runs, [...new Set(currencies)], currencies.join(' | '));
+			for (const c of runs) {
+				const own = numbers.filter((_, i) => currencies[i] === c);
+				assert.deepEqual(
+					own,
+					[...own].sort((a, b) => b - a),
+					c
+				);
+			}
 		}
 	));
