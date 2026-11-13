@@ -37,7 +37,6 @@
 		pathPattern,
 		sameHints,
 		sharedLabels,
-		withLabels,
 		type Hints,
 		type Path
 	} from '@arbitrary-ui/core/infer/hints';
@@ -55,7 +54,7 @@
 		isLabelsFile,
 		sidecarNames
 	} from '@arbitrary-ui/core/input/sidecar';
-	import { schemaHintsOf } from '@arbitrary-ui/core/infer/schema';
+	import { sidecarHints } from '@arbitrary-ui/core/input/sidecar-hints';
 	import { isPlainJson, parseResponse } from '@arbitrary-ui/core/infer/wire';
 	import { fileTypeOf } from '@arbitrary-ui/core/plugins';
 	import { exampleFromLink, exampleLink } from '@arbitrary-ui/core/examples';
@@ -935,17 +934,6 @@
 	const format = $derived(display.format);
 	/** The reader's language: the picked locale, else the browser's. */
 	const language = $derived(display.language);
-	/** The wording in the reader's language, from every labels file there is (see labelsFor). */
-	const labels = $derived(
-		labelsFor(
-			{
-				byLanguage: labelsTexts,
-				own: ownLabelsText,
-				folders: folderLabelsTexts
-			},
-			language
-		)
-	);
 	/** The Labels tab edits the data's own file in every language, when it has one. */
 	const editsOwnLabels = $derived(ownLabelsText !== undefined);
 	/**
@@ -1005,12 +993,24 @@
 			ownLabels
 		)
 	);
-	const shownHints = $derived(withLabels(hints.hints, labels));
-	/** What the data's JSON Schema says, under the hints. */
-	const fromSchema = $derived(schemaHintsOf(schemaText, schemaRefFiles));
+	/** The hints with every labels file's wording in the reader's language, and the schema's beneath. */
+	const fromSidecars = $derived(
+		sidecarHints({
+			hints: hints.hints,
+			labels: labelsTexts,
+			ownLabels: ownLabelsText,
+			folderLabels: folderLabelsTexts,
+			schema: schemaText,
+			schemaFiles: schemaRefFiles,
+			language
+		})
+	);
+	const shownHints = $derived(fromSidecars.hints);
 	/** Under the reader's hints: the schema's, and a YAML file's comments as descriptions. */
 	const underHints = $derived(
-		comments ? { ...comments, ...fromSchema } : fromSchema
+		comments
+			? { ...comments, ...fromSidecars.schemaHints }
+			: fromSidecars.schemaHints
 	);
 	/** The names of the files last opened by picking or dropping, for naming an export. */
 	let openedName = $state('');

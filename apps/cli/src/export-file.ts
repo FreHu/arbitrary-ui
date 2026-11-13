@@ -26,10 +26,13 @@ import { schemaHintsOf } from '@arbitrary-ui/core/infer/schema';
 import { parseResponse, type Parsed } from '@arbitrary-ui/core/infer/wire';
 import { readFile } from '@arbitrary-ui/core/input/decode';
 import {
+	readBeside,
+	readFolderLabels,
+	type Beside,
+	type FolderReader
+} from '@arbitrary-ui/core/input/read-beside';
+import {
 	dataStem,
-	folderLabelsPaths,
-	labelsLanguage,
-	localSchemaPath,
 	sidecarNames,
 	THEME_SUFFIX
 } from '@arbitrary-ui/core/input/sidecar';
@@ -201,11 +204,11 @@ export interface ReadDocument {
  * The `labels.json` files from the data's folder up to `root`, nearest first, their errors
  * warned. A data file outside `root` takes its own folder's only.
  */
-function folderLabelsOf(
+async function folderLabelsOf(
 	path: string,
 	root: string,
 	warnings: string[]
-): string[] {
+): Promise<string[]> {
 	let within = relative(root, path);
 	if (within.startsWith('..') || isAbsolute(within)) {
 		warnings.push(
@@ -214,14 +217,22 @@ function folderLabelsOf(
 		root = dirname(path);
 		within = basename(path);
 	}
-	return folderLabelsPaths(within.split(sep).join('/')).flatMap((p) => {
-		const text = textOf(join(root, p));
-		if (text === undefined) return [];
-		for (const e of parseAllLanguages(text, 'name').errors)
-			warnings.push(`${join(root, p)}: ${e}`);
-		return [text];
+	const files = await readFolderLabels(
+		fsReader(root),
+		within.split(sep).join('/')
+	);
+	return files.map((f) => {
+		for (const e of parseAllLanguages(f.text, 'name').errors)
+			warnings.push(`${join(root, f.path)}: ${e}`);
+		return f.text;
 	});
 }
+
+/** A folder on disk. A `$ref` may reach anywhere the user can read: the command runs as them. */
+const fsReader = (dir: string): FolderReader => ({
+	read: (p) => Promise.resolve(textOf(join(dir, p))),
+	names: () => Promise.resolve(readdirSync(dir))
+});
 
 export async function readDocument(
 	path: string,
@@ -234,41 +245,38 @@ export async function readDocument(
 	const parsed = parseResponse(text, name);
 
 	const names = sidecarNames(name);
-	const beside = (n: string) => (o.sidecars ? textOf(join(dir, n)) : undefined);
-	const hintsText = beside(names.hints);
-	const named = localSchemaPath(text);
-	// The caller's schema, else where the data's `$schema` points, else name.schema.json.
-	const besideData = (p: string | undefined) => {
-		const t = p === undefined ? undefined : beside(p);
-		return t === undefined
+	const missingRef = (p: string) =>
+		warnings.push(`Schema: ${p} not found, its $refs left out.`);
+	// The caller's schema, else what lies beside the data.
+	const beside: Beside = o.sidecars
+		? await readBeside(fsReader(dir), name, text, {
+				schema: !o.schema,
+				missingRef
+			})
+		: { schemaFiles: {}, labels: {} };
+	const { hints: hintsText, labels, ownLabels, schemaPath } = beside;
+	const schema =
+		o.schema
+		?? (beside.schema === undefined
 			? undefined
-			: { text: t, dir: dirname(join(dir, p!)) };
-	};
-	const schema = o.schema ?? besideData(named) ?? besideData(names.schema);
-	const schemaRefs = await schemaFiles(schema?.text, (p) => {
-		const t = textOf(join(schema!.dir, p));
-		if (t === undefined)
-			warnings.push(`Schema: ${p} not found, its $refs left out.`);
-		return Promise.resolve(t);
-	});
+			: { text: beside.schema, dir: dirname(join(dir, schemaPath!)) });
+	const schemaRefs = o.schema
+		? await schemaFiles(o.schema.text, (p) => {
+				const t = textOf(join(o.schema!.dir, p));
+				if (t === undefined) missingRef(p);
+				return Promise.resolve(t);
+			})
+		: beside.schemaFiles;
 	if (schema && schemaHintsOf(schema.text) === undefined)
 		warnings.push('Schema: not JSON, left out.');
-	const labels: Record<string, string> = {};
-	if (o.sidecars)
-		for (const n of readdirSync(dir)) {
-			const lang = labelsLanguage(name, n);
-			if (lang) {
-				labels[lang] = readFileSync(join(dir, n), 'utf8');
-				for (const e of parseLabels(labels[lang]).errors)
-					warnings.push(`${n}: ${e}`);
-			}
-		}
-	const ownLabels = beside(names.ownLabels);
+	for (const [lang, t] of Object.entries(labels))
+		for (const e of parseLabels(t).errors)
+			warnings.push(`${names.labels(lang)}: ${e}`);
 	if (ownLabels !== undefined)
 		for (const e of parseAllLanguages(ownLabels).errors)
 			warnings.push(`${names.ownLabels}: ${e}`);
 	const folderLabels = o.sidecars
-		? folderLabelsOf(path, o.root ?? dir, warnings)
+		? await folderLabelsOf(path, o.root ?? dir, warnings)
 		: [];
 
 	if (hintsText !== undefined)
@@ -303,7 +311,7 @@ export async function readDocument(
 		schemaHints,
 		schema,
 		schemaRefs,
-		css: beside(names.css),
+		css: beside.css,
 		warnings
 	};
 }

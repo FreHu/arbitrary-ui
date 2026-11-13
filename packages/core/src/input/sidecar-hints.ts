@@ -4,7 +4,8 @@ import { labelsFor, parseHints, withLabels, type Hints } from '../infer/hints';
 import { schemaHintsOf } from '../infer/schema';
 
 export function sidecarHints(beside: {
-	hints?: string;
+	/** The hints file's text, or hints already parsed (the web app keeps the last that parsed). */
+	hints?: string | Hints;
 	/** One language's labels files, by language. */
 	labels: Record<string, string>;
 	/** The data's own labels file in every language. */
@@ -17,7 +18,9 @@ export function sidecarHints(beside: {
 	language: string;
 }): { hints: Hints; schemaHints?: Hints } {
 	const hints =
-		beside.hints === undefined ? {} : parseHints(beside.hints).hints;
+		typeof beside.hints === 'string'
+			? parseHints(beside.hints).hints
+			: (beside.hints ?? {});
 	const labels = labelsFor(
 		{
 			byLanguage: beside.labels,

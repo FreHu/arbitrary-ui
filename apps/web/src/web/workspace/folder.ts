@@ -3,17 +3,17 @@
 import {
 	catalogLanguage,
 	dataStem,
-	folderLabelsPaths,
 	isDataFile,
 	isThemeFile,
 	labelsLanguage,
-	localSchemaPath,
 	sidecarNames
 } from '@arbitrary-ui/core/input/sidecar';
 import {
-	besideSchema,
-	schemaFiles
-} from '@arbitrary-ui/core/infer/schema-refs';
+	readBeside,
+	readFolderLabels as readFolderLabelsIn,
+	type Beside,
+	type FolderReader
+} from '@arbitrary-ui/core/input/read-beside';
 
 export interface FolderFile {
 	/** Path from the folder, segments joined with `/`: `exports/orders.json`. */
@@ -97,66 +97,40 @@ async function fileIn(
 export const readText = async (h: FileSystemFileHandle) =>
 	(await h.getFile()).text();
 
-/** A data file's hints and CSS, when they exist beside it. */
+/**
+ * A folder through its handle. A path out of it (`../defs.json`) isn't found: a folder can't
+ * reach its parent.
+ */
+function reader(dir: FileSystemDirectoryHandle): FolderReader {
+	return {
+		read: async (path) => {
+			const h = await fileAt(dir, path);
+			return h && readText(h);
+		},
+		names: async () => {
+			const out: string[] = [];
+			for await (const h of dir.values())
+				if (h.kind === 'file') out.push(h.name);
+			return out;
+		}
+	};
+}
+
+/** What lies beside a data file: its hints, CSS, schema and labels. */
 export async function readSidecars(
 	dir: FileSystemDirectoryHandle,
 	dataName: string,
 	/** The data's text, for a `$schema` it names. */
 	dataText = ''
-): Promise<{
-	hints?: string;
-	css?: string;
-	schema?: string;
-	/** The files the schema's `$ref`s reach, by path from its folder. */
-	schemaFiles: Record<string, string>;
-	labels: Record<string, string>;
-	ownLabels?: string;
-}> {
-	const names = sidecarNames(dataName);
-	const named = localSchemaPath(dataText);
-	const beside = async (n: string) => {
-		const h = await fileIn(dir, n);
-		return h && readText(h);
-	};
-	const [hints, css, ownLabels, [schemaPath, schema]] = await Promise.all([
-		beside(names.hints),
-		beside(names.css),
-		beside(names.ownLabels),
-		(async (): Promise<[string, string | undefined]> => {
-			const own = named && (await fileAt(dir, named));
-			if (own) return [named, await readText(own)];
-			return [names.schema, await beside(names.schema)];
-		})()
-	]);
-	// A path out of the data's folder (`../defs.json`) isn't found: a folder can't reach its parent.
-	const schemaRefs = await schemaFiles(schema, async (p) => {
-		const h = await fileAt(dir, besideSchema(schemaPath, p));
-		return h && readText(h);
-	});
-	return {
-		hints,
-		css,
-		schema,
-		schemaFiles: schemaRefs,
-		labels: await readLabels(dir, dataName),
-		ownLabels
-	};
+): Promise<Beside> {
+	return readBeside(reader(dir), dataName, dataText);
 }
 
 /** The `labels.json` files from a data file's folder up to the opened one `root`, nearest first. */
-export async function readFolderLabels(
+export const readFolderLabels = (
 	root: FileSystemDirectoryHandle,
 	dataPath: string
-): Promise<{ path: string; text: string }[]> {
-	const files = await Promise.all(
-		folderLabelsPaths(dataPath).map(async (path) => {
-			const h = await fileAt(root, path);
-			const text = h && (await readText(h));
-			return text === undefined ? [] : [{ path, text }];
-		})
-	);
-	return files.flat();
-}
+) => readFolderLabelsIn(reader(root), dataPath);
 
 /** A file by a `/`-separated path below `dir`. */
 export async function fileAt(
@@ -171,21 +145,6 @@ export async function fileAt(
 		return undefined;
 	}
 	return fileIn(at, parts.at(-1)!);
-}
-
-/** The labels files beside a data file, by language. */
-export async function readLabels(
-	dir: FileSystemDirectoryHandle,
-	dataName: string
-): Promise<Record<string, string>> {
-	const found: [string, FileSystemFileHandle][] = [];
-	for await (const h of dir.values()) {
-		const lang = h.kind === 'file' && labelsLanguage(dataName, h.name);
-		if (lang) found.push([lang, h]);
-	}
-	return Object.fromEntries(
-		await Promise.all(found.map(async ([l, h]) => [l, await readText(h)]))
-	);
 }
 
 /** A folder by a `/`-separated path below `root`, '' for `root` itself. */
