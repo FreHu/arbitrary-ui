@@ -1,7 +1,7 @@
 // Masking a document's values as its `mask` hints say, in the value itself rather than in how
 // it's drawn: what's masked is then masked everywhere downstream, in search, copies, charts and
 // exported pages, which carry the document as JSON.
-import { isPlainObject } from './guards';
+import { mapChildren } from './children';
 import {
 	parsePattern,
 	resolveHint,
@@ -103,24 +103,7 @@ export function maskValue(
 		depth: number
 	): unknown => {
 		if (depth > 500) return v;
-		if (Array.isArray(v)) {
-			let changed = false;
-			const out = v.map((x, i) => {
-				const y = visit(x, [...path, i], depth);
-				if (y !== x) changed = true;
-				return y;
-			});
-			return changed ? out : v;
-		}
-		if (!isPlainObject(v)) return v;
-		let changed = false;
-		const out: Record<string, unknown> = {};
-		for (const [k, x] of Object.entries(v)) {
-			const y = visit(x, [...path, k], depth);
-			if (y !== x) changed = true;
-			out[k] = y;
-		}
-		return changed ? out : v;
+		return mapChildren(v, (x, k) => visit(x, [...path, k], depth));
 	};
 	const visit = (
 		v: unknown,

@@ -2,6 +2,7 @@
 // is shown: database type wrappers become their value, GraphQL connections their list,
 // key/value lists an object.
 import { connectionItems } from './graphql';
+import { mapChildren } from './children';
 import { isPlainObject } from './guards';
 import { NOT_TYPED, typedValue } from './typed';
 
@@ -58,24 +59,7 @@ export function normalize(root: unknown): unknown {
 		if (depth > MAX_DEPTH) return v;
 		const r = replacement(v);
 		if (r !== NOT_TYPED) return fix(r, depth + 1);
-		if (Array.isArray(v)) {
-			let changed = false;
-			const out = v.map((x) => {
-				const y = fix(x, depth + 1);
-				if (y !== x) changed = true;
-				return y;
-			});
-			return changed ? out : v;
-		}
-		if (!isPlainObject(v)) return v;
-		let changed = false;
-		const out: Record<string, unknown> = {};
-		for (const [k, x] of Object.entries(v)) {
-			const y = fix(x, depth + 1);
-			if (y !== x) changed = true;
-			out[k] = y;
-		}
-		return changed ? out : v;
+		return mapChildren(v, (x) => fix(x, depth + 1));
 	};
 	return fix(root);
 }
