@@ -1,0 +1,1838 @@
+<script lang="ts">
+	import { onMount, tick, untrack } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
+	import PrintedName from '@arbitrary-ui/viewer/render/PrintedName.svelte';
+	import IconColumns2 from '~icons/lucide/columns-2';
+	import IconDownload from '~icons/lucide/download';
+	import IconRows2 from '~icons/lucide/rows-2';
+	import IconPanelLeftClose from '~icons/lucide/panel-left-close';
+	import IconPanelLeftOpen from '~icons/lucide/panel-left-open';
+	import { startFreezeRecorder } from '#web/debug/freeze.ts';
+	import {
+		reportText,
+		takeReport,
+		type Report
+	} from '#web/debug/freeze-store.ts';
+	import MonacoEditor from '#web/editor/MonacoEditor.svelte';
+	import EditorTabs from './EditorTabs.svelte';
+	import ExportChoices from './ExportChoices.svelte';
+	import { HINTS_URI } from '#web/editor/uris.ts';
+	import {
+		examples,
+		exampleGroups,
+		loadExample,
+		type LoadedExample
+	} from '@arbitrary-ui/examples';
+	import { shippedExamples } from '@arbitrary-ui/shipped/examples';
+	// The app's examples and the shipped plugins'.
+	const pluginExamples = Object.values(shippedExamples).flat();
+	const allExamples = examples(pluginExamples);
+	const groups = exampleGroups(pluginExamples);
+	import {
+		fieldNamesOf,
+		labelsFor,
+		parseAllLanguages,
+		parseHints,
+		parseLabels,
+		pathPattern,
+		sharedLabels,
+		withLabels,
+		type Hints,
+		type Path
+	} from '@arbitrary-ui/core/infer/hints';
+	import {
+		editHints,
+		type HintEdit
+	} from '@arbitrary-ui/core/infer/hints-edit';
+	import {
+		resolvedCatalog,
+		type PlainKey
+	} from '@arbitrary-ui/core/i18n/index';
+	import { t, useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
+	import {
+		FOLDER_LABELS,
+		isLabelsFile,
+		sidecarNames
+	} from '@arbitrary-ui/core/input/sidecar';
+	import { schemaHintsOf } from '@arbitrary-ui/core/infer/schema';
+	import { isPlainJson, parseResponse } from '@arbitrary-ui/core/infer/wire';
+	import { fileTypeOf } from '@arbitrary-ui/core/plugins';
+	import { exampleFromLink, exampleLink } from '@arbitrary-ui/core/examples';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import Logo from '@arbitrary-ui/viewer/render/Logo.svelte';
+	import { pathAt, type TextFormat } from '@arbitrary-ui/core/infer/locate';
+	import { numberSpellings } from '@arbitrary-ui/core/infer/spelling';
+	import { altClickedValue, formatOf } from '@arbitrary-ui/viewer/source';
+	import type { Reveal } from '@arbitrary-ui/viewer/render/context';
+	import {
+		combineFiles,
+		type InputFile,
+		type SkippedFile
+	} from '@arbitrary-ui/core/input/combine';
+	import {
+		comparisonFiles,
+		workFiles,
+		type WorkDoc
+	} from '@arbitrary-ui/core/input/work-files';
+	import type { ZipFile } from '@arbitrary-ui/core/input/zip';
+	import { debounced } from '@arbitrary-ui/core/input/debounced.svelte';
+	import {
+		readAs,
+		readFiles,
+		uncertain,
+		type ReadFile
+	} from '@arbitrary-ui/core/input/decode';
+	import { receiveFromExtension } from '@arbitrary-ui/core/input/handoff';
+	import { load, oneOf, remove, save } from '@arbitrary-ui/core/input/storage';
+	import {
+		downloadDataCopy,
+		downloadPage,
+		downloadWorkFiles
+	} from '../../export/download.ts';
+	import {
+		canCopyWithAddedFields,
+		copyWithAddedFields
+	} from '@arbitrary-ui/core/infer/data-copy';
+	import { pageTitle } from '@arbitrary-ui/viewer/export/page';
+	import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
+	import { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
+	import { copyText } from '@arbitrary-ui/viewer/render/clipboard';
+	import { toast } from '@arbitrary-ui/viewer/render/toast';
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
+	import { builtInThemes } from '@arbitrary-ui/viewer/themes/index';
+	import { pageVariables } from '@arbitrary-ui/viewer/themes/page';
+	import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
+	import DisplaySettingsMenu from '@arbitrary-ui/viewer/render/DisplaySettingsMenu.svelte';
+	import Outline from '@arbitrary-ui/viewer/render/Outline.svelte';
+	import StructureView from '@arbitrary-ui/viewer/render/StructureView.svelte';
+	import SaveViewBar from '@arbitrary-ui/viewer/render/SaveViewBar.svelte';
+	import ExampleChangedBar from './ExampleChangedBar.svelte';
+	import Banner from './Banner.svelte';
+	import EncodingNotice from './EncodingNotice.svelte';
+	import SharedLabels from './SharedLabels.svelte';
+	import Sidebar from './Sidebar.svelte';
+	import FilesSection from './FilesSection.svelte';
+	import ThemesSection from './ThemesSection.svelte';
+	import Splitter from './Splitter.svelte';
+	import {
+		Workspace,
+		type Current,
+		type Loaded,
+		type Sidecar
+	} from '#web/workspace/workspace.svelte.ts';
+	import { followDisk } from '#web/workspace/follow.ts';
+
+	/** What a pane of the main area shows; 'none' leaves the pane out. */
+	type Pane = 'editor' | 'preview' | 'outline' | 'structure' | 'none';
+	type Tab = 'data' | 'hints' | 'css' | 'labels';
+	/** An editor pane: the tab it shows and its editors, one per tab. */
+	class Editors {
+		tab = $state<Tab>('data');
+		of: Partial<Record<Tab, MonacoEditor>> = $state({});
+		constructor(tab: Tab) {
+			this.tab = tab;
+		}
+	}
+	/** A freeze the recorder caught on an earlier visit, shown once. */
+	let frozeLast = $state<Report>();
+	onMount(() => {
+		takeReport()
+			.then((r) => {
+				if (!r) return;
+				frozeLast = r;
+				// In dev the server already has it: the recorder posted it to /__freeze when it saved it.
+				console.warn(`[freeze recorder]\n${reportText(r)}`);
+			})
+			.catch(() => {})
+			.finally(startFreezeRecorder);
+	});
+
+	const STORE = {
+		text: 'arbitrary-ui:text',
+		hints: 'arbitrary-ui:hints',
+		css: 'arbitrary-ui:css',
+		labels: 'arbitrary-ui:labels',
+		ownLabels: 'arbitrary-ui:own-labels',
+		folderLabels: 'arbitrary-ui:folder-labels',
+		folderLabelNames: 'arbitrary-ui:folder-label-names',
+		layout: 'arbitrary-ui:layout',
+		panes: 'arbitrary-ui:panes',
+		stacked: 'arbitrary-ui:stacked',
+		tab2: 'arbitrary-ui:tab-2',
+		example: 'arbitrary-ui:example',
+		theme: 'arbitrary-ui:theme',
+		split: 'arbitrary-ui:split',
+		rows: 'arbitrary-ui:rows',
+		sidebarWidth: 'arbitrary-ui:sidebar-width',
+		locale: 'arbitrary-ui:locale',
+		dataLocale: 'arbitrary-ui:data-locale',
+		timeZone: 'arbitrary-ui:tz',
+		dates: 'arbitrary-ui:dates',
+		keys: 'arbitrary-ui:keys',
+		fonts: 'arbitrary-ui:fonts',
+		tab: 'arbitrary-ui:tab',
+		sidebar: 'arbitrary-ui:sidebar',
+		current: 'arbitrary-ui:current',
+		look: 'arbitrary-ui:look',
+		exportAs: 'arbitrary-ui:export-as',
+		webMedia: 'arbitrary-ui:web-media'
+	};
+
+	/** localStorage holds ~5 MB per origin; bigger documents are not persisted. */
+	const MAX_SAVED_CHARS = 2_000_000;
+
+	/** `?example=huge-table`: a link to one example opens it, as if this browser had nothing open. */
+	const linkedName = new URLSearchParams(location.search).get('example');
+	const linkedExample = linkedName
+		? exampleFromLink(allExamples, linkedName)
+		: undefined;
+	const savedText = linkedExample ? null : load(STORE.text);
+	const savedExample = allExamples.find((e) => e.id === load(STORE.example));
+	const initialExample =
+		linkedExample
+		?? (savedText === null ? (savedExample ?? allExamples[0]) : savedExample);
+	let text = $state(savedText ?? '');
+	let hintsText = $state(load(STORE.hints) ?? '');
+	let css = $state(load(STORE.css) ?? '');
+	const PANES: Pane[] = ['editor', 'preview', 'outline', 'structure', 'none'];
+	const PANE_LABEL: Record<Pane, PlainKey> = {
+		editor: 'app.paneEditor',
+		preview: 'app.preview',
+		outline: 'app.paneOutline',
+		structure: 'app.paneStructure',
+		none: 'app.paneNothing'
+	};
+	/** Each select's name, by where its pane is. */
+	const PANE_NAME: Record<'side' | 'stacked', [PlainKey, PlainKey]> = {
+		side: ['app.paneLeft', 'app.paneRight'],
+		stacked: ['app.paneTop', 'app.paneBottom']
+	};
+	const ARRANGEMENTS: {
+		stacked: boolean;
+		label: PlainKey;
+		icon: typeof IconColumns2;
+	}[] = [
+		{ stacked: false, label: 'app.layoutSide', icon: IconColumns2 },
+		{ stacked: true, label: 'app.layoutStacked', icon: IconRows2 }
+	];
+	/** The arrangement the layout buttons used to pick, for a reader who picked one. */
+	const OLD_LAYOUT: Record<string, [Pane, Pane]> = {
+		side: ['editor', 'preview'],
+		below: ['editor', 'preview'],
+		preview: ['none', 'preview'],
+		editor: ['editor', 'none']
+	};
+	function loadPanes(): [Pane, Pane] {
+		const saved = load(STORE.panes)?.split(',');
+		if (
+			saved?.length === 2
+			&& saved.every((p) => PANES.includes(p as Pane))
+			&& saved.some((p) => p !== 'none')
+		)
+			return saved as [Pane, Pane];
+		const old = OLD_LAYOUT[load(STORE.layout) ?? ''];
+		if (old) return old;
+		// A phone has no room for the editor beside or above the preview: it starts without it.
+		return innerWidth < 768 ? ['none', 'preview'] : ['editor', 'preview'];
+	}
+	/** The main area's two panes: left and right, or top and bottom. */
+	let panes = $state(loadPanes());
+	/** The panes one above the other rather than side by side. */
+	let stackedChoice = $state(
+		(load(STORE.stacked) ?? String(load(STORE.layout) === 'below')) === 'true'
+	);
+	/** The screen is wide enough for panes side by side. */
+	const wideQuery = matchMedia('(min-width: 768px)');
+	let wide = $state(wideQuery.matches);
+	wideQuery.addEventListener('change', (e) => (wide = e.matches));
+	const stacked = $derived(stackedChoice || !wide);
+	const both = $derived(!panes.includes('none'));
+	/** The main area's rows or columns: two panes with the splitter between, or one. */
+	const grid = $derived.by(() => {
+		if (!both) return 'grid-rows-1';
+		return stacked
+			? 'grid-rows-[minmax(0,var(--rows))_auto_minmax(0,1fr)]'
+			: 'grid-cols-[minmax(0,var(--split))_auto_minmax(0,1fr)] grid-rows-1';
+	});
+	/** Where a pane goes: the first before the splitter, the second after it. */
+	const SLOT = ['order-1', 'order-3'];
+	const editors = new Editors(
+		oneOf<Tab>(load(STORE.tab), ['data', 'hints', 'css', 'labels'], 'data')
+	);
+	/** The second editor pane, when both panes are editors. */
+	const editors2 = new Editors(
+		oneOf<Tab>(
+			load(STORE.tab2),
+			['data', 'hints', 'css', 'labels'],
+			editors.tab === 'data' ? 'hints' : 'data'
+		)
+	);
+	/**
+	 * The panes with `kind` shown in one of them: in the empty one, else in place of the pane
+	 * other than `keep` (the one clicked in), else the editor in the first and anything else in
+	 * the second.
+	 */
+	function withPane(kind: Pane, keep?: number): [Pane, Pane] {
+		if (panes.includes(kind)) return panes;
+		const empty = panes.indexOf('none');
+		if (empty >= 0) return panes.with(empty, kind) as [Pane, Pane];
+		if (keep === 0 || keep === 1)
+			return panes.with(1 - keep, kind) as [Pane, Pane];
+		return kind === 'editor' ? [kind, panes[1]] : [panes[0], kind];
+	}
+	function setPane(i: number, kind: Pane) {
+		panes = panes.with(i, kind) as [Pane, Pane];
+	}
+	/** Example the editor still matches; '' once the text is edited away from it. */
+	let exampleId = $state(initialExample?.id ?? '');
+	/** Text of the picked example; undefined while it is still loading. */
+	let loadedText: string | undefined;
+	/** The picked example's own hints, to tell the reader's changes from them and to reset to. */
+	let exampleHints = $state<string>();
+	/** Where an example's hints, as this browser changed them, are kept: they come back with it. */
+	const exampleHintsKey = (id: string) => `arbitrary-ui:example-hints:${id}`;
+
+	/** The reader's files and folders on disk. */
+	const ws = new Workspace();
+
+	/** The last text put in the editor whole, by opening an example or a file rather than typing. */
+	let arrived: string | undefined;
+	/** The data's JSON Schema, from beside it (see schemaHints). */
+	let schemaText = $state('');
+	/** The files its `$ref`s reach, by path from its folder. */
+	let schemaRefFiles = $state.raw<Record<string, string>>({});
+	const loadJson = <T,>(key: string, empty: T): T => {
+		try {
+			return (JSON.parse(load(key) ?? 'null') as T | null) ?? empty;
+		} catch {
+			return empty;
+		}
+	};
+	/** Labels files beside what's open, by language (see labelsFor). */
+	let labelsTexts = $state<Record<string, string>>(loadJson(STORE.labels, {}));
+	/** Its own labels file in every language, when it has one. */
+	let ownLabelsText = $state<string | undefined>(
+		loadJson<string | undefined>(STORE.ownLabels, undefined)
+	);
+	/** The `labels.json` of its folder and those above it, nearest first. */
+	let folderLabelsTexts = $state.raw<string[]>(
+		loadJson<string[]>(STORE.folderLabels, [])
+	);
+	/** Where each of those sits (`01-tables/labels.json`), in the same order. */
+	let folderLabelNames = $state.raw<string[]>(
+		loadJson<string[]>(STORE.folderLabelNames, [])
+	);
+
+	/** Several files open as one comparison: what Export > the files zips while it's unchanged. */
+	let comparison = $state.raw<Compared>();
+	interface Compared {
+		/** Every file opened together, sidecars and those left out included. */
+		files: (ReadFile | InputFile)[];
+		text: string;
+		hints: string;
+	}
+	/** A file's bytes as read; a file read from its bytes (a sound) keeps them in `file`. */
+	async function zipped(f: ReadFile | InputFile): Promise<ZipFile> {
+		if ('text' in f) return { name: f.name, data: f.text };
+		if (f.file && !f.bytes.length)
+			return { name: f.name, data: new Uint8Array(await f.file.arrayBuffer()) };
+		return { name: f.name, data: f.bytes };
+	}
+	/**
+	 * An example's text as the editor will hold it: without a byte-order mark (a spreadsheet's CSV
+	 * starts with one), which the editor drops, so the example would read as edited away.
+	 */
+	const editorText = (s: string) => s.replace(/^\uFEFF/, '');
+
+	function apply(l: LoadedExample) {
+		comparison = l.files && {
+			files: l.files,
+			text: l.text,
+			hints: l.hints
+		};
+		guessed = [];
+		const body = editorText(l.text);
+		loadedText = body;
+		arrived = body;
+		text = body;
+		exampleHints = l.hints;
+		hintsText = (exampleId && load(exampleHintsKey(exampleId))) || l.hints;
+		css = l.css;
+		labelsTexts = l.labels;
+		ownLabelsText = l.ownLabels;
+		folderLabelsTexts = l.folderLabels;
+		folderLabelNames = l.folderLabelNames;
+		schemaText = l.schema;
+		schemaRefFiles = l.schemaFiles;
+	}
+
+	/** Opened by the browser extension to show a response it captured: that wins over the rest. */
+	const handedOff =
+		new URLSearchParams(location.search).get('from') === 'extension';
+
+	if (initialExample) {
+		loadExample(initialExample).then(
+			(l) => {
+				// A file from disk opened meanwhile, from the last visit, or the extension handed one over.
+				if (ws.current || handedOff) return;
+				if (savedText === null) apply(l);
+				else {
+					loadedText = editorText(l.text);
+					exampleHints = l.hints;
+				}
+			},
+			() => toast(t('app.exampleLoadFailed'))
+		);
+	}
+
+	/** Shows a file from disk, with the hints and CSS beside it. */
+	async function openDoc(at: Current) {
+		const d = await ws.load(at);
+		if (!d) return;
+		exampleId = '';
+		loadedText = undefined;
+		skippedFiles = [];
+		conflict = undefined;
+		needsPick = {};
+		showLoaded(d);
+		editors.tab = 'data';
+	}
+
+	function showLoaded(d: Loaded) {
+		readFromBytes(d.file);
+		opened = [];
+		comparison = undefined;
+		guessed = d.file && uncertain(d.file.decoded) ? [d.file] : [];
+		savedAsUtf8 = undefined;
+		diskText = d.text;
+		arrived = d.text;
+		text = d.text;
+		hintsText = d.hints ?? '';
+		css = d.css ?? '';
+		labelsTexts = d.labels ?? {};
+		ownLabelsText = d.ownLabels;
+		folderLabelsTexts = d.folderLabels ?? [];
+		folderLabelNames = d.folderLabelNames ?? [];
+		schemaText = d.schema ?? '';
+		schemaRefFiles = d.schemaFiles ?? {};
+	}
+
+	/** The open file's data as on disk, to tell whether the editor holds unsaved edits. */
+	let diskText = $state<string>();
+	// A file read from its bytes shows as a document about it, not something to save back (see readFile).
+	const dirty = $derived(
+		!!ws.current
+			&& !fileTypeOf(ws.current.path ?? '')?.document
+			&& diskText !== undefined
+			&& text !== diskText
+	);
+	/** A single file's hints or CSS with nowhere to go until the reader picks a file for them. */
+	let needsPick = $state<Partial<Record<Sidecar, boolean>>>({});
+	/** The open file as changed on disk while the editor held unsaved edits. */
+	let conflict = $state<Loaded>();
+	/** The last save fell back to UTF-8: the file's encoding has no such character. */
+	let savedAsUtf8 = $state<{ file: string; encoding: string; char: string }>();
+
+	async function saveFile() {
+		if (!dirty) return;
+		const t = text;
+		const saved = await ws.saveData(t);
+		// Writing was refused in the browser's question: the edits stay unsaved.
+		if (saved === 'refused') return;
+		diskText = t;
+		if (!saved) return;
+		guessed = uncertain(saved.file.decoded) ? [saved.file] : [];
+		savedAsUtf8 = saved.missing && {
+			file: saved.file.name,
+			...saved.missing
+		};
+	}
+
+	/** Back on the page: the open file read again if it changed meanwhile. */
+	async function recheck() {
+		// A theme file edited in another editor shows as soon as the page is back.
+		void ws.refreshThemes();
+		await reloadIfChanged();
+	}
+
+	/** The open file read again if it changed on disk; with unsaved edits, the reader decides. */
+	async function reloadIfChanged() {
+		const fresh = await ws.changedOnDisk();
+		if (!fresh) return;
+		if (dirty) conflict = fresh;
+		else showLoaded(fresh);
+	}
+	// A file something else writes to, a log, follows along while the page is in view.
+	$effect(() => followDisk(reloadIfChanged));
+
+	// The file open last time opens again, read fresh from disk, when the browser still allows it.
+	// Read before the effect below runs, which clears it while nothing is open yet.
+	const lastFile = (() => {
+		try {
+			return JSON.parse(load(STORE.current) ?? 'null') as Current | null;
+		} catch {
+			return null;
+		}
+	})();
+	onMount(() => {
+		const stop = receiveFromExtension(
+			(h) => {
+				ws.current = undefined;
+				opened = [];
+				comparison = undefined;
+				guessed = [];
+				exampleId = '';
+				loadedText = undefined;
+				skippedFiles = [];
+				arrived = h.text;
+				text = h.text;
+				hintsText = '';
+				css = '';
+				labelsTexts = {};
+				ownLabelsText = undefined;
+				folderLabelsTexts = [];
+				folderLabelNames = [];
+				schemaText = '';
+				schemaRefFiles = {};
+				editors.tab = 'data';
+			},
+			() => toast(t('app.handoffUnreadable'))
+		);
+		void ws.init().then(() => {
+			if (lastFile && !handedOff && !linkedExample) void openDoc(lastFile);
+		});
+		return stop;
+	});
+	$effect(() => {
+		if (ws.current) save(STORE.current, JSON.stringify(ws.current));
+		else remove(STORE.current);
+	});
+
+	async function pickExample(id: string) {
+		const e = allExamples.find((x) => x.id === id);
+		if (!e) return;
+		ws.current = undefined;
+		loadedText = undefined;
+		try {
+			const l = await loadExample(e);
+			if (exampleId === id) apply(l);
+		} catch {
+			toast(t('app.exampleLoadFailed'));
+		}
+	}
+
+	/** Files that couldn't be read as JSON on the last open or drop. */
+	let skippedFiles = $state<SkippedFile[]>([]);
+	let dropping = $state(false);
+	let fileInput: HTMLInputElement;
+
+	/** The files last opened or dropped, kept to read one again in another encoding. */
+	let opened = $state.raw<ReadFile[]>([]);
+	/** Shown files whose encoding was guessed or picked rather than known. */
+	let guessed = $state.raw<ReadFile[]>([]);
+
+	async function openFiles(list: FileList | File[]) {
+		const { read, unreadable } = await readFiles(list);
+		showFiles(read, unreadable);
+	}
+
+	/** Reads a shown file again as another encoding. */
+	function pickEncoding(name: string, encoding: string) {
+		if (ws.current) {
+			const f = ws.readAs(encoding);
+			if (!f) return;
+			guessed = [f];
+			diskText = f.decoded.text;
+			arrived = f.decoded.text;
+			text = f.decoded.text;
+			return;
+		}
+		showFiles(opened.map((f) => (f.name === name ? readAs(f, encoding) : f)));
+	}
+
+	/** One file loads as is; several become one document to compare (see combineFiles). */
+	function showFiles(read: ReadFile[], unreadable: SkippedFile[] = []) {
+		// None could be read: what is shown stays, and the reader learns why.
+		if (read.length === 0) {
+			skippedFiles = unreadable;
+			return;
+		}
+		if (read.length === 1) readFromBytes(read[0]);
+		opened = read;
+		guessed = read.filter((f) => uncertain(f.decoded));
+		const all = read.map((f) => ({ name: f.name, text: f.decoded.text }));
+		// Labels files dropped with their data apply to it rather than being data themselves.
+		// A schema dropped with its data describes it; dropped alone, it's data to look at.
+		const schemaOf = (data: string) =>
+			all.find((f) => f.name === sidecarNames(data).schema);
+		const files = all.filter(
+			(f) =>
+				!isLabelsFile(f.name)
+				&& !all.some((d) => d !== f && schemaOf(d.name) === f)
+		);
+		if (files.length === 0) {
+			if (unreadable.length) skippedFiles = unreadable;
+			return;
+		}
+		const c = combineFiles([
+			...files,
+			...all.filter((f) => isLabelsFile(f.name))
+		]);
+		skippedFiles = [...unreadable, ...c.skipped];
+		if (!c.text) return;
+		comparison =
+			c.sources.length > 1
+				? { files: read, text: c.text, hints: c.hints ?? '' }
+				: undefined;
+		ws.current = undefined;
+		exampleId = '';
+		openedName = files.map((f) => stem(f.name)).join(' + ');
+		loadedText = undefined;
+		arrived = c.text;
+		text = c.text;
+		hintsText = c.hints ?? '';
+		css = '';
+		labelsTexts = c.labels.byLanguage ?? {};
+		ownLabelsText = c.labels.own;
+		folderLabelsTexts = c.labels.folders ?? [];
+		folderLabelNames = folderLabelsTexts.map(() => 'labels.json');
+		schemaText =
+			files.length === 1 ? (schemaOf(files[0].name)?.text ?? '') : '';
+		schemaRefFiles = {};
+		editors.tab = 'data';
+	}
+
+	const hasFiles = (e: DragEvent) => !!e.dataTransfer?.types.includes('Files');
+
+	// Raw: the document is never mutated, and deep proxies made walking 100k rows ~100x slower.
+	let parsed = $state.raw<unknown>(undefined);
+	let comments = $state.raw<Hints>();
+	/** The text itself, when `parsed` is just that text read as JSON: the schema check copies it instead. */
+	let parsedSource = $state.raw<{ text: string }>();
+	/** The text the data was parsed from, where the outline can read its numbers as written. */
+	let spelledFrom = $state.raw<{ text: string; format: 'json' | 'yaml' }>();
+	const spellings = $derived.by(() => {
+		const from = spelledFrom;
+		return (
+			from
+			&& ((path: Path, limit: number) =>
+				numberSpellings(from.text, from.format, path, limit))
+		);
+	});
+	let hasValue = $state(false);
+	let error = $state<string>();
+	/** What the data was last read as; it stays while half-typed text fails to parse. */
+	let textFormat = $state<TextFormat>('json');
+	/** Tab-separated, for the file name shown. */
+	let tabs = $state(false);
+
+	/** The open file's name: in a folder by its path, a single file by its own. */
+	const currentName = $derived.by(() => {
+		const at = ws.current;
+		if (!at) return undefined;
+		return (
+			at.path?.split('/').at(-1)
+			?? ws.opened.find((o) => o.entry.id === at.id)?.entry.name
+		);
+	});
+	/** What the header names: the open file, the example, or the files dropped or picked. */
+	const shownName = $derived(
+		currentName
+			?? (exampleId
+				? `${exampleId}.${textFormat === 'csv' && tabs ? 'tsv' : textFormat}`
+				: opened.map((f) => f.name).join(' + ') || undefined)
+	);
+	/** The shown file's name, for what only a name says: a `.md` file is markdown. */
+	const dataName = $derived(
+		currentName
+			?? allExamples.find((e) => e.id === exampleId)?.file
+			?? (opened.length === 1 ? opened[0].name : undefined)
+	);
+
+	/**
+	 * The last file read from its bytes: its document shows as read while the editor holds its
+	 * text unchanged; edited, the text is read instead.
+	 */
+	let fromBytes: { text: string; value: unknown } | undefined;
+	function readFromBytes(f: ReadFile | undefined) {
+		if (f?.value) fromBytes = { text: f.decoded.text, value: f.value };
+	}
+
+	function parse(src: string) {
+		if (src === fromBytes?.text) {
+			parsed = fromBytes.value;
+			comments = undefined;
+			parsedSource = undefined;
+			spelledFrom = undefined;
+			textFormat = 'json';
+			tabs = false;
+			hasValue = true;
+			error = undefined;
+			return;
+		}
+		if (!src.trim()) {
+			hasValue = false;
+			error = undefined;
+			return;
+		}
+		try {
+			const r = parseResponse(src, dataName);
+			parsed = r.value;
+			comments = r.comments;
+			parsedSource = isPlainJson(r) ? { text: src } : undefined;
+			const spelledAs = parsedSource ? 'json' : r.yaml && 'yaml';
+			spelledFrom = spelledAs ? { text: src, format: spelledAs } : undefined;
+			textFormat = formatOf(r);
+			tabs = r.csv === '\t';
+			hasValue = true;
+			error = undefined;
+		} catch (e) {
+			error = (e as Error).message;
+		}
+	}
+
+	/** Alt+click on a value selects it in the data editor, opening the editor if it's hidden. */
+	async function showInEditor(e: MouseEvent) {
+		const hit = altClickedValue(e, text, textFormat);
+		if (!hit) return;
+		e.preventDefault();
+		e.stopPropagation();
+		const { range } = hit;
+		if (!range) return;
+		const slot = (e.currentTarget as Element).closest<HTMLElement>(
+			'[data-slot]'
+		)?.dataset.slot;
+		panes = withPane('editor', slot === undefined ? undefined : Number(slot));
+		// The second editor pane when it already shows the data, else the first.
+		const pane =
+			both
+			&& panes[1] === 'editor'
+			&& editors2.tab === 'data'
+			&& editors.tab !== 'data'
+				? editors2
+				: editors;
+		pane.tab = 'data';
+		await tick();
+		pane.of.data?.select(range.start, range.end);
+	}
+
+	/** What the preview should bring into view: the value at the editor's cursor. */
+	let reveal = $state<Reveal>();
+	/** Where the data editor's cursor rests, as a path into the data, for the header. */
+	let cursorPath = $state<Path>();
+	$effect(() => {
+		void shownName;
+		cursorPath = undefined;
+	});
+	function showInPreview(offset: number) {
+		// The outline follows the cursor as well as the preview does.
+		if (!panes.includes('outline')) panes = withPane('preview');
+		reveal = {
+			path: pathAt(text, offset, textFormat),
+			seq: (reveal?.seq ?? 0) + 1
+		};
+	}
+
+	parse(untrack(() => text));
+	debounced(
+		() => text,
+		// Parsing 10 MB takes ~15 ms, so large documents wait longer for typing to pause.
+		// Text that arrived whole, from an example or a file, isn't being typed: no wait.
+		(src) => (src === arrived ? 0 : 150 + Math.min(1000, src.length / 20_000)),
+		(src) => {
+			parse(src);
+			if (loadedText !== undefined && src !== loadedText) exampleId = '';
+			if (src.length <= MAX_SAVED_CHARS) save(STORE.text, src);
+			else if (exampleId) remove(STORE.text);
+		}
+	);
+
+	/** What the reader changed in the preview's tables against the hints: Save to hints writes it. */
+	let viewEdits = $state.raw<HintEdit[]>([]);
+	/** Counts Discards: each makes the preview anew, as the hints describe it. */
+	let previewRun = $state(0);
+
+	// Hints and CSS are small and edited in short bursts; a short debounce keeps typing smooth.
+	let hints = $state(parseHints(untrack(() => hintsText)));
+	let appliedCss = $state(untrack(() => css));
+	debounced(
+		() => hintsText,
+		200,
+		(src) => {
+			const next = parseHints(src);
+			hints = next.invalid
+				? { ...next, hints: untrack(() => hints.hints) }
+				: next;
+			save(STORE.hints, src);
+			// Beside an open file only once they parse: half-typed JSON there would break its reader.
+			if (!next.invalid) void saveBeside('hints', src);
+			const id = untrack(() => exampleId);
+			const own = untrack(() => exampleHints);
+			if (id && own !== undefined) {
+				if (src === own) remove(exampleHintsKey(id));
+				else save(exampleHintsKey(id), src);
+			}
+		}
+	);
+	debounced(
+		() => css,
+		200,
+		(src) => {
+			appliedCss = src;
+			save(STORE.css, src);
+			void saveBeside('css', src);
+		}
+	);
+
+	// An example keeps what the reader changes in its tables at once: there's no file to write, and
+	// its own hints are a click away (ExampleChangedBar). A file waits for Save to hints.
+	const keepsView = $derived(!!exampleId && !hints.invalid);
+	$effect(() => {
+		const edits = viewEdits;
+		if (!keepsView || !edits.length) return;
+		const id = setTimeout(() => {
+			hintsText = editHints(
+				untrack(() => hintsText),
+				edits
+			);
+		}, 300);
+		return () => clearTimeout(id);
+	});
+	const exampleChanged = $derived(
+		!!exampleId && exampleHints !== undefined && hintsText !== exampleHints
+	);
+	function resetExample() {
+		if (exampleHints === undefined) return;
+		hintsText = exampleHints;
+		remove(exampleHintsKey(exampleId));
+		previewRun++;
+	}
+
+	async function saveBeside(kind: Sidecar, src: string) {
+		if (!ws.current) return;
+		needsPick[kind] = (await ws.saveSidecar(kind, src)) === 'needs-pick';
+	}
+
+	// Open by default on a screen wide enough to spare it.
+	let sidebarOpen = $state(
+		(load(STORE.sidebar) ?? (innerWidth >= 1024 ? 'open' : 'closed')) === 'open'
+	);
+	$effect(() => save(STORE.sidebar, sidebarOpen ? 'open' : 'closed'));
+	/** The preview's theme, by id; '' is the default look. */
+	let themeId = $state(load(STORE.look) ?? '');
+	const themes = $derived([...builtInThemes, ...ws.themes]);
+	/** The picker's groups: built in, then each folder with themes of its own. */
+	const themeGroups = $derived([
+		{ label: t('app.builtInThemes'), themes: builtInThemes },
+		...ws.opened
+			.map((o) => ({
+				label: o.entry.name,
+				themes: ws.themes.filter((t) =>
+					t.id.startsWith(`folder:${o.entry.id}:`)
+				)
+			}))
+			.filter((g) => g.themes.length)
+	]);
+	const activeTheme = $derived(themes.find((t) => t.id === themeId));
+	$effect(() => save(STORE.look, themeId));
+	// The theme's colours on the whole page, so the header and sidebar match the preview.
+	$effect(() => {
+		const el = document.createElement('style');
+		el.dataset.arbitraryUi = 'page-theme';
+		el.textContent = pageVariables(activeTheme?.css ?? '');
+		document.head.append(el);
+		return () => el.remove();
+	});
+	/** Below this the sidebar is a drawer over the content. */
+	const narrow = new MediaQuery('max-width: 767px');
+	/** A drawer gets out of the way once the reader moves on; a sidebar beside the content stays. */
+	function closeDrawer() {
+		if (narrow.current) sidebarOpen = false;
+	}
+	$effect(() => save(STORE.panes, panes.join(',')));
+	$effect(() => save(STORE.stacked, String(stackedChoice)));
+	// The address names the example shown, so it can be copied and sent; never a file of the reader's.
+	$effect(() => {
+		const e = allExamples.find((x) => x.id === exampleId);
+		const url = new URL(location.href);
+		if (e) url.searchParams.set('example', exampleLink(e));
+		else url.searchParams.delete('example');
+		if (url.href === location.href) return;
+		// The page's own address with only its query changed: already resolved, and resolve() takes no query.
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		void goto(url, { state: page.state, shallow: true, replace: true });
+	});
+	$effect(() => save(STORE.example, exampleId));
+	$effect(() => save(STORE.tab, editors.tab));
+	$effect(() => save(STORE.tab2, editors2.tab));
+	/** A shown editor pane has the data open. */
+	const dataShown = $derived(
+		(panes.includes('editor') && editors.tab === 'data')
+			|| (panes[0] === 'editor'
+				&& panes[1] === 'editor'
+				&& editors2.tab === 'data')
+	);
+
+	/** The reader's display settings: the viewer package keeps them, as it does for the extension's panels. */
+	const display = new DisplaySettings();
+	display.apply();
+	const theme = $derived(display.theme);
+	const dark = $derived(display.dark);
+	const fonts = $derived(display.fonts);
+	const webMedia = display.webMedia;
+	const format = $derived(display.format);
+	/** The reader's language: the picked locale, else the browser's. */
+	const language = $derived(display.language);
+	/** The wording in the reader's language, from every labels file there is (see labelsFor). */
+	const labels = $derived(
+		labelsFor(
+			{
+				byLanguage: labelsTexts,
+				own: ownLabelsText,
+				folders: folderLabelsTexts
+			},
+			language
+		)
+	);
+	/** The Labels tab edits the data's own file in every language, when it has one. */
+	const editsOwnLabels = $derived(ownLabelsText !== undefined);
+	/**
+	 * Otherwise the labels file in the reader's language, regional or not, else a new one for the
+	 * language without its region. Another language's file only fills in for display.
+	 */
+	const labelsLang = $derived.by(() => {
+		const base = language.split('-')[0];
+		return (
+			Object.keys(labelsTexts).find((k) =>
+				[language, base].some((l) => l.toLowerCase() === k.toLowerCase())
+			) ?? base.toLowerCase()
+		);
+	});
+	const labelsText = $derived(
+		editsOwnLabels ? (ownLabelsText ?? '') : (labelsTexts[labelsLang] ?? '')
+	);
+	/** The file the Labels tab edits. */
+	const labelsSidecar = $derived<Sidecar>(
+		editsOwnLabels ? 'ownLabels' : `labels:${labelsLang}`
+	);
+	/** That file parsed: its errors show under the preview. */
+	const editedLabels = $derived(
+		editsOwnLabels
+			? parseAllLanguages(labelsText)
+			: { ...parseLabels(labelsText), lang: labelsLang }
+	);
+	/** What the folders' labels files say wrong: the Labels tab doesn't show them. */
+	const folderLabelsErrors = $derived(
+		folderLabelsTexts.flatMap((f) => parseAllLanguages(f, 'name').errors)
+	);
+	debounced(
+		() => labelsText,
+		200,
+		(src) => {
+			save(STORE.labels, JSON.stringify(labelsTexts));
+			save(STORE.ownLabels, JSON.stringify(ownLabelsText ?? null));
+			// Beside an open file only once they parse, as hints.
+			if (!editedLabels.invalid) void saveBeside(labelsSidecar, src);
+		}
+	);
+	$effect(() => save(STORE.folderLabels, JSON.stringify(folderLabelsTexts)));
+	$effect(() => save(STORE.folderLabelNames, JSON.stringify(folderLabelNames)));
+	/** What the data's own labels files word, in the reader's language: the Labels tab edits these. */
+	const ownLabels = $derived(
+		labelsFor({ byLanguage: labelsTexts, own: ownLabelsText }, language)
+	);
+	/** The fields the folders' shared labels.json word, and which file: shown read only beside them. */
+	const shared = $derived(
+		sharedLabels(
+			folderLabelsTexts.map((text, i) => ({
+				name: folderLabelNames[i] ?? 'labels.json',
+				text
+			})),
+			language,
+			fieldNamesOf(parsed),
+			ownLabels
+		)
+	);
+	const shownHints = $derived(withLabels(hints.hints, labels));
+	/** What the data's JSON Schema says, under the hints. */
+	const fromSchema = $derived(schemaHintsOf(schemaText, schemaRefFiles));
+	/** Under the reader's hints: the schema's, and a YAML file's comments as descriptions. */
+	const underHints = $derived(
+		comments ? { ...comments, ...fromSchema } : fromSchema
+	);
+	/** The names of the files last opened by picking or dropping, for naming an export. */
+	let openedName = $state('');
+	const stem = (name: string) => name.replace(/\.[^.]+$/, '');
+	const docName = $derived(
+		(currentName && stem(currentName))
+			|| allExamples.find((e) => e.id === exampleId)?.name
+			|| openedName
+			|| 'Arbitrary UI'
+	);
+	/** The name printed under the document, and carried in an export for its print. */
+	const printedName = $derived(currentName || docName);
+	/** How the preview shows the document, and so how an export of it shows it too. */
+	const settings: ViewerSettings = $derived({
+		hints: shownHints,
+		schemaHints: underHints,
+		schema: schemaText || undefined,
+		schemaFiles: schemaRefFiles,
+		format,
+		theme: activeTheme?.css ?? '',
+		css: appliedCss,
+		language,
+		mode: theme === 'system' ? undefined : theme,
+		fonts
+	});
+	let exporting = $state(false);
+	async function exportPage() {
+		exporting = true;
+		try {
+			await downloadPage({
+				...settings,
+				title: pageTitle(shownHints, docName),
+				fileName: printedName,
+				value: parsed,
+				log: textFormat === 'log',
+				catalogs: { [language]: resolvedCatalog(language, ws.catalogs) }
+			});
+		} finally {
+			exporting = false;
+		}
+	}
+	/** The data and what lies beside it, zipped, as the app holds them now. */
+	async function exportFiles() {
+		exporting = true;
+		try {
+			const doc: WorkDoc = {
+				name: dataName ?? `${docName}.${textFormat}`,
+				text,
+				value: parsed,
+				hints: settings.hints,
+				hintsText,
+				css,
+				schema: schemaText,
+				schemaFiles: schemaRefFiles,
+				labels: labelsTexts,
+				ownLabels: ownLabelsText,
+				folderLabels: folderLabelsTexts
+			};
+			const c = comparison;
+			await downloadWorkFiles(
+				pageTitle(shownHints, docName),
+				c
+					? comparisonFiles(
+							{ ...c, files: await Promise.all(c.files.map(zipped)) },
+							doc
+						)
+					: workFiles(doc)
+			);
+		} finally {
+			exporting = false;
+		}
+	}
+	/** The data's file name, for what only a name says (markdown) and for naming a copy. */
+	const exportName = $derived(dataName ?? `${docName}.${textFormat}`);
+	/** A copy needs text that reads: half-typed, there's only the last good rendering. */
+	const canExportFields = $derived(
+		!error && canCopyWithAddedFields(exportName)
+	);
+	/** The data again, in its format, with the columns its hints add as real fields. */
+	function exportAddedFields() {
+		const copy = copyWithAddedFields(text, exportName, shownHints, underHints);
+		if (copy) downloadDataCopy(copy);
+	}
+	const EXPORT_AS = ['page', 'pdf', 'files', 'fields'] as const;
+	type ExportAs = (typeof EXPORT_AS)[number];
+	/** What Export does: the choice made last time. */
+	let exportAs = $state<ExportAs>(
+		oneOf<ExportAs>(load(STORE.exportAs), EXPORT_AS, 'page')
+	);
+	$effect(() => save(STORE.exportAs, exportAs));
+	/** The choice made last time, unless this document can't be copied: then the page. */
+	const exportNext = $derived<ExportAs>(
+		exportAs === 'fields' && !canExportFields ? 'page' : exportAs
+	);
+	/** Each choice as the menu lists it, and as the Export button reads once it's picked. */
+	const exportChoices = $derived({
+		page: {
+			label: t('app.exportAsPage'),
+			hint: t('app.exportAsPageHint'),
+			button: t('app.exportPage'),
+			title: t('app.exportPageTitle')
+		},
+		pdf: {
+			label: t('app.exportAsPdf'),
+			hint: t('app.exportAsPdfHint'),
+			button: t('app.exportPdf'),
+			title: t('app.exportAsPdfHint')
+		},
+		files: {
+			label: t('app.exportAsFiles'),
+			hint: t('app.exportAsFilesHint'),
+			button: t('app.exportFiles'),
+			title: t('app.exportAsFilesHint')
+		},
+		fields: {
+			label: t('app.exportAsFields'),
+			hint: t('app.exportAsFieldsHint'),
+			button: t('app.exportFields'),
+			title: t('app.exportAsFieldsHint')
+		}
+	} satisfies Record<ExportAs, Record<string, string>>);
+	function exportNow(as: ExportAs) {
+		exportAs = as;
+		// The browser's print dialog saves the PDF.
+		if (as === 'pdf') print();
+		else if (as === 'files') void exportFiles();
+		else if (as === 'fields') exportAddedFields();
+		else void exportPage();
+	}
+	// Before rendering, so the page doesn't draw once in the old language.
+	$effect.pre(() => useLanguage(language, ws.catalogs));
+
+	/** No pane narrower or shorter than this share of the main area. */
+	const MIN_SPLIT = 15;
+	/** Side by side: the editor's share of the width, in %. */
+	let split = $state(Number(load(STORE.split)) || 50);
+	/** One above the other: the editor's share of the height, in %. */
+	let rows = $state(Number(load(STORE.rows)) || 40);
+	/** The sidebar's width, in px. */
+	let sidebarWidth = $state(Number(load(STORE.sidebarWidth)) || 224);
+	/** A splitter is being dragged: no text gets selected meanwhile. */
+	let dragging = $state(false);
+	let mainEl: HTMLElement;
+	let sidebarEl = $state<HTMLElement>();
+	const round = (n: number) => String(Math.round(n * 10) / 10);
+	$effect(() => save(STORE.split, round(split)));
+	$effect(() => save(STORE.rows, round(rows)));
+	$effect(() => save(STORE.sidebarWidth, round(sidebarWidth)));
+	/** Where the pointer is in the main area, in % of its width or height. */
+	const share = (e: PointerEvent, across: boolean) => {
+		const r = mainEl.getBoundingClientRect();
+		return across
+			? ((e.clientY - r.top) / r.height) * 100
+			: ((e.clientX - r.left) / r.width) * 100;
+	};
+
+	const TABS: { id: Tab; label: PlainKey | 'app.tabLabels' }[] = [
+		{ id: 'data', label: 'app.tabData' },
+		{ id: 'hints', label: 'common.hints' },
+		{ id: 'css', label: 'app.tabCss' },
+		{ id: 'labels', label: 'app.tabLabels' }
+	];
+	/** The tab's file beside the data. */
+	const sidecarOf = (tab: Exclude<Tab, 'data'>): Sidecar =>
+		tab === 'labels' ? labelsSidecar : tab;
+	/** The Labels tab's name: which file it edits. */
+	const labelsTabName = $derived(
+		editsOwnLabels
+			? t('app.tabLabelsAll')
+			: t('app.tabLabels', { lang: labelsLang })
+	);
+	/** How many hints apply; nothing when there are none. */
+	function hintCount(of: object | undefined) {
+		const n = of ? Object.keys(of).length : 0;
+		return n ? String(n) : undefined;
+	}
+	const tabBadge = $derived<Record<Tab, string | undefined>>({
+		data: error ? '!' : undefined,
+		hints: hints.errors.length ? '!' : hintCount(hints.hints),
+		css: appliedCss.trim() ? '•' : undefined,
+		labels:
+			editedLabels.errors.length || editedLabels.invalid
+				? '!'
+				: hintCount({
+						...ownLabels,
+						...Object.fromEntries(shared.map((s) => [s.field, s]))
+					})
+	});
+
+	const control = 'rounded-md border border-line bg-surface px-2 py-1 text-xs';
+	const button = `${control} font-medium hover:bg-subtle`;
+	const seg =
+		'px-2.5 py-1 text-xs font-medium first:rounded-l-md last:rounded-r-md border border-line -ml-px first:ml-0';
+	const segOn = 'bg-ink text-surface border-ink';
+	const segOff = 'bg-surface text-ink-soft hover:bg-subtle';
+</script>
+
+<svelte:head><title>{dirty ? '• ' : ''}Arbitrary UI</title></svelte:head>
+
+{#snippet editorPane(pane: Editors, cls: string)}
+	<section
+		class="flex min-h-0 min-w-0 flex-col print:hidden {cls}"
+		aria-label={t('app.editors')}
+	>
+		<EditorTabs
+			tabs={TABS.map((tb) => ({
+				id: tb.id,
+				label: tb.label === 'app.tabLabels' ? labelsTabName : t(tb.label),
+				badge: tabBadge[tb.id]
+			}))}
+			bind:value={() => pane.tab, (v) => (pane.tab = v)}
+		>
+			{#snippet actions()}
+				{#if ws.current && pane.tab !== 'data' && needsPick[sidecarOf(pane.tab)]}
+					<button
+						class="rounded px-2 py-1 text-xs font-medium text-accent hover:bg-accent-soft"
+						use:tooltip={t('app.saveBesideTitle', { kind: pane.tab })}
+						onclick={async () => {
+							const side = pane.tab as Exclude<Tab, 'data'>;
+							const kind = sidecarOf(side);
+							const src = { hints: hintsText, css, labels: labelsText }[side];
+							if (await ws.pickSidecar(kind, src)) needsPick[kind] = false;
+						}}
+					>
+						{t('app.saveBeside')}
+					</button>
+				{/if}
+				{#if ws.current}
+					<button
+						class="rounded px-2 py-1 text-xs font-medium {dirty
+							? 'text-accent hover:bg-accent-soft'
+							: 'text-muted'}"
+						disabled={!dirty}
+						use:tooltip={dirty ? t('app.saveTitle') : t('app.savedTitle')}
+						onclick={saveFile}
+					>
+						{dirty ? t('app.save') : t('app.saved')}
+					</button>
+				{/if}
+				<!-- Monaco formats JSON only. -->
+				{#if !(pane.tab === 'data' && textFormat !== 'json')}
+					<button
+						onclick={() => pane.of[pane.tab]?.format()}
+						class="rounded px-2 py-1 text-xs text-muted hover:bg-tint hover:text-ink-soft"
+						use:tooltip={t('app.formatTitle')}
+					>
+						{t('app.format')}
+					</button>
+				{/if}
+			{/snippet}
+			{#snippet panel(id)}
+				{#if id === 'data'}
+					<MonacoEditor
+						bind:this={pane.of.data}
+						share="data"
+						bind:value={text}
+						{dark}
+						look="{themeId} {fonts}"
+						language={textFormat === 'json'
+						|| textFormat === 'yaml'
+						|| textFormat === 'xml'
+							? textFormat
+							: 'plaintext'}
+						onreveal={showInPreview}
+						oncursor={(offset) =>
+							(cursorPath = pathAt(text, offset, textFormat))}
+					/>
+				{:else if id === 'hints'}
+					<MonacoEditor
+						bind:this={pane.of.hints}
+						share="hints"
+						bind:value={hintsText}
+						{dark}
+						look="{themeId} {fonts}"
+						uri={HINTS_URI}
+					/>
+					{#if !hintsText.trim()}
+						<div
+							class="pointer-events-none absolute top-0 right-0 left-14 p-1 font-mono text-xs leading-5 whitespace-pre text-muted"
+						>
+							{`{
+  "amount": { "format": "money", "currency": "EUR" },
+  "$.orders[].internalId": { "hidden": true },
+  "orders": { "columns": ["id", "customer", "amount"] }
+}`}
+						</div>
+					{/if}
+				{:else if id === 'css'}
+					<MonacoEditor
+						bind:this={pane.of.css}
+						share="css"
+						bind:value={css}
+						{dark}
+						look="{themeId} {fonts}"
+						language="css"
+					/>
+					{#if !css.trim()}
+						<div
+							class="pointer-events-none absolute top-0 right-0 left-14 p-1 font-mono text-xs leading-5 whitespace-pre text-muted"
+						>
+							{`/* Scoped to the preview. Hooks: .au-table .au-th .au-td
+   .au-chip .au-label .au-value .au-section, [data-key="…"] */
+.au-td[data-key="amount"] { font-weight: 600; }`}
+						</div>
+					{/if}
+				{:else}
+					<div class="flex h-full flex-col">
+						{#if shared.length}<SharedLabels {shared} />{/if}
+						<div class="relative min-h-0 flex-1">
+							<MonacoEditor
+								bind:this={pane.of.labels}
+								share="labels"
+								bind:value={
+									() => labelsText,
+									(v) => {
+										if (editsOwnLabels) ownLabelsText = v;
+										else labelsTexts = { ...labelsTexts, [labelsLang]: v };
+									}
+								}
+								{dark}
+								look="{themeId} {fonts}"
+							/>
+							{#if !labelsText.trim()}
+								<div
+									class="pointer-events-none absolute top-0 right-0 left-14 p-1 font-mono text-xs leading-5 whitespace-pre text-muted"
+								>
+									{`{
+  "amount": "${t('app.labelsSampleLabel')}",
+  "status": { "label": "…", "values": { "paid": "…" } }
+}`}
+								</div>
+							{/if}
+						</div>
+					</div>
+				{/if}
+			{/snippet}
+		</EditorTabs>
+	</section>
+{/snippet}
+
+{#snippet previewPane(first: boolean, cls: string)}
+	<section
+		class="flex min-h-0 min-w-0 flex-col {cls}"
+		aria-label={t('app.preview')}
+		data-slot={first ? panes.indexOf('preview') : 1}
+	>
+		{#if first}
+			{#if error}
+				<Banner
+					tone="error"
+					mono
+				>
+					{error}
+				</Banner>
+			{/if}
+			{#if conflict}
+				<Banner
+					tone="warn"
+					class="flex items-center gap-3"
+				>
+					<span class="min-w-0 flex-1">
+						{t('app.conflict')}
+					</span>
+					<button
+						class="shrink-0 hover:underline"
+						onclick={() => {
+							showLoaded(conflict!);
+							conflict = undefined;
+						}}
+					>
+						{t('app.loadFromDisk')}
+					</button>
+					<button
+						class="shrink-0 hover:underline"
+						use:tooltip={t('app.keepMineTitle')}
+						onclick={() => (conflict = undefined)}
+					>
+						{t('app.keepMine')}
+					</button>
+				</Banner>
+			{/if}
+			{#if guessed.length}
+				<EncodingNotice
+					files={guessed}
+					saving={!!ws.current}
+					onpick={pickEncoding}
+				/>
+			{/if}
+			{#if savedAsUtf8 && ws.current}
+				<Banner
+					tone="warn"
+					class="flex items-start gap-3"
+				>
+					<div class="min-w-0 flex-1">
+						{t('encoding.savedAsUtf8', {
+							...savedAsUtf8,
+							code: `U+${savedAsUtf8.char.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}`
+						})}
+					</div>
+					<button
+						class="shrink-0 hover:underline"
+						onclick={() => (savedAsUtf8 = undefined)}
+					>
+						{t('app.dismiss')}
+					</button>
+				</Banner>
+			{/if}
+			{#if skippedFiles.length}
+				<Banner
+					tone="warn"
+					class="flex items-start gap-3"
+				>
+					<div class="min-w-0 flex-1">
+						{#each skippedFiles as f (f.name)}
+							{@const [before, after] = t('app.skippedFile', {
+								name: '\u0000',
+								error: f.error
+							}).split('\u0000')}
+							<!-- The name goes in as a marker, so it is bold wherever the language puts it. -->
+							<div class="truncate">
+								{before}
+								<strong>{f.name}</strong>
+								{after}
+							</div>
+						{/each}
+					</div>
+					<button
+						class="shrink-0 hover:underline"
+						onclick={() => (skippedFiles = [])}
+					>
+						{t('app.dismiss')}
+					</button>
+				</Banner>
+			{/if}
+			{#if exampleChanged}
+				<ExampleChangedBar onreset={resetExample} />
+			{/if}
+			{#if viewEdits.length && !keepsView}
+				<SaveViewBar
+					invalid={hints.invalid}
+					onsave={() => (hintsText = editHints(hintsText, viewEdits))}
+					ondiscard={() => previewRun++}
+				/>
+			{/if}
+			{#if hints.errors.length}
+				<Banner
+					tone="warn"
+					mono
+				>
+					{#each hints.errors.slice(0, 5) as e, i (i)}<div>
+							{t('app.hintsError', { error: e })}
+						</div>{/each}
+					{#if hints.errors.length > 5}<div>
+							{t('app.moreErrors', { count: hints.errors.length - 5 })}
+						</div>{/if}
+				</Banner>
+			{/if}
+			{#if editedLabels.errors.length || folderLabelsErrors.length}
+				<Banner
+					tone="warn"
+					mono
+				>
+					{#each editedLabels.errors.slice(0, 5) as e, i (i)}<div>
+							{'lang' in editedLabels
+								? t('app.labelsError', { lang: editedLabels.lang, error: e })
+								: t('app.labelsAllError', { error: e })}
+						</div>{/each}
+					{#each folderLabelsErrors.slice(0, 5) as e, i (i)}<div>
+							{t('app.labelsFileError', { file: FOLDER_LABELS, error: e })}
+						</div>{/each}
+				</Banner>
+			{/if}
+		{/if}
+		<!-- A size container, so a table can fill the pane's height (cqh) and scroll inside it. -->
+		<div
+			class="@container-size min-h-0 flex-1 overflow-auto px-2.5 py-2 md:px-4 print:[container-type:normal] print:overflow-visible print:p-0 {error
+				? 'opacity-50'
+				: ''}"
+			onclickcapture={showInEditor}
+		>
+			{#if hasValue}
+				<!-- Out into the pane's padding, so a theme's background fills the pane;
+			     the content stays where the padding puts it. -->
+				{#key previewRun}<Preview
+						value={parsed}
+						onviewedits={(e) => (viewEdits = e)}
+						hints={settings.hints}
+						format={settings.format}
+						theme={settings.theme}
+						css={settings.css}
+						{reveal}
+						schemaHints={settings.schemaHints}
+						schema={settings.schema}
+						schemaFiles={settings.schemaFiles}
+						source={parsedSource}
+						markPaths
+						log={textFormat === 'log'}
+						{webMedia}
+						localFile={async (path) =>
+							opened.find((f) => f.name === path)?.file
+							?? (await ws.fileBeside(path))}
+						class="-mx-2.5 -my-2 min-h-[calc(100%+1rem)] px-2.5 py-2 md:-mx-4 md:px-4"
+					/>{/key}
+			{:else}
+				<p class="text-sm text-muted">
+					{t('app.empty')}
+				</p>
+			{/if}
+			{#if first}
+				<PrintedName
+					name={printedName}
+					{format}
+				/>
+			{/if}
+		</div>
+	</section>
+{/snippet}
+
+<svelte:window
+	onkeydown={(e) => {
+		if (!ws.current || !(e.ctrlKey || e.metaKey) || e.key !== 's') return;
+		e.preventDefault();
+		void saveFile();
+	}}
+	onfocus={recheck}
+/>
+
+<!-- Dropping JSON files anywhere opens them; several at once are combined for comparison. -->
+<div
+	class="relative flex h-dvh flex-col bg-canvas text-ink print:block print:h-auto"
+	role="presentation"
+	ondragover={(e) => {
+		if (!hasFiles(e)) return;
+		e.preventDefault();
+		dropping = true;
+	}}
+	ondragleave={(e) => {
+		if (!e.relatedTarget) dropping = false;
+	}}
+	ondrop={(e) => {
+		if (!hasFiles(e)) return;
+		e.preventDefault();
+		dropping = false;
+		if (e.dataTransfer) void openFiles(e.dataTransfer.files);
+	}}
+>
+	{#if dropping}
+		<div
+			class="pointer-events-none absolute inset-3 z-50 flex items-center justify-center rounded-xl border-2 border-dashed border-accent-solid bg-accent-soft/80 text-sm font-medium text-accent"
+		>
+			{t('app.dropFiles')}
+		</div>
+	{/if}
+	{#if frozeLast}
+		{@const time = frozeLast.at.slice(11, 19)}
+		{@const action = frozeLast.crumbs.at(-1)?.what ?? t('app.frozeNoAction')}
+		<div
+			class="au-freeze-report flex flex-wrap items-center gap-2 border-b border-warn-line bg-warn-soft px-4 py-2 text-sm text-warn-ink print:hidden"
+			role="alert"
+		>
+			<span class="min-w-0 flex-1">
+				{frozeLast.recoveredAfterMs === undefined
+					? t('app.frozeNever', { time, action })
+					: t('app.frozeRecovered', {
+							time,
+							seconds: Math.round(frozeLast.recoveredAfterMs / 1000),
+							action
+						})}
+			</span>
+			<button
+				class="rounded border border-warn-line px-2 py-0.5 hover:bg-warn-100 dark:hover:bg-warn-900"
+				onclick={(e) => copyText(reportText(frozeLast!), e.currentTarget)}
+			>
+				{t('app.copyReport')}
+			</button>
+			<button
+				class="rounded px-2 py-0.5 hover:bg-warn-100 dark:hover:bg-warn-900"
+				onclick={() => (frozeLast = undefined)}
+			>
+				{t('app.dismiss')}
+			</button>
+		</div>
+	{/if}
+	<header
+		class="flex flex-wrap items-center gap-x-2 gap-y-2 border-b border-line bg-surface px-2.5 py-2 sm:gap-x-3 sm:px-4 print:hidden"
+	>
+		<button
+			class="rounded p-1 text-muted hover:bg-tint hover:text-ink-soft"
+			onclick={() => (sidebarOpen = !sidebarOpen)}
+			aria-expanded={sidebarOpen}
+			aria-controls="sidebar"
+			use:tooltip={sidebarOpen
+				? t('app.hideDocuments')
+				: t('app.showDocuments')}
+		>
+			{#if sidebarOpen}
+				<IconPanelLeftClose
+					class="size-4"
+					aria-hidden="true"
+				/>
+			{:else}
+				<IconPanelLeftOpen
+					class="size-4"
+					aria-hidden="true"
+				/>
+			{/if}
+			<span class="sr-only">{t('sidebar.documents')}</span>
+		</button>
+		<h1 class="text-sm font-semibold tracking-tight">
+			<a
+				href={resolve('/')}
+				class="flex items-center gap-1.5 hover:underline"
+			>
+				<Logo class="size-5 rounded" />Arbitrary UI
+			</a>
+		</h1>
+		{#if shownName}
+			<span
+				class="hidden truncate font-mono text-xs text-muted xl:inline"
+				use:tooltip={ws.current?.path}
+			>
+				{shownName}
+			</span>
+		{/if}
+		{#if dataShown && cursorPath?.length}
+			{@const at = pathPattern(cursorPath)}
+			<button
+				class="hidden min-w-0 truncate rounded px-1 font-mono text-xs text-muted hover:bg-tint hover:text-ink-soft xl:inline"
+				use:tooltip={t('app.cursorPathTitle')}
+				onclick={(e) => copyText(at, e.currentTarget)}
+			>
+				{at}
+			</button>
+		{/if}
+
+		<!-- No accept list: iOS greys out every file whose extension it has no type for (.jsonl,
+			.ndjson, .lrc), with no way past it. Dropped files aren't filtered either. -->
+		<input
+			bind:this={fileInput}
+			type="file"
+			multiple
+			class="hidden"
+			onchange={(e) => {
+				const input = e.currentTarget;
+				if (input.files) void openFiles(input.files);
+				input.value = '';
+			}}
+		/>
+		<div class="ml-auto flex items-center gap-1.5 sm:gap-2">
+			<DisplaySettingsMenu
+				settings={display}
+				addedLanguages={Object.keys(ws.catalogs)}
+				class={button}
+			/>
+			<div class="flex">
+				<button
+					onclick={() => exportNow(exportNext)}
+					disabled={!hasValue || exporting}
+					class="inline-flex items-center gap-1.5 rounded-r-none {button}"
+					use:tooltip={exportChoices[exportNext].title}
+				>
+					<IconDownload
+						class="size-3.5"
+						aria-hidden="true"
+					/>
+					<span class="max-md:sr-only">
+						{exportChoices[exportNext].button}
+					</span>
+				</button>
+				<ExportChoices
+					choices={EXPORT_AS.map((as) => ({
+						id: as,
+						label: exportChoices[as].label,
+						hint: exportChoices[as].hint,
+						disabled: as === 'fields' && !canExportFields
+					}))}
+					value={exportNext}
+					onchoose={exportNow}
+					label={t('app.exportChoices')}
+					disabled={!hasValue || exporting}
+					class="-ml-px inline-flex items-center rounded-l-none px-1 {button}"
+				/>
+			</div>
+			<div
+				class="flex items-center gap-1.5"
+				role="group"
+				aria-label={t('app.layout')}
+			>
+				<!-- A phone has no room side by side: there the panes are always one above the other. -->
+				<div class="hidden md:flex">
+					{#each ARRANGEMENTS as a (a.label)}
+						<button
+							class="{seg} {stackedChoice === a.stacked ? segOn : segOff}"
+							aria-pressed={stackedChoice === a.stacked}
+							use:tooltip={t(a.label)}
+							onclick={() => (stackedChoice = a.stacked)}
+						>
+							<a.icon
+								class="size-3.5"
+								aria-hidden="true"
+							/>
+							<span class="sr-only">{t(a.label)}</span>
+						</button>
+					{/each}
+				</div>
+				{#each panes as pane, i (i)}
+					<select
+						class={control}
+						aria-label={t(PANE_NAME[stacked ? 'stacked' : 'side'][i])}
+						value={pane}
+						onchange={(e) => setPane(i, e.currentTarget.value as Pane)}
+					>
+						{#each PANES as p (p)}
+							<!-- One pane always shows something. -->
+							<option
+								value={p}
+								disabled={p === 'none' && panes[1 - i] === 'none'}
+							>
+								{t(PANE_LABEL[p])}
+							</option>
+						{/each}
+					</select>
+				{/each}
+			</div>
+		</div>
+	</header>
+
+	<div
+		class="relative flex min-h-0 flex-1 print:block"
+		class:select-none={dragging}
+	>
+		{#if sidebarOpen}
+			<!-- On a narrow screen a drawer over the content, not a column squeezing it. -->
+			<div
+				id="sidebar"
+				bind:this={sidebarEl}
+				style:--sidebar="{sidebarWidth}px"
+				class="w-56 shrink-0 max-md:absolute max-md:inset-y-0 max-md:left-0 max-md:z-40 max-md:shadow-xl md:w-(--sidebar) print:hidden"
+			>
+				<Sidebar
+					{groups}
+					{exampleId}
+					onpick={(id) => {
+						exampleId = id;
+						void pickExample(id);
+						closeDrawer();
+					}}
+				>
+					<FilesSection
+						onopenfiles={() => {
+							fileInput.click();
+							closeDrawer();
+						}}
+						oncompare={async (at) => {
+							showFiles(await ws.readFiles(at));
+							closeDrawer();
+						}}
+						{ws}
+						onopen={(at) => {
+							void openDoc(at);
+							closeDrawer();
+						}}
+						ontogether={async (id, dir, type) => {
+							showFiles(await ws.togetherIn(id, dir, type));
+							closeDrawer();
+						}}
+					/>
+					<ThemesSection
+						groups={themeGroups}
+						bind:active={themeId}
+					/>
+				</Sidebar>
+			</div>
+			<Splitter
+				bind:value={sidebarWidth}
+				bind:dragging
+				min={160}
+				max={480}
+				reset={224}
+				step={16}
+				at={(e) => e.clientX - (sidebarEl?.getBoundingClientRect().left ?? 0)}
+				label={t('app.resizeSidebar')}
+				title={t('app.resizeSplitTitle')}
+				class="hidden md:block"
+			/>
+		{/if}
+		<!-- Touching the editor or preview puts the drawer away. -->
+		<main
+			onpointerdowncapture={closeDrawer}
+			bind:this={mainEl}
+			style:--split="{split}%"
+			style:--rows="{rows}%"
+			class="grid min-h-0 min-w-0 flex-1 grid-cols-1 print:block {grid}"
+		>
+			<!-- Hidden, not removed, when not shown: each editor keeps its undo history; order puts each in its pane. -->
+			{@render editorPane(editors, SLOT[panes.indexOf('editor')] ?? 'hidden')}
+			{#if panes[0] === 'editor' && panes[1] === 'editor'}
+				{@render editorPane(editors2, SLOT[1])}
+			{/if}
+			{#if both && !stacked}
+				<Splitter
+					bind:value={split}
+					bind:dragging
+					min={MIN_SPLIT}
+					max={100 - MIN_SPLIT}
+					reset={50}
+					step={2}
+					at={(e) => share(e, false)}
+					label={t('app.resizeSplit')}
+					title={t('app.resizeSplitTitle')}
+					class="order-2"
+				/>
+			{:else if both}
+				<Splitter
+					bind:value={rows}
+					bind:dragging
+					across
+					class="order-2"
+					min={MIN_SPLIT}
+					max={100 - MIN_SPLIT}
+					reset={40}
+					step={2}
+					at={(e) => share(e, true)}
+					label={t('app.resizeRows')}
+					title={t('app.resizeSplitTitle')}
+				/>
+			{/if}
+
+			{@render previewPane(
+				true,
+				`${SLOT[panes.indexOf('preview')] ?? 'hidden'} print:block!`
+			)}
+			{#if panes[0] === 'preview' && panes[1] === 'preview'}
+				{@render previewPane(false, `${SLOT[1]} print:hidden`)}
+			{/if}
+			{#each panes as pane, i (i)}
+				{#if pane === 'outline'}
+					<section
+						class="flex min-h-0 min-w-0 flex-col print:hidden {SLOT[i]} {error
+							? 'opacity-50'
+							: ''}"
+						aria-label={t('app.paneOutline')}
+						data-slot={i}
+						onclickcapture={showInEditor}
+					>
+						{#if hasValue}
+							<Outline
+								value={parsed}
+								{reveal}
+								{spellings}
+								markPaths
+							/>
+						{:else}
+							<p class="text-sm text-muted">{t('app.empty')}</p>
+						{/if}
+					</section>
+				{:else if pane === 'structure'}
+					<section
+						class="flex min-h-0 min-w-0 flex-col print:hidden {SLOT[i]} {error
+							? 'opacity-50'
+							: ''}"
+						aria-label={t('app.paneStructure')}
+						data-slot={i}
+					>
+						{#if hasValue}
+							<StructureView value={parsed} />
+						{:else}
+							<p class="p-2 text-sm text-muted">{t('app.empty')}</p>
+						{/if}
+					</section>
+				{/if}
+			{/each}
+		</main>
+	</div>
+</div>

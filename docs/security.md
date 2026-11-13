@@ -114,7 +114,7 @@ The extension isn't in the Chrome Web Store yet; it's built from source and load
 
 ## What the hosting provider sees
 
-The hosted web app is served by Cloudflare Pages, from https://arbitrary-ui.idempotent.space/. Like the host of any website, Cloudflare sees each request for the app's files: the IP address, the browser (User-Agent), the time and the path. Once the page has loaded it requests nothing more from its host while files are opened and read, and the installed app works offline. File contents are never sent.
+The hosted web app is served by Cloudflare Pages, from https://arbitrary-ui.idempotent.space/app. Like the host of any website, Cloudflare sees each request for the app's files: the IP address, the browser (User-Agent), the time and the path. Once the page has loaded it requests nothing more from its host while files are opened and read, and the installed app works offline. File contents are never sent.
 
 **No error reports go to Cloudflare.** Pages adds Network Error Logging headers (`NEL`, `Report-To`) to every response, which would have the browser report failed requests for the site (the URL, the IP address, the error) to Cloudflare. A rule on the domain removes both before they reach the browser. The same app at `arbitrary-ui.pages.dev`, Cloudflare's own domain, still carries them.
 

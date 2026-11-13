@@ -1,7 +1,7 @@
 import type { CDPSession, Page } from 'playwright';
 
-/** The running dev server. */
-export const APP_URL = process.env.URL ?? 'http://localhost:5317';
+/** The app on the running dev server. */
+export const APP_URL = process.env.URL ?? 'http://localhost:5317/app';
 
 /** Picks an example in the sidebar, by id or `{ label }`, opening the sidebar if it is closed. */
 export async function loadExample(

@@ -9,8 +9,9 @@ const CACHE = `arbitrary-ui-${version}`;
 /** Absolute, to compare with requests: the manifest's paths are relative to the base path. */
 const absolute = (path: string) =>
 	new URL(path, sw.registration.scope).pathname;
-const PAGE = absolute('');
-/** The page itself (every path serves it), the bundled code, and the static files. */
+/** The app's page, which an offline navigation gets whatever its path: the landing page isn't kept. */
+const PAGE = absolute('app');
+/** The app's page, the bundled code, and the static files. */
 const APP = [PAGE, ...[...immutable, ...assets].map((f) => absolute(f.path))];
 const OWN = new Set(APP);
 

@@ -215,7 +215,7 @@
 		{:else}
 			<a
 				class="ml-auto text-sm text-accent hover:underline"
-				href="{resolve('/')}?example={current}"
+				href="{resolve('/app')}?example={current}"
 			>
 				Open this in the app
 			</a>

@@ -24,8 +24,10 @@ export default defineConfig({
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
 
-			// Plain files on any static host: there is no server to send a document to.
-			adapter: adapter({ fallback: 'index.html' }),
+			// Plain files on any static host: there is no server to send a document to. Every page
+			// is written out at build time (the landing page, the app's shell), so no fallback page,
+			// which would be written over the landing page's index.html.
+			adapter: adapter(),
 			csp: { mode: 'hash', directives: CSP_DIRECTIVES }
 		})
 	],

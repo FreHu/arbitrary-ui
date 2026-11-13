@@ -57,6 +57,9 @@ writeFileSync(
 		`  Content-Security-Policy: ${csp}; frame-ancestors 'none'`,
 		'  Referrer-Policy: no-referrer',
 		'  X-Content-Type-Options: nosniff',
+		// The app is an empty shell until its script runs: search results lead to the landing page.
+		'/app',
+		'  X-Robots-Tag: noindex',
 		''
 	].join('\n')
 );

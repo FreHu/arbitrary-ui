@@ -1,9 +1,9 @@
 {
 	"name": "Arbitrary UI",
 	"short_name": "Arbitrary UI",
-	"description": "A readable view of any JSON: tables, charts and formatting, on your own machine.",
+	"description": "A readable view of any data file: tables, charts and formatting, on your own machine.",
 	"id": "/",
-	"start_url": "/",
+	"start_url": "/app",
 	"scope": "/",
 	"display": "standalone",
 	"background_color": "#18181b",
@@ -15,7 +15,7 @@
 	],
 	"file_handlers": [
 		{
-			"action": "/",
+			"action": "/app",
 			"accept": { "application/json": [".json"] }
 		}
 	],

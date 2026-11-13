@@ -7,7 +7,7 @@ Running, testing and building arbitrary-ui. What it does for its users is in the
 ```sh
 npm install
 npm run examples   # once on a fresh clone: writes the gitignored huge example
-npm run dev        # http://localhost:5317
+npm run dev        # http://localhost:5317: the landing page, the app at /app
 ```
 
 | Command            | Does                                                                              |
@@ -52,7 +52,7 @@ Every `name.json` or `name.yaml` in a category folder of `packages/examples/src/
 
 ## Deploying
 
-A push to `main` is a release: Cloudflare Pages builds the site from that commit and serves it at https://arbitrary-ui.idempotent.space/.
+A push to `main` is a release: Cloudflare Pages builds the site from that commit and serves it at https://arbitrary-ui.idempotent.space/: the landing page at `/`, the app at `/app`.
 
 - Pages runs the build command set in its project settings (`npm run build`) and serves `apps/web/build`, which it reads from `wrangler.jsonc` at the repo's root.
 - Nothing on that path runs `npm run check`, `npm run lint` or `npm test`: run them before pushing.

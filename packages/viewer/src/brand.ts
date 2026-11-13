@@ -1,10 +1,9 @@
-import { APP_URLS } from '@arbitrary-ui/core/input/handoff';
 import type { Brand } from './types';
 
-/** The line a host shows when it sets none: the product's name, linking to the web app. */
+/** The line a host shows when it sets none: the product's name, linking to its site. */
 export const PRODUCT_BRAND: Brand = {
 	text: 'Arbitrary UI',
-	link: APP_URLS.web
+	link: 'https://arbitrary-ui.idempotent.space/'
 };
 
 /**

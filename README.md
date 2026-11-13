@@ -98,7 +98,7 @@ Features built as plugins ([what that means](docs/plugins.md)). This build ships
 ## Opening files and folders
 
 - **Open files…** in the header, or drop files anywhere on the page. Nothing is written back.
-- **A link to an example** opens it: `https://arbitrary-ui.idempotent.space/?example=csv-export`. The address follows the example shown, so it can be copied and sent, or put in a page that embeds websites; it never names a file of yours.
+- **A link to an example** opens it: `https://arbitrary-ui.idempotent.space/app?example=csv-export`. The address follows the example shown, so it can be copied and sent, or put in a page that embeds websites; it never names a file of yours.
 - **Folders** opened from the sidebar stay listed between visits. Their files open with a click, and hints, CSS and labels are saved beside the file you're looking at.
 - **A file another program writes to**, a log, follows along about once a second while the page is in view, in the VS Code preview too. With unsaved edits in the editor, you choose which to keep.
 - **Right-click** in an opened folder for a new file or folder, rename (**F2**), duplicate or delete (**Delete**). A data file's hints, CSS, schema and labels files are renamed, copied and deleted with it. Deleting asks first and skips the recycle bin.
