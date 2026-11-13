@@ -4,7 +4,7 @@
 // reads response bodies only while one watches: other pages pay for a URL and a status, not a copy.
 // capture.ts holds the types and the same rules (withCapture and trimCaptures, withMissed);
 // capture.spec.ts runs both, and `npm run check` holds this file to the types.
-/** @import { Capture, Missed, PageDocument, PageMessage, RelayMessage } from '../src/capture' */
+/** @import { Capture, CapturedResponse, Missed, MissedResponse, PageDocument, PageMessage, RelayMessage } from '../src/capture' */
 (() => {
 	// Put in a second time, it would answer every panel twice.
 	const marks = /** @type {{ arbitraryUiRelay?: boolean }} */ (
@@ -76,7 +76,7 @@
 		for (const p of ports) p.postMessage(msg);
 	};
 
-	/** @param {Extract<PageMessage, { arbitraryUi: 'capture' }>} r */
+	/** @param {CapturedResponse} r */
 	function addCapture({ method, url, status, text, at }) {
 		// Pages refetch the same thing (polling, animations); one entry counts the repeats.
 		const same = captures.findIndex(
@@ -111,7 +111,7 @@
 		send({ type: 'capture', capture });
 	}
 
-	/** @param {Extract<PageMessage, { arbitraryUi: 'missed' }>} r */
+	/** @param {MissedResponse} r */
 	function addMissed({ method, url, status, size, at }) {
 		const same = missed.find((m) => m.method === method && m.url === url);
 		/** @type {Missed} */
@@ -132,31 +132,42 @@
 	/** @param {unknown} v */
 	const isNumber = (v) => typeof v === 'number' && Number.isFinite(v);
 
+	// A check for every field of the message, and only those: a field added to the type fails
+	// npm run check until it is checked here.
+	/** @type {{ [K in keyof CapturedResponse]-?: (v: unknown) => boolean }} */
+	const CAPTURE_FIELDS = {
+		method: isText,
+		url: isText,
+		status: isNumber,
+		text: isText,
+		at: isNumber
+	};
+	/** @type {{ [K in keyof MissedResponse]-?: (v: unknown) => boolean }} */
+	const MISSED_FIELDS = {
+		method: isText,
+		url: isText,
+		status: isNumber,
+		size: (v) => v === undefined || isNumber(v),
+		at: isNumber
+	};
+	/**
+	 * @param {Record<string, unknown>} d
+	 * @param {Record<string, (v: unknown) => boolean>} fields
+	 */
+	const fits = (d, fields) =>
+		Object.entries(fields).every(([k, ok]) => ok(d[k]));
+
 	// Any script in the page can post these, as hook.js does: only well-formed ones are taken, so a
 	// forged one can't break the list for every capture after it.
 	window.addEventListener('message', (e) => {
 		if (e.source !== window) return;
 		/** @type {Record<string, unknown> | null | undefined} */
 		const d = e.data;
-		if (
-			!d
-			|| !isText(d.method)
-			|| !isText(d.url)
-			|| !isNumber(d.status)
-			|| !isNumber(d.at)
-		)
-			return;
-		if (d.arbitraryUi === 'capture' && isText(d.text))
-			addCapture(
-				/** @type {Extract<PageMessage, { arbitraryUi: 'capture' }>} */ (d)
-			);
-		else if (
-			d.arbitraryUi === 'missed'
-			&& (d.size === undefined || isNumber(d.size))
-		)
-			addMissed(
-				/** @type {Extract<PageMessage, { arbitraryUi: 'missed' }>} */ (d)
-			);
+		if (!d) return;
+		if (d.arbitraryUi === 'capture' && fits(d, CAPTURE_FIELDS))
+			addCapture(/** @type {CapturedResponse} */ (/** @type {unknown} */ (d)));
+		else if (d.arbitraryUi === 'missed' && fits(d, MISSED_FIELDS))
+			addMissed(/** @type {MissedResponse} */ (/** @type {unknown} */ (d)));
 	});
 
 	chrome.runtime.onConnect.addListener((port) => {

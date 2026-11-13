@@ -177,9 +177,18 @@ export function documentCapture(d: PageDocument): Capture | undefined {
  * window.postMessage. Both are plain scripts, checked against these by their JSDoc.
  */
 export type PageMessage =
-	| ({ arbitraryUi: 'capture' } & Omit<Capture, 'id' | 'count'>)
-	| ({ arbitraryUi: 'missed' } & Omit<Missed, 'count'>)
+	| ({ arbitraryUi: 'capture' } & CapturedResponse)
+	| ({ arbitraryUi: 'missed' } & MissedResponse)
 	| { arbitraryUi: 'watch'; on: boolean };
+
+/** What hook.js tells of a response it read; relay.js checks each field (CAPTURE_FIELDS). */
+export type CapturedResponse = Pick<
+	Capture,
+	'method' | 'url' | 'status' | 'text' | 'at'
+>;
+
+/** What hook.js tells of a response it didn't read; relay.js checks each field (MISSED_FIELDS). */
+export type MissedResponse = Omit<Missed, 'count'>;
 
 /** The name of the port a side panel opens to a tab's relay.js to watch it. */
 export const WATCH_PORT = 'arbitrary-ui-watch';
