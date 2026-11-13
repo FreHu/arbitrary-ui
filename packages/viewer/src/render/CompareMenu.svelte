@@ -2,7 +2,7 @@
 	import { tooltip } from './tooltip';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { TOGGLES, type ComparisonRules } from './comparison-rules.svelte';
-	import { floating } from './floating';
+	import { below, floating } from './floating';
 	import { BUTTON } from './table-view';
 
 	/**
@@ -26,13 +26,7 @@
 	class="au-compare-menu inline-flex shrink-0 items-center gap-1 {BUTTON}"
 	aria-expanded={at !== undefined}
 	use:tooltip={t('compare.ignoreTitle')}
-	onclick={() => {
-		if (at) at = undefined;
-		else {
-			const r = button!.getBoundingClientRect();
-			at = { x: r.left, y: r.bottom + 4 };
-		}
-	}}
+	onclick={() => (at = at ? undefined : below(button!))}
 >
 	{t('compare.ignore')}
 	{#if rules.count}

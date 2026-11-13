@@ -1,6 +1,12 @@
 import { tick } from 'svelte';
 import { focusedNear } from './shadow';
 
+/** Where a popup opened from `anchor` goes: under it, from its left edge. */
+export function below(anchor: Element): { x: number; y: number } {
+	const r = anchor.getBoundingClientRect();
+	return { x: r.left, y: r.bottom + 4 };
+}
+
 /** Narrower than this, a popup is a sheet along the bottom edge: next to a finger it won't fit. */
 const SHEET_BELOW = 640;
 

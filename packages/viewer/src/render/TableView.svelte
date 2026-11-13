@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { tooltip } from './tooltip';
+	import { below } from './floating';
 	import { tick, untrack, type Snippet } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
 	import { baseCurrency } from '@arbitrary-ui/core/infer/convert';
@@ -1058,8 +1059,8 @@
 
 	/** The filter popup under the button or chip that opens it. */
 	function openFilterUnder(e: MouseEvent, column: ColumnKey) {
-		const r = (e.currentTarget as Element).getBoundingClientRect();
-		filters.open(column, r.left, r.bottom + 4);
+		const { x, y } = below(e.currentTarget as Element);
+		filters.open(column, x, y);
 	}
 
 	function removeFilter(column: ColumnKey) {
@@ -1270,14 +1271,8 @@
 						{#if cm.available.length > 1}
 							<button
 								class={ICON_BUTTON}
-								onclick={(e) => {
-									const r = e.currentTarget.getBoundingClientRect();
-									menu = {
-										x: r.left,
-										y: r.bottom + 4,
-										columns: true
-									};
-								}}
+								onclick={(e) =>
+									(menu = { ...below(e.currentTarget), columns: true })}
 								aria-label={cm.hiddenCount
 									? t('table.chooseColumnsWithHidden', {
 											count: cm.hiddenCount,

@@ -3,7 +3,7 @@
 	import { fallbackChain } from '@arbitrary-ui/core/i18n/index';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { DisplaySettings } from '../settings.svelte';
-	import { floating } from './floating';
+	import { below, floating } from './floating';
 	import { tooltip } from './tooltip';
 
 	/**
@@ -65,13 +65,7 @@
 	class="inline-flex items-center {buttonClass}"
 	aria-expanded={at !== undefined}
 	use:tooltip={t('app.displaySettingsTitle')}
-	onclick={() => {
-		if (at) at = undefined;
-		else {
-			const r = button!.getBoundingClientRect();
-			at = { x: r.left, y: r.bottom + 4 };
-		}
-	}}
+	onclick={() => (at = at ? undefined : below(button!))}
 >
 	<IconSlidersHorizontal
 		class="size-3.5"

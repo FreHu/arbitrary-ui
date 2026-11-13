@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { tooltip } from './tooltip';
+	import { below } from './floating';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import {
 		jsonPatch,
@@ -40,13 +41,7 @@
 	class="au-copy-differences inline-flex shrink-0 items-center {BUTTON}"
 	aria-expanded={at !== undefined}
 	use:tooltip={t('patch.copyTitle')}
-	onclick={() => {
-		if (at) at = undefined;
-		else {
-			const r = button!.getBoundingClientRect();
-			at = { x: r.left, y: r.bottom + 4 };
-		}
-	}}
+	onclick={() => (at = at ? undefined : below(button!))}
 >
 	{t('patch.copy')}
 </button>
