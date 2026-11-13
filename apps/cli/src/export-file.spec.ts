@@ -1,25 +1,13 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { REDACTED } from '@arbitrary-ui/core/infer/mask';
 import { exportFile, type ExportOptions } from './export-file';
+import { options, TempFolder } from './files-testing';
 
-let dir: string;
-const write = (files: Record<string, string>) => {
-	for (const [name, text] of Object.entries(files))
-		writeFileSync(join(dir, name), text);
-	return join(dir, Object.keys(files)[0]);
-};
-const o = (more: Partial<ExportOptions> = {}): ExportOptions => ({
-	sidecars: true,
-	language: 'en',
-	...more
-});
-
-beforeEach(() => {
-	dir = mkdtempSync(join(tmpdir(), 'arbitrary-ui-cli-'));
-});
+const folder = new TempFolder();
+const write = (files: Record<string, string>) => folder.write(files);
+const o = options<ExportOptions>;
 
 describe('exportFile', () => {
 	it("carries the caller's brand line, or none", async () => {
@@ -52,10 +40,10 @@ describe('exportFile', () => {
 	});
 
 	it('reads the data’s own labels in every language, and labels.json from its folder up to --root, never above', async () => {
-		const top = dir;
+		const top = folder.dir;
 		writeFileSync(join(top, 'labels.json'), '{ "id": { "sk": "Kód" } }');
-		dir = join(top, 'shop');
-		mkdirSync(join(dir, '2026'), { recursive: true });
+		folder.dir = join(top, 'shop');
+		mkdirSync(join(folder.dir, '2026'), { recursive: true });
 		write({
 			'labels.json':
 				'{ "id": { "sk": "Číslo" }, "city": { "sk": "Mesto" }, "$.x": { "sk": "X" } }',
@@ -63,13 +51,13 @@ describe('exportFile', () => {
 			'2026/labels.json': '{ "amount": { "sk": "Suma" } }',
 			'2026/orders.labels.json': '{ "amount": { "sk": "Suma na úhradu" } }'
 		});
-		const path = join(dir, '2026', 'orders.json');
+		const path = join(folder.dir, '2026', 'orders.json');
 		const own = await exportFile(path, o({ language: 'sk' }));
 		expect(own.doc.hints).toEqual({ amount: { label: 'Suma na úhradu' } });
 
 		const { doc, warnings } = await exportFile(
 			path,
-			o({ language: 'sk', root: dir })
+			o({ language: 'sk', root: folder.dir })
 		);
 		expect(doc.hints).toEqual({
 			id: { label: 'Číslo' },
@@ -162,7 +150,7 @@ describe('exportFile', () => {
 	});
 
 	it('follows the schema’s $refs into files beside it, from where the data’s $schema points', async () => {
-		mkdirSync(join(dir, 'schemas'));
+		mkdirSync(join(folder.dir, 'schemas'));
 		const path = write({
 			'orders.json':
 				'{ "$schema": "schemas/orders.json", "rows": [{ "total": 3 }] }',
@@ -189,7 +177,10 @@ describe('exportFile', () => {
 		const { doc, warnings } = await exportFile(
 			path,
 			o({
-				schema: { text: readFileSync(join(dir, 'given.json'), 'utf8'), dir }
+				schema: {
+					text: readFileSync(join(folder.dir, 'given.json'), 'utf8'),
+					dir: folder.dir
+				}
 			})
 		);
 		expect(doc.schemaHints?.['$[].total']).toEqual({ label: 'Given' });

@@ -1,0 +1,32 @@
+// A fresh folder on disk for each spec, and data files written into it.
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { beforeEach } from 'vitest';
+import type { ReadOptions } from './export-file';
+
+export class TempFolder {
+	/** Where `write` puts files: a new folder before each spec; a spec may point it below. */
+	dir = '';
+
+	constructor() {
+		beforeEach(() => {
+			this.dir = mkdtempSync(join(tmpdir(), 'arbitrary-ui-cli-'));
+		});
+	}
+
+	/** Writes the files into `dir`; the path of the first, the data file. */
+	write(files: Record<string, string>): string {
+		for (const [name, text] of Object.entries(files))
+			writeFileSync(join(this.dir, name), text);
+		return join(this.dir, Object.keys(files)[0]);
+	}
+}
+
+/** Reading options with the sidecars on and the UI in English, and `more` over them. */
+export const options = <O extends ReadOptions>(more: Partial<O> = {}): O =>
+	({
+		sidecars: true,
+		language: 'en',
+		...more
+	}) as O;

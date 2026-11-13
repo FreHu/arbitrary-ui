@@ -1,21 +1,11 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { addedLines, addFieldsFile } from './add-fields-file';
 import type { ReadOptions } from './export-file';
+import { options, TempFolder } from './files-testing';
 
-let dir: string;
-const write = (files: Record<string, string>) => {
-	for (const [name, text] of Object.entries(files))
-		writeFileSync(join(dir, name), text);
-	return join(dir, Object.keys(files)[0]);
-};
-const o = (more: Partial<ReadOptions> = {}): ReadOptions => ({
-	sidecars: true,
-	language: 'en',
-	...more
-});
+const folder = new TempFolder();
+const write = (files: Record<string, string>) => folder.write(files);
+const o = options<ReadOptions>;
 
 const orders = JSON.stringify([
 	{
@@ -29,10 +19,6 @@ const orders = JSON.stringify([
 		lines: [{ total: 4 }]
 	}
 ]);
-
-beforeEach(() => {
-	dir = mkdtempSync(join(tmpdir(), 'arbitrary-ui-cli-'));
-});
 
 describe('addFieldsFile', () => {
 	it('adds the columns the hints beside the data add, and the caller’s', async () => {
