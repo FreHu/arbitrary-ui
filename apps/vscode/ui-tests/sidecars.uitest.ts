@@ -170,7 +170,7 @@ void test('a value that breaks the schema is flagged, and hovering it says what 
 			await flagged.nth(1).waitFor();
 			assert.deepEqual(
 				await flagged.evaluateAll((cells) =>
-					cells.map((c) => c.getAttribute('title'))
+					cells.map((c) => c.getAttribute('data-tooltip'))
 				),
 				[
 					'The schema expects a whole number here, not text',
