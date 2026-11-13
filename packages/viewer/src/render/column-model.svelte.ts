@@ -162,14 +162,17 @@ export class ColumnModel {
 			this.userProjections
 		)
 	);
+
 	/** Pulled up by the hints rather than the menu. */
 	readonly hintedProjections: string[] = $derived.by(() => {
 		const hint = this.#host.hint();
 		return [...(hint?.columns ?? []), ...(hint?.add ?? [])];
 	});
+
 	readonly projected = $derived.by(() =>
 		addProjectedColumns(this.#host.rows(), this.projections)
 	);
+
 	readonly withProjections = $derived.by(() =>
 		orderWithProjections(this.#host.columns(), this.projections)
 	);
@@ -225,6 +228,7 @@ export class ColumnModel {
 		this.userConversions.has(c)
 			? (this.userConversions.get(c) ?? undefined)
 			: this.baseHints.get(c)?.convert;
+
 	readonly conversions = $derived(
 		new Map(
 			this.withProjections.flatMap((c) => {
@@ -233,18 +237,22 @@ export class ColumnModel {
 			})
 		)
 	);
+
 	/** Each conversion adds a column beside its source, e.g. `amount_EUR`; the source is left as is. */
 	readonly converted = $derived(
 		addConvertedColumns(this.projected.rows, this.conversions)
 	);
+
 	/** Every row, with its pulled-up fields and converted amounts. */
 	readonly rows = $derived(this.converted.rows);
 	readonly convertedFrom = $derived(
 		new Map([...this.converted.columns].map(([src, key]) => [key, src]))
 	);
+
 	readonly allColumns = $derived(
 		withConversions(this.withProjections, this.converted.columns)
 	);
+
 	readonly mixedChips = $derived.by(() =>
 		mixedChipColumns(
 			this.#host.rows().slice(0, 200),
@@ -253,6 +261,7 @@ export class ColumnModel {
 			this.#host.settings.format
 		)
 	);
+
 	readonly columnHints = $derived.by(() => {
 		const o: HintContext = {
 			pivot: this.#host.pivot(),
@@ -266,12 +275,14 @@ export class ColumnModel {
 		};
 		return new Map(this.allColumns.map((c) => [c as string, columnHint(c, o)]));
 	});
+
 	/** GraphQL's `__typename` with one value in every row says nothing a column should repeat. */
 	readonly #sameTypename = $derived.by(() => {
 		const rows = this.#host.rows();
 		const first = rows[0]?.cells.__typename;
 		return rows.every((r) => r.cells.__typename === first);
 	});
+
 	/** The table's columns, in hint order, hidden ones too (see isHidden): the column menu lists them all. */
 	readonly available = $derived.by(() => {
 		const hint = this.#host.hint();
@@ -294,9 +305,11 @@ export class ColumnModel {
 	/** Hidden: by the menu, else by the hints, else as a rare column. Listed in the menu either way. */
 	isHidden = (c: ColumnKey) =>
 		this.userHidden.get(c) ?? this.columnHints.get(c)?.hidden ?? this.isRare(c);
+
 	/** Shown in full on a line under each row instead of in a column of its own. */
 	isDetail = (c: ColumnKey) =>
 		this.userDetails.get(c) ?? this.columnHints.get(c)?.detail ?? false;
+
 	pinSide = (c: ColumnKey): PinSide | undefined => {
 		if (this.isDetail(c)) return undefined;
 		const p =
@@ -320,13 +333,16 @@ export class ColumnModel {
 			...ordered.filter(this.isDetail)
 		];
 	});
+
 	readonly details = $derived(this.columns.filter(this.isDetail));
 	readonly pinnedCount = $derived(
 		this.columns.filter((c) => this.pinSide(c) === 'left').length
 	);
+
 	readonly pinnedRightCount = $derived(
 		this.columns.filter((c) => this.pinSide(c) === 'right').length
 	);
+
 	readonly hiddenCount = $derived(this.available.length - this.columns.length);
 	/** The hidden columns' headings, in the menu's order. */
 	readonly hiddenLabels = $derived(
@@ -335,10 +351,12 @@ export class ColumnModel {
 
 	aggLabel = (fn: Aggregate, c: ColumnKey) =>
 		aggregateLabel(fn, this.kindOf(c) === 'date');
+
 	scaleOf = (c: ColumnKey): ColorScale | undefined =>
 		this.userScales.has(c)
 			? (this.userScales.get(c) ?? undefined)
 			: this.columnHints.get(c)?.scale;
+
 	/** A cell's colour by value (see scale.ts), for the cells of a column with a scale. */
 	cellScale = (
 		c: ColumnKey,
@@ -351,6 +369,7 @@ export class ColumnModel {
 		const n = typeof v === 'bigint' ? Number(v) : (v as number);
 		return scaleLayer(scaleFill(scale, n, at, range));
 	};
+
 	aggregateOf = (c: ColumnKey) => {
 		if (this.userAggregates.has(c)) return this.userAggregates.get(c);
 		// The hint's total moved to the converted column; summing mixed currencies is noise.
@@ -360,6 +379,7 @@ export class ColumnModel {
 			return this.columnHints.get(c)?.aggregate ?? 'count';
 		return this.columnHints.get(c)?.aggregate;
 	};
+
 	readonly rateField = $derived.by(() => detectRateField(this.#host.rows()));
 
 	#ownLabel(c: ColumnKey) {
@@ -367,6 +387,7 @@ export class ColumnModel {
 		if (c === VALUE_COLUMN) return t('table.value');
 		if (c === NOTE_COLUMN) return t('table.note');
 	}
+
 	/** A column's heading: given by the caller, ours, a derived column's, or its hint's or key's. */
 	labelOf = (c: ColumnKey): Label => {
 		const given =
@@ -375,6 +396,7 @@ export class ColumnModel {
 			? keyLabel(c, this.#host.settings.format, this.columnHints.get(c)?.label)
 			: asLabel(given);
 	};
+
 	/** A field's heading as its own column would show it. */
 	#fieldLabel = (k: string) =>
 		keyLabel(k, this.#host.settings.format, this.baseHints.get(k)?.label);
@@ -453,6 +475,7 @@ export class ColumnModel {
 					this.columns.map(String)
 				)
 	);
+
 	/** Per column, what its totals can be (see aggregatesFor), from its first filled value. */
 	readonly #kinds = $derived.by(
 		() =>
@@ -472,6 +495,7 @@ export class ColumnModel {
 				})
 			)
 	);
+
 	kindOf = (c: ColumnKey): ColumnKind => this.#kinds.get(c) ?? 'other';
 
 	/** Per shown column, whether it holds amounts: right-aligned, coloured, charted. */
@@ -508,12 +532,14 @@ export class ColumnModel {
 			);
 		})
 	);
+
 	/** Per numeric column, over all rows so a cell's colour doesn't shift between pages. */
 	readonly ranges = $derived(
 		this.columns.map((c, i) =>
 			this.numeric[i] ? numericRange(this.rows, c) : undefined
 		)
 	);
+
 	/** What a column's colour runs over: its `range` hint (a schema's minimum and maximum), else its values. */
 	readonly colourRanges = $derived(
 		this.columns.map((c, i) => {
@@ -521,6 +547,7 @@ export class ColumnModel {
 			return r && this.ranges[i] ? { min: r[0], max: r[1] } : this.ranges[i];
 		})
 	);
+
 	/** A value's place in its column's colour range, held to it: data past a schema's bounds stays at an end. */
 	colourPosition = (v: unknown, i: number) => {
 		const p = rangePosition(v, this.colourRanges[i]);

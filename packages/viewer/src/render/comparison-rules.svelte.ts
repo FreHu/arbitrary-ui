@@ -49,6 +49,7 @@ export class ComparisonRules {
 		const c = this.#o.hint()?.compare;
 		return c ? c : {};
 	});
+
 	/** The options in force: the hints', with the reader's over them. */
 	readonly current = $derived.by((): CompareHint => {
 		const out: Record<string, unknown> = { ...this.hinted };
@@ -57,6 +58,7 @@ export class ComparisonRules {
 			else out[k] = v;
 		return out;
 	});
+
 	readonly rules: CompareRules | undefined = $derived.by(() => {
 		const hint = this.#o.hint();
 		return compareRules(
@@ -66,6 +68,7 @@ export class ComparisonRules {
 			this.#o.sides
 		);
 	});
+
 	/** How many of the menu's rules are on. */
 	readonly count = $derived(
 		TOGGLES.filter((k) => this.current[k]).length

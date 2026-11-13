@@ -24,6 +24,7 @@ export class Playback {
 			else break;
 		return at;
 	});
+
 	/** Moves the player, and starts it; unset until a player registers. */
 	seek = $state<(seconds: number) => void>();
 }

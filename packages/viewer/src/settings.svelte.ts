@@ -24,6 +24,7 @@ export class DisplaySettings {
 	theme = $state<ThemeChoice>(
 		oneOf(load(STORE.theme), ['system', 'light', 'dark'], 'system')
 	);
+
 	fonts = $state<Fonts>(oneOf(load(STORE.fonts), ['app', 'system'], 'app'));
 	/** The reader's language; empty follows the browser's. */
 	locale = $state(load(STORE.locale) ?? '');
@@ -34,6 +35,7 @@ export class DisplaySettings {
 	dates = $state(
 		oneOf(load(STORE.dates), ['absolute', 'relative'], 'absolute')
 	);
+
 	/** Headings as readable labels, or as the property names in the data. */
 	keys = $state(oneOf(load(STORE.keys), ['labels', 'names'], 'labels'));
 	/** Images and sounds load from the web without asking: off until the reader says so. */
@@ -43,6 +45,7 @@ export class DisplaySettings {
 	readonly dark = $derived(
 		this.theme === 'dark' || (this.theme === 'system' && this.#systemDark)
 	);
+
 	/** The picked language, else the browser's. */
 	readonly language = $derived(this.locale || navigator.language);
 	/** What the viewer formats values by. */
@@ -52,6 +55,7 @@ export class DisplaySettings {
 		dates: this.dates,
 		keys: this.keys
 	});
+
 	/** The reader's choice about images and sounds on the web, as the viewer takes it. */
 	readonly webMedia: WebMedia;
 

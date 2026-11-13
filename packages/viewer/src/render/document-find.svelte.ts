@@ -47,6 +47,7 @@ export class DocumentFind {
 			places: s.places
 		};
 	});
+
 	readonly searching = $derived.by(() => this.#search.searching);
 	/** Why nothing can be found, in the reader's words. */
 	readonly problem = $derived.by(() => {

@@ -63,6 +63,12 @@ export default defineConfig(
 						consistent: true
 					}
 				}
+			],
+			// A blank line between a class's methods; one-line members (fields, $state) may sit together.
+			'@stylistic/lines-between-class-members': [
+				'error',
+				'always',
+				{ exceptAfterSingleLine: true }
 			]
 		}
 	},

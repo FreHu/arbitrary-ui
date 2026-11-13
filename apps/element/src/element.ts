@@ -84,6 +84,7 @@ export class ArbitraryUiElement extends HTMLElement {
 	get text() {
 		return this.#text;
 	}
+
 	set text(text: string) {
 		this.#text = text;
 		this.#value = undefined;
@@ -94,6 +95,7 @@ export class ArbitraryUiElement extends HTMLElement {
 	get value() {
 		return this.#value;
 	}
+
 	set value(value: unknown) {
 		this.#value = value;
 		this.#text = '';
@@ -104,6 +106,7 @@ export class ArbitraryUiElement extends HTMLElement {
 	get name() {
 		return this.#name;
 	}
+
 	set name(name: string | undefined) {
 		this.#name = name;
 		this.#changed();
@@ -113,6 +116,7 @@ export class ArbitraryUiElement extends HTMLElement {
 	get hints(): Hints {
 		return this.#hints;
 	}
+
 	set hints(hints: Hints | string) {
 		const parsed = parseHints(
 			typeof hints === 'string' ? hints : JSON.stringify(hints)
@@ -126,6 +130,7 @@ export class ArbitraryUiElement extends HTMLElement {
 	get css() {
 		return this.#css;
 	}
+
 	set css(css: string) {
 		this.#css = css;
 		this.#changed();
@@ -142,6 +147,7 @@ export class ArbitraryUiElement extends HTMLElement {
 			return { text, link: this.getAttribute('brand-link') ?? undefined };
 		return this.#brand;
 	}
+
 	set brand(brand: Brand | false | undefined) {
 		this.#brand = brand;
 		this.#changed();

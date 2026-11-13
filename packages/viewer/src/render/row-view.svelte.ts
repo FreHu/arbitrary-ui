@@ -107,6 +107,7 @@ export class RowView {
 	defaultPageSize() {
 		return this.#host.pivot() && this.#host.segments() ? 100 : 25;
 	}
+
 	readonly pageSizes = $derived.by(() =>
 		[...new Set([...PAGE_SIZES, this.pageSize])].sort((a, b) => a - b)
 	);
@@ -115,6 +116,7 @@ export class RowView {
 		this.sort = column ? { column, dir } : null;
 		this.page = 0;
 	}
+
 	toggleSort(column: ColumnKey) {
 		const on = this.activeSort;
 		if (on?.column !== column) this.setSort(column);
@@ -138,8 +140,10 @@ export class RowView {
 				)
 			: undefined;
 	});
+
 	notCompared = (r: Row) =>
 		notCompared(r, this.#host.compareRules(), this.#host.segments());
+
 	readonly diffCount = $derived(this.diffs ? flaggedCount(this.diffs) : 0);
 	differs = (r: Row) => (this.diffs?.get(r.key)?.size ?? 0) > 0;
 	/** The toggle names what a translation pivot lacks, or where environments differ. */
@@ -179,6 +183,7 @@ export class RowView {
 			this.#host.settings.format
 		)
 	);
+
 	/** The rows matching the search, the filters and the differences toggle. */
 	readonly filtered = $derived.by(() =>
 		applyFilters(
@@ -189,6 +194,7 @@ export class RowView {
 			this.#host.settings.format.timeZone
 		)
 	);
+
 	/** Whether the column's matching rows mix currencies, so their sum adds unlike amounts. */
 	mixedMoney = (c: ColumnKey) =>
 		this.#host.columns.mixedMoney(c, this.filtered);
@@ -211,6 +217,7 @@ export class RowView {
 			}
 		);
 	});
+
 	/** Footer totals over every matching row, not just the visible page; a diff's over the rows after. */
 	readonly totals = $derived.by((): (Total | undefined)[] | undefined => {
 		const cm = this.#host.columns;
@@ -262,14 +269,17 @@ export class RowView {
 			? on
 			: undefined;
 	});
+
 	/** The column whose filter shows only duplicates, if any. */
 	readonly #dupColumn = $derived.by(
 		() => [...this.filters.active].find(([, f]) => f.kind === 'duplicates')?.[0]
 	);
+
 	/** The sorted column's rows mix currencies, so they sort by currency, then by amount. */
 	readonly sortedByCurrency = $derived(
 		!!this.activeSort && this.mixedMoney(this.activeSort.column)
 	);
+
 	readonly sorted = $derived.by(() => {
 		const on = this.activeSort;
 		if (on)
@@ -291,6 +301,7 @@ export class RowView {
 			&& this.treeMode
 			&& this.#host.columns.columns.includes(KEY_COLUMN)
 	);
+
 	readonly tree = $derived.by(() => {
 		if (!this.treeOn) return undefined;
 		const segments = this.#host.segments();
@@ -300,6 +311,7 @@ export class RowView {
 			this.differs
 		);
 	});
+
 	/**
 	 * Groups with something to look at start open: all of them when the result is small or
 	 * searched, else the top level. Groups where nothing differs start closed.
@@ -307,6 +319,7 @@ export class RowView {
 	#openByDefault = (g: TreeGroup) =>
 		!!this.query
 		|| (g.flagged > 0 && (this.sorted.length <= 200 || g.depth === 0));
+
 	isOpen = (g: TreeGroup) => this.#openByDefault(g) !== this.toggled.has(g.id);
 	toggleGroup = (g: TreeGroup) => toggleIn(this.toggled, g.id);
 	/** What gets paged: tree lines, or plain rows. */
@@ -320,6 +333,7 @@ export class RowView {
 					depth: 0
 				}))
 	);
+
 	readonly groupCount = $derived.by(() =>
 		this.tree
 			? visibleNodes(this.tree, () => true).filter((n) => n.kind === 'group')
@@ -330,6 +344,7 @@ export class RowView {
 	readonly pageCount = $derived(
 		Math.max(1, Math.ceil(this.lines.length / this.pageSize))
 	);
+
 	readonly current = $derived(Math.min(this.page, this.pageCount - 1));
 	readonly visible = $derived(
 		this.lines.slice(
@@ -337,6 +352,7 @@ export class RowView {
 			(this.current + 1) * this.pageSize
 		)
 	);
+
 	readonly rangeText = $derived.by(() => {
 		const fmt = this.#host.count;
 		const n = this.lines.length;

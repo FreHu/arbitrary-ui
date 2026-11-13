@@ -34,6 +34,7 @@ export class RowSelection {
 	readonly rows = $derived(
 		this.#rowsNow().filter((r) => this.selected.has(r.key))
 	);
+
 	/** The active row, if it is still shown. */
 	readonly activeRow = $derived(
 		this.active === undefined

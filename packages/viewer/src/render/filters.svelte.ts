@@ -78,6 +78,7 @@ export class ColumnFilters {
 		);
 		return only([...hinted, ...own], (c) => this.#host.available().includes(c));
 	});
+
 	/** Filters that actually narrow the rows: chips and blue funnels. */
 	readonly shown = $derived(only(this.active, (_, f) => !filtersNothing(f)));
 	/** What the popup offers for its column. */
