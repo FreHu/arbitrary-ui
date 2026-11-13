@@ -23,6 +23,7 @@ import pinnedUnits from '@arbitrary-ui/examples/01-tables/33-pinned-columns.json
 import pinnedHints from '@arbitrary-ui/examples/01-tables/33-pinned-columns.hints.json?raw';
 import {
 	bodyRows,
+	dragSideways,
 	heading,
 	hintsOf,
 	rightClick,
@@ -466,19 +467,7 @@ describe('resizing columns', () => {
 		Math.round(th(key).getBoundingClientRect().width);
 	/** Drags the column's grip sideways by `dx` px. */
 	async function drag(key: string, dx: number) {
-		const grip = th(key).querySelector<HTMLElement>('.au-resize')!;
-		const r = grip.getBoundingClientRect();
-		const at = (x: number) => ({
-			pointerId: 1,
-			button: 0,
-			clientX: x,
-			clientY: r.top + r.height / 2,
-			bubbles: true
-		});
-		const x0 = r.left + r.width / 2;
-		grip.dispatchEvent(new PointerEvent('pointerdown', at(x0)));
-		grip.dispatchEvent(new PointerEvent('pointermove', at(x0 + dx)));
-		grip.dispatchEvent(new PointerEvent('pointerup', at(x0 + dx)));
+		dragSideways(th(key).querySelector('.au-resize')!, dx);
 		await new Promise(requestAnimationFrame);
 	}
 

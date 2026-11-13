@@ -64,6 +64,22 @@ export function rightClick(el: Element) {
 	);
 }
 
+/** Drags `el` sideways by `dx` px from its middle, as a mouse does: press, move, release. */
+export function dragSideways(el: Element, dx: number) {
+	const r = el.getBoundingClientRect();
+	const at = (x: number) => ({
+		pointerId: 1,
+		button: 0,
+		clientX: x,
+		clientY: r.top + r.height / 2,
+		bubbles: true
+	});
+	const x0 = r.left + r.width / 2;
+	el.dispatchEvent(new PointerEvent('pointerdown', at(x0)));
+	el.dispatchEvent(new PointerEvent('pointermove', at(x0 + dx)));
+	el.dispatchEvent(new PointerEvent('pointerup', at(x0 + dx)));
+}
+
 export const bodyRows = () => [...table().querySelectorAll('tbody tr')];
 export const selectedCount = () =>
 	table().querySelectorAll('tbody tr.au-selected').length;

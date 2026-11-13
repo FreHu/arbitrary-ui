@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import { hintsOf, show, text } from './table-testing';
+import { dragSideways, hintsOf, show, text } from './table-testing';
 
 // As Playwright's ariaSnapshot() writes a page: in a run's steps, one per row.
 const snapshot = `- banner:
@@ -88,21 +88,8 @@ describe('a path or an ID too wide for its column', () => {
 		]);
 
 		// The reader drags the ID's column narrower.
-		const grip = document.querySelector<HTMLElement>(
-			'thead th[data-key="ref"] .au-resize'
-		)!;
-		const r = grip.getBoundingClientRect();
-		const at = (x: number) => ({
-			pointerId: 1,
-			button: 0,
-			clientX: x,
-			clientY: r.top + r.height / 2,
-			bubbles: true
-		});
-		const x0 = r.left + r.width / 2;
-		grip.dispatchEvent(new PointerEvent('pointerdown', at(x0)));
-		grip.dispatchEvent(new PointerEvent('pointermove', at(x0 - 150)));
-		grip.dispatchEvent(new PointerEvent('pointerup', at(x0 - 150)));
+		const grip = document.querySelector('thead th[data-key="ref"] .au-resize')!;
+		dragSideways(grip, -150);
 		await expect.poll(shown).toEqual([
 			{
 				whole: guid,
