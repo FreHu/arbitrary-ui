@@ -328,6 +328,39 @@ describe('a viewer', () => {
 		}
 	});
 
+	it('keeps a wide table inside its own box: the page in a side panel never scrolls sideways', async () => {
+		const before = [window.innerWidth, window.innerHeight] as const;
+		await page.viewport(900, 900);
+		try {
+			// Booleans in every column: a check mark's hidden screen-reader text is absolutely
+			// positioned, and in the far columns it widened the page past the table's scroll box.
+			const wide = Array.from({ length: 30 }, (_, i) =>
+				Object.fromEntries(
+					Array.from({ length: 40 }, (_, c) => [`flag${c}`, (i + c) % 3 === 0])
+				)
+			);
+			await render(Viewer, { doc: doc(JSON.stringify(wide)), host: {} });
+			await expect.poll(rows).toBeGreaterThan(0);
+			const limit = document.documentElement.clientWidth;
+			// The outermost elements past the edge: where the page's extra width comes from.
+			const past = [...document.querySelectorAll('.au-root *')]
+				.filter((el) => {
+					const b = el.getBoundingClientRect();
+					const parent = el.parentElement!.getBoundingClientRect();
+					return (
+						b.width > 0 && b.right > limit + 1 && parent.right <= limit + 1
+					);
+				})
+				.map((el) => `${el.tagName.toLowerCase()}.${String(el.className)}`);
+			expect(
+				document.documentElement.scrollWidth,
+				`past the edge: ${past.slice(0, 10).join(', ')}`
+			).toBeLessThanOrEqual(limit + 1);
+		} finally {
+			await page.viewport(...before);
+		}
+	});
+
 	it('shows a detail column on a line under each row, and back as a column from its menu', async () => {
 		const issues = [
 			{
