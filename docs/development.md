@@ -104,7 +104,6 @@ Open `chrome://extensions`, turn on Developer mode, **Load unpacked** and pick `
 - `npm run try:extension` builds it and checks it end to end in Chromium against fake sites: one granted, one not. Playwright can't click the toolbar button or answer the browser's question, so the granted site is written into a copy of the build's manifest (`scripts/lib/extension.ts`), and those two steps are checked by hand.
 - `node scripts/try-extension-reload.ts` checks the self-reload in Edge, after a `dev:extension` build.
 - `node scripts/check-extension-cost.ts` measures what the extension adds to a page fetching large JSON: on a site that isn't granted and on a granted one without a panel (both should match no extension), and with a panel watching.
-- `node scripts/try-devtools-panel.ts` checks the DevTools tab against a simulated network log; Playwright can't open DevTools itself. `--devtools-only` checks the DevTools-only build.
 
 ## VS Code extension
 

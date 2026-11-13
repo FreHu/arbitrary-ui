@@ -85,35 +85,6 @@ export async function launchExtension(
 }
 
 /**
- * A browser with the DevTools-only build loaded (`npm run build:extension:devtools`). It has no
- * worker to ask for its id, so the browser's own list of extensions is read.
- */
-export async function launchDevtoolsOnly() {
-	const dir = `${EXT_DIR}-devtools`;
-	const ctx = await chromium.launchPersistentContext('', {
-		channel: 'chromium',
-		args: [`--disable-extensions-except=${dir}`, `--load-extension=${dir}`]
-	});
-	const list = await ctx.newPage();
-	await list.goto('chrome://extensions');
-	const extId = await list.evaluate(async () => {
-		type Listed = { id: string; name: string };
-		const privateApi = (
-			globalThis as unknown as {
-				chrome: {
-					developerPrivate: { getExtensionsInfo(): Promise<Listed[]> };
-				};
-			}
-		).chrome.developerPrivate;
-		const all = await privateApi.getExtensionsInfo();
-		return all.find((e) => e.name.startsWith('Arbitrary UI'))?.id;
-	});
-	await list.close();
-	if (!extId) throw new Error('The DevTools-only build did not load');
-	return { ctx, extId };
-}
-
-/**
  * The side panel, opened as a page that watches the active tab (`sidepanel.html?tab=<id>`):
  * Playwright can't open the browser's own side panel, nor click the toolbar button that lends
  * the extension a tab, so the tab's site has to be granted (`sites`).
