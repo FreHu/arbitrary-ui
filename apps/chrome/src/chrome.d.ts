@@ -25,7 +25,8 @@ declare namespace chrome {
 	namespace runtime {
 		interface Port {
 			name: string;
-			postMessage(msg: unknown): void;
+			/** Ports carry what relay.js tells a watching panel, and nothing else. */
+			postMessage(msg: import('./capture').RelayMessage): void;
 			disconnect(): void;
 			onMessage: Event<(msg: unknown) => void>;
 			onDisconnect: Event<() => void>;
