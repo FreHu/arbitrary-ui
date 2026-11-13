@@ -80,6 +80,12 @@ export function dragSideways(el: Element, dx: number) {
 	el.dispatchEvent(new PointerEvent('pointerup', at(x0 + dx)));
 }
 
+/** The first line of the tooltip on the element whose text is `text`: a field's description. */
+export const tooltipOf = (text: string) =>
+	[...document.querySelectorAll<HTMLElement>('[data-tooltip]')]
+		.find((e) => e.textContent?.trim() === text)
+		?.dataset.tooltip?.split('\n')[0];
+
 export const bodyRows = () => [...table().querySelectorAll('tbody tr')];
 export const selectedCount = () =>
 	table().querySelectorAll('tbody tr.au-selected').length;

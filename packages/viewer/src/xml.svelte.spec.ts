@@ -9,6 +9,7 @@ import junit from '@arbitrary-ui/examples/11-xml/74-junit-report.xml?raw';
 import sitemap from '@arbitrary-ui/examples/11-xml/75-sitemap.xml?raw';
 import pom from '@arbitrary-ui/examples/11-xml/76-maven-pom.xml?raw';
 import './render/layout.css';
+import { tooltipOf } from './render/table-testing';
 import type { ViewerDoc } from './types';
 import Viewer from './Viewer.svelte';
 
@@ -76,11 +77,7 @@ describe('XML', () => {
 				() => tableWith('Group ID', 'Artifact ID', 'Version', 'Scope')?.rows
 			)
 			.toBe(7);
-		const titleOf = (text: string) =>
-			[...document.querySelectorAll<HTMLElement>('[data-tooltip]')]
-				.find((e) => e.textContent?.trim() === text)
-				?.dataset.tooltip?.split('\n')[0];
-		expect(titleOf('Properties')).toBe(
+		expect(tooltipOf('Properties')).toBe(
 			'Versions used in more than one place below'
 		);
 	});

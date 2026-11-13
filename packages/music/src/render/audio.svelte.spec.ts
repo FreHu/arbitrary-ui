@@ -333,13 +333,19 @@ describe('an audio link', () => {
 		document.querySelectorAll('dialog').forEach((d) => d.remove());
 	});
 
-	it('plays from where it lives: nothing is downloaded, and the caption says why nothing is drawn', async () => {
-		const fetch = vi.spyOn(window, 'fetch');
+	/** A song whose preview is a link to a sound on the web; its player's Play button. */
+	async function showAudioLink() {
 		await render(Preview, {
 			value: { title: 'Intro', preview: 'https://cdn.example.com/intro.mp3' }
 		});
 		const play = page.getByRole('button', { name: 'Play' });
 		await expect.element(play).toBeVisible();
+		return play;
+	}
+
+	it('plays from where it lives: nothing is downloaded, and the caption says why nothing is drawn', async () => {
+		const fetch = vi.spyOn(window, 'fetch');
+		const play = await showAudioLink();
 		const caption = () =>
 			document.querySelector<HTMLElement>(
 				'.au-audio span[data-tooltip], .au-audio .truncate'
@@ -358,11 +364,7 @@ describe('an audio link', () => {
 	it('from the web, asks first: nothing loads until the reader agrees, and Cancel loads nothing', async () => {
 		const src = () =>
 			document.querySelector('.au-audio audio')?.getAttribute('src');
-		await render(Preview, {
-			value: { title: 'Intro', preview: 'https://cdn.example.com/intro.mp3' }
-		});
-		const play = page.getByRole('button', { name: 'Play' });
-		await expect.element(play).toBeVisible();
+		const play = await showAudioLink();
 		expect(src()).toBeNull();
 
 		await play.click();

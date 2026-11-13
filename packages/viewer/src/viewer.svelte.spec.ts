@@ -5,7 +5,7 @@ import { parseHints, type Path } from '@arbitrary-ui/core/infer/hints';
 import { combineFiles } from '@arbitrary-ui/core/input/combine';
 import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 import './render/layout.css';
-import { heading, rightClick } from './render/table-testing';
+import { heading, rightClick, tooltipOf } from './render/table-testing';
 import { mountViewer } from './mount.svelte';
 import type { ViewerDoc } from './types';
 import Viewer from './Viewer.svelte';
@@ -424,12 +424,8 @@ orders:
 `;
 		await render(Viewer, { doc: doc(yaml), host: {} });
 		await expect.poll(rows).toBe(2);
-		const titleOf = (text: string) =>
-			[...document.querySelectorAll<HTMLElement>('[data-tooltip]')]
-				.find((e) => e.textContent?.trim() === text)
-				?.dataset.tooltip?.split('\n')[0];
-		expect(titleOf('Name')).toBe('Shown on invoices');
-		expect(titleOf('Currency')).toBe('ISO 4217');
+		expect(tooltipOf('Name')).toBe('Shown on invoices');
+		expect(tooltipOf('Currency')).toBe('ISO 4217');
 		expect(
 			heading('Amount').querySelector<HTMLElement>('[data-tooltip]')?.dataset
 				.tooltip

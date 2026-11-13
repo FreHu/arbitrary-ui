@@ -34,6 +34,20 @@ async function arrowTo(text: string, most = 60) {
 	expect(at()).toBe(text);
 }
 
+/** Shift+F10 opens the focused control's menu, with focus in it. */
+async function menuByKeyboard() {
+	await userEvent.keyboard('{Shift>}{F10}{/Shift}');
+	await expect.poll(menu).toBeTruthy();
+	expect(menu()!.contains(focused())).toBe(true);
+}
+
+/** Esc closes the menu and gives focus back to `opener`. */
+async function escapeMenuTo(opener: Element | null) {
+	await userEvent.keyboard('{Escape}');
+	await expect.poll(menu).toBeNull();
+	expect(focused()).toBe(opener);
+}
+
 const city = () =>
 	bodyRows().map((r) =>
 		r.querySelector('td[data-key="city"]')?.textContent?.trim()
@@ -48,9 +62,7 @@ describe('a table from the keyboard', () => {
 	it('Tab reaches a heading, Shift+F10 opens its menu, Enter sorts, and focus is back on the heading', async () => {
 		await show(orders);
 		await tabTo(() => sortButton('City'));
-		await userEvent.keyboard('{Shift>}{F10}{/Shift}');
-		await expect.poll(menu).toBeTruthy();
-		expect(menu()!.contains(focused())).toBe(true);
+		await menuByKeyboard();
 
 		await arrowTo('Descending');
 		await userEvent.keyboard('{Enter}');
@@ -62,11 +74,8 @@ describe('a table from the keyboard', () => {
 	it('Esc closes the column menu, focus back on the heading', async () => {
 		await show(orders);
 		await tabTo(() => sortButton('City'));
-		await userEvent.keyboard('{Shift>}{F10}{/Shift}');
-		await expect.poll(menu).toBeTruthy();
-		await userEvent.keyboard('{Escape}');
-		await expect.poll(menu).toBeNull();
-		expect(focused()).toBe(sortButton('City'));
+		await menuByKeyboard();
+		await escapeMenuTo(sortButton('City'));
 	});
 
 	it('Enter on the funnel opens the filter in its search box; a filter set by keys, Esc puts focus back on the funnel', async () => {
@@ -97,12 +106,8 @@ describe('a table from the keyboard', () => {
 		const open = () =>
 			bodyRows()[0].querySelector<HTMLButtonElement>('.au-expand');
 		await tabTo(open);
-		await userEvent.keyboard('{Shift>}{F10}{/Shift}');
-		await expect.poll(menu).toBeTruthy();
-		expect(menu()!.contains(focused())).toBe(true);
-		await userEvent.keyboard('{Escape}');
-		await expect.poll(menu).toBeNull();
-		expect(focused()).toBe(open());
+		await menuByKeyboard();
+		await escapeMenuTo(open());
 	});
 
 	it('Ctrl+F opens the document search; Esc closes it, focus back where it was', async () => {
@@ -248,11 +253,7 @@ describe('the outline from the keyboard', () => {
 		await tabTo(() => document.querySelector('[role=treeitem][tabindex="0"]'));
 		await userEvent.keyboard('{ArrowDown}');
 		const at = focused();
-		await userEvent.keyboard('{Shift>}{F10}{/Shift}');
-		await expect.poll(menu).toBeTruthy();
-		expect(menu()!.contains(focused())).toBe(true);
-		await userEvent.keyboard('{Escape}');
-		await expect.poll(menu).toBeNull();
-		expect(focused()).toBe(at);
+		await menuByKeyboard();
+		await escapeMenuTo(at);
 	});
 });
