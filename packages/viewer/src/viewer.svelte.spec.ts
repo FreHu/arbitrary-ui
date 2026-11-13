@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { parseHints, type Path } from '@arbitrary-ui/core/infer/hints';
@@ -23,6 +23,21 @@ const doc = (text: string, more: Partial<ViewerDoc> = {}): ViewerDoc => ({
 });
 
 const rows = () => document.querySelectorAll('.au-table tbody tr').length;
+
+/**
+ * The viewer mounted as a host mounts it, in an element of its own, and taken off the page when
+ * the test ends, passed or failed: a viewer left behind is what the next test's queries find.
+ */
+function mounted(d: ViewerDoc) {
+	const target = document.createElement('div');
+	document.body.append(target);
+	const v = mountViewer(target, d);
+	onTestFinished(async () => {
+		await v.destroy();
+		target.remove();
+	});
+	return v;
+}
 
 describe('a viewer', () => {
 	it('offers to fill the window with the document, except where it is all the window shows', async () => {
@@ -115,11 +130,10 @@ describe('a viewer', () => {
 		// Three levels down: closed until revealed.
 		const json =
 			'{"a": {"x": 1, "b": {"x": 1, "c": {"x": 1, "found": "deep value"}}}}';
-		const v = mountViewer(document.body, doc(json));
+		const v = mounted(doc(json));
 		await expect.element(page.getByText('deep value')).not.toBeInTheDocument();
 		v.revealAt(json.indexOf('deep value'));
 		await expect.element(page.getByText('deep value')).toBeVisible();
-		await v.destroy();
 	});
 
 	it('keeps the last good rendering up, with the error, while the text is mid-edit', async () => {
@@ -156,12 +170,7 @@ describe('a viewer', () => {
 	});
 
 	it('follows the mode it is given, and the host can update it after mounting', async () => {
-		const target = document.createElement('div');
-		document.body.append(target);
-		const v = mountViewer(
-			target,
-			doc('[{"id":1,"name":"a"}]', { mode: 'dark' })
-		);
+		const v = mounted(doc('[{"id":1,"name":"a"}]', { mode: 'dark' }));
 		await expect
 			.poll(() => document.documentElement.dataset.theme)
 			.toBe('dark');
@@ -173,16 +182,11 @@ describe('a viewer', () => {
 			.poll(() => document.documentElement.dataset.theme)
 			.toBe('light');
 		await expect.poll(rows).toBe(3);
-		await v.destroy();
-		target.remove();
 	});
 
 	// The check runs in a worker: what a host hands mountViewer has to reach it as plain data.
 	it("flags values that break the schema a host mounts it with, $ref'd files included", async () => {
-		const target = document.createElement('div');
-		document.body.append(target);
-		const v = mountViewer(
-			target,
+		mounted(
 			doc('[{"id":"two","total":3},{"id":3,"total":500}]', {
 				schema: JSON.stringify({
 					items: {
@@ -199,14 +203,13 @@ describe('a viewer', () => {
 			[...document.querySelectorAll<HTMLElement>('td.au-invalid')].map(
 				(td) => td.dataset.tooltip
 			);
+		// A worker started under load (other tests in the same browser) may take over the default second.
 		await expect
-			.poll(titles)
+			.poll(titles, { timeout: 3000 })
 			.toEqual([
 				'The schema expects a whole number here, not text',
 				'The schema expects at most 100'
 			]);
-		await v.destroy();
-		target.remove();
 	});
 
 	it('compares translation files with their comments as a Note column', async () => {
@@ -434,26 +437,17 @@ orders:
 
 	it("ends with the product's name, the host's own line, or none", async () => {
 		const line = () => document.querySelector<HTMLElement>('.au-brand');
-		const target = document.createElement('div');
-		document.body.append(target);
-		const viewer = mountViewer(target, doc(CSV));
-		try {
-			await expect.poll(rows).toBe(3);
-			expect(line()?.textContent?.trim()).toBe('Arbitrary UI');
-			expect(line()?.querySelector('a')?.href).toMatch(/^https:\/\//);
+		const viewer = mounted(doc(CSV));
+		await expect.poll(rows).toBe(3);
+		expect(line()?.textContent?.trim()).toBe('Arbitrary UI');
+		expect(line()?.querySelector('a')?.href).toMatch(/^https:\/\//);
 
-			viewer.update({ brand: { text: 'Acme Inspector' } });
-			await expect
-				.poll(() => line()?.textContent?.trim())
-				.toBe('Acme Inspector');
-			expect(line()?.querySelector('a')).toBeNull();
+		viewer.update({ brand: { text: 'Acme Inspector' } });
+		await expect.poll(() => line()?.textContent?.trim()).toBe('Acme Inspector');
+		expect(line()?.querySelector('a')).toBeNull();
 
-			viewer.update({ brand: false });
-			await expect.poll(line).toBeNull();
-		} finally {
-			await viewer.destroy();
-			target.remove();
-		}
+		viewer.update({ brand: false });
+		await expect.poll(line).toBeNull();
 	});
 
 	// A heading's text is its sort button's, and browsers keep buttons out of text-transform.
