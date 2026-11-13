@@ -4,6 +4,6 @@
 	"command.compare": "Compare in Preview",
 	"command.previewFolder": "Compare Folder in Preview",
 	"config.theme.description": "A built-in look for the preview. A file's own CSS (name.css beside it) still applies on top.",
-	"config.theme.plain": "Plain",
+	"config.theme.plain": "Default look",
 	"config.followCursor.description": "Bring the value under the editor's cursor into view in the preview. Paused while the file has unsaved changes: the preview shows what's saved."
 }
