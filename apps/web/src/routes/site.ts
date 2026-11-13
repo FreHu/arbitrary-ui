@@ -1,7 +1,21 @@
-// What the site's pages share: where they live.
+// What the site's pages share: where they live, and which of them a search should find.
+import { SITE } from '@arbitrary-ui/core/site';
 
-/** The one address search engines and link previews should use; not arbitrary-ui.pages.dev. */
-export const SITE = 'https://arbitrary-ui.idempotent.space/';
+export { SITE };
 
 /** Written by scripts/og-image.ts from the landing page. */
 export const PREVIEW_IMAGE = `${SITE}og.png`;
+
+const pages = import.meta.glob<{ ssr?: boolean; prerender?: boolean }>(
+	'./**/+page.ts',
+	{ eager: true }
+);
+
+/**
+ * The pages written out as HTML at build time, by address (`/`, `/business`): a page to find
+ * from a search. The app is written out as an empty shell and isn't one.
+ */
+export const publicPages = Object.entries(pages)
+	.filter(([, m]) => m.ssr && m.prerender)
+	.map(([path]) => path.slice(1).replace(/\/?\+page\.ts$/, '') || '/')
+	.sort();

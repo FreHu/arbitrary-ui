@@ -1,9 +1,10 @@
+import { SITE } from '@arbitrary-ui/core/site';
 import type { Brand } from './types';
 
 /** The line a host shows when it sets none: the product's name, linking to its site. */
 export const PRODUCT_BRAND: Brand = {
 	text: 'Arbitrary UI',
-	link: 'https://arbitrary-ui.idempotent.space/'
+	link: SITE
 };
 
 /**

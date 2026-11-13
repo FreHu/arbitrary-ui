@@ -4,6 +4,8 @@
 
 // A published format: an extension built from an older commit opens the deployed site, which
 // moves on with every push. handoff.svelte.spec.ts pins these strings and the fields.
+import { SITE } from '../site';
+
 export const READY = 'arbitrary-ui:ready';
 export const OPEN = 'arbitrary-ui:open';
 
@@ -16,7 +18,7 @@ export interface Handoff {
 
 /** Where the extension opens the app: the deployed site, or a dev server on this machine. */
 export const APP_URLS = {
-	web: 'https://arbitrary-ui.idempotent.space/app',
+	web: `${SITE}app`,
 	local: 'http://localhost:5317/app'
 } as const;
 export type AppTarget = keyof typeof APP_URLS;
