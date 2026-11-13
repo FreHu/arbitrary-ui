@@ -4,36 +4,13 @@
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import Icons from 'unplugin-icons/vite';
-import { defineConfig, runnerImport, type Plugin } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
+import { hintsSchemaJson } from '../../scripts/hints-schema.ts';
 import { shippedLicenses } from '../../scripts/licenses.ts';
 import { RUNTIME_FILES } from '../web/src/export/runtime-files.ts';
 
 const RUNTIME_DIR = join(import.meta.dirname, '..', 'web', 'static', 'export');
 const ID = 'virtual:cli-assets';
-
-/** Stylesheets imported by the shipped plugins' components: nothing, where only their names count. */
-const noStyles: Plugin = {
-	name: 'no-styles',
-	enforce: 'pre',
-	resolveId: (id) => (id.endsWith('.css') ? '\0no-styles' : undefined),
-	load: (id) => (id === '\0no-styles' ? '' : undefined)
-};
-
-/** The schema with what the shipped plugins add: installing them loads their components. */
-async function hintsSchema(): Promise<string> {
-	const { module } = await runnerImport<
-		typeof import('@arbitrary-ui/shipped/hints-schema')
-	>('@arbitrary-ui/shipped/hints-schema', {
-		configFile: false,
-		plugins: [
-			noStyles,
-			Icons({ compiler: 'svelte' }),
-			svelte({ compilerOptions: { runes: true } })
-		]
-	});
-	return `${JSON.stringify(module.HINTS_SCHEMA, null, 2)}\n`;
-}
 
 /**
  * `virtual:cli-assets`: the renderer an exported page inlines, and the hints schema. The
@@ -55,7 +32,7 @@ const cliAssets: Plugin = {
 			css: file(RUNTIME_FILES.css)
 		};
 		return `export const runtime = ${JSON.stringify(runtime)};
-export const hintsSchema = ${JSON.stringify(await hintsSchema())};`;
+export const hintsSchema = ${JSON.stringify(await hintsSchemaJson())};`;
 	},
 	generateBundle() {
 		for (const f of ['THIRD-PARTY-NOTICES.txt', 'sbom.cdx.json'])
