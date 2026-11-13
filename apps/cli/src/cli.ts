@@ -3,6 +3,7 @@
 // columns its hints add as real fields. `arbitrary-ui schema`: what a hints file may say.
 // `arbitrary-ui infer-schema <file>`: a JSON Schema of the data file, inferred from it.
 // `arbitrary-ui diff <a> <b>`: the differences between two data files, as Markdown or a JSON Patch.
+// `arbitrary-ui report <file>`: what the page counts (rows, totals, groups), as JSON.
 import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, resolve } from 'node:path';
@@ -10,6 +11,7 @@ import { parseArgs } from 'node:util';
 import { install } from '@arbitrary-ui/core/plugins';
 import { shippedCore } from '@arbitrary-ui/shipped/core';
 import { exportHtml } from '@arbitrary-ui/viewer/export/page';
+import { reportOf } from '@arbitrary-ui/viewer/report';
 import type { Brand } from '@arbitrary-ui/viewer/types';
 import { hintsSchema, runtime } from 'virtual:cli-assets';
 import { addedLines, addFieldsFile } from './add-fields-file';
@@ -22,6 +24,10 @@ install(...shippedCore);
 
 const HELP = `Usage:
   arbitrary-ui export <data file> [options]
+  arbitrary-ui report <data file> [options]
+                                   What the page counts, as JSON: each table's rows, the rows
+                                   its hinted filters keep, its totals, its groups and the
+                                   chart's measure per group
   arbitrary-ui add-fields <data file> [options]
                                    A copy of the data with the columns its hints add as real fields
   arbitrary-ui diff <file> <file> [<name>.hints.json] [options]
@@ -44,6 +50,11 @@ diff options:
   -o, --out <file>       Write it there and print its path (default: to stdout)
   --hints <file|-|json>  Hints laid over the hints file among the files
   --lang <tag>           The list's language: en, cs, sk, uk (default: the system's)
+
+report options:
+  -o, --out <file>       Write it there and print its path (default: to stdout)
+  --hints, --schema, --no-sidecars, --root, --lang, --locale, --tz, --keys, --select
+                         As for export: the numbers are the page's export would write
 
 add-fields options:
   -o, --out <file>       Where to write the copy (default: <name>.with-fields.<ext> here)
@@ -195,6 +206,59 @@ async function exportCommand(args: string[]) {
 	if (values.open) open(out);
 }
 
+/**
+ * What the page counts, as JSON: an agent quotes these numbers, counted by the page's own code
+ * over every row, rather than adding up what it read of the file.
+ */
+async function reportCommand(args: string[]) {
+	const { values, positionals } = parseArgs({
+		args,
+		allowPositionals: true,
+		options: {
+			out: { type: 'string', short: 'o' },
+			hints: { type: 'string' },
+			schema: { type: 'string' },
+			'no-sidecars': { type: 'boolean' },
+			root: { type: 'string' },
+			lang: { type: 'string' },
+			locale: { type: 'string' },
+			tz: { type: 'string' },
+			keys: { type: 'string' },
+			select: { type: 'string' }
+		}
+	});
+	if (positionals.length !== 1)
+		throw new Error(`report takes one data file.\n\n${HELP}`);
+	const path = resolve(positionals[0]);
+	const language =
+		values.lang ?? Intl.DateTimeFormat().resolvedOptions().locale;
+	useLanguage(language);
+	const { doc, warnings } = await exportFile(path, {
+		hints: textArg(values.hints, true),
+		schema: schemaArg(values.schema),
+		sidecars: !values['no-sidecars'],
+		root: values.root === undefined ? undefined : resolve(values.root),
+		language,
+		locale: values.locale ?? values.lang,
+		timeZone: values.tz,
+		keys: oneOf('keys', values.keys, ['labels', 'names']),
+		select: values.select
+	});
+	for (const w of warnings) console.error(`warning: ${w}`);
+	const tables = reportOf(
+		doc.value,
+		doc.hints,
+		doc.format,
+		doc.schemaHints,
+		doc.path
+	);
+	const text = `${JSON.stringify({ file: basename(path), tables }, null, 2)}\n`;
+	if (!values.out) return void process.stdout.write(text);
+	const out = resolve(values.out);
+	writeFileSync(out, text);
+	console.log(out);
+}
+
 async function inferSchemaCommand(args: string[]) {
 	const { values, positionals } = parseArgs({
 		args,
@@ -284,6 +348,7 @@ function diffCommand(args: string[]) {
 async function main(argv: string[]) {
 	const [command, ...rest] = argv;
 	if (command === 'export') return exportCommand(rest);
+	if (command === 'report') return reportCommand(rest);
 	if (command === 'diff') return diffCommand(rest);
 	if (command === 'infer-schema') return inferSchemaCommand(rest);
 	if (command === 'add-fields') return addFieldsCommand(rest);

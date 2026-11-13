@@ -116,6 +116,58 @@ arbitrary-ui diff prices.2026-09.csv prices.2026-10.csv --format patch -o change
 
 The app's comparisons copy the same two from **Copy differences…**.
 
+## What the page counts
+
+`arbitrary-ui report` prints, as JSON, the numbers the page shows: for each table, its rows, the rows its hinted filters keep, the totals its hints ask for (`aggregate`), and with `groupBy` each group's rows, totals and the chart's measure. It takes the same options as export, so the numbers are the ones the exported page would show.
+
+```sh
+arbitrary-ui report sales.json --hints sales.hints.json
+```
+
+```json
+{
+	"file": "sales.json",
+	"tables": [
+		{
+			"path": "$",
+			"rows": 400,
+			"shown": 400,
+			"filters": [],
+			"totals": [
+				{
+					"column": "revenue",
+					"label": "Revenue",
+					"aggregate": "sum",
+					"value": 136106.12,
+					"text": "€136,106.12"
+				}
+			],
+			"groups": {
+				"by": "channel",
+				"label": "Channel",
+				"chart": "pie",
+				"measure": "revenue",
+				"list": [
+					{
+						"label": "Online",
+						"rows": 199,
+						"measure": { "value": 64631.63, "text": "€64,631.63" },
+						"totals": []
+					}
+				]
+			}
+		}
+	]
+}
+```
+
+- **Every row, by the page's code.** The totals and groups are counted by the same functions the table uses, over every row the filters keep; a spec renders the page and holds the report's numbers to the ones on screen.
+- **Each figure twice**: `value` as the data holds it, `text` as the page writes it, in `--lang`, `--locale` and `--tz`.
+- **A money total over more than one currency** says `"mixedCurrencies": true`: the page marks it too, as it isn't one amount.
+- **Which tables**: those at the top of the document's nesting, by their path (`$`, `$.orders`). A table inside a row (each order's line items) is the reader's to open one row at a time, and isn't reported.
+- **Grouping by date** groups by the hinted `period`, else by the one the page picks from the dates' span, and says which.
+- It prints the JSON, or with `-o` writes it and prints the path. Warnings go to stderr as export's do.
+
 ## For agents
 
 - Have a JSON Schema of the data (a model's, an API's)? Pass it with `--schema` before writing any hints. None? `arbitrary-ui infer-schema <file>` writes one to start from, and its warnings are the values that look like mistakes.
@@ -124,3 +176,5 @@ The app's comparisons copy the same two from **Copy differences…**.
 - Write hints to a file beside your work rather than inline: shells quote JSON differently.
 - Treat every `warning:` as a mistake to fix: an ignored hint does nothing on the page.
 - Name the person's file in the title with `--title` or a `heading` hint when the file's name says little.
+- Asked for a number (a total, the biggest group, how many rows match)? Put it in the hints (`aggregate`, `groupBy`, `filter`), run `arbitrary-ui report` and quote its figures. Don't add up what you read of the file: on a large one you won't have read every row, and the person's page counts them all.
+- Asked for the page in another language? Write a labels file beside the data, `<name>.<lang>.labels.json`, wording the field names and, where they read as words, their values (`{ "amount": "Částka", "status": { "label": "Stav", "values": { "paid": "zaplaceno" } } }`; see [customizing.md](customizing.md)), and export with `--lang <lang>`. The interface's own words come with the language.
