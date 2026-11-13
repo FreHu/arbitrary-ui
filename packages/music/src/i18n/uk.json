@@ -16,6 +16,7 @@
 	"music.songsLength": "{count, plural, one {{n} пісня} few {{n} пісні} many {{n} пісень} other {{n} пісні}} · {length}",
 	"music.notInFolder": "{caption} · немає у відкритій папці",
 	"music.linkTitle": "Посилання відтворюється звідти, де розміщене; нічого не завантажується, щоб намалювати форму хвилі",
+	"music.webSoundLink": "Звук з інтернету, тут не відтворюється: цей перегляд нічого не завантажує з інтернету. Відкривається у браузері: {url}",
 	"music.pause": "Призупинити",
 	"music.pianoRoll": "Піано-рол · {count, plural, one {{n} нота} few {{n} ноти} many {{n} нот} other {{n} ноти}} · {length}",
 	"music.play": "Відтворити",

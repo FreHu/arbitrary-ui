@@ -15,14 +15,16 @@ export function siteOf(url: string): string {
 }
 
 /**
- * Whether `url` may load: at once when the reader turned web media on, else after asking them.
- * "Always" turns it on through the host. Never loads anything itself.
+ * Whether `url` may load: at once when the reader turned web media on, else after asking them;
+ * never where the host's page blocks the web. "Always" turns it on through the host. Never loads
+ * anything itself.
  */
 export function mayLoad(
-	s: Pick<RenderSettings, 'webMedia'>,
+	s: Pick<RenderSettings, 'webMedia' | 'blocksWebMedia'>,
 	url: string,
 	kind: MediaKind
 ): Promise<boolean> {
+	if (s.blocksWebMedia) return Promise.resolve(false);
 	if (s.webMedia?.on) return Promise.resolve(true);
 	return new Promise((resolve) => {
 		const dialog = mount(WebMediaDialog, {

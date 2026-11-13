@@ -37,6 +37,9 @@ music:
   # Tooltip on the caption of an audio link, once played: links play from their source, so no
   # waveform (the graph of loudness over time) is drawn.
   linkTitle: 'A link plays from where it lives; nothing is downloaded to draw its waveform'
+  # Tooltip on a link to a sound on the web, shown in place of a player where the host loads
+  # nothing from the internet (the VS Code preview). {url} is the link.
+  webSoundLink: 'A sound on the web, not played here: this preview loads nothing from the internet. Opens in your browser: {url}'
   # Name of the play button while audio plays. A verb.
   pause: 'Pause'
   # Caption of a piano roll (notes drawn as bars over time). {n} is the formatted note count,

@@ -37,6 +37,7 @@ music:
   # Tooltip on the caption of an audio link, once played: links play from their source, so no
   # waveform (the graph of loudness over time) is drawn.
   linkTitle: 'Odkaz se přehrává ze svého zdroje; nic se nestahuje, a tak se průběh vlny nekreslí'
+  webSoundLink: 'Zvuk na webu, tady se nepřehraje: tento náhled nic z internetu nenačítá. Otevře se v prohlížeči: {url}'
   # Name of the play button while audio plays. A verb.
   pause: 'Pozastavit'
   # Caption of a piano roll (notes drawn as bars over time). {n} is the formatted note count,

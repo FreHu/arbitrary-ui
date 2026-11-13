@@ -50,6 +50,7 @@
 		maximizable = true,
 		localFile,
 		webMedia,
+		blocksWebMedia = false,
 		onviewedits,
 		class: className = ''
 	}: {
@@ -89,6 +90,8 @@
 		localFile?: LocalFile;
 		/** The reader's choice to load images and sounds from the web, which the host keeps; unset, each asks. */
 		webMedia?: WebMedia;
+		/** The host's page loads nothing from the web (see ViewerHost.blocksWebMedia). */
+		blocksWebMedia?: boolean;
 		/**
 		 * What the reader changed in the tables (sort, filters, totals, grouping, columns…) against the hints, as edits
 		 * to them, each time it changes: for a host that can write the hints to save the view.
@@ -218,6 +221,9 @@
 		},
 		get webMedia() {
 			return webMedia;
+		},
+		get blocksWebMedia() {
+			return blocksWebMedia;
 		},
 		get localFile() {
 			return localFile;

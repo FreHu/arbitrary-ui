@@ -73,6 +73,11 @@ export interface ViewerHost {
 	 * stay paths.
 	 */
 	localFile?: LocalFile;
+	/**
+	 * The host's page can't load images or sounds from the web: its security policy blocks them
+	 * (the VS Code preview). Links to them stay links, and nothing offers to load them.
+	 */
+	blocksWebMedia?: boolean;
 	/** The viewer is all the host's window shows (a VS Code panel): no button to fill the window with the document. */
 	fillsWindow?: boolean;
 }

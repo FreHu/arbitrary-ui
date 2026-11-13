@@ -18,6 +18,7 @@ import { schemaFiles } from '@arbitrary-ui/core/infer/schema-refs';
 // Which files are data, and their names' stems: the plugins' file types count.
 import '@arbitrary-ui/shipped/install-core';
 import * as vscode from 'vscode';
+import { webviewCsp } from './csp';
 import { isPanelState, type ToHost, type ToWebview } from './protocol';
 
 /** A save arrives as an event and as a watcher change: one send for both. */
@@ -761,17 +762,7 @@ function html(webview: vscode.Webview, assets: vscode.Uri): string {
 	const nonce = crypto.randomUUID().replaceAll('-', '');
 	const asset = (name: string) =>
 		webview.asWebviewUri(vscode.Uri.joinPath(assets, name));
-	// Inline styles: Svelte's style attributes and the file's own CSS. Blobs: audio and downloads.
-	const csp = [
-		"default-src 'none'",
-		`script-src 'nonce-${nonce}'`,
-		`style-src ${webview.cspSource} 'unsafe-inline'`,
-		`font-src ${webview.cspSource} data:`,
-		`img-src ${webview.cspSource} data: blob:`,
-		'media-src data: blob:',
-		// The viewer checks values against the schema in a worker it starts from a blob.
-		'worker-src blob:'
-	].join('; ');
+	const csp = webviewCsp(webview.cspSource, nonce);
 	return `<!doctype html>
 <html lang="en">
 	<head>

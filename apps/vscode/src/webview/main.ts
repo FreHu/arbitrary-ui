@@ -52,7 +52,9 @@ function show(doc: ViewerDoc) {
 	else
 		viewer = mountViewer(document.getElementById('app')!, doc, {
 			showInSource: (range, path) => showInSource(range, path),
-			fillsWindow: true
+			fillsWindow: true,
+			// The policy (csp.ts) lets no image or sound in from the web.
+			blocksWebMedia: true
 		});
 }
 

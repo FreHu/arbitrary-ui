@@ -16,6 +16,7 @@
 	"music.songsLength": "{count, plural, one {{n} song} other {{n} songs}} · {length}",
 	"music.notInFolder": "{caption} · not in the opened folder",
 	"music.linkTitle": "A link plays from where it lives; nothing is downloaded to draw its waveform",
+	"music.webSoundLink": "A sound on the web, not played here: this preview loads nothing from the internet. Opens in your browser: {url}",
 	"music.pause": "Pause",
 	"music.pianoRoll": "Piano roll · {count, plural, one {{n} note} other {{n} notes}} · {length}",
 	"music.play": "Play",

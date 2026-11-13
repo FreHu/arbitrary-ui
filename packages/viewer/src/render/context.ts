@@ -52,6 +52,8 @@ export interface RenderSettings {
 	readonly localFile?: LocalFile;
 	/** Whether images and sounds load from the web unasked (see WebMedia); unset, each asks. */
 	readonly webMedia?: WebMedia;
+	/** The host's page loads nothing from the web (see ViewerHost.blocksWebMedia). */
+	readonly blocksWebMedia?: boolean;
 	/**
 	 * What the reader changed in each table against the hints, as edits to them, by table: for a
 	 * host that can write the hints (Save view). Unset, tables don't work it out.

@@ -16,6 +16,7 @@
 	"music.songsLength": "{count, plural, one {{n} skladba} few {{n} skladby} other {{n} skladeb}} · {length}",
 	"music.notInFolder": "{caption} · není v otevřené složce",
 	"music.linkTitle": "Odkaz se přehrává ze svého zdroje; nic se nestahuje, a tak se průběh vlny nekreslí",
+	"music.webSoundLink": "Zvuk na webu, tady se nepřehraje: tento náhled nic z internetu nenačítá. Otevře se v prohlížeči: {url}",
 	"music.pause": "Pozastavit",
 	"music.pianoRoll": "Piano roll · {count, plural, one {{n} nota} few {{n} noty} other {{n} not}} · {length}",
 	"music.play": "Přehrát",

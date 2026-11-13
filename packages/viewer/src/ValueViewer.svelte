@@ -22,6 +22,7 @@
 		markPaths = false,
 		log = false,
 		localFile,
+		blocksWebMedia = false,
 		source,
 		printedName,
 		scheme,
@@ -42,6 +43,8 @@
 		markPaths?: boolean;
 		/** Reads files beside the document (see ViewerHost.localFile). */
 		localFile?: LocalFile;
+		/** The host's page loads nothing from the web (see ViewerHost.blocksWebMedia). */
+		blocksWebMedia?: boolean;
 		/** Text that parses to `value` (see DocSource): the schema check copies that, not the value. */
 		source?: DocSource;
 		/** The file's name, printed under the document with the date. */
@@ -72,6 +75,7 @@
 	{markPaths}
 	{log}
 	{localFile}
+	{blocksWebMedia}
 	{maximizable}
 	{onviewedits}
 	class="min-h-screen px-2.5 py-4 md:px-4 {printedName ? 'print:min-h-0' : ''}"

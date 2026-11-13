@@ -80,7 +80,7 @@ Declared in [`apps/vscode/package.json`](../apps/vscode/package.json).
 - **Reads:** the data the preview shows (the active file, or the files or folder picked for a comparison), and the files beside it that describe it (`orders.hints.json`, `orders.css`, labels, schema), only from within the same workspace folder, or the same folder outside a workspace.
 - **Rights:** VS Code has no permission prompts for extensions; like every extension, this one runs with the editor's rights. What it does with them is listed here.
 - **Writes:** only `orders.hints.json` beside the data, when the person clicks **Save to hints**, as an editor edit that Undo takes back.
-- **The preview** is a webview with a CSP of its own: `default-src 'none'`, scripts only with a per-load nonce, images and media only from the extension and local data (`data:`, `blob:`). It has no `connect-src`, so it can't fetch, and web images and sounds don't load in it at all.
+- **The preview** is a webview with a CSP of its own: `default-src 'none'`, scripts only with a per-load nonce, images and media only from the extension and local data (`data:`, `blob:`). It has no `connect-src`, so it can't fetch, and web images and sounds don't load in it at all: the webview tells the viewer so (`blocksWebMedia`), and each shows as a link that opens in the browser, with nothing offering to load it. [`csp.spec.ts`](../apps/vscode/src/csp.spec.ts) holds the policy to that.
 - **Settings:** a theme and whether the preview follows the cursor. It also supplies the hints schema for `*.hints.json` files from its own folder.
 - **Untrusted workspaces:** supported, as it runs nothing from the workspace. A workspace's CSS styles the preview but can load nothing from the web.
 

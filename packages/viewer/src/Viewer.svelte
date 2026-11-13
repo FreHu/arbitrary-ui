@@ -134,6 +134,7 @@
 			{source}
 			{scheme}
 			localFile={host.localFile}
+			blocksWebMedia={host.blocksWebMedia}
 			maximizable={!host.fillsWindow}
 			onviewedits={doc.saveView ? (e) => (viewEdits = e) : undefined}
 		/>
