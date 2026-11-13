@@ -20,6 +20,7 @@
 		busy = false,
 		problem,
 		canStep,
+		disabled = false,
 		onstep,
 		onescape,
 		ondown,
@@ -39,6 +40,8 @@
 		/** Why nothing can be found: a pattern that isn't one, one that ran too long. */
 		problem?: string;
 		canStep: boolean;
+		/** Nothing shown it could find in: the box can't be typed in. */
+		disabled?: boolean;
 		/** Enter, ▼: +1; Shift+Enter, ▲: -1. */
 		onstep: (by: 1 | -1) => void;
 		/** Esc: the view's own; empties the box when not given. */
@@ -73,7 +76,9 @@
 <div class="au-find-box flex min-h-0 min-w-0 flex-col">
 	<div class="flex min-w-0 items-center gap-1">
 		<div
-			class="flex min-w-0 flex-1 items-center gap-1 rounded-md border border-line bg-surface pl-2 focus-within:border-accent-solid"
+			class="flex min-w-0 flex-1 items-center gap-1 rounded-md border border-line bg-surface pl-2 focus-within:border-accent-solid {disabled
+				? 'opacity-50'
+				: ''}"
 		>
 			<IconSearch
 				class="size-3.5 shrink-0 text-muted"
@@ -84,6 +89,7 @@
 				bind:this={input}
 				bind:value={query}
 				{onkeydown}
+				{disabled}
 				placeholder={label}
 				aria-label={label}
 				aria-controls={controls}
@@ -94,6 +100,7 @@
 					? 'bg-accent-soft text-ink ring-1 ring-accent-solid'
 					: 'text-muted hover:bg-tint'}"
 				aria-pressed={regex}
+				{disabled}
 				aria-label={t('find.regex')}
 				use:tooltip={t('find.regexTitle')}
 				onclick={() => {

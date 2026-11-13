@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { tooltip } from './tooltip';
 	import FindBox from './FindBox.svelte';
+	import type { DocumentFind } from './document-find.svelte';
 	import { tick, untrack } from 'svelte';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import { structureOf, type Field } from '@arbitrary-ui/core/infer/structure';
@@ -13,11 +14,13 @@
 		HEADER_HEIGHT,
 		ROW_HEIGHT,
 		findInStructure,
+		matchAt,
 		searchable,
 		firstShapes,
 		layOut,
 		type Box,
-		type Shape
+		type Shape,
+		type StructureMatch
 	} from './structure-layout';
 
 	/**
@@ -25,7 +28,14 @@
 	 * each field with what its values look like. Its size follows how complex the document is, not
 	 * how big, so a file of 100,000 rows draws as a handful of boxes.
 	 */
-	let { value }: { value: unknown } = $props();
+	let {
+		value,
+		find
+	}: {
+		value: unknown;
+		/** A find shared with other views of the document: this view marks its matches and follows it. */
+		find?: DocumentFind;
+	} = $props();
 
 	const structure = $derived(structureOf(value));
 	/** The shapes drawn as boxes: the first levels, then what the reader opens. */
@@ -201,7 +211,7 @@
 	let searched = $state('');
 	let searchedRegex = $state(false);
 	$effect(() => {
-		const [q, re] = [query, regex];
+		const [q, re] = find ? [find.query, find.regex] : [query, regex];
 		const wait = setTimeout(() => {
 			searched = q;
 			searchedRegex = re;
@@ -231,7 +241,17 @@
 		const found = matches;
 		untrack(() => {
 			at = undefined;
-			if (found.length) void go(0);
+			if (found.length && !find) void go(0);
+		});
+	});
+	/** The shared find's match in view, as this view draws it. */
+	let followed = $state.raw<StructureMatch>();
+	$effect(() => {
+		const c = find?.current;
+		if (!c) return;
+		untrack(() => {
+			followed = matchAt(structure, c.path);
+			if (followed) void goTo(followed);
 		});
 	});
 	/** Matched rows by the shape of their box; '' for a box's own key. */
@@ -247,7 +267,11 @@
 		}
 		return byBox;
 	});
-	const current = $derived(at === undefined ? undefined : matches[at]);
+	/** The match in view: the shared find's, followed, or this view's own. */
+	const current = $derived.by(() => {
+		if (find) return followed;
+		return at === undefined ? undefined : matches[at];
+	});
 	const isCurrent = (box: Box, row: string) =>
 		current?.path.at(-1) === box.shape && (current.row ?? '') === row;
 	/** A row's or header's background: the match in view, another match, or its own. */
@@ -264,7 +288,10 @@
 		const n = matches.length;
 		if (!n) return;
 		at = ((i % n) + n) % n;
-		const m = matches[at];
+		await goTo(matches[at]);
+	}
+	/** Opens the boxes that lead to `m`, every row of its own, and brings it into view. */
+	async function goTo(m: StructureMatch) {
 		for (const shape of m.path) drawn.add(shape);
 		const shape = m.path.at(-1)!;
 		// A row far down a long box joins its first ones, rather than opening all of them.
@@ -450,20 +477,20 @@
 			{/each}
 		</div>
 	</div>
-	<div
-		class="au-structure-search absolute top-2 left-2 w-96 max-w-[calc(100%-1rem)] rounded-md border border-line bg-surface p-1 shadow-sm"
-		role="search"
-	>
-		<FindBox
-			bind:query
-			bind:regex
-			label={t('structure.search')}
-			status={count}
-			problem={invalid ? t('find.invalid') : undefined}
-			canStep={matches.length > 0}
-			onstep={(by) => void go((at ?? (by > 0 ? -1 : 0)) + by)}
-		/>
-	</div>
+	{#if !find}<div
+			class="au-structure-search absolute top-2 left-2 w-96 max-w-[calc(100%-1rem)] rounded-md border border-line bg-surface p-1 shadow-sm"
+			role="search"
+		>
+			<FindBox
+				bind:query
+				bind:regex
+				label={t('structure.search')}
+				status={count}
+				problem={invalid ? t('find.invalid') : undefined}
+				canStep={matches.length > 0}
+				onstep={(by) => void go((at ?? (by > 0 ? -1 : 0)) + by)}
+			/>
+		</div>{/if}
 
 	{#if mapShown}
 		<!-- A pointer's shortcut over the drawing; search and the buttons do it by keyboard. -->

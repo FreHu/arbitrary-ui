@@ -3,6 +3,7 @@ import { structureOf } from '@arbitrary-ui/core/infer/structure';
 import {
 	BOX_WIDTH,
 	findInStructure,
+	matchAt,
 	searchable,
 	firstShapes,
 	layOut,
@@ -156,5 +157,46 @@ describe('structure layout', () => {
 		expect(boxes).toHaveLength(1 + ROWS_SHOWN);
 		expect(boxes[1].rows[0].closed).toBeDefined();
 		expect(boxes[0].hidden).toBe(30 - ROWS_SHOWN);
+	});
+});
+
+describe('matchAt', () => {
+	const root = structureOf({
+		orders: [
+			{
+				id: 1,
+				customer: { name: 'Žofie', address: { city: 'Brno' } },
+				lines: [{ sku: 'A' }]
+			}
+		],
+		// Enough keys to read as a map, not as an object with a field per locale.
+		locales: Object.fromEntries(
+			Array.from({ length: 60 }, (_, i) => [`l-${i}`, { decimal: ',' }])
+		)
+	});
+	const at = (path: (string | number)[]) => {
+		const m = matchAt(root, path);
+		return m && { boxes: m.path.length, row: m.row };
+	};
+
+	it('finds the box that lists a value and its row, a list’s index staying in its box', () => {
+		expect(at(['orders'])).toEqual({ boxes: 1, row: 'orders' });
+		expect(at(['orders', 48, 'id'])).toEqual({ boxes: 2, row: 'id' });
+		expect(at(['orders', 0, 'customer', 'address', 'city'])).toEqual({
+			boxes: 4,
+			row: 'city'
+		});
+		expect(at(['orders', 0, 'lines', 3, 'sku'])).toEqual({
+			boxes: 3,
+			row: 'sku'
+		});
+	});
+
+	it('keeps a map’s key in its box, and stops at a field the structure doesn’t have', () => {
+		expect(at(['locales', 'l-7', 'decimal'])).toEqual({
+			boxes: 2,
+			row: 'decimal'
+		});
+		expect(at(['orders', 0, 'nowhere'])).toEqual({ boxes: 2, row: undefined });
 	});
 });

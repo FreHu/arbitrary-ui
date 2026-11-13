@@ -1,3 +1,4 @@
+import type { Path } from '@arbitrary-ui/core/infer/hints';
 import {
 	fitsIn,
 	sameKind,
@@ -251,6 +252,46 @@ const EVERYTHING = { has: () => true };
  * much as drawing all of it: made once per document, not per search.
  */
 export const searchable = (root: Field) => layOut(root, EVERYTHING, EVERYTHING);
+
+/**
+ * Where a value of the document is drawn: the boxes down to the one that lists it, and its row.
+ * A list's index or a map's key stays in its box (the box stands for every item); a field's name
+ * picks the row; what follows goes on in that row's own box.
+ */
+export function matchAt(root: Field, path: Path): StructureMatch | undefined {
+	let shape = boxedShape(root);
+	if (!shape) return undefined;
+	const shapes: Shape[] = [shape];
+	let row: string | undefined;
+	let field: Field | undefined;
+	/** The box's own index or key is taken: what follows is a field of its items. */
+	let item = false;
+	for (const segment of path) {
+		if (row !== undefined) {
+			const inner = field && boxedShape(field);
+			if (!inner) break;
+			shape = inner;
+			shapes.push(inner);
+			row = undefined;
+			item = false;
+		}
+		const ofItems =
+			!item
+			&& ((shape.kind === 'list' && typeof segment === 'number')
+				|| (shape.kind === 'map' && typeof segment === 'string'));
+		if (ofItems) {
+			item = true;
+			continue;
+		}
+		const object = objectIn(shape);
+		const next =
+			typeof segment === 'string' ? object?.fields.get(segment) : undefined;
+		if (!next) break;
+		row = segment as string;
+		field = next;
+	}
+	return { path: shapes, row };
+}
 
 /** A box or row that matches a search, and the boxes that lead to it, from the top. */
 export interface StructureMatch {

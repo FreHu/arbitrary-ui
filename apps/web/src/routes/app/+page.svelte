@@ -107,6 +107,8 @@
 	import DisplaySettingsMenu from '@arbitrary-ui/viewer/render/DisplaySettingsMenu.svelte';
 	import Outline from '@arbitrary-ui/viewer/render/Outline.svelte';
 	import StructureView from '@arbitrary-ui/viewer/render/StructureView.svelte';
+	import FindBox from '@arbitrary-ui/viewer/render/FindBox.svelte';
+	import { DocumentFind } from '@arbitrary-ui/viewer/render/document-find.svelte.ts';
 	import SaveViewBar from '@arbitrary-ui/viewer/render/SaveViewBar.svelte';
 	import ExampleChangedBar from './ExampleChangedBar.svelte';
 	import Banner from './Banner.svelte';
@@ -718,8 +720,27 @@
 		pane.of.data?.select(range.start, range.end);
 	}
 
-	/** What the preview should bring into view: the value at the editor's cursor. */
+	/** What the preview should bring into view: the value at the editor's cursor, or the match found. */
 	let reveal = $state<Reveal>();
+	/**
+	 * One find over the document for every pane that shows it: the preview, the outline and the
+	 * structure mark its matches and follow the one gone to. The editor keeps its own Ctrl+F.
+	 */
+	const find = new DocumentFind();
+	$effect(() => {
+		const v = parsed;
+		untrack(() => find.setDocument(v));
+	});
+	$effect(() => {
+		const c = find.current;
+		if (c)
+			untrack(() => (reveal = { path: c.path, seq: (reveal?.seq ?? 0) + 1 }));
+	});
+	/** A pane shows the data, not only an editor: the header's find has something to find in. */
+	const findable = $derived(
+		panes.some((p) => p === 'preview' || p === 'outline' || p === 'structure')
+	);
+	let findInput = $state<HTMLInputElement>();
 	/** Where the data editor's cursor rests, as a path into the data, for the header. */
 	let cursorPath = $state<Path>();
 	$effect(() => {
@@ -1458,6 +1479,7 @@
 						source={parsedSource}
 						markPaths
 						log={textFormat === 'log'}
+						ownSearch={false}
 						{webMedia}
 						localFile={async (path) =>
 							opened.find((f) => f.name === path)?.file
@@ -1481,9 +1503,21 @@
 
 <svelte:window
 	onkeydown={(e) => {
-		if (!ws.current || !(e.ctrlKey || e.metaKey) || e.key !== 's') return;
-		e.preventDefault();
-		void saveFile();
+		if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+		const key = e.key.toLowerCase();
+		if (key === 's' && ws.current) {
+			e.preventDefault();
+			void saveFile();
+		}
+		// Ctrl+F: the header's find, but in the editor (its own find, over the file's text) and in
+		// the header's box itself (the browser's find, for the words around the values).
+		if (key === 'f' && findable && findInput) {
+			const focused = document.activeElement;
+			if (focused === findInput || focused?.closest('.monaco-editor')) return;
+			e.preventDefault();
+			findInput.focus();
+			findInput.select();
+		}
 	}}
 	onfocus={recheck}
 />
@@ -1595,6 +1629,24 @@
 				{at}
 			</button>
 		{/if}
+
+		<div
+			class="au-header-find order-last w-full sm:order-none sm:w-80"
+			role="search"
+		>
+			<FindBox
+				bind:query={find.query}
+				bind:regex={find.regex}
+				bind:input={findInput}
+				label={t('find.placeholder')}
+				status={find.status()}
+				busy={find.searching}
+				problem={find.problem}
+				canStep={!!find.found?.paths.length}
+				onstep={(by) => find.step(by)}
+				disabled={!findable}
+			/>
+		</div>
 
 		<!-- No accept list: iOS greys out every file whose extension it has no type for (.jsonl,
 			.ndjson, .lrc), with no way past it. Dropped files aren't filtered either. -->
@@ -1812,6 +1864,7 @@
 								{reveal}
 								{spellings}
 								markPaths
+								{find}
 							/>
 						{:else}
 							<p class="text-sm text-muted">{t('app.empty')}</p>
@@ -1826,7 +1879,10 @@
 						data-slot={i}
 					>
 						{#if hasValue}
-							<StructureView value={parsed} />
+							<StructureView
+								value={parsed}
+								{find}
+							/>
 						{:else}
 							<p class="p-2 text-sm text-muted">{t('app.empty')}</p>
 						{/if}

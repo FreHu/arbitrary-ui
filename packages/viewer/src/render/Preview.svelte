@@ -44,6 +44,7 @@
 		source,
 		markPaths = false,
 		log = false,
+		ownSearch = true,
 		localFile,
 		webMedia,
 		onviewedits,
@@ -77,6 +78,8 @@
 		markPaths?: boolean;
 		/** The document was read as a log: no column starts hidden for being rare. */
 		log?: boolean;
+		/** The preview's own search box; off where its host finds across several views. */
+		ownSearch?: boolean;
 		/** Reads files beside the data, so its relative links to sounds and images show them. */
 		localFile?: LocalFile;
 		/** The reader's choice to load images and sounds from the web, which the host keeps; unset, each asks. */
@@ -291,7 +294,7 @@
 	class="au-root text-ink {className}"
 	lang={format.locale}
 >
-	{#if !(doc.value instanceof MarkdownDoc)}
+	{#if ownSearch && !(doc.value instanceof MarkdownDoc)}
 		<DocumentSearch
 			value={doc.value}
 			source={searchSource}

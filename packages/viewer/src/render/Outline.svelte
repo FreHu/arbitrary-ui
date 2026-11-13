@@ -24,7 +24,8 @@
 		value,
 		reveal,
 		markPaths = false,
-		spellings
+		spellings,
+		find: shared
 	}: {
 		value: unknown;
 		/** A path to open the way to, bring into view and flash. */
@@ -36,6 +37,8 @@
 		 * it was read from, by key; shown in place of the value's own printing (`-0`, `1.0`).
 		 */
 		spellings?: (path: Path, limit: number) => Map<string, string> | undefined;
+		/** A find shared with other views of the document, which its host gives the document to: no box of the outline's own. */
+		find?: DocumentFind;
 	} = $props();
 
 	/** Items a list or object shows before "Show more", and how many each click adds. */
@@ -360,8 +363,10 @@
 		});
 	}
 
-	const find = new DocumentFind();
+	// svelte-ignore state_referenced_locally
+	const find = shared ?? new DocumentFind();
 	$effect(() => {
+		if (shared) return;
 		const v = value;
 		untrack(() => find.setDocument(v));
 	});
@@ -514,22 +519,22 @@
 </script>
 
 <div class="flex h-full min-h-0 flex-col">
-	<div
-		class="au-outline-search shrink-0 border-b border-line bg-surface px-2 py-1"
-		role="search"
-	>
-		<FindBox
-			bind:query={find.query}
-			bind:regex={find.regex}
-			label={t('outline.search')}
-			status={find.status()}
-			busy={find.searching}
-			problem={find.problem}
-			canStep={!!found?.paths.length}
-			onstep={(by) => find.step(by)}
-			ondown={() => focusLine(current ?? tabStop)}
-		/>
-	</div>
+	{#if !shared}<div
+			class="au-outline-search shrink-0 border-b border-line bg-surface px-2 py-1"
+			role="search"
+		>
+			<FindBox
+				bind:query={find.query}
+				bind:regex={find.regex}
+				label={t('outline.search')}
+				status={find.status()}
+				busy={find.searching}
+				problem={find.problem}
+				canStep={!!found?.paths.length}
+				onstep={(by) => find.step(by)}
+				ondown={() => focusLine(current ?? tabStop)}
+			/>
+		</div>{/if}
 
 	<div class="min-h-0 flex-1 overflow-auto px-2 py-2">
 		<!-- Each level indents by one guide's width; the guides are drawn as a background. -->
