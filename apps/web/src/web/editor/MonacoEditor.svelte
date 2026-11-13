@@ -142,7 +142,13 @@
 				'editorSuggestWidget.background': color('surface'),
 				'editorSuggestWidget.border': color('line'),
 				'editorHoverWidget.background': color('surface'),
-				'editorHoverWidget.border': color('line')
+				'editorHoverWidget.border': color('line'),
+				'menu.background': color('surface'),
+				'menu.foreground': color('ink'),
+				'menu.border': color('line'),
+				'menu.separatorBackground': color('line'),
+				'menu.selectionBackground': color('tint'),
+				'menu.selectionForeground': color('ink')
 			}).filter(([, v]) => v)
 		) as Record<string, string>;
 		api.editor.defineTheme(name, {
@@ -356,9 +362,11 @@
 	});
 </script>
 
+<!-- `monaco-component` carries the theme's colours to the context menu, whose shadow root Monaco
+	puts beside the editor rather than in it. -->
 <div
 	bind:this={el}
-	class="h-full w-full"
+	class="monaco-component h-full w-full"
 >
 	{#if !editor}
 		<div class="p-4 text-sm text-muted">
