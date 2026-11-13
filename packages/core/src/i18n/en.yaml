@@ -1049,14 +1049,6 @@ outline:
   noMatches: 'No matches'
   # Beside the search box: the match in view is the {at}th of {n}, e.g. 3 of 120.
   matchAt: '{at} of {n}'
-  # Screen-reader name of the icon button that brings the previous match into view.
-  previousMatch: 'Previous match'
-  # Tooltip on that button, with its key.
-  previousMatchTitle: 'Previous match · Shift+Enter'
-  # Screen-reader name of the icon button that brings the next match into view.
-  nextMatch: 'Next match'
-  # Tooltip on that button, with its key.
-  nextMatchTitle: 'Next match · Enter'
 
 # The search over the whole document: every value anywhere, listed with where it is.
 find:
@@ -1093,6 +1085,14 @@ find:
   # The path above a value found when the document is that one value.
   wholeDocument: 'The whole document'
 
+  # Screen-reader name of the icon button that brings the previous match into view.
+  previousMatch: 'Previous match'
+  # Tooltip on that button, with its key.
+  previousMatchTitle: 'Previous match · Shift+Enter'
+  # Screen-reader name of the icon button that brings the next match into view.
+  nextMatch: 'Next match'
+  # Tooltip on that button, with its key.
+  nextMatchTitle: 'Next match · Enter'
 patch:
   # First line of the differences copied as Markdown. {before} and {after} name the compared files.
   heading: 'Differences from {before} to {after}'

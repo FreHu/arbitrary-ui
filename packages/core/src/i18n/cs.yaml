@@ -1044,14 +1044,6 @@ outline:
   noMatches: 'Nic nenalezeno'
   # Beside the search box: the match in view is the {at}th of {n}, e.g. 3 of 120.
   matchAt: '{at} z {n}'
-  # Screen-reader name of the icon button that brings the previous match into view.
-  previousMatch: 'Předchozí výskyt'
-  # Tooltip on that button, with its key.
-  previousMatchTitle: 'Předchozí výskyt · Shift+Enter'
-  # Screen-reader name of the icon button that brings the next match into view.
-  nextMatch: 'Další výskyt'
-  # Tooltip on that button, with its key.
-  nextMatchTitle: 'Další výskyt · Enter'
 
 # The search over the whole document: every value anywhere, listed with where it is.
 find:
@@ -1088,6 +1080,14 @@ find:
   # The path above a value found when the document is that one value.
   wholeDocument: 'Celý dokument'
 
+  # Screen-reader name of the icon button that brings the previous match into view.
+  previousMatch: 'Předchozí výskyt'
+  # Tooltip on that button, with its key.
+  previousMatchTitle: 'Předchozí výskyt · Shift+Enter'
+  # Screen-reader name of the icon button that brings the next match into view.
+  nextMatch: 'Další výskyt'
+  # Tooltip on that button, with its key.
+  nextMatchTitle: 'Další výskyt · Enter'
 patch:
   # First line of the differences copied as Markdown. {before} and {after} name the compared files.
   heading: 'Rozdíly mezi {before} a {after}'

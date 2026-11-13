@@ -261,10 +261,14 @@ export interface MessageArgs {
 	'find.invalid': never;
 	'find.item': { n: string | number };
 	'find.matchAt': { at: string | number; n: string | number };
+	'find.nextMatch': never;
+	'find.nextMatchTitle': never;
 	'find.noMatches': never;
 	'find.open': never;
 	'find.openTitle': never;
 	'find.placeholder': never;
+	'find.previousMatch': never;
+	'find.previousMatchTitle': never;
 	'find.regex': never;
 	'find.regexTitle': never;
 	'find.results': never;
@@ -378,11 +382,7 @@ export interface MessageArgs {
 	'outline.copyValue': never;
 	'outline.expandAll': never;
 	'outline.matchAt': { at: string | number; n: string | number };
-	'outline.nextMatch': never;
-	'outline.nextMatchTitle': never;
 	'outline.noMatches': never;
-	'outline.previousMatch': never;
-	'outline.previousMatchTitle': never;
 	'outline.search': never;
 	'outline.searching': { n: string | number };
 	'patch.added': { path: string | number; value: string | number };

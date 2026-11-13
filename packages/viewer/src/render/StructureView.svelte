@@ -1,11 +1,10 @@
 <script lang="ts">
 	import { tooltip } from './tooltip';
+	import FindBox from './FindBox.svelte';
 	import { tick, untrack } from 'svelte';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import { structureOf, type Field } from '@arbitrary-ui/core/infer/structure';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import IconChevronDown from '~icons/lucide/chevron-down';
-	import IconChevronUp from '~icons/lucide/chevron-up';
 	import IconMaximize from '~icons/lucide/maximize';
 	import IconMinus from '~icons/lucide/minus';
 	import IconPlus from '~icons/lucide/plus';
@@ -198,16 +197,33 @@
 
 	// Search: over the whole structure, drawn or not, once typing pauses.
 	let query = $state('');
+	let regex = $state(false);
 	let searched = $state('');
+	let searchedRegex = $state(false);
 	$effect(() => {
-		const q = query;
-		const wait = setTimeout(() => (searched = q), 150);
+		const [q, re] = [query, regex];
+		const wait = setTimeout(() => {
+			searched = q;
+			searchedRegex = re;
+		}, 150);
 		return () => clearTimeout(wait);
+	});
+	/** A pattern that isn't a regular expression finds nothing, and says so. */
+	const invalid = $derived.by(() => {
+		if (!searchedRegex || !searched.trim()) return false;
+		try {
+			new RegExp(searched);
+			return false;
+		} catch {
+			return true;
+		}
 	});
 	/** Laid out whole for the search, once a search is typed, and then once per document. */
 	const searching = $derived(searched.trim() !== '');
 	const index = $derived(searching ? searchable(structure) : []);
-	const matches = $derived(findInStructure(index, searched));
+	const matches = $derived(
+		findInStructure(index, { text: searched, regex: searchedRegex })
+	);
 	/** The match in view, by its place in `matches`. */
 	let at = $state<number>();
 	// A new search goes to its first match.
@@ -257,12 +273,6 @@
 		await tick();
 		const box = boxes.find((b) => b.shape === shape);
 		if (box) show(box);
-	}
-	function onsearchkey(e: KeyboardEvent) {
-		if (e.key === 'Enter') void go((at ?? -1) + (e.shiftKey ? -1 : 1));
-		else if (e.key === 'Escape' && query) query = '';
-		else return;
-		e.preventDefault();
 	}
 	const count = $derived.by(() => {
 		if (!searched.trim()) return '';
@@ -441,50 +451,20 @@
 		</div>
 	</div>
 	<div
-		class="absolute top-2 left-2 flex w-80 max-w-[calc(100%-1rem)] items-center gap-1 rounded-md border border-line bg-surface px-1.5 py-1 shadow-sm"
+		class="au-structure-search absolute top-2 left-2 w-96 max-w-[calc(100%-1rem)] rounded-md border border-line bg-surface p-1 shadow-sm"
 		role="search"
 	>
-		<input
-			type="search"
-			bind:value={query}
-			onkeydown={onsearchkey}
-			placeholder={t('structure.search')}
-			aria-label={t('structure.search')}
-			class="min-w-0 flex-1 bg-transparent px-1 text-xs outline-none"
+		<FindBox
+			bind:query
+			bind:regex
+			label={t('structure.search')}
+			status={count}
+			problem={invalid ? t('find.invalid') : undefined}
+			canStep={matches.length > 0}
+			onstep={(by) => void go((at ?? (by > 0 ? -1 : 0)) + by)}
 		/>
-		{#if count}
-			<span
-				class="shrink-0 text-xs text-ink-soft tabular-nums"
-				aria-live="polite"
-			>
-				{count}
-			</span>
-			<button
-				class="rounded p-1 text-ink-soft hover:bg-tint disabled:opacity-40"
-				disabled={!matches.length}
-				aria-label={t('outline.previousMatch')}
-				use:tooltip={t('outline.previousMatchTitle')}
-				onclick={() => go((at ?? 0) - 1)}
-			>
-				<IconChevronUp
-					class="size-3.5"
-					aria-hidden="true"
-				/>
-			</button>
-			<button
-				class="rounded p-1 text-ink-soft hover:bg-tint disabled:opacity-40"
-				disabled={!matches.length}
-				aria-label={t('outline.nextMatch')}
-				use:tooltip={t('outline.nextMatchTitle')}
-				onclick={() => go((at ?? -1) + 1)}
-			>
-				<IconChevronDown
-					class="size-3.5"
-					aria-hidden="true"
-				/>
-			</button>
-		{/if}
 	</div>
+
 	{#if mapShown}
 		<!-- A pointer's shortcut over the drawing; search and the buttons do it by keyboard. -->
 		<svg

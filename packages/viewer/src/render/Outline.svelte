@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { tooltip } from './tooltip';
 	import { tick, untrack } from 'svelte';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import { pathPattern, type Path } from '@arbitrary-ui/core/infer/hints';
@@ -7,8 +6,7 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { copyText } from './clipboard';
 	import { ValueSearch } from './value-search.svelte';
-	import IconChevronDown from '~icons/lucide/chevron-down';
-	import IconChevronUp from '~icons/lucide/chevron-up';
+	import FindBox from './FindBox.svelte';
 	import ContextMenu from './ContextMenu.svelte';
 	import type { Reveal } from './context';
 	import type { MenuItem } from './menu';
@@ -363,6 +361,7 @@
 	}
 
 	let query = $state('');
+	let regex = $state(false);
 	/** The preview's search, in a worker: keys and values, every word, case and accents aside. */
 	const search = new ValueSearch();
 	$effect(() => () => search.destroy());
@@ -374,7 +373,7 @@
 	let searched = $state('');
 	/** What the search has found so far, for the query typed. */
 	const found = $derived(
-		query.trim() && searched === query.trim()
+		query.trim() && searched === `${regex} ${query.trim()}`
 			? { paths: search.hits.map((h) => h.path), total: search.total }
 			: undefined
 	);
@@ -391,12 +390,13 @@
 	// Waits for typing to pause; each query starts the worker's search over.
 	$effect(() => {
 		const q = query.trim();
+		const re = regex;
 		at = undefined;
 		const timer = setTimeout(
 			() =>
 				untrack(() => {
-					searched = q;
-					search.search({ text: q, keys: true });
+					searched = `${re} ${q}`;
+					search.search({ text: q, regex: re, keys: true });
 				}),
 			q ? 150 : 0
 		);
@@ -420,14 +420,6 @@
 		at = ((i % n) + n) % n;
 		revealPath(found.paths[at]);
 		active = walk(found.paths[at]);
-	}
-	function onsearchkey(e: KeyboardEvent) {
-		if (e.key === 'Enter') go((at ?? -1) + (e.shiftKey ? -1 : 1));
-		else if (e.key === 'Escape' && query) query = '';
-		// Down from the box into the outline, at the match in view or where it was left.
-		else if (e.key === 'ArrowDown') focusLine(current ?? tabStop);
-		else return;
-		e.preventDefault();
 	}
 
 	/**
@@ -565,50 +557,23 @@
 
 <div class="flex h-full min-h-0 flex-col">
 	<div
-		class="au-outline-search flex shrink-0 items-center gap-1 border-b border-line bg-surface px-2 py-1"
+		class="au-outline-search shrink-0 border-b border-line bg-surface px-2 py-1"
 		role="search"
 	>
-		<input
-			type="search"
-			bind:value={query}
-			onkeydown={onsearchkey}
-			placeholder={t('outline.search')}
-			aria-label={t('outline.search')}
-			class="min-w-0 flex-1 rounded-md border border-line bg-surface px-2 py-0.5 text-xs"
+		<FindBox
+			bind:query
+			bind:regex
+			label={t('outline.search')}
+			status={count}
+			busy={searching}
+			problem={search.problem
+				&& t(search.problem === 'slow' ? 'find.slow' : 'find.invalid')}
+			canStep={!!found?.paths.length}
+			onstep={(by) => go((at ?? (by > 0 ? -1 : 0)) + by)}
+			ondown={() => focusLine(current ?? tabStop)}
 		/>
-		{#if query.trim()}
-			<span
-				class="shrink-0 text-xs text-ink-soft tabular-nums"
-				aria-live="polite"
-			>
-				{count}
-			</span>
-			<button
-				class="rounded p-1 text-ink-soft hover:bg-tint disabled:opacity-40"
-				disabled={!found?.paths.length}
-				aria-label={t('outline.previousMatch')}
-				use:tooltip={t('outline.previousMatchTitle')}
-				onclick={() => go((at ?? 0) - 1)}
-			>
-				<IconChevronUp
-					class="size-3.5"
-					aria-hidden="true"
-				/>
-			</button>
-			<button
-				class="rounded p-1 text-ink-soft hover:bg-tint disabled:opacity-40"
-				disabled={!found?.paths.length}
-				aria-label={t('outline.nextMatch')}
-				use:tooltip={t('outline.nextMatchTitle')}
-				onclick={() => go((at ?? -1) + 1)}
-			>
-				<IconChevronDown
-					class="size-3.5"
-					aria-hidden="true"
-				/>
-			</button>
-		{/if}
 	</div>
+
 	<div class="min-h-0 flex-1 overflow-auto px-2 py-2">
 		<!-- Each level indents by one guide's width; the guides are drawn as a background. -->
 		<ul

@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { tooltip } from './tooltip';
+	import FindBox from './FindBox.svelte';
 	import { tick, untrack } from 'svelte';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { Path } from '@arbitrary-ui/core/infer/hints';
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 	import type { ValueHit } from '@arbitrary-ui/core/infer/value-search';
 	import IconSearch from '~icons/lucide/search';
-	import IconX from '~icons/lucide/x';
 	import { countFormatter, hintAt, settings } from './context';
 	import type { DocSource } from './validate.worker';
 	import { ValueSearch } from './value-search.svelte';
@@ -117,15 +117,6 @@
 		);
 	}
 
-	function onkey(e: KeyboardEvent) {
-		const step = e.shiftKey ? -1 : 1;
-		// The first Enter goes to the first hit, the first Shift+Enter to the last.
-		if (e.key === 'Enter') go(at === undefined ? Math.min(step, 0) : at + step);
-		else if (e.key === 'Escape') void close();
-		else return;
-		e.preventDefault();
-	}
-
 	/** Where a value is, as the preview names it: labels for fields, positions for list items. */
 	function where(path: Path): string {
 		if (!path.length) return t('find.wholeDocument');
@@ -199,103 +190,59 @@
 			class="flex max-h-[min(24rem,60vh)] w-[min(32rem,100%)] flex-col rounded-md border border-line bg-surface text-sm shadow-lg"
 			role="search"
 		>
-			<div class="flex items-center gap-1 p-1.5">
-				<div
-					class="flex min-w-0 flex-1 items-center gap-1 rounded-md border border-accent-solid bg-surface pl-2"
-				>
-					<IconSearch
-						class="size-3.5 shrink-0 text-muted"
-						aria-hidden="true"
-					/>
-					<input
-						type="search"
-						bind:this={input}
-						bind:value={query}
-						onkeydown={onkey}
-						placeholder={t('find.placeholder')}
-						aria-label={t('find.placeholder')}
-						aria-controls={query.trim() && search.hits.length
-							? results
-							: undefined}
-						class="min-w-0 flex-1 bg-transparent py-1 text-sm outline-none [&::-webkit-search-cancel-button]:hidden"
-					/>
-					<button
-						class="mr-0.5 rounded px-1.5 py-0.5 font-mono text-xs {regex
-							? 'bg-accent-soft text-ink ring-1 ring-accent-solid'
-							: 'text-muted hover:bg-tint'}"
-						aria-pressed={regex}
-						aria-label={t('find.regex')}
-						use:tooltip={t('find.regexTitle')}
-						onclick={() => {
-							regex = !regex;
-							input?.focus();
-						}}
-					>
-						.*
-					</button>
-				</div>
-				<button
-					class="rounded p-1.5 text-muted hover:bg-tint hover:text-ink-soft"
-					onclick={() => void close()}
-					aria-label={t('find.close')}
-					use:tooltip={t('find.close')}
-				>
-					<IconX
-						class="size-3.5"
-						aria-hidden="true"
-					/>
-				</button>
-			</div>
-			{#if query.trim()}
-				<p
-					class="px-2.5 pb-1 text-xs text-muted tabular-nums"
-					aria-live="polite"
-					aria-busy={search.searching}
-				>
+			<div class="flex min-h-0 flex-col p-1.5">
+				<FindBox
+					bind:query
+					bind:regex
+					bind:input
+					label={t('find.placeholder')}
 					{status}
-				</p>
-				{#if search.problem}
-					<p
-						class="px-2.5 pb-1.5 text-xs text-bad"
-						role="alert"
-					>
-						{t(search.problem === 'slow' ? 'find.slow' : 'find.invalid')}
-					</p>
-				{/if}
-				{#if search.hits.length}
-					<ul
-						id={results}
-						bind:this={list}
-						class="min-h-0 overflow-y-auto border-t border-line py-1"
-						aria-label={t('find.results')}
-					>
-						{#each search.hits as hit, i (i)}
-							<li>
-								<button
-									class="au-find-hit block w-full px-2.5 py-1 text-left {i
-									=== at
-										? 'au-find-current bg-accent-soft'
-										: 'hover:bg-subtle'}"
-									data-hit={i}
-									aria-current={i === at ? 'true' : undefined}
-									onclick={() => go(i)}
-								>
-									<span class="block truncate text-xs text-muted">
-										{where(hit.path)}
-									</span>
-									<span class="block truncate">
-										{#if hit.cutStart}…{/if}{#each runs(hit) as r, j (j)}{#if r.match}<mark
-													class="bg-transparent font-semibold text-ink underline decoration-accent-solid decoration-2 underline-offset-2"
-												>
-													{r.text}
-												</mark>{:else}{r.text}{/if}{/each}{#if hit.cutEnd}…{/if}
-									</span>
-								</button>
-							</li>
-						{/each}
-					</ul>
-				{/if}
-			{/if}
+					busy={search.searching}
+					problem={search.problem
+						&& t(search.problem === 'slow' ? 'find.slow' : 'find.invalid')}
+					canStep={search.hits.length > 0}
+					onstep={(by) => go(at === undefined ? Math.min(by, 0) : at + by)}
+					onescape={() => void close()}
+					onclose={() => void close()}
+					controls={query.trim() && search.hits.length ? results : undefined}
+				>
+					{#snippet below()}
+						{#if query.trim() && search.hits.length}
+							<ul
+								id={results}
+								bind:this={list}
+								class="mt-1.5 min-h-0 overflow-y-auto border-t border-line py-1"
+								aria-label={t('find.results')}
+							>
+								{#each search.hits as hit, i (i)}
+									<li>
+										<button
+											class="au-find-hit block w-full px-2.5 py-1 text-left {i
+											=== at
+												? 'au-find-current bg-accent-soft'
+												: 'hover:bg-subtle'}"
+											data-hit={i}
+											aria-current={i === at ? 'true' : undefined}
+											onclick={() => go(i)}
+										>
+											<span class="block truncate text-xs text-muted">
+												{where(hit.path)}
+											</span>
+											<span class="block truncate">
+												{#if hit.cutStart}…{/if}{#each runs(hit) as r, j (j)}{#if r.match}<mark
+															class="bg-transparent font-semibold text-ink underline decoration-accent-solid decoration-2 underline-offset-2"
+														>
+															{r.text}
+														</mark>{:else}{r.text}{/if}{/each}{#if hit.cutEnd}…{/if}
+											</span>
+										</button>
+									</li>
+								{/each}
+							</ul>
+						{/if}
+					{/snippet}
+				</FindBox>
+			</div>
 		</div>
 	</div>
 {/if}
