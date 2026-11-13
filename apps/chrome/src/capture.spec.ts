@@ -378,7 +378,13 @@ describe('relay.js', () => {
 			at: 1
 		};
 		const { captures, missed } = relayed([
-			{ arbitraryUi: 'capture', method: 'GET', url: 'x', status: 200, at: 0 },
+			{
+				arbitraryUi: 'capture',
+				method: 'GET',
+				url: 'x',
+				status: 200,
+				at: 0
+			},
 			{ ...ok, status: '200' },
 			{
 				arbitraryUi: 'missed',
@@ -399,8 +405,12 @@ describe('relay.js', () => {
 
 describe('the page itself, when the tab shows a file', () => {
 	const file = (href: string, contentType: string, loading?: boolean) =>
-		relayed([], { href, contentType, text: '{"name":"jsonhero"}', loading })
-			.documents;
+		relayed([], {
+			href,
+			contentType,
+			text: '{"name":"jsonhero"}',
+			loading
+		}).documents;
 
 	it('is read from the tab for each panel, as the browser has it', () => {
 		const { live, now } = file(
@@ -441,7 +451,12 @@ describe('the page itself, when the tab shows a file', () => {
 
 	it('is listed when it is data: by its content type, or by its name', () => {
 		const listed = (url: string, contentType: string) =>
-			documentCapture({ url, contentType, text: 'a: 1', at: 0 })?.name;
+			documentCapture({
+				url,
+				contentType,
+				text: 'a: 1',
+				at: 0
+			})?.name;
 		// Says data by itself, whatever the address.
 		expect(
 			listed('https://example.com/api/orders?page=2', 'application/json')

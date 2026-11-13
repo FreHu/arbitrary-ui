@@ -47,5 +47,9 @@ export function axis(
 	const digits = Math.max(0, -Math.floor(Math.log10(step)));
 	for (let v = min; v <= max + step / 2; v += step)
 		ticks.push(Number(v.toFixed(digits)));
-	return { min, max, ticks };
+	return {
+		min,
+		max,
+		ticks
+	};
 }

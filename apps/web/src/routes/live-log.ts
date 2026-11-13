@@ -16,10 +16,26 @@ const ROUTES = [
 ] as const;
 
 const FAILURES = [
-	{ status: 404, level: 40, msg: 'not found' },
-	{ status: 409, level: 40, msg: 'order already paid' },
-	{ status: 500, level: 50, msg: 'database timeout' },
-	{ status: 502, level: 50, msg: 'payment provider unavailable' }
+	{
+		status: 404,
+		level: 40,
+		msg: 'not found'
+	},
+	{
+		status: 409,
+		level: 40,
+		msg: 'order already paid'
+	},
+	{
+		status: 500,
+		level: 50,
+		msg: 'database timeout'
+	},
+	{
+		status: 502,
+		level: 50,
+		msg: 'payment provider unavailable'
+	}
 ] as const;
 
 let seq = 0;

@@ -22,8 +22,12 @@ const files = git('ls-files', '*.svelte').split('\n').filter(Boolean);
 // Whitespace runs collapse to one space: a newline and indent inside a text node renders like a
 // space (outside <pre> and pre-wrap text), while a space appearing or vanishing still shows.
 const build = (filename: string, source: string) =>
-	compile(source, { filename, generate: 'client', dev: false, runes: true }).js
-		.code;
+	compile(source, {
+		filename,
+		generate: 'client',
+		dev: false,
+		runes: true
+	}).js.code;
 const collapse = (code: string) => code.replace(/\s+/g, ' ');
 
 let changed = 0;

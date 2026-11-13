@@ -153,7 +153,13 @@ export function combineFiles(files: InputFile[]): Combined {
 function withViewOf(text: string, generated: string | undefined): string {
 	const view = generated ? (JSON.parse(generated) as Hints).$?.view : undefined;
 	if (!view || parseHints(text).hints.$?.view) return text;
-	return editHints(text, [{ pattern: '$', option: 'view', value: view }]);
+	return editHints(text, [
+		{
+			pattern: '$',
+			option: 'view',
+			value: view
+		}
+	]);
 }
 
 /**
@@ -248,7 +254,11 @@ function combineData(files: InputFile[]): Omit<Combined, 'labels'> {
 	if (files.length === 1 && isDelimitedName(files[0].name)) {
 		const [f] = files;
 		return looksDelimited(f.text)
-			? { text: f.text, skipped: [], sources: [{ index: 0 }] }
+			? {
+					text: f.text,
+					skipped: [],
+					sources: [{ index: 0 }]
+				}
 			: {
 					text: '',
 					skipped: [{ name: f.name, error: t('wire.notDelimited') }],
@@ -261,15 +271,27 @@ function combineData(files: InputFile[]): Omit<Combined, 'labels'> {
 		files.length === 1
 		&& (isMarkdownName(files[0].name) || isTextType(files[0].name))
 	)
-		return { text: files[0].text, skipped: [], sources: [{ index: 0 }] };
+		return {
+			text: files[0].text,
+			skipped: [],
+			sources: [{ index: 0 }]
+		};
 	if (files.length === 1 && isLogName(files[0].name))
-		return { text: files[0].text, skipped: [], sources: [{ index: 0 }] };
+		return {
+			text: files[0].text,
+			skipped: [],
+			sources: [{ index: 0 }]
+		};
 	const skipped: Combined['skipped'] = [];
 	const ok: (InputFile & ReturnType<typeof parseFile> & { index: number })[] =
 		[];
 	for (const [index, f] of files.entries()) {
 		try {
-			ok.push({ ...f, ...parseFile(f), index });
+			ok.push({
+				...f,
+				...parseFile(f),
+				index
+			});
 		} catch (e) {
 			skipped.push({ name: f.name, error: (e as Error).message });
 		}
@@ -285,9 +307,18 @@ function combineData(files: InputFile[]): Omit<Combined, 'labels'> {
 		main.text = `${stringify(main.value, '\t')}\n`;
 		ok.splice(ok.indexOf(beside), 1);
 	}
-	if (ok.length === 0) return { text: '', skipped, sources: [] };
+	if (ok.length === 0)
+		return {
+			text: '',
+			skipped,
+			sources: []
+		};
 	if (ok.length === 1)
-		return { text: ok[0].text, skipped, sources: [{ index: ok[0].index }] };
+		return {
+			text: ok[0].text,
+			skipped,
+			sources: [{ index: ok[0].index }]
+		};
 
 	// All of one plugin's type, opened together: a list, in the order their names give
 	// (`01 Intro`, `02 …`, `10 …`), as the type says.

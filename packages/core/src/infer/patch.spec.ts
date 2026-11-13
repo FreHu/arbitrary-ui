@@ -60,7 +60,11 @@ describe('JSON Patch', () => {
 		const ops = jsonPatch(valueChanges(a, b));
 		expect(apply(a, ops)).toEqual(b);
 		expect(ops).toContainEqual({ op: 'remove', path: '/gone' });
-		expect(ops).toContainEqual({ op: 'replace', path: '/a~1b', value: 2 });
+		expect(ops).toContainEqual({
+			op: 'replace',
+			path: '/a~1b',
+			value: 2
+		});
 	});
 
 	it('matches a list of objects by id, as the comparison lines them up', () => {
@@ -80,9 +84,17 @@ describe('JSON Patch', () => {
 		};
 		const changes = valueChanges(a, b);
 		expect(jsonPatch(changes)).toEqual([
-			{ op: 'replace', path: '/lines/0/qty', value: 5 },
+			{
+				op: 'replace',
+				path: '/lines/0/qty',
+				value: 5
+			},
 			{ op: 'remove', path: '/lines/1' },
-			{ op: 'add', path: '/lines/-', value: { id: 4, qty: 1 } }
+			{
+				op: 'add',
+				path: '/lines/-',
+				value: { id: 4, qty: 1 }
+			}
 		]);
 		expect(changes.map((c) => c.label.join('.'))).toEqual([
 			'lines.1.qty',
@@ -99,13 +111,31 @@ describe('JSON Patch', () => {
 		});
 		const rules = compareRules(h, [], h.$, 1);
 		const changes = valueChanges(
-			{ requestId: 'a', price: 1, tags: ['x', 'y'], status: 'new' },
-			{ requestId: 'b', price: 1.001, tags: ['y', 'x', 'z'], status: 'old' },
+			{
+				requestId: 'a',
+				price: 1,
+				tags: ['x', 'y'],
+				status: 'new'
+			},
+			{
+				requestId: 'b',
+				price: 1.001,
+				tags: ['y', 'x', 'z'],
+				status: 'old'
+			},
 			rules
 		);
 		expect(jsonPatch(changes)).toEqual([
-			{ op: 'add', path: '/tags/-', value: 'z' },
-			{ op: 'replace', path: '/status', value: 'old' }
+			{
+				op: 'add',
+				path: '/tags/-',
+				value: 'z'
+			},
+			{
+				op: 'replace',
+				path: '/status',
+				value: 'old'
+			}
 		]);
 	});
 });
@@ -134,9 +164,21 @@ describe('the comparison a document is', () => {
 			{ sku: 'C', price: 3 }
 		];
 		const after = [
-			{ sku: 'A', price: 1, stock: 4 },
-			{ sku: 'C', price: 30, stock: 0 },
-			{ sku: 'D', price: 5, stock: 1 }
+			{
+				sku: 'A',
+				price: 1,
+				stock: 4
+			},
+			{
+				sku: 'C',
+				price: 30,
+				stock: 0
+			},
+			{
+				sku: 'D',
+				price: 5,
+				stock: 1
+			}
 		];
 		const c = comparisonOf(
 			{ old: before, new: after },
@@ -163,7 +205,14 @@ describe('the comparison a document is', () => {
 
 	it('three files have no patch from one to another', () => {
 		expect(
-			comparisonOf({ a: {}, b: {}, c: {} }, hints({ $: { view: 'pivot' } }))
+			comparisonOf(
+				{
+					a: {},
+					b: {},
+					c: {}
+				},
+				hints({ $: { view: 'pivot' } })
+			)
 		).toBeUndefined();
 	});
 });

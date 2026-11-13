@@ -88,7 +88,11 @@ export function listProjection(path: string): ListProjection | undefined {
 	if (agg === 'count')
 		return field
 			? undefined
-			: { list: list.split('.'), field: [], of: 'count' };
+			: {
+					list: list.split('.'),
+					field: [],
+					of: 'count'
+				};
 	if (!field) return undefined;
 	return {
 		list: list.split('.'),
@@ -112,7 +116,11 @@ export function timeProjection(path: string): TimeProjection | undefined {
 		return { of: 'since', column: path.slice(0, -':since'.length) };
 	const parts = path.split(ARROW);
 	if (parts.length === 2 && parts[0] && parts[1])
-		return { of: 'between', from: parts[0], to: parts[1] };
+		return {
+			of: 'between',
+			from: parts[0],
+			to: parts[1]
+		};
 }
 
 export const sinceKey = (column: string) => columnKey(`${column}:since`);
@@ -267,7 +275,12 @@ export function addProjectedColumns(
 	const parents = new Map<Row['key'], Map<string, unknown>>();
 	const items = new Map<Row['key'], Map<string, unknown[]>>();
 	const missing = paths.filter((p) => !rows.some((r) => p in r.cells));
-	if (missing.length === 0) return { rows, parents, items };
+	if (missing.length === 0)
+		return {
+			rows,
+			parents,
+			items
+		};
 	// Time spans between rows need all of them at once, so they're filled in afterwards.
 	const times = missing.flatMap((p) => {
 		const t = timeProjection(p);
@@ -299,7 +312,11 @@ export function addProjectedColumns(
 		return { key: r.key, cells };
 	});
 	projectTimes(rows, out, times);
-	return { rows: out, parents, items };
+	return {
+		rows: out,
+		parents,
+		items
+	};
 }
 
 /**

@@ -64,8 +64,16 @@ describe('sameUnder', () => {
 		expect(rules(['data']).compared).toBe(true);
 		expect(
 			sameUnder(
-				{ requestId: 'a', meta: { at: 1 }, total: 3 },
-				{ requestId: 'b', meta: { at: 2 }, total: 3 },
+				{
+					requestId: 'a',
+					meta: { at: 1 },
+					total: 3
+				},
+				{
+					requestId: 'b',
+					meta: { at: 2 },
+					total: 3
+				},
 				rules
 			)
 		).toBe(true);
@@ -219,12 +227,32 @@ describe('every kind of comparison follows the rules', () => {
 		);
 		const d = diffRows(
 			[
-				{ sku: 'A', price: 1, syncedAt: 1, name: 'x' },
-				{ sku: 'B', price: 2, syncedAt: 1, name: 'y' }
+				{
+					sku: 'A',
+					price: 1,
+					syncedAt: 1,
+					name: 'x'
+				},
+				{
+					sku: 'B',
+					price: 2,
+					syncedAt: 1,
+					name: 'y'
+				}
 			],
 			[
-				{ sku: 'B', price: 2.001, syncedAt: 2, name: 'y' },
-				{ sku: 'A', price: 1, syncedAt: 2, name: 'z' }
+				{
+					sku: 'B',
+					price: 2.001,
+					syncedAt: 2,
+					name: 'y'
+				},
+				{
+					sku: 'A',
+					price: 1,
+					syncedAt: 2,
+					name: 'z'
+				}
 			],
 			undefined,
 			rules

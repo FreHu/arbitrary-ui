@@ -46,7 +46,19 @@ export class SchemaCheck {
 		};
 		try {
 			post(
-				source ? { id, source, schema, files } : { id, value, schema, files }
+				source
+					? {
+							id,
+							source,
+							schema,
+							files
+						}
+					: {
+							id,
+							value,
+							schema,
+							files
+						}
 			);
 		} catch {
 			// A host holding the document in deep $state hands over proxies, which a worker can't

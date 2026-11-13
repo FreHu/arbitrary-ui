@@ -82,7 +82,13 @@ describe('the forms a schema’s oneOf allows', () => {
 
 	it('the arrows move along every tab, the ones not open too; Tab lands on the open one', async () => {
 		await render(Preview, {
-			value: { method: { type: 'bank_transfer', iban: 'CZ65', holder: 'Jo' } },
+			value: {
+				method: {
+					type: 'bank_transfer',
+					iban: 'CZ65',
+					holder: 'Jo'
+				}
+			},
 			schema
 		});
 		await expect.poll(() => tabs().length, { timeout: 5000 }).toBe(3);

@@ -68,7 +68,11 @@ describe('maskValue', () => {
 	});
 
 	it('leaves the value as it was: untouched without a mask, and never changed in place', () => {
-		const doc = { a: { b: 1 }, card: 'x', c: [{ d: 2 }] };
+		const doc = {
+			a: { b: 1 },
+			card: 'x',
+			c: [{ d: 2 }]
+		};
 		const copy = structuredClone(doc);
 		expect(maskValue(doc, hints('{"a": {"label": "A"}}'))).toBe(doc);
 		const masked = maskValue(

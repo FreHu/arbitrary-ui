@@ -18,8 +18,16 @@ const pathOf = (key: string) =>
 const shop = {
 	data: {
 		products: [
-			{ name: 'Mug', price: 9, code: 'sk-12345' },
-			{ name: 'Pen', price: 2, code: 'sk-67890' }
+			{
+				name: 'Mug',
+				price: 9,
+				code: 'sk-12345'
+			},
+			{
+				name: 'Pen',
+				price: 2,
+				code: 'sk-67890'
+			}
 		]
 	},
 	extensions: { cost: 3 }

@@ -175,7 +175,11 @@ describe('the workspace', () => {
 			text: '[1]',
 			file: expect.objectContaining({
 				name: 'orders.json',
-				decoded: { text: '[1]', encoding: 'utf-8', by: 'utf-8' }
+				decoded: {
+					text: '[1]',
+					encoding: 'utf-8',
+					by: 'utf-8'
+				}
 			}),
 			hints: '{"id":{}}',
 			css: 'td{}',
@@ -264,7 +268,11 @@ describe('the workspace', () => {
 		expect(await ws.load({ id: 'a' })).toEqual({
 			text: '{}',
 			file: expect.objectContaining({
-				decoded: { text: '{}', encoding: 'utf-8', by: 'utf-8' }
+				decoded: {
+					text: '{}',
+					encoding: 'utf-8',
+					by: 'utf-8'
+				}
 			}),
 			hints: '{"x":{}}',
 			css: undefined,

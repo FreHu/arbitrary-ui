@@ -14,7 +14,12 @@ describe('numberSpellings', () => {
 			spelled(
 				'{"a": -0, "b": 1.0, "c": 1E5, "d": "1.0", "e": 1e-12, "f": true}'
 			)
-		).toEqual({ a: '-0', b: '1.0', c: '1E5', e: '1e-12' });
+		).toEqual({
+			a: '-0',
+			b: '1.0',
+			c: '1E5',
+			e: '1e-12'
+		});
 	});
 
 	it('follows a path past nested values, strings with brackets, and comments', () => {

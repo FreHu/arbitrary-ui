@@ -139,8 +139,16 @@ describe('opening cells', () => {
 		await show({
 			defs: { money: { type: 'number', minimum: 0 } },
 			fields: [
-				{ name: 'total', $ref: '#/defs/money', description: 'Gross' },
-				{ name: 'tax', $ref: '#/defs/money', description: 'VAT' },
+				{
+					name: 'total',
+					$ref: '#/defs/money',
+					description: 'Gross'
+				},
+				{
+					name: 'tax',
+					$ref: '#/defs/money',
+					description: 'VAT'
+				},
 				{ name: 'note', type: 'string' }
 			]
 		});
@@ -231,10 +239,26 @@ describe('sorting', () => {
 
 	it('amounts in several currencies sort within each currency, and the heading says so', async () => {
 		await show([
-			{ id: 'a', amount: 900, currency: 'CZK' },
-			{ id: 'b', amount: 20, currency: 'EUR' },
-			{ id: 'c', amount: 30, currency: 'CZK' },
-			{ id: 'd', amount: 50, currency: 'EUR' }
+			{
+				id: 'a',
+				amount: 900,
+				currency: 'CZK'
+			},
+			{
+				id: 'b',
+				amount: 20,
+				currency: 'EUR'
+			},
+			{
+				id: 'c',
+				amount: 30,
+				currency: 'CZK'
+			},
+			{
+				id: 'd',
+				amount: 50,
+				currency: 'EUR'
+			}
 		]);
 		const button = heading('Amount').querySelector('button')!;
 		await userEvent.click(button);
@@ -383,7 +407,11 @@ describe('filters', () => {
 describe('cells', () => {
 	it('empty lists and objects read as [] and {}, with a tooltip, and don’t open', async () => {
 		await show(
-			Array.from({ length: 8 }, (_, id) => ({ id, meta: {}, tags: [] }))
+			Array.from({ length: 8 }, (_, id) => ({
+				id,
+				meta: {},
+				tags: []
+			}))
 		);
 		const empties = [...table().querySelectorAll('td .au-empty')];
 		expect(empties).toHaveLength(16);

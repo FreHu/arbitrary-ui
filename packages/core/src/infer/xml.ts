@@ -274,7 +274,11 @@ let last: { text: string; root: Element; shape: Shape } | undefined;
 function read(text: string) {
 	if (last?.text !== text) {
 		const root = parseTree(text);
-		last = { text, root, shape: shapeOf(root) };
+		last = {
+			text,
+			root,
+			shape: shapeOf(root)
+		};
 	}
 	return last;
 }

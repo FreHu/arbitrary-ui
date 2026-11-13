@@ -103,7 +103,11 @@ describe('XML', () => {
 			.getByText('shop.example.com/help/returns', { exact: true })
 			.element();
 		cell.dispatchEvent(
-			new MouseEvent('click', { bubbles: true, cancelable: true, altKey: true })
+			new MouseEvent('click', {
+				bubbles: true,
+				cancelable: true,
+				altKey: true
+			})
 		);
 		expect(paths[0]).toEqual(['urlset', 'url', 15, 'loc']);
 		expect(sitemap.slice(ranges[0]!.start, ranges[0]!.end)).toBe(

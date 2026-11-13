@@ -43,8 +43,11 @@ describe('note names', () => {
 describe('music views', () => {
 	const peaks = { peaks: Array.from({ length: 32 }, (_, i) => i % 5) };
 	const viewOf = (value: unknown, key?: string, view?: string) =>
-		structureViewOf(value, { key, parent: undefined, hint: { view } })?.view
-			.name;
+		structureViewOf(value, {
+			key,
+			parent: undefined,
+			hint: { view }
+		})?.view.name;
 	it('draw peaks, and a playlist where the hints ask for one', () => {
 		expect(viewOf(peaks.peaks, 'peaks')).toBe('peaks');
 		expect(viewOf(peaks.peaks, 'peaks', 'table')).toBeUndefined();
@@ -184,7 +187,11 @@ describe('notesOf', () => {
 	});
 	it('a list of events', () => {
 		const n = notesOf(
-			scale.map((note, i) => ({ time: i / 2, duration: 0.5, note }))
+			scale.map((note, i) => ({
+				time: i / 2,
+				duration: 0.5,
+				note
+			}))
 		);
 		expect(n?.notes.map((x) => x.midi)).toEqual([
 			60, 62, 64, 65, 67, 69, 71, 72
@@ -212,7 +219,13 @@ describe('notesOf', () => {
 	});
 	it('too few, or not notes at all', () => {
 		expect(
-			notesOf(scale.slice(0, 3).map((note, i) => ({ time: i, d: 1, note })))
+			notesOf(
+				scale.slice(0, 3).map((note, i) => ({
+					time: i,
+					d: 1,
+					note
+				}))
+			)
 		).toBeUndefined();
 		expect(
 			notesOf(

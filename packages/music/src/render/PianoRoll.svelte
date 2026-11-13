@@ -62,7 +62,11 @@
 			hi = Math.max(hi, n.midi);
 		}
 		// Two semitones of air above and below.
-		return { end, lo: lo - 2, hi: hi + 2 };
+		return {
+			end,
+			lo: lo - 2,
+			hi: hi + 2
+		};
 	});
 	const end = $derived(span.end);
 	const lo = $derived(span.lo);

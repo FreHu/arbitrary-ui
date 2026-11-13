@@ -9,7 +9,11 @@ const description =
 	'Use **bold**, `code` and [the guide](https://example.com/guide).';
 const api = {
 	openapi: '3.1.0',
-	info: { title: 'Orders API', version: '1.0', description }
+	info: {
+		title: 'Orders API',
+		version: '1.0',
+		description
+	}
 };
 
 describe('markdown', () => {
@@ -35,8 +39,16 @@ describe('markdown', () => {
 
 	it('reads OpenAPI in a string as its own document: its descriptions, not the table’s', async () => {
 		await show([
-			{ id: 1, description: 'A **row** of our own', spec: JSON.stringify(api) },
-			{ id: 2, description: 'Another', spec: JSON.stringify(api) }
+			{
+				id: 1,
+				description: 'A **row** of our own',
+				spec: JSON.stringify(api)
+			},
+			{
+				id: 2,
+				description: 'Another',
+				spec: JSON.stringify(api)
+			}
 		]);
 		expect(document.querySelector('.au-markdown')).toBeNull();
 		await page.getByRole('button', { name: /3.1.0/ }).first().click();

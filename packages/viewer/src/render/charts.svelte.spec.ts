@@ -57,7 +57,11 @@ describe('pie chart', () => {
 			hintsOf(
 				JSON.stringify({
 					hours: { aggregate: 'sum' },
-					$: { groupBy: 'team', chart: 'pie', measure: 'hours' }
+					$: {
+						groupBy: 'team',
+						chart: 'pie',
+						measure: 'hours'
+					}
 				})
 			)
 		);
@@ -68,15 +72,31 @@ describe('pie chart', () => {
 
 	it('sums the measured column without a total on it, and offers every number column', async () => {
 		const rows = [
-			{ city: 'Prague', items: 3, amount: 10 },
-			{ city: 'Prague', items: 4, amount: 20 },
-			{ city: 'Brno', items: 1, amount: 5 }
+			{
+				city: 'Prague',
+				items: 3,
+				amount: 10
+			},
+			{
+				city: 'Prague',
+				items: 4,
+				amount: 20
+			},
+			{
+				city: 'Brno',
+				items: 1,
+				amount: 5
+			}
 		];
 		await show(
 			rows,
 			hintsOf(
 				JSON.stringify({
-					$: { groupBy: 'city', chart: 'pie', measure: 'items' }
+					$: {
+						groupBy: 'city',
+						chart: 'pie',
+						measure: 'items'
+					}
 				})
 			)
 		);
@@ -103,7 +123,11 @@ describe('pie chart', () => {
 			{ orders },
 			hintsOf(
 				JSON.stringify({
-					'$.orders': { groupBy: 'city', chart: 'pie', measure: 'items' }
+					'$.orders': {
+						groupBy: 'city',
+						chart: 'pie',
+						measure: 'items'
+					}
 				})
 			)
 		);
@@ -232,7 +256,15 @@ describe('graph', () => {
 		];
 		await show(
 			rows,
-			hintsOf(JSON.stringify({ $: { view: 'graph', from: 'from', to: 'to' } }))
+			hintsOf(
+				JSON.stringify({
+					$: {
+						view: 'graph',
+						from: 'from',
+						to: 'to'
+					}
+				})
+			)
 		);
 		await expect
 			.poll(() => document.querySelector('figure.au-graph')?.textContent)

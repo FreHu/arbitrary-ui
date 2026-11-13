@@ -72,7 +72,12 @@ function finish(
 		}
 		const at = [...path, ...label];
 		if (node.children.size === 0 && node.row) {
-			out.push({ kind: 'leaf', row: node.row, label, depth });
+			out.push({
+				kind: 'leaf',
+				row: node.row,
+				label,
+				depth
+			});
 			continue;
 		}
 		const children = finish(node, at, depth + 1, isFlagged);

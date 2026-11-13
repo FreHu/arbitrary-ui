@@ -30,7 +30,13 @@ describe('scatterPoints', () => {
 
 	it('colours by the commonest values first, the rest share "Other"', () => {
 		const colours = 'aaaaabbbbcccdddeeffgh'.split('');
-		const rows = colours.map((c, i) => row(i, { x: i, y: i, c }));
+		const rows = colours.map((c, i) =>
+			row(i, {
+				x: i,
+				y: i,
+				c
+			})
+		);
 		const { points, series } = scatterPoints(rows, X, Y, {
 			labelOf: label,
 			colourOf: (r) => String(r.cells[C]),

@@ -41,8 +41,16 @@ describe('the view as edits to the hints', () => {
 		await userEvent.click(heading('Items').querySelector('button')!);
 		await fromCell('city', 'Only this value');
 		await expect.poll(edits).toEqual([
-			{ pattern: '$', option: 'sort', value: { by: 'items', dir: 'asc' } },
-			{ pattern: '$[].city', option: 'filter', value: ['Vienna'] }
+			{
+				pattern: '$',
+				option: 'sort',
+				value: { by: 'items', dir: 'asc' }
+			},
+			{
+				pattern: '$[].city',
+				option: 'filter',
+				value: ['Vienna']
+			}
 		]);
 	});
 
@@ -62,15 +70,29 @@ describe('the view as edits to the hints', () => {
 		await expect
 			.poll(() => edits)
 			.toEqual([
-				{ pattern: '$[].city', option: 'hidden', value: true },
-				{ pattern: '$[].note', option: 'hidden', value: false }
+				{
+					pattern: '$[].city',
+					option: 'hidden',
+					value: true
+				},
+				{
+					pattern: '$[].note',
+					option: 'hidden',
+					value: false
+				}
 			]);
 		// Hidden again, the note is as the rule has it: nothing to write.
 		await page.getByRole('button', { name: /^Choose columns/ }).click();
 		await page.getByRole('menuitemcheckbox', { name: 'Note' }).click();
 		await expect
 			.poll(() => edits)
-			.toEqual([{ pattern: '$[].city', option: 'hidden', value: true }]);
+			.toEqual([
+				{
+					pattern: '$[].city',
+					option: 'hidden',
+					value: true
+				}
+			]);
 	});
 
 	/** The edits reported over the dates example, grouped by date by the hints. */
@@ -91,9 +113,13 @@ describe('the view as edits to the hints', () => {
 		await expect.element(byPeriod()).toHaveValue('month');
 		expect(edits()).toEqual([]);
 		await byPeriod().selectOptions('week');
-		await expect
-			.poll(edits)
-			.toEqual([{ pattern: '$', option: 'period', value: 'week' }]);
+		await expect.poll(edits).toEqual([
+			{
+				pattern: '$',
+				option: 'period',
+				value: 'week'
+			}
+		]);
 	});
 
 	it('a hinted period is taken off once the table is grouped by another column', async () => {
@@ -136,8 +162,16 @@ describe('the view as edits to the hints', () => {
 		await choose('Customer', 'Pin left');
 		await choose('City', 'Group');
 		await expect.poll(edits).toEqual([
-			{ pattern: '$', option: 'groupBy', value: 'city' },
-			{ pattern: '$[].customer', option: 'pinned', value: 'left' }
+			{
+				pattern: '$',
+				option: 'groupBy',
+				value: 'city'
+			},
+			{
+				pattern: '$[].customer',
+				option: 'pinned',
+				value: 'left'
+			}
 		]);
 	});
 
@@ -198,8 +232,16 @@ describe('the view as edits to the hints', () => {
 		await expect
 			.poll(() => edits)
 			.toEqual([
-				{ pattern: '$', option: 'add', value: ['customer.tier'] },
-				{ pattern: '$[].status', option: 'width', value: before + 80 }
+				{
+					pattern: '$',
+					option: 'add',
+					value: ['customer.tier']
+				},
+				{
+					pattern: '$[].status',
+					option: 'width',
+					value: before + 80
+				}
 			]);
 	});
 
@@ -212,7 +254,13 @@ describe('the view as edits to the hints', () => {
 		);
 		await expect
 			.poll(() => edits)
-			.toEqual([{ pattern: '$', option: 'pageSize', value: 100 }]);
+			.toEqual([
+				{
+					pattern: '$',
+					option: 'pageSize',
+					value: 100
+				}
+			]);
 		await userEvent.selectOptions(
 			document.querySelector<HTMLSelectElement>('select')!,
 			'25'
@@ -229,8 +277,16 @@ describe('the view as edits to the hints', () => {
 		await userEvent.click(heading('Items').querySelector('button')!);
 		await page.getByRole('button', { name: 'Remove the City filter' }).click();
 		await expect.poll(edits).toEqual([
-			{ pattern: '$', option: 'sort', value: { by: 'items', dir: 'desc' } },
-			{ pattern: 'city', option: 'filter', value: undefined }
+			{
+				pattern: '$',
+				option: 'sort',
+				value: { by: 'items', dir: 'desc' }
+			},
+			{
+				pattern: 'city',
+				option: 'filter',
+				value: undefined
+			}
 		]);
 	});
 });

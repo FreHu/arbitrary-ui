@@ -115,11 +115,19 @@
 		const n = text.trim() === '' ? undefined : Number(text);
 		if (n !== undefined && !Number.isFinite(n)) return;
 		const range = current?.kind === 'range' ? current : undefined;
-		const next = { min: range?.min, max: range?.max, [which]: n };
+		const next = {
+			min: range?.min,
+			max: range?.max,
+			[which]: n
+		};
 		onchange(
 			next.min === undefined && next.max === undefined && !range?.except?.length
 				? undefined
-				: { kind: 'range', ...next, except: range?.except }
+				: {
+						kind: 'range',
+						...next,
+						except: range?.except
+					}
 		);
 	}
 
@@ -133,7 +141,11 @@
 		onchange(
 			!next.from && !next.to && !dates?.except?.length
 				? undefined
-				: { kind: 'dates', ...next, except: dates?.except }
+				: {
+						kind: 'dates',
+						...next,
+						except: dates?.except
+					}
 		);
 	}
 
@@ -142,7 +154,15 @@
 	);
 	function setTerms(text: string) {
 		const terms = splitTerms(text);
-		onchange(terms.length ? { kind: 'match', terms, exact } : undefined);
+		onchange(
+			terms.length
+				? {
+						kind: 'match',
+						terms,
+						exact
+					}
+				: undefined
+		);
 	}
 
 	const input =
@@ -154,7 +174,12 @@
 	role="dialog"
 	aria-label={t('filter.title', { column: label })}
 	tabindex="-1"
-	use:floating={{ x, y, onclose, focus: 'input' }}
+	use:floating={{
+		x,
+		y,
+		onclose,
+		focus: 'input'
+	}}
 	class="au-filter fixed z-50 flex max-h-[min(70vh,28rem)] w-72 max-w-[calc(100vw-1rem)] flex-col gap-2 rounded-lg border border-line bg-surface p-3 text-sm shadow-lg"
 >
 	<div class="flex items-baseline gap-2">

@@ -40,8 +40,24 @@ export function valueChanges(
 ): Change[] {
 	if (rules && !rules(path).compared) return [];
 	if (a === undefined && b === undefined) return [];
-	if (a === undefined) return [{ op: 'add', path, label, after: b }];
-	if (b === undefined) return [{ op: 'remove', path, label, before: a }];
+	if (a === undefined)
+		return [
+			{
+				op: 'add',
+				path,
+				label,
+				after: b
+			}
+		];
+	if (b === undefined)
+		return [
+			{
+				op: 'remove',
+				path,
+				label,
+				before: a
+			}
+		];
 	if (isPlainObject(a) && isPlainObject(b)) {
 		const keys = [...new Set([...Object.keys(a), ...Object.keys(b)])];
 		return keys.flatMap((k) =>
@@ -52,7 +68,15 @@ export function valueChanges(
 		return listChanges(a, b, rules, path, label);
 	return sameUnder(a, b, rules, path)
 		? []
-		: [{ op: 'replace', path, label, before: a, after: b }];
+		: [
+				{
+					op: 'replace',
+					path,
+					label,
+					before: a,
+					after: b
+				}
+			];
 }
 
 function listChanges(
@@ -196,7 +220,11 @@ export function jsonPatch(changes: Change[]): PatchOperation[] {
 	return changes.map((c) =>
 		c.op === 'remove'
 			? { op: 'remove', path: pointer(c.path) }
-			: { op: c.op, path: pointer(c.path), value: c.after }
+			: {
+					op: c.op,
+					path: pointer(c.path),
+					value: c.after
+				}
 	);
 }
 
@@ -293,5 +321,9 @@ export function comparisonOf(
 		return undefined;
 	const [[before, a], [after, b]] = sides;
 	const rules = compareRules(hints, [], root, 1);
-	return { before, after, changes: valueChanges(a, b, rules) };
+	return {
+		before,
+		after,
+		changes: valueChanges(a, b, rules)
+	};
 }

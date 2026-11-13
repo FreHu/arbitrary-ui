@@ -51,7 +51,11 @@ export function hintEdit(
 		];
 	return matchingKeys(hints, at)
 		.filter((k) => hints[k]?.[option] !== undefined)
-		.map((pattern) => ({ pattern, option, value: undefined }));
+		.map((pattern) => ({
+			pattern,
+			option,
+			value: undefined
+		}));
 }
 
 /** What a table's reader set: each `undefined` where they haven't touched it. */

@@ -18,8 +18,16 @@ const o = (more: Partial<ReadOptions> = {}): ReadOptions => ({
 });
 
 const orders = JSON.stringify([
-	{ id: 1, customer: { name: 'Ann' }, lines: [{ total: 2 }, { total: 3 }] },
-	{ id: 2, customer: { name: 'Ben' }, lines: [{ total: 4 }] }
+	{
+		id: 1,
+		customer: { name: 'Ann' },
+		lines: [{ total: 2 }, { total: 3 }]
+	},
+	{
+		id: 2,
+		customer: { name: 'Ben' },
+		lines: [{ total: 4 }]
+	}
 ]);
 
 beforeEach(() => {

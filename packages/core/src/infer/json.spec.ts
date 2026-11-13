@@ -41,7 +41,11 @@ describe('JSONC', () => {
 	it('leaves comment-like text and commas inside strings alone', () => {
 		expect(
 			parseJson('{"url": "http://x.io/*a*/", "s": ",]", "q": "\\"//"} // end')
-		).toEqual({ url: 'http://x.io/*a*/', s: ',]', q: '"//' });
+		).toEqual({
+			url: 'http://x.io/*a*/',
+			s: ',]',
+			q: '"//'
+		});
 	});
 
 	it('keeps every position, so errors point where they did', () => {

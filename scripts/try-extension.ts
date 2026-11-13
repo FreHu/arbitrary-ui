@@ -46,7 +46,13 @@ const { ctx, worker } = await launchExtension({ sites: [SITE] });
 await ctx.route(`${SITE}/**`, (route) => {
 	const url = new URL(route.request().url());
 	if (url.pathname === '/api/orders')
-		return route.fulfill({ json: { items: orders, total: 30, page: 1 } });
+		return route.fulfill({
+			json: {
+				items: orders,
+				total: 30,
+				page: 1
+			}
+		});
 	if (url.pathname === '/sync')
 		return route.fulfill({
 			json: [
@@ -75,7 +81,11 @@ await ctx.route(`${SITE}/**`, (route) => {
 			},
 			body: url.pathname.endsWith('.json')
 				? JSON.stringify(
-						{ name: 'shop', version: '1.2.0', scripts: { dev: 'vite' } },
+						{
+							name: 'shop',
+							version: '1.2.0',
+							scripts: { dev: 'vite' }
+						},
 						null,
 						2
 					)

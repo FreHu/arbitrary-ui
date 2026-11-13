@@ -26,7 +26,12 @@ export function parsePeriod(s: string): Period | undefined {
 	// Week 53 exists only in years that have it.
 	if (week === 53 && parsePeriod(`${year + 1}-W01`)!.start <= start)
 		return undefined;
-	return { unit: 'week', start, year, week };
+	return {
+		unit: 'week',
+		start,
+		year,
+		week
+	};
 }
 
 /** The period's last day. */

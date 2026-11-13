@@ -82,7 +82,13 @@ interface Example {
  * `name` worded for a thing (a product, a file). The tables' `labels.json` words it for a person,
  * as most of their names are; an example of things says so in its own labels.
  */
-const THING_NAME = { name: { cs: 'Název', sk: 'Názov', uk: 'Назва' } };
+const THING_NAME = {
+	name: {
+		cs: 'Název',
+		sk: 'Názov',
+		uk: 'Назва'
+	}
+};
 
 /** Most common first: `pick` favours the start of a list. */
 const STATUSES = [
@@ -129,14 +135,24 @@ function apiResponsesCompared() {
 			warehouses: second ? ['OSR', 'PRG', 'BRQ'] : ['PRG', 'BRQ', 'OSR'],
 			lines: (() => {
 				const lines = [
-					{ sku: 'TEA-GRN-100', name: 'Green tea', qty: 2, price: 6.4 },
+					{
+						sku: 'TEA-GRN-100',
+						name: 'Green tea',
+						qty: 2,
+						price: 6.4
+					},
 					{
 						sku: 'MUG-CER-350',
 						name: 'Ceramic mug',
 						qty: 1,
 						price: second ? 12.501 : 12.5
 					},
-					{ sku: 'HON-ACA-250', name: 'Acacia honey', qty: 3, price: 8.9 }
+					{
+						sku: 'HON-ACA-250',
+						name: 'Acacia honey',
+						qty: 3,
+						price: 8.9
+					}
 				];
 				return second ? [...lines].reverse() : lines;
 			})(),
@@ -193,11 +209,31 @@ function ordersAndInvoices() {
 		'orders.json': orders,
 		'invoices.json': { issued: '2026-10-01', invoices },
 		'labels.json': {
-			orderNumber: { en: 'Order', cs: 'Objednávka', sk: 'Objednávka' },
-			invoiceNumber: { en: 'Invoice', cs: 'Faktura', sk: 'Faktúra' },
-			placed: { en: 'Placed', cs: 'Objednáno', sk: 'Objednané' },
-			due: { en: 'Due', cs: 'Splatnost', sk: 'Splatnosť' },
-			issued: { en: 'Issued', cs: 'Vystaveno', sk: 'Vystavené' }
+			orderNumber: {
+				en: 'Order',
+				cs: 'Objednávka',
+				sk: 'Objednávka'
+			},
+			invoiceNumber: {
+				en: 'Invoice',
+				cs: 'Faktura',
+				sk: 'Faktúra'
+			},
+			placed: {
+				en: 'Placed',
+				cs: 'Objednáno',
+				sk: 'Objednané'
+			},
+			due: {
+				en: 'Due',
+				cs: 'Splatnost',
+				sk: 'Splatnosť'
+			},
+			issued: {
+				en: 'Issued',
+				cs: 'Vystaveno',
+				sk: 'Vystavené'
+			}
 		},
 		'orders.labels.json': {
 			status: {
@@ -294,7 +330,11 @@ const welcomeHints = {
 		chart: 'bars',
 		measure: 'revenue'
 	},
-	revenue: { format: 'money', currency: 'EUR', aggregate: 'sum' }
+	revenue: {
+		format: 'money',
+		currency: 'EUR',
+		aggregate: 'sum'
+	}
 };
 
 /** Orders as `mongoexport` writes them: Extended JSON for ids, dates and exact numbers. */
@@ -333,7 +373,11 @@ function dynamoScan() {
 		note: o.express ? { S: 'Leave at the door' } : { NULL: true },
 		address: { M: { city: { S: o.city }, country: { S: 'CZ' } } }
 	}));
-	return { Items: items, Count: items.length, ScannedCount: items.length };
+	return {
+		Items: items,
+		Count: items.length,
+		ScannedCount: items.length
+	};
 }
 
 /** The same orders from Firestore's REST API: documents with typed fields one level down. */
@@ -626,7 +670,11 @@ const LEGACY_ORDERS_SCHEMA = {
 					title: 'Amount',
 					description: 'Order total including VAT, in the order currency'
 				},
-				ccy: { type: 'string', enum: ['EUR', 'CZK'], title: 'Currency' },
+				ccy: {
+					type: 'string',
+					enum: ['EUR', 'CZK'],
+					title: 'Currency'
+				},
 				chan: {
 					type: 'string',
 					enum: ['W', 'S', 'T'],
@@ -657,7 +705,11 @@ const ACCOUNTING_COMMON_SCHEMA = {
 			type: 'number',
 			description: 'In the document currency, rounded to cents'
 		},
-		currency: { type: 'string', enum: ['EUR', 'CZK'], title: 'Currency' },
+		currency: {
+			type: 'string',
+			enum: ['EUR', 'CZK'],
+			title: 'Currency'
+		},
 		documentStatus: {
 			title: 'Status',
 			description: 'Where the document is in its life',
@@ -824,7 +876,11 @@ function shipmentPage() {
 			kg: round(0.2 + r.small() * 24, 1),
 			eta: new Date(r.time(start, 6 * DAY, 30 * MINUTE)).toISOString()
 		})),
-		page: { n: 1, of: 9, total: 213 }
+		page: {
+			n: 1,
+			of: 9,
+			total: 213
+		}
 	};
 }
 
@@ -873,7 +929,11 @@ const SELLER_RATINGS_SCHEMA = {
 				maximum: 5,
 				multipleOf: 0.1
 			},
-			reviews: { type: 'integer', title: 'Reviews', minimum: 0 },
+			reviews: {
+				type: 'integer',
+				title: 'Reviews',
+				minimum: 0
+			},
 			onTime: {
 				type: 'number',
 				title: 'Shipped on time (%)',
@@ -911,7 +971,11 @@ function paymentsByMethod() {
 				expiry: `${String(r.int(1, 12)).padStart(2, '0')}/${r.int(27, 31)}`,
 				holder: who.name
 			}),
-			paypal: () => ({ type: 'paypal', email: who.email, payerId: digits(10) }),
+			paypal: () => ({
+				type: 'paypal',
+				email: who.email,
+				payerId: digits(10)
+			}),
 			bank: () => ({
 				type: 'bank_transfer',
 				iban: `CZ${digits(2)} 0800 ${digits(4)} ${digits(4)} ${digits(4)} ${digits(4)}`,
@@ -947,9 +1011,21 @@ const PAYMENTS_SCHEMA = {
 			id: { type: 'string', title: 'Payment' },
 			order: { type: 'string', title: 'Order' },
 			customer: { type: 'string', title: 'Customer' },
-			amount: { type: 'number', title: 'Amount', multipleOf: 0.01 },
-			currency: { type: 'string', enum: ['EUR', 'CZK'], title: 'Currency' },
-			paidAt: { type: 'string', format: 'date-time', title: 'Paid' },
+			amount: {
+				type: 'number',
+				title: 'Amount',
+				multipleOf: 0.01
+			},
+			currency: {
+				type: 'string',
+				enum: ['EUR', 'CZK'],
+				title: 'Currency'
+			},
+			paidAt: {
+				type: 'string',
+				format: 'date-time',
+				title: 'Paid'
+			},
 			method: {
 				title: 'Paid by',
 				description: 'How the customer paid: each way has its own fields',
@@ -1007,7 +1083,11 @@ const PAYMENTS_SCHEMA = {
 			required: ['type', 'email'],
 			properties: {
 				type: { const: 'paypal' },
-				email: { type: 'string', format: 'email', title: 'PayPal account' },
+				email: {
+					type: 'string',
+					format: 'email',
+					title: 'PayPal account'
+				},
 				payerId: { type: 'string', title: 'Payer ID' }
 			}
 		}
@@ -1090,7 +1170,11 @@ const WEBHOOK_SCHEMA = {
 	title: 'Webhook deliveries',
 	type: 'object',
 	properties: {
-		endpoint: { type: 'string', format: 'uri', title: 'Endpoint' },
+		endpoint: {
+			type: 'string',
+			format: 'uri',
+			title: 'Endpoint'
+		},
 		active: { type: 'boolean', title: 'Active' },
 		sampleEvent: {
 			$ref: '#/$defs/event',
@@ -1105,7 +1189,11 @@ const WEBHOOK_SCHEMA = {
 				required: ['delivery', 'response', 'event'],
 				properties: {
 					delivery: { type: 'string', title: 'Delivery' },
-					attempt: { type: 'integer', minimum: 1, title: 'Attempt' },
+					attempt: {
+						type: 'integer',
+						minimum: 1,
+						title: 'Attempt'
+					},
 					response: { type: 'integer', title: 'Response status' },
 					tookMs: { type: 'integer', title: 'Took (ms)' },
 					event: { $ref: '#/$defs/event' }
@@ -1128,7 +1216,11 @@ const WEBHOOK_SCHEMA = {
 			required: ['id', 'type', 'created', 'data'],
 			properties: {
 				id: { type: 'string', title: 'Event ID' },
-				created: { type: 'string', format: 'date-time', title: 'Created' }
+				created: {
+					type: 'string',
+					format: 'date-time',
+					title: 'Created'
+				}
 			}
 		},
 		orderPaid: {
@@ -1368,7 +1460,13 @@ function jsonLinesLog(): string {
 				err: { type: 'TimeoutError', message: 'upstream timeout after 3000 ms' }
 			};
 		if (slow)
-			return { level: 40, ...base, msg: 'slow request', url, responseTime: ms };
+			return {
+				level: 40,
+				...base,
+				msg: 'slow request',
+				url,
+				responseTime: ms
+			};
 		return {
 			level: 30,
 			...base,
@@ -1585,7 +1683,11 @@ function priceLists(): { september: string; october: string } {
 }
 
 const SALES_HINTS = {
-	revenue: { format: 'money', currency: 'EUR', aggregate: 'sum' },
+	revenue: {
+		format: 'money',
+		currency: 'EUR',
+		aggregate: 'sum'
+	},
 	units: { aggregate: 'sum' }
 };
 
@@ -1756,7 +1858,11 @@ function graphqlShop() {
 /** Strings that hold something else: a token, base64 JSON, images, CSS, SQL, HTML. */
 function stringsWithContent() {
 	const token = [
-		b64url({ alg: 'RS256', typ: 'JWT', kid: 'shop-2026' }),
+		b64url({
+			alg: 'RS256',
+			typ: 'JWT',
+			kid: 'shop-2026'
+		}),
 		b64url({
 			sub: 'c9f1e2',
 			name: 'Ann Novák',
@@ -1818,7 +1924,11 @@ function numbersInDisguise() {
 			[970, 250],
 			[300, 600]
 		],
-		user: { email: 'de@example.com', roleIds: [6], hasAvatar: false },
+		user: {
+			email: 'de@example.com',
+			roleIds: [6],
+			hasAvatar: false
+		},
 		cities: [
 			['Prague', 1200, 10],
 			['Brno', -340, 40],
@@ -1827,7 +1937,11 @@ function numbersInDisguise() {
 			['Oslo', 0, 60],
 			['Lisbon', 640, 33],
 			['Warsaw', 2300, 18]
-		].map(([city, profit, visits]) => ({ city, profit, visits }))
+		].map(([city, profit, visits]) => ({
+			city,
+			profit,
+			visits
+		}))
 	};
 }
 
@@ -1922,7 +2036,11 @@ function customersWithPhones() {
 	});
 }
 
-const LOG_LEVEL = { dev: 'debug', staging: 'info', prod: 'warn' };
+const LOG_LEVEL = {
+	dev: 'debug',
+	staging: 'info',
+	prod: 'warn'
+};
 
 /**
  * Ten levels of tables inside tables: company → departments → projects → epics → sprints →
@@ -2348,7 +2466,11 @@ function metroMap() {
 		format_version: '1.0',
 		generated_by: 'cytoscape-3.10.2',
 		target_cytoscapejs_version: '~2.1',
-		data: { name: 'Metro', SUID: 52, selected: true },
+		data: {
+			name: 'Metro',
+			SUID: 52,
+			selected: true
+		},
 		elements: { nodes, edges }
 	};
 }
@@ -2401,7 +2523,11 @@ function researchNetwork() {
 	});
 	return {
 		attributes: {},
-		options: { type: 'undirected', multi: true, allowSelfLoops: true },
+		options: {
+			type: 'undirected',
+			multi: true,
+			allowSelfLoops: true
+		},
 		nodes,
 		edges
 	};
@@ -2650,7 +2776,12 @@ function junitReport(): string {
 		],
 		['users.ProfileTest', ['savesAvatar']]
 	] as const;
-	let total = { tests: 0, failures: 0, skipped: 0, time: 0 };
+	let total = {
+		tests: 0,
+		failures: 0,
+		skipped: 0,
+		time: 0
+	};
 	let at = Date.UTC(2026, 10, 10, 8, 0, 0);
 	const stamp = (t: number) => new Date(t).toISOString().slice(0, 19);
 	const xmlSuites = suites.map(([suite, names]) => {
@@ -2660,11 +2791,19 @@ function junitReport(): string {
 		const cases = names.map((name) => {
 			if (name === 'paysByTransfer' || name === 'declinesExpiredCard') {
 				skipped++;
-				return xmlElement('testcase', { name, classname: suite, time: 0 }, [
-					xmlElement('skipped', {
-						message: 'Disabled until the payment sandbox is back'
-					})
-				]);
+				return xmlElement(
+					'testcase',
+					{
+						name,
+						classname: suite,
+						time: 0
+					},
+					[
+						xmlElement('skipped', {
+							message: 'Disabled until the payment sandbox is back'
+						})
+					]
+				);
 			}
 			const time = round(
 				suite.endsWith('IT') ? r.between(0.4, 3.5) : r.small() * 0.2,
@@ -2680,15 +2819,27 @@ function junitReport(): string {
 					`\tat org.junit.jupiter.api.AssertionUtils.fail(AssertionUtils.java:55)`,
 					`\tat ${suite}.${name}(${suite.split('.')[1]}.java:${r.int(20, 140)})`
 				].join('\n');
-				return xmlElement('testcase', { name, classname: suite, time }, [
-					xmlElement(
-						'failure',
-						{ message, type: 'org.opentest4j.AssertionFailedError' },
-						xmlText(trace)
-					)
-				]);
+				return xmlElement(
+					'testcase',
+					{
+						name,
+						classname: suite,
+						time
+					},
+					[
+						xmlElement(
+							'failure',
+							{ message, type: 'org.opentest4j.AssertionFailedError' },
+							xmlText(trace)
+						)
+					]
+				);
 			}
-			return xmlElement('testcase', { name, classname: suite, time });
+			return xmlElement('testcase', {
+				name,
+				classname: suite,
+				time
+			});
 		});
 		suiteTime = round(suiteTime, 3);
 		total = {
@@ -2731,7 +2882,11 @@ function junitReport(): string {
 	});
 	return `${XML_DECLARATION}\n${xmlElement(
 		'testsuites',
-		{ name: 'orders-service', ...total, errors: 0 },
+		{
+			name: 'orders-service',
+			...total,
+			errors: 0
+		},
 		xmlSuites
 	)}\n`;
 }
@@ -3042,7 +3197,11 @@ const examples: Example[] = [
 		data: orders(60).map((o) => ({
 			...o,
 			exchangeRate: (
-				{ EUR: 1, CZK: 0.0398, USD: 0.9213 } as Record<string, number>
+				{
+					EUR: 1,
+					CZK: 0.0398,
+					USD: 0.9213
+				} as Record<string, number>
 			)[o.currency]
 		})),
 		hints: {
@@ -3073,9 +3232,21 @@ const examples: Example[] = [
 		},
 		// The hints' shorter headings in every language, over the shared labels' longer ones.
 		labels: {
-			orderNumber: { cs: 'Objednávka', sk: 'Objednávka', uk: 'Замовлення' },
-			items: { cs: 'Ks', sk: 'Ks', uk: 'К-сть' },
-			createdAt: { cs: 'Objednáno', sk: 'Objednané', uk: 'Замовлено' }
+			orderNumber: {
+				cs: 'Objednávka',
+				sk: 'Objednávka',
+				uk: 'Замовлення'
+			},
+			items: {
+				cs: 'Ks',
+				sk: 'Ks',
+				uk: 'К-сть'
+			},
+			createdAt: {
+				cs: 'Objednáno',
+				sk: 'Objednané',
+				uk: 'Замовлено'
+			}
 		},
 		css: `.au-th {
 	text-transform: uppercase;
@@ -3120,7 +3291,11 @@ const examples: Example[] = [
 			settings: {
 				theme: 'dark',
 				language: 'cs',
-				notifications: { email: true, sms: false, push: true },
+				notifications: {
+					email: true,
+					sms: false,
+					push: true
+				},
 				quietHours: { from: '22:00', to: '07:00' }
 			},
 			bio: 'Runs the support desk.\nLikes long hikes and short meetings.',
@@ -3191,14 +3366,22 @@ const examples: Example[] = [
 			}
 		},
 		labels: {
-			speakers: { cs: 'Mluvčí', sk: 'Hovoriaci', uk: 'Носії' },
+			speakers: {
+				cs: 'Mluvčí',
+				sk: 'Hovoriaci',
+				uk: 'Носії'
+			},
 			rtl: {
 				en: 'Right to left',
 				cs: 'Zprava doleva',
 				sk: 'Sprava doľava',
 				uk: 'Справа наліво'
 			},
-			coverage: { cs: 'Pokrytí', sk: 'Pokrytie', uk: 'Покриття' }
+			coverage: {
+				cs: 'Pokrytí',
+				sk: 'Pokrytie',
+				uk: 'Покриття'
+			}
 		}
 	},
 	{
@@ -3311,7 +3494,11 @@ const examples: Example[] = [
 					confirm: 'Êtes-vous sûr ?',
 					loading: 'Chargement…'
 				},
-				nav: { home: 'Accueil', orders: 'Commandes', settings: 'Paramètres' },
+				nav: {
+					home: 'Accueil',
+					orders: 'Commandes',
+					settings: 'Paramètres'
+				},
 				orders: {
 					title: 'Commandes',
 					count: '{count, plural, one {# commande} other {# commandes}}',
@@ -3332,7 +3519,11 @@ const examples: Example[] = [
 					cancel: 'Abbrechen',
 					loading: 'Wird geladen…'
 				},
-				nav: { home: 'Start', orders: 'Bestellungen', customers: 'Kunden' },
+				nav: {
+					home: 'Start',
+					orders: 'Bestellungen',
+					customers: 'Kunden'
+				},
 				orders: {
 					title: 'Bestellungen',
 					status: { pending: 'Ausstehend', shipped: 'Versandt' },
@@ -3638,7 +3829,11 @@ const examples: Example[] = [
 						clients: prod ? [clients[2], clients[0], clients[1]] : clients,
 						roles: { realm: prod ? roles.reverse() : roles },
 						smtpServer: prod
-							? { host: 'smtp.example.com', port: '587', starttls: 'true' }
+							? {
+									host: 'smtp.example.com',
+									port: '587',
+									starttls: 'true'
+								}
 							: {}
 					}
 				];
@@ -3735,8 +3930,18 @@ const examples: Example[] = [
 			customers: {
 				$id: '2',
 				$values: [
-					{ $id: '3', id: 7, name: 'Ann Novak', city: 'Prague' },
-					{ $id: '4', id: 8, name: 'Bob Smith', city: 'Vienna' }
+					{
+						$id: '3',
+						id: 7,
+						name: 'Ann Novak',
+						city: 'Prague'
+					},
+					{
+						$id: '4',
+						id: 8,
+						name: 'Bob Smith',
+						city: 'Vienna'
+					}
 				]
 			},
 			orders: {
@@ -3788,7 +3993,11 @@ const examples: Example[] = [
 		data: sales(400),
 		hints: {
 			...SALES_HINTS,
-			$: { groupBy: 'region', chart: 'bars', measure: 'revenue' }
+			$: {
+				groupBy: 'region',
+				chart: 'bars',
+				measure: 'revenue'
+			}
 		}
 	},
 	{
@@ -3823,7 +4032,11 @@ const examples: Example[] = [
 		data: sales(400),
 		hints: {
 			...SALES_HINTS,
-			$: { groupBy: 'channel', chart: 'pie', measure: 'revenue' }
+			$: {
+				groupBy: 'channel',
+				chart: 'pie',
+				measure: 'revenue'
+			}
 		}
 	},
 	// Daily figures over months: a line per channel, where columns would be too thin to read.
@@ -3846,12 +4059,26 @@ const examples: Example[] = [
 		file: '05-charts/38-scatter-plot',
 		data: flats(),
 		hints: {
-			price: { format: 'money', currency: 'EUR', decimals: 0 },
+			price: {
+				format: 'money',
+				currency: 'EUR',
+				decimals: 0
+			},
 			area: { label: 'Area (m²)' },
-			$: { scatter: { x: 'area', y: 'price', color: 'city' } }
+			$: {
+				scatter: {
+					x: 'area',
+					y: 'price',
+					color: 'city'
+				}
+			}
 		},
 		labels: {
-			area: { cs: 'Plocha (m²)', sk: 'Plocha (m²)', uk: 'Площа (м²)' }
+			area: {
+				cs: 'Plocha (m²)',
+				sk: 'Plocha (m²)',
+				uk: 'Площа (м²)'
+			}
 		}
 	},
 	// A list of numbers in a cell is a series: a sparkline and where it ended, every value on hover.
@@ -3860,7 +4087,11 @@ const examples: Example[] = [
 		data: watchlist(),
 		hints: {
 			price: { format: 'money', currency: 'EUR' },
-			last30Days: { format: 'money', currency: 'EUR', label: 'Last 30 days' },
+			last30Days: {
+				format: 'money',
+				currency: 'EUR',
+				label: 'Last 30 days'
+			},
 			change: { format: 'percent', scale: 'diverge' }
 		},
 		labels: THING_NAME
@@ -3871,7 +4102,11 @@ const examples: Example[] = [
 		data: deliveries(),
 		hints: {
 			hours: { label: 'Delivery time (h)', aggregate: 'avg' },
-			$: { groupBy: 'carrier', chart: 'spread', measure: 'hours' }
+			$: {
+				groupBy: 'carrier',
+				chart: 'spread',
+				measure: 'hours'
+			}
 		},
 		labels: {
 			hours: {
@@ -3948,16 +4183,56 @@ const examples: Example[] = [
 		raw: { ext: 'csv', text: shopExportCsv() },
 		// A spreadsheet's headings, capitalized, aren't the shared labels' field names.
 		labels: {
-			Order: { cs: 'Objednávka', sk: 'Objednávka', uk: 'Замовлення' },
-			Placed: { cs: 'Objednáno', sk: 'Objednané', uk: 'Замовлено' },
-			Customer: { cs: 'Zákazník', sk: 'Zákazník', uk: 'Клієнт' },
-			Email: { cs: 'E-mail', sk: 'E-mail', uk: 'Ел. пошта' },
-			Zip: { cs: 'PSČ', sk: 'PSČ', uk: 'Індекс' },
-			Total: { cs: 'Celkem', sk: 'Spolu', uk: 'Разом' },
-			Currency: { cs: 'Měna', sk: 'Mena', uk: 'Валюта' },
-			Paid: { cs: 'Zaplaceno', sk: 'Zaplatené', uk: 'Оплачено' },
-			Tags: { cs: 'Štítky', sk: 'Štítky', uk: 'Теги' },
-			Metadata: { cs: 'Metadata', sk: 'Metadáta', uk: 'Метадані' }
+			Order: {
+				cs: 'Objednávka',
+				sk: 'Objednávka',
+				uk: 'Замовлення'
+			},
+			Placed: {
+				cs: 'Objednáno',
+				sk: 'Objednané',
+				uk: 'Замовлено'
+			},
+			Customer: {
+				cs: 'Zákazník',
+				sk: 'Zákazník',
+				uk: 'Клієнт'
+			},
+			Email: {
+				cs: 'E-mail',
+				sk: 'E-mail',
+				uk: 'Ел. пошта'
+			},
+			Zip: {
+				cs: 'PSČ',
+				sk: 'PSČ',
+				uk: 'Індекс'
+			},
+			Total: {
+				cs: 'Celkem',
+				sk: 'Spolu',
+				uk: 'Разом'
+			},
+			Currency: {
+				cs: 'Měna',
+				sk: 'Mena',
+				uk: 'Валюта'
+			},
+			Paid: {
+				cs: 'Zaplaceno',
+				sk: 'Zaplatené',
+				uk: 'Оплачено'
+			},
+			Tags: {
+				cs: 'Štítky',
+				sk: 'Štítky',
+				uk: 'Теги'
+			},
+			Metadata: {
+				cs: 'Metadata',
+				sk: 'Metadáta',
+				uk: 'Метадані'
+			}
 		}
 	},
 	// Logs as they're written, one example per format: rows with levels, times and messages.
@@ -4005,37 +4280,157 @@ const examples: Example[] = [
 				sk: 'Rok založenia',
 				uk: 'Рік заснування'
 			},
-			departments: { cs: 'Oddělení', sk: 'Oddelenia', uk: 'Відділи' },
-			head: { cs: 'Vedoucí', sk: 'Vedúci', uk: 'Керівник' },
-			headcount: { cs: 'Počet lidí', sk: 'Počet ľudí', uk: 'Працівників' },
-			projects: { cs: 'Projekty', sk: 'Projekty', uk: 'Проєкти' },
-			code: { cs: 'Kód', sk: 'Kód', uk: 'Код' },
-			budget: { cs: 'Rozpočet', sk: 'Rozpočet', uk: 'Бюджет' },
-			epics: { cs: 'Epiky', sk: 'Epiky', uk: 'Епіки' },
-			owner: { cs: 'Vlastník', sk: 'Vlastník', uk: 'Відповідальний' },
-			progress: { cs: 'Postup', sk: 'Postup', uk: 'Прогрес' },
-			sprints: { cs: 'Sprinty', sk: 'Šprinty', uk: 'Спринти' },
-			goal: { cs: 'Cíl', sk: 'Cieľ', uk: 'Мета' },
-			tasks: { cs: 'Úkoly', sk: 'Úlohy', uk: 'Завдання' },
-			key: { cs: 'Klíč', sk: 'Kľúč', uk: 'Ключ' },
-			title: { cs: 'Název', sk: 'Názov', uk: 'Назва' },
-			assignee: { cs: 'Řešitel', sk: 'Riešiteľ', uk: 'Виконавець' },
-			points: { cs: 'Body', sk: 'Body', uk: 'Бали' },
-			subtasks: { cs: 'Dílčí úkoly', sk: 'Podúlohy', uk: 'Підзавдання' },
-			done: { cs: 'Hotovo', sk: 'Hotové', uk: 'Виконано' },
-			commits: { cs: 'Commity', sk: 'Commity', uk: 'Коміти' },
-			author: { cs: 'Autor', sk: 'Autor', uk: 'Автор' },
-			committedAt: { cs: 'Čas commitu', sk: 'Čas commitu', uk: 'Час коміту' },
-			message: { cs: 'Zpráva', sk: 'Správa', uk: 'Повідомлення' },
-			files: { cs: 'Soubory', sk: 'Súbory', uk: 'Файли' },
-			path: { cs: 'Cesta', sk: 'Cesta', uk: 'Шлях' },
-			additions: { cs: 'Přidáno', sk: 'Pridané', uk: 'Додано' },
-			deletions: { cs: 'Odebráno', sk: 'Odobrané', uk: 'Видалено' },
+			departments: {
+				cs: 'Oddělení',
+				sk: 'Oddelenia',
+				uk: 'Відділи'
+			},
+			head: {
+				cs: 'Vedoucí',
+				sk: 'Vedúci',
+				uk: 'Керівник'
+			},
+			headcount: {
+				cs: 'Počet lidí',
+				sk: 'Počet ľudí',
+				uk: 'Працівників'
+			},
+			projects: {
+				cs: 'Projekty',
+				sk: 'Projekty',
+				uk: 'Проєкти'
+			},
+			code: {
+				cs: 'Kód',
+				sk: 'Kód',
+				uk: 'Код'
+			},
+			budget: {
+				cs: 'Rozpočet',
+				sk: 'Rozpočet',
+				uk: 'Бюджет'
+			},
+			epics: {
+				cs: 'Epiky',
+				sk: 'Epiky',
+				uk: 'Епіки'
+			},
+			owner: {
+				cs: 'Vlastník',
+				sk: 'Vlastník',
+				uk: 'Відповідальний'
+			},
+			progress: {
+				cs: 'Postup',
+				sk: 'Postup',
+				uk: 'Прогрес'
+			},
+			sprints: {
+				cs: 'Sprinty',
+				sk: 'Šprinty',
+				uk: 'Спринти'
+			},
+			goal: {
+				cs: 'Cíl',
+				sk: 'Cieľ',
+				uk: 'Мета'
+			},
+			tasks: {
+				cs: 'Úkoly',
+				sk: 'Úlohy',
+				uk: 'Завдання'
+			},
+			key: {
+				cs: 'Klíč',
+				sk: 'Kľúč',
+				uk: 'Ключ'
+			},
+			title: {
+				cs: 'Název',
+				sk: 'Názov',
+				uk: 'Назва'
+			},
+			assignee: {
+				cs: 'Řešitel',
+				sk: 'Riešiteľ',
+				uk: 'Виконавець'
+			},
+			points: {
+				cs: 'Body',
+				sk: 'Body',
+				uk: 'Бали'
+			},
+			subtasks: {
+				cs: 'Dílčí úkoly',
+				sk: 'Podúlohy',
+				uk: 'Підзавдання'
+			},
+			done: {
+				cs: 'Hotovo',
+				sk: 'Hotové',
+				uk: 'Виконано'
+			},
+			commits: {
+				cs: 'Commity',
+				sk: 'Commity',
+				uk: 'Коміти'
+			},
+			author: {
+				cs: 'Autor',
+				sk: 'Autor',
+				uk: 'Автор'
+			},
+			committedAt: {
+				cs: 'Čas commitu',
+				sk: 'Čas commitu',
+				uk: 'Час коміту'
+			},
+			message: {
+				cs: 'Zpráva',
+				sk: 'Správa',
+				uk: 'Повідомлення'
+			},
+			files: {
+				cs: 'Soubory',
+				sk: 'Súbory',
+				uk: 'Файли'
+			},
+			path: {
+				cs: 'Cesta',
+				sk: 'Cesta',
+				uk: 'Шлях'
+			},
+			additions: {
+				cs: 'Přidáno',
+				sk: 'Pridané',
+				uk: 'Додано'
+			},
+			deletions: {
+				cs: 'Odebráno',
+				sk: 'Odobrané',
+				uk: 'Видалено'
+			},
 			// A diff's lines, not an order's.
-			lines: { cs: 'Řádky', sk: 'Riadky', uk: 'Рядки' },
-			line: { cs: 'Řádek', sk: 'Riadok', uk: 'Рядок' },
-			op: { cs: 'Změna', sk: 'Zmena', uk: 'Зміна' },
-			text: { cs: 'Text', sk: 'Text', uk: 'Текст' }
+			lines: {
+				cs: 'Řádky',
+				sk: 'Riadky',
+				uk: 'Рядки'
+			},
+			line: {
+				cs: 'Řádek',
+				sk: 'Riadok',
+				uk: 'Рядок'
+			},
+			op: {
+				cs: 'Změna',
+				sk: 'Zmena',
+				uk: 'Зміна'
+			},
+			text: {
+				cs: 'Text',
+				sk: 'Text',
+				uk: 'Текст'
+			}
 		}
 	},
 	// Every column a different reading: hashes, Markdown notes, amounts in USD, EUR and yen, JSON.
@@ -4043,11 +4438,31 @@ const examples: Example[] = [
 		file: '01-tables/50-shareholder-registry',
 		raw: { ext: 'csv', text: shareholderRegistryCsv() },
 		labels: {
-			Holder: { cs: 'Akcionář', sk: 'Akcionár', uk: 'Акціонер' },
-			Notes: { cs: 'Poznámky', sk: 'Poznámky', uk: 'Примітки' },
-			Amount: { cs: 'Částka', sk: 'Suma', uk: 'Сума' },
-			Currency: { cs: 'Měna', sk: 'Mena', uk: 'Валюта' },
-			Metadata: { cs: 'Metadata', sk: 'Metadáta', uk: 'Метадані' }
+			Holder: {
+				cs: 'Akcionář',
+				sk: 'Akcionár',
+				uk: 'Акціонер'
+			},
+			Notes: {
+				cs: 'Poznámky',
+				sk: 'Poznámky',
+				uk: 'Примітки'
+			},
+			Amount: {
+				cs: 'Částka',
+				sk: 'Suma',
+				uk: 'Сума'
+			},
+			Currency: {
+				cs: 'Měna',
+				sk: 'Mena',
+				uk: 'Валюта'
+			},
+			Metadata: {
+				cs: 'Metadata',
+				sk: 'Metadáta',
+				uk: 'Метадані'
+			}
 		}
 	},
 	// Every kind of value a spreadsheet rewrites on opening a CSV, each row's note saying how.
@@ -4056,30 +4471,86 @@ const examples: Example[] = [
 		raw: { ext: 'csv', text: spreadsheetChangesCsv() },
 		hints: { Note: { detail: true } },
 		labels: {
-			ZIP: { cs: 'PSČ', sk: 'PSČ', uk: 'Індекс' },
+			ZIP: {
+				cs: 'PSČ',
+				sk: 'PSČ',
+				uk: 'Індекс'
+			},
 			'Order ID': {
 				cs: 'Číslo objednávky',
 				sk: 'Číslo objednávky',
 				uk: 'Номер замовлення'
 			},
-			Card: { cs: 'Karta', sk: 'Karta', uk: 'Картка' },
-			Phone: { cs: 'Telefon', sk: 'Telefón', uk: 'Телефон' },
-			Date: { cs: 'Datum', sk: 'Dátum', uk: 'Дата' },
-			'US date': { cs: 'Datum v USA', sk: 'Dátum v USA', uk: 'Дата в США' },
-			'Part no.': { cs: 'Číslo dílu', sk: 'Číslo dielu', uk: 'Номер деталі' },
-			Gene: { cs: 'Gen', sk: 'Gén', uk: 'Ген' },
+			Card: {
+				cs: 'Karta',
+				sk: 'Karta',
+				uk: 'Картка'
+			},
+			Phone: {
+				cs: 'Telefon',
+				sk: 'Telefón',
+				uk: 'Телефон'
+			},
+			Date: {
+				cs: 'Datum',
+				sk: 'Dátum',
+				uk: 'Дата'
+			},
+			'US date': {
+				cs: 'Datum v USA',
+				sk: 'Dátum v USA',
+				uk: 'Дата в США'
+			},
+			'Part no.': {
+				cs: 'Číslo dílu',
+				sk: 'Číslo dielu',
+				uk: 'Номер деталі'
+			},
+			Gene: {
+				cs: 'Gen',
+				sk: 'Gén',
+				uk: 'Ген'
+			},
 			'Product code': {
 				cs: 'Kód výrobku',
 				sk: 'Kód výrobku',
 				uk: 'Код товару'
 			},
-			Version: { cs: 'Verze', sk: 'Verzia', uk: 'Версія' },
-			Size: { cs: 'Rozměr', sk: 'Rozmer', uk: 'Розмір' },
-			Time: { cs: 'Čas', sk: 'Čas', uk: 'Час' },
-			Discount: { cs: 'Sleva', sk: 'Zľava', uk: 'Знижка' },
-			Active: { cs: 'Aktivní', sk: 'Aktívny', uk: 'Активний' },
-			Comment: { cs: 'Komentář', sk: 'Komentár', uk: 'Коментар' },
-			Note: { cs: 'Poznámka', sk: 'Poznámka', uk: 'Примітка' }
+			Version: {
+				cs: 'Verze',
+				sk: 'Verzia',
+				uk: 'Версія'
+			},
+			Size: {
+				cs: 'Rozměr',
+				sk: 'Rozmer',
+				uk: 'Розмір'
+			},
+			Time: {
+				cs: 'Čas',
+				sk: 'Čas',
+				uk: 'Час'
+			},
+			Discount: {
+				cs: 'Sleva',
+				sk: 'Zľava',
+				uk: 'Знижка'
+			},
+			Active: {
+				cs: 'Aktivní',
+				sk: 'Aktívny',
+				uk: 'Активний'
+			},
+			Comment: {
+				cs: 'Komentář',
+				sk: 'Komentár',
+				uk: 'Коментар'
+			},
+			Note: {
+				cs: 'Poznámka',
+				sk: 'Poznámka',
+				uk: 'Примітка'
+			}
 		}
 	},
 	// Networks in the JSON shapes graph tools write: drawn, coloured by group, placed where they say.

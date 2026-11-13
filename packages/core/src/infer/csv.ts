@@ -56,7 +56,11 @@ export function delimitedCells(text: string): {
 		? result.data.filter((r) => !isBlankRow(r))
 		: result.data;
 	const head = body.shift() ?? [];
-	return { head, body, delimiter: result.meta.delimiter };
+	return {
+		head,
+		body,
+		delimiter: result.meta.delimiter
+	};
 }
 
 export function parseDelimited(text: string): Delimited {

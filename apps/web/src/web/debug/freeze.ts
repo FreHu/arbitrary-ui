@@ -37,7 +37,11 @@ function where(el: Element): string {
 }
 
 function crumb(kind: string, what: string) {
-	const c: Crumb = { t: Date.now(), kind, what };
+	const c: Crumb = {
+		t: Date.now(),
+		kind,
+		what
+	};
 	post({ type: 'crumb', crumb: c });
 }
 

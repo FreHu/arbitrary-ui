@@ -39,7 +39,11 @@ describe('decodeBytes', () => {
 
 	it('reads again as the encoding picked, keeping the candidates', () => {
 		const bytes = encode(CSV, 'windows-1250');
-		const f = { name: 'a.csv', bytes, decoded: decodeBytes(bytes) };
+		const f = {
+			name: 'a.csv',
+			bytes,
+			decoded: decodeBytes(bytes)
+		};
 		const again = readAs(f, 'iso-8859-2');
 		expect(again.decoded.by).toBe('chosen');
 		expect(again.decoded.candidates).toEqual(f.decoded.candidates);

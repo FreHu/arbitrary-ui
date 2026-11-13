@@ -12,7 +12,11 @@ import { formatValue } from './values';
 const b64url = (o: unknown) =>
 	Buffer.from(JSON.stringify(o)).toString('base64url');
 const token = [
-	b64url({ alg: 'RS256', typ: 'JWT', kid: 'k1' }),
+	b64url({
+		alg: 'RS256',
+		typ: 'JWT',
+		kid: 'k1'
+	}),
 	b64url({
 		sub: 'u1',
 		name: 'Žofie',

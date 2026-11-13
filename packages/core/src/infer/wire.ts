@@ -90,7 +90,11 @@ export function parseResponse(text: string, name?: string): Parsed {
 		if (typeof value === 'object' && value !== null) {
 			const comments = text.includes('#') ? yamlComments(text) : {};
 			return Object.keys(comments).length
-				? { value, yaml: true, comments }
+				? {
+						value,
+						yaml: true,
+						comments
+					}
 				: { value, yaml: true };
 		}
 		throw xmlError ?? e;
@@ -100,7 +104,11 @@ export function parseResponse(text: string, name?: string): Parsed {
 function readXml(text: string): Parsed {
 	const { value, comments } = parseXml(text);
 	return Object.keys(comments).length
-		? { value, xml: true, comments }
+		? {
+				value,
+				xml: true,
+				comments
+			}
 		: { value, xml: true };
 }
 

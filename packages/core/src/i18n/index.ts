@@ -15,7 +15,12 @@ export type MessageKey = keyof typeof en;
 export type Catalog = Partial<Record<MessageKey, string>>;
 
 export const SOURCE = 'en';
-export const BUNDLED: Record<string, Catalog> = { en, cs, sk, uk };
+export const BUNDLED: Record<string, Catalog> = {
+	en,
+	cs,
+	sk,
+	uk
+};
 
 /** What a message takes: nothing, or each of its arguments (`message-args.ts`, from en.yaml). */
 export type ValuesOf<K extends MessageKey> = [MessageArgs[K]] extends [never]

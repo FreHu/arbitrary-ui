@@ -12,8 +12,17 @@ describe('parseLog', () => {
 		expect(log.format).toBe('json');
 		expect(log.rows).toEqual([
 			{ message: 'Starting app v1.2.3...' },
-			{ level: 'info', time: 1761552000000, msg: 'listening', port: 8080 },
-			{ level: 'error', time: 1761552002000, msg: 'db down' }
+			{
+				level: 'info',
+				time: 1761552000000,
+				msg: 'listening',
+				port: 8080
+			},
+			{
+				level: 'error',
+				time: 1761552002000,
+				msg: 'db down'
+			}
 		]);
 		expect(text.slice(log.ranges[2].start, log.ranges[2].end)).toBe(
 			'{"level":50,"time":1761552002000,"msg":"db down"}'

@@ -52,7 +52,11 @@ describe("the examples' shared labels", () => {
 		const wording = async (id: string, language: string) => {
 			const l = await loadExample(byId(id));
 			return labelsFor(
-				{ byLanguage: l.labels, own: l.ownLabels, folders: l.folderLabels },
+				{
+					byLanguage: l.labels,
+					own: l.ownLabels,
+					folders: l.folderLabels
+				},
 				language
 			);
 		};

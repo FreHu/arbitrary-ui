@@ -27,7 +27,13 @@ describe('key/value lists', () => {
 			])
 		).toBeUndefined();
 		expect(
-			pairsObject([{ name: 'Widget', value: 30, stock: 2 }])
+			pairsObject([
+				{
+					name: 'Widget',
+					value: 30,
+					stock: 2
+				}
+			])
 		).toBeUndefined();
 		expect(pairsObject([{ key: 7, value: 'x' }])).toBeUndefined();
 		expect(pairsObject([{ key: 'a', value: 1 }, 'b'])).toBeUndefined();

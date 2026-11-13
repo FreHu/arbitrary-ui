@@ -22,7 +22,11 @@ it('shows the first hits of a search over 1.1 million items within a second', as
 		await expect
 			.poll(() => search.searching, { interval: 1, timeout: 20_000 })
 			.toBe(false);
-		return { first, all: performance.now() - t, total: search.total };
+		return {
+			first,
+			all: performance.now() - t,
+			total: search.total
+		};
 	};
 	const runs = {
 		'novak, first search (parse, collect, fold)': await time({ text: 'novak' }),

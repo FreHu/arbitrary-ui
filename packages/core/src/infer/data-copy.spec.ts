@@ -52,8 +52,16 @@ describe('a copy of a data file with the added fields', () => {
 			'// orders\n[{ "id": 1, "customer": { "name": "Ann" }, }, { "id": 2, "customer": { "name": "Ben" } },]';
 		const copy = copyWithAddedFields(text, 'o.jsonc', add)!;
 		expect(JSON.parse(copy.text)).toEqual([
-			{ id: 1, customer: { name: 'Ann' }, 'customer.name': 'Ann' },
-			{ id: 2, customer: { name: 'Ben' }, 'customer.name': 'Ben' }
+			{
+				id: 1,
+				customer: { name: 'Ann' },
+				'customer.name': 'Ann'
+			},
+			{
+				id: 2,
+				customer: { name: 'Ben' },
+				'customer.name': 'Ben'
+			}
 		]);
 		expect(copy.lost).toEqual(['comments']);
 	});

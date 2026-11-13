@@ -93,7 +93,12 @@ export function stackBars(
 			total: values.reduce((a, b) => a + b, 0)
 		};
 	});
-	return { series, bars, other: fold, clipped };
+	return {
+		series,
+		bars,
+		other: fold,
+		clipped
+	};
 }
 
 /** Columns worth splitting bars by: a handful of distinct plain values. */

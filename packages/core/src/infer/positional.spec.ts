@@ -64,7 +64,14 @@ describe('grids', () => {
 		expect(s.columns).toEqual(['0', '1', '2', '3', '4', '5']);
 		expect(s.rows[1]).toEqual({
 			key: 1,
-			cells: { 0: 2, 1: 390, 2: 219, 3: 46, 4: 1, 5: 54 }
+			cells: {
+				0: 2,
+				1: 390,
+				2: 219,
+				3: 46,
+				4: 1,
+				5: 54
+			}
 		});
 	});
 	it('ragged rows, nested values or a header row are not a grid', () => {

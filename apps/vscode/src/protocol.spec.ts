@@ -20,8 +20,16 @@ describe('isPanelState', () => {
 			'follow',
 			{ kind: 'follow' },
 			{ kind: 'follow', url: 'file:///a.json' },
-			{ kind: 'compare', uris: 'file:///a.json', title: 'a' },
-			{ kind: 'compare', uris: [1], title: 'a' },
+			{
+				kind: 'compare',
+				uris: 'file:///a.json',
+				title: 'a'
+			},
+			{
+				kind: 'compare',
+				uris: [1],
+				title: 'a'
+			},
 			{ kind: 'compare', uris: [] },
 			{ kind: 'split', uris: [] }
 		])

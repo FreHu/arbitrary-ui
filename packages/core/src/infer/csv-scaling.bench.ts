@@ -46,7 +46,11 @@ test(
 				})
 			),
 			// A second of samples per bench outlasts any patience at a million rows.
-			{ time: 0, iterations: N > 200_000 ? 3 : 30, warmupIterations: 1 }
+			{
+				time: 0,
+				iterations: N > 200_000 ? 3 : 30,
+				warmupIterations: 1
+			}
 		);
 		expect(results).toBeTruthy();
 	}

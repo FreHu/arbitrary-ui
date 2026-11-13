@@ -14,14 +14,24 @@ export function fileTree<F extends { path: string }>(
 	files: F[],
 	emptyDirs: string[] = []
 ): DirNode<F> {
-	const root: DirNode<F> = { name: '', path: '', dirs: [], files: [] };
+	const root: DirNode<F> = {
+		name: '',
+		path: '',
+		dirs: [],
+		files: []
+	};
 	const dirOf = (parts: string[]) => {
 		let at = root;
 		for (const part of parts) {
 			const path = at.path ? `${at.path}/${part}` : part;
 			let next = at.dirs.find((d) => d.name === part);
 			if (!next) {
-				next = { name: part, path, dirs: [], files: [] };
+				next = {
+					name: part,
+					path,
+					dirs: [],
+					files: []
+				};
 				at.dirs.push(next);
 			}
 			at = next;

@@ -8,10 +8,23 @@ import {
 } from './value-search';
 
 const doc = {
-	customer: { name: 'Žofie Nováková', city: 'Brno', street: 'Hauptstraße 5' },
+	customer: {
+		name: 'Žofie Nováková',
+		city: 'Brno',
+		street: 'Hauptstraße 5'
+	},
 	orders: [
-		{ id: 'ORD-1', total: 120, paid: true, tags: ['rush', 'gift'] },
-		{ id: 'ORD-2', total: 1120, note: null }
+		{
+			id: 'ORD-1',
+			total: 120,
+			paid: true,
+			tags: ['rush', 'gift']
+		},
+		{
+			id: 'ORD-2',
+			total: 1120,
+			note: null
+		}
 	]
 };
 
@@ -176,15 +189,22 @@ describe('field names', () => {
 	it('match as values do: words, case and accents aside, or a regular expression', () => {
 		expect(searchValues(rows, { text: 'CITY code', keys: true }).total).toBe(1);
 		expect(
-			searchValues(rows, { text: '^city$', regex: true, keys: true }).hits[0]
-				.count
+			searchValues(rows, {
+				text: '^city$',
+				regex: true,
+				keys: true
+			}).hits[0].count
 		).toBe(2);
 	});
 
 	it('count every match per place in the shape, the ones past those kept too', () => {
 		const scan = new ValueScan(
 			new ValueList(rows, true),
-			valueMatcher({ text: 'sku', regex: false, keys: true })!,
+			valueMatcher({
+				text: 'sku',
+				regex: false,
+				keys: true
+			})!,
 			0
 		);
 		scan.step();
@@ -197,7 +217,11 @@ describe('field names', () => {
 		]);
 		const values = new ValueScan(
 			new ValueList(rows, true),
-			valueMatcher({ text: '^[ABC]$', regex: true, keys: true })!,
+			valueMatcher({
+				text: '^[ABC]$',
+				regex: true,
+				keys: true
+			})!,
 			1
 		);
 		values.step();

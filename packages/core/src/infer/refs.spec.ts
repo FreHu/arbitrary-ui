@@ -55,8 +55,16 @@ describe('.NET preserved references', () => {
 		orders: {
 			$id: '3',
 			$values: [
-				{ $id: '4', total: 10, customer: { $ref: '2' } },
-				{ $id: '5', total: 20, customer: { $ref: '2' } }
+				{
+					$id: '4',
+					total: 10,
+					customer: { $ref: '2' }
+				},
+				{
+					$id: '5',
+					total: 20,
+					customer: { $ref: '2' }
+				}
 			]
 		}
 	};

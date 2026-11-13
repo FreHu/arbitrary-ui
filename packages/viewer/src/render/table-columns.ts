@@ -105,10 +105,19 @@ export function columnHint(c: ColumnKey, o: HintContext): Hint | undefined {
 	if (src) return convertedHint(c, src, o);
 	const base = o.base(c);
 	if (o.pivot && c === KEY_COLUMN)
-		return { format: 'plain', label: t('table.key'), ...base };
+		return {
+			format: 'plain',
+			label: t('table.key'),
+			...base
+		};
 	// Read under each row, so the languages compared keep the width.
 	if (c === NOTE_COLUMN)
-		return { format: 'text', label: t('table.note'), detail: true, ...base };
+		return {
+			format: 'text',
+			label: t('table.note'),
+			detail: true,
+			...base
+		};
 	// Only translation columns are languages; elsewhere the column name is a name.
 	if (o.pivot === 'missing')
 		return { label: languageLabel(c, o.format.locale), ...base };

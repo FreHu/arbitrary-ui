@@ -48,7 +48,11 @@ function header(s: string): Omit<AriaNode, 'text' | 'props' | 'children'> {
 	const attrs = [...m[3].matchAll(ATTR)].map(([, k, v]): [string, string?] =>
 		v === undefined ? [k] : [k, v]
 	);
-	return { role, ...(name === undefined ? {} : { name }), attrs };
+	return {
+		role,
+		...(name === undefined ? {} : { name }),
+		attrs
+	};
 }
 
 const scalar = (v: unknown) =>
@@ -59,7 +63,11 @@ function items(list: unknown[], props: Record<string, string>): AriaNode[] {
 	const nodes: AriaNode[] = [];
 	for (const item of list) {
 		if (typeof item === 'string') {
-			nodes.push({ ...header(item), props: {}, children: [] });
+			nodes.push({
+				...header(item),
+				props: {},
+				children: []
+			});
 			continue;
 		}
 		if (!item || typeof item !== 'object' || Array.isArray(item))
@@ -72,7 +80,11 @@ function items(list: unknown[], props: Record<string, string>): AriaNode[] {
 			props[key.slice(1)] = String(value);
 			continue;
 		}
-		const node: AriaNode = { ...header(key), props: {}, children: [] };
+		const node: AriaNode = {
+			...header(key),
+			props: {},
+			children: []
+		};
 		if (scalar(value)) node.text = String(value);
 		else if (Array.isArray(value)) node.children = items(value, node.props);
 		else if (value !== null) throw new NotAria();

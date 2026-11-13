@@ -142,7 +142,11 @@ export async function readFile(
 			}
 		};
 	}
-	return { name: file.name, bytes, decoded: decodeBytes(bytes) };
+	return {
+		name: file.name,
+		bytes,
+		decoded: decodeBytes(bytes)
+	};
 }
 
 /**
@@ -188,10 +192,18 @@ export const uncertain = (d: Decoded) => d.by === 'guess' || d.by === 'chosen';
 export function decodeBytes(bytes: Uint8Array): Decoded {
 	for (const [mark, encoding] of BOMS)
 		if (mark.every((b, i) => bytes[i] === b))
-			return { text: decodeAs(bytes, encoding), encoding, by: 'bom' };
+			return {
+				text: decodeAs(bytes, encoding),
+				encoding,
+				by: 'bom'
+			};
 	try {
 		const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-		return { text, encoding: 'utf-8', by: 'utf-8' };
+		return {
+			text,
+			encoding: 'utf-8',
+			by: 'utf-8'
+		};
 	} catch {
 		// Not UTF-8: guessed below.
 	}
@@ -199,7 +211,11 @@ export function decodeBytes(bytes: Uint8Array): Decoded {
 	for (const m of analyse(bytes.subarray(0, SAMPLE))) {
 		const encoding = decoderName(m.name);
 		if (encoding && !candidates.some((c) => c.encoding === encoding))
-			candidates.push({ encoding, confidence: m.confidence, lang: m.lang });
+			candidates.push({
+				encoding,
+				confidence: m.confidence,
+				lang: m.lang
+			});
 	}
 	// Nothing fits: UTF-8 with the bad bytes replaced shows where the trouble is.
 	const encoding = candidates[0]?.encoding ?? 'utf-8';

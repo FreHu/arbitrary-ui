@@ -28,7 +28,11 @@
 		description: DESCRIPTION,
 		applicationCategory: 'DeveloperApplication',
 		operatingSystem: 'Any, in a web browser',
-		offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }
+		offers: {
+			'@type': 'Offer',
+			price: '0',
+			priceCurrency: 'USD'
+		}
 	}).replaceAll('<', '\\u003c');
 	// Split: the closing tag written out would end this component's own script.
 	const STRUCTURED_TAG = `<script type="application/ld+json">${STRUCTURED}<${'/'}script>`;
@@ -156,9 +160,21 @@
 <div class="min-h-dvh bg-canvas text-ink">
 	<SiteHeader
 		links={[
-			{ route: '/', hash: 'where', label: 'Where it runs' },
-			{ route: '/', hash: 'privacy', label: 'Privacy' },
-			{ route: '/', hash: 'pricing', label: 'Pricing' },
+			{
+				route: '/',
+				hash: 'where',
+				label: 'Where it runs'
+			},
+			{
+				route: '/',
+				hash: 'privacy',
+				label: 'Privacy'
+			},
+			{
+				route: '/',
+				hash: 'pricing',
+				label: 'Pricing'
+			},
 			{ route: '/business', label: 'For companies' }
 		]}
 	/>

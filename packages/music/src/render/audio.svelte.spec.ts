@@ -122,9 +122,22 @@ describe('a playlist', () => {
 		await page.viewport(1400, 1000);
 		await render(Preview, {
 			value: [
-				{ sound: toneWav(), title: 'First', artist: 'Tone', duration: 0.25 },
-				{ sound: toneWav(), title: 'Second', duration: 0.25 },
-				{ sound: toneWav(), title: 'Third', duration: 0.25 }
+				{
+					sound: toneWav(),
+					title: 'First',
+					artist: 'Tone',
+					duration: 0.25
+				},
+				{
+					sound: toneWav(),
+					title: 'Second',
+					duration: 0.25
+				},
+				{
+					sound: toneWav(),
+					title: 'Third',
+					duration: 0.25
+				}
 			],
 			hints: { $: { view: 'playlist' } }
 		});
@@ -199,7 +212,11 @@ describe('paths to files beside the data', () => {
 	it('stay paths, saying why, with no folder to read them from', async () => {
 		await render(Preview, { value });
 		await expect
-			.poll(() => document.querySelector<HTMLElement>('.au-image-local')?.dataset.tooltip)
+			.poll(
+				() =>
+					document.querySelector<HTMLElement>('.au-image-local')?.dataset
+						.tooltip
+			)
 			.toMatch(/^img\/dot\.png isn't in the opened folder/);
 		expect(document.querySelector('.au-image img')).toBeNull();
 	});
@@ -332,7 +349,9 @@ describe('an audio link', () => {
 		await play.click();
 		await page.getByRole('button', { name: 'Play this one' }).click();
 		await expect.poll(() => caption()?.textContent).toContain('no waveform');
-		expect(caption()?.dataset.tooltip).toMatch(/^A link plays from where it lives/);
+		expect(caption()?.dataset.tooltip).toMatch(
+			/^A link plays from where it lives/
+		);
 		expect(fetch).not.toHaveBeenCalled();
 	});
 

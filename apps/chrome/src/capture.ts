@@ -53,8 +53,17 @@ export function withCapture(
 		(c) => c.method === r.method && c.url === r.url && c.text === r.text
 	);
 	const capture = same
-		? { ...same, status: r.status, at: r.at, count: same.count + 1 }
-		: { ...r, id: nextId(), count: 1 };
+		? {
+				...same,
+				status: r.status,
+				at: r.at,
+				count: same.count + 1
+			}
+		: {
+				...r,
+				id: nextId(),
+				count: 1
+			};
 	return trimCaptures([...list.filter((c) => c !== same), capture]);
 }
 
@@ -243,10 +252,24 @@ export function summarize(c: Capture): Summary {
 	try {
 		const { value, framing, log } = parseResponse(c.text, c.name);
 		if (Array.isArray(value) && isPositional(value))
-			return { value, rows: 0, positional: true, framing };
-		return { value, rows: rowCount(value), framing, log: !!log };
+			return {
+				value,
+				rows: 0,
+				positional: true,
+				framing
+			};
+		return {
+			value,
+			rows: rowCount(value),
+			framing,
+			log: !!log
+		};
 	} catch (e) {
-		return { value: undefined, rows: 0, error: (e as Error).message };
+		return {
+			value: undefined,
+			rows: 0,
+			error: (e as Error).message
+		};
 	}
 }
 
@@ -291,7 +314,11 @@ export function urlParts(
 			query: u.search
 		};
 	} catch {
-		return { lead: '', name: url, query: '' };
+		return {
+			lead: '',
+			name: url,
+			query: ''
+		};
 	}
 }
 

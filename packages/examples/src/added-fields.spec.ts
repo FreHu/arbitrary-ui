@@ -15,7 +15,11 @@ async function example(id: string) {
 	if (!e) throw new Error(`no example ${id}`);
 	const loaded = await loadExample(e);
 	const hints: Hints = loaded.hints ? parseHints(loaded.hints).hints : {};
-	return { name: e.file!, text: loaded.text, hints };
+	return {
+		name: e.file!,
+		text: loaded.text,
+		hints
+	};
 }
 
 /** Each copied row holds the original's fields as they were, plus `fields`. */

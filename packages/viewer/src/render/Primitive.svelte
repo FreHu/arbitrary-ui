@@ -114,7 +114,11 @@
 			return {
 				text: t('value.jwtBadge', { alg: String(alg) }),
 				title: t('value.jwtTitle', {
-					header: JSON.stringify({ alg, typ, kid })
+					header: JSON.stringify({
+						alg,
+						typ,
+						kid
+					})
 				})
 			};
 		}

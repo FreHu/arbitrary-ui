@@ -40,8 +40,16 @@ describe('editHints', () => {
 			''
 		].join('\n');
 		const out = editHints(text, [
-			{ pattern: '$', option: 'sort', value: { by: 'amount', dir: 'desc' } },
-			{ pattern: '$[].city', option: 'filter', value: ['Prague', 'Brno'] }
+			{
+				pattern: '$',
+				option: 'sort',
+				value: { by: 'amount', dir: 'desc' }
+			},
+			{
+				pattern: '$[].city',
+				option: 'filter',
+				value: ['Prague', 'Brno']
+			}
 		]);
 		expect(out).toBe(
 			[
@@ -66,7 +74,11 @@ describe('editHints', () => {
 	it('keeps a key with a comment inside as written, so the comment stays', () => {
 		const text = '{\n\t"$": {\n\t\t// first\n\t\t"pageSize": 15\n\t}\n}\n';
 		const out = editHints(text, [
-			{ pattern: '$', option: 'sort', value: 'id' }
+			{
+				pattern: '$',
+				option: 'sort',
+				value: 'id'
+			}
 		]);
 		expect(out).toContain('// first');
 		expect(out).toContain('"pageSize": 15,');
@@ -83,7 +95,11 @@ describe('editHints', () => {
 			''
 		].join('\n');
 		const out = editHints(text, [
-			{ pattern: '$', option: 'sort', value: { by: 'amount', dir: 'desc' } }
+			{
+				pattern: '$',
+				option: 'sort',
+				value: { by: 'amount', dir: 'desc' }
+			}
 		]);
 		expect(out).toContain('// money in euros');
 		expect(out).toContain('"amount": { "format": "money" },');
@@ -95,7 +111,11 @@ describe('editHints', () => {
 
 	it('adds a key the file lacks, in its own indentation', () => {
 		const out = editHints('{\n  "a": { "hidden": true }\n}\n', [
-			{ pattern: '$[].city', option: 'filter', value: ['Prague'] }
+			{
+				pattern: '$[].city',
+				option: 'filter',
+				value: ['Prague']
+			}
 		]);
 		expect(out).toMatch(/\n {2}"\$\[\]\.city"/);
 		expect(parseHints(out).hints['$[].city']).toEqual({ filter: ['Prague'] });
@@ -103,7 +123,11 @@ describe('editHints', () => {
 
 	it('starts a file from nothing', () => {
 		const out = editHints('', [
-			{ pattern: '$', option: 'sort', value: { by: 'id', dir: 'asc' } }
+			{
+				pattern: '$',
+				option: 'sort',
+				value: { by: 'id', dir: 'asc' }
+			}
 		]);
 		expect(parseHints(out)).toEqual({
 			hints: { $: { sort: { by: 'id', dir: 'asc' } } },
@@ -115,8 +139,16 @@ describe('editHints', () => {
 		const text =
 			'{ "$": { "sort": "id", "pageSize": 10 }, "$[].city": { "filter": ["Brno"] } }';
 		const out = editHints(text, [
-			{ pattern: '$', option: 'sort', value: undefined },
-			{ pattern: '$[].city', option: 'filter', value: undefined }
+			{
+				pattern: '$',
+				option: 'sort',
+				value: undefined
+			},
+			{
+				pattern: '$[].city',
+				option: 'filter',
+				value: undefined
+			}
 		]);
 		expect(parseHints(out).hints).toEqual({ $: { pageSize: 10 } });
 	});
@@ -124,7 +156,13 @@ describe('editHints', () => {
 	it('leaves text that is not a JSON object as it is', () => {
 		for (const text of ['[1, 2]', '{ "a": '])
 			expect(
-				editHints(text, [{ pattern: '$', option: 'hidden', value: true }])
+				editHints(text, [
+					{
+						pattern: '$',
+						option: 'hidden',
+						value: true
+					}
+				])
 			).toBe(text);
 	});
 });

@@ -18,8 +18,16 @@ chrome.action.onClicked.addListener((tab) => {
 // The page scripts run by themselves, from a page's first response, only on the sites the person
 // granted: registered for exactly those, again whenever the grants change.
 const PAGE_SCRIPTS = /** @type {const} */ ([
-	{ id: 'hook', js: ['hook.js'], world: 'MAIN' },
-	{ id: 'relay', js: ['relay.js'], world: 'ISOLATED' }
+	{
+		id: 'hook',
+		js: ['hook.js'],
+		world: 'MAIN'
+	},
+	{
+		id: 'relay',
+		js: ['relay.js'],
+		world: 'ISOLATED'
+	}
 ]);
 async function registerForGrantedSites() {
 	const { origins = [] } = await chrome.permissions.getAll();

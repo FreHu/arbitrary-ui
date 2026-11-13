@@ -40,8 +40,16 @@ describe('parseDelimited', () => {
 			'version,appVersion,size\n1.10,2.0,1.10\n10.20,3.00,2.00\n'
 		);
 		expect(rows).toEqual([
-			{ version: '1.10', appVersion: '2.0', size: 1.1 },
-			{ version: '10.20', appVersion: '3.00', size: 2 }
+			{
+				version: '1.10',
+				appVersion: '2.0',
+				size: 1.1
+			},
+			{
+				version: '10.20',
+				appVersion: '3.00',
+				size: 2
+			}
 		]);
 	});
 	it('versions stay as written whatever the header: trailing zeros, and decimals that vary', () => {
@@ -59,8 +67,16 @@ describe('parseDelimited', () => {
 			'Customs code,Rev.,zipCode\n7412.20,3,10115\n3917.40,4,60601\n'
 		);
 		expect(rows).toEqual([
-			{ 'Customs code': '7412.20', 'Rev.': '3', zipCode: '10115' },
-			{ 'Customs code': '3917.40', 'Rev.': '4', zipCode: '60601' }
+			{
+				'Customs code': '7412.20',
+				'Rev.': '3',
+				zipCode: '10115'
+			},
+			{
+				'Customs code': '3917.40',
+				'Rev.': '4',
+				zipCode: '60601'
+			}
 		]);
 	});
 	it('long IDs stay text; a JSON cell stays text for the renderer to open', () => {
@@ -132,7 +148,11 @@ describe('parseDelimited', () => {
 			note: 'Ask Jana | reception is on the ground floor, by the lifts',
 			code: ['x', 'y']
 		});
-		expect(rows[1]).toEqual({ tags: ['c'], note: 'ok', code: ['z'] });
+		expect(rows[1]).toEqual({
+			tags: ['c'],
+			note: 'ok',
+			code: ['z']
+		});
 	});
 	it('blank and repeated headers get names', () => {
 		expect(Object.keys(parseDelimited('a,,a\n1,2,3\n').rows[0])).toEqual([

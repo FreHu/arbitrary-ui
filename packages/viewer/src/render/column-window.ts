@@ -51,7 +51,12 @@ export function columnWindow(
 	if (start === widths.length) before = x - lead;
 	let after = 0;
 	for (let i = end; i < widths.length; i++) after += widths[i];
-	return { start, end: Math.max(start, end), before, after };
+	return {
+		start,
+		end: Math.max(start, end),
+		before,
+		after
+	};
 }
 
 /** Roughly how many characters a value shows: a nested one shows a short summary. */

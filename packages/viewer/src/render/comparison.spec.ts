@@ -13,7 +13,11 @@ describe('pivotDiffs', () => {
 		const diffs = pivotDiffs(
 			[
 				row('hello', { dev: 'Hi', staging: 'Ahoj' }),
-				row('bye', { dev: 'Bye', staging: 'Čau', prod: 'x' })
+				row('bye', {
+					dev: 'Bye',
+					staging: 'Čau',
+					prod: 'x'
+				})
 			],
 			[DEV, STAGING, PROD],
 			'missing'
@@ -26,8 +30,16 @@ describe('pivotDiffs', () => {
 	it('an environments pivot flags the value that disagrees with the rest', () => {
 		const diffs = pivotDiffs(
 			[
-				row('timeout', { dev: 30, staging: 30, prod: 60 }),
-				row('retries', { dev: 3, staging: 3, prod: 3 })
+				row('timeout', {
+					dev: 30,
+					staging: 30,
+					prod: 60
+				}),
+				row('retries', {
+					dev: 3,
+					staging: 3,
+					prod: 3
+				})
 			],
 			[DEV, STAGING, PROD],
 			'differs'

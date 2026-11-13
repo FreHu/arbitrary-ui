@@ -67,7 +67,14 @@ export class ValueSearch {
 		this.places = NO_PLACES;
 		this.problem = undefined;
 		this.searching = true;
-		if (!this.#send({ type: 'search', id, query: { ...query }, keep: KEEP }))
+		if (
+			!this.#send({
+				type: 'search',
+				id,
+				query: { ...query },
+				keep: KEEP
+			})
+		)
 			this.searching = false;
 		this.#arm();
 	}

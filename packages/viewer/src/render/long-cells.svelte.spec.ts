@@ -47,8 +47,16 @@ describe('a path or an ID too wide for its column', () => {
 
 	it('loses its middle, keeping its end, and only when it doesn’t fit', async () => {
 		await show([
-			{ ref: guid, file, note: 'Picked up at the depot after two attempts.' },
-			{ ref: guid.replace('3f', '7c'), file, note: 'Left with a neighbour.' }
+			{
+				ref: guid,
+				file,
+				note: 'Picked up at the depot after two attempts.'
+			},
+			{
+				ref: guid.replace('3f', '7c'),
+				file,
+				note: 'Left with a neighbour.'
+			}
 		]);
 		/** What shows: the value, and its end when that's repeated beside it. */
 		const shown = () =>
@@ -67,8 +75,16 @@ describe('a path or an ID too wide for its column', () => {
 					};
 				});
 		await expect.poll(shown).toEqual([
-			{ whole: guid, end: '', tooltip: '' },
-			{ whole: file, end: '', tooltip: '' }
+			{
+				whole: guid,
+				end: '',
+				tooltip: ''
+			},
+			{
+				whole: file,
+				end: '',
+				tooltip: ''
+			}
 		]);
 
 		// The reader drags the ID's column narrower.
@@ -88,8 +104,16 @@ describe('a path or an ID too wide for its column', () => {
 		grip.dispatchEvent(new PointerEvent('pointermove', at(x0 - 150)));
 		grip.dispatchEvent(new PointerEvent('pointerup', at(x0 - 150)));
 		await expect.poll(shown).toEqual([
-			{ whole: guid, end: '41ab07', tooltip: guid },
-			{ whole: file, end: '', tooltip: '' }
+			{
+				whole: guid,
+				end: '41ab07',
+				tooltip: guid
+			},
+			{
+				whole: file,
+				end: '',
+				tooltip: ''
+			}
 		]);
 		const m = document.querySelector<HTMLElement>('.au-ellipsis')!;
 		expect(m.getBoundingClientRect().height).toBeLessThan(30);
@@ -113,7 +137,11 @@ describe('a path or an ID too wide for its column', () => {
 					ref: guid,
 					note: 'Picked up at the depot after two attempts.'
 				},
-				{ code: 'ACME-SOUTH', ref: guid, note: 'Left with a neighbour.' }
+				{
+					code: 'ACME-SOUTH',
+					ref: guid,
+					note: 'Left with a neighbour.'
+				}
 			],
 			hintsOf(
 				'{"code": {"ellipsis": "middle"}, "ref": {"ellipsis": "none"}, "note": {"ellipsis": "end"}}'
@@ -143,8 +171,16 @@ describe('long text in a cell', () => {
 
 	it('shows two lines, and all of it in the row below', async () => {
 		await show([
-			{ step: 1, thinking, tool: 'navigate' },
-			{ step: 2, thinking: 'Short.', tool: 'click' }
+			{
+				step: 1,
+				thinking,
+				tool: 'navigate'
+			},
+			{
+				step: 2,
+				thinking: 'Short.',
+				tool: 'click'
+			}
 		]);
 		const cell = page.getByRole('button', { name: /search box/ });
 		expect(cell.element().querySelector('.line-clamp-2')).toBeTruthy();

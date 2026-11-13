@@ -23,8 +23,16 @@ export interface HintEdit {
 function formattingOf(text: string): FormattingOptions {
 	const indent = /\n([ \t]+)\S/.exec(text)?.[1];
 	if (!indent || indent.startsWith('\t'))
-		return { insertSpaces: false, tabSize: 1, eol: '\n' };
-	return { insertSpaces: true, tabSize: indent.length, eol: '\n' };
+		return {
+			insertSpaces: false,
+			tabSize: 1,
+			eol: '\n'
+		};
+	return {
+		insertSpaces: true,
+		tabSize: indent.length,
+		eol: '\n'
+	};
 }
 
 /**

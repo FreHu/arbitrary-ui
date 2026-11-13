@@ -41,7 +41,11 @@ const schema = (amountMax: number) => ({
 			customer: { type: 'string', minLength: 1 },
 			city: { type: 'string' },
 			status: { enum: STATUSES },
-			items: { type: 'integer', minimum: 1, maximum: 10 },
+			items: {
+				type: 'integer',
+				minimum: 1,
+				maximum: 10
+			},
 			amount: {
 				type: 'number',
 				minimum: 0,

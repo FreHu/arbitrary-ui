@@ -5,8 +5,16 @@ import { explorerMenu, preview, previewShows, withVSCode } from './harness.ts';
 
 const orders = JSON.stringify(
 	[
-		{ id: 'ORD-1', customer: 'Alena', total: 120.5 },
-		{ id: 'ORD-2', customer: 'Boris', total: 80 }
+		{
+			id: 'ORD-1',
+			customer: 'Alena',
+			total: 120.5
+		},
+		{
+			id: 'ORD-2',
+			customer: 'Boris',
+			total: 80
+		}
 	],
 	null,
 	2

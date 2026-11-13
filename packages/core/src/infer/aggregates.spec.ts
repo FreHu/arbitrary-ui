@@ -30,7 +30,14 @@ describe('clipboard column', () => {
 describe('clipboard rows', () => {
 	it('tab-separated with a header; a value with tabs or line breaks stays one cell', () => {
 		const rows = [
-			{ key: 1, cells: { name: 'Ann\tNovak', note: 'two\nlines', n: 3 } }
+			{
+				key: 1,
+				cells: {
+					name: 'Ann\tNovak',
+					note: 'two\nlines',
+					n: 3
+				}
+			}
 		];
 		expect(
 			toTsv(cols('name', 'note', 'n'), labels('Name', 'Note', 'N'), rows)

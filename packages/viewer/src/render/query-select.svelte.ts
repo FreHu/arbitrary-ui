@@ -38,11 +38,27 @@ export class QuerySelect {
 			this.#running = true;
 		};
 		try {
-			post(source ? { id, query, source } : { id, query, value });
+			post(
+				source
+					? {
+							id,
+							query,
+							source
+						}
+					: {
+							id,
+							query,
+							value
+						}
+			);
 		} catch {
 			// Deep $state proxies can't be posted; a snapshot is plain.
 			try {
-				post({ id, query, value: $state.snapshot(value) });
+				post({
+					id,
+					query,
+					value: $state.snapshot(value)
+				});
 			} catch {
 				this.result = { query, result: runQuery(value, query) };
 			}

@@ -7,10 +7,18 @@ describe('sidecarHints', () => {
 
 	it('lays the labels in the reader’s language, the nearest there is, over the hints', () => {
 		expect(
-			sidecarHints({ hints, labels, language: 'cs-CZ' }).hints.status.label
+			sidecarHints({
+				hints,
+				labels,
+				language: 'cs-CZ'
+			}).hints.status.label
 		).toBe('Stav');
 		expect(
-			sidecarHints({ hints, labels, language: 'en' }).hints.status.label
+			sidecarHints({
+				hints,
+				labels,
+				language: 'en'
+			}).hints.status.label
 		).toBe('Status');
 	});
 
@@ -19,12 +27,20 @@ describe('sidecarHints', () => {
 			type: 'object',
 			properties: { total: { type: 'number', title: 'Order total' } }
 		});
-		const read = sidecarHints({ labels: {}, schema, language: 'en' });
+		const read = sidecarHints({
+			labels: {},
+			schema,
+			language: 'en'
+		});
 		expect(Object.values(read.schemaHints ?? {})).toContainEqual(
 			expect.objectContaining({ label: 'Order total' })
 		);
 		expect(
-			sidecarHints({ labels: {}, schema: '{ nope', language: 'en' }).schemaHints
+			sidecarHints({
+				labels: {},
+				schema: '{ nope',
+				language: 'en'
+			}).schemaHints
 		).toBeUndefined();
 	});
 	it('lays the folder’s labels and the data’s own in every language over the hints too', () => {

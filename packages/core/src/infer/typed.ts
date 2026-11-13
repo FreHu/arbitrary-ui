@@ -96,7 +96,11 @@ const FIRESTORE: Record<string, (v: unknown) => unknown> = {
 };
 
 /** The three never share a key. */
-const READERS = { ...MONGO, ...DYNAMO, ...FIRESTORE };
+const READERS = {
+	...MONGO,
+	...DYNAMO,
+	...FIRESTORE
+};
 
 const DOCUMENT_KEYS = new Set(['name', 'fields', 'createTime', 'updateTime']);
 

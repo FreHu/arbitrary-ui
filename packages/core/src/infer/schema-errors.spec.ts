@@ -12,7 +12,13 @@ describe('schemaErrorText', () => {
 	it('says what the schema expects, in the reader’s words', () => {
 		expect(
 			textsOf(
-				{ n: 'x', s: 'X', q: 0, name: '', tags: [1, 1] },
+				{
+					n: 'x',
+					s: 'X',
+					q: 0,
+					name: '',
+					tags: [1, 1]
+				},
 				{
 					properties: {
 						n: { type: ['integer', 'null'] },

@@ -134,14 +134,30 @@ describe('what a schema fixes about a value', () => {
 	});
 
 	it('a range for colour scales from both bounds, exclusive ones too; one bound alone sets none', () => {
-		expect(of({ type: 'number', minimum: 1, maximum: 5 })).toEqual({
+		expect(
+			of({
+				type: 'number',
+				minimum: 1,
+				maximum: 5
+			})
+		).toEqual({
 			range: [1, 5]
 		});
 		expect(
-			of({ type: 'number', exclusiveMinimum: 0, exclusiveMaximum: 1 })
+			of({
+				type: 'number',
+				exclusiveMinimum: 0,
+				exclusiveMaximum: 1
+			})
 		).toEqual({ range: [0, 1] });
 		expect(of({ type: 'number', minimum: 0 })).toBeUndefined();
-		expect(of({ type: 'number', minimum: 5, maximum: 5 })).toBeUndefined();
+		expect(
+			of({
+				type: 'number',
+				minimum: 5,
+				maximum: 5
+			})
+		).toBeUndefined();
 	});
 
 	it('an ISO duration, an image or markdown in a string', () => {

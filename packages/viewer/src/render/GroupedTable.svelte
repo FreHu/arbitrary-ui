@@ -147,7 +147,11 @@
 							column: inSentence(labelOf(c))
 						});
 		}
-		return { ...g, labels: names, calculated };
+		return {
+			...g,
+			labels: names,
+			calculated
+		};
 	});
 
 	/** The rows' number columns: what a spread can show per group, and what the other charts sum. */
@@ -312,7 +316,11 @@
 					bars: grouped.rows.map((r) => {
 						const n = measureOf(r, m.key);
 						const v = Number.isFinite(n) ? n : 0;
-						return { label: groupLabel(r), values: [v], total: v };
+						return {
+							label: groupLabel(r),
+							values: [v],
+							total: v
+						};
 					}),
 					other: false,
 					clipped: false

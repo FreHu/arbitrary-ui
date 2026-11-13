@@ -147,7 +147,12 @@ export class ValueList {
 			place = this.#named[up].get(key);
 			if (place === undefined) {
 				place = this.#newPlace(this.fields.length);
-				this.fields.push({ name: key, entry: at, count: 0, place });
+				this.fields.push({
+					name: key,
+					entry: at,
+					count: 0,
+					place
+				});
 				this.#named[up].set(key, place);
 			}
 			this.fields[this.#fieldOf[place]].count++;
@@ -421,7 +426,12 @@ export class ValueScan {
 	#tally(place: number, path: () => Path) {
 		const at = this.#places.get(place);
 		if (at) at.count++;
-		else this.#places.set(place, { place, path: path(), count: 1 });
+		else
+			this.#places.set(place, {
+				place,
+				path: path(),
+				count: 1
+			});
 		this.#changed.add(place);
 	}
 

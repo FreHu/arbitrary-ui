@@ -55,14 +55,23 @@ function uniqueIn(rows: Rows, c: string): boolean {
 }
 
 /** What makes a column a good key: an ID or code beats a handle beats a name, which can change. */
-const KEY_RANK: Record<number, number> = { 2: 4, 3: 3, 4: 2, 5: 1 };
+const KEY_RANK: Record<number, number> = {
+	2: 4,
+	3: 3,
+	4: 2,
+	5: 1
+};
 
 /** The columns rows could match by, best first: unique in both lists, ID-like names first. */
 export function keyCandidates(before: Rows, after: Rows): string[] {
 	const both = columnsOf(before).filter((c) => columnsOf(after).includes(c));
 	return both
 		.filter((c) => uniqueIn(before, c) && uniqueIn(after, c))
-		.map((c, i) => ({ c, i, rank: KEY_RANK[titleRank(c)] ?? 0 }))
+		.map((c, i) => ({
+			c,
+			i,
+			rank: KEY_RANK[titleRank(c)] ?? 0
+		}))
 		.sort((a, b) => b.rank - a.rank || a.i - b.i)
 		.map((x) => x.c);
 }
@@ -108,7 +117,13 @@ export function diffRows(
 		const id = keyOf(r, i);
 		const b = old.get(id);
 		old.delete(id);
-		if (!b) return { status: 'added', key: id, after: r, changed: [] };
+		if (!b)
+			return {
+				status: 'added',
+				key: id,
+				after: r,
+				changed: []
+			};
 		const changed = shared.filter((c) => !sameUnder(b[c], r[c], rules, [c]));
 		return {
 			status: changed.length ? 'changed' : 'same',
@@ -119,10 +134,26 @@ export function diffRows(
 		};
 	});
 	for (const [id, b] of old)
-		rows.push({ status: 'removed', key: id, before: b, changed: [] });
-	const counts = { added: 0, removed: 0, changed: 0, same: 0 };
+		rows.push({
+			status: 'removed',
+			key: id,
+			before: b,
+			changed: []
+		});
+	const counts = {
+		added: 0,
+		removed: 0,
+		changed: 0,
+		same: 0
+	};
 	for (const r of rows) counts[r.status]++;
-	return { key: k, columns, notCompared, rows, counts };
+	return {
+		key: k,
+		columns,
+		notCompared,
+		rows,
+		counts
+	};
 }
 
 /** The hints' `by` when it is one of the candidates; else the best of them. */

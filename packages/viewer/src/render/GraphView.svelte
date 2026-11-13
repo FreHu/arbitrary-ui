@@ -37,7 +37,12 @@
 		if (!placed || !width) return undefined;
 		const { x0, y0, w, h } = placed.bounds;
 		const k = Math.min((width - 2 * PAD) / w, (MAX_H - 2 * PAD) / h);
-		return { k, x0, y0, height: Math.ceil(h * k + 2 * PAD) };
+		return {
+			k,
+			x0,
+			y0,
+			height: Math.ceil(h * k + 2 * PAD)
+		};
 	});
 	const px = (i: number) => PAD + (placed!.x[i] - view!.x0) * view!.k;
 	const py = (i: number) => PAD + (placed!.y[i] - view!.y0) * view!.k;

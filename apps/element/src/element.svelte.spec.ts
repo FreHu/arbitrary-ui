@@ -155,7 +155,7 @@ describe('<arbitrary-ui>', () => {
 	it('fills the window from a small box in the page, and gives it back', async () => {
 		const box = add(document.createElement('div'));
 		box.style.cssText = 'width: 300px; height: 150px; overflow: hidden';
-		const el = document.createElement('arbitrary-ui') as ArbitraryUiElement;
+		const el = tag();
 		box.append(el);
 		el.text = JSON.stringify(ORDERS);
 		await expect.poll(() => rows(el)).toBe(2);

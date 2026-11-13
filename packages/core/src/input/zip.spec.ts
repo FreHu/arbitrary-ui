@@ -31,7 +31,12 @@ function unzip(bytes: Uint8Array) {
 		const body = bytes.subarray(start, start + size);
 		const raw = method === 8 ? inflateRawSync(body) : Buffer.from(body);
 		expect(nodeCrc32(raw)).toBe(crc);
-		files.push({ name, text: raw.toString('utf8'), method, flags });
+		files.push({
+			name,
+			text: raw.toString('utf8'),
+			method,
+			flags
+		});
 		at += 46 + nameLength;
 	}
 	return files;

@@ -48,7 +48,12 @@ export function emptyKind(v: unknown): EmptyKind | undefined {
 export type EmptyCounts = Record<EmptyKind | 'filled', number>;
 
 export function emptyCounts(rows: Row[], column: string): EmptyCounts {
-	const out: EmptyCounts = { missing: 0, null: 0, emptyString: 0, filled: 0 };
+	const out: EmptyCounts = {
+		missing: 0,
+		null: 0,
+		emptyString: 0,
+		filled: 0
+	};
 	for (const r of rows) out[emptyKind(r.cells[column]) ?? 'filled']++;
 	return out;
 }
@@ -86,14 +91,34 @@ export function filterFromHint(
 	if (h === 'notEmpty') return { kind: 'notEmpty' };
 	if (Array.isArray(h)) return { kind: 'values', keep: new Set(h.map(keyOf)) };
 	if (h.empty) return { kind: 'empty', of: h.empty };
-	if (h.contains) return { kind: 'match', terms: h.contains, exact: false };
-	if (h.equals) return { kind: 'match', terms: h.equals, exact: true };
+	if (h.contains)
+		return {
+			kind: 'match',
+			terms: h.contains,
+			exact: false
+		};
+	if (h.equals)
+		return {
+			kind: 'match',
+			terms: h.equals,
+			exact: true
+		};
 	const numbers = h.except?.filter((x): x is number => typeof x === 'number');
 	const days = h.except?.filter((x): x is string => typeof x === 'string');
 	if (h.min !== undefined || h.max !== undefined)
-		return { kind: 'range', min: h.min, max: h.max, except: numbers };
+		return {
+			kind: 'range',
+			min: h.min,
+			max: h.max,
+			except: numbers
+		};
 	if (h.from !== undefined || h.to !== undefined)
-		return { kind: 'dates', from: h.from, to: h.to, except: days };
+		return {
+			kind: 'dates',
+			from: h.from,
+			to: h.to,
+			except: days
+		};
 	if (!h.except?.length) return undefined;
 	if (kind === 'measure') return { kind: 'range', except: numbers };
 	if (kind === 'date') return { kind: 'dates', except: days };
@@ -319,7 +344,12 @@ export function valueCounts(rows: Row[], column: string): ValueCount[] {
 		const key = valueKey(v);
 		const c = counts.get(key);
 		if (c) c.count++;
-		else counts.set(key, { key, sample: v, count: 1 });
+		else
+			counts.set(key, {
+				key,
+				sample: v,
+				count: 1
+			});
 	}
 	return [...counts.values()].sort(
 		(a, b) => b.count - a.count || compareText(a.key, b.key)

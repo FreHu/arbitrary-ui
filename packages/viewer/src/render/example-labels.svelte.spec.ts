@@ -13,7 +13,11 @@ describe('an example opened in Czech', () => {
 		const e = examples().find((x) => x.id === '01-orders')!;
 		const l = await loadExample(e);
 		const labels = labelsFor(
-			{ byLanguage: l.labels, own: l.ownLabels, folders: l.folderLabels },
+			{
+				byLanguage: l.labels,
+				own: l.ownLabels,
+				folders: l.folderLabels
+			},
 			'cs'
 		);
 		await show(

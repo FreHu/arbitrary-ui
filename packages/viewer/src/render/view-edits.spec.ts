@@ -15,7 +15,11 @@ describe('hintEdit', () => {
 		expect(
 			hintEdit({}, ['orders', 3, 'lines', EACH, c], 'width', 160, undefined)
 		).toEqual([
-			{ pattern: '$.orders[].lines[].total', option: 'width', value: 160 }
+			{
+				pattern: '$.orders[].lines[].total',
+				option: 'width',
+				value: 160
+			}
 		]);
 	});
 

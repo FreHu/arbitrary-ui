@@ -38,7 +38,11 @@ describe('phone numbers', () => {
 });
 
 describe('coordinates', () => {
-	const place = { name: 'Prague', lat: 50.0755, lng: 14.4378 };
+	const place = {
+		name: 'Prague',
+		lat: 50.0755,
+		lng: 14.4378
+	};
 	it('a latitude beside a longitude links to the point on a map', () => {
 		const f = formatValue('lat', place.lat, place);
 		expect(f).toMatchObject({ kind: 'plain', text: '50.0755' });

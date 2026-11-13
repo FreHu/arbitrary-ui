@@ -73,7 +73,11 @@
 	const asIs = $derived(!hint?.view || hint.view === 'auto');
 	/** A plugin's view of it, and the component that draws it. */
 	const plugged = $derived.by(() => {
-		const found = structureViewOf(value, { key, parent, hint });
+		const found = structureViewOf(value, {
+			key,
+			parent,
+			hint
+		});
 		const component = found && viewComponentFor(found.view.name);
 		return component && { ...found, component };
 	});

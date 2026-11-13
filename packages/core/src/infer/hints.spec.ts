@@ -401,8 +401,16 @@ describe('sort and filter hints', () => {
 			['paid', 'shipped', null, 3, true],
 			'duplicates',
 			{ min: 100 },
-			{ min: 1, max: 9, except: [5] },
-			{ from: '2026-03-01', to: '2026-03-31', except: ['2026-03-15'] },
+			{
+				min: 1,
+				max: 9,
+				except: [5]
+			},
+			{
+				from: '2026-03-01',
+				to: '2026-03-31',
+				except: ['2026-03-15']
+			},
 			{ except: ['Vienna', null] },
 			{ contains: ['X-'] },
 			{ equals: ['ORD-1'] },
@@ -597,8 +605,16 @@ describe('sharedLabels', () => {
 		expect(
 			sharedLabels(folders, 'cs', ['amount', 'status', 'city'], {})
 		).toEqual([
-			{ field: 'amount', label: 'Celkem', from: '01-tables/labels.json' },
-			{ field: 'status', label: 'Stav', from: 'labels.json' }
+			{
+				field: 'amount',
+				label: 'Celkem',
+				from: '01-tables/labels.json'
+			},
+			{
+				field: 'status',
+				label: 'Stav',
+				from: 'labels.json'
+			}
 		]);
 	});
 
@@ -607,7 +623,13 @@ describe('sharedLabels', () => {
 			sharedLabels(folders, 'de', ['amount', 'status'], {
 				status: { label: 'Status' }
 			})
-		).toEqual([{ field: 'amount', label: 'Amount', from: 'labels.json' }]);
+		).toEqual([
+			{
+				field: 'amount',
+				label: 'Amount',
+				from: 'labels.json'
+			}
+		]);
 	});
 });
 

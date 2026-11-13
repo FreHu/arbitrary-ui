@@ -41,11 +41,19 @@ describe('colour scales', () => {
 	});
 
 	it('as CSS: a bar stops at its share, a wash uses the tone’s variable', () => {
-		expect(scaleLayer({ tone: 'pos', share: 0.2, bar: true })).toContain(
-			'20.0%, transparent 0'
-		);
-		expect(scaleLayer({ tone: 'neg', share: 0.5, bar: false })).toContain(
-			'var(--scale-neg) 27.5%'
-		);
+		expect(
+			scaleLayer({
+				tone: 'pos',
+				share: 0.2,
+				bar: true
+			})
+		).toContain('20.0%, transparent 0');
+		expect(
+			scaleLayer({
+				tone: 'neg',
+				share: 0.5,
+				bar: false
+			})
+		).toContain('var(--scale-neg) 27.5%');
 	});
 });

@@ -13,7 +13,11 @@ async function setup() {
 	const props = $state({
 		tabs: [
 			{ id: 'data', label: 'Data' },
-			{ id: 'hints', label: 'Hints', badge: '2' },
+			{
+				id: 'hints',
+				label: 'Hints',
+				badge: '2'
+			},
 			{ id: 'css', label: 'CSS' }
 		],
 		value: 'data',

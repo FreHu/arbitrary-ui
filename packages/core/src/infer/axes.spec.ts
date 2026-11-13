@@ -53,13 +53,24 @@ describe('grid axes', () => {
 			String
 		);
 		expect(t.columns).toEqual(['steps', '0', '1']);
-		expect(t.rows[1]).toEqual({ key: 1, cells: { steps: 50, 0: 3, 1: 4 } });
+		expect(t.rows[1]).toEqual({
+			key: 1,
+			cells: {
+				steps: 50,
+				0: 3,
+				1: 4
+			}
+		});
 		expect(t.labels).toEqual({ 0: '-0.5', 1: '0.5' });
 	});
 	it('a square grid is left alone, its axes could go either way', () => {
 		const counts = grid(3, 3);
 		expect(
-			gridAxes(counts, 'counts', { a: [1, 2, 3], b: [4, 5, 6], counts })
+			gridAxes(counts, 'counts', {
+				a: [1, 2, 3],
+				b: [4, 5, 6],
+				counts
+			})
 		).toBe(undefined);
 	});
 });

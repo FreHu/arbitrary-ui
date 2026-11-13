@@ -26,7 +26,14 @@ const accessible = builtInThemes.find(
 )!;
 const ALL = import.meta.env.VITE_CONTRAST_ALL === '1';
 const themes: Theme[] = ALL
-	? [{ id: 'default', name: 'Default look', css: '' }, ...builtInThemes]
+	? [
+			{
+				id: 'default',
+				name: 'Default look',
+				css: ''
+			},
+			...builtInThemes
+		]
 	: [accessible];
 const MODES = ['light', 'dark'] as const;
 
@@ -135,8 +142,16 @@ function report(title: string, failures: Failure[]): string[] {
 }
 
 const orders = [
-	{ id: 1, customer: 'Ann', amount: 12.5 },
-	{ id: 2, customer: 'Bob', amount: 99 }
+	{
+		id: 1,
+		customer: 'Ann',
+		amount: 12.5
+	},
+	{
+		id: 2,
+		customer: 'Bob',
+		amount: 99
+	}
 ];
 
 describe('the colour-blind-safe theme', () => {
@@ -322,7 +337,11 @@ describe('the colour-blind-safe theme', () => {
 	});
 
 	it('the check tells: the default look’s red and green come too close for a reader without red or green cones', async () => {
-		const close = await tooClose({ id: 'default', name: 'Default', css: '' });
+		const close = await tooClose({
+			id: 'default',
+			name: 'Default',
+			css: ''
+		});
 		expect(close).toEqual(
 			expect.arrayContaining([
 				expect.stringMatching(/^Default \(light\): good\/bad in deuteranopia/)

@@ -48,7 +48,13 @@
 		const guides = GUIDES.map((hz) =>
 			Math.round(c.height * (1 - Math.log(hz / LO) / Math.log(HI / LO)))
 		);
-		return { c, g, bins, rows, guides };
+		return {
+			c,
+			g,
+			bins,
+			rows,
+			guides
+		};
 	});
 
 	$effect(() => {

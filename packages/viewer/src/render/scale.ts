@@ -21,10 +21,19 @@ export function scaleFill(
 	t: number,
 	range: Extent
 ): ScaleFill {
-	if (scale === 'shade') return { tone: 'pos', share: t, bar: false };
+	if (scale === 'shade')
+		return {
+			tone: 'pos',
+			share: t,
+			bar: false
+		};
 	if (scale === 'bar') {
 		const share = range.min >= 0 && range.max > 0 ? n / range.max : t;
-		return { tone: 'pos', share, bar: true };
+		return {
+			tone: 'pos',
+			share,
+			bar: true
+		};
 	}
 	const reach = Math.max(Math.abs(range.min), Math.abs(range.max)) || 1;
 	return {

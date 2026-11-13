@@ -286,7 +286,11 @@ function foldSparseObjects(root: Field): boolean {
 				mergeField(map.value, field);
 			}
 			f.object = undefined;
-			mergeField(f, { count: 0, values: newStats(), map });
+			mergeField(f, {
+				count: 0,
+				values: newStats(),
+				map
+			});
 		}
 	}
 	return folded;

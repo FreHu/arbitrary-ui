@@ -209,7 +209,11 @@ export function edgeTable(
 	const node = (id: string) => {
 		if (!index.has(id)) {
 			index.set(id, nodes.length);
-			nodes.push({ id, label: id, fields: {} });
+			nodes.push({
+				id,
+				label: id,
+				fields: {}
+			});
 		}
 		return index.get(id)!;
 	};

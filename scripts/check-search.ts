@@ -92,7 +92,11 @@ function bench(text: string, runs: number): Report {
 			hits = run();
 			ms.push(now() - t);
 		}
-		timings.push({ name, ms, hits });
+		timings.push({
+			name,
+			ms,
+			hits
+		});
 	};
 	time('collect values into a flat array', () => collect(false).length);
 	time('collect values with where each is', () => collect(true).length);
@@ -119,7 +123,12 @@ function bench(text: string, runs: number): Report {
 		time(`tree: ${name}`, () => walk(doc, test));
 		time(`flat: ${name}`, () => scan(flat, test));
 	}
-	return { parseMs, items, values, timings };
+	return {
+		parseMs,
+		items,
+		values,
+		timings
+	};
 }
 
 const median = (xs: number[]) => {
@@ -232,7 +241,11 @@ try {
 						worker.postMessage(buffer, [buffer]);
 					});
 				},
-				{ src: bench.toString(), runs: RUNS, where }
+				{
+					src: bench.toString(),
+					runs: RUNS,
+					where
+				}
 			);
 			print(title, report, bytes);
 		} catch (e) {

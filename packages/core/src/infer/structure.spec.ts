@@ -5,19 +5,35 @@ describe('structureOf', () => {
 	it('merges a list of objects into one shape, counting what fills each field', () => {
 		const root = structureOf({
 			orders: [
-				{ id: 1, status: 'paid', note: 'gift' },
+				{
+					id: 1,
+					status: 'paid',
+					note: 'gift'
+				},
 				{ id: 2, status: 'paid' },
-				{ id: 3, status: 'shipped', note: null }
+				{
+					id: 3,
+					status: 'shipped',
+					note: null
+				}
 			]
 		});
 		const orders = root.object!.fields.get('orders')!.list!;
-		expect(orders).toMatchObject({ count: 1, items: 3, minLength: 3 });
+		expect(orders).toMatchObject({
+			count: 1,
+			items: 3,
+			minLength: 3
+		});
 		const item = orders.item.object!;
 		expect(item.count).toBe(3);
 		expect([...item.fields.keys()]).toEqual(['id', 'status', 'note']);
 		const id = item.fields.get('id')!;
 		expect(id.count).toBe(3);
-		expect(id.values).toMatchObject({ number: 3, min: 1, max: 3 });
+		expect(id.values).toMatchObject({
+			number: 3,
+			min: 1,
+			max: 3
+		});
 		expect([...item.fields.get('status')!.values.top!]).toEqual([
 			['paid', 2],
 			['shipped', 1]
@@ -127,7 +143,12 @@ describe('structureOf', () => {
 		const order = structureOf({
 			id: 1,
 			name: 'order',
-			customer: { id: 7, email: 'a@b.c', phone: '1', address: 'x' }
+			customer: {
+				id: 7,
+				email: 'a@b.c',
+				phone: '1',
+				address: 'x'
+			}
 		}).object!;
 		expect(sameKind(order, order.fields.get('customer')!.object!)).toBe(false);
 	});
@@ -139,7 +160,11 @@ describe('structureOf', () => {
 		const id = root.list!.item.object!.fields.get('id')!.values;
 		expect(id.many).toBe(true);
 		expect(id.top).toBeUndefined();
-		expect(id).toMatchObject({ string: 1000, minLength: 4, maxLength: 6 });
+		expect(id).toMatchObject({
+			string: 1000,
+			minLength: 4,
+			maxLength: 6
+		});
 	});
 
 	it('walks a document nested thousands of levels deep', () => {

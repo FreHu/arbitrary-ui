@@ -21,10 +21,26 @@ import { keysOf as keys, raws, rowsOf } from './testing';
 import type { ColumnKind, RawText } from './table';
 
 const rows = rowsOf([
-	{ city: 'Prague', amount: 120, at: '2026-03-01T10:00:00Z' },
-	{ city: 'Brno', amount: 80, at: '2026-03-15T23:30:00Z' },
-	{ city: 'Prague', amount: 15, at: '2026-04-02T08:00:00Z' },
-	{ city: null, amount: null, at: null }
+	{
+		city: 'Prague',
+		amount: 120,
+		at: '2026-03-01T10:00:00Z'
+	},
+	{
+		city: 'Brno',
+		amount: 80,
+		at: '2026-03-15T23:30:00Z'
+	},
+	{
+		city: 'Prague',
+		amount: 15,
+		at: '2026-04-02T08:00:00Z'
+	},
+	{
+		city: null,
+		amount: null,
+		at: null
+	}
 ]);
 
 describe('column filters', () => {
@@ -56,14 +72,31 @@ describe('column filters', () => {
 	});
 	it('leaving out adds to what is left out; leaving out the one value kept drops the bounds', () => {
 		const twice = leaveOut(leaveOut({ kind: 'range', max: 100 }, 15), 80);
-		expect(twice).toEqual({ kind: 'range', max: 100, except: [15, 80] });
-		expect(leaveOut({ kind: 'range', min: 80, max: 80 }, 80)).toEqual({
+		expect(twice).toEqual({
+			kind: 'range',
+			max: 100,
+			except: [15, 80]
+		});
+		expect(
+			leaveOut(
+				{
+					kind: 'range',
+					min: 80,
+					max: 80
+				},
+				80
+			)
+		).toEqual({
 			kind: 'range',
 			except: [80]
 		});
 		expect(
 			leaveOut(
-				{ kind: 'dates', from: '2026-03-01', to: '2026-03-01' },
+				{
+					kind: 'dates',
+					from: '2026-03-01',
+					to: '2026-03-01'
+				},
 				'2026-03-01'
 			)
 		).toEqual({ kind: 'dates', except: ['2026-03-01'] });
@@ -108,12 +141,40 @@ describe('column filters', () => {
 		const filters: [ColumnFilter, ColumnKind][] = [
 			[{ kind: 'values', keep: new Set(raws('Prague')) }, 'other'],
 			[{ kind: 'values', keep: new Set(raws('Prague', 'Brno', '')) }, 'other'],
-			[{ kind: 'range', min: 1, except: [5] }, 'measure'],
+			[
+				{
+					kind: 'range',
+					min: 1,
+					except: [5]
+				},
+				'measure'
+			],
 			[{ kind: 'range', except: [5] }, 'measure'],
-			[{ kind: 'dates', from: '2026-03-01', to: '2026-03-31' }, 'date'],
+			[
+				{
+					kind: 'dates',
+					from: '2026-03-01',
+					to: '2026-03-31'
+				},
+				'date'
+			],
 			[{ kind: 'dates', except: ['2026-03-02'] }, 'date'],
-			[{ kind: 'match', terms: ['ag'], exact: false }, 'other'],
-			[{ kind: 'match', terms: ['ORD-1'], exact: true }, 'other'],
+			[
+				{
+					kind: 'match',
+					terms: ['ag'],
+					exact: false
+				},
+				'other'
+			],
+			[
+				{
+					kind: 'match',
+					terms: ['ORD-1'],
+					exact: true
+				},
+				'other'
+			],
 			[{ kind: 'duplicates' }, 'other'],
 			[{ kind: 'empty' }, 'measure'],
 			[{ kind: 'empty', of: ['missing', 'null'] }, 'other'],
@@ -221,11 +282,19 @@ describe('column filters', () => {
 		const find = (f: ColumnFilter) =>
 			keys(applyFilters(ids, new Map([['id', f]])));
 		expect(
-			find({ kind: 'match', terms: splitTerms('1003,\n20010'), exact: true })
+			find({
+				kind: 'match',
+				terms: splitTerms('1003,\n20010'),
+				exact: true
+			})
 		).toEqual([2, 4]);
-		expect(find({ kind: 'match', terms: ['100'], exact: false })).toEqual([
-			0, 1, 2, 3
-		]);
+		expect(
+			find({
+				kind: 'match',
+				terms: ['100'],
+				exact: false
+			})
+		).toEqual([0, 1, 2, 3]);
 		expect(find({ kind: 'duplicates' })).toEqual([1, 3]);
 		expect(isMostlyUnique(100_000, 100_000)).toBe(true);
 		expect(isMostlyUnique(8, 2000)).toBe(false);
@@ -274,21 +343,41 @@ describe('column filters', () => {
 			keep: new Set(raws('a', 'b', 'c'))
 		};
 		expect(describeFilter(many, n, d)).toBe('3 values');
-		expect(describeFilter({ kind: 'range', min: 1, max: 9 }, n, d)).toBe(
-			'1 – 9'
-		);
+		expect(
+			describeFilter(
+				{
+					kind: 'range',
+					min: 1,
+					max: 9
+				},
+				n,
+				d
+			)
+		).toBe('1 – 9');
 		expect(describeFilter({ kind: 'dates', to: '2026-03-31' }, n, d)).toBe(
 			'until 2026-03-31'
 		);
 		expect(
-			describeFilter({ kind: 'range', min: 5, except: [7, 9] }, n, d)
+			describeFilter(
+				{
+					kind: 'range',
+					min: 5,
+					except: [7, 9]
+				},
+				n,
+				d
+			)
 		).toBe('≥ 5 · except 7 and 9');
 		expect(describeFilter({ kind: 'range', except: [1, 2, 3] }, n, d)).toBe(
 			'except 3 values'
 		);
 		expect(
 			describeFilter(
-				{ kind: 'dates', from: '2026-03-01', to: '2026-03-01' },
+				{
+					kind: 'dates',
+					from: '2026-03-01',
+					to: '2026-03-01'
+				},
 				n,
 				d
 			)

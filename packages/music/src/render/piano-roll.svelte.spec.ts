@@ -13,9 +13,24 @@ install(music);
 const notes: Notes = {
 	tracks: ['Melody'],
 	notes: [
-		{ time: 0, duration: 1, midi: 60, track: 'Melody' },
-		{ time: 8, duration: 1, midi: 64, track: 'Melody' },
-		{ time: 16, duration: 1, midi: 67, track: 'Melody' }
+		{
+			time: 0,
+			duration: 1,
+			midi: 60,
+			track: 'Melody'
+		},
+		{
+			time: 8,
+			duration: 1,
+			midi: 64,
+			track: 'Melody'
+		},
+		{
+			time: 16,
+			duration: 1,
+			midi: 67,
+			track: 'Melody'
+		}
 	]
 };
 

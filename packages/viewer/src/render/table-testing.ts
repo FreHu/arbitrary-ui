@@ -22,7 +22,12 @@ export async function show(
 	await new Promise((r) =>
 		requestAnimationFrame(() => requestAnimationFrame(r))
 	);
-	await render(Preview, { value, hints, format, ...more });
+	await render(Preview, {
+		value,
+		hints,
+		format,
+		...more
+	});
 	await expect.poll(() => document.querySelector('.au-table')).toBeTruthy();
 }
 

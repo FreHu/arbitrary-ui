@@ -6,8 +6,16 @@ import { pageVariables } from './page';
 import '../render/layout.css';
 
 const orders = [
-	{ id: 1, customer: 'Ann', amount: 12.5 },
-	{ id: 2, customer: 'Bob', amount: 99 }
+	{
+		id: 1,
+		customer: 'Ann',
+		amount: 12.5
+	},
+	{
+		id: 2,
+		customer: 'Bob',
+		amount: 99
+	}
 ];
 const paper = builtInThemes.find((t) => t.id === 'builtin:paper')!;
 const style = () => getComputedStyle(document.querySelector('.au-root')!);

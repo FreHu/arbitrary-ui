@@ -20,7 +20,13 @@ describe('a file that is not UTF-8', () => {
 		);
 		const picked: string[] = [];
 		await render(EncodingNotice, {
-			files: [{ name: 'vypis.csv', bytes, decoded: decodeBytes(bytes) }],
+			files: [
+				{
+					name: 'vypis.csv',
+					bytes,
+					decoded: decodeBytes(bytes)
+				}
+			],
 			saving: true,
 			onpick: (name: string, encoding: string) =>
 				picked.push(`${name} ${encoding}`)

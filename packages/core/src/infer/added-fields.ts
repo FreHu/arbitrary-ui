@@ -123,7 +123,11 @@ function tableFields(
 	| undefined {
 	const hint = hintAt(path);
 	// Drawn some other way, the table isn't shown: a plugin's view in its place, a comparison.
-	const plugged = structureViewOf(value, { key, parent, hint });
+	const plugged = structureViewOf(value, {
+		key,
+		parent,
+		hint
+	});
 	if (plugged && plugged.view.placement !== 'above') return undefined;
 	if (hint?.view === 'diff' && rowLists(value)) return undefined;
 	const shape = shapeFor(value, key, hint?.view);
@@ -156,7 +160,14 @@ function tableFields(
 		for (const f of fields) values[f] = r.cells[f] ?? null;
 		rows.set(r.key, values);
 	}
-	return { fields: { path, fields, after }, rows };
+	return {
+		fields: {
+			path,
+			fields,
+			after
+		},
+		rows
+	};
 }
 
 /**

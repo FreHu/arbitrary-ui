@@ -75,7 +75,11 @@ export function imageOf(s: string): InlineImage | undefined {
 	if (m) {
 		const sub = m[1].toLowerCase();
 		const format = IMAGE_FORMAT[sub] ?? sub.toUpperCase();
-		return { src: s, format, bytes: base64Bytes(s.length - m[0].length) };
+		return {
+			src: s,
+			format,
+			bytes: base64Bytes(s.length - m[0].length)
+		};
 	}
 	if (s.length < 64) return undefined;
 	const binary = binaryImageOf(s);
@@ -116,7 +120,11 @@ const BINARY_SIGNATURES: {
 		bytes: [0xff, 0xd8, 0xff],
 		then: [6, /^(JFIF|Exif)\0/]
 	},
-	{ format: 'GIF', mime: 'image/gif', bytes: [...'GIF8'].map(code) },
+	{
+		format: 'GIF',
+		mime: 'image/gif',
+		bytes: [...'GIF8'].map(code)
+	},
 	{
 		format: 'WEBP',
 		mime: 'image/webp',

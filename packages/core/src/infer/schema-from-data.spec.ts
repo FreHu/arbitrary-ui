@@ -177,7 +177,11 @@ describe('schemaFromData', () => {
 		const locales = {
 			'cs-CZ': { language: 'Czech', speakers: 10_700_000 },
 			'de-DE': { language: 'German', speakers: 95_000_000 },
-			'pl-PL': { language: 'Polish', speakers: 38_000_000, rtl: false }
+			'pl-PL': {
+				language: 'Polish',
+				speakers: 38_000_000,
+				rtl: false
+			}
 		};
 		const { schema } = schemaFromData(locales);
 		expect(schema.properties).toBeUndefined();

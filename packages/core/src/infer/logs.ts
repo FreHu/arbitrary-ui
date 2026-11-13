@@ -62,7 +62,11 @@ export function parseLog(text: string): ParsedLog | undefined {
 		ranges.push({ start: l.start, end: l.end });
 	}
 	if (format === 'json') pinoLevels(rows);
-	return { format, rows, ranges };
+	return {
+		format,
+		rows,
+		ranges
+	};
 }
 
 /** Formats whose entries run on over lines that don't start a new one. */
@@ -73,7 +77,11 @@ function splitLines(text: string) {
 	const re = /[^\r\n]*/g;
 	let m: RegExpExecArray | null;
 	while ((m = re.exec(text))) {
-		out.push({ text: m[0], start: m.index, end: m.index + m[0].length });
+		out.push({
+			text: m[0],
+			start: m.index,
+			end: m.index + m[0].length
+		});
 		re.lastIndex =
 			m.index + m[0].length + (text[m.index + m[0].length] === '\r' ? 2 : 1);
 		if (re.lastIndex > text.length) break;

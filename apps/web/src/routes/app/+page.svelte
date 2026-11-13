@@ -219,8 +219,16 @@
 		label: PlainKey;
 		icon: typeof IconColumns2;
 	}[] = [
-		{ stacked: false, label: 'app.layoutSide', icon: IconColumns2 },
-		{ stacked: true, label: 'app.layoutStacked', icon: IconRows2 }
+		{
+			stacked: false,
+			label: 'app.layoutSide',
+			icon: IconColumns2
+		},
+		{
+			stacked: true,
+			label: 'app.layoutStacked',
+			icon: IconRows2
+		}
 	];
 	/** The arrangement the layout buttons used to pick, for a reader who picked one. */
 	const OLD_LAYOUT: Record<string, [Pane, Pane]> = {
@@ -589,7 +597,11 @@
 		if (!c.text) return;
 		comparison =
 			c.sources.length > 1
-				? { files: read, text: c.text, hints: c.hints ?? '' }
+				? {
+						files: read,
+						text: c.text,
+						hints: c.hints ?? ''
+					}
 				: undefined;
 		ws.current = undefined;
 		exampleId = '';
@@ -896,7 +908,11 @@
 		if (url.href === location.href) return;
 		// The page's own address with only its query changed: already resolved, and resolve() takes no query.
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		void goto(url, { state: page.state, shallow: true, replace: true });
+		void goto(url, {
+			state: page.state,
+			shallow: true,
+			replace: true
+		});
 	});
 	$effect(() => save(STORE.example, exampleId));
 	$effect(() => save(STORE.tab, editors.tab));
@@ -1215,7 +1231,11 @@
 						onclick={async () => {
 							const side = pane.tab as Exclude<Tab, 'data'>;
 							const kind = sidecarOf(side);
-							const src = { hints: hintsText, css, labels: labelsText }[side];
+							const src = {
+								hints: hintsText,
+								css,
+								labels: labelsText
+							}[side];
 							if (await ws.pickSidecar(kind, src)) needsPick[kind] = false;
 						}}
 					>

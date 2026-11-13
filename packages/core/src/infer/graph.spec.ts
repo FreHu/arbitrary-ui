@@ -22,36 +22,62 @@ describe('graphs as graph tools write them', () => {
 		]);
 	});
 	it('Cytoscape\'s flat element list, its `group: "nodes"` not taken for a colour', () => {
-		const element = { removed: false, selected: false, grabbable: true };
+		const element = {
+			removed: false,
+			selected: false,
+			grabbable: true
+		};
 		const g = graphOf([
 			{
 				...element,
 				group: 'nodes',
-				data: { id: '1', name: 'PCNA', score: 0.4 },
+				data: {
+					id: '1',
+					name: 'PCNA',
+					score: 0.4
+				},
 				position: { x: 10, y: 20 }
 			},
 			{
 				...element,
 				group: 'nodes',
-				data: { id: '2', name: 'FEN1', score: 0.1 },
+				data: {
+					id: '2',
+					name: 'FEN1',
+					score: 0.1
+				},
 				position: { x: 40, y: 5 }
 			},
 			{
 				...element,
 				group: 'nodes',
-				data: { id: '3', name: 'RFC4', score: 0.2 },
+				data: {
+					id: '3',
+					name: 'RFC4',
+					score: 0.2
+				},
 				position: { x: 25, y: 60 }
 			},
 			{
 				...element,
 				group: 'edges',
-				data: { id: 'e0', source: '2', target: '1', weight: 0.5 },
+				data: {
+					id: 'e0',
+					source: '2',
+					target: '1',
+					weight: 0.5
+				},
 				position: {}
 			},
 			{
 				...element,
 				group: 'edges',
-				data: { id: 'e1', source: '3', target: '1', weight: 0.2 },
+				data: {
+					id: 'e1',
+					source: '3',
+					target: '1',
+					weight: 0.2
+				},
 				position: {}
 			}
 		]);

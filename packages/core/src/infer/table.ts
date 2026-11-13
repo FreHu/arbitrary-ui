@@ -75,7 +75,13 @@ interface SortKey {
 
 function sortKey(value: unknown): SortKey {
 	const r = rank(value);
-	if (r === 3) return { rank: r, value, numeric: false, text: '' as RawText };
+	if (r === 3)
+		return {
+			rank: r,
+			value,
+			numeric: false,
+			text: '' as RawText
+		};
 	const text = typeof value === 'string';
 	return {
 		rank: r,
@@ -396,7 +402,12 @@ function differingBy(
 			(g) => g.missing === missing && (missing || same(g.value, v))
 		);
 		if (g) g.columns.push(c);
-		else groups.push({ value: v, missing, columns: [c] });
+		else
+			groups.push({
+				value: v,
+				missing,
+				columns: [c]
+			});
 	}
 	if (groups.length <= 1) return new Set();
 	const top = Math.max(...groups.map((g) => g.columns.length));
@@ -434,7 +445,11 @@ export function histogram(
 	const { min, max } = range;
 	const ints = nums.every(Number.isInteger);
 	if (min === max)
-		return { edges: [min, min + 1], counts: [nums.length], discrete: ints };
+		return {
+			edges: [min, min + 1],
+			counts: [nums.length],
+			discrete: ints
+		};
 	const target = Math.min(
 		maxBins,
 		Math.max(5, Math.round(Math.sqrt(nums.length)))
@@ -451,7 +466,11 @@ export function histogram(
 	const counts = new Array(bins).fill(0);
 	for (const v of nums)
 		counts[Math.min(bins - 1, Math.floor((v - start) / step))]++;
-	return { edges, counts, discrete: ints && step === 1 };
+	return {
+		edges,
+		counts,
+		discrete: ints && step === 1
+	};
 }
 
 export const GROUP_COUNT = columnKey(internalKey('count'));

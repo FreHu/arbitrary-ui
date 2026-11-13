@@ -65,7 +65,12 @@
 	);
 
 	const H = 260;
-	const PAD = { top: 8, right: 12, bottom: 28, left: 52 };
+	const PAD = {
+		top: 8,
+		right: 12,
+		bottom: 28,
+		left: 52
+	};
 	let width = $state(0);
 	const plotW = $derived(Math.max(0, width - PAD.left - PAD.right));
 	const plotH = H - PAD.top - PAD.bottom;

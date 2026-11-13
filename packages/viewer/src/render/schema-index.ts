@@ -57,5 +57,9 @@ export function indexErrors(
 			missing.set(pk, entry);
 		}
 	}
-	return { at, missing, total };
+	return {
+		at,
+		missing,
+		total
+	};
 }

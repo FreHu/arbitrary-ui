@@ -242,7 +242,12 @@ export class RowView {
 				mixed || cm.kindOf(c) === 'date'
 					? undefined
 					: cm.signed(c, old, v, shared);
-			return { fn, text: f.text, mixed, delta };
+			return {
+				fn,
+				text: f.text,
+				mixed,
+				delta
+			};
 		});
 	});
 
@@ -308,7 +313,12 @@ export class RowView {
 	readonly lines = $derived.by((): TreeNode[] =>
 		this.tree
 			? visibleNodes(this.tree, this.isOpen)
-			: this.sorted.map((row) => ({ kind: 'leaf', row, label: [], depth: 0 }))
+			: this.sorted.map((row) => ({
+					kind: 'leaf',
+					row,
+					label: [],
+					depth: 0
+				}))
 	);
 	readonly groupCount = $derived.by(() =>
 		this.tree

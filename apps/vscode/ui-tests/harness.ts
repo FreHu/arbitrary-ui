@@ -192,7 +192,13 @@ export async function withVSCode(
 
 	let failed = false;
 	try {
-		await body({ page, folder, userDataDir, step, replaceText });
+		await body({
+			page,
+			folder,
+			userDataDir,
+			step,
+			replaceText
+		});
 	} catch (err) {
 		failed = true;
 		if (errors.length)

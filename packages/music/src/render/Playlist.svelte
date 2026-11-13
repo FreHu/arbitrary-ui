@@ -79,7 +79,11 @@
 		}
 		const total = lengths.reduce((a, b) => a + b, 0);
 		return {
-			shown: t('music.songsLength', { count, n, length: clock(total, false) }),
+			shown: t('music.songsLength', {
+				count,
+				n,
+				length: clock(total, false)
+			}),
 			said: t('music.songsLength', {
 				count,
 				n,

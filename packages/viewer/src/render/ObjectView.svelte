@@ -155,7 +155,11 @@
 		const wholeRow: string[] = [];
 		let aside: string | undefined;
 		for (const lay of layouts) {
-			const l = lay({ value, path, fields });
+			const l = lay({
+				value,
+				path,
+				fields
+			});
 			if (l.wholeRow) wholeRow.push(...l.wholeRow);
 			aside ??= l.aside;
 		}

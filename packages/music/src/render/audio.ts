@@ -24,7 +24,11 @@ export function peaksFromBuffer(buf: AudioBuffer): Peaks {
 		min.push(lo);
 		max.push(hi);
 	}
-	return { min, max, duration: buf.duration };
+	return {
+		min,
+		max,
+		duration: buf.duration
+	};
 }
 
 /** Decodes without an AudioContext that plays, so nothing asks for autoplay permission. */

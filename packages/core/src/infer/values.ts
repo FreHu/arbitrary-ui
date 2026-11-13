@@ -664,7 +664,11 @@ function dateText(
 				title: raw
 			};
 		case 'datetime':
-			return { kind: 'date', text: formatDate(d, true, o), title: raw };
+			return {
+				kind: 'date',
+				text: formatDate(d, true, o),
+				title: raw
+			};
 		case 'time':
 			return {
 				kind: 'date',
@@ -675,7 +679,11 @@ function dateText(
 				title: absolute
 			};
 		default:
-			return { kind: 'date', text: absolute, title: raw };
+			return {
+				kind: 'date',
+				text: absolute,
+				title: raw
+			};
 	}
 }
 
@@ -904,7 +912,12 @@ function textDuration(
 	o: FormatOptions
 ): Formatted {
 	return span.calendar
-		? { kind: 'duration', text: span.calendar, title: raw, align: 'right' }
+		? {
+				kind: 'duration',
+				text: span.calendar,
+				title: raw,
+				align: 'right'
+			}
 		: {
 				kind: 'duration',
 				text: formatDuration(span.ms, o.locale),
@@ -916,7 +929,11 @@ function textDuration(
 /** `ann@example.com` or `mailto:ann@example.com`, shown as the address. */
 function emailText(s: string): Formatted {
 	const address = s.replace(/^mailto:/i, '');
-	return { kind: 'email', text: address, href: `mailto:${address}` };
+	return {
+		kind: 'email',
+		text: address,
+		href: `mailto:${address}`
+	};
 }
 
 const durationText = (ms: number, o: FormatOptions): Formatted => ({
@@ -1001,7 +1018,11 @@ function formatAs(
 			return dateText(d, !dateOnly, raw, o, hint.dateFormat);
 		}
 		case 'chip':
-			return { kind: 'chip', text: raw, tone: toneOf(raw) };
+			return {
+				kind: 'chip',
+				text: raw,
+				tone: toneOf(raw)
+			};
 		case 'bool': {
 			return boolText(
 				!['false', '0', 'no', 'off', ''].includes(raw.trim().toLowerCase())
@@ -1030,12 +1051,21 @@ function formatAs(
 				typeof value === 'string' ? parseJsonString(value) : undefined;
 			return parsed === undefined
 				? undefined
-				: { kind: 'json', text: raw, parsed };
+				: {
+						kind: 'json',
+						text: raw,
+						parsed
+					};
 		}
 		default:
 			return valueKinds()
 				.find((k) => k.kind === kind)
-				?.hinted?.(value, { words, parent, o, hint });
+				?.hinted?.(value, {
+					words,
+					parent,
+					o,
+					hint
+				});
 	}
 }
 
@@ -1087,7 +1117,11 @@ function guess(
 		const n = Number(value);
 		const raw = String(value);
 		if (!Number.isFinite(n))
-			return { kind: 'number', text: raw, align: 'right' };
+			return {
+				kind: 'number',
+				text: raw,
+				align: 'right'
+			};
 		if (PLAIN_LAST.has(last))
 			return {
 				kind: 'plain',
@@ -1126,7 +1160,12 @@ function guess(
 			};
 		}
 		if (any(PERCENT_ANY)) return percentText(asRatio(n), raw, o);
-		const claimed = claim('number', n, { words, parent, o, hint });
+		const claimed = claim('number', n, {
+			words,
+			parent,
+			o,
+			hint
+		});
 		if (claimed) return claimed;
 		// An exchange rate of 0.04 is a multiplier, not 4%.
 		if (
@@ -1175,10 +1214,20 @@ function guess(
 		if (words.includes('markdown')) return { kind: 'markdown', text: s };
 		const inline = imageFormatted(s, o);
 		if (inline) return inline;
-		const claimed = claim('string', s, { words, parent, o, hint });
+		const claimed = claim('string', s, {
+			words,
+			parent,
+			o,
+			hint
+		});
 		if (claimed) return claimed;
 		const gid = globalId(s);
-		if (gid) return { kind: 'plain', text: `${gid.type} ${gid.id}`, title: s };
+		if (gid)
+			return {
+				kind: 'plain',
+				text: `${gid.type} ${gid.id}`,
+				title: s
+			};
 		const period = parsePeriod(s);
 		if (period) return periodText(period, s, o);
 		const d = toDate(s);
@@ -1196,16 +1245,32 @@ function guess(
 		}
 		const local = localPath(s);
 		if (local && IMAGE_EXT.test(local))
-			return { kind: 'image', text: local, title: local, local };
+			return {
+				kind: 'image',
+				text: local,
+				title: local,
+				local
+			};
 		if (EMAIL_RE.test(s)) return emailText(s);
 		const site = siteLink(words, s);
-		if (site) return { kind: 'url', text: s, title: site, href: site };
+		if (site)
+			return {
+				kind: 'url',
+				text: s,
+				title: site,
+				href: site
+			};
 		if (COLOR_RE.test(s) && (!DIGITS_HEX.test(s) || any(COLOR_WORDS)))
 			return { kind: 'color', text: s };
 		if (any(MONEY_ANY) && !PLAIN_LAST.has(last) && NUMERIC_STRING.test(s))
 			return formatMoney(Number(s), words, parent, o, s, hint);
 		const parsed = nestedJson(s);
-		if (parsed !== undefined) return { kind: 'json', text: s, parsed };
+		if (parsed !== undefined)
+			return {
+				kind: 'json',
+				text: s,
+				parsed
+			};
 		if (parseJsonString(s) !== undefined)
 			return {
 				kind: 'plain',
@@ -1222,7 +1287,12 @@ function guess(
 			};
 		const b64 = parseBase64Json(s);
 		if (b64 !== undefined)
-			return { kind: 'json', text: s, parsed: b64, encoded: { as: 'base64' } };
+			return {
+				kind: 'json',
+				text: s,
+				parsed: b64,
+				encoded: { as: 'base64' }
+			};
 		const nodes = parseAriaSnapshot(s);
 		if (nodes) {
 			const count = ariaCount(nodes);
@@ -1243,12 +1313,28 @@ function guess(
 		const code = codeIn(s, o);
 		if (code) return code;
 		const tel = telLink(words, s);
-		if (tel) return { kind: 'plain', text: s, ...tel };
+		if (tel)
+			return {
+				kind: 'plain',
+				text: s,
+				...tel
+			};
 		const zone = zoneNow(words, s, o);
-		if (zone) return { kind: 'plain', text: s, title: zone, live: true };
+		if (zone)
+			return {
+				kind: 'plain',
+				text: s,
+				title: zone,
+				live: true
+			};
 		const shown =
 			groupedId(words, s) ?? shortHash(words, s) ?? shortIntegrity(s);
-		if (shown) return { kind: 'plain', text: shown, title: s };
+		if (shown)
+			return {
+				kind: 'plain',
+				text: shown,
+				title: s
+			};
 		if (PLAIN_LAST.has(last) && s.length <= 64 && !/\s/.test(s))
 			return {
 				kind: 'plain',

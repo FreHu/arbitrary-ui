@@ -28,8 +28,16 @@ describe('values that break the schema', () => {
 		await page.viewport(1400, 1000);
 		await render(Preview, {
 			value: [
-				{ id: 1, status: 'paid', total: 10 },
-				{ id: 'two', status: 'lost', total: -5 },
+				{
+					id: 1,
+					status: 'paid',
+					total: 10
+				},
+				{
+					id: 'two',
+					status: 'lost',
+					total: -5
+				},
 				{ id: 3, total: 1 }
 			],
 			schema,
@@ -63,7 +71,8 @@ describe('values that break the schema', () => {
 			})
 		});
 		const header = () =>
-			document.querySelector<HTMLElement>('thead .au-missing-columns')?.dataset.tooltip;
+			document.querySelector<HTMLElement>('thead .au-missing-columns')?.dataset
+				.tooltip;
 		await expect
 			.poll(header)
 			.toBe('“total” is missing from 3 rows: the schema requires it');

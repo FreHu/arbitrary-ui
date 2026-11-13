@@ -20,7 +20,12 @@
 	const rowLabel = $derived(keyLabel(axes.rows.key, s.format));
 	const columnLabel = $derived(keyLabel(axes.columns.key, s.format));
 
-	const PAD = { top: 4, right: 8, bottom: 40, left: 52 };
+	const PAD = {
+		top: 4,
+		right: 8,
+		bottom: 40,
+		left: 52
+	};
 	let width = $state(0);
 	const plotW = $derived(Math.max(0, width - PAD.left - PAD.right));
 	const plotH = $derived(Math.min(360, Math.max(120, grid.length * 4)));

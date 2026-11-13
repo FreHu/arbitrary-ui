@@ -70,7 +70,12 @@ export class DocumentFind {
 				() =>
 					untrack(() => {
 						this.#searched = `${re} ${q}`;
-						if (q) this.#search.search({ text: q, regex: re, keys: true });
+						if (q)
+							this.#search.search({
+								text: q,
+								regex: re,
+								keys: true
+							});
 						else this.#search.stop();
 					}),
 				q ? PAUSE_MS : 0

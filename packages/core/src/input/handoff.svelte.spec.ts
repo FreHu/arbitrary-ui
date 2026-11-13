@@ -46,15 +46,35 @@ describe('a response handed over by the extension', () => {
 		const onOpen = vi.fn();
 		const onUnreadable = vi.fn();
 		const stop = receiveFromExtension(onOpen, onUnreadable);
-		send({ type: OPEN, text: '{}', source: 'x' }, 'https://evil.example');
+		send(
+			{
+				type: OPEN,
+				text: '{}',
+				source: 'x'
+			},
+			'https://evil.example'
+		);
 		expect(onUnreadable).not.toHaveBeenCalled();
 		// An extension that hands over another shape: said, not ignored.
-		send({ type: OPEN, text: 42, source: 'x' }, 'chrome-extension://abc');
+		send(
+			{
+				type: OPEN,
+				text: 42,
+				source: 'x'
+			},
+			'chrome-extension://abc'
+		);
 		expect(onOpen).not.toHaveBeenCalled();
 		expect(onUnreadable).toHaveBeenCalledOnce();
 		stop();
 		expect(fromExtension('chrome-extension://abc')).toBe(true);
-		expect(isHandoff({ type: OPEN, text: '', source: '' })).toBe(true);
+		expect(
+			isHandoff({
+				type: OPEN,
+				text: '',
+				source: ''
+			})
+		).toBe(true);
 	});
 	it('keeps its format, which extensions built from older commits still send', () => {
 		expect([READY, OPEN]).toEqual(['arbitrary-ui:ready', 'arbitrary-ui:open']);
@@ -69,7 +89,14 @@ describe('a response handed over by the extension', () => {
 	it('a page the extension didn’t open asks for nothing', () => {
 		const onOpen = vi.fn();
 		receiveFromExtension(onOpen)();
-		send({ type: OPEN, text: '{}', source: 'x' }, 'chrome-extension://abc');
+		send(
+			{
+				type: OPEN,
+				text: '{}',
+				source: 'x'
+			},
+			'chrome-extension://abc'
+		);
 		expect(onOpen).not.toHaveBeenCalled();
 	});
 });

@@ -68,7 +68,14 @@ interface Node {
 
 const node = (): Node => ({
 	seen: 0,
-	families: { null: 0, boolean: 0, number: 0, string: 0, array: 0, object: 0 },
+	families: {
+		null: 0,
+		boolean: 0,
+		number: 0,
+		string: 0,
+		array: 0,
+		object: 0
+	},
 	samples: {},
 	fractions: 0,
 	strings: new Map(),
@@ -270,7 +277,11 @@ function emit(n: Node, key: string | undefined, noun: string): Emitted {
 			exceptions += fields.exceptions;
 		}
 	}
-	return { schema, exceptions, notes };
+	return {
+		schema,
+		exceptions,
+		notes
+	};
 }
 
 function formatNote(
@@ -306,7 +317,11 @@ function fieldsOf(n: Node, noun: string) {
 			e.notes.unshift(presenceNote(child.seen, objects, noun, isRequired));
 		properties[k] = withNotes(e);
 	}
-	return { properties, required, exceptions };
+	return {
+		properties,
+		required,
+		exceptions
+	};
 }
 
 function presenceNote(

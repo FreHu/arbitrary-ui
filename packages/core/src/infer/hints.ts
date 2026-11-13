@@ -551,7 +551,11 @@ export function parseHints(text: string): ParsedHints {
 	try {
 		raw = parseJson(text);
 	} catch (e) {
-		return { hints: {}, errors: [(e as Error).message], invalid: true };
+		return {
+			hints: {},
+			errors: [(e as Error).message],
+			invalid: true
+		};
 	}
 	if (!isPlainObject(raw))
 		return {
@@ -797,7 +801,11 @@ export function parseLabels(text: string): ParsedHints {
 	try {
 		raw = parseJson(text);
 	} catch (e) {
-		return { hints: {}, errors: [(e as Error).message], invalid: true };
+		return {
+			hints: {},
+			errors: [(e as Error).message],
+			invalid: true
+		};
 	}
 	if (!isPlainObject(raw))
 		return {
@@ -852,7 +860,11 @@ export function parseAllLanguages(
 	try {
 		raw = parseJson(text);
 	} catch (e) {
-		return { byLanguage, errors: [(e as Error).message], invalid: true };
+		return {
+			byLanguage,
+			errors: [(e as Error).message],
+			invalid: true
+		};
 	}
 	if (!isPlainObject(raw))
 		return { byLanguage, errors: [t('hints.errorLabelsNotObject')] };
@@ -947,7 +959,11 @@ export function sharedLabels(
 		if (own[field]) continue;
 		const file = files.find((f) => f.hints[field]);
 		if (file)
-			out.push({ field, label: file.hints[field].label, from: file.from });
+			out.push({
+				field,
+				label: file.hints[field].label,
+				from: file.from
+			});
 	}
 	return out;
 }
@@ -1066,7 +1082,11 @@ const HINT_PROPERTIES = {
 	text: {
 		anyOf: [
 			{ enum: [...TEXT_STYLES] },
-			{ type: 'array', items: { enum: [...TEXT_STYLES] }, minItems: 1 }
+			{
+				type: 'array',
+				items: { enum: [...TEXT_STYLES] },
+				minItems: 1
+			}
 		],
 		description:
 			'Set a simple value as markdown would: h1–h6 a heading (in an object, it takes the field\'s row without its name; in a table cell it only looks like one), bold, italic, underline; a list combines them, one heading level at most, e.g. ["h2", "bold"]. Chips keep their own size'
@@ -1252,7 +1272,11 @@ const HINT_PROPERTIES = {
 				additionalProperties: false,
 				required: ['by'],
 				properties: {
-					by: { type: 'string', minLength: 1, description: 'The column' },
+					by: {
+						type: 'string',
+						minLength: 1,
+						description: 'The column'
+					},
 					dir: { enum: ['asc', 'desc'], description: 'Ascending unless "desc"' }
 				}
 			}

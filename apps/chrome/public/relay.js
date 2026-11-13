@@ -54,7 +54,12 @@
 		const text =
 			doc.querySelector('body > pre')?.textContent ?? doc.body?.innerText;
 		if (!text || text.length > MAX_BYTES) return undefined;
-		return { url: location.href, contentType, text, at: Date.now() };
+		return {
+			url: location.href,
+			contentType,
+			text,
+			at: Date.now()
+		};
 	}
 	/** @param {Iterable<chrome.runtime.Port>} to */
 	function tellDocument(to) {
@@ -80,10 +85,23 @@
 		/** @type {Capture} */
 		let capture;
 		if (same < 0)
-			capture = { id: next++, method, url, status, text, at, count: 1 };
+			capture = {
+				id: next++,
+				method,
+				url,
+				status,
+				text,
+				at,
+				count: 1
+			};
 		else {
 			const [old] = captures.splice(same, 1);
-			capture = { ...old, status, at, count: old.count + 1 };
+			capture = {
+				...old,
+				status,
+				at,
+				count: old.count + 1
+			};
 		}
 		captures.push(capture);
 		if (captures.length > KEEP) captures.shift();
@@ -97,7 +115,14 @@
 	function addMissed({ method, url, status, size, at }) {
 		const same = missed.find((m) => m.method === method && m.url === url);
 		/** @type {Missed} */
-		const m = { method, url, status, size, at, count: (same?.count ?? 0) + 1 };
+		const m = {
+			method,
+			url,
+			status,
+			size,
+			at,
+			count: (same?.count ?? 0) + 1
+		};
 		missed = [...missed.filter((x) => x !== same), m].slice(-KEEP);
 		send({ type: 'missed', missed: m });
 	}
@@ -140,7 +165,12 @@
 		tellHook(true);
 		/** @type {RelayMessage[]} */
 		const first = [
-			{ type: 'hello', page: location.href, missed, late },
+			{
+				type: 'hello',
+				page: location.href,
+				missed,
+				late
+			},
 			...captures.map(
 				(capture) => /** @type {const} */ ({ type: 'capture', capture })
 			)

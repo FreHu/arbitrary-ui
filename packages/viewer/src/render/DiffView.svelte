@@ -114,7 +114,12 @@
 	const STATUSES: RowStatus[] = ['added', 'removed', 'changed', 'same'];
 	const statusHint = $derived<Hint>({
 		format: 'chip',
-		tones: { added: 'good', removed: 'bad', changed: 'warn', same: 'neutral' },
+		tones: {
+			added: 'good',
+			removed: 'bad',
+			changed: 'warn',
+			same: 'neutral'
+		},
 		values: Object.fromEntries(
 			STATUSES.map((st) => [st, t(`diff.${st}` as const)])
 		)

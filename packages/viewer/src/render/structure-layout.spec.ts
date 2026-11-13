@@ -75,7 +75,12 @@ describe('structure layout', () => {
 		const schemas = Object.fromEntries(
 			Array.from({ length: 40 }, (_, i) => [
 				`Schema${i}`,
-				{ type: 'object', description: `S${i}`, properties: {}, required: [] }
+				{
+					type: 'object',
+					description: `S${i}`,
+					properties: {},
+					required: []
+				}
 			])
 		);
 		const root = structureOf({
@@ -84,9 +89,18 @@ describe('structure layout', () => {
 			paths: {
 				get: {
 					parameters: [
-						{ name: 'id', description: 'Its id', in: 'path', required: true }
+						{
+							name: 'id',
+							description: 'Its id',
+							in: 'path',
+							required: true
+						}
 					],
-					response: { type: 'object', description: 'Found', properties: {} }
+					response: {
+						type: 'object',
+						description: 'Found',
+						properties: {}
+					}
 				}
 			}
 		});

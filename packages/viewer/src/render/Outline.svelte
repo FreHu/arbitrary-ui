@@ -262,7 +262,11 @@
 		if (depth >= MAX_INDENT) return undefined;
 		let to = owner + 1;
 		while (to < lines.length && lines[to].depth > depth) to++;
-		return { from: owner + 1, to, column: depth };
+		return {
+			from: owner + 1,
+			to,
+			column: depth
+		};
 	});
 	function onpointerover(e: PointerEvent) {
 		const li = (e.target as Element).closest<HTMLElement>('li[data-i]');
@@ -310,7 +314,12 @@
 		const line = lineById(el?.dataset.outline);
 		if (!el || !line) return;
 		e.preventDefault();
-		menu = { x: e.clientX, y: e.clientY, line, el };
+		menu = {
+			x: e.clientX,
+			y: e.clientY,
+			line,
+			el
+		};
 	}
 	/** Before the click that follows: Alt+click finds the value by the line's `data-path`. */
 	function onpointerdown(e: PointerEvent) {
@@ -483,7 +492,12 @@
 				const el = lineEl(e);
 				if (!el || 'more' in line) return;
 				const r = el.getBoundingClientRect();
-				menu = { x: r.left + 16, y: r.bottom, line, el };
+				menu = {
+					x: r.left + 16,
+					y: r.bottom,
+					line,
+					el
+				};
 				break;
 			}
 			default:

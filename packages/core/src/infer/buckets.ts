@@ -41,7 +41,11 @@ function calendar(d: Date, timeZone?: string) {
 	const p = Object.fromEntries(
 		f.formatToParts(d).map((x) => [x.type, x.value])
 	);
-	return { y: Number(p.year), m: Number(p.month), d: Number(p.day) };
+	return {
+		y: Number(p.year),
+		m: Number(p.month),
+		d: Number(p.day)
+	};
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');

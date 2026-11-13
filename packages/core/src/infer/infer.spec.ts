@@ -300,7 +300,12 @@ describe('detectShape', () => {
 				{
 					version: '1.0.0',
 					license: 'MIT',
-					...(i === 0 && { cpu: ['x64'], os: ['linux'], bin: {}, funding: {} })
+					...(i === 0 && {
+						cpu: ['x64'],
+						os: ['linux'],
+						bin: {},
+						funding: {}
+					})
 				}
 			])
 		);
@@ -311,13 +316,21 @@ describe('detectShape', () => {
 	});
 	it('names pinned to versions are a table of name and version; a few stay fields', () => {
 		const deps = asTable(
-			detectShape({ svelte: '^5.0.0', vite: '8.3.4', 'd3-force': '~3.0' })
+			detectShape({
+				svelte: '^5.0.0',
+				vite: '8.3.4',
+				'd3-force': '~3.0'
+			})
 		);
 		expect(deps.columns).toEqual(['name', 'version']);
 		expect(deps.rows[2].cells).toEqual({ name: 'd3-force', version: '~3.0' });
 		expect(detectShape({ node: '>=18', npm: '>=9' }).kind).toBe('object');
 		expect(
-			detectShape({ dev: 'vite dev', build: 'vite build', test: 'vitest' }).kind
+			detectShape({
+				dev: 'vite dev',
+				build: 'vite build',
+				test: 'vitest'
+			}).kind
 		).toBe('object');
 	});
 	it('header-row matrix', () => {
@@ -332,7 +345,11 @@ describe('detectShape', () => {
 	});
 	it('dictionary of similar objects is a keyed table', () => {
 		const s = asTable(
-			detectShape({ u1: { n: 1 }, u2: { n: 2 }, u3: { n: 3, m: 1 } })
+			detectShape({
+				u1: { n: 1 },
+				u2: { n: 2 },
+				u3: { n: 3, m: 1 }
+			})
 		);
 		expect(s.columns).toEqual([KEY_COLUMN, 'n', 'm']);
 		expect(s.rows[0].cells[KEY_COLUMN]).toBe('u1');
@@ -383,9 +400,21 @@ describe('pivot', () => {
 		});
 		expect(detectShape({ en: { a: 'x' } })).not.toHaveProperty('pivot');
 		const perLocaleRecords = {
-			'cs-CZ': { language: 'Czech', speakers: 10700000, rtl: false },
-			'de-DE': { language: 'German', speakers: 95000000, rtl: false },
-			'pl-PL': { language: 'Polish', speakers: 40000000, rtl: false }
+			'cs-CZ': {
+				language: 'Czech',
+				speakers: 10700000,
+				rtl: false
+			},
+			'de-DE': {
+				language: 'German',
+				speakers: 95000000,
+				rtl: false
+			},
+			'pl-PL': {
+				language: 'Polish',
+				speakers: 40000000,
+				rtl: false
+			}
 		};
 		expect(detectShape(perLocaleRecords)).not.toHaveProperty('pivot');
 	});
@@ -425,20 +454,47 @@ describe('pivot', () => {
 		const cols = ['dev', 'staging', 'prod'];
 		const row = (cells: Record<string, unknown>) => ({ key: 'k', cells });
 		expect(
-			differingCells(row({ dev: 5, staging: 20, prod: 20 }), cols)
+			differingCells(
+				row({
+					dev: 5,
+					staging: 20,
+					prod: 20
+				}),
+				cols
+			)
 		).toEqual(new Set(['dev']));
-		expect(differingCells(row({ dev: 1, staging: 1, prod: 1 }), cols)).toEqual(
-			new Set()
-		);
-		expect(differingCells(row({ dev: 1, staging: 2, prod: 3 }), cols)).toEqual(
-			new Set(cols)
-		);
+		expect(
+			differingCells(
+				row({
+					dev: 1,
+					staging: 1,
+					prod: 1
+				}),
+				cols
+			)
+		).toEqual(new Set());
+		expect(
+			differingCells(
+				row({
+					dev: 1,
+					staging: 2,
+					prod: 3
+				}),
+				cols
+			)
+		).toEqual(new Set(cols));
 		expect(differingCells(row({ dev: true, staging: true }), cols)).toEqual(
 			new Set(['prod'])
 		);
 		expect(
-			differingCells(row({ dev: [1, 2], staging: [1, 2], prod: [1, 2] }), cols)
-				.size
+			differingCells(
+				row({
+					dev: [1, 2],
+					staging: [1, 2],
+					prod: [1, 2]
+				}),
+				cols
+			).size
 		).toBe(0);
 		expect(differingCells(row({ a: 1, b: 2 }), ['a', 'b'])).toEqual(
 			new Set(['a', 'b'])
@@ -456,20 +512,51 @@ describe('pivot', () => {
 describe('summarize', () => {
 	// By the title field, else the first short values: three at most, about 40 characters.
 	it.each([
-		[{ id: 7, name: 'Cleo', tier: 'gold' }, 'Cleo'],
+		[
+			{
+				id: 7,
+				name: 'Cleo',
+				tier: 'gold'
+			},
+			'Cleo'
+		],
 		// One or two plain values keep their keys, unless a key names the object.
 		[{ method: 'card', amount: 5 }, 'method: card, amount: 5'],
 		[{ type: 'string', format: 'uri' }, 'type: string, format: uri'],
-		[{ brand: 'visa', last4: '8735', note: 'x' }, 'visa · 8735 · x'],
 		[
-			{ street: '14 Main St', city: 'Prague', country: 'CZ' },
+			{
+				brand: 'visa',
+				last4: '8735',
+				note: 'x'
+			},
+			'visa · 8735 · x'
+		],
+		[
+			{
+				street: '14 Main St',
+				city: 'Prague',
+				country: 'CZ'
+			},
 			'14 Main St · Prague · CZ'
 		],
-		[{ a: 'one', b: 'two', c: 'three', d: 'four' }, 'one · two · three'],
+		[
+			{
+				a: 'one',
+				b: 'two',
+				c: 'three',
+				d: 'four'
+			},
+			'one · two · three'
+		],
 		// A dependency list: who, not which version, even when there is one.
 		[{ tinyexec: '^1.0.1' }, 'tinyexec'],
 		[
-			{ tinyexec: '^1.0.1', keyv: '^5.6.0', semver: '7.8.5', ms: '2.1.3' },
+			{
+				tinyexec: '^1.0.1',
+				keyv: '^5.6.0',
+				semver: '7.8.5',
+				ms: '2.1.3'
+			},
 			'tinyexec, keyv, semver +1'
 		],
 		[
@@ -492,9 +579,23 @@ describe('summarize', () => {
 	});
 	// Ranked by what the field's name means, not a fixed list.
 	it.each([
-		[{ id: 100000, orderNumber: 'ORD-1', status: 'paid' }, 'ORD-1'],
+		[
+			{
+				id: 100000,
+				orderNumber: 'ORD-1',
+				status: 'paid'
+			},
+			'ORD-1'
+		],
 		[{ customerId: 7, productName: 'Lamp' }, 'Lamp'],
-		[{ id: 7, displayName: 'Cleo', email: 'c@x.io' }, 'Cleo'],
+		[
+			{
+				id: 7,
+				displayName: 'Cleo',
+				email: 'c@x.io'
+			},
+			'Cleo'
+		],
 		[{ id: 'evt_1', type: 'login' }, 'evt_1'],
 		[{ method: 'card', amount: 5 }, 'card'],
 		[{ amount: 5, currency: 'EUR' }, undefined]
@@ -509,10 +610,26 @@ describe('summarize', () => {
 
 describe('table ops', () => {
 	const rows = rowsOf([
-		{ name: 'beta', n: 10, s: 'paid' },
-		{ name: 'Alpha', n: 2, s: null },
-		{ name: 'alpha 10', n: null, s: 'open' },
-		{ name: 'alpha 9', n: 1000, s: 'paid' }
+		{
+			name: 'beta',
+			n: 10,
+			s: 'paid'
+		},
+		{
+			name: 'Alpha',
+			n: 2,
+			s: null
+		},
+		{
+			name: 'alpha 10',
+			n: null,
+			s: 'open'
+		},
+		{
+			name: 'alpha 9',
+			n: 1000,
+			s: 'paid'
+		}
 	]);
 	it.each([
 		['n', 'asc', [1, 0, 3, 2]],
@@ -634,8 +751,22 @@ describe('table ops', () => {
 	});
 	it('commonFields keeps only values shared by every row', () => {
 		const r = [
-			{ key: 0, cells: { currency: 'EUR', a: 1, o: {} } },
-			{ key: 1, cells: { currency: 'EUR', a: 2, o: {} } }
+			{
+				key: 0,
+				cells: {
+					currency: 'EUR',
+					a: 1,
+					o: {}
+				}
+			},
+			{
+				key: 1,
+				cells: {
+					currency: 'EUR',
+					a: 2,
+					o: {}
+				}
+			}
 		];
 		expect(commonFields(r)).toEqual({ currency: 'EUR' });
 		expect(

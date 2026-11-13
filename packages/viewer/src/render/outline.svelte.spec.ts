@@ -137,7 +137,11 @@ describe('Outline', () => {
 
 	const rightClick = (path: (string | number)[]) =>
 		lineOf(path)!.dispatchEvent(
-			new MouseEvent('contextmenu', { bubbles: true, clientX: 10, clientY: 10 })
+			new MouseEvent('contextmenu', {
+				bubbles: true,
+				clientX: 10,
+				clientY: 10
+			})
 		);
 
 	it('expands and collapses everything below a line from its menu', async () => {
@@ -187,7 +191,11 @@ describe('Outline', () => {
 			team: [
 				{ name: 'Ana', city: 'Brno' },
 				{ name: 'Žofie', city: 'Košice' },
-				{ name: 'Petr', city: 'Brno', manager: { name: 'Ana Brno' } }
+				{
+					name: 'Petr',
+					city: 'Brno',
+					manager: { name: 'Ana Brno' }
+				}
 			]
 		};
 		await render(Outline, { value });

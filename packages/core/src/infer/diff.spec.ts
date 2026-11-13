@@ -2,15 +2,48 @@ import { describe, expect, it } from 'vitest';
 import { diffRows, keyCandidates, rowLists } from './diff';
 
 const before = [
-	{ sku: 'A-1', name: 'Lamp', price: 20, stock: 5 },
-	{ sku: 'B-2', name: 'Desk', price: 150, stock: 2 },
-	{ sku: 'C-3', name: 'Chair', price: 80, stock: 9 }
+	{
+		sku: 'A-1',
+		name: 'Lamp',
+		price: 20,
+		stock: 5
+	},
+	{
+		sku: 'B-2',
+		name: 'Desk',
+		price: 150,
+		stock: 2
+	},
+	{
+		sku: 'C-3',
+		name: 'Chair',
+		price: 80,
+		stock: 9
+	}
 ];
 const after = [
 	// Reordered, one price changed, one row gone, one new, a column added.
-	{ sku: 'C-3', name: 'Chair', price: 80, stock: 9, color: 'black' },
-	{ sku: 'A-1', name: 'Lamp', price: 22.5, stock: 5, color: 'white' },
-	{ sku: 'D-4', name: 'Shelf', price: 60, stock: 1, color: 'oak' }
+	{
+		sku: 'C-3',
+		name: 'Chair',
+		price: 80,
+		stock: 9,
+		color: 'black'
+	},
+	{
+		sku: 'A-1',
+		name: 'Lamp',
+		price: 22.5,
+		stock: 5,
+		color: 'white'
+	},
+	{
+		sku: 'D-4',
+		name: 'Shelf',
+		price: 60,
+		stock: 1,
+		color: 'oak'
+	}
 ];
 
 describe('diffRows', () => {
@@ -23,7 +56,12 @@ describe('diffRows', () => {
 			['D-4', 'added', []],
 			['B-2', 'removed', []]
 		]);
-		expect(d.counts).toEqual({ added: 1, removed: 1, changed: 1, same: 1 });
+		expect(d.counts).toEqual({
+			added: 1,
+			removed: 1,
+			changed: 1,
+			same: 1
+		});
 	});
 	it('a column only one side has is added or removed, not a change on every row', () => {
 		const d = diffRows(before, after);

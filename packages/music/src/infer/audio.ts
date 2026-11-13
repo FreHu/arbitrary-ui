@@ -130,14 +130,23 @@ export function audioOf(
 			|| (words.some((w) => PREVIEW_KEY.has(w)) && isTrack(parent))
 			|| mime?.toLowerCase().startsWith('audio/');
 		return audible
-			? { src: s, format: ext && FORMAT[ext], inline: false }
+			? {
+					src: s,
+					format: ext && FORMAT[ext],
+					inline: false
+				}
 			: undefined;
 	}
 	// A dataset's clips beside it (Common Voice's `path`: `common_voice_cs_123.mp3`).
 	const local = localPath(s);
 	const ext = local && AUDIO_EXT.exec(local)?.[1].toLowerCase();
 	if (local && ext)
-		return { src: local, format: FORMAT[ext], inline: false, local: true };
+		return {
+			src: local,
+			format: FORMAT[ext],
+			inline: false,
+			local: true
+		};
 	if (s.length < 256) return undefined;
 	const found = sniff(s);
 	if (found)
@@ -250,7 +259,12 @@ const trackName = (v: unknown) =>
 		? String(v)
 		: '';
 const NOTE_NAME = /^([a-g])([#b♯♭]?)(-?\d)$/i;
-const ACCIDENTAL: Record<string, number> = { '#': 1, '♯': 1, b: -1, '♭': -1 };
+const ACCIDENTAL: Record<string, number> = {
+	'#': 1,
+	'♯': 1,
+	b: -1,
+	'♭': -1
+};
 const SEMITONE: Record<string, number> = {
 	c: 0,
 	d: 2,

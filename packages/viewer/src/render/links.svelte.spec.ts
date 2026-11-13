@@ -14,8 +14,16 @@ function links(column: string): (HTMLAnchorElement | null)[] {
 describe('values that link somewhere', () => {
 	it('coordinates open a map, and still read as numbers', async () => {
 		await show([
-			{ city: 'Prague', lat: 50.0755, lng: 14.4378 },
-			{ city: 'Brno', lat: 49.1951, lng: 16.6068 }
+			{
+				city: 'Prague',
+				lat: 50.0755,
+				lng: 14.4378
+			},
+			{
+				city: 'Brno',
+				lat: 49.1951,
+				lng: 16.6068
+			}
 		]);
 		const [prague] = links('Lat');
 		expect(prague?.textContent?.trim()).toBe('50.0755');

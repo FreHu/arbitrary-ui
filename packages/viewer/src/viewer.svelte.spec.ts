@@ -56,7 +56,11 @@ describe('a viewer', () => {
 		await userEvent.click(cell);
 		expect(ranges).toEqual([]);
 		cell.dispatchEvent(
-			new MouseEvent('click', { bubbles: true, cancelable: true, altKey: true })
+			new MouseEvent('click', {
+				bubbles: true,
+				cancelable: true,
+				altKey: true
+			})
 		);
 		expect(ranges).toHaveLength(1);
 		expect(CSV.slice(ranges[0]!.start, ranges[0]!.end)).toBe('B-2');
@@ -332,7 +336,11 @@ describe('a viewer', () => {
 				body: 'After the update the login form spins forever.'
 			},
 			// Enough rows for the table to offer search.
-			...[2, 3, 4, 5, 6].map((id) => ({ id, title: `Typo ${id}`, body: '' }))
+			...[2, 3, 4, 5, 6].map((id) => ({
+				id,
+				title: `Typo ${id}`,
+				body: ''
+			}))
 		];
 		await render(Viewer, {
 			doc: doc(JSON.stringify(issues), { hints: { body: { detail: true } } }),

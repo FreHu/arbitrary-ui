@@ -93,7 +93,11 @@ describe('comparisonFiles', () => {
 		{ name: 'config.v1.json', text: v1 },
 		{ name: 'config.v2.json', text: v2 }
 	]);
-	const comparison = { files, text: combined.text, hints: combined.hints! };
+	const comparison = {
+		files,
+		text: combined.text,
+		hints: combined.hints!
+	};
 	const shown = (over: Partial<WorkDoc> = {}) =>
 		doc({
 			name: 'config.v1 + config.v2.json',
@@ -127,7 +131,11 @@ describe('comparisonFiles', () => {
 		];
 		expect(
 			comparisonFiles(
-				{ files: same, text: 'x', hints: '' },
+				{
+					files: same,
+					text: 'x',
+					hints: ''
+				},
 				doc({ text: 'x', value: 'x' })
 			).map((f) => f.name)
 		).toEqual(['a.json', 'a (2).json']);

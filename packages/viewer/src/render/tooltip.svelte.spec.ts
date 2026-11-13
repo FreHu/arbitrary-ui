@@ -28,7 +28,12 @@ function setup(text: string, parent: ParentNode = document.body, label = 'Go') {
 	});
 	const root = (parent instanceof ShadowRoot ? parent : document) as ParentNode;
 	const tip = () => root.querySelector<HTMLElement>('[role=tooltip]');
-	return { before, button, away, tip };
+	return {
+		before,
+		button,
+		away,
+		tip
+	};
 }
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));

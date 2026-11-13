@@ -67,7 +67,11 @@ describe('comparison rules', () => {
 			{
 				pattern: '$',
 				option: 'compare',
-				value: { ignoreCase: true, tolerance: 0.01, unordered: true }
+				value: {
+					ignoreCase: true,
+					tolerance: 0.01,
+					unordered: true
+				}
 			}
 		]);
 	});
@@ -75,12 +79,28 @@ describe('comparison rules', () => {
 	it('a diff of two lists leaves out a column not compared and lets a price within the tolerance pass', async () => {
 		const value = {
 			before: [
-				{ sku: 'A', price: 1, syncedAt: '09:00' },
-				{ sku: 'B', price: 2, syncedAt: '09:00' }
+				{
+					sku: 'A',
+					price: 1,
+					syncedAt: '09:00'
+				},
+				{
+					sku: 'B',
+					price: 2,
+					syncedAt: '09:00'
+				}
 			],
 			after: [
-				{ sku: 'A', price: 1.001, syncedAt: '10:00' },
-				{ sku: 'B', price: 3, syncedAt: '10:00' }
+				{
+					sku: 'A',
+					price: 1.001,
+					syncedAt: '10:00'
+				},
+				{
+					sku: 'B',
+					price: 3,
+					syncedAt: '10:00'
+				}
 			]
 		};
 		await show(
@@ -140,8 +160,16 @@ describe('copying the differences', () => {
 			hintsOf('{"$": {"view": "diff"}}')
 		);
 		expect(JSON.parse(await copied('JSON Patch (RFC 6902)'))).toEqual([
-			{ op: 'replace', path: '/0/price', value: 2 },
-			{ op: 'add', path: '/-', value: { sku: 'B', price: 3 } }
+			{
+				op: 'replace',
+				path: '/0/price',
+				value: 2
+			},
+			{
+				op: 'add',
+				path: '/-',
+				value: { sku: 'B', price: 3 }
+			}
 		]);
 	});
 });

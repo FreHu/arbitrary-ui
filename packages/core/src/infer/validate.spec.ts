@@ -23,14 +23,22 @@ describe('validate', () => {
 				schema
 			)
 		).toEqual([
-			{ path: [0, 'n'], keyword: 'minimum', expected: 1 },
+			{
+				path: [0, 'n'],
+				keyword: 'minimum',
+				expected: 1
+			},
 			{
 				path: [1, 'n'],
 				keyword: 'type',
 				expected: 'integer',
 				actual: 'string'
 			},
-			{ path: [1, 's'], keyword: 'enum', expected: ['P', 'S'] }
+			{
+				path: [1, 's'],
+				keyword: 'enum',
+				expected: ['P', 'S']
+			}
 		]);
 	});
 
@@ -54,7 +62,11 @@ describe('validate', () => {
 			}
 		};
 		expect(errorsOf({ v: 2 }, schema)).toEqual([
-			{ path: ['v'], keyword: 'anyOf', expected: expect.any(Array) }
+			{
+				path: ['v'],
+				keyword: 'anyOf',
+				expected: expect.any(Array)
+			}
 		]);
 	});
 
@@ -72,8 +84,16 @@ describe('validate', () => {
 			}
 		};
 		expect(errorsOf({ a: -1, b: 11 }, schema, files)).toEqual([
-			{ path: ['a'], keyword: 'minimum', expected: 0 },
-			{ path: ['b'], keyword: 'maximum', expected: 10 }
+			{
+				path: ['a'],
+				keyword: 'minimum',
+				expected: 0
+			},
+			{
+				path: ['b'],
+				keyword: 'maximum',
+				expected: 10
+			}
 		]);
 	});
 
@@ -85,7 +105,12 @@ describe('validate', () => {
 		expect(
 			errorsOf({ m: 'a' }, schema, { 'money.json': { type: 'number' } })
 		).toEqual([
-			{ path: ['m'], keyword: 'type', expected: 'number', actual: 'string' }
+			{
+				path: ['m'],
+				keyword: 'type',
+				expected: 'number',
+				actual: 'string'
+			}
 		]);
 	});
 
@@ -98,9 +123,28 @@ describe('validate', () => {
 				n: { type: 'string' }
 			}
 		};
-		expect(errorsOf({ m: 1, u: 1, p: 1, n: 2 }, schema)).toEqual([
-			{ path: ['p'], keyword: 'minimum', expected: 5 },
-			{ path: ['n'], keyword: 'type', expected: 'string', actual: 'integer' }
+		expect(
+			errorsOf(
+				{
+					m: 1,
+					u: 1,
+					p: 1,
+					n: 2
+				},
+				schema
+			)
+		).toEqual([
+			{
+				path: ['p'],
+				keyword: 'minimum',
+				expected: 5
+			},
+			{
+				path: ['n'],
+				keyword: 'type',
+				expected: 'string',
+				actual: 'integer'
+			}
 		]);
 	});
 

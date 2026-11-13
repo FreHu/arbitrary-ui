@@ -39,11 +39,29 @@ self.onmessage = (e: MessageEvent<CheckRequest>) => {
 		doc = documentOf(e.data);
 	} catch {
 		// A schema, or a source, that doesn't parse checks nothing.
-		post({ id, kind: 'errors', errors: [], total: 0 });
-		post({ id, kind: 'variants', choices: [], matches: [] });
+		post({
+			id,
+			kind: 'errors',
+			errors: [],
+			total: 0
+		});
+		post({
+			id,
+			kind: 'variants',
+			choices: [],
+			matches: []
+		});
 		return;
 	}
 	const refs = parsedFiles(files);
-	post({ id, kind: 'errors', ...validate(doc, parsed, refs) });
-	post({ id, kind: 'variants', ...matchVariants(doc, parsed, refs) });
+	post({
+		id,
+		kind: 'errors',
+		...validate(doc, parsed, refs)
+	});
+	post({
+		id,
+		kind: 'variants',
+		...matchVariants(doc, parsed, refs)
+	});
 };

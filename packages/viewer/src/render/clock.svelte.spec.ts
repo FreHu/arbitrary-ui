@@ -21,7 +21,11 @@ describe('the clock for relative dates', () => {
 		await show(
 			rows,
 			{},
-			{ locale: 'en-US', timeZone: 'UTC', dates: 'relative' }
+			{
+				locale: 'en-US',
+				timeZone: 'UTC',
+				dates: 'relative'
+			}
 		);
 		expect(cell().textContent?.trim()).toBe('30 minutes ago');
 		expect(vi.getTimerCount()).toBe(1);
@@ -33,7 +37,11 @@ describe('the clock for relative dates', () => {
 		await show(
 			rows,
 			{},
-			{ locale: 'en-US', timeZone: 'UTC', dates: 'absolute' }
+			{
+				locale: 'en-US',
+				timeZone: 'UTC',
+				dates: 'absolute'
+			}
 		);
 		expect(cell().textContent).not.toContain('ago');
 		expect(vi.getTimerCount()).toBe(0);
@@ -43,7 +51,11 @@ describe('the clock for relative dates', () => {
 		await show(
 			rows,
 			{ createdAt: { dateFormat: 'relative' } },
-			{ locale: 'en-US', timeZone: 'UTC', dates: 'absolute' }
+			{
+				locale: 'en-US',
+				timeZone: 'UTC',
+				dates: 'absolute'
+			}
 		);
 		expect(cell().textContent?.trim()).toBe('30 minutes ago');
 		expect(vi.getTimerCount()).toBe(1);

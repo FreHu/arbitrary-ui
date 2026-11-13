@@ -45,7 +45,11 @@ describe('a field list', () => {
 				return [key, Math.round(firstBaseline(value) - firstBaseline(label))];
 			})
 		);
-		expect(offsets).toEqual({ summary: 0, status: 0, description: 0 });
+		expect(offsets).toEqual({
+			summary: 0,
+			status: 0,
+			description: 0
+		});
 	});
 
 	it('opens two levels of sections; a lone row of a list is no level of its own', async () => {
@@ -100,8 +104,16 @@ describe('a field list', () => {
 		await page.viewport(1000, 800);
 		await render(Preview, {
 			value: [
-				{ rule: 'max-len', minimum: 0, maximum: 2 },
-				{ rule: 'max-depth', minimum: 1, maximum: 120 }
+				{
+					rule: 'max-len',
+					minimum: 0,
+					maximum: 2
+				},
+				{
+					rule: 'max-depth',
+					minimum: 1,
+					maximum: 120
+				}
 			]
 		});
 		await expect.poll(() => document.querySelector('.au-table')).toBeTruthy();

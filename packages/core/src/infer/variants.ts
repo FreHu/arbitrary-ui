@@ -90,7 +90,11 @@ export function matchVariants(
 		const { $ref, allOf, ...own } = node;
 		void $ref;
 		void allOf;
-		return { ...merged, ...own, properties: props };
+		return {
+			...merged,
+			...own,
+			properties: props
+		};
 	};
 
 	const describe = (n: unknown): Branch => {
@@ -178,7 +182,11 @@ export function matchVariants(
 					// A branch the validator can't run tells nothing.
 					continue;
 				}
-				out.matches.push({ path, choice: c.index, matched });
+				out.matches.push({
+					path,
+					choice: c.index,
+					matched
+				});
 				if (matched.length === 1) walk(real[matched[0]], inst, path, seen);
 			}
 		}

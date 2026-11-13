@@ -54,7 +54,11 @@ describe('parseMarkdown', () => {
 		expect(ids).toMatchObject({
 			kind: 'table',
 			rows: [
-				{ Id: 1, Name: 'Ann', Note: 'a | pipe' },
+				{
+					Id: 1,
+					Name: 'Ann',
+					Note: 'a | pipe'
+				},
 				{ Id: 10, Name: 'Bob' }
 			]
 		});

@@ -9,9 +9,30 @@ import { aggregate, commonFields, GROUP_ROWS, groupRows } from './table';
 import { formatValue } from './values';
 
 const rows = [
-	{ key: 0, cells: { amount: 100, currency: 'CZK', exchangeRate: 0.04 } },
-	{ key: 1, cells: { amount: 10, currency: 'USD', exchangeRate: 0.9 } },
-	{ key: 2, cells: { amount: 5, currency: 'EUR', exchangeRate: 1 } },
+	{
+		key: 0,
+		cells: {
+			amount: 100,
+			currency: 'CZK',
+			exchangeRate: 0.04
+		}
+	},
+	{
+		key: 1,
+		cells: {
+			amount: 10,
+			currency: 'USD',
+			exchangeRate: 0.9
+		}
+	},
+	{
+		key: 2,
+		cells: {
+			amount: 5,
+			currency: 'EUR',
+			exchangeRate: 1
+		}
+	},
 	{ key: 3, cells: { amount: 7, currency: 'GBP' } }
 ];
 
@@ -24,7 +45,11 @@ describe('convertValue', () => {
 			convertValue(
 				100,
 				{ currency: 'CZK', czkPerEur: 25 },
-				{ to: 'EUR', rate: 'czkPerEur', divide: true }
+				{
+					to: 'EUR',
+					rate: 'czkPerEur',
+					divide: true
+				}
 			)
 		).toBe(4);
 	});

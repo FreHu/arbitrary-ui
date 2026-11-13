@@ -22,7 +22,12 @@
 	const count = countFormatter();
 
 	const H = 180;
-	const PAD = { top: 8, right: 8, bottom: 28, left: 44 };
+	const PAD = {
+		top: 8,
+		right: 8,
+		bottom: 28,
+		left: 44
+	};
 	const GAP = 2;
 	let width = $state(0);
 

@@ -57,11 +57,19 @@ export function resolveRef(
 	ids: Map<string, unknown>
 ): Resolved {
 	if (ids.has(ref))
-		return { found: true, value: ids.get(ref), label: `#${ref}` };
+		return {
+			found: true,
+			value: ids.get(ref),
+			label: `#${ref}`
+		};
 	const segments = pointerSegments(ref);
 	if (!segments) {
 		const external = /[#/:.]/.test(ref);
-		return { found: false, label: external ? ref : `#${ref}`, external };
+		return {
+			found: false,
+			label: external ? ref : `#${ref}`,
+			external
+		};
 	}
 	let at: unknown = root;
 	for (const s of segments) {

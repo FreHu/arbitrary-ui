@@ -55,7 +55,12 @@ async function walkFiles(
 			if (out.length >= maxFiles) return;
 			if (h.kind === 'file') {
 				if (accept(h.name))
-					out.push({ path: prefix + h.name, name: h.name, handle: h, dir });
+					out.push({
+						path: prefix + h.name,
+						name: h.name,
+						handle: h,
+						dir
+					});
 			} else if (depth < maxDepth && !SKIP.test(h.name))
 				await walk(h, `${prefix}${h.name}/`, depth + 1);
 		}

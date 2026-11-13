@@ -44,7 +44,11 @@ export function sendToApp(target: AppTarget, text: string, source: string) {
 	const onMessage = (e: MessageEvent) => {
 		if (e.source !== tab || e.data?.type !== READY) return;
 		removeEventListener('message', onMessage);
-		const message: Handoff = { type: OPEN, text, source };
+		const message: Handoff = {
+			type: OPEN,
+			text,
+			source
+		};
 		tab.postMessage(message, url.origin);
 	};
 	addEventListener('message', onMessage);

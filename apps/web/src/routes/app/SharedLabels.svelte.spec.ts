@@ -8,7 +8,11 @@ describe('the shared labels list', () => {
 	it('counts the fields, and opens to each one’s wording and the file it comes from', async () => {
 		await render(SharedLabels, {
 			shared: [
-				{ field: 'amount', label: 'Amount', from: '01-tables/labels.json' },
+				{
+					field: 'amount',
+					label: 'Amount',
+					from: '01-tables/labels.json'
+				},
 				{ field: 'status', from: 'labels.json' }
 			]
 		});

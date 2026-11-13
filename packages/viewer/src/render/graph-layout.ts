@@ -118,7 +118,12 @@ export function place(graph: Graph): Placed | undefined {
 			.slice(0, COLOUR_SLOTS)
 			.map(([group, count]) => ({ group, count })),
 		other: ranked.slice(COLOUR_SLOTS).reduce((sum, [, c]) => sum + c, 0),
-		bounds: { x0, y0, w: x1 - x0 || 1, h: y1 - y0 || 1 }
+		bounds: {
+			x0,
+			y0,
+			w: x1 - x0 || 1,
+			h: y1 - y0 || 1
+		}
 	};
 }
 

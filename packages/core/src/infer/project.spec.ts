@@ -24,7 +24,12 @@ const rows = [
 	},
 	{
 		key: 1,
-		cells: { id: 2, customer: { name: 'Bob' }, payment: null, tags: [] }
+		cells: {
+			id: 2,
+			customer: { name: 'Bob' },
+			payment: null,
+			tags: []
+		}
 	}
 ];
 
@@ -78,8 +83,18 @@ describe('list projections', () => {
 			cells: {
 				id: 'ORD-1',
 				lineItems: [
-					{ name: 'Desk Lamp', quantity: 1, total: 49.99, currency: 'EUR' },
-					{ name: 'Water Bottle', quantity: 2, total: 69.98, currency: 'EUR' }
+					{
+						name: 'Desk Lamp',
+						quantity: 1,
+						total: 49.99,
+						currency: 'EUR'
+					},
+					{
+						name: 'Water Bottle',
+						quantity: 2,
+						total: 69.98,
+						currency: 'EUR'
+					}
 				]
 			}
 		},

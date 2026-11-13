@@ -113,7 +113,14 @@ export class ColumnFilters {
 				distinct: values.length
 			};
 		}
-		return { kind, values, range, days, unique, empties: emptyCounts(pool, c) };
+		return {
+			kind,
+			values,
+			range,
+			days,
+			unique,
+			empties: emptyCounts(pool, c)
+		};
 	});
 
 	constructor(host: FiltersHost) {
@@ -121,7 +128,11 @@ export class ColumnFilters {
 	}
 
 	open(column: ColumnKey, x: number, y: number) {
-		this.popup = { column, x, y };
+		this.popup = {
+			column,
+			x,
+			y
+		};
 	}
 
 	/** Sets a column's filter, or drops it with `undefined`, a hinted one too. */
@@ -173,7 +184,12 @@ export class ColumnFilters {
 				...line,
 				cell: {
 					value: this.#host.shown(column, cell, cells),
-					only: () => this.set(column, { kind: 'range', min: n, max: n }),
+					only: () =>
+						this.set(column, {
+							kind: 'range',
+							min: n,
+							max: n
+						}),
 					without: () => this.set(column, leaveOut(current, n))
 				}
 			};
@@ -187,7 +203,12 @@ export class ColumnFilters {
 				...line,
 				cell: {
 					value: bucketLabel(day, 'day', locale),
-					only: () => this.set(column, { kind: 'dates', from: day, to: day }),
+					only: () =>
+						this.set(column, {
+							kind: 'dates',
+							from: day,
+							to: day
+						}),
 					without: () => this.set(column, leaveOut(current, day))
 				}
 			};

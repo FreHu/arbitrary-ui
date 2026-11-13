@@ -293,7 +293,11 @@ export function colourItem(
 	set: (scale: ColorScale | null) => void
 ): MenuItem {
 	const options: MenuOption[] = [
-		{ label: t('menu.colourOff'), checked: !scale, onclick: () => set(null) },
+		{
+			label: t('menu.colourOff'),
+			checked: !scale,
+			onclick: () => set(null)
+		},
 		{
 			label: t('menu.colourShade'),
 			title: t('menu.colourShadeTitle'),
@@ -377,7 +381,12 @@ export function convertItems(o: {
 		{
 			label: `÷ ${o.rateLabel}`,
 			checked: o.viaRate && !!o.current?.divide,
-			onclick: () => o.set({ to: o.to, rate: o.rate, divide: true })
+			onclick: () =>
+				o.set({
+					to: o.to,
+					rate: o.rate,
+					divide: true
+				})
 		}
 	];
 	if (o.current && !o.viaRate)

@@ -375,7 +375,11 @@ function birds(): Visual {
 	let head = new Int32Array(0);
 	let width = 0;
 	let height = 0;
-	let hawk = { x: 0, y: 0, fear: 0 };
+	let hawk = {
+		x: 0,
+		y: 0,
+		fear: 0
+	};
 	let ripples: {
 		x: number;
 		y: number;
@@ -469,7 +473,11 @@ function birds(): Visual {
 				if (ripples.length > 4) ripples.shift();
 				if (l.bass > 0.65) {
 					const b = Math.floor(Math.random() * 4);
-					hawk = { x: bandX[b], y: bandY[b], fear: 1 };
+					hawk = {
+						x: bandX[b],
+						y: bandY[b],
+						fear: 1
+					};
 				}
 			}
 			const front = 10 * s;

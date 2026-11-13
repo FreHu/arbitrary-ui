@@ -69,7 +69,11 @@ describe('GraphQL', () => {
 		expect(summarize({ minVariantPrice: price })).toBe('€24.90');
 		expect(humanizeKey('graphqlShop')).toBe('GraphQL Shop');
 		expect(
-			moneyOf({ amount: '24.90', currencyCode: 'EUR', note: 'x' })
+			moneyOf({
+				amount: '24.90',
+				currencyCode: 'EUR',
+				note: 'x'
+			})
 		).toBeUndefined();
 		expect(moneyOf({ amount: 'lots', currencyCode: 'EUR' })).toBeUndefined();
 		expect(

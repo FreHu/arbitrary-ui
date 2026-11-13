@@ -102,7 +102,11 @@ export function markdownGlimpse(
 			continue;
 		}
 		if (token.type === 'table')
-			table = { end: token.end.offset, rows: 0, inBody: false };
+			table = {
+				end: token.end.offset,
+				rows: 0,
+				inBody: false
+			};
 		else if (token.type === 'lineEnding') out += '\n';
 		else if (token.type === 'listItemPrefix') out += '• ';
 		else if (token.type === 'codeFlowValue')

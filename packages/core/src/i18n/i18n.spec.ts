@@ -100,14 +100,24 @@ describe('translator', () => {
 		const t = translator('de-AT', {
 			de: { 'table.range': '{first}–{last} von {total}' }
 		});
-		expect(t('table.range', { first: 1, last: 25, total: 60 })).toBe(
-			'1–25 von 60'
-		);
+		expect(
+			t('table.range', {
+				first: 1,
+				last: 25,
+				total: 60
+			})
+		).toBe('1–25 von 60');
 		expect(t('count.items', { count: 2, n: '2' })).toBe('2 items');
 	});
 	it('a broken message shows as written', () => {
 		const t = translator('xx', { xx: { 'table.range': '{first' } });
-		expect(t('table.range', { first: 1, last: 2, total: 3 })).toBe('{first');
+		expect(
+			t('table.range', {
+				first: 1,
+				last: 2,
+				total: 3
+			})
+		).toBe('{first');
 	});
 	it('a message missing an argument shows as written instead of throwing', () => {
 		const t = translator('en') as (k: string, v?: object) => string;
@@ -122,9 +132,13 @@ describe('translator', () => {
 			'count.items': '{count, plural, one {# Eintrag} other {# Einträge}}'
 		});
 		const t = translator('de', { de });
-		expect(t('table.range', { first: 1, last: 25, total: 60 })).toBe(
-			'1–25 of 60'
-		);
+		expect(
+			t('table.range', {
+				first: 1,
+				last: 25,
+				total: 60
+			})
+		).toBe('1–25 of 60');
 		// Fewer arguments than English is fine.
 		expect(t('count.items', { count: 2, n: '2' })).toBe('2 Einträge');
 	});

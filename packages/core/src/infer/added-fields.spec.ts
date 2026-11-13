@@ -116,8 +116,16 @@ describe('fields the hints add, written into the data', () => {
 		expect(out.orders[0]['lines[]:count']).toBe(2);
 		// The inner table's conversion has no currency to go by: empty, but there.
 		expect(out.orders[0].lines).toEqual([
-			{ sku: 'x', total: 10.1, total_EUR: null },
-			{ sku: 'y', total: 0.2, total_EUR: null }
+			{
+				sku: 'x',
+				total: 10.1,
+				total_EUR: null
+			},
+			{
+				sku: 'y',
+				total: 0.2,
+				total_EUR: null
+			}
 		]);
 		expect(added.map((a) => a.path)).toEqual([
 			['orders'],
@@ -127,7 +135,11 @@ describe('fields the hints add, written into the data', () => {
 
 	it('records keyed by id gain the fields under their keys', () => {
 		const byId = Object.fromEntries(orders.map((o) => [o.id, o]));
-		const third = { ...orders[1], id: 'C', customer: { name: 'Cleo' } };
+		const third = {
+			...orders[1],
+			id: 'C',
+			customer: { name: 'Cleo' }
+		};
 		const { value } = addFields(
 			{ ...byId, C: third },
 			{ $: { add: ['customer.name'] } }

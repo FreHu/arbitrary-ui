@@ -121,7 +121,11 @@ function midiSong() {
 		}
 	}
 	return {
-		header: { name: 'Four chords', ppq: 480, tempos: [{ bpm: 110, ticks: 0 }] },
+		header: {
+			name: 'Four chords',
+			ppq: 480,
+			tempos: [{ bpm: 110, ticks: 0 }]
+		},
 		tracks: [
 			{
 				name: 'Melody',
@@ -135,7 +139,12 @@ function midiSong() {
 				instrument: { name: 'synth bass' },
 				notes: bass
 			},
-			{ name: 'Chords', channel: 2, instrument: { name: 'pad' }, notes: pads }
+			{
+				name: 'Chords',
+				channel: 2,
+				instrument: { name: 'pad' },
+				notes: pads
+			}
 		]
 	};
 }

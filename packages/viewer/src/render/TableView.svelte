@@ -341,7 +341,13 @@
 		cells?: Row['cells']
 	) {
 		e.preventDefault();
-		menu = { x: e.clientX, y: e.clientY, column, cell, cells };
+		menu = {
+			x: e.clientX,
+			y: e.clientY,
+			column,
+			cell,
+			cells
+		};
 	}
 
 	/**
@@ -1079,7 +1085,11 @@
 		if (!th) return;
 		th.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 		const r = th.getBoundingClientRect();
-		menu = { x: r.left, y: r.bottom, column };
+		menu = {
+			x: r.left,
+			y: r.bottom,
+			column
+		};
 	}
 </script>
 
@@ -1262,7 +1272,11 @@
 								class={ICON_BUTTON}
 								onclick={(e) => {
 									const r = e.currentTarget.getBoundingClientRect();
-									menu = { x: r.left, y: r.bottom + 4, columns: true };
+									menu = {
+										x: r.left,
+										y: r.bottom + 4,
+										columns: true
+									};
 								}}
 								aria-label={cm.hiddenCount
 									? t('table.chooseColumnsWithHidden', {

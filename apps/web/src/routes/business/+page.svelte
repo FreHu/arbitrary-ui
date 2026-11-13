@@ -77,7 +77,7 @@
 				'A colour-blind safe theme meets WCAG 2.2 AA contrast for text and for every mark that carries meaning. Good and bad stay apart for readers who can’t tell red from green.',
 				'User-defined themes are easy to add to adapt to your company branding or a specific accessibility need. They can sit beside the data or be bundled in your self-hosted build.',
 				'Seamless keyboard navigation.',
-				'Screen-reader friendly.',
+				'Screen-reader friendly.'
 			]
 		}
 	];
@@ -113,9 +113,21 @@
 <div class="min-h-dvh bg-canvas text-ink">
 	<SiteHeader
 		links={[
-			{ route: '/business', hash: 'deploy', label: 'Deploy' },
-			{ route: '/business', hash: 'security', label: 'Security' },
-			{ route: '/business', hash: 'licensing', label: 'Licensing' }
+			{
+				route: '/business',
+				hash: 'deploy',
+				label: 'Deploy'
+			},
+			{
+				route: '/business',
+				hash: 'security',
+				label: 'Security'
+			},
+			{
+				route: '/business',
+				hash: 'licensing',
+				label: 'Licensing'
+			}
 		]}
 	/>
 
@@ -204,7 +216,9 @@
 						How it keeps your data yours
 					</h2>
 					<p class="mt-3 text-ink-soft">
-						Not that you shouldn't do your own audit, but your security reviewer gets a full write-up, with the file behind each claim and the automation that check it still holds. Ask for it.
+						Not that you shouldn't do your own audit, but your security reviewer
+						gets a full write-up, with the file behind each claim and the
+						automation that check it still holds. Ask for it.
 					</p>
 				</div>
 				<ul class="space-y-3">

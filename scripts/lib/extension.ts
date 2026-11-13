@@ -77,7 +77,11 @@ export async function launchExtension(
 	const ctx = await chromium.launchPersistentContext('', launchOptions(o));
 	const worker = await serviceWorker(ctx);
 	if (o.sites?.length) await pageScriptsRegistered(worker);
-	return { ctx, worker, extId: new URL(worker.url()).host };
+	return {
+		ctx,
+		worker,
+		extId: new URL(worker.url()).host
+	};
 }
 
 /**

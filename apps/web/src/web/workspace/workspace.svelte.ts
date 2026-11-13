@@ -182,7 +182,14 @@ export class Workspace {
 			listThemeFiles(dir),
 			listCatalogFiles(dir)
 		]);
-		return { entry, access, files, emptyDirs, themeFiles, catalogFiles };
+		return {
+			entry,
+			access,
+			files,
+			emptyDirs,
+			themeFiles,
+			catalogFiles
+		};
 	}
 
 	/** A subfolder (`dir`, '' for itself) of the opened folder `id`, while it may be written. */
@@ -485,7 +492,12 @@ export class Workspace {
 				labels: Object.fromEntries(l),
 				ownLabels: own
 			};
-			return { entry: o.entry, data, version: versionOf(file), disk };
+			return {
+				entry: o.entry,
+				data,
+				version: versionOf(file),
+				disk
+			};
 		}
 		const f = o.files?.find((x) => x.path === at.path);
 		if (!f) return undefined;
@@ -544,7 +556,11 @@ export class Workspace {
 		const f = open?.disk.file;
 		if (!open || !f) return undefined;
 		const again = readAs(f, encoding);
-		open.disk = { ...open.disk, text: again.decoded.text, file: again };
+		open.disk = {
+			...open.disk,
+			text: again.decoded.text,
+			file: again
+		};
 		return again;
 	}
 
@@ -578,9 +594,17 @@ export class Workspace {
 			bytes,
 			decoded: encoded.bytes
 				? { ...was, text }
-				: { text, encoding: 'utf-8', by: 'utf-8' }
+				: {
+						text,
+						encoding: 'utf-8',
+						by: 'utf-8'
+					}
 		};
-		open.disk = { ...open.disk, text, file };
+		open.disk = {
+			...open.disk,
+			text,
+			file
+		};
 		open.version = versionOf(await open.data.getFile());
 		return {
 			file,

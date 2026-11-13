@@ -8,9 +8,22 @@ async function setup() {
 	const chosen: string[] = [];
 	const props = $state({
 		choices: [
-			{ id: 'page', label: 'Page', hint: 'One HTML file' },
-			{ id: 'pdf', label: 'PDF', hint: 'Through the print dialog' },
-			{ id: 'fields', label: 'Data', hint: 'With added fields', disabled: true }
+			{
+				id: 'page',
+				label: 'Page',
+				hint: 'One HTML file'
+			},
+			{
+				id: 'pdf',
+				label: 'PDF',
+				hint: 'Through the print dialog'
+			},
+			{
+				id: 'fields',
+				label: 'Data',
+				hint: 'With added fields',
+				disabled: true
+			}
 		],
 		value: 'page',
 		onchoose: (id: string) => chosen.push(id),

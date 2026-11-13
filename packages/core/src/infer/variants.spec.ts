@@ -44,7 +44,14 @@ describe('matchVariants', () => {
 	it('names each value under a oneOf with the branches it matches, and what each branch says of itself', () => {
 		const v = matchVariants(
 			[
-				{ id: 'a', method: { type: 'card', brand: 'visa', last4: '4242' } },
+				{
+					id: 'a',
+					method: {
+						type: 'card',
+						brand: 'visa',
+						last4: '4242'
+					}
+				},
 				{ id: 'b', method: { iban: 'CZ65' } },
 				{ id: 'c', method: { email: 'jo@example.com' } },
 				{ id: 'd', method: { type: 'cash' } }
@@ -60,7 +67,11 @@ describe('matchVariants', () => {
 						type: 'object',
 						fields: ['type', 'brand', 'last4']
 					},
-					{ ref: 'BankTransfer', type: 'object', fields: ['iban'] },
+					{
+						ref: 'BankTransfer',
+						type: 'object',
+						fields: ['iban']
+					},
 					{
 						title: 'PayPal',
 						description: 'Paid from a PayPal account',
@@ -70,10 +81,26 @@ describe('matchVariants', () => {
 			}
 		]);
 		expect(v.matches).toEqual([
-			{ path: [0, 'method'], choice: 0, matched: [0] },
-			{ path: [1, 'method'], choice: 0, matched: [1] },
-			{ path: [2, 'method'], choice: 0, matched: [2] },
-			{ path: [3, 'method'], choice: 0, matched: [] }
+			{
+				path: [0, 'method'],
+				choice: 0,
+				matched: [0]
+			},
+			{
+				path: [1, 'method'],
+				choice: 0,
+				matched: [1]
+			},
+			{
+				path: [2, 'method'],
+				choice: 0,
+				matched: [2]
+			},
+			{
+				path: [3, 'method'],
+				choice: 0,
+				matched: []
+			}
 		]);
 	});
 
@@ -91,7 +118,13 @@ describe('matchVariants', () => {
 				}
 			}
 		);
-		expect(v.matches).toEqual([{ path: ['x'], choice: 0, matched: [0, 1] }]);
+		expect(v.matches).toEqual([
+			{
+				path: ['x'],
+				choice: 0,
+				matched: [0, 1]
+			}
+		]);
 	});
 
 	it('goes on into the branch a value matches', () => {
@@ -128,7 +161,11 @@ describe('matchVariants', () => {
 
 	it('leaves alone the oneOfs that are no choice of forms: named words, or a type that may be null', () => {
 		const v = matchVariants(
-			{ st: 'P', n: null, m: 2 },
+			{
+				st: 'P',
+				n: null,
+				m: 2
+			},
 			{
 				properties: {
 					st: { oneOf: [{ const: 'P', title: 'Paid' }, { const: 'S' }] },
@@ -166,6 +203,12 @@ describe('matchVariants', () => {
 			'Card',
 			'Bank transfer'
 		]);
-		expect(v.matches).toEqual([{ path: ['pay'], choice: 0, matched: [1] }]);
+		expect(v.matches).toEqual([
+			{
+				path: ['pay'],
+				choice: 0,
+				matched: [1]
+			}
+		]);
 	});
 });
