@@ -1,7 +1,5 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { argumentKinds, messageArgsModule } from './arguments';
+import { catalogSpecs } from './catalog-testing';
 import { catalogFromYaml } from './source';
 import {
 	BUNDLED,
@@ -13,41 +11,9 @@ import {
 	type Catalog
 } from './index';
 
-describe('bundled catalogs', () => {
-	const source = BUNDLED[SOURCE] as Required<Catalog>;
-	for (const [locale, catalog] of Object.entries(BUNDLED)) {
-		if (locale === SOURCE) continue;
-		it(`${locale} has every message, no others, with the same arguments used the same way`, () => {
-			expect(Object.keys(catalog).sort()).toEqual(Object.keys(source).sort());
-			// Names, what each is used as (counted, chosen by, shown), and a select's options.
-			for (const [key, message] of Object.entries(catalog))
-				expect([key, argumentKinds(message)]).toEqual([
-					key,
-					argumentKinds(source[key as keyof Catalog])
-				]);
-		});
-	}
-});
+catalogSpecs(import.meta.dirname);
 
-describe('catalog sources', () => {
-	const dir = import.meta.dirname;
-	for (const file of readdirSync(dir).filter((f) => f.endsWith('.yaml'))) {
-		const locale = file.replace(/\.yaml$/, '');
-		it(`${file} is what ${locale}.json says: run npm run i18n after editing it`, () => {
-			const { messages, errors } = catalogFromYaml(
-				readFileSync(join(dir, file), 'utf8')
-			);
-			expect(errors).toEqual([]);
-			expect(messages).toEqual(BUNDLED[locale]);
-		});
-	}
-
-	it('message-args.ts is what en.yaml says: run npm run i18n after editing it', () => {
-		expect(readFileSync(join(dir, 'message-args.ts'), 'utf8')).toBe(
-			messageArgsModule(BUNDLED[SOURCE] as Record<string, string>)
-		);
-	});
-
+describe('reading a catalog source', () => {
 	it('refuses an unquoted message, which YAML would cut at its first " #"', () => {
 		const { messages, errors } = catalogFromYaml(
 			'app:\n  more: …and # more\n  ok: "…and # more"\n'
