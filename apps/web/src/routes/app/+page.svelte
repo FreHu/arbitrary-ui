@@ -166,22 +166,14 @@
 		stacked: 'arbitrary-ui:stacked',
 		tab2: 'arbitrary-ui:tab-2',
 		example: 'arbitrary-ui:example',
-		theme: 'arbitrary-ui:theme',
 		split: 'arbitrary-ui:split',
 		rows: 'arbitrary-ui:rows',
 		sidebarWidth: 'arbitrary-ui:sidebar-width',
-		locale: 'arbitrary-ui:locale',
-		dataLocale: 'arbitrary-ui:data-locale',
-		timeZone: 'arbitrary-ui:tz',
-		dates: 'arbitrary-ui:dates',
-		keys: 'arbitrary-ui:keys',
-		fonts: 'arbitrary-ui:fonts',
 		tab: 'arbitrary-ui:tab',
 		sidebar: 'arbitrary-ui:sidebar',
 		current: 'arbitrary-ui:current',
 		look: 'arbitrary-ui:look',
-		exportAs: 'arbitrary-ui:export-as',
-		webMedia: 'arbitrary-ui:web-media'
+		exportAs: 'arbitrary-ui:export-as'
 	};
 
 	/** localStorage holds ~5 MB per origin; bigger documents are not persisted. */
