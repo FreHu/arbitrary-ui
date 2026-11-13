@@ -5,7 +5,7 @@ import nested from '@arbitrary-ui/examples/01-tables/02-orders-with-nested-objec
 import large from '@arbitrary-ui/examples/01-tables/06-large-table.json';
 import overTime from '@arbitrary-ui/examples/05-charts/28-columns-over-time.json';
 import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
-import { bodyRows, heading, hintsOf, show } from './table-testing';
+import { bodyRows, heading, hintsOf, rightClick, show } from './table-testing';
 
 /** The edits the preview last reported, read when asked. */
 async function showReporting(hints = '{}') {
@@ -19,15 +19,7 @@ async function showReporting(hints = '{}') {
 /** Right-clicks a body cell of the column keyed `key` and clicks the menu choice `label`. */
 async function fromCell(key: string, label: string) {
 	const td = bodyRows()[0].querySelector(`td[data-key="${key}"]`)!;
-	const r = td.getBoundingClientRect();
-	td.dispatchEvent(
-		new MouseEvent('contextmenu', {
-			bubbles: true,
-			cancelable: true,
-			clientX: r.left + 5,
-			clientY: r.top + 5
-		})
-	);
+	rightClick(td);
 	await expect.element(page.getByRole('menu')).toBeVisible();
 	[...document.querySelectorAll<HTMLButtonElement>('[role=menuitemradio]')]
 		.find((b) => b.textContent?.trim() === label)!
@@ -141,15 +133,7 @@ describe('the view as edits to the hints', () => {
 		/** Right-clicks a heading and clicks the menu's item named `name`. */
 		const choose = async (text: string, name: string) => {
 			const th = heading(text);
-			const r = th.getBoundingClientRect();
-			th.dispatchEvent(
-				new MouseEvent('contextmenu', {
-					bubbles: true,
-					cancelable: true,
-					clientX: r.left + 5,
-					clientY: r.top + 5
-				})
-			);
+			rightClick(th);
 			await expect.element(page.getByRole('menu')).toBeVisible();
 			[...document.querySelectorAll<HTMLElement>('[role^=menuitem]')]
 				.find(
@@ -205,15 +189,7 @@ describe('the view as edits to the hints', () => {
 		let edits: HintEdit[] = [];
 		await show(nested, {}, undefined, { onviewedits: (e) => (edits = e) });
 		const th = heading('Customer');
-		const r = th.getBoundingClientRect();
-		th.dispatchEvent(
-			new MouseEvent('contextmenu', {
-				bubbles: true,
-				cancelable: true,
-				clientX: r.left + 5,
-				clientY: r.top + 5
-			})
-		);
+		rightClick(th);
 		await page.getByRole('menuitemcheckbox', { name: 'Tier' }).click();
 		// The grip on Status's edge, dragged 80 px wider.
 		const grip = heading('Status').querySelector<HTMLElement>('.au-resize')!;

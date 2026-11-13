@@ -12,20 +12,19 @@ import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import apiV1 from '@arbitrary-ui/examples/04-comparisons/16-api-versions/orders-api.v1.json';
 import apiV2 from '@arbitrary-ui/examples/04-comparisons/16-api-versions/orders-api.v2.json';
 import { useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
-import { bodyRows, heading, menuLines, show, hintsOf } from './table-testing';
+import {
+	bodyRows,
+	heading,
+	hintsOf,
+	menuLines,
+	rightClick,
+	show
+} from './table-testing';
 
 /** Right-clicks a body cell of the column keyed `key`, on the given row. */
 async function openCellMenu(key: string, row = 0) {
 	const td = bodyRows()[row].querySelector(`td[data-key="${key}"]`)!;
-	const r = td.getBoundingClientRect();
-	td.dispatchEvent(
-		new MouseEvent('contextmenu', {
-			bubbles: true,
-			cancelable: true,
-			clientX: r.left + 5,
-			clientY: r.top + 5
-		})
-	);
+	rightClick(td);
 	await expect.element(page.getByRole('menu')).toBeVisible();
 	return menuLines();
 }
@@ -137,15 +136,7 @@ describe('filtering from a cell', () => {
 /** Right-clicks a heading, as a reader opens its menu. */
 async function openMenu(text: string) {
 	const th = heading(text);
-	const r = th.getBoundingClientRect();
-	th.dispatchEvent(
-		new MouseEvent('contextmenu', {
-			bubbles: true,
-			cancelable: true,
-			clientX: r.left + 5,
-			clientY: r.top + 5
-		})
-	);
+	rightClick(th);
 	await expect.element(page.getByRole('menu')).toBeVisible();
 	return menuLines();
 }
@@ -313,7 +304,7 @@ describe('the column menu', () => {
 			{ v1: apiV1, v2: apiV2 },
 			hintsOf('{ "$": { "view": "pivot" } }')
 		);
-		const rightClick = (text: string) => {
+		const pressThenMenu = (text: string) => {
 			const th = heading(text);
 			const r = th.getBoundingClientRect();
 			const at = {
@@ -327,7 +318,7 @@ describe('the column menu', () => {
 			th.dispatchEvent(new MouseEvent('contextmenu', at));
 		};
 		for (const text of ['Key', 'v1', 'v2', 'Key']) {
-			rightClick(text);
+			pressThenMenu(text);
 			await expect.element(page.getByRole('menu')).toBeVisible();
 		}
 		expect(document.querySelectorAll('[role=menu]')).toHaveLength(1);
@@ -349,15 +340,7 @@ describe('the column menu', () => {
 		const th = [...inner.querySelectorAll('th')].find(
 			(t) => t.textContent?.trim() === 'At'
 		)!;
-		const r = th.getBoundingClientRect();
-		th.dispatchEvent(
-			new MouseEvent('contextmenu', {
-				bubbles: true,
-				cancelable: true,
-				clientX: r.left + 5,
-				clientY: r.top + 5
-			})
-		);
+		rightClick(th);
 		await expect.element(page.getByRole('menu')).toBeVisible();
 		const m = document.querySelector('.au-menu')!.getBoundingClientRect();
 		const top = document.elementFromPoint(

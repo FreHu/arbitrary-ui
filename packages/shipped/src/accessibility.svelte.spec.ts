@@ -19,7 +19,11 @@ import StructureView from '@arbitrary-ui/viewer/render/StructureView.svelte';
 import DisplaySettingsMenu from '@arbitrary-ui/viewer/render/DisplaySettingsMenu.svelte';
 import { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
 import { followColorScheme } from '@arbitrary-ui/viewer/colorScheme';
-import { heading, show } from '@arbitrary-ui/viewer/render/table-testing';
+import {
+	heading,
+	rightClick,
+	show
+} from '@arbitrary-ui/viewer/render/table-testing';
 import { shippedExamples } from './examples';
 import './layout.css';
 
@@ -158,18 +162,6 @@ describe.each(['light', 'dark'] as const)('every example, %s', (mode) => {
 });
 
 /** Right-clicks `el` near its top left corner. */
-function contextMenu(el: Element) {
-	const r = el.getBoundingClientRect();
-	el.dispatchEvent(
-		new MouseEvent('contextmenu', {
-			bubbles: true,
-			cancelable: true,
-			clientX: r.left + 5,
-			clientY: r.top + 5
-		})
-	);
-}
-
 describe.each(['light', 'dark'] as const)('what a reader opens, %s', (mode) => {
 	let stop = () => {};
 	afterEach(() => {
@@ -182,7 +174,7 @@ describe.each(['light', 'dark'] as const)('what a reader opens, %s', (mode) => {
 	it('a column’s menu', async ({ annotate }) => {
 		await show(orders);
 		colours();
-		contextMenu(heading('City'));
+		rightClick(heading('City'));
 		await expect.element(page.getByRole('menu')).toBeVisible();
 		await check('state-column-menu', annotate);
 	});
@@ -190,7 +182,7 @@ describe.each(['light', 'dark'] as const)('what a reader opens, %s', (mode) => {
 	it('a cell’s menu', async ({ annotate }) => {
 		await show(orders);
 		colours();
-		contextMenu(document.querySelector('.au-table tbody td[data-key="city"]')!);
+		rightClick(document.querySelector('.au-table tbody td[data-key="city"]')!);
 		await expect.element(page.getByRole('menu')).toBeVisible();
 		await check('state-cell-menu', annotate);
 	});
@@ -272,7 +264,7 @@ describe.each(['light', 'dark'] as const)('what a reader opens, %s', (mode) => {
 		await expect
 			.poll(() => document.querySelectorAll('[data-outline]').length)
 			.toBeGreaterThan(3);
-		contextMenu(document.querySelectorAll('[role=treeitem]')[1]);
+		rightClick(document.querySelectorAll('[role=treeitem]')[1]);
 		await expect.element(page.getByRole('menu')).toBeVisible();
 		await check('state-outline-menu', annotate);
 	});

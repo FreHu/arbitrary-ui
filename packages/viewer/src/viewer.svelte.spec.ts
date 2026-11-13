@@ -5,7 +5,7 @@ import { parseHints, type Path } from '@arbitrary-ui/core/infer/hints';
 import { combineFiles } from '@arbitrary-ui/core/input/combine';
 import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 import './render/layout.css';
-import { heading } from './render/table-testing';
+import { heading, rightClick } from './render/table-testing';
 import { mountViewer } from './mount.svelte';
 import type { ViewerDoc } from './types';
 import Viewer from './Viewer.svelte';
@@ -401,15 +401,7 @@ describe('a viewer', () => {
 
 		// Its column's menu opens from the line, and turns it back into a column.
 		const line = detail.querySelector('[data-key="body"]')!;
-		const box = line.getBoundingClientRect();
-		line.dispatchEvent(
-			new MouseEvent('contextmenu', {
-				bubbles: true,
-				cancelable: true,
-				clientX: box.left + 5,
-				clientY: box.top + 5
-			})
-		);
+		rightClick(line);
 		await page
 			.getByRole('menuitemcheckbox', { name: 'Show below the row' })
 			.click();

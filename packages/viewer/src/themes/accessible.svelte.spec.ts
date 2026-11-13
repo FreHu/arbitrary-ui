@@ -10,6 +10,7 @@ import { parseHints } from '@arbitrary-ui/core/infer/hints';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { examples, loadExample } from '@arbitrary-ui/examples';
 import Preview from '../render/Preview.svelte';
+import { rightClick } from '../render/table-testing';
 import { builtInTheme, builtInThemes, type Theme } from './index';
 import {
 	contrast,
@@ -351,15 +352,7 @@ describe('the colour-blind-safe theme', () => {
 /** Right-clicks the first table's first heading. */
 async function openColumnMenu() {
 	const th = document.querySelector('.au-root thead th[data-key]')!;
-	const r = th.getBoundingClientRect();
-	th.dispatchEvent(
-		new MouseEvent('contextmenu', {
-			bubbles: true,
-			cancelable: true,
-			clientX: r.left + 5,
-			clientY: r.top + 5
-		})
-	);
+	rightClick(th);
 	await expect.element(page.getByRole('menu')).toBeVisible();
 }
 

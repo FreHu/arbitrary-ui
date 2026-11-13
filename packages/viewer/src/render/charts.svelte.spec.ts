@@ -8,7 +8,7 @@ import flats from '@arbitrary-ui/examples/05-charts/38-scatter-plot.json';
 import watch from '@arbitrary-ui/examples/05-charts/39-sparklines.json';
 import watchHints from '@arbitrary-ui/examples/05-charts/39-sparklines.hints.json?raw';
 import flatsHints from '@arbitrary-ui/examples/05-charts/38-scatter-plot.hints.json?raw';
-import { heading, hintsOf, pointer, show } from './table-testing';
+import { heading, hintsOf, pointer, rightClick, show } from './table-testing';
 
 /** A tooltip is the only absolutely positioned box with a value in the pie's figure. */
 const tooltip = () =>
@@ -205,15 +205,7 @@ describe('scatter plot', () => {
 	it('opens from a number column’s menu, against the next number column', async () => {
 		await show(flats);
 		const th = heading('Area');
-		const r = th.getBoundingClientRect();
-		th.dispatchEvent(
-			new MouseEvent('contextmenu', {
-				bubbles: true,
-				cancelable: true,
-				clientX: r.left + 5,
-				clientY: r.top + 5
-			})
-		);
+		rightClick(th);
 		await page.getByRole('menuitemradio', { name: 'Scatter' }).click();
 		await expect.poll(caption).toMatch(/^Area against price/);
 
@@ -231,15 +223,7 @@ describe('histogram', () => {
 	it('opens from a number column’s menu, over the rows the table shows', async () => {
 		await show(flats);
 		const th = heading('Price');
-		const r = th.getBoundingClientRect();
-		th.dispatchEvent(
-			new MouseEvent('contextmenu', {
-				bubbles: true,
-				cancelable: true,
-				clientX: r.left + 5,
-				clientY: r.top + 5
-			})
-		);
+		rightClick(th);
 		await page.getByRole('menuitemradio', { name: 'Histogram' }).click();
 		await expect
 			.poll(() => document.querySelector('figure.au-histogram')?.textContent)

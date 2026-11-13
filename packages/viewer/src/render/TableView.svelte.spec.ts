@@ -25,6 +25,7 @@ import {
 	bodyRows,
 	heading,
 	hintsOf,
+	rightClick,
 	selectedCount,
 	show,
 	table,
@@ -72,15 +73,7 @@ describe('opening cells', () => {
 		const th = [...table().querySelectorAll('tbody .au-table thead th')].find(
 			(t) => t.textContent?.trim() === 'Unit Price'
 		)!;
-		const r = th.getBoundingClientRect();
-		th.dispatchEvent(
-			new MouseEvent('contextmenu', {
-				bubbles: true,
-				cancelable: true,
-				clientX: r.left + 5,
-				clientY: r.top + 5
-			})
-		);
+		rightClick(th);
 		await page
 			.getByRole('menuitemcheckbox', { name: 'Hide', exact: true })
 			.click();

@@ -51,6 +51,19 @@ export function heading(text: string): HTMLTableCellElement {
 	return th;
 }
 
+/** Right-clicks `el` just inside its top left corner: a menu opens where the pointer is. */
+export function rightClick(el: Element) {
+	const r = el.getBoundingClientRect();
+	el.dispatchEvent(
+		new MouseEvent('contextmenu', {
+			bubbles: true,
+			cancelable: true,
+			clientX: r.left + 5,
+			clientY: r.top + 5
+		})
+	);
+}
+
 export const bodyRows = () => [...table().querySelectorAll('tbody tr')];
 export const selectedCount = () =>
 	table().querySelectorAll('tbody tr.au-selected').length;
