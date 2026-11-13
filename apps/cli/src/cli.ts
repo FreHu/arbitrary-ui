@@ -139,17 +139,49 @@ function open(path: string) {
 	}).unref();
 }
 
+/** The flags of every command that reads a data file with what lies beside it. */
+const READ_FLAGS = {
+	out: { type: 'string', short: 'o' },
+	hints: { type: 'string' },
+	schema: { type: 'string' },
+	'no-sidecars': { type: 'boolean' }
+} as const;
+
+/** What READ_FLAGS ask of reading the file. */
+const readOptions = (v: {
+	hints?: string;
+	schema?: string;
+	'no-sidecars'?: boolean;
+}) => ({
+	hints: textArg(v.hints, true),
+	schema: schemaArg(v.schema),
+	sidecars: !v['no-sidecars']
+});
+
+const warn = (warnings: string[]) => {
+	for (const w of warnings) console.error(`warning: ${w}`);
+};
+
+/** `text` to the file `out` names, saying where it went; without one, to stdout. The path written, if any. */
+function emit(text: string, out: string | undefined): string | undefined {
+	if (!out) {
+		process.stdout.write(text);
+		return undefined;
+	}
+	const path = resolve(out);
+	writeFileSync(path, text);
+	console.log(path);
+	return path;
+}
+
 async function exportCommand(args: string[]) {
 	const { values, positionals } = parseArgs({
 		args,
 		allowPositionals: true,
 		options: {
-			out: { type: 'string', short: 'o' },
-			hints: { type: 'string' },
-			schema: { type: 'string' },
+			...READ_FLAGS,
 			css: { type: 'string' },
 			theme: { type: 'string' },
-			'no-sidecars': { type: 'boolean' },
 			root: { type: 'string' },
 			lang: { type: 'string' },
 			locale: { type: 'string' },
@@ -173,11 +205,9 @@ async function exportCommand(args: string[]) {
 	const language =
 		values.lang ?? Intl.DateTimeFormat().resolvedOptions().locale;
 	const o: ExportOptions = {
-		hints: textArg(values.hints, true),
-		schema: schemaArg(values.schema),
+		...readOptions(values),
 		css: textArg(values.css, false),
 		theme: values.theme,
-		sidecars: !values['no-sidecars'],
 		root: values.root === undefined ? undefined : resolve(values.root),
 		language,
 		locale: values.locale ?? values.lang,
@@ -191,7 +221,7 @@ async function exportCommand(args: string[]) {
 		brand: brandArg(values.brand, values['brand-link'], values['no-brand'])
 	};
 	const { doc, warnings } = await exportFile(path, o);
-	for (const w of warnings) console.error(`warning: ${w}`);
+	warn(warnings);
 	const out = resolve(
 		values.out ?? `${basename(path).replace(/\.[^.]+$/, '')}.html`
 	);
@@ -212,10 +242,7 @@ async function reportCommand(args: string[]) {
 		args,
 		allowPositionals: true,
 		options: {
-			out: { type: 'string', short: 'o' },
-			hints: { type: 'string' },
-			schema: { type: 'string' },
-			'no-sidecars': { type: 'boolean' },
+			...READ_FLAGS,
 			root: { type: 'string' },
 			lang: { type: 'string' },
 			locale: { type: 'string' },
@@ -231,9 +258,7 @@ async function reportCommand(args: string[]) {
 		values.lang ?? Intl.DateTimeFormat().resolvedOptions().locale;
 	useLanguage(language);
 	const { doc, warnings } = await exportFile(path, {
-		hints: textArg(values.hints, true),
-		schema: schemaArg(values.schema),
-		sidecars: !values['no-sidecars'],
+		...readOptions(values),
 		root: values.root === undefined ? undefined : resolve(values.root),
 		language,
 		locale: values.locale ?? values.lang,
@@ -241,7 +266,7 @@ async function reportCommand(args: string[]) {
 		keys: oneOf('keys', values.keys, ['labels', 'names']),
 		select: values.select
 	});
-	for (const w of warnings) console.error(`warning: ${w}`);
+	warn(warnings);
 	const tables = reportOf(
 		doc.value,
 		doc.hints,
@@ -249,11 +274,10 @@ async function reportCommand(args: string[]) {
 		doc.schemaHints,
 		doc.path
 	);
-	const text = `${JSON.stringify({ file: basename(path), tables }, null, 2)}\n`;
-	if (!values.out) return void process.stdout.write(text);
-	const out = resolve(values.out);
-	writeFileSync(out, text);
-	console.log(out);
+	emit(
+		`${JSON.stringify({ file: basename(path), tables }, null, 2)}\n`,
+		values.out
+	);
 }
 
 async function inferSchemaCommand(args: string[]) {
@@ -277,35 +301,24 @@ async function inferSchemaCommand(args: string[]) {
 		resolve(positionals[0]),
 		place
 	);
-	for (const w of warnings) console.error(`warning: ${w}`);
-	if (!values.out) return void process.stdout.write(text);
-	const out = resolve(values.out);
-	writeFileSync(out, text);
-	console.log(out);
-	for (const c of comments) console.log(c);
+	warn(warnings);
+	if (emit(text, values.out)) for (const c of comments) console.log(c);
 }
 
 async function addFieldsCommand(args: string[]) {
 	const { values, positionals } = parseArgs({
 		args,
 		allowPositionals: true,
-		options: {
-			out: { type: 'string', short: 'o' },
-			hints: { type: 'string' },
-			schema: { type: 'string' },
-			'no-sidecars': { type: 'boolean' }
-		}
+		options: READ_FLAGS
 	});
 	if (positionals.length !== 1)
 		throw new Error(`add-fields takes one data file.\n\n${HELP}`);
 	const path = resolve(positionals[0]);
 	const { copy, warnings } = await addFieldsFile(path, {
-		hints: textArg(values.hints, true),
-		schema: schemaArg(values.schema),
-		sidecars: !values['no-sidecars'],
+		...readOptions(values),
 		language: Intl.DateTimeFormat().resolvedOptions().locale
 	});
-	for (const w of warnings) console.error(`warning: ${w}`);
+	warn(warnings);
 	const out = resolve(values.out ?? copy.name);
 	if (out === path)
 		throw new Error(`${basename(path)}: the copy can't overwrite the file.`);
@@ -335,11 +348,8 @@ function diffCommand(args: string[]) {
 			format: oneOf('format', values.format, DIFF_FORMATS) ?? 'markdown'
 		}
 	);
-	for (const w of warnings) console.error(`warning: ${w}`);
-	if (!values.out) return void process.stdout.write(text);
-	const out = resolve(values.out);
-	writeFileSync(out, text);
-	console.log(out);
+	warn(warnings);
+	emit(text, values.out);
 }
 
 async function main(argv: string[]) {

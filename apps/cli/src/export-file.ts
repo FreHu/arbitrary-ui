@@ -39,6 +39,7 @@ import {
 import { sidecarHints } from '@arbitrary-ui/core/input/sidecar-hints';
 import { fileTypeOf } from '@arbitrary-ui/core/plugins';
 import { pageTitle, type ExportedDoc } from '@arbitrary-ui/viewer/export/page';
+import { withComments } from '@arbitrary-ui/viewer/source';
 import {
 	builtInName,
 	builtInTheme,
@@ -100,6 +101,23 @@ export function overHints(base: Hints, over: Hints): Hints {
 	for (const [pattern, h] of Object.entries(over))
 		out[pattern] = { ...out[pattern], ...h };
 	return out;
+}
+
+/**
+ * `hints` with the --hints flag's laid over them (overHints), its mistakes added to `warnings`;
+ * hints that aren't JSON are refused.
+ */
+export function overFlagHints(
+	hints: Hints,
+	flag: string | undefined,
+	warnings: string[]
+): Hints {
+	if (flag === undefined) return hints;
+	const agent = parseHints(flag);
+	if (agent.invalid)
+		throw new Error(`--hints: not JSON. ${agent.errors.join(' ')}`);
+	for (const e of agent.errors) warnings.push(`--hints: ${e}`);
+	return overHints(hints, agent.hints);
 }
 
 /**
@@ -295,17 +313,8 @@ export async function readDocument(
 		schemaFiles: schemaRefs,
 		language: o.language
 	});
-	let hints = fromSidecars.hints;
-	if (o.hints !== undefined) {
-		const agent = parseHints(o.hints);
-		if (agent.invalid)
-			throw new Error(`--hints: not JSON. ${agent.errors.join(' ')}`);
-		for (const e of agent.errors) warnings.push(`--hints: ${e}`);
-		hints = overHints(hints, agent.hints);
-	}
-	const schemaHints = parsed.comments
-		? { ...parsed.comments, ...fromSidecars.schemaHints }
-		: fromSidecars.schemaHints;
+	const hints = overFlagHints(fromSidecars.hints, o.hints, warnings);
+	const schemaHints = withComments(parsed.comments, fromSidecars.schemaHints);
 	return {
 		name,
 		dir,

@@ -11,7 +11,7 @@ import {
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { combineFiles } from '@arbitrary-ui/core/input/combine';
 import { isHintsFile } from '@arbitrary-ui/core/input/sidecar';
-import { overHints } from './export-file';
+import { overFlagHints } from './export-file';
 
 export const DIFF_FORMATS = ['markdown', 'patch'] as const;
 
@@ -42,14 +42,7 @@ export function diffFiles(
 	const own = parseHints(c.hints ?? '');
 	const hintsFile = files.find((f) => isHintsFile(f.name))?.name;
 	for (const e of own.errors) warnings.push(`${hintsFile ?? 'hints'}: ${e}`);
-	let hints = own.hints;
-	if (o.hints !== undefined) {
-		const agent = parseHints(o.hints);
-		if (agent.invalid)
-			throw new Error(`--hints: not JSON. ${agent.errors.join(' ')}`);
-		for (const e of agent.errors) warnings.push(`--hints: ${e}`);
-		hints = overHints(hints, agent.hints);
-	}
+	const hints = overFlagHints(own.hints, o.hints, warnings);
 	const compared = comparisonOf(parseResponse(c.text).value, hints);
 	if (!compared)
 		throw new Error(
