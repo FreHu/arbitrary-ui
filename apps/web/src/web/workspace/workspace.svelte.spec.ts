@@ -3,7 +3,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { listDataFiles, readSidecars, readText, writeSidecar } from './folder';
 import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
-import { deleteEntry, findEntry, listEntries, putEntry } from './store';
+import {
+	deleteEntry,
+	findEntry,
+	listEntries,
+	putEntry,
+	type Entry
+} from './store';
 import { Workspace } from './workspace.svelte';
 import { install } from '@arbitrary-ui/core/plugins';
 import { decks } from './test-plugin';
@@ -23,6 +29,14 @@ async function file(
 	await w.write(text);
 	await w.close();
 	return h;
+}
+
+/** A workspace started with `entry` remembered, as if opened before. */
+async function workspaceWith(entry: Omit<Entry, 'openedAt'>) {
+	await putEntry({ ...entry, openedAt: 1 });
+	const ws = new Workspace();
+	await ws.init();
+	return ws;
 }
 
 beforeEach(async () => {
@@ -124,15 +138,12 @@ describe('the workspace', () => {
 		await file(voice, 'validated.tsv', 'path\tsentence\nclips/a.mp3\tAhoj\n');
 		const clips = await voice.getDirectoryHandle('clips', { create: true });
 		await file(clips, 'a.mp3', 'ID3');
-		await putEntry({
+		const ws = await workspaceWith({
 			id: 'f',
 			kind: 'folder',
 			name: 'ws',
-			handle: root,
-			openedAt: 1
+			handle: root
 		});
-		const ws = new Workspace();
-		await ws.init();
 		await ws.load({ id: 'f', path: 'voice/validated.tsv' });
 		expect(await (await ws.fileBeside('clips/a.mp3'))?.text()).toBe('ID3');
 		expect(await ws.fileBeside('clips/none.mp3')).toBeUndefined();
@@ -140,15 +151,12 @@ describe('the workspace', () => {
 	it("opens a plugin's file as its document, with the companion beside it joined", async () => {
 		await file(root, 'intro.deck', 'DECK');
 		await file(root, 'intro.notes', 'Speak slowly');
-		await putEntry({
+		const ws = await workspaceWith({
 			id: 'f',
 			kind: 'folder',
 			name: 'ws',
-			handle: root,
-			openedAt: 1
+			handle: root
 		});
-		const ws = new Workspace();
-		await ws.init();
 		const loaded = await ws.load({ id: 'f', path: 'intro.deck' });
 		expect(JSON.parse(loaded!.text)).toEqual({
 			deck: 'intro.deck',
@@ -160,15 +168,12 @@ describe('the workspace', () => {
 		await file(root, 'orders.json', '[1]');
 		await file(root, 'orders.hints.json', '{"id":{}}');
 		await file(root, 'orders.css', 'td{}');
-		await putEntry({
+		const ws = await workspaceWith({
 			id: 'f',
 			kind: 'folder',
 			name: 'ws',
-			handle: root,
-			openedAt: 1
+			handle: root
 		});
-		const ws = new Workspace();
-		await ws.init();
 		expect(ws.opened[0]).toMatchObject({ access: 'granted' });
 		expect(ws.opened[0].files?.map((f) => f.path)).toEqual(['orders.json']);
 		expect(await ws.load({ id: 'f', path: 'orders.json' })).toEqual({
@@ -194,15 +199,12 @@ describe('the workspace', () => {
 		await file(root, 'orders.json', '[]');
 		const sub = await root.getDirectoryHandle('looks', { create: true });
 		await file(sub, 'ocean.theme.css', '/* Ocean: deep blues. */ & {}');
-		await putEntry({
+		const ws = await workspaceWith({
 			id: 'f',
 			kind: 'folder',
 			name: 'ws',
-			handle: root,
-			openedAt: 1
+			handle: root
 		});
-		const ws = new Workspace();
-		await ws.init();
 		expect(ws.themes).toMatchObject([
 			{ id: 'folder:f:looks/ocean.theme.css', name: 'Ocean' }
 		]);
@@ -229,15 +231,12 @@ describe('the workspace', () => {
 		);
 		try {
 			const data = await file(root, 'a.json', '{}');
-			await putEntry({
+			const ws = await workspaceWith({
 				id: 'a',
 				kind: 'file',
 				name: 'a.json',
-				handle: data,
-				openedAt: 1
+				handle: data
 			});
-			const ws = new Workspace();
-			await ws.init();
 			expect(ws.opened[0].access).toBe('granted');
 			await ws.load({ id: 'a' });
 			// Refused: nothing written, the edits stay the reader's.
@@ -255,16 +254,13 @@ describe('the workspace', () => {
 	it('opens a single file with the hints picked along with it', async () => {
 		const data = await file(root, 'a.json', '{}');
 		const hints = await file(root, 'a.hints.json', '{"x":{}}');
-		await putEntry({
+		const ws = await workspaceWith({
 			id: 'a',
 			kind: 'file',
 			name: 'a.json',
 			handle: data,
-			hints,
-			openedAt: 1
+			hints
 		});
-		const ws = new Workspace();
-		await ws.init();
 		expect(await ws.load({ id: 'a' })).toEqual({
 			text: '{}',
 			file: expect.objectContaining({
@@ -286,15 +282,12 @@ describe('the workspace', () => {
 		const cp1250 = (s: string) =>
 			Uint8Array.from([...s], (c) => table.indexOf(c));
 		const data = await file(root, 'a.csv', cp1250('jméno\nŽofie\n'));
-		await putEntry({
+		const ws = await workspaceWith({
 			id: 'a',
 			kind: 'file',
 			name: 'a.csv',
-			handle: data,
-			openedAt: 1
+			handle: data
 		});
-		const ws = new Workspace();
-		await ws.init();
 		await ws.load({ id: 'a' });
 		ws.readAs('windows-1250');
 		const bytes = async () =>
@@ -323,15 +316,12 @@ describe('the workspace', () => {
 		await file(q3, 'orders.json', '[]');
 		await file(q3, 'orders.labels.json', '{"$[].id":{"cs":"Číslo"}}');
 		await file(q3, 'labels.json', '{"id":{"cs":"Kód"}}');
-		await putEntry({
+		const ws = await workspaceWith({
 			id: 'f',
 			kind: 'folder',
 			name: 'ws',
-			handle: root,
-			openedAt: 1
+			handle: root
 		});
-		const ws = new Workspace();
-		await ws.init();
 		expect(ws.opened[0].files?.map((f) => f.path)).toEqual([
 			'2026/q3/orders.json'
 		]);
@@ -357,15 +347,12 @@ describe('the workspace', () => {
 		await file(root, 'orders.json', '[]');
 		await file(root, 'orders.labels.json', '{}');
 		await file(root, 'labels.json', '{}');
-		await putEntry({
+		const ws = await workspaceWith({
 			id: 'f',
 			kind: 'folder',
 			name: 'ws',
-			handle: root,
-			openedAt: 1
+			handle: root
 		});
-		const ws = new Workspace();
-		await ws.init();
 		await ws.rename('f', 'orders.json', 'sales.json');
 		const names: string[] = [];
 		for await (const n of root.keys()) names.push(n);
@@ -377,15 +364,12 @@ describe('the workspace', () => {
 	});
 	it('writes hints beside a folder file, only when they changed', async () => {
 		await file(root, 'orders.json', '[]');
-		await putEntry({
+		const ws = await workspaceWith({
 			id: 'f',
 			kind: 'folder',
 			name: 'ws',
-			handle: root,
-			openedAt: 1
+			handle: root
 		});
-		const ws = new Workspace();
-		await ws.init();
 		await ws.load({ id: 'f', path: 'orders.json' });
 		expect(await ws.saveSidecar('hints', '')).toBe('unchanged');
 		expect(await ws.saveSidecar('hints', '{"id":{}}')).toBe('saved');
@@ -403,15 +387,12 @@ describe('the workspace', () => {
 	});
 	it('a single file without a hints file needs one picked first', async () => {
 		const data = await file(root, 'a.json', '{}');
-		await putEntry({
+		const ws = await workspaceWith({
 			id: 'a',
 			kind: 'file',
 			name: 'a.json',
-			handle: data,
-			openedAt: 1
+			handle: data
 		});
-		const ws = new Workspace();
-		await ws.init();
 		await ws.load({ id: 'a' });
 		expect(await ws.saveSidecar('hints', '{"x":{}}')).toBe('needs-pick');
 		expect(await ws.saveSidecar('css', '  ')).toBe('unchanged');
@@ -419,15 +400,12 @@ describe('the workspace', () => {
 	});
 	it('saves the data, and notices a change made on disk by something else', async () => {
 		const data = await file(root, 'a.json', '{"v":1}');
-		await putEntry({
+		const ws = await workspaceWith({
 			id: 'a',
 			kind: 'file',
 			name: 'a.json',
-			handle: data,
-			openedAt: 1
+			handle: data
 		});
-		const ws = new Workspace();
-		await ws.init();
 		await ws.load({ id: 'a' });
 		await ws.saveData('{"v":2}');
 		expect(await readText(data)).toBe('{"v":2}');
@@ -440,15 +418,12 @@ describe('the workspace', () => {
 	});
 	it('notices a line appended to a log, though the append leaves its modified time as it was', async () => {
 		const log = await file(root, 'app.log', 'one\n');
-		await putEntry({
+		const ws = await workspaceWith({
 			id: 'l',
 			kind: 'file',
 			name: 'app.log',
-			handle: log,
-			openedAt: 1
+			handle: log
 		});
-		const ws = new Workspace();
-		await ws.init();
 		await ws.load({ id: 'l' });
 		const before = (await log.getFile()).lastModified;
 		const w = await log.createWritable({ keepExistingData: true });
@@ -461,15 +436,12 @@ describe('the workspace', () => {
 	});
 	it('forgetting an entry drops it from the list and from storage, not from disk', async () => {
 		const data = await file(root, 'a.json', '{}');
-		await putEntry({
+		const ws = await workspaceWith({
 			id: 'a',
 			kind: 'file',
 			name: 'a.json',
-			handle: data,
-			openedAt: 1
+			handle: data
 		});
-		const ws = new Workspace();
-		await ws.init();
 		await ws.load({ id: 'a' });
 		await ws.forget('a');
 		expect(ws.opened).toEqual([]);
