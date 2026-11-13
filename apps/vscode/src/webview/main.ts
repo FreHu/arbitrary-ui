@@ -51,7 +51,8 @@ function show(doc: ViewerDoc) {
 	if (viewer) viewer.update(doc);
 	else
 		viewer = mountViewer(document.getElementById('app')!, doc, {
-			showInSource: (range, path) => showInSource(range, path)
+			showInSource: (range, path) => showInSource(range, path),
+			fillsWindow: true
 		});
 }
 

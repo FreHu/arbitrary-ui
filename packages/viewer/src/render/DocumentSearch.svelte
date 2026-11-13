@@ -2,7 +2,7 @@
 	import { tooltip } from './tooltip';
 	import FindBox from './FindBox.svelte';
 	import FindResults from './FindResults.svelte';
-	import { tick, untrack } from 'svelte';
+	import { tick, untrack, type Snippet } from 'svelte';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { Path } from '@arbitrary-ui/core/infer/hints';
 	import IconSearch from '~icons/lucide/search';
@@ -20,8 +20,11 @@
 		value,
 		source,
 		onreveal,
-		stallMs
+		stallMs,
+		tools
 	}: {
+		/** More buttons for the document, on the opener's line before it. */
+		tools?: Snippet;
 		value: unknown;
 		/** Text that parses to `value`, cheaper to hand to the worker (see DocSource). */
 		source?: DocSource;
@@ -96,8 +99,9 @@
 <!-- The opener has a line of its own, so it covers nothing of the document. -->
 <div
 	bind:this={box}
-	class="au-find-opener flex justify-end print:hidden"
+	class="au-find-opener au-doc-tools flex justify-end gap-0.5 print:hidden"
 >
+	{@render tools?.()}
 	<button
 		bind:this={opener}
 		class="rounded-md p-1 text-muted hover:bg-tint hover:text-ink-soft {open

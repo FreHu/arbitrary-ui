@@ -623,5 +623,7 @@
 	"webMedia.alwaysNote": "Obrázky sa potom zobrazia a zvuky prehrajú bez pýtania. Vypnúť sa to dá v nastaveniach zobrazenia.",
 	"webMedia.cancel": "Zrušiť",
 	"webMedia.setting": "Načítavať obrázky a zvuky z webu",
-	"webMedia.settingTitle": "Vypnuté sa každý najprv opýta: keď sa načíta, jeho web sa dozvie vašu IP adresu a že ste tento súbor otvorili"
+	"webMedia.settingTitle": "Vypnuté sa každý najprv opýta: keď sa načíta, jeho web sa dozvie vašu IP adresu a že ste tento súbor otvorili",
+	"document.maximize": "Maximalizovať dokument",
+	"document.maximizeTitle": "Roztiahnuť celý dokument na celé okno"
 }

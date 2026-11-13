@@ -623,5 +623,7 @@
 	"webMedia.alwaysNote": "Images then show and sounds play without asking. You can turn it off in the display settings.",
 	"webMedia.cancel": "Cancel",
 	"webMedia.setting": "Load images and sounds from the web",
-	"webMedia.settingTitle": "Off, each one asks first: loading it tells its site your IP address and that you opened this file"
+	"webMedia.settingTitle": "Off, each one asks first: loading it tells its site your IP address and that you opened this file",
+	"document.maximize": "Maximize document",
+	"document.maximizeTitle": "Fill the window with the whole document"
 }

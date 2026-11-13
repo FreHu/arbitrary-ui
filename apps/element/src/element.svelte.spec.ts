@@ -151,4 +151,29 @@ describe('<arbitrary-ui>', () => {
 		);
 		expect(heard[0].path).toEqual([1, 'sku']);
 	});
+
+	it('fills the window from a small box in the page, and gives it back', async () => {
+		const box = add(document.createElement('div'));
+		box.style.cssText = 'width: 300px; height: 150px; overflow: hidden';
+		const el = document.createElement('arbitrary-ui') as ArbitraryUiElement;
+		box.append(el);
+		el.text = JSON.stringify(ORDERS);
+		await expect.poll(() => rows(el)).toBe(2);
+		const button = () =>
+			shadow(el).querySelector<HTMLButtonElement>(
+				'.au-doc-tools button[aria-pressed]'
+			)!;
+		button().click();
+		await expect
+			.poll(() => shadow(el).querySelector('.au-maximized'))
+			.toBeTruthy();
+		const r = shadow(el)
+			.querySelector('.au-maximized')!
+			.getBoundingClientRect();
+		expect([r.width, r.height]).toEqual([innerWidth, innerHeight]);
+		button().click();
+		await expect
+			.poll(() => shadow(el).querySelector('.au-maximized'))
+			.toBeNull();
+	});
 });

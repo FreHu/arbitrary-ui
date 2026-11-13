@@ -118,7 +118,7 @@
 	import IconSearch from '~icons/lucide/search';
 	import IconTriangleAlert from '~icons/lucide/triangle-alert';
 	import IconX from '~icons/lucide/x';
-	import { maximize } from './maximize';
+	import { maximize, onTop } from './maximize';
 	import {
 		ARIA_SORT,
 		BUTTON,
@@ -532,6 +532,7 @@
 	}
 	/** Shown over the whole window (see maximize.ts). */
 	let maximized = $state(false);
+	let block = $state<HTMLElement>();
 	/** The page size before maximizing, given back on restore unless the user picked another. */
 	let sizeBefore: number | undefined;
 	const MAXIMIZED_PAGE = 100;
@@ -1095,14 +1096,17 @@
 
 <svelte:window
 	onkeydown={(e) => {
-		// Escape restores, unless a menu or the search is taking it.
+		// Escape restores, unless a menu or the search is taking it, or something lies over it.
 		if (e.key !== 'Escape' || !maximized || menu || filters.popup) return;
+		if (e.defaultPrevented || !onTop(block)) return;
 		if ((e.target as Element).closest?.('input, select, textarea')) return;
+		e.preventDefault();
 		setMaximized(false);
 	}}
 />
 
 <div
+	bind:this={block}
 	class="au-table-block flex min-w-0 flex-col gap-2"
 	use:maximize={maximized}
 >

@@ -73,4 +73,6 @@ export interface ViewerHost {
 	 * stay paths.
 	 */
 	localFile?: LocalFile;
+	/** The viewer is all the host's window shows (a VS Code panel): no button to fill the window with the document. */
+	fillsWindow?: boolean;
 }

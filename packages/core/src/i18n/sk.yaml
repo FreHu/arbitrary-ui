@@ -1612,3 +1612,10 @@ webMedia:
   setting: 'Načítavať obrázky a zvuky z webu'
   # Tooltip on that checkbox.
   settingTitle: 'Vypnuté sa každý najprv opýta: keď sa načíta, jeho web sa dozvie vašu IP adresu a že ste tento súbor otvorili'
+
+# The whole document, as the preview shows it.
+document:
+  # Screen-reader name of the button above the document that makes it fill the window.
+  maximize: 'Maximalizovať dokument'
+  # Tooltip on that button.
+  maximizeTitle: 'Roztiahnuť celý dokument na celé okno'

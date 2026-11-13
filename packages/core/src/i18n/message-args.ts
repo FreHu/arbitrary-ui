@@ -175,6 +175,8 @@ export interface MessageArgs {
 	'diff.status': never;
 	'diff.swap': never;
 	'diff.swapTitle': never;
+	'document.maximize': never;
+	'document.maximizeTitle': never;
 	'editor.loadFailed': never;
 	'editor.loading': never;
 	'editor.showInPreview': never;

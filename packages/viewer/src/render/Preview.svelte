@@ -24,6 +24,8 @@
 		type Reveal
 	} from './context';
 	import DocumentSearch from './DocumentSearch.svelte';
+	import MaximizeButton from './MaximizeButton.svelte';
+	import { maximize, onTop } from './maximize';
 	import IconSprite from './IconSprite.svelte';
 	import { SchemaCheck, type DocSource } from './schema-check.svelte';
 	import { QuerySelect } from './query-select.svelte';
@@ -45,6 +47,7 @@
 		markPaths = false,
 		log = false,
 		ownSearch = true,
+		maximizable = true,
 		localFile,
 		webMedia,
 		onviewedits,
@@ -80,6 +83,8 @@
 		log?: boolean;
 		/** The preview's own search box; off where its host finds across several views. */
 		ownSearch?: boolean;
+		/** A button fills the window with the document; off where the preview is all the window shows. */
+		maximizable?: boolean;
 		/** Reads files beside the data, so its relative links to sounds and images show them. */
 		localFile?: LocalFile;
 		/** The reader's choice to load images and sounds from the web, which the host keeps; unset, each asks. */
@@ -227,6 +232,8 @@
 	$effect(() => onviewedits?.([...viewEdits.values()].flat()));
 
 	let root: HTMLDivElement;
+	/** The whole document shown over the window (see maximize.ts); a table in it can lie over that. */
+	let maximized = $state(false);
 
 	/** The rendered element for the longest part of `path` there is one for. */
 	function deepest(path: Path): HTMLElement | undefined {
@@ -287,19 +294,46 @@
 	});
 </script>
 
+{#snippet docTools()}
+	<MaximizeButton
+		{maximized}
+		onclick={() => (maximized = !maximized)}
+		label={t('document.maximize')}
+		title={t('document.maximizeTitle')}
+	/>
+{/snippet}
+
+<svelte:window
+	onkeydown={(e) => {
+		// Escape restores, unless something lies over the document (a table maximized in it) or
+		// took the key already (a menu, the search).
+		if (e.key !== 'Escape' || !maximized) return;
+		if (e.defaultPrevented || !onTop(root)) return;
+		if ((e.target as Element).closest?.('input, select, textarea')) return;
+		e.preventDefault();
+		maximized = false;
+	}}
+/>
+
 <!-- Its own text colour, from the palette as a theme sets it here: inherited from the page, the
      colour would be resolved there, before the theme. -->
 <div
 	bind:this={root}
 	class="au-root text-ink {className}"
 	lang={format.locale}
+	use:maximize={maximized}
 >
 	{#if ownSearch && !(doc.value instanceof MarkdownDoc)}
 		<DocumentSearch
 			value={doc.value}
 			source={searchSource}
 			onreveal={revealFound}
+			tools={maximizable ? docTools : undefined}
 		/>
+	{:else if maximizable}
+		<div class="au-doc-tools flex justify-end print:hidden">
+			{@render docTools()}
+		</div>
 	{/if}
 	{#if heading}<h1 class="au-heading">{heading}</h1>{/if}
 	{#if 'pending' in shown}

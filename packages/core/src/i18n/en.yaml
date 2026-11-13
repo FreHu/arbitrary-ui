@@ -1615,3 +1615,10 @@ webMedia:
   setting: 'Load images and sounds from the web'
   # Tooltip on that checkbox.
   settingTitle: 'Off, each one asks first: loading it tells its site your IP address and that you opened this file'
+
+# The whole document, as the preview shows it.
+document:
+  # Screen-reader name of the button above the document that makes it fill the window.
+  maximize: 'Maximize document'
+  # Tooltip on that button.
+  maximizeTitle: 'Fill the window with the whole document'

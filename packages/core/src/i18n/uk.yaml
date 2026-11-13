@@ -1619,3 +1619,10 @@ webMedia:
   setting: 'Завантажувати зображення і звуки з інтернету'
   # Tooltip on that checkbox.
   settingTitle: 'Вимкнено: кожне спершу запитує, бо завантаження повідомляє його сайту вашу IP-адресу і те, що ви відкрили цей файл'
+
+# The whole document, as the preview shows it.
+document:
+  # Screen-reader name of the button above the document that makes it fill the window.
+  maximize: 'Розгорнути документ на все вікно'
+  # Tooltip on that button.
+  maximizeTitle: 'Розгорнути весь документ на все вікно'

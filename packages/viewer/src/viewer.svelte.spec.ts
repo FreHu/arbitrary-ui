@@ -25,6 +25,18 @@ const doc = (text: string, more: Partial<ViewerDoc> = {}): ViewerDoc => ({
 const rows = () => document.querySelectorAll('.au-table tbody tr').length;
 
 describe('a viewer', () => {
+	it('offers to fill the window with the document, except where it is all the window shows', async () => {
+		const maximize = () =>
+			document.querySelectorAll('[aria-label="Maximize document"]').length;
+		const shown = await render(Viewer, { doc: doc(CSV), host: {} });
+		await expect.poll(rows).toBe(3);
+		expect(maximize()).toBe(1);
+		await shown.unmount();
+		await render(Viewer, { doc: doc(CSV), host: { fillsWindow: true } });
+		await expect.poll(rows).toBe(3);
+		expect(maximize()).toBe(0);
+	});
+
 	it('shows the text as a table and says where an Alt+clicked cell sits in it', async () => {
 		const ranges: (TextRange | undefined)[] = [];
 		const paths: Path[] = [];
@@ -235,7 +247,8 @@ describe('a viewer', () => {
 		).not.toBeNull();
 		// A section's comment shows on its line.
 		expect(
-			document.querySelector<HTMLElement>('.au-group [data-tooltip]')?.dataset.tooltip
+			document.querySelector<HTMLElement>('.au-group [data-tooltip]')?.dataset
+				.tooltip
 		).toBe('The main window');
 	});
 
@@ -385,7 +398,8 @@ orders:
 		expect(titleOf('Name')).toBe('Shown on invoices');
 		expect(titleOf('Currency')).toBe('ISO 4217');
 		expect(
-			heading('Amount').querySelector<HTMLElement>('[data-tooltip]')?.dataset.tooltip
+			heading('Amount').querySelector<HTMLElement>('[data-tooltip]')?.dataset
+				.tooltip
 		).toMatch(/^Gross, with VAT/);
 	});
 

@@ -5,19 +5,28 @@
 	import { tooltip } from './tooltip';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 
-	/** Fills the window with the table, or restores it. */
-	let { maximized, onclick }: { maximized: boolean; onclick: () => void } =
-		$props();
+	/** Fills the window with a table, or with what `label` names, or restores it. */
+	let {
+		maximized,
+		onclick,
+		label = t('table.maximize'),
+		title = t('table.maximizeTitle')
+	}: {
+		maximized: boolean;
+		onclick: () => void;
+		/** The button's name while it maximizes. */
+		label?: string;
+		/** Its tooltip then. */
+		title?: string;
+	} = $props();
 </script>
 
 <button
 	class={ICON_BUTTON}
 	aria-pressed={maximized}
 	{onclick}
-	aria-label={maximized ? t('table.restoreSize') : t('table.maximize')}
-	use:tooltip={maximized
-		? t('table.restoreSizeTitle')
-		: t('table.maximizeTitle')}
+	aria-label={maximized ? t('table.restoreSize') : label}
+	use:tooltip={maximized ? t('table.restoreSizeTitle') : title}
 >
 	{#if maximized}
 		<IconMinimize
