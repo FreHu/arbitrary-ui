@@ -39,7 +39,11 @@ import {
 import { sidecarHints } from '@arbitrary-ui/core/input/sidecar-hints';
 import { fileTypeOf } from '@arbitrary-ui/core/plugins';
 import { pageTitle, type ExportedDoc } from '@arbitrary-ui/viewer/export/page';
-import { builtInThemes } from '@arbitrary-ui/viewer/themes/index';
+import {
+	builtInName,
+	builtInTheme,
+	builtInThemes
+} from '@arbitrary-ui/viewer/themes/index';
 import type { Brand, Fonts } from '@arbitrary-ui/viewer/types';
 
 export interface ReadOptions {
@@ -170,13 +174,13 @@ function themeCss(
 	warnings: string[]
 ): string {
 	if (!theme) return '';
-	const builtIn = builtInThemes.find((t) => t.id === `builtin:${theme}`);
+	const builtIn = builtInTheme(theme);
 	if (builtIn) return builtIn.css;
 	const beside = join(dir, `${theme}.theme.css`);
 	const css =
 		textOf(beside) ?? (THEME_SUFFIX.test(theme) ? textOf(theme) : undefined);
 	if (css !== undefined) return css;
-	const names = builtInThemes.map((t) => t.id.replace('builtin:', ''));
+	const names = builtInThemes.map((t) => builtInName(t));
 	warnings.push(
 		`Theme "${theme}" not found: not built in (${names.join(', ')}), no ${theme}.theme.css beside the data. Exported without a theme.`
 	);

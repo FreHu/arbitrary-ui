@@ -44,9 +44,19 @@ const files = import.meta.glob<string>('./*.theme.css', {
 	eager: true
 });
 
+const BUILT_IN = 'builtin:';
+
 export const builtInThemes: Theme[] = Object.entries(files)
 	.map(([path, css]) => {
 		const name = path.slice(2);
-		return themeOf(`builtin:${name.replace(THEME_SUFFIX, '')}`, name, css);
+		return themeOf(`${BUILT_IN}${name.replace(THEME_SUFFIX, '')}`, name, css);
 	})
 	.sort((a, b) => a.name.localeCompare(b.name));
+
+/** A built-in theme's short name, as a setting or a flag gives it (`paper`); undefined for a reader's own. */
+export const builtInName = (t: Theme): string | undefined =>
+	t.id.startsWith(BUILT_IN) ? t.id.slice(BUILT_IN.length) : undefined;
+
+/** The built-in theme by its short name (`paper`). */
+export const builtInTheme = (name: string): Theme | undefined =>
+	builtInThemes.find((t) => t.id === `${BUILT_IN}${name}`);

@@ -9,7 +9,7 @@ import {
 import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 import { mountViewer } from '@arbitrary-ui/viewer/mount.svelte.ts';
 import type { LocalFile } from '@arbitrary-ui/viewer/render/context';
-import { builtInThemes } from '@arbitrary-ui/viewer/themes/index';
+import { builtInName, builtInThemes } from '@arbitrary-ui/viewer/themes/index';
 import type { Brand, ViewerDoc } from '@arbitrary-ui/viewer/types';
 import css from './element.css?inline';
 import { documentRules, PAGE_CLASS, scoped } from './styles';
@@ -23,9 +23,7 @@ export interface ShowInSourceDetail {
 	path: Path;
 }
 
-const THEMES = new Map(
-	builtInThemes.map((t) => [t.id.replace(/^builtin:/, ''), t.css])
-);
+const THEMES = new Map(builtInThemes.map((t) => [builtInName(t), t.css]));
 
 /** One stylesheet for every tag on the page; the rules only the document honours go there once. */
 let sheet: CSSStyleSheet | undefined;

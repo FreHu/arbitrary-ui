@@ -10,7 +10,7 @@ import { parseHints } from '@arbitrary-ui/core/infer/hints';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { examples, loadExample } from '@arbitrary-ui/examples';
 import Preview from '../render/Preview.svelte';
-import { builtInThemes, type Theme } from './index';
+import { builtInTheme, builtInThemes, type Theme } from './index';
 import {
 	contrast,
 	deltaE,
@@ -21,9 +21,7 @@ import {
 } from './vision';
 import '../render/layout.css';
 
-const accessible = builtInThemes.find(
-	(t) => t.id === 'builtin:colour-blind-safe'
-)!;
+const accessible = builtInTheme('colour-blind-safe')!;
 const ALL = import.meta.env.VITE_CONTRAST_ALL === '1';
 const themes: Theme[] = ALL
 	? [

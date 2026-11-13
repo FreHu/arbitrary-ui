@@ -7,7 +7,7 @@ import type { ViewerDoc } from '@arbitrary-ui/viewer/types';
 import type { PanelState, ToHost, ToWebview } from '../protocol';
 import { sourceAt } from './sources';
 import { sidecarHints } from '@arbitrary-ui/core/input/sidecar-hints';
-import { builtInThemes } from '@arbitrary-ui/viewer/themes/index';
+import { builtInTheme } from '@arbitrary-ui/viewer/themes/index';
 import './webview.css';
 import '@arbitrary-ui/shipped/install';
 
@@ -40,7 +40,7 @@ const settings = (language: string, theme: string) => ({
 		locale: navigator.language,
 		timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone
 	},
-	theme: builtInThemes.find((t) => t.id === `builtin:${theme}`)?.css ?? '',
+	theme: builtInTheme(theme)?.css ?? '',
 	language,
 	mode: mode(),
 	// The reader installed the extension by its name and opened this from its command.

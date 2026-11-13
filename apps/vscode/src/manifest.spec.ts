@@ -8,7 +8,7 @@ import { isDataFile } from '@arbitrary-ui/core/input/sidecar';
 import { fileTypeOf } from '@arbitrary-ui/core/plugins';
 import { shippedCore } from '@arbitrary-ui/shipped/core';
 import '@arbitrary-ui/shipped/install-core';
-import { builtInThemes } from '@arbitrary-ui/viewer/themes/index';
+import { builtInName, builtInThemes } from '@arbitrary-ui/viewer/themes/index';
 
 const read = (path: string) =>
 	readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -116,7 +116,7 @@ describe('settings', () => {
 		expect(offered).toEqual(
 			[
 				['', 'Plain'],
-				...builtInThemes.map((t) => [t.id.replace(/^builtin:/, ''), t.name])
+				...builtInThemes.map((t) => [builtInName(t), t.name])
 			].sort()
 		);
 	});

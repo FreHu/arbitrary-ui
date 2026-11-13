@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import Preview from '../render/Preview.svelte';
-import { builtInThemes } from './index';
+import { builtInTheme, builtInThemes } from './index';
 import { pageVariables } from './page';
 import '../render/layout.css';
 
@@ -17,7 +17,7 @@ const orders = [
 		amount: 99
 	}
 ];
-const paper = builtInThemes.find((t) => t.id === 'builtin:paper')!;
+const paper = builtInTheme('paper')!;
 const style = () => getComputedStyle(document.querySelector('.au-root')!);
 
 afterEach(() => {
@@ -36,7 +36,7 @@ describe('themes', () => {
 		for (const t of builtInThemes) expect(t.css).toContain('{');
 	});
 	it('Outline drops sections’ frames and hangs their content off a guide line', async () => {
-		const outline = builtInThemes.find((t) => t.id === 'builtin:outline')!;
+		const outline = builtInTheme('outline')!;
 		await render(Preview, {
 			value: { info: { title: 'Pet shop', version: '1.0.0' } },
 			theme: outline.css
