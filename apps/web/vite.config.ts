@@ -28,6 +28,9 @@ export default defineConfig({
 			csp: { mode: 'hash', directives: CSP_DIRECTIVES }
 		})
 	],
+	// The packages ship as TypeScript source with extensionless imports: only Vite resolves them,
+	// so prerendering (/about) bundles them rather than handing them to Node.
+	ssr: { noExternal: [/^@arbitrary-ui\//] },
 	// scripts/lib/app.ts expects the dev server here.
 	server: {
 		port: 5317,
