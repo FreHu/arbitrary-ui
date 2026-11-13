@@ -383,14 +383,15 @@ describe('column filters', () => {
 			)
 		).toBe('2026-03-01');
 	});
+	// A values filter over five names, numbers and dates written as they are.
+	const n = (x: number) => String(x);
+	const d = (x: string) => x;
+	const all = raws('Jan', 'Cleo', 'Ann', 'Bob', 'Eva');
+	const keep = (...names: string[]) => ({
+		kind: 'values' as const,
+		keep: new Set(raws(...names))
+	});
 	it('names what a filter leaves out when that is the shorter list', () => {
-		const n = (x: number) => String(x);
-		const d = (x: string) => x;
-		const all = raws('Jan', 'Cleo', 'Ann', 'Bob', 'Eva');
-		const keep = (...names: string[]) => ({
-			kind: 'values' as const,
-			keep: new Set(raws(...names))
-		});
 		expect(
 			describeFilter(keep('Cleo', 'Ann', 'Bob', 'Eva'), n, d, undefined, all)
 		).toBe('except Jan');
@@ -413,13 +414,6 @@ describe('column filters', () => {
 		).toBe('all but 3 values');
 	});
 	it('joins names and terms the way the UI language does', () => {
-		const n = (x: number) => String(x);
-		const d = (x: string) => x;
-		const all = raws('Jan', 'Cleo', 'Ann', 'Bob', 'Eva');
-		const keep = (...names: string[]) => ({
-			kind: 'values' as const,
-			keep: new Set(raws(...names))
-		});
 		const contains = {
 			kind: 'match' as const,
 			terms: ['ann', 'bob'],
