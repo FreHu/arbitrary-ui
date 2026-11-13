@@ -7,6 +7,7 @@
 	generics="Id extends string"
 >
 	import type { Snippet } from 'svelte';
+	import { tabAfterKey } from '@arbitrary-ui/viewer/render/tab-keys';
 
 	let {
 		tabs,
@@ -28,14 +29,11 @@
 
 	/** Arrows, Home and End open the tab they land on; the list is one Tab stop. */
 	function onkeydown(e: KeyboardEvent) {
-		const n = tabs.length;
-		const at = tabs.findIndex((tb) => tb.id === value);
-		const to = {
-			ArrowRight: (at + 1) % n,
-			ArrowLeft: (at - 1 + n) % n,
-			Home: 0,
-			End: n - 1
-		}[e.key];
+		const to = tabAfterKey(
+			e.key,
+			tabs.findIndex((tb) => tb.id === value),
+			tabs.length
+		);
 		if (to === undefined) return;
 		e.preventDefault();
 		value = tabs[to].id;

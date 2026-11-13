@@ -5,6 +5,7 @@
 -->
 <script lang="ts">
 	import { listOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { tabAfterKey } from './tab-keys';
 	import type { Path } from '@arbitrary-ui/core/infer/hints';
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 	import { hintAt, settings } from './context';
@@ -57,14 +58,7 @@
 
 	/** Arrows move along the tabs, the ones not open too, so each can say what it is. */
 	function onkeydown(e: KeyboardEvent) {
-		const n = names.length;
-		const at = stop;
-		const to = {
-			ArrowRight: (at + 1) % n,
-			ArrowLeft: (at - 1 + n) % n,
-			Home: 0,
-			End: n - 1
-		}[e.key];
+		const to = tabAfterKey(e.key, stop, names.length);
 		if (to === undefined) return;
 		e.preventDefault();
 		focused = to;
