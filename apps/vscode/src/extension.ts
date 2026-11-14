@@ -452,7 +452,18 @@ class Following extends Panel {
 		// Sent at once: a watcher on a hints file that didn't exist yet took seconds to notice it.
 		else
 			void writeHints(this.sidecars.hints, m.edits).then(
-				(saved) => saved && this.sendSoon()
+				(saved) => saved && this.sendSoon(),
+				// A folder VS Code can't write to: the file can't be made, opened or saved.
+				(e: unknown) =>
+					void vscode.window.showWarningMessage(
+						vscode.l10n.t(
+							"Arbitrary UI: couldn't write the view into {name}: {reason}",
+							{
+								name: fileName(this.sidecars.hints),
+								reason: e instanceof Error ? e.message : String(e)
+							}
+						)
+					)
 			);
 	}
 
