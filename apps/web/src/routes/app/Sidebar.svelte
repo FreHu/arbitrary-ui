@@ -53,7 +53,7 @@
 				{@const open = isOpen(g)}
 				<li>
 					<button
-						class="{item} {itemOff} font-medium"
+						class="group {item} {itemOff} font-medium"
 						aria-expanded={open}
 						onclick={() => (toggled[g.category] = !open)}
 					>
@@ -64,7 +64,10 @@
 							aria-hidden="true"
 						/>
 						<span class="truncate">{g.name}</span>
-						<span class="ml-auto text-muted tabular-nums">
+						<!-- Darker on the hover tint, where the muted grey falls under 4.5:1. -->
+						<span
+							class="ml-auto text-muted tabular-nums group-hover:text-ink-soft"
+						>
 							{g.examples.length}
 						</span>
 					</button>

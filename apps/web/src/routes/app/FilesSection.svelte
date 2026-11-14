@@ -501,7 +501,10 @@
 							{/if}
 							<span class="truncate">{name}</span>
 							{#if o.access !== 'granted'}
-								<span class="ml-auto shrink-0 text-[10px] text-muted">
+								<!-- Darker on the hover tint, where the muted grey falls under 4.5:1. -->
+								<span
+									class="ml-auto shrink-0 text-[10px] text-muted group-hover/row:text-ink-soft"
+								>
 									{t('sidebar.reconnect')}
 								</span>
 							{/if}
