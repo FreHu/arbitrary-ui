@@ -6,11 +6,18 @@ import { lightWhilePrinting, useFonts } from './colorScheme';
 import type { WebMedia } from './render/context';
 import type { Fonts } from './types';
 
-export type ThemeChoice = 'system' | 'light' | 'dark';
+export const THEME_CHOICES = ['system', 'light', 'dark'] as const;
+export type ThemeChoice = (typeof THEME_CHOICES)[number];
+
+/**
+ * Where the theme choice is kept. The web app's static/theme.js reads it before the first
+ * paint, outside the build: theme-script.svelte.spec.ts holds the two together.
+ */
+export const THEME_KEY = 'arbitrary-ui:theme';
 
 /** Kept in the page's own storage, so each host (and each origin) has its own. */
 const STORE = {
-	theme: 'arbitrary-ui:theme',
+	theme: THEME_KEY,
 	fonts: 'arbitrary-ui:fonts',
 	locale: 'arbitrary-ui:locale',
 	dataLocale: 'arbitrary-ui:data-locale',
@@ -22,7 +29,7 @@ const STORE = {
 
 export class DisplaySettings {
 	theme = $state<ThemeChoice>(
-		oneOf(load(STORE.theme), ['system', 'light', 'dark'], 'system')
+		oneOf(load(STORE.theme), THEME_CHOICES, 'system')
 	);
 
 	fonts = $state<Fonts>(oneOf(load(STORE.fonts), ['app', 'system'], 'app'));
