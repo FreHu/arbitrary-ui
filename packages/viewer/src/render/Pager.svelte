@@ -2,6 +2,11 @@
 	import { tooltip } from './tooltip';
 	import { BUTTON, PAGE_SIZES, SELECT, type JumpKey } from './table-view';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import type { Component } from 'svelte';
+	import IconChevronLeft from '~icons/lucide/chevron-left';
+	import IconChevronRight from '~icons/lucide/chevron-right';
+	import IconChevronsLeft from '~icons/lucide/chevrons-left';
+	import IconChevronsRight from '~icons/lucide/chevrons-right';
 
 	/**
 	 * Page buttons, the range shown and rows per page. While selecting, each button names its key
@@ -43,7 +48,7 @@
 
 {#snippet pageButton(
 	key: JumpKey,
-	symbol: string,
+	Icon: Component,
 	label: string,
 	disabled: boolean,
 	to: number
@@ -58,16 +63,29 @@
 			: label}
 		onclick={() => (selecting ? onjump(key) : onpage(to))}
 	>
-		{selecting ? KEY_NAMES[key] : symbol}
+		{#if selecting}
+			{KEY_NAMES[key]}
+		{:else}
+			<Icon
+				class="page-icon"
+				aria-hidden="true"
+			/>
+		{/if}
 	</button>
 {/snippet}
 
 <div class="tool-row pager">
 	{#if pageCount > 1}
-		{@render pageButton('Home', '«', t('table.firstPage'), current === 0, 0)}
+		{@render pageButton(
+			'Home',
+			IconChevronsLeft,
+			t('table.firstPage'),
+			current === 0,
+			0
+		)}
 		{@render pageButton(
 			'PageUp',
-			'‹',
+			IconChevronLeft,
 			t('table.previousPage'),
 			current === 0,
 			current - 1
@@ -75,14 +93,14 @@
 		<span class="range paged">{rangeText}</span>
 		{@render pageButton(
 			'PageDown',
-			'›',
+			IconChevronRight,
 			t('table.nextPage'),
 			current >= pageCount - 1,
 			current + 1
 		)}
 		{@render pageButton(
 			'End',
-			'»',
+			IconChevronsRight,
 			t('table.lastPage'),
 			current >= pageCount - 1,
 			pageCount - 1
@@ -115,6 +133,12 @@
 		.key {
 			font-family: var(--font-mono);
 			font-size: 10px;
+		}
+		/* One box for each: the buttons come out the same size, their marks centred. */
+		.pager :global(.page-icon) {
+			display: block;
+			width: 1rem;
+			height: 1rem;
 		}
 		.range {
 			font-variant-numeric: tabular-nums;
