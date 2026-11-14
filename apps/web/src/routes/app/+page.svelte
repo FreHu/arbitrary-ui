@@ -423,6 +423,7 @@
 	function showLoaded(d: Loaded) {
 		readFromBytes(d.file);
 		opened = [];
+		openedFolder = undefined;
 		comparison = undefined;
 		guessed = d.file && uncertain(d.file.decoded) ? [d.file] : [];
 		savedAsUtf8 = undefined;
@@ -507,6 +508,7 @@
 			(h) => {
 				ws.current = undefined;
 				opened = [];
+				openedFolder = undefined;
 				comparison = undefined;
 				guessed = [];
 				exampleId = '';
@@ -556,6 +558,8 @@
 
 	/** The files last opened or dropped, kept to read one again in another encoding. */
 	let opened = $state.raw<ReadFile[]>([]);
+	/** The folder they are, when they were played together from one (see showFiles). */
+	let openedFolder = $state<string>();
 	/** Shown files whose encoding was guessed or picked rather than known. */
 	let guessed = $state.raw<ReadFile[]>([]);
 
@@ -578,8 +582,15 @@
 		showFiles(opened.map((f) => (f.name === name ? readAs(f, encoding) : f)));
 	}
 
-	/** One file loads as is; several become one document to compare (see combineFiles). */
-	function showFiles(read: ReadFile[], unreadable: SkippedFile[] = []) {
+	/**
+	 * One file loads as is; several become one document to compare (see combineFiles). `folder`
+	 * names them when they are a folder's (its songs, played together).
+	 */
+	function showFiles(
+		read: ReadFile[],
+		unreadable: SkippedFile[] = [],
+		folder?: string
+	) {
 		// None could be read: what is shown stays, and the reader learns why.
 		if (read.length === 0) {
 			skippedFiles = unreadable;
@@ -587,6 +598,7 @@
 		}
 		if (read.length === 1) readFromBytes(read[0]);
 		opened = read;
+		openedFolder = folder;
 		guessed = read.filter((f) => uncertain(f.decoded));
 		const all = read.map((f) => ({ name: f.name, text: f.decoded.text }));
 		// Labels files dropped with their data apply to it rather than being data themselves.
@@ -618,7 +630,7 @@
 				: undefined;
 		ws.current = undefined;
 		exampleId = '';
-		openedName = files.map((f) => stem(f.name)).join(' + ');
+		openedName = folder ?? files.map((f) => stem(f.name)).join(' + ');
 		loadedText = undefined;
 		aboutOpened = read.some((f) => f.value) ? c.text : undefined;
 		arrived = c.text;
@@ -670,12 +682,13 @@
 			?? ws.opened.find((o) => o.entry.id === at.id)?.entry.name
 		);
 	});
-	/** What the header names: the open file, the example, or the files dropped or picked. */
+	/** What the header names: the open file, the example, the folder played, or the files dropped or picked. */
 	const shownName = $derived(
 		currentName
 			?? (exampleId
 				? `${exampleId}.${textFormat === 'csv' && tabs ? 'tsv' : textFormat}`
-				: opened.map((f) => f.name).join(' + ') || undefined)
+				: (openedFolder
+					?? (opened.map((f) => f.name).join(' + ') || undefined)))
 	);
 	/** The shown file's name, for what only a name says: a `.md` file is markdown. */
 	const dataName = $derived(
@@ -1874,7 +1887,10 @@
 							closeDrawer();
 						}}
 						ontogether={async (id, dir, type) => {
-							showFiles(await ws.togetherIn(id, dir, type));
+							const folder =
+								dir.split('/').at(-1)
+								|| ws.opened.find((o) => o.entry.id === id)?.entry.name;
+							showFiles(await ws.togetherIn(id, dir, type), [], folder);
 							closeDrawer();
 						}}
 					/>
