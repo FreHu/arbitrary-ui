@@ -19,6 +19,16 @@
 		"why": "Needs SAFE_FOR_TEMPLATES; Monaco's domSanitize.js, the only caller, never sets it (see GHSA-p98j-92pf-mc4p).",
 		"reviewed": "2026-11-14"
 	},
+	"GHSA-gcqx-w48m-w2h4": {
+		"package": "deepmerge",
+		"why": "Prototype poisoning needs a merged object an attacker wrote. Only @sveltejs/vite-plugin-svelte uses deepmerge, at build time (mergeConfigs in src/utils/options.js), on the Svelte options from this repo's own Vite configs; nothing it merges ships or comes from a reader. 4.3.1 is the latest deepmerge, so there is nothing to upgrade to.",
+		"reviewed": "2026-11-14"
+	},
+	"GHSA-g3hv-75wg-m249": {
+		"package": "minimatch",
+		"why": "A denial of service through crafted glob patterns. Only eslint brings minimatch 10 (it asks for ^10.2.5, so no 11.0.1), and it matches the file patterns of this repo's own eslint config and command line, at lint time; no reader's input reaches it, and nothing of it ships.",
+		"reviewed": "2026-11-14"
+	},
 	"GHSA-c6gr-qvv4-5v3f": {
 		"package": "dompurify",
 		"why": "Needs PARSER_MEDIA_TYPE application/xhtml+xml; Monaco's domSanitize.js, the only caller, never sets it (see GHSA-p98j-92pf-mc4p).",
