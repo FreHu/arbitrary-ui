@@ -1,11 +1,13 @@
 {
 	"extends": "./tsconfig.base.json",
 	"compilerOptions": {
-		"types": ["node"]
+		"types": ["node", "vite/client", "unplugin-icons/types/svelte5"]
 	},
-	// What belongs to no package: the probes and checks, and the tools' own configs.
+	// What belongs to no package and runs in Node: the probes and checks, the scripts that write a
+	// package's examples, and the tools' own configs. The packages' own code has no Node types.
 	"include": [
 		"scripts",
+		"packages/*/scripts",
 		"apps/chrome/src/chrome.d.ts",
 		"vitest.config.ts",
 		"eslint.config.js",

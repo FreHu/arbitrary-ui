@@ -1,8 +1,12 @@
 import { execFileSync } from 'node:child_process';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const git = (...args: string[]) =>
-	execFileSync('git', args, { cwd: import.meta.dirname, encoding: 'utf8' });
+	execFileSync('git', args, {
+		cwd: path.resolve(import.meta.dirname, '../../packages/examples/src'),
+		encoding: 'utf8'
+	});
 
 describe('the huge example', () => {
 	it('is gitignored and not committed: npm run examples writes it', () => {

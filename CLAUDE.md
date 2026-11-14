@@ -15,7 +15,7 @@ Paste or open any JSON, JSONC or YAML and get a readable page: tables, formatted
 ```sh
 npm run dev                        # http://localhost:5317, the app at /app (scripts/lib/app.ts expects this port)
 npm test                           # every project: pure TS specs in node, rendering specs in headless Chromium
-npx vitest run --project core      # one package's node specs: core, viewer, music, shipped, examples, web, vscode, chrome, cli, element
+npx vitest run --project core      # one package's node specs: core, viewer, music, shipped, examples, web, vscode, chrome, cli, element; repo: checks on the repository's files (scripts/repo/)
 npx vitest run --project browser packages/viewer   # rendering specs, every package's in one Chromium; a path narrows them
 npm run check                      # svelte-check over everything and each package on its own tsconfig (as the editor reads it), all at once, each timed; run before every commit
 npm run lint                       # prettier, ESLint with type-aware rules and jscpd (copied code), at once, each timed

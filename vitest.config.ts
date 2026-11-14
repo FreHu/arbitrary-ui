@@ -16,7 +16,7 @@ const plugins = () => [
 	svelte({ compilerOptions: { runes: true } })
 ];
 
-const node = (name: string, root: string) => ({
+const node = (name: string, root: string, specs = 'src') => ({
 	plugins: plugins(),
 	root,
 	test: {
@@ -24,7 +24,7 @@ const node = (name: string, root: string) => ({
 		environment: 'node' as const,
 		// Vitest empties CSS imports in node, `?raw` ones too: a theme's text names it.
 		css: { include: [/\.theme\.css/] },
-		include: ['src/**/*.{test,spec}.{js,ts}'],
+		include: [`${specs}/**/*.{test,spec}.{js,ts}`],
 		exclude: ['src/**/*.svelte.{test,spec}.{js,ts}']
 	}
 });
@@ -63,6 +63,8 @@ export default defineConfig({
 			node('chrome', 'apps/chrome'),
 			node('cli', 'apps/cli'),
 			node('element', 'apps/element'),
+			// Checks on the repository's files rather than a package's code, with Node's types.
+			node('repo', '.', 'scripts/repo'),
 			browser
 		]
 	}

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 const src = (pattern: string) =>
 	globSync(pattern, {
-		cwd: import.meta.dirname,
+		cwd: path.resolve(import.meta.dirname, '../../packages/core/src'),
 		exclude: (f) => /\.spec\.ts$/.test(f)
 	})
 		.map((f) => f.replaceAll('\\', '/'))
@@ -24,7 +24,7 @@ describe('core', () => {
 });
 
 describe('lint keeps dependencies running one way', () => {
-	const root = path.resolve(import.meta.dirname, '../../..');
+	const root = path.resolve(import.meta.dirname, '../..');
 	const eslint = new ESLint({
 		cwd: root,
 		ruleFilter: ({ ruleId }) => ruleId === 'no-restricted-imports'

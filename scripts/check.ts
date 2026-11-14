@@ -72,7 +72,9 @@ const STEPS: Record<string, Step[]> = {
 		...[
 			'packages/core',
 			'packages/examples',
-			'apps/web/src/service-worker'
+			'apps/web/src/service-worker',
+			// The scripts, the repository's checks and the tools' configs.
+			'.'
 		].map(tscStep)
 	],
 	lint: [
