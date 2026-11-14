@@ -183,6 +183,14 @@
 			&:focus {
 				outline: none;
 			}
+			/* Opens with a quick fade. */
+			transition: opacity 120ms ease-out;
+			@starting-style {
+				opacity: 0;
+			}
+			@media (prefers-reduced-motion: reduce) {
+				transition: none;
+			}
 			line-height: var(--text-sm--line-height);
 			& > * {
 				grid-column: span 2 / span 2;
