@@ -1,3 +1,4 @@
+import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
 import { isPositional } from '@arbitrary-ui/core/infer/shape';
 import { formatBytes } from '@arbitrary-ui/core/infer/values';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
@@ -173,6 +174,82 @@ export function documentCapture(d: PageDocument): Capture | undefined {
 }
 
 /**
+ * An HTML page's JSON-LD blocks (`<script type="application/ld+json">`, schema.org data that
+ * SEO plugins write), each as written. relay.js reads them from the tab, as it reads a file shown
+ * as text: on a server-rendered page they are often all the data it has.
+ */
+export interface PageStructuredData {
+	url: string;
+	blocks: string[];
+	at: number;
+}
+
+/** The selector relay.js reads the blocks by; capture.spec.ts checks it has the same. */
+export const STRUCTURED_SELECTOR = 'script[type="application/ld+json" i]';
+
+/** The id of the page's JSON-LD in a panel's list, beside DOCUMENT_ID. */
+export const STRUCTURED_ID = -2;
+
+/**
+ * The page's JSON-LD as one entry, listed as `JSON-LD` where a response shows its method. One
+ * block as written; several as one `@graph` of all their nodes, as a page's blocks are one
+ * dataset, with the `@context` they share on top (a node whose block said another keeps its own).
+ * A block that isn't JSON is left out; none left, no entry.
+ */
+export function structuredCapture(d: PageStructuredData): Capture | undefined {
+	const valid: { text: string; value: unknown }[] = [];
+	for (const text of d.blocks)
+		try {
+			valid.push({ text: text.trim(), value: JSON.parse(text) });
+		} catch {
+			// Left out.
+		}
+	if (!valid.length) return undefined;
+	return {
+		id: STRUCTURED_ID,
+		method: 'JSON-LD',
+		url: d.url,
+		status: 200,
+		text:
+			valid.length === 1
+				? valid[0].text
+				: JSON.stringify(oneGraph(valid.map((b) => b.value)), null, 2),
+		at: d.at,
+		count: 1
+	};
+}
+
+/** A block's nodes: its `@graph`, the list it is, or itself. */
+function nodesOf(block: unknown): unknown[] {
+	if (Array.isArray(block)) return block;
+	if (isPlainObject(block) && Array.isArray(block['@graph']))
+		return block['@graph'];
+	return [block];
+}
+
+/** Blocks as one `{ "@context", "@graph" }`: each block's nodes, in order. */
+function oneGraph(blocks: unknown[]): Record<string, unknown> {
+	const contexts = blocks.map((b) =>
+		isPlainObject(b) ? b['@context'] : undefined
+	);
+	const shared = contexts.find((c) => c !== undefined);
+	const sameContext = (c: unknown) =>
+		c === undefined || JSON.stringify(c) === JSON.stringify(shared);
+	const nodes = blocks.flatMap((b, i) => {
+		const own = contexts[i];
+		return nodesOf(b).map((n) => {
+			if (!isPlainObject(n)) return n;
+			const { '@context': inner, ...rest } = n;
+			const context = inner ?? own;
+			return sameContext(context) ? rest : { '@context': context, ...rest };
+		});
+	});
+	return shared === undefined
+		? { '@graph': nodes }
+		: { '@context': shared, '@graph': nodes };
+}
+
+/**
  * What hook.js (in the page's world) and relay.js (the extension's) say to each other with
  * window.postMessage. Both are plain scripts, checked against these by their JSDoc.
  */
@@ -208,7 +285,9 @@ export type RelayMessage =
 	| { type: 'capture'; capture: Capture }
 	| { type: 'missed'; missed: Missed }
 	/** Once the page has loaded, to each panel: the page's own text, when it isn't an HTML page. */
-	| { type: 'document'; document: PageDocument };
+	| { type: 'document'; document: PageDocument }
+	/** Likewise: an HTML page's JSON-LD blocks, when it has any. */
+	| { type: 'structured'; structured: PageStructuredData };
 
 /**
  * What relay.js asks the extension's worker (background.js): whether a side panel watches its
@@ -295,15 +374,21 @@ export function rowCount(value: unknown): number {
 	return most;
 }
 
-/** What the picker should open: the newest list, else the newest response with field names. */
+/**
+ * What the picker should open: the newest list, else the newest response with field names. The
+ * page's JSON-LD only when it is all there is: it describes the page, the responses fill it.
+ */
 export function pick(
 	captures: Capture[],
 	summaries: Map<number, Summary>
 ): Capture | undefined {
 	const newest = [...captures].reverse();
+	const best = (list: Capture[]) =>
+		list.find((c) => (summaries.get(c.id)?.rows ?? 0) >= 2)
+		?? list.find((c) => !summaries.get(c.id)?.positional);
 	return (
-		newest.find((c) => (summaries.get(c.id)?.rows ?? 0) >= 2)
-		?? newest.find((c) => !summaries.get(c.id)?.positional)
+		best(newest.filter((c) => c.id !== STRUCTURED_ID))
+		?? captures.find((c) => c.id === STRUCTURED_ID)
 	);
 }
 

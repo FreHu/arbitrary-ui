@@ -11,7 +11,11 @@ import {
 	KEEP,
 	MAX_BYTES,
 	MAX_STORED,
+	pick,
 	sitePattern,
+	STRUCTURED_ID,
+	STRUCTURED_SELECTOR,
+	structuredCapture,
 	summarize,
 	TEXT_DOCUMENT,
 	WATCH_PORT,
@@ -73,6 +77,8 @@ interface Shown {
 	text: string;
 	/** Still loading when relay.js starts and the first panel connects. */
 	loading?: boolean;
+	/** The text of each `<script>` STRUCTURED_SELECTOR finds. */
+	scripts?: string[];
 }
 
 /**
@@ -87,6 +93,10 @@ function relayed(messages: unknown[], shown?: Shown) {
 		readyState: shown.loading ? 'loading' : 'complete',
 		contentType: shown.contentType,
 		querySelector: () => ({ textContent: shown.text }),
+		querySelectorAll: (selector: string) =>
+			selector === STRUCTURED_SELECTOR
+				? (shown.scripts ?? []).map((textContent) => ({ textContent }))
+				: [],
 		body: { innerText: shown.text }
 	};
 	const win = {
@@ -134,7 +144,10 @@ function relayed(messages: unknown[], shown?: Shown) {
 		ms.flatMap((m) => (m.type === 'capture' ? [m.capture] : []));
 	const documents = (ms: RelayMessage[]) =>
 		ms.flatMap((m) => (m.type === 'document' ? [m.document] : []));
+	const structured = (ms: RelayMessage[]) =>
+		ms.flatMap((m) => (m.type === 'structured' ? [m.structured] : []));
 	return {
+		structured: { live: structured(live), now: structured(got) },
 		missed: hello.missed,
 		captures: captures(got),
 		/** The page's own document, as the panel watching all along and the one opening now got it. */
@@ -509,6 +522,94 @@ describe('the page itself, when the tab shows a file', () => {
 		// Sent again when a panel reconnects: one entry, not two.
 		expect(withRelayed(list, own)).toHaveLength(1);
 		expect(summarize(own).error).toBeUndefined();
+	});
+});
+
+describe("an HTML page's JSON-LD", () => {
+	const ORG =
+		'{"@context":"https://schema.org","@type":"Organization","name":"Acme"}';
+	const PAGE = '{"@type":"WebPage","name":"About"}';
+	const page = (scripts: string[], contentType = 'text/html') =>
+		relayed([], {
+			href: 'https://shop.example.com/about',
+			contentType,
+			text: '',
+			scripts
+		}).structured;
+	const listed = (blocks: string[]) =>
+		structuredCapture({
+			url: 'https://shop.example.com/about',
+			blocks,
+			at: 0
+		});
+
+	it('is read from the tab for each panel, every block as written', () => {
+		const { live, now } = page([ORG, '  ', PAGE]);
+		for (const got of [live, now])
+			expect(got).toMatchObject([
+				{
+					url: 'https://shop.example.com/about',
+					blocks: [ORG, PAGE]
+				}
+			]);
+		expect(script('relay.js')).toContain(STRUCTURED_SELECTOR);
+	});
+
+	it('is not sent from a page without any, nor from a file shown as text', () => {
+		expect(page([]).now).toEqual([]);
+		expect(page([ORG], 'application/json').now).toEqual([]);
+	});
+
+	it("is one entry: a block as written, what isn't JSON left out", () => {
+		const one = listed([` ${ORG}\n`, '{"@type": "Broken",}'])!;
+		expect(one).toMatchObject({
+			id: STRUCTURED_ID,
+			method: 'JSON-LD',
+			text: ORG
+		});
+		expect(listed(['not json'])).toBeUndefined();
+	});
+
+	it('several blocks are one @graph, under the context they share', () => {
+		const graph = JSON.stringify({
+			'@context': 'https://schema.org',
+			'@graph': [{ '@type': 'WebSite', '@id': '#site' }]
+		});
+		const other = JSON.stringify({
+			'@context': 'https://www.w3.org/ns/activitystreams',
+			type: 'Note'
+		});
+		const several = listed([ORG, graph, PAGE, other])!;
+		expect(JSON.parse(several.text)).toEqual({
+			'@context': 'https://schema.org',
+			'@graph': [
+				{ '@type': 'Organization', name: 'Acme' },
+				{ '@type': 'WebSite', '@id': '#site' },
+				{ '@type': 'WebPage', name: 'About' },
+				{
+					'@context': 'https://www.w3.org/ns/activitystreams',
+					type: 'Note'
+				}
+			]
+		});
+		expect(summarize(several).error).toBeUndefined();
+	});
+
+	it('opens only when the page loaded no response worth opening', () => {
+		const ld = listed([ORG, PAGE])!;
+		const orders: Capture = {
+			id: 0,
+			method: 'GET',
+			url: 'https://shop.example.com/api/orders',
+			status: 200,
+			text: '{"id":1,"total":5}',
+			at: 0,
+			count: 1
+		};
+		const list = [orders, ld];
+		const summaries = new Map(list.map((c) => [c.id, summarize(c)]));
+		expect(pick(list, summaries)).toBe(orders);
+		expect(pick([ld], summaries)).toBe(ld);
 	});
 });
 

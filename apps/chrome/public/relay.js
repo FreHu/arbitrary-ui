@@ -4,7 +4,7 @@
 // reads response bodies only while one watches: other pages pay for a URL and a status, not a copy.
 // capture.ts holds the types and the same rules (withCapture and trimCaptures, withMissed);
 // capture.spec.ts runs both, and `npm run check` holds this file to the types.
-/** @import { Capture, CapturedResponse, Missed, MissedResponse, PageDocument, PageMessage, RelayMessage } from '../src/capture' */
+/** @import { Capture, CapturedResponse, Missed, MissedResponse, PageDocument, PageMessage, PageStructuredData, RelayMessage } from '../src/capture' */
 (() => {
 	// Put in a second time, it would answer every panel twice.
 	const marks = /** @type {{ arbitraryUiRelay?: boolean }} */ (
@@ -61,11 +61,43 @@
 			at: Date.now()
 		};
 	}
+	/** capture.ts's STRUCTURED_SELECTOR. */
+	const STRUCTURED_SELECTOR = 'script[type="application/ld+json" i]';
+
+	/**
+	 * An HTML page's JSON-LD blocks, as written, up to MAX_BYTES together. Read afresh for each
+	 * panel, as the page itself is; the panel decides which are JSON.
+	 * @returns {PageStructuredData | undefined}
+	 */
+	function pageStructured() {
+		const doc = window.document;
+		if (!doc?.querySelectorAll || TEXT_DOCUMENT.test(doc.contentType ?? ''))
+			return undefined;
+		/** @type {string[]} */
+		const blocks = [];
+		let bytes = 0;
+		for (const s of doc.querySelectorAll(STRUCTURED_SELECTOR)) {
+			const text = s.textContent ?? '';
+			bytes += text.length;
+			if (bytes > MAX_BYTES) break;
+			if (text.trim()) blocks.push(text);
+		}
+		if (!blocks.length) return undefined;
+		return {
+			url: location.href,
+			blocks,
+			at: Date.now()
+		};
+	}
+
 	/** @param {Iterable<chrome.runtime.Port>} to */
 	function tellDocument(to) {
 		const document = pageDocument();
-		if (document)
-			for (const p of to) p.postMessage({ type: 'document', document });
+		const structured = pageStructured();
+		for (const p of to) {
+			if (document) p.postMessage({ type: 'document', document });
+			if (structured) p.postMessage({ type: 'structured', structured });
+		}
 	}
 	// Whole only once the page has loaded: panels watching by then are told here, later ones as
 	// they connect.

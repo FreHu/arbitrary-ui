@@ -7,6 +7,7 @@
 	import {
 		DOCUMENT_ID,
 		documentCapture,
+		structuredCapture,
 		EVERY_SITE,
 		siteName,
 		sitePattern,
@@ -164,6 +165,9 @@
 			else if (m.type === 'document') {
 				// The tab shows a file, not a page: listed like a response when it is data.
 				const own = documentCapture(m.document);
+				if (own) captures = withRelayed(captures, own);
+			} else if (m.type === 'structured') {
+				const own = structuredCapture(m.structured);
 				if (own) captures = withRelayed(captures, own);
 			} else missed = withRelayedMissed(missed, m.missed);
 		});

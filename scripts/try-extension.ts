@@ -29,7 +29,10 @@ const orders = Array.from({ length: 30 }, (_, i) => ({
 	createdAt: new Date(Date.UTC(2026, 5, 1 + i)).toISOString()
 }));
 
-const page = `<!doctype html><title>Old shop admin</title><pre id="out">loading</pre><script>
+// The page's own JSON-LD: listed beside the responses, but not opened over them.
+const page = `<!doctype html><title>Old shop admin</title>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Old shop admin"}</script>
+<pre id="out">loading</pre><script>
 	fetch('/api/orders?page=1').then((r) => r.json()).then((d) => {
 		out.textContent = 'page got ' + d.items.length + ' orders';
 	});
@@ -41,6 +44,36 @@ const page = `<!doctype html><title>Old shop admin</title><pre id="out">loading<
 	// Gmail-style positional arrays, newest of all: listed, but not opened by itself.
 	setTimeout(() => fetch('/sync', { method: 'POST' }), 400);
 </script>`;
+
+/**
+ * A server-rendered product page: it loads no JSON, and its schema.org blocks are all the data it
+ * has. Two blocks, as a page with two plugins writes them, nodes naming each other by @id; and a
+ * third that isn't JSON.
+ */
+const product = `<!doctype html><title>Kettle</title><h1>Stillwater kettle</h1>
+<script type="application/ld+json">${JSON.stringify({
+	'@context': 'https://schema.org',
+	'@graph': [
+		{
+			'@type': 'Organization',
+			'@id': `${SITE}/#organization`,
+			name: 'Stillwater Home'
+		},
+		{
+			'@type': 'Product',
+			'@id': `${SITE}/product#product`,
+			name: 'Stillwater kettle',
+			brand: { '@id': `${SITE}/#organization` },
+			offers: {
+				'@type': 'Offer',
+				price: '49.90',
+				priceCurrency: 'USD'
+			}
+		}
+	]
+})}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Kettles"}]}</script>
+<script type="application/ld+json">{"@type": "Broken",}</script>`;
 
 const { ctx, worker } = await launchExtension({ sites: [SITE] });
 await ctx.route(`${SITE}/**`, (route) => {
@@ -91,6 +124,8 @@ await ctx.route(`${SITE}/**`, (route) => {
 					)
 				: 'Remember to water the plants.\n'
 		});
+	if (url.pathname === '/product')
+		return route.fulfill({ contentType: 'text/html', body: product });
 	return route.fulfill({ contentType: 'text/html', body: page });
 });
 
@@ -293,9 +328,10 @@ const listedFor = async (path: string) => {
 		.locator('.au-root')
 		.innerText()
 		.catch(() => '');
-	if (path.endsWith('.json'))
+	const shot = { '/raw/package.json': 'file', '/product': 'json-ld' }[path];
+	if (shot)
 		await filePanel.screenshot({
-			path: join(root, '.scratch', 'claude', 'extension-panel-file.png')
+			path: join(root, '.scratch', 'claude', `extension-panel-${shot}.png`)
 		});
 	await filePanel.close();
 	await tab.close();
@@ -306,4 +342,6 @@ console.log(
 	await listedFor('/raw/package.json')
 );
 console.log('the tab shows notes.txt:', await listedFor('/raw/notes.txt'));
+// A server-rendered page that loads no JSON: its JSON-LD is listed, and opened as nothing else is.
+console.log('the tab shows a product page:', await listedFor('/product'));
 await ctx.close();
