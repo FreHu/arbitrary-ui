@@ -24,7 +24,8 @@ const STORE = {
 	timeZone: 'arbitrary-ui:tz',
 	dates: 'arbitrary-ui:dates',
 	keys: 'arbitrary-ui:keys',
-	webMedia: 'arbitrary-ui:web-media'
+	webMedia: 'arbitrary-ui:web-media',
+	savesView: 'arbitrary-ui:saves-view'
 };
 
 export class DisplaySettings {
@@ -47,6 +48,8 @@ export class DisplaySettings {
 	keys = $state(oneOf(load(STORE.keys), ['labels', 'names'], 'labels'));
 	/** Images and sounds load from the web without asking: off until the reader says so. */
 	webMediaOn = $state(load(STORE.webMedia) === 'on');
+	/** What the reader changes in a table goes into its file's hints at once, without Save to hints. */
+	savesView = $state(load(STORE.savesView) === 'on');
 
 	#systemDark = $state(matchMedia('(prefers-color-scheme: dark)').matches);
 	readonly dark = $derived(
@@ -109,5 +112,6 @@ export class DisplaySettings {
 		$effect(() => save(STORE.dates, this.dates));
 		$effect(() => save(STORE.keys, this.keys));
 		$effect(() => save(STORE.webMedia, this.webMediaOn ? 'on' : 'off'));
+		$effect(() => save(STORE.savesView, this.savesView ? 'on' : 'off'));
 	}
 }

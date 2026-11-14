@@ -53,9 +53,12 @@ export interface ViewerDoc extends ViewerSettings {
 	name?: string;
 	/**
 	 * Writes what the reader changed in the tables into this document's hints file, for a host
-	 * that can (Save to hints); unset where there is no one file to write (a comparison).
+	 * that can (Save to hints); unset where there is no one file to write (a comparison). `always`:
+	 * the reader also chose to save such changes at once from now on, for every file.
 	 */
-	saveView?: (edits: HintEdit[]) => void;
+	saveView?: (edits: HintEdit[], always?: boolean) => void;
+	/** The reader chose to save table changes at once: `saveView` is called without asking. */
+	savesView?: boolean;
 }
 
 /** What a viewer asks of whatever hosts it: a page, a webview, an editor. */

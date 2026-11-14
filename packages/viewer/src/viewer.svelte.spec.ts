@@ -1,4 +1,4 @@
-import { describe, expect, it, onTestFinished } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { parseHints, type Path } from '@arbitrary-ui/core/infer/hints';
@@ -458,5 +458,27 @@ orders:
 		});
 		await expect.poll(rows).toBe(3);
 		expect(heading('Price').innerText.trim()).toBe('PRICE');
+	});
+
+	it('asks before writing a table change into the hints; Always save writes it and says so for every file', async () => {
+		const saveView = vi.fn();
+		await render(Viewer, { doc: doc(CSV, { saveView }) });
+		await expect.poll(rows).toBe(3);
+		await userEvent.click(heading('Price').querySelector('button')!);
+		await page.getByRole('button', { name: 'Always save' }).click();
+		expect(saveView).toHaveBeenCalledOnce();
+		expect(saveView.mock.calls[0][0]).not.toEqual([]);
+		expect(saveView.mock.calls[0][1]).toBe(true);
+	});
+
+	it('writes a table change into the hints without asking once the reader chose so', async () => {
+		const saveView = vi.fn();
+		await render(Viewer, { doc: doc(CSV, { saveView, savesView: true }) });
+		await expect.poll(rows).toBe(3);
+		await userEvent.click(heading('Price').querySelector('button')!);
+		await expect.poll(() => saveView.mock.calls.length).toBe(1);
+		expect(saveView.mock.calls[0][0]).not.toEqual([]);
+		expect(saveView.mock.calls[0][1]).toBeUndefined();
+		expect(document.querySelector('.au-save-view')).toBeNull();
 	});
 });

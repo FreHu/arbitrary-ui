@@ -839,9 +839,16 @@
 		}
 	);
 
+	/** The reader's display settings: the viewer package keeps them, as it does for the extension's panels. */
+	const display = new DisplaySettings();
+	display.apply();
+
 	// An example keeps what the reader changes in its tables at once: there's no file to write, and
-	// its own hints are a click away (ExampleChangedBar). A file waits for Save to hints.
-	const keepsView = $derived(!!exampleId && !hints.invalid);
+	// its own hints are a click away (ExampleChangedBar). A file waits for Save to hints, unless the
+	// reader chose to save at once.
+	const keepsView = $derived(
+		(!!exampleId || display.savesView) && !hints.invalid
+	);
 	$effect(() => {
 		const edits = viewEdits;
 		if (!keepsView || !edits.length) return;
@@ -934,9 +941,6 @@
 				&& editors2.tab === 'data')
 	);
 
-	/** The reader's display settings: the viewer package keeps them, as it does for the extension's panels. */
-	const display = new DisplaySettings();
-	display.apply();
 	const theme = $derived(display.theme);
 	const dark = $derived(display.dark);
 	const fonts = $derived(display.fonts);
@@ -1474,6 +1478,7 @@
 				<SaveViewBar
 					invalid={hints.invalid}
 					onsave={() => (hintsText = editHints(hintsText, viewEdits))}
+					onalways={() => (display.savesView = true)}
 					ondiscard={() => previewRun++}
 				/>
 			{/if}
@@ -1748,6 +1753,7 @@
 			<DisplaySettingsMenu
 				settings={display}
 				addedLanguages={Object.keys(ws.catalogs)}
+				savesView
 				class={button}
 			/>
 			<div class="flex">

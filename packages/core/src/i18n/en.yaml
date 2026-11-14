@@ -77,6 +77,14 @@ app:
   discardView: 'Discard'
   # Tooltip of discardView.
   discardViewTitle: 'Back to the view the hints describe'
+  # Button in that strip: saves them, and from now on saves such changes at once for every file.
+  saveViewAlways: 'Always save'
+  # Tooltip of saveViewAlways.
+  saveViewAlwaysTitle: 'From now on what you change in a table goes into the hints at once, for every file; the settings turn this off'
+  # Checkbox in the settings: the same choice, to turn on or off.
+  saveViewSetting: 'Save table changes to hints'
+  # Tooltip on that checkbox.
+  saveViewSettingTitle: "What you change in a table goes into its file's hints at once; off, it waits for “Save to hints”"
   # Strip above an example whose hints were changed in this browser: by clicks in its tables or in
   # the Hints tab. The changes are kept and come back when the example is opened again.
   exampleChanged: "This isn't the original example: your changes to its view are kept in this browser"

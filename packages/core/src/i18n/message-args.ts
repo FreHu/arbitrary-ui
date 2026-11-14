@@ -91,7 +91,11 @@ export interface MessageArgs {
 	'app.saveBesideTitle': { kind: 'css' | 'hints' | 'labels' };
 	'app.saveTitle': never;
 	'app.saveView': never;
+	'app.saveViewAlways': never;
+	'app.saveViewAlwaysTitle': never;
 	'app.saveViewInvalid': never;
+	'app.saveViewSetting': never;
+	'app.saveViewSettingTitle': never;
 	'app.saveViewTitle': never;
 	'app.saved': never;
 	'app.savedTitle': never;

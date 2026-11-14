@@ -57,6 +57,11 @@
 					"type": "boolean",
 					"default": true,
 					"description": "%config.followCursor.description%"
+				},
+				"arbitraryUi.saveViewAutomatically": {
+					"type": "boolean",
+					"default": false,
+					"description": "%config.saveViewAutomatically.description%"
 				}
 			}
 		},

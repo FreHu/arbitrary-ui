@@ -88,6 +88,13 @@
 	let viewEdits = $state.raw<HintEdit[]>([]);
 	/** Counts Discards: each makes the rendering anew, as the hints describe it. */
 	let run = $state(0);
+	// Saved at once if the reader chose so; a short wait gathers a drag or several clicks.
+	$effect(() => {
+		const edits = viewEdits;
+		if (!doc.savesView || !doc.saveView || !edits.length) return;
+		const id = setTimeout(() => untrack(() => doc.saveView)?.(edits), 300);
+		return () => clearTimeout(id);
+	});
 
 	function showInSource(e: MouseEvent) {
 		const hit = altClickedValue(e, doc.text, textFormat);
@@ -106,9 +113,10 @@
 		{error}
 	</p>
 {/if}
-{#if doc.saveView && viewEdits.length}
+{#if doc.saveView && viewEdits.length && !doc.savesView}
 	<SaveViewBar
 		onsave={() => doc.saveView?.(viewEdits)}
+		onalways={() => doc.saveView?.(viewEdits, true)}
 		ondiscard={() => run++}
 	/>
 {/if}

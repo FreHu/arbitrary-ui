@@ -14,11 +14,14 @@
 	let {
 		settings,
 		addedLanguages = [],
+		savesView = false,
 		class: buttonClass = ''
 	}: {
 		settings: DisplaySettings;
 		/** Languages the host has beyond the bundled ones (the reader's own `xx.ui.json` files). */
 		addedLanguages?: string[];
+		/** The host writes table changes into hints, so it offers to do so at once. */
+		savesView?: boolean;
 		/** The button's classes, to match the host's other buttons. */
 		class?: string;
 	} = $props();
@@ -181,5 +184,18 @@
 			/>
 			{t('webMedia.setting')}
 		</label>
+		{#if savesView}
+			<label
+				class="flex items-center gap-2 text-xs"
+				use:tooltip={t('app.saveViewSettingTitle')}
+			>
+				<input
+					type="checkbox"
+					bind:checked={settings.savesView}
+					class="accent-accent-solid"
+				/>
+				{t('app.saveViewSetting')}
+			</label>
+		{/if}
 	</div>
 {/if}

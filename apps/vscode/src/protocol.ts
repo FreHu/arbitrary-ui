@@ -62,6 +62,8 @@ export interface DocMessage {
 	theme: string;
 	/** VS Code's display language: `en`, `cs`, `pt-br`. */
 	language: string;
+	/** Table changes go into the hints at once (the setting), for a file the hints can go beside. */
+	savesView: boolean;
 	/** What the webview keeps for the next session. */
 	state: PanelState;
 }
@@ -96,5 +98,8 @@ export type ToHost =
 	| { type: 'showInSource'; start: number; end: number; file?: number }
 	/** Files a comparison left out, and why. */
 	| { type: 'skipped'; files: SkippedFile[] }
-	/** Save to hints: what the reader changed in the tables, for the shown file's `.hints.json`. */
-	| { type: 'saveView'; edits: HintEdit[] };
+	/**
+	 * Save to hints: what the reader changed in the tables, for the shown file's `.hints.json`;
+	 * `always`: and from now on at once, for every file (the setting).
+	 */
+	| { type: 'saveView'; edits: HintEdit[]; always?: boolean };

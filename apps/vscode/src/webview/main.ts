@@ -78,7 +78,13 @@ window.addEventListener('message', (e: MessageEvent<ToWebview>) => {
 				typeof m.text === 'string' ? m.text : new TextDecoder().decode(m.text),
 			name: m.name,
 			css: m.css ?? '',
-			saveView: (edits) => host.postMessage({ type: 'saveView', edits })
+			saveView: (edits, always) =>
+				host.postMessage({
+					type: 'saveView',
+					edits,
+					always
+				}),
+			savesView: m.savesView
 		});
 	} else if (m.type === 'files') {
 		const combined = combineFiles(m.files);
@@ -105,7 +111,8 @@ window.addEventListener('message', (e: MessageEvent<ToWebview>) => {
 			}),
 			css: '',
 			// Combined from several files' hints: none of them is the one to write.
-			saveView: undefined
+			saveView: undefined,
+			savesView: false
 		});
 	}
 });

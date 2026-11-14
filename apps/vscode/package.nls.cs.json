@@ -5,5 +5,6 @@
 	"command.previewFolder": "Porovnat složku v náhledu",
 	"config.theme.description": "Vestavěný vzhled náhledu. Vlastní CSS souboru (name.css vedle něj) platí dál, navrch.",
 	"config.theme.plain": "Výchozí vzhled",
-	"config.followCursor.description": "Náhled ukazuje hodnotu, na které stojí kurzor v editoru. Dokud má soubor neuložené změny, nedělá to: náhled ukazuje, co je uložené."
+	"config.followCursor.description": "Náhled ukazuje hodnotu, na které stojí kurzor v editoru. Dokud má soubor neuložené změny, nedělá to: náhled ukazuje, co je uložené.",
+	"config.saveViewAutomatically.description": "Co v tabulkách náhledu změníte, se hned zapíše do pokynů souboru (name.hints.json vedle něj). Vypnuto to čeká na „Uložit do pokynů“."
 }

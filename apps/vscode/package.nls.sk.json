@@ -5,5 +5,6 @@
 	"command.previewFolder": "Porovnať priečinok v náhľade",
 	"config.theme.description": "Vstavaný vzhľad náhľadu. Vlastné CSS súboru (name.css vedľa neho) platí ďalej, navrch.",
 	"config.theme.plain": "Predvolený vzhľad",
-	"config.followCursor.description": "Náhľad ukazuje hodnotu, na ktorej stojí kurzor v editore. Kým má súbor neuložené zmeny, nerobí to: náhľad ukazuje, čo je uložené."
+	"config.followCursor.description": "Náhľad ukazuje hodnotu, na ktorej stojí kurzor v editore. Kým má súbor neuložené zmeny, nerobí to: náhľad ukazuje, čo je uložené.",
+	"config.saveViewAutomatically.description": "Čo v tabuľkách náhľadu zmeníte, sa hneď zapíše do pokynov súboru (name.hints.json vedľa neho). Vypnuté to čaká na „Uložiť do pokynov“."
 }

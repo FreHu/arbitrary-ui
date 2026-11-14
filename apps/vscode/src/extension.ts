@@ -102,7 +102,11 @@ export function activate(context: vscode.ExtensionContext) {
 			}
 		}),
 		vscode.workspace.onDidChangeConfiguration((e) => {
-			if (!e.affectsConfiguration('arbitraryUi.theme')) return;
+			if (
+				!e.affectsConfiguration('arbitraryUi.theme')
+				&& !e.affectsConfiguration('arbitraryUi.saveViewAutomatically')
+			)
+				return;
 			preview?.refresh();
 			for (const c of comparisons.values()) c.refresh();
 		}),
@@ -127,6 +131,12 @@ const isUntitled = (uri: vscode.Uri) => uri.scheme === 'untitled';
 /** The built-in theme picked in the settings, by name: `paper`, `nord`…; empty for the plain look. */
 const themeSetting = () =>
 	vscode.workspace.getConfiguration('arbitraryUi').get<string>('theme', '');
+
+/** What the reader changes in the preview's tables goes into the hints without Save to hints. */
+const savesViewSetting = () =>
+	vscode.workspace
+		.getConfiguration('arbitraryUi')
+		.get<boolean>('saveViewAutomatically', false);
 
 /** The files of `uris` still on disk. */
 async function existing(uris: string[]): Promise<vscode.Uri[]> {
@@ -443,6 +453,15 @@ class Following extends Panel {
 
 	protected override receive(m: ToHost) {
 		if (m.type !== 'saveView') return super.receive(m);
+		// For every file, as the button says: the user's settings, not this workspace's.
+		if (m.always)
+			void vscode.workspace
+				.getConfiguration('arbitraryUi')
+				.update(
+					'saveViewAutomatically',
+					true,
+					vscode.ConfigurationTarget.Global
+				);
 		if (isUntitled(this.uri))
 			void vscode.window.showInformationMessage(
 				vscode.l10n.t(
@@ -491,6 +510,8 @@ class Following extends Panel {
 			folderLabels,
 			theme: themeSetting(),
 			language: vscode.env.language,
+			// An untitled file has nowhere for hints yet: it keeps the bar, whose Save says so.
+			savesView: savesViewSetting() && !isUntitled(uri),
 			state: { kind: 'follow', uri: uri.toString() }
 		};
 	}

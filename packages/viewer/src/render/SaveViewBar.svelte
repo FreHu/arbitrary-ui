@@ -4,16 +4,20 @@
 
 	/**
 	 * Strip above the preview while what the reader changed in its tables isn't in the hints:
-	 * Save to hints writes it there, Discard goes back to what the hints say.
+	 * Save to hints writes it there, Always save does so and turns on saving at once for every
+	 * file, Discard goes back to what the hints say.
 	 */
 	let {
 		invalid = false,
 		onsave,
+		onalways,
 		ondiscard
 	}: {
 		/** The hints aren't JSON, so nothing can be written into them. */
 		invalid?: boolean;
 		onsave: () => void;
+		/** Unset where the host keeps no such setting. */
+		onalways?: () => void;
 		ondiscard: () => void;
 	} = $props();
 </script>
@@ -31,6 +35,18 @@
 	>
 		{t('app.saveView')}
 	</button>
+	{#if onalways}
+		<button
+			class="shrink-0 hover:underline disabled:opacity-50 disabled:hover:no-underline"
+			disabled={invalid}
+			use:tooltip={invalid
+				? t('app.saveViewInvalid')
+				: t('app.saveViewAlwaysTitle')}
+			onclick={onalways}
+		>
+			{t('app.saveViewAlways')}
+		</button>
+	{/if}
 	<button
 		class="shrink-0 hover:underline"
 		use:tooltip={t('app.discardViewTitle')}
