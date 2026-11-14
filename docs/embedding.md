@@ -67,7 +67,7 @@ The view fetches nothing. Under a Content Security Policy the page needs, beside
 style-src 'unsafe-inline'; font-src data:; img-src data: blob:; worker-src blob:
 ```
 
-`style-src 'unsafe-inline'` because the viewer writes styles into the shadow root as it shows (the theme, the `css` property, components' own); `worker-src blob:` because search, JSONPath selection and the schema check run in workers carried inside the script. Data that links images or sounds on the web asks the reader before loading them; to allow them, add `https:` to `img-src` and `media-src`.
+`style-src 'unsafe-inline'` because the viewer writes styles into the shadow root as it shows (the theme, the `css` property, components' own); `worker-src blob:` because search, JSONPath selection, the schema check and a song's quality check run in workers carried inside the script. Data that links images or sounds on the web asks the reader before loading them; to allow them, add `https:` to `img-src` and `media-src`.
 
 ### Not yet
 

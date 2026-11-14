@@ -99,6 +99,16 @@ export function audioContext(): AudioContext {
 	return shared;
 }
 
+/** A spectrogram's colour for a level 0–1: magma-like on near-black, quiet dark, loud red, orange, pale yellow. */
+export function heat(v: number): [number, number, number] {
+	if (v < 0.02) return [16, 15, 12];
+	return [
+		Math.min(255, v * 320),
+		Math.min(255, Math.max(0, v - 0.42) * 460),
+		Math.min(255, v < 0.45 ? v * 300 : Math.max(0, (0.95 - v) * 340))
+	];
+}
+
 /** The analyser a spectrogram reads: fine frequency bins, lightly smoothed. */
 export const spectrumTap = (ctx: AudioContext) =>
 	new AnalyserNode(ctx, { fftSize: 4096, smoothingTimeConstant: 0.55 });

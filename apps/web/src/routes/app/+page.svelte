@@ -139,7 +139,7 @@
 	import Sidebar from './Sidebar.svelte';
 	import FilesSection from './FilesSection.svelte';
 	import ThemesSection from './ThemesSection.svelte';
-	import Splitter from './Splitter.svelte';
+	import Splitter from '@arbitrary-ui/viewer/render/Splitter.svelte';
 	import {
 		Workspace,
 		isCurrent,

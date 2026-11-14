@@ -1,0 +1,148 @@
+import { describe, expect, it } from 'vitest';
+import { soundFormat } from './sound-format';
+
+const bytes = (...parts: (string | number[] | Uint8Array)[]) => {
+	const out: number[] = [];
+	for (const p of parts)
+		if (typeof p === 'string') for (const c of p) out.push(c.charCodeAt(0));
+		else out.push(...p);
+	return Uint8Array.from(out);
+};
+const u32be = (n: number) => [
+	(n >>> 24) & 255,
+	(n >>> 16) & 255,
+	(n >>> 8) & 255,
+	n & 255
+];
+const u32le = (n: number) => u32be(n).reverse();
+const zeros = (n: number) => new Array(n).fill(0);
+
+describe('soundFormat', () => {
+	it('reads a CBR MP3: bitrate, rate and LAME tag from its Info frame', () => {
+		// MPEG-1 layer III, 320 kbps (index 14), 44.1 kHz, joint stereo; Info tag at 36 with frames.
+		const frame = [0xff, 0xfb, 0xe0, 0x64];
+		const info = bytes(
+			frame,
+			zeros(32),
+			'Info',
+			u32be(1),
+			u32be(1000),
+			zeros(100),
+			'LAME3.100',
+			zeros(20)
+		);
+		const file = new Uint8Array(1044 * 1000);
+		file.set(info);
+		expect(soundFormat(file)).toEqual({
+			codec: 'MP3',
+			lossless: false,
+			sampleRate: 44100,
+			channels: 2,
+			duration: (1000 * 1152) / 44100,
+			kbps: Math.round((file.length * 8) / ((1000 * 1152) / 44100) / 1000),
+			vbr: false,
+			encoder: 'LAME3.100'
+		});
+	});
+
+	it('reads an MP3 behind its ID3 tag, without a Xing frame, by its bitrate', () => {
+		const id3 = bytes('ID3', [4, 0, 0, 0, 0, 0, 10], zeros(10));
+		const file = new Uint8Array(id3.length + 128000 / 8);
+		file.set(id3);
+		file.set([0xff, 0xfb, 0x90, 0xc4], id3.length);
+		const f = soundFormat(file);
+		expect(f).toMatchObject({
+			codec: 'MP3',
+			sampleRate: 44100,
+			channels: 1,
+			kbps: 128
+		});
+		expect(f.duration).toBeCloseTo(1, 1);
+	});
+
+	it('reads Opus and Vorbis in Ogg', () => {
+		const page = (packet: (string | number[])[]) =>
+			bytes('OggS', zeros(24), ...packet);
+		expect(soundFormat(page(['OpusHead', [1, 2], zeros(10)]))).toEqual({
+			codec: 'Opus',
+			lossless: false,
+			sampleRate: 48000,
+			channels: 2
+		});
+		expect(
+			soundFormat(page(['\x01vorbis', u32le(0), [2], u32le(44100)]))
+		).toEqual({
+			codec: 'Vorbis',
+			lossless: false,
+			channels: 2,
+			sampleRate: 44100
+		});
+	});
+
+	it('reads WebM by its codec ID', () => {
+		expect(
+			soundFormat(
+				bytes([0x1a, 0x45, 0xdf, 0xa3], zeros(40), [0x86, 0x86], 'A_OPUS')
+			)
+		).toEqual({
+			codec: 'Opus',
+			lossless: false,
+			sampleRate: 48000
+		});
+	});
+
+	it('reads AAC and ALAC in MP4 by the sample entry', () => {
+		const entry = (type: string) =>
+			bytes(
+				u32be(0),
+				'ftyp',
+				'M4A ',
+				zeros(20),
+				'stsd',
+				zeros(8),
+				u32be(36),
+				type,
+				zeros(16),
+				[0, 2, 0, 16],
+				zeros(4),
+				[0xac, 0x44, 0, 0]
+			);
+		expect(soundFormat(entry('mp4a'))).toEqual({
+			codec: 'AAC',
+			lossless: false,
+			channels: 2,
+			sampleRate: 44100
+		});
+		expect(soundFormat(entry('alac'))).toMatchObject({
+			codec: 'ALAC',
+			lossless: true
+		});
+	});
+
+	it('reads a WAV as lossless with its bit depth', () => {
+		const data = 48000 * 2 * 3;
+		const wav = bytes(
+			'RIFF',
+			u32le(36 + data),
+			'WAVEfmt ',
+			u32le(16),
+			[1, 0, 2, 0],
+			u32le(48000),
+			u32le(48000 * 6),
+			[6, 0, 24, 0],
+			'data',
+			u32le(data)
+		);
+		expect(soundFormat(wav)).toMatchObject({
+			codec: 'WAV',
+			lossless: true,
+			sampleRate: 48000,
+			channels: 2,
+			bitDepth: 24
+		});
+	});
+
+	it('knows nothing of bytes no format starts with', () => {
+		expect(soundFormat(bytes('{"a":1}'))).toEqual({ codec: 'unknown' });
+	});
+});

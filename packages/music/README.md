@@ -10,6 +10,7 @@ A plugin for Arbitrary UI ([what plugins are](../../docs/plugins.md)): sound fil
   - **Full screen** for the picture, with the lyrics sung over it in large type; Esc returns
   - its tags: title, artist, album, year, track, genre, cover, lyrics
   - its stream: length, sample rate, bit depth, channels
+  - **Check quality**: whether the file is the quality it claims. It reads and decodes the whole file (seconds; a long MP3 a slice at a time, so a 66-minute one takes about 10) and says what it found: lossless, sound up to 21.9 kHz; a "lossless" file made from a lossy one, nothing above 20 kHz; a hi-res file upsampled from 48 kHz; a lossy file re-encoded from another; 24 bits that hold only 16; where it clips. The whole track draws under it as evidence, frequency linear up to the file's own top, where an encoder's cutoff stands out, marked.
 
   Tags are read from MP3 (ID3), FLAC and WAV. A 150 MB FLAC plays and draws in seconds, and nothing is written back to the file.
 
@@ -25,6 +26,7 @@ Open several songs together, or use the play button on a sidebar folder that hol
 - The track playing fills the page.
 - The songs are listed beside it.
 - Click one to play it. The next starts when one ends.
+- **Check the songs' quality** checks them one after another (a downloaded album: is it the lossless it says?) and writes what each turned out to be under its title; the song playing shows its full result.
 
 ## Lyrics
 
@@ -57,6 +59,8 @@ As the app's own ([customizing.md](../../docs/customizing.md#custom-css)):
 | `.au-sung-full`                                          | The lyrics sung over a full-screen picture                                     |
 | `.au-lyrics`, `.au-lyric`                                | Synchronized lyrics, each line (`aria-current` on the one being sung)          |
 | `.au-playlist`, `.au-tracks`, `.au-track`                | A playlist, its list of songs, each song (`aria-current` on the one playing)   |
+| `.au-quality`, `.au-quality-report`                      | A song's quality check, and what it found                                      |
+| `.au-quality-badge`, `.au-quality-picture`               | The verdict's tag (`.good`, `.doubtful`, `.bad`), the whole track's picture    |
 
 ## Translations
 

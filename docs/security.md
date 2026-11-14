@@ -34,7 +34,7 @@ The page carries a Content Security Policy (CSP: the browser's list of where a p
 | `object-src`           | `'none'`                                   | No plugins                                                                                 |
 | `style-src`            | `'self'`, `'unsafe-inline'`                | The framework, the editor and the reader's own CSS write inline styles                     |
 | `font-src`             | `'self'`, `data:`                          | Fonts ship with the app                                                                    |
-| `worker-src`           | `'self'`, `blob:`                          | Background work (schema checks) in local workers                                           |
+| `worker-src`           | `'self'`, `blob:`                          | Background work (search, schema checks, a song's quality check) in local workers           |
 | `img-src`, `media-src` | `'self'`, `data:`, `blob:`, `https:`       | See below                                                                                  |
 
 [`csp.spec.ts`](../apps/web/src/csp.spec.ts) fails the build if any directive other than `img-src` and `media-src` names a source beyond the page's own origin and local data, or if `connect-src` changes.

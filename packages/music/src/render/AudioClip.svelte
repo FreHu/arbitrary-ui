@@ -23,6 +23,7 @@
 	import { FileBeside } from '@arbitrary-ui/viewer/render/file-beside.svelte.ts';
 	import { playbackNearby, queueNearby } from './playback.svelte';
 	import LyricText from './LyricText.svelte';
+	import QualityButton from './QualityButton.svelte';
 
 	let {
 		sound,
@@ -227,6 +228,12 @@
 		void toggle();
 	});
 
+	/** The sound's bytes, for its quality check: from the data, or from the file beside it. */
+	async function readBytes(): Promise<ArrayBuffer> {
+		if (beside.blob) return beside.blob.arrayBuffer();
+		return (await fetch(sound.src)).arrayBuffer();
+	}
+
 	function seek(f: number) {
 		if (el && Number.isFinite(el.duration)) el.currentTime = f * el.duration;
 	}
@@ -313,6 +320,13 @@
 			line={sung}
 			next={nearby?.lines[nearby.current + 1]}
 			time={nearby?.time ?? time}
+		/>
+	{/if}
+	<!-- The whole document is this song: whether it is the quality it claims. -->
+	{#if stage && readable}
+		<QualityButton
+			read={readBytes}
+			src={sound.src}
 		/>
 	{/if}
 	<audio

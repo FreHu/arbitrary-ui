@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { heat } from './audio';
 	let {
 		analyser,
 		running = true,
@@ -24,12 +25,8 @@
 
 	let canvas = $state<HTMLCanvasElement>();
 
-	/** Magma-like ramp on near-black: quiet is dark, loud runs red, orange, pale yellow. */
 	function colour(v: number): string {
-		if (v < 0.02) return '#100f0c';
-		const r = Math.min(255, v * 320);
-		const g = Math.min(255, Math.max(0, v - 0.42) * 460);
-		const b = Math.min(255, v < 0.45 ? v * 300 : Math.max(0, (0.95 - v) * 340));
+		const [r, g, b] = heat(v);
 		return `rgb(${r},${g},${b})`;
 	}
 

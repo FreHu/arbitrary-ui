@@ -31,6 +31,8 @@ music:
   # play together, e.g. 48:10.
   songs: '{count, plural, one {{n} song} other {{n} songs}}'
   songsLength: '{count, plural, one {{n} song} other {{n} songs}} · {length}'
+  # Screen-reader name of the draggable divider between a playing song and the list of songs.
+  resizeSongs: 'Resize the list of songs'
   # Caption of an audio player whose sound is a file beside the data that can't be read: no folder
   # is open, or the file isn't in it. {caption} is the file's path, e.g. clips/intro.mp3.
   notInFolder: '{caption} · not in the opened folder'
@@ -86,3 +88,51 @@ music:
     playFolder: 'Play the songs in “{name}”'
     # Tooltip on that button.
     playFolderTitle: 'Play the songs in it one after another, in the order of their names'
+  # The quality check: whether a song file is the quality it claims. Lossless keeps all of the
+  # sound (FLAC, WAV); lossy (MP3, AAC, Opus) throws away what it reckons you won't hear, highest
+  # frequencies first, so a lossless file made from a lossy one shows where that copy cut.
+  quality:
+    # Button under a song's player. A verb.
+    check: 'Check quality'
+    # Its tooltip.
+    checkTitle: 'Tells whether the file is the quality it claims: where its sound stops, and whether it was made from a lossy copy. Reads and decodes the whole file, which takes a few seconds'
+    # Button over a list of songs.
+    checkAll: "Check the songs' quality"
+    # Its tooltip.
+    checkAllTitle: 'Checks the songs one after another, and lists what each turned out to be'
+    # Shown while the songs are checked. {n} is the song being checked, {total} how many there are.
+    checking: 'Checking {n} of {total}…'
+    # Shown while the check reads the file.
+    reading: 'Reading the file…'
+    # Shown while the check decodes the sound.
+    decoding: 'Decoding…'
+    # Shown while the check analyses the sound. {percent} is how far it got, e.g. 42 %.
+    analysing: 'Analysing · {percent}'
+    # Button stopping the check.
+    cancel: 'Cancel'
+    # The check can't run: the file decoded would need more memory than the device can spare.
+    # {size} is that much, e.g. 1.4 GB.
+    tooLong: 'Too long to check here: decoding it would take {size} of memory'
+    failed: "Couldn't decode it here, so it can't be checked"
+    # The verdict, as a badge before the findings.
+    good: 'As claimed'
+    doubtful: 'Doubtful'
+    bad: 'Not as claimed'
+    # Findings. {hz} is a frequency, e.g. 20.1 kHz; {from} a sample rate, e.g. 48 kHz.
+    lossless: 'Lossless, sound up to {hz}'
+    fromLossy: 'Not lossless: made from a lossy file, nothing above {hz}'
+    maybeFromLossy: 'Possibly made from a high-bitrate lossy file: nothing above {hz}'
+    upsampled: 'Upsampled from {from}: nothing above {hz}, as in any {from} file'
+    lossy: 'Lossy, sound up to {hz}'
+    reencoded: 'Re-encoded from another lossy file: nothing above {hz}'
+    padded: '24 bits that hold only 16'
+    # Clipped: the sound hit the loudest a file can hold and was cut flat there. {n} is formatted.
+    clipped: '{count, plural, one {Clips in {n} place} other {Clips in {n} places}}'
+    # Bits per sample in a file's format line, e.g. FLAC · 44.1 kHz · 24-bit. {n} is a number.
+    bits: '{n}-bit'
+    # Read by screen readers: the picture of the whole track. {top} is its highest frequency.
+    picture: 'Spectrogram of the whole track, from 0 to {top}'
+    # Column headings of the songs' results.
+    song: 'Song'
+    format: 'Format'
+    result: 'Result'

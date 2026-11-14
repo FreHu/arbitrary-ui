@@ -31,6 +31,8 @@ music:
   # play together, e.g. 48:10.
   songs: '{count, plural, one {{n} skladba} few {{n} skladby} other {{n} skladieb}}'
   songsLength: '{count, plural, one {{n} skladba} few {{n} skladby} other {{n} skladieb}} · {length}'
+  # Screen-reader name of the draggable divider between a playing song and the list of songs.
+  resizeSongs: 'Zmeniť šírku zoznamu skladieb'
   # Caption of an audio player whose sound is a file beside the data that can't be read: no folder
   # is open, or the file isn't in it. {caption} is the file's path, e.g. clips/intro.mp3.
   notInFolder: '{caption} · nie je v otvorenom priečinku'
@@ -81,3 +83,51 @@ music:
     playFolder: 'Prehrať skladby z priečinka „{name}“'
     # Tooltip on that button.
     playFolderTitle: 'Prehrať skladby z neho jednu po druhej, v poradí podľa názvov'
+  # The quality check: whether a song file is the quality it claims. Lossless keeps all of the
+  # sound (FLAC, WAV); lossy (MP3, AAC, Opus) throws away what it reckons you won't hear, highest
+  # frequencies first, so a lossless file made from a lossy one shows where that copy cut.
+  quality:
+    # Button under a song's player. A verb.
+    check: 'Skontrolovať kvalitu'
+    # Its tooltip.
+    checkTitle: 'Zistí, či má súbor kvalitu, ktorú sľubuje: kde končí jeho zvuk a či nevznikol zo stratovej kópie. Načíta a dekóduje celý súbor, čo trvá pár sekúnd'
+    # Button over a list of songs.
+    checkAll: 'Skontrolovať kvalitu skladieb'
+    # Its tooltip.
+    checkAllTitle: 'Skontroluje skladby jednu po druhej a vypíše, čím sa ktorá ukázala byť'
+    # Shown while the songs are checked. {n} is the song being checked, {total} how many there are.
+    checking: 'Kontroluje sa {n} z {total}…'
+    # Shown while the check reads the file.
+    reading: 'Načítava sa súbor…'
+    # Shown while the check decodes the sound.
+    decoding: 'Dekóduje sa…'
+    # Shown while the check analyses the sound. {percent} is how far it got, e.g. 42 %.
+    analysing: 'Analyzuje sa · {percent}'
+    # Button stopping the check.
+    cancel: 'Zrušiť'
+    # The check can't run: the file decoded would need more memory than the device can spare.
+    # {size} is that much, e.g. 1.4 GB.
+    tooLong: 'Na kontrolu tu príliš dlhé: dekódovanie by zabralo {size} pamäte'
+    failed: 'Tu sa nedá dekódovať, takže sa nedá skontrolovať'
+    # The verdict, as a badge before the findings.
+    good: 'Ako sľubuje'
+    doubtful: 'Pochybné'
+    bad: 'Nezodpovedá'
+    # Findings. {hz} is a frequency, e.g. 20.1 kHz; {from} a sample rate, e.g. 48 kHz.
+    lossless: 'Bezstratový, zvuk až do {hz}'
+    fromLossy: 'Nie je bezstratový: vznikol zo stratového súboru, nad {hz} nič nie je'
+    maybeFromLossy: 'Možno vznikol zo stratového súboru s vysokým dátovým tokom: nad {hz} nič nie je'
+    upsampled: 'Prevzorkovaný z {from}: nad {hz} nič nie je, ako v každom súbore {from}'
+    lossy: 'Stratový, zvuk až do {hz}'
+    reencoded: 'Prekódovaný z iného stratového súboru: nad {hz} nič nie je'
+    padded: '24 bitov, ktoré nesú len 16'
+    # Clipped: the sound hit the loudest a file can hold and was cut flat there. {n} is formatted.
+    clipped: '{count, plural, one {Orezáva sa na {n} mieste} few {Orezáva sa na {n} miestach} other {Orezáva sa na {n} miestach}}'
+    # Bits per sample in a file's format line, e.g. FLAC · 44.1 kHz · 24-bit. {n} is a number.
+    bits: '{n} bitov'
+    # Read by screen readers: the picture of the whole track. {top} is its highest frequency.
+    picture: 'Spektrogram celej skladby, od 0 do {top}'
+    # Column headings of the songs' results.
+    song: 'Skladba'
+    format: 'Formát'
+    result: 'Výsledok'

@@ -6,33 +6,21 @@ import { install } from '@arbitrary-ui/viewer/plugins';
 import { music } from '../viewer';
 import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
 import '@arbitrary-ui/viewer/render/layout.css';
+import { wavUri } from './wav-for-specs';
 
 install(music);
 
 /** A short 8-bit mono WAV of a tone, as a data: URI. */
 function toneWav(): string {
 	const rate = 8000;
-	const n = rate / 4;
-	const b = new Uint8Array(44 + n);
-	const v = new DataView(b.buffer);
-	const ascii = (at: number, s: string) =>
-		[...s].forEach((c, i) => (b[at + i] = c.charCodeAt(0)));
-	ascii(0, 'RIFF');
-	v.setUint32(4, 36 + n, true);
-	ascii(8, 'WAVEfmt ');
-	v.setUint32(16, 16, true);
-	v.setUint16(20, 1, true);
-	v.setUint16(22, 1, true);
-	v.setUint32(24, rate, true);
-	v.setUint32(28, rate, true);
-	v.setUint16(32, 1, true);
-	v.setUint16(34, 8, true);
-	ascii(36, 'data');
-	v.setUint32(40, n, true);
-	for (let i = 0; i < n; i++)
-		b[44 + i] =
-			128 + Math.round(100 * Math.sin((2 * Math.PI * 440 * i) / rate));
-	return `data:audio/wav;base64,${btoa(String.fromCharCode(...b))}`;
+	return wavUri(
+		Array.from(
+			{ length: rate / 4 },
+			(_, i) => (100 / 127) * Math.sin((2 * Math.PI * 440 * i) / rate)
+		),
+		rate,
+		8
+	);
 }
 
 describe('a sound in the data', () => {

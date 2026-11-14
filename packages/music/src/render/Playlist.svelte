@@ -1,7 +1,11 @@
 <script lang="ts">
 	import type { Path } from '@arbitrary-ui/core/infer/hints';
 	import { formatCount } from '@arbitrary-ui/core/infer/intl';
-	import { spokenLength } from '@arbitrary-ui/core/i18n/language.svelte';
+	import {
+		spokenLength,
+		t as appT
+	} from '@arbitrary-ui/core/i18n/language.svelte';
+	import Splitter from '@arbitrary-ui/viewer/render/Splitter.svelte';
 	import { t } from '../i18n/index';
 	import IconAudioLines from '~icons/lucide/audio-lines';
 	import { clock } from './audio';
@@ -9,7 +13,14 @@
 	import ClockTime from './ClockTime.svelte';
 	import ObjectView from '@arbitrary-ui/viewer/render/ObjectView.svelte';
 	import { provideQueue } from './playback.svelte';
-	import { untrack } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
+	import { keyWords } from '@arbitrary-ui/core/infer/keys';
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
+	import IconAudioWaveform from '~icons/lucide/audio-waveform';
+	import { audioOf, type Sound } from '../infer/audio';
+	import { AlbumCheck, provideAlbumCheck } from './quality-album.svelte';
+	import QualityBadge from './QualityBadge.svelte';
+	import { findingText } from './quality-words';
 
 	/**
 	 * Rows that each hold a sound, played one after another: the track being played across the
@@ -67,6 +78,51 @@
 	const lengthOf = (row: Record<string, unknown>) =>
 		typeof row.duration === 'number' ? row.duration : undefined;
 
+	const album = new AlbumCheck();
+	provideAlbumCheck(album);
+	onDestroy(() => album.destroy());
+	let songsBox = $state<HTMLElement>();
+	let playlistEl = $state<HTMLElement>();
+	/** The list's width beside the song, in px, where there's room for both: room for a result line. */
+	const SONGS_WIDTH = 416;
+	let songsWidth = $state(SONGS_WIDTH);
+
+	/** A sound's bytes: from the opened folder, or from the data; one on the web isn't fetched. */
+	function reader(sound: Sound): (() => Promise<ArrayBuffer>) | undefined {
+		if (sound.local)
+			return async () => {
+				const blob = await s.localFile?.(sound.src);
+				if (!blob) throw new Error('not in the folder');
+				return blob.arrayBuffer();
+			};
+		if (sound.inline) return async () => (await fetch(sound.src)).arrayBuffer();
+		return undefined;
+	}
+
+	/** Each song's sound, and how to read its bytes: from the data, or from the opened folder. */
+	function songs() {
+		return tracks.map((row) => {
+			const v = row[soundKey];
+			const sound =
+				typeof v === 'string' ? audioOf(v, keyWords(soundKey), row) : undefined;
+			const src = sound?.src ?? String(v);
+			return { src, read: sound && reader(sound) };
+		});
+	}
+
+	function checkAll() {
+		const width = Math.round(
+			(songsBox?.closest('.playlist')?.clientWidth ?? 800)
+				* (devicePixelRatio || 1)
+		);
+		void album.run(songs(), Math.max(320, Math.min(2400, width)));
+	}
+	const percent = $derived(
+		new Intl.NumberFormat(s.format.locale, { style: 'percent' }).format(
+			album.check.progress
+		)
+	);
+
 	const anyCover = $derived(tracks.some((r) => coverOf(r)));
 	/** The caption as shown, and as a screen reader says it: "48:10" read as a length. */
 	const caption = $derived.by(() => {
@@ -94,7 +150,11 @@
 </script>
 
 <!-- The songs right of the track where there is room, else under it. -->
-<section class="au-playlist playlist">
+<section
+	class="au-playlist playlist"
+	bind:this={playlistEl}
+	style:--songs-width="{songsWidth}px"
+>
 	{#key at}
 		<ObjectView
 			value={tracks[at]}
@@ -102,11 +162,50 @@
 			depth={depth + 1}
 		/>
 	{/key}
-	<div class="songs">
-		<p class="count">
-			<span aria-hidden="true">{caption.shown}</span>
-			<span class="sr-only">{caption.said}</span>
-		</p>
+	<Splitter
+		bind:value={songsWidth}
+		min={240}
+		max={720}
+		reset={SONGS_WIDTH}
+		step={16}
+		at={(e) => (playlistEl?.getBoundingClientRect().right ?? 0) - e.clientX}
+		label={t('music.resizeSongs')}
+		title={appT('app.resizeSplitTitle')}
+		class="songs-splitter"
+	/>
+	<div
+		class="songs"
+		bind:this={songsBox}
+	>
+		<div class="heading">
+			<p class="count">
+				<span aria-hidden="true">{caption.shown}</span>
+				<span class="sr-only">{caption.said}</span>
+			</p>
+			{#if album.at >= 0}
+				<span
+					class="readout"
+					aria-live="polite"
+					>{t('music.quality.checking', {
+						n: album.at + 1,
+						total: tracks.length
+					})}{album.check.phase === 'analysing' ? ` · ${percent}` : ''}</span
+				>
+				<button
+					class="tool-button compact"
+					onclick={() => album.cancel()}>{t('music.quality.cancel')}</button
+				>
+			{:else}
+				<button
+					class="check tool-button tool-icon-button compact"
+					use:tooltip={t('music.quality.checkAllTitle')}
+					onclick={checkAll}
+					><IconAudioWaveform aria-hidden="true" />{t(
+						'music.quality.checkAll'
+					)}</button
+				>
+			{/if}
+		</div>
 		<ol class="au-tracks tracks">
 			{#each tracks as row, i (i)}
 				{@const cover = coverOf(row)}
@@ -141,6 +240,17 @@
 							{#if byline}
 								<span class="byline">{byline}</span>
 							{/if}
+							{#if album.results[i]}
+								{@const q = album.results[i]}
+								<span class="quality">
+									{#if q.phase === 'done'}
+										<QualityBadge level={q.result.verdict.level} />
+										{findingText(q.result.verdict.findings[0], s.format.locale)}
+									{:else}
+										{t('music.quality.failed')}
+									{/if}
+								</span>
+							{/if}
 						</span>
 						{#if length !== undefined}
 							<span class="length readout">
@@ -168,9 +278,17 @@
 			min-width: 0;
 			@container (width >= 64rem) {
 				display: grid;
-				grid-template-columns: minmax(0, 1fr) minmax(15rem, 20rem);
+				grid-template-columns: minmax(0, 1fr) auto min(var(--songs-width), 50%);
 				align-items: start;
-				gap: 2rem;
+				gap: 1rem;
+			}
+		}
+		/* Only beside the song: stacked, the list takes the whole width. */
+		.playlist > :global(.songs-splitter) {
+			display: none;
+			@container (width >= 64rem) {
+				display: block;
+				align-self: stretch;
 			}
 		}
 		.songs {
@@ -184,6 +302,24 @@
 				max-height: calc(100vh - 4rem);
 				overflow-y: auto;
 			}
+		}
+		.heading {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			justify-content: space-between;
+			gap: 0.5rem;
+		}
+		.check {
+			gap: 0.375rem;
+		}
+		.quality {
+			display: flex;
+			align-items: baseline;
+			gap: 0.375rem;
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			color: var(--color-ink-soft);
 		}
 		.count {
 			font-size: var(--text-xs);

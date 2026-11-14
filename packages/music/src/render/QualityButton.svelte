@@ -1,0 +1,119 @@
+<script lang="ts">
+	import { settings } from '@arbitrary-ui/viewer/render/context';
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
+	import { onDestroy } from 'svelte';
+	import IconAudioWaveform from '~icons/lucide/audio-waveform';
+	import { t } from '../i18n/index';
+	import { QualityCheck } from './quality-check.svelte';
+	import QualityReport from './QualityReport.svelte';
+	import { albumCheckNearby } from './quality-album.svelte';
+
+	/**
+	 * A song's quality check: a button, then its progress, then what it found; at once when the
+	 * list it is in was checked. `src` is the sound as the data writes it.
+	 */
+	let { read, src }: { read: () => Promise<ArrayBuffer>; src: string } =
+		$props();
+
+	const s = settings();
+	const check = new QualityCheck();
+	const album = albumCheckNearby();
+	const known = $derived(check.phase === 'idle' ? album?.of(src) : undefined);
+	const phase = $derived(known?.phase ?? check.phase);
+	const result = $derived(
+		known?.phase === 'done' ? known.result : check.result
+	);
+	const needed = $derived(
+		known?.phase === 'tooLong' ? known.needed : check.needed
+	);
+	let box = $state<HTMLElement>();
+	const busy = $derived(
+		['reading', 'decoding', 'analysing'].includes(check.phase)
+	);
+	const percent = $derived(
+		new Intl.NumberFormat(s.format.locale, { style: 'percent' }).format(
+			check.progress
+		)
+	);
+
+	function start() {
+		const width = Math.round(
+			(box?.clientWidth ?? 800) * (devicePixelRatio || 1)
+		);
+		void check.run(read, Math.max(320, Math.min(2400, width)));
+	}
+
+	onDestroy(() => check.destroy());
+</script>
+
+<div
+	class="au-quality quality"
+	bind:this={box}
+>
+	<div class="tool-row">
+		{#if busy}
+			<progress
+				max="1"
+				value={check.phase === 'analysing' ? check.progress : undefined}
+			></progress>
+			<span
+				class="readout"
+				aria-live="polite"
+			>
+				{check.phase === 'analysing'
+					? t('music.quality.analysing', { percent })
+					: t(
+							check.phase === 'reading'
+								? 'music.quality.reading'
+								: 'music.quality.decoding'
+						)}
+			</span>
+			<button
+				class="tool-button compact"
+				onclick={() => check.cancel()}>{t('music.quality.cancel')}</button
+			>
+		{:else if phase !== 'done'}
+			<button
+				class="check tool-button tool-icon-button compact"
+				use:tooltip={t('music.quality.checkTitle')}
+				onclick={start}
+				><IconAudioWaveform aria-hidden="true" />{t(
+					'music.quality.check'
+				)}</button
+			>
+		{/if}
+	</div>
+	{#if phase === 'tooLong'}
+		<p class="error-note">
+			{t('music.quality.tooLong', {
+				size: `${new Intl.NumberFormat(s.format.locale, { maximumFractionDigits: 1 }).format(needed / 2 ** 30)} GB`
+			})}
+		</p>
+	{:else if phase === 'failed'}
+		<p class="error-note">{t('music.quality.failed')}</p>
+	{:else if phase === 'done' && result}
+		<QualityReport
+			{result}
+			locale={s.format.locale}
+		/>
+	{/if}
+</div>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.quality {
+			display: flex;
+			flex-direction: column;
+			gap: 0.5rem;
+			min-width: 0;
+		}
+		.check {
+			gap: 0.375rem;
+		}
+		progress {
+			width: 8rem;
+			accent-color: var(--color-accent-solid);
+		}
+	}
+</style>

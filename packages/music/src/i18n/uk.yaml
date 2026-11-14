@@ -31,6 +31,8 @@ music:
   # play together, e.g. 48:10.
   songs: '{count, plural, one {{n} пісня} few {{n} пісні} many {{n} пісень} other {{n} пісні}}'
   songsLength: '{count, plural, one {{n} пісня} few {{n} пісні} many {{n} пісень} other {{n} пісні}} · {length}'
+  # Screen-reader name of the draggable divider between a playing song and the list of songs.
+  resizeSongs: 'Змінити ширину списку пісень'
   # Caption of an audio player whose sound is a file beside the data that can't be read: no folder
   # is open, or the file isn't in it. {caption} is the file's path, e.g. clips/intro.mp3.
   notInFolder: '{caption} · немає у відкритій папці'
@@ -81,3 +83,51 @@ music:
     playFolder: 'Відтворити пісні з «{name}»'
     # Tooltip on that button.
     playFolderTitle: 'Відтворити пісні з неї одну за одною, за порядком назв'
+  # The quality check: whether a song file is the quality it claims. Lossless keeps all of the
+  # sound (FLAC, WAV); lossy (MP3, AAC, Opus) throws away what it reckons you won't hear, highest
+  # frequencies first, so a lossless file made from a lossy one shows where that copy cut.
+  quality:
+    # Button under a song's player. A verb.
+    check: 'Перевірити якість'
+    # Its tooltip.
+    checkTitle: 'Показує, чи файл має обіцяну якість: де закінчується його звук і чи не зроблений він із копії з втратами. Читає й декодує весь файл, це займає кілька секунд'
+    # Button over a list of songs.
+    checkAll: 'Перевірити якість пісень'
+    # Its tooltip.
+    checkAllTitle: 'Перевіряє пісні одну за одною, потім показує, чим виявилася кожна'
+    # Shown while the songs are checked. {n} is the song being checked, {total} how many there are.
+    checking: 'Перевірка {n} з {total}…'
+    # Shown while the check reads the file.
+    reading: 'Читання файлу…'
+    # Shown while the check decodes the sound.
+    decoding: 'Декодування…'
+    # Shown while the check analyses the sound. {percent} is how far it got, e.g. 42 %.
+    analysing: 'Аналіз · {percent}'
+    # Button stopping the check.
+    cancel: 'Скасувати'
+    # The check can't run: the file decoded would need more memory than the device can spare.
+    # {size} is that much, e.g. 1.4 GB.
+    tooLong: 'Задовгий, щоб перевірити тут: декодування зайняло б {size} пам’яті'
+    failed: 'Тут його не вдається декодувати, тож перевірити не можна'
+    # The verdict, as a badge before the findings.
+    good: 'Як заявлено'
+    doubtful: 'Сумнівно'
+    bad: 'Не як заявлено'
+    # Findings. {hz} is a frequency, e.g. 20.1 kHz; {from} a sample rate, e.g. 48 kHz.
+    lossless: 'Без втрат, звук до {hz}'
+    fromLossy: 'Не без втрат: зроблений із файлу з втратами, вище {hz} нічого немає'
+    maybeFromLossy: 'Можливо, зроблений із файлу з втратами з високим бітрейтом: вище {hz} нічого немає'
+    upsampled: 'Передискретизований із {from}: вище {hz} нічого немає, як у будь-якому файлі {from}'
+    lossy: 'З втратами, звук до {hz}'
+    reencoded: 'Перекодований з іншого файлу з втратами: вище {hz} нічого немає'
+    padded: '24 біти, що несуть лише 16'
+    # Clipped: the sound hit the loudest a file can hold and was cut flat there. {n} is formatted.
+    clipped: '{count, plural, one {Обрізається в {n} місці} few {Обрізається в {n} місцях} many {Обрізається в {n} місцях} other {Обрізається в {n} місця}}'
+    # Bits per sample in a file's format line, e.g. FLAC · 44.1 kHz · 24-bit. {n} is a number.
+    bits: '{n} біт'
+    # Read by screen readers: the picture of the whole track. {top} is its highest frequency.
+    picture: 'Спектрограма всієї пісні, від 0 до {top}'
+    # Column headings of the songs' results.
+    song: 'Пісня'
+    format: 'Формат'
+    result: 'Результат'
