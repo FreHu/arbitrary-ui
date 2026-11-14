@@ -335,6 +335,31 @@
 			? columnList()
 			: buildMenu(menu.column, menu.cell, menu.cells);
 	});
+	/**
+	 * Whether every value in the menu's column is unique (which turns its count totals off) reads
+	 * the whole column: ~0.5 s on 100k rows. It is counted after the menu has shown, the menu then
+	 * built again with it; this goes up each time one is.
+	 */
+	let uniqueCounted = $state(0);
+	$effect(() => {
+		const column = menu?.column;
+		if (column === undefined || menu?.columns) return;
+		const rows = cm.rows;
+		if (untrack(() => everyValueUnique(rows, column, false)) !== undefined)
+			return;
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		// The frame with the menu first, then the counting.
+		const frame = requestAnimationFrame(() => {
+			timer = setTimeout(() => {
+				everyValueUnique(rows, column);
+				uniqueCounted++;
+			});
+		});
+		return () => {
+			cancelAnimationFrame(frame);
+			clearTimeout(timer);
+		};
+	});
 
 	function columnMenu(
 		e: MouseEvent,
@@ -497,9 +522,11 @@
 				allowed: aggregatesFor(kindOf(column)),
 				label: (fn) => aggLabel(fn, column),
 				set: (fn) => userAggregates.set(column, fn),
-				unique: everyValueUnique(cm.rows, column)
-					? { n: fmtCount(cm.rows.length), count: cm.rows.length }
-					: undefined
+				// Counted once the menu shows (see the effect under menuItems): only what is known.
+				unique:
+					uniqueCounted >= 0 && everyValueUnique(cm.rows, column, false)
+						? { n: fmtCount(cm.rows.length), count: cm.rows.length }
+						: undefined
 			})
 		);
 		return items;

@@ -21,11 +21,21 @@ import {
 	show
 } from './table-testing';
 
+/**
+ * The frame after the menu shows, and the work it leaves for then: whether the column's values
+ * are all unique, counted once the menu is on screen.
+ */
+const settled = () =>
+	new Promise((r) =>
+		requestAnimationFrame(() => setTimeout(() => setTimeout(r)))
+	);
+
 /** Right-clicks a body cell of the column keyed `key`, on the given row. */
 async function openCellMenu(key: string, row = 0) {
 	const td = bodyRows()[row].querySelector(`td[data-key="${key}"]`)!;
 	rightClick(td);
 	await expect.element(page.getByRole('menu')).toBeVisible();
+	await settled();
 	return menuLines();
 }
 
@@ -138,6 +148,7 @@ async function openMenu(text: string) {
 	const th = heading(text);
 	rightClick(th);
 	await expect.element(page.getByRole('menu')).toBeVisible();
+	await settled();
 	return menuLines();
 }
 

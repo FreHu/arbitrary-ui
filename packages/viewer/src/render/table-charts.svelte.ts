@@ -1,7 +1,11 @@
 import { untrack } from 'svelte';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { splitCandidates } from '@arbitrary-ui/core/infer/bars';
-import { edgeTable, pairedColumns } from '@arbitrary-ui/core/infer/graph';
+import {
+	edgeTable,
+	idsIn,
+	pairedColumns
+} from '@arbitrary-ui/core/infer/graph';
 import { finiteNumber } from '@arbitrary-ui/core/infer/guards';
 import type { Hint } from '@arbitrary-ui/core/infer/hints';
 import { inSentence, type Label } from '@arbitrary-ui/core/infer/keys';
@@ -39,6 +43,26 @@ export interface ChartsHost {
 	mixedMoney: (c: ColumnKey) => boolean;
 }
 
+/**
+ * Runs each job in an idle moment of its own, in order; the returned function stops the rest.
+ * Safari has no requestIdleCallback: a timer stands in.
+ */
+function whenIdle(jobs: (() => void)[]): () => void {
+	let stopped = false;
+	let i = 0;
+	const later = (f: () => void) =>
+		typeof requestIdleCallback === 'function'
+			? requestIdleCallback(f)
+			: setTimeout(f, 50);
+	const next = () => {
+		if (stopped || i >= jobs.length) return;
+		jobs[i++]();
+		later(next);
+	};
+	later(next);
+	return () => (stopped = true);
+}
+
 type Ends = [ColumnKey, ColumnKey];
 type Scatter = { x: ColumnKey; y: ColumnKey; color?: ColumnKey };
 
@@ -66,6 +90,15 @@ export class TableChartState {
 		$effect(() => {
 			const sc = JSON.parse(scatterHint) as Scatter | null;
 			untrack(() => (this.scatterOf = sc ?? undefined));
+		});
+		// The menu asks graphPair on every open; its first ask reads every column (~1 s on 100k rows
+		// with the CPU at a phone's speed). Read here instead, one column per idle moment.
+		$effect(() => {
+			const rows = host.input();
+			const columns = host
+				.columns()
+				.filter((c) => host.kindOf(c) !== 'measure');
+			return whenIdle(columns.map((c) => () => idsIn(rows, c)));
 		});
 	}
 

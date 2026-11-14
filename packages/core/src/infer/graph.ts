@@ -271,6 +271,38 @@ function labelRows(
 	}
 }
 
+/**
+ * Each column's ids, kept per rows: a column menu asks `pairedColumns` on every open, and on
+ * 100k rows reading every column again cost ~50 ms a time.
+ */
+const ids = new WeakMap<
+	Rows,
+	Map<string, { set: Set<string>; unique: boolean }>
+>();
+
+/**
+ * A column's ids, read once per rows and kept. A table reads its columns' ahead, when the page is
+ * idle, so the menu's `pairedColumns` finds them ready.
+ */
+export function idsIn(rows: Rows, column: string) {
+	let byColumn = ids.get(rows);
+	if (!byColumn) ids.set(rows, (byColumn = new Map()));
+	let found = byColumn.get(column);
+	if (!found) {
+		let count = 0;
+		const set = new Set<string>();
+		for (const r of rows) {
+			const v = idText(r.cells[column]);
+			if (v === undefined) continue;
+			count++;
+			set.add(v);
+		}
+		found = { set, unique: set.size === count };
+		byColumn.set(column, found);
+	}
+	return found;
+}
+
 /** Below this share of shared values, two columns are unrelated. */
 const MIN_OVERLAP = 0.5;
 
@@ -286,12 +318,7 @@ export function pairedColumns(
 	column: string,
 	columns: readonly string[]
 ): { ends: [from: string, to: string]; tree: boolean } | undefined {
-	const valuesOf = (c: string) => {
-		const all = rows
-			.map((r) => idText(r.cells[c]))
-			.filter((v) => v !== undefined);
-		return { set: new Set(all), unique: new Set(all).size === all.length };
-	};
+	const valuesOf = (c: string) => idsIn(rows, c);
 	const mine = valuesOf(column);
 	if (mine.set.size < MIN_NODES) return undefined;
 	let best: { ends: [string, string]; tree: boolean } | undefined;

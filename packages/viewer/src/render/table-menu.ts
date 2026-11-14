@@ -24,7 +24,7 @@ import IconX from '~icons/lucide/x';
 import type { Extent } from '@arbitrary-ui/core/infer/guards';
 import type { Conversion } from '@arbitrary-ui/core/infer/convert';
 import type { ColorScale } from '@arbitrary-ui/core/infer/hints';
-import { columnValueKeys } from '@arbitrary-ui/core/infer/filters';
+import { valueKey } from '@arbitrary-ui/core/infer/filters';
 import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
 import type { RawText } from '@arbitrary-ui/core/infer/table';
 import type { Aggregate, SortDir } from '@arbitrary-ui/core/infer/table';
@@ -399,11 +399,35 @@ export function convertItems(o: {
 	return items;
 }
 
-/** Every row holds a value in the column and no two the same, as the filter's checklist counts them. */
-export function everyValueUnique(rows: Row[], column: ColumnKey): boolean {
+const uniqueness = new WeakMap<Row[], Map<ColumnKey, boolean>>();
+
+/**
+ * Every row holds a value in the column and no two the same, as the filter's checklist counts them.
+ * It stops at the first empty or repeated value, so only a column of unique values (ids) is read
+ * whole. Without `work`, only when that has already been found out: undefined until then.
+ */
+export function everyValueUnique(
+	rows: Row[],
+	column: ColumnKey,
+	work = true
+): boolean | undefined {
 	if (rows.length < 2) return false;
-	const keys = columnValueKeys(rows, column);
-	return keys.length === rows.length && !keys.includes('' as RawText);
+	let byColumn = uniqueness.get(rows);
+	const known = byColumn?.get(column);
+	if (known !== undefined || !work) return known;
+	if (!byColumn) uniqueness.set(rows, (byColumn = new Map()));
+	const seen = new Set<RawText>();
+	let unique = true;
+	for (const r of rows) {
+		const key = valueKey(r.cells[column]);
+		if (key === '' || seen.has(key)) {
+			unique = false;
+			break;
+		}
+		seen.add(key);
+	}
+	byColumn.set(column, unique);
+	return unique;
 }
 
 /** The footer total; one set by a hint stays listed, checked, so it can be seen and turned off. */
