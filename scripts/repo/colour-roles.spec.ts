@@ -2,14 +2,12 @@ import { globSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-// Components colour by meaning (`text-bad`, `bg-warn-soft`; layout.css defines them), so a theme
-// restyles a meaning and not a hue. A hue straight from Tailwind's palette is out of a theme's reach.
+// Components colour by meaning (`--color-bad`, `--color-warn-soft`; tokens.css defines them), so a
+// theme restyles a meaning and not a hue. tokens.css has no variable for a hue: `--color-red-500`
+// would draw nothing.
 const HUES =
 	'red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|slate|gray|zinc|stone';
-const RAW = new RegExp(
-	`(?<![\\w-])(?:(?:text|bg|border|ring|fill|stroke|outline|decoration|divide|accent|caret|from|via|to|shadow|placeholder)(?:-[xytrbl])?-(?:${HUES})-\\d+|--color-(?:${HUES})-\\d+)\\b`,
-	'g'
-);
+const RAW = new RegExp(`(?<![\\w-])--color-(?:${HUES})-\\d+\\b`, 'g');
 
 const root = path.resolve(import.meta.dirname, '../..');
 
@@ -23,20 +21,15 @@ function rawColours(file: string, text: string): string[] {
 }
 
 describe('colours', () => {
-	it('find a raw hue in a class, an @apply or a variable', () => {
+	it('find a raw hue in a variable', () => {
 		expect(
 			rawColours(
 				'x.svelte',
-				'<p class="text-red-700 dark:bg-amber-950/40">\n@apply ring-emerald-600/20;\ncolor: var(--color-violet-300);'
+				'color: var(--color-violet-300);\nbackground: var(--color-bad-tint);'
 			)
-		).toEqual([
-			'x.svelte:1: text-red-700',
-			'x.svelte:1: bg-amber-950',
-			'x.svelte:2: ring-emerald-600',
-			'x.svelte:3: --color-violet-300'
-		]);
+		).toEqual(['x.svelte:1: --color-violet-300']);
 		expect(
-			rawColours('x.svelte', 'text-bad bg-warn-soft ring-good-600/20 text-ink')
+			rawColours('x.css', 'color: var(--color-accent-700); --color-ink: #000;')
 		).toEqual([]);
 	});
 

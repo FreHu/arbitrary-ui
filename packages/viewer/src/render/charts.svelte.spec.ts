@@ -10,9 +10,8 @@ import watchHints from '@arbitrary-ui/examples/05-charts/39-sparklines.hints.jso
 import flatsHints from '@arbitrary-ui/examples/05-charts/38-scatter-plot.hints.json?raw';
 import { heading, hintsOf, pointer, rightClick, show } from './table-testing';
 
-/** A tooltip is the only absolutely positioned box with a value in the pie's figure. */
 const tooltip = () =>
-	document.querySelector('figure.au-pie .absolute')?.textContent?.trim();
+	document.querySelector('figure.au-pie .au-chart-tip')?.textContent?.trim();
 
 describe('chart tooltips', () => {
 	it('a tap shows one and keeps it after the finger lifts, until a tap elsewhere', async () => {

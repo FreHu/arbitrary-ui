@@ -47,42 +47,42 @@
 </script>
 
 <figure
-	class="au-line relative flex max-w-3xl min-w-0 flex-col gap-2 text-sm"
+	class="au-line chart"
 	aria-label={t('chart.lineLabel', {
 		title,
 		from: points[0]?.label ?? '',
 		to: points.at(-1)?.label ?? ''
 	})}
 >
-	<figcaption class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-		<span class="text-xs font-medium text-muted">{title}</span>
+	<figcaption class="caption">
+		<span class="chart-title">{title}</span>
 		{#if several}
-			<ul class="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+			<ul class="legend">
 				{#each stack.series as s, j (s.key)}
-					<li class="flex items-center gap-1.5">
+					<li class="legend-item">
 						<span
-							class="h-0.5 w-3 shrink-0 rounded-full"
+							class="swatch line"
 							style:background={colour(j)}
 						></span>
-						<span class="text-ink-soft">{s.label}</span>
+						<span class="series">{s.label}</span>
 					</li>
 				{/each}
 			</ul>
 		{/if}
 	</figcaption>
 
-	<div class="flex flex-col gap-1">
-		<div class="text-[10px] text-muted tabular-nums">{format(hi)}</div>
+	<div class="body">
+		<div class="axis-label">{format(hi)}</div>
 		<div
 			bind:this={tip.box}
-			class="relative h-48 border-b border-line-strong"
+			class="plot"
 			role="presentation"
 			onpointermove={(e) => points.length && on(e).onpointermove(e)}
 			onpointerdown={(e) => points.length && on(e).onpointerdown(e)}
 			onpointerleave={(e) => points.length && on(e).onpointerleave(e)}
 		>
 			<svg
-				class="absolute inset-0 size-full overflow-visible"
+				class="lines"
 				viewBox="0 0 100 100"
 				preserveAspectRatio="none"
 				aria-hidden="true"
@@ -93,7 +93,7 @@
 						x2="100"
 						y1={y(0)}
 						y2={y(0)}
-						class="stroke-line-strong"
+						class="zero"
 						vector-effect="non-scaling-stroke"
 					/>
 				{/if}
@@ -113,12 +113,12 @@
 			{#if active !== undefined}
 				{@const p = points[active]}
 				<span
-					class="pointer-events-none absolute inset-y-0 w-px bg-neutral-400/60"
+					class="cursor"
 					style:left="{x(active)}%"
 				></span>
 				{#each p.values as v, j (j)}
 					<span
-						class="pointer-events-none absolute size-2 -translate-1/2 rounded-full ring-2 ring-surface"
+						class="point"
 						style:left="{x(active)}%"
 						style:top="{y(v)}%"
 						style:background={colour(j)}
@@ -126,14 +126,13 @@
 				{/each}
 			{/if}
 		</div>
-		<div class="relative h-3 text-[10px] text-muted">
+		<div class="axis-label labels">
 			{#each points as p, i (i)}
 				{#if i % every === 0}
 					<!-- Centred under its point, except the first, which would hang off the left edge. -->
 					<span
-						class="absolute whitespace-nowrap {i === 0
-							? ''
-							: '-translate-x-1/2'}"
+						class="label"
+						class:centred={i !== 0}
 						style:left="{x(i)}%"
 					>
 						{p.label}
@@ -149,16 +148,16 @@
 			left={tip.at.x + 12}
 			top={tip.at.y + 24}
 		>
-			<div class="font-medium text-ink">{p.label}</div>
+			<div class="tip-head">{p.label}</div>
 			{#each stack.series as s, j (s.key)}
-				<div class="flex items-center gap-1.5 text-ink-soft">
+				<div class="tip-line tip-key">
 					{#if several}
 						<span
-							class="size-2 rounded-full"
+							class="swatch dot"
 							style:background={colour(j)}
 						></span>
 					{/if}
-					<span class="tabular-nums">
+					<span>
 						{several
 							? `${s.label} · ${format(p.values[j] ?? 0)}`
 							: format(p.values[j] ?? 0)}
@@ -170,10 +169,73 @@
 </figure>
 
 <style>
-	polyline {
-		transition: opacity 120ms;
-	}
-	polyline.dim {
-		opacity: 0.75;
+	@layer reset, base, components;
+	@layer components {
+		.caption {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: baseline;
+			gap: 0.25rem 1rem;
+		}
+		.series {
+			color: var(--color-ink-soft);
+		}
+		.body {
+			display: flex;
+			flex-direction: column;
+			gap: 0.25rem;
+		}
+		.plot {
+			position: relative;
+			height: 12rem;
+			border-bottom: 1px solid var(--color-line-strong);
+		}
+		.lines {
+			position: absolute;
+			inset: 0;
+			width: 100%;
+			height: 100%;
+			overflow: visible;
+		}
+		.zero {
+			stroke: var(--color-line-strong);
+		}
+		polyline {
+			transition: opacity 120ms;
+		}
+		polyline.dim {
+			opacity: 0.75;
+		}
+		.cursor {
+			position: absolute;
+			inset-block: 0;
+			width: 1px;
+			background-color: color-mix(
+				in oklab,
+				var(--color-neutral-400) 60%,
+				transparent
+			);
+			pointer-events: none;
+		}
+		.point {
+			position: absolute;
+			width: 0.5rem;
+			height: 0.5rem;
+			translate: -50% -50%;
+			border-radius: 9999px;
+			box-shadow: 0 0 0 2px var(--color-surface);
+			pointer-events: none;
+		}
+		.labels {
+			position: relative;
+			height: 0.75rem;
+		}
+		.label {
+			position: absolute;
+			white-space: nowrap;
+			&.centred {
+				translate: -50%;
+			}
+		}
 	}
 </style>

@@ -170,7 +170,7 @@ describe('long text in a cell', () => {
 			}
 		]);
 		const cell = page.getByRole('button', { name: /search box/ });
-		expect(cell.element().querySelector('.line-clamp-2')).toBeTruthy();
+		expect(cell.element().querySelector('.lines-2')).toBeTruthy();
 
 		await cell.click();
 		const below = [...document.querySelectorAll('td[colspan] .au-text')];

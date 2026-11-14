@@ -76,10 +76,7 @@
 
 <div
 	bind:this={box}
-	class={[
-		'au-sound-picture group/picture relative',
-		full && 'size-full bg-black'
-	]}
+	class={['au-sound-picture picture', full && 'full']}
 >
 	<!-- Drawn afresh at the new size when the screen fills or restores. -->
 	{#key full}
@@ -101,43 +98,29 @@
 		{/if}
 	{/key}
 	{#if full}
-		<p class="absolute top-3 left-4 text-sm text-white/70">{caption}</p>
+		<p class="name">{caption}</p>
 		{#if line || next}
-			<div
-				class="au-sung-full pointer-events-none absolute inset-x-8 bottom-[12%] flex flex-col items-center gap-3 text-center [text-shadow:0_2px_12px_rgb(0_0_0/0.9)]"
-			>
-				<p class="min-h-[1.2em] text-4xl font-semibold text-white lg:text-6xl">
+			<div class="au-sung-full sung">
+				<p class="line">
 					{#if line}<LyricText
 							{line}
 							{time}
-							lit="text-accent-300"
 						/>{/if}
 				</p>
-				<p class="min-h-[1.2em] text-xl text-white/50 lg:text-3xl">
+				<p class="next">
 					{next?.text ?? ''}
 				</p>
 			</div>
 		{/if}
 	{/if}
 	<div
-		class={[
-			'absolute top-1 right-1 flex items-center gap-0.5 rounded bg-black/40 p-0.5',
-			full
-				? 'opacity-40 focus-within:opacity-100 hover:opacity-100'
-				: !tall
-					&& 'opacity-0 group-hover/picture:opacity-100 focus-within:opacity-100'
-		]}
+		class={['tools', full ? 'faint' : !tall && 'unseen']}
 		role="group"
 		aria-label={t('music.pictureGroup')}
 	>
 		{#each KINDS as k (k)}
 			<button
-				class={[
-					'rounded px-1.5 py-0.5 text-[10px]',
-					chosen === k
-						? 'bg-white/20 text-white'
-						: 'text-white/60 hover:text-white'
-				]}
+				class={['kind', chosen === k && 'on']}
 				aria-pressed={chosen === k}
 				onclick={() => pick(k)}
 			>
@@ -145,7 +128,7 @@
 			</button>
 		{/each}
 		<button
-			class="rounded p-1 text-white/60 hover:text-white"
+			class="screen"
 			aria-pressed={full}
 			aria-label={full ? t('music.exitFullScreen') : t('music.fullScreen')}
 			use:tooltip={full ? undefined : t('music.fullScreenTitle')}
@@ -153,15 +136,130 @@
 		>
 			{#if full}
 				<IconMinimize
-					class="size-3"
+					class="icon"
 					aria-hidden="true"
 				/>
 			{:else}
 				<IconMaximize
-					class="size-3"
+					class="icon"
 					aria-hidden="true"
 				/>
 			{/if}
 		</button>
 	</div>
 </div>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.picture {
+			position: relative;
+			&.full {
+				width: 100%;
+				height: 100%;
+				background-color: var(--color-black);
+			}
+		}
+		.name {
+			position: absolute;
+			top: 0.75rem;
+			left: 1rem;
+			font-size: var(--text-sm);
+			line-height: var(--text-sm--line-height);
+			color: color-mix(in oklab, var(--color-white) 70%, transparent);
+		}
+		.sung {
+			--lyric-lit: var(--color-accent-300);
+			pointer-events: none;
+			position: absolute;
+			inset-inline: 2rem;
+			bottom: 12%;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			gap: 0.75rem;
+			text-align: center;
+			text-shadow: 0 2px 12px rgb(0 0 0 / 0.9);
+		}
+		.line {
+			min-height: 1.2em;
+			font-size: var(--text-4xl);
+			line-height: var(--text-4xl--line-height);
+			font-weight: 600;
+			color: var(--color-white);
+			@media (width >= 64rem) {
+				font-size: var(--text-6xl);
+				line-height: var(--text-6xl--line-height);
+			}
+		}
+		.next {
+			min-height: 1.2em;
+			font-size: var(--text-xl);
+			line-height: var(--text-xl--line-height);
+			color: color-mix(in oklab, var(--color-white) 50%, transparent);
+			@media (width >= 64rem) {
+				font-size: var(--text-3xl);
+				line-height: var(--text-3xl--line-height);
+			}
+		}
+		.tools {
+			position: absolute;
+			top: 0.25rem;
+			right: 0.25rem;
+			display: flex;
+			align-items: center;
+			gap: 0.125rem;
+			padding: 0.125rem;
+			border-radius: var(--radius-sm);
+			background-color: color-mix(
+				in oklab,
+				var(--color-black) 40%,
+				transparent
+			);
+			&.faint {
+				opacity: 0.4;
+			}
+			&.unseen {
+				opacity: 0;
+			}
+			&:focus-within {
+				opacity: 1;
+			}
+			@media (hover: hover) {
+				&.faint:hover,
+				.picture:hover > &.unseen {
+					opacity: 1;
+				}
+			}
+		}
+		.kind,
+		.screen {
+			border-radius: var(--radius-sm);
+			color: color-mix(in oklab, var(--color-white) 60%, transparent);
+			@media (hover: hover) {
+				&:hover {
+					color: var(--color-white);
+				}
+			}
+		}
+		.kind {
+			padding: 0.125rem 0.375rem;
+			font-size: 10px;
+			&.on {
+				background-color: color-mix(
+					in oklab,
+					var(--color-white) 20%,
+					transparent
+				);
+				color: var(--color-white);
+			}
+		}
+		.screen {
+			padding: 0.25rem;
+		}
+		.screen :global(.icon) {
+			width: 0.75rem;
+			height: 0.75rem;
+		}
+	}
+</style>

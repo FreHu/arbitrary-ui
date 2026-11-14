@@ -1,1 +1,32 @@
 @import '@arbitrary-ui/shipped/layout.css';
+
+/* What the side panel and the DevTools tab draw alike (docs/styling.md lists them). */
+@layer reset, base, components;
+
+@layer components {
+	/* A panel's column, its parts stacked with room between them. */
+	.panel-page {
+		display: flex;
+		flex-direction: column;
+		gap: 0.75rem;
+		min-height: 100vh;
+		padding: 0.75rem;
+		font-size: var(--text-sm);
+		line-height: var(--text-sm--line-height);
+	}
+	/* A request in a list: its method first, its size and count at the line's end. */
+	.request-method {
+		flex-shrink: 0;
+		font-family: var(--font-mono);
+		font-size: 10px;
+		color: var(--color-muted);
+	}
+	.request-size {
+		margin-left: auto;
+		flex-shrink: 0;
+		padding-left: 0.5rem;
+		white-space: nowrap;
+		color: var(--color-muted);
+		font-variant-numeric: tabular-nums;
+	}
+}

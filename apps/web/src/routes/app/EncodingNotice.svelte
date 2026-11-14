@@ -24,25 +24,23 @@
 	} = $props();
 
 	const percent = new Intl.NumberFormat(undefined, { style: 'percent' });
-	const SELECT =
-		'rounded border border-warn-line bg-surface px-1 py-0.5 text-ink';
 </script>
 
 <Banner
 	tone="warn"
-	class="flex flex-col gap-1.5"
+	class="encoding-notice"
 >
 	{#each files as f (f.name)}
 		{@const d = f.decoded}
 		{@const likely = d.candidates ?? []}
 		{@const sample = sampleLine(d.text)}
-		<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-			<label class="flex items-center gap-1.5">
+		<div class="file">
+			<label class="pick">
 				{t(d.by === 'chosen' ? 'encoding.chosen' : 'encoding.guessed', {
 					file: f.name
 				})}
 				<select
-					class={SELECT}
+					class="form-control encoding"
 					value={d.encoding}
 					onchange={(e) => onpick(f.name, e.currentTarget.value)}
 				>
@@ -75,7 +73,7 @@
 		</div>
 		{#if sample}
 			<div
-				class="truncate font-mono text-ink-soft"
+				class="sample"
 				use:tooltip={t('encoding.sampleTitle')}
 			>
 				{sample}
@@ -83,3 +81,39 @@
 		{/if}
 	{/each}
 </Banner>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		/* The banner is Banner's element, so its class has no scope here. */
+		:global(.encoding-notice) {
+			display: flex;
+			flex-direction: column;
+			gap: 0.375rem;
+		}
+		.file {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 0.25rem 0.5rem;
+		}
+		.pick {
+			display: flex;
+			align-items: center;
+			gap: 0.375rem;
+		}
+		.encoding {
+			padding: 0.125rem 0.25rem;
+			border-color: var(--color-warn-line);
+			border-radius: var(--radius-sm);
+			color: var(--color-ink);
+		}
+		.sample {
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+			font-family: var(--font-mono);
+			color: var(--color-ink-soft);
+		}
+	}
+</style>

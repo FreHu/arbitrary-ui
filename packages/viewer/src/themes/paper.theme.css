@@ -14,7 +14,7 @@
  * step of a scale and can be set on their own: --color-canvas, -surface (tables and cards),
  * -subtle, -tint, -line-faint, -line, -line-strong, -ink, -ink-soft, -muted, -faint, -accent,
  * -accent-solid, -accent-soft, -accent-line, -on-accent, and for each meaning -good, -good-tint,
- * -bad-soft, -warn-ink, -changed, -added, -removed and the rest (layout.css has them all, with
+ * -bad-soft, -warn-ink, -changed, -added, -removed and the rest (tokens.css has them all, with
  * their defaults). A role set in `&`
  * applies to dark mode too; the dark version goes in `:root[data-theme='dark'] & { … }`.
  */

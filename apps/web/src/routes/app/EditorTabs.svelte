@@ -41,13 +41,11 @@
 	}
 </script>
 
-<div class="flex min-h-0 flex-1 flex-col">
+<div class="editor-tabs">
 	<!-- A narrow editor scrolls its tabs sideways rather than spilling them over the preview. -->
-	<div
-		class="flex min-w-0 scrollbar-thin items-center gap-1 overflow-x-auto border-b border-line bg-surface px-2"
-	>
+	<div class="bar">
 		<div
-			class="flex shrink-0 gap-1"
+			class="list"
 			role="tablist"
 		>
 			{#each tabs as tb, i (tb.id)}
@@ -61,17 +59,13 @@
 					tabindex={value === tb.id ? 0 : -1}
 					onclick={() => (value = tb.id)}
 					{onkeydown}
-					class="inline-flex shrink-0 items-center gap-1.5 border-b-2 px-2.5 py-1.5 text-xs font-medium whitespace-nowrap {value
-					=== tb.id
-						? 'border-accent-solid text-ink'
-						: 'border-transparent text-muted hover:text-ink-soft'}"
+					class="tab editor-tab"
 				>
 					{tb.label}
 					{#if tb.badge}
 						<span
-							class="rounded px-1 text-[10px] {tb.badge === '!'
-								? 'bg-bad-tint text-bad-ink'
-								: 'bg-tint text-ink-soft'}"
+							class="badge count"
+							class:bad={tb.badge === '!'}
 						>
 							{tb.badge}
 						</span>
@@ -79,23 +73,86 @@
 				</button>
 			{/each}
 		</div>
-		<div class="ml-auto flex shrink-0 items-center whitespace-nowrap">
+		<div class="actions">
 			{@render actions?.()}
 		</div>
 	</div>
 	<!-- Clipped: an empty tab's sample text mustn't run over the preview. -->
-	<div class="relative min-h-0 flex-1 overflow-hidden">
+	<div class="panels">
 		{#each tabs as tb (tb.id)}
 			<!-- The editor inside takes focus, so the panel itself is not a tab stop. -->
 			<div
 				id={panelId(tb.id)}
 				role="tabpanel"
 				aria-labelledby={tabId(tb.id)}
-				class="absolute inset-0"
-				class:invisible={value !== tb.id}
+				class="panel"
+				class:shut={value !== tb.id}
 			>
 				{@render panel(tb.id)}
 			</div>
 		{/each}
 	</div>
 </div>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.editor-tabs {
+			display: flex;
+			flex: 1;
+			flex-direction: column;
+			min-height: 0;
+		}
+		.bar {
+			display: flex;
+			min-width: 0;
+			align-items: center;
+			gap: 0.25rem;
+			overflow-x: auto;
+			padding-inline: 0.5rem;
+			border-bottom: 1px solid var(--color-line);
+			background-color: var(--color-surface);
+		}
+		.list {
+			display: flex;
+			flex-shrink: 0;
+			gap: 0.25rem;
+		}
+		.editor-tab {
+			display: inline-flex;
+			flex-shrink: 0;
+			align-items: center;
+			gap: 0.375rem;
+			padding-block: 0.375rem;
+			@media (hover: hover) {
+				&:not([aria-selected='true']):hover {
+					color: var(--color-ink-soft);
+				}
+			}
+		}
+		.count {
+			padding-inline: 0.25rem;
+			font-size: 10px;
+		}
+		.actions {
+			display: flex;
+			flex-shrink: 0;
+			align-items: center;
+			margin-left: auto;
+			white-space: nowrap;
+		}
+		.panels {
+			position: relative;
+			flex: 1;
+			min-height: 0;
+			overflow: hidden;
+		}
+		.panel {
+			position: absolute;
+			inset: 0;
+			&.shut {
+				visibility: hidden;
+			}
+		}
+	}
+</style>

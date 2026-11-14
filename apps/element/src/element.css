@@ -14,7 +14,7 @@
 	display: block;
 	background-color: var(--color-canvas);
 	color: var(--color-ink);
-	font-family: var(--default-font-family);
+	font-family: var(--font-sans);
 	line-height: 1.5;
 	-webkit-text-size-adjust: 100%;
 	tab-size: 4;

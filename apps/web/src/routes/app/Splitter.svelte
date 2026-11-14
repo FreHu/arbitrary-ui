@@ -52,9 +52,8 @@
 	aria-valuemax={max}
 	tabindex="0"
 	use:tooltip={title}
-	class="group relative bg-line outline-none print:hidden {across
-		? 'h-px cursor-row-resize'
-		: 'w-px cursor-col-resize'} {className}"
+	class="splitter screen-only {className}"
+	class:across
 	onpointerdown={(e) => {
 		e.currentTarget.setPointerCapture(e.pointerId);
 		dragging = true;
@@ -71,14 +70,58 @@
 	}}
 >
 	<!-- A wider invisible hit area; the line itself stays 1px. -->
+	<div class="hit"></div>
 	<div
-		class="absolute z-10 {across
-			? 'inset-x-0 -inset-y-1 '
-			: '-inset-x-1 inset-y-0 '}"
-	></div>
-	<div
-		class="absolute transition-colors group-hover:bg-accent-solid group-focus-visible:bg-accent-solid {across
-			? 'inset-x-0 -top-px h-0.75'
-			: 'inset-y-0 -left-px w-0.75'} {dragging ? 'bg-accent-solid' : ''}"
+		class="line"
+		class:dragging
 	></div>
 </div>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.splitter {
+			position: relative;
+			width: 1px;
+			background-color: var(--color-line);
+			outline-style: none;
+			cursor: col-resize;
+			&.across {
+				width: auto;
+				height: 1px;
+				cursor: row-resize;
+			}
+		}
+		.hit {
+			position: absolute;
+			z-index: 10;
+			inset: 0 -0.25rem;
+			.across > & {
+				inset: -0.25rem 0;
+			}
+		}
+		.line {
+			position: absolute;
+			inset-block: 0;
+			left: -1px;
+			width: 0.1875rem;
+			transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1);
+			.across > & {
+				inset-block: auto;
+				inset-inline: 0;
+				top: -1px;
+				width: auto;
+				height: 0.1875rem;
+			}
+			.splitter:focus-visible > &,
+			&.dragging {
+				background-color: var(--color-accent-solid);
+			}
+			@media (hover: hover) {
+				.splitter:hover > & {
+					background-color: var(--color-accent-solid);
+				}
+			}
+		}
+	}
+</style>

@@ -109,8 +109,7 @@
 	$effect(() => saveSetting('arbitrary-ui:app-target', chosenTarget));
 	const appTarget = $derived<AppTarget>(developing ? chosenTarget : 'web');
 
-	const btn =
-		'shrink-0 rounded-md border border-line px-2 py-0.5 text-ink-soft hover:bg-tint';
+	const btn = 'tool-button compact action';
 
 	/**
 	 * The captured text in a tab of its own, as a blob URL: the browser's JSON viewer (with its
@@ -142,57 +141,53 @@
 		bind:value={query}
 		placeholder={t('extension.filter')}
 		aria-label={t('extension.filter')}
-		class="-mb-2 rounded-md border border-line bg-transparent px-2 py-1 text-xs"
+		class="form-control filter"
 	/>
 	<!-- A list, not a <select>: the native popup draws outside the panel. -->
 	<ul
-		class="max-h-44 overflow-y-auto rounded-md border border-line text-xs"
+		class="captures"
 		aria-label={t('extension.captured')}
 	>
 		{#each listed as c (c.id)}
 			{@const u = urlParts(c.url, page)}
 			<li>
 				<button
-					class="flex w-full min-w-0 items-baseline gap-1.5 px-2 py-1 text-left {c.id
-					=== chosen
-						? 'bg-accent-soft'
-						: 'hover:bg-tint'}"
-					class:opacity-60={summaries.get(c.id)?.positional}
+					class="capture"
+					class:chosen={c.id === chosen}
+					class:positional={summaries.get(c.id)?.positional}
 					aria-current={c.id === chosen}
 					use:tooltip={c.url}
 					onclick={() => (picked = c.id)}
 				>
-					<span class="shrink-0 font-mono text-[10px] text-muted">
+					<span class="request-method">
 						{c.method}
 					</span>
-					<span class="truncate text-muted">{u.lead}</span>
-					<span class="max-w-[60%] shrink-0 truncate font-medium">
+					<span class="lead">{u.lead}</span>
+					<span class="name">
 						{u.name}{u.query}
 					</span>
-					<span
-						class="ml-auto shrink-0 pl-2 whitespace-nowrap text-muted tabular-nums"
-					>
+					<span class="request-size">
 						{what(c)} · {size(c.text)}{#if c.count > 1}<span
-								class="ml-1 text-muted"
+								class="times"
 								use:tooltip={t('extension.loadedTimes', { count: c.count })}
 							>
 								×{c.count}
-							</span>{/if}{#if c.status >= 400}<span class="ml-1 text-bad">
+							</span>{/if}{#if c.status >= 400}<span class="status">
 								{c.status}
 							</span>{/if}
 					</span>
 				</button>
 			</li>
 		{:else}
-			<li class="px-2 py-1 text-muted">{t('extension.noMatch')}</li>
+			<li class="no-match">{t('extension.noMatch')}</li>
 		{/each}
 	</ul>
 	{#if current}
 		<!-- The response as captured, for when the rendering isn't what's needed. -->
 		<!-- Wraps: a side panel is narrower than its buttons. -->
-		<div class="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs">
+		<div class="actions">
 			<span
-				class="min-w-0 flex-1 basis-40 truncate text-muted"
+				class="address"
 				use:tooltip={current.url}
 			>
 				{current.method}
@@ -212,7 +207,7 @@
 				class={btn}
 			/>
 			<button
-				class="{btn} inline-flex items-center gap-1"
+				class="{btn} opener"
 				onclick={() => sendToApp(appTarget, current.text, current.url)}
 				use:tooltip={t('extension.openInAppTitle', {
 					url: APP_URLS[appTarget]
@@ -220,7 +215,7 @@
 			>
 				{t('extension.openInApp')}
 				<IconExternalLink
-					class="size-3"
+					class="icon"
 					aria-hidden="true"
 				/>
 			</button>
@@ -236,13 +231,13 @@
 				</select>
 			{/if}
 			<button
-				class="{btn} inline-flex items-center gap-1"
+				class="{btn} opener"
 				onclick={() => openRaw(current)}
 				use:tooltip={t('extension.openRawTitle')}
 			>
 				{t('extension.openRaw')}
 				<IconExternalLink
-					class="size-3"
+					class="icon"
 					aria-hidden="true"
 				/>
 			</button>
@@ -255,10 +250,10 @@
 		</div>
 	{/if}
 	{#if summary?.error}
-		<p class="text-bad">{summary.error}</p>
+		<p class="error">{summary.error}</p>
 	{:else if summary}
 		{#if summary.framing}
-			<p class="-mt-1 text-xs text-muted">
+			<p class="framing">
 				{t('extension.framing', { framing: summary.framing })}
 			</p>
 		{/if}
@@ -267,9 +262,7 @@
 				<Outline value={summary.value} />
 			{:else if view === 'structure'}
 				<!-- Boxes laid out on a surface that pans: it fills a height, so it is given one. -->
-				<div
-					class="h-[75vh] min-h-64 overflow-hidden rounded-md border border-line"
-				>
+				<div class="structure">
 					<StructureView value={summary.value} />
 				</div>
 			{:else}
@@ -285,3 +278,109 @@
 {:else}
 	{@render empty()}
 {/if}
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.filter {
+			margin-bottom: -0.5rem;
+			background-color: transparent;
+		}
+		.captures {
+			max-height: 11rem;
+			overflow-y: auto;
+			border: 1px solid var(--color-line);
+			border-radius: var(--radius-md);
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+		}
+		.capture {
+			display: flex;
+			width: 100%;
+			min-width: 0;
+			align-items: baseline;
+			gap: 0.375rem;
+			padding: 0.25rem 0.5rem;
+			text-align: left;
+			&.chosen {
+				background-color: var(--color-accent-soft);
+			}
+			&.positional {
+				opacity: 0.6;
+			}
+			@media (hover: hover) {
+				&:not(.chosen):hover {
+					background-color: var(--color-tint);
+				}
+			}
+		}
+		.lead,
+		.name,
+		.address {
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+		.lead {
+			color: var(--color-muted);
+		}
+		.name {
+			max-width: 60%;
+			flex-shrink: 0;
+			font-weight: 500;
+		}
+		.times,
+		.status {
+			margin-left: 0.25rem;
+		}
+		.times {
+			color: var(--color-muted);
+		}
+		.status,
+		.error {
+			color: var(--color-bad);
+		}
+		.no-match {
+			padding: 0.25rem 0.5rem;
+			color: var(--color-muted);
+		}
+		.actions {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 0.375rem 0.5rem;
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+		}
+		.actions :global(.action) {
+			flex-shrink: 0;
+		}
+		.address {
+			flex: 1 1 10rem;
+			min-width: 0;
+			color: var(--color-muted);
+		}
+		.opener {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.25rem;
+		}
+		.opener :global(.icon) {
+			width: 0.75rem;
+			height: 0.75rem;
+		}
+		.framing {
+			margin-top: -0.25rem;
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			color: var(--color-muted);
+		}
+		.structure {
+			height: 75vh;
+			min-height: 16rem;
+			overflow: hidden;
+			border: 1px solid var(--color-line);
+			border-radius: var(--radius-md);
+		}
+	}
+</style>

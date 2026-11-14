@@ -7,12 +7,27 @@
 </script>
 
 <button
-	class="ml-auto rounded px-1.5 text-muted hover:bg-tint hover:text-ink-soft"
+	class="icon-button close"
 	onclick={onclose}
 	aria-label={t('chart.close', { title })}
 >
 	<IconX
-		class="size-3.5"
+		class="icon"
 		aria-hidden="true"
 	/>
 </button>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.close {
+			margin-left: auto;
+			padding: 0 0.375rem;
+		}
+		/* The icon is the child component's element: scoping doesn't reach it. */
+		.close :global(.icon) {
+			width: 0.875rem;
+			height: 0.875rem;
+		}
+	}
+</style>

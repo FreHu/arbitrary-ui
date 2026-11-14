@@ -110,7 +110,7 @@
 	path="business"
 />
 
-<div class="min-h-dvh bg-canvas text-ink">
+<div class="site-page">
 	<SiteHeader
 		links={[
 			{
@@ -132,44 +132,36 @@
 	/>
 
 	<main>
-		<section class="mx-auto max-w-6xl px-4 py-16 sm:pt-24">
-			<p class="text-sm font-medium tracking-wide text-accent uppercase">
-				For companies
-			</p>
-			<h1
-				class="mt-3 max-w-4xl text-4xl font-semibold tracking-tight text-balance sm:text-6xl"
-			>
+		<section class="site-section hero">
+			<p class="eyebrow">For companies</p>
+			<h1 class="site-title title">
 				Every data file your company has, readable by everyone who needs it.
 			</h1>
-			<p class="mt-6 max-w-2xl text-lg text-pretty text-ink-soft">
+			<p class="site-intro">
 				API responses, exports, configs, logs, test reports. Opened by the
 				person who needs the answer, not the engineer who knows the format. On
 				your servers, in your tools, in their language, and the data stays on
 				the machine it’s on.
 			</p>
-			<div class="mt-8 flex flex-wrap gap-3">
-				<ContactLink
-					class="rounded-md bg-accent-solid px-4 py-2 font-medium text-on-accent"
-				>
+			<div class="actions">
+				<ContactLink class="primary-button">
 					Talk to me about a license
 				</ContactLink>
 				<a
 					href={resolve('/')}
-					class="rounded-md border border-line-strong px-4 py-2 font-medium hover:bg-tint"
+					class="secondary-button see"
 				>
 					See it working
 				</a>
 			</div>
 		</section>
 
-		<section class="border-y border-line bg-subtle">
-			<div
-				class="mx-auto grid max-w-6xl gap-x-8 gap-y-10 px-4 py-16 sm:grid-cols-2 lg:grid-cols-4"
-			>
+		<section class="values-band">
+			<div class="site-section values">
 				{#each VALUE as v (v.title)}
 					<div>
-						<h2 class="font-medium">{v.title}</h2>
-						<p class="mt-2 text-sm text-ink-soft">{v.text}</p>
+						<h2 class="value-title">{v.title}</h2>
+						<p class="value-text">{v.text}</p>
 					</div>
 				{/each}
 			</div>
@@ -177,23 +169,21 @@
 
 		<section
 			id="deploy"
-			class="mx-auto max-w-6xl scroll-mt-16 px-4 py-20"
+			class="site-section anchored"
 		>
-			<h2 class="text-3xl font-semibold tracking-tight">
-				Fits how your company works
-			</h2>
-			<div class="mt-10 grid gap-4 md:grid-cols-2">
+			<h2 class="site-heading">Fits how your company works</h2>
+			<div class="pillars">
 				{#each PILLARS as p (p.id)}
 					<article
 						id={p.id}
-						class="scroll-mt-16 rounded-xl border border-line bg-surface p-6"
+						class="site-card pillar"
 					>
-						<div class="flex items-center gap-3">
-							<p.icon class="size-5 text-accent" />
-							<h3 class="text-lg font-medium">{p.title}</h3>
+						<div class="site-card-head">
+							<p.icon />
+							<h3 class="pillar-title">{p.title}</h3>
 						</div>
-						<p class="mt-2 text-ink">{p.lead}</p>
-						<ul class="mt-4 list-disc space-y-2 pl-5 text-sm text-ink-soft">
+						<p class="pillar-lead">{p.lead}</p>
+						<ul class="site-points pillar-points">
 							{#each p.points as point (point)}
 								<li><Prose text={point} /></li>
 							{/each}
@@ -205,27 +195,25 @@
 
 		<section
 			id="security"
-			class="scroll-mt-16 border-t border-line bg-subtle"
+			class="site-band"
 		>
-			<div
-				class="mx-auto grid max-w-6xl gap-10 px-4 py-20 md:grid-cols-[1fr_2fr]"
-			>
+			<div class="site-section security">
 				<div>
-					<IconShieldCheck class="size-6 text-accent" />
-					<h2 class="mt-3 text-3xl font-semibold tracking-tight">
+					<IconShieldCheck class="security-icon" />
+					<h2 class="site-heading security-heading">
 						How it keeps your data yours
 					</h2>
-					<p class="mt-3 text-ink-soft">
+					<p class="security-text">
 						Not that you shouldn't do your own audit, but your security reviewer
 						gets a full write-up, with the file behind each claim and the
 						automation that check it still holds. Ask for it.
 					</p>
 				</div>
-				<ul class="space-y-3">
+				<ul class="facts">
 					{#each SECURITY as fact (fact)}
-						<li class="flex gap-3 text-ink-soft">
+						<li class="fact">
 							<span
-								class="mt-2 size-1.5 shrink-0 rounded-full bg-accent-solid"
+								class="bullet"
 								aria-hidden="true"
 							></span>
 							<span>{fact}</span>
@@ -237,35 +225,35 @@
 
 		<section
 			id="licensing"
-			class="mx-auto max-w-6xl scroll-mt-16 px-4 py-20"
+			class="site-section anchored"
 		>
-			<h2 class="text-3xl font-semibold tracking-tight">Licensing</h2>
-			<p class="mt-3 max-w-2xl text-ink-soft">
+			<h2 class="site-heading">Licensing</h2>
+			<p class="site-lead">
 				Everything ships to everyone: no paid features, no hobbled free version.
 				What a company pays for is the right to use it at work.
 			</p>
 
-			<div class="mt-10 grid gap-4 md:grid-cols-3">
-				<article class="rounded-xl border border-line bg-surface p-5">
-					<h3 class="font-medium">Personal and nonprofit</h3>
-					<p class="mt-1 text-2xl font-semibold">Free</p>
-					<p class="mt-3 text-sm text-ink-soft">
+			<div class="site-plans">
+				<article class="site-card">
+					<h3 class="plan-title">Personal and nonprofit</h3>
+					<p class="site-price">Free</p>
+					<p class="site-card-text">
 						Personal use, study, hobby projects. Charities, schools, research
 						and public institutions, whatever their size.
 					</p>
 				</article>
-				<article class="rounded-xl border border-line bg-surface p-5">
-					<h3 class="font-medium">Small companies</h3>
-					<p class="mt-1 text-2xl font-semibold">Free</p>
-					<p class="mt-3 text-sm text-ink-soft">
+				<article class="site-card">
+					<h3 class="plan-title">Small companies</h3>
+					<p class="site-price">Free</p>
+					<p class="site-card-text">
 						Fewer than 100 people and under $1 million in revenue last year.
 						Outgrow that and you have 128 days before you need a license.
 					</p>
 				</article>
-				<article class="rounded-xl border border-accent-line bg-surface p-5">
-					<h3 class="font-medium">Company license</h3>
-					<p class="mt-1 text-2xl font-semibold">By company size</p>
-					<p class="mt-3 text-sm text-ink-soft">
+				<article class="site-card featured">
+					<h3 class="plan-title">Company license</h3>
+					<p class="site-price">By company size</p>
+					<p class="site-card-text">
 						Every other company that uses it at work. One license covers every
 						part: the web app, hosted or on your own servers, both extensions,
 						exported pages shared inside the company, and the viewer built into
@@ -274,66 +262,260 @@
 				</article>
 			</div>
 
-			<div class="mt-10 grid gap-10 lg:grid-cols-[3fr_2fr]">
-				<div class="overflow-hidden rounded-xl border border-line">
-					<table class="w-full text-left text-sm">
+			<div class="terms">
+				<div class="prices">
+					<table class="price-table">
 						<caption class="sr-only">
 							Company license prices by company size
 						</caption>
-						<thead class="bg-subtle text-muted">
+						<thead>
 							<tr>
-								<th class="px-4 py-2 font-medium">People in the company</th>
-								<th class="px-4 py-2 font-medium">Yearly</th>
-								<th class="px-4 py-2 font-medium">Perpetual</th>
+								<th>People in the company</th>
+								<th>Yearly</th>
+								<th>Perpetual</th>
 							</tr>
 						</thead>
 						<tbody>
 							{#each SIZES as size (size)}
-								<tr class="border-t border-line-faint">
-									<td class="px-4 py-2">{size}</td>
-									<td class="px-4 py-2 text-muted">Ask</td>
-									<td class="px-4 py-2 text-muted">Ask</td>
+								<tr>
+									<td>{size}</td>
+									<td class="ask">Ask</td>
+									<td class="ask">Ask</td>
 								</tr>
 							{/each}
 						</tbody>
 					</table>
 				</div>
-				<ul class="space-y-3 text-sm text-ink-soft">
+				<ul class="term-list">
 					<li>
-						<strong class="text-ink">Yearly:</strong>
+						<strong>Yearly:</strong>
 						every version, new ones included, for as long as you renew.
 					</li>
 					<li>
-						<strong class="text-ink">Perpetual:</strong>
+						<strong>Perpetual:</strong>
 						every version released in the 12 months after you buy, yours to keep for
 						good.
 					</li>
 					<li>
-						<strong class="text-ink">Try it first:</strong>
+						<strong>Try it first:</strong>
 						any company may use it for 30 days before buying.
 					</li>
 					<li>
-						<strong class="text-ink">Prices aren’t set yet.</strong>
+						<strong>Prices aren’t set yet.</strong>
 						Write me with your company’s name and size, and we’ll find one that works.
 					</li>
 				</ul>
 			</div>
 
-			<div class="mt-12 rounded-xl border border-accent-line bg-surface p-6">
-				<h3 class="text-lg font-medium">Let’s talk</h3>
-				<p class="mt-2 max-w-2xl text-ink-soft">
+			<div class="site-card featured talk">
+				<h3 class="talk-title">Let’s talk</h3>
+				<p class="talk-text">
 					Tell me your company’s name and size, and what you’d use it for. I’ll
 					answer with a price, the security write-up, and anything else your
 					reviewers need.
 				</p>
-				<ContactLink
-					class="mt-4 inline-block rounded-md bg-accent-solid px-4 py-2 font-medium text-on-accent"
-				>
-					Write me
-				</ContactLink>
+				<ContactLink class="primary-button">Write me</ContactLink>
 			</div>
 		</section>
 	</main>
 
 	<SiteFooter />
 </div>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.anchored {
+			scroll-margin-top: 4rem;
+		}
+		.hero {
+			padding-block: 4rem;
+			@media (width >= 40rem) {
+				padding-top: 6rem;
+			}
+		}
+		.eyebrow {
+			font-size: var(--text-sm);
+			line-height: var(--text-sm--line-height);
+			font-weight: 500;
+			letter-spacing: 0.025em;
+			text-transform: uppercase;
+			color: var(--color-accent);
+		}
+		.title {
+			margin-top: 0.75rem;
+			max-width: 56rem;
+		}
+		.actions {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0.75rem;
+			margin-top: 2rem;
+		}
+		/* ContactLink's element is its own: reached by the class given to it. */
+		.actions :global(.primary-button),
+		.see {
+			padding: 0.5rem 1rem;
+		}
+		.see {
+			border-color: var(--color-line-strong);
+		}
+
+		.values-band {
+			border-block: 1px solid var(--color-line);
+			background-color: var(--color-subtle);
+		}
+		.values {
+			display: grid;
+			gap: 2.5rem 2rem;
+			padding-block: 4rem;
+			@media (width >= 40rem) {
+				grid-template-columns: repeat(2, minmax(0, 1fr));
+			}
+			@media (width >= 64rem) {
+				grid-template-columns: repeat(4, minmax(0, 1fr));
+			}
+		}
+		.value-title {
+			font-weight: 500;
+		}
+		.value-text {
+			margin-top: 0.5rem;
+			font-size: var(--text-sm);
+			line-height: var(--text-sm--line-height);
+			color: var(--color-ink-soft);
+		}
+
+		.pillars {
+			display: grid;
+			gap: 1rem;
+			margin-top: 2.5rem;
+			@media (width >= 48rem) {
+				grid-template-columns: repeat(2, minmax(0, 1fr));
+			}
+		}
+		.pillar {
+			scroll-margin-top: 4rem;
+			padding: 1.5rem;
+		}
+		.pillar-title,
+		.talk-title {
+			font-size: var(--text-lg);
+			line-height: var(--text-lg--line-height);
+			font-weight: 500;
+		}
+		.pillar-lead {
+			margin-top: 0.5rem;
+			color: var(--color-ink);
+		}
+		.pillar-points {
+			margin-top: 1rem;
+			& > li + li {
+				margin-top: 0.5rem;
+			}
+		}
+
+		.security {
+			display: grid;
+			gap: 2.5rem;
+			@media (width >= 48rem) {
+				grid-template-columns: 1fr 2fr;
+			}
+		}
+		.security :global(.security-icon) {
+			width: 1.5rem;
+			height: 1.5rem;
+			color: var(--color-accent);
+		}
+		.security-heading,
+		.security-text {
+			margin-top: 0.75rem;
+		}
+		.security-text {
+			color: var(--color-ink-soft);
+		}
+		.facts > li + li {
+			margin-top: 0.75rem;
+		}
+		.fact {
+			display: flex;
+			gap: 0.75rem;
+			color: var(--color-ink-soft);
+		}
+		.bullet {
+			flex-shrink: 0;
+			width: 0.375rem;
+			height: 0.375rem;
+			margin-top: 0.5rem;
+			border-radius: 9999px;
+			background-color: var(--color-accent-solid);
+		}
+
+		.plan-title {
+			font-weight: 500;
+		}
+
+		.terms {
+			display: grid;
+			gap: 2.5rem;
+			margin-top: 2.5rem;
+			@media (width >= 64rem) {
+				grid-template-columns: 3fr 2fr;
+			}
+		}
+		.prices {
+			overflow: hidden;
+			border: 1px solid var(--color-line);
+			border-radius: var(--radius-xl);
+		}
+		.price-table {
+			width: 100%;
+			text-align: left;
+			font-size: var(--text-sm);
+			line-height: var(--text-sm--line-height);
+			& thead {
+				background-color: var(--color-subtle);
+				color: var(--color-muted);
+			}
+			& th {
+				padding: 0.5rem 1rem;
+				font-weight: 500;
+			}
+			& td {
+				padding: 0.5rem 1rem;
+			}
+			& tbody tr {
+				border-top: 1px solid var(--color-line-faint);
+			}
+		}
+		.ask {
+			color: var(--color-muted);
+		}
+		.term-list {
+			font-size: var(--text-sm);
+			line-height: var(--text-sm--line-height);
+			color: var(--color-ink-soft);
+			& > li + li {
+				margin-top: 0.75rem;
+			}
+			& strong {
+				color: var(--color-ink);
+			}
+		}
+
+		.talk {
+			margin-top: 3rem;
+			padding: 1.5rem;
+		}
+		.talk-text {
+			margin-top: 0.5rem;
+			max-width: 42rem;
+			color: var(--color-ink-soft);
+		}
+		.talk :global(.primary-button) {
+			display: inline-block;
+			margin-top: 1rem;
+			padding: 0.5rem 1rem;
+		}
+	}
+</style>

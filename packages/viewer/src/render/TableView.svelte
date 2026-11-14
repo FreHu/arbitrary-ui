@@ -798,8 +798,8 @@
 	const layoutWidth = $derived.by(() => {
 		// A detail row is laid out at the full width: a table that can open one takes it from
 		// the start, so opening doesn't make it jump.
-		if (fill || expandable || anyOpen || maximized) return 'w-full';
-		return small ? 'w-fit' : 'w-fit min-w-[min(100%,20rem)]';
+		if (fill || expandable || anyOpen || maximized) return 'full';
+		return small ? 'fit' : 'fit roomy';
 	});
 
 	/** CSV of the given rows; by default every row matching the search, in the current sort. */
@@ -1125,7 +1125,7 @@
 
 <div
 	bind:this={block}
-	class="au-table-block flex min-w-0 flex-col gap-2"
+	class="au-table-block table-block"
 	use:maximize={maximized}
 >
 	{#if activeGroup}
@@ -1173,22 +1173,15 @@
 		/>
 		<!-- Sized to content up to the pane width: a full-width table strands narrow columns at the far
 		     edge. Tiny tables stretch to the block's minimum so the toolbar lines up with them. -->
-		<div class="flex max-w-full flex-col gap-2 {layoutWidth}">
+		<div class="sized-to-table {layoutWidth}">
 			<!-- Every row of a small table is visible, so search and paging would be noise.
 			     CSV export lives in the right-click menu for all tables. -->
 			{#if toolbar}
 				<!-- contain: inline-size keeps the toolbar from widening the block; the table alone sets the width. -->
-				<div
-					class="au-table-toolbar flex min-h-7 flex-wrap items-center gap-2 contain-[inline-size]"
-				>
+				<div class="au-table-toolbar toolbar">
 					{#if searchOpen}
-						<div
-							class="flex max-w-80 min-w-0 flex-1 items-center gap-1 rounded-md border border-accent-solid bg-surface pl-2"
-						>
-							<IconSearch
-								class="size-3.5 shrink-0 text-muted"
-								aria-hidden="true"
-							/>
+						<div class="search-field search">
+							<IconSearch aria-hidden="true" />
 							<!-- svelte-ignore a11y_autofocus -->
 							<input
 								type="search"
@@ -1211,22 +1204,19 @@
 								}}
 								onblur={() => !rv.query && closeSearch()}
 								autofocus
-								class="min-w-0 flex-1 bg-transparent py-1 text-sm outline-none [&::-webkit-search-cancel-button]:hidden"
+								class="search-input"
 							/>
 							<button
-								class="px-2 text-muted hover:text-ink-soft"
+								class="close-search"
 								onmousedown={(e) => e.preventDefault()}
 								onclick={closeSearch}
 								aria-label={t('table.closeSearch')}
 							>
-								<IconX
-									class="size-3.5"
-									aria-hidden="true"
-								/>
+								<IconX aria-hidden="true" />
 							</button>
 						</div>
 						<span
-							class="shrink-0 text-xs text-muted tabular-nums"
+							class="matches readout"
 							aria-live="polite"
 							aria-busy={rv.searched.progress !== undefined}
 						>
@@ -1243,34 +1233,27 @@
 						</span>
 					{:else}
 						<button
-							class={ICON_BUTTON}
+							class="{ICON_BUTTON} tool search-rows"
 							onclick={() => (searchOpen = true)}
 							aria-label={t('table.searchRows')}
 							use:tooltip={t('table.searchRows')}
 						>
-							<IconSearch
-								class="size-3.5 shrink-0 text-muted"
-								aria-hidden="true"
-							/>
+							<IconSearch aria-hidden="true" />
 						</button>
 						<button
-							class="{ICON_BUTTON} {sel.on
-								? 'border-accent-line bg-accent-soft text-accent'
-								: ''}"
+							class="{ICON_BUTTON} tool"
+							class:on={sel.on}
 							aria-pressed={sel.on}
 							onclick={() => sel.setOn(!sel.on)}
 							aria-label={t('table.selectRows')}
 							use:tooltip={t('table.selectRowsTitle')}
 						>
-							<IconListChecks
-								class="size-3.5"
-								aria-hidden="true"
-							/>
+							<IconListChecks aria-hidden="true" />
 						</button>
 						<!-- One column (a list of values) has nothing to choose between. -->
 						{#if cm.available.length > 1}
 							<button
-								class={ICON_BUTTON}
+								class="{ICON_BUTTON} tool"
 								onclick={(e) =>
 									(menu = { ...below(e.currentTarget), columns: true })}
 								aria-label={cm.hiddenCount
@@ -1281,12 +1264,9 @@
 									: t('table.chooseColumns')}
 								use:tooltip={hiddenTitle}
 							>
-								<IconColumns
-									class="size-3.5"
-									aria-hidden="true"
-								/>
+								<IconColumns aria-hidden="true" />
 								{#if cm.hiddenCount}
-									<span class="ml-1 text-xs tabular-nums">
+									<span class="hidden-count">
 										{fmtCount(cm.hiddenCount)}
 									</span>
 								{/if}
@@ -1300,9 +1280,7 @@
 					{#if !searchOpen}{@render pager()}{/if}
 					{#if pivot}
 						<button
-							class="{BUTTON} shrink-0 {rv.differencesOnly
-								? 'border-changed-line bg-changed-soft text-changed-ink'
-								: ''}"
+							class="{BUTTON} differences"
 							aria-pressed={rv.differencesOnly}
 							disabled={rv.diffCount === 0 && !rv.differencesOnly}
 							onclick={() => {
@@ -1316,7 +1294,7 @@
 					{/if}
 					{#if pivot && segments && cm.columns.includes(KEY_COLUMN)}
 						<button
-							class="{BUTTON} shrink-0"
+							class="{BUTTON} tree-mode"
 							onclick={() => {
 								rv.treeMode = !rv.treeMode;
 								rv.page = 0;
@@ -1340,12 +1318,10 @@
 			{@render belowToolbar?.()}
 
 			{#if sel.on}
-				<div
-					class="au-selection flex flex-wrap items-center gap-2 text-xs text-muted"
-				>
-					<span class="tabular-nums">
+				<div class="au-selection tool-row">
+					<span class="selected">
 						{selectedText[0]}
-						<strong class="font-semibold text-ink-soft">
+						<strong class="selected-count">
 							{fmtCount(sel.rows.length)}
 						</strong>
 						{selectedText[1]}
@@ -1377,7 +1353,7 @@
 					>
 						{t('table.doneSelecting')}
 					</button>
-					<span class="text-muted max-sm:hidden">
+					<span class="keys">
 						{t('table.selectionKeys')}
 					</span>
 				</div>
@@ -1387,7 +1363,7 @@
 			     The ring shows while the table in it has the keyboard. -->
 			<div
 				bind:this={box}
-				class="au-table-box scroll-box w-full max-w-full rounded-lg border border-line has-[>table:focus-visible]:ring-2 has-[>table:focus-visible]:ring-accent-solid/50"
+				class="au-table-box scroll-box"
 				class:nested
 				class:fill
 				class:maximized
@@ -1399,7 +1375,7 @@
 				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 				<table
 					bind:this={grid}
-					class="au-table w-full border-collapse text-sm outline-none"
+					class="au-table rows-table"
 					class:au-fixed={fixedWidths}
 					style:min-width={fixedWidths ? `${fixedMinRem}rem` : undefined}
 					tabindex={sel.on ? 0 : undefined}
@@ -1425,7 +1401,7 @@
 							{/each}
 						</colgroup>
 					{/if}
-					<thead class="bg-subtle">
+					<thead class="head">
 						<tr bind:this={pins.headRow}>
 							<!-- The checkbox column exists only while selecting; the toolbar and the
 							     right-click menu turn it on. -->
@@ -1433,7 +1409,7 @@
 								{@const all =
 									navRows.length > 0 && sel.rows.length === navRows.length}
 								<th
-									class="au-select w-0 py-2 pr-0 pl-2.5"
+									class="au-select select-head"
 									data-pin={cm.pinnedCount ? PIN_SELECT : undefined}
 									class:pinned={!!pin(PIN_SELECT)}
 									style:left={pin(PIN_SELECT)}
@@ -1447,13 +1423,13 @@
 											if (all) sel.selected.clear();
 											else sel.selectAll();
 										}}
-										class="accent-accent-solid"
+										class="checkbox"
 									/>
 								</th>
 							{/if}
 							{#if showIndex}
 								<th
-									class="px-3 py-2 text-right font-medium text-muted"
+									class="index-head"
 									data-pin={cm.pinnedCount ? PIN_INDEX : undefined}
 									class:pinned={!!pin(PIN_INDEX)}
 									style:left={pin(PIN_INDEX)}
@@ -1475,14 +1451,14 @@
 									style:width={widthOf(c)}
 									class:au-sized={!!widthOf(c)}
 									oncontextmenu={(e) => columnMenu(e, c)}
-									class="au-th"
+									class="au-th head-cell"
 									class:au-th-num={cm.numeric[i]}
 									aria-sort={rv.activeSort?.column === c
 										? ARIA_SORT[rv.activeSort.dir]
 										: undefined}
 								>
 									<!-- One flex row, so the funnel centres on the heading instead of its baseline. -->
-									<span class="inline-flex items-center">
+									<span class="heading">
 										<!-- Required columns no row holds have no cells: the header names them. -->
 										{#if cm.missingColumns && c === cm.columns[0]}
 											<span
@@ -1513,7 +1489,7 @@
 														? IconCalculator
 														: IconCornerDownRight}
 												<Mark
-													class="au-derived size-3.5 shrink-0 text-info"
+													class="au-derived derived"
 													aria-label={Mark === IconCalculator
 														? t('table.calculated')
 														: t('table.fromNestedField')}
@@ -1526,7 +1502,7 @@
 														? IconChevronUp
 														: IconChevronDown}
 												<Arrow
-													class="size-3.5 text-accent"
+													class="sort-arrow"
 													aria-hidden="true"
 												/>
 												{#if rv.sortedByCurrency}
@@ -1537,7 +1513,7 @@
 														aria-label={t('table.sortedByCurrency')}
 													>
 														<IconTriangleAlert
-															class="size-3.5 text-warn"
+															class="currency-warning"
 															aria-hidden="true"
 														/>
 													</span>
@@ -1566,7 +1542,7 @@
 										>
 											<SpriteIcon
 												name="funnel"
-												class="size-3"
+												class="funnel"
 											/>
 										</button>
 									</span>
@@ -1587,7 +1563,7 @@
 							{/each}
 							{#if strip.before > 0}
 								<th
-									class="au-gap p-0"
+									class="au-gap gap"
 									aria-hidden="true"
 									style:min-width="{strip.before}px"
 								></th>
@@ -1597,7 +1573,7 @@
 							{/each}
 							{#if strip.after > 0}
 								<th
-									class="au-gap p-0"
+									class="au-gap gap"
 									aria-hidden="true"
 									style:min-width="{strip.after}px"
 								></th>
@@ -1617,37 +1593,30 @@
 								>
 									<td
 										colspan={span}
-										class="border-b border-line-faint bg-subtle/50 py-1 pr-3"
+										class="group-cell"
 										style:padding-left="{0.75 + line.depth * 1.25}rem"
 									>
 										<!-- Sticks at its indent, so scrolling sideways keeps the section named. -->
 										<button
-											class="group/g sticky inline-flex items-baseline gap-1.5 text-left"
+											class="group-toggle"
 											style:left="{0.75 + line.depth * 1.25}rem"
 											aria-expanded={open}
 											onclick={() => toggleGroup(line)}
 										>
-											<span
-												class="inline-block w-3 text-muted group-hover/g:text-ink-soft"
-											>
+											<span class="group-chevron">
 												<IconChevronRight
-													class="size-3 transition-transform {open
-														? 'rotate-90'
-														: ''}"
+													class="chevron {open ? 'open' : ''}"
 													aria-hidden="true"
 												/>
 											</span>
 											<span
-												class="font-mono text-[0.92em] wrap-anywhere {line.flagged
-													? 'text-ink-soft'
-													: 'text-muted'}"
+												class="key-path group-label"
+												class:flagged={line.flagged}
 												use:tooltip={groupNote(line)}
 											>
 												{line.label.join(' › ')}
 											</span>
-											<span
-												class="text-xs whitespace-nowrap text-muted tabular-nums"
-											>
+											<span class="group-size">
 												{t('table.groupKeys', {
 													count: line.size,
 													n: fmtCount(line.size)
@@ -1655,9 +1624,7 @@
 											</span>
 											{#if line.flagged}
 												{@const flagged = { n: fmtCount(line.flagged) }}
-												<span
-													class="rounded bg-changed-tint px-1.5 text-xs whitespace-nowrap text-changed-ink tabular-nums"
-												>
+												<span class="badge changed group-flagged">
 													{pivot === 'missing'
 														? t('table.groupMissing', flagged)
 														: t('table.groupDiffer', flagged)}
@@ -1673,7 +1640,7 @@
 							<tr>
 								<td
 									colspan={span}
-									class="px-3 py-6 text-center text-muted"
+									class="no-matches"
 								>
 									{t('table.noMatches')}
 								</td>
@@ -1698,7 +1665,7 @@
 				</table>
 			</div>
 			{#if printCut}
-				<p class="hidden text-xs text-muted print:block">
+				<p class="print-cut">
 					{t('table.printedColumns', {
 						shown: fmtCount(printCut.shown),
 						total: fmtCount(printCut.total)
@@ -1706,7 +1673,7 @@
 				</p>
 			{/if}
 
-			{#if rv.pageCount > 1}<div class="contain-[inline-size] print:hidden">
+			{#if rv.pageCount > 1}<div class="screen-only pager-row">
 					{@render pager()}
 				</div>{/if}
 		</div>
@@ -1759,7 +1726,7 @@
 	{@const row = line.row}
 	{@const detailed = cm.details.filter((c) => !isEmpty(row.cells[c]))}
 	<tr
-		class="au-row hover:bg-subtle"
+		class="au-row"
 		class:au-has-detail={detailed.length > 0}
 		class:au-differs={rv.diffs && differs(row)}
 		class:au-selected={sel.on && sel.selected.has(row.key)}
@@ -1771,7 +1738,7 @@
 	>
 		{#if sel.on}
 			<td
-				class="au-select w-0 border-b border-line-faint py-1.5 pr-0 pl-2.5 align-top"
+				class="au-select select-cell"
 				class:pinned={!!pin(PIN_SELECT)}
 				style:left={pin(PIN_SELECT)}
 			>
@@ -1781,13 +1748,13 @@
 					tabindex="-1"
 					checked={sel.selected.has(row.key)}
 					onclick={(e) => sel.clickCheckbox(e, row)}
-					class="accent-accent-solid"
+					class="checkbox"
 				/>
 			</td>
 		{/if}
 		{#if showIndex}
 			<td
-				class="border-b border-line-faint px-3 py-1.5 text-right font-mono text-xs text-muted tabular-nums"
+				class="index-cell readout"
 				class:pinned={!!pin(PIN_INDEX)}
 				style:left={pin(PIN_INDEX)}
 			>
@@ -1834,7 +1801,7 @@
 				{#if wasIn(row, c)}
 					<!-- What the cell held before, struck through, ahead of what it holds now. -->
 					<span
-						class="au-was mr-1.5 text-muted line-through decoration-removed/70"
+						class="au-was was"
 						use:tooltip={t('table.before')}
 					>
 						{wasText(row, c)}
@@ -1843,20 +1810,18 @@
 				{#if rv.treeOn && c === KEY_COLUMN}
 					<!-- The group lines above carry the rest of the path. -->
 					<span
-						class="font-mono text-[0.92em] wrap-anywhere"
+						class="key-path"
 						use:tooltip={String(row.key)}
 					>
 						{line.label.length ? line.label.join(' › ') : t('table.rootValue')}
 					</span>
 				{:else if v === undefined && pivot && isComparedColumn(c)}
-					<span
-						class="au-missing rounded bg-changed-tint px-1.5 py-0.5 text-xs text-changed-ink"
-					>
+					<span class="au-missing badge changed missing">
 						{t('table.missingCell')}
 					</span>
 				{:else if v === undefined}
 					<!-- The row has no such field: a faint dot, unlike null, [] and {} which it does have. -->
-					<span class="text-faint">·</span>
+					<span class="absent">·</span>
 				{:else if typeof v === 'object' && v !== null && Object.keys(v).length === 0}
 					<EmptyValue list={Array.isArray(v)} />
 				{:else if isSeries(v)}
@@ -1928,7 +1893,7 @@
 						<!-- Brackets as a quiet cue (the label carries the meaning): light and tight. -->
 						<span class="au-bracket">{list ? '[' : '{'}</span>
 						<span>
-							{#if form}<span class="au-variant-name mr-1 text-muted">
+							{#if form}<span class="au-variant-name variant-name">
 									{form} ·
 								</span>{/if}{summary}
 						</span>
@@ -1966,17 +1931,14 @@
 					{@const d = deltaOf(row, c)!}
 					<!-- How far a changed number moved: up green, down red. -->
 					<span
-						class="au-delta ml-1.5 text-xs tabular-nums {d.up
-							? 'text-added'
-							: 'text-removed'}"
+						class="au-delta delta"
+						class:up={d.up}
 					>
 						{d.text}
 					</span>
 				{/if}
 				{#if c === KEY_COLUMN && compareRules && rv.notCompared(row)}
-					<span
-						class="au-not-compared ml-1.5 text-xs whitespace-nowrap text-faint"
-					>
+					<span class="au-not-compared not-compared">
 						{t('compare.notCompared')}
 					</span>
 				{/if}
@@ -1987,7 +1949,7 @@
 		{/each}
 		{#if strip.before > 0}
 			<td
-				class="au-gap border-b border-line-faint p-0"
+				class="au-gap gap row-gap"
 				aria-hidden="true"
 			></td>
 		{/if}
@@ -1996,7 +1958,7 @@
 		{/each}
 		{#if strip.after > 0}
 			<td
-				class="au-gap border-b border-line-faint p-0"
+				class="au-gap gap row-gap"
 				aria-hidden="true"
 			></td>
 		{/if}
@@ -2025,13 +1987,13 @@
 				}}
 			>
 				<div
-					class="sticky left-3 flex flex-col gap-1"
+					class="details"
 					style:max-width={boxWidth ? `${boxWidth - 24}px` : undefined}
 				>
 					{#each detailed as c (c)}
 						<div data-key={c}>
 							{#if cm.details.length > 1}
-								<span class="mr-1.5 text-xs font-medium text-muted">
+								<span class="detail-label">
 									{cm.headers[cm.columns.indexOf(c)]}
 								</span>
 							{/if}
@@ -2065,7 +2027,7 @@
 		<tr>
 			{#if sel.on}
 				<td
-					class="border-b border-line bg-subtle/60"
+					class="opened"
 					class:pinned={!!pin(PIN_SELECT)}
 					style:left={pin(PIN_SELECT)}
 				></td>
@@ -2073,7 +2035,7 @@
 			{#snippet comparedCell(c: ColumnKey)}
 				{@const v = row.cells[c]}
 				<td
-					class="border-b border-line bg-subtle/60 p-3 align-top"
+					class="opened compared-cell"
 					class:pinned={!!(pin(c) || pinRight(c))}
 					class:pin-edge={c === lastPinned}
 					class:pin-edge-right={c === firstPinnedRight}
@@ -2106,7 +2068,7 @@
 			{/each}
 			{#if strip.before > 0}
 				<td
-					class="au-gap border-b border-line bg-subtle/60 p-0"
+					class="au-gap opened gap"
 					aria-hidden="true"
 				></td>
 			{/if}
@@ -2115,7 +2077,7 @@
 			{/each}
 			{#if strip.after > 0}
 				<td
-					class="au-gap border-b border-line bg-subtle/60 p-0"
+					class="au-gap opened gap"
 					aria-hidden="true"
 				></td>
 			{/if}
@@ -2130,10 +2092,10 @@
 			<td
 				colspan={span}
 				data-path={pathAttr(s, openPath)}
-				class="border-b border-line bg-subtle/60 p-3"
+				class="opened open-cell"
 			>
 				<div
-					class="sticky left-3"
+					class="open-body"
 					style:width="{boxWidth - 24}px"
 				>
 					{#if !ref && longText(row.cells[openCol], openCol)}
@@ -2168,3 +2130,312 @@
 		</tr>
 	{/if}
 {/snippet}
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.table-block {
+			display: flex;
+			min-width: 0;
+			flex-direction: column;
+			gap: 0.5rem;
+		}
+		.sized-to-table {
+			display: flex;
+			max-width: 100%;
+			flex-direction: column;
+			gap: 0.5rem;
+			&.full {
+				width: 100%;
+			}
+			&.fit {
+				width: fit-content;
+			}
+			&.roomy {
+				min-width: min(100%, 20rem);
+			}
+		}
+		.toolbar {
+			display: flex;
+			min-height: 1.75rem;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 0.5rem;
+			contain: inline-size;
+		}
+		.search {
+			max-width: 20rem;
+			border-color: var(--color-accent-solid);
+		}
+		.search-input {
+			font-size: var(--text-sm);
+			line-height: var(--text-sm--line-height);
+		}
+		.close-search {
+			padding-inline: 0.5rem;
+			color: var(--color-muted);
+			@media (hover: hover) {
+				&:hover {
+					color: var(--color-ink-soft);
+				}
+			}
+			& > :global(svg) {
+				width: 0.875rem;
+				height: 0.875rem;
+			}
+		}
+		.matches {
+			flex-shrink: 0;
+		}
+		.tool > :global(svg) {
+			width: 0.875rem;
+			height: 0.875rem;
+			flex-shrink: 0;
+		}
+		.search-rows > :global(svg) {
+			color: var(--color-muted);
+		}
+		.hidden-count {
+			margin-left: 0.25rem;
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			font-variant-numeric: tabular-nums;
+		}
+		.differences,
+		.tree-mode {
+			flex-shrink: 0;
+		}
+		.differences[aria-pressed='true'] {
+			border-color: var(--color-changed-line);
+			background-color: var(--color-changed-soft);
+			color: var(--color-changed-ink);
+		}
+		.selected {
+			font-variant-numeric: tabular-nums;
+		}
+		.selected-count {
+			font-weight: 600;
+			color: var(--color-ink-soft);
+		}
+		.keys {
+			@media (width < 40rem) {
+				display: none;
+			}
+		}
+		.scroll-box {
+			width: 100%;
+			max-width: 100%;
+			border: 1px solid var(--color-line);
+			border-radius: var(--radius-lg);
+			&:has(> table:focus-visible) {
+				box-shadow: 0 0 0 2px
+					color-mix(in oklab, var(--color-accent-solid) 50%, transparent);
+			}
+		}
+		.rows-table {
+			width: 100%;
+			border-collapse: collapse;
+			font-size: var(--text-sm);
+			line-height: var(--text-sm--line-height);
+			outline: none;
+		}
+		.head {
+			background-color: var(--color-subtle);
+		}
+		.select-head {
+			width: 0;
+			padding: 0.5rem 0 0.5rem 0.625rem;
+		}
+		.index-head {
+			padding: 0.5rem 0.75rem;
+			text-align: right;
+			font-weight: 500;
+			color: var(--color-muted);
+		}
+		.heading {
+			display: inline-flex;
+			align-items: center;
+		}
+		.head-cell :global(:is(.derived, .sort-arrow, .currency-warning)) {
+			width: 0.875rem;
+			height: 0.875rem;
+		}
+		.head-cell :global(.derived) {
+			flex-shrink: 0;
+			color: var(--color-info);
+		}
+		.head-cell :global(.sort-arrow) {
+			color: var(--color-accent);
+		}
+		.head-cell :global(.currency-warning) {
+			color: var(--color-warn);
+		}
+		.head-cell :global(.funnel) {
+			width: 0.75rem;
+			height: 0.75rem;
+		}
+		.gap {
+			padding: 0;
+		}
+		.row-gap {
+			border-bottom: 1px solid var(--color-line-faint);
+		}
+
+		.group-cell {
+			padding-block: 0.25rem;
+			padding-right: 0.75rem;
+			border-bottom: 1px solid var(--color-line-faint);
+			background-color: color-mix(
+				in oklab,
+				var(--color-subtle) 50%,
+				transparent
+			);
+		}
+		.group-toggle {
+			position: sticky;
+			display: inline-flex;
+			align-items: baseline;
+			gap: 0.375rem;
+			text-align: left;
+		}
+		.group-chevron {
+			display: inline-block;
+			width: 0.75rem;
+			color: var(--color-muted);
+			& :global(.chevron) {
+				width: 0.75rem;
+				height: 0.75rem;
+			}
+		}
+		@media (hover: hover) {
+			.group-toggle:hover .group-chevron {
+				color: var(--color-ink-soft);
+			}
+		}
+		.key-path {
+			font-family: var(--font-mono);
+			font-size: 0.92em;
+			overflow-wrap: anywhere;
+		}
+		.group-label {
+			color: var(--color-muted);
+			&.flagged {
+				color: var(--color-ink-soft);
+			}
+		}
+		.group-size,
+		.group-flagged {
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			white-space: nowrap;
+			font-variant-numeric: tabular-nums;
+		}
+		.group-size {
+			color: var(--color-muted);
+		}
+		.no-matches {
+			padding: 1.5rem 0.75rem;
+			text-align: center;
+			color: var(--color-muted);
+		}
+		.print-cut {
+			display: none;
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			color: var(--color-muted);
+			@media print {
+				display: block;
+			}
+		}
+		.pager-row {
+			contain: inline-size;
+		}
+
+		.select-cell {
+			width: 0;
+			padding: 0.375rem 0 0.375rem 0.625rem;
+			border-bottom: 1px solid var(--color-line-faint);
+			vertical-align: top;
+		}
+		.index-cell {
+			padding: 0.375rem 0.75rem;
+			border-bottom: 1px solid var(--color-line-faint);
+			text-align: right;
+			font-family: var(--font-mono);
+		}
+		.was {
+			margin-right: 0.375rem;
+			color: var(--color-muted);
+			text-decoration-line: line-through;
+			text-decoration-color: color-mix(
+				in oklab,
+				var(--color-removed) 70%,
+				transparent
+			);
+		}
+		.missing {
+			padding-block: 0.125rem;
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+		}
+		.absent {
+			color: var(--color-faint);
+		}
+		.variant-name {
+			margin-right: 0.25rem;
+			color: var(--color-muted);
+		}
+		.delta,
+		.not-compared {
+			margin-left: 0.375rem;
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+		}
+		.delta {
+			font-variant-numeric: tabular-nums;
+			color: var(--color-removed);
+			&.up {
+				color: var(--color-added);
+			}
+		}
+		.not-compared {
+			white-space: nowrap;
+			color: var(--color-faint);
+		}
+
+		.details {
+			position: sticky;
+			left: 0.75rem;
+			display: flex;
+			flex-direction: column;
+			gap: 0.25rem;
+		}
+		.detail-label {
+			margin-right: 0.375rem;
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			font-weight: 500;
+			color: var(--color-muted);
+		}
+		/* An opened row's cells, set apart from the rows around them. */
+		.opened {
+			border-bottom: 1px solid var(--color-line);
+			background-color: color-mix(
+				in oklab,
+				var(--color-subtle) 60%,
+				transparent
+			);
+		}
+		.compared-cell {
+			padding: 0.75rem;
+			vertical-align: top;
+		}
+		.open-cell {
+			padding: 0.75rem;
+		}
+		.open-body {
+			position: sticky;
+			left: 0.75rem;
+		}
+	}
+</style>

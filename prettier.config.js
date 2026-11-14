@@ -8,9 +8,8 @@ const config = {
 	experimentalOperatorPosition: 'start',
 	singleAttributePerLine: true,
 	bracketSameLine: false,
-	plugins: ['prettier-plugin-svelte', 'prettier-plugin-tailwindcss'],
-	overrides: [{ files: '*.svelte', options: { parser: 'svelte' } }],
-	tailwindStylesheet: './packages/viewer/src/render/layout.css'
+	plugins: ['prettier-plugin-svelte'],
+	overrides: [{ files: '*.svelte', options: { parser: 'svelte' } }]
 };
 
 export default config;

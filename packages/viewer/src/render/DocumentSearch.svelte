@@ -99,20 +99,19 @@
 <!-- The opener has a line of its own, so it covers nothing of the document. -->
 <div
 	bind:this={box}
-	class="au-find-opener au-doc-tools flex justify-end gap-0.5 print:hidden"
+	class="au-find-opener au-doc-tools tools screen-only"
 >
 	{@render tools?.()}
 	<button
 		bind:this={opener}
-		class="rounded-md p-1 text-muted hover:bg-tint hover:text-ink-soft {open
-			? 'invisible'
-			: ''}"
+		class="icon-button opener"
+		class:open
 		onclick={show}
 		aria-label={t('find.open')}
 		use:tooltip={t('find.openTitle')}
 	>
 		<IconSearch
-			class="size-3.5"
+			class="icon"
 			aria-hidden="true"
 		/>
 	</button>
@@ -121,14 +120,12 @@
      the opener's line, and stays there as the document scrolls. A sibling of the document,
      not inside the opener's line, as sticky holds only within its parent. -->
 {#if open}
-	<div
-		class="au-find sticky top-0 z-40 flex h-0 items-start justify-end print:hidden"
-	>
+	<div class="au-find find screen-only">
 		<div
-			class="flex max-h-[min(24rem,60vh)] w-[min(32rem,100%)] flex-col rounded-md border border-line bg-surface text-sm shadow-lg"
+			class="find-panel panel"
 			role="search"
 		>
-			<div class="flex min-h-0 flex-col p-1.5">
+			<div class="inner">
 				<FindBox
 					bind:query={find.query}
 					bind:regex={find.regex}
@@ -154,3 +151,43 @@
 		</div>
 	</div>
 {/if}
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.tools {
+			display: flex;
+			justify-content: flex-end;
+			gap: 0.125rem;
+		}
+		.opener {
+			border-radius: var(--radius-md);
+			&.open {
+				visibility: hidden;
+			}
+		}
+		.opener :global(.icon) {
+			width: 0.875rem;
+			height: 0.875rem;
+		}
+		/* No height of its own: the panel hangs over the document below the opener's line. */
+		.find {
+			position: sticky;
+			top: 0;
+			z-index: 40;
+			display: flex;
+			height: 0;
+			align-items: flex-start;
+			justify-content: flex-end;
+		}
+		.panel {
+			width: min(32rem, 100%);
+		}
+		.inner {
+			display: flex;
+			min-height: 0;
+			flex-direction: column;
+			padding: 0.375rem;
+		}
+	}
+</style>

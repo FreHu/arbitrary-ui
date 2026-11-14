@@ -1,32 +1,37 @@
 /* Reference categorical palette for charts, fixed order; validated adjacent + wrap-around pairs on
    this app's zinc-50 / zinc-950 surfaces. "Other" grays validated against slots 7 and 1.
    The colour scales' blue and red too. On :root, so a theme sets them once on the preview's
-   root and every chart and table inside picks them up. */
-:root {
-	--cat-surface: #fafafa;
-	--cat-1: #2a78d6;
-	--cat-2: #eb6834;
-	--cat-3: #1baf7a;
-	--cat-4: #eda100;
-	--cat-5: #e87ba4;
-	--cat-6: #008300;
-	--cat-7: #6250d6;
-	--cat-8: #e34948;
-	--cat-other: #71717a;
-	--scale-pos: #2a78d6;
-	--scale-neg: #e34948;
-}
-:root[data-theme='dark'] {
-	--cat-surface: #09090b;
-	--cat-1: #3987e5;
-	--cat-2: #d95926;
-	--cat-3: #199e70;
-	--cat-4: #c98500;
-	--cat-5: #d55181;
-	--cat-6: #008300;
-	--cat-7: #9085e9;
-	--cat-8: #e66767;
-	--cat-other: #52525b;
-	--scale-pos: #3987e5;
-	--scale-neg: #e66767;
+   root and every chart and table inside picks them up. The charts import this file themselves,
+   so it may reach the page before layout.css: it states the layer order too. */
+@layer reset, base, components;
+
+@layer base {
+	:root {
+		--cat-surface: #fafafa;
+		--cat-1: #2a78d6;
+		--cat-2: #eb6834;
+		--cat-3: #1baf7a;
+		--cat-4: #eda100;
+		--cat-5: #e87ba4;
+		--cat-6: #008300;
+		--cat-7: #6250d6;
+		--cat-8: #e34948;
+		--cat-other: #71717a;
+		--scale-pos: #2a78d6;
+		--scale-neg: #e34948;
+	}
+	:root[data-theme='dark'] {
+		--cat-surface: #09090b;
+		--cat-1: #3987e5;
+		--cat-2: #d95926;
+		--cat-3: #199e70;
+		--cat-4: #c98500;
+		--cat-5: #d55181;
+		--cat-6: #008300;
+		--cat-7: #9085e9;
+		--cat-8: #e66767;
+		--cat-other: #52525b;
+		--scale-pos: #3987e5;
+		--scale-neg: #e66767;
+	}
 }

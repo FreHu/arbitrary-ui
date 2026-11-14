@@ -1,0 +1,122 @@
+/* Boxes and labels several components draw alike: popups, bars, badges. One class each, so a
+   component uses it instead of copying the rules (docs/styling.md lists them). Imported by
+   layout.css. */
+@layer components {
+	/* A menu or a small form over the page, placed by floating.ts; its padding and layout are its own. */
+	.popup {
+		position: fixed;
+		z-index: 50;
+		border: 1px solid var(--color-line);
+		border-radius: var(--radius-lg);
+		background-color: var(--color-surface);
+		box-shadow: var(--shadow-lg);
+	}
+
+	/* The box the search's field and its list of matches open in. */
+	.find-panel {
+		display: flex;
+		flex-direction: column;
+		max-height: min(24rem, 60vh);
+		border: 1px solid var(--color-line);
+		border-radius: var(--radius-md);
+		background-color: var(--color-surface);
+		font-size: var(--text-sm);
+		line-height: var(--text-sm--line-height);
+		box-shadow: var(--shadow-lg);
+	}
+
+	/* A strip across the top saying something about the whole page, in the tone of what it says. */
+	.banner {
+		padding: 0.5rem 1rem;
+		border-bottom: 1px solid var(--color-line);
+		font-size: var(--text-xs);
+		line-height: var(--text-xs--line-height);
+		&.note {
+			background-color: var(--color-accent-soft);
+			color: var(--color-ink-soft);
+		}
+		&.warn {
+			border-color: var(--color-warn-line);
+			background-color: var(--color-warn-soft);
+			color: var(--color-warn-ink);
+		}
+		&.error {
+			border-color: var(--color-bad-line);
+			background-color: var(--color-bad-soft);
+			color: var(--color-bad-ink);
+		}
+	}
+
+	/* A row of tool buttons and the small, muted words between them. */
+	.tool-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem;
+		font-size: var(--text-xs);
+		line-height: var(--text-xs--line-height);
+		color: var(--color-muted);
+	}
+
+	/* Text shown as written, in the code font on a tint: JSON, a long text's source. */
+	.code-block {
+		overflow: auto;
+		padding: 0.75rem;
+		border-radius: var(--radius-lg);
+		background-color: var(--color-tint);
+		font-family: var(--font-mono);
+		font-size: var(--text-xs);
+		line-height: var(--text-xs--line-height);
+	}
+
+	/* A short tag beside a name: a count, a kind, a state. Its size is the surrounding text's. */
+	.badge {
+		padding-inline: 0.375rem;
+		border-radius: var(--radius-sm);
+		background-color: var(--color-tint);
+		color: var(--color-ink-soft);
+		&.bad {
+			background-color: var(--color-bad-tint);
+			color: var(--color-bad-ink);
+		}
+		&.changed {
+			background-color: var(--color-changed-tint);
+			color: var(--color-changed-ink);
+		}
+		&.info {
+			background-color: var(--color-info-tint);
+			color: var(--color-info-ink);
+		}
+	}
+
+	/* The small capitals over a group of entries in a menu or the sidebar. */
+	.group-heading {
+		font-size: 11px;
+		font-weight: 500;
+		letter-spacing: 0.025em;
+		text-transform: uppercase;
+		color: var(--color-muted);
+	}
+
+	/* Small words in medium weight naming a field or on a small control. */
+	.small-label {
+		font-size: var(--text-xs);
+		line-height: var(--text-xs--line-height);
+		font-weight: 500;
+	}
+
+	/* A short line saying what went wrong, under what it is about. */
+	.error-note {
+		font-size: var(--text-xs);
+		line-height: var(--text-xs--line-height);
+		color: var(--color-bad);
+	}
+
+	/* Small, muted figures beside what they count or time: a match count, a clock, a row's number. */
+	.readout {
+		font-size: var(--text-xs);
+		line-height: var(--text-xs--line-height);
+		color: var(--color-muted);
+		font-variant-numeric: tabular-nums;
+	}
+}

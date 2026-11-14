@@ -143,7 +143,7 @@ describe('a playlist', () => {
 		});
 		const tracks = () =>
 			[...document.querySelectorAll('.au-track')].map((b) => ({
-				title: b.querySelector('.truncate')?.textContent?.trim(),
+				title: b.querySelector('.title')?.textContent?.trim(),
 				current: b.hasAttribute('aria-current')
 			}));
 		await expect.poll(() => tracks().length).toBe(3);
@@ -198,7 +198,7 @@ describe('paths to files beside the data', () => {
 			.poll(() => document.querySelectorAll('.au-audio .au-waveform').length)
 			.toBe(1);
 		const captions = [
-			...document.querySelectorAll<HTMLElement>('.au-audio .truncate')
+			...document.querySelectorAll<HTMLElement>('.au-audio .caption')
 		];
 		const gone = captions.find((c) => c.textContent?.includes('missing.mp3'))!;
 		await expect
@@ -367,7 +367,7 @@ describe('an audio link', () => {
 		const play = await showAudioLink();
 		const caption = () =>
 			document.querySelector<HTMLElement>(
-				'.au-audio span[data-tooltip], .au-audio .truncate'
+				'.au-audio span[data-tooltip], .au-audio .caption'
 			);
 		expect(caption()?.textContent).not.toContain('no waveform');
 

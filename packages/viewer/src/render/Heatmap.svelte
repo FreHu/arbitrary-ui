@@ -74,15 +74,15 @@
 	const active = $derived(tip.active);
 </script>
 
-<figure class="au-heatmap heat relative">
-	<figcaption class="mb-1 text-xs text-muted">
-		<span class="font-medium">{title}</span>
+<figure class="au-heatmap heat">
+	<figcaption class="chart-header caption">
+		<span class="chart-title">{title}</span>
 		· {rowLabel} × {columnLabel}
 	</figcaption>
 	<div
 		bind:this={tip.box}
 		bind:clientWidth={width}
-		class="relative w-full max-w-3xl"
+		class="chart-plot"
 	>
 		{#if width}
 			<svg
@@ -165,12 +165,12 @@
 					left={Math.min(tip.at.x + 12, width - 180)}
 					top={Math.max(0, tip.at.y - 56)}
 				>
-					<div class="text-ink-soft tabular-nums">
+					<div class="tip-line">
 						{rowLabel}
 						{number.format(axes.rows.values[active.r])} · {columnLabel}
 						{number.format(axes.columns.values[active.c])}
 					</div>
-					<div class="font-medium text-ink tabular-nums">
+					<div class="tip-head">
 						{number.format(grid[active.r][active.c])}
 					</div>
 				</ChartTip>
@@ -180,22 +180,31 @@
 </figure>
 
 <style>
-	.heat {
-		--heat-text: var(--color-muted);
-		--heat-cursor: var(--color-ink);
-	}
-	.tick {
-		fill: var(--heat-text);
-		font-size: 11px;
-		font-variant-numeric: tabular-nums;
-	}
-	.title {
-		font-weight: 500;
-	}
-	.cursor {
-		fill: none;
-		stroke: var(--heat-cursor);
-		stroke-width: 1.5;
-		pointer-events: none;
+	@layer reset, base, components;
+	@layer components {
+		.heat {
+			position: relative;
+			--heat-text: var(--color-muted);
+			--heat-cursor: var(--color-ink);
+		}
+		/* One line of text: the title and the axes a space apart, not a gap. */
+		.caption {
+			display: block;
+			margin-bottom: 0.25rem;
+		}
+		.tick {
+			fill: var(--heat-text);
+			font-size: 11px;
+			font-variant-numeric: tabular-nums;
+		}
+		.title {
+			font-weight: 500;
+		}
+		.cursor {
+			fill: none;
+			stroke: var(--heat-cursor);
+			stroke-width: 1.5;
+			pointer-events: none;
+		}
 	}
 </style>

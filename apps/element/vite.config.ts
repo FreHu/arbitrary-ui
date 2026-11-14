@@ -1,7 +1,6 @@
 // Builds <arbitrary-ui> into build/: one script, its stylesheet and fonts inside it, nothing to
 // fetch. The demo page beside it (demo/) is copied in as it is.
 import { svelte } from '@sveltejs/vite-plugin-svelte';
-import tailwindcss from '@tailwindcss/vite';
 import { shippedLicenses } from '../../scripts/licenses.ts';
 import { join } from 'node:path';
 import Icons from 'unplugin-icons/vite';
@@ -25,7 +24,6 @@ export default defineConfig({
 		shippedLicenses(),
 		paletteInSheet,
 		Icons({ compiler: 'svelte' }),
-		tailwindcss(),
 		// Components' own styles go where each is mounted, the shadow root, not into a file.
 		svelte({ compilerOptions: { runes: true, css: 'injected' } })
 	],

@@ -50,16 +50,11 @@
 </script>
 
 <div
-	class={[
-		'au-visualizer relative w-full overflow-hidden bg-[#100f0c]',
-		full ? 'h-full' : 'rounded-md',
-		!full && (tall ? 'h-72' : 'h-24')
-	]}
+	class={['au-visualizer sound-frame', full ? 'full' : tall && 'tall']}
 	data-visual={kind}
 >
 	<canvas
 		bind:this={canvas}
-		class="absolute inset-0 size-full"
 		aria-hidden="true"
 	></canvas>
 </div>

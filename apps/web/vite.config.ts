@@ -1,4 +1,3 @@
-import tailwindcss from '@tailwindcss/vite';
 import { shippedLicenses } from '../../scripts/licenses.ts';
 import { defineConfig, searchForWorkspaceRoot } from 'vite';
 import adapter from '@sveltejs/adapter-static';
@@ -16,7 +15,6 @@ export default defineConfig({
 		monacoSlim(EDITOR_LANGUAGES),
 		// `import X from '~icons/lucide/<name>'`: one Svelte component per Lucide icon used.
 		Icons({ compiler: 'svelte' }),
-		tailwindcss(),
 		sveltekit({
 			compilerOptions: {
 				// Force runes mode for the project, except for libraries. Can be removed in svelte 6.

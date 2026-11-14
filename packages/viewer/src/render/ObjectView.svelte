@@ -237,7 +237,7 @@
 >
 	<!-- The whole document has no title to carry the fields it leaves out: a line says so. -->
 	{#if rootMissing}
-		<p class="au-invalid au-missing mb-2 text-sm text-bad">
+		<p class="au-invalid au-missing missing">
 			{rootMissing}
 		</p>
 	{/if}
@@ -322,24 +322,20 @@
 			ontoggle={(e) => (toggled[f.id] = e.currentTarget.open)}
 			data-key={f.id}
 			data-path={pathAttr(s, f.path)}
-			class="au-section relative {depth > 0
-				? ''
-				: 'rounded-lg border border-line bg-surface/60'}"
+			class="au-section section"
+			class:card={depth === 0}
 		>
 			<!-- A document's own sections are cards; deeper ones hang off a guide line, no box. -->
 			<summary
 				class:au-invalid={!!sectionInvalid}
-				class:pr-7={depth > 0 && isOpen(f) && numberable(f)}
-				class:pr-9={depth === 0 && isOpen(f) && numberable(f)}
+				class:deep={depth > 0}
+				class:roomy={isOpen(f) && numberable(f)}
 				use:tooltip={sectionInvalid}
-				class="au-section-title flex cursor-pointer items-baseline gap-2 text-sm font-semibold text-ink-soft select-none {depth
-				> 0
-					? 'py-0.5'
-					: 'px-3 py-2'}"
+				class="au-section-title title"
 			>
 				<!-- Turned by its own section only: `group-open` would follow any open section around it. -->
 				<IconChevronRight
-					class="size-3.5 shrink-0 self-center text-muted transition-transform [details[open]>summary>&]:rotate-90"
+					class="chevron"
 					aria-hidden="true"
 				/>
 				<span
@@ -350,9 +346,7 @@
 							: keyTooltip(f.key, f.label)
 					)}
 				>
-					{#each f.labels as l, i (i)}{#if i}<span
-								class="mx-1.5 font-normal text-muted"
-							>
+					{#each f.labels as l, i (i)}{#if i}<span class="step">
 								›
 							</span>{/if}{l}{/each}
 				</span>
@@ -361,7 +355,7 @@
 					{@const summary = summarize(f.value, f.hint?.title, s.format.locale)}
 					{#if summary !== '{…}'}
 						<!-- Keys with their values read as the object they are: `{type: string}`. -->
-						<span class="text-xs font-normal text-muted">
+						<span class="gist">
 							{summary === fieldsSummary(unwrap(f.value), f.hint?.title)
 								? `{${summary}}`
 								: summary}
@@ -373,10 +367,8 @@
 				<!-- Over the summary's end, not inside it: a button inside the summary is a control
 				     within a control, which screen readers announce as one. -->
 				<button
-					class="absolute grid size-6 place-items-center rounded text-muted hover:bg-tint hover:text-ink-soft {depth
-					> 0
-						? 'top-0 right-0'
-						: 'top-1.5 right-3'} {indexed[f.id] ? 'bg-tint text-ink-soft' : ''}"
+					class="icon-button positions"
+					class:deep={depth > 0}
 					aria-pressed={!!indexed[f.id]}
 					aria-label={t('value.showPositions')}
 					use:tooltip={indexed[f.id]
@@ -385,16 +377,15 @@
 					onclick={() => (indexed[f.id] = !indexed[f.id])}
 				>
 					<IconHash
-						class="size-3.5"
+						class="icon"
 						aria-hidden="true"
 					/>
 				</button>
 			{/if}
 			{#if isOpen(f)}
 				<div
-					class="au-section-body min-w-0 {depth > 0
-						? 'mt-1 ml-1.5 border-l border-line py-1 pl-4'
-						: 'border-t border-line-faint p-3 '}"
+					class="au-section-body body"
+					class:deep={depth > 0}
 				>
 					{#if unwrap(f.value) !== f.value}
 						<!-- JSON in a string: a document of its own. -->
@@ -424,7 +415,7 @@
 
 	{#if fields.length > limit}
 		<button
-			class="self-start text-sm text-accent hover:underline"
+			class="link more"
 			onclick={() => (limit += STEP)}
 		>
 			{t('value.showMoreFields', {
@@ -435,3 +426,98 @@
 		</button>
 	{/if}
 </div>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.missing {
+			margin-bottom: 0.5rem;
+			font-size: var(--text-sm);
+			line-height: var(--text-sm--line-height);
+			color: var(--color-bad);
+		}
+		.section {
+			position: relative;
+		}
+		.card {
+			border: 1px solid var(--color-line);
+			border-radius: var(--radius-lg);
+			background-color: color-mix(
+				in oklab,
+				var(--color-surface) 60%,
+				transparent
+			);
+		}
+		.title {
+			display: flex;
+			align-items: baseline;
+			gap: 0.5rem;
+			padding: 0.5rem 0.75rem;
+			font-size: var(--text-sm);
+			line-height: var(--text-sm--line-height);
+			font-weight: 600;
+			color: var(--color-ink-soft);
+			user-select: none;
+			&.roomy {
+				padding-right: 2.25rem;
+			}
+			&.deep {
+				padding: 0.125rem 0;
+				&.roomy {
+					padding-right: 1.75rem;
+				}
+			}
+		}
+		.title :global(.chevron) {
+			width: 0.875rem;
+			height: 0.875rem;
+			align-self: center;
+			color: var(--color-muted);
+		}
+		.step {
+			margin-inline: 0.375rem;
+			font-weight: 400;
+			color: var(--color-muted);
+		}
+		.gist {
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			font-weight: 400;
+			color: var(--color-muted);
+		}
+		.positions {
+			position: absolute;
+			top: 0.375rem;
+			right: 0.75rem;
+			display: grid;
+			place-items: center;
+			width: 1.5rem;
+			height: 1.5rem;
+			padding: 0;
+			&.deep {
+				top: 0;
+				right: 0;
+			}
+		}
+		.positions :global(.icon) {
+			width: 0.875rem;
+			height: 0.875rem;
+		}
+		.body {
+			min-width: 0;
+			padding: 0.75rem;
+			border-top: 1px solid var(--color-line-faint);
+			&.deep {
+				margin: 0.25rem 0 0 0.375rem;
+				padding: 0.25rem 0 0.25rem 1rem;
+				border-top-width: 0;
+				border-left: 1px solid var(--color-line);
+			}
+		}
+		.more {
+			align-self: flex-start;
+			font-size: var(--text-sm);
+			line-height: var(--text-sm--line-height);
+		}
+	}
+</style>

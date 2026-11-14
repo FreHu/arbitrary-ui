@@ -235,10 +235,10 @@
 
 <!-- Full width: time runs across, so a long piece needs every pixel it can get. -->
 <figure
-	class="au-piano-roll flex w-full min-w-0 flex-col gap-2 text-ink [--grid:var(--color-neutral-200)] dark:[--grid:var(--color-neutral-800)]"
+	class="au-piano-roll roll"
 	bind:this={figure}
 >
-	<figcaption class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+	<figcaption class="caption">
 		<PlayButton
 			icon={at === undefined ? IconPlay : IconSquare}
 			label={at === undefined ? t('music.playNotes') : t('music.stop')}
@@ -246,12 +246,12 @@
 			onclick={play}
 		/>
 		<button
-			class="inline-flex items-center gap-1 font-medium text-muted hover:text-ink-soft"
+			class="toggle"
 			aria-expanded={open}
 			onclick={() => (open = !open)}
 		>
 			<IconChevronRight
-				class="size-3.5 transition-transform {open ? 'rotate-90' : ''}"
+				class="chevron {open ? 'open' : ''}"
 				aria-hidden="true"
 			/>
 			{#snippet caption(length: string)}{t('music.pianoRoll', {
@@ -265,23 +265,21 @@
 			</span>
 		</button>
 		{#if named && notes.tracks.length > 1}
-			<ul class="flex flex-wrap gap-x-3 gap-y-1">
+			<ul class="legend">
 				{#each notes.tracks as t (t)}
-					<li class="flex items-center gap-1.5">
+					<li class="legend-item">
 						<span
-							class="size-2.5 shrink-0 rounded-sm"
+							class="swatch"
 							style:background={colour(t)}
 						></span>
-						<span class="text-ink-soft">{t}</span>
+						<span class="track">{t}</span>
 					</li>
 				{/each}
 			</ul>
 		{/if}
 		{#if open}
 			<button
-				class="ml-auto rounded-md border px-2 py-0.5 {spectrum
-					? 'border-accent-line bg-accent-soft text-accent'
-					: 'border-line text-ink-soft hover:bg-tint'}"
+				class={['tool-button compact spectrum', spectrum && 'on']}
 				aria-pressed={spectrum}
 				use:tooltip={t('music.synthSpectrumTitle')}
 				onclick={() => {
@@ -296,48 +294,41 @@
 	{#if open}
 		<!-- The box has the size; the canvas fills it without a say in the layout (see watchSize). -->
 		<div
-			class="relative w-full rounded-md bg-subtle"
+			class="box"
 			style:height="{height}px"
 			bind:this={box}
 		>
 			<canvas
 				bind:this={canvas}
-				class="absolute inset-0 size-full"
 				aria-hidden="true"
 				onpointermove={move}
 				onpointerleave={() => (hover = undefined)}
 			></canvas>
 			{#if lo + 2 !== hi - 2}
 				<!-- Only with more than one pitch: one pitch isn't named top and bottom. -->
-				<span
-					class="pointer-events-none absolute bottom-1 left-1.5 text-[10px] text-muted"
-				>
+				<span class="axis-label pitch lowest">
 					{nameOf(lo + 2)}
 				</span>
 			{/if}
-			<span
-				class="pointer-events-none absolute top-1 left-1.5 text-[10px] text-muted"
-			>
+			<span class="axis-label pitch highest">
 				{nameOf(hi - 2)}
 			</span>
 		</div>
 		<!-- Seconds under the roll; the caption says the length to a screen reader. -->
 		<div
-			class="au-time-axis relative -mt-1 h-3.5 text-[10px] text-muted tabular-nums"
+			class="au-time-axis axis-label times"
 			aria-hidden="true"
 		>
 			{#each ticks as s (s)}
 				<span
-					class="absolute top-0 whitespace-nowrap {s > 0
-						? '-translate-x-1/2'
-						: ''}"
+					class={['tick', s > 0 && 'centred']}
 					style:left="{(s / end) * 100}%"
 				>
 					{tickLabel(s)}
 				</span>
 			{/each}
 		</div>
-		<div class="h-4 text-xs text-muted tabular-nums">
+		<div class="readout">
 			{#if hover}
 				{t('music.noteAt', {
 					note: nameOf(hover.midi),
@@ -360,3 +351,90 @@
 		{/if}
 	{/if}
 </figure>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.roll {
+			--grid: var(--color-neutral-200);
+			display: flex;
+			flex-direction: column;
+			gap: 0.5rem;
+			width: 100%;
+			min-width: 0;
+			color: var(--color-ink);
+		}
+		:global([data-theme='dark']) .roll {
+			--grid: var(--color-neutral-800);
+		}
+		.caption {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 0.25rem 0.75rem;
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+		}
+		.toggle {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.25rem;
+			font-weight: 500;
+			color: var(--color-muted);
+			@media (hover: hover) {
+				&:hover {
+					color: var(--color-ink-soft);
+				}
+			}
+		}
+		.toggle :global(.chevron) {
+			width: 0.875rem;
+			height: 0.875rem;
+		}
+		.track {
+			color: var(--color-ink-soft);
+		}
+		.spectrum {
+			margin-left: auto;
+		}
+		.box {
+			position: relative;
+			width: 100%;
+			border-radius: var(--radius-md);
+			background-color: var(--color-subtle);
+		}
+		canvas {
+			position: absolute;
+			inset: 0;
+			width: 100%;
+			height: 100%;
+		}
+		.pitch {
+			pointer-events: none;
+			position: absolute;
+			left: 0.375rem;
+			&.lowest {
+				bottom: 0.25rem;
+			}
+			&.highest {
+				top: 0.25rem;
+			}
+		}
+		.times {
+			position: relative;
+			height: 0.875rem;
+			margin-top: -0.25rem;
+		}
+		.tick {
+			position: absolute;
+			top: 0;
+			white-space: nowrap;
+			&.centred {
+				translate: -50% 0;
+			}
+		}
+		.readout {
+			height: 1rem;
+		}
+	}
+</style>

@@ -3,7 +3,6 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { TOGGLES, type ComparisonRules } from './comparison-rules.svelte';
 	import { below, floating } from './floating';
-	import { BUTTON } from './table-view';
 
 	/**
 	 * A comparison's "Ignore…" button and its menu: letter case, spaces at the ends of text, the
@@ -23,14 +22,14 @@
 
 <button
 	bind:this={button}
-	class="au-compare-menu inline-flex shrink-0 items-center gap-1 {BUTTON}"
+	class="au-compare-menu tool-button toggle"
 	aria-expanded={at !== undefined}
 	use:tooltip={t('compare.ignoreTitle')}
 	onclick={() => (at = at ? undefined : below(button!))}
 >
 	{t('compare.ignore')}
 	{#if rules.count}
-		<span class="rounded bg-tint px-1 tabular-nums">{rules.count}</span>
+		<span class="badge count">{rules.count}</span>
 	{/if}
 </button>
 {#if at}
@@ -41,28 +40,28 @@
 			onclose: () => (at = undefined),
 			focus: 'input'
 		}}
-		class="fixed z-50 flex w-64 flex-col gap-2 rounded-lg border border-line bg-surface p-3 text-xs shadow-lg"
+		class="popup menu"
 		role="dialog"
 		aria-label={t('compare.ignoreMenu')}
 	>
 		{#each TOGGLES as k (k)}
-			<label class="flex items-center gap-2">
+			<label class="check-label">
 				<input
 					type="checkbox"
-					class="accent-accent-solid"
+					class="checkbox"
 					checked={!!rules.current[k]}
 					onchange={(e) => rules.set(k, e.currentTarget.checked)}
 				/>
 				{t(labels[k])}
 			</label>
 		{/each}
-		<label class="flex flex-col gap-1">
+		<label class="tolerance">
 			{t('compare.tolerance')}
 			<input
 				type="number"
 				min="0"
 				step="any"
-				class="rounded-md border border-line bg-surface px-2 py-1"
+				class="form-control"
 				value={rules.current.tolerance ?? ''}
 				onchange={(e) => {
 					const n = e.currentTarget.valueAsNumber;
@@ -72,3 +71,33 @@
 		</label>
 	</div>
 {/if}
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.toggle {
+			display: inline-flex;
+			flex-shrink: 0;
+			align-items: center;
+			gap: 0.25rem;
+		}
+		.count {
+			padding-inline: 0.25rem;
+			font-variant-numeric: tabular-nums;
+		}
+		.menu {
+			display: flex;
+			width: 16rem;
+			flex-direction: column;
+			gap: 0.5rem;
+			padding: 0.75rem;
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+		}
+		.tolerance {
+			display: flex;
+			flex-direction: column;
+			gap: 0.25rem;
+		}
+	}
+</style>

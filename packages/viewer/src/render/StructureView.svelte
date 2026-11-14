@@ -263,10 +263,8 @@
 		current?.path.at(-1) === box.shape && (current.row ?? '') === row;
 	/** A row's or header's background: the match in view, another match, or its own. */
 	function tint(box: Box, row: string, own: string) {
-		if (isCurrent(box, row))
-			return 'au-structure-current bg-accent-soft ring-2 ring-accent-solid ring-inset';
-		if (hitsAt(box, row))
-			return 'au-structure-match shadow-[inset_3px_0_0_var(--color-accent-solid)]';
+		if (isCurrent(box, row)) return 'au-structure-current current';
+		if (hitsAt(box, row)) return 'au-structure-match match';
 		return own;
 	}
 
@@ -338,21 +336,19 @@
 <!-- How many matches the row or header stands for: a field's name, and its values in every row. -->
 {#snippet hitCount(hits: number)}
 	<span
-		class="au-structure-hits ml-auto shrink-0 rounded-full bg-accent-soft px-1.5 font-sans leading-4 text-accent-800 tabular-nums dark:text-accent-300"
+		class="au-structure-hits hits"
 		use:tooltip={t('find.count', { count: hits, n: n(hits) })}
 	>
 		{n(hits)}
 	</span>
 {/snippet}
 
-<div
-	class="au-structure relative h-full min-h-0 overflow-hidden bg-canvas select-none"
->
+<div class="au-structure structure">
 	<div
 		bind:this={pane}
 		bind:clientWidth={paneWidth}
 		bind:clientHeight={paneHeight}
-		class="absolute inset-0 cursor-grab active:cursor-grabbing"
+		class="pane"
 		role="presentation"
 		{onwheel}
 		{onpointerdown}
@@ -360,13 +356,13 @@
 		onpointerup={() => (drag = undefined)}
 	>
 		<div
-			class="absolute top-0 left-0 origin-top-left"
+			class="drawing"
 			style:transform="translate({dx}px, {dy}px) scale({scale})"
 			style:width="{width}px"
 			style:height="{height}px"
 		>
 			<svg
-				class="pointer-events-none absolute inset-0 overflow-visible"
+				class="edges"
 				{width}
 				{height}
 				aria-hidden="true"
@@ -375,7 +371,7 @@
 					{#if box.from}
 						<path
 							d={edge(box)}
-							class="fill-none stroke-line-strong"
+							class="edge"
 							stroke-width="1.5"
 						/>
 					{/if}
@@ -384,7 +380,7 @@
 			{#each boxes as box (box.id)}
 				{@const headHits = hitsAt(box, '')}
 				<div
-					class="au-structure-box absolute overflow-hidden rounded-md border border-line bg-surface font-mono text-xs shadow-sm"
+					class="au-structure-box box"
 					class:au-structure-flash={flashed === box.id}
 					style:left="{box.x}px"
 					style:top="{box.y}px"
@@ -392,26 +388,19 @@
 					style:height="{box.height}px"
 				>
 					<div
-						class="flex items-baseline gap-2 border-b border-line px-2 {tint(
-							box,
-							'',
-							'bg-subtle'
-						)}"
+						class="head {tint(box, '', 'subtle')}"
 						style:height="{HEADER_HEIGHT}px"
 						style:line-height="{HEADER_HEIGHT}px"
 					>
-						<span
-							class="truncate font-semibold text-accent-800 dark:text-accent-300"
-						>
+						<span class="key">
 							{box.key ?? '$'}
 						</span>
 						{#if headHits}
 							{@render hitCount(headHits)}
 						{/if}
 						<span
-							class="shrink-0 font-sans text-ink-soft {headHits
-								? ''
-								: 'ml-auto'}"
+							class="aside"
+							class:end={!headHits}
 						>
 							{headline(box)}
 						</span>
@@ -420,18 +409,18 @@
 						{@const share = fill(row.field, box.over)}
 						{@const hits = hitsAt(box, row.key)}
 						<div
-							class="flex items-baseline gap-2 px-2 {tint(box, row.key, '')}"
+							class="row {tint(box, row.key, '')}"
 							style:height="{ROW_HEIGHT}px"
 							style:line-height="{ROW_HEIGHT}px"
 						>
 							{#if row.key}
-								<span class="shrink-0 text-ink">{row.key}</span>
+								<span class="name">{row.key}</span>
 							{/if}
 							{#if row.back !== undefined}
 								{@const target = boxes[row.back]}
 								<!-- Recursion: points to the box it repeats, and brings it into view. -->
 								<button
-									class="min-w-0 truncate text-left text-accent hover:underline"
+									class="link jump"
 									use:tooltip={summary(row.field)}
 									onclick={() => show(target)}
 								>
@@ -441,7 +430,7 @@
 								{@const shape = row.closed ?? boxes[row.child!].shape}
 								<!-- Draws the box it leads to, or puts it and what hangs from it away. -->
 								<button
-									class="min-w-0 truncate text-left text-accent hover:underline"
+									class="link jump"
 									aria-expanded={!row.closed}
 									use:tooltip={summary(row.field)}
 									onclick={() =>
@@ -452,7 +441,7 @@
 								</button>
 							{:else}
 								<span
-									class="min-w-0 truncate text-ink-soft"
+									class="values"
 									use:tooltip={summary(row.field)}
 								>
 									{summary(row.field)}
@@ -463,9 +452,8 @@
 							{/if}
 							{#if share}
 								<span
-									class="shrink-0 font-sans text-ink-soft tabular-nums {hits
-										? ''
-										: 'ml-auto'}"
+									class="aside share"
+									class:end={!hits}
 								>
 									{share}
 								</span>
@@ -474,7 +462,7 @@
 					{/each}
 					{#if box.hidden}
 						<button
-							class="w-full px-2 text-left font-sans text-accent hover:underline"
+							class="link more"
 							style:height="{ROW_HEIGHT}px"
 							onclick={() => allRows.add(box.shape)}
 						>
@@ -489,7 +477,7 @@
 		</div>
 	</div>
 	{#if !shared}<div
-			class="au-structure-search absolute top-2 left-2 w-96 max-w-[calc(100%-1rem)] rounded-md border border-line bg-surface p-1 shadow-sm"
+			class="au-structure-search search"
 			role="search"
 		>
 			<FindBox
@@ -507,7 +495,7 @@
 	{#if mapShown}
 		<!-- A pointer's shortcut over the drawing; search and the buttons do it by keyboard. -->
 		<svg
-			class="au-structure-map absolute bottom-2 left-2 cursor-pointer rounded-md border border-line bg-surface/90 shadow-sm"
+			class="au-structure-map map"
 			width={width * mapScale + 8}
 			height={height * mapScale + 8}
 			aria-hidden="true"
@@ -521,9 +509,8 @@
 						y={box.y * mapScale}
 						width={BOX_WIDTH * mapScale}
 						height={Math.max(1, box.height * mapScale)}
-						class={tally.byBox.has(box.shape)
-							? 'fill-accent-solid'
-							: 'fill-line-strong'}
+						class="spot"
+						class:hit={tally.byBox.has(box.shape)}
 					/>
 				{/each}
 				<rect
@@ -531,41 +518,41 @@
 					y={(-dy / scale) * mapScale}
 					width={(paneWidth / scale) * mapScale}
 					height={(paneHeight / scale) * mapScale}
-					class="fill-accent-solid/10 stroke-accent-solid"
+					class="view"
 					stroke-width="1"
 				/>
 			</g>
 		</svg>
 	{/if}
-	<div class="absolute right-2 bottom-2 flex gap-1">
+	<div class="zoom">
 		<button
-			class="rounded-md border border-line bg-surface p-1.5 text-ink-soft hover:bg-subtle"
+			class="zoom-button"
 			aria-label={t('structure.zoomOut')}
 			onclick={() => center(1 / 1.25)}
 		>
 			<IconMinus
-				class="size-3.5"
+				class="icon"
 				aria-hidden="true"
 			/>
 		</button>
 		<button
-			class="rounded-md border border-line bg-surface p-1.5 text-ink-soft hover:bg-subtle"
+			class="zoom-button"
 			aria-label={t('structure.zoomIn')}
 			onclick={() => center(1.25)}
 		>
 			<IconPlus
-				class="size-3.5"
+				class="icon"
 				aria-hidden="true"
 			/>
 		</button>
 		<button
-			class="rounded-md border border-line bg-surface p-1.5 text-ink-soft hover:bg-subtle"
+			class="zoom-button"
 			aria-label={t('structure.fit')}
 			use:tooltip={t('structure.fit')}
 			onclick={fit}
 		>
 			<IconMaximize
-				class="size-3.5"
+				class="icon"
 				aria-hidden="true"
 			/>
 		</button>
@@ -573,12 +560,189 @@
 </div>
 
 <style>
-	.au-structure-flash {
-		animation: au-structure-flash 1.6s ease-out;
-	}
-	@keyframes au-structure-flash {
-		from {
-			box-shadow: 0 0 0 3px var(--color-accent-500);
+	@layer reset, base, components;
+	@layer components {
+		.structure {
+			position: relative;
+			height: 100%;
+			min-height: 0;
+			overflow: hidden;
+			background-color: var(--color-canvas);
+			user-select: none;
+		}
+		.pane {
+			position: absolute;
+			inset: 0;
+			cursor: grab;
+			&:active {
+				cursor: grabbing;
+			}
+		}
+		.drawing {
+			position: absolute;
+			top: 0;
+			left: 0;
+			transform-origin: top left;
+		}
+		.edges {
+			position: absolute;
+			inset: 0;
+			overflow: visible;
+			pointer-events: none;
+		}
+		.edge {
+			fill: none;
+			stroke: var(--color-line-strong);
+		}
+		/* What floats over the drawing: the boxes, the search, the overview map. */
+		.box,
+		.search,
+		.map {
+			border: 1px solid var(--color-line);
+			border-radius: var(--radius-md);
+			background-color: var(--color-surface);
+			box-shadow: var(--shadow-sm);
+		}
+		.box {
+			position: absolute;
+			overflow: hidden;
+			font-family: var(--font-mono);
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+		}
+		.head,
+		.row {
+			display: flex;
+			align-items: baseline;
+			gap: 0.5rem;
+			padding-inline: 0.5rem;
+		}
+		.head {
+			border-bottom: 1px solid var(--color-line);
+		}
+		/* A row's or header's background: its own, another match, the match in view. */
+		.subtle {
+			background-color: var(--color-subtle);
+		}
+		.match {
+			box-shadow: inset 3px 0 0 var(--color-accent-solid);
+		}
+		.current {
+			background-color: var(--color-accent-soft);
+			box-shadow: inset 0 0 0 2px var(--color-accent-solid);
+		}
+		.key {
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+			font-weight: 600;
+			color: var(--color-accent-800);
+		}
+		.hits {
+			margin-left: auto;
+			flex-shrink: 0;
+			padding-inline: 0.375rem;
+			border-radius: calc(infinity * 1px);
+			background-color: var(--color-accent-soft);
+			font-family: var(--font-sans);
+			line-height: 1rem;
+			font-variant-numeric: tabular-nums;
+			color: var(--color-accent-800);
+		}
+		:global([data-theme='dark']) :is(.key, .hits) {
+			color: var(--color-accent-300);
+		}
+		.aside {
+			flex-shrink: 0;
+			font-family: var(--font-sans);
+			color: var(--color-ink-soft);
+		}
+		.share {
+			font-variant-numeric: tabular-nums;
+		}
+		.end {
+			margin-left: auto;
+		}
+		.name {
+			flex-shrink: 0;
+			color: var(--color-ink);
+		}
+		.jump,
+		.values {
+			min-width: 0;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+			text-align: left;
+		}
+		.values {
+			color: var(--color-ink-soft);
+		}
+		.more {
+			width: 100%;
+			padding-inline: 0.5rem;
+			text-align: left;
+			font-family: var(--font-sans);
+		}
+		.search {
+			position: absolute;
+			top: 0.5rem;
+			left: 0.5rem;
+			width: 24rem;
+			max-width: calc(100% - 1rem);
+			padding: 0.25rem;
+		}
+		.map {
+			position: absolute;
+			bottom: 0.5rem;
+			left: 0.5rem;
+			background-color: color-mix(
+				in oklab,
+				var(--color-surface) 90%,
+				transparent
+			);
+			cursor: pointer;
+		}
+		.spot {
+			fill: var(--color-line-strong);
+			&.hit {
+				fill: var(--color-accent-solid);
+			}
+		}
+		.view {
+			fill: color-mix(in oklab, var(--color-accent-solid) 10%, transparent);
+			stroke: var(--color-accent-solid);
+		}
+		.zoom {
+			position: absolute;
+			right: 0.5rem;
+			bottom: 0.5rem;
+			display: flex;
+			gap: 0.25rem;
+		}
+		.zoom-button {
+			padding: 0.375rem;
+			border: 1px solid var(--color-line);
+			border-radius: var(--radius-md);
+			background-color: var(--color-surface);
+			color: var(--color-ink-soft);
+			@media (hover: hover) {
+				&:hover {
+					background-color: var(--color-subtle);
+				}
+			}
+		}
+		.zoom-button :global(.icon) {
+			width: 0.875rem;
+			height: 0.875rem;
+		}
+		.au-structure-flash {
+			animation: au-structure-flash 1.6s ease-out;
+		}
+		@keyframes au-structure-flash {
+			from {
+				box-shadow: 0 0 0 3px var(--color-accent-500);
+			}
 		}
 	}
 </style>

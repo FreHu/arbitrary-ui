@@ -1,0 +1,109 @@
+/* What the landing page and the business page draw alike (docs/styling.md lists them).
+   Imported by +layout.svelte. */
+@layer reset, base, components;
+
+@layer components {
+	/* The page's heading and the paragraph under it. */
+	.site-title {
+		font-size: var(--text-4xl);
+		line-height: var(--text-4xl--line-height);
+		font-weight: 600;
+		letter-spacing: -0.025em;
+		text-wrap: balance;
+		@media (width >= 40rem) {
+			font-size: var(--text-6xl);
+			line-height: var(--text-6xl--line-height);
+		}
+	}
+	.site-intro {
+		margin-top: 1.5rem;
+		max-width: 42rem;
+		font-size: var(--text-lg);
+		line-height: var(--text-lg--line-height);
+		text-wrap: pretty;
+		color: var(--color-ink-soft);
+	}
+
+	/* A section's column, and the band behind a section that stands apart from the one above. */
+	.site-section {
+		margin-inline: auto;
+		max-width: 72rem;
+		padding: 5rem 1rem;
+	}
+	.site-band {
+		scroll-margin-top: 4rem;
+		border-top: 1px solid var(--color-line);
+		background-color: var(--color-subtle);
+	}
+	/* A section's heading and the paragraph under it. */
+	.site-heading {
+		font-size: var(--text-3xl);
+		line-height: var(--text-3xl--line-height);
+		font-weight: 600;
+		letter-spacing: -0.025em;
+	}
+	.site-lead {
+		margin-top: 0.75rem;
+		max-width: 42rem;
+		color: var(--color-ink-soft);
+	}
+
+	/* A box in a section's grid: a feature, a plan, a price. */
+	.site-card {
+		padding: 1.25rem;
+		border: 1px solid var(--color-line);
+		border-radius: var(--radius-xl);
+		background-color: var(--color-surface);
+		&.featured {
+			border-color: var(--color-accent-line);
+		}
+	}
+	/* A card's icon and title in a row. */
+	.site-card-head {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		& > svg {
+			width: 1.25rem;
+			height: 1.25rem;
+			color: var(--color-accent);
+		}
+	}
+	.site-card-text {
+		margin-top: 0.75rem;
+		font-size: var(--text-sm);
+		line-height: var(--text-sm--line-height);
+		color: var(--color-ink-soft);
+	}
+	/* A card's bulleted points; the space between them is the page's. */
+	.site-points {
+		padding-left: 1.25rem;
+		list-style-type: disc;
+		font-size: var(--text-sm);
+		line-height: var(--text-sm--line-height);
+		color: var(--color-ink-soft);
+	}
+
+	/* The whole page, under the header and the footer. */
+	.site-page {
+		min-height: 100dvh;
+		background-color: var(--color-canvas);
+		color: var(--color-ink);
+	}
+
+	/* The three plans and their prices. */
+	.site-plans {
+		display: grid;
+		gap: 1rem;
+		margin-top: 2.5rem;
+		@media (width >= 48rem) {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+	.site-price {
+		margin-top: 0.25rem;
+		font-size: var(--text-2xl);
+		line-height: var(--text-2xl--line-height);
+		font-weight: 600;
+	}
+}

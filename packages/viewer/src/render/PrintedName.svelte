@@ -14,7 +14,7 @@
 </script>
 
 {#if printing.on}
-	<p class="mt-4 text-xs text-muted">
+	<p class="printed">
 		{name} · {new Intl.DateTimeFormat(format.locale, {
 			dateStyle: 'medium',
 			timeStyle: 'short',
@@ -22,3 +22,15 @@
 		}).format(new Date())}
 	</p>
 {/if}
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.printed {
+			margin-top: 1rem;
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			color: var(--color-muted);
+		}
+	}
+</style>

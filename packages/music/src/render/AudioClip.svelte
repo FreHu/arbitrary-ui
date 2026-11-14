@@ -239,14 +239,14 @@
 
 <div
 	class={[
-		'au-audio max-w-full min-w-0 flex-col gap-1.5',
-		stage ? 'flex w-full gap-3' : 'inline-flex',
-		!stage && analyser && !inCell && 'w-[min(100%,28rem)]'
+		'au-audio clip',
+		stage && 'stage',
+		!stage && analyser && !inCell && 'wide'
 	]}
 	bind:this={box}
 >
 	{#snippet clockText()}
-		<span class="shrink-0 text-xs whitespace-nowrap text-muted tabular-nums">
+		<span class="clock readout">
 			{#if playing || time > 0}<ClockTime
 					seconds={time}
 					of={total}
@@ -255,7 +255,7 @@
 	{/snippet}
 	{#snippet captionText()}
 		<span
-			class="min-w-0 truncate text-xs text-muted"
+			class="caption"
 			use:tooltip={captionTitle}
 		>
 			{#if beside.missing}{t('music.notInFolder', { caption })}
@@ -267,12 +267,12 @@
 	{#if stage}
 		<!-- On the page-wide player, what's playing and where, over the waveform, which then
 		     gets the row to itself. Indented past the play button, to start where it does. -->
-		<div class="flex min-w-0 items-baseline justify-between gap-3 pl-9">
+		<div class="heading">
 			{@render captionText()}
 			{@render clockText()}
 		</div>
 	{/if}
-	<div class="flex min-w-0 items-center gap-2">
+	<div class="row">
 		<PlayButton
 			icon={playing ? IconPause : IconPlay}
 			label={playing ? t('music.pause') : t('music.play')}
@@ -284,7 +284,7 @@
 				{peaks}
 				progress={Number.isFinite(duration) && duration ? time / duration : 0}
 				{marks}
-				class={stage ? 'h-24 min-w-0 flex-1' : 'h-8 w-48 min-w-0 flex-1'}
+				class="track"
 				onseek={seek}
 			/>
 		{/if}
@@ -296,12 +296,7 @@
 	<!-- The lyric line being sung. Its room is kept while there are lyrics, so the spectrogram
 	     doesn't jump between lines. -->
 	{#if nearby?.lines.length}
-		<p
-			class={[
-				'au-sung min-h-[1.5em] font-medium text-ink',
-				stage ? 'pl-9 text-center text-2xl' : 'text-base'
-			]}
-		>
+		<p class="au-sung sung">
 			{#if sung}<LyricText
 					line={sung}
 					time={nearby.time}
@@ -336,3 +331,72 @@
 		onloadedmetadata={() => (duration = el?.duration ?? NaN)}
 	></audio>
 </div>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.clip {
+			display: inline-flex;
+			flex-direction: column;
+			gap: 0.375rem;
+			min-width: 0;
+			max-width: 100%;
+			&.stage {
+				display: flex;
+				width: 100%;
+				gap: 0.75rem;
+			}
+			&.wide {
+				width: min(100%, 28rem);
+			}
+		}
+		.clock {
+			flex-shrink: 0;
+			white-space: nowrap;
+		}
+		.caption {
+			min-width: 0;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			color: var(--color-muted);
+		}
+		.heading {
+			display: flex;
+			align-items: baseline;
+			justify-content: space-between;
+			gap: 0.75rem;
+			min-width: 0;
+			padding-left: 2.25rem;
+		}
+		.row {
+			display: flex;
+			align-items: center;
+			gap: 0.5rem;
+			min-width: 0;
+		}
+		.row :global(.au-waveform.track) {
+			flex: 1;
+			min-width: 0;
+		}
+		.stage .row :global(.au-waveform.track) {
+			width: auto;
+			height: 6rem;
+		}
+		.sung {
+			min-height: 1.5em;
+			font-size: var(--text-base);
+			line-height: var(--text-base--line-height);
+			font-weight: 500;
+			color: var(--color-ink);
+		}
+		.stage .sung {
+			padding-left: 2.25rem;
+			text-align: center;
+			font-size: var(--text-2xl);
+			line-height: var(--text-2xl--line-height);
+		}
+	}
+</style>

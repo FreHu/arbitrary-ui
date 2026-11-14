@@ -69,7 +69,7 @@
 	{#each b.values as v, j (j)}
 		{#if v !== 0}
 			<span
-				class="seg min-h-0 min-w-0"
+				class="seg"
 				class:dim={tip.active !== undefined
 					&& (tip.active.bar !== i || (stacked && tip.active.series !== j))}
 				style:flex-grow={Math.abs(v)}
@@ -82,23 +82,23 @@
 {/snippet}
 
 <figure
-	class="au-bars relative flex max-w-3xl min-w-0 flex-col gap-2 text-sm"
+	class="au-bars chart"
 	bind:this={tip.box}
 	aria-label="{title}: {bars
 		.map((b) => `${b.label} ${format(b.total)}`)
 		.join(', ')}"
 >
-	<figcaption class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-		<span class="text-xs font-medium text-muted">{title}</span>
+	<figcaption class="caption">
+		<span class="chart-title">{title}</span>
 		{#if stacked}
-			<ul class="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+			<ul class="legend">
 				{#each stack.series as s, j (s.key)}
-					<li class="flex items-center gap-1.5">
+					<li class="legend-item">
 						<span
-							class="size-2.5 shrink-0 rounded-sm"
+							class="swatch"
 							style:background={fill(j)}
 						></span>
-						<span class="text-ink-soft">{s.label}</span>
+						<span class="series">{s.label}</span>
 					</li>
 				{/each}
 			</ul>
@@ -106,19 +106,17 @@
 	</figcaption>
 
 	{#if vertical}
-		<div class="flex flex-col gap-1">
-			<div class="text-[10px] text-muted tabular-nums">{format(hi)}</div>
+		<div class="vertical">
+			<div class="axis-label">{format(hi)}</div>
 			<div
-				class="grid h-48 items-stretch gap-0.5 border-b border-line-strong"
+				class="columns"
 				style:grid-template-columns="repeat({bars.length}, minmax(0, 1fr))"
 			>
 				{#each bars as b, i (i)}
-					<div class="relative">
+					<div class="cell">
 						<div
-							class="absolute inset-x-0 flex flex-col-reverse gap-0.5 overflow-hidden {b.total
-							< 0
-								? 'rounded-b'
-								: 'rounded-t'}"
+							class="column"
+							class:below={b.total < 0}
 							style:bottom="{at(Math.min(0, b.total))}%"
 							style:height="{span(Math.abs(b.total))}%"
 						>
@@ -128,13 +126,13 @@
 				{/each}
 			</div>
 			<div
-				class="grid gap-0.5 text-[10px] text-muted"
+				class="axis-label labels"
 				style:grid-template-columns="repeat({bars.length}, minmax(0, 1fr))"
 				bind:this={labelRow}
 				bind:clientWidth={rowWidth}
 			>
 				{#each bars as b, i (i)}
-					<span class="overflow-visible text-center whitespace-nowrap">
+					<span class="label">
 						{i % every === 0 ? b.label : ''}
 					</span>
 				{/each}
@@ -142,34 +140,33 @@
 		</div>
 	{:else}
 		<div
-			class="grid items-center gap-x-3 gap-y-1"
+			class="rows"
 			style:grid-template-columns={HORIZONTAL_GRID}
 		>
 			{#each bars as b, i (i)}
 				<span
-					class="truncate text-xs text-ink-soft"
+					class="chart-row-label"
 					use:tooltip={b.label}
 				>
 					{b.label}
 				</span>
-				<div class="relative h-4">
+				<div class="track">
 					{#if lo < 0}
 						<span
-							class="absolute inset-y-0 w-px bg-line-strong"
+							class="zero"
 							style:left="{at(0)}%"
 						></span>
 					{/if}
 					<div
-						class="absolute inset-y-0 flex gap-0.5 overflow-hidden {b.total < 0
-							? 'rounded-l'
-							: 'rounded-r'}"
+						class="bar"
+						class:below={b.total < 0}
 						style:left="{at(Math.min(0, b.total))}%"
 						style:width="{span(Math.abs(b.total))}%"
 					>
 						{@render segments(b, i)}
 					</div>
 				</div>
-				<span class="text-right text-xs text-ink-soft tabular-nums">
+				<span class="chart-row-value">
 					{format(b.total)}
 				</span>
 			{/each}
@@ -177,7 +174,7 @@
 	{/if}
 
 	{#if more > 0 || stack.clipped}
-		<p class="text-xs text-muted">
+		<p class="note">
 			{#if more > 0}{t('chart.barsFirst', {
 					shown: bars.length,
 					total: stack.bars.length
@@ -194,11 +191,11 @@
 			left={tip.at.x + 12}
 			top={tip.at.y + 12}
 		>
-			<div class="font-medium text-ink">{b.label}</div>
+			<div class="tip-head">{b.label}</div>
 			{#if stacked}
-				<div class="flex items-center gap-1.5 text-ink-soft">
+				<div class="tip-line tip-key">
 					<span
-						class="size-2 rounded-sm"
+						class="swatch"
 						style:background={fill(active.series)}
 					></span>
 					{stack.series[active.series].label} · {format(v)} · {share(
@@ -206,11 +203,11 @@
 						b.total
 					)}
 				</div>
-				<div class="text-muted tabular-nums">
+				<div class="tip-note">
 					{t('chart.total', { total: format(b.total) })}
 				</div>
 			{:else}
-				<div class="text-ink-soft tabular-nums">
+				<div class="tip-line">
 					{format(v)}
 				</div>
 			{/if}
@@ -219,11 +216,92 @@
 </figure>
 
 <style>
-	.seg {
-		flex-basis: 0;
-		transition: opacity 120ms;
-	}
-	.seg.dim {
-		opacity: 0.35;
+	@layer reset, base, components;
+	@layer components {
+		.caption {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: baseline;
+			gap: 0.25rem 1rem;
+		}
+		.vertical {
+			display: flex;
+			flex-direction: column;
+			gap: 0.25rem;
+		}
+		.columns {
+			display: grid;
+			height: 12rem;
+			align-items: stretch;
+			gap: 0.125rem;
+			border-bottom: 1px solid var(--color-line-strong);
+		}
+		.cell {
+			position: relative;
+		}
+		.column {
+			position: absolute;
+			inset-inline: 0;
+			display: flex;
+			flex-direction: column-reverse;
+			gap: 0.125rem;
+			overflow: hidden;
+			border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+			&.below {
+				border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+			}
+		}
+		.labels {
+			display: grid;
+			gap: 0.125rem;
+		}
+		.label {
+			overflow: visible;
+			text-align: center;
+			white-space: nowrap;
+		}
+		.rows {
+			display: grid;
+			align-items: center;
+			gap: 0.25rem 0.75rem;
+		}
+		.track {
+			position: relative;
+			height: 1rem;
+		}
+		.zero {
+			position: absolute;
+			inset-block: 0;
+			width: 1px;
+			background-color: var(--color-line-strong);
+		}
+		.bar {
+			position: absolute;
+			inset-block: 0;
+			display: flex;
+			gap: 0.125rem;
+			overflow: hidden;
+			border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+			&.below {
+				border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+			}
+		}
+		.note {
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			color: var(--color-muted);
+		}
+		.seg {
+			min-width: 0;
+			min-height: 0;
+			flex-basis: 0;
+			transition: opacity 120ms;
+		}
+		.seg.dim {
+			opacity: 0.35;
+		}
+		.series {
+			color: var(--color-ink-soft);
+		}
 	}
 </style>

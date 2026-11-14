@@ -48,30 +48,30 @@
 </script>
 
 <figure
-	class="au-spread relative flex max-w-3xl min-w-0 flex-col gap-2 text-sm"
+	class="au-spread chart"
 	bind:this={tip.box}
 	aria-label="{title}: {shown
 		.map((g) => `${g.label} ${format(g.spread.median)}`)
 		.join(', ')}"
 >
-	<figcaption class="flex flex-wrap items-baseline gap-x-3 text-xs">
-		<span class="font-medium text-muted">{title}</span>
-		<span class="text-muted">{t('chart.spreadKey')}</span>
+	<figcaption class="caption">
+		<span class="chart-title">{title}</span>
+		<span class="key">{t('chart.spreadKey')}</span>
 	</figcaption>
 	<div
-		class="grid items-center gap-x-3 gap-y-1"
+		class="rows"
 		style:grid-template-columns={GRID}
 	>
 		{#each shown as g, i (i)}
 			{@const s = g.spread}
 			<span
-				class="truncate text-xs text-ink-soft"
+				class="chart-row-label"
 				use:tooltip={g.label}
 			>
 				{g.label}
 			</span>
 			<div
-				class="relative h-4"
+				class="track"
 				class:dim={tip.active !== undefined && tip.active !== i}
 				role="presentation"
 				{...tip.on(i)}
@@ -79,29 +79,29 @@
 				<!-- A whisker each side of the box of the middle half, its median a bar across. -->
 				{#each [[s.low, s.q1], [s.q3, s.high]] as [from, to], k (k)}
 					<span
-						class="absolute top-1/2 h-px bg-neutral-400 dark:bg-neutral-500"
+						class="whisker"
 						style:left="{at(from)}%"
 						style:width="{at(to) - at(from)}%"
 					></span>
 				{/each}
 				<span
-					class="absolute inset-y-0.5 rounded-sm border border-(--cat-1) bg-(--cat-1)/45"
+					class="box"
 					style:left="{at(s.q1)}%"
 					style:width="max(2px, {at(s.q3) - at(s.q1)}%)"
 				></span>
 				<span
-					class="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-(--cat-1)"
+					class="median"
 					style:left="{at(s.median)}%"
 				></span>
 				{#each s.outliers.filter((o) => o >= lo && o <= hi) as o, k (k)}
 					<span
-						class="absolute top-1/2 size-1.5 -translate-1/2 rounded-full border border-muted"
+						class="outlier"
 						style:left="{at(o)}%"
 					></span>
 				{/each}
 				{#if s.outliers.some((o) => o > hi)}
 					<span
-						class="absolute top-1/2 right-0 translate-x-full -translate-y-1/2 pl-0.5 text-[10px] leading-none text-muted"
+						class="beyond high"
 						aria-hidden="true"
 					>
 						›
@@ -109,27 +109,27 @@
 				{/if}
 				{#if s.outliers.some((o) => o < lo)}
 					<span
-						class="absolute top-1/2 left-0 -translate-x-full -translate-y-1/2 pr-0.5 text-[10px] leading-none text-muted"
+						class="beyond low"
 						aria-hidden="true"
 					>
 						‹
 					</span>
 				{/if}
 			</div>
-			<span class="text-right text-xs text-ink-soft tabular-nums">
+			<span class="chart-row-value">
 				{format(s.median)}
 			</span>
 		{/each}
 		<!-- The scale's ends, under the tracks. -->
 		<span></span>
-		<div class="flex justify-between text-[10px] text-muted tabular-nums">
+		<div class="axis-label ends">
 			<span>{format(lo)}</span>
 			<span>{format(hi)}</span>
 		</div>
 		<span></span>
 	</div>
 	{#if more > 0}
-		<p class="text-xs text-muted">
+		<p class="note">
 			{t('chart.barsFirst', { shown: shown.length, total: groups.length })}
 		</p>
 	{/if}
@@ -140,17 +140,17 @@
 			left={tip.at.x + 12}
 			top={tip.at.y + 12}
 		>
-			<div class="font-medium text-ink">{g.label}</div>
-			<div class="text-ink-soft tabular-nums">
+			<div class="tip-head">{g.label}</div>
+			<div class="tip-line">
 				{t('chart.spreadMedian', { median: format(s.median) })}
 			</div>
-			<div class="text-ink-soft tabular-nums">
+			<div class="tip-line">
 				{t('chart.spreadMiddle', { q1: format(s.q1), q3: format(s.q3) })}
 			</div>
-			<div class="text-ink-soft tabular-nums">
+			<div class="tip-line">
 				{t('chart.spreadRange', { min: format(s.min), max: format(s.max) })}
 			</div>
-			<div class="text-muted tabular-nums">
+			<div class="tip-note">
 				{t('chart.values', {
 					count: s.count,
 					n: count(s.count)
@@ -162,8 +162,90 @@
 </figure>
 
 <style>
-	.dim {
-		opacity: 0.4;
-		transition: opacity 120ms;
+	@layer reset, base, components;
+	@layer components {
+		.caption {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: baseline;
+			column-gap: 0.75rem;
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+		}
+		.key {
+			color: var(--color-muted);
+		}
+		.rows {
+			display: grid;
+			align-items: center;
+			gap: 0.25rem 0.75rem;
+		}
+		.track {
+			position: relative;
+			height: 1rem;
+		}
+		.dim {
+			opacity: 0.4;
+			transition: opacity 120ms;
+		}
+		.whisker {
+			position: absolute;
+			top: 50%;
+			height: 1px;
+			background-color: var(--color-neutral-400);
+		}
+		:global([data-theme='dark']) .whisker {
+			background-color: var(--color-neutral-500);
+		}
+		.box {
+			position: absolute;
+			inset-block: 0.125rem;
+			border: 1px solid var(--cat-1);
+			border-radius: var(--radius-sm);
+			background-color: color-mix(in oklab, var(--cat-1) 45%, transparent);
+		}
+		.median {
+			position: absolute;
+			inset-block: 0;
+			width: 0.125rem;
+			translate: -50%;
+			background-color: var(--cat-1);
+		}
+		.outlier {
+			position: absolute;
+			top: 50%;
+			width: 0.375rem;
+			height: 0.375rem;
+			translate: -50% -50%;
+			border: 1px solid var(--color-muted);
+			border-radius: 9999px;
+		}
+		/* An arrow past the scale's end, for outliers beyond it. */
+		.beyond {
+			position: absolute;
+			top: 50%;
+			font-size: 10px;
+			line-height: 1;
+			color: var(--color-muted);
+			&.high {
+				right: 0;
+				translate: 100% -50%;
+				padding-left: 0.125rem;
+			}
+			&.low {
+				left: 0;
+				translate: -100% -50%;
+				padding-right: 0.125rem;
+			}
+		}
+		.ends {
+			display: flex;
+			justify-content: space-between;
+		}
+		.note {
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			color: var(--color-muted);
+		}
 	}
 </style>

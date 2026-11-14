@@ -113,10 +113,10 @@
 	};
 </script>
 
-<figure class="au-histogram hist relative">
-	<div class="mb-1 flex items-center gap-2 text-xs">
-		<span class="font-medium text-muted">{title}</span>
-		<span class="text-muted tabular-nums">
+<figure class="au-histogram hist">
+	<div class="chart-header header">
+		<span class="chart-title">{title}</span>
+		<span>
 			· {t('chart.values', { count: total, n: count(total) })}
 		</span>
 		{#if onclose}
@@ -129,7 +129,7 @@
 	<div
 		bind:this={tip.box}
 		bind:clientWidth={width}
-		class="relative w-full max-w-3xl"
+		class="chart-plot"
 	>
 		{#if width}
 			<svg
@@ -203,10 +203,10 @@
 					left={Math.min(PAD.left + (active + 0.5) * bw, width - 160)}
 					top={Math.max(0, y(data.counts[active]) - 52)}
 				>
-					<div class="text-ink-soft tabular-nums">
+					<div class="tip-line">
 						{range(active)}
 					</div>
-					<div class="font-medium text-ink tabular-nums">
+					<div class="tip-head">
 						{t('chart.values', {
 							count: data.counts[active],
 							n: count(data.counts[active])
@@ -219,34 +219,41 @@
 </figure>
 
 <style>
-	/* Single series: one sequential hue (the first chart colour); no legend, the title names it. */
-	.hist {
-		--hist-bar: var(--cat-1);
-		--hist-grid: var(--color-neutral-200);
-		--hist-axis: var(--color-faint);
-		--hist-text: var(--color-muted);
-	}
-	:global([data-theme='dark']) .hist {
-		--hist-grid: var(--color-neutral-800);
-	}
-	.bar {
-		fill: var(--hist-bar);
-		transition: opacity 120ms;
-	}
-	.bar.dim {
-		opacity: 0.4;
-	}
-	.grid {
-		stroke: var(--hist-grid);
-		stroke-width: 1;
-	}
-	.axis {
-		stroke: var(--hist-axis);
-		stroke-width: 1;
-	}
-	.tick {
-		fill: var(--hist-text);
-		font-size: 11px;
-		font-variant-numeric: tabular-nums;
+	@layer reset, base, components;
+	@layer components {
+		/* Single series: one sequential hue (the first chart colour); no legend, the title names it. */
+		.hist {
+			position: relative;
+			--hist-bar: var(--cat-1);
+			--hist-grid: var(--color-neutral-200);
+			--hist-axis: var(--color-faint);
+			--hist-text: var(--color-muted);
+		}
+		:global([data-theme='dark']) .hist {
+			--hist-grid: var(--color-neutral-800);
+		}
+		.header {
+			margin-bottom: 0.25rem;
+		}
+		.bar {
+			fill: var(--hist-bar);
+			transition: opacity 120ms;
+		}
+		.bar.dim {
+			opacity: 0.4;
+		}
+		.grid {
+			stroke: var(--hist-grid);
+			stroke-width: 1;
+		}
+		.axis {
+			stroke: var(--hist-axis);
+			stroke-width: 1;
+		}
+		.tick {
+			fill: var(--hist-text);
+			font-size: 11px;
+			font-variant-numeric: tabular-nums;
+		}
 	}
 </style>

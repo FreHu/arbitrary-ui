@@ -58,7 +58,7 @@
 <button
 	bind:this={button}
 	{disabled}
-	class={buttonClass}
+	class="opener {buttonClass}"
 	aria-label={label}
 	aria-haspopup="menu"
 	aria-expanded={at !== undefined}
@@ -72,7 +72,7 @@
 	}}
 >
 	<IconChevronDown
-		class="size-3.5"
+		class="icon"
 		aria-hidden="true"
 	/>
 </button>
@@ -84,7 +84,7 @@
 			onclose: () => (at = undefined),
 			focus: `${ITEM}[aria-checked="true"]`
 		}}
-		class="fixed z-50 flex w-72 flex-col rounded-lg border border-line bg-surface p-1 shadow-lg"
+		class="popup menu"
 		role="menu"
 		aria-label={label}
 		tabindex="-1"
@@ -95,15 +95,64 @@
 				role="menuitemradio"
 				aria-checked={value === c.id}
 				disabled={c.disabled}
-				class="flex flex-col gap-0.5 rounded-md px-2.5 py-2 text-left outline-none hover:bg-tint focus-visible:bg-tint disabled:opacity-50 disabled:hover:bg-transparent {value
-				=== c.id
-					? 'bg-accent-soft'
-					: ''}"
+				class="menu-item choice"
+				class:chosen={value === c.id}
 				onclick={() => choose(c.id)}
 			>
-				<span class="text-sm font-medium text-ink">{c.label}</span>
-				<span class="text-xs text-muted">{c.hint}</span>
+				<span class="name">{c.label}</span>
+				<span class="hint">{c.hint}</span>
 			</button>
 		{/each}
 	</div>
 {/if}
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.opener :global(.icon) {
+			width: 0.875rem;
+			height: 0.875rem;
+		}
+		.menu {
+			display: flex;
+			flex-direction: column;
+			width: 18rem;
+			padding: 0.25rem;
+		}
+		.choice {
+			flex-direction: column;
+			gap: 0.125rem;
+			padding: 0.5rem 0.625rem;
+			border-radius: var(--radius-md);
+			&:disabled {
+				opacity: 0.5;
+			}
+			/* The pointer's and the keyboard's tint still show over the chosen one. */
+			&.chosen {
+				background-color: var(--color-accent-soft);
+				&:focus-visible {
+					background-color: var(--color-tint);
+				}
+				@media (hover: hover) {
+					&:hover {
+						background-color: var(--color-tint);
+					}
+					&:disabled:hover {
+						background-color: transparent;
+					}
+				}
+			}
+		}
+		.name {
+			font-size: var(--text-sm);
+			line-height: var(--text-sm--line-height);
+			font-weight: 500;
+			color: var(--color-ink);
+		}
+		.hint {
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			color: var(--color-muted);
+		}
+	}
+</style>

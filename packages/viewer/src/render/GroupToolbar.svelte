@@ -66,11 +66,11 @@
 	} = $props();
 </script>
 
-<div class="au-grouped flex flex-wrap items-center gap-2 text-xs text-muted">
-	<label class="flex items-center gap-1.5 print:hidden">
+<div class="au-grouped tool-row">
+	<label class="group-by screen-only">
 		{t('group.groupedBy')}
 		<select
-			class="{SELECT} font-semibold"
+			class="{SELECT} picked"
 			value={group}
 			onchange={(e) => ongroup(e.currentTarget.value as ColumnKey)}
 		>
@@ -92,11 +92,11 @@
 		</select>
 	{/if}
 	<button
-		class="{BUTTON} inline-flex items-center gap-1"
+		class="{BUTTON} with-icon"
 		onclick={onungroup}
 	>
 		<IconX
-			class="size-3.5"
+			class="icon"
 			aria-hidden="true"
 		/>
 		{t('group.ungroup')}
@@ -117,14 +117,12 @@
 		] as const}
 		{#each kinds as [kind, name, Icon] (kind)}
 			<button
-				class="{BUTTON} inline-flex items-center gap-1 {chart === kind
-					? 'bg-tint'
-					: ''}"
+				class="{BUTTON} with-icon"
 				aria-pressed={chart === kind}
 				onclick={() => (chart = chart === kind ? undefined : kind)}
 			>
 				<Icon
-					class="size-3.5"
+					class="icon"
 					aria-hidden="true"
 				/>
 				{name}
@@ -157,3 +155,29 @@
 	{/if}
 	{@render children()}
 </div>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.group-by {
+			display: flex;
+			align-items: center;
+			gap: 0.375rem;
+		}
+		.picked {
+			font-weight: 600;
+		}
+		.with-icon {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.25rem;
+			&[aria-pressed='true'] {
+				background-color: var(--color-tint);
+			}
+		}
+		.with-icon :global(.icon) {
+			width: 0.875rem;
+			height: 0.875rem;
+		}
+	}
+</style>

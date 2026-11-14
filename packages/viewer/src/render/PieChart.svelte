@@ -87,18 +87,17 @@
 
 {#if otherShare > OTHER_WARN}
 	<!-- A pie whose biggest slice is "Other" answers nothing; say so instead of drawing it. -->
-	<p class="au-pie max-w-md text-xs text-warn">
+	<p class="au-pie warning">
 		{t('chart.pieTooManyGroups', { share: pct(slices.at(-1)!.value) })}
 	</p>
 {:else}
-	<figure class="au-pie flex flex-wrap items-center gap-6">
+	<figure class="au-pie pie">
 		<div
-			class="relative"
+			class="plot"
 			bind:this={tip.box}
 		>
 			<svg
 				viewBox="0 0 200 200"
-				class="size-44 overflow-visible"
 				role="img"
 				aria-label="{title}: {slices
 					.map((s) => `${s.label} ${pct(s.value)}`)
@@ -135,38 +134,36 @@
 					left={tip.at.x + 12}
 					top={tip.at.y + 12}
 				>
-					<div class="font-medium text-ink">
+					<div class="tip-head">
 						{s.label}
 					</div>
-					<div class="text-ink-soft tabular-nums">
+					<div class="tip-line">
 						{s.display} · {pct(s.value)}
 					</div>
 				</ChartTip>
 			{/if}
 		</div>
 
-		<figcaption class="min-w-0 text-sm">
-			<div class="mb-2 text-xs font-medium text-muted">{title}</div>
-			<ul class="flex flex-col gap-1">
+		<figcaption class="caption">
+			<div class="chart-title title">{title}</div>
+			<ul class="entries">
 				{#each slices as s, i (s.label)}
 					<li
-						class="flex items-center gap-2 rounded px-1 tabular-nums {tip.active
-						=== i
-							? 'bg-tint'
-							: ''}"
+						class="entry"
+						class:on={tip.active === i}
 						{...tip.on(i, false)}
 					>
 						<span
-							class="size-2.5 shrink-0 rounded-sm"
+							class="swatch"
 							style:background={fill(i)}
 						></span>
-						<span class="truncate text-ink-soft">
+						<span class="name">
 							{s.label}
 						</span>
-						<span class="ml-auto pl-4 text-ink-soft">
+						<span class="value">
 							{s.display}
 						</span>
-						<span class="w-12 text-right text-muted">{pct(s.value)}</span>
+						<span class="share">{pct(s.value)}</span>
 					</li>
 				{/each}
 			</ul>
@@ -175,13 +172,76 @@
 {/if}
 
 <style>
-	.slice {
-		stroke: var(--cat-surface);
-		stroke-width: 2;
-		stroke-linejoin: round;
-		transition: opacity 120ms;
-	}
-	.slice.dim {
-		opacity: 0.35;
+	@layer reset, base, components;
+	@layer components {
+		.warning {
+			max-width: 28rem;
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			color: var(--color-warn);
+		}
+		.pie {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 1.5rem;
+		}
+		.plot {
+			position: relative;
+		}
+		svg {
+			width: 11rem;
+			height: 11rem;
+			overflow: visible;
+		}
+		.slice {
+			stroke: var(--cat-surface);
+			stroke-width: 2;
+			stroke-linejoin: round;
+			transition: opacity 120ms;
+		}
+		.slice.dim {
+			opacity: 0.35;
+		}
+		.caption {
+			min-width: 0;
+			font-size: var(--text-sm);
+			line-height: var(--text-sm--line-height);
+		}
+		.title {
+			margin-bottom: 0.5rem;
+		}
+		.entries {
+			display: flex;
+			flex-direction: column;
+			gap: 0.25rem;
+		}
+		.entry {
+			display: flex;
+			align-items: center;
+			gap: 0.5rem;
+			padding-inline: 0.25rem;
+			border-radius: var(--radius-sm);
+			font-variant-numeric: tabular-nums;
+			&.on {
+				background-color: var(--color-tint);
+			}
+		}
+		.name {
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+			color: var(--color-ink-soft);
+		}
+		.value {
+			margin-left: auto;
+			padding-left: 1rem;
+			color: var(--color-ink-soft);
+		}
+		.share {
+			width: 3rem;
+			text-align: right;
+			color: var(--color-muted);
+		}
 	}
 </style>

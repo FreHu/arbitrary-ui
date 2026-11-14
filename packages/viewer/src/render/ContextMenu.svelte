@@ -57,25 +57,21 @@
 		anchor,
 		focus: ITEM
 	}}
-	class="au-menu fixed z-50 grid max-h-[min(70vh,28rem)] max-w-[min(27rem,calc(100vw-1rem))] min-w-44 grid-cols-[max-content_minmax(0,1fr)] content-start overflow-y-auto rounded-lg border border-line bg-surface py-1 text-sm shadow-lg *:col-span-2"
+	class="au-menu popup menu"
 >
 	{#each items as item, i (i)}
 		{#if 'separator' in item}
 			<div
-				class="my-1 border-t border-line-faint"
+				class="separator"
 				role="separator"
 			></div>
 		{:else if 'heading' in item}
-			<div
-				class="px-3 pt-1.5 pb-1 text-[11px] font-medium tracking-wide text-muted uppercase"
-			>
+			<div class="group-heading heading">
 				{item.heading}
 			</div>
 		{:else if 'title' in item}
-			<div
-				class="mb-1 flex items-center gap-2 border-b border-line-faint px-3 pt-1 pb-2"
-			>
-				<span class="min-w-0 flex-1 truncate font-semibold text-ink">
+			<div class="title">
+				<span class="title-text">
 					{item.title}
 				</span>
 				<!-- Icons only: the tooltip and the accessible name say what each does. -->
@@ -90,13 +86,12 @@
 							o.onclick();
 							onclose();
 						}}
-						class="grid size-7 shrink-0 place-items-center rounded-md border outline-none disabled:opacity-40 {o.checked
-							? 'border-accent-line bg-accent-soft text-accent'
-							: 'border-line text-ink-soft hover:bg-tint focus-visible:bg-tint'}"
+						class="tool-button compact action"
+						class:on={o.checked}
 					>
 						{#if o.icon}
 							<o.icon
-								class="size-3.5"
+								class="icon"
 								aria-hidden="true"
 							/>
 						{/if}
@@ -106,12 +101,12 @@
 		{:else if 'options' in item}
 			<!-- Labels share one column, as wide as the longest in this language. -->
 			<div
-				class="grid grid-cols-subgrid items-baseline gap-x-2 px-3 py-1"
+				class="options"
 				role="group"
 				aria-label={item.label}
 			>
-				<span class="text-xs text-muted">{item.label}</span>
-				<div class="flex min-w-0 flex-wrap gap-1">
+				<span class="options-label">{item.label}</span>
+				<div class="choices">
 					{#each item.options as o (o.label)}
 						<button
 							role="menuitemradio"
@@ -122,23 +117,22 @@
 								o.onclick();
 								onclose();
 							}}
-							class="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 whitespace-nowrap outline-none disabled:opacity-40 {o.checked
-								? 'border-accent-line bg-accent-soft text-accent'
-								: 'border-line text-ink-soft hover:bg-tint focus-visible:bg-tint'}"
+							class="tool-button compact choice"
+							class:on={o.checked}
 						>
 							{#if o.icon}
 								<o.icon
-									class="size-3.5 shrink-0"
+									class="icon"
 									aria-hidden="true"
 								/>
 							{/if}
 							<!-- The button's baseline, which the row's label lines up with: an icon first
 							     would lend it the icon's bottom edge instead. -->
-							<span class="self-baseline">{o.label}</span>
+							<span class="choice-label">{o.label}</span>
 						</button>
 					{/each}
 					{#if item.note}
-						<span class="au-menu-note basis-full text-xs text-muted">
+						<span class="au-menu-note note">
 							{item.note}
 						</span>
 					{/if}
@@ -153,18 +147,143 @@
 					item.onclick();
 					if (!item.keepOpen) onclose();
 				}}
-				class="flex w-full items-center gap-2 px-3 py-1.5 text-left text-ink-soft outline-none hover:bg-tint focus-visible:bg-tint disabled:text-faint disabled:hover:bg-transparent"
+				class="menu-item item"
 			>
 				{#if item.checked !== undefined}
 					<span
-						class="w-3 shrink-0 text-accent"
+						class="check"
 						aria-hidden="true"
 					>
-						{#if item.checked}<IconCheck class="size-3" />{/if}
+						{#if item.checked}<IconCheck class="check-icon" />{/if}
 					</span>
 				{/if}
-				<span class="truncate">{item.label}</span>
+				<span class="item-label">{item.label}</span>
 			</button>
 		{/if}
 	{/each}
 </div>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.menu {
+			display: grid;
+			grid-template-columns: max-content minmax(0, 1fr);
+			align-content: start;
+			min-width: 11rem;
+			max-width: min(27rem, calc(100vw - 1rem));
+			max-height: min(70vh, 28rem);
+			overflow-y: auto;
+			padding-block: 0.25rem;
+			font-size: var(--text-sm);
+			line-height: var(--text-sm--line-height);
+			& > * {
+				grid-column: span 2 / span 2;
+			}
+		}
+		.menu :global(.icon) {
+			width: 0.875rem;
+			height: 0.875rem;
+			flex-shrink: 0;
+		}
+		.separator {
+			margin-block: 0.25rem;
+			border-top: 1px solid var(--color-line-faint);
+		}
+		.heading {
+			padding: 0.375rem 0.75rem 0.25rem;
+		}
+		.title {
+			display: flex;
+			align-items: center;
+			gap: 0.5rem;
+			margin-bottom: 0.25rem;
+			padding: 0.25rem 0.75rem 0.5rem;
+			border-bottom: 1px solid var(--color-line-faint);
+		}
+		.title-text {
+			min-width: 0;
+			flex: 1;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+			font-weight: 600;
+			color: var(--color-ink);
+		}
+		/* The shared class named too: the compact button's padding would tie with this one's. */
+		.action.tool-button {
+			display: grid;
+			width: 1.75rem;
+			height: 1.75rem;
+			flex-shrink: 0;
+			place-items: center;
+			padding: 0;
+		}
+		.choice {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.25rem;
+			white-space: nowrap;
+		}
+		/* Lit under the keyboard, as under the pointer. */
+		.action,
+		.choice {
+			outline: none;
+			&:not(.on):focus-visible {
+				background-color: var(--color-tint);
+			}
+			/* Checked stays tinted under the pointer, even when it can't be pressed. */
+			&.tool-button.on:disabled {
+				background-color: var(--color-accent-soft);
+			}
+		}
+		.choice-label {
+			align-self: baseline;
+		}
+		.options {
+			display: grid;
+			grid-template-columns: subgrid;
+			align-items: baseline;
+			column-gap: 0.5rem;
+			padding: 0.25rem 0.75rem;
+		}
+		.options-label,
+		.note {
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			color: var(--color-muted);
+		}
+		.choices {
+			display: flex;
+			min-width: 0;
+			flex-wrap: wrap;
+			gap: 0.25rem;
+		}
+		.note {
+			flex-basis: 100%;
+		}
+		.item {
+			align-items: center;
+			gap: 0.5rem;
+			padding: 0.375rem 0.75rem;
+			color: var(--color-ink-soft);
+			&:disabled {
+				color: var(--color-faint);
+			}
+		}
+		.check {
+			width: 0.75rem;
+			flex-shrink: 0;
+			color: var(--color-accent);
+		}
+		.check :global(.check-icon) {
+			width: 0.75rem;
+			height: 0.75rem;
+		}
+		.item-label {
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+	}
+</style>

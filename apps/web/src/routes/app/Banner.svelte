@@ -13,17 +13,21 @@
 		class?: string;
 		children: Snippet;
 	} = $props();
-
-	const TONES = {
-		error: 'border-bad-line bg-bad-soft text-bad-ink',
-		warn: 'border-warn-line bg-warn-soft text-warn-ink'
-	};
 </script>
 
 <div
-	class="border-b px-4 py-2 text-xs print:hidden {TONES[tone]} {extra}"
-	class:font-mono={mono}
+	class="banner {tone} screen-only {extra}"
+	class:mono
 	role={tone === 'error' ? 'alert' : 'status'}
 >
 	{@render children()}
 </div>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.mono {
+			font-family: var(--font-mono);
+		}
+	}
+</style>

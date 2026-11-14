@@ -49,7 +49,8 @@
 	to: number
 )}
 	<button
-		class="{BUTTON} {selecting ? 'font-mono text-[10px]' : ''}"
+		class={BUTTON}
+		class:key={selecting}
 		disabled={selecting ? !canJump : disabled}
 		aria-label={label}
 		use:tooltip={selecting
@@ -61,7 +62,7 @@
 	</button>
 {/snippet}
 
-<div class="flex flex-wrap items-center gap-1.5 text-xs text-muted">
+<div class="tool-row pager">
 	{#if pageCount > 1}
 		{@render pageButton('Home', '«', t('table.firstPage'), current === 0, 0)}
 		{@render pageButton(
@@ -71,7 +72,7 @@
 			current === 0,
 			current - 1
 		)}
-		<span class="px-1 tabular-nums">{rangeText}</span>
+		<span class="range paged">{rangeText}</span>
 		{@render pageButton(
 			'PageDown',
 			'›',
@@ -87,7 +88,7 @@
 			pageCount - 1
 		)}
 	{:else}
-		<span class="tabular-nums">{rangeText}</span>
+		<span class="range">{rangeText}</span>
 	{/if}
 	{#if lineCount > PAGE_SIZES[0]}
 		<select
@@ -95,7 +96,7 @@
 			onchange={() => onpage(0)}
 			aria-label={t('table.rowsPerPage')}
 			use:tooltip={t('table.rowsPerPage')}
-			class="ml-1 {SELECT}"
+			class="{SELECT} page-size"
 		>
 			{#each pageSizes as size (size)}<option value={size}>
 					{size}
@@ -103,3 +104,26 @@
 		</select>
 	{/if}
 </div>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.pager {
+			gap: 0.375rem;
+		}
+		/* While selecting, a button names its key. */
+		.key {
+			font-family: var(--font-mono);
+			font-size: 10px;
+		}
+		.range {
+			font-variant-numeric: tabular-nums;
+		}
+		.paged {
+			padding-inline: 0.25rem;
+		}
+		.page-size {
+			margin-left: 0.25rem;
+		}
+	}
+</style>

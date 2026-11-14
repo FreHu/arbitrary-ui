@@ -38,7 +38,7 @@
 
 <button
 	bind:this={button}
-	class="au-copy-differences inline-flex shrink-0 items-center {BUTTON}"
+	class="au-copy-differences copy {BUTTON}"
 	aria-expanded={at !== undefined}
 	use:tooltip={t('patch.copyTitle')}
 	onclick={() => (at = at ? undefined : below(button!))}
@@ -58,3 +58,14 @@
 		onclose={() => (at = undefined)}
 	/>
 {/if}
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.copy {
+			display: inline-flex;
+			flex-shrink: 0;
+			align-items: center;
+		}
+	}
+</style>

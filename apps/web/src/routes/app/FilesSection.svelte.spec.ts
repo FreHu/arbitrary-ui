@@ -20,7 +20,7 @@ async function file(dir: FileSystemDirectoryHandle, name: string) {
 
 /** The file and folder names the section shows, in order. */
 const shown = () =>
-	[...document.querySelectorAll('.au-files button span.truncate')].map((s) =>
+	[...document.querySelectorAll('.au-files button span.name')].map((s) =>
 		s.textContent?.trim()
 	);
 

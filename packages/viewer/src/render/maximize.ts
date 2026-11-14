@@ -32,9 +32,9 @@ export function maximize(node: HTMLElement, on: boolean) {
 			marker = document.createComment('maximized');
 			node.before(marker);
 			overlay = document.createElement('div');
-			// au-root, so the user's custom CSS still reaches what it shows.
-			overlay.className =
-				'au-root au-maximized fixed inset-0 z-40 overflow-auto bg-canvas p-4 text-ink';
+			// au-root, so the user's custom CSS still reaches what it shows; au-maximized's looks
+			// are in hooks.css.
+			overlay.className = 'au-root au-maximized';
 			overlay.append(node);
 			parent.append(overlay);
 			shown.push(node);

@@ -1,19 +1,27 @@
 <script lang="ts">
 	import type { LyricLine } from '../infer/lrc';
 
-	/** A lyric line, its words lit (`lit`, the accent unless given) as `time` passes them when the LRC times words. */
-	let {
-		line,
-		time,
-		lit = 'text-accent'
-	}: { line: LyricLine; time: number; lit?: string } = $props();
+	/**
+	 * A lyric line, its words lit as `time` passes them when the LRC times words: in the accent,
+	 * or in `--lyric-lit` where a parent sets it.
+	 */
+	let { line, time }: { line: LyricLine; time: number } = $props();
 </script>
 
 {#if line.words}
 	{#each line.words as w, j (j)}{j ? ' ' : ''}
-		<span class={w.time <= time ? lit : ''}>
+		<span class:lit={w.time <= time}>
 			{w.text}
 		</span>{/each}
 {:else}
 	{line.text}
 {/if}
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.lit {
+			color: var(--lyric-lit, var(--color-accent));
+		}
+	}
+</style>

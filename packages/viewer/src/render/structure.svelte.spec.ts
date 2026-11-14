@@ -70,9 +70,7 @@ describe('StructureView', () => {
 		);
 		expect(row?.className).toContain('au-structure-current');
 		// The drawing doesn't fit the pane: the minimap shows, the box with the match in colour.
-		expect(
-			document.querySelector('.au-structure-map .fill-accent-solid')
-		).not.toBeNull();
+		expect(document.querySelector('.au-structure-map .hit')).not.toBeNull();
 		// By value too.
 		await page.getByRole('searchbox').fill('found it');
 		await expect.element(page.getByText('1 of 1')).toBeInTheDocument();

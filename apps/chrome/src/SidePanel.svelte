@@ -250,7 +250,7 @@
 
 {#snippet reload()}
 	<button
-		class="shrink-0 self-start rounded-md border border-line px-2 py-0.5 text-ink-soft hover:bg-tint"
+		class="tool-button compact action start"
 		use:tooltip={t('extension.reloadToCaptureTitle')}
 		onclick={() => tabId !== undefined && void chrome.tabs.reload(tabId)}
 	>
@@ -258,17 +258,17 @@
 	</button>
 {/snippet}
 
-<div class="flex min-h-screen flex-col gap-3 p-3 text-sm">
+<div class="panel-page">
 	<!-- Which pages the extension reads: this tab since the click, this site always, every site. -->
-	<div class="flex flex-col gap-1.5 rounded-md border border-line p-2">
+	<div class="box access">
 		{#if noAccess}
-			<span class="text-ink-soft">{t('extension.noAccess')}</span>
+			<span class="note">{t('extension.noAccess')}</span>
 		{:else if page !== undefined && !siteOn}
-			<div class="flex items-center gap-2">
-				<span class="min-w-0 grow text-ink-soft">{t('extension.thisTab')}</span>
+			<div class="row">
+				<span class="note grows">{t('extension.thisTab')}</span>
 				{#if site}
 					<button
-						class="shrink-0 self-start rounded-md border border-line px-2 py-0.5 text-ink-soft hover:bg-tint"
+						class="tool-button compact action start"
 						use:tooltip={t('extension.captureFromStartTitle', { site: host })}
 						onclick={() => void captureFromStart()}
 					>
@@ -277,12 +277,12 @@
 				{/if}
 			</div>
 		{:else if siteOn && !everyOn && site}
-			<div class="flex items-center gap-2">
-				<span class="min-w-0 grow truncate text-ink-soft">
+			<div class="row">
+				<span class="note grows truncate">
 					{t('extension.alwaysOnFor', { site: host })}
 				</span>
 				<button
-					class="shrink-0 rounded-md border border-line px-2 py-0.5 text-ink-soft hover:bg-tint"
+					class="tool-button compact action"
 					use:tooltip={t('extension.turnOffTitle', { site: host })}
 					onclick={() => site && void revoke([site])}
 				>
@@ -291,7 +291,7 @@
 			</div>
 		{/if}
 		<label
-			class="flex items-center gap-1.5 self-start text-xs text-muted"
+			class="check-label every-site"
 			use:tooltip={t('extension.everySiteTitle')}
 		>
 			<input
@@ -309,37 +309,35 @@
 	</div>
 	<!-- Not on a tab that shows a file: the file is all it loaded, and it is listed. -->
 	{#if !noAccess && siteOn && late && !missed.length && !captures.some((c) => c.id === DOCUMENT_ID)}
-		<div class="flex items-center gap-2 rounded-md border border-line p-2">
-			<span class="min-w-0 grow text-ink-soft">
+		<div class="box row">
+			<span class="note grows">
 				{t('extension.loadedBefore')}
 			</span>
 			{@render reload()}
 		</div>
 	{/if}
 	{#if missed.length}
-		<div class="flex flex-col gap-1 rounded-md border border-line p-2">
-			<div class="flex items-center gap-2">
-				<details class="min-w-0 grow">
-					<summary class="cursor-pointer text-ink-soft">
+		<div class="box missed">
+			<div class="row">
+				<details class="grows">
+					<summary class="note">
 						{t('extension.missed', {
 							n: missed.length.toLocaleString(),
 							count: missed.length
 						})}
 					</summary>
-					<ul class="mt-1 flex flex-col gap-0.5">
+					<ul class="missed-list">
 						{#each missed as m (`${m.method} ${m.url}`)}
 							{@const u = urlParts(m.url, page)}
 							<li
-								class="flex items-baseline gap-1.5"
+								class="missed-item"
 								use:tooltip={m.url}
 							>
-								<span class="shrink-0 font-mono text-[10px] text-muted">
+								<span class="request-method">
 									{m.method}
 								</span>
 								<span class="truncate">{u.name}{u.query}</span>
-								<span
-									class="ml-auto shrink-0 pl-2 whitespace-nowrap text-muted tabular-nums"
-								>
+								<span class="request-size">
 									{m.size === undefined
 										? ''
 										: formatBytes(m.size)}{#if m.count > 1}
@@ -361,9 +359,78 @@
 		>
 			{#snippet empty()}
 				{#if !missed.length && !noAccess}
-					<p class="text-muted">{t('extension.noCaptures')}</p>
+					<p class="empty">{t('extension.noCaptures')}</p>
 				{/if}
 			{/snippet}
 		</CaptureBrowser>
 	{/key}
 </div>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.action {
+			flex-shrink: 0;
+		}
+		.start {
+			align-self: flex-start;
+		}
+		.box {
+			padding: 0.5rem;
+			border: 1px solid var(--color-line);
+			border-radius: var(--radius-md);
+		}
+		.access,
+		.missed {
+			display: flex;
+			flex-direction: column;
+		}
+		.access {
+			gap: 0.375rem;
+		}
+		.missed {
+			gap: 0.25rem;
+		}
+		.row {
+			display: flex;
+			align-items: center;
+			gap: 0.5rem;
+		}
+		.note {
+			color: var(--color-ink-soft);
+		}
+		.grows {
+			min-width: 0;
+			flex-grow: 1;
+		}
+		.truncate {
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+		.every-site {
+			align-self: flex-start;
+			gap: 0.375rem;
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			color: var(--color-muted);
+		}
+		summary {
+			cursor: pointer;
+		}
+		.missed-list {
+			display: flex;
+			flex-direction: column;
+			gap: 0.125rem;
+			margin-top: 0.25rem;
+		}
+		.missed-item {
+			display: flex;
+			align-items: baseline;
+			gap: 0.375rem;
+		}
+		.empty {
+			color: var(--color-muted);
+		}
+	}
+</style>

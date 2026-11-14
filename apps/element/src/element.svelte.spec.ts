@@ -3,7 +3,7 @@ import type { ArbitraryUiElement, ShowInSourceDetail } from './element';
 import './main';
 
 // A page with rules of its own, some hostile: none of them may reach inside the tag, and the
-// tag's reset (Tailwind's preflight) may not reach out.
+// tag's reset (reset.css) may not reach out.
 const HOSTILE = `
 * { all: revert; }
 body { font-family: Georgia, serif; }
@@ -81,7 +81,7 @@ describe('<arbitrary-ui>', () => {
 		// Inherited through the tag unless the view starts afresh.
 		expect(getComputedStyle(cell).fontFamily).not.toContain('Georgia');
 
-		// Preflight would zero cells' padding, shrink headings to the text's size, set the font.
+		// The reset would zero cells' padding, shrink headings to the text's size, set the font.
 		expect(pageStyles()).toEqual(before);
 		expect(before[0]).toBe('40px');
 	});

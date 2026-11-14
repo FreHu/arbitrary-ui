@@ -21,24 +21,55 @@
 </script>
 
 {#each filters as [c, f] (c)}
-	<span
-		class="inline-flex shrink-0 items-center rounded-md border border-accent-line bg-accent-soft text-xs text-accent"
-	>
+	<span class="chip">
 		<button
-			class="py-1 pr-1 pl-2"
+			class="open"
 			onclick={(e) => onopen(e, c)}
 		>
 			{t('table.filterChip', { column: labelOf(c), filter: describe(c, f) })}
 		</button>
 		<button
-			class="px-1.5 py-1 text-accent/70 hover:text-accent print:hidden"
+			class="remove screen-only"
 			aria-label={t('table.removeFilter', { column: labelOf(c) })}
 			onclick={() => onremove(c)}
 		>
 			<IconX
-				class="size-3"
+				class="icon"
 				aria-hidden="true"
 			/>
 		</button>
 	</span>
 {/each}
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.chip {
+			display: inline-flex;
+			flex-shrink: 0;
+			align-items: center;
+			border: 1px solid var(--color-accent-line);
+			border-radius: var(--radius-md);
+			background-color: var(--color-accent-soft);
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			color: var(--color-accent);
+		}
+		.open {
+			padding: 0.25rem 0.25rem 0.25rem 0.5rem;
+		}
+		.remove {
+			padding: 0.25rem 0.375rem;
+			color: color-mix(in oklab, var(--color-accent) 70%, transparent);
+			@media (hover: hover) {
+				&:hover {
+					color: var(--color-accent);
+				}
+			}
+		}
+		.remove :global(.icon) {
+			width: 0.75rem;
+			height: 0.75rem;
+		}
+	}
+</style>

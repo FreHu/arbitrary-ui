@@ -132,16 +132,14 @@
 </script>
 
 {#snippet label(text: string)}
-	<span
-		class="shrink-0 rounded bg-tint px-1.5 text-[10px] font-semibold tracking-wide text-ink-soft uppercase"
-	>
+	<span class="badge kind">
 		{text}
 	</span>
 {/snippet}
 
 {#snippet copy()}
 	<button
-		class="absolute top-1.5 right-1.5 rounded border border-line bg-surface px-1.5 text-[10px] text-ink-soft hover:text-ink"
+		class="copy"
 		onclick={(e) => copyText(f.text, e.currentTarget)}
 		use:tooltip={t('value.copyOriginal')}
 	>
@@ -151,18 +149,18 @@
 
 {#snippet shown()}
 	{#if summary && (f.aria || f.code)}
-		<span class="flex max-w-full min-w-0 items-baseline gap-2">
+		<span class="headline">
 			{@render label(f.aria?.caption ?? f.code!.caption)}
 			<!-- Capped: a table sizes a column to its content, and a page's every heading is a lot. -->
 			<span
-				class="line-clamp-2 max-w-[40ch] min-w-0 text-xs text-muted"
-				class:font-mono={!!f.code}
+				class="lines-2 glimpse"
+				class:mono={!!f.code}
 			>
 				{f.aria?.glimpse ?? f.text.slice(0, 200)}
 			</span>
 		</span>
 	{:else if summary}
-		<span class="au-text line-clamp-2 whitespace-pre-wrap">
+		<span class="au-text lines-2 pre-wrap">
 			{f.kind === 'markdown'
 				? markdownGlimpse(f.text.slice(0, 2000), (count) =>
 						t('value.markdownTable', { count, n: formatCount(count) })
@@ -191,7 +189,7 @@
 		>
 			<SpriteIcon
 				name={yes ? 'check' : 'x'}
-				class="size-[1.1em]"
+				class="mark"
 			/>
 			<span class="sr-only">{f.text}</span>
 		</span>
@@ -204,9 +202,7 @@
 		/>
 	{:else if f.kind === 'url'}
 		<a
-			class="au-url text-accent underline decoration-accent/30 underline-offset-2 hover:decoration-accent {clamp
-				? 'inline-block max-w-[32ch] truncate align-bottom'
-				: ''}"
+			class={['au-url', 'url-link', clamp && 'cut-url']}
 			href={f.href}
 			use:tooltip={f.title}
 			target="_blank"
@@ -231,7 +227,7 @@
 		<!-- An image in the data itself, read from beside it, or from the web once the reader
 	     allowed that: it grows in place. -->
 		<button
-			class="au-image au-inline-image inline-flex max-w-full flex-col items-start gap-1 text-left"
+			class="au-image au-inline-image picture"
 			aria-expanded={showFull}
 			data-wide={showFull || undefined}
 			use:tooltip={showFull
@@ -245,33 +241,32 @@
 				referrerpolicy={webImage ? 'no-referrer' : undefined}
 				loading={webImage ? 'lazy' : undefined}
 				onerror={webImage ? () => (webFailed = true) : undefined}
-				class="rounded border border-line bg-[repeating-conic-gradient(var(--color-line)_0_25%,transparent_0_50%)] bg-size-[12px_12px] object-contain {showFull
-					? 'max-h-96 max-w-full'
-					: 'h-10 max-w-40'}"
+				class="image"
+				class:whole={showFull}
 			/>
-			<span class="text-xs whitespace-nowrap text-muted tabular-nums">
+			<span class="image-size">
 				{f.text}
 			</span>
 		</button>
 	{:else if f.kind === 'image' && f.local}
 		<!-- A path to an image beside the data, while it's read, or with no folder to read it from. -->
 		<span
-			class="au-image au-image-local inline-flex max-w-full items-center gap-1.5"
+			class="au-image au-image-local image-name"
 			use:tooltip={beside.missing
 				? t('value.localMissing', { path: f.local })
 				: undefined}
 		>
 			<IconImage
-				class="size-3.5 shrink-0 text-muted"
+				class="icon"
 				aria-hidden="true"
 			/>
-			<span class="min-w-0 truncate">{f.text}</span>
+			<span class="file-name">{f.text}</span>
 		</span>
 	{:else if f.kind === 'image'}
 		<!-- An image online: never fetched, since opening a file mustn't reach the internet (it
 	     would tell the server who looked, and when). The link opens it in the browser. -->
 		<a
-			class="au-image au-image-link inline-flex max-w-full items-center gap-1.5 text-accent underline decoration-accent/30 underline-offset-2 hover:decoration-accent"
+			class="au-image au-image-link url-link image-name"
 			href={f.href}
 			target="_blank"
 			rel="noreferrer noopener"
@@ -281,43 +276,43 @@
 			)}
 		>
 			<IconImage
-				class="size-3.5 shrink-0 text-muted"
+				class="icon"
 				aria-hidden="true"
 			/>
-			<span class="min-w-0 truncate">{f.text}</span>
+			<span class="file-name">{f.text}</span>
 		</a>
 	{:else if f.kind === 'email'}
 		<a
-			class="au-email text-accent hover:underline"
+			class="au-email link"
 			href={f.href}
 		>
 			{f.text}
 		</a>
 	{:else if f.kind === 'color'}
-		<span class="au-color inline-flex items-center gap-1.5 font-mono text-xs">
+		<span class="au-color color">
 			<span
-				class="inline-block size-3.5 rounded-sm border border-black/10"
+				class="sample"
 				style:background-color={f.text}
 			></span>
 			<span>{f.text}</span>
 		</span>
 	{:else if f.kind === 'json'}
-		<div class="au-json-string mt-1">
+		<div class="au-json-string json-string">
 			<span
-				class="mb-1 inline-block rounded bg-info-tint px-1.5 text-[10px] font-semibold tracking-wide text-info-ink uppercase"
+				class="badge info kind encoding"
 				use:tooltip={badge.title}
 			>
 				{badge.text}
 			</span>
 			{#if f.encoded}
 				<button
-					class="ml-1 text-xs text-accent hover:underline"
+					class="link more"
 					onclick={() => (showFull = !showFull)}
 				>
 					{showFull ? t('value.hideRaw') : t('value.showRaw')}
 				</button>
 				{#if showFull}
-					<div class="mb-1 font-mono text-xs break-all text-muted">
+					<div class="raw">
 						{f.text}
 					</div>
 				{/if}
@@ -332,60 +327,56 @@
 		</div>
 	{:else if f.kind === 'code' && f.code}
 		<!-- Code in a string: a label and a one-line glimpse; opened, laid out one line each. -->
-		<div class="au-code min-w-0">
+		<div class="au-code opener-box">
 			{#if open}
 				{@render label(f.code.caption)}
 			{:else}
 				<button
-					class="flex max-w-full min-w-0 items-baseline gap-2 text-left"
+					class="headline opener"
 					aria-expanded={showFull}
 					onclick={() => (showFull = !showFull)}
 				>
 					{@render label(f.code.caption)}
 					{#if !showFull}
-						<span class="min-w-0 truncate font-mono text-xs text-muted">
+						<span class="peek mono">
 							{f.text.slice(0, 200)}
 						</span>
 					{/if}
 				</button>
 			{/if}
 			{#if showFull || open}
-				<div class="relative mt-1">
-					<pre
-						class="overflow-auto rounded-lg bg-tint p-3 font-mono text-xs {open
-							? 'max-h-[70vh]'
-							: 'max-h-96'}">{formatCode(f.text, f.code.lang)}</pre>
+				<div class="opened">
+					<pre class={['code-block', 'source', open && 'tall']}>{formatCode(
+							f.text,
+							f.code.lang
+						)}</pre>
 					{@render copy()}
 				</div>
 			{/if}
 		</div>
 	{:else if f.kind === 'aria' && f.aria}
 		<!-- An accessibility tree: a label and its headings; opened, the outline. -->
-		<div class="au-aria min-w-0">
+		<div class="au-aria opener-box">
 			{#if open}
 				<span use:tooltip={f.title}>{@render label(f.aria.caption)}</span>
 			{:else}
 				<button
-					class="flex max-w-full min-w-0 items-baseline gap-2 text-left"
+					class="headline opener"
 					aria-expanded={showFull}
 					use:tooltip={f.title}
 					onclick={() => (showFull = !showFull)}
 				>
 					{@render label(f.aria.caption)}
 					{#if !showFull}
-						<span class="min-w-0 truncate text-xs text-muted">
+						<span class="peek">
 							{f.aria.glimpse}
 						</span>
 					{/if}
 				</button>
 			{/if}
 			{#if showFull || open}
-				<div class="relative mt-1">
-					<div
-						class="overflow-auto rounded-lg bg-surface p-3 ring-1 ring-line {open
-							? 'max-h-[70vh]'
-							: 'max-h-96'}"
-					>
+				<div class="opened">
+					<div class={['tree', 'source', open && 'tall']}>
 						<AriaTree nodes={f.aria.nodes} />
 					</div>
 					{@render copy()}
@@ -398,25 +389,28 @@
 		<!-- Too narrow, it reads "3f2a8c4e-9…41ab07": the whole value truncated, its end repeated
 	     beside it (see ellipsis.ts and .au-ellipsis in hooks.css). -->
 		<span
-			class="au-{f.kind} au-ellipsis inline-flex max-w-full align-bottom"
+			class="au-{f.kind} au-ellipsis cut"
 			use:tooltip={f.title}
 			data-titled={f.title ? '' : undefined}
 			data-end={tail ? f.text.slice(-tail) : undefined}
 			{@attach ellipsis}
 		>
 			<!-- Wrapping anywhere lets the column narrow, as a long ID does elsewhere; one line shows. -->
-			<span class="line-clamp-1 min-w-[2ch] break-all whitespace-normal">
+			<span class="cut-text">
 				{f.text}
 			</span>
 		</span>
 	{:else if open && (f.kind === 'text' || f.kind === 'multiline')}
-		<span class="au-text whitespace-pre-wrap">{f.text}</span>
+		<span class="au-text pre-wrap">{f.text}</span>
 	{:else if clamp && (f.kind === 'text' || f.kind === 'multiline') && f.text.length > CLAMP_FROM}
 		<!-- In a table cell: two lines, so one long column doesn't make every row tall. Click for all of it. -->
 		<button
-			class="au-text max-w-full text-left whitespace-pre-wrap {showFull
-				? 'block'
-				: 'line-clamp-2'}"
+			class={[
+				'au-text',
+				'pre-wrap',
+				'cell-text',
+				showFull ? 'whole' : 'lines-2'
+			]}
 			aria-expanded={showFull}
 			use:tooltip={showFull ? t('value.clickToShorten') : f.text.slice(0, 2000)}
 			onclick={() => (showFull = !showFull)}
@@ -425,14 +419,14 @@
 		</button>
 	{:else if f.kind === 'multiline' || f.text.length > LONG}
 		<span
-			class="au-text whitespace-pre-wrap"
-			class:font-mono={f.kind === 'code'}
+			class="au-text pre-wrap"
+			class:mono={f.kind === 'code'}
 		>
 			{showFull ? f.text : f.text.slice(0, LONG)}
 		</span>
 		{#if f.text.length > LONG}
 			<button
-				class="ml-1 text-xs text-accent hover:underline"
+				class="link more"
 				onclick={() => (showFull = !showFull)}
 			>
 				{showFull
@@ -452,16 +446,13 @@
 			rel={f.href?.startsWith('http') ? 'noreferrer noopener' : undefined}
 			class={[
 				`au-${f.kind}`,
-				f.href
-					&& 'text-accent underline decoration-accent/30 underline-offset-2 hover:decoration-accent',
+				f.href && 'url-link',
 				f.align && 'au-aligned',
 				// IDs stay on one line; a long one (a key path, a $ref) wraps anywhere instead of spilling.
-				f.kind === 'plain'
-					&& f.text.length > 32
-					&& 'wrap-anywhere whitespace-normal',
-				f.tone === 'bad' && 'text-bad',
+				f.kind === 'plain' && f.text.length > 32 && 'long-id',
+				f.tone === 'bad' && 'bad-value',
 				// Code the hints asked for, in no language it knows: as written, in the code font.
-				f.kind === 'code' && 'font-mono text-[0.9em]'
+				f.kind === 'code' && 'code-text'
 			]}
 			use:tooltip={f.title}
 		>
@@ -482,3 +473,219 @@
 {:else}
 	{@render shown()}
 {/if}
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.kind {
+			flex-shrink: 0;
+			font-size: 10px;
+			font-weight: 600;
+			letter-spacing: 0.025em;
+			text-transform: uppercase;
+		}
+		.encoding {
+			display: inline-block;
+			margin-bottom: 0.25rem;
+		}
+		.copy {
+			position: absolute;
+			top: 0.375rem;
+			right: 0.375rem;
+			padding-inline: 0.375rem;
+			border: 1px solid var(--color-line);
+			border-radius: var(--radius-sm);
+			background-color: var(--color-surface);
+			font-size: 10px;
+			color: var(--color-ink-soft);
+			@media (hover: hover) {
+				&:hover {
+					color: var(--color-ink);
+				}
+			}
+		}
+		.headline {
+			display: flex;
+			max-width: 100%;
+			min-width: 0;
+			align-items: baseline;
+			gap: 0.5rem;
+		}
+		.opener {
+			text-align: left;
+		}
+		.glimpse {
+			max-width: 40ch;
+			min-width: 0;
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			color: var(--color-muted);
+		}
+		.lines-2 {
+			display: -webkit-box;
+			overflow: hidden;
+			-webkit-box-orient: vertical;
+			-webkit-line-clamp: 2;
+			line-clamp: 2;
+		}
+		.mono {
+			font-family: var(--font-mono);
+		}
+		.pre-wrap {
+			white-space: pre-wrap;
+		}
+		.au-bool :global(.mark) {
+			width: 1.1em;
+			height: 1.1em;
+		}
+		.cut-url {
+			display: inline-block;
+			max-width: 32ch;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+			vertical-align: bottom;
+		}
+		.picture {
+			display: inline-flex;
+			max-width: 100%;
+			flex-direction: column;
+			align-items: flex-start;
+			gap: 0.25rem;
+			text-align: left;
+		}
+		/* A checkerboard behind it, so a transparent image's edges show. */
+		.image {
+			height: 2.5rem;
+			max-width: 10rem;
+			border: 1px solid var(--color-line);
+			border-radius: var(--radius-sm);
+			background-image: repeating-conic-gradient(
+				var(--color-line) 0 25%,
+				transparent 0 50%
+			);
+			background-size: 12px 12px;
+			object-fit: contain;
+			&.whole {
+				height: auto;
+				max-height: 24rem;
+				max-width: 100%;
+			}
+		}
+		.image-size {
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			white-space: nowrap;
+			color: var(--color-muted);
+			font-variant-numeric: tabular-nums;
+		}
+		.image-name {
+			display: inline-flex;
+			max-width: 100%;
+			align-items: center;
+			gap: 0.375rem;
+		}
+		.image-name :global(.icon) {
+			width: 0.875rem;
+			height: 0.875rem;
+			flex-shrink: 0;
+			color: var(--color-muted);
+		}
+		.file-name,
+		.peek {
+			min-width: 0;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+		.color {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.375rem;
+			font-family: var(--font-mono);
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+		}
+		.sample {
+			display: inline-block;
+			width: 0.875rem;
+			height: 0.875rem;
+			border: 1px solid color-mix(in oklab, var(--color-black) 10%, transparent);
+			border-radius: var(--radius-sm);
+		}
+		.json-string {
+			margin-top: 0.25rem;
+		}
+		.more {
+			margin-left: 0.25rem;
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+		}
+		.raw {
+			margin-bottom: 0.25rem;
+			font-family: var(--font-mono);
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			word-break: break-all;
+			color: var(--color-muted);
+		}
+		.opener-box {
+			min-width: 0;
+		}
+		.peek {
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			color: var(--color-muted);
+		}
+		.opened {
+			position: relative;
+			margin-top: 0.25rem;
+		}
+		.source {
+			max-height: 24rem;
+			&.tall {
+				max-height: 70vh;
+			}
+		}
+		.tree {
+			overflow: auto;
+			padding: 0.75rem;
+			border-radius: var(--radius-lg);
+			background-color: var(--color-surface);
+			box-shadow: 0 0 0 1px var(--color-line);
+		}
+		.cut {
+			display: inline-flex;
+			max-width: 100%;
+			vertical-align: bottom;
+		}
+		.cut-text {
+			display: -webkit-box;
+			min-width: 2ch;
+			overflow: hidden;
+			-webkit-box-orient: vertical;
+			-webkit-line-clamp: 1;
+			line-clamp: 1;
+			word-break: break-all;
+			white-space: normal;
+		}
+		.cell-text {
+			max-width: 100%;
+			text-align: left;
+			&.whole {
+				display: block;
+			}
+		}
+		.long-id {
+			overflow-wrap: anywhere;
+			white-space: normal;
+		}
+		.bad-value {
+			color: var(--color-bad);
+		}
+		.code-text {
+			font-family: var(--font-mono);
+			font-size: 0.9em;
+		}
+	}
+</style>

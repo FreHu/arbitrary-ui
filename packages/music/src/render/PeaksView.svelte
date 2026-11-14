@@ -11,13 +11,13 @@
 	const s = settings();
 </script>
 
-<div class="au-peaks flex max-w-3xl min-w-0 flex-col gap-1">
+<div class="au-peaks peaks">
 	<Waveform
 		{peaks}
 		progress={1}
-		class="h-20 w-full"
+		class="whole"
 	/>
-	<span class="text-xs text-muted tabular-nums">
+	<span class="readout">
 		{#if peaks.duration}
 			{@const timed = (duration: string) =>
 				t('music.value.waveformTimed', {
@@ -37,3 +37,20 @@
 		{/if}
 	</span>
 </div>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.peaks {
+			display: flex;
+			flex-direction: column;
+			gap: 0.25rem;
+			min-width: 0;
+			max-width: 48rem;
+		}
+		.peaks :global(.au-waveform.whole) {
+			width: 100%;
+			height: 5rem;
+		}
+	}
+</style>

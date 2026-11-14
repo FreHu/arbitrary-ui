@@ -1,8 +1,32 @@
-/* Music's classes for Tailwind, and its own rules. Imported by @arbitrary-ui/shipped/layout.css. */
-@source './';
+/* Music's global rules. Imported by @arbitrary-ui/shipped/layout.css. */
+@layer reset, base, components;
 
 @layer components {
-	.au-aside .au-lyrics {
-		@apply @5xl:max-h-[calc(100vh-6rem)];
+	/* The dark box a playing sound's picture is drawn in: the spectrogram, the visualizations. */
+	.sound-frame {
+		position: relative;
+		width: 100%;
+		height: 6rem;
+		overflow: hidden;
+		border-radius: var(--radius-md);
+		background-color: #100f0c;
+		&.tall {
+			height: 18rem;
+		}
+		&.full {
+			height: 100%;
+			border-radius: 0;
+		}
+		& > canvas {
+			position: absolute;
+			inset: 0;
+			width: 100%;
+			height: 100%;
+		}
+	}
+	@container (width >= 64rem) {
+		.au-aside .au-lyrics {
+			max-height: calc(100vh - 6rem);
+		}
 	}
 }

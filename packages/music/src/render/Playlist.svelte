@@ -94,9 +94,7 @@
 </script>
 
 <!-- The songs right of the track where there is room, else under it. -->
-<section
-	class="au-playlist @container flex min-w-0 flex-col gap-6 @5xl:grid @5xl:grid-cols-[minmax(0,1fr)_minmax(15rem,20rem)] @5xl:items-start @5xl:gap-8"
->
+<section class="au-playlist playlist">
 	{#key at}
 		<ObjectView
 			value={tracks[at]}
@@ -104,60 +102,48 @@
 			depth={depth + 1}
 		/>
 	{/key}
-	<div
-		class="flex min-w-0 flex-col gap-1 @5xl:sticky @5xl:top-2 @5xl:max-h-[calc(100vh-4rem)] @5xl:overflow-y-auto"
-	>
-		<p class="text-xs text-muted">
+	<div class="songs">
+		<p class="count">
 			<span aria-hidden="true">{caption.shown}</span>
 			<span class="sr-only">{caption.said}</span>
 		</p>
-		<ol class="au-tracks flex max-w-3xl flex-col">
+		<ol class="au-tracks tracks">
 			{#each tracks as row, i (i)}
 				{@const cover = coverOf(row)}
 				{@const byline = bylineOf(row)}
 				{@const length = lengthOf(row)}
 				<li>
 					<button
-						class={[
-							'au-track flex w-full items-center gap-3 rounded px-2 py-1.5 text-left hover:bg-tint',
-							i === at && 'bg-tint'
-						]}
+						class={['au-track track', i === at && 'current']}
 						aria-current={i === at || undefined}
 						onclick={() => play(i)}
 					>
-						<span
-							class="w-6 shrink-0 text-right text-xs text-muted tabular-nums"
-						>
+						<span class="number readout">
 							{#if i === at}<IconAudioLines
-									class="ml-auto size-4 text-accent"
+									class="playing"
 									aria-hidden="true"
 								/>{:else}{i + 1}{/if}
 						</span>
 						<!-- A track without a cover keeps its slot, so the titles line up. -->
 						{#if cover}
 							<img
-								class="size-9 shrink-0 rounded object-cover"
+								class="cover"
 								src={cover}
 								alt=""
 							/>
 						{:else if anyCover}
-							<span class="size-9 shrink-0 rounded bg-tint"></span>
+							<span class="cover blank"></span>
 						{/if}
-						<span class="min-w-0 flex-1">
-							<span
-								class={[
-									'block truncate text-sm',
-									i === at ? 'text-accent' : 'text-ink'
-								]}
-							>
+						<span class="names">
+							<span class="title">
 								{titleOf(row)}
 							</span>
 							{#if byline}
-								<span class="block truncate text-xs text-muted">{byline}</span>
+								<span class="byline">{byline}</span>
 							{/if}
 						</span>
 						{#if length !== undefined}
-							<span class="shrink-0 text-xs text-muted tabular-nums">
+							<span class="length readout">
 								<ClockTime
 									seconds={length}
 									short={false}
@@ -170,3 +156,109 @@
 		</ol>
 	</div>
 </section>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.playlist {
+			container-type: inline-size;
+			display: flex;
+			flex-direction: column;
+			gap: 1.5rem;
+			min-width: 0;
+			@container (width >= 64rem) {
+				display: grid;
+				grid-template-columns: minmax(0, 1fr) minmax(15rem, 20rem);
+				align-items: start;
+				gap: 2rem;
+			}
+		}
+		.songs {
+			display: flex;
+			flex-direction: column;
+			gap: 0.25rem;
+			min-width: 0;
+			@container (width >= 64rem) {
+				position: sticky;
+				top: 0.5rem;
+				max-height: calc(100vh - 4rem);
+				overflow-y: auto;
+			}
+		}
+		.count {
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			color: var(--color-muted);
+		}
+		.tracks {
+			display: flex;
+			flex-direction: column;
+			max-width: 48rem;
+		}
+		.track {
+			display: flex;
+			align-items: center;
+			gap: 0.75rem;
+			width: 100%;
+			padding: 0.375rem 0.5rem;
+			border-radius: var(--radius-sm);
+			text-align: left;
+			&.current {
+				background-color: var(--color-tint);
+			}
+			@media (hover: hover) {
+				&:hover {
+					background-color: var(--color-tint);
+				}
+			}
+		}
+		.number {
+			flex-shrink: 0;
+			width: 1.5rem;
+			text-align: right;
+		}
+		.number :global(.playing) {
+			margin-left: auto;
+			width: 1rem;
+			height: 1rem;
+			color: var(--color-accent);
+		}
+		.cover {
+			flex-shrink: 0;
+			width: 2.25rem;
+			height: 2.25rem;
+			border-radius: var(--radius-sm);
+			object-fit: cover;
+			&.blank {
+				background-color: var(--color-tint);
+			}
+		}
+		.names {
+			flex: 1;
+			min-width: 0;
+		}
+		.title,
+		.byline {
+			display: block;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+		.title {
+			font-size: var(--text-sm);
+			line-height: var(--text-sm--line-height);
+			color: var(--color-ink);
+			.current & {
+				color: var(--color-accent);
+			}
+		}
+		.byline {
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			color: var(--color-muted);
+		}
+		.length {
+			flex-shrink: 0;
+		}
+	}
+</style>

@@ -97,10 +97,10 @@
 	const tip = new PointerTip<number>();
 </script>
 
-<figure class="au-scatter relative flex max-w-3xl min-w-0 flex-col gap-1">
-	<div class="flex flex-wrap items-center gap-2 text-xs">
-		<span class="font-medium text-muted">{title}</span>
-		<span class="text-muted tabular-nums">
+<figure class="au-scatter chart scatter">
+	<div class="chart-header">
+		<span class="chart-title">{title}</span>
+		<span>
 			· {t('count.rows', { count: points.length, n: count(points.length) })}
 			{#if r !== undefined}
 				· {t('chart.correlation', { r: r.toFixed(2) })}
@@ -136,14 +136,14 @@
 		{/if}
 	</div>
 	{#if series.length}
-		<ul class="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+		<ul class="legend">
 			{#each series as s, i (i)}
-				<li class="flex items-center gap-1.5">
+				<li class="legend-item">
 					<span
-						class="size-2.5 shrink-0 rounded-full"
+						class="swatch dot"
 						style:background={fill(i)}
 					></span>
-					<span class="text-ink-soft">{s}</span>
+					<span class="series">{s}</span>
 				</li>
 			{/each}
 		</ul>
@@ -151,7 +151,7 @@
 	<div
 		bind:this={tip.box}
 		bind:clientWidth={width}
-		class="relative w-full"
+		class="plot"
 	>
 		{#if width}
 			<svg
@@ -171,14 +171,14 @@
 						x2={PAD.left + plotW}
 						y1={py(v)}
 						y2={py(v)}
-						class="stroke-line"
+						class="gridline"
 					/>
 					<text
 						x={PAD.left - 6}
 						y={py(v)}
 						dy="0.32em"
 						text-anchor="end"
-						class="fill-neutral-500 text-[10px] tabular-nums"
+						class="tick"
 					>
 						{formatY(v)}
 					</text>
@@ -188,7 +188,7 @@
 						x={px(v)}
 						y={PAD.top + plotH + 16}
 						text-anchor={anchor(i, xAxis.ticks.length)}
-						class="fill-neutral-500 text-[10px] tabular-nums"
+						class="tick"
 					>
 						{formatX(v)}
 					</text>
@@ -207,7 +207,7 @@
 					/>
 				{/each}
 			</svg>
-			<div class="flex justify-between text-[10px] text-muted">
+			<div class="axis-label axes">
 				<span style:padding-left="{PAD.left}px">↑ {yLabel}</span>
 				<span>{xLabel} →</span>
 			</div>
@@ -219,16 +219,46 @@
 			left={tip.at.x + 12}
 			top={tip.at.y + 40}
 		>
-			<div class="font-medium text-ink">{p.label}</div>
-			<div class="text-ink-soft tabular-nums">
+			<div class="tip-head">{p.label}</div>
+			<div class="tip-line">
 				{xLabel}: {formatX(p.x)}
 			</div>
-			<div class="text-ink-soft tabular-nums">
+			<div class="tip-line">
 				{yLabel}: {formatY(p.y)}
 			</div>
 			{#if series.length}
-				<div class="text-muted">{series[p.series]}</div>
+				<div class="tip-note">{series[p.series]}</div>
 			{/if}
 		</ChartTip>
 	{/if}
 </figure>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.scatter {
+			gap: 0.25rem;
+			font-size: inherit;
+			line-height: inherit;
+		}
+		.series {
+			color: var(--color-ink-soft);
+		}
+		.plot {
+			position: relative;
+			width: 100%;
+		}
+		.gridline {
+			stroke: var(--color-line);
+		}
+		.tick {
+			fill: var(--color-neutral-500);
+			font-size: 10px;
+			font-variant-numeric: tabular-nums;
+		}
+		.axes {
+			display: flex;
+			justify-content: space-between;
+		}
+	}
+</style>

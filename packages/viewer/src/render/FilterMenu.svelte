@@ -164,10 +164,6 @@
 				: undefined
 		);
 	}
-
-	const input =
-		'w-full min-w-0 rounded border border-line bg-surface px-2 py-1 text-sm';
-	const link = 'text-xs text-accent hover:underline';
 </script>
 
 <div
@@ -180,14 +176,14 @@
 		onclose,
 		focus: 'input'
 	}}
-	class="au-filter fixed z-50 flex max-h-[min(70vh,28rem)] w-72 max-w-[calc(100vw-1rem)] flex-col gap-2 rounded-lg border border-line bg-surface p-3 text-sm shadow-lg"
+	class="au-filter popup filter"
 >
-	<div class="flex items-baseline gap-2">
-		<span class="min-w-0 flex-1 truncate font-semibold">
+	<div class="head">
+		<span class="title">
 			{t('filter.title', { column: label })}
 		</span>
 		<button
-			class={link}
+			class="link small"
 			disabled={!current}
 			onclick={() => onchange(undefined)}
 		>
@@ -196,18 +192,18 @@
 	</div>
 
 	{#if kind === 'measure'}
-		<div class="flex items-center gap-2">
+		<div class="pair">
 			<input
-				class={input}
+				class="form-control field"
 				type="number"
 				aria-label={t('filter.atLeast')}
 				placeholder={range ? `≥ ${range.min}` : t('filter.minPlaceholder')}
 				value={current?.kind === 'range' ? (current.min ?? '') : ''}
 				oninput={(e) => setRange('min', e.currentTarget.value)}
 			/>
-			<span class="text-muted">–</span>
+			<span class="dash">–</span>
 			<input
-				class={input}
+				class="form-control field"
 				type="number"
 				aria-label={t('filter.atMost')}
 				placeholder={range ? `≤ ${range.max}` : t('filter.maxPlaceholder')}
@@ -216,9 +212,9 @@
 			/>
 		</div>
 	{:else if kind === 'date'}
-		<div class="flex items-center gap-2">
+		<div class="pair">
 			<input
-				class={input}
+				class="form-control field"
 				type="date"
 				aria-label={t('filter.from')}
 				min={days?.min}
@@ -226,9 +222,9 @@
 				value={current?.kind === 'dates' ? (current.from ?? '') : ''}
 				onchange={(e) => setDay('from', e.currentTarget.value)}
 			/>
-			<span class="text-muted">–</span>
+			<span class="dash">–</span>
 			<input
-				class={input}
+				class="form-control field"
 				type="date"
 				aria-label={t('filter.to')}
 				min={days?.min}
@@ -240,36 +236,36 @@
 	{:else if unique}
 		<!-- Every value distinct: the questions are "is X here?" and "is anything doubled?". -->
 		<textarea
-			class="{input} resize-y font-mono text-xs"
+			class="form-control field terms"
 			rows="2"
 			aria-label={t('filter.findValues')}
 			placeholder={t('filter.findPlaceholder')}
 			value={current?.kind === 'match' ? current.terms.join('\n') : ''}
 			oninput={(e) => setTerms(e.currentTarget.value)}></textarea>
-		<label class="flex items-center gap-2 text-xs text-muted">
+		<label class="check-label hint">
 			<input
 				type="checkbox"
 				bind:checked={exact}
 				onchange={() =>
 					current?.kind === 'match' && onchange({ ...current, exact })}
-				class="accent-accent-solid"
+				class="checkbox"
 			/>
 			{t('filter.exactMatch')}
 		</label>
-		<div class="border-t border-line-faint pt-2">
+		<div class="section">
 			{#if unique.values === 0}
-				<p class="text-xs text-good">
+				<p class="unique">
 					{t('filter.allUnique', {
 						count: unique.distinct,
 						n: count(unique.distinct)
 					})}
 					<IconCheck
-						class="inline size-3.5 align-[-0.15em]"
+						class="icon"
 						aria-hidden="true"
 					/>
 				</p>
 			{:else}
-				<label class="flex items-center gap-2">
+				<label class="check-label">
 					<input
 						type="checkbox"
 						checked={current?.kind === 'duplicates'}
@@ -277,11 +273,11 @@
 							onchange(
 								e.currentTarget.checked ? { kind: 'duplicates' } : undefined
 							)}
-						class="accent-accent-solid"
+						class="checkbox"
 					/>
 					<span>
 						{t('filter.duplicatesOnly')}
-						<span class="text-xs text-muted">
+						<span class="hint">
 							· {t('filter.duplicateCounts', {
 								count: unique.values,
 								n: count(unique.values),
@@ -295,7 +291,7 @@
 		</div>
 	{:else}
 		<input
-			class={input}
+			class="form-control field"
 			type="search"
 			placeholder={t('filter.searchValues', {
 				count: values.length,
@@ -303,50 +299,47 @@
 			})}
 			bind:value={search}
 		/>
-		<div class="flex gap-3">
+		<div class="links">
 			<button
-				class={link}
+				class="link small"
 				onclick={() => setShown(true)}
 			>
 				{search ? t('filter.selectShown') : t('filter.selectAll')}
 			</button>
 			<button
-				class={link}
+				class="link small"
 				onclick={() => setShown(false)}
 			>
 				{search ? t('filter.clearShown') : t('filter.clearAll')}
 			</button>
 		</div>
-		<ul class="-mx-1 min-h-0 overflow-y-auto">
+		<ul class="values">
 			{#each matching.slice(0, SHOWN) as v (v.key)}
 				<li>
-					<label
-						class="flex cursor-pointer items-baseline gap-2 rounded px-1 py-0.5 hover:bg-tint"
-					>
+					<label class="row value">
 						<input
 							type="checkbox"
 							checked={kept(v.key)}
 							onchange={(e) => toggleValue(v.key, e.currentTarget.checked)}
-							class="accent-accent-solid"
+							class="checkbox"
 						/>
 						<span
-							class="min-w-0 flex-1 truncate {v.key === ''
-								? 'text-muted italic'
-								: ''}"
+							class="name"
+							class:empty={v.key === ''}
 						>
 							{v.key === '' ? t('common.empty') : format(v)}
 						</span>
-						<span class="text-xs text-muted tabular-nums">{v.count}</span>
+						<span class="hint count">{v.count}</span>
 					</label>
 				</li>
 			{:else}
-				<li class="px-1 py-2 text-xs text-muted">
+				<li class="hint none">
 					{t('filter.noMatches')}
 				</li>
 			{/each}
 		</ul>
 		{#if matching.length > SHOWN}
-			<p class="text-xs text-muted">
+			<p class="hint">
 				{t('filter.moreValues', {
 					count: matching.length - SHOWN,
 					n: count(matching.length - SHOWN)
@@ -357,23 +350,23 @@
 
 	{#if emptyTotal || current?.kind === 'empty' || current?.kind === 'notEmpty'}
 		<!-- Spreadsheets' "is empty" and "is not empty", for every kind of column. -->
-		<div class="flex flex-col gap-1 border-t border-line-faint pt-2">
-			<label class="flex items-baseline gap-2">
+		<div class="section empties">
+			<label class="row">
 				<input
 					type="checkbox"
 					checked={current?.kind === 'empty'}
 					onchange={(e) =>
 						onchange(e.currentTarget.checked ? { kind: 'empty' } : undefined)}
-					class="accent-accent-solid"
+					class="checkbox"
 				/>
-				<span class="flex-1">{t('filter.emptyOnly')}</span>
-				<span class="text-xs text-muted tabular-nums">{count(emptyTotal)}</span>
+				<span class="grow">{t('filter.emptyOnly')}</span>
+				<span class="hint count">{count(emptyTotal)}</span>
 			</label>
 			{#if current?.kind === 'empty' && presentKinds.length > 1}
 				<!-- The table shows each differently (—, null, ""): an API can mean different things by them. -->
 				{#each presentKinds as k (k)}
 					<label
-						class="ml-6 flex items-baseline gap-2"
+						class="row kind"
 						use:tooltip={t(KIND_TITLES[k])}
 					>
 						<input
@@ -381,18 +374,21 @@
 							checked={!current.of || current.of.includes(k)}
 							disabled={current.of?.length === 1 && current.of[0] === k}
 							onchange={(e) => toggleKind(k, e.currentTarget.checked)}
-							class="accent-accent-solid"
+							class="checkbox"
 						/>
-						<span class="flex-1 {k === 'missing' ? '' : 'font-mono text-xs'}">
+						<span
+							class="grow"
+							class:literal={k !== 'missing'}
+						>
 							{emptyKindName(k)}
 						</span>
-						<span class="text-xs text-muted tabular-nums">
+						<span class="hint count">
 							{count(empties[k])}
 						</span>
 					</label>
 				{/each}
 			{/if}
-			<label class="flex items-baseline gap-2">
+			<label class="row">
 				<input
 					type="checkbox"
 					checked={current?.kind === 'notEmpty'}
@@ -400,13 +396,146 @@
 						onchange(
 							e.currentTarget.checked ? { kind: 'notEmpty' } : undefined
 						)}
-					class="accent-accent-solid"
+					class="checkbox"
 				/>
-				<span class="flex-1">{t('filter.notEmptyOnly')}</span>
-				<span class="text-xs text-muted tabular-nums">
+				<span class="grow">{t('filter.notEmptyOnly')}</span>
+				<span class="hint count">
 					{count(empties.filled)}
 				</span>
 			</label>
 		</div>
 	{/if}
 </div>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.filter {
+			display: flex;
+			flex-direction: column;
+			gap: 0.5rem;
+			width: 18rem;
+			max-width: calc(100vw - 1rem);
+			max-height: min(70vh, 28rem);
+			padding: 0.75rem;
+			font-size: var(--text-sm);
+			line-height: var(--text-sm--line-height);
+		}
+		.head {
+			display: flex;
+			align-items: baseline;
+			gap: 0.5rem;
+		}
+		.title {
+			flex: 1;
+			min-width: 0;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+			font-weight: 600;
+		}
+		.small,
+		.hint {
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+		}
+		.hint {
+			color: var(--color-muted);
+		}
+		.count {
+			font-variant-numeric: tabular-nums;
+		}
+		.pair {
+			display: flex;
+			align-items: center;
+			gap: 0.5rem;
+		}
+		.dash {
+			color: var(--color-muted);
+		}
+		.field {
+			width: 100%;
+			min-width: 0;
+			border-radius: var(--radius-sm);
+			font-size: var(--text-sm);
+			line-height: var(--text-sm--line-height);
+		}
+		/* After .field, so its smaller code font wins. */
+		.terms {
+			resize: vertical;
+			font-family: var(--font-mono);
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+		}
+		.section {
+			padding-top: 0.5rem;
+			border-top: 1px solid var(--color-line-faint);
+		}
+		.unique {
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			color: var(--color-good);
+			& :global(.icon) {
+				display: inline;
+				width: 0.875rem;
+				height: 0.875rem;
+				vertical-align: -0.15em;
+			}
+		}
+		.links {
+			display: flex;
+			gap: 0.75rem;
+		}
+		.values {
+			min-height: 0;
+			margin-inline: -0.25rem;
+			overflow-y: auto;
+		}
+		.row {
+			display: flex;
+			align-items: baseline;
+			gap: 0.5rem;
+		}
+		.value {
+			padding: 0.125rem 0.25rem;
+			border-radius: var(--radius-sm);
+			cursor: pointer;
+			@media (hover: hover) {
+				&:hover {
+					background-color: var(--color-tint);
+				}
+			}
+		}
+		.name {
+			flex: 1;
+			min-width: 0;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+			&.empty {
+				color: var(--color-muted);
+				font-style: italic;
+			}
+		}
+		.none {
+			padding: 0.5rem 0.25rem;
+		}
+		.empties {
+			display: flex;
+			flex-direction: column;
+			gap: 0.25rem;
+		}
+		.kind {
+			margin-left: 1.5rem;
+		}
+		.grow {
+			flex: 1;
+		}
+		/* An empty kind shown as the data writes it: null, "". */
+		.literal {
+			font-family: var(--font-mono);
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+		}
+	}
+</style>

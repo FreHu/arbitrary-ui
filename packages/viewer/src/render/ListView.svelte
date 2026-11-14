@@ -49,7 +49,7 @@
 	<!-- One item needs no numbering or card; it reads as the value itself, at the list's level
 	     (its sections open as the list's would). A list in a list still counts, so nesting stays capped. -->
 	<div
-		class="au-list au-single min-w-0 text-sm"
+		class="au-list au-single single"
 		data-path={pathAttr(s, [...path, 0])}
 	>
 		<Value
@@ -62,7 +62,7 @@
 {:else}
 	<svelte:element
 		this={prose ? 'ul' : 'ol'}
-		class="au-list flex min-w-0 flex-col gap-2"
+		class="au-list list"
 	>
 		{#each visible as item, i (i)}
 			{@const invalid = objectInvalidTitle(s, [...path, i])}
@@ -76,7 +76,7 @@
 			>
 				{#if prose || indexes}
 					<span
-						class="w-6 shrink-0 text-right font-mono text-xs text-muted tabular-nums"
+						class="marker"
 						aria-hidden={prose || undefined}
 					>
 						{prose ? '•' : i}
@@ -84,9 +84,9 @@
 				{/if}
 				<!-- Not w-fit: an object is a size container, whose content doesn't give it a width. -->
 				<div
-					class="min-w-0 flex-1 {boxed(item)
-						? 'au-boxed rounded-lg border border-line px-3 py-2'
-						: ''}"
+					class="content"
+					class:au-boxed={boxed(item)}
+					class:boxed={boxed(item)}
 				>
 					<Value
 						value={item}
@@ -101,7 +101,7 @@
 {/if}
 {#if items.length > limit}
 	<button
-		class="mt-2 text-sm text-accent hover:underline"
+		class="link more"
 		onclick={() => (limit += STEP)}
 	>
 		{items.length - limit <= STEP
@@ -112,3 +112,44 @@
 				})}
 	</button>
 {/if}
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.single {
+			min-width: 0;
+			font-size: var(--text-sm);
+			line-height: var(--text-sm--line-height);
+		}
+		.list {
+			display: flex;
+			flex-direction: column;
+			gap: 0.5rem;
+			min-width: 0;
+		}
+		.marker {
+			width: 1.5rem;
+			flex-shrink: 0;
+			text-align: right;
+			font-family: var(--font-mono);
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			font-variant-numeric: tabular-nums;
+			color: var(--color-muted);
+		}
+		.content {
+			flex: 1;
+			min-width: 0;
+		}
+		.boxed {
+			padding: 0.5rem 0.75rem;
+			border: 1px solid var(--color-line);
+			border-radius: var(--radius-lg);
+		}
+		.more {
+			margin-top: 0.5rem;
+			font-size: var(--text-sm);
+			line-height: var(--text-sm--line-height);
+		}
+	}
+</style>

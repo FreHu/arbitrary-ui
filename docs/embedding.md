@@ -52,10 +52,10 @@ The script is `apps/element/build/arbitrary-ui.js` (`npm run build:element`); th
 
 ### Styles
 
-The tag draws in a **shadow root**: a private part of the page that the page's styles don't reach and the viewer's styles don't leave. A page's `table { … }` rule or CSS reset can't break the view, and the viewer's own reset (Tailwind's preflight, which restyles every element it reaches) can't restyle the page.
+The tag draws in a **shadow root**: a private part of the page that the page's styles don't reach and the viewer's styles don't leave. A page's `table { … }` rule or CSS reset can't break the view, and the viewer's own reset (`reset.css`, which restyles every element it reaches; see [styling.md](styling.md)) can't restyle the page.
 
 - Properties that inherit (font, colour, letter spacing) would cross into the shadow root through the tag; the view resets them and starts from its own.
-- Two kinds of rule only count in the document, so the tag adds them there once: the fonts (`@font-face`, for Inter and JetBrains Mono) and Tailwind's registered properties (`@property --tw-…`). They style nothing on the page; a page that declares its own `Inter Variable` font shares the name.
+- The fonts (`@font-face`, for Inter and JetBrains Mono) only count in the document, so the tag adds them there once. They style nothing on the page; a page that declares its own `Inter Variable` font shares the name.
 - Light or dark is set on the tag's own element inside the shadow root: the page's `<html>` keeps its own `data-theme`.
 - The page styles the tag's box (`arbitrary-ui { border: … }`; it is a block unless the page says otherwise) and the line under the document (`arbitrary-ui::part(brand)`), nothing inside.
 

@@ -11,7 +11,7 @@
 	let { doc }: { doc: MarkdownDoc } = $props();
 </script>
 
-<article class="au-markdown-doc flex min-w-0 flex-col gap-4">
+<article class="au-markdown-doc doc">
 	{#if doc.frontMatter !== undefined && doc.frontMatter !== null}
 		<Value
 			value={doc.frontMatter}
@@ -20,7 +20,7 @@
 	{/if}
 	{#each doc.blocks as block, i (i)}
 		{#if block.kind === 'text'}
-			<div class="max-w-[80ch]">
+			<div class="text">
 				<Markdown text={block.text} />
 			</div>
 		{:else}
@@ -31,3 +31,18 @@
 		{/if}
 	{/each}
 </article>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.doc {
+			display: flex;
+			min-width: 0;
+			flex-direction: column;
+			gap: 1rem;
+		}
+		.text {
+			max-width: 80ch;
+		}
+	}
+</style>

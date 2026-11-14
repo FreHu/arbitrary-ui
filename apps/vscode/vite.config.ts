@@ -1,7 +1,6 @@
 // Builds what runs inside the preview webview into build/webview: one script and one stylesheet,
 // fonts inlined. The extension host's own code is vite.host.config.ts.
 import { svelte } from '@sveltejs/vite-plugin-svelte';
-import tailwindcss from '@tailwindcss/vite';
 import { shippedLicenses } from '../../scripts/licenses.ts';
 import { join } from 'node:path';
 import Icons from 'unplugin-icons/vite';
@@ -12,7 +11,6 @@ export default defineConfig({
 	plugins: [
 		shippedLicenses(),
 		Icons({ compiler: 'svelte' }),
-		tailwindcss(),
 		svelte({ compilerOptions: { runes: true } })
 	],
 	build: {

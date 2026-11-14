@@ -2,7 +2,6 @@
 // `--mode devtools` builds the DevTools tab alone into build/extension-devtools.
 // `npm run dev:extension` rebuilds on change, and the loaded extension reloads itself.
 import { svelte } from '@sveltejs/vite-plugin-svelte';
-import tailwindcss from '@tailwindcss/vite';
 import { shippedLicenses } from '../../scripts/licenses.ts';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -80,7 +79,6 @@ export default defineConfig(({ mode }) => {
 			shippedLicenses(),
 			// The panel renders the same components, so it resolves the same icons.
 			Icons({ compiler: 'svelte' }),
-			tailwindcss(),
 			svelte({ compilerOptions: { runes: true } }),
 			devtools ? devtoolsOnly(dir) : devReload()
 		],

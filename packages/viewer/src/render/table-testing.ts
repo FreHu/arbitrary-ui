@@ -6,7 +6,7 @@ import { render } from 'vitest-browser-svelte';
 import { parseHints, type Hints } from '@arbitrary-ui/core/infer/hints';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 import Preview from './Preview.svelte';
-// The page's stylesheet (Tailwind, fonts, theme), so cells lay out and align as they do there.
+// The page's stylesheet (the reset, fonts, hook classes), so cells lay out and align as they do there.
 import './layout.css';
 
 /** A desktop-sized window: the tables lay out as they do for a reader at a screen. */

@@ -1,0 +1,191 @@
+/* Every element starts plain, and a component sets only what it shows: no browser margins,
+   borders, list bullets, heading sizes or button chrome to undo. In the first layer, so anything
+   else of ours wins over it. */
+@layer reset {
+	*,
+	::before,
+	::after,
+	::backdrop,
+	::file-selector-button {
+		box-sizing: border-box;
+		margin: 0;
+		padding: 0;
+		/* Solid at zero width: a rule that sets only a width draws a line. */
+		border: 0 solid;
+	}
+
+	html,
+	:host {
+		font-family: var(--font-sans);
+		line-height: 1.5;
+		tab-size: 4;
+		-webkit-text-size-adjust: 100%;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	/* Text takes its looks from where it sits; a component sizes and weighs its own headings. */
+	h1,
+	h2,
+	h3,
+	h4,
+	h5,
+	h6 {
+		font-size: inherit;
+		font-weight: inherit;
+	}
+	a {
+		color: inherit;
+		text-decoration: inherit;
+	}
+	b,
+	strong {
+		font-weight: bolder;
+	}
+	small {
+		font-size: 80%;
+	}
+	sub,
+	sup {
+		position: relative;
+		font-size: 75%;
+		line-height: 0;
+		vertical-align: baseline;
+	}
+	sub {
+		bottom: -0.25em;
+	}
+	sup {
+		top: -0.5em;
+	}
+	abbr:where([title]) {
+		text-decoration: underline dotted;
+	}
+	code,
+	kbd,
+	samp,
+	pre {
+		font-family: var(--font-mono);
+		font-size: 1em;
+	}
+	hr {
+		height: 0;
+		color: inherit;
+		border-top-width: 1px;
+	}
+
+	ol,
+	ul,
+	menu {
+		list-style: none;
+	}
+	table {
+		border-collapse: collapse;
+		border-color: inherit;
+		text-indent: 0;
+	}
+	summary {
+		display: list-item;
+	}
+	progress {
+		vertical-align: baseline;
+	}
+
+	/* Pictures and media are blocks that fit their box, keeping their proportions. */
+	img,
+	svg,
+	video,
+	canvas,
+	audio,
+	iframe,
+	embed,
+	object {
+		display: block;
+		vertical-align: middle;
+	}
+	img,
+	video {
+		max-width: 100%;
+		height: auto;
+	}
+
+	/* Controls write in the text around them, with no fill or corners of their own. */
+	button,
+	input,
+	select,
+	optgroup,
+	textarea,
+	::file-selector-button {
+		font: inherit;
+		font-feature-settings: inherit;
+		font-variation-settings: inherit;
+		letter-spacing: inherit;
+		color: inherit;
+		background-color: transparent;
+		border-radius: 0;
+		opacity: 1;
+	}
+	button,
+	input:where([type='button'], [type='reset'], [type='submit']),
+	::file-selector-button {
+		appearance: button;
+	}
+	::file-selector-button {
+		margin-inline-end: 4px;
+	}
+	:where(select:is([multiple], [size])) optgroup {
+		font-weight: bolder;
+	}
+	:where(select:is([multiple], [size])) optgroup option {
+		padding-inline-start: 20px;
+	}
+	::placeholder {
+		opacity: 1;
+		color: color-mix(in oklab, currentcolor 50%, transparent);
+	}
+	textarea {
+		resize: vertical;
+	}
+	::-webkit-search-decoration {
+		-webkit-appearance: none;
+	}
+	::-webkit-inner-spin-button,
+	::-webkit-outer-spin-button {
+		height: auto;
+	}
+	::-webkit-date-and-time-value {
+		min-height: 1lh;
+		text-align: inherit;
+	}
+	::-webkit-datetime-edit {
+		display: inline-flex;
+	}
+	::-webkit-datetime-edit-fields-wrapper {
+		padding: 0;
+	}
+	::-webkit-datetime-edit,
+	::-webkit-datetime-edit-year-field,
+	::-webkit-datetime-edit-month-field,
+	::-webkit-datetime-edit-day-field,
+	::-webkit-datetime-edit-hour-field,
+	::-webkit-datetime-edit-minute-field,
+	::-webkit-datetime-edit-second-field,
+	::-webkit-datetime-edit-millisecond-field,
+	::-webkit-datetime-edit-meridiem-field {
+		padding-block: 0;
+	}
+	::-webkit-calendar-picker-indicator {
+		line-height: 1;
+	}
+	/* Firefox: no red glow on an invalid field, the same focus ring as other browsers. */
+	:-moz-ui-invalid {
+		box-shadow: none;
+	}
+	:-moz-focusring:where(:not(iframe)) {
+		outline: auto;
+	}
+
+	/* `hidden` hides, whatever display a class gives the element. */
+	[hidden]:where(:not([hidden='until-found'])) {
+		display: none !important;
+	}
+}

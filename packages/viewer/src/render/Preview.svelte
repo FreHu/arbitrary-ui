@@ -326,7 +326,7 @@
      colour would be resolved there, before the theme. -->
 <div
 	bind:this={root}
-	class="au-root text-ink {className}"
+	class="au-root root {className}"
 	lang={format.locale}
 	use:maximize={maximized}
 >
@@ -338,17 +338,17 @@
 			tools={maximizable ? docTools : undefined}
 		/>
 	{:else if maximizable}
-		<div class="au-doc-tools flex justify-end print:hidden">
+		<div class="au-doc-tools doc-tools screen-only">
 			{@render docTools()}
 		</div>
 	{/if}
 	{#if heading}<h1 class="au-heading">{heading}</h1>{/if}
 	{#if 'pending' in shown}
-		<p class="au-select au-select-running text-sm text-muted">
+		<p class="au-select au-select-running note">
 			{t('select.running', { query: query! })}
 		</p>
 	{:else if 'error' in shown}
-		<p class="au-select au-select-error text-sm text-bad">
+		<p class="au-select au-select-error note error">
 			{t('select.invalid', {
 				query: query!,
 				message: shown.error.message,
@@ -359,14 +359,14 @@
 			})}
 		</p>
 	{:else if 'none' in shown}
-		<p class="au-select au-select-none text-sm text-muted">
+		<p class="au-select au-select-none note">
 			{t('select.none', { query: query! })}
 		</p>
 	{:else if doc.value instanceof MarkdownDoc}
 		<MarkdownDocument doc={doc.value} />
 	{:else}
 		{#if query && shown.count !== undefined}
-			<p class="au-select au-select-caption mb-2 text-sm text-muted">
+			<p class="au-select au-select-caption note caption">
 				{t('select.caption', {
 					query,
 					count: shown.count,
@@ -395,21 +395,42 @@
 </div>
 
 <style>
-	/* Where a jump from the editor landed. */
-	:global(.au-flash) {
-		animation: au-flash 1.6s ease-out;
-	}
-	@keyframes au-flash {
-		from {
-			box-shadow: 0 0 0 2px var(--color-accent-500);
-			background-color: color-mix(
-				in oklab,
-				var(--color-accent-500) 18%,
-				transparent
-			);
+	@layer reset, base, components;
+	@layer components {
+		.root {
+			color: var(--color-ink);
 		}
-		to {
-			box-shadow: 0 0 0 2px transparent;
+		.doc-tools {
+			display: flex;
+			justify-content: flex-end;
+		}
+		.note {
+			font-size: var(--text-sm);
+			line-height: var(--text-sm--line-height);
+			color: var(--color-muted);
+			&.error {
+				color: var(--color-bad);
+			}
+			&.caption {
+				margin-bottom: 0.5rem;
+			}
+		}
+		/* Where a jump from the editor landed. */
+		:global(.au-flash) {
+			animation: au-flash 1.6s ease-out;
+		}
+		@keyframes au-flash {
+			from {
+				box-shadow: 0 0 0 2px var(--color-accent-500);
+				background-color: color-mix(
+					in oklab,
+					var(--color-accent-500) 18%,
+					transparent
+				);
+			}
+			to {
+				box-shadow: 0 0 0 2px transparent;
+			}
 		}
 	}
 </style>

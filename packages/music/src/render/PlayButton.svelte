@@ -17,14 +17,42 @@
 </script>
 
 <button
-	class="grid size-7 shrink-0 place-items-center rounded-full bg-accent-solid text-on-accent hover:brightness-110"
+	class="play"
 	aria-label={label}
 	use:tooltip={title}
 	{onclick}
 >
 	<!-- Filled: solid shapes read better than outlines on the small round button. -->
 	<Icon
-		class="size-3.5 **:fill-current"
+		class="icon"
 		aria-hidden="true"
 	/>
 </button>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.play {
+			display: grid;
+			flex-shrink: 0;
+			place-items: center;
+			width: 1.75rem;
+			height: 1.75rem;
+			border-radius: 9999px;
+			background-color: var(--color-accent-solid);
+			color: var(--color-on-accent);
+			@media (hover: hover) {
+				&:hover {
+					filter: brightness(110%);
+				}
+			}
+		}
+		.play :global(.icon) {
+			width: 0.875rem;
+			height: 0.875rem;
+		}
+		.play :global(.icon *) {
+			fill: currentColor;
+		}
+	}
+</style>

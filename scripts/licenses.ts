@@ -144,7 +144,7 @@ const CSS_IMPORT = /@import\s+(?:url\(\s*)?['"]([^'"]+)['"]/g;
  */
 export function shippedLicenses({ server = false } = {}): Plugin {
 	const root = join(import.meta.dirname, '..');
-	/** Per build: files reached through stylesheets' @imports, which Tailwind inlines before any hook sees them. */
+	/** Per build: files reached through stylesheets' @imports, which Vite inlines before any hook sees them. */
 	const viaCss = new Map<string, Set<string>>();
 	return {
 		name: 'shipped-licenses',

@@ -1,0 +1,36 @@
+/* What the app's sidebar sections (examples, files, themes) draw alike (docs/styling.md
+   lists them). Imported by +layout.svelte. */
+@layer reset, base, components;
+
+@layer components {
+	/* An entry: an example, a file, a folder, a theme. .on is the one on show. */
+	.side-item {
+		display: flex;
+		width: 100%;
+		min-width: 0;
+		align-items: center;
+		gap: 0.375rem;
+		padding: 0.25rem 0.5rem;
+		border-radius: var(--radius-sm);
+		text-align: left;
+		font-size: var(--text-xs);
+		line-height: var(--text-xs--line-height);
+		color: var(--color-ink-soft);
+		@media (hover: hover) {
+			&:hover {
+				background-color: var(--color-tint);
+			}
+		}
+		/* After the hover, so hovering the one on show keeps it accented. */
+		&.on {
+			background-color: var(--color-accent-soft);
+			color: var(--color-accent);
+		}
+	}
+	/* The entries inside an opened category or folder, indented along a line. */
+	.side-children {
+		margin-left: 0.75rem;
+		padding-left: 0.25rem;
+		border-left: 1px solid var(--color-line);
+	}
+}

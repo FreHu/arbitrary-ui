@@ -7,15 +7,34 @@
 </script>
 
 <div
-	class="au-example-changed flex items-center gap-3 border-b border-line bg-accent-soft px-4 py-2 text-xs text-ink-soft print:hidden"
+	class="au-example-changed banner note screen-only bar"
 	role="status"
 >
-	<div class="min-w-0 flex-1">{t('app.exampleChanged')}</div>
+	<div class="message">{t('app.exampleChanged')}</div>
 	<button
-		class="shrink-0 font-medium text-accent hover:underline"
+		class="link reset"
 		use:tooltip={t('app.resetExampleTitle')}
 		onclick={onreset}
 	>
 		{t('app.resetExample')}
 	</button>
 </div>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.bar {
+			display: flex;
+			align-items: center;
+			gap: 0.75rem;
+		}
+		.message {
+			flex: 1;
+			min-width: 0;
+		}
+		.reset {
+			flex-shrink: 0;
+			font-weight: 500;
+		}
+	}
+</style>

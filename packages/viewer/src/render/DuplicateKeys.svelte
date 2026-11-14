@@ -41,7 +41,7 @@
 </script>
 
 <div
-	class="au-duplicate-keys flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-warn-line bg-warn-soft px-4 py-2 text-xs text-warn-ink"
+	class="au-duplicate-keys banner warn strip"
 	role="status"
 >
 	<span>
@@ -53,14 +53,14 @@
 	{#each listed as d, i (i)}
 		{#if onreveal}
 			<button
-				class="font-mono hover:underline"
+				class="key reveal"
 				use:tooltip={t('document.duplicateKeyTitle')}
 				onclick={(e) => onreveal(d.path, e.currentTarget)}
 			>
 				{d.text}
 			</button>
 		{:else}
-			<span class="font-mono">{d.text}</span>
+			<span class="key">{d.text}</span>
 		{/if}
 	{/each}
 	{#if more > 0}
@@ -69,3 +69,23 @@
 		>
 	{/if}
 </div>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.strip {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: baseline;
+			gap: 0.25rem 0.75rem;
+		}
+		.key {
+			font-family: var(--font-mono);
+		}
+		@media (hover: hover) {
+			.reveal:hover {
+				text-decoration-line: underline;
+			}
+		}
+	}
+</style>

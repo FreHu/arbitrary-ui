@@ -157,7 +157,7 @@
 	{@html STRUCTURED_TAG}
 </svelte:head>
 
-<div class="min-h-dvh bg-canvas text-ink">
+<div class="site-page">
 	<SiteHeader
 		links={[
 			{
@@ -180,13 +180,9 @@
 	/>
 
 	<main>
-		<section class="mx-auto max-w-6xl px-4 pt-16 pb-10 sm:pt-24">
-			<h1
-				class="max-w-3xl text-4xl font-semibold tracking-tight text-balance sm:text-6xl"
-			>
-				Arbitrary input, reasonable output.
-			</h1>
-			<p class="mt-6 max-w-2xl text-lg text-pretty text-ink-soft">
+		<section class="site-section hero">
+			<h1 class="site-title title">Arbitrary input, reasonable output.</h1>
+			<p class="site-intro">
 				Drop in your data file and get a readable UI. In a split second, without
 				code, and nothing leaves your machine.
 			</p>
@@ -194,10 +190,10 @@
 
 		<section
 			id="demo"
-			class="mx-auto max-w-6xl scroll-mt-16 px-4 pb-20"
+			class="site-section demo-section"
 			aria-label="Live example"
 		>
-			<p class="mb-3 text-sm text-muted">
+			<p class="demo-note">
 				This is an embed, not a screenshot. Click around. The full version has
 				more examples, a full text editor and can be tried on your own files.
 			</p>
@@ -205,16 +201,14 @@
 			{#if browser}
 				<Demo />
 			{:else}
-				<div class="h-196 rounded-xl border border-line bg-surface"></div>
+				<div class="demo-placeholder"></div>
 			{/if}
 
-			<div class="mt-10 grid gap-4">
-				<h2 class="mt-3 text-3xl font-semibold tracking-tight">Works with</h2>
-				<ul class="mt-4 flex flex-wrap gap-2">
+			<div class="formats">
+				<h2 class="site-heading formats-heading">Works with</h2>
+				<ul class="format-list">
 					{#each FORMATS as format (format)}
-						<li
-							class="rounded-full border border-line bg-surface px-3 py-1 text-sm"
-						>
+						<li class="format">
 							{format}
 						</li>
 					{/each}
@@ -224,21 +218,19 @@
 
 		<section
 			id="ai"
-			class="scroll-mt-16 border-t border-line"
+			class="ai"
 		>
-			<div class="mx-auto max-w-6xl px-4 py-20">
-				<h2 class="text-3xl font-semibold tracking-tight">
-					Why not just ask an AI?
-				</h2>
-				<p class="mt-3 max-w-2xl text-ink-soft">
+			<div class="site-section">
+				<h2 class="site-heading">Why not just ask an AI?</h2>
+				<p class="site-lead">
 					Do, for the one-off question. Then the second question comes, and the
 					third, and someone else needs to read the same file.
 				</p>
-				<dl class="mt-10 grid gap-x-12 gap-y-8 md:grid-cols-2">
+				<dl class="answers">
 					{#each AI as a (a.title)}
 						<div>
-							<dt class="text-lg font-medium">{a.title}</dt>
-							<dd class="mt-2 text-ink-soft"><Prose text={a.text} /></dd>
+							<dt class="answer-title">{a.title}</dt>
+							<dd class="answer"><Prose text={a.text} /></dd>
 						</div>
 					{/each}
 				</dl>
@@ -247,35 +239,29 @@
 
 		<section
 			id="where"
-			class="scroll-mt-16 border-t border-line bg-subtle"
+			class="site-band"
 		>
-			<div class="mx-auto max-w-6xl px-4 py-20">
-				<h2 class="text-3xl font-semibold tracking-tight">
-					Wherever you need it
-				</h2>
-				<p class="mt-3 max-w-2xl text-ink-soft">
+			<div class="site-section">
+				<h2 class="site-heading">Wherever you need it</h2>
+				<p class="site-lead">
 					Browser, phone, desktop, editor. Pick whichever works for you. And a
 					CLI for your agent.
 				</p>
-				<div class="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+				<div class="surfaces">
 					{#each SURFACES as s (s.title)}
-						<article
-							class="flex flex-col rounded-xl border border-line bg-surface p-5"
-						>
-							<div class="flex items-center gap-3">
-								<s.icon class="size-5 text-accent" />
-								<h3 class="font-medium">{s.title}</h3>
+						<article class="site-card surface">
+							<div class="site-card-head">
+								<s.icon />
+								<h3 class="card-title">{s.title}</h3>
 								<span
-									class="ml-auto rounded-full px-2 py-0.5 text-xs font-medium {s.status
-									=== 'available'
-										? 'bg-good-tint text-good-ink'
-										: 'bg-tint text-muted'}"
+									class="status"
+									class:available={s.status === 'available'}
 								>
 									{s.status === 'available' ? 'Available' : 'Coming soon'}
 								</span>
 							</div>
-							<p class="mt-3 text-sm text-ink-soft"><Prose text={s.text} /></p>
-							<ul class="mt-3 list-disc space-y-1 pl-5 text-sm text-ink-soft">
+							<p class="site-card-text"><Prose text={s.text} /></p>
+							<ul class="site-points points">
 								{#each s.points as p (p)}
 									<li>{p}</li>
 								{/each}
@@ -283,14 +269,14 @@
 							{#if s.opensApp}
 								<a
 									href={APP}
-									class="mt-auto pt-4 text-sm font-medium text-accent hover:underline"
+									class="link surface-link"
 								>
 									Open the app
 								</a>
 							{:else if s.showsDemo}
 								<a
 									href="#demo"
-									class="mt-auto pt-4 text-sm font-medium text-accent hover:underline"
+									class="link surface-link"
 								>
 									You’ve already seen it working, up top
 								</a>
@@ -303,33 +289,33 @@
 
 		<section
 			id="privacy"
-			class="mx-auto max-w-6xl scroll-mt-16 px-4 py-20"
+			class="site-section privacy"
 		>
-			<div class="grid gap-10 md:grid-cols-[1fr_2fr]">
+			<div class="privacy-grid">
 				<div>
-					<IconLock class="size-6 text-accent" />
-					<h2 class="mt-3 text-3xl font-semibold tracking-tight">
+					<IconLock class="privacy-icon" />
+					<h2 class="site-heading privacy-heading">
 						Your data never leaves your machine.
 					</h2>
 				</div>
-				<ul class="space-y-4 text-ink-soft">
+				<ul class="privacy-points">
 					<li>
-						<strong class="text-ink">Nothing gets uploaded.</strong>
+						<strong>Nothing gets uploaded.</strong>
 						There’s no server to upload to. Your files are read right here, in the
 						browser. Install it and it works offline.
 					</li>
 					<li>
-						<strong class="text-ink">Enforced, not promised.</strong>
+						<strong>Enforced, not promised.</strong>
 						The page’s Content Security Policy forbids it from sending your data anywhere,
 						and your browser holds it to that.
 					</li>
 					<li>
-						<strong class="text-ink">Opening a file fetches nothing.</strong>
+						<strong>Opening a file fetches nothing.</strong>
 						Loading an image the data links to tells its site you opened the file.
 						So it waits until you ask.
 					</li>
 					<li>
-						<strong class="text-ink">Security review? Bring it.</strong>
+						<strong>Security review? Bring it.</strong>
 						What every part asks for, reads and sends is written down, part by part.
 					</li>
 				</ul>
@@ -338,60 +324,56 @@
 
 		<section
 			id="pricing"
-			class="scroll-mt-16 border-t border-line bg-subtle"
+			class="site-band"
 		>
-			<div class="mx-auto max-w-6xl px-4 py-20">
-				<h2 class="text-3xl font-semibold tracking-tight">
-					Free for you. Free for small teams.
-				</h2>
-				<p class="mt-3 max-w-2xl text-ink-soft">
+			<div class="site-section">
+				<h2 class="site-heading">Free for you. Free for small teams.</h2>
+				<p class="site-lead">
 					Everything ships. There are no paid features and no hobbled free
 					version: what you get for free is the whole thing.
 				</p>
-				<div class="mt-10 grid gap-4 md:grid-cols-3">
-					<article class="rounded-xl border border-line bg-surface p-5">
-						<h3 class="font-medium">Personal and nonprofit</h3>
-						<p class="mt-1 text-2xl font-semibold">Free</p>
-						<p class="mt-3 text-sm text-ink-soft">
+				<div class="site-plans">
+					<article class="site-card">
+						<h3 class="card-title">Personal and nonprofit</h3>
+						<p class="site-price">Free</p>
+						<p class="site-card-text">
 							Side projects, study, tinkering. Charities, schools, research and
 							public institutions too, whatever their size.
 						</p>
 					</article>
-					<article class="rounded-xl border border-line bg-surface p-5">
-						<h3 class="font-medium">Small companies</h3>
-						<p class="mt-1 text-2xl font-semibold">Free</p>
-						<p class="mt-3 text-sm text-ink-soft">
+					<article class="site-card">
+						<h3 class="card-title">Small companies</h3>
+						<p class="site-price">Free</p>
+						<p class="site-card-text">
 							Under 100 people and under $1 million in revenue last year. That’s
 							it.
 						</p>
 					</article>
-					<article class="rounded-xl border border-accent-line bg-surface p-5">
-						<h3 class="font-medium">Bigger companies</h3>
-						<p class="mt-1 text-2xl font-semibold">Let’s talk</p>
-						<p class="mt-3 text-sm text-ink-soft">
+					<article class="site-card featured">
+						<h3 class="card-title">Bigger companies</h3>
+						<p class="site-price">Let’s talk</p>
+						<p class="site-card-text">
 							One license for the whole company and every part: the web app,
 							hosted or on your own servers, both extensions, exported pages,
 							the viewer in your internal tools. Try it free for 30 days. I’m
 							still setting prices, so write me and we’ll find one that works.
 						</p>
-						<div class="mt-4 flex flex-wrap gap-4 text-sm font-medium">
+						<div class="plan-links">
 							<a
 								href={resolve('/business')}
-								class="text-accent hover:underline"
+								class="link"
 							>
 								What a company gets
 							</a>
-							<ContactLink class="text-accent hover:underline">
-								Write me
-							</ContactLink>
+							<ContactLink class="link">Write me</ContactLink>
 						</div>
 					</article>
 				</div>
-				<p class="mt-8 text-ink-soft">
+				<p class="sponsor">
 					Using it for free and want to chip in anyway? You can
 					<a
 						href="https://github.com/sponsors/FreHu"
-						class="text-accent hover:underline"
+						class="link"
 					>
 						sponsor me on GitHub
 					</a>
@@ -403,3 +385,168 @@
 
 	<SiteFooter />
 </div>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.hero {
+			padding-top: 4rem;
+			padding-bottom: 2.5rem;
+			@media (width >= 40rem) {
+				padding-top: 6rem;
+			}
+		}
+		.title {
+			max-width: 48rem;
+		}
+
+		.demo-section {
+			scroll-margin-top: 4rem;
+			padding-top: 0;
+		}
+		.demo-note {
+			margin-bottom: 0.75rem;
+			font-size: var(--text-sm);
+			line-height: var(--text-sm--line-height);
+			color: var(--color-muted);
+		}
+		.demo-placeholder {
+			height: 49rem;
+			border: 1px solid var(--color-line);
+			border-radius: var(--radius-xl);
+			background-color: var(--color-surface);
+		}
+		.formats {
+			display: grid;
+			gap: 1rem;
+			margin-top: 2.5rem;
+		}
+		.formats-heading {
+			margin-top: 0.75rem;
+		}
+		.format-list {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0.5rem;
+			margin-top: 1rem;
+		}
+		.format {
+			padding: 0.25rem 0.75rem;
+			border: 1px solid var(--color-line);
+			border-radius: 9999px;
+			background-color: var(--color-surface);
+			font-size: var(--text-sm);
+			line-height: var(--text-sm--line-height);
+		}
+
+		.ai {
+			scroll-margin-top: 4rem;
+			border-top: 1px solid var(--color-line);
+		}
+		.answers {
+			display: grid;
+			gap: 2rem 3rem;
+			margin-top: 2.5rem;
+			@media (width >= 48rem) {
+				grid-template-columns: repeat(2, minmax(0, 1fr));
+			}
+		}
+		.answer-title {
+			font-size: var(--text-lg);
+			line-height: var(--text-lg--line-height);
+			font-weight: 500;
+		}
+		.answer {
+			margin-top: 0.5rem;
+			color: var(--color-ink-soft);
+		}
+
+		.surfaces {
+			display: grid;
+			gap: 1rem;
+			margin-top: 2.5rem;
+			@media (width >= 48rem) {
+				grid-template-columns: repeat(2, minmax(0, 1fr));
+			}
+			@media (width >= 64rem) {
+				grid-template-columns: repeat(3, minmax(0, 1fr));
+			}
+		}
+		.surface {
+			display: flex;
+			flex-direction: column;
+		}
+		.card-title {
+			font-weight: 500;
+		}
+		.status {
+			margin-left: auto;
+			padding: 0.125rem 0.5rem;
+			border-radius: 9999px;
+			background-color: var(--color-tint);
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			font-weight: 500;
+			color: var(--color-muted);
+			&.available {
+				background-color: var(--color-good-tint);
+				color: var(--color-good-ink);
+			}
+		}
+		.points {
+			margin-top: 0.75rem;
+			& > li + li {
+				margin-top: 0.25rem;
+			}
+		}
+		.surface-link {
+			margin-top: auto;
+			padding-top: 1rem;
+			font-size: var(--text-sm);
+			line-height: var(--text-sm--line-height);
+			font-weight: 500;
+		}
+
+		.privacy {
+			scroll-margin-top: 4rem;
+		}
+		.privacy-grid {
+			display: grid;
+			gap: 2.5rem;
+			@media (width >= 48rem) {
+				grid-template-columns: 1fr 2fr;
+			}
+		}
+		.privacy-grid :global(.privacy-icon) {
+			width: 1.5rem;
+			height: 1.5rem;
+			color: var(--color-accent);
+		}
+		.privacy-heading {
+			margin-top: 0.75rem;
+		}
+		.privacy-points {
+			color: var(--color-ink-soft);
+			& > li + li {
+				margin-top: 1rem;
+			}
+			& strong {
+				color: var(--color-ink);
+			}
+		}
+
+		.plan-links {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 1rem;
+			margin-top: 1rem;
+			font-size: var(--text-sm);
+			line-height: var(--text-sm--line-height);
+			font-weight: 500;
+		}
+		.sponsor {
+			margin-top: 2rem;
+			color: var(--color-ink-soft);
+		}
+	}
+</style>

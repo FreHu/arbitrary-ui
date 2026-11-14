@@ -12,22 +12,20 @@
 </script>
 
 {#snippet tree(list: AriaNode[], top: boolean)}
-	<ul class={top ? '' : 'ml-1.5 border-l border-line pl-3'}>
+	<ul class:nested={!top}>
 		{#each list as n, i (i)}
-			<li class="au-aria-node py-px">
-				<div class="au-aria-line flex flex-wrap items-baseline gap-x-1.5">
+			<li class="au-aria-node node">
+				<div class="au-aria-line line">
 					{#if n.role !== 'text'}
-						<span class="au-aria-role font-mono text-[11px] text-muted">
+						<span class="au-aria-role role">
 							{n.role}
 						</span>
 					{/if}
 					{#if n.name !== undefined}
-						<span class="au-aria-name font-medium">{n.name}</span>
+						<span class="au-aria-name name">{n.name}</span>
 					{/if}
 					{#each n.attrs as [k, v] (k)}
-						<span
-							class="au-aria-attr rounded bg-tint px-1 font-mono text-[10px] text-ink-soft"
-						>
+						<span class="au-aria-attr badge attr">
 							{v === undefined ? k : `${k}=${v}`}
 						</span>
 					{/each}
@@ -36,11 +34,11 @@
 					{/if}
 				</div>
 				{#each Object.entries(n.props) as [k, v] (k)}
-					<div class="font-mono text-[11px] break-all text-muted">
+					<div class="prop">
 						{k}:
 						{#if HTTP_URL.test(v)}
 							<a
-								class="text-accent hover:underline"
+								class="link"
 								href={v}
 								target="_blank"
 								rel="noreferrer noopener"
@@ -60,6 +58,47 @@
 	</ul>
 {/snippet}
 
-<div class="au-aria-tree text-xs">
+<div class="au-aria-tree aria-tree">
 	{@render tree(nodes, true)}
 </div>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.aria-tree {
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+		}
+		.nested {
+			margin-left: 0.375rem;
+			padding-left: 0.75rem;
+			border-left: 1px solid var(--color-line);
+		}
+		.node {
+			padding-block: 1px;
+		}
+		.line {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: baseline;
+			column-gap: 0.375rem;
+		}
+		.role,
+		.prop {
+			font-family: var(--font-mono);
+			font-size: 11px;
+			color: var(--color-muted);
+		}
+		.prop {
+			word-break: break-all;
+		}
+		.name {
+			font-weight: 500;
+		}
+		.attr {
+			padding-inline: 0.25rem;
+			font-family: var(--font-mono);
+			font-size: 10px;
+		}
+	}
+</style>

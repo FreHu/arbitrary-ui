@@ -44,19 +44,16 @@
 
 <ol
 	bind:this={list}
-	class="au-lyrics relative max-h-80 max-w-3xl overflow-y-auto py-1"
+	class="au-lyrics lyrics"
 >
 	{#each lyrics.lines as line, i (i)}
 		<li
 			data-line={i}
-			class="au-lyric flex items-baseline gap-3 rounded px-1.5 py-0.5 {i
-			=== current
-				? 'bg-tint text-ink'
-				: 'text-ink-soft'}"
+			class={['au-lyric line', i === current && 'current']}
 			aria-current={i === current || undefined}
 		>
 			<button
-				class="shrink-0 font-mono text-[0.85em] text-muted tabular-nums hover:text-accent"
+				class="time"
 				use:tooltip={live
 					? t('music.playFrom', { time: clock(line.time, false) })
 					: undefined}
@@ -68,7 +65,7 @@
 					short={false}
 				/>
 			</button>
-			<span class="min-w-0">
+			<span class="words">
 				{#if i === current}
 					<LyricText
 						{line}
@@ -81,3 +78,44 @@
 		</li>
 	{/each}
 </ol>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		/* ol: outweighs the taller .au-aside rule in styles.css. */
+		ol.lyrics {
+			position: relative;
+			max-width: 48rem;
+			max-height: 20rem;
+			overflow-y: auto;
+			padding-block: 0.25rem;
+		}
+		.line {
+			display: flex;
+			align-items: baseline;
+			gap: 0.75rem;
+			padding: 0.125rem 0.375rem;
+			border-radius: var(--radius-sm);
+			color: var(--color-ink-soft);
+			&.current {
+				background-color: var(--color-tint);
+				color: var(--color-ink);
+			}
+		}
+		.time {
+			flex-shrink: 0;
+			font-family: var(--font-mono);
+			font-size: 0.85em;
+			color: var(--color-muted);
+			font-variant-numeric: tabular-nums;
+			@media (hover: hover) {
+				&:hover {
+					color: var(--color-accent);
+				}
+			}
+		}
+		.words {
+			min-width: 0;
+		}
+	}
+</style>

@@ -1,7 +1,6 @@
 // Builds the renderer an exported page carries inline (see @arbitrary-ui/viewer/export/page) into
 // static/export: one script and one stylesheet, fonts and images inlined, nothing to fetch.
 import { svelte } from '@sveltejs/vite-plugin-svelte';
-import tailwindcss from '@tailwindcss/vite';
 import { shippedLicenses } from '../../scripts/licenses.ts';
 import { join } from 'node:path';
 import Icons from 'unplugin-icons/vite';
@@ -20,7 +19,6 @@ export default defineConfig({
 		shippedLicenses(),
 		noBundledCatalogs,
 		Icons({ compiler: 'svelte' }),
-		tailwindcss(),
 		svelte({ compilerOptions: { runes: true } })
 	],
 	build: {

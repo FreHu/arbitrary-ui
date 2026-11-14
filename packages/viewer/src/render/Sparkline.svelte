@@ -36,7 +36,7 @@
 </script>
 
 <span
-	class="au-sparkline inline-flex items-center gap-1.5 whitespace-nowrap"
+	class="au-sparkline sparkline"
 	use:tooltip={listed}
 >
 	<svg
@@ -50,7 +50,6 @@
 			min: format(lo),
 			max: format(hi)
 		})}
-		class="shrink-0 overflow-visible"
 	>
 		<polyline
 			{points}
@@ -68,6 +67,25 @@
 		/>
 	</svg>
 	{#if last}
-		<span class="tabular-nums">{format(values.at(-1)!)}</span>
+		<span class="last">{format(values.at(-1)!)}</span>
 	{/if}
 </span>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.sparkline {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.375rem;
+			white-space: nowrap;
+		}
+		svg {
+			flex-shrink: 0;
+			overflow: visible;
+		}
+		.last {
+			font-variant-numeric: tabular-nums;
+		}
+	}
+</style>

@@ -32,17 +32,17 @@
 
 {#if linkOnly}
 	<a
-		class="au-audio au-audio-link inline-flex max-w-full items-center gap-1.5 text-accent underline decoration-accent/30 underline-offset-2 hover:decoration-accent"
+		class="au-audio au-audio-link url-link sound-link"
 		href={sound.src}
 		target="_blank"
 		rel="noreferrer noopener"
 		use:tooltip={t('music.webSoundLink', { url: sound.src })}
 	>
 		<IconMusic
-			class="size-3.5 shrink-0 text-muted"
+			class="icon"
 			aria-hidden="true"
 		/>
-		<span class="min-w-0 truncate">{sound.src}</span>
+		<span class="src">{sound.src}</span>
 	</a>
 {:else}
 	<!-- A player per sound: another song in this place starts afresh, its own waveform, time and
@@ -56,3 +56,27 @@
 		/>
 	{/key}
 {/if}
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.sound-link {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.375rem;
+			max-width: 100%;
+		}
+		.sound-link :global(.icon) {
+			flex-shrink: 0;
+			width: 0.875rem;
+			height: 0.875rem;
+			color: var(--color-muted);
+		}
+		.src {
+			min-width: 0;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+	}
+</style>

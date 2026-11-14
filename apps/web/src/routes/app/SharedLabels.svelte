@@ -11,24 +11,76 @@
 	const n = $derived(shared.length.toLocaleString());
 </script>
 
-<details class="shrink-0 border-b border-line bg-subtle text-xs">
-	<summary class="cursor-pointer px-3 py-1.5 text-ink-soft hover:text-ink">
+<details class="shared">
+	<summary>
 		{t('app.sharedLabels', { count: shared.length, n })}
 	</summary>
-	<div class="max-h-48 overflow-auto px-3 pb-2">
-		<p class="mb-1.5 text-muted">{t('app.sharedLabelsNote')}</p>
-		<table class="w-full">
+	<div class="body">
+		<p class="note">{t('app.sharedLabelsNote')}</p>
+		<table>
 			<tbody>
 				{#each shared as s (s.field)}
 					<tr>
-						<td class="py-0.5 pr-3 font-mono text-ink-soft">{s.field}</td>
-						<td class="py-0.5 pr-3 text-ink">
+						<td class="field">{s.field}</td>
+						<td class="label">
 							{s.label ?? t('app.sharedLabelsValues')}
 						</td>
-						<td class="py-0.5 font-mono text-muted">{s.from}</td>
+						<td class="from">{s.from}</td>
 					</tr>
 				{/each}
 			</tbody>
 		</table>
 	</div>
 </details>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.shared {
+			flex-shrink: 0;
+			border-bottom: 1px solid var(--color-line);
+			background-color: var(--color-subtle);
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+		}
+		summary {
+			padding: 0.375rem 0.75rem;
+			color: var(--color-ink-soft);
+			@media (hover: hover) {
+				&:hover {
+					color: var(--color-ink);
+				}
+			}
+		}
+		.body {
+			max-height: 12rem;
+			overflow: auto;
+			padding: 0 0.75rem 0.5rem;
+		}
+		.note {
+			margin-bottom: 0.375rem;
+			color: var(--color-muted);
+		}
+		table {
+			width: 100%;
+		}
+		td {
+			padding-block: 0.125rem;
+		}
+		.field,
+		.label {
+			padding-right: 0.75rem;
+		}
+		.field {
+			font-family: var(--font-mono);
+			color: var(--color-ink-soft);
+		}
+		.label {
+			color: var(--color-ink);
+		}
+		.from {
+			font-family: var(--font-mono);
+			color: var(--color-muted);
+		}
+	}
+</style>

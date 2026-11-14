@@ -73,25 +73,24 @@
 	<ul
 		{id}
 		bind:this={list}
-		class="au-find-results mt-1.5 min-h-0 overflow-y-auto border-t border-line py-1"
+		class="au-find-results results"
 		aria-label={t('find.results')}
 	>
 		{#each found.hits as hit, i (i)}
 			<li>
 				<button
-					class="au-find-hit block w-full px-2.5 py-1 text-left {i === find.at
-						? 'au-find-current bg-accent-soft'
-						: 'hover:bg-subtle'}"
+					class="au-find-hit hit"
+					class:au-find-current={i === find.at}
 					data-hit={i}
 					aria-current={i === find.at ? 'true' : undefined}
 					onclick={() => find.go(i)}
 				>
-					<span class="block truncate text-xs text-muted">
+					<span class="where">
 						{where(hit.path)}
 					</span>
-					<span class="block truncate">
+					<span class="text">
 						{#if hit.cutStart}…{/if}{#each runs(hit) as r, j (j)}{#if r.match}<mark
-									class="bg-transparent font-semibold text-ink underline decoration-accent-solid decoration-2 underline-offset-2"
+									class="match"
 								>
 									{r.text}
 								</mark>{:else}{r.text}{/if}{/each}{#if hit.cutEnd}…{/if}
@@ -100,7 +99,7 @@
 			</li>
 		{/each}
 		{#if found.total > found.hits.length}
-			<li class="px-2.5 py-1 text-xs text-muted">
+			<li class="more">
 				{t('find.listed', {
 					listed: fmt(found.hits.length),
 					n: fmt(found.total)
@@ -109,3 +108,55 @@
 		{/if}
 	</ul>
 {/if}
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.results {
+			margin-top: 0.375rem;
+			min-height: 0;
+			overflow-y: auto;
+			padding-block: 0.25rem;
+			border-top: 1px solid var(--color-line);
+		}
+		.hit {
+			display: block;
+			width: 100%;
+			padding: 0.25rem 0.625rem;
+			text-align: left;
+			&[aria-current='true'] {
+				background-color: var(--color-accent-soft);
+			}
+			@media (hover: hover) {
+				&:not([aria-current='true']):hover {
+					background-color: var(--color-subtle);
+				}
+			}
+		}
+		.where,
+		.text {
+			display: block;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+		.where,
+		.more {
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			color: var(--color-muted);
+		}
+		.match {
+			background-color: transparent;
+			font-weight: 600;
+			color: var(--color-ink);
+			text-decoration-line: underline;
+			text-decoration-color: var(--color-accent-solid);
+			text-decoration-thickness: 2px;
+			text-underline-offset: 2px;
+		}
+		.more {
+			padding: 0.25rem 0.625rem;
+		}
+	}
+</style>

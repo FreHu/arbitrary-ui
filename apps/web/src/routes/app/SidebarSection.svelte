@@ -26,16 +26,14 @@
 </script>
 
 <section aria-label={title}>
-	<h2
-		class="flex items-center px-1 pb-1 text-[11px] font-semibold tracking-wide text-muted uppercase"
-	>
+	<h2 class="group-heading heading">
 		<button
-			class="flex flex-1 shrink-0 items-center gap-1.5 rounded px-1 py-0.5 text-left whitespace-nowrap uppercase hover:text-ink-soft"
+			class="toggle"
 			aria-expanded={open}
 			onclick={() => (open = !open)}
 		>
 			<IconChevronRight
-				class="size-3 shrink-0 transition-transform {open ? 'rotate-90' : ''}"
+				class="chevron arrow {open ? 'open' : ''}"
 				aria-hidden="true"
 			/>
 			{@render icon?.()}
@@ -45,3 +43,41 @@
 	</h2>
 	{#if open}{@render children()}{/if}
 </section>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.heading {
+			display: flex;
+			align-items: center;
+			padding: 0 0.25rem 0.25rem;
+			font-weight: 600;
+		}
+		.toggle {
+			display: flex;
+			flex: 1;
+			flex-shrink: 0;
+			align-items: center;
+			gap: 0.375rem;
+			padding: 0.125rem 0.25rem;
+			border-radius: var(--radius-sm);
+			text-align: left;
+			white-space: nowrap;
+			text-transform: uppercase;
+			@media (hover: hover) {
+				&:hover {
+					color: var(--color-ink-soft);
+				}
+			}
+			/* The section's icon, from the icon snippet; the chevron is smaller. */
+			& > :global(svg) {
+				width: 0.875rem;
+				height: 0.875rem;
+			}
+			& > :global(.arrow) {
+				width: 0.75rem;
+				height: 0.75rem;
+			}
+		}
+	}
+</style>

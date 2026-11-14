@@ -14,22 +14,20 @@
 </script>
 
 {#snippet label(text: string)}
-	{#if ours}<Logo
-			class="mr-1.5 inline-block size-4 rounded-[3px] align-[-3px]"
-		/>{/if}{text}
+	{#if ours}<Logo class="logo" />{/if}{text}
 {/snippet}
 
 {#if shown}
 	<footer
 		part="brand"
-		class="au-brand px-2.5 pt-2 pb-3 text-xs text-muted md:px-4 print:hidden"
+		class="au-brand brand screen-only"
 	>
 		{#if shown.href}
 			<a
 				href={shown.href}
 				target="_blank"
 				rel="noopener noreferrer"
-				class="hover:text-ink hover:underline"
+				class="home"
 			>
 				{@render label(shown.text)}
 			</a>
@@ -38,3 +36,34 @@
 		{/if}
 	</footer>
 {/if}
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.brand {
+			padding: 0.5rem 0.625rem 0.75rem;
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			color: var(--color-muted);
+			@media (width >= 48rem) {
+				padding-inline: 1rem;
+			}
+		}
+		.home {
+			@media (hover: hover) {
+				&:hover {
+					color: var(--color-ink);
+					text-decoration-line: underline;
+				}
+			}
+		}
+		.brand :global(.logo) {
+			display: inline-block;
+			width: 1rem;
+			height: 1rem;
+			margin-right: 0.375rem;
+			border-radius: 3px;
+			vertical-align: -3px;
+		}
+	}
+</style>

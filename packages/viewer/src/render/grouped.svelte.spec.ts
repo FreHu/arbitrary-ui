@@ -117,11 +117,7 @@ describe('grouped tables', () => {
 		});
 		await page.viewport(420, 800);
 		const shown = () =>
-			[
-				...document.querySelectorAll(
-					'figure.au-bars .grid.text-\\[10px\\] span'
-				)
-			]
+			[...document.querySelectorAll('figure.au-bars .labels span')]
 				.filter((s) => s.textContent?.trim())
 				.map((s) => {
 					const r = document.createRange();
@@ -172,7 +168,7 @@ describe('grouped tables', () => {
 			)
 			.toBe(5);
 		const labels = [
-			...document.querySelectorAll('figure.au-spread span.truncate')
+			...document.querySelectorAll('figure.au-spread .chart-row-label')
 		].map((s) => s.textContent?.trim());
 		expect(labels[0]).toBe('Budget Freight');
 		expect(labels.at(-1)).toBe('Same Day Courier');

@@ -146,24 +146,24 @@
 	});
 </script>
 
-<div class="au-diff-view flex min-w-0 flex-col gap-2">
-	<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+<div class="au-diff-view diff">
+	<div class="tool-row tools">
 		<span>
 			{t('diff.comparing', { before: beforeName, after: afterName })}
 		</span>
 		<button
-			class="inline-flex items-center gap-1 {BUTTON}"
+			class="swap {BUTTON}"
 			use:tooltip={t('diff.swapTitle')}
 			aria-pressed={reversed}
 			onclick={() => (reversed = !reversed)}
 		>
 			<IconArrowLeftRight
-				class="size-3.5"
+				class="icon"
 				aria-hidden="true"
 			/>
 			{t('diff.swap')}
 		</button>
-		<label class="flex items-center gap-1">
+		<label class="field">
 			{t('diff.matchedBy')}
 			<select
 				class={SELECT}
@@ -176,7 +176,7 @@
 				<option value="">{t('diff.byPosition')}</option>
 			</select>
 		</label>
-		<span class="tabular-nums">
+		<span class="counts">
 			{STATUSES.map((st) =>
 				t(`diff.count.${st}` as const, {
 					count: diff.counts[st],
@@ -184,7 +184,7 @@
 				})
 			).join(' · ')}
 		</span>
-		<label class="flex items-center gap-1">
+		<label class="field">
 			<input
 				type="checkbox"
 				bind:checked={showSame}
@@ -213,6 +213,42 @@
 			columnOverrides={{ [STATUS]: statusHint }}
 		/>
 	{:else}
-		<p class="text-sm text-muted">{t('diff.noChanges')}</p>
+		<p class="none">{t('diff.noChanges')}</p>
 	{/if}
 </div>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.diff {
+			display: flex;
+			min-width: 0;
+			flex-direction: column;
+			gap: 0.5rem;
+		}
+		.tools {
+			gap: 0.25rem 0.75rem;
+		}
+		.swap,
+		.field {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.25rem;
+		}
+		.field {
+			display: flex;
+		}
+		.swap :global(.icon) {
+			width: 0.875rem;
+			height: 0.875rem;
+		}
+		.counts {
+			font-variant-numeric: tabular-nums;
+		}
+		.none {
+			font-size: var(--text-sm);
+			line-height: var(--text-sm--line-height);
+			color: var(--color-muted);
+		}
+	}
+</style>

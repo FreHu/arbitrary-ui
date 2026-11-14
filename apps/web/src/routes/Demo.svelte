@@ -8,7 +8,7 @@
 	import type { ViewerDoc } from '@arbitrary-ui/viewer/types';
 	import { onMount, untrack } from 'svelte';
 	import IconFile from '~icons/lucide/file';
-	import { jsonTokens, type Token, type TokenKind } from './json-tokens';
+	import { jsonTokens, type Token } from './json-tokens';
 	import { backlog, LIVE, logLine } from './live-log';
 
 	/** The app's own examples by their link names, shown as the app shows them, and a log that grows. */
@@ -161,17 +161,6 @@
 		);
 		return lastTokens;
 	});
-	const TOKEN_CLASS: Record<TokenKind, string> = {
-		key: 'text-accent-800 dark:text-accent-300',
-		string: 'text-syntax-string',
-		number: 'text-syntax-number',
-		literal: 'text-syntax-boolean',
-		punct: 'text-muted'
-	};
-	const LAYER =
-		'absolute inset-0 overflow-auto transition duration-300 ease-out motion-reduce:transition-none';
-	const SHOWN = 'opacity-100 scale-100 blur-none';
-	const HIDDEN = 'pointer-events-none opacity-0 scale-[0.98] blur-sm';
 
 	function onKeydown(e: KeyboardEvent, i: number) {
 		const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
@@ -183,12 +172,12 @@
 	}
 </script>
 
-<div class="overflow-hidden rounded-xl border border-line bg-surface shadow-sm">
-	<div class="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2">
+<div class="demo-box">
+	<div class="bar">
 		<div
 			role="tablist"
 			aria-label="Examples"
-			class="flex flex-wrap gap-1"
+			class="tabs"
 		>
 			{#each DEMOS as demo, i (demo.id)}
 				<button
@@ -198,9 +187,7 @@
 					aria-selected={current === demo.id}
 					aria-controls="demo-panel"
 					tabindex={current === demo.id ? 0 : -1}
-					class="rounded-md px-3 py-1.5 text-sm {current === demo.id
-						? 'bg-accent-soft font-medium text-ink'
-						: 'text-muted hover:bg-tint hover:text-ink'}"
+					class="demo-tab"
 					onclick={() => (current = demo.id)}
 					onkeydown={(e) => onKeydown(e, i)}
 				>
@@ -209,12 +196,12 @@
 			{/each}
 		</div>
 		{#if current === LIVE}
-			<span class="ml-auto text-sm text-muted">
+			<span class="aside status">
 				{inView && pageShown ? 'A new line every second' : 'Paused'}
 			</span>
 		{:else}
 			<a
-				class="ml-auto text-sm text-accent hover:underline"
+				class="link aside"
 				href="{resolve('/app')}?example={current}"
 			>
 				Open this in the app
@@ -228,14 +215,12 @@
 		aria-labelledby="demo-tab-{current}"
 	>
 		{#if fileName}
-			<div
-				class="flex items-center gap-2 border-b border-line-faint bg-subtle px-4 py-1.5 text-sm"
-			>
-				<IconFile class="size-4 text-muted" />
-				<span class="font-mono">{fileName}</span>
-				<span class="text-muted">· {size}</span>
+			<div class="file-bar">
+				<IconFile class="file-icon" />
+				<span class="file-name">{fileName}</span>
+				<span class="file-size">· {size}</span>
 				<button
-					class="ml-auto rounded-md px-2 py-0.5 text-accent hover:bg-tint"
+					class="switch"
 					aria-pressed={showText}
 					onclick={() => (showText = !showText)}
 				>
@@ -244,9 +229,10 @@
 			</div>
 		{/if}
 		<!-- Both stay in place and cross-fade: the page keeps its sort and paging while the file shows. -->
-		<div class="relative h-176">
+		<div class="stage">
 			<div
-				class="demo {LAYER} {showText ? HIDDEN : SHOWN}"
+				class="demo layer"
+				class:off={showText}
 				inert={showText}
 			>
 				{#if doc}
@@ -254,12 +240,12 @@
 				{/if}
 			</div>
 			<div
-				class="{LAYER} {showText ? SHOWN : HIDDEN}"
+				class="layer"
+				class:off={!showText}
 				inert={!showText}
 			>
-				<pre
-					class="px-4 py-3 font-mono text-xs/relaxed break-all whitespace-pre-wrap text-ink-soft">{#each tokens as t, i (i)}{#if t.kind}<span
-								class={TOKEN_CLASS[t.kind]}>{t.text}</span
+				<pre class="text">{#each tokens as t, i (i)}{#if t.kind}<span
+								class={t.kind}>{t.text}</span
 							>{:else}{t.text}{/if}{/each}</pre>
 			</div>
 		</div>
@@ -267,8 +253,137 @@
 </div>
 
 <style>
-	/* The viewer fills the window as a page of its own; in this box its brand line follows the document. */
-	.demo :global(.au-root) {
-		min-height: 0;
+	@layer reset, base, components;
+	@layer components {
+		.demo-box {
+			overflow: hidden;
+			border: 1px solid var(--color-line);
+			border-radius: var(--radius-xl);
+			background-color: var(--color-surface);
+			box-shadow: var(--shadow-sm);
+		}
+		.bar {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 0.5rem;
+			padding: 0.5rem 0.75rem;
+			border-bottom: 1px solid var(--color-line);
+		}
+		.tabs {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0.25rem;
+		}
+		.demo-tab {
+			padding: 0.375rem 0.75rem;
+			border-radius: var(--radius-md);
+			font-size: var(--text-sm);
+			line-height: var(--text-sm--line-height);
+			color: var(--color-muted);
+			&[aria-selected='true'] {
+				background-color: var(--color-accent-soft);
+				font-weight: 500;
+				color: var(--color-ink);
+			}
+			@media (hover: hover) {
+				&:not([aria-selected='true']):hover {
+					background-color: var(--color-tint);
+					color: var(--color-ink);
+				}
+			}
+		}
+		.aside {
+			margin-left: auto;
+			font-size: var(--text-sm);
+			line-height: var(--text-sm--line-height);
+		}
+		.status {
+			color: var(--color-muted);
+		}
+		.file-bar {
+			display: flex;
+			align-items: center;
+			gap: 0.5rem;
+			padding: 0.375rem 1rem;
+			border-bottom: 1px solid var(--color-line-faint);
+			background-color: var(--color-subtle);
+			font-size: var(--text-sm);
+			line-height: var(--text-sm--line-height);
+		}
+		.file-bar :global(.file-icon) {
+			width: 1rem;
+			height: 1rem;
+			color: var(--color-muted);
+		}
+		.file-name {
+			font-family: var(--font-mono);
+		}
+		.file-size {
+			color: var(--color-muted);
+		}
+		.switch {
+			margin-left: auto;
+			padding: 0.125rem 0.5rem;
+			border-radius: var(--radius-md);
+			color: var(--color-accent);
+			@media (hover: hover) {
+				&:hover {
+					background-color: var(--color-tint);
+				}
+			}
+		}
+		.stage {
+			position: relative;
+			height: 44rem;
+		}
+		.layer {
+			position: absolute;
+			inset: 0;
+			overflow: auto;
+			transition-property: opacity, scale, filter;
+			transition-duration: 300ms;
+			transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
+			&.off {
+				pointer-events: none;
+				opacity: 0;
+				scale: 0.98;
+				filter: blur(8px);
+			}
+			@media (prefers-reduced-motion: reduce) {
+				transition: none;
+			}
+		}
+		.text {
+			padding: 0.75rem 1rem;
+			font-family: var(--font-mono);
+			font-size: var(--text-xs);
+			line-height: 1.625;
+			word-break: break-all;
+			white-space: pre-wrap;
+			color: var(--color-ink-soft);
+		}
+		.text .key {
+			color: var(--color-accent-800);
+		}
+		:global([data-theme='dark']) .text .key {
+			color: var(--color-accent-300);
+		}
+		.text .string {
+			color: var(--color-syntax-string);
+		}
+		.text .number {
+			color: var(--color-syntax-number);
+		}
+		.text .literal {
+			color: var(--color-syntax-boolean);
+		}
+		.text .punct {
+			color: var(--color-muted);
+		}
+		/* The viewer fills the window as a page of its own; in this box its brand line follows the document. */
+		.demo :global(.au-root) {
+			min-height: 0;
+		}
 	}
 </style>

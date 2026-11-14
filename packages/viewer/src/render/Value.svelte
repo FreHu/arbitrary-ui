@@ -118,7 +118,7 @@
 	{#if plugged}
 		{@const Plugged = plugged.component}
 		{#if plugged.view.placement === 'above'}
-			<div class="flex min-w-0 flex-col gap-3">
+			<div class="stack">
 				{@render view()}
 				{@render body()}
 			</div>
@@ -138,19 +138,17 @@
 		{/snippet}
 	{:else if graph}
 		<!-- The network drawn from its rows; the rows themselves a click away. -->
-		<div class="flex min-w-0 flex-col gap-3">
+		<div class="stack">
 			<GraphView {graph} />
 			<details
 				class="au-graph-data"
 				bind:open={graphData}
 			>
-				<summary
-					class="cursor-pointer text-xs text-muted select-none hover:text-ink-soft"
-				>
+				<summary class="data-toggle">
 					{t('value.nodesAndEdges')}
 				</summary>
 				{#if graphData}
-					<div class="mt-2">{@render body()}</div>
+					<div class="data">{@render body()}</div>
 				{/if}
 			</details>
 		</div>
@@ -163,7 +161,7 @@
 		/>
 	{:else if heatmap && axes}
 		<!-- The grid drawn against its labelled axes, the numbers themselves below. -->
-		<div class="flex min-w-0 flex-col gap-3">
+		<div class="stack">
 			<Heatmap
 				grid={value as number[][]}
 				{axes}
@@ -179,7 +177,7 @@
 {#snippet body()}
 	{#if depth >= MAX_DEPTH && !revealed && shape.kind !== 'primitive'}
 		<button
-			class="rounded bg-tint px-1.5 py-0.5 text-xs text-ink-soft hover:bg-line"
+			class="deep"
 			onclick={() => (revealed = true)}
 		>
 			{t('value.nestedDeep', { depth: String(MAX_DEPTH) })}
@@ -205,16 +203,13 @@
 	{:else if shape.kind === 'json'}
 		{#if shape.positional}
 			<div
-				class="mb-1 text-xs text-muted"
+				class="positional"
 				use:tooltip={t('value.positionalTitle')}
 			>
 				{t('value.positional')}
 			</div>
 		{/if}
-		<pre
-			class="au-json max-h-128 overflow-auto rounded-lg bg-tint p-3 font-mono text-xs">{compactJson(
-				value
-			)}</pre>
+		<pre class="au-json code-block json">{compactJson(value)}</pre>
 	{:else if shape.kind === 'empty'}
 		<EmptyValue list={shape.of === 'array'} />
 	{:else if shape.kind === 'numbers'}
@@ -228,10 +223,11 @@
 		{/if}
 		<!-- A few stay on one line; a long list wraps between numbers, the first thousand shown. -->
 		<span
-			class="au-numbers font-mono text-[0.92em] tabular-nums {list.length
-			<= NUMBERS_ON_A_LINE
-				? 'whitespace-nowrap'
-				: ''}"
+			class={[
+				'au-numbers',
+				'numbers',
+				list.length <= NUMBERS_ON_A_LINE && 'one-line'
+			]}
 		>
 			[ {list.slice(0, NUMBERS_SHOWN).map(String).join(', ')}{list.length
 			> NUMBERS_SHOWN
@@ -241,7 +237,7 @@
 				: ''} ]
 		</span>
 	{:else if shape.kind === 'money'}
-		<span class="au-money whitespace-nowrap tabular-nums">
+		<span class="au-money money">
 			{formatMoneyObject(moneyOf(value)!, s.format)}
 		</span>
 	{:else if shape.kind === 'ref'}
@@ -252,14 +248,12 @@
 		/>
 	{:else if shape.kind === 'tuples'}
 		{@const list = value as unknown[][]}
-		<div
-			class="au-tuples flex flex-wrap gap-x-3 gap-y-1 font-mono text-[0.92em] tabular-nums"
-		>
+		<div class="au-tuples tuples">
 			{#each list.slice(0, NUMBERS_SHOWN) as t, i (i)}
-				<span class="whitespace-nowrap">[{t.map(String).join(', ')}]</span>
+				<span class="one-line">[{t.map(String).join(', ')}]</span>
 			{/each}
 			{#if list.length > NUMBERS_SHOWN}
-				<span class="text-muted">
+				<span class="more">
 					{t('value.moreItems', {
 						n: (list.length - NUMBERS_SHOWN).toLocaleString(s.format.locale)
 					})}
@@ -267,7 +261,7 @@
 			{/if}
 		</div>
 	{:else if shape.kind === 'chips'}
-		<div class="au-chips chips flex flex-wrap gap-1">
+		<div class="au-chips chips">
 			{#each value as unknown[] as item, i (i)}
 				{@const text = String(item)}
 				<Chip
@@ -330,3 +324,78 @@
 		/>
 	{/if}
 {/snippet}
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.stack {
+			display: flex;
+			min-width: 0;
+			flex-direction: column;
+			gap: 0.75rem;
+		}
+		.data-toggle {
+			cursor: pointer;
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			color: var(--color-muted);
+			user-select: none;
+			@media (hover: hover) {
+				&:hover {
+					color: var(--color-ink-soft);
+				}
+			}
+		}
+		.data {
+			margin-top: 0.5rem;
+		}
+		.deep {
+			padding: 0.125rem 0.375rem;
+			border-radius: var(--radius-sm);
+			background-color: var(--color-tint);
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			color: var(--color-ink-soft);
+			@media (hover: hover) {
+				&:hover {
+					background-color: var(--color-line);
+				}
+			}
+		}
+		.positional {
+			margin-bottom: 0.25rem;
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			color: var(--color-muted);
+		}
+		.json {
+			max-height: 32rem;
+		}
+		.numbers,
+		.tuples {
+			font-family: var(--font-mono);
+			font-size: 0.92em;
+			font-variant-numeric: tabular-nums;
+		}
+		.one-line {
+			white-space: nowrap;
+		}
+		.money {
+			white-space: nowrap;
+			font-variant-numeric: tabular-nums;
+		}
+		.tuples {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0.25rem 0.75rem;
+		}
+		.more {
+			color: var(--color-muted);
+		}
+		.chips {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0.25rem;
+		}
+	}
+</style>

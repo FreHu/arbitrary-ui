@@ -25,15 +25,15 @@ export interface Strip {
 	after: number;
 }
 
+// The classes are in controls.css.
 /** The table's toolbar and pager buttons; paper has nothing to press. */
-export const BUTTON =
-	'rounded-md border border-line px-2 py-1 text-xs text-ink-soft hover:bg-tint disabled:opacity-40 disabled:hover:bg-transparent print:hidden';
+export const BUTTON = 'tool-button';
 
-/** A button led by an icon: a zero-width strut a text line tall keeps it as tall as the others. */
-export const ICON_BUTTON = `${BUTTON} inline-flex items-center px-1.5 before:h-4 before:content-['']`;
+/** A button led by an icon, as tall as the others. */
+export const ICON_BUTTON = `${BUTTON} tool-icon-button`;
 
-/** A select among the buttons, as tall and drawn like them; its list opens in the page's colours. */
-export const SELECT = `${BUTTON} bg-transparent *:bg-surface *:text-ink`;
+/** A select among the buttons, drawn like them. */
+export const SELECT = `${BUTTON} tool-select`;
 
 export const PAGE_SIZES = [10, 25, 50, 100];
 

@@ -27,12 +27,10 @@
 	let open = $state(false);
 </script>
 
-<span class="au-ref inline-flex items-baseline gap-1.5">
+<span class="au-ref ref">
 	{#if target.found}
 		<button
-			class="text-accent hover:underline {s.ids.has(ref)
-				? ''
-				: 'font-mono text-[0.92em]'}"
+			class={['link', !s.ids.has(ref) && 'path']}
 			use:tooltip={t(open ? 'value.refClose' : 'value.refOpen', {
 				ref: s.ids.has(ref) ? `#${ref}` : ref
 			})}
@@ -40,29 +38,23 @@
 			onclick={() => (open = !open)}
 		>
 			<IconChevronRight
-				class="inline size-3.5 align-[-0.15em] transition-transform {open
-					? 'rotate-90'
-					: ''}"
+				class="chevron icon {open ? 'open' : ''}"
 				aria-hidden="true"
 			/>
 			{name}
 		</button>
 	{:else}
 		<span
-			class="font-mono text-[0.92em] text-muted"
+			class="path missing"
 			use:tooltip={ref}
 		>
 			<IconArrowRight
-				class="inline size-3.5 align-[-0.15em]"
+				class="icon"
 				aria-hidden="true"
 			/>
 			{target.label}
 		</span>
-		<span
-			class="rounded px-1.5 text-xs {target.external
-				? 'bg-tint text-muted'
-				: 'bg-bad-tint text-bad-ink'}"
-		>
+		<span class="badge state {target.external ? 'external' : 'bad'}">
 			{target.external ? t('value.refExternal') : t('value.refNotFound')}
 		</span>
 	{/if}
@@ -70,7 +62,7 @@
 {#if open && target.found}
 	<!-- data-wide: the field holding an open target takes the whole row (see ObjectView). -->
 	<div
-		class="mt-1 border-l-2 border-accent-line pl-3"
+		class="target"
 		data-wide
 	>
 		<Value
@@ -80,3 +72,39 @@
 		/>
 	</div>
 {/if}
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.ref {
+			display: inline-flex;
+			align-items: baseline;
+			gap: 0.375rem;
+		}
+		.path {
+			font-family: var(--font-mono);
+			font-size: 0.92em;
+		}
+		.missing {
+			color: var(--color-muted);
+		}
+		.ref :global(.icon) {
+			display: inline;
+			width: 0.875rem;
+			height: 0.875rem;
+			vertical-align: -0.15em;
+		}
+		.state {
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+		}
+		.external {
+			color: var(--color-muted);
+		}
+		.target {
+			margin-top: 0.25rem;
+			padding-left: 0.75rem;
+			border-left: 2px solid var(--color-accent-line);
+		}
+	}
+</style>

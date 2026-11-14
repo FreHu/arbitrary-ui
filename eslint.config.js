@@ -2,7 +2,6 @@ import prettier from 'eslint-config-prettier';
 import path from 'node:path';
 import js from '@eslint/js';
 import stylistic from '@stylistic/eslint-plugin';
-import tailwind from 'eslint-plugin-better-tailwindcss';
 import svelte from 'eslint-plugin-svelte';
 import { defineConfig, includeIgnoreFile } from 'eslint/config';
 import globals from 'globals';
@@ -72,16 +71,6 @@ export default defineConfig(
 				{ exceptAfterSingleLine: true }
 			]
 		}
-	},
-	{
-		// Tailwind classes in their canonical form, as the editor's Tailwind extension suggests (`order-0`,
-		// `p-3` for `px-3 py-3`); `--fix` rewrites them.
-		files: ['**/*.svelte', '**/*.ts'],
-		plugins: { 'better-tailwindcss': tailwind },
-		settings: {
-			'better-tailwindcss': { entryPoint: 'packages/shipped/src/layout.css' }
-		},
-		rules: { 'better-tailwindcss/enforce-canonical-classes': 'error' }
 	},
 	{
 		// Svelte's `let { … } = $props()` can't be const; svelte/prefer-const knows that.

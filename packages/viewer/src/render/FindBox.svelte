@@ -69,21 +69,15 @@
 	}
 
 	const typed = $derived(!!query.trim());
-	const step =
-		'au-find-step rounded p-1 text-muted hover:bg-tint hover:text-ink-soft disabled:opacity-40';
 </script>
 
-<div class="au-find-box flex min-h-0 min-w-0 flex-col">
-	<div class="flex min-w-0 items-center gap-1">
+<div class="au-find-box box">
+	<div class="row">
 		<div
-			class="flex min-w-0 flex-1 items-center gap-1 rounded-md border border-line bg-surface pl-2 focus-within:border-accent-solid {disabled
-				? 'opacity-50'
-				: ''}"
+			class="search-field"
+			class:disabled
 		>
-			<IconSearch
-				class="size-3.5 shrink-0 text-muted"
-				aria-hidden="true"
-			/>
+			<IconSearch aria-hidden="true" />
 			<input
 				type="search"
 				bind:this={input}
@@ -93,12 +87,9 @@
 				placeholder={label}
 				aria-label={label}
 				aria-controls={controls}
-				class="min-w-0 flex-1 bg-transparent py-1 text-xs outline-none [&::-webkit-search-cancel-button]:hidden"
 			/>
 			<button
-				class="mr-0.5 rounded px-1.5 py-0.5 font-mono text-xs {regex
-					? 'bg-accent-soft text-ink ring-1 ring-accent-solid'
-					: 'text-muted hover:bg-tint'}"
+				class="regex"
 				aria-pressed={regex}
 				{disabled}
 				aria-label={t('find.regex')}
@@ -113,46 +104,46 @@
 		</div>
 		{#if typed}
 			<span
-				class="au-find-status shrink-0 text-xs text-muted tabular-nums"
+				class="au-find-status status readout"
 				aria-live="polite"
 				aria-busy={busy}
 			>
 				{status}
 			</span>
 			<button
-				class={step}
+				class="au-find-step icon-button"
 				disabled={!canStep}
 				aria-label={t('find.previousMatch')}
 				use:tooltip={t('find.previousMatchTitle')}
 				onclick={() => onstep(-1)}
 			>
 				<IconChevronUp
-					class="size-3.5"
+					class="icon"
 					aria-hidden="true"
 				/>
 			</button>
 			<button
-				class={step}
+				class="au-find-step icon-button"
 				disabled={!canStep}
 				aria-label={t('find.nextMatch')}
 				use:tooltip={t('find.nextMatchTitle')}
 				onclick={() => onstep(1)}
 			>
 				<IconChevronDown
-					class="size-3.5"
+					class="icon"
 					aria-hidden="true"
 				/>
 			</button>
 		{/if}
 		{#if onclose}
 			<button
-				class="rounded p-1 text-muted hover:bg-tint hover:text-ink-soft"
+				class="icon-button"
 				onclick={onclose}
 				aria-label={t('find.close')}
 				use:tooltip={t('find.close')}
 			>
 				<IconX
-					class="size-3.5"
+					class="icon"
 					aria-hidden="true"
 				/>
 			</button>
@@ -160,7 +151,7 @@
 	</div>
 	{#if typed && problem}
 		<p
-			class="pt-1 text-xs text-bad"
+			class="problem error-note"
 			role="alert"
 		>
 			{problem}
@@ -168,3 +159,53 @@
 	{/if}
 	{@render below?.()}
 </div>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.box {
+			display: flex;
+			min-height: 0;
+			min-width: 0;
+			flex-direction: column;
+		}
+		.row {
+			display: flex;
+			min-width: 0;
+			align-items: center;
+			gap: 0.25rem;
+		}
+		.search-field.disabled {
+			opacity: 0.5;
+		}
+		.regex {
+			margin-right: 0.125rem;
+			padding: 0.125rem 0.375rem;
+			border-radius: var(--radius-sm);
+			font-family: var(--font-mono);
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			color: var(--color-muted);
+			&[aria-pressed='true'] {
+				background-color: var(--color-accent-soft);
+				color: var(--color-ink);
+				box-shadow: 0 0 0 1px var(--color-accent-solid);
+			}
+			@media (hover: hover) {
+				&:not([aria-pressed='true']):hover {
+					background-color: var(--color-tint);
+				}
+			}
+		}
+		.status {
+			flex-shrink: 0;
+		}
+		.row :global(.icon) {
+			width: 0.875rem;
+			height: 0.875rem;
+		}
+		.problem {
+			padding-top: 0.25rem;
+		}
+	}
+</style>

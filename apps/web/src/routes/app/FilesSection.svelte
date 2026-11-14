@@ -258,17 +258,11 @@
 		else return;
 		e.preventDefault();
 	}
-
-	const item =
-		'flex w-full min-w-0 items-center gap-1.5 rounded px-2 py-1 text-left text-xs';
-	const itemOff = 'text-ink-soft hover:bg-tint';
-	const itemOn = 'bg-accent-soft text-accent';
-	const tool = 'rounded p-0.5 text-muted hover:bg-tint hover:text-ink-soft';
 </script>
 
 {#snippet nameField(label: string)}
 	{#if editing}
-		<div class="px-1 py-0.5">
+		<div class="name-field">
 			<input
 				bind:value={editing.value}
 				{@attach selectStem}
@@ -283,12 +277,12 @@
 				aria-label={label}
 				aria-invalid={!!editing.error}
 				spellcheck="false"
-				class="w-full rounded border border-accent-solid bg-surface px-1.5 py-0.5 text-xs outline-none"
+				class="form-control name-input"
 			/>
 			{#if editing.error}
 				<p
 					role="alert"
-					class="px-1 pt-0.5 text-[11px] text-bad"
+					class="name-error"
 				>
 					{editing.error}
 				</p>
@@ -316,14 +310,15 @@
 		{@render nameField(t('sidebar.renameTo', { name: f.name }))}
 	{:else}
 		<button
-			class="{item} {isCurrent(id, f.path) ? itemOn : itemOff}"
+			class="side-item"
+			class:on={isCurrent(id, f.path)}
 			aria-current={isCurrent(id, f.path) ? 'true' : undefined}
 			use:tooltip={f.path}
 			onclick={() => open({ id, path: f.path })}
 			oncontextmenu={(e) => openMenu(e, itemsFor(id, f.path, 'file'))}
 			onkeydown={(e) => onItemKey(e, id, f.path, 'file')}
 		>
-			<span class="truncate">{text}</span>
+			<span class="name">{text}</span>
 		</button>
 	{/if}
 {/snippet}
@@ -338,14 +333,11 @@
 		{@const together = type.together!}
 		{@const Icon = iconFor(together.icon) ?? IconFiles}
 		<button
-			class="{tool} invisible group-hover/row:visible focus-visible:visible"
+			class="icon-button tool on-hover"
 			use:tooltip={together.title()}
 			onclick={() => ontogether(id, dir, type)}
 		>
-			<Icon
-				class="size-3.5"
-				aria-hidden="true"
-			/>
+			<Icon aria-hidden="true" />
 			<span class="sr-only">{together.label(name)}</span>
 		</button>
 	{/each}
@@ -356,7 +348,7 @@
 	node: DirNode<FolderFile>,
 	files: FolderFile[]
 )}
-	<ul class="ml-3 border-l border-line pl-1">
+	<ul class="side-children">
 		{@render newField(id, node.path)}
 		{#each node.dirs as d (d.path)}
 			{@const shown = isOpen(id, d.path)}
@@ -364,9 +356,9 @@
 				{#if editing?.mode === 'rename' && editing.id === id && editing.path === d.path}
 					{@render nameField(t('sidebar.renameTo', { name: d.name }))}
 				{:else}
-					<div class="group/row flex items-center">
+					<div class="row">
 						<button
-							class="{item} {itemOff}"
+							class="side-item"
 							aria-expanded={shown}
 							use:tooltip={d.path}
 							onclick={() => toggle(id, d.path)}
@@ -374,16 +366,14 @@
 							onkeydown={(e) => onItemKey(e, id, d.path, 'folder')}
 						>
 							<IconChevronRight
-								class="size-3 shrink-0 text-muted transition-transform {shown
-									? 'rotate-90'
-									: ''}"
+								class="chevron arrow {shown ? 'open' : ''}"
 								aria-hidden="true"
 							/>
 							<IconFolder
-								class="size-3.5 shrink-0"
+								class="kind"
 								aria-hidden="true"
 							/>
-							<span class="truncate">{d.name}</span>
+							<span class="name">{d.name}</span>
 						</button>
 						{@render togetherButtons(id, d.path, d.name, files)}
 					</div>
@@ -404,7 +394,7 @@
 	{#snippet actions()}
 		<!-- Where the browser lets the page keep files, they stay listed; elsewhere they're read once. -->
 		<button
-			class="mr-1 min-w-0 truncate rounded border border-line px-1.5 py-0.5 text-xs font-medium tracking-normal text-ink-soft normal-case hover:bg-subtle"
+			class="open-files small-label"
 			use:tooltip={t(
 				supported() ? 'sidebar.openFilesTitle' : 'app.openFilesTitle'
 			)}
@@ -418,9 +408,9 @@
 			{t('app.openFiles')}
 		</button>
 		{#if supported()}
-			<span class="flex gap-0.5 normal-case">
+			<span class="tools">
 				<button
-					class={tool}
+					class="icon-button tool"
 					use:tooltip={t('sidebar.openFolderTitle')}
 					onclick={async () => {
 						const o = await ws.pickFolder();
@@ -428,19 +418,16 @@
 						if (o && path) onopen({ id: o.entry.id, path });
 					}}
 				>
-					<IconFolderPlus
-						class="size-3.5"
-						aria-hidden="true"
-					/>
+					<IconFolderPlus aria-hidden="true" />
 					<span class="sr-only">{t('sidebar.openFolder')}</span>
 				</button>
 			</span>
 		{/if}
 	{/snippet}
 	{#if !supported()}
-		<p class="px-2 text-xs text-muted">{t('sidebar.unsupported')}</p>
+		<p class="note">{t('sidebar.unsupported')}</p>
 	{:else if !ws.opened.length}
-		<p class="px-2 text-xs text-muted">{t('sidebar.noneOpened')}</p>
+		<p class="note">{t('sidebar.noneOpened')}</p>
 	{/if}
 	{#if anyFiles}
 		<input
@@ -451,7 +438,7 @@
 			}}
 			placeholder={t('sidebar.searchFiles')}
 			aria-label={t('sidebar.searchFiles')}
-			class="mx-1 mb-1 w-[calc(100%-0.5rem)] rounded border border-line bg-surface px-2 py-0.5 text-xs"
+			class="form-control search"
 		/>
 	{/if}
 	<ul class="au-files">
@@ -461,12 +448,12 @@
 				searching && o.files ? searchFiles(o.files, query) : undefined}
 			{@const shown = searching || isOpen(id)}
 			{#if matches(o)}
-				<li class="group">
-					<div class="group/row flex items-center">
+				<li>
+					<div class="row">
 						<button
-							class="{item} {kind === 'file' && isCurrent(id)
-								? itemOn
-								: itemOff} {o.access === 'granted' ? '' : 'opacity-60'}"
+							class="side-item"
+							class:on={kind === 'file' && isCurrent(id)}
+							class:faded={o.access !== 'granted'}
 							use:tooltip={o.access === 'granted'
 								? name
 								: t('sidebar.reconnectTitle', { name })}
@@ -483,28 +470,25 @@
 						>
 							{#if kind === 'folder'}
 								<IconChevronRight
-									class="size-3 shrink-0 text-muted transition-transform {shown
-									&& o.access === 'granted'
-										? 'rotate-90'
+									class="chevron arrow {shown && o.access === 'granted'
+										? 'open'
 										: ''}"
 									aria-hidden="true"
 								/>
 								<IconFolder
-									class="size-3.5 shrink-0"
+									class="kind"
 									aria-hidden="true"
 								/>
 							{:else}
 								<IconFileJson
-									class="size-3.5 shrink-0"
+									class="kind"
 									aria-hidden="true"
 								/>
 							{/if}
-							<span class="truncate">{name}</span>
+							<span class="name">{name}</span>
 							{#if o.access !== 'granted'}
 								<!-- Darker on the hover tint, where the muted grey falls under 4.5:1. -->
-								<span
-									class="ml-auto shrink-0 text-[10px] text-muted group-hover/row:text-ink-soft"
-								>
+								<span class="reconnect">
 									{t('sidebar.reconnect')}
 								</span>
 							{/if}
@@ -513,19 +497,16 @@
 							{@render togetherButtons(id, '', name, o.files)}
 						{/if}
 						<button
-							class="{tool} invisible group-hover/row:visible focus-visible:visible"
+							class="icon-button tool on-hover"
 							use:tooltip={t('sidebar.forgetTitle', { name })}
 							onclick={() => ws.forget(id)}
 						>
-							<IconX
-								class="size-3.5"
-								aria-hidden="true"
-							/>
+							<IconX aria-hidden="true" />
 							<span class="sr-only">{t('sidebar.forget', { name })}</span>
 						</button>
 					</div>
 					{#if found}
-						<ul class="ml-3 border-l border-line pl-1">
+						<ul class="side-children">
 							{#each found as f (f.path)}
 								<li>{@render fileButton(id, f, f.path)}</li>
 							{/each}
@@ -534,7 +515,7 @@
 						{#if o.files.length || o.emptyDirs?.length || editing?.id === id}
 							{@render subfolders(id, fileTree(o.files, o.emptyDirs), o.files)}
 						{:else}
-							<p class="ml-4 px-2 py-1 text-xs text-muted">
+							<p class="note empty">
 								{t('sidebar.noDataFiles')}
 							</p>
 						{/if}
@@ -544,12 +525,12 @@
 		{/each}
 	</ul>
 	{#if searching && !ws.opened.some(matches)}
-		<p class="px-2 text-xs text-muted">{t('sidebar.noMatchingFiles')}</p>
+		<p class="note">{t('sidebar.noMatchingFiles')}</p>
 	{/if}
 	{#if failure}
 		<p
 			role="alert"
-			class="px-2 pt-1 text-xs text-bad"
+			class="failure"
 		>
 			{failure}
 		</p>
@@ -564,3 +545,119 @@
 		onclose={() => (menu = undefined)}
 	/>
 {/if}
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.name-field {
+			padding: 0.125rem 0.25rem;
+		}
+		.name-input {
+			width: 100%;
+			padding: 0.125rem 0.375rem;
+			border-color: var(--color-accent-solid);
+			border-radius: var(--radius-sm);
+			outline: none;
+		}
+		.name-error {
+			padding: 0.125rem 0.25rem 0;
+			font-size: 11px;
+			color: var(--color-bad);
+		}
+		.name,
+		.open-files {
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+		.row {
+			display: flex;
+			align-items: center;
+			& :global(.arrow) {
+				width: 0.75rem;
+				height: 0.75rem;
+				color: var(--color-muted);
+			}
+			& :global(.kind) {
+				width: 0.875rem;
+				height: 0.875rem;
+				flex-shrink: 0;
+			}
+		}
+		.faded {
+			opacity: 0.6;
+		}
+		.reconnect {
+			margin-left: auto;
+			flex-shrink: 0;
+			font-size: 10px;
+			color: var(--color-muted);
+		}
+		.tool {
+			padding: 0.125rem;
+			& :global(svg) {
+				width: 0.875rem;
+				height: 0.875rem;
+			}
+		}
+		/* A row's own actions show while the pointer is over it or the keyboard is on them. */
+		.on-hover {
+			visibility: hidden;
+			&:focus-visible {
+				visibility: visible;
+			}
+		}
+		@media (hover: hover) {
+			.row:hover .on-hover {
+				visibility: visible;
+			}
+			/* Darker on the hover tint, where the muted grey falls under 4.5:1. */
+			.row:hover .reconnect {
+				color: var(--color-ink-soft);
+			}
+		}
+		.open-files {
+			min-width: 0;
+			margin-right: 0.25rem;
+			padding: 0.125rem 0.375rem;
+			border: 1px solid var(--color-line);
+			border-radius: var(--radius-sm);
+			letter-spacing: 0;
+			text-transform: none;
+			color: var(--color-ink-soft);
+			@media (hover: hover) {
+				&:hover {
+					background-color: var(--color-subtle);
+				}
+			}
+		}
+		.tools {
+			display: flex;
+			gap: 0.125rem;
+			text-transform: none;
+		}
+		.search {
+			width: calc(100% - 0.5rem);
+			margin: 0 0.25rem 0.25rem;
+			padding-block: 0.125rem;
+			border-radius: var(--radius-sm);
+		}
+		.note,
+		.failure {
+			padding-inline: 0.5rem;
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+		}
+		.note {
+			color: var(--color-muted);
+			&.empty {
+				margin-left: 1rem;
+				padding-block: 0.25rem;
+			}
+		}
+		.failure {
+			padding-top: 0.25rem;
+			color: var(--color-bad);
+		}
+	}
+</style>

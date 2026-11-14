@@ -13,23 +13,21 @@
 	let { links }: { links: SiteLink[] } = $props();
 </script>
 
-<header
-	class="sticky top-0 z-10 border-b border-line bg-canvas/90 backdrop-blur"
->
+<header class="header">
 	<nav
-		class="mx-auto flex max-w-6xl items-center gap-6 px-4 py-3"
+		class="nav"
 		aria-label="Sections"
 	>
 		<a
 			href={resolve('/')}
-			class="flex items-center gap-2 font-semibold"
+			class="home"
 		>
-			<Logo class="size-7 rounded-md" />Arbitrary UI
+			<Logo class="logo" />Arbitrary UI
 		</a>
-		<div class="hidden gap-5 text-sm text-muted sm:flex">
+		<div class="sections">
 			{#each links as l (l.label)}
 				<a
-					class="hover:text-ink"
+					class="section"
 					href="{resolve(l.route)}{l.hash ? `#${l.hash}` : ''}"
 				>
 					{l.label}
@@ -38,9 +36,69 @@
 		</div>
 		<a
 			href={resolve('/app')}
-			class="ml-auto rounded-md bg-accent-solid px-3 py-1.5 text-sm font-medium text-on-accent"
+			class="primary-button open"
 		>
 			Open the app
 		</a>
 	</nav>
 </header>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.header {
+			position: sticky;
+			top: 0;
+			z-index: 10;
+			border-bottom: 1px solid var(--color-line);
+			background-color: color-mix(
+				in oklab,
+				var(--color-canvas) 90%,
+				transparent
+			);
+			-webkit-backdrop-filter: blur(8px);
+			backdrop-filter: blur(8px);
+		}
+		.nav {
+			display: flex;
+			align-items: center;
+			gap: 1.5rem;
+			margin-inline: auto;
+			max-width: 72rem;
+			padding: 0.75rem 1rem;
+		}
+		.home {
+			display: flex;
+			align-items: center;
+			gap: 0.5rem;
+			font-weight: 600;
+		}
+		.home :global(.logo) {
+			width: 1.75rem;
+			height: 1.75rem;
+			border-radius: var(--radius-md);
+		}
+		.sections {
+			display: none;
+			gap: 1.25rem;
+			font-size: var(--text-sm);
+			line-height: var(--text-sm--line-height);
+			color: var(--color-muted);
+			@media (width >= 40rem) {
+				display: flex;
+			}
+		}
+		.section {
+			@media (hover: hover) {
+				&:hover {
+					color: var(--color-ink);
+				}
+			}
+		}
+		.open {
+			margin-left: auto;
+			font-size: var(--text-sm);
+			line-height: var(--text-sm--line-height);
+		}
+	}
+</style>

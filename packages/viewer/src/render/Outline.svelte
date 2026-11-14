@@ -400,11 +400,9 @@
 	});
 	/** A line's background: the match in view, another match, or none but on hover. */
 	function tint(id: string) {
-		if (id === current)
-			return 'au-outline-current bg-accent-soft ring-2 ring-accent-solid';
-		if (matched.has(id))
-			return 'au-outline-match shadow-[inset_3px_0_0_var(--color-accent-solid)]';
-		return 'hover:bg-subtle';
+		if (id === current) return 'au-outline-current current';
+		if (matched.has(id)) return 'au-outline-match match';
+		return '';
 	}
 
 	/**
@@ -519,23 +517,21 @@
 	/** Each kind of value in its own colour, so text, numbers and the rest tell apart at a glance. */
 	function leafClass(v: unknown) {
 		if (typeof v === 'string' || v instanceof Date)
-			return 'au-outline-string text-syntax-string';
+			return 'au-outline-string string';
 		if (typeof v === 'number' || typeof v === 'bigint')
-			return 'au-outline-number text-syntax-number';
-		if (typeof v === 'boolean') return 'au-outline-boolean text-syntax-boolean';
-		if (isBranch(v)) return 'au-outline-empty text-ink-soft';
-		return 'au-outline-null text-ink-soft italic';
+			return 'au-outline-number number';
+		if (typeof v === 'boolean') return 'au-outline-boolean boolean';
+		if (isBranch(v)) return 'au-outline-empty quiet';
+		return 'au-outline-null quiet null';
 	}
 	/** A name in an object, or a position in a list, which reads quieter. */
 	const keyClass = (k: string | number) =>
-		typeof k === 'number'
-			? 'au-outline-index text-ink-soft'
-			: 'au-outline-key text-accent-800 dark:text-accent-300';
+		typeof k === 'number' ? 'au-outline-index quiet' : 'au-outline-key key';
 </script>
 
-<div class="flex h-full min-h-0 flex-col">
+<div class="pane">
 	{#if !shared}<div
-			class="au-outline-search shrink-0 border-b border-line bg-surface px-2 py-1"
+			class="au-outline-search search"
 			role="search"
 		>
 			<FindBox
@@ -551,11 +547,11 @@
 			/>
 		</div>{/if}
 
-	<div class="min-h-0 flex-1 overflow-auto p-2">
+	<div class="scroller">
 		<!-- Each level indents by one guide's width; the guides are drawn as a background. -->
 		<ul
 			bind:this={root}
-			class="au-outline font-mono text-xs/5"
+			class="au-outline tree"
 			role="tree"
 			aria-label={t('app.paneOutline')}
 			{oncontextmenu}
@@ -577,7 +573,7 @@
 				>
 					{#if 'more' in line}
 						<div
-							class="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-accent-line"
+							class="item"
 							role="treeitem"
 							aria-selected={false}
 							aria-level={line.depth + 1}
@@ -586,7 +582,7 @@
 							data-depth={line.depth}
 						>
 							<button
-								class="ml-4 rounded px-1 text-accent hover:underline"
+								class="link more"
 								tabindex={-1}
 								onclick={() => shown.set(line.of, line.limit + STEP)}
 							>
@@ -599,9 +595,7 @@
 					{:else}
 						<!-- One tab stop for the whole tree: the line, not its buttons, takes focus. -->
 						<div
-							class="au-outline-line flex items-baseline gap-1 rounded-sm px-1 outline-none focus-visible:ring-2 focus-visible:ring-accent-line {tint(
-								line.id
-							)}"
+							class="au-outline-line item line {tint(line.id)}"
 							role="treeitem"
 							aria-selected={line.id === current}
 							aria-level={line.depth + 1}
@@ -612,14 +606,13 @@
 						>
 							{#if line.size}
 								<button
-									class="flex min-w-0 items-baseline gap-1 text-left"
+									class="opener"
 									tabindex={-1}
 									onclick={() => toggle(line.value as object)}
 								>
 									<span
-										class="inline-block w-3 shrink-0 text-center text-ink-soft transition-transform {line.opened
-											? 'rotate-90'
-											: ''}"
+										class="chevron glyph"
+										class:open={line.opened}
 										aria-hidden="true"
 									>
 										›
@@ -627,36 +620,28 @@
 									{#if line.key !== undefined}
 										<span class={keyClass(line.key)}>{line.key}</span>
 									{/if}
-									<span class="au-outline-count text-ink-soft">
+									<span class="au-outline-count quiet">
 										{Array.isArray(line.value)
 											? `[${line.size}]`
 											: `{${line.size}}`}
 									</span>
 								</button>
 							{:else}
-								<span class="inline-block w-3 shrink-0"></span>
+								<span class="glyph"></span>
 								{#if line.key !== undefined}
 									<!-- The colon by CSS: in the markup, the formatter would part it from the key. -->
-									<span
-										class="shrink-0 after:text-ink-soft after:content-[':'] {keyClass(
-											line.key
-										)}"
-									>
+									<span class="named {keyClass(line.key)}">
 										{line.key}
 									</span>
 								{/if}
 								<!-- An empty object or list has nothing to open: a value of its own, `{}` or `[]`. -->
 								{@const text = line.spelled ?? leafText(line.value)}
 								{@const cut = text.length > LONG && !full.has(line.id)}
-								<span
-									class="au-outline-value min-w-0 wrap-anywhere {leafClass(
-										line.value
-									)}"
-								>
+								<span class="au-outline-value value {leafClass(line.value)}">
 									{cut ? `${text.slice(0, LONG)}…` : text}
 									{#if text.length > LONG}
 										<button
-											class="font-sans text-accent hover:underline"
+											class="link chars"
 											tabindex={-1}
 											onclick={() =>
 												cut ? full.add(line.id) : full.delete(line.id)}
@@ -688,34 +673,151 @@
 {/if}
 
 <style>
-	.au-outline-guides {
-		--guide: 1rem;
-		/* A line per level, 0.4rem into each. */
-		--guides: repeating-linear-gradient(
-			to right,
-			transparent 0 0.4rem,
-			var(--color-line-strong) 0.4rem calc(0.4rem + 1px),
-			transparent calc(0.4rem + 1px) var(--guide)
-		);
-		padding-left: calc(var(--depth) * var(--guide));
-		background-image: var(--guides);
-		background-size: calc(var(--depth) * var(--guide)) 100%;
-		background-repeat: no-repeat;
-	}
-	/* The hovered block's guide, over the others. */
-	.au-outline-lit {
-		background-image:
-			linear-gradient(var(--color-ink-soft), var(--color-ink-soft)),
-			var(--guides);
-		background-size:
-			1px 100%,
-			calc(var(--depth) * var(--guide)) 100%;
-		background-position:
-			calc(var(--lit) * var(--guide) + 0.4rem) 0,
-			0 0;
-	}
-	.au-outline :global(.au-outline-flash) {
-		animation: au-outline-flash 1.6s ease-out;
+	@layer reset, base, components;
+	@layer components {
+		.pane {
+			display: flex;
+			height: 100%;
+			min-height: 0;
+			flex-direction: column;
+		}
+		.search {
+			flex-shrink: 0;
+			border-bottom-width: 1px;
+			border-color: var(--color-line);
+			background-color: var(--color-surface);
+			padding: 0.25rem 0.5rem;
+		}
+		.scroller {
+			min-height: 0;
+			flex: 1 1 0%;
+			overflow: auto;
+			padding: 0.5rem;
+		}
+		.tree {
+			font-family: var(--font-mono);
+			font-size: var(--text-xs);
+			line-height: 1.25rem;
+		}
+		.au-outline-guides {
+			--guide: 1rem;
+			/* A line per level, 0.4rem into each. */
+			--guides: repeating-linear-gradient(
+				to right,
+				transparent 0 0.4rem,
+				var(--color-line-strong) 0.4rem calc(0.4rem + 1px),
+				transparent calc(0.4rem + 1px) var(--guide)
+			);
+			padding-left: calc(var(--depth) * var(--guide));
+			background-image: var(--guides);
+			background-size: calc(var(--depth) * var(--guide)) 100%;
+			background-repeat: no-repeat;
+		}
+		/* The hovered block's guide, over the others. */
+		.au-outline-lit {
+			background-image:
+				linear-gradient(var(--color-ink-soft), var(--color-ink-soft)),
+				var(--guides);
+			background-size:
+				1px 100%,
+				calc(var(--depth) * var(--guide)) 100%;
+			background-position:
+				calc(var(--lit) * var(--guide) + 0.4rem) 0,
+				0 0;
+		}
+		.item {
+			border-radius: 0.25rem;
+			outline: none;
+			&:focus-visible {
+				box-shadow: 0 0 0 2px var(--color-accent-line);
+			}
+		}
+		.line {
+			display: flex;
+			align-items: baseline;
+			gap: 0.25rem;
+			padding-inline: 0.25rem;
+			/* The match in view. */
+			&.current {
+				background-color: var(--color-accent-soft);
+				box-shadow: 0 0 0 2px var(--color-accent-solid);
+				&:focus-visible {
+					box-shadow: 0 0 0 2px var(--color-accent-line);
+				}
+			}
+			/* Another match. */
+			&.match {
+				box-shadow: inset 3px 0 0 var(--color-accent-solid);
+				&:focus-visible {
+					box-shadow:
+						inset 3px 0 0 var(--color-accent-solid),
+						0 0 0 2px var(--color-accent-line);
+				}
+			}
+			@media (hover: hover) {
+				&:not(.current, .match):hover {
+					background-color: var(--color-subtle);
+				}
+			}
+		}
+		.more {
+			margin-left: 1rem;
+			border-radius: 0.25rem;
+			padding-inline: 0.25rem;
+		}
+		.opener {
+			display: flex;
+			min-width: 0;
+			align-items: baseline;
+			gap: 0.25rem;
+			text-align: left;
+		}
+		.glyph {
+			display: inline-block;
+			width: 0.75rem;
+			flex-shrink: 0;
+			text-align: center;
+			color: var(--color-ink-soft);
+		}
+		.quiet {
+			color: var(--color-ink-soft);
+		}
+		.null {
+			font-style: italic;
+		}
+		.key {
+			color: var(--color-accent-800);
+		}
+		:global([data-theme='dark']) .key {
+			color: var(--color-accent-300);
+		}
+		/* The colon by CSS: in the markup, the formatter would part it from the key. */
+		.named {
+			flex-shrink: 0;
+			&::after {
+				content: ':';
+				color: var(--color-ink-soft);
+			}
+		}
+		.value {
+			min-width: 0;
+			overflow-wrap: anywhere;
+		}
+		.string {
+			color: var(--color-syntax-string);
+		}
+		.number {
+			color: var(--color-syntax-number);
+		}
+		.boolean {
+			color: var(--color-syntax-boolean);
+		}
+		.chars {
+			font-family: var(--font-sans);
+		}
+		.au-outline :global(.au-outline-flash) {
+			animation: au-outline-flash 1.6s ease-out;
+		}
 	}
 	@keyframes au-outline-flash {
 		from {

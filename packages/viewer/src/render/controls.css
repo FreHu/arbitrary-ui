@@ -1,0 +1,221 @@
+/* What several components let the reader press, pick or type into, drawn alike: one class each, so
+   a component uses it instead of copying the rules (docs/styling.md lists them). Imported by
+   layout.css. */
+@layer components {
+	/* A bordered button among others: the table's toolbar and pager (table-view.ts names it). */
+	.tool-button {
+		padding: 0.25rem 0.5rem;
+		border: 1px solid var(--color-line);
+		border-radius: var(--radius-md);
+		font-size: var(--text-xs);
+		line-height: var(--text-xs--line-height);
+		color: var(--color-ink-soft);
+		&:disabled {
+			opacity: 0.4;
+		}
+		@media (hover: hover) {
+			&:hover {
+				background-color: var(--color-tint);
+			}
+			&:disabled:hover {
+				background-color: transparent;
+			}
+		}
+		/* Paper has nothing to press. Important, so a display a component sets doesn't bring it back. */
+		@media print {
+			display: none !important;
+		}
+	}
+	/* Lower, in the text's own size: in a menu's row of options, a panel's line, a chart's header. */
+	.tool-button.compact {
+		padding-block: 0.125rem;
+		font-size: inherit;
+		line-height: inherit;
+	}
+	/* Pressed, or the chosen one of several. After the hover, so hovering keeps it accented. */
+	.tool-button.on {
+		border-color: var(--color-accent-line);
+		background-color: var(--color-accent-soft);
+		color: var(--color-accent);
+	}
+	/* A button led by an icon: a zero-width strut a text line tall keeps it as tall as the others. */
+	.tool-icon-button {
+		display: inline-flex;
+		align-items: center;
+		&::before {
+			content: '';
+			height: 1rem;
+		}
+	}
+	/* A select among the buttons, as tall and drawn like them; its list opens in the page's colours. */
+	.tool-select {
+		background-color: transparent;
+		& > * {
+			background-color: var(--color-surface);
+			color: var(--color-ink);
+		}
+	}
+
+	/* A button with no frame until it's hovered, mostly an icon alone: close, step, open the search. */
+	.icon-button {
+		padding: 0.25rem;
+		border-radius: var(--radius-sm);
+		color: var(--color-muted);
+		&:disabled {
+			opacity: 0.4;
+		}
+		&[aria-pressed='true'] {
+			background-color: var(--color-tint);
+			color: var(--color-ink-soft);
+		}
+		@media (hover: hover) {
+			&:hover {
+				background-color: var(--color-tint);
+				color: var(--color-ink-soft);
+			}
+		}
+	}
+
+	/* The action a dialog or a page asks for, and the one beside it. */
+	.primary-button {
+		padding: 0.375rem 0.75rem;
+		border-radius: var(--radius-md);
+		background-color: var(--color-accent-solid);
+		color: var(--color-on-accent);
+		font-weight: 500;
+	}
+	.secondary-button {
+		padding: 0.375rem 0.75rem;
+		border: 1px solid var(--color-line);
+		border-radius: var(--radius-md);
+		font-weight: 500;
+		@media (hover: hover) {
+			&:hover {
+				background-color: var(--color-tint);
+			}
+		}
+	}
+
+	/* A choice in a menu: lit under the pointer and under the keyboard, which has no ring here. */
+	.menu-item {
+		display: flex;
+		width: 100%;
+		text-align: left;
+		outline: none;
+		&:focus-visible {
+			background-color: var(--color-tint);
+		}
+		@media (hover: hover) {
+			&:hover {
+				background-color: var(--color-tint);
+			}
+			&:disabled:hover {
+				background-color: transparent;
+			}
+		}
+	}
+
+	/* A tab over a panel (role="tab"): underlined in the accent while it's the one shown. */
+	.tab {
+		padding: 0.25rem 0.625rem;
+		border-bottom: 2px solid transparent;
+		font-size: var(--text-xs);
+		line-height: var(--text-xs--line-height);
+		font-weight: 500;
+		white-space: nowrap;
+		color: var(--color-muted);
+		&[aria-selected='true'] {
+			border-bottom-color: var(--color-accent-solid);
+			color: var(--color-ink);
+		}
+	}
+
+	/* A text input, number or select in a form or a header. */
+	.form-control {
+		padding: 0.25rem 0.5rem;
+		border: 1px solid var(--color-line);
+		border-radius: var(--radius-md);
+		background-color: var(--color-surface);
+		font-size: var(--text-xs);
+		line-height: var(--text-xs--line-height);
+	}
+	/* A label holding its checkbox, the box before the words. */
+	.check-label {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+	.checkbox {
+		accent-color: var(--color-accent-solid);
+	}
+
+	/* A search box: the magnifier, the input, then any buttons, in one frame lit while typing. */
+	.search-field {
+		display: flex;
+		flex: 1;
+		min-width: 0;
+		align-items: center;
+		gap: 0.25rem;
+		padding-left: 0.5rem;
+		border: 1px solid var(--color-line);
+		border-radius: var(--radius-md);
+		background-color: var(--color-surface);
+		&:focus-within {
+			border-color: var(--color-accent-solid);
+		}
+		& > svg {
+			width: 0.875rem;
+			height: 0.875rem;
+			flex-shrink: 0;
+			color: var(--color-muted);
+		}
+		& > input {
+			flex: 1;
+			min-width: 0;
+			padding-block: 0.25rem;
+			background-color: transparent;
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			outline: none;
+			&::-webkit-search-cancel-button {
+				display: none;
+			}
+		}
+	}
+
+	/* A link, or a button that reads as one: "Show more", "Clear", "Save view". */
+	.link {
+		color: var(--color-accent);
+		@media (hover: hover) {
+			&:hover {
+				text-decoration-line: underline;
+			}
+		}
+	}
+	/* A link the data holds (a URL, an image's or a sound's address): underlined faintly, fully on hover. */
+	.url-link {
+		color: var(--color-accent);
+		text-decoration-line: underline;
+		text-decoration-color: color-mix(
+			in oklab,
+			var(--color-accent) 30%,
+			transparent
+		);
+		text-underline-offset: 2px;
+		@media (hover: hover) {
+			&:hover {
+				text-decoration-color: var(--color-accent);
+			}
+		}
+	}
+
+	/* The arrow of something that opens: turned down while open, by .open or by its <details>. */
+	.chevron {
+		flex-shrink: 0;
+		transition: rotate 150ms cubic-bezier(0.4, 0, 0.2, 1);
+		&.open,
+		details[open] > summary > & {
+			rotate: 90deg;
+		}
+	}
+}

@@ -276,13 +276,11 @@
 	const both = $derived(!panes.includes('none'));
 	/** The main area's rows or columns: two panes with the splitter between, or one. */
 	const grid = $derived.by(() => {
-		if (!both) return 'grid-rows-1';
-		return stacked
-			? 'grid-rows-[minmax(0,var(--rows))_auto_minmax(0,1fr)]'
-			: 'grid-cols-[minmax(0,var(--split))_auto_minmax(0,1fr)] grid-rows-1';
+		if (!both) return 'one';
+		return stacked ? 'stacked' : 'side';
 	});
 	/** Where a pane goes: the first before the splitter, the second after it. */
-	const SLOT = ['order-1', 'order-3'];
+	const SLOT = ['slot-1', 'slot-3'];
 	const editors = new Editors(
 		oneOf<Tab>(load(STORE.tab), ['data', 'hints', 'css', 'labels'], 'data')
 	);
@@ -1222,20 +1220,13 @@
 						...Object.fromEntries(shared.map((s) => [s.field, s]))
 					})
 	});
-
-	const control = 'rounded-md border border-line bg-surface px-2 py-1 text-xs';
-	const button = `${control} font-medium hover:bg-subtle`;
-	const seg =
-		'px-2.5 py-1 text-xs font-medium first:rounded-l-md last:rounded-r-md border border-line -ml-px first:ml-0';
-	const segOn = 'bg-ink text-surface border-ink';
-	const segOff = 'bg-surface text-ink-soft hover:bg-subtle';
 </script>
 
 <svelte:head><title>{dirty ? '• ' : ''}Arbitrary UI</title></svelte:head>
 
 {#snippet editorPane(pane: Editors, cls: string)}
 	<section
-		class="flex min-h-0 min-w-0 flex-col print:hidden {cls}"
+		class="pane screen-only {cls}"
 		aria-label={t('app.editors')}
 	>
 		<EditorTabs
@@ -1249,7 +1240,7 @@
 			{#snippet actions()}
 				{#if ws.current && pane.tab !== 'data' && needsPick[sidecarOf(pane.tab)]}
 					<button
-						class="rounded px-2 py-1 text-xs font-medium text-accent hover:bg-accent-soft"
+						class="file-action small-label"
 						use:tooltip={t('app.saveBesideTitle', { kind: pane.tab })}
 						onclick={async () => {
 							const side = pane.tab as Exclude<Tab, 'data'>;
@@ -1267,9 +1258,7 @@
 				{/if}
 				{#if ws.current}
 					<button
-						class="rounded px-2 py-1 text-xs font-medium {dirty
-							? 'text-accent hover:bg-accent-soft'
-							: 'text-muted'}"
+						class="file-action small-label"
 						disabled={!dirty}
 						use:tooltip={dirty ? t('app.saveTitle') : t('app.savedTitle')}
 						onclick={saveFile}
@@ -1281,7 +1270,7 @@
 				{#if !(pane.tab === 'data' && textFormat !== 'json')}
 					<button
 						onclick={() => pane.of[pane.tab]?.format()}
-						class="rounded px-2 py-1 text-xs text-muted hover:bg-tint hover:text-ink-soft"
+						class="icon-button format"
 						use:tooltip={t('app.formatTitle')}
 					>
 						{t('app.format')}
@@ -1315,9 +1304,7 @@
 						uri={HINTS_URI}
 					/>
 					{#if !hintsText.trim()}
-						<div
-							class="pointer-events-none absolute top-0 right-0 left-14 p-1 font-mono text-xs/5 whitespace-pre text-muted"
-						>
+						<div class="placeholder">
 							{`{
   "amount": { "format": "money", "currency": "EUR" },
   "$.orders[].internalId": { "hidden": true },
@@ -1335,18 +1322,16 @@
 						language="css"
 					/>
 					{#if !css.trim()}
-						<div
-							class="pointer-events-none absolute top-0 right-0 left-14 p-1 font-mono text-xs/5 whitespace-pre text-muted"
-						>
+						<div class="placeholder">
 							{`/* Scoped to the preview. Hooks: .au-table .au-th .au-td
    .au-chip .au-label .au-value .au-section, [data-key="…"] */
 .au-td[data-key="amount"] { font-weight: 600; }`}
 						</div>
 					{/if}
 				{:else}
-					<div class="flex h-full flex-col">
+					<div class="labels">
 						{#if shared.length}<SharedLabels {shared} />{/if}
-						<div class="relative min-h-0 flex-1">
+						<div class="labels-editor">
 							<MonacoEditor
 								bind:this={pane.of.labels}
 								share="labels"
@@ -1361,9 +1346,7 @@
 								look="{themeId} {fonts}"
 							/>
 							{#if !labelsText.trim()}
-								<div
-									class="pointer-events-none absolute top-0 right-0 left-14 p-1 font-mono text-xs/5 whitespace-pre text-muted"
-								>
+								<div class="placeholder">
 									{`{
   "amount": "${t('app.labelsSampleLabel')}",
   "status": { "label": "…", "values": { "paid": "…" } }
@@ -1380,7 +1363,7 @@
 
 {#snippet previewPane(first: boolean, cls: string)}
 	<section
-		class="flex min-h-0 min-w-0 flex-col {cls}"
+		class="pane {cls}"
 		aria-label={t('app.preview')}
 		data-slot={first ? panes.indexOf('preview') : 1}
 	>
@@ -1405,13 +1388,13 @@
 			{#if conflict}
 				<Banner
 					tone="warn"
-					class="flex items-center gap-3"
+					class="banner-row centred"
 				>
-					<span class="min-w-0 flex-1">
+					<span class="banner-text">
 						{t('app.conflict')}
 					</span>
 					<button
-						class="shrink-0 hover:underline"
+						class="banner-action"
 						onclick={() => {
 							showLoaded(conflict!);
 							conflict = undefined;
@@ -1420,7 +1403,7 @@
 						{t('app.loadFromDisk')}
 					</button>
 					<button
-						class="shrink-0 hover:underline"
+						class="banner-action"
 						use:tooltip={t('app.keepMineTitle')}
 						onclick={() => (conflict = undefined)}
 					>
@@ -1450,16 +1433,16 @@
 			{#if savedAsUtf8 && ws.current}
 				<Banner
 					tone="warn"
-					class="flex items-start gap-3"
+					class="banner-row"
 				>
-					<div class="min-w-0 flex-1">
+					<div class="banner-text">
 						{t('encoding.savedAsUtf8', {
 							...savedAsUtf8,
 							code: `U+${savedAsUtf8.char.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}`
 						})}
 					</div>
 					<button
-						class="shrink-0 hover:underline"
+						class="banner-action"
 						onclick={() => (savedAsUtf8 = undefined)}
 					>
 						{t('app.dismiss')}
@@ -1469,16 +1452,16 @@
 			{#if skippedFiles.length}
 				<Banner
 					tone="warn"
-					class="flex items-start gap-3"
+					class="banner-row"
 				>
-					<div class="min-w-0 flex-1">
+					<div class="banner-text">
 						{#each skippedFiles as f (f.name)}
 							{@const [before, after] = t('app.skippedFile', {
 								name: '\u0000',
 								error: f.error
 							}).split('\u0000')}
 							<!-- The name goes in as a marker, so it is bold wherever the language puts it. -->
-							<div class="truncate">
+							<div class="skipped">
 								{before}
 								<strong>{f.name}</strong>
 								{after}
@@ -1486,7 +1469,7 @@
 						{/each}
 					</div>
 					<button
-						class="shrink-0 hover:underline"
+						class="banner-action"
 						onclick={() => (skippedFiles = [])}
 					>
 						{t('app.dismiss')}
@@ -1535,9 +1518,8 @@
 		{/if}
 		<!-- A size container, so a table can fill the pane's height (cqh) and scroll inside it. -->
 		<div
-			class="@container-size min-h-0 flex-1 overflow-auto px-2.5 py-2 md:px-4 print:@container-normal print:overflow-visible print:p-0 {error
-				? 'opacity-50'
-				: ''}"
+			class="preview-scroll"
+			class:faded={error}
 			onclickcapture={showInEditor}
 		>
 			{#if hasValue}
@@ -1562,10 +1544,10 @@
 						localFile={async (path) =>
 							opened.find((f) => f.name === path)?.file
 							?? (await ws.fileBeside(path))}
-						class="-mx-2.5 -my-2 min-h-[calc(100%+1rem)] px-2.5 py-2 md:-mx-4 md:px-4"
+						class="preview-fill"
 					/>{/key}
 			{:else}
-				<p class="text-sm text-muted">
+				<p class="empty">
 					{t('app.empty')}
 				</p>
 			{/if}
@@ -1602,7 +1584,7 @@
 
 <!-- Dropping JSON files anywhere opens them; several at once are combined for comparison. -->
 <div
-	class="relative flex h-dvh flex-col bg-canvas text-ink print:block print:h-auto"
+	class="app"
 	role="presentation"
 	ondragover={(e) => {
 		if (!hasFiles(e)) return;
@@ -1620,9 +1602,7 @@
 	}}
 >
 	{#if dropping}
-		<div
-			class="pointer-events-none absolute inset-3 z-50 flex items-center justify-center rounded-xl border-2 border-dashed border-accent-solid bg-accent-soft/80 text-sm font-medium text-accent"
-		>
+		<div class="drop-target">
 			{t('app.dropFiles')}
 		</div>
 	{/if}
@@ -1630,10 +1610,10 @@
 		{@const time = frozeLast.at.slice(11, 19)}
 		{@const action = frozeLast.crumbs.at(-1)?.what ?? t('app.frozeNoAction')}
 		<div
-			class="au-freeze-report flex flex-wrap items-center gap-2 border-b border-warn-line bg-warn-soft px-4 py-2 text-sm text-warn-ink print:hidden"
+			class="au-freeze-report banner warn screen-only freeze"
 			role="alert"
 		>
-			<span class="min-w-0 flex-1">
+			<span class="freeze-text">
 				{frozeLast.recoveredAfterMs === undefined
 					? t('app.frozeNever', { time, action })
 					: t('app.frozeRecovered', {
@@ -1643,24 +1623,22 @@
 						})}
 			</span>
 			<button
-				class="rounded border border-warn-line px-2 py-0.5 hover:bg-warn-100 dark:hover:bg-warn-900"
+				class="freeze-action framed"
 				onclick={(e) => copyText(reportText(frozeLast!), e.currentTarget)}
 			>
 				{t('app.copyReport')}
 			</button>
 			<button
-				class="rounded px-2 py-0.5 hover:bg-warn-100 dark:hover:bg-warn-900"
+				class="freeze-action"
 				onclick={() => (frozeLast = undefined)}
 			>
 				{t('app.dismiss')}
 			</button>
 		</div>
 	{/if}
-	<header
-		class="flex flex-wrap items-center gap-2 border-b border-line bg-surface px-2.5 py-2 sm:gap-x-3 sm:px-4 print:hidden"
-	>
+	<header class="header screen-only">
 		<button
-			class="rounded p-1 text-muted hover:bg-tint hover:text-ink-soft"
+			class="icon-button"
 			onclick={() => (sidebarOpen = !sidebarOpen)}
 			aria-expanded={sidebarOpen}
 			aria-controls="sidebar"
@@ -1670,28 +1648,28 @@
 		>
 			{#if sidebarOpen}
 				<IconPanelLeftClose
-					class="size-4"
+					class="header-icon toggle-icon"
 					aria-hidden="true"
 				/>
 			{:else}
 				<IconPanelLeftOpen
-					class="size-4"
+					class="header-icon toggle-icon"
 					aria-hidden="true"
 				/>
 			{/if}
 			<span class="sr-only">{t('sidebar.documents')}</span>
 		</button>
-		<h1 class="text-sm font-semibold tracking-tight">
+		<h1 class="title">
 			<a
 				href={resolve('/')}
-				class="flex items-center gap-1.5 hover:underline"
+				class="home"
 			>
-				<Logo class="size-5 rounded" />Arbitrary UI
+				<Logo class="logo" />Arbitrary UI
 			</a>
 		</h1>
 		{#if shownName}
 			<span
-				class="hidden truncate font-mono text-xs text-muted xl:inline"
+				class="file-name"
 				use:tooltip={ws.current?.path}
 			>
 				{shownName}
@@ -1700,7 +1678,7 @@
 		{#if dataShown && cursorPath?.length}
 			{@const at = pathPattern(cursorPath)}
 			<button
-				class="hidden min-w-0 truncate rounded px-1 font-mono text-xs text-muted hover:bg-tint hover:text-ink-soft xl:inline"
+				class="icon-button cursor-path"
 				use:tooltip={t('app.cursorPathTitle')}
 				onclick={(e) => copyText(at, e.currentTarget)}
 			>
@@ -1709,7 +1687,7 @@
 		{/if}
 
 		<div
-			class="au-header-find relative order-last w-full sm:order-0 sm:w-80"
+			class="au-header-find find"
 			role="search"
 			onfocusin={() => (findListOpen = true)}
 			oninput={() => (findListOpen = true)}
@@ -1746,9 +1724,7 @@
 				disabled={!findable}
 			/>
 			{#if findListOpen && find.found?.hits.length}
-				<div
-					class="au-header-find-results absolute top-full right-0 z-50 mt-1 flex max-h-[min(24rem,60vh)] w-[min(32rem,calc(100vw-1.25rem))] flex-col rounded-md border border-line bg-surface p-1 text-sm shadow-lg [&>ul]:mt-0 [&>ul]:border-t-0"
-				>
+				<div class="au-header-find-results find-panel results">
 					<FindResults
 						{find}
 						id={findResults}
@@ -1764,32 +1740,32 @@
 			bind:this={fileInput}
 			type="file"
 			multiple
-			class="hidden"
+			class="file-input"
 			onchange={(e) => {
 				const input = e.currentTarget;
 				if (input.files) void openFiles(input.files);
 				input.value = '';
 			}}
 		/>
-		<div class="ml-auto flex items-center gap-1.5 sm:gap-2">
+		<div class="tools">
 			<DisplaySettingsMenu
 				settings={display}
 				addedLanguages={Object.keys(ws.catalogs)}
 				savesView
-				class={button}
+				class="form-control header-button"
 			/>
-			<div class="flex">
+			<div class="export">
 				<button
 					onclick={() => exportNow(exportNext)}
 					disabled={!hasValue || exporting}
-					class="inline-flex items-center gap-1.5 rounded-r-none {button}"
+					class="form-control header-button export-now"
 					use:tooltip={exportChoices[exportNext].title}
 				>
 					<IconDownload
-						class="size-3.5"
+						class="header-icon"
 						aria-hidden="true"
 					/>
-					<span class="max-md:sr-only">
+					<span class="export-label">
 						{exportChoices[exportNext].button}
 					</span>
 				</button>
@@ -1804,25 +1780,25 @@
 					onchoose={exportNow}
 					label={t('app.exportChoices')}
 					disabled={!hasValue || exporting}
-					class="-ml-px inline-flex items-center rounded-l-none px-1 {button}"
+					class="form-control header-button export-more"
 				/>
 			</div>
 			<div
-				class="flex items-center gap-1.5"
+				class="layout"
 				role="group"
 				aria-label={t('app.layout')}
 			>
 				<!-- A phone has no room side by side: there the panes are always one above the other. -->
-				<div class="hidden md:flex">
+				<div class="arrangements">
 					{#each ARRANGEMENTS as a (a.label)}
 						<button
-							class="{seg} {stackedChoice === a.stacked ? segOn : segOff}"
+							class="segment small-label"
 							aria-pressed={stackedChoice === a.stacked}
 							use:tooltip={t(a.label)}
 							onclick={() => (stackedChoice = a.stacked)}
 						>
 							<a.icon
-								class="size-3.5"
+								class="header-icon"
 								aria-hidden="true"
 							/>
 							<span class="sr-only">{t(a.label)}</span>
@@ -1831,7 +1807,7 @@
 				</div>
 				{#each panes as pane, i (i)}
 					<select
-						class={control}
+						class="form-control"
 						aria-label={t(PANE_NAME[stacked ? 'stacked' : 'side'][i])}
 						value={pane}
 						onchange={(e) => setPane(i, e.currentTarget.value as Pane)}
@@ -1852,8 +1828,8 @@
 	</header>
 
 	<div
-		class="relative flex min-h-0 flex-1 print:block"
-		class:select-none={dragging}
+		class="body"
+		class:dragging
 	>
 		{#if sidebarOpen}
 			<!-- On a narrow screen a drawer over the content, not a column squeezing it. -->
@@ -1861,7 +1837,7 @@
 				id="sidebar"
 				bind:this={sidebarEl}
 				style:--sidebar="{sidebarWidth}px"
-				class="w-56 shrink-0 max-md:absolute max-md:inset-y-0 max-md:left-0 max-md:z-40 max-md:shadow-xl md:w-(--sidebar) print:hidden"
+				class="sidebar screen-only"
 			>
 				<Sidebar
 					{groups}
@@ -1907,7 +1883,7 @@
 				at={(e) => e.clientX - (sidebarEl?.getBoundingClientRect().left ?? 0)}
 				label={t('app.resizeSidebar')}
 				title={t('app.resizeSplitTitle')}
-				class="hidden md:block"
+				class="sidebar-splitter"
 			/>
 		{/if}
 		<!-- Touching the editor or preview puts the drawer away. -->
@@ -1916,10 +1892,10 @@
 			bind:this={mainEl}
 			style:--split="{split}%"
 			style:--rows="{rows}%"
-			class="grid min-h-0 min-w-0 flex-1 grid-cols-1 print:block {grid}"
+			class="main {grid}"
 		>
 			<!-- Hidden, not removed, when not shown: each editor keeps its undo history; order puts each in its pane. -->
-			{@render editorPane(editors, SLOT[panes.indexOf('editor')] ?? 'hidden')}
+			{@render editorPane(editors, SLOT[panes.indexOf('editor')] ?? 'unshown')}
 			{#if panes[0] === 'editor' && panes[1] === 'editor'}
 				{@render editorPane(editors2, SLOT[1])}
 			{/if}
@@ -1934,14 +1910,14 @@
 					at={(e) => share(e, false)}
 					label={t('app.resizeSplit')}
 					title={t('app.resizeSplitTitle')}
-					class="order-2"
+					class="slot-2"
 				/>
 			{:else if both}
 				<Splitter
 					bind:value={rows}
 					bind:dragging
 					across
-					class="order-2"
+					class="slot-2"
 					min={MIN_SPLIT}
 					max={100 - MIN_SPLIT}
 					reset={40}
@@ -1954,17 +1930,16 @@
 
 			{@render previewPane(
 				true,
-				`${SLOT[panes.indexOf('preview')] ?? 'hidden'} print:block!`
+				`${SLOT[panes.indexOf('preview')] ?? 'unshown'} printed`
 			)}
 			{#if panes[0] === 'preview' && panes[1] === 'preview'}
-				{@render previewPane(false, `${SLOT[1]} print:hidden`)}
+				{@render previewPane(false, `${SLOT[1]} screen-only`)}
 			{/if}
 			{#each panes as pane, i (i)}
 				{#if pane === 'outline'}
 					<section
-						class="flex min-h-0 min-w-0 flex-col print:hidden {SLOT[i]} {error
-							? 'opacity-50'
-							: ''}"
+						class="pane screen-only {SLOT[i]}"
+						class:faded={error}
 						aria-label={t('app.paneOutline')}
 						data-slot={i}
 						onclickcapture={showInEditor}
@@ -1978,14 +1953,13 @@
 								{find}
 							/>
 						{:else}
-							<p class="text-sm text-muted">{t('app.empty')}</p>
+							<p class="empty">{t('app.empty')}</p>
 						{/if}
 					</section>
 				{:else if pane === 'structure'}
 					<section
-						class="flex min-h-0 min-w-0 flex-col print:hidden {SLOT[i]} {error
-							? 'opacity-50'
-							: ''}"
+						class="pane screen-only {SLOT[i]}"
+						class:faded={error}
 						aria-label={t('app.paneStructure')}
 						data-slot={i}
 					>
@@ -1995,7 +1969,7 @@
 								{find}
 							/>
 						{:else}
-							<p class="p-2 text-sm text-muted">{t('app.empty')}</p>
+							<p class="empty padded">{t('app.empty')}</p>
 						{/if}
 					</section>
 				{/if}
@@ -2003,3 +1977,426 @@
 		</main>
 	</div>
 </div>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.app {
+			position: relative;
+			display: flex;
+			flex-direction: column;
+			height: 100dvh;
+			background-color: var(--color-canvas);
+			color: var(--color-ink);
+			@media print {
+				display: block;
+				height: auto;
+			}
+		}
+		.drop-target {
+			pointer-events: none;
+			position: absolute;
+			inset: 0.75rem;
+			z-index: 50;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			border: 2px dashed var(--color-accent-solid);
+			border-radius: var(--radius-xl);
+			background-color: color-mix(
+				in oklab,
+				var(--color-accent-soft) 80%,
+				transparent
+			);
+			font-size: var(--text-sm);
+			line-height: var(--text-sm--line-height);
+			font-weight: 500;
+			color: var(--color-accent);
+		}
+
+		.freeze {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 0.5rem;
+			font-size: var(--text-sm);
+			line-height: var(--text-sm--line-height);
+		}
+		.freeze-text {
+			min-width: 0;
+			flex: 1;
+		}
+		.freeze-action {
+			padding: 0.125rem 0.5rem;
+			border-radius: var(--radius-sm);
+			&.framed {
+				border: 1px solid var(--color-warn-line);
+			}
+			@media (hover: hover) {
+				&:hover {
+					background-color: var(--color-warn-100);
+				}
+			}
+		}
+		@media (hover: hover) {
+			:global([data-theme='dark']) .freeze-action:hover {
+				background-color: var(--color-warn-900);
+			}
+		}
+
+		.header {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 0.5rem;
+			padding: 0.5rem 0.625rem;
+			border-bottom: 1px solid var(--color-line);
+			background-color: var(--color-surface);
+			@media (width >= 40rem) {
+				column-gap: 0.75rem;
+				padding-inline: 1rem;
+			}
+		}
+		.header :global(.header-icon) {
+			width: 0.875rem;
+			height: 0.875rem;
+		}
+		.header :global(.toggle-icon) {
+			width: 1rem;
+			height: 1rem;
+		}
+		.title {
+			font-size: var(--text-sm);
+			line-height: var(--text-sm--line-height);
+			font-weight: 600;
+			letter-spacing: -0.025em;
+		}
+		.home {
+			display: flex;
+			align-items: center;
+			gap: 0.375rem;
+			@media (hover: hover) {
+				&:hover {
+					text-decoration-line: underline;
+				}
+			}
+		}
+		.home :global(.logo) {
+			width: 1.25rem;
+			height: 1.25rem;
+			border-radius: var(--radius-sm);
+		}
+		.file-name,
+		.cursor-path {
+			display: none;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+			font-family: var(--font-mono);
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			@media (width >= 80rem) {
+				display: inline;
+			}
+		}
+		.file-name {
+			color: var(--color-muted);
+		}
+		.cursor-path {
+			min-width: 0;
+			padding: 0 0.25rem;
+		}
+
+		.find {
+			position: relative;
+			order: 9999;
+			width: 100%;
+			@media (width >= 40rem) {
+				order: 0;
+				width: 20rem;
+			}
+		}
+		.results {
+			position: absolute;
+			top: 100%;
+			right: 0;
+			z-index: 50;
+			margin-top: 0.25rem;
+			width: min(32rem, calc(100vw - 1.25rem));
+			padding: 0.25rem;
+		}
+		.results > :global(ul) {
+			margin-top: 0;
+			border-top-width: 0;
+		}
+		.file-input {
+			display: none;
+		}
+
+		.tools {
+			margin-left: auto;
+			display: flex;
+			align-items: center;
+			gap: 0.375rem;
+			@media (width >= 40rem) {
+				gap: 0.5rem;
+			}
+		}
+		/* The settings, Export and its choices: drawn as the pane selects, in medium weight. */
+		.tools :global(.header-button) {
+			font-weight: 500;
+			@media (hover: hover) {
+				&:hover {
+					background-color: var(--color-subtle);
+				}
+			}
+		}
+		.export {
+			display: flex;
+		}
+		.export-now {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.375rem;
+			border-top-right-radius: 0;
+			border-bottom-right-radius: 0;
+		}
+		.export-label {
+			@media (width < 48rem) {
+				position: absolute;
+				width: 1px;
+				height: 1px;
+				padding: 0;
+				margin: -1px;
+				overflow: hidden;
+				clip-path: inset(50%);
+				white-space: nowrap;
+				border-width: 0;
+			}
+		}
+		.export :global(.export-more) {
+			display: inline-flex;
+			align-items: center;
+			margin-left: -1px;
+			border-top-left-radius: 0;
+			border-bottom-left-radius: 0;
+		}
+		.layout {
+			display: flex;
+			align-items: center;
+			gap: 0.375rem;
+		}
+		.arrangements {
+			display: none;
+			@media (width >= 48rem) {
+				display: flex;
+			}
+		}
+		.segment {
+			margin-left: -1px;
+			padding: 0.25rem 0.625rem;
+			border: 1px solid var(--color-line);
+			background-color: var(--color-surface);
+			color: var(--color-ink-soft);
+			&:first-child {
+				margin-left: 0;
+				border-top-left-radius: var(--radius-md);
+				border-bottom-left-radius: var(--radius-md);
+			}
+			&:last-child {
+				border-top-right-radius: var(--radius-md);
+				border-bottom-right-radius: var(--radius-md);
+			}
+			&[aria-pressed='true'] {
+				background-color: var(--color-ink);
+				color: var(--color-surface);
+			}
+			@media (hover: hover) {
+				&:not([aria-pressed='true']):hover {
+					background-color: var(--color-subtle);
+				}
+			}
+		}
+
+		.body {
+			position: relative;
+			display: flex;
+			min-height: 0;
+			flex: 1;
+			&.dragging {
+				user-select: none;
+			}
+			@media print {
+				display: block;
+			}
+		}
+		.sidebar {
+			width: 14rem;
+			flex-shrink: 0;
+			@media (width < 48rem) {
+				position: absolute;
+				inset-block: 0;
+				left: 0;
+				z-index: 40;
+				box-shadow: var(--shadow-xl);
+			}
+			@media (width >= 48rem) {
+				width: var(--sidebar);
+			}
+		}
+		.body > :global(.sidebar-splitter) {
+			display: none;
+			@media (width >= 48rem) {
+				display: block;
+			}
+		}
+
+		.main {
+			display: grid;
+			min-height: 0;
+			min-width: 0;
+			flex: 1;
+			grid-template-columns: repeat(1, minmax(0, 1fr));
+			&.one {
+				grid-template-rows: repeat(1, minmax(0, 1fr));
+			}
+			&.stacked {
+				grid-template-rows: minmax(0, var(--rows)) auto minmax(0, 1fr);
+			}
+			&.side {
+				grid-template-columns: minmax(0, var(--split)) auto minmax(0, 1fr);
+				grid-template-rows: repeat(1, minmax(0, 1fr));
+			}
+			@media print {
+				display: block;
+			}
+		}
+		.main > :global(.slot-2) {
+			order: 2;
+		}
+		.pane {
+			display: flex;
+			min-height: 0;
+			min-width: 0;
+			flex-direction: column;
+		}
+		.slot-1 {
+			order: 1;
+		}
+		.slot-3 {
+			order: 3;
+		}
+		.unshown {
+			display: none;
+		}
+		/* The preview prints whichever panes show. */
+		.printed {
+			@media print {
+				display: block !important;
+			}
+		}
+		.faded {
+			opacity: 0.5;
+		}
+		.empty {
+			font-size: var(--text-sm);
+			line-height: var(--text-sm--line-height);
+			color: var(--color-muted);
+			&.padded {
+				padding: 0.5rem;
+			}
+		}
+
+		.file-action {
+			padding: 0.25rem 0.5rem;
+			border-radius: var(--radius-sm);
+			color: var(--color-accent);
+			&:disabled {
+				color: var(--color-muted);
+			}
+			@media (hover: hover) {
+				&:not(:disabled):hover {
+					background-color: var(--color-accent-soft);
+				}
+			}
+		}
+		.format {
+			padding: 0.25rem 0.5rem;
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+		}
+		.placeholder {
+			pointer-events: none;
+			position: absolute;
+			top: 0;
+			right: 0;
+			left: 3.5rem;
+			padding: 0.25rem;
+			font-family: var(--font-mono);
+			font-size: var(--text-xs);
+			line-height: 1.25rem;
+			white-space: pre;
+			color: var(--color-muted);
+		}
+		.labels {
+			display: flex;
+			height: 100%;
+			flex-direction: column;
+		}
+		.labels-editor {
+			position: relative;
+			min-height: 0;
+			flex: 1;
+		}
+
+		.preview-scroll {
+			container-type: size;
+			min-height: 0;
+			flex: 1;
+			overflow: auto;
+			padding: 0.5rem 0.625rem;
+			@media (width >= 48rem) {
+				padding-inline: 1rem;
+			}
+			@media print {
+				container-type: normal;
+				overflow: visible;
+				padding: 0;
+			}
+		}
+		.preview-scroll :global(.preview-fill) {
+			min-height: calc(100% + 1rem);
+			margin: -0.5rem -0.625rem;
+			padding: 0.5rem 0.625rem;
+			@media (width >= 48rem) {
+				margin-inline: -1rem;
+				padding-inline: 1rem;
+			}
+		}
+		.pane :global(.banner-row) {
+			display: flex;
+			align-items: flex-start;
+			gap: 0.75rem;
+		}
+		.pane :global(.banner-row.centred) {
+			align-items: center;
+		}
+		.banner-text {
+			min-width: 0;
+			flex: 1;
+		}
+		.banner-action {
+			flex-shrink: 0;
+			@media (hover: hover) {
+				&:hover {
+					text-decoration-line: underline;
+				}
+			}
+		}
+		.skipped {
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+	}
+</style>

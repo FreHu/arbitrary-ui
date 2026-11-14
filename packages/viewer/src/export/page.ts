@@ -180,7 +180,7 @@ export async function exportHtml(
 <title>${escapeHtml(doc.title)}</title>
 <style>${css.replace(/<\/style/gi, '<\\/style')}</style>
 </head>
-<body class="bg-canvas text-ink">
+<body class="viewer-page">
 <div id="app"></div>
 ${docScript}
 <script>${inlineScript(runtime.js)}</script>

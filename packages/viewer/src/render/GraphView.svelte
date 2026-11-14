@@ -209,11 +209,9 @@
 	};
 </script>
 
-<figure class="au-graph graph relative">
-	<figcaption
-		class="mb-1 flex items-center gap-2 text-xs text-muted tabular-nums"
-	>
-		{#if title}<span class="font-medium">{title}</span>
+<figure class="au-graph graph">
+	<figcaption class="chart-header caption">
+		{#if title}<span class="chart-title">{title}</span>
 			·{/if}
 		{t('chart.graphSummary', {
 			nodeCount: graph.nodes.length,
@@ -232,14 +230,14 @@
 		{/if}
 	</figcaption>
 	{#if !placed}
-		<p class="text-xs text-muted">
+		<p class="note">
 			{t('chart.graphTooLarge', { n: count(LAYOUT_MAX_NODES) })}
 		</p>
 	{:else}
 		<div
 			bind:this={box}
 			bind:clientWidth={width}
-			class="relative w-full max-w-3xl"
+			class="chart-plot"
 			style:height="{view?.height ?? 0}px"
 			role="presentation"
 			onpointermove={(e) => hover(e, 'onpointermove')}
@@ -248,7 +246,6 @@
 		>
 			<canvas
 				bind:this={canvas}
-				class="absolute inset-0 size-full"
 				aria-hidden="true"
 			></canvas>
 			{#if active !== undefined && view}
@@ -256,10 +253,10 @@
 					left={Math.min(px(active) + 10, width - 200)}
 					top={Math.max(0, py(active) - 52)}
 				>
-					<div class="font-medium text-ink">
+					<div class="tip-head">
 						{nameOf(active)}
 					</div>
-					<div class="text-ink-soft tabular-nums">
+					<div class="tip-line">
 						{#if groupLabel && graph.nodes[active].group !== undefined}
 							{groupLabel} {graph.nodes[active].group} ·
 						{/if}
@@ -278,27 +275,25 @@
 			{/if}
 		</div>
 		{#if placed.legend.length > 1}
-			<ul
-				class="mt-2 flex max-w-3xl flex-wrap gap-x-3 gap-y-1 text-xs text-muted"
-			>
+			<ul class="legend">
 				{#each placed.legend as l, i (l.group)}
-					<li class="flex items-center gap-1.5">
+					<li class="legend-item">
 						<span
-							class="size-2.5 rounded-full"
+							class="swatch dot"
 							style:background="var({slotColour(i)})"
 						></span>
 						{l.group}
-						<span class="tabular-nums">{count(l.count)}</span>
+						<span class="count">{count(l.count)}</span>
 					</li>
 				{/each}
 				{#if placed.other}
-					<li class="flex items-center gap-1.5">
+					<li class="legend-item">
 						<span
-							class="size-2.5 rounded-full"
+							class="swatch dot"
 							style:background="var(--cat-other)"
 						></span>
 						{t('chart.other')}
-						<span class="tabular-nums">{count(placed.other)}</span>
+						<span class="count">{count(placed.other)}</span>
 					</li>
 				{/if}
 			</ul>
@@ -307,9 +302,35 @@
 </figure>
 
 <style>
-	.graph {
-		--graph-edge: var(--color-muted);
-		--graph-ring: var(--cat-surface);
-		--graph-text: var(--color-ink-soft);
+	@layer reset, base, components;
+	@layer components {
+		.graph {
+			position: relative;
+			--graph-edge: var(--color-muted);
+			--graph-ring: var(--cat-surface);
+			--graph-text: var(--color-ink-soft);
+		}
+		.caption {
+			margin-bottom: 0.25rem;
+		}
+		.note {
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			color: var(--color-muted);
+		}
+		canvas {
+			position: absolute;
+			inset: 0;
+			width: 100%;
+			height: 100%;
+		}
+		.legend {
+			max-width: 48rem;
+			margin-top: 0.5rem;
+			color: var(--color-muted);
+		}
+		.count {
+			font-variant-numeric: tabular-nums;
+		}
 	}
 </style>

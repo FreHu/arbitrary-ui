@@ -23,8 +23,20 @@
 </script>
 
 <span
-	class="au-render-failed font-mono text-[0.92em] break-all text-bad-ink"
+	class="au-render-failed failed"
 	use:tooltip={t('value.renderFailed', { reason })}
 >
 	{raw}
 </span>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.failed {
+			font-family: var(--font-mono);
+			font-size: 0.92em;
+			word-break: break-all;
+			color: var(--color-bad-ink);
+		}
+	}
+</style>

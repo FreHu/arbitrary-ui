@@ -50,20 +50,18 @@
 		style:right={pinRight(c)}
 		data-aggregate={t?.fn}
 		oncontextmenu={(e) => oncontextmenu(e, c)}
-		class="au-tf px-3 py-1.5 font-medium whitespace-nowrap tabular-nums"
-		class:text-right={alignRight(i, t)}
+		class="au-tf total"
+		class:right={alignRight(i, t)}
 		use:tooltip={t?.mixed ? tr('table.mixedCurrenciesTotal') : undefined}
 	>
 		{#if t}
 			<!-- Flex, so the formatter's line breaks add no spaces. -->
-			<span class="inline-flex items-baseline gap-1">
-				<span
-					class="text-[10px] font-normal tracking-wide text-muted uppercase"
-				>
+			<span class="parts">
+				<span class="aggregate">
 					{#if t.fn === 'sum'}
 						<!-- As a sum's column is named: Σ Revenue. -->
 						<abbr
-							class="text-xs no-underline"
+							class="sum"
 							use:tooltip={aggLabel(t.fn, c)}
 						>
 							{tr('table.sumSign')}
@@ -75,15 +73,14 @@
 				<span>{t.text}</span>
 				{#if t.delta}
 					<span
-						class="au-delta text-xs font-normal {t.delta.up
-							? 'text-added'
-							: 'text-removed'}"
+						class="au-delta delta"
+						class:up={t.delta.up}
 					>
 						{t.delta.text}
 					</span>
 				{/if}
 				{#if t.mixed}
-					<span class="text-[10px] font-normal text-warn">
+					<span class="mixed">
 						{tr('table.mixedTotal')}
 					</span>
 				{/if}
@@ -92,7 +89,7 @@
 	</td>
 {/snippet}
 
-<tfoot class="au-tfoot bg-subtle">
+<tfoot class="au-tfoot foot">
 	<tr>
 		{#if selecting}<td
 				class:pinned={!!pin(PIN_SELECT)}
@@ -106,14 +103,14 @@
 			{@render total(c, i)}
 		{/each}
 		{#if strip.before > 0}<td
-				class="au-gap p-0"
+				class="au-gap skipped"
 				aria-hidden="true"
 			></td>{/if}
 		{#each strip.shown as c, j (c)}
 			{@render total(c, strip.start + j)}
 		{/each}
 		{#if strip.after > 0}<td
-				class="au-gap p-0"
+				class="au-gap skipped"
 				aria-hidden="true"
 			></td>{/if}
 		{#each strip.trail as c, j (c)}
@@ -121,3 +118,55 @@
 		{/each}
 	</tr>
 </tfoot>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.foot {
+			background-color: var(--color-subtle);
+		}
+		.total {
+			padding: 0.375rem 0.75rem;
+			font-weight: 500;
+			white-space: nowrap;
+			font-variant-numeric: tabular-nums;
+			&.right {
+				text-align: right;
+			}
+		}
+		.parts {
+			display: inline-flex;
+			align-items: baseline;
+			gap: 0.25rem;
+		}
+		.aggregate {
+			font-size: 10px;
+			font-weight: 400;
+			letter-spacing: 0.025em;
+			text-transform: uppercase;
+			color: var(--color-muted);
+		}
+		.sum {
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			text-decoration-line: none;
+		}
+		.delta {
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			font-weight: 400;
+			color: var(--color-removed);
+			&.up {
+				color: var(--color-added);
+			}
+		}
+		.mixed {
+			font-size: 10px;
+			font-weight: 400;
+			color: var(--color-warn);
+		}
+		.skipped {
+			padding: 0;
+		}
+	}
+</style>

@@ -115,7 +115,7 @@
 
 {#if error}
 	<p
-		class="border-b border-bad-line bg-bad-soft px-4 py-2 font-mono text-xs text-bad-ink"
+		class="banner error parse-error"
 		role="alert"
 	>
 		{error}
@@ -137,7 +137,7 @@
 	/>
 {/if}
 <div
-	class:opacity-50={error}
+	class:stale={error}
 	onclickcapture={showInSource}
 >
 	{#key run}
@@ -156,3 +156,16 @@
 		/>
 	{/key}
 </div>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.parse-error {
+			font-family: var(--font-mono);
+		}
+		/* The last good rendering, while the text doesn't parse. */
+		.stale {
+			opacity: 0.5;
+		}
+	}
+</style>

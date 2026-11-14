@@ -15,31 +15,27 @@
 		/** The chosen theme's id; '' is the default look. */
 		active: string;
 	} = $props();
-
-	const item =
-		'flex w-full min-w-0 items-center gap-2 rounded px-2 py-1 text-left text-xs';
-	const itemOff = 'text-ink-soft hover:bg-tint';
-	const itemOn = 'bg-accent-soft text-accent';
 </script>
 
 {#snippet entry(id: string, name: string, colours: string[], title?: string)}
 	<li>
 		<button
-			class="{item} {active === id ? itemOn : itemOff}"
+			class="side-item theme"
+			class:on={active === id}
 			aria-pressed={active === id}
 			use:tooltip={title}
 			onclick={() => (active = id)}
 		>
 			<span
-				class="flex shrink-0 overflow-hidden rounded-sm border border-black/10 dark:border-white/10"
+				class="colours"
 				aria-hidden="true"
 			>
 				{#each colours as c, i (i)}<span
-						class="size-2.5"
+						class="colour"
 						style:background={c}
 					></span>{/each}
 			</span>
-			<span class="truncate">{name}</span>
+			<span class="name">{name}</span>
 		</button>
 	</li>
 {/snippet}
@@ -49,10 +45,7 @@
 	title={t('sidebar.themes')}
 >
 	{#snippet icon()}
-		<IconPalette
-			class="size-3.5"
-			aria-hidden="true"
-		/>
+		<IconPalette aria-hidden="true" />
 	{/snippet}
 	<ul>
 		{@render entry(
@@ -64,7 +57,7 @@
 		{#each groups as g, i (g.label)}
 			{#if i > 0}
 				<li
-					class="truncate px-2 pt-2 pb-0.5 text-[11px] text-muted"
+					class="folder"
 					use:tooltip={g.label}
 				>
 					{g.label}
@@ -76,3 +69,37 @@
 		{/each}
 	</ul>
 </SidebarSection>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.theme {
+			gap: 0.5rem;
+		}
+		.colours {
+			display: flex;
+			flex-shrink: 0;
+			overflow: hidden;
+			border: 1px solid color-mix(in oklab, var(--color-black) 10%, transparent);
+			border-radius: var(--radius-sm);
+		}
+		:global([data-theme='dark']) .colours {
+			border-color: color-mix(in oklab, var(--color-white) 10%, transparent);
+		}
+		.colour {
+			width: 0.625rem;
+			height: 0.625rem;
+		}
+		.name,
+		.folder {
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+		.folder {
+			padding: 0.5rem 0.5rem 0.125rem;
+			font-size: 11px;
+			color: var(--color-muted);
+		}
+	}
+</style>

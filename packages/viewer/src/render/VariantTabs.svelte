@@ -66,9 +66,9 @@
 	}
 </script>
 
-<div class="au-variants mb-2">
+<div class="au-variants variants">
 	<div
-		class="flex flex-wrap gap-x-1 border-b border-line"
+		class="tabs"
 		role="tablist"
 		aria-label={t('variants.label')}
 	>
@@ -78,10 +78,7 @@
 				id={tabId(i)}
 				type="button"
 				role="tab"
-				class="au-variant -mb-px border-b-2 px-2.5 py-1 text-xs font-medium whitespace-nowrap {i
-				=== open
-					? 'border-accent-solid text-ink'
-					: 'cursor-default border-transparent text-muted'}"
+				class="au-variant tab variant"
 				class:au-variant-open={i === open}
 				aria-selected={i === open}
 				aria-disabled={i !== open}
@@ -96,7 +93,7 @@
 		{/each}
 	</div>
 	{#if open === undefined}
-		<p class="au-variant-none mt-1 text-xs text-bad">
+		<p class="au-variant-none none error-note">
 			{variant.matched.length
 				? t('variants.several', {
 						forms: listOf(
@@ -108,3 +105,28 @@
 		</p>
 	{/if}
 </div>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.variants {
+			margin-bottom: 0.5rem;
+		}
+		.tabs {
+			display: flex;
+			flex-wrap: wrap;
+			column-gap: 0.25rem;
+			border-bottom: 1px solid var(--color-line);
+		}
+		/* Over the line under the tabs. The forms the value doesn't take are there to read, not to press. */
+		.variant {
+			margin-bottom: -1px;
+			&[aria-disabled='true'] {
+				cursor: default;
+			}
+		}
+		.none {
+			margin-top: 0.25rem;
+		}
+	}
+</style>

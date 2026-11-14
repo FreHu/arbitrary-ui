@@ -19,7 +19,7 @@ A feature like music touches the function that decides what a value is, the comp
 - **Layout of an object's fields.** A field can take its row whole (a page-wide player), or move into a column beside the others (the lyrics next to the song).
 - **Kinds of file.** Extensions the file picker offers. A text file can open as its own text (lyrics), a binary file as a short summary read from its bytes (a song with its tags) that is never saved back. A file of the same name can join it (`song.lrc` beside `song.mp3`), and a folder holding several can offer to open them as one (play the folder as a playlist).
 - **Words.** A plugin's own translations, in each language it has, joined to the app's.
-- **Styles.** A stylesheet: its own CSS rules, and the Tailwind classes its components use.
+- **Styles.** A stylesheet for its global rules; its components' own rules are in their `<style>`.
 - **Examples.** Its own, listed in the example library with the app's while it is installed.
 - **Its README.** What it adds for a reader, its hints and its CSS hooks. The app's README lists the built-in plugins and links to theirs.
 

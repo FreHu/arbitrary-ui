@@ -8,7 +8,7 @@
 		peaks,
 		progress = 0,
 		marks = [],
-		class: cls = 'h-8 w-48',
+		class: cls = '',
 		onseek
 	}: {
 		peaks: Peaks;
@@ -16,6 +16,7 @@
 		progress?: number;
 		/** 0…1 places to tick along the bottom: where lyric lines start. */
 		marks?: number[];
+		/** A class the caller sizes it by; 12rem by 2rem without one. */
 		class?: string;
 		onseek?: (fraction: number) => void;
 	} = $props();
@@ -44,7 +45,7 @@
 {#snippet surface()}
 	<canvas
 		bind:this={canvas}
-		class="absolute inset-0 size-full text-accent [--rest:var(--color-line-strong)]"
+		class="surface"
 		aria-hidden="true"
 	></canvas>
 {/snippet}
@@ -52,7 +53,7 @@
 {#if onseek}
 	<button
 		bind:this={box}
-		class="au-waveform relative block shrink-0 {cls}"
+		class="au-waveform wave {cls}"
 		aria-label={t('music.seek')}
 		onclick={seek}
 	>
@@ -61,8 +62,29 @@
 {:else}
 	<div
 		bind:this={box}
-		class="au-waveform relative block shrink-0 {cls}"
+		class="au-waveform wave {cls}"
 	>
 		{@render surface()}
 	</div>
 {/if}
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.wave {
+			position: relative;
+			display: block;
+			flex-shrink: 0;
+			width: 12rem;
+			height: 2rem;
+		}
+		.surface {
+			position: absolute;
+			inset: 0;
+			width: 100%;
+			height: 100%;
+			color: var(--color-accent);
+			--rest: var(--color-line-strong);
+		}
+	}
+</style>

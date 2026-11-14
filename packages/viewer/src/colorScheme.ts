@@ -2,7 +2,7 @@ import type { Fonts } from './types';
 
 // `root` carries the scheme: the page's html, or a viewer's own element in a shadow root.
 
-/** Sets which fonts the page draws in (`data-fonts`, which layout.css reads). */
+/** Sets which fonts the page draws in (`data-fonts`, which tokens.css reads). */
 export function useFonts(
 	fonts: Fonts = 'app',
 	root: HTMLElement = document.documentElement

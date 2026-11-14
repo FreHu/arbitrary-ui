@@ -35,38 +35,101 @@
 <!-- A modal in the top layer: above sticky headers, popups and a maximized table. Esc cancels. -->
 <dialog
 	bind:this={dialog}
-	class="au-web-media m-auto w-[min(26rem,calc(100vw-2rem))] rounded-lg border border-line bg-surface p-4 text-sm text-ink shadow-xl backdrop:bg-black/40"
+	class="au-web-media dialog"
 	aria-labelledby={title}
 	onclose={() => answer('no')}
 >
 	<h2
 		id={title}
-		class="mb-2 text-base font-semibold"
+		class="title"
 	>
 		{t('webMedia.title', { host })}
 	</h2>
-	<p class="mb-4 text-ink-soft">{t('webMedia.body', { host, kind })}</p>
-	<div class="flex flex-col gap-2">
+	<p class="body">{t('webMedia.body', { host, kind })}</p>
+	<div class="answers">
 		<button
-			class="rounded-md bg-accent-solid px-3 py-1.5 font-medium text-on-accent hover:opacity-90"
+			class="primary-button once"
 			onclick={() => answer('once')}
 		>
 			{t('webMedia.once', { kind })}
 		</button>
 		{#if canAlways}
 			<button
-				class="rounded-md border border-line px-3 py-1.5 font-medium hover:bg-tint"
+				class="secondary-button"
 				onclick={() => answer('always')}
 			>
 				{t('webMedia.always')}
 			</button>
-			<p class="text-xs text-muted">{t('webMedia.alwaysNote')}</p>
+			<p class="always-note">{t('webMedia.alwaysNote')}</p>
 		{/if}
 		<button
-			class="self-end rounded-md px-3 py-1.5 text-ink-soft hover:bg-tint"
+			class="cancel"
 			onclick={() => answer('no')}
 		>
 			{t('webMedia.cancel')}
 		</button>
 	</div>
 </dialog>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.dialog {
+			margin: auto;
+			width: min(26rem, calc(100vw - 2rem));
+			padding: 1rem;
+			border: 1px solid var(--color-line);
+			border-radius: var(--radius-lg);
+			background-color: var(--color-surface);
+			font-size: var(--text-sm);
+			line-height: var(--text-sm--line-height);
+			color: var(--color-ink);
+			box-shadow: var(--shadow-xl);
+			&::backdrop {
+				background-color: color-mix(
+					in oklab,
+					var(--color-black) 40%,
+					transparent
+				);
+			}
+		}
+		.title {
+			margin-bottom: 0.5rem;
+			font-size: var(--text-base);
+			line-height: var(--text-base--line-height);
+			font-weight: 600;
+		}
+		.body {
+			margin-bottom: 1rem;
+			color: var(--color-ink-soft);
+		}
+		.answers {
+			display: flex;
+			flex-direction: column;
+			gap: 0.5rem;
+		}
+		.once {
+			@media (hover: hover) {
+				&:hover {
+					opacity: 0.9;
+				}
+			}
+		}
+		.always-note {
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			color: var(--color-muted);
+		}
+		.cancel {
+			align-self: flex-end;
+			padding: 0.375rem 0.75rem;
+			border-radius: var(--radius-md);
+			color: var(--color-ink-soft);
+			@media (hover: hover) {
+				&:hover {
+					background-color: var(--color-tint);
+				}
+			}
+		}
+	}
+</style>

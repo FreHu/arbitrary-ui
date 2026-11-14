@@ -78,10 +78,10 @@
 	{blocksWebMedia}
 	{maximizable}
 	{onviewedits}
-	class="min-h-screen px-2.5 py-4 md:px-4 {printedName ? 'print:min-h-0' : ''}"
+	class="viewer-root {printedName ? 'printed' : ''}"
 />
 {#if printedName}
-	<div class="px-2.5 md:px-4">
+	<div class="printed-name">
 		<PrintedName
 			name={printedName}
 			format={settings.format}
@@ -89,3 +89,28 @@
 	</div>
 {/if}
 <BrandLine brand={settings.brand} />
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		/* Preview's root, which this component has no element of its own around. */
+		:global(.au-root.viewer-root) {
+			min-height: 100vh;
+			padding: 1rem 0.625rem;
+		}
+		@media print {
+			:global(.au-root.viewer-root.printed) {
+				min-height: 0;
+			}
+		}
+		.printed-name {
+			padding-inline: 0.625rem;
+		}
+		@media (width >= 48rem) {
+			:global(.au-root.viewer-root),
+			.printed-name {
+				padding-inline: 1rem;
+			}
+		}
+	}
+</style>

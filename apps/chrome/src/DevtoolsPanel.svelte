@@ -77,7 +77,7 @@
 	});
 </script>
 
-<div class="flex min-h-screen flex-col gap-3 p-3 text-sm">
+<div class="panel-page">
 	{#key loads}
 		<CaptureBrowser
 			{captures}
@@ -85,8 +85,17 @@
 			{settings}
 		>
 			{#snippet empty()}
-				<p class="text-muted">{t('extension.devtoolsEmpty')}</p>
+				<p class="empty">{t('extension.devtoolsEmpty')}</p>
 			{/snippet}
 		</CaptureBrowser>
 	{/key}
 </div>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.empty {
+			color: var(--color-muted);
+		}
+	}
+</style>

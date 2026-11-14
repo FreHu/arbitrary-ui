@@ -22,11 +22,6 @@
 		children?: Snippet;
 	} = $props();
 
-	const item =
-		'flex w-full min-w-0 items-center gap-1.5 rounded px-2 py-1 text-left text-xs';
-	const itemOff = 'text-ink-soft hover:bg-tint';
-	const itemOn = 'bg-accent-soft text-accent';
-
 	/** Categories folded open or shut by the reader; the rest open only around the example on show. */
 	const toggled = $state<Record<string, boolean>>({});
 	const isOpen = (g: (typeof groups)[number]) =>
@@ -34,7 +29,7 @@
 </script>
 
 <nav
-	class="au-sidebar flex h-full min-h-0 flex-col gap-3 overflow-y-auto border-r border-line bg-surface p-2"
+	class="au-sidebar sidebar"
 	aria-label={t('sidebar.documents')}
 >
 	{@render children?.()}
@@ -43,45 +38,39 @@
 		title={t('sidebar.examples')}
 	>
 		{#snippet icon()}
-			<IconBookOpen
-				class="size-3.5"
-				aria-hidden="true"
-			/>
+			<IconBookOpen aria-hidden="true" />
 		{/snippet}
 		<ul>
 			{#each groups as g (g.category)}
 				{@const open = isOpen(g)}
 				<li>
 					<button
-						class="group {item} {itemOff} font-medium"
+						class="side-item category"
 						aria-expanded={open}
 						onclick={() => (toggled[g.category] = !open)}
 					>
 						<IconChevronRight
-							class="size-3 shrink-0 text-muted transition-transform {open
-								? 'rotate-90'
-								: ''}"
+							class="chevron arrow {open ? 'open' : ''}"
 							aria-hidden="true"
 						/>
-						<span class="truncate">{g.name}</span>
+						<span class="name">{g.name}</span>
 						<!-- Darker on the hover tint, where the muted grey falls under 4.5:1. -->
-						<span
-							class="ml-auto text-muted tabular-nums group-hover:text-ink-soft"
-						>
+						<span class="count">
 							{g.examples.length}
 						</span>
 					</button>
 					{#if open}
-						<ul class="ml-3 border-l border-line pl-1">
+						<ul class="side-children">
 							{#each g.examples as e (e.id)}
 								<li>
 									<button
-										class="{item} {e.id === exampleId ? itemOn : itemOff}"
+										class="side-item"
+										class:on={e.id === exampleId}
 										aria-current={e.id === exampleId ? 'true' : undefined}
 										use:tooltip={e.file ?? `${e.id}.json`}
 										onclick={() => onpick(e.id)}
 									>
-										<span class="truncate">{e.name}</span>
+										<span class="name">{e.name}</span>
 									</button>
 								</li>
 							{/each}
@@ -92,3 +81,43 @@
 		</ul>
 	</SidebarSection>
 </nav>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.sidebar {
+			display: flex;
+			flex-direction: column;
+			gap: 0.75rem;
+			height: 100%;
+			min-height: 0;
+			overflow-y: auto;
+			padding: 0.5rem;
+			border-right: 1px solid var(--color-line);
+			background-color: var(--color-surface);
+		}
+		.category {
+			font-weight: 500;
+			& :global(.arrow) {
+				width: 0.75rem;
+				height: 0.75rem;
+				color: var(--color-muted);
+			}
+			@media (hover: hover) {
+				&:hover .count {
+					color: var(--color-ink-soft);
+				}
+			}
+		}
+		.name {
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+		.count {
+			margin-left: auto;
+			color: var(--color-muted);
+			font-variant-numeric: tabular-nums;
+		}
+	}
+</style>

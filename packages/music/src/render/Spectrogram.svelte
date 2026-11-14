@@ -79,26 +79,29 @@
 	});
 </script>
 
-<div
-	class={[
-		'au-spectrogram relative w-full overflow-hidden bg-[#100f0c]',
-		full ? 'h-full' : 'rounded-md',
-		!full && (tall ? 'h-72' : 'h-24')
-	]}
->
+<div class={['au-spectrogram sound-frame', full ? 'full' : tall && 'tall']}>
 	<canvas
 		bind:this={canvas}
-		class="absolute inset-0 size-full"
 		aria-hidden="true"
 	></canvas>
-	<span
-		class="pointer-events-none absolute top-1 left-1.5 text-[10px] text-faint"
-	>
-		16 kHz
-	</span>
-	<span
-		class="pointer-events-none absolute bottom-1 left-1.5 text-[10px] text-faint"
-	>
-		40 Hz
-	</span>
+	<span class="axis-label hz top">16 kHz</span>
+	<span class="axis-label hz bottom">40 Hz</span>
 </div>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.hz {
+			pointer-events: none;
+			position: absolute;
+			left: 0.375rem;
+			color: var(--color-faint);
+			&.top {
+				top: 0.25rem;
+			}
+			&.bottom {
+				bottom: 0.25rem;
+			}
+		}
+	}
+</style>

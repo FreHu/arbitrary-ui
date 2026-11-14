@@ -23,12 +23,12 @@
 </script>
 
 <div
-	class="au-save-view flex items-center gap-3 border-b border-line bg-accent-soft px-4 py-2 text-xs text-ink-soft print:hidden"
+	class="au-save-view banner note screen-only bar"
 	role="status"
 >
-	<div class="min-w-0 flex-1">{t('app.viewNotInHints')}</div>
+	<div class="message">{t('app.viewNotInHints')}</div>
 	<button
-		class="shrink-0 font-medium text-accent hover:underline disabled:opacity-50 disabled:hover:no-underline"
+		class="link action save"
 		disabled={invalid}
 		use:tooltip={invalid ? t('app.saveViewInvalid') : t('app.saveViewTitle')}
 		onclick={onsave}
@@ -37,7 +37,7 @@
 	</button>
 	{#if onalways}
 		<button
-			class="shrink-0 hover:underline disabled:opacity-50 disabled:hover:no-underline"
+			class="action"
 			disabled={invalid}
 			use:tooltip={invalid
 				? t('app.saveViewInvalid')
@@ -48,10 +48,42 @@
 		</button>
 	{/if}
 	<button
-		class="shrink-0 hover:underline"
+		class="action"
 		use:tooltip={t('app.discardViewTitle')}
 		onclick={ondiscard}
 	>
 		{t('app.discardView')}
 	</button>
 </div>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.bar {
+			display: flex;
+			align-items: center;
+			gap: 0.75rem;
+		}
+		.message {
+			flex: 1;
+			min-width: 0;
+		}
+		.action {
+			flex-shrink: 0;
+			&:disabled {
+				opacity: 0.5;
+			}
+			@media (hover: hover) {
+				&:hover {
+					text-decoration-line: underline;
+				}
+				&:disabled:hover {
+					text-decoration-line: none;
+				}
+			}
+		}
+		.save {
+			font-weight: 500;
+		}
+	}
+</style>

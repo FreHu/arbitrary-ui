@@ -366,11 +366,27 @@
 	puts beside the editor rather than in it. -->
 <div
 	bind:this={el}
-	class="monaco-component size-full"
+	class="monaco-component editor"
 >
 	{#if !editor}
-		<div class="p-4 text-sm text-muted">
+		<div class="loading">
 			{loadFailed ? t('editor.loadFailed') : t('editor.loading')}
 		</div>
 	{/if}
 </div>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.editor {
+			width: 100%;
+			height: 100%;
+		}
+		.loading {
+			padding: 1rem;
+			font-size: var(--text-sm);
+			line-height: var(--text-sm--line-height);
+			color: var(--color-muted);
+		}
+	}
+</style>

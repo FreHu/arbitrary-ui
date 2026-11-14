@@ -82,8 +82,8 @@ export function tooltip(node: HTMLElement, text: string | undefined) {
 		tip = document.createElement('div');
 		tip.popover = 'manual';
 		tip.role = 'tooltip';
-		tip.className =
-			'au-tooltip pointer-events-none fixed inset-auto m-0 max-w-[min(20rem,calc(100vw-1rem))] rounded-md border-0 bg-ink px-2 py-1 text-xs whitespace-pre-line text-surface shadow-md transition-[opacity,scale] duration-120 ease-out starting:scale-96 starting:opacity-0 motion-reduce:transition-none';
+		// Its looks are in hooks.css.
+		tip.className = 'au-tooltip';
 		tip.textContent = current;
 		(node.closest('.au-root') ?? shadowOf(node) ?? document.body).append(tip);
 		tip.showPopover();
