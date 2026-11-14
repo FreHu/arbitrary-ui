@@ -83,10 +83,6 @@ export interface Reveal {
 }
 
 /**
- * What of the path to reveal lies below `at`, when it runs through it. Segments compare as text:
- * a list index is a number in one place and a string in another.
- */
-/**
  * A value's schema errors as its tooltip, one per line; undefined where it breaks nothing. The
  * element it goes on takes `au-invalid` (hooks.css draws the flag).
  */
@@ -163,6 +159,10 @@ export function missingColumnsTitle(
 export const pathAttr = (s: RenderSettings, path: Path) =>
 	s.markPaths ? JSON.stringify(path) : undefined;
 
+/**
+ * What of the path to reveal lies below `at`, when it runs through it. Segments compare as text:
+ * a list index is a number in one place and a string in another.
+ */
 export function revealBelow(
 	reveal: Reveal | undefined,
 	at: Path

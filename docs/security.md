@@ -65,7 +65,7 @@ The tag ([embedding.md](embedding.md#the-arbitrary-ui-tag)) runs on someone else
 
 ## The web app
 
-It is a static site: HTML, JavaScript and CSS, no server code. It runs in Chromium browsers (Chrome, Edge) only, because it reads folders through the File System Access API.
+It is a static site: HTML, JavaScript and CSS, no server code. It runs in any current browser. Keeping files listed between visits, opening a folder and saving back to a file use the File System Access API, so they need Chrome or Edge on a computer; elsewhere a file is read once, when picked or dropped.
 
 - **Files and folders:** the browser's file picker, or drag and drop. A file opened alone is read; the browser asks again before the first save writes it back. A folder is opened for reading and writing, because hints and CSS are saved beside its files as they're typed. Each grant is the browser's own permission prompt, per file or folder, and the browser can revoke it.
 - **Remembered across visits, in this browser only:** the files and folders opened (as browser file handles in IndexedDB; the browser asks for permission again on a later visit), the last text typed or pasted (in `localStorage`, up to 2 million characters), and display settings. A freeze recorder keeps a short record of clicks and timings before a page freeze in IndexedDB and shows it on the next load; it is never sent anywhere.

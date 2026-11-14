@@ -4,7 +4,7 @@ Paste or open any JSON, JSONC or YAML and get a readable page: tables, formatted
 
 ## Ground rules
 
-- **Local-first.** No backend, no network calls with the user's data. The CSP in `apps/web/src/csp.ts` enforces it (`connect-src` is self, data URIs and blobs; `csp.spec.ts` fails on any remote source but images' and media's). Opening a file fetches nothing either: images and sounds on the web load only when the reader asks, as loading one tells its site who opened the file. The host keeps the reader's choice (`WebMedia`, `viewer/src/render/web-media.ts`; off by default, never in a document): off, an image link shows as a link and a sound asks in a dialog before it plays; on, both load unasked. Images inside the data (base64, data URIs) show, and so do sounds and images the data names by a path within its opened folder (`localPath`, read through the viewer's `localFile` as `blob:` URLs). Hints and CSS live beside the data file (`orders.hints.json`, `orders.css`; see `packages/core/src/input/sidecar.ts`). Chromium only (File System Access API).
+- **Local-first.** No backend, no network calls with the user's data. The CSP in `apps/web/src/csp.ts` enforces it (`connect-src` is self, data URIs and blobs; `csp.spec.ts` fails on any remote source but images' and media's). Opening a file fetches nothing either: images and sounds on the web load only when the reader asks, as loading one tells its site who opened the file. The host keeps the reader's choice (`WebMedia`, `viewer/src/render/web-media.ts`; off by default, never in a document): off, an image link shows as a link and a sound asks in a dialog before it plays; on, both load unasked. Images inside the data (base64, data URIs) show, and so do sounds and images the data names by a path within its opened folder (`localPath`, read through the viewer's `localFile` as `blob:` URLs). Hints and CSS live beside the data file (`orders.hints.json`, `orders.css`; see `packages/core/src/input/sidecar.ts`). The web app runs in any current browser; keeping files listed between visits, opening a folder and saving back to a file need Chrome or Edge on a computer (File System Access API, `supported()` in `apps/web/src/web/workspace/workspace.svelte.ts`).
 - **Generalize from standards and real data, not from one sample.** Detection that fits one file someone happened to paste is overfitting: look for the convention (file format specs, field-name conventions, real files from public repos) and test against several files.
 - **UI tests are vitest browser specs** (`*.svelte.spec.ts`) that render `Preview`/`TableView` through the helpers in `packages/viewer/src/render/table-testing.ts`, not probes against a running dev server. The exception is what only a host shows: the VS Code extension's UI tests (`apps/vscode/ui-tests/`, `npm run test:ui:vscode`) drive a real VS Code for its menus, editors and webview.
 - **Measure before optimizing.** State the expected effect, then measure (`scripts/check-*.ts`, `packages/core/src/infer/infer.bench.ts`). Large-data behaviour is tested on the 100k-row example.
@@ -43,9 +43,12 @@ A web build (`npm run build`) writes `apps/web/build/`, the extension build `app
 
 ```
 text → infer/wire.ts parseResponse   (JSON, JSONC, guarded/chunked/NDJSON bodies, XML (infer/xml.ts), else YAML; markdown by file name, infer/markdown.ts)
-     → infer/shape.ts detectShape    (table, pivot, keyed table, grid, numbers, graph, …)
+     → infer/shape.ts detectShape    (table, pivot, keyed table, numbers, chips, list, object, …)
      + infer/hints.ts parseHints     (Hints tab; HINTS_SCHEMA also drives Monaco validation)
-     → render/Preview.svelte         → TableView / ObjectView / ListView / charts / GraphView
+     → render/Preview.svelte         → render/Value.svelte, per value: a plugin's view (structureViewOf),
+                                       a graph (infer/graph.ts graphOf), the diff view (rowLists), a grid
+                                       as a heatmap (infer/axes.ts gridAxes), else by shapeFor's kind
+                                     → TableView / ObjectView / ListView / charts / GraphView
 ```
 
 npm workspaces. Dependencies run one way, enforced by lint: `core` ← `viewer` ← plugins (`music`) ← `shipped` ← the apps; `examples` sits beside them (on `core`, and the viewer's specs on it). Packages are imported by name (`@arbitrary-ui/core/infer/wire`) and ship as TypeScript source: each `package.json` maps `./*` to `src/*`, so a specifier is the path under `src/` without `.ts` (`.svelte` and `.svelte.ts` keep theirs where the package says so).
