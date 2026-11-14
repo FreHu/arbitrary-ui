@@ -25,6 +25,11 @@ export function floating(
 		anchor?: HTMLElement;
 		/** What takes the keyboard when it opens: the first element inside matching this selector. */
 		focus?: string;
+		/**
+		 * Opened with the mouse, the popup itself takes the keyboard, not `focus`: a menu of buttons,
+		 * whose first would show its focus ring and tooltip for nothing. The arrow keys still walk it.
+		 */
+		focusOnlyFromKeyboard?: boolean;
 	}
 ) {
 	// Where the keyboard was when it opened (a heading's button, the filter's funnel): focus goes
@@ -38,7 +43,13 @@ export function floating(
 	node.showPopover();
 	if (o.focus) {
 		const selector = o.focus;
-		void tick().then(() => node.querySelector<HTMLElement>(selector)?.focus());
+		const fromKeyboard = !!opener?.matches(':focus-visible');
+		void tick().then(() =>
+			(o.focusOnlyFromKeyboard && !fromKeyboard
+				? node
+				: node.querySelector<HTMLElement>(selector)
+			)?.focus()
+		);
 	}
 	// The visual viewport: what is on screen, even when the page is zoomed or wider than it.
 	const vw = visualViewport?.width ?? innerWidth;

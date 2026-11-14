@@ -34,10 +34,11 @@ async function arrowTo(text: string, most = 60) {
 	expect(at()).toBe(text);
 }
 
-/** Shift+F10 opens the focused control's menu, with focus in it. */
+/** Shift+F10 opens the focused control's menu, with focus on its first item. */
 async function menuByKeyboard() {
 	await userEvent.keyboard('{Shift>}{F10}{/Shift}');
 	await expect.poll(menu).toBeTruthy();
+	await expect.poll(() => focused()?.getAttribute('role')).toMatch(/^menuitem/);
 	expect(menu()!.contains(focused())).toBe(true);
 }
 
@@ -52,6 +53,33 @@ const city = () =>
 	bodyRows().map((r) =>
 		r.querySelector('td[data-key="city"]')?.textContent?.trim()
 	);
+
+describe('a menu opened with the mouse', () => {
+	it('takes the keyboard itself, no item focused and no tooltip, and the arrows walk it', async () => {
+		await show(orders);
+		const cell = bodyRows()[0].querySelector('td[data-key="city"]')!;
+		await userEvent.click(cell, { button: 'right' });
+		await expect.poll(menu).toBeTruthy();
+		await expect.poll(focused).toBe(menu());
+		await new Promise((r) => setTimeout(r, 800));
+		expect(document.querySelector('.au-tooltip, [role=tooltip]')).toBeNull();
+		await userEvent.keyboard('{ArrowDown}');
+		const items = [
+			...menu()!.querySelectorAll('[role^="menuitem"]:not(:disabled)')
+		];
+		expect(focused()).toBe(items[0]);
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(menu).toBeNull();
+		await userEvent.click(cell, { button: 'right' });
+		await expect.poll(focused).toBe(menu());
+		await userEvent.keyboard('{ArrowUp}');
+		const again = [
+			...menu()!.querySelectorAll('[role^="menuitem"]:not(:disabled)')
+		];
+		expect(focused()).toBe(again.at(-1));
+		await userEvent.keyboard('{Escape}');
+	});
+});
 
 describe('a table from the keyboard', () => {
 	beforeEach(async () => {

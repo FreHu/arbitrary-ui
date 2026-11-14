@@ -23,7 +23,7 @@
 		label?: string;
 	} = $props();
 
-	/** What the arrow keys walk, and the first of it takes the keyboard on opening. */
+	/** What the arrow keys walk, and the first of it takes the keyboard on opening from it. */
 	const ITEM = '[role^="menuitem"]:not(:disabled)';
 
 	function onkeydown(e: KeyboardEvent & { currentTarget: HTMLElement }) {
@@ -34,8 +34,9 @@
 		// Left/right walk a row of choices; up/down walk everything, rows included.
 		else if (e.key === 'ArrowDown' || e.key === 'ArrowRight')
 			list[(i + 1) % list.length]?.focus();
+		// From the menu itself (opened with the mouse), up starts at the end.
 		else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft')
-			list[(i - 1 + list.length) % list.length]?.focus();
+			list[(Math.max(i, 0) - 1 + list.length) % list.length]?.focus();
 		else if (e.key === 'Home') list[0]?.focus();
 		else if (e.key === 'End') list.at(-1)?.focus();
 		else if (e.key !== 'Tab') return;
@@ -55,7 +56,8 @@
 		y,
 		onclose,
 		anchor,
-		focus: ITEM
+		focus: ITEM,
+		focusOnlyFromKeyboard: true
 	}}
 	class="au-menu popup menu"
 >
@@ -176,6 +178,11 @@
 			overflow-y: auto;
 			padding-block: 0.25rem;
 			font-size: var(--text-sm);
+			/* Holding the keyboard after a right-click (see focusOnlyFromKeyboard): the open menu shows
+			   where it is, and each item rings once the arrows reach it. */
+			&:focus {
+				outline: none;
+			}
 			line-height: var(--text-sm--line-height);
 			& > * {
 				grid-column: span 2 / span 2;

@@ -175,8 +175,12 @@ describe('Outline', () => {
 		for (let i = 0; i < DEPTH; i++) deep = { next: deep };
 		await render(Outline, { value: { deep } });
 		rightClick(['deep']);
-		// From the keyboard: the menu focuses its first item. A click would scroll it into view,
-		// and a scroll closes the menu.
+		// From the keyboard: the arrow reaches the menu's first item. A click would scroll it into
+		// view, and a scroll closes the menu.
+		await expect
+			.poll(() => document.activeElement?.getAttribute('role'))
+			.toBe('menu');
+		await userEvent.keyboard('{ArrowDown}');
 		await expect
 			.element(page.getByRole('menuitem', { name: 'Expand all' }))
 			.toHaveFocus();
