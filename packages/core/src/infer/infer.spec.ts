@@ -249,6 +249,13 @@ describe('formatValue strings', () => {
 		expect(fmt('homepage', 'https://example.com/a?b=1').title).toBe(
 			'https://example.com/a?b=1'
 		);
+		expect(fmt('url', 'https://example.com/').text).toBe('example.com');
+		expect(fmt('url', 'https://example.com/#org').text).toBe(
+			'example.com/#org'
+		);
+		expect(fmt('url', 'https://example.com/a?b=1#c').text).toBe(
+			'example.com/a?…#c'
+		);
 		expect(keyTooltip('orderNumber', 'Order number')).toBeUndefined();
 		expect(keyTooltip('customer_id', 'Customer ID')).toBeUndefined();
 		expect(keyTooltip('items', 'Qty')).toBe('items');

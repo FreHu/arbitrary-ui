@@ -1394,11 +1394,12 @@ function formatMoney(
 	};
 }
 
+/** The address without its scheme and query; the fragment stays, as it can be all that tells two apart (JSON-LD's `/#organization` and `/#website`). */
 function shortUrl(s: string): string {
 	try {
 		const u = new URL(s);
-		const path = u.pathname === '/' ? '' : u.pathname;
-		const out = u.host + path + (u.search ? '?…' : '');
+		const path = u.pathname === '/' && !u.hash ? '' : u.pathname;
+		const out = u.host + path + (u.search ? '?…' : '') + u.hash;
 		return out.length > 60 ? `${out.slice(0, 57)}…` : out;
 	} catch {
 		return s;
