@@ -620,6 +620,7 @@
 		exampleId = '';
 		openedName = files.map((f) => stem(f.name)).join(' + ');
 		loadedText = undefined;
+		aboutOpened = read.some((f) => f.value) ? c.text : undefined;
 		arrived = c.text;
 		text = c.text;
 		hintsText = c.hints ?? '';
@@ -688,6 +689,11 @@
 	 * text unchanged; edited, the text is read instead.
 	 */
 	let fromBytes: { text: string; value: unknown } | undefined;
+	/**
+	 * A document about files picked or dropped (a song, a playlist): it names them, and only they
+	 * can play it, so it isn't kept for the next visit, when they're gone.
+	 */
+	let aboutOpened: string | undefined;
 	function readFromBytes(f: ReadFile | undefined) {
 		if (f?.value) fromBytes = { text: f.decoded.text, value: f.value };
 	}
@@ -807,8 +813,13 @@
 		(src) => {
 			parse(src);
 			if (loadedText !== undefined && src !== loadedText) exampleId = '';
-			// Not kept (too big, or storage full): the older text mustn't come back on the next visit.
-			if (src.length > MAX_SAVED_CHARS || !trySave(STORE.text, src))
+			// Not kept (too big, storage full, or about files the next visit won't have): the older
+			// text mustn't come back on the next visit.
+			if (
+				src === aboutOpened
+				|| src.length > MAX_SAVED_CHARS
+				|| !trySave(STORE.text, src)
+			)
 				remove(STORE.text);
 		}
 	);
