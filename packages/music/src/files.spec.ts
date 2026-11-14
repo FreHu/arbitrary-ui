@@ -37,6 +37,19 @@ describe('sound and lyrics files', () => {
 		expect(read.file).toBe(file);
 		expect(read.bytes).toHaveLength(0);
 	});
+	it("takes the length, rate and channels its tags don't give from the stream: an MP3's from its frames", async () => {
+		// An ID3 tag, then a second of 128 kbps mono MPEG-1 layer III at 44.1 kHz.
+		const bytes = new Uint8Array(10 + 16000);
+		bytes.set([0x49, 0x44, 0x33, 3, 0, 0, 0, 0, 0, 0]);
+		bytes.set([0xff, 0xfb, 0x90, 0xc4], 10);
+		const read = await readFile(new File([bytes], 'tone.mp3'));
+		expect(read.value).toEqual({
+			sound: 'tone.mp3',
+			duration: 1,
+			sampleRate: 44100,
+			channels: 1
+		});
+	});
 	it("a song's .lrc becomes its lyrics; alone, or with no song of its name, it stays itself", () => {
 		const lrc = { name: 'Intro.lrc', text: '[00:01.00]One\n[00:02.00]Two' };
 		const song = {

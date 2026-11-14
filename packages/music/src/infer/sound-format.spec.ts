@@ -142,6 +142,67 @@ describe('soundFormat', () => {
 		});
 	});
 
+	it('reads the length WebM, Ogg and MP4 give, and the average bitrate over it', () => {
+		// Matroska: TimecodeScale 1 ms (uint, 3 bytes), Duration 5000 ticks as a 4-byte float.
+		const duration = new Uint8Array(4);
+		new DataView(duration.buffer).setFloat32(0, 5000);
+		// 625 000 bytes over 5 s: 1000 kbps.
+		const webm = new Uint8Array(625000);
+		webm.set(
+			bytes(
+				[0x1a, 0x45, 0xdf, 0xa3],
+				zeros(20),
+				[0x2a, 0xd7, 0xb1, 0x83, 0x0f, 0x42, 0x40],
+				[0x44, 0x89, 0x84],
+				duration,
+				'A_OPUS'
+			)
+		);
+		expect(soundFormat(webm)).toMatchObject({
+			codec: 'Opus',
+			duration: 5,
+			kbps: 1000
+		});
+		// Ogg Opus: pre-skip 312 in its head; the last page's granule position 2 s and the pre-skip.
+		const lastPage = bytes(
+			'OggS',
+			[0, 4],
+			u32le(96000 + 312),
+			u32le(0),
+			zeros(13)
+		);
+		const ogg = bytes(
+			'OggS',
+			zeros(24),
+			'OpusHead',
+			[1, 2, 0x38, 0x01],
+			zeros(8),
+			lastPage
+		);
+		expect(soundFormat(ogg).duration).toBe(2);
+		// MP4: mvhd version 0, timescale 1000, duration 3500.
+		const mp4 = bytes(
+			u32be(0),
+			'ftyp',
+			'M4A ',
+			u32be(0),
+			'mvhd',
+			[0, 0, 0, 0],
+			zeros(8),
+			u32be(1000),
+			u32be(3500),
+			'stsd',
+			zeros(8),
+			u32be(36),
+			'mp4a',
+			zeros(16),
+			[0, 2, 0, 16],
+			zeros(4),
+			[0xac, 0x44, 0, 0]
+		);
+		expect(soundFormat(mp4)).toMatchObject({ codec: 'AAC', duration: 3.5 });
+	});
+
 	it('knows nothing of bytes no format starts with', () => {
 		expect(soundFormat(bytes('{"a":1}'))).toEqual({ codec: 'unknown' });
 	});

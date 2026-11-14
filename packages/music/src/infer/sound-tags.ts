@@ -390,12 +390,22 @@ const ORDER: Exclude<Field, 'lyrics'>[] = [
 /**
  * An opened sound file as a document: the sound itself by its name, a path the host reads it
  * back by (so the bytes never pass through the text), then what the file says about itself.
+ * `stream` reads what the tags leave out from the stream itself (an MP3's or a WebM's length).
  */
 export function soundDocument(
 	name: string,
-	bytes: Uint8Array
+	bytes: Uint8Array,
+	stream?: (
+		bytes: Uint8Array
+	) => Pick<SoundTags, 'duration' | 'sampleRate' | 'channels'>
 ): Record<string, unknown> {
 	const { cover, tags, lyrics, ...fields } = soundTags(bytes);
+	if (stream && (!fields.duration || !fields.sampleRate || !fields.channels)) {
+		const s = stream(bytes);
+		fields.duration ??= s.duration && Math.round(s.duration * 1000) / 1000;
+		fields.sampleRate ??= s.sampleRate;
+		fields.channels ??= s.channels;
+	}
 	const doc: Record<string, unknown> = { sound: name };
 	for (const f of ORDER) if (fields[f] !== undefined) doc[f] = fields[f];
 	if (cover) doc.cover = cover;

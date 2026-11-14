@@ -16,6 +16,7 @@ import { formatCount } from '@arbitrary-ui/core/infer/intl';
 import { parseLrc, type Lyrics } from './infer/lrc';
 import { HTTP_URL } from '@arbitrary-ui/core/infer/guards';
 import { soundDocument } from './infer/sound-tags';
+import { soundFormat } from './infer/sound-format';
 
 /** `kind: 'audio'`: the sound to play; `text` is its caption. */
 export type AudioFormatted = Formatted & { kind: 'audio'; data: Sound };
@@ -133,7 +134,7 @@ export const musicCore = {
 		{
 			extensions: SOUND_EXTENSIONS,
 			mime: 'audio/*',
-			document: (name, bytes) => soundDocument(name, bytes),
+			document: (name, bytes) => soundDocument(name, bytes, soundFormat),
 			// The song's lyrics, over any in its tags.
 			companion: {
 				extension: '.lrc',
