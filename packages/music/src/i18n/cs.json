@@ -15,6 +15,8 @@
 	"music.songs": "{count, plural, one {{n} skladba} few {{n} skladby} other {{n} skladeb}}",
 	"music.songsLength": "{count, plural, one {{n} skladba} few {{n} skladby} other {{n} skladeb}} · {length}",
 	"music.notInFolder": "{caption} · není v otevřené složce",
+	"music.couldNotPlay": "{caption} · nepodařilo se přehrát",
+	"music.couldNotPlayTitle": "Prohlížeč nedokázal přehrát {src}: odkaz už možná nevede nikam, nebo formát zvuku neumí přečíst",
 	"music.linkTitle": "Odkaz se přehrává ze svého zdroje; nic se nestahuje, a tak se průběh vlny nekreslí",
 	"music.webSoundLink": "Zvuk na webu, tady se nepřehraje: tento náhled nic z internetu nenačítá. Otevře se v prohlížeči: {url}",
 	"music.pause": "Pozastavit",

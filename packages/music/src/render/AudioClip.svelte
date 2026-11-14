@@ -79,9 +79,13 @@
 	/** Its bytes are at hand (in the data, or read from beside it): drawn, and heard by the analyser. */
 	const readable = $derived(sound.inline || !!beside.url);
 
+	/** It couldn't play: a link that's gone, a format the browser can't read. */
+	let failed = $state(false);
+
 	/** Why there's nothing to draw: a file not in the folder, or a link played from where it lives. */
 	const captionTitle = $derived.by(() => {
 		if (beside.missing) return appT('value.localMissing', { path: sound.src });
+		if (failed) return t('music.couldNotPlayTitle', { src: sound.src });
 		if (playedLink) return t('music.linkTitle');
 		return undefined;
 	});
@@ -199,9 +203,18 @@
 			webAllowed = true;
 			await tick();
 		}
-		if (onWeb) playedLink = true;
+		failed = false;
 		connect();
-		await el.play().catch(() => {});
+		try {
+			await el.play();
+			if (onWeb) playedLink = true;
+		} catch (e) {
+			// Paused or replaced before it started is no failure.
+			if (!(e instanceof DOMException && e.name === 'AbortError')) {
+				failed = true;
+				releasePlayback(playback);
+			}
+		}
 	}
 
 	/** In a playlist, set when this track's sound plays across the page. */
@@ -246,6 +259,7 @@
 			use:tooltip={captionTitle}
 		>
 			{#if beside.missing}{t('music.notInFolder', { caption })}
+			{:else if failed}{t('music.couldNotPlay', { caption })}
 			{:else if playedLink}{t('music.noWaveform', { caption })}
 			{:else}{caption}{/if}
 		</span>
@@ -311,6 +325,7 @@
 		{src}
 		preload={readable ? 'auto' : 'none'}
 		onplay={() => (playing = true)}
+		onerror={() => (failed = true)}
 		onpause={() => (playing = false)}
 		onended={() => {
 			playing = false;

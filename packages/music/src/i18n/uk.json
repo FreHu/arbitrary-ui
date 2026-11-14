@@ -15,6 +15,8 @@
 	"music.songs": "{count, plural, one {{n} пісня} few {{n} пісні} many {{n} пісень} other {{n} пісні}}",
 	"music.songsLength": "{count, plural, one {{n} пісня} few {{n} пісні} many {{n} пісень} other {{n} пісні}} · {length}",
 	"music.notInFolder": "{caption} · немає у відкритій папці",
+	"music.couldNotPlay": "{caption} · не вдалося відтворити",
+	"music.couldNotPlayTitle": "Браузер не зміг відтворити {src}: посилання, можливо, вже не працює, або браузер не читає формат звуку",
 	"music.linkTitle": "Посилання відтворюється звідти, де розміщене; нічого не завантажується, щоб намалювати форму хвилі",
 	"music.webSoundLink": "Звук з інтернету, тут не відтворюється: цей перегляд нічого не завантажує з інтернету. Відкривається у браузері: {url}",
 	"music.pause": "Призупинити",

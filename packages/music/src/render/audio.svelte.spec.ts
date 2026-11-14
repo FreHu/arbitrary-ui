@@ -326,6 +326,23 @@ describe('synchronized lyrics', () => {
 	});
 });
 
+describe('a sound that will not play', () => {
+	it('says so in its caption, with why in the tooltip, instead of doing nothing', async () => {
+		// WAV by its type, but not a WAV the browser can read.
+		await render(Preview, {
+			value: {
+				sound: `data:audio/wav;base64,${btoa('RIFF not a wave '.repeat(30))}`
+			}
+		});
+		await page.getByRole('button', { name: 'Play' }).click();
+		const caption = page.getByText(/couldn't play$/);
+		await expect.element(caption).toBeVisible();
+		expect(caption.element().getAttribute('data-tooltip')).toMatch(
+			/^The browser couldn't play/
+		);
+	});
+});
+
 describe('an audio link', () => {
 	afterEach(() => {
 		vi.restoreAllMocks();
@@ -345,6 +362,8 @@ describe('an audio link', () => {
 
 	it('plays from where it lives: nothing is downloaded, and the caption says why nothing is drawn', async () => {
 		const fetch = vi.spyOn(window, 'fetch');
+		// The link goes nowhere real here: the sound plays as if its site answered.
+		vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
 		const play = await showAudioLink();
 		const caption = () =>
 			document.querySelector<HTMLElement>(
