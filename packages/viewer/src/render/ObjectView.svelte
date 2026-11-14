@@ -14,6 +14,7 @@
 		isPrimitive,
 		shapeFor,
 		summarize,
+		UNSUMMARIZED,
 		unwrap
 	} from '@arbitrary-ui/core/infer/shape';
 	import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
@@ -353,7 +354,7 @@
 				<!-- An open section shows its content; the summary only helps while it's collapsed. -->
 				{#if !isOpen(f)}
 					{@const summary = summarize(f.value, f.hint?.title, s.format.locale)}
-					{#if summary !== '{…}'}
+					{#if summary !== UNSUMMARIZED}
 						<!-- Keys with their values read as the object they are: `{type: string}`. -->
 						<span class="gist">
 							{summary === fieldsSummary(unwrap(f.value), f.hint?.title)

@@ -553,7 +553,7 @@ describe('summarize', () => {
 				c: 'three',
 				d: 'four'
 			},
-			'one · two · three'
+			'one · two · three +1'
 		],
 		// A dependency list: who, not which version, even when there is one.
 		[{ tinyexec: '^1.0.1' }, 'tinyexec'],
@@ -572,13 +572,13 @@ describe('summarize', () => {
 				city: 'Prague 1 Old Town',
 				country: 'CZ'
 			},
-			'Wenceslas Square 1 · Prague 1 Old Town'
+			'Wenceslas Square 1 · Prague 1 Old Town +1'
 		],
-		[{ name: 'x'.repeat(80), b: 1 }, '1'],
+		[{ name: 'x'.repeat(80), b: 1 }, '1 +1'],
 		// A one-field level reads as what it holds, as sections fold such levels.
 		[{ nested: { a: 1 } }, 'a: 1'],
 		[{ type: 'string' }, 'type: string'],
-		[{ a: { b: 1 }, c: { d: 2 } }, '{…}'],
+		[{ a: { b: 1 }, c: { d: 2 } }, '…'],
 		[[1, 2], '2 items'],
 		['{"title":"In a string"}', 'In a string']
 	])('summarizes %j as %s', (value, expected) => {

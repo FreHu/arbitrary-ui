@@ -744,7 +744,7 @@ export function summarize(
 			&& !(typeof single === 'string' && isVersionSpec(single))
 		)
 			return summarize(single, titleField, locale, depth + 1);
-		return preview(u) ?? '{…}';
+		return preview(u) ?? UNSUMMARIZED;
 	}
 	return String(u);
 }
@@ -803,10 +803,16 @@ function preview(o: Record<string, unknown>): string | undefined {
 		if (parts.length === PREVIEW_VALUES) break;
 	}
 	if (!parts.length) return undefined;
-	if (!versions) return parts.join(' · ');
+	// What the glimpse leaves out, counted: `USD · 170 · 102 +3`.
 	const more = entries.length - parts.length;
-	return parts.join(', ') + (more ? ` +${more}` : '');
+	return parts.join(versions ? ', ' : ' · ') + (more ? ` +${more}` : '');
 }
+
+/**
+ * The summary of an object with nothing short to show. A table cell puts its own braces around a
+ * summary, so it is no `{…}` of its own.
+ */
+export const UNSUMMARIZED = '…';
 
 const NAME_WORDS = new Set([
 	'name',
