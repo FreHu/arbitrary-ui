@@ -32,6 +32,9 @@ const node = (name: string, root: string) => ({
 /** Every package's rendering specs in one Chromium, which takes one port. */
 const browser = {
 	plugins: plugins(),
+	// Imported only from the schema check's worker, so Vite finds it mid-run and reloads every
+	// spec's page: on a cold cache (CI) a spec file then never starts.
+	optimizeDeps: { include: ['@cfworker/json-schema'] },
 	test: {
 		name: 'browser',
 		browser: {
