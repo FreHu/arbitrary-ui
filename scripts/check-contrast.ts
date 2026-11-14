@@ -4,9 +4,13 @@
  * composited), then lists the pairs under 4.5:1 (3:1 for large or bold text) with a sample.
  * Covers the page, open sections, a column's context menu and its filter popup.
  * Background images (row washes, colour scales) are not composited; check those cells by eye.
+ * Each place with a failure is screenshotted, the failing text outlined, into
+ * .scratch/frederik/contrast/<theme>-<place>.png.
  *
  * Needs the dev server (`npm run dev`), then `node scripts/check-contrast.ts`.
  */
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { APP_URL as URL, loadExample } from './lib/app.ts';
 
@@ -93,12 +97,15 @@ function measure({
 		if (s.visibility === 'hidden' || s.display === 'none' || +s.opacity === 0)
 			continue;
 		const r = el.getBoundingClientRect();
-		if (!r.width || !r.height) continue;
+		// Read by screen readers only (sr-only, SvelteKit's route announcer): clipped to 1×1, never seen.
+		if (r.width <= 1 || r.height <= 1) continue;
 		const bg = backdrop(el);
 		const fg = over(rgba(s.color), bg);
 		const px = parseFloat(s.fontSize);
 		const need = px >= 24 || (+s.fontWeight >= 700 && px >= 18.66) ? 3 : 4.5;
 		const k = ratio(fg, bg);
+		// Marked for the screenshot (see shoot).
+		if (k < need) el.setAttribute('data-contrast-fail', '');
 		if (k < need)
 			out.push({
 				theme,
@@ -120,6 +127,44 @@ await page.goto(URL);
 await page.waitForTimeout(1500);
 const all: Finding[] = [];
 
+/** Where the screenshots of what fails go: one per theme and place, the failing text outlined. */
+const SHOTS = join(
+	import.meta.dirname,
+	'..',
+	'.scratch',
+	'frederik',
+	'contrast'
+);
+mkdirSync(SHOTS, { recursive: true });
+const shots = new Set<string>();
+
+/** Measures the page as it is; when anything fails, a screenshot with it outlined. */
+async function check(theme: string, where: string): Promise<Finding[]> {
+	const found = await page.evaluate(measure, { theme, where });
+	if (found.length) {
+		const outline = await page.addStyleTag({
+			content:
+				'[data-contrast-fail] { outline: 2px solid #e11d48 !important; outline-offset: 1px; }'
+		});
+		const file = join(
+			SHOTS,
+			`${theme}-${where
+				.toLowerCase()
+				.replace(/[^a-z0-9]+/g, '-')
+				.replace(/-$/, '')}.png`
+		);
+		await page.screenshot({ path: file });
+		shots.add(file);
+		await outline.evaluate((s) => (s as Element).remove());
+	}
+	await page.evaluate(() =>
+		document
+			.querySelectorAll('[data-contrast-fail]')
+			.forEach((e) => e.removeAttribute('data-contrast-fail'))
+	);
+	return found;
+}
+
 for (const theme of ['light', 'dark']) {
 	await page.evaluate(
 		(t) => localStorage.setItem('arbitrary-ui:theme', t),
@@ -136,24 +181,20 @@ for (const theme of ['light', 'dark']) {
 		).slice(0, 6))
 			await d.click().catch(() => {});
 		await page.waitForTimeout(300);
-		all.push(...(await page.evaluate(measure, { theme, where })));
+		all.push(...(await check(theme, where)));
 		// Popups exist only while open.
 		const th = page.locator('.au-root thead th[data-key]').first();
 		if (!(await th.count())) continue;
 		await th.click({ button: 'right' });
 		await page.waitForTimeout(200);
-		all.push(
-			...(await page.evaluate(measure, { theme, where: `${where} (menu)` }))
-		);
+		all.push(...(await check(theme, `${where} (menu)`)));
 		await page.keyboard.press('Escape');
 		await th.hover();
 		const funnel = th.getByRole('button', { name: /^Filter/ });
 		if (await funnel.count()) {
 			await funnel.click();
 			await page.waitForTimeout(200);
-			all.push(
-				...(await page.evaluate(measure, { theme, where: `${where} (filter)` }))
-			);
+			all.push(...(await check(theme, `${where} (filter)`)));
 			await page.keyboard.press('Escape');
 		}
 	}
@@ -174,3 +215,4 @@ for (const g of rows)
 		`${g.theme.padEnd(5)} ${g.ratio.toFixed(2).padStart(5)}:1 (need ${g.need}) ${g.fg} on ${g.bg} ×${g.count}  "${g.text}" in ${g.where}  .${g.cls.split(' ').slice(0, 6).join('.')}`
 	);
 console.log(rows.length ? `${rows.length} failing pairs` : 'all text passes');
+for (const s of shots) console.log(`screenshot: ${s}`);
