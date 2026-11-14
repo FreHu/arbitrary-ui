@@ -1,3 +1,5 @@
+// eslint-disable-next-line @typescript-eslint/triple-slash-reference -- the declaration is no module to import: this brings it into every program that reads csv.ts
+/// <reference path="./papaparse.d.ts" />
 import Papa from 'papaparse';
 import { keyWords } from './keys';
 import { localNumbers } from './numerals';
