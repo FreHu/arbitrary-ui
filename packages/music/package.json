@@ -13,7 +13,7 @@
 	"dependencies": {
 		"@arbitrary-ui/core": "*",
 		"@arbitrary-ui/viewer": "*",
-		"@iconify-json/lucide": "1.2.145"
+		"@iconify-json/lucide": "1.2.154"
 	},
 	"peerDependencies": {
 		"svelte": "^5.0.0"
