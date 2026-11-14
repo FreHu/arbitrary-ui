@@ -365,15 +365,25 @@
 .au-active {
 	cursor: default;
 }
-/* The { } and [ ] around an expandable cell's label: a hint of its shape, not content. */
+/*
+ * The { } and [ ] around an expandable cell's label: a hint of its shape, quiet by its hue
+ * rather than faint, as faint text falls under WCAG's 4.5:1. The lightest accent that passes.
+ */
 .au-bracket {
 	font-family: var(--font-mono);
 	font-size: 0.85em;
-	color: var(--color-faint);
+	color: var(--color-accent-700);
 }
 .au-expand:hover .au-bracket,
 .au-expand[aria-expanded='true'] .au-bracket {
+	color: var(--color-accent-800);
+}
+[data-theme='dark'] .au-bracket {
 	color: var(--color-accent-600);
+}
+[data-theme='dark'] .au-expand:hover .au-bracket,
+[data-theme='dark'] .au-expand[aria-expanded='true'] .au-bracket {
+	color: var(--color-accent-400);
 }
 
 /* Scrolling a row into view stops short of the sticky header and totals. */
