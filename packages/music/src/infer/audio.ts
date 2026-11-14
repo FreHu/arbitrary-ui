@@ -26,9 +26,14 @@ export interface Sound {
 }
 
 const DATA_AUDIO = base64DataUri('audio');
-/** WebM too: a download of a video's sound (Opus in WebM) plays in <audio>, its picture unused. */
+/**
+ * WebM too: a download of a video's sound (Opus in WebM) plays in <audio>, its picture unused.
+ * `.mpeg` and `.mpga` are what browsers and converter sites save `audio/mpeg` as (`song.mp3.mpeg`).
+ */
 export const SOUND_EXTENSIONS = [
 	'.mp3',
+	'.mpga',
+	'.mpeg',
 	'.wav',
 	'.ogg',
 	'.oga',
