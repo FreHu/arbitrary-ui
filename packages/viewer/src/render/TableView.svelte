@@ -802,7 +802,9 @@
 	const layoutWidth = $derived.by(() => {
 		// A detail row is laid out at the full width: a table that can open one takes it from
 		// the start, so opening doesn't make it jump.
-		if (fill || expandable || anyOpen || maximized) return 'full';
+		// Maximized, a table keeps its width (see `centred`): stretched over a wide window, its
+		// columns drift apart and a row is hard to follow across.
+		if (fill || expandable || anyOpen) return 'full';
 		return small ? 'fit' : 'fit roomy';
 	});
 
@@ -1177,7 +1179,12 @@
 		/>
 		<!-- Sized to content up to the pane width: a full-width table strands narrow columns at the far
 		     edge. Tiny tables stretch to the block's minimum so the toolbar lines up with them. -->
-		<div class="sized-to-table {layoutWidth}">
+		<!-- centred: in the middle of the window when over it, this table maximized or the document
+		     it is the whole of; a table further down a maximized document stays with its section. -->
+		<div
+			class="sized-to-table {layoutWidth}"
+			class:centred={maximized || depth === 0}
+		>
 			<!-- Every row of a small table is visible, so search and paging would be noise.
 			     CSV export lives in the right-click menu for all tables. -->
 			{#if toolbar}
@@ -2184,6 +2191,9 @@
 			&.roomy {
 				min-width: min(100%, 20rem);
 			}
+		}
+		:global(.au-maximized) .sized-to-table.centred {
+			margin-inline: auto;
 		}
 		.toolbar {
 			display: flex;
