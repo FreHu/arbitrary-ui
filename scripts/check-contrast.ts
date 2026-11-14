@@ -126,6 +126,7 @@ for (const theme of ['light', 'dark']) {
 		theme
 	);
 	for (const where of EXAMPLES) {
+		console.error(`${theme}: ${where}`);
 		await page.goto(URL);
 		await page.waitForTimeout(1200);
 		await loadExample(page, { label: where });
