@@ -422,11 +422,6 @@ export function matchingKeys(hints: Hints, path: Path): string[] {
 	});
 }
 
-/** Hints for the document root, written as `"$"`. */
-export function rootHint(hints: Hints | undefined): Hint | undefined {
-	return hints?.['$'];
-}
-
 export interface ParsedHints {
 	hints: Hints;
 	errors: string[];

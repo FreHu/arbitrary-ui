@@ -422,12 +422,6 @@ export function nestedJson(s: string): unknown {
 	return s.length > SHORT_JSON ? parseJsonString(s) : undefined;
 }
 
-export function isChipKey(key: string | undefined): boolean {
-	if (!key) return false;
-	const last = keyWords(key).at(-1);
-	return !!last && CHIP_LAST.has(last);
-}
-
 export function isChipListKey(key: string | undefined): boolean {
 	if (!key) return false;
 	const last = keyWords(key).at(-1);
