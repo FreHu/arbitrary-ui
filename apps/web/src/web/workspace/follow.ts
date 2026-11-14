@@ -16,10 +16,18 @@ export function followDisk(
 ): () => void {
 	let stopped = false;
 	let timer: ReturnType<typeof setTimeout> | undefined;
+	/** A check that throws is told once, not every second it keeps throwing. */
+	let failing = false;
 	const run = async () => {
 		const start = performance.now();
 		if (document.visibilityState === 'visible') {
-			await check().catch(() => {});
+			await check().then(
+				() => (failing = false),
+				(e: unknown) => {
+					if (!failing) console.warn('Following the open file failed:', e);
+					failing = true;
+				}
+			);
 			await painted();
 		}
 		if (stopped) return;

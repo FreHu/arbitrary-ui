@@ -16,6 +16,8 @@
 	"app.cursorPathTitle": "Kde v datech je kurzor. Kliknutím zkopírujete; jako klíč v pokynech platí pro tuto hodnotu",
 	"app.builtInThemes": "Vestavěné",
 	"app.conflict": "Soubor se na disku změnil, zatímco jste měli neuložené úpravy.",
+	"app.goneFromDisk": "„{name}“ už na disku není: zobrazený text je takový, jaký byl naposledy načten.",
+	"app.rereadFailed": "„{name}“ se nepodařilo znovu načíst: {reason}",
 	"app.copyReport": "Kopírovat hlášení",
 	"app.dateStyle": "Styl data",
 	"app.dateStyleTitle": "Sloupce s vlastním stylem data si ho ponechají",

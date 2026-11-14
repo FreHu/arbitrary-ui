@@ -548,11 +548,19 @@ export class Workspace {
 		return read.disk;
 	}
 
-	/** The open file again, when it changed on disk since it was read or written. */
-	async changedOnDisk(): Promise<Loaded | undefined> {
+	/** The open file again, when it changed on disk since it was read or written; `gone` once it isn't there. */
+	async changedOnDisk(): Promise<Loaded | 'gone' | undefined> {
 		if (!this.#open || !this.current) return undefined;
-		const file = await this.#open.data.getFile().catch(() => undefined);
-		if (!file || versionOf(file) === this.#open.version) return undefined;
+		let file: File;
+		try {
+			file = await this.#open.data.getFile();
+		} catch (e) {
+			// Deleted, moved or rotated away; any other failure may pass by the next check.
+			return e instanceof DOMException && e.name === 'NotFoundError'
+				? 'gone'
+				: undefined;
+		}
+		if (versionOf(file) === this.#open.version) return undefined;
 		return this.load(this.current);
 	}
 

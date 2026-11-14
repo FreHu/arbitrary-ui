@@ -50,6 +50,8 @@ app:
   builtInThemes: 'Vstavané'
   # Warning banner. Followed by the buttons "Load from disk" and "Keep mine".
   conflict: 'Súbor sa na disku zmenil, kým ste mali neuložené úpravy.'
+  goneFromDisk: '„{name}“ už na disku nie je: zobrazený text je taký, aký bol naposledy načítaný.'
+  rereadFailed: '„{name}“ sa nepodarilo znova načítať: {reason}'
   # Button in the warning banner about a page freeze. Copies a technical report to the clipboard.
   copyReport: 'Kopírovať hlásenie'
   # Label above the dropdown that chooses between exact and relative dates.

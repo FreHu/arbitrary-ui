@@ -50,6 +50,8 @@ app:
   builtInThemes: 'Вбудовані'
   # Warning banner. Followed by the buttons "Load from disk" and "Keep mine".
   conflict: 'Файл на диску змінився, поки у вас були незбережені зміни.'
+  goneFromDisk: '«{name}» більше немає на диску: показано текст, яким він був востаннє прочитаний.'
+  rereadFailed: 'Не вдалося знову прочитати «{name}»: {reason}'
   # Button in the warning banner about a page freeze. Copies a technical report to the clipboard.
   copyReport: 'Копіювати звіт'
   # Label above the dropdown that chooses between exact and relative dates.

@@ -48,6 +48,7 @@ export interface MessageArgs {
 	'app.frozeNever': { action: string | number; time: string | number };
 	'app.frozeNoAction': never;
 	'app.frozeRecovered': { action: string | number; seconds: string | number; time: string | number };
+	'app.goneFromDisk': { name: string | number };
 	'app.handoffUnreadable': never;
 	'app.headings': never;
 	'app.headingsLabels': never;
@@ -78,6 +79,7 @@ export interface MessageArgs {
 	'app.paneTop': never;
 	'app.preview': never;
 	'app.relativeDates': never;
+	'app.rereadFailed': { name: string | number; reason: string | number };
 	'app.resetExample': never;
 	'app.resetExampleTitle': never;
 	'app.resizeRows': never;

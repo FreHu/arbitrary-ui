@@ -39,6 +39,12 @@ async function workspaceWith(entry: Omit<Entry, 'openedAt'>) {
 	return ws;
 }
 
+/** The open file's text, when it changed on disk; `gone` once it isn't there. */
+async function textOnDisk(ws: Workspace) {
+	const fresh = await ws.changedOnDisk();
+	return fresh === 'gone' ? fresh : fresh?.text;
+}
+
 /** A workspace with one file `name` opened by itself, as its own entry, and loaded. */
 async function openedFile(
 	name: string,
@@ -412,7 +418,7 @@ describe('the workspace', () => {
 		expect(await ws.changedOnDisk()).toBeUndefined();
 		await new Promise((r) => setTimeout(r, 10));
 		await file(root, 'a.json', '{"v":3}');
-		expect((await ws.changedOnDisk())?.text).toBe('{"v":3}');
+		expect(await textOnDisk(ws)).toBe('{"v":3}');
 		expect(await ws.changedOnDisk()).toBeUndefined();
 	});
 	it('notices a line appended to a log, though the append leaves its modified time as it was', async () => {
@@ -424,7 +430,12 @@ describe('the workspace', () => {
 		await w.close();
 		// The browser's own file system keeps the time; a disk can too, within its resolution.
 		expect((await log.getFile()).lastModified).toBe(before);
-		expect((await ws.changedOnDisk())?.text).toBe('one\ntwo\n');
+		expect(await textOnDisk(ws)).toBe('one\ntwo\n');
+	});
+	it('says the open file is gone once it is deleted, not that it is unchanged', async () => {
+		const { ws } = await openedFile('a.json', '{}');
+		await root.removeEntry('a.json');
+		expect(await ws.changedOnDisk()).toBe('gone');
 	});
 	it('forgetting an entry drops it from the list and from storage, not from disk', async () => {
 		const { ws } = await openedFile('a.json', '{}');

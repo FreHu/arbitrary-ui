@@ -408,6 +408,8 @@
 		loadedText = undefined;
 		skippedFiles = [];
 		conflict = undefined;
+		goneFromDisk = false;
+		rereadFailed = undefined;
 		needsPick = {};
 		showLoaded(d);
 		editors.tab = 'data';
@@ -471,9 +473,21 @@
 	}
 
 	/** The open file read again if it changed on disk; with unsaved edits, the reader decides. */
+	/** The open file isn't on disk any more: what shows is the text as last read. */
+	let goneFromDisk = $state(false);
+	/** Why reading the open file again failed, while it keeps failing (a sidecar deleted mid-read). */
+	let rereadFailed = $state<string>();
 	async function reloadIfChanged() {
-		const fresh = await ws.changedOnDisk();
-		if (!fresh) return;
+		let fresh;
+		try {
+			fresh = await ws.changedOnDisk();
+		} catch (e) {
+			rereadFailed = (e as Error).message;
+			return;
+		}
+		rereadFailed = undefined;
+		goneFromDisk = fresh === 'gone';
+		if (!fresh || fresh === 'gone') return;
 		if (dirty) conflict = fresh;
 		else showLoaded(fresh);
 	}
@@ -1386,6 +1400,18 @@
 					>
 						{t('app.keepMine')}
 					</button>
+				</Banner>
+			{/if}
+			{#if ws.current && goneFromDisk}
+				<Banner tone="warn">
+					{t('app.goneFromDisk', { name: printedName })}
+				</Banner>
+			{:else if ws.current && rereadFailed}
+				<Banner tone="warn">
+					{t('app.rereadFailed', {
+						name: printedName,
+						reason: rereadFailed
+					})}
 				</Banner>
 			{/if}
 			{#if guessed.length}

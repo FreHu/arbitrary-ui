@@ -52,6 +52,10 @@ app:
   builtInThemes: 'Built in'
   # Warning banner. Followed by the buttons "Load from disk" and "Keep mine".
   conflict: 'The file changed on disk while you had unsaved edits.'
+  # Warning banner: the open file was deleted, moved or rotated away while open. {name} is its name.
+  goneFromDisk: '“{name}” is no longer on disk: what shows is its text as last read.'
+  # Warning banner: reading the open file again failed, and keeps failing. {reason} is the browser's own words.
+  rereadFailed: "Couldn't read “{name}” again: {reason}"
   # Button in the warning banner about a page freeze. Copies a technical report to the clipboard.
   copyReport: 'Copy report'
   # Label above the dropdown that chooses between exact and relative dates.

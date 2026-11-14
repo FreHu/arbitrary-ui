@@ -16,6 +16,8 @@
 	"app.cursorPathTitle": "Where the cursor is in the data. Click to copy; as a key in the hints, it applies to this value",
 	"app.builtInThemes": "Built in",
 	"app.conflict": "The file changed on disk while you had unsaved edits.",
+	"app.goneFromDisk": "“{name}” is no longer on disk: what shows is its text as last read.",
+	"app.rereadFailed": "Couldn't read “{name}” again: {reason}",
 	"app.copyReport": "Copy report",
 	"app.dateStyle": "Date style",
 	"app.dateStyleTitle": "Columns with their own date style keep it",
