@@ -1518,6 +1518,7 @@ value:
   moreItems: '… ďalších {n}'
   # Link text for deeply nested data. {depth} is a number, e.g. 8; "show" is a verb that expands it.
   nestedDeep: 'Vnorené {depth}+ úrovní · zobraziť'
+  renderFailed: 'Túto hodnotu sa nepodarilo zobraziť, preto je taká, ako ju majú dáta: {reason}'
   'no': 'Nie'
   # Summary line of a collapsible section listing a graph's raw data: nodes (points) and edges
   # (links between them).

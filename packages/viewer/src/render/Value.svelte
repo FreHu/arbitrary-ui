@@ -15,6 +15,7 @@
 	import Sparkline from './Sparkline.svelte';
 	import { rowLists } from '@arbitrary-ui/core/infer/diff';
 	import DiffView from './DiffView.svelte';
+	import RenderFailed from './RenderFailed.svelte';
 	import PivotView from './PivotView.svelte';
 	import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
 	import { structureViewOf } from '@arbitrary-ui/core/plugins';
@@ -102,65 +103,78 @@
 	const NUMBERS_SHOWN = 1000;
 </script>
 
-{#if plugged}
-	{@const Plugged = plugged.component}
-	{#if plugged.view.placement === 'above'}
-		<div class="flex min-w-0 flex-col gap-3">
-			{@render view()}
-			{@render body()}
-		</div>
-	{:else}
-		{@render view()}
-	{/if}
-	{#snippet view()}
-		<Plugged
-			model={plugged.model}
+<!-- A value that throws while it renders costs its own place, not the page: shown as it is in the data. -->
+<svelte:boundary onerror={(e) => console.error('Showing a value failed:', e)}>
+	{@render content()}
+	{#snippet failed(error)}
+		<RenderFailed
 			{value}
-			{key}
-			{parent}
+			{error}
+		/>
+	{/snippet}
+</svelte:boundary>
+
+{#snippet content()}
+	{#if plugged}
+		{@const Plugged = plugged.component}
+		{#if plugged.view.placement === 'above'}
+			<div class="flex min-w-0 flex-col gap-3">
+				{@render view()}
+				{@render body()}
+			</div>
+		{:else}
+			{@render view()}
+		{/if}
+		{#snippet view()}
+			<Plugged
+				model={plugged.model}
+				{value}
+				{key}
+				{parent}
+				{path}
+				{hint}
+				{depth}
+			/>
+		{/snippet}
+	{:else if graph}
+		<!-- The network drawn from its rows; the rows themselves a click away. -->
+		<div class="flex min-w-0 flex-col gap-3">
+			<GraphView {graph} />
+			<details
+				class="au-graph-data"
+				bind:open={graphData}
+			>
+				<summary
+					class="cursor-pointer text-xs text-muted select-none hover:text-ink-soft"
+				>
+					{t('value.nodesAndEdges')}
+				</summary>
+				{#if graphData}
+					<div class="mt-2">{@render body()}</div>
+				{/if}
+			</details>
+		</div>
+	{:else if diffOf}
+		<DiffView
+			lists={diffOf}
 			{path}
 			{hint}
 			{depth}
 		/>
-	{/snippet}
-{:else if graph}
-	<!-- The network drawn from its rows; the rows themselves a click away. -->
-	<div class="flex min-w-0 flex-col gap-3">
-		<GraphView {graph} />
-		<details
-			class="au-graph-data"
-			bind:open={graphData}
-		>
-			<summary
-				class="cursor-pointer text-xs text-muted select-none hover:text-ink-soft"
-			>
-				{t('value.nodesAndEdges')}
-			</summary>
-			{#if graphData}
-				<div class="mt-2">{@render body()}</div>
-			{/if}
-		</details>
-	</div>
-{:else if diffOf}
-	<DiffView
-		lists={diffOf}
-		{path}
-		{hint}
-		{depth}
-	/>
-{:else if heatmap && axes}
-	<!-- The grid drawn against its labelled axes, the numbers themselves below. -->
-	<div class="flex min-w-0 flex-col gap-3">
-		<Heatmap
-			grid={value as number[][]}
-			{axes}
-			title={keyLabel(key ?? '', s.format)}
-		/>
+	{:else if heatmap && axes}
+		<!-- The grid drawn against its labelled axes, the numbers themselves below. -->
+		<div class="flex min-w-0 flex-col gap-3">
+			<Heatmap
+				grid={value as number[][]}
+				{axes}
+				title={keyLabel(key ?? '', s.format)}
+			/>
+			{@render body()}
+		</div>
+	{:else}
 		{@render body()}
-	</div>
-{:else}
-	{@render body()}
-{/if}
+	{/if}
+{/snippet}
 
 {#snippet body()}
 	{#if depth >= MAX_DEPTH && !revealed && shape.kind !== 'primitive'}

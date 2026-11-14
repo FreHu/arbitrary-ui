@@ -585,6 +585,7 @@
 	"value.moreChars": "{count, plural,\n  one {+{n} char}\n  other {+{n} chars}}",
 	"value.moreItems": "… {n} more",
 	"value.nestedDeep": "Nested {depth}+ levels deep · show",
+	"value.renderFailed": "Couldn't show this value, so it's as the data has it: {reason}",
 	"value.no": "No",
 	"value.nodesAndEdges": "Nodes and edges",
 	"value.openOnMap": "{lat}, {lng} · open on a map",

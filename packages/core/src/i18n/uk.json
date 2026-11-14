@@ -585,6 +585,7 @@
 	"value.moreChars": "{count, plural,\n  one {+{n} символ}\n  few {+{n} символи}\n  many {+{n} символів}\n  other {+{n} символу}}",
 	"value.moreItems": "… ще {n}",
 	"value.nestedDeep": "Вкладено на {depth}+ рівнів · показати",
+	"value.renderFailed": "Не вдалося показати це значення, тому воно таке, як у даних: {reason}",
 	"value.no": "Ні",
 	"value.nodesAndEdges": "Вузли й ребра",
 	"value.openOnMap": "{lat}, {lng} · відкрити на мапі",

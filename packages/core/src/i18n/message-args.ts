@@ -598,6 +598,7 @@ export interface MessageArgs {
 	'value.refExternal': never;
 	'value.refNotFound': never;
 	'value.refOpen': { ref: string | number };
+	'value.renderFailed': { reason: string | number };
 	'value.showLess': never;
 	'value.showMore': { n: string | number };
 	'value.showMoreFields': { count: number; n: string | number; shown: string | number };

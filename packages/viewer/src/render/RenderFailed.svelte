@@ -1,0 +1,30 @@
+<script lang="ts">
+	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { tooltip } from './tooltip';
+
+	/** A value that threw while it rendered: as it is in the data, and why in the tooltip. */
+	let { value, error }: { value: unknown; error: unknown } = $props();
+
+	/** Past this, the raw value is cut: the place it stands in is one value's, not the page's. */
+	const MAX_CHARS = 300;
+	const raw = $derived.by(() => {
+		let text: string;
+		try {
+			text = typeof value === 'string' ? value : JSON.stringify(value);
+		} catch {
+			text = String(value);
+		}
+		text ??= String(value);
+		return text.length > MAX_CHARS ? `${text.slice(0, MAX_CHARS)}…` : text;
+	});
+	const reason = $derived(
+		error instanceof Error ? error.message : String(error)
+	);
+</script>
+
+<span
+	class="au-render-failed font-mono text-[0.92em] break-all text-bad-ink"
+	use:tooltip={t('value.renderFailed', { reason })}
+>
+	{raw}
+</span>

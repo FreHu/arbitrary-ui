@@ -585,6 +585,7 @@
 	"value.moreChars": "{count, plural,\n  one {+{n} znak}\n  few {+{n} znaky}\n  other {+{n} znaků}}",
 	"value.moreItems": "… dalších {n}",
 	"value.nestedDeep": "Vnořeno {depth}+ úrovní · zobrazit",
+	"value.renderFailed": "Tuto hodnotu se nepodařilo zobrazit, proto je taková, jak ji mají data: {reason}",
 	"value.no": "Ne",
 	"value.nodesAndEdges": "Uzly a hrany",
 	"value.openOnMap": "{lat}, {lng} · otevřít na mapě",

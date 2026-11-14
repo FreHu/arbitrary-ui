@@ -30,6 +30,7 @@
 	import { SchemaCheck, type DocSource } from './schema-check.svelte';
 	import { QuerySelect } from './query-select.svelte';
 	import MarkdownDocument from './MarkdownDocument.svelte';
+	import RenderFailed from './RenderFailed.svelte';
 	import Value from './Value.svelte';
 
 	let {
@@ -373,11 +374,22 @@
 				})}
 			</p>
 		{/if}
-		<Value
-			value={doc.value}
-			path={shownPath}
-			{key}
-		/>
+		<!-- The root's own failure (its shape, its plugin's check): each value below has its own. -->
+		<svelte:boundary
+			onerror={(e) => console.error('Showing the document failed:', e)}
+		>
+			<Value
+				value={doc.value}
+				path={shownPath}
+				{key}
+			/>
+			{#snippet failed(error)}
+				<RenderFailed
+					value={doc.value}
+					{error}
+				/>
+			{/snippet}
+		</svelte:boundary>
 	{/if}
 	<IconSprite />
 </div>
