@@ -75,9 +75,3 @@
 	--scale-pos: #6f9ebd;
 	--scale-neg: #d9695f;
 }
-
-/* Headings in small capitals, as a printed table would have them. */
-.au-th {
-	font-variant: small-caps;
-	letter-spacing: 0.02em;
-}
