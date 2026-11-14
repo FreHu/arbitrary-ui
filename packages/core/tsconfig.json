@@ -1,7 +1,7 @@
 {
 	"extends": "../../tsconfig.base.json",
 	"compilerOptions": {
-		"types": ["node", "vite/client", "svelte"]
+		"types": ["vite/client", "svelte"]
 	},
 	"include": ["src"]
 }
