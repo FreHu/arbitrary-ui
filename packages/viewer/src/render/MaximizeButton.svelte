@@ -40,13 +40,3 @@
 		/>
 	{/if}
 </button>
-
-<style>
-	@layer reset, base, components;
-	@layer components {
-		button :global(.icon) {
-			width: 0.875rem;
-			height: 0.875rem;
-		}
-	}
-</style>

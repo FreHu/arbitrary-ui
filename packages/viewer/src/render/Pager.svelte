@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { tooltip } from './tooltip';
-	import { BUTTON, PAGE_SIZES, SELECT, type JumpKey } from './table-view';
+	import { ICON_BUTTON, PAGE_SIZES, SELECT, type JumpKey } from './table-view';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { Component } from 'svelte';
 	import IconChevronLeft from '~icons/lucide/chevron-left';
@@ -54,7 +54,7 @@
 	to: number
 )}
 	<button
-		class={BUTTON}
+		class={ICON_BUTTON}
 		class:key={selecting}
 		disabled={selecting ? !canJump : disabled}
 		aria-label={label}
@@ -66,15 +66,25 @@
 		{#if selecting}
 			{KEY_NAMES[key]}
 		{:else}
-			<Icon
-				class="page-icon"
-				aria-hidden="true"
-			/>
+			<Icon aria-hidden="true" />
 		{/if}
 	</button>
 {/snippet}
 
 <div class="tool-row pager">
+	{#if lineCount > PAGE_SIZES[0]}
+		<select
+			bind:value={pageSize}
+			onchange={() => onpage(0)}
+			aria-label={t('table.rowsPerPage')}
+			use:tooltip={t('table.rowsPerPage')}
+			class="{SELECT} page-size"
+		>
+			{#each pageSizes as size (size)}<option value={size}>
+					{size}
+				</option>{/each}
+		</select>
+	{/if}
 	{#if pageCount > 1}
 		{@render pageButton(
 			'Home',
@@ -108,37 +118,20 @@
 	{:else}
 		<span class="range">{rangeText}</span>
 	{/if}
-	{#if lineCount > PAGE_SIZES[0]}
-		<select
-			bind:value={pageSize}
-			onchange={() => onpage(0)}
-			aria-label={t('table.rowsPerPage')}
-			use:tooltip={t('table.rowsPerPage')}
-			class="{SELECT} page-size"
-		>
-			{#each pageSizes as size (size)}<option value={size}>
-					{size}
-				</option>{/each}
-		</select>
-	{/if}
 </div>
 
 <style>
 	@layer reset, base, components;
 	@layer components {
+		/* At the right edge, wherever it sits: the toolbar above the table, or the row under it. */
 		.pager {
 			gap: 0.375rem;
+			margin-left: auto;
 		}
 		/* While selecting, a button names its key. */
 		.key {
 			font-family: var(--font-mono);
 			font-size: 10px;
-		}
-		/* One box for each: the buttons come out the same size, their marks centred. */
-		.pager :global(.page-icon) {
-			display: block;
-			width: 1rem;
-			height: 1rem;
 		}
 		.range {
 			font-variant-numeric: tabular-nums;
@@ -147,7 +140,7 @@
 			padding-inline: 0.25rem;
 		}
 		.page-size {
-			margin-left: 0.25rem;
+			margin-right: 0.25rem;
 		}
 	}
 </style>

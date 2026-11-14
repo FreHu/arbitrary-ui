@@ -2217,11 +2217,6 @@
 		.matches {
 			flex-shrink: 0;
 		}
-		.tool > :global(svg) {
-			width: 0.875rem;
-			height: 0.875rem;
-			flex-shrink: 0;
-		}
 		.search-rows > :global(svg) {
 			color: var(--color-muted);
 		}
@@ -2378,6 +2373,7 @@
 			}
 		}
 		.pager-row {
+			display: flex;
 			contain: inline-size;
 		}
 

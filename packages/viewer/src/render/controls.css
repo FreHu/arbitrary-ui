@@ -46,6 +46,12 @@
 			content: '';
 			height: 1rem;
 		}
+		/* One size for every icon button's mark, so a row of them comes out even. */
+		& > svg {
+			width: 0.875rem;
+			height: 0.875rem;
+			flex-shrink: 0;
+		}
 	}
 	/* A select among the buttons, as tall and drawn like them; its list opens in the page's colours. */
 	.tool-select {
