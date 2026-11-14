@@ -6,7 +6,7 @@ A plugin for Arbitrary UI ([what plugins are](../../docs/plugins.md)): sound fil
 
 - **Sound files** (`.mp3`, `.mpga`, `.mpeg`, `.wav`, `.flac`, `.ogg`, `.opus`, `.aac`, `.m4a`, `.weba`, `.webm`) open as a player across the page:
   - a waveform you can click to jump
-  - a spectrogram that scrolls as it plays, or a visualization picked over it: spectrum **Bars** as old music players had, an oscilloscope (**Scope**), a **Tunnel** of rings flying outward, a flight through **Stars**, **Birds**: a small flock for each band of the spectrum, in its colour, flying as high as its band is loud and rippling on each beat
+  - a spectrogram that scrolls as it plays, up to the highest frequency playback carries (24 kHz at 48 kHz), so a lossy file's cutoff shows, or a visualization picked over it: spectrum **Bars** as old music players had, an oscilloscope (**Scope**), a **Tunnel** of rings flying outward, a flight through **Stars**, **Birds**: a small flock for each band of the spectrum, in its colour, flying as high as its band is loud and rippling on each beat
   - **Full screen** for the picture, with the lyrics sung over it in large type; Esc returns
   - its tags: title, artist, album, year, track, genre, cover, lyrics
   - its stream: length, sample rate, bit depth, channels

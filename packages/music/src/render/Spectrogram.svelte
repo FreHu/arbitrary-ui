@@ -14,10 +14,13 @@
 		full?: boolean;
 	} = $props();
 
-	/** Log frequency axis, bottom to top; guide marks where the ear splits lows, mids and highs. */
+	/** Log frequency axis up to all the playback rate holds, so an encoder's cutoff shows; guides mark where the ear splits lows, mids and highs. */
 	const LO = 40;
-	const HI = 16000;
+	const HI = $derived(analyser.context.sampleRate / 2);
 	const GUIDES = [200, 2000];
+	/** Scroll speed by the clock, not the frame rate: a 144 Hz screen shows the same picture as a 60 Hz one. */
+	const PX_PER_SECOND = 60;
+	const MAX_GAP_MS = 200;
 
 	let canvas = $state<HTMLCanvasElement>();
 
@@ -40,10 +43,9 @@
 		g.fillStyle = '#100f0c';
 		g.fillRect(0, 0, c.width, c.height);
 		const bins = new Uint8Array(analyser.frequencyBinCount);
-		const nyquist = analyser.context.sampleRate / 2;
 		const rows = Array.from({ length: c.height }, (_, y) => {
 			const f = LO * Math.pow(HI / LO, 1 - y / c.height);
-			return Math.min(bins.length - 1, Math.round((f / nyquist) * bins.length));
+			return Math.min(bins.length - 1, Math.round((f / HI) * bins.length));
 		});
 		const guides = GUIDES.map((hz) =>
 			Math.round(c.height * (1 - Math.log(hz / LO) / Math.log(HI / LO)))
@@ -61,17 +63,27 @@
 		if (!running || !surface) return;
 		const { c, g, bins, rows, guides } = surface;
 		let frame = 0;
-		const tick = () => {
-			analyser.getByteFrequencyData(bins);
-			// Scroll a pixel left; the newest moment is the right-hand column.
-			g.drawImage(c, -1, 0);
-			const x = c.width - 1;
-			for (let y = 0; y < c.height; y++) {
-				g.fillStyle = colour(bins[rows[y]] / 255);
-				g.fillRect(x, y, 1, 1);
+		let last = performance.now();
+		let owed = 0;
+		const tick = (now: number) => {
+			// A long gap (hidden tab, throttled frames) is a pause: catching up would smear one moment wide.
+			const gap = now - last;
+			owed += gap > MAX_GAP_MS ? 1 : (gap / 1000) * PX_PER_SECOND;
+			last = now;
+			const n = Math.floor(owed);
+			owed -= n;
+			if (n > 0) {
+				analyser.getByteFrequencyData(bins);
+				// Scroll left; the newest moment fills the right-hand columns.
+				g.drawImage(c, -n, 0);
+				const x = c.width - n;
+				for (let y = 0; y < c.height; y++) {
+					g.fillStyle = colour(bins[rows[y]] / 255);
+					g.fillRect(x, y, n, 1);
+				}
+				g.fillStyle = 'rgba(125, 211, 252, 0.5)';
+				for (const y of guides) g.fillRect(x, y, n, 1);
 			}
-			g.fillStyle = 'rgba(125, 211, 252, 0.5)';
-			for (const y of guides) g.fillRect(x, y, 1, 1);
 			frame = requestAnimationFrame(tick);
 		};
 		frame = requestAnimationFrame(tick);
@@ -84,7 +96,7 @@
 		bind:this={canvas}
 		aria-hidden="true"
 	></canvas>
-	<span class="axis-label hz top">16 kHz</span>
+	<span class="axis-label hz top">{Math.round(HI / 1000)} kHz</span>
 	<span class="axis-label hz bottom">40 Hz</span>
 </div>
 
