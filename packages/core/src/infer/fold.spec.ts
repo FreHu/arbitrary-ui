@@ -1,12 +1,8 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { fold } from './fold';
 
 // Unicode's own case folding, a third-party file kept as the reference (see unicode/README.md).
-const CASE_FOLDING = readFileSync(
-	new URL('unicode/CaseFolding.txt', import.meta.url),
-	'utf8'
-);
+import CASE_FOLDING from './unicode/CaseFolding.txt?raw';
 
 const chars = (hex: string) =>
 	String.fromCodePoint(...hex.split(' ').map((h) => parseInt(h, 16)));

@@ -4,7 +4,7 @@ import { encodeAs } from './encode';
 
 const as = (encoding: string) => ({ encoding, by: 'chosen' as const });
 const REPLACEMENT = String.fromCodePoint(0xfffd);
-const hex = (b?: Uint8Array) => b && Buffer.from(b).toString('hex');
+const hex = (b?: Uint8Array) => b?.toHex();
 
 const SAMPLES: Record<string, string> = {
 	czech: 'Žluťoučký kůň úpěl ďábelské ódy.',

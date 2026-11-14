@@ -9,8 +9,12 @@ import {
 import { detectShape, summarize } from './shape';
 import { formatValue } from './values';
 
+const utf8 = (s: string) => new TextEncoder().encode(s);
 const b64url = (o: unknown) =>
-	Buffer.from(JSON.stringify(o)).toString('base64url');
+	utf8(JSON.stringify(o)).toBase64({
+		alphabet: 'base64url',
+		omitPadding: true
+	});
 const token = [
 	b64url({
 		alg: 'RS256',
@@ -36,9 +40,7 @@ describe('compact cells', () => {
 	});
 	it('tokens summarize by what they are, not their text', () => {
 		expect(summarize(token)).toBe('JWT');
-		expect(summarize(Buffer.from('[1,2]').toString('base64'))).toBe(
-			'base64 JSON'
-		);
+		expect(summarize(utf8('[1,2]').toBase64())).toBe('base64 JSON');
 	});
 });
 
@@ -62,15 +64,13 @@ describe('inline images', () => {
 				'iVBORw0KGgo but a sentence with spaces in it, long enough to count here'
 			)
 		).toBeUndefined();
-		expect(
-			imageOf(Buffer.from('%PDF-1.7 '.repeat(20)).toString('base64'))
-		).toBeUndefined();
+		expect(imageOf(utf8('%PDF-1.7 '.repeat(20)).toBase64())).toBeUndefined();
 		// Starts like RIFF but holds URL-safe characters, which atob can't read: not an image.
 		expect(imageOf(`UklGR-_${'A'.repeat(80)}`)).toBeUndefined();
 	});
 	it('reads an image written as its bytes: PostgreSQL hex, or a character per byte', () => {
-		const bytes = Buffer.from(png, 'base64');
-		for (const s of [`\\x${bytes.toString('hex')}`, bytes.toString('latin1')])
+		const bytes = Uint8Array.fromBase64(png);
+		for (const s of [`\\x${bytes.toHex()}`, String.fromCharCode(...bytes)])
 			expect(imageOf(s)).toEqual({
 				src: `data:image/png;base64,${png}`,
 				format: 'PNG',
@@ -79,19 +79,21 @@ describe('inline images', () => {
 	});
 	it('knows an image decoded as UTF-8 for damaged: its bytes that aren’t text are gone', () => {
 		// A database export of a bytea column: every byte ≥ 0x80 not part of valid UTF-8 became U+FFFD.
-		const pngText = Buffer.from(png, 'base64').toString('utf8');
+		const pngText = new TextDecoder().decode(Uint8Array.fromBase64(png));
 		expect(imageOf(pngText)).toBeUndefined();
 		expect(binaryImageOf(pngText)).toEqual({ damaged: 'PNG' });
 		expect(formatValue('screenshot', pngText)).toMatchObject({
 			text: 'PNG image, damaged in export',
 			tone: 'bad'
 		});
-		const jpeg = Buffer.concat([
-			Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]),
-			Buffer.from('JFIF\0'),
-			Buffer.alloc(80, 0xc8)
+		const jpeg = new Uint8Array([
+			...[0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10],
+			...utf8('JFIF\0'),
+			...new Uint8Array(80).fill(0xc8)
 		]);
-		expect(binaryImageOf(jpeg.toString('utf8'))).toEqual({ damaged: 'JPEG' });
+		expect(binaryImageOf(new TextDecoder().decode(jpeg))).toEqual({
+			damaged: 'JPEG'
+		});
 	});
 	it('text that merely starts like an image file is text', () => {
 		const sentence =
@@ -123,11 +125,9 @@ describe('encoded strings', () => {
 		expect(parseJwt('www.example.com')).toBeUndefined();
 	});
 	it('base64 counts only when it decodes to JSON', () => {
-		expect(
-			parseBase64Json(Buffer.from('{"page":2}').toString('base64'))
-		).toEqual({ page: 2 });
+		expect(parseBase64Json(utf8('{"page":2}').toBase64())).toEqual({ page: 2 });
 		// With a byte-order mark or leading whitespace, as files saved on Windows come.
-		const bom = Buffer.from('﻿  [1,2]').toString('base64');
+		const bom = utf8('﻿  [1,2]').toBase64();
 		expect(parseBase64Json(bom)).toEqual([1, 2]);
 		expect(parseBase64Json('QhDa1NXh3wh_J_n8dTd7pJJ2')).toBeUndefined();
 		expect(parseBase64Json('aGVsbG8gd29ybGQ=')).toBeUndefined();

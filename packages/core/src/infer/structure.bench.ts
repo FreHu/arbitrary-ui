@@ -58,10 +58,11 @@ test('structureOf on 100,000 rows', () => {
 	expect(root.list!.item.object!.fields.get('coupon')!.count).toBe(10_000);
 });
 
-// Node only: the browser run has no file system, nor `process`.
-const file = globalThis.process?.env.STRUCTURE_FILE;
+// Node only: the browser run has no file system, and no STRUCTURE_FILE in its environment.
+const file = import.meta.env.STRUCTURE_FILE;
 test.skipIf(!file)('structureOf on STRUCTURE_FILE', async () => {
-	const { readFileSync } = await import('node:fs');
-	const text = readFileSync(file!, 'utf8');
+	const text = (
+		(await import(/* @vite-ignore */ `${file}?raw`)) as { default: string }
+	).default;
 	time(`${(text.length / 1e6).toFixed(1)} MB file`, JSON.parse(text));
 });

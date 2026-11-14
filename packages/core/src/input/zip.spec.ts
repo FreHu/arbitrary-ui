@@ -1,9 +1,20 @@
-import { crc32 as nodeCrc32, inflateRawSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { crc32, zip } from './zip';
 
-/** The archive's files, read through its central directory as an unzip tool does. */
-function unzip(bytes: Uint8Array) {
+const inflateRaw = async (body: Uint8Array) =>
+	new Uint8Array(
+		await new Response(
+			new Blob([body.slice()])
+				.stream()
+				.pipeThrough(new DecompressionStream('deflate-raw'))
+		).arrayBuffer()
+	);
+
+/**
+ * The archive's files, read through its central directory as an unzip tool does. The CRC is
+ * checked with core's own, which the last spec holds to the standard check value.
+ */
+async function unzip(bytes: Uint8Array) {
 	const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 	const end = bytes.length - 22;
 	expect(v.getUint32(end, true)).toBe(0x06054b50);
@@ -29,11 +40,11 @@ function unzip(bytes: Uint8Array) {
 			+ v.getUint16(local + 26, true)
 			+ v.getUint16(local + 28, true);
 		const body = bytes.subarray(start, start + size);
-		const raw = method === 8 ? inflateRawSync(body) : Buffer.from(body);
-		expect(nodeCrc32(raw)).toBe(crc);
+		const raw = method === 8 ? await inflateRaw(body) : body;
+		expect(crc32(raw)).toBe(crc);
 		files.push({
 			name,
-			text: raw.toString('utf8'),
+			text: new TextDecoder().decode(raw),
 			method,
 			flags
 		});
@@ -47,7 +58,7 @@ describe('zip', () => {
 		const rows = JSON.stringify(
 			Array.from({ length: 500 }, (_, i) => ({ id: i, city: 'Praha' }))
 		);
-		const files = unzip(
+		const files = await unzip(
 			await zip([
 				{ name: 'orders.json', data: rows },
 				{ name: 'objednávky.cs.labels.json', data: '{"city":"Město"}' },

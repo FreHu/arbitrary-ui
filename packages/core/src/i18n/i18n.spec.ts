@@ -11,7 +11,13 @@ import {
 	type Catalog
 } from './index';
 
-catalogSpecs(import.meta.dirname);
+catalogSpecs(
+	import.meta.glob<string>(['./*.{yaml,json}', './message-args.ts'], {
+		query: '?raw',
+		import: 'default',
+		eager: true
+	})
+);
 
 describe('reading a catalog source', () => {
 	it('refuses an unquoted message, which YAML would cut at its first " #"', () => {

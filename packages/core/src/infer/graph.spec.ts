@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { exampleText } from '../testing';
 import { edgeTable, graphOf, pairedColumns } from './graph';
 
-const example = (name: string) => JSON.parse(exampleText(`${name}.json`));
+const example = async (name: string) =>
+	JSON.parse(await exampleText(`${name}.json`));
+const flights = await example('08-graphs/55-flights');
+const thread = await example('08-graphs/56-comment-thread');
 
 describe('graphs as graph tools write them', () => {
 	it.each([
@@ -11,8 +14,8 @@ describe('graphs as graph tools write them', () => {
 		['08-graphs/52-volunteer-network', '', 30, 63, false, 'club'],
 		['08-graphs/53-metro-map', 'elements', 46, 45, true, undefined],
 		['08-graphs/54-research-network', '', 360, 1400, true, undefined]
-	])('%s', (file, at, nodes, edges, placed, groupBy) => {
-		const doc = example(file);
+	])('%s', async (file, at, nodes, edges, placed, groupBy) => {
+		const doc = await example(file);
 		const g = graphOf(at ? doc[at] : doc);
 		expect(g && [g.nodes.length, g.edges.length, g.placed, g.groupBy]).toEqual([
 			nodes,
@@ -129,9 +132,9 @@ describe('graphs as graph tools write them', () => {
 });
 
 describe('graphs in ordinary tables', () => {
-	const rows = (
-		example('08-graphs/55-flights') as Record<string, unknown>[]
-	).map((cells) => ({ cells }));
+	const rows = (flights as Record<string, unknown>[]).map((cells) => ({
+		cells
+	}));
 	it('origin pairs with destination: the two columns share their airports', () => {
 		const columns = ['date', 'origin', 'destination'];
 		expect(pairedColumns(rows, 'origin', columns)).toEqual({
@@ -160,9 +163,9 @@ describe('graphs in ordinary tables', () => {
 	});
 	describe('rows pointing at their parent', () => {
 		// As search APIs return comments: `objectID` is text, `parent_id` a number.
-		const comments = (
-			example('08-graphs/56-comment-thread').hits as Record<string, unknown>[]
-		).map((cells) => ({ cells }));
+		const comments = (thread.hits as Record<string, unknown>[]).map(
+			(cells) => ({ cells })
+		);
 		const columns = ['author', 'objectID', 'parent_id', 'story_id'];
 		it('pair as a tree from either column, ids first', () => {
 			const tree = { ends: ['objectID', 'parent_id'], tree: true };

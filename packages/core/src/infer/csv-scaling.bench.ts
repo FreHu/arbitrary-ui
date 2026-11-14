@@ -11,11 +11,10 @@ import { csvField } from './csv-field';
 import { parseDelimited, typedRows } from './csv';
 import { rawText } from './table';
 
-const base = JSON.parse(exampleText('01-tables/07-huge-table.json')) as Record<
-	string,
-	unknown
->[];
-const N = Number(process.env.ROWS ?? 100_000);
+const base = JSON.parse(
+	await exampleText('01-tables/07-huge-table.json')
+) as Record<string, unknown>[];
+const N = Number(import.meta.env.ROWS ?? 100_000);
 const orders = Array.from({ length: N }, (_, i) => base[i % base.length]);
 const keys = Object.keys(orders[0]);
 const csv = [

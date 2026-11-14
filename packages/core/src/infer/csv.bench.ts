@@ -13,7 +13,7 @@ import { rawText } from './table';
 import { parseResponse } from './wire';
 
 const orders = JSON.parse(
-	exampleText('01-tables/07-huge-table.json')
+	await exampleText('01-tables/07-huge-table.json')
 ) as Record<string, unknown>[];
 
 function toCsv(rows: Record<string, unknown>[]): string {

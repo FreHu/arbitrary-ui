@@ -162,16 +162,18 @@ describe('parseDelimited', () => {
 		]);
 	});
 
-	it('reads the rows Papa’s own delimiter guess and blank-line skipping read', () => {
+	it('reads the rows Papa’s own delimiter guess and blank-line skipping read', async () => {
 		const long = 'x'.repeat(150_000);
 		const rows = (n: number, row: (i: number) => string) =>
 			Array.from({ length: n }, (_, i) => row(i)).join('\n');
 		const texts = [
-			...[
-				'01-tables/42-csv-export.csv',
-				'01-tables/50-shareholder-registry.csv',
-				'04-comparisons/48-price-list-changes/price-list.2026-09.csv'
-			].map(exampleText),
+			...(await Promise.all(
+				[
+					'01-tables/42-csv-export.csv',
+					'01-tables/50-shareholder-registry.csv',
+					'04-comparisons/48-price-list-changes/price-list.2026-09.csv'
+				].map(exampleText)
+			)),
 			'a\tb\n1\t2\n',
 			'a;b\n1,5;2\n',
 			'a|b|c\n1|2|3\n',

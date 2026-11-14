@@ -1,6 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import enCatalog from '../i18n/en.yaml?raw';
 import { EACH, resolveHint } from './hints';
 import { yamlComments } from './yaml';
 
@@ -41,9 +40,7 @@ describe('yamlComments', () => {
 	});
 
 	it('reads the UI catalog’s comments: a section’s, and a message’s', () => {
-		const hints = yamlComments(
-			readFileSync(join(import.meta.dirname, '../i18n/en.yaml'), 'utf8')
-		);
+		const hints = yamlComments(enCatalog);
 		expect(resolveHint(hints, ['app'])?.description).toMatch(/^Main page/);
 		// The file's header, a blank line above, isn't the first section's.
 		expect(resolveHint(hints, ['aggregate'])?.description).toMatch(

@@ -144,8 +144,8 @@ describe('parseLog', () => {
 		['47-logfmt', 'logfmt', 120]
 	])(
 		'the %s example reads as %s, %i entries, each with a level, status or app',
-		(file, format, n) => {
-			const text = exampleText(`10-logs/${file}.log`);
+		async (file, format, n) => {
+			const text = await exampleText(`10-logs/${file}.log`);
 			const log = parseLog(text)!;
 			expect([log.format, log.rows.length]).toEqual([format, n]);
 			// Classic syslog lines have a severity only under a priority: their app says what they are.
