@@ -1,0 +1,27 @@
+{
+	"GHSA-p98j-92pf-mc4p": {
+		"package": "dompurify",
+		"why": "Needs IN_PLACE sanitizing. Only monaco-editor uses DOMPurify (it pins 3.4.15 exactly; 0.57.0 is the latest Monaco), and its domSanitize.js calls sanitize with RETURN_DOM_FRAGMENT or RETURN_TRUSTED_TYPE, never IN_PLACE. What it sanitizes is hover and suggestion markdown from the hints schema and the reader's own JSON Schema.",
+		"reviewed": "2026-11-14"
+	},
+	"GHSA-6688-9rhm-gjv2": {
+		"package": "dompurify",
+		"why": "Needs IN_PLACE sanitizing, which Monaco, the only user, never asks for (see GHSA-p98j-92pf-mc4p).",
+		"reviewed": "2026-11-14"
+	},
+	"GHSA-mrv2-3pqr-j5jr": {
+		"package": "dompurify",
+		"why": "Needs IN_PLACE sanitizing, which Monaco, the only user, never asks for (see GHSA-p98j-92pf-mc4p).",
+		"reviewed": "2026-11-14"
+	},
+	"GHSA-cg2g-xh64-v4q7": {
+		"package": "dompurify",
+		"why": "Needs SAFE_FOR_TEMPLATES; Monaco's domSanitize.js, the only caller, never sets it (see GHSA-p98j-92pf-mc4p).",
+		"reviewed": "2026-11-14"
+	},
+	"GHSA-c6gr-qvv4-5v3f": {
+		"package": "dompurify",
+		"why": "Needs PARSER_MEDIA_TYPE application/xhtml+xml; Monaco's domSanitize.js, the only caller, never sets it (see GHSA-p98j-92pf-mc4p).",
+		"reviewed": "2026-11-14"
+	}
+}

@@ -19,6 +19,7 @@ npx vitest run --project core      # one package's node specs: core, viewer, mus
 npx vitest run --project browser packages/viewer   # rendering specs, every package's in one Chromium; a path narrows them
 npm run check                      # svelte-check over everything and each package on its own tsconfig (as the editor reads it), all at once, each timed; run before every commit
 npm run lint                       # prettier, ESLint with type-aware rules and jscpd (copied code), at once, each timed
+npm run audit                      # npm audit less the advisories audit-reviewed.json says don't apply here, and why; fails on any other
 npm run format                     # prettier --write over everything, the examples included
 npm run build:extension            # apps/chrome/build/extension, loadable unpacked
 npm run build:vscode               # apps/vscode/build; F5 ("VS Code extension") opens the examples with it loaded
