@@ -102,3 +102,5 @@ Copy, the words themselves:
 ## Commits
 
 One commit per change, on main. The subject is a sentence describing what the user now sees ("Cells open in several rows at once: opening one leaves the others open"), the body says why and what was measured.
+
+A push to main releases once CI passes: `.github/workflows/ci.yml` runs check, lint, the tests and the audit, then moves the `deploy` branch, which Cloudflare Pages builds (docs/development.md, "Deploying").

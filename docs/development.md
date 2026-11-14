@@ -53,10 +53,11 @@ Every `name.json` or `name.yaml` in a category folder of `packages/examples/src/
 
 ## Deploying
 
-A push to `main` is a release: Cloudflare Pages builds the site from that commit and serves it at https://arbitrary-ui.idempotent.space/: the landing page at `/`, the app at `/app`.
+A push to `main` that passes CI is a release: Cloudflare Pages builds the site from that commit and serves it at https://arbitrary-ui.idempotent.space/: the landing page at `/`, the app at `/app`.
 
+- CI ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs on every push to `main`: `npm run check`, `npm run lint`, `npm test` (the browser specs in Chromium) and `npm run audit`. When all pass, its release job moves the `deploy` branch to that commit. A commit that fails never reaches the site; the next one that passes carries it along.
+- Pages builds `deploy`, its production branch, never `main`. In the Pages project's settings: production branch `deploy`, and no preview deployments of `main`.
 - Pages runs the build command set in its project settings (`npm run build`) and serves `apps/web/build`, which it reads from `wrangler.jsonc` at the repo's root.
-- Nothing on that path runs `npm run check`, `npm run lint` or `npm test`: run them before pushing.
 - Nothing uploads a build from this machine. A local build would carry whatever sits in the examples folder, gitignored or not.
 - Pages adds Cloudflare's error-reporting headers (`NEL`, `Report-To`) to every response. A Response Header Transform Rule on the `idempotent.space` zone removes them; `arbitrary-ui.pages.dev`, Cloudflare's own domain, still sends them, so link only the custom domain.
 - To roll back, promote an earlier deployment in the Pages project's Deployments list, then fix forward on `main`.
