@@ -161,7 +161,11 @@ A Chromium extension that shows the JSON a website loads, in the browser's side 
 - A response shows the ways a pane of the app shows a document: as the preview, as an outline, or as its structure. The app's display settings are there too: colours, fonts, language, how numbers and dates are written, headings, images and sounds from the web.
 - An **Arbitrary UI** tab in DevTools does the same from DevTools' own network log. It also sees workers and frames, but only what loaded while DevTools was open. A build with this tab alone (`npm run build:extension:devtools`) can read no page at all and asks the browser for nothing.
 - A tab that shows a data file itself, opened by its address, is listed too: anything served as JSON, YAML or CSV, and a file served as plain text whose name says what it is (`package.json` on a code host's raw view, `config.yaml`, `app.log`). It is read from the tab as it is, so one click on the toolbar button shows it, with no reload.
-- Pages rendered on the server send HTML, not JSON, so there's little to capture. What many do carry is JSON-LD, the schema.org data written into the page for search engines (a shop's products, prices and ratings, an article's author): it is listed as **JSON-LD**, the page's blocks as one, and opened when the page loaded nothing else. Like a file shown in a tab, it is read from the page as it is, with no reload.
+- Pages rendered on the server send HTML, not JSON, but many write their data into it, and that is listed too, read from the page as it is, with no reload:
+  - **Next.js** pages' state (`__NEXT_DATA__`), and each query a TanStack Query cache in it holds, named by its key (**Query** `cart`).
+  - The responses a **SvelteKit** server fetched for the page, each as the response it was.
+  - **JSON-LD**, the schema.org data written for search engines (a shop's products, prices and ratings, an article's author), the page's blocks as one.
+  - A page's own responses open first; its state, then its JSON-LD, only when it loaded nothing else.
 
 It isn't in the Chrome Web Store yet: build it and load it unpacked ([docs/development.md](docs/development.md#browser-extension)).
 

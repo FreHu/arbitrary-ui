@@ -4,7 +4,7 @@
 // reads response bodies only while one watches: other pages pay for a URL and a status, not a copy.
 // capture.ts holds the types and the same rules (withCapture and trimCaptures, withMissed);
 // capture.spec.ts runs both, and `npm run check` holds this file to the types.
-/** @import { Capture, CapturedResponse, Missed, MissedResponse, PageDocument, PageMessage, PageStructuredData, RelayMessage } from '../src/capture' */
+/** @import { Capture, CapturedResponse, Missed, MissedResponse, PageDocument, PageMessage, PageScript, PageScripts, RelayMessage } from '../src/capture' */
 (() => {
 	// Put in a second time, it would answer every panel twice.
 	const marks = /** @type {{ arbitraryUiRelay?: boolean }} */ (
@@ -61,31 +61,36 @@
 			at: Date.now()
 		};
 	}
-	/** capture.ts's STRUCTURED_SELECTOR. */
-	const STRUCTURED_SELECTOR = 'script[type="application/ld+json" i]';
+	/** capture.ts's SCRIPT_SELECTOR. */
+	const SCRIPT_SELECTOR =
+		'script[type="application/ld+json" i], script[type="application/json" i]';
 
 	/**
-	 * An HTML page's JSON-LD blocks, as written, up to MAX_BYTES together. Read afresh for each
-	 * panel, as the page itself is; the panel decides which are JSON.
-	 * @returns {PageStructuredData | undefined}
+	 * An HTML page's JSON `<script>` blocks, with their attributes, as written, up to MAX_BYTES
+	 * together. Read afresh for each panel, as the page itself is; the panel decides what each is.
+	 * @returns {PageScripts | undefined}
 	 */
-	function pageStructured() {
+	function pageScripts() {
 		const doc = window.document;
 		if (!doc?.querySelectorAll || TEXT_DOCUMENT.test(doc.contentType ?? ''))
 			return undefined;
-		/** @type {string[]} */
-		const blocks = [];
+		/** @type {PageScript[]} */
+		const scripts = [];
 		let bytes = 0;
-		for (const s of doc.querySelectorAll(STRUCTURED_SELECTOR)) {
+		for (const s of doc.querySelectorAll(SCRIPT_SELECTOR)) {
 			const text = s.textContent ?? '';
 			bytes += text.length;
 			if (bytes > MAX_BYTES) break;
-			if (text.trim()) blocks.push(text);
+			if (!text.trim()) continue;
+			/** @type {Record<string, string>} */
+			const attributes = {};
+			for (const a of s.attributes ?? []) attributes[a.name] = a.value;
+			scripts.push({ attributes, text });
 		}
-		if (!blocks.length) return undefined;
+		if (!scripts.length) return undefined;
 		return {
 			url: location.href,
-			blocks,
+			scripts,
 			at: Date.now()
 		};
 	}
@@ -93,10 +98,10 @@
 	/** @param {Iterable<chrome.runtime.Port>} to */
 	function tellDocument(to) {
 		const document = pageDocument();
-		const structured = pageStructured();
+		const scripts = pageScripts();
 		for (const p of to) {
 			if (document) p.postMessage({ type: 'document', document });
-			if (structured) p.postMessage({ type: 'structured', structured });
+			if (scripts) p.postMessage({ type: 'scripts', scripts });
 		}
 	}
 	// Whole only once the page has loaded: panels watching by then are told here, later ones as

@@ -15,6 +15,10 @@ export interface Capture {
 	count: number;
 	/** The file's name, for the page's own document: read as its kind where only a name tells (`.md`). */
 	name?: string;
+	/** What the list calls it, where the URL wouldn't tell entries apart: a query's key. */
+	label?: string;
+	/** The list's tooltip in place of the URL: a query's whole key. */
+	tooltip?: string;
 }
 
 /** How many captures a panel keeps. relay.js keeps as many; capture.spec.ts checks it. */
@@ -73,10 +77,12 @@ export function withCapture(
 
 /** The newest KEEP, then the oldest dropped while the bodies exceed MAX_STORED. relay.js trims the same. */
 function trimCaptures(list: Capture[]): Capture[] {
-	const kept = list.slice(-KEEP);
+	// The page's own entries aren't relay.js' to trim, and a page writes only so many.
+	const own = list.filter(fromPage);
+	const kept = list.filter((c) => !fromPage(c)).slice(-KEEP);
 	let stored = kept.reduce((n, c) => n + c.text.length, 0);
 	while (stored > MAX_STORED) stored -= kept.shift()!.text.length;
-	return kept;
+	return [...own, ...kept];
 }
 
 /** A JSON response loaded while no panel watched the tab: what it was, not its body. */
@@ -174,21 +180,175 @@ export function documentCapture(d: PageDocument): Capture | undefined {
 }
 
 /**
- * An HTML page's JSON-LD blocks (`<script type="application/ld+json">`, schema.org data that
- * SEO plugins write), each as written. relay.js reads them from the tab, as it reads a file shown
- * as text: on a server-rendered page they are often all the data it has.
+ * An HTML page's JSON `<script>` blocks, each as written with its attributes. relay.js reads them
+ * from the tab, as it reads a file shown as text: a server-rendered page carries its data there.
  */
-export interface PageStructuredData {
+export interface PageScripts {
 	url: string;
-	blocks: string[];
+	scripts: PageScript[];
 	at: number;
 }
 
+export interface PageScript {
+	/** As written: `type`, `id`, `data-url`… */
+	attributes: Record<string, string>;
+	text: string;
+}
+
 /** The selector relay.js reads the blocks by; capture.spec.ts checks it has the same. */
-export const STRUCTURED_SELECTOR = 'script[type="application/ld+json" i]';
+export const SCRIPT_SELECTOR =
+	'script[type="application/ld+json" i], script[type="application/json" i]';
 
 /** The id of the page's JSON-LD in a panel's list, beside DOCUMENT_ID. */
 export const STRUCTURED_ID = -2;
+/** The id of Next.js' page state, `__NEXT_DATA__`. */
+export const NEXT_DATA_ID = -3;
+/** Ids from here down: a page's other entries, in the order it wrote them. */
+const PAGE_IDS = -10;
+
+/** An entry the page wrote into itself, not a response relay.js captured. */
+const fromPage = (c: Capture) => c.id < 0;
+
+/**
+ * The entries a page's JSON scripts make, any that don't parse left out:
+ * - its JSON-LD (schema.org data for search engines), as one entry listed as `JSON-LD`;
+ * - each response SvelteKit's server fetched for the page (`data-sveltekit-fetched`), as the
+ *   response it was;
+ * - Next.js' page state (`__NEXT_DATA__`) as one entry, and each query in a TanStack Query cache
+ *   in it as its own, named by its key.
+ */
+export function pageCaptures(p: PageScripts): Capture[] {
+	const type = (s: PageScript) => s.attributes.type?.toLowerCase();
+	const out: Capture[] = [];
+	const ld = structuredCapture(
+		p,
+		p.scripts.filter((s) => type(s) === 'application/ld+json')
+	);
+	if (ld) out.push(ld);
+	let next = PAGE_IDS;
+	const entry = (
+		c: Pick<
+			Capture,
+			'method' | 'url' | 'status' | 'text' | 'label' | 'tooltip'
+		>,
+		id = next--
+	) =>
+		out.push({
+			...c,
+			id,
+			at: p.at,
+			count: 1
+		});
+	for (const s of p.scripts) {
+		if (type(s) !== 'application/json') continue;
+		if ('data-sveltekit-fetched' in s.attributes) {
+			const r = svelteKitFetched(s, p.url);
+			if (r) entry(r);
+		} else if (s.attributes.id === '__NEXT_DATA__') {
+			const state = parsed(s.text);
+			if (state === undefined) continue;
+			entry(
+				{
+					method: 'Next.js',
+					url: p.url,
+					status: 200,
+					text: s.text.trim()
+				},
+				NEXT_DATA_ID
+			);
+			for (const q of tanstackQueries(state))
+				entry({
+					method: 'Query',
+					url: p.url,
+					status: 200,
+					text: JSON.stringify(q.data),
+					label: q.key,
+					tooltip: q.full
+				});
+		}
+	}
+	return out;
+}
+
+function parsed(text: string): unknown {
+	try {
+		return JSON.parse(text);
+	} catch {
+		return undefined;
+	}
+}
+
+/**
+ * SvelteKit's copy of a fetch its server made for the page, `{ status, statusText, headers,
+ * body }` with the body as text. A body written as base64 (`data-b64`) isn't data.
+ */
+function svelteKitFetched(
+	s: PageScript,
+	page: string
+): Pick<Capture, 'method' | 'url' | 'status' | 'text'> | undefined {
+	const r = parsed(s.text);
+	const url = s.attributes['data-url'];
+	if (
+		!isPlainObject(r)
+		|| typeof r.body !== 'string'
+		|| !url
+		|| 'data-b64' in s.attributes
+	)
+		return undefined;
+	let full = url;
+	try {
+		full = new URL(url, page).href;
+	} catch {
+		// Kept as written.
+	}
+	return {
+		method: 'GET',
+		url: full,
+		status: typeof r.status === 'number' ? r.status : 200,
+		text: r.body
+	};
+}
+
+/** A query key's part longer than this shows as `{…}`, whole in the tooltip. */
+const MAX_KEY_PART = 40;
+
+/**
+ * The queries a TanStack Query cache carries into the page (`dehydrate()`, put in Next.js' props
+ * or page props as `dehydratedState`): each key, short and written out whole, with its data.
+ */
+function tanstackQueries(
+	state: unknown
+): { key: string; full: string; data: unknown }[] {
+	const props = isPlainObject(state) ? state.props : undefined;
+	const holders = [props, isPlainObject(props) ? props.pageProps : undefined];
+	return holders.flatMap((h) => {
+		const d = isPlainObject(h) ? h.dehydratedState : undefined;
+		const queries = isPlainObject(d) ? d.queries : undefined;
+		if (!Array.isArray(queries)) return [];
+		return queries.flatMap((q) => {
+			if (!isPlainObject(q) || !Array.isArray(q.queryKey)) return [];
+			const data = isPlainObject(q.state) ? q.state.data : undefined;
+			if (data === undefined) return [];
+			const written = (k: unknown) =>
+				typeof k === 'string' ? k : JSON.stringify(k);
+			// A part that is a whole request's variables (target.com's run to 1 KB) is too long to tell
+			// entries apart by.
+			const short = (k: unknown) => {
+				const w = written(k);
+				if (typeof k !== 'object' || k === null || w.length <= MAX_KEY_PART)
+					return w;
+				return Array.isArray(k) ? '[…]' : '{…}';
+			};
+			return [
+				{
+					key: q.queryKey.map(short).join(' '),
+					full: q.queryKey.map(written).join(' '),
+					data
+				}
+			];
+		});
+	});
+}
 
 /**
  * The page's JSON-LD as one entry, listed as `JSON-LD` where a response shows its method. One
@@ -196,25 +356,26 @@ export const STRUCTURED_ID = -2;
  * dataset, with the `@context` they share on top (a node whose block said another keeps its own).
  * A block that isn't JSON is left out; none left, no entry.
  */
-export function structuredCapture(d: PageStructuredData): Capture | undefined {
+function structuredCapture(
+	p: PageScripts,
+	blocks: PageScript[]
+): Capture | undefined {
 	const valid: { text: string; value: unknown }[] = [];
-	for (const text of d.blocks)
-		try {
-			valid.push({ text: text.trim(), value: JSON.parse(text) });
-		} catch {
-			// Left out.
-		}
+	for (const { text } of blocks) {
+		const value = parsed(text);
+		if (value !== undefined) valid.push({ text: text.trim(), value });
+	}
 	if (!valid.length) return undefined;
 	return {
 		id: STRUCTURED_ID,
 		method: 'JSON-LD',
-		url: d.url,
+		url: p.url,
 		status: 200,
 		text:
 			valid.length === 1
 				? valid[0].text
 				: JSON.stringify(oneGraph(valid.map((b) => b.value)), null, 2),
-		at: d.at,
+		at: p.at,
 		count: 1
 	};
 }
@@ -286,8 +447,8 @@ export type RelayMessage =
 	| { type: 'missed'; missed: Missed }
 	/** Once the page has loaded, to each panel: the page's own text, when it isn't an HTML page. */
 	| { type: 'document'; document: PageDocument }
-	/** Likewise: an HTML page's JSON-LD blocks, when it has any. */
-	| { type: 'structured'; structured: PageStructuredData };
+	/** Likewise: an HTML page's JSON scripts, when it has any. */
+	| { type: 'scripts'; scripts: PageScripts };
 
 /**
  * What relay.js asks the extension's worker (background.js): whether a side panel watches its
@@ -376,7 +537,8 @@ export function rowCount(value: unknown): number {
 
 /**
  * What the picker should open: the newest list, else the newest response with field names. The
- * page's JSON-LD only when it is all there is: it describes the page, the responses fill it.
+ * page's whole state (`__NEXT_DATA__`) only when no response or query is worth it, its JSON-LD
+ * only when nothing else is there: they describe the page, the responses fill it.
  */
 export function pick(
 	captures: Capture[],
@@ -386,8 +548,10 @@ export function pick(
 	const best = (list: Capture[]) =>
 		list.find((c) => (summaries.get(c.id)?.rows ?? 0) >= 2)
 		?? list.find((c) => !summaries.get(c.id)?.positional);
+	const last = [NEXT_DATA_ID, STRUCTURED_ID];
 	return (
-		best(newest.filter((c) => c.id !== STRUCTURED_ID))
+		best(newest.filter((c) => !last.includes(c.id)))
+		?? captures.find((c) => c.id === NEXT_DATA_ID)
 		?? captures.find((c) => c.id === STRUCTURED_ID)
 	);
 }

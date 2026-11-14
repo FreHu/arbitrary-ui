@@ -75,6 +75,46 @@ const product = `<!doctype html><title>Kettle</title><h1>Stillwater kettle</h1>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Kettles"}]}</script>
 <script type="application/ld+json">{"@type": "Broken",}</script>`;
 
+/**
+ * A server-rendered page that wrote its state in: Next.js' `__NEXT_DATA__` with a TanStack Query
+ * cache in its page props (as rohlik.cz does), and SvelteKit's copy of a fetch its server made
+ * (as huggingface.co/chat does). Neither is a request the page made.
+ */
+const rendered = `<!doctype html><title>Shop</title>
+<script id="__NEXT_DATA__" type="application/json">${JSON.stringify({
+	props: {
+		pageProps: {
+			dehydratedState: {
+				mutations: [],
+				queries: [
+					{
+						queryKey: ['navigationCategories'],
+						state: {
+							data: orders
+								.slice(0, 6)
+								.map((o) => ({ id: o.id, name: o.customer }))
+						}
+					},
+					{ queryKey: ['cart', {}], state: { data: { items: [], total: 0 } } }
+				]
+			}
+		}
+	},
+	page: '/',
+	query: {},
+	buildId: 'b1'
+})}</script>
+<script type="application/json" data-sveltekit-fetched data-url="/api/models">${JSON.stringify(
+	{
+		status: 200,
+		statusText: '',
+		headers: {},
+		body: JSON.stringify({
+			json: [{ id: 'omni' }, { id: 'llama' }, { id: 'qwen' }]
+		})
+	}
+)}</script>`;
+
 const { ctx, worker } = await launchExtension({ sites: [SITE] });
 await ctx.route(`${SITE}/**`, (route) => {
 	const url = new URL(route.request().url());
@@ -124,6 +164,8 @@ await ctx.route(`${SITE}/**`, (route) => {
 					)
 				: 'Remember to water the plants.\n'
 		});
+	if (url.pathname === '/rendered')
+		return route.fulfill({ contentType: 'text/html', body: rendered });
 	if (url.pathname === '/product')
 		return route.fulfill({ contentType: 'text/html', body: product });
 	return route.fulfill({ contentType: 'text/html', body: page });
@@ -328,7 +370,11 @@ const listedFor = async (path: string) => {
 		.locator('.au-root')
 		.innerText()
 		.catch(() => '');
-	const shot = { '/raw/package.json': 'file', '/product': 'json-ld' }[path];
+	const shot = {
+		'/raw/package.json': 'file',
+		'/product': 'json-ld',
+		'/rendered': 'page-state'
+	}[path];
 	if (shot)
 		await filePanel.screenshot({
 			path: join(root, '.scratch', 'claude', `extension-panel-${shot}.png`)
@@ -344,4 +390,6 @@ console.log(
 console.log('the tab shows notes.txt:', await listedFor('/raw/notes.txt'));
 // A server-rendered page that loads no JSON: its JSON-LD is listed, and opened as nothing else is.
 console.log('the tab shows a product page:', await listedFor('/product'));
+// Page state written in: each query and each server fetch listed, the first list opened.
+console.log('the tab shows a rendered page:', await listedFor('/rendered'));
 await ctx.close();

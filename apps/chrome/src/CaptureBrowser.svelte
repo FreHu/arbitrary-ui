@@ -68,7 +68,7 @@
 		const newest = [...captures].reverse();
 		return words.length
 			? newest.filter((c) => {
-					const hay = `${c.method} ${c.url}`.toLowerCase();
+					const hay = `${c.method} ${c.url} ${c.tooltip ?? ''}`.toLowerCase();
 					return words.every((w) => hay.includes(w));
 				})
 			: newest;
@@ -149,14 +149,20 @@
 		aria-label={t('extension.captured')}
 	>
 		{#each listed as c (c.id)}
-			{@const u = urlParts(c.url, page)}
+			{@const u = c.label
+				? {
+						lead: '',
+						name: c.label,
+						query: ''
+					}
+				: urlParts(c.url, page)}
 			<li>
 				<button
 					class="capture"
 					class:chosen={c.id === chosen}
 					class:positional={summaries.get(c.id)?.positional}
 					aria-current={c.id === chosen}
-					use:tooltip={c.url}
+					use:tooltip={c.tooltip ?? c.url}
 					onclick={() => (picked = c.id)}
 				>
 					<span class="request-method">

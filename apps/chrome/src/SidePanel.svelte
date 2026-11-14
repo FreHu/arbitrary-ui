@@ -7,7 +7,7 @@
 	import {
 		DOCUMENT_ID,
 		documentCapture,
-		structuredCapture,
+		pageCaptures,
 		EVERY_SITE,
 		siteName,
 		sitePattern,
@@ -166,10 +166,10 @@
 				// The tab shows a file, not a page: listed like a response when it is data.
 				const own = documentCapture(m.document);
 				if (own) captures = withRelayed(captures, own);
-			} else if (m.type === 'structured') {
-				const own = structuredCapture(m.structured);
-				if (own) captures = withRelayed(captures, own);
-			} else missed = withRelayedMissed(missed, m.missed);
+			} else if (m.type === 'scripts')
+				// What a server-rendered page wrote into itself: its JSON-LD, its state, its fetches.
+				captures = pageCaptures(m.scripts).reduce(withRelayed, captures);
+			else missed = withRelayedMissed(missed, m.missed);
 		});
 		p.onDisconnect.addListener(() => {
 			void chrome.runtime.lastError;

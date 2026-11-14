@@ -13,9 +13,11 @@ import {
 	MAX_STORED,
 	pick,
 	sitePattern,
+	NEXT_DATA_ID,
+	pageCaptures,
+	SCRIPT_SELECTOR,
 	STRUCTURED_ID,
-	STRUCTURED_SELECTOR,
-	structuredCapture,
+	type PageScript as JsonScript,
 	summarize,
 	TEXT_DOCUMENT,
 	WATCH_PORT,
@@ -77,8 +79,8 @@ interface Shown {
 	text: string;
 	/** Still loading when relay.js starts and the first panel connects. */
 	loading?: boolean;
-	/** The text of each `<script>` STRUCTURED_SELECTOR finds. */
-	scripts?: string[];
+	/** Each `<script>` SCRIPT_SELECTOR finds. */
+	scripts?: JsonScript[];
 }
 
 /**
@@ -94,8 +96,14 @@ function relayed(messages: unknown[], shown?: Shown) {
 		contentType: shown.contentType,
 		querySelector: () => ({ textContent: shown.text }),
 		querySelectorAll: (selector: string) =>
-			selector === STRUCTURED_SELECTOR
-				? (shown.scripts ?? []).map((textContent) => ({ textContent }))
+			selector === SCRIPT_SELECTOR
+				? (shown.scripts ?? []).map((s) => ({
+						textContent: s.text,
+						attributes: Object.entries(s.attributes).map(([name, value]) => ({
+							name,
+							value
+						}))
+					}))
 				: [],
 		body: { innerText: shown.text }
 	};
@@ -144,10 +152,11 @@ function relayed(messages: unknown[], shown?: Shown) {
 		ms.flatMap((m) => (m.type === 'capture' ? [m.capture] : []));
 	const documents = (ms: RelayMessage[]) =>
 		ms.flatMap((m) => (m.type === 'document' ? [m.document] : []));
-	const structured = (ms: RelayMessage[]) =>
-		ms.flatMap((m) => (m.type === 'structured' ? [m.structured] : []));
+	const scripts = (ms: RelayMessage[]) =>
+		ms.flatMap((m) => (m.type === 'scripts' ? [m.scripts] : []));
 	return {
-		structured: { live: structured(live), now: structured(got) },
+		/** The page's JSON scripts, as the panel watching all along and the one opening now got them. */
+		scripts: { live: scripts(live), now: scripts(got) },
 		missed: hello.missed,
 		captures: captures(got),
 		/** The page's own document, as the panel watching all along and the one opening now got it. */
@@ -525,40 +534,75 @@ describe('the page itself, when the tab shows a file', () => {
 	});
 });
 
+const PAGE_URL = 'https://shop.example.com/about';
+const ldJson = (text: string): JsonScript => ({
+	attributes: { type: 'application/ld+json' },
+	text
+});
+const json = (
+	attributes: Record<string, string>,
+	text: string
+): JsonScript => ({
+	attributes: { type: 'application/json', ...attributes },
+	text
+});
+const fromScripts = (scripts: JsonScript[]) =>
+	pageCaptures({
+		url: PAGE_URL,
+		scripts,
+		at: 0
+	});
+
+describe("an HTML page's JSON scripts", () => {
+	const page = (scripts: JsonScript[], contentType = 'text/html') =>
+		relayed([], {
+			href: PAGE_URL,
+			contentType,
+			text: '',
+			scripts
+		}).scripts;
+
+	it('are read from the tab for each panel, as written, with their attributes', () => {
+		const next = json({ id: '__NEXT_DATA__' }, '{"props":{}}');
+		const { live, now } = page([
+			ldJson('{"@type":"WebPage"}'),
+			json({}, '  '),
+			next
+		]);
+		for (const got of [live, now])
+			expect(got).toMatchObject([
+				{
+					url: PAGE_URL,
+					scripts: [
+						{
+							attributes: { type: 'application/ld+json' },
+							text: '{"@type":"WebPage"}'
+						},
+						next
+					]
+				}
+			]);
+		expect(script('relay.js')).toContain(SCRIPT_SELECTOR);
+	});
+
+	it('are not sent from a page without any, nor from a file shown as text', () => {
+		expect(page([]).now).toEqual([]);
+		expect(page([ldJson('{}')], 'application/json').now).toEqual([]);
+	});
+
+	it('that the page wrote for itself only (settings, translations) make no entry', () => {
+		expect(fromScripts([json({ id: 'i18n' }, '{"hello":"Hello"}')])).toEqual(
+			[]
+		);
+	});
+});
+
 describe("an HTML page's JSON-LD", () => {
 	const ORG =
 		'{"@context":"https://schema.org","@type":"Organization","name":"Acme"}';
 	const PAGE = '{"@type":"WebPage","name":"About"}';
-	const page = (scripts: string[], contentType = 'text/html') =>
-		relayed([], {
-			href: 'https://shop.example.com/about',
-			contentType,
-			text: '',
-			scripts
-		}).structured;
 	const listed = (blocks: string[]) =>
-		structuredCapture({
-			url: 'https://shop.example.com/about',
-			blocks,
-			at: 0
-		});
-
-	it('is read from the tab for each panel, every block as written', () => {
-		const { live, now } = page([ORG, '  ', PAGE]);
-		for (const got of [live, now])
-			expect(got).toMatchObject([
-				{
-					url: 'https://shop.example.com/about',
-					blocks: [ORG, PAGE]
-				}
-			]);
-		expect(script('relay.js')).toContain(STRUCTURED_SELECTOR);
-	});
-
-	it('is not sent from a page without any, nor from a file shown as text', () => {
-		expect(page([]).now).toEqual([]);
-		expect(page([ORG], 'application/json').now).toEqual([]);
-	});
+		fromScripts(blocks.map(ldJson)).find((c) => c.id === STRUCTURED_ID);
 
 	it("is one entry: a block as written, what isn't JSON left out", () => {
 		const one = listed([` ${ORG}\n`, '{"@type": "Broken",}'])!;
@@ -610,6 +654,194 @@ describe("an HTML page's JSON-LD", () => {
 		const summaries = new Map(list.map((c) => [c.id, summarize(c)]));
 		expect(pick(list, summaries)).toBe(orders);
 		expect(pick([ld], summaries)).toBe(ld);
+	});
+});
+
+// The shape huggingface.co/chat writes: one block per fetch its server made, the body as text.
+describe("SvelteKit's copies of what its server fetched", () => {
+	const fetched = (
+		url: string,
+		body: unknown,
+		more: Record<string, string> = {}
+	) =>
+		json(
+			{
+				'data-sveltekit-fetched': '',
+				'data-url': url,
+				...more
+			},
+			JSON.stringify({
+				status: 200,
+				statusText: '',
+				headers: {},
+				body: JSON.stringify(body)
+			})
+		);
+
+	it('are each listed as the response they were, at their address', () => {
+		const got = fromScripts([
+			fetched('/chat/api/v2/models', {
+				json: [{ id: 'omni' }, { id: 'llama' }]
+			}),
+			fetched(
+				'https://api.example.com/feature-flags',
+				{ json: { isAdmin: false } },
+				{
+					'data-ttl': '60'
+				}
+			)
+		]);
+		expect(got).toMatchObject([
+			{
+				method: 'GET',
+				url: 'https://shop.example.com/chat/api/v2/models',
+				status: 200,
+				text: '{"json":[{"id":"omni"},{"id":"llama"}]}'
+			},
+			{ url: 'https://api.example.com/feature-flags' }
+		]);
+		expect(new Set(got.map((c) => c.id)).size).toBe(2);
+		expect(got.every((c) => c.id < 0)).toBe(true);
+	});
+
+	it('a body written as base64 is bytes, not data', () => {
+		expect(fromScripts([fetched('/logo', 'AAEC', { 'data-b64': '' })])).toEqual(
+			[]
+		);
+	});
+
+	it('are kept beside the responses, however many the page loads', () => {
+		const own = fromScripts([fetched('/a', 1), fetched('/b', 2)]);
+		let list = own.reduce(withRelayed, []);
+		for (let i = 0; i < KEEP + 5; i++)
+			list = withRelayed(list, {
+				id: i,
+				method: 'GET',
+				url: `https://shop.example.com/api/${i}`,
+				status: 200,
+				text: '{}',
+				at: i,
+				count: 1
+			});
+		expect(list.filter((c) => c.id < 0)).toHaveLength(2);
+		expect(list.filter((c) => c.id >= 0)).toHaveLength(KEEP);
+	});
+});
+
+// The shapes target.com and rohlik.cz write: Next.js' page state with a TanStack Query cache in
+// its props or page props.
+describe("Next.js' page state", () => {
+	const query = (queryKey: unknown[], data: unknown) => ({
+		dehydratedAt: 1,
+		queryKey,
+		queryHash: JSON.stringify(queryKey),
+		state: {
+			data,
+			status: 'success',
+			fetchStatus: 'idle'
+		}
+	});
+	const nextData = (props: unknown) =>
+		json(
+			{ id: '__NEXT_DATA__' },
+			JSON.stringify({
+				props,
+				page: '/',
+				query: {},
+				buildId: 'b1'
+			})
+		);
+
+	it('is one entry as written, and each cached query one more, named by its key', () => {
+		const got = fromScripts([
+			nextData({
+				pageProps: {
+					dehydratedState: {
+						mutations: [],
+						queries: [
+							query(['cart', {}], { items: [] }),
+							query(['navigationCategories'], [{ id: 1 }, { id: 2 }]),
+							query(['user'], undefined)
+						]
+					}
+				}
+			})
+		]);
+		expect(got.map((c) => [c.method, c.label])).toEqual([
+			['Next.js', undefined],
+			['Query', 'cart {}'],
+			['Query', 'navigationCategories']
+		]);
+		expect(got[0].id).toBe(NEXT_DATA_ID);
+		expect(JSON.parse(got[2].text)).toEqual([{ id: 1 }, { id: 2 }]);
+	});
+
+	it('finds the cache in props as well as page props', () => {
+		const got = fromScripts([
+			nextData({
+				pageProps: { statusCode: 200 },
+				dehydratedState: {
+					queries: [
+						query(['@web/domain-product/get-pdp', { tcin: '1' }], { price: 5 })
+					]
+				}
+			})
+		]);
+		expect(got.map((c) => c.label)).toEqual([
+			undefined,
+			'@web/domain-product/get-pdp {"tcin":"1"}'
+		]);
+	});
+
+	it("a key's long part shows as {…}, the whole key in the tooltip", () => {
+		const variables = {
+			category: '4yi5p',
+			count: 24,
+			offset: 0,
+			visitor_id: '01A1DA12811102009B787B148F27A445'
+		};
+		const [, q] = fromScripts([
+			nextData({
+				dehydratedState: {
+					queries: [
+						query(
+							[
+								'platform/domain-cdui-orchestrations/fetch-cdui-layout-v1',
+								variables
+							],
+							{ modules: [] }
+						)
+					]
+				}
+			})
+		]);
+		expect(q.label).toBe(
+			'platform/domain-cdui-orchestrations/fetch-cdui-layout-v1 {…}'
+		);
+		expect(q.tooltip).toBe(
+			`platform/domain-cdui-orchestrations/fetch-cdui-layout-v1 ${JSON.stringify(variables)}`
+		);
+	});
+
+	it("isn't listed when it isn't JSON", () => {
+		expect(fromScripts([json({ id: '__NEXT_DATA__' }, '{props')])).toEqual([]);
+	});
+
+	it('opens after responses and queries, before JSON-LD', () => {
+		const [state, list] = fromScripts([
+			nextData({
+				pageProps: {
+					dehydratedState: {
+						queries: [query(['products'], [{ id: 1 }, { id: 2 }])]
+					}
+				}
+			})
+		]);
+		const ld = fromScripts([ldJson('[{"@type":"A"},{"@type":"B"}]')])[0];
+		const all = [list, state, ld];
+		const summaries = new Map(all.map((c) => [c.id, summarize(c)]));
+		expect(pick(all, summaries)).toBe(list);
+		expect(pick([state, ld], summaries)).toBe(state);
 	});
 });
 
