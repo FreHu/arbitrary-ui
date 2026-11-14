@@ -632,5 +632,9 @@
 	"webMedia.setting": "Načítat obrázky a zvuky z webu",
 	"webMedia.settingTitle": "Vypnuto se každý nejdřív zeptá: když se načte, jeho web se dozví vaši IP adresu a že jste tento soubor otevřeli",
 	"document.maximize": "Maximalizovat dokument",
-	"document.maximizeTitle": "Roztáhnout celý dokument na celé okno"
+	"document.maximizeTitle": "Roztáhnout celý dokument na celé okno",
+	"document.duplicateKeys": "{count, plural,\n  one {Klíč je ve stejném objektu zapsán víckrát; zobrazuje se jen jeho poslední hodnota:}\n  few {{n} klíče jsou ve stejném objektu zapsány víckrát; u každého se zobrazuje jen poslední hodnota:}\n  many {{n} klíče jsou ve stejném objektu zapsány víckrát; u každého se zobrazuje jen poslední hodnota:}\n  other {{n} klíčů je ve stejném objektu zapsáno víckrát; u každého se zobrazuje jen poslední hodnota:}}",
+	"document.duplicateKey": "{path} ({count, plural, one {{n}krát} few {{n}krát} many {{n}krát} other {{n}krát}})",
+	"document.duplicateKeyTitle": "Ukázat poslední z nich v editoru",
+	"document.duplicateKeysMore": "{count, plural, one {…a {n} další} few {…a {n} další} many {…a {n} dalších} other {…a {n} dalších}}"
 }

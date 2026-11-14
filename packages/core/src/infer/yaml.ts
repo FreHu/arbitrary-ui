@@ -9,6 +9,7 @@ import {
 	type Node
 } from 'yaml';
 import { pathPattern, type Hints } from './hints';
+import { yamlDuplicates, type DuplicateKey } from './duplicates';
 
 /** Integers beyond 2^53 stay exact as BigInt, the rest are numbers, as with JSON. */
 const toJs = (doc: Document) =>
@@ -23,15 +24,29 @@ const toJs = (doc: Document) =>
 
 /**
  * YAML 1.2 (core schema: dates stay strings, `yes` stays a string). A file of several
- * documents (`---`) reads as a list of them.
+ * documents (`---`) reads as a list of them. A key a mapping repeats keeps its last value, as
+ * JSON.parse does; `duplicates` lists them.
  */
-export function parseYaml(text: string): unknown {
-	const docs = parseAllDocuments(text, { intAsBigInt: true });
-	if (!Array.isArray(docs) || !docs.length) return null;
+export function readYaml(text: string): {
+	value: unknown;
+	duplicates: DuplicateKey[];
+} {
+	const docs = parseAllDocuments(text, {
+		intAsBigInt: true,
+		uniqueKeys: false
+	});
+	if (!Array.isArray(docs) || !docs.length)
+		return { value: null, duplicates: [] };
 	for (const d of docs) if (d.errors.length) throw d.errors[0];
 	const values = docs.map(toJs);
-	return values.length === 1 ? values[0] : values;
+	const several = values.length > 1;
+	return {
+		value: several ? values : values[0],
+		duplicates: docs.flatMap((d, i) => yamlDuplicates(d, several ? [i] : []))
+	};
 }
+
+export const parseYaml = (text: string): unknown => readYaml(text).value;
 
 export const isYamlName = (name: string) => /\.ya?ml$/i.test(name);
 

@@ -61,7 +61,14 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import Logo from '@arbitrary-ui/viewer/render/Logo.svelte';
-	import { pathAt, type TextFormat } from '@arbitrary-ui/core/infer/locate';
+	import {
+		locate,
+		pathAt,
+		type TextFormat,
+		type TextRange
+	} from '@arbitrary-ui/core/infer/locate';
+	import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
+	import DuplicateKeys from '@arbitrary-ui/viewer/render/DuplicateKeys.svelte';
 	import { numberSpellings } from '@arbitrary-ui/core/infer/spelling';
 	import {
 		altClickedValue,
@@ -648,6 +655,8 @@
 	});
 	let hasValue = $state(false);
 	let error = $state<string>();
+	/** Keys the text writes more than once in an object: the document shows the last of each. */
+	let duplicates = $state.raw<DuplicateKey[]>();
 	/** What the data was last read as; it stays while half-typed text fails to parse. */
 	let textFormat = $state<TextFormat>('json');
 	/** Tab-separated, for the file name shown. */
@@ -695,17 +704,20 @@
 			tabs = false;
 			hasValue = true;
 			error = undefined;
+			duplicates = undefined;
 			return;
 		}
 		if (!src.trim()) {
 			hasValue = false;
 			error = undefined;
+			duplicates = undefined;
 			return;
 		}
 		try {
 			const r = readText(src, dataName);
 			parsed = r.value;
 			comments = r.comments;
+			duplicates = r.duplicates;
 			parsedSource = r.source;
 			const spelledAs = parsedSource ? 'json' : r.parsed.yaml && 'yaml';
 			spelledFrom = spelledAs ? { text: src, format: spelledAs } : undefined;
@@ -724,11 +736,12 @@
 		if (!hit) return;
 		e.preventDefault();
 		e.stopPropagation();
-		const { range } = hit;
-		if (!range) return;
-		const slot = (e.currentTarget as Element).closest<HTMLElement>(
-			'[data-slot]'
-		)?.dataset.slot;
+		if (hit.range) await selectInEditor(hit.range, e.currentTarget as Element);
+	}
+
+	/** Selects `range` in the data editor, opening it beside the pane `from` sits in if it's hidden. */
+	async function selectInEditor(range: TextRange, from: Element) {
+		const slot = from.closest<HTMLElement>('[data-slot]')?.dataset.slot;
 		panes = withPane('editor', slot === undefined ? undefined : Number(slot));
 		// The second editor pane when it already shows the data, else the first.
 		const pane =
@@ -1379,6 +1392,15 @@
 				>
 					{error}
 				</Banner>
+			{:else if duplicates}
+				<DuplicateKeys
+					{duplicates}
+					locale={format.locale}
+					onreveal={(path, from) => {
+						const range = locate(text, path, textFormat);
+						if (range) void selectInEditor(range, from);
+					}}
+				/>
 			{/if}
 			{#if conflict}
 				<Banner

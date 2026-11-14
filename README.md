@@ -26,6 +26,8 @@ To run it yourself, see [docs/development.md](docs/development.md).
 - **Markdown** (`.md`): front matter as fields, the text rendered, and each table in it as a real table to sort, filter and chart.
 - **Sound files and lyrics** (`.lrc`), with [Music](packages/music/README.md).
 
+Repeated keys: JSON or YAML that writes a key twice in one object (`{"price": 10, "price": 12}`) shows its last value, as JSON parsers do, and a warning above the preview names each such key by its path and how many times it is written. A click on one selects it in the editor. YAML parsers usually refuse such a file; here it opens.
+
 Encodings: a file that isn't UTF-8 has its encoding guessed. The guess always shows above the preview, with the line a wrong guess would garble most, so you can pick another. Saving writes the file back in the encoding it was read as; when an edit adds a character that encoding can't hold, it writes UTF-8 and says so.
 
 ## What it shows

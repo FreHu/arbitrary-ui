@@ -1637,3 +1637,17 @@ document:
   maximize: 'Maximize document'
   # Tooltip on that button.
   maximizeTitle: 'Fill the window with the whole document'
+  # Warning above the document: the file writes the same key more than once in one object (JSON or
+  # YAML), and only the last value of each is shown. The keys follow it, each as a path such as
+  # $.orders[1].id. {count} is how many keys repeat, {n} the same number formatted.
+  duplicateKeys: |-
+    {count, plural,
+      one {A key is written more than once in the same object; only its last value is shown:}
+      other {{n} keys are written more than once in the same object; only the last value of each is shown:}}
+  # One of those keys. {path} is where it is, e.g. $.orders[1].id; {count} how many times it is
+  # written there (2 or more), {n} the same number formatted.
+  duplicateKey: '{path} ({count, plural, one {{n} time} other {{n} times}})'
+  # Tooltip on such a key where the editor can show it: the editor selects the last one, the one shown.
+  duplicateKeyTitle: 'Show the last one in the editor'
+  # After the keys listed, when there are more. {count} is how many more, {n} the same number formatted.
+  duplicateKeysMore: '{count, plural, one {…and {n} more} other {…and {n} more}}'

@@ -1626,3 +1626,19 @@ document:
   maximize: 'Maximalizovat dokument'
   # Tooltip on that button.
   maximizeTitle: 'Roztáhnout celý dokument na celé okno'
+  # Warning above the document: the file writes the same key more than once in one object (JSON or
+  # YAML), and only the last value of each is shown. The keys follow it, each as a path such as
+  # $.orders[1].id. {count} is how many keys repeat, {n} the same number formatted.
+  duplicateKeys: |-
+    {count, plural,
+      one {Klíč je ve stejném objektu zapsán víckrát; zobrazuje se jen jeho poslední hodnota:}
+      few {{n} klíče jsou ve stejném objektu zapsány víckrát; u každého se zobrazuje jen poslední hodnota:}
+      many {{n} klíče jsou ve stejném objektu zapsány víckrát; u každého se zobrazuje jen poslední hodnota:}
+      other {{n} klíčů je ve stejném objektu zapsáno víckrát; u každého se zobrazuje jen poslední hodnota:}}
+  # One of those keys. {path} is where it is, e.g. $.orders[1].id; {count} how many times it is
+  # written there (2 or more), {n} the same number formatted.
+  duplicateKey: '{path} ({count, plural, one {{n}krát} few {{n}krát} many {{n}krát} other {{n}krát}})'
+  # Tooltip on such a key where the editor can show it: the editor selects the last one, the one shown.
+  duplicateKeyTitle: 'Ukázat poslední z nich v editoru'
+  # After the keys listed, when there are more. {count} is how many more, {n} the same number formatted.
+  duplicateKeysMore: '{count, plural, one {…a {n} další} few {…a {n} další} many {…a {n} dalších} other {…a {n} dalších}}'

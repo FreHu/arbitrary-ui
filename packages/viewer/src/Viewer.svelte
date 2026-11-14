@@ -1,7 +1,13 @@
 <script lang="ts">
 	import type { DocSource } from './render/schema-check.svelte';
 	import type { Hints } from '@arbitrary-ui/core/infer/hints';
-	import { pathAt, type TextFormat } from '@arbitrary-ui/core/infer/locate';
+	import {
+		locate,
+		pathAt,
+		type TextFormat
+	} from '@arbitrary-ui/core/infer/locate';
+	import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
+	import DuplicateKeys from './render/DuplicateKeys.svelte';
 	import { untrack } from 'svelte';
 	import type { Reveal } from './render/context';
 	import { altClickedValue, readText, withComments } from './source';
@@ -41,6 +47,7 @@
 		textFormat: TextFormat;
 		/** The text itself, when the value is just that text read as JSON: the schema check copies it instead. */
 		source?: DocSource;
+		duplicates?: DuplicateKey[];
 	}
 	/** The last text that parsed, shown while the current one doesn't. Not state: only `read` reads it. */
 	let lastGood: Read = { value: undefined, textFormat: 'json' };
@@ -61,6 +68,7 @@
 	const textFormat = $derived(read.textFormat);
 	const source = $derived(read.source);
 	const error = $derived(read.error);
+	const duplicates = $derived(read.duplicates);
 
 	const settings = $derived(
 		comments
@@ -112,6 +120,14 @@
 	>
 		{error}
 	</p>
+{:else if duplicates}
+	<DuplicateKeys
+		{duplicates}
+		locale={doc.format.locale}
+		onreveal={host.showInSource
+			? (path) => host.showInSource?.(locate(doc.text, path, textFormat), path)
+			: undefined}
+	/>
 {/if}
 {#if doc.saveView && viewEdits.length && !doc.savesView}
 	<SaveViewBar

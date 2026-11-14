@@ -10,6 +10,7 @@ import {
 	type Parsed
 } from '@arbitrary-ui/core/infer/wire';
 import type { DocSource } from './render/schema-check.svelte';
+import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
 
 /** A document's text read as every host reads it, for the viewer. */
 export interface ReadText {
@@ -21,6 +22,8 @@ export interface ReadText {
 	textFormat: TextFormat;
 	/** The text itself, when the value is just that text read as JSON: the schema check copies it instead. */
 	source?: DocSource;
+	/** Keys the text writes more than once in an object: the value holds the last of each. */
+	duplicates?: DuplicateKey[];
 }
 
 /** Reads `text` (named `name`, when it has a name); throws where it doesn't parse. */
@@ -31,7 +34,8 @@ export function readText(text: string, name?: string): ReadText {
 		value: r.value,
 		comments: r.comments,
 		textFormat: formatOf(r),
-		source: isPlainJson(r) ? { text } : undefined
+		source: isPlainJson(r) ? { text } : undefined,
+		duplicates: r.duplicates
 	};
 }
 

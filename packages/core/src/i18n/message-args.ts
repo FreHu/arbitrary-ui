@@ -181,6 +181,10 @@ export interface MessageArgs {
 	'diff.status': never;
 	'diff.swap': never;
 	'diff.swapTitle': never;
+	'document.duplicateKey': { count: number; n: string | number; path: string | number };
+	'document.duplicateKeyTitle': never;
+	'document.duplicateKeys': { count: number; n: string | number };
+	'document.duplicateKeysMore': { count: number; n: string | number };
 	'document.maximize': never;
 	'document.maximizeTitle': never;
 	'editor.loadFailed': never;

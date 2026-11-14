@@ -24,6 +24,13 @@ const doc = (text: string, more: Partial<ViewerDoc> = {}): ViewerDoc => ({
 
 const rows = () => document.querySelectorAll('.au-table tbody tr').length;
 
+/** The repeated-keys warning: what it says, then each key and the count of the rest. */
+const warningLines = () =>
+	[
+		...(document.querySelector('.au-duplicate-keys[role=status]')?.children
+			?? [])
+	].map((c) => c.textContent.trim());
+
 /**
  * The viewer mounted as a host mounts it, in an element of its own, and taken off the page when
  * the test ends, passed or failed: a viewer left behind is what the next test's queries find.
@@ -152,6 +159,46 @@ describe('a viewer', () => {
 		);
 		await expect.poll(rows).toBe(3);
 		expect(document.querySelector('[role=alert]')).toBeNull();
+	});
+
+	it('shows the last value of a repeated key and warns where the key repeats', async () => {
+		const text = '{"id": 7, "name": "first", "name": "last"}';
+		const ranges: (TextRange | undefined)[] = [];
+		await render(Viewer, {
+			doc: doc(text),
+			host: { showInSource: (r: TextRange | undefined) => ranges.push(r) }
+		});
+		await expect.element(page.getByText('last')).toBeVisible();
+		expect(warningLines()).toEqual([
+			'A key is written more than once in the same object; only its last value is shown:',
+			'$.name (2 times)'
+		]);
+		expect(page.getByText('first').elements()).toHaveLength(0);
+
+		await userEvent.click(
+			page.getByRole('button', { name: '$.name (2 times)' })
+		);
+		expect(ranges).toHaveLength(1);
+		expect(text.slice(ranges[0]!.start, ranges[0]!.end)).toBe('"name": "last"');
+	});
+
+	it('lists a few repeated keys and counts the rest', async () => {
+		await render(Viewer, {
+			doc: doc('a: 1\na: 2\nb: 1\nb: 2\nb: 3\nc: 1\nc: 2\nd: 1\nd: 2\n')
+		});
+		await expect
+			.poll(warningLines)
+			.toEqual([
+				'4 keys are written more than once in the same object; only the last value of each is shown:',
+				'$.a (2 times)',
+				'$.b (3 times)',
+				'$.c (2 times)',
+				'…and 1 more'
+			]);
+		// Without the host's showInSource there is nowhere to show them.
+		expect(document.querySelectorAll('.au-duplicate-keys button')).toHaveLength(
+			0
+		);
 	});
 
 	it('shows a document already read as it is, without reading the text', async () => {

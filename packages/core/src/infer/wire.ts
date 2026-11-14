@@ -3,7 +3,8 @@ import { parseJson } from './json';
 import { looksDelimited, parseDelimited } from './csv';
 import { isPlainObject } from './guards';
 import { parseLog, pinoLevels, type LogFormat } from './logs';
-import { parseYaml, yamlComments } from './yaml';
+import { readYaml, yamlComments } from './yaml';
+import { jsonDuplicates, type DuplicateKey } from './duplicates';
 import type { Hints } from './hints';
 import { isMarkdownName, parseMarkdown } from './markdown';
 import { fileTypeOf } from '../plugins';
@@ -31,6 +32,8 @@ export interface Parsed {
 	markdown?: boolean;
 	/** Read as XML (see parseXml); `comments` are its comments. */
 	xml?: boolean;
+	/** Keys the JSON or YAML text writes twice or more in one object: `value` holds the last of each. */
+	duplicates?: DuplicateKey[];
 }
 
 /**
@@ -86,16 +89,19 @@ export function parseResponse(text: string, name?: string): Parsed {
 			const { rows, delimiter } = parseDelimited(text);
 			return { value: rows, csv: delimiter };
 		}
-		const value = parseYaml(text);
+		const { value, duplicates } = readYaml(text);
 		if (typeof value === 'object' && value !== null) {
 			const comments = text.includes('#') ? yamlComments(text) : {};
-			return Object.keys(comments).length
-				? {
-						value,
-						yaml: true,
-						comments
-					}
-				: { value, yaml: true };
+			return noting(
+				Object.keys(comments).length
+					? {
+							value,
+							yaml: true,
+							comments
+						}
+					: { value, yaml: true },
+				duplicates
+			);
 		}
 		throw xmlError ?? e;
 	}
@@ -119,20 +125,20 @@ function readXml(text: string): Parsed {
  */
 function parseFramed(text: string): Parsed {
 	try {
-		return { value: parseJson(text) };
+		return json(text);
 	} catch (e) {
 		const guard = GUARD.exec(text);
 		let body = guard ? text.slice(guard[0].length) : text;
 		const framing = guard
 			? [t('wire.afterGuard', { guard: guard[0].trim() })]
 			: [];
-		const done = (value: unknown) => ({
-			value,
+		const done = (r: Parsed): Parsed => ({
+			...r,
 			framing: listOf(framing, 'unit')
 		});
 		if (guard)
 			try {
-				return done(parseJson(body));
+				return done(json(body));
 			} catch {
 				// Guarded and framed, like batchexecute.
 			}
@@ -141,7 +147,7 @@ function parseFramed(text: string): Parsed {
 			framing.push(t('wire.httpChunks'));
 			body = joined;
 			try {
-				return done(parseJson(body));
+				return done(json(body));
 			} catch {
 				// Chunks holding a value per line.
 			}
@@ -154,23 +160,45 @@ function parseFramed(text: string): Parsed {
 		const sized =
 			lines.some((l) => SIZE.test(l)) && lines.some((l) => !SIZE.test(l));
 		const values: unknown[] = [];
+		// Each value's repeated keys, paths from that value: its line's text is all that has them.
+		const found: DuplicateKey[][] = [];
 		for (const l of lines) {
 			if (sized && SIZE.test(l)) continue;
 			try {
-				values.push(parseJson(l));
+				const value = parseJson(l);
+				values.push(value);
+				found.push(jsonDuplicates(l, value));
 			} catch {
 				throw e;
 			}
 		}
 		framing.push(t(sized ? 'wire.sizePrefixed' : 'wire.valuePerLine'));
+		if (values.length === 1)
+			return done(noting({ value: values[0] }, found[0]));
+		const duplicates = found.flatMap((ds, i) =>
+			ds.map((d) => ({ ...d, path: [i, ...d.path] }))
+		);
 		// Objects one per line are what loggers write: read as a JSON-lines log, levels named.
-		if (!sized && values.length > 1 && values.every(isPlainObject)) {
+		if (!sized && values.every(isPlainObject)) {
 			pinoLevels(values);
-			return { ...done(values), log: 'json' as const };
+			return noting(
+				{ ...done({ value: values }), log: 'json' as const },
+				duplicates
+			);
 		}
-		return done(values.length === 1 ? values[0] : values);
+		return done(noting({ value: values }, duplicates));
 	}
 }
+
+/** JSON or JSONC (parseJson), with the keys it repeats. */
+function json(text: string): Parsed {
+	const value = parseJson(text);
+	return noting({ value }, jsonDuplicates(text, value));
+}
+
+/** `r` with the keys its text repeats; none adds no field. */
+const noting = (r: Parsed, duplicates: DuplicateKey[]): Parsed =>
+	duplicates.length ? { ...r, duplicates } : r;
 
 /**
  * The data of an HTTP chunked body (`<hex size>\r\n<data>\r\n`, …, `0\r\n\r\n`), or undefined

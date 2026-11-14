@@ -632,5 +632,9 @@
 	"webMedia.setting": "Load images and sounds from the web",
 	"webMedia.settingTitle": "Off, each one asks first: loading it tells its site your IP address and that you opened this file",
 	"document.maximize": "Maximize document",
-	"document.maximizeTitle": "Fill the window with the whole document"
+	"document.maximizeTitle": "Fill the window with the whole document",
+	"document.duplicateKeys": "{count, plural,\n  one {A key is written more than once in the same object; only its last value is shown:}\n  other {{n} keys are written more than once in the same object; only the last value of each is shown:}}",
+	"document.duplicateKey": "{path} ({count, plural, one {{n} time} other {{n} times}})",
+	"document.duplicateKeyTitle": "Show the last one in the editor",
+	"document.duplicateKeysMore": "{count, plural, one {…and {n} more} other {…and {n} more}}"
 }
