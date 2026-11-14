@@ -2,19 +2,33 @@ import { isPlainObject } from './guards';
 import { t } from '../i18n/language.svelte';
 
 /**
- * References inside a document, of two kinds:
+ * References inside a document, of three kinds:
  * - JSON Pointer (OpenAPI, JSON Schema): `{ "$ref": "#/components/schemas/Order" }` points at
  *   another place in the same document.
  * - .NET reference preservation (System.Text.Json `ReferenceHandler.Preserve`, Newtonsoft
  *   `PreserveReferencesHandling`): an object carries `"$id": "1"`, and every later occurrence
  *   is `{ "$ref": "1" }`; lists come wrapped as `{ "$id": "2", "$values": [...] }`.
+ * - JSON-LD node references: a node carries `"@id": "#org"` (an IRI), and `{ "@id": "#org" }`
+ *   alone elsewhere refers to it.
  */
 
-/** The `$ref` of an object that is only a reference, else undefined. */
+/** The `$ref` or JSON-LD `@id` of an object that is only a reference, else undefined. */
 export function refOf(v: unknown): string | undefined {
-	if (!isPlainObject(v) || typeof v.$ref !== 'string') return undefined;
-	return Object.keys(v).length === 1 ? v.$ref : undefined;
+	if (!isPlainObject(v)) return undefined;
+	const keys = Object.keys(v);
+	if (keys.length !== 1) return undefined;
+	const ref = keys[0] === '$ref' || keys[0] === '@id' ? v[keys[0]] : undefined;
+	return typeof ref === 'string' ? ref : undefined;
 }
+
+/** A JSON-LD node's `@id`, when it says more than its id. */
+const nodeId = (o: Record<string, unknown>): string | undefined =>
+	typeof o['@id'] === 'string' && Object.keys(o).length > 1
+		? o['@id']
+		: undefined;
+
+/** How an id shows: .NET's bare numbers as `#3`, an IRI as written. */
+export const idLabel = (id: string) => (isDotnetId(id) ? `#${id}` : id);
 
 export interface Resolved {
 	found: boolean;
@@ -60,7 +74,7 @@ export function resolveRef(
 		return {
 			found: true,
 			value: ids.get(ref),
-			label: `#${ref}`
+			label: idLabel(ref)
 		};
 	const segments = pointerSegments(ref);
 	if (!segments) {
@@ -88,7 +102,8 @@ export function resolveRef(
 /**
  * .NET preserved references, made readable: `{ "$id", "$values": [...] }` becomes the list
  * itself, and `ids` maps each `$id` to its object (or list) for `{ "$ref": "1" }` to find.
- * Documents without any `$id` come back as they are, uncopied.
+ * Each JSON-LD node goes in `ids` by its `@id` too, the first where one is written twice.
+ * Documents without either come back as they are, uncopied.
  */
 export function normalizeRefs(root: unknown): {
 	value: unknown;
@@ -108,6 +123,8 @@ export function normalizeRefs(root: unknown): {
 		}
 		const copy = { ...v };
 		if (isDotnetId(v.$id)) ids.set(v.$id, copy);
+		const node = nodeId(v);
+		if (node !== undefined && !ids.has(node)) ids.set(node, copy);
 		return copy;
 	};
 	const value = fix(root);
@@ -131,7 +148,7 @@ export const isDotnetId = (v: unknown): v is string =>
 const isIdOnly = (o: Record<string, unknown>) =>
 	Object.keys(o).every((k) => k === '$id' || k === '$values');
 
-/** Any object with a .NET `$id` ("1", "2", …), looking at the first nodes only. */
+/** Any object with a .NET `$id` ("1", "2", …) or a JSON-LD node id, looking at the first nodes only. */
 function hasIds(root: unknown): boolean {
 	let budget = 20000;
 	const stack = [root];
@@ -139,7 +156,7 @@ function hasIds(root: unknown): boolean {
 		const v = stack.pop();
 		if (Array.isArray(v)) stack.push(...v.slice(0, 200));
 		else if (isPlainObject(v)) {
-			if (isDotnetId(v.$id)) return true;
+			if (isDotnetId(v.$id) || nodeId(v) !== undefined) return true;
 			stack.push(...Object.values(v));
 		}
 	}

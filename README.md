@@ -43,7 +43,7 @@ Values are recognised and formatted:
 - Images a database export wrote as bytes (PostgreSQL's `\x89504e47…`). Ones the export already damaged say so instead of showing garbage.
 - Playwright accessibility snapshots, as an outline of roles and names.
 - Markdown, only where it's certain: OpenAPI descriptions, fields named like `markdown`, or a hint.
-- References: `$ref` pointers (OpenAPI, JSON Schema) open their target in place, and .NET's `$id`/`$ref`/`$values` read as plain lists.
+- References: `$ref` pointers (OpenAPI, JSON Schema) open their target in place, .NET's `$id`/`$ref`/`$values` read as plain lists, and a JSON-LD `{ "@id": … }` (a page's schema.org data) opens the node of that id, named by it.
 
 Structures get a layout that fits them:
 

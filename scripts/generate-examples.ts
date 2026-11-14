@@ -1787,6 +1787,113 @@ const problemText = `{
 const b64url = (o: unknown) =>
 	Buffer.from(JSON.stringify(o)).toString('base64url');
 
+/** A product page's schema.org block: `<script type="application/ld+json">` as SEO plugins write it. */
+function pageStructuredData() {
+	const site = 'https://shop.example.com/';
+	const page = `${site}kettles/stillwater-1-7l/`;
+	const ref = (id: string) => ({ '@id': id });
+	const reviewers = [
+		['Ann Novak', 5, 'Boils fast and stays quiet.'],
+		['Bob Smith', 4, 'Good kettle, the lid is a bit stiff.'],
+		['Eva Horvat', 5, 'Third one we bought, for the office.']
+	] as const;
+	return {
+		'@context': 'https://schema.org',
+		'@graph': [
+			{
+				'@type': 'Organization',
+				'@id': `${site}#organization`,
+				name: 'Stillwater Home',
+				url: site,
+				logo: {
+					'@type': 'ImageObject',
+					'@id': `${site}#logo`,
+					url: `${site}static/logo.png`,
+					width: 512,
+					height: 512
+				},
+				sameAs: [
+					'https://www.facebook.com/stillwaterhome',
+					'https://www.instagram.com/stillwaterhome'
+				]
+			},
+			{
+				'@type': 'WebSite',
+				'@id': `${site}#website`,
+				url: site,
+				name: 'Stillwater Home',
+				publisher: ref(`${site}#organization`),
+				inLanguage: 'en-US'
+			},
+			{
+				'@type': 'WebPage',
+				'@id': page,
+				url: page,
+				name: 'Stillwater electric kettle 1.7 l',
+				isPartOf: ref(`${site}#website`),
+				breadcrumb: ref(`${page}#breadcrumb`),
+				mainEntity: ref(`${page}#product`),
+				datePublished: '2025-03-02T09:14:00+00:00',
+				dateModified: '2026-10-21T16:40:12+00:00'
+			},
+			{
+				'@type': 'BreadcrumbList',
+				'@id': `${page}#breadcrumb`,
+				itemListElement: [
+					['Home', site],
+					['Kettles', `${site}kettles/`],
+					['Stillwater electric kettle 1.7 l', page]
+				].map(([name, item], i) => ({
+					'@type': 'ListItem',
+					position: i + 1,
+					name,
+					item
+				}))
+			},
+			{
+				'@type': 'Product',
+				'@id': `${page}#product`,
+				name: 'Stillwater electric kettle 1.7 l',
+				sku: 'SW-KT-170',
+				gtin13: '8590000123457',
+				brand: ref(`${site}#organization`),
+				image: [`${site}static/kettles/sw-170-front.jpg`],
+				offers: {
+					'@type': 'Offer',
+					price: '49.90',
+					priceCurrency: 'USD',
+					availability: 'https://schema.org/InStock',
+					itemCondition: 'https://schema.org/NewCondition',
+					seller: ref(`${site}#organization`),
+					shippingDetails: {
+						'@type': 'OfferShippingDetails',
+						deliveryTime: {
+							'@type': 'ShippingDeliveryTime',
+							handlingTime: {
+								'@type': 'QuantitativeValue',
+								minValue: 0,
+								maxValue: 1,
+								unitCode: 'DAY'
+							}
+						}
+					}
+				},
+				aggregateRating: {
+					'@type': 'AggregateRating',
+					ratingValue: '4.7',
+					reviewCount: reviewers.length
+				},
+				review: reviewers.map(([name, rating, body]) => ({
+					'@type': 'Review',
+					author: { '@type': 'Person', name },
+					reviewRating: { '@type': 'Rating', ratingValue: rating },
+					reviewBody: body
+				}))
+			}
+		]
+	};
+}
+
 /** A shop search the way a GraphQL storefront API answers it. */
 function graphqlShop() {
 	const r = random(21);
@@ -3972,6 +4079,9 @@ const examples: Example[] = [
 			}
 		}
 	},
+	// A product page's schema.org JSON-LD as SEO plugins write it: one @graph, nodes naming
+	// each other by @id, and IRIs outside the page.
+	{ file: '02-objects/78-page-structured-data', data: pageStructuredData() },
 	// Connections (nodes and edges), global IDs, MoneyV2 prices, __typename everywhere.
 	{ file: '02-objects/21-graphql-shop', data: graphqlShop() },
 	// A token, base64 JSON, an SVG data URI, bare PNG base64, minified CSS, SQL and HTML.

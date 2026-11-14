@@ -1,0 +1,123 @@
+{
+	"@context": "https://schema.org",
+	"@graph": [
+		{
+			"@type": "Organization",
+			"@id": "https://shop.example.com/#organization",
+			"name": "Stillwater Home",
+			"url": "https://shop.example.com/",
+			"logo": {
+				"@type": "ImageObject",
+				"@id": "https://shop.example.com/#logo",
+				"url": "https://shop.example.com/static/logo.png",
+				"width": 512,
+				"height": 512
+			},
+			"sameAs": [
+				"https://www.facebook.com/stillwaterhome",
+				"https://www.instagram.com/stillwaterhome"
+			]
+		},
+		{
+			"@type": "WebSite",
+			"@id": "https://shop.example.com/#website",
+			"url": "https://shop.example.com/",
+			"name": "Stillwater Home",
+			"publisher": { "@id": "https://shop.example.com/#organization" },
+			"inLanguage": "en-US"
+		},
+		{
+			"@type": "WebPage",
+			"@id": "https://shop.example.com/kettles/stillwater-1-7l/",
+			"url": "https://shop.example.com/kettles/stillwater-1-7l/",
+			"name": "Stillwater electric kettle 1.7 l",
+			"isPartOf": { "@id": "https://shop.example.com/#website" },
+			"breadcrumb": {
+				"@id": "https://shop.example.com/kettles/stillwater-1-7l/#breadcrumb"
+			},
+			"mainEntity": {
+				"@id": "https://shop.example.com/kettles/stillwater-1-7l/#product"
+			},
+			"datePublished": "2025-03-02T09:14:00+00:00",
+			"dateModified": "2026-10-21T16:40:12+00:00"
+		},
+		{
+			"@type": "BreadcrumbList",
+			"@id": "https://shop.example.com/kettles/stillwater-1-7l/#breadcrumb",
+			"itemListElement": [
+				{
+					"@type": "ListItem",
+					"position": 1,
+					"name": "Home",
+					"item": "https://shop.example.com/"
+				},
+				{
+					"@type": "ListItem",
+					"position": 2,
+					"name": "Kettles",
+					"item": "https://shop.example.com/kettles/"
+				},
+				{
+					"@type": "ListItem",
+					"position": 3,
+					"name": "Stillwater electric kettle 1.7 l",
+					"item": "https://shop.example.com/kettles/stillwater-1-7l/"
+				}
+			]
+		},
+		{
+			"@type": "Product",
+			"@id": "https://shop.example.com/kettles/stillwater-1-7l/#product",
+			"name": "Stillwater electric kettle 1.7 l",
+			"sku": "SW-KT-170",
+			"gtin13": "8590000123457",
+			"brand": { "@id": "https://shop.example.com/#organization" },
+			"image": ["https://shop.example.com/static/kettles/sw-170-front.jpg"],
+			"offers": {
+				"@type": "Offer",
+				"price": "49.90",
+				"priceCurrency": "USD",
+				"availability": "https://schema.org/InStock",
+				"itemCondition": "https://schema.org/NewCondition",
+				"seller": { "@id": "https://shop.example.com/#organization" },
+				"shippingDetails": {
+					"@type": "OfferShippingDetails",
+					"deliveryTime": {
+						"@type": "ShippingDeliveryTime",
+						"handlingTime": {
+							"@type": "QuantitativeValue",
+							"minValue": 0,
+							"maxValue": 1,
+							"unitCode": "DAY"
+						}
+					}
+				}
+			},
+			"aggregateRating": {
+				"@type": "AggregateRating",
+				"ratingValue": "4.7",
+				"reviewCount": 3
+			},
+			"review": [
+				{
+					"@type": "Review",
+					"author": { "@type": "Person", "name": "Ann Novak" },
+					"reviewRating": { "@type": "Rating", "ratingValue": 5 },
+					"reviewBody": "Boils fast and stays quiet."
+				},
+				{
+					"@type": "Review",
+					"author": { "@type": "Person", "name": "Bob Smith" },
+					"reviewRating": { "@type": "Rating", "ratingValue": 4 },
+					"reviewBody": "Good kettle, the lid is a bit stiff."
+				},
+				{
+					"@type": "Review",
+					"author": { "@type": "Person", "name": "Eva Horvat" },
+					"reviewRating": { "@type": "Rating", "ratingValue": 5 },
+					"reviewBody": "Third one we bought, for the office."
+				}
+			]
+		}
+	]
+}

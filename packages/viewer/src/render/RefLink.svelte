@@ -3,7 +3,7 @@
 	import IconArrowRight from '~icons/lucide/arrow-right';
 	import IconChevronRight from '~icons/lucide/chevron-right';
 	import type { Path } from '@arbitrary-ui/core/infer/hints';
-	import { resolveRef } from '@arbitrary-ui/core/infer/refs';
+	import { idLabel, resolveRef } from '@arbitrary-ui/core/infer/refs';
 	import { summarize } from '@arbitrary-ui/core/infer/shape';
 	import { settings } from './context';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -32,7 +32,7 @@
 		<button
 			class={['link', !s.ids.has(ref) && 'path']}
 			use:tooltip={t(open ? 'value.refClose' : 'value.refOpen', {
-				ref: s.ids.has(ref) ? `#${ref}` : ref
+				ref: s.ids.has(ref) ? idLabel(ref) : ref
 			})}
 			aria-expanded={open}
 			onclick={() => (open = !open)}

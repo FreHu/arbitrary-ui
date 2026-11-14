@@ -83,12 +83,63 @@ describe('.NET preserved references', () => {
 			label: '#2'
 		});
 	});
-	it('leaves the original alone, and documents without .NET ids uncopied', () => {
+	it('leaves the original alone, and documents without ids uncopied', () => {
 		expect(Array.isArray(doc.orders)).toBe(false);
 		const schema = {
 			$id: 'https://example.com/person.schema.json',
 			type: 'object'
 		};
 		expect(normalizeRefs(schema).value).toBe(schema);
+	});
+});
+
+describe('JSON-LD node references', () => {
+	// The shape of a page's schema.org block as SEO plugins write it: one @graph, nodes naming
+	// each other by @id.
+	const site = 'https://example.com/';
+	const doc = {
+		'@context': 'https://schema.org',
+		'@graph': [
+			{
+				'@type': 'Organization',
+				'@id': `${site}#org`,
+				name: 'Acme'
+			},
+			{
+				'@type': 'WebPage',
+				'@id': `${site}about`,
+				publisher: { '@id': `${site}#org` },
+				about: { '@id': 'https://www.wikidata.org/wiki/Q42' }
+			}
+		]
+	};
+	const { value, ids } = normalizeRefs(doc);
+
+	it('an object that is only an @id refers to a node; one with more is the node', () => {
+		expect(refOf({ '@id': '#org' })).toBe('#org');
+		expect(refOf({ '@id': '#org', name: 'Acme' })).toBeUndefined();
+		expect(refOf({ '@id': 3 })).toBeUndefined();
+	});
+	it('indexes each node by its @id', () => {
+		expect([...ids.keys()]).toEqual([`${site}#org`, `${site}about`]);
+		expect(resolveRef(`${site}#org`, value, ids)).toMatchObject({
+			found: true,
+			value: { name: 'Acme' },
+			label: `${site}#org`
+		});
+	});
+	it('an @id the document has no node for is external', () => {
+		expect(
+			resolveRef('https://www.wikidata.org/wiki/Q42', value, ids)
+		).toMatchObject({ found: false, external: true });
+	});
+	it('a node written twice is found where it is first written', () => {
+		const twice = normalizeRefs([
+			{ '@id': '#a', name: 'first' },
+			{ '@id': '#a', name: 'second' }
+		]);
+		expect(resolveRef('#a', twice.value, twice.ids).value).toMatchObject({
+			name: 'first'
+		});
 	});
 });
