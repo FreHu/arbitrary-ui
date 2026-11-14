@@ -96,7 +96,8 @@
 		oneOf,
 		recordOf,
 		remove,
-		save
+		save,
+		trySave
 	} from '@arbitrary-ui/core/input/storage';
 	import {
 		downloadDataCopy,
@@ -781,8 +782,9 @@
 		(src) => {
 			parse(src);
 			if (loadedText !== undefined && src !== loadedText) exampleId = '';
-			if (src.length <= MAX_SAVED_CHARS) save(STORE.text, src);
-			else if (exampleId) remove(STORE.text);
+			// Not kept (too big, or storage full): the older text mustn't come back on the next visit.
+			if (src.length > MAX_SAVED_CHARS || !trySave(STORE.text, src))
+				remove(STORE.text);
 		}
 	);
 

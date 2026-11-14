@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { arrayOf, isString, loadJson, recordOf } from './storage';
+import { arrayOf, isString, loadJson, recordOf, trySave } from './storage';
 
 /** localStorage holding `stored`, by key. */
 function storing(stored: Record<string, string>) {
@@ -41,5 +41,20 @@ describe('loadJson', () => {
 			}
 		});
 		expect(loadJson('names', arrayOf(isString), ['x'])).toEqual(['x']);
+	});
+});
+
+describe('trySave', () => {
+	it('says whether the value was kept: not when storage is full', () => {
+		const kept: Record<string, string> = {};
+		vi.stubGlobal('localStorage', {
+			setItem: (k: string, v: string) => {
+				if (v.length > 3) throw new DOMException('full', 'QuotaExceededError');
+				kept[k] = v;
+			}
+		});
+		expect(trySave('text', 'abc')).toBe(true);
+		expect(trySave('text', 'abcd')).toBe(false);
+		expect(kept).toEqual({ text: 'abc' });
 	});
 });

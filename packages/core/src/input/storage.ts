@@ -8,12 +8,18 @@ export function load(key: string): string | null {
 	}
 }
 
-export function save(key: string, value: string) {
+/** Whether it was kept: false where storage is unavailable or full, and the old value stands. */
+export function trySave(key: string, value: string): boolean {
 	try {
 		localStorage.setItem(key, value);
+		return true;
 	} catch {
-		/* storage unavailable or full */
+		return false;
 	}
+}
+
+export function save(key: string, value: string) {
+	trySave(key, value);
 }
 
 export function remove(key: string) {
