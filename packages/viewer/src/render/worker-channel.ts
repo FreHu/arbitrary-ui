@@ -1,0 +1,139 @@
+// Work that would hold the page (a scan, a decode's analysis, a hostile regex) run in a worker,
+// or on the page when the host's CSP refuses workers from blob: URLs. The work is one handler,
+// written once: `serve` runs it in the worker file, `WorkerChannel` starts that worker and, when
+// it can't, runs the same handler on the page. Imports nothing, so a worker's inline bundle
+// stays small.
+
+/** Sends a reply; `transfer` hands buffers over instead of copying them. */
+export type Reply<Out> = (message: Out, transfer?: Transferable[]) => void;
+
+/**
+ * The work: given how to reply, what to do with each message. It may keep state between
+ * messages (a document sent once, then searched). `signal` aborts when the channel restarts, so
+ * a long job on the page can stop between steps; in a worker the worker simply ends.
+ */
+export type Handler<In, Out> = (
+	reply: Reply<Out>,
+	signal: AbortSignal
+) => (message: In) => void | Promise<void>;
+
+/** In the worker file: `serve(handler)` and nothing else. */
+export function serve<In, Out>(handler: Handler<In, Out>) {
+	const scope = self as unknown as {
+		postMessage(m: Out, transfer?: Transferable[]): void;
+		onmessage: ((e: MessageEvent<In>) => void) | null;
+	};
+	const handle = handler(
+		(m, transfer) => scope.postMessage(m, transfer ?? []),
+		new AbortController().signal
+	);
+	scope.onmessage = (e) => void handle(e.data);
+}
+
+export interface ChannelOptions<In, Out> {
+	/** The worker, as Vite builds it: `import W from './x.worker?worker&inline'`, then `() => new W()`. */
+	worker: () => Worker;
+	/** The same work, for the page when there is no worker. */
+	handler: Handler<In, Out>;
+	onReply: (message: Out) => void;
+	/** The work stopped and can't go on (its worker failed after it began). */
+	onLost?: () => void;
+	/** A copy the worker can receive, when a message can't be cloned (Svelte's `$state.snapshot`). */
+	plain?: (message: In) => In;
+}
+
+/** One worker (or the page) doing one kind of work; `restart` drops what it was doing. */
+export class WorkerChannel<In, Out> {
+	#o: ChannelOptions<In, Out>;
+	#worker?: Worker;
+	#onPage?: (message: In) => void | Promise<void>;
+	#abort = new AbortController();
+	/** What this run was sent, to send again on the page if the worker fails before replying. */
+	#sent: { message: In; transfer?: Transferable[] }[] = [];
+	#replied = false;
+	#noWorker = false;
+
+	constructor(options: ChannelOptions<In, Out>) {
+		this.#o = options;
+	}
+
+	/** The work runs on the page: no worker could start here. */
+	get onPage(): boolean {
+		return this.#noWorker;
+	}
+
+	/** Throws what posting throws (a message that can't be cloned even `plain`), sending nothing. */
+	send(message: In, transfer?: Transferable[]) {
+		const w = this.#noWorker ? undefined : this.#start();
+		if (!w) {
+			this.#sent.push({ message, transfer });
+			return this.#toPage(message);
+		}
+		try {
+			w.postMessage(message, transfer ?? []);
+		} catch (e) {
+			if (!this.#o.plain || !(e instanceof DOMException)) throw e;
+			message = this.#o.plain(message);
+			w.postMessage(message, transfer ?? []);
+		}
+		this.#sent.push({ message, transfer });
+	}
+
+	/** Drops the work under way: the worker ends (a runaway loop with it), replies to it are ignored. */
+	restart() {
+		this.#abort.abort();
+		this.#abort = new AbortController();
+		this.#worker?.terminate();
+		this.#worker = undefined;
+		this.#onPage = undefined;
+		this.#sent = [];
+		this.#replied = false;
+	}
+
+	destroy() {
+		this.restart();
+	}
+
+	#start(): Worker | undefined {
+		if (this.#worker) return this.#worker;
+		let w: Worker;
+		try {
+			w = this.#o.worker();
+		} catch {
+			this.#noWorker = true;
+			return undefined;
+		}
+		w.onmessage = (e: MessageEvent<Out>) => {
+			if (w !== this.#worker) return;
+			this.#replied = true;
+			this.#o.onReply(e.data);
+		};
+		// Refused before it replied (a CSP, a worker that didn't load): the page does the work,
+		// sent what the worker was. After it replied, the work was under way and is lost.
+		w.onerror = () => {
+			if (w !== this.#worker) return;
+			const sent = this.#sent;
+			const replied = this.#replied;
+			this.restart();
+			if (replied) return this.#o.onLost?.();
+			this.#noWorker = true;
+			try {
+				for (const s of sent) this.send(s.message, s.transfer);
+			} catch {
+				// A transferred buffer went with the worker: nothing to send again.
+				this.restart();
+				this.#o.onLost?.();
+			}
+		};
+		this.#worker = w;
+		return w;
+	}
+
+	#toPage(message: In) {
+		const signal = this.#abort.signal;
+		this.#onPage ??= this.#o.handler((m) => {
+			if (!signal.aborted) this.#o.onReply(m);
+		}, signal);
+		void this.#onPage(message);
+	}
+}
