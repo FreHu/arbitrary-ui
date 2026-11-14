@@ -17,6 +17,7 @@ import { keyWords } from './keys';
 import { t } from '../i18n/language.svelte';
 import {
 	formatMoneyObject,
+	formatValue,
 	isChipListKey,
 	moneyOf,
 	parseJsonString
@@ -883,6 +884,37 @@ const asTitle = (v: unknown) =>
 	(typeof v === 'string' && v.trim() && v.length <= 40) || typeof v === 'number'
 		? String(v)
 		: undefined;
+
+/** An object with more fields than this is a record that has an image, not an image. */
+const MAX_IMAGE_FIELDS = 6;
+
+/**
+ * The field holding the image an object wraps, `{ url, width, height, alt }` as schema.org,
+ * Shopify and Contentful write one, or `{ path, backgroundColor }`: the only field that reads as
+ * an image, beside plain values that describe it. An object with a title (a product with its
+ * picture) is named by that instead; one with several images (a set of sizes) has no one to show.
+ * `key`, the object's own (`featuredImage`), says an address without an image's extension is one.
+ */
+export function imageField(o: unknown, key?: string): string | undefined {
+	if (!isPlainObject(o)) return undefined;
+	const entries = Object.entries(o);
+	// Named, handled or coded (a product's name, a user's login, a SKU); an id or a type
+	// (schema.org's `@type`, Strapi's `id`) an image has too.
+	const named = entries.some(([k, v]) => titleRank(k) >= 3 && asTitle(v));
+	if (entries.length > MAX_IMAGE_FIELDS || named) return undefined;
+	let found: string | undefined;
+	for (const [k, v] of entries) {
+		if (!isPrimitive(v)) return undefined;
+		if (
+			typeof v !== 'string'
+			|| formatValue(key ? `${key}.${k}` : k, v, o).kind !== 'image'
+		)
+			continue;
+		if (found !== undefined) return undefined;
+		found = k;
+	}
+	return found;
+}
 
 /**
  * The field a person would use to name this object, if it has a short one.

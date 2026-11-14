@@ -121,6 +121,7 @@
 	"app.timeZone": "Time zone for dates",
 	"cell.close": "Close",
 	"cell.openText": "Show all of it below",
+	"cell.openImageFields": "Show the rest below",
 	"chart.barsFirst": "The first {shown} of {total}; the table below has every group.",
 	"chart.binRange": "{from} – {to} (excl.)",
 	"chart.binRangeLast": "{from} – {to}",

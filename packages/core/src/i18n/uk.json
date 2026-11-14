@@ -121,6 +121,7 @@
 	"app.timeZone": "Часовий пояс для дат",
 	"cell.close": "Закрити",
 	"cell.openText": "Показати повністю нижче",
+	"cell.openImageFields": "Показати решту нижче",
 	"chart.barsFirst": "Перші {shown} із {total}; у таблиці нижче є всі групи.",
 	"chart.binRange": "{from} – {to} (не включно)",
 	"chart.binRangeLast": "{from} – {to}",

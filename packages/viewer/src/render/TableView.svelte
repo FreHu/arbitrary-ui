@@ -20,6 +20,7 @@
 		KEY_COLUMN,
 		NOTE_COLUMN,
 		SMALL_TABLE,
+		imageField,
 		summarize,
 		unwrap,
 		VALUE_COLUMN,
@@ -794,6 +795,9 @@
 	}
 
 	const primitiveKey = (row: Row, c: ColumnKey) => formatKey(pivot, row.key, c);
+	/** The field of a cell's object that is the image it wraps (`imageField`). */
+	const imageIn = (v: unknown, row: Row, c: ColumnKey) =>
+		imageField(v, primitiveKey(row, c));
 
 	const layoutWidth = $derived.by(() => {
 		// A detail row is laid out at the full width: a table that can open one takes it from
@@ -1875,6 +1879,32 @@
 							summary
 						/>
 					</button>
+				{:else if isComplex(v, c) && imageIn(v, row, c)}
+					{@const open =
+						expanded.has(row.key) && (!!pivot || expanded.get(row.key) === c)}
+					{@const image = imageIn(v, row, c)!}
+					{@const o = v as Record<string, unknown>}
+					<!-- An object that wraps an image ({ url, width, height }) shows as the image; the rest
+					     opens below. -->
+					<span class="au-image-object">
+						<Primitive
+							key={`${primitiveKey(row, c)}.${image}`}
+							value={o[image]}
+							parent={o}
+							clamp
+						/>
+						<button
+							class="au-expand"
+							aria-expanded={open}
+							use:tooltip={open ? t('cell.close') : t('cell.openImageFields')}
+							onclick={() => toggle(row, c)}
+						>
+							<SpriteIcon
+								name="chevron-right"
+								class="au-expand-chevron"
+							/>
+						</button>
+					</span>
 				{:else if isComplex(v, c)}
 					{@const open =
 						expanded.has(row.key) && (!!pivot || expanded.get(row.key) === c)}

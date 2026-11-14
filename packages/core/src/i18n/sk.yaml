@@ -271,6 +271,9 @@ cell:
   # Tooltip on a button in a table cell that holds long text. A verb: shows the full text in a row
   # below the cell.
   openText: 'Zobraziť celé pod riadkom'
+  # Tooltip on a button beside an image in a table cell, where the image is one field of an object
+  # (its address, beside its size or colour). A verb: shows the object's other fields in a row below.
+  openImageFields: 'Zobraziť zvyšok pod riadkom'
 
 # Charts: bar, pie, line, scatter, histogram, heatmap, box plot and graph views, with their
 # captions, legends, tooltips and screen-reader names.

@@ -115,6 +115,7 @@ export interface MessageArgs {
 	'app.timeZone': never;
 	'app.viewNotInHints': never;
 	'cell.close': never;
+	'cell.openImageFields': never;
 	'cell.openText': never;
 	'chart.barsFirst': { shown: string | number; total: string | number };
 	'chart.binRange': { from: string | number; to: string | number };

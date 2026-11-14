@@ -121,6 +121,7 @@
 	"app.timeZone": "Časové pásmo pro data",
 	"cell.close": "Zavřít",
 	"cell.openText": "Zobrazit celé pod řádkem",
+	"cell.openImageFields": "Zobrazit zbytek pod řádkem",
 	"chart.barsFirst": "Prvních {shown} z {total}; tabulka níže obsahuje všechny skupiny.",
 	"chart.binRange": "{from} – {to} (bez horní meze)",
 	"chart.binRangeLast": "{from} – {to}",
