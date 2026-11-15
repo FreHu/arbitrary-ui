@@ -1488,6 +1488,7 @@ value:
   zoneUnclear: 'No time zone stated: shown as written. A "sourceZone" hint names the zone it was written in'
   clockUnclear: 'Hours and minutes, or minutes and seconds? Shown as written'
   bitrateUnitUnclear: 'No unit given: bits or kilobits per second? A "sourceUnit" hint of bps, kbps or Mbps says which'
+  dateUnitUnclear: 'Not a moment the date hint can read: seconds or milliseconds since 1970 (1973 to 2096). A "sourceUnit" hint, or a key ending in micros or nanos, names the unit'
   # Tooltip on the marker for an array with no items.
   emptyList: 'Empty list'
   # Tooltip on the marker for an object with no fields.

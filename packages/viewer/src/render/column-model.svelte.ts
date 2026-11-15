@@ -205,7 +205,13 @@ export class ColumnModel {
 				// Time between dates comes out in milliseconds: shown as a duration, "1.5 d".
 				return [
 					c,
-					isDurationPath(c) ? { format: 'duration' as const, ...hint } : hint
+					isDurationPath(c)
+						? {
+								format: 'duration' as const,
+								sourceUnit: 'ms' as const,
+								...hint
+							}
+						: hint
 				];
 			})
 		)

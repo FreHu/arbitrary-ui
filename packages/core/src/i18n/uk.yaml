@@ -1490,6 +1490,7 @@ value:
   zoneUnclear: 'Часовий пояс не вказано: показано як записано. Підказка «sourceZone» визначить пояс, у якому час записано'
   clockUnclear: 'Години й хвилини чи хвилини й секунди? Показано як записано'
   bitrateUnitUnclear: 'Одиницю не вказано: біти чи кілобіти за секунду? Підказка «sourceUnit» зі значенням bps, kbps або Mbps це визначить'
+  dateUnitUnclear: 'Мить, яку підказка дати не прочитає: секунди або мілісекунди від 1970 року (1973–2096). Одиницю визначить підказка «sourceUnit» або ключ, що закінчується на micros чи nanos'
   # Tooltip on the marker for an array with no items.
   emptyList: 'Порожній список'
   # Tooltip on the marker for an object with no fields.

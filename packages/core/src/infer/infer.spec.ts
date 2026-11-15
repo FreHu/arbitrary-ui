@@ -195,13 +195,17 @@ describe('formatValue numbers', () => {
 		expect(as('min', 90)).toBe('1.5 h');
 		expect(as('h', 1.5)).toBe('1.5 h');
 		expect(as('ms', 250)).toBe('250 ms');
-		// "format": "duration" alone reads milliseconds, as documented; with sourceUnit, that unit.
-		const formatted = (hint: Hint, n: number) =>
-			formatValue('took', n, undefined, EN_UTC, hint).text;
-		expect(formatted({ format: 'duration' }, 1500)).toBe('1.5 s');
-		expect(formatted({ format: 'duration', sourceUnit: 's' }, 1500)).toBe(
+		// "format": "duration" says what, not in what: as written; with sourceUnit, that unit.
+		const formatted = (hint: Hint, n: unknown) =>
+			formatValue('took', n, undefined, EN_UTC, hint);
+		expect(formatted({ format: 'duration' }, 1500)).toMatchObject({
+			text: '1,500',
+			unclear: expect.stringMatching(/sourceUnit/)
+		});
+		expect(formatted({ format: 'duration', sourceUnit: 's' }, 1500).text).toBe(
 			'25 min'
 		);
+		expect(formatted({ format: 'duration' }, 'PT25M').text).toBe('25 min');
 		// A key that says its unit needs no hint.
 		expect(fmt('durationMs', 1500).unclear).toBeUndefined();
 	});
@@ -273,6 +277,39 @@ describe('formatValue numbers', () => {
 		).toBe('2024-03-05T14:30:00.000');
 		// Sorting and filters read the same wall clock, whatever the reader's zone.
 		expect(isoMoment('2024-03-05T14:30:00')).toBe(Date.UTC(2024, 2, 5, 14, 30));
+	});
+	it("a date hint reads epochs in the unit stated, and leaves what it can't read as written", () => {
+		const date = (key: string, v: unknown, hint: Hint = {}) =>
+			formatValue(key, v, undefined, EN_UTC, {
+				format: 'date',
+				dateFormat: 'iso',
+				...hint
+			});
+		expect(date('at', 1709719200).text).toBe('2024-03-06T10:00:00.000Z');
+		expect(date('startMicros', 1709719200123456).text).toBe(
+			'2024-03-06T10:00:00.123Z'
+		);
+		expect(date('time_ns', 1709719200123 * 1e6).text).toBe(
+			'2024-03-06T10:00:00.123Z'
+		);
+		expect(date('ts_us', 1709719200123456).text).toBe(
+			'2024-03-06T10:00:00.123Z'
+		);
+		for (const key of ['ts_µs', 'start_μs'])
+			expect(date(key, 1709719200123456).text, key).toBe(
+				'2024-03-06T10:00:00.123Z'
+			);
+		// The US market's release date, in seconds; not microseconds.
+		expect(date('releaseUS', 1709719200).text).toBe('2024-03-06T10:00:00.000Z');
+		expect(date('day', 19788, { sourceUnit: 'h' }).text).not.toMatch(/^1970/);
+		// A yyyymmdd number isn't 1970, a microsecond epoch without the word isn't the year 55,800.
+		for (const n of [20231114, 1709719200123456]) {
+			const f = date('at', n);
+			expect(f.kind, String(n)).toBe('number');
+			expect(f.unclear, String(n)).toBeTruthy();
+		}
+		// "05/03/2024" is May 3 to the browser, March 5 in the UK: the hint doesn't apply.
+		expect(date('at', '05/03/2024').kind).not.toBe('date');
 	});
 	it('one value above 1 settles a percent column on 0-100', () => {
 		const cpu = columnKey('cpu_percent');

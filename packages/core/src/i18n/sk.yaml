@@ -1485,6 +1485,7 @@ value:
   zoneUnclear: 'Časové pásmo chýba: zobrazené, ako je zapísané. Pokyn „sourceZone“ určí pásmo, v ktorom bol čas zapísaný'
   clockUnclear: 'Hodiny a minúty, alebo minúty a sekundy? Zobrazené, ako je zapísané'
   bitrateUnitUnclear: 'Jednotka chýba: bity, alebo kilobity za sekundu? Pokyn „sourceUnit“ s hodnotou bps, kbps alebo Mbps to určí'
+  dateUnitUnclear: 'Okamih, ktorý pokyn pre dátum neprečíta: sekundy alebo milisekundy od roku 1970 (1973 až 2096). Jednotku určí pokyn „sourceUnit“ alebo kľúč končiaci na micros či nanos'
   # Tooltip on the marker for an array with no items.
   emptyList: 'Prázdny zoznam'
   # Tooltip on the marker for an object with no fields.

@@ -1184,6 +1184,19 @@ const boolText = (b: boolean): Formatted => ({
 	tone: b ? 'good' : 'neutral'
 });
 
+/** A number shown as written, its column marked with why. */
+const asWritten = (
+	n: number,
+	unclear: string,
+	o: FormatOptions
+): Formatted => ({
+	kind: 'number',
+	text: numberFormat(o.locale, {}).format(n),
+	title: unclear,
+	unclear,
+	align: 'right'
+});
+
 const percentText = (
 	n: number,
 	scale: PercentScale,
@@ -1224,14 +1237,7 @@ function percentOf(
 	if (scale) return percentText(n, scale, raw, o, digits);
 	if (n === 0)
 		return { ...percentText(0, 'fraction', raw, o, digits), scale: undefined };
-	const unclear = t('value.percentScaleUnclear');
-	return {
-		kind: 'number',
-		text: numberFormat(o.locale, {}).format(n),
-		title: unclear,
-		unclear,
-		align: 'right'
-	};
+	return asWritten(n, t('value.percentScaleUnclear'), o);
 }
 
 const bytesText = (n: number, raw: string, o: FormatOptions): Formatted => ({
@@ -1346,6 +1352,47 @@ function codeIn(s: string, o: FormatOptions): Formatted | undefined {
 	};
 }
 
+/** With the micro sign (U+00B5) and the Greek mu (U+03BC) it is often typed as. */
+const EPOCH_MICROS_LAST = new Set([
+	'micros',
+	'microseconds',
+	'usec',
+	'µs',
+	'μs'
+]);
+const EPOCH_NANOS_LAST = new Set(['nanos', 'nanoseconds', 'nsec']);
+/** Before `us` or `ns`, the word that makes them a unit: `time_us`, not `releaseUS` (the market). */
+const EPOCH_UNIT_AFTER = new Set([
+	'time',
+	'ts',
+	'timestamp',
+	'epoch',
+	'start',
+	'end',
+	'at'
+]);
+
+/** Per millisecond: 1000 for a key in microseconds, a million in nanoseconds. */
+function epochScale(words: string[]): number | undefined {
+	const last = words.at(-1) ?? '';
+	const unit = EPOCH_UNIT_AFTER.has(words.at(-2) ?? '');
+	if (EPOCH_MICROS_LAST.has(last) || (last === 'us' && unit)) return 1e3;
+	if (EPOCH_NANOS_LAST.has(last) || (last === 'ns' && unit)) return 1e6;
+	return undefined;
+}
+
+/**
+ * The moment a number under a date hint names: in the unit sourceUnit or the key states
+ * (`startMicros`, `time_ns`), else seconds or milliseconds in the epoch window. Undefined
+ * otherwise: `20231114` isn't 1970, nor a microsecond epoch the year 55,800.
+ */
+function hintedEpoch(n: number, words: string[], hint: Hint): Date | undefined {
+	if (isDurationUnit(hint.sourceUnit))
+		return new Date(n * UNIT_MS[hint.sourceUnit]);
+	const scale = epochScale(words);
+	return scale ? new Date(n / scale) : epochToDate(n);
+}
+
 /** Formats as the hinted kind, or returns undefined when the value can't be shown that way. */
 function formatAs(
 	kind: FormatKind,
@@ -1397,17 +1444,13 @@ function formatAs(
 					: undefined;
 			if (!span && typeof value === 'string' && isTwoPartClock(value))
 				return clockAsWritten(value);
-			return span
-				? textDuration(span, raw, o)
-				: num(() =>
-						durationText(
-							n!
-								* UNIT_MS[
-									isDurationUnit(hint?.sourceUnit) ? hint.sourceUnit : 'ms'
-								],
-							o
-						)
-					);
+			if (span) return textDuration(span, raw, o);
+			// The hint says duration, not in what: as written until sourceUnit says.
+			return num(() =>
+				isDurationUnit(hint.sourceUnit)
+					? durationText(n! * UNIT_MS[hint.sourceUnit], o)
+					: asWritten(n!, t('value.durationUnitUnclear'), o)
+			);
 		}
 		case 'date': {
 			if (typeof value === 'string' && ISO_DATE.test(value)) {
@@ -1424,11 +1467,12 @@ function formatAs(
 					)
 				);
 			}
-			let d: Date | undefined;
-			if (n !== undefined) d = epochToDate(n) ?? new Date(n);
-			else if (typeof value === 'string') d = new Date(value);
-			if (!d || isNaN(d.getTime())) return undefined;
-			return dateText(d, true, raw, o, hint.dateFormat);
+			// "05/03/2024" is May 3 to Date and March 5 in the UK: not read.
+			if (n === undefined || !Number.isFinite(n)) return undefined;
+			const d = hintedEpoch(n, words, hint);
+			return d
+				? dateText(d, true, raw, o, hint.dateFormat)
+				: asWritten(n, t('value.dateUnitUnclear'), o);
 		}
 		case 'chip':
 			return {
@@ -1573,14 +1617,7 @@ function guess(
 				align: 'right'
 			};
 		if (last === 'bitrate' || (last === 'rate' && any(BIT_ANY))) {
-			const unclear = t('value.bitrateUnitUnclear');
-			return {
-				kind: 'number',
-				text: numberFormat(o.locale, {}).format(n),
-				title: unclear,
-				unclear,
-				align: 'right'
-			};
+			return asWritten(n, t('value.bitrateUnitUnclear'), o);
 		}
 		if (any(PERCENT_ANY)) return percentOf(n, raw, o, hint);
 		const claimed = claim('number', n, {
@@ -1607,14 +1644,7 @@ function guess(
 		if (DURATION_MS_LAST.has(last) || seconds)
 			return durationText(seconds ? n * 1000 : n, o);
 		if (UNITLESS_DURATION.has(last)) {
-			const unclear = t('value.durationUnitUnclear');
-			return {
-				kind: 'number',
-				text: numberFormat(o.locale, {}).format(n),
-				title: unclear,
-				unclear,
-				align: 'right'
-			};
+			return asWritten(n, t('value.durationUnitUnclear'), o);
 		}
 		if (any(MONEY_ANY) || hint?.currency)
 			return formatMoney(n, words, parent, o, raw, hint);

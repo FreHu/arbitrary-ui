@@ -151,7 +151,16 @@ function tableReport(
 	const base = new Map<string, Hint | undefined>(
 		ordered.map((c) => {
 			const h = resolve(c);
-			return [c, isDurationPath(c) ? { format: 'duration' as const, ...h } : h];
+			return [
+				c,
+				isDurationPath(c)
+					? {
+							format: 'duration' as const,
+							sourceUnit: 'ms' as const,
+							...h
+						}
+					: h
+			];
 		})
 	);
 	const convertedFrom = new Map(

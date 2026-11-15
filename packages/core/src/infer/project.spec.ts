@@ -205,7 +205,7 @@ describe('list projections', () => {
 			36 * hour,
 			undefined,
 			{ locale: 'en-US' },
-			{ format: 'duration' }
+			{ format: 'duration', sourceUnit: 'ms' }
 		);
 		expect(gap.text).toBe('1.5 d');
 		expect(gap.title).toBe('1 d 12 h · 129,600,000 ms');

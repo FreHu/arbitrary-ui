@@ -578,6 +578,7 @@
 	"value.zoneUnclear": "Časové pásmo chybí: zobrazeno, jak je zapsáno. Pokyn „sourceZone“ určí pásmo, ve kterém byl čas zapsán",
 	"value.clockUnclear": "Hodiny a minuty, nebo minuty a sekundy? Zobrazeno, jak je zapsáno",
 	"value.bitrateUnitUnclear": "Jednotka chybí: bity, nebo kilobity za sekundu? Pokyn „sourceUnit“ s hodnotou bps, kbps nebo Mbps to určí",
+	"value.dateUnitUnclear": "Okamžik, který pokyn pro datum nepřečte: sekundy nebo milisekundy od roku 1970 (1973 až 2096). Jednotku určí pokyn „sourceUnit“ nebo klíč končící na micros či nanos",
 	"value.emptyList": "Prázdný seznam",
 	"value.emptyObject": "Prázdný objekt",
 	"value.encodedBase64Json": "base64 JSON",
