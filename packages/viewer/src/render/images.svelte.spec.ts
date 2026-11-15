@@ -32,6 +32,41 @@ describe('images', () => {
 			.toBe(`data:image/png;base64,${png}`);
 	});
 
+	it('an SVG shows as a picture and nothing in it runs or fetches: its scripts, handlers, outside images', async () => {
+		// The broken image's onerror runs if this markup is ever put in the page (checked by hand:
+		// inserted as a fragment it fires; the script and an onload don't, inserted that way).
+		const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" onload="window.svgHit = 'onload'">
+			<script>window.svgHit = 'script'</script>
+			<image href="data:," onerror="window.svgHit = 'onerror'"/>
+			<image href="https://tracker.example.com/pixel.png" width="1" height="1"/>
+			<rect width="10" height="10" fill="red" onmouseover="window.svgHit = 'hover'"/>
+		</svg>`;
+		const inData = `data:image/svg+xml;base64,${btoa(svg)}`;
+		const beside = new Blob([svg], { type: 'image/svg+xml' });
+		await render(Preview, {
+			value: { inData, beside: 'logo.svg' },
+			localFile: () => Promise.resolve(beside)
+		});
+		await expect
+			.poll(() => document.querySelectorAll('.au-image img').length)
+			.toBe(2);
+		const imgs = [
+			...document.querySelectorAll<HTMLImageElement>('.au-image img')
+		];
+		await expect.poll(() => imgs.every((i) => i.complete)).toBe(true);
+		// Drawn: it loaded as an image, at its size.
+		expect(imgs.map((i) => i.naturalWidth)).toEqual([10, 10]);
+		for (const img of imgs) await page.elementLocator(img).hover();
+		expect((window as { svgHit?: string }).svgHit).toBeUndefined();
+		// Only ever as an <img>: the file's markup is never put in the page.
+		expect(document.querySelector('.au-image svg rect')).toBeNull();
+		expect(
+			performance
+				.getEntriesByType('resource')
+				.some((e) => e.name.startsWith('https://tracker.example.com'))
+		).toBe(false);
+	});
+
 	it('an object that wraps an image shows in a cell as the image, the rest opening below', async () => {
 		const rows = [1, 2, 3].map((id) => ({
 			id,
