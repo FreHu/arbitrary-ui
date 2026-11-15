@@ -1,7 +1,9 @@
 // Values a database export wraps in a one-field object to say their type, read as the value:
 // MongoDB Extended JSON (`{ "$date": … }`), DynamoDB (`{ "N": "12" }`), Firestore REST
-// (`{ "timestampValue": … }`), and protobuf timestamps (`{ seconds, nanos }`).
+// (`{ "timestampValue": … }`), and protobuf's `{ seconds, nanos }`.
 import { isPlainObject } from './guards';
+import { keyWords } from './keys';
+import { namesMoment, namesSpan } from './values';
 
 /** Not a wrapper. Distinct from undefined so `{ "NULL": true }` can stand for null. */
 export const NOT_TYPED = Symbol('not typed');
@@ -125,8 +127,33 @@ function firestoreDocument(v: Record<string, unknown>): unknown {
 	};
 }
 
-/** The value a type wrapper holds, or NOT_TYPED when `v` isn't one. */
-export function typedValue(v: unknown): unknown {
+/**
+ * Protobuf's `{ seconds, nanos }`, as Go's encoding/json writes both a Timestamp and a Duration:
+ * a moment when the seconds fall in the epoch window (1973-2096) or the key names a time, an
+ * ISO 8601 duration under a span key (`timeout`), else NOT_TYPED, to show as written.
+ */
+function protobufTime(
+	seconds: number,
+	nanos: number,
+	key: string | undefined
+): unknown {
+	const words = key ? keyWords(key) : [];
+	if (namesSpan(words)) {
+		const s = (Math.abs(seconds) + Math.abs(nanos) / 1e9)
+			.toFixed(9)
+			.replace(/\.?0+$/, '');
+		return `${seconds < 0 || nanos < 0 ? '-' : ''}PT${s}S`;
+	}
+	if ((seconds >= 1e8 && seconds < 4e9) || namesMoment(words))
+		return iso(seconds * 1000 + nanos / 1e6);
+	return NOT_TYPED;
+}
+
+/**
+ * The value a type wrapper holds, or NOT_TYPED when `v` isn't one. `key`, the field it sits
+ * under, tells protobuf's moments from its spans.
+ */
+export function typedValue(v: unknown, key?: string): unknown {
 	if (!isPlainObject(v)) return NOT_TYPED;
 	const keys = Object.keys(v);
 	if ('fields' in v) return firestoreDocument(v);
@@ -137,7 +164,7 @@ export function typedValue(v: unknown): unknown {
 		&& typeof v.nanos === 'number'
 	) {
 		const s = numeric(v.seconds);
-		return typeof s === 'number' ? iso(s * 1000 + v.nanos / 1e6) : NOT_TYPED;
+		return typeof s === 'number' ? protobufTime(s, v.nanos, key) : NOT_TYPED;
 	}
 	if (keys.length !== 1) return NOT_TYPED;
 	const [k] = keys;

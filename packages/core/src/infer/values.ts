@@ -285,7 +285,7 @@ const TIME_WORDS = new Set([
 ]);
 
 /** Whether a number's key says it is a moment (an epoch); see WEAK_MOMENT for the weak words. */
-function namesMoment(words: string[]): boolean {
+export function namesMoment(words: string[]): boolean {
 	const last = words.at(-1) ?? '';
 	if (words.length === 1 && ALONE_MOMENT.has(last)) return true;
 	if (DATE_LAST.has(last) || words.some((w) => MOMENT_ANY.has(w))) return true;
@@ -333,6 +333,10 @@ const DURATION_TEXT_ANY = new Set([
 const GO_TEXT_ANY = new Set(
 	[...DURATION_TEXT_ANY].filter((w) => w !== 'length')
 );
+
+/** Whether a key says its value is a span of time: `timeout`, `retryDelay`, `uptime`. */
+export const namesSpan = (words: string[]) =>
+	words.some((w) => GO_TEXT_ANY.has(w));
 const SECONDS_LAST = new Set(['seconds', 'secs', 'sec']);
 const DATE_LAST = new Set([
 	'at',

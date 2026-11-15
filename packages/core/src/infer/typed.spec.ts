@@ -81,6 +81,35 @@ describe('not type wrappers', () => {
 		expect(typedValue({ seconds: '1709719200', nanos: 500000000 })).toBe(
 			'2024-03-06T10:00:00.500Z'
 		);
+		// Before 1973, only when the key names a time.
+		expect(typedValue({ seconds: -1e8, nanos: 0 }, 'birthDate')).toBe(
+			'1966-10-31T14:13:20.000Z'
+		);
+	});
+	it("protobuf durations, as Go's encoding/json writes them, read as durations under a span key", () => {
+		expect(typedValue({ seconds: 30, nanos: 0 }, 'timeout')).toBe('PT30S');
+		expect(typedValue({ seconds: 1, nanos: 500000000 }, 'retryDelay')).toBe(
+			'PT1.5S'
+		);
+		expect(typedValue({ seconds: 0, nanos: -1 }, 'latency')).toBe(
+			'-PT0.000000001S'
+		);
+		// Neither a moment nor a span: shown as written, not as January 1970.
+		expect(typedValue({ seconds: 30, nanos: 0 }, 'value')).toBe(NOT_TYPED);
+		expect(typedValue({ seconds: 30, nanos: 0 })).toBe(NOT_TYPED);
+	});
+	it('a protobuf duration in a document reads by its field, items by their list', () => {
+		expect(
+			normalize({
+				timeout: { seconds: 30, nanos: 0 },
+				retryTimeout: [{ seconds: 90, nanos: 0 }],
+				createdAt: { seconds: 1709719200, nanos: 0 }
+			})
+		).toEqual({
+			timeout: 'PT30S',
+			retryTimeout: ['PT90S'],
+			createdAt: '2024-03-06T10:00:00.000Z'
+		});
 	});
 	it('a one-field object that only looks like one stays as it is', () => {
 		for (const v of [

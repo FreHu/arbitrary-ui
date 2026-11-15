@@ -45,8 +45,8 @@ export function pairsObject(v: unknown): Record<string, unknown> | undefined {
 }
 
 /** What a wrapper stands for, or NOT_TYPED when `v` isn't one; a typed null is null. */
-function replacement(v: unknown): unknown {
-	const typed = typedValue(v);
+function replacement(v: unknown, key: string | undefined): unknown {
+	const typed = typedValue(v, key);
 	if (typed !== NOT_TYPED) return typed;
 	return connectionItems(v) ?? pairsObject(v) ?? NOT_TYPED;
 }
@@ -55,11 +55,14 @@ function replacement(v: unknown): unknown {
 export function normalize(root: unknown): unknown {
 	// Past this, nesting is left as it is rather than risk the stack; wrappers are never this deep.
 	const MAX_DEPTH = 500;
-	const fix = (v: unknown, depth = 0): unknown => {
+	// `key`: the nearest field name, an array's items taking their array's.
+	const fix = (v: unknown, depth = 0, key?: string): unknown => {
 		if (depth > MAX_DEPTH) return v;
-		const r = replacement(v);
-		if (r !== NOT_TYPED) return fix(r, depth + 1);
-		return mapChildren(v, (x) => fix(x, depth + 1));
+		const r = replacement(v, key);
+		if (r !== NOT_TYPED) return fix(r, depth + 1, key);
+		return mapChildren(v, (x, k) =>
+			fix(x, depth + 1, typeof k === 'string' ? k : key)
+		);
 	};
 	return fix(root);
 }
