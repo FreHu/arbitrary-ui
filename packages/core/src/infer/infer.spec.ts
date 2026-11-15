@@ -86,12 +86,26 @@ describe('empty values', () => {
 
 describe('media fields', () => {
 	const en = { locale: 'en-US' };
-	it('bitrates read in bits per second units', () => {
-		expect(formatValue('bitrate', 32368, undefined, en).text).toBe('32.4 kb/s');
-		expect(formatValue('averageBitrate', 1_234_567, undefined, en).text).toBe(
+	it('bitrates read in the unit the key or a hint states', () => {
+		expect(formatValue('bps', 32368, undefined, en).text).toBe('32.4 kb/s');
+		expect(formatValue('bitsPerSecond', 1_234_567, undefined, en).text).toBe(
 			'1.2 Mb/s'
 		);
-		expect(formatValue('bit_rate', 640, undefined, en).text).toBe('640 bit/s');
+		expect(formatValue('bitrateKbps', 320, undefined, en).text).toBe(
+			'320 kb/s'
+		);
+		expect(formatValue('downlinkMbps', 2.5, undefined, en).text).toBe(
+			'2.5 Mb/s'
+		);
+		// Subsonic's bitRate 320 is kbps, ffprobe's bit_rate bits per second: as written.
+		for (const key of ['bitRate', 'bit_rate', 'averageBitrate']) {
+			const f = formatValue(key, 320, undefined, en);
+			expect(f.text, key).toBe('320');
+			expect(f.unclear, key).toMatch(/sourceUnit/);
+		}
+		expect(
+			formatValue('bitRate', 320, undefined, en, { sourceUnit: 'kbps' }).text
+		).toBe('320 kb/s');
 	});
 	it('MIME types are one kind however long: not a chip when short and text when long', () => {
 		const short = formatValue('mimeType', 'video/mp4; codecs="avc1.640028"');

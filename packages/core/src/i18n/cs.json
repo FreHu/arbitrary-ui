@@ -577,6 +577,7 @@
 	"value.percentScaleUnclear": "Měřítko chybí: je 0,5 polovina, nebo půl procenta? Pokyn „sourceUnit“ s hodnotou fraction nebo percent to určí",
 	"value.zoneUnclear": "Časové pásmo chybí: zobrazeno, jak je zapsáno. Pokyn „sourceZone“ určí pásmo, ve kterém byl čas zapsán",
 	"value.clockUnclear": "Hodiny a minuty, nebo minuty a sekundy? Zobrazeno, jak je zapsáno",
+	"value.bitrateUnitUnclear": "Jednotka chybí: bity, nebo kilobity za sekundu? Pokyn „sourceUnit“ s hodnotou bps, kbps nebo Mbps to určí",
 	"value.emptyList": "Prázdný seznam",
 	"value.emptyObject": "Prázdný objekt",
 	"value.encodedBase64Json": "base64 JSON",

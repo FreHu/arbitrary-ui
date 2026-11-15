@@ -1484,6 +1484,7 @@ value:
   percentScaleUnclear: 'Měřítko chybí: je 0,5 polovina, nebo půl procenta? Pokyn „sourceUnit“ s hodnotou fraction nebo percent to určí'
   zoneUnclear: 'Časové pásmo chybí: zobrazeno, jak je zapsáno. Pokyn „sourceZone“ určí pásmo, ve kterém byl čas zapsán'
   clockUnclear: 'Hodiny a minuty, nebo minuty a sekundy? Zobrazeno, jak je zapsáno'
+  bitrateUnitUnclear: 'Jednotka chybí: bity, nebo kilobity za sekundu? Pokyn „sourceUnit“ s hodnotou bps, kbps nebo Mbps to určí'
   # Tooltip on the marker for an array with no items.
   emptyList: 'Prázdný seznam'
   # Tooltip on the marker for an object with no fields.

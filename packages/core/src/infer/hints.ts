@@ -75,7 +75,10 @@ export type DurationUnit = (typeof DURATION_UNITS)[number];
 /** What a percentage's number counts: 0.15 as a fraction and 15 as a percent are both 15%. */
 export const PERCENT_SCALES = ['fraction', 'percent'] as const;
 export type PercentScale = (typeof PERCENT_SCALES)[number];
-export type SourceUnit = DurationUnit | PercentScale;
+/** What a bitrate's number counts: Subsonic's bitRate 320 is kbps, ffprobe's bit_rate bps. */
+export const BITRATE_UNITS = ['bps', 'kbps', 'Mbps'] as const;
+export type BitrateUnit = (typeof BITRATE_UNITS)[number];
+export type SourceUnit = DurationUnit | PercentScale | BitrateUnit;
 /** The views a hint can name, before plugins add theirs. */
 const VIEWS = [
 	'auto',
@@ -716,7 +719,11 @@ export function parseHints(text: string): ParsedHints {
 					else bad();
 					break;
 				case 'sourceUnit':
-					if (isOneOf(DURATION_UNITS, v) || isOneOf(PERCENT_SCALES, v))
+					if (
+						isOneOf(DURATION_UNITS, v)
+						|| isOneOf(PERCENT_SCALES, v)
+						|| isOneOf(BITRATE_UNITS, v)
+					)
 						hint.sourceUnit = v;
 					else bad();
 					break;
@@ -1116,9 +1123,9 @@ const HINT_PROPERTIES = {
 			'ISO 4217 code for money, e.g. "EUR". A number with it shows as money. It wins over a currency field in the row (currency, currencyCode, currency_code, curr, ccy), so leave it out when rows name their own'
 	},
 	sourceUnit: {
-		enum: [...DURATION_UNITS, ...PERCENT_SCALES],
+		enum: [...DURATION_UNITS, ...PERCENT_SCALES, ...BITRATE_UNITS],
 		description:
-			'What a number counts. ms, s, min or h: a duration (90 with "s" reads 1:30); without it, a number under a key that only says "duration" shows as written, as it may be seconds or milliseconds. fraction or percent: a percentage\'s scale (0.15 with "fraction" and 15 with "percent" both read 15%); without it, a percentage of 1 or less shows as written, as it may be either'
+			'What a number counts. ms, s, min or h: a duration (90 with "s" reads 1:30); without it, a number under a key that only says "duration" shows as written, as it may be seconds or milliseconds. fraction or percent: a percentage\'s scale (0.15 with "fraction" and 15 with "percent" both read 15%); without it, a percentage of 1 or less shows as written, as it may be either. bps, kbps or Mbps: a bitrate (320 with "kbps" reads 320 kb/s); without it, a bare bitrate shows as written, as Subsonic gives kbps and ffprobe bits per second'
 	},
 	decimals: {
 		type: 'integer',

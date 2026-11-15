@@ -9,6 +9,7 @@ import type {
 	DurationUnit,
 	FormatKind,
 	Hint,
+	BitrateUnit,
 	PercentScale,
 	SourceUnit
 } from './hints';
@@ -497,6 +498,29 @@ const COLOR_WORDS = new Set([
 const MIME_RE =
 	/^(application|audio|font|image|message|model|multipart|text|video)\/[\w.+-]{1,100}(\s*;[^\n]{0,500})?$/i;
 const BIT_ANY = new Set(['bit', 'bits']);
+/** Bits per second in each unit a key or hint can state. */
+const BIT_SCALE: Record<BitrateUnit, number> = {
+	bps: 1,
+	kbps: 1e3,
+	Mbps: 1e6
+};
+const isBitrateUnit = (u: SourceUnit | undefined): u is BitrateUnit =>
+	u !== undefined && u in BIT_SCALE;
+
+/** The unit a key states for a bitrate: `bps`, `bitsPerSecond`, `bitrateKbps`, `mbps`. */
+function statedBitrate(words: string[]): BitrateUnit | undefined {
+	const last = words.at(-1);
+	if (last === 'bps') return 'bps';
+	if (last === 'kbps') return 'kbps';
+	if (last === 'mbps') return 'Mbps';
+	if (
+		last === 'second'
+		&& words.includes('per')
+		&& words.some((w) => BIT_ANY.has(w))
+	)
+		return 'bps';
+	return undefined;
+}
 
 /** Bits per second in the largest unit that keeps the number at least 1: 32.4 kb/s, 1.2 Mb/s. */
 function formatBitrate(n: number, locale?: string): string {
@@ -1537,18 +1561,27 @@ function guess(
 			const d = epochToDate(n);
 			if (d) return dateText(d, true, raw, o, hint?.dateFormat);
 		}
-		// Bits per second: `bitrate`, `averageBitrate`, `bit_rate`, `bps`.
-		if (
-			last === 'bitrate'
-			|| last === 'bps'
-			|| (last === 'rate' && any(BIT_ANY))
-		)
+		// A bitrate in the unit its key or hint states; a bare `bitrate` may be bps or kbps.
+		const bitUnit = isBitrateUnit(hint?.sourceUnit)
+			? hint.sourceUnit
+			: statedBitrate(words);
+		if (bitUnit)
 			return {
 				kind: 'number',
-				text: formatBitrate(n, o.locale),
+				text: formatBitrate(n * BIT_SCALE[bitUnit], o.locale),
 				title: raw,
 				align: 'right'
 			};
+		if (last === 'bitrate' || (last === 'rate' && any(BIT_ANY))) {
+			const unclear = t('value.bitrateUnitUnclear');
+			return {
+				kind: 'number',
+				text: numberFormat(o.locale, {}).format(n),
+				title: unclear,
+				unclear,
+				align: 'right'
+			};
+		}
 		if (any(PERCENT_ANY)) return percentOf(n, raw, o, hint);
 		const claimed = claim('number', n, {
 			words,

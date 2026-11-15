@@ -574,6 +574,7 @@ export interface MessageArgs {
 	'table.value': never;
 	'value.ariaCaption': { count: number; n: string | number };
 	'value.ariaTitle': never;
+	'value.bitrateUnitUnclear': never;
 	'value.clickToEnlarge': never;
 	'value.clickToShorten': never;
 	'value.clickToShrink': never;
