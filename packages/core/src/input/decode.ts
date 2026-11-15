@@ -128,7 +128,7 @@ export async function readFile(
 	const bytes = new Uint8Array(await file.arrayBuffer());
 	const type = fileTypeOf(file.name);
 	if (type?.document) {
-		let doc = type.document(file.name, bytes);
+		let doc = await type.document(file.name, bytes);
 		if (companion && type.companion) doc = type.companion.join(doc, companion);
 		return {
 			name: file.name,

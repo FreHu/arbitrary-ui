@@ -70,7 +70,10 @@ export interface FileType {
 	 * document it opens as. It is never saved back. Naming the file itself in the document lets
 	 * the viewer read it again (ViewerHost.localFile).
 	 */
-	document?(name: string, bytes: Uint8Array): Record<string, unknown>;
+	document?(
+		name: string,
+		bytes: Uint8Array
+	): Record<string, unknown> | Promise<Record<string, unknown>>;
 	/** A file of the same name beside it (`song.lrc` by `song.mp3`), whose text joins its document. */
 	companion?: {
 		extension: string;
