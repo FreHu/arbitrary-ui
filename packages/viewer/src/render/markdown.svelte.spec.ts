@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
 import Preview from './Preview.svelte';
 import { show } from './table-testing';
 import './layout.css';
@@ -35,6 +36,23 @@ describe('markdown', () => {
 		await render(Preview, { value: { info: { title: 'Notes', description } } });
 		await expect.element(page.getByText(/\*\*bold\*\*/)).toBeVisible();
 		expect(document.querySelector('.au-markdown')).toBeNull();
+	});
+
+	it('opens a relative link through the page, and scrolls a #heading in place', async () => {
+		const opened: string[] = [];
+		await render(Preview, {
+			value: parseMarkdown(
+				'# Notes\n\n[europe.json](europe.json) and [Albania](#albania)\n\n## Albania\n\nText'
+			),
+			onlink: (href) => {
+				opened.push(href);
+				return true;
+			}
+		});
+		await page.getByRole('link', { name: 'europe.json' }).click();
+		expect(opened).toEqual(['europe.json']);
+		await page.getByRole('link', { name: 'Albania' }).click();
+		expect(document.activeElement?.tagName).toBe('H2');
 	});
 
 	it('reads OpenAPI in a string as its own document: its descriptions, not the table’s', async () => {

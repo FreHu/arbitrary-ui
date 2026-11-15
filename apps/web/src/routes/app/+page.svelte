@@ -421,6 +421,43 @@
 		editors.tab = 'data';
 	}
 
+	/** A relative link in the open document: a sibling file in the same folder opens here. */
+	function openLinkedFile(href: string): boolean {
+		const at = ws.current;
+		if (!at?.path) return false;
+		const o = ws.opened.find((x) => x.entry.id === at.id);
+		if (!o?.files) return false;
+		const bare = href.split('#')[0].split('?')[0];
+		if (!bare || /^[a-z][a-z0-9+.-]*:/i.test(bare) || bare.startsWith('//'))
+			return false;
+		let path: string;
+		try {
+			path = decodeURIComponent(bare);
+		} catch {
+			return false;
+		}
+		const dir = at.path.includes('/')
+			? at.path.slice(0, at.path.lastIndexOf('/') + 1)
+			: '';
+		const target = withinFolder(dir + path);
+		if (!target || !o.files.some((f) => f.path === target)) return false;
+		void openDoc({ id: at.id, path: target });
+		return true;
+	}
+
+	/** `a/../b` inside the folder; undefined when it climbs above it. */
+	function withinFolder(path: string): string | undefined {
+		const out: string[] = [];
+		for (const part of path.split('/')) {
+			if (!part || part === '.') continue;
+			if (part === '..') {
+				if (!out.length) return undefined;
+				out.pop();
+			} else out.push(part);
+		}
+		return out.join('/');
+	}
+
 	function showLoaded(d: Loaded) {
 		readFromBytes(d.file);
 		opened = [];
@@ -1585,6 +1622,7 @@
 				{#key previewRun}<Preview
 						value={parsed}
 						onviewedits={(e) => (viewEdits = e)}
+						onlink={openLinkedFile}
 						hints={settings.hints}
 						format={settings.format}
 						theme={settings.theme}

@@ -53,6 +53,7 @@
 		webMedia,
 		blocksWebMedia = false,
 		onviewedits,
+		onlink,
 		class: className = ''
 	}: {
 		value: unknown;
@@ -98,6 +99,8 @@
 		 * to them, each time it changes: for a host that can write the hints to save the view.
 		 */
 		onviewedits?: (edits: HintEdit[]) => void;
+		/** A link inside the document to a local file: the page opens it and says whether it did. */
+		onlink?: (href: string) => boolean;
 		/** On the preview's root: where a theme's background reaches. */
 		class?: string;
 	} = $props();
@@ -239,6 +242,59 @@
 	$effect(() => onviewedits?.([...viewEdits.values()].flat()));
 
 	let root: HTMLDivElement;
+
+	const headingSlug = (text: string) =>
+		text
+			.trim()
+			.toLowerCase()
+			.replace(/[^\p{L}\p{N}\s-]/gu, '')
+			.replace(/\s+/g, '-');
+
+	/** A `#heading` link scrolls here; a link to a sibling file goes to the page, if it opens it. */
+	function onAnchorClick(e: MouseEvent) {
+		if (
+			e.defaultPrevented
+			|| e.button !== 0
+			|| e.metaKey
+			|| e.ctrlKey
+			|| e.shiftKey
+			|| e.altKey
+		)
+			return;
+		const a = (e.target as Element).closest<HTMLAnchorElement>('a[href]');
+		if (!a || !root.contains(a)) return;
+		const href = a.getAttribute('href') ?? '';
+		if (href.startsWith('#')) {
+			e.preventDefault();
+			const fragment = decodeURIComponent(href.slice(1));
+			let target: HTMLElement | null;
+			try {
+				target = root.querySelector<HTMLElement>(`#${CSS.escape(fragment)}`);
+			} catch {
+				target = null;
+			}
+			target ??=
+				[...root.querySelectorAll<HTMLElement>('h1,h2,h3,h4,h5,h6')].find(
+					(h) => headingSlug(h.textContent ?? '') === headingSlug(fragment)
+				) ?? null;
+			if (!target) return;
+			target.setAttribute('tabindex', '-1');
+			target.focus({ preventScroll: true });
+			target.scrollIntoView({ block: 'start' });
+			return;
+		}
+		if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(href)) return;
+		if (onlink?.(href)) e.preventDefault();
+	}
+
+	// A delegated listener, so the preview's root stays a plain element: a link is handled
+	// wherever it is written, in a paragraph or a table cell.
+	$effect(() => {
+		const el = root;
+		const handler = (e: MouseEvent) => onAnchorClick(e);
+		el.addEventListener('click', handler);
+		return () => el.removeEventListener('click', handler);
+	});
 	/** The whole document shown over the window (see maximize.ts); a table in it can lie over that. */
 	let maximized = $state(false);
 
