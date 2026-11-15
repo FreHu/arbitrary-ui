@@ -231,6 +231,14 @@ describe('formatValue with hints', () => {
 		).toEqual([undefined, undefined, undefined, undefined, undefined]);
 		expect(errors).toHaveLength(5);
 	});
+	it('a sourceUnit is one the number formatter knows, bp included', () => {
+		const { hints, errors } = parseHints(
+			'{"a": {"sourceUnit": "bp"}, "b": {"sourceUnit": "Mbps"}, "c": {"sourceUnit": "bit"}}'
+		);
+		expect([hints.a?.sourceUnit, hints.b?.sourceUnit]).toEqual(['bp', 'Mbps']);
+		expect(hints.c?.sourceUnit).toBeUndefined();
+		expect(errors).toHaveLength(1);
+	});
 	it('a multiplier is a finite number that isn’t zero', () => {
 		const { hints, errors } = parseHints(
 			'{"a": {"multiplier": 10000}, "b": {"multiplier": 0}, "c": {"multiplier": "x"}, "d": {"multiplier": 0.01}}'

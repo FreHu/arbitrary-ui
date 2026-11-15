@@ -116,6 +116,32 @@ describe('media fields', () => {
 			formatValue('bitRate', 320, undefined, en, { sourceUnit: 'kbps' }).text
 		).toBe('320 kb/s');
 	});
+	it('basis points read as bp, and say the percent when the key or hint does', () => {
+		const bp = (key: string, value: unknown, hint?: Hint) =>
+			formatValue(key, value, undefined, en, hint);
+		// A bare bp may be base pairs: the unit as written, no percent.
+		expect(bp('lengthBp', 1200)).toMatchObject({
+			text: '1,200 bp',
+			title: '1200'
+		});
+		// basisPoints says which it is.
+		expect(bp('basisPoints', 30)).toMatchObject({
+			text: '30 bp',
+			title: '0.30%'
+		});
+		expect(bp('basis_points', 12.5).title).toBe('0.125%');
+		// A hint resolves feeBps, whose bare bps is ambiguous.
+		expect(bp('feeBps', 30, { sourceUnit: 'bp' })).toMatchObject({
+			text: '30 bp',
+			title: '0.30%'
+		});
+		expect(bp('feeBps', '30', { sourceUnit: 'bp' }).text).toBe('30 bp');
+		expect(bp('changeBps', -12, { sourceUnit: 'bp' })).toMatchObject({
+			text: '-12 bp',
+			title: '-0.12%',
+			tone: 'bad'
+		});
+	});
 	it('MIME types are one kind however long: not a chip when short and text when long', () => {
 		const short = formatValue('mimeType', 'video/mp4; codecs="avc1.640028"');
 		const long = formatValue(

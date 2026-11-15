@@ -587,6 +587,23 @@ function statedBitrate(words: string[]): BitrateUnit | undefined {
 	return undefined;
 }
 
+/** A key that may be basis points: `basisPoints` (unambiguous), a hint, or a bare `bp` (base pairs too). */
+function isBasisPoint(words: string[], hint?: Hint): boolean {
+	return (
+		hint?.sourceUnit === 'bp'
+		|| (words.includes('basis') && words.includes('points'))
+		|| words.at(-1) === 'bp'
+	);
+}
+
+/** Whether the value is known to be basis points, not just written with the `bp` unit. */
+function convertsBasisPoints(words: string[], hint?: Hint): boolean {
+	return (
+		hint?.sourceUnit === 'bp'
+		|| (words.includes('basis') && words.includes('points'))
+	);
+}
+
 /** Bits per second in the largest unit that keeps the number at least 1: 32.4 kb/s, 1.2 Mb/s. */
 function formatBitrate(n: number, locale?: string): string {
 	const units = [
@@ -1551,6 +1568,27 @@ const percentText = (
 	scale
 });
 
+/** `30 bp`, with the percent it means on hover when the key or hint says basis points. */
+function basisPointText(
+	n: number,
+	raw: string,
+	o: FormatOptions,
+	hint: Hint | undefined,
+	convert: boolean
+): Formatted {
+	return {
+		kind: 'number',
+		text: `${numberFormat(o.locale, decimalsOf(hint, 6)).format(n)} bp`,
+		title: convert
+			? percentText(n / 100, 'percent', raw, o, {
+					minimumFractionDigits: 2,
+					maximumFractionDigits: 4
+				}).text
+			: raw,
+		align: 'right'
+	};
+}
+
 /**
  * The scale a percentage's number is on: the hint's, a stated range's, or 0-100 above 1. At 1 or
  * below it may be either, 0.5 being half or half a percent: undefined.
@@ -2012,6 +2050,8 @@ function guess(
 		if (last === 'bitrate' || (last === 'rate' && any(BIT_ANY))) {
 			return asWritten(n, t('value.bitrateUnitUnclear'), o);
 		}
+		if (isBasisPoint(words, hint))
+			return basisPointText(n, raw, o, hint, convertsBasisPoints(words, hint));
 		if (any(PERCENT_ANY)) return percentOf(n, raw, o, hint);
 		const claimed = claim('number', n, {
 			words,
@@ -2080,6 +2120,8 @@ function guess(
 		// Binance writes prices, volumes, leverages and changes as numeric strings.
 		if (NUMERIC_STRING.test(s)) {
 			const n = Number(s);
+			if (isBasisPoint(words, hint))
+				return basisPointText(n, s, o, hint, convertsBasisPoints(words, hint));
 			if (any(PERCENT_ANY)) return percentOf(n, s, o, hint);
 			if (words.includes('leverage'))
 				return {
