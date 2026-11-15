@@ -182,6 +182,39 @@ describe('formatValue numbers', () => {
 		// A key that says its unit needs no hint.
 		expect(fmt('durationMs', 1500).unclear).toBeUndefined();
 	});
+	it('money: the key names its own currency, and a stated scale (cents, micros, Stripe) is applied', () => {
+		// Shopify's converted total beside the order's own currency.
+		expect(fmt('total_price_usd', 26.8, { currency: 'EUR' }).text).toBe(
+			'$26.80'
+		);
+		// Stripe documents every amount on its objects in the smallest unit.
+		const charge = {
+			object: 'charge',
+			amount: 2000,
+			currency: 'usd'
+		};
+		expect(fmt('amount', 2000, charge)).toMatchObject({
+			text: '$20.00',
+			title: '2000 (minor units, as Stripe sends them)'
+		});
+		expect(fmt('amount', 500, { ...charge, currency: 'jpy' }).text).toBe(
+			'¥500'
+		);
+		// Without Stripe's object, nothing states it: as before.
+		expect(fmt('amount', 2000, { currency: 'usd' }).text).toBe('$2,000.00');
+		expect(fmt('price_cents', 1999, { currency: 'USD' }).text).toBe('$19.99');
+		expect(fmt('cost_micros', 12_340_000).text).toBe('12.34');
+	});
+	it("money: an amount keeps the digits it has, and a code the browser can't format stays a code", () => {
+		// An LLM call's cost.
+		expect(fmt('response_cost', 0.000135).text).toBe('0.000135');
+		expect(fmt('cost', 0.000135, { currency: 'USD' }).text).toBe('$0.000135');
+		expect(fmt('amount', 20, { currency: 'USD' }).text).toBe('$20.00');
+		// Coinbase: bitcoin isn't a currency Intl knows; rounding it to cents erased it.
+		expect(fmt('amount', 0.00012345, { currency: 'BTC' }).text).toBe(
+			'0.00012345 BTC'
+		);
+	});
 	it("a file's stated media type wins over its name, for a file name only", () => {
 		const doc = {
 			picture: 'holiday.mp3',

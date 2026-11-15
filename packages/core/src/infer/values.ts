@@ -482,9 +482,8 @@ export function currencyOf(parent: unknown): string | undefined {
 	return undefined;
 }
 
+/** The key's own currency (`total_price_usd`) first: it names that amount's, over the row's. */
 function currencyFor(words: string[], parent: unknown): string | undefined {
-	const sibling = currencyOf(parent);
-	if (sibling) return sibling;
 	const suffix = words.at(-1)?.toUpperCase();
 	if (
 		suffix
@@ -493,7 +492,96 @@ function currencyFor(words: string[], parent: unknown): string | undefined {
 		&& KNOWN_CURRENCIES.has(suffix)
 	)
 		return suffix;
+	return currencyOf(parent);
+}
+
+/** Key words stating an amount's scale: money-rails' `price_cents`, Google Ads' `cost_micros`. */
+const MINOR_LAST = new Set(['cents', 'pence', 'minor']);
+const MICROS_LAST = new Set(['micros']);
+
+/**
+ * Stripe's objects, by their `object` field: Stripe documents every amount on them as an
+ * integer in the currency's smallest unit (2000 is $20.00).
+ */
+const STRIPE_OBJECTS = new Set([
+	'charge',
+	'payment_intent',
+	'price',
+	'plan',
+	'invoice',
+	'invoiceitem',
+	'line_item',
+	'refund',
+	'payout',
+	'balance_transaction',
+	'checkout.session',
+	'credit_note',
+	'application_fee',
+	'transfer',
+	'topup',
+	'coupon'
+]);
+
+/** Digits a currency's minor unit has: 2 for USD, 0 for JPY, 3 for KWD. */
+function minorDigits(currency: string | undefined): number {
+	if (!currency) return 2;
+	try {
+		return (
+			new Intl.NumberFormat('en', {
+				style: 'currency',
+				currency
+			}).resolvedOptions().maximumFractionDigits ?? 2
+		);
+	} catch {
+		return 2;
+	}
+}
+
+/**
+ * What a stated scale divides an amount by, and the words saying so; none when the amount is
+ * in whole units, or nothing states otherwise.
+ */
+function amountScale(
+	words: string[],
+	parent: unknown,
+	currency: string | undefined
+): { by: number; as: string } | undefined {
+	const last = words.at(-1) ?? '';
+	if (MICROS_LAST.has(last)) return { by: 1e6, as: 'micros' };
+	if (MINOR_LAST.has(last))
+		return { by: 10 ** minorDigits(currency), as: last };
+	if (
+		isPlainObject(parent)
+		&& typeof parent.object === 'string'
+		&& STRIPE_OBJECTS.has(parent.object)
+		&& currency
+	)
+		return {
+			by: 10 ** minorDigits(currency),
+			as: 'minor units, as Stripe sends them'
+		};
 	return undefined;
+}
+
+/** Currencies the browser can format as such; BTC, ETH and the like it can't, and rounds to cents. */
+let currencies: Set<string> | undefined;
+function isCurrency(code: string): boolean {
+	currencies ??= new Set(
+		typeof Intl.supportedValuesOf === 'function'
+			? Intl.supportedValuesOf('currency')
+			: []
+	);
+	return currencies.size === 0 || currencies.has(code);
+}
+
+/**
+ * Digits after the point a number has, to the 15 significant digits a double holds: 0.000135
+ * has 6, 1.5e-7 has 8, and a sum's float noise (28424.850000000002) is 28424.85's 2.
+ */
+function ownDecimals(n: number): number {
+	const s = String(Number(Math.abs(n).toPrecision(15)));
+	const m = /^\d+(?:\.(\d+))?(?:e-(\d+))?$/.exec(s);
+	return m ? Math.min(12, (m[1]?.length ?? 0) + Number(m[2] ?? 0)) : 0;
 }
 
 /**
@@ -1409,22 +1497,32 @@ function formatMoney(
 	hint?: Hint
 ): Formatted {
 	const currency = hint?.currency?.toUpperCase() ?? currencyFor(words, parent);
-	// Hinted decimals win; a currency brings its own; a bare amount shows cents.
+	const scale = amountScale(words, parent, currency);
+	if (scale) {
+		n /= scale.by;
+		raw = `${raw} (${scale.as})`;
+	}
+	// Hinted decimals win; else the currency's own, or cents, but never fewer than the amount has:
+	// an LLM call's $0.000135 isn't $0.00.
+	const usual = currency && isCurrency(currency) ? minorDigits(currency) : 2;
 	let digits: Intl.NumberFormatOptions = {
-		minimumFractionDigits: 2,
-		maximumFractionDigits: 2
+		minimumFractionDigits: Math.min(usual, 2),
+		maximumFractionDigits: Math.max(usual, ownDecimals(n))
 	};
 	if (hint?.decimals !== undefined) digits = decimalsOf(hint, 2);
-	else if (currency) digits = {};
 	let text: string;
 	try {
-		text = currency
-			? numberFormat(o.locale, {
-					style: 'currency',
-					currency,
-					...digits
-				}).format(n)
-			: numberFormat(o.locale, digits).format(n);
+		if (currency && isCurrency(currency))
+			text = numberFormat(o.locale, {
+				style: 'currency',
+				currency,
+				...digits,
+				minimumFractionDigits: hint?.decimals ?? usual
+			}).format(n);
+		// A code the browser has no currency for (BTC): the amount as precise as it is, the code after it.
+		else if (currency && /^[A-Z]{3,5}$/.test(currency))
+			text = `${numberFormat(o.locale, { maximumFractionDigits: ownDecimals(n) }).format(n)} ${currency}`;
+		else text = numberFormat(o.locale, digits).format(n);
 	} catch {
 		// An invalid currency code from a hint throws; show the number rather than nothing.
 		text = numberFormat(
