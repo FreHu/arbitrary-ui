@@ -108,8 +108,10 @@ describe('epoch numbers', () => {
 			s.text
 		);
 	});
-	it('an 8-digit yyyymmdd number is not an epoch in 1970', () => {
-		expect(formatValue('date', 20231114, undefined, o).kind).not.toBe('date');
+	it('an 8-digit yyyymmdd number is that day, not an epoch in 1970', () => {
+		const f = formatValue('date', 20231114, undefined, o);
+		expect(f.kind).toBe('date');
+		expect(f.text).toContain('2023');
 	});
 });
 

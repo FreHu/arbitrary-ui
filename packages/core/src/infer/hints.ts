@@ -174,6 +174,11 @@ export interface Hint {
 	 */
 	ellipsis?: Ellipsis;
 	currency?: string;
+	/**
+	 * Multiply every number by this before showing it, for a column written in thousands or 万元
+	 * (`10000` reads 1,234 as 12,340,000). The tooltip keeps the value as the data has it.
+	 */
+	multiplier?: number;
 	/** What a number counts: a duration's unit, or a percentage's scale. */
 	sourceUnit?: SourceUnit;
 	decimals?: number;
@@ -685,6 +690,11 @@ export function parseHints(text: string): ParsedHints {
 						hint[k] = v;
 					else bad();
 					break;
+				case 'multiplier':
+					if (typeof v === 'number' && Number.isFinite(v) && v !== 0)
+						hint.multiplier = v;
+					else bad();
+					break;
 				case 'width':
 					if (
 						typeof v === 'number'
@@ -1149,6 +1159,11 @@ const HINT_PROPERTIES = {
 		maximum: MAX_DECIMALS,
 		description:
 			'Fixed digits after the decimal point for numbers, money and percentages; not bytes or durations'
+	},
+	multiplier: {
+		type: 'number',
+		description:
+			'Multiply every number by this before showing it, for a column written in thousands or 万元: 10000 reads 1,234 as 12,340,000. The tooltip keeps the value as the data has it, and totals scale with it'
 	},
 	view: {
 		get enum() {

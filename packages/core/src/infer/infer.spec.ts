@@ -1189,3 +1189,72 @@ describe('table ops', () => {
 		expect(csv).toBe('A,B\r\n"x,""y""","{""c"":1}"\r\n');
 	});
 });
+
+describe('values written the way a Chinese document writes them', () => {
+	const show = (key: string, value: unknown, o = EN_UTC, hint?: Hint) =>
+		formatValue(key, value, undefined, o, hint);
+
+	it('a percentage written into the text', () => {
+		expect(show('x', '12.5%')).toMatchObject({
+			kind: 'percent',
+			text: '12.5%'
+		});
+		expect(show('x', '-3 %')).toMatchObject({ kind: 'percent', text: '-3%' });
+		expect(show('x', '12.5％').kind).toBe('percent');
+	});
+
+	it('a date as Chinese documents write it, with or without its time', () => {
+		expect(show('日期', '2024年3月5日')).toMatchObject({
+			kind: 'date',
+			text: 'Mar 5, 2024'
+		});
+		expect(show('日期', '2024年3月5日 14:30').text).toContain('2:30');
+		expect(
+			show('日期', '2024年3月5日', { ...EN_UTC, locale: 'zh-CN' }).text
+		).toBe('2024年3月5日');
+		// Not a real day: not a date.
+		expect(show('日期', '2024年2月31日').kind).not.toBe('date');
+	});
+
+	it('a calendar date as digits, when the key names a moment', () => {
+		expect(show('trade_date', '20240105')).toMatchObject({
+			kind: 'date',
+			text: 'Jan 5, 2024'
+		});
+		expect(show('trade_date', 20240105)).toMatchObject({ kind: 'date' });
+		expect(show('value', '20240105').kind).not.toBe('date');
+	});
+
+	it('a number with thousand groups, but not the ambiguous ones', () => {
+		expect(show('x', '1,234.56')).toMatchObject({
+			kind: 'number',
+			text: '1,234.56'
+		});
+		expect(show('x', '1.234,56', { ...EN_UTC, locale: 'de-DE' }).text).toBe(
+			'1.234,56'
+		);
+		expect(show('x', '1,234,567').text).toBe('1,234,567');
+		// One group alone could be a decimal: it stays text, as in a CSV.
+		expect(show('x', '1,234').kind).not.toBe('number');
+		expect(show('id', '1,234.56').kind).not.toBe('number');
+	});
+
+	it('a multiplier scales the value, and the hover keeps the data', () => {
+		const f = show('amount', 1234, EN_UTC, {
+			multiplier: 10000,
+			currency: 'CNY'
+		});
+		expect(f.text).toBe('CN¥12,340,000.00');
+		expect(f.title).toBe('1234 × 10000');
+		const zh = show(
+			'amount',
+			1234,
+			{ ...EN_UTC, locale: 'zh-CN' },
+			{ multiplier: 10000, currency: 'CNY' }
+		);
+		expect(zh.text).toBe('¥12,340,000.00');
+		expect(show('amount', 1234, EN_UTC, { multiplier: 10000 }).text).toBe(
+			'12,340,000'
+		);
+	});
+});

@@ -37,6 +37,7 @@ import { summarize } from './shape';
 import { keyWords } from './keys';
 import { coordinateDivisor, mapLink, siteLink, telLink } from './links';
 import { parsePeriod, periodEnd, type Period } from './periods';
+import { localNumbers } from './numerals';
 import { unitOf } from './units';
 import { t } from '../i18n/language.svelte';
 
@@ -489,6 +490,16 @@ const ISO_DATE =
 	/^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
 /** A date-time without Z or an offset: Python's utcnow().isoformat(), a MySQL DATETIME. */
 const NAIVE_TIME = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/;
+/** A calendar date as digits: `20240105`, or `20240105143000` with its time. */
+const DIGIT_DATE = /^(\d{4})(\d{2})(\d{2})(?:(\d{2})(\d{2})(\d{2}))?$/;
+/** The date Chinese documents write: `2024年3月5日`, `14:30` or `14:30:00` after it. */
+const CHINESE_DATE =
+	/^(\d{4})年(\d{1,2})月(\d{1,2})日(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/;
+/** `12.5%`, `12.5 %` or `12.5％`: a percentage written into the text. */
+const PERCENT_STRING = /^(-?\d+(?:\.\d+)?)\s*[%％]$/;
+/** `1,234.56`, `1.234,56`, `1,234,567`: never the ambiguous `1,234` or `1.234`, which stay text. */
+const GROUPED_NUMBER =
+	/^-?\d{1,3}(?:[,.]\d{3}){2,}(?:[.,]\d+)?$|^-?\d{1,3}(?:[,.]\d{3})+(?:[.,]\d+)$/;
 const IMAGE_EXT = /\.(png|jpe?g|gif|webp|avif|svg|bmp|ico)(\?.*)?$/i;
 
 /** Fields beside a file's path that state its media type (`image/jpeg`). */
@@ -1098,6 +1109,43 @@ function inZone(wall: Date, zone: string): Date {
 	return new Date(t - zoneOffset(zone, guess));
 }
 
+/** A calendar date's parts as an ISO string, when they name a real day; undefined otherwise. */
+function isoOfParts(
+	year: string,
+	month: string,
+	day: string,
+	time?: [string, string, string?]
+): string | undefined {
+	const y = Number(year);
+	const m = Number(month);
+	const d = Number(day);
+	if (y < 1900 || y > 2099 || m < 1 || m > 12 || d < 1 || d > 31)
+		return undefined;
+	const at = new Date(
+		Date.UTC(
+			y,
+			m - 1,
+			d,
+			time ? Number(time[0]) : 0,
+			time ? Number(time[1]) : 0,
+			time?.[2] ? Number(time[2]) : 0
+		)
+	);
+	if (at.getUTCMonth() !== m - 1 || at.getUTCDate() !== d) return undefined;
+	const date = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+	return time
+		? `${date}T${time[0].padStart(2, '0')}:${time[1].padStart(2, '0')}${time[2] ? `:${time[2]}` : ''}`
+		: date;
+}
+
+/** `20240105`, `20240105143000` or `2024年3月5日`, as ISO; undefined unless a real day. */
+function isoOfDateLike(s: string, pattern: RegExp): string | undefined {
+	const m = pattern.exec(s);
+	return m
+		? isoOfParts(m[1], m[2], m[3], m[4] ? [m[4], m[5], m[6]] : undefined)
+		: undefined;
+}
+
 /**
  * A date or date-time string's moment, as its cell shows it, with `naive` for a date-time that
  * states no zone: its wall clock, unless a `sourceZone` hint names the zone it was written in.
@@ -1213,11 +1261,21 @@ export function formatValue(
 ): Formatted {
 	// A list projection's sum formats like its field: `lineItems[].total:sum` reads as a total.
 	const words = key ? keyWords(key.replace(/:(sum|count)$/, '')) : [];
+	// A column written in thousands or 万元: scale it before it is read as a number.
+	const multiplier = hint?.multiplier;
+	const scaled =
+		typeof value === 'number'
+		&& Number.isFinite(value)
+		&& multiplier !== undefined
+		&& Number.isFinite(multiplier)
+		&& multiplier !== 1
+			? value * multiplier
+			: value;
 	// Nothing to format: an empty string reads `""` whatever its hint (an OpenAPI description's markdown).
 	const f =
-		(hint?.format && value !== null && value !== undefined && value !== ''
-			? formatAs(hint.format, value, words, parent, o, hint)
-			: undefined) ?? guess(words, value, parent, o, hint);
+		(hint?.format && scaled !== null && scaled !== undefined && scaled !== ''
+			? formatAs(hint.format, scaled, words, parent, o, hint)
+			: undefined) ?? guess(words, scaled, parent, o, hint);
 	const raw =
 		typeof value === 'string'
 		|| typeof value === 'number'
@@ -1237,6 +1295,8 @@ export function formatValue(
 	// A tooltip repeating what the cell already shows is noise; a named value shows the raw one.
 	let title = named !== undefined ? f.text : f.title;
 	if (named === undefined && f.title === f.text) title = undefined;
+	// A scaled cell says what the data holds and the scale it was read at.
+	if (scaled !== value) title = `${raw} × ${multiplier}`;
 	// A link's tooltip says where it goes, instead.
 	let tooltip = link ? link.title : title;
 	if (!link && title === text) tooltip = undefined;
@@ -1778,6 +1838,20 @@ function guess(
 			};
 		}
 		if (namesMoment(words) && !any(SPAN_ANY)) {
+			// A calendar date as digits, before the epoch window can read it as seconds.
+			const digits = isoOfDateLike(raw, DIGIT_DATE);
+			if (digits) {
+				const at = isoDateIn(digits, hint);
+				if (at)
+					return dateText(
+						at.d,
+						digits.includes('T'),
+						raw,
+						o,
+						hint?.dateFormat,
+						at.naive
+					);
+			}
 			const scale = epochScale(words);
 			const d = epochToDate(scale ? n / scale : n);
 			if (d) return dateText(d, true, raw, o, hint?.dateFormat);
@@ -1868,8 +1942,24 @@ function guess(
 				text: `${gid.type} ${gid.id}`,
 				title: s
 			};
+		const percent = PERCENT_STRING.exec(s);
+		if (percent) return percentText(Number(percent[1]), 'percent', s, o);
 		const period = parsePeriod(s);
 		if (period) return periodText(period, s, o);
+		// The date Chinese documents write, with or without its time.
+		const chinese = isoOfDateLike(s, CHINESE_DATE);
+		if (chinese) {
+			const at = isoDateIn(chinese, hint);
+			if (at)
+				return dateText(
+					at.d,
+					chinese.includes('T'),
+					s,
+					o,
+					hint?.dateFormat,
+					at.naive
+				);
+		}
 		const iso = ISO_DATE.test(s) ? isoDateIn(s, hint) : undefined;
 		if (iso)
 			return dateText(iso.d, s.length > 10, s, o, hint?.dateFormat, iso.naive);
@@ -1881,6 +1971,20 @@ function guess(
 			&& namesMoment(words)
 			&& !any(SPAN_ANY)
 		) {
+			// A calendar date as digits, before the epoch window can read it as seconds.
+			const digits = isoOfDateLike(s, DIGIT_DATE);
+			if (digits) {
+				const at = isoDateIn(digits, hint);
+				if (at)
+					return dateText(
+						at.d,
+						digits.includes('T'),
+						s,
+						o,
+						hint?.dateFormat,
+						at.naive
+					);
+			}
 			const scale = epochScale(words);
 			const d = epochToDate(scale ? Number(s) / scale : Number(s));
 			if (d) return dateText(d, true, s, o, hint?.dateFormat);
@@ -1926,6 +2030,19 @@ function guess(
 			};
 		if (COLOR_RE.test(s) && (!DIGITS_HEX.test(s) || any(COLOR_WORDS)))
 			return { kind: 'color', text: s };
+		if (!PLAIN_LAST.has(last) && GROUPED_NUMBER.test(s)) {
+			const [n] = localNumbers([s]) ?? [];
+			if (n !== undefined) {
+				if ((any(MONEY_ANY) && !namesRate(last)) || hint?.currency)
+					return formatMoney(n, words, parent, o, s, hint);
+				return {
+					kind: 'number',
+					text: formatNumber(n, o, hint),
+					title: s,
+					align: 'right'
+				};
+			}
+		}
 		if (
 			any(MONEY_ANY)
 			&& !namesRate(last)

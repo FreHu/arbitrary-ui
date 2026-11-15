@@ -231,6 +231,17 @@ describe('formatValue with hints', () => {
 		).toEqual([undefined, undefined, undefined, undefined, undefined]);
 		expect(errors).toHaveLength(5);
 	});
+	it('a multiplier is a finite number that isn’t zero', () => {
+		const { hints, errors } = parseHints(
+			'{"a": {"multiplier": 10000}, "b": {"multiplier": 0}, "c": {"multiplier": "x"}, "d": {"multiplier": 0.01}}'
+		);
+		expect([hints.a?.multiplier, hints.d?.multiplier]).toEqual([10000, 0.01]);
+		expect([hints.b, hints.c].map((h) => h?.multiplier)).toEqual([
+			undefined,
+			undefined
+		]);
+		expect(errors).toHaveLength(2);
+	});
 	it('decimals stop at the 100 a number format takes', () => {
 		const { hints, errors } = parseHints(
 			'{"a": {"decimals": 100}, "b": {"decimals": 101}}'
