@@ -21,7 +21,8 @@ import {
 	aggregate,
 	commonFields,
 	sortRows,
-	type SortDir
+	type SortDir,
+	sampleOf
 } from '@arbitrary-ui/core/infer/table';
 import {
 	buildTree,
@@ -29,7 +30,11 @@ import {
 	type TreeGroup,
 	type TreeNode
 } from '@arbitrary-ui/core/infer/tree';
-import { currencyOf, formatValue } from '@arbitrary-ui/core/infer/values';
+import {
+	currencyOf,
+	formatDerived,
+	formatValue
+} from '@arbitrary-ui/core/infer/values';
 import type { ColumnModel } from './column-model.svelte';
 import type { CompareRules } from '@arbitrary-ui/core/infer/compare';
 import { flaggedCount, notCompared, pivotDiffs } from './comparison';
@@ -239,7 +244,11 @@ export class RowView {
 					delta: cm.signed('count', old, v)
 				};
 			const hint = cm.columnHints.get(c);
-			const f = formatValue(c, v, shared, format, hint);
+			// In the kind and scale its cells settled on, not guessed again from the total's size.
+			const f =
+				typeof v === 'number'
+					? formatDerived(c, v, sampleOf(filtered, c), shared, format, hint)
+					: formatValue(c, v, shared, format, hint);
 			// A money total formats differently with the first row's currency than with the shared
 			// fields only when rows disagree on currency; then the sum is not one amount.
 			const first =

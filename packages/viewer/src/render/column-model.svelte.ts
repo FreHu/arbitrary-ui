@@ -42,12 +42,14 @@ import {
 	numericRange,
 	rangePosition,
 	type Aggregate,
-	type ColumnKind
+	type ColumnKind,
+	sampleOf
 } from '@arbitrary-ui/core/infer/table';
 import {
 	formatValue,
 	moneyOf,
-	type DateFormat
+	type DateFormat,
+	formatDerived
 } from '@arbitrary-ui/core/infer/values';
 import { hintAt, missingColumnsTitle, type RenderSettings } from './context';
 import { scaleFill, scaleLayer } from './scale';
@@ -582,17 +584,17 @@ export class ColumnModel {
 		now: unknown,
 		cells?: Record<string, unknown>
 	): Delta | undefined =>
-		signedChange(
-			old,
-			now,
-			(size) =>
-				formatValue(
-					c,
-					size,
-					cells,
-					this.#host.settings.format,
-					c === 'count' ? undefined : this.columnHints.get(c)
-				).text
+		signedChange(old, now, (size) =>
+			c === 'count'
+				? formatValue(c, size, cells, this.#host.settings.format).text
+				: formatDerived(
+						c,
+						size,
+						sampleOf(this.rows, c),
+						cells,
+						this.#host.settings.format,
+						this.columnHints.get(c)
+					).text
 		);
 
 	/**

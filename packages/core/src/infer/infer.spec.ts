@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { humanizeKey, inSentence, keyLabel, keyWords } from './keys';
 import {
+	formatDerived,
 	formatValue,
 	keyTooltip,
 	languageLabel,
@@ -214,6 +215,25 @@ describe('formatValue numbers', () => {
 		expect(fmt('amount', 0.00012345, { currency: 'BTC' }).text).toBe(
 			'0.00012345 BTC'
 		);
+	});
+	it("a column's total or tick keeps the kind and scale its values settled on", () => {
+		const derived = (key: string, sample: number, n: number) =>
+			formatDerived(
+				key,
+				n,
+				{ value: sample, parent: { [key]: sample } },
+				{},
+				EN_UTC
+			).text;
+		// Sizes of 500 and 700 are numbers; their total isn't "1.2 KB".
+		expect(derived('size', 500, 1200)).toBe('1,200');
+		// Percents as ratios (0.5 is 50%) total as ratios: 1.2 is 120%, not 1.2%.
+		expect(derived('discountPercent', 0.5, 1.2)).toBe('120%');
+		// On a 0-100 scale, as 0-100.
+		expect(derived('discountPercent', 40, 70)).toBe('70%');
+		// Bytes stay bytes, and a stated unit is still the key's.
+		expect(derived('sizeBytes', 2048, 3072)).toBe('3 KB');
+		expect(derived('durationMs', 1500, 4500)).toBe('4.5 s');
 	});
 	it("a file's stated media type wins over its name, for a file name only", () => {
 		const doc = {

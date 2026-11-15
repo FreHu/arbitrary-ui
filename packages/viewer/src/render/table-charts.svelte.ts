@@ -17,11 +17,13 @@ import {
 import {
 	commonFields,
 	histogram,
-	type ColumnKind
+	type ColumnKind,
+	sampleOf
 } from '@arbitrary-ui/core/infer/table';
 import {
 	formatValue,
-	type FormatOptions
+	type FormatOptions,
+	formatDerived
 } from '@arbitrary-ui/core/infer/values';
 import { scatterPoints } from './scatter-points';
 
@@ -195,7 +197,9 @@ export class TableChartState {
 				h.mixedMoney(c) ? 'table.distributionMixed' : 'table.distribution',
 				{ column: inSentence(h.labelOf(c)) }
 			),
-			format: (n: number) => formatValue(c, n, shared, h.format(), hint).text
+			format: (n: number) =>
+				formatDerived(c, n, sampleOf(filtered, c), shared, h.format(), hint)
+					.text
 		};
 	});
 
@@ -238,7 +242,14 @@ export class TableChartState {
 			other: t('chart.other')
 		});
 		const fmt = (c: ColumnKey) => (n: number) =>
-			formatValue(c, n, shared, h.format(), h.columnHint(c)).text;
+			formatDerived(
+				c,
+				n,
+				sampleOf(filtered, c),
+				shared,
+				h.format(),
+				h.columnHint(c)
+			).text;
 		return {
 			points,
 			series,

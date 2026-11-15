@@ -38,12 +38,14 @@ import {
 	GROUP_ROWS,
 	groupRows,
 	type Aggregate,
-	type ColumnKind
+	type ColumnKind,
+	sampleOf
 } from '@arbitrary-ui/core/infer/table';
 import {
 	formatValue,
 	toDate,
-	type FormatOptions
+	type FormatOptions,
+	formatDerived
 } from '@arbitrary-ui/core/infer/values';
 import { columnHint, mixedChipColumns } from './render/table-columns';
 
@@ -224,7 +226,10 @@ function tableReport(
 				text: formatValue('count', v, undefined, format).text
 			};
 		const hint = hintOf.get(c);
-		const f = formatValue(c, v, commonFields(of), format, hint);
+		const f =
+			typeof v === 'number'
+				? formatDerived(c, v, sampleOf(of, c), commonFields(of), format, hint)
+				: formatValue(c, v, commonFields(of), format, hint);
 		// As RowView: formatted with the first row's currency it reads differently only when the
 		// rows don't share one.
 		const first = of[0] && formatValue(c, v, of[0].cells, format, hint);

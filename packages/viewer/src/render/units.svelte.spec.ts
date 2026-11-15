@@ -20,6 +20,21 @@ describe("a column of numbers that doesn't say its unit", () => {
 		expect(marks[0].getAttribute('aria-label')).toMatch(/sourceUnit/);
 	});
 
+	it("totals in the cells' kind: sizes of 500 and 700 total 1,200, not 1.2 KB", async () => {
+		await show(
+			[
+				{ file: 'a', size: 500 },
+				{ file: 'b', size: 700 }
+			],
+			{ '$[].size': { aggregate: 'sum' } }
+		);
+		const footer = () =>
+			document.querySelector('tfoot [data-key="size"], tfoot td:last-child')
+				?.textContent;
+		await expect.poll(footer).toMatch(/1,200/);
+		expect(footer()).not.toMatch(/KB/);
+	});
+
 	it('shows durations once a sourceUnit hint names the unit, and drops the mark', async () => {
 		await show(rows, { '$[].duration': { sourceUnit: 's' } });
 		await expect

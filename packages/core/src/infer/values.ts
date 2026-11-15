@@ -1021,6 +1021,47 @@ const bytesText = (n: number, raw: string, o: FormatOptions): Formatted => ({
 	align: 'right'
 });
 
+/**
+ * A number computed from a column (its total, an average, a chart's tick), in the kind and scale
+ * the column's values settled on: `sample`, one of them in its row. Guessed afresh from its own
+ * size it crossed the cutoffs a guess goes by: sizes of 500 and 700 totalled "1.2 KB", percents
+ * of 0.5 and 0.7 "1.2%", ten gene positions a date in 1976.
+ */
+export function formatDerived(
+	key: string,
+	n: number,
+	sample: { value: unknown; parent: unknown } | undefined,
+	parent: unknown,
+	o: FormatOptions = {},
+	hint?: Hint
+): Formatted {
+	const raw = String(n);
+	const settled =
+		sample && typeof sample.value === 'number'
+			? formatValue(key, sample.value, sample.parent, o, hint)
+			: undefined;
+	switch (settled?.kind) {
+		case 'number':
+			return {
+				kind: 'number',
+				text: numberFormat(o.locale, {}).format(n),
+				title: settled.unclear,
+				unclear: settled.unclear,
+				align: 'right'
+			};
+		case 'bytes':
+			return bytesText(n, raw, o);
+		case 'percent': {
+			// The column's scale, from its value: asRatio keeps a ratio as is and divides 0-100 by 100.
+			const s = sample!.value as number;
+			const ratioScale = asRatio(s) === s;
+			return percentText(ratioScale ? n : n / 100, raw, o);
+		}
+		default:
+			return formatValue(key, n, parent, o, hint);
+	}
+}
+
 /** A duration written as text; years and months stay as written, having no fixed length. */
 function textDuration(
 	span: TextDuration,

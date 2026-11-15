@@ -349,6 +349,15 @@ export function aggregate(rows: Row[], column: string, fn: Aggregate): unknown {
 	}
 }
 
+/** A column's first number, in its row: what its totals and ticks are formatted like (formatDerived). */
+export function sampleOf(
+	rows: Row[],
+	column: ColumnKey
+): { value: unknown; parent: unknown } | undefined {
+	const r = rows.find((x) => typeof x.cells[column] === 'number');
+	return r && { value: r.cells[column], parent: r.cells };
+}
+
 /**
  * Primitive fields whose value is the same in every row, e.g. a shared `currency`.
  * Used as the "parent" when formatting an aggregate, so sibling hints apply only when they hold.
