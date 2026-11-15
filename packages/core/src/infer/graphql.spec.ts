@@ -76,6 +76,13 @@ describe('GraphQL', () => {
 			})
 		).toBeUndefined();
 		expect(moneyOf({ amount: 'lots', currencyCode: 'EUR' })).toBeUndefined();
+		// schema.org's MonetaryAmount states its amount as value.
+		expect(moneyOf({ value: 19.99, currency: 'USD' })).toEqual({
+			amount: 19.99,
+			currency: 'USD'
+		});
+		// A quantity's value states no currency.
+		expect(moneyOf({ value: 5.4, unit: 'mmol/L' })).toBeUndefined();
 		expect(
 			compareValues({ amount: '100.00', currencyCode: 'EUR' }, price)
 		).toBeGreaterThan(0);

@@ -419,6 +419,31 @@ describe('formatValue numbers', () => {
 			formatValue('x', 1234.5, undefined, EN_UTC, { format: 'money' })
 		).toMatchObject({ kind: 'money', text: '1,234.50' });
 	});
+	it('a currency beside an amount may name it, in its own field', () => {
+		// schema.org's Offer, in the JSON-LD of nearly every product page.
+		expect(fmt('price', '19.99', { priceCurrency: 'USD' })).toMatchObject({
+			kind: 'money',
+			text: '$19.99'
+		});
+		// money-rails: the currency names the cents' amount, which takes its digits.
+		expect(fmt('price_cents', 1999, { price_currency: 'USD' })).toMatchObject({
+			kind: 'money',
+			text: '$19.99'
+		});
+		// A paired field names that amount's, over the row's own currency.
+		expect(
+			fmt('price', 10, { priceCurrency: 'USD', currency: 'EUR' }).text
+		).toBe('$10.00');
+		// The key's own suffix still wins over both.
+		expect(
+			fmt('price_eur', 10, { priceCurrency: 'USD', currency: 'CZK' }).text
+		).toBe('€10.00');
+		// A field naming no code, or another amount, names nothing.
+		expect(fmt('price', 10, { priceCurrency: 'euro' }).kind).toBe('number');
+		expect(fmt('price', 10, { shipping_price_currency: 'USD' }).kind).toBe(
+			'number'
+		);
+	});
 	it('a size is bytes only when the key says what is stored: a bare size is as written', () => {
 		// GitHub's repository size is in KB; Elasticsearch's `size` a page of hits.
 		expect(fmt('size', 108345).text).toBe('108,345');

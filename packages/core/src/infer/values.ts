@@ -594,6 +594,28 @@ export function currencyOf(parent: unknown): string | undefined {
 	return undefined;
 }
 
+/** A field beside an amount whose name ends in a currency word: `priceCurrency`, `price_currency`. */
+const CURRENCY_FIELD = /(?:^|_)(?:currency|currency_code)$|currency(?:code)?$/i;
+
+/**
+ * Fields beside an amount that name its own currency, as schema.org writes an Offer's
+ * `priceCurrency` beside its `price` and money-rails a `price_currency` beside `price_cents`.
+ * The field's words start the amount key's: the scale word may follow.
+ */
+function pairedCurrency(words: string[], parent: unknown): string | undefined {
+	if (!isPlainObject(parent)) return undefined;
+	for (const key in parent) {
+		if (!CURRENCY_FIELD.test(key)) continue;
+		const value = parent[key];
+		if (typeof value !== 'string' || !CURRENCY_CODE.test(value.toUpperCase()))
+			continue;
+		const field = keyWords(key.replace(CURRENCY_FIELD, ''));
+		if (field.length === 0 || field.length > words.length) continue;
+		if (field.every((w, i) => words[i] === w)) return value.toUpperCase();
+	}
+	return undefined;
+}
+
 /** The key's own currency (`total_price_usd`) first: it names that amount's, over the row's. */
 function currencyFor(words: string[], parent: unknown): string | undefined {
 	const suffix = words.at(-1)?.toUpperCase();
@@ -604,7 +626,7 @@ function currencyFor(words: string[], parent: unknown): string | undefined {
 		&& KNOWN_CURRENCIES.has(suffix)
 	)
 		return suffix;
-	return currencyOf(parent);
+	return pairedCurrency(words, parent) ?? currencyOf(parent);
 }
 
 /** Key words stating an amount's scale: money-rails' `price_cents`, Google Ads' `cost_micros`. */
@@ -712,6 +734,7 @@ const KNOWN_CURRENCIES = new Set(
 
 const MONEY_FIELDS = new Set([
 	'amount',
+	'value',
 	'currencyCode',
 	'currency',
 	'__typename'
@@ -719,7 +742,8 @@ const MONEY_FIELDS = new Set([
 
 /**
  * An amount with its currency as one object, as GraphQL APIs send money (Shopify's MoneyV2:
- * `{ amount: "24.90", currencyCode: "EUR" }`). Nothing else may ride along.
+ * `{ amount: "24.90", currencyCode: "EUR" }`) and schema.org its MonetaryAmount
+ * (`{ value: 19.99, currency: "USD" }`). Nothing else may ride along.
  */
 export function moneyOf(
 	v: unknown
@@ -729,10 +753,11 @@ export function moneyOf(
 	const raw = v.currencyCode ?? v.currency;
 	const code = typeof raw === 'string' ? raw.toUpperCase() : undefined;
 	if (!code || !CURRENCY_CODE.test(code)) return undefined;
+	const amount = v.amount ?? v.value;
 	const n =
-		typeof v.amount === 'string' && NUMERIC_STRING.test(v.amount)
-			? Number(v.amount)
-			: v.amount;
+		typeof amount === 'string' && NUMERIC_STRING.test(amount)
+			? Number(amount)
+			: amount;
 	return isFiniteNumber(n) ? { amount: n, currency: code } : undefined;
 }
 
