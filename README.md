@@ -60,6 +60,7 @@ Structures get a layout that fits them:
   - page through 100,000 rows
   - long cells show a glimpse and open in full under the row
 - **Grids of numbers** as heatmaps, **lists of numbers** as sparklines.
+- **OHLC tables** (open, high, low, close, and volume) as candlesticks with a volume pane above the table.
 
 **Search the whole document**: every value in every table, list and section, and every field's name, once per field however many rows have it. In the web app one box in the header (Ctrl+F anywhere but the editor) searches whatever the panes show: it lists the matches by where they are ("Orders › #48 › Customer"), the preview, the outline and the structure all mark them, and Enter and Shift+Enter step through them, each pane following to the same value, paging its table and opening its section. With only editors shown it is off; the editor keeps its own Ctrl+F, over the file's text. Elsewhere (the extension, VS Code, an exported page) each view has the same box of its own, the preview's under the magnifier at its top corner with the matches listed by where they are ("Orders › #48 › Customer"). Words match as the table search does, case and accents aside; `.*` reads the search as a regular expression. It runs beside the page, so typing never waits on a 20 MB file, and a pattern that runs away is stopped and said so. Pressed again in its box, Ctrl+F opens the browser's own find.
 

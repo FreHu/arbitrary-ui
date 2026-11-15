@@ -310,6 +310,8 @@ chart:
   # Range of the last histogram bar in its tooltip, where {to} is included. {from} and {to} are
   # formatted numbers, e.g. 900 – 1,000.
   binRangeLast: '{from} – {to}'
+  # Heading of a candlestick chart: bars of open, high, low and close prices.
+  candles: 'Candles'
   # Screen-reader name of a chart's close button. {title} is the chart's heading, e.g. Distribution
   # of amount.
   close: 'Close “{title}”'

@@ -292,6 +292,8 @@ chart:
   binRangeLast: '{from} – {to}'
   # Screen-reader name of a chart's close button. {title} is the chart's heading, e.g. Distribution
   # of amount.
+  # Heading of a candlestick chart.
+  candles: 'Svíčky'
   close: 'Zavřít „{title}“'
   # Screen-reader name of a drop-down on a scatter chart that picks the column deciding the colour
   # of the dots.

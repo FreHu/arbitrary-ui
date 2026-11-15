@@ -126,6 +126,7 @@
 	"chart.barsFirst": "Prvních {shown} z {total}; tabulka níže obsahuje všechny skupiny.",
 	"chart.binRange": "{from} – {to} (bez horní meze)",
 	"chart.binRangeLast": "{from} – {to}",
+	"chart.candles": "Svíčky",
 	"chart.close": "Zavřít „{title}“",
 	"chart.colourBy": "Obarvit body podle",
 	"chart.colouredBy": "Podle {column}",

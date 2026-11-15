@@ -121,6 +121,7 @@ export interface MessageArgs {
 	'chart.barsFirst': { shown: string | number; total: string | number };
 	'chart.binRange': { from: string | number; to: string | number };
 	'chart.binRangeLast': { from: string | number; to: string | number };
+	'chart.candles': never;
 	'chart.close': { title: string | number };
 	'chart.colourBy': never;
 	'chart.colouredBy': { column: string | number };

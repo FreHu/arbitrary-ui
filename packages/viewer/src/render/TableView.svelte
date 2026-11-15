@@ -146,6 +146,8 @@
 	import Primitive from './Primitive.svelte';
 	import { branchNames, openBranch } from './variants';
 	import TableCharts from './TableCharts.svelte';
+	import CandleChart from './CandleChart.svelte';
+	import { candlesOf } from '@arbitrary-ui/core/infer/candles';
 	import { TableChartState } from './table-charts.svelte';
 	import { ColumnModel } from './column-model.svelte';
 	import { hiddenColumnsTitle } from './table-columns';
@@ -658,6 +660,10 @@
 		format: () => s.format,
 		mixedMoney: (c) => mixedMoney(c)
 	});
+
+	/** OHLC bars get a chart above the table; the latest 2,000 are enough to read and to draw. */
+	let candlesClosed = $state(false);
+	const candles = $derived(candlesOf(cm.rows.slice(-2000), cm.columns));
 
 	/**
 	 * A comparison's key column as wide as its longest key, closed sections included (in rem, at
@@ -1200,6 +1206,14 @@
 			/>
 		</GroupedTable>
 	{:else}
+		{#if candles && !candlesClosed}
+			<CandleChart
+				{candles}
+				format={s.format}
+				labelOf={(c) => labelOf(c as ColumnKey)}
+				onclose={() => (candlesClosed = true)}
+			/>
+		{/if}
 		<TableCharts
 			{charts}
 			{numberColumns}

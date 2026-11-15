@@ -126,6 +126,7 @@
 	"chart.barsFirst": "Перші {shown} із {total}; у таблиці нижче є всі групи.",
 	"chart.binRange": "{from} – {to} (не включно)",
 	"chart.binRangeLast": "{from} – {to}",
+	"chart.candles": "Свічки",
 	"chart.close": "Закрити «{title}»",
 	"chart.colourBy": "Розфарбувати точки за",
 	"chart.colouredBy": "За {column}",
