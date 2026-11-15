@@ -86,6 +86,8 @@ export const pageTitle = (hints: Hints, name: string) =>
 
 /** The element the page's document sits in, as JSON. */
 export const DOC_ID = 'au-doc';
+/** The element the renderer's code sits in, packed. */
+export const CODE_ID = 'au-code';
 
 /**
  * JSON that can't end the script element it sits in: `<` is escaped, so neither `</script>` nor
@@ -93,10 +95,6 @@ export const DOC_ID = 'au-doc';
  */
 export const scriptJson = (value: unknown) =>
 	stringify(value).replaceAll('<', '\\' + 'u003c');
-
-/** A script's code that can sit inline: `</script` inside strings or regexes would close it. */
-export const inlineScript = (js: string) =>
-	js.replace(/<\/script/gi, '<\\/script');
 
 const escapeHtml = (s: string) =>
 	s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -136,7 +134,17 @@ export async function pack(text: string): Promise<string> {
 	return toBase64(new Uint8Array(await r.arrayBuffer()));
 }
 
-/** The page's document as JSON text, unpacked first when it carries it packed. */
+/**
+ * Runs the packed code as a `blob:` script. Opens faster than the same code inline (0.80 s against
+ * 0.91 s at a 4× slower CPU, scripts/check-export-open.ts), the file 0.5 MB smaller. Kept in step
+ * with fromBase64 and docText.
+ */
+const LOADER = `(()=>{const t=document.getElementById('${CODE_ID}').textContent.trim();
+const b=Uint8Array.fromBase64?Uint8Array.fromBase64(t):Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).blob().then(js=>{
+const s=document.createElement('script');s.src=URL.createObjectURL(new Blob([js],{type:'text/javascript'}));document.body.append(s)})})()`;
+
+/** A packed script's text, or a plain one's as it is. */
 export async function docText(
 	script: Pick<HTMLElement, 'textContent' | 'getAttribute'>
 ): Promise<string> {
@@ -147,9 +155,9 @@ export async function docText(
 }
 
 /**
- * One self-contained page: the renderer's code and styles inline, the document beside them,
- * gzipped (a fifth of the size, and no slower to open: measured on 100k and 1M rows) unless
- * `readable`, which leaves it as JSON a text editor can read.
+ * One self-contained page: the renderer's styles inline, its code gzipped, the document beside
+ * them, gzipped too (a fifth of the size, and no slower to open: measured on 100k and 1M rows)
+ * unless `readable`, which leaves it as JSON a text editor can read.
  */
 export async function exportHtml(
 	runtime: { js: string; css: string },
@@ -183,7 +191,8 @@ export async function exportHtml(
 <body class="viewer-page">
 <div id="app"></div>
 ${docScript}
-<script>${inlineScript(runtime.js)}</script>
+<script type="${PACKED_TYPE}" id="${CODE_ID}">${await pack(runtime.js)}</script>
+<script>${LOADER}</script>
 </body>
 </html>
 `;

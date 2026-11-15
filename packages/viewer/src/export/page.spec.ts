@@ -3,6 +3,7 @@ import { parseJson } from '@arbitrary-ui/core/infer/json';
 import { parseYaml } from '@arbitrary-ui/core/infer/yaml';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import {
+	CODE_ID,
 	DOC_ID,
 	docText,
 	exportHtml,
@@ -24,9 +25,9 @@ const doc = (value: unknown): ExportedDoc => ({
 	language: 'en'
 });
 
-/** The page's document script, as a browser would read it: up to the first `</script`. */
-function docScript(html: string) {
-	const m = new RegExp(`<script type="([^"]+)" id="${DOC_ID}">`).exec(html)!;
+/** One of the page's scripts, as a browser would read it: up to the first `</script`. */
+function docScript(html: string, id = DOC_ID) {
+	const m = new RegExp(`<script type="([^"]+)" id="${id}">`).exec(html)!;
 	const start = m.index + m[0].length;
 	const text = html.slice(start, html.indexOf('</script', start));
 	return {
@@ -88,8 +89,18 @@ describe('exportHtml', () => {
 				o
 			);
 			expect(await readBack(html)).toEqual(d);
-			// The document's script, the runtime's, nothing else.
-			expect(html.match(/<\/script/gi)).toHaveLength(2);
+			// The document's script, the runtime's, its loader, nothing else.
+			expect(html.match(/<\/script/gi)).toHaveLength(3);
+		}
+	});
+
+	it('carries the renderer’s code compressed, and reads it back as it was', async () => {
+		const js = 'const renderer = "</script> ü";'.repeat(500);
+		for (const o of [{}, readable]) {
+			const html = await exportHtml({ js, css: '' }, doc([]), o);
+			expect(html).not.toContain('renderer');
+			expect(html.length).toBeLessThan(js.length / 5);
+			expect(await docText(docScript(html, CODE_ID))).toBe(js);
 		}
 	});
 

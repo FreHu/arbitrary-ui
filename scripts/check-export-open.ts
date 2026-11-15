@@ -1,7 +1,7 @@
 /**
  * Exports a data file with the command line twice, compressed (the default) and with
- * --readable-data, then opens each page from disk with the network off and times it to the rows'
- * count: three runs unthrottled, one with the CPU 4× slower. Fails on a page error.
+ * --readable-data, then opens each page from disk with the network off and times it to the given text: five runs unthrottled, five with
+ * the CPU 4× slower. Fails on a page error.
  *
  *   npm run build:cli
  *   node scripts/check-export-open.ts [data file] [text the page shows once loaded]
@@ -57,14 +57,17 @@ async function open(file: string, slowdown: number) {
 }
 
 try {
-	for (const [name, file] of Object.entries(pages)) {
-		const runs = [];
-		for (let i = 0; i < 3; i++) runs.push(await open(file, 1));
+	const runs = async (file: string, slowdown: number) => {
+		const s: number[] = [];
+		for (let i = 0; i < 5; i++) s.push(await open(file, slowdown));
+		s.sort((a, b) => a - b);
+		return `${s[2]} s (${s[0]}–${s[4]})`;
+	};
+	for (const [name, file] of Object.entries(pages))
 		console.log(
-			`${name.padEnd(10)} ${(statSync(file).size / 1e6).toFixed(1)} MB`
-				+ `  open ${runs.join(' / ')} s  at 4× slower CPU ${await open(file, 4)} s`
+			`${name.padEnd(10)} ${(statSync(file).size / 1e6).toFixed(2)} MB`
+				+ `  open, median of 5: ${await runs(file, 1)}  at 4× slower CPU ${await runs(file, 4)}`
 		);
-	}
 	console.log('Unthrottled times are a best case: a 24-core laptop.');
 } finally {
 	await browser.close();
