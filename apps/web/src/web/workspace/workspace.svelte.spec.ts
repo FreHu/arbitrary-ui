@@ -446,3 +446,155 @@ describe('the workspace', () => {
 		expect(await readText(await root.getFileHandle('a.json'))).toBe('{}');
 	});
 });
+
+type Pickers = Pick<
+	Window,
+	'showOpenFilePicker' | 'showSaveFilePicker' | 'showDirectoryPicker'
+>;
+
+/**
+ * The browser's pickers answered by `stubs` while `run` runs, as a reader would: a picker opens
+ * a dialog of the system's, which no test can click through, but what it hands back is the same
+ * kind of handle the private file system gives.
+ */
+async function withPickers(stubs: Partial<Pickers>, run: () => Promise<void>) {
+	const w = window as unknown as Pickers;
+	const kept: Partial<Pickers> = {};
+	for (const k of Object.keys(stubs) as (keyof Pickers)[]) {
+		Object.assign(kept, { [k]: w[k] });
+		Object.assign(w, { [k]: stubs[k] });
+	}
+	try {
+		await run();
+	} finally {
+		Object.assign(w, kept);
+	}
+}
+
+const cancelled = () =>
+	Promise.reject(new DOMException('The user aborted a request.', 'AbortError'));
+
+describe('the pickers', () => {
+	it('picking files remembers each data file with the hints, CSS and labels picked along with it', async () => {
+		const handles = [
+			await file(root, 'orders.json', '[1]'),
+			await file(root, 'orders.hints.json', '{"a":{}}'),
+			await file(root, 'orders.css', 'body {}'),
+			await file(root, 'orders.de.labels.json', '{"a":"A"}'),
+			await file(root, 'customers.json', '[2]'),
+			await file(root, 'logo.png', new Uint8Array([137, 80, 78, 71]))
+		];
+		const ws = new Workspace();
+		await ws.init();
+		await withPickers({ showOpenFilePicker: async () => handles }, async () => {
+			const picked = await ws.pickFiles();
+			// The data files, in the order picked; what goes with one isn't an entry of its own.
+			expect(ws.opened.map((o) => o.entry.name)).toEqual(
+				expect.arrayContaining(['orders.json', 'customers.json'])
+			);
+			expect(picked).toHaveLength(2);
+			expect(await ws.load(picked[0])).toMatchObject({
+				text: '[1]',
+				hints: '{"a":{}}',
+				css: 'body {}',
+				labels: { de: '{"a":"A"}' }
+			});
+			// Another file's hints don't go with it.
+			expect(await ws.load(picked[1])).toMatchObject({
+				text: '[2]',
+				hints: undefined,
+				css: undefined,
+				labels: {}
+			});
+		});
+		expect((await listEntries()).map((e) => e.name).sort()).toEqual([
+			'customers.json',
+			'orders.json'
+		]);
+	});
+
+	it('a cancelled pick opens nothing', async () => {
+		const ws = new Workspace();
+		await ws.init();
+		await withPickers({ showOpenFilePicker: cancelled }, async () => {
+			expect(await ws.pickFiles()).toEqual([]);
+			expect(await ws.pickFolder()).toBeUndefined();
+		});
+		expect(await listEntries()).toEqual([]);
+	});
+
+	it('saving hints a single file has none of asks where, writes there, and remembers it for the next visit', async () => {
+		const { ws } = await openedFile('a.json', '{}');
+		let suggested: string | undefined;
+		await withPickers(
+			{
+				showSaveFilePicker: async (options) => {
+					suggested = options?.suggestedName;
+					return file(root, 'a.hints.json', '');
+				}
+			},
+			async () => {
+				expect(await ws.pickSidecar('hints', '{"x":{}}')).toBe(true);
+			}
+		);
+		expect(suggested).toBe('a.hints.json');
+		expect(await readText(await root.getFileHandle('a.hints.json'))).toBe(
+			'{"x":{}}'
+		);
+		// The next visit reads it with the data, unasked.
+		const again = new Workspace();
+		await again.init();
+		expect((await again.load({ id: 'a' }))?.hints).toBe('{"x":{}}');
+		// And a save from now on writes it in place.
+		expect(await again.saveSidecar('hints', '{"y":{}}')).not.toBe('needs-pick');
+		expect(await readText(await root.getFileHandle('a.hints.json'))).toBe(
+			'{"y":{}}'
+		);
+	});
+
+	it('a cancelled save writes nothing', async () => {
+		const { ws } = await openedFile('a.json', '{}');
+		await withPickers({ showSaveFilePicker: cancelled }, async () => {
+			expect(await ws.pickSidecar('css', 'body {}')).toBe(false);
+		});
+		await expect(root.getFileHandle('a.css')).rejects.toThrow();
+	});
+
+	it('hints picked with the data but only readable are asked to be written, not picked again', async () => {
+		const proto = FileSystemHandle.prototype;
+		const query = proto.queryPermission;
+		const request = proto.requestPermission;
+		proto.queryPermission = async (d) =>
+			d?.mode === 'readwrite' ? 'prompt' : 'granted';
+		let answer: PermissionState = 'granted';
+		proto.requestPermission = async () => answer;
+		const picker = async (): Promise<FileSystemFileHandle> => {
+			throw new Error('the save picker opened');
+		};
+		try {
+			const data = await file(root, 'a.json', '{}');
+			const hints = await file(root, 'a.hints.json', '{}');
+			const ws = await workspaceWith({
+				id: 'a',
+				kind: 'file',
+				name: 'a.json',
+				handle: data,
+				hints
+			});
+			await ws.load({ id: 'a' });
+			await withPickers({ showSaveFilePicker: picker }, async () => {
+				expect(await ws.pickSidecar('hints', '{"x":{}}')).toBe(true);
+			});
+			expect(await readText(hints)).toBe('{"x":{}}');
+			// Refused: then it asks where after all, and the reader cancels.
+			answer = 'denied';
+			await withPickers({ showSaveFilePicker: cancelled }, async () => {
+				expect(await ws.pickSidecar('hints', '{"y":{}}')).toBe(false);
+			});
+			expect(await readText(hints)).toBe('{"x":{}}');
+		} finally {
+			proto.queryPermission = query;
+			proto.requestPermission = request;
+		}
+	});
+});
