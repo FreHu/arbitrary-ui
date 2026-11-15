@@ -87,7 +87,16 @@ describe('empty values', () => {
 describe('media fields', () => {
 	const en = { locale: 'en-US' };
 	it('bitrates read in the unit the key or a hint states', () => {
-		expect(formatValue('bps', 32368, undefined, en).text).toBe('32.4 kb/s');
+		// A bare bps is bits per second or basis points: not a unit on its own.
+		expect(formatValue('bps', 32368, undefined, en).text).toBe('32,368');
+		expect(formatValue('feeBps', 30, undefined, en)).toMatchObject({
+			kind: 'number',
+			text: '30'
+		});
+		expect(formatValue('changeBps', -12, undefined, en)).toMatchObject({
+			text: '-12',
+			tone: 'bad'
+		});
 		expect(formatValue('bitsPerSecond', 1_234_567, undefined, en).text).toBe(
 			'1.2 Mb/s'
 		);

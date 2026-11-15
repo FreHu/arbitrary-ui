@@ -570,10 +570,12 @@ const BIT_SCALE: Record<BitrateUnit, number> = {
 const isBitrateUnit = (u: SourceUnit | undefined): u is BitrateUnit =>
 	u !== undefined && u in BIT_SCALE;
 
-/** The unit a key states for a bitrate: `bps`, `bitsPerSecond`, `bitrateKbps`, `mbps`. */
+/**
+ * The unit a key states for a bitrate: `bitsPerSecond`, `bitrateKbps`, `downlinkMbps`. A bare
+ * `bps` is not one: it is bits per second or basis points, so the value stays as written.
+ */
 function statedBitrate(words: string[]): BitrateUnit | undefined {
 	const last = words.at(-1);
-	if (last === 'bps') return 'bps';
 	if (last === 'kbps') return 'kbps';
 	if (last === 'mbps') return 'Mbps';
 	if (
