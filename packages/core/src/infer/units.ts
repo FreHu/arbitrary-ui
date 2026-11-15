@@ -4,7 +4,6 @@ const UNITS: Record<string, string> = {
 	kg: 'kilogram',
 	kilos: 'kilogram',
 	kilograms: 'kilogram',
-	g: 'gram',
 	grams: 'gram',
 	lb: 'pound',
 	lbs: 'pound',
@@ -14,7 +13,6 @@ const UNITS: Record<string, string> = {
 	km: 'kilometer',
 	kilometers: 'kilometer',
 	kilometres: 'kilometer',
-	m: 'meter',
 	meters: 'meter',
 	metres: 'meter',
 	cm: 'centimeter',
@@ -28,17 +26,12 @@ const UNITS: Record<string, string> = {
 	inches: 'inch',
 	yd: 'yard',
 	yards: 'yard',
-	c: 'celsius',
 	celsius: 'celsius',
-	f: 'fahrenheit',
 	fahrenheit: 'fahrenheit',
-	l: 'liter',
 	liters: 'liter',
 	litres: 'liter',
 	ml: 'milliliter',
 	milliliters: 'milliliter',
-	gal: 'gallon',
-	gallons: 'gallon',
 	kmh: 'kilometer-per-hour',
 	kph: 'kilometer-per-hour',
 	mph: 'mile-per-hour',
@@ -50,12 +43,72 @@ const UNITS: Record<string, string> = {
 	degrees: 'degree'
 };
 
+const MASS = [
+	'weight',
+	'mass',
+	'protein',
+	'fat',
+	'carbs',
+	'carbohydrates',
+	'sugar',
+	'sugars',
+	'fiber',
+	'fibre',
+	'salt'
+];
+const LENGTH = [
+	'distance',
+	'height',
+	'elevation',
+	'altitude',
+	'length',
+	'width',
+	'depth',
+	'radius'
+];
+const TEMPERATURE = ['temp', 'temperature'];
+const VOLUME = ['volume', 'capacity', 'fuel', 'water'];
+
 /**
- * The unit a key's last word names. A one-letter unit (`m`, `g`, `c`) counts only as a suffix,
- * `distanceM` and not `m`, where it is as likely a coefficient or a minute.
+ * One-letter units, each only after a word for what it measures: `weightG` but not `colorG` (a
+ * channel), `elevationM` but not `populationM` (millions) or `delayM` (minutes).
  */
-export function unitOf(words: string[]): string | undefined {
+const ONE_LETTER: Record<string, [unit: string, after: Set<string>]> = {
+	g: ['gram', new Set(MASS)],
+	m: ['meter', new Set(LENGTH)],
+	c: ['celsius', new Set(TEMPERATURE)],
+	f: ['fahrenheit', new Set(TEMPERATURE)],
+	l: ['liter', new Set(VOLUME)]
+};
+
+/**
+ * A gallon is US or imperial, which only the key can say. Intl's `gallon` is the US one ("US gal"
+ * in en-GB) and it has no imperial gallon.
+ */
+const GALLONS: Record<string, Unit> = {
+	us: { intl: 'gallon' },
+	uk: { label: 'imp gal' },
+	imp: { label: 'imp gal' },
+	imperial: { label: 'imp gal' }
+};
+
+/** A unit Intl formats, or a label shown as written after the number. */
+export type Unit = { intl: string } | { label: string };
+
+/**
+ * The unit a key's last word names, as a suffix: `weightKg`, not `kg` alone. A one-letter unit
+ * needs a word for its dimension before it (ONE_LETTER); a gallon that doesn't say which shows
+ * as written.
+ */
+export function unitOf(words: string[]): Unit | undefined {
 	const last = words.at(-1);
 	if (!last || words.length < 2) return undefined;
-	return UNITS[last];
+	if (last === 'gal' || last === 'gallons') {
+		return GALLONS[words.at(-2)!] ?? { label: 'gal' };
+	}
+	const one = ONE_LETTER[last];
+	if (one)
+		return words.some((w) => one[1].has(w)) ? { intl: one[0] } : undefined;
+	const intl = UNITS[last];
+	return intl ? { intl } : undefined;
 }

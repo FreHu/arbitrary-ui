@@ -25,6 +25,21 @@ describe('units a key ends in', () => {
 		expect(fmt('m', 3).text).toBe('3');
 		expect(fmt('c', 3).text).toBe('3');
 	});
+	it('a one-letter unit only after a word for what it measures', () => {
+		// Millions, a colour channel, minutes: not metres or grams.
+		expect(fmt('populationM', 8.4).text).toBe('8.4');
+		expect(fmt('colorG', 128).text).toBe('128');
+		expect(fmt('delayM', 5).text).toBe('5');
+		expect(fmt('proteinG', 12).text).toBe('12 g');
+		expect(fmt('waterL', 2).text).toBe('2 L');
+	});
+	it('a gallon only as the key says: US or imperial, else as written', () => {
+		expect(fmt('fuelGal', 12).text).toBe('12 gal');
+		expect(fmt('fuelGal', 12, 'en-GB').text).toBe('12 gal');
+		expect(fmt('fuelUsGal', 12).text).toBe('12 gal');
+		expect(fmt('fuelUsGal', 12, 'en-GB').text).toBe('12 US gal');
+		expect(fmt('fuelUkGal', 12, 'en-GB').text).toBe('12 imp gal');
+	});
 	it('money and spans win over a unit', () => {
 		expect(fmt('pricePerKg', 120).kind).toBe('money');
 		expect(fmt('timeoutM', 5).text).toBe('5');

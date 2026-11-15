@@ -1622,11 +1622,14 @@ function guess(
 		if (unit)
 			return {
 				kind: 'number',
-				text: numberFormat(o.locale, {
-					style: 'unit',
-					unit,
-					...decimalsOf(hint, 2)
-				}).format(n),
+				text:
+					'intl' in unit
+						? numberFormat(o.locale, {
+								style: 'unit',
+								unit: unit.intl,
+								...decimalsOf(hint, 2)
+							}).format(n)
+						: `${formatNumber(n, o, hint)} ${unit.label}`,
 				title: raw,
 				align: 'right'
 			};
