@@ -58,6 +58,8 @@
 	} = $props();
 
 	function onkeydown(e: KeyboardEvent) {
+		// An input method's keys (Enter to commit a Chinese candidate) are not the view's.
+		if (e.isComposing || e.keyCode === 229) return;
 		if (e.key === 'Enter') onstep(e.shiftKey ? -1 : 1);
 		else if (e.key === 'Escape') {
 			if (onescape) onescape();

@@ -267,6 +267,8 @@
 				bind:value={editing.value}
 				{@attach selectStem}
 				onkeydown={(e) => {
+					// An input method's Enter commits its candidate; it is not the name's Enter.
+					if (e.isComposing || e.keyCode === 229) return;
 					if (e.key === 'Enter') void commitName();
 					else if (e.key === 'Escape') editing = undefined;
 					else return;
