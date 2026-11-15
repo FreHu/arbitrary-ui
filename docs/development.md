@@ -1,6 +1,6 @@
 # Development
 
-Running, testing and building arbitrary-ui. What it does for its users is in the [README](../README.md); how the code is laid out, and the rules it follows, is in [CLAUDE.md](../CLAUDE.md).
+Running, testing and building arbitrary-ui. What it does for its users is in the [README](../README.md); how the code is laid out, and the rules it follows, is in [AGENTS.md](../AGENTS.md).
 
 ## Running
 
