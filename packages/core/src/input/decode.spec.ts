@@ -51,6 +51,38 @@ describe('decodeBytes', () => {
 		// Latin-2 places š, ť and ž elsewhere than Windows-1250.
 		expect(again.decoded.text).not.toBe(CSV);
 	});
+
+	// "姓名,金额\n张三,100\n" in GBK: short enough that the detector can't separate the scripts.
+	const GBK_SAMPLE = Uint8Array.from([
+		0xd0, 0xd5, 0xc3, 0xfb, 0x2c, 0xbd, 0xf0, 0xb6, 0xee, 0x0a, 0xd5, 0xc5,
+		0xc8, 0xfd, 0x2c, 0x31, 0x30, 0x30, 0x0a
+	]);
+
+	it('breaks an encoding tie by the reader’s Chinese script', () => {
+		const plain = decodeBytes(GBK_SAMPLE);
+		const top = plain.candidates![0].confidence;
+		const tied = plain
+			.candidates!.filter((c) => c.confidence === top)
+			.map((c) => c.encoding);
+		expect(tied).toContain('big5');
+		expect(tied.some((e) => e === 'gbk' || e === 'gb18030')).toBe(true);
+
+		expect(['gbk', 'gb18030']).toContain(
+			decodeBytes(GBK_SAMPLE, 'zh-CN').encoding
+		);
+		expect(['gbk', 'gb18030']).toContain(
+			decodeBytes(GBK_SAMPLE, 'zh-Hans').encoding
+		);
+		expect(decodeBytes(GBK_SAMPLE, 'zh-TW').encoding).toBe('big5');
+		expect(decodeBytes(GBK_SAMPLE, 'zh-Hant-TW').encoding).toBe('big5');
+		expect(decodeBytes(GBK_SAMPLE, 'en-US').encoding).toBe(plain.encoding);
+	});
+
+	it('never moves a candidate the detector is sure of', () => {
+		expect(decodeBytes(encode(CSV, 'windows-1250'), 'zh-CN').encoding).toBe(
+			'windows-1250'
+		);
+	});
 });
 
 describe('sampleLine', () => {

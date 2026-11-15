@@ -141,14 +141,15 @@ export function schemaBreaks(
 }
 
 /** The data as the app reads it: a plugin's file type from its bytes, with its companion. */
-export async function readData(path: string): Promise<string> {
+export async function readData(path: string, locale?: string): Promise<string> {
 	const name = basename(path);
 	const companion = fileTypeOf(name)?.companion;
 	const companionText =
 		companion
 		&& textOf(join(dirname(path), dataStem(name) + companion.extension));
 	const file = new File([readFileSync(path)], name);
-	return (await readFile(file, companionText || undefined)).decoded.text;
+	return (await readFile(file, companionText || undefined, locale)).decoded
+		.text;
 }
 
 /**
@@ -258,12 +259,13 @@ const fsReader = (dir: string): FolderReader => ({
 
 export async function readDocument(
 	path: string,
-	o: ReadOptions
+	o: ReadOptions,
+	locale?: string
 ): Promise<ReadDocument> {
 	const name = basename(path);
 	const dir = dirname(path);
 	const warnings: string[] = [];
-	const text = await readData(path);
+	const text = await readData(path, locale);
 	const parsed = parseResponse(text, name);
 
 	const names = sidecarNames(name);
@@ -333,7 +335,7 @@ export async function exportFile(
 	path: string,
 	o: ExportOptions
 ): Promise<Exported> {
-	const read = await readDocument(path, o);
+	const read = await readDocument(path, o, o.locale ?? o.language);
 	const { name, dir, parsed, hints, schemaHints, schema, schemaRefs } = read;
 	const warnings = [...read.warnings];
 	const css = [read.css, o.css].filter((c) => c?.trim()).join('\n');

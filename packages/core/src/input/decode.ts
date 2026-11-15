@@ -23,6 +23,41 @@ export interface Candidate {
 /** The UTF-8 byte-order mark, read and written. */
 export const UTF8_BOM = [0xef, 0xbb, 0xbf];
 
+/** The Chinese script a locale writes: the GB family for Simplified, Big5 for Traditional. */
+function chineseScript(locale: string | undefined): 'gb' | 'big5' | undefined {
+	if (!locale) return undefined;
+	const tag = locale.toLowerCase();
+	if (!tag.startsWith('zh')) return undefined;
+	return /-(tw|hk|mo)\b|hant/.test(tag) ? 'big5' : 'gb';
+}
+
+/**
+ * The reader's script breaks a tie the detector cannot: among the candidates it is equally sure
+ * of, a mainland reader gets the GB family first, a Taiwan or Hong Kong one Big5. A candidate the
+ * detector is more sure of is never moved.
+ */
+function withScriptFirst(
+	candidates: Candidate[],
+	locale: string | undefined
+): Candidate[] {
+	const script = chineseScript(locale);
+	if (!script || candidates.length < 2) return candidates;
+	const top = candidates[0].confidence;
+	const wanted = (c: Candidate) =>
+		script === 'gb'
+			? c.encoding === 'gbk' || c.encoding === 'gb18030'
+			: c.encoding === 'big5';
+	const at = candidates.findIndex(
+		(c, i) => i > 0 && c.confidence === top && wanted(c)
+	);
+	if (at < 0) return candidates;
+	return [
+		candidates[at],
+		...candidates.slice(0, at),
+		...candidates.slice(at + 1)
+	];
+}
+
 const BOMS: [number[], string][] = [
 	[UTF8_BOM, 'utf-8'],
 	[[0xfe, 0xff], 'utf-16be'],
@@ -131,7 +166,8 @@ const bytesOf = async (blob: Blob) => new Uint8Array(await blob.arrayBuffer());
  */
 export async function readFile(
 	file: File,
-	companion?: string
+	companion?: string,
+	locale?: string
 ): Promise<ReadFile> {
 	const head = await bytesOf(file.slice(0, SNIFF_BYTES));
 	const { type, misnamed } = fileTypeOfBytes(file.name, head);
@@ -166,7 +202,7 @@ export async function readFile(
 	return {
 		name: file.name,
 		bytes,
-		decoded: decodeBytes(bytes)
+		decoded: decodeBytes(bytes, locale)
 	};
 }
 
@@ -175,10 +211,13 @@ export async function readFile(
  * permission) is skipped with the reason, and the rest still open.
  */
 export async function readFiles(
-	files: Iterable<File>
+	files: Iterable<File>,
+	locale?: string
 ): Promise<{ read: ReadFile[]; unreadable: SkippedFile[] }> {
 	const list = [...files];
-	const settled = await Promise.allSettled(list.map((f) => readFile(f)));
+	const settled = await Promise.allSettled(
+		list.map((f) => readFile(f, undefined, locale))
+	);
 	const read: ReadFile[] = [];
 	const unreadable: SkippedFile[] = [];
 	settled.forEach((s, i) => {
@@ -208,9 +247,10 @@ export const uncertain = (d: Decoded) => d.by === 'guess' || d.by === 'chosen';
 
 /**
  * Reads a file's bytes: by its byte-order mark, as UTF-8 when they are valid UTF-8 (plain ASCII
- * is), else as the encoding the detector thinks likeliest among those the browser decodes.
+ * is), else as the encoding the detector thinks likeliest among those the browser decodes. The
+ * reader's `locale` breaks a tie the detector can't (see withScriptFirst).
  */
-export function decodeBytes(bytes: Uint8Array): Decoded {
+export function decodeBytes(bytes: Uint8Array, locale?: string): Decoded {
 	for (const [mark, encoding] of BOMS)
 		if (mark.every((b, i) => bytes[i] === b))
 			return {
@@ -228,16 +268,17 @@ export function decodeBytes(bytes: Uint8Array): Decoded {
 	} catch {
 		// Not UTF-8: guessed below.
 	}
-	const candidates: Candidate[] = [];
+	const found: Candidate[] = [];
 	for (const m of analyse(bytes.subarray(0, SAMPLE))) {
 		const encoding = decoderName(m.name);
-		if (encoding && !candidates.some((c) => c.encoding === encoding))
-			candidates.push({
+		if (encoding && !found.some((c) => c.encoding === encoding))
+			found.push({
 				encoding,
 				confidence: m.confidence,
 				lang: m.lang
 			});
 	}
+	const candidates = withScriptFirst(found, locale);
 	// Nothing fits: UTF-8 with the bad bytes replaced shows where the trouble is.
 	const encoding = candidates[0]?.encoding ?? 'utf-8';
 	return {

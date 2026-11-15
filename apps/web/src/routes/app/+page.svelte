@@ -565,7 +565,7 @@
 	let guessed = $state.raw<ReadFile[]>([]);
 
 	async function openFiles(list: FileList | File[]) {
-		const { read, unreadable } = await readFiles(list);
+		const { read, unreadable } = await readFiles(list, ws.textLocale);
 		showFiles(read, unreadable);
 	}
 
@@ -1199,6 +1199,10 @@
 	// What the page says it is in: the catalog actually read, not a tag that fell back to English.
 	$effect.pre(() => {
 		document.documentElement.lang = resolvedLanguage(language, ws.catalogs);
+	});
+	// A short sample ties between Chinese encodings; the reader's data locale breaks the tie.
+	$effect(() => {
+		ws.textLocale = format.locale ?? language;
 	});
 
 	/** No pane narrower or shorter than this share of the main area. */

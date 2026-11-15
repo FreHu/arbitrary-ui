@@ -164,6 +164,8 @@ export class Workspace {
 	themes = $state<Theme[]>([]);
 	/** The UI's words from `xx.ui.json` files in the opened folders, by language. */
 	catalogs = $state<Record<string, Catalog>>({});
+	/** The reader's data locale, which breaks a tie between Chinese encodings (see decodeBytes). */
+	textLocale = '';
 
 	async init() {
 		const entries = await listEntries();
@@ -427,7 +429,11 @@ export class Workspace {
 			const e = this.opened.find((o) => o.entry.id === c.id)?.entry;
 			return e?.kind === 'file' ? [e.handle as FileSystemFileHandle] : [];
 		});
-		return Promise.all(handles.map(async (h) => readFile(await h.getFile())));
+		return Promise.all(
+			handles.map(async (h) =>
+				readFile(await h.getFile(), undefined, this.textLocale)
+			)
+		);
 	}
 
 	async pickFolder(): Promise<Opened | undefined> {
@@ -488,7 +494,7 @@ export class Workspace {
 					)
 				)
 			]);
-			const read = await readFile(file);
+			const read = await readFile(file, undefined, this.textLocale);
 			const disk = {
 				text: read.decoded.text,
 				file: read,
@@ -517,7 +523,7 @@ export class Workspace {
 					?.getFile()
 					.then((l) => l.text())
 			: undefined;
-		const read = await readFile(file, beside);
+		const read = await readFile(file, beside, this.textLocale);
 		const text = read.decoded.text;
 		const [sidecars, folders] = await Promise.all([
 			readSidecars(f.dir, f.name, text),
@@ -638,7 +644,9 @@ export class Workspace {
 		const files = this.opened.find((o) => o.entry.id === id)?.files ?? [];
 		const group = togetherIn(files, dir).find((g) => g.type === type);
 		return Promise.all(
-			(group?.files ?? []).map(async (f) => readFile(await f.handle.getFile()))
+			(group?.files ?? []).map(async (f) =>
+				readFile(await f.handle.getFile(), undefined, this.textLocale)
+			)
 		);
 	}
 

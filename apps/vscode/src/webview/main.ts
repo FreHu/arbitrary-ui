@@ -94,7 +94,11 @@ async function textOf(
 	companion?: string
 ): Promise<string> {
 	if (!fileTypeOf(name)?.document) return new TextDecoder().decode(bytes);
-	const read = await readFile(new File([bytes], name), companion);
+	const read = await readFile(
+		new File([bytes], name),
+		companion,
+		navigator.language
+	);
 	return read.decoded.text;
 }
 

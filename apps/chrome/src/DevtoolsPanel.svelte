@@ -38,8 +38,10 @@
 			if (!content || content.length > MAX_BYTES) return;
 			const text =
 				encoding === 'base64'
-					? decodeBytes(Uint8Array.from(atob(content), (c) => c.charCodeAt(0)))
-							.text
+					? decodeBytes(
+							Uint8Array.from(atob(content), (c) => c.charCodeAt(0)),
+							navigator.language
+						).text
 					: content;
 			captures = withCapture(
 				captures,
