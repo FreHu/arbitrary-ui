@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { decodeBytes, readAs, readFiles, sampleLine } from './decode';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { decodeBytes, readAs, readFile, readFiles, sampleLine } from './decode';
+import { install, uninstall } from '../plugins';
 
 /** Text as a single-byte encoding writes it, from that encoding's own decoding table. */
 function encode(text: string, encoding: string): Uint8Array {
@@ -79,5 +80,74 @@ describe('readFiles', () => {
 		expect(unreadable).toEqual([
 			{ name: 'gone.json', error: 'The requested file could not be read.' }
 		]);
+	});
+});
+
+describe('readFile: the bytes decide, the name proposes', () => {
+	/** Two kinds a `.blob` may be, each knowing its own first byte, and one that reads only the ends. */
+	const kind = (
+		name: string,
+		first: number,
+		reads?: { head: number; tail: number }
+	) => ({
+		extensions: name === 'tail' ? ['.big'] : ['.blob'],
+		mime: 'application/octet-stream',
+		reads,
+		sniff: (head: Uint8Array) => head[0] === first,
+		document: (
+			_name: string,
+			bytes: Uint8Array,
+			end?: { tail: Uint8Array; size: number }
+		) => {
+			return {
+				kind: name,
+				read: bytes.length,
+				tail: end?.tail.length,
+				size: end?.size
+			};
+		}
+	});
+	beforeAll(() =>
+		install({
+			name: 'kinds',
+			files: [
+				kind('red', 1),
+				kind('blue', 2),
+				kind('tail', 3, { head: 10, tail: 5 })
+			]
+		})
+	);
+	afterAll(() => uninstall('kinds'));
+
+	it('picks, of the kinds its name claims, the one its first bytes are', async () => {
+		expect(
+			(await readFile(new File([Uint8Array.of(2, 0)], 'x.blob'))).value
+		).toMatchObject({
+			kind: 'blue'
+		});
+	});
+
+	it('opens a file misnamed as what its bytes are, and says it was misnamed', async () => {
+		const read = await readFile(new File([Uint8Array.of(1, 0)], 'notes.txt'));
+		expect(read.value).toMatchObject({ kind: 'red' });
+		expect(read.misnamed).toBe(true);
+		const text = await readFile(new File(['plain words'], 'notes.txt'));
+		expect(text.value).toBeUndefined();
+		expect(text.misnamed).toBeUndefined();
+	});
+
+	it("reads a large file's start and end only, for a kind that asks so", async () => {
+		const big = new Uint8Array(100).fill(9);
+		big[0] = 3;
+		expect((await readFile(new File([big], 'x.big'))).value).toEqual({
+			kind: 'tail',
+			read: 10,
+			tail: 5,
+			size: 100
+		});
+		const small = Uint8Array.of(3, 1, 2);
+		expect((await readFile(new File([small], 'x.big'))).value).toMatchObject({
+			read: 3
+		});
 	});
 });

@@ -47,6 +47,22 @@ const PNG_COLOR: Record<number, string> = {
 	6: 'RGB with alpha'
 };
 
+/**
+ * Whether a file's first bytes are a picture, by its format's signature. A BMP's two letters
+ * also need its header's size, or a CSV starting "BMW," would be one.
+ */
+export function isPicture(head: Uint8Array): boolean {
+	if (u32be(head, 0) === 0x89504e47) return true;
+	if (head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff) return true;
+	if (ascii(head, 0, 4) === 'GIF8') return true;
+	if (ascii(head, 0, 4) === 'RIFF' && ascii(head, 8, 4) === 'WEBP') return true;
+	if (ascii(head, 4, 4) === 'ftyp')
+		return /^(avif|avis|heic|heix|hevc|mif1|msf1)$/.test(ascii(head, 8, 4));
+	const tiff = ascii(head, 0, 4);
+	if (tiff === 'II*\0' || tiff === 'MM\0*') return true;
+	return ascii(head, 0, 2) === 'BM' && [40, 108, 124].includes(u32le(head, 14));
+}
+
 export async function pictureFormat(bytes: Uint8Array): Promise<PictureFormat> {
 	if (u32be(bytes, 0) === 0x89504e47) return png(bytes);
 	if (bytes[0] === 0xff && bytes[1] === 0xd8) return jpeg(bytes);

@@ -5,7 +5,30 @@ import {
 	u32le,
 	zeros
 } from '@arbitrary-ui/core/infer/binary-testing';
-import { soundFormat } from './sound-format';
+import { isSound, soundFormat } from './sound-format';
+
+describe('isSound', () => {
+	it('knows sound by its container and an audio codec in it, and an MP3 only by a frame at its start', () => {
+		expect(isSound(bytes('ID3', [4, 0, 0, 0, 0, 0, 0]))).toBe(true);
+		expect(isSound(bytes([0xff, 0xfb, 0x90, 0x64]))).toBe(true);
+		expect(isSound(bytes('fLaC'))).toBe(true);
+		expect(isSound(bytes('OggS', zeros(24), 'OpusHead'))).toBe(true);
+		const webm = (codecs: string) =>
+			bytes([0x1a, 0x45, 0xdf, 0xa3], zeros(20), codecs);
+		expect(isSound(webm('A_OPUS'))).toBe(true);
+		// A video: its picture track makes it the video's, though it has sound too.
+		expect(isSound(webm('V_VP9 A_OPUS'))).toBe(false);
+		expect(isSound(bytes(u32be(28), 'ftypM4A '))).toBe(true);
+		expect(isSound(bytes(u32be(28), 'ftypisom'))).toBe(false);
+		// A frame header's bits deep inside another file don't make it sound.
+		expect(
+			isSound(
+				bytes([0xff, 0xd8, 0xff, 0xe0], zeros(100), [0xff, 0xfb, 0x90, 0x64])
+			)
+		).toBe(false);
+		expect(isSound(bytes([0x89], 'PNG\r\n'))).toBe(false);
+	});
+});
 
 describe('soundFormat', () => {
 	it('reads a CBR MP3: bitrate, rate and LAME tag from its Info frame', () => {

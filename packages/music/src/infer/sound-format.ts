@@ -22,6 +22,40 @@ export interface SoundFormat {
 	encoder?: string;
 }
 
+/** A Matroska track's CodecID that is a picture: such a WebM is a video, not a song. */
+const VIDEO_CODECS = /V_(VP8|VP9|AV1|MPEG|THEORA|MS\/|QUICKTIME|UNCOMPRESSED)/;
+
+/**
+ * Whether a file's first bytes are sound, by its container's signature and an audio codec in it:
+ * a WebM with a picture track is a video's. MP3 and raw AAC count only by a frame at the very
+ * start (or an ID3 tag, which only sound files begin with): a frame header's 11 bits also turn
+ * up inside any other binary file.
+ */
+export function isSound(head: Uint8Array): boolean {
+	const s = ascii(head, 0, 4);
+	if (s === 'fLaC' || ascii(head, 0, 3) === 'ID3') return true;
+	if (s === 'RIFF') return ascii(head, 8, 4) === 'WAVE';
+	if (s === 'OggS') return ogg(head).codec !== 'unknown';
+	if (s === '\x1a\x45\xdf\xa3') {
+		const tracks = ascii(head, 0, Math.min(head.length, 1 << 16));
+		return !VIDEO_CODECS.test(tracks) && /A_[A-Z]/.test(tracks);
+	}
+	if (ascii(head, 4, 4) === 'ftyp')
+		return /^(M4A |M4B |M4P |F4A |F4B )$/.test(ascii(head, 8, 4));
+	return head[0] === 0xff && (head[1] & 0xe0) === 0xe0 && frameAt(head, 0);
+}
+
+/** A valid MPEG audio or ADTS frame header at `p`: sync, a known version, layer, bitrate and rate. */
+function frameAt(b: Uint8Array, p: number): boolean {
+	const version = (b[p + 1] >> 3) & 3;
+	const layer = (b[p + 1] >> 1) & 3;
+	if (layer === 0)
+		return (b[p + 1] & 0xf0) === 0xf0 && ((b[p + 2] >> 2) & 15) < 13;
+	const rate = (b[p + 2] >> 2) & 3;
+	const bitrate = b[p + 2] >> 4;
+	return version !== 1 && rate !== 3 && bitrate !== 0 && bitrate !== 15;
+}
+
 export function soundFormat(bytes: Uint8Array): SoundFormat {
 	const head = ascii(bytes, 0, 4);
 	if (head === 'fLaC') return fromTags(bytes, 'FLAC');

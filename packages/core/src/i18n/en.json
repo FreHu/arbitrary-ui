@@ -110,6 +110,7 @@
 	"app.skippedFile": "Skipped {name}: couldn't read it ({error})",
 	"app.exampleLoadFailed": "Couldn't load the example: you may be offline, or the site was updated. Reload the page to try again",
 	"app.handoffUnreadable": "The browser extension sent something this version of the app can't read. Update the extension, or use its “Open raw” and paste the text here",
+	"app.misnamed": "{names}: not what the name says. Opened as what the file's contents are; renaming it fixes the name",
 	"app.tabCss": "CSS",
 	"app.tabData": "Data",
 	"app.tabLabels": "Labels ({lang})",

@@ -110,6 +110,7 @@
 	"app.skippedFile": "Přeskočeno {name}: nepodařilo se přečíst ({error})",
 	"app.exampleLoadFailed": "Příklad se nepodařilo načíst: možná jste offline, nebo se web mezitím aktualizoval. Načtěte stránku znovu",
 	"app.handoffUnreadable": "Rozšíření prohlížeče poslalo něco, co tato verze aplikace neumí přečíst. Aktualizujte rozšíření, nebo v něm použijte „Otevřít text“ a text sem vložte",
+	"app.misnamed": "{names}: nejde o to, co říká název. Otevřeno podle skutečného obsahu souboru; přejmenování opraví název",
 	"app.tabCss": "CSS",
 	"app.tabData": "Data",
 	"app.tabLabels": "Popisky ({lang})",

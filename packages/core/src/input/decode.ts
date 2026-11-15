@@ -1,5 +1,5 @@
 import { analyse } from 'chardet';
-import { fileTypeOf } from '../plugins';
+import { fileTypeOfBytes, SNIFF_BYTES } from '../plugins';
 import type { SkippedFile } from './combine';
 
 /** A file's bytes as text, and how its encoding was decided. */
@@ -118,23 +118,43 @@ export interface ReadFile {
 	file?: File;
 	/** A file read from its bytes: its document, to show as it is. `decoded.text` is that document as JSON, for the editor. */
 	value?: Record<string, unknown>;
+	/** Its bytes are another kind than its name says (`song.mp3` that is a PNG): opened as what they are. */
+	misnamed?: boolean;
 }
 
-/** `companion`: the text of the file beside it that joins its document (FileType.companion). */
+const bytesOf = async (blob: Blob) => new Uint8Array(await blob.arrayBuffer());
+
+/**
+ * `companion`: the text of the file beside it that joins its document (FileType.companion).
+ * Its first bytes decide its type, its name proposing (fileTypeOfBytes); a type that reads only
+ * a large file's ends (FileType.reads) gets those, never the whole.
+ */
 export async function readFile(
 	file: File,
 	companion?: string
 ): Promise<ReadFile> {
-	const bytes = new Uint8Array(await file.arrayBuffer());
-	const type = fileTypeOf(file.name);
+	const head = await bytesOf(file.slice(0, SNIFF_BYTES));
+	const { type, misnamed } = fileTypeOfBytes(file.name, head);
 	if (type?.document) {
-		let doc = await type.document(file.name, bytes);
+		const reads = type.reads;
+		const partly = reads && file.size > reads.head + reads.tail;
+		let doc = partly
+			? await type.document(
+					file.name,
+					await bytesOf(file.slice(0, reads.head)),
+					{
+						tail: await bytesOf(file.slice(file.size - reads.tail)),
+						size: file.size
+					}
+				)
+			: await type.document(file.name, await bytesOf(file));
 		if (companion && type.companion) doc = type.companion.join(doc, companion);
 		return {
 			name: file.name,
 			bytes: new Uint8Array(0),
 			file,
 			value: doc,
+			...(misnamed && { misnamed }),
 			decoded: {
 				text: `${JSON.stringify(doc, null, '\t')}\n`,
 				encoding: 'utf-8',
@@ -142,6 +162,7 @@ export async function readFile(
 			}
 		};
 	}
+	const bytes = await bytesOf(file);
 	return {
 		name: file.name,
 		bytes,

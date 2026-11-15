@@ -241,6 +241,9 @@ app:
   # Brief message when the browser extension opened the app with a response in a shape it can't read:
   # an older or newer extension. "Open raw" names the extension's button.
   handoffUnreadable: 'Розширення браузера надіслало те, що ця версія застосунку не може прочитати. Оновіть розширення або натисніть у ньому «Відкрити текст» і вставте текст сюди'
+  # Brief message when files opened are another kind than their names say (a song.mp3 that is a
+  # picture): they open as what their bytes are. {names} is the file names, listed.
+  misnamed: '{names}: це не те, що каже назва. Відкрито за справжнім вмістом файлу; перейменування виправить назву'
   # Editor tab label. CSS is the name of the style sheet language; keep it.
   tabCss: 'CSS'
   # Editor tab label. The tab holds the JSON or YAML text being shown.

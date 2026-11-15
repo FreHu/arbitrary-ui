@@ -68,12 +68,25 @@ export interface FileType {
 	/**
 	 * Read from its bytes, never as text (a 150 MB FLAC never passes through the editor): the
 	 * document it opens as. It is never saved back. Naming the file itself in the document lets
-	 * the viewer read it again (ViewerHost.localFile).
+	 * the viewer read it again (ViewerHost.localFile). With `reads`, a file larger than it asks
+	 * for comes as its start, `end` holding its last bytes and its size.
 	 */
 	document?(
 		name: string,
-		bytes: Uint8Array
+		bytes: Uint8Array,
+		end?: { tail: Uint8Array; size: number }
 	): Record<string, unknown> | Promise<Record<string, unknown>>;
+	/**
+	 * Read no more than these bytes from its start and its end: a video's headers sit at either,
+	 * and the gigabytes between are the player's, streamed from the file.
+	 */
+	reads?: { head: number; tail: number };
+	/**
+	 * Whether a file's first bytes (SNIFF_BYTES of them) are this kind. On opening, the bytes
+	 * decide: among the types a name claims (a `.webm` that's a song or a video), else among all
+	 * that sniff (a `.mp3` that's a PNG). A folder's listing goes by the name alone.
+	 */
+	sniff?(head: Uint8Array): boolean;
 	/** A file of the same name beside it (`song.lrc` by `song.mp3`), whose text joins its document. */
 	companion?: {
 		extension: string;
@@ -141,8 +154,33 @@ export const fileTypes = (): FileType[] =>
 
 /** The installed file type a file's name says it is. */
 export function fileTypeOf(name: string): FileType | undefined {
+	return fileTypesNamed(name)[0];
+}
+
+/** Every installed file type the name's extension claims, in install order. */
+const fileTypesNamed = (name: string): FileType[] => {
 	const lower = name.toLowerCase();
-	return fileTypes().find((f) => f.extensions.some((e) => lower.endsWith(e)));
+	return fileTypes().filter((f) => f.extensions.some((e) => lower.endsWith(e)));
+};
+
+/** What a file type's `sniff` is shown of a file: enough for any container's headers. */
+export const SNIFF_BYTES = 64 * 1024;
+
+/**
+ * The file type a file's first bytes say it is, the name proposing: of the types it claims, the
+ * first whose sniff agrees (or that doesn't sniff); else another type whose sniff agrees, the
+ * name being wrong; else the name's first. `misnamed`: the bytes overrode the name.
+ */
+export function fileTypeOfBytes(
+	name: string,
+	head: Uint8Array
+): { type?: FileType; misnamed: boolean } {
+	const named = fileTypesNamed(name);
+	const agrees = named.find((t) => !t.sniff || t.sniff(head));
+	if (agrees) return { type: agrees, misnamed: false };
+	const other = fileTypes().find((t) => !named.includes(t) && t.sniff?.(head));
+	if (other) return { type: other, misnamed: true };
+	return { type: named[0], misnamed: false };
 }
 
 /**

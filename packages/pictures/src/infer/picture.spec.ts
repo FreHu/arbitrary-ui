@@ -7,7 +7,7 @@ import {
 	u32be,
 	u32le
 } from '@arbitrary-ui/core/infer/binary-testing';
-import { pictureFormat } from './picture-format';
+import { isPicture, pictureFormat } from './picture-format';
 import { pictureDocument } from './picture';
 
 /** A PNG chunk; the CRC isn't checked by the reader, so zeros stand in for it. */
@@ -231,6 +231,19 @@ describe('pictureFormat', () => {
 			width: 300,
 			height: 200
 		});
+	});
+});
+
+describe('isPicture', () => {
+	it('knows a picture by its signature, and a BMP only with its header size', () => {
+		expect(isPicture(png(1, 1, 8, 2))).toBe(true);
+		expect(isPicture(bytes([0xff, 0xd8, 0xff, 0xe0]))).toBe(true);
+		expect(isPicture(bytes(u32be(28), 'ftypavif'))).toBe(true);
+		expect(isPicture(bytes(u32be(28), 'ftypM4A '))).toBe(false);
+		expect(isPicture(bytes('BM', new Array(12).fill(0), u32le(40)))).toBe(true);
+		// A CSV of cars starts with the same two letters.
+		expect(isPicture(bytes('BMW,320d,2019\nAudi,A4,2020\n'))).toBe(false);
+		expect(isPicture(bytes('{"a":1}'))).toBe(false);
 	});
 });
 

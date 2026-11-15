@@ -1,5 +1,6 @@
 import type { Plugin } from '@arbitrary-ui/core/plugins';
 import { pictureDocument } from './infer/picture';
+import { isPicture } from './infer/picture-format';
 
 /** Picture files' extensions: the formats a browser shows and their metadata is read from. */
 export const PICTURE_EXTENSIONS = [
@@ -23,6 +24,7 @@ export const picturesCore = {
 		{
 			extensions: PICTURE_EXTENSIONS,
 			mime: 'image/*',
+			sniff: isPicture,
 			document: (name, bytes) => pictureDocument(name, bytes)
 		}
 	]

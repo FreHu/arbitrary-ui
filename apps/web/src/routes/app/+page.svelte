@@ -129,7 +129,7 @@
 	import StructureView from '@arbitrary-ui/viewer/render/StructureView.svelte';
 	import FindBox from '@arbitrary-ui/viewer/render/FindBox.svelte';
 	import FindResults from '@arbitrary-ui/viewer/render/FindResults.svelte';
-	import { formatCount } from '@arbitrary-ui/core/infer/intl';
+	import { formatCount, formatList } from '@arbitrary-ui/core/infer/intl';
 	import { DocumentFind } from '@arbitrary-ui/viewer/render/document-find.svelte.ts';
 	import SaveViewBar from '@arbitrary-ui/viewer/render/SaveViewBar.svelte';
 	import ExampleChangedBar from './ExampleChangedBar.svelte';
@@ -597,6 +597,14 @@
 			return;
 		}
 		if (read.length === 1) readFromBytes(read[0]);
+		// Opened as what their bytes are, not their names: said, so a wrong name gets fixed.
+		const misnamed = read.filter((f) => f.misnamed).map((f) => f.name);
+		if (misnamed.length)
+			toast(
+				t('app.misnamed', {
+					names: formatList(format.locale, 'conjunction', misnamed)
+				})
+			);
 		opened = read;
 		openedFolder = folder;
 		guessed = read.filter((f) => uncertain(f.decoded));
