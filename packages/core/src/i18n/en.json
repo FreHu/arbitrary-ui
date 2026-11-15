@@ -601,6 +601,7 @@
 	"value.no": "No",
 	"value.nodesAndEdges": "Nodes and edges",
 	"value.openOnMap": "{lat}, {lng} · open on a map",
+	"value.openLink": "{host} · open in your browser",
 	"value.positional": "positional arrays · no field names",
 	"value.positionalTitle": "Fields are identified by position, like serialized protobuf; their names aren't in the data.",
 	"value.refClose": "{ref} · click to close it here",

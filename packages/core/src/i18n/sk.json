@@ -601,6 +601,7 @@
 	"value.no": "Nie",
 	"value.nodesAndEdges": "Uzly a hrany",
 	"value.openOnMap": "{lat}, {lng} · otvoriť na mape",
+	"value.openLink": "{host} · otvoriť v prehliadači",
 	"value.positional": "pozičné polia · bez názvov polí",
 	"value.positionalTitle": "Polia sú určené pozíciou, ako v serializovanom protobufe; ich názvy v dátach nie sú.",
 	"value.refClose": "{ref} · kliknutím zavriete",

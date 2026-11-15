@@ -604,6 +604,7 @@ export interface MessageArgs {
 	'value.nestedDeep': { depth: string | number };
 	'value.no': never;
 	'value.nodesAndEdges': never;
+	'value.openLink': { host: string | number };
 	'value.openOnMap': { lat: string | number; lng: string | number };
 	'value.percentScaleUnclear': never;
 	'value.positional': never;

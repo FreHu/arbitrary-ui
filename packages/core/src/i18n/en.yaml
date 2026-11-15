@@ -1548,6 +1548,9 @@ value:
   # Link text for a coordinate. {lat} and {lng} are numbers, e.g. 50.08, 14.43; clicking opens a
   # map.
   openOnMap: '{lat}, {lng} · open on a map'
+  # Tooltip on a value a "linkTemplate" hint made a link. {host} is the site, e.g.
+  # store.steampowered.com.
+  openLink: '{host} · open in your browser'
   # Caption above data whose rows are arrays without field names.
   positional: 'positional arrays · no field names'
   # Tooltip on the positional caption. Protobuf is a binary data format and stays as is.

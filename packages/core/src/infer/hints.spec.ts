@@ -214,6 +214,23 @@ describe('formatValue with hints', () => {
 		]);
 		expect(errors).toHaveLength(3);
 	});
+	it('a link template names {value} in an http(s) URL', () => {
+		const { hints, errors } = parseHints(
+			JSON.stringify({
+				a: { linkTemplate: 'https://example.com/{value}' },
+				b: { linkTemplate: 'https://example.com/no-token' },
+				c: { linkTemplate: 'javascript:alert({value})' },
+				d: { linkTemplate: 'ftp://example.com/{value}' },
+				e: { linkTemplate: 42 },
+				f: { linkTemplate: '{value}://example.com' }
+			})
+		);
+		expect(hints.a?.linkTemplate).toBe('https://example.com/{value}');
+		expect(
+			[hints.b, hints.c, hints.d, hints.e, hints.f].map((h) => h?.linkTemplate)
+		).toEqual([undefined, undefined, undefined, undefined, undefined]);
+		expect(errors).toHaveLength(5);
+	});
 	it('decimals stop at the 100 a number format takes', () => {
 		const { hints, errors } = parseHints(
 			'{"a": {"decimals": 100}, "b": {"decimals": 101}}'

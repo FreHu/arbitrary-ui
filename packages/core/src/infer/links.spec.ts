@@ -37,6 +37,90 @@ describe('phone numbers', () => {
 	});
 });
 
+describe('a link template hint', () => {
+	const apps = { linkTemplate: 'https://store.example.com/app/{value}' };
+
+	it('links a simple value without changing how it reads', () => {
+		const f = formatValue('appId', 730, undefined, {}, apps);
+		expect(f).toMatchObject({
+			kind: 'plain',
+			text: '730',
+			href: 'https://store.example.com/app/730'
+		});
+		expect(f.title).toContain('store.example.com');
+		expect(formatValue('app', 730, undefined, {}, apps)).toMatchObject({
+			kind: 'number',
+			text: '730',
+			href: 'https://store.example.com/app/730'
+		});
+	});
+	it('encodes the value, so it stays one path segment', () => {
+		expect(formatValue('id', 'a/b?c#d', undefined, {}, apps).href).toBe(
+			'https://store.example.com/app/a%2Fb%3Fc%23d'
+		);
+	});
+	it('wins over a link the value already had', () => {
+		expect(
+			formatValue(
+				'website',
+				'example.com',
+				undefined,
+				{},
+				{
+					linkTemplate: 'https://archive.example/save/{value}'
+				}
+			).href
+		).toBe('https://archive.example/save/example.com');
+	});
+	it('none for an empty value, a structure, a non-http template or one without the token', () => {
+		expect(formatValue('x', '', undefined, {}, apps).href).toBeUndefined();
+		expect(formatValue('x', null, undefined, {}, apps).href).toBeUndefined();
+		expect(
+			formatValue('x', { id: 1 }, undefined, {}, apps).href
+		).toBeUndefined();
+		expect(
+			formatValue(
+				'x',
+				1,
+				undefined,
+				{},
+				{
+					linkTemplate: 'javascript:alert({value})'
+				}
+			).href
+		).toBeUndefined();
+		expect(
+			formatValue(
+				'x',
+				1,
+				undefined,
+				{},
+				{
+					linkTemplate: 'https://example.com/fixed'
+				}
+			).href
+		).toBeUndefined();
+		expect(
+			formatValue(
+				'x',
+				'https',
+				undefined,
+				{},
+				{
+					linkTemplate: '{value}://example.com'
+				}
+			).href
+		).toBeUndefined();
+	});
+	it("leaves an image's own address alone", () => {
+		const png =
+			'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+		const f = formatValue('logo', png, undefined, {}, apps);
+		expect(f.kind).toBe('image');
+		expect(f.href).toBe(png);
+	});
+});
+
 describe('coordinates', () => {
 	const place = {
 		name: 'Prague',

@@ -1152,6 +1152,54 @@ export const opensBelow = (f: Formatted) =>
 		&& (f.text.length > LONG_TEXT
 			|| f.text.split('\n', LONG_LINES + 1).length > LONG_LINES));
 
+/** The token a `linkTemplate` hint replaces with the value. */
+const LINK_VALUE = '{value}';
+/** A template's own scheme, before the value goes in, so a value can't choose one. */
+const LINK_SCHEME = /^https?:\/\//i;
+
+/**
+ * Whether a template can make a link of a value: it starts with http(s), names `{value}`, and
+ * parses. Hints reach the viewer from hosts that skip parseHints, so formatValue asks too.
+ */
+export function isLinkTemplate(template: unknown): template is string {
+	if (
+		typeof template !== 'string'
+		|| !LINK_SCHEME.test(template)
+		|| !template.includes(LINK_VALUE)
+	)
+		return false;
+	try {
+		new URL(template.replaceAll(LINK_VALUE, 'x'));
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+/**
+ * The link a `linkTemplate` hint makes of a value: `{value}` is the value as written, encoded, so
+ * it stays one path segment. Undefined for an empty value, a number that isn't finite, a structure
+ * or a template that isn't one.
+ */
+function linkFor(
+	template: string,
+	value: unknown
+): { href: string; title: string } | undefined {
+	const simple =
+		typeof value === 'string'
+		|| typeof value === 'bigint'
+		|| (typeof value === 'number' && Number.isFinite(value));
+	if (!simple || !isLinkTemplate(template)) return undefined;
+	const raw = String(value);
+	if (!raw) return undefined;
+	const u = new URL(template.replaceAll(LINK_VALUE, encodeURIComponent(raw)));
+	if (u.protocol !== 'http:' && u.protocol !== 'https:') return undefined;
+	return {
+		href: u.href,
+		title: t('value.openLink', { host: u.host })
+	};
+}
+
 /**
  * Classifies and formats a primitive value. The key name and sibling fields drive the guess;
  * an explicit hint overrides it.
@@ -1180,13 +1228,23 @@ export function formatValue(
 	const tone =
 		(raw !== undefined && hint?.tones?.[raw]) || hint?.tones?.[f.text];
 	const text = named ?? f.text;
+	// A "linkTemplate" hint makes the cell a link wherever the value is simple enough. An image's
+	// href is its source, so a link would replace the picture.
+	const link =
+		hint?.linkTemplate && f.kind !== 'image'
+			? linkFor(hint.linkTemplate, value)
+			: undefined;
 	// A tooltip repeating what the cell already shows is noise; a named value shows the raw one.
 	let title = named !== undefined ? f.text : f.title;
 	if (named === undefined && f.title === f.text) title = undefined;
+	// A link's tooltip says where it goes, instead.
+	let tooltip = link ? link.title : title;
+	if (!link && title === text) tooltip = undefined;
 	return {
 		...f,
 		text,
-		title: title === text ? undefined : title,
+		title: tooltip,
+		href: link?.href ?? f.href,
 		tone: tone && (f.kind === 'chip' || f.kind === 'bool') ? tone : f.tone
 	};
 }

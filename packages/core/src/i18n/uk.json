@@ -601,6 +601,7 @@
 	"value.no": "Ні",
 	"value.nodesAndEdges": "Вузли й ребра",
 	"value.openOnMap": "{lat}, {lng} · відкрити на мапі",
+	"value.openLink": "{host} · відкрити в браузері",
 	"value.positional": "позиційні масиви · без назв полів",
 	"value.positionalTitle": "Поля визначаються позицією, як у серіалізованому protobuf; їхніх назв у даних немає.",
 	"value.refClose": "{ref} · клацніть, щоб закрити",

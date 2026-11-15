@@ -11,6 +11,7 @@ import { columnKey, type ColumnKey } from './shape';
 import { AGGREGATES, type Aggregate, type SortDir } from './table';
 import {
 	DATE_FORMATS,
+	isLinkTemplate,
 	isTimeZone,
 	MAX_DECIMALS,
 	NAMED_TONES,
@@ -156,6 +157,11 @@ export interface Hint {
 	/** Table column shown in full on a line of its own under each row, rather than as a column. */
 	detail?: boolean;
 	format?: FormatKind;
+	/**
+	 * Make each value a link: `{value}` is the value as written, encoded, in an http(s) template,
+	 * e.g. "https://store.steampowered.com/app/{value}". A template without the token is ignored.
+	 */
+	linkTemplate?: string;
 	/**
 	 * A simple value as markdown would set it: `h1`–`h6` a heading (in an object, without its
 	 * field's name), `bold`, `italic`, `underline`; several at once, one heading level at most.
@@ -703,6 +709,10 @@ export function parseHints(text: string): ParsedHints {
 					if (typeof v === 'string' && formats().includes(v)) hint.format = v;
 					else bad();
 					break;
+				case 'linkTemplate':
+					if (isLinkTemplate(v)) hint.linkTemplate = v;
+					else bad();
+					break;
 				case 'text': {
 					const list: unknown[] = Array.isArray(v) ? v : [v];
 					if (
@@ -1099,6 +1109,12 @@ const HINT_PROPERTIES = {
 					.map((k) => `${k.kind}: ${k.description}`)
 			].join('; ');
 		}
+	},
+	linkTemplate: {
+		type: 'string',
+		pattern: '^https?://.*[{]value[}]',
+		description:
+			'Make each value the key matches a link: {value} is the value as written, encoded, e.g. "https://store.steampowered.com/app/{value}". The value still shows as it would; null, an empty string and structures get no link, and neither does a value shown as a chip or an image. Only an http(s) URL counts, a template without {value} is ignored, and nothing is fetched until the link is clicked'
 	},
 	text: {
 		anyOf: [

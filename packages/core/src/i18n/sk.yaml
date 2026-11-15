@@ -1545,6 +1545,9 @@ value:
   # Link text for a coordinate. {lat} and {lng} are numbers, e.g. 50.08, 14.43; clicking opens a
   # map.
   openOnMap: '{lat}, {lng} · otvoriť na mape'
+  # Popis hodnoty, ktorú čitateľ urobil odkazom v pokynoch. {host} je web, napr.
+  # store.steampowered.com.
+  openLink: '{host} · otvoriť v prehliadači'
   # Caption above data whose rows are arrays without field names.
   positional: 'pozičné polia · bez názvov polí'
   # Tooltip on the positional caption. Protobuf is a binary data format and stays as is.
