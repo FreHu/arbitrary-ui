@@ -1,7 +1,7 @@
 import { shadowOf } from './shadow';
 
 /** How long a pointer rests on an element, and the page rests from scrolling, before its tooltip shows. */
-const DELAY = 300;
+export const DELAY = 300;
 /** Moving from one tooltip to the next within this shows the next at once. */
 const SKIP_DELAY = 400;
 /** A finger held this long shows the tooltip. */

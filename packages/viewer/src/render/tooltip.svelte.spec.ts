@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { tooltip } from './tooltip';
+import { DELAY, tooltip } from './tooltip';
 import './layout.css';
 
 let cleanup: (() => void)[] = [];
@@ -38,26 +38,35 @@ function setup(text: string, parent: ParentNode = document.body, label = 'Go') {
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** The pointer, driven synchronously: a real move is a round trip of unbounded length. */
+const enter = (el: Element) =>
+	el.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
+const leave = (el: Element) =>
+	el.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }));
+const scroll = () => dispatchEvent(new Event('scroll'));
+/** Room for the delay on a machine running every other spec at once. */
+const SLOW = { timeout: 4000, interval: 25 };
+
 describe('a tooltip', () => {
 	it('shows on hover after a moment, and goes when the pointer leaves', async () => {
-		const { button, away, tip } = setup('Fill the window with this table');
+		const { button, tip } = setup('Fill the window with this table');
 		expect(button.hasAttribute('title'), 'no native one beside it').toBe(false);
 		expect(button.getAttribute('aria-description')).toBe(
 			'Fill the window with this table'
 		);
-		await userEvent.hover(button);
+		enter(button);
 		expect(tip(), 'not at once').toBeNull();
-		await expect.poll(tip).not.toBeNull();
+		await expect.poll(tip, SLOW).not.toBeNull();
 		expect(tip()!.textContent).toBe('Fill the window with this table');
 		expect(tip()!.matches(':popover-open')).toBe(true);
-		await userEvent.hover(away);
-		await expect.poll(tip).toBeNull();
+		leave(button);
+		expect(tip(), 'goes with the pointer').toBeNull();
 	});
 
 	it('never takes the pointer: what is under it stays reachable', async () => {
 		const { button, tip } = setup('A longer explanation');
 		await userEvent.hover(button);
-		await expect.poll(tip).not.toBeNull();
+		await expect.poll(tip, SLOW).not.toBeNull();
 		const r = tip()!.getBoundingClientRect();
 		expect(
 			document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
@@ -65,18 +74,21 @@ describe('a tooltip', () => {
 	});
 
 	it('shows none while the page scrolls under a still pointer, then the one it rests on', async () => {
-		const { button, away, tip } = setup('Under the pointer');
-		// From elsewhere, so the pointer enters it.
-		await userEvent.hover(away);
-		dispatchEvent(new Event('scroll'));
-		await userEvent.hover(button);
+		const { button, tip } = setup('Under the pointer');
+		// The pointer is over it as the page starts to scroll.
+		scroll();
+		enter(button);
 		expect(tip(), 'not as it passes under').toBeNull();
 		for (let i = 0; i < 12; i++) {
-			dispatchEvent(new Event('scroll'));
+			scroll();
+			const at = performance.now();
 			await pause(50);
-			expect(tip(), 'none while scrolling').toBeNull();
+			// A loaded machine can pause longer than the delay, and then one is due.
+			if (performance.now() - at < DELAY)
+				expect(tip(), 'none while scrolling').toBeNull();
 		}
-		await expect.poll(tip).not.toBeNull();
+		scroll();
+		await expect.poll(tip, SLOW).not.toBeNull();
 	});
 
 	it('shows when the keyboard reaches it; Esc hides it and still does what it does there', async () => {
@@ -119,7 +131,7 @@ describe('a tooltip', () => {
 		select.style.cssText = 'position: fixed; top: 200px; left: 20px';
 		await userEvent.click(select);
 		await expect
-			.poll(() => document.querySelector('[role=tooltip]'))
+			.poll(() => document.querySelector('[role=tooltip]'), SLOW)
 			.not.toBeNull();
 		const tip = document.querySelector('[role=tooltip]')!;
 		expect(tip.getBoundingClientRect().bottom).toBeLessThanOrEqual(
@@ -155,4 +167,4 @@ describe('a tooltip', () => {
 	});
 });
 
-const DELAY_AND_MORE = 800;
+const DELAY_AND_MORE = DELAY + 500;
