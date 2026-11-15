@@ -44,6 +44,19 @@ describe("a column of numbers that doesn't say its unit", () => {
 	});
 });
 
+describe('a column of clocks', () => {
+	it('with one that has hours reads as m:ss: "45:00" beside "1:00:00" is 45 min', async () => {
+		await show([
+			{ episode: 'a', length: '45:00' },
+			{ episode: 'b', length: '1:00:00' }
+		]);
+		await expect
+			.element(page.getByRole('cell', { name: '45 min', exact: true }))
+			.toBeVisible();
+		expect(document.querySelector('.au-unclear-unit')).toBeNull();
+	});
+});
+
 describe('a percent column', () => {
 	it('on 0-100 by one value above 1: 0.4 beside 3 reads 0.4%, not 40%', async () => {
 		await show([

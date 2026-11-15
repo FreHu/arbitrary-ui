@@ -67,22 +67,25 @@ const CLOCK = /^(-)?(?:(\d+)\.)?(\d+):([0-5]\d)(?::([0-5]\d(?:\.\d+)?))?$/;
 /** `2:15`: minutes and seconds for a track, hours and minutes for a flight or a timesheet. */
 export const isTwoPartClock = (s: string) => /^-?\d+:[0-5]\d$/.test(s);
 
+/** What a two-part clock's parts count. */
+export const CLOCK_READINGS = ['h:mm', 'm:ss'] as const;
+export type ClockReading = (typeof CLOCK_READINGS)[number];
+
 /**
- * `01:23:45`, `1.02:03:04.5` (.NET TimeSpan, with days), and, with `minutesSeconds`, `3:45`
- * as a track length is written. Without it a two-part clock is undefined: it may be h:mm.
+ * `01:23:45`, `1.02:03:04.5` (.NET TimeSpan, with days), and a two-part clock as `twoPart`
+ * reads it: `3:45` is a track's 3 min 45 s, a flight's 3 h 45 min. Without it, undefined.
  */
 export function parseClock(
 	s: string,
-	minutesSeconds = false
+	twoPart?: ClockReading
 ): TextDuration | undefined {
 	const m = CLOCK.exec(s);
 	if (!m) return undefined;
 	const [, minus, days, a, b, c] = m;
-	if (c === undefined && (days !== undefined || !minutesSeconds))
-		return undefined;
+	if (c === undefined && (days !== undefined || !twoPart)) return undefined;
 	const ms =
 		c === undefined
-			? (Number(a) * 60 + Number(b)) * 1000
+			? (Number(a) * 60 + Number(b)) * (twoPart === 'h:mm' ? 60_000 : 1000)
 			: Number(days ?? 0) * DAY
 				+ ((Number(a) * 60 + Number(b)) * 60 + Number(c)) * 1000;
 	return { ms: minus ? -ms : ms };
@@ -91,16 +94,16 @@ export function parseClock(
 /**
  * The duration a string names. Clocks need a key that says duration, since `12:30` is also a
  * time of day; ISO's `P…` stands on its own. Go's units need `go` too: a `length` of `12m`
- * is metres. A two-part clock needs `minutesSeconds` (parseClock).
+ * is metres. A two-part clock needs `twoPart` (parseClock).
  */
 export function parseDuration(
 	s: string,
 	keyed: boolean,
-	{ go = keyed, minutesSeconds = false } = {}
+	{ go = keyed, twoPart }: { go?: boolean; twoPart?: ClockReading } = {}
 ): TextDuration | undefined {
 	return (
 		parseIsoDuration(s)
 		?? (keyed && go ? parseGoDuration(s) : undefined)
-		?? (keyed ? parseClock(s, minutesSeconds) : undefined)
+		?? (keyed ? parseClock(s, twoPart) : undefined)
 	);
 }

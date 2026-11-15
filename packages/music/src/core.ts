@@ -139,7 +139,7 @@ export const musicCore = {
 				const last = c.words.at(-1);
 				const clock =
 					(last === 'duration' || last === 'length') && besideSound(c.parent)
-						? parseClock(s, true)
+						? parseClock(s, 'm:ss')
 						: undefined;
 				return clock && { ...durationText(clock.ms, c.o), title: s };
 			}

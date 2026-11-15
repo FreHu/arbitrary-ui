@@ -10,7 +10,7 @@ import {
 	type Extent
 } from './guards';
 import { csvField } from './csv-field';
-import { parseDuration } from './durations';
+import { isTwoPartClock, parseClock, parseDuration } from './durations';
 import { stringify } from './json';
 import { compareSemver, parseSemver, type Semver } from './semver';
 import { columnKey, isPrimitive, type ColumnKey, type Row } from './shape';
@@ -89,9 +89,7 @@ function sortKey(value: unknown): SortKey {
 		value,
 		numeric: isNumeric(value),
 		money: moneyOf(value)?.amount,
-		ms: text
-			? parseDuration(value, true, { minutesSeconds: true })?.ms
-			: undefined,
+		ms: text ? parseDuration(value, true, { twoPart: 'm:ss' })?.ms : undefined,
 		version: text ? parseSemver(value) : undefined,
 		text: rawText(value)
 	};
@@ -359,6 +357,29 @@ export function sampleOf(
 ): { value: unknown; parent: unknown } | undefined {
 	const r = rows.find((x) => typeof x.cells[column] === 'number');
 	return r && { value: r.cells[column], parent: r.cells };
+}
+
+/**
+ * A column of clocks settled on m:ss by one with hours: "45:00" beside "1:00:00" is how players
+ * and YouTube write lengths, adding hours only when there are some: a hint for the whole column.
+ * The hint as given when it states a reading already or no value tells.
+ */
+export function clockReadingOf(
+	rows: Row[],
+	column: ColumnKey,
+	hint?: Hint
+): Hint | undefined {
+	if (hint?.sourceClock) return hint;
+	let twoPart = false;
+	let withHours = false;
+	for (const r of rows) {
+		const v = r.cells[column];
+		if (typeof v !== 'string' || !v.includes(':')) continue;
+		twoPart ||= isTwoPartClock(v);
+		withHours ||= parseClock(v) !== undefined;
+		if (twoPart && withHours) return { ...hint, sourceClock: 'm:ss' };
+	}
+	return hint;
 }
 
 /**

@@ -1365,7 +1365,7 @@ function formatAs(
 		case 'duration': {
 			const span =
 				n === undefined && typeof value === 'string'
-					? parseDuration(value, true)
+					? parseDuration(value, true, { twoPart: hint.sourceClock })
 					: undefined;
 			if (!span && typeof value === 'string' && isTwoPartClock(value))
 				return clockAsWritten(value);
@@ -1628,7 +1628,10 @@ function guess(
 		if (iso)
 			return dateText(iso.d, s.length > 10, s, o, hint?.dateFormat, iso.naive);
 		const keyed = any(DURATION_TEXT_ANY);
-		const span = parseDuration(s, keyed, { go: any(GO_TEXT_ANY) });
+		const span = parseDuration(s, keyed, {
+			go: any(GO_TEXT_ANY),
+			twoPart: hint?.sourceClock
+		});
 		if (span) return textDuration(span, s, o);
 		if (keyed && isTwoPartClock(s)) return clockAsWritten(s);
 		if (HTTP_URL.test(s)) {

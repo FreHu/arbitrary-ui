@@ -5,7 +5,9 @@ import {
 	parseGoDuration,
 	parseIsoDuration
 } from './durations';
-import { compareValues } from './table';
+import { clockReadingOf, compareValues } from './table';
+import { columnKey } from './shape';
+import { rowsOf } from './testing';
 import { formatValue } from './values';
 
 const o = { locale: 'en-US' };
@@ -39,7 +41,8 @@ describe('durations written as text', () => {
 		expect(parseClock('01:23:45')?.ms).toBe(5_025_000);
 		expect(parseClock('1.02:03:04.5')?.ms).toBe(93_784_500);
 		expect(parseClock('3:45')).toBeUndefined();
-		expect(parseClock('3:45', true)?.ms).toBe(225_000);
+		expect(parseClock('3:45', 'm:ss')?.ms).toBe(225_000);
+		expect(parseClock('3:45', 'h:mm')?.ms).toBe(13_500_000);
 		expect(parseClock('1.03:45')).toBeUndefined();
 		expect(parseClock('1:75')).toBeUndefined();
 	});
@@ -75,6 +78,28 @@ describe('formatting them', () => {
 			format: 'duration'
 		});
 		expect([hinted.text, !!hinted.unclear]).toEqual(['7:30', true]);
+	});
+	it('a sourceClock hint says what a two-part clock counts', () => {
+		const as = (sourceClock: 'h:mm' | 'm:ss') =>
+			formatValue('flightDuration', '2:15', undefined, o, { sourceClock });
+		expect(as('h:mm').text).toBe('2.3 h');
+		expect(as('h:mm').unclear).toBeUndefined();
+		expect(as('m:ss').text).toBe('2.3 min');
+	});
+	it('one clock with hours settles its column on m:ss: "45:00" beside "1:00:00"', () => {
+		const len = columnKey('length');
+		const rows = rowsOf([{ length: '45:00' }, { length: '1:00:00' }]);
+		const hint = clockReadingOf(rows, len);
+		expect(hint).toEqual({ sourceClock: 'm:ss' });
+		expect(formatValue('length', '45:00', undefined, o, hint).text).toBe(
+			'45 min'
+		);
+		// Two-part clocks alone stay unsettled.
+		expect(clockReadingOf(rows.slice(0, 1), len)).toBeUndefined();
+		// A stated reading stands.
+		expect(clockReadingOf(rows, len, { sourceClock: 'h:mm' })).toEqual({
+			sourceClock: 'h:mm'
+		});
 	});
 	it("a length in Go's units is a distance: 12m is metres", () => {
 		expect(formatValue('length', '12m', undefined, o).text).toBe('12m');

@@ -41,6 +41,7 @@ import {
 	MEASURE_KINDS,
 	numericRange,
 	percentScaleOf,
+	clockReadingOf,
 	rangePosition,
 	type Aggregate,
 	type ColumnKind,
@@ -280,7 +281,11 @@ export class ColumnModel {
 		return new Map(
 			this.allColumns.map((c) => [
 				c as string,
-				percentScaleOf(rows, c, o.format, columnHint(c, o))
+				clockReadingOf(
+					rows,
+					c,
+					percentScaleOf(rows, c, o.format, columnHint(c, o))
+				)
 			])
 		);
 	});

@@ -1,5 +1,6 @@
 import { DATE_BUCKETS, type DateBucket } from './buckets';
 import type { Conversion } from './convert';
+import { CLOCK_READINGS, type ClockReading } from './durations';
 import { internalKey, isOneOf, isPlainObject } from './guards';
 import { parseJson } from './json';
 import { queryError } from './jsonpath';
@@ -139,6 +140,8 @@ export interface Hint {
 	dateFormat?: DateFormat;
 	/** The IANA zone a date-time without an offset was written in: "UTC", "Europe/Prague". */
 	sourceZone?: string;
+	/** What a two-part clock counts: a flight's 2:15 is h:mm, a track's m:ss. */
+	sourceClock?: ClockReading;
 	/** Field that names these objects in summaries and detail labels, e.g. "method". */
 	title?: string;
 	/** Not shown; a table column starts hidden and stays listed. `false` shows a rare column. */
@@ -751,6 +754,10 @@ export function parseHints(text: string): ParsedHints {
 					if (isTimeZone(v)) hint.sourceZone = v;
 					else bad();
 					break;
+				case 'sourceClock':
+					if (isOneOf(CLOCK_READINGS, v)) hint.sourceClock = v;
+					else bad();
+					break;
 				case 'convert': {
 					const c = parseConversion(v);
 					if (c) hint.convert = c;
@@ -1187,6 +1194,11 @@ const HINT_PROPERTIES = {
 		enum: [...DATE_FORMATS],
 		description:
 			'How dates show: relative ("3 days ago", the exact date on hover), date, datetime, time, iso, or auto (the date, and its time when the value has one). Unset, as the reader\'s settings say'
+	},
+	sourceClock: {
+		enum: [...CLOCK_READINGS],
+		description:
+			'What a two-part clock under a duration counts: h:mm (a flight\'s 2:15, a timesheet\'s 7:30) or m:ss (a track\'s 3:45). Without it, such a clock shows as written, unless a clock with hours in its column ("1:00:00" beside "45:00") shows the column is m:ss'
 	},
 	sourceZone: {
 		type: 'string',
