@@ -428,6 +428,14 @@
 	{/snippet}
 	{#if !supported()}
 		<p class="note">{t('sidebar.unsupported')}</p>
+	{:else if ws.loading}
+		<p class="note au-loading">
+			<span
+				class="au-spinner"
+				aria-hidden="true"
+			></span>
+			{t('app.restoring')}
+		</p>
 	{:else if !ws.opened.length}
 		<p class="note">{t('sidebar.noneOpened')}</p>
 	{/if}

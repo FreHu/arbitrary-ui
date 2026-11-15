@@ -13,6 +13,7 @@
 	"aggregate.min": "Min",
 	"aggregate.sum": "Sum",
 	"aggregate.count": "Count",
+	"app.restoring": "Opening your files…",
 	"app.cursorPathTitle": "Where the cursor is in the data. Click to copy; as a key in the hints, it applies to this value",
 	"app.builtInThemes": "Built in",
 	"app.conflict": "The file changed on disk while you had unsaved edits.",

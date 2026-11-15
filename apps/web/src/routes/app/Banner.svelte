@@ -8,7 +8,7 @@
 		class: extra = '',
 		children
 	}: {
-		tone: 'error' | 'warn';
+		tone: 'error' | 'warn' | 'note';
 		mono?: boolean;
 		class?: string;
 		children: Snippet;

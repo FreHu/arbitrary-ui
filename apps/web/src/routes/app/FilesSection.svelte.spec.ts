@@ -45,6 +45,20 @@ beforeEach(async () => {
 });
 
 describe('the files section', () => {
+	it('says it is opening the files before they are listed', async () => {
+		const ws = new Workspace();
+		await render(FilesSection, {
+			onopenfiles: () => {},
+			oncompare: () => {},
+			ws,
+			onopen: () => {},
+			ontogether: () => {}
+		});
+		expect(document.querySelector('.au-loading')?.textContent).toContain(
+			'Opening your files'
+		);
+		expect(document.body.textContent).not.toContain('Open a file or folder');
+	});
 	it("offers to open a folder's files of a plugin's type as one", async () => {
 		const root = await (
 			await navigator.storage.getDirectory()

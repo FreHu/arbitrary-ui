@@ -13,6 +13,7 @@
 	"aggregate.min": "Min",
 	"aggregate.sum": "Súčet",
 	"aggregate.count": "Počet",
+	"app.restoring": "Otváram vaše súbory…",
 	"app.cursorPathTitle": "Kde v dátach je kurzor. Kliknutím skopírujete; ako kľúč v pokynoch platí pre túto hodnotu",
 	"app.builtInThemes": "Vstavané",
 	"app.conflict": "Súbor sa na disku zmenil, kým ste mali neuložené úpravy.",

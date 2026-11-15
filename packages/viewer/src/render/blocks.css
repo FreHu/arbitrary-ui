@@ -58,6 +58,32 @@
 		color: var(--color-muted);
 	}
 
+	/* A wait, said plainly: a small spinner and the words beside it. */
+	.au-loading {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+	.au-spinner {
+		width: 0.75rem;
+		height: 0.75rem;
+		border: 2px solid var(--color-line);
+		border-top-color: var(--color-accent);
+		border-radius: 50%;
+		flex-shrink: 0;
+		animation: au-spin 700ms linear infinite;
+	}
+	@keyframes au-spin {
+		to {
+			transform: rotate(360deg);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.au-spinner {
+			animation-duration: 2s;
+		}
+	}
+
 	/* Text shown as written, in the code font on a tint: JSON, a long text's source. */
 	.code-block {
 		overflow: auto;

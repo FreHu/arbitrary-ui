@@ -42,6 +42,7 @@ aggregate:
 
 # Main page of the web app: header toolbar, editor tabs, preview pane, banners and errors.
 app:
+  restoring: 'Відкриваю ваші файли…'
   # Tooltip on the path shown in the header, e.g. $.orders[3].customer: where the editor's cursor
   # is in the data. A click copies it; written as a key in the Hints tab, it applies to that value.
   cursorPathTitle: 'Де в даних курсор. Клацніть, щоб скопіювати; як ключ у підказках він стосується цього значення'

@@ -87,6 +87,7 @@ export interface MessageArgs {
 	'app.resizeSidebar': never;
 	'app.resizeSplit': never;
 	'app.resizeSplitTitle': never;
+	'app.restoring': never;
 	'app.save': never;
 	'app.saveBeside': never;
 	'app.saveBesideTitle': { kind: 'css' | 'hints' | 'labels' };

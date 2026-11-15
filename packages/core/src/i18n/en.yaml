@@ -44,6 +44,8 @@ aggregate:
 
 # Main page of the web app: header toolbar, editor tabs, preview pane, banners and errors.
 app:
+  # Status strip while the page restores the folders and the file opened last time.
+  restoring: 'Opening your files…'
   # Tooltip on the path shown in the header, e.g. $.orders[3].customer: where the editor's cursor
   # is in the data. A click copies it; written as a key in the Hints tab, it applies to that value.
   cursorPathTitle: 'Where the cursor is in the data. Click to copy; as a key in the hints, it applies to this value'

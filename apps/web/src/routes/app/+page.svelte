@@ -504,6 +504,8 @@
 	// The file open last time opens again, read fresh from disk, when the browser still allows it.
 	// Read before the effect below runs, which clears it while nothing is open yet.
 	const lastFile = loadJson(STORE.current, isCurrent, null);
+	// Until the last visit's folders and file are back, say so rather than show nothing opened.
+	let restoring = $state(true);
 	onMount(() => {
 		const stop = receiveFromExtension(
 			(h) => {
@@ -529,9 +531,12 @@
 			},
 			() => toast(t('app.handoffUnreadable'))
 		);
-		void ws.init().then(() => {
-			if (lastFile && !handedOff && !linkedExample) void openDoc(lastFile);
-		});
+		void (async () => {
+			await ws.init();
+			// The reader may have opened something while the folders were listing: keep it.
+			if (lastFile && !handedOff && !linkedExample && !ws.current && !exampleId)
+				await openDoc(lastFile);
+		})().finally(() => (restoring = false));
 		return stop;
 	});
 	$effect(() => {
@@ -1409,6 +1414,17 @@
 		data-slot={first ? panes.indexOf('preview') : 1}
 	>
 		{#if first}
+			{#if restoring}
+				<Banner tone="note">
+					<span class="au-loading">
+						<span
+							class="au-spinner"
+							aria-hidden="true"
+						></span>
+						{t('app.restoring')}
+					</span>
+				</Banner>
+			{/if}
 			{#if error}
 				<Banner
 					tone="error"

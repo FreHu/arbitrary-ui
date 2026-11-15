@@ -166,11 +166,17 @@ export class Workspace {
 	catalogs = $state<Record<string, Catalog>>({});
 	/** The reader's data locale, which breaks a tie between Chinese encodings (see decodeBytes). */
 	textLocale = '';
+	/** True until the folders remembered from the last visit are listed. */
+	loading = $state(true);
 
 	async init() {
-		const entries = await listEntries();
-		this.opened = await Promise.all(entries.map((e) => this.#view(e, false)));
-		await this.refreshThemes();
+		try {
+			const entries = await listEntries();
+			this.opened = await Promise.all(entries.map((e) => this.#view(e, false)));
+			await this.refreshThemes();
+		} finally {
+			this.loading = false;
+		}
 	}
 
 	async #view(entry: Entry, request: boolean): Promise<Opened> {
