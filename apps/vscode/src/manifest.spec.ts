@@ -35,6 +35,11 @@ const manifest = JSON.parse(read('../package.json')) as {
 		jsonValidation: { fileMatch: string; url: string }[];
 		commands: { command: string }[];
 		menus: Record<string, MenuItem[]>;
+		customEditors: {
+			viewType: string;
+			priority: string;
+			selector: { filenamePattern: string }[];
+		}[];
 	};
 };
 const host = read('./extension.ts');
@@ -279,6 +284,28 @@ describe('Open Preview to the Side', () => {
 	});
 });
 
+describe('the editor for files read from their bytes', () => {
+	const [editor] = manifest.contributes.customEditors;
+
+	it('is the one the extension registers, offered and never the default', () => {
+		expect(manifest.contributes.customEditors).toHaveLength(1);
+		expect(editor.viewType).toBe(
+			/const EDITOR_TYPE = '([^']+)'/.exec(host)?.[1]
+		);
+		expect(editor.priority).toBe('option');
+	});
+
+	it('opens each kind of file a shipped plugin reads from its bytes, and nothing else', () => {
+		const byBytes = shippedCore
+			.flatMap((p) => p.files ?? [])
+			.filter((f) => f.document)
+			.flatMap((f) => f.extensions);
+		expect(editor.selector.map((s) => s.filenamePattern).sort()).toEqual(
+			byBytes.map((e) => `*${e}`).sort()
+		);
+	});
+});
+
 describe('build output', () => {
 	it("is where package.json's main points", () => {
 		expect(hostBuild).toContain(`outDir: join(import.meta.dirname, 'build')`);
@@ -294,9 +321,13 @@ describe('build output', () => {
 		]);
 	});
 
-	it('activates on the panels the extension opens', () => {
+	it('activates on the panels and the editor the extension opens', () => {
 		const viewType = /const VIEW_TYPE = '([^']+)'/.exec(host)?.[1];
-		expect(manifest.activationEvents).toEqual([`onWebviewPanel:${viewType}`]);
+		const editorType = /const EDITOR_TYPE = '([^']+)'/.exec(host)?.[1];
+		expect(manifest.activationEvents).toEqual([
+			`onWebviewPanel:${viewType}`,
+			`onCustomEditor:${editorType}`
+		]);
 	});
 
 	it('ships an icon that is there', () => {

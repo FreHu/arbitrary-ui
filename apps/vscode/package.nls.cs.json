@@ -3,6 +3,7 @@
 	"command.openPreview": "Otevřít náhled vedle",
 	"command.compare": "Porovnat v náhledu",
 	"command.previewFolder": "Porovnat složku v náhledu",
+	"customEditor.file": "Arbitrary UI",
 	"config.theme.description": "Vestavěný vzhled náhledu. Vlastní CSS souboru (name.css vedle něj) platí dál, navrch.",
 	"config.theme.plain": "Výchozí vzhled",
 	"config.followCursor.description": "Náhled ukazuje hodnotu, na které stojí kurzor v editoru. Dokud má soubor neuložené změny, nedělá to: náhled ukazuje, co je uložené.",

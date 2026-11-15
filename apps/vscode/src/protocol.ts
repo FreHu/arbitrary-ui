@@ -41,7 +41,7 @@ export interface DocMessage {
 	 * The saved file's bytes, UTF-8, decoded in the webview: VS Code sends bytes as they are but
 	 * JSON-escapes a string, seconds for a 200 MB file. An untitled document's text is a string.
 	 */
-	text: string | Uint8Array;
+	text: string | Uint8Array<ArrayBuffer>;
 	/** The file's name: a `.md` file reads as markdown by it. */
 	name: string;
 	/** The `.hints.json` beside the data, if there is one. */
@@ -58,6 +58,8 @@ export interface DocMessage {
 	ownLabels?: string;
 	/** The `labels.json` of its folder and those above it in its workspace folder, nearest first. */
 	folderLabels?: string[];
+	/** The file of its name that its type joins to its document, as text: `song.lrc` beside `song.mp3`. */
+	companion?: string;
 	/** The built-in theme picked in the settings (`paper`, `nord`…), empty for none. */
 	theme: string;
 	/** VS Code's display language: `en`, `cs`, `pt-br`. */
@@ -87,7 +89,15 @@ export interface CursorMessage {
 	offset: number;
 }
 
-export type ToWebview = DocMessage | FilesMessage | CursorMessage;
+/** Host → webview: a file beside the shown one that the webview asked for (`readBeside`); none when it isn't there. */
+export interface BesideMessage {
+	type: 'beside';
+	id: number;
+	bytes?: Uint8Array<ArrayBuffer>;
+}
+
+export type ToWebview =
+	DocMessage | FilesMessage | CursorMessage | BesideMessage;
 
 export type ToHost =
 	| { type: 'ready' }
@@ -102,4 +112,9 @@ export type ToHost =
 	 * Save to hints: what the reader changed in the tables, for the shown file's `.hints.json`;
 	 * `always`: and from now on at once, for every file (the setting).
 	 */
-	| { type: 'saveView'; edits: HintEdit[]; always?: boolean };
+	| { type: 'saveView'; edits: HintEdit[]; always?: boolean }
+	/**
+	 * A file the data names by its path from the shown file's folder (`clips/intro.mp3`): its
+	 * bytes, answered by `id`. The webview's policy fetches nothing, so the host reads it.
+	 */
+	| { type: 'readBeside'; id: number; path: string };

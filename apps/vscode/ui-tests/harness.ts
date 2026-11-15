@@ -82,14 +82,14 @@ export const musicExample = (path: string) =>
 
 /**
  * Runs `body` against a fresh VS Code on a folder holding copies of `examples` (each by its own
- * name, so a test may change them) and `files` (path → text). The video goes to
+ * name, so a test may change them) and `files` (path → text, or bytes for a binary file). The video goes to
  * .scratch/frederik/vscode-ui-tests/<name>.webm; on failure a screenshot beside it.
  */
 export async function withVSCode(
 	name: string,
 	opts: {
 		examples?: string[];
-		files?: Record<string, string>;
+		files?: Record<string, string | Uint8Array>;
 		settings?: Record<string, unknown>;
 		/** VS Code's display language (`cs`): its own UI stays English, the extension's follows. */
 		locale?: string;

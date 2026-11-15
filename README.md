@@ -179,6 +179,7 @@ A preview beside the editor, rendered the same way. Not on the Marketplace yet (
 - **Save to hints** writes what you set in the preview's tables into the file's `.hints.json`, made if there is none, as an edit Undo takes back.
 - The value under the cursor comes into view in the preview. **Alt+click** in the preview selects the value in the editor.
 - **Compare in Preview** on several files, or **Compare Folder in Preview**, combines them as the web app does.
+- **Open With… → Arbitrary UI** on a sound file opens it as the web app's player: waveform, spectrogram, its tags, the lyrics of the `.lrc` beside it, the quality check. VS Code keeps its own player as the default; the first time, it asks whether to open every file of that kind this way. Sounds the data names beside it (`clips/intro.mp3`) play in the preview too.
 - `arbitraryUi.theme` picks a theme. VS Code's language picks the UI's.
 
 ## In your own page

@@ -14,6 +14,8 @@ import {
 	sidecarNames
 } from '@arbitrary-ui/core/input/sidecar';
 import { editHints, type HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
+import { localPath } from '@arbitrary-ui/core/infer/guards';
+import { fileTypeOf } from '@arbitrary-ui/core/plugins';
 import {
 	readBeside,
 	type FolderReader
@@ -38,11 +40,33 @@ const CURSOR_DELAY_MS = 200;
 /** Every preview's; package.json's onWebviewPanel activation names it too. */
 const VIEW_TYPE = 'arbitraryUi.preview';
 
+/**
+ * The editor for files read from their bytes (a sound file): a choice in "Reopen Editor With",
+ * never the default unless the reader makes it one. package.json's customEditors names it.
+ */
+const EDITOR_TYPE = 'arbitraryUi.file';
+
 let preview: Following | undefined;
 const comparisons = new Map<string, Comparison>();
+/** The files opened in that editor, one per tab. */
+const editors = new Set<Following>();
 
 export function activate(context: vscode.ExtensionContext) {
 	context.subscriptions.push(
+		vscode.window.registerCustomEditorProvider(
+			EDITOR_TYPE,
+			{
+				openCustomDocument: (uri) => ({ uri, dispose: () => {} }),
+				resolveCustomEditor: (document, panel) => {
+					editors.add(new Following(context, document.uri, panel, true));
+					void offerAsDefault(context, document.uri);
+				}
+			} satisfies vscode.CustomReadonlyEditorProvider,
+			{
+				webviewOptions: { retainContextWhenHidden: true },
+				supportsMultipleEditorsPerDocument: true
+			}
+		),
 		vscode.commands.registerCommand(
 			'arbitraryUi.openPreview',
 			(uri?: vscode.Uri) => {
@@ -108,6 +132,7 @@ export function activate(context: vscode.ExtensionContext) {
 			)
 				return;
 			preview?.refresh();
+			for (const e of editors) e.refresh();
 			for (const c of comparisons.values()) c.refresh();
 		}),
 		vscode.window.onDidChangeActiveTextEditor((editor) => {
@@ -120,7 +145,45 @@ export function activate(context: vscode.ExtensionContext) {
 
 export function deactivate() {
 	preview?.dispose();
+	for (const e of editors) e.dispose();
 	for (const c of comparisons.values()) c.dispose();
+}
+
+/**
+ * Once per kind of file, the first time one is opened in our editor: open them all with it from
+ * now on? Yes writes the reader's own `workbench.editorAssociations`, as VS Code's "Configure
+ * default editor" would; not now isn't asked again.
+ */
+async function offerAsDefault(
+	context: vscode.ExtensionContext,
+	uri: vscode.Uri
+) {
+	const ext = /\.[^./]+$/.exec(fileName(uri))?.[0].toLowerCase();
+	if (!ext) return;
+	const pattern = `*${ext}`;
+	const asked = `askedDefault${ext}`;
+	const workbench = vscode.workspace.getConfiguration('workbench');
+	const associations =
+		workbench.get<Record<string, string>>('editorAssociations') ?? {};
+	if (associations[pattern] || context.globalState.get(asked)) return;
+	const yes = vscode.l10n.t('Always');
+	const answer = await vscode.window.showInformationMessage(
+		vscode.l10n.t(
+			'Arbitrary UI: open every {ext} file with Arbitrary UI from now on?',
+			{
+				ext
+			}
+		),
+		yes,
+		vscode.l10n.t('Not now')
+	);
+	await context.globalState.update(asked, true);
+	if (answer === yes)
+		await workbench.update(
+			'editorAssociations',
+			{ ...associations, [pattern]: EDITOR_TYPE },
+			vscode.ConfigurationTarget.Global
+		);
 }
 
 const fileName = (uri: vscode.Uri) => uri.path.split('/').pop()!;
@@ -199,10 +262,13 @@ abstract class Panel {
 	/** What was read for the webview before it loaded. */
 	private early: Promise<ToWebview | undefined> | undefined;
 
-	/** `restored`: a panel VS Code brought back from the last session, to show in again. */
+	/**
+	 * `restored`: a panel VS Code brought back from the last session, to show in again, or gave
+	 * a custom editor. `title` undefined: VS Code names it (a custom editor's tab is its file).
+	 */
 	constructor(
 		context: vscode.ExtensionContext,
-		title: string,
+		title: string | undefined,
 		restored?: vscode.WebviewPanel
 	) {
 		const assets = vscode.Uri.joinPath(
@@ -215,12 +281,12 @@ abstract class Panel {
 			restored
 			?? vscode.window.createWebviewPanel(
 				VIEW_TYPE,
-				title,
+				title ?? '',
 				{ viewColumn: vscode.ViewColumn.Beside, preserveFocus: true },
 				{ ...options, retainContextWhenHidden: true }
 			);
 		this.panel.webview.options = options;
-		this.panel.title = title;
+		if (title !== undefined) this.panel.title = title;
 		this.panel.webview.html = html(this.panel.webview, assets);
 
 		// Its group locks as it opens, or is moved into a split of its own: package.json defaults
@@ -293,7 +359,30 @@ abstract class Panel {
 		} else if (m.type === 'showInSource') {
 			const uri = this.fileAt(m.file);
 			if (uri) void select(uri, m.start, m.end);
-		}
+		} else if (m.type === 'readBeside') void this.readBeside(m.id, m.path);
+	}
+
+	/** The shown file's folder, which the data's paths to files start from; none for a comparison. */
+	protected folder(): vscode.Uri | undefined {
+		return undefined;
+	}
+
+	/** A file below the shown one's folder, by the data's path to it; nothing out of the folder. */
+	private async readBeside(id: number, path: string) {
+		const dir = this.folder();
+		const p = localPath(path);
+		let bytes: Uint8Array<ArrayBuffer> | undefined;
+		if (dir && p)
+			try {
+				bytes = await readBytes(vscode.Uri.joinPath(dir, ...p.split('/')));
+			} catch {
+				// Not there: the webview says so.
+			}
+		void this.post({
+			type: 'beside',
+			id,
+			bytes
+		});
 	}
 
 	protected sendSoon() {
@@ -346,14 +435,21 @@ class Following extends Panel {
 		namedSchema?: vscode.Uri;
 		ownLabels: vscode.Uri;
 		folderLabels: vscode.Uri[];
+		/** The file of its name that its type joins to its document: `song.lrc` beside `song.mp3`. */
+		companion?: vscode.Uri;
 	};
 
+	/**
+	 * `pinned`: the file's own editor (a sound file opened with Arbitrary UI): it shows only that
+	 * file, in a tab VS Code names, and isn't the preview that follows the active editor.
+	 */
 	constructor(
 		context: vscode.ExtensionContext,
 		uri: vscode.Uri,
-		restored?: vscode.WebviewPanel
+		restored?: vscode.WebviewPanel,
+		private readonly pinned = false
 	) {
-		super(context, vscode.l10n.t('Preview'), restored);
+		super(context, pinned ? undefined : vscode.l10n.t('Preview'), restored);
 		this.follow(uri);
 		this.disposables.push(
 			vscode.window.onDidChangeTextEditorSelection((e) => this.cursorMoved(e)),
@@ -406,17 +502,31 @@ class Following extends Panel {
 			ownLabels: vscode.Uri.joinPath(dir, names.ownLabels),
 			folderLabels: folderLabelsOf(uri)
 		};
-		this.panel.title = vscode.l10n.t('Preview {name}', {
-			name: dataStem(name)
-		});
+		const companion = fileTypeOf(name)?.companion?.extension;
+		if (companion)
+			this.sidecars.companion = vscode.Uri.joinPath(
+				dir,
+				`${dataStem(name)}${companion}`
+			);
+		if (!this.pinned)
+			this.panel.title = vscode.l10n.t('Preview {name}', {
+				name: dataStem(name)
+			});
 		this.watchSidecars();
 		this.sendSoon();
 	}
 
 	/** The data, its sidecars, its labels files in every language and its folders'. */
 	private watchSidecars() {
-		const { hints, css, schema, namedSchema, ownLabels, folderLabels } =
-			this.sidecars;
+		const {
+			hints,
+			css,
+			schema,
+			namedSchema,
+			ownLabels,
+			folderLabels,
+			companion
+		} = this.sidecars;
 		const dir = vscode.Uri.joinPath(this.uri, '..');
 		this.watch(
 			[
@@ -426,7 +536,8 @@ class Following extends Panel {
 				schema,
 				...(namedSchema ? [namedSchema] : []),
 				ownLabels,
-				...folderLabels
+				...folderLabels,
+				...(companion ? [companion] : [])
 			],
 			[
 				new vscode.RelativePattern(
@@ -492,9 +603,11 @@ class Following extends Panel {
 		// Another file was followed meanwhile, or this one is gone: its send is due or pointless.
 		if (text === undefined || !same(uri, this.uri)) return undefined;
 		this.watchNamedSchema(head(text));
-		const [beside, folderLabels] = await Promise.all([
+		const { companion: companionUri } = this.sidecars;
+		const [beside, folderLabels, companion] = await Promise.all([
 			readBeside(folderOf(uri), fileName(uri), head(text)),
-			readAll(this.sidecars.folderLabels)
+			readAll(this.sidecars.folderLabels),
+			companionUri && readText(companionUri)
 		]);
 		if (!same(uri, this.uri)) return undefined;
 		return {
@@ -508,6 +621,7 @@ class Following extends Panel {
 			labels: beside.labels,
 			ownLabels: beside.ownLabels,
 			folderLabels,
+			companion,
 			theme: themeSetting(),
 			language: vscode.env.language,
 			// An untitled file has nowhere for hints yet: it keeps the bar, whose Save says so.
@@ -516,9 +630,14 @@ class Following extends Panel {
 		};
 	}
 
+	protected override folder() {
+		return vscode.Uri.joinPath(this.uri, '..');
+	}
+
 	override dispose() {
 		clearTimeout(this.cursorTimer);
-		preview = undefined;
+		if (preview === this) preview = undefined;
+		editors.delete(this);
 		super.dispose();
 	}
 }
@@ -625,14 +744,21 @@ async function select(uri: vscode.Uri, start: number, end: number) {
 	);
 }
 
+/**
+ * A file's bytes as the webview is sent them: VS Code reads a Node Buffer, whose toJSON would
+ * send a list of numbers; a plain view over its memory (an ArrayBuffer, never shared) goes as binary.
+ */
+async function readBytes(uri: vscode.Uri): Promise<Uint8Array<ArrayBuffer>> {
+	const b = await vscode.workspace.fs.readFile(uri);
+	return new Uint8Array(b.buffer as ArrayBuffer, b.byteOffset, b.byteLength);
+}
+
 /** Like readText, but a saved file's bytes as they are: the webview decodes them. */
 async function readSaved(
 	uri: vscode.Uri
-): Promise<string | Uint8Array | undefined> {
+): Promise<string | Uint8Array<ArrayBuffer> | undefined> {
 	try {
-		const b = await vscode.workspace.fs.readFile(uri);
-		// A Node Buffer: its toJSON would send a list of numbers; a plain view goes as binary.
-		return new Uint8Array(b.buffer, b.byteOffset, b.byteLength);
+		return await readBytes(uri);
 	} catch {
 		return vscode.workspace.textDocuments
 			.find((d) => same(d.uri, uri))

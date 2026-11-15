@@ -20,7 +20,8 @@
 	"main": "./build/extension.cjs",
 	"l10n": "./l10n",
 	"activationEvents": [
-		"onWebviewPanel:arbitraryUi.preview"
+		"onWebviewPanel:arbitraryUi.preview",
+		"onCustomEditor:arbitraryUi.file"
 	],
 	"capabilities": {
 		"untrustedWorkspaces": {
@@ -92,6 +93,51 @@
 				"command": "arbitraryUi.previewFolder",
 				"title": "%command.previewFolder%",
 				"category": "Arbitrary UI"
+			}
+		],
+		"customEditors": [
+			{
+				"viewType": "arbitraryUi.file",
+				"displayName": "%customEditor.file%",
+				"priority": "option",
+				"selector": [
+					{
+						"filenamePattern": "*.mp3"
+					},
+					{
+						"filenamePattern": "*.mpga"
+					},
+					{
+						"filenamePattern": "*.mpeg"
+					},
+					{
+						"filenamePattern": "*.wav"
+					},
+					{
+						"filenamePattern": "*.ogg"
+					},
+					{
+						"filenamePattern": "*.oga"
+					},
+					{
+						"filenamePattern": "*.opus"
+					},
+					{
+						"filenamePattern": "*.flac"
+					},
+					{
+						"filenamePattern": "*.aac"
+					},
+					{
+						"filenamePattern": "*.m4a"
+					},
+					{
+						"filenamePattern": "*.weba"
+					},
+					{
+						"filenamePattern": "*.webm"
+					}
+				]
 			}
 		],
 		"menus": {

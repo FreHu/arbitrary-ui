@@ -2,6 +2,8 @@
 import type { Path } from '@arbitrary-ui/core/infer/hints';
 import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 import { combineFiles } from '@arbitrary-ui/core/input/combine';
+import { readFile } from '@arbitrary-ui/core/input/decode';
+import { fileTypeOf } from '@arbitrary-ui/core/plugins';
 import { mountViewer } from '@arbitrary-ui/viewer/mount.svelte.ts';
 import type { ViewerDoc } from '@arbitrary-ui/viewer/types';
 import type { PanelState, ToHost, ToWebview } from '../protocol';
@@ -52,20 +54,75 @@ function show(doc: ViewerDoc) {
 	else
 		viewer = mountViewer(document.getElementById('app')!, doc, {
 			showInSource: (range, path) => showInSource(range, path),
+			localFile,
 			fillsWindow: true,
 			// The policy (csp.ts) lets no image or sound in from the web.
 			blocksWebMedia: true
 		});
 }
 
-window.addEventListener('message', (e: MessageEvent<ToWebview>) => {
-	const m = e.data;
+/** The shown file's bytes, when it was sent as bytes: what its own document names it by plays from them. */
+let shown: { name: string; bytes: Uint8Array<ArrayBuffer> } | undefined;
+let asked = 0;
+const answers = new Map<number, (b: Blob | undefined) => void>();
+
+/** A file the data names (`clips/intro.mp3`, or a sound file's own name): the host reads it. */
+function localFile(path: string): Promise<Blob | undefined> {
+	if (shown && path === shown.name)
+		return Promise.resolve(new Blob([shown.bytes]));
+	return new Promise((answer) => {
+		const id = ++asked;
+		answers.set(id, answer);
+		host.postMessage({
+			type: 'readBeside',
+			id,
+			path
+		});
+	});
+}
+
+/**
+ * The text a file's bytes show as: a document of what they say (a sound file's tags, with the
+ * `companion` beside it joined, its lyrics), or their UTF-8.
+ */
+async function textOf(
+	name: string,
+	bytes: Uint8Array<ArrayBuffer>,
+	companion?: string
+): Promise<string> {
+	if (!fileTypeOf(name)?.document) return new TextDecoder().decode(bytes);
+	const read = await readFile(new File([bytes], name), companion);
+	return read.decoded.text;
+}
+
+let docs = 0;
+
+window.addEventListener(
+	'message',
+	(e: MessageEvent<ToWebview>) => void receive(e.data)
+);
+
+async function receive(m: ToWebview) {
 	if (m.type === 'cursor') {
 		viewer?.revealAt(m.offset);
 		return;
 	}
+	if (m.type === 'beside') {
+		answers.get(m.id)?.(m.bytes && new Blob([m.bytes]));
+		answers.delete(m.id);
+		return;
+	}
 	host.setState(m.state);
 	if (m.type === 'doc') {
+		const doc = ++docs;
+		shown =
+			typeof m.text === 'string' ? undefined : { name: m.name, bytes: m.text };
+		const text =
+			typeof m.text === 'string'
+				? m.text
+				: await textOf(m.name, m.text, m.companion);
+		// A newer one came while this was read.
+		if (doc !== docs) return;
 		showInSource = (range) => {
 			if (range) host.postMessage({ type: 'showInSource', ...range });
 		};
@@ -74,8 +131,7 @@ window.addEventListener('message', (e: MessageEvent<ToWebview>) => {
 			...sidecarHints(m),
 			schema: m.schema,
 			schemaFiles: m.schemaFiles,
-			text:
-				typeof m.text === 'string' ? m.text : new TextDecoder().decode(m.text),
+			text,
 			name: m.name,
 			css: m.css ?? '',
 			saveView: (edits, always) =>
@@ -115,6 +171,6 @@ window.addEventListener('message', (e: MessageEvent<ToWebview>) => {
 			savesView: false
 		});
 	}
-});
+}
 
 host.postMessage({ type: 'ready' });

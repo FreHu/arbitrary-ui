@@ -1,6 +1,8 @@
 // Formats beyond JSON, opened from the Explorer as the web app's sidebar opens them, and text
 // that is in no file yet: the web app's paste.
 import assert from 'node:assert/strict';
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import {
 	example,
@@ -73,6 +75,118 @@ void test('a lyrics file opens from the Explorer; a sound file is not offered', 
 			const view = preview(page);
 			await previewShows(view, 'Wake up, the kettle sings');
 			await previewShows(view, 'Light on the window');
+		}
+	));
+
+/** A second of a 440 Hz tone, 16-bit mono WAV at 8 kHz. */
+function toneWav(): Uint8Array {
+	const rate = 8000;
+	const b = Buffer.alloc(44 + rate * 2);
+	b.write('RIFF', 0);
+	b.writeUInt32LE(36 + rate * 2, 4);
+	b.write('WAVEfmt ', 8);
+	b.writeUInt32LE(16, 16);
+	b.writeUInt16LE(1, 20);
+	b.writeUInt16LE(1, 22);
+	b.writeUInt32LE(rate, 24);
+	b.writeUInt32LE(rate * 2, 28);
+	b.writeUInt16LE(2, 32);
+	b.writeUInt16LE(16, 34);
+	b.write('data', 36);
+	b.writeUInt32LE(rate * 2, 40);
+	for (let i = 0; i < rate; i++)
+		b.writeInt16LE(
+			Math.round(8000 * Math.sin((2 * Math.PI * 440 * i) / rate)),
+			44 + i * 2
+		);
+	return b;
+}
+
+void test('a sound file opens with Arbitrary UI as a player, which offers to open all of its kind', () =>
+	withVSCode(
+		'sound-editor',
+		{ files: { 'tone.wav': toneWav() } },
+		async ({ page, step }) => {
+			await step('right-click tone.wav → Open With… → Arbitrary UI');
+			await explorerMenu(page, 'tone.wav', 'Open With...');
+			await page
+				.locator('.quick-input-list .monaco-list-row', {
+					has: page.getByText('Arbitrary UI', { exact: true })
+				})
+				.first()
+				.click();
+
+			await step(
+				'the player, its waveform drawn from the file, and the quality check'
+			);
+			const view = preview(page);
+			await view.getByRole('button', { name: 'Play' }).waitFor();
+			await view.locator('.au-waveform').waitFor();
+			await view.getByRole('button', { name: 'Check quality' }).waitFor();
+
+			await step('asked once whether to open every .wav so: not now');
+			const ask = page.locator('.notifications-toasts .notification-toast', {
+				hasText: 'open every .wav file with Arbitrary UI from now on?'
+			});
+			await ask.waitFor();
+			await ask.getByRole('button', { name: 'Not now' }).click();
+			await ask.waitFor({ state: 'hidden' });
+		}
+	));
+
+void test("a song opened with Arbitrary UI sings its .lrc's lyrics, and follows edits to them", () =>
+	withVSCode(
+		'song-lyrics',
+		{
+			files: {
+				'song.wav': toneWav(),
+				'song.lrc':
+					'[ti:Morning]\n[00:00.10]Wake up, the kettle sings\n[00:00.60]Light on the window\n'
+			}
+		},
+		async ({ page, step, folder }) => {
+			await step('right-click song.wav → Open With… → Arbitrary UI');
+			await explorerMenu(page, 'song.wav', 'Open With...');
+			await page
+				.locator('.quick-input-list .monaco-list-row', {
+					has: page.getByText('Arbitrary UI', { exact: true })
+				})
+				.first()
+				.click();
+
+			await step('the lyrics from song.lrc beside it, as synchronized lyrics');
+			const view = preview(page);
+			const line = (text: string) =>
+				view.locator('.au-lyrics .au-lyric', { hasText: text });
+			await line('Wake up, the kettle sings').waitFor();
+			await line('Light on the window').waitFor();
+
+			await step('song.lrc changes on disk: the lyrics follow');
+			writeFileSync(
+				join(folder, 'song.lrc'),
+				'[ti:Morning]\n[00:00.10]Wake up, the kettle sings\n[00:00.60]Steam on the window\n'
+			);
+			await line('Steam on the window').waitFor();
+		}
+	));
+
+void test('a sound file beside the data plays in the preview: the host reads it', () =>
+	withVSCode(
+		'sound-beside',
+		{
+			files: {
+				'clips/tone.wav': toneWav(),
+				'take.json': '{ "title": "Take 1", "voice": "clips/tone.wav" }'
+			}
+		},
+		async ({ page, step }) => {
+			await step('right-click take.json → Open Preview to the Side');
+			await explorerMenu(page, 'take.json', 'Open Preview to the Side');
+
+			await step('the clip, read from beside it, drawn as a waveform');
+			const view = preview(page);
+			await previewShows(view, 'Take 1');
+			await view.locator('.au-waveform').waitFor();
 		}
 	));
 
