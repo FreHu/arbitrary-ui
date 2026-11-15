@@ -1,0 +1,36 @@
+/**
+ * The UI's language is the words; numbers and dates are another choice, because a reader may want
+ * English words over Chinese data. The two lists are separate for that reason.
+ */
+
+/**
+ * Languages the UI can be written in: the bundled catalogs, each with the region a reader picks
+ * it by. A tag may carry a region its catalog does not (`en-GB` reads the English catalog).
+ */
+export const UI_LANGUAGES = [
+	'en-US',
+	'en-GB',
+	'cs-CZ',
+	'sk-SK',
+	'uk-UA'
+] as const;
+
+/**
+ * Locales numbers and dates can be written in, translated or not. Chinese is here before the UI is:
+ * an English reader over Chinese data wants 1,234.5万 and 2024年3月5日, not 1.2M and Mar 5, 2024.
+ */
+export const DATA_LOCALES = [
+	'en-US',
+	'en-GB',
+	'de-DE',
+	'fr-FR',
+	'cs-CZ',
+	'sk-SK',
+	'pl-PL',
+	'uk-UA',
+	'ja-JP',
+	'ar-EG',
+	'hi-IN',
+	'zh-CN',
+	'zh-TW'
+] as const;

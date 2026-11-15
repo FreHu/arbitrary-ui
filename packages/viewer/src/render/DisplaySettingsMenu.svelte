@@ -2,6 +2,7 @@
 	import IconSlidersHorizontal from '~icons/lucide/sliders-horizontal';
 	import { fallbackChain } from '@arbitrary-ui/core/i18n/index';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { DATA_LOCALES, UI_LANGUAGES } from '../locales';
 	import type { DisplaySettings } from '../settings.svelte';
 	import { below, floating } from './floating';
 	import { tooltip } from './tooltip';
@@ -26,19 +27,6 @@
 		class?: string;
 	} = $props();
 
-	const LOCALES = [
-		'en-US',
-		'en-GB',
-		'de-DE',
-		'fr-FR',
-		'cs-CZ',
-		'sk-SK',
-		'pl-PL',
-		'uk-UA',
-		'ja-JP',
-		'ar-EG',
-		'hi-IN'
-	];
 	/** A locale named in its own language: Čeština, Deutsch (Österreich). */
 	const endonym = (tag: string) => {
 		try {
@@ -47,14 +35,27 @@
 			return tag;
 		}
 	};
-	const languages = $derived([
-		...LOCALES,
-		...addedLanguages.filter(
-			(l) => !LOCALES.some((x) => fallbackChain(x).includes(l))
-		)
-	]);
-
-	/** Where the popup opens; undefined while it's closed. */
+	/**
+	 * UI languages the host can offer: the bundled ones, whatever the reader's own catalogs add, and
+	 * a pick from before the split (or from a host) that would otherwise leave the picker blank.
+	 */
+	const languages = $derived.by(() => {
+		const offered: string[] = [...UI_LANGUAGES];
+		const add = (language: string) => {
+			if (!offered.includes(language)) offered.push(language);
+		};
+		if (settings.locale) add(settings.locale);
+		for (const l of addedLanguages)
+			if (!UI_LANGUAGES.some((x) => fallbackChain(x).includes(l))) add(l);
+		return offered;
+	});
+	/** Formats the picker offers, and one a host set that isn't among them. */
+	const dataLocales = $derived(
+		settings.dataLocale
+			&& !(DATA_LOCALES as readonly string[]).includes(settings.dataLocale)
+			? [...DATA_LOCALES, settings.dataLocale]
+			: DATA_LOCALES
+	); /** Where the popup opens; undefined while it's closed. */
 	let at = $state<{ x: number; y: number }>();
 	let button = $state<HTMLButtonElement>();
 </script>
@@ -128,7 +129,7 @@
 				class="form-control"
 			>
 				<option value="">{t('settings.formatsAsLanguage')}</option>
-				{#each LOCALES as id (id)}<option value={id}>
+				{#each dataLocales as id (id)}<option value={id}>
 						{endonym(id)}
 					</option>{/each}
 			</select>

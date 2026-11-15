@@ -341,7 +341,7 @@ Which wording shows:
 
 ## The UI's language
 
-- The header's first picker sets the UI's language. The one beside it sets how numbers and dates are written, following the language unless picked.
+- The header's first picker sets the UI's language. The one beside it sets how numbers and dates are written, following the language unless picked; its list includes locales the UI has no words for, such as Chinese (Simplified and Traditional), so English words can sit over `1,234.5万` and `2024年3月5日`.
 - English, Czech, Slovak and Ukrainian are built in.
 - Another language comes from an `xx.ui.yaml` file (`de.ui.yaml`, `pt-BR.ui.yaml`) in an opened folder: a copy of [en.yaml](../packages/core/src/i18n/en.yaml), whose comments say where each message appears, with the messages translated. `xx.ui.json` with flat keys works too.
 - A message the file leaves out shows from the nearest language that has it: `de-AT`, then `de`, then English.
