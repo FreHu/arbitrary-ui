@@ -952,6 +952,66 @@ export function formatMoneyObject(
 	return formatValue('amount', m.amount, { currency: m.currency }, o).text;
 }
 
+/** `906569258119962241` at 18 decimals, exactly: 0.906569258119962241. */
+function tokenAmountText(
+	amount: string,
+	decimals: number,
+	locale?: string
+): string {
+	const negative = amount.startsWith('-');
+	const value = BigInt(negative ? amount.slice(1) : amount);
+	const scale = 10n ** BigInt(decimals);
+	const whole = value / scale;
+	const rest = value % scale;
+	const wholeText = numberFormat(locale, { maximumFractionDigits: 0 }).format(
+		negative ? -whole : whole
+	);
+	if (rest === 0n) return wholeText;
+	const fraction = rest.toString().padStart(decimals, '0').replace(/0+$/, '');
+	// -0.5: Intl formats -0n as 0, so the sign goes on the text.
+	const sign = negative && whole === 0n ? '-' : '';
+	return `${sign}${wholeText}.${fraction}`;
+}
+
+/** The token a `{ amount, decimals }` object means: a symbol when it names one, `uiAmountString` when Solana sends it. */
+function tokenAmount(
+	value: Record<string, unknown>,
+	o: FormatOptions
+): Formatted | undefined {
+	const decimals = value.decimals;
+	if (
+		typeof decimals !== 'number'
+		|| !Number.isInteger(decimals)
+		|| decimals < 0
+		|| decimals > 36
+	)
+		return undefined;
+	const raw = value.amount;
+	let scaled: string | undefined;
+	if (typeof raw === 'string' && /^-?\d+$/.test(raw.trim()))
+		scaled = tokenAmountText(raw.trim(), decimals, o.locale);
+	else if (typeof raw === 'number' && Number.isInteger(raw))
+		scaled = tokenAmountText(String(raw), decimals, o.locale);
+	const human =
+		typeof value.uiAmountString === 'string'
+		&& NUMERIC_STRING.test(value.uiAmountString.trim())
+			? value.uiAmountString.trim()
+			: scaled;
+	if (human === undefined) return undefined;
+	const symbol = ['symbol', 'asset', 'token', 'currency']
+		.map((k) => value[k])
+		.find(
+			(s): s is string =>
+				typeof s === 'string' && /^[A-Za-z0-9.$-]{1,12}$/.test(s)
+		);
+	return {
+		kind: 'number',
+		text: symbol ? `${human} ${symbol}` : human,
+		title: `${String(raw)} × 10^-${decimals}`,
+		align: 'right'
+	};
+}
+
 /** An image carried in the string itself, captioned "PNG · 126 KB" instead of its base64. */
 function imageFormatted(s: string, o: FormatOptions): Formatted | undefined {
 	const img = imageOf(s);
@@ -1638,15 +1698,27 @@ export function formatDerived(
 	hint?: Hint
 ): Formatted {
 	const raw = String(n);
+	const words = keyWords(key.replace(/:(sum|count)$/, ''));
 	const settled =
 		sample && typeof sample.value === 'number'
 			? formatValue(key, sample.value, sample.parent, o, hint)
 			: undefined;
+	// The total and the ticks keep the column's digits, not their own size's.
+	const digits = sample
+		? digitsFor(hint, words, sample.parent, sample.value)
+		: undefined;
+	const decimals = hint?.decimals ?? digits;
 	switch (settled?.kind) {
 		case 'number':
 			return {
 				kind: 'number',
-				text: numberFormat(o.locale, {}).format(n),
+				text:
+					decimals === undefined
+						? numberFormat(o.locale, {}).format(n)
+						: numberFormat(
+								o.locale,
+								decimalsOf({ ...hint, decimals }, 6)
+							).format(n),
 				title: settled.unclear,
 				unclear: settled.unclear,
 				align: 'right'
@@ -2351,6 +2423,11 @@ function guess(
 		return { kind: 'text', text: s };
 	}
 
+	// A token amount names its own scale, so it reads as the amount and not as a structure.
+	if (isPlainObject(value)) {
+		const token = tokenAmount(value, o);
+		if (token) return token;
+	}
 	// An object or list as text, for a chart label or a copied column: what a table cell shows.
 	return { kind: 'text', text: summarize(value, hint?.title, o.locale) };
 }

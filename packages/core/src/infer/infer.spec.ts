@@ -1348,6 +1348,61 @@ describe('a trading dashboard', () => {
 		expect(show('notional', '65.41400000').text).toBe('65.414');
 	});
 
+	it('a token amount is scaled by its own decimals', () => {
+		expect(
+			show('balance', { amount: '906569258119962241', decimals: 18 })
+		).toMatchObject({
+			kind: 'number',
+			text: '0.906569258119962241'
+		});
+		expect(
+			show('balance', {
+				amount: '5000000000',
+				decimals: 6,
+				symbol: 'USDC'
+			}).text
+		).toBe('5,000 USDC');
+		expect(show('dust', { amount: '1', decimals: 18 }).text).toBe(
+			'0.000000000000000001'
+		);
+		expect(show('delta', { amount: '-1500000', decimals: 6 }).text).toBe(
+			'-1.5'
+		);
+		expect(
+			show('amount', {
+				amount: '9065641612739170',
+				decimals: 6,
+				uiAmountString: '9065641612.73917'
+			}).text
+		).toBe('9065641612.73917');
+		// Collecting the pieces doesn't make a token amount.
+		expect(show('x', { amount: 5 }).kind).toBe('text');
+		expect(show('x', { decimals: 6 }).kind).toBe('text');
+	});
+
+	it('a total and a tick keep the column’s digits', () => {
+		const price = { value: 65414.12, parent: {} };
+		expect(
+			formatDerived('lastPrice', 130828.24, price, undefined, EN_UTC).text
+		).toBe('130,828.24');
+		expect(
+			formatDerived('count', 300, { value: 1, parent: {} }, undefined, EN_UTC)
+				.text
+		).toBe('300');
+		expect(
+			formatDerived(
+				'price',
+				1000,
+				{ value: 1.5, parent: {} },
+				undefined,
+				EN_UTC,
+				{
+					decimals: 2
+				}
+			).text
+		).toBe('1,000.00');
+	});
+
 	it('shows a negative zero as zero', () => {
 		expect(show('x', -0).text).toBe('0');
 	});
