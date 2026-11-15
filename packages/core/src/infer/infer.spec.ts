@@ -164,8 +164,10 @@ describe('formatValue numbers', () => {
 		['marketShare', 0.3, '0.3'],
 		['probability', 0.7, '70%'],
 		['sizeBytes', 1536, '1.5 KB'],
-		['sizeBytes', 1.5 * 2 ** 60, '1.5 EB'],
-		['sizeBytes', 3 * 2 ** 80, '3 YB'],
+		// Decimal, as the unit names say: 1 GB, not 953.7 MB.
+		['sizeBytes', 1e9, '1 GB'],
+		['sizeBytes', 1.5e18, '1.5 EB'],
+		['sizeBytes', 3e24, '3 YB'],
 		// Past the largest unit: scientific, not ~290 digits.
 		['sizeBytes', 1e308, '1E308 B'],
 		['durationMs', 1500, '1.5 s'],
@@ -410,7 +412,7 @@ describe('formatValue numbers', () => {
 		// On a 0-100 scale, as 0-100.
 		expect(derived('discountPercent', 40, 70)).toBe('70%');
 		// Bytes stay bytes, and a stated unit is still the key's.
-		expect(derived('sizeBytes', 2048, 3072)).toBe('3 KB');
+		expect(derived('sizeBytes', 2000, 3000)).toBe('3 KB');
 		expect(derived('durationMs', 1500, 4500)).toBe('4.5 s');
 	});
 	it("a file's stated media type wins over its name, for a file name only", () => {

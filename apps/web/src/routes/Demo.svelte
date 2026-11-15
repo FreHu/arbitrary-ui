@@ -143,7 +143,7 @@
 		maximumFractionDigits: 0
 	});
 	const size = $derived(
-		doc && KB.format(Math.max(1, new Blob([doc.text]).size / 1024))
+		doc && KB.format(Math.max(1, new Blob([doc.text]).size / 1000))
 	);
 	/** The page or the text it was made from: the demo has no editor to show the text beside it. */
 	let showText = $state(false);

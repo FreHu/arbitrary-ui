@@ -762,17 +762,21 @@ function imageFormatted(s: string, o: FormatOptions): Formatted | undefined {
 	};
 }
 
+/**
+ * Bytes in decimal units, as their names say: 1,000,000,000 is 1 GB, as macOS and disk makers
+ * write it. Scaled by 1024 under these names it read 953.7 MB, 7% short at GB.
+ */
 export function formatBytes(n: number, locale?: string): string {
 	const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB'];
 	let i = 0;
 	let v = Math.abs(n);
-	while (v >= 1024 && i < units.length - 1) {
-		v /= 1024;
+	while (v >= 1000 && i < units.length - 1) {
+		v /= 1000;
 		i++;
 	}
 	// Past the largest unit (a sentinel or a corrupted value): bytes in scientific notation, as
 	// numbers do, instead of hundreds of digits.
-	if (v >= 1024) {
+	if (v >= 1000) {
 		const sci = numberFormat(locale, {
 			notation: 'scientific',
 			maximumFractionDigits: 4
