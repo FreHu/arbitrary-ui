@@ -337,18 +337,61 @@ export function datesItem(
 
 /** Fields a column can lend the table as columns of their own, ticked while shown. */
 export function addColumnItems(
-	fields: { label: string; shown: boolean; toggle: () => void }[]
+	fields: {
+		label: string;
+		/** The groups to open first, outermost first: Message, Content, then Text. */
+		groups: string[];
+		shown: boolean;
+		toggle: () => void;
+	}[]
 ): MenuItem[] {
 	if (!fields.length) return [];
+	type Node = {
+		children: Map<string, Node>;
+		field?: (typeof fields)[number];
+	};
+	const root: Node = { children: new Map() };
+	for (const f of fields) {
+		let node = root;
+		// A leaf with no groups is a node of its own, named by itself.
+		for (const g of [...f.groups, f.label]) {
+			let next = node.children.get(g);
+			if (!next) {
+				next = { children: new Map() };
+				node.children.set(g, next);
+			}
+			node = next;
+		}
+		node.field = f;
+	}
+	const leaf = (f: (typeof fields)[number]): MenuItem => ({
+		label: f.label,
+		checked: f.shown,
+		keepOpen: true,
+		onclick: f.toggle
+	});
+	const render = (node: Node, path: string[]): MenuItem[] =>
+		[...node.children].map(([label, child]) => {
+			const key = [...path, label].join('/');
+			if (child.children.size) {
+				const items = render(child, [...path, label]);
+				if (child.field) items.unshift(leaf(child.field));
+				return {
+					group: label,
+					key,
+					items
+				};
+			}
+			if (!child.field)
+				return {
+					separator: true
+				};
+			return leaf(child.field);
+		});
 	return [
 		{ separator: true },
 		{ heading: t('menu.projectColumn') },
-		...fields.map((f) => ({
-			label: f.label,
-			checked: f.shown,
-			keepOpen: true,
-			onclick: f.toggle
-		}))
+		...render(root, [])
 	];
 }
 

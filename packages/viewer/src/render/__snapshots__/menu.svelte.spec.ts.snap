@@ -163,8 +163,6 @@ exports[`the column menu > an object column offers its fields as columns 1`] = `
   "Name",
   "Email",
   "Tier",
-  "Address Street",
-  "Address City",
-  "Address Country",
+  "Address",
 ]
 `;

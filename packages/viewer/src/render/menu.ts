@@ -1,5 +1,15 @@
 import type { Component } from 'svelte';
 import type { SVGAttributes } from 'svelte/elements';
+import { focusedNear } from './shadow';
+
+/** The menu's enabled items, and where the keyboard is among them; -1 when it is on none. */
+export function menuCursor(
+	e: KeyboardEvent & { currentTarget: HTMLElement },
+	selector: string
+): { list: HTMLElement[]; index: number } {
+	const list = [...e.currentTarget.querySelectorAll<HTMLElement>(selector)];
+	return { list, index: list.findIndex((b) => b === focusedNear(b)) };
+}
 
 /** A line of ContextMenu. */
 export type MenuItem =
@@ -22,6 +32,13 @@ export type MenuItem =
 			options: MenuOption[];
 			/** A line under the choices, e.g. why some are off. */
 			note?: string;
+	  }
+	/** A group that opens in place, an accordion inside the menu instead of a submenu. */
+	| {
+			group: string;
+			/** Unique across the menu, for remembering whether it is open. */
+			key: string;
+			items: MenuItem[];
 	  };
 
 export interface MenuOption {

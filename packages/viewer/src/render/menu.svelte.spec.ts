@@ -309,6 +309,42 @@ describe('the column menu', () => {
 		expect(await openMenu('Line Items')).toMatchSnapshot();
 	});
 
+	it('a nested field opens its groups in place, an accordion rather than a submenu', async () => {
+		await show([
+			{
+				seq: 1,
+				data: {
+					message: {
+						role: 'system',
+						content: [{ type: 'text', text: 'You are an agent.' }]
+					}
+				}
+			},
+			{
+				seq: 2,
+				data: {
+					message: {
+						role: 'user',
+						content: [{ type: 'text', text: 'Hello.' }]
+					}
+				}
+			}
+		]);
+		const lines = await openMenu('Data');
+		expect(lines.join('\n')).toContain('Show as a column');
+		expect(lines).toContain('Message');
+		await page.getByRole('menuitem', { name: 'Message', exact: true }).click();
+		expect(menuLines()).toContain('Content');
+		await page.getByRole('menuitem', { name: 'Content', exact: true }).click();
+		expect(menuLines()).toContain('Text');
+		await page
+			.getByRole('menuitemcheckbox', { name: 'Text', exact: true })
+			.click();
+		await expect
+			.poll(() => column('data.message.content[].text'))
+			.toEqual(['You are an agent.', 'Hello.']);
+	});
+
 	it('right-clicking again replaces the menu; none is left behind', async () => {
 		// Two API versions compared, as opening both files does: a tree of keys.
 		await show(

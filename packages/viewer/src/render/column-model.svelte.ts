@@ -421,30 +421,6 @@ export class ColumnModel {
 	#fieldLabel = (k: string) =>
 		keyLabel(k, this.#host.settings.format, this.baseHints.get(k)?.label);
 
-	/** A projection's name in its source column's menu, where that column goes without saying. */
-	menuLabel(p: ColumnKey, column: ColumnKey): string {
-		const list = listProjection(p);
-		if (list) {
-			if (list.of === 'count') return t('table.countOfItems');
-			const field = list.field.map(this.#fieldLabel).join(' · ');
-			// A list nested below the column says which one: Message · Content · Text.
-			const prefix = list.list
-				.slice(1)
-				.map((k) => this.#fieldLabel(k))
-				.join(' · ');
-			const name = prefix ? `${prefix} · ${field}` : field;
-			if (list.of === 'sum') return t('table.sumOf', { column: name });
-			if (list.of === 'span') return t('table.fieldSpan', { field: name });
-			return name;
-		}
-		const time = timeProjection(p);
-		if (time)
-			return time.of === 'since'
-				? t('table.timeSincePrevious')
-				: t('table.timeUntil', { field: this.#fieldLabel(time.to) });
-		return keyLabel(p.slice(column.length + 1), this.#host.settings.format);
-	}
-
 	/** A list or time projection's own heading, unless a hint names it or names are shown raw. */
 	#derivedLabel(c: ColumnKey): string | undefined {
 		if (
@@ -473,8 +449,40 @@ export class ColumnModel {
 		);
 		return paths.map((p) => {
 			const shown = this.projections.includes(p) && !this.isHidden(p);
+			const list = listProjection(p);
+			const time = timeProjection(p);
+			let groups: string[] = [];
+			let label: string;
+			if (list) {
+				groups = list.list.slice(1).map((k) => this.#fieldLabel(k));
+				const field = list.field.length
+					? this.#fieldLabel(list.field.at(-1)!)
+					: '';
+				if (list.of === 'list') {
+					groups = [
+						...groups,
+						...list.field.slice(0, -1).map((k) => this.#fieldLabel(k))
+					];
+					label = field;
+				} else if (list.of === 'sum')
+					label = t('table.sumOf', { column: field });
+				else if (list.of === 'span') label = t('table.fieldSpan', { field });
+				else label = t('table.countOfItems');
+			} else if (time) {
+				label =
+					time.of === 'since'
+						? t('table.timeSincePrevious')
+						: t('table.timeUntil', {
+								field: this.#fieldLabel(time.to)
+							});
+			} else {
+				const parts = p.slice(column.length + 1).split('.');
+				groups = parts.slice(0, -1).map((k) => this.#fieldLabel(k));
+				label = this.#fieldLabel(parts.at(-1)!);
+			}
 			return {
-				label: this.menuLabel(p, column),
+				label,
+				groups,
 				shown,
 				toggle: () => {
 					if (shown) {

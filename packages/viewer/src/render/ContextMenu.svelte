@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { tooltip } from './tooltip';
-	import type { MenuItem } from './menu';
+	import { menuCursor, type MenuItem } from './menu';
 	import IconCheck from '~icons/lucide/check';
+	import IconChevronRight from '~icons/lucide/chevron-right';
 	import { floating } from './floating';
-	import { focusedNear } from './shadow';
 
 	let {
 		x,
@@ -26,10 +26,30 @@
 	/** What the arrow keys walk, and the first of it takes the keyboard on opening from it. */
 	const ITEM = '[role^="menuitem"]:not(:disabled)';
 
+	/** Groups opened in place: an accordion, not a submenu, so a phone has no levels to fly out. */
+	let expanded = $state<string[]>([]);
+	const isOpen = (key: string) => expanded.includes(key);
+	const toggle = (key: string) => {
+		expanded = isOpen(key)
+			? expanded.filter((k) => k !== key)
+			: [...expanded, key];
+	};
+
+	type Line = { item: MenuItem; depth: number };
+	function lines(list: MenuItem[], depth = 0): Line[] {
+		return list.flatMap((item) =>
+			'group' in item
+				? [
+						{ item, depth },
+						...(isOpen(item.key) ? lines(item.items, depth + 1) : [])
+					]
+				: [{ item, depth }]
+		);
+	}
+
 	function onkeydown(e: KeyboardEvent & { currentTarget: HTMLElement }) {
 		// The menu from the event: Esc has already closed it and unbound any reference.
-		const list = [...e.currentTarget.querySelectorAll<HTMLElement>(ITEM)];
-		const i = list.findIndex((b) => b === focusedNear(b));
+		const { list, index: i } = menuCursor(e, ITEM);
 		if (e.key === 'Escape') onclose();
 		// Left/right walk a row of choices; up/down walk everything, rows included.
 		else if (e.key === 'ArrowDown' || e.key === 'ArrowRight')
@@ -61,8 +81,22 @@
 	}}
 	class="au-menu popup menu"
 >
-	{#each items as item, i (i)}
-		{#if 'separator' in item}
+	{#each lines(items) as { item, depth }, i (i)}
+		{#if 'group' in item}
+			<button
+				role="menuitem"
+				aria-expanded={isOpen(item.key)}
+				onclick={() => toggle(item.key)}
+				class="menu-item item group"
+				style:--depth={depth}
+			>
+				<IconChevronRight
+					class={isOpen(item.key) ? 'chevron open' : 'chevron'}
+					aria-hidden="true"
+				/>
+				<span class="item-label">{item.group}</span>
+			</button>
+		{:else if 'separator' in item}
 			<div
 				class="separator"
 				role="separator"
@@ -150,6 +184,7 @@
 					if (!item.keepOpen) onclose();
 				}}
 				class="menu-item item"
+				style:--depth={depth}
 			>
 				{#if item.checked !== undefined}
 					<span
@@ -280,10 +315,20 @@
 		.item {
 			align-items: center;
 			gap: 0.5rem;
-			padding: 0.375rem 0.75rem;
+			padding: 0.375rem 0.75rem 0.375rem
+				calc(0.75rem + var(--depth, 0) * 0.875rem);
 			color: var(--color-ink-soft);
 			&:disabled {
 				color: var(--color-faint);
+			}
+		}
+		.group {
+			color: var(--color-ink);
+		}
+		.chevron {
+			transition: transform 120ms ease;
+			&.open {
+				transform: rotate(90deg);
 			}
 		}
 		.check {
