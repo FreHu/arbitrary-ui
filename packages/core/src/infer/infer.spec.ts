@@ -1258,3 +1258,62 @@ describe('values written the way a Chinese document writes them', () => {
 		);
 	});
 });
+
+describe('a trading dashboard', () => {
+	const show = (key: string, value: unknown, parent?: unknown, hint?: Hint) =>
+		formatValue(key, value, parent, EN_UTC, hint);
+
+	it('keeps a price’s own digits, floored at two', () => {
+		expect(show('lastPrice', '0.00001234').text).toBe('0.00001234');
+		expect(show('lastPrice', '0.0000009876').text).toBe('0.0000009876');
+		expect(show('lastPrice', '65414.00000000').text).toBe('65,414.00');
+		expect(show('lastPrice', 65414).text).toBe('65,414.00');
+		expect(show('lastPrice', '0.12340000').text).toBe('0.1234');
+		// A venue's tick size settles the row's digits.
+		expect(
+			show('lastPrice', '65414.12345678', { tickSize: '0.01000000' }).text
+		).toBe('65,414.12');
+	});
+
+	it('signs and tones a change, never a price', () => {
+		expect(show('lastPrice', 65414).tone).toBeUndefined();
+		expect(show('priceChange', '2.64')).toMatchObject({
+			text: '+2.64',
+			tone: 'good'
+		});
+		expect(show('priceChange', '-1833.22000000')).toMatchObject({
+			text: '-1,833.22',
+			tone: 'bad'
+		});
+		expect(show('unRealizedProfit', '45.00000000')).toMatchObject({
+			text: '+45',
+			tone: 'good'
+		});
+		expect(show('unRealizedProfit', '-18.90000000').tone).toBe('bad');
+	});
+
+	it('reads a percentage written as a string, by its key', () => {
+		expect(show('priceChangePercent', '-2.726')).toMatchObject({
+			kind: 'percent',
+			text: '-2.73%',
+			tone: 'bad'
+		});
+		expect(show('priceChangePercent', '1.892')).toMatchObject({
+			text: '+1.89%',
+			tone: 'good'
+		});
+	});
+
+	it('scans volumes and market caps, and says a leverage', () => {
+		expect(show('volume', '41700.90202000').text).toBe('41.7K');
+		expect(show('quoteVolume', '2700528512.60117200').text).toBe('2.7B');
+		expect(show('market_cap', 1314717964301).text).toBe('1.31T');
+		expect(show('fully_diluted_valuation', 1373693083020).text).toBe('1.37T');
+		expect(show('leverage', '4').text).toBe('4×');
+		expect(show('notional', '65.41400000').text).toBe('65.414');
+	});
+
+	it('shows a negative zero as zero', () => {
+		expect(show('x', -0).text).toBe('0');
+	});
+});

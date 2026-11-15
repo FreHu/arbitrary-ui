@@ -35,6 +35,7 @@ Encodings: a file that isn't UTF-8 has its encoding guessed. The guess always sh
 Values are recognised and formatted:
 
 - Numbers, money (amounts whose currency the data names, in whole units or in cents and micros), percentages, sizes and durations (in the unit the key states: `durationMs`, `retentionInDays`, `elapsedMicros`, down to nanoseconds), with IDs left without thousands separators.
+- Prices keep the digits their instrument has (`0.00001234`, `65,414.00`), and a change says its direction (`+2.64`, `-2.73%`) in a colour a level never gets; volumes and market caps read compactly (`41.7K`, `1.31T`).
 - Dates, as dates or as "3 days ago".
 - Statuses and tags as coloured chips.
 - Links, emails and colours.

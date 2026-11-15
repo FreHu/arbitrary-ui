@@ -197,6 +197,8 @@ const MONEY_ANY = new Set([
 	'refund',
 	'wage',
 	'profit',
+	'notional',
+	'pnl',
 	'mrr',
 	'arr'
 ]);
@@ -602,6 +604,107 @@ function formatBitrate(n: number, locale?: string): string {
 }
 const NUMERIC_STRING = /^-?\d+(?:\.\d+)?$/;
 const CURRENCY_CODE = /^[A-Z]{3}$/;
+
+/** Keys that name a price: their digits are the instrument's, not a display default. */
+const PRICE_WORDS = new Set([
+	'price',
+	'last',
+	'bid',
+	'ask',
+	'open',
+	'high',
+	'low',
+	'close',
+	'mark',
+	'entry',
+	'liquidation',
+	'liq',
+	'nav',
+	'strike',
+	'premium',
+	'index',
+	'settlement',
+	'vwap'
+]);
+/** Keys that name a change: signed and coloured, unlike a price level. */
+const CHANGE_WORDS = new Set([
+	'change',
+	'delta',
+	'pnl',
+	'gain',
+	'loss',
+	'profit'
+]);
+/** Keys whose numbers are scanned compactly: 41.7K, 2.7B, 1.31T. */
+const isCompactKey = (words: string[]): boolean =>
+	words.includes('volume')
+	|| words.includes('turnover')
+	|| (words.includes('market') && words.includes('cap'))
+	|| words.includes('fdv')
+	|| (words.includes('fully') && words.includes('valuation'));
+
+/** A number, or a string that is only a number. */
+function numericOf(value: unknown): number | undefined {
+	if (typeof value === 'number')
+		return Number.isFinite(value) ? value : undefined;
+	if (typeof value === 'bigint') return Number(value);
+	if (typeof value === 'string' && NUMERIC_STRING.test(value.trim()))
+		return Number(value);
+	return undefined;
+}
+
+/** The decimals a row's own `tickSize` states, for a price: "0.01000000" is 2. */
+function tickDecimals(parent: unknown): number | undefined {
+	if (!isPlainObject(parent)) return undefined;
+	for (const key of ['tickSize', 'tickSz', 'pricePrecision']) {
+		const v = parent[key];
+		if (typeof v === 'string') {
+			const m = /^\d+(?:\.(\d+))?$/.exec(v.trim());
+			if (m) return Math.min(12, (m[1] ?? '').replace(/0+$/, '').length);
+		}
+		if (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 12)
+			return v;
+	}
+	return undefined;
+}
+
+/**
+ * The digits a price or an amount keeps: a row's tick size, else the data's own decimals (a price
+ * floors at 2, so 65,414 reads 65,414.00); an amount in a named currency keeps that currency's.
+ */
+function digitsFor(
+	hint: Hint | undefined,
+	words: string[],
+	parent: unknown,
+	value: unknown
+): number | undefined {
+	if (hint?.decimals !== undefined) return undefined;
+	// A key that states its own scale or unit decides its digits: cost_micros, pricePerKg, volumeL.
+	if (words.some((w) => CENTS_LAST.has(w) || MICROS_LAST.has(w)))
+		return undefined;
+	if (unitOf(words)) return undefined;
+	const n = numericOf(value);
+	if (n === undefined) return undefined;
+	const price = words.some((w) => PRICE_WORDS.has(w));
+	const money = words.some((w) => MONEY_ANY.has(w));
+	if (!price && !money) return undefined;
+	if (price) {
+		const tick = tickDecimals(parent);
+		return tick ?? Math.max(2, ownDecimals(n));
+	}
+	// An amount in a named currency uses that currency's minor units; one without is as precise as
+	// the data.
+	return hint?.currency || currencyFor(words, parent)
+		? undefined
+		: ownDecimals(n);
+}
+
+/** A large scanned number: 41.7K, 2.7B, 1.31T, in the reader's locale. */
+const compactText = (n: number, o: FormatOptions): string =>
+	numberFormat(o.locale, {
+		notation: 'compact',
+		maximumFractionDigits: 2
+	}).format(n);
 
 /** Hues for categorical chips, kept clear of the red/green/amber used for status tones. */
 const CATEGORY_HUES = [190, 215, 240, 265, 290, 315, 340];
@@ -1261,42 +1364,58 @@ export function formatValue(
 ): Formatted {
 	// A list projection's sum formats like its field: `lineItems[].total:sum` reads as a total.
 	const words = key ? keyWords(key.replace(/:(sum|count)$/, '')) : [];
+	// A price or amount keeps the data's digits; a change is signed and coloured; -0 is 0.
+	const zeroed = value === 0 ? 0 : value;
+	const digits = digitsFor(hint, words, parent, zeroed);
+	const shown = digits === undefined ? hint : { ...hint, decimals: digits };
 	// A column written in thousands or 万元: scale it before it is read as a number.
-	const multiplier = hint?.multiplier;
+	const multiplier = shown?.multiplier;
 	const scaled =
-		typeof value === 'number'
-		&& Number.isFinite(value)
+		typeof zeroed === 'number'
+		&& Number.isFinite(zeroed)
 		&& multiplier !== undefined
 		&& Number.isFinite(multiplier)
 		&& multiplier !== 1
-			? value * multiplier
-			: value;
+			? zeroed * multiplier
+			: zeroed;
 	// Nothing to format: an empty string reads `""` whatever its hint (an OpenAPI description's markdown).
 	const f =
-		(hint?.format && scaled !== null && scaled !== undefined && scaled !== ''
-			? formatAs(hint.format, scaled, words, parent, o, hint)
-			: undefined) ?? guess(words, scaled, parent, o, hint);
+		(shown?.format && scaled !== null && scaled !== undefined && scaled !== ''
+			? formatAs(shown.format, scaled, words, parent, o, shown)
+			: undefined) ?? guess(words, scaled, parent, o, shown);
 	const raw =
-		typeof value === 'string'
-		|| typeof value === 'number'
-		|| typeof value === 'boolean'
-			? String(value)
+		typeof zeroed === 'string'
+		|| typeof zeroed === 'number'
+		|| typeof zeroed === 'boolean'
+			? String(zeroed)
 			: undefined;
 	const named = raw !== undefined ? hint?.values?.[raw] : undefined;
 	const tone =
 		(raw !== undefined && hint?.tones?.[raw]) || hint?.tones?.[f.text];
-	const text = named ?? f.text;
+	let text = named ?? f.text;
+	// A change says which way it went; a price level never does.
+	const numeric = numericOf(zeroed);
+	const change =
+		named === undefined
+		&& numeric !== undefined
+		&& words.some((w) => CHANGE_WORDS.has(w));
+	if (change && numeric > 0 && !/^[+-]/.test(text)) text = `+${text}`;
+	let direction: Tone | undefined;
+	if (change) {
+		if (numeric > 0) direction = 'good';
+		else if (numeric < 0) direction = 'bad';
+	}
 	// A "linkTemplate" hint makes the cell a link wherever the value is simple enough. An image's
 	// href is its source, so a link would replace the picture.
 	const link =
 		hint?.linkTemplate && f.kind !== 'image'
-			? linkFor(hint.linkTemplate, value)
+			? linkFor(hint.linkTemplate, zeroed)
 			: undefined;
 	// A tooltip repeating what the cell already shows is noise; a named value shows the raw one.
 	let title = named !== undefined ? f.text : f.title;
 	if (named === undefined && f.title === f.text) title = undefined;
 	// A scaled cell says what the data holds and the scale it was read at.
-	if (scaled !== value) title = `${raw} × ${multiplier}`;
+	if (scaled !== zeroed) title = `${raw} × ${multiplier}`;
 	// A link's tooltip says where it goes, instead.
 	let tooltip = link ? link.title : title;
 	if (!link && title === text) tooltip = undefined;
@@ -1305,7 +1424,10 @@ export function formatValue(
 		text,
 		title: tooltip,
 		href: link?.href ?? f.href,
-		tone: tone && (f.kind === 'chip' || f.kind === 'bool') ? tone : f.tone
+		tone:
+			tone && (f.kind === 'chip' || f.kind === 'bool')
+				? tone
+				: (direction ?? f.tone)
 	};
 }
 
@@ -1837,6 +1959,24 @@ function guess(
 				align: 'right'
 			};
 		}
+		// A leverage is a multiplier: 4×, 10×.
+		if (words.includes('leverage')) {
+			return {
+				kind: 'number',
+				text: `${numberFormat(o.locale, decimalsOf(hint, 2)).format(n)}×`,
+				title: raw,
+				align: 'right'
+			};
+		}
+		// A volume or a market cap is scanned, not read: 41.7K, 2.70B, 1.31T.
+		if (isCompactKey(words) && !unitOf(words)) {
+			return {
+				kind: 'number',
+				text: compactText(n, o),
+				title: raw,
+				align: 'right'
+			};
+		}
 		if (namesMoment(words) && !any(SPAN_ANY)) {
 			// A calendar date as digits, before the epoch window can read it as seconds.
 			const digits = isoOfDateLike(raw, DIGIT_DATE);
@@ -1935,6 +2075,32 @@ function guess(
 			hint
 		});
 		if (claimed) return claimed;
+		// Binance writes prices, volumes, leverages and changes as numeric strings.
+		if (NUMERIC_STRING.test(s)) {
+			const n = Number(s);
+			if (any(PERCENT_ANY)) return percentOf(n, s, o, hint);
+			if (words.includes('leverage'))
+				return {
+					kind: 'number',
+					text: `${numberFormat(o.locale, decimalsOf(hint, 2)).format(n)}×`,
+					title: s,
+					align: 'right'
+				};
+			if (isCompactKey(words) && !unitOf(words))
+				return {
+					kind: 'number',
+					text: compactText(n, o),
+					title: s,
+					align: 'right'
+				};
+			if (COUNT_LAST.has(last))
+				return {
+					kind: 'number',
+					text: formatNumber(n, o, { decimals: ownDecimals(n) }),
+					title: s,
+					align: 'right'
+				};
+		}
 		const gid = globalId(s);
 		if (gid)
 			return {
@@ -2044,7 +2210,7 @@ function guess(
 			}
 		}
 		if (
-			any(MONEY_ANY)
+			(any(MONEY_ANY) || any(PRICE_WORDS))
 			&& !namesRate(last)
 			&& !PLAIN_LAST.has(last)
 			&& NUMERIC_STRING.test(s)

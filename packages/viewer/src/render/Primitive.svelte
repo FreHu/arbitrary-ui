@@ -451,6 +451,7 @@
 				// IDs stay on one line; a long one (a key path, a $ref) wraps anywhere instead of spilling.
 				f.kind === 'plain' && f.text.length > 32 && 'long-id',
 				f.tone === 'bad' && 'bad-value',
+				f.tone === 'good' && 'good-value',
 				// Code the hints asked for, in no language it knows: as written, in the code font.
 				f.kind === 'code' && 'code-text'
 			]}
@@ -682,6 +683,9 @@
 		}
 		.bad-value {
 			color: var(--color-bad);
+		}
+		.good-value {
+			color: var(--color-good);
 		}
 		.code-text {
 			font-family: var(--font-mono);
