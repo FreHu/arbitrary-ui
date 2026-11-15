@@ -370,7 +370,8 @@ export function addColumnItems(
 	}
 	const leaf = (f: (typeof fields)[number]): MenuItem => ({
 		label: f.label,
-		checked: f.shown,
+		// Either target pulled up checks the line; the button says which one.
+		checked: f.shown || f.detail,
 		keepOpen: true,
 		onclick: f.toggle,
 		action: {

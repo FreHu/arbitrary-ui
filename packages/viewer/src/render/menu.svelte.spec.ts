@@ -349,6 +349,9 @@ describe('the column menu', () => {
 				name: 'Show Text below the row'
 			})
 			.click();
+		// Both targets keep the line checked; the button shows which one it is.
+		expect(menuLines().join('\n')).toContain('Text [x]');
+		expect(document.querySelector('.row-action.on')).toBeTruthy();
 		await expect
 			.poll(() =>
 				[...document.querySelectorAll('.au-detail')]
@@ -360,6 +363,7 @@ describe('the column menu', () => {
 		await page
 			.getByRole('menuitemcheckbox', { name: 'Text', exact: true })
 			.click();
+		expect(document.querySelector('.row-action.on')).toBeNull();
 		await expect
 			.poll(() => column('data.message.content[].text'))
 			.toEqual(['You are an agent.', 'Hello.']);

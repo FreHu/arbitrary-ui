@@ -114,10 +114,15 @@
 				class="menu-item item group"
 				style:--depth={depth}
 			>
-				<IconChevronRight
-					class={isOpen(item.key) ? 'chevron open' : 'chevron'}
-					aria-hidden="true"
-				/>
+				<span
+					class="chevron"
+					class:open={isOpen(item.key)}
+				>
+					<IconChevronRight
+						class="icon"
+						aria-hidden="true"
+					/>
+				</span>
 				<span class="item-label">{item.group}</span>
 			</button>
 		{:else if 'separator' in item}
@@ -207,6 +212,7 @@
 				{@render labelItem(item, depth)}
 				<button
 					class="tool-button compact action row-action"
+					class:on={item.action.checked}
 					role="menuitemcheckbox"
 					aria-checked={item.action.checked}
 					aria-label={item.action.label}
@@ -351,6 +357,15 @@
 			display: flex;
 			align-items: center;
 			padding-left: calc(0.75rem + var(--depth, 0) * 0.875rem);
+			&:hover,
+			&:focus-within {
+				background-color: var(--color-tint);
+			}
+			/* The line's own tint covers the whole row; the button inside doesn't tint twice. */
+			.item:hover,
+			.item:focus-visible {
+				background-color: transparent;
+			}
 		}
 		.item-row .item {
 			flex: 1;
@@ -364,6 +379,7 @@
 			color: var(--color-ink);
 		}
 		.chevron {
+			display: inline-flex;
 			transition: transform 120ms ease;
 			&.open {
 				transform: rotate(90deg);
