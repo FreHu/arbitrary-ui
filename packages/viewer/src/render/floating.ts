@@ -70,8 +70,11 @@ export function floating(
 	}
 
 	const outside = (e: Event) => {
-		const t = e.target as Node;
-		if (!node.contains(t) && !o.anchor?.contains(t)) o.onclose();
+		// A listener on the window sees a pointerdown inside a shadow root retargeted
+		// to its host, so `contains(e.target)` would call every in-popup click outside.
+		const path = e.composedPath();
+		if (!path.includes(node) && !(o.anchor && path.includes(o.anchor)))
+			o.onclose();
 	};
 	const close = () => o.onclose();
 	// Esc closes every popup.
