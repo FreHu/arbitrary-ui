@@ -21,25 +21,39 @@ export function getPath(value: unknown, path: string[]): unknown {
 
 /**
  * Dotted paths of primitive fields inside a column's object values, e.g. `customer.name`,
- * `customer.address.city`. Sampled from the first rows; at most two levels down.
+ * `customer.address.city`, and a nested list's fields as a joined column (`message.content[].text`).
+ * Sampled from the first rows; a few levels down, not the whole tree.
  */
 export function leafPaths(
 	rows: Row[],
 	column: string,
-	maxDepth = 2,
+	maxDepth = 3,
 	limit = 30
 ): ColumnKey[] {
 	const out = new Set<string>();
 	const walk = (v: unknown, prefix: string, depth: number) => {
-		if (!isPlainObject(v) || depth > maxDepth) return;
+		if (depth > maxDepth) return;
+		if (Array.isArray(v)) {
+			// A list inside an object: its items' primitive fields become one joined column each.
+			for (const item of v.slice(0, 20)) {
+				if (!isPlainObject(item)) continue;
+				for (const [k, x] of Object.entries(item)) {
+					if (x === null || typeof x !== 'object') out.add(`${prefix}[].${k}`);
+				}
+			}
+			return;
+		}
+		if (!isPlainObject(v)) return;
 		for (const [k, x] of Object.entries(v)) {
 			const p = `${prefix}.${k}`;
-			if (isPlainObject(x)) walk(x, p, depth + 1);
+			if (isPlainObject(x) || Array.isArray(x)) walk(x, p, depth + 1);
 			else if (x === null || typeof x !== 'object') out.add(p);
 		}
 	};
 	for (const r of rows.slice(0, 200)) {
-		walk(r.cells[column], column, 1);
+		// A column that is itself a list is listPaths' to lend; an array inside an object is ours.
+		const value = r.cells[column];
+		if (!Array.isArray(value)) walk(value, column, 1);
 		if (out.size >= limit) break;
 	}
 	return [...out].slice(0, limit).map(columnKey);

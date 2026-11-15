@@ -427,9 +427,15 @@ export class ColumnModel {
 		if (list) {
 			if (list.of === 'count') return t('table.countOfItems');
 			const field = list.field.map(this.#fieldLabel).join(' · ');
-			if (list.of === 'sum') return t('table.sumOf', { column: field });
-			if (list.of === 'span') return t('table.fieldSpan', { field });
-			return field;
+			// A list nested below the column says which one: Message · Content · Text.
+			const prefix = list.list
+				.slice(1)
+				.map((k) => this.#fieldLabel(k))
+				.join(' · ');
+			const name = prefix ? `${prefix} · ${field}` : field;
+			if (list.of === 'sum') return t('table.sumOf', { column: name });
+			if (list.of === 'span') return t('table.fieldSpan', { field: name });
+			return name;
 		}
 		const time = timeProjection(p);
 		if (time)

@@ -34,20 +34,56 @@ const rows = [
 ];
 
 describe('projection', () => {
-	it('reads paths and lists primitive leaves two levels down', () => {
+	it('reads paths and lists primitive leaves a few levels down', () => {
 		expect(getPath(rows[0].cells, ['customer', 'address', 'city'])).toBe(
 			'Prague'
 		);
 		expect(getPath(rows[1].cells, ['payment', 'amount'])).toBeUndefined();
 		expect(leafPaths(rows, 'customer')).toEqual([
 			'customer.name',
-			'customer.address.city'
+			'customer.address.city',
+			'customer.address.geo.lat'
 		]);
 		expect(leafPaths(rows, 'payment')).toEqual([
 			'payment.amount',
 			'payment.currency'
 		]);
 		expect(leafPaths(rows, 'tags')).toEqual([]);
+	});
+	it('a list inside an object lends its items’ fields as a joined column', () => {
+		const log = rowsOf([
+			{
+				data: {
+					message: {
+						role: 'system',
+						content: [{ type: 'text', text: 'You are an agent.' }]
+					}
+				}
+			},
+			{
+				data: {
+					message: {
+						role: 'user',
+						content: [{ type: 'text', text: 'Hello.' }]
+					}
+				}
+			}
+		]);
+		expect(leafPaths(log, 'data')).toEqual([
+			'data.message.role',
+			'data.message.content[].type',
+			'data.message.content[].text'
+		]);
+		expect(projectionRoot('data.message.content[].text', ['data'])).toBe(
+			'data'
+		);
+		expect(
+			listLabel(listProjection('data.message.content[].text')!, (k) => k)
+		).toContain('text');
+		const { rows: out } = addProjectedColumns(log, [
+			'data.message.content[].text'
+		]);
+		expect(out[1].cells['data.message.content[].text']).toBe('Hello.');
 	});
 	it('a projection needs its root column', () => {
 		expect(projectionRoot('customer.name', ['id', 'customer'])).toBe(
