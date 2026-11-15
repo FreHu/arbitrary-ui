@@ -7,6 +7,7 @@ import { readFile } from '@arbitrary-ui/core/input/decode';
 import { isDataFile, sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 import { musicCore } from './core';
 import { audioOf } from './infer/audio';
+import { formatValue } from '@arbitrary-ui/core/infer/values';
 
 install(musicCore);
 afterAll(() => uninstall('music'));
@@ -49,6 +50,14 @@ describe('sound and lyrics files', () => {
 			sampleRate: 44100,
 			channels: 1
 		});
+	});
+	it("a song's duration beside its sound reads as seconds; without a sound, its unit stays unclear", () => {
+		const opts = { locale: 'en-US', timeZone: 'UTC' };
+		const song = { sound: 'tone.mp3', duration: 180 };
+		expect(formatValue('duration', 180, song, opts).text).toBe('3 min');
+		expect(
+			formatValue('duration', 180, { task: 'build', duration: 180 }, opts)
+		).toMatchObject({ text: '180', unclear: expect.any(String) });
 	});
 	it("a song's .lrc becomes its lyrics; alone, or with no song of its name, it stays itself", () => {
 		const lrc = { name: 'Intro.lrc', text: '[00:01.00]One\n[00:02.00]Two' };

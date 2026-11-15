@@ -10,9 +10,10 @@ import {
 	type Peaks,
 	type Sound
 } from './infer/audio';
-import { formatBytes } from '@arbitrary-ui/core/infer/values';
+import { durationText, formatBytes } from '@arbitrary-ui/core/infer/values';
 import type { Formatted, FormatOptions } from '@arbitrary-ui/core/infer/values';
 import { formatCount } from '@arbitrary-ui/core/infer/intl';
+import { keyWords } from '@arbitrary-ui/core/infer/keys';
 import { parseLrc, type Lyrics } from './infer/lrc';
 import { HTTP_URL } from '@arbitrary-ui/core/infer/guards';
 import { soundDocument } from './infer/sound-tags';
@@ -77,6 +78,14 @@ function noteName(
 	return `${NOTE_NAMES[n % 12]}${Math.floor(n / 12) - 1}`;
 }
 
+/** An object holding a sound: a song's document, a playlist's row. */
+function besideSound(parent: unknown): boolean {
+	if (typeof parent !== 'object' || parent === null) return false;
+	return Object.entries(parent).some(
+		([k, v]) => typeof v === 'string' && !!audioOf(v, keyWords(k), parent)
+	);
+}
+
 export const musicCore = {
 	name: 'music',
 	messages,
@@ -115,6 +124,15 @@ export const musicCore = {
 				};
 			},
 			opensBelow: true
+		},
+		{
+			kind: 'songLength',
+			// A song's `duration`, beside its sound: the documents this plugin writes give it in
+			// seconds, as tag formats and players do. Elsewhere a bare duration's unit is unknown.
+			number: (n, c) =>
+				c.words.at(-1) === 'duration' && besideSound(c.parent)
+					? durationText(n * 1000, c.o)
+					: undefined
 		},
 		{
 			kind: 'note',

@@ -938,7 +938,8 @@ function emailText(s: string): Formatted {
 	};
 }
 
-const durationText = (ms: number, o: FormatOptions): Formatted => ({
+/** A length of time in milliseconds, formatted: for a plugin that knows its data's unit. */
+export const durationText = (ms: number, o: FormatOptions): Formatted => ({
 	kind: 'duration',
 	text: formatDuration(ms, o.locale),
 	title: durationTitle(ms, o.locale),
