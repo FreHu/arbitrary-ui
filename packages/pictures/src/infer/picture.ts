@@ -1,0 +1,118 @@
+// eslint-disable-next-line @typescript-eslint/triple-slash-reference -- the declaration is no module to import: this brings it into every program that reads picture.ts
+/// <reference path="../exifr.d.ts" />
+// An opened picture file as a document: the picture itself by its name (the host reads it back
+// by it), then what its file says: its format and size from its headers (picture-format.ts),
+// and from its EXIF what took it, how, when and where.
+import exifr from 'exifr/dist/full.esm.mjs';
+import { pictureFormat } from './picture-format';
+
+type Tags = Record<string, unknown>;
+
+const text = (v: unknown) =>
+	typeof v === 'string' && v.trim() ? v.trim() : undefined;
+const num = (v: unknown) =>
+	typeof v === 'number' && Number.isFinite(v) ? v : undefined;
+
+/** "1/250 s", "2 s": an exposure as photographers write it. */
+function exposure(seconds: number): string {
+	if (seconds >= 1) return `${+seconds.toFixed(1)} s`;
+	return `1/${Math.round(1 / seconds)} s`;
+}
+
+/**
+ * EXIF's "2023:05:01 14:22:10" as ISO 8601, with its offset when the file gives one
+ * (OffsetTimeOriginal). Without one it stays a local time: EXIF doesn't say which zone.
+ */
+function taken(t: Tags): string | undefined {
+	const raw =
+		text(t.DateTimeOriginal) ?? text(t.CreateDate) ?? text(t.DateTime);
+	const m = raw && /^(\d{4}):(\d\d):(\d\d)[ T](\d\d):(\d\d):(\d\d)/.exec(raw);
+	if (!m) return undefined;
+	const offset = text(t.OffsetTimeOriginal) ?? text(t.OffsetTime) ?? '';
+	return `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}${/^[+-]\d\d:\d\d$/.test(offset) ? offset : ''}`;
+}
+
+/** What took it, how, when and where, from its EXIF. */
+function fromExif(t: Tags): Tags {
+	const doc: Tags = {};
+	const make = text(t.Make);
+	const model = text(t.Model);
+	const camera =
+		make && model && !model.startsWith(make)
+			? `${make} ${model}`
+			: (model ?? make);
+	const set = (key: string, v: unknown) => {
+		if (v !== undefined) doc[key] = v;
+	};
+	set('taken', taken(t));
+	set('camera', camera);
+	set('lens', text(t.LensModel) ?? text(t.Lens));
+	const time = num(t.ExposureTime);
+	set('exposure', time && exposure(time));
+	const f = num(t.FNumber);
+	set('aperture', f && `f/${+f.toFixed(1)}`);
+	set('ISO', num(t.ISO));
+	const focal = num(t.FocalLength);
+	set('focalLength', focal && `${+focal.toFixed(1)} mm`);
+	set('flash', text(t.Flash));
+	set('software', text(t.Software));
+	set('artist', text(t.Artist));
+	set('copyright', text(t.Copyright));
+	set('description', text(t.ImageDescription));
+	set('colorProfile', text(t.ProfileDescription));
+	const latitude = num(t.latitude);
+	const longitude = num(t.longitude);
+	if (latitude !== undefined && longitude !== undefined) {
+		const altitude = num(t.GPSAltitude);
+		doc.location = {
+			latitude,
+			longitude,
+			...(altitude !== undefined && {
+				altitude: `${+altitude.toFixed(1)} m`
+			})
+		};
+	}
+	return doc;
+}
+
+/** The tags read: TIFF/EXIF, GPS (as decimal degrees), XMP, ICC and IPTC; raw dates. */
+const READ = {
+	tiff: true,
+	exif: true,
+	gps: true,
+	xmp: true,
+	icc: true,
+	iptc: true,
+	reviveValues: false,
+	translateValues: true
+};
+
+/**
+ * An opened picture file as a document. EXIF that won't parse leaves what the headers said:
+ * a damaged tag never keeps the picture from opening.
+ */
+export async function pictureDocument(
+	name: string,
+	bytes: Uint8Array
+): Promise<Record<string, unknown>> {
+	const f = await pictureFormat(bytes);
+	const doc: Record<string, unknown> = { picture: name, format: f.format };
+	for (const k of [
+		'width',
+		'height',
+		'bitDepth',
+		'color',
+		'frames',
+		'dpi'
+	] as const)
+		if (f[k] !== undefined) doc[k] = f[k];
+	let tags: Tags | undefined;
+	try {
+		tags = await exifr.parse(f.exif ?? bytes, READ);
+	} catch {
+		// No EXIF, or not readable: the headers' facts stand.
+	}
+	if (tags) Object.assign(doc, fromExif(tags));
+	if (f.text) doc.text = f.text;
+	return doc;
+}

@@ -63,6 +63,7 @@ const STEPS: Record<string, Step[]> = {
 		...[
 			'packages/viewer',
 			'packages/music',
+			'packages/pictures',
 			'packages/shipped',
 			'apps/chrome',
 			'apps/vscode',

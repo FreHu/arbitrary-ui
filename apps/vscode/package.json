@@ -136,6 +136,39 @@
 					},
 					{
 						"filenamePattern": "*.webm"
+					},
+					{
+						"filenamePattern": "*.jpg"
+					},
+					{
+						"filenamePattern": "*.jpeg"
+					},
+					{
+						"filenamePattern": "*.png"
+					},
+					{
+						"filenamePattern": "*.webp"
+					},
+					{
+						"filenamePattern": "*.gif"
+					},
+					{
+						"filenamePattern": "*.avif"
+					},
+					{
+						"filenamePattern": "*.heic"
+					},
+					{
+						"filenamePattern": "*.heif"
+					},
+					{
+						"filenamePattern": "*.tif"
+					},
+					{
+						"filenamePattern": "*.tiff"
+					},
+					{
+						"filenamePattern": "*.bmp"
 					}
 				]
 			}

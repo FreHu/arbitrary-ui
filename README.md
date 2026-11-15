@@ -99,6 +99,7 @@ The **Charts** examples show each.
 Features built as plugins ([what that means](docs/plugins.md)). This build ships all of them; each has its own README with what it adds, its hints and its CSS hooks.
 
 - **[Music](packages/music/README.md)**: sound files and sounds inside data play with a waveform, a spectrogram or a visualization; synchronized lyrics follow them; notes draw as a piano roll; folders of songs play as playlists.
+- **[Pictures](packages/pictures/README.md)**: picture files open as the picture with what their file says: size and colours, camera and exposure, when and where it was taken, the prompt an AI image tool wrote into a PNG.
 
 ## Opening files and folders
 

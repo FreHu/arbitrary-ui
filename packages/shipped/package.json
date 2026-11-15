@@ -11,6 +11,7 @@
 	"dependencies": {
 		"@arbitrary-ui/core": "*",
 		"@arbitrary-ui/music": "*",
+		"@arbitrary-ui/pictures": "*",
 		"@arbitrary-ui/viewer": "*"
 	},
 	"devDependencies": {

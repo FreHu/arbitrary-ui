@@ -1,0 +1,15 @@
+{
+	"name": "@arbitrary-ui/pictures",
+	"private": true,
+	"version": "0.0.1",
+	"type": "module",
+	"description": "A plugin: opens picture files (JPEG, PNG, WebP, GIF, AVIF, HEIC, TIFF) as the picture with what its file says about it: size, camera and exposure, where it was taken, the text a PNG carries. `./core` for a host without the viewer, `./viewer` for one with it.",
+	"exports": {
+		"./*": "./src/*.ts"
+	},
+	"dependencies": {
+		"@arbitrary-ui/core": "*",
+		"@arbitrary-ui/viewer": "*",
+		"exifr": "7.1.3"
+	}
+}
