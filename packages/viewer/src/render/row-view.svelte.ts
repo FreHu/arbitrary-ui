@@ -88,12 +88,15 @@ export class RowView {
 	constructor(host: RowViewHost) {
 		this.#host = host;
 		const cm = host.columns;
-		this.pageSize = untrack(
-			() => pageSizeOf(host.hint()) ?? this.defaultPageSize()
-		);
+		let hinted = untrack(() => pageSizeOf(host.hint()));
+		this.pageSize = untrack(() => hinted ?? this.defaultPageSize());
+		// A hint that changes its size, or drops it, wins over the reader's pick; other hint edits
+		// leave the pick alone.
 		$effect(() => {
 			const size = pageSizeOf(host.hint());
-			if (size && size !== untrack(() => this.pageSize)) this.pageSize = size;
+			if (size === hinted) return;
+			hinted = size;
+			this.pageSize = size ?? untrack(() => this.defaultPageSize());
 		});
 		$effect(() => () => this.#search.stop());
 		this.filters = new ColumnFilters({

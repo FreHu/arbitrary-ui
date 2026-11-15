@@ -18,6 +18,30 @@ describe('a page size hint', () => {
 		await expect.poll(() => bodyRows().length).toBe(50);
 	});
 
+	it('goes back to the default when the hint drops its size, as Reset to the original does', async () => {
+		const { rerender } = await render(Preview, {
+			value: orders,
+			hints: { $: { pageSize: 50 } }
+		});
+		await expect.poll(() => bodyRows().length).toBe(50);
+		await rerender({ hints: {} });
+		await expect.poll(() => bodyRows().length).toBe(25);
+	});
+
+	it('keeps the reader’s pick when other hints change', async () => {
+		const { rerender } = await render(Preview, { value: orders });
+		await expect.poll(() => bodyRows().length).toBe(25);
+		const pager = document.querySelector<HTMLSelectElement>('select')!;
+		pager.value = '50';
+		pager.dispatchEvent(new Event('change', { bubbles: true }));
+		await expect.poll(() => bodyRows().length).toBe(50);
+		await rerender({
+			hints: { $: { sort: { by: columnKey('orderNumber'), dir: 'desc' } } }
+		});
+		await new Promise((r) => setTimeout(r, 100));
+		expect(bodyRows()).toHaveLength(50);
+	});
+
 	it('pages a grouped table', async () => {
 		await show(orders, {
 			$: { pageSize: 50, groupBy: columnKey('orderNumber') }
