@@ -331,12 +331,32 @@ describe('the column menu', () => {
 			}
 		]);
 		const lines = await openMenu('Data');
-		expect(lines.join('\n')).toContain('Show as a column');
+		expect(lines.join('\n')).toContain('» Pull up');
 		expect(lines).toContain('Message');
 		await page.getByRole('menuitem', { name: 'Message', exact: true }).click();
 		expect(menuLines()).toContain('Content');
 		await page.getByRole('menuitem', { name: 'Content', exact: true }).click();
-		expect(menuLines()).toContain('Text');
+		expect(menuLines().join('\n')).toContain('Text');
+		await page
+			.getByRole('menuitemcheckbox', { name: 'Text', exact: true })
+			.click();
+		await expect
+			.poll(() => column('data.message.content[].text'))
+			.toEqual(['You are an agent.', 'Hello.']);
+		// The icon at the end of the line shifts it into the row detail instead.
+		await page
+			.getByRole('menuitemcheckbox', {
+				name: 'Show Text below the row'
+			})
+			.click();
+		await expect
+			.poll(() =>
+				[...document.querySelectorAll('.au-detail')]
+					.map((el) => el.textContent)
+					.join(' | ')
+			)
+			.toContain('Hello.');
+		// Clicking the line itself brings it back as a column.
 		await page
 			.getByRole('menuitemcheckbox', { name: 'Text', exact: true })
 			.click();

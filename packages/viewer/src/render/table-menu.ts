@@ -341,8 +341,12 @@ export function addColumnItems(
 		label: string;
 		/** The groups to open first, outermost first: Message, Content, then Text. */
 		groups: string[];
+		/** Shown as a column of its own. */
 		shown: boolean;
+		/** Shown in full on a line under each row. */
+		detail: boolean;
 		toggle: () => void;
+		toggleDetail: () => void;
 	}[]
 ): MenuItem[] {
 	if (!fields.length) return [];
@@ -368,7 +372,14 @@ export function addColumnItems(
 		label: f.label,
 		checked: f.shown,
 		keepOpen: true,
-		onclick: f.toggle
+		onclick: f.toggle,
+		action: {
+			label: t('menu.detailField', { field: f.label }),
+			icon: IconPanelBottom,
+			title: f.detail ? t('menu.detailOffTitle') : t('menu.detailTitle'),
+			checked: f.detail,
+			onclick: f.toggleDetail
+		}
 	});
 	const render = (node: Node, path: string[]): MenuItem[] =>
 		[...node.children].map(([label, child]) => {

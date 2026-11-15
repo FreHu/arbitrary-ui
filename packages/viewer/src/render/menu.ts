@@ -21,6 +21,8 @@ export type MenuItem =
 			checked?: boolean;
 			/** Keep the menu open after clicking, for toggles. */
 			keepOpen?: boolean;
+			/** A button at the end of the line, e.g. pulling a field up below the rows instead. */
+			action?: MenuOption;
 	  }
 	| { separator: true }
 	| { heading: string }

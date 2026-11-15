@@ -31,8 +31,8 @@ exports[`the column menu > a date column: date styles, time since the previous r
   "  CSV",
   "  Download",
   "—",
-  "» Show as a column",
-  "Time since previous",
+  "» Pull up",
+  "Time since previous [Show Time since previous below the row]",
 ]
 `;
 
@@ -59,16 +59,16 @@ exports[`the column menu > a list column offers its items’ fields, sums and co
   "  CSV",
   "  Download",
   "—",
-  "» Show as a column",
-  "SKU",
-  "Name",
-  "Quantity",
-  "Σ Quantity",
-  "Unit Price",
-  "Σ Unit Price",
-  "Total",
-  "Σ Total",
-  "Count of items",
+  "» Pull up",
+  "SKU [Show SKU below the row]",
+  "Name [Show Name below the row]",
+  "Quantity [Show Quantity below the row]",
+  "Σ Quantity [Show Σ Quantity below the row]",
+  "Unit Price [Show Unit Price below the row]",
+  "Σ Unit Price [Show Σ Unit Price below the row]",
+  "Total [Show Total below the row]",
+  "Σ Total [Show Σ Total below the row]",
+  "Count of items [Show Count of items below the row]",
 ]
 `;
 
@@ -158,11 +158,11 @@ exports[`the column menu > an object column offers its fields as columns 1`] = `
   "  CSV",
   "  Download",
   "—",
-  "» Show as a column",
-  "ID",
-  "Name",
-  "Email",
-  "Tier",
+  "» Pull up",
+  "ID [Show ID below the row]",
+  "Name [Show Name below the row]",
+  "Email [Show Email below the row]",
+  "Tier [Show Tier below the row]",
   "Address",
 ]
 `;

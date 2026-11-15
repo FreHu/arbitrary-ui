@@ -448,7 +448,9 @@ export class ColumnModel {
 			this.isDateColumn
 		);
 		return paths.map((p) => {
-			const shown = this.projections.includes(p) && !this.isHidden(p);
+			const present = this.projections.includes(p) && !this.isHidden(p);
+			const detail = present && this.isDetail(p);
+			const shown = present && !detail;
 			const list = listProjection(p);
 			const time = timeProjection(p);
 			let groups: string[] = [];
@@ -480,19 +482,36 @@ export class ColumnModel {
 				groups = parts.slice(0, -1).map((k) => this.#fieldLabel(k));
 				label = this.#fieldLabel(parts.at(-1)!);
 			}
+			const show = () => {
+				this.userHidden.set(p, false);
+				if (!this.projections.includes(p))
+					this.userProjections = [...this.userProjections, p];
+			};
 			return {
 				label,
 				groups,
 				shown,
+				detail,
 				toggle: () => {
+					if (detail) {
+						this.userDetails.set(p, false);
+						return;
+					}
 					if (shown) {
 						if (this.userProjections.includes(p)) this.removeProjection(p);
 						else this.userHidden.set(p, true);
-					} else {
-						this.userHidden.set(p, false);
-						if (!this.projections.includes(p))
-							this.userProjections = [...this.userProjections, p];
+						return;
 					}
+					this.userDetails.set(p, false);
+					show();
+				},
+				toggleDetail: () => {
+					if (!present) {
+						show();
+						this.userDetails.set(p, true);
+						return;
+					}
+					this.userDetails.set(p, !detail);
 				}
 			};
 		});

@@ -100,11 +100,18 @@ export function menuLines(): string[] {
 	const textOf = (el: Element) =>
 		(el.textContent ?? '').replace(/\s+/g, ' ').trim();
 	const item = (el: Element) => {
+		const text = textOf(el) || `[${el.getAttribute('aria-label') ?? ''}]`;
 		const on = el.getAttribute('aria-checked') === 'true' ? ' [x]' : '';
 		const off = (el as HTMLButtonElement).disabled ? ' (off)' : '';
-		return `${textOf(el)}${on}${off}`;
+		return `${text}${on}${off}`;
 	};
 	return [...m.children].flatMap((el) => {
+		if (el.classList.contains('item-row'))
+			return [
+				[...el.querySelectorAll('[role^=menuitem]')]
+					.map((o) => item(o))
+					.join(' ')
+			];
 		const role = el.getAttribute('role');
 		if (role === 'separator') return ['—'];
 		if (role === 'group')

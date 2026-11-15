@@ -351,6 +351,7 @@ export interface MessageArgs {
 	'menu.dateTime': never;
 	'menu.dates': never;
 	'menu.detail': never;
+	'menu.detailField': { field: string | number };
 	'menu.detailOffTitle': never;
 	'menu.detailTitle': never;
 	'menu.dontConvert': never;

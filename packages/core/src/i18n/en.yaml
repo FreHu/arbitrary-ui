@@ -925,9 +925,12 @@ menu:
   detailTitle: 'Show in full on a line under each row, across the table'
   # Tooltip of that button while the column shows under each row: makes it a column again.
   detailOffTitle: 'Show as a column again'
-  # Section heading in a column's menu above a list of nested fields; ticking one adds it to the
-  # table as a column of its own.
-  projectColumn: 'Show as a column'
+  # Icon button at the end of a field's line under projectColumn: shows that field in full on a line
+  # under each row instead of as a column. {field} is the field's name.
+  detailField: 'Show {field} below the row'
+  # Section heading in a column's menu above a list of nested fields; ticking one pulls it up as a
+  # column, and the button at the end of its line pulls it up below the rows.
+  projectColumn: 'Pull up'
   # Item in a column's menu: removes a column that was added from the menu (not from the data).
   # 'Remove' is a verb.
   remove: 'Remove'

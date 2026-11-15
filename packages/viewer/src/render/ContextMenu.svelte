@@ -36,6 +36,7 @@
 	};
 
 	type Line = { item: MenuItem; depth: number };
+	type LabelItem = Extract<MenuItem, { onclick: () => void }>;
 	function lines(list: MenuItem[], depth = 0): Line[] {
 		return list.flatMap((item) =>
 			'group' in item
@@ -81,6 +82,29 @@
 	}}
 	class="au-menu popup menu"
 >
+	{#snippet labelItem(item: LabelItem, depth: number)}
+		<button
+			role={item.checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
+			aria-checked={item.checked}
+			disabled={item.disabled}
+			onclick={() => {
+				item.onclick();
+				if (!item.keepOpen) onclose();
+			}}
+			class="menu-item item"
+			style:--depth={depth}
+		>
+			{#if item.checked !== undefined}
+				<span
+					class="check"
+					aria-hidden="true"
+				>
+					{#if item.checked}<IconCheck class="check-icon" />{/if}
+				</span>
+			{/if}
+			<span class="item-label">{item.label}</span>
+		</button>
+	{/snippet}
 	{#each lines(items) as { item, depth }, i (i)}
 		{#if 'group' in item}
 			<button
@@ -174,28 +198,29 @@
 					{/if}
 				</div>
 			</div>
-		{:else}
-			<button
-				role={item.checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
-				aria-checked={item.checked}
-				disabled={item.disabled}
-				onclick={() => {
-					item.onclick();
-					if (!item.keepOpen) onclose();
-				}}
-				class="menu-item item"
+		{:else if item.action}
+			<div
+				class="item-row"
+				role="none"
 				style:--depth={depth}
 			>
-				{#if item.checked !== undefined}
-					<span
-						class="check"
+				{@render labelItem(item, depth)}
+				<button
+					class="tool-button compact action row-action"
+					role="menuitemcheckbox"
+					aria-checked={item.action.checked}
+					aria-label={item.action.label}
+					use:tooltip={item.action.title ?? item.action.label}
+					onclick={() => item.action?.onclick()}
+				>
+					<item.action.icon
+						class="icon"
 						aria-hidden="true"
-					>
-						{#if item.checked}<IconCheck class="check-icon" />{/if}
-					</span>
-				{/if}
-				<span class="item-label">{item.label}</span>
-			</button>
+					/>
+				</button>
+			</div>
+		{:else}
+			{@render labelItem(item, depth)}
 		{/if}
 	{/each}
 </div>
@@ -321,6 +346,19 @@
 			&:disabled {
 				color: var(--color-faint);
 			}
+		}
+		.item-row {
+			display: flex;
+			align-items: center;
+			padding-left: calc(0.75rem + var(--depth, 0) * 0.875rem);
+		}
+		.item-row .item {
+			flex: 1;
+			min-width: 0;
+			padding-left: 0;
+		}
+		.row-action {
+			margin-inline-end: 0.375rem;
 		}
 		.group {
 			color: var(--color-ink);

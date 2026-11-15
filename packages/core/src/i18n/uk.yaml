@@ -919,13 +919,14 @@ menu:
   # Icon button at the top of a column's menu, beside the pins: shows the column in full on a line under
   # each row instead of in a column. Its name, read by screen readers.
   detail: 'Показати під рядком'
+  detailField: 'Показати {field} під рядком'
   # Tooltip of that button while the column is still a column.
   detailTitle: 'Показати повністю окремим рядком під кожним рядком, на всю ширину таблиці'
   # Tooltip of that button while the column shows under each row: makes it a column again.
   detailOffTitle: 'Знову показати як стовпець'
   # Section heading in a column's menu above a list of nested fields; ticking one adds it to the
   # table as a column of its own.
-  projectColumn: 'Показати як стовпець'
+  projectColumn: 'Підняти'
   # Item in a column's menu: removes a column that was added from the menu (not from the data).
   # 'Remove' is a verb.
   remove: 'Вилучити'
