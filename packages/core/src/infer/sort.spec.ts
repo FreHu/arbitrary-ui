@@ -170,4 +170,12 @@ describe('sortRows', () => {
 					reference(rows, 'v', sign).map((x) => x.key)
 				);
 		});
+
+	it('orders Chinese names by pinyin when the data locale is Chinese', () => {
+		const rows = rowsOf(['张三', '李四', '王五', '赵六', '陈七']);
+		const names = (locale?: string) =>
+			sortRows(rows, 'v', 'asc', undefined, locale).map((r) => r.cells.v);
+		expect(names('zh')).toEqual(['陈七', '李四', '王五', '张三', '赵六']);
+		expect(names('en')).not.toEqual(names('zh'));
+	});
 });

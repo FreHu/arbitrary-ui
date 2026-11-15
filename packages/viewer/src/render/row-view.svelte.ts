@@ -299,10 +299,18 @@ export class RowView {
 				this.filtered,
 				on.column,
 				on.dir,
-				this.sortedByCurrency ? (r) => currencyOf(r.cells) : undefined
+				this.sortedByCurrency ? (r) => currencyOf(r.cells) : undefined,
+				this.#host.settings.format.locale
 			);
 		// Duplicates found: sorted by that column, so each value's rows sit together.
-		if (this.#dupColumn) return sortRows(this.filtered, this.#dupColumn, 'asc');
+		if (this.#dupColumn)
+			return sortRows(
+				this.filtered,
+				this.#dupColumn,
+				'asc',
+				undefined,
+				this.#host.settings.format.locale
+			);
 		return this.filtered;
 	});
 

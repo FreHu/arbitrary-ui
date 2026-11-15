@@ -43,12 +43,30 @@ export function rawText(value: unknown): RawText {
 	return (isPrimitive(value) ? String(value) : stringify(value)) as RawText;
 }
 
-const collator = new Intl.Collator(undefined, {
-	numeric: true,
-	sensitivity: 'base'
-});
-/** Text in the table's order: "9" before "10", case ignored. */
-export const compareText = collator.compare;
+const collators = new Map<string, Intl.Collator>();
+
+function collatorFor(locale: string | undefined): Intl.Collator {
+	const key = locale ?? '';
+	let collator = collators.get(key);
+	if (!collator) {
+		collator = new Intl.Collator(locale, {
+			numeric: true,
+			sensitivity: 'base'
+		});
+		collators.set(key, collator);
+	}
+	return collator;
+}
+
+/**
+ * Text in the data locale's order: "9" before "10", case ignored, pinyin for Chinese names. One
+ * collator per locale, since building one costs more than using it for a column's sort.
+ */
+export function compareTextIn(
+	locale: string | undefined
+): (a: string, b: string) => number {
+	return collatorFor(locale).compare;
+}
 
 function rank(v: unknown): number {
 	if (isEmpty(v)) return 3;
@@ -112,7 +130,7 @@ function compareKeys(a: SortKey, b: SortKey): number {
 	if (Array.isArray(x) && Array.isArray(y)) return x.length - y.length;
 	if (a.textRank !== undefined && b.textRank !== undefined)
 		return a.textRank - b.textRank;
-	return collator.compare(a.text, b.text);
+	return collatorFor(undefined).compare(a.text, b.text);
 }
 
 /**
@@ -138,18 +156,18 @@ const byCodeUnit = (a: string, b: string) => order(a, b);
  * has one shape (fixed-format timestamps, ids): the first difference is then a digit in both,
  * in digit runs of one length, which compare as their numbers do.
  */
-function rankTexts(keys: SortKey[]) {
+function rankTexts(keys: SortKey[], compare: (a: string, b: string) => number) {
 	const distinct = [
 		...new Set(keys.filter((k) => k.rank !== 3).map((k) => k.text))
 	];
 	const shape = distinct.length ? shapeOf(distinct[0]) : undefined;
 	const oneShape =
 		shape !== undefined && distinct.every((t) => shapeOf(t) === shape);
-	distinct.sort(oneShape ? byCodeUnit : collator.compare);
+	distinct.sort(oneShape ? byCodeUnit : compare);
 	const ranks = new Map<string, number>();
 	let r = 0;
 	distinct.forEach((t, i) => {
-		if (i > 0 && (oneShape || collator.compare(distinct[i - 1], t) !== 0)) r++;
+		if (i > 0 && (oneShape || compare(distinct[i - 1], t) !== 0)) r++;
 		ranks.set(t, r);
 	});
 	for (const k of keys) if (k.rank !== 3) k.textRank = ranks.get(k.text);
@@ -186,13 +204,14 @@ function moments(
  *
  * Amounts in different currencies don't compare: money objects, and a column whose currency
  * `currencyOf` reads from each row, sort by currency code (in both directions), then by amount
- * within it. Rows of no currency come after the rest.
+ * within it. Rows of no currency come after the rest. `locale` orders text (the data locale).
  */
 export function sortRows(
 	rows: Row[],
 	column: string,
 	dir: SortDir,
-	currencyOf?: (row: Row) => string | undefined
+	currencyOf?: (row: Row) => string | undefined,
+	locale?: string
 ): Row[] {
 	const sign = dir === 'asc' ? 1 : -1;
 	const values = rows.map((r) => r.cells[column]);
@@ -209,7 +228,7 @@ export function sortRows(
 		by = (i, j) => times[i] - times[j];
 	} else {
 		const k = (keys = values.map(sortKey));
-		rankTexts(k);
+		rankTexts(k, compareTextIn(locale));
 		by = (i, j) => compareKeys(k[i], k[j]);
 	}
 	const blocks =

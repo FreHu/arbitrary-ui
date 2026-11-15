@@ -9,7 +9,7 @@ import {
 	type FilterHint,
 	type FilterValue
 } from './hints';
-import { compareText, rawText, type ColumnKind, type RawText } from './table';
+import { compareTextIn, rawText, type ColumnKind, type RawText } from './table';
 import { toDate } from './values';
 
 /**
@@ -337,7 +337,11 @@ export function columnValueKeys(rows: Row[], column: string): RawText[] {
 }
 
 /** Distinct values of a column, most common first; empty cells as one entry. */
-export function valueCounts(rows: Row[], column: string): ValueCount[] {
+export function valueCounts(
+	rows: Row[],
+	column: string,
+	locale?: string
+): ValueCount[] {
 	const counts = new Map<RawText, ValueCount>();
 	for (const r of rows) {
 		const v = r.cells[column];
@@ -351,8 +355,9 @@ export function valueCounts(rows: Row[], column: string): ValueCount[] {
 				count: 1
 			});
 	}
+	const compare = compareTextIn(locale);
 	return [...counts.values()].sort(
-		(a, b) => b.count - a.count || compareText(a.key, b.key)
+		(a, b) => b.count - a.count || compare(a.key, b.key)
 	);
 }
 

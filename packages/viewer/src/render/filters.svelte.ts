@@ -85,11 +85,11 @@ export class ColumnFilters {
 	readonly choices = $derived.by(() => {
 		if (!this.popup) return undefined;
 		const c = this.popup.column;
-		const { timeZone } = this.#host.format();
+		const { timeZone, locale } = this.#host.format();
 		const others = only(this.active, (k) => k !== c);
 		const pool = applyFilters(this.#host.rows(), others, timeZone);
 		const kind = this.#host.kindOf(c);
-		const values = kind === 'other' ? valueCounts(pool, c) : [];
+		const values = kind === 'other' ? valueCounts(pool, c, locale) : [];
 		let range: Extent | undefined;
 		let days: { min: string; max: string } | undefined;
 		if (kind === 'measure') range = numericRange(pool, c);
