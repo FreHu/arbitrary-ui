@@ -130,6 +130,17 @@ describe('media fields', () => {
 		expect(
 			formatValue('country', 'CZ', undefined, { locale: 'cs-CZ' }).title
 		).toBe('Česko');
+		// YouTube's and Google's regionCode is a country.
+		expect(formatValue('regionCode', 'US', undefined, en).title).toBe(
+			'United States'
+		);
+		// A bare region is a market, a server or a state: NA isn't Namibia, CA isn't Canada.
+		for (const [key, code] of [
+			['region', 'NA'],
+			['salesRegion', 'LA'],
+			['addressRegion', 'CA']
+		])
+			expect(formatValue(key, code, undefined, en).title, key).toBeUndefined();
 		expect(formatValue('lang', 'pt-BR', undefined, en).title).toBe(
 			'Brazilian Portuguese'
 		);

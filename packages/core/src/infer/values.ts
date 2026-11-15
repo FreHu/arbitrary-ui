@@ -1103,13 +1103,17 @@ export function formatValue(
 	};
 }
 
-const REGION_WORDS = new Set([
-	'country',
-	'nationality',
-	'citizenship',
-	'region'
-]);
+/**
+ * Words before an ISO 3166 country code. A bare `region` isn't one: it is a market (NA, LATAM),
+ * a game server, a cloud region or a state (`addressRegion: "CA"` is California, not Canada);
+ * `regionCode` is a country, as YouTube and Google use it.
+ */
+const COUNTRY_WORDS = new Set(['country', 'nationality', 'citizenship']);
 const LANGUAGE_WORDS = new Set(['lang', 'language', 'locale']);
+
+const namesCountry = (words: string[]) =>
+	words.some((w) => COUNTRY_WORDS.has(w))
+	|| (words.at(-1) === 'code' && words.at(-2) === 'region');
 
 /** "Czechia" for `country: "CZ"`, "French" for `lang: "fr"`: the name behind a code. */
 function codeName(
@@ -1118,7 +1122,7 @@ function codeName(
 	locale: string | undefined
 ): string | undefined {
 	if (s.length > 16) return undefined;
-	if (words.some((w) => REGION_WORDS.has(w)))
+	if (namesCountry(words))
 		return /^[a-z]{2}$/i.test(s)
 			? displayName(locale, 'region', s.toUpperCase())
 			: undefined;
