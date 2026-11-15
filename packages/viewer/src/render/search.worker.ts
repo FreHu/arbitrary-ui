@@ -6,8 +6,6 @@ import {
 	type SearchReply,
 	type SearchRequest
 } from './search-runner';
+import { serve } from './worker-channel';
 
-const handle = searcher((r) =>
-	(self as unknown as { postMessage(m: SearchReply): void }).postMessage(r)
-);
-self.onmessage = (e: MessageEvent<SearchRequest>) => handle(e.data);
+serve<SearchRequest, SearchReply>((reply) => searcher(reply));

@@ -13,6 +13,7 @@ import {
 	type SearchRequest
 } from './search-runner';
 import SearchWorker from './search.worker?worker&inline';
+import { WorkerChannel } from './worker-channel';
 import type { DocSource } from './validate.worker';
 
 /** How long a regular expression may keep the worker from replying: a slice takes a few ms. */
@@ -36,10 +37,19 @@ export class ValueSearch {
 	#doc: { value: unknown; source?: DocSource } = { value: undefined };
 	#query?: ValueQuery;
 	#id = 0;
-	#worker?: Worker;
-	/** The page's own searcher, when there is no worker. */
-	#local?: (r: SearchRequest) => void;
-	/** The worker has the document and has read it. */
+	/** The searcher in its worker, or on the page where a worker is refused before it read anything. */
+	#channel = new WorkerChannel<SearchRequest, SearchReply>({
+		worker: () => new SearchWorker(),
+		handler: (reply) => searcher(reply),
+		onReply: (r) => this.#reply(r),
+		// The worker failed once it was searching: what it found stands, no more comes.
+		onLost: () => {
+			this.#end();
+			this.searching = false;
+		}
+	});
+
+	/** The searcher has the document, and has read it. */
 	#sent = false;
 	#ready = false;
 	#watch?: ReturnType<typeof setTimeout>;
@@ -90,64 +100,33 @@ export class ValueSearch {
 
 	destroy() {
 		clearTimeout(this.#watch);
-		this.#worker?.terminate();
-		this.#worker = undefined;
-		this.#local = undefined;
+		this.#channel.destroy();
 	}
 
 	/** Hands the document over first if the searcher hasn't got it; false when nothing can search. */
 	#send(r: SearchRequest): boolean {
-		const to = this.#channel();
 		if (!this.#sent) {
 			const { value, source } = this.#doc;
 			try {
-				to(source ? { type: 'doc', source } : { type: 'doc', value });
+				this.#channel.send(
+					source ? { type: 'doc', source } : { type: 'doc', value }
+				);
 			} catch {
 				// A value a worker can't receive (a class instance): searched on the page instead.
-				if (!this.#worker) return false;
-				this.#toPage();
+				if (this.#channel.onPage) return false;
+				this.#channel.toPage();
+				this.#end();
 				return this.#send(r);
 			}
 			this.#sent = true;
 		}
-		to(r);
+		this.#channel.send(r);
 		return true;
 	}
 
-	#channel(): (r: SearchRequest) => void {
-		if (this.#local) return this.#local;
-		if (!this.#worker) {
-			try {
-				const w = new SearchWorker();
-				w.onmessage = (e: MessageEvent<SearchReply>) => this.#reply(e.data);
-				w.onerror = () => {
-					// Refused before it read anything (a CSP that allows no workers): on the page.
-					if (!this.#ready) {
-						this.#toPage();
-						if (this.#query) this.search(this.#query);
-					} else {
-						this.#end();
-						this.searching = false;
-					}
-				};
-				this.#worker = w;
-			} catch {
-				this.#toPage();
-				return this.#local!;
-			}
-		}
-		const w = this.#worker;
-		return (r) => w.postMessage(r);
-	}
-
-	#toPage() {
-		this.#end();
-		this.#local = searcher((r) => this.#reply(r));
-	}
-
+	/** Ends the searcher's run: the next search hands it the document again. */
 	#end() {
-		this.#worker?.terminate();
-		this.#worker = undefined;
+		this.#channel.restart();
 		this.#sent = false;
 		this.#ready = false;
 	}
@@ -180,7 +159,12 @@ export class ValueSearch {
 	 */
 	#arm() {
 		clearTimeout(this.#watch);
-		if (!this.#worker || !this.#ready || !this.searching || !this.#query?.regex)
+		if (
+			this.#channel.onPage
+			|| !this.#ready
+			|| !this.searching
+			|| !this.#query?.regex
+		)
 			return;
 		const armed = performance.now();
 		this.#watch = setTimeout(() => {
