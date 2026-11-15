@@ -262,6 +262,7 @@ describe('pictureDocument', () => {
 		expect(await pictureDocument('cat.jpg', jpeg)).toEqual({
 			picture: 'cat.jpg',
 			format: 'JPEG',
+			mimeType: 'image/jpeg',
 			width: 4000,
 			height: 3000,
 			bitDepth: 8,
@@ -291,6 +292,7 @@ describe('pictureDocument', () => {
 		expect(await pictureDocument('render.png', picture)).toEqual({
 			picture: 'render.png',
 			format: 'PNG',
+			mimeType: 'image/png',
 			width: 2,
 			height: 2,
 			bitDepth: 8,

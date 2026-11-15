@@ -182,6 +182,27 @@ describe('formatValue numbers', () => {
 		// A key that says its unit needs no hint.
 		expect(fmt('durationMs', 1500).unclear).toBeUndefined();
 	});
+	it("a file's stated media type wins over its name, for a file name only", () => {
+		const doc = {
+			picture: 'holiday.mp3',
+			mimeType: 'image/jpeg',
+			caption: 'Kettle'
+		};
+		expect(fmt('picture', 'holiday.mp3', doc)).toMatchObject({
+			kind: 'image',
+			local: 'holiday.mp3'
+		});
+		// A caption, or the type itself, isn't the file the type speaks for.
+		expect(fmt('caption', 'Kettle', doc).kind).not.toBe('image');
+		expect(fmt('mimeType', 'image/jpeg', doc).kind).not.toBe('image');
+		// `type: "admin"` states no media type: the name decides, as before.
+		expect(
+			fmt('avatar', 'me.png', { avatar: 'me.png', type: 'admin' }).kind
+		).toBe('image');
+		expect(
+			fmt('logo', 'logo.png', { logo: 'logo.png', mimeType: 'audio/mpeg' }).kind
+		).not.toBe('image');
+	});
 	it.each([
 		// Words ending in "id" aren't ids.
 		['paid', 1234.5, 'money'],

@@ -11,6 +11,7 @@ import {
 	localPath
 } from '@arbitrary-ui/core/infer/guards';
 import { keyWords } from '@arbitrary-ui/core/infer/keys';
+import { asFile, statedType } from '@arbitrary-ui/core/infer/values';
 
 export interface Sound {
 	/** Something an <audio> can play: a link, a data URI, or one built for bare base64. */
@@ -145,10 +146,12 @@ export function audioOf(
 	// A dataset's clips beside it (Common Voice's `path`: `common_voice_cs_123.mp3`).
 	const local = localPath(s);
 	const ext = local && AUDIO_EXT.exec(local)?.[1].toLowerCase();
-	if (local && ext)
+	// A stated type wins over the name: a holiday.mp3 its document says is a JPEG isn't sound.
+	const stated = asFile(s) ? statedType(parent) : undefined;
+	if (local && (stated ? stated.startsWith('audio/') : ext))
 		return {
 			src: local,
-			format: FORMAT[ext],
+			format: ext ? FORMAT[ext] : stated?.split('/')[1].toUpperCase(),
 			inline: false,
 			local: true
 		};

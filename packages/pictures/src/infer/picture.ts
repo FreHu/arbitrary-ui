@@ -4,9 +4,23 @@
 // by it), then what its file says: its format and size from its headers (picture-format.ts),
 // and from its EXIF what took it, how, when and where.
 import exifr from 'exifr/dist/full.esm.mjs';
-import { pictureFormat } from './picture-format';
+import { pictureFormat, type PictureFormat } from './picture-format';
 
 type Tags = Record<string, unknown>;
+
+const MEDIA_TYPES: Record<
+	Exclude<PictureFormat['format'], 'unknown'>,
+	string
+> = {
+	JPEG: 'image/jpeg',
+	PNG: 'image/png',
+	GIF: 'image/gif',
+	WebP: 'image/webp',
+	AVIF: 'image/avif',
+	HEIC: 'image/heic',
+	TIFF: 'image/tiff',
+	BMP: 'image/bmp'
+};
 
 const text = (v: unknown) =>
 	typeof v === 'string' && v.trim() ? v.trim() : undefined;
@@ -97,6 +111,8 @@ export async function pictureDocument(
 ): Promise<Record<string, unknown>> {
 	const f = await pictureFormat(bytes);
 	const doc: Record<string, unknown> = { picture: name, format: f.format };
+	// Stated, so the viewer shows it as a picture whatever its name says (holiday.mp3).
+	if (f.format !== 'unknown') doc.mimeType = MEDIA_TYPES[f.format];
 	for (const k of [
 		'width',
 		'height',

@@ -351,6 +351,32 @@ const WARN = new Set(
 const ISO_DATE =
 	/^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
 const IMAGE_EXT = /\.(png|jpe?g|gif|webp|avif|svg|bmp|ico)(\?.*)?$/i;
+
+/** Fields beside a file's path that state its media type (`image/jpeg`). */
+const MEDIA_TYPE_KEYS = [
+	'mimeType',
+	'mime_type',
+	'contentType',
+	'content_type',
+	'mime',
+	'type'
+];
+const MEDIA_TYPE = /^[a-z]+\/[a-z0-9][\w.+-]*$/i;
+/** A media type itself (`image/webp`): a type field's value, never a path to a file. */
+export const isMediaType = (s: string) => MEDIA_TYPE.test(s);
+/** A value a stated type speaks for: a file's name, with an extension (`holiday.mp3`), not a media type or a caption (`Kettle`). */
+export const asFile = (s: string) =>
+	/\.[a-z0-9]{1,5}$/i.test(s) && !isMediaType(s);
+
+/** The media type an object states for the file it names, beside it; `type: "admin"` isn't one. */
+export function statedType(parent: unknown): string | undefined {
+	if (typeof parent !== 'object' || parent === null) return undefined;
+	const p = parent as Record<string, unknown>;
+	for (const k of MEDIA_TYPE_KEYS) {
+		const v = p[k];
+		if (typeof v === 'string' && MEDIA_TYPE.test(v)) return v.toLowerCase();
+	}
+}
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
 /** `#f80`, `#ff8800cc`, `rgb(255 136 0)`, `hsl(32, 100%, 50%)`, `oklch(0.75 0.18 60 / 50%)`. */
 const COLOR_RE = (() => {
@@ -1257,7 +1283,9 @@ function guess(
 			};
 		}
 		const local = localPath(s);
-		if (local && IMAGE_EXT.test(local))
+		const stated = asFile(s) ? statedType(parent) : undefined;
+		// A stated type wins over the name: a misnamed holiday.mp3 that its document says is a JPEG.
+		if (local && (stated ? stated.startsWith('image/') : IMAGE_EXT.test(local)))
 			return {
 				kind: 'image',
 				text: local,
