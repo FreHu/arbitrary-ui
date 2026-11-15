@@ -2,20 +2,42 @@
 // can't freeze the page, and a newer query or document stops it. Inline, so every host's
 // single-file bundle carries it. A host whose CSP refuses workers from blob: URLs (a Chromium
 // extension's pages) runs it on the page.
-import { runQuery, type QueryResult } from '@arbitrary-ui/core/infer/jsonpath';
+import type { QueryResult } from '@arbitrary-ui/core/infer/jsonpath';
 import type { DocSource } from './doc-source';
+import {
+	selectWork,
+	type SelectRequest,
+	type SelectResult
+} from './select-work';
 import SelectWorker from './select.worker?worker&inline';
-import type { SelectRequest, SelectResult } from './select.worker';
+import { WorkerChannel } from './worker-channel';
 
 export class QuerySelect {
 	/** The last finished query and what it found; kept while the next runs on a newer document. */
 	result = $state.raw<{ query: string; result: QueryResult }>();
-	#worker?: Worker;
 	#id = 0;
-	#query = '';
-	#value: unknown;
+	#last?: SelectRequest;
 	#running = false;
-	#noWorker = false;
+	#channel = new WorkerChannel<SelectRequest, SelectResult>({
+		worker: () => new SelectWorker(),
+		handler: selectWork,
+		onReply: (r) => {
+			if (r.id !== this.#id) return;
+			this.#running = false;
+			this.result = { query: this.#last!.query, result: r.result };
+		},
+		// The worker failed while running: on the page from now on.
+		onLost: () => {
+			this.#channel.toPage();
+			if (this.#last) this.#channel.send(this.#last);
+		},
+		// Deep $state proxies can't be posted; a snapshot is plain.
+		plain: (r) => ({
+			id: r.id,
+			query: r.query,
+			value: $state.snapshot(r.value)
+		})
+	});
 
 	/** Runs `query` over `value`; a newer call stops one still running. */
 	run(value: unknown, query: string | undefined, source?: DocSource) {
@@ -26,73 +48,30 @@ export class QuerySelect {
 		}
 		if (this.#running) this.stop();
 		const id = ++this.#id;
-		this.#query = query;
-		this.#value = value;
-		const worker = this.#start();
-		if (!worker) {
-			this.result = { query, result: runQuery(value, query) };
-			return;
-		}
-		const post = (r: SelectRequest) => {
-			worker.postMessage(r);
-			this.#running = true;
-		};
-		try {
-			post(
-				source
-					? {
-							id,
-							query,
-							source
-						}
-					: {
-							id,
-							query,
-							value
-						}
-			);
-		} catch {
-			// Deep $state proxies can't be posted; a snapshot is plain.
-			try {
-				post({
+		const request: SelectRequest = source
+			? {
 					id,
 					query,
-					value: $state.snapshot(value)
-				});
-			} catch {
-				this.result = { query, result: runQuery(value, query) };
-			}
-		}
-	}
-
-	#start(): Worker | undefined {
-		if (this.#worker || this.#noWorker) return this.#worker;
-		try {
-			const w = new SelectWorker();
-			w.onmessage = (e: MessageEvent<SelectResult>) => {
-				if (e.data.id !== this.#id) return;
-				this.#running = false;
-				this.result = { query: this.#query, result: e.data.result };
-			};
-			// The worker didn't load: run on the page from now on.
-			w.onerror = () => {
-				this.stop();
-				this.#noWorker = true;
-				this.result = {
-					query: this.#query,
-					result: runQuery(this.#value, this.#query)
+					source
+				}
+			: {
+					id,
+					query,
+					value
 				};
-			};
-			this.#worker = w;
-			return w;
+		this.#last = request;
+		this.#running = true;
+		try {
+			this.#channel.send(request);
 		} catch {
-			return undefined;
+			// Not copyable even as a snapshot: the page has it as it is.
+			this.#channel.toPage();
+			this.#channel.send(request);
 		}
 	}
 
 	stop() {
-		this.#worker?.terminate();
-		this.#worker = undefined;
+		this.#channel.restart();
 		this.#running = false;
 	}
 }
