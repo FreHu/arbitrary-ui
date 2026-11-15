@@ -1479,6 +1479,10 @@ value:
   # Tooltip on a damaged image. The export is the program that produced the data file; base64 and
   # hex are encodings and stay as is.
   damagedImageTitle: 'Експорт записав байти зображення як текст і втратив ті, що не є допустимим текстом. Експортуйте стовпець як base64 або hex, щоб побачити зображення.'
+  # Tooltip on a number under a key that only says "duration" (or elapsed, latency), and on the
+  # mark on its column's heading: the data doesn't say whether it counts seconds or milliseconds.
+  # "sourceUnit" is the hint's name and stays as is.
+  durationUnitUnclear: 'Одиницю не вказано: секунди, мілісекунди, хвилини? Підказка «sourceUnit» покаже це як тривалість'
   # Tooltip on the marker for an array with no items.
   emptyList: 'Порожній список'
   # Tooltip on the marker for an object with no fields.

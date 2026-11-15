@@ -5,7 +5,7 @@ import {
 	type AriaNode
 } from './aria';
 import { valueKinds, type ValueContext } from '../plugins';
-import type { FormatKind, Hint } from './hints';
+import type { DurationUnit, FormatKind, Hint } from './hints';
 import { CODE_NAMES, detectCode, type CodeLang } from './code';
 import { parseDuration, type TextDuration } from './durations';
 import { binaryImageOf, imageOf, parseBase64Json, parseJwt } from './encoded';
@@ -87,6 +87,11 @@ export interface Formatted {
 	bool?: boolean;
 	/** Text or title that goes stale as time passes ("3 days ago"): format it again now and then. */
 	live?: true;
+	/**
+	 * Why it shows only as written, though it may mean more: a duration that doesn't say its unit.
+	 * The viewer marks its column.
+	 */
+	unclear?: string;
 }
 
 export const DATE_FORMATS = [
@@ -221,16 +226,19 @@ const SPAN_ANY = new Set([
 	'timeout',
 	'interval'
 ]);
-const DURATION_MS_LAST = new Set([
-	'ms',
-	'millis',
-	'milliseconds',
-	'duration',
-	'elapsed',
-	'latency'
-]);
-/** Durations that don't say their unit. */
+const DURATION_MS_LAST = new Set(['ms', 'millis', 'milliseconds']);
+/**
+ * Durations that don't say their unit: 180 is 3 minutes in one API and 0.18 s in another, and a
+ * fraction may be hours. Shown as written unless a hint names the unit.
+ */
 const UNITLESS_DURATION = new Set(['duration', 'elapsed', 'latency']);
+/** Milliseconds in each unit a hint can name. */
+const UNIT_MS: Record<DurationUnit, number> = {
+	ms: 1,
+	s: 1000,
+	min: 60_000,
+	h: 3_600_000
+};
 /** Words that make `1h30m` and `3:45` durations rather than text or a time of day. */
 const DURATION_TEXT_ANY = new Set([
 	...SPAN_ANY,
@@ -1001,7 +1009,9 @@ function formatAs(
 				n === undefined && typeof value === 'string'
 					? parseDuration(value, true)
 					: undefined;
-			return span ? textDuration(span, raw, o) : num(() => durationText(n!, o));
+			return span
+				? textDuration(span, raw, o)
+				: num(() => durationText(n! * UNIT_MS[hint?.sourceUnit ?? 'ms'], o));
 		}
 		case 'date': {
 			let d: Date | undefined;
@@ -1173,12 +1183,20 @@ function guess(
 			|| (last === 'size' && Number.isInteger(n) && n >= 1024)
 		)
 			return bytesText(n, raw, o);
-		const seconds =
-			SECONDS_LAST.has(last)
-			// Milliseconds come as whole numbers; a fractional duration (0.273) is seconds.
-			|| (UNITLESS_DURATION.has(last) && !Number.isInteger(n));
+		if (hint?.sourceUnit) return durationText(n * UNIT_MS[hint.sourceUnit], o);
+		const seconds = SECONDS_LAST.has(last);
 		if (DURATION_MS_LAST.has(last) || seconds)
 			return durationText(seconds ? n * 1000 : n, o);
+		if (UNITLESS_DURATION.has(last)) {
+			const unclear = t('value.durationUnitUnclear');
+			return {
+				kind: 'number',
+				text: numberFormat(o.locale, {}).format(n),
+				title: unclear,
+				unclear,
+				align: 'right'
+			};
+		}
 		if (any(MONEY_ANY) || hint?.currency)
 			return formatMoney(n, words, parent, o, raw, hint);
 		const unit = any(SPAN_ANY) ? undefined : unitOf(words);

@@ -119,6 +119,7 @@
 	import IconListChecks from '~icons/lucide/list-checks';
 	import IconSearch from '~icons/lucide/search';
 	import IconTriangleAlert from '~icons/lucide/triangle-alert';
+	import IconCircleQuestionMark from '~icons/lucide/circle-question-mark';
 	import IconX from '~icons/lucide/x';
 	import { maximize, onTop } from './maximize';
 	import {
@@ -1534,6 +1535,19 @@
 												/>
 											{/if}
 											{cm.headers[i]}
+											{#if cm.unclear[i]}
+												<span
+													class="au-unclear-unit"
+													role="img"
+													use:tooltip={cm.unclear[i]}
+													aria-label={cm.unclear[i]}
+												>
+													<IconCircleQuestionMark
+														class="unclear"
+														aria-hidden="true"
+													/>
+												</span>
+											{/if}
 											{#if rv.activeSort?.column === c}
 												{@const Arrow =
 													rv.activeSort.dir === 'asc'
@@ -2318,7 +2332,8 @@
 			display: inline-flex;
 			align-items: center;
 		}
-		.head-cell :global(:is(.derived, .sort-arrow, .currency-warning)) {
+		.head-cell
+			:global(:is(.derived, .sort-arrow, .currency-warning, .unclear)) {
 			width: 0.875rem;
 			height: 0.875rem;
 		}
@@ -2331,6 +2346,10 @@
 		}
 		.head-cell :global(.currency-warning) {
 			color: var(--color-warn);
+		}
+		.head-cell :global(.unclear) {
+			flex-shrink: 0;
+			color: var(--color-faint);
 		}
 		.head-cell :global(.funnel) {
 			width: 0.75rem;

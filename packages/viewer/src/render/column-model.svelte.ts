@@ -533,6 +533,27 @@ export class ColumnModel {
 		})
 	);
 
+	/**
+	 * Per shown column, why its values show only as written, when they may mean more (a duration
+	 * without a unit): its heading says so once, rather than every cell. Judged on the first value.
+	 */
+	readonly unclear = $derived(
+		this.columns.map((c) => {
+			const r = this.rows.find(
+				(x) => x.cells[c] !== null && x.cells[c] !== undefined
+			);
+			return r
+				? formatValue(
+						c,
+						r.cells[c],
+						r.cells,
+						this.#host.settings.format,
+						this.columnHints.get(c)
+					).unclear
+				: undefined;
+		})
+	);
+
 	/** Per numeric column, over all rows so a cell's colour doesn't shift between pages. */
 	readonly ranges = $derived(
 		this.columns.map((c, i) =>

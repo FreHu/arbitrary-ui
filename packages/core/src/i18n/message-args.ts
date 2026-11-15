@@ -579,6 +579,7 @@ export interface MessageArgs {
 	'value.copyOriginal': never;
 	'value.damagedImage': { format: string | number };
 	'value.damagedImageTitle': never;
+	'value.durationUnitUnclear': never;
 	'value.emptyList': never;
 	'value.emptyObject': never;
 	'value.encodedBase64Json': never;

@@ -572,6 +572,7 @@
 	"value.copyOriginal": "Skopírovať originál",
 	"value.damagedImage": "Obrázok {format}, poškodený pri exporte",
 	"value.damagedImageTitle": "Export zapísal bajty obrázka ako text a stratil tie, ktoré nie sú platným textom. Exportujte stĺpec ako base64 alebo hex, aby ste obrázok videli.",
+	"value.durationUnitUnclear": "Jednotka chýba: sekundy, milisekundy, minúty? Pokyn „sourceUnit“ ju ukáže ako trvanie",
 	"value.emptyList": "Prázdny zoznam",
 	"value.emptyObject": "Prázdny objekt",
 	"value.encodedBase64Json": "base64 JSON",

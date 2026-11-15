@@ -572,6 +572,7 @@
 	"value.copyOriginal": "Copy the original",
 	"value.damagedImage": "{format} image, damaged in export",
 	"value.damagedImageTitle": "The export wrote the image's bytes as text and lost those that aren't valid text. Export the column as base64 or hex to see the image.",
+	"value.durationUnitUnclear": "No unit given: seconds, milliseconds, minutes? A \"sourceUnit\" hint shows it as a duration",
 	"value.emptyList": "Empty list",
 	"value.emptyObject": "Empty object",
 	"value.encodedBase64Json": "base64 JSON",

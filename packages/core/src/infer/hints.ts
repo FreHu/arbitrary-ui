@@ -67,6 +67,9 @@ export function headingLevel(hint: Hint | undefined): number | undefined {
 
 const ELLIPSES = ['middle', 'end', 'none'] as const;
 export type Ellipsis = (typeof ELLIPSES)[number];
+/** What a duration's number counts: the data rarely says, and 180 is 3 minutes or 0.18 s. */
+export const DURATION_UNITS = ['ms', 's', 'min', 'h'] as const;
+export type DurationUnit = (typeof DURATION_UNITS)[number];
 /** The views a hint can name, before plugins add theirs. */
 const VIEWS = [
 	'auto',
@@ -152,6 +155,8 @@ export interface Hint {
 	 */
 	ellipsis?: Ellipsis;
 	currency?: string;
+	/** A number as a duration in this unit. */
+	sourceUnit?: DurationUnit;
 	decimals?: number;
 	view?: View;
 	/** Table columns to show, in this order. */
@@ -700,6 +705,10 @@ export function parseHints(text: string): ParsedHints {
 					if (isOneOf(ELLIPSES, v)) hint.ellipsis = v;
 					else bad();
 					break;
+				case 'sourceUnit':
+					if (isOneOf(DURATION_UNITS, v)) hint.sourceUnit = v;
+					else bad();
+					break;
 				case 'view':
 					if (typeof v === 'string' && views().includes(v)) hint.view = v;
 					else bad();
@@ -1048,7 +1057,7 @@ const HINT_PROPERTIES = {
 				'money: with the "currency" hint, else the row\'s currency field, else a code the key ends in (priceUsd)',
 				'percent: 0.15 and 15 both show as 15%',
 				'bytes: a number of bytes as KB, MB…',
-				'duration: a number as milliseconds, or an ISO 8601 duration string',
+				'duration: a number in the unit the "sourceUnit" hint names, else as milliseconds, or an ISO 8601 duration string',
 				'date: a date string, or a number as Unix seconds or milliseconds; shown as "dateFormat" says',
 				'chip: a coloured label (see "tones")',
 				'bool: a yes/no mark; false, 0, no, off and "" read no, anything else yes',
@@ -1086,6 +1095,11 @@ const HINT_PROPERTIES = {
 		type: 'string',
 		description:
 			'ISO 4217 code for money, e.g. "EUR". A number with it shows as money. It wins over a currency field in the row (currency, currencyCode, currency_code, curr, ccy), so leave it out when rows name their own'
+	},
+	sourceUnit: {
+		enum: [...DURATION_UNITS],
+		description:
+			'What a duration\'s number counts: ms, s, min or h. A number with it shows as a duration (90 with "s" reads 1:30). Without it, a number under a key that only says "duration" shows as written, as it may be seconds or milliseconds'
 	},
 	decimals: {
 		type: 'integer',

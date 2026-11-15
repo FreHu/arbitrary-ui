@@ -32,6 +32,7 @@ import {
 	toCsv
 } from './table';
 import { filterRows } from './search';
+import type { DurationUnit, Hint } from './hints';
 
 const fmt = (key: string | undefined, v: unknown, parent?: unknown) =>
 	formatValue(key, v, parent, EN_UTC);
@@ -145,9 +146,9 @@ describe('formatValue numbers', () => {
 		// Past the largest unit: scientific, not ~290 digits.
 		['sizeBytes', 1e308, '1E308 B'],
 		['durationMs', 1500, '1.5 s'],
-		// A unitless duration: whole numbers are milliseconds, fractions seconds.
-		['duration', 250, '250 ms'],
-		['duration', 0.273, '273 ms'],
+		// A duration that doesn't say its unit: as written (see the spec below).
+		['duration', 250, '250'],
+		['duration', 0.273, '0.273'],
 		['timeoutSeconds', 90, '1.5 min'],
 		['population', 1234567.891, '1,234,567.891'],
 		// Extreme magnitudes: scientific notation instead of 0 or 300 digits.
@@ -156,6 +157,30 @@ describe('formatValue numbers', () => {
 		['zero', 0, '0']
 	])('%s: %s reads as %s', (key, value, text) => {
 		expect(fmt(key, value).text).toBe(text);
+	});
+	it('a duration that doesn\'t say its unit shows as written and says why; the "sourceUnit" hint names it', () => {
+		// 180 is 3 minutes in one API, 0.18 s in another; 1.5 may be hours.
+		for (const key of ['duration', 'elapsed', 'latency']) {
+			const f = fmt(key, 180);
+			expect(f).toMatchObject({ kind: 'number', text: '180' });
+			expect(f.unclear).toMatch(/sourceUnit/);
+			expect(f.title).toBe(f.unclear);
+		}
+		const as = (sourceUnit: DurationUnit, n: number) =>
+			formatValue('duration', n, undefined, EN_UTC, { sourceUnit }).text;
+		expect(as('s', 90)).toBe('1.5 min');
+		expect(as('min', 90)).toBe('1.5 h');
+		expect(as('h', 1.5)).toBe('1.5 h');
+		expect(as('ms', 250)).toBe('250 ms');
+		// "format": "duration" alone reads milliseconds, as documented; with sourceUnit, that unit.
+		const formatted = (hint: Hint, n: number) =>
+			formatValue('took', n, undefined, EN_UTC, hint).text;
+		expect(formatted({ format: 'duration' }, 1500)).toBe('1.5 s');
+		expect(formatted({ format: 'duration', sourceUnit: 's' }, 1500)).toBe(
+			'25 min'
+		);
+		// A key that says its unit needs no hint.
+		expect(fmt('durationMs', 1500).unclear).toBeUndefined();
 	});
 	it.each([
 		// Words ending in "id" aren't ids.
