@@ -12,7 +12,7 @@ const gitignorePath = path.resolve(import.meta.dirname, '.gitignore');
 export default defineConfig(
 	includeIgnoreFile(gitignorePath),
 	// Working files, ignored by the global git ignore rather than this repo's.
-	{ ignores: ['.scratch/'] },
+	{ ignores: ['.scratch/', 'scripts/screenshots/lib/'] },
 	js.configs.recommended,
 	ts.configs.recommended,
 	svelte.configs.recommended,

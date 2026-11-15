@@ -32,6 +32,7 @@
 		"audit": "node scripts/audit.ts",
 		"format": "prettier --write --cache .",
 		"examples": "node scripts/generate-examples.ts",
+		"screenshots": "node --no-warnings scripts/screenshots.ts",
 		"i18n": "node scripts/i18n.ts",
 		"test:unit": "vitest",
 		"test": "npm run test:unit -- --run"
