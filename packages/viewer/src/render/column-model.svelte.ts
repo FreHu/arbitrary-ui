@@ -417,9 +417,10 @@ export class ColumnModel {
 			: asLabel(given);
 	};
 
-	/** A field's heading as its own column would show it. */
+	/** A field's heading as its own column would show it, labels files included. */
 	#fieldLabel = (k: string) =>
-		keyLabel(k, this.#host.settings.format, this.baseHints.get(k)?.label);
+		this.#host.labels()?.[k]
+		?? keyLabel(k, this.#host.settings.format, this.baseHints.get(k)?.label);
 
 	/** A list or time projection's own heading, unless a hint names it or names are shown raw. */
 	#derivedLabel(c: ColumnKey): string | undefined {
@@ -492,6 +493,7 @@ export class ColumnModel {
 				groups,
 				shown,
 				detail,
+				calculated: !!list || !!time,
 				toggle: () => {
 					if (detail) {
 						this.userDetails.set(p, false);

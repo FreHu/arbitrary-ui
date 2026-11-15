@@ -102,6 +102,18 @@
 					{#if item.checked}<IconCheck class="check-icon" />{/if}
 				</span>
 			{/if}
+			{#if item.mark}
+				<span
+					class="item-mark"
+					aria-hidden="true"
+					use:tooltip={item.mark.label}
+				>
+					<item.mark.icon
+						class="icon"
+						aria-hidden="true"
+					/>
+				</span>
+			{/if}
 			<span class="item-label">{item.label}</span>
 		</button>
 	{/snippet}
@@ -374,6 +386,11 @@
 		}
 		.row-action {
 			margin-inline-end: 0.375rem;
+		}
+		.item-mark {
+			display: inline-flex;
+			flex-shrink: 0;
+			color: var(--color-muted);
 		}
 		.group {
 			color: var(--color-ink);

@@ -337,6 +337,15 @@ describe('the column menu', () => {
 		expect(menuLines()).toContain('Content');
 		await page.getByRole('menuitem', { name: 'Content', exact: true }).click();
 		expect(menuLines().join('\n')).toContain('Text');
+		// The fields are list projections: their columns will be calculated, as in the header.
+		expect(
+			document.querySelectorAll('.item-mark[data-tooltip="Calculated"]').length
+		).toBeGreaterThan(0);
+		expect(
+			document.querySelectorAll(
+				'.item-mark[data-tooltip="From a nested field"]'
+			).length
+		).toBeGreaterThan(0);
 		await page
 			.getByRole('menuitemcheckbox', { name: 'Text', exact: true })
 			.click();

@@ -7,9 +7,11 @@ import IconArrowDownWideNarrow from '~icons/lucide/arrow-down-wide-narrow';
 import IconArrowLeftToLine from '~icons/lucide/arrow-left-to-line';
 import IconArrowRightToLine from '~icons/lucide/arrow-right-to-line';
 import IconArrowUpNarrowWide from '~icons/lucide/arrow-up-narrow-wide';
+import IconCalculator from '~icons/lucide/calculator';
 import IconChartColumn from '~icons/lucide/chart-column';
 import IconChartScatter from '~icons/lucide/chart-scatter';
 import IconCopy from '~icons/lucide/copy';
+import IconCornerDownRight from '~icons/lucide/corner-down-right';
 import IconDownload from '~icons/lucide/download';
 import IconEyeOff from '~icons/lucide/eye-off';
 import IconFunnel from '~icons/lucide/funnel';
@@ -345,6 +347,8 @@ export function addColumnItems(
 		shown: boolean;
 		/** Shown in full on a line under each row. */
 		detail: boolean;
+		/** The column it makes is calculated (a span, sum or count) rather than a field. */
+		calculated: boolean;
 		toggle: () => void;
 		toggleDetail: () => void;
 	}[]
@@ -374,6 +378,9 @@ export function addColumnItems(
 		checked: f.shown || f.detail,
 		keepOpen: true,
 		onclick: f.toggle,
+		mark: f.calculated
+			? { icon: IconCalculator, label: t('table.calculated') }
+			: { icon: IconCornerDownRight, label: t('table.fromNestedField') },
 		action: {
 			label: t('menu.detailField', { field: f.label }),
 			icon: IconPanelBottom,

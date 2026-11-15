@@ -23,6 +23,11 @@ export type MenuItem =
 			keepOpen?: boolean;
 			/** A button at the end of the line, e.g. pulling a field up below the rows instead. */
 			action?: MenuOption;
+			/** What the line's column will be: calculated, or from a nested field. */
+			mark?: {
+				icon: Component<SVGAttributes<SVGSVGElement>>;
+				label: string;
+			};
 	  }
 	| { separator: true }
 	| { heading: string }
