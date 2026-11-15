@@ -5,6 +5,7 @@ import {
 	BUNDLED,
 	fallbackChain,
 	resolvedCatalog,
+	resolvedLanguage,
 	SOURCE,
 	translator,
 	withSourceArguments,
@@ -136,3 +137,19 @@ const catalogMessage = (
 	fallbackChain(locale)
 		.flatMap((l) => [extra[l]?.[key], BUNDLED[l]?.[key]])
 		.find((m) => m !== undefined);
+
+describe('the language the words are actually in', () => {
+	it('follows the fallback chain to a catalog, and English when none has one', () => {
+		expect(resolvedLanguage('en-US')).toBe('en');
+		expect(resolvedLanguage('cs-CZ')).toBe('cs');
+		expect(resolvedLanguage('zh-CN')).toBe('en');
+	});
+	it('counts a reader’s own catalog, even a partial one', () => {
+		const extra: Record<string, Catalog> = {
+			'zh-CN': { 'common.copy': '复制' }
+		};
+		expect(resolvedLanguage('zh-CN', extra)).toBe('zh-CN');
+		// A more specific tag without a catalog falls to the one that has it.
+		expect(resolvedLanguage('zh-TW', extra)).toBe('en');
+	});
+});

@@ -1,4 +1,5 @@
 // The preview webview: shows what the host sends with the viewer, in VS Code's light or dark.
+import { resolvedLanguage } from '@arbitrary-ui/core/i18n/index';
 import type { Path } from '@arbitrary-ui/core/infer/hints';
 import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 import { combineFiles } from '@arbitrary-ui/core/input/combine';
@@ -50,6 +51,8 @@ const settings = (language: string, theme: string) => ({
 });
 
 function show(doc: ViewerDoc) {
+	// The document's language is VS Code's; the words may fall back to English when it has no catalog.
+	document.documentElement.lang = resolvedLanguage(doc.language, doc.catalogs);
 	if (viewer) viewer.update(doc);
 	else
 		viewer = mountViewer(document.getElementById('app')!, doc, {

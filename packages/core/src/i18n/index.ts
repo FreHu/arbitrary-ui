@@ -137,6 +137,22 @@ export function resolvedCatalog(
 	);
 }
 
+/**
+ * The language whose catalog the UI actually reads: the first in `locale`'s fallback chain that
+ * has one, English when none does. A host writes it to the page's `lang`, so the words on the page
+ * are declared as the language they are in, not as the tag that was asked for.
+ */
+export function resolvedLanguage(
+	locale: string,
+	extra: Record<string, Catalog> = {}
+): string {
+	const chain = fallbackChain(locale);
+	return (
+		chain.find((l) => extra[l] !== undefined || BUNDLED[l] !== undefined)
+		?? SOURCE
+	);
+}
+
 /** Messages in `locale`, from its own catalogs (`extra` beside the bundled ones) or the next in line. */
 export function translator(
 	locale: string,

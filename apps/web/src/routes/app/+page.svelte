@@ -46,6 +46,7 @@
 	} from '@arbitrary-ui/core/infer/hints-edit';
 	import {
 		resolvedCatalog,
+		resolvedLanguage,
 		type PlainKey
 	} from '@arbitrary-ui/core/i18n/index';
 	import { t, useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -1195,6 +1196,10 @@
 	}
 	// Before rendering, so the page doesn't draw once in the old language.
 	$effect.pre(() => useLanguage(language, ws.catalogs));
+	// What the page says it is in: the catalog actually read, not a tag that fell back to English.
+	$effect.pre(() => {
+		document.documentElement.lang = resolvedLanguage(language, ws.catalogs);
+	});
 
 	/** No pane narrower or shorter than this share of the main area. */
 	const MIN_SPLIT = 15;

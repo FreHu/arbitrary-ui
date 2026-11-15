@@ -42,6 +42,19 @@ const readBack = async (html: string): Promise<unknown> =>
 const readable = { readable: true };
 
 describe('exportHtml', () => {
+	it('declares the language its words are in, not the tag that was asked for', async () => {
+		const page = (extra: Partial<ExportedDoc>) =>
+			exportHtml({ js: '', css: '' }, { ...doc(1), ...extra });
+		// Chinese formats, English words: the page says English until a catalog exists.
+		expect(await page({ language: 'zh-CN' })).toContain('<html lang="en">');
+		expect(
+			await page({
+				language: 'zh-CN',
+				catalogs: { 'zh-CN': { 'common.copy': '复制' } }
+			})
+		).toContain('<html lang="zh-CN">');
+	});
+
 	it('carries the document compressed, and reads it back as it was', async () => {
 		const rows = Array.from({ length: 2000 }, (_, i) => ({
 			id: i,

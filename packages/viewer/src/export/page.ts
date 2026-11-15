@@ -1,6 +1,7 @@
 import type { Hints, Path } from '@arbitrary-ui/core/infer/hints';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import { maskValue } from '@arbitrary-ui/core/infer/mask';
+import { resolvedLanguage } from '@arbitrary-ui/core/i18n/index';
 import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
 import { withoutFonts, withUsedFonts } from './fonts';
 
@@ -180,8 +181,9 @@ export async function exportHtml(
 	const docScript = readable
 		? `<script type="application/json" id="${DOC_ID}">${json}</script>`
 		: `<script type="${PACKED_TYPE}" id="${DOC_ID}">${await pack(json)}</script>`;
+	const lang = resolvedLanguage(doc.language, doc.catalogs);
 	return `<!doctype html>
-<html lang="${escapeHtml(doc.language)}">
+<html lang="${escapeHtml(lang)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
