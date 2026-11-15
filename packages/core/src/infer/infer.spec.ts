@@ -216,6 +216,15 @@ describe('formatValue numbers', () => {
 			'0.00012345 BTC'
 		);
 	});
+	it('a size is bytes only when the key says what is stored: a bare size is as written', () => {
+		// GitHub's repository size is in KB; Elasticsearch's `size` a page of hits.
+		expect(fmt('size', 108345).text).toBe('108,345');
+		expect(fmt('pageSize', 2000).text).toBe('2,000');
+		expect(fmt('fileSize', 2048).text).toBe('2 KB');
+		expect(fmt('download_size', 2048).text).toBe('2 KB');
+		expect(fmt('contentLength', 2048).text).toBe('2 KB');
+		expect(fmt('sizeBytes', 2048).text).toBe('2 KB');
+	});
 	it('a number is a date only when its key says it is a moment, not by a weak word and its size', () => {
 		// Ensembl's gene positions, a count of rows: numbers in the epoch window, not dates.
 		for (const [key, n] of [

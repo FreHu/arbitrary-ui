@@ -200,6 +200,30 @@ const RATIO_LAST = new Set([
 	'confidence'
 ]);
 const BYTES_LAST = new Set(['bytes', 'filesize']);
+/**
+ * What a `size` is in bytes only after: `fileSize`, `diskSize`, `downloadSize`. A bare `size` is
+ * GitHub's repository size in KB, an Elasticsearch page of hits, a shoe: shown as written.
+ * `contentLength` is HTTP's, which states bytes.
+ */
+const STORED_ANY = new Set([
+	'file',
+	'disk',
+	'memory',
+	'download',
+	'upload',
+	'object',
+	'blob',
+	'attachment',
+	'image',
+	'video',
+	'audio',
+	'archive',
+	'backup',
+	'payload',
+	'body',
+	'response',
+	'request'
+]);
 /** Words anywhere in a key that make an epoch-sized number a point in time: `startMillisUtc`. */
 const MOMENT_ANY = new Set([
 	'epoch',
@@ -1370,7 +1394,8 @@ function guess(
 			return percentText(n, raw, o);
 		if (
 			BYTES_LAST.has(last)
-			|| (last === 'size' && Number.isInteger(n) && n >= 1024)
+			|| (words.length === 2 && words[0] === 'content' && last === 'length')
+			|| (last === 'size' && words.length > 1 && STORED_ANY.has(words[0]))
 		)
 			return bytesText(n, raw, o);
 		if (hint?.sourceUnit) return durationText(n * UNIT_MS[hint.sourceUnit], o);
