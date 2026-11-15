@@ -6,6 +6,7 @@ describe('the two locale lists', () => {
 	it('offers Chinese for numbers and dates before the words are translated', () => {
 		expect(DATA_LOCALES).toContain('zh-CN');
 		expect(DATA_LOCALES).toContain('zh-TW');
+		expect(DATA_LOCALES).toContain('zh-HK');
 		expect(UI_LANGUAGES).not.toContain('zh-CN');
 	});
 	it('names as UI languages only those the bundled catalogs word', () => {

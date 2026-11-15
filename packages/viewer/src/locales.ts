@@ -18,6 +18,8 @@ export const UI_LANGUAGES = [
 /**
  * Locales numbers and dates can be written in, translated or not. Chinese is here before the UI is:
  * an English reader over Chinese data wants 1,234.5万 and 2024年3月5日, not 1.2M and Mar 5, 2024.
+ * It comes in three: the mainland (zh-CN), Taiwan (zh-TW) and Hong Kong (zh-HK), which differ in
+ * currency symbols, hour cycle, compact units and sort order.
  */
 export const DATA_LOCALES = [
 	'en-US',
@@ -32,5 +34,6 @@ export const DATA_LOCALES = [
 	'ar-EG',
 	'hi-IN',
 	'zh-CN',
-	'zh-TW'
+	'zh-TW',
+	'zh-HK'
 ] as const;
