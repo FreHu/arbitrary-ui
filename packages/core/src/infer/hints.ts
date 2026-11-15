@@ -10,6 +10,7 @@ import { columnKey, type ColumnKey } from './shape';
 import { AGGREGATES, type Aggregate, type SortDir } from './table';
 import {
 	DATE_FORMATS,
+	isTimeZone,
 	MAX_DECIMALS,
 	NAMED_TONES,
 	type DateFormat,
@@ -136,6 +137,8 @@ export interface Hint {
 	select?: string;
 	/** How dates show: `relative` ("3 days ago"), `date`, `datetime`, `time`, `iso`, or `auto`. */
 	dateFormat?: DateFormat;
+	/** The IANA zone a date-time without an offset was written in: "UTC", "Europe/Prague". */
+	sourceZone?: string;
 	/** Field that names these objects in summaries and detail labels, e.g. "method". */
 	title?: string;
 	/** Not shown; a table column starts hidden and stays listed. `false` shows a rare column. */
@@ -744,6 +747,10 @@ export function parseHints(text: string): ParsedHints {
 					if (isOneOf(DATE_FORMATS, v)) hint.dateFormat = v;
 					else bad();
 					break;
+				case 'sourceZone':
+					if (isTimeZone(v)) hint.sourceZone = v;
+					else bad();
+					break;
 				case 'convert': {
 					const c = parseConversion(v);
 					if (c) hint.convert = c;
@@ -1180,6 +1187,11 @@ const HINT_PROPERTIES = {
 		enum: [...DATE_FORMATS],
 		description:
 			'How dates show: relative ("3 days ago", the exact date on hover), date, datetime, time, iso, or auto (the date, and its time when the value has one). Unset, as the reader\'s settings say'
+	},
+	sourceZone: {
+		type: 'string',
+		description:
+			'The IANA time zone a date-time without an offset was written in, e.g. "UTC" for Python\'s utcnow() or "Europe/Prague" for a local MySQL DATETIME. With it, such a time shows in the reader\'s zone and can read "3 hours ago"; without it, it shows as written, as its moment is unknown'
 	},
 	aggregate: {
 		enum: [...AGGREGATES],

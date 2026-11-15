@@ -1487,6 +1487,7 @@ value:
   # "sourceUnit" is the hint's name and stays as is.
   durationUnitUnclear: 'Одиницю не вказано: секунди, мілісекунди, хвилини? Підказка «sourceUnit» покаже це як тривалість'
   percentScaleUnclear: 'Шкалу не вказано: 0,5 — це половина чи пів відсотка? Підказка «sourceUnit» зі значенням fraction або percent це визначить'
+  zoneUnclear: 'Часовий пояс не вказано: показано як записано. Підказка «sourceZone» визначить пояс, у якому час записано'
   # Tooltip on the marker for an array with no items.
   emptyList: 'Порожній список'
   # Tooltip on the marker for an object with no fields.

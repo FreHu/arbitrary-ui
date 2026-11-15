@@ -3,10 +3,12 @@ import { humanizeKey, inSentence, keyLabel, keyWords } from './keys';
 import {
 	formatDerived,
 	formatValue,
+	isoMoment,
 	keyTooltip,
 	languageLabel,
 	parseJsonString,
-	toneOf
+	toneOf,
+	type FormatOptions
 } from './values';
 import { asTable, cols, EN_UTC, keysOf, labels, rowsOf } from './testing';
 import {
@@ -209,6 +211,54 @@ describe('formatValue numbers', () => {
 			formatValue('duration', 90, undefined, EN_UTC, { sourceUnit: 'percent' })
 				.unclear
 		).toMatch(/sourceUnit/);
+	});
+	it('a date-time without a zone shows its wall clock, never "in 5 hours"; a sourceZone hint names its zone', () => {
+		// Python's utcnow().isoformat(), read in New York just after it was written.
+		const ny: FormatOptions = {
+			locale: 'en-US',
+			timeZone: 'America/New_York',
+			dates: 'relative',
+			now: Date.UTC(2024, 2, 5, 14, 31)
+		};
+		const naive = formatValue(
+			'createdAt',
+			'2024-03-05T14:30:00.123456',
+			undefined,
+			ny
+		);
+		expect(naive.text).toBe('Mar 5, 2024, 2:30 PM');
+		expect(naive.live).toBeUndefined();
+		expect(naive.unclear).toMatch(/sourceZone/);
+		// MySQL's DATETIME, the same.
+		expect(
+			formatValue('created', '2024-03-05 14:30:00', undefined, ny).text
+		).toBe('Mar 5, 2024, 2:30 PM');
+		// With an offset the moment is known: relative, in the reader's zone.
+		const stated = formatValue(
+			'createdAt',
+			'2024-03-05T14:30:00Z',
+			undefined,
+			ny
+		);
+		expect(stated.text).toBe('1 minute ago');
+		expect(stated.unclear).toBeUndefined();
+		// Named, the zone makes it a moment: Prague is UTC+1 in March, UTC+2 in July.
+		const prague = (s: string) =>
+			formatValue('createdAt', s, undefined, EN_UTC, {
+				sourceZone: 'Europe/Prague',
+				dateFormat: 'iso'
+			});
+		expect(prague('2024-03-05T14:30:00').text).toBe('2024-03-05T13:30:00.000Z');
+		expect(prague('2024-07-01T14:30:00').text).toBe('2024-07-01T12:30:00.000Z');
+		expect(prague('2024-07-01T14:30:00').unclear).toBeUndefined();
+		// As iso without a zone: no "Z" that it never stated.
+		expect(
+			formatValue('at', '2024-03-05T14:30:00', undefined, EN_UTC, {
+				dateFormat: 'iso'
+			}).text
+		).toBe('2024-03-05T14:30:00.000');
+		// Sorting and filters read the same wall clock, whatever the reader's zone.
+		expect(isoMoment('2024-03-05T14:30:00')).toBe(Date.UTC(2024, 2, 5, 14, 30));
 	});
 	it('one value above 1 settles a percent column on 0-100', () => {
 		const cpu = columnKey('cpu_percent');

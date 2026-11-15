@@ -428,6 +428,8 @@ const WARN = new Set(
 
 const ISO_DATE =
 	/^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
+/** A date-time without Z or an offset: Python's utcnow().isoformat(), a MySQL DATETIME. */
+const NAIVE_TIME = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/;
 const IMAGE_EXT = /\.(png|jpe?g|gif|webp|avif|svg|bmp|ico)(\?.*)?$/i;
 
 /** Fields beside a file's path that state its media type (`image/jpeg`). */
@@ -823,15 +825,34 @@ export function relativeTime(d: Date, now: number, locale?: string): string {
 /**
  * A date in the requested style. `hasTime` says whether the source carried a time of day;
  * the tooltip always holds what the text leaves out (the absolute date, or the raw value).
+ * A `naive` date-time, which states no zone, shows its wall clock (read as UTC by isoDate) and
+ * never as "3 hours ago": its moment is unknown.
  */
 function dateText(
 	d: Date,
 	hasTime: boolean,
 	raw: string,
 	o: FormatOptions,
-	style: DateFormat | undefined
+	style: DateFormat | undefined,
+	naive = false
 ): Formatted {
 	const s = style ?? (o.dates === 'relative' ? 'relative' : 'auto');
+	if (naive) {
+		const shown = dateText(
+			d,
+			hasTime,
+			raw,
+			{ ...o, timeZone: 'UTC' },
+			s === 'relative' ? 'auto' : s
+		);
+		const unclear = t('value.zoneUnclear');
+		return {
+			...shown,
+			text: s === 'iso' ? shown.text.replace(/Z$/, '') : shown.text,
+			title: `${shown.title} · ${unclear}`,
+			unclear
+		};
+	}
 	const absolute = formatDate(d, hasTime, o);
 	switch (s) {
 		case 'relative':
@@ -915,12 +936,67 @@ function epochToDate(n: number): Date | undefined {
 }
 
 /**
- * The moment an ISO 8601 date or date-time names, in ms, as its cell shows it (no offset: local
- * time; a date alone: its start, UTC); undefined for anything else, a month or week included.
+ * An ISO 8601 date or date-time as a Date. A date alone is its start, and a date-time without an
+ * offset its wall clock, both in UTC: the same for every reader, and shown in UTC as written.
+ */
+function isoDate(s: string): Date {
+	if (s.length === 10) return new Date(`${s}T00:00:00Z`);
+	return new Date(NAIVE_TIME.test(s) ? `${s.replace(' ', 'T')}Z` : s);
+}
+
+/** "UTC", "Europe/Prague": a zone the browser knows. */
+export function isTimeZone(v: unknown): v is string {
+	if (typeof v !== 'string' || !v) return false;
+	try {
+		new Intl.DateTimeFormat('en', { timeZone: v });
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+/** The zone's offset from UTC at that moment, in ms: +2 h for Prague in summer. */
+function zoneOffset(zone: string, at: number): number {
+	const name =
+		dateFormat('en-US', { timeZone: zone, timeZoneName: 'longOffset' })
+			.formatToParts(at)
+			.find((p) => p.type === 'timeZoneName')?.value ?? '';
+	const m = /([+-])(\d{2}):(\d{2})/.exec(name);
+	if (!m) return 0;
+	return (m[1] === '-' ? -1 : 1) * (+m[2] * 60 + +m[3]) * 60_000;
+}
+
+/** A wall clock read as UTC (isoDate), moved to the moment it names in `zone`. */
+function inZone(wall: Date, zone: string): Date {
+	const t = wall.getTime();
+	const guess = t - zoneOffset(zone, t);
+	// Near a daylight-saving change the offset at the guess is the one that holds.
+	return new Date(t - zoneOffset(zone, guess));
+}
+
+/**
+ * A date or date-time string's moment, as its cell shows it, with `naive` for a date-time that
+ * states no zone: its wall clock, unless a `sourceZone` hint names the zone it was written in.
+ */
+function isoDateIn(
+	s: string,
+	hint?: Hint
+): { d: Date; naive: boolean } | undefined {
+	const d = isoDate(s);
+	if (isNaN(d.getTime())) return undefined;
+	if (!NAIVE_TIME.test(s)) return { d, naive: false };
+	return hint?.sourceZone
+		? { d: inZone(d, hint.sourceZone), naive: false }
+		: { d, naive: true };
+}
+
+/**
+ * The moment an ISO 8601 date or date-time names, in ms, as its cell shows it (isoDate);
+ * undefined for anything else, a month or week included.
  */
 export function isoMoment(s: string): number | undefined {
 	if (!ISO_DATE.test(s)) return undefined;
-	const t = new Date(s.length === 10 ? `${s}T00:00:00Z` : s).getTime();
+	const t = isoDate(s).getTime();
 	return isNaN(t) ? undefined : t;
 }
 
@@ -932,7 +1008,7 @@ export function toDate(v: unknown): Date | undefined {
 	if (typeof v === 'number') return epochToDate(v);
 	if (typeof v !== 'string') return undefined;
 	if (!ISO_DATE.test(v)) return parsePeriod(v)?.start;
-	const d = new Date(v.length === 10 ? `${v}T00:00:00Z` : v);
+	const d = isoDate(v);
 	return isNaN(d.getTime()) ? undefined : d;
 }
 
@@ -1288,12 +1364,25 @@ function formatAs(
 					);
 		}
 		case 'date': {
+			if (typeof value === 'string' && ISO_DATE.test(value)) {
+				const iso = isoDateIn(value, hint);
+				return (
+					iso
+					&& dateText(
+						iso.d,
+						value.length > 10,
+						raw,
+						o,
+						hint.dateFormat,
+						iso.naive
+					)
+				);
+			}
 			let d: Date | undefined;
 			if (n !== undefined) d = epochToDate(n) ?? new Date(n);
 			else if (typeof value === 'string') d = new Date(value);
 			if (!d || isNaN(d.getTime())) return undefined;
-			const dateOnly = typeof value === 'string' && value.length === 10;
-			return dateText(d, !dateOnly, raw, o, hint.dateFormat);
+			return dateText(d, true, raw, o, hint.dateFormat);
 		}
 		case 'chip':
 			return {
@@ -1517,8 +1606,9 @@ function guess(
 			};
 		const period = parsePeriod(s);
 		if (period) return periodText(period, s, o);
-		const d = toDate(s);
-		if (d) return dateText(d, s.length > 10, s, o, hint?.dateFormat);
+		const iso = ISO_DATE.test(s) ? isoDateIn(s, hint) : undefined;
+		if (iso)
+			return dateText(iso.d, s.length > 10, s, o, hint?.dateFormat, iso.naive);
 		const span = parseDuration(s, any(DURATION_TEXT_ANY));
 		if (span) return textDuration(span, s, o);
 		if (HTTP_URL.test(s)) {

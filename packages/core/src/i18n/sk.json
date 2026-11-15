@@ -575,6 +575,7 @@
 	"value.damagedImageTitle": "Export zapísal bajty obrázka ako text a stratil tie, ktoré nie sú platným textom. Exportujte stĺpec ako base64 alebo hex, aby ste obrázok videli.",
 	"value.durationUnitUnclear": "Jednotka chýba: sekundy, milisekundy, minúty? Pokyn „sourceUnit“ ju ukáže ako trvanie",
 	"value.percentScaleUnclear": "Mierka chýba: je 0,5 polovica, alebo pol percenta? Pokyn „sourceUnit“ s hodnotou fraction alebo percent to určí",
+	"value.zoneUnclear": "Časové pásmo chýba: zobrazené, ako je zapísané. Pokyn „sourceZone“ určí pásmo, v ktorom bol čas zapísaný",
 	"value.emptyList": "Prázdny zoznam",
 	"value.emptyObject": "Prázdny objekt",
 	"value.encodedBase64Json": "base64 JSON",

@@ -159,6 +159,14 @@ describe('formatValue with hints', () => {
 			formatValue('x', 'not a url', undefined, EN_UTC, { format: 'url' }).kind
 		).toBe('text');
 	});
+	it('sourceZone takes a zone the browser knows', () => {
+		const { hints, errors } = parseHints(
+			'{"a": {"sourceZone": "Europe/Prague"}, "b": {"sourceZone": "Mars/Olympus"}}'
+		);
+		expect(hints.a?.sourceZone).toBe('Europe/Prague');
+		expect(hints.b?.sourceZone).toBeUndefined();
+		expect(errors).toHaveLength(1);
+	});
 	it('pageSize takes 1 to 1000, in the schema as in parseHints', () => {
 		const { hints, errors } = parseHints(
 			'{"a": {"pageSize": 1}, "b": {"pageSize": 1000}, "c": {"pageSize": 0}, "d": {"pageSize": 1001}}'
