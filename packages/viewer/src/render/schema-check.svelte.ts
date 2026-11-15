@@ -9,6 +9,7 @@ import {
 } from './schema-index';
 import CheckWorker from './validate.worker?worker&inline';
 import type { CheckRequest, CheckResult, DocSource } from './validate.worker';
+import { WorkerChannel } from './worker-channel';
 export type { DocSource };
 
 export class SchemaCheck {
@@ -16,9 +17,32 @@ export class SchemaCheck {
 	result = $state.raw<SchemaErrors>();
 	/** The forms its values under a `oneOf` take, from the same check; kept the same way. */
 	variants = $state.raw<SchemaVariants>();
-	#worker?: Worker;
 	#id = 0;
 	#running = false;
+	// No page handler: half a second of checking 100k rows would hold the page.
+	#channel = new WorkerChannel<CheckRequest, CheckResult>({
+		worker: () => new CheckWorker(),
+		onReply: (r) => {
+			if (r.id !== this.#id) return;
+			if (r.kind === 'errors') this.result = indexErrors(r.errors, r.total);
+			else {
+				this.#running = false;
+				this.variants = indexVariants(r);
+			}
+		},
+		onLost: () => {
+			this.stop();
+			this.#clear();
+		},
+		// A host holding the document in deep $state hands over proxies, which a worker can't
+		// receive: a snapshot is plain. Only then, as it copies the whole document here.
+		plain: (r) => ({
+			id: r.id,
+			value: $state.snapshot(r.value),
+			schema: r.schema,
+			files: $state.snapshot(r.files)
+		})
+	});
 
 	/**
 	 * Checks `value` against `schema`; a newer call drops a check still running. `source`: text
@@ -37,15 +61,10 @@ export class SchemaCheck {
 		}
 		// A check of an older value is wasted work: start over rather than queue behind it.
 		if (this.#running) this.stop();
-		const worker = this.#start();
-		if (!worker) return;
 		const id = ++this.#id;
-		const post = (r: CheckRequest) => {
-			worker.postMessage(r);
-			this.#running = true;
-		};
 		try {
-			post(
+			this.#running = true;
+			this.#channel.send(
 				source
 					? {
 							id,
@@ -60,48 +79,14 @@ export class SchemaCheck {
 							files
 						}
 			);
-		} catch {
-			// A host holding the document in deep $state hands over proxies, which a worker can't
-			// receive: a snapshot is plain. Only then, as it copies the whole document here.
-			try {
-				post({
-					id,
-					value: $state.snapshot(value),
-					schema,
-					files: $state.snapshot(files)
-				});
-			} catch (e) {
-				// Still not copyable (a class instance): unchecked, and said so.
-				console.error(
-					'Arbitrary UI: the document could not be checked against its schema',
-					e
-				);
-				this.#clear();
-			}
-		}
-	}
-
-	#start(): Worker | undefined {
-		if (this.#worker) return this.#worker;
-		try {
-			const w = new CheckWorker();
-			w.onmessage = (e: MessageEvent<CheckResult>) => {
-				const r = e.data;
-				if (r.id !== this.#id) return;
-				if (r.kind === 'errors') this.result = indexErrors(r.errors, r.total);
-				else {
-					this.#running = false;
-					this.variants = indexVariants(r);
-				}
-			};
-			w.onerror = () => {
-				this.stop();
-				this.#clear();
-			};
-			this.#worker = w;
-			return w;
-		} catch {
-			return undefined;
+		} catch (e) {
+			// Still not copyable (a class instance): unchecked, and said so.
+			console.error(
+				'Arbitrary UI: the document could not be checked against its schema',
+				e
+			);
+			this.#running = false;
+			this.#clear();
 		}
 	}
 
@@ -111,8 +96,7 @@ export class SchemaCheck {
 	}
 
 	stop() {
-		this.#worker?.terminate();
-		this.#worker = undefined;
+		this.#channel.restart();
 		this.#running = false;
 	}
 }

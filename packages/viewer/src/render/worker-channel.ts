@@ -33,10 +33,13 @@ export function serve<In, Out>(handler: Handler<In, Out>) {
 export interface ChannelOptions<In, Out> {
 	/** The worker, as Vite builds it: `import W from './x.worker?worker&inline'`, then `() => new W()`. */
 	worker: () => Worker;
-	/** The same work, for the page when there is no worker. */
-	handler: Handler<In, Out>;
+	/**
+	 * The same work, for the page when there is no worker. Left out, work too heavy for the page
+	 * doesn't run there: no worker means `onLost`.
+	 */
+	handler?: Handler<In, Out>;
 	onReply: (message: Out) => void;
-	/** The work stopped and can't go on (its worker failed after it began). */
+	/** The work stopped and can't go on: its worker failed after it began, or there is none to run it. */
 	onLost?: () => void;
 	/** A copy the worker can receive, when a message can't be cloned (Svelte's `$state.snapshot`). */
 	plain?: (message: In) => In;
@@ -48,7 +51,10 @@ export class WorkerChannel<In, Out> {
 	#worker?: Worker;
 	#onPage?: (message: In) => void | Promise<void>;
 	#abort = new AbortController();
-	/** What this run was sent, to send again on the page if the worker fails before replying. */
+	/**
+	 * What this run was sent until the worker first replied, to send again on the page if it
+	 * fails before then; after, a failure loses the work, so nothing more is kept.
+	 */
 	#sent: { message: In; transfer?: Transferable[] }[] = [];
 	#replied = false;
 	#noWorker = false;
@@ -65,10 +71,7 @@ export class WorkerChannel<In, Out> {
 	/** Throws what posting throws (a message that can't be cloned even `plain`), sending nothing. */
 	send(message: In, transfer?: Transferable[]) {
 		const w = this.#noWorker ? undefined : this.#start();
-		if (!w) {
-			this.#sent.push({ message, transfer });
-			return this.#toPage(message);
-		}
+		if (!w) return this.#toPage(message);
 		try {
 			w.postMessage(message, transfer ?? []);
 		} catch (e) {
@@ -76,7 +79,13 @@ export class WorkerChannel<In, Out> {
 			message = this.#o.plain(message);
 			w.postMessage(message, transfer ?? []);
 		}
-		this.#sent.push({ message, transfer });
+		if (!this.#replied) this.#sent.push({ message, transfer });
+	}
+
+	/** From now on the page does the work (what a worker can't be sent, the page can take). */
+	toPage() {
+		this.restart();
+		this.#noWorker = true;
 	}
 
 	/** Drops the work under way: the worker ends (a runaway loop with it), replies to it are ignored. */
@@ -106,6 +115,7 @@ export class WorkerChannel<In, Out> {
 		w.onmessage = (e: MessageEvent<Out>) => {
 			if (w !== this.#worker) return;
 			this.#replied = true;
+			this.#sent = [];
 			this.#o.onReply(e.data);
 		};
 		// Refused before it replied (a CSP, a worker that didn't load): the page does the work,
@@ -130,8 +140,10 @@ export class WorkerChannel<In, Out> {
 	}
 
 	#toPage(message: In) {
+		const handler = this.#o.handler;
+		if (!handler) return this.#o.onLost?.();
 		const signal = this.#abort.signal;
-		this.#onPage ??= this.#o.handler((m) => {
+		this.#onPage ??= handler((m) => {
 			if (!signal.aborted) this.#o.onReply(m);
 		}, signal);
 		void this.#onPage(message);

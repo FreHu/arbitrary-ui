@@ -5,6 +5,7 @@ import { parseJson } from '@arbitrary-ui/core/infer/json';
 import { parsedFiles } from '@arbitrary-ui/core/infer/schema-refs';
 import { validate, type SchemaError } from '@arbitrary-ui/core/infer/validate';
 import { documentOf, type DocSource } from './doc-source';
+import { serve } from './worker-channel';
 export type { DocSource };
 import {
 	matchVariants,
@@ -26,17 +27,13 @@ export type CheckResult =
 	| { id: number; kind: 'errors'; errors: SchemaError[]; total: number }
 	| ({ id: number; kind: 'variants' } & Variants);
 
-/** The worker's own postMessage: `self` is typed as a window here. */
-const post = (r: CheckResult) =>
-	(self as unknown as { postMessage(m: CheckResult): void }).postMessage(r);
-
-self.onmessage = (e: MessageEvent<CheckRequest>) => {
-	const { id, schema, files } = e.data;
+serve<CheckRequest, CheckResult>((post) => (request) => {
+	const { id, schema, files } = request;
 	let parsed: unknown;
 	let doc: unknown;
 	try {
 		parsed = parseJson(schema);
-		doc = documentOf(e.data);
+		doc = documentOf(request);
 	} catch {
 		// A schema, or a source, that doesn't parse checks nothing.
 		post({
@@ -64,4 +61,4 @@ self.onmessage = (e: MessageEvent<CheckRequest>) => {
 		kind: 'variants',
 		...matchVariants(doc, parsed, refs)
 	});
-};
+});
