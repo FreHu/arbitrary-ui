@@ -59,6 +59,22 @@ describe('sound and lyrics files', () => {
 			formatValue('duration', 180, { task: 'build', duration: 180 }, opts)
 		).toMatchObject({ text: '180', unclear: expect.any(String) });
 	});
+	it("a song's length of 3:45 beside its sound is minutes and seconds; a flight's 2:15 stays as written", () => {
+		const opts = { locale: 'en-US', timeZone: 'UTC' };
+		const song = { sound: 'tone.mp3', length: '3:45' };
+		expect(formatValue('length', '3:45', song, opts)).toMatchObject({
+			text: '3.8 min',
+			title: '3:45'
+		});
+		expect(
+			formatValue(
+				'duration',
+				'2:15',
+				{ flight: 'OK 123', duration: '2:15' },
+				opts
+			)
+		).toMatchObject({ text: '2:15', unclear: expect.any(String) });
+	});
 	it("a song's .lrc becomes its lyrics; alone, or with no song of its name, it stays itself", () => {
 		const lrc = { name: 'Intro.lrc', text: '[00:01.00]One\n[00:02.00]Two' };
 		const song = {

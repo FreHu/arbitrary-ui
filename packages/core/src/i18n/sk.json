@@ -576,6 +576,7 @@
 	"value.durationUnitUnclear": "Jednotka chýba: sekundy, milisekundy, minúty? Pokyn „sourceUnit“ ju ukáže ako trvanie",
 	"value.percentScaleUnclear": "Mierka chýba: je 0,5 polovica, alebo pol percenta? Pokyn „sourceUnit“ s hodnotou fraction alebo percent to určí",
 	"value.zoneUnclear": "Časové pásmo chýba: zobrazené, ako je zapísané. Pokyn „sourceZone“ určí pásmo, v ktorom bol čas zapísaný",
+	"value.clockUnclear": "Hodiny a minúty, alebo minúty a sekundy? Zobrazené, ako je zapísané",
 	"value.emptyList": "Prázdny zoznam",
 	"value.emptyObject": "Prázdny objekt",
 	"value.encodedBase64Json": "base64 JSON",

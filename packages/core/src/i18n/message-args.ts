@@ -577,6 +577,7 @@ export interface MessageArgs {
 	'value.clickToEnlarge': never;
 	'value.clickToShorten': never;
 	'value.clickToShrink': never;
+	'value.clockUnclear': never;
 	'value.copyOriginal': never;
 	'value.damagedImage': { format: string | number };
 	'value.damagedImageTitle': never;

@@ -64,15 +64,22 @@ export function parseGoDuration(s: string): TextDuration | undefined {
 
 const CLOCK = /^(-)?(?:(\d+)\.)?(\d+):([0-5]\d)(?::([0-5]\d(?:\.\d+)?))?$/;
 
+/** `2:15`: minutes and seconds for a track, hours and minutes for a flight or a timesheet. */
+export const isTwoPartClock = (s: string) => /^-?\d+:[0-5]\d$/.test(s);
+
 /**
- * `01:23:45`, `1.02:03:04.5` (.NET TimeSpan, with days), and `3:45` as minutes and seconds,
- * the way track lengths are written.
+ * `01:23:45`, `1.02:03:04.5` (.NET TimeSpan, with days), and, with `minutesSeconds`, `3:45`
+ * as a track length is written. Without it a two-part clock is undefined: it may be h:mm.
  */
-export function parseClock(s: string): TextDuration | undefined {
+export function parseClock(
+	s: string,
+	minutesSeconds = false
+): TextDuration | undefined {
 	const m = CLOCK.exec(s);
 	if (!m) return undefined;
 	const [, minus, days, a, b, c] = m;
-	if (days !== undefined && c === undefined) return undefined;
+	if (c === undefined && (days !== undefined || !minutesSeconds))
+		return undefined;
 	const ms =
 		c === undefined
 			? (Number(a) * 60 + Number(b)) * 1000
@@ -82,15 +89,18 @@ export function parseClock(s: string): TextDuration | undefined {
 }
 
 /**
- * The duration a string names. Clocks and Go's units need a key that says duration,
- * since `12:30` is also a time of day and `5m` a distance; ISO's `P…` stands on its own.
+ * The duration a string names. Clocks need a key that says duration, since `12:30` is also a
+ * time of day; ISO's `P…` stands on its own. Go's units need `go` too: a `length` of `12m`
+ * is metres. A two-part clock needs `minutesSeconds` (parseClock).
  */
 export function parseDuration(
 	s: string,
-	keyed: boolean
+	keyed: boolean,
+	{ go = keyed, minutesSeconds = false } = {}
 ): TextDuration | undefined {
 	return (
 		parseIsoDuration(s)
-		?? (keyed ? (parseGoDuration(s) ?? parseClock(s)) : undefined)
+		?? (keyed && go ? parseGoDuration(s) : undefined)
+		?? (keyed ? parseClock(s, minutesSeconds) : undefined)
 	);
 }

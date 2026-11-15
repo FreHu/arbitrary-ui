@@ -576,6 +576,7 @@
 	"value.durationUnitUnclear": "No unit given: seconds, milliseconds, minutes? A \"sourceUnit\" hint shows it as a duration",
 	"value.percentScaleUnclear": "No scale given: is 0.5 half, or half a percent? A \"sourceUnit\" hint of fraction or percent says which",
 	"value.zoneUnclear": "No time zone stated: shown as written. A \"sourceZone\" hint names the zone it was written in",
+	"value.clockUnclear": "Hours and minutes, or minutes and seconds? Shown as written",
 	"value.emptyList": "Empty list",
 	"value.emptyObject": "Empty object",
 	"value.encodedBase64Json": "base64 JSON",

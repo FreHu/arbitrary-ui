@@ -89,7 +89,9 @@ function sortKey(value: unknown): SortKey {
 		value,
 		numeric: isNumeric(value),
 		money: moneyOf(value)?.amount,
-		ms: text ? parseDuration(value, true)?.ms : undefined,
+		ms: text
+			? parseDuration(value, true, { minutesSeconds: true })?.ms
+			: undefined,
 		version: text ? parseSemver(value) : undefined,
 		text: rawText(value)
 	};

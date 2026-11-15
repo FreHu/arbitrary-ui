@@ -14,6 +14,7 @@ import { durationText, formatBytes } from '@arbitrary-ui/core/infer/values';
 import type { Formatted, FormatOptions } from '@arbitrary-ui/core/infer/values';
 import { formatCount } from '@arbitrary-ui/core/infer/intl';
 import { keyWords } from '@arbitrary-ui/core/infer/keys';
+import { parseClock } from '@arbitrary-ui/core/infer/durations';
 import { parseLrc, type Lyrics } from './infer/lrc';
 import { HTTP_URL } from '@arbitrary-ui/core/infer/guards';
 import { soundDocument } from './infer/sound-tags';
@@ -132,7 +133,16 @@ export const musicCore = {
 			number: (n, c) =>
 				c.words.at(-1) === 'duration' && besideSound(c.parent)
 					? durationText(n * 1000, c.o)
-					: undefined
+					: undefined,
+			// "3:45" beside a song is minutes and seconds; elsewhere it may be hours and minutes.
+			string: (s, c) => {
+				const last = c.words.at(-1);
+				const clock =
+					(last === 'duration' || last === 'length') && besideSound(c.parent)
+						? parseClock(s, true)
+						: undefined;
+				return clock && { ...durationText(clock.ms, c.o), title: s };
+			}
 		},
 		{
 			kind: 'note',

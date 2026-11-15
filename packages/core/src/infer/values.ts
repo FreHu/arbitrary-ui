@@ -13,7 +13,7 @@ import type {
 	SourceUnit
 } from './hints';
 import { CODE_NAMES, detectCode, type CodeLang } from './code';
-import { parseDuration, type TextDuration } from './durations';
+import { isTwoPartClock, parseDuration, type TextDuration } from './durations';
 import { binaryImageOf, imageOf, parseBase64Json, parseJwt } from './encoded';
 import { groupedId, shortHash, shortIntegrity } from './identifiers';
 import { globalId } from './graphql';
@@ -329,6 +329,10 @@ const DURATION_TEXT_ANY = new Set([
 	'period',
 	'length'
 ]);
+/** `length` is a duration as a clock, but `12m` under it is metres, not Go's minutes. */
+const GO_TEXT_ANY = new Set(
+	[...DURATION_TEXT_ANY].filter((w) => w !== 'length')
+);
 const SECONDS_LAST = new Set(['seconds', 'secs', 'sec']);
 const DATE_LAST = new Set([
 	'at',
@@ -1248,6 +1252,18 @@ export function formatDerived(
 	}
 }
 
+/** `2:15` under a duration: 2 hours 15 or 2 minutes 15, which the data doesn't say. */
+function clockAsWritten(s: string): Formatted {
+	const unclear = t('value.clockUnclear');
+	return {
+		kind: 'plain',
+		text: s,
+		title: unclear,
+		unclear,
+		align: 'right'
+	};
+}
+
 /** A duration written as text; years and months stay as written, having no fixed length. */
 function textDuration(
 	span: TextDuration,
@@ -1351,6 +1367,8 @@ function formatAs(
 				n === undefined && typeof value === 'string'
 					? parseDuration(value, true)
 					: undefined;
+			if (!span && typeof value === 'string' && isTwoPartClock(value))
+				return clockAsWritten(value);
 			return span
 				? textDuration(span, raw, o)
 				: num(() =>
@@ -1609,8 +1627,10 @@ function guess(
 		const iso = ISO_DATE.test(s) ? isoDateIn(s, hint) : undefined;
 		if (iso)
 			return dateText(iso.d, s.length > 10, s, o, hint?.dateFormat, iso.naive);
-		const span = parseDuration(s, any(DURATION_TEXT_ANY));
+		const keyed = any(DURATION_TEXT_ANY);
+		const span = parseDuration(s, keyed, { go: any(GO_TEXT_ANY) });
 		if (span) return textDuration(span, s, o);
+		if (keyed && isTwoPartClock(s)) return clockAsWritten(s);
 		if (HTTP_URL.test(s)) {
 			const image = IMAGE_EXT.test(s) || any(IMAGE_KEY);
 			return {

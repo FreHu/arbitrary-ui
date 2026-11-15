@@ -576,6 +576,7 @@
 	"value.durationUnitUnclear": "Одиницю не вказано: секунди, мілісекунди, хвилини? Підказка «sourceUnit» покаже це як тривалість",
 	"value.percentScaleUnclear": "Шкалу не вказано: 0,5 — це половина чи пів відсотка? Підказка «sourceUnit» зі значенням fraction або percent це визначить",
 	"value.zoneUnclear": "Часовий пояс не вказано: показано як записано. Підказка «sourceZone» визначить пояс, у якому час записано",
+	"value.clockUnclear": "Години й хвилини чи хвилини й секунди? Показано як записано",
 	"value.emptyList": "Порожній список",
 	"value.emptyObject": "Порожній об'єкт",
 	"value.encodedBase64Json": "base64 JSON",
