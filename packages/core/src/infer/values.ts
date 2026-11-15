@@ -608,8 +608,10 @@ function currencyFor(words: string[], parent: unknown): string | undefined {
 }
 
 /** Key words stating an amount's scale: money-rails' `price_cents`, Google Ads' `cost_micros`. */
-const MINOR_LAST = new Set(['cents', 'pence', 'minor']);
+const CENTS_LAST = new Set(['cents', 'pence']);
 const MICROS_LAST = new Set(['micros']);
+/** A key naming a rate (VAT, interest): a currency beside it is the row's, not this number's. */
+const namesRate = (last: string) => last === 'rate';
 
 /**
  * Stripe's objects, by their `object` field: Stripe documents every amount on them as an
@@ -660,7 +662,9 @@ function amountScale(
 ): { by: number; as: string } | undefined {
 	const last = words.at(-1) ?? '';
 	if (MICROS_LAST.has(last)) return { by: 1e6, as: 'micros' };
-	if (MINOR_LAST.has(last))
+	// Cents are hundredths by the word itself; "minor" needs the currency's own digits.
+	if (CENTS_LAST.has(last)) return { by: 100, as: last };
+	if (last === 'minor' && currency)
 		return { by: 10 ** minorDigits(currency), as: last };
 	if (
 		isPlainObject(parent)
@@ -1290,7 +1294,19 @@ export function formatDerived(
 				? percentText(n, settled.scale, raw, o)
 				: formatValue(key, n, parent, o, hint);
 		default:
-			return formatValue(key, n, parent, o, hint);
+			// A total of a money column stays money when the rows share no currency to name:
+			// formatMoney takes the column's kind, which the marker already told the reader.
+			return settled?.kind === 'money'
+				? formatMoney(
+						n,
+						keyWords(key.replace(/:(sum|count)$/, '')),
+						parent,
+						o,
+						raw,
+						hint,
+						true
+					)
+				: formatValue(key, n, parent, o, hint);
 	}
 }
 
@@ -1440,7 +1456,7 @@ function formatAs(
 				align: 'right'
 			}));
 		case 'money':
-			return num(() => formatMoney(n!, words, parent, o, raw, hint));
+			return num(() => formatMoney(n!, words, parent, o, raw, hint, true));
 		case 'percent':
 			return num(() => percentOf(n!, raw, o, hint, decimalsOf(hint, 2)));
 		case 'bytes':
@@ -1654,7 +1670,7 @@ function guess(
 		if (UNITLESS_DURATION.has(last)) {
 			return asWritten(n, t('value.durationUnitUnclear'), o);
 		}
-		if (any(MONEY_ANY) || hint?.currency)
+		if ((any(MONEY_ANY) && !namesRate(last)) || hint?.currency)
 			return formatMoney(n, words, parent, o, raw, hint);
 		const unit = any(SPAN_ANY) ? undefined : unitOf(words);
 		if (unit)
@@ -1742,7 +1758,12 @@ function guess(
 			};
 		if (COLOR_RE.test(s) && (!DIGITS_HEX.test(s) || any(COLOR_WORDS)))
 			return { kind: 'color', text: s };
-		if (any(MONEY_ANY) && !PLAIN_LAST.has(last) && NUMERIC_STRING.test(s))
+		if (
+			any(MONEY_ANY)
+			&& !namesRate(last)
+			&& !PLAIN_LAST.has(last)
+			&& NUMERIC_STRING.test(s)
+		)
 			return formatMoney(Number(s), words, parent, o, s, hint);
 		const parsed = nestedJson(s);
 		if (parsed !== undefined)
@@ -1839,13 +1860,19 @@ function guess(
 	return { kind: 'text', text: summarize(value, hint?.title, o.locale) };
 }
 
+/**
+ * An amount as money, when a currency is stated for it (a hint, the key's suffix, a sibling field,
+ * a money object) or `stated` says the reader asked for money. Nothing stating one, it is a number:
+ * a paginator's `total: 194` is not $194.00, and a stated scale (`price_cents`) still applies.
+ */
 function formatMoney(
 	n: number,
 	words: string[],
 	parent: unknown,
 	o: FormatOptions,
 	raw: string,
-	hint?: Hint
+	hint?: Hint,
+	stated = false
 ): Formatted {
 	const currency = hint?.currency?.toUpperCase() ?? currencyFor(words, parent);
 	const scale = amountScale(words, parent, currency);
@@ -1853,6 +1880,13 @@ function formatMoney(
 		n /= scale.by;
 		raw = `${raw} (${scale.as})`;
 	}
+	if (!currency && !stated)
+		return {
+			kind: 'number',
+			text: formatNumber(n, o, hint),
+			title: raw,
+			align: 'right'
+		};
 	// Hinted decimals win; else the currency's own, or cents, but never fewer than the amount has:
 	// an LLM call's $0.000135 isn't $0.00.
 	const usual = currency && isCurrency(currency) ? minorDigits(currency) : 2;

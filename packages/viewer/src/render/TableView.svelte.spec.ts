@@ -618,14 +618,13 @@ describe('computed columns', () => {
 		expect(names).toEqual(
 			copy.slice(0, names.length).map((r) => r['customer.name'])
 		);
-		// A column of prices shows every total with cents.
+		// A column of prices shows each total as the number the row states: no currency is named.
 		const totals = column('Line Items · Σ Total');
-		const cents = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
 		expect(totals).toEqual(
 			copy
 				.slice(0, totals.length)
 				.map((r) =>
-					(r['lineItems[].total:sum'] as number).toLocaleString('en-US', cents)
+					(r['lineItems[].total:sum'] as number).toLocaleString('en-US')
 				)
 		);
 	});

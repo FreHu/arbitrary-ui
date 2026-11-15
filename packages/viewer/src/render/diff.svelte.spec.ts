@@ -22,11 +22,8 @@ const sumOf = (csv: string, column: string) => {
 	const i = head.split(',').indexOf(column);
 	return lines.reduce((sum, l) => sum + Number(l.split(',')[i]), 0);
 };
-const amount = (n: number) =>
-	n.toLocaleString('en', {
-		minimumFractionDigits: 2,
-		maximumFractionDigits: 2
-	});
+/** A price as the table shows it: a number, as the list states no currency. */
+const amount = (n: number) => n.toLocaleString('en');
 const footer = (column: string) =>
 	document.querySelector(`.au-diff-view tfoot td[data-key="${column}"]`);
 
@@ -58,8 +55,8 @@ describe('two exports of a table', () => {
 				.find((tr) => tr.textContent?.includes('DSK-300'))!
 				.querySelector('td[data-key="price"]')!;
 		expect(deskPrice().classList.contains('au-diff')).toBe(true);
-		expect(deskPrice().querySelector('.au-was')?.textContent).toBe('549.00');
-		expect(deskPrice().querySelector('.au-delta')?.textContent).toBe('−50.00');
+		expect(deskPrice().querySelector('.au-was')?.textContent).toBe('549');
+		expect(deskPrice().querySelector('.au-delta')?.textContent).toBe('−50');
 
 		expect(
 			[...document.querySelectorAll('thead th')].some((th) =>
@@ -87,8 +84,8 @@ describe('two exports of a table', () => {
 			.toMatch(
 				/price-list\.2026-10 → price-list\.2026-09.*2 added · 3 removed · 5 changed · 11 the same/s
 			);
-		expect(deskPrice().querySelector('.au-was')?.textContent).toBe('499.00');
-		expect(deskPrice().querySelector('.au-delta')?.textContent).toBe('+50.00');
+		expect(deskPrice().querySelector('.au-was')?.textContent).toBe('499');
+		expect(deskPrice().querySelector('.au-delta')?.textContent).toBe('+50');
 		expect(
 			[...document.querySelectorAll('thead th')].some((th) =>
 				th.textContent?.includes('Discount (removed)')

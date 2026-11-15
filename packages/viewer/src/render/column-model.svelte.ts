@@ -621,11 +621,12 @@ export class ColumnModel {
 	 */
 	mixedMoney = (c: ColumnKey, of: Row[]): boolean => {
 		if (of.length === 0) return false;
-		const probe = 1;
 		const format = this.#host.settings.format;
 		const hint = this.columnHints.get(c);
+		const probe = 1;
+		// Only rows state a currency the column as a whole doesn't share; the probe is no amount.
 		const shared = formatValue(c, probe, commonFields(of), format, hint);
 		const first = formatValue(c, probe, of[0].cells, format, hint);
-		return shared.kind === 'money' && shared.text !== first.text;
+		return first.kind === 'money' && shared.kind !== 'money';
 	};
 }

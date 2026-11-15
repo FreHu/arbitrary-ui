@@ -160,11 +160,11 @@ describe('formatValue numbers', () => {
 		['customerId', 1234567, '1234567'],
 		['year', 2024, '2024'],
 		['lat', 50.0755381, '50.0755381'],
-		['amount', 1234.5, '1,234.50'],
+		['amount', 1234.5, '1,234.5'],
 		['priceUsd', 10, '$10.00'],
 		['priceRon', 10, 'RON 10.00'],
 		// A currency code that is also a word isn't one.
-		['totalAll', 10, '10.00'],
+		['totalAll', 10, '10'],
 		// Counts are integers, not money.
 		['totalCount', 12000, '12,000'],
 		['discountPercent', 15, '15%'],
@@ -376,6 +376,49 @@ describe('formatValue numbers', () => {
 			'0.00012345 BTC'
 		);
 	});
+	it('an amount is money only when its currency is named; a stated scale still applies', () => {
+		// A paginator's total, a recipe's amount, a battery's charge: numbers, not $194.00.
+		for (const [key, value, text] of [
+			['total', 194, '194'],
+			['totalElements', 1234, '1,234'],
+			['amount', 2, '2'],
+			['batteryCharge', 87, '87'],
+			['total', '340', '340']
+		] as const) {
+			expect(fmt(key, value).kind, key).toBe('number');
+			expect(fmt(key, value).text, key).toBe(text);
+		}
+		// A rate's currency field is the row's, not the rate's: Fakturoid's 21% VAT.
+		expect(fmt('vat_rate', 21, { currency: 'EUR' })).toMatchObject({
+			kind: 'number',
+			text: '21'
+		});
+		// Cents are hundredths by the word, so 1999 is 19.99; only a currency makes it money.
+		expect(fmt('price_cents', 1999)).toMatchObject({
+			kind: 'number',
+			text: '19.99',
+			title: '1999 (cents)'
+		});
+		expect(fmt('cost_micros', 12_340_000)).toMatchObject({
+			kind: 'number',
+			text: '12.34'
+		});
+		// "Minor" takes the currency's own digits (2 for USD, 0 for JPY), so it needs one.
+		expect(fmt('amount_minor', 1999)).toMatchObject({
+			kind: 'number',
+			text: '1,999'
+		});
+		expect(fmt('amount_minor', 1999, { currency: 'USD' }).text).toBe('$19.99');
+		// Stated by a sibling field, a key suffix or a hint: money.
+		expect(fmt('total', 194, { currency: 'USD' })).toMatchObject({
+			kind: 'money',
+			text: '$194.00'
+		});
+		expect(fmt('total', '340', { currency: 'USD' }).text).toBe('$340.00');
+		expect(
+			formatValue('x', 1234.5, undefined, EN_UTC, { format: 'money' })
+		).toMatchObject({ kind: 'money', text: '1,234.50' });
+	});
 	it('a size is bytes only when the key says what is stored: a bare size is as written', () => {
 		// GitHub's repository size is in KB; Elasticsearch's `size` a page of hits.
 		expect(fmt('size', 108345).text).toBe('108,345');
@@ -449,12 +492,13 @@ describe('formatValue numbers', () => {
 	});
 	it.each([
 		// Words ending in "id" aren't ids.
-		['paid', 1234.5, 'money'],
+		// Money words need a stated currency to read as money; see the spec below.
+		['paid', 1234.5, 'number'],
 		['valid', true, 'bool'],
-		['total', '99.9', 'money'],
+		['total', '99.9', 'number'],
 		// The abbreviation exports write: QuickBooks' TotalAmt, a gateway's txn_amt.
-		['TotalAmt', 1234.5, 'money'],
-		['txn_amt', 12.5, 'money'],
+		['TotalAmt', 1234.5, 'number'],
+		['txn_amt', 12.5, 'number'],
 		['finanzamt', 3, 'number'],
 		['exchangeRate', 25.3, 'number'],
 		['fxRate', 0.9, 'number'],

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { formatValue } from './values';
 
-const fmt = (key: string, v: unknown, locale = 'en-US') =>
-	formatValue(key, v, undefined, { locale });
+const fmt = (key: string, v: unknown, locale = 'en-US', parent?: unknown) =>
+	formatValue(key, v, parent, { locale });
 
 describe('units a key ends in', () => {
 	it.each([
@@ -41,7 +41,11 @@ describe('units a key ends in', () => {
 		expect(fmt('fuelUkGal', 12, 'en-GB').text).toBe('12 imp gal');
 	});
 	it('money and spans win over a unit', () => {
-		expect(fmt('pricePerKg', 120).kind).toBe('money');
+		expect(fmt('pricePerKg', 120, 'en-US', { currency: 'EUR' }).kind).toBe(
+			'money'
+		);
+		expect(fmt('pricePerKg', 120).kind).toBe('number');
+		expect(fmt('pricePerKg', 120).text).toBe('120');
 		expect(fmt('timeoutM', 5).text).toBe('5');
 	});
 });
