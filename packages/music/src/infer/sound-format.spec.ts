@@ -1,21 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import {
+	bytes,
+	u32be,
+	u32le,
+	zeros
+} from '@arbitrary-ui/core/infer/binary-testing';
 import { soundFormat } from './sound-format';
-
-const bytes = (...parts: (string | number[] | Uint8Array)[]) => {
-	const out: number[] = [];
-	for (const p of parts)
-		if (typeof p === 'string') for (const c of p) out.push(c.charCodeAt(0));
-		else out.push(...p);
-	return Uint8Array.from(out);
-};
-const u32be = (n: number) => [
-	(n >>> 24) & 255,
-	(n >>> 16) & 255,
-	(n >>> 8) & 255,
-	n & 255
-];
-const u32le = (n: number) => u32be(n).reverse();
-const zeros = (n: number) => new Array(n).fill(0);
 
 describe('soundFormat', () => {
 	it('reads a CBR MP3: bitrate, rate and LAME tag from its Info frame', () => {

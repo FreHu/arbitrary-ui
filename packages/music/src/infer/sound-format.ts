@@ -2,6 +2,7 @@
 // decodes at, and for MP3 the bitrate and the encoder's tag. Containers by their specs: MPEG audio
 // frame headers with Xing/Info and LAME tags, FLAC and WAV through soundTags, Ogg (Opus, Vorbis),
 // Matroska/WebM by its codec ID, MP4 by its sample entry, raw AAC by its ADTS header.
+import { ascii, find, u32be, u32le } from '@arbitrary-ui/core/infer/binary';
 import { soundTags } from './sound-tags';
 
 export interface SoundFormat {
@@ -20,24 +21,6 @@ export interface SoundFormat {
 	/** The encoder's own tag: `LAME3.100`, `Lavc58.54`. */
 	encoder?: string;
 }
-
-const ascii = (b: Uint8Array, at: number, n: number) =>
-	String.fromCharCode(...b.subarray(at, at + n));
-
-function find(b: Uint8Array, s: string, from = 0, to = b.length): number {
-	const end = Math.min(to, b.length) - s.length;
-	outer: for (let i = Math.max(0, from); i <= end; i++) {
-		for (let k = 0; k < s.length; k++)
-			if (b[i + k] !== s.charCodeAt(k)) continue outer;
-		return i;
-	}
-	return -1;
-}
-
-const u32be = (b: Uint8Array, at: number) =>
-	((b[at] << 24) | (b[at + 1] << 16) | (b[at + 2] << 8) | b[at + 3]) >>> 0;
-const u32le = (b: Uint8Array, at: number) =>
-	(b[at] | (b[at + 1] << 8) | (b[at + 2] << 16) | (b[at + 3] << 24)) >>> 0;
 
 export function soundFormat(bytes: Uint8Array): SoundFormat {
 	const head = ascii(bytes, 0, 4);
