@@ -70,6 +70,10 @@ export type Ellipsis = (typeof ELLIPSES)[number];
 /** What a duration's number counts: the data rarely says, and 180 is 3 minutes or 0.18 s. */
 export const DURATION_UNITS = ['ms', 's', 'min', 'h'] as const;
 export type DurationUnit = (typeof DURATION_UNITS)[number];
+/** What a percentage's number counts: 0.15 as a fraction and 15 as a percent are both 15%. */
+export const PERCENT_SCALES = ['fraction', 'percent'] as const;
+export type PercentScale = (typeof PERCENT_SCALES)[number];
+export type SourceUnit = DurationUnit | PercentScale;
 /** The views a hint can name, before plugins add theirs. */
 const VIEWS = [
 	'auto',
@@ -155,8 +159,8 @@ export interface Hint {
 	 */
 	ellipsis?: Ellipsis;
 	currency?: string;
-	/** A number as a duration in this unit. */
-	sourceUnit?: DurationUnit;
+	/** What a number counts: a duration's unit, or a percentage's scale. */
+	sourceUnit?: SourceUnit;
 	decimals?: number;
 	view?: View;
 	/** Table columns to show, in this order. */
@@ -706,7 +710,8 @@ export function parseHints(text: string): ParsedHints {
 					else bad();
 					break;
 				case 'sourceUnit':
-					if (isOneOf(DURATION_UNITS, v)) hint.sourceUnit = v;
+					if (isOneOf(DURATION_UNITS, v) || isOneOf(PERCENT_SCALES, v))
+						hint.sourceUnit = v;
 					else bad();
 					break;
 				case 'view':
@@ -1097,9 +1102,9 @@ const HINT_PROPERTIES = {
 			'ISO 4217 code for money, e.g. "EUR". A number with it shows as money. It wins over a currency field in the row (currency, currencyCode, currency_code, curr, ccy), so leave it out when rows name their own'
 	},
 	sourceUnit: {
-		enum: [...DURATION_UNITS],
+		enum: [...DURATION_UNITS, ...PERCENT_SCALES],
 		description:
-			'What a duration\'s number counts: ms, s, min or h. A number with it shows as a duration (90 with "s" reads 1:30). Without it, a number under a key that only says "duration" shows as written, as it may be seconds or milliseconds'
+			'What a number counts. ms, s, min or h: a duration (90 with "s" reads 1:30); without it, a number under a key that only says "duration" shows as written, as it may be seconds or milliseconds. fraction or percent: a percentage\'s scale (0.15 with "fraction" and 15 with "percent" both read 15%); without it, a percentage of 1 or less shows as written, as it may be either'
 	},
 	decimals: {
 		type: 'integer',

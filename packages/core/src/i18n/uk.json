@@ -574,6 +574,7 @@
 	"value.damagedImage": "Зображення {format}, пошкоджене під час експорту",
 	"value.damagedImageTitle": "Експорт записав байти зображення як текст і втратив ті, що не є допустимим текстом. Експортуйте стовпець як base64 або hex, щоб побачити зображення.",
 	"value.durationUnitUnclear": "Одиницю не вказано: секунди, мілісекунди, хвилини? Підказка «sourceUnit» покаже це як тривалість",
+	"value.percentScaleUnclear": "Шкалу не вказано: 0,5 — це половина чи пів відсотка? Підказка «sourceUnit» зі значенням fraction або percent це визначить",
 	"value.emptyList": "Порожній список",
 	"value.emptyObject": "Порожній об'єкт",
 	"value.encodedBase64Json": "base64 JSON",

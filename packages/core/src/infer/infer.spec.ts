@@ -10,6 +10,7 @@ import {
 } from './values';
 import { asTable, cols, EN_UTC, keysOf, labels, rowsOf } from './testing';
 import {
+	columnKey,
 	detectShape,
 	flattenLeaves,
 	KEY_COLUMN,
@@ -28,6 +29,7 @@ import {
 	groupRows,
 	histogram,
 	numericRange,
+	percentScaleOf,
 	rangePosition,
 	sortRows,
 	toCsv
@@ -141,6 +143,10 @@ describe('formatValue numbers', () => {
 		['discountPercent', 15, '15%'],
 		['conversionRate', 0.034, '3.4%'],
 		['exchangeRate', 0.04, '0.04'],
+		['interestRate', 0.25, '0.25'],
+		['progress', 0.85, '0.85'],
+		['marketShare', 0.3, '0.3'],
+		['probability', 0.7, '70%'],
 		['sizeBytes', 1536, '1.5 KB'],
 		['sizeBytes', 1.5 * 2 ** 60, '1.5 EB'],
 		['sizeBytes', 3 * 2 ** 80, '3 YB'],
@@ -182,6 +188,46 @@ describe('formatValue numbers', () => {
 		);
 		// A key that says its unit needs no hint.
 		expect(fmt('durationMs', 1500).unclear).toBeUndefined();
+	});
+	it('a percent of 1 or less shows as written and says why; above 1, a hint or a range sets its scale', () => {
+		// 0.85 is 85% in one API, 0.85% in another.
+		const f = fmt('completionPercent', 0.85);
+		expect(f).toMatchObject({ kind: 'number', text: '0.85' });
+		expect(f.unclear).toMatch(/sourceUnit/);
+		expect(fmt('completionPercent', 85).text).toBe('85%');
+		expect(fmt('completionPercent', 0).text).toBe('0%');
+		const as = (hint: Hint, n: number) =>
+			formatValue('cpu_percent', n, undefined, EN_UTC, hint).text;
+		expect(as({ sourceUnit: 'fraction' }, 0.85)).toBe('85%');
+		expect(as({ sourceUnit: 'percent' }, 0.4)).toBe('0.4%');
+		expect(as({ range: [0, 1] }, 0.4)).toBe('40%');
+		expect(as({ range: [0, 100] }, 0.4)).toBe('0.4%');
+		expect(as({ format: 'percent', sourceUnit: 'fraction' }, 0.25)).toBe('25%');
+		expect(fmt('x', 0.25, undefined).unclear).toBeUndefined();
+		// A percent scale isn't a duration's unit.
+		expect(
+			formatValue('duration', 90, undefined, EN_UTC, { sourceUnit: 'percent' })
+				.unclear
+		).toMatch(/sourceUnit/);
+	});
+	it('one value above 1 settles a percent column on 0-100', () => {
+		const cpu = columnKey('cpu_percent');
+		const rows = rowsOf([{ cpu_percent: 0.4 }, { cpu_percent: 3 }]);
+		const hint = percentScaleOf(rows, cpu, EN_UTC);
+		expect(hint).toEqual({ sourceUnit: 'percent' });
+		expect(formatValue('cpu_percent', 0.4, undefined, EN_UTC, hint).text).toBe(
+			'0.4%'
+		);
+		// All within 0-1: not settled, each value shows as written.
+		expect(percentScaleOf(rows.slice(0, 1), cpu, EN_UTC)).toBeUndefined();
+		// Not a percent column.
+		expect(
+			percentScaleOf(rowsOf([{ size: 3 }]), columnKey('size'), EN_UTC)
+		).toBeUndefined();
+		// A stated scale stands.
+		expect(
+			percentScaleOf(rows, cpu, EN_UTC, { sourceUnit: 'fraction' })
+		).toEqual({ sourceUnit: 'fraction' });
 	});
 	it('money: the key names its own currency, and a stated scale (cents, micros, Stripe) is applied', () => {
 		// Shopify's converted total beside the order's own currency.
@@ -256,8 +302,10 @@ describe('formatValue numbers', () => {
 			).text;
 		// Sizes of 500 and 700 are numbers; their total isn't "1.2 KB".
 		expect(derived('size', 500, 1200)).toBe('1,200');
-		// Percents as ratios (0.5 is 50%) total as ratios: 1.2 is 120%, not 1.2%.
-		expect(derived('discountPercent', 0.5, 1.2)).toBe('120%');
+		// Ratios (0.5 is 50%) total as ratios: 1.2 is 120%, not 1.2%.
+		expect(derived('conversionRate', 0.5, 1.2)).toBe('120%');
+		// A percent of 0.5 may be half or half a percent; its total is as unclear.
+		expect(derived('discountPercent', 0.5, 1.2)).toBe('1.2');
 		// On a 0-100 scale, as 0-100.
 		expect(derived('discountPercent', 40, 70)).toBe('70%');
 		// Bytes stay bytes, and a stated unit is still the key's.

@@ -5,7 +5,13 @@ import {
 	type AriaNode
 } from './aria';
 import { valueKinds, type ValueContext } from '../plugins';
-import type { DurationUnit, FormatKind, Hint } from './hints';
+import type {
+	DurationUnit,
+	FormatKind,
+	Hint,
+	PercentScale,
+	SourceUnit
+} from './hints';
 import { CODE_NAMES, detectCode, type CodeLang } from './code';
 import { parseDuration, type TextDuration } from './durations';
 import { binaryImageOf, imageOf, parseBase64Json, parseJwt } from './encoded';
@@ -92,6 +98,8 @@ export interface Formatted {
 	 * The viewer marks its column.
 	 */
 	unclear?: string;
+	/** A percentage's scale, which a total or a chart's tick from its column keeps. */
+	scale?: PercentScale;
 }
 
 export const DATE_FORMATS = [
@@ -191,13 +199,23 @@ const MONEY_ANY = new Set([
 	'arr'
 ]);
 const PERCENT_ANY = new Set(['percent', 'percentage', 'pct']);
-const RATIO_LAST = new Set([
-	'rate',
-	'ratio',
-	'share',
-	'progress',
-	'probability',
-	'confidence'
+/** A number that is a fraction of one by its name; a bare share or progress may be 0-100. */
+const FRACTION_LAST = new Set(['ratio', 'probability', 'confidence']);
+/** A rate that is a fraction: conversionRate. A bare rate is interest, tax, a price or per second. */
+const RATE_OF = new Set([
+	'conversion',
+	'error',
+	'success',
+	'failure',
+	'bounce',
+	'churn',
+	'click',
+	'retention',
+	'hit',
+	'miss',
+	'open',
+	'win',
+	'completion'
 ]);
 const BYTES_LAST = new Set(['bytes', 'filesize']);
 /**
@@ -293,6 +311,9 @@ const DURATION_MS_LAST = new Set(['ms', 'millis', 'milliseconds']);
  */
 const UNITLESS_DURATION = new Set(['duration', 'elapsed', 'latency']);
 /** Milliseconds in each unit a hint can name. */
+const isDurationUnit = (u: SourceUnit | undefined): u is DurationUnit =>
+	u !== undefined && u in UNIT_MS;
+
 const UNIT_MS: Record<DurationUnit, number> = {
 	ms: 1,
 	s: 1000,
@@ -1055,21 +1076,55 @@ const boolText = (b: boolean): Formatted => ({
 	tone: b ? 'good' : 'neutral'
 });
 
-/** 0.15 and 15 both mean 15%: fractions are taken as ratios, whole numbers as percents. */
-const asRatio = (n: number) =>
-	Math.abs(n) <= 1 && !Number.isInteger(n) ? n : n / 100;
-
 const percentText = (
-	ratio: number,
+	n: number,
+	scale: PercentScale,
 	raw: string,
 	o: FormatOptions,
 	digits: Intl.NumberFormatOptions = { maximumFractionDigits: 2 }
 ): Formatted => ({
 	kind: 'percent',
-	text: numberFormat(o.locale, { style: 'percent', ...digits }).format(ratio),
+	text: numberFormat(o.locale, { style: 'percent', ...digits }).format(
+		scale === 'fraction' ? n : n / 100
+	),
 	title: raw,
-	align: 'right'
+	align: 'right',
+	scale
 });
+
+/**
+ * The scale a percentage's number is on: the hint's, a stated range's, or 0-100 above 1. At 1 or
+ * below it may be either, 0.5 being half or half a percent: undefined.
+ */
+function percentScale(n: number, hint?: Hint): PercentScale | undefined {
+	const stated = hint?.sourceUnit;
+	if (stated === 'fraction' || stated === 'percent') return stated;
+	const top = hint?.range?.[1];
+	if (top !== undefined) return top <= 1 ? 'fraction' : 'percent';
+	return Math.abs(n) > 1 ? 'percent' : undefined;
+}
+
+/** A percentage on its scale; one whose scale its value can't tell shows as written, marked. */
+function percentOf(
+	n: number,
+	raw: string,
+	o: FormatOptions,
+	hint?: Hint,
+	digits?: Intl.NumberFormatOptions
+): Formatted {
+	const scale = percentScale(n, hint);
+	if (scale) return percentText(n, scale, raw, o, digits);
+	if (n === 0)
+		return { ...percentText(0, 'fraction', raw, o, digits), scale: undefined };
+	const unclear = t('value.percentScaleUnclear');
+	return {
+		kind: 'number',
+		text: numberFormat(o.locale, {}).format(n),
+		title: unclear,
+		unclear,
+		align: 'right'
+	};
+}
 
 const bytesText = (n: number, raw: string, o: FormatOptions): Formatted => ({
 	kind: 'bytes',
@@ -1108,12 +1163,10 @@ export function formatDerived(
 			};
 		case 'bytes':
 			return bytesText(n, raw, o);
-		case 'percent': {
-			// The column's scale, from its value: asRatio keeps a ratio as is and divides 0-100 by 100.
-			const s = sample!.value as number;
-			const ratioScale = asRatio(s) === s;
-			return percentText(ratioScale ? n : n / 100, raw, o);
-		}
+		case 'percent':
+			return settled.scale
+				? percentText(n, settled.scale, raw, o)
+				: formatValue(key, n, parent, o, hint);
 		default:
 			return formatValue(key, n, parent, o, hint);
 	}
@@ -1214,7 +1267,7 @@ function formatAs(
 		case 'money':
 			return num(() => formatMoney(n!, words, parent, o, raw, hint));
 		case 'percent':
-			return num(() => percentText(asRatio(n!), raw, o, decimalsOf(hint, 2)));
+			return num(() => percentOf(n!, raw, o, hint, decimalsOf(hint, 2)));
 		case 'bytes':
 			return num(() => bytesText(n!, raw, o));
 		case 'duration': {
@@ -1224,7 +1277,15 @@ function formatAs(
 					: undefined;
 			return span
 				? textDuration(span, raw, o)
-				: num(() => durationText(n! * UNIT_MS[hint?.sourceUnit ?? 'ms'], o));
+				: num(() =>
+						durationText(
+							n!
+								* UNIT_MS[
+									isDurationUnit(hint?.sourceUnit) ? hint.sourceUnit : 'ms'
+								],
+							o
+						)
+					);
 		}
 		case 'date': {
 			let d: Date | undefined;
@@ -1377,7 +1438,7 @@ function guess(
 				title: raw,
 				align: 'right'
 			};
-		if (any(PERCENT_ANY)) return percentText(asRatio(n), raw, o);
+		if (any(PERCENT_ANY)) return percentOf(n, raw, o, hint);
 		const claimed = claim('number', n, {
 			words,
 			parent,
@@ -1385,20 +1446,19 @@ function guess(
 			hint
 		});
 		if (claimed) return claimed;
-		// An exchange rate of 0.04 is a multiplier, not 4%.
 		if (
-			RATIO_LAST.has(last)
+			(FRACTION_LAST.has(last) || (last === 'rate' && any(RATE_OF)))
 			&& Math.abs(n) <= 1
-			&& !words.some((w) => w === 'exchange' || w === 'fx')
 		)
-			return percentText(n, raw, o);
+			return percentText(n, 'fraction', raw, o);
 		if (
 			BYTES_LAST.has(last)
 			|| (words.length === 2 && words[0] === 'content' && last === 'length')
 			|| (last === 'size' && words.length > 1 && STORED_ANY.has(words[0]))
 		)
 			return bytesText(n, raw, o);
-		if (hint?.sourceUnit) return durationText(n * UNIT_MS[hint.sourceUnit], o);
+		if (isDurationUnit(hint?.sourceUnit))
+			return durationText(n * UNIT_MS[hint.sourceUnit], o);
 		const seconds = SECONDS_LAST.has(last);
 		if (DURATION_MS_LAST.has(last) || seconds)
 			return durationText(seconds ? n * 1000 : n, o);

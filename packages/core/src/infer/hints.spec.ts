@@ -124,7 +124,7 @@ describe('formatValue with hints', () => {
 			formatValue('id', 1234567, undefined, EN_UTC, { format: 'number' }).text
 		).toBe('1,234,567');
 		expect(
-			formatValue('x', 0.25, undefined, EN_UTC, { format: 'percent' }).text
+			formatValue('x', 25, undefined, EN_UTC, { format: 'percent' }).text
 		).toBe('25%');
 		expect(
 			formatValue('x', '42.5', undefined, EN_UTC, {

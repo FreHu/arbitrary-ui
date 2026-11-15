@@ -43,3 +43,28 @@ describe("a column of numbers that doesn't say its unit", () => {
 		expect(document.querySelector('.au-unclear-unit')).toBeNull();
 	});
 });
+
+describe('a percent column', () => {
+	it('on 0-100 by one value above 1: 0.4 beside 3 reads 0.4%, not 40%', async () => {
+		await show([
+			{ host: 'a', cpu_percent: 0.4 },
+			{ host: 'b', cpu_percent: 3 }
+		]);
+		await expect
+			.element(page.getByRole('cell', { name: '0.4%', exact: true }))
+			.toBeVisible();
+		expect(document.querySelector('.au-unclear-unit')).toBeNull();
+	});
+
+	it('all within 0-1 shows as written, its heading marked', async () => {
+		await show([
+			{ host: 'a', cpu_percent: 0.4 },
+			{ host: 'b', cpu_percent: 0.7 }
+		]);
+		await expect
+			.element(page.getByRole('cell', { name: '0.7', exact: true }))
+			.toBeVisible();
+		const mark = document.querySelector('.au-unclear-unit');
+		expect(mark?.closest('th')?.dataset.key).toBe('cpu_percent');
+	});
+});

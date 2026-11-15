@@ -14,6 +14,7 @@ import { parseDuration } from './durations';
 import { stringify } from './json';
 import { compareSemver, parseSemver, type Semver } from './semver';
 import { columnKey, isPrimitive, type ColumnKey, type Row } from './shape';
+import type { Hint } from './hints';
 import type { Label } from './keys';
 import { formatValue, isoMoment, moneyOf, type FormatOptions } from './values';
 
@@ -356,6 +357,27 @@ export function sampleOf(
 ): { value: unknown; parent: unknown } | undefined {
 	const r = rows.find((x) => typeof x.cells[column] === 'number');
 	return r && { value: r.cells[column], parent: r.cells };
+}
+
+/**
+ * A percentage column settled on 0-100 by one value above 1, so a CPU percent of 0.4 beside 3
+ * reads 0.4%, not 40%: a hint for the whole column. Undefined when the hint states a scale already
+ * or no value tells.
+ */
+export function percentScaleOf(
+	rows: Row[],
+	column: ColumnKey,
+	o: FormatOptions,
+	hint?: Hint
+): Hint | undefined {
+	if (hint?.sourceUnit) return hint;
+	const r = rows.find((x) => {
+		const v = x.cells[column];
+		return typeof v === 'number' && Math.abs(v) > 1;
+	});
+	const scale =
+		r && formatValue(String(column), r.cells[column], r.cells, o, hint).scale;
+	return scale === 'percent' ? { ...hint, sourceUnit: scale } : hint;
 }
 
 /**

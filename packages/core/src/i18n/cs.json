@@ -574,6 +574,7 @@
 	"value.damagedImage": "Obrázek {format}, poškozený při exportu",
 	"value.damagedImageTitle": "Export zapsal bajty obrázku jako text a ztratil ty, které nejsou platným textem. Exportujte sloupec jako base64 nebo hex, abyste obrázek viděli.",
 	"value.durationUnitUnclear": "Jednotka chybí: sekundy, milisekundy, minuty? Pokyn „sourceUnit“ ji ukáže jako dobu trvání",
+	"value.percentScaleUnclear": "Měřítko chybí: je 0,5 polovina, nebo půl procenta? Pokyn „sourceUnit“ s hodnotou fraction nebo percent to určí",
 	"value.emptyList": "Prázdný seznam",
 	"value.emptyObject": "Prázdný objekt",
 	"value.encodedBase64Json": "base64 JSON",

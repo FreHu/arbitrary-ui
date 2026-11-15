@@ -1484,6 +1484,7 @@ value:
   # mark on its column's heading: the data doesn't say whether it counts seconds or milliseconds.
   # "sourceUnit" is the hint's name and stays as is.
   durationUnitUnclear: 'No unit given: seconds, milliseconds, minutes? A "sourceUnit" hint shows it as a duration'
+  percentScaleUnclear: 'No scale given: is 0.5 half, or half a percent? A "sourceUnit" hint of fraction or percent says which'
   # Tooltip on the marker for an array with no items.
   emptyList: 'Empty list'
   # Tooltip on the marker for an object with no fields.

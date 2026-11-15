@@ -40,6 +40,7 @@ import {
 	commonFields,
 	MEASURE_KINDS,
 	numericRange,
+	percentScaleOf,
 	rangePosition,
 	type Aggregate,
 	type ColumnKind,
@@ -275,7 +276,13 @@ export class ColumnModel {
 			convertedFrom: this.convertedFrom,
 			conversions: this.conversions
 		};
-		return new Map(this.allColumns.map((c) => [c as string, columnHint(c, o)]));
+		const rows = this.#host.rows();
+		return new Map(
+			this.allColumns.map((c) => [
+				c as string,
+				percentScaleOf(rows, c, o.format, columnHint(c, o))
+			])
+		);
 	});
 
 	/** GraphQL's `__typename` with one value in every row says nothing a column should repeat. */

@@ -602,6 +602,7 @@ export interface MessageArgs {
 	'value.no': never;
 	'value.nodesAndEdges': never;
 	'value.openOnMap': { lat: string | number; lng: string | number };
+	'value.percentScaleUnclear': never;
 	'value.positional': never;
 	'value.positionalTitle': never;
 	'value.refClose': { ref: string | number };
