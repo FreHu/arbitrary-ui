@@ -35,7 +35,7 @@ import {
 import { parseJsonString } from './json';
 import { summarize } from './shape';
 import { keyWords } from './keys';
-import { mapLink, siteLink, telLink } from './links';
+import { coordinateDivisor, mapLink, siteLink, telLink } from './links';
 import { parsePeriod, periodEnd, type Period } from './periods';
 import { unitOf } from './units';
 import { t } from '../i18n/language.svelte';
@@ -290,9 +290,19 @@ export function namesMoment(words: string[]): boolean {
 	const last = words.at(-1) ?? '';
 	if (words.length === 1 && ALONE_MOMENT.has(last)) return true;
 	if (DATE_LAST.has(last) || words.some((w) => MOMENT_ANY.has(w))) return true;
-	return (
+	if (
 		words.some((w) => WEAK_MOMENT.has(w))
 		&& words.some((w) => TIME_WORDS.has(w))
+	)
+		return true;
+	// A scale word that only times have (`startMicros`, `timeUnixNano`) states a moment itself,
+	// unless a money word claims the amount (`cost_micros`).
+	return (
+		epochScale(words) !== undefined
+		&& words.some(
+			(w) => TIME_WORDS.has(w) || WEAK_MOMENT.has(w) || w === 'unix'
+		)
+		&& !words.some((w) => MONEY_ANY.has(w))
 	);
 }
 /** …unless it measures a span: `durationMillis`, `uptimeSeconds`. */
@@ -305,12 +315,53 @@ const SPAN_ANY = new Set([
 	'timeout',
 	'interval'
 ]);
-const DURATION_MS_LAST = new Set(['ms', 'millis', 'milliseconds']);
+/** Durations that don't say their unit: 180 is 3 minutes in one API and 0.18 s in another, and a
+ * fraction may be hours. Shown as written unless a hint names the unit. */
+const UNITLESS_DURATION = new Set([
+	'duration',
+	'elapsed',
+	'latency',
+	'ttl',
+	'timeout',
+	'interval',
+	'uptime',
+	'delay'
+]);
+/** Milliseconds in each unit word a key ends in: `durationMs`, `retentionInDays`, `elapsedMicros`. */
+const UNIT_MS_LAST: Record<string, number> = {
+	ms: 1,
+	millis: 1,
+	milliseconds: 1,
+	seconds: 1000,
+	secs: 1000,
+	sec: 1000,
+	minutes: 60_000,
+	mins: 60_000,
+	hours: 3_600_000,
+	hrs: 3_600_000,
+	hr: 3_600_000,
+	days: 86_400_000,
+	micros: 1e-3,
+	microseconds: 1e-3,
+	usec: 1e-3,
+	nanos: 1e-6,
+	nanoseconds: 1e-6,
+	nsec: 1e-6
+};
+
 /**
- * Durations that don't say their unit: 180 is 3 minutes in one API and 0.18 s in another, and a
- * fraction may be hours. Shown as written unless a hint names the unit.
+ * Milliseconds in the unit a key's last word states, for a number or a digit string. A bare
+ * `micros` also states money's scale (Google Ads' `cost_micros`), so it needs a span word beside
+ * it (`elapsedMicros`); a single letter states too little in a key (`h`, `d`, `s`).
  */
-const UNITLESS_DURATION = new Set(['duration', 'elapsed', 'latency']);
+function statedUnitMs(words: string[]): number | undefined {
+	const last = words.at(-1) ?? '';
+	const ms = UNIT_MS_LAST[last];
+	if (ms === undefined) return undefined;
+	if (last === 'micros' && !words.some((w) => SPAN_ANY.has(w)))
+		return undefined;
+	return ms;
+}
 /** Milliseconds in each unit a hint can name. */
 const isDurationUnit = (u: SourceUnit | undefined): u is DurationUnit =>
 	u !== undefined && u in UNIT_MS;
@@ -338,7 +389,6 @@ const GO_TEXT_ANY = new Set(
 /** Whether a key says its value is a span of time: `timeout`, `retryDelay`, `uptime`. */
 export const namesSpan = (words: string[]) =>
 	words.some((w) => GO_TEXT_ANY.has(w));
-const SECONDS_LAST = new Set(['seconds', 'secs', 'sec']);
 const DATE_LAST = new Set([
 	'at',
 	'time',
@@ -831,6 +881,13 @@ const DURATION_UNITS: [number, string][] = [
  * "1 d 12 h · 129,600,000 ms". The cell's rounded "1.5 d" can hide the hours.
  */
 function durationTitle(ms: number, locale?: string): string {
+	if (Math.abs(ms) < 1) {
+		const us = numberFormat(locale, { maximumFractionDigits: 2 }).format(
+			Math.abs(ms) * 1000
+		);
+		const exact = numberFormat(locale, { maximumFractionDigits: 3 }).format(ms);
+		return `${ms < 0 ? '−' : ''}${us} µs · ${exact} ms`;
+	}
 	let rest = Math.abs(Math.round(ms));
 	const parts: string[] = [];
 	for (const [size, unit] of DURATION_UNITS) {
@@ -846,6 +903,8 @@ function formatDuration(ms: number, locale?: string): string {
 	const abs = Math.abs(ms);
 	const f = (v: number, d = 1) =>
 		numberFormat(locale, { maximumFractionDigits: d }).format(v);
+	// Below a millisecond (a nanosecond trace's span), a whole-millisecond reading says 0.
+	if (abs < 1) return `${f(ms * 1000, 1)} µs`;
 	if (abs < 1000) return `${f(ms, 0)} ms`;
 	if (abs < 60_000) return `${f(ms / 1000)} s`;
 	if (abs < 3_600_000) return `${f(ms / 60_000)} min`;
@@ -1403,13 +1462,14 @@ function codeIn(s: string, o: FormatOptions): Formatted | undefined {
 
 /** With the micro sign (U+00B5) and the Greek mu (U+03BC) it is often typed as. */
 const EPOCH_MICROS_LAST = new Set([
+	'micro',
 	'micros',
 	'microseconds',
 	'usec',
 	'µs',
 	'μs'
 ]);
-const EPOCH_NANOS_LAST = new Set(['nanos', 'nanoseconds', 'nsec']);
+const EPOCH_NANOS_LAST = new Set(['nano', 'nanos', 'nanoseconds', 'nsec']);
 /** Before `us` or `ns`, the word that makes them a unit: `time_us`, not `releaseUS` (the market). */
 const EPOCH_UNIT_AFTER = new Set([
 	'time',
@@ -1635,6 +1695,15 @@ function guess(
 				align: 'right',
 				...mapLink(words, n, parent)
 			};
+		// Google Takeout's E7 coordinates: the key divides the value, and the map link with it.
+		const divide = coordinateDivisor(words);
+		if (divide !== 1)
+			return {
+				kind: 'plain',
+				text: String(n / divide),
+				align: 'right',
+				...mapLink(words, n, parent)
+			};
 		if (typeof value === 'bigint')
 			return {
 				kind: 'number',
@@ -1651,7 +1720,8 @@ function guess(
 			};
 		}
 		if (namesMoment(words) && !any(SPAN_ANY)) {
-			const d = epochToDate(n);
+			const scale = epochScale(words);
+			const d = epochToDate(scale ? n / scale : n);
 			if (d) return dateText(d, true, raw, o, hint?.dateFormat);
 		}
 		// A bitrate in the unit its key or hint states; a bare `bitrate` may be bps or kbps.
@@ -1689,9 +1759,8 @@ function guess(
 			return bytesText(n, raw, o);
 		if (isDurationUnit(hint?.sourceUnit))
 			return durationText(n * UNIT_MS[hint.sourceUnit], o);
-		const seconds = SECONDS_LAST.has(last);
-		if (DURATION_MS_LAST.has(last) || seconds)
-			return durationText(seconds ? n * 1000 : n, o);
+		const unitMs = statedUnitMs(words);
+		if (unitMs !== undefined) return durationText(n * unitMs, o);
 		if (UNITLESS_DURATION.has(last)) {
 			return asWritten(n, t('value.durationUnitUnclear'), o);
 		}
@@ -1746,6 +1815,22 @@ function guess(
 		const iso = ISO_DATE.test(s) ? isoDateIn(s, hint) : undefined;
 		if (iso)
 			return dateText(iso.d, s.length > 10, s, o, hint?.dateFormat, iso.naive);
+		// A moment as digits, as protobuf JSON writes its int64 fields (OpenTelemetry's
+		// startTimeUnixNano, a gRPC gateway's timestamp).
+		if (
+			s.length <= 21
+			&& NUMERIC_STRING.test(s)
+			&& namesMoment(words)
+			&& !any(SPAN_ANY)
+		) {
+			const scale = epochScale(words);
+			const d = epochToDate(scale ? Number(s) / scale : Number(s));
+			if (d) return dateText(d, true, s, o, hint?.dateFormat);
+		}
+		// A duration as digits, in the unit its key states: durationNanos, elapsedMicros.
+		const statedMs = statedUnitMs(words);
+		if (statedMs !== undefined && NUMERIC_STRING.test(s))
+			return durationText(Number(s) * statedMs, o);
 		const keyed = any(DURATION_TEXT_ANY);
 		const span = parseDuration(s, keyed, {
 			go: any(GO_TEXT_ANY),

@@ -178,7 +178,7 @@ describe('grouped tables', () => {
 		await expect
 			.poll(() => tooltip('.au-spread'))
 			.toMatch(
-				/^Budget Freight Median [\d.]+ Middle half [\d.]+ – [\d.]+ From [\d.]+ to [\d,.]+ \d+ values/
+				/^Budget Freight Median [\d.]+ (?:h|d) Middle half [\d.]+ (?:h|d) – [\d.]+ (?:h|d) From [\d.]+ (?:h|d) to [\d.]+ (?:h|d) \d+ values/
 			);
 	});
 

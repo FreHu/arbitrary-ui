@@ -69,4 +69,15 @@ describe('coordinates', () => {
 		expect(formatValue('lat', 50, { lat: 50 }).href).toBeUndefined();
 		expect(formatValue('lat', 120, { lat: 120, lng: 14 }).href).toBeUndefined();
 	});
+	it("a coordinate in Google Takeout's E7 units is read at its scale", () => {
+		const record = { latitudeE7: 501234567, longitudeE7: 144378000 };
+		const f = formatValue('latitudeE7', record.latitudeE7, record);
+		expect(f).toMatchObject({ kind: 'plain', text: '50.1234567' });
+		expect(f.href).toBe(
+			'https://www.openstreetmap.org/?mlat=50.1234567&mlon=14.4378#map=15/50.1234567/14.4378'
+		);
+		expect(formatValue('longitudeE7', record.longitudeE7, record).href).toBe(
+			f.href
+		);
+	});
 });

@@ -195,8 +195,18 @@ describe('formatValue numbers', () => {
 		expect(fmt(key, value).text).toBe(text);
 	});
 	it('a duration that doesn\'t say its unit shows as written and says why; the "sourceUnit" hint names it', () => {
-		// 180 is 3 minutes in one API, 0.18 s in another; 1.5 may be hours.
-		for (const key of ['duration', 'elapsed', 'latency']) {
+		// 180 is 3 minutes in one API, 0.18 s in another; 1.5 may be hours. Nor do the API
+		// timeouts, TTLs and intervals, whose unit is a convention each API picks.
+		for (const key of [
+			'duration',
+			'elapsed',
+			'latency',
+			'ttl',
+			'timeout',
+			'interval',
+			'uptime',
+			'delay'
+		]) {
 			const f = fmt(key, 180);
 			expect(f).toMatchObject({ kind: 'number', text: '180' });
 			expect(f.unclear).toMatch(/sourceUnit/);
@@ -221,6 +231,29 @@ describe('formatValue numbers', () => {
 		expect(formatted({ format: 'duration' }, 'PT25M').text).toBe('25 min');
 		// A key that says its unit needs no hint.
 		expect(fmt('durationMs', 1500).unclear).toBeUndefined();
+	});
+	it('a duration takes the unit its key ends in: days, hours, minutes, micros, nanos', () => {
+		for (const [key, value, text] of [
+			['retentionInDays', 30, '30 d'],
+			['ExpirationInDays', 7, '7 d'],
+			['ttlHours', 4, '4 h'],
+			['durationMinutes', 90, '1.5 h'],
+			['timeoutMins', 30, '30 min'],
+			['durationNanos', 1_500_000_000, '1.5 s'],
+			['elapsedMicros', 1_500_000, '1.5 s'],
+			['durationMs', 1500, '1.5 s'],
+			['timeoutSeconds', 90, '1.5 min'],
+			// A nanosecond span below a millisecond keeps its precision instead of "0 ms".
+			['durationNanos', 400_000, '400 µs'],
+			// A digit string, as protobuf JSON writes an int64.
+			['durationNanos', '1500000000', '1.5 s']
+		] as const)
+			expect(fmt(key, value).text, key).toBe(text);
+		// A bare `micros` states money's scale too (Google Ads' cost_micros): time only with a span.
+		expect(fmt('cost_micros', 12_340_000).text).toBe('12.34');
+		expect(fmt('duration_micros', 5000).text).toBe('5 ms');
+		// A word that is also a field name of its own states too little: a range's `min`.
+		expect(fmt('min', 5).kind).toBe('number');
 	});
 	it('a percent of 1 or less shows as written and says why; above 1, a hint or a range sets its scale', () => {
 		// 0.85 is 85% in one API, 0.85% in another.
@@ -472,6 +505,16 @@ describe('formatValue numbers', () => {
 			['createdUtc', 1700000000]
 		] as const)
 			expect(fmt(key, n).kind, key).toBe('date');
+		// A scale word that only times have states a moment: OpenTelemetry's nanosecond fields,
+		// as numbers and as the digit strings protobuf JSON writes.
+		expect(fmt('startTimeUnixNano', '1700000000123456789')).toMatchObject({
+			kind: 'date'
+		});
+		expect(fmt('timeUnixNano', 1_700_000_000_123_456_000).kind).toBe('date');
+		expect(fmt('startMicros', 1_700_000_000_123_456).kind).toBe('date');
+		// A money scale, or no time word beside it, is no moment.
+		expect(fmt('cost_micros', 1_700_000_000).kind).toBe('number');
+		expect(fmt('value_micros', 1_700_000_000_000).kind).toBe('number');
 	});
 	it("a column's total or tick keeps the kind and scale its values settled on", () => {
 		const derived = (key: string, sample: number, n: number) =>
