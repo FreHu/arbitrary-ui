@@ -216,6 +216,26 @@ describe('formatValue numbers', () => {
 			'0.00012345 BTC'
 		);
 	});
+	it('a number is a date only when its key says it is a moment, not by a weak word and its size', () => {
+		// Ensembl's gene positions, a count of rows: numbers in the epoch window, not dates.
+		for (const [key, n] of [
+			['start', 140719327],
+			['end', 140924929],
+			['rowsUpdated', 150000000],
+			['itemsCreated', 150000000]
+		] as const)
+			expect(fmt(key, n).kind, key).toBe('number');
+		// A time word beside them, or created/updated alone (OpenAI's `created`), makes a moment.
+		for (const [key, n] of [
+			['startTime', 1700000000],
+			['end_ts', 1700000000],
+			['updatedAt', 1700000000],
+			['created', 1700000000],
+			['lastModified', 1700000000000],
+			['createdUtc', 1700000000]
+		] as const)
+			expect(fmt(key, n).kind, key).toBe('date');
+	});
 	it("a column's total or tick keeps the kind and scale its values settled on", () => {
 		const derived = (key: string, sample: number, n: number) =>
 			formatDerived(

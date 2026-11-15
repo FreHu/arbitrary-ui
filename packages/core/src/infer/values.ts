@@ -202,20 +202,56 @@ const RATIO_LAST = new Set([
 const BYTES_LAST = new Set(['bytes', 'filesize']);
 /** Words anywhere in a key that make an epoch-sized number a point in time: `startMillisUtc`. */
 const MOMENT_ANY = new Set([
-	'start',
-	'end',
-	'begin',
 	'epoch',
 	'utc',
 	'gmt',
 	'timestamp',
 	'date',
-	'created',
-	'updated',
-	'modified',
 	'expires',
 	'deadline'
 ]);
+/**
+ * Words a moment's key has, and other numbers' keys too: Ensembl's gene `start`/`end` are base
+ * positions, `rowsUpdated` a count. A date only with a time word beside them (`startTime`,
+ * `end_ts`, `updatedAt`), or, for created/updated/modified, alone (OpenAI's `created`).
+ */
+const WEAK_MOMENT = new Set([
+	'start',
+	'end',
+	'begin',
+	'created',
+	'updated',
+	'modified'
+]);
+const ALONE_MOMENT = new Set(['created', 'updated', 'modified']);
+const TIME_WORDS = new Set([
+	// `lastModified` (a File's, in ms), `lastUpdated`: the last time, not a count.
+	'last',
+	'time',
+	'at',
+	'on',
+	'ts',
+	'date',
+	'timestamp',
+	'epoch',
+	'utc',
+	'gmt',
+	'ms',
+	'millis',
+	'seconds',
+	'secs'
+]);
+
+/** Whether a number's key says it is a moment (an epoch); see WEAK_MOMENT for the weak words. */
+function namesMoment(words: string[]): boolean {
+	const last = words.at(-1) ?? '';
+	if (words.length === 1 && ALONE_MOMENT.has(last)) return true;
+	if (DATE_LAST.has(last) || words.some((w) => MOMENT_ANY.has(w))) return true;
+	return (
+		words.some((w) => WEAK_MOMENT.has(w))
+		&& words.some((w) => TIME_WORDS.has(w))
+	);
+}
 /** …unless it measures a span: `durationMillis`, `uptimeSeconds`. */
 const SPAN_ANY = new Set([
 	'duration',
@@ -255,9 +291,6 @@ const DATE_LAST = new Set([
 	'timestamp',
 	'ts',
 	'date',
-	'created',
-	'updated',
-	'modified',
 	'expires',
 	'expiry',
 	'since',
@@ -1296,7 +1329,15 @@ function guess(
 				title: raw,
 				align: 'right'
 			};
-		if (DATE_LAST.has(last) || (any(MOMENT_ANY) && !any(SPAN_ANY))) {
+		// Counts first: `rowsUpdated: 150000000` is rows, though it falls in the epoch window.
+		if (COUNT_LAST.has(last)) {
+			return {
+				kind: 'number',
+				text: numberFormat(o.locale, {}).format(n),
+				align: 'right'
+			};
+		}
+		if (namesMoment(words) && !any(SPAN_ANY)) {
 			const d = epochToDate(n);
 			if (d) return dateText(d, true, raw, o, hint?.dateFormat);
 		}
@@ -1312,13 +1353,6 @@ function guess(
 				title: raw,
 				align: 'right'
 			};
-		if (COUNT_LAST.has(last)) {
-			return {
-				kind: 'number',
-				text: numberFormat(o.locale, {}).format(n),
-				align: 'right'
-			};
-		}
 		if (any(PERCENT_ANY)) return percentText(asRatio(n), raw, o);
 		const claimed = claim('number', n, {
 			words,
