@@ -17,7 +17,7 @@ npm run dev                        # http://localhost:5317, the app at /app (scr
 npm test                           # every project: pure TS specs in node, rendering specs in headless Chromium
 npx vitest run --project core      # one package's node specs: core, viewer, music, shipped, examples, web, vscode, chrome, cli, element; repo: checks on the repository's files (scripts/repo/)
 npx vitest run --project browser packages/viewer   # rendering specs, every package's in one Chromium; a path narrows them
-npm run check                      # svelte-check over everything and each package on its own tsconfig (as the editor reads it), all at once, each timed; run before every commit
+npm run check                      # svelte-check over everything and each package on its own tsconfig (as the editor reads it), all at once, each timed
 npm run lint                       # prettier, ESLint with type-aware rules and jscpd (copied code), at once, each timed
 npm run audit                      # npm audit less the advisories audit-reviewed.json says don't apply here, and why; fails on any other
 npm run format                     # prettier --write over everything, the examples included
@@ -30,6 +30,24 @@ npm run build:element              # apps/element/build/arbitrary-ui.js, the <ar
 npm run examples                   # rewrite generated examples, incl. the gitignored huge one
 npm run i18n                       # write the UI catalogs' JSON from their YAML
 ```
+
+### What to run when
+
+```sh
+# iterating: the one spec, the touched package's types, the files' style
+npx vitest run --project core packages/core/src/infer/infer.spec.ts
+npx tsc -p packages/core/tsconfig.json --noEmit
+npx eslint packages/core/src/infer/values.ts
+npx prettier --check packages/core/src/infer/values.ts
+
+# before a commit: the pair, and no test run unless behaviour changed
+npm run check && npm run lint
+
+# before handover or a push: the suite, once
+npm test
+```
+
+`--project browser` and `npm test` share one Chromium: run one at a time. `test:ui:vscode`, `screenshots` and the builds are for changes to what they cover, not routine checks.
 
 Run `npm run examples` once on a fresh clone: `01-tables/07-huge-table.json` (~20 MB) is not committed.
 
