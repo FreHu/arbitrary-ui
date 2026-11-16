@@ -107,6 +107,13 @@ describe('a viewer', () => {
 		expect(document.body.textContent).toContain('Done.');
 	});
 
+	it('keeps a one-row markdown table a table, not a field list', async () => {
+		const md =
+			'| Id | no_json | json_len |\n|---|---|---|\n| 781 | 1 | NULL |\n';
+		await render(Viewer, { doc: doc(md, { name: 'query.md' }) });
+		await expect.poll(rows).toBe(1);
+	});
+
 	it('renders a markdown table’s cells as written, and sorts them by the text they show', async () => {
 		const md =
 			'| Approach | Friction |\n|---|---|\n'
