@@ -4,7 +4,7 @@ import {
 	showMarkdown,
 	withPlugin
 } from '@arbitrary-ui/viewer/render/table-testing';
-import { svgFile } from './svg-file';
+import { svgFile } from '@arbitrary-ui/viewer/render/svg-file';
 import { diagrams } from './viewer';
 
 withPlugin(diagrams);

@@ -8,8 +8,7 @@
 	} from '@arbitrary-ui/core/infer/values';
 	import ChartCloseButton from './ChartCloseButton.svelte';
 	import './charts.css';
-	import { csvItem } from './csv-item';
-	import PointerMenu from './PointerMenu.svelte';
+	import ChartMenu from './ChartMenu.svelte';
 
 	let {
 		candles,
@@ -97,9 +96,10 @@
 	};
 </script>
 
-<PointerMenu
+<ChartMenu
 	for={figure}
-	items={() => [csvItem(title, csvRows)]}
+	{title}
+	rows={csvRows}
 />
 
 <figure

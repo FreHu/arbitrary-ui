@@ -16,7 +16,14 @@ const PROPERTIES = [
 ];
 
 /** `svg` as a file: its own namespace, its look written in, as the page shows it now. */
-export function svgFile(svg: SVGSVGElement): string {
+export const svgFile = (svg: SVGSVGElement): string =>
+	new XMLSerializer().serializeToString(standaloneSvg(svg));
+
+/**
+ * A copy of `svg` that looks as it does on the page without the page's stylesheet, sized as it's
+ * drawn there: to stand on its own or inside another drawing.
+ */
+export function standaloneSvg(svg: SVGSVGElement): SVGSVGElement {
 	const copy = svg.cloneNode(true) as SVGSVGElement;
 	const from = [svg, ...svg.querySelectorAll('*')];
 	const to = [copy, ...copy.querySelectorAll('*')];
@@ -31,5 +38,11 @@ export function svgFile(svg: SVGSVGElement): string {
 	});
 	copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
 	copy.removeAttribute('role');
-	return new XMLSerializer().serializeToString(copy);
+	// Sized by CSS on the page, which doesn't go along: its drawn size, in its own attributes.
+	const { width, height } = svg.getBoundingClientRect();
+	if (width && height) {
+		copy.setAttribute('width', String(width));
+		copy.setAttribute('height', String(height));
+	}
+	return copy;
 }

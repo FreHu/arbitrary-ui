@@ -5,8 +5,7 @@
 	import { labelStride, PointerTip } from './chart.svelte';
 	import ChartTip from './ChartTip.svelte';
 	import { countFormatter } from './context';
-	import { csvItem } from './csv-item';
-	import PointerMenu from './PointerMenu.svelte';
+	import ChartMenu from './ChartMenu.svelte';
 
 	let {
 		data,
@@ -122,9 +121,10 @@
 	];
 </script>
 
-<PointerMenu
+<ChartMenu
 	for={figure}
-	items={() => [csvItem(title, csvRows)]}
+	{title}
+	rows={csvRows}
 />
 
 <figure

@@ -1,0 +1,184 @@
+// A chart as one picture: its title, its plot and its legend, which the page lays out as HTML
+// around the plot's SVG, drawn together as one SVG, or a PNG of it.
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { copyImage, copyText } from './clipboard';
+import { downloadFile } from './download';
+import { takeAlong, type MenuItem } from './menu';
+import { standaloneSvg } from './svg-file';
+
+const NS = 'http://www.w3.org/2000/svg';
+const PAD = 12;
+const SWATCH = 10;
+/** Room between legend items in a row, and between a swatch and its words. */
+const GAP = 16;
+
+/** The legend's items as every chart writes them: a swatch and its words. */
+const LEGEND = '.legend-item, .entry';
+
+/** The chart's drawing: its largest SVG, not a button's icon. */
+function plotOf(figure: HTMLElement): SVGSVGElement | undefined {
+	const area = (svg: SVGSVGElement) => {
+		const { width, height } = svg.getBoundingClientRect();
+		return width * height;
+	};
+	return [...figure.querySelectorAll<SVGSVGElement>('svg')]
+		.filter((svg) => !svg.closest('button') && area(svg) > 0)
+		.sort((a, b) => area(b) - area(a))[0];
+}
+
+/**
+ * The chart in `figure` as a standalone SVG: its title above, the plot as drawn, the legend's
+ * items below in rows as wide as the plot, on the page's background, in the page's colours.
+ * Undefined for a chart with no SVG to draw from.
+ */
+export function chartSvg(figure: HTMLElement): SVGSVGElement | undefined {
+	const plot = plotOf(figure);
+	if (!plot) return undefined;
+	const style = getComputedStyle(figure);
+	const size = parseFloat(style.fontSize);
+	const ctx = document.createElement('canvas').getContext('2d')!;
+	ctx.font = `${style.fontSize} ${style.fontFamily}`;
+	const width = (s: string) => ctx.measureText(s).width;
+
+	const drawn = plot.getBoundingClientRect();
+	const title = figure.querySelector('.chart-title')?.textContent?.trim() ?? '';
+	const legend = [...figure.querySelectorAll<HTMLElement>(LEGEND)].map(
+		(item) => ({
+			colour: item.querySelector('.swatch')
+				? getComputedStyle(item.querySelector('.swatch')!).backgroundColor
+				: undefined,
+			label: (item.textContent ?? '').replace(/\s+/g, ' ').trim()
+		})
+	);
+
+	// The legend in rows no wider than the plot.
+	const line = size * 1.5;
+	const inner = Math.max(drawn.width, width(title));
+	const rows: { x: number; item: (typeof legend)[number] }[][] = [[]];
+	let x = 0;
+	for (const item of legend) {
+		const w = SWATCH + 6 + width(item.label);
+		if (x && x + w > inner) {
+			rows.push([]);
+			x = 0;
+		}
+		rows.at(-1)!.push({ x, item });
+		x += w + GAP;
+	}
+
+	const svg = document.createElementNS(NS, 'svg');
+	const top = title ? PAD + line : PAD;
+	const legendTop = top + drawn.height + (legend.length ? PAD : 0);
+	const total = {
+		width: inner + 2 * PAD,
+		height: legendTop + (legend.length ? rows.length * line : 0) + PAD
+	};
+	svg.setAttribute('xmlns', NS);
+	svg.setAttribute('width', String(total.width));
+	svg.setAttribute('height', String(total.height));
+	svg.setAttribute('viewBox', `0 0 ${total.width} ${total.height}`);
+	svg.setAttribute(
+		'style',
+		`font-family:${style.fontFamily};font-size:${style.fontSize}`
+	);
+	const ink = style.color;
+	const add = (name: string, attrs: Record<string, string | number>) => {
+		const el = document.createElementNS(NS, name);
+		for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+		svg.append(el);
+		return el;
+	};
+	add('rect', {
+		width: total.width,
+		height: total.height,
+		fill: style.getPropertyValue('--color-surface').trim() || 'white'
+	});
+	if (title)
+		add('text', {
+			x: PAD,
+			y: PAD + size,
+			fill: ink,
+			'font-weight': 600
+		}).textContent = title;
+	const copy = standaloneSvg(plot);
+	copy.setAttribute('x', String(PAD));
+	copy.setAttribute('y', String(top));
+	svg.append(copy);
+	rows.forEach((row, r) => {
+		const y = legendTop + r * line;
+		for (const { x: at, item } of row) {
+			if (item.colour)
+				add('rect', {
+					x: PAD + at,
+					y: y + (line - SWATCH) / 2,
+					width: SWATCH,
+					height: SWATCH,
+					rx: 2,
+					fill: item.colour
+				});
+			add('text', {
+				x: PAD + at + SWATCH + 6,
+				y: y + line / 2,
+				fill: ink,
+				'dominant-baseline': 'central'
+			}).textContent = item.label;
+		}
+	});
+	return svg;
+}
+
+/** An SVG drawn as a PNG, twice its size so it stays sharp on a dense screen. */
+export async function svgPng(svg: SVGSVGElement): Promise<Blob> {
+	const width = Number(svg.getAttribute('width'));
+	const height = Number(svg.getAttribute('height'));
+	const image = new Image();
+	image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
+		new XMLSerializer().serializeToString(svg)
+	)}`;
+	await image.decode();
+	const canvas = document.createElement('canvas');
+	canvas.width = width * 2;
+	canvas.height = height * 2;
+	const g = canvas.getContext('2d')!;
+	g.scale(2, 2);
+	g.drawImage(image, 0, 0, width, height);
+	return new Promise((done, fail) =>
+		canvas.toBlob(
+			(b) => (b ? done(b) : fail(new Error('No image'))),
+			'image/png'
+		)
+	);
+}
+
+/**
+ * The menu lines taking a chart along as a picture, PNG and SVG; none for a chart drawn without
+ * an SVG. `name` names the downloaded files.
+ */
+export function imageItems(
+	figure: HTMLElement | undefined,
+	name: string
+): MenuItem[] {
+	if (!figure || !plotOf(figure)) return [];
+	const svg = () => chartSvg(figure)!;
+	const file = name || 'chart';
+	return [
+		takeAlong(
+			t('chart.image'),
+			() => void copyImage(svgPng(svg()), figure),
+			() =>
+				void svgPng(svg()).then((png) =>
+					downloadFile(`${file}.png`, png, 'image/png')
+				)
+		),
+		takeAlong(
+			'SVG',
+			() => void copyText(new XMLSerializer().serializeToString(svg()), figure),
+			() =>
+				downloadFile(
+					`${file}.svg`,
+					new XMLSerializer().serializeToString(svg()),
+					'image/svg+xml'
+				)
+		)
+	];
+}

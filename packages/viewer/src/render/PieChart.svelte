@@ -48,14 +48,13 @@
 <script lang="ts">
 	import { PointerTip, seriesFill, share } from './chart.svelte';
 	import ChartTip from './ChartTip.svelte';
-	import { csvItem } from './csv-item';
+	import ChartMenu from './ChartMenu.svelte';
 	import type { MenuItem } from './menu';
-	import PointerMenu from './PointerMenu.svelte';
 	import './palette.css';
 
 	/**
-	 * A pie, its legend beside it. Right-click to put the slices largest first or take its values
-	 * along as CSV; `menu` adds the caller's own lines above those.
+	 * A pie, its legend beside it. Right-click to put the slices largest first or take it along as
+	 * a picture or its values as CSV; `menu` adds the caller's own lines above those.
 	 */
 	let {
 		slices: given,
@@ -95,8 +94,7 @@
 				onclick: () => (largestFirst = largest)
 			}))
 		},
-		{ separator: true },
-		csvItem(title, csvRows)
+		{ separator: true }
 	];
 
 	const R = 80;
@@ -220,8 +218,10 @@
 		</figcaption>
 	</figure>
 {/if}
-<PointerMenu
+<ChartMenu
 	for={figure}
+	{title}
+	rows={csvRows}
 	items={menuItems}
 />
 

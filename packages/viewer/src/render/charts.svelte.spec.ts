@@ -8,6 +8,7 @@ import flats from '@arbitrary-ui/examples/05-charts/38-scatter-plot.json';
 import watch from '@arbitrary-ui/examples/05-charts/39-sparklines.json';
 import watchHints from '@arbitrary-ui/examples/05-charts/39-sparklines.hints.json?raw';
 import flatsHints from '@arbitrary-ui/examples/05-charts/38-scatter-plot.hints.json?raw';
+import { chartSvg, svgPng } from './chart-image';
 import { heading, hintsOf, pointer, rightClick, show } from './table-testing';
 
 const tooltip = () =>
@@ -76,7 +77,7 @@ describe('pie chart', () => {
 			.element(page.getByRole('menuitemradio', { name: 'As written' }))
 			.toBeVisible();
 		await expect
-			.element(page.getByRole('menuitemradio', { name: 'Copy' }))
+			.element(page.getByRole('menuitemradio', { name: 'Copy' }).last())
 			.toBeVisible();
 	});
 
@@ -276,7 +277,8 @@ describe('a chart’s values as CSV', () => {
 	};
 	const copyCsv = async (chart: Element) => {
 		rightClick(chart);
-		await page.getByRole('menuitemradio', { name: 'Copy' }).click();
+		// CSV is the last line.
+		await page.getByRole('menuitemradio', { name: 'Copy' }).last().click();
 	};
 
 	it('copies a bar chart’s groups, a series a column', async () => {
@@ -320,6 +322,39 @@ describe('a chart’s values as CSV', () => {
 			.slice(1)
 			.map((l) => Number(l.split(',')[2]));
 		expect(counts.reduce((a, b) => a + b, 0)).toBe(flats.length);
+	});
+});
+
+describe('a chart as a picture', () => {
+	it('draws a pie with its title and legend into one SVG, and a PNG of it', async () => {
+		await show(sales, hintsOf(pieHints));
+		const pie = () => document.querySelector<HTMLElement>('figure.au-pie');
+		await expect.poll(() => pie()?.querySelector('.slice')).toBeTruthy();
+		rightClick(pie()!);
+		// Image, SVG and CSV.
+		await expect
+			.poll(
+				() =>
+					page.getByRole('menuitemradio', { name: 'Download' }).elements()
+						.length
+			)
+			.toBe(3);
+		const svg = chartSvg(pie()!)!;
+		const words = [...svg.querySelectorAll(':scope > text')].map(
+			(t) => t.textContent
+		);
+		const names = [...pie()!.querySelectorAll('.name')].map((n) =>
+			n.textContent?.trim()
+		);
+		expect(words[0]).toBe(
+			pie()!.querySelector('.chart-title')?.textContent?.trim()
+		);
+		for (const name of names)
+			expect(words.some((w) => w?.startsWith(name))).toBe(true);
+		expect(svg.querySelector(':scope > svg path')).toBeTruthy();
+		const png = await svgPng(svg);
+		expect(png.type).toBe('image/png');
+		expect(png.size).toBeGreaterThan(1000);
 	});
 });
 

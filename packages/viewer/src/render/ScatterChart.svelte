@@ -22,8 +22,7 @@
 	import { SELECT } from './table-view';
 	import { countFormatter } from './context';
 	import './palette.css';
-	import { csvItem } from './csv-item';
-	import PointerMenu from './PointerMenu.svelte';
+	import ChartMenu from './ChartMenu.svelte';
 
 	let {
 		points,
@@ -114,9 +113,10 @@
 	};
 </script>
 
-<PointerMenu
+<ChartMenu
 	for={figure}
-	items={() => [csvItem(title, csvRows)]}
+	{title}
+	rows={csvRows}
 />
 
 <figure

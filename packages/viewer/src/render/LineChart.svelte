@@ -4,8 +4,8 @@
 	import { PointerTip, percentScale, seriesFill } from './chart.svelte';
 	import ChartTip from './ChartTip.svelte';
 	import './palette.css';
-	import { csvItem, stackRows } from './csv-item';
-	import PointerMenu from './PointerMenu.svelte';
+	import { stackRows } from './csv-item';
+	import ChartMenu from './ChartMenu.svelte';
 
 	let {
 		stack,
@@ -52,9 +52,10 @@
 	const csvRows = () => stackRows(stack);
 </script>
 
-<PointerMenu
+<ChartMenu
 	for={figure}
-	items={() => [csvItem(title, csvRows)]}
+	{title}
+	rows={csvRows}
 />
 
 <figure

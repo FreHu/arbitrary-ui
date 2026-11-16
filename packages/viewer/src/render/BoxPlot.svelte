@@ -7,8 +7,7 @@
 	import ChartTip from './ChartTip.svelte';
 	import { countFormatter } from './context';
 	import './palette.css';
-	import { csvItem } from './csv-item';
-	import PointerMenu from './PointerMenu.svelte';
+	import ChartMenu from './ChartMenu.svelte';
 
 	let {
 		groups,
@@ -71,9 +70,10 @@
 	];
 </script>
 
-<PointerMenu
+<ChartMenu
 	for={tip.box}
-	items={() => [csvItem(title, csvRows)]}
+	{title}
+	rows={csvRows}
 />
 
 <figure
