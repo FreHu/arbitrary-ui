@@ -34,7 +34,7 @@ const text = (raw: string) =>
 
 /** The diagram `source` holds, as a flowchart to draw, or undefined when this can't read it whole. */
 export function parseStates(source: string): Flowchart | undefined {
-	const lines = sourceLines(source, HEADER);
+	const lines = sourceLines(source, HEADER)?.lines;
 	if (!lines) return undefined;
 
 	let direction: Direction = 'TB';

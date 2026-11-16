@@ -36,3 +36,4 @@ diagrams:
       one {Stavový diagram · {n} stav}
       few {Stavový diagram · {n} stavy}
       other {Stavový diagram · {n} stavov}}
+  pie: 'Koláčový graf'

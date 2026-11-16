@@ -154,6 +154,26 @@ describe('Mermaid diagrams', () => {
 		expect(box.right).toBeLessThan(frame.right);
 	});
 
+	it('draw a pie as the viewer’s own pie chart, its menu with the code added', async () => {
+		await showMarkdown(
+			fence(
+				'pie title Orders by channel\n  "Web" : 612\n  "Phone" : 140\n  "Marketplace" : 248'
+			)
+		);
+		await expect.element(page.getByText('Orders by channel')).toBeVisible();
+		// The viewer's pie, inside the block's own figure.
+		const figure = document.querySelector<HTMLElement>('figure.au-pie')!;
+		expect(
+			[...figure.querySelectorAll('.value')].map((v) => v.textContent)
+		).toEqual(['612', '140', '248']);
+		figure.dispatchEvent(
+			new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
+		);
+		await page.getByRole('menuitemcheckbox', { name: 'Show the code' }).click();
+		const pre = figure.closest('figure.au-fence')!.querySelector('pre')!;
+		await expect.poll(() => pre.checkVisibility()).toBe(true);
+	});
+
 	it('leave a diagram it doesn’t draw as its code, under its caption', async () => {
 		await showMarkdown(fence('classDiagram\n  A <|-- B'));
 		await expect.element(page.getByText('Mermaid diagram')).toBeVisible();

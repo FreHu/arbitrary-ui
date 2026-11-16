@@ -103,7 +103,7 @@ const NAMED_CODES: Record<string, string> = { quot: '"', semi: ';' };
 
 /** The diagram `source` holds, or undefined when it isn't a sequence diagram this reads whole. */
 export function parseSequence(source: string): Sequence | undefined {
-	const lines = sourceLines(source, /^sequenceDiagram\b\s*$/);
+	const lines = sourceLines(source, /^sequenceDiagram\b\s*$/)?.lines;
 	if (!lines) return undefined;
 	const participants = new Map<string, Participant>();
 	const steps: Step[] = [];

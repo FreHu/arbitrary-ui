@@ -49,3 +49,5 @@ diagrams:
     {count, plural,
       one {State diagram · {n} state}
       other {State diagram · {n} states}}
+  # Title of a Mermaid pie chart written without one.
+  pie: 'Pie chart'

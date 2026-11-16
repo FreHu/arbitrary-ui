@@ -44,10 +44,15 @@ A ` ```mermaid ` block that starts with `stateDiagram-v2` or `stateDiagram` is d
 - The direction, for the whole diagram: Mermaid lets a composite state run its own way, here it runs the diagram's.
 - Styling (`classDef`, `class`, `:::name`), `hide empty description` and the `--` between concurrent regions are read and left out.
 
+## Mermaid pie charts
+
+A ` ```mermaid ` block that starts with `pie` (`pie showData`, `pie title Orders`) shows as the viewer's own pie chart: its colours, its legend with each value as written and its share, its tooltips, and its right-click menu, which orders the slices and copies or downloads them as CSV, with **Show the code** added. Each slice is a line `"Label" : value`; `title` names it on a line of its own too. Past eight slices the smallest share one, as in any pie here.
+
 ## Inside
 
 - `src/flowchart.ts`, `src/layout.ts`, `src/Flowchart.svelte`: reading a flowchart, placing it with dagre, drawing it.
 - `src/sequence.ts`, `src/sequence-layout.ts`, `src/SequenceDiagram.svelte`: the same for a sequence diagram.
+- `src/pie.ts`, `src/MermaidPie.svelte`: reading a pie, shown by the viewer's `PieChart`.
 - `src/states.ts`: reading a state diagram into a flowchart's nodes, edges and subgraphs, which the flowchart's layout and drawing take from there.
-- `src/Diagram.svelte`, `src/measure.ts`, `src/TextLines.svelte`, `src/svg-file.ts`: what every diagram shares: its frame, arrowheads and look, the menu's lines for its code and SVG, its text measured in the page's font.
+- `src/Diagram.svelte`, `src/code-toggle.svelte.ts`, `src/measure.ts`, `src/TextLines.svelte`, `src/svg-file.ts`: what every diagram shares: its frame, arrowheads and look, the menu's lines for its code and SVG, its text measured in the page's font.
 - `src/mermaid.ts`, `src/Mermaid.svelte`, `src/viewer.ts`: which ` ```mermaid ` blocks it draws (`ViewerPlugin.fences` with `draws`).

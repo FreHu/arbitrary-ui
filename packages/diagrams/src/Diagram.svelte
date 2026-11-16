@@ -7,7 +7,7 @@
 	import type { MenuItem } from '@arbitrary-ui/viewer/render/menu';
 	import IconCopy from '~icons/lucide/copy';
 	import IconDownload from '~icons/lucide/download';
-	import { t } from './i18n/index';
+	import { codeToggle } from './code-toggle.svelte';
 	import { svgFile } from './svg-file';
 
 	/**
@@ -40,22 +40,12 @@
 		children: Snippet;
 	} = $props();
 
-	let codeShown = $state(false);
 	let menu = $state<{ x: number; y: number }>();
-
-	/** The block's code, under the diagram while the reader asks for it (the figure hides it otherwise). */
-	$effect(() => {
-		svg?.closest('figure')?.toggleAttribute('data-drawn', !codeShown);
-	});
+	const showCode = codeToggle(() => svg);
 
 	const menuItems = (): MenuItem[] => [
 		...items(),
-		{
-			label: t('diagrams.showCode'),
-			checked: codeShown,
-			keepOpen: true,
-			onclick: () => (codeShown = !codeShown)
-		},
+		showCode(),
 		{ separator: true },
 		{
 			label: 'SVG',

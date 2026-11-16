@@ -12,5 +12,6 @@
 	"diagrams.mirrored": "Participants at the bottom too",
 	"diagrams.numbered": "Number the messages",
 	"diagrams.sequence": "{count, plural,\n  one {Sequence diagram · {n} participant}\n  other {Sequence diagram · {n} participants}}",
-	"diagrams.states": "{count, plural,\n  one {State diagram · {n} state}\n  other {State diagram · {n} states}}"
+	"diagrams.states": "{count, plural,\n  one {State diagram · {n} state}\n  other {State diagram · {n} states}}",
+	"diagrams.pie": "Pie chart"
 }

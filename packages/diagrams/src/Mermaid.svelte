@@ -4,6 +4,7 @@
 	import Flowchart from './Flowchart.svelte';
 	import { t } from './i18n/index';
 	import { readMermaid } from './mermaid';
+	import MermaidPie from './MermaidPie.svelte';
 	import SequenceDiagram from './SequenceDiagram.svelte';
 
 	/** A ```mermaid block this plugin reads (mermaid.ts), drawn; the viewer shows any other as code. */
@@ -29,6 +30,8 @@
 		})}
 		file="states.svg"
 	/>
+{:else if read?.kind === 'pie'}
+	<MermaidPie pie={read.pie} />
 {:else if read?.kind === 'sequence'}
 	<SequenceDiagram diagram={read.diagram} />
 {/if}
