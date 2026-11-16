@@ -5,14 +5,20 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { MarkdownHtmlOptions } from '@arbitrary-ui/core/infer/markdown';
 	import type { RenderSettings } from './context';
+	import { safeHtml } from './safe-html';
 
-	/** How markdown renders here: web images as the reader chose, its words in their language. */
+	/**
+	 * How markdown renders here: web images as the reader chose, its words in their language, the
+	 * text's own HTML kept where it is safe.
+	 */
 	export const markdownOptions = (
 		s: RenderSettings,
 		idPrefix: string
 	): MarkdownHtmlOptions => ({
 		webImages: !!s.webMedia?.on,
 		idPrefix,
+		sanitize: (html) =>
+			safeHtml(html, { idPrefix, webImages: !!s.webMedia?.on }),
 		tasks: {
 			done: t('value.markdownTaskDone'),
 			open: t('value.markdownTaskOpen')

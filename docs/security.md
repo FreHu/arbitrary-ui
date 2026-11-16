@@ -51,6 +51,17 @@ Data often links to images and sounds by URL: a product photo, a text-to-speech 
 
 An image request carries no data from the file beyond the URL the file already contains, and `connect-src` keeps scripts from reading the response.
 
+### HTML inside markdown
+
+A markdown file (or a markdown field) may hold HTML of its own, as READMEs do: `<details>`, `<kbd>`, `<sub>`, `<picture>`, `<img width>`. The viewer shows that subset and removes the rest with DOMPurify ([`safe-html.ts`](../packages/viewer/src/render/safe-html.ts)), an allowlist of tags and attributes:
+
+- Nothing that runs: no `<script>`, no `on…` attributes, no `javascript:` links. Links open in a new tab with no referrer.
+- Nothing that restyles the page: no `style`, no `<style>`, no class but the viewer's own markdown classes, no `id` but the ones the viewer gives footnotes, so the text can't take the page's.
+- No form fields but task lists' checkboxes, which can't be changed.
+- Its web images follow the rule above: a link unless the reader loads them, and a `<source>` from the web is dropped.
+
+Without the sanitizer (a host with no DOM) the text's HTML shows as written.
+
 ### Exported pages
 
 **Export** saves one self-contained `.html` file: the data, the renderer and the fonts are inside it, and it fetches nothing to open. Values the hints mask (`"mask"`) are masked before the data is written into the file, so the file never carries them. A field that is only hidden is still in the file. An exported page has no CSP of its own; what keeps it local is that its code makes no requests (`scripts/check-export.ts` opens one with the network cut off). Web images in it stay links and web sounds ask first, as in the app; it has no setting to load them unasked.

@@ -5,6 +5,7 @@ import {
 	markdownDocHtml,
 	markdownGlimpse,
 	markdownHtml,
+	markdownLayout,
 	parseMarkdown
 } from './markdown';
 import { parseResponse } from './wire';
@@ -92,6 +93,32 @@ describe('parseMarkdown', () => {
 				Friction: { 'Medium & slow': 'Medium &amp; `slow`' }
 			}
 		});
+	});
+
+	it('leaves a table inside the text’s own HTML in the text, and lifts the next one out', () => {
+		const doc = parseMarkdown(
+			'<details>\n<summary>Hours</summary>\n\n| Day | Hours |\n|---|---|\n| Mon | 6–22 |\n\n</details>\n\n<img src="a.png">\n\n| x |\n|---|\n| 1 |\n'
+		);
+		expect(doc.blocks.map((b) => b.kind)).toEqual(['text', 'table']);
+		expect((doc.blocks[0] as { text: string }).text).toContain('| Mon |');
+	});
+
+	it('finds a text block holding HTML of its own as a whole, its neighbours by their parts', () => {
+		const text =
+			'Intro.\n\n<details>\n<summary>More</summary>\n\n- a\n\n</details>\n\n| x |\n|---|\n| 1 |\n\nAfter.\n';
+		const [withHtml, , after] = markdownLayout(text).blocks;
+		expect(withHtml.parts).toBeUndefined();
+		expect(after.parts?.map((p) => text.slice(p.start, p.end))).toEqual([
+			'After.'
+		]);
+	});
+
+	it('shows the text’s HTML as written unless a sanitizer keeps it', () => {
+		const md = 'Press <kbd>P</kbd>.';
+		expect(markdownHtml(md)).toContain('&lt;kbd&gt;');
+		expect(
+			markdownHtml(md, { sanitize: (h) => h.replace('<kbd>', '<kbd data-ok>') })
+		).toContain('<kbd data-ok>P</kbd>');
 	});
 
 	it('leaves a table inside a list where it is, and front matter that isn’t YAML as text', () => {

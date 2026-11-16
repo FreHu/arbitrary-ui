@@ -219,17 +219,74 @@ describe('markdown', () => {
 		);
 	});
 
-	it('keeps the text’s own markup and unsafe links out of the page', async () => {
+	it('keeps what runs and unsafe links out of the page', async () => {
+		const hit = window as { hit?: number };
+		delete hit.hit;
 		await render(Preview, {
 			value: {
 				markdown_body:
-					'<img src=x onerror="window.hit=1"> and [click](javascript:window.hit=1)'
+					'<img src="data:," onerror="window.hit=1" alt="x"> and [click](javascript:window.hit=1) <script>window.hit=1</script><a href="javascript:window.hit=1">raw</a>'
 			}
 		});
-		await expect.element(page.getByText(/<img src=x/)).toBeVisible();
-		expect(document.querySelector('.au-markdown img')).toBeNull();
+		await expect.element(page.getByText('click')).toBeVisible();
+		const img = document.querySelector('.au-markdown img')!;
+		expect(img.getAttributeNames().sort()).toEqual(['alt', 'src']);
+		expect(document.querySelector('.au-markdown script')).toBeNull();
+		for (const a of document.querySelectorAll('.au-markdown a'))
+			expect(a.getAttribute('href') ?? '').not.toMatch(/javascript/);
+		expect(hit.hit).toBeUndefined();
+	});
+
+	it('shows the HTML a README may hold, and nothing that restyles the page or takes its ids', async () => {
+		await render(Preview, {
+			value: parseMarkdown(
+				'<details>\n<summary>Opening hours</summary>\n\n- Mon–Fri\n\n</details>\n\nPress <kbd>Ctrl</kbd>+<kbd>P</kbd>. H<sub>2</sub>O.\n\n<p align="center" class="au-root fixed" style="position:fixed" id="app">Centred</p>\n\n<input type="text" value="typed"> <input type="checkbox" checked>\n'
+			)
+		});
+		await expect.element(page.getByText('Opening hours')).toBeVisible();
 		expect(
-			document.querySelector('.au-markdown a')?.getAttribute('href') ?? ''
-		).toBe('');
+			document.querySelector('.au-markdown details summary')
+		).not.toBeNull();
+		expect(document.querySelector('.au-markdown details li')?.textContent).toBe(
+			'Mon–Fri'
+		);
+		expect(document.querySelectorAll('.au-markdown kbd')).toHaveLength(2);
+		const p = page.getByText('Centred').element();
+		expect(p.getAttributeNames()).toEqual(['align']);
+		expect(document.querySelector('.au-markdown input[type=text]')).toBeNull();
+		const box = document.querySelector<HTMLInputElement>(
+			'.au-markdown input[type=checkbox]'
+		)!;
+		expect([box.checked, box.disabled]).toEqual([true, true]);
+	});
+
+	it('shows an image inside the data, in markdown or HTML, a picture’s sources too', async () => {
+		const dot = 'data:image/svg+xml;base64,PHN2Zy8+';
+		await render(Preview, {
+			value: parseMarkdown(
+				`![Dot](${dot}#gh-dark-mode-only)\n\n<picture><source media="(prefers-color-scheme: dark)" srcset="${dot}"><img src="${dot}" alt="Pic"></picture>\n`
+			)
+		});
+		await expect
+			.element(page.getByRole('img', { name: 'Dot' }))
+			.toHaveAttribute('src', `${dot}#gh-dark-mode-only`);
+		expect(
+			document.querySelector('.au-markdown source')?.getAttribute('srcset')
+		).toBe(dot);
+	});
+
+	it('shows an image of the text’s own HTML from the web as its link, unless the reader loads them', async () => {
+		await render(Preview, {
+			value: {
+				markdown_body:
+					'<picture><source srcset="https://example.com/dark.png" media="(prefers-color-scheme: dark)"><img src="https://example.com/logo.png" alt="Logo" width="40"></picture>'
+			}
+		});
+		await expect
+			.element(page.getByRole('link', { name: 'Logo' }))
+			.toHaveAttribute('href', 'https://example.com/logo.png');
+		expect(
+			document.querySelector('.au-markdown img, .au-markdown source')
+		).toBeNull();
 	});
 });

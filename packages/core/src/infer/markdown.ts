@@ -86,6 +86,11 @@ export interface MarkdownHtmlOptions {
 	tasks?: { done: string; open: string };
 	/** A callout's title when its author gave none ("Warning"), in the reader's language. */
 	calloutTitle?: (kind: CalloutKind) => string;
+	/**
+	 * Keeps the text's own HTML (`<details>`, `<kbd>`), passing the whole through this, which must
+	 * leave only what is safe in the page. Without it the text's HTML shows as written.
+	 */
+	sanitize?: (html: string) => string;
 }
 
 /**
@@ -122,7 +127,7 @@ export function markdownDocHtml(
 }
 
 /** Where a table was: a private-use character no text holds alone. */
-const TABLE_MARK = '';
+const TABLE_MARK = String.fromCharCode(0xe000);
 /** The task list extension's checkbox. */
 const TASK = /<input type="checkbox" disabled=""( checked="")? \/>/g;
 /** How the footnotes extension opens the list of notes. */
@@ -134,10 +139,15 @@ function compile(
 		idPrefix = 'user-content-',
 		footnotes,
 		tasks = { done: 'Done', open: 'Not done' },
-		calloutTitle = (kind) => kind.charAt(0).toUpperCase() + kind.slice(1)
+		calloutTitle = (kind) => kind.charAt(0).toUpperCase() + kind.slice(1),
+		sanitize
 	}: MarkdownHtmlOptions
 ): string {
 	const html = micromark(text, {
+		allowDangerousHtml: !!sanitize,
+		// micromark's own check drops an image's `data:` address with a link's `javascript:`;
+		// the sanitizer tells them apart.
+		allowDangerousProtocol: !!sanitize,
 		extensions: SYNTAX(),
 		htmlExtensions: [
 			gfmTableHtml(),
@@ -156,7 +166,9 @@ function compile(
 				? `<input type="checkbox" disabled="" checked="" aria-label="${escapeHtml(tasks.done)}" />`
 				: `<input type="checkbox" disabled="" aria-label="${escapeHtml(tasks.open)}" />`
 		);
-	return calloutsHtml(html, calloutTitle);
+	// Before the quotes become callouts: they split the HTML at `<blockquote>`, which only
+	// well-formed HTML holds as its own tags.
+	return calloutsHtml(sanitize ? sanitize(html) : html, calloutTitle);
 }
 
 /** micromark's HTML with web images as links (or not) and code coloured by its language. */
@@ -341,6 +353,22 @@ function shownText(text: string) {
 	};
 }
 
+/** Elements that have no closing tag. */
+const VOID =
+	/^(?:area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/i;
+
+/** How many more elements `html` opens than it closes: `<details><summary>x</summary>` is 1. */
+function openedElements(html: string): number {
+	let open = 0;
+	for (const [, close, name, self] of html
+		.replace(/<!--[\s\S]*?-->/g, '')
+		.matchAll(/<(\/?)([a-z][\w-]*)\b[^>]*?(\/?)>/gi)) {
+		if (self || VOID.test(name)) continue;
+		open += close ? -1 : 1;
+	}
+	return open;
+}
+
 /** Inline tokens whose text a reader doesn't see. */
 const HIDDEN = new Set([
 	'resource',
@@ -396,6 +424,10 @@ function blocks(
 	/** The text block's top-level elements so far; the table's body rows. */
 	let parts: TextRange[] = [];
 	let rows: TextRange[] = [];
+	/** The text block holds HTML of its own at the top. */
+	let rawHtml = false;
+	/** Elements that HTML opened and hasn't closed yet. */
+	let htmlOpen = 0;
 	for (const [kind, token] of tokenize(text)) {
 		const start = token.start.offset;
 		const end = token.end.offset;
@@ -411,11 +443,17 @@ function blocks(
 			depth === 0
 			|| (depth === 1 && topType === 'content' && token.type === 'paragraph');
 		if (depth === 0) topType = token.type;
+		const atTop = depth === 0;
 		depth++;
 		if (table && start >= table.end) flush();
+		if (atTop && token.type === 'htmlFlow') {
+			rawHtml = true;
+			htmlOpen = Math.max(0, htmlOpen + openedElements(text.slice(start, end)));
+		}
 		if (token.type === 'table') {
 			const lineStart = text.lastIndexOf('\n', start - 1) + 1;
-			const lifted = !table && lineStart === start;
+			// A table inside the text's own HTML (`<details>` around it) stays in it.
+			const lifted = !table && lineStart === start && htmlOpen === 0;
 			if (top && !lifted && !table) parts.push(at(start, end));
 			if (!lifted) continue;
 			table = { start, end };
@@ -471,9 +509,15 @@ function blocks(
 		const before = text.slice(from, end);
 		if (before.trim()) {
 			out.push({ kind: 'text', text: before });
-			layout.push({ range: at(from, end), parts });
+			// HTML of the text's own (`<details>` around a list) is as many elements as it says,
+			// not one per construct: the block is found as a whole.
+			layout.push({
+				range: at(from, end),
+				parts: rawHtml ? undefined : parts
+			});
 		}
 		parts = [];
+		rawHtml = false;
 	}
 
 	function flush() {
