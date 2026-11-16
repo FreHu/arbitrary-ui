@@ -585,6 +585,7 @@
 	"value.emptyList": "Empty list",
 	"value.emptyObject": "Empty object",
 	"value.encodedBase64Json": "base64 JSON",
+	"value.base64CutShort": "Only the start of this base64 JSON is here: whatever produced the value cut off the rest",
 	"value.decodedInCode": "Decoded so you can read it: the file has it as base64. Click to show it as written",
 	"value.encodedJwt": "JWT",
 	"value.hidePositions": "Hide positions",

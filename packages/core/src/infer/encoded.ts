@@ -49,6 +49,35 @@ export const parseBase64Json = memoLong((written: string): unknown => {
 	return text === undefined ? undefined : parseJsonString(text);
 });
 
+/** An ellipsis where a tool cut the text short: `…` or `...`. */
+const CUT_SHORT = /(?:…|\.\.\.)\s*$/;
+/** Line breaks, and the marks tools draw for them where a line can't break (a table cell). */
+const LINE_BREAKS = /[\r\n⏎↵␤]+/g;
+
+/**
+ * The start of the JSON that base64 cut short by a tool holds (a cell clipped to its first
+ * 200 characters and an `…`), or undefined. Only a start that opens a JSON object or array
+ * counts: most IDs decode too.
+ */
+export const cutShortBase64Json = memoLong((s: string): string | undefined => {
+	if (s.length > MAX_LENGTH || !CUT_SHORT.test(s)) return undefined;
+	const b64 = s.replace(CUT_SHORT, '').replace(LINE_BREAKS, '');
+	if (b64.length < 16 || !BASE64.test(b64) || !looksLikeJsonStart(b64))
+		return undefined;
+	const whole = b64.slice(0, b64.length - (b64.length % 4));
+	try {
+		const bin = atob(whole.replace(/-/g, '+').replace(/_/g, '/'));
+		const text = new TextDecoder()
+			.decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)))
+			// A character the cut split in two.
+			.replace(/\uFFFD+$/, '')
+			.replace(/^[\s\uFEFF]+/, '');
+		return text.includes('\uFFFD') ? undefined : text;
+	} catch {
+		return undefined;
+	}
+});
+
 export interface InlineImage {
 	/** Something an <img> can show: the data URI itself, or one built for bare base64. */
 	src: string;

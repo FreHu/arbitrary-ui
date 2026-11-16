@@ -69,6 +69,29 @@ describe('markdown', () => {
 		await expect.element(decoded).not.toBeVisible();
 	});
 
+	it('shows base64 JSON a tool cut short as the JSON it starts, with a warning', async () => {
+		const b64 = btoa(
+			JSON.stringify([
+				{
+					at: '2026-10-20T11:33:42Z',
+					by: 'operator',
+					fact: 'x'.repeat(200)
+				}
+			])
+		);
+		const cell = `${b64.slice(0, 76)}⏎${b64.slice(76, 150)}…`;
+		await render(Preview, {
+			value: parseMarkdown(`| B |\n|---|\n| ${cell} |\n`)
+		});
+		await expect
+			.element(page.getByRole('img', { name: /base64 JSON/ }))
+			.toBeVisible();
+		await expect
+			.element(page.getByText(/^\[\{"at":"2026-10-20T11:33:42Z"/))
+			.toBeVisible();
+		expect(document.body.textContent).not.toContain(b64.slice(0, 40));
+	});
+
 	it('colours a query held in a string once it is opened', async () => {
 		const query =
 			'select Id, json_value(Data, "$.x") from preparedreplygroups where Id = 781 and Data is not null';

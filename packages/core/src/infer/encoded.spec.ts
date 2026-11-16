@@ -4,6 +4,7 @@ import {
 	decodeBase64,
 	imageOf,
 	parseBase64Json,
+	cutShortBase64Json,
 	parseJwt
 } from './encoded';
 import { detectShape, summarize } from './shape';
@@ -150,6 +151,24 @@ describe('encoded strings', () => {
 			kind: 'json',
 			encoded: { as: 'base64' }
 		});
+		// Cut short by the tool that wrote the file, its line breaks drawn as ⏎ in a table cell.
+		const cut = `${wrapped.slice(0, 200).replaceAll('\n', '⏎')}…`;
+		expect(parseBase64Json(cut)).toBeUndefined();
+		expect(cutShortBase64Json(cut)).toMatch(
+			/^\[\{"at":"2026-10-20T11:33:42Z",/
+		);
+		// Shown as the JSON it starts, marked; the base64 as written in its tooltip.
+		expect(formatValue('b', cut)).toMatchObject({
+			kind: 'plain',
+			text: expect.stringMatching(/^\[\{"at":"2026-10-20T11:33:42Z",.*…$/),
+			title: cut,
+			warning: expect.stringContaining('base64 JSON')
+		});
+		// Not without the ellipsis, nor when the start isn't JSON: most IDs decode too.
+		expect(cutShortBase64Json(wrapped.slice(0, 200))).toBeUndefined();
+		expect(
+			cutShortBase64Json(`${utf8('order-1234567890 and on').toBase64()}…`)
+		).toBeUndefined();
 		// Prose with line breaks isn't base64.
 		expect(parseBase64Json('Hello\nworld and more')).toBeUndefined();
 	});

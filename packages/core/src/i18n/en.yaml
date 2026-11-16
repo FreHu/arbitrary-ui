@@ -1502,6 +1502,9 @@ value:
   emptyObject: 'Empty object'
   # Badge on a text cell that holds JSON encoded as base64; base64 and JSON stay as is.
   encodedBase64Json: 'base64 JSON'
+  # Tooltip on the warning mark beside the decoded start of base64 JSON that arrived cut short
+  # (it ended in …). base64 and JSON stay as is.
+  base64CutShort: 'Only the start of this base64 JSON is here: whatever produced the value cut off the rest'
   # Tooltip on the "base64 JSON" badge in code: a string literal shown decoded. base64 stays as is.
   decodedInCode: 'Decoded so you can read it: the file has it as base64. Click to show it as written'
   # Name of an encoding in a column description. JWT (JSON Web Token) stays as is.

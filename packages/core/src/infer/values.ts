@@ -15,7 +15,13 @@ import type {
 } from './hints';
 import { CODE_NAMES, detectCode, type CodeLang } from './code';
 import { isTwoPartClock, parseDuration, type TextDuration } from './durations';
-import { binaryImageOf, imageOf, parseBase64Json, parseJwt } from './encoded';
+import {
+	binaryImageOf,
+	cutShortBase64Json,
+	imageOf,
+	parseBase64Json,
+	parseJwt
+} from './encoded';
 import { groupedId, shortHash, shortIntegrity } from './identifiers';
 import { globalId } from './graphql';
 import {
@@ -100,6 +106,11 @@ export interface Formatted {
 	 * The viewer marks its column.
 	 */
 	unclear?: string;
+	/**
+	 * The value came damaged, and `text` is what could be read of it (the start of base64 JSON
+	 * a tool cut short): why, for a warning mark beside it.
+	 */
+	warning?: string;
 	/** A percentage's scale, which a total or a chart's tick from its column keeps. */
 	scale?: PercentScale;
 }
@@ -2360,6 +2371,14 @@ function guess(
 				text: s,
 				parsed: b64,
 				encoded: { as: 'base64' }
+			};
+		const cut = cutShortBase64Json(s);
+		if (cut !== undefined)
+			return {
+				kind: 'plain',
+				text: `${cut}…`,
+				title: s,
+				warning: t('value.base64CutShort')
 			};
 		const nodes = parseAriaSnapshot(s);
 		if (nodes) {

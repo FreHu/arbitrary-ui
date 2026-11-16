@@ -40,6 +40,7 @@ Values are recognised and formatted:
 - Statuses and tags as coloured chips.
 - Links, emails and colours.
 - JSON inside a string, base64, and JSON Web Tokens, decoded (signatures aren't checked).
+- Base64 JSON that arrived cut short (ending in `…`, as a query tool clips a long cell) shows as the start of its JSON, with a warning mark saying the rest is missing.
 - Images in the data (`data:image/…` or bare base64) as thumbnails. Image links show as links: nothing is downloaded.
 - An object that wraps one image (`{ url, width, height, alt }`, as schema.org, Shopify, Contentful and Strapi write one) shows in a table cell as that image, the rest of it opening below. One with a name (a product and its picture) is still named by it.
 - Images a database export wrote as bytes (PostgreSQL's `\x89504e47…`). Ones the export already damaged say so instead of showing garbage.

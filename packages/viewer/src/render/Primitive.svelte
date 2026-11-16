@@ -16,6 +16,7 @@
 	import { copyText } from './clipboard';
 	import SpriteIcon from './SpriteIcon.svelte';
 	import IconImage from '~icons/lucide/image';
+	import IconTriangleAlert from '~icons/lucide/triangle-alert';
 	import AriaTree from './AriaTree.svelte';
 	import { componentFor } from '../plugins';
 	import { FileBeside } from './file-beside.svelte';
@@ -178,6 +179,19 @@
 	{:else if markup}
 		<!-- A markdown table's cell, as written: `**GitLens**` bold, a link a link. -->
 		<Markdown text={markup} />
+	{:else if f.warning}
+		<!-- What could be read of a value that came damaged: a mark says so, its tooltip how. -->
+		<span class="au-damaged">
+			<span
+				class="warning"
+				role="img"
+				use:tooltip={f.warning}
+				aria-label={f.warning}
+			>
+				<IconTriangleAlert aria-hidden="true" />
+			</span>
+			<span class="mono damaged-text">{f.text}</span>
+		</span>
 	{:else if key === '$ref' && typeof value === 'string'}
 		<!-- A $ref beside other fields (JSON Schema allows a description next to it). -->
 		<RefLink
@@ -490,6 +504,21 @@
 <style>
 	@layer reset, base, components;
 	@layer components {
+		.au-damaged {
+			display: inline-flex;
+			min-width: 0;
+			align-items: baseline;
+			gap: 0.25rem;
+		}
+		.warning {
+			flex-shrink: 0;
+			align-self: center;
+			color: var(--color-warn);
+		}
+		.damaged-text {
+			min-width: 0;
+			overflow-wrap: anywhere;
+		}
 		.kind {
 			flex-shrink: 0;
 			font-size: 10px;

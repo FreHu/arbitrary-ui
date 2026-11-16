@@ -585,6 +585,7 @@
 	"value.emptyList": "Порожній список",
 	"value.emptyObject": "Порожній об'єкт",
 	"value.encodedBase64Json": "base64 JSON",
+	"value.base64CutShort": "Тут лише початок цього base64 JSON: решту обрізало те, що створило це значення",
 	"value.decodedInCode": "Розкодовано, щоб можна було прочитати: у файлі це base64. Клацніть, щоб показати як записано",
 	"value.encodedJwt": "JWT",
 	"value.hidePositions": "Сховати позиції",
