@@ -888,6 +888,17 @@
 		}
 	);
 
+	// What the text reads as depends on its file's name too (`.md` is markdown). The last visit's
+	// file comes back after its saved text was read, under no name, and with the same text, which
+	// the parse above never reads again: a new name reads it again.
+	let parsedName = untrack(() => dataName);
+	$effect(() => {
+		const name = dataName;
+		if (name === parsedName) return;
+		parsedName = name;
+		untrack(() => parse(text));
+	});
+
 	/** What the reader changed in the preview's tables against the hints: Save to hints writes it. */
 	let viewEdits = $state.raw<HintEdit[]>([]);
 	/** Counts Discards: each makes the preview anew, as the hints describe it. */
@@ -1463,7 +1474,8 @@
 					</span>
 				</Banner>
 			{/if}
-			{#if error}
+			<!-- While the last visit's file comes back, the text may be read before its name is known. -->
+			{#if error && !restoring}
 				<Banner
 					tone="error"
 					mono
