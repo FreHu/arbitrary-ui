@@ -11,5 +11,6 @@
 	"diagrams.towards": "{direction, select,\n  LR {Doprava}\n  BT {Nahoru}\n  RL {Doleva}\n  TB {Dolů}\n  other {Dolů}}",
 	"diagrams.mirrored": "Účastníci i dole",
 	"diagrams.numbered": "Číslovat zprávy",
-	"diagrams.sequence": "{count, plural,\n  one {Sekvenční diagram · {n} účastník}\n  few {Sekvenční diagram · {n} účastníci}\n  other {Sekvenční diagram · {n} účastníků}}"
+	"diagrams.sequence": "{count, plural,\n  one {Sekvenční diagram · {n} účastník}\n  few {Sekvenční diagram · {n} účastníci}\n  other {Sekvenční diagram · {n} účastníků}}",
+	"diagrams.states": "{count, plural,\n  one {Stavový diagram · {n} stav}\n  few {Stavový diagram · {n} stavy}\n  other {Stavový diagram · {n} stavů}}"
 }

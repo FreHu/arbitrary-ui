@@ -1,6 +1,6 @@
 # Diagrams
 
-A plugin for Arbitrary UI ([what plugins are](../../docs/plugins.md)): Mermaid's flowcharts and sequence diagrams in markdown, drawn in the viewer's own colours, light and dark, in every theme. They are most of the Mermaid in markdown files: on GitHub, about 70% flowcharts and 15% sequence diagrams.
+A plugin for Arbitrary UI ([what plugins are](../../docs/plugins.md)): Mermaid's flowcharts, sequence and state diagrams in markdown, drawn in the viewer's own colours, light and dark, in every theme. They are most of the Mermaid in markdown files: on GitHub, about 70% flowcharts, 15% sequence and 3% state diagrams.
 
 Every drawn diagram stays text in the page, for search and copying. **Right-click** one to show its code under it, or for **SVG**: copy it or download it as a file, in the colours it has on the page. A diagram with a line it can't read stays its code, as do the other kinds of Mermaid diagram, under the caption "Mermaid diagram": a drawing that's wrong would be worse.
 
@@ -32,9 +32,22 @@ A ` ```mermaid ` block that starts with `sequenceDiagram` is drawn: a lifeline p
 
 `create`, `destroy` and links leave the diagram as its code. **Right-click** to number the messages, or to leave out the participants drawn again at the bottom.
 
+## Mermaid state diagrams
+
+A ` ```mermaid ` block that starts with `stateDiagram-v2` or `stateDiagram` is drawn with the flowchart's layout and look, and its right-click menu. What it reads, by [Mermaid's documentation](https://mermaid.js.org/syntax/stateDiagram.html):
+
+- States and transitions (`A --> B : label`), named (`state "Waiting for payment" as Wait`) and described (`Wait : up to a day`, a line under the name).
+- `[*]`: a start dot where a transition leaves it, an end bullseye where one arrives.
+- Composite states (`state Packing { … }`), nested, framed around their own states with their own start and end. A transition into one goes to its start (or its first state), one out of it leaves from its end (or its last state): the layout draws no line to a frame.
+- `<<fork>>` and `<<join>>` as a bar across the way it runs, `<<choice>>` as a small diamond.
+- Notes left or right of a state, on one line or up to `end note`, tied to it by a dotted line.
+- The direction, for the whole diagram: Mermaid lets a composite state run its own way, here it runs the diagram's.
+- Styling (`classDef`, `class`, `:::name`), `hide empty description` and the `--` between concurrent regions are read and left out.
+
 ## Inside
 
 - `src/flowchart.ts`, `src/layout.ts`, `src/Flowchart.svelte`: reading a flowchart, placing it with dagre, drawing it.
 - `src/sequence.ts`, `src/sequence-layout.ts`, `src/SequenceDiagram.svelte`: the same for a sequence diagram.
+- `src/states.ts`: reading a state diagram into a flowchart's nodes, edges and subgraphs, which the flowchart's layout and drawing take from there.
 - `src/Diagram.svelte`, `src/measure.ts`, `src/TextLines.svelte`, `src/svg-file.ts`: what every diagram shares: its frame, arrowheads and look, the menu's lines for its code and SVG, its text measured in the page's font.
 - `src/mermaid.ts`, `src/Mermaid.svelte`, `src/viewer.ts`: which ` ```mermaid ` blocks it draws (`ViewerPlugin.fences` with `draws`).

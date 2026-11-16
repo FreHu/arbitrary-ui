@@ -3,6 +3,8 @@
 // (https://mermaid.js.org/syntax/sequenceDiagram.html). A line it can't read makes the whole
 // diagram unread, and the block shows as its code.
 
+import { sourceLines } from './source-lines';
+
 export interface Participant {
 	id: string;
 	label: string;
@@ -101,12 +103,8 @@ const NAMED_CODES: Record<string, string> = { quot: '"', semi: ';' };
 
 /** The diagram `source` holds, or undefined when it isn't a sequence diagram this reads whole. */
 export function parseSequence(source: string): Sequence | undefined {
-	const lines = source
-		.replace(/\r\n?/g, '\n')
-		.split('\n')
-		.map((l) => l.trim())
-		.filter((l) => l && !l.startsWith('%%'));
-	if (!/^sequenceDiagram\b\s*$/.test(lines.shift() ?? '')) return undefined;
+	const lines = sourceLines(source, /^sequenceDiagram\b\s*$/);
+	if (!lines) return undefined;
 	const participants = new Map<string, Participant>();
 	const steps: Step[] = [];
 	/** The open blocks, a `box` among them (drawn as nothing of its own). */

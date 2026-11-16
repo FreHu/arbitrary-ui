@@ -31,3 +31,8 @@ diagrams:
       one {Sekvenčný diagram · {n} účastník}
       few {Sekvenčný diagram · {n} účastníci}
       other {Sekvenčný diagram · {n} účastníkov}}
+  states: |-
+    {count, plural,
+      one {Stavový diagram · {n} stav}
+      few {Stavový diagram · {n} stavy}
+      other {Stavový diagram · {n} stavov}}

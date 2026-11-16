@@ -16,7 +16,17 @@
 	 * sizes its text. Its words stay text, for search and copying. Right-click to lay it out
 	 * another way, show its code, or take it along as SVG.
 	 */
-	let { chart }: { chart: Flowchart } = $props();
+	let {
+		chart,
+		label,
+		file = 'flowchart.svg'
+	}: {
+		chart: Flowchart;
+		/** What it is, for screen readers, when it's not a flowchart: a state diagram drawn as one. */
+		label?: string;
+		/** The name a download gets. */
+		file?: string;
+	} = $props();
 
 	const uid = $props.id();
 	let svg = $state<SVGSVGElement>();
@@ -132,13 +142,14 @@
 <Diagram
 	bind:svg
 	{uid}
-	label={t('diagrams.flowchart', {
-		count: chart.nodes.length,
-		n: String(chart.nodes.length)
-	})}
+	label={label
+		?? t('diagrams.flowchart', {
+			count: chart.nodes.length,
+			n: String(chart.nodes.length)
+		})}
 	width={placed?.width ?? 0}
 	height={placed?.height ?? 0}
-	file="flowchart.svg"
+	{file}
 	{items}
 >
 	{#if placed}
@@ -174,7 +185,39 @@
 				class="node {n.shape}"
 				transform="translate({n.x},{n.y})"
 			>
-				{#if n.shape === 'circle' || n.shape === 'double-circle'}
+				{#if n.shape === 'start'}
+					<circle
+						class="dot"
+						r={n.width / 2}
+					/>
+				{:else if n.shape === 'end'}
+					<circle
+						class="box"
+						r={n.width / 2}
+					/>
+					<circle
+						class="dot"
+						r={n.width / 2 - 4}
+					/>
+				{:else if n.shape === 'fork'}
+					<rect
+						class="dot"
+						x={-n.width / 2}
+						y={-n.height / 2}
+						width={n.width}
+						height={n.height}
+						rx="2"
+					/>
+				{:else if n.shape === 'note'}
+					<rect
+						class="note"
+						x={-n.width / 2}
+						y={-n.height / 2}
+						width={n.width}
+						height={n.height}
+						rx="2"
+					/>
+				{:else if n.shape === 'circle' || n.shape === 'double-circle'}
 					<circle
 						class="box"
 						r={n.width / 2}
@@ -215,7 +258,9 @@
 						/>
 					{/if}
 				{/if}
-				<TextLines lines={n.text.lines} />
+				{#if n.label}
+					<TextLines lines={n.text.lines} />
+				{/if}
 			</g>
 		{/each}
 		{#each placed.edges as e, i (i)}

@@ -202,6 +202,14 @@
 			.label {
 				fill: var(--color-ink-soft);
 			}
+			/* A state diagram's start and end, a fork's bar. */
+			.dot {
+				fill: var(--color-ink-soft);
+			}
+			.note {
+				fill: var(--color-warn-soft);
+				stroke: var(--color-warn-line);
+			}
 		}
 		.head {
 			fill: var(--color-muted);

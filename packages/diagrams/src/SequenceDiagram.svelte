@@ -285,10 +285,6 @@
 		.activation {
 			fill: var(--color-tint);
 		}
-		.note {
-			fill: var(--color-warn-soft);
-			stroke: var(--color-warn-line);
-		}
 		.actor :is(circle, path) {
 			fill: none;
 			stroke: var(--color-ink-soft);

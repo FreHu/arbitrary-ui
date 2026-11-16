@@ -1,10 +1,11 @@
-// The Mermaid diagrams this plugin draws: flowcharts and sequence diagrams, most of what's written.
-// Any other kind, and one it can't read whole, stays the code it is.
+// The Mermaid diagrams this plugin draws: flowcharts, sequence and state diagrams, most of what's
+// written. Any other kind, and one it can't read whole, stays the code it is.
 import { parseFlowchart, type Flowchart } from './flowchart';
 import { parseSequence, type Sequence } from './sequence';
+import { parseStates } from './states';
 
 export type MermaidDiagram =
-	| { kind: 'flowchart'; chart: Flowchart }
+	| { kind: 'flowchart' | 'state'; chart: Flowchart }
 	| { kind: 'sequence'; diagram: Sequence };
 
 /** Read once a text: the viewer asks whether it draws a block, then the component draws it. */
@@ -15,12 +16,17 @@ export function readMermaid(code: string): MermaidDiagram | undefined {
 	if (read.has(code)) return read.get(code);
 	// Front matter (`---\ntitle: …\n---`) says how to draw it, not what: left out.
 	const text = code.replace(/^\s*---\r?\n[\s\S]*?\r?\n---\r?\n/, '');
-	const chart = parseFlowchart(text);
-	const sequence = chart ? undefined : parseSequence(text);
-	const diagram: MermaidDiagram | undefined = chart
-		? { kind: 'flowchart', chart }
-		: sequence && { kind: 'sequence', diagram: sequence };
 	if (read.size > 200) read.clear();
+	const diagram = readText(text);
 	read.set(code, diagram);
 	return diagram;
+}
+
+function readText(text: string): MermaidDiagram | undefined {
+	const flowchart = parseFlowchart(text);
+	if (flowchart) return { kind: 'flowchart', chart: flowchart };
+	const states = parseStates(text);
+	if (states) return { kind: 'state', chart: states };
+	const sequence = parseSequence(text);
+	return sequence && { kind: 'sequence', diagram: sequence };
 }

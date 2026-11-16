@@ -132,6 +132,28 @@ describe('Mermaid diagrams', () => {
 			.toEqual(['1', '2', '3']);
 	});
 
+	it('draw a state diagram: start and end dots, a fork’s bar, a composite state framed', async () => {
+		await showMarkdown(
+			fence(
+				'stateDiagram-v2\n  [*] --> Pending\n  Pending --> Split\n  state Split <<fork>>\n  Split --> Packing\n  Split --> Billing\n  state Packing {\n    [*] --> Pick\n    Pick --> [*]\n  }\n  Packing --> [*]\n  Billing --> [*]'
+			)
+		);
+		const chart = page.getByRole('img', { name: 'State diagram · 4 states' });
+		await expect.element(chart).toBeVisible();
+		const svg = chart.element() as SVGSVGElement;
+		expect(svg.querySelectorAll('.node.start')).toHaveLength(2);
+		expect(svg.querySelectorAll('.node.end')).toHaveLength(2);
+		expect(svg.querySelectorAll('.node.fork')).toHaveLength(1);
+		expect(svg.querySelector('.cluster')?.textContent?.trim()).toBe('Packing');
+		const pick = [...svg.querySelectorAll('.node')].find(
+			(n) => n.textContent?.trim() === 'Pick'
+		)!;
+		const frame = svg.querySelector('.cluster rect')!.getBoundingClientRect();
+		const box = pick.getBoundingClientRect();
+		expect(box.left).toBeGreaterThan(frame.left);
+		expect(box.right).toBeLessThan(frame.right);
+	});
+
 	it('leave a diagram it doesn’t draw as its code, under its caption', async () => {
 		await showMarkdown(fence('classDiagram\n  A <|-- B'));
 		await expect.element(page.getByText('Mermaid diagram')).toBeVisible();

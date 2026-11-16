@@ -44,3 +44,8 @@ diagrams:
     {count, plural,
       one {Sequence diagram · {n} participant}
       other {Sequence diagram · {n} participants}}
+  # Read by screen readers for a drawn state diagram. {n} is how many states it has.
+  states: |-
+    {count, plural,
+      one {State diagram · {n} state}
+      other {State diagram · {n} states}}

@@ -46,12 +46,29 @@ const PAD_Y = 10;
 const TITLE = 24;
 const MARGIN = 8;
 
-/** A node's box around its text, by its shape: a diamond and a circle need more than a rectangle. */
-function box(shape: Shape, w: number, h: number): [number, number] {
+/**
+ * A node's box around its text, by its shape: a diamond and a circle need more than a rectangle.
+ * A state diagram's dots and bars have no text, and a bar lies across the way it runs.
+ */
+function box(
+	shape: Shape,
+	w: number,
+	h: number,
+	direction: Direction
+): [number, number] {
 	const width = w + 2 * PAD_X;
 	const height = h + 2 * PAD_Y;
+	const across = direction === 'TB' || direction === 'BT';
 	switch (shape) {
+		case 'start':
+			return [14, 14];
+		case 'end':
+			return [18, 18];
+		case 'fork':
+			return across ? [70, 8] : [8, 70];
 		case 'rhombus':
+			// A choice with no text is a small diamond.
+			if (!w) return [26, 26];
 			return [width + height, height + width / 2.5];
 		case 'circle':
 		case 'double-circle': {
@@ -117,7 +134,12 @@ export function placeFlowchart(
 	for (const node of chart.nodes) {
 		const text = measure(node.label);
 		texts.set(node.id, text);
-		const [width, height] = box(node.shape, text.width, text.height);
+		const [width, height] = box(
+			node.shape,
+			text.width,
+			text.height,
+			direction ?? chart.direction
+		);
 		g.setNode(node.id, { width, height });
 	}
 	for (const c of chart.clusters) g.setNode(c.id, {});
@@ -240,7 +262,7 @@ function clip(
 	const hh = node.height / 2;
 	let t: number;
 	if (node.shape === 'rhombus') t = 1 / (Math.abs(dx) / hw + Math.abs(dy) / hh);
-	else if (node.shape === 'circle' || node.shape === 'double-circle')
+	else if (['circle', 'double-circle', 'start', 'end'].includes(node.shape))
 		t = hw / Math.hypot(dx, dy);
 	else return;
 	points[i] = { x: node.x + dx * t, y: node.y + dy * t };

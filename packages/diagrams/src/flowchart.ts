@@ -19,7 +19,12 @@ export type Shape =
 	| 'parallelogram'
 	| 'parallelogram-alt'
 	| 'trapezoid'
-	| 'trapezoid-alt';
+	| 'trapezoid-alt'
+	// A state diagram's (states.ts): its start dot, end bullseye, fork or join bar, and a note.
+	| 'start'
+	| 'end'
+	| 'fork'
+	| 'note';
 
 export interface FlowNode {
 	id: string;
