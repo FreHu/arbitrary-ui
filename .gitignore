@@ -38,3 +38,5 @@ packages/examples/src/01-tables/07-huge-table.json
 
 # Downloaded by scripts that measure against public corpora
 /scripts/.cache
+
+.dsh
