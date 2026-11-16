@@ -212,6 +212,8 @@ app:
   relativeDates: 'Відносні дати'
   # Screen-reader name of the draggable divider between the editor (above) and the preview (below).
   resizeRows: "Змінити розмір редактора й прев'ю, розташованих один над одним"
+  # Screen-reader name of the line above the list of matches, dragged to make the list taller.
+  resizeResults: 'Змінити висоту списку збігів'
   # Screen-reader name of the draggable divider at the right edge of the sidebar.
   resizeSidebar: 'Змінити розмір бічної панелі'
   # Screen-reader name of the draggable divider between the editor (left) and the preview (right).
@@ -1074,6 +1076,10 @@ find:
   regexTitle: 'Читати пошук як регулярний вираз, у якому важливий регістр'
   # Screen-reader name and tooltip of the icon button that closes the search.
   close: 'Закрити пошук'
+  # Screen-reader name of the icon button that puts the list of matches away; the search stays.
+  hideResults: 'Сховати список збігів'
+  # Tooltip on that button, with its key.
+  hideResultsTitle: 'Сховати список збігів · Esc'
   # Screen-reader name of the list of values found.
   results: 'Знайдені збіги'
   # Beside the search box while it is still searching: {n} values found so far.

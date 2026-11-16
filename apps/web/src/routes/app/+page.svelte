@@ -7,6 +7,7 @@
 	import IconRows2 from '~icons/lucide/rows-2';
 	import IconPanelLeftClose from '~icons/lucide/panel-left-close';
 	import IconPanelLeftOpen from '~icons/lucide/panel-left-open';
+	import IconX from '~icons/lucide/x';
 	import { startFreezeRecorder } from '#web/debug/freeze.ts';
 	import {
 		reportText,
@@ -191,6 +192,7 @@
 		split: 'arbitrary-ui:split',
 		rows: 'arbitrary-ui:rows',
 		sidebarWidth: 'arbitrary-ui:sidebar-width',
+		resultsHeight: 'arbitrary-ui:results-height',
 		tab: 'arbitrary-ui:tab',
 		sidebar: 'arbitrary-ui:sidebar',
 		current: 'arbitrary-ui:current',
@@ -845,14 +847,12 @@
 		panes.some((p) => p === 'preview' || p === 'outline' || p === 'structure')
 	);
 	let findInput = $state<HTMLInputElement>();
-	/** The list of matches under the header's box: open while the box or the list has focus, Esc closes it. */
+	/**
+	 * The list of matches above the status bar's box: opened by typing or going into the box, it
+	 * covers nothing, so it stays while the reader looks at the data; Esc or its button puts it away.
+	 */
 	let findListOpen = $state(false);
 	const findResults = $props.id();
-	function onfindfocusout(e: FocusEvent) {
-		const to = e.relatedTarget as Node | null;
-		if (!to || !(e.currentTarget as HTMLElement).contains(to))
-			findListOpen = false;
-	}
 	/** Where the data editor's cursor rests, as a path into the data, for the header. */
 	let cursorPath = $state<Path>();
 	$effect(() => {
@@ -1266,6 +1266,9 @@
 	let rows = $state(Number(load(STORE.rows)) || 40);
 	/** The sidebar's width, in px. */
 	let sidebarWidth = $state(Number(load(STORE.sidebarWidth)) || 224);
+	/** The list of matches' height above the status bar, in px. */
+	let resultsHeight = $state(Number(load(STORE.resultsHeight)) || 224);
+	let statusBar = $state<HTMLElement>();
 	/** A splitter is being dragged: no text gets selected meanwhile. */
 	let dragging = $state(false);
 	let mainEl: HTMLElement;
@@ -1274,6 +1277,7 @@
 	$effect(() => save(STORE.split, round(split)));
 	$effect(() => save(STORE.rows, round(rows)));
 	$effect(() => save(STORE.sidebarWidth, round(sidebarWidth)));
+	$effect(() => save(STORE.resultsHeight, round(resultsHeight)));
 	/** Where the pointer is in the main area, in % of its width or height. */
 	const share = (e: PointerEvent, across: boolean) => {
 		const r = mainEl.getBoundingClientRect();
@@ -1794,54 +1798,6 @@
 			</button>
 		{/if}
 
-		<div
-			class="au-header-find find"
-			role="search"
-			onfocusin={() => (findListOpen = true)}
-			oninput={() => (findListOpen = true)}
-			onfocusout={onfindfocusout}
-		>
-			<FindBox
-				bind:query={find.query}
-				bind:regex={find.regex}
-				bind:input={findInput}
-				label={t('find.placeholder')}
-				status={find.status((n) => formatCount(n, format.locale))}
-				busy={find.searching}
-				problem={find.problem}
-				canStep={!!find.found?.paths.length}
-				onstep={(by) => {
-					findListOpen = true;
-					find.step(by);
-				}}
-				onescape={() => {
-					if (findListOpen && find.found?.hits.length) findListOpen = false;
-					else find.query = '';
-				}}
-				ondown={() => {
-					findListOpen = true;
-					// Into the list, as a menu's arrow does.
-					document
-						.getElementById(findResults)
-						?.querySelector<HTMLElement>('.au-find-current, .au-find-hit')
-						?.focus();
-				}}
-				controls={findListOpen && find.found?.hits.length
-					? findResults
-					: undefined}
-				disabled={!findable}
-			/>
-			{#if findListOpen && find.found?.hits.length}
-				<div class="au-header-find-results find-panel results">
-					<FindResults
-						{find}
-						id={findResults}
-						words={settings}
-					/>
-				</div>
-			{/if}
-		</div>
-
 		<!-- No accept list: iOS greys out every file whose extension it has no type for (.jsonl,
 			.ndjson, .lrc), with no way past it. Dropped files aren't filtered either. -->
 		<input
@@ -2087,6 +2043,86 @@
 			{/each}
 		</main>
 	</div>
+	<!-- The search sits in the status bar under the panes it searches, its matches in a panel just
+	     above: nothing over the data, and the list as wide as the window. -->
+	<div
+		class="bottom screen-only"
+		role="search"
+		onfocusin={() => (findListOpen = true)}
+		oninput={() => (findListOpen = true)}
+	>
+		{#if findListOpen && find.found?.hits.length}
+			<Splitter
+				bind:value={resultsHeight}
+				bind:dragging
+				across
+				min={96}
+				max={640}
+				reset={224}
+				step={16}
+				at={(e) =>
+					(statusBar?.getBoundingClientRect().top ?? innerHeight) - e.clientY}
+				label={t('app.resizeResults')}
+				title={t('app.resizeSplitTitle')}
+			/>
+			<div
+				class="au-find-panel results"
+				style:max-height="min({resultsHeight}px, 50dvh)"
+			>
+				<FindResults
+					{find}
+					id={findResults}
+					words={settings}
+					rows
+				/>
+				<button
+					class="icon-button hide-results"
+					onclick={() => (findListOpen = false)}
+					aria-label={t('find.hideResults')}
+					use:tooltip={t('find.hideResultsTitle')}
+				>
+					<IconX aria-hidden="true" />
+				</button>
+			</div>
+		{/if}
+		<footer
+			bind:this={statusBar}
+			class="au-status-bar status-bar"
+		>
+			<div class="au-status-find find">
+				<FindBox
+					bind:query={find.query}
+					bind:regex={find.regex}
+					bind:input={findInput}
+					label={t('find.placeholder')}
+					status={find.status((n) => formatCount(n, format.locale))}
+					busy={find.searching}
+					problem={find.problem}
+					canStep={!!find.found?.paths.length}
+					onstep={(by) => {
+						findListOpen = true;
+						find.step(by);
+					}}
+					onescape={() => {
+						if (findListOpen && find.found?.hits.length) findListOpen = false;
+						else find.query = '';
+					}}
+					ondown={() => {
+						findListOpen = true;
+						// Into the list, as a menu's arrow does.
+						document
+							.getElementById(findResults)
+							?.querySelector<HTMLElement>('.au-find-current, .au-find-hit')
+							?.focus();
+					}}
+					controls={findListOpen && find.found?.hits.length
+						? findResults
+						: undefined}
+					disabled={!findable}
+				/>
+			</div>
+		</footer>
+	</div>
 </div>
 
 <style>
@@ -2218,27 +2254,45 @@
 			padding: 0 0.25rem;
 		}
 
+		/* The status bar and the list of matches above it, across the window under the panes. */
+		.bottom {
+			display: flex;
+			flex-direction: column;
+			flex-shrink: 0;
+		}
+		.status-bar {
+			display: flex;
+			align-items: center;
+			gap: 0.75rem;
+			padding: 0.25rem 0.625rem;
+			border-top: 1px solid var(--color-line);
+			background-color: var(--color-surface);
+			@media (width >= 40rem) {
+				padding-inline: 1rem;
+			}
+		}
 		.find {
-			position: relative;
-			order: 9999;
 			width: 100%;
 			@media (width >= 40rem) {
-				order: 0;
-				width: 20rem;
+				width: 24rem;
 			}
 		}
 		.results {
-			position: absolute;
-			top: 100%;
-			right: 0;
-			z-index: 50;
-			margin-top: 0.25rem;
-			width: min(32rem, calc(100vw - 1.25rem));
-			padding: 0.25rem;
+			position: relative;
+			display: flex;
+			min-height: 0;
+			flex-direction: column;
+			border-top: 1px solid var(--color-line);
+			background-color: var(--color-surface);
 		}
 		.results > :global(ul) {
-			margin-top: 0;
-			border-top-width: 0;
+			flex: 1;
+			padding-right: 2.5rem;
+		}
+		.hide-results {
+			position: absolute;
+			top: 0.25rem;
+			right: 0.5rem;
 		}
 		.file-input {
 			display: none;

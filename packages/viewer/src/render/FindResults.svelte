@@ -15,13 +15,16 @@
 	let {
 		find,
 		id,
-		words = settings()
+		words = settings(),
+		rows = false
 	}: {
 		find: DocumentFind;
 		/** For the box's `aria-controls`. */
 		id: string;
 		/** How fields are named: their labels and the reader's format. A host outside the preview passes its own. */
 		words?: Pick<RenderSettings, 'hints' | 'schemaHints' | 'format'>;
+		/** A match a line, where it is beside its text: for a list as wide as the window. */
+		rows?: boolean;
 	} = $props();
 
 	const fmt = (n: number) => formatCount(n, words.format.locale);
@@ -98,7 +101,7 @@
 	<ul
 		{id}
 		bind:this={list}
-		class="au-find-results results"
+		class={['au-find-results', 'results', rows && 'rows']}
 		aria-label={t('find.results')}
 	>
 		{#each found.hits as hit, i (i)}
@@ -183,6 +186,18 @@
 		}
 		.more {
 			padding: 0.25rem 0.625rem;
+		}
+		/* A match a line: where it is in a column of its own, its text beside it. */
+		.rows {
+			margin-top: 0;
+			border-top-width: 0;
+			.hit {
+				display: grid;
+				grid-template-columns: clamp(8rem, 25%, 20rem) minmax(0, 1fr);
+				align-items: baseline;
+				gap: 1rem;
+				padding-block: 0.125rem;
+			}
 		}
 	}
 </style>

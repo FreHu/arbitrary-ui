@@ -237,6 +237,8 @@ app:
   relativeDates: 'Relative dates'
   # Screen-reader name of the draggable divider between the editor (above) and the preview (below).
   resizeRows: 'Resize editor and preview, one above the other'
+  # Screen-reader name of the line above the list of matches, dragged to make the list taller.
+  resizeResults: 'Resize the list of matches'
   # Screen-reader name of the draggable divider at the right edge of the sidebar.
   resizeSidebar: 'Resize the sidebar'
   # Screen-reader name of the draggable divider between the editor (left) and the preview (right).
@@ -1083,6 +1085,10 @@ find:
   regexTitle: 'Read the search as a regular expression, in which case matters'
   # Screen-reader name and tooltip of the icon button that closes the search.
   close: 'Close search'
+  # Screen-reader name of the icon button that puts the list of matches away; the search stays.
+  hideResults: 'Hide the list of matches'
+  # Tooltip on that button, with its key.
+  hideResultsTitle: 'Hide the list of matches · Esc'
   # Screen-reader name of the list of matches: values, and field names.
   results: 'Matches found'
   # Beside the search box while it is still searching: {n} matches found so far.

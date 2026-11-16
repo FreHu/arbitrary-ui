@@ -216,6 +216,8 @@ app:
   relativeDates: 'Relatívne dátumy'
   # Screen-reader name of the draggable divider between the editor (above) and the preview (below).
   resizeRows: 'Zmeniť pomer editora a náhľadu nad sebou'
+  # Screen-reader name of the line above the list of matches, dragged to make the list taller.
+  resizeResults: 'Zmeniť výšku zoznamu zhôd'
   # Screen-reader name of the draggable divider at the right edge of the sidebar.
   resizeSidebar: 'Zmeniť šírku bočného panela'
   # Screen-reader name of the draggable divider between the editor (left) and the preview (right).
@@ -1069,6 +1071,10 @@ find:
   regexTitle: 'Čítať hľadaný text ako regulárny výraz, v ktorom záleží na veľkosti písmen'
   # Screen-reader name and tooltip of the icon button that closes the search.
   close: 'Zavrieť hľadanie'
+  # Screen-reader name of the icon button that puts the list of matches away; the search stays.
+  hideResults: 'Skryť zoznam zhôd'
+  # Tooltip on that button, with its key.
+  hideResultsTitle: 'Skryť zoznam zhôd · Esc'
   # Screen-reader name of the list of values found.
   results: 'Nájdené zhody'
   # Beside the search box while it is still searching: {n} values found so far.

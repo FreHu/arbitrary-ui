@@ -83,6 +83,7 @@ export interface MessageArgs {
 	'app.rereadFailed': { name: string | number; reason: string | number };
 	'app.resetExample': never;
 	'app.resetExampleTitle': never;
+	'app.resizeResults': never;
 	'app.resizeRows': never;
 	'app.resizeSidebar': never;
 	'app.resizeSplit': never;
@@ -273,6 +274,8 @@ export interface MessageArgs {
 	'filter.valueCount': { count: number };
 	'find.close': never;
 	'find.count': { count: number; n: string | number };
+	'find.hideResults': never;
+	'find.hideResultsTitle': never;
 	'find.invalid': never;
 	'find.item': { n: string | number };
 	'find.listed': { listed: string | number; n: string | number };
