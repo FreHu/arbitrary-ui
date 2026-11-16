@@ -138,6 +138,12 @@
 					onstep={(by) => find.step(by)}
 					onescape={() => void close()}
 					onclose={() => void close()}
+					ondown={() =>
+						// Into the list, as a menu's arrow does.
+						(input?.getRootNode() as Document | ShadowRoot | undefined)
+							?.getElementById(results)
+							?.querySelector<HTMLElement>('.au-find-current, .au-find-hit')
+							?.focus()}
 					controls={find.found?.hits.length ? results : undefined}
 				>
 					{#snippet below()}

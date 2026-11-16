@@ -54,6 +54,31 @@
 			.join(' › ');
 	}
 
+	/**
+	 * Arrows move between the matches as in a menu, Home and End to the first and last; up from
+	 * the first goes back to the box that controls the list. Enter opens the one focused.
+	 */
+	function onkeydown(e: KeyboardEvent) {
+		if (!list) return;
+		const hits = [...list.querySelectorAll<HTMLElement>('.au-find-hit')];
+		const i = hits.indexOf(e.target as HTMLElement);
+		if (i < 0) return;
+		let next: HTMLElement | null | undefined;
+		if (e.key === 'ArrowDown') next = hits[Math.min(i + 1, hits.length - 1)];
+		else if (e.key === 'ArrowUp')
+			next =
+				i > 0
+					? hits[i - 1]
+					: (
+							list.getRootNode() as Document | ShadowRoot
+						).querySelector<HTMLElement>(`[aria-controls="${CSS.escape(id)}"]`);
+		else if (e.key === 'Home') next = hits[0];
+		else if (e.key === 'End') next = hits.at(-1);
+		else return;
+		e.preventDefault();
+		next?.focus();
+	}
+
 	/** A hit's text cut into plain and matched runs. */
 	function runs({ text, ranges }: ValueHit) {
 		const out: { text: string; match: boolean }[] = [];
@@ -84,6 +109,7 @@
 					data-hit={i}
 					aria-current={i === find.at ? 'true' : undefined}
 					onclick={() => find.go(i)}
+					{onkeydown}
 				>
 					<span class="where">
 						{where(hit.path)}

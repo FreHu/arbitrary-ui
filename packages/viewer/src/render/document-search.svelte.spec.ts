@@ -118,6 +118,28 @@ describe('searching the whole document', () => {
 			.toBe(JSON.stringify(['blocks', 3, 'rows', 0, 'Table']));
 	});
 
+	it('moves through the matches with the arrows, back to the box from the first', async () => {
+		await openSearch();
+		await typeQuery('zofie');
+		await expect.poll(() => hits().length).toBe(3);
+		const focusedHit = () =>
+			(document.activeElement as HTMLElement | null)?.dataset.hit;
+		await userEvent.keyboard('{ArrowDown}');
+		await expect.poll(focusedHit).toBe('0');
+		await userEvent.keyboard('{ArrowDown}');
+		expect(focusedHit()).toBe('1');
+		await userEvent.keyboard('{End}');
+		expect(focusedHit()).toBe('2');
+		await userEvent.keyboard('{ArrowDown}');
+		expect(focusedHit()).toBe('2');
+		await userEvent.keyboard('{Home}');
+		expect(focusedHit()).toBe('0');
+		await userEvent.keyboard('{ArrowUp}');
+		expect(document.activeElement).toBe(box());
+		await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+		await expect.poll(flashed).toBe(JSON.stringify(['orders', 27, 'customer']));
+	});
+
 	it('reads a regular expression when asked, and says when the pattern is none', async () => {
 		await render(Preview, { value: doc });
 		await userEvent.click(
