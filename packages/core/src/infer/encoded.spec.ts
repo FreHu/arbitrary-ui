@@ -136,7 +136,10 @@ describe('encoded strings', () => {
 	});
 	it('base64 wrapped into lines, as databases and the base64 command write it, still counts', () => {
 		const facts = [
-			{ at: '2026-10-20T11:33:42Z', fact: 'Order #131453 totals 127,400 Ft' }
+			{
+				at: '2026-10-20T11:33:42Z',
+				fact: 'Order #131453 (2026.10.08.) totals 127,400 Ft, is to be paid cash on delivery, and includes two backordered mini spruce trees.'
+			}
 		];
 		const flat = utf8(JSON.stringify(facts)).toBase64();
 		// PostgreSQL's encode() and MySQL's TO_BASE64(): 76 a line; GNU base64 ends with one more.
@@ -157,11 +160,28 @@ describe('encoded strings', () => {
 		expect(cutShortBase64Json(cut)).toMatch(
 			/^\[\{"at":"2026-10-20T11:33:42Z",/
 		);
-		// Shown as the JSON it starts, marked; the base64 as written in its tooltip.
+		// Shown as the JSON it starts, closed up, the value the cut fell in named.
 		expect(formatValue('b', cut)).toMatchObject({
+			kind: 'json',
+			text: cut,
+			parsed: [{ at: '2026-10-20T11:33:42Z', fact: expect.any(String) }],
+			encoded: {
+				as: 'cut',
+				base64: true,
+				at: [0, 'fact']
+			}
+		});
+		// An ellipsis after the whole of it: nothing is missing.
+		const short = utf8('{"ClientId": 275, "CountryId": 23}').toBase64();
+		expect(formatValue('b', `${short}…`)).toMatchObject({
+			kind: 'json',
+			parsed: { ClientId: 275, CountryId: 23 },
+			encoded: { as: 'base64' }
+		});
+		// Too little of it to close up: the start as text, with a warning.
+		const stub = `${utf8('[{"note":"just a few words').toBase64().slice(0, 32)}…`;
+		expect(formatValue('b', stub)).toMatchObject({
 			kind: 'plain',
-			text: expect.stringMatching(/^\[\{"at":"2026-10-20T11:33:42Z",.*…$/),
-			title: cut,
 			warning: expect.stringContaining('base64 JSON')
 		});
 		// Not without the ellipsis, nor when the start isn't JSON: most IDs decode too.

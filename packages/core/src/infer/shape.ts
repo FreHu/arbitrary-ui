@@ -1,4 +1,5 @@
-import { parseBase64Json, parseJwt } from './encoded';
+import { cutShortBase64Json, parseBase64Json, parseJwt } from './encoded';
+import { repairCutJson } from './cut-json';
 import { recordOf } from './record';
 import {
 	internalKey,
@@ -708,6 +709,11 @@ export function encodedKind(v: unknown): string | undefined {
 	if (typeof v !== 'string') return undefined;
 	if (parseJwt(v)) return t('value.encodedJwt');
 	if (parseBase64Json(v) !== undefined) return t('value.encodedBase64Json');
+	const cut = cutShortBase64Json(v);
+	if (repairCutJson(cut ?? v))
+		return cut === undefined
+			? t('value.cutJsonBadge')
+			: t('value.cutBase64JsonBadge');
 }
 
 /** Short inline description of a nested value, used in table cells; a list's count in `locale`. */

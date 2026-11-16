@@ -14,6 +14,7 @@ import type {
 	SourceUnit
 } from './hints';
 import { CODE_NAMES, detectCode, type CodeLang } from './code';
+import { repairCutJson } from './cut-json';
 import { isTwoPartClock, parseDuration, type TextDuration } from './durations';
 import {
 	binaryImageOf,
@@ -86,7 +87,14 @@ export interface Formatted {
 	/** Parsed payload of a JSON string. */
 	parsed?: unknown;
 	/** How the JSON was wrapped, when it wasn't plain text: base64, or a token's payload. */
-	encoded?: { as: 'base64' } | { as: 'jwt'; header: Record<string, unknown> };
+	encoded?:
+		| { as: 'base64' }
+		| { as: 'jwt'; header: Record<string, unknown> }
+		/**
+		 * JSON (or base64 JSON) cut short and closed where it stopped (`repairCutJson`): `at`, the
+		 * path within `parsed` of the value the cut fell inside.
+		 */
+		| { as: 'cut'; base64?: true; at?: (string | number)[] };
 	/** An image carried in the value (a data URI): no link to open, `text` is its caption. */
 	inline?: boolean;
 	/** An image's path beside the data file (`img/logo.png`), read from its folder when the host can. */
@@ -2373,6 +2381,28 @@ function guess(
 				encoded: { as: 'base64' }
 			};
 		const cut = cutShortBase64Json(s);
+		// The ellipsis came after the whole of it: nothing is missing.
+		const whole = cut === undefined ? undefined : parseJsonString(cut);
+		if (whole !== undefined)
+			return {
+				kind: 'json',
+				text: s,
+				parsed: whole,
+				encoded: { as: 'base64' }
+			};
+		const repaired = repairCutJson(cut ?? s);
+		if (repaired)
+			return {
+				kind: 'json',
+				text: s,
+				parsed: repaired.value,
+				encoded: {
+					as: 'cut',
+					...(cut !== undefined && { base64: true }),
+					...(repaired.cutAt && { at: repaired.cutAt })
+				}
+			};
+		// Too little of it to close up: what there is, marked.
 		if (cut !== undefined)
 			return {
 				kind: 'plain',

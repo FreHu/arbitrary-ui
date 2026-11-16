@@ -1501,6 +1501,14 @@ value:
   emptyObject: "Порожній об'єкт"
   # Badge on a text cell that holds JSON encoded as base64; base64 and JSON stay as is.
   encodedBase64Json: 'base64 JSON'
+  # Badge on a text value holding JSON that stops partway, shown closed up. JSON stays as is.
+  cutJsonBadge: 'JSON, обрізаний'
+  # The same badge, when the JSON was encoded as base64. base64 and JSON stay as is.
+  cutBase64JsonBadge: 'base64 JSON, обрізаний'
+  # Tooltip on that badge.
+  cutJsonTitle: 'Цей JSON уривається: решту обрізало те, що створило значення. Його показано закритим там, де він уривається'
+  # Tooltip on the warning mark beside the one value in cut-short JSON that the cut fell inside.
+  cutValue: 'Тут JSON обрізано: це значення може бути неповним'
   # Tooltip on the warning mark beside the decoded start of base64 JSON that arrived cut short
   # (it ended in …). base64 and JSON stay as is.
   base64CutShort: 'Тут лише початок цього base64 JSON: решту обрізало те, що створило це значення'

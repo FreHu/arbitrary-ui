@@ -69,7 +69,7 @@ describe('markdown', () => {
 		await expect.element(decoded).not.toBeVisible();
 	});
 
-	it('shows base64 JSON a tool cut short as the JSON it starts, with a warning', async () => {
+	it('names base64 JSON a tool cut short in a table cell, without its base64', async () => {
 		const b64 = btoa(
 			JSON.stringify([
 				{
@@ -84,12 +84,36 @@ describe('markdown', () => {
 			value: parseMarkdown(`| B |\n|---|\n| ${cell} |\n`)
 		});
 		await expect
-			.element(page.getByRole('img', { name: /base64 JSON/ }))
-			.toBeVisible();
-		await expect
-			.element(page.getByText(/^\[\{"at":"2026-10-20T11:33:42Z"/))
+			.element(page.getByText('base64 JSON, cut short'))
 			.toBeVisible();
 		expect(document.body.textContent).not.toContain(b64.slice(0, 40));
+	});
+
+	it('shows JSON cut short closed up, marked, and the value the cut fell in marked too', async () => {
+		const full = JSON.stringify([
+			{
+				at: '2026-10-20T15:54:21Z',
+				by: 'customer',
+				quote: '2 db jade stone'
+			},
+			{
+				at: '2026-10-21T08:00:00Z',
+				by: 'operator',
+				quote: 'none'
+			}
+		]);
+		const sample = full.slice(0, full.indexOf('2 db ja') + '2 db ja'.length);
+		await render(Preview, { value: { id: 946, sample } });
+		await expect
+			.element(page.getByText('JSON, cut short'))
+			.toHaveAttribute('data-tooltip', expect.stringMatching(/stops partway/));
+		await expect
+			.element(page.getByText('2 db ja', { exact: true }))
+			.toBeVisible();
+		await expect
+			.element(page.getByRole('img', { name: /cut here/ }))
+			.toBeVisible();
+		expect(document.querySelectorAll('.au-cut-value')).toHaveLength(1);
 	});
 
 	it('colours a query held in a string once it is opened', async () => {

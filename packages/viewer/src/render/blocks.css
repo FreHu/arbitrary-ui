@@ -113,6 +113,10 @@
 			background-color: var(--color-info-tint);
 			color: var(--color-info-ink);
 		}
+		&.warn {
+			background-color: var(--color-warn-tint);
+			color: var(--color-warn-ink);
+		}
 	}
 
 	/* The small capitals over a group of entries in a menu or the sidebar. */

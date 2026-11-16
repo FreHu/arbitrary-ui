@@ -1496,6 +1496,14 @@ value:
   emptyObject: 'Prázdný objekt'
   # Badge on a text cell that holds JSON encoded as base64; base64 and JSON stay as is.
   encodedBase64Json: 'base64 JSON'
+  # Badge on a text value holding JSON that stops partway, shown closed up. JSON stays as is.
+  cutJsonBadge: 'JSON, useknutý'
+  # The same badge, when the JSON was encoded as base64. base64 and JSON stay as is.
+  cutBase64JsonBadge: 'base64 JSON, useknutý'
+  # Tooltip on that badge.
+  cutJsonTitle: 'Tento JSON končí v půli: zbytek odřízlo to, co hodnotu vytvořilo. Je zobrazený uzavřený tam, kde končí'
+  # Tooltip on the warning mark beside the one value in cut-short JSON that the cut fell inside.
+  cutValue: 'Tady byl JSON useknut: tato hodnota nemusí být úplná'
   # Tooltip on the warning mark beside the decoded start of base64 JSON that arrived cut short
   # (it ended in …). base64 and JSON stay as is.
   base64CutShort: 'Z tohoto base64 JSON je tu jen začátek: zbytek odřízlo to, co hodnotu vytvořilo'

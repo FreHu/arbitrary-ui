@@ -1502,6 +1502,14 @@ value:
   emptyObject: 'Empty object'
   # Badge on a text cell that holds JSON encoded as base64; base64 and JSON stay as is.
   encodedBase64Json: 'base64 JSON'
+  # Badge on a text value holding JSON that stops partway, shown closed up. JSON stays as is.
+  cutJsonBadge: 'JSON, cut short'
+  # The same badge, when the JSON was encoded as base64. base64 and JSON stay as is.
+  cutBase64JsonBadge: 'base64 JSON, cut short'
+  # Tooltip on that badge.
+  cutJsonTitle: 'This JSON stops partway: whatever produced the value cut off the rest. It is shown closed where it stops'
+  # Tooltip on the warning mark beside the one value in cut-short JSON that the cut fell inside.
+  cutValue: 'The JSON was cut here: this value may be incomplete'
   # Tooltip on the warning mark beside the decoded start of base64 JSON that arrived cut short
   # (it ended in …). base64 and JSON stay as is.
   base64CutShort: 'Only the start of this base64 JSON is here: whatever produced the value cut off the rest'

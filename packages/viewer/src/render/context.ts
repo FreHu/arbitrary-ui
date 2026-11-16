@@ -242,6 +242,18 @@ export function cellMarkup(): (
 	}
 }
 
+const [getCutAt, setCutAt] = createContext<() => Path | undefined>();
+/** Marks what renders below as JSON cut short: the path of the value the cut fell inside. */
+export const markCutAt = (at: () => Path | undefined) => setCutAt(at);
+/** The path of the value a cut fell inside, in cut-short JSON rendering above; outside one, none. */
+export function cutAt(): () => Path | undefined {
+	try {
+		return getCutAt();
+	} catch {
+		return () => undefined;
+	}
+}
+
 /** Settings, or defaults when a component renders outside the page (e.g. in tests). */
 export function settings(): RenderSettings {
 	try {

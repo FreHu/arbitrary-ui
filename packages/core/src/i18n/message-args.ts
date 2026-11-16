@@ -584,6 +584,10 @@ export interface MessageArgs {
 	'value.clickToShrink': never;
 	'value.clockUnclear': never;
 	'value.copyOriginal': never;
+	'value.cutBase64JsonBadge': never;
+	'value.cutJsonBadge': never;
+	'value.cutJsonTitle': never;
+	'value.cutValue': never;
 	'value.damagedImage': { format: string | number };
 	'value.damagedImageTitle': never;
 	'value.dateUnitUnclear': never;

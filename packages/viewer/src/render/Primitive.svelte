@@ -21,7 +21,14 @@
 	import { componentFor } from '../plugins';
 	import { FileBeside } from './file-beside.svelte';
 	import Chip from './Chip.svelte';
-	import { cellMarkup, countFormatter, inOpenApi, settings } from './context';
+	import {
+		cellMarkup,
+		countFormatter,
+		cutAt,
+		inOpenApi,
+		markCutAt,
+		settings
+	} from './context';
 	import { markdownGlimpse } from '@arbitrary-ui/core/infer/markdown';
 	import { openApiHint } from '@arbitrary-ui/core/infer/openapi';
 	import JsonDocument from './JsonDocument.svelte';
@@ -116,28 +123,55 @@
 	/** Shorter than this, a cell's text rarely wraps past two lines, so it isn't made clickable. */
 	const CLAMP_FROM = 80;
 
-	const badge = $derived.by((): { text: string; title?: string } => {
-		const e = f.encoded;
-		if (e?.as === 'jwt') {
-			const { alg, typ, kid } = e.header;
-			return {
-				text: t('value.jwtBadge', { alg: String(alg) }),
-				title: t('value.jwtTitle', {
-					header: JSON.stringify({
-						alg,
-						typ,
-						kid
+	/** Cut-short JSON above this value: the path of the value its cut fell inside. */
+	const outerCut = cutAt();
+	const cutHere = $derived(!!path && samePath(outerCut(), path));
+	markCutAt(() =>
+		f.encoded?.as === 'cut' && f.encoded.at && path
+			? [...path, ...f.encoded.at]
+			: outerCut()
+	);
+
+	const badge = $derived.by(
+		(): { text: string; title?: string; warn?: boolean } => {
+			const e = f.encoded;
+			if (e?.as === 'cut')
+				return {
+					text: e.base64
+						? t('value.cutBase64JsonBadge')
+						: t('value.cutJsonBadge'),
+					title: t('value.cutJsonTitle'),
+					warn: true
+				};
+			if (e?.as === 'jwt') {
+				const { alg, typ, kid } = e.header;
+				return {
+					text: t('value.jwtBadge', { alg: String(alg) }),
+					title: t('value.jwtTitle', {
+						header: JSON.stringify({
+							alg,
+							typ,
+							kid
+						})
 					})
-				})
+				};
+			}
+			return {
+				text:
+					e?.as === 'base64'
+						? t('value.encodedBase64Json')
+						: t('value.jsonStringBadge')
 			};
 		}
-		return {
-			text:
-				e?.as === 'base64'
-					? t('value.encodedBase64Json')
-					: t('value.jsonStringBadge')
-		};
-	});
+	);
+
+	function samePath(a: Path | undefined, b: Path): boolean {
+		return (
+			!!a
+			&& a.length === b.length
+			&& a.every((p, i) => String(p) === String(b[i]))
+		);
+	}
 </script>
 
 {#snippet label(text: string)}
@@ -157,6 +191,17 @@
 {/snippet}
 
 {#snippet shown()}
+	{#if cutHere}
+		<!-- The value cut-short JSON stopped inside: a mark says it may be incomplete. -->
+		<span
+			class="au-cut-value warning"
+			role="img"
+			use:tooltip={t('value.cutValue')}
+			aria-label={t('value.cutValue')}
+		>
+			<IconTriangleAlert aria-hidden="true" />
+		</span>
+	{/if}
 	{#if summary && (f.aria || f.code)}
 		<span class="headline">
 			{@render label(f.aria?.caption ?? f.code!.caption)}
@@ -320,24 +365,29 @@
 		</span>
 	{:else if f.kind === 'json'}
 		<div class="au-json-string json-string">
-			<span
-				class="badge info kind encoding"
-				use:tooltip={badge.title}
-			>
-				{badge.text}
-			</span>
-			{#if f.encoded}
-				<button
-					class="link more"
-					onclick={() => (showFull = !showFull)}
+			<div class="encoding-row">
+				<span
+					class={['badge', 'encoding', badge.warn ? 'warn' : ['info', 'kind']]}
+					use:tooltip={badge.title}
 				>
-					{showFull ? t('value.hideRaw') : t('value.showRaw')}
-				</button>
-				{#if showFull}
-					<div class="raw">
-						{f.text}
-					</div>
+					{#if badge.warn}
+						<IconTriangleAlert aria-hidden="true" />
+					{/if}
+					{badge.text}
+				</span>
+				{#if f.encoded}
+					<button
+						class="link more"
+						onclick={() => (showFull = !showFull)}
+					>
+						{showFull ? t('value.hideRaw') : t('value.showRaw')}
+					</button>
 				{/if}
+			</div>
+			{#if f.encoded && showFull}
+				<div class="raw">
+					{f.text}
+				</div>
 			{/if}
 			<JsonDocument
 				value={f.parsed}
@@ -526,9 +576,41 @@
 			letter-spacing: 0.025em;
 			text-transform: uppercase;
 		}
-		.encoding {
-			display: inline-block;
+		/* The badge naming what the JSON came as, and the button that shows it as written. */
+		.encoding-row {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 0.25rem 0.5rem;
 			margin-bottom: 0.25rem;
+		}
+		.encoding {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.25rem;
+			/* A warning reads at the text's size, not as a small-caps label. */
+			&.warn {
+				padding-block: 0.125rem;
+				font-size: var(--text-xs);
+				line-height: var(--text-xs--line-height);
+				font-weight: 500;
+			}
+			& :global(svg) {
+				width: 1em;
+				height: 1em;
+			}
+		}
+		.encoding-row .more {
+			margin-left: 0;
+		}
+		.au-cut-value {
+			display: inline-flex;
+			margin-inline-end: 0.25rem;
+			vertical-align: -0.125em;
+			& :global(svg) {
+				width: 0.875em;
+				height: 0.875em;
+			}
 		}
 		.copy {
 			position: absolute;
@@ -656,7 +738,7 @@
 			border-radius: var(--radius-sm);
 		}
 		.json-string {
-			margin-top: 0.25rem;
+			margin-top: 0.5rem;
 		}
 		.more {
 			margin-left: 0.25rem;
