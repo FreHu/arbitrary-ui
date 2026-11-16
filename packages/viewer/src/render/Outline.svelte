@@ -793,7 +793,11 @@
 		}
 		/* The colon by CSS: in the markup, the formatter would part it from the key. */
 		.named {
-			flex-shrink: 0;
+			/* A long key (a markdown cell's text) wraps in under half the line: its value keeps the rest. */
+			flex-shrink: 1;
+			min-width: min(12ch, 100%);
+			max-width: 45%;
+			overflow-wrap: anywhere;
 			&::after {
 				content: ':';
 				color: var(--color-ink-soft);

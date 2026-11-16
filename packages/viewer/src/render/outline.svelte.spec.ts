@@ -55,6 +55,27 @@ describe('Outline', () => {
 		expect(lineOf(['meta', 'owner', 'name'])).toBeNull();
 	});
 
+	it('wraps a long key in under half the line, leaving its value the rest', async () => {
+		await page.viewport(600, 600);
+		const long =
+			'зеленого цвета (also accepted: зелёного цвета, зеленый, зелёный, зеленая, зелёная, зеленое, зелёное)';
+		await render(Outline, {
+			value: {
+				[long]: `\`${long}\` (also accepted: \`зелёного цвета\`)`,
+				[`${long} again`]: {}
+			}
+		});
+		const line = lineOf([long])!;
+		const key = line.querySelector<HTMLElement>('.named')!;
+		const value = line.querySelector<HTMLElement>('.value')!;
+		const width = line.getBoundingClientRect().width;
+		expect(key.getBoundingClientRect().width).toBeLessThanOrEqual(width * 0.46);
+		expect(value.getBoundingClientRect().width).toBeGreaterThan(width * 0.45);
+		// A key with no value beside it stays inside the line too.
+		const alone = lineOf([`${long} again`])!;
+		expect(alone.scrollWidth).toBeLessThanOrEqual(alone.clientWidth + 1);
+	});
+
 	it('keeps the sign of a negative zero', async () => {
 		await render(Outline, { value: { zero: -0 } });
 		expect(lineOf(['zero'])?.textContent).toContain('-0');
