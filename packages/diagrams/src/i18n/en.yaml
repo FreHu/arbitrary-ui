@@ -35,3 +35,12 @@ diagrams:
       RL {Left}
       TB {Down}
       other {Down}}
+  # A menu toggle on a sequence diagram: its participants drawn again at the bottom.
+  mirrored: 'Participants at the bottom too'
+  # A menu toggle on a sequence diagram: each message numbered in order.
+  numbered: 'Number the messages'
+  # Read by screen readers for a drawn sequence diagram. {n} is how many participants it has.
+  sequence: |-
+    {count, plural,
+      one {Sequence diagram · {n} participant}
+      other {Sequence diagram · {n} participants}}

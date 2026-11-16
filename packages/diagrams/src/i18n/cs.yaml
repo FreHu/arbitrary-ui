@@ -24,3 +24,10 @@ diagrams:
       RL {Doleva}
       TB {Dolů}
       other {Dolů}}
+  mirrored: 'Účastníci i dole'
+  numbered: 'Číslovat zprávy'
+  sequence: |-
+    {count, plural,
+      one {Sekvenční diagram · {n} účastník}
+      few {Sekvenční diagram · {n} účastníci}
+      other {Sekvenční diagram · {n} účastníků}}

@@ -11,7 +11,7 @@ withPlugin(diagrams);
 
 const fence = (code: string) => `\`\`\`mermaid\n${code}\n\`\`\`\n`;
 
-describe('Mermaid flowcharts', () => {
+describe('Mermaid diagrams', () => {
 	it('draw: each node’s text in its shape, edges with their labels, none overlapping', async () => {
 		await showMarkdown(
 			fence(
@@ -93,10 +93,49 @@ describe('Mermaid flowcharts', () => {
 		expect(file).toMatch(/<rect[^>]*style="fill:rgb/);
 	});
 
+	it('draw a sequence diagram: lifelines, messages in order, a note, a block, numbers on request', async () => {
+		await showMarkdown(
+			fence(
+				'sequenceDiagram\n  actor Customer\n  participant Shop\n  Customer->>+Shop: Place order\n  loop until paid\n    Shop-->>Customer: Reminder\n  end\n  Note over Shop: Retries three times\n  Shop-->>-Customer: Confirmation'
+			)
+		);
+		const chart = page.getByRole('img', {
+			name: 'Sequence diagram · 2 participants'
+		});
+		await expect.element(chart).toBeVisible();
+		const svg = chart.element() as SVGSVGElement;
+		const messages = [...svg.querySelectorAll('.message')];
+		expect(messages.map((m) => m.textContent?.trim())).toEqual([
+			'Place order',
+			'Reminder',
+			'Confirmation'
+		]);
+		const ys = messages.map((m) => m.getBoundingClientRect().top);
+		expect(ys).toEqual([...ys].sort((a, b) => a - b));
+		expect(svg.querySelectorAll('.lifeline')).toHaveLength(2);
+		expect(svg.querySelector('.block.loop')?.textContent).toContain(
+			'[until paid]'
+		);
+		expect(svg.querySelectorAll('.activation')).toHaveLength(1);
+		expect(svg.querySelector('.actor')).not.toBeNull();
+
+		svg.dispatchEvent(
+			new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
+		);
+		await page
+			.getByRole('menuitemcheckbox', { name: 'Number the messages' })
+			.click();
+		await expect
+			.poll(() =>
+				[...svg.querySelectorAll('.number-text')].map((n) => n.textContent)
+			)
+			.toEqual(['1', '2', '3']);
+	});
+
 	it('leave a diagram it doesn’t draw as its code, under its caption', async () => {
-		await showMarkdown(fence('sequenceDiagram\n  A->>B: hi'));
+		await showMarkdown(fence('classDiagram\n  A <|-- B'));
 		await expect.element(page.getByText('Mermaid diagram')).toBeVisible();
-		await expect.element(page.getByText(/sequenceDiagram/)).toBeVisible();
+		await expect.element(page.getByText(/classDiagram/)).toBeVisible();
 		expect(document.querySelector('figure[data-drawn]')).toBeNull();
 	});
 });

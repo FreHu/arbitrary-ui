@@ -5,6 +5,9 @@ export interface MessageArgs {
 	'diagrams.flowchart': { count: number; n: string | number };
 	'diagrams.lineLabels': never;
 	'diagrams.lines': never;
+	'diagrams.mirrored': never;
+	'diagrams.numbered': never;
+	'diagrams.sequence': { count: number; n: string | number };
 	'diagrams.showCode': never;
 	'diagrams.spacing': never;
 	'diagrams.spacingOf': { spacing: 'compact' | 'normal' | 'roomy' };

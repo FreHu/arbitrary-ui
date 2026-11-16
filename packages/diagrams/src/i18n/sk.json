@@ -8,5 +8,8 @@
 	"diagrams.spacing": "Rozostupy",
 	"diagrams.spacingOf": "{spacing, select,\n  compact {Tesné}\n  roomy {Voľné}\n  normal {Bežné}\n  other {Bežné}}",
 	"diagrams.straight": "Rovné",
-	"diagrams.towards": "{direction, select,\n  LR {Doprava}\n  BT {Nahor}\n  RL {Doľava}\n  TB {Nadol}\n  other {Nadol}}"
+	"diagrams.towards": "{direction, select,\n  LR {Doprava}\n  BT {Nahor}\n  RL {Doľava}\n  TB {Nadol}\n  other {Nadol}}",
+	"diagrams.mirrored": "Účastníci aj dole",
+	"diagrams.numbered": "Číslovať správy",
+	"diagrams.sequence": "{count, plural,\n  one {Sekvenčný diagram · {n} účastník}\n  few {Sekvenčný diagram · {n} účastníci}\n  other {Sekvenčný diagram · {n} účastníkov}}"
 }

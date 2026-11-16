@@ -1,6 +1,8 @@
 # Diagrams
 
-A plugin for Arbitrary UI ([what plugins are](../../docs/plugins.md)): Mermaid's flowcharts in markdown, drawn in the viewer's own colours, light and dark, in every theme.
+A plugin for Arbitrary UI ([what plugins are](../../docs/plugins.md)): Mermaid's flowcharts and sequence diagrams in markdown, drawn in the viewer's own colours, light and dark, in every theme. They are most of the Mermaid in markdown files: on GitHub, about 70% flowcharts and 15% sequence diagrams.
+
+Every drawn diagram stays text in the page, for search and copying. **Right-click** one to show its code under it, or for **SVG**: copy it or download it as a file, in the colours it has on the page. A diagram with a line it can't read stays its code, as do the other kinds of Mermaid diagram, under the caption "Mermaid diagram": a drawing that's wrong would be worse.
 
 ## Mermaid flowcharts
 
@@ -13,15 +15,26 @@ A ` ```mermaid ` block that starts with `flowchart` or `graph` is drawn: flowcha
 - Chains (`A --> B --> C`), groups (`A & B --> C`), and subgraphs, nested, with titles.
 - Styling (`classDef`, `class`, `style`, `linkStyle`, `:::name`), `click` and `direction` inside a subgraph are read and left out: the chart takes the viewer's colours.
 
-A flowchart with a line it can't read stays its code, as do the other kinds of Mermaid diagram, under the caption "Mermaid diagram": a drawing that's wrong would be worse.
+The layout is [dagre](https://github.com/dagrejs/dagre)'s (MIT): ranks along the direction, crossings kept few. The text is the page's font, wrapped as Mermaid wraps it.
 
-The layout is [dagre](https://github.com/dagrejs/dagre)'s (MIT): ranks along the direction, crossings kept few. The text is the page's font, wrapped as Mermaid wraps it, and stays text in the page.
+**Right-click** a chart to lay it out another way: its direction (down, right, up, left, whatever its code says), the spacing (compact, normal, roomy), lines curved or straight, and the labels on lines shown or left out. The choices last until the page reloads.
 
-**Right-click** a chart to lay it out another way: its direction (down, right, up, left, whatever its code says), the spacing (compact, normal, roomy), lines curved or straight, the labels on lines shown or left out, and its code shown under it. **SVG** copies the chart or downloads it as a file, in the colours it has on the page. The choices last until the page reloads.
+## Mermaid sequence diagrams
+
+A ` ```mermaid ` block that starts with `sequenceDiagram` is drawn: a lifeline per participant, the messages going down between them. What it reads, by [Mermaid's documentation](https://mermaid.js.org/syntax/sequenceDiagram.html):
+
+- Participants and actors, declared (`participant A as Alice`, `actor B`) or met in a message, in the order they come.
+- Messages with every arrow (`->`, `-->`, `->>`, `-->>`, `-x`, `--x`, `-)`, `--)`, `<<->>`, `<<-->>`), to another participant or back to the same one.
+- Activations, by `activate`/`deactivate` or a message's `+`/`-`: a bar on the lifeline, the arrows meeting its edge.
+- Notes left of, right of or over one participant, or over two.
+- Blocks, nested: `loop`, `alt`/`else`, `opt`, `par`/`and`, `critical`/`option`, `break`, framed around the participants they involve, and `rect`, a tint behind them. `box` is read and left out.
+- `autonumber`: each message numbered.
+
+`create`, `destroy` and links leave the diagram as its code. **Right-click** to number the messages, or to leave out the participants drawn again at the bottom.
 
 ## Inside
 
-- `src/flowchart.ts`: reading a flowchart into nodes, edges and subgraphs.
-- `src/layout.ts`: placing it with dagre.
-- `src/Flowchart.svelte`: drawing it as SVG.
+- `src/flowchart.ts`, `src/layout.ts`, `src/Flowchart.svelte`: reading a flowchart, placing it with dagre, drawing it.
+- `src/sequence.ts`, `src/sequence-layout.ts`, `src/SequenceDiagram.svelte`: the same for a sequence diagram.
+- `src/Diagram.svelte`, `src/measure.ts`, `src/TextLines.svelte`, `src/svg-file.ts`: what every diagram shares: its frame, arrowheads and look, the menu's lines for its code and SVG, its text measured in the page's font.
 - `src/mermaid.ts`, `src/Mermaid.svelte`, `src/viewer.ts`: which ` ```mermaid ` blocks it draws (`ViewerPlugin.fences` with `draws`).

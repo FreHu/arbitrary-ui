@@ -24,3 +24,10 @@ diagrams:
       RL {Doľava}
       TB {Nadol}
       other {Nadol}}
+  mirrored: 'Účastníci aj dole'
+  numbered: 'Číslovať správy'
+  sequence: |-
+    {count, plural,
+      one {Sekvenčný diagram · {n} účastník}
+      few {Sekvenčný diagram · {n} účastníci}
+      other {Sekvenčný diagram · {n} účastníkov}}

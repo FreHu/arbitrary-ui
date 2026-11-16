@@ -106,7 +106,7 @@ Features built as plugins ([what that means](docs/plugins.md)). This build ships
 - **[Music](packages/music/README.md)**: sound files and sounds inside data play with a waveform, a spectrogram or a visualization; synchronized lyrics follow them; notes draw as a piano roll; folders of songs play as playlists.
 - **[Pictures](packages/pictures/README.md)**: picture files open as the picture with what their file says: size and colours, camera and exposure, when and where it was taken, the prompt an AI image tool wrote into a PNG.
 - **[Math](packages/math/README.md)**: formulas in markdown, written in TeX (`$x^2$`, `$$…$$`, math blocks), drawn as formulas the browser lays out and reads aloud.
-- **[Diagrams](packages/diagrams/README.md)**: Mermaid's flowcharts in markdown drawn in the viewer's own colours, laid out another way from a right-click, copied as SVG; other Mermaid diagrams stay their code.
+- **[Diagrams](packages/diagrams/README.md)**: Mermaid's flowcharts and sequence diagrams in markdown drawn in the viewer's own colours, laid out another way from a right-click, copied as SVG; other Mermaid diagrams stay their code.
 
 ## Opening files and folders
 

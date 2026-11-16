@@ -8,5 +8,8 @@
 	"diagrams.spacing": "Відступи",
 	"diagrams.spacingOf": "{spacing, select,\n  compact {Щільно}\n  roomy {Просторо}\n  normal {Звичайно}\n  other {Звичайно}}",
 	"diagrams.straight": "Прямі",
-	"diagrams.towards": "{direction, select,\n  LR {Праворуч}\n  BT {Вгору}\n  RL {Ліворуч}\n  TB {Вниз}\n  other {Вниз}}"
+	"diagrams.towards": "{direction, select,\n  LR {Праворуч}\n  BT {Вгору}\n  RL {Ліворуч}\n  TB {Вниз}\n  other {Вниз}}",
+	"diagrams.mirrored": "Учасники й унизу",
+	"diagrams.numbered": "Нумерувати повідомлення",
+	"diagrams.sequence": "{count, plural,\n  one {Діаграма послідовності · {n} учасник}\n  few {Діаграма послідовності · {n} учасники}\n  many {Діаграма послідовності · {n} учасників}\n  other {Діаграма послідовності · {n} учасника}}"
 }
