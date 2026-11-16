@@ -342,8 +342,13 @@
 			// platform's: CRLF on Windows, which every later example was then converted to.
 			model!.setEOL(api!.editor.EndOfLineSequence.LF);
 		} else {
-			// Replace via an edit so the change stays undoable.
+			// Replace via edits so the change stays undoable, one step. Emptied first: replaced in
+			// one edit, Monaco reports each line the two texts share as changed, and each report
+			// sums the line heights again, so 30,000 lines froze the page for 4 s (profiled).
 			editor.pushUndoStop();
+			editor.executeEdits('external', [
+				{ range: model!.getFullModelRange(), text: '' }
+			]);
 			editor.executeEdits('external', [
 				{ range: model!.getFullModelRange(), text }
 			]);
