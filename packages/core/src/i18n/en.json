@@ -605,6 +605,7 @@
 	"value.jwtTitle": "JSON Web Token payload. Header: {header}. The signature is not checked.",
 	"value.keyColumn": "Key: {prefix}…",
 	"value.localMissing": "{path} isn't in the opened folder, or no folder is open: open the data's folder to see it",
+	"value.markdownCallout": "{kind, select,\n  abstract {Abstract}\n  info {Info}\n  todo {To do}\n  tip {Tip}\n  important {Important}\n  success {Success}\n  question {Question}\n  warning {Warning}\n  caution {Caution}\n  failure {Failure}\n  danger {Danger}\n  bug {Bug}\n  example {Example}\n  quote {Quote}\n  note {Note}\n  other {Note}}",
 	"value.markdownFootnoteBack": "Back to footnote {n} in the text",
 	"value.markdownFootnoteBackAgain": "Back to footnote {n} in the text, citation {m}",
 	"value.markdownFootnotes": "Footnotes",

@@ -602,14 +602,23 @@
 	.au-markdown hr {
 		border-color: var(--color-line);
 	}
-	/* A task list's items: the checkbox in place of the bullet. */
+	/* A task list: the checkbox in place of the bullet, the list at the text's edge, a list inside an
+	   item indented under it. */
 	.au-markdown
 		li:is(
 			:has(> input[type='checkbox']:first-child),
 			:has(> p:first-child > input[type='checkbox']:first-child)
 		) {
 		list-style: none;
-		margin-inline-start: -1.25rem;
+	}
+	.au-markdown
+		:is(ul, ol):has(> li > :is(input, p > input)[type='checkbox']:first-child) {
+		padding-left: 0;
+	}
+	.au-markdown
+		li
+		:is(ul, ol):has(> li > :is(input, p > input)[type='checkbox']:first-child) {
+		padding-left: 1.25rem;
 	}
 	.au-markdown li > :is(input, p > input)[type='checkbox']:first-child {
 		margin-inline-end: 0.4em;
@@ -624,6 +633,124 @@
 	}
 	.au-markdown .footnotes p {
 		display: inline;
+	}
+	/* A callout (`> [!WARNING]`): a box coloured by its kind, its title after the kind's icon
+	   (lucide's), folding when it's a <details>. */
+	.au-markdown .au-callout {
+		--callout: var(--color-accent);
+		padding: 0.5rem 0.75rem;
+		border-left-width: 3px;
+		border-color: var(--callout);
+		border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
+		background-color: color-mix(in oklab, var(--callout) 6%, transparent);
+	}
+	.au-markdown .au-callout:is([data-callout='tip'], [data-callout='success']) {
+		--callout: var(--color-good);
+	}
+	.au-markdown
+		.au-callout:is([data-callout='important'], [data-callout='example']) {
+		--callout: var(--color-info);
+	}
+	.au-markdown
+		.au-callout:is([data-callout='question'], [data-callout='warning']) {
+		--callout: var(--color-warn);
+	}
+	.au-markdown
+		.au-callout:is(
+			[data-callout='caution'],
+			[data-callout='failure'],
+			[data-callout='danger'],
+			[data-callout='bug']
+		) {
+		--callout: var(--color-bad);
+	}
+	.au-markdown .au-callout:is([data-callout='quote']) {
+		--callout: var(--color-muted);
+	}
+	:where(.au-markdown .au-callout > :not(:last-child)) {
+		margin-block: 0 0.5rem;
+	}
+	.au-markdown .au-callout-title {
+		display: flex;
+		align-items: center;
+		gap: 0.4em;
+		color: var(--callout);
+		font-weight: 600;
+		&::before {
+			content: '';
+			flex: none;
+			width: 1.1em;
+			height: 1.1em;
+			mask: var(--callout-icon) center / contain no-repeat;
+			background-color: currentColor;
+		}
+	}
+	.au-markdown summary.au-callout-title {
+		cursor: pointer;
+		list-style: none;
+		&::-webkit-details-marker {
+			display: none;
+		}
+		&::after {
+			content: '';
+			width: 1em;
+			height: 1em;
+			mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m9 18l6-6l-6-6'/%3E%3C/svg%3E")
+				center / contain no-repeat;
+			background-color: currentColor;
+			transition: rotate 0.15s;
+		}
+	}
+	.au-markdown details.au-callout[open] > summary::after {
+		rotate: 90deg;
+	}
+	.au-markdown details.au-callout:not([open]) > summary {
+		margin-block-end: 0;
+	}
+	.au-markdown .au-callout[data-callout='note'] {
+		--callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4m0-4h.01'/%3E%3C/g%3E%3C/svg%3E");
+	}
+	.au-markdown .au-callout[data-callout='abstract'] {
+		--callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='2'%3E%3Crect width='8' height='4' x='8' y='2' rx='1' ry='1'/%3E%3Cpath d='M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2m4 7h4m-4 5h4m-8-5h.01M8 16h.01'/%3E%3C/g%3E%3C/svg%3E");
+	}
+	.au-markdown .au-callout[data-callout='info'] {
+		--callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4m0-4h.01'/%3E%3C/g%3E%3C/svg%3E");
+	}
+	.au-markdown .au-callout[data-callout='todo'] {
+		--callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m16 9l-5.5 5.5L8 12'/%3E%3C/g%3E%3C/svg%3E");
+	}
+	.au-markdown .au-callout[data-callout='tip'] {
+		--callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M15 14c.2-1 .7-1.7 1.5-2.5c1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5c.7.7 1.3 1.5 1.5 2.5m0 4h6m-5 4h4'/%3E%3C/svg%3E");
+	}
+	.au-markdown .au-callout[data-callout='important'] {
+		--callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2zm-10-2h.01M12 7v4'/%3E%3C/svg%3E");
+	}
+	.au-markdown .au-callout[data-callout='success'] {
+		--callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M20 6L9 17l-5-5'/%3E%3C/svg%3E");
+	}
+	.au-markdown .au-callout[data-callout='question'] {
+		--callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5m0 4h.01'/%3E%3C/g%3E%3C/svg%3E");
+	}
+	.au-markdown .au-callout[data-callout='warning'] {
+		--callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m21.73 18l-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3M12 9v4m0 4h.01'/%3E%3C/svg%3E");
+	}
+	.au-markdown .au-callout[data-callout='caution'] {
+		--callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M12 16h.01M12 8v4m3.312-10a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z'/%3E%3C/svg%3E");
+	}
+	.au-markdown .au-callout[data-callout='failure'] {
+		--callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M18 6L6 18M6 6l12 12'/%3E%3C/svg%3E");
+	}
+	.au-markdown .au-callout[data-callout='danger'] {
+		--callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z'/%3E%3C/svg%3E");
+	}
+	.au-markdown .au-callout[data-callout='bug'] {
+		--callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='2'%3E%3Cpath d='M12 20v-9m2-4a4 4 0 0 1 4 4v3a6 6 0 0 1-12 0v-3a4 4 0 0 1 4-4zm.12-3.12L16 2'/%3E%3Cpath d='M21 21a4 4 0 0 0-3.81-4M21 5a4 4 0 0 1-3.55 3.97M22 13h-4M3 21a4 4 0 0 1 3.81-4M3 5a4 4 0 0 0 3.55 3.97M6 13H2M8 2l1.88 1.88M9 7.13V6a3 3 0 1 1 6 0v1.13'/%3E%3C/g%3E%3C/svg%3E");
+	}
+	.au-markdown .au-callout[data-callout='example'] {
+		--callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M3 5h.01M3 12h.01M3 19h.01M8 5h13M8 12h13M8 19h13'/%3E%3C/svg%3E");
+	}
+	.au-markdown .au-callout[data-callout='quote'] {
+		--callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2a1 1 0 0 1 1 1v1a2 2 0 0 1-2 2a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1a6 6 0 0 0 6-6V5a2 2 0 0 0-2-2zM5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2a1 1 0 0 1 1 1v1a2 2 0 0 1-2 2a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1a6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z'/%3E%3C/svg%3E");
 	}
 
 	/* Chips in a cell stay on one line; the table scrolls instead. */

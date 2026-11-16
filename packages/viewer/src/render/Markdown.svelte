@@ -17,6 +17,7 @@
 			done: t('value.markdownTaskDone'),
 			open: t('value.markdownTaskOpen')
 		},
+		calloutTitle: (kind) => t('value.markdownCallout', { kind }),
 		footnotes: {
 			label: t('value.markdownFootnotes'),
 			backLabel: (note, citation) =>

@@ -605,6 +605,7 @@
 	"value.jwtTitle": "Obsah tokenu JSON Web Token. Hlavička: {header}. Podpis se neověřuje.",
 	"value.keyColumn": "Klíč: {prefix}…",
 	"value.localMissing": "{path} není v otevřené složce, nebo není otevřená žádná složka: otevřete složku s daty",
+	"value.markdownCallout": "{kind, select,\n  abstract {Shrnutí}\n  info {Informace}\n  todo {Úkol}\n  tip {Tip}\n  important {Důležité}\n  success {Hotovo}\n  question {Otázka}\n  warning {Upozornění}\n  caution {Pozor}\n  failure {Nezdar}\n  danger {Nebezpečí}\n  bug {Chyba}\n  example {Příklad}\n  quote {Citace}\n  note {Poznámka}\n  other {Poznámka}}",
 	"value.markdownFootnoteBack": "Zpět k poznámce {n} v textu",
 	"value.markdownFootnoteBackAgain": "Zpět k poznámce {n} v textu, {m}. odkaz",
 	"value.markdownFootnotes": "Poznámky pod čarou",

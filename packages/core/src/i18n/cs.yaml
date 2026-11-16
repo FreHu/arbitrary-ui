@@ -1542,6 +1542,24 @@ value:
   # Tooltip on a sound or image that is a path to a file beside the data, when it can't be read.
   # {path} is the path as the data writes it, e.g. clips/intro.mp3.
   localMissing: '{path} není v otevřené složce, nebo není otevřená žádná složka: otevřete složku s daty'
+  markdownCallout: |-
+    {kind, select,
+      abstract {Shrnutí}
+      info {Informace}
+      todo {Úkol}
+      tip {Tip}
+      important {Důležité}
+      success {Hotovo}
+      question {Otázka}
+      warning {Upozornění}
+      caution {Pozor}
+      failure {Nezdar}
+      danger {Nebezpečí}
+      bug {Chyba}
+      example {Příklad}
+      quote {Citace}
+      note {Poznámka}
+      other {Poznámka}}
   markdownFootnoteBack: 'Zpět k poznámce {n} v textu'
   markdownFootnoteBackAgain: 'Zpět k poznámce {n} v textu, {m}. odkaz'
   markdownFootnotes: 'Poznámky pod čarou'

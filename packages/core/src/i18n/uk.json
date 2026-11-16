@@ -605,6 +605,7 @@
 	"value.jwtTitle": "Корисне навантаження JSON Web Token. Заголовок: {header}. Підпис не перевіряється.",
 	"value.keyColumn": "Ключ: {prefix}…",
 	"value.localMissing": "{path} немає у відкритій папці, або жодну папку не відкрито: відкрийте папку з даними, щоб побачити його",
+	"value.markdownCallout": "{kind, select,\n  abstract {Коротко}\n  info {Інформація}\n  todo {Завдання}\n  tip {Порада}\n  important {Важливо}\n  success {Готово}\n  question {Питання}\n  warning {Попередження}\n  caution {Обережно}\n  failure {Невдача}\n  danger {Небезпека}\n  bug {Помилка}\n  example {Приклад}\n  quote {Цитата}\n  note {Примітка}\n  other {Примітка}}",
 	"value.markdownFootnoteBack": "Назад до виноски {n} у тексті",
 	"value.markdownFootnoteBackAgain": "Назад до виноски {n} у тексті, посилання {m}",
 	"value.markdownFootnotes": "Виноски",

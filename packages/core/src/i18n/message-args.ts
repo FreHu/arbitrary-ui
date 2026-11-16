@@ -610,6 +610,7 @@ export interface MessageArgs {
 	'value.jwtTitle': { header: string | number };
 	'value.keyColumn': { prefix: string | number };
 	'value.localMissing': { path: string | number };
+	'value.markdownCallout': { kind: 'abstract' | 'bug' | 'caution' | 'danger' | 'example' | 'failure' | 'important' | 'info' | 'note' | 'question' | 'quote' | 'success' | 'tip' | 'todo' | 'warning' };
 	'value.markdownFootnoteBack': { n: string | number };
 	'value.markdownFootnoteBackAgain': { m: string | number; n: string | number };
 	'value.markdownFootnotes': never;

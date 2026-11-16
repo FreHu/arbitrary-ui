@@ -605,6 +605,7 @@
 	"value.jwtTitle": "Obsah tokenu JSON Web Token. Hlavička: {header}. Podpis sa neoveruje.",
 	"value.keyColumn": "Kľúč: {prefix}…",
 	"value.localMissing": "{path} nie je v otvorenom priečinku alebo nie je otvorený žiadny priečinok: otvorte priečinok s dátami",
+	"value.markdownCallout": "{kind, select,\n  abstract {Zhrnutie}\n  info {Informácia}\n  todo {Úloha}\n  tip {Tip}\n  important {Dôležité}\n  success {Hotovo}\n  question {Otázka}\n  warning {Upozornenie}\n  caution {Pozor}\n  failure {Nezdar}\n  danger {Nebezpečenstvo}\n  bug {Chyba}\n  example {Príklad}\n  quote {Citát}\n  note {Poznámka}\n  other {Poznámka}}",
 	"value.markdownFootnoteBack": "Späť k poznámke {n} v texte",
 	"value.markdownFootnoteBackAgain": "Späť k poznámke {n} v texte, {m}. odkaz",
 	"value.markdownFootnotes": "Poznámky pod čiarou",

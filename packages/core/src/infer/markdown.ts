@@ -22,6 +22,7 @@ import { decodeNumericCharacterReference } from 'micromark-util-decode-numeric-c
 import { headerNames, typedRows } from './csv';
 import type { TextRange } from './locate';
 import { memoLong } from './memo';
+import { calloutsHtml, type CalloutKind } from './callouts';
 import { escapeHtml, syntaxHtml } from './highlight';
 import { parseYaml } from './yaml';
 
@@ -78,6 +79,8 @@ export interface MarkdownHtmlOptions {
 	footnotes?: Pick<FootnoteOptions, 'label' | 'backLabel'>;
 	/** What a task's checkbox says it is, in the reader's language. */
 	tasks?: { done: string; open: string };
+	/** A callout's title when its author gave none ("Warning"), in the reader's language. */
+	calloutTitle?: (kind: CalloutKind) => string;
 }
 
 /**
@@ -125,29 +128,29 @@ function compile(
 	{
 		idPrefix = 'user-content-',
 		footnotes,
-		tasks = { done: 'Done', open: 'Not done' }
+		tasks = { done: 'Done', open: 'Not done' },
+		calloutTitle = (kind) => kind.charAt(0).toUpperCase() + kind.slice(1)
 	}: MarkdownHtmlOptions
 ): string {
-	return (
-		micromark(text, {
-			extensions: GFM(),
-			htmlExtensions: [
-				gfmTableHtml(),
-				gfmStrikethroughHtml(),
-				gfmTaskListItemHtml(),
-				gfmAutolinkLiteralHtml(),
-				gfmFootnoteHtml({ ...footnotes, clobberPrefix: idPrefix })
-			]
-		})
-			// The extension gives the footnotes' heading the same id everywhere.
-			.replaceAll('"footnote-label"', `"${idPrefix}footnote-label"`)
-			// A checkbox with nothing saying what it is would be read out as just "checkbox".
-			.replace(TASK, (_, checked: string) =>
-				checked
-					? `<input type="checkbox" disabled="" checked="" aria-label="${escapeHtml(tasks.done)}" />`
-					: `<input type="checkbox" disabled="" aria-label="${escapeHtml(tasks.open)}" />`
-			)
-	);
+	const html = micromark(text, {
+		extensions: GFM(),
+		htmlExtensions: [
+			gfmTableHtml(),
+			gfmStrikethroughHtml(),
+			gfmTaskListItemHtml(),
+			gfmAutolinkLiteralHtml(),
+			gfmFootnoteHtml({ ...footnotes, clobberPrefix: idPrefix })
+		]
+	})
+		// The extension gives the footnotes' heading the same id everywhere.
+		.replaceAll('"footnote-label"', `"${idPrefix}footnote-label"`)
+		// A checkbox with nothing saying what it is would be read out as just "checkbox".
+		.replace(TASK, (_, checked: string) =>
+			checked
+				? `<input type="checkbox" disabled="" checked="" aria-label="${escapeHtml(tasks.done)}" />`
+				: `<input type="checkbox" disabled="" aria-label="${escapeHtml(tasks.open)}" />`
+		);
+	return calloutsHtml(html, calloutTitle);
 }
 
 /** micromark's HTML with web images as links (or not) and code coloured by its language. */

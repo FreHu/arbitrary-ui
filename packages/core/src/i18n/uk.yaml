@@ -1547,6 +1547,24 @@ value:
   # Tooltip on a sound or image that is a path to a file beside the data, when it can't be read.
   # {path} is the path as the data writes it, e.g. clips/intro.mp3.
   localMissing: '{path} немає у відкритій папці, або жодну папку не відкрито: відкрийте папку з даними, щоб побачити його'
+  markdownCallout: |-
+    {kind, select,
+      abstract {Коротко}
+      info {Інформація}
+      todo {Завдання}
+      tip {Порада}
+      important {Важливо}
+      success {Готово}
+      question {Питання}
+      warning {Попередження}
+      caution {Обережно}
+      failure {Невдача}
+      danger {Небезпека}
+      bug {Помилка}
+      example {Приклад}
+      quote {Цитата}
+      note {Примітка}
+      other {Примітка}}
   markdownFootnoteBack: 'Назад до виноски {n} у тексті'
   markdownFootnoteBackAgain: 'Назад до виноски {n} у тексті, посилання {m}'
   markdownFootnotes: 'Виноски'
