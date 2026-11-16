@@ -539,6 +539,35 @@ function watchlist() {
 }
 
 /**
+ * A made-up stock's trading days as an exchange's API sends them: the day, the first, highest,
+ * lowest and last price, and how many shares changed hands, more on days that moved a lot.
+ */
+function dailyCandles() {
+	const r = random(79);
+	const days: number[] = [];
+	for (let t = Date.UTC(2026, 5, 1); days.length < 90; t += 86_400_000) {
+		const weekday = new Date(t).getUTCDay();
+		if (weekday !== 0 && weekday !== 6) days.push(t);
+	}
+	let close = 42;
+	return days.map((t) => {
+		const open = cents(close * (1 + r.normal() * 0.004));
+		// The day's trades as a walk from the open: its high and low are where it went.
+		const path = [open, ...r.walk(open, 24, 0.00005, 0.007)];
+		close = path.at(-1)!;
+		const move = Math.abs(close - open) / open;
+		return {
+			date: new Date(t).toISOString().slice(0, 10),
+			open,
+			high: cents(Math.max(...path)),
+			low: cents(Math.min(...path)),
+			close: cents(close),
+			volume: Math.round(120_000 * (1 + move * 60) * (0.7 + r.small()))
+		};
+	});
+}
+
+/**
  * Parcel deliveries: each carrier with its own typical time and how much it varies, a few parcels
  * stuck for days. A sum or an average per carrier would hide all of that.
  */
@@ -4223,6 +4252,44 @@ const examples: Example[] = [
 				cs: 'Doba doručení (h)',
 				sk: 'Doba doručenia (h)',
 				uk: 'Час доставки (год)'
+			}
+		}
+	},
+	// Prices that open, peak, dip and close each day: drawn as candlesticks above the table.
+	{
+		file: '05-charts/79-candlesticks',
+		data: dailyCandles(),
+		hints: Object.fromEntries(
+			['open', 'high', 'low', 'close'].map((k) => [
+				k,
+				{ format: 'money', currency: 'EUR' }
+			])
+		),
+		labels: {
+			open: {
+				cs: 'Otevírací',
+				sk: 'Otváracia',
+				uk: 'Відкриття'
+			},
+			high: {
+				cs: 'Nejvyšší',
+				sk: 'Najvyššia',
+				uk: 'Максимум'
+			},
+			low: {
+				cs: 'Nejnižší',
+				sk: 'Najnižšia',
+				uk: 'Мінімум'
+			},
+			close: {
+				cs: 'Závěrečná',
+				sk: 'Záverečná',
+				uk: 'Закриття'
+			},
+			volume: {
+				cs: 'Objem',
+				sk: 'Objem',
+				uk: 'Обсяг'
 			}
 		}
 	},

@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-17
 
+- A candlestick example: a stock's trading days drawn as candles over their volume.
 - The lists of dropdowns open as rounded panels with rounded choices and the chosen one accented, in Chrome and Edge.
 - Line, pie, scatter, histogram, candlestick and heatmap charts can be copied or downloaded as a picture, with their title and legend.
 - Every chart's right-click menu copies or downloads the values it shows as CSV.

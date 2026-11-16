@@ -1,0 +1,7 @@
+{
+	"open": { "cs": "Otevírací", "sk": "Otváracia", "uk": "Відкриття" },
+	"high": { "cs": "Nejvyšší", "sk": "Najvyššia", "uk": "Максимум" },
+	"low": { "cs": "Nejnižší", "sk": "Najnižšia", "uk": "Мінімум" },
+	"close": { "cs": "Závěrečná", "sk": "Záverečná", "uk": "Закриття" },
+	"volume": { "cs": "Objem", "sk": "Objem", "uk": "Обсяг" }
+}

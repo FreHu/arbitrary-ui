@@ -1,0 +1,18 @@
+{
+	"open": {
+		"format": "money",
+		"currency": "EUR"
+	},
+	"high": {
+		"format": "money",
+		"currency": "EUR"
+	},
+	"low": {
+		"format": "money",
+		"currency": "EUR"
+	},
+	"close": {
+		"format": "money",
+		"currency": "EUR"
+	}
+}
