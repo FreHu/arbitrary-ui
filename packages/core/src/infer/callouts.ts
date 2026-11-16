@@ -37,6 +37,45 @@ const KINDS = {
 
 export type CalloutKind = (typeof KINDS)[keyof typeof KINDS];
 
+/** The kind a type is drawn as, and whether it's one of ours: a type of the author's own is a note. */
+export function calloutKind(type: string): {
+	kind: CalloutKind;
+	known: boolean;
+} {
+	const lower = type.toLowerCase();
+	return lower in KINDS
+		? { kind: KINDS[lower as keyof typeof KINDS], known: true }
+		: { kind: 'note', known: false };
+}
+
+/**
+ * A callout's opening tags and its closing one: a box, or a `<details>` when it folds (open when
+ * `fold` is `+`). Without `heading`, the kind's title in the reader's words, or the author's type.
+ */
+export function calloutBox(
+	type: string,
+	fold: '' | '-' | '+',
+	heading: string | undefined,
+	title: (kind: CalloutKind) => string
+): { open: string; close: string } {
+	const { kind, known } = calloutKind(type);
+	const shown =
+		heading
+		?? escapeHtml(
+			known ? title(kind) : type.charAt(0).toUpperCase() + type.slice(1)
+		);
+	const attrs = `class="au-callout" data-callout="${kind}"`;
+	return fold
+		? {
+				open: `<details ${attrs}${fold === '+' ? ' open' : ''}><summary class="au-callout-title">${shown}</summary>`,
+				close: '</details>'
+			}
+		: {
+				open: `<div ${attrs}><p class="au-callout-title">${shown}</p>`,
+				close: '</div>'
+			};
+}
+
 /**
  * A quote's opening as micromark writes it, when its first line is a callout's: `[!type]`, a fold
  * marker, a title. The line ends the paragraph or goes on in it.
@@ -70,25 +109,17 @@ export function calloutsHtml(
 			continue;
 		}
 		const [opening, type, fold, own] = m;
-		const lower = type.toLowerCase();
-		const kind: CalloutKind =
-			lower in KINDS ? KINDS[lower as keyof typeof KINDS] : 'note';
-		const heading =
-			own
-			|| (lower in KINDS
-				? escapeHtml(title(kind))
-				: type.charAt(0).toUpperCase() + type.slice(1));
 		const rest = parts[i + 1].slice(opening.length);
 		// The rest of the first paragraph, or its end when the marker was all of it.
 		parts[i + 1] = m[4] ? `\n<p>${rest}` : rest.replace(/^<\/p>/, '');
-		const attrs = `class="au-callout" data-callout="${kind}"`;
-		if (fold) {
-			out += `<details ${attrs}${fold === '+' ? ' open' : ''}><summary class="au-callout-title">${heading}</summary>`;
-			closers.push('</details>');
-		} else {
-			out += `<div ${attrs}><p class="au-callout-title">${heading}</p>`;
-			closers.push('</div>');
-		}
+		const box = calloutBox(
+			type,
+			fold as '' | '-' | '+',
+			own || undefined,
+			title
+		);
+		out += box.open;
+		closers.push(box.close);
 	}
 	return out;
 }

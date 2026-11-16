@@ -22,6 +22,7 @@ import { decodeNumericCharacterReference } from 'micromark-util-decode-numeric-c
 import { headerNames, typedRows } from './csv';
 import type { TextRange } from './locate';
 import { memoLong } from './memo';
+import { calloutContainers, calloutContainersHtml } from './callout-containers';
 import { calloutsHtml, type CalloutKind } from './callouts';
 import { escapeHtml, syntaxHtml } from './highlight';
 import { parseYaml } from './yaml';
@@ -56,13 +57,17 @@ export const isMarkdownName = (name: string) => /\.(md|markdown)$/i.test(name);
 const FRONT_MATTER =
 	/^---[ \t]*\r?\n([\s\S]*?)\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/;
 
-/** GFM as GitHub reads it: tables, strikethrough, task lists, bare links, footnotes. */
-const GFM = () => [
+/**
+ * GFM as GitHub reads it (tables, strikethrough, task lists, bare links, footnotes), and the
+ * callouts documentation sites write as blocks (`:::`, `!!!`).
+ */
+const SYNTAX = () => [
 	gfmTable(),
 	gfmStrikethrough(),
 	gfmTaskListItem(),
 	gfmAutolinkLiteral(),
-	gfmFootnote()
+	gfmFootnote(),
+	calloutContainers()
 ];
 
 /** micromark's image, its attributes already escaped. */
@@ -133,13 +138,14 @@ function compile(
 	}: MarkdownHtmlOptions
 ): string {
 	const html = micromark(text, {
-		extensions: GFM(),
+		extensions: SYNTAX(),
 		htmlExtensions: [
 			gfmTableHtml(),
 			gfmStrikethroughHtml(),
 			gfmTaskListItemHtml(),
 			gfmAutolinkLiteralHtml(),
-			gfmFootnoteHtml({ ...footnotes, clobberPrefix: idPrefix })
+			gfmFootnoteHtml({ ...footnotes, clobberPrefix: idPrefix }),
+			calloutContainersHtml(calloutTitle)
 		]
 	})
 		// The extension gives the footnotes' heading the same id everywhere.
@@ -241,7 +247,9 @@ const ELEMENTS = new Set([
 	'listOrdered',
 	'listUnordered',
 	'thematicBreak',
-	'table'
+	'table',
+	'calloutFenced',
+	'calloutIndented'
 ]);
 
 /**
@@ -291,7 +299,7 @@ export function markdownGlimpse(
 /** micromark's tokens for `text`: CommonMark with GFM. */
 const tokenize = (text: string) =>
 	postprocess(
-		parse({ extensions: GFM() })
+		parse({ extensions: SYNTAX() })
 			.document()
 			.write(preprocess()(text, undefined, true))
 	);
