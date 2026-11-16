@@ -57,3 +57,11 @@ describe('date buckets', () => {
 		]);
 	});
 });
+
+describe('labels in a locale with another default calendar', () => {
+	it('month and day labels carry the year their key does', () => {
+		expect(bucketLabel('2024-03', 'month', 'th-TH')).toContain('2024');
+		expect(bucketLabel('2024-03-01', 'day', 'th-TH')).toContain('2024');
+		expect(bucketLabel('2024-03', 'month', 'fa-IR')).toMatch(/2024|۲۰۲۴/);
+	});
+});

@@ -17,13 +17,26 @@ export function numberFormat(
 export const formatCount = (n: number, locale: string | undefined) =>
 	numberFormat(locale, {}).format(n);
 
+/** A locale that names its calendar itself (`th-TH-u-ca-buddhist`). */
+const NAMES_CALENDAR = /-u-(?:[a-z0-9]+-)*ca-/i;
+
+/**
+ * Dates in the Gregorian calendar, whatever the locale's default (Thai reads 2567, Persian 1402):
+ * the data, its filters and its date groups are Gregorian, and a label in another calendar names
+ * a period the group doesn't span. A locale that names a calendar gets it.
+ */
 export function dateFormat(
 	locale: string | undefined,
 	o: Intl.DateTimeFormatOptions
 ) {
 	const k = `${locale}|${JSON.stringify(o)}`;
 	let f = dateFormats.get(k);
-	if (!f) dateFormats.set(k, (f = new Intl.DateTimeFormat(locale, o)));
+	if (!f) {
+		const options = NAMES_CALENDAR.test(locale ?? '')
+			? o
+			: { calendar: 'gregory', ...o };
+		dateFormats.set(k, (f = new Intl.DateTimeFormat(locale, options)));
+	}
 	return f;
 }
 

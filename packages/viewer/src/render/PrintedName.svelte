@@ -1,6 +1,7 @@
 <script lang="ts">
 	// On paper, under the document: which file, and when it was printed. Each table says what of
 	// it is left out.
+	import { dateFormat } from '@arbitrary-ui/core/infer/intl';
 	import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 	import { printing } from './printing.svelte.ts';
 
@@ -15,7 +16,7 @@
 
 {#if printing.on}
 	<p class="printed">
-		{name} · {new Intl.DateTimeFormat(format.locale, {
+		{name} · {dateFormat(format.locale, {
 			dateStyle: 'medium',
 			timeStyle: 'short',
 			timeZone: format.timeZone
