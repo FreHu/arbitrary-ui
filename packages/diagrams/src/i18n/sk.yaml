@@ -1,6 +1,26 @@
 diagrams:
+  curved: 'Zaoblené'
+  direction: 'Smer'
   flowchart: |-
     {count, plural,
       one {Vývojový diagram · {n} krok}
       few {Vývojový diagram · {n} kroky}
       other {Vývojový diagram · {n} krokov}}
+  lineLabels: 'Popisy čiar'
+  lines: 'Čiary'
+  showCode: 'Zobraziť kód'
+  spacing: 'Rozostupy'
+  spacingOf: |-
+    {spacing, select,
+      compact {Tesné}
+      roomy {Voľné}
+      normal {Bežné}
+      other {Bežné}}
+  straight: 'Rovné'
+  towards: |-
+    {direction, select,
+      LR {Doprava}
+      BT {Nahor}
+      RL {Doľava}
+      TB {Nadol}
+      other {Nadol}}

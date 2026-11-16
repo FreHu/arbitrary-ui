@@ -4,6 +4,7 @@ import {
 	showMarkdown,
 	withPlugin
 } from '@arbitrary-ui/viewer/render/table-testing';
+import { svgFile } from './svg-file';
 import { diagrams } from './viewer';
 
 withPlugin(diagrams);
@@ -48,6 +49,48 @@ describe('Mermaid flowcharts', () => {
 		// The code stays, hidden, for search and copying.
 		const pre = svg.closest('figure')!.querySelector('pre')!;
 		expect(pre.checkVisibility()).toBe(false);
+	});
+
+	it('lay out again from the right-click menu: the other way, without labels, with the code', async () => {
+		await showMarkdown(
+			fence('flowchart TB\n  A[One] -->|first| B[Two]\n  B --> C[Three]')
+		);
+		const chart = page.getByRole('img', { name: 'Flowchart · 3 steps' });
+		await expect.element(chart).toBeVisible();
+		const svg = chart.element() as SVGSVGElement;
+		const size = () => [svg.width.baseVal.value, svg.height.baseVal.value];
+		const [w, h] = size();
+		expect(h).toBeGreaterThan(w);
+
+		const menu = async () => {
+			svg.dispatchEvent(
+				new MouseEvent('contextmenu', {
+					bubbles: true,
+					cancelable: true,
+					clientX: 20,
+					clientY: 20
+				})
+			);
+			await expect.element(page.getByRole('menu')).toBeVisible();
+		};
+		await menu();
+		await page.getByRole('menuitemradio', { name: 'Right' }).click();
+		await expect.poll(() => size()[0] > size()[1]).toBe(true);
+
+		await menu();
+		await page
+			.getByRole('menuitemcheckbox', { name: 'Labels on lines' })
+			.click();
+		await expect.poll(() => svg.querySelectorAll('.edge-label').length).toBe(0);
+		await page.getByRole('menuitemcheckbox', { name: 'Show the code' }).click();
+		const pre = svg.closest('figure')!.querySelector('pre')!;
+		await expect.poll(() => pre.checkVisibility()).toBe(true);
+
+		// As a file, it keeps the look the page's stylesheet gave it.
+		const file = svgFile(svg);
+		expect(file).toContain('xmlns="http://www.w3.org/2000/svg"');
+		expect(file).not.toContain('class=');
+		expect(file).toMatch(/<rect[^>]*style="fill:rgb/);
 	});
 
 	it('leave a diagram it doesn’t draw as its code, under its caption', async () => {

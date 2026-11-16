@@ -17,6 +17,8 @@ A flowchart with a line it can't read stays its code, as do the other kinds of M
 
 The layout is [dagre](https://github.com/dagrejs/dagre)'s (MIT): ranks along the direction, crossings kept few. The text is the page's font, wrapped as Mermaid wraps it, and stays text in the page.
 
+**Right-click** a chart to lay it out another way: its direction (down, right, up, left, whatever its code says), the spacing (compact, normal, roomy), lines curved or straight, the labels on lines shown or left out, and its code shown under it. **SVG** copies the chart or downloads it as a file, in the colours it has on the page. The choices last until the page reloads.
+
 ## Inside
 
 - `src/flowchart.ts`: reading a flowchart into nodes, edges and subgraphs.

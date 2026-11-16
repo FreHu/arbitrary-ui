@@ -1,7 +1,13 @@
 // A flowchart placed by dagre's layered layout (ranks along its direction, crossings kept few):
 // where each node, subgraph, edge and edge label goes, in pixels.
 import dagre from '@dagrejs/dagre';
-import type { FlowEdge, FlowNode, Flowchart, Shape } from './flowchart';
+import type {
+	Direction,
+	FlowEdge,
+	FlowNode,
+	Flowchart,
+	Shape
+} from './flowchart';
 
 /** A text's lines and the room they take. */
 export interface Measured {
@@ -74,19 +80,40 @@ function box(shape: Shape, w: number, h: number): [number, number] {
 	}
 }
 
+export type Spacing = 'compact' | 'normal' | 'roomy';
+
+/** Room between boxes side by side, and between ranks. */
+const SPACING: Record<Spacing, { nodesep: number; ranksep: number }> = {
+	compact: { nodesep: 20, ranksep: 28 },
+	normal: { nodesep: 36, ranksep: 48 },
+	roomy: { nodesep: 60, ranksep: 84 }
+};
+
+/** How the reader asked for it laid out, over what the chart says. */
+export interface LayoutChoices {
+	direction?: Direction;
+	spacing?: Spacing;
+	/** The edges' labels: without them, ranks close up. */
+	labels?: boolean;
+}
+
 /**
  * Where everything in `chart` goes. `measure` gives a text's lines (wrapped as it chooses) and size;
  * the page's font decides those, so the caller measures.
  */
 export function placeFlowchart(
 	chart: Flowchart,
-	measure: (text: string) => Measured
+	measure: (text: string) => Measured,
+	{
+		direction,
+		spacing = 'normal',
+		labels: withLabels = true
+	}: LayoutChoices = {}
 ): Placed {
 	const g = new dagre.graphlib.Graph({ compound: true, multigraph: true });
 	g.setGraph({
-		rankdir: chart.direction,
-		nodesep: 36,
-		ranksep: 48,
+		rankdir: direction ?? chart.direction,
+		...SPACING[spacing],
 		edgesep: 16,
 		marginx: MARGIN,
 		marginy: MARGIN
@@ -104,7 +131,7 @@ export function placeFlowchart(
 	for (const node of chart.nodes)
 		if (node.parent) g.setParent(node.id, node.parent);
 	const labels = chart.edges.map((e) =>
-		e.label ? measure(e.label) : undefined
+		e.label && withLabels ? measure(e.label) : undefined
 	);
 	chart.edges.forEach((e, i) => {
 		const label = labels[i];

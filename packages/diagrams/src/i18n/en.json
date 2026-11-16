@@ -1,3 +1,12 @@
 {
-	"diagrams.flowchart": "{count, plural,\n  one {Flowchart · {n} step}\n  other {Flowchart · {n} steps}}"
+	"diagrams.curved": "Curved",
+	"diagrams.direction": "Direction",
+	"diagrams.flowchart": "{count, plural,\n  one {Flowchart · {n} step}\n  other {Flowchart · {n} steps}}",
+	"diagrams.lineLabels": "Labels on lines",
+	"diagrams.lines": "Lines",
+	"diagrams.showCode": "Show the code",
+	"diagrams.spacing": "Spacing",
+	"diagrams.spacingOf": "{spacing, select,\n  compact {Compact}\n  roomy {Roomy}\n  normal {Normal}\n  other {Normal}}",
+	"diagrams.straight": "Straight",
+	"diagrams.towards": "{direction, select,\n  LR {Right}\n  BT {Up}\n  RL {Left}\n  TB {Down}\n  other {Down}}"
 }

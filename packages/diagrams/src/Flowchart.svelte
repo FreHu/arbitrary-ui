@@ -1,28 +1,127 @@
 <script lang="ts">
-	import type { Flowchart } from './flowchart';
-	import { placeFlowchart, type Measured, type PlacedNode } from './layout';
+	import { t as appWords } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { copyText } from '@arbitrary-ui/viewer/render/clipboard';
+	import ContextMenu from '@arbitrary-ui/viewer/render/ContextMenu.svelte';
+	import { downloadFile } from '@arbitrary-ui/viewer/render/download';
+	import type { MenuItem } from '@arbitrary-ui/viewer/render/menu';
+	import IconArrowDown from '~icons/lucide/arrow-down';
+	import IconArrowLeft from '~icons/lucide/arrow-left';
+	import IconArrowRight from '~icons/lucide/arrow-right';
+	import IconArrowUp from '~icons/lucide/arrow-up';
+	import IconCopy from '~icons/lucide/copy';
+	import IconDownload from '~icons/lucide/download';
+	import type { Direction, Flowchart } from './flowchart';
+	import {
+		placeFlowchart,
+		type Measured,
+		type PlacedNode,
+		type Spacing
+	} from './layout';
 	import { t } from './i18n/index';
+	import { svgFile } from './svg-file';
 
 	/**
 	 * A flowchart drawn in the viewer's colours: dagre places it, SVG draws it, the page's font
-	 * sizes its text. Its words stay text, for search and copying.
+	 * sizes its text. Its words stay text, for search and copying. Right-click to lay it out
+	 * another way, show its code, or take it along as SVG.
 	 */
 	let { chart }: { chart: Flowchart } = $props();
 
 	const uid = $props.id();
 	let svg = $state<SVGSVGElement>();
 
+	let direction = $state<Direction>();
+	let spacing = $state<Spacing>('normal');
+	let curved = $state(true);
+	let labels = $state(true);
+	let codeShown = $state(false);
+	let menu = $state<{ x: number; y: number }>();
+
+	/** The block's code, under the chart while the reader asks for it (the figure hides it otherwise). */
+	$effect(() => {
+		svg?.closest('figure')?.toggleAttribute('data-drawn', !codeShown);
+	});
+
+	const DIRECTIONS: [Direction, typeof IconArrowDown][] = [
+		['TB', IconArrowDown],
+		['LR', IconArrowRight],
+		['BT', IconArrowUp],
+		['RL', IconArrowLeft]
+	];
+
+	function menuItems(): MenuItem[] {
+		const now = direction ?? chart.direction;
+		return [
+			{
+				label: t('diagrams.direction'),
+				options: DIRECTIONS.map(([d, icon]) => ({
+					label: t('diagrams.towards', { direction: d }),
+					icon,
+					checked: d === now,
+					onclick: () => (direction = d)
+				}))
+			},
+			{
+				label: t('diagrams.spacing'),
+				options: (['compact', 'normal', 'roomy'] as const).map((s) => ({
+					label: t('diagrams.spacingOf', { spacing: s }),
+					checked: s === spacing,
+					onclick: () => (spacing = s)
+				}))
+			},
+			{
+				label: t('diagrams.lines'),
+				options: [true, false].map((c) => ({
+					label: c ? t('diagrams.curved') : t('diagrams.straight'),
+					checked: c === curved,
+					onclick: () => (curved = c)
+				}))
+			},
+			{
+				label: t('diagrams.lineLabels'),
+				checked: labels,
+				keepOpen: true,
+				onclick: () => (labels = !labels)
+			},
+			{
+				label: t('diagrams.showCode'),
+				checked: codeShown,
+				keepOpen: true,
+				onclick: () => (codeShown = !codeShown)
+			},
+			{ separator: true },
+			{
+				label: 'SVG',
+				options: [
+					{
+						label: appWords('common.copy'),
+						icon: IconCopy,
+						onclick: () => svg && void copyText(svgFile(svg), svg)
+					},
+					{
+						label: appWords('menu.download'),
+						icon: IconDownload,
+						onclick: () =>
+							svg
+							&& downloadFile('flowchart.svg', svgFile(svg), 'image/svg+xml')
+					}
+				]
+			}
+		];
+	}
+
 	/** Longest a line of a label runs before it wraps, as Mermaid wraps. */
 	const WRAP = 220;
 	const LINE = 1.3;
 
-	const placed = $derived.by(() => {
+	/** A text's lines and size in the page's font, once the chart is in the page to read it from. */
+	const measure = $derived.by(() => {
 		if (!svg) return undefined;
 		const style = getComputedStyle(svg);
 		const ctx = document.createElement('canvas').getContext('2d')!;
 		ctx.font = `${style.fontSize} ${style.fontFamily}`;
 		const size = parseFloat(style.fontSize);
-		const measure = (text: string): Measured => {
+		return (text: string): Measured => {
 			const lines = text.split('\n').flatMap((line) => wrap(ctx, line, WRAP));
 			return {
 				lines,
@@ -30,8 +129,16 @@
 				height: lines.length * size * LINE
 			};
 		};
-		return placeFlowchart(chart, measure);
 	});
+
+	const placed = $derived(
+		measure
+			&& placeFlowchart(chart, measure, {
+				direction,
+				spacing,
+				labels
+			})
+	);
 
 	function wrap(ctx: CanvasRenderingContext2D, line: string, max: number) {
 		const out: string[] = [];
@@ -80,7 +187,7 @@
 
 	/** An edge's line through its points, smoothed at each bend. */
 	function line(points: { x: number; y: number }[]): string {
-		if (points.length < 3)
+		if (points.length < 3 || !curved)
 			return points.map((p, i) => `${i ? 'L' : 'M'}${p.x},${p.y}`).join(' ');
 		let d = `M${points[0].x},${points[0].y}`;
 		for (let i = 1; i < points.length - 1; i++) {
@@ -109,7 +216,14 @@
 	</text>
 {/snippet}
 
-<div class="flowchart">
+<div
+	class="flowchart"
+	role="presentation"
+	oncontextmenu={(e) => {
+		e.preventDefault();
+		menu = { x: e.clientX, y: e.clientY };
+	}}
+>
 	<svg
 		bind:this={svg}
 		role="img"
@@ -250,6 +364,14 @@
 		{/if}
 	</svg>
 </div>
+{#if menu}
+	<ContextMenu
+		x={menu.x}
+		y={menu.y}
+		items={menuItems()}
+		onclose={() => (menu = undefined)}
+	/>
+{/if}
 
 <style>
 	@layer reset, base, components;

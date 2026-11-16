@@ -1,7 +1,37 @@
-# Diagrams drawn from Markdown text (Mermaid's flowcharts).
+# Diagrams drawn from Markdown text (Mermaid's flowcharts), and the menu a right-click on one opens.
 diagrams:
+  # Menu line under which an edge (a line between two boxes) is drawn curved or straight.
+  curved: 'Curved'
+  # Menu line: which way the chart runs, its choices each an arrow and a word (diagrams.towards).
+  direction: 'Direction'
   # Read by screen readers for a drawn flowchart. {n} is how many boxes (steps) it has.
   flowchart: |-
     {count, plural,
       one {Flowchart · {n} step}
       other {Flowchart · {n} steps}}
+  # A menu toggle: the words written on the lines between boxes, shown or left out.
+  lineLabels: 'Labels on lines'
+  # Menu line: how the lines between boxes are drawn (diagrams.curved, diagrams.straight).
+  lines: 'Lines'
+  # A menu toggle: the chart's Mermaid code, shown under it.
+  showCode: 'Show the code'
+  # Menu line: how much room is left between boxes (diagrams.spacingOf).
+  spacing: 'Spacing'
+  # A choice on the spacing line. {spacing} is compact, normal or roomy.
+  spacingOf: |-
+    {spacing, select,
+      compact {Compact}
+      roomy {Roomy}
+      normal {Normal}
+      other {Normal}}
+  # A choice on the lines line: edges drawn as straight segments.
+  straight: 'Straight'
+  # A choice on the direction line, beside its arrow: where the chart runs from its first box.
+  # {direction} is TB (top to bottom), LR, BT or RL.
+  towards: |-
+    {direction, select,
+      LR {Right}
+      BT {Up}
+      RL {Left}
+      TB {Down}
+      other {Down}}

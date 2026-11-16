@@ -1,3 +1,12 @@
 {
-	"diagrams.flowchart": "{count, plural,\n  one {Блок-схема · {n} крок}\n  few {Блок-схема · {n} кроки}\n  many {Блок-схема · {n} кроків}\n  other {Блок-схема · {n} кроку}}"
+	"diagrams.curved": "Заокруглені",
+	"diagrams.direction": "Напрямок",
+	"diagrams.flowchart": "{count, plural,\n  one {Блок-схема · {n} крок}\n  few {Блок-схема · {n} кроки}\n  many {Блок-схема · {n} кроків}\n  other {Блок-схема · {n} кроку}}",
+	"diagrams.lineLabels": "Підписи ліній",
+	"diagrams.lines": "Лінії",
+	"diagrams.showCode": "Показати код",
+	"diagrams.spacing": "Відступи",
+	"diagrams.spacingOf": "{spacing, select,\n  compact {Щільно}\n  roomy {Просторо}\n  normal {Звичайно}\n  other {Звичайно}}",
+	"diagrams.straight": "Прямі",
+	"diagrams.towards": "{direction, select,\n  LR {Праворуч}\n  BT {Вгору}\n  RL {Ліворуч}\n  TB {Вниз}\n  other {Вниз}}"
 }

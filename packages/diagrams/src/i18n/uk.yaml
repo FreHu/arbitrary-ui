@@ -1,7 +1,27 @@
 diagrams:
+  curved: 'Заокруглені'
+  direction: 'Напрямок'
   flowchart: |-
     {count, plural,
       one {Блок-схема · {n} крок}
       few {Блок-схема · {n} кроки}
       many {Блок-схема · {n} кроків}
       other {Блок-схема · {n} кроку}}
+  lineLabels: 'Підписи ліній'
+  lines: 'Лінії'
+  showCode: 'Показати код'
+  spacing: 'Відступи'
+  spacingOf: |-
+    {spacing, select,
+      compact {Щільно}
+      roomy {Просторо}
+      normal {Звичайно}
+      other {Звичайно}}
+  straight: 'Прямі'
+  towards: |-
+    {direction, select,
+      LR {Праворуч}
+      BT {Вгору}
+      RL {Ліворуч}
+      TB {Вниз}
+      other {Вниз}}

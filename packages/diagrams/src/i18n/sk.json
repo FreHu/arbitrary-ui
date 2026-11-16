@@ -1,3 +1,12 @@
 {
-	"diagrams.flowchart": "{count, plural,\n  one {Vývojový diagram · {n} krok}\n  few {Vývojový diagram · {n} kroky}\n  other {Vývojový diagram · {n} krokov}}"
+	"diagrams.curved": "Zaoblené",
+	"diagrams.direction": "Smer",
+	"diagrams.flowchart": "{count, plural,\n  one {Vývojový diagram · {n} krok}\n  few {Vývojový diagram · {n} kroky}\n  other {Vývojový diagram · {n} krokov}}",
+	"diagrams.lineLabels": "Popisy čiar",
+	"diagrams.lines": "Čiary",
+	"diagrams.showCode": "Zobraziť kód",
+	"diagrams.spacing": "Rozostupy",
+	"diagrams.spacingOf": "{spacing, select,\n  compact {Tesné}\n  roomy {Voľné}\n  normal {Bežné}\n  other {Bežné}}",
+	"diagrams.straight": "Rovné",
+	"diagrams.towards": "{direction, select,\n  LR {Doprava}\n  BT {Nahor}\n  RL {Doľava}\n  TB {Nadol}\n  other {Nadol}}"
 }
