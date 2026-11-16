@@ -3,6 +3,8 @@ import { gfmTable, gfmTableHtml } from 'micromark-extension-gfm-table';
 import { decodeNamedCharacterReference } from 'decode-named-character-reference';
 import { decodeNumericCharacterReference } from 'micromark-util-decode-numeric-character-reference';
 import { headerNames, typedRows } from './csv';
+import type { TextRange } from './locate';
+import { memoLong } from './memo';
 import { syntaxHtml } from './highlight';
 import { parseYaml } from './yaml';
 
@@ -80,19 +82,69 @@ const unescapeHtml = (s: string) =>
 		.replaceAll('&amp;', '&');
 
 export function parseMarkdown(text: string): MarkdownDoc {
+	return read(text).doc;
+}
+
+/**
+ * Where a markdown file's parts sit in its text, by the paths `MarkdownDoc` gives them: for
+ * finding a value in the text (Alt+click) and the value at a place in it (a cursor).
+ */
+export interface MarkdownLayout {
+	/** The front matter's YAML, without its `---` lines. */
+	frontMatter?: TextRange;
+	blocks: BlockLayout[];
+}
+
+export interface BlockLayout {
+	range: TextRange;
+	/**
+	 * A text block's top-level elements (a paragraph, a heading, a code block, a list), in the
+	 * order the rendered HTML has them as its elements.
+	 */
+	parts?: TextRange[];
+	/** A table's body rows, and its columns' names in the order its cells are written. */
+	rows?: TextRange[];
+	columns?: string[];
+}
+
+/** The layout of a long text is asked for at every cursor move: worked out once a text. */
+export const markdownLayout = memoLong((text: string) => read(text).layout);
+
+function read(text: string): { doc: MarkdownDoc; layout: MarkdownLayout } {
 	let frontMatter: unknown;
+	let frontRange: TextRange | undefined;
 	let body = text;
 	const m = FRONT_MATTER.exec(text);
 	if (m) {
 		try {
 			frontMatter = parseYaml(m[1]);
 			body = text.slice(m[0].length);
+			const start = text.indexOf('\n') + 1;
+			frontRange = { start, end: start + m[1].length };
 		} catch {
 			// Not YAML after all: the text shows it as written.
 		}
 	}
-	return new MarkdownDoc(frontMatter, blocks(body));
+	const parsed = blocks(body, text.length - body.length);
+	return {
+		doc: new MarkdownDoc(frontMatter, parsed.blocks),
+		layout: { frontMatter: frontRange, blocks: parsed.layout }
+	};
 }
+
+/** Top-level constructs that render as one element each; definitions and raw HTML don't. */
+const ELEMENTS = new Set([
+	'paragraph',
+	'atxHeading',
+	'setextHeading',
+	'codeFenced',
+	'codeIndented',
+	'blockQuote',
+	'listOrdered',
+	'listUnordered',
+	'thematicBreak',
+	'table'
+]);
 
 /**
  * Markdown as a closed cell glimpses it: the text a reader sees, a line per line of it, with no
@@ -199,9 +251,18 @@ const SHOWN = new Set([
  * cells show, so sorting and filtering read `GitLens`, not `**GitLens**`. Only a table at the
  * start of its line is lifted out; one inside a list or a quote stays where it is.
  */
-function blocks(text: string): MarkdownBlock[] {
+function blocks(
+	text: string,
+	/** Where `text` starts in the file: front matter comes before it. */
+	base: number
+): { blocks: MarkdownBlock[]; layout: BlockLayout[] } {
 	const shown = shownText(text);
 	const out: MarkdownBlock[] = [];
+	const layout: BlockLayout[] = [];
+	const at = (start: number, end: number) => ({
+		start: base + start,
+		end: base + end
+	});
 	let from = 0;
 	let table: { start: number; end: number } | undefined;
 	let head: Cell[] = [];
@@ -209,22 +270,44 @@ function blocks(text: string): MarkdownBlock[] {
 	let row: Cell[] | undefined;
 	let cell: Cell | undefined;
 	let inHead = false;
+	/** How deep in the token tree: 0 at the top, where each construct is one element. */
+	let depth = 0;
+	let topType = '';
+	/** The text block's top-level elements so far; the table's body rows. */
+	let parts: TextRange[] = [];
+	let rows: TextRange[] = [];
 	for (const [kind, token] of tokenize(text)) {
 		const start = token.start.offset;
 		const end = token.end.offset;
 		// Fed everywhere, in tables or not, so every exit has its enter.
 		const seen = shown(kind, token);
-		if (kind === 'exit') continue;
+		if (kind === 'exit') {
+			depth--;
+			continue;
+		}
+		// A paragraph sits in a top-level `content` (with any link definitions, which show
+		// nothing): it counts as at the top.
+		const top =
+			depth === 0
+			|| (depth === 1 && topType === 'content' && token.type === 'paragraph');
+		if (depth === 0) topType = token.type;
+		depth++;
 		if (table && start >= table.end) flush();
 		if (token.type === 'table') {
 			const lineStart = text.lastIndexOf('\n', start - 1) + 1;
-			if (table || lineStart !== start) continue;
+			const lifted = !table && lineStart === start;
+			if (top && !lifted && !table) parts.push(at(start, end));
+			if (!lifted) continue;
 			table = { start, end };
 			head = [];
 			body = [];
+			rows = [];
 			continue;
 		}
-		if (!table) continue;
+		if (!table) {
+			if (top && ELEMENTS.has(token.type)) parts.push(at(start, end));
+			continue;
+		}
 		const value = () => text.slice(start, end);
 		switch (token.type) {
 			case 'tableHead':
@@ -242,7 +325,10 @@ function blocks(text: string): MarkdownBlock[] {
 				row = [];
 				cell = undefined;
 				if (inHead) head = row;
-				else body.push(row);
+				else {
+					body.push(row);
+					rows.push(at(start, end));
+				}
 				break;
 			case 'tableHeader':
 			case 'tableData':
@@ -257,16 +343,29 @@ function blocks(text: string): MarkdownBlock[] {
 		}
 	}
 	if (table) flush();
-	const rest = text.slice(from);
-	if (rest.trim()) out.push({ kind: 'text', text: rest });
-	return out;
+	textBlock(text.length);
+	return { blocks: out, layout };
+
+	/** The text from the last table to `end`, if there is any. */
+	function textBlock(end: number) {
+		const before = text.slice(from, end);
+		if (before.trim()) {
+			out.push({ kind: 'text', text: before });
+			layout.push({ range: at(from, end), parts });
+		}
+		parts = [];
+	}
 
 	function flush() {
 		const t = table!;
-		const before = text.slice(from, t.start);
-		if (before.trim()) out.push({ kind: 'text', text: before });
+		textBlock(t.start);
 		const shown = (c: Cell) => c.text.trim();
 		const names = headerNames(head.map(shown));
+		layout.push({
+			range: at(t.start, t.end),
+			rows,
+			columns: names
+		});
 		const markup: Record<string, Record<string, string>> = {};
 		for (const r of body)
 			r.forEach((c, i) => {

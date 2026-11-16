@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import type { Hints } from '@arbitrary-ui/core/infer/hints';
+import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
 import Preview from './Preview.svelte';
 import { ValueSearch } from './value-search.svelte';
 import './layout.css';
@@ -92,6 +93,29 @@ describe('searching the whole document', () => {
 
 		await userEvent.keyboard('{Escape}');
 		await expect.poll(box).toBeNull();
+	});
+
+	it('brings a match in a markdown file’s text or tables into view', async () => {
+		await page.viewport(1200, 800);
+		const sections = ['orders', 'invoices', 'refunds'].map(
+			(name) =>
+				`## ${name}\n\nRead from localhost.\n\n| Id | Table |\n|---|---|\n| ${name.length} | ${name}_log |\n`
+		);
+		await render(Preview, { value: parseMarkdown(sections.join('\n')) });
+		await expect.poll(() => document.querySelector('.au-table')).toBeTruthy();
+		await userEvent.keyboard('{Control>}f{/Control}');
+		await expect.poll(() => document.activeElement === box()).toBe(true);
+		await typeQuery('localhost');
+		await expect.poll(() => hits().length).toBe(3);
+		await userEvent.click(document.querySelectorAll('.au-find-hit')[2]);
+		await expect.poll(flashed).toBe(JSON.stringify(['blocks', 4, 'text']));
+
+		await typeQuery('invoices_log');
+		await expect.poll(() => hits().length).toBe(1);
+		await userEvent.click(document.querySelectorAll('.au-find-hit')[0]);
+		await expect
+			.poll(flashed)
+			.toBe(JSON.stringify(['blocks', 3, 'rows', 0, 'Table']));
 	});
 
 	it('reads a regular expression when asked, and says when the pattern is none', async () => {

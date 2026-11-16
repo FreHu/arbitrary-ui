@@ -2,6 +2,7 @@ import { getLocation, parseTree, type Node as JsonNode } from 'jsonc-parser';
 import { isMap, isScalar, isSeq, parseAllDocuments, type Node } from 'yaml';
 import { delimitedLayout, fieldRanges } from './csv';
 import { parseLog } from './logs';
+import { markdownLayout } from './markdown';
 import type { Path } from './hints';
 import { locateXml, xmlPathAt } from './xml';
 
@@ -37,12 +38,80 @@ export function locate(
 	path: Path,
 	format: TextFormat = 'json'
 ): TextRange | undefined {
-	// A markdown document's values aren't addressed by path in its text.
-	if (format === 'markdown') return undefined;
+	if (format === 'markdown') return locateMarkdown(text, path);
 	if (format === 'xml') return locateXml(text, path);
 	if (format === 'csv') return locateDelimited(text, path);
 	if (format === 'log') return logRows(text)[Number(path[0])];
 	return format === 'yaml' ? locateYaml(text, path) : locateJson(text, path);
+}
+
+const shifted = (r: TextRange, by: number): TextRange => ({
+	start: r.start + by,
+	end: r.end + by
+});
+const holds = (r: TextRange, offset: number) =>
+	offset >= r.start && offset <= r.end;
+
+/**
+ * A markdown file's part by its `MarkdownDoc` path: a front matter field, a text block's element
+ * (`['blocks', 2, 'text', 1]`, as the rendered text numbers them), a table's row or its cell.
+ */
+function locateMarkdown(text: string, path: Path): TextRange | undefined {
+	const layout = markdownLayout(text);
+	if (path[0] === 'frontMatter') {
+		const front = layout.frontMatter;
+		if (!front) return undefined;
+		const inner = locateYaml(text.slice(front.start, front.end), path.slice(1));
+		return inner ? shifted(inner, front.start) : front;
+	}
+	if (path[0] !== 'blocks') return undefined;
+	const block = layout.blocks[Number(path[1])];
+	if (!block) return undefined;
+	if (!block.rows) return block.parts?.[Number(path[3])] ?? block.range;
+	// A table's rows sit under `rows`: `['blocks', 1, 'rows', 0, 'Name']`.
+	const row = block.rows[Number(path[3])];
+	if (!row) return block.range;
+	const column = path.length > 4 ? block.columns!.indexOf(String(path[4])) : -1;
+	return (column < 0 ? undefined : tableCells(text, row)[column]) ?? row;
+}
+
+/** A table row's cells, between its unescaped pipes, trimmed. */
+function tableCells(text: string, row: TextRange): TextRange[] {
+	const cells: TextRange[] = [];
+	let start = text[row.start] === '|' ? row.start + 1 : row.start;
+	for (let i = start; i <= row.end; i++) {
+		const c = text[i];
+		if (c === '\\') i++;
+		else if (c === '|' || i === row.end) {
+			const raw = text.slice(start, i);
+			const lead = raw.length - raw.trimStart().length;
+			const cell = raw.trim();
+			if (cell || c === '|')
+				cells.push({ start: start + lead, end: start + lead + cell.length });
+			start = i + 1;
+		}
+	}
+	return cells;
+}
+
+/** The path of the markdown file's part at `offset`: the deepest `locateMarkdown` finds by. */
+function markdownPathAt(text: string, offset: number): Path {
+	const layout = markdownLayout(text);
+	const front = layout.frontMatter;
+	if (front && holds(front, offset))
+		return [
+			'frontMatter',
+			...yamlPathAt(text.slice(front.start, front.end), offset - front.start)
+		];
+	const i = layout.blocks.findIndex((b) => holds(b.range, offset));
+	if (i < 0) return [];
+	const block = layout.blocks[i];
+	if (block.rows) {
+		const row = block.rows.findIndex((r) => holds(r, offset));
+		return row < 0 ? ['blocks', i, 'rows'] : ['blocks', i, 'rows', row];
+	}
+	const part = block.parts?.findIndex((p) => holds(p, offset)) ?? -1;
+	return part < 0 ? ['blocks', i, 'text'] : ['blocks', i, 'text', part];
 }
 
 /** A CSV's row, or the field of it the path names; a column the header doesn't have (computed), the row. */
@@ -63,7 +132,7 @@ export function pathAt(
 	offset: number,
 	format: TextFormat = 'json'
 ): Path {
-	if (format === 'markdown') return [];
+	if (format === 'markdown') return markdownPathAt(text, offset);
 	if (format === 'xml') return xmlPathAt(text, offset);
 	if (format === 'csv' || format === 'log') {
 		const rows =

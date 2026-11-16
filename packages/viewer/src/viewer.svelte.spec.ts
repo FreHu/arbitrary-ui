@@ -89,6 +89,38 @@ describe('a viewer', () => {
 		expect(paths[0][0]).toBe(1);
 	});
 
+	it('says where an Alt+clicked part of a markdown file sits: a code block, a heading, a cell', async () => {
+		const md =
+			'## Orders\n\n```sql\nselect Id from orders\n```\n\n| Id | Name |\n|---|---|\n| 781 | Ann |\n\n_1 row_\n';
+		const shown: string[] = [];
+		await render(Viewer, {
+			doc: doc(md, { name: 'query.md' }),
+			host: {
+				showInSource: (r: TextRange | undefined) =>
+					shown.push(r ? md.slice(r.start, r.end) : '')
+			}
+		});
+		await expect.poll(rows).toBe(1);
+		const altClick = (el: Element) =>
+			el.dispatchEvent(
+				new MouseEvent('click', {
+					bubbles: true,
+					cancelable: true,
+					altKey: true
+				})
+			);
+		altClick(page.getByText('select Id from orders').element());
+		altClick(page.getByRole('heading', { name: 'Orders' }).element());
+		altClick(page.getByText('Ann', { exact: true }).element());
+		altClick(page.getByText('1 row').element());
+		expect(shown).toEqual([
+			'```sql\nselect Id from orders\n```',
+			'## Orders',
+			'Ann',
+			'_1 row_'
+		]);
+	});
+
 	it('shows a markdown file: front matter as fields, text rendered, tables as tables', async () => {
 		const md = `---\ntitle: Release notes\n---\n# Changes\n\n| Id | Name |\n|---:|------|\n| 10 | Ann |\n| 2 | Bob |\n\nDone.\n`;
 		await render(Viewer, { doc: doc(md, { name: 'notes.md' }) });

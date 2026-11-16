@@ -386,7 +386,7 @@
 	lang={format.locale}
 	use:maximize={maximized}
 >
-	{#if ownSearch && !(doc.value instanceof MarkdownDoc)}
+	{#if ownSearch}
 		<DocumentSearch
 			value={doc.value}
 			source={searchSource}

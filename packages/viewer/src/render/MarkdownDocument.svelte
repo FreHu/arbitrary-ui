@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
+	import { pathAttr, settings } from './context';
 	import Markdown from './Markdown.svelte';
 	import MarkdownTable from './MarkdownTable.svelte';
 	import Value from './Value.svelte';
@@ -9,6 +10,8 @@
 	 * like any rows (sorting, filters, charts), the rest rendered. Text keeps a reading width.
 	 */
 	let { doc }: { doc: MarkdownDoc } = $props();
+
+	const s = settings();
 </script>
 
 <article class="au-markdown-doc doc">
@@ -20,13 +23,19 @@
 	{/if}
 	{#each doc.blocks as block, i (i)}
 		{#if block.kind === 'text'}
-			<div class="text">
-				<Markdown text={block.text} />
+			<div
+				class="text"
+				data-path={pathAttr(s, ['blocks', i, 'text'])}
+			>
+				<Markdown
+					text={block.text}
+					path={['blocks', i, 'text']}
+				/>
 			</div>
 		{:else}
 			<MarkdownTable
 				table={block}
-				path={['blocks', i]}
+				path={['blocks', i, 'rows']}
 			/>
 		{/if}
 	{/each}

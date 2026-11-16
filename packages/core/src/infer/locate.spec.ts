@@ -102,3 +102,60 @@ describe('pathAt', () => {
 		expect(pathAt(json, r.start + 1)).toEqual(['a', 'b', 1, 'c']);
 	});
 });
+
+describe('markdown', () => {
+	const md = [
+		'---',
+		'title: Query log',
+		'---',
+		'## 12:42:45 · orders',
+		'',
+		'```sql',
+		'select Id, Name from orders',
+		'```',
+		'',
+		'| Id | Name |',
+		'|---|---|',
+		'| 781 | Ann \\| Bo |',
+		'| 782 | Cy |',
+		'',
+		'_2 rows · 1.4 s_',
+		''
+	].join('\n');
+	const at = (path: (string | number)[]) => {
+		const r = locate(md, path, 'markdown');
+		return r && md.slice(r.start, r.end);
+	};
+
+	it('finds a front matter field, a text block’s element, a table’s row and cell', () => {
+		expect(at(['frontMatter', 'title'])).toBe('title: Query log');
+		expect(at(['blocks', 0, 'text', 0])).toBe('## 12:42:45 · orders');
+		expect(at(['blocks', 0, 'text', 1])).toBe(
+			'```sql\nselect Id, Name from orders\n```'
+		);
+		expect(at(['blocks', 1, 'rows', 0])).toBe('| 781 | Ann \\| Bo |');
+		expect(at(['blocks', 1, 'rows', 0, 'Name'])).toBe('Ann \\| Bo');
+		expect(at(['blocks', 1, 'rows', 1, 'Id'])).toBe('782');
+		expect(at(['blocks', 2, 'text', 0])).toBe('_2 rows · 1.4 s_');
+	});
+
+	it('names the part at a place in the text, the way back', () => {
+		const offset = (s: string) => md.indexOf(s);
+		expect(pathAt(md, offset('Query log'), 'markdown')).toEqual([
+			'frontMatter',
+			'title'
+		]);
+		expect(pathAt(md, offset('select'), 'markdown')).toEqual([
+			'blocks',
+			0,
+			'text',
+			1
+		]);
+		expect(pathAt(md, offset('782'), 'markdown')).toEqual([
+			'blocks',
+			1,
+			'rows',
+			1
+		]);
+	});
+});
