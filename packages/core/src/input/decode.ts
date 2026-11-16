@@ -23,30 +23,40 @@ export interface Candidate {
 /** The UTF-8 byte-order mark, read and written. */
 export const UTF8_BOM = [0xef, 0xbb, 0xbf];
 
-/** The Chinese script a locale writes: the GB family for Simplified, Big5 for Traditional. */
-function chineseScript(locale: string | undefined): 'gb' | 'big5' | undefined {
-	if (!locale) return undefined;
+/**
+ * The encodings a locale's files are written in when they aren't Unicode: the GB family for
+ * Simplified Chinese, Big5 for Traditional, Shift_JIS and EUC-JP for Japanese (Windows exports
+ * are Shift_JIS), EUC-KR (which decodes as CP949) for Korean.
+ */
+function localEncodings(locale: string | undefined): string[] {
+	if (!locale) return [];
 	const tag = locale.toLowerCase();
-	if (!tag.startsWith('zh')) return undefined;
-	return /-(tw|hk|mo)\b|hant/.test(tag) ? 'big5' : 'gb';
+	switch (tag.split('-')[0]) {
+		case 'zh':
+			return /-(tw|hk|mo)\b|hant/.test(tag) ? ['big5'] : ['gbk', 'gb18030'];
+		case 'ja':
+			return ['shift_jis', 'euc-jp'];
+		case 'ko':
+			return ['euc-kr'];
+		default:
+			return [];
+	}
 }
 
 /**
- * The reader's script breaks a tie the detector cannot: among the candidates it is equally sure
- * of, a mainland reader gets the GB family first, a Taiwan or Hong Kong one Big5. A candidate the
- * detector is more sure of is never moved.
+ * The reader's locale breaks a tie the detector cannot: among the candidates it is equally sure
+ * of, one in an encoding the locale's files are written in goes first. A candidate the detector
+ * is more sure of is never moved.
  */
 function withScriptFirst(
 	candidates: Candidate[],
 	locale: string | undefined
 ): Candidate[] {
-	const script = chineseScript(locale);
-	if (!script || candidates.length < 2) return candidates;
+	const local = localEncodings(locale);
+	if (local.length === 0 || candidates.length < 2) return candidates;
 	const top = candidates[0].confidence;
-	const wanted = (c: Candidate) =>
-		script === 'gb'
-			? c.encoding === 'gbk' || c.encoding === 'gb18030'
-			: c.encoding === 'big5';
+	const wanted = (c: Candidate) => local.includes(c.encoding);
+	if (wanted(candidates[0])) return candidates;
 	const at = candidates.findIndex(
 		(c, i) => i > 0 && c.confidence === top && wanted(c)
 	);

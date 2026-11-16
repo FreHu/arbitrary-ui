@@ -58,12 +58,17 @@ describe('decodeBytes', () => {
 		0xc8, 0xfd, 0x2c, 0x31, 0x30, 0x30, 0x0a
 	]);
 
+	/** The encodings the detector rates as sure as its best. */
+	const tiedAtTop = (bytes: Uint8Array) => {
+		const { candidates } = decodeBytes(bytes);
+		return candidates!
+			.filter((c) => c.confidence === candidates![0].confidence)
+			.map((c) => c.encoding);
+	};
+
 	it('breaks an encoding tie by the reader’s Chinese script', () => {
 		const plain = decodeBytes(GBK_SAMPLE);
-		const top = plain.candidates![0].confidence;
-		const tied = plain
-			.candidates!.filter((c) => c.confidence === top)
-			.map((c) => c.encoding);
+		const tied = tiedAtTop(GBK_SAMPLE);
 		expect(tied).toContain('big5');
 		expect(tied.some((e) => e === 'gbk' || e === 'gb18030')).toBe(true);
 
@@ -76,6 +81,31 @@ describe('decodeBytes', () => {
 		expect(decodeBytes(GBK_SAMPLE, 'zh-TW').encoding).toBe('big5');
 		expect(decodeBytes(GBK_SAMPLE, 'zh-Hant-TW').encoding).toBe('big5');
 		expect(decodeBytes(GBK_SAMPLE, 'en-US').encoding).toBe(plain.encoding);
+	});
+
+	// "日本語\n" in EUC-JP: Big5, EUC-JP, EUC-KR and GB18030 all fit equally.
+	const EUC_JP_SAMPLE = Uint8Array.from([
+		0xc6, 0xfc, 0xcb, 0xdc, 0xb8, 0xec, 0x0a
+	]);
+
+	it('breaks an encoding tie by the reader’s Japanese or Korean files', () => {
+		const plain = decodeBytes(EUC_JP_SAMPLE);
+		expect(tiedAtTop(EUC_JP_SAMPLE)).toEqual(
+			expect.arrayContaining(['big5', 'euc-jp', 'euc-kr'])
+		);
+
+		expect(decodeBytes(EUC_JP_SAMPLE, 'ja').encoding).toBe('euc-jp');
+		expect(decodeBytes(EUC_JP_SAMPLE, 'ja-JP').encoding).toBe('euc-jp');
+		expect(decodeBytes(EUC_JP_SAMPLE, 'ko-KR').encoding).toBe('euc-kr');
+		expect(decodeBytes(EUC_JP_SAMPLE, 'en-US').encoding).toBe(plain.encoding);
+	});
+
+	it('leaves a tie alone when the locale’s own encoding already leads it', () => {
+		// "日本語\n" in Shift_JIS, tied with Big5 and GB18030, Shift_JIS first.
+		const sjis = Uint8Array.from([0x93, 0xfa, 0x96, 0x7b, 0x8c, 0xea, 0x0a]);
+		const plain = decodeBytes(sjis);
+		expect(plain.encoding).toBe('shift_jis');
+		expect(decodeBytes(sjis, 'ja').candidates).toEqual(plain.candidates);
 	});
 
 	it('never moves a candidate the detector is sure of', () => {
