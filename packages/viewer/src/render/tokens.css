@@ -202,6 +202,11 @@
 		--color-syntax-string: var(--color-good-700);
 		--color-syntax-number: var(--color-warn-700);
 		--color-syntax-boolean: var(--color-info-700);
+		/* Code: keywords, function names, types, variables; comments are --color-muted. */
+		--color-syntax-keyword: var(--color-accent-700);
+		--color-syntax-function: var(--color-info-700);
+		--color-syntax-type: var(--color-accent-800);
+		--color-syntax-variable: var(--color-warn-800);
 	}
 	:root[data-theme='dark'],
 	:root[data-theme='dark'] .au-root {
@@ -249,6 +254,10 @@
 		--color-syntax-string: var(--color-good-400);
 		--color-syntax-number: var(--color-warn-300);
 		--color-syntax-boolean: var(--color-info-300);
+		--color-syntax-keyword: var(--color-accent-400);
+		--color-syntax-function: var(--color-info-300);
+		--color-syntax-type: var(--color-accent-300);
+		--color-syntax-variable: var(--color-warn-400);
 	}
 
 	:root {

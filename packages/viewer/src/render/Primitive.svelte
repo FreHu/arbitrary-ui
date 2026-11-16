@@ -3,6 +3,7 @@
 	// Links here point at URLs from the user's data, never at app routes.
 	/* eslint-disable svelte/no-navigation-without-resolve */
 	import { formatCode } from '@arbitrary-ui/core/infer/code';
+	import { escapeHtml, syntaxHtml } from '@arbitrary-ui/core/infer/highlight';
 	import {
 		headingLevel,
 		type Hint,
@@ -100,6 +101,12 @@
 		if (hint?.ellipsis === 'none') return undefined;
 		if (hint?.ellipsis === 'end') return 0;
 		return middleTail(f.text, hint?.ellipsis === 'middle');
+	});
+	/** Code in the string, laid out and coloured: escaped HTML, built only once it's shown. */
+	const codeHtml = $derived.by(() => {
+		if (f.kind !== 'code' || !f.code || !(showFull || open)) return '';
+		const laidOut = formatCode(f.text, f.code.lang);
+		return syntaxHtml(laidOut, f.code.lang) ?? escapeHtml(laidOut);
 	});
 	const level = $derived(headingLevel(hint));
 	const textClass = $derived(hint?.text?.map((s) => `au-${s}`).join(' '));
@@ -346,10 +353,13 @@
 			{/if}
 			{#if showFull || open}
 				<div class="opened">
-					<pre class={['code-block', 'source', open && 'tall']}>{formatCode(
-							f.text,
-							f.code.lang
-						)}</pre>
+					<!-- eslint-disable-next-line svelte/no-at-html-tags -- syntaxHtml's output: the text escaped, spans of ours around it -->
+					<pre
+						class={[
+							'code-block',
+							'source',
+							open && 'tall'
+						]}>{@html codeHtml}</pre>
 					{@render copy()}
 				</div>
 			{/if}

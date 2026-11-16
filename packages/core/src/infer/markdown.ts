@@ -3,6 +3,7 @@ import { gfmTable, gfmTableHtml } from 'micromark-extension-gfm-table';
 import { decodeNamedCharacterReference } from 'decode-named-character-reference';
 import { decodeNumericCharacterReference } from 'micromark-util-decode-numeric-character-reference';
 import { headerNames, typedRows } from './csv';
+import { syntaxHtml } from './highlight';
 import { parseYaml } from './yaml';
 
 /**
@@ -53,13 +54,30 @@ export function markdownHtml(
 		extensions: [gfmTable()],
 		htmlExtensions: [gfmTableHtml()]
 	});
-	return html.replace(IMG, (img, src: string, alt: string, title: string) => {
-		if (!ON_WEB.test(src)) return img;
-		return webImages
-			? `<img src="${src}" alt="${alt}"${title} referrerpolicy="no-referrer" loading="lazy" />`
-			: `<a href="${src}" class="au-image-link">${alt || src}</a>`;
-	});
+	return html
+		.replace(IMG, (img, src: string, alt: string, title: string) => {
+			if (!ON_WEB.test(src)) return img;
+			return webImages
+				? `<img src="${src}" alt="${alt}"${title} referrerpolicy="no-referrer" loading="lazy" />`
+				: `<a href="${src}" class="au-image-link">${alt || src}</a>`;
+		})
+		.replace(FENCED, (block, open: string, lang: string, code: string) => {
+			const coloured = syntaxHtml(unescapeHtml(code), lang);
+			return coloured === undefined ? block : `${open}${coloured}</code></pre>`;
+		});
 }
+
+/** micromark's fenced block with a language: `<pre><code class="language-sql">…</code></pre>`. */
+const FENCED =
+	/(<pre><code class="language-([^"]+)">)([\s\S]*?)<\/code><\/pre>/g;
+
+/** Undoes micromark's escaping, which covers `&`, `<`, `>` and `"`. */
+const unescapeHtml = (s: string) =>
+	s
+		.replaceAll('&lt;', '<')
+		.replaceAll('&gt;', '>')
+		.replaceAll('&quot;', '"')
+		.replaceAll('&amp;', '&');
 
 export function parseMarkdown(text: string): MarkdownDoc {
 	let frontMatter: unknown;

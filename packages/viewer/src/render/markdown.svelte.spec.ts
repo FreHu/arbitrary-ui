@@ -38,6 +38,28 @@ describe('markdown', () => {
 		expect(document.querySelector('.au-markdown')).toBeNull();
 	});
 
+	it('colours a fenced code block by its language', async () => {
+		await render(Preview, {
+			value: parseMarkdown('# Query\n\n```sql\nselect count(*) from t\n```\n')
+		});
+		await expect
+			.element(page.getByText('select', { exact: true }))
+			.toHaveClass('au-syntax-keyword');
+		expect(document.querySelector('.au-syntax-function')?.textContent).toBe(
+			'count'
+		);
+	});
+
+	it('colours a query held in a string once it is opened', async () => {
+		const query =
+			'select Id, json_value(Data, "$.x") from preparedreplygroups where Id = 781 and Data is not null';
+		await render(Preview, { value: { query } });
+		await page.getByRole('button', { expanded: false }).first().click();
+		await expect
+			.element(page.getByText('json_value', { exact: true }))
+			.toHaveClass('au-syntax-function');
+	});
+
 	it('opens a relative link through the page, and scrolls a #heading in place', async () => {
 		const opened: string[] = [];
 		await render(Preview, {

@@ -469,6 +469,42 @@
 		background: oklch(0.28 0.06 var(--h));
 		color: oklch(0.86 0.08 var(--h));
 	}
+	/* Code coloured by what each piece is: a markdown code block, a query in a string. */
+	.au-syntax-keyword,
+	.au-syntax-heading {
+		color: var(--color-syntax-keyword);
+	}
+	.au-syntax-string {
+		color: var(--color-syntax-string);
+	}
+	.au-syntax-number,
+	.au-syntax-escape {
+		color: var(--color-syntax-number);
+	}
+	.au-syntax-boolean {
+		color: var(--color-syntax-boolean);
+	}
+	.au-syntax-function {
+		color: var(--color-syntax-function);
+	}
+	.au-syntax-type {
+		color: var(--color-syntax-type);
+	}
+	.au-syntax-variable {
+		color: var(--color-syntax-variable);
+	}
+	.au-syntax-comment {
+		color: var(--color-muted);
+		font-style: italic;
+	}
+	.au-syntax-error,
+	.au-syntax-removed {
+		color: var(--color-removed);
+	}
+	.au-syntax-added {
+		color: var(--color-added);
+	}
+
 	/* Markdown from the data: text-sized, so a description in a cell reads like its neighbours. */
 	.au-markdown {
 		min-width: 0;

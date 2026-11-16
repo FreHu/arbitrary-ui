@@ -23,7 +23,7 @@ To run it yourself, see [docs/development.md](docs/development.md).
   - syslog
   - plain `timestamp LEVEL [thread] logger - message` lines, with stack traces kept with their entry
   - every field gets its column, however few lines have it: the `err` on two lines out of 160 is what you opened the log for
-- **Markdown** (`.md`): front matter as fields, the text rendered, and each table in it as a real table to sort, filter and chart.
+- **Markdown** (`.md`): front matter as fields, the text rendered, code blocks coloured by their language (SQL, JavaScript, YAML, Python, shell and more), and each table in it as a real table to sort, filter and chart, one row included.
 - **Sound files and lyrics** (`.lrc`), with [Music](packages/music/README.md).
 
 Repeated keys: JSON or YAML that writes a key twice in one object (`{"price": 10, "price": 12}`) shows its last value, as JSON parsers do, and a warning above the preview names each such key by its path and how many times it is written. A click on one selects it in the editor. YAML parsers usually refuse such a file; here it opens.
@@ -44,6 +44,7 @@ Values are recognised and formatted:
 - An object that wraps one image (`{ url, width, height, alt }`, as schema.org, Shopify, Contentful and Strapi write one) shows in a table cell as that image, the rest of it opening below. One with a name (a product and its picture) is still named by it.
 - Images a database export wrote as bytes (PostgreSQL's `\x89504e47…`). Ones the export already damaged say so instead of showing garbage.
 - Playwright accessibility snapshots, as an outline of roles and names.
+- Code in a string (a logged SQL query, a minified stylesheet, HTML, XML), laid out a clause or rule per line and coloured.
 - Markdown, only where it's certain: OpenAPI descriptions, fields named like `markdown`, or a hint.
 - References: `$ref` pointers (OpenAPI, JSON Schema) open their target in place, .NET's `$id`/`$ref`/`$values` read as plain lists, and a JSON-LD `{ "@id": … }` (a page's schema.org data) opens the node of that id, named by it.
 
