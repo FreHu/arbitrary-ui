@@ -1,0 +1,7 @@
+# Diagrams drawn from Markdown text (Mermaid's flowcharts).
+diagrams:
+  # Read by screen readers for a drawn flowchart. {n} is how many boxes (steps) it has.
+  flowchart: |-
+    {count, plural,
+      one {Flowchart · {n} step}
+      other {Flowchart · {n} steps}}

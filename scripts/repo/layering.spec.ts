@@ -42,13 +42,16 @@ describe('lint keeps dependencies running one way', () => {
 	const viewer = 'packages/viewer/src/render/canvas.ts';
 	const music = 'packages/music/src/core.ts';
 	const math = 'packages/math/src/core.ts';
+	const diagrams = 'packages/diagrams/src/core.ts';
 
 	// ESLint's first lint of a package builds its config and parser: seconds under a full run's
 	// load, which would land on whichever case came first.
 	beforeAll(
 		() =>
 			Promise.all(
-				[core, viewer, music, math].map((f) => restricted(f, './warm-up'))
+				[core, viewer, music, math, diagrams].map((f) =>
+					restricted(f, './warm-up')
+				)
 			),
 		60_000
 	);
@@ -69,7 +72,9 @@ describe('lint keeps dependencies running one way', () => {
 		[music, '@arbitrary-ui/web/csp'],
 		[core, '@arbitrary-ui/math/core'],
 		[viewer, '@arbitrary-ui/math/viewer'],
-		[math, '@arbitrary-ui/shipped/plugins']
+		[math, '@arbitrary-ui/shipped/plugins'],
+		[viewer, '@arbitrary-ui/diagrams/viewer'],
+		[diagrams, '@arbitrary-ui/shipped/plugins']
 	])('%s may not import %s', async (file, specifier) => {
 		expect(await restricted(file, specifier)).toBe(true);
 	});

@@ -117,13 +117,16 @@
 			'figure.au-fence'
 		)) {
 			const lang = (figure.dataset.lang ?? '').toLowerCase();
-			const component = fenceComponentFor(lang);
+			const code = (figure.querySelector('pre')?.textContent ?? '').replace(
+				/\n$/,
+				''
+			);
+			const component = fenceComponentFor(lang, { code });
 			if (!component) continue;
-			const code = figure.querySelector('pre')?.textContent ?? '';
 			drawn.push(
 				mount(component, {
 					target: figure,
-					props: { code: code.replace(/\n$/, ''), lang },
+					props: { code, lang },
 					context: contexts
 				})
 			);
@@ -134,7 +137,10 @@
 			':not(pre) > code[class^="language-"]'
 		)) {
 			const lang = code.className.slice('language-'.length).toLowerCase();
-			const component = fenceComponentFor(lang, true);
+			const component = fenceComponentFor(lang, {
+				inline: true,
+				code: code.textContent ?? ''
+			});
 			if (!component || !code.parentNode) continue;
 			drawn.push(
 				mount(component, {

@@ -132,11 +132,14 @@ export default defineConfig(
 								'@arbitrary-ui/pictures/*',
 								'@arbitrary-ui/math',
 								'@arbitrary-ui/math/*',
+								'@arbitrary-ui/diagrams',
+								'@arbitrary-ui/diagrams/*',
 								'@arbitrary-ui/shipped',
 								'@arbitrary-ui/shipped/*',
 								'**/music/src/**',
 								'**/pictures/src/**',
 								'**/math/src/**',
+								'**/diagrams/src/**',
 								'**/shipped/src/**',
 								'@arbitrary-ui/examples',
 								'@arbitrary-ui/examples/*',
@@ -173,11 +176,14 @@ export default defineConfig(
 								'@arbitrary-ui/pictures/*',
 								'@arbitrary-ui/math',
 								'@arbitrary-ui/math/*',
+								'@arbitrary-ui/diagrams',
+								'@arbitrary-ui/diagrams/*',
 								'@arbitrary-ui/shipped',
 								'@arbitrary-ui/shipped/*',
 								'**/music/src/**',
 								'**/pictures/src/**',
 								'**/math/src/**',
+								'**/diagrams/src/**',
 								'**/shipped/src/**',
 								'@arbitrary-ui/examples',
 								'@arbitrary-ui/examples/*',
@@ -224,7 +230,8 @@ export default defineConfig(
 		files: [
 			'packages/music/src/**',
 			'packages/pictures/src/**',
-			'packages/math/src/**'
+			'packages/math/src/**',
+			'packages/diagrams/src/**'
 		],
 		rules: {
 			'no-restricted-imports': [

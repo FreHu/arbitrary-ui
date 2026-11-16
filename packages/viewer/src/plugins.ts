@@ -72,6 +72,12 @@ export interface FenceProps {
 	inline?: boolean;
 }
 
+/** A fenced block's drawing that reads only some of its language's blocks: the rest stay code. */
+export interface FenceDrawing {
+	component: Component<FenceProps>;
+	draws(code: string): boolean;
+}
+
 /** A plugin as the viewer takes it, with the components that show its kinds of value and views. */
 export interface ViewerPlugin extends Plugin {
 	/** By kind (ValueKind.kind) or view (StructureView.name). */
@@ -80,7 +86,7 @@ export interface ViewerPlugin extends Plugin {
 	 * Draws markdown's fenced blocks, by the language their fence names (`mermaid`, `math`): the
 	 * component shows in place of the code, which stays in the page for search and copying.
 	 */
-	fences?: Record<string, Component<FenceProps>>;
+	fences?: Record<string, Component<FenceProps> | FenceDrawing>;
 	/**
 	 * Draws inline code that names a language (`<code class="language-math">`, which a plugin's
 	 * markdown syntax writes): the component shows in its place in the line.
@@ -120,14 +126,19 @@ export const componentFor = (kind: string) =>
 export const viewComponentFor = (view: string) =>
 	componentNamed(view) as Component<ViewProps> | undefined;
 
-/** The component an installed plugin draws a fenced block of `lang` with, or inline code. */
+/**
+ * The component an installed plugin draws a fenced block of `lang` with, or inline code. With
+ * `code`, only one that draws that block.
+ */
 export function fenceComponentFor(
 	lang: string,
-	inline = false
+	{ inline = false, code }: { inline?: boolean; code?: string } = {}
 ): Component<FenceProps> | undefined {
 	for (const p of plugins() as ViewerPlugin[]) {
 		const c = (inline ? p.inlineCode : p.fences)?.[lang];
-		if (c) return c;
+		if (!c) continue;
+		if (!('draws' in c)) return c;
+		if (code === undefined || c.draws(code)) return c.component;
 	}
 	return undefined;
 }

@@ -1,0 +1,3 @@
+{
+	"diagrams.flowchart": "{count, plural,\n  one {Блок-схема · {n} крок}\n  few {Блок-схема · {n} кроки}\n  many {Блок-схема · {n} кроків}\n  other {Блок-схема · {n} кроку}}"
+}

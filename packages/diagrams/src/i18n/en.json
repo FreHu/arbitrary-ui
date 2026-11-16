@@ -1,0 +1,3 @@
+{
+	"diagrams.flowchart": "{count, plural,\n  one {Flowchart · {n} step}\n  other {Flowchart · {n} steps}}"
+}

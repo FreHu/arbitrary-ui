@@ -1,0 +1,7 @@
+diagrams:
+  flowchart: |-
+    {count, plural,
+      one {Блок-схема · {n} крок}
+      few {Блок-схема · {n} кроки}
+      many {Блок-схема · {n} кроків}
+      other {Блок-схема · {n} кроку}}

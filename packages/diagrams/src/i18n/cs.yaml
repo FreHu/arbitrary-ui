@@ -1,0 +1,6 @@
+diagrams:
+  flowchart: |-
+    {count, plural,
+      one {Vývojový diagram · {n} krok}
+      few {Vývojový diagram · {n} kroky}
+      other {Vývojový diagram · {n} kroků}}

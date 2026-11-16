@@ -1,0 +1,226 @@
+// A flowchart placed by dagre's layered layout (ranks along its direction, crossings kept few):
+// where each node, subgraph, edge and edge label goes, in pixels.
+import dagre from '@dagrejs/dagre';
+import type { FlowEdge, FlowNode, Flowchart, Shape } from './flowchart';
+
+/** A text's lines and the room they take. */
+export interface Measured {
+	lines: string[];
+	width: number;
+	height: number;
+}
+
+export interface PlacedNode extends FlowNode {
+	x: number;
+	y: number;
+	width: number;
+	height: number;
+	text: Measured;
+}
+
+export interface PlacedEdge extends FlowEdge {
+	points: { x: number; y: number }[];
+	text?: Measured & { x: number; y: number };
+}
+
+export interface PlacedCluster {
+	id: string;
+	title: string;
+	x: number;
+	y: number;
+	width: number;
+	height: number;
+}
+
+export interface Placed {
+	nodes: PlacedNode[];
+	edges: PlacedEdge[];
+	clusters: PlacedCluster[];
+	width: number;
+	height: number;
+}
+
+const PAD_X = 16;
+const PAD_Y = 10;
+/** Room above a subgraph's nodes for its title. */
+const TITLE = 24;
+const MARGIN = 8;
+
+/** A node's box around its text, by its shape: a diamond and a circle need more than a rectangle. */
+function box(shape: Shape, w: number, h: number): [number, number] {
+	const width = w + 2 * PAD_X;
+	const height = h + 2 * PAD_Y;
+	switch (shape) {
+		case 'rhombus':
+			return [width + height, height + width / 2.5];
+		case 'circle':
+		case 'double-circle': {
+			const d = Math.max(width, height) + (shape === 'double-circle' ? 10 : 0);
+			return [d, d];
+		}
+		case 'hexagon':
+		case 'parallelogram':
+		case 'parallelogram-alt':
+		case 'trapezoid':
+		case 'trapezoid-alt':
+		case 'asymmetric':
+			return [width + height, height];
+		case 'stadium':
+			return [width + height / 2, height];
+		case 'cylinder':
+			return [width, height + 16];
+		default:
+			return [width, height];
+	}
+}
+
+/**
+ * Where everything in `chart` goes. `measure` gives a text's lines (wrapped as it chooses) and size;
+ * the page's font decides those, so the caller measures.
+ */
+export function placeFlowchart(
+	chart: Flowchart,
+	measure: (text: string) => Measured
+): Placed {
+	const g = new dagre.graphlib.Graph({ compound: true, multigraph: true });
+	g.setGraph({
+		rankdir: chart.direction,
+		nodesep: 36,
+		ranksep: 48,
+		edgesep: 16,
+		marginx: MARGIN,
+		marginy: MARGIN
+	});
+	g.setDefaultEdgeLabel(() => ({}));
+	const texts = new Map<string, Measured>();
+	for (const node of chart.nodes) {
+		const text = measure(node.label);
+		texts.set(node.id, text);
+		const [width, height] = box(node.shape, text.width, text.height);
+		g.setNode(node.id, { width, height });
+	}
+	for (const c of chart.clusters) g.setNode(c.id, {});
+	for (const c of chart.clusters) if (c.parent) g.setParent(c.id, c.parent);
+	for (const node of chart.nodes)
+		if (node.parent) g.setParent(node.id, node.parent);
+	const labels = chart.edges.map((e) =>
+		e.label ? measure(e.label) : undefined
+	);
+	chart.edges.forEach((e, i) => {
+		const label = labels[i];
+		g.setEdge(
+			e.from,
+			e.to,
+			{
+				minlen: e.length,
+				width: label ? label.width + 8 : 0,
+				height: label ? label.height + 4 : 0,
+				labelpos: 'c'
+			},
+			String(i)
+		);
+	});
+	dagre.layout(g);
+
+	const nodes: PlacedNode[] = chart.nodes.map((n) => {
+		const p = g.node(n.id);
+		return {
+			...n,
+			x: p.x,
+			y: p.y,
+			width: p.width,
+			height: p.height,
+			text: texts.get(n.id)!
+		};
+	});
+	const byId = new Map(nodes.map((n) => [n.id, n]));
+	const edges: PlacedEdge[] = chart.edges.map((e, i) => {
+		const p = g.edge(e.from, e.to, String(i));
+		const points = p.points.map(({ x, y }: { x: number; y: number }) => ({
+			x,
+			y
+		}));
+		clip(points, byId.get(e.from)!, 'start');
+		clip(points, byId.get(e.to)!, 'end');
+		const label = labels[i];
+		return {
+			...e,
+			points,
+			...(label && p.x !== undefined
+				? {
+						text: {
+							...label,
+							x: p.x,
+							y: p.y
+						}
+					}
+				: {})
+		};
+	});
+	// Subgraphs grow upward to hold their titles.
+	const clusters: PlacedCluster[] = chart.clusters.map((c) => {
+		const p = g.node(c.id);
+		return {
+			id: c.id,
+			title: c.title,
+			x: p.x - p.width / 2,
+			y: p.y - p.height / 2 - TITLE,
+			width: p.width,
+			height: p.height + TITLE
+		};
+	});
+	const all = [
+		...nodes.map((n) => [
+			n.x - n.width / 2,
+			n.y - n.height / 2,
+			n.x + n.width / 2,
+			n.y + n.height / 2
+		]),
+		...clusters.map((c) => [c.x, c.y, c.x + c.width, c.y + c.height]),
+		...edges.flatMap((e) => e.points.map((p) => [p.x, p.y, p.x, p.y]))
+	];
+	const minX = Math.min(...all.map((b) => b[0])) - MARGIN;
+	const minY = Math.min(...all.map((b) => b[1])) - MARGIN;
+	const maxX = Math.max(...all.map((b) => b[2])) + MARGIN;
+	const maxY = Math.max(...all.map((b) => b[3])) + MARGIN;
+	// Shifted so everything starts at 0: a title above a top subgraph would sit above the frame.
+	for (const n of nodes) [n.x, n.y] = [n.x - minX, n.y - minY];
+	for (const c of clusters) [c.x, c.y] = [c.x - minX, c.y - minY];
+	for (const e of edges) {
+		for (const p of e.points) [p.x, p.y] = [p.x - minX, p.y - minY];
+		if (e.text) [e.text.x, e.text.y] = [e.text.x - minX, e.text.y - minY];
+	}
+	return {
+		nodes,
+		edges,
+		clusters,
+		width: maxX - minX,
+		height: maxY - minY
+	};
+}
+
+/**
+ * The edge's end on the node's outline rather than its bounding box: dagre ends edges on the box,
+ * which leaves a gap before a diamond's or a circle's edge.
+ */
+function clip(
+	points: { x: number; y: number }[],
+	node: PlacedNode,
+	end: 'start' | 'end'
+) {
+	if (points.length < 2) return;
+	const [i, j] =
+		end === 'start' ? [0, 1] : [points.length - 1, points.length - 2];
+	const from = points[j];
+	const dx = from.x - node.x;
+	const dy = from.y - node.y;
+	if (!dx && !dy) return;
+	const hw = node.width / 2;
+	const hh = node.height / 2;
+	let t: number;
+	if (node.shape === 'rhombus') t = 1 / (Math.abs(dx) / hw + Math.abs(dy) / hh);
+	else if (node.shape === 'circle' || node.shape === 'double-circle')
+		t = hw / Math.hypot(dx, dy);
+	else return;
+	points[i] = { x: node.x + dx * t, y: node.y + dy * t };
+}

@@ -1,0 +1,3 @@
+{
+	"diagrams.flowchart": "{count, plural,\n  one {Vývojový diagram · {n} krok}\n  few {Vývojový diagram · {n} kroky}\n  other {Vývojový diagram · {n} kroků}}"
+}
