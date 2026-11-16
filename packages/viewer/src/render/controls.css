@@ -56,9 +56,51 @@
 	/* A select among the buttons, as tall and drawn like them; its list opens in the page's colours. */
 	.tool-select {
 		background-color: transparent;
-		& > * {
+	}
+	/* Where the browser can't draw the list (no customizable select), it opens in the page's colours. */
+	@supports not (appearance: base-select) {
+		.tool-select > * {
 			background-color: var(--color-surface);
 			color: var(--color-ink);
+		}
+	}
+	/* A select's list drawn by the page, as the other popups are: a rounded panel, rounded choices, the chosen one accented. */
+	@supports (appearance: base-select) {
+		select:is(.tool-select, .form-control) {
+			appearance: base-select;
+			&::picker(select) {
+				appearance: base-select;
+				margin-block: 0.25rem;
+				padding: 0.25rem;
+				border: 1px solid var(--color-line);
+				border-radius: var(--radius-lg);
+				background-color: var(--color-surface);
+				box-shadow: var(--shadow-lg);
+			}
+			& option {
+				display: flex;
+				align-items: center;
+				gap: 0.5rem;
+				padding: 0.375rem 0.5rem;
+				border-radius: var(--radius-md);
+				background-color: transparent;
+				color: var(--color-ink);
+				font-size: var(--text-xs);
+				line-height: var(--text-xs--line-height);
+				cursor: pointer;
+				&:is(:hover, :focus-visible) {
+					background-color: var(--color-tint);
+				}
+				&:checked {
+					background-color: var(--color-accent-soft);
+					color: var(--color-accent);
+					font-weight: 500;
+				}
+				&::checkmark {
+					order: 1;
+					margin-inline-start: auto;
+				}
+			}
 		}
 	}
 
