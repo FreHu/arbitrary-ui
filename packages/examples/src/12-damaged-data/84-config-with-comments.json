@@ -1,0 +1,14 @@
+{
+	// Where the shop's API lives; staging until the launch.
+	"apiUrl": "https://staging.example.com/v2",
+	"timeoutSeconds": 30,
+	/* Retries back off: 1 s, 2 s, 4 s. */
+	"retry": {
+		"attempts": 3,
+		"backoffSeconds": [1, 2, 4],
+	},
+	"features": {
+		"newCheckout": true, // on for everyone since November
+		"giftCards": false,
+	},
+}

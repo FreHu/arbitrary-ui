@@ -1,0 +1,10 @@
+service: order-sync
+schedule: "*/15 * * * *"
+timeoutSeconds: 30
+database:
+  host: db.internal
+  port: 5432
+  port: 6432
+notify:
+  email: ops@example.com
+timeoutSeconds: 120

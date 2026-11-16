@@ -1,0 +1,21 @@
+3c
+{
+  "shipments": [
+    {
+      "id": "SHP-7781",
+      "carr
+ae
+ier": "DHL",
+      "parcels": 2,
+      "delivered": false
+    },
+    {
+      "id": "SHP-7782",
+      "carrier": "GLS",
+      "parcels": 1,
+      "delivered": true
+    }
+  ]
+}
+0
+

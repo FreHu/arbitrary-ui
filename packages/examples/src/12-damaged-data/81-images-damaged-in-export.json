@@ -1,0 +1,17 @@
+[
+	{
+		"product": "Desk lamp",
+		"exportedAs": "PostgreSQL bytea, hex",
+		"thumbnail": "\\x89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d240000001449444154789c63f8cfc0f01f0c8134030303030043e203fd36d358db0000000049454e44ae426082"
+	},
+	{
+		"product": "Floor lamp",
+		"exportedAs": "one character per byte (Latin-1)",
+		"thumbnail": "PNG\r\n\u001a\n\u0000\u0000\u0000\rIHDR\u0000\u0000\u0000\u0002\u0000\u0000\u0000\u0002\b\u0006\u0000\u0000\u0000r¶\r$\u0000\u0000\u0000\u0014IDATxcøÏÀð\u001f\f4\u0003\u0003\u0003\u0003\u0000Câ\u0003ý6ÓXÛ\u0000\u0000\u0000\u0000IEND®B`"
+	},
+	{
+		"product": "Lamp shade",
+		"exportedAs": "bytes read as UTF-8 text, which loses every byte that is not",
+		"thumbnail": "�PNG\r\n\u001a\n\u0000\u0000\u0000\rIHDR\u0000\u0000\u0000\u0002\u0000\u0000\u0000\u0002\b\u0006\u0000\u0000\u0000r�\r$\u0000\u0000\u0000\u0014IDATx�c����\u001f\f�4\u0003\u0003\u0003\u0003\u0000C�\u0003�6�X�\u0000\u0000\u0000\u0000IEND�B`�"
+	}
+]

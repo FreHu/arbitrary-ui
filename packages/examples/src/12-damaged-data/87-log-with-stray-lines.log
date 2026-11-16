@@ -1,0 +1,8 @@
+=== order-sync 4.2.1 starting ===
+{"time":"2026-11-16T08:00:00Z","level":"info","msg":"Connected to the database","host":"db.internal"}
+{"time":"2026-11-16T08:00:02Z","level":"info","msg":"Synced orders","count":42}
+{"time":"2026-11-16T08:15:01Z","level":"error","msg":"Sync failed","order":40215}
+Error: connect ETIMEDOUT 10.0.0.12:5432
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1595:16)
+{"time":"2026-11-16T08:15:31Z","level":"warn","msg":"Retrying","attempt":2}
+{"time":"2026-11-16T08:15:33Z","level":"info","msg":"Synced orders","count":3}

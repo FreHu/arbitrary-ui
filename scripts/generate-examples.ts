@@ -4685,7 +4685,8 @@ const examples: Example[] = [
 			'$.data.search.nodes[].id': { hidden: true },
 			'$.data.search.nodes[].__typename': { hidden: true }
 		}
-	}
+	},
+	...damagedData()
 ];
 
 /** Formatted by the repo's Prettier config, so regenerating doesn't fight `npm run format`. */
@@ -4735,4 +4736,293 @@ for (const pkg of readdirSync(join(import.meta.dirname, '..', 'packages'))) {
 	);
 	if (existsSync(script))
 		execFileSync(process.execPath, [script], { stdio: 'inherit' });
+}
+
+/**
+ * Damaged data: values and files that aren't valid as they arrive (cut short, wrapped,
+ * framed, commented, repeated, garbled) and still read. Each is the defect as a real tool
+ * leaves it, on made-up data.
+ */
+function damagedData(): Example[] {
+	const dir = '12-damaged-data';
+	return [
+		{ file: `${dir}/79-cut-short-query-results`, data: cutShortQueryResults() },
+		{ file: `${dir}/80-base64-from-a-database`, data: base64FromADatabase() },
+		{
+			file: `${dir}/81-images-damaged-in-export`,
+			data: imagesDamagedInExport()
+		},
+		{
+			file: `${dir}/82-guarded-api-response`,
+			raw: { ext: 'json', text: guardedApiResponse() }
+		},
+		{
+			file: `${dir}/83-chunked-response-body`,
+			raw: { ext: 'json', text: chunkedResponseBody() }
+		},
+		{
+			file: `${dir}/84-config-with-comments`,
+			raw: { ext: 'json', text: configWithComments() }
+		},
+		{
+			file: `${dir}/85-repeated-keys`,
+			raw: { ext: 'yaml', text: repeatedKeysYaml() }
+		},
+		{
+			file: `${dir}/86-csv-with-gaps`,
+			raw: { ext: 'csv', text: csvWithGaps() }
+		},
+		{
+			file: `${dir}/87-log-with-stray-lines`,
+			raw: { ext: 'log', text: logWithStrayLines() }
+		}
+	];
+}
+
+/** What support learned about a ticket, the kind of list a database keeps as one JSON column. */
+function ticketFacts(ticket: number): Record<string, unknown>[] {
+	const facts: [string, string, string, Record<string, unknown>?][] = [
+		[
+			'customer',
+			'request',
+			'The customer asks for printed assembly instructions, as none were in the parcel.',
+			{ quote: 'There was no manual in the box at all' }
+		],
+		[
+			'operator',
+			'information',
+			'Order #40213 totals 1,274.50 EUR, is paid by card, and includes two backordered lamps.',
+			{ amount: 1274.5, currency: 'EUR' }
+		],
+		[
+			'carrier',
+			'delivery',
+			'The second parcel left the warehouse on Monday and should arrive within three working days.',
+			{ trackingNumber: `TRK${ticket}0048` }
+		],
+		[
+			'customer',
+			'complaint',
+			'One lamp shade arrived cracked; the customer sent two photos and wants a replacement, not a refund.',
+			{ photos: 2 }
+		],
+		[
+			'operator',
+			'promise',
+			'A replacement shade ships with the backordered lamps, at no cost to the customer.',
+			{ deadline: '2026-11-28' }
+		]
+	];
+	return facts.map(([by, type, fact, extra], i) => ({
+		at: `2026-11-${String(10 + i * 3).padStart(2, '0')}T${String(8 + i).padStart(2, '0')}:15:00Z`,
+		by,
+		type,
+		fact,
+		...extra
+	}));
+}
+
+/** Base64 as PostgreSQL's encode(), MySQL's TO_BASE64() and GNU base64 write it: 76 a line. */
+function base64Lines(text: string, width = 76): string {
+	return Buffer.from(text)
+		.toString('base64')
+		.match(new RegExp(`.{1,${width}}`, 'g'))!
+		.join('\n');
+}
+
+/**
+ * Rows a query tool returned: `left(Facts, n)` cut the JSON where it was told to, and the
+ * tool clipped the base64 cell to its first 200 characters, its line breaks drawn as ⏎.
+ */
+function cutShortQueryResults() {
+	// Where each row's cut falls: inside a string, inside a number, between two facts.
+	const cuts: [number, (json: string) => number][] = [
+		[946, (j) => j.indexOf('no manual') + 'no man'.length],
+		[926, (j) => j.indexOf('1274.5') + '127'.length],
+		[1766, (j) => j.indexOf('},{"at":"2026-11-16') + 2]
+	];
+	return cuts.map(([id, at]) => {
+		const json = JSON.stringify(ticketFacts(id));
+		return {
+			id,
+			factCount: ticketFacts(id).length,
+			sample: json.slice(0, at(json)),
+			sampleBase64: `${base64Lines(json).slice(0, 200).replaceAll('\n', '⏎')}…`
+		};
+	});
+}
+
+/** Settings a database export wrote as base64 in lines, and one a tool clipped too short to close. */
+function base64FromADatabase() {
+	const settings = (theme: string, pageSize: number) =>
+		JSON.stringify({
+			theme,
+			pageSize,
+			notifications: { email: true, sms: false }
+		});
+	return [
+		{
+			user: 'ana.horvat',
+			exportedBy: "PostgreSQL encode(settings, 'base64')",
+			settings: base64Lines(settings('dark', 50))
+		},
+		{
+			user: 'marek.novak',
+			exportedBy: 'openssl base64 (64 a line, Windows line ends)',
+			settings: base64Lines(settings('light', 25), 64).replaceAll('\n', '\r\n')
+		},
+		{
+			user: 'jana.kral',
+			exportedBy: 'a query tool that clips long cells',
+			settings: `${Buffer.from(settings('system', 100)).toString('base64').slice(0, 36)}…`
+		}
+	];
+}
+
+/** One small PNG, as three exports wrote its bytes into text. */
+function imagesDamagedInExport() {
+	// A 2×2 red PNG.
+	const png = Buffer.from(
+		'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFElEQVR4nGP4z8DwHwyBNAMDAwMAQ+ID/TbTWNsAAAAASUVORK5CYII=',
+		'base64'
+	);
+	return [
+		{
+			product: 'Desk lamp',
+			exportedAs: 'PostgreSQL bytea, hex',
+			thumbnail: `\\x${png.toString('hex')}`
+		},
+		{
+			product: 'Floor lamp',
+			exportedAs: 'one character per byte (Latin-1)',
+			thumbnail: png.toString('latin1')
+		},
+		{
+			product: 'Lamp shade',
+			exportedAs:
+				'bytes read as UTF-8 text, which loses every byte that is not',
+			thumbnail: png.toString('utf8')
+		}
+	];
+}
+
+/** A response with the prefix some APIs put first so a script tag can't run it as JavaScript. */
+function guardedApiResponse() {
+	const body = {
+		orders: [
+			{
+				id: 40213,
+				status: 'shipped',
+				total: 1274.5,
+				currency: 'EUR'
+			},
+			{
+				id: 40214,
+				status: 'pending',
+				total: 89.9,
+				currency: 'EUR'
+			}
+		],
+		nextPage: null
+	};
+	return `)]}'\n${JSON.stringify(body, null, 2)}\n`;
+}
+
+/** A response body saved from the wire with its HTTP chunk sizes still in it. */
+function chunkedResponseBody() {
+	const json = JSON.stringify(
+		{
+			shipments: [
+				{
+					id: 'SHP-7781',
+					carrier: 'DHL',
+					parcels: 2,
+					delivered: false
+				},
+				{
+					id: 'SHP-7782',
+					carrier: 'GLS',
+					parcels: 1,
+					delivered: true
+				}
+			]
+		},
+		null,
+		2
+	);
+	const cut =
+		json.indexOf('{ "id": "SHP-7782"') > 0 ? json.indexOf('"SHP-7782"') : 60;
+	const chunks = [json.slice(0, cut), json.slice(cut)];
+	return `${chunks
+		.map((c) => `${Buffer.byteLength(c).toString(16)}\r\n${c}\r\n`)
+		.join('')}0\r\n\r\n`;
+}
+
+/** A config file with comments and trailing commas, as editors and many tools allow (JSONC). */
+function configWithComments() {
+	return `{
+	// Where the shop's API lives; staging until the launch.
+	"apiUrl": "https://staging.example.com/v2",
+	"timeoutSeconds": 30,
+	/* Retries back off: 1 s, 2 s, 4 s. */
+	"retry": {
+		"attempts": 3,
+		"backoffSeconds": [1, 2, 4],
+	},
+	"features": {
+		"newCheckout": true, // on for everyone since November
+		"giftCards": false,
+	},
+}
+`;
+}
+
+/** A YAML config where a key is written twice, which most YAML parsers refuse. */
+function repeatedKeysYaml() {
+	return `service: order-sync
+schedule: "*/15 * * * *"
+timeoutSeconds: 30
+database:
+  host: db.internal
+  port: 5432
+  port: 6432
+notify:
+  email: ops@example.com
+timeoutSeconds: 120
+`;
+}
+
+/** A spreadsheet export: a byte-order mark, a blank and a repeated header, a blank line. */
+function csvWithGaps() {
+	return `\uFEFFOrder,Customer,,Total,Total,Status
+40213,Ana Horvat,gift,1274.50,EUR,shipped
+40214,Marek Novák,,89.90,EUR,pending
+
+40215,Jana Král,,312.00,EUR,refunded
+40216,Tomáš Beneš,urgent,45.00,EUR,cancelled
+`;
+}
+
+/** JSON lines with what else a process prints between them: a banner, a stack trace. */
+function logWithStrayLines() {
+	const line = (time: string, level: string, msg: string, extra = {}) =>
+		JSON.stringify({
+			time,
+			level,
+			msg,
+			...extra
+		});
+	return [
+		'=== order-sync 4.2.1 starting ===',
+		line('2026-11-16T08:00:00Z', 'info', 'Connected to the database', {
+			host: 'db.internal'
+		}),
+		line('2026-11-16T08:00:02Z', 'info', 'Synced orders', { count: 42 }),
+		line('2026-11-16T08:15:01Z', 'error', 'Sync failed', { order: 40215 }),
+		'Error: connect ETIMEDOUT 10.0.0.12:5432',
+		'    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1595:16)',
+		line('2026-11-16T08:15:31Z', 'warn', 'Retrying', { attempt: 2 }),
+		line('2026-11-16T08:15:33Z', 'info', 'Synced orders', { count: 3 }),
+		''
+	].join('\n');
 }

@@ -18,3 +18,5 @@ LICENSE.md
 packages/*/src/i18n/message-args.ts
 # Written by npx jscpd --update-baseline
 .jscpd-baseline.json
+# Damaged on purpose: formatting would refuse them or repair what they show
+packages/examples/src/12-damaged-data/

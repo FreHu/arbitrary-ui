@@ -1,0 +1,17 @@
+[
+	{
+		"user": "ana.horvat",
+		"exportedBy": "PostgreSQL encode(settings, 'base64')",
+		"settings": "eyJ0aGVtZSI6ImRhcmsiLCJwYWdlU2l6ZSI6NTAsIm5vdGlmaWNhdGlvbnMiOnsiZW1haWwiOnRy\ndWUsInNtcyI6ZmFsc2V9fQ=="
+	},
+	{
+		"user": "marek.novak",
+		"exportedBy": "openssl base64 (64 a line, Windows line ends)",
+		"settings": "eyJ0aGVtZSI6ImxpZ2h0IiwicGFnZVNpemUiOjI1LCJub3RpZmljYXRpb25zIjp7\r\nImVtYWlsIjp0cnVlLCJzbXMiOmZhbHNlfX0="
+	},
+	{
+		"user": "jana.kral",
+		"exportedBy": "a query tool that clips long cells",
+		"settings": "eyJ0aGVtZSI6InN5c3RlbSIsInBhZ2VTaXpl…"
+	}
+]

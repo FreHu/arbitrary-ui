@@ -1,0 +1,18 @@
+)]}'
+{
+  "orders": [
+    {
+      "id": 40213,
+      "status": "shipped",
+      "total": 1274.5,
+      "currency": "EUR"
+    },
+    {
+      "id": 40214,
+      "status": "pending",
+      "total": 89.9,
+      "currency": "EUR"
+    }
+  ],
+  "nextPage": null
+}
