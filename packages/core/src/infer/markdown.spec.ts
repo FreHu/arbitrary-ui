@@ -105,6 +105,25 @@ describe('parseMarkdown', () => {
 		]);
 	});
 
+	it('gives each text block the definitions written in the others, for its references', () => {
+		const doc = parseMarkdown(
+			'Lower shelves[^w], see [the plan][plan].\n\n| a |\n|---|\n| 1 |\n\n[^w]: Over 30 kg.\n\n[plan]: https://example.com/plan\n'
+		);
+		const [before, , after] = doc.blocks;
+		expect(before).toMatchObject({
+			kind: 'text',
+			definitions: '[^w]: Over 30 kg.\n\n[plan]: https://example.com/plan'
+		});
+		// Its own are already in its text.
+		expect(after).not.toHaveProperty('definitions');
+		const html = markdownHtml(
+			(before as { text: string }).text,
+			before as { definitions: string }
+		);
+		expect(html).toContain('href="https://example.com/plan"');
+		expect(html).toMatch(/<li id="user-content-fn-w">\s*<p>Over 30 kg\./);
+	});
+
 	it('is chosen by the file’s name only, never guessed from text', () => {
 		expect(parseResponse(DOC, 'notes.md').value).toBeInstanceOf(MarkdownDoc);
 		// Without the name it's text that isn't data, not markdown guessed at.
@@ -146,6 +165,16 @@ describe('markdownGlimpse', () => {
 			'Bob Berg\n• Class A\n• Voting: no\nPledged to ČSOB.\nSee pledge.pdf and the register & more.'
 		);
 	});
+
+	it('keeps bare addresses, struck-out text and task boxes, and drops footnote markers', () => {
+		expect(
+			glimpse(
+				'- [x] ~~Mail~~ support@example.com\n- [ ] Read www.example.com, then sign.[^1]\n\n[^1]: Later.'
+			)
+		).toBe(
+			'• ☑ Mail support@example.com\n• ☐ Read www.example.com, then sign.\nLater.'
+		);
+	});
 });
 
 describe('markdownHtml', () => {
@@ -163,6 +192,23 @@ describe('markdownHtml', () => {
 		expect(html).not.toMatch(/<img src="(https:)?\/\//);
 		// Beside the data: nothing to tell anyone.
 		expect(html).toContain('<img src="img/a.png" alt="beside" />');
+	});
+
+	it('reads GFM: struck-out text, task lists, bare links, footnotes with ids of the caller’s', () => {
+		const html = markdownHtml(
+			'~~Friday~~ ~Monday~\n\n- [x] Done\n- [ ] Not yet\n\nAt www.example.com, noted.[^n]\n\n[^n]: A note.',
+			{ idPrefix: 'p1-', footnotes: { label: 'Notes' } }
+		);
+		expect(html).toContain('<del>Friday</del> <del>Monday</del>');
+		expect(html).toContain('<input type="checkbox" disabled="" checked="" />');
+		expect(html).toContain(
+			'<a href="http://www.example.com">www.example.com</a>'
+		);
+		expect(html).toContain('href="#p1-fn-n"');
+		expect(html).toContain('<li id="p1-fn-n">');
+		expect(html).toContain('id="p1-footnote-label" class="sr-only">Notes<');
+		expect(html).toContain('aria-describedby="p1-footnote-label"');
+		expect(html).not.toContain('"footnote-label"');
 	});
 
 	it('shows it when the reader turned web images on, telling its site nothing of the page', () => {

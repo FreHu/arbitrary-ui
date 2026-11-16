@@ -602,6 +602,33 @@
 	.au-markdown hr {
 		border-color: var(--color-line);
 	}
+	/* A task list's items: the checkbox in place of the bullet. */
+	.au-markdown
+		li:is(
+			:has(> input[type='checkbox']:first-child),
+			:has(> p:first-child > input[type='checkbox']:first-child)
+		) {
+		list-style: none;
+		margin-inline-start: -1.25rem;
+	}
+	.au-markdown li > :is(input, p > input)[type='checkbox']:first-child {
+		margin-inline-end: 0.4em;
+		vertical-align: -0.1em;
+	}
+	.au-markdown .footnotes {
+		padding-top: 0.5rem;
+		border-top-width: 1px;
+		border-color: var(--color-line);
+		color: var(--color-muted);
+		font-size: 0.9em;
+	}
+	.au-markdown .footnotes p {
+		display: inline;
+	}
+	.au-markdown [data-footnote-ref],
+	.au-markdown [data-footnote-backref] {
+		text-decoration-line: none;
+	}
 
 	/* Chips in a cell stay on one line; the table scrolls instead. */
 	.au-table-box td .chips {

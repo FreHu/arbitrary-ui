@@ -1,5 +1,22 @@
 import { micromark, parse, postprocess, preprocess } from 'micromark';
+import {
+	gfmAutolinkLiteral,
+	gfmAutolinkLiteralHtml
+} from 'micromark-extension-gfm-autolink-literal';
+import {
+	gfmFootnote,
+	gfmFootnoteHtml,
+	type HtmlOptions as FootnoteOptions
+} from 'micromark-extension-gfm-footnote';
+import {
+	gfmStrikethrough,
+	gfmStrikethroughHtml
+} from 'micromark-extension-gfm-strikethrough';
 import { gfmTable, gfmTableHtml } from 'micromark-extension-gfm-table';
+import {
+	gfmTaskListItem,
+	gfmTaskListItemHtml
+} from 'micromark-extension-gfm-task-list-item';
 import { decodeNamedCharacterReference } from 'decode-named-character-reference';
 import { decodeNumericCharacterReference } from 'micromark-util-decode-numeric-character-reference';
 import { headerNames, typedRows } from './csv';
@@ -21,7 +38,12 @@ export class MarkdownDoc {
 }
 
 export type MarkdownBlock =
-	| { kind: 'text'; text: string }
+	| {
+			kind: 'text';
+			text: string;
+			/** The link and footnote definitions written in the file's other text blocks. */
+			definitions?: string;
+	  }
 	| {
 			kind: 'table';
 			rows: Record<string, unknown>[];
@@ -38,7 +60,15 @@ export const isMarkdownName = (name: string) => /\.(md|markdown)$/i.test(name);
 const FRONT_MATTER =
 	/^---[ \t]*\r?\n([\s\S]*?)\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/;
 
-/** CommonMark and GFM tables as HTML: raw HTML in the text escaped, unsafe links dropped. */
+/** GFM as GitHub reads it: tables, strikethrough, task lists, bare links, footnotes. */
+const GFM = () => [
+	gfmTable(),
+	gfmStrikethrough(),
+	gfmTaskListItem(),
+	gfmAutolinkLiteral(),
+	gfmFootnote()
+];
+
 /** micromark's image, its attributes already escaped. */
 const IMG = /<img src="([^"]*)" alt="([^"]*)"((?: title="[^"]*")?) \/>/g;
 /** An address on another site: `https://…`, `http://…`, `//…`. */
@@ -50,23 +80,48 @@ const ON_WEB = /^(?:https?:)?\/\//i;
  */
 export function markdownHtml(
 	text: string,
-	{ webImages = false }: { webImages?: boolean } = {}
+	{
+		webImages = false,
+		definitions,
+		idPrefix = 'user-content-',
+		footnotes
+	}: {
+		webImages?: boolean;
+		/** Definitions from elsewhere in the file, for the references in `text`. */
+		definitions?: string;
+		/** Starts every id the HTML has, to keep them unique on the page: footnotes link by id. */
+		idPrefix?: string;
+		/** The footnotes' heading and links back, in the reader's language. */
+		footnotes?: Pick<FootnoteOptions, 'label' | 'backLabel'>;
+	} = {}
 ): string {
-	const html = micromark(text, {
-		extensions: [gfmTable()],
-		htmlExtensions: [gfmTableHtml()]
+	const html = micromark(definitions ? `${text}\n\n${definitions}` : text, {
+		extensions: GFM(),
+		htmlExtensions: [
+			gfmTableHtml(),
+			gfmStrikethroughHtml(),
+			gfmTaskListItemHtml(),
+			gfmAutolinkLiteralHtml(),
+			gfmFootnoteHtml({ ...footnotes, clobberPrefix: idPrefix })
+		]
 	});
-	return html
-		.replace(IMG, (img, src: string, alt: string, title: string) => {
-			if (!ON_WEB.test(src)) return img;
-			return webImages
-				? `<img src="${src}" alt="${alt}"${title} referrerpolicy="no-referrer" loading="lazy" />`
-				: `<a href="${src}" class="au-image-link">${alt || src}</a>`;
-		})
-		.replace(FENCED, (block, open: string, lang: string, code: string) => {
-			const coloured = syntaxHtml(unescapeHtml(code), lang);
-			return coloured === undefined ? block : `${open}${coloured}</code></pre>`;
-		});
+	return (
+		html
+			// The extension gives the footnotes' heading the same id everywhere.
+			.replaceAll('"footnote-label"', `"${idPrefix}footnote-label"`)
+			.replace(IMG, (img, src: string, alt: string, title: string) => {
+				if (!ON_WEB.test(src)) return img;
+				return webImages
+					? `<img src="${src}" alt="${alt}"${title} referrerpolicy="no-referrer" loading="lazy" />`
+					: `<a href="${src}" class="au-image-link">${alt || src}</a>`;
+			})
+			.replace(FENCED, (block, open: string, lang: string, code: string) => {
+				const coloured = syntaxHtml(unescapeHtml(code), lang);
+				return coloured === undefined
+					? block
+					: `${open}${coloured}</code></pre>`;
+			})
+	);
 }
 
 /** micromark's fenced block with a language: `<pre><code class="language-sql">…</code></pre>`. */
@@ -179,6 +234,10 @@ export function markdownGlimpse(
 			};
 		else if (token.type === 'lineEnding') out += '\n';
 		else if (token.type === 'listItemPrefix') out += '• ';
+		else if (token.type === 'taskListCheck')
+			out += /x/i.test(text.slice(token.start.offset, token.end.offset))
+				? '☑'
+				: '☐';
 		else if (token.type === 'codeFlowValue')
 			out += text.slice(token.start.offset, token.end.offset);
 		else if (seen !== undefined) out += seen;
@@ -186,10 +245,10 @@ export function markdownGlimpse(
 	return out.replace(/\n{2,}/g, '\n').trim();
 }
 
-/** micromark's tokens for `text`: CommonMark with GFM tables. */
+/** micromark's tokens for `text`: CommonMark with GFM. */
 const tokenize = (text: string) =>
 	postprocess(
-		parse({ extensions: [gfmTable()] })
+		parse({ extensions: GFM() })
 			.document()
 			.write(preprocess()(text, undefined, true))
 	);
@@ -199,7 +258,7 @@ const tokenize = (text: string) =>
  * undefined for markers, a link's destination and title, and what isn't inline text.
  */
 function shownText(text: string) {
-	/** Inside a link's `(destination "title")`. */
+	/** Inside a link's `(destination "title")`, a footnote's `[^label]`. */
 	let hidden = 0;
 	/** A numeric reference's base, from its `#` or `#x` marker; named otherwise. */
 	let base: number | undefined;
@@ -207,7 +266,7 @@ function shownText(text: string) {
 		kind: 'enter' | 'exit',
 		token: { type: string; start: { offset: number }; end: { offset: number } }
 	): string | undefined => {
-		if (token.type === 'resource') hidden += kind === 'enter' ? 1 : -1;
+		if (HIDDEN.has(token.type)) hidden += kind === 'enter' ? 1 : -1;
 		if (kind === 'exit') return undefined;
 		const value = text.slice(token.start.offset, token.end.offset);
 		switch (token.type) {
@@ -231,6 +290,13 @@ function shownText(text: string) {
 	};
 }
 
+/** Inline tokens whose text a reader doesn't see. */
+const HIDDEN = new Set([
+	'resource',
+	'gfmFootnoteCall',
+	'gfmFootnoteDefinitionLabel'
+]);
+
 /** A table cell: the text a reader sees, and the markdown it was written as. */
 interface Cell {
 	text: string;
@@ -242,6 +308,9 @@ const SHOWN = new Set([
 	'data',
 	'codeTextData',
 	'characterEscapeValue',
+	'literalAutolinkHttp',
+	'literalAutolinkWww',
+	'literalAutolinkEmail',
 	// Raw HTML shows as written: the renderer escapes it.
 	'htmlTextData'
 ]);
@@ -276,6 +345,10 @@ function blocks(
 	/** The text block's top-level elements so far; the table's body rows. */
 	let parts: TextRange[] = [];
 	let rows: TextRange[] = [];
+	/** Link and footnote definitions: a text block may refer to one in another. */
+	const definitions: { start: number; end: number }[] = [];
+	/** Each text block's place in `out` and in `text`. */
+	const texts: { index: number; start: number; end: number }[] = [];
 	for (const [kind, token] of tokenize(text)) {
 		const start = token.start.offset;
 		const end = token.end.offset;
@@ -291,6 +364,11 @@ function blocks(
 			depth === 0
 			|| (depth === 1 && topType === 'content' && token.type === 'paragraph');
 		if (depth === 0) topType = token.type;
+		if (
+			(depth === 0 && token.type === 'gfmFootnoteDefinition')
+			|| (depth === 1 && topType === 'content' && token.type === 'definition')
+		)
+			definitions.push({ start, end });
 		depth++;
 		if (table && start >= table.end) flush();
 		if (token.type === 'table') {
@@ -344,12 +422,25 @@ function blocks(
 	}
 	if (table) flush();
 	textBlock(text.length);
+	for (const t of texts) {
+		const elsewhere = definitions
+			.filter((d) => d.end <= t.start || d.start >= t.end)
+			.map((d) => text.slice(d.start, d.end));
+		const block = out[t.index];
+		if (elsewhere.length && block.kind === 'text')
+			block.definitions = elsewhere.join('\n\n');
+	}
 	return { blocks: out, layout };
 
 	/** The text from the last table to `end`, if there is any. */
 	function textBlock(end: number) {
 		const before = text.slice(from, end);
 		if (before.trim()) {
+			texts.push({
+				index: out.length,
+				start: from,
+				end
+			});
 			out.push({ kind: 'text', text: before });
 			layout.push({ range: at(from, end), parts });
 		}

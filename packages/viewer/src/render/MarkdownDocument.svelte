@@ -29,6 +29,7 @@
 			>
 				<Markdown
 					text={block.text}
+					definitions={block.definitions}
 					path={['blocks', i, 'text']}
 				/>
 			</div>

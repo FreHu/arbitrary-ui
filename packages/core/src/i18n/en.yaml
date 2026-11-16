@@ -1548,6 +1548,13 @@ value:
   # Tooltip on a sound or image that is a path to a file beside the data, when it can't be read.
   # {path} is the path as the data writes it, e.g. clips/intro.mp3.
   localMissing: "{path} isn't in the opened folder, or no folder is open: open the data's folder to see it"
+  # Screen-reader label of the ↩ link after a footnote in Markdown text, leading back to where the
+  # text cites it. {n} is the footnote's number.
+  markdownFootnoteBack: 'Back to footnote {n} in the text'
+  # The same, for a footnote the text cites more than once: {m} says which citation, 2 or more.
+  markdownFootnoteBackAgain: 'Back to footnote {n} in the text, citation {m}'
+  # Heading of the footnotes at the end of a Markdown text, for screen readers only.
+  markdownFootnotes: 'Footnotes'
   # Placeholder inside text where a Markdown table was. The square brackets are literal; {n} is the
   # row count.
   markdownTable: |-

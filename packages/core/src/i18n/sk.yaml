@@ -1542,6 +1542,9 @@ value:
   # Tooltip on a sound or image that is a path to a file beside the data, when it can't be read.
   # {path} is the path as the data writes it, e.g. clips/intro.mp3.
   localMissing: '{path} nie je v otvorenom priečinku alebo nie je otvorený žiadny priečinok: otvorte priečinok s dátami'
+  markdownFootnoteBack: 'Späť k poznámke {n} v texte'
+  markdownFootnoteBackAgain: 'Späť k poznámke {n} v texte, {m}. odkaz'
+  markdownFootnotes: 'Poznámky pod čiarou'
   # Placeholder inside text where a Markdown table was. The square brackets are literal; {n} is the
   # row count.
   markdownTable: |-

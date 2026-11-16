@@ -610,6 +610,9 @@ export interface MessageArgs {
 	'value.jwtTitle': { header: string | number };
 	'value.keyColumn': { prefix: string | number };
 	'value.localMissing': { path: string | number };
+	'value.markdownFootnoteBack': { n: string | number };
+	'value.markdownFootnoteBackAgain': { m: string | number; n: string | number };
+	'value.markdownFootnotes': never;
 	'value.markdownTable': { count: number; n: string | number };
 	'value.moreChars': { count: number; n: string | number };
 	'value.moreItems': { n: string | number };

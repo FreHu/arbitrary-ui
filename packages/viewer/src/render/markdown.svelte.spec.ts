@@ -143,6 +143,40 @@ describe('markdown', () => {
 		expect(document.activeElement?.tagName).toBe('H2');
 	});
 
+	it('reads GFM; a footnote cited above a table and defined below it links there and back', async () => {
+		await render(Preview, {
+			value: parseMarkdown(
+				'- [x] Count\n- [ ] ~~Recount~~\n\nHeavy cartons go low.[^w] Ask support@example.com.\n\n| Zone |\n|---|\n| A |\n\nAgain.[^w]\n\n[^w]: Over 30 kg.\n'
+			)
+		});
+		await expect.element(page.getByText('Recount')).toBeVisible();
+		const boxes = document.querySelectorAll<HTMLInputElement>(
+			'.au-markdown input[type=checkbox]'
+		);
+		expect([...boxes].map((b) => [b.checked, b.disabled])).toEqual([
+			[true, true],
+			[false, true]
+		]);
+		expect(document.querySelector('.au-markdown del')?.textContent).toBe(
+			'Recount'
+		);
+		await expect
+			.element(page.getByRole('link', { name: 'support@example.com' }))
+			.toHaveAttribute('href', 'mailto:support@example.com');
+		// Each text block lists its own notes: their ids differ though their labels don't.
+		const ids = [...document.querySelectorAll('[id]')].map((e) => e.id);
+		expect(new Set(ids).size).toBe(ids.length);
+		const [first] = document.querySelectorAll<HTMLElement>(
+			'[data-footnote-ref]'
+		);
+		first.click();
+		const note = document.getElementById(first.getAttribute('href')!.slice(1))!;
+		expect(document.activeElement).toBe(note);
+		expect(note.textContent).toContain('Over 30 kg.');
+		note.querySelector<HTMLElement>('[data-footnote-backref]')!.click();
+		expect(document.activeElement).toBe(first);
+	});
+
 	it('reads OpenAPI in a string as its own document: its descriptions, not the table’s', async () => {
 		await show([
 			{
