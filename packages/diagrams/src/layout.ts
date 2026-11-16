@@ -8,13 +8,7 @@ import type {
 	Flowchart,
 	Shape
 } from './flowchart';
-
-/** A text's lines and the room they take. */
-export interface Measured {
-	lines: string[];
-	width: number;
-	height: number;
-}
+import type { Measured } from './measure';
 
 export interface PlacedNode extends FlowNode {
 	x: number;
