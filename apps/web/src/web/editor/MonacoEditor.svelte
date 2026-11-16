@@ -93,6 +93,8 @@
 	/** Selects text by offsets and scrolls it into the middle of the editor. */
 	export function select(start: number, end: number) {
 		if (!editor || !model || !api) return;
+		// Called as the editor is shown, before it has noticed: the offsets are into the text now.
+		syncText();
 		const from = model.getPositionAt(start);
 		const to = model.getPositionAt(end);
 		const range = new api.Range(
@@ -331,31 +333,53 @@
 	/** Last text the editor and `value` agreed on; compared instead of re-reading the whole model. */
 	let synced: string | undefined;
 
+	/**
+	 * The editor takes up room on the page. A hidden one (its pane not shown) takes new text only
+	 * once shown: a file opened behind a full preview cost the page tens of milliseconds a switch
+	 * for an editor nobody saw, and several files passed through become one undo step.
+	 */
+	let shown = $state(false);
 	$effect(() => {
-		if (!editor || value === synced) return;
+		const ro = new ResizeObserver(([e]) => {
+			shown = e.contentRect.width > 0 && e.contentRect.height > 0;
+		});
+		ro.observe(el);
+		return () => ro.disconnect();
+	});
+	$effect(() => {
+		void value;
+		if (shown) syncText();
+	});
+
+	/** Puts `value` in the editor, unless it holds it already. */
+	function syncText() {
+		if (!editor || !model || value === synced) return;
 		const text = value;
 		synced = text;
+		// Another editor of the same model may have put it there already.
+		if (model.getValueLength() === text.length && model.getValue() === text)
+			return;
 		editor.updateOptions({ wordWrap: wrapFor(text) });
 		if (text.length > LARGE) {
 			editor.setValue(text);
 			// setValue picks the line endings afresh, and text without a line break gets the
 			// platform's: CRLF on Windows, which every later example was then converted to.
-			model!.setEOL(api!.editor.EndOfLineSequence.LF);
+			model.setEOL(api!.editor.EndOfLineSequence.LF);
 		} else {
 			// Replace via edits so the change stays undoable, one step. Emptied first: replaced in
 			// one edit, Monaco reports each line the two texts share as changed, and each report
 			// sums the line heights again, so 30,000 lines froze the page for 4 s (profiled).
 			editor.pushUndoStop();
 			editor.executeEdits('external', [
-				{ range: model!.getFullModelRange(), text: '' }
+				{ range: model.getFullModelRange(), text: '' }
 			]);
 			editor.executeEdits('external', [
-				{ range: model!.getFullModelRange(), text }
+				{ range: model.getFullModelRange(), text }
 			]);
 			editor.pushUndoStop();
 		}
 		editor.setScrollTop(0);
-	});
+	}
 
 	$effect(() => {
 		void look;
