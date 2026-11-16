@@ -585,6 +585,7 @@
 	"value.emptyList": "Prázdny zoznam",
 	"value.emptyObject": "Prázdny objekt",
 	"value.encodedBase64Json": "base64 JSON",
+	"value.decodedInCode": "Dekódované, aby sa dalo čítať: v súbore je ako base64. Kliknutím ho zobrazíte tak, ako je zapísaný",
 	"value.encodedJwt": "JWT",
 	"value.hidePositions": "Skryť pozície",
 	"value.imageNotLoaded": "Obrázok na internete, nenačítaný: otvorenie súboru nič z internetu nesťahuje. Otvorí sa v prehliadači: {url}",

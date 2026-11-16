@@ -505,6 +505,22 @@
 		color: var(--color-added);
 	}
 
+	/* A literal shown decoded: its badge says so, and a click shows it as written. The tint marks
+	   every line of it as worked out, not read. */
+	.au-decoded-toggle {
+		margin-inline-end: 0.25rem;
+		font-family: var(--font-sans);
+		cursor: pointer;
+	}
+	.au-decoded-text {
+		background-color: color-mix(
+			in oklab,
+			var(--color-info-tint) 50%,
+			transparent
+		);
+		box-decoration-break: clone;
+	}
+
 	/* Markdown from the data: text-sized, so a description in a cell reads like its neighbours. */
 	.au-markdown {
 		min-width: 0;

@@ -40,6 +40,35 @@ describe('syntax highlighting', () => {
 		expect(html).toContain('&amp;');
 	});
 
+	it('shows base64 JSON in a literal decoded and indented, as written, beside the literal', () => {
+		const json = '{"ClientId": 275, "Big": 12345678901234567890}';
+		const literal = `'${btoa(json)}'`;
+		const html = syntaxHtml(
+			`set @g = convert(from_base64(${literal}) using utf8mb4);`,
+			'sql'
+		)!;
+		expect(html).toContain('class="au-decoded-toggle badge info"');
+		expect(html).toContain('<span class="au-decoded-original" hidden>');
+		expect(html).toContain(literal);
+		// Indented, and the number as written: re-serialized, it would lose digits.
+		const decoded =
+			/<span class="au-decoded-text">(.*?)<\/span><span class="au-decoded-original"/s
+				.exec(html)![1]
+				.replace(/<[^>]+>/g, '')
+				.replaceAll('&quot;', '"');
+		expect(decoded).toBe(
+			'{\n  "ClientId": 275,\n  "Big": 12345678901234567890\n}'
+		);
+	});
+
+	it('leaves base64 that decodes to plain text as written: IDs decode too', () => {
+		const html = syntaxHtml(
+			`select * from t where k = '${btoa('order-12345678')}'`,
+			'sql'
+		)!;
+		expect(html).not.toContain('au-decoded');
+	});
+
 	it('leaves code past its size limit uncoloured', () => {
 		expect(syntaxHtml('select 1;\n'.repeat(30_000), 'sql')).toBeUndefined();
 	});
@@ -49,7 +78,9 @@ describe('markdown code blocks', () => {
 	it('colours a fenced block in a language it knows', () => {
 		const html = markdownHtml('```sql\nselect "a<b" from t\n```\n');
 		expect(html).toContain('<span class="au-syntax-keyword">select</span>');
-		expect(html).toContain('<span class="au-syntax-string">"a&lt;b"</span>');
+		expect(html).toContain(
+			'<span class="au-syntax-string">&quot;a&lt;b&quot;</span>'
+		);
 		expect(html).toMatch(/^<pre><code class="language-sql">/);
 	});
 

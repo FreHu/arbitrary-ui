@@ -585,6 +585,7 @@
 	"value.emptyList": "Empty list",
 	"value.emptyObject": "Empty object",
 	"value.encodedBase64Json": "base64 JSON",
+	"value.decodedInCode": "Decoded so you can read it: the file has it as base64. Click to show it as written",
 	"value.encodedJwt": "JWT",
 	"value.hidePositions": "Hide positions",
 	"value.imageNotLoaded": "An image online, not loaded: opening a file fetches nothing from the internet. Opens in your browser: {url}",

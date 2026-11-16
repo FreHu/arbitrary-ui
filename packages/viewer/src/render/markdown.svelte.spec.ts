@@ -50,6 +50,25 @@ describe('markdown', () => {
 		);
 	});
 
+	it('shows base64 JSON in code decoded, says so, and shows it as written on a click', async () => {
+		const literal = btoa('{"ClientId": 275}');
+		await render(Preview, {
+			value: parseMarkdown(
+				`\`\`\`sql\nset @g = from_base64('${literal}');\n\`\`\`\n`
+			)
+		});
+		const badge = page.getByRole('button', { name: 'base64 JSON' });
+		await expect.element(badge).toHaveAttribute('data-tooltip');
+		const decoded = page.getByText('"ClientId"');
+		const asWritten = page.getByText(`'${literal}'`);
+		await expect.element(decoded).toBeVisible();
+		await expect.element(asWritten).not.toBeVisible();
+		await badge.click();
+		await expect.element(badge).toHaveAttribute('aria-pressed', 'true');
+		await expect.element(asWritten).toBeVisible();
+		await expect.element(decoded).not.toBeVisible();
+	});
+
 	it('colours a query held in a string once it is opened', async () => {
 		const query =
 			'select Id, json_value(Data, "$.x") from preparedreplygroups where Id = 781 and Data is not null';

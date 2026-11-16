@@ -4,6 +4,7 @@
 	/* eslint-disable svelte/no-navigation-without-resolve */
 	import { formatCode } from '@arbitrary-ui/core/infer/code';
 	import { escapeHtml, syntaxHtml } from '@arbitrary-ui/core/infer/highlight';
+	import { decodedToggles } from './decoded';
 	import {
 		headingLevel,
 		type Hint,
@@ -353,13 +354,14 @@
 			{/if}
 			{#if showFull || open}
 				<div class="opened">
-					<!-- eslint-disable-next-line svelte/no-at-html-tags -- syntaxHtml's output: the text escaped, spans of ours around it -->
+					<!-- eslint-disable svelte/no-at-html-tags -- syntaxHtml's output: the text escaped, spans of ours around it -->
 					<pre
-						class={[
-							'code-block',
-							'source',
-							open && 'tall'
-						]}>{@html codeHtml}</pre>
+						class={['code-block', 'source', open && 'tall']}
+						{@attach (node) => {
+							void codeHtml;
+							return decodedToggles(node);
+						}}>{@html codeHtml}</pre>
+					<!-- eslint-enable svelte/no-at-html-tags -->
 					{@render copy()}
 				</div>
 			{/if}

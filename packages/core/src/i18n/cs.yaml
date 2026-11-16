@@ -1496,6 +1496,8 @@ value:
   emptyObject: 'Prázdný objekt'
   # Badge on a text cell that holds JSON encoded as base64; base64 and JSON stay as is.
   encodedBase64Json: 'base64 JSON'
+  # Tooltip on the "base64 JSON" badge in code: a string literal shown decoded. base64 stays as is.
+  decodedInCode: 'Dekódováno, aby se dalo číst: v souboru je jako base64. Kliknutím ho zobrazíte tak, jak je zapsaný'
   # Name of an encoding in a column description. JWT (JSON Web Token) stays as is.
   encodedJwt: 'JWT'
   # Tooltip of a toggle that removes the item numbers from a list. A verb.

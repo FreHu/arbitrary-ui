@@ -585,6 +585,7 @@
 	"value.emptyList": "Порожній список",
 	"value.emptyObject": "Порожній об'єкт",
 	"value.encodedBase64Json": "base64 JSON",
+	"value.decodedInCode": "Розкодовано, щоб можна було прочитати: у файлі це base64. Клацніть, щоб показати як записано",
 	"value.encodedJwt": "JWT",
 	"value.hidePositions": "Сховати позиції",
 	"value.imageNotLoaded": "Зображення в інтернеті, не завантажене: відкриття файлу нічого не завантажує з інтернету. Відкривається у браузері: {url}",

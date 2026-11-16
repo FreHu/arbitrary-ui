@@ -45,6 +45,7 @@ Values are recognised and formatted:
 - Images a database export wrote as bytes (PostgreSQL's `\x89504e47…`). Ones the export already damaged say so instead of showing garbage.
 - Playwright accessibility snapshots, as an outline of roles and names.
 - Code in a string (a logged SQL query, a minified stylesheet, HTML, XML), laid out a clause or rule per line and coloured.
+- JSON that code carries as base64 (`from_base64('eyJ…')`, in a code block or a query), shown decoded and indented, under a **base64 JSON** badge; a click on it shows the literal as written, and a query's **Copy** copies the original.
 - Markdown, only where it's certain: OpenAPI descriptions, fields named like `markdown`, or a hint.
 - References: `$ref` pointers (OpenAPI, JSON Schema) open their target in place, .NET's `$id`/`$ref`/`$values` read as plain lists, and a JSON-LD `{ "@id": … }` (a page's schema.org data) opens the node of that id, named by it.
 
