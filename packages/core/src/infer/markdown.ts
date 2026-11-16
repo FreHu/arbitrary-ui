@@ -91,7 +91,39 @@ export interface MarkdownHtmlOptions {
 	 * leave only what is safe in the page. Without it the text's HTML shows as written.
 	 */
 	sanitize?: (html: string) => string;
+	/**
+	 * A fenced block whose language this names (`mermaid`) goes in a figure, under a caption
+	 * saying what it is ("Mermaid diagram"), for a plugin to draw; the code stays in it.
+	 */
+	fence?: (lang: string) => { caption?: string } | undefined;
 }
+
+/**
+ * Fenced blocks of data or drawings other tools render, by the language their fence names:
+ * shown as code under a caption saying what they are, unless a plugin draws them.
+ */
+export const DRAWN_FENCES = [
+	'abc',
+	'chart',
+	'd2',
+	'dot',
+	'flow',
+	'geojson',
+	'graphviz',
+	'markmap',
+	'math',
+	'mermaid',
+	'nomnoml',
+	'plantuml',
+	'stl',
+	'svgbob',
+	'topojson',
+	'vega',
+	'vega-lite',
+	'wavedrom'
+] as const;
+
+export type DrawnFence = (typeof DRAWN_FENCES)[number];
 
 /**
  * Markdown as HTML. An image on the web is a link to it unless `webImages` (the reader's
@@ -171,8 +203,14 @@ function compile(
 	return calloutsHtml(sanitize ? sanitize(html) : html, calloutTitle);
 }
 
-/** micromark's HTML with web images as links (or not) and code coloured by its language. */
-const finish = (html: string, { webImages = false }: MarkdownHtmlOptions) =>
+/**
+ * micromark's HTML with web images as links (or not), code coloured by its language, and a
+ * block `fence` names in a figure, for a plugin to draw.
+ */
+const finish = (
+	html: string,
+	{ webImages = false, fence }: MarkdownHtmlOptions
+) =>
 	html
 		.replace(IMG, (img, src: string, alt: string, title: string) => {
 			if (!ON_WEB.test(src)) return img;
@@ -182,7 +220,14 @@ const finish = (html: string, { webImages = false }: MarkdownHtmlOptions) =>
 		})
 		.replace(FENCED, (block, open: string, lang: string, code: string) => {
 			const coloured = syntaxHtml(unescapeHtml(code), lang);
-			return coloured === undefined ? block : `${open}${coloured}</code></pre>`;
+			const pre =
+				coloured === undefined ? block : `${open}${coloured}</code></pre>`;
+			const figure = fence?.(lang);
+			if (!figure) return pre;
+			const caption = figure.caption
+				? `<figcaption class="au-fence-caption">${escapeHtml(figure.caption)}</figcaption>`
+				: '';
+			return `<figure class="au-fence" data-lang="${lang}">${caption}${pre}</figure>`;
 		});
 
 /** micromark's fenced block with a language: `<pre><code class="language-sql">…</code></pre>`. */

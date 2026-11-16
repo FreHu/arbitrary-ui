@@ -62,10 +62,23 @@ export type LayOutObject = (o: {
 	fields: ObjectField[];
 }) => ObjectLayout;
 
+/** What a plugin's component for a fenced block in markdown is given. */
+export interface FenceProps {
+	/** The block's text, as written between its fences. */
+	code: string;
+	/** The language its fence names, lower case: `mermaid`. */
+	lang: string;
+}
+
 /** A plugin as the viewer takes it, with the components that show its kinds of value and views. */
 export interface ViewerPlugin extends Plugin {
 	/** By kind (ValueKind.kind) or view (StructureView.name). */
 	components?: Record<string, Component<ValueProps> | AnyViewComponent>;
+	/**
+	 * Draws markdown's fenced blocks, by the language their fence names (`mermaid`, `math`): the
+	 * component shows in place of the code, which stays in the page for search and copying.
+	 */
+	fences?: Record<string, Component<FenceProps>>;
 	/**
 	 * Runs as each object view starts, inside it: Svelte context set here reaches the object's
 	 * fields (a sound and its lyrics sharing where the sound is). Returns how to lay it out.
@@ -99,6 +112,17 @@ export const componentFor = (kind: string) =>
 /** The component an installed plugin draws a structure view with. */
 export const viewComponentFor = (view: string) =>
 	componentNamed(view) as Component<ViewProps> | undefined;
+
+/** The component an installed plugin draws a fenced block of `lang` with. */
+export function fenceComponentFor(
+	lang: string
+): Component<FenceProps> | undefined {
+	for (const p of plugins() as ViewerPlugin[]) {
+		const c = p.fences?.[lang];
+		if (c) return c;
+	}
+	return undefined;
+}
 
 /** The icon an installed plugin gives under `name`. */
 export function iconFor(

@@ -1565,6 +1565,27 @@ value:
       quote {Цитата}
       note {Примітка}
       other {Примітка}}
+  markdownFence: |-
+    {lang, select,
+      abc {Ноти (ABC)}
+      chart {Графік}
+      d2 {Діаграма D2}
+      dot {Діаграма Graphviz}
+      graphviz {Діаграма Graphviz}
+      flow {Блок-схема}
+      geojson {Мапа (GeoJSON)}
+      topojson {Мапа (TopoJSON)}
+      markmap {Ментальна карта}
+      math {Формула}
+      mermaid {Діаграма Mermaid}
+      nomnoml {UML-діаграма (nomnoml)}
+      plantuml {Діаграма PlantUML}
+      stl {3D-модель (STL)}
+      svgbob {ASCII-малюнок (Svgbob)}
+      vega {Графік (Vega)}
+      vegalite {Графік (Vega-Lite)}
+      wavedrom {Часова діаграма (WaveDrom)}
+      other {Малюнок}}
   markdownFootnoteBack: 'Назад до виноски {n} у тексті'
   markdownFootnoteBackAgain: 'Назад до виноски {n} у тексті, посилання {m}'
   markdownFootnotes: 'Виноски'

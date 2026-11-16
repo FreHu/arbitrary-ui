@@ -634,6 +634,16 @@
 	.au-markdown .footnotes p {
 		display: inline;
 	}
+	/* A fenced block other tools draw: its code under what it is, or a plugin's drawing of it. */
+	.au-markdown .au-fence-caption {
+		margin-block-end: 0.25rem;
+		color: var(--color-muted);
+		font-size: var(--text-xs);
+		line-height: var(--text-xs--line-height);
+	}
+	.au-markdown .au-fence[data-drawn] > :is(pre, .au-fence-caption) {
+		display: none;
+	}
 	/* The text's own HTML. GitHub's images for one colour scheme name it in their address. */
 	.au-markdown kbd {
 		padding: 0 0.3em;

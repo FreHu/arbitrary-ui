@@ -3,13 +3,32 @@
 	module
 >
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import type { MarkdownHtmlOptions } from '@arbitrary-ui/core/infer/markdown';
+	import {
+		DRAWN_FENCES,
+		type DrawnFence,
+		type MarkdownHtmlOptions
+	} from '@arbitrary-ui/core/infer/markdown';
+	import { fenceComponentFor } from '../plugins';
 	import type { RenderSettings } from './context';
 	import { safeHtml } from './safe-html';
 
+	/** A fenced block a plugin draws, or one of a format other tools draw, under what it is. */
+	function fence(lang: string) {
+		const lower = lang.toLowerCase();
+		const known = (DRAWN_FENCES as readonly string[]).includes(lower);
+		if (!known && !fenceComponentFor(lower)) return undefined;
+		return {
+			caption: known
+				? t('value.markdownFence', {
+						lang: lower.replace('-', '') as Exclude<DrawnFence, 'vega-lite'>
+					})
+				: undefined
+		};
+	}
+
 	/**
 	 * How markdown renders here: web images as the reader chose, its words in their language, the
-	 * text's own HTML kept where it is safe.
+	 * text's own HTML kept where it is safe, fenced blocks a plugin draws in figures.
 	 */
 	export const markdownOptions = (
 		s: RenderSettings,
@@ -19,6 +38,7 @@
 		idPrefix,
 		sanitize: (html) =>
 			safeHtml(html, { idPrefix, webImages: !!s.webMedia?.on }),
+		fence,
 		tasks: {
 			done: t('value.markdownTaskDone'),
 			open: t('value.markdownTaskOpen')
@@ -40,12 +60,13 @@
 <script lang="ts">
 	import type { Path } from '@arbitrary-ui/core/infer/hints';
 	import { markdownHtml } from '@arbitrary-ui/core/infer/markdown';
+	import { getAllContexts, mount, unmount } from 'svelte';
 	import { pathAttr, settings } from './context';
 	import { decodedToggles } from './decoded';
 
 	/**
-	 * Markdown from the data, as CommonMark with GFM. micromark escapes raw HTML and drops links with
-	 * unsafe protocols (`javascript:`) by default: the text can't put markup of its own in the page.
+	 * Markdown from the data, as CommonMark with GFM and the callouts docs sites write. The text's
+	 * own HTML is kept only as far as it's safe (safe-html.ts): it can't run or restyle the page.
 	 * Its images on the web show only when the reader turned that on (WebMedia); else they're links.
 	 */
 	let {
@@ -83,6 +104,36 @@
 		return decodedToggles(node);
 	}
 
+	const contexts = getAllContexts();
+
+	/**
+	 * A fenced block a plugin draws, drawn inside its figure, with the page's context: the code
+	 * stays beside it, hidden, for search and copying. The figure is the HTML's, not Svelte's.
+	 */
+	function drawnFences(node: HTMLElement) {
+		void html;
+		const drawn: Record<string, unknown>[] = [];
+		for (const figure of node.querySelectorAll<HTMLElement>(
+			'figure.au-fence'
+		)) {
+			const lang = (figure.dataset.lang ?? '').toLowerCase();
+			const component = fenceComponentFor(lang);
+			if (!component) continue;
+			const code = figure.querySelector('pre')?.textContent ?? '';
+			drawn.push(
+				mount(component, {
+					target: figure,
+					props: { code: code.replace(/\n$/, ''), lang },
+					context: contexts
+				})
+			);
+			figure.dataset.drawn = '';
+		}
+		return () => {
+			for (const d of drawn) void unmount(d);
+		};
+	}
+
 	/** Each element carries its path when the page marks paths: to be found, and found in the text. */
 	function partPaths(node: HTMLElement) {
 		void html;
@@ -104,7 +155,8 @@
 	class="au-markdown"
 	{@attach linksAndToggles}
 	{@attach partPaths}
+	{@attach drawnFences}
 >
-	<!-- eslint-disable-next-line svelte/no-at-html-tags -- micromark's output: raw HTML escaped, unsafe links dropped -->
+	<!-- eslint-disable-next-line svelte/no-at-html-tags -- micromark's output, the text's own HTML sanitized (safe-html.ts) -->
 	{@html html}
 </div>

@@ -611,6 +611,7 @@ export interface MessageArgs {
 	'value.keyColumn': { prefix: string | number };
 	'value.localMissing': { path: string | number };
 	'value.markdownCallout': { kind: 'abstract' | 'bug' | 'caution' | 'danger' | 'example' | 'failure' | 'important' | 'info' | 'note' | 'question' | 'quote' | 'success' | 'tip' | 'todo' | 'warning' };
+	'value.markdownFence': { lang: 'abc' | 'chart' | 'd2' | 'dot' | 'flow' | 'geojson' | 'graphviz' | 'markmap' | 'math' | 'mermaid' | 'nomnoml' | 'plantuml' | 'stl' | 'svgbob' | 'topojson' | 'vega' | 'vegalite' | 'wavedrom' };
 	'value.markdownFootnoteBack': { n: string | number };
 	'value.markdownFootnoteBackAgain': { m: string | number; n: string | number };
 	'value.markdownFootnotes': never;

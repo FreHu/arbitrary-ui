@@ -50,7 +50,7 @@ core  ←  viewer  ←  plugins (music, a buyer's)  ←  shipped  ←  apps (web
 ```
 
 - **core** (`packages/core/src/plugins.ts`): the registry and the hooks that need no components: `ValueKind`, `StructureView`, `FileType`, `messages`. `install()` turns plugins on for the whole page, in order; the first plugin to claim a value has it.
-- **viewer** (`packages/viewer/src/plugins.ts`): `ViewerPlugin` adds components by kind or view name, icons, and `objectLayout`, which runs inside each object view so its Svelte context reaches the object's fields.
+- **viewer** (`packages/viewer/src/plugins.ts`): `ViewerPlugin` adds components by kind or view name, `fences` (a component per language of markdown's fenced blocks, given `FenceProps`: it shows in place of the code), icons, and `objectLayout`, which runs inside each object view so its Svelte context reaches the object's fields.
 - **shipped** (`packages/shipped`): what this build ships. `install.ts` is imported by every host's entry, `layout.css` by every host's stylesheet, `core.ts` by the VS Code extension's Node side (which needs file types, not components), `hints-schema.ts` by the step that writes the VS Code hints schema.
 - **Translations**: a plugin's catalogs live in its package, every key under its name (`music.play`), typed by its own generated `message-args.ts`. `npm run i18n` writes every package's.
 

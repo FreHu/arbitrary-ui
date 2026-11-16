@@ -1560,6 +1560,27 @@ value:
       quote {Citát}
       note {Poznámka}
       other {Poznámka}}
+  markdownFence: |-
+    {lang, select,
+      abc {Noty (ABC)}
+      chart {Graf}
+      d2 {Diagram D2}
+      dot {Diagram Graphviz}
+      graphviz {Diagram Graphviz}
+      flow {Vývojový diagram}
+      geojson {Mapa (GeoJSON)}
+      topojson {Mapa (TopoJSON)}
+      markmap {Myšlienková mapa}
+      math {Vzorec}
+      mermaid {Diagram Mermaid}
+      nomnoml {Diagram UML (nomnoml)}
+      plantuml {Diagram PlantUML}
+      stl {3D model (STL)}
+      svgbob {Kresba z ASCII (Svgbob)}
+      vega {Graf (Vega)}
+      vegalite {Graf (Vega-Lite)}
+      wavedrom {Časový diagram (WaveDrom)}
+      other {Kresba}}
   markdownFootnoteBack: 'Späť k poznámke {n} v texte'
   markdownFootnoteBackAgain: 'Späť k poznámke {n} v texte, {m}. odkaz'
   markdownFootnotes: 'Poznámky pod čiarou'

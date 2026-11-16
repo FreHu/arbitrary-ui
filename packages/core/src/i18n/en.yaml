@@ -1568,6 +1568,29 @@ value:
       quote {Quote}
       note {Note}
       other {Note}}
+  # Caption over a fenced block in Markdown text that another tool would draw, shown as its code
+  # unless a plugin draws it. {lang} is the fence's language; names in brackets are the formats'.
+  markdownFence: |-
+    {lang, select,
+      abc {Sheet music (ABC)}
+      chart {Chart}
+      d2 {D2 diagram}
+      dot {Graphviz diagram}
+      graphviz {Graphviz diagram}
+      flow {Flowchart}
+      geojson {Map (GeoJSON)}
+      topojson {Map (TopoJSON)}
+      markmap {Mind map}
+      math {Formula}
+      mermaid {Mermaid diagram}
+      nomnoml {UML diagram (nomnoml)}
+      plantuml {PlantUML diagram}
+      stl {3D model (STL)}
+      svgbob {ASCII drawing (Svgbob)}
+      vega {Chart (Vega)}
+      vegalite {Chart (Vega-Lite)}
+      wavedrom {Timing diagram (WaveDrom)}
+      other {Drawing}}
   # Screen-reader label of the ↩ link after a footnote in Markdown text, leading back to where the
   # text cites it. {n} is the footnote's number.
   markdownFootnoteBack: 'Back to footnote {n} in the text'
