@@ -38,7 +38,10 @@ function looksLikeJsonStart(s: string): boolean {
 }
 
 /** A JSON object or array encoded as base64; plain text is left alone, since most IDs decode too. */
-export const parseBase64Json = memoLong((s: string): unknown => {
+export const parseBase64Json = memoLong((written: string): unknown => {
+	// Wrapped every 76 characters (or 64) by PostgreSQL's and MySQL's encoders, GNU base64 and
+	// OpenSSL: RFC 2045 has decoders ignore the line breaks.
+	const s = written.includes('\n') ? written.replace(/\r?\n/g, '') : written;
 	if (s.length < 8 || s.length > MAX_LENGTH || !BASE64.test(s))
 		return undefined;
 	if (!looksLikeJsonStart(s)) return undefined;

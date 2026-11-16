@@ -133,6 +133,26 @@ describe('encoded strings', () => {
 		expect(parseBase64Json('aGVsbG8gd29ybGQ=')).toBeUndefined();
 		expect(decodeBase64('aGVsbG8gd29ybGQ')).toBe('hello world');
 	});
+	it('base64 wrapped into lines, as databases and the base64 command write it, still counts', () => {
+		const facts = [
+			{ at: '2026-10-20T11:33:42Z', fact: 'Order #131453 totals 127,400 Ft' }
+		];
+		const flat = utf8(JSON.stringify(facts)).toBase64();
+		// PostgreSQL's encode() and MySQL's TO_BASE64(): 76 a line; GNU base64 ends with one more.
+		const wrapped = flat.match(/.{1,76}/g)!.join('\n');
+		expect(parseBase64Json(wrapped)).toEqual(facts);
+		expect(parseBase64Json(`${wrapped}\n`)).toEqual(facts);
+		// OpenSSL: 64 a line; Windows line ends.
+		expect(parseBase64Json(flat.match(/.{1,64}/g)!.join('\r\n'))).toEqual(
+			facts
+		);
+		expect(formatValue('b', wrapped)).toMatchObject({
+			kind: 'json',
+			encoded: { as: 'base64' }
+		});
+		// Prose with line breaks isn't base64.
+		expect(parseBase64Json('Hello\nworld and more')).toBeUndefined();
+	});
 	it('formats a token as its payload, with exp as a date', () => {
 		const f = formatValue('access_token', token);
 		expect(f).toMatchObject({ kind: 'json', encoded: { as: 'jwt' } });
