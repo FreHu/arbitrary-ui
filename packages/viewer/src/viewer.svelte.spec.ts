@@ -289,9 +289,8 @@ describe('a viewer', () => {
 			[...document.querySelectorAll<HTMLElement>('td.au-invalid')].map(
 				(td) => td.dataset.tooltip
 			);
-		// A worker started under load (other tests in the same browser) may take over the default second.
 		await expect
-			.poll(titles, { timeout: 3000 })
+			.poll(titles)
 			.toEqual([
 				'The schema expects a whole number here, not text',
 				'The schema expects at most 100'

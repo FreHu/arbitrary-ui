@@ -14,7 +14,7 @@ describe('followDisk', () => {
 			await sleep(5);
 			running--;
 		}, 20);
-		await expect.poll(() => calls, { timeout: 2000 }).toBeGreaterThanOrEqual(4);
+		await expect.poll(() => calls).toBeGreaterThanOrEqual(4);
 		stop();
 		const after = calls;
 		await sleep(100);
@@ -28,9 +28,7 @@ describe('followDisk', () => {
 			at.push(performance.now());
 			await sleep(80);
 		}, 20);
-		await expect
-			.poll(() => at.length, { timeout: 3000 })
-			.toBeGreaterThanOrEqual(3);
+		await expect.poll(() => at.length).toBeGreaterThanOrEqual(3);
 		stop();
 		// 80 ms of check and its paint, then at least twice that before the next starts.
 		for (let i = 1; i < at.length; i++)

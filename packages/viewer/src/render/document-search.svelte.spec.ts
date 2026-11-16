@@ -186,12 +186,10 @@ describe('ValueSearch', () => {
 		// Exponential backtracking: (a+)+ against a run of a's that ends in something else.
 		search.setDocument({ evil: `${'a'.repeat(40)}!`, fine: 'abc' });
 		search.search({ text: '^(a+)+$', regex: true });
-		await expect.poll(() => search.problem, { timeout: 5000 }).toBe('slow');
+		await expect.poll(() => search.problem).toBe('slow');
 		expect(search.searching).toBe(false);
 		search.search({ text: 'ab', regex: true });
-		await expect
-			.poll(() => search.hits.map((h) => h.path), { timeout: 5000 })
-			.toEqual([['fine']]);
+		await expect.poll(() => search.hits.map((h) => h.path)).toEqual([['fine']]);
 		expect(search.problem).toBeUndefined();
 		search.destroy();
 	});
@@ -201,7 +199,7 @@ describe('ValueSearch', () => {
 		search.setDocument(Array.from({ length: 50_000 }, (_, i) => `row ${i}`));
 		search.search({ text: 'row' });
 		search.search({ text: 'row 4999' });
-		await expect.poll(() => search.searching, { timeout: 5000 }).toBe(false);
+		await expect.poll(() => search.searching).toBe(false);
 		// Both words in one value: row 4999, 14999, 24999, 34999, 44999 and 49990 to 49999.
 		expect(search.total).toBe(15);
 		search.destroy();

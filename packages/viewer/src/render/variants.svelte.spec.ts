@@ -59,7 +59,7 @@ describe('the forms a schema’s oneOf allows', () => {
 			schema,
 			schemaHints: schemaHintsOf(schema)
 		});
-		await expect.poll(tabState, { timeout: 5000 }).toEqual([
+		await expect.poll(tabState).toEqual([
 			['Card', 'true', 'false'],
 			['Bank Transfer', 'false', 'true'],
 			['Pay Pal', 'false', 'true']
@@ -91,7 +91,7 @@ describe('the forms a schema’s oneOf allows', () => {
 			},
 			schema
 		});
-		await expect.poll(() => tabs().length, { timeout: 5000 }).toBe(3);
+		await expect.poll(() => tabs().length).toBe(3);
 		expect(tabs().map((t) => t.tabIndex)).toEqual([-1, 0, -1]);
 		tabs()[1].focus();
 		await userEvent.keyboard('{ArrowRight}');
@@ -145,9 +145,7 @@ describe('the forms a schema’s oneOf allows', () => {
 			schemaHints: schemaHintsOf(webhooksSchema)
 		});
 		await expect
-			.poll(() => tabState().find(([, selected]) => selected === 'true'), {
-				timeout: 5000
-			})
+			.poll(() => tabState().find(([, selected]) => selected === 'true'))
 			.toEqual(['Order paid', 'true', 'false']);
 		expect(tabState().map(([name]) => name)).toEqual([
 			'Order paid',

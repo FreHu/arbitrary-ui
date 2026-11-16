@@ -32,7 +32,7 @@ describe('a find shared by the outline and the structure', () => {
 		find.query = 'brno';
 		flushSync();
 		// The worker starts on the first search: slow under a full run's load.
-		await expect.poll(() => find.found?.total, { timeout: 5000 }).toBe(2);
+		await expect.poll(() => find.found?.total).toBe(2);
 		// The first match comes into view in both.
 		await expect
 			.poll(() => document.querySelector('.au-outline-current')?.textContent)

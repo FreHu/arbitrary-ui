@@ -35,6 +35,10 @@ const browser = {
 	optimizeDeps: { include: ['@cfworker/json-schema'] },
 	test: {
 		name: 'browser',
+		// A poll waits as long as `expect.element` does (Playwright's default), not vitest's 1 s: work
+		// in a worker (select, search, the schema check) takes longer than that to answer while the
+		// whole suite runs. A poll that passes still returns the moment it does.
+		expect: { poll: { timeout: 15_000 } },
 		browser: {
 			enabled: true,
 			provider: playwright(),

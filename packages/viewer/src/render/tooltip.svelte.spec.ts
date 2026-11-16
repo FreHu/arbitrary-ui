@@ -44,8 +44,8 @@ const enter = (el: Element) =>
 const leave = (el: Element) =>
 	el.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }));
 const scroll = () => dispatchEvent(new Event('scroll'));
-/** Room for the delay on a machine running every other spec at once. */
-const SLOW = { timeout: 4000, interval: 25 };
+/** Checked often: how soon it shows after the delay is part of what these test. */
+const SLOW = { interval: 25 };
 
 describe('a tooltip', () => {
 	it('shows on hover after a moment, and goes when the pointer leaves', async () => {

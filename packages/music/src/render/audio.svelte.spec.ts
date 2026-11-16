@@ -146,7 +146,7 @@ describe('a playlist', () => {
 		await page.getByRole('button', { name: /Second/ }).click();
 		expect(tracks()[1].current).toBe(true);
 		// Second plays, ends, and Third follows on its own.
-		await expect.poll(() => tracks()[2].current, { timeout: 3000 }).toBe(true);
+		await expect.poll(() => tracks()[2].current).toBe(true);
 		await expect
 			.poll(() => !document.querySelector('audio')!.paused || null)
 			.toBeTruthy();

@@ -206,9 +206,7 @@ describe('Outline', () => {
 			.element(page.getByRole('menuitem', { name: 'Expand all' }))
 			.toHaveFocus();
 		await userEvent.keyboard('{Enter}');
-		await expect
-			.element(page.getByText('"bottom"'), { timeout: 10_000 })
-			.toBeInTheDocument();
+		await expect.element(page.getByText('"bottom"')).toBeInTheDocument();
 	});
 
 	it('searches keys and values, opening the way to each match in turn', async () => {

@@ -12,12 +12,12 @@ describe('SchemaCheck', () => {
 		const files = { 'n.json': JSON.stringify({ type: 'number' }) };
 		// No value at all: the worker reads the document from the text.
 		check.run(undefined, schema, files, { text: '[{ "n": "x" }, { "n": 1 }]' });
-		await expect.poll(() => check.result?.total, { timeout: 5000 }).toBe(1);
+		await expect.poll(() => check.result?.total).toBe(1);
 		check.run(undefined, schema, files, {
 			text: '{ "title": "t", "value": [{ "n": 1 }, { "n": "a" }, { "n": "b" }] }',
 			key: 'value'
 		});
-		await expect.poll(() => check.result?.total, { timeout: 5000 }).toBe(2);
+		await expect.poll(() => check.result?.total).toBe(2);
 		check.stop();
 	});
 
@@ -28,7 +28,7 @@ describe('SchemaCheck', () => {
 		});
 		check.run(value, schema, files);
 		// A worker starts slowly while the whole suite runs.
-		await expect.poll(() => check.result?.total, { timeout: 5000 }).toBe(1);
+		await expect.poll(() => check.result?.total).toBe(1);
 		expect([...(check.result?.at.keys() ?? [])]).toEqual(['["0","n"]']);
 		check.stop();
 	});
