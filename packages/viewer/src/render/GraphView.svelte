@@ -16,6 +16,7 @@
 		slotColour,
 		type GraphLayout
 	} from './graph-layout';
+	import { csvItem } from './csv-item';
 	import { openAt, takeAlong, type MenuItem } from './menu';
 	import PointerMenu from './PointerMenu.svelte';
 
@@ -79,8 +80,27 @@
 				void png().then((b) =>
 					downloadFile(`${title || 'graph'}.png`, b, 'image/png')
 				)
-		)
+		),
+		csvItem(title || 'graph', csvRows)
 	];
+
+	/** Its links as CSV: where each goes from and to, and the rows it stands for when merged. */
+	const csvRows = () => [
+		[
+			t('chart.csvFrom'),
+			t('chart.csvTo'),
+			...(graph.weights ? [t('chart.csvRows')] : [])
+		],
+		...graph.edges.map(([a, b], i) => [
+			nameOfId(a),
+			nameOfId(b),
+			...(graph.weights ? [graph.weights[i]] : [])
+		])
+	];
+	const names = $derived(
+		new Map(graph.nodes.map((n) => [n.id, n.label ?? String(n.id)]))
+	);
+	const nameOfId = (id: string | number) => names.get(id) ?? String(id);
 	const MAX_H = 520;
 	const PAD = 10;
 

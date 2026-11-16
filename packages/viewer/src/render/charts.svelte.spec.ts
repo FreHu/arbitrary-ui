@@ -265,6 +265,64 @@ describe('histogram', () => {
 	});
 });
 
+describe('a chart’s values as CSV', () => {
+	/** What the next copy puts on the clipboard. */
+	const copied = () => {
+		let text = '';
+		navigator.clipboard.writeText = async (t: string) => {
+			text = t;
+		};
+		return () => text;
+	};
+	const copyCsv = async (chart: Element) => {
+		rightClick(chart);
+		await page.getByRole('menuitemradio', { name: 'Copy' }).click();
+	};
+
+	it('copies a bar chart’s groups, a series a column', async () => {
+		const rows = [
+			{ team: 'Ops', hours: 30 },
+			{ team: 'Dev', hours: 50 },
+			{ team: 'Ops', hours: 10 }
+		];
+		await show(
+			rows,
+			hintsOf(
+				JSON.stringify({
+					hours: { aggregate: 'sum' },
+					$: {
+						groupBy: 'team',
+						chart: 'bars',
+						measure: 'hours'
+					}
+				})
+			)
+		);
+		await expect
+			.poll(() => document.querySelector('figure.au-bars'))
+			.toBeTruthy();
+		const text = copied();
+		await copyCsv(document.querySelector('figure.au-bars')!);
+		await expect.poll(text).toMatch(/^Group,.+\r\nDev,50\r\nOps,40$/);
+	});
+
+	it('copies a histogram’s bins, where each starts and ends', async () => {
+		await show(flats);
+		rightClick(heading('Price'));
+		await page.getByRole('menuitemradio', { name: 'Histogram' }).click();
+		const figure = () => document.querySelector('figure.au-histogram');
+		await expect.poll(figure).toBeTruthy();
+		const text = copied();
+		await copyCsv(figure()!);
+		await expect.poll(() => text().split('\r\n')[0]).toBe('From,To,Count');
+		const counts = text()
+			.split('\r\n')
+			.slice(1)
+			.map((l) => Number(l.split(',')[2]));
+		expect(counts.reduce((a, b) => a + b, 0)).toBe(flats.length);
+	});
+});
+
 describe('graph', () => {
 	it('right-clicked, lays itself out in layers, and offers its image', async () => {
 		await render(Preview, {
@@ -284,9 +342,14 @@ describe('graph', () => {
 		await expect
 			.element(page.getByRole('menuitemradio', { name: 'In layers' }))
 			.toHaveAttribute('aria-checked', 'true');
+		// Its image and its links as CSV.
 		await expect
-			.element(page.getByRole('menuitemradio', { name: 'Download' }))
-			.toBeVisible();
+			.poll(
+				() =>
+					page.getByRole('menuitemradio', { name: 'Download' }).elements()
+						.length
+			)
+			.toBe(2);
 	});
 
 	it('a hint shows the rows as links between two columns', async () => {

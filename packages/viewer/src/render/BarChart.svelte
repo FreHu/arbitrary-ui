@@ -11,6 +11,8 @@
 	} from './chart.svelte';
 	import ChartTip from './ChartTip.svelte';
 	import './palette.css';
+	import { csvItem, stackRows } from './csv-item';
+	import PointerMenu from './PointerMenu.svelte';
 
 	let {
 		stack,
@@ -63,7 +65,15 @@
 	});
 
 	const tip = new PointerTip<{ bar: number; series: number }>();
+
+	/** Its values as CSV: a line a group, a column a series. */
+	const csvRows = () => stackRows(stack);
 </script>
+
+<PointerMenu
+	for={tip.box}
+	items={() => [csvItem(title, csvRows)]}
+/>
 
 {#snippet segments(b: (typeof bars)[number], i: number)}
 	{#each b.values as v, j (j)}

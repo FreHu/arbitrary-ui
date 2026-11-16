@@ -7,6 +7,8 @@
 	import ChartTip from './ChartTip.svelte';
 	import { countFormatter } from './context';
 	import './palette.css';
+	import { csvItem } from './csv-item';
+	import PointerMenu from './PointerMenu.svelte';
 
 	let {
 		groups,
@@ -45,7 +47,34 @@
 	const GRID = 'minmax(0, max-content) minmax(8rem, 1fr) max-content';
 
 	const tip = new PointerTip<number>();
+
+	/** Its figures as CSV: a line a group. */
+	const csvRows = () => [
+		[
+			t('chart.csvGroup'),
+			t('chart.csvCount'),
+			t('chart.csvLowest'),
+			t('chart.csvLowerQuartile'),
+			t('chart.csvMedian'),
+			t('chart.csvUpperQuartile'),
+			t('chart.csvHighest')
+		],
+		...groups.map(({ label, spread: s }) => [
+			label,
+			s.count,
+			s.min,
+			s.q1,
+			s.median,
+			s.q3,
+			s.max
+		])
+	];
 </script>
+
+<PointerMenu
+	for={tip.box}
+	items={() => [csvItem(title, csvRows)]}
+/>
 
 <figure
 	class="au-spread chart"

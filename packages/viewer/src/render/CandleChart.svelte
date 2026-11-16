@@ -1,12 +1,15 @@
 <script lang="ts">
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { Candles } from '@arbitrary-ui/core/infer/candles';
+	import { rawText } from '@arbitrary-ui/core/infer/table';
 	import {
 		formatValue,
 		type FormatOptions
 	} from '@arbitrary-ui/core/infer/values';
 	import ChartCloseButton from './ChartCloseButton.svelte';
 	import './charts.css';
+	import { csvItem } from './csv-item';
+	import PointerMenu from './PointerMenu.svelte';
 
 	let {
 		candles,
@@ -72,9 +75,35 @@
 		]
 			.filter(Boolean)
 			.join(' · ');
+
+	let figure = $state<HTMLElement>();
+	/** Its candles as CSV, under the data's own column names. */
+	const csvRows = () => {
+		const { open, high, low, close, time, volume } = candles.columns;
+		const names = [time, open, high, low, close, volume].filter(
+			(c): c is string => c !== undefined
+		);
+		return [
+			names.map(labelOf),
+			...candles.candles.map((c) => [
+				...(time ? [rawText(c.time)] : []),
+				c.open,
+				c.high,
+				c.low,
+				c.close,
+				...(volume ? [c.volume ?? ''] : [])
+			])
+		];
+	};
 </script>
 
+<PointerMenu
+	for={figure}
+	items={() => [csvItem(title, csvRows)]}
+/>
+
 <figure
+	bind:this={figure}
 	class="chart au-candles"
 	aria-label={title}
 >

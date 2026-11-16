@@ -4,6 +4,8 @@
 	import { PointerTip, percentScale, seriesFill } from './chart.svelte';
 	import ChartTip from './ChartTip.svelte';
 	import './palette.css';
+	import { csvItem, stackRows } from './csv-item';
+	import PointerMenu from './PointerMenu.svelte';
 
 	let {
 		stack,
@@ -44,9 +46,19 @@
 	};
 	const on = (e: PointerEvent) => tip.on(periodAt(e));
 	const active = $derived(tip.active);
+
+	let figure = $state<HTMLElement>();
+	/** Its values as CSV: a line a period, a column a series. */
+	const csvRows = () => stackRows(stack);
 </script>
 
+<PointerMenu
+	for={figure}
+	items={() => [csvItem(title, csvRows)]}
+/>
+
 <figure
+	bind:this={figure}
 	class="au-line chart"
 	aria-label={t('chart.lineLabel', {
 		title,

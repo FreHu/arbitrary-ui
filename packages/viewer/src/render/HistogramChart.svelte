@@ -5,6 +5,8 @@
 	import { labelStride, PointerTip } from './chart.svelte';
 	import ChartTip from './ChartTip.svelte';
 	import { countFormatter } from './context';
+	import { csvItem } from './csv-item';
+	import PointerMenu from './PointerMenu.svelte';
 
 	let {
 		data,
@@ -111,9 +113,24 @@
 			? t('chart.binRangeLast', ends)
 			: t('chart.binRange', ends);
 	};
+
+	let figure = $state<HTMLElement>();
+	/** Its bins as CSV: where each starts and ends, and how many values fall in it. */
+	const csvRows = () => [
+		[t('chart.csvFrom'), t('chart.csvTo'), t('chart.csvCount')],
+		...data.counts.map((n, i) => [data.edges[i], data.edges[i + 1], n])
+	];
 </script>
 
-<figure class="au-histogram hist">
+<PointerMenu
+	for={figure}
+	items={() => [csvItem(title, csvRows)]}
+/>
+
+<figure
+	bind:this={figure}
+	class="au-histogram hist"
+>
 	<div class="chart-header header">
 		<span class="chart-title">{title}</span>
 		<span>

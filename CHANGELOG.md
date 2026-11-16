@@ -4,6 +4,8 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-17
 
+- Every chart's right-click menu copies or downloads the values it shows as CSV.
+- A network chart can be laid out in layers, and copied or downloaded as an image.
 - The status bar shows the version, and **What's new** lists what changed, with a dot while there are changes you haven't seen.
 - Mermaid pie charts in markdown show as the viewer's own pie chart.
 - A pie chart's right-click menu puts its slices largest first or copies them as CSV.

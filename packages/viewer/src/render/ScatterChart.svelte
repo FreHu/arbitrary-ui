@@ -22,6 +22,8 @@
 	import { SELECT } from './table-view';
 	import { countFormatter } from './context';
 	import './palette.css';
+	import { csvItem } from './csv-item';
+	import PointerMenu from './PointerMenu.svelte';
 
 	let {
 		points,
@@ -95,9 +97,32 @@
 	}
 
 	const tip = new PointerTip<number>();
+
+	let figure = $state<HTMLElement>();
+	/** Its dots as CSV: a line a dot, with the colour column's value when there is one. */
+	const csvRows = () => {
+		const by = colorOptions.find((o) => o.key === color)?.label;
+		return [
+			[t('chart.csvName'), xLabel, yLabel, ...(by ? [by] : [])],
+			...points.map((p) => [
+				p.label,
+				p.x,
+				p.y,
+				...(by ? [series[p.series] ?? ''] : [])
+			])
+		];
+	};
 </script>
 
-<figure class="au-scatter chart scatter">
+<PointerMenu
+	for={figure}
+	items={() => [csvItem(title, csvRows)]}
+/>
+
+<figure
+	bind:this={figure}
+	class="au-scatter chart scatter"
+>
 	<div class="chart-header">
 		<span class="chart-title">{title}</span>
 		<span>

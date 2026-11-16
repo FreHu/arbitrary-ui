@@ -46,12 +46,10 @@
 </script>
 
 <script lang="ts">
-	import { csvField } from '@arbitrary-ui/core/infer/csv-field';
 	import { PointerTip, seriesFill, share } from './chart.svelte';
 	import ChartTip from './ChartTip.svelte';
-	import { copyText } from './clipboard';
-	import { downloadFile } from './download';
-	import { openAt, takeAlong, type MenuItem } from './menu';
+	import { csvItem } from './csv-item';
+	import type { MenuItem } from './menu';
 	import PointerMenu from './PointerMenu.svelte';
 	import './palette.css';
 
@@ -70,7 +68,7 @@
 	} = $props();
 
 	let largestFirst = $state(false);
-	let menuAt = $state<{ x: number; y: number }>();
+	let figure = $state<HTMLElement>();
 
 	/** The slices in the order the reader chose, "Other" last whatever the order. */
 	const slices = $derived(
@@ -82,13 +80,10 @@
 	);
 
 	/** The slices as CSV: each one's name, amount and share of the whole. */
-	const csv = () =>
-		[
-			[t('chart.pieSlice'), t('chart.pieValue'), t('chart.pieShare')],
-			...slices.map((s) => [s.label, String(s.value), pct(s.value)])
-		]
-			.map((row) => row.map(csvField).join(','))
-			.join('\r\n');
+	const csvRows = () => [
+		[t('chart.pieSlice'), t('chart.pieValue'), t('chart.pieShare')],
+		...slices.map((s) => [s.label, s.value, pct(s.value)])
+	];
 
 	const menuItems = (): MenuItem[] => [
 		...(extra?.() ?? []),
@@ -101,11 +96,7 @@
 			}))
 		},
 		{ separator: true },
-		takeAlong(
-			'CSV',
-			() => void copyText(csv()),
-			() => downloadFile(`${title}.csv`, csv(), 'text/csv')
-		)
+		csvItem(title, csvRows)
 	];
 
 	const R = 80;
@@ -149,9 +140,7 @@
 {:else}
 	<figure
 		class="au-pie pie"
-		oncontextmenu={(e) => {
-			menuAt = openAt(e);
-		}}
+		bind:this={figure}
 	>
 		<div
 			class="plot"
@@ -232,7 +221,7 @@
 	</figure>
 {/if}
 <PointerMenu
-	bind:at={menuAt}
+	for={figure}
 	items={menuItems}
 />
 

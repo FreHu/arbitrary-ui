@@ -6,6 +6,8 @@
 	import { labelStride, PointerTip } from './chart.svelte';
 	import ChartTip from './ChartTip.svelte';
 	import { settings } from './context';
+	import { csvItem } from './csv-item';
+	import PointerMenu from './PointerMenu.svelte';
 
 	let {
 		grid,
@@ -72,9 +74,24 @@
 	};
 	const at = (e: PointerEvent) => tip.on(cellAt(e));
 	const active = $derived(tip.active);
+
+	let figure = $state<HTMLElement>();
+	/** Its grid as CSV: the columns' values across the top, each row's down the side. */
+	const csvRows = () => [
+		[`${rowLabel} \\ ${columnLabel}`, ...axes.columns.values],
+		...grid.map((row, i) => [axes.rows.values[i], ...row])
+	];
 </script>
 
-<figure class="au-heatmap heat">
+<PointerMenu
+	for={figure}
+	items={() => [csvItem(title, csvRows)]}
+/>
+
+<figure
+	bind:this={figure}
+	class="au-heatmap heat"
+>
 	<figcaption class="chart-header caption">
 		<span class="chart-title">{title}</span>
 		· {rowLabel} × {columnLabel}
