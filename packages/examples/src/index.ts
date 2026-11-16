@@ -29,7 +29,7 @@ export interface LoadedExample {
 }
 
 /**
- * Each folder next to this file is a category (see examplesFrom); every `name.json`, `.yaml`, `.csv`, `.tsv`, log or `.xml` in it is an
+ * Each folder next to this file is a category (see examplesFrom); every `name.json`, `.yaml`, `.csv`, `.tsv`, log, `.xml` or `.md` in it is an
  * example, each in its own lazily loaded chunk. `name.hints.json` and `name.css` beside it load
  * into the Hints and CSS tabs, `name.cs.labels.json` words it in Czech, `name.labels.json` in every
  * language, `name.schema.json` describes
@@ -39,7 +39,7 @@ export interface LoadedExample {
  * A category's `labels.json` words every example in it, the one beside this file every example,
  * as a folder's words the files below it: the nearest wins, an example's own labels over both.
  * A leading `NN-` orders categories and examples, and is left out of the displayed names.
- * `scripts/generate-examples.ts` writes the numbered ones; the rest are checked in as they are.
+ * `scripts/generate-examples.ts` writes the numbered ones but `13-markdown`'s; the rest are checked in as they are.
  */
 // Vite requires the glob options as literals.
 const files = import.meta.glob<string>(
@@ -52,6 +52,7 @@ const files = import.meta.glob<string>(
 		'./*/*.jsonl',
 		'./*/*.ndjson',
 		'./*/*.xml',
+		'./*/*.md',
 		'!./*/*.hints.json',
 		'!./*/*.labels.json',
 		'!./*/labels.json',

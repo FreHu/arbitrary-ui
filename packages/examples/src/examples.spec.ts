@@ -71,6 +71,16 @@ describe('examples', () => {
 		}
 	});
 
+	it('list the markdown ones under "Markdown", each read as markdown by its name', async () => {
+		const group = exampleGroups().find((g) => g.category === '13-markdown')!;
+		expect(group.name).toBe('Markdown');
+		expect(group.examples.length).toBeGreaterThan(0);
+		for (const e of group.examples) {
+			const loaded = await loadExample(e);
+			expect(parseResponse(loaded.text, e.file).markdown, e.id).toBe(true);
+		}
+	});
+
 	it('hand over a comparison as the files compared', async () => {
 		const api = examples().find((e) => e.id === '16-api-versions')!;
 		const loaded = await loadExample(api);

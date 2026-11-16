@@ -20,3 +20,5 @@ packages/*/src/i18n/message-args.ts
 .jscpd-baseline.json
 # Damaged on purpose: formatting would refuse them or repair what they show
 packages/examples/src/12-damaged-data/
+# Each syntax as its tools write it: formatting would rewrite the variants they show
+packages/examples/src/13-markdown/
