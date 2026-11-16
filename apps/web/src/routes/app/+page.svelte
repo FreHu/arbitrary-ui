@@ -2128,6 +2128,14 @@
 <style>
 	@layer reset, base, components;
 	@layer components {
+		/* The app fills the window and its panes scroll, never the page: a wheel over something with
+		   nothing left to scroll (a short list of matches) would move the whole app up. */
+		@media screen {
+			:global(html:has(.au-status-bar)) {
+				overflow: hidden;
+				overscroll-behavior: none;
+			}
+		}
 		.app {
 			position: relative;
 			display: flex;
@@ -2288,6 +2296,8 @@
 		.results > :global(ul) {
 			flex: 1;
 			padding-right: 2.5rem;
+			/* At its end, the wheel stops here rather than scrolling what's around. */
+			overscroll-behavior: contain;
 		}
 		.hide-results {
 			position: absolute;
