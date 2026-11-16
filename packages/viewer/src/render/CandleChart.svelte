@@ -1,24 +1,31 @@
 <script lang="ts">
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { Candles } from '@arbitrary-ui/core/infer/candles';
+	import type { Hint } from '@arbitrary-ui/core/infer/hints';
+	import { axis } from '@arbitrary-ui/core/infer/scatter';
 	import { rawText } from '@arbitrary-ui/core/infer/table';
 	import {
 		formatValue,
 		type FormatOptions
 	} from '@arbitrary-ui/core/infer/values';
+	import { PointerTip } from './chart.svelte';
 	import ChartCloseButton from './ChartCloseButton.svelte';
 	import './charts.css';
 	import ChartMenu from './ChartMenu.svelte';
+	import ChartTip from './ChartTip.svelte';
 
 	let {
 		candles,
 		format,
 		labelOf,
+		hintOf,
 		onclose
 	}: {
 		candles: Candles;
 		format: FormatOptions;
 		labelOf: (column: string) => string;
+		/** A column's hints, so prices read as the table shows them: `€46.20`. */
+		hintOf: (column: string) => Hint | undefined;
 		onclose: () => void;
 	} = $props();
 
@@ -34,11 +41,15 @@
 	const TOP = 6;
 
 	const bars = $derived(candles.candles);
-	const lo = $derived(Math.min(...bars.map((c) => c.low)));
-	const hi = $derived(Math.max(...bars.map((c) => c.high)));
-	const pad = $derived((hi - lo) * 0.06 || Math.abs(hi || 1) * 0.01 || 1);
-	const min = $derived(lo - pad);
-	const max = $derived(hi + pad);
+	/** Round prices just outside the lowest and highest. */
+	const prices = $derived(
+		axis(
+			Math.min(...bars.map((c) => c.low)),
+			Math.max(...bars.map((c) => c.high))
+		)
+	);
+	const min = $derived(prices.min);
+	const max = $derived(prices.max);
 	const volMax = $derived(Math.max(1, ...bars.map((c) => c.volume ?? 0)));
 	const hasVolume = $derived(bars.some((c) => c.volume !== undefined));
 	const plotW = $derived(Math.max(1, width - LEFT - RIGHT));
@@ -50,30 +61,44 @@
 	const vy = (v: number) => volumeTop + VOL_H - (v / volMax) * VOL_H;
 	const height = $derived(volumeTop + (hasVolume ? VOL_H : 0) + AXIS_H);
 
-	const ticks = $derived(
-		[0, 0.25, 0.5, 0.75, 1].map((f) => min + (max - min) * f)
-	);
-	const priceText = (v: number) =>
-		formatValue(candles.columns.close, v, undefined, format).text;
+	const valueText = (column: string, v: unknown, hint = hintOf(column)) =>
+		formatValue(column, v, undefined, format, hint).text;
+	const priceText = (v: number) => valueText(candles.columns.close, v);
+	/** An axis price with as many decimals as its step needs: €46, not €46.00. */
+	const tickText = (v: number) => {
+		const step = prices.ticks[1] - prices.ticks[0];
+		const decimals = Math.max(0, -Math.floor(Math.log10(step)));
+		return valueText(candles.columns.close, v, {
+			...hintOf(candles.columns.close),
+			decimals
+		});
+	};
 	const volumeText = (v: number) =>
-		candles.columns.volume
-			? formatValue(candles.columns.volume, v, undefined, format).text
-			: '';
+		candles.columns.volume ? valueText(candles.columns.volume, v) : '';
 	const timeText = (value: unknown) =>
-		candles.columns.time
-			? formatValue(candles.columns.time, value, undefined, format).text
-			: '';
-	const tip = (c: (typeof bars)[number]) =>
-		[
-			candles.columns.time ? timeText(c.time) : '',
-			`O ${priceText(c.open)}`,
-			`H ${priceText(c.high)}`,
-			`L ${priceText(c.low)}`,
-			`C ${priceText(c.close)}`,
-			c.volume === undefined ? '' : `V ${volumeText(c.volume)}`
-		]
-			.filter(Boolean)
-			.join(' · ');
+		candles.columns.time ? valueText(candles.columns.time, value) : '';
+
+	/** The candle under the pointer: the slot it's in, across the whole height. */
+	const tip = new PointerTip<number>();
+	const candleAt = (e: PointerEvent) => {
+		const r = tip.box!.getBoundingClientRect();
+		const i = Math.floor((e.clientX - r.left - LEFT) / step);
+		return Math.max(0, Math.min(bars.length - 1, i));
+	};
+	const on = (e: PointerEvent) => tip.on(candleAt(e));
+	/** The tooltip's lines: each price and the volume under the data's own column names. */
+	const tipLines = (c: (typeof bars)[number]) => {
+		const { open, high, low, close, volume } = candles.columns;
+		return [
+			[open, priceText(c.open)],
+			[high, priceText(c.high)],
+			[low, priceText(c.low)],
+			[close, priceText(c.close)],
+			...(volume && c.volume !== undefined
+				? [[volume, volumeText(c.volume)]]
+				: [])
+		].map(([column, text]) => `${labelOf(column)}: ${text}`);
+	};
 
 	let figure = $state<HTMLElement>();
 	/** Its candles as CSV, under the data's own column names. */
@@ -115,8 +140,13 @@
 		/>
 	</figcaption>
 	<div
+		bind:this={tip.box}
 		class="chart-plot"
+		role="presentation"
 		bind:clientWidth={width}
+		onpointermove={(e) => bars.length && on(e).onpointermove(e)}
+		onpointerdown={(e) => bars.length && on(e).onpointerdown(e)}
+		onpointerleave={(e) => bars.length && on(e).onpointerleave(e)}
 	>
 		{#if width > 0}
 			<svg
@@ -125,7 +155,16 @@
 				role="img"
 				aria-label={title}
 			>
-				{#each ticks as value (value)}
+				{#if tip.active !== undefined}
+					<line
+						class="cursor"
+						x1={x(tip.active)}
+						x2={x(tip.active)}
+						y1={TOP}
+						y2={volumeTop + (hasVolume ? VOL_H : 0)}
+					/>
+				{/if}
+				{#each prices.ticks as value (value)}
 					<line
 						class="grid"
 						x1={LEFT}
@@ -134,17 +173,16 @@
 						y2={y(value)}
 					/>
 					<text
-						class="axis"
+						class="axis tick"
 						x={LEFT - 6}
 						y={y(value) + 3.5}
 						text-anchor="end"
 					>
-						{priceText(value)}
+						{tickText(value)}
 					</text>
 				{/each}
 				{#each bars as c, i (i)}
 					<g>
-						<title>{tip(c)}</title>
 						<line
 							class="wick"
 							class:up={c.close >= c.open}
@@ -219,6 +257,20 @@
 				{/if}
 			</svg>
 		{/if}
+		{#if tip.active !== undefined && tip.at}
+			{@const c = bars[tip.active]}
+			<ChartTip
+				left={tip.at.x + 12}
+				top={tip.at.y + 12}
+			>
+				{#if candles.columns.time}
+					<div class="tip-head">{timeText(c.time)}</div>
+				{/if}
+				{#each tipLines(c) as line (line)}
+					<div class="tip-line">{line}</div>
+				{/each}
+			</ChartTip>
+		{/if}
 	</div>
 </figure>
 
@@ -235,6 +287,10 @@
 		}
 		.grid {
 			stroke: var(--color-border);
+			stroke-width: 1;
+		}
+		.cursor {
+			stroke: var(--color-line-strong);
 			stroke-width: 1;
 		}
 		.wick {

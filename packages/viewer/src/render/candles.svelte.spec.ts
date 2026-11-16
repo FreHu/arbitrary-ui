@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { show, table } from './table-testing';
+import { hintsOf, pointer, show, table } from './table-testing';
 
 const candle = (i: number, up: boolean) => {
 	const open = 65414 + i * 10;
@@ -27,11 +27,37 @@ describe('a candle table', () => {
 		expect(figure()!.querySelectorAll('rect.volume')).toHaveLength(3);
 		expect(figure()!.querySelectorAll('rect.candle.up')).toHaveLength(2);
 		expect(figure()!.querySelectorAll('rect.candle.down')).toHaveLength(1);
-		expect(figure()!.querySelector('g title')?.textContent).toContain(
-			'O 65,414.00'
+		// The price axis on round numbers, written as round numbers.
+		const ticks = [...figure()!.querySelectorAll('.tick')].map((t) =>
+			Number(t.textContent.replace(/,/g, ''))
 		);
+		expect(ticks.length).toBeGreaterThan(2);
+		for (const v of ticks) expect(v % 10).toBe(0);
 		// The table is still there under the chart.
 		expect(table().querySelectorAll('tbody tr')).toHaveLength(3);
+	});
+
+	it('hovered, shows the candle under the pointer: its prices and volume, its price column’s format', async () => {
+		await show(
+			[candle(0, true), candle(1, false), candle(2, true)],
+			hintsOf(
+				JSON.stringify({
+					close: { format: 'money', currency: 'EUR' }
+				})
+			)
+		);
+		const plot = () => document.querySelector('figure.au-candles .chart-plot')!;
+		await expect.poll(() => plot().querySelector('rect.candle')).toBeTruthy();
+		// The middle of the plot is the middle candle.
+		pointer(plot(), 'pointermove', 'mouse');
+		const tipText = () =>
+			document.querySelector('figure.au-candles .au-chart-tip')?.textContent;
+		// Every price as the close column is formatted.
+		await expect.poll(tipText).toContain('Open: €65,424.00');
+		expect(tipText()).toContain('Close: €65,388.00');
+		expect(tipText()).toContain('Volume: 1.1K');
+		pointer(plot(), 'pointerleave', 'mouse');
+		await expect.poll(tipText).toBeUndefined();
 	});
 
 	it('is not drawn for a table that is not OHLC', async () => {

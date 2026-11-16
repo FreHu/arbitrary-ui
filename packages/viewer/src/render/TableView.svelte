@@ -1211,6 +1211,7 @@
 				{candles}
 				format={s.format}
 				labelOf={(c) => labelOf(c as ColumnKey)}
+				hintOf={(c) => cm.columnHints.get(c as ColumnKey)}
 				onclose={() => (candlesClosed = true)}
 			/>
 		{/if}
