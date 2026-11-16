@@ -1,0 +1,4 @@
+/* Math's global rules. Imported by @arbitrary-ui/shipped/layout.css. Temml's MathML needs its
+   stylesheet; this one draws with the system's math font (Cambria Math, STIX Two Math), so
+   nothing loads from the web. */
+@import 'temml/dist/Temml-Local.css';

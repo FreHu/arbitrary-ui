@@ -46,3 +46,22 @@ export function catalogSpecs(files: Record<string, string>) {
 		});
 	});
 }
+
+/**
+ * A plugin's catalogs held to catalogSpecs, and every key under its name (`music.play`), as
+ * installing it joins them to the app's.
+ */
+export function pluginCatalogSpecs(
+	name: string,
+	files: Record<string, string>,
+	messages: Record<string, Record<string, string>>
+) {
+	catalogSpecs(files);
+	describe(`${name}'s catalogs`, () => {
+		it(`every key is under ${name}.`, () => {
+			for (const catalog of Object.values(messages))
+				for (const key of Object.keys(catalog))
+					expect(key.startsWith(`${name}.`), key).toBe(true);
+		});
+	});
+}

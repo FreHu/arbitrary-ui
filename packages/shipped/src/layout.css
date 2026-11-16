@@ -1,3 +1,4 @@
 /* Every host's stylesheet: the viewer's, and each shipped plugin's. */
 @import '@arbitrary-ui/viewer/render/layout.css';
 @import '@arbitrary-ui/music/styles.css';
+@import '@arbitrary-ui/math/styles.css';

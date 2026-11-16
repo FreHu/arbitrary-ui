@@ -130,10 +130,13 @@ export default defineConfig(
 								'@arbitrary-ui/music/*',
 								'@arbitrary-ui/pictures',
 								'@arbitrary-ui/pictures/*',
+								'@arbitrary-ui/math',
+								'@arbitrary-ui/math/*',
 								'@arbitrary-ui/shipped',
 								'@arbitrary-ui/shipped/*',
 								'**/music/src/**',
 								'**/pictures/src/**',
+								'**/math/src/**',
 								'**/shipped/src/**',
 								'@arbitrary-ui/examples',
 								'@arbitrary-ui/examples/*',
@@ -168,10 +171,13 @@ export default defineConfig(
 								'@arbitrary-ui/music/*',
 								'@arbitrary-ui/pictures',
 								'@arbitrary-ui/pictures/*',
+								'@arbitrary-ui/math',
+								'@arbitrary-ui/math/*',
 								'@arbitrary-ui/shipped',
 								'@arbitrary-ui/shipped/*',
 								'**/music/src/**',
 								'**/pictures/src/**',
+								'**/math/src/**',
 								'**/shipped/src/**',
 								'@arbitrary-ui/examples',
 								'@arbitrary-ui/examples/*',
@@ -215,7 +221,11 @@ export default defineConfig(
 	},
 	{
 		// A plugin builds on core and the viewer, not on the build that ships it nor on the apps.
-		files: ['packages/music/src/**', 'packages/pictures/src/**'],
+		files: [
+			'packages/music/src/**',
+			'packages/pictures/src/**',
+			'packages/math/src/**'
+		],
 		rules: {
 			'no-restricted-imports': [
 				'error',

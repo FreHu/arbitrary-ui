@@ -1,3 +1,4 @@
+import type { Extension, HtmlExtension } from 'micromark-util-types';
 import { addMessages } from './i18n/index';
 import type { Hint } from './infer/hints';
 import type { Formatted, FormatOptions } from './infer/values';
@@ -122,6 +123,19 @@ export interface Plugin {
 	// Each plugin's own model type: the viewer hands it back to the plugin's component unread.
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	views?: StructureView<any>[];
+	/** What it reads in markdown beyond CommonMark and GFM (`$x^2$`). */
+	markdown?: MarkdownSyntax;
+}
+
+/**
+ * Syntax a plugin adds to markdown, as micromark extensions. Its HTML goes through the viewer's
+ * sanitizer like the rest; a viewer plugin draws what it marks (`ViewerPlugin.fences`).
+ */
+export interface MarkdownSyntax {
+	syntax: () => Extension;
+	html: () => HtmlExtension;
+	/** Its tokens that render as one element each at the top of a text, as a paragraph does. */
+	blocks?: string[];
 }
 
 const installed: Plugin[] = [];
@@ -151,6 +165,9 @@ export const structureViews = (): StructureView[] =>
 
 export const fileTypes = (): FileType[] =>
 	installed.flatMap((p) => p.files ?? []);
+
+export const markdownSyntaxes = (): MarkdownSyntax[] =>
+	installed.flatMap((p) => (p.markdown ? [p.markdown] : []));
 
 /** The installed file type a file's name says it is. */
 export function fileTypeOf(name: string): FileType | undefined {

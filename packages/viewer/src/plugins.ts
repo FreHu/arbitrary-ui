@@ -68,6 +68,8 @@ export interface FenceProps {
 	code: string;
 	/** The language its fence names, lower case: `mermaid`. */
 	lang: string;
+	/** Code in a line (`inlineCode`), not a block of its own. */
+	inline?: boolean;
 }
 
 /** A plugin as the viewer takes it, with the components that show its kinds of value and views. */
@@ -79,6 +81,11 @@ export interface ViewerPlugin extends Plugin {
 	 * component shows in place of the code, which stays in the page for search and copying.
 	 */
 	fences?: Record<string, Component<FenceProps>>;
+	/**
+	 * Draws inline code that names a language (`<code class="language-math">`, which a plugin's
+	 * markdown syntax writes): the component shows in its place in the line.
+	 */
+	inlineCode?: Record<string, Component<FenceProps>>;
 	/**
 	 * Runs as each object view starts, inside it: Svelte context set here reaches the object's
 	 * fields (a sound and its lyrics sharing where the sound is). Returns how to lay it out.
@@ -113,12 +120,13 @@ export const componentFor = (kind: string) =>
 export const viewComponentFor = (view: string) =>
 	componentNamed(view) as Component<ViewProps> | undefined;
 
-/** The component an installed plugin draws a fenced block of `lang` with. */
+/** The component an installed plugin draws a fenced block of `lang` with, or inline code. */
 export function fenceComponentFor(
-	lang: string
+	lang: string,
+	inline = false
 ): Component<FenceProps> | undefined {
 	for (const p of plugins() as ViewerPlugin[]) {
-		const c = p.fences?.[lang];
+		const c = (inline ? p.inlineCode : p.fences)?.[lang];
 		if (c) return c;
 	}
 	return undefined;

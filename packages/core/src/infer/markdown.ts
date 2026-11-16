@@ -24,6 +24,7 @@ import type { TextRange } from './locate';
 import { memoLong } from './memo';
 import { calloutContainers, calloutContainersHtml } from './callout-containers';
 import { calloutsHtml, type CalloutKind } from './callouts';
+import { markdownSyntaxes } from '../plugins';
 import { escapeHtml, syntaxHtml } from './highlight';
 import { parseYaml } from './yaml';
 
@@ -67,7 +68,8 @@ const SYNTAX = () => [
 	gfmTaskListItem(),
 	gfmAutolinkLiteral(),
 	gfmFootnote(),
-	calloutContainers()
+	calloutContainers(),
+	...markdownSyntaxes().map((m) => m.syntax())
 ];
 
 /** micromark's image, its attributes already escaped. */
@@ -187,7 +189,8 @@ function compile(
 			gfmTaskListItemHtml(),
 			gfmAutolinkLiteralHtml(),
 			gfmFootnoteHtml({ ...footnotes, clobberPrefix: idPrefix }),
-			calloutContainersHtml(calloutTitle)
+			calloutContainersHtml(calloutTitle),
+			...markdownSyntaxes().map((m) => m.html())
 		]
 	})
 		// The extension gives the footnotes' heading the same id everywhere.
@@ -292,6 +295,10 @@ function read(text: string): { doc: MarkdownDoc; layout: MarkdownLayout } {
 		layout: { frontMatter: frontRange, blocks: parsed.layout }
 	};
 }
+
+/** A construct an installed plugin adds that renders as one element (MarkdownSyntax.blocks). */
+const pluginBlock = (type: string) =>
+	markdownSyntaxes().some((m) => m.blocks?.includes(type));
 
 /** Top-level constructs that render as one element each; definitions and raw HTML don't. */
 const ELEMENTS = new Set([
@@ -508,7 +515,8 @@ function blocks(
 			continue;
 		}
 		if (!table) {
-			if (top && ELEMENTS.has(token.type)) parts.push(at(start, end));
+			if (top && (ELEMENTS.has(token.type) || pluginBlock(token.type)))
+				parts.push(at(start, end));
 			continue;
 		}
 		const value = () => text.slice(start, end);

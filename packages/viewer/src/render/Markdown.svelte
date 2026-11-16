@@ -129,6 +129,27 @@
 			);
 			figure.dataset.drawn = '';
 		}
+		// Inline code naming a language, drawn just before it in the line.
+		for (const code of node.querySelectorAll<HTMLElement>(
+			':not(pre) > code[class^="language-"]'
+		)) {
+			const lang = code.className.slice('language-'.length).toLowerCase();
+			const component = fenceComponentFor(lang, true);
+			if (!component || !code.parentNode) continue;
+			drawn.push(
+				mount(component, {
+					target: code.parentNode as Element,
+					anchor: code,
+					props: {
+						code: code.textContent ?? '',
+						lang,
+						inline: true
+					},
+					context: contexts
+				})
+			);
+			code.dataset.drawn = '';
+		}
 		return () => {
 			for (const d of drawn) void unmount(d);
 		};

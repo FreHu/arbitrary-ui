@@ -14,6 +14,7 @@ const BROWSER = [
 	'packages/viewer',
 	'packages/music',
 	'packages/pictures',
+	'packages/math',
 	'packages/shipped',
 	'packages/examples'
 ];

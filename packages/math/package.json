@@ -1,0 +1,19 @@
+{
+	"name": "@arbitrary-ui/math",
+	"private": true,
+	"version": "0.0.1",
+	"type": "module",
+	"description": "A plugin: formulas in markdown, written in TeX between dollars ($x^2$, $$…$$) or in a math block, drawn as MathML. `./core` for a host without the viewer, `./viewer` for one with it.",
+	"exports": {
+		"./*.svelte": "./src/*.svelte",
+		"./*.css": "./src/*.css",
+		"./*": "./src/*.ts"
+	},
+	"dependencies": {
+		"@arbitrary-ui/core": "*",
+		"@arbitrary-ui/viewer": "*",
+		"micromark-util-character": "2.1.1",
+		"micromark-util-types": "2.0.3",
+		"temml": "0.14.0"
+	}
+}

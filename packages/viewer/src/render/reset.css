@@ -1,8 +1,8 @@
 /* Every element starts plain, and a component sets only what it shows: no browser margins,
    borders, list bullets, heading sizes or button chrome to undo. In the first layer, so anything
-   else of ours wins over it. */
+   else of ours wins over it. A formula's MathML keeps the browser's spacing, which lays it out. */
 @layer reset {
-	*,
+	:where(:not(math, math *)),
 	::before,
 	::after,
 	::backdrop,
