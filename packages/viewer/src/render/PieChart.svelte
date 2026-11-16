@@ -46,11 +46,79 @@
 </script>
 
 <script lang="ts">
+	import { csvField } from '@arbitrary-ui/core/infer/csv-field';
+	import IconCopy from '~icons/lucide/copy';
+	import IconDownload from '~icons/lucide/download';
 	import { PointerTip, seriesFill, share } from './chart.svelte';
 	import ChartTip from './ChartTip.svelte';
+	import { copyText } from './clipboard';
+	import ContextMenu from './ContextMenu.svelte';
+	import { downloadFile } from './download';
+	import type { MenuItem } from './menu';
 	import './palette.css';
 
-	let { slices, title }: { slices: Slice[]; title: string } = $props();
+	/**
+	 * A pie, its legend beside it. Right-click to put the slices largest first or take its values
+	 * along as CSV; `menu` adds the caller's own lines above those.
+	 */
+	let {
+		slices: given,
+		title,
+		menu: extra
+	}: {
+		slices: Slice[];
+		title: string;
+		menu?: () => MenuItem[];
+	} = $props();
+
+	let largestFirst = $state(false);
+	let menuAt = $state<{ x: number; y: number }>();
+
+	/** The slices in the order the reader chose, "Other" last whatever the order. */
+	const slices = $derived(
+		largestFirst
+			? [...given].sort(
+					(a, b) => Number(!!a.other) - Number(!!b.other) || b.value - a.value
+				)
+			: given
+	);
+
+	/** The slices as CSV: each one's name, amount and share of the whole. */
+	const csv = () =>
+		[
+			[t('chart.pieSlice'), t('chart.pieValue'), t('chart.pieShare')],
+			...slices.map((s) => [s.label, String(s.value), pct(s.value)])
+		]
+			.map((row) => row.map(csvField).join(','))
+			.join('\r\n');
+
+	const menuItems = (): MenuItem[] => [
+		...(extra?.() ?? []),
+		{
+			label: t('chart.pieOrder'),
+			options: [false, true].map((largest) => ({
+				label: largest ? t('chart.pieLargestFirst') : t('chart.pieWritten'),
+				checked: largestFirst === largest,
+				onclick: () => (largestFirst = largest)
+			}))
+		},
+		{ separator: true },
+		{
+			label: 'CSV',
+			options: [
+				{
+					label: t('common.copy'),
+					icon: IconCopy,
+					onclick: () => void copyText(csv())
+				},
+				{
+					label: t('menu.download'),
+					icon: IconDownload,
+					onclick: () => downloadFile(`${title}.csv`, csv(), 'text/csv')
+				}
+			]
+		}
+	];
 
 	const R = 80;
 	const C = 100;
@@ -91,7 +159,13 @@
 		{t('chart.pieTooManyGroups', { share: pct(slices.at(-1)!.value) })}
 	</p>
 {:else}
-	<figure class="au-pie pie">
+	<figure
+		class="au-pie pie"
+		oncontextmenu={(e) => {
+			e.preventDefault();
+			menuAt = { x: e.clientX, y: e.clientY };
+		}}
+	>
 		<div
 			class="plot"
 			bind:this={tip.box}
@@ -169,6 +243,14 @@
 			</ul>
 		</figcaption>
 	</figure>
+{/if}
+{#if menuAt}
+	<ContextMenu
+		x={menuAt.x}
+		y={menuAt.y}
+		items={menuItems()}
+		onclose={() => (menuAt = undefined)}
+	/>
 {/if}
 
 <style>

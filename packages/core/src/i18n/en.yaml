@@ -364,6 +364,18 @@ chart:
   # Message under a pie chart with too many groups to read. {share} is a formatted percentage that
   # is lumped into the Other slice, e.g. 38%. The table below lists every group.
   pieTooManyGroups: 'Too many groups for a pie: {share} would land in “Other”. The table below has every group; grouping by a column with fewer values gives a readable chart.'
+  # A choice on a pie chart's Order line: slices from the largest.
+  pieLargestFirst: 'Largest first'
+  # Line in a pie chart's right-click menu: the order its slices go round in.
+  pieOrder: 'Order'
+  # Column header in a pie chart copied as CSV: each slice's share of the whole, in %.
+  pieShare: 'Share'
+  # Column header in a pie chart copied as CSV: each slice's name.
+  pieSlice: 'Slice'
+  # Column header in a pie chart copied as CSV: each slice's amount.
+  pieValue: 'Value'
+  # A choice on a pie chart's Order line: slices in the data's own order.
+  pieWritten: 'As written'
   # Name and tooltip of a drop-down on a scatter chart that picks the column on the vertical axis.
   scatterAgainst: 'Vertical axis'
   # Screen-reader description of a scatter chart. {title} is its heading, {count} the number of

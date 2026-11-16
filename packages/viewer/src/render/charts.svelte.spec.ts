@@ -45,6 +45,37 @@ describe('chart tooltips', () => {
 });
 
 describe('pie chart', () => {
+	it('right-clicked, puts its slices largest first, "Other" still last', async () => {
+		const rows = [
+			{ team: 'Small', hours: 10 },
+			{ team: 'Big', hours: 90 },
+			{ team: 'Middle', hours: 40 }
+		];
+		await show(
+			rows,
+			hintsOf(
+				JSON.stringify({
+					hours: { aggregate: 'sum' },
+					$: { groupBy: 'team', chart: 'pie', measure: 'hours' }
+				})
+			)
+		);
+		const pie = () => document.querySelector<HTMLElement>('figure.au-pie')!;
+		const names = () =>
+			[...pie().querySelectorAll('.name')].map((n) => n.textContent?.trim());
+		await expect.poll(names).toEqual(['Small', 'Big', 'Middle']);
+		rightClick(pie());
+		await page.getByRole('menuitemradio', { name: 'Largest first' }).click();
+		await expect.poll(names).toEqual(['Big', 'Middle', 'Small']);
+		rightClick(pie());
+		await expect
+			.element(page.getByRole('menuitemradio', { name: 'As written' }))
+			.toBeVisible();
+		await expect
+			.element(page.getByRole('menuitemradio', { name: 'Copy' }))
+			.toBeVisible();
+	});
+
 	it('merges the smallest groups into one slice that says how many', async () => {
 		// Twelve groups, four more than the pie draws: the five small ones share a slice.
 		const rows = Array.from({ length: 12 }, (_, i) => ({

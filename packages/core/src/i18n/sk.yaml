@@ -345,6 +345,12 @@ chart:
   # Message under a pie chart with too many groups to read. {share} is a formatted percentage that
   # is lumped into the Other slice, e.g. 38%. The table below lists every group.
   pieTooManyGroups: 'Príliš veľa skupín pre koláčový graf: {share} by pripadlo do „Ostatné“. Tabuľka nižšie obsahuje všetky skupiny; zoskupenie podľa stĺpca s menším počtom hodnôt dá čitateľný graf.'
+  pieLargestFirst: 'Od najväčšieho'
+  pieOrder: 'Poradie'
+  pieShare: 'Podiel'
+  pieSlice: 'Výsek'
+  pieValue: 'Hodnota'
+  pieWritten: 'Ako je zapísané'
   # Name and tooltip of a drop-down on a scatter chart that picks the column on the vertical axis.
   scatterAgainst: 'Zvislo'
   # Screen-reader description of a scatter chart. {title} is its heading, {count} the number of

@@ -138,7 +138,13 @@ export interface MessageArgs {
 	'chart.noColour': never;
 	'chart.other': never;
 	'chart.outliers': { count: number };
+	'chart.pieLargestFirst': never;
+	'chart.pieOrder': never;
+	'chart.pieShare': never;
+	'chart.pieSlice': never;
 	'chart.pieTooManyGroups': { share: string | number };
+	'chart.pieValue': never;
+	'chart.pieWritten': never;
 	'chart.scatterAgainst': never;
 	'chart.scatterLabel': { count: number; title: string | number; x: string | number; y: string | number };
 	'chart.scatterTitle': { x: string | number; y: string | number };

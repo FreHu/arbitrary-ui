@@ -343,6 +343,12 @@ chart:
   # Message under a pie chart with too many groups to read. {share} is a formatted percentage that
   # is lumped into the Other slice, e.g. 38%. The table below lists every group.
   pieTooManyGroups: 'Забагато груп для кругової діаграми: {share} потрапило б до «Інше». У таблиці нижче є всі групи; групування за стовпцем із меншою кількістю значень дасть читабельну діаграму.'
+  pieLargestFirst: 'Від найбільшого'
+  pieOrder: 'Порядок'
+  pieShare: 'Частка'
+  pieSlice: 'Сектор'
+  pieValue: 'Значення'
+  pieWritten: 'Як записано'
   # Name and tooltip of a drop-down on a scatter chart that picks the column on the vertical axis.
   scatterAgainst: 'Вертикальна вісь'
   # Screen-reader description of a scatter chart. {title} is its heading, {count} the number of
