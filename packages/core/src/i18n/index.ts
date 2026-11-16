@@ -43,6 +43,20 @@ export type Translate = <K extends MessageKey>(
 	...values: ValuesOf<K>
 ) => string;
 
+/**
+ * A plugin's catalogs by language, from its `i18n/` folder's JSON as
+ * `import.meta.glob('./*.json', { eager: true, import: 'default' })` gives them: `./cs.json` is `cs`.
+ */
+export const catalogsByLanguage = (
+	files: Record<string, Record<string, string>>
+): Record<string, Record<string, string>> =>
+	Object.fromEntries(
+		Object.entries(files).map(([path, catalog]) => [
+			path.replace(/^.*\/|\.json$/g, ''),
+			catalog
+		])
+	);
+
 /** `t` for a plugin's messages, by its own `message-args.ts` (see translateFor). */
 export type TranslateFor<Args> = <K extends keyof Args & string>(
 	key: K,

@@ -1,5 +1,6 @@
 import { displayName, formatList, spokenDuration } from '../infer/intl';
 import {
+	catalogsByLanguage,
 	SOURCE,
 	translator,
 	type Catalog,
@@ -17,6 +18,14 @@ export const t: Translate = (key, ...values) => current(key, ...values);
 
 /** `t` for a plugin's own messages, typed by its `message-args.ts`: `translateFor<MessageArgs>()`. */
 export const translateFor = <Args>() => t as unknown as TranslateFor<Args>;
+
+/**
+ * A plugin's words: its `t`, typed by its `message-args.ts`, and its catalogs, from its JSON as
+ * `import.meta.glob('./*.json', { eager: true, import: 'default' })` gives them.
+ */
+export const pluginWords = <Args>(
+	files: Record<string, Record<string, string>>
+) => ({ t: translateFor<Args>(), messages: catalogsByLanguage(files) });
 
 let currentExtra: Record<string, Catalog> = {};
 

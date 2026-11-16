@@ -1,10 +1,13 @@
 // Rendering a document as the page does, without the editor, for the render specs.
-import { expect } from 'vitest';
+import { afterAll, expect } from 'vitest';
 import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { parseHints, type Hints } from '@arbitrary-ui/core/infer/hints';
+import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
+import { uninstall } from '@arbitrary-ui/core/plugins';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
+import { install, type ViewerPlugin } from '../plugins';
 import Preview from './Preview.svelte';
 // The page's stylesheet (the reset, fonts, hook classes), so cells lay out and align as they do there.
 import './layout.css';
@@ -29,6 +32,16 @@ export async function show(
 		...more
 	});
 	await expect.poll(() => document.querySelector('.au-table')).toBeTruthy();
+}
+
+/** A markdown file as the page shows it. */
+export const showMarkdown = (text: string) =>
+	render(Preview, { value: parseMarkdown(text) });
+
+/** A plugin on for the spec file that calls this, off after it. */
+export function withPlugin(plugin: ViewerPlugin) {
+	install(plugin);
+	afterAll(() => uninstall(plugin.name));
 }
 
 /** An example's hints file (imported with `?raw`), parsed as the page parses the hints tab. */
