@@ -53,7 +53,7 @@ Run `npm run examples` once on a fresh clone: `01-tables/07-huge-table.json` (~2
 
 jscpd fails on a copied block `.jscpd-baseline.json` doesn't list. Move the copy into one shared function instead of listing it; after removing a listed clone, `npx jscpd --update-baseline` drops it from the list.
 
-ESLint's cache (`node_modules/.cache/eslint/`) keys on each file's own content: after changing a type that other files use, delete it for a full run, or the type-aware rules keep their old verdicts on those files. Vitest's (`node_modules/.vitest-cache/`) does the same with `import.meta.glob`: after adding, renaming or removing an example, delete it, or `examples()` lists the old files.
+ESLint's cache (`node_modules/.cache/eslint/`) keys on each file's own content: after a change to a type other files use, the type-aware rules keep their old verdicts on those files until they change too. Keep it anyway: a cold run takes half a minute, type errors come from `npm run check`, which has no such cache, and CI lints from scratch before anything deploys. Vitest's (`node_modules/.vitest-cache/`) does the same with `import.meta.glob`: after adding, renaming or removing an example, delete it, or `examples()` lists the old files.
 
 A web build (`npm run build`) writes `apps/web/build/`, the extension build `apps/chrome/build/`: neither clears the other.
 
