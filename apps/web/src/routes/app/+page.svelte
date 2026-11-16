@@ -1371,6 +1371,7 @@
 						language={textFormat === 'json'
 						|| textFormat === 'yaml'
 						|| textFormat === 'xml'
+						|| textFormat === 'markdown'
 							? textFormat
 							: 'plaintext'}
 						onreveal={showInPreview}

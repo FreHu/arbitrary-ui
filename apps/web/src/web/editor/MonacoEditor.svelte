@@ -288,14 +288,19 @@
 	 * large, or with a line too long for the extras to show anything useful.
 	 */
 	function lightenFor(m: import('monaco-editor').editor.ITextModel) {
-		let heavy = m.getValueLength() > 1_000_000;
-		if (!heavy && m.getValueLength() > 20_000) {
-			for (let i = 1, n = m.getLineCount(); i <= n && !heavy; i++)
-				heavy = m.getLineLength(i) > 20_000;
+		const large = m.getValueLength() > 1_000_000;
+		let longLine = false;
+		if (!large && m.getValueLength() > 20_000) {
+			for (let i = 1, n = m.getLineCount(); i <= n && !longLine; i++)
+				longLine = m.getLineLength(i) > 20_000;
 		}
+		const heavy = large || longLine;
 		// The language worker outlines, folds and validates the whole document and posts it all back:
 		// on 20 MB that took seconds on the main thread (profiled). A heavy document is plain text.
-		const lang = heavy ? 'plaintext' : language;
+		// Markdown has no worker: a long line (a query log's base64) costs it only the bracket
+		// extras, and Monaco leaves a line past 20,000 characters uncoloured by itself.
+		const plain = large || (longLine && language !== 'markdown');
+		const lang = plain ? 'plaintext' : language;
 		if (m.getLanguageId() !== lang) api?.editor.setModelLanguage(m, lang);
 		// Bracket colours live on the model; the editor option doesn't reach them.
 		m.updateOptions({
