@@ -8,6 +8,9 @@
 	import IconPanelLeftClose from '~icons/lucide/panel-left-close';
 	import IconPanelLeftOpen from '~icons/lucide/panel-left-open';
 	import IconX from '~icons/lucide/x';
+	import changelogText from '../../../../../CHANGELOG.md?raw';
+	import ChangelogButton from '#web/changelog/ChangelogButton.svelte';
+	import { parseChangelog } from '#web/changelog/changelog.ts';
 	import { startFreezeRecorder } from '#web/debug/freeze.ts';
 	import {
 		reportText,
@@ -26,6 +29,7 @@
 	} from '@arbitrary-ui/examples';
 	import { shippedExamples } from '@arbitrary-ui/shipped/examples';
 	// The app's examples and the shipped plugins'.
+	const changelog = parseChangelog(changelogText);
 	const pluginExamples = Object.values(shippedExamples).flat();
 	const allExamples = examples(pluginExamples);
 	const groups = exampleGroups(pluginExamples);
@@ -2121,6 +2125,7 @@
 					disabled={!findable}
 				/>
 			</div>
+			<ChangelogButton entries={changelog} />
 		</footer>
 	</div>
 </div>

@@ -12,6 +12,25 @@
 		box-shadow: var(--shadow-lg);
 	}
 
+	/* A dialog opened with showModal(): in the top layer, over a dimmed page. Its width and padding are its own. */
+	.modal {
+		margin: auto;
+		border: 1px solid var(--color-line);
+		border-radius: var(--radius-lg);
+		background-color: var(--color-surface);
+		font-size: var(--text-sm);
+		line-height: var(--text-sm--line-height);
+		color: var(--color-ink);
+		box-shadow: var(--shadow-xl);
+		&::backdrop {
+			background-color: color-mix(
+				in oklab,
+				var(--color-black) 40%,
+				transparent
+			);
+		}
+	}
+
 	/* The box the search's field and its list of matches open in. */
 	.find-panel {
 		display: flex;

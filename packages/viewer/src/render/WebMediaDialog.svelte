@@ -35,7 +35,7 @@
 <!-- A modal in the top layer: above sticky headers, popups and a maximized table. Esc cancels. -->
 <dialog
 	bind:this={dialog}
-	class="au-web-media dialog"
+	class="au-web-media modal dialog"
 	aria-labelledby={title}
 	onclose={() => answer('no')}
 >
@@ -75,23 +75,8 @@
 	@layer reset, base, components;
 	@layer components {
 		.dialog {
-			margin: auto;
 			width: min(26rem, calc(100vw - 2rem));
 			padding: 1rem;
-			border: 1px solid var(--color-line);
-			border-radius: var(--radius-lg);
-			background-color: var(--color-surface);
-			font-size: var(--text-sm);
-			line-height: var(--text-sm--line-height);
-			color: var(--color-ink);
-			box-shadow: var(--shadow-xl);
-			&::backdrop {
-				background-color: color-mix(
-					in oklab,
-					var(--color-black) 40%,
-					transparent
-				);
-			}
 		}
 		.title {
 			margin-bottom: 0.5rem;

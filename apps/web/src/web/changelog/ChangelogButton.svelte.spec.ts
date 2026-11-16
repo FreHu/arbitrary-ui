@@ -1,0 +1,80 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { page } from 'vitest/browser';
+import { render } from 'vitest-browser-svelte';
+import ChangelogButton from './ChangelogButton.svelte';
+import { parseChangelog } from './changelog';
+import '@arbitrary-ui/viewer/render/layout.css';
+
+const entries = parseChangelog(`
+## 2026-11-17
+- Pie charts sort their slices.
+
+## 2026-11-16
+- Markdown shows [callouts](https://example.com/callouts).
+
+## 2026-11-15
+- Formulas draw.
+`);
+
+const SEEN = 'arbitrary-ui:changelog-seen';
+
+const button = () =>
+	page.getByRole('button', { name: /What's new in version/ });
+const dialog = () => page.getByRole('dialog', { name: "What's new" });
+
+beforeEach(() => localStorage.clear());
+
+describe('the version in the status bar', () => {
+	it('shows no dot on a first visit, and remembers the newest change as seen', async () => {
+		await render(ChangelogButton, { entries });
+		await expect
+			.element(button())
+			.toHaveAccessibleName("What's new in version 2026-11-17");
+		expect(localStorage.getItem(SEEN)).toBe('2026-11-17');
+	});
+
+	it('dots the button for changes newer than the last look, and opening clears it', async () => {
+		localStorage.setItem(SEEN, '2026-11-15');
+		await render(ChangelogButton, { entries });
+		await expect
+			.element(button())
+			.toHaveAccessibleName(
+				"What's new in version 2026-11-17: changes since your last visit"
+			);
+
+		await button().click();
+		await expect.element(dialog()).toBeVisible();
+		// The two entries since the last look are marked; the one before is not.
+		await expect
+			.element(page.getByText('New', { exact: true }))
+			.toHaveLength(2);
+		expect(localStorage.getItem(SEEN)).toBe('2026-11-17');
+		await expect
+			.element(button())
+			.toHaveAccessibleName("What's new in version 2026-11-17");
+	});
+
+	it('lists every change in the dialog, links out, and closes from its button', async () => {
+		localStorage.setItem(SEEN, '2026-11-17');
+		await render(ChangelogButton, { entries });
+		await button().click();
+		await expect
+			.element(page.getByText('Pie charts sort their slices.'))
+			.toBeVisible();
+		await expect.element(page.getByText('Formulas draw.')).toBeVisible();
+		await expect
+			.element(page.getByText('New', { exact: true }))
+			.not.toBeInTheDocument();
+		const link = page.getByRole('link', { name: 'callouts' });
+		await expect.element(link).toHaveAttribute('target', '_blank');
+		await expect.element(link).toHaveAttribute('rel', 'noreferrer noopener');
+
+		await page.getByRole('button', { name: 'Close' }).click();
+		await expect.element(dialog()).not.toBeInTheDocument();
+	});
+
+	it('is absent without a change to show', async () => {
+		await render(ChangelogButton, { entries: [] });
+		await expect.element(button()).not.toBeInTheDocument();
+	});
+});

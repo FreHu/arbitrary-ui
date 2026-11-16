@@ -351,6 +351,18 @@ chart:
   pieSlice: 'Výseč'
   pieValue: 'Hodnota'
   pieWritten: 'Jak je zapsáno'
+  csvCount: 'Počet'
+  csvFrom: 'Od'
+  csvGroup: 'Skupina'
+  csvHighest: 'Nejvyšší'
+  csvLowerQuartile: 'Dolní kvartil'
+  csvLowest: 'Nejnižší'
+  csvMedian: 'Medián'
+  csvName: 'Název'
+  csvRows: 'Řádky'
+  csvTo: 'Do'
+  csvTotal: 'Celkem'
+  csvUpperQuartile: 'Horní kvartil'
   graphLayout: 'Rozložení'
   image: 'Obrázek'
   layoutOf: |-
@@ -1726,6 +1738,21 @@ webMedia:
   setting: 'Načítat obrázky a zvuky z webu'
   # Tooltip on that checkbox.
   settingTitle: 'Vypnuto se každý nejdřív zeptá: když se načte, jeho web se dozví vaši IP adresu a že jste tento soubor otevřeli'
+
+# The list of what changed in the app, opened from the version in the status bar.
+changelog:
+  # Screen-reader name of the status bar's version button. {date} is the version, e.g. 2026-11-17.
+  open: 'Co je nového ve verzi {date}'
+  # The same, when changes came since the reader last looked.
+  openNew: 'Co je nového ve verzi {date}: změny od vaší poslední návštěvy'
+  # Tooltip on that button.
+  openTitle: 'Verze {date}. Ukázat, co se změnilo'
+  # Title of the dialog that lists the changes.
+  title: 'Co je nového'
+  # Badge on a change that came since the reader last looked.
+  newBadge: 'Nové'
+  # Button: closes the dialog.
+  close: 'Zavřít'
 
 # The whole document, as the preview shows it.
 document:

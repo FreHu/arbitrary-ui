@@ -1,0 +1,62 @@
+# Changelog
+
+What changed in the app, newest first, shown to readers under **What's new** in the web app. One line per change a reader sees, worded as the commit subject is.
+
+## 2026-11-17
+
+- The status bar shows the version, and **What's new** lists what changed, with a dot while there are changes you haven't seen.
+- Mermaid pie charts in markdown show as the viewer's own pie chart.
+- A pie chart's right-click menu puts its slices largest first or copies them as CSV.
+- Dates read in the Gregorian calendar in every locale: Thai month labels say 2024, not 2567.
+- A short Japanese or Korean file opens in the encoding its reader's files use when the detector can't tell.
+
+## 2026-11-16
+
+- Mermaid flowcharts, sequence diagrams and state diagrams in markdown are drawn, in the viewer's own colours.
+- Formulas in markdown draw as formulas: `$x^2$`, `$$…$$` and math blocks.
+- Markdown shows callouts (GitHub's alerts, Obsidian's, `:::` blocks, MkDocs' `!!!`), footnotes, task lists, struck-out text and the HTML a README may hold.
+- A markdown link opens its file in the app, and a `#heading` scrolls there.
+- Code blocks in markdown and queries in strings are coloured by their language.
+- JSON cut short shows closed up, with a warning on it and on the value the cut fell in.
+- Base64 JSON, wrapped into lines or cut short, shows decoded.
+- The search moves to a status bar along the bottom, its matches in a panel just above.
+- Switching between two large files no longer freezes the page for seconds.
+- New example categories: Markdown, and Damaged data.
+
+## 2026-11-15
+
+- A table of OHLC bars opens as a candlestick chart with its volume.
+- Picture files open as the picture with what their file says: size, camera, exposure, when, where.
+- A song can be checked for the quality it claims, and a playlist all at once.
+- Numbers and dates can be Chinese while the UI's words stay English; Chinese names sort by pinyin.
+- Durations, sizes, bitrates, money, percentages and basis points read their unit only when the data states it; what can't be read shows as written.
+- Nested fields open in the column menu like an accordion, and a field can be pulled up as a column or below the rows.
+- A `linkTemplate` hint makes a value a link to the site its author chose.
+- Exported pages are 0.5 MB smaller.
+
+## 2026-11-14
+
+- Hints are saved with Always save: table changes then go into every file.
+- A value that fails to show costs its own place, not the page.
+- A link keeps its `#fragment`.
+- A maximized table keeps its width and sits in the middle of the window.
+
+## 2026-11-13
+
+- The site opens on a landing page, the app at `/app`; `/business` is for companies buying a license.
+- One search box in the header finds across the preview, the outline and the structure, and can match field names.
+- The whole document fills the window from a button at its top corner.
+
+## 2026-11-12
+
+- A link opens an example: `?example=csv-export`.
+- Examples read in Czech, Slovak or Ukrainian, and keep what you change in their tables.
+- Selecting rows, the table is the grid a screen reader hears.
+
+## 2026-11-11
+
+- `<arbitrary-ui>` shows a document in anyone's page: one script, one tag.
+- A pane can show the structure: one box per kind of object, with a search and a minimap.
+- The browser extension asks for no site at install, and captures XML responses too.
+- Export offers a PDF, the files of a comparison zipped, and the data with its added columns.
+- `arbitrary-ui infer-schema <file>` writes a JSON Schema of the data.

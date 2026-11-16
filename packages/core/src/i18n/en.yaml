@@ -376,6 +376,20 @@ chart:
   pieValue: 'Value'
   # A choice on a pie chart's Order line: slices in the data's own order.
   pieWritten: 'As written'
+  # Column headers in a chart copied or downloaded as CSV (its right-click menu): a group or
+  # name, a bin's or link's ends (From, To), a box plot's figures, the rows a link stands for.
+  csvCount: 'Count'
+  csvFrom: 'From'
+  csvGroup: 'Group'
+  csvHighest: 'Highest'
+  csvLowerQuartile: 'Lower quartile'
+  csvLowest: 'Lowest'
+  csvMedian: 'Median'
+  csvName: 'Name'
+  csvRows: 'Rows'
+  csvTo: 'To'
+  csvTotal: 'Total'
+  csvUpperQuartile: 'Upper quartile'
   # Line in a network chart's right-click menu: where its dots go (chart.layoutOf).
   graphLayout: 'Layout'
   # Line in a chart's right-click menu: the chart as a picture, copied or downloaded.
@@ -1761,6 +1775,21 @@ webMedia:
   setting: 'Load images and sounds from the web'
   # Tooltip on that checkbox.
   settingTitle: 'Off, each one asks first: loading it tells its site your IP address and that you opened this file'
+
+# The list of what changed in the app, opened from the version in the status bar.
+changelog:
+  # Screen-reader name of the status bar's version button. {date} is the version, e.g. 2026-11-17.
+  open: "What's new in version {date}"
+  # The same, when changes came since the reader last looked.
+  openNew: "What's new in version {date}: changes since your last visit"
+  # Tooltip on that button.
+  openTitle: 'Version {date}. See what changed'
+  # Title of the dialog that lists the changes.
+  title: "What's new"
+  # Badge on a change that came since the reader last looked.
+  newBadge: 'New'
+  # Button: closes the dialog.
+  close: 'Close'
 
 # The whole document, as the preview shows it.
 document:
