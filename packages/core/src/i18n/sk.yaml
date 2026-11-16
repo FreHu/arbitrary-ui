@@ -1545,6 +1545,8 @@ value:
   markdownFootnoteBack: 'Späť k poznámke {n} v texte'
   markdownFootnoteBackAgain: 'Späť k poznámke {n} v texte, {m}. odkaz'
   markdownFootnotes: 'Poznámky pod čiarou'
+  markdownTaskDone: 'Hotovo'
+  markdownTaskOpen: 'Nehotovo'
   # Placeholder inside text where a Markdown table was. The square brackets are literal; {n} is the
   # row count.
   markdownTable: |-

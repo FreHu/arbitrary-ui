@@ -1555,6 +1555,10 @@ value:
   markdownFootnoteBackAgain: 'Back to footnote {n} in the text, citation {m}'
   # Heading of the footnotes at the end of a Markdown text, for screen readers only.
   markdownFootnotes: 'Footnotes'
+  # Screen-reader label of a ticked checkbox in a Markdown task list (`- [x] Count zone A`).
+  markdownTaskDone: 'Done'
+  # Screen-reader label of an unticked checkbox in a Markdown task list (`- [ ] Count zone C`).
+  markdownTaskOpen: 'Not done'
   # Placeholder inside text where a Markdown table was. The square brackets are literal; {n} is the
   # row count.
   markdownTable: |-

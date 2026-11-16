@@ -608,6 +608,8 @@
 	"value.markdownFootnoteBack": "Späť k poznámke {n} v texte",
 	"value.markdownFootnoteBackAgain": "Späť k poznámke {n} v texte, {m}. odkaz",
 	"value.markdownFootnotes": "Poznámky pod čiarou",
+	"value.markdownTaskDone": "Hotovo",
+	"value.markdownTaskOpen": "Nehotovo",
 	"value.markdownTable": "{count, plural,\n  one {[Tabuľka · {n} riadok]}\n  few {[Tabuľka · {n} riadky]}\n  other {[Tabuľka · {n} riadkov]}}",
 	"value.moreChars": "{count, plural,\n  one {+{n} znak}\n  few {+{n} znaky}\n  other {+{n} znakov}}",
 	"value.moreItems": "… ďalších {n}",

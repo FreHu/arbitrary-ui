@@ -1550,6 +1550,8 @@ value:
   markdownFootnoteBack: 'Назад до виноски {n} у тексті'
   markdownFootnoteBackAgain: 'Назад до виноски {n} у тексті, посилання {m}'
   markdownFootnotes: 'Виноски'
+  markdownTaskDone: 'Виконано'
+  markdownTaskOpen: 'Не виконано'
   # Placeholder inside text where a Markdown table was. The square brackets are literal; {n} is the
   # row count.
   markdownTable: |-

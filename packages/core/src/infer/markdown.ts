@@ -22,7 +22,7 @@ import { decodeNumericCharacterReference } from 'micromark-util-decode-numeric-c
 import { headerNames, typedRows } from './csv';
 import type { TextRange } from './locate';
 import { memoLong } from './memo';
-import { syntaxHtml } from './highlight';
+import { escapeHtml, syntaxHtml } from './highlight';
 import { parseYaml } from './yaml';
 
 /**
@@ -38,12 +38,7 @@ export class MarkdownDoc {
 }
 
 export type MarkdownBlock =
-	| {
-			kind: 'text';
-			text: string;
-			/** The link and footnote definitions written in the file's other text blocks. */
-			definitions?: string;
-	  }
+	| { kind: 'text'; text: string }
 	| {
 			kind: 'table';
 			rows: Record<string, unknown>[];
@@ -74,55 +69,100 @@ const IMG = /<img src="([^"]*)" alt="([^"]*)"((?: title="[^"]*")?) \/>/g;
 /** An address on another site: `https://…`, `http://…`, `//…`. */
 const ON_WEB = /^(?:https?:)?\/\//i;
 
+export interface MarkdownHtmlOptions {
+	/** The reader shows images on the web (WebMedia); else each is a link to it. */
+	webImages?: boolean;
+	/** Starts every id the HTML has, to keep them unique on the page: footnotes link by id. */
+	idPrefix?: string;
+	/** The footnotes' heading and links back, in the reader's language. */
+	footnotes?: Pick<FootnoteOptions, 'label' | 'backLabel'>;
+	/** What a task's checkbox says it is, in the reader's language. */
+	tasks?: { done: string; open: string };
+}
+
 /**
  * Markdown as HTML. An image on the web is a link to it unless `webImages` (the reader's
  * choice): an <img> loads the moment it's on the page, telling its site who opened the file.
  */
-export function markdownHtml(
+export const markdownHtml = (text: string, options: MarkdownHtmlOptions = {}) =>
+	finish(compile(text, options), options);
+
+/**
+ * A markdown file's text as HTML, in one pass so footnotes number through the whole file and
+ * list once, at its end: each text block's HTML by its place in `blocks` (none for a table).
+ */
+export function markdownDocHtml(
+	doc: MarkdownDoc,
+	options: MarkdownHtmlOptions = {}
+): { blocks: (string | undefined)[]; footnotes?: string } {
+	// Each text block is the text between two tables as written: with a mark for each table, the
+	// file's text again. Blank lines around a mark make it a paragraph of its own.
+	const marked = doc.blocks
+		.map((b) => (b.kind === 'text' ? b.text : `\n\n${TABLE_MARK}\n\n`))
+		.join('');
+	const html = compile(marked, options);
+	const notesAt = html.indexOf(FOOTNOTES);
+	const text = notesAt < 0 ? html : html.slice(0, notesAt);
+	const between = text.split(`<p>${TABLE_MARK}</p>`);
+	let tables = 0;
+	return {
+		blocks: doc.blocks.map((b) =>
+			b.kind === 'table' ? void tables++ : finish(between[tables], options)
+		),
+		footnotes: notesAt < 0 ? undefined : finish(html.slice(notesAt), options)
+	};
+}
+
+/** Where a table was: a private-use character no text holds alone. */
+const TABLE_MARK = '';
+/** The task list extension's checkbox. */
+const TASK = /<input type="checkbox" disabled=""( checked="")? \/>/g;
+/** How the footnotes extension opens the list of notes. */
+const FOOTNOTES = '<section data-footnotes';
+
+function compile(
 	text: string,
 	{
-		webImages = false,
-		definitions,
 		idPrefix = 'user-content-',
-		footnotes
-	}: {
-		webImages?: boolean;
-		/** Definitions from elsewhere in the file, for the references in `text`. */
-		definitions?: string;
-		/** Starts every id the HTML has, to keep them unique on the page: footnotes link by id. */
-		idPrefix?: string;
-		/** The footnotes' heading and links back, in the reader's language. */
-		footnotes?: Pick<FootnoteOptions, 'label' | 'backLabel'>;
-	} = {}
+		footnotes,
+		tasks = { done: 'Done', open: 'Not done' }
+	}: MarkdownHtmlOptions
 ): string {
-	const html = micromark(definitions ? `${text}\n\n${definitions}` : text, {
-		extensions: GFM(),
-		htmlExtensions: [
-			gfmTableHtml(),
-			gfmStrikethroughHtml(),
-			gfmTaskListItemHtml(),
-			gfmAutolinkLiteralHtml(),
-			gfmFootnoteHtml({ ...footnotes, clobberPrefix: idPrefix })
-		]
-	});
 	return (
-		html
+		micromark(text, {
+			extensions: GFM(),
+			htmlExtensions: [
+				gfmTableHtml(),
+				gfmStrikethroughHtml(),
+				gfmTaskListItemHtml(),
+				gfmAutolinkLiteralHtml(),
+				gfmFootnoteHtml({ ...footnotes, clobberPrefix: idPrefix })
+			]
+		})
 			// The extension gives the footnotes' heading the same id everywhere.
 			.replaceAll('"footnote-label"', `"${idPrefix}footnote-label"`)
-			.replace(IMG, (img, src: string, alt: string, title: string) => {
-				if (!ON_WEB.test(src)) return img;
-				return webImages
-					? `<img src="${src}" alt="${alt}"${title} referrerpolicy="no-referrer" loading="lazy" />`
-					: `<a href="${src}" class="au-image-link">${alt || src}</a>`;
-			})
-			.replace(FENCED, (block, open: string, lang: string, code: string) => {
-				const coloured = syntaxHtml(unescapeHtml(code), lang);
-				return coloured === undefined
-					? block
-					: `${open}${coloured}</code></pre>`;
-			})
+			// A checkbox with nothing saying what it is would be read out as just "checkbox".
+			.replace(TASK, (_, checked: string) =>
+				checked
+					? `<input type="checkbox" disabled="" checked="" aria-label="${escapeHtml(tasks.done)}" />`
+					: `<input type="checkbox" disabled="" aria-label="${escapeHtml(tasks.open)}" />`
+			)
 	);
 }
+
+/** micromark's HTML with web images as links (or not) and code coloured by its language. */
+const finish = (html: string, { webImages = false }: MarkdownHtmlOptions) =>
+	html
+		.replace(IMG, (img, src: string, alt: string, title: string) => {
+			if (!ON_WEB.test(src)) return img;
+			return webImages
+				? `<img src="${src}" alt="${alt}"${title} referrerpolicy="no-referrer" loading="lazy" />`
+				: `<a href="${src}" class="au-image-link">${alt || src}</a>`;
+		})
+		.replace(FENCED, (block, open: string, lang: string, code: string) => {
+			const coloured = syntaxHtml(unescapeHtml(code), lang);
+			return coloured === undefined ? block : `${open}${coloured}</code></pre>`;
+		});
 
 /** micromark's fenced block with a language: `<pre><code class="language-sql">…</code></pre>`. */
 const FENCED =
@@ -345,10 +385,6 @@ function blocks(
 	/** The text block's top-level elements so far; the table's body rows. */
 	let parts: TextRange[] = [];
 	let rows: TextRange[] = [];
-	/** Link and footnote definitions: a text block may refer to one in another. */
-	const definitions: { start: number; end: number }[] = [];
-	/** Each text block's place in `out` and in `text`. */
-	const texts: { index: number; start: number; end: number }[] = [];
 	for (const [kind, token] of tokenize(text)) {
 		const start = token.start.offset;
 		const end = token.end.offset;
@@ -364,11 +400,6 @@ function blocks(
 			depth === 0
 			|| (depth === 1 && topType === 'content' && token.type === 'paragraph');
 		if (depth === 0) topType = token.type;
-		if (
-			(depth === 0 && token.type === 'gfmFootnoteDefinition')
-			|| (depth === 1 && topType === 'content' && token.type === 'definition')
-		)
-			definitions.push({ start, end });
 		depth++;
 		if (table && start >= table.end) flush();
 		if (token.type === 'table') {
@@ -422,25 +453,12 @@ function blocks(
 	}
 	if (table) flush();
 	textBlock(text.length);
-	for (const t of texts) {
-		const elsewhere = definitions
-			.filter((d) => d.end <= t.start || d.start >= t.end)
-			.map((d) => text.slice(d.start, d.end));
-		const block = out[t.index];
-		if (elsewhere.length && block.kind === 'text')
-			block.definitions = elsewhere.join('\n\n');
-	}
 	return { blocks: out, layout };
 
 	/** The text from the last table to `end`, if there is any. */
 	function textBlock(end: number) {
 		const before = text.slice(from, end);
 		if (before.trim()) {
-			texts.push({
-				index: out.length,
-				start: from,
-				end
-			});
 			out.push({ kind: 'text', text: before });
 			layout.push({ range: at(from, end), parts });
 		}

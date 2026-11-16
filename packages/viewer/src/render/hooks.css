@@ -625,10 +625,6 @@
 	.au-markdown .footnotes p {
 		display: inline;
 	}
-	.au-markdown [data-footnote-ref],
-	.au-markdown [data-footnote-backref] {
-		text-decoration-line: none;
-	}
 
 	/* Chips in a cell stay on one line; the table scrolls instead. */
 	.au-table-box td .chips {

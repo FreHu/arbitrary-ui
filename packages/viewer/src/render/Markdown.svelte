@@ -1,6 +1,37 @@
+<script
+	lang="ts"
+	module
+>
+	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import type { MarkdownHtmlOptions } from '@arbitrary-ui/core/infer/markdown';
+	import type { RenderSettings } from './context';
+
+	/** How markdown renders here: web images as the reader chose, its words in their language. */
+	export const markdownOptions = (
+		s: RenderSettings,
+		idPrefix: string
+	): MarkdownHtmlOptions => ({
+		webImages: !!s.webMedia?.on,
+		idPrefix,
+		tasks: {
+			done: t('value.markdownTaskDone'),
+			open: t('value.markdownTaskOpen')
+		},
+		footnotes: {
+			label: t('value.markdownFootnotes'),
+			backLabel: (note, citation) =>
+				citation > 1
+					? t('value.markdownFootnoteBackAgain', {
+							n: String(note + 1),
+							m: String(citation)
+						})
+					: t('value.markdownFootnoteBack', { n: String(note + 1) })
+		}
+	});
+</script>
+
 <script lang="ts">
 	import type { Path } from '@arbitrary-ui/core/infer/hints';
-	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { markdownHtml } from '@arbitrary-ui/core/infer/markdown';
 	import { pathAttr, settings } from './context';
 	import { decodedToggles } from './decoded';
@@ -12,12 +43,10 @@
 	 */
 	let {
 		text,
-		definitions,
 		path
 	}: {
-		text: string;
-		/** Link and footnote definitions from the rest of the file, for references in `text`. */
-		definitions?: string;
+		/** The markdown, or its HTML when rendered with more of the file (markdownDocHtml). */
+		text: string | { html: string };
 		/**
 		 * A markdown file's text block: each top-level element (a paragraph, a heading, a code
 		 * block) is the path's next part, by its position, as the file's layout numbers them.
@@ -27,23 +56,10 @@
 
 	const s = settings();
 	const uid = $props.id();
-	const idPrefix = `${uid}-`;
 	const html = $derived(
-		markdownHtml(text, {
-			webImages: !!s.webMedia?.on,
-			definitions,
-			idPrefix,
-			footnotes: {
-				label: t('value.markdownFootnotes'),
-				backLabel: (note, citation) =>
-					citation > 1
-						? t('value.markdownFootnoteBackAgain', {
-								n: String(note + 1),
-								m: String(citation)
-							})
-						: t('value.markdownFootnoteBack', { n: String(note + 1) })
-			}
-		})
+		typeof text === 'string'
+			? markdownHtml(text, markdownOptions(s, `${uid}-`))
+			: text.html
 	);
 
 	/**

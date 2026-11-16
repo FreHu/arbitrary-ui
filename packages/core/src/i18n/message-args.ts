@@ -614,6 +614,8 @@ export interface MessageArgs {
 	'value.markdownFootnoteBackAgain': { m: string | number; n: string | number };
 	'value.markdownFootnotes': never;
 	'value.markdownTable': { count: number; n: string | number };
+	'value.markdownTaskDone': never;
+	'value.markdownTaskOpen': never;
 	'value.moreChars': { count: number; n: string | number };
 	'value.moreItems': { n: string | number };
 	'value.nestedDeep': { depth: string | number };

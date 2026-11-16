@@ -1,17 +1,24 @@
 <script lang="ts">
-	import type { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
+	import {
+		markdownDocHtml,
+		type MarkdownDoc
+	} from '@arbitrary-ui/core/infer/markdown';
 	import { pathAttr, settings } from './context';
-	import Markdown from './Markdown.svelte';
+	import Markdown, { markdownOptions } from './Markdown.svelte';
 	import MarkdownTable from './MarkdownTable.svelte';
 	import Value from './Value.svelte';
 
 	/**
 	 * A markdown file: its front matter as fields, then its text in order, each GFM table a table
-	 * like any rows (sorting, filters, charts), the rest rendered. Text keeps a reading width.
+	 * like any rows (sorting, filters, charts), the rest rendered, in one pass: references reach
+	 * definitions across tables, and footnotes number through the file and list at its end. Text
+	 * keeps a reading width.
 	 */
 	let { doc }: { doc: MarkdownDoc } = $props();
 
 	const s = settings();
+	const uid = $props.id();
+	const html = $derived(markdownDocHtml(doc, markdownOptions(s, `${uid}-`)));
 </script>
 
 <article class="au-markdown-doc doc">
@@ -28,8 +35,7 @@
 				data-path={pathAttr(s, ['blocks', i, 'text'])}
 			>
 				<Markdown
-					text={block.text}
-					definitions={block.definitions}
+					text={{ html: html.blocks[i] ?? '' }}
 					path={['blocks', i, 'text']}
 				/>
 			</div>
@@ -40,6 +46,11 @@
 			/>
 		{/if}
 	{/each}
+	{#if html.footnotes}
+		<div class="text">
+			<Markdown text={{ html: html.footnotes }} />
+		</div>
+	{/if}
 </article>
 
 <style>

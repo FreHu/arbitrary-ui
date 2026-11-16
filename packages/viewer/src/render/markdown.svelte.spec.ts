@@ -163,7 +163,15 @@ describe('markdown', () => {
 		await expect
 			.element(page.getByRole('link', { name: 'support@example.com' }))
 			.toHaveAttribute('href', 'mailto:support@example.com');
-		// Each text block lists its own notes: their ids differ though their labels don't.
+		// Cited on both sides of the table: one note, numbered 1 both times, listed once at the end.
+		const refs = document.querySelectorAll('[data-footnote-ref]');
+		expect([...refs].map((r) => r.textContent)).toEqual(['1', '1']);
+		expect(document.querySelectorAll('section[data-footnotes]')).toHaveLength(
+			1
+		);
+		expect(document.querySelector('.au-markdown-doc')?.lastElementChild).toBe(
+			document.querySelector('section[data-footnotes]')?.closest('.text')
+		);
 		const ids = [...document.querySelectorAll('[id]')].map((e) => e.id);
 		expect(new Set(ids).size).toBe(ids.length);
 		const [first] = document.querySelectorAll<HTMLElement>(

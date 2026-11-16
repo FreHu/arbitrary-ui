@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { combineFiles } from '../input/combine';
 import {
 	MarkdownDoc,
+	markdownDocHtml,
 	markdownGlimpse,
 	markdownHtml,
 	parseMarkdown
@@ -105,23 +106,28 @@ describe('parseMarkdown', () => {
 		]);
 	});
 
-	it('gives each text block the definitions written in the others, for its references', () => {
+	it('renders its text in one pass: references reach across tables, footnotes number through the file', () => {
 		const doc = parseMarkdown(
-			'Lower shelves[^w], see [the plan][plan].\n\n| a |\n|---|\n| 1 |\n\n[^w]: Over 30 kg.\n\n[plan]: https://example.com/plan\n'
+			'Low shelves[^w], see [the plan][plan].\n| a |\n|---|\n| 1 |\n\nThen[^h].\n\n| b |\n|---|\n| 2 |\n\n[^h]: Heavy.\n\n[^w]: Over 30 kg.\n\n[plan]: https://example.com/plan\n'
 		);
-		const [before, , after] = doc.blocks;
-		expect(before).toMatchObject({
-			kind: 'text',
-			definitions: '[^w]: Over 30 kg.\n\n[plan]: https://example.com/plan'
-		});
-		// Its own are already in its text.
-		expect(after).not.toHaveProperty('definitions');
-		const html = markdownHtml(
-			(before as { text: string }).text,
-			before as { definitions: string }
+		expect(doc.blocks.map((b) => b.kind)).toEqual([
+			'text',
+			'table',
+			'text',
+			'table',
+			'text'
+		]);
+		const html = markdownDocHtml(doc);
+		expect(html.blocks[1]).toBeUndefined();
+		expect(html.blocks[0]).toContain('href="https://example.com/plan"');
+		expect(html.blocks[0]).toMatch(/href="#user-content-fn-w"[^>]*>1</);
+		expect(html.blocks[2]).toMatch(/href="#user-content-fn-h"[^>]*>2</);
+		// The definitions show nothing where they are; the notes list once, in citation order.
+		expect(html.blocks[4]?.trim()).toBe('');
+		expect(html.footnotes).toMatch(
+			/fn-w">\s*<p>Over 30 kg\.[\s\S]*fn-h">\s*<p>Heavy\./
 		);
-		expect(html).toContain('href="https://example.com/plan"');
-		expect(html).toMatch(/<li id="user-content-fn-w">\s*<p>Over 30 kg\./);
+		expect(Object.values(html).join()).not.toContain('');
 	});
 
 	it('is chosen by the file’s name only, never guessed from text', () => {
@@ -197,10 +203,19 @@ describe('markdownHtml', () => {
 	it('reads GFM: struck-out text, task lists, bare links, footnotes with ids of the caller’s', () => {
 		const html = markdownHtml(
 			'~~Friday~~ ~Monday~\n\n- [x] Done\n- [ ] Not yet\n\nAt www.example.com, noted.[^n]\n\n[^n]: A note.',
-			{ idPrefix: 'p1-', footnotes: { label: 'Notes' } }
+			{
+				idPrefix: 'p1-',
+				footnotes: { label: 'Notes' },
+				tasks: { done: 'Hotovo', open: 'Nehotovo' }
+			}
 		);
 		expect(html).toContain('<del>Friday</del> <del>Monday</del>');
-		expect(html).toContain('<input type="checkbox" disabled="" checked="" />');
+		expect(html).toContain(
+			'<input type="checkbox" disabled="" checked="" aria-label="Hotovo" />'
+		);
+		expect(html).toContain(
+			'<input type="checkbox" disabled="" aria-label="Nehotovo" />'
+		);
 		expect(html).toContain(
 			'<a href="http://www.example.com">www.example.com</a>'
 		);
