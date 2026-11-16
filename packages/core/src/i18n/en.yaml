@@ -376,6 +376,27 @@ chart:
   pieValue: 'Value'
   # A choice on a pie chart's Order line: slices in the data's own order.
   pieWritten: 'As written'
+  # Line in a network chart's right-click menu: where its dots go (chart.layoutOf).
+  graphLayout: 'Layout'
+  # Line in a chart's right-click menu: the chart as a picture, copied or downloaded.
+  image: 'Image'
+  # A choice on a network chart's Layout line. {layout} is data (where the data puts each dot), tree,
+  # force (linked dots pulled together) or layered (each link pointing down a layer).
+  layoutOf: |-
+    {layout, select,
+      data {As placed}
+      tree {Tree}
+      layered {In layers}
+      force {Spread out}
+      other {Spread out}}
+  # Tooltip on a choice on the Layout line (chart.layoutOf): what that layout does.
+  layoutTitle: |-
+    {layout, select,
+      data {Where the data puts each dot}
+      tree {Each child below its parent}
+      layered {Each link pointing down, from what comes first to what follows}
+      force {Linked dots pulled together, all pushed apart}
+      other {Linked dots pulled together, all pushed apart}}
   # Name and tooltip of a drop-down on a scatter chart that picks the column on the vertical axis.
   scatterAgainst: 'Vertical axis'
   # Screen-reader description of a scatter chart. {title} is its heading, {count} the number of

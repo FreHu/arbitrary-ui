@@ -1,5 +1,8 @@
 import type { Component } from 'svelte';
 import type { SVGAttributes } from 'svelte/elements';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import IconCopy from '~icons/lucide/copy';
+import IconDownload from '~icons/lucide/download';
 import { focusedNear } from './shadow';
 
 /** The menu's enabled items, and where the keyboard is among them; -1 when it is on none. */
@@ -47,6 +50,35 @@ export type MenuItem =
 			key: string;
 			items: MenuItem[];
 	  };
+
+/** A right-click's place, for PointerMenu: the browser's own menu doesn't open. */
+export function openAt(e: MouseEvent): { x: number; y: number } {
+	e.preventDefault();
+	return { x: e.clientX, y: e.clientY };
+}
+
+/** A menu line taking a chart or drawing along: `{label}: Copy · Download`. */
+export function takeAlong(
+	label: string,
+	copy: () => void,
+	download: () => void
+): MenuItem {
+	return {
+		label,
+		options: [
+			{
+				label: t('common.copy'),
+				icon: IconCopy,
+				onclick: copy
+			},
+			{
+				label: t('menu.download'),
+				icon: IconDownload,
+				onclick: download
+			}
+		]
+	};
+}
 
 export interface MenuOption {
 	label: string;

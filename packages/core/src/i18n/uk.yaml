@@ -349,6 +349,22 @@ chart:
   pieSlice: 'Сектор'
   pieValue: 'Значення'
   pieWritten: 'Як записано'
+  graphLayout: 'Розташування'
+  image: 'Зображення'
+  layoutOf: |-
+    {layout, select,
+      data {Як у даних}
+      tree {Дерево}
+      layered {Шарами}
+      force {Розкладено}
+      other {Розкладено}}
+  layoutTitle: |-
+    {layout, select,
+      data {Де дані розміщують кожну точку}
+      tree {Кожен нащадок під своїм батьком}
+      layered {Кожен зв’язок веде вниз, від того, що першим, до того, що далі}
+      force {Пов’язані точки притягуються, усі відштовхуються}
+      other {Пов’язані точки притягуються, усі відштовхуються}}
   # Name and tooltip of a drop-down on a scatter chart that picks the column on the vertical axis.
   scatterAgainst: 'Вертикальна вісь'
   # Screen-reader description of a scatter chart. {title} is its heading, {count} the number of

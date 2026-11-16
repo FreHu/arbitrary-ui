@@ -7,10 +7,33 @@ import {
 	type SimulationNodeDatum
 } from 'd3-force';
 import { stratify, tree } from 'd3-hierarchy';
+import dagre from '@dagrejs/dagre';
 import type { Graph, NodeId } from '@arbitrary-ui/core/infer/graph';
 
 /** Past this many nodes without positions, a layout takes longer than the page should freeze for. */
 export const LAYOUT_MAX_NODES = 3000;
+/**
+ * Past this many, a layered layout takes too long to wait for on a click: dagre placed 200 nodes
+ * with two links each in 230 ms unthrottled, 1,000 in 9.6 s.
+ */
+export const LAYERED_MAX_NODES = 200;
+
+/**
+ * Where the dots go: where the data puts them, as a tree (children below their parent), spread
+ * out by a force layout, or in layers, each link pointing down (dagre's layered layout).
+ */
+export type GraphLayout = 'data' | 'tree' | 'force' | 'layered';
+
+/** The layouts a graph can have, the one it opens with first. */
+export function layoutsOf(graph: Graph): GraphLayout[] {
+	const n = graph.nodes.length;
+	const out: GraphLayout[] = [];
+	if (graph.tree) out.push('tree');
+	if (graph.placed) out.push('data');
+	if (n <= LAYOUT_MAX_NODES) out.push('force');
+	if (n <= LAYERED_MAX_NODES && graph.edges.length) out.push('layered');
+	return out;
+}
 /** Groups beyond this many share the neutral "Other" colour; the palette has eight. */
 const COLOUR_SLOTS = 7;
 
@@ -35,9 +58,12 @@ export interface Placed {
  * Positions as the data gives them, or from a force layout run to rest: linked nodes pull
  * together, all push apart. Undefined for a graph too big to lay out.
  */
-export function place(graph: Graph): Placed | undefined {
+export function place(
+	graph: Graph,
+	layout: GraphLayout | undefined = layoutsOf(graph)[0]
+): Placed | undefined {
 	const n = graph.nodes.length;
-	if (!graph.placed && !graph.tree && n > LAYOUT_MAX_NODES) return undefined;
+	if (!layout) return undefined;
 	const index = new Map<NodeId, number>(
 		graph.nodes.map((node, i) => [node.id, i])
 	);
@@ -58,9 +84,10 @@ export function place(graph: Graph): Placed | undefined {
 
 	const x = new Float64Array(n);
 	const y = new Float64Array(n);
-	if (graph.tree && layTree(graph, x, y)) {
+	if (layout === 'layered') layLayers(graph, x, y);
+	else if (layout === 'tree' && layTree(graph, x, y)) {
 		// The tree layout has written the positions.
-	} else if (graph.placed) {
+	} else if (layout === 'data') {
 		graph.nodes.forEach((node, i) => {
 			x[i] = node.x!;
 			y[i] = node.y!;
@@ -125,6 +152,34 @@ export function place(graph: Graph): Placed | undefined {
 			h: y1 - y0 || 1
 		}
 	};
+}
+
+/**
+ * Each link pointing down a layer, crossings kept few: dagre's layered layout. A tree's links go
+ * from child to parent, so they're turned round to put parents above.
+ */
+function layLayers(graph: Graph, x: Float64Array, y: Float64Array) {
+	const g = new dagre.graphlib.Graph({ multigraph: true });
+	g.setGraph({
+		rankdir: 'TB',
+		nodesep: 14,
+		ranksep: 36
+	});
+	g.setDefaultEdgeLabel(() => ({}));
+	graph.nodes.forEach((_, i) =>
+		g.setNode(String(i), { width: 10, height: 10 })
+	);
+	const index = new Map(graph.nodes.map((node, i) => [node.id, String(i)]));
+	graph.edges.forEach(([a, b], i) => {
+		const [from, to] = graph.tree ? [b, a] : [a, b];
+		g.setEdge(index.get(from)!, index.get(to)!, {}, String(i));
+	});
+	dagre.layout(g);
+	graph.nodes.forEach((_, i) => {
+		const p = g.node(String(i));
+		x[i] = p.x;
+		y[i] = p.y;
+	});
 }
 
 /** Stands above several roots, so they lay out side by side as one tree; never drawn. */

@@ -47,14 +47,12 @@
 
 <script lang="ts">
 	import { csvField } from '@arbitrary-ui/core/infer/csv-field';
-	import IconCopy from '~icons/lucide/copy';
-	import IconDownload from '~icons/lucide/download';
 	import { PointerTip, seriesFill, share } from './chart.svelte';
 	import ChartTip from './ChartTip.svelte';
 	import { copyText } from './clipboard';
-	import ContextMenu from './ContextMenu.svelte';
 	import { downloadFile } from './download';
-	import type { MenuItem } from './menu';
+	import { openAt, takeAlong, type MenuItem } from './menu';
+	import PointerMenu from './PointerMenu.svelte';
 	import './palette.css';
 
 	/**
@@ -103,21 +101,11 @@
 			}))
 		},
 		{ separator: true },
-		{
-			label: 'CSV',
-			options: [
-				{
-					label: t('common.copy'),
-					icon: IconCopy,
-					onclick: () => void copyText(csv())
-				},
-				{
-					label: t('menu.download'),
-					icon: IconDownload,
-					onclick: () => downloadFile(`${title}.csv`, csv(), 'text/csv')
-				}
-			]
-		}
+		takeAlong(
+			'CSV',
+			() => void copyText(csv()),
+			() => downloadFile(`${title}.csv`, csv(), 'text/csv')
+		)
 	];
 
 	const R = 80;
@@ -162,8 +150,7 @@
 	<figure
 		class="au-pie pie"
 		oncontextmenu={(e) => {
-			e.preventDefault();
-			menuAt = { x: e.clientX, y: e.clientY };
+			menuAt = openAt(e);
 		}}
 	>
 		<div
@@ -244,14 +231,10 @@
 		</figcaption>
 	</figure>
 {/if}
-{#if menuAt}
-	<ContextMenu
-		x={menuAt.x}
-		y={menuAt.y}
-		items={menuItems()}
-		onclose={() => (menuAt = undefined)}
-	/>
-{/if}
+<PointerMenu
+	bind:at={menuAt}
+	items={menuItems}
+/>
 
 <style>
 	@layer reset, base, components;

@@ -351,6 +351,22 @@ chart:
   pieSlice: 'Výseč'
   pieValue: 'Hodnota'
   pieWritten: 'Jak je zapsáno'
+  graphLayout: 'Rozložení'
+  image: 'Obrázek'
+  layoutOf: |-
+    {layout, select,
+      data {Podle dat}
+      tree {Strom}
+      layered {Ve vrstvách}
+      force {Rozprostřené}
+      other {Rozprostřené}}
+  layoutTitle: |-
+    {layout, select,
+      data {Kam data umisťují každou tečku}
+      tree {Každý potomek pod svým rodičem}
+      layered {Každé spojení míří dolů, od toho, co je první, k tomu, co následuje}
+      force {Spojené tečky se přitahují, všechny se odpuzují}
+      other {Spojené tečky se přitahují, všechny se odpuzují}}
   # Name and tooltip of a drop-down on a scatter chart that picks the column on the vertical axis.
   scatterAgainst: 'Svisle'
   # Screen-reader description of a scatter chart. {title} is its heading, {count} the number of

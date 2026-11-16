@@ -1,12 +1,13 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { t as appWords } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { copyText } from '@arbitrary-ui/viewer/render/clipboard';
-	import ContextMenu from '@arbitrary-ui/viewer/render/ContextMenu.svelte';
 	import { downloadFile } from '@arbitrary-ui/viewer/render/download';
-	import type { MenuItem } from '@arbitrary-ui/viewer/render/menu';
-	import IconCopy from '~icons/lucide/copy';
-	import IconDownload from '~icons/lucide/download';
+	import {
+		openAt,
+		takeAlong,
+		type MenuItem
+	} from '@arbitrary-ui/viewer/render/menu';
+	import PointerMenu from '@arbitrary-ui/viewer/render/PointerMenu.svelte';
 	import { codeToggle } from './code-toggle.svelte';
 	import { svgFile } from './svg-file';
 
@@ -47,22 +48,11 @@
 		...items(),
 		showCode(),
 		{ separator: true },
-		{
-			label: 'SVG',
-			options: [
-				{
-					label: appWords('common.copy'),
-					icon: IconCopy,
-					onclick: () => svg && void copyText(svgFile(svg), svg)
-				},
-				{
-					label: appWords('menu.download'),
-					icon: IconDownload,
-					onclick: () =>
-						svg && downloadFile(file, svgFile(svg), 'image/svg+xml')
-				}
-			]
-		}
+		takeAlong(
+			'SVG',
+			() => svg && void copyText(svgFile(svg), svg),
+			() => svg && downloadFile(file, svgFile(svg), 'image/svg+xml')
+		)
 	];
 
 	/** The ends a line can have, at its start and at its end. */
@@ -78,10 +68,7 @@
 <div
 	class="diagram"
 	role="presentation"
-	oncontextmenu={(e) => {
-		e.preventDefault();
-		menu = { x: e.clientX, y: e.clientY };
-	}}
+	oncontextmenu={(e) => (menu = openAt(e))}
 >
 	<svg
 		bind:this={svg}
@@ -133,14 +120,10 @@
 		{@render children()}
 	</svg>
 </div>
-{#if menu}
-	<ContextMenu
-		x={menu.x}
-		y={menu.y}
-		items={menuItems()}
-		onclose={() => (menu = undefined)}
-	/>
-{/if}
+<PointerMenu
+	bind:at={menu}
+	items={menuItems}
+/>
 
 <style>
 	@layer reset, base, components;

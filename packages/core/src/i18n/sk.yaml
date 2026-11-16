@@ -351,6 +351,22 @@ chart:
   pieSlice: 'Výsek'
   pieValue: 'Hodnota'
   pieWritten: 'Ako je zapísané'
+  graphLayout: 'Rozloženie'
+  image: 'Obrázok'
+  layoutOf: |-
+    {layout, select,
+      data {Podľa dát}
+      tree {Strom}
+      layered {Vo vrstvách}
+      force {Rozprestreté}
+      other {Rozprestreté}}
+  layoutTitle: |-
+    {layout, select,
+      data {Kam dáta umiestňujú každú bodku}
+      tree {Každý potomok pod svojím rodičom}
+      layered {Každé spojenie mieri nadol, od toho, čo je prvé, k tomu, čo nasleduje}
+      force {Spojené bodky sa priťahujú, všetky sa odpudzujú}
+      other {Spojené bodky sa priťahujú, všetky sa odpudzujú}}
   # Name and tooltip of a drop-down on a scatter chart that picks the column on the vertical axis.
   scatterAgainst: 'Zvislo'
   # Screen-reader description of a scatter chart. {title} is its heading, {count} the number of

@@ -6,8 +6,18 @@
 	import { fitCanvas, watchSize } from './canvas';
 	import { PointerTip } from './chart.svelte';
 	import ChartTip from './ChartTip.svelte';
+	import { copyImage } from './clipboard';
 	import { countFormatter, settings } from './context';
-	import { LAYOUT_MAX_NODES, place, slotColour } from './graph-layout';
+	import { downloadFile } from './download';
+	import {
+		LAYOUT_MAX_NODES,
+		layoutsOf,
+		place,
+		slotColour,
+		type GraphLayout
+	} from './graph-layout';
+	import { openAt, takeAlong, type MenuItem } from './menu';
+	import PointerMenu from './PointerMenu.svelte';
 
 	let {
 		graph,
@@ -22,7 +32,55 @@
 
 	const s = settings();
 	const count = countFormatter();
-	const placed = $derived(place(graph));
+	/** The layout the reader picked from the menu; the graph's own first otherwise. */
+	let layout = $state<GraphLayout>();
+	const layouts = $derived(layoutsOf(graph));
+	const placed = $derived(
+		place(graph, layout && layouts.includes(layout) ? layout : layouts[0])
+	);
+	let menu = $state<{ x: number; y: number }>();
+
+	/** The drawing as a PNG, on the page's background so it reads wherever it's pasted. */
+	function png(): Promise<Blob> {
+		const out = document.createElement('canvas');
+		out.width = canvas!.width;
+		out.height = canvas!.height;
+		const g = out.getContext('2d')!;
+		g.fillStyle = getComputedStyle(canvas!).getPropertyValue('--color-surface');
+		g.fillRect(0, 0, out.width, out.height);
+		g.drawImage(canvas!, 0, 0);
+		return new Promise((done, fail) =>
+			out.toBlob(
+				(b) => (b ? done(b) : fail(new Error('No image'))),
+				'image/png'
+			)
+		);
+	}
+
+	const menuItems = (): MenuItem[] => [
+		...(layouts.length > 1
+			? [
+					{
+						label: t('chart.graphLayout'),
+						options: layouts.map((l) => ({
+							label: t('chart.layoutOf', { layout: l }),
+							title: t('chart.layoutTitle', { layout: l }),
+							checked: l === (layout ?? layouts[0]),
+							onclick: () => (layout = l)
+						}))
+					},
+					{ separator: true as const }
+				]
+			: []),
+		takeAlong(
+			t('chart.image'),
+			() => void copyImage(png(), canvas),
+			() =>
+				void png().then((b) =>
+					downloadFile(`${title || 'graph'}.png`, b, 'image/png')
+				)
+		)
+	];
 	const MAX_H = 520;
 	const PAD = 10;
 
@@ -209,7 +267,13 @@
 	};
 </script>
 
-<figure class="au-graph graph">
+<figure
+	class="au-graph graph"
+	oncontextmenu={(e) => {
+		if (!placed) return;
+		menu = openAt(e);
+	}}
+>
 	<figcaption class="chart-header caption">
 		{#if title}<span class="chart-title">{title}</span>
 			·{/if}
@@ -300,6 +364,10 @@
 		{/if}
 	{/if}
 </figure>
+<PointerMenu
+	bind:at={menu}
+	items={menuItems}
+/>
 
 <style>
 	@layer reset, base, components;

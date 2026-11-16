@@ -129,10 +129,14 @@ export interface MessageArgs {
 	'chart.colouredBy': { column: string | number };
 	'chart.connections': { count: number; n: string | number };
 	'chart.correlation': { r: string | number };
+	'chart.graphLayout': never;
 	'chart.graphSummary': { coloured: 'no' | 'yes'; edgeCount: number; edges: string | number; group: string | number; nodeCount: number; nodes: string | number; weighted: 'no' | 'yes' };
 	'chart.graphTooLarge': { n: string | number };
 	'chart.heatmapLabel': { columnLabel: string | number; columns: string | number; rowLabel: string | number; rows: string | number; title: string | number };
 	'chart.histogramLabel': { bins: number; from: string | number; title: string | number; to: string | number };
+	'chart.image': never;
+	'chart.layoutOf': { layout: 'data' | 'force' | 'layered' | 'tree' };
+	'chart.layoutTitle': { layout: 'data' | 'force' | 'layered' | 'tree' };
 	'chart.lineLabel': { from: string | number; title: string | number; to: string | number };
 	'chart.negativeLeftOut': never;
 	'chart.noColour': never;

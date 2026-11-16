@@ -56,7 +56,11 @@ describe('pie chart', () => {
 			hintsOf(
 				JSON.stringify({
 					hours: { aggregate: 'sum' },
-					$: { groupBy: 'team', chart: 'pie', measure: 'hours' }
+					$: {
+						groupBy: 'team',
+						chart: 'pie',
+						measure: 'hours'
+					}
 				})
 			)
 		);
@@ -262,6 +266,29 @@ describe('histogram', () => {
 });
 
 describe('graph', () => {
+	it('right-clicked, lays itself out in layers, and offers its image', async () => {
+		await render(Preview, {
+			value: {
+				nodes: [{ id: 'build' }, { id: 'test' }, { id: 'deploy' }],
+				links: [
+					{ source: 'build', target: 'test' },
+					{ source: 'test', target: 'deploy' }
+				]
+			}
+		});
+		const graph = () => document.querySelector<HTMLElement>('figure.au-graph')!;
+		await expect.poll(() => graph()?.textContent).toMatch(/3 nodes/);
+		rightClick(graph());
+		await page.getByRole('menuitemradio', { name: 'In layers' }).click();
+		rightClick(graph());
+		await expect
+			.element(page.getByRole('menuitemradio', { name: 'In layers' }))
+			.toHaveAttribute('aria-checked', 'true');
+		await expect
+			.element(page.getByRole('menuitemradio', { name: 'Download' }))
+			.toBeVisible();
+	});
+
 	it('a hint shows the rows as links between two columns', async () => {
 		const rows = [
 			{ from: 'Prague', to: 'Brno' },
