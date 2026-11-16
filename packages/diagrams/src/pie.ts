@@ -27,7 +27,11 @@ export function parsePie(source: string): Pie | undefined {
 			continue;
 		}
 		if ((m = /^"([^"]*)"\s*:\s*([0-9]*\.?[0-9]+)\s*$/.exec(line))) {
-			slices.push({ label: m[1], value: Number(m[2]), written: m[2] });
+			slices.push({
+				label: m[1],
+				value: Number(m[2]),
+				written: m[2]
+			});
 			continue;
 		}
 		return undefined;

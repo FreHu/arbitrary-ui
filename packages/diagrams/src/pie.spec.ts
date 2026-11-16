@@ -10,9 +10,21 @@ describe('pie charts', () => {
 		).toEqual({
 			title: 'Orders by channel',
 			slices: [
-				{ label: 'Web', value: 612, written: '612' },
-				{ label: 'Phone', value: 140.5, written: '140.5' },
-				{ label: 'Marketplace', value: 248, written: '248' }
+				{
+					label: 'Web',
+					value: 612,
+					written: '612'
+				},
+				{
+					label: 'Phone',
+					value: 140.5,
+					written: '140.5'
+				},
+				{
+					label: 'Marketplace',
+					value: 248,
+					written: '248'
+				}
 			]
 		});
 		expect(parsePie('pie title Pets\n  "Dogs" : 386')?.title).toBe('Pets');
