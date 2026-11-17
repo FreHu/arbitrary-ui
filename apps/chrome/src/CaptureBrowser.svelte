@@ -277,6 +277,7 @@
 					log={summary.log}
 					{format}
 					webMedia={settings.webMedia}
+					paging={settings.paging}
 				/>
 			{/if}
 		{/key}

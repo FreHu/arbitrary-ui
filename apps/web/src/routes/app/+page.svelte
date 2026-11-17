@@ -1141,6 +1141,7 @@
 		schema: schemaText || undefined,
 		schemaFiles: schemaRefFiles,
 		format,
+		paging: display.paging,
 		theme: activeTheme?.css ?? '',
 		css: appliedCss,
 		language,
@@ -1646,6 +1647,7 @@
 						onlink={openLinkedFile}
 						hints={settings.hints}
 						format={settings.format}
+						paging={settings.paging}
 						theme={settings.theme}
 						css={settings.css}
 						{reveal}

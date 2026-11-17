@@ -1,0 +1,105 @@
+import { describe, expect, it } from 'vitest';
+import orders from '@arbitrary-ui/examples/01-tables/03-orders-with-exchange-rates.json';
+import { page } from 'vitest/browser';
+import { render } from 'vitest-browser-svelte';
+import type { Paging } from './context';
+import Preview from './Preview.svelte';
+import { bodyRows } from './table-testing';
+
+const paging = (p: Partial<Paging> = {}): Paging => ({
+	controls: 'both',
+	...p
+});
+const above = () =>
+	document.querySelectorAll('.au-table-toolbar .pager').length;
+const below = () => document.querySelectorAll('.pager-row .pager').length;
+
+/** The orders table, started with a page of ten rows. */
+async function tenRows() {
+	const shown = await render(Preview, {
+		value: orders,
+		paging: paging({ pageSize: 10 })
+	});
+	await expect.poll(() => bodyRows().length).toBe(10);
+	return shown;
+}
+
+describe('the reader’s default page size', () => {
+	it('starts every table with it', async () => {
+		await tenRows();
+	});
+
+	it('moves tables the reader hasn’t resized when it changes', async () => {
+		const { rerender } = await tenRows();
+		await rerender({ paging: paging({ pageSize: 50 }) });
+		await expect.poll(() => bodyRows().length).toBe(50);
+		await rerender({ paging: paging() });
+		await expect.poll(() => bodyRows().length).toBe(25);
+	});
+
+	it('leaves a table the reader resized alone', async () => {
+		const { rerender } = await tenRows();
+		const size = document.querySelector<HTMLSelectElement>('select')!;
+		size.value = '50';
+		size.dispatchEvent(new Event('change', { bubbles: true }));
+		await expect.poll(() => bodyRows().length).toBe(50);
+		await rerender({ paging: paging({ pageSize: 25 }) });
+		await new Promise((r) => setTimeout(r, 100));
+		expect(bodyRows()).toHaveLength(50);
+	});
+
+	it('yields to a table’s own pageSize hint', async () => {
+		await render(Preview, {
+			value: orders,
+			hints: { $: { pageSize: 15 } },
+			paging: paging({ pageSize: 50 })
+		});
+		await expect.poll(() => bodyRows().length).toBe(15);
+	});
+});
+
+describe('where the page controls sit', () => {
+	it('above and below by default, as before', async () => {
+		await render(Preview, { value: orders });
+		await expect.poll(above).toBe(1);
+		expect(below()).toBe(1);
+	});
+
+	it('only above', async () => {
+		await render(Preview, {
+			value: orders,
+			paging: paging({ controls: 'top' })
+		});
+		await expect.poll(above).toBe(1);
+		expect(below()).toBe(0);
+	});
+
+	it('only below', async () => {
+		await render(Preview, {
+			value: orders,
+			paging: paging({ controls: 'bottom' })
+		});
+		await expect.poll(below).toBe(1);
+		expect(above()).toBe(0);
+	});
+
+	it('only below, a table that fits one page still shows its row count', async () => {
+		await render(Preview, {
+			value: orders.slice(0, 40),
+			paging: paging({ controls: 'bottom', pageSize: 50 })
+		});
+		await expect.poll(below).toBe(1);
+		expect(above()).toBe(0);
+	});
+
+	it('only above, the search covers them, so the page buttons sit below meanwhile', async () => {
+		await render(Preview, {
+			value: orders,
+			paging: paging({ controls: 'top' })
+		});
+		await expect.poll(above).toBe(1);
+		await page.getByRole('button', { name: 'Search rows' }).click();
+		await expect.poll(below).toBe(1);
+		expect(above()).toBe(0);
+	});
+});

@@ -482,6 +482,14 @@ export interface MessageArgs {
 	'settings.dataFormat': never;
 	'settings.formatsAsLanguage': never;
 	'settings.language': never;
+	'settings.pageSize': never;
+	'settings.pageSizeAuto': never;
+	'settings.pageSizeTitle': never;
+	'settings.pager': never;
+	'settings.pagerBoth': never;
+	'settings.pagerBottom': never;
+	'settings.pagerTitle': never;
+	'settings.pagerTop': never;
 	'sidebar.changeFailed': { reason: string | number };
 	'sidebar.defaultLook': never;
 	'sidebar.defaultLookTitle': never;

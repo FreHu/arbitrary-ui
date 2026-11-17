@@ -3,7 +3,7 @@ import type { Hints, Path } from '@arbitrary-ui/core/infer/hints';
 import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
 import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
-import type { LocalFile } from './render/context';
+import type { LocalFile, Paging } from './render/context';
 
 /** How to show a document, whatever its text. */
 export interface ViewerSettings {
@@ -15,6 +15,8 @@ export interface ViewerSettings {
 	/** The files the schema's `$ref`s reach, by path from its folder (schemaFiles). */
 	schemaFiles?: Record<string, string>;
 	format: Omit<FormatOptions, 'now'>;
+	/** How the reader wants tables paged; unset, each table's own default and both controls. */
+	paging?: Paging;
 	/** A theme's CSS, then the file's own. */
 	theme: string;
 	css: string;

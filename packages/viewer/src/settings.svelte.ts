@@ -3,7 +3,12 @@
 // DisplaySettingsMenu.svelte is the menu that sets them.
 import { load, oneOf, save } from '@arbitrary-ui/core/input/storage';
 import { lightWhilePrinting, useFonts } from './colorScheme';
-import type { WebMedia } from './render/context';
+import {
+	PAGER_PLACES,
+	type PagerPlace,
+	type Paging,
+	type WebMedia
+} from './render/context';
 import type { Fonts } from './types';
 
 export const THEME_CHOICES = ['system', 'light', 'dark'] as const;
@@ -25,8 +30,22 @@ const STORE = {
 	dates: 'arbitrary-ui:dates',
 	keys: 'arbitrary-ui:keys',
 	webMedia: 'arbitrary-ui:web-media',
-	savesView: 'arbitrary-ui:saves-view'
+	savesView: 'arbitrary-ui:saves-view',
+	pageSize: 'arbitrary-ui:page-size',
+	pager: 'arbitrary-ui:pager'
 };
+
+/** Rows per page the reader can start tables with; `auto` leaves each table its own. */
+export const PAGE_SIZE_CHOICES = [
+	'auto',
+	'10',
+	'25',
+	'50',
+	'100',
+	'250',
+	'500'
+] as const;
+export type PageSizeChoice = (typeof PAGE_SIZE_CHOICES)[number];
 
 export class DisplaySettings {
 	theme = $state<ThemeChoice>(
@@ -51,6 +70,14 @@ export class DisplaySettings {
 	/** What the reader changes in a table goes into its file's hints at once, without Save to hints. */
 	savesView = $state(load(STORE.savesView) === 'on');
 
+	/** Rows per page a table starts with when its hints don't say. */
+	pageSize = $state<PageSizeChoice>(
+		oneOf(load(STORE.pageSize), PAGE_SIZE_CHOICES, 'auto')
+	);
+
+	/** Where a table puts its page buttons and the rows-per-page pick. */
+	pager = $state<PagerPlace>(oneOf(load(STORE.pager), PAGER_PLACES, 'both'));
+
 	#systemDark = $state(matchMedia('(prefers-color-scheme: dark)').matches);
 	readonly dark = $derived(
 		this.theme === 'dark' || (this.theme === 'system' && this.#systemDark)
@@ -64,6 +91,12 @@ export class DisplaySettings {
 		timeZone: this.timeZone || undefined,
 		dates: this.dates,
 		keys: this.keys
+	});
+
+	/** How the reader wants tables paged, as the viewer takes it. */
+	readonly paging: Paging = $derived({
+		pageSize: this.pageSize === 'auto' ? undefined : Number(this.pageSize),
+		controls: this.pager
 	});
 
 	/** The reader's choice about images and sounds on the web, as the viewer takes it. */
@@ -113,5 +146,7 @@ export class DisplaySettings {
 		$effect(() => save(STORE.keys, this.keys));
 		$effect(() => save(STORE.webMedia, this.webMediaOn ? 'on' : 'off'));
 		$effect(() => save(STORE.savesView, this.savesView ? 'on' : 'off'));
+		$effect(() => save(STORE.pageSize, this.pageSize));
+		$effect(() => save(STORE.pager, this.pager));
 	}
 }

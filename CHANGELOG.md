@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-17
 
+- The display settings pick how many rows a table's page starts with, and whether its page buttons sit above the table, below it, or both.
 - A CSV column of dates written as digits (`15.03.2024`, `15. 3. 2024 14:30`, `15/03/2024`) reads as dates: it sorts, groups and filters as one.
 - A zero duration reads in its data's unit: 0 h, not 0 µs.
 - Box plots can be copied or downloaded as a picture too.

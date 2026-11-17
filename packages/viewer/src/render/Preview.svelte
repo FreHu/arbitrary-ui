@@ -20,6 +20,7 @@
 		newLayouts,
 		setSettings,
 		type LocalFile,
+		type Paging,
 		type WebMedia,
 		type Reveal
 	} from './context';
@@ -52,6 +53,7 @@
 		localFile,
 		webMedia,
 		blocksWebMedia = false,
+		paging,
 		onviewedits,
 		onlink,
 		class: className = ''
@@ -94,6 +96,8 @@
 		webMedia?: WebMedia;
 		/** The host's page loads nothing from the web (see ViewerHost.blocksWebMedia). */
 		blocksWebMedia?: boolean;
+		/** How the reader wants tables paged; unset, each starts with its own default and both controls. */
+		paging?: Paging;
 		/**
 		 * What the reader changed in the tables (sort, filters, totals, grouping, columns…) against the hints, as edits
 		 * to them, each time it changes: for a host that can write the hints to save the view.
@@ -228,6 +232,9 @@
 		},
 		get blocksWebMedia() {
 			return blocksWebMedia;
+		},
+		get paging() {
+			return paging;
 		},
 		get localFile() {
 			return localFile;

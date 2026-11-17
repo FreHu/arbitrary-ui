@@ -1218,6 +1218,22 @@ settings:
   formatsAsLanguage: 'Як у мові інтерфейсу'
   # Label above the dropdown that chooses the app's language.
   language: 'Мова'
+  # Label above the dropdown that chooses how many rows a table's page starts with.
+  pageSize: 'Рядків на сторінці'
+  # Option in that dropdown: each table keeps its own default.
+  pageSizeAuto: 'Автоматично'
+  # Tooltip on that dropdown: what it sets, and what overrides it.
+  pageSizeTitle: 'Скільки рядків таблиця показує на сторінці спочатку, якщо підказки не кажуть іншого'
+  # Label above the dropdown that chooses where a table puts its page buttons.
+  pager: 'Керування сторінками'
+  # Option in that dropdown: the page buttons sit above the table.
+  pagerTop: 'Над таблицею'
+  # Option in that dropdown: the page buttons sit below the table.
+  pagerBottom: 'Під таблицею'
+  # Option in that dropdown: the page buttons sit above and below the table.
+  pagerBoth: 'Над таблицею і під нею'
+  # Tooltip on that dropdown: what the page buttons hold.
+  pagerTitle: 'Де таблиця тримає кнопки сторінок і вибір кількості рядків на сторінці'
 
 # Left sidebar: the opened files and folders, the examples and the themes.
 sidebar:

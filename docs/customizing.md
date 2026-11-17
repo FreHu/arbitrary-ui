@@ -100,7 +100,7 @@ Tables:
 - `order`: the columns to lead with; the others follow instead of hiding.
 - `pinned`: keep a column at an edge while the table scrolls sideways: `true` or `"left"` for the left, `"right"` for the right (a total, a status). Also from the column's menu.
 - `detail`: show a column in full on a line under each row instead of as a column (a description, a message). Search, sort and filters still use it.
-- `pageSize`: rows per page, 25 unset.
+- `pageSize`: rows per page. Unset, the reader's **Rows per page** in the display settings, else 25.
 - `sort`, on the table (`$` for a root list, `orders` for a list inside): the column it opens sorted by, `"amount"`, or `{ "by": "amount", "dir": "desc" }`.
 - `filter`, on a column: what it opens filtered to. The reader can change or clear it; cleared, it stays cleared.
   - `["paid", "shipped"]`: these values; `null` keeps empty cells.

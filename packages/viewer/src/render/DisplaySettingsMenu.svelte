@@ -3,7 +3,7 @@
 	import { fallbackChain } from '@arbitrary-ui/core/i18n/index';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { DATA_LOCALES, UI_LANGUAGES } from '../locales';
-	import type { DisplaySettings } from '../settings.svelte';
+	import { PAGE_SIZE_CHOICES, type DisplaySettings } from '../settings.svelte';
 	import { below, floating } from './floating';
 	import { tooltip } from './tooltip';
 
@@ -168,6 +168,34 @@
 			>
 				<option value="labels">{t('app.headingsLabels')}</option>
 				<option value="names">{t('common.propertyNames')}</option>
+			</select>
+		</label>
+		<label
+			class="field small-label"
+			use:tooltip={t('settings.pageSizeTitle')}
+		>
+			{t('settings.pageSize')}
+			<select
+				bind:value={settings.pageSize}
+				class="form-control"
+			>
+				{#each PAGE_SIZE_CHOICES as size (size)}<option value={size}>
+						{size === 'auto' ? t('settings.pageSizeAuto') : size}
+					</option>{/each}
+			</select>
+		</label>
+		<label
+			class="field small-label"
+			use:tooltip={t('settings.pagerTitle')}
+		>
+			{t('settings.pager')}
+			<select
+				bind:value={settings.pager}
+				class="form-control"
+			>
+				<option value="both">{t('settings.pagerBoth')}</option>
+				<option value="top">{t('settings.pagerTop')}</option>
+				<option value="bottom">{t('settings.pagerBottom')}</option>
 			</select>
 		</label>
 		<label

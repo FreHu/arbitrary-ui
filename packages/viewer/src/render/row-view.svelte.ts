@@ -98,6 +98,17 @@ export class RowView {
 			hinted = size;
 			this.pageSize = size ?? untrack(() => this.defaultPageSize());
 		});
+		// The reader's default changing moves the tables that still have the default, not the ones
+		// where they picked a size.
+		let defaulted = untrack(() => this.defaultPageSize());
+		$effect(() => {
+			const next = this.defaultPageSize();
+			untrack(() => {
+				if (hinted === undefined && this.pageSize === defaulted)
+					this.pageSize = next;
+				defaulted = next;
+			});
+		});
 		$effect(() => () => this.#search.stop());
 		this.filters = new ColumnFilters({
 			available: () => cm.available,
@@ -111,9 +122,15 @@ export class RowView {
 		});
 	}
 
-	/** A pivot's tree pages by many lines; any other table by 25, which most fit on one page. */
+	/**
+	 * The reader's pick, else: a pivot's tree pages by many lines, any other table by 25, which most
+	 * fit on one page.
+	 */
 	defaultPageSize() {
-		return this.#host.pivot() && this.#host.segments() ? 100 : 25;
+		return (
+			this.#host.settings.paging?.pageSize
+			?? (this.#host.pivot() && this.#host.segments() ? 100 : 25)
+		);
 	}
 
 	readonly pageSizes = $derived.by(() =>

@@ -69,6 +69,7 @@
 	schemaFiles={settings.schemaFiles}
 	{source}
 	format={settings.format}
+	paging={settings.paging}
 	theme={settings.theme}
 	css={settings.css}
 	{reveal}

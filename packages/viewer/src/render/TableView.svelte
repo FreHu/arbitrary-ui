@@ -699,6 +699,18 @@
 	const fill = $derived(!!pivot && depth === 0);
 
 	let searchOpen = $state(false);
+	/**
+	 * Where the reader wants the page controls. Without a toolbar (a small table) or with the
+	 * search covering it, the controls sit below whatever the pick, so no table is left unpageable.
+	 */
+	const pagerAbove = $derived((s.paging?.controls ?? 'both') !== 'bottom');
+	const pagerBelow = $derived(
+		(s.paging?.controls ?? 'both') !== 'top' || !toolbar || searchOpen
+	);
+	/** Below-only shows the rows and the page size of a one-page table too, where above-and-below needn't. */
+	const pagerAlways = $derived(
+		(s.paging?.controls ?? 'both') === 'bottom' && toolbar
+	);
 	let searchInput = $state<HTMLInputElement>();
 	function closeSearch() {
 		rv.query = '';
@@ -1331,7 +1343,7 @@
 							onclick={() => setMaximized(!maximized)}
 						/>
 					{/if}
-					{#if !searchOpen}{@render pager()}{/if}
+					{#if !searchOpen && pagerAbove}{@render pager()}{/if}
 					{#if pivot}
 						<button
 							class="{BUTTON} differences"
@@ -1740,7 +1752,9 @@
 				</p>
 			{/if}
 
-			{#if rv.pageCount > 1}<div class="screen-only pager-row">
+			{#if pagerBelow && (rv.pageCount > 1 || pagerAlways)}<div
+					class="screen-only pager-row"
+				>
 					{@render pager()}
 				</div>{/if}
 		</div>

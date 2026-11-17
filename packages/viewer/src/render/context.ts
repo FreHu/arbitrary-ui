@@ -23,6 +23,17 @@ import {
 	type VariantAt
 } from './schema-index';
 
+/** Where a table puts its page controls: above it, below it, or both. */
+export const PAGER_PLACES = ['top', 'bottom', 'both'] as const;
+export type PagerPlace = (typeof PAGER_PLACES)[number];
+
+/** How the reader wants tables paged: how many rows a page starts with, and where the controls sit. */
+export interface Paging {
+	/** Rows per page for a table whose hints don't say; unset, the table's own default. */
+	readonly pageSize?: number;
+	readonly controls: PagerPlace;
+}
+
 /** Settings every render component reads. Getters, so components react when they change. */
 export interface RenderSettings {
 	readonly hints: Hints;
@@ -54,6 +65,8 @@ export interface RenderSettings {
 	readonly webMedia?: WebMedia;
 	/** The host's page loads nothing from the web (see ViewerHost.blocksWebMedia). */
 	readonly blocksWebMedia?: boolean;
+	/** How the reader wants tables paged (see Paging); unset, each starts with its own default and both controls. */
+	readonly paging?: Paging;
 	/**
 	 * What the reader changed in each table against the hints, as edits to them, by table: for a
 	 * host that can write the hints (Save view). Unset, tables don't work it out.

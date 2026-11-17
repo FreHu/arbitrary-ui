@@ -1240,6 +1240,22 @@ settings:
   formatsAsLanguage: 'Same as the language'
   # Label above the dropdown that chooses the app's language.
   language: 'Language'
+  # Label above the dropdown that chooses how many rows a table's page starts with.
+  pageSize: 'Rows per page'
+  # Option in that dropdown: each table keeps its own default.
+  pageSizeAuto: 'Automatic'
+  # Tooltip on that dropdown: what it sets, and what overrides it.
+  pageSizeTitle: 'How many rows a table starts with on a page, unless its hints say otherwise'
+  # Label above the dropdown that chooses where a table puts its page buttons.
+  pager: 'Page controls'
+  # Option in that dropdown: the page buttons sit above the table.
+  pagerTop: 'Above the table'
+  # Option in that dropdown: the page buttons sit below the table.
+  pagerBottom: 'Below the table'
+  # Option in that dropdown: the page buttons sit above and below the table.
+  pagerBoth: 'Above and below the table'
+  # Tooltip on that dropdown: what the page buttons hold.
+  pagerTitle: 'Where a table puts its page buttons and the choice of rows per page'
 
 # Left sidebar: the opened files and folders, the examples and the themes.
 sidebar:

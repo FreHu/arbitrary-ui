@@ -1213,6 +1213,22 @@ settings:
   formatsAsLanguage: 'Podľa jazyka'
   # Label above the dropdown that chooses the app's language.
   language: 'Jazyk'
+  # Label above the dropdown that chooses how many rows a table's page starts with.
+  pageSize: 'Riadkov na stránku'
+  # Option in that dropdown: each table keeps its own default.
+  pageSizeAuto: 'Automaticky'
+  # Tooltip on that dropdown: what it sets, and what overrides it.
+  pageSizeTitle: 'Koľko riadkov má stránka tabuľky na začiatku, ak pokyny nehovoria inak'
+  # Label above the dropdown that chooses where a table puts its page buttons.
+  pager: 'Ovládanie strán'
+  # Option in that dropdown: the page buttons sit above the table.
+  pagerTop: 'Nad tabuľkou'
+  # Option in that dropdown: the page buttons sit below the table.
+  pagerBottom: 'Pod tabuľkou'
+  # Option in that dropdown: the page buttons sit above and below the table.
+  pagerBoth: 'Nad tabuľkou aj pod ňou'
+  # Tooltip on that dropdown: what the page buttons hold.
+  pagerTitle: 'Kde má tabuľka tlačidlá strán a výber počtu riadkov na stránku'
 
 # Left sidebar: the opened files and folders, the examples and the themes.
 sidebar:
