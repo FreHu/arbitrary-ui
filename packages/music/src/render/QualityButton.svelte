@@ -7,7 +7,8 @@
 	import { t } from '../i18n/index';
 	import { QualityCheck } from './quality-check.svelte';
 	import QualityReport from './QualityReport.svelte';
-	import { albumCheckNearby } from './quality-album.svelte';
+	import { albumCheckNearby, type NotChecked } from './quality-album.svelte';
+	import { notCheckedText } from './quality-words';
 
 	/**
 	 * A song's quality check: a button, then its progress, then what it found; at once when the
@@ -24,9 +25,15 @@
 	const result = $derived(
 		known?.phase === 'done' ? known.result : check.result
 	);
-	const needed = $derived(
-		known?.phase === 'tooLong' ? known.needed : check.needed
-	);
+	/** Why there's no verdict: from the list's check, or this one's. */
+	const notChecked = $derived.by((): NotChecked | undefined => {
+		if (known && known.phase !== 'done') return known;
+		if (check.phase === 'failed')
+			return { phase: 'failed', failure: check.failure };
+		if (check.phase === 'tooLong')
+			return { phase: 'tooLong', needed: check.needed };
+		return undefined;
+	});
 	let box = $state<HTMLElement>();
 	const busy = $derived(
 		['reading', 'decoding', 'analysing'].includes(check.phase)
@@ -84,14 +91,8 @@
 			>
 		{/if}
 	</div>
-	{#if phase === 'tooLong'}
-		<p class="error-note">
-			{t('music.quality.tooLong', {
-				size: `${new Intl.NumberFormat(s.format.locale, { maximumFractionDigits: 1 }).format(needed / 2 ** 30)} GB`
-			})}
-		</p>
-	{:else if phase === 'failed'}
-		<p class="error-note">{t('music.quality.failed')}</p>
+	{#if notChecked}
+		<p class="error-note">{notCheckedText(notChecked, s.format.locale)}</p>
 	{:else if phase === 'done' && result}
 		<QualityReport
 			{result}

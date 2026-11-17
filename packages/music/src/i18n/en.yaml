@@ -114,6 +114,13 @@ music:
     # {size} is that much, e.g. 1.4 GB.
     tooLong: 'Too long to check here: decoding it would take {size} of memory'
     failed: "Couldn't decode it here, so it can't be checked"
+    # The check couldn't read the song: not in the opened folder, or a read error. {reason} is the
+    # browser's, in English.
+    readFailed: "Couldn't read it, so it can't be checked: {reason}"
+    # The analysis stopped before it was through (its worker was lost).
+    stopped: 'The check stopped before it was through: check it again'
+    # A song in a playlist that is a link on the web: the page fetches nothing, so it isn't checked.
+    link: "A sound on the web isn't checked: only one in the data or the opened folder is"
     # The verdict, as a badge before the findings.
     good: 'As claimed'
     doubtful: 'Doubtful'

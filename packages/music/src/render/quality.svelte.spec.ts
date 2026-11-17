@@ -6,6 +6,8 @@ import { music } from '../viewer';
 import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
 import '@arbitrary-ui/viewer/render/layout.css';
 import { wavUri } from './wav-for-specs';
+import { QualityCheck } from './quality-check.svelte';
+import { notCheckedText } from './quality-words';
 
 install(music);
 
@@ -79,5 +81,21 @@ describe('the quality check', () => {
 		await expect
 			.element(page.getByText(/^Lossless, sound up to 2[12]\.\d kHz$/))
 			.toBeVisible();
+	});
+
+	it('says why it failed: a read that failed is not a decode that failed', async () => {
+		const check = new QualityCheck();
+		await check.run(() => Promise.reject(new Error('NotFoundError')), 320);
+		expect(check.phase).toBe('failed');
+		expect(check.failure).toEqual({ why: 'read', reason: 'NotFoundError' });
+		expect(
+			notCheckedText({ phase: 'failed', failure: check.failure }, 'en')
+		).toBe("Couldn't read it, so it can't be checked: NotFoundError");
+		await check.run(
+			() => Promise.resolve(new Uint8Array([1, 2, 3]).buffer),
+			320
+		);
+		expect(check.failure?.why).toBe('decode');
+		check.destroy();
 	});
 });

@@ -21,7 +21,7 @@
 	import { audioOf, type Sound } from '../infer/audio';
 	import { AlbumCheck, provideAlbumCheck } from './quality-album.svelte';
 	import QualityBadge from './QualityBadge.svelte';
-	import { findingText } from './quality-words';
+	import { findingText, notCheckedText } from './quality-words';
 
 	/**
 	 * Rows that each hold a sound, played one after another: the track being played across the
@@ -248,7 +248,7 @@
 										<QualityBadge level={q.result.verdict.level} />
 										{findingText(q.result.verdict.findings[0], s.format.locale)}
 									{:else}
-										{t('music.quality.failed')}
+										{notCheckedText(q, s.format.locale)}
 									{/if}
 								</span>
 							{/if}

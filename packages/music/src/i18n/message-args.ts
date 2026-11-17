@@ -38,15 +38,18 @@ export interface MessageArgs {
 	'music.quality.format': never;
 	'music.quality.fromLossy': { hz: string | number };
 	'music.quality.good': never;
+	'music.quality.link': never;
 	'music.quality.lossless': { hz: string | number };
 	'music.quality.lossy': { hz: string | number };
 	'music.quality.maybeFromLossy': { hz: string | number };
 	'music.quality.padded': never;
 	'music.quality.picture': { top: string | number };
+	'music.quality.readFailed': { reason: string | number };
 	'music.quality.reading': never;
 	'music.quality.reencoded': { hz: string | number };
 	'music.quality.result': never;
 	'music.quality.song': never;
+	'music.quality.stopped': never;
 	'music.quality.tooLong': { size: string | number };
 	'music.quality.upsampled': { from: string | number; hz: string | number };
 	'music.resizeSongs': never;

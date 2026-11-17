@@ -15,6 +15,20 @@ import QualityWorker from './quality.worker?worker&inline';
 export type QualityPhase =
 	'idle' | 'reading' | 'decoding' | 'analysing' | 'done' | 'failed' | 'tooLong';
 
+/**
+ * Why a check failed: its bytes couldn't be read (not in the folder, a read error), the browser
+ * couldn't decode them, or the analysis stopped before it was through.
+ */
+export interface QualityFailure {
+	why: 'read' | 'decode' | 'stopped';
+	reason?: string;
+}
+
+const reasonOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+const failureOf = (why: QualityFailure['why'], e?: unknown): QualityFailure =>
+	e === undefined ? { why } : { why, reason: reasonOf(e) };
+
 export interface QualityResult {
 	format: SoundFormat;
 	analysis: QualityAnalysis;
@@ -45,6 +59,8 @@ export class QualityCheck {
 	result = $state.raw<QualityResult>();
 	/** What decoding would have taken, when it was too much. */
 	needed = $state(0);
+	/** Why it failed, when it did. */
+	failure = $state.raw<QualityFailure>();
 
 	#channel: WorkerChannel<QualityIn, QualityOut>;
 	#run = 0;
@@ -59,7 +75,7 @@ export class QualityCheck {
 			handler: qualityWork,
 			onReply: (m) => this.#reply(m),
 			onLost: () => {
-				this.phase = 'failed';
+				this.#fail(failureOf('stopped'));
 				this.#settled();
 			}
 		});
@@ -72,8 +88,8 @@ export class QualityCheck {
 		let bytes: Uint8Array;
 		try {
 			bytes = new Uint8Array(await read());
-		} catch {
-			if (!stale()) this.phase = 'failed';
+		} catch (e) {
+			if (!stale()) this.#fail(failureOf('read', e));
 			return;
 		}
 		if (stale()) return;
@@ -133,9 +149,14 @@ export class QualityCheck {
 			const settled = new Promise<void>((go) => (this.#settle = go));
 			this.#channel.send({ type: 'finish' });
 			await settled;
-		} catch {
-			if (!stale()) this.phase = 'failed';
+		} catch (e) {
+			if (!stale()) this.#fail(failureOf('decode', e));
 		}
+	}
+
+	#fail(failure: QualityFailure) {
+		this.failure = failure;
+		this.phase = 'failed';
 	}
 
 	cancel() {
@@ -163,6 +184,7 @@ export class QualityCheck {
 		this.phase = 'reading';
 		this.progress = 0;
 		this.result = undefined;
+		this.failure = undefined;
 		this.#analysed = 0;
 		return ++this.#run;
 	}

@@ -109,6 +109,9 @@ music:
     # {size} is that much, e.g. 1.4 GB.
     tooLong: 'Na kontrolu tu príliš dlhé: dekódovanie by zabralo {size} pamäte'
     failed: 'Tu sa nedá dekódovať, takže sa nedá skontrolovať'
+    readFailed: 'Nepodarilo sa ju prečítať, takže ju nemožno skontrolovať: {reason}'
+    stopped: 'Kontrola skončila predčasne: spustite ju znova'
+    link: 'Zvuk na webe sa nekontroluje: iba ten v dátach alebo v otvorenom priečinku'
     # The verdict, as a badge before the findings.
     good: 'Ako sľubuje'
     doubtful: 'Pochybné'

@@ -2,9 +2,26 @@
 import { t } from '../i18n/index';
 import type { Finding } from '../infer/quality';
 import type { SoundFormat } from '../infer/sound-format';
+import type { NotChecked } from './quality-album.svelte';
 
 export function kHz(hz: number, locale: string | undefined): string {
 	return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1, minimumFractionDigits: 1 }).format(hz / 1000)} kHz`;
+}
+
+/** Why a song has no verdict, in the reader's words. */
+export function notCheckedText(
+	q: NotChecked,
+	locale: string | undefined
+): string {
+	if (q.phase === 'link') return t('music.quality.link');
+	if (q.phase === 'tooLong')
+		return t('music.quality.tooLong', {
+			size: `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(q.needed / 2 ** 30)} GB`
+		});
+	if (q.failure?.why === 'read')
+		return t('music.quality.readFailed', { reason: q.failure.reason ?? '' });
+	if (q.failure?.why === 'stopped') return t('music.quality.stopped');
+	return t('music.quality.failed');
 }
 
 export function findingText(f: Finding, locale: string | undefined): string {

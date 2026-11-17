@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-17
 
+- A song's quality check that couldn't run says why: it couldn't be read, the check stopped, or it's a link on the web, which isn't checked; in a playlist, a song too long to check says so too.
 - An image or sound beside the data that's there but couldn't be read says why, instead of claiming it isn't in the opened folder.
 - The browser extension's side panel lists a response over 20 MB, or one the page read as bytes, as not captured with why, and says when the page itself is a file too large to read, instead of showing nothing.
 - A file whose remembered hints, CSS or labels were deleted opens without them, naming what was left out, and renaming or deleting in a folder changed outside the app says why it couldn't and shows what's there now.
