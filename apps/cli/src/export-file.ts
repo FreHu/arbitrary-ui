@@ -28,7 +28,11 @@ import {
 	type Beside,
 	type FolderReader
 } from '@arbitrary-ui/core/input/read-beside';
-import { dataStem, THEME_SUFFIX } from '@arbitrary-ui/core/input/sidecar';
+import {
+	dataStem,
+	sidecarNames,
+	THEME_SUFFIX
+} from '@arbitrary-ui/core/input/sidecar';
 import { sidecarHints } from '@arbitrary-ui/core/input/sidecar-hints';
 import { fileTypeOf } from '@arbitrary-ui/core/plugins';
 import { pageTitle, type ExportedDoc } from '@arbitrary-ui/viewer/export/page';
@@ -274,6 +278,14 @@ export async function readDocument(
 			})
 		: { schemaFiles: {}, labels: {} };
 	const { hints: hintsText, labels, ownLabels, schemaPath } = beside;
+	// As --hints: hints that aren't JSON stop it, rather than a page or report made without them.
+	if (hintsText !== undefined) {
+		const own = parseHints(hintsText);
+		if (own.invalid)
+			throw new Error(
+				`${sidecarNames(name).hints}: not JSON. ${own.errors.join(' ')}`
+			);
+	}
 	const schema =
 		o.schema
 		?? (beside.schema === undefined

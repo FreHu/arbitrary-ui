@@ -39,6 +39,16 @@ describe('exportFile', () => {
 		expect(doc.value).toEqual([{ status: 'paid', amount: 3 }]);
 	});
 
+	it('hints beside the data that aren’t JSON stop it, as --hints does, not a page made without them', async () => {
+		const path = write({
+			'orders.json': '[{ "id": 1 }]',
+			'orders.hints.json': '{ "id": '
+		});
+		await expect(exportFile(path, o())).rejects.toThrow(
+			/^orders\.hints\.json: not JSON\./
+		);
+	});
+
 	it('a schema it can’t run says the data went unchecked, not nothing', async () => {
 		const path = write({
 			'orders.json': '[{ "amount": "x" }]',

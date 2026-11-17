@@ -327,7 +327,7 @@ async function addFieldsCommand(args: string[]) {
 	console.log(out);
 }
 
-function diffCommand(args: string[]) {
+async function diffCommand(args: string[]) {
 	const { values, positionals } = parseArgs({
 		args,
 		allowPositionals: true,
@@ -341,7 +341,7 @@ function diffCommand(args: string[]) {
 	if (positionals.length < 2)
 		throw new Error(`diff takes two data files.\n\n${HELP}`);
 	useLanguage(values.lang ?? Intl.DateTimeFormat().resolvedOptions().locale);
-	const { text, warnings } = diffFiles(
+	const { text, warnings } = await diffFiles(
 		positionals.map((p) => resolve(p)),
 		{
 			hints: textArg(values.hints, true),

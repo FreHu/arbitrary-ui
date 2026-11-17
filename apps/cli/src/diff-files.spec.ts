@@ -22,17 +22,18 @@ beforeEach(() => {
 });
 
 describe('diffFiles', () => {
-	it('two API responses under the hints file among them: the one real difference', () => {
+	it('two API responses under the hints file among them: the one real difference', async () => {
 		const paths = example(
 			'get-order.first-call.json',
 			'get-order.second-call.json',
 			'get-order.hints.json'
 		);
-		expect(diffFiles(paths, { format: 'markdown' })).toEqual({
+		expect(await diffFiles(paths, { format: 'markdown' })).toEqual({
 			text: '**Differences from first to second**\n\n- `order.shipping.estimatedDelivery`: `2026-11-12` → `2026-11-14`\n',
 			warnings: []
 		});
-		expect(JSON.parse(diffFiles(paths, { format: 'patch' }).text)).toEqual([
+		const patch = await diffFiles(paths, { format: 'patch' });
+		expect(JSON.parse(patch.text)).toEqual([
 			{
 				op: 'replace',
 				path: '/order/shipping/estimatedDelivery',
@@ -41,41 +42,69 @@ describe('diffFiles', () => {
 		]);
 	});
 
-	it('without the hints file every difference counts; --hints lays rules over', () => {
+	it('without the hints file every difference counts; --hints lays rules over', async () => {
 		const paths = example(
 			'get-order.first-call.json',
 			'get-order.second-call.json'
 		);
-		const all = JSON.parse(diffFiles(paths, { format: 'patch' }).text) as {
-			path: string;
-		}[];
+		const all = JSON.parse(
+			(await diffFiles(paths, { format: 'patch' })).text
+		) as { path: string }[];
 		expect(all.map((op) => op.path)).toContain('/requestId');
 		const some = JSON.parse(
-			diffFiles(paths, {
-				format: 'patch',
-				hints:
-					'{ "requestId": { "compare": false }, "timestamp": { "compare": false } }'
-			}).text
+			(
+				await diffFiles(paths, {
+					format: 'patch',
+					hints:
+						'{ "requestId": { "compare": false }, "timestamp": { "compare": false } }'
+				})
+			).text
 		) as { path: string }[];
 		expect(some.length).toBe(all.length - 2);
 	});
 
-	it('two CSV exports: rows by their key, in the order of their names', () => {
+	it('two CSV exports: rows by their key, in the order of their names', async () => {
 		const paths = write({
 			'prices.2026-10.csv': 'sku,price\nA,1\nB,3\n',
 			'prices.2026-09.csv': 'sku,price\nA,1\nB,2\n'
 		});
-		expect(diffFiles(paths, { format: 'markdown' }).text).toBe(
+		expect((await diffFiles(paths, { format: 'markdown' })).text).toBe(
 			'**Differences from prices.2026-09 to prices.2026-10**\n\n- `sku B.price`: `2` → `3`\n'
 		);
 	});
 
-	it('says why when the files aren’t two to compare', () => {
+	it('reads files in their own encoding, as export does: UTF-16 CSV compares by its columns', async () => {
+		const utf16 = (s: string) =>
+			Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(s, 'utf16le')]);
+		const [a, b] = ['prices.2026-09.csv', 'prices.2026-10.csv'].map((name) =>
+			join(dir, name)
+		);
+		writeFileSync(a, utf16('sku,city\nA,Žilina\n'));
+		writeFileSync(b, utf16('sku,city\nA,Košice\n'));
+		expect((await diffFiles([a, b], { format: 'markdown' })).text).toBe(
+			'**Differences from prices.2026-09 to prices.2026-10**\n\n- `sku A.city`: `Žilina` → `Košice`\n'
+		);
+	});
+
+	it('says why when the files aren’t two to compare', async () => {
 		const [one] = write({ 'a.json': '{}' });
-		expect(() => diffFiles([one], { format: 'markdown' })).toThrow(
+		await expect(diffFiles([one], { format: 'markdown' })).rejects.toThrow(
 			/two data files/
 		);
 		const paths = write({ 'b.json': '{"a": 1}', 'c.json': '[1, 2]' });
-		expect(() => diffFiles(paths, { format: 'patch' })).toThrow(/neither/);
+		await expect(diffFiles(paths, { format: 'patch' })).rejects.toThrow(
+			/neither/
+		);
+	});
+
+	it('stops on a hints file among them that isn’t JSON, as export does', async () => {
+		const paths = write({
+			'a.json': '{"x": 1}',
+			'b.json': '{"x": 2}',
+			'a.hints.json': '{ "x": '
+		});
+		await expect(diffFiles(paths, { format: 'markdown' })).rejects.toThrow(
+			/^a\.hints\.json: not JSON\./
+		);
 	});
 });
