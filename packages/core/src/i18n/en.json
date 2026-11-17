@@ -1,5 +1,6 @@
 {
 	"common.copy": "Copy",
+	"common.failed": "That didn't work: {reason}. The browser's console has the details",
 	"common.copyFailed": "Couldn't copy: the browser blocked the clipboard. Click into the page and try again",
 	"common.empty": "(empty)",
 	"common.hints": "Hints",
@@ -110,7 +111,6 @@
 	"app.saveTitle": "Write the data to its file (Ctrl+S)",
 	"app.showDocuments": "Show documents",
 	"app.skippedFile": "Skipped {name}: couldn't read it ({error})",
-	"app.failed": "That didn't work: {reason}. The browser's console has the details",
 	"app.exampleLoadFailed": "Couldn't load the example: you may be offline, or the site was updated. Reload the page to try again",
 	"app.handoffUnreadable": "The browser extension sent something this version of the app can't read. Update the extension, or use its “Open raw” and paste the text here",
 	"app.misnamed": "{names}: not what the name says. Opened as what the file's contents are; renaming it fixes the name",

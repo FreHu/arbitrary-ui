@@ -20,7 +20,7 @@ const orders = JSON.stringify(
 	2
 );
 
-void test('in a Czech VS Code, the menus and the preview read in Czech', () =>
+test('in a Czech VS Code, the menus and the preview read in Czech', () =>
 	withVSCode(
 		'language-czech',
 		{ files: { 'orders.json': orders }, locale: 'cs' },

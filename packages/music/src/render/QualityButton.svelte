@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { settings } from '@arbitrary-ui/viewer/render/context';
+	import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	import { onDestroy } from 'svelte';
 	import IconAudioWaveform from '~icons/lucide/audio-waveform';
@@ -40,7 +41,7 @@
 		const width = Math.round(
 			(box?.clientWidth ?? 800) * (devicePixelRatio || 1)
 		);
-		void check.run(read, Math.max(320, Math.min(2400, width)));
+		inBackground(check.run(read, Math.max(320, Math.min(2400, width))), box);
 	}
 
 	onDestroy(() => check.destroy());

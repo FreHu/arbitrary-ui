@@ -1,6 +1,7 @@
 // <arbitrary-ui>: the viewer as a tag for someone else's page (docs/embedding.md). A host like the
 // others, around mountViewer, in a shadow root: the page's styles don't reach the viewer, and the
 // viewer's reset and theme don't reach the page.
+import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import {
 	parseHints,
 	type Hints,
@@ -159,7 +160,8 @@ export class ArbitraryUiElement extends HTMLElement {
 		// Moved, not removed, when it is back before the microtask: the view keeps its state.
 		queueMicrotask(() => {
 			if (this.isConnected) return;
-			void this.#viewer?.destroy();
+			const gone = this.#viewer?.destroy();
+			if (gone) inBackground(gone);
 			this.#viewer = undefined;
 		});
 	}

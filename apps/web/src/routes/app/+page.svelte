@@ -1,5 +1,9 @@
 <script lang="ts">
 	import { onMount, tick, untrack } from 'svelte';
+	import {
+		inBackground,
+		startInBackground
+	} from '@arbitrary-ui/viewer/render/in-background';
 	import { MediaQuery } from 'svelte/reactivity';
 	import PrintedName from '@arbitrary-ui/viewer/render/PrintedName.svelte';
 	import IconColumns2 from '~icons/lucide/columns-2';
@@ -126,6 +130,7 @@
 	import { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
 	import { copyText } from '@arbitrary-ui/viewer/render/clipboard';
 	import { toast } from '@arbitrary-ui/viewer/render/toast';
+	import { sayFailure } from '@arbitrary-ui/viewer/render/in-background';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	import { builtInThemes } from '@arbitrary-ui/viewer/themes/index';
 	import { pageVariables } from '@arbitrary-ui/viewer/themes/page';
@@ -191,11 +196,7 @@
 				&& (r.name === 'Canceled' || r.name === 'AbortError')
 			)
 				return;
-			toast(
-				t('app.failed', { reason: r instanceof Error ? r.message : String(r) }),
-				null,
-				8000
-			);
+			sayFailure(r);
 		};
 		window.addEventListener('unhandledrejection', said);
 		return () => window.removeEventListener('unhandledrejection', said);
@@ -468,7 +469,7 @@
 			: '';
 		const target = withinFolder(dir + path);
 		if (!target || !o.files.some((f) => f.path === target)) return false;
-		void openDoc({ id: at.id, path: target });
+		inBackground(openDoc({ id: at.id, path: target }));
 		return true;
 	}
 
@@ -539,7 +540,7 @@
 	/** Back on the page: the open file read again if it changed meanwhile. */
 	async function recheck() {
 		// A theme file edited in another editor shows as soon as the page is back.
-		void ws.refreshThemes();
+		inBackground(ws.refreshThemes());
 		await reloadIfChanged();
 	}
 
@@ -595,12 +596,20 @@
 			},
 			() => toast(t('app.handoffUnreadable'))
 		);
-		void (async () => {
-			await ws.init();
-			// The reader may have opened something while the folders were listing: keep it.
-			if (lastFile && !handedOff && !linkedExample && !ws.current && !exampleId)
-				await openDoc(lastFile);
-		})().finally(() => (restoring = false));
+		inBackground(
+			(async () => {
+				await ws.init();
+				// The reader may have opened something while the folders were listing: keep it.
+				if (
+					lastFile
+					&& !handedOff
+					&& !linkedExample
+					&& !ws.current
+					&& !exampleId
+				)
+					await openDoc(lastFile);
+			})().finally(() => (restoring = false))
+		);
 		return stop;
 	});
 	$effect(() => {
@@ -942,7 +951,7 @@
 				: next;
 			save(STORE.hints, src);
 			// Beside an open file only once they parse: half-typed JSON there would break its reader.
-			if (!next.invalid) void saveBeside('hints', src);
+			if (!next.invalid) inBackground(saveBeside('hints', src));
 			const id = untrack(() => exampleId);
 			const own = untrack(() => exampleHints);
 			if (id && own !== undefined) {
@@ -957,7 +966,7 @@
 		(src) => {
 			appliedCss = src;
 			save(STORE.css, src);
-			void saveBeside('css', src);
+			inBackground(saveBeside('css', src));
 		}
 	);
 
@@ -1046,7 +1055,7 @@
 		if (url.href === location.href) return;
 		// The page's own address with only its query changed: already resolved, and resolve() takes no query.
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		void goto(url, {
+		goto(url, {
 			state: page.state,
 			shallow: true,
 			replace: true
@@ -1108,7 +1117,7 @@
 			save(STORE.labels, JSON.stringify(labelsTexts));
 			save(STORE.ownLabels, JSON.stringify(ownLabelsText ?? null));
 			// Beside an open file only once they parse, as hints.
-			if (!editedLabels.invalid) void saveBeside(labelsSidecar, src);
+			if (!editedLabels.invalid) inBackground(saveBeside(labelsSidecar, src));
 		}
 	);
 	$effect(() => save(STORE.folderLabels, JSON.stringify(folderLabelsTexts)));
@@ -1269,9 +1278,9 @@
 		exportAs = as;
 		// The browser's print dialog saves the PDF.
 		if (as === 'pdf') print();
-		else if (as === 'files') void exportFiles();
+		else if (as === 'files') inBackground(exportFiles());
 		else if (as === 'fields') exportAddedFields();
-		else void exportPage();
+		else inBackground(exportPage());
 	}
 	// Before rendering, so the page doesn't draw once in the old language.
 	$effect.pre(() => useLanguage(language, ws.catalogs));
@@ -1366,7 +1375,7 @@
 					<button
 						class="file-action small-label"
 						use:tooltip={t('app.saveBesideTitle', { kind: pane.tab })}
-						onclick={async () => {
+						onclick={startInBackground(async () => {
 							const side = pane.tab as Exclude<Tab, 'data'>;
 							const kind = sidecarOf(side);
 							const src = {
@@ -1375,7 +1384,7 @@
 								labels: labelsText
 							}[side];
 							if (await ws.pickSidecar(kind, src)) needsPick[kind] = false;
-						}}
+						})}
 					>
 						{t('app.saveBeside')}
 					</button>
@@ -1385,7 +1394,7 @@
 						class="file-action small-label"
 						disabled={!dirty}
 						use:tooltip={dirty ? t('app.saveTitle') : t('app.savedTitle')}
-						onclick={saveFile}
+						onclick={startInBackground(saveFile)}
 					>
 						{dirty ? t('app.save') : t('app.saved')}
 					</button>
@@ -1518,7 +1527,7 @@
 					locale={format.locale}
 					onreveal={(path, from) => {
 						const range = locate(text, path, textFormat);
-						if (range) void selectInEditor(range, from);
+						if (range) inBackground(selectInEditor(range, from));
 					}}
 				/>
 			{/if}
@@ -1657,7 +1666,7 @@
 		<div
 			class="preview-scroll"
 			class:faded={error}
-			onclickcapture={showInEditor}
+			onclickcapture={startInBackground(showInEditor)}
 		>
 			{#if hasValue}
 				<!-- Out into the pane's padding, so a theme's background fills the pane;
@@ -1706,7 +1715,7 @@
 		const key = e.key.toLowerCase();
 		if (key === 's' && ws.current) {
 			e.preventDefault();
-			void saveFile();
+			inBackground(saveFile());
 		}
 		// Ctrl+F: the header's find, but in the editor (its own find, over the file's text) and in
 		// the header's box itself (the browser's find, for the words around the values).
@@ -1718,7 +1727,7 @@
 			findInput.select();
 		}
 	}}
-	onfocus={recheck}
+	onfocus={startInBackground(recheck)}
 />
 
 <!-- Dropping JSON files anywhere opens them; several at once are combined for comparison. -->
@@ -1737,7 +1746,7 @@
 		if (!hasFiles(e)) return;
 		e.preventDefault();
 		dropping = false;
-		if (e.dataTransfer) void openFiles(e.dataTransfer.files);
+		if (e.dataTransfer) inBackground(openFiles(e.dataTransfer.files));
 	}}
 >
 	{#if dropping}
@@ -1763,7 +1772,9 @@
 			</span>
 			<button
 				class="freeze-action framed"
-				onclick={(e) => copyText(reportText(frozeLast!), e.currentTarget)}
+				onclick={(e) => {
+					copyText(reportText(frozeLast!), e.currentTarget);
+				}}
 			>
 				{t('app.copyReport')}
 			</button>
@@ -1819,7 +1830,9 @@
 			<button
 				class="icon-button cursor-path"
 				use:tooltip={t('app.cursorPathTitle')}
-				onclick={(e) => copyText(at, e.currentTarget)}
+				onclick={(e) => {
+					copyText(at, e.currentTarget);
+				}}
 			>
 				{at}
 			</button>
@@ -1834,7 +1847,7 @@
 			class="file-input"
 			onchange={(e) => {
 				const input = e.currentTarget;
-				if (input.files) void openFiles(input.files);
+				if (input.files) inBackground(openFiles(input.files), input);
 				input.value = '';
 			}}
 		/>
@@ -1935,7 +1948,7 @@
 					{exampleId}
 					onpick={(id) => {
 						exampleId = id;
-						void pickExample(id);
+						inBackground(pickExample(id));
 						closeDrawer();
 					}}
 				>
@@ -1944,22 +1957,22 @@
 							fileInput.click();
 							closeDrawer();
 						}}
-						oncompare={async (at) => {
+						oncompare={startInBackground(async (at) => {
 							showFiles(await ws.readFiles(at));
 							closeDrawer();
-						}}
+						})}
 						{ws}
 						onopen={(at) => {
-							void openDoc(at);
+							inBackground(openDoc(at));
 							closeDrawer();
 						}}
-						ontogether={async (id, dir, type) => {
+						ontogether={startInBackground(async (id, dir, type) => {
 							const folder =
 								dir.split('/').at(-1)
 								|| ws.opened.find((o) => o.entry.id === id)?.entry.name;
 							showFiles(await ws.togetherIn(id, dir, type), [], folder);
 							closeDrawer();
-						}}
+						})}
 					/>
 					<ThemesSection
 						groups={themeGroups}
@@ -2036,7 +2049,7 @@
 						class:faded={error}
 						aria-label={t('app.paneOutline')}
 						data-slot={i}
-						onclickcapture={showInEditor}
+						onclickcapture={startInBackground(showInEditor)}
 					>
 						{#if hasValue}
 							<Outline

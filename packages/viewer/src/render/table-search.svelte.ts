@@ -5,6 +5,7 @@ import { fold } from '@arbitrary-ui/core/infer/fold';
 import { searchIndex } from '@arbitrary-ui/core/infer/search';
 import type { Row } from '@arbitrary-ui/core/infer/shape';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
+import { inBackground } from './in-background';
 
 /** Work between two chances for the page to paint and take input. */
 const SLICE_MS = 8;
@@ -112,29 +113,31 @@ export class TableSearch {
 			progress: finished ? undefined : matcher.progress
 		};
 		if (finished) return;
-		void (async () => {
-			let published = performance.now();
-			let rawWasSeen = matcher.rawSeen;
-			for (;;) {
-				await yieldToPage();
-				if (id !== this.#id) return;
-				const done = slice();
-				if (done) break;
-				// Every raw match at once when they're all tested; then now and then as shown text adds some.
-				const rawEnded = matcher.rawSeen && !rawWasSeen;
-				rawWasSeen = matcher.rawSeen;
-				// Progress too only now and then: each publish redraws the table, which costs more than a slice.
-				if (rawEnded || performance.now() - published >= PUBLISH_MS) {
-					this.#published = {
-						id,
-						rows: matcher.rows(),
-						progress: matcher.progress
-					};
-					published = performance.now();
+		inBackground(
+			(async () => {
+				let published = performance.now();
+				let rawWasSeen = matcher.rawSeen;
+				for (;;) {
+					await yieldToPage();
+					if (id !== this.#id) return;
+					const done = slice();
+					if (done) break;
+					// Every raw match at once when they're all tested; then now and then as shown text adds some.
+					const rawEnded = matcher.rawSeen && !rawWasSeen;
+					rawWasSeen = matcher.rawSeen;
+					// Progress too only now and then: each publish redraws the table, which costs more than a slice.
+					if (rawEnded || performance.now() - published >= PUBLISH_MS) {
+						this.#published = {
+							id,
+							rows: matcher.rows(),
+							progress: matcher.progress
+						};
+						published = performance.now();
+					}
 				}
-			}
-			this.#published = { id, rows: matcher.rows() };
-		})();
+				this.#published = { id, rows: matcher.rows() };
+			})()
+		);
 	}
 
 	/** Stops a search still running: the table is gone. */

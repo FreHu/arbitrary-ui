@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { inBackground } from './in-background';
 	import { tooltip } from './tooltip';
 	import FindBox from './FindBox.svelte';
 	import { DocumentFind } from './document-find.svelte';
@@ -242,7 +243,7 @@
 	// Its own search goes to its first row as soon as it is found.
 	$effect(() => {
 		if (!shared && at === undefined && tally.rows.length)
-			untrack(() => void go(0));
+			untrack(() => inBackground(go(0)));
 	});
 	/** The shared find's match in view, as this view draws it. */
 	let followed = $state.raw<StructureMatch>();
@@ -251,7 +252,7 @@
 		if (!c) return;
 		untrack(() => {
 			followed = matchAt(structure, c.path);
-			if (followed) void goTo(followed);
+			if (followed) inBackground(goTo(followed));
 		});
 	});
 	/** The match in view: the shared find's, followed, or this view's own. */
@@ -488,7 +489,7 @@
 				busy={find.searching}
 				problem={find.problem}
 				canStep={tally.rows.length > 0}
-				onstep={(by) => void go((at ?? (by > 0 ? -1 : 0)) + by)}
+				onstep={(by) => inBackground(go((at ?? (by > 0 ? -1 : 0)) + by))}
 			/>
 		</div>{/if}
 

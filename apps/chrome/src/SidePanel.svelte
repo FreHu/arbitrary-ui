@@ -1,5 +1,9 @@
 <script lang="ts">
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
+	import {
+		inBackground,
+		startInBackground
+	} from '@arbitrary-ui/viewer/render/in-background';
 	import { untrack } from 'svelte';
 	import { t, useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { formatBytes } from '@arbitrary-ui/core/infer/values';
@@ -146,7 +150,7 @@
 		missed = [];
 		if (tabId === undefined) return;
 		const tab = tabId;
-		void chrome.storage.session.set({ [watchKey(tab)]: true });
+		inBackground(chrome.storage.session.set({ [watchKey(tab)]: true }));
 		let greeted = false;
 		const p = chrome.tabs.connect(tab, { name: WATCH_PORT });
 		port = p;
@@ -158,7 +162,7 @@
 				page = m.page;
 				missed = m.missed;
 				late = m.late;
-				void readGrants();
+				inBackground(readGrants());
 			} else if (m.type === 'capture')
 				// A repeat comes back with the same id and a higher count, as the newest entry.
 				captures = withRelayed(captures, m.capture);
@@ -187,17 +191,19 @@
 				if (!retryWhileLoading(tab)) noAccess = !loading;
 				return;
 			}
-			void putIn(tab).then((ok) => {
-				if (port || tabId !== tab) return;
-				if (ok) watch(false);
-				else if (!retryWhileLoading(tab)) noAccess = !loading;
-			});
+			inBackground(
+				putIn(tab).then((ok) => {
+					if (port || tabId !== tab) return;
+					if (ok) watch(false);
+					else if (!retryWhileLoading(tab)) noAccess = !loading;
+				})
+			);
 		});
 	}
 
 	function unwatch() {
 		if (tabId !== undefined)
-			void chrome.storage.session.remove(watchKey(tabId));
+			inBackground(chrome.storage.session.remove(watchKey(tabId)));
 	}
 
 	async function load() {
@@ -211,9 +217,9 @@
 
 	$effect(() => {
 		// Its own state changes mustn't run this again.
-		untrack(() => void load());
+		untrack(() => inBackground(load()));
 		const onActivated = () => {
-			if (fixedTab === undefined) void load();
+			if (fixedTab === undefined) inBackground(load());
 		};
 		// Loading: the old page's relay.js goes. Complete: the new one is there for sure.
 		const onUpdated = (id: number, change: { status?: string }) => {
@@ -229,10 +235,11 @@
 		};
 		// The person clicked the toolbar button with the panel open: the tab may be read now.
 		const onMessage = (msg: unknown) => {
-			if ((msg as PanelMessage | undefined)?.type === 'lent') void load();
+			if ((msg as PanelMessage | undefined)?.type === 'lent')
+				inBackground(load());
 			return undefined;
 		};
-		const onGrants = () => void readGrants();
+		const onGrants = () => inBackground(readGrants());
 		chrome.tabs.onActivated.addListener(onActivated);
 		chrome.tabs.onUpdated.addListener(onUpdated);
 		chrome.runtime.onMessage.addListener(onMessage);
@@ -274,7 +281,7 @@
 					<button
 						class="tool-button compact action start"
 						use:tooltip={t('extension.captureFromStartTitle', { site: host })}
-						onclick={() => void captureFromStart()}
+						onclick={() => inBackground(captureFromStart())}
 					>
 						{t('extension.reloadToCapture')}
 					</button>
@@ -301,12 +308,12 @@
 			<input
 				type="checkbox"
 				checked={everyOn}
-				onchange={async (e) => {
+				onchange={startInBackground(async (e) => {
 					const box = e.currentTarget;
 					// Asked first, while the click still counts as the person's gesture.
 					await (box.checked ? grant(EVERY_SITE) : revoke(EVERY_SITE));
 					box.checked = everyOn;
-				}}
+				})}
 			/>
 			{t('extension.everySite')}
 		</label>

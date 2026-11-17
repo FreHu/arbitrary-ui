@@ -22,7 +22,7 @@ const openWithPreview = async (
 	await clickOpenPreview(page);
 };
 
-void test('the value under the cursor comes into view in the preview', () =>
+test('the value under the cursor comes into view in the preview', () =>
 	withVSCode(
 		'cursor-follow',
 		{ examples: [example('01-tables')] },
@@ -55,7 +55,7 @@ void test('the value under the cursor comes into view in the preview', () =>
 		}
 	));
 
-void test('Alt+click in the preview selects the value in the editor', () =>
+test('Alt+click in the preview selects the value in the editor', () =>
 	withVSCode(
 		'alt-click',
 		{ examples: [example('01-tables')] },

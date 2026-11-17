@@ -28,7 +28,7 @@ version: 2.4.0
 | Tables | Columns pin to edge |
 `;
 
-void test('a markdown file opens from the Explorer: front matter as fields, its table as a table', () =>
+test('a markdown file opens from the Explorer: front matter as fields, its table as a table', () =>
 	withVSCode(
 		'markdown',
 		{ files: { 'notes.md': notes } },
@@ -44,7 +44,7 @@ void test('a markdown file opens from the Explorer: front matter as fields, its 
 		}
 	));
 
-void test('a lyrics file opens from the Explorer; a sound file is not offered', () =>
+test('a lyrics file opens from the Explorer; a sound file is not offered', () =>
 	withVSCode(
 		'lyrics',
 		{
@@ -102,7 +102,7 @@ function toneWav(): Uint8Array {
 	return b;
 }
 
-void test('a sound file opens with Arbitrary UI as a player, which offers to open all of its kind', () =>
+test('a sound file opens with Arbitrary UI as a player, which offers to open all of its kind', () =>
 	withVSCode(
 		'sound-editor',
 		{ files: { 'tone.wav': toneWav() } },
@@ -134,7 +134,7 @@ void test('a sound file opens with Arbitrary UI as a player, which offers to ope
 		}
 	));
 
-void test("a song opened with Arbitrary UI sings its .lrc's lyrics, and follows edits to them", () =>
+test("a song opened with Arbitrary UI sings its .lrc's lyrics, and follows edits to them", () =>
 	withVSCode(
 		'song-lyrics',
 		{
@@ -170,7 +170,7 @@ void test("a song opened with Arbitrary UI sings its .lrc's lyrics, and follows 
 		}
 	));
 
-void test('a sound file beside the data plays in the preview: the host reads it', () =>
+test('a sound file beside the data plays in the preview: the host reads it', () =>
 	withVSCode(
 		'sound-beside',
 		{
@@ -190,7 +190,7 @@ void test('a sound file beside the data plays in the preview: the host reads it'
 		}
 	));
 
-void test('JSON pasted into a new, unsaved editor previews, as pasting into the web app does', () =>
+test('JSON pasted into a new, unsaved editor previews, as pasting into the web app does', () =>
 	withVSCode('untitled', {}, async ({ page, step, replaceText }) => {
 		await step('a new editor (Ctrl+N), JSON pasted in');
 		await page.keyboard.press('Control+N');
@@ -223,7 +223,7 @@ void test('JSON pasted into a new, unsaved editor previews, as pasting into the 
 		await previewShows(view, 'C-3');
 	}));
 
-void test('a table in the preview sorts by a column, as in the web app', () =>
+test('a table in the preview sorts by a column, as in the web app', () =>
 	withVSCode(
 		'sort',
 		{ examples: [example('01-tables')] },

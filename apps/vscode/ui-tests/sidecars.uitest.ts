@@ -12,7 +12,7 @@ import {
 	withVSCode
 } from './harness.ts';
 
-void test("a file's hints and CSS apply to its preview, and an edit to them shows on save", () =>
+test("a file's hints and CSS apply to its preview, and an edit to them shows on save", () =>
 	withVSCode(
 		'hints-and-css',
 		{ examples: [example('01-tables')] },
@@ -53,7 +53,7 @@ void test("a file's hints and CSS apply to its preview, and an edit to them show
 		}
 	));
 
-void test('*.hints.json files get completion and checking', () =>
+test('*.hints.json files get completion and checking', () =>
 	withVSCode(
 		'hints-schema',
 		{ files: { 'people.json': '[{"name":"Ann"}]', 'people.hints.json': '{}' } },
@@ -72,7 +72,7 @@ void test('*.hints.json files get completion and checking', () =>
 		}
 	));
 
-void test("a JSON Schema beside the data names its columns, as the schema's titles say", () =>
+test("a JSON Schema beside the data names its columns, as the schema's titles say", () =>
 	withVSCode(
 		'schema-beside',
 		{ examples: [example('01-tables')] },
@@ -88,7 +88,7 @@ void test("a JSON Schema beside the data names its columns, as the schema's titl
 		}
 	));
 
-void test("a folder's labels.json words the files below it, the nearest winning, under the file's own labels", () =>
+test("a folder's labels.json words the files below it, the nearest winning, under the file's own labels", () =>
 	withVSCode(
 		'folder-labels',
 		{
@@ -121,7 +121,7 @@ void test("a folder's labels.json words the files below it, the nearest winning,
 		}
 	));
 
-void test("a schema's $refs into other files in the workspace are followed", () =>
+test("a schema's $refs into other files in the workspace are followed", () =>
 	withVSCode(
 		'schema-refs',
 		{
@@ -146,7 +146,7 @@ void test("a schema's $refs into other files in the workspace are followed", () 
 		}
 	));
 
-void test('a value that breaks the schema is flagged, and hovering it says what the schema expects', () =>
+test('a value that breaks the schema is flagged, and hovering it says what the schema expects', () =>
 	withVSCode(
 		'schema-flags',
 		{

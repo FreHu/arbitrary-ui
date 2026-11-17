@@ -27,7 +27,16 @@ export function serve<In, Out>(handler: Handler<In, Out>) {
 		(m, transfer) => scope.postMessage(m, transfer ?? []),
 		new AbortController().signal
 	);
-	scope.onmessage = (e) => void handle(e.data);
+	scope.onmessage = (e) => {
+		const done = handle(e.data);
+		// A handler that rejects fails the worker as one that throws does: the page hears it (onLost).
+		if (done instanceof Promise)
+			done.catch((err: unknown) =>
+				setTimeout(() => {
+					throw err;
+				})
+			);
+	};
 }
 
 export interface ChannelOptions<In, Out> {
@@ -146,6 +155,11 @@ export class WorkerChannel<In, Out> {
 		this.#onPage ??= handler((m) => {
 			if (!signal.aborted) this.#o.onReply(m);
 		}, signal);
-		void this.#onPage(message);
+		const done = this.#onPage(message);
+		if (done instanceof Promise)
+			done.catch((e: unknown) => {
+				console.error(e);
+				if (!signal.aborted) this.#o.onLost?.();
+			});
 	}
 }

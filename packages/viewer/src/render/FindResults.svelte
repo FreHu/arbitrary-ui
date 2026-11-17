@@ -5,6 +5,7 @@
 	import { formatCount } from '@arbitrary-ui/core/infer/intl';
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 	import type { ValueHit } from '@arbitrary-ui/core/infer/value-search';
+	import { inBackground } from './in-background';
 	import { hintAt, settings, type RenderSettings } from './context';
 	import type { DocumentFind } from './document-find.svelte';
 
@@ -34,10 +35,12 @@
 	$effect(() => {
 		const at = find.at;
 		if (at === undefined) return;
-		void tick().then(() =>
-			list
-				?.querySelector(`[data-hit="${at}"]`)
-				?.scrollIntoView({ block: 'nearest' })
+		inBackground(
+			tick().then(() =>
+				list
+					?.querySelector(`[data-hit="${at}"]`)
+					?.scrollIntoView({ block: 'nearest' })
+			)
 		);
 	});
 

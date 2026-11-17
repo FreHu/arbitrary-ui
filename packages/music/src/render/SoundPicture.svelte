@@ -3,6 +3,7 @@
 	module
 >
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
+	import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 	import { load, oneOf, save } from '@arbitrary-ui/core/input/storage';
 	import { VISUALS, type VisualKind } from './visuals';
 
@@ -70,7 +71,7 @@
 	});
 	function toggleFull() {
 		if (full) void document.exitFullscreen().catch(() => {});
-		else void box?.requestFullscreen().catch(() => {});
+		else if (box) inBackground(box.requestFullscreen(), box);
 	}
 </script>
 

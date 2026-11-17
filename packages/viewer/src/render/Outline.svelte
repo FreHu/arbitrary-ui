@@ -4,6 +4,7 @@
 	import { pathPattern, type Path } from '@arbitrary-ui/core/infer/hints';
 	import { stringify } from '@arbitrary-ui/core/infer/json';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { inBackground } from './in-background';
 	import { copyText } from './clipboard';
 	import { DocumentFind } from './document-find.svelte';
 	import FindBox from './FindBox.svelte';
@@ -293,17 +294,23 @@
 						{ separator: true as const }
 					]
 				: []),
-			{ label: t('outline.copyPath'), onclick: () => void copyText(at, el) },
+			{
+				label: t('outline.copyPath'),
+				onclick: () => {
+					copyText(at, el);
+				}
+			},
 			{
 				label: t('outline.copyValue'),
-				onclick: () =>
-					void copyText(
+				onclick: () => {
+					copyText(
 						line.spelled
 							?? (typeof line.value === 'string'
 								? line.value
 								: (stringify(line.value, 2) ?? leafText(line.value))),
 						el
-					)
+					);
+				}
 			}
 		];
 	});
@@ -359,17 +366,19 @@
 			if (at >= (shown.get(o) ?? STEP))
 				shown.set(o, Math.ceil((at + 1) / STEP) * STEP);
 		});
-		void tick().then(() => {
-			const el = root?.querySelector<HTMLElement>(
-				`[data-outline="${CSS.escape(target)}"]`
-			);
-			if (!el) return;
-			el.scrollIntoView({ block: 'center' });
-			el.classList.remove('au-outline-flash');
-			// Restarts the animation when the same line flashes again.
-			void el.offsetWidth;
-			el.classList.add('au-outline-flash');
-		});
+		inBackground(
+			tick().then(() => {
+				const el = root?.querySelector<HTMLElement>(
+					`[data-outline="${CSS.escape(target)}"]`
+				);
+				if (!el) return;
+				el.scrollIntoView({ block: 'center' });
+				el.classList.remove('au-outline-flash');
+				// Restarts the animation when the same line flashes again.
+				void el.offsetWidth;
+				el.classList.add('au-outline-flash');
+			})
+		);
 	}
 
 	// svelte-ignore state_referenced_locally
@@ -416,13 +425,15 @@
 	function focusLine(id: string | undefined) {
 		if (id === undefined) return;
 		active = id;
-		void tick().then(() => {
-			const el = root?.querySelector<HTMLElement>(
-				`[data-outline="${CSS.escape(id)}"]`
-			);
-			el?.focus({ preventScroll: true });
-			el?.scrollIntoView({ block: 'nearest' });
-		});
+		inBackground(
+			tick().then(() => {
+				const el = root?.querySelector<HTMLElement>(
+					`[data-outline="${CSS.escape(id)}"]`
+				);
+				el?.focus({ preventScroll: true });
+				el?.scrollIntoView({ block: 'nearest' });
+			})
+		);
 	}
 	function onfocusin(e: FocusEvent) {
 		const id = lineEl(e)?.dataset.outline;

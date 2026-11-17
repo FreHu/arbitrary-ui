@@ -1,5 +1,6 @@
 import { tick } from 'svelte';
 import { SvelteSet } from 'svelte/reactivity';
+import { inBackground } from './in-background';
 import type { Row, RowKey } from '@arbitrary-ui/core/infer/shape';
 import { toggleIn, type JumpKey } from './table-view';
 
@@ -55,7 +56,7 @@ export class RowSelection {
 		if (!on) {
 			this.selected.clear();
 			this.active = this.#anchor = undefined;
-		} else void tick().then(() => this.focus());
+		} else inBackground(tick().then(() => this.focus()));
 	}
 
 	/** Back to the rows, so the keys reach them. */
@@ -98,11 +99,13 @@ export class RowSelection {
 		this.#host.goToPage(
 			Math.floor((this.#host.lineOf(r.key) ?? 0) / this.#host.pageSize())
 		);
-		void tick().then(() =>
-			this.#host
-				.box()
-				?.querySelector(`tr[data-row="${CSS.escape(String(r.key))}"]`)
-				?.scrollIntoView({ block: 'nearest' })
+		inBackground(
+			tick().then(() =>
+				this.#host
+					.box()
+					?.querySelector(`tr[data-row="${CSS.escape(String(r.key))}"]`)
+					?.scrollIntoView({ block: 'nearest' })
+			)
 		);
 	}
 

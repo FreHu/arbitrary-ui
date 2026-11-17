@@ -32,7 +32,7 @@
 				? markdownOf(c.changes, c, c.columns)
 				: `${JSON.stringify(jsonPatch(c.changes), null, 2)}\n`;
 		at = undefined;
-		void copyText(text, button);
+		copyText(text, button);
 	}
 </script>
 

@@ -59,7 +59,7 @@ export function activate(context: vscode.ExtensionContext) {
 				openCustomDocument: (uri) => ({ uri, dispose: () => {} }),
 				resolveCustomEditor: (document, panel) => {
 					editors.add(new Following(context, document.uri, panel, true));
-					void offerAsDefault(context, document.uri);
+					inBackground(offerAsDefault(context, document.uri));
 				}
 			} satisfies vscode.CustomReadonlyEditorProvider,
 			{
@@ -154,6 +154,18 @@ export function deactivate() {
  * now on? Yes writes the reader's own `workbench.editorAssociations`, as VS Code's "Configure
  * default editor" would; not now isn't asked again.
  */
+/** Starts work nobody waits for, saying so if it fails: in place of `void`, which drops the failure. */
+function inBackground(work: Thenable<unknown>) {
+	work.then(undefined, (e: unknown) => {
+		console.error(e);
+		vscode.window.showWarningMessage(
+			vscode.l10n.t("Arbitrary UI: that didn't work: {reason}", {
+				reason: e instanceof Error ? e.message : String(e)
+			})
+		);
+	});
+}
+
 async function offerAsDefault(
 	context: vscode.ExtensionContext,
 	uri: vscode.Uri
@@ -232,7 +244,7 @@ function compare(
 ) {
 	if (!files.some((u) => isDataFile(fileName(u)))) {
 		restored?.dispose();
-		void vscode.window.showInformationMessage(
+		vscode.window.showInformationMessage(
 			vscode.l10n.t('Arbitrary UI: no JSON, YAML, CSV or log files to compare.')
 		);
 		return;
@@ -355,11 +367,12 @@ abstract class Panel {
 			this.ready = true;
 			const early = this.early;
 			this.early = undefined;
-			void this.send(early);
+			inBackground(this.send(early));
 		} else if (m.type === 'showInSource') {
 			const uri = this.fileAt(m.file);
-			if (uri) void select(uri, m.start, m.end);
-		} else if (m.type === 'readBeside') void this.readBeside(m.id, m.path);
+			if (uri) inBackground(select(uri, m.start, m.end));
+		} else if (m.type === 'readBeside')
+			inBackground(this.readBeside(m.id, m.path));
 	}
 
 	/** The shown file's folder, which the data's paths to files start from; none for a comparison. */
@@ -378,7 +391,7 @@ abstract class Panel {
 			} catch {
 				// Not there: the webview says so.
 			}
-		void this.post({
+		this.post({
 			type: 'beside',
 			id,
 			bytes
@@ -401,18 +414,19 @@ abstract class Panel {
 		);
 		this.timer = setTimeout(() => {
 			this.pendingSince = undefined;
-			void this.send();
+			inBackground(this.send());
 		}, wait);
 	}
 
 	private async send(prepared?: Promise<ToWebview | undefined>) {
 		const message = await (prepared ?? this.message());
-		if (message) void this.post(message);
+		if (message) this.post(message);
 	}
 
 	/** Every message to the webview goes through here: VS Code types postMessage's as any. */
 	protected post(m: ToWebview) {
-		return this.panel.webview.postMessage(m);
+		// Refused only once the panel is closed, when nobody is left to show it to.
+		this.panel.webview.postMessage(m).then(undefined, () => {});
 	}
 
 	dispose() {
@@ -483,7 +497,7 @@ class Following extends Panel {
 		const offset = doc.offsetAt(e.selections[0].active);
 		clearTimeout(this.cursorTimer);
 		this.cursorTimer = setTimeout(
-			() => void this.post({ type: 'cursor', offset }),
+			() => this.post({ type: 'cursor', offset }),
 			CURSOR_DELAY_MS
 		);
 	}
@@ -566,15 +580,17 @@ class Following extends Panel {
 		if (m.type !== 'saveView') return super.receive(m);
 		// For every file, as the button says: the user's settings, not this workspace's.
 		if (m.always)
-			void vscode.workspace
-				.getConfiguration('arbitraryUi')
-				.update(
-					'saveViewAutomatically',
-					true,
-					vscode.ConfigurationTarget.Global
-				);
+			inBackground(
+				vscode.workspace
+					.getConfiguration('arbitraryUi')
+					.update(
+						'saveViewAutomatically',
+						true,
+						vscode.ConfigurationTarget.Global
+					)
+			);
 		if (isUntitled(this.uri))
-			void vscode.window.showInformationMessage(
+			vscode.window.showInformationMessage(
 				vscode.l10n.t(
 					'Arbitrary UI: save the file first; its hints go beside it.'
 				)
@@ -585,7 +601,7 @@ class Following extends Panel {
 				(saved) => saved && this.sendSoon(),
 				// A folder VS Code can't write to: the file can't be made, opened or saved.
 				(e: unknown) =>
-					void vscode.window.showWarningMessage(
+					vscode.window.showWarningMessage(
 						vscode.l10n.t(
 							"Arbitrary UI: couldn't write the view into {name}: {reason}",
 							{
@@ -688,7 +704,7 @@ class Comparison extends Panel {
 		const names = m.files.map((f) => f.name).join(', ');
 		if (names === this.skipped) return;
 		this.skipped = names;
-		void vscode.window.showWarningMessage(
+		vscode.window.showWarningMessage(
 			vscode.l10n.t('Arbitrary UI: left out of the comparison: {files}', {
 				files: m.files.map((f) => `${f.name} (${f.error})`).join('; ')
 			})
@@ -796,7 +812,7 @@ async function writeHints(
 	const after = editHints(before, edits);
 	const name = fileName(uri);
 	if (after === before) {
-		void vscode.window.showWarningMessage(
+		vscode.window.showWarningMessage(
 			vscode.l10n.t(
 				"Arbitrary UI: couldn't save the view: {name} isn't a JSON object. Fix it, then save again.",
 				{ name }
@@ -811,7 +827,7 @@ async function writeHints(
 		after
 	);
 	if (!(await vscode.workspace.applyEdit(edit))) {
-		void vscode.window.showWarningMessage(
+		vscode.window.showWarningMessage(
 			vscode.l10n.t("Arbitrary UI: couldn't write the view into {name}.", {
 				name
 			})
@@ -819,7 +835,7 @@ async function writeHints(
 		return false;
 	}
 	if (dirty) {
-		void vscode.window.showInformationMessage(
+		vscode.window.showInformationMessage(
 			vscode.l10n.t(
 				'Arbitrary UI: the view is in {name}, which has unsaved changes; save it to see them in the preview.',
 				{ name }

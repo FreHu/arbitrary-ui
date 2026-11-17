@@ -1,5 +1,6 @@
 import type { Peaks } from '../infer/audio';
 import { fitCanvas } from '@arbitrary-ui/viewer/render/canvas';
+import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 
 /** Columns kept from a decoded clip: enough for a wide waveform, little to store. */
 const COLUMNS = 1200;
@@ -95,7 +96,7 @@ let shared: AudioContext | undefined;
 /** One context for everything that plays, created on the first click. */
 export function audioContext(): AudioContext {
 	shared ??= new AudioContext();
-	if (shared.state === 'suspended') void shared.resume();
+	if (shared.state === 'suspended') inBackground(shared.resume());
 	return shared;
 }
 

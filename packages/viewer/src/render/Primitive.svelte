@@ -183,7 +183,9 @@
 {#snippet copy()}
 	<button
 		class="copy"
-		onclick={(e) => copyText(f.text, e.currentTarget)}
+		onclick={(e) => {
+			copyText(f.text, e.currentTarget);
+		}}
 		use:tooltip={t('value.copyOriginal')}
 	>
 		{t('common.copy')}

@@ -55,6 +55,7 @@
 </script>
 
 <script lang="ts">
+	import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 	import { onMount } from 'svelte';
 	import type * as Monaco from 'monaco-editor';
 	import type { EditorLanguage } from './languages';
@@ -87,7 +88,8 @@
 
 	/** Reformats via Monaco's formatter, which edits text and so keeps numbers JSON.parse would round. */
 	export function format() {
-		void editor?.getAction('editor.action.formatDocument')?.run();
+		const run = editor?.getAction('editor.action.formatDocument')?.run();
+		if (run) inBackground(run);
 	}
 
 	/** Selects text by offsets and scrolls it into the middle of the editor. */
@@ -250,7 +252,9 @@
 				synced = model.getValue();
 				if (synced !== value) value = synced;
 				// Monaco measures glyphs once; redo it after the web font arrives.
-				void document.fonts.ready.then(() => monaco.editor.remeasureFonts());
+				inBackground(
+					document.fonts.ready.then(() => monaco.editor.remeasureFonts())
+				);
 				editor.onDidChangeModelContent(() => {
 					// Before the next frame draws: a paste can turn the document heavy.
 					editor!.updateOptions(lightenFor(model!));

@@ -1,5 +1,9 @@
 <script lang="ts">
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
+	import {
+		inBackground,
+		startInBackground
+	} from '@arbitrary-ui/viewer/render/in-background';
 	import { onDestroy, tick } from 'svelte';
 	import type { Peaks, Sound } from '../infer/audio';
 	import { t as appT } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -99,7 +103,7 @@
 		if (!el) return;
 		el.currentTime = seconds;
 		time = seconds;
-		if (el.paused) void toggle();
+		if (el.paused) inBackground(toggle(), el);
 	};
 	// Given back when this player goes, so lyrics left beside no sound stop offering to play.
 	$effect(() => {
@@ -225,7 +229,7 @@
 	$effect(() => {
 		if (!el || started || !queue?.autoplay) return;
 		started = true;
-		void toggle();
+		inBackground(toggle());
 	});
 
 	/** The sound's bytes, for its quality check: from the data, or from the file beside it. */
@@ -284,7 +288,7 @@
 			icon={playing ? IconPause : IconPlay}
 			label={playing ? t('music.pause') : t('music.play')}
 			title={sound.inline ? caption : sound.src}
-			onclick={toggle}
+			onclick={startInBackground(toggle)}
 		/>
 		{#if peaks}
 			<Waveform

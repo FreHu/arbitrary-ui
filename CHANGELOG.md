@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-17
 
+- An action that fails says so wherever the viewer runs, in VS Code, the browser extension and exported pages too: saving a setting, opening a file from the preview, downloading a chart's picture, a playlist's quality check.
 - When something you did fails and nothing else says so, a message at the bottom of the window says what went wrong, instead of the click doing nothing.
 - A document whose schema couldn't be checked says so above it, with why, instead of looking as if nothing breaks the schema; the command line warns the same.
 - The display settings pick how many rows a table's page starts with, and whether its page buttons sit above the table, below it, or both.

@@ -14,7 +14,7 @@ import {
 	withVSCode
 } from './harness.ts';
 
-void test('Compare Folder in Preview combines the files of a folder', () =>
+test('Compare Folder in Preview combines the files of a folder', () =>
 	withVSCode(
 		'compare-folder',
 		{ examples: [example('04-comparisons/17-appsettings')] },
@@ -29,7 +29,7 @@ void test('Compare Folder in Preview combines the files of a folder', () =>
 		}
 	));
 
-void test('Compare in Preview combines the files picked in the Explorer', () =>
+test('Compare in Preview combines the files picked in the Explorer', () =>
 	withVSCode(
 		'compare-files',
 		{ examples: [example('04-comparisons/19-dependency-upgrade')] },
@@ -56,7 +56,7 @@ void test('Compare in Preview combines the files picked in the Explorer', () =>
 		}
 	));
 
-void test("a compared folder's labels.json words all its files, each file's own labels its part", () =>
+test("a compared folder's labels.json words all its files, each file's own labels its part", () =>
 	withVSCode(
 		'compare-labels',
 		{

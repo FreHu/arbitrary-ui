@@ -5,6 +5,7 @@
 common:
   # Button or submenu that copies something: a value, a captured response, rows. A verb.
   copy: 'Копіювати'
+  failed: 'Не вдалося: {reason}. Подробиці — в консолі браузера'
   # Brief message at the bottom of the window when the browser refused a copy to the clipboard:
   # usually because the page wasn't focused (another window or the developer tools were).
   copyFailed: 'Не вдалося скопіювати: браузер заблокував буфер обміну. Клацніть на сторінці й спробуйте ще раз'
@@ -239,7 +240,6 @@ app:
   # Warning line. {name} is a file name, e.g. orders.csv, shown in bold; {error} is the reason, in
   # English.
   skippedFile: 'Пропущено {name}: не вдалося прочитати ({error})'
-  failed: 'Не вдалося: {reason}. Подробиці — в консолі браузера'
   # Brief message at the bottom of the window when a built-in example's data didn't arrive.
   exampleLoadFailed: 'Не вдалося завантажити приклад: можливо, ви офлайн або сайт тим часом оновився. Перезавантажте сторінку'
   # Brief message when the browser extension opened the app with a response in a shape it can't read:

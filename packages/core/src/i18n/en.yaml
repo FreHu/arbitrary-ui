@@ -7,6 +7,9 @@
 common:
   # Button or submenu that copies something: a value, a captured response, rows. A verb.
   copy: 'Copy'
+  # A toast when something the reader did failed and nothing else said so. {reason} is the
+  # browser's message, in English.
+  failed: "That didn't work: {reason}. The browser's console has the details"
   # Brief message at the bottom of the window when the browser refused a copy to the clipboard:
   # usually because the page wasn't focused (another window or the developer tools were).
   copyFailed: "Couldn't copy: the browser blocked the clipboard. Click into the page and try again"
@@ -264,9 +267,6 @@ app:
   # Warning line. {name} is a file name, e.g. orders.csv, shown in bold; {error} is the reason, in
   # English.
   skippedFile: "Skipped {name}: couldn't read it ({error})"
-  # A toast when something the reader did failed and nothing else said so. {reason} is the
-  # browser's message, in English.
-  failed: "That didn't work: {reason}. The browser's console has the details"
   # Brief message at the bottom of the window when a built-in example's data didn't arrive.
   exampleLoadFailed: "Couldn't load the example: you may be offline, or the site was updated. Reload the page to try again"
   # Brief message when the browser extension opened the app with a response in a shape it can't read:
@@ -1036,9 +1036,9 @@ select:
 # marked, which would otherwise read as "nothing breaks it".
 schemaUnchecked:
   # {message} is the reason, in English (the schema isn't JSON, the checker couldn't run it).
-  reason: 'Not checked against the schema: {message}. Values that break it aren''t marked.'
+  reason: "Not checked against the schema: {message}. Values that break it aren't marked."
   # The check couldn't run where the viewer is shown (no worker allowed there, or it stopped).
-  lost: 'Not checked against the schema: the check couldn''t run here. Values that break it aren''t marked.'
+  lost: "Not checked against the schema: the check couldn't run here. Values that break it aren't marked."
 
 # Tooltips on a value that breaks the data's JSON Schema (a file beside the data that says what
 # it may hold). Each says what the schema expects there. {limit} and {step} are numbers.

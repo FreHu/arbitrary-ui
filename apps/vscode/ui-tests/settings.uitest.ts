@@ -12,7 +12,7 @@ import {
 	withVSCode
 } from './harness.ts';
 
-void test('arbitraryUi.theme restyles an open preview', () =>
+test('arbitraryUi.theme restyles an open preview', () =>
 	withVSCode(
 		'theme',
 		{ examples: [example('01-tables')] },

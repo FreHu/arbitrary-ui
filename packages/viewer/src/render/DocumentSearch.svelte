@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { inBackground, startInBackground } from './in-background';
 	import { tooltip } from './tooltip';
 	import FindBox from './FindBox.svelte';
 	import FindResults from './FindResults.svelte';
@@ -90,7 +91,7 @@
 				: document.querySelector('.au-root') === root;
 		if (!mine) return;
 		e.preventDefault();
-		void show();
+		inBackground(show());
 	}
 </script>
 
@@ -106,7 +107,7 @@
 		bind:this={opener}
 		class="icon-button opener"
 		class:open
-		onclick={show}
+		onclick={startInBackground(show)}
 		aria-label={t('find.open')}
 		use:tooltip={t('find.openTitle')}
 	>
@@ -136,8 +137,8 @@
 					problem={find.problem}
 					canStep={!!find.found?.paths.length}
 					onstep={(by) => find.step(by)}
-					onescape={() => void close()}
-					onclose={() => void close()}
+					onescape={() => inBackground(close())}
+					onclose={() => inBackground(close())}
 					ondown={() =>
 						// Into the list, as a menu's arrow does.
 						(input?.getRootNode() as Document | ShadowRoot | undefined)

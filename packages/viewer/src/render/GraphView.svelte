@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { inBackground } from './in-background';
 	import ChartCloseButton from './ChartCloseButton.svelte';
 	import type { Graph } from '@arbitrary-ui/core/infer/graph';
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
@@ -75,10 +76,15 @@
 			: []),
 		takeAlong(
 			t('chart.image'),
-			() => void copyImage(png(), canvas),
+			() => {
+				copyImage(png(), canvas);
+			},
 			() =>
-				void png().then((b) =>
-					downloadFile(`${title || 'graph'}.png`, b, 'image/png')
+				inBackground(
+					png().then((b) =>
+						downloadFile(`${title || 'graph'}.png`, b, 'image/png')
+					),
+					canvas
 				)
 		),
 		csvItem(title || 'graph', csvRows)

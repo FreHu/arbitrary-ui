@@ -6,6 +6,7 @@ import svelte from 'eslint-plugin-svelte';
 import { defineConfig, includeIgnoreFile } from 'eslint/config';
 import globals from 'globals';
 import ts from 'typescript-eslint';
+import noPromiseHandler from './scripts/eslint/no-promise-handler.js';
 
 const gitignorePath = path.resolve(import.meta.dirname, '.gitignore');
 
@@ -103,10 +104,55 @@ export default defineConfig(
 			'@typescript-eslint/no-unnecessary-type-assertion': 'error',
 			// `[object Object]` in a cell or a tooltip: objects go through stringify or rawText.
 			'@typescript-eslint/no-base-to-string': 'error',
-			// A rejection nobody handles fails silently: `await`, `.catch`, or `void` when that's intended.
-			'@typescript-eslint/no-floating-promises': 'error',
+			// A rejection nobody handles fails silently: `await` it or `.catch` it. `void` doesn't
+			// count: it was how most failures went unseen. VS Code's Thenables count too.
+			'@typescript-eslint/no-floating-promises': [
+				'error',
+				{
+					ignoreVoid: false,
+					checkThenables: true,
+					// What can't fail, or says so itself.
+					allowForKnownSafeCalls: [
+						{
+							from: 'package',
+							package: 'svelte',
+							name: ['tick', 'unmount']
+						},
+						{
+							from: 'package',
+							package: '@sveltejs/kit',
+							name: 'goto'
+						},
+						{
+							from: 'package',
+							package: 'node:test',
+							name: 'test'
+						},
+						{
+							from: 'package',
+							package: 'vscode',
+							name: [
+								'showInformationMessage',
+								'showWarningMessage',
+								'showErrorMessage'
+							]
+						},
+						{
+							from: 'file',
+							path: 'packages/viewer/src/render/clipboard.ts',
+							name: ['copyText', 'copyImage']
+						}
+					]
+				}
+			],
 			'@typescript-eslint/no-misused-promises': 'error'
 		}
+	},
+	{
+		// no-misused-promises for what it can't see: Svelte's on* attributes and props.
+		files: ['**/*.svelte'],
+		plugins: { local: { rules: { 'no-promise-handler': noPromiseHandler } } },
+		rules: { 'local/no-promise-handler': 'error' }
 	},
 	{
 		// Not in components: `value = $bindable()` marks a prop bindable, it isn't a default.

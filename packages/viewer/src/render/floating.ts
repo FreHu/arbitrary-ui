@@ -1,4 +1,5 @@
 import { tick } from 'svelte';
+import { inBackground } from './in-background';
 import { focusedNear } from './shadow';
 
 /** Where a popup opened from `anchor` goes: under it, from its left edge. */
@@ -44,11 +45,13 @@ export function floating(
 	if (o.focus) {
 		const selector = o.focus;
 		const fromKeyboard = !!opener?.matches(':focus-visible');
-		void tick().then(() =>
-			(o.focusOnlyFromKeyboard && !fromKeyboard
-				? node
-				: node.querySelector<HTMLElement>(selector)
-			)?.focus()
+		inBackground(
+			tick().then(() =>
+				(o.focusOnlyFromKeyboard && !fromKeyboard
+					? node
+					: node.querySelector<HTMLElement>(selector)
+				)?.focus()
+			)
 		);
 	}
 	// The visual viewport: what is on screen, even when the page is zoomed or wider than it.

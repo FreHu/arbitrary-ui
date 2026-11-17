@@ -12,7 +12,7 @@ const people = JSON.stringify([
 	{ name: 'Bob', age: 35 }
 ]);
 
-void test('a sort set in the preview is saved into the hints file, which then opens sorted', () =>
+test('a sort set in the preview is saved into the hints file, which then opens sorted', () =>
 	withVSCode(
 		'save-view',
 		{ files: { 'people.json': people } },

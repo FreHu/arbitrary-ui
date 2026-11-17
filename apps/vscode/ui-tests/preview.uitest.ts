@@ -14,7 +14,7 @@ import {
 	withVSCode
 } from './harness.ts';
 
-void test('the editor title button opens a preview beside the file', () =>
+test('the editor title button opens a preview beside the file', () =>
 	withVSCode(
 		'open-from-editor-title',
 		{ examples: [example('01-tables')] },
@@ -40,7 +40,7 @@ void test('the editor title button opens a preview beside the file', () =>
 		}
 	));
 
-void test('the Explorer opens a preview of a YAML file', () =>
+test('the Explorer opens a preview of a YAML file', () =>
 	withVSCode(
 		'open-from-explorer',
 		{ examples: [example('02-objects')] },
@@ -66,7 +66,7 @@ void test('the Explorer opens a preview of a YAML file', () =>
 		}
 	));
 
-void test('the preview follows the active file, as picking one in the sidebar does', () =>
+test('the preview follows the active file, as picking one in the sidebar does', () =>
 	withVSCode(
 		'follows-active-file',
 		{ examples: [example('01-tables'), example('02-objects')] },
@@ -98,7 +98,7 @@ void test('the preview follows the active file, as picking one in the sidebar do
 		}
 	));
 
-void test('the preview shows what is saved: an edit shows on save, not before', () =>
+test('the preview shows what is saved: an edit shows on save, not before', () =>
 	withVSCode(
 		'updates-on-save',
 		{

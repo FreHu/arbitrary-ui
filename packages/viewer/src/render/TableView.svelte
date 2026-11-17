@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { inBackground, startInBackground } from './in-background';
 	import { tooltip } from './tooltip';
 	import { below } from './floating';
 	import { tick, untrack, type Snippet } from 'svelte';
@@ -421,11 +422,18 @@
 			{ separator: true },
 			copyItem({
 				value: cell === undefined ? undefined : cellText,
-				copy: (s) => void copyText(s, box),
+				copy: (s) => {
+					copyText(s, box);
+				},
 				column:
-					column && ((sep) => void copyText(columnText(of, column, sep), box)),
+					column
+					&& ((sep) => {
+						copyText(columnText(of, column, sep), box);
+					}),
 				csv: {
-					copy: () => void copyText(csvText(), box),
+					copy: () => {
+						copyText(csvText(), box);
+					},
 					download: () => downloadCsv()
 				}
 			})
@@ -1083,20 +1091,20 @@
 				if (getSelection()?.toString()) return;
 				const of = sel.rows.length ? sel.rows : [row].filter((r) => !!r);
 				if (!of.length) return;
-				void copyText(toTsv(cm.columns, cm.headers, of), box);
+				copyText(toTsv(cm.columns, cm.headers, of), box);
 				break;
 			}
 			case 'f':
 				if (e.ctrlKey || e.metaKey || e.altKey) return;
 				searchOpen = true;
 				// Already open (with a query kept): back into it.
-				void tick().then(() => searchInput?.focus());
+				inBackground(tick().then(() => searchInput?.focus()));
 				break;
 			default:
 				if (/^[1-9]$/.test(e.key) && !(e.ctrlKey || e.metaKey || e.altKey)) {
 					const c = cm.columns[Number(e.key) - 1];
 					if (!c) return;
-					void headerMenu(c);
+					inBackground(headerMenu(c));
 					break;
 				}
 				return;
@@ -1156,7 +1164,7 @@
 		bind:pageSize={rv.pageSize}
 		selecting={sel.on}
 		canJump={navRows.length > 0}
-		onpage={toPage}
+		onpage={startInBackground(toPage)}
 		onjump={(key) => {
 			sel.jump(key);
 			sel.focus();
@@ -1395,7 +1403,9 @@
 					<button
 						class={BUTTON}
 						disabled={!sel.rows.length}
-						onclick={() => copyText(csvText(sel.rows), box)}
+						onclick={() => {
+							copyText(csvText(sel.rows), box);
+						}}
 					>
 						{t('table.copyCsv')}
 					</button>

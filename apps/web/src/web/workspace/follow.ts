@@ -1,6 +1,8 @@
 // An open file that something else writes to (a log) shows its new text without a click into
 // the page: checked about once a second while the page is visible.
 
+import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
+
 /** After the page has drawn what a check changed: its cost belongs to the check. */
 const painted = () =>
 	new Promise<void>((r) => requestAnimationFrame(() => setTimeout(r)));
@@ -32,11 +34,11 @@ export function followDisk(
 		}
 		if (stopped) return;
 		timer = setTimeout(
-			() => void run(),
+			() => inBackground(run()),
 			Math.max(every, 2 * (performance.now() - start))
 		);
 	};
-	timer = setTimeout(() => void run(), every);
+	timer = setTimeout(() => inBackground(run()), every);
 	return () => {
 		stopped = true;
 		clearTimeout(timer);

@@ -1,5 +1,6 @@
 {
 	"common.copy": "Kopírovat",
+	"common.failed": "To se nepovedlo: {reason}. Podrobnosti jsou v konzoli prohlížeče",
 	"common.copyFailed": "Nepodařilo se zkopírovat: prohlížeč nepovolil schránku. Klikněte do stránky a zkuste to znovu",
 	"common.empty": "(prázdné)",
 	"common.hints": "Pokyny",
@@ -110,7 +111,6 @@
 	"app.saveTitle": "Zapsat data do souboru (Ctrl+S)",
 	"app.showDocuments": "Zobrazit dokumenty",
 	"app.skippedFile": "Přeskočeno {name}: nepodařilo se přečíst ({error})",
-	"app.failed": "To se nepovedlo: {reason}. Podrobnosti jsou v konzoli prohlížeče",
 	"app.exampleLoadFailed": "Příklad se nepodařilo načíst: možná jste offline, nebo se web mezitím aktualizoval. Načtěte stránku znovu",
 	"app.handoffUnreadable": "Rozšíření prohlížeče poslalo něco, co tato verze aplikace neumí přečíst. Aktualizujte rozšíření, nebo v něm použijte „Otevřít text“ a text sem vložte",
 	"app.misnamed": "{names}: nejde o to, co říká název. Otevřeno podle skutečného obsahu souboru; přejmenování opraví název",

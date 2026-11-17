@@ -1,5 +1,9 @@
 <script lang="ts">
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
+	import {
+		inBackground,
+		startInBackground
+	} from '@arbitrary-ui/viewer/render/in-background';
 	// The reader's own files and folders, at the top of the sidebar.
 	import IconFileJson from '~icons/lucide/file-json';
 	import IconFolder from '~icons/lucide/folder';
@@ -154,7 +158,8 @@
 				return;
 			}
 			editing = undefined;
-			if (done && e.mode === 'file') void open({ id: e.id, path: done });
+			if (done && e.mode === 'file')
+				inBackground(open({ id: e.id, path: done }));
 		} catch (err) {
 			e.error = reason(err);
 		} finally {
@@ -224,11 +229,14 @@
 		if (kind === 'file')
 			items.push({
 				label: t('sidebar.duplicate'),
-				onclick: () => void duplicate(id, path)
+				onclick: () => inBackground(duplicate(id, path))
 			});
 		items.push(
 			{ separator: true },
-			{ label: t('sidebar.delete'), onclick: () => void remove(id, path, kind) }
+			{
+				label: t('sidebar.delete'),
+				onclick: () => inBackground(remove(id, path, kind))
+			}
 		);
 		return items;
 	}
@@ -254,7 +262,7 @@
 		kind: 'file' | 'folder'
 	) {
 		if (e.key === 'F2') startEditing(id, path, 'rename');
-		else if (e.key === 'Delete') void remove(id, path, kind);
+		else if (e.key === 'Delete') inBackground(remove(id, path, kind));
 		else return;
 		e.preventDefault();
 	}
@@ -269,13 +277,13 @@
 				onkeydown={(e) => {
 					// An input method's Enter commits its candidate; it is not the name's Enter.
 					if (e.isComposing || e.keyCode === 229) return;
-					if (e.key === 'Enter') void commitName();
+					if (e.key === 'Enter') inBackground(commitName());
 					else if (e.key === 'Escape') editing = undefined;
 					else return;
 					e.preventDefault();
 				}}
 				oninput={() => editing && (editing.error = undefined)}
-				onblur={() => void commitName()}
+				onblur={() => inBackground(commitName())}
 				aria-label={label}
 				aria-invalid={!!editing.error}
 				spellcheck="false"
@@ -316,7 +324,7 @@
 			class:on={isCurrent(id, f.path)}
 			aria-current={isCurrent(id, f.path) ? 'true' : undefined}
 			use:tooltip={f.path}
-			onclick={() => open({ id, path: f.path })}
+			onclick={() => inBackground(open({ id, path: f.path }))}
 			oncontextmenu={(e) => openMenu(e, itemsFor(id, f.path, 'file'))}
 			onkeydown={(e) => onItemKey(e, id, f.path, 'file')}
 		>
@@ -400,12 +408,12 @@
 			use:tooltip={t(
 				supported() ? 'sidebar.openFilesTitle' : 'app.openFilesTitle'
 			)}
-			onclick={async () => {
+			onclick={startInBackground(async () => {
 				if (!supported()) return onopenfiles();
 				const picked = await ws.pickFiles();
 				if (picked.length > 1) oncompare(picked);
 				else if (picked[0]) onopen(picked[0]);
-			}}
+			})}
 		>
 			{t('app.openFiles')}
 		</button>
@@ -414,11 +422,11 @@
 				<button
 					class="icon-button tool"
 					use:tooltip={t('sidebar.openFolderTitle')}
-					onclick={async () => {
+					onclick={startInBackground(async () => {
 						const o = await ws.pickFolder();
 						const path = o?.files?.[0]?.path;
 						if (o && path) onopen({ id: o.entry.id, path });
-					}}
+					})}
 				>
 					<IconFolderPlus aria-hidden="true" />
 					<span class="sr-only">{t('sidebar.openFolder')}</span>
@@ -473,7 +481,7 @@
 							onclick={() =>
 								kind === 'folder' && o.access === 'granted'
 									? toggle(id)
-									: open({ id })}
+									: inBackground(open({ id }))}
 							oncontextmenu={kind === 'folder' && o.access === 'granted'
 								? (e) => openMenu(e, itemsFor(id, '', 'folder', true))
 								: undefined}
@@ -509,7 +517,7 @@
 						<button
 							class="icon-button tool on-hover"
 							use:tooltip={t('sidebar.forgetTitle', { name })}
-							onclick={() => ws.forget(id)}
+							onclick={() => inBackground(ws.forget(id))}
 						>
 							<IconX aria-hidden="true" />
 							<span class="sr-only">{t('sidebar.forget', { name })}</span>

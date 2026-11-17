@@ -157,7 +157,7 @@
 			code.dataset.drawn = '';
 		}
 		return () => {
-			for (const d of drawn) void unmount(d);
+			for (const d of drawn) unmount(d);
 		};
 	}
 

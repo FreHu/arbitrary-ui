@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	import type { Snippet } from 'svelte';
 	import IconExternalLink from '~icons/lucide/external-link';
@@ -99,9 +100,11 @@
 	 */
 	let developing = $state(false);
 	if (typeof chrome !== 'undefined' && chrome.management)
-		void chrome.management
-			.getSelf()
-			.then((self) => (developing = self.installType === 'development'));
+		inBackground(
+			chrome.management
+				.getSelf()
+				.then((self) => (developing = self.installType === 'development'))
+		);
 	/** Where "Open in app" goes: the deployed app, or a dev server on this machine. */
 	let chosenTarget = $state<AppTarget>(
 		loadSetting('arbitrary-ui:app-target') === 'local' ? 'local' : 'web'
@@ -249,7 +252,9 @@
 			</button>
 			<button
 				class={btn}
-				onclick={(e) => copyText(current.text, e.currentTarget)}
+				onclick={(e) => {
+					copyText(current.text, e.currentTarget);
+				}}
 			>
 				{t('common.copy')}
 			</button>

@@ -37,7 +37,9 @@ export function mayLoad(
 					if (a === 'always') s.webMedia?.turnOn();
 					resolve(a !== 'no');
 					// After the click that answered has finished with its button.
-					queueMicrotask(() => void unmount(dialog));
+					queueMicrotask(() => {
+						unmount(dialog);
+					});
 				}
 			}
 		});

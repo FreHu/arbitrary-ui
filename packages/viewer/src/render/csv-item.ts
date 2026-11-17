@@ -37,7 +37,9 @@ export function csvItem(
 ): MenuItem {
 	return takeAlong(
 		'CSV',
-		() => void copyText(toCsvText(rows())),
+		() => {
+			copyText(toCsvText(rows()));
+		},
 		() => downloadFile(`${name || 'chart'}.csv`, toCsvText(rows()), 'text/csv')
 	);
 }

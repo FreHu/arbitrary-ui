@@ -11,5 +11,6 @@
 	"Arbitrary UI: the view is in {name}, which has unsaved changes; save it to see them in the preview.": "Arbitrary UI: zobrazení je zapsané v souboru {name}, který má neuložené změny; uložte ho a náhled ho ukáže.",
 	"Arbitrary UI: open every {ext} file with Arbitrary UI from now on?": "Arbitrary UI: otevírat od teď každý soubor {ext} v Arbitrary UI?",
 	"Always": "Vždy",
-	"Not now": "Teď ne"
+	"Not now": "Teď ne",
+	"Arbitrary UI: that didn't work: {reason}": "Arbitrary UI: to se nepovedlo: {reason}"
 }

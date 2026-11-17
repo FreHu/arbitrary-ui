@@ -1,4 +1,5 @@
 // The renderer of an exported page: reads the document the page carries and shows it.
+import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
 import ValueViewer from '@arbitrary-ui/viewer/ValueViewer.svelte';
 import { mount } from 'svelte';
@@ -11,21 +12,23 @@ import {
 import './export.css';
 import '@arbitrary-ui/shipped/install';
 
-void docText(document.getElementById(DOC_ID)!).then((text) => {
-	const { value, path, nonFinite, fileName, log, ...settings } = parseJson(
-		text
-	) as ExportedDoc;
-	mount(ValueViewer, {
-		target: document.getElementById('app')!,
-		props: {
-			value: withNonFinite(value, nonFinite),
-			path,
-			settings,
-			printedName: fileName,
-			log,
-			// The schema check parses the page's own JSON for the value, a far cheaper copy than the
-			// value; not where non-finite numbers were put back after parsing.
-			source: nonFinite?.length ? undefined : { text, key: 'value' }
-		}
-	});
-});
+inBackground(
+	docText(document.getElementById(DOC_ID)!).then((text) => {
+		const { value, path, nonFinite, fileName, log, ...settings } = parseJson(
+			text
+		) as ExportedDoc;
+		mount(ValueViewer, {
+			target: document.getElementById('app')!,
+			props: {
+				value: withNonFinite(value, nonFinite),
+				path,
+				settings,
+				printedName: fileName,
+				log,
+				// The schema check parses the page's own JSON for the value, a far cheaper copy than the
+				// value; not where non-finite numbers were put back after parsing.
+				source: nonFinite?.length ? undefined : { text, key: 'value' }
+			}
+		});
+	})
+);

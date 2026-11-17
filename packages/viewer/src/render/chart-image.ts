@@ -2,6 +2,7 @@
 // around the plot's SVG, drawn together as one SVG, or a PNG of it.
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { copyImage, copyText } from './clipboard';
+import { inBackground } from './in-background';
 import { downloadFile } from './download';
 import { takeAlong, type MenuItem } from './menu';
 import { standaloneSvg } from './svg-file';
@@ -164,15 +165,22 @@ export function imageItems(
 	return [
 		takeAlong(
 			t('chart.image'),
-			() => void copyImage(svgPng(svg()), figure),
+			() => {
+				copyImage(svgPng(svg()), figure);
+			},
 			() =>
-				void svgPng(svg()).then((png) =>
-					downloadFile(`${file}.png`, png, 'image/png')
+				inBackground(
+					svgPng(svg()).then((png) =>
+						downloadFile(`${file}.png`, png, 'image/png')
+					),
+					figure
 				)
 		),
 		takeAlong(
 			'SVG',
-			() => void copyText(new XMLSerializer().serializeToString(svg()), figure),
+			() => {
+				copyText(new XMLSerializer().serializeToString(svg()), figure);
+			},
 			() =>
 				downloadFile(
 					`${file}.svg`,

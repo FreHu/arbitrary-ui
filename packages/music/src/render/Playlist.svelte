@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Path } from '@arbitrary-ui/core/infer/hints';
+	import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 	import { formatCount } from '@arbitrary-ui/core/infer/intl';
 	import {
 		spokenLength,
@@ -115,7 +116,7 @@
 			(songsBox?.closest('.playlist')?.clientWidth ?? 800)
 				* (devicePixelRatio || 1)
 		);
-		void album.run(songs(), Math.max(320, Math.min(2400, width)));
+		inBackground(album.run(songs(), Math.max(320, Math.min(2400, width))));
 	}
 	const percent = $derived(
 		new Intl.NumberFormat(s.format.locale, { style: 'percent' }).format(

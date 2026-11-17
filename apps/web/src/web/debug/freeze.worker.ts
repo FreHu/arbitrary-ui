@@ -13,7 +13,9 @@ import {
 
 /** Saved in the browser for the next load, and in dev handed to the server straight away. */
 function keep(r: Report) {
-	void saveReport(r);
+	saveReport(r).catch((e: unknown) =>
+		console.error("Freeze recorder: couldn't keep the report", e)
+	);
 	if (import.meta.env.DEV)
 		void fetch('/__freeze', { method: 'POST', body: reportText(r) }).catch(
 			() => {}

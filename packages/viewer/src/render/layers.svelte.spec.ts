@@ -24,7 +24,7 @@ function button(css = '') {
 		props: { title: 'Prices', onclose: () => {} }
 	});
 	cleanup.push(() => {
-		void unmount(app);
+		unmount(app);
 		target.remove();
 		style.remove();
 	});

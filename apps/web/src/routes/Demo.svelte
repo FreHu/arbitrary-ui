@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 	import { resolve } from '$app/paths';
 	import { exampleFromLink } from '@arbitrary-ui/core/examples';
 	import { parseHints } from '@arbitrary-ui/core/infer/hints';
@@ -107,15 +108,17 @@
 		const example = exampleFromLink(ALL, id);
 		if (!example) return;
 		let stale = false;
-		void loadExample(example).then((l) => {
-			if (stale) return;
-			doc = docOf({
-				text: l.text,
-				name: example.file,
-				hints: parseHints(l.hints || '{}').hints,
-				css: l.css
-			});
-		});
+		inBackground(
+			loadExample(example).then((l) => {
+				if (stale) return;
+				doc = docOf({
+					text: l.text,
+					name: example.file,
+					hints: parseHints(l.hints || '{}').hints,
+					css: l.css
+				});
+			})
+		);
 		return () => {
 			stale = true;
 		};
