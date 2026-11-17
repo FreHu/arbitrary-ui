@@ -33,7 +33,7 @@ const manifest = JSON.parse(read('../package.json')) as {
 	contributes: {
 		configuration: { properties: Record<string, Setting> };
 		jsonValidation: { fileMatch: string; url: string }[];
-		commands: { command: string }[];
+		commands: { command: string; title: string }[];
 		menus: Record<string, MenuItem[]>;
 		customEditors: {
 			viewType: string;
@@ -284,7 +284,7 @@ describe('Open Preview to the Side', () => {
 	});
 });
 
-describe('the editor for files read from their bytes', () => {
+describe('the editor in Open With…', () => {
 	const [editor] = manifest.contributes.customEditors;
 
 	it('is the one the extension registers, offered and never the default', () => {
@@ -295,14 +295,28 @@ describe('the editor for files read from their bytes', () => {
 		expect(editor.priority).toBe('option');
 	});
 
-	it('opens each kind of file a shipped plugin reads from its bytes, and nothing else', () => {
+	// Markdown sits beside VS Code's own preview in Open With…; other text data has no such list.
+	it('opens markdown and each kind of file a shipped plugin reads from its bytes, and nothing else', () => {
 		const byBytes = shippedCore
 			.flatMap((p) => p.files ?? [])
 			.filter((f) => f.document)
 			.flatMap((f) => f.extensions);
 		expect(editor.selector.map((s) => s.filenamePattern).sort()).toEqual(
-			byBytes.map((e) => `*${e}`).sort()
+			[...byBytes, '.md', '.markdown'].map((e) => `*${e}`).sort()
 		);
+	});
+});
+
+describe('menu items', () => {
+	// Context menus show no category: the title alone tells them from VS Code's own previews.
+	it('name Arbitrary UI in every language', () => {
+		const titles = manifest.contributes.commands.map((c) => c.title);
+		for (const [file, words] of Object.entries(nls))
+			for (const title of titles)
+				expect(
+					title.replace(/^%(.+)%$/, (_, k: string) => words[k]),
+					file
+				).toContain('Arbitrary UI');
 	});
 });
 

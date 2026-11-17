@@ -1,8 +1,8 @@
 {
 	"description": "Ukáže súbor JSON, JSONC, YAML, CSV, log alebo markdown vedľa jeho textu ako čitateľnú stránku: tabuľky, grafy, siete väzieb, porovnania.",
-	"command.openPreview": "Otvoriť náhľad vedľa",
-	"command.compare": "Porovnať v náhľade",
-	"command.previewFolder": "Porovnať priečinok v náhľade",
+	"command.openPreview": "Otvoriť náhľad Arbitrary UI vedľa",
+	"command.compare": "Porovnať v Arbitrary UI",
+	"command.previewFolder": "Porovnať priečinok v Arbitrary UI",
 	"customEditor.file": "Arbitrary UI",
 	"config.theme.description": "Vstavaný vzhľad náhľadu. Vlastné CSS súboru (name.css vedľa neho) platí ďalej, navrch.",
 	"config.theme.plain": "Predvolený vzhľad",

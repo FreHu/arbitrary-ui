@@ -241,7 +241,7 @@ function fakeLanguagePack(userDataDir: string, locale: string) {
 	);
 }
 
-/** Runs a command by its exact label in the Command Palette, e.g. "Arbitrary UI: Open Preview to the Side". */
+/** Runs a command by its exact label in the Command Palette, e.g. "Open Arbitrary UI Preview to the Side". */
 export async function runCommand(page: Page, label: string) {
 	await page.keyboard.press('F1');
 	const input = page.locator('.quick-input-widget input');
@@ -279,11 +279,11 @@ export async function openFile(page: Page, fileName: string) {
 	await page.locator('.tab.active', { hasText: fileName }).waitFor();
 }
 
-/** Clicks Open Preview to the Side in the active editor's title. */
+/** Clicks Open Arbitrary UI Preview to the Side in the active editor's title. */
 export const clickOpenPreview = (page: Page) =>
 	page
 		.locator(
-			'.editor-actions .action-label[aria-label^="Open Preview to the Side"]'
+			'.editor-actions .action-label[aria-label^="Open Arbitrary UI Preview to the Side"]'
 		)
 		.first()
 		.click();

@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-17
 
+- In VS Code, markdown files open with Arbitrary UI from **Open With…**, beside VS Code's own preview, and the extension's menu items say Arbitrary UI, so they're told apart from VS Code's own.
 - Column sums and averages count prices written as digits in a string ("19.99"), and say in their tooltip how many values weren't numbers; a bar chart leaves those values out and says so, instead of drawing them as 0.
 - The command line stops with exit code 1 on a hints file beside the data that isn't JSON, as it says it does, and `diff` reads UTF-16 and Windows-1250 files in their own encoding.
 - A song's quality check that couldn't run says why: it couldn't be read, the check stopped, or it's a link on the web, which isn't checked; in a playlist, a song too long to check says so too.

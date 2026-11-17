@@ -33,13 +33,40 @@ test('a markdown file opens from the Explorer: front matter as fields, its table
 		'markdown',
 		{ files: { 'notes.md': notes } },
 		async ({ page, step }) => {
-			await step('right-click notes.md → Open Preview to the Side');
-			await explorerMenu(page, 'notes.md', 'Open Preview to the Side');
+			await step(
+				'right-click notes.md → Open Arbitrary UI Preview to the Side'
+			);
+			await explorerMenu(
+				page,
+				'notes.md',
+				'Open Arbitrary UI Preview to the Side'
+			);
 
 			await step('the front matter, the heading, and the table');
 			const view = preview(page);
 			await previewShows(view, 'Release notes');
 			await previewShows(view, 'What changed');
+			assert.deepEqual(await headings(view), ['Area', 'Change']);
+		}
+	));
+
+test("a markdown file opens with Arbitrary UI from Open With…, beside VS Code's preview", () =>
+	withVSCode(
+		'markdown-editor',
+		{ files: { 'notes.md': notes } },
+		async ({ page, step }) => {
+			await step('right-click notes.md → Open With… → Arbitrary UI');
+			await explorerMenu(page, 'notes.md', 'Open With...');
+			await page
+				.locator('.quick-input-list .monaco-list-row', {
+					has: page.getByText('Arbitrary UI', { exact: true })
+				})
+				.first()
+				.click();
+
+			await step('the front matter, the heading, and the table');
+			const view = preview(page);
+			await previewShows(view, 'Release notes');
 			assert.deepEqual(await headings(view), ['Area', 'Change']);
 		}
 	));
@@ -55,21 +82,29 @@ test('a lyrics file opens from the Explorer; a sound file is not offered', () =>
 			}
 		},
 		async ({ page, step }) => {
-			await step('right-click song.wav: no Open Preview to the Side');
+			await step(
+				'right-click song.wav: no Open Arbitrary UI Preview to the Side'
+			);
 			await explorerRow(page, 'song.wav').click({ button: 'right' });
 			await page.locator('.context-view .monaco-menu').waitFor();
 			assert.equal(
 				await page
 					.locator('.context-view .action-label', {
-						hasText: 'Open Preview to the Side'
+						hasText: 'Open Arbitrary UI Preview to the Side'
 					})
 					.count(),
 				0
 			);
 			await page.keyboard.press('Escape');
 
-			await step('right-click song.lrc → Open Preview to the Side');
-			await explorerMenu(page, 'song.lrc', 'Open Preview to the Side');
+			await step(
+				'right-click song.lrc → Open Arbitrary UI Preview to the Side'
+			);
+			await explorerMenu(
+				page,
+				'song.lrc',
+				'Open Arbitrary UI Preview to the Side'
+			);
 
 			await step('the lyrics, line by line');
 			const view = preview(page);
@@ -180,8 +215,14 @@ test('a sound file beside the data plays in the preview: the host reads it', () 
 			}
 		},
 		async ({ page, step }) => {
-			await step('right-click take.json → Open Preview to the Side');
-			await explorerMenu(page, 'take.json', 'Open Preview to the Side');
+			await step(
+				'right-click take.json → Open Arbitrary UI Preview to the Side'
+			);
+			await explorerMenu(
+				page,
+				'take.json',
+				'Open Arbitrary UI Preview to the Side'
+			);
 
 			await step('the clip, read from beside it, drawn as a waveform');
 			const view = preview(page);
@@ -203,9 +244,9 @@ test('JSON pasted into a new, unsaved editor previews, as pasting into the web a
 		);
 
 		await step(
-			'Arbitrary UI: Open Preview to the Side from the Command Palette'
+			'Open Arbitrary UI Preview to the Side from the Command Palette'
 		);
-		await runCommand(page, 'Arbitrary UI: Open Preview to the Side');
+		await runCommand(page, 'Open Arbitrary UI Preview to the Side');
 
 		await step('a table of the pasted rows');
 		const view = preview(page);
@@ -228,9 +269,15 @@ test('a table in the preview sorts by a column, as in the web app', () =>
 		'sort',
 		{ examples: [example('01-tables')] },
 		async ({ page, step }) => {
-			await step('right-click 01-orders.json → Open Preview to the Side');
+			await step(
+				'right-click 01-orders.json → Open Arbitrary UI Preview to the Side'
+			);
 			await explorerRow(page, '01-tables').click();
-			await explorerMenu(page, '01-orders.json', 'Open Preview to the Side');
+			await explorerMenu(
+				page,
+				'01-orders.json',
+				'Open Arbitrary UI Preview to the Side'
+			);
 			const view = preview(page);
 			await previewShows(view, 'ORD-202600001');
 

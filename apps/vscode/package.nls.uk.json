@@ -1,8 +1,8 @@
 {
 	"description": "Показує файл JSON, JSONC, YAML, CSV, журнал або markdown поруч із його текстом як зручну для читання сторінку: таблиці, діаграми, графи, порівняння.",
-	"command.openPreview": "Відкрити перегляд збоку",
-	"command.compare": "Порівняти в перегляді",
-	"command.previewFolder": "Порівняти теку в перегляді",
+	"command.openPreview": "Відкрити перегляд Arbitrary UI збоку",
+	"command.compare": "Порівняти в Arbitrary UI",
+	"command.previewFolder": "Порівняти теку в Arbitrary UI",
 	"customEditor.file": "Arbitrary UI",
 	"config.theme.description": "Вбудований вигляд перегляду. Власний CSS файлу (name.css поруч із ним) і далі діє поверх нього.",
 	"config.theme.plain": "Стандартний вигляд",

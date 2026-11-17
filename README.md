@@ -182,12 +182,12 @@ It isn't in the Chrome Web Store yet: build it and load it unpacked ([docs/devel
 
 A preview beside the editor, rendered the same way. Not on the Marketplace yet ([docs/development.md](docs/development.md#vs-code-extension)).
 
-- **Open Preview to the Side** on a data file opens one preview that follows the active file, like VS Code's Markdown preview.
+- **Open Arbitrary UI Preview to the Side** on a data file opens one preview that follows the active file, like VS Code's Markdown preview.
 - It updates on save, along with the file's hints, CSS, labels and schema, and the `labels.json` of its folder and those above it in the workspace folder. `*.hints.json` files get completion and checking.
 - **Save to hints** writes what you set in the preview's tables into the file's `.hints.json`, made if there is none, as an edit Undo takes back.
 - The value under the cursor comes into view in the preview. **Alt+click** in the preview selects the value in the editor.
-- **Compare in Preview** on several files, or **Compare Folder in Preview**, combines them as the web app does.
-- **Open With… → Arbitrary UI** on a sound file opens it as the web app's player: waveform, spectrogram, its tags, the lyrics of the `.lrc` beside it, the quality check. VS Code keeps its own player as the default; the first time, it asks whether to open every file of that kind this way. Sounds the data names beside it (`clips/intro.mp3`) play in the preview too.
+- **Compare in Arbitrary UI** on several files, or **Compare Folder in Arbitrary UI**, combines them as the web app does.
+- **Open With… → Arbitrary UI** on a markdown file opens it as its page, in a tab of its own; on a sound file, as the web app's player: waveform, spectrogram, its tags, the lyrics of the `.lrc` beside it, the quality check. VS Code keeps its own editor as the default; the first time, it asks whether to open every file of that kind this way. Sounds the data names beside it (`clips/intro.mp3`) play in the preview too.
 - `arbitraryUi.theme` picks a theme. VS Code's language picks the UI's.
 
 ## In your own page

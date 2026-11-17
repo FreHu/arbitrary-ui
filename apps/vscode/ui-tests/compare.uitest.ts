@@ -14,13 +14,17 @@ import {
 	withVSCode
 } from './harness.ts';
 
-test('Compare Folder in Preview combines the files of a folder', () =>
+test('Compare Folder in Arbitrary UI combines the files of a folder', () =>
 	withVSCode(
 		'compare-folder',
 		{ examples: [example('04-comparisons/17-appsettings')] },
 		async ({ page, step }) => {
-			await step('right-click 17-appsettings → Compare Folder in Preview');
-			await explorerMenu(page, '17-appsettings', 'Compare Folder in Preview');
+			await step('right-click 17-appsettings → Compare Folder in Arbitrary UI');
+			await explorerMenu(
+				page,
+				'17-appsettings',
+				'Compare Folder in Arbitrary UI'
+			);
 
 			await step('one preview, a column per file');
 			const view = preview(page);
@@ -29,7 +33,7 @@ test('Compare Folder in Preview combines the files of a folder', () =>
 		}
 	));
 
-test('Compare in Preview combines the files picked in the Explorer', () =>
+test('Compare in Arbitrary UI combines the files picked in the Explorer', () =>
 	withVSCode(
 		'compare-files',
 		{ examples: [example('04-comparisons/19-dependency-upgrade')] },
@@ -41,9 +45,9 @@ test('Compare in Preview combines the files picked in the Explorer', () =>
 				modifiers: ['Control']
 			});
 
-			await step('right-click → Compare in Preview');
+			await step('right-click → Compare in Arbitrary UI');
 			await explorerRow(page, 'package.after.json').click({ button: 'right' });
-			await pickContextMenu(page, 'Compare in Preview');
+			await pickContextMenu(page, 'Compare in Arbitrary UI');
 
 			await step(
 				'the two versions side by side, named by what tells them apart'
@@ -69,8 +73,8 @@ test("a compared folder's labels.json words all its files, each file's own label
 			}
 		},
 		async ({ page, step }) => {
-			await step('right-click shop → Compare Folder in Preview');
-			await explorerMenu(page, 'shop', 'Compare Folder in Preview');
+			await step('right-click shop → Compare Folder in Arbitrary UI');
+			await explorerMenu(page, 'shop', 'Compare Folder in Arbitrary UI');
 
 			await step(
 				"the orders' status as orders.labels.json words it, the invoices' as labels.json does"

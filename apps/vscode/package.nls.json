@@ -1,8 +1,8 @@
 {
 	"description": "Shows a JSON, JSONC, YAML, CSV, log or markdown file as a readable page beside its text: tables, charts, graphs, comparisons.",
-	"command.openPreview": "Open Preview to the Side",
-	"command.compare": "Compare in Preview",
-	"command.previewFolder": "Compare Folder in Preview",
+	"command.openPreview": "Open Arbitrary UI Preview to the Side",
+	"command.compare": "Compare in Arbitrary UI",
+	"command.previewFolder": "Compare Folder in Arbitrary UI",
 	"customEditor.file": "Arbitrary UI",
 	"config.theme.description": "A built-in look for the preview. A file's own CSS (name.css beside it) still applies on top.",
 	"config.theme.plain": "Default look",

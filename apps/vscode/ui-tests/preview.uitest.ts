@@ -22,7 +22,9 @@ test('the editor title button opens a preview beside the file', () =>
 			await step('open 01-orders.json');
 			await openFile(page, '01-orders.json');
 
-			await step('click Open Preview to the Side in the editor title');
+			await step(
+				'click Open Arbitrary UI Preview to the Side in the editor title'
+			);
 			await clickOpenPreview(page);
 
 			await step('the preview shows the orders as a table');
@@ -53,12 +55,12 @@ test('the Explorer opens a preview of a YAML file', () =>
 				.click();
 
 			await step(
-				'right-click 57-kubernetes-manifests.yaml → Open Preview to the Side'
+				'right-click 57-kubernetes-manifests.yaml → Open Arbitrary UI Preview to the Side'
 			);
 			await explorerMenu(
 				page,
 				'57-kubernetes-manifests.yaml',
-				'Open Preview to the Side'
+				'Open Arbitrary UI Preview to the Side'
 			);
 
 			await step('the preview shows the manifests');

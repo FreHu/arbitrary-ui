@@ -81,18 +81,15 @@
 			{
 				"command": "arbitraryUi.openPreview",
 				"title": "%command.openPreview%",
-				"category": "Arbitrary UI",
 				"icon": "$(open-preview)"
 			},
 			{
 				"command": "arbitraryUi.compare",
-				"title": "%command.compare%",
-				"category": "Arbitrary UI"
+				"title": "%command.compare%"
 			},
 			{
 				"command": "arbitraryUi.previewFolder",
-				"title": "%command.previewFolder%",
-				"category": "Arbitrary UI"
+				"title": "%command.previewFolder%"
 			}
 		],
 		"customEditors": [
@@ -169,6 +166,12 @@
 					},
 					{
 						"filenamePattern": "*.bmp"
+					},
+					{
+						"filenamePattern": "*.md"
+					},
+					{
+						"filenamePattern": "*.markdown"
 					}
 				]
 			}
