@@ -135,9 +135,9 @@ function purify() {
 
 /**
  * `html` with only what is safe in the page. Its images load nothing from the page's own
- * address. One on the web stays a link to it unless the reader chose to load them (`webImages`):
- * an <img> loads the moment it's on the page, telling its site who opened the file. One by a path
- * in the data's folder (`assets/logo.png`) keeps the path in `data-au-local` (`data-au-local-srcset`
+ * address. One on the web stays its alt text (a link to it, or text inside the link around it)
+ * unless the reader chose to load them (`webImages`): an <img> loads the moment it's on the
+ * page, telling its site who opened the file. One by a path in the data's folder (`assets/logo.png`) keeps the path in `data-au-local` (`data-au-local-srcset`
  * on a <source>) and no address, inside a `.au-local-image` box, for the viewer to read through
  * the host (folderImages). The only inputs are task lists' checkboxes, which can't be changed.
  */
@@ -165,6 +165,16 @@ export function safeHtml(
 	box.append(fragment);
 	return box.innerHTML;
 }
+
+/** Marks an image from the web the reader hasn't let load; countWebImages finds it. */
+const WEB_MARK = 'data-au-web';
+
+/**
+ * How many images from the web `html` (safeHtml's) holds and doesn't show. Only a tag starts
+ * with `<` in HTML, so no text can count.
+ */
+export const countWebImages = (html: string) =>
+	html.match(/<(?:a|span) data-au-web=""/g)?.length ?? 0;
 
 type Address = 'inside' | 'web' | 'folder' | 'none';
 
@@ -214,11 +224,21 @@ function imageAddress(img: HTMLImageElement, webImages: boolean) {
 	} else if (at === 'web' && webImages) {
 		img.referrerPolicy = 'no-referrer';
 		img.loading = 'lazy';
-	} else if (at === 'web') {
-		const a = img.ownerDocument.createElement('a');
-		a.href = src;
-		a.className = 'au-image-link';
-		a.textContent = img.alt || src;
-		img.replaceWith(a);
-	}
+	} else if (at === 'web') webImageText(img, src);
+}
+
+/**
+ * An image from the web, not loaded, as its alt text: a link to it, or plain text inside a link
+ * of the text's own (a badge linking to its project), which a click then follows.
+ */
+function webImageText(img: HTMLImageElement, src: string) {
+	const inLink = !!img.closest('a[href]');
+	const el = img.ownerDocument.createElement(inLink ? 'span' : 'a');
+	el.setAttribute(WEB_MARK, '');
+	if (!inLink) el.setAttribute('href', src);
+	el.className = 'au-image-link';
+	el.textContent = img.alt || src;
+	const shown =
+		img.parentElement?.tagName === 'PICTURE' ? img.parentElement : img;
+	shown.replaceWith(el);
 }

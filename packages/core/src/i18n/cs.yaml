@@ -1778,6 +1778,17 @@ webMedia:
   setting: 'Načítat obrázky a zvuky z webu'
   # Tooltip on that checkbox.
   settingTitle: 'Vypnuto se každý nejdřív zeptá: když se načte, jeho web se dozví vaši IP adresu a že jste tento soubor otevřeli'
+  imagesOffer: |-
+    {count, plural,
+      one {{n} obrázek z webu se nezobrazuje: když se načte, jeho web se dozví vaši IP adresu a že jste tento soubor otevřeli.}
+      few {{n} obrázky z webu se nezobrazují: když se načtou, jejich weby se dozví vaši IP adresu a že jste tento soubor otevřeli.}
+      other {{n} obrázků z webu se nezobrazuje: když se načtou, jejich weby se dozví vaši IP adresu a že jste tento soubor otevřeli.}}
+  imagesShow: '{count, plural, one {Zobrazit ho} other {Zobrazit je}}'
+  imagesBlocked: |-
+    {count, plural,
+      one {{n} obrázek z webu tu nejde zobrazit: toto okno z webu nic nenačítá.}
+      few {{n} obrázky z webu tu nejde zobrazit: toto okno z webu nic nenačítá.}
+      other {{n} obrázků z webu tu nejde zobrazit: toto okno z webu nic nenačítá.}}
 
 # The list of what changed in the app, opened from the version in the status bar.
 changelog:

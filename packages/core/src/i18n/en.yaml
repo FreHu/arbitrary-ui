@@ -1836,6 +1836,18 @@ webMedia:
   setting: 'Load images and sounds from the web'
   # Tooltip on that checkbox.
   settingTitle: 'Off, each one asks first: loading it tells its site your IP address and that you opened this file'
+  # Over markdown whose images from the web aren't loaded. {n} is the count, formatted.
+  imagesOffer: |-
+    {count, plural,
+      one {{n} image from the web isn't shown: loading it tells its site your IP address and that you opened this file.}
+      other {{n} images from the web aren't shown: loading them tells their sites your IP address and that you opened this file.}}
+  # Button beside it: shows them on this page.
+  imagesShow: '{count, plural, one {Show it} other {Show them}}'
+  # In place of the offer where the window can't load from the web (VS Code). {n} as above.
+  imagesBlocked: |-
+    {count, plural,
+      one {{n} image from the web can't be shown here: this window loads nothing from the web.}
+      other {{n} images from the web can't be shown here: this window loads nothing from the web.}}
 
 # The list of what changed in the app, opened from the version in the status bar.
 changelog:

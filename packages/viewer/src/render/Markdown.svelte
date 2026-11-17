@@ -27,17 +27,22 @@
 	}
 
 	/**
-	 * How markdown renders here: web images as the reader chose, its words in their language, the
-	 * text's own HTML kept where it is safe, fenced blocks a plugin draws in figures.
+	 * How markdown renders here: web images as the reader chose (or `showWeb`, this page's answer
+	 * to the offer), its words in their language, the text's own HTML kept where it is safe,
+	 * fenced blocks a plugin draws in figures.
 	 */
 	export const markdownOptions = (
 		s: RenderSettings,
-		idPrefix: string
+		idPrefix: string,
+		showWeb = false
 	): MarkdownHtmlOptions => ({
-		webImages: !!s.webMedia?.on,
+		webImages: !!s.webMedia?.on || showWeb,
 		idPrefix,
 		sanitize: (html) =>
-			safeHtml(html, { idPrefix, webImages: !!s.webMedia?.on }),
+			safeHtml(html, {
+				idPrefix,
+				webImages: !!s.webMedia?.on || showWeb
+			}),
 		fence,
 		tasks: {
 			done: t('value.markdownTaskDone'),
@@ -64,12 +69,15 @@
 	import { urlPath } from '@arbitrary-ui/core/input/folder-path';
 	import { pathAttr, settings } from './context';
 	import { decodedToggles } from './decoded';
+	import { countWebImages } from './safe-html';
+	import { enclosingWebImages, WebImages } from './web-images.svelte';
+	import WebImagesOffer from './WebImagesOffer.svelte';
 
 	/**
 	 * Markdown from the data, as CommonMark with GFM and the callouts docs sites write. The text's
 	 * own HTML is kept only as far as it's safe (safe-html.ts): it can't run or restyle the page.
-	 * Its images on the web show only when the reader turned that on (WebMedia); else they're links.
-	 * Its images by a path in the data's folder show, read through the host.
+	 * Its images on the web show when the reader turned that on (WebMedia) or answers the offer to;
+	 * else their alt text. Its images by a path in the data's folder show, read through the host.
 	 */
 	let {
 		text,
@@ -86,11 +94,15 @@
 
 	const s = settings();
 	const uid = $props.id();
+	const enclosing = enclosingWebImages();
+	/** Its images from the web: the page's when it's part of one (MarkdownDocument), else its own. */
+	const images = enclosing ?? new WebImages();
 	const html = $derived(
 		typeof text === 'string'
-			? markdownHtml(text, markdownOptions(s, `${uid}-`))
+			? markdownHtml(text, markdownOptions(s, `${uid}-`, images.shown))
 			: text.html
 	);
+	images.hold(() => countWebImages(html));
 
 	/**
 	 * Images by a path in the data's folder (safe-html.ts marks them), their bytes read through the
@@ -248,6 +260,7 @@
 	}
 </script>
 
+{#if !enclosing}<WebImagesOffer {images} />{/if}
 <div
 	class="au-markdown"
 	{@attach folderImages}

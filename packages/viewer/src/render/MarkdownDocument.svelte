@@ -7,6 +7,8 @@
 	import Markdown, { markdownOptions } from './Markdown.svelte';
 	import MarkdownTable from './MarkdownTable.svelte';
 	import Value from './Value.svelte';
+	import { pageWebImages } from './web-images.svelte';
+	import WebImagesOffer from './WebImagesOffer.svelte';
 
 	/**
 	 * A markdown file: its front matter as fields, then its text in order, each GFM table a table
@@ -18,10 +20,15 @@
 
 	const s = settings();
 	const uid = $props.id();
-	const html = $derived(markdownDocHtml(doc, markdownOptions(s, `${uid}-`)));
+	/** Its images from the web, counted over every piece of it, offered once. */
+	const images = pageWebImages();
+	const html = $derived(
+		markdownDocHtml(doc, markdownOptions(s, `${uid}-`, images.shown))
+	);
 </script>
 
 <article class="au-markdown-doc doc">
+	<WebImagesOffer {images} />
 	{#if doc.frontMatter !== undefined && doc.frontMatter !== null}
 		<Value
 			value={doc.frontMatter}

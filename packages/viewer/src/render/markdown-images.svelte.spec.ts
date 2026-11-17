@@ -124,3 +124,73 @@ describe('markdown images by a path in the folder', () => {
 		await expect.element(page.getByText('Missing image: Logo')).toBeVisible();
 	});
 });
+
+const web = (on = false) => ({
+	on,
+	turned: 0,
+	turnOn() {
+		this.turned++;
+	}
+});
+const README =
+	'# Acme\n\n[![Build](https://img.example.invalid/build.svg)](https://code.example.invalid/acme)\n\n![Screenshot](https://img.example.invalid/shot.png)\n\n| Badge |\n| --- |\n| ![Coverage](https://img.example.invalid/cov.svg) |\n';
+const webImgs = () =>
+	[...document.querySelectorAll('img')].filter((i) =>
+		/^https:/.test(i.getAttribute('src') ?? '')
+	);
+
+describe('markdown images from the web, with web media off', () => {
+	it('say how many the page holds, load none, and show them on asking', async () => {
+		await showFile(README, { webMedia: web() });
+		await expect
+			.element(
+				page.getByText("3 images from the web aren't shown", { exact: false })
+			)
+			.toBeVisible();
+		expect(webImgs()).toEqual([]);
+		await page.getByRole('button', { name: 'Show them' }).click();
+		await expect.poll(() => webImgs().length).toBe(3);
+		for (const img of webImgs()) expect(img.referrerPolicy).toBe('no-referrer');
+		expect(page.getByRole('button', { name: 'Show them' }).query()).toBeNull();
+	});
+
+	it('turn web media on for every file through the host', async () => {
+		const media = web();
+		await showFile(README, { webMedia: media });
+		await page
+			.getByRole('button', { name: 'Always load from the web' })
+			.click();
+		expect(media.turned).toBe(1);
+	});
+
+	it('keep the link an image was inside: its alt text goes where the author meant', async () => {
+		await showFile(README, { webMedia: web() });
+		const build = page.getByRole('link', { name: 'Build', exact: true });
+		await expect
+			.element(build)
+			.toHaveAttribute('href', 'https://code.example.invalid/acme');
+		expect(build.element().querySelector('a')).toBeNull();
+		// One not in a link is a link to the image, as before.
+		await expect
+			.element(page.getByRole('link', { name: 'Screenshot' }))
+			.toHaveAttribute('href', 'https://img.example.invalid/shot.png');
+	});
+
+	it('say they can’t be shown where the host’s page blocks the web, with nothing to click', async () => {
+		await showFile(README, { blocksWebMedia: true });
+		await expect
+			.element(
+				page.getByText("3 images from the web can't be shown here", {
+					exact: false
+				})
+			)
+			.toBeVisible();
+		expect(page.getByRole('button', { name: 'Show them' }).query()).toBeNull();
+	});
+
+	it('show unasked once the reader turned web media on', async () => {
+		await showFile(README, { webMedia: web(true) });
+		await expect.poll(() => webImgs().length).toBe(3);
+		expect(document.querySelector('.au-web-images')).toBeNull();
+	});
+});
