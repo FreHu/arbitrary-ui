@@ -147,4 +147,4 @@ The source is available to read: a reviewer can check every claim on this page a
 
 Arbitrary UI is source-available: free for individuals, noncommercial organizations and small companies, paid for bigger companies. The licence texts are in [LICENSE.md](../LICENSE.md); who needs what, and what a commercial licence covers, in [LICENSING.md](../LICENSING.md).
 
-**Price: [OWNER: price to be filled in]**
+**Price:** not listed yet; each commercial license is priced case by case ([LICENSING.md](../LICENSING.md#prices)).

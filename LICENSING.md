@@ -14,7 +14,7 @@ These add to both free licenses:
 
 - **Trying it out:** any company may evaluate Arbitrary UI for 30 days before buying.
 - **Growing out of the free license:** a company that grows past the small-company limits may keep using it for 128 days before buying.
-- **Always for sale:** commercial licenses are always for sale at the listed prices.
+- **Always for sale:** commercial licenses are always for sale: at the listed prices once they are listed, and at a price agreed case by case until then.
 
 ## What a commercial license covers
 
@@ -30,19 +30,12 @@ Building Arbitrary UI into a product the company sells or hands to its customers
 
 ## Prices
 
-The price depends on company size. Count the people in the whole group on the day you buy or renew.
-
-| People in the company                  | Yearly | Perpetual |
-| -------------------------------------- | ------ | --------- |
-| fewer than 100, over the revenue limit | TODO   | TODO      |
-| 100–499                                | TODO   | TODO      |
-| 500–1,999                              | TODO   | TODO      |
-| 2,000 and more                         | TODO   | TODO      |
+Prices aren't listed yet. Until they are, each commercial license is priced case by case: write with the company's name and size, and the price is agreed before you buy. The price depends on company size: count the people in the whole group on the day you buy or renew.
 
 - **Yearly:** use every version, including new ones, for as long as the license is renewed.
-- **Perpetual:** use every version released up to 12 months after the purchase, forever. After that, a renewal at TODO adds another 12 months of new versions.
+- **Perpetual:** use every version released up to 12 months after the purchase, forever. After that, a renewal at the price agreed when buying adds another 12 months of new versions.
 
-Everyone pays the listed prices.
+Once prices are listed here, everyone pays the listed prices.
 
 ## Buying
 
