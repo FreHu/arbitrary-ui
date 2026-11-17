@@ -335,6 +335,7 @@ chart:
   lineLabel: '{title}: od {from} do {to}'
   # Note under a stacked bar chart: values below zero are not drawn.
   negativeLeftOut: 'Záporné hodnoty sa nedajú skladať, preto sú vynechané.'
+  notAmountsLeftOut: 'Hodnoty, ktoré nie sú čísla, sú vynechané.'
   # Option in the scatter chart's colour drop-down: all dots get the same colour.
   noColour: 'Jedna farba'
   # Part of a box plot tooltip: how many values lie far outside the typical range.
@@ -1427,6 +1428,11 @@ table:
   # Tooltip on a footer total: the column mixes currencies, so the total adds amounts without
   # converting them.
   mixedCurrenciesTotal: 'Riadky majú rôzne meny; toto je prostý súčet.'
+  totalLeftOut: |-
+    {count, plural,
+      one {{n} hodnota nie je číslo a je vynechaná.}
+      few {{n} hodnoty nie sú čísla a sú vynechané.}
+      other {{n} hodnôt nie sú čísla a sú vynechané.}}
   # Small label beside a footer total whose rows use different currencies.
   mixedTotal: 'zmiešané'
   # Tooltip line on the heading of a sorted money column whose rows use different currencies.

@@ -23,6 +23,7 @@ import {
 } from './shape';
 import {
 	aggregate,
+	notAmounts,
 	commonFields,
 	differingCells,
 	GROUP_COUNT,
@@ -1138,6 +1139,17 @@ describe('table ops', () => {
 			expect(aggregate(rows, col, op)).toBe(expected);
 		}
 	);
+	it('sums and averages count prices written as digits in a string, and say what they leave out', () => {
+		const prices = rowsOf([
+			{ price: '19.99' },
+			{ price: 5 },
+			{ price: 'n/a' },
+			{ price: null }
+		]);
+		expect(aggregate(prices, 'price', 'sum')).toBe(24.99);
+		expect(aggregate(prices, 'price', 'avg')).toBeCloseTo(12.495, 3);
+		expect(notAmounts(prices, 'price')).toBe(1);
+	});
 	it('sums drop float noise, as a summed list does', () => {
 		const prices = rowsOf([{ p: 0.1 }, { p: 0.2 }]);
 		expect(aggregate(prices, 'p', 'sum')).toBe(0.3);

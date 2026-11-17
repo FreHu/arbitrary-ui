@@ -42,6 +42,8 @@ export interface Total {
 	fn: Aggregate;
 	text: string;
 	mixed?: boolean;
+	/** A sum's or average's filled cells it left out: they aren't amounts ("n/a", "TBD"). */
+	leftOut?: number;
 	/** In a diff, how the total moved from the rows before. */
 	delta?: Delta;
 }

@@ -37,7 +37,8 @@ import {
 	isFiniteNumber,
 	isInternalKey,
 	isPlainObject,
-	localPath
+	localPath,
+	NUMERIC_STRING
 } from './guards';
 import { parseJsonString } from './json';
 import { summarize } from './shape';
@@ -640,7 +641,6 @@ function formatBitrate(n: number, locale?: string): string {
 		maximumFractionDigits: 1
 	}).format(n / scale);
 }
-const NUMERIC_STRING = /^-?\d+(?:\.\d+)?$/;
 const CURRENCY_CODE = /^[A-Z]{3}$/;
 
 /** Keys that name a price: their digits are the instrument's, not a display default. */

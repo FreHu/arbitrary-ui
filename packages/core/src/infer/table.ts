@@ -1,4 +1,5 @@
 import {
+	amountOf,
 	extent,
 	finiteNumber,
 	internalKey,
@@ -332,8 +333,9 @@ export const MEASURE_KINDS = new Set([
 ]);
 
 /**
- * Aggregates one column. Sum/avg use numbers only; min/max use the table's sort order, so dates
- * and text work too. Returns undefined when there is nothing to aggregate.
+ * Aggregates one column. Sum/avg use amounts only (amountOf: numbers, and digits in a string);
+ * min/max use the table's sort order, so dates and text work too. Returns undefined when there
+ * is nothing to aggregate.
  */
 export function aggregate(rows: Row[], column: string, fn: Aggregate): unknown {
 	const values = rows.map((r) => r.cells[column]).filter((v) => !isEmpty(v));
@@ -344,7 +346,7 @@ export function aggregate(rows: Row[], column: string, fn: Aggregate): unknown {
 			return new Set(values.map(rawText)).size;
 		case 'sum':
 		case 'avg': {
-			const nums = values.map(finiteNumber).filter((n) => n !== undefined);
+			const nums = values.map(amountOf).filter((n) => n !== undefined);
 			if (nums.length === 0) return undefined;
 			const sum = nums.reduce((a, b) => a + b, 0);
 			return fn === 'sum' ? tidySum(sum) : sum / nums.length;
@@ -367,6 +369,16 @@ export function aggregate(rows: Row[], column: string, fn: Aggregate): unknown {
 			return comparable[best];
 		}
 	}
+}
+
+/** How many of a column's filled cells a sum or average leaves out: they aren't amounts. */
+export function notAmounts(rows: Row[], column: string): number {
+	let n = 0;
+	for (const r of rows) {
+		const v = r.cells[column];
+		if (!isEmpty(v) && amountOf(v) === undefined) n++;
+	}
+	return n;
 }
 
 /** A column's first number, in its row: what its totals and ticks are formatted like (formatDerived). */

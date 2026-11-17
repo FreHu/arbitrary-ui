@@ -19,6 +19,7 @@ import {
 } from '@arbitrary-ui/core/infer/shape';
 import {
 	aggregate,
+	notAmounts,
 	commonFields,
 	sortRows,
 	type SortDir,
@@ -278,10 +279,12 @@ export class RowView {
 				mixed || cm.kindOf(c) === 'date'
 					? undefined
 					: cm.signed(c, old, v, shared);
+			const leftOut = notAmounts(sides?.after ?? filtered, c);
 			return {
 				fn,
 				text: f.text,
 				mixed,
+				...(leftOut && { leftOut }),
 				delta
 			};
 		});

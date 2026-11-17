@@ -37,6 +37,16 @@
 	/** Numbers, and counts of anything, line up right. */
 	const alignRight = (i: number, t: Total | undefined) =>
 		numeric[i] || t?.fn === 'count' || t?.fn === 'distinct';
+	/** Why a total isn't the plain sum of what shows above it: mixed currencies, cells left out. */
+	function totalTitle(t: Total | undefined) {
+		if (t?.mixed) return tr('table.mixedCurrenciesTotal');
+		if (t?.leftOut)
+			return tr('table.totalLeftOut', {
+				count: t.leftOut,
+				n: t.leftOut.toLocaleString()
+			});
+		return undefined;
+	}
 </script>
 
 {#snippet total(c: ColumnKey, i: number)}
@@ -52,7 +62,7 @@
 		oncontextmenu={(e) => oncontextmenu(e, c)}
 		class="au-tf total"
 		class:right={alignRight(i, t)}
-		use:tooltip={t?.mixed ? tr('table.mixedCurrenciesTotal') : undefined}
+		use:tooltip={totalTitle(t)}
 	>
 		{#if t}
 			<!-- Flex, so the formatter's line breaks add no spaces. -->

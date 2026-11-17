@@ -323,7 +323,8 @@
 						};
 					}),
 					other: false,
-					clipped: false
+					clipped: false,
+					notAmounts: false
 				};
 		// Periods stay in time order; categories rank by what's measured, not by row count.
 		if (!bucket) stack.bars.sort((a, b) => b.total - a.total);

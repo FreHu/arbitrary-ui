@@ -332,6 +332,7 @@ chart:
   lineLabel: '{title}: від {from} до {to}'
   # Note under a stacked bar chart: values below zero are not drawn.
   negativeLeftOut: "Від'ємні значення не можна показати частинами стовпця, тому їх не показано."
+  notAmountsLeftOut: 'Значення, що не є числами, пропущено.'
   # Option in the scatter chart's colour drop-down: all dots get the same colour.
   noColour: 'Один колір'
   # Part of a box plot tooltip: how many values lie far outside the typical range.
@@ -1431,6 +1432,12 @@ table:
   # Tooltip on a footer total: the column mixes currencies, so the total adds amounts without
   # converting them.
   mixedCurrenciesTotal: 'Рядки мають різні валюти; це проста сума.'
+  totalLeftOut: |-
+    {count, plural,
+      one {{n} значення не є числом і пропущене.}
+      few {{n} значення не є числами і пропущені.}
+      many {{n} значень не є числами і пропущені.}
+      other {{n} значення не є числами і пропущені.}}
   # Small label beside a footer total whose rows use different currencies.
   mixedTotal: 'змішано'
   # Tooltip line on the heading of a sorted money column whose rows use different currencies.

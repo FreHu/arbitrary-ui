@@ -158,6 +158,7 @@ export interface MessageArgs {
 	'chart.lineLabel': { from: string | number; title: string | number; to: string | number };
 	'chart.negativeLeftOut': never;
 	'chart.noColour': never;
+	'chart.notAmountsLeftOut': never;
 	'chart.other': never;
 	'chart.outliers': { count: number };
 	'chart.pieLargestFirst': never;
@@ -619,6 +620,7 @@ export interface MessageArgs {
 	'table.sumSign': never;
 	'table.timeSincePrevious': never;
 	'table.timeUntil': { field: string | number };
+	'table.totalLeftOut': { count: number; n: string | number };
 	'table.tree': never;
 	'table.treeModeTitle': never;
 	'table.treeTitle': { from: string | number; to: string | number };

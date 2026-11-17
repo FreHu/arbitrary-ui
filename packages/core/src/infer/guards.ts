@@ -82,3 +82,16 @@ export function finiteNumber(v: unknown): number | undefined {
 	const n = typeof v === 'bigint' ? Number(v) : v;
 	return isFiniteNumber(n) ? n : undefined;
 }
+
+/** Digits with an optional sign and decimals, as APIs write amounts in strings ("19.99"). */
+export const NUMERIC_STRING = /^-?\d+(?:\.\d+)?$/;
+
+/**
+ * An amount to sum, average or chart: a number, or a string of plain digits, which a cell shows
+ * as the number it is (a price written "19.99"). Anything else is undefined.
+ */
+export function amountOf(v: unknown): number | undefined {
+	if (typeof v === 'string')
+		return NUMERIC_STRING.test(v.trim()) ? Number(v) : undefined;
+	return finiteNumber(v);
+}

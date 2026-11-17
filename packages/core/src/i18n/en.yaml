@@ -358,6 +358,8 @@ chart:
   lineLabel: '{title}: from {from} to {to}'
   # Note under a stacked bar chart: values below zero are not drawn.
   negativeLeftOut: "Negative amounts can't stack and are left out."
+  # Note under a stacked bar chart: values of the measure that aren't numbers ("n/a", empty) are not drawn.
+  notAmountsLeftOut: "Values that aren't numbers are left out."
   # Option in the scatter chart's colour drop-down: all dots get the same colour.
   noColour: 'One colour'
   # Part of a box plot tooltip: how many values lie far outside the typical range.
@@ -1459,6 +1461,12 @@ table:
   # Tooltip on a footer total: the column mixes currencies, so the total adds amounts without
   # converting them.
   mixedCurrenciesTotal: 'Rows use different currencies; this is a raw sum.'
+  # Tooltip on a footer sum or average: some filled cells aren't numbers ("n/a", "TBD") and aren't
+  # counted. {n} is how many, formatted.
+  totalLeftOut: |-
+    {count, plural,
+      one {{n} value isn't a number and is left out.}
+      other {{n} values aren't numbers and are left out.}}
   # Small label beside a footer total whose rows use different currencies.
   mixedTotal: 'mixed'
   # Tooltip of a warning icon on the heading of a sorted money column whose rows use different

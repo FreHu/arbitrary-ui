@@ -30,6 +30,28 @@ describe('stackBars', () => {
 			total: 45
 		});
 	});
+	it('leaves out a measure that isn’t an amount, and says so, not counting it as 0', () => {
+		const s = stackBars(
+			[
+				{
+					label: 'Prague',
+					members: [
+						{ product: 'tea', revenue: '10' },
+						{ product: 'tea', revenue: 'n/a' },
+						{ product: 'coffee', revenue: 4 }
+					]
+				}
+			],
+			'product',
+			'revenue',
+			label
+		);
+		expect(s.bars[0].total).toBe(14);
+		expect(s.notAmounts).toBe(true);
+		expect(stackBars(groups, 'product', 'revenue', label).notAmounts).toBe(
+			false
+		);
+	});
 	it('folds the smallest series into Other past the palette', () => {
 		const members = Array.from({ length: 12 }, (_, i) =>
 			Array.from({ length: 12 - i }, () => ({ k: `v${i}` }))

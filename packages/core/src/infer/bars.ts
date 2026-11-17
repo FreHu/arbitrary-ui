@@ -1,5 +1,5 @@
 import { t } from '../i18n/language.svelte';
-import { finiteNumber, internalKey } from './guards';
+import { amountOf, internalKey } from './guards';
 import { rawText } from './table';
 
 /** One colour per validated palette slot; past that, the smallest series fold into "Other". */
@@ -26,6 +26,8 @@ export interface Stack {
 	other: boolean;
 	/** Negative amounts can't stack, so they were left out. */
 	clipped: boolean;
+	/** Values of the measure that aren't amounts ("n/a", null) were left out. */
+	notAmounts: boolean;
 }
 
 export interface Group {
@@ -33,10 +35,10 @@ export interface Group {
 	members: Record<string, unknown>[];
 }
 
-/** A member's share of the measure: one for a count, else its amount in `measure`. */
+/** A member's share of the measure: one for a count, else its amount in `measure`, if it has one. */
 function amount(m: Record<string, unknown>, measure: string | undefined) {
 	if (measure === undefined) return 1;
-	return finiteNumber(m[measure]) ?? 0;
+	return amountOf(m[measure]);
 }
 
 /**
@@ -51,11 +53,16 @@ export function stackBars(
 ): Stack {
 	const totals = new Map<string, { raw: unknown; total: number }>();
 	let clipped = false;
+	let notAmounts = false;
 	const per = groups.map((g) => {
 		const by = new Map<string, number>();
 		for (const m of g.members) {
 			const k = rawText(m[split]);
 			let n = amount(m, measure);
+			if (n === undefined) {
+				notAmounts = true;
+				continue;
+			}
 			if (n < 0) {
 				clipped = true;
 				n = 0;
@@ -97,7 +104,8 @@ export function stackBars(
 		series,
 		bars,
 		other: fold,
-		clipped
+		clipped,
+		notAmounts
 	};
 }
 

@@ -306,13 +306,14 @@
 		{/if}
 	</div>
 
-	{#if more > 0 || stack.clipped}
+	{#if more > 0 || stack.clipped || stack.notAmounts}
 		<p class="note">
 			{#if more > 0}{t('chart.barsFirst', {
 					shown: bars.length,
 					total: stack.bars.length
 				})}{/if}
 			{#if stack.clipped}{t('chart.negativeLeftOut')}{/if}
+			{#if stack.notAmounts}{t('chart.notAmountsLeftOut')}{/if}
 		</p>
 	{/if}
 
