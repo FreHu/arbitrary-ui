@@ -205,6 +205,43 @@ describe('parseDelimited', () => {
 	});
 });
 
+describe('dates written as digits', () => {
+	it('a column of day-first dates reads as ISO ones, a date-time with its time', () => {
+		const { rows } = parseDelimited(
+			'when;due\n15.03.2024 14:30;15. 3. 2024\n01.04.2024 09:05;1. 4. 2024\n'
+		);
+		expect(rows).toEqual([
+			{ when: '2024-03-15T14:30', due: '2024-03-15' },
+			{ when: '2024-04-01T09:05', due: '2024-04-01' }
+		]);
+	});
+
+	it('slashes are read only where the column proves their order', () => {
+		const proven = parseDelimited('d\n15/03/2024\n03/04/2024\n').rows;
+		expect(proven).toEqual([{ d: '2024-03-15' }, { d: '2024-04-03' }]);
+		const either = parseDelimited('d\n03/04/2024\n05/06/2024\n').rows;
+		expect(either).toEqual([{ d: '03/04/2024' }, { d: '05/06/2024' }]);
+	});
+
+	it('a column named as a version, or with a cell that is no date, stays text', () => {
+		expect(parseDelimited('version\n1.2.2024\n3.4.2025\n').rows).toEqual([
+			{ version: '1.2.2024' },
+			{ version: '3.4.2025' }
+		]);
+		expect(parseDelimited('d\n15.03.2024\nsoon\n').rows).toEqual([
+			{ d: '15.03.2024' },
+			{ d: 'soon' }
+		]);
+	});
+
+	it('a blank cell is missing, the rest still read', () => {
+		expect(parseDelimited('d,n\n15.03.2024,1\n,2\n').rows).toEqual([
+			{ d: '2024-03-15', n: 1 },
+			{ n: 2 }
+		]);
+	});
+});
+
 describe('looksDelimited', () => {
 	it('a header and rows of one width, at least two fields', () => {
 		expect(looksDelimited('a,b\n1,2\n3,4')).toBe(true);

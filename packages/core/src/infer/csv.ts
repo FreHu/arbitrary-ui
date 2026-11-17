@@ -2,13 +2,15 @@
 /// <reference path="./papaparse.d.ts" />
 import Papa from 'papaparse';
 import { keyWords } from './keys';
+import { numericDates } from './numeric-dates';
 import { localNumbers } from './numerals';
 import { recordOf } from './record';
 
 /**
  * CSV and TSV as rows of objects keyed by the header. Every cell arrives as text, so each column
  * converts as a whole and only when all its values agree: numbers that are plainly numbers (not
- * `007`, a ZIP code, a 20-digit ID, versions or codes like `7412.20`), `true`/`false`. Dates and JSON in a cell stay text: the
+ * `007`, a ZIP code, a 20-digit ID, versions or codes like `7412.20`), `true`/`false`, dates
+ * written as digits (`15.03.2024`) as ISO ones. ISO dates and JSON in a cell stay text: the
  * renderer reads those already. An empty cell is a missing value: no field, not a written `null`.
  */
 export interface Delimited {
@@ -206,6 +208,13 @@ function convert(
 		if (local) {
 			let i = 0;
 			return each(() => local[i++]);
+		}
+	}
+	if (!asWritten) {
+		const dates = numericDates(filled);
+		if (dates) {
+			let i = 0;
+			return each(() => dates[i++]);
 		}
 	}
 	const booleans = readAll(trimmed, (c) =>
