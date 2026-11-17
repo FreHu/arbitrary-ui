@@ -3,6 +3,7 @@
 	import type { Stack } from '@arbitrary-ui/core/infer/bars';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import {
+		fonts,
 		labelStride,
 		percentScale,
 		PointerTip,
@@ -28,13 +29,15 @@
 		vertical?: boolean;
 	} = $props();
 
+	const uid = $props.id();
+
 	/** Beyond this the bars get too thin to point at; the table has the rest. */
 	const LIMIT = $derived(vertical ? 60 : 40);
 	const bars = $derived(stack.bars.slice(0, LIMIT));
 	const more = $derived(stack.bars.length - bars.length);
 	const stacked = $derived(stack.series.length > 1);
 
-	const { lo, hi, at, span } = $derived(
+	const { lo, at, span, hi } = $derived(
 		percentScale(
 			Math.min(0, ...bars.map((b) => b.total)),
 			Math.max(0, ...bars.map((b) => b.total))
@@ -43,28 +46,182 @@
 
 	const fill = (j: number) => seriesFill(j, stack.series.length, stack.other);
 
-	/** Label, bar track, value. */
-	const HORIZONTAL_GRID =
-		'minmax(0, max-content) minmax(8rem, 1fr) max-content';
+	/** A bar's thickness, the room between bars and between a bar's parts, its rounded end. */
+	const BAR = 16;
+	const ROW_GAP = 4;
+	const PART_GAP = 2;
+	const RADIUS = 4;
+	/** Room between a row's label, its bar and its value. */
+	const COLUMN_GAP = 12;
+	/** The narrowest a bar's track gets; the labels give way first. */
+	const MIN_TRACK = 128;
+	/** Columns' height, the line above them for the top value, the line under them for labels. */
+	const PLOT = 192;
+	const TOP = 16;
+	const BOTTOM = 18;
 
-	/** The row of labels under columns, its width, and its widest label as drawn. */
-	let labelRow = $state<HTMLElement>();
-	let rowWidth = $state(0);
-	const widest = $derived.by(() => {
-		if (!labelRow) return 0;
+	let width = $state(0);
+	/** Hidden text in the row labels' and the axis' styles, to measure words against. */
+	let rowText = $state<HTMLElement>();
+	let axisText = $state<HTMLElement>();
+	const measure = (probe: HTMLElement | undefined) => {
+		void fonts.loaded;
 		const ctx = document.createElement('canvas').getContext('2d');
-		if (!ctx) return 0;
-		ctx.font = getComputedStyle(labelRow).font;
-		return Math.max(...bars.map((b) => ctx.measureText(b.label).width));
+		if (!probe || !ctx) return (s: string) => s.length * 7;
+		ctx.font = getComputedStyle(probe).font;
+		return (s: string) => ctx.measureText(s).width;
+	};
+	const rowWidth = $derived(measure(rowText));
+	const axisWidth = $derived(measure(axisText));
+
+	/** `text` cut to fit `room`, with an ellipsis where it was cut. */
+	function fit(text: string, room: number): string {
+		if (rowWidth(text) <= room) return text;
+		let n = text.length;
+		while (n > 1 && rowWidth(`${text.slice(0, n)}…`) > room) n--;
+		return `${text.slice(0, n)}…`;
+	}
+
+	// Bars across: the label, the track, the value.
+	/**
+	 * The widest value as drawn: in tabular digits, which a canvas can't measure. Placed at the
+	 * right edge, they don't move with it, so measuring them once drawn settles.
+	 */
+	let svg = $state<SVGSVGElement>();
+	let valueRoom = $state(0);
+	$effect(() => {
+		void bars;
+		void width;
+		void fonts.loaded;
+		const values = svg?.querySelectorAll<SVGTextElement>('.row-value') ?? [];
+		valueRoom = Math.max(
+			0,
+			...[...values].map((v) => v.getComputedTextLength())
+		);
 	});
+	const labelRoom = $derived(
+		Math.min(
+			Math.max(0, ...bars.map((b) => rowWidth(b.label))),
+			Math.max(0, width - valueRoom - 2 * COLUMN_GAP - MIN_TRACK)
+		)
+	);
+	const trackX = $derived(labelRoom + COLUMN_GAP);
+	const trackW = $derived(
+		Math.max(1, width - labelRoom - valueRoom - 2 * COLUMN_GAP)
+	);
+
+	// Columns over time: a slot each, labels under them.
+	const slot = $derived((width + PART_GAP) / Math.max(1, bars.length));
+	const columnW = $derived(Math.max(1, slot - PART_GAP));
 	/** Labels under columns thin out so they don't run into each other: every one that fits, with a gap. */
-	const every = $derived.by(() => {
-		if (!vertical) return 1;
-		if (!rowWidth || !widest) return Math.ceil(bars.length / 12);
-		return labelStride(rowWidth / bars.length, widest + 8);
-	});
+	const every = $derived(
+		vertical
+			? labelStride(slot, Math.max(...bars.map((b) => axisWidth(b.label))) + 8)
+			: 1
+	);
+	const columnY = (percent: number) => TOP + PLOT * (1 - percent / 100);
+
+	const height = $derived(
+		vertical ? TOP + PLOT + BOTTOM : bars.length * (BAR + ROW_GAP) - ROW_GAP
+	);
+
+	/**
+	 * A bar's parts along its length from where it starts, each sized by its value, gaps between:
+	 * `[offset, length]` for each part that isn't zero, under its series' index.
+	 */
+	function parts(values: number[], length: number) {
+		const shown = values
+			.map((v, j) => ({ v: Math.abs(v), j }))
+			.filter((p) => p.v !== 0);
+		const sum = shown.reduce((n, p) => n + p.v, 0) || 1;
+		const room = Math.max(0, length - PART_GAP * (shown.length - 1));
+		let offset = 0;
+		return shown.map((p) => {
+			const size = (room * p.v) / sum;
+			const part = {
+				j: p.j,
+				offset,
+				size
+			};
+			offset += size + PART_GAP;
+			return part;
+		});
+	}
+
+	/** A bar's box, along the value axis and across it, and its parts. */
+	const boxes = $derived(
+		bars.map((b, i) => {
+			const start = at(Math.min(0, b.total));
+			const length = span(Math.abs(b.total));
+			if (vertical) {
+				const h = (PLOT * length) / 100;
+				const y = columnY(start) - h;
+				return {
+					x: i * slot,
+					y,
+					w: columnW,
+					h,
+					// The end away from zero is rounded: above it for a positive one, below for a negative.
+					clip:
+						b.total < 0
+							? {
+									x: i * slot,
+									y: y - RADIUS,
+									w: columnW,
+									h: h + RADIUS
+								}
+							: {
+									x: i * slot,
+									y,
+									w: columnW,
+									h: h + RADIUS
+								},
+					parts: parts(b.values, h).map((p) => ({
+						j: p.j,
+						x: i * slot,
+						y: y + h - p.offset - p.size,
+						w: columnW,
+						h: p.size
+					}))
+				};
+			}
+			const x = trackX + (trackW * start) / 100;
+			const w = (trackW * length) / 100;
+			const y = i * (BAR + ROW_GAP);
+			return {
+				x,
+				y,
+				w,
+				h: BAR,
+				clip:
+					b.total < 0
+						? {
+								x,
+								y,
+								w: w + RADIUS,
+								h: BAR
+							}
+						: {
+								x: x - RADIUS,
+								y,
+								w: w + RADIUS,
+								h: BAR
+							},
+				parts: parts(b.values, w).map((p) => ({
+					j: p.j,
+					x: x + p.offset,
+					y,
+					w: p.size,
+					h: BAR
+				}))
+			};
+		})
+	);
 
 	const tip = new PointerTip<{ bar: number; series: number }>();
+	const dim = (i: number, j: number) =>
+		tip.active !== undefined
+		&& (tip.active.bar !== i || (stacked && tip.active.series !== j));
 
 	/** Its values as CSV: a line a group, a column a series. */
 	const csvRows = () => stackRows(stack);
@@ -75,22 +232,6 @@
 	{title}
 	rows={csvRows}
 />
-
-{#snippet segments(b: (typeof bars)[number], i: number)}
-	{#each b.values as v, j (j)}
-		{#if v !== 0}
-			<span
-				class="seg"
-				class:dim={tip.active !== undefined
-					&& (tip.active.bar !== i || (stacked && tip.active.series !== j))}
-				style:flex-grow={Math.abs(v)}
-				style:background={fill(j)}
-				role="presentation"
-				{...tip.on({ bar: i, series: j })}
-			></span>
-		{/if}
-	{/each}
-{/snippet}
 
 <figure
 	class="au-bars chart"
@@ -116,73 +257,113 @@
 		{/if}
 	</figcaption>
 
-	{#if vertical}
-		<div class="vertical">
-			<div class="axis-label">{format(hi)}</div>
-			<div
-				class="columns"
-				style:grid-template-columns="repeat({bars.length}, minmax(0, 1fr))"
+	<span
+		class="probe chart-row-label"
+		bind:this={rowText}
+		aria-hidden="true">0</span
+	>
+	<span
+		class="probe axis-label"
+		bind:this={axisText}
+		aria-hidden="true">0</span
+	>
+
+	<div
+		class="plot"
+		bind:clientWidth={width}
+	>
+		{#if width > 0}
+			<svg
+				bind:this={svg}
+				{width}
+				{height}
+				viewBox="0 0 {width} {height}"
+				aria-hidden="true"
 			>
-				{#each bars as b, i (i)}
-					<div class="cell">
-						<div
-							class="column"
-							class:below={b.total < 0}
-							style:bottom="{at(Math.min(0, b.total))}%"
-							style:height="{span(Math.abs(b.total))}%"
-						>
-							{@render segments(b, i)}
-						</div>
-					</div>
-				{/each}
-			</div>
-			<div
-				class="axis-label labels"
-				style:grid-template-columns="repeat({bars.length}, minmax(0, 1fr))"
-				bind:this={labelRow}
-				bind:clientWidth={rowWidth}
-			>
-				{#each bars as b, i (i)}
-					<span class="label">
-						{i % every === 0 ? b.label : ''}
-					</span>
-				{/each}
-			</div>
-		</div>
-	{:else}
-		<div
-			class="rows"
-			style:grid-template-columns={HORIZONTAL_GRID}
-		>
-			{#each bars as b, i (i)}
-				<span
-					class="chart-row-label"
-					use:tooltip={b.label}
-				>
-					{b.label}
-				</span>
-				<div class="track">
-					{#if lo < 0}
-						<span
-							class="zero"
-							style:left="{at(0)}%"
-						></span>
-					{/if}
-					<div
-						class="bar"
-						class:below={b.total < 0}
-						style:left="{at(Math.min(0, b.total))}%"
-						style:width="{span(Math.abs(b.total))}%"
+				<defs>
+					{#each boxes as box, i (i)}
+						<clipPath id="{uid}-bar-{i}">
+							<rect
+								x={box.clip.x}
+								y={box.clip.y}
+								width={Math.max(0, box.clip.w)}
+								height={Math.max(0, box.clip.h)}
+								rx={RADIUS}
+							/>
+						</clipPath>
+					{/each}
+				</defs>
+				{#if vertical}
+					<text
+						class="axis"
+						x="0"
+						y={TOP - 6}>{format(hi)}</text
 					>
-						{@render segments(b, i)}
-					</div>
-				</div>
-				<span class="chart-row-value">
-					{format(b.total)}
-				</span>
-			{/each}
-		</div>
-	{/if}
+					<line
+						class="baseline"
+						x1="0"
+						x2={width}
+						y1={TOP + PLOT}
+						y2={TOP + PLOT}
+					/>
+					<g class="labels">
+						{#each bars as b, i (i)}
+							{#if i % every === 0}
+								<text
+									class="axis"
+									x={i * slot + columnW / 2}
+									y={TOP + PLOT + 13}
+									text-anchor="middle">{b.label}</text
+								>
+							{/if}
+						{/each}
+					</g>
+				{:else}
+					{#each bars as b, i (i)}
+						{@const y = i * (BAR + ROW_GAP) + BAR / 2}
+						<text
+							class="row-label"
+							x="0"
+							{y}
+							use:tooltip={b.label}>{fit(b.label, labelRoom)}</text
+						>
+						<text
+							class="row-value"
+							x={width}
+							{y}
+							text-anchor="end">{format(b.total)}</text
+						>
+					{/each}
+					{#if lo < 0}
+						<line
+							class="baseline"
+							x1={trackX + (trackW * at(0)) / 100}
+							x2={trackX + (trackW * at(0)) / 100}
+							y1="0"
+							y2={height}
+						/>
+					{/if}
+				{/if}
+				{#each boxes as box, i (i)}
+					<g clip-path="url(#{uid}-bar-{i})">
+						{#each box.parts as p (p.j)}
+							<rect
+								class="seg"
+								class:dim={dim(i, p.j)}
+								x={p.x}
+								y={p.y}
+								width={Math.max(0, p.w)}
+								height={Math.max(0, p.h)}
+								fill={fill(p.j)}
+								role="presentation"
+								{...tip.on({ bar: i, series: p.j })}
+							/>
+						{/each}
+					</g>
+				{/each}
+			</svg>
+		{/if}
+	</div>
 
 	{#if more > 0 || stack.clipped}
 		<p class="note">
@@ -235,67 +416,35 @@
 			align-items: baseline;
 			gap: 0.25rem 1rem;
 		}
-		.vertical {
-			display: flex;
-			flex-direction: column;
-			gap: 0.25rem;
-		}
-		.columns {
-			display: grid;
-			height: 12rem;
-			align-items: stretch;
-			gap: 0.125rem;
-			border-bottom: 1px solid var(--color-line-strong);
-		}
-		.cell {
-			position: relative;
-		}
-		.column {
+		.probe {
 			position: absolute;
-			inset-inline: 0;
-			display: flex;
-			flex-direction: column-reverse;
-			gap: 0.125rem;
-			overflow: hidden;
-			border-radius: var(--radius-sm) var(--radius-sm) 0 0;
-			&.below {
-				border-radius: 0 0 var(--radius-sm) var(--radius-sm);
-			}
+			visibility: hidden;
+			pointer-events: none;
 		}
-		.labels {
-			display: grid;
-			gap: 0.125rem;
-		}
-		.label {
+		svg {
+			display: block;
 			overflow: visible;
-			text-align: center;
-			white-space: nowrap;
 		}
-		.rows {
-			display: grid;
-			align-items: center;
-			gap: 0.25rem 0.75rem;
+		text {
+			dominant-baseline: central;
 		}
-		.track {
-			position: relative;
-			height: 1rem;
+		.axis {
+			fill: var(--color-muted);
+			font-size: 10px;
+			font-variant-numeric: tabular-nums;
+			dominant-baseline: auto;
 		}
-		.zero {
-			position: absolute;
-			inset-block: 0;
-			width: 1px;
-			background-color: var(--color-line-strong);
+		.row-label,
+		.row-value {
+			fill: var(--color-ink-soft);
+			font-size: var(--text-xs);
 		}
-		.bar {
-			position: absolute;
-			inset-block: 0;
-			display: flex;
-			gap: 0.125rem;
-			overflow: hidden;
-			border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-			&.below {
-				border-radius: var(--radius-sm) 0 0 var(--radius-sm);
-			}
+		.row-value {
+			font-variant-numeric: tabular-nums;
+		}
+		.baseline {
+			stroke: var(--color-line-strong);
+			stroke-width: 1;
 		}
 		.note {
 			font-size: var(--text-xs);
@@ -303,9 +452,6 @@
 			color: var(--color-muted);
 		}
 		.seg {
-			min-width: 0;
-			min-height: 0;
-			flex-basis: 0;
 			transition: opacity 120ms;
 		}
 		.seg.dim {

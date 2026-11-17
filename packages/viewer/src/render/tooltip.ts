@@ -33,7 +33,12 @@ function watchScrolling() {
  * theme, and inside a shadow root when the viewer is in one. Screen readers get the text as the
  * element's description. On a wrapper (a label around a select), focus anywhere inside shows it.
  */
-export function tooltip(node: HTMLElement, text: string | undefined) {
+export function tooltip(
+	el: HTMLElement | SVGElement,
+	text: string | undefined
+) {
+	// An SVG element takes the same events; the DOM types only list them on HTML elements.
+	const node = el as HTMLElement;
 	let current = text;
 	let tip: HTMLDivElement | undefined;
 	let timer: ReturnType<typeof setTimeout> | undefined;

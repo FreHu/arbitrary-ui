@@ -74,3 +74,17 @@ export class PointerTip<T> {
 		document.removeEventListener('pointerdown', this.#away, true);
 	}
 }
+
+/**
+ * Changes each time the page's fonts finish loading. Text measured before a web font arrives is
+ * measured in the fallback, narrower or wider: a measurement that reads it is taken again.
+ */
+export const fonts = new (class {
+	loaded = $state(0);
+	constructor() {
+		globalThis.document?.fonts?.addEventListener(
+			'loadingdone',
+			() => this.loaded++
+		);
+	}
+})();

@@ -117,7 +117,7 @@ describe('grouped tables', () => {
 		});
 		await page.viewport(420, 800);
 		const shown = () =>
-			[...document.querySelectorAll('figure.au-bars .labels span')]
+			[...document.querySelectorAll('figure.au-bars .labels text')]
 				.filter((s) => s.textContent?.trim())
 				.map((s) => {
 					const r = document.createRange();
