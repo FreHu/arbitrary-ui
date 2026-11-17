@@ -12,7 +12,10 @@ const PROPERTIES = [
 	'font-weight',
 	'text-anchor',
 	'dominant-baseline',
-	'display'
+	'display',
+	'visibility',
+	'opacity',
+	'fill-opacity'
 ];
 
 /** `svg` as a file: its own namespace, its look written in, as the page shows it now. */

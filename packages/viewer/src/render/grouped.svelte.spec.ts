@@ -168,7 +168,7 @@ describe('grouped tables', () => {
 			)
 			.toBe(5);
 		const labels = [
-			...document.querySelectorAll('figure.au-spread .chart-row-label')
+			...document.querySelectorAll('figure.au-spread .row-name:not(.probe)')
 		].map((s) => s.textContent?.trim());
 		expect(labels[0]).toBe('Budget Freight');
 		expect(labels.at(-1)).toBe('Same Day Courier');

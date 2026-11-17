@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { tooltip } from './tooltip';
+	import { ChartRows, ROW, rowY } from './chart-rows.svelte';
+	import ChartRowText from './ChartRowText.svelte';
 	import { axis } from '@arbitrary-ui/core/infer/scatter';
 	import type { Spread } from '@arbitrary-ui/core/infer/spread';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -42,8 +43,12 @@
 	);
 	const { lo, hi, at } = $derived(percentScale(scale.min, scale.max));
 
-	/** Label, track, median. */
-	const GRID = 'minmax(0, max-content) minmax(8rem, 1fr) max-content';
+	/** Label, track, median; the scale's ends under the tracks. */
+	const rows = new ChartRows(() => shown.map((g) => g.label));
+	const x = (v: number) => rows.x(at(v));
+	const mid = (i: number) => rowY(i) + ROW / 2;
+	const ENDS = 14;
+	const height = $derived(rowY(shown.length) + ENDS);
 
 	const tip = new PointerTip<number>();
 
@@ -88,74 +93,104 @@
 		<span class="key">{t('chart.spreadKey')}</span>
 	</figcaption>
 	<div
-		class="rows"
-		style:grid-template-columns={GRID}
+		class="plot"
+		bind:clientWidth={rows.width}
 	>
-		{#each shown as g, i (i)}
-			{@const s = g.spread}
-			<span
-				class="chart-row-label"
-				use:tooltip={g.label}
+		{#if rows.width > 0}
+			<svg
+				width={rows.width}
+				{height}
+				viewBox="0 0 {rows.width} {height}"
+				aria-hidden="true"
 			>
-				{g.label}
-			</span>
-			<div
-				class="track"
-				class:dim={tip.active !== undefined && tip.active !== i}
-				role="presentation"
-				{...tip.on(i)}
-			>
-				<!-- A whisker each side of the box of the middle half, its median a bar across. -->
-				{#each [[s.low, s.q1], [s.q3, s.high]] as [from, to], k (k)}
-					<span
-						class="whisker"
-						style:left="{at(from)}%"
-						style:width="{at(to) - at(from)}%"
-					></span>
-				{/each}
-				<span
-					class="box"
-					style:left="{at(s.q1)}%"
-					style:width="max(2px, {at(s.q3) - at(s.q1)}%)"
-				></span>
-				<span
-					class="median"
-					style:left="{at(s.median)}%"
-				></span>
-				{#each s.outliers.filter((o) => o >= lo && o <= hi) as o, k (k)}
-					<span
-						class="outlier"
-						style:left="{at(o)}%"
-					></span>
-				{/each}
-				{#if s.outliers.some((o) => o > hi)}
-					<span
-						class="beyond high"
-						aria-hidden="true"
+				<ChartRowText
+					layout={rows}
+					rows={shown.map((g) => ({
+						name: g.label,
+						value: format(g.spread.median)
+					}))}
+				/>
+				{#each shown as g, i (i)}
+					{@const s = g.spread}
+					{@const y = mid(i)}
+					<g
+						class="row"
+						class:dim={tip.active !== undefined && tip.active !== i}
 					>
-						›
-					</span>
-				{/if}
-				{#if s.outliers.some((o) => o < lo)}
-					<span
-						class="beyond low"
-						aria-hidden="true"
-					>
-						‹
-					</span>
-				{/if}
-			</div>
-			<span class="chart-row-value">
-				{format(s.median)}
-			</span>
-		{/each}
-		<!-- The scale's ends, under the tracks. -->
-		<span></span>
-		<div class="axis-label ends">
-			<span>{format(lo)}</span>
-			<span>{format(hi)}</span>
-		</div>
-		<span></span>
+						<!-- A whisker each side of the box of the middle half, its median a bar across. -->
+						{#each [[s.low, s.q1], [s.q3, s.high]] as [from, to], k (k)}
+							<line
+								class="whisker"
+								x1={x(from)}
+								x2={x(to)}
+								y1={y}
+								y2={y}
+							/>
+						{/each}
+						<rect
+							class="box"
+							x={x(s.q1)}
+							y={rowY(i) + 2.5}
+							width={Math.max(2, x(s.q3) - x(s.q1))}
+							height={ROW - 5}
+							rx="4"
+						/>
+						<rect
+							class="median"
+							x={x(s.median) - 1}
+							y={rowY(i)}
+							width="2"
+							height={ROW}
+						/>
+						{#each s.outliers.filter((o) => o >= lo && o <= hi) as o, k (k)}
+							<circle
+								class="outlier"
+								cx={x(o)}
+								cy={y}
+								r="2.5"
+							/>
+						{/each}
+						<!-- An arrow past the scale's end, for outliers beyond it. -->
+						{#if s.outliers.some((o) => o > hi)}
+							<text
+								class="beyond"
+								x={rows.trackX + rows.trackW + 2}
+								{y}>›</text
+							>
+						{/if}
+						{#if s.outliers.some((o) => o < lo)}
+							<text
+								class="beyond"
+								x={rows.trackX - 2}
+								{y}
+								text-anchor="end">‹</text
+							>
+						{/if}
+						<rect
+							class="hit"
+							x={rows.trackX}
+							y={rowY(i)}
+							width={rows.trackW}
+							height={ROW}
+							role="presentation"
+							{...tip.on(i)}
+						/>
+					</g>
+				{/each}
+				<!-- The scale's ends, under the tracks. -->
+				<text
+					class="axis"
+					x={rows.trackX}
+					y={height - 2}>{format(lo)}</text
+				>
+				<text
+					class="axis"
+					x={rows.trackX + rows.trackW}
+					y={height - 2}
+					text-anchor="end">{format(hi)}</text
+				>
+			</svg>
+		{/if}
 	</div>
 	{#if more > 0}
 		<p class="note">
@@ -204,72 +239,48 @@
 		.key {
 			color: var(--color-muted);
 		}
-		.rows {
-			display: grid;
-			align-items: center;
-			gap: 0.25rem 0.75rem;
+		svg {
+			display: block;
+			overflow: visible;
 		}
-		.track {
-			position: relative;
-			height: 1rem;
+		.row {
+			transition: opacity 120ms;
 		}
 		.dim {
 			opacity: 0.4;
-			transition: opacity 120ms;
 		}
 		.whisker {
-			position: absolute;
-			top: 50%;
-			height: 1px;
-			background-color: var(--color-neutral-400);
+			stroke: var(--color-neutral-400);
+			stroke-width: 1;
 		}
 		:global([data-theme='dark']) .whisker {
-			background-color: var(--color-neutral-500);
+			stroke: var(--color-neutral-500);
 		}
 		.box {
-			position: absolute;
-			inset-block: 0.125rem;
-			border: 1px solid var(--cat-1);
-			border-radius: var(--radius-sm);
-			background-color: color-mix(in oklab, var(--cat-1) 45%, transparent);
+			stroke: var(--cat-1);
+			stroke-width: 1;
+			fill: color-mix(in oklab, var(--cat-1) 45%, transparent);
 		}
 		.median {
-			position: absolute;
-			inset-block: 0;
-			width: 0.125rem;
-			translate: -50%;
-			background-color: var(--cat-1);
+			fill: var(--cat-1);
 		}
 		.outlier {
-			position: absolute;
-			top: 50%;
-			width: 0.375rem;
-			height: 0.375rem;
-			translate: -50% -50%;
-			border: 1px solid var(--color-muted);
-			border-radius: 9999px;
+			fill: none;
+			stroke: var(--color-muted);
+			stroke-width: 1;
 		}
-		/* An arrow past the scale's end, for outliers beyond it. */
 		.beyond {
-			position: absolute;
-			top: 50%;
+			fill: var(--color-muted);
 			font-size: 10px;
-			line-height: 1;
-			color: var(--color-muted);
-			&.high {
-				right: 0;
-				translate: 100% -50%;
-				padding-left: 0.125rem;
-			}
-			&.low {
-				left: 0;
-				translate: -100% -50%;
-				padding-right: 0.125rem;
-			}
+			dominant-baseline: central;
 		}
-		.ends {
-			display: flex;
-			justify-content: space-between;
+		.hit {
+			fill: transparent;
+		}
+		.axis {
+			fill: var(--color-muted);
+			font-size: 10px;
+			font-variant-numeric: tabular-nums;
 		}
 		.note {
 			font-size: var(--text-xs);

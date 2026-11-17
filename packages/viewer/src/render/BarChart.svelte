@@ -1,9 +1,15 @@
 <script lang="ts">
-	import { tooltip } from './tooltip';
 	import type { Stack } from '@arbitrary-ui/core/infer/bars';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import {
-		fonts,
+		ChartRows,
+		ROW,
+		ROW_GAP,
+		rowY,
+		textWidth
+	} from './chart-rows.svelte';
+	import ChartRowText from './ChartRowText.svelte';
+	import {
 		labelStride,
 		percentScale,
 		PointerTip,
@@ -46,69 +52,21 @@
 
 	const fill = (j: number) => seriesFill(j, stack.series.length, stack.other);
 
-	/** A bar's thickness, the room between bars and between a bar's parts, its rounded end. */
-	const BAR = 16;
-	const ROW_GAP = 4;
+	/** The room between a bar's parts, its rounded end. */
 	const PART_GAP = 2;
 	const RADIUS = 4;
-	/** Room between a row's label, its bar and its value. */
-	const COLUMN_GAP = 12;
-	/** The narrowest a bar's track gets; the labels give way first. */
-	const MIN_TRACK = 128;
 	/** Columns' height, the line above them for the top value, the line under them for labels. */
 	const PLOT = 192;
 	const TOP = 16;
 	const BOTTOM = 18;
 
-	let width = $state(0);
-	/** Hidden text in the row labels' and the axis' styles, to measure words against. */
-	let rowText = $state<HTMLElement>();
-	let axisText = $state<HTMLElement>();
-	const measure = (probe: HTMLElement | undefined) => {
-		void fonts.loaded;
-		const ctx = document.createElement('canvas').getContext('2d');
-		if (!probe || !ctx) return (s: string) => s.length * 7;
-		ctx.font = getComputedStyle(probe).font;
-		return (s: string) => ctx.measureText(s).width;
-	};
-	const rowWidth = $derived(measure(rowText));
-	const axisWidth = $derived(measure(axisText));
-
-	/** `text` cut to fit `room`, with an ellipsis where it was cut. */
-	function fit(text: string, room: number): string {
-		if (rowWidth(text) <= room) return text;
-		let n = text.length;
-		while (n > 1 && rowWidth(`${text.slice(0, n)}…`) > room) n--;
-		return `${text.slice(0, n)}…`;
-	}
-
 	// Bars across: the label, the track, the value.
-	/**
-	 * The widest value as drawn: in tabular digits, which a canvas can't measure. Placed at the
-	 * right edge, they don't move with it, so measuring them once drawn settles.
-	 */
-	let svg = $state<SVGSVGElement>();
-	let valueRoom = $state(0);
-	$effect(() => {
-		void bars;
-		void width;
-		void fonts.loaded;
-		const values = svg?.querySelectorAll<SVGTextElement>('.row-value') ?? [];
-		valueRoom = Math.max(
-			0,
-			...[...values].map((v) => v.getComputedTextLength())
-		);
-	});
-	const labelRoom = $derived(
-		Math.min(
-			Math.max(0, ...bars.map((b) => rowWidth(b.label))),
-			Math.max(0, width - valueRoom - 2 * COLUMN_GAP - MIN_TRACK)
-		)
-	);
-	const trackX = $derived(labelRoom + COLUMN_GAP);
-	const trackW = $derived(
-		Math.max(1, width - labelRoom - valueRoom - 2 * COLUMN_GAP)
-	);
+	const rows = new ChartRows(() => bars.map((b) => b.label));
+	const width = $derived(rows.width);
+
+	/** Hidden text in the axis' style, to measure the labels under columns against. */
+	let axisText = $state<HTMLElement>();
+	const axisWidth = $derived(textWidth(axisText));
 
 	// Columns over time: a slot each, labels under them.
 	const slot = $derived((width + PART_GAP) / Math.max(1, bars.length));
@@ -122,7 +80,7 @@
 	const columnY = (percent: number) => TOP + PLOT * (1 - percent / 100);
 
 	const height = $derived(
-		vertical ? TOP + PLOT + BOTTOM : bars.length * (BAR + ROW_GAP) - ROW_GAP
+		vertical ? TOP + PLOT + BOTTOM : rowY(bars.length) - ROW_GAP
 	);
 
 	/**
@@ -185,34 +143,34 @@
 					}))
 				};
 			}
-			const x = trackX + (trackW * start) / 100;
-			const w = (trackW * length) / 100;
-			const y = i * (BAR + ROW_GAP);
+			const x = rows.x(start);
+			const w = (rows.trackW * length) / 100;
+			const y = rowY(i);
 			return {
 				x,
 				y,
 				w,
-				h: BAR,
+				h: ROW,
 				clip:
 					b.total < 0
 						? {
 								x,
 								y,
 								w: w + RADIUS,
-								h: BAR
+								h: ROW
 							}
 						: {
 								x: x - RADIUS,
 								y,
 								w: w + RADIUS,
-								h: BAR
+								h: ROW
 							},
 				parts: parts(b.values, w).map((p) => ({
 					j: p.j,
 					x: x + p.offset,
 					y,
 					w: p.size,
-					h: BAR
+					h: ROW
 				}))
 			};
 		})
@@ -258,11 +216,6 @@
 	</figcaption>
 
 	<span
-		class="probe chart-row-label"
-		bind:this={rowText}
-		aria-hidden="true">0</span
-	>
-	<span
 		class="probe axis-label"
 		bind:this={axisText}
 		aria-hidden="true">0</span
@@ -270,11 +223,10 @@
 
 	<div
 		class="plot"
-		bind:clientWidth={width}
+		bind:clientWidth={rows.width}
 	>
 		{#if width > 0}
 			<svg
-				bind:this={svg}
 				{width}
 				{height}
 				viewBox="0 0 {width} {height}"
@@ -319,26 +271,15 @@
 						{/each}
 					</g>
 				{:else}
-					{#each bars as b, i (i)}
-						{@const y = i * (BAR + ROW_GAP) + BAR / 2}
-						<text
-							class="row-label"
-							x="0"
-							{y}
-							use:tooltip={b.label}>{fit(b.label, labelRoom)}</text
-						>
-						<text
-							class="row-value"
-							x={width}
-							{y}
-							text-anchor="end">{format(b.total)}</text
-						>
-					{/each}
+					<ChartRowText
+						layout={rows}
+						rows={bars.map((b) => ({ name: b.label, value: format(b.total) }))}
+					/>
 					{#if lo < 0}
 						<line
 							class="baseline"
-							x1={trackX + (trackW * at(0)) / 100}
-							x2={trackX + (trackW * at(0)) / 100}
+							x1={rows.x(at(0))}
+							x2={rows.x(at(0))}
 							y1="0"
 							y2={height}
 						/>
@@ -425,21 +366,9 @@
 			display: block;
 			overflow: visible;
 		}
-		text {
-			dominant-baseline: central;
-		}
 		.axis {
 			fill: var(--color-muted);
 			font-size: 10px;
-			font-variant-numeric: tabular-nums;
-			dominant-baseline: auto;
-		}
-		.row-label,
-		.row-value {
-			fill: var(--color-ink-soft);
-			font-size: var(--text-xs);
-		}
-		.row-value {
 			font-variant-numeric: tabular-nums;
 		}
 		.baseline {
