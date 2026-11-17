@@ -12,5 +12,6 @@
 	"Arbitrary UI: open every {ext} file with Arbitrary UI from now on?": "Arbitrary UI: відкривати відтепер кожен файл {ext} в Arbitrary UI?",
 	"Always": "Завжди",
 	"Not now": "Не зараз",
-	"Arbitrary UI: that didn't work: {reason}": "Arbitrary UI: не вдалося: {reason}"
+	"Arbitrary UI: that didn't work: {reason}": "Arbitrary UI: не вдалося: {reason}",
+	"Arbitrary UI: what lies beside the data has problems: {files}": "Arbitrary UI: у файлах поруч із даними є помилки: {files}"
 }

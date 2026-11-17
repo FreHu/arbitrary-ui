@@ -75,7 +75,7 @@
 	"app.keepMineTitle": "Saving overwrites the version on the disk",
 	"app.labelsError": "Labels ({lang}): {error}",
 	"app.labelsAllError": "Labels (all languages): {error}",
-	"app.labelsFileError": "Labels in {file}: {error}",
+	"app.fileProblem": "{file}: {error}",
 	"app.labelsSampleLabel": "Amount",
 	"app.sharedLabels": "{count, plural,\n  one {{n} field worded by a shared labels file}\n  other {{n} fields worded by shared labels files}}",
 	"app.sharedLabelsNote": "A folder's labels.json words every file in it and below it. It is edited outside the app; a label in the file being edited wins over it.",

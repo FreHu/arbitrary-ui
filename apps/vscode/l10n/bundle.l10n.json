@@ -12,5 +12,6 @@
 	"Arbitrary UI: open every {ext} file with Arbitrary UI from now on?": "Arbitrary UI: open every {ext} file with Arbitrary UI from now on?",
 	"Always": "Always",
 	"Not now": "Not now",
-	"Arbitrary UI: that didn't work: {reason}": "Arbitrary UI: that didn't work: {reason}"
+	"Arbitrary UI: that didn't work: {reason}": "Arbitrary UI: that didn't work: {reason}",
+	"Arbitrary UI: what lies beside the data has problems: {files}": "Arbitrary UI: what lies beside the data has problems: {files}"
 }

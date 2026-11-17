@@ -75,7 +75,7 @@
 	"app.keepMineTitle": "Збереження перезапише версію на диску",
 	"app.labelsError": "Підписи ({lang}): {error}",
 	"app.labelsAllError": "Підписи (усі мови): {error}",
-	"app.labelsFileError": "Підписи в {file}: {error}",
+	"app.fileProblem": "{file}: {error}",
 	"app.labelsSampleLabel": "Сума",
 	"app.sharedLabels": "{count, plural,\n  one {{n} поле підписує спільний файл підписів}\n  few {{n} поля підписують спільні файли підписів}\n  many {{n} полів підписують спільні файли підписів}\n  other {{n} поля підписують спільні файли підписів}}",
 	"app.sharedLabelsNote": "Файл labels.json у теці підписує кожен файл у ній і нижче. Його змінюють поза застосунком; підпис у файлі, який редагують, має перевагу.",

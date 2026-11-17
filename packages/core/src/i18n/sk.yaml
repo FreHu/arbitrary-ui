@@ -158,7 +158,7 @@ app:
   labelsAllError: 'Popisky (všetky jazyky): {error}'
   # Error line under the editor, for a folder's labels file. {file} is its file name, e.g. labels.json;
   # {error} is a validation message.
-  labelsFileError: 'Popisky v {file}: {error}'
+  fileProblem: '{file}: {error}'
   # Example column title shown as grey sample text in the empty Labels editor, next to the property
   # name "amount".
   labelsSampleLabel: 'Suma'

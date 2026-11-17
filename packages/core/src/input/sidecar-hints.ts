@@ -1,7 +1,25 @@
 // What the files beside the data make of it, as the web app reads them: the hints, with the labels
-// in the reader's language laid over them, and what the data's JSON Schema says beneath.
-import { labelsFor, parseHints, withLabels, type Hints } from '../infer/hints';
+// in the reader's language laid over them, and what the data's JSON Schema says beneath. What
+// they say wrong comes with them, by file, for every host to show.
+import {
+	labelsFor,
+	parseAllLanguages,
+	parseHints,
+	parseLabels,
+	withLabels,
+	type Hints
+} from '../infer/hints';
+import { parseJson } from '../infer/json';
 import { schemaHintsOf } from '../infer/schema';
+import { sidecarNames } from './sidecar';
+
+/** A file beside the data that says something wrong, or was left out for it. */
+export interface FileProblem {
+	/** The file, as the reader knows it: `orders.cs.labels.json`, `shop/labels.json`. */
+	name: string;
+	/** What's wrong, in English. */
+	error: string;
+}
 
 export function sidecarHints(beside: {
 	/** The hints file's text, or hints already parsed (the web app keeps the last that parsed). */
@@ -16,11 +34,13 @@ export function sidecarHints(beside: {
 	/** The files the schema's `$ref`s reach, by path from its folder (schemaFiles). */
 	schemaFiles?: Record<string, string>;
 	language: string;
-}): { hints: Hints; schemaHints?: Hints } {
+	/** The data file's name, for naming what's beside it; and the folders' labels files' paths. */
+	names?: { data: string; folderLabels?: string[]; schema?: string };
+}): { hints: Hints; schemaHints?: Hints; problems: FileProblem[] } {
+	const parsed =
+		typeof beside.hints === 'string' ? parseHints(beside.hints) : undefined;
 	const hints =
-		typeof beside.hints === 'string'
-			? parseHints(beside.hints).hints
-			: (beside.hints ?? {});
+		typeof beside.hints === 'string' ? parsed!.hints : (beside.hints ?? {});
 	const labels = labelsFor(
 		{
 			byLanguage: beside.labels,
@@ -31,6 +51,42 @@ export function sidecarHints(beside: {
 	);
 	return {
 		hints: withLabels(hints, labels),
-		schemaHints: schemaHintsOf(beside.schema, beside.schemaFiles)
+		schemaHints: schemaHintsOf(beside.schema, beside.schemaFiles),
+		problems: problemsOf(beside, parsed?.errors ?? [])
 	};
+}
+
+function problemsOf(
+	beside: Parameters<typeof sidecarHints>[0],
+	hintsErrors: string[]
+): FileProblem[] {
+	const names = sidecarNames(beside.names?.data ?? 'data.json');
+	const out: FileProblem[] = [];
+	const add = (name: string, errors: string[]) => {
+		for (const error of errors) out.push({ name, error });
+	};
+	add(names.hints, hintsErrors);
+	for (const [lang, text] of Object.entries(beside.labels))
+		add(names.labels(lang), parseLabels(text).errors);
+	if (beside.ownLabels !== undefined)
+		add(names.ownLabels, parseAllLanguages(beside.ownLabels).errors);
+	(beside.folderLabels ?? []).forEach((text, i) =>
+		add(
+			beside.names?.folderLabels?.[i] ?? 'labels.json',
+			parseAllLanguages(text, 'name').errors
+		)
+	);
+	const notJson = (name: string, text: string | undefined) => {
+		if (!text?.trim()) return;
+		try {
+			parseJson(text);
+		} catch (e) {
+			const why = e instanceof Error ? e.message : String(e);
+			out.push({ name, error: `isn't JSON, so it was left out: ${why}` });
+		}
+	};
+	notJson(beside.names?.schema ?? names.schema, beside.schema);
+	for (const [path, text] of Object.entries(beside.schemaFiles ?? {}))
+		notJson(path, text);
+	return out;
 }

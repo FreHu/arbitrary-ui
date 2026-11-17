@@ -58,4 +58,42 @@ describe('sidecarHints', () => {
 			amount: { label: 'Suma' }
 		});
 	});
+
+	it('names each file beside the data that says something wrong, the rest still read', () => {
+		const read = sidecarHints({
+			hints: '{ "status": { "format": "nope" } }',
+			labels: { cs: '{ "status": "Stav", ' },
+			ownLabels: '[1]',
+			folderLabels: ['{ "id": { "sk": "Kód" } }', '{ broken'],
+			schema: '{ "type": ',
+			schemaFiles: { 'defs/money.json': '{ nope' },
+			language: 'cs',
+			names: {
+				data: 'orders.json',
+				folderLabels: ['labels.json', '../labels.json']
+			}
+		});
+		expect(read.problems.map((p) => p.name)).toEqual([
+			'orders.hints.json',
+			'orders.cs.labels.json',
+			'orders.labels.json',
+			'../labels.json',
+			'orders.schema.json',
+			'defs/money.json'
+		]);
+		expect(read.problems.at(-1)?.error).toMatch(
+			/^isn't JSON, so it was left out: /
+		);
+	});
+
+	it('says nothing of files that read cleanly', () => {
+		expect(
+			sidecarHints({
+				hints,
+				labels,
+				language: 'cs',
+				names: { data: 'orders.json' }
+			}).problems
+		).toEqual([]);
+	});
 });

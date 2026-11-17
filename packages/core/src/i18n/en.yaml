@@ -181,9 +181,10 @@ app:
   # Error line under the editor, for the data file's own labels file that holds every language.
   # {error} is a validation message.
   labelsAllError: 'Labels (all languages): {error}'
-  # Error line under the editor, for a folder's labels file. {file} is its file name, e.g. labels.json;
-  # {error} is a validation message.
-  labelsFileError: 'Labels in {file}: {error}'
+  # Error line under the editor, for a file beside the data that says something wrong: a labels
+  # file, the schema, a file its $refs reach. {file} is its name, e.g. orders.cs.labels.json;
+  # {error} is what's wrong, in English.
+  fileProblem: '{file}: {error}'
   # Example column title shown as grey sample text in the empty Labels editor, next to the property
   # name "amount".
   labelsSampleLabel: 'Amount'

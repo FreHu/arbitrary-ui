@@ -273,6 +273,8 @@ abstract class Panel {
 	private ready = false;
 	/** What was read for the webview before it loaded. */
 	private early: Promise<ToWebview | undefined> | undefined;
+	/** The problems last warned of, so a re-read that finds the same says nothing. */
+	private problems = '';
 
 	/**
 	 * `restored`: a panel VS Code brought back from the last session, to show in again, or gave
@@ -373,6 +375,20 @@ abstract class Panel {
 			if (uri) inBackground(select(uri, m.start, m.end));
 		} else if (m.type === 'readBeside')
 			inBackground(this.readBeside(m.id, m.path));
+		else if (m.type === 'problems') {
+			const files = m.files.map((f) => `${f.name}: ${f.error}`).join('; ');
+			if (files === this.problems) return;
+			this.problems = files;
+			if (files)
+				vscode.window.showWarningMessage(
+					vscode.l10n.t(
+						'Arbitrary UI: what lies beside the data has problems: {files}',
+						{
+							files
+						}
+					)
+				);
+		}
 	}
 
 	/** The shown file's folder, which the data's paths to files start from; none for a comparison. */

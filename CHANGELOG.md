@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-17
 
+- What's wrong in a file beside the data is said wherever it's read: a labels file in another language, a schema that isn't JSON or a file its references reach, in the web app, VS Code and comparisons, not only on the command line.
 - A remembered folder that's gone or refused shows with Reconnect and why, and the others still list, instead of the whole sidebar coming up empty; a subfolder the system won't list is named and left out, and a file gone from a comparison or playlist is skipped with why while the rest open.
 - An action that fails says so wherever the viewer runs, in VS Code, the browser extension and exported pages too: saving a setting, opening a file from the preview, downloading a chart's picture, a playlist's quality check.
 - When something you did fails and nothing else says so, a message at the bottom of the window says what went wrong, instead of the click doing nothing.

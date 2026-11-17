@@ -75,7 +75,7 @@
 	"app.keepMineTitle": "Uloženie prepíše verziu na disku tou vašou",
 	"app.labelsError": "Popisky ({lang}): {error}",
 	"app.labelsAllError": "Popisky (všetky jazyky): {error}",
-	"app.labelsFileError": "Popisky v {file}: {error}",
+	"app.fileProblem": "{file}: {error}",
 	"app.labelsSampleLabel": "Suma",
 	"app.sharedLabels": "{count, plural,\n  one {{n} pole popisuje zdieľaný súbor popisov}\n  few {{n} polia popisujú zdieľané súbory popisov}\n  many {{n} polí popisujú zdieľané súbory popisov}\n  other {{n} polí popisujú zdieľané súbory popisov}}",
 	"app.sharedLabelsNote": "Súbor labels.json v priečinku popisuje každý súbor v ňom aj pod ním. Upravuje sa mimo aplikácie; popis v upravovanom súbore má prednosť.",

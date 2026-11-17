@@ -39,6 +39,7 @@ export interface MessageArgs {
 	'app.exportPage': never;
 	'app.exportPageTitle': never;
 	'app.exportPdf': never;
+	'app.fileProblem': { error: string | number; file: string | number };
 	'app.fonts': never;
 	'app.fontsApp': never;
 	'app.fontsSystem': never;
@@ -59,7 +60,6 @@ export interface MessageArgs {
 	'app.keepMineTitle': never;
 	'app.labelsAllError': { error: string | number };
 	'app.labelsError': { error: string | number; lang: string | number };
-	'app.labelsFileError': { error: string | number; file: string | number };
 	'app.labelsSampleLabel': never;
 	'app.layout': never;
 	'app.layoutSide': never;

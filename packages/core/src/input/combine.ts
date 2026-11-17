@@ -42,6 +42,8 @@ export interface Combined {
 	/** The labels files opened with the data, as they word the document. */
 	labels: LabelTexts;
 	skipped: SkippedFile[];
+	/** What the labels files opened with the data say wrong, by file: their wording is left out. */
+	problems: SkippedFile[];
 	/**
 	 * Which input file (its index) is where in `text`: under its `key`, or, keyless, the whole
 	 * text, as is. Maps a path in the combined document back to a file.
@@ -145,8 +147,23 @@ export function combineFiles(files: InputFile[]): Combined {
 		...c,
 		...(hints !== undefined && { hints: withViewOf(hints, c.hints) }),
 		sources,
-		labels: labelsAmong(files, sources)
+		labels: labelsAmong(files, sources),
+		problems: labelProblems(files)
 	};
+}
+
+/** Each labels file among `files` read as what it is, and what it says wrong. */
+function labelProblems(files: InputFile[]): SkippedFile[] {
+	const data = files.filter((f) => !isLabelsFile(f.name));
+	return files.flatMap((f) => {
+		if (!isLabelsFile(f.name)) return [];
+		let { errors } = parseLabels(f.text);
+		if (f.name.toLowerCase() === FOLDER_LABELS)
+			errors = parseAllLanguages(f.text, 'name').errors;
+		else if (data.some((d) => isOwnLabels(d.name, f.name)))
+			errors = parseAllLanguages(f.text).errors;
+		return errors.map((error) => ({ name: f.name, error }));
+	});
 }
 
 /** The hints file's text, with the view the files' combining asks for where its `$` names none. */
@@ -248,7 +265,9 @@ function rootPattern(
 	return [...found];
 }
 
-function combineData(files: InputFile[]): Omit<Combined, 'labels'> {
+function combineData(
+	files: InputFile[]
+): Omit<Combined, 'labels' | 'problems'> {
 	// A lone CSV goes in as it is and the page parses it once: a full parse here only to check
 	// it doubled the wait on a large file. Its shape is check enough.
 	if (files.length === 1 && isDelimitedName(files[0].name)) {

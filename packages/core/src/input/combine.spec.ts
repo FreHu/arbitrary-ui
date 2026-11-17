@@ -53,6 +53,7 @@ describe('combineFiles', () => {
 			labels: {},
 			text: prod.text,
 			skipped: [],
+			problems: [],
 			sources: [{ index: 0 }]
 		});
 	});
@@ -138,6 +139,7 @@ describe('combineFiles', () => {
 			labels: {},
 			text: csv.text,
 			skipped: [],
+			problems: [],
 			sources: [{ index: 0 }]
 		});
 		const notes = combineFiles([
@@ -249,5 +251,20 @@ describe('combineFiles', () => {
 			'$.invoices.issued': { en: { label: 'Issued on' } },
 			'$.invoices.rows[].status': { en: { label: 'Paid?' } }
 		});
+		expect(c.problems).toEqual([]);
+	});
+
+	it('names each labels file compared along that says something wrong, read as what it is', () => {
+		const c = combineFiles([
+			{ name: 'prod.json', text: '{ "a": 1 }' },
+			{ name: 'test.json', text: '{ "a": 2 }' },
+			{ name: 'prod.labels.json', text: '{ "a": "not by language" }' },
+			{ name: 'test.cs.labels.json', text: '{ "a": ' },
+			{ name: 'labels.json', text: '{ "a": { "cs": "A" } }' }
+		]);
+		expect(c.problems.map((p) => p.name)).toEqual([
+			'prod.labels.json',
+			'test.cs.labels.json'
+		]);
 	});
 });

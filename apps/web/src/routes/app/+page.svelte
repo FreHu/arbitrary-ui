@@ -59,11 +59,7 @@
 		type PlainKey
 	} from '@arbitrary-ui/core/i18n/index';
 	import { t, useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
-	import {
-		FOLDER_LABELS,
-		isLabelsFile,
-		sidecarNames
-	} from '@arbitrary-ui/core/input/sidecar';
+	import { isLabelsFile, sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 	import { sidecarHints } from '@arbitrary-ui/core/input/sidecar-hints';
 	import { fileTypeOf } from '@arbitrary-ui/core/plugins';
 	import { exampleFromLink, exampleLink } from '@arbitrary-ui/core/examples';
@@ -441,6 +437,7 @@
 		exampleId = '';
 		loadedText = undefined;
 		skippedFiles = [];
+		comparedProblems = [];
 		conflict = undefined;
 		goneFromDisk = false;
 		rereadFailed = undefined;
@@ -582,6 +579,7 @@
 				exampleId = '';
 				loadedText = undefined;
 				skippedFiles = [];
+				comparedProblems = [];
 				arrived = h.text;
 				text = h.text;
 				hintsText = '';
@@ -632,6 +630,8 @@
 
 	/** Files that couldn't be read as JSON on the last open or drop. */
 	let skippedFiles = $state<SkippedFile[]>([]);
+	/** What the labels files compared along with the data say wrong: their wording in the comparison is gone. */
+	let comparedProblems = $state<SkippedFile[]>([]);
 	let dropping = $state(false);
 	let fileInput: HTMLInputElement;
 
@@ -706,6 +706,8 @@
 			...all.filter((f) => isLabelsFile(f.name))
 		]);
 		skippedFiles = [...unreadable, ...c.skipped];
+		// One data file keeps its labels files as they are: their problems come with the rest beside it.
+		comparedProblems = c.sources.length > 1 ? c.problems : [];
 		if (!c.text) return;
 		comparison =
 			c.sources.length > 1
@@ -1106,10 +1108,6 @@
 			? parseAllLanguages(labelsText)
 			: { ...parseLabels(labelsText), lang: labelsLang }
 	);
-	/** What the folders' labels files say wrong: the Labels tab doesn't show them. */
-	const folderLabelsErrors = $derived(
-		folderLabelsTexts.flatMap((f) => parseAllLanguages(f, 'name').errors)
-	);
 	debounced(
 		() => labelsText,
 		200,
@@ -1147,9 +1145,22 @@
 			folderLabels: folderLabelsTexts,
 			schema: schemaText,
 			schemaFiles: schemaRefFiles,
-			language
+			language,
+			names: {
+				data: currentName ?? 'data.json',
+				folderLabels: folderLabelNames
+			}
 		})
 	);
+	/** What the files beside the data say wrong, but the labels file being edited: its errors show apart. */
+	const sidecarProblems = $derived.by(() => {
+		const names = sidecarNames(currentName ?? 'data.json');
+		const edited = editsOwnLabels ? names.ownLabels : names.labels(labelsLang);
+		return [
+			...comparedProblems,
+			...fromSidecars.problems.filter((p) => p.name !== edited)
+		];
+	});
 	const shownHints = $derived(fromSidecars.hints);
 	/** Under the reader's hints: the schema's, and a YAML file's comments as descriptions. */
 	const underHints = $derived(withComments(comments, fromSidecars.schemaHints));
@@ -1646,7 +1657,7 @@
 						</div>{/if}
 				</Banner>
 			{/if}
-			{#if editedLabels.errors.length || folderLabelsErrors.length}
+			{#if editedLabels.errors.length || sidecarProblems.length}
 				<Banner
 					tone="warn"
 					mono
@@ -1656,8 +1667,8 @@
 								? t('app.labelsError', { lang: editedLabels.lang, error: e })
 								: t('app.labelsAllError', { error: e })}
 						</div>{/each}
-					{#each folderLabelsErrors.slice(0, 5) as e, i (i)}<div>
-							{t('app.labelsFileError', { file: FOLDER_LABELS, error: e })}
+					{#each sidecarProblems.slice(0, 5) as p, i (i)}<div>
+							{t('app.fileProblem', { file: p.name, error: p.error })}
 						</div>{/each}
 				</Banner>
 			{/if}

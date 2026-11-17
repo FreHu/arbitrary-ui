@@ -5,9 +5,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { resolvedCatalog } from '@arbitrary-ui/core/i18n/index';
 import {
-	parseAllLanguages,
 	parseHints,
-	parseLabels,
 	pathPattern,
 	type Hints
 } from '@arbitrary-ui/core/infer/hints';
@@ -22,7 +20,6 @@ import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import { schemaErrorText } from '@arbitrary-ui/core/infer/schema-errors';
 import { validate } from '@arbitrary-ui/core/infer/validate';
 import { parsedFiles, schemaFiles } from '@arbitrary-ui/core/infer/schema-refs';
-import { schemaHintsOf } from '@arbitrary-ui/core/infer/schema';
 import { parseResponse, type Parsed } from '@arbitrary-ui/core/infer/wire';
 import { readFile } from '@arbitrary-ui/core/input/decode';
 import {
@@ -31,11 +28,7 @@ import {
 	type Beside,
 	type FolderReader
 } from '@arbitrary-ui/core/input/read-beside';
-import {
-	dataStem,
-	sidecarNames,
-	THEME_SUFFIX
-} from '@arbitrary-ui/core/input/sidecar';
+import { dataStem, THEME_SUFFIX } from '@arbitrary-ui/core/input/sidecar';
 import { sidecarHints } from '@arbitrary-ui/core/input/sidecar-hints';
 import { fileTypeOf } from '@arbitrary-ui/core/plugins';
 import { pageTitle, type ExportedDoc } from '@arbitrary-ui/viewer/export/page';
@@ -231,14 +224,14 @@ export interface ReadDocument {
 }
 
 /**
- * The `labels.json` files from the data's folder up to `root`, nearest first, their errors
- * warned. A data file outside `root` takes its own folder's only.
+ * The `labels.json` files from the data's folder up to `root`, nearest first, by their paths. A
+ * data file outside `root` takes its own folder's only.
  */
 async function folderLabelsOf(
 	path: string,
 	root: string,
 	warnings: string[]
-): Promise<string[]> {
+): Promise<{ text: string; path: string }[]> {
 	let within = relative(root, path);
 	if (within.startsWith('..') || isAbsolute(within)) {
 		warnings.push(
@@ -251,11 +244,7 @@ async function folderLabelsOf(
 		fsReader(root),
 		within.split(sep).join('/')
 	);
-	return files.map((f) => {
-		for (const e of parseAllLanguages(f.text, 'name').errors)
-			warnings.push(`${join(root, f.path)}: ${e}`);
-		return f.text;
-	});
+	return files.map((f) => ({ text: f.text, path: join(root, f.path) }));
 }
 
 /** A folder on disk. A `$ref` may reach anywhere the user can read: the command runs as them. */
@@ -275,7 +264,6 @@ export async function readDocument(
 	const text = await readData(path, locale);
 	const parsed = parseResponse(text, name);
 
-	const names = sidecarNames(name);
 	const missingRef = (p: string) =>
 		warnings.push(`Schema: ${p} not found, its $refs left out.`);
 	// The caller's schema, else what lies beside the data.
@@ -298,30 +286,24 @@ export async function readDocument(
 				return Promise.resolve(t);
 			})
 		: beside.schemaFiles;
-	if (schema && schemaHintsOf(schema.text) === undefined)
-		warnings.push('Schema: not JSON, left out.');
-	for (const [lang, t] of Object.entries(labels))
-		for (const e of parseLabels(t).errors)
-			warnings.push(`${names.labels(lang)}: ${e}`);
-	if (ownLabels !== undefined)
-		for (const e of parseAllLanguages(ownLabels).errors)
-			warnings.push(`${names.ownLabels}: ${e}`);
 	const folderLabels = o.sidecars
 		? await folderLabelsOf(path, o.root ?? dir, warnings)
 		: [];
-
-	if (hintsText !== undefined)
-		for (const e of parseHints(hintsText).errors)
-			warnings.push(`${names.hints}: ${e}`);
 	const fromSidecars = sidecarHints({
 		hints: hintsText,
 		labels,
 		ownLabels,
-		folderLabels,
+		folderLabels: folderLabels.map((f) => f.text),
 		schema: schema?.text,
 		schemaFiles: schemaRefs,
-		language: o.language
+		language: o.language,
+		names: {
+			data: name,
+			folderLabels: folderLabels.map((f) => f.path),
+			schema: o.schema ? '--schema' : schemaPath
+		}
 	});
+	for (const p of fromSidecars.problems) warnings.push(`${p.name}: ${p.error}`);
 	const hints = overFlagHints(fromSidecars.hints, o.hints, warnings);
 	const schemaHints = withComments(parsed.comments, fromSidecars.schemaHints);
 	return {

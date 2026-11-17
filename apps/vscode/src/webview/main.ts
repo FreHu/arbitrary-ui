@@ -133,9 +133,14 @@ async function receive(m: ToWebview) {
 		showInSource = (range) => {
 			if (range) host.postMessage({ type: 'showInSource', ...range });
 		};
+		const { problems, ...fromSidecars } = sidecarHints({
+			...m,
+			names: { data: m.name }
+		});
+		host.postMessage({ type: 'problems', files: problems });
 		show({
 			...settings(m.language, m.theme),
-			...sidecarHints(m),
+			...fromSidecars,
 			schema: m.schema,
 			schemaFiles: m.schemaFiles,
 			text,
@@ -162,16 +167,24 @@ async function receive(m: ToWebview) {
 					...hit.range
 				});
 		};
+		const { problems, ...fromSidecars } = sidecarHints({
+			hints: combined.hints,
+			labels: combined.labels.byLanguage ?? {},
+			ownLabels: combined.labels.own,
+			folderLabels: m.folderLabels,
+			language: m.language
+		});
+		host.postMessage({
+			type: 'problems',
+			files: [
+				...(combined.sources.length > 1 ? combined.problems : []),
+				...problems
+			]
+		});
 		show({
 			...settings(m.language, m.theme),
 			text: combined.text,
-			...sidecarHints({
-				hints: combined.hints,
-				labels: combined.labels.byLanguage ?? {},
-				ownLabels: combined.labels.own,
-				folderLabels: m.folderLabels,
-				language: m.language
-			}),
+			...fromSidecars,
 			css: '',
 			// Combined from several files' hints: none of them is the one to write.
 			saveView: undefined,
