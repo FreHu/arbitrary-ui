@@ -264,6 +264,9 @@ app:
   # Warning line. {name} is a file name, e.g. orders.csv, shown in bold; {error} is the reason, in
   # English.
   skippedFile: "Skipped {name}: couldn't read it ({error})"
+  # A toast when something the reader did failed and nothing else said so. {reason} is the
+  # browser's message, in English.
+  failed: "That didn't work: {reason}. The browser's console has the details"
   # Brief message at the bottom of the window when a built-in example's data didn't arrive.
   exampleLoadFailed: "Couldn't load the example: you may be offline, or the site was updated. Reload the page to try again"
   # Brief message when the browser extension opened the app with a response in a shape it can't read:

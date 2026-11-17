@@ -39,6 +39,7 @@ export interface MessageArgs {
 	'app.exportPage': never;
 	'app.exportPageTitle': never;
 	'app.exportPdf': never;
+	'app.failed': { reason: string | number };
 	'app.fonts': never;
 	'app.fontsApp': never;
 	'app.fontsSystem': never;

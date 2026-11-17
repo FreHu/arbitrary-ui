@@ -243,6 +243,7 @@ app:
   # Warning line. {name} is a file name, e.g. orders.csv, shown in bold; {error} is the reason, in
   # English.
   skippedFile: 'Preskočené {name}: nepodarilo sa prečítať ({error})'
+  failed: 'To sa nepodarilo: {reason}. Podrobnosti sú v konzole prehliadača'
   # Brief message at the bottom of the window when a built-in example's data didn't arrive.
   exampleLoadFailed: 'Príklad sa nepodarilo načítať: možno ste offline, alebo sa web medzitým aktualizoval. Načítajte stránku znova'
   # Brief message when the browser extension opened the app with a response in a shape it can't read:

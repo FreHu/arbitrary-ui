@@ -110,6 +110,7 @@
 	"app.saveTitle": "Zapísať dáta do súboru (Ctrl+S)",
 	"app.showDocuments": "Zobraziť dokumenty",
 	"app.skippedFile": "Preskočené {name}: nepodarilo sa prečítať ({error})",
+	"app.failed": "To sa nepodarilo: {reason}. Podrobnosti sú v konzole prehliadača",
 	"app.exampleLoadFailed": "Príklad sa nepodarilo načítať: možno ste offline, alebo sa web medzitým aktualizoval. Načítajte stránku znova",
 	"app.handoffUnreadable": "Rozšírenie prehliadača poslalo niečo, čo táto verzia aplikácie nevie prečítať. Aktualizujte rozšírenie, alebo v ňom použite „Otvoriť text“ a text sem vložte",
 	"app.misnamed": "{names}: nejde o to, čo hovorí názov. Otvorené podľa skutočného obsahu súboru; premenovanie opraví názov",

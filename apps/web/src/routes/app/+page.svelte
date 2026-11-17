@@ -180,6 +180,27 @@
 			.finally(startFreezeRecorder);
 	});
 
+	// A failure nothing handled (a save, an export, a folder that won't list) says so instead of
+	// a click doing nothing. A net under the specific messages, not a replacement for them.
+	onMount(() => {
+		const said = (e: PromiseRejectionEvent) => {
+			const r: unknown = e.reason;
+			// Monaco's cancelled work and aborted fetches aren't failures.
+			if (
+				r instanceof Error
+				&& (r.name === 'Canceled' || r.name === 'AbortError')
+			)
+				return;
+			toast(
+				t('app.failed', { reason: r instanceof Error ? r.message : String(r) }),
+				null,
+				8000
+			);
+		};
+		window.addEventListener('unhandledrejection', said);
+		return () => window.removeEventListener('unhandledrejection', said);
+	});
+
 	const STORE = {
 		text: 'arbitrary-ui:text',
 		hints: 'arbitrary-ui:hints',
