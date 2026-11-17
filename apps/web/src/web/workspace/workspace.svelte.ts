@@ -116,6 +116,8 @@ export interface Loaded {
 	schema?: string;
 	/** The files the schema's `$ref`s reach, by path from its folder. */
 	schemaFiles?: Record<string, string>;
+	/** Files remembered beside it that couldn't be read (gone since), opened without, with why. */
+	unreadable?: SkippedFile[];
 }
 
 /**
@@ -226,11 +228,19 @@ export class Workspace {
 		}
 	}
 
-	/** A subfolder (`dir`, '' for itself) of the opened folder `id`, while it may be written. */
+	/**
+	 * A subfolder (`dir`, '' for itself) of the opened folder `id`, while it may be written. One
+	 * gone since it was listed throws, after the folder is listed again to show what's there.
+	 */
 	async #folder(id: string, dir: string) {
 		const o = this.opened.find((x) => x.entry.id === id);
 		if (o?.entry.kind !== 'folder' || o.access !== 'granted') return undefined;
-		return dirAt(o.entry.handle as FileSystemDirectoryHandle, dir);
+		try {
+			return await dirAt(o.entry.handle as FileSystemDirectoryHandle, dir);
+		} catch (e) {
+			await this.#relist(id);
+			throw e;
+		}
 	}
 
 	/** The folder `id` listed again, after a change to what's in it. */
@@ -519,16 +529,27 @@ export class Workspace {
 		if (o.entry.kind === 'file') {
 			const data = o.entry.handle as FileSystemFileHandle;
 			const { hints, css, schema, labels = {}, ownLabels } = o.entry;
-			/* eslint-disable no-restricted-syntax -- an open reads the file and its sidecars as one */
+			const unreadable: SkippedFile[] = [];
+			// A file remembered beside it and gone since opens the data without it, said.
+			const beside = (h: FileSystemFileHandle | undefined) =>
+				h
+				&& readText(h).catch((e: unknown) => {
+					unreadable.push({
+						name: h.name,
+						error: e instanceof Error ? e.message : String(e)
+					});
+					return undefined;
+				});
+			/* eslint-disable no-restricted-syntax -- only the data file itself fails the open */
 			const [file, h, c, sc, own, l] = await Promise.all([
 				data.getFile(),
-				hints && readText(hints),
-				css && readText(css),
-				schema && readText(schema),
-				ownLabels && readText(ownLabels),
+				beside(hints),
+				beside(css),
+				beside(schema),
+				beside(ownLabels),
 				Promise.all(
 					Object.entries(labels).map(
-						async ([lang, handle]) => [lang, await readText(handle)] as const
+						async ([lang, handle]) => [lang, await beside(handle)] as const
 					)
 				)
 			]);
@@ -540,8 +561,13 @@ export class Workspace {
 				hints: h,
 				css: c,
 				schema: sc,
-				labels: Object.fromEntries(l),
-				ownLabels: own
+				labels: Object.fromEntries(
+					l.flatMap(([lang, text]) =>
+						text === undefined ? [] : [[lang, text]]
+					)
+				) as Record<string, string>,
+				ownLabels: own,
+				...(unreadable.length && { unreadable })
 			};
 			return {
 				entry: o.entry,

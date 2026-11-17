@@ -166,18 +166,17 @@ export async function fileAt(
 	return fileIn(at, parts.at(-1)!);
 }
 
-/** A folder by a `/`-separated path below `root`, '' for `root` itself. */
+/**
+ * A folder by a `/`-separated path below `root`, '' for `root` itself. Throws when one on the
+ * way is gone (renamed or deleted since it was listed).
+ */
 export async function dirAt(
 	root: FileSystemDirectoryHandle,
 	path: string
-): Promise<FileSystemDirectoryHandle | undefined> {
+): Promise<FileSystemDirectoryHandle> {
 	let at = root;
-	try {
-		for (const p of path ? path.split('/') : [])
-			at = await at.getDirectoryHandle(p);
-	} catch {
-		return undefined;
-	}
+	for (const p of path ? path.split('/') : [])
+		at = await at.getDirectoryHandle(p);
 	return at;
 }
 

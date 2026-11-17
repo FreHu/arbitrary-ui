@@ -362,6 +362,22 @@ describe('the workspace', () => {
 			labels: {}
 		});
 	});
+	it('opens a single file whose remembered hints are gone without them, naming what was left out', async () => {
+		const data = await file(root, 'a.json', '{}');
+		const hints = await file(root, 'a.hints.json', '{"x":{}}');
+		const ws = await workspaceWith({
+			id: 'a',
+			kind: 'file',
+			name: 'a.json',
+			handle: data,
+			hints
+		});
+		await root.removeEntry('a.hints.json');
+		const loaded = await ws.load({ id: 'a' });
+		expect(loaded?.text).toBe('{}');
+		expect(loaded?.hints).toBeUndefined();
+		expect(loaded?.unreadable?.map((u) => u.name)).toEqual(['a.hints.json']);
+	});
 	it('saves data in the encoding it was read as, and as UTF-8 what that encoding can’t hold', async () => {
 		const table = new TextDecoder('windows-1250').decode(
 			Uint8Array.from({ length: 256 }, (_, i) => i)
@@ -444,6 +460,24 @@ describe('the workspace', () => {
 			'sales.json',
 			'sales.labels.json'
 		]);
+	});
+	it('renaming in a subfolder gone since it was listed fails, and lists the folder again', async () => {
+		const sub = await root.getDirectoryHandle('exports', { create: true });
+		await file(sub, 'orders.json', '[]');
+		const ws = await workspaceWith({
+			id: 'f',
+			kind: 'folder',
+			name: 'ws',
+			handle: root
+		});
+		expect(ws.opened[0].files?.map((f) => f.path)).toEqual([
+			'exports/orders.json'
+		]);
+		await root.removeEntry('exports', { recursive: true });
+		await expect(
+			ws.rename('f', 'exports/orders.json', 'sales.json')
+		).rejects.toThrow();
+		expect(ws.opened[0].files).toEqual([]);
 	});
 	it('writes hints beside a folder file, only when they changed', async () => {
 		await file(root, 'orders.json', '[]');

@@ -436,7 +436,7 @@
 		if (!d) return;
 		exampleId = '';
 		loadedText = undefined;
-		skippedFiles = [];
+		skippedFiles = d.unreadable ?? [];
 		comparedProblems = [];
 		conflict = undefined;
 		goneFromDisk = false;
