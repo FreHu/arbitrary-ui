@@ -13,5 +13,6 @@
 	"Always": "Vždy",
 	"Not now": "Teď ne",
 	"Arbitrary UI: that didn't work: {reason}": "Arbitrary UI: to se nepovedlo: {reason}",
-	"Arbitrary UI: what lies beside the data has problems: {files}": "Arbitrary UI: soubory vedle dat mají chyby: {files}"
+	"Arbitrary UI: what lies beside the data has problems: {files}": "Arbitrary UI: soubory vedle dat mají chyby: {files}",
+	"Arbitrary UI: couldn't read {name} ({reason}); the preview isn't up to date.": "Arbitrary UI: soubor {name} se nepodařilo přečíst ({reason}); náhled není aktuální."
 }

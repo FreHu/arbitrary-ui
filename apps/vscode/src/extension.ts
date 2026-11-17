@@ -275,6 +275,21 @@ abstract class Panel {
 	private early: Promise<ToWebview | undefined> | undefined;
 	/** The problems last warned of, so a re-read that finds the same says nothing. */
 	private problems = '';
+	/** The file last said to be unreadable, and why, said once until it reads again. */
+	protected unreadable = '';
+
+	/** The shown file can't be read (deleted, renamed, locked): the preview is no longer current. */
+	protected sayUnreadable(uri: vscode.Uri, reason: string) {
+		const said = `${uri.toString()} ${reason}`;
+		if (said === this.unreadable) return;
+		this.unreadable = said;
+		vscode.window.showWarningMessage(
+			vscode.l10n.t(
+				"Arbitrary UI: couldn't read {name} ({reason}); the preview isn't up to date.",
+				{ name: fileName(uri), reason }
+			)
+		);
+	}
 
 	/**
 	 * `restored`: a panel VS Code brought back from the last session, to show in again, or gave
@@ -631,9 +646,15 @@ class Following extends Panel {
 
 	protected async message(): Promise<ToWebview | undefined> {
 		const uri = this.uri;
-		const text = await readSaved(uri);
-		// Another file was followed meanwhile, or this one is gone: its send is due or pointless.
-		if (text === undefined || !same(uri, this.uri)) return undefined;
+		const read = await readSaved(uri);
+		// Another file was followed meanwhile: its send is due.
+		if (!same(uri, this.uri)) return undefined;
+		if ('error' in read) {
+			this.sayUnreadable(uri, read.error);
+			return undefined;
+		}
+		this.unreadable = '';
+		const { text } = read;
 		this.watchNamedSchema(head(text));
 		const { companion: companionUri } = this.sidecars;
 		const [beside, folderLabels, companion] = await Promise.all([
@@ -711,8 +732,11 @@ class Comparison extends Panel {
 	/** The `labels.json` files above the compared ones: of the folder holding them all, and up. */
 	private readonly folderLabels: vscode.Uri[];
 
+	/** The compared files that could be read, in the order sent: an Alt+click's index is into these. */
+	private sent: vscode.Uri[] = [];
+
 	protected fileAt(index: number | undefined) {
-		return index === undefined ? undefined : this.files[index];
+		return index === undefined ? undefined : this.sent[index];
 	}
 
 	protected override receive(m: ToHost) {
@@ -728,19 +752,34 @@ class Comparison extends Panel {
 	}
 
 	protected async message(): Promise<ToWebview> {
-		const [texts, labels, folderLabels] = await Promise.all([
-			Promise.all(this.files.map(readText)),
+		const [reads, labels, folderLabels] = await Promise.all([
+			Promise.all(this.files.map(readTextOrWhy)),
 			Promise.all(this.files.map((u) => labelFilesBeside(u))),
 			readAll(this.folderLabels)
 		]);
+		// A file gone from disk, or locked, is left out and said, not compared as empty.
+		const read = this.files.flatMap((uri, i) => {
+			const r = reads[i];
+			return 'text' in r ? [{ uri, text: r.text }] : [];
+		});
+		const unreadable = this.files.flatMap((uri, i) => {
+			const r = reads[i];
+			return 'error' in r ? [`${fileName(uri)} (${r.error})`] : [];
+		});
+		if (unreadable.join() !== this.unreadable) {
+			this.unreadable = unreadable.join();
+			if (unreadable.length)
+				vscode.window.showWarningMessage(
+					vscode.l10n.t('Arbitrary UI: left out of the comparison: {files}', {
+						files: unreadable.join('; ')
+					})
+				);
+		}
+		this.sent = read.map((r) => r.uri);
 		return {
 			type: 'files',
-			// A file gone from disk stays in as empty, so the indexes still match `files`.
 			files: [
-				...this.files.map((u, i) => ({
-					name: fileName(u),
-					text: texts[i] ?? ''
-				})),
+				...read.map((r) => ({ name: fileName(r.uri), text: r.text })),
 				...labels.flat()
 			],
 			folderLabels,
@@ -785,18 +824,24 @@ async function readBytes(uri: vscode.Uri): Promise<Uint8Array<ArrayBuffer>> {
 	return new Uint8Array(b.buffer as ArrayBuffer, b.byteOffset, b.byteLength);
 }
 
-/** Like readText, but a saved file's bytes as they are: the webview decodes them. */
+/**
+ * A saved file's bytes as they are (the webview decodes them), else an untitled or unsaved
+ * editor's text, else why it can't be read: gone from disk, or locked.
+ */
 async function readSaved(
 	uri: vscode.Uri
-): Promise<string | Uint8Array<ArrayBuffer> | undefined> {
+): Promise<{ text: string | Uint8Array<ArrayBuffer> } | { error: string }> {
 	try {
-		return await readBytes(uri);
-	} catch {
-		return vscode.workspace.textDocuments
+		return { text: await readBytes(uri) };
+	} catch (e) {
+		const open = vscode.workspace.textDocuments
 			.find((d) => same(d.uri, uri))
 			?.getText();
+		return open === undefined ? { error: reasonOf(e) } : { text: open };
 	}
 }
+
+const reasonOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** The start of a file, enough for its `"$schema"` (localSchemaPath reads 4096 characters). */
 const head = (text: string | Uint8Array) =>
@@ -863,12 +908,23 @@ async function writeHints(
 }
 
 async function readText(uri: vscode.Uri): Promise<string | undefined> {
+	const read = await readTextOrWhy(uri);
+	return 'text' in read ? read.text : undefined;
+}
+
+/** readText, saying why a file can't be read: for the files a reader asked to see. */
+async function readTextOrWhy(
+	uri: vscode.Uri
+): Promise<{ text: string } | { error: string }> {
 	try {
-		return new TextDecoder().decode(await vscode.workspace.fs.readFile(uri));
-	} catch {
-		return vscode.workspace.textDocuments
+		return {
+			text: new TextDecoder().decode(await vscode.workspace.fs.readFile(uri))
+		};
+	} catch (e) {
+		const open = vscode.workspace.textDocuments
 			.find((d) => same(d.uri, uri))
 			?.getText();
+		return open === undefined ? { error: reasonOf(e) } : { text: open };
 	}
 }
 

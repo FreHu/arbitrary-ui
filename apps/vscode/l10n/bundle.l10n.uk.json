@@ -13,5 +13,6 @@
 	"Always": "Завжди",
 	"Not now": "Не зараз",
 	"Arbitrary UI: that didn't work: {reason}": "Arbitrary UI: не вдалося: {reason}",
-	"Arbitrary UI: what lies beside the data has problems: {files}": "Arbitrary UI: у файлах поруч із даними є помилки: {files}"
+	"Arbitrary UI: what lies beside the data has problems: {files}": "Arbitrary UI: у файлах поруч із даними є помилки: {files}",
+	"Arbitrary UI: couldn't read {name} ({reason}); the preview isn't up to date.": "Arbitrary UI: не вдалося прочитати {name} ({reason}); попередній перегляд застарів."
 }

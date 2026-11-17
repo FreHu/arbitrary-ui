@@ -13,5 +13,6 @@
 	"Always": "Always",
 	"Not now": "Not now",
 	"Arbitrary UI: that didn't work: {reason}": "Arbitrary UI: that didn't work: {reason}",
-	"Arbitrary UI: what lies beside the data has problems: {files}": "Arbitrary UI: what lies beside the data has problems: {files}"
+	"Arbitrary UI: what lies beside the data has problems: {files}": "Arbitrary UI: what lies beside the data has problems: {files}",
+	"Arbitrary UI: couldn't read {name} ({reason}); the preview isn't up to date.": "Arbitrary UI: couldn't read {name} ({reason}); the preview isn't up to date."
 }
