@@ -1111,7 +1111,10 @@ function durationTitle(ms: number, locale?: string): string {
 	return `${exact} · ${numberFormat(locale, {}).format(ms)} ms`;
 }
 
-function formatDuration(ms: number, locale?: string): string {
+/** `ms` in its largest unit; zero in `unitMs`, the unit the data is written in: "0 h", not "0 µs". */
+function formatDuration(ms: number, locale?: string, unitMs = 1): string {
+	if (ms === 0)
+		return `0 ${DURATION_UNITS.find(([size]) => size <= unitMs)?.[1] ?? 'µs'}`;
 	const abs = Math.abs(ms);
 	const f = (v: number, d = 1) =>
 		numberFormat(locale, { maximumFractionDigits: d }).format(v);
@@ -1809,9 +1812,13 @@ function emailText(s: string): Formatted {
 }
 
 /** A length of time in milliseconds, formatted: for a plugin that knows its data's unit. */
-export const durationText = (ms: number, o: FormatOptions): Formatted => ({
+export const durationText = (
+	ms: number,
+	o: FormatOptions,
+	unitMs?: number
+): Formatted => ({
 	kind: 'duration',
-	text: formatDuration(ms, o.locale),
+	text: formatDuration(ms, o.locale, unitMs),
 	title: durationTitle(ms, o.locale),
 	align: 'right'
 });
@@ -1928,7 +1935,11 @@ function formatAs(
 			// The hint says duration, not in what: as written until sourceUnit says.
 			return num(() =>
 				isDurationUnit(hint.sourceUnit)
-					? durationText(n! * UNIT_MS[hint.sourceUnit], o)
+					? durationText(
+							n! * UNIT_MS[hint.sourceUnit],
+							o,
+							UNIT_MS[hint.sourceUnit]
+						)
 					: asWritten(n!, t('value.durationUnitUnclear'), o)
 			);
 		}
@@ -2163,9 +2174,13 @@ function guess(
 		)
 			return bytesText(n, raw, o);
 		if (isDurationUnit(hint?.sourceUnit))
-			return durationText(n * UNIT_MS[hint.sourceUnit], o);
+			return durationText(
+				n * UNIT_MS[hint.sourceUnit],
+				o,
+				UNIT_MS[hint.sourceUnit]
+			);
 		const unitMs = statedUnitMs(words);
-		if (unitMs !== undefined) return durationText(n * unitMs, o);
+		if (unitMs !== undefined) return durationText(n * unitMs, o, unitMs);
 		if (UNITLESS_DURATION.has(last)) {
 			return asWritten(n, t('value.durationUnitUnclear'), o);
 		}
@@ -2293,7 +2308,7 @@ function guess(
 		// A duration as digits, in the unit its key states: durationNanos, elapsedMicros.
 		const statedMs = statedUnitMs(words);
 		if (statedMs !== undefined && NUMERIC_STRING.test(s))
-			return durationText(Number(s) * statedMs, o);
+			return durationText(Number(s) * statedMs, o, statedMs);
 		const keyed = any(DURATION_TEXT_ANY);
 		const span = parseDuration(s, keyed, {
 			go: any(GO_TEXT_ANY),

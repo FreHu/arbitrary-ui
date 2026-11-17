@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-17
 
+- A zero duration reads in its data's unit: 0 h, not 0 µs.
 - Box plots can be copied or downloaded as a picture too.
 - Bar and column charts can be copied or downloaded as a picture too.
 - A candle chart's price axis reads in round amounts in the prices' format, and hovering a candle shows its day.

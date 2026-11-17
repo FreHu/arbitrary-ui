@@ -281,7 +281,11 @@ describe('formatValue numbers', () => {
 			// A nanosecond span below a millisecond keeps its precision instead of "0 ms".
 			['durationNanos', 400_000, '400 µs'],
 			// A digit string, as protobuf JSON writes an int64.
-			['durationNanos', '1500000000', '1.5 s']
+			['durationNanos', '1500000000', '1.5 s'],
+			// Zero in the unit the key states, not the smallest one.
+			['ttlHours', 0, '0 h'],
+			['durationMs', 0, '0 ms'],
+			['durationNanos', 0, '0 µs']
 		] as const)
 			expect(fmt(key, value).text, key).toBe(text);
 		// A bare `micros` states money's scale too (Google Ads' cost_micros): time only with a span.
