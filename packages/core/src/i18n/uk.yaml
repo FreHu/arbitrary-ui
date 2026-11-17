@@ -1613,6 +1613,7 @@ value:
   # Tooltip on a sound or image that is a path to a file beside the data, when it can't be read.
   # {path} is the path as the data writes it, e.g. clips/intro.mp3.
   localMissing: '{path} немає у відкритій папці, або жодну папку не відкрито: відкрийте папку з даними, щоб побачити його'
+  localUnreadable: 'Не вдалося прочитати {path}: {reason}'
   markdownCallout: |-
     {kind, select,
       abstract {Коротко}

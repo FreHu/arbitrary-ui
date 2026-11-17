@@ -90,6 +90,11 @@
 	/** Why there's nothing to draw: a file not in the folder, or a link played from where it lives. */
 	const captionTitle = $derived.by(() => {
 		if (beside.missing) return appT('value.localMissing', { path: sound.src });
+		if (beside.failed)
+			return appT('value.localUnreadable', {
+				path: sound.src,
+				reason: beside.failed
+			});
 		if (failed) return t('music.couldNotPlayTitle', { src: sound.src });
 		if (playedLink) return t('music.linkTitle');
 		return undefined;
@@ -198,7 +203,7 @@
 		}
 		claimPlayback(playback);
 		if (sound.local && !beside.url) {
-			if (beside.missing) return;
+			if (beside.missing || beside.failed) return;
 			wanted = true;
 			playWhenRead = true;
 			return;
@@ -270,7 +275,7 @@
 			use:tooltip={captionTitle}
 		>
 			{#if beside.missing}{t('music.notInFolder', { caption })}
-			{:else if failed}{t('music.couldNotPlay', { caption })}
+			{:else if failed || beside.failed}{t('music.couldNotPlay', { caption })}
 			{:else if playedLink}{t('music.noWaveform', { caption })}
 			{:else}{caption}{/if}
 		</span>

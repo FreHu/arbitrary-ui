@@ -1640,6 +1640,9 @@ value:
   # Tooltip on a sound or image that is a path to a file beside the data, when it can't be read.
   # {path} is the path as the data writes it, e.g. clips/intro.mp3.
   localMissing: "{path} isn't in the opened folder, or no folder is open: open the data's folder to see it"
+  # Tooltip on a sound or image beside the data that is there but couldn't be read: the folder's
+  # permission was taken back, or the read failed. {path} as above; {reason} the browser's, in English.
+  localUnreadable: "Couldn't read {path}: {reason}"
   # Title of a callout box in Markdown text (`> [!WARNING]`, GitHub's alerts and Obsidian's
   # callouts) when its author gave none. {kind} is its type; each line words one.
   markdownCallout: |-

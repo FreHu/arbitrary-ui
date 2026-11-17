@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import Preview from './Preview.svelte';
-import { show, table } from './table-testing';
+import { show, table, tooltipOf } from './table-testing';
 import './layout.css';
 
 const png =
@@ -99,5 +99,21 @@ describe('images', () => {
 		);
 		expect(document.querySelector('.au-image-object')).toBeNull();
 		expect(table().innerText).toContain('Kettle 1');
+	});
+
+	it('an image beside the data the host couldn’t read says why, not that it isn’t there', async () => {
+		await render(Preview, {
+			value: { logo: 'logo.png', other: 'gone.png' },
+			localFile: (path: string) =>
+				path === 'logo.png'
+					? Promise.reject(new Error('Permission was taken back'))
+					: Promise.resolve(undefined)
+		});
+		await expect
+			.poll(() => tooltipOf('logo.png'))
+			.toBe("Couldn't read logo.png: Permission was taken back");
+		await expect
+			.poll(() => tooltipOf('gone.png'))
+			.toMatch(/isn't in the opened folder/);
 	});
 });

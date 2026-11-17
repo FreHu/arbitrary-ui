@@ -644,6 +644,7 @@
 	"value.jwtTitle": "Obsah tokenu JSON Web Token. Hlavička: {header}. Podpis se neověřuje.",
 	"value.keyColumn": "Klíč: {prefix}…",
 	"value.localMissing": "{path} není v otevřené složce, nebo není otevřená žádná složka: otevřete složku s daty",
+	"value.localUnreadable": "Soubor {path} se nepodařilo přečíst: {reason}",
 	"value.markdownCallout": "{kind, select,\n  abstract {Shrnutí}\n  info {Informace}\n  todo {Úkol}\n  tip {Tip}\n  important {Důležité}\n  success {Hotovo}\n  question {Otázka}\n  warning {Upozornění}\n  caution {Pozor}\n  failure {Nezdar}\n  danger {Nebezpečí}\n  bug {Chyba}\n  example {Příklad}\n  quote {Citace}\n  note {Poznámka}\n  other {Poznámka}}",
 	"value.markdownFence": "{lang, select,\n  abc {Noty (ABC)}\n  chart {Graf}\n  d2 {Diagram D2}\n  dot {Diagram Graphviz}\n  graphviz {Diagram Graphviz}\n  flow {Vývojový diagram}\n  geojson {Mapa (GeoJSON)}\n  topojson {Mapa (TopoJSON)}\n  markmap {Myšlenková mapa}\n  math {Vzorec}\n  mermaid {Diagram Mermaid}\n  nomnoml {Diagram UML (nomnoml)}\n  plantuml {Diagram PlantUML}\n  stl {3D model (STL)}\n  svgbob {Kresba z ASCII (Svgbob)}\n  vega {Graf (Vega)}\n  vegalite {Graf (Vega-Lite)}\n  wavedrom {Časový diagram (WaveDrom)}\n  other {Kresba}}",
 	"value.markdownFootnoteBack": "Zpět k poznámce {n} v textu",

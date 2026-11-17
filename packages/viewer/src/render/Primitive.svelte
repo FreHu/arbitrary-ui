@@ -88,6 +88,18 @@
 	const beside = new FileBeside(s, () =>
 		f.kind === 'image' ? f.local : undefined
 	);
+	/** Why an image beside the data isn't shown: not there, or there but unreadable. */
+	const besideTitle = $derived.by(() => {
+		if (f.kind !== 'image' || !f.local) return undefined;
+		if (beside.failed)
+			return t('value.localUnreadable', {
+				path: f.local,
+				reason: beside.failed
+			});
+		return beside.missing
+			? t('value.localMissing', { path: f.local })
+			: undefined;
+	});
 	/** It wouldn't load: shown as the link it is. */
 	let webFailed = $state(false);
 	/** An image on the web, shown because the reader turned that on (WebMedia). */
@@ -321,9 +333,7 @@
 		<!-- A path to an image beside the data, while it's read, or with no folder to read it from. -->
 		<span
 			class="au-image au-image-local image-name"
-			use:tooltip={beside.missing
-				? t('value.localMissing', { path: f.local })
-				: undefined}
+			use:tooltip={besideTitle}
 		>
 			<IconImage
 				class="icon"

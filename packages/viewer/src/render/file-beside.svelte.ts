@@ -2,14 +2,16 @@ import type { RenderSettings } from './context';
 
 /**
  * A file beside the data, read through the host (RenderSettings.localFile) when `path()` names
- * one: its bytes as a blob: URL, which the page may show and play, or `missing` when there's no
- * folder or no such file. Create it in a component; the URL goes when the path changes or the
- * component does.
+ * one: its bytes as a blob: URL, which the page may show and play, `missing` when there's no
+ * folder or no such file, or `failed` with why when the host couldn't read it. Create it in a
+ * component; the URL goes when the path changes or the component does.
  */
 export class FileBeside {
 	url = $state<string>();
 	blob = $state.raw<Blob>();
 	missing = $state(false);
+	/** Why the host couldn't read it (a folder's permission taken back, a read error): not missing. */
+	failed = $state<string>();
 
 	constructor(s: RenderSettings, path: () => string | undefined) {
 		$effect(() => {
@@ -17,6 +19,7 @@ export class FileBeside {
 			this.url = undefined;
 			this.blob = undefined;
 			this.missing = false;
+			this.failed = undefined;
 			if (!p) return;
 			const read = s.localFile?.(p);
 			if (!read) {
@@ -35,8 +38,8 @@ export class FileBeside {
 					this.blob = b;
 					this.url = made = URL.createObjectURL(b);
 				})
-				.catch(() => {
-					if (!gone) this.missing = true;
+				.catch((e: unknown) => {
+					if (!gone) this.failed = e instanceof Error ? e.message : String(e);
 				});
 			return () => {
 				gone = true;
