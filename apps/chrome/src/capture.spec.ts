@@ -294,6 +294,18 @@ describe('hook.js', () => {
 		);
 	});
 
+	it('lists a body over MAX_BYTES as missed, saying why, not as nothing', async () => {
+		expect(await hooked('application/json', 'x'.repeat(MAX_BYTES + 1))).toEqual(
+			[
+				expect.objectContaining({
+					arbitraryUi: 'missed',
+					size: MAX_BYTES + 1,
+					why: 'tooLarge'
+				})
+			]
+		);
+	});
+
 	it('reads no body while no panel watches: only what was loaded', async () => {
 		expect(await hooked('application/json', '{"a":1}', false)).toEqual([
 			expect.objectContaining({ arbitraryUi: 'missed', size: 7 })
@@ -480,6 +492,18 @@ describe('the page itself, when the tab shows a file', () => {
 			}).documents.now;
 		expect(sized(MAX_BYTES)).toHaveLength(1);
 		expect(sized(MAX_BYTES + 1)).toEqual([]);
+		const over = relayed([], {
+			href: 'https://example.com/orders.json',
+			contentType: 'application/json',
+			text: 'x'.repeat(MAX_BYTES + 1)
+		});
+		expect(over.missed).toEqual([
+			expect.objectContaining({
+				url: 'https://example.com/orders.json',
+				why: 'tooLarge',
+				count: 1
+			})
+		]);
 	});
 
 	it('is listed when it is data: by its content type, or by its name', () => {

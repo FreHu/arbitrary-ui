@@ -45,7 +45,12 @@
 	 * @param {string | undefined} text
 	 */
 	function post(method, url, status, text) {
-		if (!text || text.length > MAX_BYTES) return;
+		// Listed as missed, with why, rather than dropped unseen.
+		if (text === undefined)
+			return postMissed(method, url, status, undefined, 'notText');
+		if (text.length > MAX_BYTES)
+			return postMissed(method, url, status, text.length, 'tooLarge');
+		if (!text) return;
 		postToRelay({
 			arbitraryUi: 'capture',
 			method: String(method).toUpperCase(),
@@ -61,15 +66,17 @@
 	 * @param {string | URL} url
 	 * @param {number} status
 	 * @param {number | undefined} size
+	 * @param {import('../src/capture').MissedWhy} [why]
 	 */
-	function postMissed(method, url, status, size) {
+	function postMissed(method, url, status, size, why) {
 		postToRelay({
 			arbitraryUi: 'missed',
 			method: String(method).toUpperCase(),
 			url: String(url),
 			status,
 			size: size || undefined,
-			at: Date.now()
+			at: Date.now(),
+			...(why && { why })
 		});
 	}
 

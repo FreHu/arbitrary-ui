@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-17
 
+- The browser extension's side panel lists a response over 20 MB, or one the page read as bytes, as not captured with why, and says when the page itself is a file too large to read, instead of showing nothing.
 - A file whose remembered hints, CSS or labels were deleted opens without them, naming what was left out, and renaming or deleting in a folder changed outside the app says why it couldn't and shows what's there now.
 - In VS Code, a previewed file that's deleted, renamed or locked says the preview isn't up to date, and a compared file that can't be read is left out and named, not compared as empty.
 - What's wrong in a file beside the data is said wherever it's read: a labels file in another language, a schema that isn't JSON or a file its references reach, in the web app, VS Code and comparisons, not only on the command line.

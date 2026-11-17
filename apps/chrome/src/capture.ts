@@ -94,7 +94,14 @@ export interface Missed {
 	size?: number;
 	at: number;
 	count: number;
+	/**
+	 * Why it wasn't captured while a panel watched: over MAX_BYTES, or a body the page read as
+	 * bytes (a blob, an array buffer). Unset: it loaded before a panel watched.
+	 */
+	why?: MissedWhy;
 }
+
+export type MissedWhy = 'tooLarge' | 'notText';
 
 /** The missed list with one more response; a repeat of method and URL counts up, newest last. */
 export function withMissed(list: Missed[], r: Omit<Missed, 'count'>): Missed[] {

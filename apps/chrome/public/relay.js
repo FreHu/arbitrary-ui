@@ -53,7 +53,20 @@
 		// The browser puts such a file in one <pre>; beside it, for JSON, its own pretty-print box.
 		const text =
 			doc.querySelector('body > pre')?.textContent ?? doc.body?.innerText;
-		if (!text || text.length > MAX_BYTES) return undefined;
+		if (!text) return undefined;
+		if (text.length > MAX_BYTES) {
+			// Said once, as missed with why, rather than the panel reading as if the page held nothing.
+			if (!missed.some((m) => m.url === location.href && m.why))
+				addMissed({
+					method: 'GET',
+					url: location.href,
+					status: 200,
+					size: text.length,
+					at: Date.now(),
+					why: 'tooLarge'
+				});
+			return undefined;
+		}
 		return {
 			url: location.href,
 			contentType,
@@ -149,7 +162,7 @@
 	}
 
 	/** @param {MissedResponse} r */
-	function addMissed({ method, url, status, size, at }) {
+	function addMissed({ method, url, status, size, at, why }) {
 		const same = missed.find((m) => m.method === method && m.url === url);
 		/** @type {Missed} */
 		const m = {
@@ -158,7 +171,8 @@
 			status,
 			size,
 			at,
-			count: (same?.count ?? 0) + 1
+			count: (same?.count ?? 0) + 1,
+			...(why && { why })
 		};
 		missed = [...missed.filter((x) => x !== same), m].slice(-KEEP);
 		send({ type: 'missed', missed: m });
@@ -185,7 +199,8 @@
 		url: isText,
 		status: isNumber,
 		size: (v) => v === undefined || isNumber(v),
-		at: isNumber
+		at: isNumber,
+		why: (v) => v === undefined || v === 'tooLarge' || v === 'notText'
 	};
 	/**
 	 * @param {Record<string, unknown>} d

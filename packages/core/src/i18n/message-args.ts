@@ -244,9 +244,13 @@ export interface MessageArgs {
 	'extension.loadedBefore': never;
 	'extension.loadedTimes': { count: number };
 	'extension.missed': { count: number; n: string | number };
+	'extension.missedBefore': never;
+	'extension.missedNotText': never;
+	'extension.missedTooLarge': never;
 	'extension.noAccess': never;
 	'extension.noCaptures': never;
 	'extension.noMatch': never;
+	'extension.notCaptured': { count: number; n: string | number };
 	'extension.notJson': never;
 	'extension.object': never;
 	'extension.openInApp': never;

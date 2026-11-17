@@ -38,6 +38,12 @@
 	let captures = $state.raw<Capture[]>([]);
 	/** JSON the page loaded before this panel watched it: listed, its bodies never read. */
 	let missed = $state.raw<Missed[]>([]);
+	/** Why one in the missed list wasn't captured, as it says beside it. */
+	const WHY = {
+		before: 'extension.missedBefore',
+		tooLarge: 'extension.missedTooLarge',
+		notText: 'extension.missedNotText'
+	} as const;
 	/**
 	 * The tab can't be read: the person hasn't clicked the toolbar button on it and its site isn't
 	 * granted, or it is a page of the browser's own.
@@ -332,10 +338,15 @@
 			<div class="row">
 				<details class="grows">
 					<summary class="note">
-						{t('extension.missed', {
-							n: missed.length.toLocaleString(),
-							count: missed.length
-						})}
+						{t(
+							missed.some((m) => m.why)
+								? 'extension.notCaptured'
+								: 'extension.missed',
+							{
+								n: missed.length.toLocaleString(),
+								count: missed.length
+							}
+						)}
 					</summary>
 					<ul class="missed-list">
 						{#each missed as m (`${m.method} ${m.url}`)}
@@ -348,6 +359,9 @@
 									{m.method}
 								</span>
 								<span class="truncate">{u.name}{u.query}</span>
+								{#if missed.some((x) => x.why)}
+									<span class="note">{t(WHY[m.why ?? 'before'])}</span>
+								{/if}
 								<span class="request-size">
 									{m.size === undefined
 										? ''

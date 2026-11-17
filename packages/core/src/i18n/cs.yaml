@@ -585,6 +585,14 @@ extension:
       one {Před otevřením panelu stránka načetla {n} odpověď JSON}
       few {Před otevřením panelu stránka načetla {n} odpovědi JSON}
       other {Před otevřením panelu stránka načetla {n} odpovědí JSON}}
+  notCaptured: |-
+    {count, plural,
+      one {{n} odpověď JSON nezachycena}
+      few {{n} odpovědi JSON nezachyceny}
+      other {{n} odpovědí JSON nezachyceno}}
+  missedBefore: 'před otevřením panelu'
+  missedTooLarge: 'přes 20 MB'
+  missedNotText: 'stránka ji čte jako bajty'
   # Button beside that note: reloads the page so the panel captures its responses.
   reloadToCapture: 'Načíst znovu a zachytit'
   reloadToCaptureTitle: 'Načte stránku znovu: panel zachytí vše, co načte, od začátku'

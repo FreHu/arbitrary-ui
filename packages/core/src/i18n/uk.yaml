@@ -587,6 +587,15 @@ extension:
       few {До відкриття панелі сторінка завантажила {n} відповіді JSON}
       many {До відкриття панелі сторінка завантажила {n} відповідей JSON}
       other {До відкриття панелі сторінка завантажила {n} відповіді JSON}}
+  notCaptured: |-
+    {count, plural,
+      one {{n} відповідь JSON не перехоплено}
+      few {{n} відповіді JSON не перехоплено}
+      many {{n} відповідей JSON не перехоплено}
+      other {{n} відповіді JSON не перехоплено}}
+  missedBefore: 'до відкриття панелі'
+  missedTooLarge: 'понад 20 МБ'
+  missedNotText: 'сторінка читає її як байти'
   # Button beside that note: reloads the page so the panel captures its responses.
   reloadToCapture: 'Перезавантажити й захопити'
   reloadToCaptureTitle: 'Перезавантажує сторінку: панель захопить усе, що вона завантажить, від початку'
