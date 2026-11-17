@@ -825,14 +825,15 @@ async function readBytes(uri: vscode.Uri): Promise<Uint8Array<ArrayBuffer>> {
 }
 
 /**
- * A saved file's bytes as they are (the webview decodes them), else an untitled or unsaved
- * editor's text, else why it can't be read: gone from disk, or locked.
+ * What `read` makes of the file, else an untitled or unsaved editor's text, else why it can't be
+ * read: gone from disk, or locked.
  */
-async function readSaved(
-	uri: vscode.Uri
-): Promise<{ text: string | Uint8Array<ArrayBuffer> } | { error: string }> {
+async function readOrWhy<T>(
+	uri: vscode.Uri,
+	read: (uri: vscode.Uri) => Promise<T>
+): Promise<{ text: T | string } | { error: string }> {
 	try {
-		return { text: await readBytes(uri) };
+		return { text: await read(uri) };
 	} catch (e) {
 		const open = vscode.workspace.textDocuments
 			.find((d) => same(d.uri, uri))
@@ -840,6 +841,9 @@ async function readSaved(
 		return open === undefined ? { error: reasonOf(e) } : { text: open };
 	}
 }
+
+/** A saved file's bytes as they are (the webview decodes them), as readOrWhy reads. */
+const readSaved = (uri: vscode.Uri) => readOrWhy(uri, readBytes);
 
 const reasonOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -913,19 +917,10 @@ async function readText(uri: vscode.Uri): Promise<string | undefined> {
 }
 
 /** readText, saying why a file can't be read: for the files a reader asked to see. */
-async function readTextOrWhy(
-	uri: vscode.Uri
-): Promise<{ text: string } | { error: string }> {
-	try {
-		return {
-			text: new TextDecoder().decode(await vscode.workspace.fs.readFile(uri))
-		};
-	} catch (e) {
-		const open = vscode.workspace.textDocuments
-			.find((d) => same(d.uri, uri))
-			?.getText();
-		return open === undefined ? { error: reasonOf(e) } : { text: open };
-	}
+function readTextOrWhy(uri: vscode.Uri) {
+	return readOrWhy(uri, async (u) =>
+		new TextDecoder().decode(await vscode.workspace.fs.readFile(u))
+	);
 }
 
 /** The texts of those of `uris` that exist, in order. */

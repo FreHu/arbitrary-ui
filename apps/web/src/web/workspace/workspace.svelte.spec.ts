@@ -39,6 +39,28 @@ async function workspaceWith(entry: Omit<Entry, 'openedAt'>) {
 	return ws;
 }
 
+/** A workspace with the folder `ws` remembered, as if opened before. */
+const folderWorkspace = () =>
+	workspaceWith({
+		id: 'f',
+		kind: 'folder',
+		name: 'ws',
+		handle: root
+	});
+
+/** A workspace with `a.json` remembered as a single file, `a.hints.json` picked with it. */
+async function fileWithHints() {
+	const data = await file(root, 'a.json', '{}');
+	const hints = await file(root, 'a.hints.json', '{"x":{}}');
+	return workspaceWith({
+		id: 'a',
+		kind: 'file',
+		name: 'a.json',
+		handle: data,
+		hints
+	});
+}
+
 /** The open file's text, when it changed on disk; `gone` once it isn't there. */
 async function textOnDisk(ws: Workspace) {
 	const fresh = await ws.changedOnDisk();
@@ -161,12 +183,7 @@ describe('the workspace', () => {
 		await file(voice, 'validated.tsv', 'path\tsentence\nclips/a.mp3\tAhoj\n');
 		const clips = await voice.getDirectoryHandle('clips', { create: true });
 		await file(clips, 'a.mp3', 'ID3');
-		const ws = await workspaceWith({
-			id: 'f',
-			kind: 'folder',
-			name: 'ws',
-			handle: root
-		});
+		const ws = await folderWorkspace();
 		await ws.load({ id: 'f', path: 'voice/validated.tsv' });
 		expect(await (await ws.fileBeside('clips/a.mp3'))?.text()).toBe('ID3');
 		expect(await ws.fileBeside('clips/none.mp3')).toBeUndefined();
@@ -174,12 +191,7 @@ describe('the workspace', () => {
 	it("opens a plugin's file as its document, with the companion beside it joined", async () => {
 		await file(root, 'intro.deck', 'DECK');
 		await file(root, 'intro.notes', 'Speak slowly');
-		const ws = await workspaceWith({
-			id: 'f',
-			kind: 'folder',
-			name: 'ws',
-			handle: root
-		});
+		const ws = await folderWorkspace();
 		const loaded = await ws.load({ id: 'f', path: 'intro.deck' });
 		expect(JSON.parse(loaded!.text)).toEqual({
 			deck: 'intro.deck',
@@ -191,12 +203,7 @@ describe('the workspace', () => {
 		await file(root, 'orders.json', '[1]');
 		await file(root, 'orders.hints.json', '{"id":{}}');
 		await file(root, 'orders.css', 'td{}');
-		const ws = await workspaceWith({
-			id: 'f',
-			kind: 'folder',
-			name: 'ws',
-			handle: root
-		});
+		const ws = await folderWorkspace();
 		expect(ws.opened[0]).toMatchObject({ access: 'granted' });
 		expect(ws.opened[0].files?.map((f) => f.path)).toEqual(['orders.json']);
 		expect(await ws.load({ id: 'f', path: 'orders.json' })).toEqual({
@@ -271,12 +278,7 @@ describe('the workspace', () => {
 	it('a theme deleted since the folder was listed is left out, the others still read', async () => {
 		await file(root, 'a.theme.css', '/* A */ & {}');
 		await file(root, 'b.theme.css', '/* B */ & {}');
-		const ws = await workspaceWith({
-			id: 'f',
-			kind: 'folder',
-			name: 'ws',
-			handle: root
-		});
+		const ws = await folderWorkspace();
 		await root.removeEntry('a.theme.css');
 		await ws.refreshThemes();
 		expect(ws.themes.map((t) => t.name)).toEqual(['B']);
@@ -286,12 +288,7 @@ describe('the workspace', () => {
 		await file(root, 'orders.json', '[]');
 		const sub = await root.getDirectoryHandle('looks', { create: true });
 		await file(sub, 'ocean.theme.css', '/* Ocean: deep blues. */ & {}');
-		const ws = await workspaceWith({
-			id: 'f',
-			kind: 'folder',
-			name: 'ws',
-			handle: root
-		});
+		const ws = await folderWorkspace();
 		expect(ws.themes).toMatchObject([
 			{ id: 'folder:f:looks/ocean.theme.css', name: 'Ocean' }
 		]);
@@ -339,15 +336,7 @@ describe('the workspace', () => {
 		}
 	});
 	it('opens a single file with the hints picked along with it', async () => {
-		const data = await file(root, 'a.json', '{}');
-		const hints = await file(root, 'a.hints.json', '{"x":{}}');
-		const ws = await workspaceWith({
-			id: 'a',
-			kind: 'file',
-			name: 'a.json',
-			handle: data,
-			hints
-		});
+		const ws = await fileWithHints();
 		expect(await ws.load({ id: 'a' })).toEqual({
 			text: '{}',
 			file: expect.objectContaining({
@@ -363,15 +352,7 @@ describe('the workspace', () => {
 		});
 	});
 	it('opens a single file whose remembered hints are gone without them, naming what was left out', async () => {
-		const data = await file(root, 'a.json', '{}');
-		const hints = await file(root, 'a.hints.json', '{"x":{}}');
-		const ws = await workspaceWith({
-			id: 'a',
-			kind: 'file',
-			name: 'a.json',
-			handle: data,
-			hints
-		});
+		const ws = await fileWithHints();
 		await root.removeEntry('a.hints.json');
 		const loaded = await ws.load({ id: 'a' });
 		expect(loaded?.text).toBe('{}');
@@ -415,12 +396,7 @@ describe('the workspace', () => {
 		await file(q3, 'orders.json', '[]');
 		await file(q3, 'orders.labels.json', '{"$[].id":{"cs":"Číslo"}}');
 		await file(q3, 'labels.json', '{"id":{"cs":"Kód"}}');
-		const ws = await workspaceWith({
-			id: 'f',
-			kind: 'folder',
-			name: 'ws',
-			handle: root
-		});
+		const ws = await folderWorkspace();
 		expect(ws.opened[0].files?.map((f) => f.path)).toEqual([
 			'2026/q3/orders.json'
 		]);
@@ -446,12 +422,7 @@ describe('the workspace', () => {
 		await file(root, 'orders.json', '[]');
 		await file(root, 'orders.labels.json', '{}');
 		await file(root, 'labels.json', '{}');
-		const ws = await workspaceWith({
-			id: 'f',
-			kind: 'folder',
-			name: 'ws',
-			handle: root
-		});
+		const ws = await folderWorkspace();
 		await ws.rename('f', 'orders.json', 'sales.json');
 		const names: string[] = [];
 		for await (const n of root.keys()) names.push(n);
@@ -464,12 +435,7 @@ describe('the workspace', () => {
 	it('renaming in a subfolder gone since it was listed fails, and lists the folder again', async () => {
 		const sub = await root.getDirectoryHandle('exports', { create: true });
 		await file(sub, 'orders.json', '[]');
-		const ws = await workspaceWith({
-			id: 'f',
-			kind: 'folder',
-			name: 'ws',
-			handle: root
-		});
+		const ws = await folderWorkspace();
 		expect(ws.opened[0].files?.map((f) => f.path)).toEqual([
 			'exports/orders.json'
 		]);
@@ -481,12 +447,7 @@ describe('the workspace', () => {
 	});
 	it('writes hints beside a folder file, only when they changed', async () => {
 		await file(root, 'orders.json', '[]');
-		const ws = await workspaceWith({
-			id: 'f',
-			kind: 'folder',
-			name: 'ws',
-			handle: root
-		});
+		const ws = await folderWorkspace();
 		await ws.load({ id: 'f', path: 'orders.json' });
 		expect(await ws.saveSidecar('hints', '')).toBe('unchanged');
 		expect(await ws.saveSidecar('hints', '{"id":{}}')).toBe('saved');
