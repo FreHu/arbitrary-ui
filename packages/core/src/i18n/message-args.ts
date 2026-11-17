@@ -505,6 +505,7 @@ export interface MessageArgs {
 	'sidebar.files': never;
 	'sidebar.forget': { name: string | number };
 	'sidebar.forgetTitle': { name: string | number };
+	'sidebar.listFailedTitle': { name: string | number; reason: string | number };
 	'sidebar.nameInvalid': never;
 	'sidebar.nameTaken': { name: string | number };
 	'sidebar.newFile': never;
@@ -523,6 +524,7 @@ export interface MessageArgs {
 	'sidebar.renameTo': { name: string | number };
 	'sidebar.searchFiles': never;
 	'sidebar.themes': never;
+	'sidebar.unlisted': { names: string | number };
 	'sidebar.unsupported': never;
 	'structure.booleans': never;
 	'structure.dates': never;

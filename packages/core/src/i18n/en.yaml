@@ -1333,6 +1333,13 @@ sidebar:
   # Tooltip on a file or folder entry whose access was lost. {name} is a file or folder name, e.g.
   # orders.csv.
   reconnectTitle: '{name}: click to let the page read it again'
+  # Tooltip on a folder entry that couldn't be listed: gone, renamed or refused since the last
+  # visit. {name} is the folder's name; {reason} the browser's, in English.
+  listFailedTitle: "{name}: couldn't list it ({reason}). Click to try again, or remove it from the list"
+  # Line under an opened folder naming its subfolders that couldn't be listed (the system refused,
+  # as Windows does for the old "My Music" links in Documents); the rest of the folder is listed.
+  # {names} are the subfolders' paths, comma-separated.
+  unlisted: "Couldn't list {names}: left out"
   # Placeholder of the search box in the Files section.
   searchFiles: 'Search files…'
   # Heading of the sidebar section listing themes (visual styles for the preview).

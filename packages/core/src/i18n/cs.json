@@ -524,6 +524,8 @@
 	"sidebar.openFolderTitle": "Otevřít složku: její datové soubory, každý s pokyny a CSS vedle sebe",
 	"sidebar.reconnect": "znovu připojit",
 	"sidebar.reconnectTitle": "{name}: kliknutím povolíte stránce soubor znovu číst",
+	"sidebar.listFailedTitle": "{name}: složku se nepodařilo vypsat ({reason}). Kliknutím to zkusíte znovu, nebo ji ze seznamu odeberte",
+	"sidebar.unlisted": "Nepodařilo se vypsat {names}: vynecháno",
 	"sidebar.searchFiles": "Hledat soubory…",
 	"sidebar.themes": "Motivy",
 	"sidebar.unsupported": "Soubory se tu otevřou jen jednou: tento prohlížeč si je nezapamatuje, neotevře složku a neuloží do nich změny. Chrome nebo Edge na počítači to umí.",

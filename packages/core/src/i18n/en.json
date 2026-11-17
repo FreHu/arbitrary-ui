@@ -524,6 +524,8 @@
 	"sidebar.openFolderTitle": "Open a folder: its data files, each with hints and CSS beside it",
 	"sidebar.reconnect": "reconnect",
 	"sidebar.reconnectTitle": "{name}: click to let the page read it again",
+	"sidebar.listFailedTitle": "{name}: couldn't list it ({reason}). Click to try again, or remove it from the list",
+	"sidebar.unlisted": "Couldn't list {names}: left out",
 	"sidebar.searchFiles": "Search files…",
 	"sidebar.themes": "Themes",
 	"sidebar.unsupported": "Files open here once: this browser can't keep them listed, open a folder or save back to them. Chrome or Edge on a computer can.",

@@ -52,9 +52,18 @@
 	const isCurrent = (id: string, path?: string) =>
 		ws.current?.id === id && ws.current.path === path;
 
+	/** An entry's tooltip: its name, or why it can't be read and that a click tries again. */
+	function entryTitle({ entry: { name }, access, failed }: Opened) {
+		if (failed) return t('sidebar.listFailedTitle', { name, reason: failed });
+		return access === 'granted' ? name : t('sidebar.reconnectTitle', { name });
+	}
+
 	async function open(at: Current) {
 		const o = ws.opened.find((x) => x.entry.id === at.id);
-		if (o?.access !== 'granted' && (await ws.reconnect(at.id)) !== 'granted')
+		if (
+			(o?.access !== 'granted' || o.failed)
+			&& (await ws.reconnect(at.id)) !== 'granted'
+		)
 			return;
 		// A folder just reconnected: open its first file.
 		const files = ws.opened.find((x) => x.entry.id === at.id)?.files;
@@ -465,32 +474,27 @@
 			{@const found =
 				searching && o.files ? searchFiles(o.files, query) : undefined}
 			{@const shown = searching || isOpen(id)}
+			{@const ready = o.access === 'granted' && !o.failed}
 			{#if matches(o)}
 				<li>
 					<div class="row">
 						<button
 							class="side-item"
 							class:on={kind === 'file' && isCurrent(id)}
-							class:faded={o.access !== 'granted'}
-							use:tooltip={o.access === 'granted'
-								? name
-								: t('sidebar.reconnectTitle', { name })}
-							aria-expanded={kind === 'folder' && o.access === 'granted'
-								? shown
-								: undefined}
+							class:faded={!ready}
+							use:tooltip={entryTitle(o)}
+							aria-expanded={kind === 'folder' && ready ? shown : undefined}
 							onclick={() =>
-								kind === 'folder' && o.access === 'granted'
+								kind === 'folder' && ready
 									? toggle(id)
 									: inBackground(open({ id }))}
-							oncontextmenu={kind === 'folder' && o.access === 'granted'
+							oncontextmenu={kind === 'folder' && ready
 								? (e) => openMenu(e, itemsFor(id, '', 'folder', true))
 								: undefined}
 						>
 							{#if kind === 'folder'}
 								<IconChevronRight
-									class="chevron arrow {shown && o.access === 'granted'
-										? 'open'
-										: ''}"
+									class="chevron arrow {shown && ready ? 'open' : ''}"
 									aria-hidden="true"
 								/>
 								<IconFolder
@@ -504,7 +508,7 @@
 								/>
 							{/if}
 							<span class="name">{name}</span>
-							{#if o.access !== 'granted'}
+							{#if !ready}
 								<!-- Darker on the hover tint, where the muted grey falls under 4.5:1. -->
 								<span class="reconnect">
 									{t('sidebar.reconnect')}
@@ -530,6 +534,13 @@
 							{/each}
 						</ul>
 					{:else if o.files && shown}
+						{#if o.unlisted?.length}
+							<p class="note">
+								{t('sidebar.unlisted', {
+									names: o.unlisted.map((u) => u.name).join(', ')
+								})}
+							</p>
+						{/if}
 						{#if o.files.length || o.emptyDirs?.length || editing?.id === id}
 							{@render subfolders(id, fileTree(o.files, o.emptyDirs), o.files)}
 						{:else}

@@ -1,6 +1,7 @@
 import { analyse } from 'chardet';
 import { fileTypeOfBytes, SNIFF_BYTES } from '../plugins';
 import type { SkippedFile } from './combine';
+import { settleAll } from './settle';
 
 /** A file's bytes as text, and how its encoding was decided. */
 export interface Decoded {
@@ -220,25 +221,15 @@ export async function readFile(
  * Files opened or dropped together. One the browser can't read (gone from disk since, no
  * permission) is skipped with the reason, and the rest still open.
  */
-export async function readFiles(
+export function readFiles(
 	files: Iterable<File>,
 	locale?: string
 ): Promise<{ read: ReadFile[]; unreadable: SkippedFile[] }> {
-	const list = [...files];
-	const settled = await Promise.allSettled(
-		list.map((f) => readFile(f, undefined, locale))
+	return settleAll(
+		[...files],
+		(f) => f.name,
+		(f) => readFile(f, undefined, locale)
 	);
-	const read: ReadFile[] = [];
-	const unreadable: SkippedFile[] = [];
-	settled.forEach((s, i) => {
-		if (s.status === 'fulfilled') read.push(s.value);
-		else
-			unreadable.push({
-				name: list[i].name,
-				error: s.reason instanceof Error ? s.reason.message : String(s.reason)
-			});
-	});
-	return { read, unreadable };
 }
 
 /** The same file read as the encoding the reader picked; the detector's candidates stay. */

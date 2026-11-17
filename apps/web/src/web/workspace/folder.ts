@@ -1,5 +1,6 @@
 // A folder on disk, through the browser's File System Access handles: its data files, and
 // reading and writing the text beside them.
+import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
 import {
 	catalogLanguage,
 	dataStem,
@@ -32,6 +33,8 @@ interface Limits {
 	maxDepth?: number;
 	/** Collects the paths of subfolders with nothing in them. */
 	emptyDirs?: string[];
+	/** Collects the subfolders that couldn't be listed (a junction Windows refuses), with why. */
+	unlisted?: SkippedFile[];
 }
 
 /**
@@ -41,10 +44,26 @@ interface Limits {
 async function walkFiles(
 	root: FileSystemDirectoryHandle,
 	accept: (name: string) => boolean,
-	{ maxFiles = 1000, maxDepth = 4, emptyDirs }: Limits = {}
+	{ maxFiles = 1000, maxDepth = 4, emptyDirs, unlisted }: Limits = {}
 ): Promise<FolderFile[]> {
 	const out: FolderFile[] = [];
 	const walk = async (
+		dir: FileSystemDirectoryHandle,
+		prefix: string,
+		depth: number
+	) => {
+		if (!prefix) return list(dir, prefix, depth);
+		try {
+			await list(dir, prefix, depth);
+		} catch (e) {
+			// One subfolder refused costs only itself; the folder itself refused fails the walk.
+			unlisted?.push({
+				name: prefix.slice(0, -1),
+				error: e instanceof Error ? e.message : String(e)
+			});
+		}
+	};
+	const list = async (
 		dir: FileSystemDirectoryHandle,
 		prefix: string,
 		depth: number

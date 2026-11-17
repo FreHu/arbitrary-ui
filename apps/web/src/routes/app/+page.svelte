@@ -1958,7 +1958,8 @@
 							closeDrawer();
 						}}
 						oncompare={startInBackground(async (at) => {
-							showFiles(await ws.readFiles(at));
+							const { read, unreadable } = await ws.readFiles(at);
+							showFiles(read, unreadable);
 							closeDrawer();
 						})}
 						{ws}
@@ -1970,7 +1971,8 @@
 							const folder =
 								dir.split('/').at(-1)
 								|| ws.opened.find((o) => o.entry.id === id)?.entry.name;
-							showFiles(await ws.togetherIn(id, dir, type), [], folder);
+							const { read, unreadable } = await ws.togetherIn(id, dir, type);
+							showFiles(read, unreadable, folder);
 							closeDrawer();
 						})}
 					/>

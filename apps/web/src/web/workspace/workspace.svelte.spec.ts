@@ -218,6 +218,70 @@ describe('the workspace', () => {
 		});
 		expect(ws.current).toEqual({ id: 'f', path: 'orders.json' });
 	});
+	it('a remembered folder gone from disk is listed as failed, and the others still are', async () => {
+		const gone = await root.getDirectoryHandle('gone', { create: true });
+		const kept = await root.getDirectoryHandle('kept', { create: true });
+		await file(kept, 'orders.json', '[]');
+		await putEntry({
+			id: 'g',
+			kind: 'folder',
+			name: 'gone',
+			handle: gone,
+			openedAt: 2
+		});
+		await root.removeEntry('gone', { recursive: true });
+		const ws = await workspaceWith({
+			id: 'k',
+			kind: 'folder',
+			name: 'kept',
+			handle: kept
+		});
+		const byId = Object.fromEntries(ws.opened.map((o) => [o.entry.id, o]));
+		expect(byId.g.failed).toBeTruthy();
+		expect(byId.k.files?.map((f) => f.path)).toEqual(['orders.json']);
+	});
+
+	it('a subfolder the system won’t list is left out and named, and the rest is listed', async () => {
+		await file(root, 'orders.json', '[]');
+		await root.getDirectoryHandle('My Music', { create: true });
+		const proto = FileSystemDirectoryHandle.prototype;
+		const values = proto.values;
+		proto.values = function (this: FileSystemDirectoryHandle) {
+			if (this.name === 'My Music')
+				throw new DOMException('Refused', 'NotAllowedError');
+			return values.call(this);
+		};
+		try {
+			const ws = await workspaceWith({
+				id: 'f',
+				kind: 'folder',
+				name: 'ws',
+				handle: root
+			});
+			expect(ws.opened[0].failed).toBeUndefined();
+			expect(ws.opened[0].files?.map((f) => f.path)).toEqual(['orders.json']);
+			expect(ws.opened[0].unlisted).toEqual([
+				{ name: 'My Music', error: 'Refused' }
+			]);
+		} finally {
+			proto.values = values;
+		}
+	});
+
+	it('a theme deleted since the folder was listed is left out, the others still read', async () => {
+		await file(root, 'a.theme.css', '/* A */ & {}');
+		await file(root, 'b.theme.css', '/* B */ & {}');
+		const ws = await workspaceWith({
+			id: 'f',
+			kind: 'folder',
+			name: 'ws',
+			handle: root
+		});
+		await root.removeEntry('a.theme.css');
+		await ws.refreshThemes();
+		expect(ws.themes.map((t) => t.name)).toEqual(['B']);
+	});
+
 	it('reads a folder’s .theme.css files as themes, named and read afresh', async () => {
 		await file(root, 'orders.json', '[]');
 		const sub = await root.getDirectoryHandle('looks', { create: true });

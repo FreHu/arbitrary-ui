@@ -1305,6 +1305,8 @@ sidebar:
   # Tooltip on a file or folder entry whose access was lost. {name} is a file or folder name, e.g.
   # orders.csv.
   reconnectTitle: '{name}: клацніть, щоб сторінка знову могла його читати'
+  listFailedTitle: '{name}: не вдалося показати вміст теки ({reason}). Клацніть, щоб спробувати ще раз, або приберіть її зі списку'
+  unlisted: 'Не вдалося показати вміст {names}: пропущено'
   # Placeholder of the search box in the Files section.
   searchFiles: 'Шукати файли…'
   # Heading of the sidebar section listing themes (visual styles for the preview).

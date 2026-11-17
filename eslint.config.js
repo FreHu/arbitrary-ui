@@ -149,6 +149,21 @@ export default defineConfig(
 		}
 	},
 	{
+		// Files on disk change under the page: one gone since it was listed mustn't sink the rest.
+		files: ['apps/web/src/web/workspace/**'],
+		rules: {
+			'no-restricted-syntax': [
+				'error',
+				{
+					selector:
+						"CallExpression[callee.object.name='Promise'][callee.property.name='all']",
+					message:
+						'Read files with settleAll (core/input/settle.ts): one that fails is listed, the rest still arrive.'
+				}
+			]
+		}
+	},
+	{
 		// no-misused-promises for what it can't see: Svelte's on* attributes and props.
 		files: ['**/*.svelte'],
 		plugins: { local: { rules: { 'no-promise-handler': noPromiseHandler } } },

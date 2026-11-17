@@ -1300,6 +1300,8 @@ sidebar:
   # Tooltip on a file or folder entry whose access was lost. {name} is a file or folder name, e.g.
   # orders.csv.
   reconnectTitle: '{name}: kliknutím povolíte stránke súbor znova čítať'
+  listFailedTitle: '{name}: priečinok sa nepodarilo vypísať ({reason}). Kliknutím to skúsite znova, alebo ho zo zoznamu odoberte'
+  unlisted: 'Nepodarilo sa vypísať {names}: vynechané'
   # Placeholder of the search box in the Files section.
   searchFiles: 'Hľadať súbory…'
   # Heading of the sidebar section listing themes (visual styles for the preview).

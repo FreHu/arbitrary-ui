@@ -524,6 +524,8 @@
 	"sidebar.openFolderTitle": "Otvoriť priečinok: jeho dátové súbory, každý s pokynmi a CSS vedľa seba",
 	"sidebar.reconnect": "znova pripojiť",
 	"sidebar.reconnectTitle": "{name}: kliknutím povolíte stránke súbor znova čítať",
+	"sidebar.listFailedTitle": "{name}: priečinok sa nepodarilo vypísať ({reason}). Kliknutím to skúsite znova, alebo ho zo zoznamu odoberte",
+	"sidebar.unlisted": "Nepodarilo sa vypísať {names}: vynechané",
 	"sidebar.searchFiles": "Hľadať súbory…",
 	"sidebar.themes": "Motívy",
 	"sidebar.unsupported": "Súbory sa tu otvoria len raz: tento prehliadač si ich nezapamätá, neotvorí priečinok a neuloží do nich zmeny. Chrome alebo Edge na počítači to vedia.",

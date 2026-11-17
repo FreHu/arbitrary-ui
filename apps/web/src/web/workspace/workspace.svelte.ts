@@ -18,7 +18,9 @@ import {
 	readFile,
 	type ReadFile
 } from '@arbitrary-ui/core/input/decode';
+import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
 import { encodeAs } from '@arbitrary-ui/core/input/encode';
+import { settleAll } from '@arbitrary-ui/core/input/settle';
 import { dataStem } from '@arbitrary-ui/core/input/sidecar';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { themeOf, type Theme } from '@arbitrary-ui/viewer/themes/index';
@@ -72,6 +74,10 @@ export interface Opened {
 	themeFiles?: FolderFile[];
 	/** And the UI in more languages. */
 	catalogFiles?: FolderFile[];
+	/** And its subfolders that couldn't be listed, with why. */
+	unlisted?: SkippedFile[];
+	/** Why the folder itself couldn't be listed (gone, or refused): it shows as needing Reconnect. */
+	failed?: string;
 }
 
 /** What is open in the editor: a file, or a file in a folder by its path. */
@@ -172,6 +178,8 @@ export class Workspace {
 	async init() {
 		try {
 			const entries = await listEntries();
+			// #view doesn't throw: a folder that can't be listed comes back `failed`.
+			// eslint-disable-next-line no-restricted-syntax
 			this.opened = await Promise.all(entries.map((e) => this.#view(e, false)));
 			await this.refreshThemes();
 		} finally {
@@ -191,19 +199,31 @@ export class Workspace {
 			return { entry, access };
 		const dir = entry.handle as FileSystemDirectoryHandle;
 		const emptyDirs: string[] = [];
-		const [files, themeFiles, catalogFiles] = await Promise.all([
-			listDataFiles(dir, { emptyDirs }),
-			listThemeFiles(dir),
-			listCatalogFiles(dir)
-		]);
-		return {
-			entry,
-			access,
-			files,
-			emptyDirs,
-			themeFiles,
-			catalogFiles
-		};
+		const unlisted: SkippedFile[] = [];
+		try {
+			// One folder's three listings: what fails one fails them all.
+			// eslint-disable-next-line no-restricted-syntax
+			const [files, themeFiles, catalogFiles] = await Promise.all([
+				listDataFiles(dir, { emptyDirs, unlisted }),
+				listThemeFiles(dir),
+				listCatalogFiles(dir)
+			]);
+			return {
+				entry,
+				access,
+				files,
+				emptyDirs,
+				unlisted,
+				themeFiles,
+				catalogFiles
+			};
+		} catch (e) {
+			return {
+				entry,
+				access,
+				failed: e instanceof Error ? e.message : String(e)
+			};
+		}
 	}
 
 	/** A subfolder (`dir`, '' for itself) of the opened folder `id`, while it may be written. */
@@ -333,32 +353,43 @@ export class Workspace {
 	 * languages, read afresh.
 	 */
 	async refreshThemes() {
-		const read = this.opened.flatMap((o) =>
-			(o.themeFiles ?? []).map(async (f) =>
-				themeOf(
-					`folder:${o.entry.id}:${f.path}`,
-					f.name,
-					await readText(f.handle)
-				)
+		const themeFiles = this.opened.flatMap((o) =>
+			(o.themeFiles ?? []).map((f) => ({ o, f }))
+		);
+		const catalogFiles = this.opened.flatMap((o) => o.catalogFiles ?? []);
+		// A file gone since the folder was listed costs only itself.
+		// eslint-disable-next-line no-restricted-syntax
+		const [themes, catalogs] = await Promise.all([
+			settleAll(
+				themeFiles,
+				({ f }) => f.path,
+				async ({ o, f }) =>
+					themeOf(
+						`folder:${o.entry.id}:${f.path}`,
+						f.name,
+						await readText(f.handle)
+					)
+			),
+			settleAll(
+				catalogFiles,
+				(f) => f.path,
+				async (f) => {
+					const text = await readText(f.handle);
+					// A copy of en.yaml, comments and all; a message it misreads, or one naming an
+					// argument English doesn't have, shows in English instead.
+					const catalog = withSourceArguments(
+						isYamlName(f.name)
+							? catalogFromYaml(text).messages
+							: readCatalog(text)
+					);
+					return [catalogLanguage(f.name)!, catalog] as const;
+				}
 			)
-		);
-		const catalogs = this.opened.flatMap((o) =>
-			(o.catalogFiles ?? []).map(async (f) => {
-				const text = await readText(f.handle);
-				// A copy of en.yaml, comments and all; a message it misreads, or one naming an
-				// argument English doesn't have, shows in English instead.
-				const catalog = withSourceArguments(
-					isYamlName(f.name)
-						? catalogFromYaml(text).messages
-						: readCatalog(text)
-				);
-				return [catalogLanguage(f.name)!, catalog] as const;
-			})
-		);
-		[this.themes, this.catalogs] = await Promise.all([
-			Promise.all(read),
-			Promise.all(catalogs).then(Object.fromEntries)
 		]);
+		for (const s of [...themes.unreadable, ...catalogs.unreadable])
+			console.warn(`Arbitrary UI: left out ${s.name}: ${s.error}`);
+		this.themes = themes.read;
+		this.catalogs = Object.fromEntries(catalogs.read);
 	}
 
 	#replace(view: Opened) {
@@ -430,15 +461,15 @@ export class Workspace {
 	}
 
 	/** Remembered single files read as they are now: several picked together, to compare. */
-	async readFiles(at: Current[]): Promise<ReadFile[]> {
+	readFiles(at: Current[]) {
 		const handles = at.flatMap((c) => {
 			const e = this.opened.find((o) => o.entry.id === c.id)?.entry;
 			return e?.kind === 'file' ? [e.handle as FileSystemFileHandle] : [];
 		});
-		return Promise.all(
-			handles.map(async (h) =>
-				readFile(await h.getFile(), undefined, this.textLocale)
-			)
+		return settleAll(
+			handles,
+			(h) => h.name,
+			async (h) => readFile(await h.getFile(), undefined, this.textLocale)
 		);
 	}
 
@@ -488,6 +519,7 @@ export class Workspace {
 		if (o.entry.kind === 'file') {
 			const data = o.entry.handle as FileSystemFileHandle;
 			const { hints, css, schema, labels = {}, ownLabels } = o.entry;
+			/* eslint-disable no-restricted-syntax -- an open reads the file and its sidecars as one */
 			const [file, h, c, sc, own, l] = await Promise.all([
 				data.getFile(),
 				hints && readText(hints),
@@ -500,6 +532,7 @@ export class Workspace {
 					)
 				)
 			]);
+			/* eslint-enable no-restricted-syntax */
 			const read = await readFile(file, undefined, this.textLocale);
 			const disk = {
 				text: read.decoded.text,
@@ -531,6 +564,7 @@ export class Workspace {
 			: undefined;
 		const read = await readFile(file, beside, this.textLocale);
 		const text = read.decoded.text;
+		// eslint-disable-next-line no-restricted-syntax -- an open reads the file and its sidecars as one
 		const [sidecars, folders] = await Promise.all([
 			readSidecars(f.dir, f.name, text),
 			readFolderLabels(o.entry.handle as FileSystemDirectoryHandle, f.path)
@@ -642,17 +676,14 @@ export class Workspace {
 	}
 
 	/** A subfolder's (`dir`, '' for the folder itself) files of a type that open together, with their companions (togetherIn). */
-	async togetherIn(
-		id: string,
-		dir: string,
-		type: FileType
-	): Promise<ReadFile[]> {
+	togetherIn(id: string, dir: string, type: FileType) {
 		const files = this.opened.find((o) => o.entry.id === id)?.files ?? [];
 		const group = togetherIn(files, dir).find((g) => g.type === type);
-		return Promise.all(
-			(group?.files ?? []).map(async (f) =>
+		return settleAll(
+			group?.files ?? [],
+			(f) => f.path,
+			async (f) =>
 				readFile(await f.handle.getFile(), undefined, this.textLocale)
-			)
 		);
 	}
 
