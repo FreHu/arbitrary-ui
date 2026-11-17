@@ -437,6 +437,15 @@
 				})}
 			</p>
 		{/if}
+		{#if check.unchecked && !listed}
+			<p class="au-schema-unchecked note error">
+				{check.unchecked === 'lost'
+					? t('schemaUnchecked.lost')
+					: t('schemaUnchecked.reason', {
+							message: check.unchecked.reason
+						})}
+			</p>
+		{/if}
 		<!-- The root's own failure (its shape, its plugin's check): each value below has its own. -->
 		<svelte:boundary
 			onerror={(e) => console.error('Showing the document failed:', e)}

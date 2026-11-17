@@ -474,6 +474,8 @@ export interface MessageArgs {
 	'schemaError.typeObject': never;
 	'schemaError.typeString': never;
 	'schemaError.uniqueItems': never;
+	'schemaUnchecked.lost': never;
+	'schemaUnchecked.reason': { message: string | number };
 	'select.caption': { count: number; n: string | number; query: string | number };
 	'select.invalid': { at: string | number; message: string | number; query: string | number };
 	'select.none': { query: string | number };

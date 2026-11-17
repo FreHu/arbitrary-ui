@@ -39,6 +39,18 @@ describe('exportFile', () => {
 		expect(doc.value).toEqual([{ status: 'paid', amount: 3 }]);
 	});
 
+	it('a schema it can’t run says the data went unchecked, not nothing', async () => {
+		const path = write({
+			'orders.json': '[{ "amount": "x" }]',
+			'orders.schema.json':
+				'{ "items": { "properties": { "amount": { "type": "number", "pattern": "(?<" } } } }'
+		});
+		const { warnings } = await exportFile(path, o());
+		expect(warnings).toEqual([
+			expect.stringMatching(/^Schema: couldn't check the data against it\./)
+		]);
+	});
+
 	it('reads the data’s own labels in every language, and labels.json from its folder up to --root, never above', async () => {
 		const top = folder.dir;
 		writeFileSync(join(top, 'labels.json'), '{ "id": { "sk": "Kód" } }');

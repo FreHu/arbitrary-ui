@@ -129,7 +129,14 @@ export function schemaBreaks(
 	schema: unknown,
 	files: Record<string, unknown> = {}
 ): string[] {
-	const { errors, total } = validate(value, schema, files, MAX_SCHEMA_WARNINGS);
+	const { errors, total, unchecked } = validate(
+		value,
+		schema,
+		files,
+		MAX_SCHEMA_WARNINGS
+	);
+	if (unchecked !== undefined)
+		return [`Schema: couldn't check the data against it. ${unchecked}`];
 	const out = errors.map(
 		(e) => `${pathPattern(e.path)}: ${schemaErrorText(e)}`
 	);
@@ -342,17 +349,16 @@ export async function exportFile(
 
 	// Where the data breaks the schema: the page flags it, and the caller hears it here.
 	if (schema) {
+		let parsedSchema: unknown;
 		try {
-			warnings.push(
-				...schemaBreaks(
-					parsed.value,
-					parseJson(schema.text),
-					parsedFiles(schemaRefs)
-				)
-			);
+			parsedSchema = parseJson(schema.text);
 		} catch {
 			// A schema that doesn't parse is already a warning.
 		}
+		if (parsedSchema !== undefined)
+			warnings.push(
+				...schemaBreaks(parsed.value, parsedSchema, parsedFiles(schemaRefs))
+			);
 	}
 
 	// --select, else the select hint: the page carries only what it finds.

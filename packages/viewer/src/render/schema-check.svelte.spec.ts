@@ -21,6 +21,22 @@ describe('SchemaCheck', () => {
 		check.stop();
 	});
 
+	it('a schema that isn’t JSON leaves the data unchecked, with the reason, not clean', async () => {
+		const check = new SchemaCheck();
+		check.run([{ n: 'x' }], '{ "type": ');
+		await expect
+			.poll(() =>
+				check.unchecked === 'lost' ? 'lost' : check.unchecked?.reason
+			)
+			.toBeTruthy();
+		expect(check.unchecked).not.toBe('lost');
+		expect(check.result?.total).toBe(0);
+		check.run([{ n: 'x' }], JSON.stringify({ items: { type: 'number' } }));
+		await expect.poll(() => check.result?.total).toBe(1);
+		expect(check.unchecked).toBeUndefined();
+		check.stop();
+	});
+
 	it('checks a document a host holds in deep state: the proxies are copied, not refused', async () => {
 		const check = new SchemaCheck();
 		const { value, files } = proxied([{ n: 'x' }], {

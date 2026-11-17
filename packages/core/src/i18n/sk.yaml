@@ -1004,6 +1004,10 @@ select:
   # Shown in place of the document when the query finds nothing.
   none: 'Pokynu select „{query}“ nič v dokumente nezodpovedá. Zmeňte ho v pokynoch, pod "$", alebo ho zmažte a uvidíte celý dokument.'
 
+schemaUnchecked:
+  reason: 'Neoverené podľa schémy: {message}. Hodnoty, ktoré ju porušujú, nie sú označené.'
+  lost: 'Neoverené podľa schémy: kontrola tu nemohla prebehnúť. Hodnoty, ktoré ju porušujú, nie sú označené.'
+
 schemaError:
   anyOf: 'Nezodpovedá žiadnej z podôb, ktoré tu schéma povoľuje'
   enum: 'Schéma tu povoľuje iba {allowed}'

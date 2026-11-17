@@ -24,7 +24,14 @@ export interface CheckRequest {
 
 /** Two answers to each request: the errors first, then the forms its values take (variants.ts). */
 export type CheckResult =
-	| { id: number; kind: 'errors'; errors: SchemaError[]; total: number }
+	| {
+			id: number;
+			kind: 'errors';
+			errors: SchemaError[];
+			total: number;
+			/** Why it couldn't be checked (validate.ts). */
+			unchecked?: string;
+	  }
 	| ({ id: number; kind: 'variants' } & Variants);
 
 serve<CheckRequest, CheckResult>((post) => (request) => {
@@ -34,13 +41,13 @@ serve<CheckRequest, CheckResult>((post) => (request) => {
 	try {
 		parsed = parseJson(schema);
 		doc = documentOf(request);
-	} catch {
-		// A schema, or a source, that doesn't parse checks nothing.
+	} catch (e) {
 		post({
 			id,
 			kind: 'errors',
 			errors: [],
-			total: 0
+			total: 0,
+			unchecked: e instanceof Error ? e.message : String(e)
 		});
 		post({
 			id,

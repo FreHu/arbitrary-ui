@@ -1,6 +1,6 @@
 // Where the shown document breaks its JSON Schema, found in a worker (validate.worker.ts) so the
 // page renders without waiting. Inline, so every host's single-file bundle carries it; a host
-// whose CSP refuses workers from blob: URLs shows no errors rather than failing.
+// whose CSP refuses workers from blob: URLs gets `unchecked`, not a clean result.
 import {
 	indexErrors,
 	indexVariants,
@@ -17,6 +17,11 @@ export class SchemaCheck {
 	result = $state.raw<SchemaErrors>();
 	/** The forms its values under a `oneOf` take, from the same check; kept the same way. */
 	variants = $state.raw<SchemaVariants>();
+	/**
+	 * Why the last check said nothing about the data: the schema or the library's reason, or
+	 * `lost` where the check couldn't run (no worker in this host, or it died).
+	 */
+	unchecked = $state.raw<{ reason: string } | 'lost'>();
 	#id = 0;
 	#running = false;
 	// No page handler: half a second of checking 100k rows would hold the page.
@@ -24,8 +29,11 @@ export class SchemaCheck {
 		worker: () => new CheckWorker(),
 		onReply: (r) => {
 			if (r.id !== this.#id) return;
-			if (r.kind === 'errors') this.result = indexErrors(r.errors, r.total);
-			else {
+			if (r.kind === 'errors') {
+				this.result = indexErrors(r.errors, r.total);
+				this.unchecked =
+					r.unchecked === undefined ? undefined : { reason: r.unchecked };
+			} else {
 				this.#running = false;
 				this.variants = indexVariants(r);
 			}
@@ -33,6 +41,7 @@ export class SchemaCheck {
 		onLost: () => {
 			this.stop();
 			this.#clear();
+			this.unchecked = 'lost';
 		},
 		// A host holding the document in deep $state hands over proxies, which a worker can't
 		// receive: a snapshot is plain. Only then, as it copies the whole document here.
@@ -87,11 +96,13 @@ export class SchemaCheck {
 			);
 			this.#running = false;
 			this.#clear();
+			this.unchecked = 'lost';
 		}
 	}
 
 	#clear() {
 		this.result = undefined;
+		this.unchecked = undefined;
 		this.variants = undefined;
 	}
 

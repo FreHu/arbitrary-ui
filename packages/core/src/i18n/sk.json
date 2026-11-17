@@ -394,6 +394,8 @@
 	"select.running": "Vyberám „{query}“…",
 	"select.invalid": "Pokyn select „{query}“ nie je dotaz JSONPath: {message} (znak {at}). Opravte ho v pokynoch, pod \"$\".",
 	"select.none": "Pokynu select „{query}“ nič v dokumente nezodpovedá. Zmeňte ho v pokynoch, pod \"$\", alebo ho zmažte a uvidíte celý dokument.",
+	"schemaUnchecked.reason": "Neoverené podľa schémy: {message}. Hodnoty, ktoré ju porušujú, nie sú označené.",
+	"schemaUnchecked.lost": "Neoverené podľa schémy: kontrola tu nemohla prebehnúť. Hodnoty, ktoré ju porušujú, nie sú označené.",
 	"schemaError.anyOf": "Nezodpovedá žiadnej z podôb, ktoré tu schéma povoľuje",
 	"schemaError.enum": "Schéma tu povoľuje iba {allowed}",
 	"schemaError.exclusiveMaximum": "Schéma očakáva menej ako {limit, number}",

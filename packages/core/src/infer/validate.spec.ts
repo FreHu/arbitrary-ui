@@ -171,6 +171,30 @@ describe('validate', () => {
 		expect(errorsOf(4, draft4)).toEqual([]);
 	});
 
+	it.each([
+		['a pattern the checker can’t compile', { pattern: '(?<' }, {}],
+		['what isn’t a schema', [1, 2], {}],
+		[
+			'two files claiming one URI',
+			{ $ref: 'a.json' },
+			{
+				'a.json': { $defs: { s: { $id: 'https://x.example/s' } } },
+				'b.json': { $defs: { s: { $id: 'https://x.example/s' } } }
+			}
+		]
+	])(
+		'%s says the data is unchecked, not that it passes',
+		(_, schema, files) => {
+			const v = validate('x', schema, files);
+			expect(v.errors).toEqual([]);
+			expect(v.unchecked).toBeTruthy();
+		}
+	);
+
+	it('a schema it can run leaves unchecked unset', () => {
+		expect(validate('x', { type: 'number' }).unchecked).toBeUndefined();
+	});
+
 	it('a key with a slash or a tilde comes back as written', () => {
 		const schema = {
 			properties: { 'a/b': { type: 'string' }, 'c~d': { type: 'string' } }

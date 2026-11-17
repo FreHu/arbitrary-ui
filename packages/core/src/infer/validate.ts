@@ -29,6 +29,8 @@ export interface Validation {
 	errors: SchemaError[];
 	/** Every error, counted past `max`. */
 	total: number;
+	/** Why the data couldn't be checked: then no errors says nothing about it. */
+	unchecked?: string;
 }
 
 /** Where the schema and its files are registered, so `$ref`s resolve by their paths from its folder. */
@@ -146,7 +148,17 @@ export function validatorFor(
 	schema: unknown,
 	files: Record<string, unknown> = {}
 ): Checker | undefined {
-	if (!isPlainObject(schema) && typeof schema !== 'boolean') return undefined;
+	try {
+		return checkerFor(schema, files);
+	} catch {
+		return undefined;
+	}
+}
+
+/** validatorFor, throwing why there's nothing to check against. */
+function checkerFor(schema: unknown, files: Record<string, unknown>): Checker {
+	if (!isPlainObject(schema) && typeof schema !== 'boolean')
+		throw new Error('It is not a JSON Schema: an object or true/false.');
 	const { root, target } = schemaDocs(schema, files);
 	const live = (doc: unknown, from: string, id: string) =>
 		isPlainObject(doc)
@@ -156,25 +168,23 @@ export function validatorFor(
 				} as Schema)
 			: (doc as boolean);
 	const draft = draftOf(schema);
-	try {
-		const top = live(schema, '', ROOT);
-		const lookup = dereference(top);
-		for (const [path, doc] of Object.entries(files))
-			if (isPlainObject(doc))
-				dereference(live(doc, path, new URL(path, BASE).href), lookup);
-		return {
-			schema: top,
-			lookup,
-			root,
-			target,
-			check: (value, under = top, shortCircuit = false) =>
-				check(value, under, draft, lookup, shortCircuit)
-		};
-	} catch {
-		// Two files claiming one URI: nothing to check against.
-		return undefined;
-	}
+	// Throws on two files claiming one URI.
+	const top = live(schema, '', ROOT);
+	const lookup = dereference(top);
+	for (const [path, doc] of Object.entries(files))
+		if (isPlainObject(doc))
+			dereference(live(doc, path, new URL(path, BASE).href), lookup);
+	return {
+		schema: top,
+		lookup,
+		root,
+		target,
+		check: (value, under = top, shortCircuit = false) =>
+			check(value, under, draft, lookup, shortCircuit)
+	};
 }
+
+const reasonOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /**
  * Where `value` breaks `schema`. `files`: the parsed files its `$ref`s reach, by path from its
@@ -186,16 +196,19 @@ export function validate(
 	files: Record<string, unknown> = {},
 	max = 10_000
 ): Validation {
-	const checker = validatorFor(schema, files);
-	if (!checker) return { errors: [], total: 0 };
-	const { root, target } = checker;
+	let checker: Checker;
 	let units: OutputUnit[];
 	try {
+		checker = checkerFor(schema, files);
 		units = checker.check(value).errors;
-	} catch {
-		// What the library can't resolve or run, checks nothing.
-		return { errors: [], total: 0 };
+	} catch (e) {
+		return {
+			errors: [],
+			total: 0,
+			unchecked: reasonOf(e)
+		};
 	}
+	const { root, target } = checker;
 	const errors: SchemaError[] = [];
 	let total = 0;
 	/** How many of an object's missing required fields have had their error. */

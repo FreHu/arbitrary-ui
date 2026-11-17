@@ -1029,6 +1029,14 @@ select:
   # Shown in place of the document when the query finds nothing.
   none: 'Nothing in the document matches the select hint “{query}”. Change it in the hints, under "$", or remove it to see the whole document.'
 
+# Above the document when it has a JSON Schema but couldn't be checked against it: no value is
+# marked, which would otherwise read as "nothing breaks it".
+schemaUnchecked:
+  # {message} is the reason, in English (the schema isn't JSON, the checker couldn't run it).
+  reason: 'Not checked against the schema: {message}. Values that break it aren''t marked.'
+  # The check couldn't run where the viewer is shown (no worker allowed there, or it stopped).
+  lost: 'Not checked against the schema: the check couldn''t run here. Values that break it aren''t marked.'
+
 # Tooltips on a value that breaks the data's JSON Schema (a file beside the data that says what
 # it may hold). Each says what the schema expects there. {limit} and {step} are numbers.
 schemaError:
