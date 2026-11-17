@@ -19,7 +19,6 @@
 	"music.couldNotPlay": "{caption} · nepodarilo sa prehrať",
 	"music.couldNotPlayTitle": "Prehliadač nedokázal prehrať {src}: odkaz už možno nikam nevedie, alebo formát zvuku nevie prečítať",
 	"music.linkTitle": "Odkaz sa prehráva zo svojho zdroja; nič sa nesťahuje, a preto sa priebeh vlny nekreslí",
-	"music.webSoundLink": "Zvuk na webe, tu sa neprehrá: tento náhľad nič z internetu nenačítava. Otvorí sa v prehliadači: {url}",
 	"music.pause": "Pozastaviť",
 	"music.pianoRoll": "Piano roll · {count, plural, one {{n} nota} few {{n} noty} other {{n} nôt}} · {length}",
 	"music.play": "Prehrať",

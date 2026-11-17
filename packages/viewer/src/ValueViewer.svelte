@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
-	import type { LocalFile, Reveal } from './render/context';
+	import type { LocalFile, Reveal, WebMedia } from './render/context';
 	import type { DocSource } from './render/schema-check.svelte';
 	import Preview from './render/Preview.svelte';
 	import PrintedName from './render/PrintedName.svelte';
@@ -22,7 +22,7 @@
 		markPaths = false,
 		log = false,
 		localFile,
-		blocksWebMedia = false,
+		webMedia,
 		source,
 		printedName,
 		scheme,
@@ -43,8 +43,8 @@
 		markPaths?: boolean;
 		/** Reads files beside the document (see ViewerHost.localFile). */
 		localFile?: LocalFile;
-		/** The host's page loads nothing from the web (see ViewerHost.blocksWebMedia). */
-		blocksWebMedia?: boolean;
+		/** The reader's choice to load images and sounds from the web, which the host keeps; unset, each asks. */
+		webMedia?: WebMedia;
 		/** Text that parses to `value` (see DocSource): the schema check copies that, not the value. */
 		source?: DocSource;
 		/** The file's name, printed under the document with the date. */
@@ -76,7 +76,7 @@
 	{markPaths}
 	{log}
 	{localFile}
-	{blocksWebMedia}
+	{webMedia}
 	{maximizable}
 	{onviewedits}
 	class="viewer-root {printedName ? 'printed' : ''}"

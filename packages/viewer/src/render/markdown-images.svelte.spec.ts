@@ -28,19 +28,16 @@ function showFile(
 	{
 		file = 'docs/links.md',
 		asked = [] as string[],
-		webMedia,
-		blocksWebMedia
+		webMedia
 	}: {
 		file?: string;
 		asked?: string[];
 		webMedia?: { on: boolean; turnOn(): void };
-		blocksWebMedia?: boolean;
 	} = {}
 ) {
 	return render(Preview, {
 		value: parseMarkdown(text),
 		webMedia,
-		blocksWebMedia,
 		localFile: (path: string) => {
 			asked.push(path);
 			const at = folderPath(folderOf(file), path);
@@ -174,18 +171,6 @@ describe('markdown images from the web, with web media off', () => {
 		await expect
 			.element(page.getByRole('link', { name: 'Screenshot' }))
 			.toHaveAttribute('href', 'https://img.example.invalid/shot.png');
-	});
-
-	it('say they can’t be shown where the host’s page blocks the web, with nothing to click', async () => {
-		await showFile(README, { blocksWebMedia: true });
-		await expect
-			.element(
-				page.getByText("3 images from the web can't be shown here", {
-					exact: false
-				})
-			)
-			.toBeVisible();
-		expect(page.getByRole('button', { name: 'Show them' }).query()).toBeNull();
 	});
 
 	it('show unasked once the reader turned web media on', async () => {

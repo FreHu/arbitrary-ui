@@ -5,8 +5,7 @@
 
 	/**
 	 * Over markdown whose images from the web don't show (WebMedia off): how many, what loading
-	 * them tells, and the choice to show them now or always. Where the host's page blocks the web,
-	 * only that they can't show here.
+	 * them tells, and the choice to show them now or always.
 	 */
 	let { images }: { images: WebImages } = $props();
 
@@ -21,28 +20,24 @@
 		class="au-web-images offer"
 		role="note"
 	>
-		{#if s.blocksWebMedia}
-			<p>{t('webMedia.imagesBlocked', { count, n })}</p>
-		{:else}
-			<p>{t('webMedia.imagesOffer', { count, n })}</p>
-			<div class="answers">
+		<p>{t('webMedia.imagesOffer', { count, n })}</p>
+		<div class="answers">
+			<button
+				class="secondary-button"
+				onclick={() => (images.shown = true)}
+			>
+				{t('webMedia.imagesShow', { count })}
+			</button>
+			{#if s.webMedia}
 				<button
 					class="secondary-button"
-					onclick={() => (images.shown = true)}
+					title={t('webMedia.alwaysNote')}
+					onclick={() => s.webMedia?.turnOn()}
 				>
-					{t('webMedia.imagesShow', { count })}
+					{t('webMedia.always')}
 				</button>
-				{#if s.webMedia}
-					<button
-						class="secondary-button"
-						title={t('webMedia.alwaysNote')}
-						onclick={() => s.webMedia?.turnOn()}
-					>
-						{t('webMedia.always')}
-					</button>
-				{/if}
-			</div>
-		{/if}
+			{/if}
+		</div>
 	</div>
 {/if}
 

@@ -4,7 +4,8 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-18
 
-- Markdown with images from the web says how many it holds and offers to show them, on that page or always (in VS Code, that they can't be shown there); until then a badge inside a link shows its alt text in that link, so a click goes where the author meant, not to the image.
+- In VS Code, images and sounds on the web load when you agree, as in the web app: markdown offers to show its images, a sound asks before it plays, and **Always load from the web** turns on the `arbitraryUi.loadWebMedia` setting, so every preview loads them without asking.
+- Markdown with images from the web says how many it holds and offers to show them, on that page or always; until then a badge inside a link shows its alt text in that link, so a click goes where the author meant, not to the image.
 - Markdown shows its images from the opened folder, in the web app and VS Code: beside the file, below it, up with `../` or from the folder's root with `/`, as GitHub reads them, names with spaces and HTML `<img>` and `<picture>` included; one that isn't there shows its alt text and says it's missing, and the page no longer asks the app's own address for them.
 
 ## 2026-11-17

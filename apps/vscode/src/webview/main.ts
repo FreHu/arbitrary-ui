@@ -8,6 +8,7 @@ import { readFile } from '@arbitrary-ui/core/input/decode';
 import { fileTypeOf } from '@arbitrary-ui/core/plugins';
 import { mountViewer } from '@arbitrary-ui/viewer/mount.svelte.ts';
 import type { ViewerDoc } from '@arbitrary-ui/viewer/types';
+import type { WebMedia } from '@arbitrary-ui/viewer/render/context';
 import type { PanelState, ToHost, ToWebview } from '../protocol';
 import { sourceAt } from './sources';
 import { sidecarHints } from '@arbitrary-ui/core/input/sidecar-hints';
@@ -39,29 +40,60 @@ new MutationObserver(() => viewer?.update({ mode: mode() })).observe(
 	{ attributes: true, attributeFilter: ['class'] }
 );
 
-const settings = (language: string, theme: string) => ({
+/**
+ * The reader's choice to load images and sounds from the web, which the extension keeps in its
+ * setting. "Always" turns the setting on; this preview loads them at once, the others once the
+ * setting's change reaches them.
+ */
+function webMedia(on: boolean): WebMedia {
+	return {
+		on,
+		turnOn() {
+			host.postMessage({ type: 'loadWebMedia' });
+			viewer?.update({ webMedia: webMedia(true) });
+		}
+	};
+}
+
+const settings = (m: {
+	language: string;
+	theme: string;
+	webMedia: boolean;
+}) => ({
 	format: {
 		locale: navigator.language,
 		timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone
 	},
-	theme: builtInTheme(theme)?.css ?? '',
-	language,
+	theme: builtInTheme(m.theme)?.css ?? '',
+	language: m.language,
+	webMedia: webMedia(m.webMedia),
 	mode: mode(),
 	// The reader installed the extension by its name and opened this from its command.
 	brand: false as const
 });
 
-function show(doc: ViewerDoc) {
+/** The files the viewer shows, as the panel's state names them. */
+let showing = '';
+
+/**
+ * Shows `doc`, read from the files `of` names. Other files get a viewer of their own: what the
+ * reader chose on the last one's page (Show them, a table's sort) stays with it.
+ */
+function show(doc: ViewerDoc, of: PanelState) {
 	// The document's language is VS Code's; the words may fall back to English when it has no catalog.
 	document.documentElement.lang = resolvedLanguage(doc.language, doc.catalogs);
+	const files = JSON.stringify(of);
+	if (files !== showing) {
+		if (viewer) inBackground(viewer.destroy());
+		viewer = undefined;
+		showing = files;
+	}
 	if (viewer) viewer.update(doc);
 	else
 		viewer = mountViewer(document.getElementById('app')!, doc, {
 			showInSource: (range, path) => showInSource(range, path),
 			localFile,
-			fillsWindow: true,
-			// The policy (csp.ts) lets no image or sound in from the web.
-			blocksWebMedia: true
+			fillsWindow: true
 		});
 }
 
@@ -138,22 +170,25 @@ async function receive(m: ToWebview) {
 			names: { data: m.name }
 		});
 		host.postMessage({ type: 'problems', files: problems });
-		show({
-			...settings(m.language, m.theme),
-			...fromSidecars,
-			schema: m.schema,
-			schemaFiles: m.schemaFiles,
-			text,
-			name: m.name,
-			css: m.css ?? '',
-			saveView: (edits, always) =>
-				host.postMessage({
-					type: 'saveView',
-					edits,
-					always
-				}),
-			savesView: m.savesView
-		});
+		show(
+			{
+				...settings(m),
+				...fromSidecars,
+				schema: m.schema,
+				schemaFiles: m.schemaFiles,
+				text,
+				name: m.name,
+				css: m.css ?? '',
+				saveView: (edits, always) =>
+					host.postMessage({
+						type: 'saveView',
+						edits,
+						always
+					}),
+				savesView: m.savesView
+			},
+			m.state
+		);
 	} else if (m.type === 'files') {
 		const combined = combineFiles(m.files);
 		if (combined.skipped.length)
@@ -181,15 +216,18 @@ async function receive(m: ToWebview) {
 				...problems
 			]
 		});
-		show({
-			...settings(m.language, m.theme),
-			text: combined.text,
-			...fromSidecars,
-			css: '',
-			// Combined from several files' hints: none of them is the one to write.
-			saveView: undefined,
-			savesView: false
-		});
+		show(
+			{
+				...settings(m),
+				text: combined.text,
+				...fromSidecars,
+				css: '',
+				// Combined from several files' hints: none of them is the one to write.
+				saveView: undefined,
+				savesView: false
+			},
+			m.state
+		);
 	}
 }
 

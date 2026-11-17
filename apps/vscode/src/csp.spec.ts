@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { webviewCsp } from './csp';
 
+const OWN = 'https://file+.vscode-resource.vscode-cdn.net';
+
 const directives = new Map(
-	webviewCsp('https://file+.vscode-resource.vscode-cdn.net', 'n0nce')
+	webviewCsp(OWN, 'n0nce')
 		.split('; ')
 		.map((d) => {
 			const [name, ...sources] = d.split(' ');
@@ -10,23 +12,34 @@ const directives = new Map(
 		})
 );
 
+/** A source that reaches past the extension's own files and the page's data: a site, a scheme, any. */
+const remote = (s: string) => s !== OWN && /^(https?:|wss?:|\*)/.test(s);
+
 describe("the preview's security policy", () => {
 	it('falls back to nothing, and runs only its own script', () => {
 		expect(directives.get('default-src')).toEqual(["'none'"]);
 		expect(directives.get('script-src')).toEqual(["'nonce-n0nce'"]);
 	});
 
-	it('fetches nothing, and loads no image or sound from the web: the webview tells the viewer so', () => {
+	it('fetches nothing', () => {
 		expect(directives.has('connect-src')).toBe(false);
-		for (const name of ['img-src', 'media-src', 'font-src'])
-			expect(
-				directives.get(name)?.filter((s) => /^(https?:|\*)/.test(s)),
-				name
-			).toEqual(
-				name === 'media-src'
-					? []
-					: ['https://file+.vscode-resource.vscode-cdn.net']
-			);
-		expect(directives.get('media-src')).toEqual(['data:', 'blob:']);
+	});
+
+	it('loads only images and sounds from the web, and those only over HTTPS', () => {
+		const fromWeb = Object.fromEntries(
+			[...directives].map(([name, sources]) => [name, sources.filter(remote)])
+		);
+		expect(fromWeb).toEqual({
+			...Object.fromEntries([...directives.keys()].map((n) => [n, []])),
+			'img-src': ['https:'],
+			'media-src': ['https:']
+		});
+		expect(directives.get('img-src')).toEqual([
+			OWN,
+			'data:',
+			'blob:',
+			'https:'
+		]);
+		expect(directives.get('media-src')).toEqual(['data:', 'blob:', 'https:']);
 	});
 });

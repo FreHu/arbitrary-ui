@@ -130,6 +130,7 @@ export function activate(context: vscode.ExtensionContext) {
 			if (
 				!e.affectsConfiguration('arbitraryUi.theme')
 				&& !e.affectsConfiguration('arbitraryUi.saveViewAutomatically')
+				&& !e.affectsConfiguration('arbitraryUi.loadWebMedia')
 			)
 				return;
 			preview?.refresh();
@@ -213,6 +214,12 @@ const savesViewSetting = () =>
 	vscode.workspace
 		.getConfiguration('arbitraryUi')
 		.get<boolean>('saveViewAutomatically', false);
+
+/** Images and sounds load from the web in the preview without asking. */
+const webMediaSetting = () =>
+	vscode.workspace
+		.getConfiguration('arbitraryUi')
+		.get<boolean>('loadWebMedia', false);
 
 /** The files of `uris` still on disk. */
 async function existing(uris: string[]): Promise<vscode.Uri[]> {
@@ -391,6 +398,13 @@ abstract class Panel {
 			if (uri) inBackground(select(uri, m.start, m.end));
 		} else if (m.type === 'readBeside')
 			inBackground(this.readBeside(m.id, m.path));
+		// For every file, as the button says: the user's settings, not this workspace's.
+		else if (m.type === 'loadWebMedia')
+			inBackground(
+				vscode.workspace
+					.getConfiguration('arbitraryUi')
+					.update('loadWebMedia', true, vscode.ConfigurationTarget.Global)
+			);
 		else if (m.type === 'problems') {
 			const files = m.files.map((f) => `${f.name}: ${f.error}`).join('; ');
 			if (files === this.problems) return;
@@ -690,6 +704,7 @@ class Following extends Panel {
 			language: vscode.env.language,
 			// An untitled file has nowhere for hints yet: it keeps the bar, whose Save says so.
 			savesView: savesViewSetting() && !isUntitled(uri),
+			webMedia: webMediaSetting(),
 			state: { kind: 'follow', uri: uri.toString() }
 		};
 	}
@@ -796,6 +811,7 @@ class Comparison extends Panel {
 			folderLabels,
 			theme: themeSetting(),
 			language: vscode.env.language,
+			webMedia: webMediaSetting(),
 			state: {
 				kind: 'compare',
 				uris: this.files.map(String),

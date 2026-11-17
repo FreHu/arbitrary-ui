@@ -67,6 +67,8 @@ export interface DocMessage {
 	language: string;
 	/** Table changes go into the hints at once (the setting), for a file the hints can go beside. */
 	savesView: boolean;
+	/** Images and sounds load from the web without asking (the setting); off, each asks. */
+	webMedia: boolean;
 	/** What the webview keeps for the next session. */
 	state: PanelState;
 }
@@ -80,6 +82,8 @@ export interface FilesMessage {
 	folderLabels?: string[];
 	theme: string;
 	language: string;
+	/** Images and sounds load from the web without asking (the setting); off, each asks. */
+	webMedia: boolean;
 	/** What the webview keeps for the next session. */
 	state: PanelState;
 }
@@ -116,6 +120,8 @@ export type ToHost =
 	 * `always`: and from now on at once, for every file (the setting).
 	 */
 	| { type: 'saveView'; edits: HintEdit[]; always?: boolean }
+	/** The reader chose to always load images and sounds from the web: the setting goes on. */
+	| { type: 'loadWebMedia' }
 	/**
 	 * A file the data names by its path from the shown file's folder (`clips/intro.mp3`): its
 	 * bytes, answered by `id`. The webview's policy fetches nothing, so the host reads it.

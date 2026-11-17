@@ -52,7 +52,6 @@
 		maximizable = true,
 		localFile,
 		webMedia,
-		blocksWebMedia = false,
 		paging,
 		onviewedits,
 		onlink,
@@ -94,8 +93,6 @@
 		localFile?: LocalFile;
 		/** The reader's choice to load images and sounds from the web, which the host keeps; unset, each asks. */
 		webMedia?: WebMedia;
-		/** The host's page loads nothing from the web (see ViewerHost.blocksWebMedia). */
-		blocksWebMedia?: boolean;
 		/** How the reader wants tables paged; unset, each starts with its own default and both controls. */
 		paging?: Paging;
 		/**
@@ -229,9 +226,6 @@
 		},
 		get webMedia() {
 			return webMedia;
-		},
-		get blocksWebMedia() {
-			return blocksWebMedia;
 		},
 		get paging() {
 			return paging;

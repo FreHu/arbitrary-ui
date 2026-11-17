@@ -63,8 +63,6 @@ export interface RenderSettings {
 	readonly localFile?: LocalFile;
 	/** Whether images and sounds load from the web unasked (see WebMedia); unset, each asks. */
 	readonly webMedia?: WebMedia;
-	/** The host's page loads nothing from the web (see ViewerHost.blocksWebMedia). */
-	readonly blocksWebMedia?: boolean;
 	/** How the reader wants tables paged (see Paging); unset, each starts with its own default and both controls. */
 	readonly paging?: Paging;
 	/**

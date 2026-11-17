@@ -19,7 +19,6 @@
 	"music.couldNotPlay": "{caption} · couldn't play",
 	"music.couldNotPlayTitle": "The browser couldn't play {src}: the link may be gone, or it can't read the sound's format",
 	"music.linkTitle": "A link plays from where it lives; nothing is downloaded to draw its waveform",
-	"music.webSoundLink": "A sound on the web, not played here: this preview loads nothing from the internet. Opens in your browser: {url}",
 	"music.pause": "Pause",
 	"music.pianoRoll": "Piano roll · {count, plural, one {{n} note} other {{n} notes}} · {length}",
 	"music.play": "Play",

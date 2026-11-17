@@ -52,6 +52,6 @@ describe('images on the web', () => {
 
 	it('are links where no host keeps the choice (an exported page)', async () => {
 		await showDoc();
-		expect(await linkTooltip()).not.toContain('display settings');
+		expect(await linkTooltip()).not.toContain('in the settings');
 	});
 });

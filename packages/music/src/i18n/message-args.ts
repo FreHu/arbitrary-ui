@@ -67,5 +67,4 @@ export interface MessageArgs {
 	'music.value.midiNote': { raw: string | number };
 	'music.value.waveform': { count: number; n: string | number };
 	'music.value.waveformTimed': { count: number; duration: string | number; n: string | number };
-	'music.webSoundLink': { url: string | number };
 }

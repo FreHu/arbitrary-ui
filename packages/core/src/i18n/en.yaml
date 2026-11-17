@@ -1630,7 +1630,7 @@ value:
   imageNotLoaded: 'An image online, not loaded: opening a file fetches nothing from the internet. Opens in your browser: {url}'
   # The same, where the display settings can turn images from the web on. The setting is quoted
   # as its checkbox reads.
-  imageNotLoadedSetting: 'An image on the web, not loaded: loading it would tell that site your IP address and that you opened this file. To show such images here, turn on “Load images and sounds from the web” in the display settings. Opens in your browser: {url}'
+  imageNotLoadedSetting: 'An image on the web, not loaded: loading it would tell that site your IP address and that you opened this file. To show such images here, turn on “Load images and sounds from the web” in the settings. Opens in your browser: {url}'
   # Small link after a decoded value; hides the original encoded text. Lowercase on purpose.
   hideRaw: 'hide raw'
   # Tooltip: a text that looks like JSON is displayed as plain text, not parsed.
@@ -1829,7 +1829,7 @@ webMedia:
   # Button: turns on loading images and sounds from the web for every file.
   always: 'Always load from the web'
   # Under that button: what it does and how to undo it.
-  alwaysNote: 'Images then show and sounds play without asking. You can turn it off in the display settings.'
+  alwaysNote: 'Images then show and sounds play without asking. You can turn it off again in the settings.'
   # Button: closes the dialog, nothing loaded.
   cancel: 'Cancel'
   # Checkbox in the display settings.
@@ -1843,11 +1843,6 @@ webMedia:
       other {{n} images from the web aren't shown: loading them tells their sites your IP address and that you opened this file.}}
   # Button beside it: shows them on this page.
   imagesShow: '{count, plural, one {Show it} other {Show them}}'
-  # In place of the offer where the window can't load from the web (VS Code). {n} as above.
-  imagesBlocked: |-
-    {count, plural,
-      one {{n} image from the web can't be shown here: this window loads nothing from the web.}
-      other {{n} images from the web can't be shown here: this window loads nothing from the web.}}
 
 # The list of what changed in the app, opened from the version in the status bar.
 changelog:

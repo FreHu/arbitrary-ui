@@ -104,6 +104,19 @@ describe('settings', () => {
 		expect(watched.filter((k) => !(k in settings))).toEqual([]);
 	});
 
+	it('that the preview writes exist, and are watched: open previews follow the change', () => {
+		const written = [
+			...host.matchAll(
+				/getConfiguration\('arbitraryUi'\)\s*\.update\(\s*'([^']+)'/g
+			)
+		].map((m) => `arbitraryUi.${m[1]}`);
+		expect(written.length).toBeGreaterThan(0);
+		for (const key of written) {
+			expect(settings, key).toHaveProperty([key]);
+			expect(host, key).toContain(`affectsConfiguration('${key}')`);
+		}
+	});
+
 	it('default to one of their own values, of their type', () => {
 		for (const [key, s] of Object.entries(settings)) {
 			expect(typeof s.default, key).toBe(s.type);

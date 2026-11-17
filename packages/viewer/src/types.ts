@@ -3,7 +3,7 @@ import type { Hints, Path } from '@arbitrary-ui/core/infer/hints';
 import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
 import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
-import type { LocalFile, Paging } from './render/context';
+import type { LocalFile, Paging, WebMedia } from './render/context';
 
 /** How to show a document, whatever its text. */
 export interface ViewerSettings {
@@ -61,6 +61,11 @@ export interface ViewerDoc extends ViewerSettings {
 	saveView?: (edits: HintEdit[], always?: boolean) => void;
 	/** The reader chose to save table changes at once: `saveView` is called without asking. */
 	savesView?: boolean;
+	/**
+	 * The reader's choice to load images and sounds from the web, which the host keeps (see
+	 * WebMedia); unset, each asks and there's no "Always".
+	 */
+	webMedia?: WebMedia;
 }
 
 /** What a viewer asks of whatever hosts it: a page, a webview, an editor. */
@@ -79,11 +84,6 @@ export interface ViewerHost {
 	 * that folder. The data's links to sounds and images then show them. Without it they stay paths.
 	 */
 	localFile?: LocalFile;
-	/**
-	 * The host's page can't load images or sounds from the web: its security policy blocks them
-	 * (the VS Code preview). Links to them stay links, and nothing offers to load them.
-	 */
-	blocksWebMedia?: boolean;
 	/** The viewer is all the host's window shows (a VS Code panel): no button to fill the window with the document. */
 	fillsWindow?: boolean;
 }

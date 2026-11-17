@@ -706,7 +706,6 @@ export interface MessageArgs {
 	'webMedia.alwaysNote': never;
 	'webMedia.body': { host: string | number; kind: 'image' | 'sound' | 'video' };
 	'webMedia.cancel': never;
-	'webMedia.imagesBlocked': { count: number; n: string | number };
 	'webMedia.imagesOffer': { count: number; n: string | number };
 	'webMedia.imagesShow': { count: number };
 	'webMedia.once': { kind: 'image' | 'sound' | 'video' };

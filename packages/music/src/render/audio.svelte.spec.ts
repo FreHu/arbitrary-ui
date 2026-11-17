@@ -395,25 +395,6 @@ describe('an audio link', () => {
 		await expect.poll(src).toBe('https://cdn.example.com/intro.mp3');
 	});
 
-	it('from the web, where the host loads nothing from it, is a link to open in the browser, with no player to offer it', async () => {
-		await render(Preview, {
-			value: { title: 'Intro', preview: 'https://cdn.example.com/intro.mp3' },
-			blocksWebMedia: true
-		});
-		const link = page.getByRole('link', {
-			name: 'https://cdn.example.com/intro.mp3'
-		});
-		await expect.element(link).toBeVisible();
-		expect(link.element().getAttribute('href')).toBe(
-			'https://cdn.example.com/intro.mp3'
-		);
-		expect(link.element().getAttribute('data-tooltip')).toMatch(
-			/^A sound on the web, not played here/
-		);
-		expect(page.getByRole('button', { name: 'Play' }).query()).toBeNull();
-		expect(document.querySelector('.au-audio audio')).toBeNull();
-	});
-
 	it('with web media turned on, plays without asking; "Always" turns it on', async () => {
 		let on = false;
 		const webMedia = {
