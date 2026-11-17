@@ -134,15 +134,20 @@ function purify() {
 }
 
 /**
- * `html` with only what is safe in the page. An image on the web stays a link to it unless the
- * reader chose to load them (`webImages`): an <img> loads the moment it's on the page, telling its
- * site who opened the file. The only inputs are task lists' checkboxes, which can't be changed.
+ * `html` with only what is safe in the page. Its images load nothing from the page's own
+ * address. One on the web stays a link to it unless the reader chose to load them (`webImages`):
+ * an <img> loads the moment it's on the page, telling its site who opened the file. One by a path
+ * in the data's folder (`assets/logo.png`) keeps the path in `data-au-local` (`data-au-local-srcset`
+ * on a <source>) and no address, inside a `.au-local-image` box, for the viewer to read through
+ * the host (folderImages). The only inputs are task lists' checkboxes, which can't be changed.
  */
 export function safeHtml(
 	html: string,
 	{ idPrefix, webImages }: { idPrefix: string; webImages: boolean }
 ): string {
 	ownIds = idPrefix;
+	// In DOMPurify's own document, which loads nothing: an image in the page's starts loading
+	// as soon as it has an address, on the page or not.
 	const fragment = purify().sanitize(html, {
 		ALLOWED_TAGS: TAGS,
 		ALLOWED_ATTR: ATTRS,
@@ -152,27 +157,68 @@ export function safeHtml(
 	for (const input of fragment.querySelectorAll('input'))
 		if (input.type === 'checkbox') input.disabled = true;
 		else input.remove();
-	for (const img of fragment.querySelectorAll('img')) webImage(img, webImages);
 	for (const source of fragment.querySelectorAll('source'))
-		if (!webImages && ON_WEB.test(source.srcset)) source.remove();
-	const box = document.createElement('div');
+		sourceAddress(source, webImages);
+	for (const img of fragment.querySelectorAll('img'))
+		imageAddress(img, webImages);
+	const box = fragment.ownerDocument.createElement('div');
 	box.append(fragment);
 	return box.innerHTML;
 }
 
-function webImage(img: HTMLImageElement, webImages: boolean) {
+type Address = 'inside' | 'web' | 'folder' | 'none';
+
+/** Where an image's address leads: into the data itself, the web, the data's folder, or nowhere it may. */
+function addressOf(url: string): Address {
+	const u = url.trim();
+	if (!u) return 'none';
+	if (/^data:/i.test(u)) return 'inside';
+	if (ON_WEB.test(u)) return 'web';
+	return /^[a-z][a-z0-9+.-]*:/i.test(u) ? 'none' : 'folder';
+}
+
+/** The addresses in a `srcset`: `a.png 1x, b.png 2x`. */
+const srcsetUrls = (srcset: string) =>
+	srcset
+		.split(/,\s+/)
+		.map((c) => c.trim().split(/\s+/)[0])
+		.filter(Boolean);
+
+function sourceAddress(source: HTMLSourceElement, webImages: boolean) {
+	const srcset = source.getAttribute('srcset') ?? '';
+	const kinds = new Set(srcsetUrls(srcset).map(addressOf));
+	if (kinds.has('web') && !webImages) source.remove();
+	else if (kinds.has('folder')) {
+		source.setAttribute('data-au-local-srcset', srcset);
+		source.removeAttribute('srcset');
+	}
+}
+
+function imageAddress(img: HTMLImageElement, webImages: boolean) {
 	const src = img.getAttribute('src') ?? '';
-	if (webImages) {
+	const srcset = img.getAttribute('srcset') ?? '';
+	if (srcsetUrls(srcset).some((u) => addressOf(u) !== 'inside'))
+		img.removeAttribute('srcset');
+	const at = addressOf(src);
+	if (at === 'none') img.removeAttribute('src');
+	else if (at === 'folder') {
+		img.setAttribute('data-au-local', src);
+		img.removeAttribute('src');
+		// A box to show what's there in its place, without touching the page's own nodes.
+		const shown =
+			img.parentElement?.tagName === 'PICTURE' ? img.parentElement : img;
+		const box = img.ownerDocument.createElement('span');
+		box.className = 'au-local-image';
+		shown.replaceWith(box);
+		box.append(shown);
+	} else if (at === 'web' && webImages) {
 		img.referrerPolicy = 'no-referrer';
 		img.loading = 'lazy';
-		return;
+	} else if (at === 'web') {
+		const a = img.ownerDocument.createElement('a');
+		a.href = src;
+		a.className = 'au-image-link';
+		a.textContent = img.alt || src;
+		img.replaceWith(a);
 	}
-	if (ON_WEB.test(img.getAttribute('srcset') ?? ''))
-		img.removeAttribute('srcset');
-	if (!ON_WEB.test(src)) return;
-	const a = document.createElement('a');
-	a.href = src;
-	a.className = 'au-image-link';
-	a.textContent = img.alt || src;
-	img.replaceWith(a);
 }

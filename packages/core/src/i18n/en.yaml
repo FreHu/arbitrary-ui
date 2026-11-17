@@ -1651,6 +1651,11 @@ value:
   # Tooltip on a sound or image beside the data that is there but couldn't be read: the folder's
   # permission was taken back, or the read failed. {path} as above; {reason} the browser's, in English.
   localUnreadable: "Couldn't read {path}: {reason}"
+  # In place of an image a markdown text names by a path that isn't in the opened folder.
+  # {name} is its alt text, else its path.
+  markdownImageMissing: 'Missing image: {name}'
+  # The same for an image that is there but couldn't be read.
+  markdownImageUnreadable: "Couldn't read image: {name}"
   # Title of a callout box in Markdown text (`> [!WARNING]`, GitHub's alerts and Obsidian's
   # callouts) when its author gave none. {kind} is its type; each line words one.
   markdownCallout: |-

@@ -20,6 +20,7 @@ import {
 } from '@arbitrary-ui/core/input/decode';
 import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
 import { encodeAs } from '@arbitrary-ui/core/input/encode';
+import { folderOf, folderPath } from '@arbitrary-ui/core/input/folder-path';
 import { settleAll } from '@arbitrary-ui/core/input/settle';
 import { dataStem } from '@arbitrary-ui/core/input/sidecar';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -714,16 +715,23 @@ export class Workspace {
 	}
 
 	/**
-	 * A file by its path relative to the open file, within its folder (`clips/intro.mp3`): what
-	 * the data's links to sounds and images read. Undefined for a single file, which has no folder.
+	 * A file by its path from the open file (`clips/intro.mp3`, `../assets/logo.png`, `/img/a.png`
+	 * from the opened folder's root), within the opened folder (folderPath): what the data's links
+	 * to sounds and images read. Undefined for a single file, which has no folder.
 	 */
 	async fileBeside(path: string): Promise<File | undefined> {
+		const open = this.#open;
 		// A sound file's document names the file itself (see readFile).
-		if (this.#open && path === this.#open.data.name)
-			return this.#open.data.getFile();
-		const dir = this.#open?.dir;
-		if (!dir) return undefined;
-		const h = await fileAt(dir, path);
+		if (open && path === open.data.name) return open.data.getFile();
+		const at = this.current?.path;
+		if (!open?.dir || open.entry.kind !== 'folder' || at === undefined)
+			return undefined;
+		const target = folderPath(folderOf(at), path);
+		if (!target) return undefined;
+		const h = await fileAt(
+			open.entry.handle as FileSystemDirectoryHandle,
+			target
+		);
 		return h?.getFile();
 	}
 

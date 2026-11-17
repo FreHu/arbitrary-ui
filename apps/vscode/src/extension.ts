@@ -14,7 +14,7 @@ import {
 	sidecarNames
 } from '@arbitrary-ui/core/input/sidecar';
 import { editHints, type HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
-import { localPath } from '@arbitrary-ui/core/infer/guards';
+import { folderPath } from '@arbitrary-ui/core/input/folder-path';
 import { fileTypeOf } from '@arbitrary-ui/core/plugins';
 import {
 	readBeside,
@@ -412,14 +412,24 @@ abstract class Panel {
 		return undefined;
 	}
 
-	/** A file below the shown one's folder, by the data's path to it; nothing out of the folder. */
+	/**
+	 * A file by the data's path to it (folderPath): from the shown one's folder, a leading `/` from
+	 * its workspace folder, nothing out of that (out of its own folder outside a workspace).
+	 */
 	private async readBeside(id: number, path: string) {
 		const dir = this.folder();
-		const p = localPath(path);
+		const root = dir && (vscode.workspace.getWorkspaceFolder(dir)?.uri ?? dir);
+		const p =
+			dir
+			&& root
+			&& folderPath(
+				dir.path === root.path ? '' : dir.path.slice(root.path.length + 1),
+				path
+			);
 		let bytes: Uint8Array<ArrayBuffer> | undefined;
-		if (dir && p)
+		if (root && p)
 			try {
-				bytes = await readBytes(vscode.Uri.joinPath(dir, ...p.split('/')));
+				bytes = await readBytes(vscode.Uri.joinPath(root, ...p.split('/')));
 			} catch {
 				// Not there: the webview says so.
 			}

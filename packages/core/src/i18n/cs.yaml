@@ -1614,6 +1614,8 @@ value:
   # {path} is the path as the data writes it, e.g. clips/intro.mp3.
   localMissing: '{path} není v otevřené složce, nebo není otevřená žádná složka: otevřete složku s daty'
   localUnreadable: 'Soubor {path} se nepodařilo přečíst: {reason}'
+  markdownImageMissing: 'Chybí obrázek: {name}'
+  markdownImageUnreadable: 'Obrázek se nepodařilo přečíst: {name}'
   markdownCallout: |-
     {kind, select,
       abstract {Shrnutí}

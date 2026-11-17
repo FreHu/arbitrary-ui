@@ -1614,6 +1614,8 @@ value:
   # {path} is the path as the data writes it, e.g. clips/intro.mp3.
   localMissing: '{path} nie je v otvorenom priečinku alebo nie je otvorený žiadny priečinok: otvorte priečinok s dátami'
   localUnreadable: 'Súbor {path} sa nepodarilo prečítať: {reason}'
+  markdownImageMissing: 'Chýba obrázok: {name}'
+  markdownImageUnreadable: 'Obrázok sa nepodarilo prečítať: {name}'
   markdownCallout: |-
     {kind, select,
       abstract {Zhrnutie}

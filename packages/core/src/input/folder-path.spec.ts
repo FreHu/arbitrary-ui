@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest';
+import { folderOf, folderPath, urlPath } from './folder-path';
+
+describe('folderPath', () => {
+	it('reads beside the file and below it', () => {
+		expect(folderPath('', 'assets/logo.png')).toBe('assets/logo.png');
+		expect(folderPath('docs', 'img/flow.png')).toBe('docs/img/flow.png');
+		expect(folderPath('docs', './img/flow.png')).toBe('docs/img/flow.png');
+	});
+
+	it('climbs with .. while it stays inside the folder', () => {
+		expect(folderPath('docs', '../assets/logo.png')).toBe('assets/logo.png');
+		expect(folderPath('a/b', '../../x.png')).toBe('x.png');
+		expect(folderPath('docs', 'img/../../assets/a.png')).toBe('assets/a.png');
+	});
+
+	it('refuses a path above the folder', () => {
+		expect(folderPath('', '../logo.png')).toBeUndefined();
+		expect(folderPath('docs', '../../logo.png')).toBeUndefined();
+		expect(folderPath('docs', '/../logo.png')).toBeUndefined();
+	});
+
+	it('reads a leading / from the folder root', () => {
+		expect(folderPath('docs', '/assets/logo.png')).toBe('assets/logo.png');
+		expect(folderPath('', '/img/zone-c.png')).toBe('img/zone-c.png');
+	});
+
+	it('refuses addresses and paths that are no file in the folder', () => {
+		for (const p of [
+			'https://example.com/a.png',
+			'//example.com/a.png',
+			'data:image/png;base64,AA',
+			'file:///C:/a.png',
+			'C:/a.png',
+			'img\\a.png',
+			'',
+			'/',
+			'..'
+		])
+			expect(folderPath('docs', p), p).toBeUndefined();
+	});
+});
+
+describe('folderOf', () => {
+	it('is the folder of a path from the root', () => {
+		expect(folderOf('docs/links.md')).toBe('docs');
+		expect(folderOf('README.md')).toBe('');
+	});
+});
+
+describe('urlPath', () => {
+	it('decodes escapes and drops the query and fragment', () => {
+		expect(urlPath('../assets/my%20image.png')).toBe('../assets/my image.png');
+		expect(urlPath('a.png?v=2#top')).toBe('a.png');
+		expect(urlPath('/assets/logo.png')).toBe('/assets/logo.png');
+	});
+
+	it("is undefined for what isn't a path", () => {
+		for (const h of [
+			'https://x.org/a.png',
+			'//x.org/a',
+			'mailto:a@b',
+			'#top',
+			'%E0%A4%A'
+		])
+			expect(urlPath(h), h).toBeUndefined();
+	});
+});

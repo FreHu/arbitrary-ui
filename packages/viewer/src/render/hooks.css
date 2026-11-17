@@ -665,6 +665,14 @@
 	.au-markdown :is(img, video) {
 		max-width: 100%;
 	}
+	/* An image by a path in the data's folder that isn't there: its alt text, framed. */
+	.au-markdown .au-image-missing {
+		padding: 0 0.3em;
+		border: 1px dashed var(--color-line-strong);
+		border-radius: 0.25rem;
+		color: var(--color-muted);
+		font-size: 0.9em;
+	}
 	[data-theme='dark'] .au-markdown img[src$='#gh-light-mode-only'],
 	[data-theme='light'] .au-markdown img[src$='#gh-dark-mode-only'] {
 		display: none;

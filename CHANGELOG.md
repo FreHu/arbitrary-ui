@@ -2,6 +2,10 @@
 
 What changed in the app, newest first, shown to readers under **What's new** in the web app. One line per change a reader sees, worded as the commit subject is.
 
+## 2026-11-18
+
+- Markdown shows its images from the opened folder, in the web app and VS Code: beside the file, below it, up with `../` or from the folder's root with `/`, as GitHub reads them, names with spaces and HTML `<img>` and `<picture>` included; one that isn't there shows its alt text and says it's missing, and the page no longer asks the app's own address for them.
+
 ## 2026-11-17
 
 - A markdown example with a table of 72 stock movements, to sort, filter, total and chart.

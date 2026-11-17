@@ -647,6 +647,8 @@
 	"value.keyColumn": "Ключ: {prefix}…",
 	"value.localMissing": "{path} немає у відкритій папці, або жодну папку не відкрито: відкрийте папку з даними, щоб побачити його",
 	"value.localUnreadable": "Не вдалося прочитати {path}: {reason}",
+	"value.markdownImageMissing": "Бракує зображення: {name}",
+	"value.markdownImageUnreadable": "Не вдалося прочитати зображення: {name}",
 	"value.markdownCallout": "{kind, select,\n  abstract {Коротко}\n  info {Інформація}\n  todo {Завдання}\n  tip {Порада}\n  important {Важливо}\n  success {Готово}\n  question {Питання}\n  warning {Попередження}\n  caution {Обережно}\n  failure {Невдача}\n  danger {Небезпека}\n  bug {Помилка}\n  example {Приклад}\n  quote {Цитата}\n  note {Примітка}\n  other {Примітка}}",
 	"value.markdownFence": "{lang, select,\n  abc {Ноти (ABC)}\n  chart {Графік}\n  d2 {Діаграма D2}\n  dot {Діаграма Graphviz}\n  graphviz {Діаграма Graphviz}\n  flow {Блок-схема}\n  geojson {Мапа (GeoJSON)}\n  topojson {Мапа (TopoJSON)}\n  markmap {Ментальна карта}\n  math {Формула}\n  mermaid {Діаграма Mermaid}\n  nomnoml {UML-діаграма (nomnoml)}\n  plantuml {Діаграма PlantUML}\n  stl {3D-модель (STL)}\n  svgbob {ASCII-малюнок (Svgbob)}\n  vega {Графік (Vega)}\n  vegalite {Графік (Vega-Lite)}\n  wavedrom {Часова діаграма (WaveDrom)}\n  other {Малюнок}}",
 	"value.markdownFootnoteBack": "Назад до виноски {n} у тексті",

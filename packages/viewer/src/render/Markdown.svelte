@@ -61,6 +61,7 @@
 	import type { Path } from '@arbitrary-ui/core/infer/hints';
 	import { markdownHtml } from '@arbitrary-ui/core/infer/markdown';
 	import { getAllContexts, mount, unmount } from 'svelte';
+	import { urlPath } from '@arbitrary-ui/core/input/folder-path';
 	import { pathAttr, settings } from './context';
 	import { decodedToggles } from './decoded';
 
@@ -68,6 +69,7 @@
 	 * Markdown from the data, as CommonMark with GFM and the callouts docs sites write. The text's
 	 * own HTML is kept only as far as it's safe (safe-html.ts): it can't run or restyle the page.
 	 * Its images on the web show only when the reader turned that on (WebMedia); else they're links.
+	 * Its images by a path in the data's folder show, read through the host.
 	 */
 	let {
 		text,
@@ -89,6 +91,74 @@
 			? markdownHtml(text, markdownOptions(s, `${uid}-`))
 			: text.html
 	);
+
+	/**
+	 * Images by a path in the data's folder (safe-html.ts marks them), their bytes read through the
+	 * host as blob: URLs: the page never asks its own address for them. One the host can't give
+	 * shows its alt text and says why, in the box safe-html put around it.
+	 */
+	function folderImages(node: HTMLElement) {
+		void html;
+		const made: string[] = [];
+		let gone = false;
+		/** A blob: URL for the file `raw` names, its fragment kept (`#gh-dark-mode-only`). */
+		const read = async (raw: string) => {
+			const path = urlPath(raw);
+			const blob = path === undefined ? undefined : await s.localFile?.(path);
+			if (!blob || gone) return undefined;
+			const url = URL.createObjectURL(blob);
+			made.push(url);
+			const hash = raw.indexOf('#');
+			return hash < 0 ? url : url + raw.slice(hash);
+		};
+		const show = async (box: HTMLElement, img: HTMLImageElement) => {
+			// A <picture>'s other sources first, so the image doesn't load one it won't keep.
+			for (const source of box.querySelectorAll<HTMLSourceElement>(
+				'source[data-au-local-srcset]'
+			)) {
+				const found = await Promise.all(
+					(source.dataset.auLocalSrcset ?? '').split(/,\s+/).map(async (c) => {
+						const [raw = '', ...size] = c.trim().split(/\s+/);
+						const url = await read(raw).catch(() => undefined);
+						return url && [url, ...size].join(' ');
+					})
+				);
+				source.srcset = found.filter(Boolean).join(', ');
+			}
+			const url = await read(img.dataset.auLocal ?? '');
+			if (gone) return;
+			if (url) img.src = url;
+			else notShown(box, img);
+		};
+		const notShown = (
+			box: HTMLElement,
+			img: HTMLImageElement,
+			why?: string
+		) => {
+			const raw = img.dataset.auLocal ?? '';
+			const path = urlPath(raw) ?? raw;
+			const name = img.alt || path;
+			box.classList.add('au-image-missing');
+			box.title = why
+				? t('value.localUnreadable', { path, reason: why })
+				: t('value.localMissing', { path });
+			box.textContent = why
+				? t('value.markdownImageUnreadable', { name })
+				: t('value.markdownImageMissing', { name });
+		};
+		for (const box of node.querySelectorAll<HTMLElement>('.au-local-image')) {
+			const img = box.querySelector<HTMLImageElement>('img[data-au-local]');
+			if (img)
+				show(box, img).catch((e: unknown) => {
+					if (!gone)
+						notShown(box, img, e instanceof Error ? e.message : String(e));
+				});
+		}
+		return () => {
+			gone = true;
+			for (const url of made) URL.revokeObjectURL(url);
+		};
+	}
 
 	/**
 	 * Links lead out of the page, to where the data points; one to a place in the text (a heading,
@@ -180,6 +250,7 @@
 
 <div
 	class="au-markdown"
+	{@attach folderImages}
 	{@attach linksAndToggles}
 	{@attach partPaths}
 	{@attach drawnFences}

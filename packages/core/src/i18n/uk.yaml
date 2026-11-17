@@ -1621,6 +1621,8 @@ value:
   # {path} is the path as the data writes it, e.g. clips/intro.mp3.
   localMissing: '{path} немає у відкритій папці, або жодну папку не відкрито: відкрийте папку з даними, щоб побачити його'
   localUnreadable: 'Не вдалося прочитати {path}: {reason}'
+  markdownImageMissing: 'Бракує зображення: {name}'
+  markdownImageUnreadable: 'Не вдалося прочитати зображення: {name}'
   markdownCallout: |-
     {kind, select,
       abstract {Коротко}

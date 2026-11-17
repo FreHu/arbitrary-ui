@@ -59,7 +59,7 @@ export interface RenderSettings {
 	readonly markPaths: boolean;
 	/** Read as a log: no column starts hidden for being rare (see rareColumns). */
 	readonly log?: boolean;
-	/** A file beside the data by a relative path (see localPath), for a host with its folder. */
+	/** A file in the data's opened folder by its path from the data (see ViewerHost.localFile). */
 	readonly localFile?: LocalFile;
 	/** Whether images and sounds load from the web unasked (see WebMedia); unset, each asks. */
 	readonly webMedia?: WebMedia;

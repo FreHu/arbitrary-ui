@@ -71,6 +71,43 @@ test("a markdown file opens with Arbitrary UI from Open With…, beside VS Code'
 		}
 	));
 
+const square = (fill: string) =>
+	`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="${fill}"/></svg>`;
+
+test("a markdown file's images in the workspace folder show: beside it, up with .., from the root with /", () =>
+	withVSCode(
+		'markdown-images',
+		{
+			files: {
+				'docs/guide.md':
+					'# Guide\n\n![Beside](img/flow.svg) ![Up](../assets/logo.svg) ![Root](/assets/my%20logo.svg) ![Gone](none.svg)\n',
+				'docs/img/flow.svg': square('green'),
+				'assets/logo.svg': square('orange'),
+				'assets/my logo.svg': square('purple')
+			}
+		},
+		async ({ page, step }) => {
+			await step(
+				'right-click guide.md → Open Arbitrary UI Preview to the Side'
+			);
+			await explorerRow(page, 'docs').click();
+			await explorerMenu(
+				page,
+				'guide.md',
+				'Open Arbitrary UI Preview to the Side'
+			);
+
+			await step('three images read from the folder; the missing one says so');
+			const view = preview(page);
+			await previewShows(view, 'Missing image: Gone');
+			for (const name of ['Beside', 'Up', 'Root'])
+				await view
+					.getByRole('img', { name, exact: true })
+					.and(view.locator('[src^="blob:"]'))
+					.waitFor({ timeout: 20_000 });
+		}
+	));
+
 test('a lyrics file opens from the Explorer; a sound file is not offered', () =>
 	withVSCode(
 		'lyrics',

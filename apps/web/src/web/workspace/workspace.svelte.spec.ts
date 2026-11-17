@@ -188,6 +188,19 @@ describe('the workspace', () => {
 		expect(await (await ws.fileBeside('clips/a.mp3'))?.text()).toBe('ID3');
 		expect(await ws.fileBeside('clips/none.mp3')).toBeUndefined();
 	});
+	it('reads up with .. and from the root with /, never above the opened folder', async () => {
+		const docs = await root.getDirectoryHandle('docs', { create: true });
+		await file(docs, 'links.md', '# Links\n');
+		const assets = await root.getDirectoryHandle('assets', { create: true });
+		await file(assets, 'logo.png', 'PNG');
+		const ws = await folderWorkspace();
+		await ws.load({ id: 'f', path: 'docs/links.md' });
+		expect(await (await ws.fileBeside('../assets/logo.png'))?.text()).toBe(
+			'PNG'
+		);
+		expect(await (await ws.fileBeside('/assets/logo.png'))?.text()).toBe('PNG');
+		expect(await ws.fileBeside('../../assets/logo.png')).toBeUndefined();
+	});
 	it("opens a plugin's file as its document, with the companion beside it joined", async () => {
 		await file(root, 'intro.deck', 'DECK');
 		await file(root, 'intro.notes', 'Speak slowly');
