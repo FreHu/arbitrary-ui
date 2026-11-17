@@ -367,7 +367,7 @@
 		if (text.length > LARGE) {
 			editor.setValue(text);
 			// setValue picks the line endings afresh, and text without a line break gets the
-			// platform's: CRLF on Windows, which every later example was then converted to.
+			// platform's: CRLF on Windows, which every text set after it would be converted to.
 			model.setEOL(api!.editor.EndOfLineSequence.LF);
 		} else {
 			// Replace via edits so the change stays undoable, one step. Emptied first: replaced in

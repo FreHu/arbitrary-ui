@@ -53,7 +53,7 @@
 	border-left: 1px solid var(--color-line);
 }
 
-/* Tighter steps between nested blocks, since nothing frames them now. */
+/* Tighter steps between nested blocks, since this theme draws no frame around them. */
 .au-object {
 	gap: 0.25rem;
 }

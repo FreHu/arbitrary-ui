@@ -15,7 +15,7 @@ const PUBLISH_MS = 250;
 /**
  * Back to the browser until it has nothing more pressing: a background task, so timers, a
  * worker's answer and the rest of the page go first. Not scheduler.yield, whose continuation
- * goes ahead of them and held them off until the whole search was built.
+ * goes ahead of them and holds them off until the whole search is built.
  */
 const yieldToPage = (): Promise<void> => {
 	const scheduler = (

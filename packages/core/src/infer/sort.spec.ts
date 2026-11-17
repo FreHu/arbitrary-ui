@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { detectShape, type Row } from './shape';
 import { compareValues, sortRows } from './table';
 
-/** The order one comparison at a time gives, as a sort did before keys were ranked. */
+/** The order one comparison at a time gives, which sortRows' ranked keys must match. */
 function reference(rows: Row[], column: string, sign: 1 | -1): Row[] {
 	const filled = rows.filter(
 		(r) => !['', null, undefined].includes(r.cells[column] as never)

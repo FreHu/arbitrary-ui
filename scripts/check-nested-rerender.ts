@@ -9,7 +9,7 @@
 import { chromium } from 'playwright';
 import { APP_URL as URL, loadExample } from './lib/app.ts';
 
-/** It ran in about 0.2 s once fixed and 129 s before; anything near a second is a regression. */
+/** It runs in about 0.2 s, against 129 s in the case above; anything near a second is a regression. */
 const LIMIT_MS = 2000;
 
 const browser = await chromium.launch();
