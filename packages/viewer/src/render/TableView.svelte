@@ -2113,8 +2113,10 @@
 					? `${0.75 + line.depth * 1.25 + 1.125}rem`
 					: undefined}
 				oncontextmenu={(e) => {
+					// A table inside the detail has opened its own menu.
+					if (e.defaultPrevented) return;
 					const c = (e.target as Element)
-						.closest('[data-key]')
+						.closest('.details > [data-key]')
 						?.getAttribute('data-key');
 					if (c) columnMenu(e, columnKey(c), row.cells[c] ?? null, row.cells);
 				}}

@@ -1,17 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import orders from '@arbitrary-ui/examples/01-tables/01-orders.json';
-import { menuLines, showReporting, table } from './table-testing';
+import nested from '@arbitrary-ui/examples/01-tables/02-orders-with-nested-objects.json';
+import { menuLines, rightClick, showReporting, table } from './table-testing';
 
 const chooser = () => page.getByRole('button', { name: /^Choose columns/ });
+/** The outer table's headings, not those of tables inside it. */
 const headings = () =>
-	[...table().querySelectorAll('thead th[data-key]')].map((th) =>
+	[...table().querySelectorAll(':scope > thead th[data-key]')].map((th) =>
 		th.getAttribute('data-key')
 	);
 /** Each row's details, the keys of the fields under it. */
 const detailKeys = () =>
-	[...table().querySelectorAll('tr.au-detail')].map((tr) =>
-		[...tr.querySelectorAll('[data-key]')].map((d) =>
+	[...table().querySelectorAll(':scope > tbody > tr.au-detail')].map((tr) =>
+		[...tr.querySelectorAll('.details > [data-key]')].map((d) =>
 			d.getAttribute('data-key')
 		)
 	);
@@ -124,5 +126,20 @@ describe('cards', () => {
 			.toHaveFocus();
 		await userEvent.keyboard('{Enter}');
 		await expect.poll(headings).not.toContain('id');
+	});
+
+	it('a table inside a card opens its own menu, and only that', async () => {
+		await showReporting(nested);
+		await chooser().click();
+		await cardsButton().click();
+		await expect.poll(headings).toEqual([]);
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(() => document.querySelector('[role=menu]')).toBeNull();
+		const innerHeading = () =>
+			table().querySelector('.au-detail .au-table th[data-key]');
+		await expect.poll(innerHeading).toBeTruthy();
+		rightClick(innerHeading()!);
+		await expect.element(page.getByRole('menu')).toBeVisible();
+		expect(document.querySelectorAll('[role=menu]').length).toBe(1);
 	});
 });
