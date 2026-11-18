@@ -9,6 +9,7 @@ import type {
 } from '@arbitrary-ui/core/infer/value-search';
 import { untrack } from 'svelte';
 import type { DocSource } from './doc-source';
+import { wrapIndex } from './clamp';
 import { ValueSearch } from './value-search.svelte';
 
 /** How long typing pauses before the search starts over. */
@@ -103,7 +104,7 @@ export class DocumentFind {
 	go(i: number) {
 		const n = this.found?.paths.length;
 		if (!n) return;
-		this.at = ((i % n) + n) % n;
+		this.at = wrapIndex(i, n);
 		this.current = {
 			path: this.found.paths[this.at],
 			seq: (this.current?.seq ?? 0) + 1

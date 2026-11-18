@@ -54,6 +54,7 @@ import {
 import { moneyOf } from '@arbitrary-ui/core/infer/money';
 import { hintAt, missingColumnsTitle, type RenderSettings } from './context';
 import { scaleFill, scaleLayer } from './scale';
+import { clamp01 } from './clamp';
 import {
 	addablePaths,
 	columnHint,
@@ -674,7 +675,7 @@ export class ColumnModel {
 	/** A value's place in its column's colour range, held to it: data past a schema's bounds stays at an end. */
 	colourPosition = (v: unknown, i: number) => {
 		const p = rangePosition(v, this.colourRanges[i]);
-		return p === undefined ? undefined : Math.min(1, Math.max(0, p));
+		return p === undefined ? undefined : clamp01(p);
 	};
 
 	/** How much a number moved, signed, formatted as `c` formats values; none when it didn't. */

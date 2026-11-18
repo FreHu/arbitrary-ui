@@ -1,6 +1,7 @@
 import { tick } from 'svelte';
 import { SvelteSet } from 'svelte/reactivity';
 import { inBackground } from './in-background';
+import { clampIndex } from './clamp';
 import type { Row, RowKey } from '@arbitrary-ui/core/infer/shape';
 import { toggleIn, type JumpKey } from './table-view';
 
@@ -91,7 +92,7 @@ export class RowSelection {
 	/** Makes row `i` active: pages to it, scrolls it into view, extends the range on shift. */
 	#moveTo(i: number, extend: boolean) {
 		const rows = this.#rowsNow();
-		const r = rows[Math.max(0, Math.min(rows.length - 1, i))];
+		const r = rows[clampIndex(i, rows.length)];
 		if (!r) return;
 		this.active = r.key;
 		if (extend) this.#selectRange(this.#anchor ?? r.key, r.key);

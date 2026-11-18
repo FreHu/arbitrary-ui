@@ -1,5 +1,6 @@
 // How a colour reads: its WCAG contrast against another, and how it looks to a reader with one of
 // the common colour-vision deficiencies. For the theme specs; colours are sRGB, 0–255.
+import { clamp01 } from '../render/clamp';
 
 export type Rgb = [number, number, number];
 export type Deficiency = 'protanopia' | 'deuteranopia' | 'tritanopia';
@@ -9,7 +10,7 @@ const linear = (v: number) => {
 	return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
 };
 const encoded = (v: number) => {
-	const c = Math.min(1, Math.max(0, v));
+	const c = clamp01(v);
 	return 255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
 };
 

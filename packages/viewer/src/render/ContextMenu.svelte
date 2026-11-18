@@ -4,6 +4,7 @@
 	import IconCheck from '~icons/lucide/check';
 	import IconChevronRight from '~icons/lucide/chevron-right';
 	import { floating } from './floating';
+	import { wrapIndex } from './clamp';
 
 	let {
 		x,
@@ -54,10 +55,10 @@
 		if (e.key === 'Escape') onclose();
 		// Left/right walk a row of choices; up/down walk everything, rows included.
 		else if (e.key === 'ArrowDown' || e.key === 'ArrowRight')
-			list[(i + 1) % list.length]?.focus();
+			list[wrapIndex(i + 1, list.length)]?.focus();
 		// From the menu itself (opened with the mouse), up starts at the end.
 		else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft')
-			list[(Math.max(i, 0) - 1 + list.length) % list.length]?.focus();
+			list[wrapIndex(Math.max(i, 0) - 1, list.length)]?.focus();
 		else if (e.key === 'Home') list[0]?.focus();
 		else if (e.key === 'End') list.at(-1)?.focus();
 		else if (e.key !== 'Tab') return;

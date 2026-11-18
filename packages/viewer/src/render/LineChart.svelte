@@ -3,6 +3,7 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { PointerTip, percentScale, seriesFill } from './chart.svelte';
 	import ChartTip from './ChartTip.svelte';
+	import { clampIndex } from './clamp';
 	import './palette.css';
 	import { stackRows } from './csv-item';
 	import ChartMenu from './ChartMenu.svelte';
@@ -46,7 +47,7 @@
 		const i = Math.round(
 			((e.clientX - r.left) / r.width) * (points.length - 1)
 		);
-		return Math.max(0, Math.min(points.length - 1, i));
+		return clampIndex(i, points.length);
 	};
 	const on = (e: PointerEvent) => tip.on(periodAt(e));
 	const active = $derived(tip.active);

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { inBackground } from './in-background';
+	import { wrapIndex } from './clamp';
 	import { tooltip } from './tooltip';
 	import FindBox from './FindBox.svelte';
 	import { DocumentFind } from './document-find.svelte';
@@ -273,7 +274,7 @@
 	async function go(i: number) {
 		const n = tally.rows.length;
 		if (!n) return;
-		at = ((i % n) + n) % n;
+		at = wrapIndex(i, n);
 		await goTo(tally.rows[at]);
 	}
 	/** Opens the boxes that lead to `m`, every row of its own, and brings it into view. */

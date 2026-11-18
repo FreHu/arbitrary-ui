@@ -13,6 +13,7 @@
 	import './charts.css';
 	import ChartMenu from './ChartMenu.svelte';
 	import ChartTip from './ChartTip.svelte';
+	import { clampIndex } from './clamp';
 
 	let {
 		candles,
@@ -83,7 +84,7 @@
 	const candleAt = (e: PointerEvent) => {
 		const r = tip.box!.getBoundingClientRect();
 		const i = Math.floor((e.clientX - r.left - LEFT) / step);
-		return Math.max(0, Math.min(bars.length - 1, i));
+		return clampIndex(i, bars.length);
 	};
 	const on = (e: PointerEvent) => tip.on(candleAt(e));
 	/** The tooltip's lines: each price and the volume under the data's own column names. */

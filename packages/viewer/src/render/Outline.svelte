@@ -5,6 +5,7 @@
 	import { stringify } from '@arbitrary-ui/core/infer/json';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { inBackground } from './in-background';
+	import { clampIndex } from './clamp';
 	import { copyText } from './clipboard';
 	import { DocumentFind } from './document-find.svelte';
 	import FindBox from './FindBox.svelte';
@@ -454,8 +455,7 @@
 		const line = lines[i];
 		if (!line) return;
 		const branch = !('more' in line) && line.size > 0;
-		const to = (j: number) =>
-			focusLine(lines[Math.max(0, Math.min(lines.length - 1, j))]?.id);
+		const to = (j: number) => focusLine(lines[clampIndex(j, lines.length)]?.id);
 		switch (e.key) {
 			case 'ArrowDown':
 				to(i + 1);

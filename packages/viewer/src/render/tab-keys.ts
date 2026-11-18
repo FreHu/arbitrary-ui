@@ -1,3 +1,5 @@
+import { wrapIndex } from './clamp';
+
 /**
  * The tab a key moves to in a row of `count` tabs from the one at `at`, as a tab list's keys
  * do: arrows to the next or previous (round the ends), Home and End to the first or last.
@@ -9,8 +11,8 @@ export function tabAfterKey(
 	count: number
 ): number | undefined {
 	return {
-		ArrowRight: (at + 1) % count,
-		ArrowLeft: (at - 1 + count) % count,
+		ArrowRight: wrapIndex(at + 1, count),
+		ArrowLeft: wrapIndex(at - 1, count),
 		Home: 0,
 		End: count - 1
 	}[key];
