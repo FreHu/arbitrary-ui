@@ -19,6 +19,7 @@ import {
 	inFolder,
 	linkTarget
 } from '@arbitrary-ui/core/input/folder-path';
+import { escapeHtml } from '@arbitrary-ui/core/infer/highlight';
 import { fileTypeOf } from '@arbitrary-ui/core/plugins';
 import {
 	readBeside,
@@ -1225,10 +1226,6 @@ function keptOf(context: vscode.ExtensionContext): Record<string, string> {
 	return context.globalState.get<Record<string, string>>(KEPT_STATE) ?? {};
 }
 
-/** Text as an HTML attribute's value, between double quotes. */
-const attribute = (text: string) =>
-	text.replaceAll('&', '&amp;').replaceAll('"', '&quot;');
-
 function html(
 	webview: vscode.Webview,
 	assets: vscode.Uri,
@@ -1246,7 +1243,7 @@ function html(
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<link rel="stylesheet" href="${asset('webview.css')}" />
 	</head>
-	<body data-kept="${attribute(JSON.stringify(kept))}">
+	<body data-kept="${escapeHtml(JSON.stringify(kept))}">
 		<div id="app"></div>
 		<script nonce="${nonce}" src="${asset('webview.js')}"></script>
 	</body>
