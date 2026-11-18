@@ -134,6 +134,31 @@
 			opacity: 0;
 		}
 	}
+	/* The document's buttons (fill the window, the search) in the preview's top corner, taking no
+	   line of their own: one under the other, 1rem wide, in the padding beside the content, where a
+	   table's count, a code block's buttons and the contents' toggle end. Shown as a code block's
+	   are, and always while the document fills the window, so Restore is there. */
+	.corner-tools {
+		position: absolute;
+		top: 0;
+		right: 0;
+		z-index: 5;
+		display: flex;
+		flex-direction: column;
+		gap: 0.125rem;
+		& > .code-tool {
+			width: 1rem;
+			min-height: 1rem;
+			padding: 0;
+		}
+	}
+	@media (hover: hover) {
+		:not(.au-maximized)
+			> .au-root:not(:hover)
+			> .corner-tools:not(:focus-within) {
+			opacity: 0;
+		}
+	}
 	/* Wrapped, a token with no spaces (base64) breaks too. A long block stops at the height an opened
 	   code value takes, most of a screen with its heading still in sight, and scrolls inside past it;
 	   a block with its own limit keeps it (`:where`, so its scoped rule wins). */

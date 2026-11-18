@@ -437,6 +437,7 @@
 		onclick={() => (maximized = !maximized)}
 		label={t('document.maximize')}
 		title={t('document.maximizeTitle')}
+		class="code-tool"
 	/>
 {/snippet}
 
@@ -468,7 +469,7 @@
 			tools={maximizable ? docTools : undefined}
 		/>
 	{:else if maximizable}
-		<div class="au-doc-tools doc-tools screen-only">
+		<div class="au-doc-tools corner-tools screen-only">
 			{@render docTools()}
 		</div>
 	{/if}
@@ -544,12 +545,10 @@
 <style>
 	@layer reset, base, components;
 	@layer components {
+		/* The corner its buttons float over (.corner-tools). */
 		.root {
+			position: relative;
 			color: var(--color-ink);
-		}
-		.doc-tools {
-			display: flex;
-			justify-content: flex-end;
 		}
 		.note {
 			font-size: var(--text-sm);

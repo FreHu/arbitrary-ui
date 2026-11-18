@@ -31,6 +31,9 @@ export async function show(
 		format,
 		...more
 	});
+	// Padded as every host pads it at this width: the document's corner buttons sit in the padding.
+	document.querySelector<HTMLElement>('.au-root')!.style.padding =
+		'0.5rem 1rem';
 	await expect.poll(() => document.querySelector('.au-table')).toBeTruthy();
 }
 

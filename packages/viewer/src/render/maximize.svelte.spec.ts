@@ -63,3 +63,73 @@ describe('maximizing', () => {
 		expect(shown()).toEqual([]);
 	});
 });
+
+describe("the document's corner buttons", () => {
+	const root = () =>
+		document.querySelector<HTMLElement>('.au-root:not(.au-maximized)')!;
+	const tools = () =>
+		root().querySelector<HTMLElement>(':scope > .au-doc-tools')!;
+	const opacity = () => getComputedStyle(tools()).opacity;
+
+	/** The document (padded as a host pads it, 8px on top) and somewhere outside it to point at. */
+	async function showPadded() {
+		await show(orders);
+		const outside = document.createElement('p');
+		outside.textContent = 'Outside the preview';
+		document.body.prepend(outside);
+		return outside;
+	}
+
+	it('show while the pointer is over the preview or the keyboard is on one of them', async () => {
+		const outside = await showPadded();
+		try {
+			await userEvent.hover(outside);
+			await expect.poll(opacity).toBe('0');
+
+			await userEvent.hover(root().querySelector('.au-table-block')!);
+			await expect.poll(opacity).toBe('1');
+
+			await userEvent.hover(outside);
+			await expect.poll(opacity).toBe('0');
+			tools().querySelector('button')!.focus();
+			await expect.poll(opacity).toBe('1');
+		} finally {
+			outside.remove();
+		}
+	});
+
+	it('take no line: the content starts at the padding, the buttons beside it in the corner', async () => {
+		const outside = await showPadded();
+		try {
+			const box = root().getBoundingClientRect();
+			const first = tools().nextElementSibling!.getBoundingClientRect();
+			expect(first.top).toBe(box.top + 8);
+			const corner = tools().getBoundingClientRect();
+			expect(corner.top).toBe(box.top);
+			// In the padding: nothing of the content under them.
+			expect(corner.left).toBeGreaterThanOrEqual(first.right);
+		} finally {
+			outside.remove();
+		}
+	});
+
+	it('stay shown while the document fills the window, so Restore is there', async () => {
+		const outside = await showPadded();
+		try {
+			await userEvent.click(
+				page.getByRole('button', { name: 'Maximize document' })
+			);
+			expect(shown()).toEqual(['document']);
+			// The pointer off the document (in the overlay's padding) and the keyboard off them.
+			await userEvent.hover(document.querySelector('.au-maximized')!, {
+				position: { x: 2, y: 2 }
+			});
+			(document.activeElement as HTMLElement | null)?.blur();
+			expect(root().matches(':hover')).toBe(false);
+			await expect.poll(opacity).toBe('1');
+		} finally {
+			await userEvent.keyboard('{Escape}');
+			outside.remove();
+		}
+	});
+});

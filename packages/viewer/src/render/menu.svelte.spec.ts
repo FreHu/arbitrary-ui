@@ -498,7 +498,8 @@ describe('menus', () => {
 		// Placed where it was opened, and what is drawn there: nothing covers it.
 		const r = menu.getBoundingClientRect();
 		const th = heading('Customer').getBoundingClientRect();
-		expect(Math.round(r.left)).toBe(Math.round(th.left + 5));
+		// Within the pixel the pointer rounds to.
+		expect(Math.abs(r.left - (th.left + 5))).toBeLessThanOrEqual(1);
 		expect(r.width).toBeGreaterThan(100);
 		const top = document.elementFromPoint(r.left + r.width / 2, r.top + 20);
 		expect(menu.contains(top)).toBe(true);

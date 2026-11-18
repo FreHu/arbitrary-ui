@@ -97,15 +97,14 @@
 
 <svelte:window onkeydown={onwindowkey} />
 
-<!-- The opener has a line of its own, so it covers nothing of the document. -->
 <div
 	bind:this={box}
-	class="au-find-opener au-doc-tools tools screen-only"
+	class="au-find-opener au-doc-tools corner-tools screen-only"
 >
 	{@render tools?.()}
 	<button
 		bind:this={opener}
-		class="icon-button opener"
+		class="code-tool opener"
 		class:open
 		onclick={startInBackground(show)}
 		aria-label={t('find.open')}
@@ -118,8 +117,8 @@
 	</button>
 </div>
 <!-- Open, the search has no height of its own: it lies over the document's top corner below
-     the opener's line, and stays there as the document scrolls. A sibling of the document,
-     not inside the opener's line, as sticky holds only within its parent. -->
+     the corner's buttons, and stays there as the document scrolls. A sibling of the document,
+     not inside the buttons' box, as sticky holds only within its parent. -->
 {#if open}
 	<div class="au-find find screen-only">
 		<div
@@ -162,25 +161,14 @@
 <style>
 	@layer reset, base, components;
 	@layer components {
-		.tools {
-			display: flex;
-			justify-content: flex-end;
-			gap: 0.125rem;
+		.opener.open {
+			visibility: hidden;
 		}
-		.opener {
-			border-radius: var(--radius-md);
-			&.open {
-				visibility: hidden;
-			}
-		}
-		.opener :global(.icon) {
-			width: 0.875rem;
-			height: 0.875rem;
-		}
-		/* No height of its own: the panel hangs over the document below the opener's line. */
+		/* No height of its own: the panel hangs over the document below the first of the corner's
+		   buttons (filling the window), which stays in reach. */
 		.find {
 			position: sticky;
-			top: 0;
+			top: 1.25rem;
 			z-index: 40;
 			display: flex;
 			height: 0;

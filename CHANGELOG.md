@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-18
 
+- The document's own buttons (fill the window, and the search where the preview has its own) sit in its top corner, shown while the pointer is on the document, instead of taking a line above it: the document starts at the top.
 - A Mermaid XY chart in markdown draws as one chart: its lines over its bars on one scale, several bar series side by side, the axis titles along the axes and the y range as the scale; unquoted text keeps its spaces (`title Orders per month`).
 - A file's CSS loads nothing from the web until you turn on **Load images and sounds from the web**: a background or font it names on another site waits for that setting, the rest of the CSS applies at once, and images by a relative path or `data:` show as before.
 - The web app's sidebar starts with its Themes folded, as a theme is picked in the display settings too; once you open them, they stay open on your next visit.
