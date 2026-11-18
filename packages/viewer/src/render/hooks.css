@@ -204,7 +204,11 @@
 		}
 	}
 	/* The funnel: faint until its heading is hovered or it has focus, accented while it filters. */
+	/* Moved onto the heading's capitals as a .line-icon is, the button with its funnel (0.875em), so
+	   the funnel stays inside what it's pressed by. */
 	.au-th-filter {
+		position: relative;
+		top: calc(0.4375em - 0.5cap);
 		display: inline-flex;
 		margin-left: 0.25rem;
 		color: var(--color-faint);

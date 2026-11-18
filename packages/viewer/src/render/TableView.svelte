@@ -1654,7 +1654,7 @@
 										>
 											<SpriteIcon
 												name="funnel"
-												class="funnel line-icon"
+												class="funnel"
 											/>
 										</button>
 									</span>
@@ -2413,7 +2413,8 @@
 			color: var(--color-faint);
 		}
 		.head-cell :global(.funnel) {
-			--line-icon-size: 0.875em;
+			width: 0.875em;
+			height: 0.875em;
 		}
 		.gap {
 			padding: 0;

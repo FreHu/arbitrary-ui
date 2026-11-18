@@ -71,7 +71,7 @@ Spacing and sizes are plain `rem` values written in each rule, with no variables
 
 An icon, a mark or a badge in a line of text centres on the middle of that text's capitals, measured from the font itself, so it stays put whatever font a theme or the reader picks and at any page font size:
 
-- An icon: the shared `.line-icon` class, sized by `--line-icon-size` in `em` (1em by default). It rests on the baseline and moves down onto the capitals, so it works inline and in a flex row alike, as long as the row is `align-items: baseline`; `align-items: center` centres on the line box, which each font fills differently.
+- An icon: the shared `.line-icon` class, sized by `--line-icon-size` in `em` (1em by default). It rests on the baseline and moves down onto the capitals, so it works inline and in a flex row alike, as long as the row is `align-items: baseline`; `align-items: center` centres on the line box, which each font fills differently. An icon that is the whole of a button moves with the button (`.au-th-filter`): moved alone, it would stick out of what it is pressed by, and axe could no longer measure the target.
 - A mark drawn by a hook rule (a field's icon, the yes/no mark, the invalid flag) of height `h` in `em`: `vertical-align: calc(0.5cap - h / 2)`. Never an offset tuned by eye (`-0.125em`, `-3px`): it fits one font and misses in the next.
 - A badge or a chip: the shared `.badge` rule ([Shared classes](#shared-classes)). Its text is trimmed to the capitals and the baseline (`text-box`), centred in a pill of `--inline-height`, and the pill is shifted onto the surrounding text's capitals (`--line-cap`).
 - Text in another font inside a line (monospace at `0.92em`) gets `line-height: 1`, so its taller ascent and descent don't stretch the line.
