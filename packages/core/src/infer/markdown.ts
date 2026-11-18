@@ -50,6 +50,8 @@ export type MarkdownBlock =
 			 * → the markdown to render. The rows hold the text, for sorting and filtering.
 			 */
 			markup: Record<string, Record<string, string>>;
+			/** Its columns' names, as the rows key them, in the order its header writes them. */
+			names: string[];
 	  };
 
 export const isMarkdownName = (name: string) => /\.(md|markdown)$/i.test(name);
@@ -591,7 +593,7 @@ function blocks(
 			});
 		out.push({
 			kind: 'table',
-			rows: typedRows(
+			...typedRows(
 				head.map(shown),
 				body.map((r) => r.map(shown)),
 				'|'

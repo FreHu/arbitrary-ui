@@ -1,7 +1,8 @@
 // eslint-disable-next-line @typescript-eslint/triple-slash-reference -- the declaration is no module to import: this brings it into every program that reads csv.ts
 /// <reference path="./papaparse.d.ts" />
 import Papa from 'papaparse';
-import { keyWords } from './keys';
+import { EACH, pathPattern, type Hint, type Hints, type Path } from './hints';
+import { humanizeKey, keyWords } from './keys';
 import { numericDates } from './numeric-dates';
 import { localNumbers } from './numerals';
 import { recordOf } from './record';
@@ -13,8 +14,7 @@ import { recordOf } from './record';
  * written as digits (`15.03.2024`) as ISO ones. ISO dates and JSON in a cell stay text: the
  * renderer reads those already. An empty cell is a missing value: no field, not a written `null`.
  */
-export interface Delimited {
-	rows: Record<string, unknown>[];
+export interface Delimited extends TypedRows {
 	delimiter: string;
 }
 
@@ -71,11 +71,17 @@ export function parseDelimited(text: string): Delimited {
 	const { head, body, delimiter } = delimitedCells(text);
 	// A separator the whole text lacks no column packs lists with: one search, not one a cell.
 	const separators = LIST_SEPARATORS.filter((s) => text.includes(s));
-	return { rows: typedRows(head, body, delimiter, separators), delimiter };
+	return { ...typedRows(head, body, delimiter, separators), delimiter };
 }
 
 /** What a column may pack lists with (`gift;priority`, `a | b`). */
 const LIST_SEPARATORS = [';', '|'];
+
+export interface TypedRows {
+	rows: Record<string, unknown>[];
+	/** The columns' names, as the rows key them (headerNames). */
+	names: string[];
+}
 
 /**
  * Text cells under a header as rows of objects, each column typed as a whole (see Delimited):
@@ -87,14 +93,41 @@ export function typedRows(
 	body: (string | undefined)[][],
 	delimiter: string,
 	separators: readonly string[] = LIST_SEPARATORS
-): Record<string, unknown>[] {
+): TypedRows {
 	const names = headerNames(head);
 	const cells = trimmedColumns(body, names.length);
 	const lists = separators.filter((s) => s !== delimiter);
 	const columns = cells.map((c, i) =>
 		convert(c, body, i, delimiter, lists, namesWrittenAsIs(names[i]))
 	);
-	return body.map((_, r) => recordOf(names, (c) => columns[c][r]));
+	return {
+		rows: body.map((_, r) => recordOf(names, (c) => columns[c][r])),
+		names
+	};
+}
+
+/**
+ * A header written for readers, not a field name: it has a space or something keys don't hold
+ * (`Value (CZK)`, `Unit price`, `% change`), so it shows as written. `unit_price`, `UnitPrice`
+ * and `Date` are names, read as keys are.
+ */
+export const readsAsProse = (header: string) => /[^\w.:@#$-]/.test(header);
+
+/** Hints a table's own text states, for its rows at `rows`: each heading in `asWritten` as its label. */
+export function tableHints(
+	rows: Path,
+	{ names }: Pick<TypedRows, 'names'>,
+	asWritten: (name: string) => boolean
+): Hints {
+	const out: Hints = {};
+	for (const [i, name] of names.entries()) {
+		const hint: Hint = {};
+		if (name !== unnamed(i) && asWritten(name) && humanizeKey(name) !== name)
+			hint.label = name;
+		if (hint.label !== undefined)
+			out[pathPattern([...rows, EACH, name])] = hint;
+	}
+	return out;
 }
 
 /** A column's cells trimmed, a blank as undefined (a missing value); the filled ones apart. */
@@ -130,11 +163,14 @@ function trimmedColumns(
 	return columns;
 }
 
+/** A blank header's name: no one wrote it. */
+const unnamed = (i: number) => `column ${i + 1}`;
+
 /** Header cells as keys: blanks named by position, repeats numbered, as spreadsheets do. */
 export function headerNames(head: string[]): string[] {
 	const seen = new Map<string, number>();
 	return head.map((h, i) => {
-		const base = h.trim() || `column ${i + 1}`;
+		const base = h.trim() || unnamed(i);
 		const n = (seen.get(base) ?? 0) + 1;
 		seen.set(base, n);
 		return n === 1 ? base : `${base} (${n})`;

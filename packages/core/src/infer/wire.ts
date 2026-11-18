@@ -1,6 +1,11 @@
 import { listOf, t } from '../i18n/language.svelte';
 import { parseJson } from './json';
-import { looksDelimited, parseDelimited } from './csv';
+import {
+	looksDelimited,
+	parseDelimited,
+	readsAsProse,
+	tableHints
+} from './csv';
 import { isPlainObject } from './guards';
 import { parseLog, pinoLevels, type LogFormat } from './logs';
 import { readYaml, yamlComments } from './yaml';
@@ -22,7 +27,11 @@ export interface Parsed {
 	framing?: string;
 	/** Read as YAML. */
 	yaml?: boolean;
-	/** A YAML file's comments, as descriptions of the keys they sit above (see yamlComments). */
+	/**
+	 * Hints the text states itself, under the schema's and the reader's: a YAML or XML file's
+	 * comments as descriptions of the keys they sit above (see yamlComments); a CSV's or markdown
+	 * table's headings as written (tableHints).
+	 */
 	comments?: Hints;
 	/** Read as CSV or TSV, split by this. */
 	csv?: string;
@@ -63,8 +72,7 @@ const JSON_START = /^\s*[[{]/;
  * when it is well-formed: an HTML page, or a syslog line's `<34>`, isn't.
  */
 export function parseResponse(text: string, name?: string): Parsed {
-	if (name && isMarkdownName(name))
-		return { value: parseMarkdown(text), markdown: true };
+	if (name && isMarkdownName(name)) return readMarkdown(text);
 	if (name && isXmlName(name)) return readXml(text);
 	// A plugin's text file: its text, for the plugin's own value kinds to recognise.
 	const type = name ? fileTypeOf(name) : undefined;
@@ -86,8 +94,11 @@ export function parseResponse(text: string, name?: string): Parsed {
 				xmlError = x;
 			}
 		if (looksDelimited(text)) {
-			const { rows, delimiter } = parseDelimited(text);
-			return { value: rows, csv: delimiter };
+			const read = parseDelimited(text);
+			return withHints(
+				{ value: read.rows, csv: read.delimiter },
+				tableHints([], read, readsAsProse)
+			);
 		}
 		const { value, duplicates } = readYaml(text);
 		if (typeof value === 'object' && value !== null) {
@@ -106,6 +117,19 @@ export function parseResponse(text: string, name?: string): Parsed {
 		throw xmlError ?? e;
 	}
 }
+
+/** A markdown file, its tables' headings as written: they were written for readers. */
+function readMarkdown(text: string): Parsed {
+	const doc = parseMarkdown(text);
+	const hints = doc.blocks.map((b, i) =>
+		b.kind === 'table' ? tableHints(['blocks', i, 'rows'], b, () => true) : {}
+	);
+	return withHints({ value: doc, markdown: true }, Object.assign({}, ...hints));
+}
+
+/** `r` with the hints its text states, when it states any. */
+const withHints = (r: Parsed, hints: Hints): Parsed =>
+	Object.keys(hints).length ? { ...r, comments: hints } : r;
 
 function readXml(text: string): Parsed {
 	const { value, comments } = parseXml(text);

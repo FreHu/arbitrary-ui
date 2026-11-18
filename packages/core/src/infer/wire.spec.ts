@@ -89,6 +89,32 @@ describe('CSV and TSV', () => {
 		});
 		expect(parseResponse('a\tb\n1\t2').csv).toBe('\t');
 	});
+
+	it('states the headings written for readers, under the reader’s hints', () => {
+		expect(
+			parseResponse('Value (CZK),qty\n1004.40,3\n148.00,12\n').comments
+		).toEqual({
+			'$[]["Value (CZK)"]': { label: 'Value (CZK)' }
+		});
+		expect(
+			parseResponse('order_id,total\n1,12.5\n2,3.25\n')
+		).not.toHaveProperty('comments');
+	});
+});
+
+describe('markdown', () => {
+	it('states each table’s headings as written', () => {
+		const r = parseResponse(
+			'# Stock\n\n| Date | Value (CZK) | qty |\n|---|---|---|\n| 2024-01-01 | 1004.40 | 3 |\n| 2024-01-02 | 148.00 | 12 |\n',
+			'stock.md'
+		);
+		expect(r.comments).toEqual({
+			'$.blocks[1].rows[]["Value (CZK)"]': {
+				label: 'Value (CZK)'
+			},
+			'$.blocks[1].rows[].qty': { label: 'qty' }
+		});
+	});
 });
 
 describe('YAML', () => {

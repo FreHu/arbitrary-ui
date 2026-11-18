@@ -45,13 +45,19 @@ const SPELLED: Record<string, string> = {
  * XML's and JSON-LD's markers (`@name`, `#text`) and namespace prefixes (`dc:creator`).
  */
 export function keyWords(key: string): string[] {
-	return key
+	return writtenWords(key).map((w) => w.toLowerCase());
+}
+
+/** keyWords with the key's capitals kept. */
+const writtenWords = (key: string) =>
+	key
 		.replace(/([a-z0-9])([A-Z])/g, '$1 $2')
 		.replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
 		.split(/[\s_\-.:@#]+/)
-		.map((w) => w.toLowerCase())
 		.filter(Boolean);
-}
+
+/** Two capitals or more and nothing lower case: `CZK` in `priceCZK`, `SKU` in `SKU_code`. */
+const CAPITALS = /^[A-Z\d]*[A-Z][A-Z\d]*[A-Z][A-Z\d]*$/;
 
 /** Joiners that stay lowercase mid-label. `at` and `by` aren't: in keys they name the field. */
 const MINOR = new Set([
@@ -70,15 +76,23 @@ const MINOR = new Set([
 	'via'
 ]);
 
-/** Title case, as keys read as names: `createdAt` → "Created At", `pricePerUnit` → "Price per Unit". */
+/**
+ * Title case, as keys read as names: `createdAt` → "Created At", `pricePerUnit` → "Price per Unit".
+ * A word in capitals keeps them where the key has lower case too (`priceCZK` → "Price CZK"); a key
+ * all in capitals (`MAX_RETRIES`, a database export's `NAME`) is shouted, not spelled, and reads in
+ * title case.
+ */
 export function humanizeKey(key: string): string {
 	// `_id`, `__proto__`, `$ref` are technical names; prettifying them hides what they are.
 	if (/^[_$]/.test(key)) return key;
-	const words = keyWords(key);
-	if (words.length === 0) return key;
-	return words
-		.map((w, i) => {
+	const written = writtenWords(key);
+	if (written.length === 0) return key;
+	const shouted = !/[a-z]/.test(key);
+	return written
+		.map((as, i) => {
+			const w = as.toLowerCase();
 			if (SPELLED[w]) return SPELLED[w];
+			if (!shouted && CAPITALS.test(as)) return as;
 			if (ACRONYMS.has(w)) return w === 'ids' ? 'IDs' : w.toUpperCase();
 			if (i > 0 && MINOR.has(w)) return w;
 			return w[0].toUpperCase() + w.slice(1);

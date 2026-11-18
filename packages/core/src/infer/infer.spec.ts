@@ -65,6 +65,22 @@ describe('keys', () => {
 	])('humanizes %s as %s', (key, label) => {
 		expect(humanizeKey(key)).toBe(label);
 	});
+	it.each([
+		['priceCZK', 'Price CZK'],
+		['SKU_code', 'SKU Code'],
+		['isRLSEnabled', 'Is RLS Enabled'],
+		['getVSCodeAPI', 'Get VS Code API'],
+		['processingTimeMS', 'Processing Time MS']
+	])('keeps the capitals of a word in %s: %s', (key, label) => {
+		expect(humanizeKey(key)).toBe(label);
+	});
+	it.each([
+		['MAX_RETRIES', 'Max Retries'],
+		['NAME', 'Name'],
+		['ORDER_ID', 'Order ID']
+	])('reads a key all in capitals, %s, as %s', (key, label) => {
+		expect(humanizeKey(key)).toBe(label);
+	});
 	it('lowercases a label mid-sentence, acronyms kept', () => {
 		expect(inSentence('Order Total (EUR)')).toBe('order total (EUR)');
 	});

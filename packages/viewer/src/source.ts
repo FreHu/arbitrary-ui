@@ -17,7 +17,7 @@ export interface ReadText {
 	/** The parse itself, for what a host asks of it besides (a CSV's separator). */
 	parsed: Parsed;
 	value: unknown;
-	/** A YAML file's comments, as descriptions of the keys below them. */
+	/** Hints the text states itself (see Parsed.comments): comments, a table's headings. */
 	comments?: Hints;
 	textFormat: TextFormat;
 	/** The text itself, when the value is just that text read as JSON: the schema check copies it instead. */
@@ -39,7 +39,7 @@ export function readText(text: string, name?: string): ReadText {
 	};
 }
 
-/** A YAML file's comments describe its keys, under the schema's hints (and the reader's above both). */
+/** What the text states itself (Parsed.comments), under the schema's hints (and the reader's above both). */
 export const withComments = (
 	comments: Hints | undefined,
 	schemaHints: Hints | undefined

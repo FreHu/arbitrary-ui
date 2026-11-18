@@ -1,7 +1,13 @@
 import Papa from 'papaparse';
 import { describe, expect, it } from 'vitest';
 import { exampleText } from '../testing';
-import { looksDelimited, parseDelimited, typedRows } from './csv';
+import {
+	looksDelimited,
+	parseDelimited,
+	readsAsProse,
+	tableHints,
+	typedRows
+} from './csv';
 
 /** The byte-order mark spreadsheet exports start with. */
 const BOM = String.fromCharCode(0xfeff);
@@ -192,7 +198,7 @@ describe('parseDelimited', () => {
 			});
 			const [head = [], ...body] = r.data;
 			expect(parseDelimited(text), text.slice(0, 40)).toEqual({
-				rows: typedRows(head, body, r.meta.delimiter),
+				...typedRows(head, body, r.meta.delimiter),
 				delimiter: r.meta.delimiter
 			});
 		}
@@ -202,6 +208,33 @@ describe('parseDelimited', () => {
 		expect(Object.keys(row)).toEqual(['__proto__', 'a']);
 		expect(row['__proto__']).toBe('x');
 		expect(Object.getPrototypeOf(row)).toBe(Object.prototype);
+	});
+});
+
+describe('headings', () => {
+	it('a header with a space or a sign in it was written for readers', () => {
+		for (const h of ['Value (CZK)', 'Unit price', '% change', 'Größe'])
+			expect(readsAsProse(h), h).toBe(true);
+		for (const h of ['unit_price', 'UnitPrice', 'Date', 'SKU_code', 'e-mail'])
+			expect(readsAsProse(h), h).toBe(false);
+	});
+
+	it('hints a table’s rows with the headings written for readers', () => {
+		const read = parseDelimited(
+			'Value (CZK),unit_price,Date,,note\n1004.40,2.5,2024-01-01,1,x\n148.00,3.25,2024-01-02,2,y\n'
+		);
+		expect(tableHints([], read, readsAsProse)).toEqual({
+			'$[]["Value (CZK)"]': { label: 'Value (CZK)' }
+		});
+		// Every heading a markdown table writes is for readers; one a key would read the same
+		// needs no label, nor one no one wrote.
+		expect(tableHints(['blocks', 1, 'rows'], read, () => true)).toEqual({
+			'$.blocks[1].rows[]["Value (CZK)"]': {
+				label: 'Value (CZK)'
+			},
+			'$.blocks[1].rows[].unit_price': { label: 'unit_price' },
+			'$.blocks[1].rows[].note': { label: 'note' }
+		});
 	});
 });
 

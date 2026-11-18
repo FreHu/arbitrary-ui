@@ -91,7 +91,8 @@ describe('parseMarkdown', () => {
 					'Fresh File Explorer': '[Fresh File Explorer](#features "Docs")'
 				},
 				Friction: { 'Medium & slow': 'Medium &amp; `slow`' }
-			}
+			},
+			names: ['Approach', 'Friction']
 		});
 	});
 
