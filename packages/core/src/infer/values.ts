@@ -59,17 +59,13 @@ import {
 } from './links';
 import { parsePeriod, periodEnd, type Period } from './periods';
 import {
-	CENTS_LAST,
-	currencyFor,
 	formatMoney,
-	isCurrency,
-	MICROS_LAST,
-	minorDigits,
 	MONEY_ANY,
 	namesAmount,
 	namesRate,
 	tokenAmount
 } from './money';
+import { CHANGE_WORDS, digitsFor, marketNumber, PRICE_WORDS } from './markets';
 import { localNumbers } from './numerals';
 import { unitOf } from './units';
 import { t } from '../i18n/language.svelte';
@@ -507,112 +503,6 @@ const COLOR_WORDS = new Set([
 	'foreground',
 	'fg'
 ]);
-
-/** Keys that name a price: their digits are the instrument's, not a display default. */
-const PRICE_WORDS = new Set([
-	'price',
-	'last',
-	'bid',
-	'ask',
-	'open',
-	'high',
-	'low',
-	'close',
-	'mark',
-	'entry',
-	'liquidation',
-	'liq',
-	'nav',
-	'strike',
-	'premium',
-	'index',
-	'settlement',
-	'vwap'
-]);
-/** Keys that name a change: signed and coloured, unlike a price level. */
-const CHANGE_WORDS = new Set([
-	'change',
-	'delta',
-	'pnl',
-	'gain',
-	'loss',
-	'profit'
-]);
-/** Keys whose numbers are scanned compactly: 41.7K, 2.7B, 1.31T. */
-const isCompactKey = (words: string[]): boolean =>
-	words.includes('volume')
-	|| words.includes('turnover')
-	|| (words.includes('market') && words.includes('cap'))
-	|| words.includes('fdv')
-	|| (words.includes('fully') && words.includes('valuation'));
-
-/** The decimals a row's own `tickSize` states, for a price: "0.01000000" is 2. */
-function tickDecimals(parent: unknown): number | undefined {
-	if (!isPlainObject(parent)) return undefined;
-	for (const key of ['tickSize', 'tickSz', 'pricePrecision']) {
-		const v = parent[key];
-		if (typeof v === 'string') {
-			const m = /^\d+(?:\.(\d+))?$/.exec(v.trim());
-			if (m) return Math.min(12, (m[1] ?? '').replace(/0+$/, '').length);
-		}
-		if (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 12)
-			return v;
-	}
-	return undefined;
-}
-
-/**
- * The digits a number keeps: those it is written with (`sourceDecimals`); a price or an amount, a
- * row's tick size, else the data's own decimals (a price floors at 2, so 65,414 reads 65,414.00);
- * an amount in a named currency keeps that currency's, or more where it is written with more.
- */
-function digitsFor(
-	hint: Hint | undefined,
-	words: string[],
-	parent: unknown,
-	value: unknown
-): number | undefined {
-	if (hint?.decimals !== undefined) return undefined;
-	const n = numericOf(value);
-	if (n === undefined) return undefined;
-	// A key that states its own scale decides its digits: cost_micros, price_cents.
-	if (words.some((w) => CENTS_LAST.has(w) || MICROS_LAST.has(w)))
-		return undefined;
-	const written = writtenDigits(hint);
-	// Or its unit: pricePerKg, volumeL.
-	if (unitOf(words)) return written;
-	const price = words.some((w) => PRICE_WORDS.has(w));
-	const money = words.some((w) => MONEY_ANY.has(w));
-	if (!price && !money) return written;
-	if (price) {
-		const tick = tickDecimals(parent);
-		return tick ?? Math.max(2, written ?? ownDecimals(n));
-	}
-	// An amount in a named currency uses that currency's minor units; one without is as precise as
-	// the data.
-	const currency = hint?.currency?.toUpperCase() ?? currencyFor(words, parent);
-	if (!currency) return written ?? ownDecimals(n);
-	const usual = isCurrency(currency) ? minorDigits(currency) : 2;
-	return written !== undefined && written > usual ? written : undefined;
-}
-
-/**
- * The digits the numbers are written with, where they say what is shown: not a percentage's (0.125
- * is 12.5%) and not under a multiplier.
- */
-function writtenDigits(hint: Hint | undefined): number | undefined {
-	const d = hint?.sourceDecimals;
-	if (d === undefined || hint?.format === 'percent') return undefined;
-	if (hint?.multiplier !== undefined && hint.multiplier !== 1) return undefined;
-	return d;
-}
-
-/** A large scanned number: 41.7K, 2.7B, 1.31T, in the reader's locale. */
-const compactText = (n: number, o: FormatOptions): string =>
-	numberFormat(o.locale, {
-		notation: 'compact',
-		maximumFractionDigits: 2
-	}).format(n);
 
 /** Hues for categorical chips, kept clear of the red/green/amber used for status tones. */
 const CATEGORY_HUES = [190, 215, 240, 265, 290, 315, 340];
@@ -1530,24 +1420,8 @@ function guess(
 				align: 'right'
 			};
 		}
-		// A leverage is a multiplier: 4×, 10×.
-		if (words.includes('leverage')) {
-			return {
-				kind: 'number',
-				text: `${numberFormat(o.locale, decimalsOf(hint, 2)).format(n)}×`,
-				title: raw,
-				align: 'right'
-			};
-		}
-		// A volume or a market cap is scanned, not read: 41.7K, 2.70B, 1.31T.
-		if (isCompactKey(words) && !unitOf(words)) {
-			return {
-				kind: 'number',
-				text: compactText(n, o),
-				title: raw,
-				align: 'right'
-			};
-		}
+		const market = marketNumber(n, raw, words, o, hint);
+		if (market) return market;
 		if (namesMoment(words) && !any(SPAN_ANY)) {
 			// A calendar date as digits, before the epoch window can read it as seconds.
 			const digits = isoOfDateLike(raw, DIGIT_DATE);
@@ -1641,20 +1515,8 @@ function guess(
 			const bp = basisPointsOf(n, s, words, o, hint);
 			if (bp) return bp;
 			if (any(PERCENT_ANY)) return percentOf(n, s, o, hint);
-			if (words.includes('leverage'))
-				return {
-					kind: 'number',
-					text: `${numberFormat(o.locale, decimalsOf(hint, 2)).format(n)}×`,
-					title: s,
-					align: 'right'
-				};
-			if (isCompactKey(words) && !unitOf(words))
-				return {
-					kind: 'number',
-					text: compactText(n, o),
-					title: s,
-					align: 'right'
-				};
+			const market = marketNumber(n, s, words, o, hint);
+			if (market) return market;
 			if (COUNT_LAST.has(last))
 				return {
 					kind: 'number',
