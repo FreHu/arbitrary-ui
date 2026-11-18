@@ -105,6 +105,13 @@ export function sidecarNames(dataName: string): {
 }
 
 /**
+ * Whether `name` is the schema of another file among `names` (`orders.schema.json` beside
+ * `orders.json`): opened together, it describes that one instead of being data itself.
+ */
+export const isSchemaOfAnother = (name: string, names: readonly string[]) =>
+	names.some((d) => sidecarNames(d).schema === name);
+
+/**
  * Where the data's own `"$schema"` points, when it's a file beside it or below: `orders.schema.json`,
  * `./schemas/orders.json`. A URL, or a path out of the folder, is left alone: the page fetches nothing.
  */

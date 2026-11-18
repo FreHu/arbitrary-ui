@@ -70,6 +70,7 @@
 	import {
 		isDataFile,
 		isLabelsFile,
+		isSchemaOfAnother,
 		sidecarNames
 	} from '@arbitrary-ui/core/input/sidecar';
 	import { sidecarHints } from '@arbitrary-ui/core/input/sidecar-hints';
@@ -800,12 +801,11 @@
 		const all = read.map((f) => ({ name: f.name, text: f.decoded.text }));
 		// Labels files dropped with their data apply to it rather than being data themselves.
 		// A schema dropped with its data describes it; dropped alone, it's data to look at.
+		const names = all.map((f) => f.name);
 		const schemaOf = (data: string) =>
 			all.find((f) => f.name === sidecarNames(data).schema);
 		const files = all.filter(
-			(f) =>
-				!isLabelsFile(f.name)
-				&& !all.some((d) => d !== f && schemaOf(d.name) === f)
+			(f) => !isLabelsFile(f.name) && !isSchemaOfAnother(f.name, names)
 		);
 		if (files.length === 0) {
 			if (unreadable.length) skippedFiles = unreadable;

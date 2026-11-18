@@ -6,6 +6,7 @@ import {
 	isDataFile,
 	isLabelsFile,
 	isOwnLabels,
+	isSchemaOfAnother,
 	labelsLanguage,
 	localSchemaPath,
 	sidecarNames
@@ -82,5 +83,14 @@ describe('files beside the data', () => {
 			'labels.json'
 		]);
 		expect(folderLabelsPaths('orders.json')).toEqual(['labels.json']);
+	});
+});
+
+describe('isSchemaOfAnother', () => {
+	it('is a schema opened with the data it describes, not one alone', () => {
+		const names = ['orders.json', 'orders.schema.json', 'users.schema.json'];
+		expect(isSchemaOfAnother('orders.schema.json', names)).toBe(true);
+		expect(isSchemaOfAnother('users.schema.json', names)).toBe(false);
+		expect(isSchemaOfAnother('orders.json', names)).toBe(false);
 	});
 });

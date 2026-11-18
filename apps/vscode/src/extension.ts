@@ -13,6 +13,7 @@ import {
 	isHintsFile,
 	labelsLanguage,
 	localSchemaPath,
+	isSchemaOfAnother,
 	sidecarNames
 } from '@arbitrary-ui/core/input/sidecar';
 import { editHints, type HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
@@ -307,9 +308,7 @@ async function existing(uris: string[]): Promise<vscode.Uri[]> {
  * has it; or a hints file, which says how they compare (see combineFiles).
  */
 const isComparedFile = (name: string, names: string[]) =>
-	isHintsFile(name)
-	|| (isDataFile(name)
-		&& !names.some((d) => d !== name && sidecarNames(d).schema === name));
+	isHintsFile(name) || (isDataFile(name) && !isSchemaOfAnother(name, names));
 
 function compare(
 	context: vscode.ExtensionContext,
