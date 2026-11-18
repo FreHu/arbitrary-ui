@@ -30,6 +30,7 @@ import * as vscode from 'vscode';
 import { webviewCsp } from './csp';
 import {
 	isPanelState,
+	KEPT_STATE,
 	type LinkAnswer,
 	type ToHost,
 	type ToWebview
@@ -351,7 +352,7 @@ abstract class Panel {
 	 * a custom editor. `title` undefined: VS Code names it (a custom editor's tab is its file).
 	 */
 	constructor(
-		context: vscode.ExtensionContext,
+		private readonly context: vscode.ExtensionContext,
 		title: string | undefined,
 		restored?: vscode.WebviewPanel
 	) {
@@ -371,7 +372,7 @@ abstract class Panel {
 			);
 		this.panel.webview.options = options;
 		if (title !== undefined) this.panel.title = title;
-		this.panel.webview.html = html(this.panel.webview, assets);
+		this.panel.webview.html = html(this.panel.webview, assets, keptOf(context));
 
 		// Its group locks as it opens, or is moved into a split of its own: package.json defaults
 		// workbench.editor.autoLockGroups on for it, so files keep opening beside it.
@@ -447,6 +448,13 @@ abstract class Panel {
 			inBackground(this.readBeside(m.id, m.path));
 		else if (m.type === 'openLink')
 			inBackground(this.openLink(m.id, m.href, m.create));
+		else if (m.type === 'keep')
+			inBackground(
+				this.context.globalState.update(KEPT_STATE, {
+					...keptOf(this.context),
+					[m.key]: m.value
+				})
+			);
 		// For every file, as the button says: the user's settings, not this workspace's.
 		else if (m.type === 'loadWebMedia')
 			inBackground(
@@ -1181,7 +1189,20 @@ async function readWithin(
 	return inside ? readText(target) : undefined;
 }
 
-function html(webview: vscode.Webview, assets: vscode.Uri): string {
+/** What previews keep for the next one (see ToHost's `keep`). */
+function keptOf(context: vscode.ExtensionContext): Record<string, string> {
+	return context.globalState.get<Record<string, string>>(KEPT_STATE) ?? {};
+}
+
+/** Text as an HTML attribute's value, between double quotes. */
+const attribute = (text: string) =>
+	text.replaceAll('&', '&amp;').replaceAll('"', '&quot;');
+
+function html(
+	webview: vscode.Webview,
+	assets: vscode.Uri,
+	kept: Record<string, string>
+): string {
 	const nonce = crypto.randomUUID().replaceAll('-', '');
 	const asset = (name: string) =>
 		webview.asWebviewUri(vscode.Uri.joinPath(assets, name));
@@ -1194,7 +1215,7 @@ function html(webview: vscode.Webview, assets: vscode.Uri): string {
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<link rel="stylesheet" href="${asset('webview.css')}" />
 	</head>
-	<body>
+	<body data-kept="${attribute(JSON.stringify(kept))}">
 		<div id="app"></div>
 		<script nonce="${nonce}" src="${asset('webview.js')}"></script>
 	</body>

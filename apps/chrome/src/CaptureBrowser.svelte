@@ -18,6 +18,8 @@
 	import Outline from '@arbitrary-ui/viewer/render/Outline.svelte';
 	import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
 	import StructureView from '@arbitrary-ui/viewer/render/StructureView.svelte';
+	import ViewPicker from '@arbitrary-ui/viewer/render/ViewPicker.svelte';
+	import { DOCUMENT_VIEWS, VIEW_KEY } from '@arbitrary-ui/viewer/render/views';
 	import { copyText } from '@arbitrary-ui/viewer/render/clipboard';
 	import type { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
 	import {
@@ -84,15 +86,8 @@
 	});
 
 	/** How the picked response is shown, as a pane of the web app shows a document. */
-	const VIEWS = ['preview', 'outline', 'structure'] as const;
-	const VIEW_LABEL = {
-		preview: 'app.preview',
-		outline: 'app.paneOutline',
-		structure: 'app.paneStructure'
-	} as const;
-	const VIEW = 'arbitrary-ui:panel-view';
-	let view = $state(oneOf(loadSetting(VIEW), VIEWS, 'preview'));
-	$effect(() => saveSetting(VIEW, view));
+	let view = $state(oneOf(loadSetting(VIEW_KEY), DOCUMENT_VIEWS, 'preview'));
+	$effect(() => saveSetting(VIEW_KEY, view));
 
 	/**
 	 * Loaded unpacked: the developer's own copy, which may open "Open in app" in a dev server on
@@ -202,15 +197,10 @@
 				{current.method}
 				{current.url}
 			</span>
-			<select
-				bind:value={view}
+			<ViewPicker
+				bind:view
 				class={btn}
-				aria-label={t('extension.showAs')}
-			>
-				{#each VIEWS as v (v)}
-					<option value={v}>{t(VIEW_LABEL[v])}</option>
-				{/each}
-			</select>
+			/>
 			<DisplaySettingsMenu
 				{settings}
 				class={btn}

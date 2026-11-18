@@ -9,6 +9,7 @@ Nothing you open leaves your machine: the preview fetches nothing from the inter
 - **Open Arbitrary UI Preview to the Side** (the button in a data file's editor title, or the file's context menu in the Explorer) opens one preview that follows the active file, like VS Code's Markdown preview.
 - The preview updates on save. Changes you haven't saved yet don't show.
 - The value under the cursor comes into view in the preview. **Alt+click** a value in the preview to select it in the editor.
+- **Show as** on the preview's top line shows the document as the preview, as an outline of its keys and values (it follows the cursor and takes Alt+click too), or as its structure. The next preview opens the way you last picked.
 - **Compare in Arbitrary UI** on several files selected in the Explorer, or **Compare Folder in Arbitrary UI** on a folder, combines them into one document. A `.hints.json` among them says how they compare (fields left out, lists in any order, a tolerance for numbers).
 - **Open With… → Arbitrary UI** on a markdown file opens it as its page in a tab of its own, listed beside VS Code's Markdown Preview. VS Code keeps its own editor as the default; the first time, it asks whether to open every markdown file this way.
 

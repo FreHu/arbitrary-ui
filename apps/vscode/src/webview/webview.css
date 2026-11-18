@@ -4,3 +4,9 @@
 body {
 	padding: 0;
 }
+
+/* The preview's own line above the document (Toolbar.svelte): the viewer fills the rest. */
+:root {
+	--toolbar-height: 2.25rem;
+	--au-viewer-height: calc(100vh - var(--toolbar-height));
+}

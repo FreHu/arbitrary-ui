@@ -14,6 +14,11 @@ import type { LinkOpened } from '@arbitrary-ui/viewer/render/links';
 import { sourceAt } from './sources';
 import { sidecarHints } from '@arbitrary-ui/core/input/sidecar-hints';
 import { builtInTheme } from '@arbitrary-ui/viewer/themes/index';
+import { flushSync, mount } from 'svelte';
+import { oneOf } from '@arbitrary-ui/core/input/storage';
+import { DOCUMENT_VIEWS, VIEW_KEY } from '@arbitrary-ui/viewer/render/views';
+import { kept } from './kept';
+import Toolbar from './Toolbar.svelte';
 import './webview.css';
 import '@arbitrary-ui/shipped/install';
 
@@ -56,6 +61,9 @@ function webMedia(on: boolean): WebMedia {
 	};
 }
 
+/** What the reader picked on the toolbar: every document shows with it. */
+let chosen: Partial<ViewerDoc> = {};
+
 const settings = (m: {
 	language: string;
 	theme: string;
@@ -70,8 +78,27 @@ const settings = (m: {
 	webMedia: webMedia(m.webMedia),
 	mode: mode(),
 	// The reader installed the extension by its name and opened this from its command.
-	brand: false as const
+	brand: false as const,
+	...chosen
 });
+
+const store = kept((m) => host.postMessage(m));
+mount(Toolbar, {
+	target: document.body.insertBefore(
+		document.createElement('div'),
+		document.getElementById('app')
+	),
+	props: {
+		view: oneOf(store.load(VIEW_KEY), DOCUMENT_VIEWS, 'preview'),
+		kept: store,
+		onchange(changes) {
+			chosen = { ...chosen, ...changes };
+			viewer?.update(changes);
+		}
+	}
+});
+// Its picks are in before the first document shows.
+flushSync();
 
 /** The files the viewer shows, as the panel's state names them. */
 let showing = '';

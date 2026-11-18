@@ -1,10 +1,12 @@
 // UI tests: a real VS Code, pinned, with the built extension and a fresh profile, on a folder of
 // files each test writes. They check what VS Code and the preview render together: menus,
 // editors, the webview. Every test is recorded; the videos land in .scratch/frederik/.
+import assert from 'node:assert/strict';
 import {
 	copyFileSync,
 	cpSync,
 	mkdirSync,
+	readFileSync,
 	rmSync,
 	writeFileSync
 } from 'node:fs';
@@ -366,6 +368,16 @@ export async function previewShows(view: FrameLocator, text: string) {
 /** The status bar's cursor position: `Ln 4, Col 18 (13 selected)`. */
 export const cursorStatus = (page: Page) =>
 	page.locator('[id="status.editor.selection"]').innerText();
+
+/** Waits until the editor has a selection on the line of `file` that holds `text`: an Alt+click's. */
+export async function selectsLineWith(page: Page, file: string, text: string) {
+	const lines = readFileSync(file, 'utf8').split('\n');
+	const line = lines.findIndex((l) => l.includes(text)) + 1;
+	await page
+		.locator('[id="status.editor.selection"]', { hasText: `Ln ${line},` })
+		.waitFor({ timeout: 10_000 });
+	assert.match(await cursorStatus(page), /selected/);
+}
 
 /** The active editor tab's label. */
 export const activeTab = (page: Page) =>

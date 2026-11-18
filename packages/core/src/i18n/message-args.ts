@@ -222,6 +222,7 @@ export interface MessageArgs {
 	'document.duplicateKeysMore': { count: number; n: string | number };
 	'document.maximize': never;
 	'document.maximizeTitle': never;
+	'document.showAs': never;
 	'editor.loadFailed': never;
 	'editor.loading': never;
 	'editor.showInPreview': never;
@@ -262,7 +263,6 @@ export interface MessageArgs {
 	'extension.reloadToCapture': never;
 	'extension.reloadToCaptureTitle': never;
 	'extension.rows': { count: number };
-	'extension.showAs': never;
 	'extension.thisTab': never;
 	'extension.turnOff': never;
 	'extension.turnOffTitle': { site: string | number };

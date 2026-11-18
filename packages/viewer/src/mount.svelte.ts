@@ -1,4 +1,4 @@
-import { mount, unmount } from 'svelte';
+import { mount, unmount, untrack } from 'svelte';
 import type { Path } from '@arbitrary-ui/core/infer/hints';
 import type { Reveal } from './render/context';
 import Viewer from './Viewer.svelte';
@@ -40,14 +40,16 @@ export function mountViewer(
 			scheme: shadowOf(target) ? target : undefined
 		}
 	});
+	// Each method reads untracked: called from a host's effect, it would make that effect depend
+	// on what it writes, and run again for ever.
 	return {
 		/** Shows other text, hints, settings…: whatever of the document changed. */
 		update(changes: Partial<ViewerDoc>) {
-			current = { ...current, ...changes };
+			current = { ...untrack(() => current), ...changes };
 		},
 		/** Brings the value at a place in the text into view: the editor's cursor. */
 		revealAt(offset: number) {
-			at = { offset, seq: (at?.seq ?? 0) + 1 };
+			at = { offset, seq: (untrack(() => at)?.seq ?? 0) + 1 };
 		},
 		/** Brings the heading a link named into view (`install`), or says the document has none such. */
 		heading(fragment: string) {
@@ -55,7 +57,7 @@ export function mountViewer(
 		},
 		/** Brings the value at a path into view. */
 		reveal(path: Path) {
-			shown = { path, seq: (shown?.seq ?? 0) + 1 };
+			shown = { path, seq: (untrack(() => shown)?.seq ?? 0) + 1 };
 		},
 		destroy: () => unmount(app)
 	};

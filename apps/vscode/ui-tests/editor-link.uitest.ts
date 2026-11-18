@@ -1,12 +1,11 @@
 // The editor and the preview point at each other, as Monaco and the web app's preview do: the
 // cursor brings its value into view, Alt+click selects a value's text.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import {
 	clickOpenPreview,
-	cursorStatus,
+	selectsLineWith,
 	example,
 	openFile,
 	preview,
@@ -72,16 +71,10 @@ test('Alt+click in the preview selects the value in the editor', () =>
 				.click({ modifiers: ['Alt'] });
 
 			await step('the editor selects it, on its line');
-			const lines = readFileSync(
+			await selectsLineWith(
+				page,
 				join(folder, '01-tables', '01-orders.json'),
-				'utf8'
-			).split('\n');
-			const line = lines.findIndex((l) => l.includes('ORD-202600003')) + 1;
-			await page
-				.locator('[id="status.editor.selection"]', {
-					hasText: `Ln ${line},`
-				})
-				.waitFor({ timeout: 10_000 });
-			assert.match(await cursorStatus(page), /selected/);
+				'ORD-202600003'
+			);
 		}
 	));

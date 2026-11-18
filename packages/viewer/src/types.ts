@@ -5,6 +5,7 @@ import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 import type { LocalFile, Paging, WebMedia } from './render/context';
 import type { OpenLink } from './render/links';
+import type { DocumentView } from './render/views';
 
 /** How to show a document, whatever its text. */
 export interface ViewerSettings {
@@ -67,6 +68,11 @@ export interface ViewerDoc extends ViewerSettings {
 	 * WebMedia); unset, each asks and there's no "Always".
 	 */
 	webMedia?: WebMedia;
+	/**
+	 * The preview (unset), or the outline or structure, for a host without panes that offers them
+	 * (see ViewPicker): the outline follows `reveal` and Alt+click as the preview does.
+	 */
+	view?: DocumentView;
 }
 
 /** What a viewer asks of whatever hosts it: a page, a webview, an editor. */

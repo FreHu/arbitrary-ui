@@ -213,6 +213,63 @@ describe('a viewer', () => {
 		await expect.element(page.getByText('deep value')).toBeVisible();
 	});
 
+	it('shows the outline the host picks: it follows the cursor and says where an Alt+clicked line sits', async () => {
+		const json =
+			'{"a": {"x": 1, "b": {"x": 1, "c": {"x": 1, "found": "deep value"}}}}';
+		const ranges: (TextRange | undefined)[] = [];
+		const target = document.createElement('div');
+		document.body.append(target);
+		const v = mountViewer(target, doc(json, { view: 'outline' }), {
+			showInSource: (r) => ranges.push(r)
+		});
+		onTestFinished(async () => {
+			await v.destroy();
+			target.remove();
+		});
+		await expect
+			.element(page.getByRole('tree', { name: 'Outline' }))
+			.toBeVisible();
+		await expect.element(page.getByText('deep value')).not.toBeInTheDocument();
+		v.revealAt(json.indexOf('deep value'));
+		const line = page.getByText('"deep value"');
+		await expect.element(line).toBeVisible();
+
+		const at = line.element();
+		const alt = {
+			bubbles: true,
+			cancelable: true,
+			altKey: true
+		};
+		at.dispatchEvent(new PointerEvent('pointerdown', alt));
+		at.dispatchEvent(new MouseEvent('click', alt));
+		expect(ranges).toHaveLength(1);
+		expect(json.slice(ranges[0]!.start, ranges[0]!.end)).toBe(
+			'"found": "deep value"'
+		);
+
+		v.update({ view: 'structure' });
+		await expect
+			.element(page.getByRole('tree', { name: 'Outline' }))
+			.not.toBeInTheDocument();
+		await expect.element(page.getByText('found').first()).toBeVisible();
+		v.update({ view: 'preview' });
+		await expect.element(page.getByText('deep value')).toBeVisible();
+	});
+
+	it("takes updates from a host's own effect, a table mounting in between", async () => {
+		const v = mounted(doc(CSV, { view: 'outline' }));
+		let view = $state<'outline' | 'preview'>('outline');
+		const stop = $effect.root(() => {
+			$effect(() => v.update({ view }));
+		});
+		onTestFinished(stop);
+		await expect
+			.element(page.getByRole('tree', { name: 'Outline' }))
+			.toBeVisible();
+		view = 'preview';
+		await expect.poll(rows).toBe(3);
+	});
+
 	it('keeps the last good rendering up, with the error, while the text is mid-edit', async () => {
 		const props = $state({
 			doc: doc('[{"id":1,"name":"a"},{"id":2,"name":"b"}]')

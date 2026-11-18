@@ -4,6 +4,9 @@
 	import type { OpenLink } from './render/links';
 	import type { DocSource } from './render/schema-check.svelte';
 	import Preview from './render/Preview.svelte';
+	import Outline from './render/Outline.svelte';
+	import StructureView from './render/StructureView.svelte';
+	import type { DocumentView } from './render/views';
 	import PrintedName from './render/PrintedName.svelte';
 	import BrandLine from './render/BrandLine.svelte';
 	import { followColorScheme, useFonts } from './colorScheme';
@@ -30,8 +33,14 @@
 		maximizable = true,
 		onviewedits,
 		openLink,
-		atHeading
+		atHeading,
+		view = 'preview'
 	}: {
+		/**
+		 * The preview, or the document as the web app's outline or structure pane shows it: those
+		 * read neither hints nor theme, and `reveal` and `markPaths` reach only the outline.
+		 */
+		view?: DocumentView;
 		/** Opens a file a link names (see ViewerHost.openLink). */
 		openLink?: OpenLink;
 		/** The heading a link named in the file it opened, brought into view (see Preview). */
@@ -67,29 +76,43 @@
 	$effect(() => useFonts(settings.fonts, scheme));
 </script>
 
-<Preview
-	{value}
-	{path}
-	hints={settings.hints}
-	schemaHints={settings.schemaHints}
-	schema={settings.schema}
-	schemaFiles={settings.schemaFiles}
-	{source}
-	format={settings.format}
-	paging={settings.paging}
-	theme={settings.theme}
-	css={settings.css}
-	{reveal}
-	{markPaths}
-	{log}
-	{localFile}
-	{webMedia}
-	{maximizable}
-	{onviewedits}
-	{openLink}
-	{atHeading}
-	class="viewer-root {printedName ? 'printed' : ''}"
-/>
+<!-- The outline and the structure fill a height and scroll inside it: the outline under its find
+     box, the structure on a surface that pans. -->
+{#if view === 'outline'}
+	<div class="au-root viewer-root pane-root">
+		<Outline
+			{value}
+			{reveal}
+			{markPaths}
+		/>
+	</div>
+{:else if view === 'structure'}
+	<div class="au-root viewer-root pane-root">
+		<StructureView {value} />
+	</div>
+{:else}<Preview
+		{value}
+		{path}
+		hints={settings.hints}
+		schemaHints={settings.schemaHints}
+		schema={settings.schema}
+		schemaFiles={settings.schemaFiles}
+		{source}
+		format={settings.format}
+		paging={settings.paging}
+		theme={settings.theme}
+		css={settings.css}
+		{reveal}
+		{markPaths}
+		{log}
+		{localFile}
+		{webMedia}
+		{maximizable}
+		{onviewedits}
+		{openLink}
+		{atHeading}
+		class="viewer-root {printedName ? 'printed' : ''}"
+	/>{/if}
 {#if printedName}
 	<div class="printed-name">
 		<PrintedName
@@ -103,10 +126,17 @@
 <style>
 	@layer reset, base, components;
 	@layer components {
-		/* Preview's root, which this component has no element of its own around. */
+		/* Preview's root, which this component has no element of its own around. A host with
+		   something of its own above the viewer leaves it the rest of the window's height through
+		   --au-viewer-height. */
 		:global(.au-root.viewer-root) {
-			min-height: 100vh;
+			min-height: var(--au-viewer-height, 100vh);
 			padding: 1rem 0.625rem;
+		}
+		.pane-root {
+			display: flex;
+			height: var(--au-viewer-height, 100vh);
+			flex-direction: column;
 		}
 		@media print {
 			:global(.au-root.viewer-root.printed) {

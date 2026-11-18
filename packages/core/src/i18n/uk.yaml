@@ -619,9 +619,6 @@ extension:
   # Short label on a captured response whose rows are arrays without field names, like serialized
   # protobuf.
   positional: 'позиційний'
-  # Screen-reader name of the panels' list of ways to show a response: Preview, Outline,
-  # Structure.
-  showAs: 'Показати як'
   # Short label on a captured response that is a table; {count} is the row count.
   rows: |-
     {count, plural,
@@ -1822,6 +1819,8 @@ changelog:
 
 # The whole document, as the preview shows it.
 document:
+  # Name of the list of ways to show the document: Preview, Outline, Structure.
+  showAs: 'Показати як'
   # Screen-reader name of the button above the document that makes it fill the window.
   maximize: 'Розгорнути документ на все вікно'
   # Tooltip on that button.

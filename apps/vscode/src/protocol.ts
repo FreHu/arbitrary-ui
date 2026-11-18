@@ -158,4 +158,12 @@ export type ToHost =
 	 * A link in the shown file to a path, as written (`setup.md#install`): the host opens what it
 	 * names and answers by `id` (`linkOpened`). `create`: the reader asked to make the missing file.
 	 */
-	| { type: 'openLink'; id: number; href: string; create?: boolean };
+	| { type: 'openLink'; id: number; href: string; create?: boolean }
+	/**
+	 * What the reader picked that the next preview opens with (the view): kept by the extension,
+	 * as the webview's storage may be cleared, and handed to each preview as it opens.
+	 */
+	| { type: 'keep'; key: string; value: string };
+
+/** Where the extension's global state holds what previews keep (`keep`), by the webview's keys. */
+export const KEPT_STATE = 'arbitraryUi.kept';

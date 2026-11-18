@@ -158,6 +158,7 @@
 			onviewedits={doc.saveView ? (e) => (viewEdits = e) : undefined}
 			openLink={host.openLink}
 			{atHeading}
+			view={doc.view}
 		/>
 	{/key}
 </div>
