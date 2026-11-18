@@ -82,6 +82,8 @@ describe('markdown images by a path in the folder', () => {
 
 	it('never asks the page’s own address for them', async () => {
 		const paths = ['beside.png', 'flow.png', 'logo.png', 'gone.png'];
+		// The browser keeps 250 entries by default and drops the rest, which would pass this vacuously.
+		performance.setResourceTimingBufferSize(100_000);
 		performance.clearResourceTimings();
 		await showFile(
 			'![Beside](beside.png) ![Flow](img/flow.png) <img src="/assets/logo.png" alt="Root"> ![Gone](gone.png)\n'
