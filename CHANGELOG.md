@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-18
 
+- The column chooser shows each column as a column or below its row, and a button beside **Show all columns** turns the table into cards.
 - A folder of pictures opens as a gallery: thumbnails by name or date taken, one large with its details, and a table of them that filters the thumbnails.
 - The VS Code preview's top line holds the document's search beside Show as and the display settings, one height, and the preview no longer keeps a corner for it.
 - The web app's address names the layout, what each pane shows and a file in a remembered folder, so a copied link opens the same view.

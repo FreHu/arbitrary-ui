@@ -394,6 +394,9 @@ export interface MessageArgs {
 	'link.notShown': { file: string | number };
 	'link.outside': { file: string | number };
 	'link.several': { file: string | number };
+	'menu.cards': never;
+	'menu.cardsOffTitle': never;
+	'menu.cardsTitle': never;
 	'menu.collapse': never;
 	'menu.collapseTitle': never;
 	'menu.colour': never;
