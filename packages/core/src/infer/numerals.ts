@@ -4,6 +4,7 @@
  * digits. What locales write is CLDR's, as the browser's Intl.NumberFormat formats it; the spec
  * reads back what every locale it knows writes.
  */
+import { escapeRegExp } from './guards';
 
 /** The digits of every numbering system the browser formats, as their values. */
 const DIGITS = (() => {
@@ -25,8 +26,6 @@ const BIDI_MARKS = /[\u200e\u200f\u061c]/g;
 const OTHER_DIGIT = /\P{ASCII}/gu;
 const STARTS_AS_NUMBER = /^[\u200e\u200f\u061c]*[-−]?\p{Nd}/u;
 
-const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
 /** A cell with ASCII digits and an ASCII minus; its separators as they were. */
 const normalize = (cell: string) =>
 	cell
@@ -45,12 +44,12 @@ interface Convention {
  */
 const CONVENTIONS: Convention[] = DECIMALS.flatMap((decimal) =>
 	GROUPS.filter((g) => g !== decimal).map((group) => {
-		const g = escape(group);
+		const g = escapeRegExp(group);
 		const whole = `(?:[1-9]\\d{0,2}(?:${g}\\d{3}){1,4}|[1-9]\\d?(?:${g}\\d{2}){1,4}${g}\\d{3}|0|[1-9]\\d{0,14})`;
 		return {
 			group,
 			decimal,
-			re: new RegExp(`^-?${whole}(?:${escape(decimal)}\\d+)?$`)
+			re: new RegExp(`^-?${whole}(?:${escapeRegExp(decimal)}\\d+)?$`)
 		};
 	})
 );

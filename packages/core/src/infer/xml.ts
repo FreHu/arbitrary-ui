@@ -10,7 +10,7 @@
 // (`&nbsp;`), nothing is expanded and nothing outside the text is ever read.
 import { SaxesParser } from 'saxes';
 import { namesWrittenAsIs } from './csv';
-import { BOOLEAN, NUMBER } from './guards';
+import { BOOLEAN, escapeRegExp, NUMBER } from './guards';
 import {
 	EVERY,
 	everyPattern,
@@ -283,8 +283,9 @@ function attributeRange(
 	name: string
 ): TextRange | undefined {
 	const tag = text.slice(el.start, el.tagEnd);
-	const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-	const m = new RegExp(`\\s(${escaped}\\s*=\\s*(?:"[^"]*"|'[^']*'))`).exec(tag);
+	const m = new RegExp(
+		`\\s(${escapeRegExp(name)}\\s*=\\s*(?:"[^"]*"|'[^']*'))`
+	).exec(tag);
 	if (!m) return undefined;
 	const start = el.start + m.index + m[0].length - m[1].length;
 	return { start, end: start + m[1].length };

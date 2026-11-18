@@ -2,14 +2,13 @@
 // `15. 3. 2024`, `15/03/2024 14:30`, `15-03-2024`, `3/15/2024`. A cell alone can't say which part
 // is the month in `03/04/2024`, so a column reads only when one order fits every cell, as
 // localNumbers does for `1,234`. Dots are day first wherever they are used.
+import { twoDigits } from './guards';
 
 const TIME = '(?:[ T]+(\\d{1,2}):(\\d{2})(?::(\\d{2}))?)?';
 const DOTTED = new RegExp(
 	`^(\\d{1,2})\\.\\s?(\\d{1,2})\\.\\s?(\\d{4})${TIME}$`
 );
 const SLASHED = new RegExp(`^(\\d{1,2})([/-])(\\d{1,2})\\2(\\d{4})${TIME}$`);
-
-const pad = (n: number) => String(n).padStart(2, '0');
 
 /** `2024-03-15` or `2024-03-15T14:30`, when the parts name a real day and time. */
 export function isoOfParts(
@@ -22,11 +21,11 @@ export function isoOfParts(
 	const at = new Date(Date.UTC(year, month - 1, day));
 	if (at.getUTCMonth() !== month - 1 || at.getUTCDate() !== day)
 		return undefined;
-	const date = `${year}-${pad(month)}-${pad(day)}`;
+	const date = `${year}-${twoDigits(month)}-${twoDigits(day)}`;
 	if (!time) return date;
 	const [h, min, s] = [Number(time[0]), Number(time[1]), Number(time[2] ?? 0)];
 	if (h > 23 || min > 59 || s > 59) return undefined;
-	return `${date}T${pad(h)}:${pad(min)}${time[2] ? `:${pad(s)}` : ''}`;
+	return `${date}T${twoDigits(h)}:${twoDigits(min)}${time[2] ? `:${twoDigits(s)}` : ''}`;
 }
 
 type Order = 'dmy' | 'mdy';

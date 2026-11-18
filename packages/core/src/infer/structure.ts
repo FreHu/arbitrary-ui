@@ -6,6 +6,7 @@
  *
  * Built in one pass over the document with a stack, not by recursion: depth costs nothing.
  */
+import { isBranch } from './find';
 
 /** What an object, list or map holds, merged over every place it occurs. */
 export type MergedShape = ObjectShape | ListShape | MapShape;
@@ -85,9 +86,6 @@ const TOP_LIMIT = 200;
 const MAP_KEYS = 32;
 /** The share of a map's values that are objects or lists. */
 const MAP_SHARE = 0.8;
-
-const isBranch = (v: unknown): v is object =>
-	typeof v === 'object' && v !== null && !(v instanceof Date);
 
 const newStats = (): ValueStats => ({
 	string: 0,

@@ -9,7 +9,7 @@
  * - syslog: RFC 3164 (`Oct 27 10:00:00 web1 sshd[42]: …`) and RFC 5424 (`<34>1 2026-…`).
  * - Plain lines: `2026-10-27 10:00:00,123 ERROR [main] c.e.App - message`, Java, Python, .NET.
  */
-import { isPlainObject, NUMBER } from './guards';
+import { isPlainObject, NUMBER, twoDigits } from './guards';
 import { parseJsonStringFresh } from './json';
 
 export type LogFormat = 'json' | 'logfmt' | 'access' | 'syslog' | 'plain';
@@ -128,7 +128,7 @@ function accessTime(s: string): string {
 			s
 		);
 	if (!m) return s;
-	const month = String(MONTHS.indexOf(m[2]) + 1).padStart(2, '0');
+	const month = twoDigits(MONTHS.indexOf(m[2]) + 1);
 	return `${m[3]}-${month}-${m[1]}T${m[4]}${m[5]}:${m[6]}`;
 }
 

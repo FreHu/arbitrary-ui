@@ -4,7 +4,7 @@
  * Keys sort in time order as plain strings (`2026-03`, `2026-W11`, `2026-Q1`).
  */
 import { t } from '../i18n/language.svelte';
-import { extent } from './guards';
+import { extent, twoDigits } from './guards';
 import { DAY_MS } from './time-units';
 import { dateFormat } from '../i18n/intl';
 
@@ -47,8 +47,6 @@ function calendar(d: Date, timeZone?: string) {
 	};
 }
 
-const pad = (n: number) => String(n).padStart(2, '0');
-
 /** ISO 8601 week: weeks start on Monday, week 1 holds the year's first Thursday. */
 function isoWeek(
 	y: number,
@@ -73,13 +71,13 @@ export function bucketKey(
 	const c = calendar(d, timeZone);
 	switch (bucket) {
 		case 'day':
-			return `${c.y}-${pad(c.m)}-${pad(c.d)}`;
+			return `${c.y}-${twoDigits(c.m)}-${twoDigits(c.d)}`;
 		case 'week': {
 			const w = isoWeek(c.y, c.m, c.d);
-			return `${w.year}-W${pad(w.week)}`;
+			return `${w.year}-W${twoDigits(w.week)}`;
 		}
 		case 'month':
-			return `${c.y}-${pad(c.m)}`;
+			return `${c.y}-${twoDigits(c.m)}`;
 		case 'quarter':
 			return `${c.y}-Q${Math.ceil(c.m / 3)}`;
 		case 'year':

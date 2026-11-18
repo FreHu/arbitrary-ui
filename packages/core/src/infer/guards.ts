@@ -32,6 +32,13 @@ export const HTTP_URL = /^https?:\/\/\S+$/i;
 /** A BCP 47 language tag as a regex source, `cs`, `pt-BR`, `zh-Hant-TW`: to match with the `i` flag. */
 export const LANGUAGE_TAG = '[a-z]{2,3}(?:-[a-z0-9]{2,8})*';
 
+/** `7` → `07`: a date or time part in two digits. */
+export const twoDigits = (n: number) => String(n).padStart(2, '0');
+
+/** Text matched literally inside a RegExp. */
+export const escapeRegExp = (s: string) =>
+	s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 /** Whether text opens with a URL scheme: `https:`, `data:`, `mailto:`. */
 export const hasScheme = (s: string) => /^[a-z][a-z0-9+.-]*:/i.test(s);
 
