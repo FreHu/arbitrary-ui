@@ -12,7 +12,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
-import { APP_URL as URL, loadExample } from './lib/app.ts';
+import { APP_URL as URL, loadExample, openApp } from './lib/app.ts';
 
 const EXAMPLES = [
 	'Orders with hints and CSS',
@@ -122,8 +122,9 @@ function measure({
 }
 
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
-await page.goto(URL);
+const { page } = await openApp(browser, {
+	viewport: { width: 1440, height: 1000 }
+});
 await page.waitForTimeout(1500);
 const all: Finding[] = [];
 

@@ -23,7 +23,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { chromium, type Browser, type Page, type Request } from 'playwright';
-import { APP_URL, painted } from './lib/app.ts';
+import { APP_URL, documentsNav, openApp, painted } from './lib/app.ts';
 
 const OUT = join(import.meta.dirname, '..', '.scratch', 'frederik', 'visual');
 const MAX_HEIGHT = 4000;
@@ -77,14 +77,8 @@ const STILL_CSS = `*, *::before, *::after {
 
 /** The sidebar's examples, every category opened: [category, id] in the sidebar's order. */
 async function listExamples(browser: Browser): Promise<[string, string][]> {
-	const page = await browser.newPage({
-		viewport: { width: 1400, height: 900 }
-	});
-	await page.goto(APP_URL);
-	await page.getByRole('heading', { name: 'Arbitrary UI' }).waitFor();
-	const nav = page.getByRole('navigation', { name: 'Documents' });
-	if (!(await nav.isVisible()))
-		await page.getByRole('button', { name: 'Documents' }).click();
+	const { page } = await openApp(browser);
+	const nav = await documentsNav(page);
 	const closed = nav.locator('button[aria-expanded="false"]');
 	while (await closed.count()) await closed.first().click();
 	const list = await nav.evaluate((n) =>

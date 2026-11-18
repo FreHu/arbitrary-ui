@@ -4,15 +4,14 @@ import type { Browser, CDPSession, Page } from 'playwright';
 export const APP_URL = process.env.URL ?? 'http://localhost:5317/app';
 
 /**
- * The app in a new desktop-sized page, loaded, with a DevTools session for the heap and its
- * long tasks recorded (see longTasks).
+ * The app in a new page, desktop-sized unless `viewport` says otherwise, loaded, with a DevTools
+ * session for the heap and its long tasks recorded (see longTasks).
  */
 export async function openApp(
-	browser: Browser
+	browser: Browser,
+	{ viewport = { width: 1400, height: 900 } } = {}
 ): Promise<{ page: Page; cdp: CDPSession }> {
-	const page = await browser.newPage({
-		viewport: { width: 1400, height: 900 }
-	});
+	const page = await browser.newPage({ viewport });
 	const cdp = await page.context().newCDPSession(page);
 	await page.goto(APP_URL);
 	await page.getByRole('heading', { name: 'Arbitrary UI' }).waitFor();
@@ -20,15 +19,21 @@ export async function openApp(
 	return { page, cdp };
 }
 
+/** The sidebar's list of documents, once the app is up, opening the sidebar if it is closed. */
+export async function documentsNav(page: Page) {
+	const nav = page.getByRole('navigation', { name: 'Documents' });
+	await page.getByRole('heading', { name: 'Arbitrary UI' }).waitFor();
+	if (!(await nav.isVisible()))
+		await page.getByRole('button', { name: 'Documents' }).click();
+	return nav;
+}
+
 /** Picks an example in the sidebar, by id or `{ label }`, opening the sidebar if it is closed. */
 export async function loadExample(
 	page: Page,
 	example: string | { label: string }
 ) {
-	const nav = page.getByRole('navigation', { name: 'Documents' });
-	await page.getByRole('heading', { name: 'Arbitrary UI' }).waitFor();
-	if (!(await nav.isVisible()))
-		await page.getByRole('button', { name: 'Documents' }).click();
+	const nav = await documentsNav(page);
 	const item =
 		typeof example === 'string'
 			? nav.locator(`[data-tooltip="${example}.json"]`)
