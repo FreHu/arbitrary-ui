@@ -507,14 +507,6 @@ export function keyTooltip(key: string, label: string): string | undefined {
 	return squash(key) === squash(label) ? undefined : key;
 }
 
-function toNumber(value: unknown): number | undefined {
-	if (typeof value === 'number') return value;
-	if (typeof value === 'bigint') return Number(value);
-	if (typeof value === 'string' && NUMERIC_STRING.test(value.trim()))
-		return Number(value);
-	return undefined;
-}
-
 const boolText = (b: boolean): Formatted => ({
 	kind: 'bool',
 	text: b ? t('value.yes') : t('value.no'),
@@ -632,9 +624,8 @@ function formatAs(
 	hint: Hint
 ): Formatted | undefined {
 	const raw = String(value);
-	const n = toNumber(value);
-	const num = (f: () => Formatted) =>
-		n === undefined || !Number.isFinite(n) ? undefined : f();
+	const n = numericOf(value);
+	const num = (f: () => Formatted) => (n === undefined ? undefined : f());
 	switch (kind) {
 		case 'markdown':
 			return typeof value === 'string'
