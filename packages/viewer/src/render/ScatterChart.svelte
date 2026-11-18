@@ -3,14 +3,7 @@
 	module
 >
 	import { tooltip } from './tooltip';
-	export interface ScatterPoint {
-		x: number;
-		y: number;
-		/** Index into `series`, for the colour; 0 without a colour column. */
-		series: number;
-		/** What the row is, for the tooltip. */
-		label: string;
-	}
+	import type { ScatterPoint } from './scatter-points';
 </script>
 
 <script lang="ts">

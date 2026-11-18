@@ -9,8 +9,9 @@ export const SCATTER_SERIES = MAX_SERIES - 1;
 export interface ScatterPoint {
 	x: number;
 	y: number;
-	/** The colour slot: an index into `series`. */
+	/** The colour slot: an index into `series`; 0 without a colour column. */
 	series: number;
+	/** What the row is, for the tooltip. */
 	label: string;
 }
 
@@ -44,9 +45,9 @@ export function scatterPoints(
 		ranked.map((k, i) => [k, Math.min(i, series.length - 1)])
 	);
 	const points = rows.flatMap((r) => {
-		const px = finiteNumber(r.cells[x]) ?? NaN;
-		const py = finiteNumber(r.cells[y]) ?? NaN;
-		if (!Number.isFinite(px) || !Number.isFinite(py)) return [];
+		const px = finiteNumber(r.cells[x]);
+		const py = finiteNumber(r.cells[y]);
+		if (px === undefined || py === undefined) return [];
 		return [
 			{
 				x: px,

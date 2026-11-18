@@ -186,7 +186,7 @@
 		const common = commonFields(filtered);
 		const groups = grouped.rows.flatMap((r) => {
 			const members = r.cells[GROUP_ROWS] as Record<string, unknown>[];
-			const s = spread(members.map((m) => finiteNumber(m[c]) ?? NaN));
+			const s = spread(members.flatMap((m) => finiteNumber(m[c]) ?? []));
 			return s ? [{ label: groupLabel(r), spread: s }] : [];
 		});
 		// Periods stay in time order; categories rank by their middle value.

@@ -186,7 +186,7 @@ export class TableChartState {
 		if (!c || !h.columns().includes(c)) return undefined;
 		const filtered = h.filtered();
 		const data = histogram(
-			filtered.map((r) => finiteNumber(r.cells[c]) ?? NaN)
+			filtered.flatMap((r) => finiteNumber(r.cells[c]) ?? [])
 		);
 		if (!data) return undefined;
 		const shared = commonFields(filtered);
