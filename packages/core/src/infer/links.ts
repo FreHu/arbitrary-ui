@@ -1,5 +1,6 @@
 // Values that conventionally lead somewhere: coordinates to a map, a bare domain to its site,
-// phone numbers to a call.
+// phone numbers to a call, a value to the page a `linkTemplate` hint names; addresses shortened
+// for a cell.
 import { isPlainObject } from './guards';
 import { keyWords } from './keys';
 import { t } from '../i18n/language.svelte';
@@ -107,4 +108,64 @@ export function telLink(
 	const digits = s.replace(/\D/g, '');
 	if (digits.length < 6 || digits.length > 15) return undefined;
 	return { href: `tel:${s.trim().startsWith('+') ? '+' : ''}${digits}` };
+}
+
+/** The token a `linkTemplate` hint replaces with the value. */
+const LINK_VALUE = '{value}';
+/** A template's own scheme, before the value goes in, so a value can't choose one. */
+const LINK_SCHEME = /^https?:\/\//i;
+
+/**
+ * Whether a template can make a link of a value: it starts with http(s), names `{value}`, and
+ * parses. Hints reach the viewer from hosts that skip parseHints, so formatValue asks too.
+ */
+export function isLinkTemplate(template: unknown): template is string {
+	if (
+		typeof template !== 'string'
+		|| !LINK_SCHEME.test(template)
+		|| !template.includes(LINK_VALUE)
+	)
+		return false;
+	try {
+		new URL(template.replaceAll(LINK_VALUE, 'x'));
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+/**
+ * The link a `linkTemplate` hint makes of a value: `{value}` is the value as written, encoded, so
+ * it stays one path segment. Undefined for an empty value, a number that isn't finite, a structure
+ * or a template that isn't one.
+ */
+export function linkFor(
+	template: string,
+	value: unknown
+): { href: string; title: string } | undefined {
+	const simple =
+		typeof value === 'string'
+		|| typeof value === 'bigint'
+		|| (typeof value === 'number' && Number.isFinite(value));
+	if (!simple || !isLinkTemplate(template)) return undefined;
+	const raw = String(value);
+	if (!raw) return undefined;
+	const u = new URL(template.replaceAll(LINK_VALUE, encodeURIComponent(raw)));
+	if (u.protocol !== 'http:' && u.protocol !== 'https:') return undefined;
+	return {
+		href: u.href,
+		title: t('value.openLink', { host: u.host })
+	};
+}
+
+/** The address without its scheme and query; the fragment stays, as it can be all that tells two apart (JSON-LD's `/#organization` and `/#website`). */
+export function shortUrl(s: string): string {
+	try {
+		const u = new URL(s);
+		const path = u.pathname === '/' && !u.hash ? '' : u.pathname;
+		const out = u.host + path + (u.search ? '?…' : '') + u.hash;
+		return out.length > 60 ? `${out.slice(0, 57)}…` : out;
+	} catch {
+		return s;
+	}
 }

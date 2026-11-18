@@ -2,6 +2,7 @@ import { DATE_BUCKETS, type DateBucket } from './buckets';
 import type { Conversion } from './convert';
 import { CLOCK_READINGS, type ClockReading } from './durations';
 import { internalKey, isOneOf, isPlainObject } from './guards';
+import { isLinkTemplate } from './links';
 import { MAX_DECIMALS } from './number-format';
 import { parseJson } from './json';
 import { queryError } from './jsonpath';
@@ -12,7 +13,6 @@ import { columnKey, type ColumnKey } from './shape';
 import { AGGREGATES, type Aggregate, type SortDir } from './table';
 import {
 	DATE_FORMATS,
-	isLinkTemplate,
 	isTimeZone,
 	NAMED_TONES,
 	type DateFormat,
