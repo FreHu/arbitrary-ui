@@ -123,6 +123,7 @@ Layout (`view`), which forces how a structure is laid out:
 - `pivot`: turns `{ a: {…}, b: {…} }` into one row per key with a column for each of `a`, `b`. It's automatic for translations keyed by language (missing keys highlighted) and configs keyed by environment (differences highlighted).
 - `diff`: compares two lists of rows, matched by a key column. Both comparisons follow the `compare` rules: see [Comparison rules](#comparison-rules).
 - `graph`: draws a table's rows as links between two of its columns, named by `from` and `to` (e.g. `"origin"`, `"destination"`).
+- `gallery` (the Pictures plugin): thumbnails of rows that each hold a picture (a path in the opened folder, or one in the data), with their details in a table under them.
 - one a plugin adds (Music's `playlist`; see each plugin's README).
 
 Charts, on the table: `$` when the data is the list itself, the list's path when it's inside (`"$.orders"` for `{ "orders": [...] }`):
