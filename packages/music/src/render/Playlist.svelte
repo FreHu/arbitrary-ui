@@ -14,13 +14,17 @@
 	import ClockTime from './ClockTime.svelte';
 	import ObjectView from '@arbitrary-ui/viewer/render/ObjectView.svelte';
 	import { provideQueue } from './playback.svelte';
-	import { albumId, lyricsIn, player, type Song } from './player.svelte';
-	import { mayLoad } from '@arbitrary-ui/viewer/render/web-media';
+	import { player } from './player.svelte';
+	import {
+		PageSongs,
+		rowByline,
+		rowCover,
+		rowTitle
+	} from './page-songs.svelte';
 	import { onDestroy, untrack } from 'svelte';
-	import { keyWords } from '@arbitrary-ui/core/infer/keys';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	import IconAudioWaveform from '~icons/lucide/audio-waveform';
-	import { audioOf, type Sound } from '../infer/audio';
+	import type { Sound } from '../infer/audio';
 	import { AlbumCheck, provideAlbumCheck } from './quality-album.svelte';
 	import { pictureWidth } from './quality-check.svelte';
 	import QualityBadge from './QualityBadge.svelte';
@@ -44,77 +48,34 @@
 
 	const s = settings();
 
-	/** Each song's sound, and what the player shows of it once this page is gone. */
-	const sounds = $derived(
-		tracks.map((row) => {
-			const v = row[soundKey];
-			const sound =
-				typeof v === 'string' ? audioOf(v, keyWords(soundKey), row) : undefined;
-			const song: Song = {
-				src: sound?.src ?? String(v),
-				title: titleOf(row),
-				artist: text(row.artist),
-				album: text(row.album),
-				cover: coverOf(row),
-				lyrics: lyricsIn(row),
-				local: !!sound?.local,
-				onWeb: !!sound && !sound.inline && !sound.local
-			};
-			return { sound, song };
-		})
+	const page = new PageSongs(
+		() => tracks,
+		untrack(() => soundKey),
+		s
 	);
-	const id = $derived(albumId(sounds.map((x) => x.song)));
-	/** The page's player is on these songs: it says which plays. */
-	const mine = $derived(player.album?.id === id);
+	const sounds = $derived(page.sounds);
 	/** The track shown while the player is elsewhere. */
 	let shown = $state(0);
-	const at = $derived(mine ? player.at : shown);
+	const at = $derived(page.mine ? player.at : shown);
 
 	function play(i: number) {
 		shown = i;
-		if (mine && i === player.at) return;
-		inBackground(
-			player.start(
-				{
-					id,
-					songs: sounds.map((x) => x.song),
-					file: async (src) => s.localFile?.(src),
-					mayLoad: (src) => mayLoad(s, src, 'sound')
-				},
-				i
-			)
-		);
+		page.play(i);
 	}
 
 	provideQueue(
 		{
 			get playing() {
-				return mine;
+				return page.mine;
 			},
 			start: () => play(at)
 		},
 		untrack(() => path.length) + 1
 	);
-	// Without a status bar to stop it from, the songs stop with their page.
-	onDestroy(() => {
-		if (mine && !player.shownIn) player.stop();
-	});
 
-	const text = (v: unknown) =>
-		typeof v === 'string' || typeof v === 'number' ? String(v) : undefined;
-	const titleOf = (row: Record<string, unknown>) =>
-		text(row.title)
-		?? text(row.name)
-		?? String(row[soundKey])
-			.split(/[/\\]/)
-			.at(-1)!
-			.replace(/\.\w+$/, '');
-	const bylineOf = (row: Record<string, unknown>) =>
-		[text(row.artist), text(row.album)].filter(Boolean).join(' · ');
-	const coverOf = (row: Record<string, unknown>) =>
-		typeof row.cover === 'string' && row.cover.startsWith('data:image/')
-			? row.cover
-			: undefined;
+	const titleOf = (row: Record<string, unknown>) => rowTitle(row, soundKey);
+	const bylineOf = rowByline;
+	const coverOf = rowCover;
 	const lengthOf = (row: Record<string, unknown>) =>
 		typeof row.duration === 'number' ? row.duration : undefined;
 

@@ -1,4 +1,4 @@
-import { audioOf } from './infer/audio';
+import { audioOf, lyricsFile, songFile } from './infer/audio';
 import { keyWords } from '@arbitrary-ui/core/infer/keys';
 import { isLrc } from './infer/lrc';
 import { musicCore } from './core';
@@ -9,6 +9,7 @@ import PeaksView from './render/PeaksView.svelte';
 import PianoRollView from './render/PianoRollView.svelte';
 import PlaylistView from './render/PlaylistView.svelte';
 import NowPlaying from './render/NowPlaying.svelte';
+import MusicFence from './render/MusicFence.svelte';
 import { providePlayback, stageDepth } from './render/playback.svelte';
 import IconListMusic from '~icons/lucide/list-music';
 
@@ -24,6 +25,14 @@ export const music: ViewerPlugin = {
 	},
 	icons: { playlist: IconListMusic },
 	statusBar: NowPlaying,
+	// Songs and lyrics in the opened folder, listed by path; a block of links stays code.
+	fences: {
+		music: {
+			component: MusicFence,
+			draws: (code) =>
+				code.split('\n').some((l) => songFile(l) || lyricsFile(l))
+		}
+	},
 	objectLayout: () => {
 		// A sound and its lyrics side by side in an object share where the sound is.
 		providePlayback();

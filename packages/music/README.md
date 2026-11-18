@@ -44,6 +44,22 @@ Open several songs together, or use the play button on a sidebar folder that hol
   - a `song.lrc` beside `song.mp3`, which wins over the tags
 - The **Spoken lyrics** example is read aloud by Windows' speech engine, so you can hear the timing match.
 
+## In markdown
+
+A ` ```music ` block lists songs by their paths in the opened folder, one per line, from the markdown file's own folder (`songs/intro.mp3`, `../music/intro.flac`, `/music/intro.mp3` from the folder's root):
+
+````md
+```music
+songs/02 Afternoon.mp3
+```
+````
+
+- One song plays in the text: its cover, title and artist from its tags, the waveform, and the spectrogram or a visualization once it plays. Its lyrics come from a `.lrc` beside it, or else from its tags, and the line being sung shows under the waveform. It plays on while you edit the markdown, and in the status bar as a playlist does.
+- A `.lrc` the block lists shows in full under its song, each line with its time: the line being sung lights up, and a click on one plays from there. It goes with the song of the same name, or with the only song when there's one. Lyrics the block lists for no song show on their own.
+- Several songs play as a playlist, which goes on in the status bar as any playlist does.
+- Only files in the opened folder play. A link or anything else that isn't such a path is named over the player as not played, and a block of links alone stays code. A link to a song elsewhere in the text stays a link.
+- Its tags are read from the file's first 8 MB and last 128 bytes, not the whole of it.
+
 ## Hints
 
 - `"format": "audio"`: a player for any link, a `data:audio/…` URI or base64 sound.
@@ -61,6 +77,7 @@ As the app's own ([customizing.md](../../docs/customizing.md#custom-css)):
 | `.au-lyrics`, `.au-lyric`                                | Synchronized lyrics, each line (`aria-current` on the one being sung)          |
 | `.au-playlist`, `.au-tracks`, `.au-track`                | A playlist, its list of songs, each song (`aria-current` on the one playing)   |
 | `.au-now-playing`, `.au-now-lyric`                       | The player in the status bar, and the lyric line being sung in it              |
+| `.au-music`                                              | A ` ```music ` block's songs in markdown                                       |
 | `.au-quality`, `.au-quality-report`                      | A song's quality check, and what it found                                      |
 | `.au-quality-badge`, `.au-quality-picture`               | The verdict's tag (`.good`, `.doubtful`, `.bad`), the whole track's picture    |
 

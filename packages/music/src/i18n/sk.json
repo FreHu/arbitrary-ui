@@ -42,6 +42,7 @@
 	"music.bar.stopTitle": "Zastaví skladby a zavrie prehrávač",
 	"music.bar.position": "Miesto v skladbe",
 	"music.bar.couldNotPlay": "nedá sa prehrať",
+	"music.fence.skipped": "Neprehrané: {lines}. Hudobný blok prehráva len zvukové súbory v otvorenom priečinku, podľa ich cesty",
 	"music.sidebar.playFolder": "Prehrať skladby z priečinka „{name}“",
 	"music.sidebar.playFolderTitle": "Prehrať skladby z neho jednu po druhej, v poradí podľa názvov",
 	"music.quality.check": "Skontrolovať kvalitu",

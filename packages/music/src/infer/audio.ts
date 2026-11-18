@@ -6,6 +6,7 @@ import {
 } from '@arbitrary-ui/core/infer/base64';
 import {
 	HTTP_URL,
+	hasScheme,
 	isFiniteNumber,
 	keyInEveryRow,
 	localPath
@@ -113,6 +114,37 @@ function siblingMime(parent: unknown): string | undefined {
  * (Google TTS `audioContent`, ElevenLabs `audio_base64`), or a link that is audio by its
  * extension, its key (`previewUrl` of a track, `audio`) or a sibling `audio/*` type.
  */
+/** A line naming a file by its path in the opened folder; a URL isn't one. */
+function folderPath(line: string): string | undefined {
+	const p = line.trim();
+	if (!p || hasScheme(p) || p.startsWith('//') || p.includes('\\'))
+		return undefined;
+	return p;
+}
+
+/** A music block's line naming synchronized lyrics in the opened folder: `song.lrc`. */
+export const lyricsFile = (line: string): string | undefined => {
+	const p = folderPath(line);
+	return p && /\.lrc$/i.test(p) ? p : undefined;
+};
+
+/**
+ * A sound file named by a path in the opened folder, as a music block lists them: `song.mp3`,
+ * `../music/song.flac`, `/music/song.mp3` from the folder's root. A link or any other URL isn't:
+ * the block plays only what the reader opened.
+ */
+export function songFile(line: string): Sound | undefined {
+	const p = folderPath(line);
+	const ext = p && AUDIO_EXT.exec(p)?.[1].toLowerCase();
+	if (!ext) return undefined;
+	return {
+		src: p,
+		format: FORMAT[ext],
+		inline: false,
+		local: true
+	};
+}
+
 export function audioOf(
 	s: string,
 	/** The key's words (see keyWords). */

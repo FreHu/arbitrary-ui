@@ -25,7 +25,7 @@
 	import { settings } from '@arbitrary-ui/viewer/render/context';
 	import { mayLoad } from '@arbitrary-ui/viewer/render/web-media';
 	import { FileBeside } from '@arbitrary-ui/viewer/render/file-beside.svelte.ts';
-	import { playbackNearby, queueNearby } from './playback.svelte';
+	import { playbackNearby, queueNearby, type Queue } from './playback.svelte';
 	import { player } from './player.svelte';
 	import LyricText from './LyricText.svelte';
 	import QualityButton from './QualityButton.svelte';
@@ -34,7 +34,9 @@
 		sound,
 		caption,
 		stage = false,
-		heading
+		heading,
+		named = false,
+		queue: given
 	}: {
 		sound: Sound;
 		caption: string;
@@ -42,6 +44,10 @@
 		stage?: boolean;
 		/** Its title and artist, when the data says: what a full-screen picture names. */
 		heading?: string;
+		/** Named above it (a music block's title): the caption shows only to say what went wrong. */
+		named?: boolean;
+		/** The page's player plays it, for a page that hands it over itself (a music block). */
+		queue?: Queue;
 	} = $props();
 
 	/**
@@ -52,7 +58,7 @@
 
 	/** In a playlist, set when this track's sound plays across the page. */
 	const nearQueue = queueNearby();
-	const queue = $derived(stage ? nearQueue : undefined);
+	const queue = $derived(given ?? (stage ? nearQueue : undefined));
 	/** The track the page's player plays: shown here, played by it, not by an <audio> of its own. */
 	const shared = $derived(queue?.playing ? player : undefined);
 
@@ -99,6 +105,10 @@
 	/** It couldn't play: a link that's gone, a format the browser can't read. */
 	let ownFailed = $state(false);
 	const failed = $derived(shared ? shared.failed : ownFailed);
+	/** Named above it and nothing wrong: no caption in its row. */
+	const quiet = $derived(
+		named && !beside.missing && !beside.failed && !failed && !playedLink
+	);
 
 	/** Why there's nothing to draw: a file not in the folder, or a link played from where it lives. */
 	const captionTitle = $derived.by(() => {
@@ -321,7 +331,7 @@
 		{/if}
 		{#if !stage}
 			{@render clockText()}
-			{@render captionText()}
+			{#if !quiet}{@render captionText()}{/if}
 		{/if}
 	</div>
 	<!-- The lyric line being sung. Its room is kept while there are lyrics, so the spectrogram

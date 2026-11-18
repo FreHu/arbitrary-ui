@@ -86,6 +86,8 @@ music:
     stopTitle: 'Зупиняє пісні й закриває плеєр'
     position: 'Місце в пісні'
     couldNotPlay: 'не вдалося відтворити'
+  fence:
+    skipped: 'Не відтворено: {lines}. Музичний блок відтворює лише звукові файли у відкритій папці, за їхнім шляхом'
   sidebar:
     # Screen-reader name of the icon button on a folder that holds songs. {name} is the folder name.
     playFolder: 'Відтворити пісні з «{name}»'

@@ -42,6 +42,7 @@
 	"music.bar.stopTitle": "Stops the songs and closes the player",
 	"music.bar.position": "Position in the song",
 	"music.bar.couldNotPlay": "couldn't play",
+	"music.fence.skipped": "Not played: {lines}. A music block plays only sound files in the opened folder, by their path",
 	"music.sidebar.playFolder": "Play the songs in “{name}”",
 	"music.sidebar.playFolderTitle": "Play the songs in it one after another, in the order of their names",
 	"music.quality.check": "Check quality",

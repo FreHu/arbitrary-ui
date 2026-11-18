@@ -86,6 +86,8 @@ music:
     stopTitle: 'Zastaví skladby a zavrie prehrávač'
     position: 'Miesto v skladbe'
     couldNotPlay: 'nedá sa prehrať'
+  fence:
+    skipped: 'Neprehrané: {lines}. Hudobný blok prehráva len zvukové súbory v otvorenom priečinku, podľa ich cesty'
   sidebar:
     # Screen-reader name of the icon button on a folder that holds songs. {name} is the folder name.
     playFolder: 'Prehrať skladby z priečinka „{name}“'

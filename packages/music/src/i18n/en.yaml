@@ -95,6 +95,11 @@ music:
     position: 'Position in the song'
     # After the song's title when its file couldn't be read or played.
     couldNotPlay: "couldn't play"
+  # A ```music block in markdown, which lists songs by their paths in the opened folder.
+  fence:
+    # Over the block's player, for lines that aren't such a path (a link, a word). {lines} is them
+    # as a list, e.g. https://example.com/a.mp3 and notes.txt.
+    skipped: 'Not played: {lines}. A music block plays only sound files in the opened folder, by their path'
   sidebar:
     # Screen-reader name of the icon button on a folder that holds songs. {name} is the folder name.
     playFolder: 'Play the songs in “{name}”'

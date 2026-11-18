@@ -42,6 +42,7 @@
 	"music.bar.stopTitle": "Зупиняє пісні й закриває плеєр",
 	"music.bar.position": "Місце в пісні",
 	"music.bar.couldNotPlay": "не вдалося відтворити",
+	"music.fence.skipped": "Не відтворено: {lines}. Музичний блок відтворює лише звукові файли у відкритій папці, за їхнім шляхом",
 	"music.sidebar.playFolder": "Відтворити пісні з «{name}»",
 	"music.sidebar.playFolderTitle": "Відтворити пісні з неї одну за одною, за порядком назв",
 	"music.quality.check": "Перевірити якість",

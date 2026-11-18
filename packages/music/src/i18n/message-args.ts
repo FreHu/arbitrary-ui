@@ -12,6 +12,7 @@ export interface MessageArgs {
 	'music.couldNotPlayTitle': { src: string | number };
 	'music.elapsedOf': { length: string | number; time: string | number };
 	'music.exitFullScreen': never;
+	'music.fence.skipped': { lines: string | number };
 	'music.fullScreen': never;
 	'music.fullScreenTitle': never;
 	'music.linkTitle': never;
