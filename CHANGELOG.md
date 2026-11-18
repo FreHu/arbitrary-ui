@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-18
 
+- The Hints schema example shows each option's values as well as the list explaining them.
 - A small table that hides columns shows its column chooser, with how many it hides, instead of leaving them unmentioned.
 - An object whose every field the hints hide says so when opened, instead of opening to nothing.
 - Code inside a line of markdown text is set off in the theme's accent colour, a darker shade in light mode and a lighter one in dark, so it reads apart from the words around it.
