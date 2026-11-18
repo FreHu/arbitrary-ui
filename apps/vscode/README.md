@@ -28,6 +28,8 @@ For `orders.json`, the preview also reads:
 - `arbitraryUi.theme`: a built-in look (Plain, Paper, Nord, Outline, Terminal).
 - `arbitraryUi.followCursor`: bring the value under the cursor into view (on by default).
 
+The **display settings** button on the preview's top line sets the rest, as the web app does: rows per page, where the page buttons go, the fonts, how numbers and dates are written, the time zone, relative dates, and headings as written in the data. Every preview uses them, they stay after VS Code restarts, and Settings Sync carries them along. Light or dark follows VS Code's colour theme and the language its display language, so the menu doesn't offer them.
+
 The extension speaks VS Code's display language where it has a translation (English, Czech, Slovak and Ukrainian): its commands, settings and messages, and the preview.
 
 ## License

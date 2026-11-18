@@ -44,7 +44,10 @@ describe('the extension host bundle', () => {
 			const extension = createRequire(import.meta.url)(
 				join(outDir, 'extension.cjs')
 			) as { activate(context: unknown): void };
-			const context = { subscriptions: [] as unknown[] };
+			const context = {
+				subscriptions: [] as unknown[],
+				globalState: { setKeysForSync() {} }
+			};
 			extension.activate(context);
 			expect(context.subscriptions.length).toBeGreaterThan(0);
 		} finally {

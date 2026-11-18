@@ -87,3 +87,67 @@ test('Show as switches the preview to the outline and the structure, and back', 
 			await shoot(page, 'views-5-preview-again');
 		}
 	));
+
+test('the display settings: rows per page holds when the preview closes and opens again', () =>
+	withVSCode(
+		'display-settings',
+		{ examples: [example('01-tables')] },
+		async ({ page, step }) => {
+			await step('open 06-large-table.json and its preview');
+			await openFile(page, '06-large-table.json');
+			await clickOpenPreview(page);
+			let view = preview(page);
+			const rows = () =>
+				view
+					.locator('.au-table')
+					.first()
+					.locator(':scope > tbody > tr')
+					.count();
+			await view.locator('.au-table').first().waitFor({ timeout: 20_000 });
+			const before = await rows();
+
+			await step('open the display settings: what VS Code sets is left out');
+			await view.getByRole('button', { name: 'Display settings' }).click();
+			const menu = view.getByRole('dialog', { name: 'Display settings' });
+			await menu.waitFor();
+			for (const name of ['Theme', 'Language'])
+				assert.equal(
+					await menu.getByRole('combobox', { name, exact: true }).count(),
+					0,
+					name
+				);
+			await shoot(page, 'settings-1-menu');
+
+			await step('Rows per page → 10, and close the menu');
+			const pageSize = menu.getByRole('combobox', { name: 'Rows per page' });
+			await pageSize.selectOption('10');
+			await page.keyboard.press('Escape');
+			await menu.waitFor({ state: 'hidden' });
+			for (let i = 0; i < 50 && (await rows()) !== 10; i++)
+				await page.waitForTimeout(100);
+			assert.equal(await rows(), 10, `${before} rows before`);
+			await shoot(page, 'settings-2-ten-rows');
+
+			await step('close the preview');
+			const previewTab = page.locator('.tab', { hasText: 'Preview' });
+			await previewTab.click();
+			await page.keyboard.press('Control+W');
+			await previewTab.waitFor({ state: 'detached' });
+
+			await step('open it again: 10 rows a page, and 10 in the menu');
+			await page.locator('.tab', { hasText: '06-large-table.json' }).click();
+			await clickOpenPreview(page);
+			view = preview(page);
+			await view.locator('.au-table').first().waitFor({ timeout: 20_000 });
+			assert.equal(await rows(), 10);
+			await view.getByRole('button', { name: 'Display settings' }).click();
+			assert.equal(
+				await view
+					.getByRole('dialog', { name: 'Display settings' })
+					.getByRole('combobox', { name: 'Rows per page' })
+					.inputValue(),
+				'10'
+			);
+			await shoot(page, 'settings-3-reopened');
+		}
+	));

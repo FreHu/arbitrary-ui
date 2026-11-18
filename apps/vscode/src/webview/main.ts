@@ -17,6 +17,7 @@ import { builtInTheme } from '@arbitrary-ui/viewer/themes/index';
 import { flushSync, mount } from 'svelte';
 import { oneOf } from '@arbitrary-ui/core/input/storage';
 import { DOCUMENT_VIEWS, VIEW_KEY } from '@arbitrary-ui/viewer/render/views';
+import { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
 import { kept } from './kept';
 import Toolbar from './Toolbar.svelte';
 import './webview.css';
@@ -83,6 +84,7 @@ const settings = (m: {
 });
 
 const store = kept((m) => host.postMessage(m));
+const display = new DisplaySettings(store);
 mount(Toolbar, {
 	target: document.body.insertBefore(
 		document.createElement('div'),
@@ -90,6 +92,7 @@ mount(Toolbar, {
 	),
 	props: {
 		view: oneOf(store.load(VIEW_KEY), DOCUMENT_VIEWS, 'preview'),
+		settings: display,
 		kept: store,
 		onchange(changes) {
 			chosen = { ...chosen, ...changes };
@@ -206,6 +209,11 @@ window.addEventListener('message', (e: MessageEvent<ToWebview>) => {
 });
 
 async function receive(m: ToWebview) {
+	if (m.type === 'kept') {
+		store.replace(m.values);
+		display.load();
+		return;
+	}
 	if (m.type === 'linkOpened') {
 		linkAnswers.get(m.id)?.(m.result);
 		linkAnswers.delete(m.id);

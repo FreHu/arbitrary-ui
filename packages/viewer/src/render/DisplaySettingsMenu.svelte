@@ -3,7 +3,11 @@
 	import { fallbackChain } from '@arbitrary-ui/core/i18n/index';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { DATA_LOCALES, UI_LANGUAGES } from '../locales';
-	import { PAGE_SIZE_CHOICES, type DisplaySettings } from '../settings.svelte';
+	import {
+		PAGE_SIZE_CHOICES,
+		type DisplaySettings,
+		type HostSetting
+	} from '../settings.svelte';
 	import { builtInThemes } from '../themes/index';
 	import { below, floating } from './floating';
 	import { tooltip } from './tooltip';
@@ -17,8 +21,14 @@
 		settings,
 		addedLanguages = [],
 		savesView = false,
+		omit = [],
 		class: buttonClass = ''
 	}: {
+		/**
+		 * Settings the host keeps in a place of its own, not offered here: VS Code's colour theme,
+		 * display language and settings.
+		 */
+		omit?: readonly HostSetting[];
 		settings: DisplaySettings;
 		/** Languages the host has beyond the bundled ones (the reader's own `xx.ui.json` files). */
 		addedLanguages?: string[];
@@ -27,6 +37,8 @@
 		/** The button's classes, to match the host's other buttons. */
 		class?: string;
 	} = $props();
+
+	const offered = (setting: HostSetting) => !omit.includes(setting);
 
 	/** A locale named in its own language: Čeština, Deutsch (Österreich). */
 	const endonym = (tag: string) => {
@@ -93,31 +105,35 @@
 		aria-label={t('app.displaySettings')}
 		tabindex="-1"
 	>
-		<label class="field small-label">
-			{t('app.theme')}
-			<select
-				bind:value={settings.theme}
-				class="form-control"
-			>
-				<option value="system">{t('app.themeSystem')}</option>
-				<option value="light">{t('app.themeLight')}</option>
-				<option value="dark">{t('app.themeDark')}</option>
-			</select>
-		</label>
-		<label class="field small-label">
-			{t('sidebar.themes')}
-			<select
-				bind:value={settings.look}
-				class="form-control"
-			>
-				<option value="">{t('sidebar.defaultLook')}</option>
-				{#each lookGroups as g (g.label)}<optgroup label={g.label}>
-						{#each g.themes as th (th.id)}<option value={th.id}>
-								{th.name}
-							</option>{/each}
-					</optgroup>{/each}
-			</select>
-		</label>
+		{#if offered('theme')}
+			<label class="field small-label">
+				{t('app.theme')}
+				<select
+					bind:value={settings.theme}
+					class="form-control"
+				>
+					<option value="system">{t('app.themeSystem')}</option>
+					<option value="light">{t('app.themeLight')}</option>
+					<option value="dark">{t('app.themeDark')}</option>
+				</select>
+			</label>
+		{/if}
+		{#if offered('look')}
+			<label class="field small-label">
+				{t('sidebar.themes')}
+				<select
+					bind:value={settings.look}
+					class="form-control"
+				>
+					<option value="">{t('sidebar.defaultLook')}</option>
+					{#each lookGroups as g (g.label)}<optgroup label={g.label}>
+							{#each g.themes as th (th.id)}<option value={th.id}>
+									{th.name}
+								</option>{/each}
+						</optgroup>{/each}
+				</select>
+			</label>
+		{/if}
 		<label
 			class="field small-label"
 			use:tooltip={t('app.fontsTitle')}
@@ -131,18 +147,20 @@
 				<option value="system">{t('app.fontsSystem')}</option>
 			</select>
 		</label>
-		<label class="field small-label">
-			{t('settings.language')}
-			<select
-				bind:value={settings.locale}
-				class="form-control"
-			>
-				<option value="">{t('settings.browserLanguage')}</option>
-				{#each languages as id (id)}<option value={id}>
-						{endonym(id)}
-					</option>{/each}
-			</select>
-		</label>
+		{#if offered('language')}
+			<label class="field small-label">
+				{t('settings.language')}
+				<select
+					bind:value={settings.locale}
+					class="form-control"
+				>
+					<option value="">{t('settings.browserLanguage')}</option>
+					{#each languages as id (id)}<option value={id}>
+							{endonym(id)}
+						</option>{/each}
+				</select>
+			</label>
+		{/if}
 		<label class="field small-label">
 			{t('settings.dataFormat')}
 			<select
@@ -219,17 +237,19 @@
 				<option value="bottom">{t('settings.pagerBottom')}</option>
 			</select>
 		</label>
-		<label
-			class="check-label check"
-			use:tooltip={t('webMedia.settingTitle')}
-		>
-			<input
-				type="checkbox"
-				bind:checked={settings.webMediaOn}
-				class="checkbox"
-			/>
-			{t('webMedia.setting')}
-		</label>
+		{#if offered('webMedia')}
+			<label
+				class="check-label check"
+				use:tooltip={t('webMedia.settingTitle')}
+			>
+				<input
+					type="checkbox"
+					bind:checked={settings.webMediaOn}
+					class="checkbox"
+				/>
+				{t('webMedia.setting')}
+			</label>
+		{/if}
 		{#if savesView}
 			<label
 				class="check-label check"

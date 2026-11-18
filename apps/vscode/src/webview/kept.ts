@@ -1,22 +1,19 @@
 // What the reader picked in a preview that the next one opens with: the view, the display
 // settings. The extension keeps it in its global state, as a webview's own storage may be
 // cleared; the page starts with it on the body (`data-kept`) and posts each change back.
+import type { SettingsStore } from '@arbitrary-ui/viewer/settings.svelte.ts';
 import type { ToHost } from '../protocol';
 
 /** Read and written as the page's own storage is (core's `input/storage`). */
-export interface Kept {
-	load(key: string): string | null;
-	save(key: string, value: string): void;
+export interface Kept extends SettingsStore {
+	/** Takes what another preview changed meanwhile, which the extension sends (`kept`). */
+	replace(values: Record<string, string>): void;
 }
 
 export function kept(post: (m: ToHost) => void): Kept {
 	let values: Record<string, string> = {};
 	try {
-		const read: unknown = JSON.parse(document.body.dataset.kept ?? '{}');
-		if (typeof read === 'object' && read !== null)
-			values = Object.fromEntries(
-				Object.entries(read).filter(([, v]) => typeof v === 'string')
-			);
+		values = strings(JSON.parse(document.body.dataset.kept ?? '{}'));
 	} catch {
 		// Nothing kept yet, or written by something else: start afresh.
 	}
@@ -30,6 +27,17 @@ export function kept(post: (m: ToHost) => void): Kept {
 				key,
 				value
 			});
+		},
+		replace(next) {
+			values = strings(next);
 		}
 	};
+}
+
+/** The string values of what was kept: anything else is another version's, or none. */
+function strings(read: unknown): Record<string, string> {
+	if (typeof read !== 'object' || read === null) return {};
+	return Object.fromEntries(
+		Object.entries(read).filter(([, v]) => typeof v === 'string')
+	);
 }

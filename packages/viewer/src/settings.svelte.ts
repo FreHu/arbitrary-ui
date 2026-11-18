@@ -22,7 +22,10 @@ export type ThemeChoice = (typeof THEME_CHOICES)[number];
  */
 export const THEME_KEY = 'arbitrary-ui:theme';
 
-/** Kept in the page's own storage, so each host (and each origin) has its own. */
+/**
+ * Their keys in the store: the page's own storage, so each host (and each origin) has its own,
+ * or one the host keeps (SettingsStore).
+ */
 const STORE = {
 	theme: THEME_KEY,
 	look: 'arbitrary-ui:look',
@@ -50,13 +53,22 @@ export const PAGE_SIZE_CHOICES = [
 ] as const;
 export type PageSizeChoice = (typeof PAGE_SIZE_CHOICES)[number];
 
+/** Settings a host may keep in a place of its own and leave out of the menu (VS Code). */
+export type HostSetting = 'theme' | 'look' | 'language' | 'webMedia';
+
+/** Where a host keeps the settings: the page's own storage, or the host's (a VS Code webview's). */
+export interface SettingsStore {
+	load(key: string): string | null;
+	save(key: string, value: string): void;
+}
+
+const pageStorage: SettingsStore = { load, save };
+
 export class DisplaySettings {
-	theme = $state<ThemeChoice>(
-		oneOf(load(STORE.theme), THEME_CHOICES, 'system')
-	);
+	theme = $state<ThemeChoice>('system');
 
 	/** The preview's theme, by id (`builtin:paper`); empty is the default look. */
-	look = $state(load(STORE.look) ?? '');
+	look = $state('');
 	/** Themes the host has beyond the built-in ones, a group each (an opened folder's own). */
 	ownThemes = $state.raw<{ label: string; themes: Theme[] }[]>([]);
 	/** Every theme the reader can pick, the built-in ones first. */
@@ -70,31 +82,27 @@ export class DisplaySettings {
 		this.themes.find((t) => t.id === this.look)?.css ?? ''
 	);
 
-	fonts = $state<Fonts>(oneOf(load(STORE.fonts), ['app', 'system'], 'app'));
+	fonts = $state<Fonts>('app');
 	/** The reader's language; empty follows the browser's. */
-	locale = $state(load(STORE.locale) ?? '');
+	locale = $state('');
 	/** Numbers and dates in another locale than the language; empty follows the language. */
-	dataLocale = $state(load(STORE.dataLocale) ?? '');
+	dataLocale = $state('');
 	/** Empty for local time. */
-	timeZone = $state(load(STORE.timeZone) ?? '');
-	dates = $state(
-		oneOf(load(STORE.dates), ['absolute', 'relative'], 'absolute')
-	);
+	timeZone = $state('');
+	dates = $state<'absolute' | 'relative'>('absolute');
 
 	/** Headings as readable labels, or as the property names in the data. */
-	keys = $state(oneOf(load(STORE.keys), ['labels', 'names'], 'labels'));
+	keys = $state<'labels' | 'names'>('labels');
 	/** Images and sounds load from the web without asking: off until the reader says so. */
-	webMediaOn = $state(load(STORE.webMedia) === 'on');
+	webMediaOn = $state(false);
 	/** What the reader changes in a table goes into its file's hints at once, without Save to hints. */
-	savesView = $state(load(STORE.savesView) === 'on');
+	savesView = $state(false);
 
 	/** Rows per page a table starts with when its hints don't say. */
-	pageSize = $state<PageSizeChoice>(
-		oneOf(load(STORE.pageSize), PAGE_SIZE_CHOICES, 'auto')
-	);
+	pageSize = $state<PageSizeChoice>('auto');
 
 	/** Where a table puts its page buttons and the rows-per-page pick. */
-	pager = $state<PagerPlace>(oneOf(load(STORE.pager), PAGER_PLACES, 'both'));
+	pager = $state<PagerPlace>('both');
 
 	#systemDark = $state(matchMedia('(prefers-color-scheme: dark)').matches);
 	readonly dark = $derived(
@@ -120,7 +128,12 @@ export class DisplaySettings {
 	/** The reader's choice about images and sounds on the web, as the viewer takes it. */
 	readonly webMedia: WebMedia;
 
-	constructor() {
+	readonly #store: SettingsStore;
+
+	/** `store`: where they are kept; unset, the page's own storage. */
+	constructor(store: SettingsStore = pageStorage) {
+		this.#store = store;
+		this.load();
 		// Arrow functions and a captured `this`: the viewer calls these detached.
 		const own = () => this;
 		this.webMedia = {
@@ -129,6 +142,23 @@ export class DisplaySettings {
 			},
 			turnOn: () => (this.webMediaOn = true)
 		};
+	}
+
+	/** Reads every setting from the store: at the start, and again when another place changed them. */
+	load() {
+		const read = (key: string) => this.#store.load(key);
+		this.theme = oneOf(read(STORE.theme), THEME_CHOICES, 'system');
+		this.look = read(STORE.look) ?? '';
+		this.fonts = oneOf(read(STORE.fonts), ['app', 'system'], 'app');
+		this.locale = read(STORE.locale) ?? '';
+		this.dataLocale = read(STORE.dataLocale) ?? '';
+		this.timeZone = read(STORE.timeZone) ?? '';
+		this.dates = oneOf(read(STORE.dates), ['absolute', 'relative'], 'absolute');
+		this.keys = oneOf(read(STORE.keys), ['labels', 'names'], 'labels');
+		this.webMediaOn = read(STORE.webMedia) === 'on';
+		this.savesView = read(STORE.savesView) === 'on';
+		this.pageSize = oneOf(read(STORE.pageSize), PAGE_SIZE_CHOICES, 'auto');
+		this.pager = oneOf(read(STORE.pager), PAGER_PLACES, 'both');
 	}
 
 	/**
@@ -150,10 +180,8 @@ export class DisplaySettings {
 			});
 		$effect(() => {
 			document.documentElement.dataset.theme = this.dark ? 'dark' : 'light';
-			save(STORE.theme, this.theme);
 		});
 		$effect(lightWhilePrinting);
-		$effect(() => save(STORE.look, this.look));
 		// The theme's colours on the whole page, so what the host draws around the preview matches.
 		$effect(() => {
 			const el = document.createElement('style');
@@ -162,10 +190,19 @@ export class DisplaySettings {
 			document.head.append(el);
 			return () => el.remove();
 		});
-		$effect(() => {
-			useFonts(this.fonts);
-			save(STORE.fonts, this.fonts);
-		});
+		$effect(() => useFonts(this.fonts));
+		this.keep();
+	}
+
+	/**
+	 * Keeps each setting as it changes, from the host's component: `apply` does, and a host that
+	 * draws the page itself (VS Code's colours, the viewer's fonts) calls only this.
+	 */
+	keep() {
+		const save = (key: string, value: string) => this.#store.save(key, value);
+		$effect(() => save(STORE.theme, this.theme));
+		$effect(() => save(STORE.look, this.look));
+		$effect(() => save(STORE.fonts, this.fonts));
 		$effect(() => save(STORE.locale, this.locale));
 		$effect(() => save(STORE.dataLocale, this.dataLocale));
 		$effect(() => save(STORE.timeZone, this.timeZone));

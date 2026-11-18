@@ -129,7 +129,14 @@ export type ToWebview =
 	| CursorMessage
 	| BesideMessage
 	| LinkOpenedMessage
-	| HeadingMessage;
+	| HeadingMessage
+	| KeptMessage;
+
+/** Host → webview: another preview changed what previews keep (`keep`): all of it now. */
+export interface KeptMessage {
+	type: 'kept';
+	values: Record<string, string>;
+}
 
 export type ToHost =
 	| { type: 'ready' }
@@ -160,8 +167,9 @@ export type ToHost =
 	 */
 	| { type: 'openLink'; id: number; href: string; create?: boolean }
 	/**
-	 * What the reader picked that the next preview opens with (the view): kept by the extension,
-	 * as the webview's storage may be cleared, and handed to each preview as it opens.
+	 * What the reader picked that previews open with (the view, the display settings): kept by
+	 * the extension, as the webview's storage may be cleared, handed to each preview as it opens,
+	 * and sent to the open ones (`kept`).
 	 */
 	| { type: 'keep'; key: string; value: string };
 

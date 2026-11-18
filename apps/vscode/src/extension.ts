@@ -63,6 +63,8 @@ const comparisons = new Map<string, Comparison>();
 const editors = new Set<Following>();
 
 export function activate(context: vscode.ExtensionContext) {
+	// The display settings travel with Settings Sync, as VS Code's own settings do.
+	context.globalState.setKeysForSync([KEPT_STATE]);
 	context.subscriptions.push(
 		vscode.window.registerCustomEditorProvider(
 			EDITOR_TYPE,
@@ -448,13 +450,13 @@ abstract class Panel {
 			inBackground(this.readBeside(m.id, m.path));
 		else if (m.type === 'openLink')
 			inBackground(this.openLink(m.id, m.href, m.create));
-		else if (m.type === 'keep')
-			inBackground(
-				this.context.globalState.update(KEPT_STATE, {
-					...keptOf(this.context),
-					[m.key]: m.value
-				})
-			);
+		else if (m.type === 'keep') {
+			const values = { ...keptOf(this.context), [m.key]: m.value };
+			inBackground(this.context.globalState.update(KEPT_STATE, values));
+			// The open previews show the display settings picked here too.
+			for (const p of openPanels())
+				if (p !== this) p.post({ type: 'kept', values });
+		}
 		// For every file, as the button says: the user's settings, not this workspace's.
 		else if (m.type === 'loadWebMedia')
 			inBackground(
@@ -1188,6 +1190,13 @@ async function readWithin(
 		: same(vscode.Uri.joinPath(target, '..'), vscode.Uri.joinPath(data, '..'));
 	return inside ? readText(target) : undefined;
 }
+
+/** Every preview, comparison and file editor open. */
+const openPanels = (): Panel[] => [
+	...(preview ? [preview] : []),
+	...comparisons.values(),
+	...editors
+];
 
 /** What previews keep for the next one (see ToHost's `keep`). */
 function keptOf(context: vscode.ExtensionContext): Record<string, string> {
