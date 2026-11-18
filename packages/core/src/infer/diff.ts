@@ -1,6 +1,6 @@
 import { isPlainObject } from './guards';
 import { sameUnder, type CompareRules } from './compare';
-import { titleRank } from './shape';
+import { titleRank, uniqueIn } from './shape';
 
 /**
  * Two lists of rows compared as a table diff does it: rows matched by a key column, not by
@@ -39,20 +39,10 @@ const columnsOf = (rows: Rows) => {
 };
 
 /** A column whose values tell rows apart in both lists: filled, text or numbers, unique. */
-function uniqueIn(rows: Rows, c: string): boolean {
-	const seen = new Set<unknown>();
-	return rows.every((r) => {
-		const v = r[c];
-		if (
-			(typeof v !== 'string' && typeof v !== 'number')
-			|| v === ''
-			|| seen.has(v)
-		)
-			return false;
-		seen.add(v);
-		return true;
-	});
-}
+const keysBoth = (before: Rows, after: Rows, c: string): boolean =>
+	!before.some((r) => r[c] === '')
+	&& !after.some((r) => r[c] === '')
+	&& uniqueIn([before, after], c) !== undefined;
 
 /** What makes a column a good key: an ID or code beats a handle beats a name, which can change. */
 const KEY_RANK: Record<number, number> = {
@@ -66,7 +56,7 @@ const KEY_RANK: Record<number, number> = {
 export function keyCandidates(before: Rows, after: Rows): string[] {
 	const both = columnsOf(before).filter((c) => columnsOf(after).includes(c));
 	return both
-		.filter((c) => uniqueIn(before, c) && uniqueIn(after, c))
+		.filter((c) => keysBoth(before, after, c))
 		.map((c, i) => ({
 			c,
 			i,
