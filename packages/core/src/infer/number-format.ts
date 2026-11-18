@@ -1,0 +1,82 @@
+// Numbers as a cell shows them: grouped decimals, hinted digits, percentages, and as written.
+import type { Hint, PercentScale } from './hints';
+import type { Formatted, FormatOptions } from './values';
+import { NUMERIC_STRING } from './guards';
+import { numberFormat } from '../i18n/intl';
+
+/** A number, or a string that is only a number. */
+export function numericOf(value: unknown): number | undefined {
+	if (typeof value === 'number')
+		return Number.isFinite(value) ? value : undefined;
+	if (typeof value === 'bigint') return Number(value);
+	if (typeof value === 'string' && NUMERIC_STRING.test(value.trim()))
+		return Number(value);
+	return undefined;
+}
+
+/**
+ * Digits after the point a number has, to the 15 significant digits a double holds: 0.000135
+ * has 6, 1.5e-7 has 8, and a sum's float noise (28424.850000000002) is 28424.85's 2.
+ */
+export function ownDecimals(n: number): number {
+	const s = String(Number(Math.abs(n).toPrecision(15)));
+	const m = /^\d+(?:\.(\d+))?(?:e-(\d+))?$/.exec(s);
+	return m ? Math.min(12, (m[1]?.length ?? 0) + Number(m[2] ?? 0)) : 0;
+}
+
+/** Grouped decimals, or scientific notation where fixed digits would show 0 or hundreds of digits. */
+export function formatNumber(
+	n: number,
+	o: FormatOptions,
+	hint: Hint | undefined
+): string {
+	const abs = Math.abs(n);
+	if (hint?.decimals === undefined && (abs >= 1e21 || (abs > 0 && abs < 1e-6)))
+		return numberFormat(o.locale, {
+			notation: 'scientific',
+			maximumFractionDigits: 4
+		}).format(n);
+	return numberFormat(o.locale, decimalsOf(hint, 6)).format(n);
+}
+
+/** The most fraction digits Intl.NumberFormat takes; more throws a RangeError. */
+export const MAX_DECIMALS = 100;
+
+export function decimalsOf(
+	hint: Hint | undefined,
+	max: number
+): Intl.NumberFormatOptions {
+	if (hint?.decimals === undefined) return { maximumFractionDigits: max };
+	// Hosts and sidecars hand hints over without parseHints: held to the range here too.
+	const d = Math.min(Math.max(Math.trunc(hint.decimals) || 0, 0), MAX_DECIMALS);
+	return { minimumFractionDigits: d, maximumFractionDigits: d };
+}
+
+/** A number shown as written, its column marked with why. */
+export const asWritten = (
+	n: number,
+	unclear: string,
+	o: FormatOptions
+): Formatted => ({
+	kind: 'number',
+	text: numberFormat(o.locale, {}).format(n),
+	title: unclear,
+	unclear,
+	align: 'right'
+});
+
+export const percentText = (
+	n: number,
+	scale: PercentScale,
+	raw: string,
+	o: FormatOptions,
+	digits: Intl.NumberFormatOptions = { maximumFractionDigits: 2 }
+): Formatted => ({
+	kind: 'percent',
+	text: numberFormat(o.locale, { style: 'percent', ...digits }).format(
+		scale === 'fraction' ? n : n / 100
+	),
+	title: raw,
+	align: 'right',
+	scale
+});

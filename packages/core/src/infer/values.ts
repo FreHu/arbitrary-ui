@@ -41,6 +41,14 @@ import {
 	NUMERIC_STRING
 } from './guards';
 import { parseJsonString } from './json';
+import {
+	asWritten,
+	decimalsOf,
+	formatNumber,
+	numericOf,
+	ownDecimals,
+	percentText
+} from './number-format';
 import { summarize } from './shape';
 import { keyWords } from './keys';
 import { coordinateDivisor, mapLink, siteLink, telLink } from './links';
@@ -681,16 +689,6 @@ const isCompactKey = (words: string[]): boolean =>
 	|| words.includes('fdv')
 	|| (words.includes('fully') && words.includes('valuation'));
 
-/** A number, or a string that is only a number. */
-function numericOf(value: unknown): number | undefined {
-	if (typeof value === 'number')
-		return Number.isFinite(value) ? value : undefined;
-	if (typeof value === 'bigint') return Number(value);
-	if (typeof value === 'string' && NUMERIC_STRING.test(value.trim()))
-		return Number(value);
-	return undefined;
-}
-
 /** The decimals a row's own `tickSize` states, for a price: "0.01000000" is 2. */
 function tickDecimals(parent: unknown): number | undefined {
 	if (!isPlainObject(parent)) return undefined;
@@ -927,16 +925,6 @@ function isCurrency(code: string): boolean {
 			: []
 	);
 	return currencies.size === 0 || currencies.has(code);
-}
-
-/**
- * Digits after the point a number has, to the 15 significant digits a double holds: 0.000135
- * has 6, 1.5e-7 has 8, and a sum's float noise (28424.850000000002) is 28424.85's 2.
- */
-function ownDecimals(n: number): number {
-	const s = String(Number(Math.abs(n).toPrecision(15)));
-	const m = /^\d+(?:\.(\d+))?(?:e-(\d+))?$/.exec(s);
-	return m ? Math.min(12, (m[1]?.length ?? 0) + Number(m[2] ?? 0)) : 0;
 }
 
 /**
@@ -1636,35 +1624,6 @@ const boolText = (b: boolean): Formatted => ({
 	tone: b ? 'good' : 'neutral'
 });
 
-/** A number shown as written, its column marked with why. */
-const asWritten = (
-	n: number,
-	unclear: string,
-	o: FormatOptions
-): Formatted => ({
-	kind: 'number',
-	text: numberFormat(o.locale, {}).format(n),
-	title: unclear,
-	unclear,
-	align: 'right'
-});
-
-const percentText = (
-	n: number,
-	scale: PercentScale,
-	raw: string,
-	o: FormatOptions,
-	digits: Intl.NumberFormatOptions = { maximumFractionDigits: 2 }
-): Formatted => ({
-	kind: 'percent',
-	text: numberFormat(o.locale, { style: 'percent', ...digits }).format(
-		scale === 'fraction' ? n : n / 100
-	),
-	title: raw,
-	align: 'right',
-	scale
-});
-
 /** `30 bp`, with the percent it means on hover when the key or hint says basis points. */
 function basisPointText(
 	n: number,
@@ -2030,34 +1989,6 @@ function formatAs(
 					hint
 				});
 	}
-}
-
-/** Grouped decimals, or scientific notation where fixed digits would show 0 or hundreds of digits. */
-function formatNumber(
-	n: number,
-	o: FormatOptions,
-	hint: Hint | undefined
-): string {
-	const abs = Math.abs(n);
-	if (hint?.decimals === undefined && (abs >= 1e21 || (abs > 0 && abs < 1e-6)))
-		return numberFormat(o.locale, {
-			notation: 'scientific',
-			maximumFractionDigits: 4
-		}).format(n);
-	return numberFormat(o.locale, decimalsOf(hint, 6)).format(n);
-}
-
-/** The most fraction digits Intl.NumberFormat takes; more throws a RangeError. */
-export const MAX_DECIMALS = 100;
-
-function decimalsOf(
-	hint: Hint | undefined,
-	max: number
-): Intl.NumberFormatOptions {
-	if (hint?.decimals === undefined) return { maximumFractionDigits: max };
-	// Hosts and sidecars hand hints over without parseHints: held to the range here too.
-	const d = Math.min(Math.max(Math.trunc(hint.decimals) || 0, 0), MAX_DECIMALS);
-	return { minimumFractionDigits: d, maximumFractionDigits: d };
 }
 
 function guess(

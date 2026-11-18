@@ -2,6 +2,7 @@ import { DATE_BUCKETS, type DateBucket } from './buckets';
 import type { Conversion } from './convert';
 import { CLOCK_READINGS, type ClockReading } from './durations';
 import { internalKey, isOneOf, isPlainObject } from './guards';
+import { MAX_DECIMALS } from './number-format';
 import { parseJson } from './json';
 import { queryError } from './jsonpath';
 import { t } from '../i18n/language.svelte';
@@ -13,7 +14,6 @@ import {
 	DATE_FORMATS,
 	isLinkTemplate,
 	isTimeZone,
-	MAX_DECIMALS,
 	NAMED_TONES,
 	type DateFormat,
 	type Kind,
