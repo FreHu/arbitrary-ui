@@ -2,6 +2,7 @@
 	import { tick, untrack } from 'svelte';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import { pathPattern, type Path } from '@arbitrary-ui/core/infer/hints';
+	import { isBranch } from '@arbitrary-ui/core/infer/find';
 	import { stringify } from '@arbitrary-ui/core/infer/json';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { inBackground } from './in-background';
@@ -81,8 +82,6 @@
 		return id;
 	}
 
-	const isBranch = (v: unknown): v is object =>
-		typeof v === 'object' && v !== null && !(v instanceof Date);
 	/** How many entries an object or list has; 0 for anything else. */
 	function sizeOf(v: unknown) {
 		if (!isBranch(v)) return 0;
