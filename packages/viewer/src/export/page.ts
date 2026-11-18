@@ -1,5 +1,6 @@
 import type { Hints, Path } from '@arbitrary-ui/core/infer/hints';
 import { stringify } from '@arbitrary-ui/core/infer/json';
+import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import { maskValue } from '@arbitrary-ui/core/infer/mask';
 import { resolvedLanguage } from '@arbitrary-ui/core/i18n/index';
 import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
@@ -19,6 +20,8 @@ export interface ExportedDoc extends ViewerSettings {
 	path?: Path;
 	/** The value was read from a log (see Preview's `log`). */
 	log?: boolean;
+	/** The value is a markdown file's parts (MarkdownDoc), which JSON carries as a plain object. */
+	markdown?: boolean;
 	/** Where `value` holds Infinity or NaN, which JSON writes as null: put back after reading. */
 	nonFinite?: NonFinite[];
 }
@@ -79,6 +82,16 @@ export function withNonFinite(
 		parent[path.at(-1)!] = Number(n);
 	}
 	return value;
+}
+
+/** The value an exported page carries, read back as the app had it. */
+export function exportedValue(
+	doc: Pick<ExportedDoc, 'value' | 'nonFinite' | 'markdown'>
+): unknown {
+	const value = withNonFinite(doc.value, doc.nonFinite);
+	if (!doc.markdown) return value;
+	const { frontMatter, blocks } = value as MarkdownDoc;
+	return new MarkdownDoc(frontMatter, blocks);
 }
 
 /** An exported page's title, and its file's name: the `heading` hint, else the document's name. */
@@ -166,7 +179,11 @@ export async function exportHtml(
 	{ readable = false }: { readable?: boolean } = {}
 ): Promise<string> {
 	// Masked here, so no host can export a value its hints mask: the page carries the document.
-	const masked = { ...doc, value: maskValue(doc.value, doc.hints, doc.path) };
+	const masked = {
+		...doc,
+		value: maskValue(doc.value, doc.hints, doc.path),
+		...(doc.value instanceof MarkdownDoc && { markdown: true })
+	};
 	const nonFinite = nonFiniteOf(masked.value);
 	const json = scriptJson(nonFinite.length ? { ...masked, nonFinite } : masked);
 	// An unset format locale is the reader's, unknown here: what it writes in another script falls

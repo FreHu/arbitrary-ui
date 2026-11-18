@@ -6,7 +6,7 @@ import { mount } from 'svelte';
 import {
 	DOC_ID,
 	docText,
-	withNonFinite,
+	exportedValue,
 	type ExportedDoc
 } from '@arbitrary-ui/viewer/export/page';
 import './export.css';
@@ -14,20 +14,24 @@ import '@arbitrary-ui/shipped/install';
 
 inBackground(
 	docText(document.getElementById(DOC_ID)!).then((text) => {
-		const { value, path, nonFinite, fileName, log, ...settings } = parseJson(
-			text
-		) as ExportedDoc;
+		const { value, path, nonFinite, fileName, log, markdown, ...settings } =
+			parseJson(text) as ExportedDoc;
 		mount(ValueViewer, {
 			target: document.getElementById('app')!,
 			props: {
-				value: withNonFinite(value, nonFinite),
+				value: exportedValue({
+					value,
+					nonFinite,
+					markdown
+				}),
 				path,
 				settings,
 				printedName: fileName,
 				log,
 				// The schema check parses the page's own JSON for the value, a far cheaper copy than the
 				// value; not where non-finite numbers were put back after parsing.
-				source: nonFinite?.length ? undefined : { text, key: 'value' }
+				source:
+					nonFinite?.length || markdown ? undefined : { text, key: 'value' }
 			}
 		});
 	})

@@ -1,11 +1,17 @@
 import { REDACTED } from '@arbitrary-ui/core/infer/mask';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
 import { parseYaml } from '@arbitrary-ui/core/infer/yaml';
+import {
+	MarkdownDoc,
+	markdownHeadings,
+	parseMarkdown
+} from '@arbitrary-ui/core/infer/markdown';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import {
 	CODE_ID,
 	DOC_ID,
 	docText,
+	exportedValue,
 	exportHtml,
 	PACKED_TYPE,
 	nonFiniteOf,
@@ -165,6 +171,17 @@ describe('exportHtml', () => {
 			]
 		});
 		expect(withNonFinite(JSON.parse('null'), nonFiniteOf(NaN))).toBeNaN();
+	});
+
+	it('reads a markdown file back as markdown, its headings with it', async () => {
+		const md = parseMarkdown(
+			'# Notes\n\n## One\n\n| a |\n|---|\n| 1 |\n\n## Two\n'
+		);
+		const html = await exportHtml({ js: '', css: '' }, doc(md));
+		const read = exportedValue((await readBack(html)) as ExportedDoc);
+		expect(read).toBeInstanceOf(MarkdownDoc);
+		expect(markdownHeadings(read as MarkdownDoc)).toEqual(markdownHeadings(md));
+		expect(exportedValue(doc({ blocks: [] }))).toEqual({ blocks: [] });
 	});
 
 	it('carries only settings that survive JSON', () => {
