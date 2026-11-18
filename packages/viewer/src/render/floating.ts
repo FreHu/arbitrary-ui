@@ -1,6 +1,11 @@
 import { tick } from 'svelte';
 import { inBackground } from './in-background';
-import { focusedNear } from './shadow';
+import { focusLost, keyboardAt } from './shadow';
+
+/** A keydown listener that calls `f` on Esc. */
+export const onEscape = (f: () => void) => (e: KeyboardEvent) => {
+	if (e.key === 'Escape') f();
+};
 
 /** Where a popup opened from `anchor` goes: under it, from its left edge. */
 export function below(anchor: Element): { x: number; y: number } {
@@ -35,9 +40,7 @@ export function floating(
 ) {
 	// Where the keyboard was when it opened (a heading's button, the filter's funnel): focus goes
 	// back there when it closes, or a keyboard reader starts again from the top of the page.
-	const was = focusedNear(node);
-	const opener =
-		was instanceof HTMLElement && was !== document.body ? was : undefined;
+	const opener = keyboardAt(node);
 	// The top layer: drawn above every stacking context and scroll box on the page, while its
 	// node stays where Svelte put it. No ancestor needs raising to show it.
 	node.popover = 'manual';
@@ -81,9 +84,7 @@ export function floating(
 	};
 	const close = () => o.onclose();
 	// Esc closes every popup.
-	const escape = (e: KeyboardEvent) => {
-		if (e.key === 'Escape') o.onclose();
-	};
+	const escape = onEscape(o.onclose);
 	node.addEventListener('keydown', escape);
 	addEventListener('pointerdown', outside, true);
 	addEventListener('scroll', outside, true);
@@ -97,11 +98,7 @@ export function floating(
 			removeEventListener('blur', close);
 			node.removeEventListener('keydown', escape);
 			// Only when focus was in the popup or lost with it: a click elsewhere keeps its own.
-			const now = focusedNear(opener ?? node);
-			if (
-				opener?.isConnected
-				&& (!now || now === document.body || node.contains(now))
-			)
+			if (opener?.isConnected && focusLost(opener, node))
 				opener.focus({ preventScroll: true });
 		}
 	};

@@ -11,6 +11,18 @@ export function shadowOf(node: Node): ShadowRoot | undefined {
 export const focusedNear = (node: Node) =>
 	(shadowOf(node) ?? document).activeElement;
 
+/** The element the keyboard is on, as `node`'s side sees it; none when focus is on nothing. */
+export function keyboardAt(node: Node): HTMLElement | undefined {
+	const at = focusedNear(node);
+	return at instanceof HTMLElement && at !== document.body ? at : undefined;
+}
+
+/** Whether focus, as `node`'s side sees it, is on nothing or inside `within`: gone with what closed. */
+export function focusLost(node: Node, within?: Node): boolean {
+	const now = focusedNear(node);
+	return !now || now === document.body || !!within?.contains(now);
+}
+
 /** Where a style element for `node` goes: its shadow root, else the page's head. */
 export const styleParent = (node: Node): ParentNode =>
 	shadowOf(node) ?? document.head;

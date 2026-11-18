@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { below } from './floating';
+	import { below, onEscape } from './floating';
 	import { inBackground } from './in-background';
 
 	/**
@@ -57,9 +57,7 @@
 		const outside = (e: Event) => {
 			if (!e.composedPath().includes(node)) onclose();
 		};
-		const escape = (e: KeyboardEvent) => {
-			if (e.key === 'Escape') onclose();
-		};
+		const escape = onEscape(() => onclose());
 		addEventListener('pointerdown', outside, true);
 		addEventListener('keydown', escape);
 		return {

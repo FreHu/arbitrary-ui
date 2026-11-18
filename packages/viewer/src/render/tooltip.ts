@@ -1,3 +1,4 @@
+import { onEscape } from './floating';
 import { shadowOf } from './shadow';
 
 /** How long a pointer rests on an element, and the page rests from scrolling, before its tooltip shows. */
@@ -121,9 +122,7 @@ export function tooltip(
 	}
 
 	// Esc hides the tooltip and still does what it does there (closes the menu it is in).
-	function escape(e: KeyboardEvent) {
-		if (e.key === 'Escape') hide();
-	}
+	const escape = onEscape(() => hide());
 
 	/** The mouse is over the element: a tooltip the page's scrolling hid comes back when it stops. */
 	let hovered = false;

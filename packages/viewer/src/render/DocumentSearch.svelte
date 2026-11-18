@@ -10,7 +10,7 @@
 	import { countFormatter } from './context';
 	import type { DocSource } from './doc-source';
 	import { DocumentFind } from './document-find.svelte';
-	import { focusedNear } from './shadow';
+	import { focusedNear, focusLost, keyboardAt } from './shadow';
 
 	/**
 	 * A search over every value of the document, wherever it sits: each value found is listed
@@ -63,10 +63,7 @@
 	let before: HTMLElement | undefined;
 
 	async function show() {
-		const was = box && focusedNear(box);
-		if (!open)
-			before =
-				was instanceof HTMLElement && was !== document.body ? was : undefined;
+		if (!open) before = box && keyboardAt(box);
 		open = true;
 		await tick();
 		input?.focus();
@@ -77,8 +74,7 @@
 		open = false;
 		await tick();
 		// Focus was in the search, gone with it.
-		const now = box && focusedNear(box);
-		if (!now || now === document.body)
+		if (!box || focusLost(box))
 			(before?.isConnected ? before : opener)?.focus({ preventScroll: true });
 		before = undefined;
 	}
