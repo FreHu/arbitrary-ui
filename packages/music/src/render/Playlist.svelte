@@ -21,7 +21,7 @@
 	import { audioOf, type Sound } from '../infer/audio';
 	import { AlbumCheck, provideAlbumCheck } from './quality-album.svelte';
 	import QualityBadge from './QualityBadge.svelte';
-	import { findingText, notCheckedText } from './quality-words';
+	import { findingText, notCheckedText, percentText } from './quality-words';
 
 	/**
 	 * Rows that each hold a sound, played one after another: the track being played across the
@@ -118,11 +118,7 @@
 		);
 		inBackground(album.run(songs(), Math.max(320, Math.min(2400, width))));
 	}
-	const percent = $derived(
-		new Intl.NumberFormat(s.format.locale, { style: 'percent' }).format(
-			album.check.progress
-		)
-	);
+	const percent = $derived(percentText(album.check.progress, s.format.locale));
 
 	const anyCover = $derived(tracks.some((r) => coverOf(r)));
 	/** The caption as shown, and as a screen reader says it: "48:10" read as a length. */

@@ -6,6 +6,7 @@
 		sampleLine,
 		type ReadFile
 	} from '@arbitrary-ui/core/input/decode';
+	import { numberFormat } from '@arbitrary-ui/core/i18n/intl';
 	import Banner from './Banner.svelte';
 
 	/**
@@ -23,7 +24,7 @@
 		onpick: (name: string, encoding: string) => void;
 	} = $props();
 
-	const percent = new Intl.NumberFormat(undefined, { style: 'percent' });
+	const percent = numberFormat(undefined, { style: 'percent' });
 </script>
 
 <Banner

@@ -8,7 +8,7 @@
 	import { QualityCheck } from './quality-check.svelte';
 	import QualityReport from './QualityReport.svelte';
 	import { albumCheckNearby, type NotChecked } from './quality-album.svelte';
-	import { notCheckedText } from './quality-words';
+	import { notCheckedText, percentText } from './quality-words';
 
 	/**
 	 * A song's quality check: a button, then its progress, then what it found; at once when the
@@ -38,11 +38,7 @@
 	const busy = $derived(
 		['reading', 'decoding', 'analysing'].includes(check.phase)
 	);
-	const percent = $derived(
-		new Intl.NumberFormat(s.format.locale, { style: 'percent' }).format(
-			check.progress
-		)
-	);
+	const percent = $derived(percentText(check.progress, s.format.locale));
 
 	function start() {
 		const width = Math.round(
