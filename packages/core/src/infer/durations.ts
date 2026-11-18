@@ -172,10 +172,11 @@ function statedUnitMs(words: string[]): number | undefined {
 		return undefined;
 	return ms;
 }
-/** Milliseconds in each unit a hint can name. */
+/** Whether a hint names a unit of time. */
 export const isDurationUnit = (u: SourceUnit | undefined): u is DurationUnit =>
 	u !== undefined && u in UNIT_MS;
 
+/** Milliseconds in each unit a hint can name. */
 export const UNIT_MS: Record<DurationUnit, number> = {
 	ms: 1,
 	s: 1000,

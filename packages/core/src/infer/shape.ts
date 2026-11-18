@@ -16,12 +16,8 @@ import type { CompareRules } from './compare';
 import { stringify } from './json';
 import { keyWords } from './keys';
 import { t } from '../i18n/language.svelte';
-import {
-	formatMoneyObject,
-	formatValue,
-	isChipListKey,
-	parseJsonString
-} from './values';
+import { formatMoneyObject, formatValue, isChipListKey } from './values';
+import { parseJsonString } from './json';
 import { moneyOf } from './money';
 
 export type Primitive = string | number | boolean | null;

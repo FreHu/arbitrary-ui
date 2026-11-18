@@ -342,8 +342,6 @@ export function toneOf(text: string): Tone {
 	return CATEGORY_HUES[Math.abs(h) % CATEGORY_HUES.length];
 }
 
-export { parseJsonString };
-
 /** JSON this short (`[""]`, `{"a":1}`) reads best as written, so it isn't opened up. */
 const SHORT_JSON = 32;
 

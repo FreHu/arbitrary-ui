@@ -5,10 +5,10 @@ import {
 	formatValue,
 	keyTooltip,
 	languageLabel,
-	parseJsonString,
 	toneOf,
 	type FormatOptions
 } from './values';
+import { parseJsonString } from './json';
 import { isoMoment } from './dates';
 import { asTable, cols, EN_UTC, keysOf, labels, rowsOf } from './testing';
 import {
