@@ -40,7 +40,8 @@
 	import { inBackground } from './in-background';
 	import { toast } from './toast';
 	import { urlPath } from '@arbitrary-ui/core/input/folder-path';
-	import { SchemaCheck, type DocSource } from './schema-check.svelte';
+	import { SchemaCheck } from './schema-check.svelte';
+	import type { DocSource } from './doc-source';
 	import { QuerySelect } from './query-select.svelte';
 	import MarkdownDocument from './MarkdownDocument.svelte';
 	import RenderFailed from './RenderFailed.svelte';

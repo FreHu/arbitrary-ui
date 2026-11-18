@@ -2,7 +2,7 @@
 	import { useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { LocalFile, Reveal, WebMedia } from './render/context';
 	import type { OpenLink } from './render/links';
-	import type { DocSource } from './render/schema-check.svelte';
+	import type { DocSource } from './render/doc-source';
 	import Preview from './render/Preview.svelte';
 	import Outline from './render/Outline.svelte';
 	import StructureView from './render/StructureView.svelte';

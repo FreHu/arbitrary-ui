@@ -8,7 +8,7 @@ import type {
 	ValuePlace
 } from '@arbitrary-ui/core/infer/value-search';
 import { untrack } from 'svelte';
-import type { DocSource } from './validate.worker';
+import type { DocSource } from './doc-source';
 import { ValueSearch } from './value-search.svelte';
 
 /** How long typing pauses before the search starts over. */

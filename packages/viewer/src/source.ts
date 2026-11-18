@@ -9,7 +9,7 @@ import {
 	parseResponse,
 	type Parsed
 } from '@arbitrary-ui/core/infer/wire';
-import type { DocSource } from './render/schema-check.svelte';
+import type { DocSource } from './render/doc-source';
 import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
 
 /** A document's text read as every host reads it, for the viewer. */

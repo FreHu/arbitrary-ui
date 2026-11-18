@@ -8,9 +8,9 @@ import {
 	type SchemaVariants
 } from './schema-index';
 import CheckWorker from './validate.worker?worker&inline';
-import type { CheckRequest, CheckResult, DocSource } from './validate.worker';
+import type { DocSource } from './doc-source';
+import type { CheckRequest, CheckResult } from './validate.worker';
 import { WorkerChannel } from './worker-channel';
-export type { DocSource };
 
 export class SchemaCheck {
 	/** The last finished check; kept while the next runs, so flags don't blink as text is typed. */

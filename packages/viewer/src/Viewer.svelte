@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { DocSource } from './render/schema-check.svelte';
+	import type { DocSource } from './render/doc-source';
 	import type { Hints } from '@arbitrary-ui/core/infer/hints';
 	import {
 		locate,

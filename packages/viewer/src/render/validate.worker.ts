@@ -6,7 +6,6 @@ import { parsedFiles } from '@arbitrary-ui/core/infer/schema-refs';
 import { validate, type SchemaError } from '@arbitrary-ui/core/infer/validate';
 import { documentOf, type DocSource } from './doc-source';
 import { serve } from './worker-channel';
-export type { DocSource };
 import {
 	matchVariants,
 	type Variants

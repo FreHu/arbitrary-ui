@@ -1,7 +1,6 @@
 // What answers a search over every value of a document (see value-search.ts), message by message:
 // in a worker (search.worker.ts), or on the page where a host refuses workers. A slice at a time,
 // so a newer query is read between slices and replaces the one running.
-import { parseJson } from '@arbitrary-ui/core/infer/json';
 import {
 	ValueList,
 	valueMatcher,
@@ -10,7 +9,7 @@ import {
 	type ValuePlace,
 	type ValueQuery
 } from '@arbitrary-ui/core/infer/value-search';
-import type { DocSource } from './validate.worker';
+import { documentOf, type DocSource } from './doc-source';
 
 export type SearchRequest =
 	/** The document to search: the value itself, or text that parses to it (see DocSource). */
@@ -90,7 +89,7 @@ export function searcher(
 		if (r.type === 'doc') {
 			current = undefined;
 			list = undefined;
-			doc = read(r);
+			doc = documentOf(r);
 			post({ type: 'ready' });
 		} else if (r.type === 'stop') current = undefined;
 		else {
@@ -112,12 +111,4 @@ export function searcher(
 			queue();
 		}
 	};
-}
-
-function read({ value, source }: Extract<SearchRequest, { type: 'doc' }>) {
-	if (!source) return value;
-	const parsed = parseJson(source.text);
-	return source.key === undefined
-		? parsed
-		: (parsed as Record<string, unknown>)[source.key];
 }

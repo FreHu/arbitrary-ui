@@ -8,7 +8,7 @@
 	import type { Path } from '@arbitrary-ui/core/infer/hints';
 	import IconSearch from '~icons/lucide/search';
 	import { countFormatter } from './context';
-	import type { DocSource } from './validate.worker';
+	import type { DocSource } from './doc-source';
 	import { DocumentFind } from './document-find.svelte';
 	import { focusedNear } from './shadow';
 

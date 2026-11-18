@@ -14,7 +14,7 @@ import {
 } from './search-runner';
 import SearchWorker from './search.worker?worker&inline';
 import { WorkerChannel } from './worker-channel';
-import type { DocSource } from './validate.worker';
+import type { DocSource } from './doc-source';
 
 /** How long a regular expression may keep the worker from replying: a slice takes a few ms. */
 export const STALL_MS = 1000;
