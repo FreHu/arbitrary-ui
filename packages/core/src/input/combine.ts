@@ -1,4 +1,4 @@
-import { isPlainObject } from '../infer/guards';
+import { isPlainObject, messageOf } from '../infer/guards';
 import { parseJson, stringify } from '../infer/json';
 import { isYamlName, parseYaml } from '../infer/yaml';
 import { isDelimitedName, looksDelimited, parseDelimited } from '../infer/csv';
@@ -312,7 +312,7 @@ function combineData(
 				index
 			});
 		} catch (e) {
-			skipped.push({ name: f.name, error: (e as Error).message });
+			skipped.push({ name: f.name, error: messageOf(e) });
 		}
 	}
 	// A file's companion beside it (`song.lrc` with `song.mp3`) joins its document.

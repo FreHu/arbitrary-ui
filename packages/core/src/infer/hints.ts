@@ -6,6 +6,7 @@ import {
 	isOneOf,
 	isPlainObject,
 	LANGUAGE_TAG,
+	messageOf,
 	order
 } from './guards';
 import { isLinkTemplate } from './links';
@@ -603,7 +604,7 @@ function objectIn(
 		raw = parseJson(text);
 	} catch (e) {
 		return {
-			errors: [(e as Error).message],
+			errors: [messageOf(e)],
 			invalid: true
 		};
 	}
