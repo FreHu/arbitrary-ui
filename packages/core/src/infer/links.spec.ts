@@ -153,6 +153,14 @@ describe('coordinates', () => {
 		expect(formatValue('lat', 50, { lat: 50 }).href).toBeUndefined();
 		expect(formatValue('lat', 120, { lat: 120, lng: 14 }).href).toBeUndefined();
 	});
+	it('a partner that is no number: no link', () => {
+		expect(
+			formatValue('lng', 14.4378, { lat: 'abc', lng: 14.4378 }).href
+		).toBeUndefined();
+		expect(
+			formatValue('lng', 14.4378, { lat: NaN, lng: 14.4378 }).href
+		).toBeUndefined();
+	});
 	it("a coordinate in Google Takeout's E7 units is read at its scale", () => {
 		const record = { latitudeE7: 501234567, longitudeE7: 144378000 };
 		const f = formatValue('latitudeE7', record.latitudeE7, record);

@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-18
 
+- A latitude or longitude beside a partner that isn't a number no longer links to a map.
 - An opened picture file shows its picture large, fitted to the pane, above its details.
 - Cards and an object's fields show a small icon before each label for the kind of value it holds.
 - Right-clicking a table inside a row's detail or a card opens only that table's menu.
