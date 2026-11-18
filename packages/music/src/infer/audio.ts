@@ -11,7 +11,7 @@ import {
 	localPath
 } from '@arbitrary-ui/core/infer/guards';
 import { keyWords } from '@arbitrary-ui/core/infer/keys';
-import { asFile, statedType } from '@arbitrary-ui/core/infer/values';
+import { asFile, statedType } from '@arbitrary-ui/core/infer/media';
 
 export interface Sound {
 	/** Something an <audio> can play: a link, a data URI, or one built for bare base64. */

@@ -16,19 +16,12 @@ import {
 	basisPointsOf,
 	bitrateOf,
 	bytesText,
-	formatBytes,
 	namesBytes
 } from './bytes-and-rates';
-import { CODE_NAMES, detectCode, type CodeLang } from './code';
+import { codeIn, type CodeLang } from './code';
 import { repairCutJson } from './cut-json';
 import { isTwoPartClock, parseDuration, type TextDuration } from './durations';
-import {
-	binaryImageOf,
-	cutShortBase64Json,
-	imageOf,
-	parseBase64Json,
-	parseJwt
-} from './encoded';
+import { cutShortBase64Json, parseBase64Json, parseJwt } from './encoded';
 import { groupedId, shortHash, shortIntegrity } from './identifiers';
 import { globalId } from './graphql';
 import {
@@ -43,10 +36,10 @@ import {
 	isFiniteNumber,
 	isInternalKey,
 	isPlainObject,
-	localPath,
 	NUMERIC_STRING
 } from './guards';
 import { parseJsonString } from './json';
+import { imageFormatted, isImageLink, localImage, MIME_RE } from './media';
 import {
 	asWritten,
 	decimalsOf,
@@ -473,19 +466,6 @@ export const CHIP_LIST_LAST = new Set([
 	'types',
 	'statuses'
 ]);
-const IMAGE_KEY = new Set([
-	'avatar',
-	'image',
-	'img',
-	'photo',
-	'picture',
-	'thumbnail',
-	'thumb',
-	'logo',
-	'icon',
-	'cover',
-	'banner'
-]);
 
 const GOOD = new Set(
 	'active ok success succeeded successful paid done complete completed approved enabled delivered shipped published online open healthy passed pass up live resolved available verified confirmed won yes true'.split(
@@ -518,33 +498,7 @@ const PERCENT_STRING = /^(-?\d+(?:\.\d+)?)\s*[%％]$/;
 /** `1,234.56`, `1.234,56`, `1,234,567`: never the ambiguous `1,234` or `1.234`, which stay text. */
 const GROUPED_NUMBER =
 	/^-?\d{1,3}(?:[,.]\d{3}){2,}(?:[.,]\d+)?$|^-?\d{1,3}(?:[,.]\d{3})+(?:[.,]\d+)$/;
-const IMAGE_EXT = /\.(png|jpe?g|gif|webp|avif|svg|bmp|ico)(\?.*)?$/i;
 
-/** Fields beside a file's path that state its media type (`image/jpeg`). */
-const MEDIA_TYPE_KEYS = [
-	'mimeType',
-	'mime_type',
-	'contentType',
-	'content_type',
-	'mime',
-	'type'
-];
-const MEDIA_TYPE = /^[a-z]+\/[a-z0-9][\w.+-]*$/i;
-/** A media type itself (`image/webp`): a type field's value, never a path to a file. */
-export const isMediaType = (s: string) => MEDIA_TYPE.test(s);
-/** A value a stated type speaks for: a file's name, with an extension (`holiday.mp3`), not a media type or a caption (`Kettle`). */
-export const asFile = (s: string) =>
-	/\.[a-z0-9]{1,5}$/i.test(s) && !isMediaType(s);
-
-/** The media type an object states for the file it names, beside it; `type: "admin"` isn't one. */
-export function statedType(parent: unknown): string | undefined {
-	if (typeof parent !== 'object' || parent === null) return undefined;
-	const p = parent as Record<string, unknown>;
-	for (const k of MEDIA_TYPE_KEYS) {
-		const v = p[k];
-		if (typeof v === 'string' && MEDIA_TYPE.test(v)) return v.toLowerCase();
-	}
-}
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
 /** `#f80`, `#ff8800cc`, `rgb(255 136 0)`, `hsl(32, 100%, 50%)`, `oklch(0.75 0.18 60 / 50%)`. */
 const COLOR_RE = (() => {
@@ -573,9 +527,6 @@ const COLOR_WORDS = new Set([
 	'foreground',
 	'fg'
 ]);
-/** `video/mp4; codecs="avc1.64001F"`: a registered top-level type, a subtype, parameters. */
-const MIME_RE =
-	/^(application|audio|font|image|message|model|multipart|text|video)\/[\w.+-]{1,100}(\s*;[^\n]{0,500})?$/i;
 const CURRENCY_CODE = /^[A-Z]{3}$/;
 
 /** Keys that name a price: their digits are the instrument's, not a display default. */
@@ -958,28 +909,6 @@ function tokenAmount(
 		text: symbol ? `${human} ${symbol}` : human,
 		title: `${String(raw)} × 10^-${decimals}`,
 		align: 'right'
-	};
-}
-
-/** An image carried in the string itself, captioned "PNG · 126 KB" instead of its base64. */
-function imageFormatted(s: string, o: FormatOptions): Formatted | undefined {
-	const img = imageOf(s);
-	if (!img) {
-		const damaged = s.length < 64 ? undefined : binaryImageOf(s);
-		return damaged && 'damaged' in damaged
-			? {
-					kind: 'plain',
-					text: t('value.damagedImage', { format: damaged.damaged }),
-					title: t('value.damagedImageTitle'),
-					tone: 'bad'
-				}
-			: undefined;
-	}
-	return {
-		kind: 'image',
-		text: `${img.format} · ${formatBytes(img.bytes, o.locale)}`,
-		href: img.src,
-		inline: true
 	};
 }
 
@@ -1621,21 +1550,6 @@ export const durationText = (
 	align: 'right'
 });
 
-/** Code in a string, in a language it knows, as a block with "CSS · 6 KB" to label it. */
-function codeIn(s: string, o: FormatOptions): Formatted | undefined {
-	const lang = detectCode(s);
-	if (!lang) return undefined;
-	return {
-		kind: 'code',
-		text: s,
-		code: {
-			lang,
-			// Characters, not bytes: code is nearly all ASCII, and counting is free.
-			caption: `${CODE_NAMES[lang]} · ${formatBytes(s.length, o.locale)}`
-		}
-	};
-}
-
 /** With the micro sign (U+00B5) and the Greek mu (U+03BC) it is often typed as. */
 const EPOCH_MICROS_LAST = new Set([
 	'micro',
@@ -2073,24 +1987,15 @@ function guess(
 		if (span) return textDuration(span, s, o);
 		if (keyed && isTwoPartClock(s)) return clockAsWritten(s);
 		if (HTTP_URL.test(s)) {
-			const image = IMAGE_EXT.test(s) || any(IMAGE_KEY);
 			return {
-				kind: image ? 'image' : 'url',
+				kind: isImageLink(s, words) ? 'image' : 'url',
 				text: shortUrl(s),
 				title: s,
 				href: s
 			};
 		}
-		const local = localPath(s);
-		const stated = asFile(s) ? statedType(parent) : undefined;
-		// A stated type wins over the name: a misnamed holiday.mp3 that its document says is a JPEG.
-		if (local && (stated ? stated.startsWith('image/') : IMAGE_EXT.test(local)))
-			return {
-				kind: 'image',
-				text: local,
-				title: local,
-				local
-			};
+		const local = localImage(s, parent);
+		if (local) return local;
 		if (EMAIL_RE.test(s)) return emailText(s);
 		const site = siteLink(words, s);
 		if (site)

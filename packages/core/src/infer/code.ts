@@ -1,4 +1,6 @@
+import { formatBytes } from './bytes-and-rates';
 import { memoLong } from './memo';
+import type { Formatted, FormatOptions } from './values';
 
 /**
  * Code carried in a string (a theme's CSS, an email's HTML, a logged query) is minified more
@@ -166,3 +168,18 @@ export const CODE_NAMES: Record<CodeLang, string> = {
 	xml: 'XML',
 	sql: 'SQL'
 };
+
+/** Code in a string, in a language it knows, as a block with "CSS · 6 KB" to label it. */
+export function codeIn(s: string, o: FormatOptions): Formatted | undefined {
+	const lang = detectCode(s);
+	if (!lang) return undefined;
+	return {
+		kind: 'code',
+		text: s,
+		code: {
+			lang,
+			// Characters, not bytes: code is nearly all ASCII, and counting is free.
+			caption: `${CODE_NAMES[lang]} · ${formatBytes(s.length, o.locale)}`
+		}
+	};
+}
