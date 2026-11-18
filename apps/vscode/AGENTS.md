@@ -11,7 +11,8 @@ Running, building and the VSIX: [docs/development.md](../../docs/development.md)
   - Its words go in `package.nls.json` and the other `package.nls.*.json`, one key per `%key%`.
 - What the host does
   - `src/extension.ts`: `Panel` (abstract: watching files, sending them, handling the webview's messages), `Following` (the one preview that follows the active file; also each custom-editor tab), `Comparison` (several files or a folder as one document).
-  - Reading files and sidecars (hints, CSS, labels, schema), writing hints: the functions after the classes in the same file.
+  - Reading files and sidecars (hints, CSS, labels, schema), writing hints: the functions after the classes in the same file. A data file is decoded as the other hosts decode it (core's `decodeBytes`: BOM, UTF-8, else the likeliest encoding); sidecars as UTF-8.
+  - A file's name and whether it exists: `src/files.ts` (`fileName`, `exists`), for `extension.ts` and `schema-command.ts`.
   - The `arbitraryUi.*` settings are read by `themeSetting`, `savesViewSetting`, `webMediaSetting`.
   - Restoring panels after a restart: `deserializeWebviewPanel` in `activate`, with `PanelState` and `isPanelState` in `src/protocol.ts`.
   - "Make JSON Schema from the Data": `src/schema-command.ts`.

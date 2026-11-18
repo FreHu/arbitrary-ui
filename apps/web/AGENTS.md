@@ -17,7 +17,7 @@ The front door is `src/routes/app/+page.svelte`: the whole app's state and layou
 
 **Opened files and folders (`src/web/workspace/`)**
 
-- Remembered files and folders (IndexedDB handles): `store.ts`.
+- Remembered files and folders (IndexedDB handles): `store.ts`, through `src/web/idb.ts` (`inStore`: one store, opened for each use), which the freeze recorder's `debug/freeze-store.ts` uses too.
 - Reading a folder and the text beside a file: `folder.ts`; the folder tree and its search: `tree.ts`.
 - The state of what is open, access prompts, saving, sidecars: `workspace.svelte.ts` (`Workspace`).
 - Drag and drop: `drop.ts`. Following a file that something else writes: `follow.ts`.
