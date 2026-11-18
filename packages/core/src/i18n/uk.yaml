@@ -346,7 +346,6 @@ chart:
   # Note under a stacked bar chart: values below zero are not drawn.
   negativeLeftOut: "Від'ємні значення не можна показати частинами стовпця, тому їх не показано."
   notAmountsLeftOut: 'Значення, що не є числами, пропущено.'
-  outsideRange: 'Значення поза діапазоном осі обрізано по її краю.'
   # Option in the scatter chart's colour drop-down: all dots get the same colour.
   noColour: 'Один колір'
   # Part of a box plot tooltip: how many values lie far outside the typical range.

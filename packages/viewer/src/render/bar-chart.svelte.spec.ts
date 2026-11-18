@@ -156,10 +156,10 @@ describe('bar chart', () => {
 		expect(bars[1].top).toBeGreaterThan(bars[0].bottom - 0.5);
 	});
 
-	it('shows axis titles and draws on the range it is given, cutting what is past it', async () => {
+	it('shows axis titles and draws on the range it is given when every value fits', async () => {
 		const figure = await drawn({
 			vertical: true,
-			stack: stackOf(MONTHS, { Orders: [250, 500, 1200] }),
+			stack: stackOf(MONTHS, { Orders: [250, 500, 800] }),
 			categoryTitle: 'Month',
 			valueTitle: 'Orders placed',
 			range: { min: 0, max: 1000 }
@@ -172,13 +172,41 @@ describe('bar chart', () => {
 		expect(figure.querySelector('svg text.axis')?.textContent).toBe('1000');
 		const [quarter, half] = boxes(figure, 'rect.seg');
 		expect(half.height).toBeCloseTo(quarter.height * 2, 0);
-		const plot = figure.querySelector('svg')!.getBoundingClientRect();
 		// 500 of 1000 is half the plot's 192px.
 		expect(half.height).toBeCloseTo(96, 0);
-		expect(plot.height).toBeGreaterThan(0);
-		expect(figure.querySelector('.note')?.textContent).toMatch(
-			'Values outside the axis range are cut off at its edge.'
-		);
+		expect(figure.querySelector('.note')).toBeNull();
+	});
+
+	it('ignores a range a value goes past, drawing on the values’ own scale', async () => {
+		const figure = await drawn({
+			vertical: true,
+			stack: stackOf(MONTHS, { Orders: [300, 600, 900] }),
+			lines: [{ label: 'Target', values: [400, 1200, 800] }],
+			valueTitle: 'Orders placed',
+			range: { min: 0, max: 1000 }
+		});
+		expect(figure.querySelector('svg text.axis')?.textContent).toBe('1200');
+		// 600 of 1200 is half the plot.
+		expect(boxes(figure, 'rect.seg')[1].height).toBeCloseTo(96, 0);
+		expect(
+			[...figure.querySelectorAll('text.axis-title')].map((t) => t.textContent)
+		).toEqual(['Orders placed']);
+		expect(figure.querySelector('.note')).toBeNull();
+	});
+
+	it('ignores a range a value falls below, starting the bars at zero', async () => {
+		const figure = await drawn({
+			vertical: true,
+			stack: stackOf(MONTHS, { Orders: [600, 800, 1000] }),
+			range: { min: 700, max: 1000 }
+		});
+		const [six, , thousand] = boxes(figure, 'rect.seg');
+		expect(thousand.height).toBeCloseTo(192, 0);
+		expect(six.height).toBeCloseTo(192 * 0.6, 0);
+		expect(
+			[...figure.querySelectorAll('svg text.axis')].map((t) => t.textContent)
+		).not.toContain('700');
+		expect(figure.querySelector('.note')).toBeNull();
 	});
 
 	it('starts the bars at a range’s lower end above zero, and writes both ends', async () => {

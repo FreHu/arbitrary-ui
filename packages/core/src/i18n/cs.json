@@ -153,7 +153,6 @@
 	"chart.lineLabel": "{title}: od {from} do {to}",
 	"chart.negativeLeftOut": "Záporné hodnoty nelze skládat, proto jsou vynechány.",
 	"chart.notAmountsLeftOut": "Hodnoty, které nejsou čísla, jsou vynechány.",
-	"chart.outsideRange": "Hodnoty mimo rozsah osy jsou na jejím okraji oříznuté.",
 	"chart.noColour": "Jedna barva",
 	"chart.outliers": "{count, plural,\n  one {# odlehlá hodnota}\n  few {# odlehlé hodnoty}\n  other {# odlehlých hodnot}}",
 	"chart.pieTooManyGroups": "Příliš mnoho skupin pro koláčový graf: {share} by připadlo do „Ostatní“. Tabulka níže obsahuje všechny skupiny; seskupení podle sloupce s menším počtem hodnot dá čitelný graf.",

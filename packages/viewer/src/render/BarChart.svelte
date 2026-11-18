@@ -52,7 +52,7 @@
 		/** The groups' axis title, and the values' axis title. */
 		categoryTitle?: string;
 		valueTitle?: string;
-		/** The value axis from `min` to `max`, in place of one fitted to the values; marks past it are cut at its edge. */
+		/** The value axis from `min` to `max`, in place of one fitted to the values; ignored when a value falls outside it. */
 		range?: { min: number; max: number };
 		/** The caller's own lines, above the right-click menu's picture and CSV. */
 		menu?: () => MenuItem[];
@@ -77,7 +77,13 @@
 		...bars.flatMap(heights),
 		...lines.flatMap((l) => l.values.slice(0, bars.length))
 	]);
-	const fixed = $derived(range && range.max > range.min ? range : undefined);
+	const fixed = $derived(
+		range
+			&& range.max > range.min
+			&& values.every((v) => v >= range.min && v <= range.max)
+			? range
+			: undefined
+	);
 	const { lo, at, span, hi } = $derived(
 		fixed
 			? percentScale(fixed.min, fixed.max)
@@ -85,9 +91,6 @@
 	);
 	/** Where bars start: zero, or the range's end nearest to it. */
 	const base = $derived(Math.min(hi, Math.max(lo, 0)));
-	const outside = $derived(
-		fixed !== undefined && values.some((v) => v < lo || v > hi)
-	);
 
 	const fill = (j: number) => seriesFill(j, stack.series.length, stack.other);
 	const lineColour = (k: number) =>
@@ -270,22 +273,6 @@
 			.map((p) => `${p.x},${p.y}`)
 			.join(' ');
 
-	/** The plot, where marks past a set range are cut; a line's stroke may reach a little past. */
-	const plotBox = $derived(
-		vertical
-			? {
-					x: plotX,
-					y: TOP,
-					w: plotW,
-					h: PLOT
-				}
-			: {
-					x: rows.trackX,
-					y: head,
-					w: rows.trackW,
-					h: rowsEnd - head
-				}
-	);
 	const STROKE = 2;
 
 	const tip = new PointerTip<{ bar: number; series: number }>();
@@ -374,24 +361,6 @@
 							/>
 						</clipPath>
 					{/each}
-					{#if fixed}
-						<clipPath id="{uid}-plot">
-							<rect
-								x={plotBox.x}
-								y={plotBox.y}
-								width={plotBox.w}
-								height={plotBox.h}
-							/>
-						</clipPath>
-						<clipPath id="{uid}-plot-lines">
-							<rect
-								x={plotBox.x - (vertical ? 0 : STROKE)}
-								y={plotBox.y - (vertical ? STROKE : 0)}
-								width={plotBox.w + (vertical ? 0 : 2 * STROKE)}
-								height={plotBox.h + (vertical ? 2 * STROKE : 0)}
-							/>
-						</clipPath>
-					{/if}
 				</defs>
 				{#if vertical}
 					{#if valueTitle}
@@ -506,30 +475,25 @@
 						</g>
 					{/if}
 				{/if}
-				<g clip-path={fixed ? `url(#${uid}-plot)` : undefined}>
-					{#each boxes as box (box.key)}
-						<g clip-path="url(#{uid}-bar-{box.key})">
-							{#each box.parts as p (p.j)}
-								<rect
-									class="seg"
-									class:dim={dim(box.group, p.j)}
-									x={p.x}
-									y={p.y}
-									width={Math.max(0, p.w)}
-									height={Math.max(0, p.h)}
-									fill={fill(p.j)}
-									role="presentation"
-									{...byGroup ? {} : tip.on({ bar: box.group, series: p.j })}
-								/>
-							{/each}
-						</g>
-					{/each}
-				</g>
+				{#each boxes as box (box.key)}
+					<g clip-path="url(#{uid}-bar-{box.key})">
+						{#each box.parts as p (p.j)}
+							<rect
+								class="seg"
+								class:dim={dim(box.group, p.j)}
+								x={p.x}
+								y={p.y}
+								width={Math.max(0, p.w)}
+								height={Math.max(0, p.h)}
+								fill={fill(p.j)}
+								role="presentation"
+								{...byGroup ? {} : tip.on({ bar: box.group, series: p.j })}
+							/>
+						{/each}
+					</g>
+				{/each}
 				{#if lines.length}
-					<g
-						class="lines"
-						clip-path={fixed ? `url(#${uid}-plot-lines)` : undefined}
-					>
+					<g class="lines">
 						{#each lines as l, k (k)}
 							<polyline
 								points={linePoints(l)}
@@ -575,7 +539,7 @@
 		{/if}
 	</div>
 
-	{#if more > 0 || stack.clipped || stack.notAmounts || outside}
+	{#if more > 0 || stack.clipped || stack.notAmounts}
 		<p class="note">
 			{#if more > 0}{t('chart.barsFirst', {
 					shown: bars.length,
@@ -583,7 +547,6 @@
 				})}{/if}
 			{#if stack.clipped}{t('chart.negativeLeftOut')}{/if}
 			{#if stack.notAmounts}{t('chart.notAmountsLeftOut')}{/if}
-			{#if outside}{t('chart.outsideRange')}{/if}
 		</p>
 	{/if}
 
