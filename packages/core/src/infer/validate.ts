@@ -9,7 +9,7 @@ import {
 	type SchemaDraft,
 	type ValidationResult
 } from '@cfworker/json-schema';
-import { isPlainObject } from './guards';
+import { isPlainObject, messageOf } from './guards';
 import type { Path } from './hints';
 import { schemaDocs, withoutDeadRefs } from './schema-refs';
 
@@ -184,8 +184,6 @@ function checkerFor(schema: unknown, files: Record<string, unknown>): Checker {
 	};
 }
 
-const reasonOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
-
 /**
  * Where `value` breaks `schema`. `files`: the parsed files its `$ref`s reach, by path from its
  * folder (schemaFiles reads them). A reference that reaches nothing fails nothing.
@@ -205,7 +203,7 @@ export function validate(
 		return {
 			errors: [],
 			total: 0,
-			unchecked: reasonOf(e)
+			unchecked: messageOf(e)
 		};
 	}
 	const { root, target } = checker;

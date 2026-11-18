@@ -1,3 +1,4 @@
+import { messageOf } from '../infer/guards';
 import type { SkippedFile } from './combine';
 
 /**
@@ -17,7 +18,7 @@ export async function settleAll<T, R>(
 		else
 			unreadable.push({
 				name: nameOf(items[i]),
-				error: s.reason instanceof Error ? s.reason.message : String(s.reason)
+				error: messageOf(s.reason)
 			});
 	});
 	return { read: out, unreadable };

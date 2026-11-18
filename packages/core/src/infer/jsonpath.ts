@@ -2,6 +2,7 @@
 // `search()`) run on JavaScript's backtracking engine, so a hostile pattern can hold the thread
 // for as long as it likes: where a page runs a query, it runs in a worker it can stop.
 import { compile, DetailedJSONPathError, type JSONValue } from 'json-p3';
+import { messageOf } from './guards';
 import type { Path } from './hints';
 
 /** One part of the document a query found, and where it is. */
@@ -21,7 +22,7 @@ export type QueryResult = { matches: Match[] } | { error: QueryError };
 function errorOf(e: unknown): QueryError {
 	if (e instanceof DetailedJSONPathError)
 		return { message: e.message, position: e.span.start };
-	return { message: e instanceof Error ? e.message : String(e) };
+	return { message: messageOf(e) };
 }
 
 /** Undefined for a query that compiles. */

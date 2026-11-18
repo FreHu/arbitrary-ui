@@ -39,6 +39,10 @@ export const twoDigits = (n: number) => String(n).padStart(2, '0');
 export const escapeRegExp = (s: string) =>
 	s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+/** What a thrown value says: an Error's message, else the value as text. */
+export const messageOf = (e: unknown) =>
+	e instanceof Error ? e.message : String(e);
+
 /** Whether text opens with a URL scheme: `https:`, `data:`, `mailto:`. */
 export const hasScheme = (s: string) => /^[a-z][a-z0-9+.-]*:/i.test(s);
 

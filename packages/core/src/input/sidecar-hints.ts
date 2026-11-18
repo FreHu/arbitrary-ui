@@ -9,6 +9,7 @@ import {
 	withLabels,
 	type Hints
 } from '../infer/hints';
+import { messageOf } from '../infer/guards';
 import { parseJson } from '../infer/json';
 import { schemaHintsOf } from '../infer/schema';
 import { sidecarNames } from './sidecar';
@@ -81,8 +82,10 @@ function problemsOf(
 		try {
 			parseJson(text);
 		} catch (e) {
-			const why = e instanceof Error ? e.message : String(e);
-			out.push({ name, error: `isn't JSON, so it was left out: ${why}` });
+			out.push({
+				name,
+				error: `isn't JSON, so it was left out: ${messageOf(e)}`
+			});
 		}
 	};
 	notJson(beside.names?.schema ?? names.schema, beside.schema);
