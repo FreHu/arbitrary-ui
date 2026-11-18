@@ -3,6 +3,7 @@
 // An opened picture file as a document: the picture itself by its name (the host reads it back
 // by it), then what its file says: its format and size from its headers (picture-format.ts),
 // and from its EXIF what took it, how, when and where.
+import { finiteNumber } from '@arbitrary-ui/core/infer/guards';
 import exifr from 'exifr/dist/full.esm.mjs';
 import { pictureFormat, type PictureFormat } from './picture-format';
 
@@ -24,8 +25,6 @@ const MEDIA_TYPES: Record<
 
 const text = (v: unknown) =>
 	typeof v === 'string' && v.trim() ? v.trim() : undefined;
-const num = (v: unknown) =>
-	typeof v === 'number' && Number.isFinite(v) ? v : undefined;
 
 /** "1/250 s", "2 s": an exposure as photographers write it. */
 function exposure(seconds: number): string {
@@ -61,12 +60,12 @@ function fromExif(t: Tags): Tags {
 	set('taken', taken(t));
 	set('camera', camera);
 	set('lens', text(t.LensModel) ?? text(t.Lens));
-	const time = num(t.ExposureTime);
+	const time = finiteNumber(t.ExposureTime);
 	set('exposure', time && exposure(time));
-	const f = num(t.FNumber);
+	const f = finiteNumber(t.FNumber);
 	set('aperture', f && `f/${+f.toFixed(1)}`);
-	set('ISO', num(t.ISO));
-	const focal = num(t.FocalLength);
+	set('ISO', finiteNumber(t.ISO));
+	const focal = finiteNumber(t.FocalLength);
 	set('focalLength', focal && `${+focal.toFixed(1)} mm`);
 	set('flash', text(t.Flash));
 	set('software', text(t.Software));
@@ -74,10 +73,10 @@ function fromExif(t: Tags): Tags {
 	set('copyright', text(t.Copyright));
 	set('description', text(t.ImageDescription));
 	set('colorProfile', text(t.ProfileDescription));
-	const latitude = num(t.latitude);
-	const longitude = num(t.longitude);
+	const latitude = finiteNumber(t.latitude);
+	const longitude = finiteNumber(t.longitude);
 	if (latitude !== undefined && longitude !== undefined) {
-		const altitude = num(t.GPSAltitude);
+		const altitude = finiteNumber(t.GPSAltitude);
 		doc.location = {
 			latitude,
 			longitude,
