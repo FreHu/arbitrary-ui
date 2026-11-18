@@ -2,6 +2,7 @@
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	import { onDestroy, untrack } from 'svelte';
 	import type { Note, Notes } from '../infer/audio';
+	import { midiName } from '../core';
 	import { spokenLength } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { t } from '../i18n/index';
 	import {
@@ -34,22 +35,7 @@
 
 	/** Scheduling thousands of oscillators at once stalls the page; a sketch of the song is enough. */
 	const MAX_VOICES = 4000;
-	const NAMES = [
-		'C',
-		'C♯',
-		'D',
-		'D♯',
-		'E',
-		'F',
-		'F♯',
-		'G',
-		'G♯',
-		'A',
-		'A♯',
-		'B'
-	];
-	const nameOf = (m: number) =>
-		`${NAMES[Math.round(m) % 12]}${Math.floor(Math.round(m) / 12) - 1}`;
+	const nameOf = (m: number) => midiName(Math.round(m));
 
 	// Loops, not Math.max(...): spreading a long song overflows the stack.
 	const span = $derived.by(() => {

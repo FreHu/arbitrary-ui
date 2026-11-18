@@ -59,6 +59,10 @@ const NOTE_NAMES = [
 	'A♯',
 	'B'
 ];
+/** A MIDI note number's name, in scientific pitch: 60 → "C4". */
+export const midiName = (n: number) =>
+	`${NOTE_NAMES[n % 12]}${Math.floor(n / 12) - 1}`;
+
 const PITCH_LAST = new Set(['pitch', 'note', 'key']);
 
 /**
@@ -77,7 +81,7 @@ function noteName(
 		if (!Object.keys(parent).some((k) => /^(duration|dur|d|length)$/i.test(k)))
 			return undefined;
 	}
-	return `${NOTE_NAMES[n % 12]}${Math.floor(n / 12) - 1}`;
+	return midiName(n);
 }
 
 /** An object holding a sound: a song's document, a playlist's row. */
