@@ -65,7 +65,7 @@
 		type PlainKey
 	} from '@arbitrary-ui/core/i18n/index';
 	import { t, useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { folderOf, linkTarget } from '@arbitrary-ui/core/input/folder-path';
+	import { folderOf, linkInFolder } from '@arbitrary-ui/core/input/folder-path';
 	import { baseName, fileStem } from '@arbitrary-ui/core/input/file-name';
 	import {
 		isDataFile,
@@ -470,15 +470,14 @@
 		const at = ws.current;
 		const o = ws.opened.find((x) => x.entry.id === at?.id);
 		if (!at?.path || !o?.files) return { noFolder: true };
-		const target = linkTarget(folderOf(at.path), href);
+		const target = await linkInFolder(folderOf(at.path), href, (p) =>
+			ws.inFolder(at.id, p)
+		);
 		if (!target) return { missing: true };
 		if ('outside' in target) return { outside: true };
-		const { fragment } = target;
-		if (!target.path) return { folder: true };
-		// As the folder's listing writes it, its letter case aside: alike on every disk.
-		const found = await ws.inFolder(at.id, target.path);
-		if (found && 'several' in found) return found;
-		const path = found?.path ?? target.path;
+		if ('several' in target) return target;
+		const { path, fragment } = target;
+		if (!path) return { folder: true };
 		if (o.files.some((f) => f.path === path)) {
 			await openLinked(at.id, path, fragment);
 			return { opened: true };

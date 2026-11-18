@@ -74,6 +74,23 @@ export function linkTarget(
 	return { path: at.join('/'), fragment: urlFragment(href) };
 }
 
+/**
+ * Where a link leads (linkTarget), its path as the folder's listing writes it, its letter case
+ * aside: alike on a disk that tells case apart and one that doesn't. `several` when it could be
+ * more than one; a path no listing has stays as the link wrote it. `find` is the host's inFolder.
+ */
+export async function linkInFolder(
+	fileDir: string,
+	href: string,
+	find: (path: string) => Promise<FolderMatch | undefined>
+): Promise<LinkTarget | { several: string[] } | undefined> {
+	const target = linkTarget(fileDir, href);
+	if (!target || 'outside' in target || !target.path) return target;
+	const found = await find(target.path);
+	if (found && 'several' in found) return found;
+	return { path: found?.path ?? target.path, fragment: target.fragment };
+}
+
 /** The heading a link's address names after its `#`, decoded; undefined for none. */
 function urlFragment(href: string): string | undefined {
 	const hash = href.indexOf('#');

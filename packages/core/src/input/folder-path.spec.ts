@@ -3,6 +3,7 @@ import {
 	folderOf,
 	folderPath,
 	inFolder,
+	linkInFolder,
 	linkTarget,
 	readInFolder,
 	urlPath
@@ -163,6 +164,32 @@ describe('inFolder', () => {
 		const names = listing('docs/setup.md');
 		expect(await inFolder('docs/nowhere.md', names)).toBeUndefined();
 		expect(await inFolder('docs/setup.md/x', names)).toBeUndefined();
+	});
+
+	describe('linkInFolder', () => {
+		const names = listing('Docs/Setup.md', 'README.md', 'readme.md');
+		const find = (p: string) => inFolder(p, names);
+
+		it('takes the path as the listing writes it, with the heading', async () => {
+			expect(await linkInFolder('', 'docs/setup.md#install', find)).toEqual({
+				path: 'Docs/Setup.md',
+				fragment: 'install'
+			});
+			expect(await linkInFolder('Docs', 'new.md', find)).toEqual({
+				path: 'Docs/new.md'
+			});
+		});
+
+		it('says when it leads out, to several, to the root or nowhere', async () => {
+			expect(await linkInFolder('', '../x.md', find)).toEqual({
+				outside: true
+			});
+			expect(await linkInFolder('', 'Readme.md', find)).toEqual({
+				several: ['README.md', 'readme.md']
+			});
+			expect(await linkInFolder('Docs', '..', find)).toEqual({ path: '' });
+			expect(await linkInFolder('', 'https://x.org', find)).toBeUndefined();
+		});
 	});
 
 	describe('readInFolder', () => {

@@ -18,7 +18,7 @@ import {
 import { editHints, type HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
 import {
 	inFolder,
-	linkTarget,
+	linkInFolder,
 	readInFolder
 } from '@arbitrary-ui/core/input/folder-path';
 import { escapeHtml } from '@arbitrary-ui/core/infer/escape-html';
@@ -564,16 +564,13 @@ abstract class Panel {
 	): Promise<LinkAnswer> {
 		const at = this.within();
 		if (!at) return { noFolder: true };
-		const target = linkTarget(at.fileDir, href);
+		const target = await linkInFolder(at.fileDir, href, (p) =>
+			inFolder(p, namesIn(at.root))
+		);
 		if (!target) return { missing: true };
 		if ('outside' in target) return { outside: true };
-		// As the folder's listing writes it, its letter case aside, and not as the disk reads it:
-		// alike on a disk that tells case apart (Linux) and one that doesn't (Windows).
-		const found = target.path
-			? await inFolder(target.path, namesIn(at.root))
-			: undefined;
-		if (found && 'several' in found) return found;
-		const path = found?.path ?? target.path;
+		if ('several' in target) return target;
+		const { path } = target;
 		const uri = path
 			? vscode.Uri.joinPath(at.root, ...path.split('/'))
 			: at.root;
