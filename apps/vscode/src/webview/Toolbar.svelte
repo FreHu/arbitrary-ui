@@ -64,11 +64,11 @@
 		bind:view
 		class="form-control top-button"
 	/>
-	<!-- VS Code has the rest: its colour theme and display language, arbitraryUi.theme and
+	<!-- VS Code has the rest: its colour theme, fonts and display language, arbitraryUi.theme and
 	     arbitraryUi.loadWebMedia, arbitraryUi.saveViewAutomatically. -->
 	<DisplaySettingsMenu
 		{settings}
-		omit={['theme', 'look', 'language', 'webMedia']}
+		omit={['theme', 'look', 'fonts', 'language', 'webMedia']}
 		class="form-control tool-icon-button top-button"
 	/>
 </div>

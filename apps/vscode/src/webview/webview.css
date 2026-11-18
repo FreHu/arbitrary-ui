@@ -1,8 +1,25 @@
 @import '@arbitrary-ui/shipped/layout.css';
 
-/* VS Code pads a webview's body; the viewer sets its own margins. */
+/* VS Code's fonts, always (the build leaves the bundled ones out): its own font for the text, the
+   reader's editor font for code, and the editor's font size for the body text (--text-sm,
+   0.875rem, comes out at it; every size is in rem or em, so the rest scales with it). */
+:root {
+	--font-sans: var(--vscode-font-family, system-ui, sans-serif);
+	--font-mono: var(
+		--vscode-editor-font-family,
+		ui-monospace,
+		'Cascadia Code',
+		monospace
+	);
+	font-size: calc(var(--vscode-editor-font-size, 14px) / 0.875);
+}
+
+/* VS Code pads a webview's body and sets its own font and size there, over the viewer's on html;
+   the viewer sets its own margins, and its font is the one picked in the display settings. */
 body {
 	padding: 0;
+	font-family: var(--font-sans);
+	font-size: inherit;
 }
 
 /* The preview's own line above the document (Toolbar.svelte): the viewer fills the rest. */

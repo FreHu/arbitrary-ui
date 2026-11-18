@@ -26,7 +26,7 @@
 	}: {
 		/**
 		 * Settings the host keeps in a place of its own, not offered here: VS Code's colour theme,
-		 * display language and settings.
+		 * fonts, display language and settings.
 		 */
 		omit?: readonly HostSetting[];
 		settings: DisplaySettings;
@@ -141,19 +141,21 @@
 				</select>
 			</label>
 		{/if}
-		<label
-			class="field small-label"
-			use:tooltip={t('app.fontsTitle')}
-		>
-			{t('app.fonts')}
-			<select
-				bind:value={settings.fonts}
-				class="form-control"
+		{#if offered('fonts')}
+			<label
+				class="field small-label"
+				use:tooltip={t('app.fontsTitle')}
 			>
-				<option value="app">{t('app.fontsApp')}</option>
-				<option value="system">{t('app.fontsSystem')}</option>
-			</select>
-		</label>
+				{t('app.fonts')}
+				<select
+					bind:value={settings.fonts}
+					class="form-control"
+				>
+					<option value="app">{t('app.fontsApp')}</option>
+					<option value="system">{t('app.fontsSystem')}</option>
+				</select>
+			</label>
+		{/if}
 		{#if offered('language')}
 			<label class="field small-label">
 				{t('settings.language')}

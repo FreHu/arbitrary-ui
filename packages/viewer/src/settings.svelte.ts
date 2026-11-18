@@ -61,7 +61,7 @@ export const PAGE_SIZE_CHOICES = [
 export type PageSizeChoice = (typeof PAGE_SIZE_CHOICES)[number];
 
 /** Settings a host may keep in a place of its own and leave out of the menu (VS Code). */
-export type HostSetting = 'theme' | 'look' | 'language' | 'webMedia';
+export type HostSetting = 'theme' | 'look' | 'fonts' | 'language' | 'webMedia';
 
 /** Where a host keeps the settings: the page's own storage, or the host's (a VS Code webview's). */
 export interface SettingsStore {
