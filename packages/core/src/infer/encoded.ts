@@ -7,16 +7,23 @@ const JWT = /^[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]*$/;
 /** Decoding megabytes on every render isn't worth it for a guess. */
 const MAX_LENGTH = 1024 * 1024;
 
+/** `atob` for standard or URL-safe base64: one character per byte. Throws where atob does. */
+const binaryOf = (s: string): string =>
+	atob(s.replace(/-/g, '+').replace(/_/g, '/'));
+
+const bytesOf = (s: string): Uint8Array =>
+	Uint8Array.from(binaryOf(s), (c) => c.charCodeAt(0));
+
 /** Standard or URL-safe base64, padded or not, as UTF-8 text. */
 export function decodeBase64(s: string): string | undefined {
-	const std = s.replace(/-/g, '+').replace(/_/g, '/').replace(/=+$/, '');
-	if (std.length % 4 === 1) return undefined;
+	const bare = s.replace(/=+$/, '');
+	if (bare.length % 4 === 1) return undefined;
 	try {
-		const bin = atob(
-			std.padEnd(std.length + ((4 - (std.length % 4)) % 4), '=')
+		const padded = bare.padEnd(
+			bare.length + ((4 - (bare.length % 4)) % 4),
+			'='
 		);
-		const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
-		return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+		return new TextDecoder('utf-8', { fatal: true }).decode(bytesOf(padded));
 	} catch {
 		return undefined;
 	}
@@ -28,7 +35,7 @@ export function decodeBase64(s: string): string | undefined {
  */
 function looksLikeJsonStart(s: string): boolean {
 	try {
-		const head = atob(s.slice(0, 8).replace(/-/g, '+').replace(/_/g, '/'));
+		const head = binaryOf(s.slice(0, 8));
 		// atob gives bytes: a UTF-8 byte-order mark arrives as EF BB BF.
 		const first = head.replace(/^[\s\xEF\xBB\xBF]+/, '')[0];
 		return first === '{' || first === '[';
@@ -66,9 +73,8 @@ export const cutShortBase64Json = memoLong((s: string): string | undefined => {
 		return undefined;
 	const whole = b64.slice(0, b64.length - (b64.length % 4));
 	try {
-		const bin = atob(whole.replace(/-/g, '+').replace(/_/g, '/'));
 		const text = new TextDecoder()
-			.decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)))
+			.decode(bytesOf(whole))
 			// A character the cut split in two.
 			.replace(/\uFFFD+$/, '')
 			.replace(/^[\s\uFEFF]+/, '');
