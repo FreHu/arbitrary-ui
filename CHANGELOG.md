@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-18
 
+- Songs or pictures opened together (an album, a gallery) show as the preview alone: no editor and no layout picker, as their text is made from the files' tags and editing it changed nothing in them. The next document brings your panes back.
 - A table cell's text shows the hand and opens on a click only when its two lines hide some of it.
 - A playlist shows the playing song's cover large over its list, and its **Check the songs' quality** button is small, under the list; a song's **Check quality** sits at its right edge.
 - The logo under an exported page centres on its text instead of sitting below it.

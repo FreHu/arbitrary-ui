@@ -313,7 +313,24 @@
 	/** The panes one above the other rather than side by side. */
 	let stackedChoice = $state(initial.stacked);
 	const stacked = $derived(stackedChoice || !wide);
-	const both = $derived(!panes.includes('none'));
+	/**
+	 * A document about files picked or dropped (a song, a playlist): it names them, and only they
+	 * can play it, so it isn't kept for the next visit, when they're gone.
+	 */
+	let aboutOpened = $state<string>();
+	/**
+	 * The document is that text, made from the files' tags: it exists only as a preview. Editing
+	 * the text changes nothing in the files, so no Data tab; the main area shows the preview alone,
+	 * and the reader's panes come back with the next document.
+	 */
+	const madeFromFiles = $derived(
+		aboutOpened !== undefined && text === aboutOpened
+	);
+	/** The panes as shown: the reader's, or the preview alone for a document made from files. */
+	const shownPanes = $derived<[Pane, Pane]>(
+		madeFromFiles ? ['none', 'preview'] : panes
+	);
+	const both = $derived(!shownPanes.includes('none'));
 	/** The main area's rows or columns: two panes with the splitter between, or one. */
 	const grid = $derived.by(() => {
 		if (!both) return 'one';
@@ -909,11 +926,9 @@
 	 * text unchanged; edited, the text is read instead.
 	 */
 	let fromBytes: { text: string; value: unknown } | undefined;
-	/**
-	 * A document about files picked or dropped (a song, a playlist): it names them, and only they
-	 * can play it, so it isn't kept for the next visit, when they're gone.
-	 */
-	let aboutOpened: string | undefined;
+	/** A pane on a document made from files shows Hints for Data; its choice comes back after. */
+	const tabOf = (pane: Editors): Tab =>
+		madeFromFiles && pane.tab === 'data' ? 'hints' : pane.tab;
 	function readFromBytes(f: ReadFile | undefined) {
 		if (f?.value) fromBytes = { text: f.decoded.text, value: f.value };
 	}
@@ -967,6 +982,7 @@
 
 	/** Selects `range` in the data editor, opening it beside the pane `from` sits in if it's hidden. */
 	async function selectInEditor(range: TextRange, from: Element) {
+		if (madeFromFiles) return;
 		const slot = from.closest<HTMLElement>('[data-slot]')?.dataset.slot;
 		panes = withPane('editor', slot === undefined ? undefined : Number(slot));
 		// The second editor pane when it already shows the data, else the first.
@@ -988,7 +1004,7 @@
 	 * shows, else selected in the editor.
 	 */
 	function goToHeading(path: Path, from: Element | undefined) {
-		if (panes.includes('preview') || !from) {
+		if (shownPanes.includes('preview') || !from) {
 			reveal = { path, seq: (reveal?.seq ?? 0) + 1 };
 			return;
 		}
@@ -1014,7 +1030,9 @@
 	});
 	/** A pane shows the data, not only an editor: the header's find has something to find in. */
 	const findable = $derived(
-		panes.some((p) => p === 'preview' || p === 'outline' || p === 'structure')
+		shownPanes.some(
+			(p) => p === 'preview' || p === 'outline' || p === 'structure'
+		)
 	);
 	let findInput = $state<HTMLInputElement>();
 	/**
@@ -1220,10 +1238,10 @@
 	$effect(() => save(STORE.tab2, editors2.tab));
 	/** A shown editor pane has the data open. */
 	const dataShown = $derived(
-		(panes.includes('editor') && editors.tab === 'data')
-			|| (panes[0] === 'editor'
-				&& panes[1] === 'editor'
-				&& editors2.tab === 'data')
+		(shownPanes.includes('editor') && tabOf(editors) === 'data')
+			|| (shownPanes[0] === 'editor'
+				&& shownPanes[1] === 'editor'
+				&& tabOf(editors2) === 'data')
 	);
 
 	const theme = $derived(display.theme);
@@ -1584,20 +1602,23 @@
 		aria-label={t('app.editors')}
 	>
 		<EditorTabs
-			tabs={TABS.map((tb) => ({
-				id: tb.id,
-				label: tb.label === 'app.tabLabels' ? labelsTabName : t(tb.label),
-				badge: tabBadge[tb.id]
-			}))}
-			bind:value={() => pane.tab, (v) => (pane.tab = v)}
+			tabs={TABS.filter((tb) => !(madeFromFiles && tb.id === 'data')).map(
+				(tb) => ({
+					id: tb.id,
+					label: tb.label === 'app.tabLabels' ? labelsTabName : t(tb.label),
+					badge: tabBadge[tb.id]
+				})
+			)}
+			bind:value={() => tabOf(pane), (v) => (pane.tab = v)}
 		>
 			{#snippet actions()}
-				{#if ws.current && pane.tab !== 'data' && needsPick[sidecarOf(pane.tab)]}
+				{@const tab = tabOf(pane)}
+				{#if ws.current && tab !== 'data' && needsPick[sidecarOf(tab)]}
 					<button
 						class="file-action small-label"
-						use:tooltip={t('app.saveBesideTitle', { kind: pane.tab })}
+						use:tooltip={t('app.saveBesideTitle', { kind: tab })}
 						onclick={startInBackground(async () => {
-							const side = pane.tab as Exclude<Tab, 'data'>;
+							const side = tab;
 							const kind = sidecarOf(side);
 							const src = {
 								hints: hintsText,
@@ -1620,7 +1641,7 @@
 						{dirty ? t('app.save') : t('app.saved')}
 					</button>
 				{/if}
-				{#if pane.tab === 'hints'}
+				{#if tab === 'hints'}
 					<button
 						class="icon-button reference"
 						aria-pressed={hintReference}
@@ -1631,9 +1652,9 @@
 					</button>
 				{/if}
 				<!-- Monaco formats JSON only. -->
-				{#if !(pane.tab === 'data' && textFormat !== 'json')}
+				{#if !(tab === 'data' && textFormat !== 'json')}
 					<button
-						onclick={() => pane.of[pane.tab]?.format()}
+						onclick={() => pane.of[tab]?.format()}
 						class="icon-button format"
 						use:tooltip={t('app.formatTitle')}
 					>
@@ -1762,7 +1783,7 @@
 	<section
 		class="pane {cls}"
 		aria-label={t('app.preview')}
-		data-slot={first ? panes.indexOf('preview') : 1}
+		data-slot={first ? shownPanes.indexOf('preview') : 1}
 	>
 		{#if first}
 			{#if restoring}
@@ -2180,10 +2201,12 @@
 					class="form-control header-button export-more"
 				/>
 			</div>
+			<!-- A document made from files shows only as a preview: no panes to arrange. -->
 			<div
 				class="layout"
 				role="group"
 				aria-label={t('app.layout')}
+				hidden={madeFromFiles}
 			>
 				<!-- A phone has no room side by side: there the panes are always one above the other. -->
 				<div class="arrangements">
@@ -2297,8 +2320,11 @@
 			class="main {grid}"
 		>
 			<!-- Hidden, not removed, when not shown: each editor keeps its undo history; order puts each in its pane. -->
-			{@render editorPane(editors, SLOT[panes.indexOf('editor')] ?? 'unshown')}
-			{#if panes[0] === 'editor' && panes[1] === 'editor'}
+			{@render editorPane(
+				editors,
+				SLOT[shownPanes.indexOf('editor')] ?? 'unshown'
+			)}
+			{#if shownPanes[0] === 'editor' && shownPanes[1] === 'editor'}
 				{@render editorPane(editors2, SLOT[1])}
 			{/if}
 			{#if both && !stacked}
@@ -2332,12 +2358,12 @@
 
 			{@render previewPane(
 				true,
-				`${SLOT[panes.indexOf('preview')] ?? 'unshown'} printed`
+				`${SLOT[shownPanes.indexOf('preview')] ?? 'unshown'} printed`
 			)}
-			{#if panes[0] === 'preview' && panes[1] === 'preview'}
+			{#if shownPanes[0] === 'preview' && shownPanes[1] === 'preview'}
 				{@render previewPane(false, `${SLOT[1]} screen-only`)}
 			{/if}
-			{#each panes as pane, i (i)}
+			{#each shownPanes as pane, i (i)}
 				{#if pane === 'outline'}
 					<section
 						class="pane screen-only {SLOT[i]}"
