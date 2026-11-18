@@ -82,6 +82,10 @@ export const example = (path: string) =>
 export const musicExample = (path: string) =>
 	join(repoRoot, 'packages', 'music', 'src', 'examples', path);
 
+/** `text` as UTF-16LE with its byte-order mark, as Windows tools save it. */
+export const utf16 = (text: string) =>
+	new Uint8Array([0xff, 0xfe, ...Buffer.from(text, 'utf16le')]);
+
 /**
  * Runs `body` against a fresh VS Code on a folder holding copies of `examples` (each by its own
  * name, so a test may change them) and `files` (path → text, or bytes for a binary file). The video goes to

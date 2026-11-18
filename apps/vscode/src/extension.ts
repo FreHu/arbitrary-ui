@@ -20,6 +20,7 @@ import {
 	linkTarget
 } from '@arbitrary-ui/core/input/folder-path';
 import { escapeHtml } from '@arbitrary-ui/core/infer/highlight';
+import { decodeBytes } from '@arbitrary-ui/core/input/decode';
 import { fileTypeOf } from '@arbitrary-ui/core/plugins';
 import {
 	readBeside,
@@ -947,7 +948,7 @@ class Comparison extends Panel {
 
 	protected async message(): Promise<ToWebview> {
 		const [reads, labels, folderLabels] = await Promise.all([
-			Promise.all(this.files.map(readTextOrWhy)),
+			Promise.all(this.files.map(readDataOrWhy)),
 			Promise.all(this.files.map((u) => labelFilesBeside(u))),
 			readAll(this.folderLabels)
 		]);
@@ -1103,17 +1104,23 @@ async function writeHints(
 	return doc.save();
 }
 
+/** A sidecar's text, as UTF-8; undefined if it can't be read. */
 async function readText(uri: vscode.Uri): Promise<string | undefined> {
-	const read = await readTextOrWhy(uri);
+	const read = await readOrWhy(uri, async (u) =>
+		new TextDecoder().decode(await readBytes(u))
+	);
 	return 'text' in read ? read.text : undefined;
 }
 
-/** readText, saying why a file can't be read: for the files a reader asked to see. */
-function readTextOrWhy(uri: vscode.Uri) {
-	return readOrWhy(uri, async (u) =>
-		new TextDecoder().decode(await vscode.workspace.fs.readFile(u))
+/**
+ * A data file's text in the encoding it is in (a BOM, UTF-8, else the likeliest), as every host
+ * reads one, or why it can't be read: for the files a reader asked to see.
+ */
+const readDataOrWhy = (uri: vscode.Uri) =>
+	readOrWhy(
+		uri,
+		async (u) => decodeBytes(await readBytes(u), vscode.env.language).text
 	);
-}
 
 /** The texts of those of `uris` that exist, in order. */
 async function readAll(uris: vscode.Uri[]): Promise<string[]> {

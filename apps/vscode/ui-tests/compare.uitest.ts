@@ -11,6 +11,7 @@ import {
 	preview,
 	previewShows,
 	previewText,
+	utf16,
 	withVSCode
 } from './harness.ts';
 
@@ -30,6 +31,26 @@ test('Compare Folder in Arbitrary UI combines the files of a folder', () =>
 			const view = preview(page);
 			await previewShows(view, 'appsettings.Production');
 			await previewShows(view, 'appsettings.Development');
+		}
+	));
+
+test('a compared file saved as UTF-16 shows its text, its encoding found as every host finds it', () =>
+	withVSCode(
+		'compare-utf16',
+		{
+			files: {
+				'cities/before.json': '{ "city": "Brno" }',
+				'cities/after.json': utf16('{ "city": "Plzeň" }')
+			}
+		},
+		async ({ page, step }) => {
+			await step('right-click cities → Compare Folder in Arbitrary UI');
+			await explorerMenu(page, 'cities', 'Compare Folder in Arbitrary UI');
+
+			await step('after.json, saved as UTF-16, reads Plzeň beside Brno');
+			const view = preview(page);
+			await previewShows(view, 'Brno');
+			await previewShows(view, 'Plzeň');
 		}
 	));
 

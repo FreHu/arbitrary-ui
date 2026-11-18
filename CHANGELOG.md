@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-18
 
+- The VS Code preview and comparisons read a data file saved as UTF-16 or in an older single-byte encoding, as the web app and command line do.
 - A latitude or longitude beside a partner that isn't a number no longer links to a map.
 - An opened picture file shows its picture large, fitted to the pane, above its details.
 - Cards and an object's fields show a small icon before each label for the kind of value it holds.

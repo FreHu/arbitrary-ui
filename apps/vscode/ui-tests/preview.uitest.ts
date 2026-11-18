@@ -11,6 +11,7 @@ import {
 	preview,
 	previewShows,
 	previewText,
+	utf16,
 	withVSCode
 } from './harness.ts';
 
@@ -143,5 +144,23 @@ test('the preview shows what is saved: an edit shows on save, not before', () =>
 			await step('save: the preview shows Anna');
 			await page.keyboard.press('Control+S');
 			await previewShows(view, 'Anna Berg');
+		}
+	));
+
+test('a data file saved as UTF-16 shows its text, its encoding found as every host finds it', () =>
+	withVSCode(
+		'preview-utf16',
+		{
+			files: { 'cities.json': utf16('[{ "city": "Plzeň", "people": 168000 }]') }
+		},
+		async ({ page, step }) => {
+			await step(
+				'open cities.json, saved as UTF-16 with a byte-order mark, and its preview'
+			);
+			await openFile(page, 'cities.json');
+			await clickOpenPreview(page);
+
+			await step('the preview reads it: Plzeň, not the bytes as UTF-8');
+			await previewShows(preview(page), 'Plzeň');
 		}
 	));

@@ -4,7 +4,7 @@ import { resolvedLanguage } from '@arbitrary-ui/core/i18n/index';
 import type { Path } from '@arbitrary-ui/core/infer/hints';
 import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 import { combineFiles } from '@arbitrary-ui/core/input/combine';
-import { readFile } from '@arbitrary-ui/core/input/decode';
+import { decodeBytes, readFile } from '@arbitrary-ui/core/input/decode';
 import { fileTypeOf } from '@arbitrary-ui/core/plugins';
 import { mountViewer } from '@arbitrary-ui/viewer/mount.svelte.ts';
 import type { ViewerDoc } from '@arbitrary-ui/viewer/types';
@@ -183,14 +183,16 @@ function localFile(path: string): Promise<Blob | undefined> {
 
 /**
  * The text a file's bytes show as: a document of what they say (a sound file's tags, with the
- * `companion` beside it joined, its lyrics), or their UTF-8.
+ * `companion` beside it joined, its lyrics), or their text in the encoding they're in (a BOM,
+ * UTF-8, else the likeliest), as every host reads a data file.
  */
 async function textOf(
 	name: string,
 	bytes: Uint8Array<ArrayBuffer>,
 	companion?: string
 ): Promise<string> {
-	if (!fileTypeOf(name)?.document) return new TextDecoder().decode(bytes);
+	if (!fileTypeOf(name)?.document)
+		return decodeBytes(bytes, navigator.language).text;
 	const read = await readFile(
 		new File([bytes], name),
 		companion,
