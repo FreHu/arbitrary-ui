@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
 import Preview from './Preview.svelte';
 import { builtInTheme } from '../themes/index';
 import './layout.css';
@@ -167,6 +168,27 @@ describe('a table lines up', () => {
 				off.push(...offLine(name, tr.querySelectorAll('.au-bool, .au-chip')));
 			}
 			expect(heads.length).toBeGreaterThan(5);
+			expect(off).toEqual([]);
+		});
+	}
+});
+
+describe('a task list lines up', () => {
+	for (const c of CASES) {
+		it(`in ${c.name}: each checkbox on its item's capitals`, async () => {
+			if (c.rootPx) document.documentElement.style.fontSize = `${c.rootPx}px`;
+			if (c.fonts) document.documentElement.dataset.fonts = c.fonts;
+			await render(Preview, {
+				value: parseMarkdown('- [x] Packed\n- [ ] Shipped\n'),
+				theme: c.theme ? builtInTheme(c.theme)!.css : undefined
+			});
+			await expect.poll(() => document.querySelector('li input')).toBeTruthy();
+			await document.fonts.ready;
+			const items = [...document.querySelectorAll('.au-markdown li')];
+			expect(items.length).toBe(2);
+			const off = items.flatMap((li) =>
+				offLine(li, li.querySelectorAll('input'))
+			);
 			expect(off).toEqual([]);
 		});
 	}

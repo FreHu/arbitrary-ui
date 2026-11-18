@@ -623,9 +623,13 @@
 		:is(ul, ol):has(> li > :is(input, p > input)[type='checkbox']:first-child) {
 		padding-left: 1.25rem;
 	}
+	/* Sized by the text, centred on its capitals; no margin above or below, which the browser's own
+	   would add under the box and lift it off the line. */
 	.au-markdown li > :is(input, p > input)[type='checkbox']:first-child {
-		margin-inline-end: 0.4em;
-		vertical-align: -0.1em;
+		width: 0.875em;
+		height: 0.875em;
+		margin: 0 0.4em 0 0;
+		vertical-align: calc(0.5cap - 0.4375em);
 	}
 	.au-markdown .footnotes {
 		padding-top: 0.5rem;
@@ -716,14 +720,18 @@
 	:where(.au-markdown .au-callout > :not(:last-child)) {
 		margin-block: 0 0.5rem;
 	}
+	/* Its icon and its fold chevron rest on the title's baseline and move down onto its capitals,
+	   as a .line-icon does. */
 	.au-markdown .au-callout-title {
 		display: flex;
-		align-items: center;
+		align-items: baseline;
 		gap: 0.4em;
 		color: var(--callout);
 		font-weight: 600;
 		&::before {
 			content: '';
+			position: relative;
+			top: calc(0.55em - 0.5cap);
 			flex: none;
 			width: 1.1em;
 			height: 1.1em;
@@ -739,6 +747,8 @@
 		}
 		&::after {
 			content: '';
+			position: relative;
+			top: calc(0.5em - 0.5cap);
 			width: 1em;
 			height: 1em;
 			mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m9 18l6-6l-6-6'/%3E%3C/svg%3E")
