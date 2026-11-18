@@ -75,6 +75,7 @@
 	"app.schemaBreakTitle": "Показати в редакторі",
 	"app.schemaUnchecked": "Не вдалося перевірити дані за нею: {reason}",
 	"app.exportPdf": "PDF…",
+	"app.look": "Тема",
 	"app.fonts": "Шрифт",
 	"app.fontsApp": "Inter і JetBrains Mono",
 	"app.fontsSystem": "Системний шрифт",

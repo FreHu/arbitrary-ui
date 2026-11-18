@@ -75,6 +75,7 @@
 	"app.schemaBreakTitle": "Ukázat v editoru",
 	"app.schemaUnchecked": "Data se podle něj nepodařilo zkontrolovat: {reason}",
 	"app.exportPdf": "PDF…",
+	"app.look": "Motiv",
 	"app.fonts": "Písmo",
 	"app.fontsApp": "Inter a JetBrains Mono",
 	"app.fontsSystem": "Systémové písmo",

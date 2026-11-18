@@ -80,6 +80,7 @@ export interface MessageArgs {
 	'app.linkUnsupported': { file: string | number; folder: string | number };
 	'app.loadFromDisk': never;
 	'app.localTime': never;
+	'app.look': never;
 	'app.misnamed': { names: string | number };
 	'app.moreErrors': { count: number };
 	'app.openFiles': never;

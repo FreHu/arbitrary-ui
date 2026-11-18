@@ -181,6 +181,8 @@ app:
   schemaUnchecked: "Couldn't check the data against it: {reason}"
   # The Export button’s label once PDF is picked; it opens the print dialog.
   exportPdf: 'PDF…'
+  # Label above the dropdown in the display settings that picks one theme (a visual style).
+  look: 'Theme'
   # Label above the dropdown in the display settings that chooses the fonts text is drawn in.
   fonts: 'Fonts'
   # Option in the fonts dropdown: the two fonts the app brings along, by their names.
@@ -331,7 +333,7 @@ app:
   # Editor tab label, when the data file has its own labels file holding every language at once.
   tabLabelsAll: 'Labels (all languages)'
   # Label above the dropdown in the display settings that chooses light or dark colours (not the
-  # named theme, which the Themes dropdown below it picks).
+  # named theme, which the Theme dropdown below it picks).
   theme: 'Light or dark'
   # Option in the light-or-dark dropdown: follow the operating system's light or dark setting.
   themeSystem: 'Same as the system'

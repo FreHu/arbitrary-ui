@@ -75,6 +75,7 @@
 	"app.schemaBreakTitle": "Show it in the editor",
 	"app.schemaUnchecked": "Couldn't check the data against it: {reason}",
 	"app.exportPdf": "PDF…",
+	"app.look": "Theme",
 	"app.fonts": "Fonts",
 	"app.fontsApp": "Inter and JetBrains Mono",
 	"app.fontsSystem": "System fonts",

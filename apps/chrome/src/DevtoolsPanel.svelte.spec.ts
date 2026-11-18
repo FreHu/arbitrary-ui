@@ -132,7 +132,7 @@ describe('the DevTools panel', () => {
 			page.getByRole('button', { name: 'Display settings' })
 		);
 		await page
-			.getByRole('combobox', { name: 'Themes' })
+			.getByRole('combobox', { name: 'Theme' })
 			.selectOptions('Colour-blind safe');
 		// The theme's CSS reaches the page re-serialized (cssForPage), so its comments are gone:
 		// look for a colour only Colour-blind safe uses.

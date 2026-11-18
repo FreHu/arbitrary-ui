@@ -120,17 +120,24 @@
 		{/if}
 		{#if offered('look')}
 			<label class="field small-label">
-				{t('sidebar.themes')}
+				{t('app.look')}
 				<select
 					bind:value={settings.look}
 					class="form-control"
 				>
 					<option value="">{t('sidebar.defaultLook')}</option>
-					{#each lookGroups as g (g.label)}<optgroup label={g.label}>
-							{#each g.themes as th (th.id)}<option value={th.id}>
-									{th.name}
-								</option>{/each}
-						</optgroup>{/each}
+					<!-- Grouped only when the reader has themes of their own: built in says nothing alone. -->
+					{#if settings.ownThemes.length}
+						{#each lookGroups as g (g.label)}<optgroup label={g.label}>
+								{#each g.themes as th (th.id)}<option value={th.id}>
+										{th.name}
+									</option>{/each}
+							</optgroup>{/each}
+					{:else}
+						{#each builtInThemes as th (th.id)}<option value={th.id}>
+								{th.name}
+							</option>{/each}
+					{/if}
 				</select>
 			</label>
 		{/if}

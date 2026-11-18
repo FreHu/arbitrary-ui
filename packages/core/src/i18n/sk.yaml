@@ -134,6 +134,7 @@ app:
   schemaUnchecked: 'Dáta sa podľa nej nepodarilo skontrolovať: {reason}'
   # The Export button’s label once PDF is picked; it opens the print dialog.
   exportPdf: 'PDF…'
+  look: 'Motív'
   # Label above the dropdown in the display settings that chooses the fonts text is drawn in.
   fonts: 'Písmo'
   # Option in the fonts dropdown: the two fonts the app brings along, by their names.
