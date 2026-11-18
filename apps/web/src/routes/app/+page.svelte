@@ -135,7 +135,6 @@
 	import { sayFailure } from '@arbitrary-ui/viewer/render/in-background';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	import { builtInThemes } from '@arbitrary-ui/viewer/themes/index';
-	import { pageVariables } from '@arbitrary-ui/viewer/themes/page';
 	import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
 	import DisplaySettingsMenu from '@arbitrary-ui/viewer/render/DisplaySettingsMenu.svelte';
 	import Outline from '@arbitrary-ui/viewer/render/Outline.svelte';
@@ -224,7 +223,6 @@
 		tab: 'arbitrary-ui:tab',
 		sidebar: 'arbitrary-ui:sidebar',
 		current: 'arbitrary-ui:current',
-		look: 'arbitrary-ui:look',
 		exportAs: 'arbitrary-ui:export-as'
 	};
 
@@ -1037,31 +1035,22 @@
 		(load(STORE.sidebar) ?? (innerWidth >= 1024 ? 'open' : 'closed')) === 'open'
 	);
 	$effect(() => save(STORE.sidebar, sidebarOpen ? 'open' : 'closed'));
-	/** The preview's theme, by id; '' is the default look. */
-	let themeId = $state(load(STORE.look) ?? '');
-	const themes = $derived([...builtInThemes, ...ws.themes]);
-	/** The picker's groups: built in, then each folder with themes of its own. */
-	const themeGroups = $derived([
-		{ label: t('app.builtInThemes'), themes: builtInThemes },
-		...ws.opened
+	// Each opened folder's own themes, offered beside the built-in ones.
+	$effect(() => {
+		display.ownThemes = ws.opened
 			.map((o) => ({
 				label: o.entry.name,
 				themes: ws.themes.filter((t) =>
 					t.id.startsWith(`folder:${o.entry.id}:`)
 				)
 			}))
-			.filter((g) => g.themes.length)
-	]);
-	const activeTheme = $derived(themes.find((t) => t.id === themeId));
-	$effect(() => save(STORE.look, themeId));
-	// The theme's colours on the whole page, so the header and sidebar match the preview.
-	$effect(() => {
-		const el = document.createElement('style');
-		el.dataset.arbitraryUi = 'page-theme';
-		el.textContent = pageVariables(activeTheme?.css ?? '');
-		document.head.append(el);
-		return () => el.remove();
+			.filter((g) => g.themes.length);
 	});
+	/** The sidebar's groups: built in, then each folder with themes of its own. */
+	const themeGroups = $derived([
+		{ label: t('app.builtInThemes'), themes: builtInThemes },
+		...display.ownThemes
+	]);
 	/** Below this the sidebar is a drawer over the content. */
 	const narrow = new MediaQuery('max-width: 767px');
 	/** A drawer gets out of the way once the reader moves on; a sidebar beside the content stays. */
@@ -1205,7 +1194,7 @@
 		schemaFiles: schemaRefFiles,
 		format,
 		paging: display.paging,
-		theme: activeTheme?.css ?? '',
+		theme: display.themeCss,
 		css: appliedCss,
 		language,
 		mode: theme === 'system' ? undefined : theme,
@@ -1450,7 +1439,7 @@
 						share="data"
 						bind:value={text}
 						{dark}
-						look="{themeId} {fonts}"
+						look="{display.look} {fonts}"
 						language={textFormat === 'json'
 						|| textFormat === 'yaml'
 						|| textFormat === 'xml'
@@ -1467,7 +1456,7 @@
 						share="hints"
 						bind:value={hintsText}
 						{dark}
-						look="{themeId} {fonts}"
+						look="{display.look} {fonts}"
 						uri={HINTS_URI}
 					/>
 					{#if !hintsText.trim()}
@@ -1485,7 +1474,7 @@
 						share="css"
 						bind:value={css}
 						{dark}
-						look="{themeId} {fonts}"
+						look="{display.look} {fonts}"
 						language="css"
 					/>
 					{#if !css.trim()}
@@ -1510,7 +1499,7 @@
 									}
 								}
 								{dark}
-								look="{themeId} {fonts}"
+								look="{display.look} {fonts}"
 							/>
 							{#if !labelsText.trim()}
 								<div class="placeholder">
@@ -2012,7 +2001,7 @@
 					/>
 					<ThemesSection
 						groups={themeGroups}
-						bind:active={themeId}
+						bind:active={display.look}
 					/>
 				</Sidebar>
 			</div>

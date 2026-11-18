@@ -273,6 +273,7 @@
 					{format}
 					webMedia={settings.webMedia}
 					paging={settings.paging}
+					theme={settings.themeCss}
 				/>
 			{/if}
 		{/key}

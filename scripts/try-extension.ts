@@ -6,7 +6,8 @@
  * side panel renders the list, and "Open in app" hands it to the dev server.
  * Not checked here, as Playwright can do neither: the click on the toolbar button that lends a tab,
  * and the browser's question when a site is granted.
- * Screenshots: .scratch/claude/extension-panel.png, and extension-panel-dark.png in dark mode.
+ * Screenshots: .scratch/claude/extension-panel.png, and extension-panel-dark.png in dark mode;
+ * a theme picked in the display settings and held over a reload in .scratch/frederik/chrome-settings/.
  *
  * Run `npm run build:extension` first, then `node scripts/try-extension.ts`.
  */
@@ -270,14 +271,55 @@ await showAs.selectOption('preview');
 await panel.locator('.au-root tbody tr').first().waitFor();
 await panel.getByRole('button', { name: 'Display settings' }).click();
 const settingsMenu = panel.getByRole('dialog');
-await settingsMenu.locator('select').nth(6).selectOption('names');
+const headings = settingsMenu.getByRole('combobox', { name: 'Headings' });
+await headings.selectOption('names');
 console.log(
 	'settings menu:',
 	await settingsMenu.locator('label').count(),
 	'settings | headings as property names:',
 	(await panel.locator('.au-root thead th').allInnerTexts()).slice(0, 3)
 );
-await settingsMenu.locator('select').nth(6).selectOption('labels');
+await headings.selectOption('labels');
+
+// A theme picked in the panel restyles the preview, and the next panel opens in it.
+const shots = join(root, '.scratch', 'frederik', 'chrome-settings');
+mkdirSync(shots, { recursive: true });
+await panel.screenshot({ path: join(shots, '1-menu-default-look.png') });
+await settingsMenu
+	.getByRole('combobox', { name: 'Themes' })
+	.selectOption({ label: 'Colour-blind safe' });
+const themed = (p: Page) =>
+	p.evaluate(
+		() =>
+			document
+				.querySelector('style[data-arbitrary-ui="theme"]')
+				?.textContent?.includes('Colour-blind safe') ?? false
+	);
+console.log('theme picked, preview in it:', await themed(panel));
+await panel.screenshot({ path: join(shots, '2-colour-blind-safe-picked.png') });
+await panel.keyboard.press('Escape');
+await panel.reload();
+await panel.locator('.au-root tbody tr').first().waitFor();
+await panel.getByRole('button', { name: 'Display settings' }).click();
+console.log(
+	'after reloading the panel, theme held:',
+	await themed(panel),
+	'| picker shows:',
+	await panel
+		.getByRole('dialog')
+		.getByRole('combobox', { name: 'Themes' })
+		.evaluate((s: HTMLSelectElement) => s.selectedOptions[0]?.text.trim())
+);
+await panel.screenshot({ path: join(shots, '3-after-reload.png') });
+await panel.emulateMedia({ colorScheme: 'dark' });
+await panel.keyboard.press('Escape');
+await panel.screenshot({ path: join(shots, '4-after-reload-dark.png') });
+await panel.emulateMedia({ colorScheme: 'light' });
+await panel.getByRole('button', { name: 'Display settings' }).click();
+await panel
+	.getByRole('dialog')
+	.getByRole('combobox', { name: 'Themes' })
+	.selectOption('');
 await panel.keyboard.press('Escape');
 
 // "Open raw" puts the captured text in a tab of its own.

@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-18
 
+- The browser extension's side panel and DevTools tab show a response in the theme you pick: their display settings list the built-in themes, **Colour-blind safe** among them, as the web app's now do too, and the next panel opens in the one you picked.
 - The VS Code preview shows the document as an outline or as its structure too, picked under **Show as** on its top line as in the browser extension's panel; the outline follows the cursor and Alt+click selects in the editor, and the next preview opens the way you last picked.
 - A code block with a line wider than itself can wrap its lines or fill the window: two buttons over its corner while the pointer is on it, in markdown and in code or JSON in a value, wrap the lines (a SQL query or base64 with no spaces too, up to most of the window's height, then it scrolls inside) or show the block over the window until Esc.
 - A link or image in markdown finds its file in any letter case, alike in the web app and VS Code on every disk: `SETUP.md` opens `setup.md`, and where `README.md` and `readme.md` both match, the link opens neither and names each for you to pick.

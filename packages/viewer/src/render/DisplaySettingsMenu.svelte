@@ -4,11 +4,12 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { DATA_LOCALES, UI_LANGUAGES } from '../locales';
 	import { PAGE_SIZE_CHOICES, type DisplaySettings } from '../settings.svelte';
+	import { builtInThemes } from '../themes/index';
 	import { below, floating } from './floating';
 	import { tooltip } from './tooltip';
 
 	/**
-	 * The button that opens the reader's display settings, and the settings: colours, fonts,
+	 * The button that opens the reader's display settings, and the settings: colours, theme, fonts,
 	 * language, how numbers and dates are written, headings, images and sounds from the web. One
 	 * for every host, so the web app and the extension's panels offer the same.
 	 */
@@ -55,7 +56,13 @@
 			&& !(DATA_LOCALES as readonly string[]).includes(settings.dataLocale)
 			? [...DATA_LOCALES, settings.dataLocale]
 			: DATA_LOCALES
-	); /** Where the popup opens; undefined while it's closed. */
+	);
+	/** The themes as the picker groups them: built in, then the host's own groups. */
+	const lookGroups = $derived([
+		{ label: t('app.builtInThemes'), themes: builtInThemes },
+		...settings.ownThemes
+	]);
+	/** Where the popup opens; undefined while it's closed. */
 	let at = $state<{ x: number; y: number }>();
 	let button = $state<HTMLButtonElement>();
 </script>
@@ -95,6 +102,20 @@
 				<option value="system">{t('app.themeSystem')}</option>
 				<option value="light">{t('app.themeLight')}</option>
 				<option value="dark">{t('app.themeDark')}</option>
+			</select>
+		</label>
+		<label class="field small-label">
+			{t('sidebar.themes')}
+			<select
+				bind:value={settings.look}
+				class="form-control"
+			>
+				<option value="">{t('sidebar.defaultLook')}</option>
+				{#each lookGroups as g (g.label)}<optgroup label={g.label}>
+						{#each g.themes as th (th.id)}<option value={th.id}>
+								{th.name}
+							</option>{/each}
+					</optgroup>{/each}
 			</select>
 		</label>
 		<label

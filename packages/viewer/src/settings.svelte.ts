@@ -9,6 +9,8 @@ import {
 	type Paging,
 	type WebMedia
 } from './render/context';
+import { builtInThemes, type Theme } from './themes/index';
+import { pageVariables } from './themes/page';
 import type { Fonts } from './types';
 
 export const THEME_CHOICES = ['system', 'light', 'dark'] as const;
@@ -23,6 +25,7 @@ export const THEME_KEY = 'arbitrary-ui:theme';
 /** Kept in the page's own storage, so each host (and each origin) has its own. */
 const STORE = {
 	theme: THEME_KEY,
+	look: 'arbitrary-ui:look',
 	fonts: 'arbitrary-ui:fonts',
 	locale: 'arbitrary-ui:locale',
 	dataLocale: 'arbitrary-ui:data-locale',
@@ -50,6 +53,21 @@ export type PageSizeChoice = (typeof PAGE_SIZE_CHOICES)[number];
 export class DisplaySettings {
 	theme = $state<ThemeChoice>(
 		oneOf(load(STORE.theme), THEME_CHOICES, 'system')
+	);
+
+	/** The preview's theme, by id (`builtin:paper`); empty is the default look. */
+	look = $state(load(STORE.look) ?? '');
+	/** Themes the host has beyond the built-in ones, a group each (an opened folder's own). */
+	ownThemes = $state.raw<{ label: string; themes: Theme[] }[]>([]);
+	/** Every theme the reader can pick, the built-in ones first. */
+	readonly themes: Theme[] = $derived([
+		...builtInThemes,
+		...this.ownThemes.flatMap((g) => g.themes)
+	]);
+
+	/** The picked theme's CSS, as the preview takes it; empty for the default look. */
+	readonly themeCss = $derived(
+		this.themes.find((t) => t.id === this.look)?.css ?? ''
 	);
 
 	fonts = $state<Fonts>(oneOf(load(STORE.fonts), ['app', 'system'], 'app'));
@@ -135,6 +153,15 @@ export class DisplaySettings {
 			save(STORE.theme, this.theme);
 		});
 		$effect(lightWhilePrinting);
+		$effect(() => save(STORE.look, this.look));
+		// The theme's colours on the whole page, so what the host draws around the preview matches.
+		$effect(() => {
+			const el = document.createElement('style');
+			el.dataset.arbitraryUi = 'page-theme';
+			el.textContent = pageVariables(this.themeCss);
+			document.head.append(el);
+			return () => el.remove();
+		});
 		$effect(() => {
 			useFonts(this.fonts);
 			save(STORE.fonts, this.fonts);

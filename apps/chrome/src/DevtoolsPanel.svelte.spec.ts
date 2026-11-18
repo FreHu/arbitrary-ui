@@ -135,6 +135,25 @@ describe('the DevTools panel', () => {
 		await expect.poll(list).toHaveLength(0);
 	});
 
+	it('shows the response in the theme picked in the display settings, and keeps it for the next panel', async () => {
+		devtools([orders]);
+		const panel = await render(DevtoolsPanel);
+		await expect.poll(() => document.querySelector('.au-root')).toBeTruthy();
+		await userEvent.click(
+			page.getByRole('button', { name: 'Display settings' })
+		);
+		await page
+			.getByRole('combobox', { name: 'Themes' })
+			.selectOptions('Colour-blind safe');
+		const themed = () =>
+			document.querySelector('style[data-arbitrary-ui="theme"]')?.textContent;
+		await expect.poll(themed).toContain('Colour-blind safe');
+		await panel.unmount();
+		await render(DevtoolsPanel);
+		await expect.poll(themed).toContain('Colour-blind safe');
+		localStorage.removeItem('arbitrary-ui:look');
+	});
+
 	it('starts afresh when the inspected page navigates', async () => {
 		const net = devtools([orders]);
 		await render(DevtoolsPanel);
