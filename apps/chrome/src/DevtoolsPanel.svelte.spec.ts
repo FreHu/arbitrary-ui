@@ -145,12 +145,14 @@ describe('the DevTools panel', () => {
 		await page
 			.getByRole('combobox', { name: 'Themes' })
 			.selectOptions('Colour-blind safe');
+		// The theme's CSS reaches the page re-serialized (cssForPage), so its comments are gone:
+		// look for a colour only Colour-blind safe uses.
 		const themed = () =>
 			document.querySelector('style[data-arbitrary-ui="theme"]')?.textContent;
-		await expect.poll(themed).toContain('Colour-blind safe');
+		await expect.poll(themed).toContain('#f8fafe');
 		await panel.unmount();
 		await render(DevtoolsPanel);
-		await expect.poll(themed).toContain('Colour-blind safe');
+		await expect.poll(themed).toContain('#f8fafe');
 		localStorage.removeItem('arbitrary-ui:look');
 	});
 
