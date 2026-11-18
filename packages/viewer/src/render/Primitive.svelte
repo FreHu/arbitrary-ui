@@ -4,7 +4,8 @@
 	// Links here point at URLs from the user's data, never at app routes.
 	/* eslint-disable svelte/no-navigation-without-resolve */
 	import { formatCode } from '@arbitrary-ui/core/infer/code';
-	import { escapeHtml, syntaxHtml } from '@arbitrary-ui/core/infer/highlight';
+	import { escapeHtml } from '@arbitrary-ui/core/infer/escape-html';
+	import { syntaxHtml } from '@arbitrary-ui/core/infer/highlight';
 	import { decodedToggles } from './decoded';
 	import { codeBlockTools } from './code-blocks';
 	import {

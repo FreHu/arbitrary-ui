@@ -8,6 +8,7 @@ import * as languages from '@speed-highlight/core/languages';
 import { applyEdits, format } from 'jsonc-parser';
 import { t } from '../i18n/language.svelte';
 import { decodeBase64, parseBase64Json } from './encoded';
+import { escapeHtml } from './escape-html';
 
 /**
  * Code coloured by what each piece is: a fenced block in markdown, a query in a string. The
@@ -178,14 +179,6 @@ function decodedJson(literal: string): SyntaxToken[] | undefined {
 	);
 	return syntaxTokens(indented, 'json');
 }
-
-/** Text for HTML content and for a double-quoted attribute. */
-export const escapeHtml = (s: string) =>
-	s
-		.replaceAll('&', '&amp;')
-		.replaceAll('<', '&lt;')
-		.replaceAll('>', '&gt;')
-		.replaceAll('"', '&quot;');
 
 const tokensHtml = (tokens: SyntaxToken[]): string =>
 	tokens

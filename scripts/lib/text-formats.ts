@@ -1,4 +1,5 @@
 // Text formats as their standards write them: CSV, logfmt, and the timestamps of common logs.
+import { escapeHtml } from '../../packages/core/src/infer/escape-html.ts';
 import { csvField } from '../../packages/core/src/infer/csv-field.ts';
 
 /** CSV of rows of fields, quoted as RFC 4180 says; lines end in `\n`, which git keeps as is. */
@@ -42,13 +43,8 @@ export const slug = (s: string) =>
 		.replace(/[^a-z0-9]+/g, '-')
 		.replace(/^-|-$/g, '');
 
-/** Text or an attribute's value escaped for XML: `&`, `<`, `>` and `"`. */
-export const xmlText = (s: string | number) =>
-	String(s)
-		.replace(/&/g, '&amp;')
-		.replace(/</g, '&lt;')
-		.replace(/>/g, '&gt;')
-		.replace(/"/g, '&quot;');
+/** Text or an attribute's value escaped for XML. */
+export const xmlText = (s: string | number) => escapeHtml(String(s));
 
 /**
  * An XML element: attributes from `attrs` (undefined left out), then `body`, already XML; none

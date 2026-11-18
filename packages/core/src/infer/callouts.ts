@@ -1,7 +1,7 @@
 // Callouts: a quote whose first line is `[!type]`, as GitHub (alerts: NOTE, TIP, IMPORTANT,
 // WARNING, CAUTION) and Obsidian (any type, a title after it, `-` folded or `+` foldable) write
 // them. Read from micromark's HTML, where the quote is already one element.
-import { escapeHtml } from './highlight';
+import { escapeHtml } from './escape-html';
 
 /** Each type a callout may name, by the kind it is drawn as: Obsidian's aliases, GitHub's five. */
 const KINDS = {

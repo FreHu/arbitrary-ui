@@ -19,7 +19,7 @@ import {
 	inFolder,
 	linkTarget
 } from '@arbitrary-ui/core/input/folder-path';
-import { escapeHtml } from '@arbitrary-ui/core/infer/highlight';
+import { escapeHtml } from '@arbitrary-ui/core/infer/escape-html';
 import { decodeBytes } from '@arbitrary-ui/core/input/decode';
 import { fileTypeOf } from '@arbitrary-ui/core/plugins';
 import {

@@ -25,7 +25,8 @@ import { memoLong } from './memo';
 import { calloutContainers, calloutContainersHtml } from './callout-containers';
 import { calloutsHtml, type CalloutKind } from './callouts';
 import { markdownSyntaxes } from '../plugins';
-import { escapeHtml, syntaxHtml } from './highlight';
+import { escapeHtml } from './escape-html';
+import { syntaxHtml } from './highlight';
 import { parseYaml } from './yaml';
 
 /**

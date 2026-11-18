@@ -1,5 +1,5 @@
 import { bytesToBase64 } from '@arbitrary-ui/core/infer/base64';
-import { escapeHtml } from '@arbitrary-ui/core/infer/highlight';
+import { escapeHtml } from '@arbitrary-ui/core/infer/escape-html';
 import type { Hints, Path } from '@arbitrary-ui/core/infer/hints';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
