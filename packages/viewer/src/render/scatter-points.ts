@@ -1,9 +1,10 @@
 // A table's rows as a scatter's dots: what TableView hands ScatterChart.
+import { MAX_SERIES } from '@arbitrary-ui/core/infer/bars';
 import { finiteNumber } from '@arbitrary-ui/core/infer/guards';
 import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
 
 /** Palette slots run out: past them, the rarer values share the neutral "Other". */
-export const SCATTER_SERIES = 7;
+export const SCATTER_SERIES = MAX_SERIES - 1;
 
 export interface ScatterPoint {
 	x: number;

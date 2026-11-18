@@ -10,7 +10,7 @@
 </script>
 
 <script lang="ts">
-	import type { Stack } from '@arbitrary-ui/core/infer/bars';
+	import { MAX_SERIES, type Stack } from '@arbitrary-ui/core/infer/bars';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { ChartRows, ROW, ROW_GAP, textWidth } from './chart-rows.svelte';
 	import ChartRowText from './ChartRowText.svelte';
@@ -23,6 +23,7 @@
 	} from './chart.svelte';
 	import ChartTip from './ChartTip.svelte';
 	import './palette.css';
+	import { slotVar } from './palette';
 	import { stackRows } from './csv-item';
 	import ChartMenu from './ChartMenu.svelte';
 	import type { MenuItem } from './menu';
@@ -94,7 +95,7 @@
 
 	const fill = (j: number) => seriesFill(j, stack.series.length, stack.other);
 	const lineColour = (k: number) =>
-		`var(--cat-${((stack.series.length + k) % 8) + 1})`;
+		`var(${slotVar((stack.series.length + k) % MAX_SERIES)})`;
 
 	/** The room between a bar's parts, its rounded end, between bars side by side. */
 	const PART_GAP = 2;

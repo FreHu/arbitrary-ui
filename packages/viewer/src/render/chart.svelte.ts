@@ -1,3 +1,5 @@
+import { slotVar } from './palette';
+
 /** `v` as a share of `of`: one decimal under 10%, none above; a dash when there is no total. */
 export const share = (v: number, of: number) =>
 	of ? `${((v / of) * 100).toFixed(v / of < 0.1 ? 1 : 0)}%` : '—';
@@ -22,7 +24,7 @@ export const labelStride = (slot: number, gap: number) =>
 
 /** Palette slot by position; the last one is the neutral "Other" when the series fold into it. */
 export const seriesFill = (i: number, count: number, other: boolean) =>
-	other && i === count - 1 ? 'var(--cat-other)' : `var(--cat-${i + 1})`;
+	`var(${slotVar(other && i === count - 1 ? 'other' : i)})`;
 
 /**
  * What the pointer is over and where, relative to `box`, for a chart's tooltip. A mouse shows it

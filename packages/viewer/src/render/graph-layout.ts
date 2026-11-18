@@ -8,7 +8,9 @@ import {
 } from 'd3-force';
 import { stratify, tree } from 'd3-hierarchy';
 import dagre from '@dagrejs/dagre';
+import { MAX_SERIES } from '@arbitrary-ui/core/infer/bars';
 import type { Graph, NodeId } from '@arbitrary-ui/core/infer/graph';
+import { slotVar } from './palette';
 
 /** Past this many nodes without positions, a layout takes longer than the page should freeze for. */
 export const LAYOUT_MAX_NODES = 3000;
@@ -34,8 +36,8 @@ export function layoutsOf(graph: Graph): GraphLayout[] {
 	if (n <= LAYERED_MAX_NODES && graph.edges.length) out.push('layered');
 	return out;
 }
-/** Groups beyond this many share the neutral "Other" colour; the palette has eight. */
-const COLOUR_SLOTS = 7;
+/** Groups beyond this many share the neutral "Other" colour. */
+const COLOUR_SLOTS = MAX_SERIES - 1;
 
 export interface Placed {
 	x: Float64Array;
@@ -220,6 +222,5 @@ function layTree(graph: Graph, x: Float64Array, y: Float64Array): boolean {
 }
 
 export function slotColour(slot: number) {
-	if (slot >= COLOUR_SLOTS) return '--cat-other';
-	return `--cat-${Math.max(slot, 0) + 1}`;
+	return slotVar(slot >= COLOUR_SLOTS ? 'other' : Math.max(slot, 0));
 }

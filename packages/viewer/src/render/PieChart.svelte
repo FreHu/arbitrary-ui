@@ -3,6 +3,7 @@
 	module
 >
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { MAX_SERIES } from '@arbitrary-ui/core/infer/bars';
 
 	export interface Slice {
 		label: string;
@@ -13,11 +14,6 @@
 		other?: boolean;
 	}
 
-	/**
-	 * One slice per validated palette slot. Folding is for a small tail only, so it waits until
-	 * the slots run out; a big "Other" is reported, not hidden.
-	 */
-	export const MAX_SLICES = 8;
 	/** Above this share, "Other" swallows the answer and the chart says so. */
 	export const OTHER_WARN = 0.25;
 
@@ -28,10 +24,12 @@
 		const positive = slices.filter(
 			(s) => Number.isFinite(s.value) && s.value > 0
 		);
-		if (positive.length <= MAX_SLICES) return positive;
+		// One slice per palette slot. Folding is for a small tail only, so it waits until the
+		// slots run out; a big "Other" is reported, not hidden.
+		if (positive.length <= MAX_SERIES) return positive;
 		const sorted = [...positive].sort((a, b) => b.value - a.value);
-		const kept = sorted.slice(0, MAX_SLICES - 1);
-		const rest = sorted.slice(MAX_SLICES - 1);
+		const kept = sorted.slice(0, MAX_SERIES - 1);
+		const rest = sorted.slice(MAX_SERIES - 1);
 		const value = rest.reduce((n, s) => n + s.value, 0);
 		return [
 			...kept,
