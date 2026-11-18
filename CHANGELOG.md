@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-18
 
+- The outline's and a markdown file's contents' chevrons centre on their text's capitals, and an open branch of the outline turns its chevron down.
 - A filter's checkboxes centre on their values' capitals instead of sitting above them.
 - The display settings' **Theme** dropdown lists the themes without a "Built in" heading unless you have themes of your own, and the choice the keys are on is tinted without a dark ring around it.
 - The display settings' checkboxes are shorter: **Load media from URLs in opened files** and **Auto-save layout changes to hints**.

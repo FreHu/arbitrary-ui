@@ -28,6 +28,7 @@
 </script>
 
 <script lang="ts">
+	import IconChevronRight from '~icons/lucide/chevron-right';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import HeadingList from './HeadingList.svelte';
 	import { pathAttr, settings } from './context';
@@ -202,11 +203,10 @@
 			aria-expanded={!closed}
 			onclick={() => (closed = !closed)}
 		>
-			<span
-				class="chevron"
-				class:open={!closed}
-				aria-hidden="true">›</span
-			>
+			<IconChevronRight
+				class="chevron line-icon {closed ? '' : 'open'}"
+				aria-hidden="true"
+			/>
 			{t('document.onThisPage')}
 		</button>
 		{#if !closed}{@render list(t('document.onThisPage'))}{/if}
@@ -214,10 +214,10 @@
 {:else}
 	<details class="au-contents contents narrow">
 		<summary class="toggle">
-			<span
-				class="chevron"
-				aria-hidden="true">›</span
-			>
+			<IconChevronRight
+				class="chevron line-icon"
+				aria-hidden="true"
+			/>
 			{t('document.contents')}
 		</summary>
 		{@render list(t('document.contents'))}
@@ -244,25 +244,25 @@
 				flex: 1 1 auto;
 			}
 		}
+		/* Its line centred in the 24px it's pressed by; the chevron on the line's capitals. */
 		.toggle {
 			display: flex;
 			min-height: 1.5rem;
-			align-items: center;
+			flex-wrap: wrap;
+			align-content: center;
+			align-items: baseline;
 			gap: 0.375rem;
 			margin-bottom: 0.375rem;
 			font-weight: 600;
 			color: var(--color-ink);
 			cursor: pointer;
 		}
-		.chevron {
-			display: inline-block;
-			width: 0.75rem;
-			text-align: center;
+		.toggle :global(.chevron) {
 			color: var(--color-ink-soft);
 			transition: rotate 0.15s;
-			&.open {
-				rotate: 90deg;
-			}
+		}
+		.toggle :global(.chevron.open) {
+			rotate: 90deg;
 		}
 		.narrow {
 			max-width: 80ch;
@@ -279,7 +279,7 @@
 			&[open] .toggle {
 				margin-bottom: 0.375rem;
 			}
-			&[open] .chevron {
+			&[open] :global(.chevron) {
 				rotate: 90deg;
 			}
 			:global(.au-heading-list) {

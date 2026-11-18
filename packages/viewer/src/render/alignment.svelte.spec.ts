@@ -3,6 +3,7 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
 import DisplaySettingsMenu from './DisplaySettingsMenu.svelte';
+import Outline from './Outline.svelte';
 import Preview from './Preview.svelte';
 import { DisplaySettings } from '../settings.svelte';
 import { builtInTheme } from '../themes/index';
@@ -213,6 +214,42 @@ describe('the display settings line up', () => {
 			const off = labels.flatMap((l) =>
 				offLine(l, l.querySelectorAll('.checkbox'))
 			);
+			expect(off).toEqual([]);
+		});
+	}
+});
+
+describe('the outline and the contents line up', () => {
+	const long = [
+		'# Notes',
+		...Array.from({ length: 4 }, (_, i) =>
+			[`## Part ${i + 1}`, 'Words. '.repeat(80)].join('\n\n')
+		)
+	].join('\n\n');
+	for (const c of CASES.filter((c) => !c.theme)) {
+		it(`in ${c.name}: each chevron on its line's capitals, turned while open`, async () => {
+			await page.viewport(1400, 1000);
+			if (c.rootPx) document.documentElement.style.fontSize = `${c.rootPx}px`;
+			if (c.fonts) document.documentElement.dataset.fonts = c.fonts;
+			const outline = await render(Outline, {
+				value: { customer: { city: 'Brno', tags: ['a', 'b'] }, id: 7 }
+			});
+			await expect.poll(() => document.querySelector('.opener')).toBeTruthy();
+			await document.fonts.ready;
+			const openers = [...document.querySelectorAll('.opener')];
+			expect(openers.length).toBeGreaterThan(1);
+			const off = openers.flatMap((o) => offLine(o, o.querySelectorAll('svg')));
+			const turned = openers.map(
+				(o) => getComputedStyle(o.querySelector('svg')!).rotate
+			);
+			expect(turned).toContain('90deg');
+			await outline.unmount();
+			await render(Preview, { value: parseMarkdown(long) });
+			await expect
+				.poll(() => document.querySelector('.au-contents'))
+				.toBeTruthy();
+			const toggle = document.querySelector('.au-contents .toggle')!;
+			off.push(...offLine(toggle, toggle.querySelectorAll('svg')));
 			expect(off).toEqual([]);
 		});
 	}

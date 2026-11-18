@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
+	import IconChevronRight from '~icons/lucide/chevron-right';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import { pathPattern, type Path } from '@arbitrary-ui/core/infer/hints';
 	import { isBranch } from '@arbitrary-ui/core/infer/find';
@@ -632,13 +633,10 @@
 										tabindex={-1}
 										onclick={() => toggleIn(open, line.value as object)}
 									>
-										<span
-											class="chevron glyph"
-											class:open={line.opened}
+										<IconChevronRight
+											class="chevron line-icon {line.opened ? 'open' : ''}"
 											aria-hidden="true"
-										>
-											›
-										</span>
+										/>
 										{#if line.key !== undefined}
 											<span class={keyClass(line.key)}>{line.key}</span>
 										{/if}
@@ -794,12 +792,18 @@
 			gap: 0.25rem;
 			text-align: left;
 		}
+		/* A leaf's blank in place of a branch's chevron, so their keys line up. */
 		.glyph {
 			display: inline-block;
-			width: 0.75rem;
+			width: 1em;
 			flex-shrink: 0;
-			text-align: center;
+		}
+		.opener :global(.chevron) {
 			color: var(--color-ink-soft);
+			transition: rotate 150ms cubic-bezier(0.4, 0, 0.2, 1);
+		}
+		.opener :global(.chevron.open) {
+			rotate: 90deg;
 		}
 		.quiet {
 			color: var(--color-ink-soft);
