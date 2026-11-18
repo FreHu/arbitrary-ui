@@ -91,62 +91,51 @@ function canonicalRef(from: string, ref: string): string | undefined {
 /** The other files the `$ref`s in `doc` (the file at `from`) point to. */
 function fileRefs(doc: unknown, from: string): string[] {
 	const out = new Set<string>();
-	walkRefs(doc, (ref) => {
+	mapRefs(doc, (ref) => {
 		const c = canonicalRef(from, ref);
 		const file = c?.slice(0, c.indexOf('#'));
 		if (file && file !== from) out.add(file);
+		return ref;
 	});
 	return [...out];
 }
 
-function walkRefs(v: unknown, each: (ref: string) => void, depth = 0) {
-	if (depth > 64) return;
-	if (Array.isArray(v)) for (const x of v) walkRefs(x, each, depth + 1);
-	else if (isPlainObject(v))
-		for (const [k, x] of Object.entries(v))
-			if (k === '$ref' && typeof x === 'string') each(x);
-			else walkRefs(x, each, depth + 1);
+/** A copy of `v` with each `$ref` as `ref` gives it, left out where that gives undefined. */
+function mapRefs(
+	v: unknown,
+	ref: (ref: string) => string | undefined,
+	depth = 0
+): unknown {
+	if (depth > 64) return v;
+	if (Array.isArray(v)) return v.map((x) => mapRefs(x, ref, depth + 1));
+	if (!isPlainObject(v)) return v;
+	return Object.fromEntries(
+		Object.entries(v).flatMap(([k, x]) => {
+			if (k !== '$ref' || typeof x !== 'string')
+				return [[k, mapRefs(x, ref, depth + 1)]];
+			const to = ref(x);
+			return to === undefined ? [] : [[k, to]];
+		})
+	);
 }
 
 /**
  * `doc` (the file at `from`) without the `$ref`s that reach nothing: a missing file, a URL, a
  * pointer to nowhere. A validator then checks nothing there, rather than failing on them.
  */
-export function withoutDeadRefs(
+export const withoutDeadRefs = (
 	v: unknown,
 	from: string,
-	target: (ref: string) => unknown,
-	depth = 0
-): unknown {
-	if (depth > 64) return v;
-	if (Array.isArray(v))
-		return v.map((x) => withoutDeadRefs(x, from, target, depth + 1));
-	if (!isPlainObject(v)) return v;
-	return Object.fromEntries(
-		Object.entries(v).flatMap(([k, x]) => {
-			if (k !== '$ref' || typeof x !== 'string')
-				return [[k, withoutDeadRefs(x, from, target, depth + 1)]];
-			const c = canonicalRef(from, x);
-			return c !== undefined && target(c) !== undefined ? [[k, x]] : [];
-		})
-	);
-}
+	target: (ref: string) => unknown
+): unknown =>
+	mapRefs(v, (ref) => {
+		const c = canonicalRef(from, ref);
+		return c !== undefined && target(c) !== undefined ? ref : undefined;
+	});
 
 /** `doc` with each `$ref` canonical (canonicalRef), so it resolves the same from any file. */
-function withCanonicalRefs(v: unknown, from: string, depth = 0): unknown {
-	if (depth > 64) return v;
-	if (Array.isArray(v))
-		return v.map((x) => withCanonicalRefs(x, from, depth + 1));
-	if (!isPlainObject(v)) return v;
-	return Object.fromEntries(
-		Object.entries(v).map(([k, x]) => [
-			k,
-			k === '$ref' && typeof x === 'string'
-				? (canonicalRef(from, x) ?? x)
-				: withCanonicalRefs(x, from, depth + 1)
-		])
-	);
-}
+const withCanonicalRefs = (v: unknown, from: string): unknown =>
+	mapRefs(v, (ref) => canonicalRef(from, ref) ?? ref);
 
 /**
  * A schema and the files beside it with every `$ref` canonical, and what a canonical
