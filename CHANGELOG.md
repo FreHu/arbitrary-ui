@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-18
 
+- A list that mixes yes/no values with others (`[true, "left", "right", false]`) shows them as written, `true` and `false`, instead of as a tick and a cross.
 - Chips, field icons and yes/no marks share one size and centre on one line: a chip no longer makes its row taller, and a field's icon follows its label's size.
 - A card's chips wrap within the card instead of running past its edge, and a yes/no mark sits level with the words beside it.
 - The Hints schema example shows each option's values as well as the list explaining them.

@@ -162,3 +162,23 @@ describe('an object whose every field the hints hide', () => {
 			.toBeVisible();
 	});
 });
+
+describe('a list mixing booleans with other values', () => {
+	it('shows the booleans as written; a list of booleans alone keeps its marks', async () => {
+		await render(Preview, {
+			value: {
+				pinned: [true, 'left', 'right', false],
+				flags: [true, false, true]
+			}
+		});
+		await expect
+			.element(page.getByText('right', { exact: true }))
+			.toBeVisible();
+		const pinned = document.querySelector('[data-key="pinned"]')!;
+		const flags = document.querySelector('[data-key="flags"]')!;
+		expect(pinned.querySelectorAll('.au-bool')).toHaveLength(0);
+		expect(pinned.textContent).toContain('true');
+		expect(pinned.textContent).toContain('false');
+		expect(flags.querySelectorAll('.au-bool').length).toBeGreaterThan(0);
+	});
+});

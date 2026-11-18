@@ -5,6 +5,7 @@
 	import { untrack } from 'svelte';
 	import {
 		objectInvalidTitle,
+		hintAt,
 		pathAttr,
 		revealBelow,
 		settings
@@ -41,6 +42,18 @@
 	const boxed = (item: unknown) =>
 		item !== null && typeof item === 'object' && !isShortNumberList(item);
 	const visible = $derived(items.slice(0, limit));
+	/**
+	 * Booleans among other values (`[true, "left", "right", false]`) read as written: a ✓ beside
+	 * words would hide which value it is.
+	 */
+	const mixed = $derived(
+		items.some((v) => typeof v === 'boolean')
+			&& items.some((v) => typeof v !== 'boolean')
+	);
+	const itemHint = (item: unknown, at: Path) =>
+		mixed && typeof item === 'boolean'
+			? { ...hintAt(s, at), format: 'text' as const }
+			: undefined;
 	/** A list of plain text reads as bullet points; a position only means something in data. */
 	const prose = $derived(items.every((item) => typeof item === 'string'));
 </script>
@@ -91,6 +104,7 @@
 					<Value
 						value={item}
 						{key}
+						hint={itemHint(item, [...path, i])}
 						path={[...path, i]}
 						depth={depth + 1}
 					/>
