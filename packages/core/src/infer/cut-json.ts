@@ -17,12 +17,12 @@ export interface CutJson {
 	cutAt?: (string | number)[];
 }
 
-/** An ellipsis that a tool put where it cut the text: never valid JSON, so it goes. */
-const ELLIPSIS = /(?:…|\.\.\.)\s*$/;
+/** An ellipsis where a tool cut the text short: `…` or `...`. */
+export const CUT_SHORT = /(?:…|\.\.\.)\s*$/;
 /** Shorter cut-off JSON shows more truly as the text it is. */
 const MIN_LENGTH = 32;
-/** Repairing megabytes on every render isn't worth it for a guess. */
-const MAX_LENGTH = 1024 * 1024;
+/** Repairing or decoding megabytes on every render isn't worth it for a guess. */
+export const MAX_GUESS_LENGTH = 1024 * 1024;
 
 /**
  * JSON cut short (a query's `left(json, 700)`, a log line clipped to its width), closed where it
@@ -31,8 +31,10 @@ const MAX_LENGTH = 1024 * 1024;
  * earlier, or text that only starts like JSON, gives undefined.
  */
 export const repairCutJson = memoLong((s: string): CutJson | undefined => {
-	const text = s.trim().replace(ELLIPSIS, '');
-	if (text.length < MIN_LENGTH || text.length > MAX_LENGTH) return undefined;
+	// Never valid JSON, so it goes.
+	const text = s.trim().replace(CUT_SHORT, '');
+	if (text.length < MIN_LENGTH || text.length > MAX_GUESS_LENGTH)
+		return undefined;
 	if (text[0] !== '{' && text[0] !== '[') return undefined;
 
 	const scanner = createScanner(text, true);

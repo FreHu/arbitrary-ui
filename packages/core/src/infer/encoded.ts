@@ -1,11 +1,10 @@
 import { base64Bytes, base64DataUri, base64Head } from './base64';
 import { parseJsonString } from './json';
+import { CUT_SHORT, MAX_GUESS_LENGTH } from './cut-json';
 import { memoLong } from './memo';
 
 const BASE64 = /^[A-Za-z0-9+/_-]+={0,2}$/;
 const JWT = /^[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]*$/;
-/** Decoding megabytes on every render isn't worth it for a guess. */
-const MAX_LENGTH = 1024 * 1024;
 
 /** `atob` for standard or URL-safe base64: one character per byte. Throws where atob does. */
 const binaryOf = (s: string): string =>
@@ -49,15 +48,13 @@ export const parseBase64Json = memoLong((written: string): unknown => {
 	// Wrapped every 76 characters (or 64) by PostgreSQL's and MySQL's encoders, GNU base64 and
 	// OpenSSL: RFC 2045 has decoders ignore the line breaks.
 	const s = written.includes('\n') ? written.replace(/\r?\n/g, '') : written;
-	if (s.length < 8 || s.length > MAX_LENGTH || !BASE64.test(s))
+	if (s.length < 8 || s.length > MAX_GUESS_LENGTH || !BASE64.test(s))
 		return undefined;
 	if (!looksLikeJsonStart(s)) return undefined;
 	const text = decodeBase64(s);
 	return text === undefined ? undefined : parseJsonString(text);
 });
 
-/** An ellipsis where a tool cut the text short: `…` or `...`. */
-const CUT_SHORT = /(?:…|\.\.\.)\s*$/;
 /** Line breaks, and the marks tools draw for them where a line can't break (a table cell). */
 const LINE_BREAKS = /[\r\n⏎↵␤]+/g;
 
@@ -67,7 +64,7 @@ const LINE_BREAKS = /[\r\n⏎↵␤]+/g;
  * counts: most IDs decode too.
  */
 export const cutShortBase64Json = memoLong((s: string): string | undefined => {
-	if (s.length > MAX_LENGTH || !CUT_SHORT.test(s)) return undefined;
+	if (s.length > MAX_GUESS_LENGTH || !CUT_SHORT.test(s)) return undefined;
 	const b64 = s.replace(CUT_SHORT, '').replace(LINE_BREAKS, '');
 	if (b64.length < 16 || !BASE64.test(b64) || !looksLikeJsonStart(b64))
 		return undefined;
@@ -248,7 +245,12 @@ const MAX_HEADER = 2000;
 /** Header and payload of a JSON Web Token. The signature is not checked. */
 export const parseJwt = memoLong((s: string): Jwt | undefined => {
 	const dot = s.indexOf('.');
-	if (dot < 0 || dot > MAX_HEADER || s.length > MAX_LENGTH || !JWT.test(s))
+	if (
+		dot < 0
+		|| dot > MAX_HEADER
+		|| s.length > MAX_GUESS_LENGTH
+		|| !JWT.test(s)
+	)
 		return undefined;
 	const [h, p] = s.split('.');
 	const header = parseJsonString(decodeBase64(h) ?? '');
