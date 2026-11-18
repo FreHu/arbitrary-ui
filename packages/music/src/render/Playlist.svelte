@@ -172,35 +172,18 @@
 		class="songs"
 		bind:this={songsBox}
 	>
-		<div class="heading">
-			<p class="count">
-				<span aria-hidden="true">{caption.shown}</span>
-				<span class="sr-only">{caption.said}</span>
-			</p>
-			{#if album.at >= 0}
-				<span
-					class="readout"
-					aria-live="polite"
-					>{t('music.quality.checking', {
-						n: album.at + 1,
-						total: tracks.length
-					})}{album.check.phase === 'analysing' ? ` · ${percent}` : ''}</span
-				>
-				<button
-					class="tool-button compact"
-					onclick={() => album.cancel()}>{t('music.quality.cancel')}</button
-				>
-			{:else}
-				<button
-					class="check tool-button tool-icon-button compact"
-					use:tooltip={t('music.quality.checkAllTitle')}
-					onclick={checkAll}
-					><IconAudioWaveform aria-hidden="true" />{t(
-						'music.quality.checkAll'
-					)}</button
-				>
-			{/if}
-		</div>
+		{#if coverOf(tracks[at])}
+			<!-- The song playing, as its cover: large, over the list. -->
+			<img
+				class="now-cover"
+				src={coverOf(tracks[at])}
+				alt=""
+			/>
+		{/if}
+		<p class="count">
+			<span aria-hidden="true">{caption.shown}</span>
+			<span class="sr-only">{caption.said}</span>
+		</p>
 		<ol class="au-tracks tracks">
 			{#each tracks as row, i (i)}
 				{@const cover = coverOf(row)}
@@ -259,6 +242,32 @@
 				</li>
 			{/each}
 		</ol>
+		<!-- Under the songs, small: a step after listening, not the list's title. -->
+		<div class="tool-row album-check">
+			{#if album.at >= 0}
+				<span
+					class="readout"
+					aria-live="polite"
+					>{t('music.quality.checking', {
+						n: album.at + 1,
+						total: tracks.length
+					})}{album.check.phase === 'analysing' ? ` · ${percent}` : ''}</span
+				>
+				<button
+					class="tool-button compact"
+					onclick={() => album.cancel()}>{t('music.quality.cancel')}</button
+				>
+			{:else}
+				<button
+					class="check tool-button tool-icon-button compact"
+					use:tooltip={t('music.quality.checkAllTitle')}
+					onclick={checkAll}
+					><IconAudioWaveform aria-hidden="true" />{t(
+						'music.quality.checkAll'
+					)}</button
+				>
+			{/if}
+		</div>
 	</div>
 </section>
 
@@ -298,12 +307,18 @@
 				overflow-y: auto;
 			}
 		}
-		.heading {
-			display: flex;
-			flex-wrap: wrap;
-			align-items: center;
-			justify-content: space-between;
-			gap: 0.5rem;
+		/* The song playing, large over the list: as wide as the list, never taller than wide. */
+		.now-cover {
+			width: 100%;
+			max-width: 16rem;
+			aspect-ratio: 1;
+			margin-bottom: 0.5rem;
+			border-radius: var(--radius-md);
+			object-fit: cover;
+		}
+		.album-check {
+			margin-top: 0.5rem;
+			padding-inline: 0.5rem;
 		}
 		.check {
 			gap: 0.375rem;

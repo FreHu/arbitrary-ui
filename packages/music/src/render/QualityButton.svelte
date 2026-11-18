@@ -103,6 +103,10 @@
 			gap: 0.5rem;
 			min-width: 0;
 		}
+		/* At the song's right edge, out of the way of what it says about itself. */
+		.tool-row {
+			justify-content: flex-end;
+		}
 		.check {
 			gap: 0.375rem;
 		}

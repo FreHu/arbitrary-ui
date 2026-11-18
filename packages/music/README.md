@@ -24,9 +24,9 @@ A plugin for Arbitrary UI ([what plugins are](../../docs/plugins.md)): sound fil
 Open several songs together, or use the play button on a sidebar folder that holds songs. The list is in file-name order:
 
 - The track playing fills the page.
-- The songs are listed beside it.
+- The songs are listed beside it, under the playing song's cover when it has one.
 - Click one to play it. The next starts when one ends.
-- **Check the songs' quality** checks them one after another (a downloaded album: is it the lossless it says?) and writes what each turned out to be under its title; the song playing shows its full result.
+- **Check the songs' quality**, under the list, checks them one after another (a downloaded album: is it the lossless it says?) and writes what each turned out to be under its title; the song playing shows its full result.
 
 ## Lyrics
 
