@@ -6,6 +6,7 @@ import {
 	type FormatOptions
 } from '@arbitrary-ui/core/infer/values';
 import { formatCount, numberFormat } from '@arbitrary-ui/core/i18n/intl';
+import { baseName } from '@arbitrary-ui/core/input/file-name';
 import { columnKey, type Row } from '@arbitrary-ui/core/infer/shape';
 import { t } from '../i18n/index';
 
@@ -42,8 +43,7 @@ export const pictureColumn = (rows: unknown): string | undefined =>
  */
 export function pictureName(row: Picture, key: string, i: number): string {
 	const source = pictureSource(row, key);
-	if (source && 'local' in source)
-		return source.local.split(/[/\\]/).at(-1) ?? source.local;
+	if (source && 'local' in source) return baseName(source.local);
 	for (const k of ['name', 'title'])
 		if (typeof row[k] === 'string' && row[k]) return row[k];
 	return String(i + 1);

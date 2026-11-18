@@ -16,6 +16,7 @@ import { DIFF_FORMATS, diffFiles } from './diff-files';
 import { searchFile, selectFile } from './query-file';
 import { useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 import { isOneOf, messageOf } from '@arbitrary-ui/core/infer/guards';
+import { fileStem } from '@arbitrary-ui/core/input/file-name';
 
 const HELP = `Usage:
   arbitrary-ui export <data file> [options]
@@ -272,9 +273,7 @@ async function exportCommand(args: string[]) {
 	};
 	const { doc, warnings } = await exportFile(path, o);
 	warn(warnings);
-	const out = resolve(
-		values.out ?? `${basename(path).replace(/\.[^.]+$/, '')}.html`
-	);
+	const out = resolve(values.out ?? `${fileStem(basename(path))}.html`);
 	writeFileSync(
 		out,
 		await exportHtml(runtime, doc, { readable: values['readable-data'] })

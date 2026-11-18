@@ -66,6 +66,7 @@
 	} from '@arbitrary-ui/core/i18n/index';
 	import { t, useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { folderOf, linkTarget } from '@arbitrary-ui/core/input/folder-path';
+	import { baseName, fileStem } from '@arbitrary-ui/core/input/file-name';
 	import {
 		isDataFile,
 		isLabelsFile,
@@ -486,7 +487,7 @@
 		if (kind === 'folder') return { folder: true };
 		// On disk but no data (`LICENSE`).
 		if (kind === 'file') return { notShown: true };
-		const [dir, name] = [folderOf(path), path.slice(path.lastIndexOf('/') + 1)];
+		const [dir, name] = [folderOf(path), baseName(path)];
 		return {
 			missing: true,
 			// Only what opens here: a new `notes.txt` would be made and then not shown.
@@ -829,7 +830,7 @@
 				: undefined;
 		ws.current = undefined;
 		exampleId = '';
-		openedName = folder ?? files.map((f) => stem(f.name)).join(' + ');
+		openedName = folder ?? files.map((f) => fileStem(f.name)).join(' + ');
 		loadedText = undefined;
 		aboutOpened = read.some((f) => f.value) ? c.text : undefined;
 		arrived = c.text;
@@ -876,10 +877,8 @@
 	const currentName = $derived.by(() => {
 		const at = ws.current;
 		if (!at) return undefined;
-		return (
-			at.path?.split('/').at(-1)
-			?? ws.opened.find((o) => o.entry.id === at.id)?.entry.name
-		);
+		if (at.path !== undefined) return baseName(at.path);
+		return ws.opened.find((o) => o.entry.id === at.id)?.entry.name;
 	});
 	/** What the header names: the open file, the example, the folder played, or the files dropped or picked. */
 	const shownName = $derived(
@@ -1284,9 +1283,8 @@
 	const underHints = $derived(withComments(comments, fromSidecars.schemaHints));
 	/** The names of the files last opened by picking or dropping, for naming an export. */
 	let openedName = $state('');
-	const stem = (name: string) => name.replace(/\.[^.]+$/, '');
 	const docName = $derived(
-		(currentName && stem(currentName))
+		(currentName && fileStem(currentName))
 			|| allExamples.find((e) => e.id === exampleId)?.name
 			|| openedName
 			|| 'Arbitrary UI'
@@ -2189,7 +2187,7 @@
 						}}
 						ontogether={startInBackground(async (id, dir, type) => {
 							const folder =
-								dir.split('/').at(-1)
+								baseName(dir)
 								|| ws.opened.find((o) => o.entry.id === id)?.entry.name;
 							const { read, unreadable } = await ws.togetherIn(id, dir, type);
 							showFiles(read, unreadable, folder);

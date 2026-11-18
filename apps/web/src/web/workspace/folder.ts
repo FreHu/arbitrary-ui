@@ -2,6 +2,7 @@
 // reading and writing the text beside them.
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
+import { fileStem } from '@arbitrary-ui/core/input/file-name';
 import {
 	catalogLanguage,
 	dataStem,
@@ -296,9 +297,13 @@ export async function renameIn(
 	await dir.removeEntry(from, { recursive: true });
 }
 
+/** A name's stem for a copy; a bare trailing dot goes too, so `notes.` copies to `notes copy.`. */
+const copiedStem = (name: string) =>
+	name.endsWith('.') ? name.slice(0, -1) : fileStem(name);
+
 /** `orders.json` → `orders copy.json`, then `orders copy 2.json`, … whichever is free in `dir`. */
 export async function copyName(dir: FileSystemDirectoryHandle, name: string) {
-	const stem = isDataFile(name) ? dataStem(name) : name.replace(/\.[^.]*$/, '');
+	const stem = isDataFile(name) ? dataStem(name) : copiedStem(name);
 	const ext = name.slice(stem.length);
 	for (let n = 1; ; n++) {
 		const candidate = `${stem} copy${n > 1 ? ` ${n}` : ''}${ext}`;

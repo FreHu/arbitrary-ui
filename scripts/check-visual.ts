@@ -25,6 +25,7 @@ import { join } from 'node:path';
 import { chromium, type Browser, type Page, type Request } from 'playwright';
 import { APP_URL, documentsNav, openApp, painted } from './lib/app.ts';
 import { slug } from './lib/text-formats.ts';
+import { fileStem } from '../packages/core/src/input/file-name.ts';
 
 const OUT = join(import.meta.dirname, '..', '.scratch', 'frederik', 'visual');
 const MAX_HEIGHT = 4000;
@@ -87,14 +88,14 @@ async function listExamples(browser: Browser): Promise<[string, string][]> {
 			[...g.querySelectorAll<HTMLElement>('ul [data-tooltip]')].map(
 				(b): [string, string] => [
 					g.querySelector('button span')!.textContent.trim(),
-					b.dataset.tooltip!.replace(/\.[^.]+$/, '')
+					b.dataset.tooltip!
 				]
 			)
 		)
 	);
 	await page.close();
 	if (!list.length) throw new Error('The sidebar listed no examples');
-	return list;
+	return list.map(([group, name]) => [group, fileStem(name)]);
 }
 
 function shotsFor(examples: [string, string][]): Shot[] {

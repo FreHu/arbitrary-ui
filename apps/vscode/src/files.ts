@@ -1,8 +1,9 @@
 // What the host asks of a file by its address: its name, whether it is there.
 import * as vscode from 'vscode';
+import { baseName } from '@arbitrary-ui/core/input/file-name';
 
 /** The file's name, its address's last part. */
-export const fileName = (uri: vscode.Uri) => uri.path.split('/').pop()!;
+export const fileName = (uri: vscode.Uri) => baseName(uri.path);
 
 /** Whether something is at `uri`. */
 export const exists = (uri: vscode.Uri): Promise<boolean> =>

@@ -2,6 +2,7 @@ import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
 import { isPositional } from '@arbitrary-ui/core/infer/shape';
 import { formatBytes } from '@arbitrary-ui/core/infer/bytes-and-rates';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
+import { baseName } from '@arbitrary-ui/core/input/file-name';
 import { isDataFile } from '@arbitrary-ui/core/input/sidecar';
 
 export interface Capture {
@@ -159,8 +160,7 @@ export const DOCUMENT_ID = -1;
 /** `https://host/files/orders.json?v=2` → `orders.json`. */
 function fileName(url: string): string {
 	try {
-		const last = new URL(url).pathname.split('/').pop() ?? '';
-		return decodeURIComponent(last);
+		return decodeURIComponent(baseName(new URL(url).pathname));
 	} catch {
 		return '';
 	}

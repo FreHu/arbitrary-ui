@@ -27,6 +27,7 @@ import {
 	inFolder,
 	type FolderMatch
 } from '@arbitrary-ui/core/input/folder-path';
+import { baseName } from '@arbitrary-ui/core/input/file-name';
 import { settleAll } from '@arbitrary-ui/core/input/settle';
 import { dataStem } from '@arbitrary-ui/core/input/sidecar';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -851,10 +852,10 @@ export class Workspace {
 }
 
 /** `exports/orders.json` → `exports`, `orders.json`. */
-const splitPath = (path: string): [dir: string, name: string] => {
-	const i = path.lastIndexOf('/');
-	return [path.slice(0, Math.max(i, 0)), path.slice(i + 1)];
-};
+const splitPath = (path: string): [dir: string, name: string] => [
+	folderOf(path),
+	baseName(path)
+];
 const joinPath = (dir: string, name: string) => (dir ? `${dir}/${name}` : name);
 
 /**

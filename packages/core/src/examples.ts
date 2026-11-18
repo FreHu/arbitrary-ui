@@ -1,6 +1,7 @@
 // Examples as the app lists them, from files named by convention: the app's own (packages/examples)
 // and each plugin's, which a plugin builds with examplesFrom over its own folder.
 import { humanizeKey, inSentence } from './infer/keys';
+import { baseName } from './input/file-name';
 import {
 	dataStem,
 	folderLabelsPaths,
@@ -119,13 +120,13 @@ export function examplesFrom(globs: {
 	}
 	return [
 		...Object.entries(globs.data).flatMap(([path, load]) => {
-			if (!isDataFile(path.split('/').at(-1)!)) return [];
+			if (!isDataFile(baseName(path))) return [];
 			const base = dataStem(path);
 			const [, category, id] = base.split('/');
 			return [
 				{
 					id,
-					file: path.split('/').at(-1),
+					file: baseName(path),
 					name: displayName(id),
 					category,
 					load,
@@ -135,17 +136,14 @@ export function examplesFrom(globs: {
 					schemaFiles: Object.fromEntries(
 						Object.entries(schemas).flatMap(([p, l]) =>
 							p.startsWith(`./${category}/`) && p !== `${base}.schema.json`
-								? [[p.split('/').at(-1)!, l]]
+								? [[baseName(p), l]]
 								: []
 						)
 					),
 					ownLabels: labels[`${base}.labels.json`],
 					labels: Object.fromEntries(
 						Object.entries(labels).flatMap(([p, l]) => {
-							const lang = labelsLanguage(
-								path.split('/').at(-1)!,
-								p.split('/').at(-1)!
-							);
+							const lang = labelsLanguage(baseName(path), baseName(p));
 							return lang && p.startsWith(`./${category}/`) ? [[lang, l]] : [];
 						})
 					),

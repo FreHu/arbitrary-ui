@@ -19,6 +19,7 @@
 	} from '#web/workspace/workspace.svelte.ts';
 	import { listOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { loadJson, recordOf, save } from '@arbitrary-ui/core/input/storage';
+	import { baseName } from '@arbitrary-ui/core/input/file-name';
 	import ContextMenu from '@arbitrary-ui/viewer/render/ContextMenu.svelte';
 	import type { MenuItem } from '@arbitrary-ui/viewer/render/menu';
 	import { badName, type FolderFile } from '#web/workspace/folder.ts';
@@ -119,7 +120,6 @@
 	let failure = $state<string>();
 	let menu = $state<{ x: number; y: number; items: MenuItem[] }>();
 
-	const baseName = (path: string) => path.slice(path.lastIndexOf('/') + 1);
 	const reason = (e: unknown) =>
 		t('sidebar.changeFailed', {
 			reason: messageOf(e)

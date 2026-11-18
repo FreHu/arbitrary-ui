@@ -22,6 +22,7 @@ import {
 import { parsedFiles, schemaFiles } from '@arbitrary-ui/core/infer/schema-refs';
 import { parseResponse, type Parsed } from '@arbitrary-ui/core/infer/wire';
 import { readFile } from '@arbitrary-ui/core/input/decode';
+import { fileStem } from '@arbitrary-ui/core/input/file-name';
 import {
 	readBeside,
 	readFolderLabels,
@@ -390,7 +391,7 @@ export async function exportFile(
 
 	return {
 		doc: {
-			title: o.title ?? pageTitle(hints, name.replace(/\.[^.]+$/, '')),
+			title: o.title ?? pageTitle(hints, fileStem(name)),
 			fileName: name,
 			...part,
 			log: !!parsed.log,

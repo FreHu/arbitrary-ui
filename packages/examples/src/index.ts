@@ -1,6 +1,7 @@
 import { SOURCE } from '@arbitrary-ui/core/i18n/index';
 import { schemaFiles } from '@arbitrary-ui/core/infer/schema-refs';
 import { combineFiles, type InputFile } from '@arbitrary-ui/core/input/combine';
+import { baseName } from '@arbitrary-ui/core/input/file-name';
 import {
 	byOrder,
 	displayName,
@@ -101,7 +102,7 @@ const catalogFiles = Object.fromEntries(
 			import: 'default'
 		})
 	)
-		.map(([path, load]) => [path.split('/').at(-1)!, load] as const)
+		.map(([path, load]) => [baseName(path), load] as const)
 		.sort(
 			([a], [b]) =>
 				Number(b === `${SOURCE}.yaml`) - Number(a === `${SOURCE}.yaml`)
