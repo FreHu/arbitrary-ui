@@ -361,10 +361,13 @@ function isoDateIn(
  * The moment an ISO 8601 date or date-time names, in ms, as its cell shows it (isoDate);
  * undefined for anything else, a month or week included.
  */
-export function isoMoment(s: string): number | undefined {
-	if (!ISO_DATE.test(s)) return undefined;
-	const t = isoDate(s).getTime();
-	return isNaN(t) ? undefined : t;
+export const isoMoment = (s: string): number | undefined =>
+	ISO_DATE.test(s) ? validIsoDate(s)?.getTime() : undefined;
+
+/** `isoDate`, undefined when it names no real moment. */
+function validIsoDate(s: string): Date | undefined {
+	const d = isoDate(s);
+	return isNaN(d.getTime()) ? undefined : d;
 }
 
 /**
@@ -374,9 +377,7 @@ export function isoMoment(s: string): number | undefined {
 export function toDate(v: unknown): Date | undefined {
 	if (typeof v === 'number') return epochToDate(v);
 	if (typeof v !== 'string') return undefined;
-	if (!ISO_DATE.test(v)) return parsePeriod(v)?.start;
-	const d = isoDate(v);
-	return isNaN(d.getTime()) ? undefined : d;
+	return ISO_DATE.test(v) ? validIsoDate(v) : parsePeriod(v)?.start;
 }
 
 /**
