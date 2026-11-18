@@ -3,7 +3,7 @@
 // frame headers with Xing/Info and LAME tags, FLAC and WAV through soundTags, Ogg (Opus, Vorbis),
 // Matroska/WebM by its codec ID, MP4 by its sample entry, raw AAC by its ADTS header.
 import { ascii, find, u32be, u32le } from '@arbitrary-ui/core/infer/binary';
-import { soundTags } from './sound-tags';
+import { soundTags, syncsafe } from './sound-tags';
 
 export interface SoundFormat {
 	codec:
@@ -266,8 +266,7 @@ const ADTS_RATES = [
 /** An MP3 (MPEG audio layer III) or raw AAC (ADTS), by its first frame after any ID3v2 tag. */
 function mpeg(bytes: Uint8Array): SoundFormat {
 	let p = 0;
-	if (ascii(bytes, 0, 3) === 'ID3')
-		p = 10 + ((bytes[6] << 21) | (bytes[7] << 14) | (bytes[8] << 7) | bytes[9]);
+	if (ascii(bytes, 0, 3) === 'ID3') p = 10 + syncsafe(bytes, 6);
 	const end = Math.min(bytes.length - 4, p + (1 << 16));
 	for (; p < end; p++) {
 		if (bytes[p] !== 0xff || (bytes[p + 1] & 0xe0) !== 0xe0) continue;

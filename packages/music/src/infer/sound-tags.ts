@@ -3,6 +3,7 @@
 // are small and specified: ID3v2 (id3.org, v2.2 to v2.4) and ID3v1 in MP3s, metadata blocks in
 // FLAC (xiph.org/flac/format.html) with Vorbis comments, and chunks in WAV (RIFF INFO).
 import { bytesToBase64 } from '@arbitrary-ui/core/infer/base64';
+import { ascii, u16le, u32be, u32le } from '@arbitrary-ui/core/infer/binary';
 
 export interface SoundTags {
 	title?: string;
@@ -90,15 +91,8 @@ const INFO_NAMES: Record<string, string> = {
 	ILNG: 'language'
 };
 
-const ascii = (b: Uint8Array, from: number, to: number) =>
-	String.fromCharCode(...b.subarray(from, to));
-const u32be = (b: Uint8Array, at: number) =>
-	((b[at] << 24) >>> 0) + (b[at + 1] << 16) + (b[at + 2] << 8) + b[at + 3];
-const u32le = (b: Uint8Array, at: number) =>
-	b[at] + (b[at + 1] << 8) + (b[at + 2] << 16) + ((b[at + 3] << 24) >>> 0);
-const u16le = (b: Uint8Array, at: number) => b[at] + (b[at + 1] << 8);
 /** ID3's 28-bit sizes: 7 bits a byte, the top bit always 0. */
-const syncsafe = (b: Uint8Array, at: number) =>
+export const syncsafe = (b: Uint8Array, at: number) =>
 	(b[at] << 21) | (b[at + 1] << 14) | (b[at + 2] << 7) | b[at + 3];
 
 /** Without a byte-order mark at the start, nulls at the end, or space around. */
@@ -158,7 +152,7 @@ function readId3v2(
 	let cover: { front: boolean; uri: string } | undefined;
 	let synced: string | undefined;
 	while (at + head <= body.length) {
-		const id = ascii(body, at, at + (short ? 3 : 4));
+		const id = ascii(body, at, short ? 3 : 4);
 		if (!/^[A-Z0-9]{3,4}$/.test(id)) break;
 		const size = frameSize(body, at, version);
 		const frame = body.subarray(at + head, at + head + size);
@@ -169,12 +163,12 @@ function readId3v2(
 			let p: number;
 			let mime: string;
 			if (short) {
-				const format = ascii(frame, 1, 4).toLowerCase();
+				const format = ascii(frame, 1, 3).toLowerCase();
 				mime = `image/${format === 'jpg' ? 'jpeg' : format}`;
 				p = 4;
 			} else {
 				const end = textEnd(frame, 1, 0);
-				mime = ascii(frame, 1, end);
+				mime = ascii(frame, 1, end - 1);
 				p = end + 1;
 			}
 			const front = frame[p] === 3;
@@ -325,7 +319,7 @@ function readFlac(b: Uint8Array, out: SoundTags, rest: Record<string, string>) {
 		} else if (type === 6 && !out.cover) {
 			let p = 4;
 			const mimeLength = u32be(block, p);
-			const mime = ascii(block, p + 4, p + 4 + mimeLength);
+			const mime = ascii(block, p + 4, mimeLength);
 			p += 4 + mimeLength;
 			p += 4 + u32be(block, p) + 16;
 			const size = u32be(block, p);
@@ -343,7 +337,7 @@ function readWav(b: Uint8Array, out: SoundTags, rest: Record<string, string>) {
 	let at = 12;
 	let bytesPerSecond = 0;
 	while (at + 8 <= b.length) {
-		const id = ascii(b, at, at + 4);
+		const id = ascii(b, at, 4);
 		const size = u32le(b, at + 4);
 		const chunk = b.subarray(at + 8, at + 8 + size);
 		if (id === 'fmt ' && chunk.length >= 16) {
@@ -353,7 +347,7 @@ function readWav(b: Uint8Array, out: SoundTags, rest: Record<string, string>) {
 			out.bitDepth = u16le(chunk, 14);
 		} else if (id === 'LIST' && ascii(chunk, 0, 4) === 'INFO') {
 			for (let p = 4; p + 8 <= chunk.length;) {
-				const sub = ascii(chunk, p, p + 4);
+				const sub = ascii(chunk, p, 4);
 				const n = u32le(chunk, p + 4);
 				const text = cleaned(
 					new TextDecoder().decode(chunk.subarray(p + 8, p + 8 + n))
@@ -421,7 +415,7 @@ export function soundTags(bytes: Uint8Array): SoundTags {
 	try {
 		if (ascii(bytes, 0, 3) === 'ID3') readId3v2(bytes, out, rest);
 		else if (ascii(bytes, 0, 4) === 'fLaC') readFlac(bytes, out, rest);
-		else if (ascii(bytes, 0, 4) === 'RIFF' && ascii(bytes, 8, 12) === 'WAVE')
+		else if (ascii(bytes, 0, 4) === 'RIFF' && ascii(bytes, 8, 4) === 'WAVE')
 			readWav(bytes, out, rest);
 		if (bytes.length > 128 && !out.title) readId3v1(bytes, out);
 	} catch {
