@@ -1,16 +1,14 @@
 <script lang="ts">
-	import type { DocSource } from './render/doc-source';
-	import type { Hints } from '@arbitrary-ui/core/infer/hints';
-	import {
-		locate,
-		pathAt,
-		type TextFormat
-	} from '@arbitrary-ui/core/infer/locate';
-	import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
+	import { locate, pathAt } from '@arbitrary-ui/core/infer/locate';
 	import DuplicateKeys from './render/DuplicateKeys.svelte';
 	import { untrack } from 'svelte';
 	import type { Reveal } from './render/context';
-	import { altClickedValue, readText, withComments } from './source';
+	import {
+		altClickedValue,
+		readText,
+		withComments,
+		type ReadText
+	} from './source';
 	import type { ViewerDoc, ViewerHost } from './types';
 	import ValueViewer from './ValueViewer.svelte';
 	import SaveViewBar from './render/SaveViewBar.svelte';
@@ -47,14 +45,7 @@
 		scheme?: HTMLElement;
 	} = $props();
 
-	interface Read {
-		value: unknown;
-		comments?: Hints;
-		textFormat: TextFormat;
-		/** The text itself, when the value is just that text read as JSON: the schema check copies it instead. */
-		source?: DocSource;
-		duplicates?: DuplicateKey[];
-	}
+	type Read = Omit<ReadText, 'parsed'>;
 	/** The last text that parsed, shown while the current one doesn't. Not state: only `read` reads it. */
 	let lastGood: Read = { value: undefined, textFormat: 'json' };
 	// A derived, not an effect that writes state: an effect writing what the whole document reads
