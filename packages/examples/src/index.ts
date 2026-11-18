@@ -143,7 +143,8 @@ const own: Example[] = [
 		category: '09-arbitrary-ui-files',
 		load: async () => (await import('../../../package-lock.json?raw')).default
 	},
-	// The JSON Schema the Hints tab validates against, read from the code so it can't go stale.
+	// The JSON Schema the Hints tab validates against, read from the code so it can't go stale,
+	// with hints of its own: each option a card, its description as markdown.
 	{
 		id: 'hints-schema',
 		file: 'hints.schema.json',
@@ -154,7 +155,8 @@ const own: Example[] = [
 				(await import('@arbitrary-ui/core/infer/hints-schema')).hintsSchema(),
 				null,
 				2
-			)
+			),
+		hints: async () => (await import('./hints-schema.hints.json?raw')).default
 	}
 ];
 

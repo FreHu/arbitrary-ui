@@ -637,7 +637,7 @@ export const hintsSchema = () =>
 	withMarkdown({
 		type: 'object',
 		description:
-			'Keys are a field name ("amount", at any depth) or a path from the root ("$.orders[].amount", "orders.*.amount", "orders[2].amount" for the third item only, $.labels["app.kubernetes.io/name"] for a key with dots). "$" alone is the root. Where an option goes: options marked "on the table" go on the list\'s own key ("$" when the document is the list, "orders" or "$.orders" for { "orders": [...] }); options marked "on a column" go on the field name ("amount") or a path through every row ("$.orders[].amount"); a path with an index is ignored inside a table. When several keys match, they merge: field names first, then paths, the most specific last.',
+			'Keys are a field name ("amount", at any depth) or a path from the root ("$.orders[].amount", "orders.*.amount", "orders[2].amount" for the third item only, "$.labels[\'app.kubernetes.io/name\']" for a key with dots). "$" alone is the root. Where an option goes: options marked "on the table" go on the list\'s own key ("$" when the document is the list, "orders" or "$.orders" for { "orders": [...] }); options marked "on a column" go on the field name ("amount") or a path through every row ("$.orders[].amount"); a path with an index is ignored inside a table. When several keys match, they merge: field names first, then paths, the most specific last.',
 		additionalProperties: {
 			type: 'object',
 			description:

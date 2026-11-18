@@ -1,0 +1,23 @@
+{
+	"$": {
+		"heading": "Hints schema"
+	},
+	"description": {
+		"hidden": true
+	},
+	"enum": {
+		"hidden": true
+	},
+	"enumDescriptions": {
+		"hidden": true
+	},
+	"markdownEnumDescriptions": {
+		"hidden": true
+	},
+	"markdownDescription": {
+		"label": "Description"
+	},
+	"$.additionalProperties.properties": {
+		"cards": true
+	}
+}

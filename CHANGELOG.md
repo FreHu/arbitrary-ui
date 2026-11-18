@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-18
 
+- The Hints schema example reads as a reference: each option a card with its description set as markdown, its values listed with what each does.
 - Cards are one hint on the table, `"cards": true`: Save to hints writes that instead of a `detail` for every column.
 - The hints editor explains each value of an option on its own as you pick it or hover it ("code" says what "code" does, not every view), with names and examples set as code.
 - A structure shown as JSON (`"view": "json"`) is coloured and has a Copy button, as code blocks in markdown do.
