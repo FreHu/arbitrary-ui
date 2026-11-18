@@ -8,7 +8,7 @@ import {
 	type Hints,
 	type Path
 } from '@arbitrary-ui/core/infer/hints';
-import { formatCount } from '@arbitrary-ui/core/i18n/intl';
+import { formatCount, numberFormat } from '@arbitrary-ui/core/i18n/intl';
 import type { PinSide } from './table-columns';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 import {
@@ -307,6 +307,10 @@ export function countFormatter(): (n: number) => string {
 	const s = settings();
 	return (n) => formatCount(n, s.format.locale);
 }
+
+/** A heatmap's numbers, its axes' and its cells': up to six decimals. */
+export const gridNumberFormat = (locale: string | undefined) =>
+	numberFormat(locale, { maximumFractionDigits: 6 });
 
 /** The hint for `path`: the schema's, with the reader's own over it. */
 export function hintAt(

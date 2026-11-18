@@ -13,6 +13,7 @@ import {
 	valueKey,
 	type ColumnFilter
 } from '@arbitrary-ui/core/infer/filters';
+import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import {
 	finiteNumber,
@@ -248,7 +249,7 @@ export class ColumnFilters {
 		const rows = this.#host.rows();
 		return describeFilter(
 			f,
-			(n) => n.toLocaleString(format.locale),
+			(n) => formatCount(n, format.locale),
 			(day) => bucketLabel(day, 'day', format.locale),
 			(key) => {
 				const r = rows.find((r) => valueKey(r.cells[c]) === key);

@@ -5,7 +5,7 @@
 	import { scaleFill } from './scale';
 	import { labelStride, PointerTip } from './chart.svelte';
 	import ChartTip from './ChartTip.svelte';
-	import { settings } from './context';
+	import { gridNumberFormat, settings } from './context';
 	import ChartMenu from './ChartMenu.svelte';
 
 	let {
@@ -15,9 +15,7 @@
 	}: { grid: number[][]; axes: GridAxes; title: string } = $props();
 
 	const s = settings();
-	const number = $derived(
-		new Intl.NumberFormat(s.format.locale, { maximumFractionDigits: 6 })
-	);
+	const number = $derived(gridNumberFormat(s.format.locale));
 	const rowLabel = $derived(keyLabel(axes.rows.key, s.format));
 	const columnLabel = $derived(keyLabel(axes.columns.key, s.format));
 

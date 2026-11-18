@@ -29,7 +29,8 @@
 	import Chip from './Chip.svelte';
 	import EmptyValue from './EmptyValue.svelte';
 	import RefLink from './RefLink.svelte';
-	import { hintAt, rootHintOf, settings } from './context';
+	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
+	import { gridNumberFormat, hintAt, rootHintOf, settings } from './context';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import ListView from './ListView.svelte';
 	import ObjectView from './ObjectView.svelte';
@@ -238,7 +239,7 @@
 			[ {list.slice(0, NUMBERS_SHOWN).map(String).join(', ')}{list.length
 			> NUMBERS_SHOWN
 				? `, ${t('value.moreItems', {
-						n: (list.length - NUMBERS_SHOWN).toLocaleString(s.format.locale)
+						n: formatCount(list.length - NUMBERS_SHOWN, s.format.locale)
 					})}`
 				: ''} ]
 		</span>
@@ -261,7 +262,7 @@
 			{#if list.length > NUMBERS_SHOWN}
 				<span class="more">
 					{t('value.moreItems', {
-						n: (list.length - NUMBERS_SHOWN).toLocaleString(s.format.locale)
+						n: formatCount(list.length - NUMBERS_SHOWN, s.format.locale)
 					})}
 				</span>
 			{/if}
@@ -279,7 +280,7 @@
 		</div>
 	{:else if shape.kind === 'table' && axes && !shape.pivot}
 		{@const t = axisTable(value as number[][], axes, (n) =>
-			n.toLocaleString(s.format.locale, { maximumFractionDigits: 6 })
+			gridNumberFormat(s.format.locale).format(n)
 		)}
 		<TableView
 			columns={t.columns}
