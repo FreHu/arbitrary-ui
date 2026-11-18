@@ -35,7 +35,7 @@ Paths are under `src/`. `infer/` is flat; the groups below are by concern.
 
 ### Hints and labels
 
-- The hint vocabulary, parsing, layering, labels per language, and the JSON Schema of hints files (`HINTS_SCHEMA`): `infer/hints.ts`. Editing a hints file's text: `infer/hints-edit.ts`.
+- The hint vocabulary, parsing, layering and labels per language: `infer/hints.ts`. The JSON Schema of hints files (`hintsSchema()`, each value of an option explained on its own): `infer/hints-schema.ts`. Editing a hints file's text: `infer/hints-edit.ts`.
 - What a hint becomes in a table: `infer/project.ts` (paths, pulled-up fields, time spans), `infer/added-fields.ts` and `infer/shown-table.ts` (the columns the page shows), `infer/data-copy.ts` (the file's text again with those columns).
 - Hints taken from a schema: `infer/schema.ts`.
 

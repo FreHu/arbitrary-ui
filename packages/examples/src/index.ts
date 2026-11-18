@@ -151,7 +151,7 @@ const own: Example[] = [
 		category: '09-arbitrary-ui-files',
 		load: async () =>
 			JSON.stringify(
-				(await import('@arbitrary-ui/core/infer/hints')).hintsSchema(),
+				(await import('@arbitrary-ui/core/infer/hints-schema')).hintsSchema(),
 				null,
 				2
 			)

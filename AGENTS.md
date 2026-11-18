@@ -83,7 +83,7 @@ npm test
 ```
 text → infer/wire.ts parseResponse   (JSON, JSONC, NDJSON, XML, else YAML; markdown by file name)
      → infer/shape.ts detectShape    (table, pivot, keyed table, numbers, chips, list, object, …)
-     + infer/hints.ts parseHints     (the Hints tab; HINTS_SCHEMA also drives the editor's validation)
+     + infer/hints.ts parseHints     (the Hints tab; hints-schema.ts's schema drives the editor's validation)
      → render/Preview.svelte → render/Value.svelte, per value: a plugin's view, a graph, the diff view,
                                a heatmap, else by shape → TableView / ObjectView / ListView / charts
 ```
