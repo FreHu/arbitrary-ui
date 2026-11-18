@@ -142,6 +142,31 @@ describe('cards', () => {
 		]);
 	});
 
+	describe('chips', () => {
+		const tags = Array.from({ length: 40 }, (_, i) => `tag-number-${i}`);
+		const rows = [
+			{ id: 1, tags },
+			{ id: 2, tags }
+		];
+		const wrap = async () => {
+			await expect.poll(() => table().querySelector('.chips')).toBeTruthy();
+			return getComputedStyle(table().querySelector('.chips')!).flexWrap;
+		};
+		it('in a card wrap within it', async () => {
+			await showReporting(rows, '{ "$": { "cards": true } }');
+			expect(await wrap()).toBe('wrap');
+		});
+		it('in a row’s cell stay on one line', async () => {
+			// A short list: a long one shows in a cell as a count, not as chips.
+			const few = ['red', 'green', 'blue'];
+			await showReporting([
+				{ id: 1, tags: few },
+				{ id: 2, tags: few }
+			]);
+			expect(await wrap()).toBe('nowrap');
+		});
+	});
+
 	it('Show all columns ends them too, and keeps a detail chosen before', async () => {
 		await showReporting(orders);
 		await chooser().click();
