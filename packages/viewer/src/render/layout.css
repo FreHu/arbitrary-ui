@@ -29,7 +29,7 @@
 		text-transform: inherit;
 	}
 	/* Anything clickable shows the hand. */
-	button:not(:disabled),
+	button:not(:disabled, [aria-disabled='true']),
 	[role='button']:not([aria-disabled='true']),
 	summary,
 	label:has(> input[type='checkbox']) {

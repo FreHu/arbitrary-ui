@@ -121,9 +121,6 @@
 		/* Over the line under the tabs. The forms the value doesn't take are there to read, not to press. */
 		.variant {
 			margin-bottom: -1px;
-			&[aria-disabled='true'] {
-				cursor: default;
-			}
 		}
 		.none {
 			margin-top: 0.25rem;

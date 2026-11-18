@@ -16,6 +16,7 @@
 	import { formatValue, type Tone } from '@arbitrary-ui/core/infer/values';
 	import { middleTail } from '@arbitrary-ui/core/infer/identifiers';
 	import { ellipsis } from './ellipsis';
+	import { clamped } from './clamped';
 	import { copyText } from './clipboard';
 	import SpriteIcon from './SpriteIcon.svelte';
 	import IconImage from '~icons/lucide/image';
@@ -89,6 +90,8 @@
 	/** A plugin's kind, shown by its component. */
 	const Plugged = $derived(componentFor(f.kind));
 	let showFull = $state(false);
+	/** A table cell's two lines hide some of the text: only then does a click show it all. */
+	let clampHides = $state(false);
 	const isLarge = shownLarge();
 	/**
 	 * The picture the document is about (see markShownLarge): fitted to the pane, never past its
@@ -534,7 +537,10 @@
 	{:else if open && (f.kind === 'text' || f.kind === 'multiline')}
 		<span class="au-text pre-wrap">{f.text}</span>
 	{:else if clamp && (f.kind === 'text' || f.kind === 'multiline') && f.text.length > LONG_TEXT}
-		<!-- In a table cell: two lines, so one long column doesn't make every row tall. Click for all of it. -->
+		<!-- In a table cell: two lines, so one long column doesn't make every row tall. Click for all
+		     of it, when the two lines don't already show it. -->
+		{@const opens = showFull || clampHides || f.text.length > LONG * 2}
+		{@const tip = showFull ? t('value.clickToShorten') : f.text.slice(0, 2000)}
 		<button
 			class={[
 				'au-text',
@@ -542,9 +548,13 @@
 				'cell-text',
 				showFull ? 'whole' : 'lines-2'
 			]}
-			aria-expanded={showFull}
-			use:tooltip={showFull ? t('value.clickToShorten') : f.text.slice(0, 2000)}
-			onclick={() => (showFull = !showFull)}
+			aria-expanded={opens ? showFull : undefined}
+			aria-disabled={!opens}
+			use:tooltip={opens ? tip : undefined}
+			onclick={() => {
+				if (opens) showFull = !showFull;
+			}}
+			{@attach clamped((c) => (clampHides = c))}
 		>
 			{showFull ? f.text : f.text.slice(0, LONG * 2)}
 		</button>

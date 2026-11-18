@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-18
 
+- A table cell's text shows the hand and opens on a click only when its two lines hide some of it.
 - A playlist shows the playing song's cover large over its list, and its **Check the songs' quality** button is small, under the list; a song's **Check quality** sits at its right edge.
 - The logo under an exported page centres on its text instead of sitting below it.
 - **Export PDF** shows the page in the print preview again, instead of a blank sheet and an error after it closes.
