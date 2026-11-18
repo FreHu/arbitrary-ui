@@ -4,6 +4,7 @@ import { resolvedLanguage } from '@arbitrary-ui/core/i18n/index';
 import type { Path } from '@arbitrary-ui/core/infer/hints';
 import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 import { combineFiles } from '@arbitrary-ui/core/input/combine';
+import { isMarkdownName } from '@arbitrary-ui/core/infer/markdown';
 import { decodeBytes, readFile } from '@arbitrary-ui/core/input/decode';
 import { fileTypeOf } from '@arbitrary-ui/core/plugins';
 import { mountViewer } from '@arbitrary-ui/viewer/mount.svelte.ts';
@@ -85,7 +86,9 @@ const settings = (m: {
 
 const store = kept((m) => host.postMessage(m));
 const display = new DisplaySettings(store);
-mount(Toolbar, {
+/** The file shown is markdown: its page only, whatever view the reader keeps for the others. */
+let markdownShown = false;
+const toolbar = mount(Toolbar, {
 	target: document.body.insertBefore(
 		document.createElement('div'),
 		document.getElementById('app')
@@ -94,9 +97,9 @@ mount(Toolbar, {
 		view: oneOf(store.load(VIEW_KEY), DOCUMENT_VIEWS, 'preview'),
 		settings: display,
 		kept: store,
-		onchange(changes) {
+		onchange(changes: Partial<ViewerDoc>) {
 			chosen = { ...chosen, ...changes };
-			viewer?.update(changes);
+			viewer?.update(markdownShown ? { ...changes, view: 'preview' } : changes);
 		},
 		onsearch: () => viewer?.search()
 	}
@@ -112,6 +115,9 @@ let showing = '';
  * reader chose on the last one's page (Show them, a table's sort) stays with it.
  */
 function show(doc: ViewerDoc, of: PanelState) {
+	markdownShown = isMarkdownName(doc.name ?? '');
+	toolbar.showsMarkdown(markdownShown);
+	if (markdownShown) doc = { ...doc, view: 'preview' };
 	// The document's language is VS Code's; the words may fall back to English when it has no catalog.
 	document.documentElement.lang = resolvedLanguage(doc.language, doc.catalogs);
 	const files = JSON.stringify(of);

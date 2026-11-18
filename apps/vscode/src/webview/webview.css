@@ -14,6 +14,36 @@
 	font-size: calc(var(--vscode-editor-font-size, 14px) / 0.875);
 }
 
+/* A markdown file whose contents fold above it (MarkdownContents' narrow box): the top line sits on
+   the box's line, at its right, rather than on a line of its own above it, and stays there as the
+   page scrolls. The box is as tall as the buttons (1.625rem), below the viewer's 1rem padding, and
+   ends short of the two buttons. */
+body:has(.au-markdown-doc > details.au-contents:first-child) {
+	--au-viewer-height: 100vh;
+	/* A strip across the top in the page's colour, so the text scrolls under it, not between. */
+	& .webview-top-line {
+		--toolbar-height: 1.625rem;
+		position: fixed;
+		inset: 0 0 auto;
+		height: auto;
+		padding-block: 1rem 0.5rem;
+	}
+	& .au-markdown-doc > details.au-contents:first-child {
+		position: sticky;
+		top: 1rem;
+		z-index: 4;
+		margin-inline-end: 4.25rem;
+		background-color: var(--vscode-editor-background, var(--color-canvas));
+	}
+}
+
+/* The page on VS Code's editor background, as the editor beside it: unset, Chrome paints its own
+   dark canvas (#121212), a shade off VS Code's. A theme with a background of its own paints the
+   preview over it. */
+html {
+	background-color: var(--vscode-editor-background, var(--color-canvas));
+}
+
 /* VS Code pads a webview's body and sets its own font and size there, over the viewer's on html;
    the viewer sets its own margins, and its font is the one picked in the display settings. */
 body {

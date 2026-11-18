@@ -35,6 +35,13 @@
 		onsearch: () => void;
 	} = $props();
 
+	/** A markdown file shows as its page only: no outline or structure to pick. */
+	let markdown = $state(false);
+	export function showsMarkdown(on: boolean) {
+		markdown = on;
+	}
+	const shown = $derived(markdown ? 'preview' : view);
+
 	// Once, as the toolbar mounts: the settings are the same object for its whole life.
 	untrack(() => settings).keep();
 	$effect(() => kept.save(VIEW_KEY, view));
@@ -48,9 +55,10 @@
 	);
 </script>
 
-<div class="top-line">
+<!-- `webview-top-line`: webview.css lays it beside a markdown file's folded contents. -->
+<div class="top-line webview-top-line">
 	<!-- The outline has its own find box, the structure nothing to search. -->
-	{#if view === 'preview'}
+	{#if shown === 'preview'}
 		<button
 			class="form-control tool-icon-button top-button"
 			onclick={onsearch}
@@ -60,10 +68,12 @@
 			<IconSearch aria-hidden="true" />
 		</button>
 	{/if}
-	<ViewPicker
-		bind:view
-		class="form-control top-button"
-	/>
+	{#if !markdown}
+		<ViewPicker
+			bind:view
+			class="form-control top-button"
+		/>
+	{/if}
 	<!-- VS Code has the rest: its colour theme, fonts and display language, arbitraryUi.theme and
 	     arbitraryUi.loadWebMedia, arbitraryUi.saveViewAutomatically. -->
 	<DisplaySettingsMenu
@@ -77,10 +87,15 @@
 	@layer reset, base, components;
 	@layer components {
 		/* Spaced as the web app's header; the sides as the preview's padding below, so the last
-		   button ends where the content does. */
+		   button ends where the content does. It stays at the top as the document scrolls under it,
+		   on VS Code's editor background, which the page shows. */
 		.top-line {
+			position: sticky;
+			top: 0;
+			z-index: 3;
 			display: flex;
 			height: var(--toolbar-height);
+			background-color: var(--vscode-editor-background, var(--color-canvas));
 			align-items: center;
 			justify-content: flex-end;
 			gap: 0.375rem;

@@ -264,17 +264,22 @@
 		.toggle :global(.chevron.open) {
 			rotate: 90deg;
 		}
+		/* Folded, as tall as a tool button (1.625rem, border included), so it sits in a row of them. */
 		.narrow {
 			max-width: 80ch;
 			border: 1px solid var(--color-line);
 			border-radius: 0.375rem;
-			padding: 0.375rem 0.625rem;
+			padding: 0 0.625rem;
 			.toggle {
+				min-height: calc(1.625rem - 2px);
 				margin-bottom: 0;
 				list-style: none;
 				&::-webkit-details-marker {
 					display: none;
 				}
+			}
+			&[open] {
+				padding-bottom: 0.375rem;
 			}
 			&[open] .toggle {
 				margin-bottom: 0.375rem;

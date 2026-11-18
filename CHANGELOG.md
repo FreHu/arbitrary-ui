@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-18
 
+- In VS Code, a markdown file shows as its page only, with no Outline or Structure to pick, and its folded contents and the search and settings buttons share one line that stays at the top. The preview's top line stays at the top for every file, and the preview takes VS Code's editor background instead of a shade darker.
 - A markdown file reads as a page: more room between lines and paragraphs, and headings sized to break it into sections. A margin beside it where there's room, as in VS Code's own preview. Markdown in a table cell or a field stays compact.
 - The VS Code preview reads in VS Code's own font, your editor's font for code, at your editor's font size, and its display settings no longer offer fonts. Its stylesheet is a quarter of the size, without the bundled fonts.
 - A new **Audio** example, **Claude md with a soundtrack**: an agent's instructions with a song to learn them by, its lyrics shown in full and sung word by word.
