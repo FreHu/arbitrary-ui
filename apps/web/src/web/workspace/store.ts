@@ -1,5 +1,6 @@
 // The files and folders a reader opened, remembered across visits. IndexedDB, because it
 // stores file handles as they are; localStorage holds only text.
+import { inStore } from '#web/idb.ts';
 
 export interface Entry {
 	id: string;
@@ -21,31 +22,10 @@ export interface Entry {
 const DB = 'arbitrary-ui';
 const STORE = 'entries';
 
-function open(): Promise<IDBDatabase> {
-	return new Promise((resolve, reject) => {
-		const r = indexedDB.open(DB, 1);
-		r.onupgradeneeded = () =>
-			r.result.createObjectStore(STORE, { keyPath: 'id' });
-		r.onsuccess = () => resolve(r.result);
-		r.onerror = () => reject(r.error);
-	});
-}
-
-async function run<T>(
+const run = <T>(
 	mode: IDBTransactionMode,
 	act: (s: IDBObjectStore) => IDBRequest<T>
-): Promise<T> {
-	const db = await open();
-	try {
-		return await new Promise<T>((resolve, reject) => {
-			const r = act(db.transaction(STORE, mode).objectStore(STORE));
-			r.onsuccess = () => resolve(r.result);
-			r.onerror = () => reject(r.error);
-		});
-	} finally {
-		db.close();
-	}
-}
+) => inStore(DB, STORE, mode, act, { keyPath: 'id' });
 
 /** Most recently opened first. */
 export async function listEntries(): Promise<Entry[]> {

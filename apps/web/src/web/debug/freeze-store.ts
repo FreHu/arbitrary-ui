@@ -1,3 +1,5 @@
+import { inStore } from '#web/idb.ts';
+
 /** A user action just before a freeze. */
 export interface Crumb {
 	t: number;
@@ -32,42 +34,17 @@ export interface Report {
 const DB = 'arbitrary-ui-debug';
 const STORE = 'freezes';
 
-function db(): Promise<IDBDatabase> {
-	return new Promise((resolve, reject) => {
-		const r = indexedDB.open(DB, 1);
-		r.onupgradeneeded = () => r.result.createObjectStore(STORE);
-		r.onsuccess = () => resolve(r.result);
-		r.onerror = () => reject(r.error);
-	});
-}
-
 export async function saveReport(report: Report): Promise<void> {
-	const d = await db();
-	await new Promise<void>((resolve, reject) => {
-		const tx = d.transaction(STORE, 'readwrite');
-		tx.objectStore(STORE).put(report, 'last');
-		tx.oncomplete = () => resolve();
-		tx.onerror = () => reject(tx.error);
-	});
-	d.close();
+	await inStore(DB, STORE, 'readwrite', (s) => s.put(report, 'last'));
 }
 
 /** The last freeze, removed once read so it's reported once. */
-export async function takeReport(): Promise<Report | undefined> {
-	const d = await db();
-	const report = await new Promise<Report | undefined>((resolve, reject) => {
-		const tx = d.transaction(STORE, 'readwrite');
-		const s = tx.objectStore(STORE);
-		const get = s.get('last');
-		get.onsuccess = () => {
-			s.delete('last');
-			resolve(get.result as Report | undefined);
-		};
-		tx.onerror = () => reject(tx.error);
+export const takeReport = () =>
+	inStore(DB, STORE, 'readwrite', (s) => {
+		const get = s.get('last') as IDBRequest<Report | undefined>;
+		get.onsuccess = () => s.delete('last');
+		return get;
 	});
-	d.close();
-	return report;
-}
 
 /** The report as text to paste into a bug: actions, then the pulse leading up to it. */
 export function reportText(r: Report): string {
