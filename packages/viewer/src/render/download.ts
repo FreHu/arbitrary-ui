@@ -10,3 +10,7 @@ export function downloadFile(name: string, data: BlobPart, type: string) {
 	a.click();
 	URL.revokeObjectURL(url);
 }
+
+/** CSV saved as a file; the byte-order mark makes Excel read UTF-8 instead of guessing a legacy code page. */
+export const downloadCsvFile = (name: string, csv: string) =>
+	downloadFile(name, `\uFEFF${csv}`, 'text/csv;charset=utf-8');

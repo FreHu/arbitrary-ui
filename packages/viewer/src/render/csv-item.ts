@@ -1,14 +1,10 @@
 // A chart's values taken along as CSV, from its right-click menu.
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { Stack } from '@arbitrary-ui/core/infer/bars';
-import { csvField } from '@arbitrary-ui/core/infer/csv-field';
+import { rowsToCsv } from '@arbitrary-ui/core/infer/table';
 import { copyText } from './clipboard';
-import { downloadFile } from './download';
+import { downloadCsvFile } from './download';
 import { takeAlong, type MenuItem } from './menu';
-
-/** Rows as RFC 4180 CSV: a header row, then one line a row, numbers as they are. */
-export const toCsvText = (rows: readonly (readonly (string | number)[])[]) =>
-	rows.map((row) => row.map((c) => csvField(String(c))).join(',')).join('\r\n');
 
 /**
  * A bar or line chart's values: a line a group or period, a column a series, then a column a
@@ -46,8 +42,8 @@ export function csvItem(
 	return takeAlong(
 		'CSV',
 		() => {
-			copyText(toCsvText(rows()));
+			copyText(rowsToCsv(rows()));
 		},
-		() => downloadFile(`${name || 'chart'}.csv`, toCsvText(rows()), 'text/csv')
+		() => downloadCsvFile(`${name || 'chart'}.csv`, rowsToCsv(rows()))
 	);
 }

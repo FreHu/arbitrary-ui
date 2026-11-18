@@ -293,10 +293,10 @@ describe('a chart’s values as CSV', () => {
 		await page.getByRole('menuitemradio', { name: 'Copy' }).last().click();
 	};
 
-	it('copies a bar chart’s groups, a series a column', async () => {
+	const showBars = async () => {
 		const rows = [
 			{ team: 'Ops', hours: 30 },
-			{ team: 'Dev', hours: 50 },
+			{ team: 'Vývoj', hours: 50 },
 			{ team: 'Ops', hours: 10 }
 		];
 		await show(
@@ -315,9 +315,40 @@ describe('a chart’s values as CSV', () => {
 		await expect
 			.poll(() => document.querySelector('figure.au-bars'))
 			.toBeTruthy();
+		return document.querySelector('figure.au-bars')!;
+	};
+
+	it('copies a bar chart’s groups, a series a column', async () => {
+		const chart = await showBars();
 		const text = copied();
-		await copyCsv(document.querySelector('figure.au-bars')!);
-		await expect.poll(text).toMatch(/^Group,.+\r\nDev,50\r\nOps,40$/);
+		await copyCsv(chart);
+		await expect.poll(text).toMatch(/^Group,.+\r\nVývoj,50\r\nOps,40\r\n$/);
+	});
+
+	it('downloads them as the table’s CSV is, marked as UTF-8 for Excel', async () => {
+		const chart = await showBars();
+		const create = URL.createObjectURL;
+		let saved: Blob | undefined;
+		URL.createObjectURL = (b: Blob | MediaSource) => {
+			saved = b as Blob;
+			return 'blob:chart';
+		};
+		try {
+			rightClick(chart);
+			await page
+				.getByRole('menuitemradio', { name: 'Download' })
+				.last()
+				.click();
+			await expect.poll(() => saved).toBeTruthy();
+		} finally {
+			URL.createObjectURL = create;
+		}
+		expect(saved!.type).toBe('text/csv;charset=utf-8');
+		const bytes = new Uint8Array(await saved!.arrayBuffer());
+		expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+		expect(new TextDecoder().decode(bytes)).toMatch(
+			/^Group,.+\r\nVývoj,50\r\nOps,40\r\n$/
+		);
 	});
 
 	it('copies a histogram’s bins, where each starts and ends', async () => {
@@ -331,7 +362,7 @@ describe('a chart’s values as CSV', () => {
 		await expect.poll(() => text().split('\r\n')[0]).toBe('From,To,Count');
 		const counts = text()
 			.split('\r\n')
-			.slice(1)
+			.slice(1, -1)
 			.map((l) => Number(l.split(',')[2]));
 		expect(counts.reduce((a, b) => a + b, 0)).toBe(flats.length);
 	});

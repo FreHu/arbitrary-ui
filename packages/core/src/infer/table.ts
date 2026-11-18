@@ -638,6 +638,10 @@ export const toCsv = (
 	rows: Row[]
 ) => delimited(columns, headers, rows, csvField, ',', '\r\n');
 
+/** Rows of values as RFC 4180 CSV, the first row the header, written as toCsv writes a table. */
+export const rowsToCsv = (rows: readonly (readonly unknown[])[]) =>
+	`${rows.map((r) => line(r, csvField, ',')).join('\r\n')}\r\n`;
+
 function delimited(
 	columns: readonly ColumnKey[],
 	headers: readonly string[],
@@ -646,13 +650,23 @@ function delimited(
 	separator: string,
 	eol: string
 ): string {
-	const lines = [headers.map(field).join(separator)];
+	const lines = [line(headers, field, separator)];
 	for (const row of rows)
 		lines.push(
-			columns.map((c) => field(rawText(row.cells[c]))).join(separator)
+			line(
+				columns.map((c) => row.cells[c]),
+				field,
+				separator
+			)
 		);
 	return lines.join(eol) + eol;
 }
+
+const line = (
+	values: readonly unknown[],
+	field: (s: string) => string,
+	separator: string
+) => values.map((v) => field(rawText(v))).join(separator);
 
 /**
  * One column's values for pasting elsewhere (a list of order IDs into a query or a ticket):
