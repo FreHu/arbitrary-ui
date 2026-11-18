@@ -112,3 +112,57 @@ describe('a field list lines up', () => {
 		});
 	}
 });
+
+/** How far each of `marks` is from the middle of `text`'s capitals, past the tolerance. */
+const offLine = (text: Element, marks: Iterable<Element>) => {
+	const line = capMiddle(text);
+	return [...marks]
+		.map((m) => ({
+			beside: text.textContent?.trim().slice(0, 12),
+			mark: m.getAttribute('class'),
+			off: Math.round(Math.abs(middle(m) - line) * 100) / 100
+		}))
+		.filter((o) => o.off > TOLERANCE);
+};
+
+describe('a table lines up', () => {
+	const rows = [order, {
+ ...order, paid: false, status: 'returned' 
+}];
+	for (const c of CASES) {
+		it(`in ${c.name}: the headings' icons on their capitals, each row's marks and chips on its text's`, async () => {
+			await page.viewport(1400, 1000);
+			if (c.rootPx) document.documentElement.style.fontSize = `${c.rootPx}px`;
+			if (c.fonts) document.documentElement.dataset.fonts = c.fonts;
+			await render(Preview, {
+				value: rows,
+				theme: c.theme ? builtInTheme(c.theme)!.css : undefined
+			});
+			await expect
+				.poll(() => document.querySelector('.au-th-sort'))
+				.toBeTruthy();
+			await document.fonts.ready;
+			// Sorted by its name: that heading shows its arrow.
+			await page.getByRole('button', { name: 'Name' }).click();
+			await expect
+				.poll(() => document.querySelector('.sort-arrow'))
+				.toBeTruthy();
+			const heads = [...document.querySelectorAll('th.au-th')];
+			const off = heads.flatMap((th) =>
+				offLine(th.querySelector('.au-th-sort')!, th.querySelectorAll('svg'))
+			);
+			const body = [...document.querySelectorAll('tr.au-row')];
+			expect(body.length).toBe(2);
+			for (const tr of body) {
+				const name =
+					tr.querySelector('td[data-key="name"]')
+					?? [...tr.querySelectorAll('td')].find((td) =>
+						td.textContent?.includes('Ann')
+					)!;
+				off.push(...offLine(name, tr.querySelectorAll('.au-bool, .au-chip')));
+			}
+			expect(heads.length).toBeGreaterThan(5);
+			expect(off).toEqual([]);
+		});
+	}
+});

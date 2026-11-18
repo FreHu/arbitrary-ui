@@ -416,10 +416,9 @@
 		.more {
 			color: var(--color-muted);
 		}
-		.chips {
-			display: flex;
-			flex-wrap: wrap;
-			gap: 0.25rem;
+		/* A line of text, not a box: the chips sit on the line the text beside them does. */
+		.chips > :global(:not(:last-child)) {
+			margin-inline-end: 0.25rem;
 		}
 	}
 </style>

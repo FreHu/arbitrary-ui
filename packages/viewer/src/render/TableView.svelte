@@ -1555,7 +1555,8 @@
 										? ARIA_SORT[rv.activeSort.dir]
 										: undefined}
 								>
-									<!-- One flex row, so the funnel centres on the heading instead of its baseline. -->
+									<!-- One row on the heading's baseline; its icons centre on the capitals (.line-icon). -->
+
 									<span class="heading">
 										<!-- Required columns no row holds have no cells: the header names them. -->
 										{#if cm.missingColumns && c === cm.columns[0]}
@@ -1587,7 +1588,7 @@
 														? IconCalculator
 														: IconCornerDownRight}
 												<Mark
-													class="au-derived derived"
+													class="au-derived derived line-icon"
 													aria-label={Mark === IconCalculator
 														? t('table.calculated')
 														: t('table.fromNestedField')}
@@ -1602,7 +1603,7 @@
 													aria-label={cm.unclear[i]}
 												>
 													<IconCircleQuestionMark
-														class="unclear"
+														class="unclear line-icon"
 														aria-hidden="true"
 													/>
 												</span>
@@ -1613,7 +1614,7 @@
 														? IconChevronUp
 														: IconChevronDown}
 												<Arrow
-													class="sort-arrow"
+													class="sort-arrow line-icon"
 													aria-hidden="true"
 												/>
 												{#if rv.sortedByCurrency}
@@ -1624,7 +1625,7 @@
 														aria-label={t('table.sortedByCurrency')}
 													>
 														<IconTriangleAlert
-															class="currency-warning"
+															class="currency-warning line-icon"
 															aria-hidden="true"
 														/>
 													</span>
@@ -1633,7 +1634,7 @@
 												<!-- Unsorted: both arrows, faint, so every header reads as sortable. -->
 												<SpriteIcon
 													name="chevrons-up-down"
-													class="au-th-sort-icon"
+													class="au-th-sort-icon line-icon"
 												/>
 											{/if}
 										</button>
@@ -1653,7 +1654,7 @@
 										>
 											<SpriteIcon
 												name="funnel"
-												class="funnel"
+												class="funnel line-icon"
 											/>
 										</button>
 									</span>
@@ -2397,15 +2398,9 @@
 		}
 		.heading {
 			display: inline-flex;
-			align-items: center;
-		}
-		.head-cell
-			:global(:is(.derived, .sort-arrow, .currency-warning, .unclear)) {
-			width: 0.875rem;
-			height: 0.875rem;
+			align-items: baseline;
 		}
 		.head-cell :global(.derived) {
-			flex-shrink: 0;
 			color: var(--color-info);
 		}
 		.head-cell :global(.sort-arrow) {
@@ -2415,12 +2410,10 @@
 			color: var(--color-warn);
 		}
 		.head-cell :global(.unclear) {
-			flex-shrink: 0;
 			color: var(--color-faint);
 		}
 		.head-cell :global(.funnel) {
-			width: 0.75rem;
-			height: 0.75rem;
+			--line-icon-size: 0.875em;
 		}
 		.gap {
 			padding: 0;

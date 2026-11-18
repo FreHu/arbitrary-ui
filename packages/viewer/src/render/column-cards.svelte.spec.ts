@@ -150,11 +150,11 @@ describe('cards', () => {
 		];
 		const wrap = async () => {
 			await expect.poll(() => table().querySelector('.chips')).toBeTruthy();
-			return getComputedStyle(table().querySelector('.chips')!).flexWrap;
+			return getComputedStyle(table().querySelector('.chips')!).whiteSpace;
 		};
 		it('in a card wrap within it', async () => {
 			await showReporting(rows, '{ "$": { "cards": true } }');
-			expect(await wrap()).toBe('wrap');
+			expect(await wrap()).toBe('normal');
 		});
 		it('in a row’s cell stay on one line', async () => {
 			// A short list: a long one shows in a cell as a count, not as chips.

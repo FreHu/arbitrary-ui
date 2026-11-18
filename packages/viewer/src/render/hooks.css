@@ -186,12 +186,10 @@
 	}
 	.au-th-sort {
 		display: inline-flex;
-		align-items: center;
+		align-items: baseline;
 		gap: 0.25rem;
 	}
 	.au-th-sort-icon {
-		width: 0.875rem;
-		height: 0.875rem;
 		color: var(--color-faint);
 	}
 	@media (hover: hover) {
@@ -807,7 +805,7 @@
 	/* Chips in a row's cell stay on one line; the table scrolls instead. Under a row (a card's
 	   fields) they wrap, as the line runs the table's whole width. */
 	.au-table-box tr.au-row > td .chips {
-		flex-wrap: nowrap;
+		white-space: nowrap;
 	}
 
 	/* A value that breaks the data's JSON Schema: a flag before it, the reasons in its tooltip.

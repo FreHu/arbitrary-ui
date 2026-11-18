@@ -180,6 +180,17 @@
 		flex-grow: 1;
 	}
 
+	/* An icon in a line of text, inline or in a row aligned by baseline: it rests on the text's
+	   baseline, then moves down to centre on the capitals. Moved rather than vertical-align'ed, as
+	   a flex item ignores vertical-align. --line-icon-size sets its size, in em. */
+	.line-icon {
+		position: relative;
+		top: calc(0.5 * var(--line-icon-size, 1em) - 0.5cap);
+		flex-shrink: 0;
+		width: var(--line-icon-size, 1em);
+		height: var(--line-icon-size, 1em);
+	}
+
 	/* A short tag in a line of text: a count, a kind, a state, and a value as a chip (.au-chip).
 	   A pill of --inline-height, whatever the font: its text trimmed to the capitals and the
 	   baseline, centred in it, and the pill shifted so those capitals centre on the text's around
