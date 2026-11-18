@@ -1,15 +1,17 @@
 // The Mermaid diagrams this plugin draws: flowcharts, sequence and state diagrams, most of what's
-// written, and pie charts, which the viewer already draws. Any other kind, and one it can't read
-// whole, stays the code it is.
+// written, and pie and XY charts, which the viewer already draws. Any other kind, and one it can't
+// read whole, stays the code it is.
 import { parseFlowchart, type Flowchart } from './flowchart';
 import { parsePie, type Pie } from './pie';
 import { parseSequence, type Sequence } from './sequence';
 import { parseStates } from './states';
+import { parseXyChart, type XyChart } from './xychart';
 
 export type MermaidDiagram =
 	| { kind: 'flowchart' | 'state'; chart: Flowchart }
 	| { kind: 'sequence'; diagram: Sequence }
-	| { kind: 'pie'; pie: Pie };
+	| { kind: 'pie'; pie: Pie }
+	| { kind: 'xychart'; chart: XyChart };
 
 /** Read once a text: the viewer asks whether it draws a block, then the component draws it. */
 const read = new Map<string, MermaidDiagram | undefined>();
@@ -33,5 +35,7 @@ function readText(text: string): MermaidDiagram | undefined {
 	const sequence = parseSequence(text);
 	if (sequence) return { kind: 'sequence', diagram: sequence };
 	const pie = parsePie(text);
-	return pie && { kind: 'pie', pie };
+	if (pie) return { kind: 'pie', pie };
+	const xy = parseXyChart(text);
+	return xy && { kind: 'xychart', chart: xy };
 }

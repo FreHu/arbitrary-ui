@@ -51,3 +51,8 @@ diagrams:
       other {State diagram · {n} states}}
   # Title of a Mermaid pie chart written without one.
   pie: 'Pie chart'
+  # Title of a Mermaid XY chart (bars and lines over an x axis) written without one.
+  xyChart: 'Chart'
+  # Name of a series of bars or a line in a Mermaid XY chart written without one, in the legend
+  # and the CSV's header. {n} is its place among the chart's series, from 1.
+  series: 'Series {n}'

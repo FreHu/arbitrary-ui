@@ -37,3 +37,5 @@ diagrams:
       few {Stavový diagram · {n} stavy}
       other {Stavový diagram · {n} stavov}}
   pie: 'Koláčový graf'
+  xyChart: 'Graf'
+  series: 'Rad {n}'

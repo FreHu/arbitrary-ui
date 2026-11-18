@@ -13,5 +13,7 @@
 	"diagrams.numbered": "Číslovat zprávy",
 	"diagrams.sequence": "{count, plural,\n  one {Sekvenční diagram · {n} účastník}\n  few {Sekvenční diagram · {n} účastníci}\n  other {Sekvenční diagram · {n} účastníků}}",
 	"diagrams.states": "{count, plural,\n  one {Stavový diagram · {n} stav}\n  few {Stavový diagram · {n} stavy}\n  other {Stavový diagram · {n} stavů}}",
-	"diagrams.pie": "Koláčový graf"
+	"diagrams.pie": "Koláčový graf",
+	"diagrams.xyChart": "Graf",
+	"diagrams.series": "Řada {n}"
 }

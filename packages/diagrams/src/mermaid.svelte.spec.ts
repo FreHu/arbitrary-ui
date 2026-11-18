@@ -11,6 +11,22 @@ withPlugin(diagrams);
 
 const fence = (code: string) => `\`\`\`mermaid\n${code}\n\`\`\`\n`;
 
+/** Right-click a drawn chart, look at its menu, and show the block's code under it. */
+async function showCodeFrom(
+	figure: HTMLElement,
+	look: (menu: Element) => void = () => {}
+) {
+	figure.dispatchEvent(
+		new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
+	);
+	const menu = page.getByRole('menu').first();
+	await expect.element(menu).toBeVisible();
+	look(menu.element());
+	await page.getByRole('menuitemcheckbox', { name: 'Show the code' }).click();
+	const pre = figure.closest('figure.au-fence')!.querySelector('pre')!;
+	await expect.poll(() => pre.checkVisibility()).toBe(true);
+}
+
 describe('Mermaid diagrams', () => {
 	it('draw: each node’s text in its shape, edges with their labels, none overlapping', async () => {
 		await showMarkdown(
@@ -166,12 +182,57 @@ describe('Mermaid diagrams', () => {
 		expect(
 			[...figure.querySelectorAll('.value')].map((v) => v.textContent)
 		).toEqual(['612', '140', '248']);
-		figure.dispatchEvent(
-			new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
+		await showCodeFrom(figure);
+	});
+
+	it('draw an XY chart as the viewer’s own charts: its bars as columns, its lines together', async () => {
+		await showMarkdown(
+			fence(
+				'xychart-beta\n  title "Orders per month"\n  x-axis [Jul, Aug, Sep]\n  y-axis "Orders" 0 --> 1200\n  bar [740, 810, 905]\n  line "Web" [500, 520, 610]\n  line "Phone" [240, 290, 295]'
+			)
 		);
-		await page.getByRole('menuitemcheckbox', { name: 'Show the code' }).click();
-		const pre = figure.closest('figure.au-fence')!.querySelector('pre')!;
-		await expect.poll(() => pre.checkVisibility()).toBe(true);
+		const bars = page.getByRole('figure', {
+			name: 'Orders per month: Jul 740, Aug 810, Sep 905'
+		});
+		await expect.element(bars).toBeVisible();
+		const columns = [
+			...bars.element().querySelectorAll<SVGRectElement>('rect.seg')
+		];
+		expect(columns).toHaveLength(3);
+		// Columns: as tall as their values, side by side.
+		const [jul, , sep] = columns.map((c) => c.getBoundingClientRect());
+		expect(sep.height).toBeGreaterThan(jul.height);
+		expect(sep.left).toBeGreaterThan(jul.right);
+
+		const lines = page.getByRole('figure', {
+			name: 'Orders per month: from Jul to Sep'
+		});
+		await expect.element(lines).toBeVisible();
+		const figure = lines.element() as HTMLElement;
+		expect(figure.querySelectorAll('polyline')).toHaveLength(2);
+		expect(
+			[...figure.querySelectorAll('.legend-item')].map((l) =>
+				l.textContent?.trim()
+			)
+		).toEqual(['Web', 'Phone']);
+
+		// Its menu: the code added to the picture and the CSV.
+		await showCodeFrom(figure, (menu) =>
+			expect(menu.textContent).toMatch(/Image.*CSV/)
+		);
+	});
+
+	it('draw a horizontal XY chart’s bars across', async () => {
+		await showMarkdown(
+			fence('xychart horizontal\n  x-axis [North, South]\n  bar [3, 5]')
+		);
+		const bars = page.getByRole('figure', { name: 'Chart: North 3, South 5' });
+		await expect.element(bars).toBeVisible();
+		const [north, south] = [...bars.element().querySelectorAll('rect.seg')].map(
+			(c) => c.getBoundingClientRect()
+		);
+		expect(south.top).toBeGreaterThan(north.bottom);
+		expect(south.width).toBeGreaterThan(north.width);
 	});
 
 	it('leave a diagram it doesn’t draw as its code, under its caption', async () => {

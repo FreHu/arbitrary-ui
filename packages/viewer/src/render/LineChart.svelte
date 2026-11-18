@@ -6,16 +6,20 @@
 	import './palette.css';
 	import { stackRows } from './csv-item';
 	import ChartMenu from './ChartMenu.svelte';
+	import type { MenuItem } from './menu';
 
 	let {
 		stack,
 		title,
-		format
+		format,
+		menu
 	}: {
 		/** Periods in time order; a line per series, not stacked. */
 		stack: Stack;
 		title: string;
 		format: (n: number) => string;
+		/** The caller's own lines, above the right-click menu's picture and CSV. */
+		menu?: () => MenuItem[];
 	} = $props();
 
 	const points = $derived(stack.bars);
@@ -56,6 +60,7 @@
 	for={figure}
 	{title}
 	rows={csvRows}
+	items={menu}
 />
 
 <figure

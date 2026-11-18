@@ -5,6 +5,7 @@
 	import { t } from './i18n/index';
 	import { readMermaid } from './mermaid';
 	import MermaidPie from './MermaidPie.svelte';
+	import MermaidXyChart from './MermaidXyChart.svelte';
 	import SequenceDiagram from './SequenceDiagram.svelte';
 
 	/** A ```mermaid block this plugin reads (mermaid.ts), drawn; the viewer shows any other as code. */
@@ -32,6 +33,8 @@
 	/>
 {:else if read?.kind === 'pie'}
 	<MermaidPie pie={read.pie} />
+{:else if read?.kind === 'xychart'}
+	<MermaidXyChart chart={read.chart} />
 {:else if read?.kind === 'sequence'}
 	<SequenceDiagram diagram={read.diagram} />
 {/if}

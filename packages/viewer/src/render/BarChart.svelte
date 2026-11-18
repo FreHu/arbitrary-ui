@@ -20,12 +20,14 @@
 	import './palette.css';
 	import { stackRows } from './csv-item';
 	import ChartMenu from './ChartMenu.svelte';
+	import type { MenuItem } from './menu';
 
 	let {
 		stack,
 		title,
 		format,
-		vertical = false
+		vertical = false,
+		menu
 	}: {
 		/** One series draws plain bars (negatives allowed); more stack, in series order. */
 		stack: Stack;
@@ -33,6 +35,8 @@
 		format: (n: number) => string;
 		/** Columns over time instead of bars across categories. */
 		vertical?: boolean;
+		/** The caller's own lines, above the right-click menu's picture and CSV. */
+		menu?: () => MenuItem[];
 	} = $props();
 
 	const uid = $props.id();
@@ -189,6 +193,7 @@
 	for={tip.box}
 	{title}
 	rows={csvRows}
+	items={menu}
 />
 
 <figure

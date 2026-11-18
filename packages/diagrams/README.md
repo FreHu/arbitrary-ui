@@ -48,11 +48,26 @@ A ` ```mermaid ` block that starts with `stateDiagram-v2` or `stateDiagram` is d
 
 A ` ```mermaid ` block that starts with `pie` (`pie showData`, `pie title Orders`) shows as the viewer's own pie chart: its colours, its legend with each value as written and its share, its tooltips, and its right-click menu, which orders the slices and copies or downloads them as CSV, with **Show the code** added. Each slice is a line `"Label" : value`; `title` names it on a line of its own too. Past eight slices the smallest share one, as in any pie here.
 
+## Mermaid XY charts
+
+A ` ```mermaid ` block that starts with `xychart-beta` or `xychart` shows as the viewer's own charts, with their colours, tooltips and right-click menu (copy or download as a picture or as CSV), with **Show the code** added. What it reads, by [Mermaid's documentation](https://mermaid.js.org/syntax/xyChart.html) and its grammar:
+
+- `title`, and `horizontal` after the header: bars across, the categories down the side.
+- `x-axis` with an optional title, then a list of categories (`[Jul, Aug, "Sep 2026"]`) or a range (`2020 --> 2026`), whose numbers are spread over the points as Mermaid places them. With no x axis, the points are numbered from 1.
+- `y-axis` with an optional title and range.
+- `bar [...]` and `line [...]`, named or not (`line "Target" [...]`), as many as written. A line's point labels (`5 "high"`) are read and left out.
+- Text as Mermaid's grammar reads it: quoted, a markdown string (``"`**bold**`"``, shown plain), or unquoted words in ASCII letters and digits, which Mermaid runs together (`title Orders per month` shows "Orderspermonth"). `accTitle`, `accDescr` and `%%` comments are read and left out.
+
+Each bar series is a bar chart of its own: the viewer's would stack several, adding them up, where Mermaid draws them over each other. The lines go together in one line chart, its legend naming each. An unnamed series takes the y axis' title when it's alone in its chart, else "Series 2". The axis titles and the y range aren't shown: the viewer's charts scale to the values and name their axes by the data.
+
+A block stays its code when a value list has fewer values than there are categories (Mermaid leaves gaps there), when series over a range have different lengths (their points would sit apart), or when a statement doesn't read: text in brackets or letters outside ASCII unquoted, an empty value.
+
 ## Inside
 
 - `src/flowchart.ts`, `src/layout.ts`, `src/Flowchart.svelte`: reading a flowchart, placing it with dagre, drawing it.
 - `src/sequence.ts`, `src/sequence-layout.ts`, `src/SequenceDiagram.svelte`: the same for a sequence diagram.
 - `src/pie.ts`, `src/MermaidPie.svelte`: reading a pie, shown by the viewer's `PieChart`.
+- `src/xychart.ts`, `src/MermaidXyChart.svelte`: reading an XY chart, shown by the viewer's `BarChart` and `LineChart`.
 - `src/states.ts`: reading a state diagram into a flowchart's nodes, edges and subgraphs, which the flowchart's layout and drawing take from there.
 - `src/Diagram.svelte`, `src/code-toggle.svelte.ts`, `src/measure.ts`, `src/TextLines.svelte`, `src/svg-file.ts`: what every diagram shares: its frame, arrowheads and look, the menu's lines for its code and SVG, its text measured in the page's font.
 - `src/mermaid.ts`, `src/Mermaid.svelte`, `src/viewer.ts`: which ` ```mermaid ` blocks it draws (`ViewerPlugin.fences` with `draws`).
