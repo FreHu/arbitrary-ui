@@ -167,7 +167,7 @@ describe('validate', () => {
 			maximum: 5,
 			exclusiveMaximum: true
 		};
-		expect(errorsOf(5, draft4)).toHaveLength(1);
+		// 5 failing it is in schema-errors.spec.ts.
 		expect(errorsOf(4, draft4)).toEqual([]);
 	});
 

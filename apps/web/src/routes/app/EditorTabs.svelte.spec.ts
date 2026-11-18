@@ -1,7 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { render } from 'vitest-browser-svelte';
-import { createRawSnippet } from 'svelte';
+import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import EditorTabs from './EditorTabs.svelte';
 import '@arbitrary-ui/viewer/render/layout.css';
 
@@ -9,7 +8,8 @@ const panel = createRawSnippet((id: () => string) => ({
 	render: () => `<textarea aria-label="${id()} editor"></textarea>`
 }));
 
-async function setup() {
+/** The tabs, mounted once for the whole file: vitest-browser-svelte's render is gone after each test. */
+function setup() {
 	const props = $state({
 		tabs: [
 			{ id: 'data', label: 'Data' },
@@ -26,13 +26,19 @@ async function setup() {
 	// As in the page: a pane of fixed height the panels fill.
 	const pane = document.body.appendChild(document.createElement('div'));
 	pane.style.cssText = 'display: flex; flex-direction: column; height: 300px';
-	await render(EditorTabs, { props, target: pane });
+	const tabs = mount(EditorTabs, { props, target: pane });
+	flushSync();
+	afterAll(() => {
+		unmount(tabs);
+		pane.remove();
+	});
 	return props;
 }
 
 describe('the editor tabs', () => {
+	const props = setup();
+
 	it('arrows move between tabs and open them; Tab leaves the list for the open editor', async () => {
-		const props = await setup();
 		const tab = (name: string) => page.getByRole('tab', { name });
 		await expect.element(tab('Data')).toHaveAttribute('aria-selected', 'true');
 		await expect.element(tab('Data')).toHaveAttribute('tabindex', '0');
@@ -53,8 +59,8 @@ describe('the editor tabs', () => {
 			.toHaveFocus();
 	});
 
+	// After the test above, which leaves Data open.
 	it('names each panel by its tab; the closed ones stay laid out, out of sight and reach', async () => {
-		await setup();
 		const panels = [
 			...document.querySelectorAll<HTMLElement>('[role=tabpanel]')
 		];

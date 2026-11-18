@@ -1,6 +1,15 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import {
+	afterAll,
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi
+} from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { render } from 'vitest-browser-svelte';
+import { flushSync, mount, unmount } from 'svelte';
+import { cleanup, render } from 'vitest-browser-svelte';
 import { deleteEntry, listEntries, putEntry } from '#web/workspace/store.ts';
 import { Workspace } from '#web/workspace/workspace.svelte.ts';
 import FilesSection from './FilesSection.svelte';
@@ -24,7 +33,8 @@ const shown = () =>
 		s.textContent?.trim()
 	);
 
-beforeEach(async () => {
+/** The folder `ws`, remembered and nothing else: orders.json, exports/customers.json, exports/2026/march.json. */
+async function freshFolder() {
 	localStorage.clear();
 	for (const e of await listEntries()) await deleteEntry(e.id);
 	const opfs = await navigator.storage.getDirectory();
@@ -42,9 +52,11 @@ beforeEach(async () => {
 		handle: root,
 		openedAt: 1
 	});
-});
+}
 
 describe('the files section', () => {
+	beforeEach(freshFolder);
+
 	it('says it is opening the files before they are listed', async () => {
 		const ws = new Workspace();
 		await render(FilesSection, {
@@ -115,43 +127,89 @@ describe('the files section', () => {
 	});
 });
 
-describe('the files menu', () => {
-	const root = async () =>
-		(await navigator.storage.getDirectory()).getDirectoryHandle('ws');
-	/** Names right in a folder of the opened one, sorted. */
-	const names = async (path = '') => {
-		let dir = await root();
-		for (const p of path ? path.split('/') : [])
-			dir = await dir.getDirectoryHandle(p);
-		const out: string[] = [];
-		for await (const n of dir.keys()) out.push(n);
-		return out.sort();
+const root = async () =>
+	(await navigator.storage.getDirectory()).getDirectoryHandle('ws');
+/** Names right in a folder of the opened one, sorted. */
+const names = async (path = '') => {
+	let dir = await root();
+	for (const p of path ? path.split('/') : [])
+		dir = await dir.getDirectoryHandle(p);
+	const out: string[] = [];
+	for await (const n of dir.keys()) out.push(n);
+	return out.sort();
+};
+/**
+ * The section on the folder, once orders.json is listed. With `keep`, mounted past the test
+ * (vitest-browser-svelte's render is gone after each), `keep` handed its unmount.
+ */
+async function show(
+	onopen: (at: { path?: string }) => void = () => {},
+	keep?: (unmount: () => void) => void
+) {
+	const ws = new Workspace();
+	await ws.init();
+	const props = {
+		ws,
+		onopenfiles: () => {},
+		oncompare: () => {},
+		onopen,
+		ontogether: () => {}
 	};
-	async function show(onopen: (at: { path?: string }) => void = () => {}) {
-		const ws = new Workspace();
-		await ws.init();
-		await render(FilesSection, {
-			ws,
-			onopenfiles: () => {},
-			oncompare: () => {},
-			onopen,
-			ontogether: () => {}
+	if (keep) {
+		const target = document.body.appendChild(document.createElement('div'));
+		const section = mount(FilesSection, { props, target });
+		flushSync();
+		keep(() => {
+			unmount(section);
+			target.remove();
 		});
-		await expect.poll(shown).toContain('orders.json');
-		return ws;
-	}
-	const menuOn = async (name: string, action: string) => {
-		await page
-			.getByRole('button', { name, exact: true })
-			.click({ button: 'right' });
-		await page.getByRole('menuitem', { name: action }).click();
-	};
+	} else await render(FilesSection, props);
+	// vi.waitFor, not expect.poll: this runs in a beforeAll too.
+	await vi.waitFor(() => expect(shown()).toContain('orders.json'));
+	return ws;
+}
+const menuOn = async (name: string, action: string) => {
+	await page
+		.getByRole('button', { name, exact: true })
+		.click({ button: 'right' });
+	await page.getByRole('menuitem', { name: action }).click();
+};
 
-	it('renames a file, its hints and labels with it, and keeps the open one open', async () => {
+describe('renaming orders.json with its hints and labels', () => {
+	let ws: Workspace;
+	let done = () => {};
+	beforeAll(async () => {
+		// The last test's render is still there until the next test begins.
+		cleanup();
+		await freshFolder();
 		await file(await root(), 'orders.hints.json');
 		await file(await root(), 'orders.cs.labels.json');
-		const ws = await show();
+		ws = await show(undefined, (unmount) => (done = unmount));
 		await ws.load({ id: 'f', path: 'orders.json' });
+	});
+	afterAll(() => done());
+
+	it('refuses a name already there or one a disk can’t hold, and Esc leaves the name as it was', async () => {
+		await menuOn('orders.json', 'Rename…');
+		await userEvent.keyboard('{Control>}a{/Control}exports{Enter}');
+		await expect
+			.element(page.getByRole('alert'))
+			.toHaveTextContent('“exports” is already here: pick another name');
+		await userEvent.keyboard('{Control>}a{/Control}a/b{Enter}');
+		await expect
+			.poll(() => page.getByRole('alert').element().textContent)
+			.toContain('Pick a name without');
+		await userEvent.keyboard('{Escape}');
+		expect(await names()).toEqual([
+			'exports',
+			'orders.cs.labels.json',
+			'orders.hints.json',
+			'orders.json'
+		]);
+	});
+
+	// After the test above, which leaves every name as it was.
+	it('renames a file, its hints and labels with it, and keeps the open one open', async () => {
 		await menuOn('orders.json', 'Rename…');
 		const field = page.getByRole('textbox', {
 			name: 'New name for “orders.json”'
@@ -168,21 +226,10 @@ describe('the files menu', () => {
 		expect(ws.current).toEqual({ id: 'f', path: 'sales.json' });
 		await expect.poll(shown).toContain('sales.json');
 	});
+});
 
-	it('refuses a name already there or one a disk can’t hold, and Esc leaves the name as it was', async () => {
-		await show();
-		await menuOn('orders.json', 'Rename…');
-		await userEvent.keyboard('{Control>}a{/Control}exports{Enter}');
-		await expect
-			.element(page.getByRole('alert'))
-			.toHaveTextContent('“exports” is already here: pick another name');
-		await userEvent.keyboard('{Control>}a{/Control}a/b{Enter}');
-		await expect
-			.poll(() => page.getByRole('alert').element().textContent)
-			.toContain('Pick a name without');
-		await userEvent.keyboard('{Escape}');
-		expect(await names()).toEqual(['exports', 'orders.json']);
-	});
+describe('the files menu', () => {
+	beforeEach(freshFolder);
 
 	it('duplicates a file beside it with its hints, and F2 renames from the keyboard', async () => {
 		await file(await root(), 'orders.hints.json');

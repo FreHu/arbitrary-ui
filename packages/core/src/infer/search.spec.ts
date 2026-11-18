@@ -20,21 +20,33 @@ describe('SearchIndex', () => {
 		}))
 	);
 
-	it('matches on raw text once the raw pass is in, and on shown text ("Jan 15", "Yes") once that is', () => {
+	describe('built in steps', () => {
 		const index = new SearchIndex(rows, columns, O);
+		const atStart = index.progress;
 		let steps = 0;
 		index.step(() => ++steps >= 4); // the raw pass in, the shown one not yet
-		expect(index.rawDone).toBe(true);
-		expect(index.done).toBe(false);
-		expect(index.matcher('brno').update()).toHaveLength(500);
-		const jan = index.matcher('jan 15');
-		expect(jan.update()).toHaveLength(0);
-		index.step();
-		expect(index.done).toBe(true);
-		expect(keys(jan.update())).toEqual(
-			keys(rows).filter((k) => Number(k) % 12 === 0)
-		);
-		expect(index.matcher('yes brno').update()).toHaveLength(167);
+		const midway = index.progress;
+
+		it('matches on raw text once the raw pass is in, and on shown text ("Jan 15", "Yes") once that is', () => {
+			expect(index.rawDone).toBe(true);
+			expect(index.done).toBe(false);
+			expect(index.matcher('brno').update()).toHaveLength(500);
+			const jan = index.matcher('jan 15');
+			expect(jan.update()).toHaveLength(0);
+			index.step();
+			expect(index.done).toBe(true);
+			expect(keys(jan.update())).toEqual(
+				keys(rows).filter((k) => Number(k) % 12 === 0)
+			);
+			expect(index.matcher('yes brno').update()).toHaveLength(167);
+		});
+
+		// After the test above finished building it.
+		it('reports its progress, the shown pass weighing nine times the raw', () => {
+			expect(atStart).toBe(0);
+			expect(midway).toBeCloseTo(0.1);
+			expect(index.progress).toBe(1);
+		});
 	});
 
 	it('streams the same rows, in order, as a search built at once', () => {
@@ -64,15 +76,5 @@ describe('SearchIndex', () => {
 		expect(m.caughtUp).toBe(false);
 		while (!m.caughtUp) m.update(() => true);
 		expect(m.update()).toHaveLength(10_000);
-	});
-
-	it('reports its progress, the shown pass weighing nine times the raw', () => {
-		const index = new SearchIndex(rows, columns, O);
-		expect(index.progress).toBe(0);
-		let steps = 0;
-		index.step(() => ++steps >= 4);
-		expect(index.progress).toBeCloseTo(0.1);
-		index.step();
-		expect(index.progress).toBe(1);
 	});
 });

@@ -77,6 +77,10 @@ const headline = (format: SoundFormat, a: QualityAnalysis) =>
 	verdict(format, a).findings[0];
 
 describe('QualityMeter and verdict', () => {
+	// Lossy content cut at 16 kHz, and a second of mono to the top: each made once.
+	const cutAt16k = analyse(content(44100, 2, 16000), 44100);
+	const mono = content(44100, 1, 21900);
+
 	it('finds no wall in a lossless file whose content runs to the top', () => {
 		const a = analyse(content(44100, 2, 21900), 44100);
 		expect(a.wall).toBeUndefined();
@@ -88,8 +92,10 @@ describe('QualityMeter and verdict', () => {
 	});
 
 	it('finds the wall of a lossless file made from a lossy one', () => {
-		for (const top of [16000, 20000]) {
-			const a = analyse(content(44100, 2, top), 44100);
+		for (const [top, a] of [
+			[16000, cutAt16k],
+			[20000, analyse(content(44100, 2, 20000), 44100)]
+		] as const) {
 			expect(Math.abs(a.wall!.hz - top)).toBeLessThan(150);
 			expect(verdict(FLAC, a).level).toBe('bad');
 			expect(headline(FLAC, a).kind).toBe('fromLossy');
@@ -112,9 +118,7 @@ describe('QualityMeter and verdict', () => {
 
 	it('tells a lossy file re-encoded from another', () => {
 		// Its wall far below what 320 kbps keeps.
-		expect(
-			headline(mp3(320), analyse(content(44100, 2, 16000), 44100)).kind
-		).toBe('reencoded');
+		expect(headline(mp3(320), cutAt16k).kind).toBe('reencoded');
 		// An earlier copy's wall, with that copy's noise above it, which this encoder kept.
 		const passed = analyse(
 			content(44100, 2, 20000, { db: -20, to: 21900 }),
@@ -134,7 +138,7 @@ describe('QualityMeter and verdict', () => {
 	});
 
 	it('tells 24 bits that hold only 16', () => {
-		const s = content(44100, 1, 21900);
+		const s = mono;
 		// As a browser decodes 24-bit integers: n/8388608 below zero, n/8388607 above.
 		const as24 = (q: (v: number) => number) =>
 			s.map((v) => {
@@ -159,7 +163,7 @@ describe('QualityMeter and verdict', () => {
 	});
 
 	it('counts the places it clips, flat at full scale, not single loud samples or overshoot', () => {
-		const s = content(44100, 1, 21900);
+		const s = mono.slice();
 		s[1000] = 1;
 		s.fill(1, 5000, 5005);
 		s.fill(-1, 9000, 9003);

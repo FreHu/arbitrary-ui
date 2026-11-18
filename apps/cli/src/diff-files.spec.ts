@@ -22,12 +22,13 @@ beforeEach(() => {
 });
 
 describe('diffFiles', () => {
+	const calls = example(
+		'get-order.first-call.json',
+		'get-order.second-call.json'
+	);
+
 	it('two API responses under the hints file among them: the one real difference', async () => {
-		const paths = example(
-			'get-order.first-call.json',
-			'get-order.second-call.json',
-			'get-order.hints.json'
-		);
+		const paths = [...calls, ...example('get-order.hints.json')];
 		expect(await diffFiles(paths, { format: 'markdown' })).toEqual({
 			text: '**Differences from first to second**\n\n- `order.shipping.estimatedDelivery`: `2026-11-12` → `2026-11-14`\n',
 			warnings: []
@@ -43,10 +44,7 @@ describe('diffFiles', () => {
 	});
 
 	it('without the hints file every difference counts; --hints lays rules over', async () => {
-		const paths = example(
-			'get-order.first-call.json',
-			'get-order.second-call.json'
-		);
+		const paths = calls;
 		const all = JSON.parse(
 			(await diffFiles(paths, { format: 'patch' })).text
 		) as { path: string }[];

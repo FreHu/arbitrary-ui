@@ -1,6 +1,7 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import { REDACTED } from '@arbitrary-ui/core/infer/mask';
 import { exportFile, type ExportOptions } from './export-file';
@@ -100,34 +101,38 @@ describe('exportFile', () => {
 		expect(outside.doc.hints.id).toBeUndefined();
 	});
 
-	it('leaves them out with sidecars off', async () => {
-		const path = write({
-			'orders.json': '[{ "status": "paid" }]',
-			'orders.hints.json': '{ "status": { "label": "State" } }',
-			'orders.css': 'td { color: red }'
+	describe('with hints and CSS beside the data', () => {
+		let path = '';
+		beforeAll(() => {
+			// One folder for both: nothing here writes to it.
+			folder.dir = mkdtempSync(join(tmpdir(), 'arbitrary-ui-cli-'));
+			path = write({
+				'orders.json': '[{ "status": "paid" }]',
+				'orders.hints.json':
+					'{ "status": { "label": "State", "hidden": true } }',
+				'orders.css': 'td { color: red }'
+			});
 		});
-		const { doc } = await exportFile(path, o({ sidecars: false }));
-		expect(doc.hints).toEqual({});
-		expect(doc.css).toBe('');
-	});
 
-	it('lays the given hints over the sidecar ones, option by option, and its CSS after', async () => {
-		const path = write({
-			'orders.json': '[{ "status": "paid" }]',
-			'orders.hints.json': '{ "status": { "label": "State", "hidden": true } }',
-			'orders.css': 'td { color: red }'
+		it('leaves them out with sidecars off', async () => {
+			const { doc } = await exportFile(path, o({ sidecars: false }));
+			expect(doc.hints).toEqual({});
+			expect(doc.css).toBe('');
 		});
-		const { doc } = await exportFile(
-			path,
-			o({
-				hints:
-					'{ "status": { "label": "Status" }, "$": { "heading": "Q3 orders" } }',
-				css: 'td { color: blue }'
-			})
-		);
-		expect(doc.hints.status).toEqual({ label: 'Status', hidden: true });
-		expect(doc.title).toBe('Q3 orders');
-		expect(doc.css).toBe('td { color: red }\ntd { color: blue }');
+
+		it('lays the given hints over the sidecar ones, option by option, and its CSS after', async () => {
+			const { doc } = await exportFile(
+				path,
+				o({
+					hints:
+						'{ "status": { "label": "Status" }, "$": { "heading": "Q3 orders" } }',
+					css: 'td { color: blue }'
+				})
+			);
+			expect(doc.hints.status).toEqual({ label: 'Status', hidden: true });
+			expect(doc.title).toBe('Q3 orders');
+			expect(doc.css).toBe('td { color: red }\ntd { color: blue }');
+		});
 	});
 
 	it('warns about hints it ignores, and refuses hints that are not JSON', async () => {

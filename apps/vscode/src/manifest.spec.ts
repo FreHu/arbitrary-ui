@@ -183,12 +183,6 @@ describe('package.nls files', () => {
 			);
 		}
 	});
-
-	it('go into the VSIX', () => {
-		expect(read('../.vscodeignore').split(/\r?\n/)).toContain(
-			'!package.nls*.json'
-		);
-	});
 });
 
 describe("the host's messages", () => {
@@ -235,10 +229,6 @@ describe("the host's messages", () => {
 				)
 				.sort()
 		);
-	});
-
-	it('go into the VSIX', () => {
-		expect(read('../.vscodeignore').split(/\r?\n/)).toContain('!l10n/**');
 	});
 });
 
@@ -359,6 +349,12 @@ describe('build output', () => {
 			`onWebviewPanel:${viewType}`,
 			`onCustomEditor:${editorType}`
 		]);
+	});
+
+	it("ships the words: package.nls files and the host's message bundles", () => {
+		expect(read('../.vscodeignore').split(/\r?\n/)).toEqual(
+			expect.arrayContaining(['!package.nls*.json', '!l10n/**'])
+		);
 	});
 
 	it('ships an icon that is there', () => {

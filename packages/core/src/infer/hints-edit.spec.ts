@@ -31,9 +31,10 @@ describe('formatHints', () => {
 });
 
 describe('editHints', () => {
-	it('lays out each key it edits a property per line, in the file’s indentation, and leaves the others as written', () => {
+	it('lays out each key it edits a property per line, in the file’s indentation, and leaves the others and the comments as written', () => {
 		const text = [
 			'{',
+			'  // money in euros',
 			'  "amount": { "format": "money" },',
 			'  "$": { "pageSize": 15 }',
 			'}',
@@ -54,6 +55,7 @@ describe('editHints', () => {
 		expect(out).toBe(
 			[
 				'{',
+				'  // money in euros',
 				'  "amount": { "format": "money" },',
 				'  "$": {',
 				'    "pageSize": 15,',
@@ -83,42 +85,6 @@ describe('editHints', () => {
 		expect(out).toContain('// first');
 		expect(out).toContain('"pageSize": 15,');
 		expect(out).toContain('"sort": "id"');
-	});
-
-	it('sets an option where the file has its key, comments and layout kept', () => {
-		const text = [
-			'{',
-			'\t// money in euros',
-			'\t"amount": { "format": "money" },',
-			'\t"$": { "pageSize": 15 }',
-			'}',
-			''
-		].join('\n');
-		const out = editHints(text, [
-			{
-				pattern: '$',
-				option: 'sort',
-				value: { by: 'amount', dir: 'desc' }
-			}
-		]);
-		expect(out).toContain('// money in euros');
-		expect(out).toContain('"amount": { "format": "money" },');
-		expect(parseHints(out).hints.$).toEqual({
-			pageSize: 15,
-			sort: { by: 'amount', dir: 'desc' }
-		});
-	});
-
-	it('adds a key the file lacks, in its own indentation', () => {
-		const out = editHints('{\n  "a": { "hidden": true }\n}\n', [
-			{
-				pattern: '$[].city',
-				option: 'filter',
-				value: ['Prague']
-			}
-		]);
-		expect(out).toMatch(/\n {2}"\$\[\]\.city"/);
-		expect(parseHints(out).hints['$[].city']).toEqual({ filter: ['Prague'] });
 	});
 
 	it('starts a file from nothing', () => {

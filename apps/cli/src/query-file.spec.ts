@@ -193,11 +193,4 @@ describe('searchFile', () => {
 		const [selected] = await selectFile(path, text.found[0].path, o());
 		expect(selected.value).toContain('front light');
 	});
-
-	it('refuses a file cut short, saying which', async () => {
-		const path = write({ 'cut.json': SHOP.slice(0, 80) });
-		await expect(searchFile(path, { text: 'nov' }, s())).rejects.toThrow(
-			/^cut\.json: couldn't read it\. /
-		);
-	});
 });

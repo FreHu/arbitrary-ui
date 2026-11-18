@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import {
+	renderOnce,
 	showMarkdown,
 	withPlugin
 } from '@arbitrary-ui/viewer/render/table-testing';
@@ -10,10 +11,13 @@ import { math } from './viewer';
 withPlugin(math);
 
 describe('formulas', () => {
+	renderOnce(() =>
+		showMarkdown(
+			'Area $\\pi r^2$ and $$E = mc^2$$.\n\n```math\n\\frac{a}{b}\n```\n\n$$\nx_1\n$$\n\nBroken $\\frac{1}$ here.\n'
+		)
+	);
+
 	it('draw as MathML: in the line, displayed, and a math block', async () => {
-		await showMarkdown(
-			'Area $\\pi r^2$ and $$E = mc^2$$.\n\n```math\n\\frac{a}{b}\n```\n\n$$\nx_1\n$$\n'
-		);
 		await expect
 			.poll(() => document.querySelectorAll('.au-markdown math').length)
 			.toBe(4);
@@ -33,9 +37,8 @@ describe('formulas', () => {
 	});
 
 	it('show TeX it can’t read in its place, as written, saying so', async () => {
-		await showMarkdown('Broken $\\frac{1}$ here.');
 		const tex = page.getByTitle(/Couldn't draw this formula/);
 		await expect.element(tex).toHaveTextContent('\\frac{1}');
-		expect(document.querySelector('.au-markdown math')).toBeNull();
+		expect(tex.element().closest('p')?.querySelector('math')).toBeNull();
 	});
 });

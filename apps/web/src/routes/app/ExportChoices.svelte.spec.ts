@@ -1,12 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { render } from 'vitest-browser-svelte';
+import { flushSync, mount, unmount } from 'svelte';
 import ExportChoices from './ExportChoices.svelte';
 import '@arbitrary-ui/viewer/render/layout.css';
 
-async function setup() {
+/** The menu, mounted once for the whole file: vitest-browser-svelte's render is gone after each test. */
+function setup() {
 	const chosen: string[] = [];
-	const props = $state({
+	const props = {
 		choices: [
 			{
 				id: 'page',
@@ -28,8 +29,14 @@ async function setup() {
 		value: 'page',
 		onchoose: (id: string) => chosen.push(id),
 		label: 'Ways to export'
+	};
+	const target = document.body.appendChild(document.createElement('div'));
+	const menu = mount(ExportChoices, { props, target });
+	flushSync();
+	afterAll(() => {
+		unmount(menu);
+		target.remove();
 	});
-	await render(ExportChoices, props);
 	return {
 		chosen,
 		trigger: page.getByRole('button', { name: 'Ways to export' })
@@ -40,8 +47,10 @@ const menu = () => page.getByRole('menu', { name: 'Ways to export' });
 const item = (name: RegExp) => page.getByRole('menuitemradio', { name });
 
 describe('the ways to export', () => {
+	// Each test leaves the menu closed.
+	const { chosen, trigger } = setup();
+
 	it('opens from the keyboard on the current choice; arrows skip the one that is off; Enter exports', async () => {
-		const { chosen, trigger } = await setup();
 		trigger.element().focus();
 		await userEvent.keyboard('{Enter}');
 		await expect.element(menu()).toBeVisible();
@@ -63,14 +72,13 @@ describe('the ways to export', () => {
 	});
 
 	it('picking the current choice exports again', async () => {
-		const { chosen, trigger } = await setup();
+		const before = chosen.length;
 		await userEvent.click(trigger);
 		await userEvent.click(item(/^Page/));
-		expect(chosen).toEqual(['page']);
+		expect(chosen.slice(before)).toEqual(['page']);
 	});
 
 	it('Esc closes it; a click elsewhere closes it and still reaches what it clicked', async () => {
-		const { trigger } = await setup();
 		await userEvent.click(trigger);
 		await userEvent.keyboard('{Escape}');
 		await expect.element(menu()).not.toBeInTheDocument();

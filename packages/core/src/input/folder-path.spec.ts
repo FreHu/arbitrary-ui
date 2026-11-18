@@ -111,15 +111,9 @@ describe('linkTarget', () => {
 		expect(linkTarget('docs', '/../x.md')).toEqual({ outside: true });
 	});
 
-	it("is undefined for an address that isn't a path in the folder", () => {
-		for (const h of [
-			'https://commonmark.org',
-			'mailto:support@example.com',
-			'//example.com/a.md',
-			'bad%zz.md',
-			'docs\\setup.md'
-		])
-			expect(linkTarget('docs', h), h).toBeUndefined();
+	it("is undefined for a path the folder can't have", () => {
+		// Addresses and bad escapes: urlPath's spec above.
+		expect(linkTarget('docs', 'docs\\setup.md')).toBeUndefined();
 	});
 });
 

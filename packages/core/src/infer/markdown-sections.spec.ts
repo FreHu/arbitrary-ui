@@ -54,10 +54,10 @@ All notable changes.
 Setext too
 ----------
 `;
+const doc = parseMarkdown(LOG);
 
 describe('markdownHeadings', () => {
 	it('lists each heading with its level, the text it shows and its element', () => {
-		const doc = parseMarkdown(LOG);
 		expect(markdownHeadings(doc)).toEqual([
 			{
 				level: 2,
@@ -77,8 +77,8 @@ describe('markdownHeadings', () => {
 	});
 
 	it('reads levels from both heading syntaxes', () => {
-		const doc = parseMarkdown(CHANGELOG);
-		expect(markdownHeadings(doc).map((h) => [h.level, h.text])).toEqual([
+		const changelog = parseMarkdown(CHANGELOG);
+		expect(markdownHeadings(changelog).map((h) => [h.level, h.text])).toEqual([
 			[1, 'Changelog'],
 			[2, '[3.4.2] - 2026-11-11'],
 			[3, 'Added'],
@@ -88,7 +88,6 @@ describe('markdownHeadings', () => {
 	});
 
 	it("numbers a heading's element as the layout does, so locate finds the heading", () => {
-		const doc = parseMarkdown(LOG);
 		const h = markdownHeadings(doc)[1];
 		const range = locate(LOG, ['blocks', h.block, 'text', h.part], 'markdown');
 		expect(LOG.slice(range!.start, range!.end)).toBe(
@@ -97,13 +96,12 @@ describe('markdownHeadings', () => {
 	});
 
 	it('reads a document made from its blocks too', () => {
-		const read = parseMarkdown(LOG);
-		const made = new MarkdownDoc(undefined, read.blocks);
-		expect(markdownHeadings(made)).toEqual(markdownHeadings(read));
+		const made = new MarkdownDoc(undefined, doc.blocks);
+		expect(markdownHeadings(made)).toEqual(markdownHeadings(doc));
 	});
 
 	it("names a fenced block's language", () => {
-		const parts = markdownParts(parseMarkdown(LOG))[0]!;
+		const parts = markdownParts(doc)[0]!;
 		expect(parts.map((p) => [p.type, p.lang])).toEqual([
 			['atxHeading', undefined],
 			['codeFenced', 'sql']
@@ -112,8 +110,6 @@ describe('markdownHeadings', () => {
 });
 
 describe('markdownSection', () => {
-	const doc = parseMarkdown(LOG);
-
 	it('names an element by the heading above it', () => {
 		expect(markdownSection(doc, ['blocks', 0, 'text', 1])).toBe(
 			'09:15:54 · bikes-prod · rides per day'

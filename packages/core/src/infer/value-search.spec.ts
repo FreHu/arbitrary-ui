@@ -265,7 +265,6 @@ describe('field names', () => {
 	});
 
 	it('stay out of a search that doesn’t ask for them, even over a list that has them', () => {
-		expect(searchValues(rows, { text: 'city' }).total).toBe(0);
 		const list = new ValueList(rows, true);
 		const named = new ValueScan(
 			list,

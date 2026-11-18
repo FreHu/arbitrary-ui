@@ -15,6 +15,7 @@ describe('stackBars', () => {
 		},
 		{ label: 'Brno', members: [{ product: 'tea', revenue: 7 }] }
 	];
+	const summed = stackBars(groups, 'product', 'revenue', label);
 	it('counts or sums per split value, largest series first', () => {
 		const counted = stackBars(groups, 'product', undefined, label);
 		expect(counted.series.map((s) => s.label)).toEqual(['tea', 'coffee']);
@@ -22,7 +23,6 @@ describe('stackBars', () => {
 			[1, 2],
 			[1, 0]
 		]);
-		const summed = stackBars(groups, 'product', 'revenue', label);
 		expect(summed.series.map((s) => s.label)).toEqual(['coffee', 'tea']);
 		expect(summed.bars[0]).toEqual({
 			label: 'Prague',
@@ -48,9 +48,7 @@ describe('stackBars', () => {
 		);
 		expect(s.bars[0].total).toBe(14);
 		expect(s.notAmounts).toBe(true);
-		expect(stackBars(groups, 'product', 'revenue', label).notAmounts).toBe(
-			false
-		);
+		expect(summed.notAmounts).toBe(false);
 	});
 	it('folds the smallest series into Other past the palette', () => {
 		const members = Array.from({ length: 12 }, (_, i) =>

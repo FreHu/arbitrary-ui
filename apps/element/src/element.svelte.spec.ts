@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { ArbitraryUiElement, ShowInSourceDetail } from './element';
 import './main';
 
@@ -38,10 +38,42 @@ const shadow = (el: ArbitraryUiElement) => el.shadowRoot!;
 const rows = (el: ArbitraryUiElement) =>
 	shadow(el).querySelectorAll('.au-table tbody tr').length;
 
-describe('<arbitrary-ui>', () => {
+describe('<arbitrary-ui> with orders set as its text', () => {
+	const text = JSON.stringify(ORDERS);
+	let el: ArbitraryUiElement;
+	beforeAll(() => {
+		el = document.createElement('arbitrary-ui');
+		document.body.append(el);
+		el.text = text;
+	});
+	afterAll(() => el.remove());
+
+	it('tells the page where an Alt+clicked value sits in the text', async () => {
+		await expect.poll(() => rows(el)).toBe(2);
+		const heard: ShowInSourceDetail[] = [];
+		document.addEventListener('show-in-source', (e) =>
+			heard.push((e as CustomEvent<ShowInSourceDetail>).detail)
+		);
+		const cell = [...shadow(el).querySelectorAll('.au-td')].find(
+			(td) => td.textContent?.trim() === 'B-2'
+		)!;
+		cell.dispatchEvent(
+			new MouseEvent('click', {
+				bubbles: true,
+				cancelable: true,
+				composed: true,
+				altKey: true
+			})
+		);
+		expect(heard).toHaveLength(1);
+		expect(text.slice(heard[0].range!.start, heard[0].range!.end)).toContain(
+			'"B-2"'
+		);
+		expect(heard[0].path).toEqual([1, 'sku']);
+	});
+
+	// After the test above, which leaves the orders shown.
 	it('shows the JSON set on it as a table, and again when the text changes', async () => {
-		const el = tag();
-		el.text = JSON.stringify(ORDERS);
 		await expect.poll(() => rows(el)).toBe(2);
 		el.text = JSON.stringify([...ORDERS, { sku: 'C-3', price: 30 }]);
 		await expect.poll(() => rows(el)).toBe(3);
@@ -51,7 +83,9 @@ describe('<arbitrary-ui>', () => {
 		];
 		await expect.poll(() => rows(el)).toBe(2);
 	});
+});
 
+describe('<arbitrary-ui>', () => {
 	it("keeps the page's styles out and its own in", async () => {
 		const style = add(document.createElement('style'));
 		style.textContent = HOSTILE;
@@ -123,33 +157,6 @@ describe('<arbitrary-ui>', () => {
 		expect(line()!.querySelector('a')!.href).toBe('https://acme.example/');
 		el.setAttribute('no-brand', '');
 		await expect.poll(line).toBeNull();
-	});
-
-	it('tells the page where an Alt+clicked value sits in the text', async () => {
-		const el = tag();
-		const text = JSON.stringify(ORDERS);
-		el.text = text;
-		await expect.poll(() => rows(el)).toBe(2);
-		const heard: ShowInSourceDetail[] = [];
-		document.addEventListener('show-in-source', (e) =>
-			heard.push((e as CustomEvent<ShowInSourceDetail>).detail)
-		);
-		const cell = [...shadow(el).querySelectorAll('.au-td')].find(
-			(td) => td.textContent?.trim() === 'B-2'
-		)!;
-		cell.dispatchEvent(
-			new MouseEvent('click', {
-				bubbles: true,
-				cancelable: true,
-				composed: true,
-				altKey: true
-			})
-		);
-		expect(heard).toHaveLength(1);
-		expect(text.slice(heard[0].range!.start, heard[0].range!.end)).toContain(
-			'"B-2"'
-		);
-		expect(heard[0].path).toEqual([1, 'sku']);
 	});
 
 	it('fills the window from a small box in the page, and gives it back', async () => {

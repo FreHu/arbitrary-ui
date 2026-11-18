@@ -1,6 +1,6 @@
 // The browser's private file system (OPFS) hands out the same handles as a folder a reader
 // picks, so folder logic runs here against it, without a picker.
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { listDataFiles, readSidecars, readText, writeSidecar } from './folder';
 import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 import {
@@ -84,14 +84,17 @@ async function openedFile(
 	return { ws, handle };
 }
 
-beforeEach(async () => {
+/** An empty folder `ws`, and nothing remembered. */
+async function fresh() {
 	const opfs = await navigator.storage.getDirectory();
 	await opfs.removeEntry('ws', { recursive: true }).catch(() => {});
 	root = await opfs.getDirectoryHandle('ws', { create: true });
 	for (const e of await listEntries()) await deleteEntry(e.id);
-});
+}
 
 describe('a folder', () => {
+	beforeEach(fresh);
+
 	it('lists its data files, not their hints, CSS, or what lies in node_modules', async () => {
 		await file(root, 'orders.json', '[]');
 		await file(root, 'orders.hints.json', '{}');
@@ -152,6 +155,8 @@ describe('a folder', () => {
 });
 
 describe('remembered entries', () => {
+	beforeEach(fresh);
+
 	it('keep their handles across reads, most recent first, found again by handle', async () => {
 		const a = await file(root, 'a.json', '[]');
 		const b = await file(root, 'b.json', '[]');
@@ -178,6 +183,8 @@ describe('remembered entries', () => {
 });
 
 describe('the workspace', () => {
+	beforeEach(fresh);
+
 	it("reads a file by its path relative to the open file, within its folder: a dataset's clips", async () => {
 		const voice = await root.getDirectoryHandle('voice', { create: true });
 		await file(voice, 'validated.tsv', 'path\tsentence\nclips/a.mp3\tAhoj\n');
@@ -389,30 +396,6 @@ describe('the workspace', () => {
 			proto.requestPermission = request;
 		}
 	});
-	it('opens a single file with the hints picked along with it', async () => {
-		const ws = await fileWithHints();
-		expect(await ws.load({ id: 'a' })).toEqual({
-			text: '{}',
-			file: expect.objectContaining({
-				decoded: {
-					text: '{}',
-					encoding: 'utf-8',
-					by: 'utf-8'
-				}
-			}),
-			hints: '{"x":{}}',
-			css: undefined,
-			labels: {}
-		});
-	});
-	it('opens a single file whose remembered hints are gone without them, naming what was left out', async () => {
-		const ws = await fileWithHints();
-		await root.removeEntry('a.hints.json');
-		const loaded = await ws.load({ id: 'a' });
-		expect(loaded?.text).toBe('{}');
-		expect(loaded?.hints).toBeUndefined();
-		expect(loaded?.unreadable?.map((u) => u.name)).toEqual(['a.hints.json']);
-	});
 	it('saves data in the encoding it was read as, and as UTF-8 what that encoding can’t hold', async () => {
 		const table = new TextDecoder('windows-1250').decode(
 			Uint8Array.from({ length: 256 }, (_, i) => i)
@@ -499,36 +482,6 @@ describe('the workspace', () => {
 		).rejects.toThrow();
 		expect(ws.opened[0].files).toEqual([]);
 	});
-	it('writes hints beside a folder file, only when they changed', async () => {
-		await file(root, 'orders.json', '[]');
-		const ws = await folderWorkspace();
-		await ws.load({ id: 'f', path: 'orders.json' });
-		expect(await ws.saveSidecar('hints', '')).toBe('unchanged');
-		expect(await ws.saveSidecar('hints', '{"id":{}}')).toBe('saved');
-		expect(await readText(await root.getFileHandle('orders.hints.json'))).toBe(
-			'{"id":{}}'
-		);
-		expect(await ws.saveSidecar('hints', '{"id":{}}')).toBe('unchanged');
-		expect(await ws.saveSidecar('labels:cs', '{"id":"Číslo"}')).toBe('saved');
-		expect(
-			await readText(await root.getFileHandle('orders.cs.labels.json'))
-		).toBe('{"id":"Číslo"}');
-		expect(await ws.saveSidecar('labels:cs', '{"id":"Číslo"}')).toBe(
-			'unchanged'
-		);
-	});
-	it('writes a schema beside a folder file, where opening it again reads it', async () => {
-		await file(root, 'orders.json', '[]');
-		const ws = await folderWorkspace();
-		await ws.load({ id: 'f', path: 'orders.json' });
-		expect(await ws.saveSidecar('schema', '{"type":"array"}')).toBe('saved');
-		expect(await readText(await root.getFileHandle('orders.schema.json'))).toBe(
-			'{"type":"array"}'
-		);
-		expect((await ws.load({ id: 'f', path: 'orders.json' }))?.schema).toBe(
-			'{"type":"array"}'
-		);
-	});
 	it('a single file without a hints file needs one picked first', async () => {
 		const { ws } = await openedFile('a.json', '{}');
 		expect(await ws.saveSidecar('schema', '{}')).toBe('needs-pick');
@@ -573,6 +526,73 @@ describe('the workspace', () => {
 	});
 });
 
+describe('a single file with its hints picked', () => {
+	let ws: Workspace;
+	beforeAll(async () => {
+		await fresh();
+		ws = await fileWithHints();
+	});
+
+	it('opens a single file with the hints picked along with it', async () => {
+		expect(await ws.load({ id: 'a' })).toEqual({
+			text: '{}',
+			file: expect.objectContaining({
+				decoded: {
+					text: '{}',
+					encoding: 'utf-8',
+					by: 'utf-8'
+				}
+			}),
+			hints: '{"x":{}}',
+			css: undefined,
+			labels: {}
+		});
+	});
+	// Last: it deletes the hints.
+	it('opens a single file whose remembered hints are gone without them, naming what was left out', async () => {
+		await root.removeEntry('a.hints.json');
+		const loaded = await ws.load({ id: 'a' });
+		expect(loaded?.text).toBe('{}');
+		expect(loaded?.hints).toBeUndefined();
+		expect(loaded?.unreadable?.map((u) => u.name)).toEqual(['a.hints.json']);
+	});
+});
+
+describe('a folder file’s sidecars', () => {
+	let ws: Workspace;
+	beforeAll(async () => {
+		await fresh();
+		await file(root, 'orders.json', '[]');
+		ws = await folderWorkspace();
+		await ws.load({ id: 'f', path: 'orders.json' });
+	});
+
+	it('writes hints beside a folder file, only when they changed', async () => {
+		expect(await ws.saveSidecar('hints', '')).toBe('unchanged');
+		expect(await ws.saveSidecar('hints', '{"id":{}}')).toBe('saved');
+		expect(await readText(await root.getFileHandle('orders.hints.json'))).toBe(
+			'{"id":{}}'
+		);
+		expect(await ws.saveSidecar('hints', '{"id":{}}')).toBe('unchanged');
+		expect(await ws.saveSidecar('labels:cs', '{"id":"Číslo"}')).toBe('saved');
+		expect(
+			await readText(await root.getFileHandle('orders.cs.labels.json'))
+		).toBe('{"id":"Číslo"}');
+		expect(await ws.saveSidecar('labels:cs', '{"id":"Číslo"}')).toBe(
+			'unchanged'
+		);
+	});
+	it('writes a schema beside a folder file, where opening it again reads it', async () => {
+		expect(await ws.saveSidecar('schema', '{"type":"array"}')).toBe('saved');
+		expect(await readText(await root.getFileHandle('orders.schema.json'))).toBe(
+			'{"type":"array"}'
+		);
+		expect((await ws.load({ id: 'f', path: 'orders.json' }))?.schema).toBe(
+			'{"type":"array"}'
+		);
+	});
+});
+
 type Pickers = Pick<
 	Window,
 	'showOpenFilePicker' | 'showSaveFilePicker' | 'showDirectoryPicker'
@@ -601,6 +621,8 @@ const cancelled = () =>
 	Promise.reject(new DOMException('The user aborted a request.', 'AbortError'));
 
 describe('the pickers', () => {
+	beforeEach(fresh);
+
 	it('picking files remembers each data file with the hints, CSS and labels picked along with it', async () => {
 		const handles = [
 			await file(root, 'orders.json', '[1]'),

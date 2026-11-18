@@ -59,8 +59,11 @@ const at = (v: unknown, ...keys: (string | number)[]) =>
 	keys.reduce<unknown>((o, k) => (o as Rec)[k], v);
 
 describe('parseXml', () => {
+	const feed = parseXml(RSS);
+	const report = parseXml(JUNIT);
+
 	it('reads a feed: the root as the one key, repeated items as a list', () => {
-		const { value } = parseXml(RSS);
+		const { value } = feed;
 		const channel = at(value, 'rss', 'channel') as Rec;
 		expect(channel.title).toBe('Launch Notes');
 		expect(channel.item).toHaveLength(2);
@@ -69,7 +72,7 @@ describe('parseXml', () => {
 	});
 
 	it('keeps attributes as @name, text beside them as #text', () => {
-		const { value } = parseXml(RSS);
+		const { value } = feed;
 		expect(at(value, 'rss', 'channel', 'item', 0, 'guid')).toEqual({
 			'@isPermaLink': true,
 			'#text': 'http://launch.example.org/news/1'
@@ -82,13 +85,13 @@ describe('parseXml', () => {
 	});
 
 	it('keeps namespace prefixes and declarations as written', () => {
-		const rss = at(parseXml(RSS).value, 'rss') as Rec;
+		const rss = at(feed.value, 'rss') as Rec;
 		expect(rss['@xmlns:atom']).toBe('http://www.w3.org/2005/Atom');
 		expect(at(rss, 'channel', 'item', 0, 'dc:creator')).toBe('Ann');
 	});
 
 	it('reads CDATA and escaped markup as text', () => {
-		const items = at(parseXml(RSS).value, 'rss', 'channel', 'item') as Rec[];
+		const items = at(feed.value, 'rss', 'channel', 'item') as Rec[];
 		expect(items[0].description).toBe(
 			'The second stage fired for <b>ninety</b> seconds.'
 		);
@@ -96,7 +99,7 @@ describe('parseXml', () => {
 	});
 
 	it('reads numbers and booleans a path at a time, as a CSV column; versions stay text', () => {
-		const { value } = parseXml(RSS);
+		const { value } = feed;
 		expect(at(value, 'rss', '@version')).toBe('2.0');
 		expect(at(value, 'rss', 'channel', 'ttl')).toBe(60);
 		const cases = parseXml(
@@ -110,7 +113,7 @@ describe('parseXml', () => {
 	});
 
 	it('reads a test report: counts as numbers, a failure as message and trace', () => {
-		const { value } = parseXml(JUNIT);
+		const { value } = report;
 		const suites = at(value, 'testsuites', 'testsuite') as Rec[];
 		expect(suites[0]['@tests']).toBe(3);
 		expect(suites[0]['@time']).toBe(0.912);
@@ -128,11 +131,7 @@ describe('parseXml', () => {
 	});
 
 	it('a list somewhere is a list everywhere at that path: the one-case suite too', () => {
-		const suites = at(
-			parseXml(JUNIT).value,
-			'testsuites',
-			'testsuite'
-		) as Rec[];
+		const suites = at(report.value, 'testsuites', 'testsuite') as Rec[];
 		expect(suites[1].testcase).toEqual([
 			{
 				'@name': 'roundsHalfUp',
@@ -188,12 +187,12 @@ describe('parseXml', () => {
 	});
 
 	it('opens the sections a JSON document would have in its top two levels: the root costs none', () => {
-		expect(parseXml(RSS).comments).toEqual({
+		expect(feed.comments).toEqual({
 			'$.rss.channel.atom:link': { collapsed: false },
 			'$.rss.channel.item': { collapsed: false }
 		});
 		// Under a list are a table's cells: nothing is opened there.
-		expect(parseXml(JUNIT).comments).toEqual({});
+		expect(report.comments).toEqual({});
 	});
 
 	it('leaves entities no one predefined as written: nothing expands, nothing is fetched', () => {

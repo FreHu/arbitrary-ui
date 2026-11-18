@@ -92,11 +92,11 @@ describe('projection', () => {
 		expect(projectionRoot('customer.name', ['id'])).toBeUndefined();
 		expect(projectionRoot('customer', ['customer'])).toBeUndefined();
 	});
+	const { rows: out, parents } = addProjectedColumns(rows, [
+		'customer.name',
+		'payment.amount'
+	]);
 	it('adds columns, keeps the source, missing values are null', () => {
-		const { rows: out, parents } = addProjectedColumns(rows, [
-			'customer.name',
-			'payment.amount'
-		]);
 		expect(out[0].cells['customer.name']).toBe('Cleo');
 		expect(out[1].cells['payment.amount']).toBeNull();
 		expect(out[0].cells.customer).toBe(rows[0].cells.customer);
@@ -107,8 +107,7 @@ describe('projection', () => {
 		).toBe('€12.50');
 	});
 	it('rows that already carry the column are reused', () => {
-		const { rows: once } = addProjectedColumns(rows, ['customer.name']);
-		expect(addProjectedColumns(once, ['customer.name']).rows).toBe(once);
+		expect(addProjectedColumns(out, ['customer.name']).rows).toBe(out);
 	});
 });
 

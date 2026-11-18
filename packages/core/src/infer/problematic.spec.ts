@@ -7,17 +7,17 @@ import { asTable, cols, EN_UTC, keysOf, labels, rowsOf } from './testing';
 import { formatValue } from './values';
 
 describe('big integers', () => {
-	const text =
-		'{"id": 12345678901234567890, "n": 9007199254740993, "small": 42, "f": 1.5}';
+	const v = parseJson(
+		'{"id": 12345678901234567890, "n": 9007199254740993, "small": 42, "f": 1.5}'
+	) as Record<string, unknown>;
 	it('survive parse exactly', () => {
-		const v = parseJson(text) as Record<string, unknown>;
 		expect(v.id).toBe(12345678901234567890n);
 		expect(v.n).toBe(9007199254740993n);
 		expect(v.small).toBe(42);
 		expect(v.f).toBe(1.5);
 	});
 	it('round-trip through stringify without quotes', () => {
-		expect(stringify(parseJson(text))).toBe(
+		expect(stringify(v)).toBe(
 			'{"id":12345678901234567890,"n":9007199254740993,"small":42,"f":1.5}'
 		);
 	});

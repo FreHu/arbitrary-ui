@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { install, uninstall } from '@arbitrary-ui/core/plugins';
@@ -18,37 +18,39 @@ describe('sound and lyrics files', () => {
 		expect(isDataFile('take-2.WAV')).toBe(true);
 		expect(sidecarNames('intro.mp3').hints).toBe('intro.hints.json');
 	});
-	it('reads a sound file as a document naming it, with its tags: the sound is read back from the file', async () => {
-		// An MP3 with an ID3v2.3 tag holding its title.
+	describe('an MP3', () => {
+		// An ID3v2.3 tag holding its title, then a second of 128 kbps mono MPEG-1 layer III at 44.1 kHz.
 		const title = [...'Intro'].map((c) => c.charCodeAt(0));
 		const frame = [0x54, 0x49, 0x54, 0x32, 0, 0, 0, 6, 0, 0, 0, ...title];
-		const bytes = new Uint8Array([
-			...[0x49, 0x44, 0x33, 3, 0, 0, 0, 0, 0, frame.length],
-			...frame
-		]);
+		const bytes = new Uint8Array(10 + frame.length + 16000);
+		bytes.set([0x49, 0x44, 0x33, 3, 0, 0, 0, 0, 0, frame.length]);
+		bytes.set(frame, 10);
+		bytes.set([0xff, 0xfb, 0x90, 0xc4], 10 + frame.length);
 		const file = new File([bytes], 'intro.mp3');
-		const read = await readFile(file);
-		const doc = parseResponse(read.decoded.text).value as Record<
-			string,
-			string
-		>;
-		expect(doc).toEqual({ sound: 'intro.mp3', title: 'Intro' });
-		expect(read.value).toEqual(doc);
-		expect(audioOf(doc.sound)).toMatchObject({ local: true, format: 'MP3' });
-		expect(read.file).toBe(file);
-		expect(read.bytes).toHaveLength(0);
-	});
-	it("takes the length, rate and channels its tags don't give from the stream: an MP3's from its frames", async () => {
-		// An ID3 tag, then a second of 128 kbps mono MPEG-1 layer III at 44.1 kHz.
-		const bytes = new Uint8Array(10 + 16000);
-		bytes.set([0x49, 0x44, 0x33, 3, 0, 0, 0, 0, 0, 0]);
-		bytes.set([0xff, 0xfb, 0x90, 0xc4], 10);
-		const read = await readFile(new File([bytes], 'tone.mp3'));
-		expect(read.value).toEqual({
-			sound: 'tone.mp3',
-			duration: 1,
-			sampleRate: 44100,
-			channels: 1
+		let read: Awaited<ReturnType<typeof readFile>>;
+		beforeAll(async () => {
+			read = await readFile(file);
+		});
+
+		it('reads as a document naming it, with its tags: the sound is read back from the file', () => {
+			const doc = parseResponse(read.decoded.text).value as Record<
+				string,
+				string
+			>;
+			expect(doc).toMatchObject({ sound: 'intro.mp3', title: 'Intro' });
+			expect(read.value).toEqual(doc);
+			expect(audioOf(doc.sound)).toMatchObject({ local: true, format: 'MP3' });
+			expect(read.file).toBe(file);
+			expect(read.bytes).toHaveLength(0);
+		});
+		it("takes the length, rate and channels its tags don't give from its frames", () => {
+			expect(read.value).toEqual({
+				sound: 'intro.mp3',
+				title: 'Intro',
+				duration: 1,
+				sampleRate: 44100,
+				channels: 1
+			});
 		});
 	});
 	it("a song's duration beside its sound reads as seconds; without a sound, its unit stays unclear", () => {

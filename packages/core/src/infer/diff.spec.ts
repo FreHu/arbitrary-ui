@@ -47,8 +47,9 @@ const after = [
 ];
 
 describe('diffRows', () => {
+	const d = diffRows(before, after);
+
 	it('matches by the key column, not position; reports added, removed, changed, same', () => {
-		const d = diffRows(before, after);
 		expect(d.key).toBe('sku');
 		expect(d.rows.map((r) => [r.key, r.status, r.changed])).toEqual([
 			['C-3', 'same', []],
@@ -64,7 +65,6 @@ describe('diffRows', () => {
 		});
 	});
 	it('a column only one side has is added or removed, not a change on every row', () => {
-		const d = diffRows(before, after);
 		expect(d.columns.find((c) => c.name === 'color')?.side).toBe('added');
 		expect(
 			diffRows(after, before).columns.find((c) => c.name === 'color')?.side

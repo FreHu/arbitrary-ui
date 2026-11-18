@@ -285,12 +285,10 @@ describe('hook.js', () => {
 		expect(script('hook.js')).toContain(CAPTURED_TYPE.source);
 	});
 
+	// One byte more: the spec below.
 	it('takes bodies up to MAX_BYTES', async () => {
 		expect(await captured('application/json', 'x'.repeat(MAX_BYTES))).toBe(
 			true
-		);
-		expect(await captured('application/json', 'x'.repeat(MAX_BYTES + 1))).toBe(
-			false
 		);
 	});
 

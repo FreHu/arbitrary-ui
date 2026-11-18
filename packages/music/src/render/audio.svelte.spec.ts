@@ -1,6 +1,16 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+	afterAll,
+	afterEach,
+	beforeAll,
+	describe,
+	expect,
+	it,
+	vi,
+	type MockInstance
+} from 'vitest';
 import { page } from 'vitest/browser';
-import { render } from 'vitest-browser-svelte';
+import { flushSync, mount, unmount } from 'svelte';
+import { cleanup, render } from 'vitest-browser-svelte';
 import { base64ToBytes } from '@arbitrary-ui/core/infer/base64';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { install } from '@arbitrary-ui/viewer/plugins';
@@ -331,46 +341,47 @@ describe('a sound that will not play', () => {
 });
 
 describe('an audio link', () => {
-	afterEach(() => {
+	// One song whose preview is a link to a sound on the web, for both tests: the first asks and
+	// agrees, the second looks at what playing it did.
+	let fetch: MockInstance<typeof window.fetch>;
+	const src = () =>
+		document.querySelector('.au-audio audio')?.getAttribute('src');
+	const caption = () =>
+		document.querySelector<HTMLElement>(
+			'.au-audio span[data-tooltip], .au-audio .caption'
+		);
+	const play = page.getByRole('button', { name: 'Play' });
+	let captionBefore: string | undefined;
+	let done = () => {};
+	beforeAll(async () => {
+		// The last test's render is still there until the next test begins.
+		cleanup();
+		fetch = vi.spyOn(window, 'fetch');
+		// The link goes nowhere real here: the sound plays as if its site answered.
+		vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
+		const target = document.body.appendChild(document.createElement('div'));
+		const preview = mount(Preview, {
+			target,
+			props: {
+				value: { title: 'Intro', preview: 'https://cdn.example.com/intro.mp3' }
+			}
+		});
+		flushSync();
+		done = () => {
+			unmount(preview);
+			target.remove();
+		};
+		await vi.waitFor(() => expect(play.element()).toBeVisible());
+		captionBefore = caption()?.textContent ?? undefined;
+	});
+	afterAll(() => {
+		done();
 		vi.restoreAllMocks();
 		// A dialog a failed test left open would cover the next one's buttons.
 		document.querySelectorAll('dialog').forEach((d) => d.remove());
 	});
 
-	/** A song whose preview is a link to a sound on the web; its player's Play button. */
-	async function showAudioLink() {
-		await render(Preview, {
-			value: { title: 'Intro', preview: 'https://cdn.example.com/intro.mp3' }
-		});
-		const play = page.getByRole('button', { name: 'Play' });
-		await expect.element(play).toBeVisible();
-		return play;
-	}
-
-	it('plays from where it lives: nothing is downloaded, and the caption says why nothing is drawn', async () => {
-		const fetch = vi.spyOn(window, 'fetch');
-		// The link goes nowhere real here: the sound plays as if its site answered.
-		vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
-		const play = await showAudioLink();
-		const caption = () =>
-			document.querySelector<HTMLElement>(
-				'.au-audio span[data-tooltip], .au-audio .caption'
-			);
-		expect(caption()?.textContent).not.toContain('no waveform');
-
-		await play.click();
-		await page.getByRole('button', { name: 'Play this one' }).click();
-		await expect.poll(() => caption()?.textContent).toContain('no waveform');
-		expect(caption()?.dataset.tooltip).toMatch(
-			/^A link plays from where it lives/
-		);
-		expect(fetch).not.toHaveBeenCalled();
-	});
-
 	it('from the web, asks first: nothing loads until the reader agrees, and Cancel loads nothing', async () => {
-		const src = () =>
-			document.querySelector('.au-audio audio')?.getAttribute('src');
-		const play = await showAudioLink();
 		expect(src()).toBeNull();
 
 		await play.click();
@@ -392,6 +403,23 @@ describe('an audio link', () => {
 		await play.click();
 		await page.getByRole('button', { name: 'Play this one' }).click();
 		await expect.poll(src).toBe('https://cdn.example.com/intro.mp3');
+	});
+
+	// After the test above, which agreed to play it.
+	it('plays from where it lives: nothing is downloaded, and the caption says why nothing is drawn', async () => {
+		expect(captionBefore).not.toContain('no waveform');
+		await expect.poll(() => caption()?.textContent).toContain('no waveform');
+		expect(caption()?.dataset.tooltip).toMatch(
+			/^A link plays from where it lives/
+		);
+		expect(fetch).not.toHaveBeenCalled();
+	});
+});
+
+describe('an audio link with web media on', () => {
+	afterEach(() => {
+		// A dialog a failed test left open would cover the next one's buttons.
+		document.querySelectorAll('dialog').forEach((d) => d.remove());
 	});
 
 	it('with web media turned on, plays without asking; "Always" turns it on', async () => {

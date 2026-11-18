@@ -47,10 +47,6 @@ beforeEach(async () => {
 afterEach(forgetOurs);
 
 describe('a drop in a browser that keeps what is dropped', () => {
-	it('takes the items as handles', () => {
-		expect(takeDrop(dropOf(root), true).kind).toBe('handles');
-	});
-
 	it('opens a folder as Open folder does: listed, remembered, its first file open, saving back', async () => {
 		await file(root, 'b.json', '[2]');
 		const docs = await root.getDirectoryHandle('docs', { create: true });

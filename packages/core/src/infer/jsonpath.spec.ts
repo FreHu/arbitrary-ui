@@ -98,12 +98,11 @@ describe('runQuery: RFC 9535, Table 2', () => {
 });
 
 describe('runQuery', () => {
-	it('names each match by its path in the repo’s own form, keys with dots quoted', () => {
+	it('names each match by its path, a key with dots as one segment', () => {
 		const r = runQuery({ diff: { 'count.added': 3 } }, "$.diff['count.added']");
 		expect(r).toEqual({
 			matches: [{ value: 3, path: ['diff', 'count.added'] }]
 		});
-		expect(pathPattern(['diff', 'count.added'])).toBe('$.diff["count.added"]');
 	});
 
 	it('reaches a markdown file’s parts as the app walks them: its blocks and their tables’ rows', () => {

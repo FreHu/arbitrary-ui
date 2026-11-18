@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { render } from 'vitest-browser-svelte';
+import { flushSync, mount, unmount } from 'svelte';
+import { cleanup, render } from 'vitest-browser-svelte';
 import { withPlugin } from '@arbitrary-ui/viewer/render/table-testing';
 import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
 import { pictures } from '../viewer';
@@ -69,9 +70,61 @@ async function showGallery(more: Record<string, unknown>[] = []) {
 	await expect.poll(names).toHaveLength(docs.length + more.length);
 }
 
-describe('a gallery', () => {
+describe('a gallery of the folder', () => {
+	let done = () => {};
+	beforeAll(async () => {
+		// The last test's render is still there until the next test begins.
+		cleanup();
+		const { files, docs } = await folder();
+		await page.viewport(1400, 1000);
+		const target = document.body.appendChild(document.createElement('div'));
+		const preview = mount(Preview, {
+			target,
+			props: {
+				value: docs,
+				hints: { $: { view: 'gallery' } },
+				localFile: (path: string) => Promise.resolve(files[path])
+			}
+		});
+		flushSync();
+		done = () => {
+			unmount(preview);
+			target.remove();
+		};
+		await vi.waitFor(() => expect(names()).toHaveLength(docs.length));
+	});
+	afterAll(() => done());
+
+	it('opens one large over the page; the arrow keys step through them, Esc closes and focus goes back', async () => {
+		const second = page.getByRole('button', { name: 'IMG_2.jpg' });
+		// Reached by keyboard: Tab lands on the thumbnails, Enter opens one.
+		(second.element() as HTMLElement).focus();
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(() => dialog().open).toBe(true);
+		expect(dialog().getAttribute('aria-label')).toBe('IMG_2.jpg');
+		expect(dialog().textContent).toContain('2 of 3');
+		expect(dialog().textContent).toContain('Pixel 8');
+		await expect
+			.poll(() => dialog().querySelector<HTMLImageElement>('img')?.src)
+			.toMatch(/^blob:/);
+
+		await userEvent.keyboard('{ArrowRight}');
+		expect(dialog().getAttribute('aria-label')).toBe('IMG_10.jpg');
+		await userEvent.keyboard('{ArrowRight}');
+		expect(dialog().getAttribute('aria-label')).toBe('IMG_1.jpg');
+		await userEvent.keyboard('{ArrowLeft}');
+		expect(dialog().getAttribute('aria-label')).toBe('IMG_10.jpg');
+		await page.getByRole('button', { name: 'Previous picture' }).click();
+		expect(dialog().getAttribute('aria-label')).toBe('IMG_2.jpg');
+
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(() => dialog().open).toBe(false);
+		// Focus is in the preview's shadow-free DOM here: the thumbnail of the one last shown.
+		expect(document.activeElement?.textContent).toContain('IMG_2.jpg');
+	});
+
+	// After the test above, which leaves them sorted by name.
 	it('shows the pictures from the folder as thumbnails, by name or by date taken, the undated last', async () => {
-		await showGallery();
 		expect(names()).toEqual(['IMG_1.jpg', 'IMG_2.jpg', 'IMG_10.jpg']);
 		await expect
 			.poll(
@@ -101,36 +154,9 @@ describe('a gallery', () => {
 		expect(table.textContent).toContain('48 × 36');
 		expect(table.textContent).toContain('50.08333, 14.41667');
 	});
+});
 
-	it('opens one large over the page; the arrow keys step through them, Esc closes and focus goes back', async () => {
-		await showGallery();
-		const second = page.getByRole('button', { name: 'IMG_2.jpg' });
-		// Reached by keyboard: Tab lands on the thumbnails, Enter opens one.
-		(second.element() as HTMLElement).focus();
-		await userEvent.keyboard('{Enter}');
-		await expect.poll(() => dialog().open).toBe(true);
-		expect(dialog().getAttribute('aria-label')).toBe('IMG_2.jpg');
-		expect(dialog().textContent).toContain('2 of 3');
-		expect(dialog().textContent).toContain('Pixel 8');
-		await expect
-			.poll(() => dialog().querySelector<HTMLImageElement>('img')?.src)
-			.toMatch(/^blob:/);
-
-		await userEvent.keyboard('{ArrowRight}');
-		expect(dialog().getAttribute('aria-label')).toBe('IMG_10.jpg');
-		await userEvent.keyboard('{ArrowRight}');
-		expect(dialog().getAttribute('aria-label')).toBe('IMG_1.jpg');
-		await userEvent.keyboard('{ArrowLeft}');
-		expect(dialog().getAttribute('aria-label')).toBe('IMG_10.jpg');
-		await page.getByRole('button', { name: 'Previous picture' }).click();
-		expect(dialog().getAttribute('aria-label')).toBe('IMG_2.jpg');
-
-		await userEvent.keyboard('{Escape}');
-		await expect.poll(() => dialog().open).toBe(false);
-		// Focus is in the preview's shadow-free DOM here: the thumbnail of the one last shown.
-		expect(document.activeElement?.textContent).toContain('IMG_2.jpg');
-	});
-
+describe('a gallery', () => {
 	it("the table's search narrows the thumbnails; one the folder lacks says so", async () => {
 		await showGallery(
 			['IMG_20.jpg', 'IMG_21.jpg', 'IMG_22.jpg'].map((picture) => ({

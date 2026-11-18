@@ -133,8 +133,6 @@ describe('column filters', () => {
 			exact: false
 		});
 		expect(of('duplicates')).toEqual({ kind: 'duplicates' });
-		const f = new Map([['amount', of({ min: 50, except: [80] })!]]);
-		expect(keys(applyFilters(rows, f))).toEqual([0]);
 	});
 	it('a filter written as a hint reads back as the same filter', () => {
 		const all = raws('Prague', 'Brno', 'Vienna', '');

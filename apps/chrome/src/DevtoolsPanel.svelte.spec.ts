@@ -1,5 +1,15 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+	afterAll,
+	afterEach,
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi
+} from 'vitest';
 import { page, userEvent } from 'vitest/browser';
+import { flushSync, mount, unmount } from 'svelte';
 import { render } from 'vitest-browser-svelte';
 import DevtoolsPanel from './DevtoolsPanel.svelte';
 import './panel.css';
@@ -78,63 +88,40 @@ const list = () =>
 	);
 
 beforeEach(() => page.viewport(700, 800));
-afterEach(() => vi.unstubAllGlobals());
+
+/**
+ * The panel, mounted once for the tests of a describe (vitest-browser-svelte's render is gone
+ * after each test), on a log that `devtools` stubs until the describe ends.
+ */
+function sharedPanel(log: Entry[]) {
+	let net!: ReturnType<typeof devtools>;
+	let done = () => {};
+	beforeAll(() => {
+		net = devtools(log);
+		const target = document.body.appendChild(document.createElement('div'));
+		const panel = mount(DevtoolsPanel, { target });
+		flushSync();
+		done = () => {
+			unmount(panel);
+			target.remove();
+		};
+	});
+	afterAll(() => {
+		done();
+		vi.unstubAllGlobals();
+	});
+	return { net: () => net };
+}
 
 describe('the DevTools panel', () => {
+	afterEach(() => vi.unstubAllGlobals());
+
 	it("lists the network log's JSON, not its images", async () => {
 		devtools([orders, logo]);
 		await render(DevtoolsPanel);
 		await expect.poll(list).toHaveLength(1);
 		// The inspected page's own site goes without saying.
 		expect(list()[0]).toBe('GET /api/orders 12 rows · 255 B');
-	});
-
-	it('takes a response once when it comes both from the log and as it finishes, and counts a repeat', async () => {
-		const net = devtools([orders]);
-		await render(DevtoolsPanel);
-		await expect.poll(list).toHaveLength(1);
-		net.finished(orders);
-		net.finished({ ...orders, startedDateTime: '2026-10-27T10:00:05.000Z' });
-		await expect.poll(() => list()[0]).toContain('×2');
-		expect(list()).toHaveLength(1);
-	});
-
-	it('reads a body DevTools hands over as base64, and shows the one picked', async () => {
-		const net = devtools([orders]);
-		await render(DevtoolsPanel);
-		net.finished({
-			startedDateTime: '2026-10-27T10:00:06.000Z',
-			request: { method: 'POST', url: 'https://api.other.test/me' },
-			response: { status: 200, content: { mimeType: 'application/json' } },
-			body: btoa('{"name":"Dana Novak","role":"admin"}'),
-			encoding: 'base64'
-		});
-		await expect.poll(list).toHaveLength(2);
-		await userEvent.click(
-			entries()[list().findIndex((l) => l.includes('api.other.test/me'))]
-		);
-		await expect
-			.poll(() => document.querySelector('.au-root')?.textContent)
-			.toContain('Dana Novak');
-	});
-
-	it('filters by URL words, and says when nothing matches', async () => {
-		const net = devtools([orders]);
-		await render(DevtoolsPanel);
-		net.finished({
-			...orders,
-			startedDateTime: '2026-10-27T10:00:06.000Z',
-			request: { method: 'POST', url: 'https://api.other.test/me/účty' }
-		});
-		await expect.poll(list).toHaveLength(2);
-		const filter = page.getByRole('searchbox', { name: 'Filter by URL' });
-		await filter.fill('post other');
-		await expect.poll(list).toHaveLength(1);
-		expect(list()[0]).toContain('api.other.test/me');
-		await filter.fill('UCTY');
-		await expect.poll(list).toHaveLength(1);
-		await filter.fill('nothing');
-		await expect.poll(list).toHaveLength(0);
 	});
 
 	it('shows the response in the theme picked in the display settings, and keeps it for the next panel', async () => {
@@ -157,16 +144,60 @@ describe('the DevTools panel', () => {
 		await expect.poll(themed).toContain('#f8fafe');
 		localStorage.removeItem('arbitrary-ui:look');
 	});
+});
 
-	it('starts afresh when the inspected page navigates', async () => {
-		const net = devtools([orders]);
-		await render(DevtoolsPanel);
+describe('the DevTools panel as responses come in', () => {
+	const { net } = sharedPanel([orders]);
+
+	it('takes a response once when it comes both from the log and as it finishes, and counts a repeat', async () => {
 		await expect.poll(list).toHaveLength(1);
-		net.navigated('https://shop.test/other');
+		net().finished(orders);
+		net().finished({ ...orders, startedDateTime: '2026-10-27T10:00:05.000Z' });
+		await expect.poll(() => list()[0]).toContain('×2');
+		expect(list()).toHaveLength(1);
+	});
+
+	// After the test above, which leaves the one response counted twice.
+	it('starts afresh when the inspected page navigates', async () => {
+		await expect.poll(list).toHaveLength(1);
+		net().navigated('https://shop.test/other');
 		await expect.poll(list).toHaveLength(0);
 		// A response the page loaded before navigating isn't taken for a repeat after.
-		net.finished(orders);
+		net().finished(orders);
 		await expect.poll(list).toHaveLength(1);
 		expect(list()[0]).not.toContain('×');
+	});
+});
+
+describe('the DevTools panel with a response from another site', () => {
+	const { net } = sharedPanel([orders]);
+
+	it('reads a body DevTools hands over as base64, and shows the one picked', async () => {
+		net().finished({
+			startedDateTime: '2026-10-27T10:00:06.000Z',
+			request: { method: 'POST', url: 'https://api.other.test/me/účty' },
+			response: { status: 200, content: { mimeType: 'application/json' } },
+			body: btoa('{"name":"Dana Novak","role":"admin"}'),
+			encoding: 'base64'
+		});
+		await expect.poll(list).toHaveLength(2);
+		await userEvent.click(
+			entries()[list().findIndex((l) => l.includes('api.other.test/me'))]
+		);
+		await expect
+			.poll(() => document.querySelector('.au-root')?.textContent)
+			.toContain('Dana Novak');
+	});
+
+	// After the test above, which adds the other site's response.
+	it('filters by URL words, and says when nothing matches', async () => {
+		const filter = page.getByRole('searchbox', { name: 'Filter by URL' });
+		await filter.fill('post other');
+		await expect.poll(list).toHaveLength(1);
+		expect(list()[0]).toContain('api.other.test/me');
+		await filter.fill('UCTY');
+		await expect.poll(list).toHaveLength(1);
+		await filter.fill('nothing');
+		await expect.poll(list).toHaveLength(0);
 	});
 });

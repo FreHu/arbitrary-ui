@@ -32,18 +32,20 @@ describe('decodeBytes', () => {
 		expect([d.text, d.encoding, d.by]).toEqual(['AB', 'utf-16le', 'bom']);
 	});
 
+	const cp1250 = encode(CSV, 'windows-1250');
+	const guessed = decodeBytes(cp1250);
+
 	it('guesses a Czech export in Windows-1250, with the other candidates', () => {
-		const d = decodeBytes(encode(CSV, 'windows-1250'));
+		const d = guessed;
 		expect([d.text, d.encoding, d.by]).toEqual([CSV, 'windows-1250', 'guess']);
 		expect(d.candidates!.length).toBeGreaterThan(1);
 	});
 
 	it('reads again as the encoding picked, keeping the candidates', () => {
-		const bytes = encode(CSV, 'windows-1250');
 		const f = {
 			name: 'a.csv',
-			bytes,
-			decoded: decodeBytes(bytes)
+			bytes: cp1250,
+			decoded: guessed
 		};
 		const again = readAs(f, 'iso-8859-2');
 		expect(again.decoded.by).toBe('chosen');

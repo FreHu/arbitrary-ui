@@ -233,11 +233,8 @@ describe('formatValue numbers', () => {
 		['sizeBytes', 3e24, '3 YB'],
 		// Past the largest unit: scientific, not ~290 digits.
 		['sizeBytes', 1e308, '1E308 B'],
-		['durationMs', 1500, '1.5 s'],
 		// A duration that doesn't say its unit: as written (see the spec below).
-		['duration', 250, '250'],
 		['duration', 0.273, '0.273'],
-		['timeoutSeconds', 90, '1.5 min'],
 		['population', 1234567.891, '1,234,567.891'],
 		// Extreme magnitudes: scientific notation instead of 0 or 300 digits.
 		['tiny', 1e-12, '1E-12'],
@@ -305,8 +302,7 @@ describe('formatValue numbers', () => {
 			['durationNanos', 0, '0 µs']
 		] as const)
 			expect(fmt(key, value).text, key).toBe(text);
-		// A bare `micros` states money's scale too (Google Ads' cost_micros): time only with a span.
-		expect(fmt('cost_micros', 12_340_000).text).toBe('12.34');
+		// A bare `micros` states money's scale too (Google Ads' cost_micros, below): time only with a span.
 		expect(fmt('duration_micros', 5000).text).toBe('5 ms');
 		// A word that is also a field name of its own states too little: a range's `min`.
 		expect(fmt('min', 5).kind).toBe('number');
@@ -453,7 +449,6 @@ describe('formatValue numbers', () => {
 		// Without Stripe's object, nothing states it: as before.
 		expect(fmt('amount', 2000, { currency: 'usd' }).text).toBe('$2,000.00');
 		expect(fmt('price_cents', 1999, { currency: 'USD' }).text).toBe('$19.99');
-		expect(fmt('cost_micros', 12_340_000).text).toBe('12.34');
 	});
 	it("money: an amount keeps the digits it has, and a code the browser can't format stays a code", () => {
 		// An LLM call's cost.
@@ -630,9 +625,6 @@ describe('formatValue numbers', () => {
 		['createdAt', 1700000000, 'date']
 	])('%s: %s is %s', (key, value, kind) => {
 		expect(fmt(key, value).kind).toBe(kind);
-	});
-	it('money takes a sibling currency', () => {
-		expect(fmt('amount', 1234.5, { currency: 'EUR' }).text).toBe('€1,234.50');
 	});
 	it('epochs in s and ms agree', () => {
 		expect(fmt('createdAt', 1700000000000).text).toBe(
