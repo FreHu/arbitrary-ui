@@ -458,6 +458,7 @@ export interface MessageArgs {
 	'menu.select': never;
 	'menu.selectTitle': never;
 	'menu.showAllColumns': never;
+	'menu.showAsCode': never;
 	'menu.sort': never;
 	'menu.sortAscending': never;
 	'menu.sortClear': never;
@@ -724,6 +725,8 @@ export interface MessageArgs {
 	'value.refNotFound': never;
 	'value.refOpen': { ref: string | number };
 	'value.renderFailed': { reason: string | number };
+	'value.showAsTable': never;
+	'value.showAsTableTitle': never;
 	'value.showLess': never;
 	'value.showMore': { n: string | number };
 	'value.showMoreFields': { count: number; n: string | number; shown: string | number };

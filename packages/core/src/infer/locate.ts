@@ -292,3 +292,97 @@ function locateYaml(text: string, path: Path): TextRange | undefined {
 	if (!node.range || start === undefined) return undefined;
 	return { start, end: node.range[1] };
 }
+
+/** A value as the text writes it, and the language to colour it in (`highlight.ts`). */
+export interface ValueSource {
+	text: string;
+	language: string;
+}
+
+/**
+ * The value at `path` as the text writes it: comments, order and spacing kept, without its key,
+ * its lines indented from its own. Undefined where the text doesn't hold exactly that value (a
+ * path it has only part of, a computed column, an XML or log document).
+ */
+export function sourceOf(
+	text: string,
+	path: Path,
+	format: TextFormat = 'json'
+): ValueSource | undefined {
+	const found = exactRange(text, path, format);
+	if (!found) return undefined;
+	const [range, language] = found;
+	return { text: outdented(text, range), language };
+}
+
+function exactRange(
+	text: string,
+	path: Path,
+	format: TextFormat
+): [TextRange, string] | undefined {
+	if (format === 'json') {
+		const r = exactJson(text, path);
+		return r && [r, 'json'];
+	}
+	if (format === 'yaml') {
+		const r = exactYaml(text, path);
+		return r && [r, 'yaml'];
+	}
+	if (format === 'csv')
+		return path.length ? undefined : [{ start: 0, end: text.length }, 'csv'];
+	if (format !== 'markdown') return undefined;
+	const layout = markdownLayout(text);
+	const front = layout.frontMatter;
+	if (path[0] === 'frontMatter' && front) {
+		const r = exactYaml(text.slice(front.start, front.end), path.slice(1));
+		return r && [shifted(r, front.start), 'yaml'];
+	}
+	// A table is its rows: `['blocks', 1, 'rows']`.
+	const block =
+		path[0] === 'blocks' ? layout.blocks[Number(path[1])] : undefined;
+	return block?.rows && path.length === 3 && path[2] === 'rows'
+		? [block.range, 'md']
+		: undefined;
+}
+
+function exactJson(text: string, path: Path): TextRange | undefined {
+	let node = jsonTree(text);
+	for (const segment of path) node &&= jsonChild(node, segment)?.[0];
+	return node && { start: node.offset, end: node.offset + node.length };
+}
+
+function exactYaml(text: string, path: Path): TextRange | undefined {
+	const docs = yamlDocs(text);
+	if (!Array.isArray(docs) || !docs.length) return undefined;
+	const several = docs.length > 1;
+	if (several && !path.length) return { start: 0, end: text.length };
+	let node = (several ? docs[Number(path[0])] : docs[0])?.contents as
+		Node | null | undefined;
+	for (const segment of several ? path.slice(1) : path) {
+		if (isMap(node))
+			node = node.items.findLast(
+				(p) => String(isScalar(p.key) ? p.key.value : p.key) === String(segment)
+			)?.value as Node | null | undefined;
+		else if (isSeq(node))
+			node = node.items[Number(segment)] as Node | undefined;
+		else return undefined;
+	}
+	return node?.range ? { start: node.range[0], end: node.range[1] } : undefined;
+}
+
+/**
+ * The range's text with the lines after its first moved left by the first line's indentation,
+ * as the value would be written on its own; trailing blank space dropped.
+ */
+function outdented(text: string, { start, end }: TextRange): string {
+	const lineStart = text.lastIndexOf('\n', start - 1) + 1;
+	const indent = /^[ \t]*/.exec(text.slice(lineStart, start))![0].length;
+	return text
+		.slice(start, end)
+		.trimEnd()
+		.split('\n')
+		.map((line, i) =>
+			i ? line.slice(Math.min(/^[ \t]*/.exec(line)![0].length, indent)) : line
+		)
+		.join('\n');
+}

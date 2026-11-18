@@ -120,6 +120,7 @@ Tables:
 Layout (`view`), which forces how a structure is laid out:
 
 - `auto`, `table`, `list`, `object`, `chips`, `json`
+- `code`: the structure as the file writes it, comments and spacing kept, without its key and in the file's language (a markdown table as its pipes), coloured, with Copy. A masked or selected document, or a host without the text, writes it out as JSON. A table's right-click menu sets it (**Show as code**) and the code's **Show as table** button takes it off; **Save to hints** writes either on the table's own path.
 - `pivot`: turns `{ a: {…}, b: {…} }` into one row per key with a column for each of `a`, `b`. It's automatic for translations keyed by language (missing keys highlighted) and configs keyed by environment (differences highlighted).
 - `diff`: compares two lists of rows, matched by a key column. Both comparisons follow the `compare` rules: see [Comparison rules](#comparison-rules).
 - `graph`: draws a table's rows as links between two of its columns, named by `from` and `to` (e.g. `"origin"`, `"destination"`).

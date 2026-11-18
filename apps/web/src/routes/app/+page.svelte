@@ -95,7 +95,10 @@
 		readText,
 		withComments
 	} from '@arbitrary-ui/viewer/source';
-	import type { Reveal } from '@arbitrary-ui/viewer/render/context';
+	import type {
+		DocumentText,
+		Reveal
+	} from '@arbitrary-ui/viewer/render/context';
 	import type { LinkOpened } from '@arbitrary-ui/viewer/render/links';
 	import {
 		combineFiles,
@@ -854,6 +857,8 @@
 	let comments = $state.raw<Hints>();
 	/** The text itself, when `parsed` is just that text read as JSON: the schema check copies it instead. */
 	let parsedSource = $state.raw<{ text: string }>();
+	/** The text `parsed` was read from and how: a value shown as code shows it as written. */
+	let parsedText = $state.raw<DocumentText>();
 	/** The text the data was parsed from, where the outline can read its numbers as written. */
 	let spelledFrom = $state.raw<{ text: string; format: 'json' | 'yaml' }>();
 	const spellings = $derived.by(() => {
@@ -914,6 +919,7 @@
 			parsed = fromBytes.value;
 			comments = undefined;
 			parsedSource = undefined;
+			parsedText = undefined;
 			spelledFrom = undefined;
 			textFormat = 'json';
 			tabs = false;
@@ -934,6 +940,7 @@
 			comments = r.comments;
 			duplicates = r.duplicates;
 			parsedSource = r.source;
+			parsedText = r.text;
 			const spelledAs = parsedSource ? 'json' : r.parsed.yaml && 'yaml';
 			spelledFrom = spelledAs ? { text: src, format: spelledAs } : undefined;
 			textFormat = r.textFormat;
@@ -1891,6 +1898,7 @@
 						schema={settings.schema}
 						schemaFiles={settings.schemaFiles}
 						source={parsedSource}
+						text={parsedText}
 						markPaths
 						log={textFormat === 'log'}
 						ownSearch={false}

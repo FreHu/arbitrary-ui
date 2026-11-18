@@ -35,6 +35,8 @@
 	import ListView from './ListView.svelte';
 	import ObjectView from './ObjectView.svelte';
 	import Primitive from './Primitive.svelte';
+	import { pathKey } from './schema-index';
+	import SourceCode from './SourceCode.svelte';
 	import TableView from './TableView.svelte';
 	import Value from './Value.svelte';
 
@@ -59,9 +61,18 @@
 	} = $props();
 
 	const s = settings();
-	const hint = $derived(
+	const hinted = $derived(
 		given ?? (path.length === 0 ? rootHintOf(s) : hintAt(s, path))
 	);
+	/** The reader's switch to code or back, over what the hints say. */
+	const chosen = $derived(s.codeViews?.get(pathKey(path))?.code);
+	const hint = $derived(
+		chosen === undefined || chosen === (hinted?.view === 'code')
+			? hinted
+			: { ...hinted, view: chosen ? 'code' : 'table' }
+	);
+	const showAsCode = (code: boolean) =>
+		s.codeViews?.set(pathKey(path), { path, code });
 	const shape = $derived.by(() => {
 		const found = shapeFor(value, key, hint?.view);
 		// A comparison's keys explained: YAML comments or a schema's descriptions, in any column.
@@ -76,6 +87,7 @@
 	const asIs = $derived(!hint?.view || hint.view === 'auto');
 	/** A plugin's view of it, and the component that draws it. */
 	const plugged = $derived.by(() => {
+		if (hint?.view === 'code') return undefined;
 		const found = structureViewOf(value, {
 			key,
 			parent,
@@ -217,6 +229,14 @@
 		>
 			<pre class="au-json code-block json">{compactJson(value)}</pre>
 		</div>
+	{:else if shape.kind === 'code'}
+		<SourceCode
+			{value}
+			{path}
+			ontable={s.codeViews && shapeFor(value, key, 'table').kind === 'table'
+				? () => showAsCode(false)
+				: undefined}
+		/>
 	{:else if shape.kind === 'empty'}
 		<EmptyValue list={shape.of === 'array'} />
 	{:else if shape.kind === 'numbers'}
@@ -312,6 +332,9 @@
 					{path}
 					{hint}
 					{depth}
+					oncode={s.codeViews && !shape.pivot
+						? () => showAsCode(true)
+						: undefined}
 				/>
 			{/if}
 		{/key}

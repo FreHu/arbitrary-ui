@@ -66,6 +66,7 @@
 	const comments = $derived(read.comments);
 	const textFormat = $derived(read.textFormat);
 	const source = $derived(read.source);
+	const text = $derived(read.text);
 	const error = $derived(read.error);
 	const duplicates = $derived(read.duplicates);
 
@@ -147,6 +148,7 @@
 			markPaths
 			log={textFormat === 'log'}
 			{source}
+			{text}
 			{scheme}
 			localFile={host.localFile}
 			webMedia={doc.webMedia}

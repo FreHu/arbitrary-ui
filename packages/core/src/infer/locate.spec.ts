@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { delimitedLayout } from './csv';
-import { locate, pathAt, type TextFormat } from './locate';
+import { locate, pathAt, sourceOf, type TextFormat } from './locate';
 
 const at = (
 	text: string,
@@ -188,5 +188,39 @@ describe('markdown', () => {
 			'rows',
 			1
 		]);
+	});
+
+	it('a table as written: its pipes, in markdown', () => {
+		expect(sourceOf(md, ['blocks', 1, 'rows'], 'markdown')).toEqual({
+			text: '| Id | Name |\n|---|---|\n| 781 | Ann \\| Bo |\n| 782 | Cy |',
+			language: 'md'
+		});
+		expect(sourceOf(md, ['blocks', 0, 'text'], 'markdown')).toBeUndefined();
+	});
+});
+
+describe('sourceOf', () => {
+	it('JSON: the value without its key, comments kept, its lines moved left as one', () => {
+		const json =
+			'{\n\t"orders": [\n\t\t// first\n\t\t{ "id": 1 },\n\t\t{ "id": 2 }\n\t]\n}';
+		expect(sourceOf(json, ['orders'])).toEqual({
+			text: '[\n\t// first\n\t{ "id": 1 },\n\t{ "id": 2 }\n]',
+			language: 'json'
+		});
+		expect(sourceOf(json, [])?.text).toBe(json);
+	});
+	it('YAML: a list under a key, as it would be written alone', () => {
+		const yaml =
+			'spec:\n  ports:\n    - port: 80 # http\n    - port: 443\nkind: Service\n';
+		expect(sourceOf(yaml, ['spec', 'ports'], 'yaml')).toEqual({
+			text: '- port: 80 # http\n- port: 443',
+			language: 'yaml'
+		});
+	});
+	it('nothing where the text doesn’t hold exactly that value', () => {
+		expect(sourceOf('{"a": [1]}', ['a', 'b'])).toBeUndefined();
+		expect(sourceOf('a: 1\n', ['b'], 'yaml')).toBeUndefined();
+		expect(sourceOf('a,b\n1,2\n', [0], 'csv')).toBeUndefined();
+		expect(sourceOf('<a/>', [], 'xml')).toBeUndefined();
 	});
 });

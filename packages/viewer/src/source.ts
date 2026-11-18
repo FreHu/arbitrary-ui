@@ -10,6 +10,7 @@ import {
 	type Parsed
 } from '@arbitrary-ui/core/infer/wire';
 import type { DocSource } from './render/doc-source';
+import type { DocumentText } from './render/context';
 import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
 
 /** A document's text read as every host reads it, for the viewer. */
@@ -24,18 +25,22 @@ export interface ReadText {
 	source?: DocSource;
 	/** Keys the text writes more than once in an object: the value holds the last of each. */
 	duplicates?: DuplicateKey[];
+	/** The text itself and how it was read, for what shows a value as written (Preview's `text`). */
+	text?: DocumentText;
 }
 
 /** Reads `text` (named `name`, when it has a name); throws where it doesn't parse. */
 export function readText(text: string, name?: string): ReadText {
 	const r = parseResponse(text, name);
+	const textFormat = formatOf(r);
 	return {
 		parsed: r,
 		value: r.value,
 		comments: r.comments,
-		textFormat: formatOf(r),
+		textFormat,
 		source: isPlainJson(r) ? { text } : undefined,
-		duplicates: r.duplicates
+		duplicates: r.duplicates,
+		text: { text, format: textFormat }
 	};
 }
 

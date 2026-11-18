@@ -39,6 +39,8 @@ export type Shape =
 	| { kind: 'list' }
 	/** Shown as JSON text; `positional` when the data has no field names to show (see isPositional). */
 	| { kind: 'json'; positional?: boolean }
+	/** Written out as the file writes it (locate.ts sourceOf). */
+	| { kind: 'code' }
 	/** `pivot`: rows are leaf paths, columns the object's top-level keys (see pivotShape). */
 	| {
 			kind: 'table';
@@ -321,6 +323,7 @@ export function shapeFor(
 	if (!view || view === 'auto' || isPrimitive(value))
 		return detectShape(value, key);
 	if (view === 'json') return { kind: 'json' };
+	if (view === 'code') return { kind: 'code' };
 	const auto = detectShape(value, key);
 	if (auto.kind === 'empty') return auto;
 	switch (view) {

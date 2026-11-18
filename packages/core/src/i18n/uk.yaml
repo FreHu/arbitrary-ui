@@ -1010,6 +1010,7 @@ menu:
   selectTitle: 'Чекбокси та переміщення між рядками клавішами зі стрілками'
   # Item in the column menu: shows every hidden column again. Disabled when none is hidden.
   showAllColumns: 'Показати всі стовпці'
+  showAsCode: 'Показати як код'
   # Submenu in a column's menu: sort rows by this column. 'Sort' is a verb.
   sort: 'Сортувати'
   # Option in the Sort submenu: smallest or A first.
@@ -1591,6 +1592,8 @@ value:
   codeWrapTitle: 'Переносити довгі рядки в цьому блоці'
   # Tooltip of the Copy button: copies the text as it is in the file, not as displayed.
   copyOriginal: 'Копіювати оригінал'
+  showAsTable: 'Показати як таблицю'
+  showAsTableTitle: 'Показати рядки як таблицю, а не так, як їх записано у файлі'
   # Placeholder where an image could not be shown. {format} is the image type, e.g. PNG.
   damagedImage: 'Зображення {format}, пошкоджене під час експорту'
   # Tooltip on a damaged image. The export is the program that produced the data file; base64 and

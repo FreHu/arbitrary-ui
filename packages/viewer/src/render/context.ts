@@ -9,6 +9,7 @@ import {
 	type Path
 } from '@arbitrary-ui/core/infer/hints';
 import { formatCount, numberFormat } from '@arbitrary-ui/core/i18n/intl';
+import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
 import type { PinSide } from './table-columns';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 import {
@@ -70,6 +71,23 @@ export interface RenderSettings {
 	 * host that can write the hints (Save view). Unset, tables don't work it out.
 	 */
 	readonly viewEdits?: SvelteMap<object, readonly HintEdit[]>;
+	/**
+	 * The text the shown document was read from, while it shows the text's values unchanged
+	 * (nothing masked or selected): what `view: "code"` shows of a value.
+	 */
+	readonly text?: DocumentText;
+	/** Values the reader switched to code (`code: true`) or back, by pathKey. Unset, nothing offers the switch. */
+	readonly codeViews?: SvelteMap<string, CodeView>;
+}
+
+export interface CodeView {
+	readonly path: Path;
+	readonly code: boolean;
+}
+
+export interface DocumentText {
+	readonly text: string;
+	readonly format: TextFormat;
 }
 
 /** Reads a file beside the data: undefined when there's no folder or no such file. */

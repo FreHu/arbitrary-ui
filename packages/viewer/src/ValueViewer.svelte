@@ -1,6 +1,11 @@
 <script lang="ts">
 	import { useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
-	import type { LocalFile, Reveal, WebMedia } from './render/context';
+	import type {
+		DocumentText,
+		LocalFile,
+		Reveal,
+		WebMedia
+	} from './render/context';
 	import type { OpenLink } from './render/links';
 	import type { DocSource } from './render/doc-source';
 	import Preview from './render/Preview.svelte';
@@ -28,6 +33,7 @@
 		localFile,
 		webMedia,
 		source,
+		text,
 		printedName,
 		scheme,
 		maximizable = true,
@@ -72,6 +78,8 @@
 		webMedia?: WebMedia;
 		/** Text that parses to `value` (see DocSource): the schema check copies that, not the value. */
 		source?: DocSource;
+		/** The text `value` was read from (see Preview): what a value shown as code shows. */
+		text?: DocumentText;
 		/** The file's name, printed under the document with the date. */
 		printedName?: string;
 		/** The element carrying the colour scheme and fonts (`data-theme`); unset, the page's html. */
@@ -112,6 +120,7 @@
 		schema={settings.schema}
 		schemaFiles={settings.schemaFiles}
 		{source}
+		{text}
 		format={settings.format}
 		paging={settings.paging}
 		theme={settings.theme}

@@ -1059,6 +1059,7 @@ menu:
   selectTitle: 'Checkboxes, and arrow keys to move between rows'
   # Item in the column menu: shows every hidden column again. Disabled when none is hidden.
   showAllColumns: 'Show all columns'
+  showAsCode: 'Show as code'
   # Submenu in a column's menu: sort rows by this column. 'Sort' is a verb.
   sort: 'Sort'
   # Option in the Sort submenu: smallest or A first.
@@ -1645,6 +1646,8 @@ value:
   codeWrapTitle: 'Wrap long lines in this block'
   # Tooltip of the Copy button: copies the text as it is in the file, not as displayed.
   copyOriginal: 'Copy the original'
+  showAsTable: 'Show as table'
+  showAsTableTitle: 'Show the rows as a table, not as the file writes them'
   # Placeholder where an image could not be shown. {format} is the image type, e.g. PNG.
   damagedImage: '{format} image, damaged in export'
   # Tooltip on a damaged image. The export is the program that produced the data file; base64 and

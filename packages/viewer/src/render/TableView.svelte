@@ -181,7 +181,8 @@
 		previous,
 		onlyIn,
 		calculated,
-		onmatched
+		onmatched,
+		oncode
 	}: {
 		columns: ColumnKey[];
 		rows: Row[];
@@ -214,6 +215,8 @@
 		calculated?: ColumnKey[];
 		/** The rows the search and filters leave, each time they change: for a view that shows them too. */
 		onmatched?: (rows: Row[]) => void;
+		/** Shows the table as the file writes it instead (`view: "code"`); unset, the menu doesn't offer it. */
+		oncode?: () => void;
 	} = $props();
 
 	/*
@@ -448,6 +451,7 @@
 				}
 			})
 		);
+		if (oncode) items.push({ label: t('menu.showAsCode'), onclick: oncode });
 		if (!toolbar)
 			items.push(
 				rowsItem({

@@ -1002,6 +1002,7 @@ menu:
   selectTitle: 'Checkboxy a pohyb medzi riadkami šípkami'
   # Item in the column menu: shows every hidden column again. Disabled when none is hidden.
   showAllColumns: 'Zobraziť všetky stĺpce'
+  showAsCode: 'Zobraziť ako kód'
   # Submenu in a column's menu: sort rows by this column. 'Sort' is a verb.
   sort: 'Zoradiť'
   # Option in the Sort submenu: smallest or A first.
@@ -1584,6 +1585,8 @@ value:
   codeWrapTitle: 'Zalomiť dlhé riadky v tomto bloku'
   # Tooltip of the Copy button: copies the text as it is in the file, not as displayed.
   copyOriginal: 'Skopírovať originál'
+  showAsTable: 'Zobraziť ako tabuľku'
+  showAsTableTitle: 'Zobraziť riadky ako tabuľku, nie tak, ako sú zapísané v súbore'
   # Placeholder where an image could not be shown. {format} is the image type, e.g. PNG.
   damagedImage: 'Obrázok {format}, poškodený pri exporte'
   # Tooltip on a damaged image. The export is the program that produced the data file; base64 and

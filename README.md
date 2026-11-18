@@ -64,6 +64,7 @@ Structures get a layout that fits them:
   - a column fewer than 1 in 20 rows fill (an old `fax`) starts hidden, so the rest fit; the columns button's tooltip names every hidden column
   - page through 100,000 rows; the display settings pick how many rows a page starts with (**Rows per page**, over a table's `pageSize` hint) and where the page buttons sit: above the table, below it, or both
   - long cells show a glimpse and open in full under the row
+  - **Show as code** in the right-click menu shows the table as the file writes it, comments and spacing kept, a markdown table as its pipes, coloured, with Copy; **Show as table** on it turns it back
 - **Grids of numbers** as heatmaps, **lists of numbers** as sparklines.
 - **OHLC tables** (open, high, low, close, and volume) as candlesticks with a volume pane above the table.
 

@@ -100,6 +100,7 @@ const VIEWS = [
 	'object',
 	'chips',
 	'json',
+	'code',
 	'graph',
 	'diff'
 ] as const;
@@ -1215,6 +1216,7 @@ const HINT_PROPERTIES = {
 				'"object" fields and their values',
 				'"chips" a list of simple values as chips',
 				'"json" the raw JSON',
+				'"code" as the file writes it, comments and spacing kept: a markdown table as its pipes',
 				'"graph" draws a table\'s rows as links between its "from" and "to" columns, above the table',
 				'"diff" on an object of exactly two lists of rows ({ "before": […], "after": […] }): one table of what was added, removed and changed, rows matched by a key column',
 				...structureViews()

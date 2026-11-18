@@ -62,6 +62,28 @@ export function hintEdit(
 		}));
 }
 
+/**
+ * A value the reader switched to code or back, against the hints' view there. Written on its
+ * exact path, not every row's: a table opened in one row shows as code alone.
+ */
+export function codeViewEdits(
+	hints: Hints,
+	path: Path,
+	code: boolean,
+	hinted: Hint['view']
+): HintEdit[] {
+	if (code === (hinted === 'code')) return [];
+	return code
+		? [
+				{
+					pattern: pathPattern(path),
+					option: 'view',
+					value: 'code'
+				}
+			]
+		: hintEdit(hints, path, 'view', null, 'code');
+}
+
 /** What a table's reader set: each `undefined` where they haven't touched it. */
 export interface TableChoices {
 	sort: { column: ColumnKey; dir: SortDir } | null | undefined;

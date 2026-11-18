@@ -2,6 +2,7 @@
 	import type { Hints, Path } from '@arbitrary-ui/core/infer/hints';
 	import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
 	import { SvelteMap } from 'svelte/reactivity';
+	import { codeViewEdits } from './view-edits';
 	import { styleParent } from './shadow';
 	import { cssForPage } from './web-css';
 	import { maskValue } from '@arbitrary-ui/core/infer/mask';
@@ -20,7 +21,11 @@
 		markOpenApi,
 		newLayouts,
 		pathStartsWith,
+		hintAt,
 		setSettings,
+		type CodeView,
+		type DocumentText,
+		type RenderSettings,
 		type LocalFile,
 		type Paging,
 		type WebMedia,
@@ -60,6 +65,7 @@
 		schema,
 		schemaFiles,
 		source,
+		text,
 		markPaths = false,
 		log = false,
 		ownSearch = true,
@@ -95,6 +101,8 @@
 		schemaFiles?: Record<string, string>;
 		/** Text that parses to `value` as bare JSON, when the host has it: the schema check copies that, not the value. */
 		source?: DocSource;
+		/** The text `value` was read from, when the host has it: a value shown as code shows it as written. */
+		text?: DocumentText;
 		/**
 		 * Values carry their path (`data-path`): for a host with the document's text, where Alt+click
 		 * finds a value's place in it and `reveal` finds the value. Without text they are dead weight.
@@ -217,7 +225,7 @@
 	$effect(() => () => check.stop());
 
 	markOpenApi(() => isOpenApi(doc.value));
-	setSettings({
+	const rendering: RenderSettings = {
 		get layouts() {
 			return layouts;
 		},
@@ -262,12 +270,29 @@
 		},
 		get viewEdits() {
 			return onviewedits && viewEdits;
+		},
+		get text() {
+			return doc.value === value ? text : undefined;
+		},
+		get codeViews() {
+			return codeViews;
 		}
-	});
+	};
+	setSettings(rendering);
 
 	/** Each table's edits, for Save view; a document's own, so another starts with none. */
 	const viewEdits = new SvelteMap<object, readonly HintEdit[]>();
-	$effect(() => onviewedits?.([...viewEdits.values()].flat()));
+	/** Like layouts, the switches belong to one document. */
+	const codeViews = $derived.by(() => {
+		void doc;
+		return new SvelteMap<string, CodeView>();
+	});
+	const codeEdits = $derived(
+		[...codeViews.values()].flatMap(({ path, code }) =>
+			codeViewEdits(hints, path, code, hintAt(rendering, path)?.view)
+		)
+	);
+	$effect(() => onviewedits?.([...viewEdits.values(), codeEdits].flat()));
 
 	let root: HTMLDivElement;
 
