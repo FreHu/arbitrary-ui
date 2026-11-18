@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import ValueViewer from '../ValueViewer.svelte';
-import { show } from './table-testing';
+import { renderOnce, show } from './table-testing';
 
 const orders = {
 	shop: 'Novák & syn',
@@ -22,8 +22,23 @@ const shown = () =>
 	);
 
 describe('maximizing', () => {
+	const edits: unknown[][] = [];
+	renderOnce(() =>
+		show(orders, {}, undefined, { onviewedits: (e) => edits.push(e) })
+	);
+
+	it('keeps the larger page a maximized table shows out of the view’s changes: nothing to save', async () => {
+		await userEvent.click(page.getByRole('button', { name: 'Maximize table' }));
+		await expect
+			.poll(() => document.querySelector('.au-maximized'))
+			.toBeTruthy();
+		expect(edits.at(-1) ?? []).toEqual([]);
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(shown).toEqual([]);
+		expect(edits.at(-1) ?? []).toEqual([]);
+	});
+
 	it('fills the window with the document; a table maximized in it lies over it, and Esc restores one at a time', async () => {
-		await show(orders);
 		await userEvent.click(
 			page.getByRole('button', { name: 'Maximize document' })
 		);
@@ -43,21 +58,7 @@ describe('maximizing', () => {
 		await expect.poll(shown).toEqual([]);
 	});
 
-	it('keeps the larger page a maximized table shows out of the view’s changes: nothing to save', async () => {
-		const edits: unknown[][] = [];
-		await show(orders, {}, undefined, { onviewedits: (e) => edits.push(e) });
-		await userEvent.click(page.getByRole('button', { name: 'Maximize table' }));
-		await expect
-			.poll(() => document.querySelector('.au-maximized'))
-			.toBeTruthy();
-		expect(edits.at(-1) ?? []).toEqual([]);
-		await userEvent.keyboard('{Escape}');
-		await expect.poll(shown).toEqual([]);
-		expect(edits.at(-1) ?? []).toEqual([]);
-	});
-
 	it('restores the document by its button too', async () => {
-		await show(orders);
 		await userEvent.click(
 			page.getByRole('button', { name: 'Maximize document' })
 		);
@@ -73,36 +74,17 @@ describe("the document's corner buttons", () => {
 		root().querySelector<HTMLElement>(':scope > .au-doc-tools')!;
 	const opacity = () => getComputedStyle(tools()).opacity;
 
-	/** The document (padded as a host pads it, 8px on top) and somewhere outside it to point at. */
-	async function showPadded() {
-		await show(orders);
+	describe('of a document padded as a host pads it', () => {
+		// The document (8px padding on top) and somewhere outside it to point at.
 		const outside = document.createElement('p');
 		outside.textContent = 'Outside the preview';
-		document.body.prepend(outside);
-		return outside;
-	}
+		renderOnce(async () => {
+			await show(orders);
+			document.body.prepend(outside);
+		});
+		afterAll(() => outside.remove());
 
-	it('show while the pointer is over the preview or the keyboard is on one of them', async () => {
-		const outside = await showPadded();
-		try {
-			await userEvent.hover(outside);
-			await expect.poll(opacity).toBe('0');
-
-			await userEvent.hover(root().querySelector('.au-table-block')!);
-			await expect.poll(opacity).toBe('1');
-
-			await userEvent.hover(outside);
-			await expect.poll(opacity).toBe('0');
-			tools().querySelector('button')!.focus();
-			await expect.poll(opacity).toBe('1');
-		} finally {
-			outside.remove();
-		}
-	});
-
-	it('take no line: the content starts at the padding, the buttons beside it in the corner', async () => {
-		const outside = await showPadded();
-		try {
+		it('take no line: the content starts at the padding, the buttons beside it in the corner', () => {
 			const box = root().getBoundingClientRect();
 			const first = tools().nextElementSibling!.getBoundingClientRect();
 			expect(first.top).toBe(box.top + 8);
@@ -114,11 +96,39 @@ describe("the document's corner buttons", () => {
 				const r = b.getBoundingClientRect();
 				expect([r.width, r.height]).toEqual([24, 24]);
 			}
-		} finally {
-			outside.remove();
-		}
-	});
+		});
 
+		it('show while the pointer is over the preview or the keyboard is on one of them', async () => {
+			await userEvent.hover(outside);
+			await expect.poll(opacity).toBe('0');
+
+			await userEvent.hover(root().querySelector('.au-table-block')!);
+			await expect.poll(opacity).toBe('1');
+
+			await userEvent.hover(outside);
+			await expect.poll(opacity).toBe('0');
+			tools().querySelector('button')!.focus();
+			await expect.poll(opacity).toBe('1');
+		});
+
+		it('stay shown while the document fills the window, so Restore is there', async () => {
+			try {
+				await userEvent.click(
+					page.getByRole('button', { name: 'Maximize document' })
+				);
+				expect(shown()).toEqual(['document']);
+				// The pointer off the document (in the overlay's padding) and the keyboard off them.
+				await userEvent.hover(document.querySelector('.au-maximized')!, {
+					position: { x: 2, y: 2 }
+				});
+				(document.activeElement as HTMLElement | null)?.blur();
+				expect(root().matches(':hover')).toBe(false);
+				await expect.poll(opacity).toBe('1');
+			} finally {
+				await userEvent.keyboard('{Escape}');
+			}
+		});
+	});
 	it.for([360, 800, 1400])(
 		'cover nothing the reader can click, in a host %ipx wide',
 		async (width) => {
@@ -151,24 +161,4 @@ describe("the document's corner buttons", () => {
 			expect(under.map((e) => e.outerHTML.slice(0, 80))).toEqual([]);
 		}
 	);
-
-	it('stay shown while the document fills the window, so Restore is there', async () => {
-		const outside = await showPadded();
-		try {
-			await userEvent.click(
-				page.getByRole('button', { name: 'Maximize document' })
-			);
-			expect(shown()).toEqual(['document']);
-			// The pointer off the document (in the overlay's padding) and the keyboard off them.
-			await userEvent.hover(document.querySelector('.au-maximized')!, {
-				position: { x: 2, y: 2 }
-			});
-			(document.activeElement as HTMLElement | null)?.blur();
-			expect(root().matches(':hover')).toBe(false);
-			await expect.poll(opacity).toBe('1');
-		} finally {
-			await userEvent.keyboard('{Escape}');
-			outside.remove();
-		}
-	});
 });

@@ -58,21 +58,25 @@ async function settled(mark: string) {
 }
 
 describe("a file's CSS and the web", () => {
-	it('loads nothing from the web while web media is off, and all of it once on', async () => {
+	it('loads nothing from the web while web media is unset or off, and all of it once on', async () => {
 		const mark = `css${Date.now()}`;
 		const css = fileCss(mark);
-		const { rerender } = await render(Preview, {
-			value: { name: 'Ada', city: 'Brno' },
-			css,
-			webMedia: webMedia(false)
-		});
-		await settled(mark);
-		expect(
+		const fromWeb = () =>
 			performance
 				.getEntriesByType('resource')
 				.map((e) => e.name)
-				.filter((n) => n.startsWith(WEB))
-		).toEqual([]);
+				.filter((n) => n.startsWith(WEB));
+		// The reader has no web media setting at all.
+		const { rerender } = await render(Preview, {
+			value: { name: 'Ada', city: 'Brno' },
+			css
+		});
+		await settled(mark);
+		expect(fromWeb()).toEqual([]);
+
+		await rerender({ webMedia: webMedia(false) });
+		await settled(mark);
+		expect(fromWeb()).toEqual([]);
 		const sheet = document.querySelector('style[data-arbitrary-ui="custom"]');
 		expect(sheet?.textContent).not.toContain(OTHER);
 
@@ -81,16 +85,6 @@ describe("a file's CSS and the web", () => {
 			await expect
 				.poll(() => requested(`${mark}-${form}`), { timeout: 3000 })
 				.not.toEqual([]);
-	});
-
-	it('loads nothing while the reader has no web media setting at all', async () => {
-		const mark = `unset${Date.now()}`;
-		await render(Preview, {
-			value: { name: 'Ada' },
-			css: fileCss(mark)
-		});
-		await settled(mark);
-		expect(requested(WEB).filter((n) => n.includes(mark))).toEqual([]);
 	});
 });
 

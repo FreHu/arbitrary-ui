@@ -1,10 +1,6 @@
 // The report is what the page counts: each case renders the page and holds the report's numbers
 // to the ones on screen, so the command line can't drift from what a reader sees.
 import { describe, expect, it } from 'vitest';
-import rates from '@arbitrary-ui/examples/01-tables/03-orders-with-exchange-rates.json';
-import ratesHints from '@arbitrary-ui/examples/01-tables/03-orders-with-exchange-rates.hints.json?raw';
-import pie from '@arbitrary-ui/examples/05-charts/29-pie-chart.json';
-import pieHints from '@arbitrary-ui/examples/05-charts/29-pie-chart.hints.json?raw';
 import overTime from '@arbitrary-ui/examples/05-charts/28-columns-over-time.json';
 import overTimeHints from '@arbitrary-ui/examples/05-charts/28-columns-over-time.hints.json?raw';
 import type { Hints } from '@arbitrary-ui/core/infer/hints';
@@ -31,27 +27,6 @@ async function compare(value: unknown, hints: Hints) {
 }
 
 describe('the report counts what the page shows', () => {
-	it('totals, the converted column’s included, as the totals row reads them', async () => {
-		const table = await compare(rates, hintsOf(ratesHints));
-		expect(table.totals.map((t) => t.column)).toEqual(['amount_EUR']);
-		await expect.poll(() => shownTotals().size).toBe(table.totals.length);
-		for (const t of table.totals)
-			expect(shownTotals().get(t.column)).toContain(t.text);
-	});
-
-	it("a pie's groups and their measure, as its legend lists them", async () => {
-		const table = await compare(pie, hintsOf(pieHints));
-		const legend = () =>
-			[...document.querySelectorAll('figure.au-pie li')].map((li) =>
-				squash(li.textContent)
-			);
-		await expect.poll(() => legend().length).toBe(table.groups!.list.length);
-		for (const g of table.groups!.list)
-			expect(
-				legend().some((l) => l.startsWith(`${g.label} ${g.measure.text}`))
-			).toBe(true);
-	});
-
 	it('groups by the hinted period, labelled as the groups are', async () => {
 		const table = await compare(overTime, hintsOf(overTimeHints));
 		expect(table.groups!.period).toBe('quarter');

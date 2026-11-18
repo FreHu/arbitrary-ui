@@ -4,7 +4,14 @@ import { page, userEvent } from 'vitest/browser';
 import { numberSpellings } from '@arbitrary-ui/core/infer/spelling';
 import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
 import Outline from './Outline.svelte';
-import { currentHeading, headingEntries } from './table-testing';
+import {
+	currentHeading,
+	headingEntries,
+	renderOnce,
+	renderView
+} from './table-testing';
+import type { Rendered } from './render-once.svelte';
+import type { ComponentProps } from 'svelte';
 import './layout.css';
 
 const doc = {
@@ -45,16 +52,6 @@ describe('Outline', () => {
 	beforeEach(async () => {
 		scrollTo(0, 0);
 		await new Promise(requestAnimationFrame);
-	});
-
-	it('shows the top level and, when it is small, its children; deeper stays closed', async () => {
-		await render(Outline, { value: doc });
-		await expect.element(page.getByText('"Order book"')).toBeVisible();
-		expect(lineOf(['orders'])?.textContent).toContain('[250]');
-		// Open: its first items show, each closed.
-		expect(lineOf(['orders', 0])?.textContent).toContain('{2}');
-		expect(lineOf(['orders', 0, 'id'])).toBeNull();
-		expect(lineOf(['meta', 'owner', 'name'])).toBeNull();
 	});
 
 	it('wraps a long key in under half the line, leaving its value the rest', async () => {
@@ -99,19 +96,6 @@ describe('Outline', () => {
 		expect(lineOf(['orders', 100])).toBeNull();
 		await page.getByRole('button', { name: 'Show 100 more of 150' }).click();
 		expect(lineOf(['orders', 199])).not.toBeNull();
-	});
-
-	it('opens the way to a revealed path, past the items shown', async () => {
-		const { rerender } = await render(Outline, { value: doc });
-		await rerender({ reveal: { path: ['orders', 230, 'amount'], seq: 1 } });
-		await expect.poll(() => lineOf(['orders', 230, 'amount'])).not.toBeNull();
-		await expect
-			.poll(() =>
-				lineOf(['orders', 230, 'amount'])?.classList.contains(
-					'au-outline-flash'
-				)
-			)
-			.toBe(true);
 	});
 
 	const altDown = (el: Element | null) =>
@@ -166,31 +150,6 @@ describe('Outline', () => {
 				clientY: 10
 			})
 		);
-
-	it('expands and collapses everything below a line from its menu', async () => {
-		await render(Outline, { value: doc });
-		rightClick(['meta']);
-		await page.getByRole('menuitem', { name: 'Expand all' }).click();
-		await expect.poll(() => lineOf(['meta', 'owner', 'name'])).not.toBeNull();
-		rightClick(['meta']);
-		await page.getByRole('menuitem', { name: 'Collapse all' }).click();
-		await expect.poll(() => lineOf(['meta', 'owner'])).toBeNull();
-		// Opened again, what was below stays closed.
-		await page.getByRole('button', { name: /meta/ }).click();
-		expect(lineOf(['meta', 'owner'])).not.toBeNull();
-		expect(lineOf(['meta', 'owner', 'name'])).toBeNull();
-	});
-
-	it('copies a line’s path from its menu', async () => {
-		const write = vi
-			.spyOn(navigator.clipboard, 'writeText')
-			.mockResolvedValue(undefined);
-		await render(Outline, { value: doc });
-		rightClick(['orders', 3]);
-		await page.getByRole('menuitem', { name: 'Copy path' }).click();
-		await expect.poll(() => write.mock.calls[0]?.[0]).toBe('$.orders[3]');
-		write.mockRestore();
-	});
 
 	it('expands a document nested thousands of levels deep without overflowing', async () => {
 		const DEPTH = 5000;
@@ -260,43 +219,117 @@ describe('Outline', () => {
 		await expect.element(page.getByText('No matches')).toBeInTheDocument();
 	});
 
-	it('moves, opens and closes from the keyboard, as a file tree does', async () => {
-		await render(Outline, { value: doc });
-		const focused = () => document.activeElement?.closest('[data-outline]');
-		const press = (keys: string) => userEvent.keyboard(keys);
-		// One tab stop: the search box, then the tree's first line.
-		await page.getByRole('searchbox').click();
-		await press('{ArrowDown}');
-		await expect.poll(focused).toBe(lineOf([]));
+	describe('of an order book', () => {
+		let shown: Rendered<ComponentProps<typeof Outline>>;
+		renderOnce(async () => {
+			shown = await renderView(Outline, { value: doc });
+			await expect.element(page.getByText('"Order book"')).toBeVisible();
+		});
 
-		// meta is open (a small top level opens its children), so the last line is owner, closed.
-		await press('{End}');
-		await expect.poll(focused).toBe(lineOf(['meta', 'owner']));
-		// Right opens it, then steps into its first child.
-		await press('{ArrowRight}');
-		await expect.poll(() => lineOf(['meta', 'owner', 'name'])).not.toBeNull();
-		expect(lineOf(['meta', 'owner'])?.getAttribute('aria-expanded')).toBe(
-			'true'
-		);
-		await press('{ArrowRight}');
-		await expect.poll(focused).toBe(lineOf(['meta', 'owner', 'name']));
-		// Left steps out to the parent, then closes it.
-		await press('{ArrowLeft}');
-		await expect.poll(focused).toBe(lineOf(['meta', 'owner']));
-		await press('{ArrowLeft}');
-		await expect.poll(() => lineOf(['meta', 'owner', 'name'])).toBeNull();
-		await press('{Enter}');
-		await expect.poll(() => lineOf(['meta', 'owner', 'name'])).not.toBeNull();
+		it('shows the top level and, when it is small, its children; deeper stays closed', () => {
+			expect(lineOf(['orders'])?.textContent).toContain('[250]');
+			// Open: its first items show, each closed.
+			expect(lineOf(['orders', 0])?.textContent).toContain('{2}');
+			expect(lineOf(['orders', 0, 'id'])).toBeNull();
+			expect(lineOf(['meta', 'owner', 'name'])).toBeNull();
+		});
 
-		await press('{Home}');
-		await expect.poll(focused).toBe(lineOf([]));
-		await press('{ArrowDown}');
-		await expect.poll(focused).toBe(lineOf(['name']));
-		// The line's menu from the keyboard.
-		await press('{Shift>}{F10}{/Shift}');
-		await expect
-			.element(page.getByRole('menuitem', { name: 'Copy path' }))
-			.toBeInTheDocument();
+		it('copies a line’s path from its menu', async () => {
+			const write = vi
+				.spyOn(navigator.clipboard, 'writeText')
+				.mockResolvedValue(undefined);
+			rightClick(['orders', 3]);
+			await page.getByRole('menuitem', { name: 'Copy path' }).click();
+			await expect.poll(() => write.mock.calls[0]?.[0]).toBe('$.orders[3]');
+			write.mockRestore();
+		});
+
+		it('expands and collapses everything below a line from its menu', async () => {
+			rightClick(['meta']);
+			await page.getByRole('menuitem', { name: 'Expand all' }).click();
+			await expect.poll(() => lineOf(['meta', 'owner', 'name'])).not.toBeNull();
+			rightClick(['meta']);
+			await page.getByRole('menuitem', { name: 'Collapse all' }).click();
+			await expect.poll(() => lineOf(['meta', 'owner'])).toBeNull();
+			// Opened again, what was below stays closed.
+			await page.getByRole('button', { name: /meta/ }).click();
+			expect(lineOf(['meta', 'owner'])).not.toBeNull();
+			expect(lineOf(['meta', 'owner', 'name'])).toBeNull();
+		});
+
+		it('opens the way to a revealed path, past the items shown', async () => {
+			await shown.rerender({
+				reveal: { path: ['orders', 230, 'amount'], seq: 1 }
+			});
+			await expect.poll(() => lineOf(['orders', 230, 'amount'])).not.toBeNull();
+			await expect
+				.poll(() =>
+					lineOf(['orders', 230, 'amount'])?.classList.contains(
+						'au-outline-flash'
+					)
+				)
+				.toBe(true);
+		});
+
+		// Opens and closes lines: last. Needs meta open and owner closed, as the page started.
+		it('moves, opens and closes from the keyboard, as a file tree does', async () => {
+			const focused = () => document.activeElement?.closest('[data-outline]');
+			const expanded = (path: (string | number)[]) =>
+				lineOf(path)?.getAttribute('aria-expanded');
+			const press = (keys: string) => userEvent.keyboard(keys);
+			// One tab stop: Tab reaches the tree at its first line; so does the arrow from the search box.
+			await page.getByRole('searchbox').click();
+			for (let i = 0; i < 10 && focused() !== lineOf([]); i++)
+				await press('{Tab}');
+			expect(focused()).toBe(lineOf([]));
+			expect(
+				document.querySelectorAll('[role=treeitem][tabindex="0"]')
+			).toHaveLength(1);
+			expect(expanded([])).toBe('true');
+			await page.getByRole('searchbox').click();
+			await press('{ArrowDown}');
+			await expect.poll(focused).toBe(lineOf([]));
+
+			// meta is open (a small top level opens its children), so the last line is owner, closed.
+			await press('{End}');
+			await expect.poll(focused).toBe(lineOf(['meta', 'owner']));
+			expect(expanded(['meta', 'owner'])).toBe('false');
+			// Right opens it, then steps into its first child.
+			await press('{ArrowRight}');
+			await expect.poll(() => lineOf(['meta', 'owner', 'name'])).not.toBeNull();
+			expect(expanded(['meta', 'owner'])).toBe('true');
+			await press('{ArrowRight}');
+			await expect.poll(focused).toBe(lineOf(['meta', 'owner', 'name']));
+			// Left steps out to the parent, then closes it, then steps out of a closed one.
+			await press('{ArrowLeft}');
+			await expect.poll(focused).toBe(lineOf(['meta', 'owner']));
+			await press('{ArrowLeft}');
+			await expect.poll(() => lineOf(['meta', 'owner', 'name'])).toBeNull();
+			await press('{ArrowLeft}');
+			await expect.poll(focused).toBe(lineOf(['meta']));
+			// Enter closes and opens, as a click does.
+			await press('{Enter}');
+			await expect.poll(() => expanded(['meta'])).toBe('false');
+			await press('{Enter}');
+			await expect.poll(() => expanded(['meta'])).toBe('true');
+
+			await press('{Home}');
+			await expect.poll(focused).toBe(lineOf([]));
+			await press('{ArrowDown}');
+			await expect.poll(focused).toBe(lineOf(['name']));
+			// The line's menu from the keyboard, on its first item; Esc closes it, focus back on the line.
+			const at = document.activeElement;
+			await press('{Shift>}{F10}{/Shift}');
+			await expect
+				.element(page.getByRole('menuitem', { name: 'Copy path' }))
+				.toBeInTheDocument();
+			await expect
+				.poll(() => document.activeElement?.getAttribute('role'))
+				.toMatch(/^menuitem/);
+			await press('{Escape}');
+			await expect.poll(() => document.querySelector('[role=menu]')).toBeNull();
+			expect(document.activeElement).toBe(at);
+		});
 	});
 });
 

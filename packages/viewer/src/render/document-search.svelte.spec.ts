@@ -4,6 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import type { Hints } from '@arbitrary-ui/core/infer/hints';
 import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
 import Preview from './Preview.svelte';
+import { renderOnce, renderView } from './table-testing';
 import { ValueSearch } from './value-search.svelte';
 import './layout.css';
 
@@ -36,7 +37,7 @@ async function typeQuery(text: string) {
 /** The document shown, with the find box open and focused. */
 async function openSearch(hints: Hints = {}) {
 	await page.viewport(1200, 800);
-	await render(Preview, {
+	await renderView(Preview, {
 		value: doc,
 		hints,
 		format: { locale: 'en-US', timeZone: 'UTC' }
@@ -47,26 +48,48 @@ async function openSearch(hints: Hints = {}) {
 }
 
 describe('searching the whole document', () => {
-	it('opens with Ctrl+F, lists each value found with where it is, in labels, and the match marked', async () => {
-		await openSearch({ customer: { label: 'Buyer' } });
+	describe('opened on a document with a label', () => {
+		renderOnce(() => openSearch({ customer: { label: 'Buyer' } }));
 
-		await typeQuery('novak');
-		// The first match comes into view as it is found.
-		await expect.poll(status).toBe('1 of 4');
-		expect(document.querySelector('.au-find-current')?.textContent).toContain(
-			'Novák & syn'
-		);
-		expect(hits()).toEqual([
-			'Shop | Novák & syn',
-			'Orders › #8 › Buyer | Žofie Nováková',
-			'Orders › #28 › Buyer | Žofie Nováková',
-			'Orders › #48 › Buyer | Žofie Nováková'
-		]);
-		expect(
-			[...document.querySelectorAll('.au-find-hit mark')].map(
-				(m) => m.textContent
-			)
-		).toEqual(['Novák', 'Novák', 'Novák', 'Novák']);
+		it('opens with Ctrl+F, lists each value found with where it is, in labels, and the match marked', async () => {
+			await typeQuery('novak');
+			// The first match comes into view as it is found.
+			await expect.poll(status).toBe('1 of 4');
+			expect(document.querySelector('.au-find-current')?.textContent).toContain(
+				'Novák & syn'
+			);
+			expect(hits()).toEqual([
+				'Shop | Novák & syn',
+				'Orders › #8 › Buyer | Žofie Nováková',
+				'Orders › #28 › Buyer | Žofie Nováková',
+				'Orders › #48 › Buyer | Žofie Nováková'
+			]);
+			expect(
+				[...document.querySelectorAll('.au-find-hit mark')].map(
+					(m) => m.textContent
+				)
+			).toEqual(['Novák', 'Novák', 'Novák', 'Novák']);
+		});
+
+		it('leaves an input method’s Enter to the input method', async () => {
+			await typeQuery('novak');
+			await expect.poll(status).toBe('1 of 4');
+
+			// The Enter that commits a Chinese candidate belongs to the input method.
+			const composing = new KeyboardEvent('keydown', {
+				key: 'Enter',
+				bubbles: true,
+				cancelable: true,
+				isComposing: true
+			});
+			box()!.dispatchEvent(composing);
+			expect(composing.defaultPrevented).toBe(false);
+			await expect.poll(status).toBe('1 of 4');
+
+			// A plain Enter still steps to the next match.
+			await userEvent.keyboard('{Enter}');
+			await expect.poll(status).toBe('2 of 4');
+		});
 	});
 
 	it('brings a chosen value into view, paging its table; Enter and Shift+Enter step through', async () => {
@@ -210,26 +233,5 @@ describe('ValueSearch', () => {
 		// Both words in one value: row 4999, 14999, 24999, 34999, 44999 and 49990 to 49999.
 		expect(search.total).toBe(15);
 		search.destroy();
-	});
-
-	it('leaves an input method’s Enter to the input method', async () => {
-		await openSearch();
-		await typeQuery('novak');
-		await expect.poll(status).toBe('1 of 4');
-
-		// The Enter that commits a Chinese candidate belongs to the input method.
-		const composing = new KeyboardEvent('keydown', {
-			key: 'Enter',
-			bubbles: true,
-			cancelable: true,
-			isComposing: true
-		});
-		box()!.dispatchEvent(composing);
-		expect(composing.defaultPrevented).toBe(false);
-		await expect.poll(status).toBe('1 of 4');
-
-		// A plain Enter still steps to the next match.
-		await userEvent.keyboard('{Enter}');
-		await expect.poll(status).toBe('2 of 4');
 	});
 });

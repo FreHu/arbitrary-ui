@@ -46,14 +46,10 @@ describe('a colour scale’s range', () => {
 describe('colour scales', () => {
 	it('profit diverges red below zero and blue above; visits get bars', async () => {
 		await show(numbers, hintsOf(numbersHints));
-		const profit = layers('Profit');
-		expect(profit.some((l) => l.includes('var(--scale-neg)'))).toBe(true);
-		expect(profit.some((l) => l.includes('var(--scale-pos)'))).toBe(true);
-		const visits = layers('Visits');
-		expect(visits.every((l) => l.startsWith('linear-gradient(to right'))).toBe(
-			true
-		);
-		// Every cell, whole, so a change to the shares or the CSS shows in the diff.
-		expect({ profit, visits }).toMatchSnapshot();
+		// Every cell, whole: the colours each side of zero, the bars, and their shares.
+		expect({
+			profit: layers('Profit'),
+			visits: layers('Visits')
+		}).toMatchSnapshot();
 	});
 });

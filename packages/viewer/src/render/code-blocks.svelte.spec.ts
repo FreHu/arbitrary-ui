@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import Preview from './Preview.svelte';
-import { showMarkdown } from './table-testing';
+import { renderOnce, showMarkdown } from './table-testing';
 import './layout.css';
 
 const columns = Array.from({ length: 120 }, (_, i) => `column_${i}`);
@@ -24,8 +24,9 @@ async function markdown() {
 }
 
 describe('code blocks', () => {
+	renderOnce(markdown);
+
 	it('offer wrapping and filling the window only on a block with a line wider than it', async () => {
-		await markdown();
 		const [sql, encoded, short] = frames();
 		await expect
 			.poll(() => sql.querySelectorAll('.code-tools button').length)
@@ -39,7 +40,6 @@ describe('code blocks', () => {
 	});
 
 	it('show the buttons while the pointer is over the block or the keyboard is on one', async () => {
-		await markdown();
 		const sql = frames()[0];
 		const shown = () =>
 			getComputedStyle(sql.querySelector('.code-tools')!).opacity;
@@ -59,7 +59,6 @@ describe('code blocks', () => {
 	});
 
 	it('wraps the lines of one block, base64 too, and shows it pressed', async () => {
-		await markdown();
 		const encoded = frames()[1];
 		const wrap = page
 			.elementLocator(encoded)
@@ -83,7 +82,6 @@ describe('code blocks', () => {
 	});
 
 	it('fills the window with a block, and Esc puts it back', async () => {
-		await markdown();
 		const sql = frames()[0];
 		await userEvent.click(
 			page
@@ -100,8 +98,10 @@ describe('code blocks', () => {
 		await expect.poll(maximized).toBeNull();
 		expect(sql.closest('.au-markdown')).toBeTruthy();
 	});
+});
 
-	it('does the same for code in a string', async () => {
+describe('code in a string', () => {
+	it('does the same as a block', async () => {
 		await page.viewport(900, 800);
 		await render(Preview, { value: { name: 'Report', query } });
 		await userEvent.click(page.getByRole('button', { name: /SQL/ }));

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import Preview from './Preview.svelte';
 import './layout.css';
@@ -50,8 +51,17 @@ describe('images on the web', () => {
 		}
 	});
 
-	it('are links where no host keeps the choice (an exported page)', async () => {
+	it('are links where no host keeps the choice (an exported page), never fetched', async () => {
 		await showDoc();
 		expect(await linkTooltip()).not.toContain('in the settings');
+		const link = page.getByRole('link', { name: /logo\.png/ });
+		await expect.element(link).toBeVisible();
+		expect(link.element().getAttribute('href')).toBe(logo);
+		expect(document.querySelector('img')).toBeNull();
+		expect(
+			performance
+				.getEntriesByType('resource')
+				.some((e) => e.name.startsWith('https://cdn.example.com'))
+		).toBe(false);
 	});
 });

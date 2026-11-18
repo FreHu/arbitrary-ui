@@ -25,6 +25,6 @@ The list of plugins every build ships, in the forms the hosts need. Each app's e
 ## Testing
 
 - `plugins.spec.ts` (node): the two lists, views and icons, the examples' keys, and that the hints schema explains every format and view it offers.
-- `accessibility.svelte.spec.ts` (browser): axe over every example, the app's and the plugins', rendered as a host renders them in light and dark, then the states a reader's action opens (menus, dialogs, the search, the outline). It lives here because it needs the plugins installed. `KNOWN` lists violations left open on purpose, and the spec fails when one stops happening. It builds its pages with `table-testing.ts` from the viewer (`heading`, `rightClick`, `show`).
+- `accessibility.svelte.spec.ts` (browser): axe over every example, the app's and the plugins', rendered as a host renders them in light and dark, then the states a reader's action opens (menus, dialogs, the search, the outline). It lives here because it needs the plugins installed. `KNOWN` lists violations left open on purpose, and the spec fails when one stops happening. It builds its pages with `table-testing.ts` from the viewer (`heading`, `rightClick`, `show`, `renderOnce`): each example and each state is rendered once, audited in light, then in dark by switching the page's `data-theme` in place.
 - Run the node spec: `npx vitest run --project shipped`.
 - Run the accessibility spec: `npx vitest run --project browser packages/shipped` (one Chromium at a time, see [../../AGENTS.md](../../AGENTS.md)).

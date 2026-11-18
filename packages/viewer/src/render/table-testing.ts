@@ -2,13 +2,13 @@
 import { afterAll, expect } from 'vitest';
 import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
 import { page } from 'vitest/browser';
-import { render } from 'vitest-browser-svelte';
 import { parseHints, type Hints } from '@arbitrary-ui/core/infer/hints';
 import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
 import { uninstall } from '@arbitrary-ui/core/plugins';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 import { install, type ViewerPlugin } from '../plugins';
 import Preview from './Preview.svelte';
+import { renderView } from './render-once.svelte';
 // The page's stylesheet (the reset, fonts, hook classes), so cells lay out and align as they do there.
 import './layout.css';
 
@@ -25,7 +25,7 @@ export async function show(
 	await new Promise((r) =>
 		requestAnimationFrame(() => requestAnimationFrame(r))
 	);
-	await render(Preview, {
+	const shown = await renderView(Preview, {
 		value,
 		hints,
 		format,
@@ -36,11 +36,14 @@ export async function show(
 	root.style.paddingBlock = '0.5rem';
 	root.style.paddingLeft = '1rem';
 	await expect.poll(() => document.querySelector('.au-table')).toBeTruthy();
+	return shown;
 }
 
 /** A markdown file as the page shows it. */
 export const showMarkdown = (text: string) =>
-	render(Preview, { value: parseMarkdown(text) });
+	renderView(Preview, { value: parseMarkdown(text) });
+
+export { renderOnce, renderView } from './render-once.svelte';
 
 /** The entries of a markdown document's list of headings, as they read. */
 export const headingEntries = () =>

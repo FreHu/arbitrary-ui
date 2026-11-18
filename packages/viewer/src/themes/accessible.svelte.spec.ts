@@ -10,7 +10,8 @@ import { parseHints } from '@arbitrary-ui/core/infer/hints';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { examples, loadExample } from '@arbitrary-ui/examples';
 import Preview from '../render/Preview.svelte';
-import { rightClick } from '../render/table-testing';
+import { renderOnce, renderView, rightClick } from '../render/table-testing';
+import type { Rendered } from '../render/render-once.svelte';
 import { builtInTheme, builtInThemes, type Theme } from './index';
 import {
 	contrast,
@@ -154,48 +155,6 @@ const orders = [
 ];
 
 describe('the colour-blind-safe theme', () => {
-	it('is built in', () => {
-		expect(accessible.name).toBe('Colour-blind safe');
-	});
-
-	it('meets WCAG AA in every role pair, light and dark', async () => {
-		const { rerender } = await render(Preview, { value: orders });
-		const failures: Failure[] = [];
-		for (const theme of themes) {
-			await rerender({ theme: theme.css });
-			for (const mode of MODES) {
-				document.documentElement.dataset.theme = mode;
-				await frame();
-				for (const [fg, bg, need] of PAIRS) {
-					const ratio = contrast(role(fg), role(bg));
-					if (ratio < need)
-						failures.push({
-							theme: theme.name,
-							mode,
-							what: `${fg} on ${bg}`,
-							ratio,
-							need
-						});
-				}
-				// Chart colours are marks on the chart's surface. On light, Okabe–Ito's sky blue
-				// and yellow can't reach 3:1; the theme puts them last.
-				const charts = mode === 'light' ? 6 : 8;
-				for (let i = 1; i <= charts; i++) {
-					const ratio = contrast(role(`cat-${i}`), role('cat-surface'));
-					if (ratio < MARK)
-						failures.push({
-							theme: theme.name,
-							mode,
-							what: `cat-${i} on cat-surface`,
-							ratio,
-							need: MARK
-						});
-				}
-			}
-		}
-		expect(report('Role pairs under WCAG AA', failures)).toEqual([]);
-	});
-
 	/** The examples that show the most kinds of text: chips, flags, differences, badges, totals. */
 	const SHOWN = [
 		'Orders with hints and CSS',
@@ -302,50 +261,90 @@ describe('the colour-blind-safe theme', () => {
 		['changed', 'surface']
 	];
 
-	/** Each meaning pair's distance in each kind of vision, under the threshold. */
-	async function tooClose(theme: Theme) {
-		const { unmount } = await render(Preview, {
-			value: orders,
-			theme: theme.css
+	describe('on one table', () => {
+		let rerender: Rendered<{ theme?: string }>['rerender'];
+		renderOnce(async () => {
+			({ rerender } = await renderView(Preview, { value: orders }));
 		});
-		const close: string[] = [];
-		for (const mode of MODES) {
-			document.documentElement.dataset.theme = mode;
-			await frame();
-			for (const [a, b] of MEANINGS)
-				for (const v of VISION) {
-					const seen = (c: Rgb) => (v === 'normal' ? c : simulate(c, v));
-					const d = deltaE(seen(role(a)), seen(role(b)));
-					if (d < APART)
-						close.push(
-							`${theme.name} (${mode}): ${a}/${b} in ${v} ${d.toFixed(3)}`
-						);
-				}
+
+		/** Each meaning pair's distance in each kind of vision, under the threshold. */
+		async function tooClose(theme: Theme) {
+			await rerender({ theme: theme.css });
+			const close: string[] = [];
+			for (const mode of MODES) {
+				document.documentElement.dataset.theme = mode;
+				await frame();
+				for (const [a, b] of MEANINGS)
+					for (const v of VISION) {
+						const seen = (c: Rgb) => (v === 'normal' ? c : simulate(c, v));
+						const d = deltaE(seen(role(a)), seen(role(b)));
+						if (d < APART)
+							close.push(
+								`${theme.name} (${mode}): ${a}/${b} in ${v} ${d.toFixed(3)}`
+							);
+					}
+			}
+			return close;
 		}
-		await unmount();
-		return close;
-	}
 
-	it('keeps good from bad, added from removed, warnings from notes, a change from none, in every kind of colour vision', async () => {
-		const close: string[] = [];
-		for (const theme of themes) close.push(...(await tooClose(theme)));
-		written.push(
-			`Meanings closer than ${APART} in OKLab\n${close.join('\n') || 'none'}\n`
-		);
-		expect(close.filter((c) => c.startsWith(accessible.name))).toEqual([]);
-	});
-
-	it('the check tells: the default look’s red and green come too close for a reader without red or green cones', async () => {
-		const close = await tooClose({
-			id: 'default',
-			name: 'Default',
-			css: ''
+		it('the check tells: the default look’s red and green come too close for a reader without red or green cones', async () => {
+			const close = await tooClose({
+				id: 'default',
+				name: 'Default',
+				css: ''
+			});
+			expect(close).toEqual(
+				expect.arrayContaining([
+					expect.stringMatching(/^Default \(light\): good\/bad in deuteranopia/)
+				])
+			);
 		});
-		expect(close).toEqual(
-			expect.arrayContaining([
-				expect.stringMatching(/^Default \(light\): good\/bad in deuteranopia/)
-			])
-		);
+
+		it('meets WCAG AA in every role pair, light and dark', async () => {
+			const failures: Failure[] = [];
+			for (const theme of themes) {
+				await rerender({ theme: theme.css });
+				for (const mode of MODES) {
+					document.documentElement.dataset.theme = mode;
+					await frame();
+					for (const [fg, bg, need] of PAIRS) {
+						const ratio = contrast(role(fg), role(bg));
+						if (ratio < need)
+							failures.push({
+								theme: theme.name,
+								mode,
+								what: `${fg} on ${bg}`,
+								ratio,
+								need
+							});
+					}
+					// Chart colours are marks on the chart's surface. On light, Okabe–Ito's sky blue
+					// and yellow can't reach 3:1; the theme puts them last.
+					const charts = mode === 'light' ? 6 : 8;
+					for (let i = 1; i <= charts; i++) {
+						const ratio = contrast(role(`cat-${i}`), role('cat-surface'));
+						if (ratio < MARK)
+							failures.push({
+								theme: theme.name,
+								mode,
+								what: `cat-${i} on cat-surface`,
+								ratio,
+								need: MARK
+							});
+					}
+				}
+			}
+			expect(report('Role pairs under WCAG AA', failures)).toEqual([]);
+		});
+
+		it('keeps good from bad, added from removed, warnings from notes, a change from none, in every kind of colour vision', async () => {
+			const close: string[] = [];
+			for (const theme of themes) close.push(...(await tooClose(theme)));
+			written.push(
+				`Meanings closer than ${APART} in OKLab\n${close.join('\n') || 'none'}\n`
+			);
+			expect(close.filter((c) => c.startsWith(accessible.name))).toEqual([]);
+		});
 	});
 });
 

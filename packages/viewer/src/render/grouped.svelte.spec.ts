@@ -12,7 +12,15 @@ import deliveryHints from '@arbitrary-ui/examples/05-charts/40-spread-by-group.h
 import lineHints from '@arbitrary-ui/examples/05-charts/37-line-chart.hints.json?raw';
 import nested from '@arbitrary-ui/examples/01-tables/02-orders-with-nested-objects.json';
 import { columnKey } from '@arbitrary-ui/core/infer/shape';
-import { show, hintsOf, pointer } from './table-testing';
+import { chartSvg, svgPng } from './chart-image';
+import { reportOf } from '../report';
+import {
+	hintsOf,
+	pointer,
+	renderOnce,
+	rightClick,
+	show
+} from './table-testing';
 
 const groupedBy = () => page.getByRole('combobox', { name: 'Grouped by' });
 const byPeriod = () => page.getByRole('combobox', { name: 'Group dates by' });
@@ -40,41 +48,6 @@ describe('grouped tables', () => {
 				)
 			)
 			.toEqual(['[ 1,100 rows ]', '[ 100 rows ]']);
-	});
-
-	it('a pie by channel: toolbar, slices, tooltip; switching to bars', async () => {
-		await show(pie, hintsOf(pieHints));
-		await expect.element(groupedBy()).toHaveDisplayValue('Channel');
-		expect(groups('channel')).toBe(3);
-		const slices = document.querySelectorAll('figure.au-pie svg .slice');
-		expect(slices).toHaveLength(3);
-		expect(
-			[...document.querySelectorAll('figure.au-pie li')].map((li) =>
-				li.textContent?.replace(/\s+/g, ' ').trim()
-			)
-		).toEqual([
-			'Online €64,631.63 47%',
-			'Store €51,660.73 38%',
-			'Partner €19,813.76 15%'
-		]);
-		await userEvent.hover(slices[0]);
-		expect(tooltip('.au-pie')).toBe('Online €64,631.63 · 47%');
-		expect(
-			document.querySelectorAll('figure.au-pie svg .slice.dim')
-		).toHaveLength(2);
-
-		// Counts and sums are the group's own calculation: marked, a sum as Σ.
-		const calculated = [...document.querySelectorAll('thead th')]
-			.filter((th) => th.querySelector('.au-derived[aria-label="Calculated"]'))
-			.map((th) => th.textContent?.trim());
-		expect(calculated).toEqual(['Count', 'Σ Units', 'Σ Revenue']);
-
-		await page.getByRole('button', { name: 'Bar', exact: true }).click();
-		expect(document.querySelectorAll('figure.au-pie')).toHaveLength(0);
-		expect(document.querySelectorAll('figure.au-bars')).toHaveLength(1);
-
-		await groupedBy().selectOptions('Product');
-		await expect.poll(() => groups('product')).toBe(6);
 	});
 
 	it('stacked bars: a legend per channel, a tooltip with the share; unstacking', async () => {
@@ -130,34 +103,6 @@ describe('grouped tables', () => {
 			expect(labels[i].left).toBeGreaterThan(labels[i - 1].right);
 	});
 
-	it('a line per series over time; hovering a period lists each series there', async () => {
-		await show(line, hintsOf(lineHints));
-		await expect
-			.poll(() => document.querySelectorAll('figure.au-line polyline').length)
-			.toBe(3);
-		expect(document.querySelectorAll('figure.au-line li')).toHaveLength(3);
-		const plot = document.querySelector<HTMLElement>(
-			'figure.au-line [role=presentation]'
-		)!;
-		await userEvent.hover(plot);
-		await expect
-			.poll(() => tooltip('.au-line'))
-			.toMatch(/Organic search · [\d,]+ Paid ads · [\d,]+ Social · [\d,]+$/);
-	});
-
-	it('a tap on the line chart keeps its tooltip after the finger lifts, until a tap elsewhere', async () => {
-		await show(line, hintsOf(lineHints));
-		await expect
-			.poll(() => document.querySelector('figure.au-line [role=presentation]'))
-			.toBeTruthy();
-		const plot = document.querySelector('figure.au-line [role=presentation]')!;
-		pointer(plot, 'pointerdown', 'touch');
-		pointer(plot, 'pointerleave', 'touch');
-		await expect.poll(() => tooltip('.au-line')).toBeTruthy();
-		pointer(document.body, 'pointerdown', 'touch');
-		await expect.poll(() => tooltip('.au-line')).toBeFalsy();
-	});
-
 	it('a box plot per group of any number column, ranked by median; the median and quartiles on hover', async () => {
 		await show(deliveries, hintsOf(deliveryHints));
 		await expect
@@ -204,5 +149,149 @@ describe('grouped tables', () => {
 		].map((e) => e.getAttribute('data-tooltip'));
 		expect(labels).toContain(nested[0].customer.name);
 		expect(labels.join()).not.toContain('[object Object]');
+	});
+});
+
+describe('the pie chart example', () => {
+	renderOnce(async () => {
+		await show(pie, hintsOf(pieHints));
+		await expect
+			.poll(() => document.querySelector('figure.au-pie .slice'))
+			.toBeTruthy();
+	});
+	const pieFigure = () => document.querySelector<HTMLElement>('figure.au-pie')!;
+	const pieTip = () => tooltip('.au-pie');
+
+	it("the report's groups and their measure, as its legend lists them", async () => {
+		const [table] = reportOf(pie, hintsOf(pieHints), {
+			locale: 'en-US',
+			timeZone: 'UTC'
+		});
+		const legend = () =>
+			[...document.querySelectorAll('figure.au-pie li')].map((li) =>
+				li.textContent?.replace(/\s+/g, ' ').trim()
+			);
+		await expect.poll(() => legend().length).toBe(table.groups!.list.length);
+		for (const g of table.groups!.list)
+			expect(
+				legend().some((l) => l?.startsWith(`${g.label} ${g.measure.text}`))
+			).toBe(true);
+	});
+
+	it('draws a pie with its title and legend into one SVG, and a PNG of it', async () => {
+		rightClick(pieFigure());
+		// Image, SVG and CSV.
+		await expect
+			.poll(
+				() =>
+					page.getByRole('menuitemradio', { name: 'Download' }).elements()
+						.length
+			)
+			.toBe(3);
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(() => document.querySelector('[role=menu]')).toBeNull();
+		const svg = chartSvg(pieFigure())!;
+		const words = [...svg.querySelectorAll(':scope > text')].map(
+			(t) => t.textContent
+		);
+		const names = [...pieFigure().querySelectorAll('.name')].map((n) =>
+			n.textContent?.trim()
+		);
+		expect(words[0]).toBe(
+			pieFigure().querySelector('.chart-title')?.textContent?.trim()
+		);
+		for (const name of names)
+			expect(words.some((w) => w?.startsWith(name))).toBe(true);
+		expect(svg.querySelector(':scope > svg path')).toBeTruthy();
+		const png = await svgPng(svg);
+		expect(png.type).toBe('image/png');
+		expect(png.size).toBeGreaterThan(1000);
+	});
+
+	it('a finger dragging over the chart shows nothing; a mouse hovering does', async () => {
+		const slice = document.querySelector('figure.au-pie .slice')!;
+		pointer(slice, 'pointermove', 'touch');
+		expect(pieTip()).toBeUndefined();
+		pointer(slice, 'pointermove', 'mouse');
+		await expect.poll(pieTip).toBeTruthy();
+		pointer(slice, 'pointerleave', 'mouse');
+		await expect.poll(pieTip).toBeUndefined();
+	});
+
+	it('a tap shows a tooltip and keeps it after the finger lifts, until a tap elsewhere', async () => {
+		const [first, second] = document.querySelectorAll('figure.au-pie .slice');
+		pointer(first, 'pointerdown', 'touch');
+		pointer(first, 'pointerleave', 'touch');
+		await expect.poll(pieTip).toBeTruthy();
+		const firstTip = pieTip();
+		pointer(second, 'pointerdown', 'touch');
+		await expect.poll(pieTip).not.toBe(firstTip);
+		pointer(document.body, 'pointerdown', 'touch');
+		await expect.poll(pieTip).toBeUndefined();
+	});
+
+	// Switches the chart to bars and groups by another column: last.
+	it('a pie by channel: toolbar, slices, tooltip; switching to bars', async () => {
+		await expect.element(groupedBy()).toHaveDisplayValue('Channel');
+		expect(groups('channel')).toBe(3);
+		const slices = document.querySelectorAll('figure.au-pie svg .slice');
+		expect(slices).toHaveLength(3);
+		expect(
+			[...document.querySelectorAll('figure.au-pie li')].map((li) =>
+				li.textContent?.replace(/\s+/g, ' ').trim()
+			)
+		).toEqual([
+			'Online €64,631.63 47%',
+			'Store €51,660.73 38%',
+			'Partner €19,813.76 15%'
+		]);
+		await userEvent.hover(slices[0]);
+		expect(pieTip()).toBe('Online €64,631.63 · 47%');
+		expect(
+			document.querySelectorAll('figure.au-pie svg .slice.dim')
+		).toHaveLength(2);
+
+		// Counts and sums are the group's own calculation: marked, a sum as Σ.
+		const calculated = [...document.querySelectorAll('thead th')]
+			.filter((th) => th.querySelector('.au-derived[aria-label="Calculated"]'))
+			.map((th) => th.textContent?.trim());
+		expect(calculated).toEqual(['Count', 'Σ Units', 'Σ Revenue']);
+
+		await page.getByRole('button', { name: 'Bar', exact: true }).click();
+		expect(document.querySelectorAll('figure.au-pie')).toHaveLength(0);
+		expect(document.querySelectorAll('figure.au-bars')).toHaveLength(1);
+
+		await groupedBy().selectOptions('Product');
+		await expect.poll(() => groups('product')).toBe(6);
+	});
+});
+
+describe('the line chart example', () => {
+	renderOnce(async () => {
+		await show(line, hintsOf(lineHints));
+		await expect
+			.poll(() => document.querySelectorAll('figure.au-line polyline').length)
+			.toBe(3);
+	});
+	const plot = () =>
+		document.querySelector<HTMLElement>('figure.au-line [role=presentation]')!;
+	const lineTip = () => tooltip('.au-line');
+
+	it('a line per series over time; hovering a period lists each series there', async () => {
+		expect(document.querySelectorAll('figure.au-line li')).toHaveLength(3);
+		await userEvent.hover(plot());
+		await expect
+			.poll(lineTip)
+			.toMatch(/Organic search · [\d,]+ Paid ads · [\d,]+ Social · [\d,]+$/);
+		await userEvent.unhover(plot());
+		await expect.poll(lineTip).toBeFalsy();
+	});
+
+	it('a tap on the line chart keeps its tooltip after the finger lifts, until a tap elsewhere', async () => {
+		pointer(plot(), 'pointerdown', 'touch');
+		pointer(plot(), 'pointerleave', 'touch');
+		await expect.poll(lineTip).toBeTruthy();
+		pointer(document.body, 'pointerdown', 'touch');
+		await expect.poll(lineTip).toBeFalsy();
 	});
 });

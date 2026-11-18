@@ -8,7 +8,8 @@ import rules from '@arbitrary-ui/examples/04-comparisons/71-api-responses-with-c
 import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
 import { combineFiles } from '@arbitrary-ui/core/input/combine';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
-import { hintsOf, show, text } from './table-testing';
+import { hintsOf, renderOnce, show, text } from './table-testing';
+import { focused, tabTo } from './keyboard-testing';
 
 /** The two calls opened together, with the hints file beside them or without it. */
 function opened(withRules: boolean) {
@@ -26,10 +27,30 @@ const differing = () =>
 		.filter((tr) => tr.querySelector('td.au-diff'))
 		.map((tr) => tr.querySelector('td')!.textContent.trim());
 
-describe('comparison rules', () => {
-	it('the example’s hints leave the one real difference, the rest shown as not compared', async () => {
+/** Opens Copy differences… and picks `item`; what went to the clipboard. */
+async function copied(item: string) {
+	const write = vi
+		.spyOn(navigator.clipboard, 'writeText')
+		.mockResolvedValue(undefined);
+	await userEvent.click(
+		page.getByRole('button', { name: 'Copy differences…' })
+	);
+	await userEvent.click(page.getByRole('menuitem', { name: item }));
+	await expect.poll(() => write.mock.calls.length).toBe(1);
+	const [[text]] = write.mock.calls;
+	write.mockRestore();
+	return text;
+}
+
+const menu = () => document.querySelector('[role=menu]');
+
+describe('comparison rules, with the example’s hints', () => {
+	renderOnce(() => {
 		const { value, hints } = opened(true);
-		await show(value, hints);
+		return show(value, hints);
+	});
+
+	it('the example’s hints leave the one real difference, the rest shown as not compared', async () => {
 		await expect.poll(() => text()).toContain('Differences only (1)');
 		expect(differing()).toEqual([expect.stringContaining('estimatedDelivery')]);
 		const requestId = [...document.querySelectorAll('.au-table tbody tr')].find(
@@ -40,18 +61,64 @@ describe('comparison rules', () => {
 		);
 	});
 
-	it('without them, every one of those differences counts', async () => {
+	it('copies the one difference as a list for a ticket, and as a JSON Patch', async () => {
+		expect(await copied('Markdown, a list for a ticket')).toBe(
+			'**Differences from first to second**\n\n- `order.shipping.estimatedDelivery`: `2026-11-12` → `2026-11-14`\n'
+		);
+		expect(JSON.parse(await copied('JSON Patch (RFC 6902)'))).toEqual([
+			{
+				op: 'replace',
+				path: '/order/shipping/estimatedDelivery',
+				value: '2026-11-14'
+			}
+		]);
+	});
+});
+
+describe('comparison rules, without the hints', () => {
+	let edits: HintEdit[] = [];
+	renderOnce(() => {
 		const { value, hints } = opened(false);
-		await show(value, hints);
+		return show(value, hints, undefined, { onviewedits: (e) => (edits = e) });
+	});
+
+	it('every one of those differences counts', async () => {
 		// requestId, timestamp, status, note, warehouses, the mug's price, total, estimatedDelivery.
 		await expect.poll(() => text()).toContain('Differences only (8)');
 		expect(document.querySelector('.au-not-compared')).toBeNull();
 	});
 
+	it('Ignore… from the keyboard: Enter opens it on its first choice, Esc closes it, focus back on its button', async () => {
+		const button = () =>
+			document.querySelector<HTMLButtonElement>('.au-compare-menu');
+		await tabTo(button);
+		await userEvent.keyboard('{Enter}');
+		const dialog = page.getByRole('dialog', { name: 'Differences to ignore' });
+		await expect.element(dialog).toBeVisible();
+		await expect.poll(focused).toBe(dialog.element().querySelector('input'));
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(() => dialog.query()).toBeNull();
+		expect(focused()).toBe(button());
+	});
+
+	it('Copy differences… from the keyboard: Enter opens it on its first choice, arrows move, Esc closes it, focus back on its button', async () => {
+		const button = () =>
+			page.getByRole('button', { name: 'Copy differences…' }).element();
+		await tabTo(button);
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(menu).toBeTruthy();
+		await expect.poll(() => focused()?.getAttribute('role')).toBe('menuitem');
+		const firstItem = focused();
+		await userEvent.keyboard('{ArrowDown}');
+		expect(focused()).not.toBe(firstItem);
+		expect(focused()?.getAttribute('role')).toBe('menuitem');
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(menu).toBeNull();
+		expect(focused()).toBe(button());
+	});
+
+	// Turns rules on: last.
 	it('the Ignore… menu turns a rule on, and Save to hints would write it on the comparison', async () => {
-		const { value, hints } = opened(false);
-		let edits: HintEdit[] = [];
-		await show(value, hints, undefined, { onviewedits: (e) => (edits = e) });
 		await userEvent.click(page.getByRole('button', { name: 'Ignore…' }));
 		await userEvent.click(page.getByLabelText('Letter case'));
 		await expect.poll(() => text()).toContain('Differences only (7)');
@@ -75,7 +142,9 @@ describe('comparison rules', () => {
 			}
 		]);
 	});
+});
 
+describe('comparison rules', () => {
 	it('a diff of two lists leaves out a column not compared and lets a price within the tolerance pass', async () => {
 		const value = {
 			before: [
@@ -118,36 +187,6 @@ describe('comparison rules', () => {
 });
 
 describe('copying the differences', () => {
-	/** Opens Copy differences… and picks `item`; what went to the clipboard. */
-	async function copied(item: string) {
-		const write = vi
-			.spyOn(navigator.clipboard, 'writeText')
-			.mockResolvedValue(undefined);
-		await userEvent.click(
-			page.getByRole('button', { name: 'Copy differences…' })
-		);
-		await userEvent.click(page.getByRole('menuitem', { name: item }));
-		await expect.poll(() => write.mock.calls.length).toBe(1);
-		const [[text]] = write.mock.calls;
-		write.mockRestore();
-		return text;
-	}
-
-	it('the example’s one difference as a list for a ticket, and as a JSON Patch', async () => {
-		const { value, hints } = opened(true);
-		await show(value, hints);
-		expect(await copied('Markdown, a list for a ticket')).toBe(
-			'**Differences from first to second**\n\n- `order.shipping.estimatedDelivery`: `2026-11-12` → `2026-11-14`\n'
-		);
-		expect(JSON.parse(await copied('JSON Patch (RFC 6902)'))).toEqual([
-			{
-				op: 'replace',
-				path: '/order/shipping/estimatedDelivery',
-				value: '2026-11-14'
-			}
-		]);
-	});
-
 	it('a diff of two lists hands on its rows by their key', async () => {
 		await show(
 			{

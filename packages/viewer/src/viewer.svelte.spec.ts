@@ -187,6 +187,7 @@ describe('a viewer', () => {
 					shown.push(r ? md.slice(r.start, r.end) : '')
 			}
 		});
+		// One row: still a table, not a field list.
 		await expect.poll(rows).toBe(1);
 		const altClick = (el: Element) =>
 			el.dispatchEvent(
@@ -224,13 +225,6 @@ describe('a viewer', () => {
 			);
 		await expect.poll(ids).toEqual(['2', '10']);
 		expect(document.body.textContent).toContain('Done.');
-	});
-
-	it('keeps a one-row markdown table a table, not a field list', async () => {
-		const md =
-			'| Id | no_json | json_len |\n|---|---|---|\n| 781 | 1 | NULL |\n';
-		await render(Viewer, { doc: doc(md, { name: 'query.md' }) });
-		await expect.poll(rows).toBe(1);
 	});
 
 	it('renders a markdown table’s cells as written, and sorts them by the text they show', async () => {

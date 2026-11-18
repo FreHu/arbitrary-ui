@@ -25,10 +25,6 @@ async function tenRows() {
 }
 
 describe('the reader’s default page size', () => {
-	it('starts every table with it', async () => {
-		await tenRows();
-	});
-
 	it('moves tables the reader hasn’t resized when it changes', async () => {
 		const { rerender } = await tenRows();
 		await rerender({ paging: paging({ pageSize: 50 }) });
@@ -65,15 +61,6 @@ describe('where the page controls sit', () => {
 		expect(below()).toBe(1);
 	});
 
-	it('only above', async () => {
-		await render(Preview, {
-			value: orders,
-			paging: paging({ controls: 'top' })
-		});
-		await expect.poll(above).toBe(1);
-		expect(below()).toBe(0);
-	});
-
 	it('only below', async () => {
 		await render(Preview, {
 			value: orders,
@@ -98,6 +85,7 @@ describe('where the page controls sit', () => {
 			paging: paging({ controls: 'top' })
 		});
 		await expect.poll(above).toBe(1);
+		expect(below()).toBe(0);
 		await page.getByRole('button', { name: 'Search rows' }).click();
 		await expect.poll(below).toBe(1);
 		expect(above()).toBe(0);

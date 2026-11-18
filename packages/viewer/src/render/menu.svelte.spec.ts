@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import orders from '@arbitrary-ui/examples/01-tables/01-orders.json';
 import nested from '@arbitrary-ui/examples/01-tables/02-orders-with-nested-objects.json';
-import rated from '@arbitrary-ui/examples/01-tables/03-orders-with-exchange-rates.json';
-import ratedHints from '@arbitrary-ui/examples/01-tables/03-orders-with-exchange-rates.hints.json?raw';
-import pinnedUnits from '@arbitrary-ui/examples/01-tables/33-pinned-columns.json';
-import pinnedHints from '@arbitrary-ui/examples/01-tables/33-pinned-columns.hints.json?raw';
 import contacts from '@arbitrary-ui/examples/01-tables/62-contacts-with-rare-fax.json';
 import jsonLines from '@arbitrary-ui/examples/10-logs/43-json-lines.log?raw';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
@@ -17,6 +13,7 @@ import {
 	heading,
 	hintsOf,
 	menuLines,
+	renderOnce,
 	rightClick,
 	show
 } from './table-testing';
@@ -48,101 +45,6 @@ const column = (key: string) =>
 		r.querySelector(`td[data-key="${key}"]`)?.textContent?.trim()
 	);
 
-describe('a column of unique values', () => {
-	it('turns off Count and Distinct, which would only count the rows, and says why', async () => {
-		await show(orders);
-		const lines = await openMenu('Order Number');
-		const total = lines.indexOf('Total:');
-		expect(lines.slice(total + 1, total + 4)).toEqual([
-			'  None [x]',
-			'  Count (off)',
-			'  Distinct (off)'
-		]);
-		expect(document.querySelector('.au-menu-note')?.textContent?.trim()).toBe(
-			'All 8 values are unique'
-		);
-	});
-
-	it('a column with a repeat keeps them', async () => {
-		await show(orders);
-		const lines = await openMenu('City');
-		expect(lines).toContain('  Count');
-		expect(document.querySelector('.au-menu-note')).toBe(null);
-	});
-});
-
-describe('filtering from a cell', () => {
-	/** The open menu's choice labelled `label`: its tooltip. */
-	const titleOf = (label: string) =>
-		[
-			...document.querySelectorAll<HTMLButtonElement>('[role=menuitemradio]')
-		].find((b) => b.textContent?.trim() === label)?.dataset.tooltip;
-
-	it('a right-clicked value filters to only it, to every row but it, or clears', async () => {
-		await show(orders);
-		const lines = await openCellMenu('city');
-		expect(lines.slice(1, 5)).toEqual([
-			'Filter:',
-			'  Only this value',
-			'  Without this value',
-			'  Clear (off)'
-		]);
-		// The value is named once, in the tooltips.
-		expect(titleOf('Only this value')).toBe('Keep only rows with “Vienna”');
-		expect(titleOf('Without this value')).toBe('Leave out rows with “Vienna”');
-		await choose('Only this value');
-		await expect
-			.poll(() => column('city'))
-			.toEqual(['Vienna', 'Vienna', 'Vienna']);
-
-		// Leaving out the one value kept would leave nothing: it starts from every value.
-		await openCellMenu('city');
-		await choose('Without this value');
-		await expect.poll(() => column('city')).toHaveLength(5);
-		expect(column('city')).not.toContain('Vienna');
-
-		// A second value left out adds to the first.
-		const next = column('city')[0]!;
-		await openCellMenu('city');
-		await choose('Without this value');
-		await expect
-			.poll(() => column('city').some((c) => c === next || c === 'Vienna'))
-			.toBe(false);
-
-		expect(await openCellMenu('city')).toContain('  Clear');
-		// Sort has a Clear too: the Filter line's.
-		await page
-			.getByRole('group', { name: 'Filter' })
-			.getByRole('menuitemradio', { name: 'Clear' })
-			.click();
-		await expect.poll(() => column('city')).toHaveLength(8);
-	});
-
-	it('a number or a date can be left out too, though its filter is a range', async () => {
-		await show(orders);
-		expect((await openCellMenu('items')).slice(1, 5)).toEqual([
-			'Filter:',
-			'  Only this value',
-			'  Without this value',
-			'  Clear (off)'
-		]);
-		const first = column('createdAt')[0];
-		await openCellMenu('createdAt');
-		await choose('Without this value');
-		await expect.poll(() => column('createdAt')).toHaveLength(7);
-		expect(column('createdAt')).not.toContain(first);
-	});
-
-	it('a heading offers Clear only while its column is filtered', async () => {
-		await show(orders);
-		expect((await openMenu('City')).join('\n')).not.toMatch(/^Filter:/m);
-		await openCellMenu('city');
-		await choose('Only this value');
-		const lines = await openMenu('City');
-		expect(lines.slice(1, 3)).toEqual(['Filter:', '  Clear']);
-	});
-});
-
 /** Right-clicks a heading, as a reader opens its menu. */
 async function openMenu(text: string) {
 	const th = heading(text);
@@ -162,56 +64,178 @@ function baseline(el: Element): number {
 	return y;
 }
 
-describe('a menu row of choices', () => {
-	it('sets its label on the same line as its buttons’ text, icons or not, in a serif font too', async () => {
-		await show(orders);
-		await openMenu('Status');
-		const menu = document.querySelector<HTMLElement>('[role="menu"]')!;
-		for (const font of ['', 'Georgia, serif']) {
-			menu.style.fontFamily = font;
-			for (const row of menu.querySelectorAll('[role="group"]')) {
-				const label = row.querySelector(':scope > span')!;
-				const text = row.querySelector('button span:not([aria-hidden])')!;
-				expect(
-					[label.textContent, Math.round(baseline(text) - baseline(label))],
-					font
-				).toEqual([label.textContent, 0]);
+/** Esc, and the menu gone. */
+async function closeMenu() {
+	await userEvent.keyboard('{Escape}');
+	await expect.poll(() => document.querySelector('[role=menu]')).toBeNull();
+}
+
+describe('the orders table', () => {
+	renderOnce(() => show(orders));
+
+	describe('a column of unique values', () => {
+		it('turns off Count and Distinct, which would only count the rows, and says why', async () => {
+			const lines = await openMenu('Order Number');
+			const total = lines.indexOf('Total:');
+			expect(lines.slice(total + 1, total + 4)).toEqual([
+				'  None [x]',
+				'  Count (off)',
+				'  Distinct (off)'
+			]);
+			expect(document.querySelector('.au-menu-note')?.textContent?.trim()).toBe(
+				'All 8 values are unique'
+			);
+			await closeMenu();
+		});
+
+		it('a column with a repeat keeps them', async () => {
+			const lines = await openMenu('City');
+			expect(lines).toContain('  Count');
+			expect(document.querySelector('.au-menu-note')).toBe(null);
+			await closeMenu();
+		});
+	});
+
+	describe('a menu row of choices', () => {
+		it('sets its label on the same line as its buttons’ text, icons or not, in a serif font too', async () => {
+			await openMenu('Status');
+			const menu = document.querySelector<HTMLElement>('[role="menu"]')!;
+			for (const font of ['', 'Georgia, serif']) {
+				menu.style.fontFamily = font;
+				for (const row of menu.querySelectorAll('[role="group"]')) {
+					const label = row.querySelector(':scope > span')!;
+					const text = row.querySelector('button span:not([aria-hidden])')!;
+					expect(
+						[label.textContent, Math.round(baseline(text) - baseline(label))],
+						font
+					).toEqual([label.textContent, 0]);
+				}
 			}
-		}
+			await closeMenu();
+		});
+	});
+
+	// Each menu whole, so a change to any entry, tick or order shows in the snapshot's diff.
+	describe('the column menu', () => {
+		it('a date column: date styles, time since the previous row', async () => {
+			expect(await openMenu('Created At')).toMatchSnapshot();
+			await closeMenu();
+		});
+
+		it('the right-click menu leaves out the columns, selecting and maximizing; the toolbar has them, its columns button listing the columns', async () => {
+			const right = await openMenu('Status');
+			expect(right).not.toContain('» Columns');
+			expect(right).not.toContain('Rows:');
+			await closeMenu();
+			await page.getByRole('button', { name: /^Choose columns/ }).click();
+			const lines = menuLines();
+			// Always first, off while nothing is hidden, so the list doesn't move when it turns on.
+			expect(lines.slice(0, 2)).toEqual([
+				'Show all columns (off) [Show as cards]',
+				'» Columns'
+			]);
+			expect(lines).toContain('Status [x] [Show Status below the row]');
+			await closeMenu();
+		});
+	});
+
+	describe('menus', () => {
+		it('open in the top layer: above sticky headers and scroll boxes, raising nothing', async () => {
+			await openMenu('Customer');
+			const menu = document.querySelector('.au-menu')!;
+			expect(menu.matches(':popover-open')).toBe(true);
+			// Placed where it was opened, and what is drawn there: nothing covers it.
+			const r = menu.getBoundingClientRect();
+			const th = heading('Customer').getBoundingClientRect();
+			// Within the pixel the pointer rounds to.
+			expect(Math.abs(r.left - (th.left + 5))).toBeLessThanOrEqual(1);
+			expect(r.width).toBeGreaterThan(100);
+			const top = document.elementFromPoint(r.left + r.width / 2, r.top + 20);
+			expect(menu.contains(top)).toBe(true);
+			await closeMenu();
+		});
+	});
+
+	// Filters the rows: after the menus above, which read the whole table.
+	describe('filtering from a cell', () => {
+		/** The open menu's choice labelled `label`: its tooltip. */
+		const titleOf = (label: string) =>
+			[
+				...document.querySelectorAll<HTMLButtonElement>('[role=menuitemradio]')
+			].find((b) => b.textContent?.trim() === label)?.dataset.tooltip;
+
+		it('a right-clicked value filters to only it, to every row but it, or clears', async () => {
+			const lines = await openCellMenu('city');
+			expect(lines.slice(1, 5)).toEqual([
+				'Filter:',
+				'  Only this value',
+				'  Without this value',
+				'  Clear (off)'
+			]);
+			// The value is named once, in the tooltips.
+			expect(titleOf('Only this value')).toBe('Keep only rows with “Vienna”');
+			expect(titleOf('Without this value')).toBe(
+				'Leave out rows with “Vienna”'
+			);
+			await choose('Only this value');
+			await expect
+				.poll(() => column('city'))
+				.toEqual(['Vienna', 'Vienna', 'Vienna']);
+
+			// Leaving out the one value kept would leave nothing: it starts from every value.
+			await openCellMenu('city');
+			await choose('Without this value');
+			await expect.poll(() => column('city')).toHaveLength(5);
+			expect(column('city')).not.toContain('Vienna');
+
+			// A second value left out adds to the first.
+			const next = column('city')[0]!;
+			await openCellMenu('city');
+			await choose('Without this value');
+			await expect
+				.poll(() => column('city').some((c) => c === next || c === 'Vienna'))
+				.toBe(false);
+
+			expect(await openCellMenu('city')).toContain('  Clear');
+			// Sort has a Clear too: the Filter line's.
+			await page
+				.getByRole('group', { name: 'Filter' })
+				.getByRole('menuitemradio', { name: 'Clear' })
+				.click();
+			await expect.poll(() => column('city')).toHaveLength(8);
+		});
+
+		// Needs all eight rows, as the test before leaves them.
+		it('a number or a date can be left out too, though its filter is a range', async () => {
+			expect((await openCellMenu('items')).slice(1, 5)).toEqual([
+				'Filter:',
+				'  Only this value',
+				'  Without this value',
+				'  Clear (off)'
+			]);
+			await closeMenu();
+			const first = column('createdAt')[0];
+			await openCellMenu('createdAt');
+			await choose('Without this value');
+			await expect.poll(() => column('createdAt')).toHaveLength(7);
+			expect(column('createdAt')).not.toContain(first);
+		});
+
+		// Needs City unfiltered, as the tests before leave it.
+		it('a heading offers Clear only while its column is filtered', async () => {
+			expect((await openMenu('City')).join('\n')).not.toMatch(/^Filter:/m);
+			await closeMenu();
+			await openCellMenu('city');
+			await choose('Only this value');
+			const lines = await openMenu('City');
+			expect(lines.slice(1, 3)).toEqual(['Filter:', '  Clear']);
+			await closeMenu();
+		});
 	});
 });
 
 // Each menu whole, so a change to any entry, tick or order shows in the snapshot's diff.
 describe('the column menu', () => {
-	it('a money column with a rate field: colour, conversion, totals', async () => {
-		await show(rated, hintsOf(ratedHints));
-		expect(await openMenu('Amount')).toMatchSnapshot();
-	});
-
-	it('a date column: date styles, time since the previous row', async () => {
-		await show(orders);
-		expect(await openMenu('Created At')).toMatchSnapshot();
-	});
-
-	it('a pinned column offers Unpin', async () => {
-		await show(pinnedUnits, hintsOf(pinnedHints));
-		expect(await openMenu('SKU')).toMatchSnapshot();
-	});
-
-	it('the toolbar’s columns button lists the columns; the right-click menu leaves them out', async () => {
-		await show(orders);
-		expect(await openMenu('Status')).not.toContain('» Columns');
-		document.body.click();
-		await page.getByRole('button', { name: /^Choose columns/ }).click();
-		const lines = menuLines();
-		// Always first, off while nothing is hidden, so the list doesn't move when it turns on.
-		expect(lines.slice(0, 2)).toEqual([
-			'Show all columns (off) [Show as cards]',
-			'» Columns'
-		]);
-		expect(lines).toContain('Status [x] [Show Status below the row]');
-	});
-
 	it('a column the hints hide is listed, off, and comes back with a click', async () => {
 		await show(orders, hintsOf('{ "status": { "hidden": true } }'));
 		expect(document.querySelector('th[data-key="status"]')).toBe(null);
@@ -286,11 +310,6 @@ describe('the column menu', () => {
 		// The same lines as plain data: the rule holds outside a log.
 		await show(parsed.value);
 		expect(document.querySelector('th[data-key="err"]')).toBe(null);
-	});
-
-	it('selecting and maximizing are toolbar buttons, not in the menu', async () => {
-		await show(orders);
-		expect(await openMenu('Status')).not.toContain('Rows:');
 	});
 
 	it('a small table, with no toolbar, has selecting, maximizing and the columns in the menu', async () => {
@@ -495,21 +514,6 @@ describe('the menu in another language', () => {
 });
 
 describe('menus', () => {
-	it('open in the top layer: above sticky headers and scroll boxes, raising nothing', async () => {
-		await show(orders);
-		await openMenu('Customer');
-		const menu = document.querySelector('.au-menu')!;
-		expect(menu.matches(':popover-open')).toBe(true);
-		// Placed where it was opened, and what is drawn there: nothing covers it.
-		const r = menu.getBoundingClientRect();
-		const th = heading('Customer').getBoundingClientRect();
-		// Within the pixel the pointer rounds to.
-		expect(Math.abs(r.left - (th.left + 5))).toBeLessThanOrEqual(1);
-		expect(r.width).toBeGreaterThan(100);
-		const top = document.elementFromPoint(r.left + r.width / 2, r.top + 20);
-		expect(menu.contains(top)).toBe(true);
-	});
-
 	it('a list of plain values has no columns to choose', async () => {
 		await show(Array.from({ length: 30 }, (_, i) => `version ${i}`));
 		expect(

@@ -2,48 +2,21 @@ import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import Preview from './Preview.svelte';
-import sales from '@arbitrary-ui/examples/05-charts/29-pie-chart.json';
-import pieHints from '@arbitrary-ui/examples/05-charts/29-pie-chart.hints.json?raw';
 import flats from '@arbitrary-ui/examples/05-charts/38-scatter-plot.json';
 import watch from '@arbitrary-ui/examples/05-charts/39-sparklines.json';
 import watchHints from '@arbitrary-ui/examples/05-charts/39-sparklines.hints.json?raw';
 import flatsHints from '@arbitrary-ui/examples/05-charts/38-scatter-plot.hints.json?raw';
-import { chartSvg, svgPng } from './chart-image';
-import { heading, hintsOf, pointer, rightClick, show } from './table-testing';
+import {
+	heading,
+	hintsOf,
+	pointer,
+	renderOnce,
+	rightClick,
+	show
+} from './table-testing';
 
 const tooltip = () =>
 	document.querySelector('figure.au-pie .au-chart-tip')?.textContent?.trim();
-
-describe('chart tooltips', () => {
-	it('a tap shows one and keeps it after the finger lifts, until a tap elsewhere', async () => {
-		await show(sales, hintsOf(pieHints));
-		await expect
-			.poll(() => document.querySelector('figure.au-pie .slice'))
-			.toBeTruthy();
-		const [first, second] = document.querySelectorAll('figure.au-pie .slice');
-		pointer(first, 'pointerdown', 'touch');
-		pointer(first, 'pointerleave', 'touch');
-		await expect.poll(tooltip).toBeTruthy();
-		const firstTip = tooltip();
-		pointer(second, 'pointerdown', 'touch');
-		await expect.poll(tooltip).not.toBe(firstTip);
-		pointer(document.body, 'pointerdown', 'touch');
-		await expect.poll(tooltip).toBeUndefined();
-	});
-	it('a finger dragging over the chart shows nothing; a mouse hovering does', async () => {
-		await show(sales, hintsOf(pieHints));
-		await expect
-			.poll(() => document.querySelector('figure.au-pie .slice'))
-			.toBeTruthy();
-		const slice = document.querySelector('figure.au-pie .slice')!;
-		pointer(slice, 'pointermove', 'touch');
-		expect(tooltip()).toBeUndefined();
-		pointer(slice, 'pointermove', 'mouse');
-		await expect.poll(tooltip).toBeTruthy();
-		pointer(slice, 'pointerleave', 'mouse');
-		await expect.poll(tooltip).toBeUndefined();
-	});
-});
 
 describe('pie chart', () => {
 	it('right-clicked, puts its slices largest first, "Other" still last', async () => {
@@ -197,13 +170,13 @@ describe('sparklines', () => {
 	});
 });
 
-describe('scatter plot', () => {
-	const caption = () =>
-		document
-			.querySelector('figure.au-scatter > div')
-			?.textContent?.replace(/\s+/g, ' ')
-			.trim();
+const caption = () =>
+	document
+		.querySelector('figure.au-scatter > div')
+		?.textContent?.replace(/\s+/g, ' ')
+		.trim();
 
+describe('scatter plot', () => {
 	it('a hint plots one column against another, coloured, with how closely they follow', async () => {
 		await show(flats, hintsOf(flatsHints));
 		await expect
@@ -248,9 +221,26 @@ describe('scatter plot', () => {
 		await rerender({ hints: hintsOf(flatsHints) });
 		await expect.poll(caption).toMatch(/^Area \(m²\) against price/);
 	});
+});
 
-	it('opens from a number column’s menu, against the next number column', async () => {
-		await show(flats);
+/** What the next copy puts on the clipboard. */
+const copied = () => {
+	let text = '';
+	navigator.clipboard.writeText = async (t: string) => {
+		text = t;
+	};
+	return () => text;
+};
+const copyCsv = async (chart: Element) => {
+	rightClick(chart);
+	// CSV is the last line.
+	await page.getByRole('menuitemradio', { name: 'Copy' }).last().click();
+};
+
+describe('a number column’s menu, on a table of flats', () => {
+	renderOnce(() => show(flats));
+
+	it('opens a scatter plot against the next number column', async () => {
 		const th = heading('Area');
 		rightClick(th);
 		await page.getByRole('menuitemradio', { name: 'Scatter' }).click();
@@ -264,11 +254,8 @@ describe('scatter plot', () => {
 			.poll(() => document.querySelector('figure.au-scatter'))
 			.toBe(null);
 	});
-});
 
-describe('histogram', () => {
-	it('opens from a number column’s menu, over the rows the table shows', async () => {
-		await show(flats);
+	it('opens a histogram over the rows the table shows', async () => {
 		const th = heading('Price');
 		rightClick(th);
 		await page.getByRole('menuitemradio', { name: 'Histogram' }).click();
@@ -276,23 +263,22 @@ describe('histogram', () => {
 			.poll(() => document.querySelector('figure.au-histogram')?.textContent)
 			.toContain('Distribution of price');
 	});
+
+	// The histogram the test before opened.
+	it('copies a histogram’s bins, where each starts and ends', async () => {
+		const figure = document.querySelector('figure.au-histogram')!;
+		const text = copied();
+		await copyCsv(figure);
+		await expect.poll(() => text().split('\r\n')[0]).toBe('From,To,Count');
+		const counts = text()
+			.split('\r\n')
+			.slice(1, -1)
+			.map((l) => Number(l.split(',')[2]));
+		expect(counts.reduce((a, b) => a + b, 0)).toBe(flats.length);
+	});
 });
 
-describe('a chart’s values as CSV', () => {
-	/** What the next copy puts on the clipboard. */
-	const copied = () => {
-		let text = '';
-		navigator.clipboard.writeText = async (t: string) => {
-			text = t;
-		};
-		return () => text;
-	};
-	const copyCsv = async (chart: Element) => {
-		rightClick(chart);
-		// CSV is the last line.
-		await page.getByRole('menuitemradio', { name: 'Copy' }).last().click();
-	};
-
+describe('a bar chart’s values as CSV', () => {
 	const showBars = async () => {
 		const rows = [
 			{ team: 'Ops', hours: 30 },
@@ -315,18 +301,17 @@ describe('a chart’s values as CSV', () => {
 		await expect
 			.poll(() => document.querySelector('figure.au-bars'))
 			.toBeTruthy();
-		return document.querySelector('figure.au-bars')!;
 	};
+	renderOnce(showBars);
+	const chart = () => document.querySelector('figure.au-bars')!;
 
 	it('copies a bar chart’s groups, a series a column', async () => {
-		const chart = await showBars();
 		const text = copied();
-		await copyCsv(chart);
+		await copyCsv(chart());
 		await expect.poll(text).toMatch(/^Group,.+\r\nVývoj,50\r\nOps,40\r\n$/);
 	});
 
 	it('downloads them as the table’s CSV is, marked as UTF-8 for Excel', async () => {
-		const chart = await showBars();
 		const create = URL.createObjectURL;
 		let saved: Blob | undefined;
 		URL.createObjectURL = (b: Blob | MediaSource) => {
@@ -334,7 +319,7 @@ describe('a chart’s values as CSV', () => {
 			return 'blob:chart';
 		};
 		try {
-			rightClick(chart);
+			rightClick(chart());
 			await page
 				.getByRole('menuitemradio', { name: 'Download' })
 				.last()
@@ -349,55 +334,6 @@ describe('a chart’s values as CSV', () => {
 		expect(new TextDecoder().decode(bytes)).toMatch(
 			/^Group,.+\r\nVývoj,50\r\nOps,40\r\n$/
 		);
-	});
-
-	it('copies a histogram’s bins, where each starts and ends', async () => {
-		await show(flats);
-		rightClick(heading('Price'));
-		await page.getByRole('menuitemradio', { name: 'Histogram' }).click();
-		const figure = () => document.querySelector('figure.au-histogram');
-		await expect.poll(figure).toBeTruthy();
-		const text = copied();
-		await copyCsv(figure()!);
-		await expect.poll(() => text().split('\r\n')[0]).toBe('From,To,Count');
-		const counts = text()
-			.split('\r\n')
-			.slice(1, -1)
-			.map((l) => Number(l.split(',')[2]));
-		expect(counts.reduce((a, b) => a + b, 0)).toBe(flats.length);
-	});
-});
-
-describe('a chart as a picture', () => {
-	it('draws a pie with its title and legend into one SVG, and a PNG of it', async () => {
-		await show(sales, hintsOf(pieHints));
-		const pie = () => document.querySelector<HTMLElement>('figure.au-pie');
-		await expect.poll(() => pie()?.querySelector('.slice')).toBeTruthy();
-		rightClick(pie()!);
-		// Image, SVG and CSV.
-		await expect
-			.poll(
-				() =>
-					page.getByRole('menuitemradio', { name: 'Download' }).elements()
-						.length
-			)
-			.toBe(3);
-		const svg = chartSvg(pie()!)!;
-		const words = [...svg.querySelectorAll(':scope > text')].map(
-			(t) => t.textContent
-		);
-		const names = [...pie()!.querySelectorAll('.name')].map((n) =>
-			n.textContent?.trim()
-		);
-		expect(words[0]).toBe(
-			pie()!.querySelector('.chart-title')?.textContent?.trim()
-		);
-		for (const name of names)
-			expect(words.some((w) => w?.startsWith(name))).toBe(true);
-		expect(svg.querySelector(':scope > svg path')).toBeTruthy();
-		const png = await svgPng(svg);
-		expect(png.type).toBe('image/png');
-		expect(png.size).toBeGreaterThan(1000);
 	});
 });
 

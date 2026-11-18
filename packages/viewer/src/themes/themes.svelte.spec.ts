@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { renderOnce, renderView } from '../render/table-testing';
 import Preview from '../render/Preview.svelte';
 import { builtInTheme, builtInThemes } from './index';
 import { pageVariables } from './page';
@@ -49,19 +50,25 @@ describe('themes', () => {
 		expect(section.borderTopWidth).toBe('0px');
 		expect(body.borderLeftWidth).toBe('1px');
 	});
-	it('a theme restyles the preview: its colours, font and background', async () => {
-		await render(Preview, { value: orders, theme: paper.css });
-		await expect.poll(() => style().backgroundColor).toBe('rgb(251, 248, 241)');
-		expect(style().fontFamily).toContain('Charter');
-		expect(style().getPropertyValue('--cat-1').trim()).toBe('#a54b22');
-		// Text takes the theme's ink, not the page's: Paper's neutral-900.
-		expect(style().color).toBe('rgb(36, 31, 25)');
+	describe('a theme on the preview', () => {
+		renderOnce(() => renderView(Preview, { value: orders, theme: paper.css }));
+
+		it('restyles it: its colours, font and background', async () => {
+			await expect
+				.poll(() => style().backgroundColor)
+				.toBe('rgb(251, 248, 241)');
+			expect(style().fontFamily).toContain('Charter');
+			expect(style().getPropertyValue('--cat-1').trim()).toBe('#a54b22');
+			// Text takes the theme's ink, not the page's: Paper's neutral-900.
+			expect(style().color).toBe('rgb(36, 31, 25)');
+		});
+
+		it('its dark version follows the page', async () => {
+			document.documentElement.dataset.theme = 'dark';
+			await expect.poll(() => style().backgroundColor).toBe('rgb(22, 18, 14)');
+		});
 	});
-	it('its dark version follows the page', async () => {
-		document.documentElement.dataset.theme = 'dark';
-		await render(Preview, { value: orders, theme: paper.css });
-		await expect.poll(() => style().backgroundColor).toBe('rgb(22, 18, 14)');
-	});
+
 	it('a file’s own CSS goes on top of the theme', async () => {
 		await render(Preview, {
 			value: orders,

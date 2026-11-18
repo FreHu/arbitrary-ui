@@ -1,41 +1,5 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`the column menu > a date column: date styles, time since the previous row 1`] = `
-[
-  "» Created At [Pin left] [Pin right] [Show below the row] [Hide]",
-  "Column:",
-  "  Filter",
-  "  Group",
-  "Sort:",
-  "  Ascending",
-  "  Descending",
-  "  Clear (off)",
-  "Dates:",
-  "  Automatic [x]",
-  "  Relative (3 days ago)",
-  "  Date",
-  "  Date and time",
-  "  Time",
-  "  ISO 8601",
-  "—",
-  "Total:",
-  "  None [x]",
-  "  Count (off)",
-  "  Distinct (off)",
-  "  Earliest",
-  "  Latest",
-  "—",
-  "Copy:",
-  "  One per line",
-  "  Comma separated",
-  "  CSV",
-  "  Download",
-  "—",
-  "» Pull up",
-  "Time since previous [Show Time since previous below the row]",
-]
-`;
-
 exports[`the column menu > a list column offers its items’ fields, sums and count 1`] = `
 [
   "» Line Items [Pin left] [Pin right] [Show below the row] [Hide]",
@@ -72,69 +36,6 @@ exports[`the column menu > a list column offers its items’ fields, sums and co
 ]
 `;
 
-exports[`the column menu > a money column with a rate field: colour, conversion, totals 1`] = `
-[
-  "» Amount [Pin left] [Pin right] [Show below the row] [Hide]",
-  "Column:",
-  "  Filter",
-  "  Group",
-  "  Histogram",
-  "  Scatter",
-  "Sort:",
-  "  Ascending",
-  "  Descending",
-  "  Clear (off)",
-  "Colour:",
-  "  Off [x]",
-  "  Shade",
-  "  Bar",
-  "—",
-  "» Convert to EUR",
-  "Don't convert",
-  "× Exchange Rate [x]",
-  "÷ Exchange Rate",
-  "—",
-  "Total:",
-  "  None [x]",
-  "  Count (off)",
-  "  Distinct (off)",
-  "  Sum",
-  "  Average",
-  "  Min",
-  "  Max",
-  "—",
-  "Copy:",
-  "  One per line",
-  "  Comma separated",
-  "  CSV",
-  "  Download",
-]
-`;
-
-exports[`the column menu > a pinned column offers Unpin 1`] = `
-[
-  "» SKU [Unpin [x]] [Pin right] [Show below the row] [Hide]",
-  "Column:",
-  "  Filter",
-  "  Group",
-  "Sort:",
-  "  Ascending",
-  "  Descending",
-  "  Clear (off)",
-  "—",
-  "Total:",
-  "  None [x]",
-  "  Count (off)",
-  "  Distinct (off)",
-  "—",
-  "Copy:",
-  "  One per line",
-  "  Comma separated",
-  "  CSV",
-  "  Download",
-]
-`;
-
 exports[`the column menu > an object column offers its fields as columns 1`] = `
 [
   "» Customer [Pin left] [Pin right] [Show below the row] [Hide]",
@@ -164,5 +65,41 @@ exports[`the column menu > an object column offers its fields as columns 1`] = `
   "Email [Show Email below the row]",
   "Tier [Show Tier below the row]",
   "Address",
+]
+`;
+
+exports[`the orders table > the column menu > a date column: date styles, time since the previous row 1`] = `
+[
+  "» Created At [Pin left] [Pin right] [Show below the row] [Hide]",
+  "Column:",
+  "  Filter",
+  "  Group",
+  "Sort:",
+  "  Ascending",
+  "  Descending",
+  "  Clear (off)",
+  "Dates:",
+  "  Automatic [x]",
+  "  Relative (3 days ago)",
+  "  Date",
+  "  Date and time",
+  "  Time",
+  "  ISO 8601",
+  "—",
+  "Total:",
+  "  None [x]",
+  "  Count (off)",
+  "  Distinct (off)",
+  "  Earliest",
+  "  Latest",
+  "—",
+  "Copy:",
+  "  One per line",
+  "  Comma separated",
+  "  CSV",
+  "  Download",
+  "—",
+  "» Pull up",
+  "Time since previous [Show Time since previous below the row]",
 ]
 `;

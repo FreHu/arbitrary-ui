@@ -9,7 +9,7 @@ import junit from '@arbitrary-ui/examples/11-xml/74-junit-report.xml?raw';
 import sitemap from '@arbitrary-ui/examples/11-xml/75-sitemap.xml?raw';
 import pom from '@arbitrary-ui/examples/11-xml/76-maven-pom.xml?raw';
 import './render/layout.css';
-import { tooltipOf } from './render/table-testing';
+import { renderOnce, renderView, tooltipOf } from './render/table-testing';
 import type { ViewerDoc } from './types';
 import Viewer from './Viewer.svelte';
 
@@ -63,13 +63,6 @@ describe('XML', () => {
 			.toBe(5);
 	});
 
-	it("shows a sitemap's pages as one table", async () => {
-		await show(sitemap, '75-sitemap.xml');
-		await expect
-			.poll(() => tableWith('Loc', 'Lastmod', 'Changefreq', 'Priority')?.rows)
-			.toBe(22);
-	});
-
 	it("shows a build file's dependencies as a table, its comments on what they explain", async () => {
 		await show(pom, '76-maven-pom.xml');
 		await expect
@@ -81,34 +74,45 @@ describe('XML', () => {
 			'Versions used in more than one place below'
 		);
 	});
-
-	it('says where an Alt+clicked value sits in the XML', async () => {
+	describe('a sitemap', () => {
 		const ranges: (TextRange | undefined)[] = [];
 		const paths: Path[] = [];
-		await page.viewport(1400, 1000);
-		await render(Viewer, {
-			doc: doc(sitemap, '75-sitemap.xml'),
-			host: {
-				showInSource: (r: TextRange | undefined, path: Path) => {
-					ranges.push(r);
-					paths.push(path);
+		renderOnce(async () => {
+			await page.viewport(1400, 1000);
+			await renderView(Viewer, {
+				doc: doc(sitemap, '75-sitemap.xml'),
+				host: {
+					showInSource: (r: TextRange | undefined, path: Path) => {
+						ranges.push(r);
+						paths.push(path);
+					}
 				}
-			}
+			});
+			await expect.poll(() => document.querySelector('.au-table')).toBeTruthy();
 		});
-		await expect.poll(() => tableWith('Loc')?.rows).toBe(22);
-		const cell = page
-			.getByText('shop.example.com/help/returns', { exact: true })
-			.element();
-		cell.dispatchEvent(
-			new MouseEvent('click', {
-				bubbles: true,
-				cancelable: true,
-				altKey: true
-			})
-		);
-		expect(paths[0]).toEqual(['urlset', 'url', 15, 'loc']);
-		expect(sitemap.slice(ranges[0]!.start, ranges[0]!.end)).toBe(
-			'<loc>https://shop.example.com/help/returns</loc>'
-		);
+
+		it("shows a sitemap's pages as one table", async () => {
+			await expect
+				.poll(() => tableWith('Loc', 'Lastmod', 'Changefreq', 'Priority')?.rows)
+				.toBe(22);
+		});
+
+		it('says where an Alt+clicked value sits in the XML', async () => {
+			await expect.poll(() => tableWith('Loc')?.rows).toBe(22);
+			const cell = page
+				.getByText('shop.example.com/help/returns', { exact: true })
+				.element();
+			cell.dispatchEvent(
+				new MouseEvent('click', {
+					bubbles: true,
+					cancelable: true,
+					altKey: true
+				})
+			);
+			expect(paths[0]).toEqual(['urlset', 'url', 15, 'loc']);
+			expect(sitemap.slice(ranges[0]!.start, ranges[0]!.end)).toBe(
+				'<loc>https://shop.example.com/help/returns</loc>'
+			);
+		});
 	});
 });

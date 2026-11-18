@@ -4,6 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
 import { folderOf, folderPath } from '@arbitrary-ui/core/input/folder-path';
 import Preview from './Preview.svelte';
+import { renderOnce, renderView } from './table-testing';
 import './layout.css';
 
 const picture = () =>
@@ -35,7 +36,7 @@ function showFile(
 		webMedia?: { on: boolean; turnOn(): void };
 	} = {}
 ) {
-	return render(Preview, {
+	return renderView(Preview, {
 		value: parseMarkdown(text),
 		webMedia,
 		localFile: (path: string) => {
@@ -139,40 +140,47 @@ const webImgs = () =>
 	);
 
 describe('markdown images from the web, with web media off', () => {
-	it('say how many the page holds, load none, and show them on asking', async () => {
-		await showFile(README, { webMedia: web() });
-		await expect
-			.element(
-				page.getByText("3 images from the web aren't shown", { exact: false })
-			)
-			.toBeVisible();
-		expect(webImgs()).toEqual([]);
-		await page.getByRole('button', { name: 'Show them' }).click();
-		await expect.poll(() => webImgs().length).toBe(3);
-		for (const img of webImgs()) expect(img.referrerPolicy).toBe('no-referrer');
-		expect(page.getByRole('button', { name: 'Show them' }).query()).toBeNull();
-	});
-
-	it('turn web media on for every file through the host', async () => {
+	describe('in a readme', () => {
 		const media = web();
-		await showFile(README, { webMedia: media });
-		await page
-			.getByRole('button', { name: 'Always load from the web' })
-			.click();
-		expect(media.turned).toBe(1);
-	});
+		renderOnce(() => showFile(README, { webMedia: media }));
 
-	it('keep the link an image was inside: its alt text goes where the author meant', async () => {
-		await showFile(README, { webMedia: web() });
-		const build = page.getByRole('link', { name: 'Build', exact: true });
-		await expect
-			.element(build)
-			.toHaveAttribute('href', 'https://code.example.invalid/acme');
-		expect(build.element().querySelector('a')).toBeNull();
-		// One not in a link is a link to the image, as before.
-		await expect
-			.element(page.getByRole('link', { name: 'Screenshot' }))
-			.toHaveAttribute('href', 'https://img.example.invalid/shot.png');
+		it('keep the link an image was inside: its alt text goes where the author meant', async () => {
+			const build = page.getByRole('link', { name: 'Build', exact: true });
+			await expect
+				.element(build)
+				.toHaveAttribute('href', 'https://code.example.invalid/acme');
+			expect(build.element().querySelector('a')).toBeNull();
+			// One not in a link is a link to the image, as before.
+			await expect
+				.element(page.getByRole('link', { name: 'Screenshot' }))
+				.toHaveAttribute('href', 'https://img.example.invalid/shot.png');
+		});
+
+		it('turn web media on for every file through the host', async () => {
+			await page
+				.getByRole('button', { name: 'Always load from the web' })
+				.click();
+			expect(media.turned).toBe(1);
+		});
+
+		// The host this page has doesn't turn web media on, so the offer stays.
+		it('say how many the page holds, load none, and show them on asking', async () => {
+			await expect
+				.element(
+					page.getByText("3 images from the web aren't shown", {
+						exact: false
+					})
+				)
+				.toBeVisible();
+			expect(webImgs()).toEqual([]);
+			await page.getByRole('button', { name: 'Show them' }).click();
+			await expect.poll(() => webImgs().length).toBe(3);
+			for (const img of webImgs())
+				expect(img.referrerPolicy).toBe('no-referrer');
+			expect(
+				page.getByRole('button', { name: 'Show them' }).query()
+			).toBeNull();
+		});
 	});
 
 	it('show unasked once the reader turned web media on', async () => {

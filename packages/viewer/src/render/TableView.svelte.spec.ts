@@ -26,6 +26,8 @@ import {
 	dragSideways,
 	heading,
 	hintsOf,
+	menuLines,
+	renderOnce,
 	rightClick,
 	selectedCount,
 	show,
@@ -33,6 +35,7 @@ import {
 	text
 } from './table-testing';
 import { MIN_COLUMN_WIDTH } from './column-window';
+import { reportOf } from '../report';
 
 describe('opening cells', () => {
 	it('cells in different rows stay open together; another cell of the same row takes its place', async () => {
@@ -290,13 +293,18 @@ describe('selecting rows', () => {
 		);
 	});
 
-	it('arrows move the active row, Space ticks it, Shift+arrow extends', async () => {
+	it('arrows move the active row, Space ticks it, Shift+arrow extends; the table is the grid that has focus, and names the row the arrows reached', async () => {
 		await show(orders);
 		await page.getByRole('button', { name: 'Select rows' }).click();
+		await expect.poll(() => document.activeElement).toBe(table());
+		expect(table().getAttribute('role')).toBe('grid');
 		await userEvent.keyboard('{ArrowDown}{ArrowDown}');
 		const active = () =>
 			bodyRows().findIndex((r) => r.classList.contains('au-active'));
 		expect(active()).toBe(1);
+		expect(
+			document.getElementById(table().getAttribute('aria-activedescendant')!)
+		).toBe(bodyRows()[1]);
 		await userEvent.keyboard(' ');
 		expect(selectedCount()).toBe(1);
 		await userEvent.keyboard('{Shift>}{ArrowDown}{/Shift}');
@@ -416,9 +424,52 @@ describe('cells', () => {
 	});
 });
 
+/** Right-clicks a heading, as a reader opens its menu: the menu a line per entry, once it has settled. */
+async function openMenu(text: string) {
+	rightClick(heading(text));
+	await expect.element(page.getByRole('menu')).toBeVisible();
+	// The frame after it shows, when it counts whether the column's values are all unique.
+	await new Promise((r) =>
+		requestAnimationFrame(() => setTimeout(() => setTimeout(r)))
+	);
+	return menuLines();
+}
+
+const closeMenu = async () => {
+	await userEvent.keyboard('{Escape}');
+	await expect.poll(() => document.querySelector('[role=menu]')).toBeNull();
+};
+
 describe('pinned columns', () => {
+	renderOnce(() => show(pinnedUnits, hintsOf(pinnedHints)));
+
+	// The menu whole, so a change to any entry, tick or order shows in the snapshot's diff.
+	it('a pinned column’s menu offers Unpin', async () => {
+		expect(await openMenu('SKU')).toMatchSnapshot();
+		await closeMenu();
+	});
+
+	it('a column pinned right comes last and stays at the right edge as the table scrolls', async () => {
+		const box = table().closest<HTMLElement>('.scroll-box')!;
+		const total = () =>
+			table().querySelector<HTMLElement>('th[data-key="total"]')!;
+		/** Gap between the column's right side and the box's visible right edge. */
+		const gap = () =>
+			Math.round(
+				box.getBoundingClientRect().left
+					+ box.clientLeft
+					+ box.clientWidth
+					- total().getBoundingClientRect().right
+			);
+		expect(total().matches('th:last-child.pinned.pin-edge-right')).toBe(true);
+		await expect.poll(gap).toBe(0);
+		box.scrollLeft = box.scrollWidth / 3;
+		await expect.poll(gap).toBe(0);
+		box.scrollLeft = 0;
+	});
+
+	// Turns selecting on: last.
 	it('stick at offsets that add up the widths before them, checkboxes included', async () => {
-		await show(pinnedUnits, hintsOf(pinnedHints));
 		const pinned = () =>
 			[...table().querySelectorAll<HTMLElement>('thead th[data-pin]')].map(
 				(th) => ({
@@ -439,24 +490,6 @@ describe('pinned columns', () => {
 
 		await page.getByRole('button', { name: 'Select rows' }).click();
 		await expect.poll(drift).toEqual([0, 0, 0]);
-	});
-	it('a column pinned right comes last and stays at the right edge as the table scrolls', async () => {
-		await show(pinnedUnits, hintsOf(pinnedHints));
-		const box = table().closest<HTMLElement>('.scroll-box')!;
-		const total = () =>
-			table().querySelector<HTMLElement>('th[data-key="total"]')!;
-		/** Gap between the column's right side and the box's visible right edge. */
-		const gap = () =>
-			Math.round(
-				box.getBoundingClientRect().left
-					+ box.clientLeft
-					+ box.clientWidth
-					- total().getBoundingClientRect().right
-			);
-		expect(total().matches('th:last-child.pinned.pin-edge-right')).toBe(true);
-		await expect.poll(gap).toBe(0);
-		box.scrollLeft = box.scrollWidth / 3;
-		await expect.poll(gap).toBe(0);
 	});
 });
 
@@ -585,18 +618,6 @@ describe('a JSON Schema', () => {
 });
 
 describe('computed columns', () => {
-	it('a converted column is marked as calculated, its source named on hover', async () => {
-		await show(rated, hintsOf(ratedHints));
-		const th = heading('Amount (EUR)');
-		expect(th.querySelector('.au-derived')?.getAttribute('aria-label')).toBe(
-			'Calculated'
-		);
-		expect(th.querySelector('button')?.dataset.tooltip).toContain(
-			'Converted here from Amount'
-		);
-		expect(heading('Amount').querySelector('.au-derived')).toBe(null);
-	});
-
 	it('the added columns hold what a copy with the added fields writes', async () => {
 		const value = JSON.parse(addedText) as unknown;
 		const hints = hintsOf(addedHints);
@@ -630,9 +651,21 @@ describe('computed columns', () => {
 	});
 });
 
-describe('totals', () => {
-	it('a hinted sum shows in a sticky footer, right-aligned', async () => {
-		await show(rated, hintsOf(ratedHints));
+describe('orders with exchange rates', () => {
+	renderOnce(() => show(rated, hintsOf(ratedHints)));
+
+	it('a converted column is marked as calculated, its source named on hover', () => {
+		const th = heading('Amount (EUR)');
+		expect(th.querySelector('.au-derived')?.getAttribute('aria-label')).toBe(
+			'Calculated'
+		);
+		expect(th.querySelector('button')?.dataset.tooltip).toContain(
+			'Converted here from Amount'
+		);
+		expect(heading('Amount').querySelector('.au-derived')).toBe(null);
+	});
+
+	it('a hinted sum shows in a sticky footer, right-aligned', () => {
 		const cells = [...table().querySelectorAll('tfoot td')].filter((td) =>
 			td.textContent?.trim()
 		);
@@ -646,5 +679,32 @@ describe('totals', () => {
 			'0px',
 			'right'
 		]);
+	});
+
+	// The report counts what the page shows: the command line can't drift from what a reader sees.
+	it('the report’s totals, the converted column’s included, as the totals row reads them', async () => {
+		const [report] = reportOf(rated, hintsOf(ratedHints), {
+			locale: 'en-US',
+			timeZone: 'UTC'
+		});
+		expect(report.totals.map((t) => t.column)).toEqual(['amount_EUR']);
+		const shownTotals = () =>
+			new Map(
+				[
+					...document.querySelectorAll<HTMLElement>('.au-tf[data-aggregate]')
+				].map((td) => [
+					td.dataset.key!,
+					(td.textContent ?? '').replace(/\s+/g, ' ').trim()
+				])
+			);
+		await expect.poll(() => shownTotals().size).toBe(report.totals.length);
+		for (const t of report.totals)
+			expect(shownTotals().get(t.column)).toContain(t.text);
+	});
+
+	// The menu whole, so a change to any entry, tick or order shows in the snapshot's diff.
+	it('a money column’s menu with a rate field: colour, conversion, totals', async () => {
+		expect(await openMenu('Amount')).toMatchSnapshot();
+		await closeMenu();
 	});
 });

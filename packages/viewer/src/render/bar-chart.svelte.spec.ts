@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import { render } from 'vitest-browser-svelte';
 import type { Stack } from '@arbitrary-ui/core/infer/bars';
 import BarChart from './BarChart.svelte';
 import { chartSvg } from './chart-image';
-import { pointer, rightClick } from './table-testing';
+import { pointer, renderOnce, renderView, rightClick } from './table-testing';
 
 /** Groups `labels` with a series per entry of `series`, its values in the groups' order. */
 function stackOf(labels: string[], series: Record<string, number[]>): Stack {
@@ -29,11 +28,11 @@ const MONTHS = ['Jul', 'Aug', 'Sep'];
 const format = (n: number) => String(n);
 
 async function drawn(props: Record<string, unknown>) {
-	await render(BarChart, {
+	await renderView(BarChart, {
 		title: 'Orders',
 		format,
 		...props
-	} as never);
+	});
 	await expect
 		.poll(() => document.querySelectorAll('figure.au-bars rect.seg').length)
 		.toBeGreaterThan(0);
@@ -64,48 +63,54 @@ const ordersWithTarget = {
 };
 
 describe('bar chart', () => {
-	it('draws lines over the bars: a point at each group’s middle, on the bars’ scale', async () => {
-		const figure = await drawn(ordersWithTarget);
-		const bars = boxes(figure, 'rect.seg');
-		const points = pointsOf(figure);
-		expect(points).toHaveLength(3);
-		points.forEach((p, i) =>
-			expect(p.x).toBeCloseTo(bars[i].left + bars[i].width / 2, 0)
-		);
-		// One scale: the line's 300 at the top of the 300 bar, its 400 the top of the plot.
-		expect(points[0].y).toBeCloseTo(bars[2].top, 0);
-		expect(points[1].y).toBeLessThan(bars[2].top);
-		expect(bars[2].height).toBeCloseTo(bars[0].height * 3, 0);
+	describe('with a line over its columns', () => {
+		renderOnce(() => drawn(ordersWithTarget));
+		const chart = () => document.querySelector<HTMLElement>('figure.au-bars')!;
 
-		expect(
-			[...figure.querySelectorAll('.legend-item')].map((l) =>
-				l.textContent?.trim()
-			)
-		).toEqual(['Orders', 'Target']);
+		it('draws lines over the bars: a point at each group’s middle, on the bars’ scale', async () => {
+			const figure = chart();
+			const bars = boxes(figure, 'rect.seg');
+			const points = pointsOf(figure);
+			expect(points).toHaveLength(3);
+			points.forEach((p, i) =>
+				expect(p.x).toBeCloseTo(bars[i].left + bars[i].width / 2, 0)
+			);
+			// One scale: the line's 300 at the top of the 300 bar, its 400 the top of the plot.
+			expect(points[0].y).toBeCloseTo(bars[2].top, 0);
+			expect(points[1].y).toBeLessThan(bars[2].top);
+			expect(bars[2].height).toBeCloseTo(bars[0].height * 3, 0);
 
-		// Hovering a group shows every series' value there.
-		const hits = figure.querySelectorAll('rect.hit');
-		expect(hits).toHaveLength(3);
-		pointer(hits[1], 'pointermove', 'mouse');
-		await expect.poll(tipText).toBe('Aug Orders · 200 Target · 400');
-		pointer(hits[1], 'pointerleave', 'mouse');
-		await expect.poll(tipText).toBeUndefined();
+			expect(
+				[...figure.querySelectorAll('.legend-item')].map((l) =>
+					l.textContent?.trim()
+				)
+			).toEqual(['Orders', 'Target']);
 
-		// The picture draws the lines.
-		expect(chartSvg(figure)?.querySelector('polyline')).toBeTruthy();
-	});
+			// Hovering a group shows every series' value there.
+			const hits = figure.querySelectorAll('rect.hit');
+			expect(hits).toHaveLength(3);
+			pointer(hits[1], 'pointermove', 'mouse');
+			await expect.poll(tipText).toBe('Aug Orders · 200 Target · 400');
+			pointer(hits[1], 'pointerleave', 'mouse');
+			await expect.poll(tipText).toBeUndefined();
 
-	it('takes the lines along as CSV, a column each after the bars', async () => {
-		const figure = await drawn(ordersWithTarget);
-		let text = '';
-		navigator.clipboard.writeText = async (t: string) => {
-			text = t;
-		};
-		rightClick(figure);
-		await page.getByRole('menuitemradio', { name: 'Copy' }).last().click();
-		await expect
-			.poll(() => text)
-			.toBe('Group,Orders,Target\r\nJul,100,300\r\nAug,200,400\r\nSep,300,100');
+			// The picture draws the lines.
+			expect(chartSvg(figure)?.querySelector('polyline')).toBeTruthy();
+		});
+
+		it('takes the lines along as CSV, a column each after the bars', async () => {
+			let text = '';
+			navigator.clipboard.writeText = async (t: string) => {
+				text = t;
+			};
+			rightClick(chart());
+			await page.getByRole('menuitemradio', { name: 'Copy' }).last().click();
+			await expect
+				.poll(() => text)
+				.toBe(
+					'Group,Orders,Target\r\nJul,100,300\r\nAug,200,400\r\nSep,300,100\r\n'
+				);
+		});
 	});
 
 	it('draws several series side by side when grouped', async () => {

@@ -83,6 +83,8 @@ Styles (`src/render/*.css`; the classes are listed in [docs/styling.md](../../do
 - Node specs (`*.spec.ts`): `npx vitest run --project viewer`. A path narrows it.
 - Rendering specs (`*.svelte.spec.ts`, in `src/render/`, `src/themes/` and `src/`): `npx vitest run --project browser packages/viewer`. One Chromium at a time. A file path runs one spec.
 - `render/table-testing.ts`: `show(value, hints, format)` renders `Preview` in a 1400×1000 window with the page stylesheet; `showMarkdown(text)`; `headingEntries`, `currentHeading`; `withPlugin(plugin)` installs a plugin for one spec file.
+- One render for several tests: `renderOnce(rendering)` (`render/render-once.svelte.ts`, also exported by `table-testing.ts`) inside a `describe` renders before its first test and keeps the page until its last; components go through `renderView(Component, props)` so the per-test cleanup leaves them. `show` returns `{ rerender }`. Read-only tests first, state-changing ones last; a test that needs an earlier one's state says so in a comment, and fails when run alone.
+- `render/keyboard-testing.ts`: `tabTo(target)` tabs until focus reaches it, `focused()`.
 - `render/FenceTesting.svelte`: a fence view that prints its code, language and whether the page's context reached it. `render/ThrowsTesting.svelte`: a view that always throws, for the render-failed spec.
 - `render/schema-check-testing.svelte.ts`: `proxied(value, files)` holds a document in deep `$state`, as a host might.
 - `render/worker-channel.test.worker.ts`: the worker behind `worker-channel.svelte.spec.ts`.
