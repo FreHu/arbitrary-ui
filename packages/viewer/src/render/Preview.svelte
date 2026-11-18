@@ -3,6 +3,7 @@
 	import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
 	import { SvelteMap } from 'svelte/reactivity';
 	import { styleParent } from './shadow';
+	import { cssForPage } from './web-css';
 	import { maskValue } from '@arbitrary-ui/core/infer/mask';
 	import { normalize } from '@arbitrary-ui/core/infer/normalize';
 	import { formatCount } from '@arbitrary-ui/core/infer/intl';
@@ -408,8 +409,10 @@
 
 	// The theme, then the file's own CSS: later in the page, so the file's wins a tie. Both are
 	// nested under .au-root, so bare selectors only reach the preview. textContent (not
-	// innerHTML) means a stray </style> can't escape into markup.
+	// innerHTML) means a stray </style> can't escape into markup. What they'd load from the web
+	// waits for the reader's web media setting.
 	$effect(() => {
+		const webOn = !!webMedia?.on;
 		const sheets = (
 			[
 				['theme', theme],
@@ -420,7 +423,7 @@
 			.map(([kind, text]) => {
 				const el = document.createElement('style');
 				el.dataset.arbitraryUi = kind;
-				el.textContent = `.au-root {\n${text}\n}`;
+				el.textContent = cssForPage(`.au-root {\n${text}\n}`, webOn);
 				styleParent(root).append(el);
 				return el;
 			});

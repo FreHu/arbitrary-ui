@@ -11,6 +11,7 @@ import {
 } from './render/context';
 import { builtInThemes, type Theme } from './themes/index';
 import { pageVariables } from './themes/page';
+import { cssForPage } from './render/web-css';
 import type { Fonts } from './types';
 
 export const THEME_CHOICES = ['system', 'light', 'dark'] as const;
@@ -186,7 +187,10 @@ export class DisplaySettings {
 		$effect(() => {
 			const el = document.createElement('style');
 			el.dataset.arbitraryUi = 'page-theme';
-			el.textContent = pageVariables(this.themeCss);
+			el.textContent = cssForPage(
+				pageVariables(this.themeCss),
+				this.webMedia.on
+			);
 			document.head.append(el);
 			return () => el.remove();
 		});

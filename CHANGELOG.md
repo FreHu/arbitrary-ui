@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-18
 
+- A file's CSS loads nothing from the web until you turn on **Load images and sounds from the web**: a background or font it names on another site waits for that setting, the rest of the CSS applies at once, and images by a relative path or `data:` show as before.
 - The web app's sidebar starts with its Themes folded, as a theme is picked in the display settings too; once you open them, they stay open on your next visit.
 - The VS Code preview has the display settings: rows per page, where the page buttons go, fonts, number and date format, time zone, relative dates and headings as written in the data, kept for every preview and after VS Code restarts; light or dark, the language and the theme stay VS Code's.
 - In VS Code, **Make JSON Schema from the Data with Arbitrary UI** (Command Palette, or the preview's **…** menu) writes `orders.schema.json` beside the data, as `arbitrary-ui infer-schema` does, and opens it; it asks before replacing one, names the values it left out as likely mistakes, and the preview, still on the data, flags them.
