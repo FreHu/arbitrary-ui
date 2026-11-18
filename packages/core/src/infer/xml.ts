@@ -11,7 +11,14 @@
 import { SaxesParser } from 'saxes';
 import { namesWrittenAsIs } from './csv';
 import { BOOLEAN, NUMBER } from './guards';
-import { pathPattern, type Hints, type Path } from './hints';
+import {
+	EVERY,
+	everyPattern,
+	pathPattern,
+	type EverySegment,
+	type Hints,
+	type Path
+} from './hints';
 import type { TextRange } from './locate';
 import { setOwn } from './record';
 
@@ -224,10 +231,6 @@ function openBelowRoot(root: Element, shape: Shape): string[] {
 	return out;
 }
 
-/** A path segment for every item of a list. */
-const EVERY = Symbol('every item');
-type Segment = string | number | typeof EVERY;
-
 /**
  * Comments as descriptions of the element right below them, the way YAML's describe the key below:
  * above one item of a list, that item; inside list items, that element in every item, so a
@@ -235,16 +238,16 @@ type Segment = string | number | typeof EVERY;
  */
 function xmlComments(root: Element, shape: Shape): Hints {
 	const out: Hints = {};
-	const add = (path: Segment[], comments: string[]) => {
+	const add = (path: EverySegment[], comments: string[]) => {
 		if (!comments.length) return;
-		const at = `$${path.map((s) => (s === EVERY ? '[*]' : pathPattern([s]).slice(1))).join('')}`;
+		const at = everyPattern(path);
 		const description = comments.join('\n');
 		const before = out[at]?.description;
 		out[at] = {
 			description: before ? `${before}\n${description}` : description
 		};
 	};
-	const walk = (el: Element, key: string, path: Segment[]) => {
+	const walk = (el: Element, key: string, path: EverySegment[]) => {
 		for (const [name, children] of byName(el)) {
 			const k = childKey(key, name);
 			const list = shape.lists.has(k);

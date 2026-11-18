@@ -385,6 +385,14 @@ export function pathPattern(path: Path): string {
 	return `$${path.map(segment).join('')}`;
 }
 
+/** A path segment for every item of a list, `[*]` in a hint key. */
+export const EVERY = Symbol('every item');
+export type EverySegment = string | number | typeof EVERY;
+
+/** The hint key of a path that may say every item of a list: `$.orders[*].amount`. */
+export const everyPattern = (path: EverySegment[]): string =>
+	`$${path.map((s) => (s === EVERY ? '[*]' : pathPattern([s]).slice(1))).join('')}`;
+
 const compiled = new WeakMap<
 	Hints,
 	{ names: Map<string, Hint>; paths: Rule[] }

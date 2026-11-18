@@ -8,7 +8,7 @@ import {
 	type Document,
 	type Node
 } from 'yaml';
-import { pathPattern, type Hints } from './hints';
+import { EVERY, everyPattern, type EverySegment, type Hints } from './hints';
 import { yamlDuplicates, type DuplicateKey } from './duplicates';
 
 /** Integers beyond 2^53 stay exact as BigInt, the rest are numbers, as with JSON. */
@@ -79,10 +79,6 @@ const commentText = (c: string | null | undefined) =>
 		.join('\n')
 		.trim() || undefined;
 
-/** A path segment for every item of a list. */
-const EVERY = Symbol('every item');
-type Segment = string | number | typeof EVERY;
-
 /**
  * The comments in a YAML file as descriptions of what they describe, the way a JSON Schema's
  * `description`s are: a comment above a key, or after its value on the same line, describes that
@@ -93,17 +89,17 @@ export function yamlComments(text: string): Hints {
 	const out: Hints = {};
 	const docs = parseAllDocuments(text);
 	if (!Array.isArray(docs)) return out;
-	const add = (path: Segment[], ...comments: (string | null | undefined)[]) => {
+	const add = (
+		path: EverySegment[],
+		...comments: (string | null | undefined)[]
+	) => {
 		const description = comments.map(commentText).filter(Boolean).join('\n');
-		if (description && path.length)
-			out[
-				`$${path.map((s) => (s === EVERY ? '[*]' : pathPattern([s]).slice(1))).join('')}`
-			] = { description };
+		if (description && path.length) out[everyPattern(path)] = { description };
 	};
 	// The parser hangs a comment above a collection's first entry on the collection itself, and
 	// one opening a later document (after ---) on the document: both describe that first entry,
 	// unless a blank line (the entry's spaceBefore) sets them apart.
-	const walk = (node: unknown, path: Segment[], lead?: string | null) => {
+	const walk = (node: unknown, path: EverySegment[], lead?: string | null) => {
 		if (!isMap(node) && !isSeq(node)) return;
 		const above = (i: number, entry: Node) =>
 			i === 0 && !entry.spaceBefore ? [lead, node.commentBefore] : [];
