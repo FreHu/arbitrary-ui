@@ -260,11 +260,17 @@
 		{/if}
 		{#key current?.id}
 			{#if view === 'outline'}
-				<Outline value={summary.value} />
+				<Outline
+					value={summary.value}
+					locale={format.locale}
+				/>
 			{:else if view === 'structure'}
 				<!-- Boxes laid out on a surface that pans: it fills a height, so it is given one. -->
 				<div class="structure">
-					<StructureView value={summary.value} />
+					<StructureView
+						value={summary.value}
+						locale={format.locale}
+					/>
 				</div>
 			{:else}
 				<Preview

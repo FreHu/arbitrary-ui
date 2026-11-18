@@ -3,6 +3,7 @@
 	import type { ColumnKey } from '@arbitrary-ui/core/infer/shape';
 	import { PIN_INDEX, PIN_SELECT, type Strip, type Total } from './table-view';
 	import { t as tr } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { countFormatter } from './context';
 
 	/** The footer row: each column's total, labelled, sticking to the bottom while rows scroll. */
 	let {
@@ -34,6 +35,8 @@
 		oncontextmenu: (e: MouseEvent, column: ColumnKey) => void;
 	} = $props();
 
+	const count = countFormatter();
+
 	/** Numbers, and counts of anything, line up right. */
 	const alignRight = (i: number, t: Total | undefined) =>
 		numeric[i] || t?.fn === 'count' || t?.fn === 'distinct';
@@ -43,7 +46,7 @@
 		if (t?.leftOut)
 			return tr('table.totalLeftOut', {
 				count: t.leftOut,
-				n: t.leftOut.toLocaleString()
+				n: count(t.leftOut)
 			});
 		return undefined;
 	}

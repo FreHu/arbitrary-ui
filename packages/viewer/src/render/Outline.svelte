@@ -11,7 +11,8 @@
 	import { DocumentFind } from './document-find.svelte';
 	import FindBox from './FindBox.svelte';
 	import ContextMenu from './ContextMenu.svelte';
-	import { countFormatter, type Reveal } from './context';
+	import { settings, type Reveal } from './context';
+	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 	import type { MenuItem } from './menu';
 	import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 	import MarkdownOutline from './MarkdownOutline.svelte';
@@ -32,8 +33,11 @@
 		markPaths = false,
 		spellings,
 		find: shared,
-		ongo
+		ongo,
+		locale
 	}: {
+		/** How numbers are written; unset, as the page's settings say (see RenderSettings). */
+		locale?: string;
 		value: unknown;
 		/** A path to open the way to, bring into view and flash. */
 		reveal?: Reveal;
@@ -384,7 +388,8 @@
 
 	// svelte-ignore state_referenced_locally
 	const find = shared ?? new DocumentFind();
-	const fmt = countFormatter();
+	const s = settings();
+	const fmt = (n: number) => formatCount(n, locale ?? s.format.locale);
 	$effect(() => {
 		if (shared || value instanceof MarkdownDoc) return;
 		const v = value;

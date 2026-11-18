@@ -94,11 +94,15 @@
 			{reveal}
 			{markPaths}
 			{ongo}
+			locale={settings.format.locale}
 		/>
 	</div>
 {:else if view === 'structure'}
 	<div class="au-root viewer-root pane-root">
-		<StructureView {value} />
+		<StructureView
+			{value}
+			locale={settings.format.locale}
+		/>
 	</div>
 {:else}<Preview
 		{value}

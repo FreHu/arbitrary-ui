@@ -8,6 +8,8 @@
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import { structureOf, type Field } from '@arbitrary-ui/core/infer/structure';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { formatCount, numberFormat } from '@arbitrary-ui/core/i18n/intl';
+	import { settings } from './context';
 	import IconMaximize from '~icons/lucide/maximize';
 	import IconMinus from '~icons/lucide/minus';
 	import IconPlus from '~icons/lucide/plus';
@@ -30,9 +32,12 @@
 	 */
 	let {
 		value,
-		find: shared
+		find: shared,
+		locale
 	}: {
 		value: unknown;
+		/** How numbers are written; unset, as the page's settings say (see RenderSettings). */
+		locale?: string;
 		/** A find shared with other views of the document, which its host gives the document to: this view marks its matches and follows it. */
 		find?: DocumentFind;
 	} = $props();
@@ -55,9 +60,10 @@
 	});
 	const boxes = $derived(layOut(structure, drawn, allRows, alsoRows));
 
-	const number = new Intl.NumberFormat();
-	const percent = new Intl.NumberFormat(undefined, { style: 'percent' });
-	const n = (x: number) => number.format(x);
+	const s = settings();
+	const numbersIn = $derived(locale ?? s.format.locale);
+	const n = (x: number) => formatCount(x, numbersIn);
+	const percent = $derived(numberFormat(numbersIn, { style: 'percent' }));
 
 	/** What a box is, after its key: `object`, `100,000 items`, `map · 1,042 keys`. */
 	function headline(box: Box): string {

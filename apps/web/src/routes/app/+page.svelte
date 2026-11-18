@@ -2281,6 +2281,7 @@
 								{spellings}
 								markPaths
 								{find}
+								locale={format.locale}
 								ongo={(path) => goToHeading(path, outlinePane)}
 							/>
 						{:else}
@@ -2298,6 +2299,7 @@
 							<StructureView
 								value={parsed}
 								{find}
+								locale={format.locale}
 							/>
 						{:else}
 							<p class="empty padded">{t('app.empty')}</p>
