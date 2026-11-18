@@ -41,6 +41,13 @@ export const MONEY_ANY = new Set([
 
 const CURRENCY_CODE = /^[A-Z]{3}$/;
 
+/** A string naming a currency code in any case, upper-cased. */
+function currencyCode(v: unknown): string | undefined {
+	if (typeof v !== 'string') return undefined;
+	const code = v.toUpperCase();
+	return CURRENCY_CODE.test(code) ? code : undefined;
+}
+
 /** Sibling fields that name a row's currency. */
 export const CURRENCY_KEYS = [
 	'currency',
@@ -54,9 +61,8 @@ export const CURRENCY_KEYS = [
 export function currencyOf(parent: unknown): string | undefined {
 	if (!isPlainObject(parent)) return undefined;
 	for (const k of CURRENCY_KEYS) {
-		const c = parent[k];
-		if (typeof c === 'string' && CURRENCY_CODE.test(c.toUpperCase()))
-			return c.toUpperCase();
+		const c = currencyCode(parent[k]);
+		if (c) return c;
 	}
 	return undefined;
 }
@@ -73,12 +79,11 @@ function pairedCurrency(words: string[], parent: unknown): string | undefined {
 	if (!isPlainObject(parent)) return undefined;
 	for (const key in parent) {
 		if (!CURRENCY_FIELD.test(key)) continue;
-		const value = parent[key];
-		if (typeof value !== 'string' || !CURRENCY_CODE.test(value.toUpperCase()))
-			continue;
+		const code = currencyCode(parent[key]);
+		if (!code) continue;
 		const field = keyWords(key.replace(CURRENCY_FIELD, ''));
 		if (field.length === 0 || field.length > words.length) continue;
-		if (field.every((w, i) => words[i] === w)) return value.toUpperCase();
+		if (field.every((w, i) => words[i] === w)) return code;
 	}
 	return undefined;
 }
@@ -222,9 +227,8 @@ export function moneyOf(
 ): { amount: number; currency: string } | undefined {
 	if (!isPlainObject(v) || !Object.keys(v).every((k) => MONEY_FIELDS.has(k)))
 		return undefined;
-	const raw = v.currencyCode ?? v.currency;
-	const code = typeof raw === 'string' ? raw.toUpperCase() : undefined;
-	if (!code || !CURRENCY_CODE.test(code)) return undefined;
+	const code = currencyCode(v.currencyCode ?? v.currency);
+	if (!code) return undefined;
 	const amount = v.amount ?? v.value;
 	const n =
 		typeof amount === 'string' && NUMERIC_STRING.test(amount)
