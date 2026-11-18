@@ -37,8 +37,9 @@ describe('a field list', () => {
 		});
 		await page.getByText('Get Groups').click();
 		await expect.element(page.getByText('Second paragraph.')).toBeVisible();
+		// The status is a chip, which centres on the label's capitals instead (alignment.svelte.spec.ts).
 		const offsets = Object.fromEntries(
-			['summary', 'status', 'description'].map((key) => {
+			['summary', 'description'].map((key) => {
 				const field = document.querySelector(`.au-field[data-key="${key}"]`)!;
 				const label = field.querySelector('.au-label')!;
 				const value = field.querySelector('.au-value')!;
@@ -47,7 +48,6 @@ describe('a field list', () => {
 		);
 		expect(offsets).toEqual({
 			summary: 0,
-			status: 0,
 			description: 0
 		});
 	});

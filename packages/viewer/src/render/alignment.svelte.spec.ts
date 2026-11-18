@@ -1,0 +1,114 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { page } from 'vitest/browser';
+import { render } from 'vitest-browser-svelte';
+import Preview from './Preview.svelte';
+import { builtInTheme } from '../themes/index';
+import './layout.css';
+
+/*
+ * Everything in a line of text centres on the middle of that text's capitals: a field's icon, a
+ * yes/no mark, a chip. Measured from the font itself, so it holds in every font a theme or the
+ * reader picks and at every size.
+ */
+
+const order = {
+	orderId: 'ORD-5000',
+	name: 'Ann Novak',
+	paid: true,
+	status: 'delivered',
+	quantity: 3,
+	schema: { $ref: '#/definitions/Order' },
+	tags: ['gift', 'express'],
+	notes: null
+};
+
+/** How far apart two things may be: pixel snapping alone moves a box by up to half a pixel. */
+const TOLERANCE = 0.5;
+
+/** The y of an element's first line's baseline. */
+function baselineOf(el: Element): number {
+	const probe = document.createElement('span');
+	probe.style.cssText = 'display:inline-block;width:0;height:0';
+	el.prepend(probe);
+	const y = probe.getBoundingClientRect().bottom;
+	probe.remove();
+	return y;
+}
+
+const canvas = document.createElement('canvas').getContext('2d')!;
+
+/** The y of the middle of `el`'s capitals, from its font's own cap height. */
+function capMiddle(el: Element): number {
+	const cs = getComputedStyle(el);
+	canvas.font = `${cs.fontWeight} 1000px ${cs.fontFamily}`;
+	const cap =
+		(canvas.measureText('H').actualBoundingBoxAscent * parseFloat(cs.fontSize))
+		/ 1000;
+	return baselineOf(el) - cap / 2;
+}
+
+const middle = (el: Element) => {
+	const r = el.getBoundingClientRect();
+	return (r.top + r.bottom) / 2;
+};
+
+/** Per field, how far each mark's centre is from the label's capitals' middle. */
+function offsets() {
+	return [...document.querySelectorAll('.au-field')].flatMap((field) => {
+		const line = capMiddle(field.querySelector('.au-label')!);
+		const marks = field.querySelectorAll(
+			'.au-kind, .au-bool, .au-chip, .badge'
+		);
+		return [...marks].map((m) => ({
+			field: field.getAttribute('data-key'),
+			mark: m.classList[0],
+			off: Math.abs(middle(m) - line)
+		}));
+	});
+}
+
+const heights = () =>
+	new Set(
+		[...document.querySelectorAll('.au-field')].map(
+			(f) => Math.round(f.getBoundingClientRect().height * 10) / 10
+		)
+	);
+
+afterEach(() => {
+	document.documentElement.style.fontSize = '';
+	delete document.documentElement.dataset.fonts;
+});
+
+const CASES: {
+	name: string;
+	theme?: string;
+	rootPx?: number;
+	fonts?: string;
+}[] = [
+	{ name: 'the default look' },
+	{ name: 'the reader’s system fonts', fonts: 'system' },
+	{ name: 'Paper’s serif', theme: 'paper' },
+	{ name: 'Terminal’s monospace', theme: 'terminal' },
+	{ name: 'a smaller page font', rootPx: 12 },
+	{ name: 'a larger page font', rootPx: 20 }
+];
+
+describe('a field list lines up', () => {
+	for (const c of CASES) {
+		it(`in ${c.name}: icons, marks and chips on the capitals, every row as tall`, async () => {
+			await page.viewport(1400, 1000);
+			if (c.rootPx) document.documentElement.style.fontSize = `${c.rootPx}px`;
+			if (c.fonts) document.documentElement.dataset.fonts = c.fonts;
+			await render(Preview, {
+				value: order,
+				theme: c.theme ? builtInTheme(c.theme)!.css : undefined
+			});
+			await expect.poll(() => document.querySelector('.badge')).toBeTruthy();
+			await document.fonts.ready;
+			const off = offsets();
+			expect(off.length).toBeGreaterThan(10);
+			expect(off.filter((o) => o.off > TOLERANCE)).toEqual([]);
+			expect(heights().size).toBe(1);
+		});
+	}
+});

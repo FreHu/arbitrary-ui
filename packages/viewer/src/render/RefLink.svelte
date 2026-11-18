@@ -84,19 +84,16 @@
 		.path {
 			font-family: var(--font-mono);
 			font-size: 0.92em;
+			line-height: 1;
 		}
 		.missing {
 			color: var(--color-muted);
 		}
 		.ref :global(.icon) {
 			display: inline;
-			width: 0.875rem;
-			height: 0.875rem;
-			vertical-align: -0.15em;
-		}
-		.state {
-			font-size: var(--text-xs);
-			line-height: var(--text-xs--line-height);
+			width: 1em;
+			height: 1em;
+			vertical-align: calc(0.5cap - 0.5em);
 		}
 		.external {
 			color: var(--color-muted);

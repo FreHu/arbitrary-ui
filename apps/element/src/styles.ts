@@ -8,11 +8,15 @@ export const PAGE_CLASS = 'au-page';
 export const scoped = (css: string) =>
 	css.replace(/:root(?![\w-])/g, `.${PAGE_CLASS}`);
 
-/** The rules that only count in the document: `@font-face`, which Chromium ignores in a shadow root. */
+/**
+ * The rules that only count in the document: `@font-face` and `@property`, which Chromium ignores
+ * in a shadow root.
+ */
 export function documentRules(rules: CSSRuleList): string[] {
 	const out: string[] = [];
 	for (const rule of rules) {
-		if (rule instanceof CSSFontFaceRule) out.push(rule.cssText);
+		if (rule instanceof CSSFontFaceRule || rule instanceof CSSPropertyRule)
+			out.push(rule.cssText);
 		else if (rule instanceof CSSGroupingRule)
 			out.push(...documentRules(rule.cssRules));
 	}

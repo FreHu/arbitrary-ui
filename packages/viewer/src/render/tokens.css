@@ -2,6 +2,14 @@
    own CSS is unlayered and beats all of them. See docs/styling.md. */
 @layer reset, base, components;
 
+/* The capital height of the text a badge sits in, as a length (blocks.css sets it on the badge's
+   parent): registered, so the badge inherits the parent's capitals rather than measuring its own. */
+@property --line-cap {
+	syntax: '<length>';
+	inherits: true;
+	initial-value: 0px;
+}
+
 /* What a theme or the reader may change, as custom properties: colours, fonts, font sizes with
    their line heights, radii, shadows. Spacing and sizes are plain rem values in each rule. */
 @layer base {
