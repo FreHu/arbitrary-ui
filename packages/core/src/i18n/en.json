@@ -690,6 +690,7 @@
 	"value.markdownTable": "{count, plural,\n  one {[Table · {n} row]}\n  other {[Table · {n} rows]}}",
 	"value.moreChars": "{count, plural,\n  one {+{n} char}\n  other {+{n} chars}}",
 	"value.moreItems": "… {n} more",
+	"value.allFieldsHidden": "{count, plural, one {Its only field is hidden by the hints} other {All {n} of its fields are hidden by the hints}}",
 	"value.nestedDeep": "Nested {depth}+ levels deep · show",
 	"value.renderFailed": "Couldn't show this value, so it's as the data has it: {reason}",
 	"value.no": "No",

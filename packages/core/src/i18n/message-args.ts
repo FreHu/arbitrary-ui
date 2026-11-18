@@ -666,6 +666,7 @@ export interface MessageArgs {
 	'table.treeModeTitle': never;
 	'table.treeTitle': { from: string | number; to: string | number };
 	'table.value': never;
+	'value.allFieldsHidden': { count: number; n: string | number };
 	'value.ariaCaption': { count: number; n: string | number };
 	'value.ariaTitle': never;
 	'value.base64CutShort': never;

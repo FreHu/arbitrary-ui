@@ -146,3 +146,19 @@ describe('a field list', () => {
 		expect(Math.round(firstBaseline(summary) - firstBaseline(label))).toBe(0);
 	});
 });
+
+describe('an object whose every field the hints hide', () => {
+	it('says so instead of opening empty', async () => {
+		await render(Preview, {
+			value: { meta: { enum: ['a', 'b'], enumDescriptions: ['A', 'B'] } },
+			hints: {
+				enum: { hidden: true },
+				enumDescriptions: { hidden: true },
+				meta: { collapsed: false }
+			}
+		});
+		await expect
+			.element(page.getByText('All 2 of its fields are hidden by the hints'))
+			.toBeVisible();
+	});
+});

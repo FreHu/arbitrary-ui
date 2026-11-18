@@ -1714,6 +1714,8 @@ value:
       other {+{n} znakov}}
   # Marker at the end of a truncated list. {n} is how many items are not shown.
   moreItems: '… ďalších {n}'
+  # An opened object whose every field the hints hide. {n} is how many, formatted.
+  allFieldsHidden: '{count, plural, one {Jeho jediné pole skrývajú pokyny} few {Všetky {n} jeho polia skrývajú pokyny} many {Všetkých {n} jeho polí skrývajú pokyny} other {Všetkých {n} jeho polí skrývajú pokyny}}'
   # Link text for deeply nested data. {depth} is a number, e.g. 8; "show" is a verb that expands it.
   nestedDeep: 'Vnorené {depth}+ úrovní · zobraziť'
   renderFailed: 'Túto hodnotu sa nepodarilo zobraziť, preto je taká, ako ju majú dáta: {reason}'

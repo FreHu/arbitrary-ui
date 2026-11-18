@@ -31,6 +31,7 @@
 		settings
 	} from './context';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 	import JsonDocument from './JsonDocument.svelte';
 	import FieldIcon from './FieldIcon.svelte';
 	import { fieldKind } from './field-kinds';
@@ -148,6 +149,12 @@
 		}
 		return out;
 	});
+	/** With nothing left to show: how many fields the hints hide, so the object doesn't open empty. */
+	const hiddenCount = $derived(
+		fields.length
+			? 0
+			: Object.keys(value).filter((k) => hintAt(s, [...path, k])?.hidden).length
+	);
 	const shown = $derived(fields.slice(0, limit));
 	const inlineAll = $derived(
 		shown.filter((f) => isInline(f.value, f.key, f.hint))
@@ -242,6 +249,14 @@
 	{#if rootMissing}
 		<p class="au-invalid au-missing missing">
 			{rootMissing}
+		</p>
+	{/if}
+	{#if hiddenCount}
+		<p class="all-hidden">
+			{t('value.allFieldsHidden', {
+				n: formatCount(hiddenCount, s.format.locale),
+				count: hiddenCount
+			})}
 		</p>
 	{/if}
 	{#if aside}
@@ -435,6 +450,11 @@
 <style>
 	@layer reset, base, components;
 	@layer components {
+		.all-hidden {
+			font-size: var(--text-sm);
+			line-height: var(--text-sm--line-height);
+			color: var(--color-muted);
+		}
 		.missing {
 			margin-bottom: 0.5rem;
 			font-size: var(--text-sm);

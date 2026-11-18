@@ -690,6 +690,7 @@
 	"value.markdownTable": "{count, plural,\n  one {[Tabuľka · {n} riadok]}\n  few {[Tabuľka · {n} riadky]}\n  other {[Tabuľka · {n} riadkov]}}",
 	"value.moreChars": "{count, plural,\n  one {+{n} znak}\n  few {+{n} znaky}\n  other {+{n} znakov}}",
 	"value.moreItems": "… ďalších {n}",
+	"value.allFieldsHidden": "{count, plural, one {Jeho jediné pole skrývajú pokyny} few {Všetky {n} jeho polia skrývajú pokyny} many {Všetkých {n} jeho polí skrývajú pokyny} other {Všetkých {n} jeho polí skrývajú pokyny}}",
 	"value.nestedDeep": "Vnorené {depth}+ úrovní · zobraziť",
 	"value.renderFailed": "Túto hodnotu sa nepodarilo zobraziť, preto je taká, ako ju majú dáta: {reason}",
 	"value.no": "Nie",
