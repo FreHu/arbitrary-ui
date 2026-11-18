@@ -53,6 +53,37 @@
 			flex-shrink: 0;
 		}
 	}
+	/* A small button in a code block's corner: Copy, wrap, fill the window (code-blocks.ts). */
+	.code-tool {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 1.125rem;
+		padding-inline: 0.375rem;
+		border: 1px solid var(--color-line);
+		border-radius: var(--radius-sm);
+		background-color: var(--color-surface);
+		font-size: 10px;
+		color: var(--color-ink-soft);
+		@media (hover: hover) {
+			&:hover {
+				color: var(--color-ink);
+			}
+		}
+		/* As the search's pressed toggles: a solid accent edge, not just a tint. */
+		&[aria-pressed='true'] {
+			border-color: var(--color-accent-solid);
+			background-color: var(--color-accent-soft);
+			color: var(--color-ink);
+		}
+		& > svg {
+			width: 0.75rem;
+			height: 0.75rem;
+		}
+		@media print {
+			display: none !important;
+		}
+	}
 	/* A select among the buttons, as tall and drawn like them; its list opens in the page's colours. */
 	.tool-select {
 		background-color: transparent;

@@ -114,6 +114,46 @@
 		line-height: var(--text-xs--line-height);
 	}
 
+	/* A code block with its buttons (code-blocks.ts) over its top corner, shown while the pointer is
+	   over the block or the keyboard is on one of them (transparent, not hidden, so Tab still reaches
+	   them); a screen without a pointer that hovers shows them always. */
+	.code-frame {
+		position: relative;
+		min-width: 0;
+	}
+	.code-tools {
+		position: absolute;
+		top: 0.375rem;
+		right: 0.375rem;
+		display: flex;
+		align-items: stretch;
+		gap: 0.25rem;
+	}
+	@media (hover: hover) {
+		:not(.au-maximized) > .code-frame:not(:hover, :focus-within) > .code-tools {
+			opacity: 0;
+		}
+	}
+	/* Wrapped, a token with no spaces (base64) breaks too. A long block stops at the height an opened
+	   code value takes, most of a screen with its heading still in sight, and scrolls inside past it;
+	   a block with its own limit keeps it (`:where`, so its scoped rule wins). */
+	.code-frame > pre.wrapped {
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
+	:where(.code-frame) > pre.wrapped {
+		max-height: 70vh;
+	}
+	.au-maximized > .code-frame {
+		display: flex;
+		min-height: 100%;
+		flex-direction: column;
+	}
+	.au-maximized > .code-frame > pre.code-block {
+		max-height: none;
+		flex-grow: 1;
+	}
+
 	/* A short tag beside a name: a count, a kind, a state. Its size is the surrounding text's. */
 	.badge {
 		padding-inline: 0.375rem;

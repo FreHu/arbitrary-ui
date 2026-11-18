@@ -10,10 +10,13 @@
 		maximized,
 		onclick,
 		label = t('table.maximize'),
-		title = t('table.maximizeTitle')
+		title = t('table.maximizeTitle'),
+		class: className = ICON_BUTTON
 	}: {
 		maximized: boolean;
 		onclick: () => void;
+		/** Its look: a toolbar's tool button unless it sits elsewhere (a code block's corner). */
+		class?: string;
 		/** The button's name while it maximizes. */
 		label?: string;
 		/** Its tooltip then. */
@@ -22,7 +25,7 @@
 </script>
 
 <button
-	class={ICON_BUTTON}
+	class={className}
 	aria-pressed={maximized}
 	{onclick}
 	aria-label={maximized ? t('table.restoreSize') : label}

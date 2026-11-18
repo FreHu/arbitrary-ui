@@ -641,7 +641,7 @@
 		font-size: var(--text-xs);
 		line-height: var(--text-xs--line-height);
 	}
-	.au-markdown .au-fence[data-drawn] > :is(pre, .au-fence-caption),
+	.au-markdown .au-fence[data-drawn] > :is(.code-box, .au-fence-caption),
 	.au-markdown code[data-drawn] {
 		display: none;
 	}

@@ -81,7 +81,9 @@ describe('markdown code blocks', () => {
 		expect(html).toContain(
 			'<span class="au-syntax-string">&quot;a&lt;b&quot;</span>'
 		);
-		expect(html).toMatch(/^<pre><code class="language-sql">/);
+		expect(html).toMatch(
+			/^<div class="code-box"><div class="code-frame"><pre class="code-block"><code class="language-sql">/
+		);
 	});
 
 	it('leaves a block in another language, or none, as written', () => {

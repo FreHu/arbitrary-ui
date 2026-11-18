@@ -69,6 +69,7 @@
 	import { urlPath } from '@arbitrary-ui/core/input/folder-path';
 	import { pathAttr, settings } from './context';
 	import { decodedToggles } from './decoded';
+	import { codeBlockTools } from './code-blocks';
 	import { countWebImages } from './safe-html';
 	import { enclosingWebImages, WebImages } from './web-images.svelte';
 	import WebImagesOffer from './WebImagesOffer.svelte';
@@ -267,6 +268,10 @@
 	{@attach linksAndToggles}
 	{@attach partPaths}
 	{@attach drawnFences}
+	{@attach (node) => {
+		void html;
+		return codeBlockTools(node);
+	}}
 >
 	<!-- eslint-disable-next-line svelte/no-at-html-tags -- micromark's output, the text's own HTML sanitized (safe-html.ts) -->
 	{@html html}

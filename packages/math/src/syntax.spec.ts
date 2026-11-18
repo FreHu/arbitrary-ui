@@ -36,7 +36,7 @@ describe('formulas in markdown', () => {
 
 	it('read a $$ block as a math block, blank lines and pipes inside it kept', () => {
 		expect(html('$$\na | b\n\nc\n$$\nAfter.')).toBe(
-			'<pre><code class="language-math">a | b⏎⏎c</code></pre>⏎<p>After.</p>'
+			'<div class="code-box"><div class="code-frame"><pre class="code-block"><code class="language-math">a | b⏎⏎c</code></pre></div></div>⏎<p>After.</p>'
 		);
 	});
 

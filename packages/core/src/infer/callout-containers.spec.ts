@@ -26,7 +26,7 @@ describe('fenced callouts (:::)', () => {
 			html('::::warning\n- one\n- two\n\n```\n:::\n```\n:::\n::::\nAfter.')
 		).toBe(
 			'<div class="au-callout" data-callout="warning"><p class="au-callout-title">«warning»</p>'
-				+ '<ul><li>one</li><li>two</li></ul><pre><code>:::</code></pre><p>:::</p></div>'
+				+ '<ul><li>one</li><li>two</li></ul><div class="code-box"><div class="code-frame"><pre class="code-block"><code>:::</code></pre></div></div><p>:::</p></div>'
 				+ '<p>After.</p>'
 		);
 	});

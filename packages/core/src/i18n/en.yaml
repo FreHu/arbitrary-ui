@@ -1586,6 +1586,16 @@ value:
   clickToShorten: 'Click to shorten'
   # Tooltip on an inline image that is currently enlarged: clicking makes it small again.
   clickToShrink: 'Click to shrink'
+  # Icon button in the corner of a code block wider than its box: fills the window with the block.
+  # Its name, read by screen readers.
+  codeMaximize: 'Maximize code block'
+  # Tooltip on that button.
+  codeMaximizeTitle: 'Fill the window with this code block'
+  # Toggle button in the corner of a code block wider than its box: breaks its long lines to fit.
+  # Its name, read by screen readers.
+  codeWrap: 'Wrap lines'
+  # Tooltip on that button.
+  codeWrapTitle: 'Wrap long lines in this block'
   # Tooltip of the Copy button: copies the text as it is in the file, not as displayed.
   copyOriginal: 'Copy the original'
   # Placeholder where an image could not be shown. {format} is the image type, e.g. PNG.

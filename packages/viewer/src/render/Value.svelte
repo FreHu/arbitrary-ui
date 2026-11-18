@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { tooltip } from './tooltip';
+	import { codeBlockTools } from './code-blocks';
 	import type { Hint, Path } from '@arbitrary-ui/core/infer/hints';
 	import { compactJson } from '@arbitrary-ui/core/infer/json';
 	import { refOf } from '@arbitrary-ui/core/infer/refs';
@@ -209,7 +210,12 @@
 				{t('value.positional')}
 			</div>
 		{/if}
-		<pre class="au-json code-block json">{compactJson(value)}</pre>
+		<div
+			class="code-frame"
+			{@attach codeBlockTools}
+		>
+			<pre class="au-json code-block json">{compactJson(value)}</pre>
+		</div>
 	{:else if shape.kind === 'empty'}
 		<EmptyValue list={shape.of === 'array'} />
 	{:else if shape.kind === 'numbers'}

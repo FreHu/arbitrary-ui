@@ -643,6 +643,10 @@ export interface MessageArgs {
 	'value.clickToShorten': never;
 	'value.clickToShrink': never;
 	'value.clockUnclear': never;
+	'value.codeMaximize': never;
+	'value.codeMaximizeTitle': never;
+	'value.codeWrap': never;
+	'value.codeWrapTitle': never;
 	'value.copyOriginal': never;
 	'value.cutBase64JsonBadge': never;
 	'value.cutJsonBadge': never;

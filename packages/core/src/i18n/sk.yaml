@@ -1551,6 +1551,16 @@ value:
   clickToShorten: 'Kliknutím skrátite'
   # Tooltip on an inline image that is currently enlarged: clicking makes it small again.
   clickToShrink: 'Kliknutím zmenšíte'
+  # Icon button in the corner of a code block wider than its box: fills the window with the block.
+  # Its name, read by screen readers.
+  codeMaximize: 'Maximalizovať blok kódu'
+  # Tooltip on that button.
+  codeMaximizeTitle: 'Roztiahnuť blok kódu na celé okno'
+  # Toggle button in the corner of a code block wider than its box: breaks its long lines to fit.
+  # Its name, read by screen readers.
+  codeWrap: 'Zalamovať riadky'
+  # Tooltip on that button.
+  codeWrapTitle: 'Zalomiť dlhé riadky v tomto bloku'
   # Tooltip of the Copy button: copies the text as it is in the file, not as displayed.
   copyOriginal: 'Skopírovať originál'
   # Placeholder where an image could not be shown. {format} is the image type, e.g. PNG.

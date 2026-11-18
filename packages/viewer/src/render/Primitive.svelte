@@ -5,6 +5,7 @@
 	import { formatCode } from '@arbitrary-ui/core/infer/code';
 	import { escapeHtml, syntaxHtml } from '@arbitrary-ui/core/infer/highlight';
 	import { decodedToggles } from './decoded';
+	import { codeBlockTools } from './code-blocks';
 	import {
 		headingLevel,
 		type Hint,
@@ -194,7 +195,7 @@
 
 {#snippet copy()}
 	<button
-		class="copy"
+		class="copy code-tool"
 		onclick={(e) => {
 			copyText(f.text, e.currentTarget);
 		}}
@@ -430,15 +431,20 @@
 			{/if}
 			{#if showFull || open}
 				<div class="opened">
-					<!-- eslint-disable svelte/no-at-html-tags -- syntaxHtml's output: the text escaped, spans of ours around it -->
-					<pre
-						class={['code-block', 'source', open && 'tall']}
-						{@attach (node) => {
-							void codeHtml;
-							return decodedToggles(node);
-						}}>{@html codeHtml}</pre>
-					<!-- eslint-enable svelte/no-at-html-tags -->
-					{@render copy()}
+					<div
+						class="code-frame"
+						{@attach codeBlockTools}
+					>
+						<!-- eslint-disable svelte/no-at-html-tags -- syntaxHtml's output: the text escaped, spans of ours around it -->
+						<pre
+							class={['code-block', 'source', open && 'tall']}
+							{@attach (node) => {
+								void codeHtml;
+								return decodedToggles(node);
+							}}>{@html codeHtml}</pre>
+						<!-- eslint-enable svelte/no-at-html-tags -->
+						<div class="code-tools">{@render copy()}</div>
+					</div>
 				</div>
 			{/if}
 		</div>
@@ -624,21 +630,10 @@
 				height: 0.875em;
 			}
 		}
-		.copy {
+		.opened > .copy {
 			position: absolute;
 			top: 0.375rem;
 			right: 0.375rem;
-			padding-inline: 0.375rem;
-			border: 1px solid var(--color-line);
-			border-radius: var(--radius-sm);
-			background-color: var(--color-surface);
-			font-size: 10px;
-			color: var(--color-ink-soft);
-			@media (hover: hover) {
-				&:hover {
-					color: var(--color-ink);
-				}
-			}
 		}
 		.headline {
 			display: flex;

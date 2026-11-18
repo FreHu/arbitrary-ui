@@ -235,7 +235,22 @@ const finish = (
 				? `<figcaption class="au-fence-caption">${escapeHtml(figure.caption)}</figcaption>`
 				: '';
 			return `<figure class="au-fence" data-lang="${lang}">${caption}${pre}</figure>`;
-		});
+		})
+		.replace(PRE, (pre) =>
+			codeBox(pre.replace('<pre>', '<pre class="code-block">'))
+		);
+
+/**
+ * A code block as the viewer gives it buttons (viewer's code-blocks.ts): the frame holds the
+ * block and its buttons and is what fills the window, the box stays in its place meanwhile.
+ * The box is the element in the text's own order; the frame inside it can move, as the HTML's
+ * top-level nodes can't.
+ */
+const codeBox = (pre: string) =>
+	`<div class="code-box"><div class="code-frame">${pre}</div></div>`;
+
+/** A code block, fenced, indented or the text's own `<pre>`. */
+const PRE = /<pre>[\s\S]*?<\/pre>/g;
 
 /** micromark's fenced block with a language: `<pre><code class="language-sql">…</code></pre>`. */
 const FENCED =
