@@ -37,6 +37,11 @@ export interface Example {
 	schema?: Loader;
 	/** The category's other schema files by name, for its schema's `$ref`s: `common.schema.json`. */
 	schemaFiles?: Record<string, Loader>;
+	/**
+	 * Files in folders of its category that its data names by path (`claude-md/song.wav`, a music
+	 * block's), read as an opened folder's would be.
+	 */
+	beside?: Record<string, () => Promise<Blob>>;
 }
 
 const ORDER_PREFIX = /^(\d+)[-_ ]/;
@@ -93,6 +98,8 @@ export function examplesFrom(globs: {
 	folders?: Record<string, Loader>;
 	/** `./labels.json` and `./NN-category/labels.json`. */
 	folderLabels?: Record<string, Loader>;
+	/** `./NN-category/folder/file`: files the category's examples name by path, as URLs (`?url`). */
+	beside?: Record<string, Loader>;
 }): Example[] {
 	const {
 		hints = {},
@@ -110,6 +117,20 @@ export function examplesFrom(globs: {
 			folderLabels: paths.map((p) => folderLabels[`./${p}`]),
 			folderLabelNames: paths
 		};
+	};
+	const besideIn = (category: string) => {
+		const prefix = `./${category}/`;
+		const found = Object.entries(globs.beside ?? {}).flatMap(([path, url]) =>
+			path.startsWith(prefix)
+				? [
+						[
+							path.slice(prefix.length),
+							async () => (await fetch(await url())).blob()
+						] as const
+					]
+				: []
+		);
+		return found.length ? { beside: Object.fromEntries(found) } : {};
 	};
 	const folders = new Map<string, Record<string, Loader>>();
 	for (const [path, load] of Object.entries(globs.folders ?? {})) {
@@ -147,7 +168,8 @@ export function examplesFrom(globs: {
 							return lang && p.startsWith(`./${category}/`) ? [[lang, l]] : [];
 						})
 					),
-					...foldersAbove(category, id)
+					...foldersAbove(category, id),
+					...besideIn(category)
 				}
 			];
 		}),

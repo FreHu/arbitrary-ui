@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-18
 
+- A new **Audio** example, **Claude md with a soundtrack**: an agent's instructions with a song to learn them by, its lyrics shown in full and sung word by word.
 - A ` ```music ` block in markdown plays the songs it lists from the opened folder: one with its cover, waveform and the lyric line being sung in the text, several as a playlist. A `.lrc` it lists shows in full under its song. Songs play on while you edit the markdown. Links in it aren't played.
 - A playlist plays on while you open other files: a small player in the status bar shows the song, its time and the lyric line being sung where there's room, with play, pause, the song before and after, and stop. Your keyboard's media keys work too.
 - Songs or pictures opened together (an album, a gallery) show as the preview alone: no editor and no layout picker, as their text is made from the files' tags and editing it changed nothing in them. The next document brings your panes back.

@@ -26,23 +26,51 @@ export function pluck(notes: [number, number, number][], seconds: number) {
 }
 
 /** 8-bit mono WAV, base64: small enough to sit in a JSON example. */
-export function wav(samples: Float32Array): string {
-	const b = Buffer.alloc(44 + samples.length);
-	b.write('RIFF', 0);
-	b.writeUInt32LE(36 + samples.length, 4);
-	b.write('WAVEfmt ', 8);
-	b.writeUInt32LE(16, 16);
-	b.writeUInt16LE(1, 20);
-	b.writeUInt16LE(1, 22);
-	b.writeUInt32LE(SOUND_RATE, 24);
-	b.writeUInt32LE(SOUND_RATE, 28);
-	b.writeUInt16LE(1, 32);
-	b.writeUInt16LE(8, 34);
-	b.write('data', 36);
-	b.writeUInt32LE(samples.length, 40);
+export const wav = (samples: Float32Array): string =>
+	wavFile(samples).toString('base64');
+
+/** A WAV's LIST/INFO tags, as players write them: `INAM` title, `IART` artist, `IPRD` album. */
+export type WavTags = Partial<Record<'INAM' | 'IART' | 'IPRD', string>>;
+
+/** 8-bit mono WAV, its tags in a LIST/INFO chunk before the sound. */
+export function wavFile(samples: Float32Array, tags: WavTags = {}): Buffer {
+	const fmt = Buffer.alloc(24);
+	fmt.write('fmt ', 0);
+	fmt.writeUInt32LE(16, 4);
+	fmt.writeUInt16LE(1, 8);
+	fmt.writeUInt16LE(1, 10);
+	fmt.writeUInt32LE(SOUND_RATE, 12);
+	fmt.writeUInt32LE(SOUND_RATE, 16);
+	fmt.writeUInt16LE(1, 20);
+	fmt.writeUInt16LE(8, 22);
+	// Last, so an odd length needs no pad byte.
+	const data = Buffer.alloc(8 + samples.length);
+	data.write('data', 0);
+	data.writeUInt32LE(samples.length, 4);
 	for (let i = 0; i < samples.length; i++)
-		b[44 + i] = Math.round(Math.max(-1, Math.min(1, samples[i])) * 127 + 128);
-	return b.toString('base64');
+		data[8 + i] = Math.round(Math.max(-1, Math.min(1, samples[i])) * 127 + 128);
+	const chunks = [fmt, infoChunk(tags), data].filter((c) => c.length);
+	const header = Buffer.alloc(12);
+	header.write('RIFF', 0);
+	header.writeUInt32LE(4 + chunks.reduce((n, c) => n + c.length, 0), 4);
+	header.write('WAVE', 8);
+	return Buffer.concat([header, ...chunks]);
+}
+
+function infoChunk(tags: WavTags): Buffer {
+	const fields = Object.entries(tags).map(([id, text]) => {
+		const value = Buffer.from(`${text}\0`, 'utf8');
+		const head = Buffer.alloc(8);
+		head.write(id, 0);
+		head.writeUInt32LE(value.length, 4);
+		return Buffer.concat([head, value, Buffer.alloc(value.length & 1)]);
+	});
+	if (!fields.length) return Buffer.alloc(0);
+	const body = Buffer.concat([Buffer.from('INFO'), ...fields]);
+	const head = Buffer.alloc(8);
+	head.write('LIST', 0);
+	head.writeUInt32LE(body.length, 4);
+	return Buffer.concat([head, body]);
 }
 
 /**

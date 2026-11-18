@@ -6,7 +6,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { format, resolveConfig } from 'prettier';
 import { random, round } from '../../../scripts/lib/random-data.ts';
-import { peaks, pluck, SOUND_RATE, wav } from './sound.ts';
+import { peaks, pluck, SOUND_RATE, wav, wavFile } from './sound.ts';
 
 const OUT = join(import.meta.dirname, '..', 'src', 'examples');
 
@@ -157,6 +157,99 @@ const examples: { file: string; data: unknown }[] = [
 	// Tone.js MIDI JSON: a piano roll that plays on a small synth.
 	{ file: '06-audio/32-midi-song', data: midiSong() }
 ];
+
+/**
+ * The soundtrack of 33-claude-md-with-a-soundtrack.md, beside it in claude-md/: a plucked
+ * I–V–vi–IV loop with a bass under it, tagged as a song, and its lyrics as enhanced LRC, word by
+ * word on the eighth notes. Both from one table, so the words land where the bars do.
+ */
+function soundtrack() {
+	const beat = 60 / 90;
+	const bar = 4 * beat;
+	const chords = [
+		[60, 64, 67],
+		[55, 59, 62],
+		[57, 60, 64],
+		[53, 57, 60]
+	];
+	const lyrics = [
+		'Read the CLAUDE.md before you touch a thing',
+		'Check the git status first, see what the others bring',
+		'Run the specs that you touched, the suite can wait till the end',
+		'Stage your files by name, never “add all”, my friend',
+		'Say what you expect before you time the run',
+		'Break your fix, watch the new test fail, and then you’re done',
+		'Count no tests and count no weeks, they’re wrong by tomorrow',
+		'Name a thing for what it does, not a feeling that you borrow',
+		'Commit each change on main, but never push it out',
+		'Tell them what you ran, what you couldn’t, and your doubt'
+	];
+	const bars = lyrics.length + 2;
+	const notes: [number, number, number][] = [];
+	for (let b = 0; b < bars; b++) {
+		const [root, third, fifth] = chords[b % chords.length];
+		const at = b * bar;
+		[
+			root,
+			third,
+			fifth,
+			root + 12,
+			third + 12,
+			fifth,
+			third,
+			root + 12
+		].forEach((m, i) => notes.push([m + 12, at + (i * beat) / 2, 0.8]));
+		notes.push(
+			[root - 24, at, beat * 1.8],
+			[root - 24, at + 2 * beat, beat * 1.8]
+		);
+	}
+	// The last chord rings out.
+	const [root, third, fifth] = chords[bars % chords.length];
+	notes.push(
+		[root, bars * bar, 2.5],
+		[third, bars * bar, 2.5],
+		[fifth, bars * bar, 2.5]
+	);
+	const samples = pluck(notes, bars * bar + 2.5);
+	const loudest = samples.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+	for (let i = 0; i < samples.length; i++) samples[i] *= 0.8 / loudest;
+
+	const stamp = (s: number) =>
+		`${String(Math.floor(s / 60)).padStart(2, '0')}:${(s % 60).toFixed(2).padStart(5, '0')}`;
+	const lines = lyrics.map((line, i) => {
+		const at = (i + 1) * bar;
+		const words = line.split(' ');
+		// Over the bar's first six eighths, the rest of it a breath.
+		const step = (3 * beat) / words.length;
+		return `[${stamp(at)}]${words.map((w, j) => `<${stamp(at + j * step)}>${w}`).join(' ')}`;
+	});
+	const tags = {
+		INAM: 'Read Me First',
+		IART: 'The Context Window',
+		IPRD: 'Tokens of Affection'
+	};
+	return {
+		wav: wavFile(samples, tags),
+		lrc: [
+			`[ti:${tags.INAM}]`,
+			`[ar:${tags.IART}]`,
+			`[al:${tags.IPRD}]`,
+			...lines,
+			`[${stamp((lyrics.length + 1) * bar)}]`,
+			''
+		].join('\n')
+	};
+}
+
+{
+	const dir = join(OUT, '06-audio', 'claude-md');
+	mkdirSync(dir, { recursive: true });
+	const { wav: song, lrc } = soundtrack();
+	writeFileSync(join(dir, 'read-me-first.wav'), song);
+	writeFileSync(join(dir, 'read-me-first.lrc'), lrc);
+	console.log('wrote music: 06-audio/claude-md');
+}
 
 for (const e of examples) {
 	const path = join(OUT, `${e.file}.json`);

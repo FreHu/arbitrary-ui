@@ -368,6 +368,11 @@
 	}
 	/** Example the editor still matches; '' once the text is edited away from it. */
 	let exampleId = $state(initialExample?.id ?? '');
+	/**
+	 * The example last picked, edited or not, until something else opens: the files beside it are
+	 * what its data names by path (a music block's songs).
+	 */
+	let besideExample = $state.raw(initialExample);
 	/** Text of the picked example; undefined while it is still loading. */
 	let loadedText: string | undefined;
 	/** The picked example's own hints, to tell the reader's changes from them and to reset to. */
@@ -468,6 +473,7 @@
 		const d = await ws.load(at);
 		if (!d) return;
 		exampleId = '';
+		besideExample = undefined;
 		linkedHeading = undefined;
 		loadedText = undefined;
 		skippedFiles = d.unreadable ?? [];
@@ -625,6 +631,7 @@
 				comparison = undefined;
 				guessed = [];
 				exampleId = '';
+				besideExample = undefined;
 				loadedText = undefined;
 				skippedFiles = [];
 				comparedProblems = [];
@@ -732,6 +739,7 @@
 	async function pickExample(id: string) {
 		const e = allExamples.find((x) => x.id === id);
 		if (!e) return;
+		besideExample = e;
 		ws.current = undefined;
 		loadedText = undefined;
 		try {
@@ -855,6 +863,7 @@
 				: undefined;
 		ws.current = undefined;
 		exampleId = '';
+		besideExample = undefined;
 		openedName = folder ?? files.map((f) => fileStem(f.name)).join(' + ');
 		loadedText = undefined;
 		aboutOpened = read.some((f) => f.value) ? c.text : undefined;
@@ -2000,7 +2009,8 @@
 						{webMedia}
 						localFile={async (path) =>
 							opened.find((f) => f.name === path)?.file
-							?? (await ws.fileBeside(path))}
+							?? (await ws.fileBeside(path))
+							?? (await besideExample?.beside?.[path.replace(/^\.\//, '')]?.())}
 						class="preview-fill"
 					/>{/key}
 			{:else}
