@@ -1,6 +1,6 @@
 import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
 import { isPositional } from '@arbitrary-ui/core/infer/shape';
-import { formatBytes } from '@arbitrary-ui/core/infer/values';
+import { formatBytes } from '@arbitrary-ui/core/infer/bytes-and-rates';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { isDataFile } from '@arbitrary-ui/core/input/sidecar';
 

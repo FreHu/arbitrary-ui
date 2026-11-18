@@ -10,7 +10,8 @@ import {
 	type Peaks,
 	type Sound
 } from './infer/audio';
-import { durationText, formatBytes } from '@arbitrary-ui/core/infer/values';
+import { formatBytes } from '@arbitrary-ui/core/infer/bytes-and-rates';
+import { durationText } from '@arbitrary-ui/core/infer/values';
 import type { Formatted, FormatOptions } from '@arbitrary-ui/core/infer/values';
 import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 import { keyWords } from '@arbitrary-ui/core/infer/keys';

@@ -6,7 +6,7 @@
 	} from '@arbitrary-ui/viewer/render/in-background';
 	import { untrack } from 'svelte';
 	import { t, useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { formatBytes } from '@arbitrary-ui/core/infer/values';
+	import { formatBytes } from '@arbitrary-ui/core/infer/bytes-and-rates';
 	import { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
 	import {
 		DOCUMENT_ID,

@@ -9,10 +9,16 @@ import type {
 	DurationUnit,
 	FormatKind,
 	Hint,
-	BitrateUnit,
 	PercentScale,
 	SourceUnit
 } from './hints';
+import {
+	basisPointsOf,
+	bitrateOf,
+	bytesText,
+	formatBytes,
+	namesBytes
+} from './bytes-and-rates';
 import { CODE_NAMES, detectCode, type CodeLang } from './code';
 import { repairCutJson } from './cut-json';
 import { isTwoPartClock, parseDuration, type TextDuration } from './durations';
@@ -255,31 +261,6 @@ const RATE_OF = new Set([
 	'open',
 	'win',
 	'completion'
-]);
-const BYTES_LAST = new Set(['bytes', 'filesize']);
-/**
- * What a `size` is in bytes only after: `fileSize`, `diskSize`, `downloadSize`. A bare `size` is
- * GitHub's repository size in KB, an Elasticsearch page of hits, a shoe: shown as written.
- * `contentLength` is HTTP's, which states bytes.
- */
-const STORED_ANY = new Set([
-	'file',
-	'disk',
-	'memory',
-	'download',
-	'upload',
-	'object',
-	'blob',
-	'attachment',
-	'image',
-	'video',
-	'audio',
-	'archive',
-	'backup',
-	'payload',
-	'body',
-	'response',
-	'request'
 ]);
 /** Words anywhere in a key that make an epoch-sized number a point in time: `startMillisUtc`. */
 const MOMENT_ANY = new Set([
@@ -595,67 +576,6 @@ const COLOR_WORDS = new Set([
 /** `video/mp4; codecs="avc1.64001F"`: a registered top-level type, a subtype, parameters. */
 const MIME_RE =
 	/^(application|audio|font|image|message|model|multipart|text|video)\/[\w.+-]{1,100}(\s*;[^\n]{0,500})?$/i;
-const BIT_ANY = new Set(['bit', 'bits']);
-/** Bits per second in each unit a key or hint can state. */
-const BIT_SCALE: Record<BitrateUnit, number> = {
-	bps: 1,
-	kbps: 1e3,
-	Mbps: 1e6
-};
-const isBitrateUnit = (u: SourceUnit | undefined): u is BitrateUnit =>
-	u !== undefined && u in BIT_SCALE;
-
-/**
- * The unit a key states for a bitrate: `bitsPerSecond`, `bitrateKbps`, `downlinkMbps`. A bare
- * `bps` is not one: it is bits per second or basis points, so the value stays as written.
- */
-function statedBitrate(words: string[]): BitrateUnit | undefined {
-	const last = words.at(-1);
-	if (last === 'kbps') return 'kbps';
-	if (last === 'mbps') return 'Mbps';
-	if (
-		last === 'second'
-		&& words.includes('per')
-		&& words.some((w) => BIT_ANY.has(w))
-	)
-		return 'bps';
-	return undefined;
-}
-
-/** A key that may be basis points: `basisPoints` (unambiguous), a hint, or a bare `bp` (base pairs too). */
-function isBasisPoint(words: string[], hint?: Hint): boolean {
-	return (
-		hint?.sourceUnit === 'bp'
-		|| (words.includes('basis') && words.includes('points'))
-		|| words.at(-1) === 'bp'
-	);
-}
-
-/** Whether the value is known to be basis points, not just written with the `bp` unit. */
-function convertsBasisPoints(words: string[], hint?: Hint): boolean {
-	return (
-		hint?.sourceUnit === 'bp'
-		|| (words.includes('basis') && words.includes('points'))
-	);
-}
-
-/** Bits per second in the largest unit that keeps the number at least 1: 32.4 kb/s, 1.2 Mb/s. */
-function formatBitrate(n: number, locale?: string): string {
-	const units = [
-		[1e9, 'gigabit-per-second'],
-		[1e6, 'megabit-per-second'],
-		[1e3, 'kilobit-per-second'],
-		[1, 'bit-per-second']
-	] as const;
-	const [scale, unit] =
-		units.find(([s]) => Math.abs(n) >= s) ?? units[units.length - 1];
-	return numberFormat(locale, {
-		style: 'unit',
-		unit,
-		unitDisplay: 'short',
-		maximumFractionDigits: 1
-	}).format(n / scale);
-}
 const CURRENCY_CODE = /^[A-Z]{3}$/;
 
 /** Keys that name a price: their digits are the instrument's, not a display default. */
@@ -1061,33 +981,6 @@ function imageFormatted(s: string, o: FormatOptions): Formatted | undefined {
 		href: img.src,
 		inline: true
 	};
-}
-
-/**
- * Bytes in decimal units, as their names say: 1,000,000,000 is 1 GB, as macOS and disk makers
- * write it. Scaled by 1024 under these names it read 953.7 MB, 7% short at GB.
- */
-export function formatBytes(n: number, locale?: string): string {
-	const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB'];
-	let i = 0;
-	let v = Math.abs(n);
-	while (v >= 1000 && i < units.length - 1) {
-		v /= 1000;
-		i++;
-	}
-	// Past the largest unit (a sentinel or a corrupted value): bytes in scientific notation, as
-	// numbers do, instead of hundreds of digits.
-	if (v >= 1000) {
-		const sci = numberFormat(locale, {
-			notation: 'scientific',
-			maximumFractionDigits: 4
-		}).format(n);
-		return `${sci} B`;
-	}
-	const s = numberFormat(locale, {
-		maximumFractionDigits: i === 0 ? 0 : 1
-	}).format(v);
-	return `${n < 0 ? '-' : ''}${s} ${units[i]}`;
 }
 
 const DURATION_UNITS: [number, string][] = [
@@ -1583,27 +1476,6 @@ const boolText = (b: boolean): Formatted => ({
 	tone: b ? 'good' : 'neutral'
 });
 
-/** `30 bp`, with the percent it means on hover when the key or hint says basis points. */
-function basisPointText(
-	n: number,
-	raw: string,
-	o: FormatOptions,
-	hint: Hint | undefined,
-	convert: boolean
-): Formatted {
-	return {
-		kind: 'number',
-		text: `${numberFormat(o.locale, decimalsOf(hint, 6)).format(n)} bp`,
-		title: convert
-			? percentText(n / 100, 'percent', raw, o, {
-					minimumFractionDigits: 2,
-					maximumFractionDigits: 4
-				}).text
-			: raw,
-		align: 'right'
-	};
-}
-
 /**
  * The scale a percentage's number is on: the hint's, a stated range's, or 0-100 above 1. At 1 or
  * below it may be either, 0.5 being half or half a percent: undefined.
@@ -1630,13 +1502,6 @@ function percentOf(
 		return { ...percentText(0, 'fraction', raw, o, digits), scale: undefined };
 	return asWritten(n, t('value.percentScaleUnclear'), o);
 }
-
-const bytesText = (n: number, raw: string, o: FormatOptions): Formatted => ({
-	kind: 'bytes',
-	text: formatBytes(n, o.locale),
-	title: raw,
-	align: 'right'
-});
 
 /**
  * A number computed from a column (its total, an average, a chart's tick), in the kind and scale
@@ -2046,22 +1911,10 @@ function guess(
 			const d = epochToDate(scale ? n / scale : n);
 			if (d) return dateText(d, true, raw, o, hint?.dateFormat);
 		}
-		// A bitrate in the unit its key or hint states; a bare `bitrate` may be bps or kbps.
-		const bitUnit = isBitrateUnit(hint?.sourceUnit)
-			? hint.sourceUnit
-			: statedBitrate(words);
-		if (bitUnit)
-			return {
-				kind: 'number',
-				text: formatBitrate(n * BIT_SCALE[bitUnit], o.locale),
-				title: raw,
-				align: 'right'
-			};
-		if (last === 'bitrate' || (last === 'rate' && any(BIT_ANY))) {
-			return asWritten(n, t('value.bitrateUnitUnclear'), o);
-		}
-		if (isBasisPoint(words, hint))
-			return basisPointText(n, raw, o, hint, convertsBasisPoints(words, hint));
+		const rate =
+			bitrateOf(n, raw, words, o, hint)
+			?? basisPointsOf(n, raw, words, o, hint);
+		if (rate) return rate;
 		if (any(PERCENT_ANY)) return percentOf(n, raw, o, hint);
 		const claimed = claim('number', n, {
 			words,
@@ -2075,12 +1928,7 @@ function guess(
 			&& Math.abs(n) <= 1
 		)
 			return percentText(n, 'fraction', raw, o);
-		if (
-			BYTES_LAST.has(last)
-			|| (words.length === 2 && words[0] === 'content' && last === 'length')
-			|| (last === 'size' && words.length > 1 && STORED_ANY.has(words[0]))
-		)
-			return bytesText(n, raw, o);
+		if (namesBytes(words)) return bytesText(n, raw, o);
 		if (isDurationUnit(hint?.sourceUnit))
 			return durationText(
 				n * UNIT_MS[hint.sourceUnit],
@@ -2134,8 +1982,8 @@ function guess(
 		// Binance writes prices, volumes, leverages and changes as numeric strings.
 		if (NUMERIC_STRING.test(s)) {
 			const n = Number(s);
-			if (isBasisPoint(words, hint))
-				return basisPointText(n, s, o, hint, convertsBasisPoints(words, hint));
+			const bp = basisPointsOf(n, s, words, o, hint);
+			if (bp) return bp;
 			if (any(PERCENT_ANY)) return percentOf(n, s, o, hint);
 			if (words.includes('leverage'))
 				return {
