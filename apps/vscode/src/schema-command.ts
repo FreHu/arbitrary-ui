@@ -8,24 +8,14 @@ import { readFile } from '@arbitrary-ui/core/input/decode';
 import { dataStem, sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 import { fileTypeOf } from '@arbitrary-ui/core/plugins';
 import * as vscode from 'vscode';
+import { exists, fileName } from './files';
 
 /** Values that break the new schema, named in the message. */
 const NAMED = 3;
 
-const nameOf = (uri: vscode.Uri) => uri.path.split('/').pop()!;
-
-async function exists(uri: vscode.Uri) {
-	try {
-		await vscode.workspace.fs.stat(uri);
-		return true;
-	} catch {
-		return false;
-	}
-}
-
 /** The data file as the app reads it: a plugin's file type from its bytes, with its companion. */
 async function readData(uri: vscode.Uri): Promise<string> {
-	const name = nameOf(uri);
+	const name = fileName(uri);
 	const companion = fileTypeOf(name)?.companion;
 	const beside =
 		companion
@@ -42,9 +32,9 @@ async function readData(uri: vscode.Uri): Promise<string> {
 
 /** Writes the schema of the saved data file at `uri` beside it, asking before replacing one. */
 export async function writeDataSchema(uri: vscode.Uri) {
-	const name = nameOf(uri);
+	const name = fileName(uri);
 	const target = vscode.Uri.joinPath(uri, '..', sidecarNames(name).schema);
-	const targetName = nameOf(target);
+	const targetName = fileName(target);
 	if (await exists(target)) {
 		const replace = vscode.l10n.t('Replace');
 		const answer = await vscode.window.showWarningMessage(

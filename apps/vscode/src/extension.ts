@@ -29,6 +29,7 @@ import {
 import '@arbitrary-ui/shipped/install-core';
 import * as vscode from 'vscode';
 import { webviewCsp } from './csp';
+import { exists, fileName } from './files';
 import { writeDataSchema } from './schema-command';
 import {
 	isPanelState,
@@ -234,8 +235,6 @@ async function offerAsDefault(
 		);
 }
 
-const fileName = (uri: vscode.Uri) => uri.path.split('/').pop()!;
-
 /**
  * A file a link names, opened in `column`: a file Arbitrary UI reads in its editor, as Open With…
  * opens it, at `fragment`'s heading; anything else (an image, a license) in VS Code's own editor
@@ -296,14 +295,7 @@ const webMediaSetting = () =>
 /** The files of `uris` still on disk. */
 async function existing(uris: string[]): Promise<vscode.Uri[]> {
 	const all = uris.map((u) => vscode.Uri.parse(u));
-	const found = await Promise.all(
-		all.map((u) =>
-			vscode.workspace.fs.stat(u).then(
-				() => true,
-				() => false
-			)
-		)
-	);
+	const found = await Promise.all(all.map(exists));
 	return all.filter((_, i) => found[i]);
 }
 
@@ -1069,11 +1061,8 @@ async function writeHints(
 	uri: vscode.Uri,
 	edits: HintEdit[]
 ): Promise<boolean> {
-	const exists = await vscode.workspace.fs.stat(uri).then(
-		() => true,
-		() => false
-	);
-	if (!exists) await vscode.workspace.fs.writeFile(uri, new Uint8Array());
+	if (!(await exists(uri)))
+		await vscode.workspace.fs.writeFile(uri, new Uint8Array());
 	const doc = await vscode.workspace.openTextDocument(uri);
 	const dirty = doc.isDirty;
 	const before = doc.getText();
