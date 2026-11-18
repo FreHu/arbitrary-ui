@@ -5,12 +5,7 @@
 		stackBars,
 		type Stack
 	} from '@arbitrary-ui/core/infer/bars';
-	import {
-		bucketKey,
-		bucketLabel,
-		pickBucket,
-		type DateBucket
-	} from '@arbitrary-ui/core/infer/buckets';
+	import type { DateBucket } from '@arbitrary-ui/core/infer/buckets';
 	import { finiteNumber, isEmpty } from '@arbitrary-ui/core/infer/guards';
 	import type { ChartKind, Hint, Path } from '@arbitrary-ui/core/infer/hints';
 	import { inSentence } from '@arbitrary-ui/core/infer/keys';
@@ -20,11 +15,9 @@
 		GROUP_COUNT,
 		GROUP_ROWS,
 		groupAggKey,
-		groupRows,
 		type Aggregate
 	} from '@arbitrary-ui/core/infer/table';
 	import { formatValue } from '@arbitrary-ui/core/infer/values';
-	import { toDate } from '@arbitrary-ui/core/infer/dates';
 	import { calendarUnit, t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { spread } from '@arbitrary-ui/core/infer/spread';
 	import BarChart from './BarChart.svelte';
@@ -34,6 +27,7 @@
 	import LineChart from './LineChart.svelte';
 	import PieChart, { foldSlices, type Slice } from './PieChart.svelte';
 	import TableView from './TableView.svelte';
+	import { aggregatedColumns, groupBucket, groupedRows } from './table-figures';
 
 	/**
 	 * A table grouped by one column: one row per value (or per period of a date column), its
@@ -101,30 +95,19 @@
 	const count = countFormatter();
 
 	/** A date column groups by period: by exact timestamp, every row is its own group. */
-	const bucket = $derived.by((): DateBucket | undefined => {
-		if (dateBucket === 'exact' || !isDateColumn(group)) return undefined;
-		if (dateBucket) return dateBucket;
-		return pickBucket(filtered.flatMap((r) => toDate(r.cells[group]) ?? []));
-	});
-
-	const grouped = $derived.by(() => {
-		const aggs = columns.flatMap((c) => {
-			const fn = aggregateOf(c);
-			return fn ? [[c, fn] as [ColumnKey, Aggregate]] : [];
-		});
-		const b = bucket;
-		const g = groupRows(
+	const bucket = $derived(
+		groupBucket(
 			filtered,
 			group,
-			aggs,
-			b && {
-				key: (v) => {
-					const d = toDate(v);
-					return d && bucketKey(d, b, s.format.timeZone);
-				},
-				label: (k) => bucketLabel(k, b, s.format.locale)
-			}
-		);
+			dateBucket,
+			dateBucket !== 'exact' && isDateColumn(group)
+		)
+	);
+
+	const grouped = $derived.by(() => {
+		const aggs = aggregatedColumns(columns, aggregateOf);
+		const b = bucket;
+		const g = groupedRows(filtered, group, aggs, b, s.format);
 		const names: Record<string, string> = {
 			[GROUP_COUNT]: t('aggregate.count'),
 			[GROUP_ROWS]: t('common.rows')

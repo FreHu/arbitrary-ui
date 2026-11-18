@@ -4,8 +4,6 @@ import { SvelteSet } from 'svelte/reactivity';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import {
 	applyFilters,
-	columnValueKeys,
-	filterFromHint,
 	type ColumnFilter
 } from '@arbitrary-ui/core/infer/filters';
 import { pageSizeOf, type Hint } from '@arbitrary-ui/core/infer/hints';
@@ -22,8 +20,7 @@ import {
 	notAmounts,
 	commonFields,
 	sortRows,
-	type SortDir,
-	sampleOf
+	type SortDir
 } from '@arbitrary-ui/core/infer/table';
 import {
 	buildTree,
@@ -31,7 +28,7 @@ import {
 	type TreeGroup,
 	type TreeNode
 } from '@arbitrary-ui/core/infer/tree';
-import { formatDerived, formatValue } from '@arbitrary-ui/core/infer/values';
+import { formatValue } from '@arbitrary-ui/core/infer/values';
 import { currencyOf } from '@arbitrary-ui/core/infer/money';
 import type { ColumnModel } from './column-model.svelte';
 import type { CompareRules } from '@arbitrary-ui/core/infer/compare';
@@ -39,6 +36,7 @@ import { flaggedCount, notCompared, pivotDiffs } from './comparison';
 import type { RenderSettings } from './context';
 import { ColumnFilters } from './filters.svelte';
 import { TableSearch } from './table-search.svelte';
+import { hintedFilters, totalText } from './table-figures';
 import { PAGE_SIZES, toggleIn, type Total } from './table-view';
 
 /** What a table hands its rows: its columns, its hints, and what a comparison or diff adds. */
@@ -184,16 +182,11 @@ export class RowView {
 	readonly #hintedFilters: ReadonlyMap<ColumnKey, ColumnFilter> = $derived.by(
 		() => {
 			const cm = this.#host.columns;
-			return new Map(
-				cm.available.flatMap((c) => {
-					const h = cm.columnHints.get(c)?.filter;
-					const f =
-						h
-						&& filterFromHint(h, cm.kindOf(c), () =>
-							columnValueKeys(cm.rows, c)
-						);
-					return f ? [[c, f] as const] : [];
-				})
+			return hintedFilters(
+				cm.available,
+				cm.rows,
+				(c) => cm.columnHints.get(c),
+				(c) => cm.kindOf(c)
 			);
 		}
 	);
@@ -255,23 +248,21 @@ export class RowView {
 			const v = aggregate(sides?.after ?? filtered, c, fn);
 			if (v === undefined) return { fn, text: '—' };
 			const old = sides && aggregate(sides.before, c, fn);
+			const { text, mixed = false } = totalText(
+				c,
+				fn,
+				v,
+				filtered,
+				shared,
+				format,
+				cm.columnHints.get(c)
+			);
 			if (fn === 'count' || fn === 'distinct')
 				return {
 					fn,
-					text: formatValue('count', v, undefined, format).text,
+					text,
 					delta: cm.signed('count', old, v)
 				};
-			const hint = cm.columnHints.get(c);
-			// In the kind and scale its cells settled on, not guessed again from the total's size.
-			const f =
-				typeof v === 'number'
-					? formatDerived(c, v, sampleOf(filtered, c), shared, format, hint)
-					: formatValue(c, v, shared, format, hint);
-			// A money total formats differently with the first row's currency than with the shared
-			// fields only when rows disagree on currency; then the sum is not one amount.
-			const first =
-				filtered[0] && formatValue(c, v, filtered[0].cells, format, hint);
-			const mixed = f.kind === 'money' && first?.text !== f.text;
 			const delta =
 				mixed || cm.kindOf(c) === 'date'
 					? undefined
@@ -279,7 +270,7 @@ export class RowView {
 			const leftOut = notAmounts(sides?.after ?? filtered, c);
 			return {
 				fn,
-				text: f.text,
+				text,
 				mixed,
 				...(leftOut && { leftOut }),
 				delta

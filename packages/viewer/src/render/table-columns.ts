@@ -29,6 +29,44 @@ import {
 	type DateFormat,
 	type FormatOptions
 } from '@arbitrary-ui/core/infer/values';
+import { columnKind, type ColumnKind } from '@arbitrary-ui/core/infer/table';
+
+/** How many of the first rows a column's look is judged by. */
+export const SAMPLE_ROWS = 200;
+
+/** The first sampled row where the column has a value. */
+export const firstFilled = (rows: Row[], c: ColumnKey): Row | undefined =>
+	rows.slice(0, SAMPLE_ROWS).find((r) => !isEmpty(r.cells[c]));
+
+/** What a column's totals can be (see aggregatesFor), from its first filled value. */
+export function kindFromFirst(
+	rows: Row[],
+	c: ColumnKey,
+	format: FormatOptions,
+	hint: Hint | undefined
+): ColumnKind {
+	const r = firstFilled(rows, c);
+	return columnKind(
+		r && formatValue(c, r.cells[c], r.cells, format, hint).kind
+	);
+}
+
+/** A column whose first values format as dates. */
+export function isDateColumn(
+	rows: Row[],
+	c: ColumnKey,
+	format: FormatOptions,
+	hint: Hint | undefined
+): boolean {
+	let seen = 0;
+	for (const r of rows) {
+		const v = r.cells[c];
+		if (isEmpty(v)) continue;
+		if (formatValue(c, v, r.cells, format, hint).kind !== 'date') return false;
+		if (++seen >= 5) break;
+	}
+	return seen > 0;
+}
 
 /**
  * Fields a column can lend the table as columns of their own: an object's fields, a list's

@@ -1,19 +1,10 @@
 // What the page counts, as data: each table's rows, the rows its hinted filters keep, the totals
 // its hints ask for and its groups with the chart's measure. Computed by the same steps a table
-// takes (see ColumnModel, RowView, GroupedTable) over the same core functions, so an agent that
-// quotes these numbers quotes what the page shows. report.svelte.spec.ts holds the two together.
-import {
-	bucketKey,
-	bucketLabel,
-	pickBucket
-} from '@arbitrary-ui/core/infer/buckets';
-import {
-	applyFilters,
-	columnValueKeys,
-	filterFromHint,
-	type ColumnFilter
-} from '@arbitrary-ui/core/infer/filters';
-import { isEmpty, isPlainObject } from '@arbitrary-ui/core/infer/guards';
+// takes (see ColumnModel, RowView, GroupedTable) through the same functions (table-columns.ts,
+// table-figures.ts), so an agent that quotes these numbers quotes what the page shows.
+// report.svelte.spec.ts holds the two together.
+import { applyFilters } from '@arbitrary-ui/core/infer/filters';
+import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
 import {
 	EACH,
 	pathPattern,
@@ -32,23 +23,29 @@ import {
 } from '@arbitrary-ui/core/infer/shown-table';
 import {
 	aggregate,
-	columnKind,
 	commonFields,
 	GROUP_COUNT,
 	GROUP_ROWS,
-	groupRows,
-	type Aggregate,
-	type ColumnKind,
-	sampleOf
+	type Aggregate
 } from '@arbitrary-ui/core/infer/table';
 import {
 	formatValue,
-	type FormatOptions,
-	formatDerived
+	type FormatOptions
 } from '@arbitrary-ui/core/infer/values';
-import { toDate } from '@arbitrary-ui/core/infer/dates';
-import { columnHint, mixedChipColumns } from './render/table-columns';
-
+import {
+	columnHint,
+	isDateColumn,
+	kindFromFirst,
+	mixedChipColumns,
+	SAMPLE_ROWS
+} from './render/table-columns';
+import {
+	aggregatedColumns,
+	groupBucket,
+	groupedRows,
+	hintedFilters,
+	totalText
+} from './render/table-figures';
 /** A number as the data holds it, and as the page writes it. */
 export interface Figure {
 	value: unknown;
@@ -167,7 +164,7 @@ function tableReport(
 		[...drawn.converted].map(([src, k]) => [k, src])
 	);
 	const mixedChips = mixedChipColumns(
-		shape.rows.slice(0, 200),
+		shape.rows.slice(0, SAMPLE_ROWS),
 		ordered,
 		(c) => base.get(c),
 		format
@@ -187,77 +184,55 @@ function tableReport(
 			})
 		])
 	);
-	const kindOf = (c: ColumnKey): ColumnKind => {
-		const r = rows.slice(0, 200).find((r) => !isEmpty(r.cells[c]));
-		return columnKind(
-			r && formatValue(c, r.cells[c], r.cells, format, hintOf.get(c)).kind
-		);
-	};
 	const labelOf = (c: string) => keyLabel(c, format, hintOf.get(c)?.label);
 
-	// The filters the hints open the table with, as RowView reads them.
-	const filters = new Map<string, ColumnFilter>();
-	const hintedFilters: ReportTable['filters'] = [];
-	for (const c of columns) {
-		const h = hintOf.get(c)?.filter;
-		const f = h && filterFromHint(h, kindOf(c), () => columnValueKeys(rows, c));
-		if (!f) continue;
-		filters.set(c, f);
-		hintedFilters.push({ column: c, filter: h });
-	}
+	const filters = hintedFilters(
+		columns,
+		rows,
+		(c) => hintOf.get(c),
+		(c) => kindFromFirst(rows, c, format, hintOf.get(c))
+	);
 	const shown = applyFilters(rows, filters, format.timeZone);
 
 	// A total moves to the converted column: on the mixed source it means nothing.
-	const aggregateOf = (c: ColumnKey) =>
-		drawn.converted.has(c) ? undefined : hintOf.get(c)?.aggregate;
-	const aggs = columns.flatMap((c) => {
-		const fn = aggregateOf(c);
-		return fn ? [[c, fn] as [ColumnKey, Aggregate]] : [];
-	});
-	const totalsOver = (of: Row[]) =>
-		aggs.flatMap(([c, fn]) => {
+	const aggs = aggregatedColumns(columns, (c) =>
+		drawn.converted.has(c) ? undefined : hintOf.get(c)?.aggregate
+	);
+	const totalsOver = (of: Row[]) => {
+		const shared = commonFields(of);
+		return aggs.flatMap(([c, fn]): ReportTotal[] => {
 			const v = aggregate(of, c, fn);
-			return v === undefined ? [] : [total(c, fn, v, of)];
+			if (v === undefined) return [];
+			const { text, mixed } = totalText(
+				c,
+				fn,
+				v,
+				of,
+				shared,
+				format,
+				hintOf.get(c)
+			);
+			return [
+				{
+					column: c,
+					label: labelOf(c),
+					aggregate: fn,
+					value: v,
+					text,
+					...(mixed && { mixedCurrencies: true as const })
+				}
+			];
 		});
-	const total = (
-		c: ColumnKey,
-		fn: Aggregate,
-		v: unknown,
-		of: Row[]
-	): ReportTotal => {
-		const label = labelOf(c);
-		if (fn === 'count' || fn === 'distinct')
-			return {
-				column: c,
-				label,
-				aggregate: fn,
-				value: v,
-				text: formatValue('count', v, undefined, format).text
-			};
-		const hint = hintOf.get(c);
-		const f =
-			typeof v === 'number'
-				? formatDerived(c, v, sampleOf(of, c), commonFields(of), format, hint)
-				: formatValue(c, v, commonFields(of), format, hint);
-		// As RowView: formatted with the first row's currency it reads differently only when the
-		// rows don't share one.
-		const first = of[0] && formatValue(c, v, of[0].cells, format, hint);
-		const mixed = f.kind === 'money' && first?.text !== f.text;
-		return {
-			column: c,
-			label,
-			aggregate: fn,
-			value: v,
-			text: f.text,
-			...(mixed && { mixedCurrencies: true as const })
-		};
 	};
 
 	const table: ReportTable = {
 		path: pathPattern(path.map((p) => (typeof p === 'number' ? EACH : p))),
 		rows: rows.length,
 		shown: shown.length,
-		filters: hintedFilters,
+		filters: [...filters.keys()].map((c) => ({
+			column: c,
+			filter: hintOf.get(c)?.filter
+		})),
 		totals: totalsOver(shown)
 	};
 	const group = hint?.groupBy;
@@ -285,25 +260,13 @@ function groupsOf(
 	}
 ): ReportTable['groups'] {
 	const { format } = o;
-	// A date column groups by period: by exact timestamp, every row is its own group.
-	const isDate = isDateColumn(shown, group, o.hintOf(group), format);
-	const bucket =
-		hint.period === 'exact' || !isDate
-			? undefined
-			: (hint.period
-				?? pickBucket(shown.flatMap((r) => toDate(r.cells[group]) ?? [])));
-	const g = groupRows(
+	const bucket = groupBucket(
 		shown,
 		group,
-		aggs,
-		bucket && {
-			key: (v) => {
-				const d = toDate(v);
-				return d && bucketKey(d, bucket, format.timeZone);
-			},
-			label: (k) => bucketLabel(k, bucket, format.locale)
-		}
+		hint.period,
+		isDateColumn(shown, group, format, o.hintOf(group))
 	);
+	const g = groupedRows(shown, group, aggs, bucket, format);
 	const measure = hint.measure ?? GROUP_COUNT;
 	const byCount = measure === GROUP_COUNT;
 	return {
@@ -343,21 +306,4 @@ function groupsOf(
 			};
 		})
 	};
-}
-
-/** A column whose first values format as dates (ColumnModel's isDateColumn). */
-function isDateColumn(
-	rows: Row[],
-	c: ColumnKey,
-	hint: Hint | undefined,
-	format: FormatOptions
-): boolean {
-	let seen = 0;
-	for (const r of rows) {
-		const v = r.cells[c];
-		if (isEmpty(v)) continue;
-		if (formatValue(c, v, r.cells, format, hint).kind !== 'date') return false;
-		if (++seen >= 5) break;
-	}
-	return seen > 0;
 }

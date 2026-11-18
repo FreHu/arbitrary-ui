@@ -8,7 +8,7 @@ import {
 	withConversions,
 	type Conversion
 } from '@arbitrary-ui/core/infer/convert';
-import { isEmpty, type Extent } from '@arbitrary-ui/core/infer/guards';
+import type { Extent } from '@arbitrary-ui/core/infer/guards';
 import {
 	EACH,
 	type ColorScale,
@@ -36,7 +36,6 @@ import {
 	type Row
 } from '@arbitrary-ui/core/infer/shape';
 import {
-	columnKind,
 	commonFields,
 	MEASURE_KINDS,
 	numericRange,
@@ -58,10 +57,14 @@ import { scaleFill, scaleLayer } from './scale';
 import {
 	addablePaths,
 	columnHint,
+	firstFilled,
 	hintedOrder,
+	isDateColumn,
+	kindFromFirst,
 	mixedChipColumns,
 	pinnedToEdges,
 	rareColumns,
+	SAMPLE_ROWS,
 	type HintContext,
 	type PinSide
 } from './table-columns';
@@ -219,21 +222,13 @@ export class ColumnModel {
 	);
 
 	/** A column whose first values format as dates. */
-	isDateColumn = (c: ColumnKey): boolean => {
-		let seen = 0;
-		const format = this.#host.settings.format;
-		for (const r of this.rows) {
-			const v = r.cells[c];
-			if (isEmpty(v)) continue;
-			if (
-				formatValue(c, v, r.cells, format, this.baseHints.get(c)).kind
-				!== 'date'
-			)
-				return false;
-			if (++seen >= 5) break;
-		}
-		return seen > 0;
-	};
+	isDateColumn = (c: ColumnKey): boolean =>
+		isDateColumn(
+			this.rows,
+			c,
+			this.#host.settings.format,
+			this.baseHints.get(c)
+		);
 
 	conversionOf = (c: ColumnKey) =>
 		this.userConversions.has(c)
@@ -266,7 +261,7 @@ export class ColumnModel {
 
 	readonly mixedChips = $derived.by(() =>
 		mixedChipColumns(
-			this.#host.rows().slice(0, 200),
+			this.#host.rows().slice(0, SAMPLE_ROWS),
 			this.withProjections,
 			(c) => this.baseHints.get(c),
 			this.#host.settings.format
@@ -366,7 +361,7 @@ export class ColumnModel {
 		() =>
 			new Map(
 				this.details.map((c) => {
-					const r = this.rows.slice(0, 200).find((r) => !isEmpty(r.cells[c]));
+					const r = firstFilled(this.rows, c);
 					return [
 						c,
 						r
@@ -591,19 +586,15 @@ export class ColumnModel {
 	readonly #kinds = $derived.by(
 		() =>
 			new Map(
-				this.available.map((c) => {
-					const r = this.rows.slice(0, 200).find((r) => !isEmpty(r.cells[c]));
-					const f =
-						r
-						&& formatValue(
-							c,
-							r.cells[c],
-							r.cells,
-							this.#host.settings.format,
-							this.columnHints.get(c)
-						);
-					return [c, columnKind(f?.kind)];
-				})
+				this.available.map((c) => [
+					c,
+					kindFromFirst(
+						this.rows,
+						c,
+						this.#host.settings.format,
+						this.columnHints.get(c)
+					)
+				])
 			)
 	);
 
@@ -618,7 +609,7 @@ export class ColumnModel {
 			let filled = 0;
 			let money = 0;
 			let first: Row | undefined;
-			for (const r of this.rows.slice(0, 200)) {
+			for (const r of this.rows.slice(0, SAMPLE_ROWS)) {
 				const v = r.cells[c];
 				if (v === null || v === undefined) continue;
 				filled++;
