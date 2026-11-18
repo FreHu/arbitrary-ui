@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-18
 
+- `arbitrary-ui select` and `search` name each match in a markdown file by the headings it sits under, as a `section` field beside its path (`"section": "[3.4.2] - 2026-11-11 › Fixed"`); the path stays as it was, so one from `search` still goes straight into `select`.
 - On a markdown file the Outline (the web app's pane, VS Code's **Show as → Outline**) lists its headings, not the parts it is read into, and places in it are named by the headings they sit under: search's matches ("10:49:37 · clone test ticket 1879 locally › SQL" for "Blocks › #51 › Text") and the web app's header, where the cursor is (the path stays in its tooltip and is what a click copies).
 - An exported markdown file shows as its page, its text rendered, its tables, headings and outline as the app shows them, where it showed the parts it is read into (`blocks`, `text`) as data.
 - A markdown file with three headings or more has an outline of them, part of the page: **On this page** beside the text where there's room (closed from its own heading), **Contents** to open above it where there isn't. It marks the section you're reading as you scroll, goes to a heading on a click, and in a long file filters the headings by their words: a query log's 58 entries, a changelog's versions.

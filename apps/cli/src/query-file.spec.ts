@@ -76,14 +76,22 @@ describe('selectFile', () => {
 			{
 				path: '$.blocks[1].rows[0].rides',
 				line: 7,
+				section: '09:15 · rides per day',
 				value: 1124
 			},
 			{
 				path: '$.blocks[1].rows[1].rides',
 				line: 8,
+				section: '09:15 · rides per day',
 				value: 3012
 			}
 		]);
+	});
+
+	it('names no section above the first heading', async () => {
+		const path = write({ 'query-log.md': `Before.\n\n${LOG}` });
+		const [before] = await selectFile(path, '$.blocks[0].text', o());
+		expect(before).not.toHaveProperty('section');
 	});
 
 	it('refuses a query that finds nothing, one that isn’t JSONPath, and a file cut short', async () => {
@@ -166,12 +174,24 @@ describe('searchFile', () => {
 		const path = write({ 'query-log.md': LOG });
 		const cells = await searchFile(path, { text: '3012' }, s());
 		expect(cells.found).toEqual([
-			expect.objectContaining({ path: '$.blocks[1].rows[1].rides', line: 8 })
+			expect.objectContaining({
+				path: '$.blocks[1].rows[1].rides',
+				line: 8,
+				section: '09:15 · rides per day'
+			})
 		]);
+		// The block after the table holds the next section: the match is named by where it lies.
 		const text = await searchFile(path, { text: 'front light' }, s());
 		expect(text.found).toEqual([
-			expect.objectContaining({ path: '$.blocks[2].text', line: 12 })
+			expect.objectContaining({
+				path: '$.blocks[2].text',
+				line: 12,
+				section: '09:18 · stations'
+			})
 		]);
+		// The path a search prints selects the same part.
+		const [selected] = await selectFile(path, text.found[0].path, o());
+		expect(selected.value).toContain('front light');
 	});
 
 	it('refuses a file cut short, saying which', async () => {

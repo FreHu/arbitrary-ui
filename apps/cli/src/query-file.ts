@@ -8,6 +8,10 @@ import {
 } from '@arbitrary-ui/core/infer/hints';
 import { locate } from '@arbitrary-ui/core/infer/locate';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
+import {
+	markdownSection,
+	matchOffset
+} from '@arbitrary-ui/core/infer/markdown-sections';
 import { maskValue } from '@arbitrary-ui/core/infer/mask';
 import {
 	searchValues,
@@ -23,12 +27,19 @@ export interface Selected {
 	path: string;
 	/** The line of the file it starts on, from 1; unset where the file's text doesn't hold it. */
 	line?: number;
+	/**
+	 * In a markdown file, the headings it sits under, outermost first, the title left out
+	 * (`3.4.2 › Fixed`); unset above the first heading.
+	 */
+	section?: string;
 	value: unknown;
 }
 
 export interface Found {
 	path: string;
 	line?: number;
+	/** In a markdown file, the headings the match sits under (see Selected). */
+	section?: string;
 	/** The match is a field's name, its first occurrence; `count` says how many times it occurs there. */
 	key?: true;
 	count?: number;
@@ -61,7 +72,16 @@ async function readValue(path: string, o: ReadOptions) {
 		hints: read.hints,
 		markdown,
 		value: maskValue(markdown ? { ...value } : value, read.hints),
-		lineOf: lines(read.text, read.parsed, read.name)
+		lineOf: lines(read.text, read.parsed, read.name),
+		sectionOf: (path: Path, hit?: ValueHit) => {
+			if (!markdown) return undefined;
+			const block = value.blocks[Number(path[1])];
+			const offset =
+				hit && path[2] === 'text' && block?.kind === 'text'
+					? matchOffset(block.text, hit)
+					: undefined;
+			return markdownSection(value, path, offset);
+		}
 	};
 }
 
@@ -111,6 +131,7 @@ export async function selectFile(
 	return queryMatches(read.value, query, read.name, 'select').map((m) => ({
 		path: pathPattern(m.path),
 		...defined('line', read.lineOf(m.path)),
+		...defined('section', read.sectionOf(m.path)),
 		value: m.value
 	}));
 }
@@ -148,7 +169,10 @@ export async function searchFile(
 		total += r.total;
 		for (const hit of r.hits) {
 			const at = [...part.path, ...hit.path];
-			found.push(foundOf(hit, pathPattern(at), read.lineOf(at, matched(hit))));
+			found.push({
+				...foundOf(hit, pathPattern(at), read.lineOf(at, matched(hit))),
+				...defined('section', hit.key ? undefined : read.sectionOf(at, hit))
+			});
 		}
 	}
 	return { found, total };
