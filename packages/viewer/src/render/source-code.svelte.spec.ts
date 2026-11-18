@@ -76,6 +76,22 @@ describe('a table shown as code', () => {
 		]);
 	});
 
+	it('view json writes a YAML file’s list out as JSON, coloured, with Copy and no way to a table', async () => {
+		await showText('orders:\n  - id: 1 # first\n', {
+			'$.orders': { view: 'json' }
+		});
+		await expect.poll(code).toBe('[{"id":1}]');
+		const pre = document.querySelector('.au-code-view pre')!;
+		expect(pre.classList).toContain('au-json');
+		expect(pre.querySelector('.au-syntax-number')).toBeTruthy();
+		expect(
+			page.getByRole('button', { name: 'Copy', exact: true }).query()
+		).toBeTruthy();
+		expect(
+			page.getByRole('button', { name: 'Show as table' }).query()
+		).toBeNull();
+	});
+
 	it('a masked value never shows as written: the masked values as JSON instead', async () => {
 		await showText('{"keys": [{"name": "ci", "token": "sk_live_123456"}]}', {
 			'$.keys': { view: 'code' },

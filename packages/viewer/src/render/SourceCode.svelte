@@ -13,24 +13,27 @@
 	import { tooltip } from './tooltip';
 
 	/**
-	 * A value as the file writes it (`view: "code"`), coloured, in the frame markdown's code blocks
-	 * have. Without the text (a masked or selected document, a host that has none) it is written
-	 * out as JSON.
+	 * A value as code, coloured, in the frame markdown's code blocks have: as the file writes it
+	 * (`view: "code"`), or written out as JSON (`view: "json"`, and `code` without the text: a
+	 * masked or selected document, a host that has none).
 	 */
 	let {
 		value,
 		path,
+		asWritten = false,
 		ontable
 	}: {
 		value: unknown;
 		path: Path;
+		/** The file's own text where it has the value; otherwise JSON. */
+		asWritten?: boolean;
 		/** Shows it as a table again; unset, no button offers it. */
 		ontable?: () => void;
 	} = $props();
 
 	const s = settings();
 	const code = $derived(
-		(s.text && sourceOf(s.text.text, path, s.text.format)) ?? {
+		(asWritten && s.text && sourceOf(s.text.text, path, s.text.format)) || {
 			text: compactJson(value),
 			language: 'json'
 		}
@@ -46,7 +49,7 @@
 >
 	<!-- eslint-disable svelte/no-at-html-tags -- syntaxHtml's output: the text escaped, spans of ours around it -->
 	<pre
-		class="code-block source"
+		class={['code-block', 'source', code.language === 'json' && 'au-json']}
 		{@attach (node) => {
 			void html;
 			return decodedToggles(node);
@@ -76,3 +79,9 @@
 		</button>
 	</div>
 </div>
+
+<style>
+	pre {
+		max-height: 32rem;
+	}
+</style>

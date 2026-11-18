@@ -1,8 +1,6 @@
 <script lang="ts">
 	import { tooltip } from './tooltip';
-	import { codeBlockTools } from './code-blocks';
 	import type { Hint, Path } from '@arbitrary-ui/core/infer/hints';
-	import { compactJson } from '@arbitrary-ui/core/infer/json';
 	import { refOf } from '@arbitrary-ui/core/infer/refs';
 	import { shapeFor, withNotes } from '@arbitrary-ui/core/infer/shape';
 	import {
@@ -223,16 +221,15 @@
 				{t('value.positional')}
 			</div>
 		{/if}
-		<div
-			class="code-frame"
-			{@attach codeBlockTools}
-		>
-			<pre class="au-json code-block json">{compactJson(value)}</pre>
-		</div>
+		<SourceCode
+			{value}
+			{path}
+		/>
 	{:else if shape.kind === 'code'}
 		<SourceCode
 			{value}
 			{path}
+			asWritten
 			ontable={s.codeViews && shapeFor(value, key, 'table').kind === 'table'
 				? () => showAsCode(false)
 				: undefined}
@@ -397,9 +394,6 @@
 			font-size: var(--text-xs);
 			line-height: var(--text-xs--line-height);
 			color: var(--color-muted);
-		}
-		.json {
-			max-height: 32rem;
 		}
 		.numbers,
 		.tuples {
