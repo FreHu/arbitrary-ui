@@ -49,10 +49,10 @@ import {
 } from '@arbitrary-ui/core/infer/table';
 import {
 	formatValue,
-	moneyOf,
 	type DateFormat,
 	formatDerived
 } from '@arbitrary-ui/core/infer/values';
+import { moneyOf } from '@arbitrary-ui/core/infer/money';
 import { hintAt, missingColumnsTitle, type RenderSettings } from './context';
 import { scaleFill, scaleLayer } from './scale';
 import {

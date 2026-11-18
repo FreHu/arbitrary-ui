@@ -4,7 +4,8 @@ import { normalize } from './normalize';
 import { humanizeKey } from './keys';
 import { detectShape, summarize } from './shape';
 import { compareValues } from './table';
-import { formatMoneyObject, formatValue, moneyOf } from './values';
+import { formatMoneyObject, formatValue } from './values';
+import { moneyOf } from './money';
 
 describe('GraphQL', () => {
 	it('connections become their items: nodes, or edges by node', () => {

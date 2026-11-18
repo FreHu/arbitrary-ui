@@ -20,9 +20,9 @@ import {
 	formatMoneyObject,
 	formatValue,
 	isChipListKey,
-	moneyOf,
 	parseJsonString
 } from './values';
+import { moneyOf } from './money';
 
 export type Primitive = string | number | boolean | null;
 

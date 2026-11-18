@@ -31,11 +31,8 @@ import {
 	type TreeGroup,
 	type TreeNode
 } from '@arbitrary-ui/core/infer/tree';
-import {
-	currencyOf,
-	formatDerived,
-	formatValue
-} from '@arbitrary-ui/core/infer/values';
+import { formatDerived, formatValue } from '@arbitrary-ui/core/infer/values';
+import { currencyOf } from '@arbitrary-ui/core/infer/money';
 import type { ColumnModel } from './column-model.svelte';
 import type { CompareRules } from '@arbitrary-ui/core/infer/compare';
 import { flaggedCount, notCompared, pivotDiffs } from './comparison';

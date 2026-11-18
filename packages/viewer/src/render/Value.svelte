@@ -9,9 +9,9 @@
 		formatMoneyObject,
 		formatValue,
 		isChipListKey,
-		moneyOf,
 		toneOf
 	} from '@arbitrary-ui/core/infer/values';
+	import { moneyOf } from '@arbitrary-ui/core/infer/money';
 	import { isSeries } from '@arbitrary-ui/core/infer/shape';
 	import Sparkline from './Sparkline.svelte';
 	import { rowLists } from '@arbitrary-ui/core/infer/diff';

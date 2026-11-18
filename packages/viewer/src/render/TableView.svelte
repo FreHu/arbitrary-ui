@@ -58,11 +58,11 @@
 	import { isEmpty } from '@arbitrary-ui/core/infer/guards';
 	import {
 		formatValue,
-		moneyOf,
 		keyTooltip,
 		nestedJson,
 		opensBelow
 	} from '@arbitrary-ui/core/infer/values';
+	import { moneyOf } from '@arbitrary-ui/core/infer/money';
 
 	import EmptyValue from './EmptyValue.svelte';
 	import FieldIcon from './FieldIcon.svelte';

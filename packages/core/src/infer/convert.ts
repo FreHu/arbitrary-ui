@@ -1,7 +1,7 @@
 import { finiteNumber, isFiniteNumber } from './guards';
 import { keyWords } from './keys';
 import { columnKey, type ColumnKey, type Row } from './shape';
-import { currencyOf } from './values';
+import { currencyOf } from './money';
 
 /**
  * How to turn a money column into one currency. Either a per-row rate field or a fixed table.
