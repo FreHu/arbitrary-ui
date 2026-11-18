@@ -1,6 +1,6 @@
 import { untrack } from 'svelte';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import { splitCandidates } from '@arbitrary-ui/core/infer/bars';
+import { SPLIT_SAMPLE, splitCandidates } from '@arbitrary-ui/core/infer/bars';
 import {
 	edgeTable,
 	idsIn,
@@ -208,7 +208,11 @@ export class TableChartState {
 		const sc = this.scatterOf;
 		return sc
 			? splitCandidates(
-					this.#host.rows().map((r) => r.cells),
+					// splitCandidates reads only this many: map no more.
+					this.#host
+						.rows()
+						.slice(0, SPLIT_SAMPLE)
+						.map((r) => r.cells),
 					this.#host.columns().filter((c) => c !== sc.x && c !== sc.y)
 				)
 			: [];

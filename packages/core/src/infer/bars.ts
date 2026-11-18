@@ -7,6 +7,8 @@ import { isPrimitive } from './shape';
 export const MAX_SERIES = 8;
 /** A split column with more values than this makes a legend nobody can match to colours. */
 const MAX_SPLIT_VALUES = 12;
+/** Rows splitCandidates reads. */
+export const SPLIT_SAMPLE = 2000;
 
 export interface Series {
 	key: string;
@@ -115,7 +117,7 @@ export function splitCandidates<C extends string>(
 	rows: Record<string, unknown>[],
 	columns: C[]
 ): C[] {
-	const sample = rows.slice(0, 2000);
+	const sample = rows.slice(0, SPLIT_SAMPLE);
 	return columns.filter((c) => {
 		const seen = new Set<string>();
 		for (const r of sample) {
