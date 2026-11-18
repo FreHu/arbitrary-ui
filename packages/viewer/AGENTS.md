@@ -26,18 +26,18 @@ Choosing a view (`src/render/`):
 Tables:
 
 - The table itself: `TableView.svelte` (large; its parts are below), shared text and class names `table-view.ts`.
-- Columns step by step (data, pulled-up fields, converted money, hints, reader's choices): `table-columns.ts`, `column-model.svelte.ts`. Wide tables render a window of columns: `column-window.ts`, `column-window.svelte.ts`. Pinned columns: `pins.svelte.ts`.
+- Columns step by step (data, pulled-up fields, converted money, hints, reader's choices, a column's kind from its first rows): `table-columns.ts`, `column-model.svelte.ts`. Wide tables render a window of columns: `column-window.ts`, `column-window.svelte.ts`. Pinned columns: `pins.svelte.ts`.
 - Rows (sort, filter, comparison marks): `row-view.svelte.ts`, `filters.svelte.ts`; selection: `selection.svelte.ts`; paging: `Pager.svelte`, `context.ts` (paging settings); search: `table-search.svelte.ts`.
 - Filter UI: `FilterMenu.svelte` (a column's filter), `FilterChips.svelte`. Header and cell menu: `table-menu.ts`, `ContextMenu.svelte`. Cell contents: `cells.ts`, `ellipsis.ts`, `RefLink.svelte`, `Chip.svelte`, `Sparkline.svelte`, `scale.ts` (colour scales on number columns).
-- Totals: `TotalsRow.svelte`. Grouping: `GroupedTable.svelte`, `GroupToolbar.svelte`. Charts under a table: `TableCharts.svelte`, `table-charts.svelte.ts`, `scatter-points.ts`.
+- What a table counts (hinted filters, totals, date groups), shared with `report.ts`: `table-figures.ts`. Totals: `TotalsRow.svelte`. Grouping: `GroupedTable.svelte`, `GroupToolbar.svelte`. Charts under a table: `TableCharts.svelte`, `table-charts.svelte.ts`, `scatter-points.ts`.
 - Comparisons and diffs: `comparison.ts` (what is marked), `comparison-rules.svelte.ts`, `CompareMenu.svelte`, `CopyDifferences.svelte`, `DiffView.svelte`.
-- Save what the reader changed to the hints: `view-edits.ts` (the edits), `SaveViewBar.svelte`.
+- Save what the reader changed to the hints: `view-edits.ts` (the edits), `view-edits-offer.svelte.ts` (a view offers its edits), `SaveViewBar.svelte`.
 - Printing: `printing.svelte.ts`, `PrintedName.svelte`. Maximizing: `maximize.ts`, `MaximizeButton.svelte`.
 
 Charts:
 
 - Bars across or columns, histogram, box plot, line, scatter, candles, pie, heatmap: `BarChart.svelte`, `HistogramChart.svelte`, `BoxPlot.svelte`, `LineChart.svelte`, `ScatterChart.svelte`, `CandleChart.svelte`, `PieChart.svelte`, `Heatmap.svelte`.
-- Shared maths and layout: `chart.svelte.ts` (axes, shares), `chart-rows.svelte.ts` (row-style charts), `canvas.ts`, `ChartRowText.svelte`.
+- Shared maths and layout: `chart.svelte.ts` (axes, shares), `chart-rows.svelte.ts` (row-style charts), `canvas.ts`, `ChartRowText.svelte`. A palette slot's colour: `palette.ts`.
 - Shared parts: `ChartTip.svelte`, `ChartMenu.svelte`, `PointerMenu.svelte`, `ChartCloseButton.svelte`.
 - Taking a chart along: `chart-image.ts` (SVG/PNG with title and legend), `svg-file.ts` (styles written onto the SVG), `csv-item.ts` (values as CSV).
 
@@ -63,8 +63,8 @@ Web media and links:
 
 Shared UI plumbing:
 
-- Popups and menus: `floating.ts` (top layer, sheet on narrow screens), `menu.ts`, `ContextMenu.svelte`, `tooltip.ts`, `toast.ts`, `tab-keys.ts`, `Splitter.svelte`, `drag.ts`.
-- Clipboard and files out: `clipboard.ts`, `download.ts`. Icons: `sprite.ts`, `IconSprite.svelte`, `SpriteIcon.svelte`, `FieldIcon.svelte`, `field-kinds.ts`. Failure shown in place: `RenderFailed.svelte`. Clock for "3 days ago": `clock.svelte.ts`. Shadow root support: `shadow.ts`.
+- Popups and menus: `floating.ts` (top layer, sheet on narrow screens, the Esc listener), `menu.ts`, `ContextMenu.svelte`, `tooltip.ts`, `toast.ts`, `tab-keys.ts`, `Splitter.svelte`, `drag.ts`.
+- Clipboard and files out: `clipboard.ts`, `download.ts`. Icons: `sprite.ts`, `IconSprite.svelte`, `SpriteIcon.svelte`, `FieldIcon.svelte`, `field-kinds.ts`. Failure shown in place: `RenderFailed.svelte`. Clock for "3 days ago": `clock.svelte.ts`. Shadow root support, and where focus is and goes back to: `shadow.ts`. Clamping an index or a share, stepping round the ends: `clamp.ts`.
 
 Styles (`src/render/*.css`; the classes are listed in [docs/styling.md](../../docs/styling.md)):
 
