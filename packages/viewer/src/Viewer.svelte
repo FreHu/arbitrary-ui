@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { messageOf } from '@arbitrary-ui/core/infer/guards';
 	import { locate, pathAt } from '@arbitrary-ui/core/infer/locate';
 	import DuplicateKeys from './render/DuplicateKeys.svelte';
 	import { untrack } from 'svelte';
@@ -57,7 +58,7 @@
 		try {
 			return (lastGood = readText(doc.text, doc.name));
 		} catch (e) {
-			return { ...lastGood, error: (e as Error).message };
+			return { ...lastGood, error: messageOf(e) };
 		}
 	});
 	// The document is never mutated, and deep proxies made walking 100k rows ~100x slower: none here.

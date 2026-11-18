@@ -24,6 +24,7 @@ import {
 import { join } from 'node:path';
 import { chromium, type Browser, type Page, type Request } from 'playwright';
 import { APP_URL, documentsNav, openApp, painted } from './lib/app.ts';
+import { messageOf } from '../packages/core/src/infer/guards.ts';
 import { slug } from './lib/text-formats.ts';
 import { fileStem } from '../packages/core/src/input/file-name.ts';
 
@@ -243,9 +244,7 @@ async function shootAll(browser: Browser, shots: Shot[], dir: string) {
 					await take(browser, s, dir);
 				} catch (e) {
 					failed.push(s.name);
-					console.error(
-						`  failed ${s.name}: ${(e as Error).message.split('\n')[0]}`
-					);
+					console.error(`  failed ${s.name}: ${messageOf(e).split('\n')[0]}`);
 				}
 				if (++done % 25 === 0) console.log(`  ${done}/${shots.length}`);
 			}

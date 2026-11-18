@@ -10,6 +10,7 @@ import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { chromium } from 'playwright';
+import { messageOf } from '../packages/core/src/infer/guards.ts';
 import { fold } from '../packages/core/src/infer/fold.ts';
 import { HUGE_TABLE, loadHugeOrders, repeatOrders } from './lib/huge-table.ts';
 import { median } from './lib/stats.ts';
@@ -245,7 +246,7 @@ try {
 			);
 			print(title, report, bytes);
 		} catch (e) {
-			console.log(`\n${title}: failed, ${(e as Error).message.split('\n')[0]}`);
+			console.log(`\n${title}: failed, ${messageOf(e).split('\n')[0]}`);
 		}
 		await page.close().catch(() => {});
 	}

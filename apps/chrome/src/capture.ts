@@ -1,4 +1,4 @@
-import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
+import { isPlainObject, messageOf } from '@arbitrary-ui/core/infer/guards';
 import { isPositional } from '@arbitrary-ui/core/infer/shape';
 import { formatBytes } from '@arbitrary-ui/core/infer/bytes-and-rates';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
@@ -527,7 +527,7 @@ export function summarize(c: Capture): Summary {
 		return {
 			value: undefined,
 			rows: 0,
-			error: (e as Error).message
+			error: messageOf(e)
 		};
 	}
 }

@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-18
 
+- A file that fails to read with something other than an error says what it said, instead of "undefined": in the preview, the web app's editor and reread notice, and the browser extension's list.
 - A table cell's .NET reference to a list counts its items in the reader's number format.
 - A scatter chart of a table with very many rows (300,000) draws instead of failing.
 - Counts in a total's note on left-out values, in the structure and in the outline's find follow the reader's number format.

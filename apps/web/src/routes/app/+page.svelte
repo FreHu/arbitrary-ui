@@ -65,6 +65,7 @@
 		type PlainKey
 	} from '@arbitrary-ui/core/i18n/index';
 	import { t, useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { messageOf } from '@arbitrary-ui/core/infer/guards';
 	import { folderOf, linkInFolder } from '@arbitrary-ui/core/input/folder-path';
 	import { baseName, fileStem } from '@arbitrary-ui/core/input/file-name';
 	import {
@@ -573,7 +574,7 @@
 		try {
 			fresh = await ws.changedOnDisk();
 		} catch (e) {
-			rereadFailed = (e as Error).message;
+			rereadFailed = messageOf(e);
 			return;
 		}
 		rereadFailed = undefined;
@@ -940,7 +941,7 @@
 			hasValue = true;
 			error = undefined;
 		} catch (e) {
-			error = (e as Error).message;
+			error = messageOf(e);
 		}
 	}
 

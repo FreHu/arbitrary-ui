@@ -10,6 +10,7 @@ import { mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
+import { messageOf } from '../packages/core/src/infer/guards.ts';
 import { openApp, heapMb, longTasks, tableShown } from './lib/app.ts';
 import { loadHugeOrders, ordersCsv, repeatOrders } from './lib/huge-table.ts';
 
@@ -39,7 +40,7 @@ try {
 				await tableShown(page, N);
 			} catch (e) {
 				console.log(
-					`run ${run} ${kind.padEnd(4)} ${mb} MB: ${crashed ? 'the tab crashed' : 'no table'} after ${Date.now() - t0} ms (${(e as Error).message.split('\n')[0]})`
+					`run ${run} ${kind.padEnd(4)} ${mb} MB: ${crashed ? 'the tab crashed' : 'no table'} after ${Date.now() - t0} ms (${messageOf(e).split('\n')[0]})`
 				);
 				await page.close().catch(() => {});
 				continue;
