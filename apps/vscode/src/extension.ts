@@ -17,9 +17,9 @@ import {
 } from '@arbitrary-ui/core/input/sidecar';
 import { editHints, type HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
 import {
-	folderPath,
 	inFolder,
-	linkTarget
+	linkTarget,
+	readInFolder
 } from '@arbitrary-ui/core/input/folder-path';
 import { escapeHtml } from '@arbitrary-ui/core/infer/escape-html';
 import { decodeBytes } from '@arbitrary-ui/core/input/decode';
@@ -521,20 +521,18 @@ abstract class Panel {
 	/** A file by the data's path to it (folderPath), within `within()`. */
 	private async readBeside(id: number, path: string) {
 		const at = this.within();
-		const root = at?.root;
-		const p = at && folderPath(at.fileDir, path);
-		let bytes: Uint8Array<ArrayBuffer> | undefined;
-		if (root && p) {
-			const read = (path: string) =>
-				readBytes(vscode.Uri.joinPath(root, ...path.split('/'))).then(
-					(b) => b,
-					() => undefined
-				);
-			// In its own letter case at once; else as a link reads it (inFolder): one in another case.
-			bytes = await read(p);
-			const found = bytes ? undefined : await inFolder(p, namesIn(root));
-			if (found && 'path' in found) bytes = await read(found.path);
-		}
+		const bytes =
+			at
+			&& (await readInFolder(
+				at.fileDir,
+				path,
+				(p) =>
+					readBytes(vscode.Uri.joinPath(at.root, ...p.split('/'))).then(
+						(b) => b,
+						() => undefined
+					),
+				namesIn(at.root)
+			));
 		this.post({
 			type: 'beside',
 			id,

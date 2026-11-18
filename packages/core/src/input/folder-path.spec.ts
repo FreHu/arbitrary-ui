@@ -4,6 +4,7 @@ import {
 	folderPath,
 	inFolder,
 	linkTarget,
+	readInFolder,
 	urlPath
 } from './folder-path';
 
@@ -162,5 +163,29 @@ describe('inFolder', () => {
 		const names = listing('docs/setup.md');
 		expect(await inFolder('docs/nowhere.md', names)).toBeUndefined();
 		expect(await inFolder('docs/setup.md/x', names)).toBeUndefined();
+	});
+
+	describe('readInFolder', () => {
+		const files = ['docs/img/Flow.png', 'README.md', 'readme.md'];
+		const names = listing(...files);
+		const read = (p: string) =>
+			Promise.resolve(files.includes(p) ? `bytes of ${p}` : undefined);
+
+		it('reads the path from the data file, else the one in another letter case', async () => {
+			expect(await readInFolder('docs', 'img/Flow.png', read, names)).toBe(
+				'bytes of docs/img/Flow.png'
+			);
+			expect(await readInFolder('docs', 'IMG/flow.PNG', read, names)).toBe(
+				'bytes of docs/img/Flow.png'
+			);
+		});
+
+		it('reads nothing outside the folder, missing, or among several', async () => {
+			expect(await readInFolder('docs', '../../x.png', read, names)).toBe(
+				undefined
+			);
+			expect(await readInFolder('', 'nowhere.md', read, names)).toBe(undefined);
+			expect(await readInFolder('', 'Readme.md', read, names)).toBe(undefined);
+		});
 	});
 });

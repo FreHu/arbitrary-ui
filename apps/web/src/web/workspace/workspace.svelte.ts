@@ -23,8 +23,8 @@ import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
 import { encodeAs } from '@arbitrary-ui/core/input/encode';
 import {
 	folderOf,
-	folderPath,
 	inFolder,
+	readInFolder,
 	type FolderMatch
 } from '@arbitrary-ui/core/input/folder-path';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
@@ -778,15 +778,13 @@ export class Workspace {
 		const at = this.current?.path;
 		if (!open?.dir || open.entry.kind !== 'folder' || at === undefined)
 			return undefined;
-		const target = folderPath(folderOf(at), path);
-		if (!target) return undefined;
 		const root = open.entry.handle as FileSystemDirectoryHandle;
-		// In its own letter case at once; else as a link reads it (inFolder): one in another case.
-		let h = await fileAt(root, target);
-		if (!h) {
-			const m = await inFolder(target, namesIn(root));
-			if (m && 'path' in m) h = await fileAt(root, m.path);
-		}
+		const h = await readInFolder(
+			folderOf(at),
+			path,
+			(p) => fileAt(root, p),
+			namesIn(root)
+		);
 		return h?.getFile();
 	}
 

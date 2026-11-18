@@ -117,3 +117,22 @@ export async function inFolder(
 	if (found.includes(path)) return { path };
 	return found.length === 1 ? { path: found[0] } : { several: found.sort() };
 }
+
+/**
+ * The file a path in the data names (folderPath from `fileDir`), as the host's `read` gives it:
+ * in its own letter case at once, else the one inFolder finds in another. Undefined for none,
+ * or several in other cases. `read` gives undefined for no such file.
+ */
+export async function readInFolder<T>(
+	fileDir: string,
+	path: string,
+	read: (path: string) => Promise<T | undefined>,
+	namesIn: (dir: string) => Promise<readonly string[] | undefined>
+): Promise<T | undefined> {
+	const p = folderPath(fileDir, path);
+	if (!p) return undefined;
+	const exact = await read(p);
+	if (exact !== undefined) return exact;
+	const found = await inFolder(p, namesIn);
+	return found && 'path' in found ? read(found.path) : undefined;
+}
