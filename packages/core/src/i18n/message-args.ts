@@ -244,6 +244,7 @@ export interface MessageArgs {
 	'document.duplicateKeyTitle': never;
 	'document.duplicateKeys': { count: number; n: string | number };
 	'document.duplicateKeysMore': { count: number; n: string | number };
+	'document.exportedFrom': { brand: string | number };
 	'document.filterHeadings': never;
 	'document.maximize': never;
 	'document.maximizeTitle': never;

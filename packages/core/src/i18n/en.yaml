@@ -1961,6 +1961,9 @@ document:
   duplicateKeyTitle: 'Show the last one in the editor'
   # After the keys listed, when there are more. {count} is how many more, {n} the same number formatted.
   duplicateKeysMore: '{count, plural, one {…and {n} more} other {…and {n} more}}'
+  # On paper, at the top right of a printed or exported PDF, beside the file's name; a link to the
+  # site when there is one. {brand} is the product's name, "Arbitrary UI", or the host's own.
+  exportedFrom: 'Exported from {brand}'
 
 link:
   # Under a link in a document to a file the reader clicked, when it isn't in the folder the reader

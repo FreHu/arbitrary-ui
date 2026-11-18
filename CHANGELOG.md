@@ -4,6 +4,8 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-18
 
+- **Export PDF** shows the page in the print preview again, instead of a blank sheet and an error after it closes.
+- A printed or exported PDF starts with the file's name and "Exported from Arbitrary UI", numbers its pages instead of printing the page's address, and no longer leaves a section's title or an empty toolbar's space at the foot of a sheet.
 - The outline's and a markdown file's contents' chevrons centre on their text's capitals, and an open branch of the outline turns its chevron down.
 - A filter's checkboxes centre on their values' capitals instead of sitting above them.
 - The display settings' **Theme** dropdown lists the themes without a "Built in" heading unless you have themes of your own, and the choice the keys are on is tinted without a dark ring around it.

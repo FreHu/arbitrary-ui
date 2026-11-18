@@ -2311,6 +2311,15 @@
 			align-items: center;
 			gap: 0.5rem;
 			contain: inline-size;
+			/* On paper its buttons are gone: no height of its own, and the gap below it comes back
+			   only with something printed in it (filter chips, the pager). */
+			@media print {
+				min-height: 0;
+				margin-bottom: -0.5rem;
+				& > :global(*) {
+					margin-bottom: 0.5rem;
+				}
+			}
 		}
 		.search {
 			max-width: 20rem;

@@ -95,6 +95,14 @@
 
 <!-- The outline and the structure fill a height and scroll inside it: the outline under its find
      box, the structure on a surface that pans. -->
+{#if printedName}
+	<div class="printed-name">
+		<PrintedName
+			name={printedName}
+			brand={settings.brand}
+		/>
+	</div>
+{/if}
 {#if view === 'outline'}
 	<div class="au-root viewer-root pane-root">
 		<Outline
@@ -138,14 +146,6 @@
 		{atHeading}
 		class="viewer-root {printedName ? 'printed' : ''}"
 	/>{/if}
-{#if printedName}
-	<div class="printed-name">
-		<PrintedName
-			name={printedName}
-			format={settings.format}
-		/>
-	</div>
-{/if}
 <BrandLine brand={settings.brand} />
 
 <style>
@@ -168,8 +168,9 @@
 				min-height: 0;
 			}
 		}
+		/* Above the document, where the viewer's padding would put its first line. */
 		.printed-name {
-			padding-inline: 0.625rem;
+			padding: 1rem 0.625rem 0;
 		}
 		@media (width >= 48rem) {
 			:global(.au-root.viewer-root),

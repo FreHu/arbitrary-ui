@@ -6,6 +6,7 @@
 	} from '@arbitrary-ui/viewer/render/in-background';
 	import { MediaQuery } from 'svelte/reactivity';
 	import PrintedName from '@arbitrary-ui/viewer/render/PrintedName.svelte';
+	import { printPage } from '@arbitrary-ui/viewer/render/printing.svelte.ts';
 	import IconColumns2 from '~icons/lucide/columns-2';
 	import IconDownload from '~icons/lucide/download';
 	import IconRows2 from '~icons/lucide/rows-2';
@@ -1489,7 +1490,7 @@
 	function exportNow(as: ExportAs) {
 		exportAs = as;
 		// The browser's print dialog saves the PDF.
-		if (as === 'pdf') print();
+		if (as === 'pdf') printPage();
 		else if (as === 'files') inBackground(exportFiles());
 		else if (as === 'fields') exportAddedFields();
 		else if (as === 'schema') inBackground(exportSchema());
@@ -1949,6 +1950,9 @@
 			class:faded={error}
 			onclickcapture={startInBackground(showInEditor)}
 		>
+			{#if first}
+				<PrintedName name={printedName} />
+			{/if}
 			{#if hasValue}
 				<!-- Out into the pane's padding, so a theme's background fills the pane;
 			     the content stays where the padding puts it. -->
@@ -1981,12 +1985,6 @@
 				<p class="empty">
 					{t('app.empty')}
 				</p>
-			{/if}
-			{#if first}
-				<PrintedName
-					name={printedName}
-					{format}
-				/>
 			{/if}
 		</div>
 	</section>

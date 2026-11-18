@@ -1877,6 +1877,7 @@ document:
   duplicateKeyTitle: 'Ukázat poslední z nich v editoru'
   # After the keys listed, when there are more. {count} is how many more, {n} the same number formatted.
   duplicateKeysMore: '{count, plural, one {…a {n} další} few {…a {n} další} many {…a {n} dalších} other {…a {n} dalších}}'
+  exportedFrom: 'Exportováno z {brand}'
 
 link:
   # Under a link in a document to a file the reader clicked, when it isn't in the folder the reader

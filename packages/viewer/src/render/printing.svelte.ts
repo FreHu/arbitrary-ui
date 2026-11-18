@@ -25,19 +25,28 @@ export function onPrint(fit: Fit): () => void {
 	return () => fits.delete(fit);
 }
 
+/**
+ * The sheets' page number, bottom right. Any margin box replaces the browser's own header and
+ * footer, which would print the page's address and title.
+ */
+const PAGE_NUMBER = `@page { @bottom-right {
+	content: counter(page) " / " counter(pages);
+	font-family: system-ui, sans-serif; font-size: 8pt; color: #71717a;
+} }`;
+
 let style: HTMLStyleElement | undefined;
 
 function before() {
+	if (printing.on) return;
 	printing.on = true;
 	printing.landscape = false;
 	flushSync();
 	for (const fit of fits) fit();
 	flushSync();
-	if (printing.landscape) {
-		style = document.createElement('style');
-		style.textContent = '@page { size: landscape; }';
-		document.head.append(style);
-	}
+	style = document.createElement('style');
+	style.textContent =
+		PAGE_NUMBER + (printing.landscape ? '@page { size: landscape; }' : '');
+	document.head.append(style);
 }
 
 function after() {
@@ -45,6 +54,16 @@ function after() {
 	printing.landscape = false;
 	style?.remove();
 	style = undefined;
+}
+
+/**
+ * Prints from script. `window.print()` pauses the page before `beforeprint`, and a paused page
+ * can't render a new Svelte block (Chromium refuses Svelte's Trusted Types callback), so the
+ * paper layout renders first.
+ */
+export function printPage() {
+	before();
+	print();
 }
 
 if (typeof window !== 'undefined') {

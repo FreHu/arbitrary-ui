@@ -465,6 +465,8 @@
 			position: relative;
 		}
 		.card {
+			/* Split across sheets: each part closed in its own border, not one box open at the cut. */
+			box-decoration-break: clone;
 			border: 1px solid var(--color-line);
 			border-radius: var(--radius-lg);
 			background-color: color-mix(
@@ -474,6 +476,8 @@
 			);
 		}
 		.title {
+			/* On paper, a section's title starts the sheet its content does. */
+			break-after: avoid;
 			display: flex;
 			align-items: baseline;
 			gap: 0.5rem;
@@ -524,6 +528,14 @@
 		.positions :global(.icon) {
 			width: 0.875rem;
 			height: 0.875rem;
+		}
+		/* Nor at the top edge of the body or anything first in it, which would leave the title and
+		   an empty box at the foot of a sheet. */
+		@media print {
+			.body,
+			.body :global(:first-child) {
+				break-before: avoid;
+			}
 		}
 		.body {
 			min-width: 0;

@@ -756,6 +756,7 @@
 	"document.duplicateKey": "{path} ({count, plural, one {{n} раз} few {{n} рази} many {{n} разів} other {{n} разу}})",
 	"document.duplicateKeyTitle": "Показати останній із них у редакторі",
 	"document.duplicateKeysMore": "{count, plural, one {…і ще {n}} few {…і ще {n}} many {…і ще {n}} other {…і ще {n}}}",
+	"document.exportedFrom": "Експортовано з {brand}",
 	"link.missing": "«{file}» немає у відкритій теці",
 	"link.several": "«{file}» немає у відкритій теці; є ці, з іншим регістром літер:",
 	"link.create": "Створити",

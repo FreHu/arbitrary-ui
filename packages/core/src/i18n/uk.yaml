@@ -1887,6 +1887,7 @@ document:
   duplicateKeyTitle: 'Показати останній із них у редакторі'
   # After the keys listed, when there are more. {count} is how many more, {n} the same number formatted.
   duplicateKeysMore: '{count, plural, one {…і ще {n}} few {…і ще {n}} many {…і ще {n}} other {…і ще {n}}}'
+  exportedFrom: 'Експортовано з {brand}'
 
 link:
   # Under a link in a document to a file the reader clicked, when it isn't in the folder the reader

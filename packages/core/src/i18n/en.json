@@ -756,6 +756,7 @@
 	"document.duplicateKey": "{path} ({count, plural, one {{n} time} other {{n} times}})",
 	"document.duplicateKeyTitle": "Show the last one in the editor",
 	"document.duplicateKeysMore": "{count, plural, one {…and {n} more} other {…and {n} more}}",
+	"document.exportedFrom": "Exported from {brand}",
 	"link.missing": "“{file}” isn't in the opened folder",
 	"link.several": "“{file}” isn't in the opened folder; these are, in other letter case:",
 	"link.create": "Create it",
