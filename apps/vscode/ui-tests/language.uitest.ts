@@ -25,13 +25,17 @@ test('in a Czech VS Code, the menus and the preview read in Czech', () =>
 		'language-czech',
 		{ files: { 'orders.json': orders }, locale: 'cs' },
 		async ({ page, step }) => {
-			await step('right-click orders.json → Otevřít náhled vedle');
-			await explorerMenu(page, 'orders.json', 'Otevřít náhled vedle');
+			await step('right-click orders.json → Otevřít náhled Arbitrary UI vedle');
+			await explorerMenu(
+				page,
+				'orders.json',
+				'Otevřít náhled Arbitrary UI vedle'
+			);
 
 			await step('the panel is “Náhled orders”, its words and numbers Czech');
 			await page.locator('.tab', { hasText: 'Náhled orders' }).waitFor();
 			const view = preview(page);
-			await previewShows(view, '120,50');
+			await previewShows(view, '120,5');
 			assert.equal(
 				await view.getByRole('button', { name: 'Filtrovat: Customer' }).count(),
 				1

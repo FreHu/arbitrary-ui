@@ -99,6 +99,8 @@ export async function withVSCode(
 		settings?: Record<string, unknown>;
 		/** VS Code's display language (`cs`): its own UI stays English, the extension's follows. */
 		locale?: string;
+		/** Leave "open every … file with Arbitrary UI?" to the test instead of answering Not now. */
+		askDefault?: boolean;
 	},
 	body: (vs: VSCode) => Promise<void>
 ) {
@@ -159,6 +161,15 @@ export async function withVSCode(
 		}, WINDOW)
 	);
 	await page.locator('.monaco-workbench').waitFor();
+	// Every profile is fresh, so the extension asks once per kind of file opened; a test that
+	// checks the question keeps it.
+	if (!opts.askDefault)
+		await page.addLocatorHandler(
+			page
+				.locator('.notification-toast')
+				.filter({ hasText: 'with Arbitrary UI from now on?' }),
+			(toast) => toast.getByRole('button', { name: 'Not now' }).click()
+		);
 	// The preview's errors and CSP refusals, printed when a test fails.
 	const errors: string[] = [];
 	page.on('console', (m) => {

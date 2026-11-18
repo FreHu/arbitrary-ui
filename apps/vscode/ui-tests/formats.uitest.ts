@@ -177,7 +177,7 @@ function toneWav(): Uint8Array {
 test('a sound file opens with Arbitrary UI as a player, which offers to open all of its kind', () =>
 	withVSCode(
 		'sound-editor',
-		{ files: { 'tone.wav': toneWav() } },
+		{ files: { 'tone.wav': toneWav() }, askDefault: true },
 		async ({ page, step }) => {
 			await step('right-click tone.wav → Open With… → Arbitrary UI');
 			await explorerMenu(page, 'tone.wav', 'Open With...');
@@ -192,7 +192,7 @@ test('a sound file opens with Arbitrary UI as a player, which offers to open all
 				'the player, its waveform drawn from the file, and the quality check'
 			);
 			const view = preview(page);
-			await view.getByRole('button', { name: 'Play' }).waitFor();
+			await view.getByRole('button', { name: 'Play', exact: true }).waitFor();
 			await view.locator('.au-waveform').waitFor();
 			await view.getByRole('button', { name: 'Check quality' }).waitFor();
 
