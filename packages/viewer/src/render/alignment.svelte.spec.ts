@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
+import BrandLine from './BrandLine.svelte';
 import DisplaySettingsMenu from './DisplaySettingsMenu.svelte';
 import Outline from './Outline.svelte';
 import Preview from './Preview.svelte';
@@ -284,6 +285,19 @@ describe('what opens lines up', () => {
 				offLine(el, el.querySelectorAll(':scope > svg'))
 			);
 			expect(off).toEqual([]);
+		});
+	}
+});
+
+describe('the line under the document lines up', () => {
+	for (const c of CASES.filter((c) => !c.theme)) {
+		it(`in ${c.name}: the logo on its text's capitals`, async () => {
+			if (c.rootPx) document.documentElement.style.fontSize = `${c.rootPx}px`;
+			if (c.fonts) document.documentElement.dataset.fonts = c.fonts;
+			await render(BrandLine, {});
+			await document.fonts.ready;
+			const line = document.querySelector('.au-brand a')!;
+			expect(offLine(line, line.querySelectorAll('.logo'))).toEqual([]);
 		});
 	}
 });

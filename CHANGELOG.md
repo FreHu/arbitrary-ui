@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-18
 
+- The logo under an exported page centres on its text instead of sitting below it.
 - **Export PDF** shows the page in the print preview again, instead of a blank sheet and an error after it closes.
 - A printed or exported PDF starts with the file's name and "Exported from Arbitrary UI", numbers its pages instead of printing the page's address, and no longer leaves a section's title or an empty toolbar's space at the foot of a sheet.
 - The outline's and a markdown file's contents' chevrons centre on their text's capitals, and an open branch of the outline turns its chevron down.
