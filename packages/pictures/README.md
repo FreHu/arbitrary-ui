@@ -4,7 +4,7 @@ A plugin for Arbitrary UI ([what plugins are](../../docs/plugins.md)): a picture
 
 ## Picture files
 
-- **Opened** (`.jpg`, `.jpeg`, `.png`, `.webp`, `.gif`, `.avif`, `.heic`, `.heif`, `.tif`, `.tiff`, `.bmp`): the picture, which grows to full size when clicked, and below it:
+- **Opened** (`.jpg`, `.jpeg`, `.png`, `.webp`, `.gif`, `.avif`, `.heic`, `.heif`, `.tif`, `.tiff`, `.bmp`): the picture, fitted to the pane (a click shows it at its own size), and below it:
   - its format, file size, size in pixels, bit depth, colours (RGB, with alpha, grayscale, palette, CMYK), the frames of an animation, and the DPI it asks to be printed at
   - from its EXIF: when it was taken (with the time zone offset when the camera wrote one; without one it stays the camera's local time, as EXIF doesn't say which zone), the camera and lens, exposure, aperture, ISO, focal length, flash, the software that last saved it, its artist, copyright and description, its colour profile
   - where it was taken, as latitude and longitude (and altitude), when the file holds GPS: shown as numbers, nothing is looked up on a map
