@@ -208,17 +208,20 @@ export const newLayouts = () => new Map<string, TableLayout>();
 
 export const [getSettings, setSettings] = createContext<RenderSettings>();
 
+/** A context's value, or `fallback()`'s outside it (where getting it throws) or when it is unset. */
+function contextOr<T>(get: () => T | undefined, fallback: () => T): T {
+	try {
+		return get() ?? fallback();
+	} catch {
+		return fallback();
+	}
+}
+
 const [getInTable, setInTable] = createContext<true>();
 /** Marks what renders below as inside a table: an opened cell's nested tables. */
 export const markInTable = () => setInTable(true);
 /** Whether this renders inside another table's row, where the outer table does the scrolling. */
-export function inTable(): boolean {
-	try {
-		return getInTable() ?? false;
-	} catch {
-		return false;
-	}
-}
+export const inTable = (): boolean => contextOr(getInTable, () => false);
 
 const [getOpenApi, setOpenApi] = createContext<() => boolean>();
 /**
@@ -227,13 +230,8 @@ const [getOpenApi, setOpenApi] = createContext<() => boolean>();
  */
 export const markOpenApi = (is: () => boolean) => setOpenApi(is);
 /** Whether this renders inside an OpenAPI document, whose descriptions are markdown. */
-export function inOpenApi(): () => boolean {
-	try {
-		return getOpenApi();
-	} catch {
-		return () => false;
-	}
-}
+export const inOpenApi = (): (() => boolean) =>
+	contextOr(getOpenApi, () => () => false);
 
 type Markup = Record<string, Record<string, string>>;
 const [getCellMarkup, setCellMarkup] = createContext<() => Markup>();
@@ -244,26 +242,22 @@ export function cellMarkup(): (
 	key: string | undefined,
 	value: unknown
 ) => string | undefined {
-	try {
-		const markup = getCellMarkup();
-		return (key, value) =>
-			key === undefined ? undefined : markup()[key]?.[String(value)];
-	} catch {
-		return () => undefined;
-	}
+	const markup = contextOr<(() => Markup) | undefined>(
+		getCellMarkup,
+		() => undefined
+	);
+	return markup
+		? (key, value) =>
+				key === undefined ? undefined : markup()[key]?.[String(value)]
+		: () => undefined;
 }
 
 const [getCutAt, setCutAt] = createContext<() => Path | undefined>();
 /** Marks what renders below as JSON cut short: the path of the value the cut fell inside. */
 export const markCutAt = (at: () => Path | undefined) => setCutAt(at);
 /** The path of the value a cut fell inside, in cut-short JSON rendering above; outside one, none. */
-export function cutAt(): () => Path | undefined {
-	try {
-		return getCutAt();
-	} catch {
-		return () => undefined;
-	}
-}
+export const cutAt = (): (() => Path | undefined) =>
+	contextOr(getCutAt, () => () => undefined);
 
 /** Whether an image is what its document is about, by the key, the object holding it and its path. */
 export type ShownLarge = (
@@ -278,29 +272,19 @@ const [getShownLarge, setShownLarge] = createContext<ShownLarge>();
  */
 export const markShownLarge = (is: ShownLarge) => setShownLarge(is);
 /** Whether an image is shown large (see markShownLarge); with no plugin marking any, none is. */
-export function shownLarge(): ShownLarge {
-	try {
-		return getShownLarge() ?? (() => false);
-	} catch {
-		return () => false;
-	}
-}
+export const shownLarge = (): ShownLarge =>
+	contextOr(getShownLarge, () => () => false);
 
 /** Settings, or defaults when a component renders outside the page (e.g. in tests). */
-export function settings(): RenderSettings {
-	try {
-		return getSettings();
-	} catch {
-		return {
-			hints: {},
-			format: {},
-			root: undefined,
-			ids: new Map(),
-			layouts: newLayouts(),
-			markPaths: false
-		};
-	}
-}
+export const settings = (): RenderSettings =>
+	contextOr(getSettings, () => ({
+		hints: {},
+		format: {},
+		root: undefined,
+		ids: new Map(),
+		layouts: newLayouts(),
+		markPaths: false
+	}));
 
 /** Counts in the reader's chosen locale; call during component setup, like settings(). */
 export function countFormatter(): (n: number) => string {
