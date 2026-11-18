@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_ROWS, initialLayout, type StoredLayout } from './pane-layout';
+
+const NOTHING: StoredLayout = {
+	panes: null,
+	stacked: null,
+	rows: null,
+	layout: null
+};
+
+describe('initialLayout', () => {
+	it('opens a first visit with the preview on top, most of the height, and the editor under it', () => {
+		expect(initialLayout(NOTHING, true)).toEqual({
+			panes: ['preview', 'editor'],
+			stacked: true,
+			rows: DEFAULT_ROWS
+		});
+		expect(DEFAULT_ROWS).toBeGreaterThan(50);
+	});
+
+	it('opens a first visit on a phone with the preview alone', () => {
+		expect(initialLayout(NOTHING, false).panes).toEqual(['none', 'preview']);
+	});
+
+	it('keeps the layout a reader chose', () => {
+		expect(
+			initialLayout(
+				{
+					...NOTHING,
+					panes: 'editor,preview',
+					stacked: 'false',
+					rows: '40'
+				},
+				true
+			)
+		).toEqual({
+			panes: ['editor', 'preview'],
+			stacked: false,
+			rows: 40
+		});
+		expect(
+			initialLayout({ ...NOTHING, panes: 'outline,preview' }, true).panes
+		).toEqual(['outline', 'preview']);
+	});
+
+	it("keeps the old layout buttons' choice", () => {
+		expect(initialLayout({ ...NOTHING, layout: 'side' }, true)).toMatchObject({
+			panes: ['editor', 'preview'],
+			stacked: false
+		});
+		expect(initialLayout({ ...NOTHING, layout: 'below' }, true)).toMatchObject({
+			panes: ['editor', 'preview'],
+			stacked: true
+		});
+	});
+
+	it('falls back to the default on a stored value it cannot read', () => {
+		expect(
+			initialLayout(
+				{
+					...NOTHING,
+					panes: 'none,none',
+					rows: 'x'
+				},
+				true
+			)
+		).toMatchObject({ panes: ['preview', 'editor'], rows: DEFAULT_ROWS });
+	});
+});

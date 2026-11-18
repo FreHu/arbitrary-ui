@@ -168,9 +168,13 @@
 		type Sidecar
 	} from '#web/workspace/workspace.svelte.ts';
 	import { followDisk } from '#web/workspace/follow.ts';
+	import {
+		DEFAULT_ROWS,
+		initialLayout,
+		PANES,
+		type Pane
+	} from './pane-layout.ts';
 
-	/** What a pane of the main area shows; 'none' leaves the pane out. */
-	type Pane = 'editor' | 'preview' | 'outline' | 'structure' | 'none';
 	type Tab = 'data' | 'hints' | 'css' | 'labels';
 	/** An editor pane: the tab it shows and its editors, one per tab. */
 	class Editors {
@@ -250,7 +254,6 @@
 	let text = $state(savedText ?? '');
 	let hintsText = $state(load(STORE.hints) ?? '');
 	let css = $state(load(STORE.css) ?? '');
-	const PANES: Pane[] = ['editor', 'preview', 'outline', 'structure', 'none'];
 	const PANE_LABEL: Record<Pane, PlainKey> = {
 		editor: 'app.paneEditor',
 		preview: 'app.preview',
@@ -279,36 +282,23 @@
 			icon: IconRows2
 		}
 	];
-	/** The arrangement the layout buttons used to pick, for a reader who picked one. */
-	const OLD_LAYOUT: Record<string, [Pane, Pane]> = {
-		side: ['editor', 'preview'],
-		below: ['editor', 'preview'],
-		preview: ['none', 'preview'],
-		editor: ['editor', 'none']
-	};
-	function loadPanes(): [Pane, Pane] {
-		const saved = load(STORE.panes)?.split(',');
-		if (
-			saved?.length === 2
-			&& saved.every((p) => PANES.includes(p as Pane))
-			&& saved.some((p) => p !== 'none')
-		)
-			return saved as [Pane, Pane];
-		const old = OLD_LAYOUT[load(STORE.layout) ?? ''];
-		if (old) return old;
-		// A phone has no room for the editor beside or above the preview: it starts without it.
-		return innerWidth < 768 ? ['none', 'preview'] : ['editor', 'preview'];
-	}
-	/** The main area's two panes: left and right, or top and bottom. */
-	let panes = $state(loadPanes());
-	/** The panes one above the other rather than side by side. */
-	let stackedChoice = $state(
-		(load(STORE.stacked) ?? String(load(STORE.layout) === 'below')) === 'true'
-	);
 	/** The screen is wide enough for panes side by side. */
 	const wideQuery = matchMedia('(min-width: 768px)');
 	let wide = $state(wideQuery.matches);
 	wideQuery.addEventListener('change', (e) => (wide = e.matches));
+	const initial = initialLayout(
+		{
+			panes: load(STORE.panes),
+			stacked: load(STORE.stacked),
+			rows: load(STORE.rows),
+			layout: load(STORE.layout)
+		},
+		wideQuery.matches
+	);
+	/** The main area's two panes: left and right, or top and bottom. */
+	let panes = $state(initial.panes);
+	/** The panes one above the other rather than side by side. */
+	let stackedChoice = $state(initial.stacked);
 	const stacked = $derived(stackedChoice || !wide);
 	const both = $derived(!panes.includes('none'));
 	/** The main area's rows or columns: two panes with the splitter between, or one. */
@@ -1079,8 +1069,20 @@
 	function closeDrawer() {
 		if (narrow.current) sidebarOpen = false;
 	}
-	$effect(() => save(STORE.panes, panes.join(',')));
-	$effect(() => save(STORE.stacked, String(stackedChoice)));
+	/**
+	 * Kept once the reader changes it, not before: a reader who never chose gets the default the
+	 * app has on their next visit, not the one it had on their first.
+	 */
+	function saveChanges(key: string, value: () => string) {
+		let first = true;
+		$effect(() => {
+			const v = value();
+			if (first) first = false;
+			else save(key, v);
+		});
+	}
+	saveChanges(STORE.panes, () => panes.join(','));
+	saveChanges(STORE.stacked, () => String(stackedChoice));
 	// The address names the example shown, so it can be copied and sent; never a file of the reader's.
 	$effect(() => {
 		const e = allExamples.find((x) => x.id === exampleId);
@@ -1393,8 +1395,8 @@
 	const MIN_SPLIT = 15;
 	/** Side by side: the editor's share of the width, in %. */
 	let split = $state(Number(load(STORE.split)) || 50);
-	/** One above the other: the editor's share of the height, in %. */
-	let rows = $state(Number(load(STORE.rows)) || 40);
+	/** One above the other: the first pane's share of the height, in %. */
+	let rows = $state(initial.rows);
 	/** The sidebar's width, in px. */
 	let sidebarWidth = $state(Number(load(STORE.sidebarWidth)) || 224);
 	/** The list of matches' height above the status bar, in px. */
@@ -1406,7 +1408,7 @@
 	let sidebarEl = $state<HTMLElement>();
 	const round = (n: number) => String(Math.round(n * 10) / 10);
 	$effect(() => save(STORE.split, round(split)));
-	$effect(() => save(STORE.rows, round(rows)));
+	saveChanges(STORE.rows, () => round(rows));
 	$effect(() => save(STORE.sidebarWidth, round(sidebarWidth)));
 	$effect(() => save(STORE.resultsHeight, round(resultsHeight)));
 	/** Where the pointer is in the main area, in % of its width or height. */
@@ -2148,7 +2150,7 @@
 					class="slot-2"
 					min={MIN_SPLIT}
 					max={100 - MIN_SPLIT}
-					reset={40}
+					reset={DEFAULT_ROWS}
 					step={2}
 					at={(e) => share(e, true)}
 					label={t('app.resizeRows')}
