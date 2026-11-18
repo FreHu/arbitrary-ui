@@ -6,7 +6,7 @@
 	import { cssForPage } from './web-css';
 	import { maskValue } from '@arbitrary-ui/core/infer/mask';
 	import { normalize } from '@arbitrary-ui/core/infer/normalize';
-	import { formatCount } from '@arbitrary-ui/core/infer/intl';
+	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 	import {
 		selectedValue,
 		type QueryError

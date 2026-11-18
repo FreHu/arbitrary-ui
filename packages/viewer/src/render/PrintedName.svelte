@@ -1,7 +1,7 @@
 <script lang="ts">
 	// On paper, under the document: which file, and when it was printed. Each table says what of
 	// it is left out.
-	import { dateFormat } from '@arbitrary-ui/core/infer/intl';
+	import { dateFormat } from '@arbitrary-ui/core/i18n/intl';
 	import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 	import { printing } from './printing.svelte.ts';
 

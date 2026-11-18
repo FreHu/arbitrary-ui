@@ -5,7 +5,7 @@ import {
 	formatValue,
 	type FormatOptions
 } from '@arbitrary-ui/core/infer/values';
-import { formatCount } from '@arbitrary-ui/core/infer/intl';
+import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 import { columnKey, type Row } from '@arbitrary-ui/core/infer/shape';
 import { t } from '../i18n/index';
 

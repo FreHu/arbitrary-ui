@@ -8,7 +8,7 @@ import {
 	type Hints,
 	type Path
 } from '@arbitrary-ui/core/infer/hints';
-import { formatCount } from '@arbitrary-ui/core/infer/intl';
+import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 import type { PinSide } from './table-columns';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 import {

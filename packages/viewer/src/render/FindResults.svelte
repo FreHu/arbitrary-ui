@@ -2,7 +2,7 @@
 	import { tick } from 'svelte';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { Path } from '@arbitrary-ui/core/infer/hints';
-	import { formatCount } from '@arbitrary-ui/core/infer/intl';
+	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 	import type { ValueHit } from '@arbitrary-ui/core/infer/value-search';
 	import { inBackground } from './in-background';

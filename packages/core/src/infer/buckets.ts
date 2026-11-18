@@ -5,7 +5,7 @@
  */
 import { t } from '../i18n/language.svelte';
 import { extent } from './guards';
-import { dateFormat } from './intl';
+import { dateFormat } from '../i18n/intl';
 
 export type DateBucket = 'day' | 'week' | 'month' | 'quarter' | 'year';
 export const DATE_BUCKETS: readonly DateBucket[] = [

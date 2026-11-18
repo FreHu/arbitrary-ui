@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Path } from '@arbitrary-ui/core/infer/hints';
-	import { formatCount } from '@arbitrary-ui/core/infer/intl';
+	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 	import type { Row } from '@arbitrary-ui/core/infer/shape';
 	import { settings } from '@arbitrary-ui/viewer/render/context';
 	import ObjectView from '@arbitrary-ui/viewer/render/ObjectView.svelte';

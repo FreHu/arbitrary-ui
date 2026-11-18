@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Path } from '@arbitrary-ui/core/infer/hints';
 	import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
-	import { formatCount } from '@arbitrary-ui/core/infer/intl';
+	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 	import {
 		spokenLength,
 		t as appT

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { Path } from '@arbitrary-ui/core/infer/hints';
-	import { formatCount } from '@arbitrary-ui/core/infer/intl';
+	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 	import type { SchemaBreaks } from '@arbitrary-ui/core/infer/schema-file';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	import Banner from './Banner.svelte';

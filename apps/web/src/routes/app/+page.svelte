@@ -147,7 +147,7 @@
 	import StructureView from '@arbitrary-ui/viewer/render/StructureView.svelte';
 	import FindBox from '@arbitrary-ui/viewer/render/FindBox.svelte';
 	import FindResults from '@arbitrary-ui/viewer/render/FindResults.svelte';
-	import { formatCount, formatList } from '@arbitrary-ui/core/infer/intl';
+	import { formatCount, formatList } from '@arbitrary-ui/core/i18n/intl';
 	import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 	import { markdownPlaceName } from '@arbitrary-ui/viewer/render/markdown-names';
 	import { DocumentFind } from '@arbitrary-ui/viewer/render/document-find.svelte.ts';

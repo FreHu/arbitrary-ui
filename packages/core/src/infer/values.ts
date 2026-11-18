@@ -31,7 +31,7 @@ import {
 	formatCount,
 	numberFormat,
 	relativeFormat
-} from './intl';
+} from '../i18n/intl';
 import {
 	HTTP_URL,
 	isFiniteNumber,

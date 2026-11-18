@@ -1,4 +1,4 @@
-import { displayName, formatList, spokenDuration } from '../infer/intl';
+import { displayName, formatList, spokenDuration } from './intl';
 import {
 	catalogsByLanguage,
 	SOURCE,

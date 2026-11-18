@@ -8,6 +8,42 @@ import globals from 'globals';
 import ts from 'typescript-eslint';
 import noPromiseHandler from './scripts/eslint/no-promise-handler.js';
 
+/** What core may not import: nothing above it. */
+const aboveCore = [
+	{
+		group: [
+			'@arbitrary-ui/viewer',
+			'@arbitrary-ui/viewer/*',
+			'@arbitrary-ui/music',
+			'@arbitrary-ui/music/*',
+			'@arbitrary-ui/pictures',
+			'@arbitrary-ui/pictures/*',
+			'@arbitrary-ui/math',
+			'@arbitrary-ui/math/*',
+			'@arbitrary-ui/diagrams',
+			'@arbitrary-ui/diagrams/*',
+			'@arbitrary-ui/shipped',
+			'@arbitrary-ui/shipped/*',
+			'**/music/src/**',
+			'**/pictures/src/**',
+			'**/math/src/**',
+			'**/diagrams/src/**',
+			'**/shipped/src/**',
+			'@arbitrary-ui/examples',
+			'@arbitrary-ui/examples/*',
+			'@arbitrary-ui/web',
+			'@arbitrary-ui/chrome',
+			'@arbitrary-ui/element',
+			'arbitrary-ui-vscode',
+			'arbitrary-ui-vscode/*',
+			'**/viewer/src/**',
+			'**/examples/src/**',
+			'**/apps/**'
+		],
+		message: 'core depends on nothing above it.'
+	}
+];
+
 const gitignorePath = path.resolve(import.meta.dirname, '.gitignore');
 
 export default defineConfig(
@@ -182,38 +218,24 @@ export default defineConfig(
 			'no-restricted-imports': [
 				'error',
 				{
+					patterns: [...aboveCore]
+				}
+			]
+		}
+	},
+	{
+		// infer/ reads the reader's language from i18n/, so i18n/ takes nothing from infer/. This block's
+		// rule replaces the one above for these files, so it repeats it.
+		files: ['packages/core/src/i18n/**'],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
 					patterns: [
+						...aboveCore,
 						{
-							group: [
-								'@arbitrary-ui/viewer',
-								'@arbitrary-ui/viewer/*',
-								'@arbitrary-ui/music',
-								'@arbitrary-ui/music/*',
-								'@arbitrary-ui/pictures',
-								'@arbitrary-ui/pictures/*',
-								'@arbitrary-ui/math',
-								'@arbitrary-ui/math/*',
-								'@arbitrary-ui/diagrams',
-								'@arbitrary-ui/diagrams/*',
-								'@arbitrary-ui/shipped',
-								'@arbitrary-ui/shipped/*',
-								'**/music/src/**',
-								'**/pictures/src/**',
-								'**/math/src/**',
-								'**/diagrams/src/**',
-								'**/shipped/src/**',
-								'@arbitrary-ui/examples',
-								'@arbitrary-ui/examples/*',
-								'@arbitrary-ui/web',
-								'@arbitrary-ui/chrome',
-								'@arbitrary-ui/element',
-								'arbitrary-ui-vscode',
-								'arbitrary-ui-vscode/*',
-								'**/viewer/src/**',
-								'**/examples/src/**',
-								'**/apps/**'
-							],
-							message: 'core depends on nothing above it.'
+							group: ['../infer/*', '@arbitrary-ui/core/infer/*'],
+							message: 'i18n/ takes nothing from infer/: infer/ imports i18n/.'
 						}
 					]
 				}

@@ -12,7 +12,7 @@ import {
 } from './infer/audio';
 import { durationText, formatBytes } from '@arbitrary-ui/core/infer/values';
 import type { Formatted, FormatOptions } from '@arbitrary-ui/core/infer/values';
-import { formatCount } from '@arbitrary-ui/core/infer/intl';
+import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 import { keyWords } from '@arbitrary-ui/core/infer/keys';
 import { parseClock } from '@arbitrary-ui/core/infer/durations';
 import { parseLrc, type Lyrics } from './infer/lrc';

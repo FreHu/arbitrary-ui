@@ -18,7 +18,7 @@ Paths are under `src/`. `infer/` is flat; the groups below are by concern.
 
 ### How a value reads
 
-- Kinds, formats, money, dates, bytes, tones, links in cells: `infer/values.ts` (the largest file; `formatValue`). What it uses: `infer/intl.ts` (cached `Intl` formatters), `infer/numerals.ts`, `infer/numeric-dates.ts`, `infer/periods.ts`, `infer/durations.ts`, `infer/units.ts` (unit from a key's suffix), `infer/convert.ts` (currency conversion), `infer/identifiers.ts` (IBAN, cards, hashes), `infer/semver.ts`, `infer/links.ts`, `infer/keys.ts` (field names as labels), `infer/mask.ts`.
+- Kinds, formats, money, dates, bytes, tones, links in cells: `infer/values.ts` (the largest file; `formatValue`). What it uses: `i18n/intl.ts` (cached `Intl` formatters), `infer/numerals.ts`, `infer/numeric-dates.ts`, `infer/periods.ts`, `infer/durations.ts`, `infer/units.ts` (unit from a key's suffix), `infer/convert.ts` (currency conversion), `infer/identifiers.ts` (IBAN, cards, hashes), `infer/semver.ts`, `infer/links.ts`, `infer/keys.ts` (field names as labels), `infer/mask.ts`.
 - Kinds and file types that plugins add are asked through `plugins.ts` (`valueKinds`, `fileTypes`, `structureViews`).
 
 ### Hints and labels
@@ -52,7 +52,7 @@ Paths are under `src/`. `infer/` is flat; the groups below are by concern.
 
 ### Words: `i18n/`
 
-- `i18n/index.ts` (catalogs, `translator`), `i18n/language.svelte.ts` (the current language as state, `t`), `i18n/source.ts` and `i18n/arguments.ts` (read the YAML, find each message's arguments). Catalogs are `en.yaml` and the other languages' `.yaml`; the `.json` beside them and `message-args.ts` are written by `npm run i18n`. [i18n/README.md](src/i18n/README.md) is for translators.
+- `i18n/index.ts` (catalogs, `translator`), `i18n/intl.ts` (numbers, dates, lists and names in the reader's locale, through cached `Intl` formatters; `i18n/` imports nothing from `infer/`), `i18n/language.svelte.ts` (the current language as state, `t`), `i18n/source.ts` and `i18n/arguments.ts` (read the YAML, find each message's arguments). Catalogs are `en.yaml` and the other languages' `.yaml`; the `.json` beside them and `message-args.ts` are written by `npm run i18n`. [i18n/README.md](src/i18n/README.md) is for translators.
 
 ### Top level
 

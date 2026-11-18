@@ -2,7 +2,7 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
 	import { pathPattern, type Path } from '@arbitrary-ui/core/infer/hints';
-	import { formatCount } from '@arbitrary-ui/core/infer/intl';
+	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 	import { tooltip } from './tooltip';
 
 	/**

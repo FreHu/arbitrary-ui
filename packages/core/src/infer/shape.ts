@@ -8,7 +8,7 @@ import {
 	isPlainObject,
 	type Brand
 } from './guards';
-import { displayName, formatCount } from './intl';
+import { displayName, formatCount } from '../i18n/intl';
 import { refLabel, refOf } from './refs';
 import { isVersionSpec } from './semver';
 import type { View } from './hints';
