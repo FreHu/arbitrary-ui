@@ -107,13 +107,8 @@ function statedBitrate(words: string[]): BitrateUnit | undefined {
 }
 
 /** A key that may be basis points: `basisPoints` (unambiguous), a hint, or a bare `bp` (base pairs too). */
-function isBasisPoint(words: string[], hint?: Hint): boolean {
-	return (
-		hint?.sourceUnit === 'bp'
-		|| (words.includes('basis') && words.includes('points'))
-		|| words.at(-1) === 'bp'
-	);
-}
+const isBasisPoint = (words: string[], hint?: Hint): boolean =>
+	convertsBasisPoints(words, hint) || words.at(-1) === 'bp';
 
 /** Whether the value is known to be basis points, not just written with the `bp` unit. */
 function convertsBasisPoints(words: string[], hint?: Hint): boolean {
