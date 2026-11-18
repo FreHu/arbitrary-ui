@@ -9,6 +9,7 @@
 <script lang="ts">
 	import ChartCloseButton from './ChartCloseButton.svelte';
 	import { axis, correlation } from '@arbitrary-ui/core/infer/scatter';
+	import { extent } from '@arbitrary-ui/core/infer/guards';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { PointerTip, seriesFill } from './chart.svelte';
 	import ChartTip from './ChartTip.svelte';
@@ -69,10 +70,15 @@
 	const plotW = $derived(Math.max(0, width - PAD.left - PAD.right));
 	const plotH = H - PAD.top - PAD.bottom;
 
+	/** Spread into Math.min, a column's every value overflows the stack. */
+	const axisOver = (values: number[]) => {
+		const e = extent(values) ?? { min: 0, max: 0 };
+		return axis(e.min, e.max);
+	};
 	const xs = $derived(points.map((p) => p.x));
 	const ys = $derived(points.map((p) => p.y));
-	const xAxis = $derived(axis(Math.min(...xs), Math.max(...xs)));
-	const yAxis = $derived(axis(Math.min(...ys), Math.max(...ys)));
+	const xAxis = $derived(axisOver(xs));
+	const yAxis = $derived(axisOver(ys));
 	const px = (v: number) =>
 		PAD.left + ((v - xAxis.min) / (xAxis.max - xAxis.min)) * plotW;
 	const py = (v: number) =>

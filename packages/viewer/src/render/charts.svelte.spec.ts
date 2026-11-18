@@ -229,6 +229,18 @@ describe('scatter plot', () => {
 			.toMatch(/^FL-1000 .*Area \(m²\): \d+ Price: €[\d,]+ \w+/);
 	});
 
+	it('draws the dots of a table of very many rows', async () => {
+		const rows = Array.from({ length: 300_000 }, (_, i) => ({
+			x: i,
+			y: i % 1000
+		}));
+		await show(rows, hintsOf('{"$": {"scatter": {"x": "x", "y": "y"}}}'));
+		await expect.poll(caption).toMatch(/^X against Y · 300,000 rows/);
+		expect(
+			document.querySelectorAll('figure.au-scatter circle').length
+		).toBeGreaterThan(0);
+	});
+
 	it('follows a hint that arrives after the table, as an example’s hints do', async () => {
 		const { rerender } = await render(Preview, { value: flats });
 		await expect.poll(() => document.querySelector('td')).toBeTruthy();

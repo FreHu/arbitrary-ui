@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-18
 
+- A scatter chart of a table with very many rows (300,000) draws instead of failing.
 - Counts in a total's note on left-out values, in the structure and in the outline's find follow the reader's number format.
 - Mermaid flowcharts and sequence diagrams read the same character codes in their text: #semi;, #amp;, #lt;, #gt;, #nbsp; and #quot; show as the characters they name in both.
 - The command line's export reads the select hint as the app does: a blank one selects nothing, and a markdown file exports whole instead of failing.
