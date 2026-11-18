@@ -1,3 +1,5 @@
+import { createScanner, type JSONScanner, type SyntaxKind } from 'jsonc-parser';
+import { Token } from './json-tokens';
 import { isMap, isScalar, isSeq, type Node } from 'yaml';
 import type { Path } from './hints';
 import { yamlDocs } from './locate';
@@ -19,136 +21,75 @@ export function numberSpellings(
 		: jsonSpellings(text, path, limit);
 }
 
-const isDigitOrSign = (c: number) => (c >= 48 && c <= 57) || c === 45; // 0-9, -
-
-/** Reads JSON, or JSONC (comments, trailing commas), a token at a time. */
-class Scanner {
-	i = 0;
-	constructor(readonly s: string) {}
-
-	/** Past spaces and comments. */
-	space() {
-		const s = this.s;
-		for (;;) {
-			const c = s.charCodeAt(this.i);
-			if (c === 32 || c === 10 || c === 13 || c === 9) this.i++;
-			else if (c === 47 && s.charCodeAt(this.i + 1) === 47) {
-				const end = s.indexOf('\n', this.i);
-				this.i = end < 0 ? s.length : end;
-			} else if (c === 47 && s.charCodeAt(this.i + 1) === 42) {
-				const end = s.indexOf('*/', this.i + 2);
-				this.i = end < 0 ? s.length : end + 2;
-			} else return;
-		}
-	}
-
-	/** Past a string, the opening quote at `i`; its text as written, quotes included. */
-	string(): string {
-		const s = this.s;
-		const start = this.i;
-		for (this.i++; this.i < s.length; this.i++) {
-			const c = s.charCodeAt(this.i);
-			if (c === 92) this.i++;
-			else if (c === 34) break;
-		}
-		this.i++;
-		return s.slice(start, this.i);
-	}
-
-	/** Past a whole value; a number's or literal's text as written, else undefined. */
-	value(): string | undefined {
-		const s = this.s;
-		const c = s.charCodeAt(this.i);
-		if (c === 34) {
-			this.string();
-			return undefined;
-		}
-		if (c === 123 || c === 91) {
-			// Brackets inside strings and comments don't count.
-			let depth = 0;
-			while (this.i < s.length) {
-				this.space();
-				const d = s.charCodeAt(this.i);
-				if (d === 34) {
-					this.string();
-					continue;
-				}
-				this.i++;
-				if (d === 123 || d === 91) depth++;
-				else if (d === 125 || d === 93) {
-					if (--depth === 0) return undefined;
-				}
-			}
-			return undefined;
-		}
-		const start = this.i;
-		while (this.i < s.length) {
-			const d = s.charCodeAt(this.i);
-			if (d === 44 || d === 125 || d === 93 || d === 47 || d <= 32) break;
-			this.i++;
-		}
-		return s.slice(start, this.i);
-	}
-
-	/**
-	 * The container at `i`'s entries, one at a time: `each` gets its key (an index in a list) and
-	 * stops the walk by returning true, with `i` at the entry's value.
-	 */
-	entries(each: (key: string) => boolean): boolean {
-		const s = this.s;
-		const list = s.charCodeAt(this.i) === 91;
-		this.i++;
-		for (let index = 0; ; index++) {
-			this.space();
-			const c = s.charCodeAt(this.i);
-			if (c === 125 || c === 93 || this.i >= s.length) return false;
-			let key = String(index);
-			if (!list) {
-				if (c !== 34) return false;
-				key = JSON.parse(this.string()) as string;
-				this.space();
-				if (s.charCodeAt(this.i) !== 58) return false;
-				this.i++;
-				this.space();
-			}
-			if (each(key)) return true;
-			this.value();
-			this.space();
-			if (s.charCodeAt(this.i) === 44) this.i++;
-		}
+/** Past the value whose first token is current, to its last token: a container's closing bracket. */
+function skipValue(sc: JSONScanner) {
+	let token = sc.getToken();
+	if (token !== Token.OpenBrace && token !== Token.OpenBracket) return;
+	for (let depth = 1; depth > 0;) {
+		token = sc.scan();
+		if (token === Token.OpenBrace || token === Token.OpenBracket) depth++;
+		else if (token === Token.CloseBrace || token === Token.CloseBracket)
+			depth--;
+		else if (token === Token.EOF) return;
 	}
 }
 
+/**
+ * The entries of the container whose opening bracket is current, one at a time: `each` gets its
+ * key (an index in a list), with the value's first token current, and stops the walk by
+ * returning true.
+ */
+function entries(sc: JSONScanner, each: (key: string) => boolean) {
+	const list = sc.getToken() === Token.OpenBracket;
+	let token = sc.scan();
+	for (let index = 0; ; index++) {
+		if (
+			token === Token.CloseBrace
+			|| token === Token.CloseBracket
+			|| token === Token.EOF
+		)
+			return;
+		let key = String(index);
+		if (!list) {
+			if (token !== Token.String) return;
+			key = sc.getTokenValue();
+			if (sc.scan() !== Token.Colon) return;
+			sc.scan();
+		}
+		if (each(key)) return;
+		skipValue(sc);
+		token = sc.scan();
+		if (token === Token.Comma) token = sc.scan();
+	}
+}
+
+const isContainer = (token: SyntaxKind) =>
+	token === Token.OpenBrace || token === Token.OpenBracket;
+
 function jsonSpellings(text: string, path: Path, limit: number) {
-	const sc = new Scanner(text);
-	sc.space();
+	const sc = createScanner(text, true);
+	sc.scan();
 	for (const segment of path) {
-		const c = text.charCodeAt(sc.i);
-		if (c !== 123 && c !== 91) return undefined;
+		const list = sc.getToken() === Token.OpenBracket;
+		if (!list && sc.getToken() !== Token.OpenBrace) return undefined;
 		// The last of duplicate keys is the one JSON.parse keeps.
 		let found = -1;
 		const want = String(segment);
-		const from = sc.i;
-		sc.entries((key) => {
-			if (key === want) found = sc.i;
+		entries(sc, (key) => {
+			if (key === want) found = sc.getTokenOffset();
 			// A list's item is found by position: no need to read on past it.
-			return found >= 0 && text.charCodeAt(from) === 91;
+			return found >= 0 && list;
 		});
 		if (found < 0) return undefined;
-		sc.i = found;
+		sc.setPosition(found);
+		sc.scan();
 	}
-	const c = text.charCodeAt(sc.i);
-	if (c !== 123 && c !== 91) return undefined;
+	if (!isContainer(sc.getToken())) return undefined;
 	const out = new Map<string, string>();
 	let n = 0;
-	sc.entries((key) => {
+	entries(sc, (key) => {
 		if (n++ >= limit) return true;
-		if (isDigitOrSign(text.charCodeAt(sc.i))) {
-			const written = sc.value();
-			if (written !== undefined) out.set(key, written);
-			// Back to the value's start: entries() reads past it.
-			sc.i -= written?.length ?? 0;
-		}
+		if (sc.getToken() === Token.Number) out.set(key, sc.getTokenValue());
 		return false;
 	});
 	return out;

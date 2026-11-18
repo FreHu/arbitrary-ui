@@ -2,10 +2,9 @@ import {
 	createScanner,
 	getLocation,
 	parse,
-	type ParseError,
-	type ScanError,
-	type SyntaxKind
+	type ParseError
 } from 'jsonc-parser';
+import { ScanErrors, Token, TRIVIA } from './json-tokens';
 import { memoLong } from './memo';
 
 /** JSON that stopped partway, closed where it stopped so it shows. */
@@ -17,15 +16,6 @@ export interface CutJson {
 	 */
 	cutAt?: (string | number)[];
 }
-
-/** jsonc-parser's const enums, which this build can't read from its declarations. */
-const STRING_LITERAL = 10 as SyntaxKind;
-const NUMERIC_LITERAL = 11 as SyntaxKind;
-const EOF = 17 as SyntaxKind;
-/** Comments, line breaks and whitespace. */
-const TRIVIA = new Set([12, 13, 14, 15] as SyntaxKind[]);
-const NO_ERROR = 0 as ScanError;
-const UNEXPECTED_END_OF_STRING = 2 as ScanError;
 
 /** An ellipsis that a tool put where it cut the text: never valid JSON, so it goes. */
 const ELLIPSIS = /(?:…|\.\.\.)\s*$/;
@@ -47,11 +37,11 @@ export const repairCutJson = memoLong((s: string): CutJson | undefined => {
 
 	const scanner = createScanner(text, true);
 	let last = {
-		kind: EOF,
+		kind: Token.EOF,
 		offset: 0,
-		error: NO_ERROR
+		error: ScanErrors.None
 	};
-	for (let kind = scanner.scan(); kind !== EOF; kind = scanner.scan())
+	for (let kind = scanner.scan(); kind !== Token.EOF; kind = scanner.scan())
 		if (!TRIVIA.has(kind))
 			last = {
 				kind,
@@ -66,8 +56,9 @@ export const repairCutJson = memoLong((s: string): CutJson | undefined => {
 	if (typeof value !== 'object' || value === null) return undefined;
 
 	const runsOn =
-		(last.kind === STRING_LITERAL && last.error === UNEXPECTED_END_OF_STRING)
-		|| last.kind === NUMERIC_LITERAL;
+		(last.kind === Token.String
+			&& last.error === ScanErrors.UnexpectedEndOfString)
+		|| last.kind === Token.Number;
 	if (!runsOn) return { value };
 	const where = getLocation(text, text.length);
 	return where.isAtPropertyKey ? { value } : { value, cutAt: where.path };
