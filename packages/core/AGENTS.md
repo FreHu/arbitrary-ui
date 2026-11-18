@@ -18,7 +18,19 @@ Paths are under `src/`. `infer/` is flat; the groups below are by concern.
 
 ### How a value reads
 
-- Kinds, formats, money, dates, bytes, tones, links in cells: `infer/values.ts` (the largest file; `formatValue`). What it uses: `i18n/intl.ts` (cached `Intl` formatters), `infer/numerals.ts`, `infer/numeric-dates.ts`, `infer/periods.ts`, `infer/durations.ts`, `infer/units.ts` (unit from a key's suffix), `infer/convert.ts` (currency conversion), `infer/identifiers.ts` (IBAN, cards, hashes), `infer/semver.ts`, `infer/links.ts`, `infer/keys.ts` (field names as labels), `infer/mask.ts`.
+- Kinds, tones and the order a value is read in: `infer/values.ts` (`formatValue`, `formatDerived`, the hinted formats, and `guess`, the chain of readings, which asks the files below for each domain's).
+- Each domain's reading and formatting, beside it:
+  - `infer/money.ts`: an amount's currency (its key, a paired field, the row's), stated scales (`price_cents`, Stripe's minor units), money objects (`moneyOf`), token amounts, `formatMoney`.
+  - `infer/markets.ts`: price and change keys, a row's tick size, the digits a price or amount keeps (`digitsFor`), leverages and compact volumes.
+  - `infer/dates.ts`: keys that name a moment, epochs in the unit a key states, ISO, digit and Chinese dates, time zones, `relativeTime`, `toDate`.
+  - `infer/durations.ts`: durations as text (ISO 8601, Go, clocks), keys that name a span or its unit, `durationText`.
+  - `infer/bytes-and-rates.ts`: `formatBytes`, bitrates, basis points.
+  - `infer/media.ts`: media types, `statedType` and `asFile`, images by link, by path or carried in a string.
+  - `infer/links.ts`: maps, sites and phone links, `linkTemplate` hints, `shortUrl`.
+  - `infer/code.ts`: code in strings (`codeIn`), and laying it out.
+  - `infer/number-format.ts`: what they share: grouped decimals, hinted digits, percentages, numbers shown as written.
+- What else it uses: `i18n/intl.ts` (cached `Intl` formatters), `infer/numerals.ts`, `infer/numeric-dates.ts`, `infer/periods.ts`, `infer/units.ts` (unit from a key's suffix), `infer/convert.ts` (currency conversion), `infer/identifiers.ts` (IBAN, cards, hashes), `infer/semver.ts`, `infer/keys.ts` (field names as labels), `infer/mask.ts`.
+- A domain file imports only types from `values.ts`, never a value: `values.ts` imports them.
 - Kinds and file types that plugins add are asked through `plugins.ts` (`valueKinds`, `fileTypes`, `structureViews`).
 
 ### Hints and labels
