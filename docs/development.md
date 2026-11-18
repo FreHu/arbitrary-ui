@@ -39,6 +39,12 @@ Validating 100,000 rows against a JSON Schema, in node and in Chromium (`--repor
 npx vitest bench --run --reporter=verbose packages/core/src/infer/validate.bench.ts
 ```
 
+## The web app's parts
+
+- `apps/web/src/routes/`: the landing page at `/` (prerendered, the viewer live in it; `scripts/og-image.ts` writes its preview image) and the app at `/app`. The main area's layout is `routes/app/pane-layout.ts`, the address's parameters `routes/app/address.ts`.
+- `src/web/` (alias `#web/*`), what only the web app uses: `workspace/` (opened folders and files through File System Access, drops in `drop.ts`), `editor/` (Monaco: a document over ~1 MB, or with very long lines, switches to plain text and drops per-bracket decorations, as the JSON worker froze the page for seconds on them), `debug/` (the freeze recorder), `changelog/` (the status bar's version and **What's new**, reading `CHANGELOG.md`; what a browser has shown is kept in `localStorage`, and a first visit marks nothing new).
+- `src/export/`: the Export button's standalone page, a viewer host, bundled into `static/export/` (gitignored, built before dev and build) and inlined into each exported page.
+
 ## Examples
 
 Every `name.json` or `name.yaml` in a category folder of `packages/examples/src/` is an example in the picker.
@@ -99,6 +105,7 @@ Open `chrome://extensions`, turn on Developer mode, **Load unpacked** and pick `
   - The click on the toolbar button lends the tab (`activeTab`) until it leaves the site: the panel puts the page scripts in then (`putIn` in `SidePanel.svelte`).
   - A lent tab's scripts go in after its page has started, so a reload can't be read from its first response. **Reload to capture** on such a tab grants its site first (`captureFromStart`), **On for every site** all of them (`optional_host_permissions`, asked with `chrome.permissions.request`). `background.js` registers the page scripts for exactly the granted sites, to run from a page's start.
   - Both prompts are the browser's own: read them by hand after a change to the manifest, in Chrome and in Edge.
+- How a capture travels: `public/hook.js`, in the page's own world, wraps `fetch` and XHR and posts what loads (`PageMessage`) to `public/relay.js`, the content script, which keeps the tab's captures and sends them over a port (`WATCH_PORT`, `RelayMessage`) to `src/SidePanel.svelte`. Bodies are read only while a panel watches; before that, what loaded is listed as missed. A tab showing a data file as text is read by `relay.js` from the tab itself. `public/background.js` opens the panel on the button's click, keeps the registered scripts to the granted sites and answers whether a reload was asked for, from `chrome.storage.session`. `src/capture.ts` holds the types and rules the plain scripts mirror; `npm run check` holds the scripts to its types and `capture.spec.ts` runs them on stand-in globals.
 - `npm run build:extension:devtools` builds the DevTools tab alone into `apps/chrome/build/extension-devtools`: no side panel, no page scripts, a manifest that asks for nothing.
 - While working on it, load the folder once and run `npm run dev:extension`: it rebuilds on every change, and the loaded extension picks the rebuild up by itself.
   - A change to the panel reloads the panel.
