@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-18
 
+- The VS Code preview's top line holds the document's search beside Show as and the display settings, one height, and the preview no longer keeps a corner for it.
 - The web app's address names the layout, what each pane shows and a file in a remembered folder, so a copied link opens the same view.
 - A folder dropped on the web app opens as Open folder opens it, listed and saving back; a dropped file saves back like one from Open files…
 - The web app opens with the preview on top, taking two thirds of the height, and the editor under it.
