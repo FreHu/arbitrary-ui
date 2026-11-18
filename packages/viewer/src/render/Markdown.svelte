@@ -70,7 +70,7 @@
 	import { pathAttr, settings } from './context';
 	import { decodedToggles } from './decoded';
 	import { codeBlockTools } from './code-blocks';
-	import { countWebImages } from './safe-html';
+	import { countWebImages, srcsetCandidates } from './safe-html';
 	import { enclosingWebImages, WebImages } from './web-images.svelte';
 	import WebImagesOffer from './WebImagesOffer.svelte';
 
@@ -130,11 +130,12 @@
 				'source[data-au-local-srcset]'
 			)) {
 				const found = await Promise.all(
-					(source.dataset.auLocalSrcset ?? '').split(/,\s+/).map(async (c) => {
-						const [raw = '', ...size] = c.trim().split(/\s+/);
-						const url = await read(raw).catch(() => undefined);
-						return url && [url, ...size].join(' ');
-					})
+					srcsetCandidates(source.dataset.auLocalSrcset ?? '').map(
+						async (c) => {
+							const url = await read(c.url).catch(() => undefined);
+							return url && [url, ...c.descriptors].join(' ');
+						}
+					)
 				);
 				source.srcset = found.filter(Boolean).join(', ');
 			}

@@ -187,12 +187,15 @@ function addressOf(url: string): Address {
 	return /^[a-z][a-z0-9+.-]*:/i.test(u) ? 'none' : 'folder';
 }
 
-/** The addresses in a `srcset`: `a.png 1x, b.png 2x`. */
+/** The candidates in a `srcset` (`a.png 1x, b.png 2x`): each address and what follows it. */
+export const srcsetCandidates = (srcset: string) =>
+	srcset.split(/,\s+/).flatMap((c) => {
+		const [url = '', ...descriptors] = c.trim().split(/\s+/);
+		return url ? [{ url, descriptors }] : [];
+	});
+
 const srcsetUrls = (srcset: string) =>
-	srcset
-		.split(/,\s+/)
-		.map((c) => c.trim().split(/\s+/)[0])
-		.filter(Boolean);
+	srcsetCandidates(srcset).map((c) => c.url);
 
 function sourceAddress(source: HTMLSourceElement, webImages: boolean) {
 	const srcset = source.getAttribute('srcset') ?? '';
