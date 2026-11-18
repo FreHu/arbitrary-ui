@@ -24,6 +24,12 @@
 	import MonacoEditor from '#web/editor/MonacoEditor.svelte';
 	import EditorTabs from './EditorTabs.svelte';
 	import ExportChoices from './ExportChoices.svelte';
+	import SchemaMadeBar from './SchemaMadeBar.svelte';
+	import {
+		schemaFile,
+		type SchemaBreaks
+	} from '@arbitrary-ui/core/infer/schema-file';
+	import { downloadFile } from '@arbitrary-ui/viewer/render/download';
 	import { HINTS_URI } from '#web/editor/uris.ts';
 	import {
 		examples,
@@ -1258,16 +1264,61 @@
 		const copy = copyWithAddedFields(text, exportName, shownHints, underHints);
 		if (copy) downloadDataCopy(copy);
 	}
-	const EXPORT_AS = ['page', 'pdf', 'files', 'fields'] as const;
+	/** A schema describes one document's data: not a comparison's, a markdown text's or half-typed text's. */
+	const canExportSchema = $derived(
+		!error && !comparison && textFormat !== 'markdown'
+	);
+	/** The schema Export made last, for the bar that says where it went and what it leaves out. */
+	let schemaMade = $state.raw<
+		SchemaBreaks & { name: string; beside: boolean; of: string }
+	>();
+	/**
+	 * The data's JSON Schema, as `infer-schema` writes it: beside the open file, where the page reads
+	 * it at once, else downloaded.
+	 */
+	async function exportSchema() {
+		const name = sidecarNames(exportName).schema;
+		if (
+			ws.current
+			&& schemaText.trim()
+			&& !confirm(t('app.schemaReplace', { name }))
+		)
+			return;
+		const made = schemaFile(parsed);
+		let beside = false;
+		if (ws.current) {
+			const saved = await ws.saveSidecar('schema', made.text);
+			beside =
+				saved !== 'needs-pick' || (await ws.pickSidecar('schema', made.text));
+			if (!beside) return;
+			schemaText = made.text;
+			schemaRefFiles = {};
+		} else
+			downloadFile(name, made.text, 'application/schema+json;charset=utf-8');
+		schemaMade = {
+			...made,
+			name,
+			beside,
+			of: exportName
+		};
+	}
+	const EXPORT_AS = ['page', 'pdf', 'files', 'fields', 'schema'] as const;
 	type ExportAs = (typeof EXPORT_AS)[number];
 	/** What Export does: the choice made last time. */
 	let exportAs = $state<ExportAs>(
 		oneOf<ExportAs>(load(STORE.exportAs), EXPORT_AS, 'page')
 	);
 	$effect(() => save(STORE.exportAs, exportAs));
-	/** The choice made last time, unless this document can't be copied: then the page. */
+	const canExportAs = $derived<Record<ExportAs, boolean>>({
+		page: true,
+		pdf: true,
+		files: true,
+		fields: canExportFields,
+		schema: canExportSchema
+	});
+	/** The choice made last time, unless this document can't be exported so: then the page. */
 	const exportNext = $derived<ExportAs>(
-		exportAs === 'fields' && !canExportFields ? 'page' : exportAs
+		canExportAs[exportAs] ? exportAs : 'page'
 	);
 	/** Each choice as the menu lists it, and as the Export button reads once it's picked. */
 	const exportChoices = $derived({
@@ -1294,6 +1345,12 @@
 			hint: t('app.exportAsFieldsHint'),
 			button: t('app.exportFields'),
 			title: t('app.exportAsFieldsHint')
+		},
+		schema: {
+			label: t('app.exportAsSchema'),
+			hint: t('app.exportAsSchemaHint'),
+			button: t('app.exportSchema'),
+			title: t('app.exportAsSchemaHint')
 		}
 	} satisfies Record<ExportAs, Record<string, string>>);
 	function exportNow(as: ExportAs) {
@@ -1302,6 +1359,7 @@
 		if (as === 'pdf') print();
 		else if (as === 'files') inBackground(exportFiles());
 		else if (as === 'fields') exportAddedFields();
+		else if (as === 'schema') inBackground(exportSchema());
 		else inBackground(exportPage());
 	}
 	// Before rendering, so the page doesn't draw once in the old language.
@@ -1644,6 +1702,17 @@
 					</button>
 				</Banner>
 			{/if}
+			{#if schemaMade && schemaMade.of === exportName}
+				<SchemaMadeBar
+					made={schemaMade}
+					locale={format.locale}
+					onreveal={(path, from) => {
+						const range = locate(text, path, textFormat);
+						if (range) inBackground(selectInEditor(range, from));
+					}}
+					ondismiss={() => (schemaMade = undefined)}
+				/>
+			{/if}
 			{#if exampleChanged}
 				<ExampleChangedBar onreset={resetExample} />
 			{/if}
@@ -1901,7 +1970,7 @@
 						id: as,
 						label: exportChoices[as].label,
 						hint: exportChoices[as].hint,
-						disabled: as === 'fields' && !canExportFields
+						disabled: !canExportAs[as]
 					}))}
 					value={exportNext}
 					onchoose={exportNow}

@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-18
 
+- Export makes a JSON Schema from the data, as `arbitrary-ui infer-schema` does: **JSON Schema of this data** writes `orders.schema.json` beside a file opened from disk, where the page checks the data against it at once (it asks before replacing a schema the data has), or downloads it; a bar lists the values it left out as likely mistakes, each a click from its place in the editor.
 - The browser extension's side panel and DevTools tab show a response in the theme you pick: their display settings list the built-in themes, **Colour-blind safe** among them, as the web app's now do too, and the next panel opens in the one you picked.
 - The VS Code preview shows the document as an outline or as its structure too, picked under **Show as** on its top line as in the browser extension's panel; the outline follows the cursor and Alt+click selects in the editor, and the next preview opens the way you last picked.
 - A code block with a line wider than itself can wrap its lines or fill the window: two buttons over its corner while the pointer is on it, in markdown and in code or JSON in a value, wrap the lines (a SQL query or base64 with no spaces too, up to most of the window's height, then it scrolls inside) or show the block over the window until Esc.

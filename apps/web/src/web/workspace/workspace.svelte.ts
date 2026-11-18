@@ -777,7 +777,7 @@ export class Workspace {
 	}
 
 	/**
-	 * Hints, CSS or a labels file written beside the open file: in a folder without asking, for a
+	 * Hints, CSS, a schema or a labels file written beside the open file: in a folder without asking, for a
 	 * single file to the file picked or saved for it. `needs-pick` when a single file has none
 	 * yet, or one it may only read, which only a click on {@link pickSidecar} can settle.
 	 */
@@ -801,7 +801,7 @@ export class Workspace {
 		return 'saved';
 	}
 
-	/** Picks where a single file's hints, CSS or labels go, beside it by default, and writes there. */
+	/** Picks where a single file's hints, CSS, schema or labels go, beside it by default, and writes there. */
 	async pickSidecar(kind: Sidecar, text: string): Promise<boolean> {
 		const open = this.#open;
 		if (!open || open.dir) return false;
@@ -817,16 +817,7 @@ export class Workspace {
 			h = await window.showSaveFilePicker({
 				suggestedName: sidecarName(open.data.name, kind),
 				startIn: open.data,
-				types: [
-					kind === 'css'
-						? { description: 'CSS', accept: { 'text/css': ['.css'] } }
-						: {
-								description: t(
-									kind === 'hints' ? 'common.hints' : 'files.pickerLabels'
-								),
-								accept: { 'application/json': ['.json'] }
-							}
-				]
+				types: [pickerType(kind)]
 			});
 		} catch {
 			return false; // cancelled
@@ -850,10 +841,26 @@ const splitPath = (path: string): [dir: string, name: string] => {
 const joinPath = (dir: string, name: string) => (dir ? `${dir}/${name}` : name);
 
 /**
- * What can sit beside a data file: its hints, its CSS, its own labels in every language
- * (`ownLabels`), or its labels in one language.
+ * What can sit beside a data file: its hints, its CSS, its JSON Schema, its own labels in every
+ * language (`ownLabels`), or its labels in one language.
  */
-export type Sidecar = 'hints' | 'css' | 'ownLabels' | `labels:${string}`;
+export type Sidecar =
+	'hints' | 'css' | 'schema' | 'ownLabels' | `labels:${string}`;
+
+/** What the save picker offers for a sidecar: its kind of file, by name and extension. */
+function pickerType(kind: Sidecar): FilePickerAcceptType {
+	if (kind === 'css')
+		return { description: 'CSS', accept: { 'text/css': ['.css'] } };
+	if (kind === 'schema')
+		return {
+			description: 'JSON Schema',
+			accept: { 'application/schema+json': ['.json'] }
+		};
+	return {
+		description: t(kind === 'hints' ? 'common.hints' : 'files.pickerLabels'),
+		accept: { 'application/json': ['.json'] }
+	};
+}
 
 const labelsLang = (kind: Sidecar) =>
 	kind.startsWith('labels:') ? kind.slice('labels:'.length) : undefined;

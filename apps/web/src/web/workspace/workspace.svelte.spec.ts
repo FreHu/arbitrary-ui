@@ -517,8 +517,21 @@ describe('the workspace', () => {
 			'unchanged'
 		);
 	});
+	it('writes a schema beside a folder file, where opening it again reads it', async () => {
+		await file(root, 'orders.json', '[]');
+		const ws = await folderWorkspace();
+		await ws.load({ id: 'f', path: 'orders.json' });
+		expect(await ws.saveSidecar('schema', '{"type":"array"}')).toBe('saved');
+		expect(await readText(await root.getFileHandle('orders.schema.json'))).toBe(
+			'{"type":"array"}'
+		);
+		expect((await ws.load({ id: 'f', path: 'orders.json' }))?.schema).toBe(
+			'{"type":"array"}'
+		);
+	});
 	it('a single file without a hints file needs one picked first', async () => {
 		const { ws } = await openedFile('a.json', '{}');
+		expect(await ws.saveSidecar('schema', '{}')).toBe('needs-pick');
 		expect(await ws.saveSidecar('hints', '{"x":{}}')).toBe('needs-pick');
 		expect(await ws.saveSidecar('css', '  ')).toBe('unchanged');
 		expect(await ws.saveSidecar('labels:de', '{"x":"X"}')).toBe('needs-pick');

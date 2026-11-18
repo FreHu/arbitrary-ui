@@ -112,6 +112,16 @@ app:
   exportAsFields: 'Data s přidanými sloupci'
   exportAsFieldsHint: 'Kopie datového souboru v jeho formátu, ve které jsou sloupce přidané nápovědami skutečnými poli. Pro tabulkové procesory a jiné programy. Nápovědy, CSS ani komentáře se nepřenesou. Maskované hodnoty zůstanou maskované.'
   exportFields: 'Data'
+  exportAsSchema: 'JSON Schema těchto dat'
+  exportAsSchemaHint: 'Co obsahuje které pole a která pole má každý řádek, u každého pravidla i z čeho vychází. Je-li otevřená složka s daty, uloží se vedle nich a data se podle něj kontrolují. Hodnoty, které vypadají jako chyby, zůstanou mimo.'
+  exportSchema: 'Schéma'
+  schemaReplace: 'Data už schéma mají. Přepsat „{name}“ schématem vytvořeným z dat?'
+  schemaWritten: '„{name}“ je uložené vedle dat. Stránka podle něj teď data kontroluje.'
+  schemaDownloaded: '„{name}“ je ve stažených souborech. Dejte ho vedle datového souboru a data se podle něj budou kontrolovat.'
+  schemaBreaks: '{count, plural, one {{n} hodnota vypadá jako chyba a zůstala mimo schéma:} few {{n} hodnoty vypadají jako chyby a zůstaly mimo schéma:} many {{n} hodnoty vypadá jako chyby a zůstalo mimo schéma:} other {{n} hodnot vypadá jako chyby a zůstalo mimo schéma:}}'
+  schemaBreaksMore: '{count, plural, one {…a {n} další} few {…a {n} další} many {…a {n} dalších} other {…a {n} dalších}}'
+  schemaBreakTitle: 'Ukázat v editoru'
+  schemaUnchecked: 'Data se podle něj nepodařilo zkontrolovat: {reason}'
   # The Export button’s label once PDF is picked; it opens the print dialog.
   exportPdf: 'PDF…'
   # Label above the dropdown in the display settings that chooses the fonts text is drawn in.

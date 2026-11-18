@@ -137,6 +137,26 @@ app:
   exportAsFieldsHint: 'A copy of the data file in its own format, the columns your hints add written in as real fields, for spreadsheets and other programs. No hints, CSS or comments go with it. Masked values stay masked.'
   # The Export button’s label once the copy of the data is picked.
   exportFields: 'Data'
+  # Export choice: a JSON Schema written from the data (types, allowed values, required fields).
+  exportAsSchema: 'JSON Schema of this data'
+  # Under that choice, and the Export button’s tooltip once it is picked.
+  exportAsSchemaHint: 'What each field holds and which fields every row has, each rule saying what it rests on. Saved beside the data when its folder is open, and the data is checked against it. Values that look like mistakes are left outside it.'
+  # The Export button’s label once the schema is picked.
+  exportSchema: 'Schema'
+  # Asked before a schema made from the data replaces the data's schema file.
+  schemaReplace: 'The data already has a schema. Write one made from the data over “{name}”?'
+  # After the schema was written beside the data file.
+  schemaWritten: 'Wrote “{name}” beside the data. The page now checks the data against it.'
+  # After the schema was downloaded, where there's no folder to write it into.
+  schemaDownloaded: 'Saved “{name}” to your downloads. Put it beside the data file to have the data checked against it.'
+  # Above the list of values the new schema refuses, each by its path in the data.
+  schemaBreaks: '{count, plural, one {{n} value looks like a mistake and is left outside it:} other {{n} values look like mistakes and are left outside it:}}'
+  # Ends that list when more values break the schema than it shows.
+  schemaBreaksMore: '{count, plural, one {…and {n} more} other {…and {n} more}}'
+  # Tooltip on a value's path in that list.
+  schemaBreakTitle: 'Show it in the editor'
+  # When the data couldn't be checked against the new schema; the reason is the validator's, in English.
+  schemaUnchecked: "Couldn't check the data against it: {reason}"
   # The Export button’s label once PDF is picked; it opens the print dialog.
   exportPdf: 'PDF…'
   # Label above the dropdown in the display settings that chooses the fonts text is drawn in.

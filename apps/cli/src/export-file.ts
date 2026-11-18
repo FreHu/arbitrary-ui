@@ -4,11 +4,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { resolvedCatalog } from '@arbitrary-ui/core/i18n/index';
-import {
-	parseHints,
-	pathPattern,
-	type Hints
-} from '@arbitrary-ui/core/infer/hints';
+import { parseHints, type Hints } from '@arbitrary-ui/core/infer/hints';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
 import { maskValue } from '@arbitrary-ui/core/infer/mask';
 import {
@@ -17,8 +13,10 @@ import {
 	selectedValue
 } from '@arbitrary-ui/core/infer/jsonpath';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
-import { schemaErrorText } from '@arbitrary-ui/core/infer/schema-errors';
-import { validate } from '@arbitrary-ui/core/infer/validate';
+import {
+	schemaBreaks,
+	type SchemaBreaks
+} from '@arbitrary-ui/core/infer/schema-file';
 import { parsedFiles, schemaFiles } from '@arbitrary-ui/core/infer/schema-refs';
 import { parseResponse, type Parsed } from '@arbitrary-ui/core/infer/wire';
 import { readFile } from '@arbitrary-ui/core/input/decode';
@@ -86,9 +84,6 @@ export interface Exported {
 	warnings: string[];
 }
 
-/** At most this many schema errors told; the rest counted. */
-const MAX_SCHEMA_WARNINGS = 20;
-
 const textOf = (path: string) =>
 	existsSync(path) ? readFileSync(path, 'utf8') : undefined;
 
@@ -118,29 +113,27 @@ export function overFlagHints(
 }
 
 /**
- * Where `value` breaks `schema`, by path: the first MAX_SCHEMA_WARNINGS and a count of the rest.
- * `files`: the parsed files the schema's `$ref`s reach.
+ * Where `value` breaks `schema`, as warning lines: by path, the first few and a count of the
+ * rest. `files`: the parsed files the schema's `$ref`s reach.
  */
-export function schemaBreaks(
+export function schemaWarnings(
 	value: unknown,
 	schema: unknown,
 	files: Record<string, unknown> = {}
 ): string[] {
-	const { errors, total, unchecked } = validate(
-		value,
-		schema,
-		files,
-		MAX_SCHEMA_WARNINGS
-	);
+	return breaksText(schemaBreaks(value, schema, files));
+}
+
+/** Where the data breaks a schema, one line each, and a line counting the rest. */
+export function breaksText({
+	breaks,
+	more,
+	unchecked
+}: SchemaBreaks): string[] {
 	if (unchecked !== undefined)
 		return [`Schema: couldn't check the data against it. ${unchecked}`];
-	const out = errors.map(
-		(e) => `${pathPattern(e.path)}: ${schemaErrorText(e)}`
-	);
-	if (total > errors.length)
-		out.push(
-			`…and ${total - errors.length} more values that break the schema.`
-		);
+	const out = breaks.map((b) => `${b.path}: ${b.text}`);
+	if (more) out.push(`…and ${more} more values that break the schema.`);
 	return out;
 }
 
@@ -351,7 +344,7 @@ export async function exportFile(
 		}
 		if (parsedSchema !== undefined)
 			warnings.push(
-				...schemaBreaks(parsed.value, parsedSchema, parsedFiles(schemaRefs))
+				...schemaWarnings(parsed.value, parsedSchema, parsedFiles(schemaRefs))
 			);
 	}
 

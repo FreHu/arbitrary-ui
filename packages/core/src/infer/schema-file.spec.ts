@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest';
+import { schemaBreaks, schemaFile, MAX_SCHEMA_BREAKS } from './schema-file';
+
+/** Tickets, one with a misspelt priority. */
+const tickets = () =>
+	Array.from({ length: 2000 }, (_, n) => ({
+		key: `OPS-${n + 1}`,
+		priority: n === 42 ? 'hihg' : ['low', 'high'][n % 2]
+	}));
+
+describe('schemaFile', () => {
+	it('writes the data’s schema, and tells where the data breaks it', () => {
+		const { text, breaks, more } = schemaFile(tickets());
+		// Most common first.
+		expect(JSON.parse(text).items.properties.priority.enum).toEqual([
+			'high',
+			'low'
+		]);
+		expect(text.endsWith('}\n')).toBe(true);
+		expect(breaks.map((b) => b.path)).toEqual(['$[42].priority']);
+		expect(breaks[0].text).toMatch(/high/);
+		expect(more).toBe(0);
+	});
+
+	it('keeps the comments in the schema by default, lists them apart or leaves them out', () => {
+		const value = {
+			orders: [
+				{ id: 1, tags: ['a'] },
+				{ id: 2, tags: [] }
+			],
+			locales: { 'cs-CZ': { decimal: ',' }, 'en-US': { decimal: '.' } }
+		};
+		const inline = schemaFile(value);
+		expect(
+			JSON.parse(inline.text).properties.orders.items.properties.id.$comment
+		).toBe('In all 2 rows. All 2 are whole numbers');
+		expect(inline.comments).toEqual([]);
+
+		const listed = schemaFile(value, 'stdout');
+		expect(listed.text).not.toContain('$comment');
+		expect(listed.comments).toEqual([
+			'$.orders[].id: In all 2 rows. All 2 are whole numbers',
+			'$.orders[].tags: In all 2 rows',
+			'$.locales: Keyed by name: 2 entries',
+			'$.locales.*.decimal: In all 2 entries'
+		]);
+
+		const none = schemaFile(value, 'none');
+		expect(none.text).toBe(listed.text);
+		expect(none.comments).toEqual([]);
+	});
+});
+
+describe('schemaBreaks', () => {
+	it('tells the first breaks by path and counts the rest', () => {
+		const value = Array.from({ length: MAX_SCHEMA_BREAKS + 5 }, () => 'x');
+		const { breaks, more } = schemaBreaks(value, {
+			type: 'array',
+			items: { type: 'integer' }
+		});
+		expect(breaks).toHaveLength(MAX_SCHEMA_BREAKS);
+		expect(breaks[0].path).toBe('$[0]');
+		expect(more).toBe(5);
+	});
+});

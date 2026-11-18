@@ -112,6 +112,16 @@ app:
   exportAsFields: 'Dáta s pridanými stĺpcami'
   exportAsFieldsHint: 'Kópia dátového súboru v jeho formáte, v ktorej sú stĺpce pridané pokynmi skutočnými poľami. Pre tabuľkové procesory a iné programy. Pokyny, CSS ani komentáre sa neprenesú. Maskované hodnoty zostanú maskované.'
   exportFields: 'Dáta'
+  exportAsSchema: 'JSON Schema týchto dát'
+  exportAsSchemaHint: 'Čo obsahuje ktoré pole a ktoré polia má každý riadok, pri každom pravidle aj z čoho vychádza. Ak je otvorený priečinok s dátami, uloží sa vedľa nich a dáta sa podľa neho kontrolujú. Hodnoty, ktoré vyzerajú ako chyby, zostanú mimo.'
+  exportSchema: 'Schéma'
+  schemaReplace: 'Dáta už schému majú. Prepísať „{name}“ schémou vytvorenou z dát?'
+  schemaWritten: '„{name}“ je uložená vedľa dát. Stránka podľa nej teraz dáta kontroluje.'
+  schemaDownloaded: '„{name}“ je v stiahnutých súboroch. Dajte ju vedľa dátového súboru a dáta sa podľa nej budú kontrolovať.'
+  schemaBreaks: '{count, plural, one {{n} hodnota vyzerá ako chyba a zostala mimo schémy:} few {{n} hodnoty vyzerajú ako chyby a zostali mimo schémy:} many {{n} hodnoty vyzerá ako chyby a zostalo mimo schémy:} other {{n} hodnôt vyzerá ako chyby a zostalo mimo schémy:}}'
+  schemaBreaksMore: '{count, plural, one {…a {n} ďalšia} few {…a {n} ďalšie} many {…a {n} ďalších} other {…a {n} ďalších}}'
+  schemaBreakTitle: 'Ukázať v editore'
+  schemaUnchecked: 'Dáta sa podľa nej nepodarilo skontrolovať: {reason}'
   # The Export button’s label once PDF is picked; it opens the print dialog.
   exportPdf: 'PDF…'
   # Label above the dropdown in the display settings that chooses the fonts text is drawn in.
