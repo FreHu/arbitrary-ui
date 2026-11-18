@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { tooltip } from './tooltip';
+	import { LONG_TEXT } from './table-view';
 	// Links here point at URLs from the user's data, never at app routes.
 	/* eslint-disable svelte/no-navigation-without-resolve */
 	import { formatCode } from '@arbitrary-ui/core/infer/code';
@@ -160,8 +161,6 @@
 	const level = $derived(headingLevel(hint));
 	const textClass = $derived(hint?.text?.map((s) => `au-${s}`).join(' '));
 	const LONG = 280;
-	/** Shorter than this, a cell's text rarely wraps past two lines, so it isn't made clickable. */
-	const CLAMP_FROM = 80;
 
 	/** Cut-short JSON above this value: the path of the value its cut fell inside. */
 	const outerCut = cutAt();
@@ -524,7 +523,7 @@
 		</span>
 	{:else if open && (f.kind === 'text' || f.kind === 'multiline')}
 		<span class="au-text pre-wrap">{f.text}</span>
-	{:else if clamp && (f.kind === 'text' || f.kind === 'multiline') && f.text.length > CLAMP_FROM}
+	{:else if clamp && (f.kind === 'text' || f.kind === 'multiline') && f.text.length > LONG_TEXT}
 		<!-- In a table cell: two lines, so one long column doesn't make every row tall. Click for all of it. -->
 		<button
 			class={[

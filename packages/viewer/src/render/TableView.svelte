@@ -129,6 +129,7 @@
 		BUTTON,
 		cellLayout,
 		ICON_BUTTON,
+		LONG_TEXT,
 		PIN_INDEX,
 		PIN_SELECT,
 		type Strip
@@ -803,7 +804,7 @@
 	function longText(v: unknown, column: ColumnKey): v is string {
 		return (
 			typeof v === 'string'
-			&& v.length >= 80
+			&& v.length >= LONG_TEXT
 			&& opensBelow(
 				formatValue(column, v, undefined, s.format, cm.columnHints.get(column))
 			)

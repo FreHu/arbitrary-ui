@@ -37,6 +37,9 @@ export const SELECT = `${BUTTON} tool-select`;
 
 export const PAGE_SIZES = [10, 25, 50, 100];
 
+/** Shorter than this, a cell's text rarely wraps past two lines: it isn't cut short to open. */
+export const LONG_TEXT = 80;
+
 /** A column's footer total, formatted; `mixed` when its rows add up unlike currencies. */
 export interface Total {
 	fn: Aggregate;

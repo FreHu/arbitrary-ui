@@ -208,10 +208,7 @@ export class TableChartState {
 		const sc = this.scatterOf;
 		return sc
 			? splitCandidates(
-					this.#host
-						.rows()
-						.slice(0, 2000)
-						.map((r) => r.cells),
+					this.#host.rows().map((r) => r.cells),
 					this.#host.columns().filter((c) => c !== sc.x && c !== sc.y)
 				)
 			: [];
