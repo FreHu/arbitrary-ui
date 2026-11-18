@@ -1078,6 +1078,75 @@ export function withLabels(hints: Hints, labels: Hints): Hints {
 	return out;
 }
 
+/** One value of an option with fixed values, and what it does, in markdown. */
+type Choice = readonly [value: string | boolean, text: string];
+
+const plainText = (markdown: string) => markdown.replaceAll('`', '');
+
+/**
+ * An option with fixed values, each explained: the editor shows a suggested value's own line
+ * beside it, and a written one's on hover. `description` lists them all, for tools that read
+ * only that.
+ */
+function choices(intro: string, values: readonly Choice[]) {
+	const shown = (v: Choice[0]) => JSON.stringify(v);
+	return {
+		enum: values.map(([v]) => v),
+		description: [
+			plainText(intro),
+			...values.map(([v, t]) => `${shown(v)}: ${plainText(t)}`)
+		].join('; '),
+		markdownDescription: [
+			intro,
+			'',
+			...values.map(([v, t]) => `- \`${shown(v)}\`: ${t}`)
+		].join('\n'),
+		enumDescriptions: values.map(([, t]) => plainText(t)),
+		markdownEnumDescriptions: values.map(([, t]) => t)
+	};
+}
+
+/** Quoted names and JSON in a description as code: `"amount"`, `{ "by": "amount" }`. */
+const QUOTED = /[{[][^{}[\]]*"[^{}[\]]*[}\]]|"[^"\n]*"/g;
+const codeSpans = (text: string) => text.replace(QUOTED, (m) => `\`${m}\``);
+
+/**
+ * The schema with each description also as markdown, its quoted names and JSON as code, where
+ * it has none of its own. Read when asked, so the plugins' formats and views are in it.
+ */
+function withMarkdown<T>(schema: T): T {
+	if (Array.isArray(schema)) return schema.map(withMarkdown) as T;
+	if (!isPlainObject(schema)) return schema;
+	const out: Record<string, unknown> = {};
+	for (const [k, v] of Object.entries(schema))
+		out[k] = k === 'enum' || k.endsWith('escriptions') ? v : withMarkdown(v);
+	if (typeof out.description === 'string' && !out.markdownDescription)
+		out.markdownDescription = codeSpans(out.description);
+	return out as T;
+}
+
+const TEXT_STYLE_CHOICES: Choice[] = [
+	...TEXT_STYLES.filter((s) => /^h\d$/.test(s)).map((s): Choice => [
+		s,
+		`A heading, level ${s[1]}`
+	]),
+	['bold', 'Bold'],
+	['italic', 'Italic'],
+	['underline', 'Underlined']
+];
+const textStyles = () => {
+	const {
+		enum: values,
+		enumDescriptions,
+		markdownEnumDescriptions
+	} = choices('', TEXT_STYLE_CHOICES);
+	return {
+		enum: values,
+		enumDescriptions,
+		markdownEnumDescriptions
+	};
+};
+
 /** Each option of Hint, as the schema describes it: a missing or extra one is a type error. */
 const HINT_PROPERTIES = {
 	label: {
@@ -1105,45 +1174,70 @@ const HINT_PROPERTIES = {
 		description:
 			'true: do not show this field; an exported page still carries it (see "mask"). A table column starts hidden and stays in the column list, so the reader can show it. In a table of 50 rows or more, a column fewer than 1 in 20 rows fill starts hidden; false shows it'
 	},
-	pinned: {
-		enum: [true, false, 'left', 'right'],
-		description:
-			'On a column: keep it at an edge while the table scrolls sideways: true or "left" for the left, "right" for the right; false unpins a column pinned by default (a comparison\'s key column). A "detail" column is never pinned'
-	},
+	pinned: choices(
+		'On a column: keep it at an edge while the table scrolls sideways. A `"detail"` column is never pinned',
+		[
+			[true, 'At the left edge'],
+			['left', 'At the left edge'],
+			['right', 'At the right edge'],
+			[
+				false,
+				"Not pinned, also a column pinned by default (a comparison's key column)"
+			]
+		]
+	),
 	detail: {
 		type: 'boolean',
 		description:
 			'On a column: show it in full on a line of its own under each row, across the table, instead of as a column (a description, a message). Search, sort and filters still use it'
 	},
-	format: {
-		get enum() {
-			return formats();
-		},
-		get description() {
-			return [
-				"Force how a value is formatted, in place of what its key and value suggest; ignored for a value that can't be shown that way, and for an empty one",
-				'text: as written, wrapping, nothing detected (JSON in a string stays a string)',
-				'plain: as written in the code font on one line (an ID, a code)',
-				'number: grouped digits',
-				'money: with the "currency" hint, else the row\'s currency field, else a code the key ends in (priceUsd)',
-				'percent: 0.15 and 15 both show as 15%',
-				'bytes: a number of bytes as KB, MB…',
-				'duration: a number in the unit the "sourceUnit" hint names, else as milliseconds, or an ISO 8601 duration string',
-				'date: a date string, or a number as Unix seconds or milliseconds; shown as "dateFormat" says',
-				'chip: a coloured label (see "tones")',
-				'bool: a yes/no mark; false, 0, no, off and "" read no, anything else yes',
-				'url: an http(s) link',
-				'image: base64, a data URI, or an http(s) URL, which shows as a link until the reader turns on web media',
-				'email: a mailto link',
-				'color: a CSS colour with its swatch',
-				'json: a string holding JSON, shown as the structure',
-				'markdown: a string rendered as markdown',
-				'code: in the code font; CSS, HTML, XML, SQL and other known languages as a laid-out block',
+	get format() {
+		return choices(
+			"Force how a value is formatted, in place of what its key and value suggest; ignored for a value that can't be shown that way, and for an empty one",
+			[
+				[
+					'text',
+					'As written, wrapping, nothing detected: JSON in a string stays a string'
+				],
+				['plain', 'As written in the code font on one line: an ID, a code'],
+				['number', 'Grouped digits'],
+				[
+					'money',
+					'With the `"currency"` hint, else the row\'s currency field, else a code the key ends in (`priceUsd`)'
+				],
+				['percent', '`0.15` and `15` both show as 15%'],
+				['bytes', 'A number of bytes as KB, MB…'],
+				[
+					'duration',
+					'A number in the unit `"sourceUnit"` names, else as milliseconds, or an ISO 8601 duration string (`PT3M`)'
+				],
+				[
+					'date',
+					'A date string, or a number as Unix seconds or milliseconds; shown as `"dateFormat"` says'
+				],
+				['chip', 'A coloured label (see `"tones"`)'],
+				[
+					'bool',
+					'A yes/no mark: `false`, `0`, `no`, `off` and `""` read no, anything else yes'
+				],
+				['url', 'An http(s) link'],
+				[
+					'image',
+					'Base64, a data URI, or an http(s) URL, which shows as a link until the reader turns on web media'
+				],
+				['email', 'A mailto link'],
+				['color', 'A CSS colour with its swatch'],
+				['json', 'A string holding JSON, shown as the structure'],
+				['markdown', 'A string rendered as markdown'],
+				[
+					'code',
+					'In the code font; CSS, HTML, XML, SQL and other known languages as a laid-out block'
+				],
 				...valueKinds()
-					.filter((k) => k.hinted && k.description)
-					.map((k) => `${k.kind}: ${k.description}`)
-			].join('; ');
-		}
+					.filter((k) => k.hinted)
+					.map((k): Choice => [k.kind, k.description ?? ''])
+			]
+		);
 	},
 	linkTemplate: {
 		type: 'string',
@@ -1153,36 +1247,50 @@ const HINT_PROPERTIES = {
 	},
 	text: {
 		anyOf: [
-			{ enum: [...TEXT_STYLES] },
+			textStyles(),
 			{
 				type: 'array',
-				items: { enum: [...TEXT_STYLES] },
+				items: textStyles(),
 				minItems: 1
 			}
 		],
 		description:
 			'Set a simple value as markdown would: h1–h6 a heading (in an object, it takes the field\'s row without its name; in a table cell it only looks like one), bold, italic, underline; a list combines them, one heading level at most, e.g. ["h2", "bold"]. Chips keep their own size'
 	},
-	ellipsis: {
-		enum: [...ELLIPSES],
-		description:
-			'Where a table cell too narrow for its value puts the "…": middle keeps the end (a file name, an ID), end keeps the start, none wraps the whole value. Unset, paths and IDs get middle and other text wraps'
-	},
+	ellipsis: choices(
+		'Where a table cell too narrow for its value puts the "…". Unset, paths and IDs get `"middle"` and other text wraps',
+		[
+			['middle', 'Keeps the end: a file name, an ID (`3f2a8c4e-…41ab07`)'],
+			['end', 'Keeps the start'],
+			['none', 'Wraps the whole value']
+		] satisfies [Ellipsis, string][]
+	),
 	currency: {
 		type: 'string',
 		description:
 			'ISO 4217 code for money, e.g. "EUR". A number with it shows as money. It wins over a currency field in the row (currency, currencyCode, currency_code, curr, ccy), so leave it out when rows name their own'
 	},
-	sourceUnit: {
-		enum: [
-			...DURATION_UNITS,
-			...PERCENT_SCALES,
-			...BITRATE_UNITS,
-			...BASIS_POINT_UNITS
-		],
-		description:
-			'What a number counts. ms, s, min or h: a duration (90 with "s" reads 1:30); without it, a number under a key that only says "duration" shows as written, as it may be seconds or milliseconds. fraction or percent: a percentage\'s scale (0.15 with "fraction" and 15 with "percent" both read 15%); without it, a percentage of 1 or less shows as written, as it may be either. bps, kbps or Mbps: a bitrate (320 with "kbps" reads 320 kb/s); without it, a bare bitrate shows as written, as Subsonic gives kbps and ffprobe bits per second. bp: a basis point (30 with "bp" reads 30 bp, with 0.30% on hover); without it, a bare bp key may be base pairs, so it shows bp without the percent'
-	},
+	sourceUnit: choices(
+		'What a number counts, which the data rarely says. Without it, a number under a key that only says `duration`, a percentage of 1 or less, or a bare bitrate shows as written, its column heading marked',
+		[
+			['ms', 'A duration in milliseconds'],
+			['s', 'A duration in seconds: `90` reads 1:30'],
+			['min', 'A duration in minutes'],
+			['h', 'A duration in hours'],
+			['fraction', 'A percentage as a fraction: `0.15` reads 15%'],
+			['percent', 'A percentage as written: `15` reads 15%'],
+			['bps', "A bitrate in bits per second, as ffprobe's `bit_rate` gives it"],
+			[
+				'kbps',
+				"A bitrate in kilobits per second, as Subsonic's `bitRate` gives it: `320` reads 320 kb/s"
+			],
+			['Mbps', 'A bitrate in megabits per second'],
+			[
+				'bp',
+				'Basis points: `30` reads 30 bp, with 0.30% on hover. Without it, a bare `bp` key may be base pairs, so it shows bp without the percent'
+			]
+		] satisfies [SourceUnit, string][]
+	),
 	decimals: {
 		type: 'integer',
 		minimum: 0,
@@ -1202,28 +1310,40 @@ const HINT_PROPERTIES = {
 		description:
 			'Multiply every number by this before showing it, for a column written in thousands or 万元: 10000 reads 1,234 as 12,340,000. The tooltip keeps the value as the data has it, and totals scale with it'
 	},
-	view: {
-		get enum() {
-			return views();
-		},
-		get description() {
-			return [
-				"Force how a structure is laid out; one that can't be laid out that way shows as detected",
-				'"auto" as detected',
-				'"table" one row per item or key',
-				'"pivot" { a: {…}, b: {…} } as one row per inner key with a column for each of a, b, differences highlighted',
-				'"list" a list\'s items one under another',
-				'"object" fields and their values',
-				'"chips" a list of simple values as chips',
-				'"json" the raw JSON',
-				'"code" as the file writes it, comments and spacing kept: a markdown table as its pipes',
-				'"graph" draws a table\'s rows as links between its "from" and "to" columns, above the table',
-				'"diff" on an object of exactly two lists of rows ({ "before": […], "after": […] }): one table of what was added, removed and changed, rows matched by a key column',
+	get view() {
+		return choices(
+			"Force how a structure is laid out; one that can't be laid out that way shows as detected",
+			[
+				['auto', 'As detected'],
+				['table', 'One row per item or key'],
+				[
+					'pivot',
+					'`{ a: {…}, b: {…} }` as one row per inner key with a column for each of `a`, `b`, differences highlighted'
+				],
+				['list', "A list's items one under another"],
+				['object', 'Fields and their values'],
+				['chips', 'A list of simple values as chips'],
+				[
+					'json',
+					"Written out as JSON, coloured, with Copy, whatever the file's format"
+				],
+				[
+					'code',
+					'As the file writes it, comments and spacing kept, coloured, with Copy: a markdown table as its pipes. A masked or selected document shows JSON instead'
+				],
+				[
+					'graph',
+					'Draws a table\'s rows as links between its `"from"` and `"to"` columns, above the table'
+				],
+				[
+					'diff',
+					'On an object of exactly two lists of rows (`{ "before": […], "after": […] }`): one table of what was added, removed and changed, rows matched by a key column'
+				],
 				...structureViews()
-					.filter((v) => v.hinted && v.description)
-					.map((v) => `"${v.name}" ${v.description}`)
-			].join('; ');
-		}
+					.filter((v) => v.hinted)
+					.map((v): Choice => [v.name, v.description ?? ''])
+			] satisfies Choice[]
+		);
 	},
 	columns: {
 		type: 'array',
@@ -1266,36 +1386,54 @@ const HINT_PROPERTIES = {
 		description:
 			"On a field holding a list or object: true starts its section closed, false open. Unset, the document's top two levels start open and deeper ones closed"
 	},
-	dateFormat: {
-		enum: [...DATE_FORMATS],
-		description:
-			'How dates show: relative ("3 days ago", the exact date on hover), date, datetime, time, iso, or auto (the date, and its time when the value has one). Unset, as the reader\'s settings say'
-	},
-	sourceClock: {
-		enum: [...CLOCK_READINGS],
-		description:
-			'What a two-part clock under a duration counts: h:mm (a flight\'s 2:15, a timesheet\'s 7:30) or m:ss (a track\'s 3:45). Without it, such a clock shows as written, unless a clock with hours in its column ("1:00:00" beside "45:00") shows the column is m:ss'
-	},
+	dateFormat: choices("How dates show. Unset, as the reader's settings say", [
+		['auto', 'The date, and its time when the value has one'],
+		['date', 'The date only'],
+		['datetime', 'The date and the time'],
+		['time', 'The time only'],
+		['relative', '"3 days ago", the exact date on hover'],
+		['iso', 'As ISO 8601: `2024-03-05T14:30:00Z`']
+	] satisfies [DateFormat, string][]),
+	sourceClock: choices(
+		'What a two-part clock under a duration counts. Without it, such a clock shows as written, unless a clock with hours in its column (`1:00:00` beside `45:00`) shows the column is `m:ss`',
+		[
+			['h:mm', "Hours and minutes: a flight's `2:15`, a timesheet's `7:30`"],
+			['m:ss', "Minutes and seconds: a track's `3:45`"]
+		] satisfies [ClockReading, string][]
+	),
 	sourceZone: {
 		type: 'string',
 		description:
 			'The IANA time zone a date-time without an offset was written in, e.g. "UTC" for Python\'s utcnow() or "Europe/Prague" for a local MySQL DATETIME. With it, such a time shows in the reader\'s zone and can read "3 hours ago"; without it, it shows as written, as its moment is unknown'
 	},
-	aggregate: {
-		enum: [...AGGREGATES],
-		description:
-			'On a column: the total in the footer row (count, distinct values, sum, average, lowest, highest)'
-	},
-	mask: {
-		enum: [...MASKS],
-		description:
-			"Hide the value itself, in the data and not only on screen: search, copies, charts and exported pages get only the mask. redact: a fixed-length ••••••••; ends: the last letters and digits, a quarter of them and at most 4, separators kept (•••• •••• •••• 4242); prefix: a secret's kind and first few characters (sk_live_51Hx…); email: the first letter and the domain (j•••@example.com), and a value that isn't an email is redacted. A list or object is redacted whole"
-	},
-	scale: {
-		enum: [...SCALES],
-		description:
-			'On a number column: colour it by value: shade (light to dark, low to high), bar (a bar behind the value, from zero), diverge (red below zero, blue above)'
-	},
+	aggregate: choices('On a column: the total in the footer row', [
+		['count', 'How many rows hold a value'],
+		['distinct', 'How many different values'],
+		['sum', 'The sum'],
+		['avg', 'The average'],
+		['min', 'The lowest, in the order the column sorts in: dates and text too'],
+		['max', 'The highest, in the order the column sorts in: dates and text too']
+	] satisfies [Aggregate, string][]),
+	mask: choices(
+		'Hide the value itself, in the data and not only on screen: search, copies, charts and exported pages get only the mask. A list or object is redacted whole',
+		[
+			['redact', 'A fixed-length `••••••••`, however long the value was'],
+			[
+				'ends',
+				'The last letters and digits, a quarter of them and at most 4, separators kept: `•••• •••• •••• 4242`'
+			],
+			['prefix', "A secret's kind and first few characters: `sk_live_51Hx…`"],
+			[
+				'email',
+				"The first letter and the domain: `j•••@example.com`; a value that isn't an email is redacted"
+			]
+		] satisfies [Mask, string][]
+	),
+	scale: choices('On a number column: colour it by value', [
+		['shade', 'Light to dark, low to high'],
+		['bar', 'A bar behind the value, from zero'],
+		['diverge', 'Red below zero, blue above']
+	] satisfies [ColorScale, string][]),
 	range: {
 		type: 'array',
 		items: { type: 'number' },
@@ -1334,7 +1472,12 @@ const HINT_PROPERTIES = {
 	},
 	tones: {
 		type: 'object',
-		additionalProperties: { enum: [...NAMED_TONES] },
+		additionalProperties: choices('The colour of the chips with this value', [
+			['good', 'Good news: paid, done'],
+			['bad', 'Bad news: failed, cancelled'],
+			['warn', 'Needs a look: on hold, overdue'],
+			['neutral', 'Neither: a draft, unknown']
+		] satisfies [NamedTone, string][]),
 		description:
 			'The colour per value of a value shown as a chip or a yes/no mark, e.g. { "on hold": "warn" }; on other values it does nothing, so add "format": "chip"'
 	},
@@ -1364,11 +1507,20 @@ const HINT_PROPERTIES = {
 		description:
 			'On the table: the column it opens grouped by, one row per value. "chart", "measure" and "split" need it'
 	},
-	period: {
-		enum: [...PERIODS],
-		description:
-			'With "groupBy" naming a date column: the calendar period each group spans. "day", "week" (ISO weeks, starting on Monday), "month", "quarter" or "year", in the time zone the dates are shown in; "exact" makes each distinct value its own group, as a column of text groups. Unset, the period that gives a handful to a few dozen groups over the dates\' span (day up to 45 days, week up to 26 weeks, month up to 4 years, quarter up to 12, then year). Ignored unless the grouped column holds dates. The chart above the groups draws one bar or point per period, in time order; with "exact" its bars are sorted by size and "line" draws as bars'
-	},
+	period: choices(
+		'With `"groupBy"` naming a date column: the period each group spans, in the time zone the dates are shown in; the chart above draws one bar or point per period, in time order. Unset, the period that gives a handful to a few dozen groups over the dates\' span (day up to 45 days, week up to 26 weeks, month up to 4 years, quarter up to 12, then year). Ignored unless the grouped column holds dates',
+		[
+			['day', 'A calendar day'],
+			['week', 'An ISO week, starting on Monday'],
+			['month', 'A calendar month'],
+			['quarter', 'A quarter of the year'],
+			['year', 'A calendar year'],
+			[
+				'exact',
+				'Each distinct value its own group, as a column of text groups; the chart\'s bars sorted by size, and `"line"` draws as bars'
+			]
+		] satisfies [GroupPeriod, string][]
+	),
 	sort: {
 		anyOf: [
 			{ type: 'string', minLength: 1 },
@@ -1382,7 +1534,10 @@ const HINT_PROPERTIES = {
 						minLength: 1,
 						description: 'The column'
 					},
-					dir: { enum: ['asc', 'desc'], description: 'Ascending unless "desc"' }
+					dir: choices('Ascending unless `"desc"`', [
+						['asc', 'Ascending: A to Z, low to high, oldest first'],
+						['desc', 'Descending: Z to A, high to low, newest first']
+					])
 				}
 			}
 		],
@@ -1438,11 +1593,14 @@ const HINT_PROPERTIES = {
 					},
 					empty: {
 						type: 'array',
-						items: { enum: [...EMPTY_KINDS] },
+						items: choices('A kind of empty cell', [
+							['missing', 'No such field'],
+							['null', '`null`'],
+							['emptyString', 'An empty string, `""`']
+						] satisfies [(typeof EMPTY_KINDS)[number], string][]),
 						minItems: 1,
 						uniqueItems: true,
-						description:
-							'Keep empty cells of these kinds: "missing" (no such field), "null", "emptyString" ("")'
+						description: 'Keep empty cells of these kinds'
 					}
 				}
 			}
@@ -1450,11 +1608,12 @@ const HINT_PROPERTIES = {
 		description:
 			'On a column: what the table opens filtered to; the reader can change or clear it. Values to keep (["paid", "shipped"]), { "min", "max" }, { "from", "to" }, { "except": [...] }, { "contains": [...] }, { "equals": [...] }, "duplicates", "empty" (an empty cell of any kind), "notEmpty", or { "empty": [...] } with the kinds of empty to keep: "missing" (no such field), "null", "emptyString" (""). "contains" and "equals" stand alone; "except" stands alone or with a number or day range'
 	},
-	chart: {
-		enum: [...CHARTS],
-		description:
-			'On the table, with "groupBy": the chart above the groups: bars (columns when grouped by date), line (when grouped by date; else bars), pie, or spread (each group\'s values as a box plot)'
-	},
+	chart: choices('On the table, with `"groupBy"`: the chart above the groups', [
+		['bars', 'Bars, as columns when grouped by date'],
+		['line', 'A line, when grouped by date; otherwise bars'],
+		['pie', "Each group's share of the whole"],
+		['spread', 'Each group\'s values as a box plot: the `"measure"` column\'s']
+	] satisfies [ChartKind, string][]),
 	measure: {
 		type: 'string',
 		description:
@@ -1524,17 +1683,18 @@ const HINT_PROPERTIES = {
 
 /**
  * JSON Schema for the hints editor, so Monaco can validate and autocomplete. It names what the
- * plugins installed when it is read offer: read it after installing them.
+ * plugins installed when it is made offer: make it after installing them.
  */
-export const HINTS_SCHEMA = {
-	type: 'object',
-	description:
-		'Keys are a field name ("amount", at any depth) or a path from the root ("$.orders[].amount", "orders.*.amount", "orders[2].amount" for the third item only, $.labels["app.kubernetes.io/name"] for a key with dots). "$" alone is the root. Where an option goes: options marked "on the table" go on the list\'s own key ("$" when the document is the list, "orders" or "$.orders" for { "orders": [...] }); options marked "on a column" go on the field name ("amount") or a path through every row ("$.orders[].amount"); a path with an index is ignored inside a table. When several keys match, they merge: field names first, then paths, the most specific last.',
-	additionalProperties: {
+export const hintsSchema = () =>
+	withMarkdown({
 		type: 'object',
 		description:
-			'How to show what the key matches: a value, a field, a table or its columns',
-		additionalProperties: false,
-		properties: HINT_PROPERTIES
-	}
-};
+			'Keys are a field name ("amount", at any depth) or a path from the root ("$.orders[].amount", "orders.*.amount", "orders[2].amount" for the third item only, $.labels["app.kubernetes.io/name"] for a key with dots). "$" alone is the root. Where an option goes: options marked "on the table" go on the list\'s own key ("$" when the document is the list, "orders" or "$.orders" for { "orders": [...] }); options marked "on a column" go on the field name ("amount") or a path through every row ("$.orders[].amount"); a path with an index is ignored inside a table. When several keys match, they merge: field names first, then paths, the most specific last.',
+		additionalProperties: {
+			type: 'object',
+			description:
+				'How to show what the key matches: a value, a field, a table or its columns',
+			additionalProperties: false,
+			properties: HINT_PROPERTIES
+		}
+	});

@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-18
 
+- The hints editor explains each value of an option on its own as you pick it or hover it ("code" says what "code" does, not every view), with names and examples set as code.
 - A structure shown as JSON (`"view": "json"`) is coloured and has a Copy button, as code blocks in markdown do.
 - A table shows as the file writes it, from **Show as code** in its right-click menu: comments and spacing kept, a markdown table as its pipes, coloured, with Copy; **Show as table** turns it back, and **Save to hints** keeps it (`"view": "code"`).
 - A chart's values downloaded as CSV open in Excel with their accents intact, written as the table's CSV is: marked as UTF-8, each line ending in a line break.

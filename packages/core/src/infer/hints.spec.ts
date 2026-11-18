@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { t } from '../i18n/language.svelte';
 import {
 	EACH,
-	HINTS_SCHEMA,
+	hintsSchema,
 	headingLevel,
 	fieldNamesOf,
 	labelsFor,
@@ -178,7 +178,7 @@ describe('formatValue with hints', () => {
 		]);
 		expect(errors).toHaveLength(2);
 		const schema = (
-			HINTS_SCHEMA.additionalProperties.properties as Record<
+			hintsSchema().additionalProperties.properties as Record<
 				string,
 				{ minimum?: number; maximum?: number }
 			>
@@ -192,7 +192,7 @@ describe('formatValue with hints', () => {
 	it('takes every option the schema offers', () => {
 		const unknown = (hint: string) =>
 			t('hints.errorUnknownHint', { pattern: 'x', hint });
-		const offered = Object.keys(HINTS_SCHEMA.additionalProperties.properties);
+		const offered = Object.keys(hintsSchema().additionalProperties.properties);
 		// A value no option takes: each may be refused as a bad value, never as unknown.
 		const { errors } = parseHints(
 			JSON.stringify({
@@ -395,7 +395,7 @@ describe('parseHints', () => {
 		});
 		expect(errors).toHaveLength(2);
 		const props = Object.keys(
-			(HINTS_SCHEMA as { additionalProperties: { properties: object } })
+			(hintsSchema() as { additionalProperties: { properties: object } })
 				.additionalProperties.properties
 		);
 		expect(props).toEqual(
@@ -561,7 +561,31 @@ function undescribed(schema: unknown, at = '#'): string[] {
 
 describe('the hints schema', () => {
 	it('describes every property, at any depth', () => {
-		expect(undescribed(HINTS_SCHEMA)).toEqual([]);
+		expect(undescribed(hintsSchema())).toEqual([]);
+	});
+	it('explains each value of every option with fixed values on its own, in markdown too', () => {
+		const unexplained: string[] = [];
+		const walk = (s: unknown, at: string) => {
+			if (Array.isArray(s)) s.forEach((x, i) => walk(x, `${at}/${i}`));
+			if (!s || typeof s !== 'object' || Array.isArray(s)) return;
+			const o = s as Record<string, unknown>;
+			if (Array.isArray(o.enum))
+				o.enum.forEach((v, i) => {
+					const plain = (o.enumDescriptions as string[] | undefined)?.[i];
+					const md = (o.markdownEnumDescriptions as string[] | undefined)?.[i];
+					if (!plain || !md) unexplained.push(`${at}: ${JSON.stringify(v)}`);
+				});
+			for (const [k, v] of Object.entries(o))
+				if (k !== 'enum' && !k.endsWith('escriptions')) walk(v, `${at}/${k}`);
+		};
+		walk(hintsSchema(), '');
+		expect(unexplained).toEqual([]);
+	});
+	it('writes quoted names and JSON in a description as code, in its markdown', () => {
+		const { order, tones } = hintsSchema().additionalProperties
+			.properties as Record<string, { markdownDescription?: string }>;
+		expect(order.markdownDescription).toContain('unlike `"columns"`');
+		expect(tones.markdownDescription).toContain('`{ "on hold": "warn" }`');
 	});
 	it('finds a property left undescribed, however deep', () => {
 		expect(

@@ -27,5 +27,5 @@ export async function hintsSchemaJson(): Promise<string> {
 			svelte({ compilerOptions: { runes: true } })
 		]
 	});
-	return `${JSON.stringify(module.HINTS_SCHEMA, null, 2)}\n`;
+	return `${JSON.stringify(module.hintsSchema(), null, 2)}\n`;
 }

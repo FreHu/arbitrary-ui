@@ -35,11 +35,12 @@ describe('the shipped plugins', () => {
 });
 
 describe('the hints schema with the shipped plugins', () => {
-	it('explains every format and view it offers', async () => {
-		const { HINTS_SCHEMA } = await import('./hints-schema');
-		const { format, view } = HINTS_SCHEMA.additionalProperties.properties;
-		for (const f of format.enum)
-			expect(format.description, f).toMatch(new RegExp(`(^|; )${f}: `));
-		for (const v of view.enum) expect(view.description, v).toContain(`"${v}" `);
+	it('explains every format and view it offers, each on its own', async () => {
+		const { hintsSchema } = await import('./hints-schema');
+		const { format, view } = hintsSchema().additionalProperties.properties;
+		for (const option of [format, view])
+			option.enum.forEach((v, i) =>
+				expect(option.markdownEnumDescriptions[i], String(v)).toBeTruthy()
+			);
 	});
 });

@@ -2,7 +2,7 @@ import * as monaco from 'monaco-editor';
 import EditorWorker from 'monaco-editor/editor/editor.worker.js?worker';
 import JsonWorker from 'monaco-editor/language/json/json.worker.js?worker';
 import CssWorker from 'monaco-editor/language/css/css.worker.js?worker';
-import { HINTS_SCHEMA } from '@arbitrary-ui/core/infer/hints';
+import { hintsSchema } from '@arbitrary-ui/core/infer/hints';
 import { HINTS_URI } from './uris';
 
 self.MonacoEnvironment = {
@@ -22,7 +22,7 @@ monaco.json.jsonDefaults.setDiagnosticsOptions({
 		{
 			uri: 'inmemory://arbitrary-ui/hints.schema.json',
 			fileMatch: [HINTS_URI],
-			schema: HINTS_SCHEMA
+			schema: hintsSchema()
 		}
 	]
 });
