@@ -35,4 +35,13 @@ describe('a folder’s files', () => {
 		]);
 		expect(searchFiles(files, '  ')).toHaveLength(5);
 	});
+	it('are found by words that leave out accents', () => {
+		const named = [
+			{ path: 'týmy/Žofie Nováková.json' },
+			{ path: 'tymy/jan.json' }
+		];
+		expect(searchFiles(named, 'zofie TYMY').map((f) => f.path)).toEqual([
+			'týmy/Žofie Nováková.json'
+		]);
+	});
 });

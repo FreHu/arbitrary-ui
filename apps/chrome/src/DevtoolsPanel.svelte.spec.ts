@@ -124,13 +124,15 @@ describe('the DevTools panel', () => {
 		net.finished({
 			...orders,
 			startedDateTime: '2026-10-27T10:00:06.000Z',
-			request: { method: 'POST', url: 'https://api.other.test/me' }
+			request: { method: 'POST', url: 'https://api.other.test/me/účty' }
 		});
 		await expect.poll(list).toHaveLength(2);
 		const filter = page.getByRole('searchbox', { name: 'Filter by URL' });
 		await filter.fill('post other');
 		await expect.poll(list).toHaveLength(1);
 		expect(list()[0]).toContain('api.other.test/me');
+		await filter.fill('UCTY');
+		await expect.poll(list).toHaveLength(1);
 		await filter.fill('nothing');
 		await expect.poll(list).toHaveLength(0);
 	});

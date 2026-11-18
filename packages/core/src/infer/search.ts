@@ -2,7 +2,7 @@
 // row's raw text (cheap, and what most searches match: names, ids, statuses), then the text its
 // cells show where that differs ("Jan 15, 2026", "€1,830.91", "Yes"), which costs nine tenths of
 // the work. A matcher per query tests only the rows indexed since it last looked.
-import { fold } from './fold';
+import { fold, queryWords } from './fold';
 import { isPrimitive, type Row } from './shape';
 import { cellText, rawText } from './table';
 import type { FormatOptions } from './values';
@@ -77,7 +77,7 @@ export class SearchIndex {
 
 	/** The rows matching `query` among those indexed so far, kept up as more are. */
 	matcher(query: string): SearchMatcher {
-		return new SearchMatcher(this, fold(query).split(/\s+/).filter(Boolean));
+		return new SearchMatcher(this, queryWords(query));
 	}
 
 	/** For SearchMatcher: what's indexed, without handing out the arrays to change. */

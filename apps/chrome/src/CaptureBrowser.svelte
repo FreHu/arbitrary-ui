@@ -21,6 +21,7 @@
 	import ViewPicker from '@arbitrary-ui/viewer/render/ViewPicker.svelte';
 	import { DOCUMENT_VIEWS, VIEW_KEY } from '@arbitrary-ui/viewer/render/views';
 	import { copyText } from '@arbitrary-ui/viewer/render/clipboard';
+	import { everyWordIn } from '@arbitrary-ui/core/infer/fold';
 	import type { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
 	import {
 		pick,
@@ -64,16 +65,13 @@
 	let picked = $state<number>();
 	const chosen = $derived(picked ?? pick(captures, summaries)?.id);
 
-	/** Words the URL (or method) must all contain, any case: `orders get` finds GET …/orders. */
+	/** Words the URL (or method) must all contain, any case or accent: `orders get` finds GET …/orders. */
 	let query = $state('');
 	const listed = $derived.by(() => {
-		const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+		const holds = everyWordIn(query);
 		const newest = [...captures].reverse();
-		return words.length
-			? newest.filter((c) => {
-					const hay = `${c.method} ${c.url} ${c.tooltip ?? ''}`.toLowerCase();
-					return words.every((w) => hay.includes(w));
-				})
+		return holds
+			? newest.filter((c) => holds(`${c.method} ${c.url} ${c.tooltip ?? ''}`))
 			: newest;
 	});
 

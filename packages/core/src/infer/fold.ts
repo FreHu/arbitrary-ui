@@ -54,3 +54,22 @@ export function fold(text: string): string {
 	// Folded characters come out lowercase already, so lowering the whole is the ASCII's turn.
 	return text.replace(BEYOND_ASCII, foldChar).toLowerCase();
 }
+
+/** A query's space-separated words, folded. */
+export const queryWords = (query: string) =>
+	fold(query).split(/\s+/).filter(Boolean);
+
+/** Whether folded text holds every one of the words (queryWords). */
+export const hasEveryWord = (folded: string, words: readonly string[]) =>
+	words.every((w) => folded.includes(w));
+
+/**
+ * Whether a text holds every word of `query`, accents, case and width aside: "zofie" finds
+ * "Žofie". Undefined for a query without words, which leaves everything in.
+ */
+export function everyWordIn(
+	query: string
+): ((text: string) => boolean) | undefined {
+	const words = queryWords(query);
+	return words.length ? (text) => hasEveryWord(fold(text), words) : undefined;
+}

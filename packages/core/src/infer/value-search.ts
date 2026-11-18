@@ -4,7 +4,7 @@
 // and an index would do nothing for a regular expression. Collecting and scanning run a slice at
 // a time, so the first hits show while the rest of a large document is still being read.
 import { isBranch, leafText } from './find';
-import { fold } from './fold';
+import { fold, hasEveryWord, queryWords } from './fold';
 import type { Path } from './hints';
 
 /** What the reader looks for: every word of `text`, case and accents aside, or a regular expression. */
@@ -229,21 +229,15 @@ export function valueMatcher(q: ValueQuery): ValueMatcher | undefined {
 			}
 		};
 	}
-	const words = fold(q.text).split(/\s+/).filter(Boolean);
+	const words = queryWords(q.text);
 	if (!words.length) return undefined;
 	const [first] = words;
 	return {
 		test:
 			words.length === 1
 				? (list, i) => list.folded(i).includes(first)
-				: (list, i) => {
-						const f = list.folded(i);
-						return words.every((w) => f.includes(w));
-					},
-		name: (text) => {
-			const f = fold(text);
-			return words.every((w) => f.includes(w));
-		},
+				: (list, i) => hasEveryWord(list.folded(i), words),
+		name: (text) => hasEveryWord(fold(text), words),
 		keys: !!q.keys,
 		ranges: (text, max) => foldedRanges(text, words, max)
 	};

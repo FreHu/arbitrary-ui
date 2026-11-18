@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fold } from './fold';
+import { everyWordIn, fold } from './fold';
 
 // Unicode's own case folding, a third-party file kept as the reference (see unicode/README.md).
 import CASE_FOLDING from './unicode/CaseFolding.txt?raw';
@@ -37,5 +37,18 @@ describe('fold', () => {
 		// A Devanagari vowel sign is a letter of the word, not an accent.
 		expect(fold('कि')).not.toBe(fold('क'));
 		expect(fold('日本')).toBe('日本');
+	});
+});
+
+describe('everyWordIn', () => {
+	it('holds a text with every word, in any order, accents and case aside', () => {
+		const holds = everyWordIn('  zofie NOVA ')!;
+		expect(holds('Žofie Nováková')).toBe(true);
+		expect(holds('Nováková, Žofie')).toBe(true);
+		expect(holds('Žofie Dvořáková')).toBe(false);
+	});
+
+	it('is undefined for a query without words', () => {
+		expect(everyWordIn('   ')).toBeUndefined();
 	});
 });

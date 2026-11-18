@@ -1,4 +1,5 @@
 // A folder's files as the sidebar shows them: nested by subfolder, or found by a search.
+import { everyWordIn } from '@arbitrary-ui/core/infer/fold';
 
 /** A subfolder: its own subfolders first, then its files, each by name. */
 export interface DirNode<F> {
@@ -58,10 +59,6 @@ export function searchFiles<F extends { path: string }>(
 	files: F[],
 	query: string
 ): F[] {
-	const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-	if (!words.length) return files;
-	return files.filter((f) => {
-		const p = f.path.toLowerCase();
-		return words.every((w) => p.includes(w));
-	});
+	const holds = everyWordIn(query);
+	return holds ? files.filter((f) => holds(f.path)) : files;
 }
