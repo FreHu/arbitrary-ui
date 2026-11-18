@@ -1,18 +1,12 @@
 // Numbers as a cell shows them: grouped decimals, hinted digits, percentages, and as written.
 import type { Hint, PercentScale } from './hints';
 import type { Formatted, FormatOptions } from './values';
-import { NUMERIC_STRING } from './guards';
+import { amountOf } from './guards';
 import { numberFormat } from '../i18n/intl';
 
-/** A number, or a string that is only a number. */
-export function numericOf(value: unknown): number | undefined {
-	if (typeof value === 'number')
-		return Number.isFinite(value) ? value : undefined;
-	if (typeof value === 'bigint') return Number(value);
-	if (typeof value === 'string' && NUMERIC_STRING.test(value.trim()))
-		return Number(value);
-	return undefined;
-}
+/** A number, or a string that is only a number; a bigint past a double's range is Infinity. */
+export const numericOf = (value: unknown): number | undefined =>
+	typeof value === 'bigint' ? Number(value) : amountOf(value);
 
 /**
  * Digits after the point a number has, to the 15 significant digits a double holds: 0.000135
