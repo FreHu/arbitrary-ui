@@ -1,10 +1,26 @@
-// Icons a table repeats in every row or column (a boolean's mark, each heading's sort and filter):
-// defined once per page in IconSprite and drawn by SpriteIcon with <use>, instead of a copy of
-// the same paths in each cell. A 25-row page carried 13 KB of them.
+// Icons a table repeats in every row or column (a boolean's mark, each heading's sort and filter,
+// the kind before each field's label): defined once per page in IconSprite and drawn by SpriteIcon
+// with <use>, instead of a copy of the same paths in each cell. A 25-row page carried 13 KB of them.
+import IconAtSign from '~icons/lucide/at-sign';
+import IconBanknote from '~icons/lucide/banknote';
+import IconBinary from '~icons/lucide/binary';
+import IconBox from '~icons/lucide/box';
+import IconBraces from '~icons/lucide/braces';
+import IconCalendar from '~icons/lucide/calendar';
 import IconCheck from '~icons/lucide/check';
 import IconChevronRight from '~icons/lucide/chevron-right';
 import IconChevronsUpDown from '~icons/lucide/chevrons-up-down';
+import IconCode from '~icons/lucide/code';
+import IconFingerprint from '~icons/lucide/fingerprint-pattern';
 import IconFunnel from '~icons/lucide/funnel';
+import IconImage from '~icons/lucide/image';
+import IconLink from '~icons/lucide/link';
+import IconList from '~icons/lucide/list';
+import IconPalette from '~icons/lucide/palette';
+import IconSquareCheck from '~icons/lucide/square-check';
+import IconTag from '~icons/lucide/tag';
+import IconText from '~icons/lucide/text';
+import IconTimer from '~icons/lucide/timer';
 import IconX from '~icons/lucide/x';
 
 export const SPRITE = {
@@ -12,7 +28,23 @@ export const SPRITE = {
 	x: IconX,
 	'chevrons-up-down': IconChevronsUpDown,
 	funnel: IconFunnel,
-	'chevron-right': IconChevronRight
+	'chevron-right': IconChevronRight,
+	'kind-text': IconText,
+	'kind-number': IconBinary,
+	'kind-money': IconBanknote,
+	'kind-date': IconCalendar,
+	'kind-duration': IconTimer,
+	'kind-bool': IconSquareCheck,
+	'kind-chip': IconTag,
+	'kind-email': IconAtSign,
+	'kind-link': IconLink,
+	'kind-id': IconFingerprint,
+	'kind-code': IconCode,
+	'kind-colour': IconPalette,
+	'kind-picture': IconImage,
+	'kind-object': IconBraces,
+	'kind-list': IconList,
+	'kind-other': IconBox
 };
 
 export type SpriteName = keyof typeof SPRITE;

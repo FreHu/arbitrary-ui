@@ -368,6 +368,16 @@
 			display: block;
 		}
 	}
+	/* The kind of value a field holds, before its label: on the label's first line, inside its
+	   line height. `display: none` on it takes them away. */
+	.au-kind {
+		display: inline-block;
+		width: 0.875rem;
+		height: 0.875rem;
+		margin-right: 0.375rem;
+		vertical-align: -0.125rem;
+		color: var(--color-faint);
+	}
 	.au-label {
 		overflow: hidden;
 		text-overflow: ellipsis;

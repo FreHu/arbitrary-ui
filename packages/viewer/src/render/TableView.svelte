@@ -65,6 +65,7 @@
 	} from '@arbitrary-ui/core/infer/values';
 
 	import EmptyValue from './EmptyValue.svelte';
+	import FieldIcon from './FieldIcon.svelte';
 	import { copyText } from './clipboard';
 	import { downloadFile } from './download';
 	import FilterChips from './FilterChips.svelte';
@@ -2129,7 +2130,9 @@
 						<div data-key={c}>
 							{#if cm.details.length > 1 || cm.cards}
 								<span class="detail-label">
-									{cm.headers[cm.columns.indexOf(c)]}
+									<FieldIcon kind={cm.detailKinds.get(c)} />{cm.headers[
+										cm.columns.indexOf(c)
+									]}
 								</span>
 							{/if}
 							<span class="detail-value">

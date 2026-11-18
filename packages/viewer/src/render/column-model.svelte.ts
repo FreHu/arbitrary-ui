@@ -66,6 +66,7 @@ import {
 	type PinSide
 } from './table-columns';
 import { signedChange } from './comparison';
+import { fieldKind } from './field-kinds';
 import { aggregateLabel, type Delta } from './table-view';
 
 /** What a table hands its columns: its data and hints, and where it sits in the document. */
@@ -358,6 +359,27 @@ export class ColumnModel {
 	/** Every shown column below its row: each row reads as a card of fields. */
 	readonly cards = $derived(
 		this.columns.length > 0 && this.details.length === this.columns.length
+	);
+
+	/** Per detail column, the kind its icon shows: its first filled value's, the same in every row. */
+	readonly detailKinds = $derived.by(
+		() =>
+			new Map(
+				this.details.map((c) => {
+					const r = this.rows.slice(0, 200).find((r) => !isEmpty(r.cells[c]));
+					return [
+						c,
+						r
+							&& fieldKind(
+								c,
+								r.cells[c],
+								r.cells,
+								this.#host.settings.format,
+								this.columnHints.get(c)
+							)
+					];
+				})
+			)
 	);
 
 	/** The detail choices before cards were turned on, for turning them off again. */

@@ -32,6 +32,8 @@
 	} from './context';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import JsonDocument from './JsonDocument.svelte';
+	import FieldIcon from './FieldIcon.svelte';
+	import { fieldKind } from './field-kinds';
 	import Value from './Value.svelte';
 	import VariantTabs from './VariantTabs.svelte';
 	import { openBranch } from './variants';
@@ -293,7 +295,9 @@
 							data-key={f.key}
 							use:tooltip={fieldTip(f, keyTooltip(f.key, f.label))}
 						>
-							{f.label}
+							<FieldIcon
+								kind={fieldKind(f.key, f.value, value, s.format, f.hint)}
+							/>{f.label}
 						</dt>
 						<dd
 							class="au-value"
