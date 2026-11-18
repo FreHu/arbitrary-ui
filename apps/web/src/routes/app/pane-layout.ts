@@ -1,3 +1,4 @@
+import { isOneOf } from '@arbitrary-ui/core/infer/guards';
 import { load } from '@arbitrary-ui/core/input/storage';
 
 /** What a pane of the main area shows; 'none' leaves the pane out. */
@@ -84,7 +85,7 @@ function initialPanes(stored: StoredLayout, wide: boolean): [Pane, Pane] {
 	const saved = stored.panes?.split(',');
 	if (
 		saved?.length === 2
-		&& saved.every((p) => PANES.includes(p as Pane))
+		&& saved.every((p) => isOneOf(PANES, p))
 		&& saved.some((p) => p !== 'none')
 	)
 		return saved as [Pane, Pane];

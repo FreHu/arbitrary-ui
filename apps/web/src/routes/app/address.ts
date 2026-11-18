@@ -1,6 +1,7 @@
 // The app's address names what shows, so it can be copied and sent: the file (an example, or a
 // file in a folder the app remembers) and the layout. `?example=orders&layout=stacked&panes=preview,editor`,
 // `?folder=handbook&file=docs/setup.md&layout=one&panes=preview`.
+import { isOneOf } from '@arbitrary-ui/core/infer/guards';
 import { PANES, type LinkedLayout, type Pane } from './pane-layout.ts';
 
 /** A file inside a folder the app remembers: the folder's name, and the path inside it. */
@@ -19,8 +20,6 @@ export interface Address extends LinkedLayout {
 
 /** The parameters, in the order the address writes them. */
 const PARAMS = ['example', 'folder', 'file', 'layout', 'panes'] as const;
-
-const isPane = (p: string): p is Pane => PANES.includes(p as Pane);
 
 export function readAddress(search: string): Address {
 	const q = new URLSearchParams(search);
@@ -46,7 +45,7 @@ function linkedPanes(
 	value: string | null,
 	one: boolean
 ): [Pane, Pane] | undefined {
-	const named = value?.split(',').filter(isPane) ?? [];
+	const named = value?.split(',').filter((p) => isOneOf(PANES, p)) ?? [];
 	if (named.length === 0 || named.every((p) => p === 'none')) return undefined;
 	if (one || named.length === 1)
 		return [named.find((p) => p !== 'none')!, 'none'];

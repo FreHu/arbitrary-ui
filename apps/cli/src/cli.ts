@@ -15,6 +15,7 @@ import { COMMENT_PLACES, dataSchemaFile } from './infer-schema';
 import { DIFF_FORMATS, diffFiles } from './diff-files';
 import { searchFile, selectFile } from './query-file';
 import { useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
+import { isOneOf } from '@arbitrary-ui/core/infer/guards';
 
 const HELP = `Usage:
   arbitrary-ui export <data file> [options]
@@ -118,8 +119,7 @@ function oneOf<T extends string>(
 	value: string | undefined,
 	allowed: readonly T[]
 ): T | undefined {
-	if (value === undefined || (allowed as readonly string[]).includes(value))
-		return value as T | undefined;
+	if (value === undefined || isOneOf(allowed, value)) return value;
 	throw new Error(`--${flag}: ${value}? One of ${allowed.join(', ')}.`);
 }
 

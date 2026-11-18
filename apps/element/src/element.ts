@@ -7,6 +7,7 @@ import {
 	type Hints,
 	type Path
 } from '@arbitrary-ui/core/infer/hints';
+import { isOneOf } from '@arbitrary-ui/core/infer/guards';
 import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 import { mountViewer } from '@arbitrary-ui/viewer/mount.svelte.ts';
 import type { LocalFile } from '@arbitrary-ui/viewer/render/context';
@@ -39,7 +40,7 @@ function viewerSheet(): CSSStyleSheet {
 }
 
 const oneOf = <T extends string>(v: string | null, allowed: readonly T[]) =>
-	(allowed as readonly (string | null)[]).includes(v) ? (v as T) : undefined;
+	isOneOf(allowed, v) ? v : undefined;
 
 export class ArbitraryUiElement extends HTMLElement {
 	static observedAttributes = [

@@ -102,7 +102,7 @@
 		);
 	/** Where "Open in app" goes: the deployed app, or a dev server on this machine. */
 	let chosenTarget = $state<AppTarget>(
-		loadSetting('arbitrary-ui:app-target') === 'local' ? 'local' : 'web'
+		oneOf(loadSetting('arbitrary-ui:app-target'), ['local', 'web'], 'web')
 	);
 	$effect(() => saveSetting('arbitrary-ui:app-target', chosenTarget));
 	const appTarget = $derived<AppTarget>(developing ? chosenTarget : 'web');
