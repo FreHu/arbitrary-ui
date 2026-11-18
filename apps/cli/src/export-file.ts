@@ -30,12 +30,11 @@ import {
 	type FolderReader
 } from '@arbitrary-ui/core/input/read-beside';
 import {
-	dataStem,
+	companionName,
 	sidecarNames,
 	THEME_SUFFIX
 } from '@arbitrary-ui/core/input/sidecar';
 import { sidecarHints } from '@arbitrary-ui/core/input/sidecar-hints';
-import { fileTypeOf } from '@arbitrary-ui/core/plugins';
 import { pageTitle, type ExportedDoc } from '@arbitrary-ui/viewer/export/page';
 import { withComments } from '@arbitrary-ui/viewer/source';
 import {
@@ -143,10 +142,8 @@ export function breaksText({
 /** The data as the app reads it: a plugin's file type from its bytes, with its companion. */
 export async function readData(path: string, locale?: string): Promise<string> {
 	const name = basename(path);
-	const companion = fileTypeOf(name)?.companion;
-	const companionText =
-		companion
-		&& textOf(join(dirname(path), dataStem(name) + companion.extension));
+	const companion = companionName(name);
+	const companionText = companion && textOf(join(dirname(path), companion));
 	const file = new File([readFileSync(path)], name);
 	return (await readFile(file, companionText || undefined, locale)).decoded
 		.text;

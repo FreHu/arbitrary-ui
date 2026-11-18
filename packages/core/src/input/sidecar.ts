@@ -56,6 +56,12 @@ export function folderLabelsPaths(dataPath: string): string[] {
 		.concat(FOLDER_LABELS);
 }
 
+/** The file that joins a data file's document, by its type: `song.lrc` for `song.mp3`. */
+export function companionName(name: string): string | undefined {
+	const companion = fileTypeOf(name)?.companion;
+	return companion && dataStem(name) + companion.extension;
+}
+
 /** `orders.json` → `orders`. */
 export function dataStem(name: string): string {
 	if (DATA.test(name)) return name.replace(DATA, '');

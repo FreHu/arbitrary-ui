@@ -5,8 +5,7 @@ import { useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 import { schemaFile } from '@arbitrary-ui/core/infer/schema-file';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { readFile } from '@arbitrary-ui/core/input/decode';
-import { dataStem, sidecarNames } from '@arbitrary-ui/core/input/sidecar';
-import { fileTypeOf } from '@arbitrary-ui/core/plugins';
+import { companionName, sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 import * as vscode from 'vscode';
 import { exists, fileName } from './files';
 
@@ -16,10 +15,8 @@ const NAMED = 3;
 /** The data file as the app reads it: a plugin's file type from its bytes, with its companion. */
 async function readData(uri: vscode.Uri): Promise<string> {
 	const name = fileName(uri);
-	const companion = fileTypeOf(name)?.companion;
-	const beside =
-		companion
-		&& vscode.Uri.joinPath(uri, '..', dataStem(name) + companion.extension);
+	const companion = companionName(name);
+	const beside = companion && vscode.Uri.joinPath(uri, '..', companion);
 	const companionText =
 		beside && (await exists(beside))
 			? new TextDecoder().decode(await vscode.workspace.fs.readFile(beside))

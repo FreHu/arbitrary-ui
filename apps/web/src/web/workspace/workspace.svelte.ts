@@ -29,7 +29,7 @@ import {
 } from '@arbitrary-ui/core/input/folder-path';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import { settleAll } from '@arbitrary-ui/core/input/settle';
-import { dataStem } from '@arbitrary-ui/core/input/sidecar';
+import { companionName } from '@arbitrary-ui/core/input/sidecar';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { themeOf, type Theme } from '@arbitrary-ui/viewer/themes/index';
 import {
@@ -637,13 +637,9 @@ export class Workspace {
 		if (!f) return undefined;
 		const file = await f.handle.getFile();
 		// The file beside it that joins its document (a song's `.lrc`).
-		const companion = fileTypeOf(f.name)?.companion;
+		const companion = companionName(f.name);
 		const beside = companion
-			? await (
-					await fileAt(f.dir, `${dataStem(f.name)}${companion.extension}`)
-				)
-					?.getFile()
-					.then((l) => l.text())
+			? await (await fileAt(f.dir, companion))?.getFile().then((l) => l.text())
 			: undefined;
 		const read = await readFile(file, beside, this.textLocale);
 		const text = read.decoded.text;

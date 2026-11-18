@@ -6,6 +6,7 @@
 //   document (see combineFiles); one panel per set of files.
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import {
+	companionName,
 	dataStem,
 	folderLabelsPaths,
 	isDataFile,
@@ -742,12 +743,9 @@ class Following extends Panel {
 			ownLabels: vscode.Uri.joinPath(dir, names.ownLabels),
 			folderLabels: folderLabelsOf(uri)
 		};
-		const companion = fileTypeOf(name)?.companion?.extension;
+		const companion = companionName(name);
 		if (companion)
-			this.sidecars.companion = vscode.Uri.joinPath(
-				dir,
-				`${dataStem(name)}${companion}`
-			);
+			this.sidecars.companion = vscode.Uri.joinPath(dir, companion);
 		if (!this.pinned)
 			this.panel.title = vscode.l10n.t('Preview {name}', {
 				name: dataStem(name)

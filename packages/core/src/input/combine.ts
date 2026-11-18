@@ -15,6 +15,7 @@ import {
 	isLabelsFile,
 	isOwnLabels,
 	labelsLanguage,
+	companionName,
 	dataStem as stem
 } from './sidecar';
 import {
@@ -318,8 +319,8 @@ function combineData(
 	// A file's companion beside it (`song.lrc` with `song.mp3`) joins its document.
 	for (const main of [...ok]) {
 		const companion = fileTypeOf(main.name)?.companion;
-		if (!companion || !isPlainObject(main.value)) continue;
-		const name = `${stem(main.name)}${companion.extension}`.toLowerCase();
+		const name = companionName(main.name)?.toLowerCase();
+		if (!companion || !name || !isPlainObject(main.value)) continue;
 		const beside = ok.find((f) => f.name.toLowerCase() === name);
 		if (!beside) continue;
 		main.value = companion.join(main.value, beside.text);
