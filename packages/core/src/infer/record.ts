@@ -1,7 +1,18 @@
+/** Sets `o[k]`, also `__proto__`, as JSON.parse does: an own field, never the prototype. */
+export function setOwn(o: object, k: string | number, value: unknown): void {
+	if (k === '__proto__')
+		Object.defineProperty(o, k, {
+			value,
+			enumerable: true,
+			writable: true,
+			configurable: true
+		});
+	else (o as Record<string | number, unknown>)[k] = value;
+}
+
 /**
  * An object of `keys`, each holding `valueAt(i)`; an undefined value leaves its key out. Assigned
- * in a loop: Object.fromEntries over a pair per field costs ~7x as much, per row of a table. A
- * `__proto__` key is defined as a field, where assigning it would set the prototype.
+ * in a loop: Object.fromEntries over a pair per field costs ~7x as much, per row of a table.
  */
 export function recordOf(
 	keys: readonly string[],
@@ -10,15 +21,7 @@ export function recordOf(
 	const o: Record<string, unknown> = {};
 	for (let i = 0; i < keys.length; i++) {
 		const v = valueAt(i);
-		if (v === undefined) continue;
-		if (keys[i] === '__proto__')
-			Object.defineProperty(o, '__proto__', {
-				value: v,
-				enumerable: true,
-				writable: true,
-				configurable: true
-			});
-		else o[keys[i]] = v;
+		if (v !== undefined) setOwn(o, keys[i], v);
 	}
 	return o;
 }

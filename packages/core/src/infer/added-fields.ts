@@ -3,6 +3,7 @@
 // nesting. Computed by the code that fills the table, so the copy holds what the table shows.
 import { isPlainObject } from './guards';
 import type { Hints, Path } from './hints';
+import { setOwn } from './record';
 import type { ColumnKey, RowKey } from './shape';
 import {
 	MAX_TABLE_DEPTH,
@@ -147,14 +148,4 @@ export function withFields(
 	for (const [f, v] of Object.entries(values))
 		if (!Object.hasOwn(out, f)) setOwn(out, f, v);
 	return out;
-}
-
-/** A `__proto__` key stays a field, where assigning it would set the prototype. */
-function setOwn(o: object, k: string | number, value: unknown) {
-	Object.defineProperty(o, k, {
-		value,
-		enumerable: true,
-		writable: true,
-		configurable: true
-	});
 }

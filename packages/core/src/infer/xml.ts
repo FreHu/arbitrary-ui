@@ -12,6 +12,7 @@ import { SaxesParser } from 'saxes';
 import { BOOLEAN, NUMBER, namesWrittenAsIs } from './csv';
 import { pathPattern, type Hints, type Path } from './hints';
 import type { TextRange } from './locate';
+import { setOwn } from './record';
 
 /** Files named as XML data: `.xml`, and feeds (`.rss`, `.atom`). SVG is a drawing, not data. */
 export const isXmlName = (name: string) => /\.(xml|rss|atom)$/i.test(name);
@@ -147,18 +148,6 @@ function shapeOf(root: Element): Shape {
 	return shape;
 }
 
-/** Sets `obj[key]`, also `__proto__`, as JSON.parse does: an own field, never the prototype. */
-function put(obj: Record<string, unknown>, key: string, value: unknown) {
-	if (key === '__proto__')
-		Object.defineProperty(obj, key, {
-			value,
-			enumerable: true,
-			writable: true,
-			configurable: true
-		});
-	else obj[key] = value;
-}
-
 /** The children of an element by name, in the order each name first appears. */
 function byName(el: Element): Map<string, Element[]> {
 	const groups = new Map<string, Element[]>();
@@ -183,13 +172,13 @@ function valueOf(el: Element, key: string, shape: Shape): unknown {
 	const obj: Record<string, unknown> = {};
 	for (const [name, value] of el.attributes) {
 		const field = ATTRIBUTE_PREFIX + name;
-		put(obj, field, typed(childKey(key, field), value));
+		setOwn(obj, field, typed(childKey(key, field), value));
 	}
-	if (text !== undefined) put(obj, TEXT_KEY, typed(textKey, text));
+	if (text !== undefined) setOwn(obj, TEXT_KEY, typed(textKey, text));
 	for (const [name, children] of byName(el)) {
 		const k = childKey(key, name);
 		const values = children.map((c) => valueOf(c, k, shape));
-		put(obj, name, shape.lists.has(k) ? values : values[0]);
+		setOwn(obj, name, shape.lists.has(k) ? values : values[0]);
 	}
 	return obj;
 }
@@ -208,7 +197,7 @@ export function parseXml(text: string): XmlRead {
 	const root = parseTree(text);
 	const shape = shapeOf(root);
 	const value: Record<string, unknown> = {};
-	put(value, root.name, valueOf(root, root.name, shape));
+	setOwn(value, root.name, valueOf(root, root.name, shape));
 	const comments = xmlComments(root, shape);
 	for (const at of openBelowRoot(root, shape))
 		comments[at] = { ...comments[at], collapsed: false };
