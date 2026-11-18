@@ -20,6 +20,7 @@
 	import IconAudioWaveform from '~icons/lucide/audio-waveform';
 	import { audioOf, type Sound } from '../infer/audio';
 	import { AlbumCheck, provideAlbumCheck } from './quality-album.svelte';
+	import { pictureWidth } from './quality-check.svelte';
 	import QualityBadge from './QualityBadge.svelte';
 	import { findingText, notCheckedText, percentText } from './quality-words';
 
@@ -112,11 +113,8 @@
 	}
 
 	function checkAll() {
-		const width = Math.round(
-			(songsBox?.closest('.playlist')?.clientWidth ?? 800)
-				* (devicePixelRatio || 1)
-		);
-		inBackground(album.run(songs(), Math.max(320, Math.min(2400, width))));
+		const width = songsBox?.closest('.playlist')?.clientWidth;
+		inBackground(album.run(songs(), pictureWidth(width)));
 	}
 	const percent = $derived(percentText(album.check.progress, s.format.locale));
 

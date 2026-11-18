@@ -5,7 +5,7 @@
 	import { onDestroy } from 'svelte';
 	import IconAudioWaveform from '~icons/lucide/audio-waveform';
 	import { t } from '../i18n/index';
-	import { QualityCheck } from './quality-check.svelte';
+	import { pictureWidth, QualityCheck } from './quality-check.svelte';
 	import QualityReport from './QualityReport.svelte';
 	import { albumCheckNearby, type NotChecked } from './quality-album.svelte';
 	import { notCheckedText, percentText } from './quality-words';
@@ -41,10 +41,7 @@
 	const percent = $derived(percentText(check.progress, s.format.locale));
 
 	function start() {
-		const width = Math.round(
-			(box?.clientWidth ?? 800) * (devicePixelRatio || 1)
-		);
-		inBackground(check.run(read, Math.max(320, Math.min(2400, width))), box);
+		inBackground(check.run(read, pictureWidth(box?.clientWidth)), box);
 	}
 
 	onDestroy(() => check.destroy());

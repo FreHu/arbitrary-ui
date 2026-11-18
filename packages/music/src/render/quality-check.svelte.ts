@@ -37,6 +37,12 @@ export interface QualityResult {
 
 /** The picture's rows: frequency from 0 to the file's Nyquist frequency. */
 export const PICTURE_ROWS = 256;
+
+/** The picture's width for a box `cssWidth` wide (800 before it is laid out): its device pixels, 320 to 2400. */
+export function pictureWidth(cssWidth: number | undefined): number {
+	const width = Math.round((cssWidth ?? 800) * (devicePixelRatio || 1));
+	return Math.max(320, Math.min(2400, width));
+}
 /** An MP3 slice decoded at a time: about 3 minutes at 320 kbps, 70 MB decoded. */
 const SLICE = 8 * 1024 * 1024;
 
