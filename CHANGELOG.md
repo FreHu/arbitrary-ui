@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-18
 
+- Cards and an object's fields show a small icon before each label for the kind of value it holds.
 - Right-clicking a table inside a row's detail or a card opens only that table's menu.
 - The column chooser shows each column as a column or below its row, and a button beside **Show all columns** turns the table into cards.
 - A folder of pictures opens as a gallery: thumbnails by name or date taken, one large with its details, and a table of them that filters the thumbnails.
