@@ -418,7 +418,10 @@
 					use:tooltip={badge.title}
 				>
 					{#if badge.warn}
-						<IconTriangleAlert aria-hidden="true" />
+						<IconTriangleAlert
+							class="line-icon"
+							aria-hidden="true"
+						/>
 					{/if}
 					{badge.text}
 				</span>
@@ -622,7 +625,7 @@
 		}
 		.kind {
 			flex-shrink: 0;
-			font-size: 10px;
+			font-size: 0.625rem;
 			font-weight: 600;
 			letter-spacing: 0.025em;
 			text-transform: uppercase;
@@ -631,25 +634,13 @@
 		.encoding-row {
 			display: flex;
 			flex-wrap: wrap;
-			align-items: center;
+			align-items: baseline;
 			gap: 0.25rem 0.5rem;
 			margin-bottom: 0.25rem;
 		}
-		.encoding {
-			display: inline-flex;
-			align-items: center;
-			gap: 0.25rem;
-			/* A warning reads at the text's size, not as a small-caps label. */
-			&.warn {
-				padding-block: 0.125rem;
-				font-size: var(--text-xs);
-				line-height: var(--text-xs--line-height);
-				font-weight: 500;
-			}
-			& :global(svg) {
-				width: 1em;
-				height: 1em;
-			}
+		/* A warning reads as a badge's text does; the small-caps label (.kind) is for the others. */
+		.encoding :global(.line-icon) {
+			margin-inline-end: 0.25rem;
 		}
 		.encoding-row .more {
 			margin-left: 0;

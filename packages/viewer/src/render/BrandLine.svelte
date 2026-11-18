@@ -14,7 +14,7 @@
 </script>
 
 {#snippet label(text: string)}
-	{#if ours}<Logo class="logo" />{/if}{text}
+	{#if ours}<Logo class="logo line-icon" />{/if}{text}
 {/snippet}
 
 {#if shown}
@@ -58,12 +58,9 @@
 			}
 		}
 		.brand :global(.logo) {
-			display: inline-block;
-			width: 1rem;
-			height: 1rem;
+			--line-icon-size: 1.3333em;
 			margin-right: 0.375rem;
 			border-radius: 3px;
-			vertical-align: -3px;
 		}
 	}
 </style>

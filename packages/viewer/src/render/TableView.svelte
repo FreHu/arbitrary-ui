@@ -1717,7 +1717,7 @@
 										>
 											<span class="group-chevron">
 												<IconChevronRight
-													class="chevron {open ? 'open' : ''}"
+													class="chevron line-icon {open ? 'open' : ''}"
 													aria-hidden="true"
 												/>
 											</span>
@@ -2440,12 +2440,9 @@
 			text-align: left;
 		}
 		.group-chevron {
-			display: inline-block;
-			width: 0.75rem;
 			color: var(--color-muted);
 			& :global(.chevron) {
-				width: 0.75rem;
-				height: 0.75rem;
+				--line-icon-size: 0.875em;
 			}
 		}
 		@media (hover: hover) {

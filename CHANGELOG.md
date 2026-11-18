@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-18
 
+- A group's chevron, the warning in a JSON string's badge, the filter's "unique" tick and the logo under the document centre on their text's capitals; the "JSON string" label follows the page's font size.
 - In markdown, a task's checkbox and a callout's icon and chevron centre on their text's capitals; the checkbox follows the text's size.
 - A section's chevron, a cell's opener chevron and the warning on a damaged or cut-short value centre on their text's capitals in every theme and font.
 - A table's heading icons centre on the heading in every theme and font, and a list of chips in a cell sits on its row's line instead of above it.

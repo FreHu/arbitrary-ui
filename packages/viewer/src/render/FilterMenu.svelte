@@ -260,7 +260,7 @@
 						n: count(unique.distinct)
 					})}
 					<IconCheck
-						class="icon"
+						class="icon line-icon"
 						aria-hidden="true"
 					/>
 				</p>
@@ -476,10 +476,7 @@
 			line-height: var(--text-xs--line-height);
 			color: var(--color-good);
 			& :global(.icon) {
-				display: inline;
-				width: 0.875rem;
-				height: 0.875rem;
-				vertical-align: -0.15em;
+				--line-icon-size: 1.125em;
 			}
 		}
 		.links {
