@@ -6,11 +6,7 @@
  */
 import { chromium } from 'playwright';
 import { APP_URL as URL, loadExample, painted } from './lib/app.ts';
-
-interface ProfileNode {
-	id: number;
-	callFrame: { functionName: string; url: string; lineNumber: number };
-}
+import { frameLabel, type ProfileNode } from './lib/cpu-profile.ts';
 
 const browser = await chromium.launch();
 try {
@@ -67,9 +63,7 @@ try {
 	const byId = new Map(profile.nodes.map((n) => [n.id, n]));
 	const self = new Map<string, number>();
 	profile.samples.forEach((id, i) => {
-		const f = byId.get(id)!.callFrame;
-		const file = f.url.split('/').pop()?.split('?')[0] ?? '';
-		const name = `${f.functionName || '(anonymous)'}  ${file}:${f.lineNumber + 1}`;
+		const name = frameLabel(byId.get(id)!);
 		self.set(name, (self.get(name) ?? 0) + profile.timeDeltas[i] / 1000);
 	});
 	const total = [...self.values()].reduce((a, b) => a + b, 0);

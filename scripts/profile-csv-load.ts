@@ -10,13 +10,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { openApp, tableShown } from './lib/app.ts';
+import { frameLabel, type ProfileNode } from './lib/cpu-profile.ts';
 import { loadHugeOrders, ordersCsv, repeatOrders } from './lib/huge-table.ts';
-
-interface ProfileNode {
-	id: number;
-	callFrame: { functionName: string; url: string; lineNumber: number };
-	children?: number[];
-}
 
 const N = Number(process.argv[2] ?? 1_000_000);
 const dir = join(tmpdir(), 'arbitrary-ui-csv-load');
@@ -42,21 +37,16 @@ try {
 	const parent = new Map<number, number>();
 	for (const n of profile.nodes)
 		for (const c of n.children ?? []) parent.set(c, n.id);
-	const label = (n: ProfileNode) => {
-		const f = n.callFrame;
-		const at = f.url.split('/').pop()?.split('?')[0] ?? '';
-		return `${f.functionName || '(anonymous)'}  ${at}:${f.lineNumber + 1}`;
-	};
 	const self = new Map<string, number>();
 	const total = new Map<string, number>();
 	profile.samples.forEach((id, i) => {
 		const dt = profile.timeDeltas[i] / 1000;
 		const leaf = byId.get(id)!;
-		self.set(label(leaf), (self.get(label(leaf)) ?? 0) + dt);
+		self.set(frameLabel(leaf), (self.get(frameLabel(leaf)) ?? 0) + dt);
 		// Each function once per sample, however deep it recurses.
 		const seen = new Set<string>();
 		for (let n: number | undefined = id; n !== undefined; n = parent.get(n)) {
-			const l = label(byId.get(n)!);
+			const l = frameLabel(byId.get(n)!);
 			if (seen.has(l)) continue;
 			seen.add(l);
 			total.set(l, (total.get(l) ?? 0) + dt);
