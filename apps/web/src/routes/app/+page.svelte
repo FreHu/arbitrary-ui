@@ -169,6 +169,7 @@
 		type Sidecar
 	} from '#web/workspace/workspace.svelte.ts';
 	import { followDisk } from '#web/workspace/follow.ts';
+	import { openDrop, takeDrop, type Drop } from '#web/workspace/drop.ts';
 	import {
 		DEFAULT_ROWS,
 		initialLayout,
@@ -728,9 +729,32 @@
 	/** Shown files whose encoding was guessed or picked rather than known. */
 	let guessed = $state.raw<ReadFile[]>([]);
 
-	async function openFiles(list: FileList | File[]) {
+	async function openFiles(list: FileList | File[], folder?: string) {
 		const { read, unreadable } = await readFiles(list, ws.textLocale);
-		showFiles(read, unreadable);
+		showFiles(read, unreadable, folder);
+	}
+
+	/**
+	 * What was dropped: a folder as Open folder opens it, files as Open files… does; where the
+	 * browser can't keep them, read once, and a folder's files said to be.
+	 */
+	async function openDropped(drop: Drop) {
+		const opens = await openDrop(ws, drop);
+		if (!opens) return;
+		if ('open' in opens) await openDoc(opens.open);
+		else if ('compare' in opens) {
+			const { read, unreadable } = await ws.readFiles(opens.compare);
+			showFiles(read, unreadable);
+		} else {
+			const { once, folders } = opens;
+			await openFiles(once, folders.length === 1 ? folders[0] : undefined);
+			if (folders.length)
+				toast(
+					t('app.droppedFolderOnce', {
+						names: formatList(format.locale, 'conjunction', folders)
+					})
+				);
+		}
 	}
 
 	/** Reads a shown file again as another encoding. */
@@ -1930,7 +1954,8 @@
 		if (!hasFiles(e)) return;
 		e.preventDefault();
 		dropping = false;
-		if (e.dataTransfer) inBackground(openFiles(e.dataTransfer.files));
+		if (e.dataTransfer)
+			inBackground(openDropped(takeDrop(e.dataTransfer, supported())));
 	}}
 >
 	{#if dropping}

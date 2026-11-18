@@ -486,6 +486,11 @@ export class Workspace {
 		} catch {
 			return []; // cancelled
 		}
+		return this.addFiles(handles);
+	}
+
+	/** Files picked or dropped, remembered as pickFiles does. */
+	async addFiles(handles: FileSystemFileHandle[]): Promise<Current[]> {
 		const named = (name: string) => handles.find((h) => h.name === name);
 		const picked: Current[] = [];
 		for (const h of handles) {
@@ -529,6 +534,17 @@ export class Workspace {
 		} catch {
 			return undefined;
 		}
+		return this.addFolder(handle);
+	}
+
+	/**
+	 * A folder picked or dropped, remembered and listed. A dropped one comes with reading only:
+	 * writing is asked for here, which the browser allows while the drop is fresh.
+	 */
+	async addFolder(
+		handle: FileSystemDirectoryHandle
+	): Promise<Opened | undefined> {
+		await writable(handle);
 		const entry = await this.#remember('folder', handle);
 		await this.refreshThemes();
 		return this.opened.find((o) => o.entry.id === entry.id);

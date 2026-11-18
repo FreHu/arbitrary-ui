@@ -22,6 +22,11 @@ interface FileSystemHandle {
 	move?(dir: FileSystemDirectoryHandle, name?: string): Promise<void>;
 }
 
+interface DataTransferItem {
+	/** What was dropped, as a handle: a folder too, which `getAsFile` can't give. */
+	getAsFileSystemHandle?(): Promise<FileSystemHandle | null>;
+}
+
 interface Window {
 	showOpenFilePicker(o?: {
 		multiple?: boolean;
