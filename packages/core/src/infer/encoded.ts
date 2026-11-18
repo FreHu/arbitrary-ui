@@ -1,4 +1,9 @@
-import { base64Bytes, base64DataUri, base64Head } from './base64';
+import {
+	base64Bytes,
+	base64DataUri,
+	base64Head,
+	base64ToBytes
+} from './base64';
 import { parseJsonString } from './json';
 import { CUT_SHORT, MAX_GUESS_LENGTH } from './cut-json';
 import { memoLong } from './memo';
@@ -6,12 +11,12 @@ import { memoLong } from './memo';
 const BASE64 = /^[A-Za-z0-9+/_-]+={0,2}$/;
 const JWT = /^[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]*$/;
 
-/** `atob` for standard or URL-safe base64: one character per byte. Throws where atob does. */
-const binaryOf = (s: string): string =>
-	atob(s.replace(/-/g, '+').replace(/_/g, '/'));
+const standard = (s: string) => s.replace(/-/g, '+').replace(/_/g, '/');
 
-const bytesOf = (s: string): Uint8Array =>
-	Uint8Array.from(binaryOf(s), (c) => c.charCodeAt(0));
+/** `atob` for standard or URL-safe base64: one character per byte. Throws where atob does. */
+const binaryOf = (s: string): string => atob(standard(s));
+
+const bytesOf = (s: string): Uint8Array => base64ToBytes(standard(s));
 
 /** Standard or URL-safe base64, padded or not, as UTF-8 text. */
 export function decodeBase64(s: string): string | undefined {

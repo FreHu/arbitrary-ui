@@ -1,4 +1,4 @@
-import { bytesToBase64 } from '@arbitrary-ui/core/infer/base64';
+import { base64ToBytes, bytesToBase64 } from '@arbitrary-ui/core/infer/base64';
 import { escapeHtml } from '@arbitrary-ui/core/infer/escape-html';
 import type { Hints, Path } from '@arbitrary-ui/core/infer/hints';
 import { stringify } from '@arbitrary-ui/core/infer/json';
@@ -124,11 +124,7 @@ function fromBase64(text: string): Uint8Array<ArrayBuffer> {
 	const native = (
 		Uint8Array as { fromBase64?: (s: string) => Uint8Array<ArrayBuffer> }
 	).fromBase64;
-	if (native) return native(text);
-	const s = atob(text);
-	const bytes = new Uint8Array(s.length);
-	for (let i = 0; i < s.length; i++) bytes[i] = s.charCodeAt(i);
-	return bytes;
+	return native ? native(text) : base64ToBytes(text);
 }
 
 const through = async (

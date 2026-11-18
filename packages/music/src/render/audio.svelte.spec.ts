@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { base64ToBytes } from '@arbitrary-ui/core/infer/base64';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { install } from '@arbitrary-ui/viewer/plugins';
 import { music } from '../viewer';
@@ -156,11 +157,9 @@ describe('a playlist', () => {
 describe('paths to files beside the data', () => {
 	const DOT =
 		'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
-	const bytes = (b64: string) =>
-		Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 	const folder: Record<string, Blob> = {
-		'img/dot.png': new Blob([bytes(DOT)], { type: 'image/png' }),
-		'clips/tone.wav': new Blob([bytes(toneWav().split(',')[1])], {
+		'img/dot.png': new Blob([base64ToBytes(DOT)], { type: 'image/png' }),
+		'clips/tone.wav': new Blob([base64ToBytes(toneWav().split(',')[1])], {
 			type: 'audio/wav'
 		})
 	};

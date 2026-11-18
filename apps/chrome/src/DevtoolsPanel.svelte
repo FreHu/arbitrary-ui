@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { t, useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { base64ToBytes } from '@arbitrary-ui/core/infer/base64';
 	import { decodeBytes } from '@arbitrary-ui/core/input/decode';
 	import { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
 	import { isCaptured, MAX_BYTES, withCapture, type Capture } from './capture';
@@ -38,10 +39,7 @@
 			if (!content || content.length > MAX_BYTES) return;
 			const text =
 				encoding === 'base64'
-					? decodeBytes(
-							Uint8Array.from(atob(content), (c) => c.charCodeAt(0)),
-							navigator.language
-						).text
+					? decodeBytes(base64ToBytes(content), navigator.language).text
 					: content;
 			captures = withCapture(
 				captures,

@@ -18,6 +18,14 @@ export function bytesToBase64(bytes: Uint8Array): string {
 	return btoa(binary);
 }
 
+/** Standard base64 as bytes. Throws where `atob` does. */
+export function base64ToBytes(s: string): Uint8Array<ArrayBuffer> {
+	const binary = atob(s);
+	const bytes = new Uint8Array(binary.length);
+	for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+	return bytes;
+}
+
 /** The first bytes of standard base64, without decoding the rest. */
 export function base64Head(s: string, bytes: number): string | undefined {
 	const chars = Math.ceil(bytes / 3) * 4;
