@@ -24,6 +24,7 @@ import {
 import { join } from 'node:path';
 import { chromium, type Browser, type Page, type Request } from 'playwright';
 import { APP_URL, documentsNav, openApp, painted } from './lib/app.ts';
+import { slug } from './lib/text-formats.ts';
 
 const OUT = join(import.meta.dirname, '..', '.scratch', 'frederik', 'visual');
 const MAX_HEIGHT = 4000;
@@ -95,12 +96,6 @@ async function listExamples(browser: Browser): Promise<[string, string][]> {
 	if (!list.length) throw new Error('The sidebar listed no examples');
 	return list;
 }
-
-const slug = (s: string) =>
-	s
-		.toLowerCase()
-		.replace(/[^a-z0-9]+/g, '-')
-		.replace(/^-|-$/g, '');
 
 function shotsFor(examples: [string, string][]): Shot[] {
 	const categories = [...new Set(examples.map(([c]) => c))];

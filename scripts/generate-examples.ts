@@ -32,6 +32,7 @@ import {
 	logfmt,
 	syslogTime,
 	xmlElement,
+	slug,
 	xmlText
 } from './lib/text-formats.ts';
 
@@ -2811,11 +2812,7 @@ function rssFeed(): string {
 	let t = Date.UTC(2026, 10, 10, 9);
 	const items = posts.map(([title, categories], i) => {
 		t -= r.int(1, 5) * DAY + r.int(0, 8) * HOUR;
-		const slug = title
-			.toLowerCase()
-			.replace(/[^a-z0-9]+/g, '-')
-			.replace(/^-|-$/g, '');
-		const link = `https://blog.example.org/${slug}`;
+		const link = `https://blog.example.org/${slug(title)}`;
 		const episode = title.startsWith('Episode');
 		const author = r.person();
 		const summary = `${title}: <b>${r.int(2, 9)} minute</b> read.`;
@@ -2834,7 +2831,7 @@ function rssFeed(): string {
 			...(episode
 				? [
 						xmlElement('enclosure', {
-							url: `https://cdn.example.org/podcast/${slug}.mp3`,
+							url: `https://cdn.example.org/podcast/${slug(title)}.mp3`,
 							length: r.int(18, 60) * 1_000_000,
 							type: 'audio/mpeg'
 						})

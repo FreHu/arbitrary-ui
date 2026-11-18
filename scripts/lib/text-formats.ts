@@ -35,6 +35,13 @@ export function syslogTime(t: number) {
 	return `${MONTHS[d.getUTCMonth()]} ${String(d.getUTCDate()).padStart(2, ' ')} ${clock(d)}`;
 }
 
+/** Lower-case letters and digits joined by hyphens, as an address or file name: "Tables & grids" → "tables-grids". */
+export const slug = (s: string) =>
+	s
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, '-')
+		.replace(/^-|-$/g, '');
+
 /** Text or an attribute's value escaped for XML: `&`, `<`, `>` and `"`. */
 export const xmlText = (s: string | number) =>
 	String(s)
