@@ -9,7 +9,8 @@
 // The parser (saxes) reads no DTD: an entity the XML spec doesn't predefine stays as written
 // (`&nbsp;`), nothing is expanded and nothing outside the text is ever read.
 import { SaxesParser } from 'saxes';
-import { BOOLEAN, NUMBER, namesWrittenAsIs } from './csv';
+import { namesWrittenAsIs } from './csv';
+import { BOOLEAN, NUMBER } from './guards';
 import { pathPattern, type Hints, type Path } from './hints';
 import type { TextRange } from './locate';
 import { setOwn } from './record';

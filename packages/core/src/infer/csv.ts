@@ -1,6 +1,7 @@
 // eslint-disable-next-line @typescript-eslint/triple-slash-reference -- the declaration is no module to import: this brings it into every program that reads csv.ts
 /// <reference path="./papaparse.d.ts" />
 import Papa from 'papaparse';
+import { BOOLEAN, NUMBER } from './guards';
 import { EACH, pathPattern, type Hint, type Hints, type Path } from './hints';
 import { humanizeKey, keyWords } from './keys';
 import { numericDates } from './numeric-dates';
@@ -267,9 +268,7 @@ function versionsByValue(filled: string[]): boolean {
 	return false;
 }
 
-export const NUMBER = /^-?(0|[1-9]\d{0,14})(\.\d+)?$/;
 const COMMA_DECIMAL = /^-?(0|[1-9]\d{0,14}),\d+$/;
-export const BOOLEAN = /^(true|false)$/i;
 
 /** Column `i` of `body`, typed as a whole (see Delimited); overwrites `cells.trimmed`. */
 function convert(

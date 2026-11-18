@@ -102,6 +102,11 @@ export function finiteNumber(v: unknown): number | undefined {
 /** Digits with an optional sign and decimals, as APIs write amounts in strings ("19.99"). */
 export const NUMERIC_STRING = /^-?\d+(?:\.\d+)?$/;
 
+/** Text that is plainly a number: not `007`, nor an integer part past 15 digits (an ID). */
+export const NUMBER = /^-?(0|[1-9]\d{0,14})(\.\d+)?$/;
+/** `true` or `false`, in any case. */
+export const BOOLEAN = /^(true|false)$/i;
+
 /**
  * An amount to sum, average or chart: a number, or a string of plain digits, which a cell shows
  * as the number it is (a price written "19.99"). Anything else is undefined.

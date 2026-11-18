@@ -9,7 +9,7 @@
  * - syslog: RFC 3164 (`Oct 27 10:00:00 web1 sshd[42]: …`) and RFC 5424 (`<34>1 2026-…`).
  * - Plain lines: `2026-10-27 10:00:00,123 ERROR [main] c.e.App - message`, Java, Python, .NET.
  */
-import { isPlainObject } from './guards';
+import { isPlainObject, NUMBER } from './guards';
 import { parseJsonStringFresh } from './json';
 
 export type LogFormat = 'json' | 'logfmt' | 'access' | 'syslog' | 'plain';
@@ -114,7 +114,7 @@ const logfmt: LineReader = (line) => {
 
 /** A plain number or boolean as such; the rest stays text (IDs with leading zeros too). */
 function scalar(s: string): unknown {
-	if (/^-?(0|[1-9]\d{0,14})(\.\d+)?$/.test(s)) return Number(s);
+	if (NUMBER.test(s)) return Number(s);
 	if (s === 'true' || s === 'false') return s === 'true';
 	return s;
 }
