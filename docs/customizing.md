@@ -483,6 +483,7 @@ The scales are named for what they mean, not their hue, so a theme for readers w
 | `--color-canvas`                                                | neutral 50→950                                             | Behind everything                                   |
 | `--color-surface`                                               | white → 900                                                | Tables, cards, menus                                |
 | `--color-subtle`, `--color-tint`                                | 50→900, 100→800                                            | Table heads; hover, chips, code                     |
+| `--color-code-background`, `--color-code`                       | `--color-tint`, the text's own colour                      | Code inside a line of markdown text                 |
 | `--color-line-faint`, `--color-line`, `--color-line-strong`     | 100→800, 200→700, 300→600                                  | Borders and rules                                   |
 | `--color-ink`, `--color-ink-soft`                               | 900→100, 700→300                                           | Text                                                |
 | `--color-muted`, `--color-faint`                                | 500→400, 400→600                                           | Secondary text; placeholders, icons                 |

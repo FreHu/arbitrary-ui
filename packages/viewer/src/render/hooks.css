@@ -576,7 +576,8 @@
 	.au-markdown code {
 		padding-inline: 0.25rem;
 		border-radius: 0.25rem;
-		background-color: var(--color-tint);
+		background-color: var(--color-code-background);
+		color: var(--color-code);
 		font-family: var(--font-mono);
 		font-size: 0.9em;
 	}
@@ -591,6 +592,7 @@
 	.au-markdown pre code {
 		padding: 0;
 		background-color: transparent;
+		color: inherit;
 	}
 	.au-markdown blockquote {
 		padding-left: 0.75rem;
