@@ -28,8 +28,11 @@
 	import MaximizeButton from './MaximizeButton.svelte';
 	import { maximize, onTop } from './maximize';
 	import IconSprite from './IconSprite.svelte';
-	import { goTo, headingIn, type OpenLink } from './links';
+	import LinkNote from './LinkNote.svelte';
+	import { goTo, headingIn, shutBecause, type OpenLink } from './links';
 	import { inBackground } from './in-background';
+	import { toast } from './toast';
+	import { urlPath } from '@arbitrary-ui/core/input/folder-path';
 	import { SchemaCheck, type DocSource } from './schema-check.svelte';
 	import { QuerySelect } from './query-select.svelte';
 	import MarkdownDocument from './MarkdownDocument.svelte';
@@ -57,6 +60,7 @@
 		paging,
 		onviewedits,
 		openLink,
+		atHeading,
 		class: className = ''
 	}: {
 		value: unknown;
@@ -103,10 +107,13 @@
 		 */
 		onviewedits?: (edits: HintEdit[]) => void;
 		/**
-		 * A link inside the document to a path (`setup.md#install`): the host opens it. Without it
-		 * the browser follows the link.
+		 * A link inside the document to a path (`setup.md#install`): the host opens it and says what
+		 * it did, which the preview tells the reader when it kept the file shut. Without it the
+		 * browser follows the link.
 		 */
 		openLink?: OpenLink;
+		/** The heading a link named in the file it opened (`install`): brought into view once it shows. */
+		atHeading?: { fragment: string };
 		/** On the preview's root: where a theme's background reaches. */
 		class?: string;
 	} = $props();
@@ -249,21 +256,38 @@
 
 	let root: HTMLDivElement;
 
-	/** A `#heading` link scrolls here; a link to a path goes to the host, when it has the hook. */
-	function onAnchorClick(e: MouseEvent) {
-		if (
-			e.defaultPrevented
-			|| e.button !== 0
-			|| e.metaKey
-			|| e.ctrlKey
-			|| e.shiftKey
-			|| e.altKey
-		)
-			return;
+	/** What became of the last link the host couldn't open, said under it. */
+	let linkNote = $state<{
+		anchor: HTMLElement;
+		message: string;
+		create?: () => Promise<boolean>;
+	}>();
+
+	/** The link's own address, when it is a path in the document's folder: not `#…`, `https:`, `//host`. */
+	const pathLink = (a: HTMLAnchorElement) => {
+		const href = a.getAttribute('href') ?? '';
+		return href.startsWith('#') || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(href)
+			? undefined
+			: href;
+	};
+
+	/** The link `e` landed on, in this preview. */
+	const linkOf = (e: MouseEvent) => {
 		const a = (e.target as Element).closest<HTMLAnchorElement>('a[href]');
-		if (!a || !root.contains(a)) return;
+		return a && root.contains(a) ? a : undefined;
+	};
+
+	/**
+	 * A `#heading` link scrolls here; a link to a path goes to the host, whatever the keys held,
+	 * and never to the browser, which would ask the page's own server for it.
+	 */
+	function onAnchorClick(e: MouseEvent) {
+		if (e.defaultPrevented || e.button !== 0) return;
+		const a = linkOf(e);
+		if (!a) return;
 		const href = a.getAttribute('href') ?? '';
 		if (href.startsWith('#')) {
+			if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 			e.preventDefault();
 			let fragment: string;
 			try {
@@ -275,19 +299,57 @@
 			if (target) goTo(target);
 			return;
 		}
-		if (!openLink || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(href)) return;
+		if (!openLink || pathLink(a) === undefined) return;
 		e.preventDefault();
-		const open = openLink;
-		inBackground(Promise.resolve().then(() => open(href)));
+		inBackground(followLink(a, href, openLink));
+	}
+
+	/** Asks the host to open a link, and says under it what kept it shut. */
+	async function followLink(a: HTMLElement, href: string, open: OpenLink) {
+		linkNote = undefined;
+		const r = await open(href);
+		const message = shutBecause(r, urlPath(href) ?? href);
+		if (message && a.isConnected)
+			linkNote = {
+				anchor: a,
+				message,
+				create: 'missing' in r ? r.create : undefined
+			};
 	}
 
 	// A delegated listener, so the preview's root stays a plain element: a link is handled
-	// wherever it is written, in a paragraph or a table cell.
+	// wherever it is written, in a paragraph or a table cell. A middle click on a path would
+	// open the page's own server's answer in a tab: the host has it instead.
 	$effect(() => {
 		const el = root;
 		const handler = (e: MouseEvent) => onAnchorClick(e);
+		const middle = (e: MouseEvent) => {
+			const a = e.button === 1 && openLink ? linkOf(e) : undefined;
+			if (!a || pathLink(a) === undefined) return;
+			e.preventDefault();
+			inBackground(followLink(a, pathLink(a)!, openLink!));
+		};
 		el.addEventListener('click', handler);
-		return () => el.removeEventListener('click', handler);
+		el.addEventListener('auxclick', middle);
+		return () => {
+			el.removeEventListener('click', handler);
+			el.removeEventListener('auxclick', middle);
+		};
+	});
+
+	// The heading a link named, once the file it opened shows: sections and tables render over
+	// a few frames, so it is looked for until it is there or they have passed.
+	$effect(() => {
+		const fragment = atHeading?.fragment;
+		if (!fragment) return;
+		let frames = 0;
+		let id = requestAnimationFrame(function step() {
+			const target = headingIn(root, fragment);
+			if (target) goTo(target);
+			else if (++frames < 30) id = requestAnimationFrame(step);
+			else toast(t('link.noHeading', { heading: fragment }), root);
+		});
+		return () => cancelAnimationFrame(id);
 	});
 	/** The whole document shown over the window (see maximize.ts); a table in it can lie over that. */
 	let maximized = $state(false);
@@ -451,6 +513,14 @@
 		</svelte:boundary>
 	{/if}
 	<IconSprite />
+	{#key linkNote}
+		{#if linkNote}
+			<LinkNote
+				{...linkNote}
+				onclose={() => (linkNote = undefined)}
+			/>
+		{/if}
+	{/key}
 </div>
 
 <style>

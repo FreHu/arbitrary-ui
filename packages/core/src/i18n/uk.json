@@ -716,5 +716,15 @@
 	"document.duplicateKeys": "{count, plural,\n  one {Ключ записано в тому самому об’єкті кілька разів; показано лише його останнє значення:}\n  few {{n} ключі записано в тому самому об’єкті кілька разів; для кожного показано лише останнє значення:}\n  many {{n} ключів записано в тому самому об’єкті кілька разів; для кожного показано лише останнє значення:}\n  other {{n} ключа записано в тому самому об’єкті кілька разів; для кожного показано лише останнє значення:}}",
 	"document.duplicateKey": "{path} ({count, plural, one {{n} раз} few {{n} рази} many {{n} разів} other {{n} разу}})",
 	"document.duplicateKeyTitle": "Показати останній із них у редакторі",
-	"document.duplicateKeysMore": "{count, plural, one {…і ще {n}} few {…і ще {n}} many {…і ще {n}} other {…і ще {n}}}"
+	"document.duplicateKeysMore": "{count, plural, one {…і ще {n}} few {…і ще {n}} many {…і ще {n}} other {…і ще {n}}}",
+	"link.missing": "«{file}» немає у відкритій теці",
+	"link.missingLike": "«{file}» немає у відкритій теці; є «{like}», з іншим регістром літер",
+	"link.create": "Створити",
+	"link.createFailed": "Не вдалося створити файл",
+	"link.outside": "«{file}» лежить поза відкритою текою, а відкривається лише те, що в ній",
+	"link.noFolder": "«{file}» відкривається з теки: відкрийте теку, у якій лежить цей файл",
+	"link.folder": "«{file}» — це тека, а теки тут не відкриваються",
+	"link.notShown": "«{file}» — не дані й не markdown, тож тут не відкривається",
+	"link.failed": "Не вдалося відкрити «{file}»",
+	"link.noHeading": "У цьому файлі немає заголовка «{heading}»"
 }

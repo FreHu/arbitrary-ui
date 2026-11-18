@@ -716,5 +716,15 @@
 	"document.duplicateKeys": "{count, plural,\n  one {A key is written more than once in the same object; only its last value is shown:}\n  other {{n} keys are written more than once in the same object; only the last value of each is shown:}}",
 	"document.duplicateKey": "{path} ({count, plural, one {{n} time} other {{n} times}})",
 	"document.duplicateKeyTitle": "Show the last one in the editor",
-	"document.duplicateKeysMore": "{count, plural, one {…and {n} more} other {…and {n} more}}"
+	"document.duplicateKeysMore": "{count, plural, one {…and {n} more} other {…and {n} more}}",
+	"link.missing": "“{file}” isn't in the opened folder",
+	"link.missingLike": "“{file}” isn't in the opened folder; “{like}” is, in other letter case",
+	"link.create": "Create it",
+	"link.createFailed": "Couldn't create the file",
+	"link.outside": "“{file}” lies outside the opened folder, and only what is in it opens",
+	"link.noFolder": "“{file}” opens from a folder: open the folder this file is in",
+	"link.folder": "“{file}” is a folder, and folders don't open here",
+	"link.notShown": "“{file}” isn't data or markdown, so it doesn't open here",
+	"link.failed": "Couldn't open “{file}”",
+	"link.noHeading": "No heading “{heading}” in this file"
 }

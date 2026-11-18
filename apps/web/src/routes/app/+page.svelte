@@ -60,7 +60,11 @@
 	} from '@arbitrary-ui/core/i18n/index';
 	import { t, useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { folderOf, linkTarget } from '@arbitrary-ui/core/input/folder-path';
-	import { isLabelsFile, sidecarNames } from '@arbitrary-ui/core/input/sidecar';
+	import {
+		isDataFile,
+		isLabelsFile,
+		sidecarNames
+	} from '@arbitrary-ui/core/input/sidecar';
 	import { sidecarHints } from '@arbitrary-ui/core/input/sidecar-hints';
 	import { fileTypeOf } from '@arbitrary-ui/core/plugins';
 	import { exampleFromLink, exampleLink } from '@arbitrary-ui/core/examples';
@@ -437,6 +441,7 @@
 		const d = await ws.load(at);
 		if (!d) return;
 		exampleId = '';
+		linkedHeading = undefined;
 		loadedText = undefined;
 		skippedFiles = d.unreadable ?? [];
 		comparedProblems = [];
@@ -448,7 +453,19 @@
 		editors.tab = 'data';
 	}
 
-	/** A relative link in the open document: a file in its opened folder opens here. */
+	/** The heading a link named in the file it opened, for the preview to scroll to. */
+	let linkedHeading = $state<{ fragment: string }>();
+
+	/** A file in the open document's folder, opened here from a link, at the heading it names. */
+	async function openLinked(id: string, path: string, fragment?: string) {
+		await openDoc({ id, path });
+		linkedHeading = fragment ? { fragment } : undefined;
+	}
+
+	/**
+	 * A relative link in the open document: a file in its opened folder opens here; else the
+	 * preview says why not, offering to create a missing one.
+	 */
 	async function openLinkedFile(href: string): Promise<LinkOpened> {
 		const at = ws.current;
 		const o = ws.opened.find((x) => x.entry.id === at?.id);
@@ -456,10 +473,36 @@
 		const target = linkTarget(folderOf(at.path), href);
 		if (!target) return { missing: true };
 		if ('outside' in target) return { outside: true };
-		const { path } = target;
-		if (!o.files.some((f) => f.path === path)) return { missing: true };
-		await openDoc({ id: at.id, path });
-		return { opened: true };
+		const { path, fragment } = target;
+		if (o.files.some((f) => f.path === path)) {
+			await openLinked(at.id, path, fragment);
+			return { opened: true };
+		}
+		const { kind, writable } = await ws.kindAt(at.id, path);
+		if (kind === 'folder') return { folder: true };
+		const like = o.files.find(
+			(f) => f.path.toLowerCase() === path.toLowerCase()
+		)?.path;
+		// On disk but no data (`LICENSE`), or there only in another letter case on a disk that ignores it.
+		if (kind === 'file')
+			return like ? { missing: true, like } : { notShown: true };
+		const [dir, name] = [folderOf(path), path.slice(path.lastIndexOf('/') + 1)];
+		return {
+			missing: true,
+			like,
+			// Only what opens here: a new `notes.txt` would be made and then not shown.
+			create:
+				writable && !like && isDataFile(name)
+					? async () => {
+							if (
+								typeof (await ws.create(at.id, dir, name, 'file')) !== 'string'
+							)
+								return false;
+							await openLinked(at.id, path);
+							return true;
+						}
+					: undefined
+		};
 	}
 
 	function showLoaded(d: Loaded) {
@@ -1665,6 +1708,7 @@
 						value={parsed}
 						onviewedits={(e) => (viewEdits = e)}
 						openLink={openLinkedFile}
+						atHeading={linkedHeading}
 						hints={settings.hints}
 						format={settings.format}
 						paging={settings.paging}

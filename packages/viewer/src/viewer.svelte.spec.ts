@@ -47,6 +47,37 @@ function mounted(d: ViewerDoc) {
 }
 
 describe('a viewer', () => {
+	it("hands a link to another file to the host's hook, and brings a heading it names into view", async () => {
+		const asked: string[] = [];
+		const target = document.createElement('div');
+		document.body.append(target);
+		const v = mountViewer(
+			target,
+			doc(
+				`# Setup\n\n[install](other.md#install)\n\n${'Filler.\n\n'.repeat(80)}## Install\n`,
+				{
+					name: 'setup.md'
+				}
+			),
+			{
+				openLink: (href) => {
+					asked.push(href);
+					return { opened: true };
+				}
+			}
+		);
+		onTestFinished(async () => {
+			await v.destroy();
+			target.remove();
+		});
+		await page.getByRole('link', { name: 'install' }).click();
+		expect(asked).toEqual(['other.md#install']);
+		v.heading('install');
+		await expect
+			.element(page.getByRole('heading', { name: 'Install' }))
+			.toBeInViewport();
+	});
+
 	it('offers to fill the window with the document, except where it is all the window shows', async () => {
 		const maximize = () =>
 			document.querySelectorAll('[aria-label="Maximize document"]').length;

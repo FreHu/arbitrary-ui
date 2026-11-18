@@ -29,10 +29,13 @@
 		scheme,
 		maximizable = true,
 		onviewedits,
-		openLink
+		openLink,
+		atHeading
 	}: {
 		/** Opens a file a link names (see ViewerHost.openLink). */
 		openLink?: OpenLink;
+		/** The heading a link named in the file it opened, brought into view (see Preview). */
+		atHeading?: { fragment: string };
 		/** A button fills the window with the document (see Preview). */
 		maximizable?: boolean;
 		value: unknown;
@@ -84,6 +87,7 @@
 	{maximizable}
 	{onviewedits}
 	{openLink}
+	{atHeading}
 	class="viewer-root {printedName ? 'printed' : ''}"
 />
 {#if printedName}

@@ -201,6 +201,27 @@ describe('the workspace', () => {
 		expect(await (await ws.fileBeside('/assets/logo.png'))?.text()).toBe('PNG');
 		expect(await ws.fileBeside('../../assets/logo.png')).toBeUndefined();
 	});
+	it('tells what a link leads to: a file of any kind, a folder, or nothing', async () => {
+		const docs = await root.getDirectoryHandle('docs', { create: true });
+		await file(docs, 'links.md', '# Links\n');
+		await file(root, 'LICENSE', 'MIT');
+		const ws = await folderWorkspace();
+		expect(await ws.kindAt('f', 'LICENSE')).toEqual({
+			kind: 'file',
+			writable: true
+		});
+		expect((await ws.kindAt('f', 'docs')).kind).toBe('folder');
+		expect((await ws.kindAt('f', '')).kind).toBe('folder');
+		expect(await ws.kindAt('f', 'docs/nowhere.md')).toEqual({
+			writable: true
+		});
+		expect(await ws.create('f', 'docs', 'nowhere.md', 'file')).toBe(
+			'docs/nowhere.md'
+		);
+		expect(ws.opened[0].files?.some((f) => f.path === 'docs/nowhere.md')).toBe(
+			true
+		);
+	});
 	it("opens a plugin's file as its document, with the companion beside it joined", async () => {
 		await file(root, 'intro.deck', 'DECK');
 		await file(root, 'intro.notes', 'Speak slowly');

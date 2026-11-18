@@ -102,9 +102,13 @@ export interface BesideMessage {
 	bytes?: Uint8Array<ArrayBuffer>;
 }
 
-/** What became of a link to a path (the viewer's LinkOpened, as data). */
+/**
+ * What became of a link to a path (the viewer's LinkOpened): `canCreate`, the file is missing and
+ * the host can make it, which the webview asks for with `openLink`'s `create`.
+ */
 export type LinkAnswer =
-	Exclude<LinkOpened, { missing: true }> | { missing: true };
+	| Exclude<LinkOpened, { missing: true }>
+	| { missing: true; canCreate?: boolean };
 
 /** Host → webview: what became of the link the webview sent (`openLink`), answered by `id`. */
 export interface LinkOpenedMessage {
@@ -113,8 +117,19 @@ export interface LinkOpenedMessage {
 	result: LinkAnswer;
 }
 
+/** Host → webview: a link opened the shown file at this heading (`install`): bring it into view. */
+export interface HeadingMessage {
+	type: 'heading';
+	fragment: string;
+}
+
 export type ToWebview =
-	DocMessage | FilesMessage | CursorMessage | BesideMessage | LinkOpenedMessage;
+	| DocMessage
+	| FilesMessage
+	| CursorMessage
+	| BesideMessage
+	| LinkOpenedMessage
+	| HeadingMessage;
 
 export type ToHost =
 	| { type: 'ready' }
@@ -141,6 +156,6 @@ export type ToHost =
 	| { type: 'readBeside'; id: number; path: string }
 	/**
 	 * A link in the shown file to a path, as written (`setup.md#install`): the host opens what it
-	 * names and answers by `id` (`linkOpened`).
+	 * names and answers by `id` (`linkOpened`). `create`: the reader asked to make the missing file.
 	 */
-	| { type: 'openLink'; id: number; href: string };
+	| { type: 'openLink'; id: number; href: string; create?: boolean };

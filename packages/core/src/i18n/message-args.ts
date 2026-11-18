@@ -361,6 +361,16 @@ export interface MessageArgs {
 	'hints.errorSelect': { at: string | number; message: string | number };
 	'hints.errorUnknownHint': { hint: string | number; pattern: string | number };
 	'hints.errorUnsupportedValue': { hint: string | number; pattern: string | number; value: string | number };
+	'link.create': never;
+	'link.createFailed': never;
+	'link.failed': { file: string | number };
+	'link.folder': { file: string | number };
+	'link.missing': { file: string | number };
+	'link.missingLike': { file: string | number; like: string | number };
+	'link.noFolder': { file: string | number };
+	'link.noHeading': { heading: string | number };
+	'link.notShown': { file: string | number };
+	'link.outside': { file: string | number };
 	'menu.collapse': never;
 	'menu.collapseTitle': never;
 	'menu.colour': never;

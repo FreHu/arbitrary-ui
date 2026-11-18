@@ -1,6 +1,8 @@
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+
 /** What a host did with a link in the document to a path (ViewerHost.openLink). */
 export type LinkOpened =
-	/** It shows the file now. */
+	/** It shows the file now, scrolled to the link's heading. */
 	| { opened: true }
 	/** A folder: `revealed` where the host showed it in its own list of files, else folders don't open. */
 	| { folder: true; revealed?: boolean }
@@ -25,6 +27,23 @@ export type LinkOpened =
  * and says what it did.
  */
 export type OpenLink = (href: string) => LinkOpened | Promise<LinkOpened>;
+
+/**
+ * What to tell the reader of a link the host kept shut, in their words; undefined when it
+ * opened, or showed a folder in its own list. `file` is the path as the link writes it.
+ */
+export function shutBecause(r: LinkOpened, file: string): string | undefined {
+	if ('missing' in r)
+		return r.like
+			? t('link.missingLike', { file, like: r.like })
+			: t('link.missing', { file });
+	if ('outside' in r) return t('link.outside', { file });
+	if ('noFolder' in r) return t('link.noFolder', { file });
+	if ('notShown' in r) return t('link.notShown', { file });
+	if ('failed' in r) return t('link.failed', { file });
+	if ('folder' in r && !r.revealed) return t('link.folder', { file });
+	return undefined;
+}
 
 const slug = (text: string) =>
 	text

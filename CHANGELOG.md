@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-18
 
+- A link in markdown to a heading in another file opens that file at the heading, in the web app and VS Code; a link that can't open says why under it (the file isn't in the opened folder, lies outside it, or is a folder) and offers to create a missing file, in place of a blank tab or nothing at all.
 - In VS Code, a link in markdown to another file opens it: markdown and data in Arbitrary UI's preview, an image in VS Code's image viewer, anything else in VS Code's editor for it.
 - A number in a CSV or markdown table keeps the decimals it was written with: a column of `1004.40` and `148.00` reads 1,004.40 and 148.00, its totals and chart labels too, not 1,004.4 and 148; a `decimals` hint now applies to counts as well.
 - A table heading a person wrote shows as written: "Value (CZK)" in a markdown table or a CSV header stays "Value (CZK)", not "Value (czk)", and a key with a word in capitals keeps them (`priceCZK` reads "Price CZK").

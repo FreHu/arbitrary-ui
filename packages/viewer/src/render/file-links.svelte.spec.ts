@@ -1,0 +1,131 @@
+import { describe, expect, it, onTestFinished } from 'vitest';
+import { page } from 'vitest/browser';
+import { render } from 'vitest-browser-svelte';
+import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
+import Preview from './Preview.svelte';
+import type { LinkOpened } from './links';
+import './layout.css';
+
+const DOC =
+	'# Links\n\n[setup](setup.md#install) [missing](nowhere.md) [up](../../x.md) [docs](./) [web](https://example.com/)\n';
+
+/** Whether a click on the link reached the browser: the page didn't take it. */
+function followed() {
+	const seen: boolean[] = [];
+	const listen = (e: MouseEvent) => seen.push(!e.defaultPrevented);
+	// Bubbles last, after the preview's own listener.
+	document.addEventListener('click', listen);
+	onTestFinished(() => document.removeEventListener('click', listen));
+	return seen;
+}
+
+/** DOC, with every link answered by `answer`; `asked` gets each address. */
+function showDoc(answer: (href: string) => LinkOpened, asked: string[] = []) {
+	return render(Preview, {
+		value: parseMarkdown(DOC),
+		openLink: (href: string) => {
+			asked.push(href);
+			return Promise.resolve(answer(href));
+		}
+	});
+}
+
+/** The note under a link, its text; null while there is none. */
+const note = () =>
+	document.querySelector('.au-link-note[role=status]')?.textContent ?? null;
+
+describe('links to other files', () => {
+	it('go to the host as written, never to the browser; a web address does', async () => {
+		const seen = followed();
+		const asked: string[] = [];
+		await showDoc(() => ({ opened: true }), asked);
+		await page.getByRole('link', { name: 'setup' }).click();
+		await page.getByRole('link', { name: 'up' }).click();
+		expect(asked).toEqual(['setup.md#install', '../../x.md']);
+		expect(seen).toEqual([false, false]);
+		await expect.poll(note).toBeNull();
+		// Kept from opening: the test page would leave.
+		document.addEventListener('click', (e) => e.preventDefault(), {
+			once: true
+		});
+		const web = page.getByRole('link', { name: 'web' });
+		await web.click();
+		expect(asked).toHaveLength(2);
+		await expect.element(web).toHaveAttribute('target', '_blank');
+	});
+
+	it('say in place when the file is missing, and create it only on a click', async () => {
+		const seen = followed();
+		let created = 0;
+		await showDoc(() => ({
+			missing: true,
+			create: () => Promise.resolve(++created > 0)
+		}));
+		await page.getByRole('link', { name: 'missing' }).click();
+		await expect.poll(note).toMatch("“nowhere.md” isn't in the opened folder");
+		expect(created).toBe(0);
+		expect(seen).toEqual([false]);
+		await page.getByRole('button', { name: 'Create it' }).click();
+		expect(created).toBe(1);
+		await expect.poll(note).toBeNull();
+	});
+
+	it('name the file in other letter case that is there', async () => {
+		await showDoc(() => ({ missing: true, like: 'docs/setup.md' }));
+		await page.getByRole('link', { name: 'missing' }).click();
+		await expect.poll(note).toMatch(/“docs\/setup\.md” is/);
+		expect(document.querySelector('.au-link-note button')).toBeNull();
+	});
+
+	it('say a failed create, a path out of the folder, a folder and a document from no folder', async () => {
+		const answers: Record<string, LinkOpened> = {
+			'nowhere.md': { missing: true, create: () => Promise.resolve(false) },
+			'../../x.md': { outside: true },
+			'./': { folder: true },
+			'setup.md#install': { noFolder: true }
+		};
+		await showDoc((href) => answers[href]);
+		await page.getByRole('link', { name: 'missing' }).click();
+		await page.getByRole('button', { name: 'Create it' }).click();
+		await expect.poll(note).toMatch(/Couldn't create/);
+
+		await page.getByRole('link', { name: 'up' }).click();
+		await expect
+			.poll(note)
+			.toMatch('“../../x.md” lies outside the opened folder');
+		await page.getByRole('link', { name: 'docs' }).click();
+		await expect.poll(note).toMatch(/is a folder/);
+		await page.getByRole('link', { name: 'setup' }).click();
+		await expect.poll(note).toMatch(/open the folder/i);
+	});
+
+	it('a folder the host showed in its own list says nothing', async () => {
+		await showDoc(() => ({ folder: true, revealed: true }));
+		await page.getByRole('link', { name: 'docs' }).click();
+		await expect.poll(note).toBeNull();
+	});
+});
+
+describe('the heading a link names, in the file it opened', () => {
+	const TEXT = `# Setup\n\nIntro\n\n${'Filler.\n\n'.repeat(80)}## Install\n\nSteps\n`;
+
+	it('comes into view, found by its slug', async () => {
+		await render(Preview, {
+			value: parseMarkdown(TEXT),
+			atHeading: { fragment: 'install' }
+		});
+		const h = page.getByRole('heading', { name: 'Install' });
+		await expect.element(h).toBeInViewport();
+		expect(document.activeElement).toBe(h.element());
+	});
+
+	it('says when the file has no such heading', async () => {
+		await render(Preview, {
+			value: parseMarkdown(TEXT),
+			atHeading: { fragment: 'no-such-heading' }
+		});
+		await expect
+			.poll(() => document.querySelector('.au-toast')?.textContent)
+			.toBe('No heading “no-such-heading” in this file');
+	});
+});

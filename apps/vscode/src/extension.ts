@@ -209,10 +209,12 @@ const fileName = (uri: vscode.Uri) => uri.path.split('/').pop()!;
 
 /**
  * A file a link names, opened in `column`: a file Arbitrary UI reads in its editor, as Open With…
- * opens it; anything else (an image, a license) in VS Code's own editor for it.
+ * opens it, at `fragment`'s heading; anything else (an image, a license) in VS Code's own editor
+ * for it.
  */
 async function openLinked(
 	uri: vscode.Uri,
+	fragment: string | undefined,
 	column: vscode.ViewColumn | undefined
 ) {
 	const name = fileName(uri);
@@ -226,6 +228,9 @@ async function openLinked(
 		EDITOR_TYPE,
 		column
 	);
+	if (!fragment) return;
+	const shown = [...editors].filter((e) => e.shows(uri));
+	(shown.find((e) => e.panel.active) ?? shown.at(-1))?.showHeading(fragment);
 }
 const same = (a: vscode.Uri, b: vscode.Uri) => a.toString() === b.toString();
 /** A new editor's text, in no file yet (Ctrl+N). */
@@ -424,7 +429,8 @@ abstract class Panel {
 			if (uri) inBackground(select(uri, m.start, m.end));
 		} else if (m.type === 'readBeside')
 			inBackground(this.readBeside(m.id, m.path));
-		else if (m.type === 'openLink') inBackground(this.openLink(m.id, m.href));
+		else if (m.type === 'openLink')
+			inBackground(this.openLink(m.id, m.href, m.create));
 		// For every file, as the button says: the user's settings, not this workspace's.
 		else if (m.type === 'loadWebMedia')
 			inBackground(
@@ -490,20 +496,26 @@ abstract class Panel {
 
 	/**
 	 * A link in the shown file to a path (linkTarget), within `within()`: a file opens in a tab of
-	 * its own. Answered by `id`, with what became of it.
+	 * its own at the heading the link names, a folder shows in the Explorer. A missing file is made,
+	 * empty, only when the reader asked (`create`). Answered by `id`, with what became of it.
 	 */
-	private async openLink(id: number, href: string) {
+	private async openLink(id: number, href: string, create?: boolean) {
 		this.post({
 			type: 'linkOpened',
 			id,
-			result: await this.followLink(href).catch((e: unknown): LinkAnswer => {
-				console.error(e);
-				return { failed: true };
-			})
+			result: await this.followLink(href, create).catch(
+				(e: unknown): LinkAnswer => {
+					console.error(e);
+					return { failed: true };
+				}
+			)
 		});
 	}
 
-	private async followLink(href: string): Promise<LinkAnswer> {
+	private async followLink(
+		href: string,
+		create?: boolean
+	): Promise<LinkAnswer> {
 		const at = this.within();
 		if (!at) return { noFolder: true };
 		const target = linkTarget(at.fileDir, href);
@@ -518,13 +530,30 @@ abstract class Panel {
 		} catch {
 			type = undefined;
 		}
-		if (type === undefined) return { missing: true };
-		if (type & vscode.FileType.Directory) return { folder: true };
+		if (type === undefined) {
+			if (!create) return { missing: true, canCreate: true };
+			await vscode.workspace.fs.createDirectory(vscode.Uri.joinPath(uri, '..'));
+			await vscode.workspace.fs.writeFile(uri, new Uint8Array());
+		} else if (type & vscode.FileType.Directory) {
+			await vscode.commands.executeCommand('revealInExplorer', uri);
+			return { folder: true, revealed: true };
+		}
 		// The file with the link stays open: a tab VS Code opened as a preview would give way to it.
 		if (this.panel.active)
 			await vscode.commands.executeCommand('workbench.action.keepEditor');
-		await openLinked(uri, this.panel.viewColumn);
+		await openLinked(uri, target.fragment, this.panel.viewColumn);
 		return { opened: true };
+	}
+
+	/** The webview has shown what it was last sent. */
+	private shownOnce = false;
+	/** A heading to bring into view once the file shows. */
+	private heading: string | undefined;
+
+	/** Brings the heading a link named into view, once the file shows. */
+	showHeading(fragment: string) {
+		if (this.shownOnce) this.post({ type: 'heading', fragment });
+		else this.heading = fragment;
 	}
 
 	protected sendSoon() {
@@ -549,7 +578,11 @@ abstract class Panel {
 
 	private async send(prepared?: Promise<ToWebview | undefined>) {
 		const message = await (prepared ?? this.message());
-		if (message) this.post(message);
+		if (!message) return;
+		this.post(message);
+		this.shownOnce = true;
+		if (this.heading) this.post({ type: 'heading', fragment: this.heading });
+		this.heading = undefined;
 	}
 
 	/** Every message to the webview goes through here: VS Code types postMessage's as any. */
@@ -636,6 +669,11 @@ class Following extends Panel {
 	}
 
 	/** Shows another data file, with its own sidecars. */
+	/** Whether it shows `uri`. */
+	shows(uri: vscode.Uri) {
+		return same(this.uri, uri);
+	}
+
 	follow(uri: vscode.Uri) {
 		if (this.uri && same(this.uri, uri)) return;
 		this.uri = uri;

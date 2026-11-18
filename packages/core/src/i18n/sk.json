@@ -716,5 +716,15 @@
 	"document.duplicateKeys": "{count, plural,\n  one {Kľúč je v tom istom objekte zapísaný viackrát; zobrazuje sa len jeho posledná hodnota:}\n  few {{n} kľúče sú v tom istom objekte zapísané viackrát; pri každom sa zobrazuje len posledná hodnota:}\n  many {{n} kľúča je v tom istom objekte zapísaných viackrát; pri každom sa zobrazuje len posledná hodnota:}\n  other {{n} kľúčov je v tom istom objekte zapísaných viackrát; pri každom sa zobrazuje len posledná hodnota:}}",
 	"document.duplicateKey": "{path} ({count, plural, one {{n}-krát} few {{n}-krát} many {{n}-krát} other {{n}-krát}})",
 	"document.duplicateKeyTitle": "Ukázať posledný z nich v editore",
-	"document.duplicateKeysMore": "{count, plural, one {…a {n} ďalší} few {…a {n} ďalšie} many {…a {n} ďalších} other {…a {n} ďalších}}"
+	"document.duplicateKeysMore": "{count, plural, one {…a {n} ďalší} few {…a {n} ďalšie} many {…a {n} ďalších} other {…a {n} ďalších}}",
+	"link.missing": "„{file}“ v otvorenom priečinku nie je",
+	"link.missingLike": "„{file}“ v otvorenom priečinku nie je; je tam „{like}“, s inou veľkosťou písmen",
+	"link.create": "Vytvoriť",
+	"link.createFailed": "Súbor sa nepodarilo vytvoriť",
+	"link.outside": "„{file}“ leží mimo otvoreného priečinka a otvorí sa len to, čo je v ňom",
+	"link.noFolder": "„{file}“ sa otvorí z priečinka: otvorte priečinok, v ktorom je tento súbor",
+	"link.folder": "„{file}“ je priečinok a priečinky sa tu neotvárajú",
+	"link.notShown": "„{file}“ nie sú dáta ani markdown, takže sa tu neotvorí",
+	"link.failed": "„{file}“ sa nepodarilo otvoriť",
+	"link.noHeading": "Nadpis „{heading}“ v tomto súbore nie je"
 }

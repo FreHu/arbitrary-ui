@@ -19,6 +19,7 @@ export function mountViewer(
 	let current = $state.raw(doc);
 	let shown = $state.raw<Reveal>();
 	let at = $state.raw<{ offset: number; seq: number }>();
+	let atHeading = $state.raw<{ fragment: string }>();
 	const app = mount(Viewer, {
 		target,
 		props: {
@@ -30,6 +31,9 @@ export function mountViewer(
 			},
 			get reveal() {
 				return shown;
+			},
+			get atHeading() {
+				return atHeading;
 			},
 			host,
 			// In a shadow root the scheme goes on the target: the page's html is the page's own.
@@ -44,6 +48,10 @@ export function mountViewer(
 		/** Brings the value at a place in the text into view: the editor's cursor. */
 		revealAt(offset: number) {
 			at = { offset, seq: (at?.seq ?? 0) + 1 };
+		},
+		/** Brings the heading a link named into view (`install`), or says the document has none such. */
+		heading(fragment: string) {
+			atHeading = { fragment };
 		},
 		/** Brings the value at a path into view. */
 		reveal(path: Path) {

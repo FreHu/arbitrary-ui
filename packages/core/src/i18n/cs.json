@@ -716,5 +716,15 @@
 	"document.duplicateKeys": "{count, plural,\n  one {Klíč je ve stejném objektu zapsán víckrát; zobrazuje se jen jeho poslední hodnota:}\n  few {{n} klíče jsou ve stejném objektu zapsány víckrát; u každého se zobrazuje jen poslední hodnota:}\n  many {{n} klíče jsou ve stejném objektu zapsány víckrát; u každého se zobrazuje jen poslední hodnota:}\n  other {{n} klíčů je ve stejném objektu zapsáno víckrát; u každého se zobrazuje jen poslední hodnota:}}",
 	"document.duplicateKey": "{path} ({count, plural, one {{n}krát} few {{n}krát} many {{n}krát} other {{n}krát}})",
 	"document.duplicateKeyTitle": "Ukázat poslední z nich v editoru",
-	"document.duplicateKeysMore": "{count, plural, one {…a {n} další} few {…a {n} další} many {…a {n} dalších} other {…a {n} dalších}}"
+	"document.duplicateKeysMore": "{count, plural, one {…a {n} další} few {…a {n} další} many {…a {n} dalších} other {…a {n} dalších}}",
+	"link.missing": "„{file}“ v otevřené složce není",
+	"link.missingLike": "„{file}“ v otevřené složce není; je tam „{like}“, s jinou velikostí písmen",
+	"link.create": "Vytvořit",
+	"link.createFailed": "Soubor se nepodařilo vytvořit",
+	"link.outside": "„{file}“ leží mimo otevřenou složku a otevře se jen to, co je v ní",
+	"link.noFolder": "„{file}“ se otevře ze složky: otevřete složku, ve které je tento soubor",
+	"link.folder": "„{file}“ je složka a složky se tady neotevírají",
+	"link.notShown": "„{file}“ nejsou data ani markdown, takže se tady neotevře",
+	"link.failed": "„{file}“ se nepodařilo otevřít",
+	"link.noHeading": "Nadpis „{heading}“ v tomto souboru není"
 }

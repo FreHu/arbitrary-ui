@@ -339,6 +339,28 @@ export class Workspace {
 		await this.#relist(id);
 	}
 
+	/**
+	 * What lies at `path` in the opened folder `id` ('' for the folder itself), as the disk has
+	 * it: a file of any kind, a folder, or nothing. `writable`: a file may be created there.
+	 */
+	async kindAt(
+		id: string,
+		path: string
+	): Promise<{ kind?: 'file' | 'folder'; writable: boolean }> {
+		const o = this.opened.find((x) => x.entry.id === id);
+		if (o?.entry.kind !== 'folder' || o.access !== 'granted')
+			return { writable: false };
+		const root = o.entry.handle as FileSystemDirectoryHandle;
+		if (!path) return { kind: 'folder', writable: true };
+		if (await fileAt(root, path)) return { kind: 'file', writable: true };
+		try {
+			await dirAt(root, path);
+			return { kind: 'folder', writable: true };
+		} catch {
+			return { writable: true };
+		}
+	}
+
 	#isFile = (id: string, path: string) =>
 		!!this.opened
 			.find((o) => o.entry.id === id)

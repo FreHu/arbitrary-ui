@@ -102,17 +102,30 @@ function show(doc: ViewerDoc, of: PanelState) {
 let linksAsked = 0;
 const linkAnswers = new Map<number, (r: LinkAnswer) => void>();
 
-/** A link in the data to a path: the host opens it (see ToHost's `openLink`) and says what it did. */
-function openLink(href: string): Promise<LinkOpened> {
+/** Asks the host about a link (see ToHost's `openLink`) and waits for its answer. */
+function askLink(href: string, create?: boolean): Promise<LinkAnswer> {
 	return new Promise((answer) => {
 		const id = ++linksAsked;
 		linkAnswers.set(id, answer);
 		host.postMessage({
 			type: 'openLink',
 			id,
-			href
+			href,
+			create
 		});
 	});
+}
+
+/** A link in the data to a path: the host opens it, and makes a missing file on the reader's click. */
+async function openLink(href: string): Promise<LinkOpened> {
+	const r = await askLink(href);
+	if (!('missing' in r)) return r;
+	return {
+		missing: true,
+		create: r.canCreate
+			? async () => 'opened' in (await askLink(href, true))
+			: undefined
+	};
 }
 
 /** The shown file's bytes, when it was sent as bytes: what its own document names it by plays from them. */
@@ -155,14 +168,25 @@ async function textOf(
 
 let docs = 0;
 
-window.addEventListener('message', (e: MessageEvent<ToWebview>) =>
-	inBackground(receive(e.data))
-);
+/** The last document's reading: a heading for it waits until it shows. */
+let reading: Promise<unknown> = Promise.resolve();
+
+window.addEventListener('message', (e: MessageEvent<ToWebview>) => {
+	const work = receive(e.data);
+	if (e.data.type === 'doc' || e.data.type === 'files')
+		reading = work.catch(() => {});
+	inBackground(work);
+});
 
 async function receive(m: ToWebview) {
 	if (m.type === 'linkOpened') {
 		linkAnswers.get(m.id)?.(m.result);
 		linkAnswers.delete(m.id);
+		return;
+	}
+	if (m.type === 'heading') {
+		await reading;
+		viewer?.heading(m.fragment);
 		return;
 	}
 	if (m.type === 'cursor') {

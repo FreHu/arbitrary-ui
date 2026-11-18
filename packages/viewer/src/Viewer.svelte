@@ -26,8 +26,11 @@
 		host = {},
 		reveal,
 		revealAt,
+		atHeading,
 		scheme
 	}: {
+		/** The heading a link named in this file, brought into view once it shows. */
+		atHeading?: { fragment: string };
 		doc: ViewerDoc;
 		host?: ViewerHost;
 		/** A path to bring into view and flash, e.g. the editor's cursor. */
@@ -154,6 +157,7 @@
 			maximizable={!host.fillsWindow}
 			onviewedits={doc.saveView ? (e) => (viewEdits = e) : undefined}
 			openLink={host.openLink}
+			{atHeading}
 		/>
 	{/key}
 </div>
