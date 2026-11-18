@@ -167,6 +167,25 @@ describe('searchValues in files of other kinds', () => {
 		]);
 	});
 
+	it('finds a markdown table’s cell once, as it shows, not how the file keeps it', () => {
+		// The table keeps a cell with markup twice more (its markdown, keyed by the text it
+		// shows), and each block its kind: the reader sees none of them, so none is found.
+		const md = parseMarkdown(
+			'# Stations\n\n| name | where |\n|---|---|\n| Nové sady | `readText` in **Viewer** |\n'
+		);
+		for (const doc of [md, { ...md }]) {
+			const { hits } = searchValues(doc, { text: 'readText', keys: true });
+			expect(paths(hits)).toEqual([['blocks', 1, 'rows', 0, 'where']]);
+			expect(searchValues(doc, { text: 'table', keys: true }).total).toBe(0);
+			expect(searchValues(doc, { text: 'markup', keys: true }).total).toBe(0);
+			expect(searchValues(doc, { text: 'rows', keys: true }).total).toBe(0);
+		}
+		// A column's name is a field, found as any other.
+		expect(paths(searchValues(md, { text: 'where', keys: true }).hits)).toEqual(
+			[['blocks', 1, 'rows', 0, 'where']]
+		);
+	});
+
 	it('matches JSON cut short inside a value as its text, the cut part too', () => {
 		const doc = {
 			body: '{"orders":[{"id":1,"customer":"Jana Nováková"},{"id":2,"na'

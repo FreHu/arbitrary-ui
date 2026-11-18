@@ -7,6 +7,17 @@ import { isBranch, leafText } from './find';
 import { fold, hasEveryWord, queryWords } from './fold';
 import type { Path } from './hints';
 
+/**
+ * A markdown file (`MarkdownDoc`), or its copy in a worker, which keeps no class: by its two
+ * fields, so the search doesn't load the markdown parser.
+ */
+const isMarkdownShaped = (v: unknown): boolean =>
+	isBranch(v)
+	&& !Array.isArray(v)
+	&& Object.keys(v).length === 2
+	&& 'frontMatter' in v
+	&& Array.isArray((v as { blocks?: unknown }).blocks);
+
 /** What the reader looks for: every word of `text`, case and accents aside, or a regular expression. */
 export interface ValueQuery {
 	text: string;
@@ -75,10 +86,34 @@ export class ValueList {
 	readonly #todoKey: (string | number)[] = [''];
 	/** Field names are entries too, each before its value. */
 	readonly keys: boolean;
+	/**
+	 * A markdown file: the reader sees its front matter, its text blocks' text and its tables'
+	 * rows, not how it keeps them (a block's kind, a table's column names, its cells again as
+	 * markdown keyed by their text). Per walked entry, its depth and whether it's in the front
+	 * matter, to tell the two apart; only collected for a markdown file.
+	 */
+	readonly #markdown: boolean;
+	readonly #depth: number[] = [];
+	readonly #inFront: boolean[] = [];
 
 	constructor(root: unknown, keys = false) {
 		this.#todo = [root];
 		this.keys = keys;
+		this.#markdown = isMarkdownShaped(root);
+	}
+
+	/** For a markdown file, where `at` sits: kept structure (`kept`), and a block whose fields are hidden. */
+	#markdownPart(at: number, parent: number, key: string | number) {
+		const depth = parent === -1 ? 0 : this.#depth[parent] + 1;
+		const front =
+			parent !== -1
+			&& (this.#inFront[parent] || (parent === 0 && key === 'frontMatter'));
+		this.#depth[at] = depth;
+		this.#inFront[at] = front;
+		return {
+			kept: front ? depth === 1 : depth <= 3,
+			block: !front && depth === 2
+		};
 	}
 
 	get done() {
@@ -103,8 +138,13 @@ export class ValueList {
 			const at = this.#parent.length;
 			this.#parent.push(parent);
 			this.#key.push(key);
-			if (this.keys) this.#place(at, parent, key);
+			const md = this.#markdown
+				? this.#markdownPart(at, parent, key)
+				: undefined;
+			if (this.keys) this.#place(at, parent, key, md?.kept);
 			if (!isBranch(value)) {
+				// An empty front matter is no value the reader sees.
+				if (md?.kept && key === 'frontMatter') continue;
 				const text = leafText(value);
 				if (text !== undefined) {
 					this.#entry.push(at);
@@ -121,7 +161,9 @@ export class ValueList {
 					todoKey.push(i);
 				}
 			else {
-				const keys = Object.keys(value);
+				const keys = md?.block
+					? [(value as { kind?: unknown }).kind === 'table' ? 'rows' : 'text']
+					: Object.keys(value);
 				for (let i = keys.length - 1; i >= 0; i--) {
 					todo.push((value as Record<string, unknown>)[keys[i]]);
 					todoParent.push(at);
@@ -132,8 +174,11 @@ export class ValueList {
 		return this.done;
 	}
 
-	/** Where the walked entry `at` sits in the document's shape, and its field counted. */
-	#place(at: number, parent: number, key: string | number) {
+	/**
+	 * Where the walked entry `at` sits in the document's shape, and its field counted. A `kept`
+	 * key (a markdown file's own structure) has its place but is no field to find.
+	 */
+	#place(at: number, parent: number, key: string | number, kept = false) {
 		if (parent === -1) {
 			this.#shape.push(0);
 			return;
@@ -143,6 +188,12 @@ export class ValueList {
 		if (typeof key === 'number') {
 			place = this.#listed[up];
 			if (place === -1) place = this.#listed[up] = this.#newPlace(-1);
+		} else if (kept) {
+			place = this.#named[up].get(key);
+			if (place === undefined) {
+				place = this.#newPlace(-1);
+				this.#named[up].set(key, place);
+			}
 		} else {
 			place = this.#named[up].get(key);
 			if (place === undefined) {
