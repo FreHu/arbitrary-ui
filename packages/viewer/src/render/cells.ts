@@ -17,12 +17,14 @@ const REF_COLUMN = columnKey('$ref');
 /**
  * What a reference cell points at, when it's in this document; it opens in the row below.
  * A reference is `{ "$ref": … }`, or the string in a `$ref` column (one beside other fields).
+ * `locale` writes the counts in a name.
  */
 export function cellRef(
 	v: unknown,
 	column: ColumnKey,
 	root: unknown,
-	ids: Map<string, unknown>
+	ids: Map<string, unknown>,
+	locale: string | undefined
 ): { name: string; value: unknown; path?: Path } | undefined {
 	const ref =
 		refOf(v)
@@ -32,7 +34,9 @@ export function cellRef(
 	if (!target.found) return undefined;
 	// A .NET id says nothing (`#3`); the object it names does.
 	return {
-		name: ids.has(ref) ? summarize(target.value) : target.label,
+		name: ids.has(ref)
+			? summarize(target.value, undefined, locale)
+			: target.label,
 		value: target.value,
 		path: target.path
 	};

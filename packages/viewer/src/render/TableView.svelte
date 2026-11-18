@@ -745,7 +745,8 @@
 			.some((r) => cm.columns.some((c) => isComplex(r.cells[c], c)))
 	);
 
-	const refTarget = (v: unknown, c: ColumnKey) => cellRef(v, c, s.root, s.ids);
+	const refTarget = (v: unknown, c: ColumnKey) =>
+		cellRef(v, c, s.root, s.ids, s.format.locale);
 
 	/** A diff's row whose cell changed: it has a value from before. */
 	const wasIn = (row: Row, c: ColumnKey) =>
