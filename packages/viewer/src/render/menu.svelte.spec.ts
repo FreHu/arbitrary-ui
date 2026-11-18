@@ -205,16 +205,21 @@ describe('the column menu', () => {
 		await page.getByRole('button', { name: /^Choose columns/ }).click();
 		const lines = menuLines();
 		// Always first, off while nothing is hidden, so the list doesn't move when it turns on.
-		expect(lines.slice(0, 2)).toEqual(['Show all columns (off)', '» Columns']);
-		expect(lines).toContain('Status [x]');
+		expect(lines.slice(0, 2)).toEqual([
+			'Show all columns (off) [Show as cards]',
+			'» Columns'
+		]);
+		expect(lines).toContain('Status [x] [Show Status below the row]');
 	});
 
 	it('a column the hints hide is listed, off, and comes back with a click', async () => {
 		await show(orders, hintsOf('{ "status": { "hidden": true } }'));
 		expect(document.querySelector('th[data-key="status"]')).toBe(null);
 		await page.getByRole('button', { name: /^Choose columns/ }).click();
-		expect(menuLines()).toContain('Status');
-		await page.getByRole('menuitemcheckbox', { name: 'Status' }).click();
+		expect(menuLines()).toContain('Status [Show Status below the row]');
+		await page
+			.getByRole('menuitemcheckbox', { name: 'Status', exact: true })
+			.click();
 		await expect
 			.poll(() => document.querySelector('th[data-key="status"]'))
 			.not.toBe(null);

@@ -355,6 +355,40 @@ export class ColumnModel {
 	});
 
 	readonly details = $derived(this.columns.filter(this.isDetail));
+	/** Every shown column below its row: each row reads as a card of fields. */
+	readonly cards = $derived(
+		this.columns.length > 0 && this.details.length === this.columns.length
+	);
+
+	/** The detail choices before cards were turned on, for turning them off again. */
+	#beforeCards: [string, boolean][] | undefined;
+
+	/** Cards on: every shown column a detail. Off: the choices from before, else every one a column. */
+	setCards = (on: boolean) => {
+		if (on) {
+			this.#beforeCards = [...this.userDetails];
+			for (const c of this.columns) this.userDetails.set(c, true);
+			return;
+		}
+		const before = this.#beforeCards;
+		this.#beforeCards = undefined;
+		if (before) {
+			this.userDetails.clear();
+			for (const [c, detail] of before) this.userDetails.set(c, detail);
+		}
+		// Hints that make every column a detail would leave the cards on.
+		if (this.cards)
+			for (const c of this.columns) this.userDetails.set(c, false);
+	};
+
+	/** Hidden → shown as a detail; a detail → a column; a column → a detail. */
+	toggleDetail = (c: ColumnKey) => {
+		if (this.isHidden(c)) {
+			this.userHidden.set(c, false);
+			this.userDetails.set(c, true);
+		} else this.userDetails.set(c, !this.isDetail(c));
+	};
+
 	readonly pinnedCount = $derived(
 		this.columns.filter((c) => this.pinSide(c) === 'left').length
 	);

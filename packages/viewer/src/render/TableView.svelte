@@ -465,13 +465,21 @@
 			columns: cm.available.map((c) => ({
 				key: c,
 				label: labelOf(c),
-				shown: !isHidden(c)
+				shown: !isHidden(c),
+				detail: isDetail(c)
 			})),
 			hiddenCount: cm.hiddenCount,
 			showAll: () => {
+				if (cm.cards) cm.setCards(false);
 				for (const c of cm.available) userHidden.set(c, false);
 			},
-			toggle: (c) => userHidden.set(c, !isHidden(c)),
+			toggle: (c) => {
+				// Shown again among cards, it joins them.
+				if (isHidden(c) && cm.cards) cm.toggleDetail(c);
+				else userHidden.set(c, !isHidden(c));
+			},
+			toggleDetail: cm.toggleDetail,
+			cards: { on: cm.cards, toggle: () => cm.setCards(!cm.cards) },
 			visibleCount: cm.columns.length
 		});
 	}
@@ -865,7 +873,7 @@
 		// the start, so opening doesn't make it jump.
 		// Maximized, a table keeps its width (see `centred`): stretched over a wide window, its
 		// columns drift apart and a row is hard to follow across.
-		if (fill || expandable || anyOpen) return 'full';
+		if (fill || expandable || anyOpen || cm.cards) return 'full';
 		return small ? 'fit' : 'fit roomy';
 	});
 
@@ -1460,6 +1468,7 @@
 					bind:this={grid}
 					class="au-table rows-table"
 					class:au-fixed={fixedWidths}
+					class:au-cards={cm.cards}
 					style:min-width={fixedWidths ? `${fixedMinRem}rem` : undefined}
 					tabindex={sel.on ? 0 : undefined}
 					onkeydown={onBoxKey}
@@ -2116,30 +2125,32 @@
 				>
 					{#each detailed as c (c)}
 						<div data-key={c}>
-							{#if cm.details.length > 1}
+							{#if cm.details.length > 1 || cm.cards}
 								<span class="detail-label">
 									{cm.headers[cm.columns.indexOf(c)]}
 								</span>
 							{/if}
-							{#if isPrimitive(row.cells[c])}
-								<Primitive
-									key={primitiveKey(row, c)}
-									value={row.cells[c]}
-									parent={parentOf(row, c)}
-									path={cellPath(row, c)}
-									hint={cm.columnHints.get(c)}
-									open
-								/>
-							{:else}
-								<Value
-									value={row.cells[c]}
-									key={c}
-									parent={row.cells}
-									path={cellPath(row, c)}
-									hint={cm.columnHints.get(c)}
-									depth={depth + 1}
-								/>
-							{/if}
+							<span class="detail-value">
+								{#if isPrimitive(row.cells[c])}
+									<Primitive
+										key={primitiveKey(row, c)}
+										value={row.cells[c]}
+										parent={parentOf(row, c)}
+										path={cellPath(row, c)}
+										hint={cm.columnHints.get(c)}
+										open
+									/>
+								{:else}
+									<Value
+										value={row.cells[c]}
+										key={c}
+										parent={row.cells}
+										path={cellPath(row, c)}
+										hint={cm.columnHints.get(c)}
+										depth={depth + 1}
+									/>
+								{/if}
+							</span>
 						</div>
 					{/each}
 				</div>
@@ -2544,6 +2555,46 @@
 			line-height: var(--text-xs--line-height);
 			font-weight: 500;
 			color: var(--color-muted);
+		}
+		/* A box for the card's grid; on a line it lays out as if it weren't there. */
+		.detail-value {
+			display: contents;
+		}
+
+		/* Cards: no headings, and each row's details as a card of label and value. The row above
+		   them keeps only a checkbox or an index, and shows only for those. */
+		.au-cards {
+			& > thead,
+			& > tbody > tr.au-row:not(:has(.select-cell, .index-cell)) {
+				display: none;
+			}
+			& .au-detail > td {
+				padding-block: 0.375rem;
+				border-bottom-color: transparent;
+				color: inherit;
+			}
+			& .details {
+				display: grid;
+				grid-template-columns: minmax(6rem, max-content) minmax(0, 1fr);
+				gap: 0.25rem 1rem;
+				padding: 0.625rem 0.875rem;
+				border: 1px solid var(--color-line);
+				border-radius: var(--radius-md);
+				background-color: var(--color-surface);
+				& > div {
+					display: grid;
+					grid-template-columns: subgrid;
+					grid-column: 1 / -1;
+				}
+			}
+			& .detail-label {
+				margin-right: 0;
+				padding-top: 0.125rem;
+			}
+			& .detail-value {
+				display: block;
+				min-width: 0;
+			}
 		}
 		/* An opened row's cells, set apart from the rows around them. */
 		.opened {

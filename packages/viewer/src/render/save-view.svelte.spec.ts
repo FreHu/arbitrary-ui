@@ -29,7 +29,7 @@ async function fromCell(key: string, label: string) {
 /** Shows or hides a column from the column chooser. */
 async function chooseColumn(name: string) {
 	await page.getByRole('button', { name: /^Choose columns/ }).click();
-	await page.getByRole('menuitemcheckbox', { name }).click();
+	await page.getByRole('menuitemcheckbox', { name, exact: true }).click();
 }
 
 describe('the view as edits to the hints', () => {

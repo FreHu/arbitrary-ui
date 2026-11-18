@@ -16,6 +16,7 @@ import IconDownload from '~icons/lucide/download';
 import IconEyeOff from '~icons/lucide/eye-off';
 import IconFunnel from '~icons/lucide/funnel';
 import IconGroup from '~icons/lucide/group';
+import IconIdCard from '~icons/lucide/id-card';
 import IconListChecks from '~icons/lucide/list-checks';
 import IconMaximize from '~icons/lucide/maximize';
 import IconMinimize from '~icons/lucide/minimize';
@@ -533,32 +534,53 @@ export function totalItems(o: {
 	];
 }
 
-/** Every column, ticked while shown; the last visible one stays. */
+/**
+ * Every column, ticked while shown, with a button that shows it below its row instead; the last
+ * visible one stays. Beside Show all columns, cards: every column below its row.
+ */
 export function columnsItems(o: {
-	columns: { key: ColumnKey; label: string; shown: boolean }[];
+	columns: { key: ColumnKey; label: string; shown: boolean; detail: boolean }[];
 	hiddenCount: number;
 	showAll: () => void;
 	toggle: (c: ColumnKey) => void;
+	toggleDetail: (c: ColumnKey) => void;
+	cards: { on: boolean; toggle: () => void };
 	visibleCount: number;
 }): MenuItem[] {
 	// Always there, off while nothing is hidden: the list below doesn't jump when it comes and goes.
 	const items: MenuItem[] = [
 		{
 			label: t('menu.showAllColumns'),
-			disabled: !o.hiddenCount,
+			disabled: !o.hiddenCount && !o.cards.on,
 			keepOpen: true,
-			onclick: o.showAll
+			onclick: o.showAll,
+			action: {
+				label: t('menu.cards'),
+				icon: IconIdCard,
+				title: o.cards.on ? t('menu.cardsOffTitle') : t('menu.cardsTitle'),
+				checked: o.cards.on,
+				onclick: o.cards.toggle
+			}
 		}
 	];
 	items.push({ heading: t('menu.columns') });
-	for (const c of o.columns)
+	for (const c of o.columns) {
+		const detail = c.shown && c.detail;
 		items.push({
 			label: c.label,
 			checked: c.shown,
 			keepOpen: true,
 			// A table with no columns has nothing to right-click.
 			disabled: c.shown && o.visibleCount <= 1,
-			onclick: () => o.toggle(c.key)
+			onclick: () => o.toggle(c.key),
+			action: {
+				label: t('menu.detailField', { field: c.label }),
+				icon: IconPanelBottom,
+				title: detail ? t('menu.detailOffTitle') : t('menu.detailTitle'),
+				checked: detail,
+				onclick: () => o.toggleDetail(c.key)
+			}
 		});
+	}
 	return items;
 }
