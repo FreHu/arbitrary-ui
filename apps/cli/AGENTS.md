@@ -4,7 +4,7 @@ The `arbitrary-ui` command: one Node file that turns a data file (and what lies 
 
 ## Where things are
 
-- **A command, its flags or its help text**: `src/cli.ts`. `HELP` is the usage text, `main` dispatches on the first word, and each command has its own `*Command` function with its `parseArgs` options. Flags shared by the commands that read a data file are `READ_FLAGS` and `readOptions`. `textArg` and `schemaArg` read a flag's file, stdin (`-`) or inline JSON; `emit` writes to `-o` or stdout.
+- **A command, its flags or its help text**: `src/cli.ts`. `HELP` is the usage text, `COMMANDS` maps each first word to its `*Command` function, which reads its flags through `parse` and its one file through `oneFile`. Shared flags build on each other: `OUT_FLAG`, `SOURCE_FLAGS` (hints, sidecars), `READ_FLAGS` (plus the schema), `PAGE_FLAGS` (export and report: language, locale, zone, keys, select), each set read by `readOptions` or `pageOptions`; a new command takes the set it needs instead of listing flags again. `textArg` and `schemaArg` read a flag's file, stdin (`-`) or inline JSON; `emit` writes to `-o` or stdout.
 - **How a data file is read** (sidecars, hints laid over them, labels, themes, `--select`, schema warnings): `src/export-file.ts`. `ReadOptions` is what every reading command takes, `readDocument` is the shared reader, `exportFile` builds the page's document from it.
 - **The exported page itself**: the page template is `packages/viewer/src/export/page.ts` and the renderer is `apps/web/src/export/`, not here. The CLI calls `exportHtml` with the renderer text built in.
 - **`report`**: computed by `reportOf` in `packages/viewer/src/report.ts`, called from `reportCommand`.

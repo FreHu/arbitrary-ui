@@ -1,15 +1,9 @@
-// `arbitrary-ui export <file>`: the data file as one page that shows it as the app does, for a
-// person or an agent at a terminal. `arbitrary-ui add-fields <file>`: a copy of the data with the
-// columns its hints add as real fields. `arbitrary-ui schema`: what a hints file may say.
-// `arbitrary-ui infer-schema <file>`: a JSON Schema of the data file, inferred from it.
-// `arbitrary-ui diff <a> <b>`: the differences between two data files, as Markdown or a JSON Patch.
-// `arbitrary-ui report <file>`: what the page counts (rows, totals, groups), as JSON.
-// `arbitrary-ui select <file> <jsonpath>`: what the query selects, as JSON.
-// `arbitrary-ui search <file> <text>`: every key and value the app's Find would match, as JSON.
+// The `arbitrary-ui` command: data files as pages, reports, queries, diffs and schemas. HELP lists
+// what each command does.
 import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, resolve } from 'node:path';
-import { parseArgs } from 'node:util';
+import { parseArgs, type ParseArgsOptionsConfig } from 'node:util';
 import '@arbitrary-ui/shipped/install-core';
 import { exportHtml } from '@arbitrary-ui/viewer/export/page';
 import { reportOf } from '@arbitrary-ui/viewer/report';
@@ -161,13 +155,67 @@ function open(path: string) {
 	}).unref();
 }
 
-/** The flags of every command that reads a data file with what lies beside it. */
-const READ_FLAGS = {
-	out: { type: 'string', short: 'o' },
+/** The command's arguments: its flags, and the files and text after it. */
+const parse = <O extends ParseArgsOptionsConfig>(args: string[], options: O) =>
+	parseArgs({
+		args,
+		allowPositionals: true,
+		options
+	});
+
+/** The one data file a command takes, resolved. */
+function oneFile(command: string, positionals: string[]) {
+	if (positionals.length !== 1)
+		throw new Error(`${command} takes one data file.\n\n${HELP}`);
+	return resolve(positionals[0]);
+}
+
+/** The system's language, for what the command says when --lang doesn't. */
+const systemLanguage = () => Intl.DateTimeFormat().resolvedOptions().locale;
+
+const OUT_FLAG = { out: { type: 'string', short: 'o' } } as const;
+
+/** The flags of every command that reads a data file with the hints beside it. */
+const SOURCE_FLAGS = {
+	...OUT_FLAG,
 	hints: { type: 'string' },
-	schema: { type: 'string' },
 	'no-sidecars': { type: 'boolean' }
 } as const;
+
+/** The flags of every command that reads a data file with everything beside it. */
+const READ_FLAGS = { ...SOURCE_FLAGS, schema: { type: 'string' } } as const;
+
+/** The flags of export and report: how the page reads and words its values. */
+const PAGE_FLAGS = {
+	...READ_FLAGS,
+	root: { type: 'string' },
+	lang: { type: 'string' },
+	locale: { type: 'string' },
+	tz: { type: 'string' },
+	keys: { type: 'string' },
+	select: { type: 'string' }
+} as const;
+
+/** What PAGE_FLAGS ask of the page. */
+const pageOptions = (v: {
+	hints?: string;
+	schema?: string;
+	'no-sidecars'?: boolean;
+	root?: string;
+	lang?: string;
+	locale?: string;
+	tz?: string;
+	keys?: string;
+	select?: string;
+}) => ({
+	...readOptions(v),
+	root: v.root === undefined ? undefined : resolve(v.root),
+	language: v.lang ?? systemLanguage(),
+	locale: v.locale ?? v.lang,
+	timeZone: v.tz,
+	keys: oneOf('keys', v.keys, ['labels', 'names']),
+	select: v.select
+});
 
 /** What READ_FLAGS ask of reading the file. */
 const readOptions = (v: {
@@ -197,49 +245,29 @@ function emit(text: string, out: string | undefined): string | undefined {
 }
 
 async function exportCommand(args: string[]) {
-	const { values, positionals } = parseArgs({
-		args,
-		allowPositionals: true,
-		options: {
-			...READ_FLAGS,
-			css: { type: 'string' },
-			theme: { type: 'string' },
-			root: { type: 'string' },
-			lang: { type: 'string' },
-			locale: { type: 'string' },
-			tz: { type: 'string' },
-			dates: { type: 'string' },
-			keys: { type: 'string' },
-			mode: { type: 'string' },
-			fonts: { type: 'string' },
-			title: { type: 'string' },
-			select: { type: 'string' },
-			brand: { type: 'string' },
-			'brand-link': { type: 'string' },
-			'no-brand': { type: 'boolean' },
-			'readable-data': { type: 'boolean' },
-			open: { type: 'boolean' }
-		}
+	const { values, positionals } = parse(args, {
+		...PAGE_FLAGS,
+		css: { type: 'string' },
+		theme: { type: 'string' },
+		dates: { type: 'string' },
+		mode: { type: 'string' },
+		fonts: { type: 'string' },
+		title: { type: 'string' },
+		brand: { type: 'string' },
+		'brand-link': { type: 'string' },
+		'no-brand': { type: 'boolean' },
+		'readable-data': { type: 'boolean' },
+		open: { type: 'boolean' }
 	});
-	if (positionals.length !== 1)
-		throw new Error(`export takes one data file.\n\n${HELP}`);
-	const path = resolve(positionals[0]);
-	const language =
-		values.lang ?? Intl.DateTimeFormat().resolvedOptions().locale;
+	const path = oneFile('export', positionals);
 	const o: ExportOptions = {
-		...readOptions(values),
+		...pageOptions(values),
 		css: textArg(values.css, false),
 		theme: values.theme,
-		root: values.root === undefined ? undefined : resolve(values.root),
-		language,
-		locale: values.locale ?? values.lang,
-		timeZone: values.tz,
 		dates: oneOf('dates', values.dates, ['absolute', 'relative']),
-		keys: oneOf('keys', values.keys, ['labels', 'names']),
 		mode: oneOf('mode', values.mode, ['light', 'dark']),
 		fonts: oneOf('fonts', values.fonts, ['app', 'system']),
 		title: values.title,
-		select: values.select,
 		brand: brandArg(values.brand, values['brand-link'], values['no-brand'])
 	};
 	const { doc, warnings } = await exportFile(path, o);
@@ -260,34 +288,11 @@ async function exportCommand(args: string[]) {
  * over every row, rather than adding up what it read of the file.
  */
 async function reportCommand(args: string[]) {
-	const { values, positionals } = parseArgs({
-		args,
-		allowPositionals: true,
-		options: {
-			...READ_FLAGS,
-			root: { type: 'string' },
-			lang: { type: 'string' },
-			locale: { type: 'string' },
-			tz: { type: 'string' },
-			keys: { type: 'string' },
-			select: { type: 'string' }
-		}
-	});
-	if (positionals.length !== 1)
-		throw new Error(`report takes one data file.\n\n${HELP}`);
-	const path = resolve(positionals[0]);
-	const language =
-		values.lang ?? Intl.DateTimeFormat().resolvedOptions().locale;
-	useLanguage(language);
-	const { doc, warnings } = await exportFile(path, {
-		...readOptions(values),
-		root: values.root === undefined ? undefined : resolve(values.root),
-		language,
-		locale: values.locale ?? values.lang,
-		timeZone: values.tz,
-		keys: oneOf('keys', values.keys, ['labels', 'names']),
-		select: values.select
-	});
+	const { values, positionals } = parse(args, PAGE_FLAGS);
+	const path = oneFile('report', positionals);
+	const options = pageOptions(values);
+	useLanguage(options.language);
+	const { doc, warnings } = await exportFile(path, options);
 	warn(warnings);
 	const tables = reportOf(
 		doc.value,
@@ -303,42 +308,28 @@ async function reportCommand(args: string[]) {
 }
 
 async function inferSchemaCommand(args: string[]) {
-	const { values, positionals } = parseArgs({
-		args,
-		allowPositionals: true,
-		options: {
-			out: { type: 'string', short: 'o' },
-			comments: { type: 'string' }
-		}
+	const { values, positionals } = parse(args, {
+		...OUT_FLAG,
+		comments: { type: 'string' }
 	});
-	if (positionals.length !== 1)
-		throw new Error(`infer-schema takes one data file.\n\n${HELP}`);
+	const path = oneFile('infer-schema', positionals);
 	const place = oneOf('comments', values.comments, COMMENT_PLACES);
 	// The list on stdout beside the schema on stdout would break whatever reads the JSON.
 	if (place === 'stdout' && !values.out)
 		throw new Error(
 			'--comments stdout needs -o: the schema goes to the file, its comments here.'
 		);
-	const { text, warnings, comments } = await dataSchemaFile(
-		resolve(positionals[0]),
-		place
-	);
+	const { text, warnings, comments } = await dataSchemaFile(path, place);
 	warn(warnings);
 	if (emit(text, values.out)) for (const c of comments) console.log(c);
 }
 
 async function addFieldsCommand(args: string[]) {
-	const { values, positionals } = parseArgs({
-		args,
-		allowPositionals: true,
-		options: READ_FLAGS
-	});
-	if (positionals.length !== 1)
-		throw new Error(`add-fields takes one data file.\n\n${HELP}`);
-	const path = resolve(positionals[0]);
+	const { values, positionals } = parse(args, READ_FLAGS);
+	const path = oneFile('add-fields', positionals);
 	const { copy, warnings } = await addFieldsFile(path, {
 		...readOptions(values),
-		language: Intl.DateTimeFormat().resolvedOptions().locale
+		language: systemLanguage()
 	});
 	warn(warnings);
 	const out = resolve(values.out ?? copy.name);
@@ -350,19 +341,15 @@ async function addFieldsCommand(args: string[]) {
 }
 
 async function diffCommand(args: string[]) {
-	const { values, positionals } = parseArgs({
-		args,
-		allowPositionals: true,
-		options: {
-			out: { type: 'string', short: 'o' },
-			format: { type: 'string' },
-			hints: { type: 'string' },
-			lang: { type: 'string' }
-		}
+	const { values, positionals } = parse(args, {
+		...OUT_FLAG,
+		format: { type: 'string' },
+		hints: { type: 'string' },
+		lang: { type: 'string' }
 	});
 	if (positionals.length < 2)
 		throw new Error(`diff takes two data files.\n\n${HELP}`);
-	useLanguage(values.lang ?? Intl.DateTimeFormat().resolvedOptions().locale);
+	useLanguage(values.lang ?? systemLanguage());
 	const { text, warnings } = await diffFiles(
 		positionals.map((p) => resolve(p)),
 		{
@@ -381,19 +368,13 @@ const jsonOut = (items: unknown[], lines: boolean | undefined) =>
 		: `${JSON.stringify(items, null, 2)}\n`;
 
 /** The flags of select and search: what they read, and how they print. */
-const QUERY_FLAGS = {
-	out: { type: 'string', short: 'o' },
-	hints: { type: 'string' },
-	'no-sidecars': { type: 'boolean' },
-	lines: { type: 'boolean' }
-} as const;
+const QUERY_FLAGS = { ...SOURCE_FLAGS, lines: { type: 'boolean' } } as const;
 
 /** What a JSONPath query selects, as data: an agent's part of a file, without reading all of it. */
 async function selectCommand(args: string[]) {
-	const { values, positionals } = parseArgs({
-		args,
-		allowPositionals: true,
-		options: { ...QUERY_FLAGS, values: { type: 'boolean' } }
+	const { values, positionals } = parse(args, {
+		...QUERY_FLAGS,
+		values: { type: 'boolean' }
 	});
 	if (positionals.length !== 2)
 		throw new Error(
@@ -414,15 +395,11 @@ async function selectCommand(args: string[]) {
 
 /** Every key and value matching, as the app's Find matches them, each with where it is. */
 async function searchCommand(args: string[]) {
-	const { values, positionals } = parseArgs({
-		args,
-		allowPositionals: true,
-		options: {
-			...QUERY_FLAGS,
-			regex: { type: 'boolean' },
-			select: { type: 'string' },
-			max: { type: 'string' }
-		}
+	const { values, positionals } = parse(args, {
+		...QUERY_FLAGS,
+		regex: { type: 'boolean' },
+		select: { type: 'string' },
+		max: { type: 'string' }
 	});
 	if (positionals.length !== 2)
 		throw new Error(
@@ -467,23 +444,26 @@ async function searchCommand(args: string[]) {
 		);
 }
 
+const printHelp = async () => void process.stdout.write(HELP);
+
+const COMMANDS: Record<string, (args: string[]) => Promise<void>> = {
+	export: exportCommand,
+	report: reportCommand,
+	select: selectCommand,
+	search: searchCommand,
+	'add-fields': addFieldsCommand,
+	diff: diffCommand,
+	schema: async () => void process.stdout.write(hintsSchema),
+	'infer-schema': inferSchemaCommand,
+	help: printHelp,
+	'--help': printHelp,
+	'-h': printHelp
+};
+
 async function main(argv: string[]) {
-	const [command, ...rest] = argv;
-	if (command === 'select') return selectCommand(rest);
-	if (command === 'search') return searchCommand(rest);
-	if (command === 'export') return exportCommand(rest);
-	if (command === 'report') return reportCommand(rest);
-	if (command === 'diff') return diffCommand(rest);
-	if (command === 'infer-schema') return inferSchemaCommand(rest);
-	if (command === 'add-fields') return addFieldsCommand(rest);
-	if (command === 'schema') return void process.stdout.write(hintsSchema);
-	if (
-		!command
-		|| command === 'help'
-		|| command === '--help'
-		|| command === '-h'
-	)
-		return void process.stdout.write(HELP);
+	const [command = 'help', ...rest] = argv;
+	const run = Object.hasOwn(COMMANDS, command) ? COMMANDS[command] : undefined;
+	if (run) return run(rest);
 	throw new Error(`Unknown command "${command}".\n\n${HELP}`);
 }
 
