@@ -145,6 +145,18 @@ describe('exportHtml', () => {
 		expect(await html()).toContain(face('U+0-FF'));
 	});
 
+	it('escapes a quote in the language tag, which sits in an attribute', async () => {
+		const html = await exportHtml(
+			{ js: '', css: '' },
+			{
+				...doc(1),
+				language: 'x"y',
+				catalogs: { 'x"y': { 'common.copy': 'copy' } }
+			}
+		);
+		expect(html).toContain('<html lang="x&quot;y">');
+	});
+
 	it('escapes the title', async () => {
 		const html = await exportHtml({ js: '', css: '' }, doc([]));
 		expect(html).toContain('<title>orders &lt;/title&gt;&lt;b&gt;</title>');

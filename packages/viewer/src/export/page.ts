@@ -1,4 +1,5 @@
 import { bytesToBase64 } from '@arbitrary-ui/core/infer/base64';
+import { escapeHtml } from '@arbitrary-ui/core/infer/highlight';
 import type { Hints, Path } from '@arbitrary-ui/core/infer/hints';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
@@ -110,9 +111,6 @@ export const CODE_ID = 'au-code';
  */
 export const scriptJson = (value: unknown) =>
 	stringify(value).replaceAll('<', '\\' + 'u003c');
-
-const escapeHtml = (s: string) =>
-	s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /** The script type of a document packed as gzip in base64 text. */
 export const PACKED_TYPE = 'application/gzip+base64';
