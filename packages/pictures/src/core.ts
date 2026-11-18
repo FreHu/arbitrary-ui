@@ -1,4 +1,6 @@
 import type { Plugin } from '@arbitrary-ui/core/plugins';
+import { messages, t } from './i18n/index';
+import { pictureColumn } from './infer/gallery';
 import { pictureDocument } from './infer/picture';
 import { isPicture } from './infer/picture-format';
 
@@ -20,12 +22,30 @@ export const PICTURE_EXTENSIONS = [
 /** Pictures' core half: what a host without the viewer needs, which is their file type. */
 export const picturesCore = {
 	name: 'pictures',
+	messages,
 	files: [
 		{
 			extensions: PICTURE_EXTENSIONS,
 			mime: 'image/*',
 			sniff: isPicture,
-			document: (name, bytes) => pictureDocument(name, bytes)
+			document: (name, bytes) => pictureDocument(name, bytes),
+			// Pictures opened together: a gallery, in the order their names give.
+			together: {
+				hints: { view: 'gallery' },
+				label: (name) => t('pictures.sidebar.showFolder', { name }),
+				title: () => t('pictures.sidebar.showFolderTitle'),
+				icon: 'gallery'
+			}
+		}
+	],
+	views: [
+		{
+			name: 'gallery',
+			/** The key each row's picture is under. */
+			hinted: (v): string | undefined => pictureColumn(v),
+			description:
+				'thumbnails of rows that each hold a picture (a path in the opened folder, or one in the data), with their details in a table under them',
+			placement: 'instead'
 		}
 	]
 } satisfies Plugin;

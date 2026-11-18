@@ -1,0 +1,153 @@
+import { describe, expect, it } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-svelte';
+import { withPlugin } from '@arbitrary-ui/viewer/render/table-testing';
+import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
+import { pictures } from '../viewer';
+import { withExif, type ExifFacts } from '../infer/exif-testing';
+
+withPlugin(pictures);
+
+/** A small JPEG of one colour, with EXIF saying what the camera would. */
+async function jpeg(colour: string, facts: ExifFacts = {}): Promise<Blob> {
+	const canvas = new OffscreenCanvas(48, 36);
+	const g = canvas.getContext('2d')!;
+	g.fillStyle = colour;
+	g.fillRect(0, 0, 48, 36);
+	const plain = await canvas.convertToBlob({ type: 'image/jpeg' });
+	const bytes = withExif(new Uint8Array(await plain.arrayBuffer()), facts);
+	return new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'image/jpeg' });
+}
+
+/** A folder of pictures as their documents name them, and the documents. */
+async function folder() {
+	const files: Record<string, Blob> = {
+		'IMG_10.jpg': await jpeg('red', { taken: '2024:05:02 08:00:00' }),
+		'IMG_2.jpg': await jpeg('green'),
+		'IMG_1.jpg': await jpeg('blue', { taken: '2024:05:03 09:00:00' })
+	};
+	const docs = [
+		{
+			picture: 'IMG_1.jpg',
+			taken: '2024-05-03T09:00:00',
+			camera: 'Fujifilm X-T4',
+			fileSize: 2048,
+			width: 48,
+			height: 36
+		},
+		{
+			picture: 'IMG_2.jpg',
+			camera: 'Pixel 8',
+			width: 48,
+			height: 36
+		},
+		{
+			picture: 'IMG_10.jpg',
+			taken: '2024-05-02T08:00:00',
+			camera: 'Fujifilm X-T4',
+			location: { latitude: 50.08333, longitude: 14.41667 }
+		}
+	];
+	return { files, docs };
+}
+
+const names = () =>
+	[...document.querySelectorAll('.au-gallery-thumb .name')].map(
+		(n) => n.textContent
+	);
+const dialog = () => document.querySelector<HTMLDialogElement>('dialog')!;
+
+/** The folder's pictures as a gallery, and `more` the folder lacks. */
+async function showGallery(more: Record<string, unknown>[] = []) {
+	const { files, docs } = await folder();
+	await page.viewport(1400, 1000);
+	await render(Preview, {
+		value: [...docs, ...more],
+		hints: { $: { view: 'gallery' } },
+		localFile: (path: string) => Promise.resolve(files[path])
+	});
+	await expect.poll(names).toHaveLength(docs.length + more.length);
+}
+
+describe('a gallery', () => {
+	it('shows the pictures from the folder as thumbnails, by name or by date taken, the undated last', async () => {
+		await showGallery();
+		expect(names()).toEqual(['IMG_1.jpg', 'IMG_2.jpg', 'IMG_10.jpg']);
+		await expect
+			.poll(
+				() =>
+					[
+						...document.querySelectorAll<HTMLImageElement>(
+							'.au-gallery-thumb img'
+						)
+					].filter(
+						(i) => i.src.startsWith('blob:') && i.complete && i.naturalWidth
+					).length
+			)
+			.toBe(3);
+		expect(document.querySelector('.au-gallery')?.textContent).toContain(
+			'3 pictures'
+		);
+
+		await page.getByRole('button', { name: 'Date taken' }).click();
+		expect(names()).toEqual(['IMG_10.jpg', 'IMG_1.jpg', 'IMG_2.jpg']);
+		await expect
+			.element(page.getByRole('button', { name: 'Date taken' }))
+			.toHaveAttribute('aria-pressed', 'true');
+
+		// The details below, a row per picture, the location as text.
+		const table = document.querySelector('.au-gallery .au-table')!;
+		expect(table.querySelectorAll('tbody tr')).toHaveLength(3);
+		expect(table.textContent).toContain('48 × 36');
+		expect(table.textContent).toContain('50.08333, 14.41667');
+	});
+
+	it('opens one large over the page; the arrow keys step through them, Esc closes and focus goes back', async () => {
+		await showGallery();
+		const second = page.getByRole('button', { name: 'IMG_2.jpg' });
+		// Reached by keyboard: Tab lands on the thumbnails, Enter opens one.
+		(second.element() as HTMLElement).focus();
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(() => dialog().open).toBe(true);
+		expect(dialog().getAttribute('aria-label')).toBe('IMG_2.jpg');
+		expect(dialog().textContent).toContain('2 of 3');
+		expect(dialog().textContent).toContain('Pixel 8');
+		await expect
+			.poll(() => dialog().querySelector<HTMLImageElement>('img')?.src)
+			.toMatch(/^blob:/);
+
+		await userEvent.keyboard('{ArrowRight}');
+		expect(dialog().getAttribute('aria-label')).toBe('IMG_10.jpg');
+		await userEvent.keyboard('{ArrowRight}');
+		expect(dialog().getAttribute('aria-label')).toBe('IMG_1.jpg');
+		await userEvent.keyboard('{ArrowLeft}');
+		expect(dialog().getAttribute('aria-label')).toBe('IMG_10.jpg');
+		await page.getByRole('button', { name: 'Previous picture' }).click();
+		expect(dialog().getAttribute('aria-label')).toBe('IMG_2.jpg');
+
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(() => dialog().open).toBe(false);
+		// Focus is in the preview's shadow-free DOM here: the thumbnail of the one last shown.
+		expect(document.activeElement?.textContent).toContain('IMG_2.jpg');
+	});
+
+	it("the table's search narrows the thumbnails; one the folder lacks says so", async () => {
+		await showGallery(
+			['IMG_20.jpg', 'IMG_21.jpg', 'IMG_22.jpg'].map((picture) => ({
+				picture,
+				camera: 'Pixel 8'
+			}))
+		);
+		await expect
+			.poll(
+				() => document.querySelectorAll('.au-gallery-thumb .unreadable').length
+			)
+			.toBe(3);
+		await page.getByRole('button', { name: 'Search rows' }).click();
+		await userEvent.keyboard('Fujifilm');
+		await expect.poll(names).toEqual(['IMG_1.jpg', 'IMG_10.jpg']);
+		expect(document.querySelector('.au-gallery')?.textContent).toContain(
+			'2 of 6 pictures'
+		);
+	});
+});

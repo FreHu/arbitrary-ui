@@ -9,6 +9,7 @@ import {
 } from '@arbitrary-ui/core/infer/binary-testing';
 import { isPicture, pictureFormat } from './picture-format';
 import { pictureDocument } from './picture';
+import { exifBlock } from './exif-testing';
 
 /** A PNG chunk; the CRC isn't checked by the reader, so zeros stand in for it. */
 const chunk = (type: string, data: number[] | Uint8Array) =>
@@ -46,71 +47,6 @@ async function deflate(s: string): Promise<Uint8Array> {
 		.stream()
 		.pipeThrough(new CompressionStream('deflate'));
 	return new Uint8Array(await new Response(stream).arrayBuffer());
-}
-
-/**
- * A little-endian TIFF block as EXIF writes one: IFD0 (Make, Model, pointers), the EXIF IFD
- * (exposure 1/250 s, f/2.8, ISO 400, 35 mm, taken 2024-05-01 14:22:10 +02:00) and the GPS IFD
- * (50° 5' 0" N, 14° 25' 0" E, 200 m up).
- */
-function exifBlock(): Uint8Array {
-	type Entry = [tag: number, type: number, count: number, value: number[]];
-	const ascii = (s: string) => [...s].map((c) => c.charCodeAt(0)).concat(0);
-	const rational = (...pairs: [number, number][]) =>
-		pairs.flatMap(([n, d]) => [...u32le(n), ...u32le(d)]);
-	// Laid out after the header: IFD0, then the EXIF IFD, then GPS, then values too long for an entry.
-	const ifd0: Entry[] = [
-		[0x010f, 2, 0, ascii('Fujifilm')],
-		[0x0110, 2, 0, ascii('X-T4')],
-		[0x8769, 4, 1, []],
-		[0x8825, 4, 1, []]
-	];
-	const exif: Entry[] = [
-		[0x829a, 5, 1, rational([1, 250])],
-		[0x829d, 5, 1, rational([28, 10])],
-		[0x8827, 3, 1, u16le(400).concat(0, 0)],
-		[0x9003, 2, 0, ascii('2024:05:01 14:22:10')],
-		[0x9011, 2, 0, ascii('+02:00')],
-		[0x920a, 5, 1, rational([35, 1])]
-	];
-	const gps: Entry[] = [
-		[0x0001, 2, 2, ascii('N').concat(0, 0)],
-		[0x0002, 5, 3, rational([50, 1], [5, 1], [0, 1])],
-		[0x0003, 2, 2, ascii('E').concat(0, 0)],
-		[0x0004, 5, 3, rational([14, 1], [25, 1], [0, 1])],
-		[0x0006, 5, 1, rational([200, 1])]
-	];
-	const ifdSize = (e: Entry[]) => 2 + e.length * 12 + 4;
-	const exifAt = 8 + ifdSize(ifd0);
-	const gpsAt = exifAt + ifdSize(exif);
-	let dataAt = gpsAt + ifdSize(gps);
-	const data: number[] = [];
-	const write = (entries: Entry[]) => {
-		const out = [...u16le(entries.length)];
-		for (const [tag, type, count, value] of entries) {
-			const n = type === 2 && count === 0 ? value.length : count;
-			let field: number[];
-			if (tag === 0x8769) field = u32le(exifAt);
-			else if (tag === 0x8825) field = u32le(gpsAt);
-			else if (value.length <= 4) field = [...value, 0, 0, 0, 0].slice(0, 4);
-			else {
-				field = u32le(dataAt);
-				data.push(...value);
-				dataAt += value.length;
-			}
-			out.push(...u16le(tag), ...u16le(type), ...u32le(n), ...field);
-		}
-		return out.concat(0, 0, 0, 0);
-	};
-	return bytes(
-		'II',
-		[42, 0],
-		u32le(8),
-		write(ifd0),
-		write(exif),
-		write(gps),
-		data
-	);
 }
 
 describe('pictureFormat', () => {
@@ -249,7 +185,18 @@ describe('isPicture', () => {
 
 describe('pictureDocument', () => {
 	it('names the picture, then what its headers and its EXIF say: camera, exposure, when with its offset, where', async () => {
-		const exif = exifBlock();
+		const exif = exifBlock({
+			make: 'Fujifilm',
+			model: 'X-T4',
+			taken: '2024:05:01 14:22:10',
+			offset: '+02:00',
+			exposure: true,
+			gps: {
+				lat: [50, 5],
+				lon: [14, 25],
+				altitude: 200
+			}
+		});
 		const jpeg = bytes(
 			[0xff, 0xd8],
 			[0xff, 0xe1],
@@ -263,6 +210,7 @@ describe('pictureDocument', () => {
 			picture: 'cat.jpg',
 			format: 'JPEG',
 			mimeType: 'image/jpeg',
+			fileSize: jpeg.length,
 			width: 4000,
 			height: 3000,
 			bitDepth: 8,
@@ -293,6 +241,7 @@ describe('pictureDocument', () => {
 			picture: 'render.png',
 			format: 'PNG',
 			mimeType: 'image/png',
+			fileSize: picture.length,
 			width: 2,
 			height: 2,
 			bitDepth: 8,

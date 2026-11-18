@@ -1,0 +1,27 @@
+// Written by `npm run i18n` from en.yaml: each message's arguments, `never` for none.
+export interface MessageArgs {
+	'pictures.gallery.byName': never;
+	'pictures.gallery.byTaken': never;
+	'pictures.gallery.byTakenTitle': never;
+	'pictures.gallery.camera': never;
+	'pictures.gallery.close': never;
+	'pictures.gallery.closeTitle': never;
+	'pictures.gallery.count': { count: number; n: string | number };
+	'pictures.gallery.countOf': { n: string | number; total: string | number };
+	'pictures.gallery.dimensions': never;
+	'pictures.gallery.fileSize': never;
+	'pictures.gallery.location': never;
+	'pictures.gallery.name': never;
+	'pictures.gallery.next': never;
+	'pictures.gallery.nextTitle': never;
+	'pictures.gallery.pixels': { height: string | number; width: string | number };
+	'pictures.gallery.place': { latitude: string | number; longitude: string | number };
+	'pictures.gallery.position': { at: string | number; total: string | number };
+	'pictures.gallery.previous': never;
+	'pictures.gallery.previousTitle': never;
+	'pictures.gallery.sortBy': never;
+	'pictures.gallery.taken': never;
+	'pictures.gallery.unreadable': never;
+	'pictures.sidebar.showFolder': { name: string | number };
+	'pictures.sidebar.showFolderTitle': never;
+}

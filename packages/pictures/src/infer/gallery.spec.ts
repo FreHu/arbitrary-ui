@@ -1,0 +1,138 @@
+import { afterAll, describe, expect, it } from 'vitest';
+import { parseJson } from '@arbitrary-ui/core/infer/json';
+import {
+	install,
+	structureViewOf,
+	togetherIn,
+	uninstall
+} from '@arbitrary-ui/core/plugins';
+import { combineFiles } from '@arbitrary-ui/core/input/combine';
+import { picturesCore } from '../core';
+import { detailRows, galleryOrder, pictureColumn } from './gallery';
+
+install(picturesCore);
+afterAll(() => uninstall('pictures'));
+
+const DOT =
+	'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+
+describe('a folder of pictures', () => {
+	it('offers the pictures right in a folder together, from two on', () => {
+		const files = [
+			'trip/IMG_10.jpg',
+			'trip/IMG_2.JPG',
+			'trip/notes.json',
+			'trip/raw/IMG_3.png',
+			'one/only.png',
+			'a.webp',
+			'b.heic'
+		].map((path) => ({ path }));
+		const paths = (dir: string) =>
+			togetherIn(files, dir).flatMap((g) => g.files.map((f) => f.path));
+		expect(paths('trip')).toEqual(['trip/IMG_10.jpg', 'trip/IMG_2.JPG']);
+		expect(paths('one')).toEqual([]);
+		expect(paths('')).toEqual(['a.webp', 'b.heic']);
+		const [group] = togetherIn(files, 'trip');
+		expect(group.type.together?.label('trip')).toBe(
+			'Show the pictures in “trip”'
+		);
+	});
+
+	it('opened together, they become a gallery in the order their names give', () => {
+		const picture = (name: string) => ({
+			name,
+			text: `{ "picture": ${JSON.stringify(name)} }`
+		});
+		const c = combineFiles([
+			picture('IMG_10.jpg'),
+			picture('IMG_2.jpg'),
+			picture('IMG_1.png')
+		]);
+		expect(parseJson(c.text)).toEqual([
+			{ picture: 'IMG_1.png' },
+			{ picture: 'IMG_2.jpg' },
+			{ picture: 'IMG_10.jpg' }
+		]);
+		expect(JSON.parse(c.hints!)).toEqual({ $: { view: 'gallery' } });
+	});
+});
+
+describe('the gallery view', () => {
+	it('shows rows that each hold a picture in the folder or in the data, not on the web', () => {
+		expect(pictureColumn([{ picture: 'a.jpg' }, { picture: 'b/c.png' }])).toBe(
+			'picture'
+		);
+		expect(pictureColumn([{ id: 1, photo: DOT }])).toBe('photo');
+		expect(
+			pictureColumn([{ picture: 'https://example.com/a.jpg' }])
+		).toBeUndefined();
+		expect(
+			pictureColumn([{ picture: 'a.jpg' }, { name: 'x' }])
+		).toBeUndefined();
+		expect(pictureColumn([])).toBeUndefined();
+		const view = structureViewOf([{ picture: 'a.jpg' }], {
+			hint: { view: 'gallery' }
+		} as Parameters<typeof structureViewOf>[1]);
+		expect(view?.view.name).toBe('gallery');
+		expect(view?.model).toBe('picture');
+	});
+
+	it('orders by name, numbers as numbers, or by when taken, the undated last', () => {
+		const rows = [
+			{ picture: 'IMG_10.jpg', taken: '2024-05-02T08:00:00' },
+			{ picture: 'IMG_2.jpg' },
+			{ picture: 'IMG_1.jpg', taken: '2024-05-03T08:00:00+02:00' },
+			{ picture: 'IMG_3.jpg', taken: '2023-12-31T23:00:00' },
+			{ picture: 'IMG_0.jpg' }
+		];
+		const names = (order: 'name' | 'taken') =>
+			galleryOrder(rows, 'picture', order).map((i) => rows[i].picture);
+		expect(names('name')).toEqual([
+			'IMG_0.jpg',
+			'IMG_1.jpg',
+			'IMG_2.jpg',
+			'IMG_3.jpg',
+			'IMG_10.jpg'
+		]);
+		expect(names('taken')).toEqual([
+			'IMG_3.jpg',
+			'IMG_10.jpg',
+			'IMG_1.jpg',
+			'IMG_0.jpg',
+			'IMG_2.jpg'
+		]);
+	});
+
+	it("tables each picture's name, date, camera, size, dimensions and location as text", () => {
+		const rows = detailRows(
+			[
+				{
+					picture: 'trip/cat.jpg',
+					taken: '2024-05-01T14:22:10+02:00',
+					camera: 'Fujifilm X-T4',
+					fileSize: 2048,
+					width: 4000,
+					height: 3000,
+					location: { latitude: 50 + 5 / 60, longitude: 14 + 25 / 60 }
+				},
+				{ picture: 'dog.png' }
+			],
+			'picture',
+			{ locale: 'en-US' }
+		);
+		expect(rows).toEqual([
+			{
+				key: 0,
+				cells: {
+					name: 'cat.jpg',
+					taken: '2024-05-01T14:22:10+02:00',
+					camera: 'Fujifilm X-T4',
+					fileSize: 2048,
+					dimensions: '4,000 × 3,000',
+					location: '50.08333, 14.41667'
+				}
+			},
+			{ key: 1, cells: { name: 'dog.png' } }
+		]);
+	});
+});

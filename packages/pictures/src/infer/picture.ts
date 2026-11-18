@@ -113,6 +113,7 @@ export async function pictureDocument(
 	const doc: Record<string, unknown> = { picture: name, format: f.format };
 	// Stated, so the viewer shows it as a picture whatever its name says (holiday.mp3).
 	if (f.format !== 'unknown') doc.mimeType = MEDIA_TYPES[f.format];
+	doc.fileSize = bytes.length;
 	for (const k of [
 		'width',
 		'height',

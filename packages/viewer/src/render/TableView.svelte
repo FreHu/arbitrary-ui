@@ -177,7 +177,8 @@
 		belowToolbar,
 		previous,
 		onlyIn,
-		calculated
+		calculated,
+		onmatched
 	}: {
 		columns: ColumnKey[];
 		rows: Row[];
@@ -208,6 +209,8 @@
 		onlyIn?: Map<RowKey, 'before' | 'after'>;
 		/** Columns the caller calculated, e.g. a grouped view's counts and sums: marked as such. */
 		calculated?: ColumnKey[];
+		/** The rows the search and filters leave, each time they change: for a view that shows them too. */
+		onmatched?: (rows: Row[]) => void;
 	} = $props();
 
 	/*
@@ -259,6 +262,10 @@
 		count: fmtCount
 	});
 	const { filters, differs, isOpen, toggleGroup, mixedMoney } = rv;
+	$effect(() => {
+		const matched = rv.filtered;
+		if (onmatched) untrack(() => onmatched(matched));
+	});
 	const { signed } = cm;
 	const setSort = (c: ColumnKey | undefined, dir?: SortDir) =>
 		rv.setSort(c, dir);
