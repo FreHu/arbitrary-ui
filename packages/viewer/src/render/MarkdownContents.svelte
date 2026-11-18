@@ -32,6 +32,7 @@
 	import HeadingList from './HeadingList.svelte';
 	import { pathAttr, settings } from './context';
 	import { goTo } from './links';
+	import { shadowOf } from './shadow';
 
 	/**
 	 * A markdown document's outline, part of the document: "On this page" beside the text when
@@ -107,8 +108,7 @@
 			if (at === document.documentElement || at === document.body) return;
 			if (/auto|scroll|overlay/.test(getComputedStyle(at).overflowY))
 				return at as HTMLElement;
-			const root = at.getRootNode();
-			at = at.parentElement ?? (root instanceof ShadowRoot ? root.host : null);
+			at = at.parentElement ?? shadowOf(at)?.host ?? null;
 		}
 		return undefined;
 	}

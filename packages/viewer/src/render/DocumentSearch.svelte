@@ -10,7 +10,7 @@
 	import { countFormatter } from './context';
 	import type { DocSource } from './doc-source';
 	import { DocumentFind } from './document-find.svelte';
-	import { focusedNear, focusLost, keyboardAt } from './shadow';
+	import { focusedNear, focusLost, keyboardAt, rootOf } from './shadow';
 
 	/**
 	 * A search over every value of the document, wherever it sits: each value found is listed
@@ -161,7 +161,7 @@
 					onclose={() => inBackground(close())}
 					ondown={() =>
 						// Into the list, as a menu's arrow does.
-						(input?.getRootNode() as Document | ShadowRoot | undefined)
+						(input && rootOf(input))
 							?.getElementById(results)
 							?.querySelector<HTMLElement>('.au-find-current, .au-find-hit')
 							?.focus()}

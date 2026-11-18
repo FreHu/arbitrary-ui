@@ -7,6 +7,10 @@ export function shadowOf(node: Node): ShadowRoot | undefined {
 	return root instanceof ShadowRoot ? root : undefined;
 }
 
+/** The shadow root `node` is in, else the page's document: where to look up its neighbours. */
+export const rootOf = (node: Node): Document | ShadowRoot =>
+	shadowOf(node) ?? document;
+
 /** The focused element as `node`'s side sees it: from outside a shadow root, it is the root's host. */
 export const focusedNear = (node: Node) =>
 	(shadowOf(node) ?? document).activeElement;

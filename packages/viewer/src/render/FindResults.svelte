@@ -6,6 +6,7 @@
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 	import type { ValueHit } from '@arbitrary-ui/core/infer/value-search';
 	import { inBackground } from './in-background';
+	import { rootOf } from './shadow';
 	import { hintAt, settings, type RenderSettings } from './context';
 	import type { DocumentFind } from './document-find.svelte';
 	import { markdownHitName } from './markdown-names';
@@ -74,9 +75,9 @@
 			next =
 				i > 0
 					? hits[i - 1]
-					: (
-							list.getRootNode() as Document | ShadowRoot
-						).querySelector<HTMLElement>(`[aria-controls="${CSS.escape(id)}"]`);
+					: rootOf(list).querySelector<HTMLElement>(
+							`[aria-controls="${CSS.escape(id)}"]`
+						);
 		else if (e.key === 'Home') next = hits[0];
 		else if (e.key === 'End') next = hits.at(-1);
 		else return;
