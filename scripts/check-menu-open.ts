@@ -10,6 +10,7 @@
  */
 import { chromium, type Page } from 'playwright';
 import { APP_URL as URL } from './lib/app.ts';
+import { median } from './lib/stats.ts';
 
 const CLICKS = 8;
 
@@ -64,8 +65,6 @@ async function openOnce(page: Page): Promise<Timing> {
 	await page.locator('[role=menu]').waitFor({ state: 'detached' });
 	return { shown: Math.round(t.shown), free: Math.round(t.free) };
 }
-
-const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[xs.length >> 1];
 
 const browser = await chromium.launch();
 try {

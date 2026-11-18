@@ -9,6 +9,7 @@
  */
 import { chromium, type BrowserContext, type Page } from 'playwright';
 import { heapMb } from './lib/app.ts';
+import { median } from './lib/stats.ts';
 import {
 	launchOptions,
 	openSidePanel,
@@ -57,9 +58,8 @@ async function measure(ctx: BrowserContext, site: Page) {
 	}, RUNS);
 	// Let the last copies arrive before weighing the heap.
 	await site.waitForTimeout(1000);
-	const sorted = times.sort((a, b) => a - b);
 	return {
-		medianMs: Math.round(sorted[sorted.length >> 1]),
+		medianMs: Math.round(median(times)),
 		heapMB: await heapMb(cdp)
 	};
 }

@@ -12,6 +12,7 @@ import type { AddressInfo } from 'node:net';
 import { chromium } from 'playwright';
 import { fold } from '../packages/core/src/infer/fold.ts';
 import { HUGE_TABLE, loadHugeOrders, repeatOrders } from './lib/huge-table.ts';
+import { median } from './lib/stats.ts';
 
 const ROWS = process.argv[2] ? Number(process.argv[2]) : undefined;
 const RUNS = 7;
@@ -130,11 +131,6 @@ function bench(text: string, runs: number): Report {
 		timings
 	};
 }
-
-const median = (xs: number[]) => {
-	const s = [...xs].sort((a, b) => a - b);
-	return s[s.length >> 1];
-};
 
 function print(title: string, r: Report, bytes: number) {
 	console.log(
