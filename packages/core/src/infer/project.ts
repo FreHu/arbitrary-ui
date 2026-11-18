@@ -1,5 +1,5 @@
 import { t } from '../i18n/language.svelte';
-import { columnKey, type ColumnKey, type Row } from './shape';
+import { columnKey, isPrimitive, type ColumnKey, type Row } from './shape';
 import {
 	extent,
 	finiteNumber,
@@ -38,7 +38,7 @@ export function leafPaths(
 			for (const item of v.slice(0, 20)) {
 				if (!isPlainObject(item)) continue;
 				for (const [k, x] of Object.entries(item)) {
-					if (x === null || typeof x !== 'object') out.add(`${prefix}[].${k}`);
+					if (isPrimitive(x)) out.add(`${prefix}[].${k}`);
 				}
 			}
 			return;
@@ -47,7 +47,7 @@ export function leafPaths(
 		for (const [k, x] of Object.entries(v)) {
 			const p = `${prefix}.${k}`;
 			if (isPlainObject(x) || Array.isArray(x)) walk(x, p, depth + 1);
-			else if (x === null || typeof x !== 'object') out.add(p);
+			else if (isPrimitive(x)) out.add(p);
 		}
 	};
 	for (const r of rows.slice(0, 200)) {

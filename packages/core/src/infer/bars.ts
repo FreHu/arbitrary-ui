@@ -1,6 +1,7 @@
 import { t } from '../i18n/language.svelte';
 import { amountOf, internalKey } from './guards';
 import { rawText } from './table';
+import { isPrimitive } from './shape';
 
 /** One colour per validated palette slot; past that, the smallest series fold into "Other". */
 export const MAX_SERIES = 8;
@@ -119,7 +120,7 @@ export function splitCandidates<C extends string>(
 		const seen = new Set<string>();
 		for (const r of sample) {
 			const v = r[c];
-			if (v !== null && typeof v === 'object') return false;
+			if (!isPrimitive(v)) return false;
 			seen.add(rawText(v));
 			if (seen.size > MAX_SPLIT_VALUES) return false;
 		}

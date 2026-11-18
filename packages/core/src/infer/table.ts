@@ -442,7 +442,7 @@ export function commonFields(rows: Row[]): Record<string, unknown> {
 	if (rows.length === 0) return {};
 	const out: Record<string, unknown> = {};
 	for (const [k, v] of Object.entries(rows[0].cells)) {
-		if (typeof v === 'object' && v !== null) continue;
+		if (!isPrimitive(v)) continue;
 		if (rows.every((r) => r.cells[k] === v)) out[k] = v;
 	}
 	return out;
