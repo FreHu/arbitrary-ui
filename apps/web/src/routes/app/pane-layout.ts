@@ -1,3 +1,5 @@
+import { load } from '@arbitrary-ui/core/input/storage';
+
 /** What a pane of the main area shows; 'none' leaves the pane out. */
 export type Pane = 'editor' | 'preview' | 'outline' | 'structure' | 'none';
 
@@ -29,18 +31,52 @@ export type StoredLayout = {
 	layout: string | null;
 };
 
+/** Where the reader's layout is kept, once they change it. */
+export const LAYOUT_STORE = {
+	panes: 'arbitrary-ui:panes',
+	stacked: 'arbitrary-ui:stacked',
+	rows: 'arbitrary-ui:rows',
+	layout: 'arbitrary-ui:layout'
+} as const;
+
+export const storedLayout = (): StoredLayout => ({
+	panes: load(LAYOUT_STORE.panes),
+	stacked: load(LAYOUT_STORE.stacked),
+	rows: load(LAYOUT_STORE.rows),
+	layout: load(LAYOUT_STORE.layout)
+});
+
+/** The layout a link opens with, where it names one (see readAddress). */
+export interface LinkedLayout {
+	panes?: [Pane, Pane];
+	stacked?: boolean;
+}
+
 /**
- * The main area as the reader left it, else as a viewer opens: the preview on top with most of
- * the height and the editor under it. A phone has no room for the editor: it starts without it.
+ * The main area as a link names it, else as the reader left it, else as a viewer opens: the
+ * preview on top with most of the height and the editor under it. A phone has no room for the
+ * editor: it starts without it. `fromLink`: the link shows it otherwise than the reader would
+ * have it, so what shows isn't theirs to keep until they change it.
  */
-export function initialLayout(stored: StoredLayout, wide: boolean) {
-	return {
+export function initialLayout(
+	stored: StoredLayout,
+	wide: boolean,
+	linked: LinkedLayout = {}
+) {
+	const own = {
 		panes: initialPanes(stored, wide),
 		stacked:
 			stored.stacked === null
 				? (stored.layout ?? 'below') === 'below'
-				: stored.stacked === 'true',
-		rows: Number(stored.rows) || DEFAULT_ROWS
+				: stored.stacked === 'true'
+	};
+	const panes = linked.panes ?? own.panes;
+	const stacked = linked.stacked ?? own.stacked;
+	return {
+		panes,
+		stacked,
+		rows: Number(stored.rows) || DEFAULT_ROWS,
+		fromLink: panes.join() !== own.panes.join() || stacked !== own.stacked
 	};
 }
 

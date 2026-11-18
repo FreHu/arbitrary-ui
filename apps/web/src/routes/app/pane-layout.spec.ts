@@ -13,7 +13,8 @@ describe('initialLayout', () => {
 		expect(initialLayout(NOTHING, true)).toEqual({
 			panes: ['preview', 'editor'],
 			stacked: true,
-			rows: DEFAULT_ROWS
+			rows: DEFAULT_ROWS,
+			fromLink: false
 		});
 		expect(DEFAULT_ROWS).toBeGreaterThan(50);
 	});
@@ -36,11 +37,35 @@ describe('initialLayout', () => {
 		).toEqual({
 			panes: ['editor', 'preview'],
 			stacked: false,
-			rows: 40
+			rows: 40,
+			fromLink: false
 		});
 		expect(
 			initialLayout({ ...NOTHING, panes: 'outline,preview' }, true).panes
 		).toEqual(['outline', 'preview']);
+	});
+
+	it('shows what a link names over the reader’s choice, the rest as they left it', () => {
+		const stored = {
+			...NOTHING,
+			panes: 'editor,preview',
+			stacked: 'true'
+		};
+		expect(
+			initialLayout(stored, true, { panes: ['outline', 'preview'] })
+		).toMatchObject({
+			panes: ['outline', 'preview'],
+			stacked: true,
+			fromLink: true
+		});
+		expect(initialLayout(stored, false, { stacked: false })).toMatchObject({
+			panes: ['editor', 'preview'],
+			stacked: false,
+			fromLink: true
+		});
+		expect(
+			initialLayout(stored, true, { panes: ['editor', 'preview'] }).fromLink
+		).toBe(false);
 	});
 
 	it("keeps the old layout buttons' choice", () => {

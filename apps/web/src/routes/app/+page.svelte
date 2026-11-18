@@ -163,6 +163,7 @@
 	import {
 		Workspace,
 		isCurrent,
+		supported,
 		type Current,
 		type Loaded,
 		type Sidecar
@@ -172,8 +173,17 @@
 		DEFAULT_ROWS,
 		initialLayout,
 		PANES,
+		storedLayout,
 		type Pane
 	} from './pane-layout.ts';
+	import { keepLayout } from './keep-layout.svelte.ts';
+	import {
+		addressQuery,
+		findLinked,
+		readAddress,
+		type FolderFile
+	} from './address.ts';
+	import LinkedFileBar from './LinkedFileBar.svelte';
 
 	type Tab = 'data' | 'hints' | 'css' | 'labels';
 	/** An editor pane: the tab it shows and its editors, one per tab. */
@@ -223,13 +233,9 @@
 		ownLabels: 'arbitrary-ui:own-labels',
 		folderLabels: 'arbitrary-ui:folder-labels',
 		folderLabelNames: 'arbitrary-ui:folder-label-names',
-		layout: 'arbitrary-ui:layout',
-		panes: 'arbitrary-ui:panes',
-		stacked: 'arbitrary-ui:stacked',
 		tab2: 'arbitrary-ui:tab-2',
 		example: 'arbitrary-ui:example',
 		split: 'arbitrary-ui:split',
-		rows: 'arbitrary-ui:rows',
 		sidebarWidth: 'arbitrary-ui:sidebar-width',
 		resultsHeight: 'arbitrary-ui:results-height',
 		tab: 'arbitrary-ui:tab',
@@ -241,11 +247,14 @@
 	/** localStorage holds ~5 MB per origin; bigger documents are not persisted. */
 	const MAX_SAVED_CHARS = 2_000_000;
 
+	/** What the address names: the file to open and the layout to show it in (see address.ts). */
+	const address = readAddress(location.search);
 	/** `?example=huge-table`: a link to one example opens it, as if this browser had nothing open. */
-	const linkedName = new URLSearchParams(location.search).get('example');
-	const linkedExample = linkedName
-		? exampleFromLink(allExamples, linkedName)
+	const linkedExample = address.example
+		? exampleFromLink(allExamples, address.example)
 		: undefined;
+	/** `?folder=handbook&file=docs/setup.md`: a file in a folder this browser remembers, opened once listed. */
+	const linkedFile = linkedExample ? undefined : address.inFolder;
 	const savedText = linkedExample ? null : load(STORE.text);
 	const savedExample = allExamples.find((e) => e.id === load(STORE.example));
 	const initialExample =
@@ -286,15 +295,8 @@
 	const wideQuery = matchMedia('(min-width: 768px)');
 	let wide = $state(wideQuery.matches);
 	wideQuery.addEventListener('change', (e) => (wide = e.matches));
-	const initial = initialLayout(
-		{
-			panes: load(STORE.panes),
-			stacked: load(STORE.stacked),
-			rows: load(STORE.rows),
-			layout: load(STORE.layout)
-		},
-		wideQuery.matches
-	);
+	// A link's layout shows for this visit; the reader's own stays kept (see keepLayout).
+	const initial = initialLayout(storedLayout(), wideQuery.matches, address);
 	/** The main area's two panes: left and right, or top and bottom. */
 	let panes = $state(initial.panes);
 	/** The panes one above the other rather than side by side. */
@@ -616,6 +618,11 @@
 			(async () => {
 				await ws.init();
 				// The reader may have opened something while the folders were listing: keep it.
+				const waiting =
+					linkedFile && !handedOff && !ws.current && !opened.length
+						? await openFolderFile(linkedFile)
+						: undefined;
+				// A link's file that can't open yet leaves the page as a visit without it opens.
 				if (
 					lastFile
 					&& !handedOff
@@ -624,6 +631,7 @@
 					&& !exampleId
 				)
 					await openDoc(lastFile);
+				waitFor(waiting);
 			})().finally(() => (restoring = false))
 		);
 		return stop;
@@ -632,6 +640,66 @@
 		if (ws.current) save(STORE.current, JSON.stringify(ws.current));
 		else remove(STORE.current);
 	});
+
+	/** The open file's folder and path, when it is a file in a remembered folder. */
+	const shownInFolder = $derived.by((): FolderFile | undefined => {
+		const at = ws.current;
+		const o = ws.opened.find((x) => x.entry.id === at?.id);
+		return at?.path && o?.entry.kind === 'folder'
+			? { folder: o.entry.name, file: at.path }
+			: undefined;
+	});
+	/** Why a link's file in a folder couldn't open yet. */
+	interface Waiting {
+		link: FolderFile;
+		problem: 'reconnect' | 'unknown' | 'missing' | 'unsupported';
+		/** The remembered folder to read again. */
+		id?: string;
+	}
+	/** What shows, to tell when the reader opens something else. */
+	const shownKey = () =>
+		JSON.stringify([ws.current ?? null, exampleId, opened.length]);
+	/**
+	 * A link's file that couldn't open yet: the banner says why, and the address keeps naming it
+	 * until the reader opens something else.
+	 */
+	let linkWaiting = $state<Waiting & { over: string }>();
+	const waitFor = (w: Waiting | undefined) =>
+		(linkWaiting = w && { ...w, over: shownKey() });
+	$effect(() => {
+		if (linkWaiting && shownKey() !== linkWaiting.over) linkWaiting = undefined;
+	});
+	/** A link's file in a folder, opened where the folder is remembered and may be read; else why not. */
+	async function openFolderFile(
+		link: FolderFile
+	): Promise<Waiting | undefined> {
+		if (!supported()) return { link, problem: 'unsupported' };
+		const found = findLinked(ws.opened, link);
+		if ('open' in found) {
+			await openDoc(found.open);
+			return undefined;
+		}
+		if ('reconnect' in found)
+			return {
+				link,
+				problem: 'reconnect',
+				id: found.reconnect
+			};
+		return { link, problem: 'missing' in found ? 'missing' : 'unknown' };
+	}
+	/** The waiting link's button: the folder read again, or picked, then its file opened. */
+	async function letLinkOpen() {
+		const w = linkWaiting;
+		if (!w) return;
+		if (w.id) {
+			if ((await ws.reconnect(w.id)) === 'granted')
+				waitFor(await openFolderFile(w.link));
+			return;
+		}
+		const o = await ws.pickFolder();
+		// Whatever the folder picked is called, the link's path is looked for in it.
+		if (o) waitFor(await openFolderFile({ ...w.link, folder: o.entry.name }));
+	}
 
 	async function pickExample(id: string) {
 		const e = allExamples.find((x) => x.id === id);
@@ -1069,30 +1137,21 @@
 	function closeDrawer() {
 		if (narrow.current) sidebarOpen = false;
 	}
-	/**
-	 * Kept once the reader changes it, not before: a reader who never chose gets the default the
-	 * app has on their next visit, not the one it had on their first.
-	 */
-	function saveChanges(key: string, value: () => string) {
-		let first = true;
-		$effect(() => {
-			const v = value();
-			if (first) first = false;
-			else save(key, v);
-		});
-	}
-	saveChanges(STORE.panes, () => panes.join(','));
-	saveChanges(STORE.stacked, () => String(stackedChoice));
-	// The address names the example shown, so it can be copied and sent; never a file of the reader's.
+	// The address names what shows, so copying it gives a link that shows the same: the example
+	// or the file in a remembered folder (text pasted or files opened once have no address), and
+	// the layout. In place: no history entry per change.
 	$effect(() => {
 		const e = allExamples.find((x) => x.id === exampleId);
-		const url = new URL(location.href);
-		if (e) url.searchParams.set('example', exampleLink(e));
-		else url.searchParams.delete('example');
-		if (url.href === location.href) return;
+		const search = addressQuery(location.search, {
+			example: linkWaiting || !e ? undefined : exampleLink(e),
+			inFolder: linkWaiting?.link ?? shownInFolder,
+			panes,
+			stacked
+		});
+		if (search === location.search) return;
 		// The page's own address with only its query changed: already resolved, and resolve() takes no query.
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		goto(url, {
+		goto(`${location.pathname}${search}${location.hash}`, {
 			state: page.state,
 			shallow: true,
 			replace: true
@@ -1408,7 +1467,14 @@
 	let sidebarEl = $state<HTMLElement>();
 	const round = (n: number) => String(Math.round(n * 10) / 10);
 	$effect(() => save(STORE.split, round(split)));
-	saveChanges(STORE.rows, () => round(rows));
+	keepLayout(
+		() => ({
+			panes: panes.join(','),
+			stacked: String(stackedChoice),
+			rows: round(rows)
+		}),
+		initial.fromLink
+	);
 	$effect(() => save(STORE.sidebarWidth, round(sidebarWidth)));
 	$effect(() => save(STORE.resultsHeight, round(resultsHeight)));
 	/** Where the pointer is in the main area, in % of its width or height. */
@@ -1627,6 +1693,14 @@
 						const range = locate(text, path, textFormat);
 						if (range) inBackground(selectInEditor(range, from));
 					}}
+				/>
+			{/if}
+			{#if linkWaiting}
+				<LinkedFileBar
+					link={linkWaiting.link}
+					problem={linkWaiting.problem}
+					onaction={startInBackground(letLinkOpen)}
+					ondismiss={() => (linkWaiting = undefined)}
 				/>
 			{/if}
 			{#if conflict}
