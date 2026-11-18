@@ -119,7 +119,15 @@ export function tableViewEdits(
 		return hintFromFilter(f, columnValueKeys(cm.rows, c)) ?? null;
 	};
 	const { sort } = choices;
+	const touched = cm.userDetails.size > 0;
+	/** Cards are one hint on the table; otherwise each column says, the hinted cards' too. */
+	const detailOf = (c: ColumnKey) =>
+		cm.cards
+			? undefined
+			: (cm.userDetails.get(c)
+				?? (hint?.cards && touched ? cm.isDetail(c) : undefined));
 	return [
+		...edit(path, 'cards', touched ? cm.cards || null : undefined, hint?.cards),
 		...edit(
 			path,
 			'sort',
@@ -153,7 +161,7 @@ export function tableViewEdits(
 			const h = cm.columnHints.get(c);
 			const date = cm.userDateFormats.get(c);
 			const pin = cm.userPins.get(c);
-			const detail = cm.userDetails.get(c);
+			const detail = detailOf(c);
 			const hidden = cm.userHidden.get(c);
 			return [
 				...edit(at, 'filter', filterOf(c), h?.filter),
@@ -172,8 +180,9 @@ export function tableViewEdits(
 				...edit(
 					at,
 					'detail',
-					detail === false ? null : detail,
-					h?.detail || undefined
+					// Among cards, a column kept out of them by its hint joins them.
+					detail === false || (cm.cards && h?.detail === false) ? null : detail,
+					cm.cards ? h?.detail : h?.detail || undefined
 				),
 				// Only what differs from the rare-column rule, which every host applies anyway.
 				...edit(

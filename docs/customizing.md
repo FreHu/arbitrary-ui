@@ -100,7 +100,8 @@ Tables:
 - `width`, on a column: its width in pixels, as dragging its edge sets it. A double-click on the edge still fits it to its content.
 - `order`: the columns to lead with; the others follow instead of hiding.
 - `pinned`: keep a column at an edge while the table scrolls sideways: `true` or `"left"` for the left, `"right"` for the right (a total, a status). Also from the column's menu.
-- `detail`: show a column in full on a line under each row instead of as a column (a description, a message). Search, sort and filters still use it. Cards (the column chooser's **Show as cards**) are every column as `detail: true`; Save to hints writes them that way.
+- `detail`: show a column in full on a line under each row instead of as a column (a description, a message). Search, sort and filters still use it.
+- `cards`, on the table: `true` shows every column below its row, so each row reads as a card of fields, as the column chooser's **Show as cards** does, and Save to hints writes it so. A column's own `"detail": false` keeps it a column.
 - `pageSize`: rows per page. Unset, the reader's **Rows per page** in the display settings, else 25.
 - `sort`, on the table (`$` for a root list, `orders` for a list inside): the column it opens sorted by, `"amount"`, or `{ "by": "amount", "dir": "desc" }`.
 - `filter`, on a column: what it opens filtered to. The reader can change or clear it; cleared, it stays cleared.

@@ -76,18 +76,62 @@ describe('cards', () => {
 			table().querySelector('tr.au-detail .detail-label')?.textContent?.trim()
 		).toBe('ID');
 		expect(menuLines()[0]).toBe('Show all columns [Show as cards] [x]');
-		// Saved as each column's detail, as a single column's is.
-		await expect.poll(() => edits().length).toBeGreaterThan(5);
-		expect(
-			edits().every((e) => e.option === 'detail' && e.value === true)
-		).toBe(true);
-		expect(edits().map((e) => e.pattern)).toContain('$[].status');
+		// Saved as one hint on the table, not as each column's detail.
+		await expect.poll(edits).toEqual([
+			{
+				pattern: '$',
+				option: 'cards',
+				value: true
+			}
+		]);
 
 		await cardsButton().click();
 		await expect.poll(headings).toContain('status');
 		expect(table().classList).not.toContain('au-cards');
 		expect(detailKeys()).toEqual([]);
 		await expect.poll(edits).toEqual([]);
+	});
+
+	it('a cards hint opens it as cards but for a column that says otherwise; turned on, that column joins them', async () => {
+		const edits = await showReporting(
+			orders,
+			'{ "$": { "cards": true }, "status": { "detail": false } }'
+		);
+		await expect.poll(headings).toEqual(['status']);
+		expect(detailKeys()[0]).toContain('orderNumber');
+		expect(detailKeys()[0]).not.toContain('status');
+
+		await chooser().click();
+		await cardsButton().click();
+		await expect.poll(headings).toEqual([]);
+		// The hint that kept it out comes off the key it is written on.
+		await expect.poll(edits).toEqual([
+			{
+				pattern: 'status',
+				option: 'detail',
+				value: undefined
+			}
+		]);
+		// Off again: back to how the hints opened it.
+		await cardsButton().click();
+		await expect.poll(headings).toEqual(['status']);
+		await expect.poll(edits).toEqual([]);
+	});
+
+	it('cards a hint made, turned off, come off the table', async () => {
+		const edits = await showReporting(orders, '{ "$": { "cards": true } }');
+		await expect.poll(headings).toEqual([]);
+		await chooser().click();
+		await cardsButton().click();
+		await expect.poll(() => headings().length).toBeGreaterThan(5);
+		expect(detailKeys()).toEqual([]);
+		await expect.poll(edits).toEqual([
+			{
+				pattern: '$',
+				option: 'cards',
+				value: undefined
+			}
+		]);
 	});
 
 	it('Show all columns ends them too, and keeps a detail chosen before', async () => {

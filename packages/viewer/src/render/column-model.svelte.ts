@@ -325,7 +325,10 @@ export class ColumnModel {
 
 	/** Shown in full on a line under each row instead of in a column of its own. */
 	isDetail = (c: ColumnKey) =>
-		this.userDetails.get(c) ?? this.columnHints.get(c)?.detail ?? false;
+		this.userDetails.get(c)
+		?? this.columnHints.get(c)?.detail
+		?? this.#host.hint()?.cards
+		?? false;
 
 	pinSide = (c: ColumnKey): PinSide | undefined => {
 		if (this.isDetail(c)) return undefined;

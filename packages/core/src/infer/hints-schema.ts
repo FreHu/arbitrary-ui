@@ -134,6 +134,11 @@ const HINT_PROPERTIES = {
 		description:
 			'On a column: show it in full on a line of its own under each row, across the table, instead of as a column (a description, a message). Search, sort and filters still use it'
 	},
+	cards: {
+		type: 'boolean',
+		description:
+			'On the table: true shows every column below its row, so each row reads as a card of fields, as the column chooser\'s Show as cards does. A column\'s own "detail": false keeps it a column'
+	},
 	get format() {
 		return choices(
 			"Force how a value is formatted, in place of what its key and value suggest; ignored for a value that can't be shown that way, and for an empty one",

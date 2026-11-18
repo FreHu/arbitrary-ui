@@ -168,6 +168,8 @@ export interface Hint {
 	pinned?: boolean | 'left' | 'right';
 	/** Table column shown in full on a line of its own under each row, rather than as a column. */
 	detail?: boolean;
+	/** On the table: every column below its row, each row a card; a column's own `detail` wins. */
+	cards?: boolean;
 	format?: FormatKind;
 	/**
 	 * Make each value a link: `{value}` is the value as written, encoded, in an http(s) template,
@@ -696,6 +698,7 @@ export function parseHints(text: string): ParsedHints {
 					break;
 				case 'hidden':
 				case 'detail':
+				case 'cards':
 				case 'collapsed':
 					if (typeof v === 'boolean') hint[k] = v;
 					else bad();
