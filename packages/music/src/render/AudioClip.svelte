@@ -26,6 +26,7 @@
 	import { mayLoad } from '@arbitrary-ui/viewer/render/web-media';
 	import { FileBeside } from '@arbitrary-ui/viewer/render/file-beside.svelte.ts';
 	import { playbackNearby, queueNearby } from './playback.svelte';
+	import { player } from './player.svelte';
 	import LyricText from './LyricText.svelte';
 	import QualityButton from './QualityButton.svelte';
 
@@ -49,13 +50,24 @@
 	 */
 	const MAX_DECODE = 400 * 1024 * 1024;
 
-	let el = $state<HTMLAudioElement>();
+	/** In a playlist, set when this track's sound plays across the page. */
+	const nearQueue = queueNearby();
+	const queue = $derived(stage ? nearQueue : undefined);
+	/** The track the page's player plays: shown here, played by it, not by an <audio> of its own. */
+	const shared = $derived(queue?.playing ? player : undefined);
+
+	let own = $state<HTMLAudioElement>();
+	const el = $derived(shared ? shared.el : own);
 	let box = $state<HTMLElement>();
-	let playing = $state(false);
-	let time = $state(0);
-	let duration = $state(NaN);
+	let ownPlaying = $state(false);
+	let ownTime = $state(0);
+	let ownDuration = $state(NaN);
+	const playing = $derived(shared ? shared.playback.playing : ownPlaying);
+	const time = $derived(shared ? shared.playback.time : ownTime);
+	const duration = $derived(shared ? shared.playback.duration : ownDuration);
 	let peaks = $state.raw<Peaks>();
-	let analyser = $state.raw<AnalyserNode>();
+	let ownAnalyser = $state.raw<AnalyserNode>();
+	const analyser = $derived(shared ? shared.analyser : ownAnalyser);
 	/**
 	 * A link plays from where it lives, never downloaded (the page may load media from the web,
 	 * not fetch data from it): only audio in the data, or in a file beside it, is drawn. Said
@@ -85,7 +97,8 @@
 	const readable = $derived(sound.inline || !!beside.url);
 
 	/** It couldn't play: a link that's gone, a format the browser can't read. */
-	let failed = $state(false);
+	let ownFailed = $state(false);
+	const failed = $derived(shared ? shared.failed : ownFailed);
 
 	/** Why there's nothing to draw: a file not in the folder, or a link played from where it lives. */
 	const captionTitle = $derived.by(() => {
@@ -100,15 +113,16 @@
 		return undefined;
 	});
 
-	const playback = { stop: () => el?.pause() };
+	const playback = { stop: () => own?.pause() };
 	const total = $derived(peaks?.duration ?? duration);
 	/** Sibling fields following this sound: synchronized lyrics. */
 	const nearby = playbackNearby();
 	const seekHere = (seconds: number) => {
-		if (!el) return;
-		el.currentTime = seconds;
-		time = seconds;
-		if (el.paused) inBackground(toggle(), el);
+		if (shared) return shared.seek(seconds);
+		if (!own) return;
+		own.currentTime = seconds;
+		ownTime = seconds;
+		if (own.paused) inBackground(toggle(), own);
 	};
 	// Given back when this player goes, so lyrics left beside no sound stop offering to play.
 	$effect(() => {
@@ -174,28 +188,36 @@
 	});
 	// A play asked for before the file was read starts once it is.
 	$effect(() => {
-		if (!beside.url || !playWhenRead || !el) return;
+		if (!beside.url || !playWhenRead || !own) return;
 		playWhenRead = false;
 		connect();
-		void el.play().catch(() => {});
+		void own.play().catch(() => {});
+	});
+	// The player's picture, once its sound is at hand here too.
+	$effect(() => {
+		if (shared && readable) shared.connect();
 	});
 
 	let wired: HTMLAudioElement | undefined;
 	function connect() {
 		// A link's sound comes from another origin: the analyser would hear only silence.
-		if (!el || wired === el || !readable) return;
+		if (!own || wired === own || !readable) return;
 		try {
 			const ctx = audioContext();
 			const a = spectrumTap(ctx);
-			ctx.createMediaElementSource(el).connect(a).connect(ctx.destination);
-			wired = el;
-			analyser = a;
+			ctx.createMediaElementSource(own).connect(a).connect(ctx.destination);
+			wired = own;
+			ownAnalyser = a;
 		} catch {
 			// Already wired elsewhere or blocked: play without the spectrogram.
 		}
 	}
 
 	async function toggle() {
+		if (shared) return shared.toggle();
+		// A playlist's track: the page's player takes the songs from here.
+		if (queue) return queue.start();
+		const el = own;
 		if (!el) return;
 		if (!el.paused) {
 			el.pause();
@@ -213,7 +235,7 @@
 			webAllowed = true;
 			await tick();
 		}
-		failed = false;
+		ownFailed = false;
 		connect();
 		try {
 			await el.play();
@@ -221,21 +243,11 @@
 		} catch (e) {
 			// Paused or replaced before it started is no failure.
 			if (!(e instanceof DOMException && e.name === 'AbortError')) {
-				failed = true;
+				ownFailed = true;
 				releasePlayback(playback);
 			}
 		}
 	}
-
-	/** In a playlist, set when this track's sound plays across the page. */
-	const nearQueue = queueNearby();
-	const queue = $derived(stage ? nearQueue : undefined);
-	let started = false;
-	$effect(() => {
-		if (!el || started || !queue?.autoplay) return;
-		started = true;
-		inBackground(toggle());
-	});
 
 	/** The sound's bytes, for its quality check: from the data, or from the file beside it. */
 	async function readBytes(): Promise<ArrayBuffer> {
@@ -244,11 +256,14 @@
 	}
 
 	function seek(f: number) {
-		if (el && Number.isFinite(el.duration)) el.currentTime = f * el.duration;
+		if (!el || !Number.isFinite(el.duration)) return;
+		if (shared) shared.seek(f * el.duration);
+		else el.currentTime = f * el.duration;
 	}
 
+	// The page's player plays on without the page.
 	onDestroy(() => {
-		el?.pause();
+		own?.pause();
 		releasePlayback(playback);
 	});
 </script>
@@ -338,21 +353,22 @@
 			src={sound.src}
 		/>
 	{/if}
-	<audio
-		bind:this={el}
-		{src}
-		preload={readable ? 'auto' : 'none'}
-		onplay={() => (playing = true)}
-		onerror={() => (failed = true)}
-		onpause={() => (playing = false)}
-		onended={() => {
-			playing = false;
-			releasePlayback(playback);
-			queue?.ended();
-		}}
-		ontimeupdate={() => (time = el?.currentTime ?? 0)}
-		onloadedmetadata={() => (duration = el?.duration ?? NaN)}
-	></audio>
+	{#if !shared}
+		<audio
+			bind:this={own}
+			{src}
+			preload={readable ? 'auto' : 'none'}
+			onplay={() => (ownPlaying = true)}
+			onerror={() => (ownFailed = true)}
+			onpause={() => (ownPlaying = false)}
+			onended={() => {
+				ownPlaying = false;
+				releasePlayback(playback);
+			}}
+			ontimeupdate={() => (ownTime = own?.currentTime ?? 0)}
+			onloadedmetadata={() => (ownDuration = own?.duration ?? NaN)}
+		></audio>
+	{/if}
 </div>
 
 <style>

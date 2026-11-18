@@ -15,6 +15,7 @@
 	import IconX from '~icons/lucide/x';
 	import changelogText from '../../../../../CHANGELOG.md?raw';
 	import ChangelogButton from '#web/changelog/ChangelogButton.svelte';
+	import { statusBarItems } from '@arbitrary-ui/viewer/plugins';
 	import { parseChangelog } from '#web/changelog/changelog.ts';
 	import { startFreezeRecorder } from '#web/debug/freeze.ts';
 	import {
@@ -2486,6 +2487,7 @@
 					disabled={!findable}
 				/>
 			</div>
+			{#each statusBarItems() as Item, i (i)}<Item />{/each}
 			<ChangelogButton entries={changelog} />
 		</footer>
 	</div>

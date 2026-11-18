@@ -99,7 +99,19 @@ export interface ViewerPlugin extends Plugin {
 	objectLayout?: () => LayOutObject;
 	/** Icons by the names its core half uses (FileType.together.icon). */
 	icons?: Record<string, Component<{ class?: string }>>;
+	/**
+	 * Shown in the status bar of a host that has one (the web app), for as long as the page
+	 * lives, whatever document is open: what goes on while the reader works (a song playing).
+	 * Hosts without one show nothing; the plugin works without it.
+	 */
+	statusBar?: Component;
 }
+
+/** What installed plugins show in a host's status bar. */
+export const statusBarItems = (): Component[] =>
+	(plugins() as ViewerPlugin[]).flatMap((p) =>
+		p.statusBar ? [p.statusBar] : []
+	);
 
 /** Starts every installed plugin's object layout: an object view calls it as it starts. */
 export const objectLayouts = (): LayOutObject[] =>

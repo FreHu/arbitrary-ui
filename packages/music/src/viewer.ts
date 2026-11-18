@@ -8,6 +8,7 @@ import LyricsValue from './render/LyricsValue.svelte';
 import PeaksView from './render/PeaksView.svelte';
 import PianoRollView from './render/PianoRollView.svelte';
 import PlaylistView from './render/PlaylistView.svelte';
+import NowPlaying from './render/NowPlaying.svelte';
 import { providePlayback, stageDepth } from './render/playback.svelte';
 import IconListMusic from '~icons/lucide/list-music';
 
@@ -22,6 +23,7 @@ export const music: ViewerPlugin = {
 		playlist: PlaylistView
 	},
 	icons: { playlist: IconListMusic },
+	statusBar: NowPlaying,
 	objectLayout: () => {
 		// A sound and its lyrics side by side in an object share where the sound is.
 		providePlayback();

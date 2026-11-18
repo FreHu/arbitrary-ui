@@ -80,6 +80,21 @@ music:
     # Caption under a sound wave drawing. {n} is the number of bars, {duration} the clip length, e.g.
     # 1:23.
     waveformTimed: 'Waveform · {count, plural, one {{n} column} other {{n} columns}} · {duration}'
+  # The small player in the status bar, which plays a playlist's songs on while the reader opens
+  # other files.
+  bar:
+    # Screen-reader name of the player's group of controls.
+    label: 'Song playing'
+    # Icon buttons, their screen-reader names and tooltips.
+    previous: 'Previous song'
+    previousTitle: 'Back to the start of the song; at its start, to the one before'
+    next: 'Next song'
+    stop: 'Stop'
+    stopTitle: 'Stops the songs and closes the player'
+    # Screen-reader name of the thin line showing how far the song is; dragging it moves the song.
+    position: 'Position in the song'
+    # After the song's title when its file couldn't be read or played.
+    couldNotPlay: "couldn't play"
   sidebar:
     # Screen-reader name of the icon button on a folder that holds songs. {name} is the folder name.
     playFolder: 'Play the songs in “{name}”'

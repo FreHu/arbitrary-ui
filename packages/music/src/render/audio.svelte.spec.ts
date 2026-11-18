@@ -18,6 +18,7 @@ import { music } from '../viewer';
 import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
 import '@arbitrary-ui/viewer/render/layout.css';
 import { wavUri } from './wav-for-specs';
+import { player } from './player.svelte';
 
 install(music);
 
@@ -155,12 +156,14 @@ describe('a playlist', () => {
 		expect(document.querySelectorAll('audio')).toHaveLength(1);
 
 		await page.getByRole('button', { name: /Second/ }).click();
-		expect(tracks()[1].current).toBe(true);
-		// Second plays, ends, and Third follows on its own.
+		await expect.poll(() => tracks()[1].current).toBe(true);
+		// Second plays, ends, and Third follows on its own, on the page's player.
 		await expect.poll(() => tracks()[2].current).toBe(true);
-		await expect
-			.poll(() => !document.querySelector('audio')!.paused || null)
-			.toBeTruthy();
+		await expect.poll(() => !player.el.paused || null).toBeTruthy();
+		expect(document.querySelectorAll('audio')).toHaveLength(0);
+		// With no status bar to stop it from, it stops when it goes.
+		cleanup();
+		expect(player.album).toBeUndefined();
 	});
 });
 

@@ -26,6 +26,7 @@ Open several songs together, or use the play button on a sidebar folder that hol
 - The track playing fills the page.
 - The songs are listed beside it, under the playing song's cover when it has one.
 - Click one to play it. The next starts when one ends.
+- The songs play on while you open other files. In the web app a small player in the status bar shows the song, its time and the lyric line being sung where there's room, with play and pause, the song before and after, and stop. The keyboard's media keys work too. Only the song playing is read from disk, and only as it plays. In the VS Code preview and the Chrome extension, which have no status bar, the songs stop with their page.
 - **Check the songs' quality**, under the list, checks them one after another (a downloaded album: is it the lossless it says?) and writes what each turned out to be under its title; the song playing shows its full result.
 
 ## Lyrics
@@ -59,6 +60,7 @@ As the app's own ([customizing.md](../../docs/customizing.md#custom-css)):
 | `.au-sung-full`                                          | The lyrics sung over a full-screen picture                                     |
 | `.au-lyrics`, `.au-lyric`                                | Synchronized lyrics, each line (`aria-current` on the one being sung)          |
 | `.au-playlist`, `.au-tracks`, `.au-track`                | A playlist, its list of songs, each song (`aria-current` on the one playing)   |
+| `.au-now-playing`, `.au-now-lyric`                       | The player in the status bar, and the lyric line being sung in it              |
 | `.au-quality`, `.au-quality-report`                      | A song's quality check, and what it found                                      |
 | `.au-quality-badge`, `.au-quality-picture`               | The verdict's tag (`.good`, `.doubtful`, `.bad`), the whole track's picture    |
 

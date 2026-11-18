@@ -1,5 +1,13 @@
 // Written by `npm run i18n` from en.yaml: each message's arguments, `never` for none.
 export interface MessageArgs {
+	'music.bar.couldNotPlay': never;
+	'music.bar.label': never;
+	'music.bar.next': never;
+	'music.bar.position': never;
+	'music.bar.previous': never;
+	'music.bar.previousTitle': never;
+	'music.bar.stop': never;
+	'music.bar.stopTitle': never;
 	'music.couldNotPlay': { caption: string | number };
 	'music.couldNotPlayTitle': { src: string | number };
 	'music.elapsedOf': { length: string | number; time: string | number };

@@ -77,6 +77,15 @@ music:
     # Caption under a sound wave drawing. {n} is the number of bars, {duration} the clip length, e.g.
     # 1:23.
     waveformTimed: 'Форма хвилі · {count, plural, one {{n} стовпець} few {{n} стовпці} many {{n} стовпців} other {{n} стовпця}} · {duration}'
+  bar:
+    label: 'Пісня, що грає'
+    previous: 'Попередня пісня'
+    previousTitle: 'На початок пісні; на її початку — до попередньої'
+    next: 'Наступна пісня'
+    stop: 'Зупинити'
+    stopTitle: 'Зупиняє пісні й закриває плеєр'
+    position: 'Місце в пісні'
+    couldNotPlay: 'не вдалося відтворити'
   sidebar:
     # Screen-reader name of the icon button on a folder that holds songs. {name} is the folder name.
     playFolder: 'Відтворити пісні з «{name}»'

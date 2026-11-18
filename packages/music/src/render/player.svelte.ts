@@ -1,0 +1,244 @@
+import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
+import { isLrc, parseLrc } from '../infer/lrc';
+import {
+	audioContext,
+	claimPlayback,
+	releasePlayback,
+	spectrumTap
+} from './audio';
+import { Playback } from './playback.svelte';
+
+/** A song of an album, as the player needs it once the page that listed it is gone. */
+export interface Song {
+	/** What the data names: a path beside it, a `data:` or `blob:` URL, a link. */
+	src: string;
+	title: string;
+	artist?: string;
+	album?: string;
+	/** A `data:image/…` URL. */
+	cover?: string;
+	/** Its synchronized lyrics as LRC, when it has them. */
+	lyrics?: string;
+	local: boolean;
+	onWeb: boolean;
+}
+
+/** A playlist handed to the player: its songs, and how to reach their files. */
+export interface Album {
+	/** The same songs give the same id, so a page showing them again knows they're playing. */
+	id: string;
+	songs: Song[];
+	/** A song beside the data, by its path: a file from disk, read only while it plays. */
+	file(src: string): Promise<Blob | undefined>;
+	/** Whether a song on the web may load: the reader's setting, else they're asked. */
+	mayLoad(src: string): Promise<boolean>;
+}
+
+export const albumId = (songs: Song[]) =>
+	JSON.stringify(songs.map((s) => [s.src, s.title]));
+
+/** A row's synchronized lyrics: its first text that is LRC. */
+export const lyricsIn = (row: Record<string, unknown>) =>
+	Object.values(row).find(
+		(v): v is string => typeof v === 'string' && v.includes('\n') && isLrc(v)
+	);
+
+/**
+ * The album playing, for the whole page: one <audio>, which the playlist's page and the status
+ * bar both drive, so the songs go on while the reader opens other files. Holds the songs' files,
+ * not their bytes: only the one playing is read, as the browser streams it.
+ */
+export class Player {
+	album = $state.raw<Album>();
+	at = $state(0);
+	/** Where the song is and its lyrics: the line being sung, and seeking from a line. */
+	readonly playback = new Playback();
+	/** The song couldn't be read or played. */
+	failed = $state(false);
+	/** Status bars showing the player: with none, leaving the playlist stops it. */
+	shownIn = $state(0);
+	analyser = $state.raw<AnalyserNode>();
+
+	song = $derived(this.album?.songs[this.at]);
+	hasNext = $derived(!!this.album && this.at < this.album.songs.length - 1);
+
+	#el: HTMLAudioElement | undefined;
+	#url: string | undefined;
+	/** The files beside the data, found when the album started: the page that knew the folder may go. */
+	#files: (Blob | undefined)[] = [];
+	#loading = 0;
+	readonly #claim = { stop: () => this.#el?.pause() };
+
+	constructor() {
+		this.playback.seek = (s) => this.seek(s);
+	}
+
+	/** The one element that plays, made on the first play. */
+	get el(): HTMLAudioElement {
+		if (this.#el) return this.#el;
+		const a = new Audio();
+		const p = this.playback;
+		a.preload = 'auto';
+		a.addEventListener('play', () => (p.playing = true));
+		a.addEventListener('pause', () => (p.playing = false));
+		a.addEventListener('timeupdate', () => (p.time = a.currentTime));
+		a.addEventListener('loadedmetadata', () => (p.duration = a.duration));
+		a.addEventListener('error', () => {
+			if (a.getAttribute('src')) this.failed = true;
+		});
+		a.addEventListener('ended', () => {
+			p.playing = false;
+			if (this.hasNext) inBackground(this.go(this.at + 1));
+			else releasePlayback(this.#claim);
+		});
+		mediaKeys(this);
+		return (this.#el = a);
+	}
+
+	/** Plays `album` from its song `at`: the songs beside the data found now, read as each plays. */
+	async start(album: Album, at: number) {
+		if (this.album?.id !== album.id) {
+			this.#files = await Promise.all(
+				album.songs.map((s) =>
+					s.local ? album.file(s.src).catch(() => undefined) : undefined
+				)
+			);
+			this.album = album;
+		}
+		await this.go(at);
+	}
+
+	/** Moves to song `at` and plays it. */
+	async go(at: number) {
+		const album = this.album;
+		const song = album?.songs[at];
+		if (!album || !song) return;
+		const run = ++this.#loading;
+		const el = this.el;
+		el.pause();
+		this.#revoke();
+		this.at = at;
+		this.failed = false;
+		this.playback.time = 0;
+		this.playback.duration = NaN;
+		this.playback.lines = (song.lyrics && parseLrc(song.lyrics)?.lines) || [];
+		let src: string | undefined = song.src;
+		if (song.local) {
+			const file = this.#files[at];
+			src = file && (this.#url = URL.createObjectURL(file));
+		} else if (song.onWeb && !(await album.mayLoad(song.src))) src = undefined;
+		if (run !== this.#loading) return;
+		if (!src) {
+			this.failed = true;
+			el.removeAttribute('src');
+			return;
+		}
+		el.src = src;
+		setMetadata(song);
+		await this.play();
+	}
+
+	async play() {
+		if (!this.song || this.failed) return;
+		claimPlayback(this.#claim);
+		// Heard through the analyser once a picture asked for it: the context must be running.
+		if (this.analyser) audioContext();
+		try {
+			await this.el.play();
+		} catch (e) {
+			// Paused or moved on before it started is no failure.
+			if (!(e instanceof DOMException && e.name === 'AbortError')) {
+				this.failed = true;
+				releasePlayback(this.#claim);
+			}
+		}
+	}
+
+	toggle() {
+		if (this.playback.playing) this.el.pause();
+		else inBackground(this.play());
+	}
+
+	next() {
+		if (this.hasNext) inBackground(this.go(this.at + 1));
+	}
+
+	/** Back to the song's start, or to the one before when it has only just begun, as players do. */
+	previous() {
+		if (this.playback.time > 3 || this.at === 0) this.seek(0);
+		else inBackground(this.go(this.at - 1));
+	}
+
+	seek(seconds: number) {
+		if (!this.#el || !this.song) return;
+		this.#el.currentTime = seconds;
+		this.playback.time = seconds;
+		if (this.#el.paused) inBackground(this.play());
+	}
+
+	/** Its sound through an analyser, for a picture of it; once, as an element feeds only one. */
+	connect(): AnalyserNode | undefined {
+		if (this.analyser || this.song?.onWeb) return this.analyser;
+		try {
+			const ctx = audioContext();
+			const a = spectrumTap(ctx);
+			ctx.createMediaElementSource(this.el).connect(a).connect(ctx.destination);
+			this.analyser = a;
+		} catch {
+			// Blocked: it plays without a picture.
+		}
+		return this.analyser;
+	}
+
+	/** Stops, and lets go of the album and its files. */
+	stop() {
+		this.#loading++;
+		if (this.#el) {
+			this.#el.pause();
+			this.#el.removeAttribute('src');
+			this.#el.load();
+		}
+		this.#revoke();
+		releasePlayback(this.#claim);
+		this.#files = [];
+		this.album = undefined;
+		this.at = 0;
+		this.failed = false;
+		this.playback.time = 0;
+		this.playback.duration = NaN;
+		this.playback.lines = [];
+		if ('mediaSession' in navigator) navigator.mediaSession.metadata = null;
+	}
+
+	#revoke() {
+		if (this.#url) URL.revokeObjectURL(this.#url);
+		this.#url = undefined;
+	}
+}
+
+/** The keyboard's and the system's media keys. */
+function mediaKeys(p: Player) {
+	if (!('mediaSession' in navigator)) return;
+	const m = navigator.mediaSession;
+	m.setActionHandler('play', () => inBackground(p.play()));
+	m.setActionHandler('pause', () => p.el.pause());
+	m.setActionHandler('nexttrack', () => p.next());
+	m.setActionHandler('previoustrack', () => p.previous());
+	m.setActionHandler('seekto', (d) => {
+		if (d.seekTime !== undefined) p.seek(d.seekTime);
+	});
+}
+
+/** What the system shows for the song: its media controls, the lock screen. */
+function setMetadata(song: Song) {
+	if (!('mediaSession' in navigator)) return;
+	navigator.mediaSession.metadata = new MediaMetadata({
+		title: song.title,
+		artist: song.artist ?? '',
+		album: song.album ?? '',
+		artwork: song.cover ? [{ src: song.cover }] : []
+	});
+}
+
+/** The page's one player. */
+export const player = new Player();

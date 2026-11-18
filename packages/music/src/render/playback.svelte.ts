@@ -34,11 +34,12 @@ const KEY = Symbol('playback');
 export const providePlayback = () => setContext(KEY, new Playback());
 export const playbackNearby = (): Playback | undefined => getContext(KEY);
 
-/** A playlist's player: the track it shows starts on its own, and when it ends the next one does. */
+/** A playlist, for the track it shows: the page's player (player.svelte.ts) plays its songs. */
 export interface Queue {
-	/** The track was picked or reached, not just shown: it starts as soon as it can. */
-	readonly autoplay: boolean;
-	ended(): void;
+	/** The player is on this playlist, so the track shown is the one it plays. */
+	readonly playing: boolean;
+	/** Hands the playlist to the player, from the track shown. */
+	start(): void;
 }
 
 const QUEUE = Symbol('queue');

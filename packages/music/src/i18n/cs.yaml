@@ -77,6 +77,15 @@ music:
     # Caption under a sound wave drawing. {n} is the number of bars, {duration} the clip length, e.g.
     # 1:23.
     waveformTimed: 'Průběh · {count, plural, one {{n} sloupec} few {{n} sloupce} other {{n} sloupců}} · {duration}'
+  bar:
+    label: 'Hrající skladba'
+    previous: 'Předchozí skladba'
+    previousTitle: 'Na začátek skladby; na jejím začátku na předchozí'
+    next: 'Další skladba'
+    stop: 'Zastavit'
+    stopTitle: 'Zastaví skladby a zavře přehrávač'
+    position: 'Místo ve skladbě'
+    couldNotPlay: 'nejde přehrát'
   sidebar:
     # Screen-reader name of the icon button on a folder that holds songs. {name} is the folder name.
     playFolder: 'Přehrát skladby ze složky „{name}“'

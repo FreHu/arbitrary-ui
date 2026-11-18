@@ -14,6 +14,8 @@
 	import ClockTime from './ClockTime.svelte';
 	import ObjectView from '@arbitrary-ui/viewer/render/ObjectView.svelte';
 	import { provideQueue } from './playback.svelte';
+	import { albumId, lyricsIn, player, type Song } from './player.svelte';
+	import { mayLoad } from '@arbitrary-ui/viewer/render/web-media';
 	import { onDestroy, untrack } from 'svelte';
 	import { keyWords } from '@arbitrary-ui/core/infer/keys';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
@@ -41,26 +43,62 @@
 	} = $props();
 
 	const s = settings();
-	let at = $state(0);
-	let autoplay = $state(false);
+
+	/** Each song's sound, and what the player shows of it once this page is gone. */
+	const sounds = $derived(
+		tracks.map((row) => {
+			const v = row[soundKey];
+			const sound =
+				typeof v === 'string' ? audioOf(v, keyWords(soundKey), row) : undefined;
+			const song: Song = {
+				src: sound?.src ?? String(v),
+				title: titleOf(row),
+				artist: text(row.artist),
+				album: text(row.album),
+				cover: coverOf(row),
+				lyrics: lyricsIn(row),
+				local: !!sound?.local,
+				onWeb: !!sound && !sound.inline && !sound.local
+			};
+			return { sound, song };
+		})
+	);
+	const id = $derived(albumId(sounds.map((x) => x.song)));
+	/** The page's player is on these songs: it says which plays. */
+	const mine = $derived(player.album?.id === id);
+	/** The track shown while the player is elsewhere. */
+	let shown = $state(0);
+	const at = $derived(mine ? player.at : shown);
 
 	function play(i: number) {
-		if (i === at) return;
-		at = i;
-		autoplay = true;
+		shown = i;
+		if (mine && i === player.at) return;
+		inBackground(
+			player.start(
+				{
+					id,
+					songs: sounds.map((x) => x.song),
+					file: async (src) => s.localFile?.(src),
+					mayLoad: (src) => mayLoad(s, src, 'sound')
+				},
+				i
+			)
+		);
 	}
 
 	provideQueue(
 		{
-			get autoplay() {
-				return autoplay;
+			get playing() {
+				return mine;
 			},
-			ended() {
-				if (at < tracks.length - 1) play(at + 1);
-			}
+			start: () => play(at)
 		},
 		untrack(() => path.length) + 1
 	);
+	// Without a status bar to stop it from, the songs stop with their page.
+	onDestroy(() => {
+		if (mine && !player.shownIn) player.stop();
+	});
 
 	const text = (v: unknown) =>
 		typeof v === 'string' || typeof v === 'number' ? String(v) : undefined;
@@ -101,20 +139,13 @@
 		return undefined;
 	}
 
-	/** Each song's sound, and how to read its bytes: from the data, or from the opened folder. */
-	function songs() {
-		return tracks.map((row) => {
-			const v = row[soundKey];
-			const sound =
-				typeof v === 'string' ? audioOf(v, keyWords(soundKey), row) : undefined;
-			const src = sound?.src ?? String(v);
-			return { src, read: sound && reader(sound) };
-		});
-	}
-
 	function checkAll() {
 		const width = songsBox?.closest('.playlist')?.clientWidth;
-		inBackground(album.run(songs(), pictureWidth(width)));
+		const songs = sounds.map(({ sound, song }) => ({
+			src: song.src,
+			read: sound && reader(sound)
+		}));
+		inBackground(album.run(songs, pictureWidth(width)));
 	}
 	const percent = $derived(percentText(album.check.progress, s.format.locale));
 
