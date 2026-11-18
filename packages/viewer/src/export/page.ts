@@ -1,3 +1,4 @@
+import { bytesToBase64 } from '@arbitrary-ui/core/infer/base64';
 import type { Hints, Path } from '@arbitrary-ui/core/infer/hints';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
@@ -116,14 +117,9 @@ const escapeHtml = (s: string) =>
 /** The script type of a document packed as gzip in base64 text. */
 export const PACKED_TYPE = 'application/gzip+base64';
 
-/** Bytes as base64, in chunks: one String.fromCharCode over 20 MB overflows the stack. */
 function toBase64(bytes: Uint8Array): string {
 	const native = (bytes as { toBase64?: () => string }).toBase64;
-	if (native) return native.call(bytes);
-	let s = '';
-	for (let i = 0; i < bytes.length; i += 0x8000)
-		s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-	return btoa(s);
+	return native ? native.call(bytes) : bytesToBase64(bytes);
 }
 
 function fromBase64(text: string): Uint8Array<ArrayBuffer> {
