@@ -18,7 +18,7 @@
 		firstShapes,
 		layOut,
 		type Box,
-		type Shape,
+		type MergedShape,
 		type StructureMatch
 	} from './structure-layout';
 
@@ -38,11 +38,11 @@
 
 	const structure = $derived(structureOf(value));
 	/** The shapes drawn as boxes: the first levels, then what the reader opens. */
-	const drawn = new SvelteSet<Shape>();
+	const drawn = new SvelteSet<MergedShape>();
 	/** Boxes opened to show every row. */
-	const allRows = new SvelteSet<Shape>();
+	const allRows = new SvelteSet<MergedShape>();
 	/** Rows a search's match brought into a box past its first ones. */
-	const alsoRows = new SvelteMap<Shape, Set<string>>();
+	const alsoRows = new SvelteMap<MergedShape, Set<string>>();
 	$effect.pre(() => {
 		const s = structure;
 		untrack(() => {
@@ -217,7 +217,7 @@
 	const tally = $derived.by(() => {
 		// Made anew with each reply and not changed after: not state.
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity
-		const byBox = new Map<Shape, Map<string, number>>();
+		const byBox = new Map<MergedShape, Map<string, number>>();
 		const rows: StructureMatch[] = [];
 		for (const p of find.found?.places.values() ?? []) {
 			const m = matchAt(structure, p.path);

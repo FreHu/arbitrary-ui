@@ -37,12 +37,12 @@ export interface Row {
 	/** The box its object, list or map is drawn in. */
 	child?: number;
 	/** Its object, list or map, when not drawn: a click draws it. */
-	closed?: Shape;
+	closed?: MergedShape;
 	/** The box it repeats, drawn already: recursion, folded into one box. */
 	back?: number;
 }
 
-export type Shape = ObjectShape | ListShape | MapShape;
+export type MergedShape = ObjectShape | ListShape | MapShape;
 
 /** Boxes drawn at first: whole levels from the top while they come to no more than this. */
 const FIRST_BOXES = 30;
@@ -75,7 +75,7 @@ function rowsOf(shape: ObjectShape | ListShape | MapShape): {
 }
 
 /** The object whose fields a box lists: its own, or its list's items', or its map's values'. */
-function objectIn(shape: Shape): ObjectShape | undefined {
+function objectIn(shape: MergedShape): ObjectShape | undefined {
 	if (shape.kind === 'object') return shape;
 	return (shape.kind === 'list' ? shape.item : shape.value).object;
 }
@@ -84,14 +84,17 @@ function objectIn(shape: Shape): ObjectShape | undefined {
  * Recursion: the nearest of `above` (a box and those it hangs from, nearest first) that `shape`
  * repeats, as a schema inside a schema or a tree node's `children` do. Its index in `above`.
  */
-function repeated(shape: Shape, above: (ObjectShape | undefined)[]): number {
+function repeated(
+	shape: MergedShape,
+	above: (ObjectShape | undefined)[]
+): number {
 	const o = objectIn(shape);
 	if (!o) return -1;
 	return above.findIndex((a) => a && (a === o || sameKind(a, o)));
 }
 
 /** The shapes a box's rows lead to, in order. */
-function childShapes(shape: Shape): Shape[] {
+function childShapes(shape: MergedShape): MergedShape[] {
 	return rowsOf(shape)
 		.fields.slice(0, ROWS_SHOWN)
 		.flatMap(([k, f]) => {
@@ -105,11 +108,11 @@ function childShapes(shape: Shape): Shape[] {
  * the boxes come to no more than FIRST_BOXES. A big structure starts as its outline, opened a
  * box at a time from there. Shapes that repeat one above them aren't drawn: they point back.
  */
-export function firstShapes(root: Field): Set<Shape> {
-	const drawn = new Set<Shape>();
+export function firstShapes(root: Field): Set<MergedShape> {
+	const drawn = new Set<MergedShape>();
 	const top = boxedShape(root);
 	if (!top) return drawn;
-	type Entry = { shape: Shape; above: (ObjectShape | undefined)[] };
+	type Entry = { shape: MergedShape; above: (ObjectShape | undefined)[] };
 	let level: Entry[] = [{ shape: top, above: [] }];
 	for (let depth = 0; level.length; depth++) {
 		if (depth > 1 && drawn.size + level.length > FIRST_BOXES) break;
@@ -131,10 +134,10 @@ export function firstShapes(root: Field): Set<Shape> {
  */
 export function layOut(
 	root: Field,
-	drawn: Pick<ReadonlySet<Shape>, 'has'>,
-	allRows: Pick<ReadonlySet<Shape>, 'has'> = new Set(),
+	drawn: Pick<ReadonlySet<MergedShape>, 'has'>,
+	allRows: Pick<ReadonlySet<MergedShape>, 'has'> = new Set(),
 	/** Rows shown past a box's first ones, by key: a search's match far down a long box. */
-	alsoRows: ReadonlyMap<Shape, ReadonlySet<string>> = new Map()
+	alsoRows: ReadonlyMap<MergedShape, ReadonlySet<string>> = new Map()
 ): Box[] {
 	const boxes: Box[] = [];
 	const top = boxedShape(root);
@@ -248,7 +251,7 @@ export function layOut(
 export function matchAt(root: Field, path: Path): StructureMatch | undefined {
 	let shape = boxedShape(root);
 	if (!shape) return undefined;
-	const shapes: Shape[] = [shape];
+	const shapes: MergedShape[] = [shape];
 	let row: string | undefined;
 	let field: Field | undefined;
 	/** The box's own index or key is taken: what follows is a field of its items. */
@@ -283,7 +286,7 @@ export function matchAt(root: Field, path: Path): StructureMatch | undefined {
 /** A box or row that matches a search, and the boxes that lead to it, from the top. */
 export interface StructureMatch {
 	/** The shapes of the boxes from the top down to the one that holds the match. */
-	path: Shape[];
+	path: MergedShape[];
 	/** The matching row's key; undefined where the box's own key matches. */
 	row?: string;
 }

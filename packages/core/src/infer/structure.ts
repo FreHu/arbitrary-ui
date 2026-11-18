@@ -8,7 +8,7 @@
  */
 
 /** What an object, list or map holds, merged over every place it occurs. */
-export type Shape = ObjectShape | ListShape | MapShape;
+export type MergedShape = ObjectShape | ListShape | MapShape;
 
 interface ShapeBase {
 	/** How many objects, lists or maps were merged into this shape. */
@@ -138,7 +138,7 @@ function isMap(o: object): boolean {
 }
 
 /** Puts `v` into `field`, and returns the shape its insides go into, if it has any. */
-function place(field: Field, v: unknown): [Shape, object] | undefined {
+function place(field: Field, v: unknown): [MergedShape, object] | undefined {
 	field.count++;
 	if (!isBranch(v)) {
 		noteValue(field.values, v);
@@ -176,10 +176,10 @@ function place(field: Field, v: unknown): [Shape, object] | undefined {
 /** The document's structure, rooted in a field that holds the document once. */
 export function structureOf(value: unknown): Field {
 	const root = newField();
-	const todo: [Shape, object][] = [];
+	const todo: [MergedShape, object][] = [];
 	const first = place(root, value);
 	if (first) todo.push(first);
-	const children: [Shape, object][] = [];
+	const children: [MergedShape, object][] = [];
 	while (todo.length) {
 		const [shape, v] = todo.pop()!;
 		shape.count++;
