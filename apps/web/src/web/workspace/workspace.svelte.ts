@@ -1,5 +1,6 @@
 // The reader's files and folders as the sidebar shows them: remembered across visits, listed
 // when the browser still lets the page read them, and loaded with what lies beside them.
+import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import {
 	readCatalog,
 	withSourceArguments,
@@ -230,7 +231,7 @@ export class Workspace {
 			return {
 				entry,
 				access,
-				failed: e instanceof Error ? e.message : String(e)
+				failed: messageOf(e)
 			};
 		}
 	}
@@ -591,7 +592,7 @@ export class Workspace {
 				&& readText(h).catch((e: unknown) => {
 					unreadable.push({
 						name: h.name,
-						error: e instanceof Error ? e.message : String(e)
+						error: messageOf(e)
 					});
 					return undefined;
 				});

@@ -1,3 +1,4 @@
+import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import type { RenderSettings } from './context';
 
 /**
@@ -39,7 +40,7 @@ export class FileBeside {
 					this.url = made = URL.createObjectURL(b);
 				})
 				.catch((e: unknown) => {
-					if (!gone) this.failed = e instanceof Error ? e.message : String(e);
+					if (!gone) this.failed = messageOf(e);
 				});
 			return () => {
 				gone = true;

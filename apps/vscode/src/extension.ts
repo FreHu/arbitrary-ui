@@ -4,6 +4,7 @@
 //   active, with its sidecars (hints, CSS);
 // - a comparison: several files picked in the Explorer, or a folder's, combined into one
 //   document (see combineFiles); one panel per set of files.
+import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import {
 	dataStem,
 	folderLabelsPaths,
@@ -198,7 +199,7 @@ function inBackground(work: Thenable<unknown>) {
 		console.error(e);
 		vscode.window.showWarningMessage(
 			vscode.l10n.t("Arbitrary UI: that didn't work: {reason}", {
-				reason: e instanceof Error ? e.message : String(e)
+				reason: messageOf(e)
 			})
 		);
 	});
@@ -831,7 +832,7 @@ class Following extends Panel {
 							"Arbitrary UI: couldn't write the view into {name}: {reason}",
 							{
 								name: fileName(this.sidecars.hints),
-								reason: e instanceof Error ? e.message : String(e)
+								reason: messageOf(e)
 							}
 						)
 					)
@@ -1034,14 +1035,12 @@ async function readOrWhy<T>(
 		const open = vscode.workspace.textDocuments
 			.find((d) => same(d.uri, uri))
 			?.getText();
-		return open === undefined ? { error: reasonOf(e) } : { text: open };
+		return open === undefined ? { error: messageOf(e) } : { text: open };
 	}
 }
 
 /** A saved file's bytes as they are (the webview decodes them), as readOrWhy reads. */
 const readSaved = (uri: vscode.Uri) => readOrWhy(uri, readBytes);
-
-const reasonOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** The start of a file, enough for its `"$schema"` (localSchemaPath reads 4096 characters). */
 const head = (text: string | Uint8Array) =>

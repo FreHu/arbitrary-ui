@@ -1,6 +1,7 @@
 // Checks a document against its JSON Schema off the page's main thread: 100k rows take about
 // half a second, too long to hold the page; telling which form 100k values under a `oneOf` take,
 // about a third of one more. Imports no UI, so the inline bundle stays small.
+import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
 import { parsedFiles } from '@arbitrary-ui/core/infer/schema-refs';
 import { validate, type SchemaError } from '@arbitrary-ui/core/infer/validate';
@@ -46,7 +47,7 @@ serve<CheckRequest, CheckResult>((post) => (request) => {
 			kind: 'errors',
 			errors: [],
 			total: 0,
-			unchecked: e instanceof Error ? e.message : String(e)
+			unchecked: messageOf(e)
 		});
 		post({
 			id,

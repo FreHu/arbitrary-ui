@@ -2,6 +2,7 @@
 	lang="ts"
 	module
 >
+	import { messageOf } from '@arbitrary-ui/core/infer/guards';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import {
 		DRAWN_FENCES,
@@ -164,8 +165,7 @@
 			const img = box.querySelector<HTMLImageElement>('img[data-au-local]');
 			if (img)
 				show(box, img).catch((e: unknown) => {
-					if (!gone)
-						notShown(box, img, e instanceof Error ? e.message : String(e));
+					if (!gone) notShown(box, img, messageOf(e));
 				});
 		}
 		return () => {

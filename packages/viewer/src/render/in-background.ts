@@ -1,13 +1,10 @@
+import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { toast } from './toast';
 
 /** Tells the reader something they started failed, near `near`. */
 export function sayFailure(e: unknown, near?: Element | null) {
-	toast(
-		t('common.failed', { reason: e instanceof Error ? e.message : String(e) }),
-		near,
-		8000
-	);
+	toast(t('common.failed', { reason: messageOf(e) }), near, 8000);
 }
 
 /** Starts work nobody waits for, saying so if it fails: in place of `void`, which drops the failure. */

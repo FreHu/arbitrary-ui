@@ -15,7 +15,7 @@ import { COMMENT_PLACES, dataSchemaFile } from './infer-schema';
 import { DIFF_FORMATS, diffFiles } from './diff-files';
 import { searchFile, selectFile } from './query-file';
 import { useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
-import { isOneOf } from '@arbitrary-ui/core/infer/guards';
+import { isOneOf, messageOf } from '@arbitrary-ui/core/infer/guards';
 
 const HELP = `Usage:
   arbitrary-ui export <data file> [options]
@@ -468,6 +468,6 @@ async function main(argv: string[]) {
 }
 
 main(process.argv.slice(2)).catch((e: unknown) => {
-	console.error(e instanceof Error ? e.message : String(e));
+	console.error(messageOf(e));
 	process.exitCode = 1;
 });

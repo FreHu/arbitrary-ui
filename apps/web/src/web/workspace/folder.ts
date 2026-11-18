@@ -1,5 +1,6 @@
 // A folder on disk, through the browser's File System Access handles: its data files, and
 // reading and writing the text beside them.
+import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
 import {
 	catalogLanguage,
@@ -59,7 +60,7 @@ async function walkFiles(
 			// One subfolder refused costs only itself; the folder itself refused fails the walk.
 			unlisted?.push({
 				name: prefix.slice(0, -1),
-				error: e instanceof Error ? e.message : String(e)
+				error: messageOf(e)
 			});
 		}
 	};

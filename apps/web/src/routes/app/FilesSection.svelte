@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { messageOf } from '@arbitrary-ui/core/infer/guards';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	import {
 		inBackground,
@@ -121,7 +122,7 @@
 	const baseName = (path: string) => path.slice(path.lastIndexOf('/') + 1);
 	const reason = (e: unknown) =>
 		t('sidebar.changeFailed', {
-			reason: e instanceof Error ? e.message : String(e)
+			reason: messageOf(e)
 		});
 
 	function startEditing(

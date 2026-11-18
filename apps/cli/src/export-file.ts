@@ -1,6 +1,7 @@
 // A data file on disk, with what lies beside it, as the page the web app's Export button saves:
 // the same parsing, the same sidecars, laid together the same way. An agent's own hints and CSS
 // go over the sidecars'.
+import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { resolvedCatalog } from '@arbitrary-ui/core/i18n/index';
@@ -283,10 +284,7 @@ export async function readDocument(
 	try {
 		parsed = parseResponse(text, name);
 	} catch (e) {
-		throw new Error(
-			`${name}: couldn't read it. ${e instanceof Error ? e.message : String(e)}`,
-			{ cause: e }
-		);
+		throw new Error(`${name}: couldn't read it. ${messageOf(e)}`, { cause: e });
 	}
 
 	const missingRef = (p: string) =>

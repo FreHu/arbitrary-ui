@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { messageOf } from '@arbitrary-ui/core/infer/guards';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { tooltip } from './tooltip';
 
@@ -17,9 +18,7 @@
 		text ??= String(value);
 		return text.length > MAX_CHARS ? `${text.slice(0, MAX_CHARS)}…` : text;
 	});
-	const reason = $derived(
-		error instanceof Error ? error.message : String(error)
-	);
+	const reason = $derived(messageOf(error));
 </script>
 
 <span

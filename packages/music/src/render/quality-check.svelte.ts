@@ -1,6 +1,7 @@
 // A sound file's quality check, from its bytes to its verdict: the page reads and decodes (the
 // browser decodes off the main thread), a worker analyses (quality-work.ts). An MP3 too long to
 // hold decoded is decoded a slice at a time; another format that long isn't checked.
+import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import { WorkerChannel } from '@arbitrary-ui/viewer/render/worker-channel';
 import { soundFormat, type SoundFormat } from '../infer/sound-format';
 import {
@@ -24,10 +25,8 @@ export interface QualityFailure {
 	reason?: string;
 }
 
-const reasonOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
-
 const failureOf = (why: QualityFailure['why'], e?: unknown): QualityFailure =>
-	e === undefined ? { why } : { why, reason: reasonOf(e) };
+	e === undefined ? { why } : { why, reason: messageOf(e) };
 
 export interface QualityResult {
 	format: SoundFormat;
