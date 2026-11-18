@@ -1281,6 +1281,9 @@ describe('values written the way a Chinese document writes them', () => {
 		).toBe('2024年3月5日');
 		// Not a real day: not a date.
 		expect(show('日期', '2024年2月31日').kind).not.toBe('date');
+		// Nor a real time.
+		expect(show('日期', '2024年3月5日 14:99').kind).not.toBe('date');
+		expect(show('trade_date', '20240105149900').kind).not.toBe('date');
 	});
 
 	it('a calendar date as digits, when the key names a moment', () => {

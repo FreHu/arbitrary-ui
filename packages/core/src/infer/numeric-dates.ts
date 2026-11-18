@@ -12,7 +12,7 @@ const SLASHED = new RegExp(`^(\\d{1,2})([/-])(\\d{1,2})\\2(\\d{4})${TIME}$`);
 const pad = (n: number) => String(n).padStart(2, '0');
 
 /** `2024-03-15` or `2024-03-15T14:30`, when the parts name a real day and time. */
-function iso(
+export function isoOfParts(
 	year: number,
 	month: number,
 	day: number,
@@ -57,7 +57,7 @@ function read(cells: string[], order: Order): string[] | undefined {
 			separator ??= slashed[2];
 			if (separator !== slashed[2]) return undefined;
 		} else return undefined;
-		const date = iso(...parts, time);
+		const date = isoOfParts(...parts, time);
 		if (!date) return undefined;
 		out.push(date);
 	}

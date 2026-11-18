@@ -6,6 +6,7 @@ import type { DateFormat, Formatted, FormatOptions } from './values';
 import { isDurationUnit, SPAN_ANY, UNIT_MS } from './durations';
 import { MONEY_ANY } from './money';
 import { asWritten } from './number-format';
+import { isoOfParts } from './numeric-dates';
 import { parsePeriod, periodEnd, type Period } from './periods';
 import { dateFormat, relativeFormat } from '../i18n/intl';
 import { t } from '../i18n/language.svelte';
@@ -327,40 +328,16 @@ function inZone(wall: Date, zone: string): Date {
 	return new Date(t - zoneOffset(zone, guess));
 }
 
-/** A calendar date's parts as an ISO string, when they name a real day; undefined otherwise. */
-function isoOfParts(
-	year: string,
-	month: string,
-	day: string,
-	time?: [string, string, string?]
-): string | undefined {
-	const y = Number(year);
-	const m = Number(month);
-	const d = Number(day);
-	if (y < 1900 || y > 2099 || m < 1 || m > 12 || d < 1 || d > 31)
-		return undefined;
-	const at = new Date(
-		Date.UTC(
-			y,
-			m - 1,
-			d,
-			time ? Number(time[0]) : 0,
-			time ? Number(time[1]) : 0,
-			time?.[2] ? Number(time[2]) : 0
-		)
-	);
-	if (at.getUTCMonth() !== m - 1 || at.getUTCDate() !== d) return undefined;
-	const date = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
-	return time
-		? `${date}T${time[0].padStart(2, '0')}:${time[1].padStart(2, '0')}${time[2] ? `:${time[2]}` : ''}`
-		: date;
-}
-
 /** `20240105`, `20240105143000` or `2024年3月5日`, as ISO; undefined unless a real day. */
 function isoOfDateLike(s: string, pattern: RegExp): string | undefined {
 	const m = pattern.exec(s);
 	return m
-		? isoOfParts(m[1], m[2], m[3], m[4] ? [m[4], m[5], m[6]] : undefined)
+		? isoOfParts(
+				Number(m[1]),
+				Number(m[2]),
+				Number(m[3]),
+				m[4] ? [m[4], m[5], m[6]] : undefined
+			)
 		: undefined;
 }
 
