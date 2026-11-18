@@ -152,6 +152,7 @@
 	"chart.lineLabel": "{title}: from {from} to {to}",
 	"chart.negativeLeftOut": "Negative amounts can't stack and are left out.",
 	"chart.notAmountsLeftOut": "Values that aren't numbers are left out.",
+	"chart.outsideRange": "Values outside the axis range are cut off at its edge.",
 	"chart.noColour": "One colour",
 	"chart.outliers": "{count, plural,\n  one {# outlier}\n  other {# outliers}}",
 	"chart.pieTooManyGroups": "Too many groups for a pie: {share} would land in “Other”. The table below has every group; grouping by a column with fewer values gives a readable chart.",

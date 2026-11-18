@@ -10,19 +10,27 @@ import { takeAlong, type MenuItem } from './menu';
 export const toCsvText = (rows: readonly (readonly (string | number)[])[]) =>
 	rows.map((row) => row.map((c) => csvField(String(c))).join(',')).join('\r\n');
 
-/** A bar or line chart's values: a line a group or period, a column a series, and their total. */
-export function stackRows(stack: Stack): (string | number)[][] {
-	const several = stack.series.length > 1;
+/**
+ * A bar or line chart's values: a line a group or period, a column a series, then a column a
+ * line drawn over bars, and the series' total when `total`.
+ */
+export function stackRows(
+	stack: Stack,
+	lines: readonly { label: string; values: readonly number[] }[] = [],
+	total = stack.series.length > 1
+): (string | number)[][] {
 	return [
 		[
 			t('chart.csvGroup'),
 			...stack.series.map((s) => s.label),
-			...(several ? [t('chart.csvTotal')] : [])
+			...lines.map((l) => l.label),
+			...(total ? [t('chart.csvTotal')] : [])
 		],
-		...stack.bars.map((b) => [
+		...stack.bars.map((b, i) => [
 			b.label,
 			...b.values,
-			...(several ? [b.total] : [])
+			...lines.map((l) => l.values[i] ?? ''),
+			...(total ? [b.total] : [])
 		])
 	];
 }

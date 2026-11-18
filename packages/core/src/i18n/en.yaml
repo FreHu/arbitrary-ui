@@ -380,6 +380,8 @@ chart:
   negativeLeftOut: "Negative amounts can't stack and are left out."
   # Note under a stacked bar chart: values of the measure that aren't numbers ("n/a", empty) are not drawn.
   notAmountsLeftOut: "Values that aren't numbers are left out."
+  # Note under a bar chart whose value axis has a set range: bars and lines past it end at its edge.
+  outsideRange: 'Values outside the axis range are cut off at its edge.'
   # Option in the scatter chart's colour drop-down: all dots get the same colour.
   noColour: 'One colour'
   # Part of a box plot tooltip: how many values lie far outside the typical range.

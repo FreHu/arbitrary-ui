@@ -185,36 +185,36 @@ describe('Mermaid diagrams', () => {
 		await showCodeFrom(figure);
 	});
 
-	it('draw an XY chart as the viewer’s own charts: its bars as columns, its lines together', async () => {
+	it('draw an XY chart as one of the viewer’s bar charts: its bars as columns, its lines over them', async () => {
 		await showMarkdown(
 			fence(
-				'xychart-beta\n  title "Orders per month"\n  x-axis [Jul, Aug, Sep]\n  y-axis "Orders" 0 --> 1200\n  bar [740, 810, 905]\n  line "Web" [500, 520, 610]\n  line "Phone" [240, 290, 295]'
+				'xychart-beta\n  title Orders per month\n  x-axis Month [Jul, Aug, Sep]\n  y-axis "Orders" 0 --> 1200\n  bar [740, 810, 905]\n  line "Web" [500, 520, 610]\n  line "Phone" [240, 290, 295]'
 			)
 		);
-		const bars = page.getByRole('figure', {
-			name: 'Orders per month: Jul 740, Aug 810, Sep 905'
+		const chart = page.getByRole('figure', {
+			name: 'Orders per month: Jul: Series 1 740, Web 500, Phone 240; Aug: Series 1 810, Web 520, Phone 290; Sep: Series 1 905, Web 610, Phone 295'
 		});
-		await expect.element(bars).toBeVisible();
-		const columns = [
-			...bars.element().querySelectorAll<SVGRectElement>('rect.seg')
-		];
+		await expect.element(chart).toBeVisible();
+		expect(
+			document.querySelectorAll('figure.au-bars, figure.au-line')
+		).toHaveLength(1);
+		const figure = chart.element() as HTMLElement;
+		const columns = [...figure.querySelectorAll<SVGRectElement>('rect.seg')];
 		expect(columns).toHaveLength(3);
-		// Columns: as tall as their values, side by side.
+		// Columns: as tall as their values on the range 0 to 1200, side by side.
 		const [jul, , sep] = columns.map((c) => c.getBoundingClientRect());
 		expect(sep.height).toBeGreaterThan(jul.height);
 		expect(sep.left).toBeGreaterThan(jul.right);
-
-		const lines = page.getByRole('figure', {
-			name: 'Orders per month: from Jul to Sep'
-		});
-		await expect.element(lines).toBeVisible();
-		const figure = lines.element() as HTMLElement;
+		expect(jul.height).toBeCloseTo((192 * 740) / 1200, 0);
 		expect(figure.querySelectorAll('polyline')).toHaveLength(2);
 		expect(
 			[...figure.querySelectorAll('.legend-item')].map((l) =>
 				l.textContent?.trim()
 			)
-		).toEqual(['Web', 'Phone']);
+		).toEqual(['Series 1', 'Web', 'Phone']);
+		expect(
+			[...figure.querySelectorAll('text.axis-title')].map((t) => t.textContent)
+		).toEqual(['Orders', 'Month']);
 
 		// Its menu: the code added to the picture and the CSV.
 		await showCodeFrom(figure, (menu) =>
@@ -222,17 +222,26 @@ describe('Mermaid diagrams', () => {
 		);
 	});
 
-	it('draw a horizontal XY chart’s bars across', async () => {
+	it('draw a horizontal XY chart’s bars across, several side by side, a line down them', async () => {
 		await showMarkdown(
-			fence('xychart horizontal\n  x-axis [North, South]\n  bar [3, 5]')
+			fence(
+				'xychart horizontal\n  x-axis [North, South]\n  bar "Web" [3, 5]\n  bar "Phone" [2, 4]\n  line "Target" [4, 4]'
+			)
 		);
-		const bars = page.getByRole('figure', { name: 'Chart: North 3, South 5' });
-		await expect.element(bars).toBeVisible();
-		const [north, south] = [...bars.element().querySelectorAll('rect.seg')].map(
-			(c) => c.getBoundingClientRect()
-		);
-		expect(south.top).toBeGreaterThan(north.bottom);
-		expect(south.width).toBeGreaterThan(north.width);
+		const chart = page.getByRole('figure', {
+			name: 'Chart: North: Web 3, Phone 2, Target 4; South: Web 5, Phone 4, Target 4'
+		});
+		await expect.element(chart).toBeVisible();
+		const [northWeb, northPhone, southWeb] = [
+			...chart.element().querySelectorAll('rect.seg')
+		].map((c) => c.getBoundingClientRect());
+		expect(northPhone.top).toBeGreaterThanOrEqual(northWeb.bottom);
+		expect(southWeb.top).toBeGreaterThan(northPhone.bottom);
+		expect(southWeb.width).toBeGreaterThan(northWeb.width);
+		const line = chart.element().querySelector('polyline')!;
+		const [a, b] = [...line.points];
+		expect(a.x).toBeCloseTo(b.x, 3);
+		expect(b.y).toBeGreaterThan(a.y);
 	});
 
 	it('leave a diagram it doesn’t draw as its code, under its caption', async () => {

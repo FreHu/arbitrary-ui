@@ -36,12 +36,12 @@ describe('XY charts', () => {
 		expect(chart?.series).toHaveLength(1);
 	});
 
-	it('run the words of an unquoted text together, as Mermaid shows them', () => {
+	it('keep the spaces of an unquoted text, where Mermaid runs its words together', () => {
 		const chart = parseXyChart(
-			'xychart-beta\n  title Orders per month\n  y-axis Orders in total\n  line [1, 2]'
+			'xychart-beta\n  title Orders   per month\n  y-axis Orders in total\n  line [1, 2]'
 		);
-		expect(chart?.title).toBe('Orderspermonth');
-		expect(chart?.y).toEqual({ title: 'Ordersintotal' });
+		expect(chart?.title).toBe('Orders per month');
+		expect(chart?.y).toEqual({ title: 'Orders in total' });
 		expect(
 			parseXyChart('xychart\n  title "`**Bold**`"\n  line [1]')?.title
 		).toBe('**Bold**');

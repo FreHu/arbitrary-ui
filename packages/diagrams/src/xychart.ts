@@ -1,8 +1,9 @@
 // Mermaid's XY charts (```mermaid with `xychart` or `xychart-beta`), read into series of bars and
 // lines over one x axis for the viewer's own charts: by Mermaid's documentation
 // (https://mermaid.js.org/syntax/xyChart.html) and its grammar (xychart.jison), which reads an
-// unquoted text as its words run together (`title Orders per month` is "Orderspermonth") and only
-// in ASCII letters, digits and `&+=*#_.-`. A statement it can't read leaves the block as its code.
+// unquoted text as its words run together (`title Orders per month` is "Orderspermonth"; here it
+// keeps its spaces) and only in ASCII letters, digits and `&+=*#_.-`. A statement it can't read leaves
+// the block as its code.
 import { sourceLines } from './source-lines';
 
 export interface XySeries {
@@ -23,7 +24,7 @@ export interface XyChart {
 }
 
 const NUMBER = String.raw`[+-]?(?:\d+(?:\.\d+)?|\.\d+)`;
-/** A text: quoted, a markdown string (`"`…`"`, shown plain), or words run together. */
+/** A text: quoted, a markdown string (`"`…`"`, shown plain), or unquoted words. */
 const TEXT = String.raw`"\`[^\`]*\`"|"[^"]*"|[A-Za-z0-9&+=*#_.-]+(?:\s+[A-Za-z0-9&+=*#_.-]+)*`;
 /** A title before an axis' data: numbers there are the range, so its words hold no digits. */
 const AXIS_TITLE = String.raw`"\`[^\`]*\`"|"[^"]*"|[A-Za-z&+=*#_.-]+(?:\s+[A-Za-z&+=*#_.-]+)*`;
@@ -48,11 +49,11 @@ const POINT = new RegExp(String.raw`^(${NUMBER})(?:\s*"[^"]*")?$`);
 const ACC = /^acc(?:Title|Descr)\s*:/;
 const ACC_BLOCK = /^accDescr\s*\{/;
 
-/** A text as Mermaid shows it: unquoted, or its words run together. */
+/** A text unquoted, or its words one space apart (Mermaid runs them together). */
 function text(raw: string | undefined): string {
 	if (raw === undefined) return '';
 	const quoted = /^"`([^`]*)`"$/.exec(raw) ?? /^"([^"]*)"$/.exec(raw);
-	return (quoted ? quoted[1] : raw.replace(/\s+/g, '')).trim();
+	return (quoted ? quoted[1] : raw.replace(/\s+/g, ' ')).trim();
 }
 
 /** Split at commas outside quotes; undefined when a piece is empty. */

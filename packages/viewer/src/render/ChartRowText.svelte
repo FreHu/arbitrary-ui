@@ -7,10 +7,13 @@
 	/** A row chart's words: each row's name, cut to fit with its whole in a tooltip, and its figure. */
 	let {
 		layout,
-		rows
+		rows,
+		mid = (i) => rowY(i) + ROW / 2
 	}: {
 		layout: ChartRows;
 		rows: { name: string; value: string }[];
+		/** Where row `i`'s words sit, down the chart: the middle of its row. */
+		mid?: (i: number) => number;
 	} = $props();
 </script>
 
@@ -23,7 +26,7 @@
 	<text
 		class="row-name"
 		x="0"
-		y={rowY(i) + ROW / 2}
+		y={mid(i)}
 		use:tooltip={row.name}>{layout.fit(row.name)}</text
 	>
 {/each}
@@ -32,7 +35,7 @@
 		<text
 			class="row-value"
 			x={layout.width}
-			y={rowY(i) + ROW / 2}
+			y={mid(i)}
 			text-anchor="end">{row.value}</text
 		>
 	{/each}
