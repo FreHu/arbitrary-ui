@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-18
 
+- The web app opens with the preview on top, taking two thirds of the height, and the editor under it.
 - In the display settings, the choice between light and dark is called **Light or dark** (in Ukrainian **Режим**), no longer **Theme** right above **Themes**.
 - A Mermaid XY chart whose values don't all fit its y range ignores the range and draws on its usual scale, from zero to the highest value, instead of cutting bars and lines at the plot's edge; a range every value fits is still the scale.
 - `arbitrary-ui select` and `search` name each match in a markdown file by the headings it sits under, as a `section` field beside its path (`"section": "[3.4.2] - 2026-11-11 › Fixed"`); the path stays as it was, so one from `search` still goes straight into `select`.
