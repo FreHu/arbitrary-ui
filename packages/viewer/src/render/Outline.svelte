@@ -13,6 +13,7 @@
 	import type { MenuItem } from './menu';
 	import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 	import MarkdownOutline from './MarkdownOutline.svelte';
+	import { toggleIn } from './table-view';
 
 	/**
 	 * The document as it is: keys and values, indented, each object and list closed until opened.
@@ -220,11 +221,6 @@
 		}
 		return out;
 	});
-
-	function toggle(o: object) {
-		if (open.has(o)) open.delete(o);
-		else open.add(o);
-	}
 
 	/** The objects and lists below `v`, as far as each one's shown entries reach, `v` included. */
 	function* below(v: unknown) {
@@ -496,9 +492,8 @@
 			case 'Enter':
 			case ' ':
 				if ('more' in line) shown.set(line.of, line.limit + STEP);
-				else if (branch) toggle(line.value as object);
-				else if (full.has(line.id)) full.delete(line.id);
-				else full.add(line.id);
+				else if (branch) toggleIn(open, line.value as object);
+				else toggleIn(full, line.id);
 				break;
 			case 'ContextMenu':
 			case 'F10': {
@@ -631,7 +626,7 @@
 									<button
 										class="opener"
 										tabindex={-1}
-										onclick={() => toggle(line.value as object)}
+										onclick={() => toggleIn(open, line.value as object)}
 									>
 										<span
 											class="chevron glyph"
@@ -666,8 +661,7 @@
 											<button
 												class="link chars"
 												tabindex={-1}
-												onclick={() =>
-													cut ? full.add(line.id) : full.delete(line.id)}
+												onclick={() => toggleIn(full, line.id)}
 											>
 												{cut
 													? t('value.moreChars', {
