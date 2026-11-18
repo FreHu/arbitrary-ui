@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-18
 
+- The display settings' checkboxes are shorter: **Load media from URLs in opened files** and **Auto-save layout changes to hints**.
 - A checkbox beside a label sits by the label's first line, centred on its capitals, instead of between its lines when the label wraps.
 - A group's chevron, the warning in a JSON string's badge, the filter's "unique" tick and the logo under the document centre on their text's capitals; the "JSON string" label follows the page's font size.
 - In markdown, a task's checkbox and a callout's icon and chevron centre on their text's capitals; the checkbox follows the text's size.

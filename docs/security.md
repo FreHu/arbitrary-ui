@@ -46,7 +46,7 @@ The page carries a Content Security Policy (CSP: the browser's list of where a p
 Data often links to images and sounds by URL: a product photo, a text-to-speech result. Only the browser can load those, so `img-src` and `media-src` allow `https:`. Loading one tells its site that someone opened the file (IP address, browser, time), so the viewer never loads one by itself:
 
 - By default a web image shows as its link, and a web sound asks in a dialog, naming the site, before it plays ("once", "always" or "no"). Markdown says how many images from the web it holds and offers to show them on that page or always; until then an image inside a link is its alt text in that link.
-- **Load images and sounds from the web**, in the display settings (in VS Code the `arbitraryUi.loadWebMedia` setting), loads them without asking. It is off by default, is the reader's own setting, and a document can't turn it on ([`web-media.ts`](../packages/viewer/src/render/web-media.ts)).
+- **Load media from URLs in opened files**, in the display settings (in VS Code the `arbitraryUi.loadWebMedia` setting), loads them without asking. It is off by default, is the reader's own setting, and a document can't turn it on ([`web-media.ts`](../packages/viewer/src/render/web-media.ts)).
 - Images inside the data (base64, `data:` URIs) and files the data names within the folder the person opened are read locally and always show.
 
 An image request carries no data from the file beyond the URL the file already contains, and `connect-src` keeps scripts from reading the response.

@@ -109,7 +109,7 @@ app:
   # Tooltip of saveViewAlways.
   saveViewAlwaysTitle: 'From now on what you change in a table goes into the hints at once, for every file; the settings turn this off'
   # Checkbox in the settings: the same choice, to turn on or off.
-  saveViewSetting: 'Save table changes to hints'
+  saveViewSetting: 'Auto-save layout changes to hints'
   # Tooltip on that checkbox.
   saveViewSettingTitle: "What you change in a table goes into its file's hints at once; off, it waits for “Save to hints”"
   # Strip above an example whose hints were changed in this browser: by clicks in its tables or in
@@ -1694,7 +1694,7 @@ value:
   imageNotLoaded: 'An image online, not loaded: opening a file fetches nothing from the internet. Opens in your browser: {url}'
   # The same, where the display settings can turn images from the web on. The setting is quoted
   # as its checkbox reads.
-  imageNotLoadedSetting: 'An image on the web, not loaded: loading it would tell that site your IP address and that you opened this file. To show such images here, turn on “Load images and sounds from the web” in the settings. Opens in your browser: {url}'
+  imageNotLoadedSetting: 'An image on the web, not loaded: loading it would tell that site your IP address and that you opened this file. To show such images here, turn on “Load media from URLs in opened files” in the settings. Opens in your browser: {url}'
   # Small link after a decoded value; hides the original encoded text. Lowercase on purpose.
   hideRaw: 'hide raw'
   # Tooltip: a text that looks like JSON is displayed as plain text, not parsed.
@@ -1899,7 +1899,7 @@ webMedia:
   # Button: closes the dialog, nothing loaded.
   cancel: 'Cancel'
   # Checkbox in the display settings.
-  setting: 'Load images and sounds from the web'
+  setting: 'Load media from URLs in opened files'
   # Tooltip on that checkbox.
   settingTitle: 'Off, each one asks first: loading it tells its site your IP address and that you opened this file'
   # Over markdown whose images from the web aren't loaded. {n} is the count, formatted.

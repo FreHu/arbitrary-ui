@@ -80,7 +80,7 @@ app:
   discardViewTitle: 'Späť k zobrazeniu podľa pokynov'
   saveViewAlways: 'Ukladať vždy'
   saveViewAlwaysTitle: 'Odteraz sa zmeny v tabuľkách zapisujú do pokynov hneď, pri všetkých súboroch; vypnúť sa to dá v nastaveniach'
-  saveViewSetting: 'Ukladať zmeny tabuliek do pokynov'
+  saveViewSetting: 'Automaticky ukladať zmeny rozloženia do pokynov'
   saveViewSettingTitle: 'Čo v tabuľke zmeníte, sa hneď zapíše do pokynov jej súboru; vypnuté to čaká na „Uložiť do pokynov“'
   exampleChanged: 'Toto nie je pôvodný príklad: vaše úpravy zobrazenia si pamätá tento prehliadač'
   resetExample: 'Vrátiť pôvodný'
@@ -1633,7 +1633,7 @@ value:
   imageNotLoaded: 'Obrázok na internete, nenačítaný: otvorenie súboru nič z internetu nesťahuje. Otvorí sa v prehliadači: {url}'
   # The same, where the display settings can turn images from the web on. The setting is quoted
   # as its checkbox reads.
-  imageNotLoadedSetting: 'Obrázok na webe, nenačítaný: jeho načítanie by tomu webu prezradilo vašu IP adresu a že ste tento súbor otvorili. Aby sa také obrázky zobrazovali tu, zapnite v nastaveniach „Načítavať obrázky a zvuky z webu“. Otvorí sa v prehliadači: {url}'
+  imageNotLoadedSetting: 'Obrázok na webe, nenačítaný: jeho načítanie by tomu webu prezradilo vašu IP adresu a že ste tento súbor otvorili. Aby sa také obrázky zobrazovali tu, zapnite v nastaveniach „Načítavať médiá z adries URL v otvorených súboroch“. Otvorí sa v prehliadači: {url}'
   # Small link after a decoded value; hides the original encoded text. Lowercase on purpose.
   hideRaw: 'skryť pôvodné'
   # Tooltip: a text that looks like JSON is displayed as plain text, not parsed.
@@ -1815,7 +1815,7 @@ webMedia:
   # Button: closes the dialog, nothing loaded.
   cancel: 'Zrušiť'
   # Checkbox in the display settings.
-  setting: 'Načítavať obrázky a zvuky z webu'
+  setting: 'Načítavať médiá z adries URL v otvorených súboroch'
   # Tooltip on that checkbox.
   settingTitle: 'Vypnuté sa každý najprv opýta: keď sa načíta, jeho web sa dozvie vašu IP adresu a že ste tento súbor otvorili'
   imagesOffer: |-

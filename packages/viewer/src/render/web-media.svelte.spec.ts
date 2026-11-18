@@ -38,7 +38,7 @@ describe('images on the web', () => {
 		await showDoc(turnedOn(false));
 		// The link says how to show them, in a host that has the setting.
 		expect(await linkTooltip()).toContain(
-			'Load images and sounds from the web'
+			'Load media from URLs in opened files'
 		);
 	});
 

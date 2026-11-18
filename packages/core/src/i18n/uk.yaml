@@ -80,7 +80,7 @@ app:
   discardViewTitle: 'Назад до вигляду, який задають підказки'
   saveViewAlways: 'Зберігати завжди'
   saveViewAlwaysTitle: 'Відтепер зміни в таблицях одразу записуються в підказки, для всіх файлів; вимкнути це можна в налаштуваннях'
-  saveViewSetting: 'Зберігати зміни таблиць у підказки'
+  saveViewSetting: 'Автоматично зберігати зміни макета в підказки'
   saveViewSettingTitle: 'Зміни в таблиці одразу записуються в підказки її файлу; вимкнено — чекають на «Зберегти в підказки»'
   exampleChanged: 'Це не початковий приклад: ваші зміни вигляду зберігаються в цьому браузері'
   resetExample: 'Повернути початковий'
@@ -1640,7 +1640,7 @@ value:
   imageNotLoaded: 'Зображення в інтернеті, не завантажене: відкриття файлу нічого не завантажує з інтернету. Відкривається у браузері: {url}'
   # The same, where the display settings can turn images from the web on. The setting is quoted
   # as its checkbox reads.
-  imageNotLoadedSetting: 'Зображення в інтернеті, не завантажене: його завантаження повідомило б цьому сайту вашу IP-адресу і те, що ви відкрили цей файл. Щоб такі зображення показувалися тут, увімкніть «Завантажувати зображення і звуки з інтернету» у налаштуваннях. Відкривається у браузері: {url}'
+  imageNotLoadedSetting: 'Зображення в інтернеті, не завантажене: його завантаження повідомило б цьому сайту вашу IP-адресу і те, що ви відкрили цей файл. Щоб такі зображення показувалися тут, увімкніть «Завантажувати медіа з URL-адрес у відкритих файлах» у налаштуваннях. Відкривається у браузері: {url}'
   # Small link after a decoded value; hides the original encoded text. Lowercase on purpose.
   hideRaw: 'сховати вихідний'
   # Tooltip: a text that looks like JSON is displayed as plain text, not parsed.
@@ -1824,7 +1824,7 @@ webMedia:
   # Button: closes the dialog, nothing loaded.
   cancel: 'Скасувати'
   # Checkbox in the display settings.
-  setting: 'Завантажувати зображення і звуки з інтернету'
+  setting: 'Завантажувати медіа з URL-адрес у відкритих файлах'
   # Tooltip on that checkbox.
   settingTitle: 'Вимкнено: кожне спершу запитує, бо завантаження повідомляє його сайту вашу IP-адресу і те, що ви відкрили цей файл'
   imagesOffer: |-
