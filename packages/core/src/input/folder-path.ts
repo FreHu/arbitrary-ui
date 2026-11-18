@@ -1,4 +1,4 @@
-import { folderPrefix, resolvedSegments } from '../infer/guards';
+import { folderPrefix, hasScheme, resolvedSegments } from '../infer/guards';
 
 /**
  * The file a path in the data names, as a path from the root of the folder the reader opened
@@ -9,11 +9,19 @@ import { folderPrefix, resolvedSegments } from '../infer/guards';
  * from the folder the reader opened, and fetches nothing.
  */
 export function folderPath(fileDir: string, path: string): string | undefined {
-	const p = path.trim();
-	if (!p || p.length > 1024 || /^[a-z][a-z0-9+.-]*:|^\/\/|[\n\\]/i.test(p))
-		return undefined;
-	const out = resolvedSegments(fromRoot(fileDir, p), false);
+	const out = segmentsIn(fileDir, path);
 	return out?.length ? out.join('/') : undefined;
+}
+
+/** folderPath's segments, none for the root itself; null when its `..` climb out of the root. */
+function segmentsIn(
+	fileDir: string,
+	path: string
+): string[] | null | undefined {
+	const p = path.trim();
+	if (!p || p.length > 1024 || hasScheme(p) || /^\/\/|[\n\\]/.test(p))
+		return undefined;
+	return resolvedSegments(fromRoot(fileDir, p), false) ?? null;
 }
 
 /** The folder of a path from the root ('' at the root): `docs` for `docs/links.md`. */
@@ -30,8 +38,7 @@ const fromRoot = (fileDir: string, path: string) =>
  */
 export function urlPath(href: string): string | undefined {
 	const bare = href.trim().split('#')[0].split('?')[0];
-	if (!bare || /^[a-z][a-z0-9+.-]*:/i.test(bare) || bare.startsWith('//'))
-		return undefined;
+	if (!bare || hasScheme(bare) || bare.startsWith('//')) return undefined;
 	try {
 		return decodeURIComponent(bare);
 	} catch {
@@ -61,12 +68,10 @@ export function linkTarget(
 ): LinkTarget | undefined {
 	const path = urlPath(href);
 	if (path === undefined) return undefined;
-	const fragment = urlFragment(href);
-	const at = folderPath(fileDir, path);
-	if (at) return { path: at, fragment };
-	if (/[\n\\]/.test(path) || path.length > 1024) return undefined;
-	// folderPath names nothing for the root itself (`./` at the top, `/`) nor above it.
-	return climbsOut(fileDir, path) ? { outside: true } : { path: '', fragment };
+	const at = segmentsIn(fileDir, path);
+	if (at === undefined) return undefined;
+	if (at === null) return { outside: true };
+	return { path: at.join('/'), fragment: urlFragment(href) };
 }
 
 /** The heading a link's address names after its `#`, decoded; undefined for none. */
@@ -79,10 +84,6 @@ function urlFragment(href: string): string | undefined {
 		return undefined;
 	}
 }
-
-/** Whether a path's `..` climb above the opened folder's root. */
-const climbsOut = (fileDir: string, path: string): boolean =>
-	!resolvedSegments(fromRoot(fileDir, path), false);
 
 /** What a path names in a folder, its letter case aside (inFolder). */
 export type FolderMatch =

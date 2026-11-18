@@ -1,6 +1,11 @@
 // A schema's `$ref`s: the files they reach, and what each points to. No hints or translations,
 // so a worker that validates can import it without the UI along.
-import { folderPrefix, isPlainObject, resolvedSegments } from './guards';
+import {
+	folderPrefix,
+	hasScheme,
+	isPlainObject,
+	resolvedSegments
+} from './guards';
 import { parseJson } from './json';
 
 /** The files that parse; one that doesn't leaves its references unresolved. */
@@ -75,7 +80,7 @@ function canonicalRef(from: string, ref: string): string | undefined {
 	const file = hash < 0 ? ref : ref.slice(0, hash);
 	const fragment = hash < 0 ? '' : ref.slice(hash + 1);
 	if (!file) return `${from}#${fragment}`;
-	if (/^[a-z][a-z0-9+.-]*:|^[/\\]|\\/i.test(file)) return undefined;
+	if (hasScheme(file) || /^[/\\]|\\/.test(file)) return undefined;
 	try {
 		return `${normalize(decodeURI(folderPrefix(from) + file))}#${fragment}`;
 	} catch {

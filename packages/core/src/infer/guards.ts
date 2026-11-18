@@ -29,6 +29,9 @@ export function keyInEveryRow(
 
 export const HTTP_URL = /^https?:\/\/\S+$/i;
 
+/** Whether text opens with a URL scheme: `https:`, `data:`, `mailto:`. */
+export const hasScheme = (s: string) => /^[a-z][a-z0-9+.-]*:/i.test(s);
+
 /**
  * A path to a file beside the data or below it: `clips/a.mp3`, `./img/logo.png`. A URL
  * (`https:`, `data:`), an absolute path, or one climbing out with `..` isn't: the page reads
@@ -39,7 +42,8 @@ export function localPath(s: string): string | undefined {
 	if (
 		!p
 		|| p.length > 1024
-		|| /^[a-z][a-z0-9+.-]*:|^[/\\]|(^|\/)\.\.(\/|$)|[\n\\]/i.test(p)
+		|| hasScheme(p)
+		|| /^[/\\]|(^|\/)\.\.(\/|$)|[\n\\]/.test(p)
 	)
 		return undefined;
 	return p;
