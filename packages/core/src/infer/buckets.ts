@@ -5,6 +5,7 @@
  */
 import { t } from '../i18n/language.svelte';
 import { extent } from './guards';
+import { DAY_MS } from './time-units';
 import { dateFormat } from '../i18n/intl';
 
 export type DateBucket = 'day' | 'week' | 'month' | 'quarter' | 'year';
@@ -16,13 +17,11 @@ export const DATE_BUCKETS: readonly DateBucket[] = [
 	'year'
 ];
 
-const DAY = 86_400_000;
-
 /** The period that gives a handful to a few dozen groups over this span of dates. */
 export function pickBucket(dates: Date[]): DateBucket {
 	if (dates.length < 2) return 'day';
 	const { min, max } = extent(dates.map((d) => d.getTime()))!;
-	const days = (max - min) / DAY;
+	const days = (max - min) / DAY_MS;
 	if (days <= 45) return 'day';
 	if (days <= 26 * 7) return 'week';
 	if (days <= 4 * 366) return 'month';
@@ -62,7 +61,7 @@ function isoWeek(
 	const start = Date.UTC(t.getUTCFullYear(), 0, 1);
 	return {
 		year: t.getUTCFullYear(),
-		week: Math.ceil(((t.getTime() - start) / DAY + 1) / 7)
+		week: Math.ceil(((t.getTime() - start) / DAY_MS + 1) / 7)
 	};
 }
 

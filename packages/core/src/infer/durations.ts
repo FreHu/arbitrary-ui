@@ -4,6 +4,7 @@ import type { DurationUnit, Hint, SourceUnit } from './hints';
 import type { Formatted, FormatOptions } from './values';
 import { NUMERIC_STRING } from './guards';
 import { asWritten } from './number-format';
+import { DAY_MS, HOUR_MS, MINUTE_MS } from './time-units';
 import { numberFormat } from '../i18n/intl';
 import { t } from '../i18n/language.svelte';
 
@@ -13,19 +14,18 @@ export interface TextDuration {
 	calendar?: string;
 }
 
-const DAY = 86_400_000;
 const NUM = '(\\d+(?:[.,]\\d+)?)';
 const ISO = new RegExp(
 	`^(-)?P(?:${NUM}Y)?(?:${NUM}M)?(?:${NUM}W)?(?:${NUM}D)?(?:T(?:${NUM}H)?(?:${NUM}M)?(?:${NUM}S)?)?$`,
 	'i'
 );
 const ISO_UNITS: [ms: number, unit: string][] = [
-	[365.25 * DAY, 'y'],
-	[30.44 * DAY, 'mo'],
-	[7 * DAY, 'w'],
-	[DAY, 'd'],
-	[3_600_000, 'h'],
-	[60_000, 'min'],
+	[365.25 * DAY_MS, 'y'],
+	[30.44 * DAY_MS, 'mo'],
+	[7 * DAY_MS, 'w'],
+	[DAY_MS, 'd'],
+	[HOUR_MS, 'h'],
+	[MINUTE_MS, 'min'],
 	[1000, 's']
 ];
 
@@ -50,8 +50,8 @@ export function parseIsoDuration(s: string): TextDuration | undefined {
 }
 
 const GO_UNITS: Record<string, number> = {
-	h: 3_600_000,
-	m: 60_000,
+	h: HOUR_MS,
+	m: MINUTE_MS,
 	s: 1000,
 	ms: 1,
 	us: 1e-3,
@@ -92,8 +92,8 @@ export function parseClock(
 	if (c === undefined && (days !== undefined || !twoPart)) return undefined;
 	const ms =
 		c === undefined
-			? (Number(a) * 60 + Number(b)) * (twoPart === 'h:mm' ? 60_000 : 1000)
-			: Number(days ?? 0) * DAY
+			? (Number(a) * 60 + Number(b)) * (twoPart === 'h:mm' ? MINUTE_MS : 1000)
+			: Number(days ?? 0) * DAY_MS
 				+ ((Number(a) * 60 + Number(b)) * 60 + Number(c)) * 1000;
 	return { ms: minus ? -ms : ms };
 }
@@ -127,16 +127,7 @@ export const SPAN_ANY = new Set([
 ]);
 /** Durations that don't say their unit: 180 is 3 minutes in one API and 0.18 s in another, and a
  * fraction may be hours. Shown as written unless a hint names the unit. */
-const UNITLESS_DURATION = new Set([
-	'duration',
-	'elapsed',
-	'latency',
-	'ttl',
-	'timeout',
-	'interval',
-	'uptime',
-	'delay'
-]);
+const UNITLESS_DURATION = new Set([...SPAN_ANY, 'delay']);
 /** Milliseconds in each unit word a key ends in: `durationMs`, `retentionInDays`, `elapsedMicros`. */
 const UNIT_MS_LAST: Record<string, number> = {
 	ms: 1,
@@ -145,12 +136,12 @@ const UNIT_MS_LAST: Record<string, number> = {
 	seconds: 1000,
 	secs: 1000,
 	sec: 1000,
-	minutes: 60_000,
-	mins: 60_000,
-	hours: 3_600_000,
-	hrs: 3_600_000,
-	hr: 3_600_000,
-	days: 86_400_000,
+	minutes: MINUTE_MS,
+	mins: MINUTE_MS,
+	hours: HOUR_MS,
+	hrs: HOUR_MS,
+	hr: HOUR_MS,
+	days: DAY_MS,
 	micros: 1e-3,
 	microseconds: 1e-3,
 	usec: 1e-3,
@@ -180,8 +171,8 @@ export const isDurationUnit = (u: SourceUnit | undefined): u is DurationUnit =>
 export const UNIT_MS: Record<DurationUnit, number> = {
 	ms: 1,
 	s: 1000,
-	min: 60_000,
-	h: 3_600_000
+	min: MINUTE_MS,
+	h: HOUR_MS
 };
 /** Words that make `1h30m` and `3:45` durations rather than text or a time of day. */
 const DURATION_TEXT_ANY = new Set([
@@ -202,9 +193,9 @@ export const namesSpan = (words: string[]) =>
 	words.some((w) => GO_TEXT_ANY.has(w));
 
 const DURATION_UNITS: [number, string][] = [
-	[86_400_000, 'd'],
-	[3_600_000, 'h'],
-	[60_000, 'min'],
+	[DAY_MS, 'd'],
+	[HOUR_MS, 'h'],
+	[MINUTE_MS, 'min'],
 	[1000, 's'],
 	[1, 'ms']
 ];
@@ -242,10 +233,10 @@ function formatDuration(ms: number, locale?: string, unitMs = 1): string {
 	// Below a millisecond (a nanosecond trace's span), a whole-millisecond reading says 0.
 	if (abs < 1) return `${f(ms * 1000, 1)} µs`;
 	if (abs < 1000) return `${f(ms, 0)} ms`;
-	if (abs < 60_000) return `${f(ms / 1000)} s`;
-	if (abs < 3_600_000) return `${f(ms / 60_000)} min`;
-	if (abs < 86_400_000) return `${f(ms / 3_600_000)} h`;
-	return `${f(ms / 86_400_000)} d`;
+	if (abs < MINUTE_MS) return `${f(ms / 1000)} s`;
+	if (abs < HOUR_MS) return `${f(ms / MINUTE_MS)} min`;
+	if (abs < DAY_MS) return `${f(ms / HOUR_MS)} h`;
+	return `${f(ms / DAY_MS)} d`;
 }
 
 /** `2:15` under a duration: 2 hours 15 or 2 minutes 15, which the data doesn't say. */
