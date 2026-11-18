@@ -1,7 +1,13 @@
 import { DATE_BUCKETS, type DateBucket } from './buckets';
 import type { Conversion } from './convert';
 import { CLOCK_READINGS, type ClockReading } from './durations';
-import { internalKey, isOneOf, isPlainObject, order } from './guards';
+import {
+	internalKey,
+	isOneOf,
+	isPlainObject,
+	LANGUAGE_TAG,
+	order
+} from './guards';
 import { isLinkTemplate } from './links';
 import { MAX_DECIMALS } from './number-format';
 import { parseJson } from './json';
@@ -903,7 +909,7 @@ function labelHint(v: unknown): Hint | undefined {
 	return undefined;
 }
 
-const LANGUAGE_TAG = /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i;
+const LANGUAGE_ONLY = new RegExp(`^${LANGUAGE_TAG}$`, 'i');
 
 export interface ParsedAllLanguages {
 	/** Each language's wording, as one language's labels file would give it. */
@@ -934,7 +940,7 @@ export function parseAllLanguages(
 		}
 		if (
 			!isPlainObject(entry)
-			|| !Object.keys(entry).every((l) => LANGUAGE_TAG.test(l))
+			|| !Object.keys(entry).every((l) => LANGUAGE_ONLY.test(l))
 		) {
 			errors.push(t('hints.errorLabelsByLanguage', { pattern }));
 			continue;

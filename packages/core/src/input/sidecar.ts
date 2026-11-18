@@ -1,7 +1,7 @@
 // Hints, CSS and labels live beside their data, by name: `orders.json` → `orders.hints.json`,
 // `orders.css`, `orders.cs.labels.json`. The examples, the web app's folders and the VS Code
 // extension share this.
-import { localPath } from '../infer/guards';
+import { LANGUAGE_TAG, localPath } from '../infer/guards';
 import { fileTypeOf } from '../plugins';
 
 const HINTS = /\.hints\.json$/i;
@@ -10,7 +10,7 @@ const HINTS = /\.hints\.json$/i;
 const DATA =
 	/\.(?:jsonc?|ya?ml|csv|tsv|log|jsonl|ndjson|md|markdown|xml|rss|atom)$/i;
 /** One language's wording for some data: `orders.cs.labels.json`, `orders.pt-BR.labels.json`. */
-const LABELS = /\.([a-z]{2,3}(?:-[a-z0-9]{2,8})*)\.labels\.json$/i;
+const LABELS = new RegExp(String.raw`\.(${LANGUAGE_TAG})\.labels\.json$`, 'i');
 /** Any labels file: one language's, a data file's own in every language (`orders.labels.json`), a folder's. */
 const ANY_LABELS = /(?:^|\.)labels\.json$/i;
 
@@ -66,7 +66,10 @@ export function dataStem(name: string): string {
 }
 
 /** The UI in another language: `de.ui.yaml`, `pt-BR.ui.json`. */
-const UI_CATALOG = /^([a-z]{2,3}(?:-[a-z0-9]{2,8})*)\.ui\.(?:json|ya?ml)$/i;
+const UI_CATALOG = new RegExp(
+	String.raw`^(${LANGUAGE_TAG})\.ui\.(?:json|ya?ml)$`,
+	'i'
+);
 
 /** The language of a UI catalog file, if `name` is one. */
 export const catalogLanguage = (name: string) => UI_CATALOG.exec(name)?.[1];
