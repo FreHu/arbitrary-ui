@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
+import DisplaySettingsMenu from './DisplaySettingsMenu.svelte';
 import Preview from './Preview.svelte';
+import { DisplaySettings } from '../settings.svelte';
 import { builtInTheme } from '../themes/index';
 import './layout.css';
 
@@ -188,6 +190,28 @@ describe('a task list lines up', () => {
 			expect(items.length).toBe(2);
 			const off = items.flatMap((li) =>
 				offLine(li, li.querySelectorAll('input'))
+			);
+			expect(off).toEqual([]);
+		});
+	}
+});
+
+describe('the display settings line up', () => {
+	for (const c of CASES.filter((c) => !c.theme)) {
+		it(`in ${c.name}: each checkbox on its label's first line, however many it takes`, async () => {
+			if (c.rootPx) document.documentElement.style.fontSize = `${c.rootPx}px`;
+			if (c.fonts) document.documentElement.dataset.fonts = c.fonts;
+			await render(DisplaySettingsMenu, {
+				settings: new DisplaySettings(),
+				savesView: true
+			});
+			await page.getByRole('button').first().click();
+			await expect.element(page.getByRole('dialog')).toBeVisible();
+			await document.fonts.ready;
+			const labels = [...document.querySelectorAll('.check-label')];
+			expect(labels.length).toBe(2);
+			const off = labels.flatMap((l) =>
+				offLine(l, l.querySelectorAll('.checkbox'))
 			);
 			expect(off).toEqual([]);
 		});

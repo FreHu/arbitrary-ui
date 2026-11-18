@@ -218,11 +218,21 @@
 		font-size: var(--text-xs);
 		line-height: var(--text-xs--line-height);
 	}
-	/* A label holding its checkbox, the box before the words. */
+	/* A label holding its checkbox, the box before the words: on the first line's baseline, then
+	   moved down onto its capitals as a .line-icon is, so a label that wraps keeps the box by its
+	   first line. Sized by the text, without the browser's margin, which would lift it. */
 	.check-label {
 		display: flex;
-		align-items: center;
+		align-items: baseline;
 		gap: 0.5rem;
+		& > .checkbox {
+			position: relative;
+			top: calc(0.5625em - 0.5cap);
+			flex-shrink: 0;
+			width: 1.125em;
+			height: 1.125em;
+			margin: 0;
+		}
 	}
 	.checkbox {
 		accent-color: var(--color-accent-solid);
