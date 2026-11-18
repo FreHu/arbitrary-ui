@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import DisplaySettingsMenu from '@arbitrary-ui/viewer/render/DisplaySettingsMenu.svelte';
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	import ViewPicker from '@arbitrary-ui/viewer/render/ViewPicker.svelte';
 	import {
 		VIEW_KEY,
@@ -8,18 +10,20 @@
 	} from '@arbitrary-ui/viewer/render/views';
 	import type { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
 	import type { ViewerDoc } from '@arbitrary-ui/viewer/types';
+	import IconSearch from '~icons/lucide/search';
 	import type { Kept } from './kept';
 
 	/**
-	 * The preview's own line above the document: how it shows it, and the reader's display
-	 * settings. What the reader picks goes to the viewer (`onchange`) and is kept for the next
-	 * preview.
+	 * The preview's own line above the document: the document's search, how it shows it, and the
+	 * reader's display settings. What the reader picks goes to the viewer (`onchange`) and is kept
+	 * for the next preview.
 	 */
 	let {
 		view = $bindable(),
 		settings,
 		kept,
-		onchange
+		onchange,
+		onsearch
 	}: {
 		/** The view it opens in, then the one picked. */
 		view: DocumentView;
@@ -27,6 +31,8 @@
 		settings: DisplaySettings;
 		kept: Kept;
 		onchange: (changes: Partial<ViewerDoc>) => void;
+		/** Opens the preview's search (the viewer's handle, `search()`). */
+		onsearch: () => void;
 	} = $props();
 
 	// Once, as the toolbar mounts: the settings are the same object for its whole life.
@@ -49,34 +55,60 @@
 	);
 </script>
 
-<div class="toolbar">
+<div class="top-line">
+	<!-- The outline has its own find box, the structure nothing to search. -->
+	{#if view === 'preview'}
+		<button
+			class="form-control tool-icon-button top-button"
+			onclick={onsearch}
+			aria-label={t('find.open')}
+			use:tooltip={t('find.openTitle')}
+		>
+			<IconSearch aria-hidden="true" />
+		</button>
+	{/if}
 	<ViewPicker
 		bind:view
-		class="tool-button compact"
+		class="form-control top-button"
 	/>
 	<!-- VS Code has the rest: its colour theme and display language, arbitraryUi.theme and
 	     arbitraryUi.loadWebMedia, arbitraryUi.saveViewAutomatically. -->
 	<DisplaySettingsMenu
 		{settings}
 		omit={['theme', 'look', 'language', 'webMedia']}
-		class="tool-button compact"
+		class="form-control tool-icon-button top-button"
 	/>
 </div>
 
 <style>
 	@layer reset, base, components;
 	@layer components {
-		.toolbar {
+		/* Spaced as the web app's header; the sides as the preview's padding below, so the last
+		   button ends where the content does. */
+		.top-line {
 			display: flex;
 			height: var(--toolbar-height);
-			align-items: flex-end;
+			align-items: center;
 			justify-content: flex-end;
 			gap: 0.375rem;
 			padding-inline: 0.625rem;
-		}
-		@media (width >= 48rem) {
-			.toolbar {
+			@media (width >= 40rem) {
+				gap: 0.5rem;
+			}
+			@media (width >= 48rem) {
 				padding-inline: 1rem;
+			}
+		}
+		/* One height for the select and the icon buttons: the select's box, not the browser's. */
+		.top-line :global(.top-button) {
+			box-sizing: border-box;
+			height: 1.625rem;
+			font-weight: 500;
+			color: var(--color-ink-soft);
+			@media (hover: hover) {
+				&:hover {
+					background-color: var(--color-subtle);
+				}
 			}
 		}
 	}

@@ -20,11 +20,15 @@ export function mountViewer(
 	let shown = $state.raw<Reveal>();
 	let at = $state.raw<{ offset: number; seq: number }>();
 	let atHeading = $state.raw<{ fragment: string }>();
+	let searchAsked = $state.raw<{ seq: number }>();
 	const app = mount(Viewer, {
 		target,
 		props: {
 			get doc() {
 				return current;
+			},
+			get openSearch() {
+				return searchAsked;
 			},
 			get revealAt() {
 				return at;
@@ -58,6 +62,10 @@ export function mountViewer(
 		/** Brings the value at a path into view. */
 		reveal(path: Path) {
 			shown = { path, seq: (untrack(() => shown)?.seq ?? 0) + 1 };
+		},
+		/** Opens the document's search, for a host's own button (ViewerHost.opensSearch). */
+		search() {
+			searchAsked = { seq: (untrack(() => searchAsked)?.seq ?? 0) + 1 };
 		},
 		destroy: () => unmount(app)
 	};

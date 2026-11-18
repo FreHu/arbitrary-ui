@@ -100,4 +100,10 @@ export interface ViewerHost {
 	openLink?: OpenLink;
 	/** The viewer is all the host's window shows (a VS Code panel): no button to fill the window with the document. */
 	fillsWindow?: boolean;
+	/**
+	 * The host has its own button for the document's search, on a line of its own above the viewer,
+	 * and opens it with the handle's `search()`: the viewer shows no opener of its own (Ctrl+F still
+	 * opens it). With `fillsWindow` too, the preview keeps no corner and no gutter for its buttons.
+	 */
+	opensSearch?: boolean;
 }

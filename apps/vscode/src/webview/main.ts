@@ -97,7 +97,8 @@ mount(Toolbar, {
 		onchange(changes) {
 			chosen = { ...chosen, ...changes };
 			viewer?.update(changes);
-		}
+		},
+		onsearch: () => viewer?.search()
 	}
 });
 // Its picks are in before the first document shows.
@@ -125,7 +126,9 @@ function show(doc: ViewerDoc, of: PanelState) {
 			showInSource: (range, path) => showInSource(range, path),
 			localFile,
 			openLink,
-			fillsWindow: true
+			fillsWindow: true,
+			// On the toolbar.
+			opensSearch: true
 		});
 }
 

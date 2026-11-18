@@ -27,10 +27,13 @@
 		reveal,
 		revealAt,
 		atHeading,
+		openSearch,
 		scheme
 	}: {
 		/** The heading a link named in this file, brought into view once it shows. */
 		atHeading?: { fragment: string };
+		/** Each new one opens the document's search (see ViewerHost.opensSearch). */
+		openSearch?: { seq: number };
 		doc: ViewerDoc;
 		host?: ViewerHost;
 		/** A path to bring into view and flash, e.g. the editor's cursor. */
@@ -155,6 +158,8 @@
 			localFile={host.localFile}
 			webMedia={doc.webMedia}
 			maximizable={!host.fillsWindow}
+			searchOpener={!host.opensSearch}
+			{openSearch}
 			onviewedits={doc.saveView ? (e) => (viewEdits = e) : undefined}
 			openLink={host.openLink}
 			{atHeading}

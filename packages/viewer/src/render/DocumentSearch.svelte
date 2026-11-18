@@ -22,10 +22,16 @@
 		source,
 		onreveal,
 		stallMs,
-		tools
+		tools,
+		opener: hasOpener = true,
+		opens
 	}: {
-		/** More buttons for the document, on the opener's line before it. */
+		/** More buttons for the document, in the corner before the opener. */
 		tools?: Snippet;
+		/** Its own button in the corner; off where the host shows one (and opens it with `opens`). */
+		opener?: boolean;
+		/** Each new one opens the search. */
+		opens?: { seq: number };
 		value: unknown;
 		/** Text that parses to `value`, cheaper to hand to the worker (see DocSource). */
 		source?: DocSource;
@@ -77,6 +83,15 @@
 		before = undefined;
 	}
 
+	// Only one asked for after it mounted: a document shown again keeps the host's last ask.
+	let asked = untrack(() => opens?.seq);
+	$effect(() => {
+		const seq = opens?.seq;
+		if (seq === undefined || seq === asked) return;
+		asked = seq;
+		untrack(() => inBackground(show()));
+	});
+
 	/** Ctrl+F for this preview: focus in it, or on nothing and this the page's first preview. */
 	function onwindowkey(e: KeyboardEvent) {
 		if (e.key.toLowerCase() !== 'f' || !(e.ctrlKey || e.metaKey)) return;
@@ -97,30 +112,40 @@
 
 <svelte:window onkeydown={onwindowkey} />
 
+<!-- Without buttons, a hidden box that only tells which preview this is. -->
 <div
 	bind:this={box}
-	class="au-find-opener au-doc-tools corner-tools screen-only"
+	class={[
+		'au-find-opener screen-only',
+		(hasOpener || tools) && 'au-doc-tools corner-tools'
+	]}
+	hidden={!hasOpener && !tools}
 >
 	{@render tools?.()}
-	<button
-		bind:this={opener}
-		class="code-tool opener"
-		class:open
-		onclick={startInBackground(show)}
-		aria-label={t('find.open')}
-		use:tooltip={t('find.openTitle')}
-	>
-		<IconSearch
-			class="icon"
-			aria-hidden="true"
-		/>
-	</button>
+	{#if hasOpener}
+		<button
+			bind:this={opener}
+			class="code-tool opener"
+			class:open
+			onclick={startInBackground(show)}
+			aria-label={t('find.open')}
+			use:tooltip={t('find.openTitle')}
+		>
+			<IconSearch
+				class="icon"
+				aria-hidden="true"
+			/>
+		</button>
+	{/if}
 </div>
 <!-- Open, the search has no height of its own: it lies over the document's top corner below
      the corner's buttons, and stays there as the document scrolls. A sibling of the document,
      not inside the buttons' box, as sticky holds only within its parent. -->
 {#if open}
-	<div class="au-find find screen-only">
+	<div
+		class="au-find find screen-only"
+		class:below-corner={hasOpener || tools}
+	>
 		<div
 			class="find-panel panel"
 			role="search"
@@ -164,16 +189,19 @@
 		.opener.open {
 			visibility: hidden;
 		}
-		/* No height of its own: the panel hangs over the document below the first of the corner's
-		   buttons (filling the window), which stays in reach. */
+		/* No height of its own: the panel hangs over the document's top, below the first of the
+		   corner's buttons (filling the window) where it has them, which stays in reach. */
 		.find {
 			position: sticky;
-			top: 1.25rem;
+			top: 0;
 			z-index: 40;
 			display: flex;
 			height: 0;
 			align-items: flex-start;
 			justify-content: flex-end;
+			&.below-corner {
+				top: 1.25rem;
+			}
 		}
 		.panel {
 			width: min(32rem, 100%);

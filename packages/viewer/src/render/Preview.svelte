@@ -62,6 +62,8 @@
 		log = false,
 		ownSearch = true,
 		maximizable = true,
+		searchOpener = true,
+		openSearch,
 		localFile,
 		webMedia,
 		paging,
@@ -102,6 +104,10 @@
 		ownSearch?: boolean;
 		/** A button fills the window with the document; off where the preview is all the window shows. */
 		maximizable?: boolean;
+		/** The search's button in the document's corner; off where the host shows its own. */
+		searchOpener?: boolean;
+		/** Each new one opens the search: the host's own button. */
+		openSearch?: { seq: number };
 		/** Reads files beside the data, so its relative links to sounds and images show them. */
 		localFile?: LocalFile;
 		/** The reader's choice to load images and sounds from the web, which the host keeps; unset, each asks. */
@@ -467,6 +473,8 @@
 			source={searchSource}
 			onreveal={revealFound}
 			tools={maximizable ? docTools : undefined}
+			opener={searchOpener}
+			opens={openSearch}
 		/>
 	{:else if maximizable}
 		<div class="au-doc-tools corner-tools screen-only">

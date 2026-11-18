@@ -90,6 +90,62 @@ describe('a viewer', () => {
 		expect(maximize()).toBe(0);
 	});
 
+	it("leaves the search's button to a host with its own, which opens it through the handle", async () => {
+		const target = document.createElement('div');
+		const before = document.createElement('button');
+		before.textContent = 'Search (the host’s)';
+		document.body.append(before, target);
+		const v = mountViewer(target, doc(CSV), {
+			fillsWindow: true,
+			opensSearch: true
+		});
+		onTestFinished(async () => {
+			await v.destroy();
+			target.remove();
+			before.remove();
+		});
+		await expect.poll(rows).toBe(3);
+		// No corner, so no gutter: the host's padding on the right, as on the left.
+		const root = target.querySelector<HTMLElement>('.au-root')!;
+		expect(root.querySelector('.corner-tools')).toBeNull();
+		expect(
+			page.getByRole('button', { name: 'Search the document' }).all()
+		).toEqual([]);
+		expect(getComputedStyle(root).paddingRight).toBe(
+			getComputedStyle(root).paddingLeft
+		);
+
+		const box = page.getByRole('searchbox', {
+			name: 'Search keys and values…'
+		});
+		before.focus();
+		v.search();
+		await expect.element(box).toHaveFocus();
+		// Open at the preview's top, its right edge where the content's is.
+		const panel = target
+			.querySelector('[role=search]')!
+			.getBoundingClientRect();
+		const content = root.getBoundingClientRect();
+		const right =
+			content.right - parseFloat(getComputedStyle(root).paddingRight);
+		expect(Math.abs(panel.right - right)).toBeLessThanOrEqual(1);
+		expect(Math.abs(panel.top - content.top - 16)).toBeLessThanOrEqual(1);
+		await userEvent.keyboard('{Escape}');
+		await expect.element(box).not.toBeInTheDocument();
+		// Back where the keyboard was: the host's button.
+		expect(document.activeElement).toBe(before);
+
+		await userEvent.click(page.getByRole('cell', { name: 'A-1' }));
+		await userEvent.keyboard('{Control>}f{/Control}');
+		await expect.element(box).toHaveFocus();
+		await userEvent.keyboard('{Escape}');
+
+		// Other text shows in a new rendering: the host's last ask doesn't open it again.
+		v.update({ text: `${CSV}D-4,40\n` });
+		await expect.poll(rows).toBe(4);
+		expect(target.querySelector('[role=search]')).toBeNull();
+	});
+
 	it('shows the text as a table and says where an Alt+clicked cell sits in it', async () => {
 		const ranges: (TextRange | undefined)[] = [];
 		const paths: Path[] = [];

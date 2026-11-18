@@ -31,6 +31,8 @@
 		printedName,
 		scheme,
 		maximizable = true,
+		searchOpener = true,
+		openSearch,
 		onviewedits,
 		openLink,
 		atHeading,
@@ -50,6 +52,10 @@
 		atHeading?: { fragment: string };
 		/** A button fills the window with the document (see Preview). */
 		maximizable?: boolean;
+		/** The search's own button (see Preview). */
+		searchOpener?: boolean;
+		/** Each new one opens the search (see Preview). */
+		openSearch?: { seq: number };
 		value: unknown;
 		/** Where `value` sits in the document it was selected from (see Preview). */
 		path?: Path;
@@ -112,6 +118,8 @@
 		{localFile}
 		{webMedia}
 		{maximizable}
+		{searchOpener}
+		{openSearch}
 		{onviewedits}
 		{openLink}
 		{atHeading}
