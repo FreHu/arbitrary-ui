@@ -316,7 +316,7 @@
 		<ul class="values">
 			{#each matching.slice(0, SHOWN) as v (v.key)}
 				<li>
-					<label class="row value">
+					<label class="check-label value">
 						<input
 							type="checkbox"
 							checked={kept(v.key)}
@@ -351,7 +351,7 @@
 	{#if emptyTotal || current?.kind === 'empty' || current?.kind === 'notEmpty'}
 		<!-- Spreadsheets' "is empty" and "is not empty", for every kind of column. -->
 		<div class="section empties">
-			<label class="row">
+			<label class="check-label">
 				<input
 					type="checkbox"
 					checked={current?.kind === 'empty'}
@@ -366,7 +366,7 @@
 				<!-- The table shows each differently (—, null, ""): an API can mean different things by them. -->
 				{#each presentKinds as k (k)}
 					<label
-						class="row kind"
+						class="check-label kind"
 						use:tooltip={t(KIND_TITLES[k])}
 					>
 						<input
@@ -388,7 +388,7 @@
 					</label>
 				{/each}
 			{/if}
-			<label class="row">
+			<label class="check-label">
 				<input
 					type="checkbox"
 					checked={current?.kind === 'notEmpty'}
@@ -487,11 +487,6 @@
 			min-height: 0;
 			margin-inline: -0.25rem;
 			overflow-y: auto;
-		}
-		.row {
-			display: flex;
-			align-items: baseline;
-			gap: 0.5rem;
 		}
 		.value {
 			padding: 0.125rem 0.25rem;
