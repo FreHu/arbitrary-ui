@@ -5,16 +5,14 @@ import nested from '@arbitrary-ui/examples/01-tables/02-orders-with-nested-objec
 import large from '@arbitrary-ui/examples/01-tables/06-large-table.json';
 import overTime from '@arbitrary-ui/examples/05-charts/28-columns-over-time.json';
 import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
-import { bodyRows, heading, hintsOf, rightClick, show } from './table-testing';
-
-/** The edits the preview last reported, read when asked. */
-async function showReporting(hints = '{}') {
-	let edits: HintEdit[] = [];
-	await show(orders, hintsOf(hints), undefined, {
-		onviewedits: (e) => (edits = e)
-	});
-	return () => edits;
-}
+import {
+	bodyRows,
+	heading,
+	hintsOf,
+	rightClick,
+	show,
+	showReporting
+} from './table-testing';
 
 /** Right-clicks a body cell of the column keyed `key` and clicks the menu choice `label`. */
 async function fromCell(key: string, label: string) {
@@ -34,7 +32,7 @@ async function chooseColumn(name: string) {
 
 describe('the view as edits to the hints', () => {
 	it('a sort and a filter clicked are written on the table and the column', async () => {
-		const edits = await showReporting();
+		const edits = await showReporting(orders);
 		expect(edits()).toEqual([]);
 		await userEvent.click(heading('Items').querySelector('button')!);
 		await fromCell('city', 'Only this value');
@@ -132,7 +130,7 @@ describe('the view as edits to the hints', () => {
 	});
 
 	it('a pin and a grouping are written too', async () => {
-		const edits = await showReporting();
+		const edits = await showReporting(orders);
 		/** Right-clicks a heading and clicks the menu's item named `name`. */
 		const choose = async (text: string, name: string) => {
 			const th = heading(text);
@@ -249,6 +247,7 @@ describe('the view as edits to the hints', () => {
 
 	it('what the hints already say is no edit; turning a hinted option off takes it off its key', async () => {
 		const edits = await showReporting(
+			orders,
 			'{ "$": { "sort": "items" }, "city": { "filter": ["Vienna"] } }'
 		);
 		expect(edits()).toEqual([]);

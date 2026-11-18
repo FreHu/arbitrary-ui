@@ -67,6 +67,15 @@ export function hintsOf(raw: string): Hints {
 	return hints;
 }
 
+/** `data` shown with `hints`; the edits Save to hints would write, read when asked. */
+export async function showReporting(data: unknown, hints = '{}') {
+	let edits: HintEdit[] = [];
+	await show(data, hintsOf(hints), undefined, {
+		onviewedits: (e) => (edits = e)
+	});
+	return () => edits;
+}
+
 /** The outermost table. */
 export const table = () =>
 	document.querySelector<HTMLTableElement>('.au-table')!;

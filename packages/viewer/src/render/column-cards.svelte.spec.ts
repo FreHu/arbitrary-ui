@@ -1,17 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import orders from '@arbitrary-ui/examples/01-tables/01-orders.json';
-import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
-import { hintsOf, menuLines, show, table } from './table-testing';
-
-/** The orders example, with the edits Save to hints would write, read when asked. */
-async function showReporting(hints = '{}') {
-	let edits: HintEdit[] = [];
-	await show(orders, hintsOf(hints), undefined, {
-		onviewedits: (e) => (edits = e)
-	});
-	return () => edits;
-}
+import { menuLines, showReporting, table } from './table-testing';
 
 const chooser = () => page.getByRole('button', { name: /^Choose columns/ });
 const headings = () =>
@@ -30,7 +20,7 @@ const cardsButton = () =>
 
 describe('a column shown below its row from the column chooser', () => {
 	it('moves out of the columns into each row’s detail, and back', async () => {
-		const edits = await showReporting();
+		const edits = await showReporting(orders);
 		await chooser().click();
 		expect(menuLines()).toContain('Status [x] [Show Status below the row]');
 		await page
@@ -57,7 +47,7 @@ describe('a column shown below its row from the column chooser', () => {
 	});
 
 	it('a hidden column comes back below its row, not as a column', async () => {
-		await showReporting('{ "status": { "hidden": true } }');
+		await showReporting(orders, '{ "status": { "hidden": true } }');
 		await chooser().click();
 		expect(menuLines()).toContain('Status [Show Status below the row]');
 		await page
@@ -70,7 +60,7 @@ describe('a column shown below its row from the column chooser', () => {
 
 describe('cards', () => {
 	it('every column below its row, a card per row; pressed again, columns', async () => {
-		const edits = await showReporting();
+		const edits = await showReporting(orders);
 		await chooser().click();
 		await cardsButton().click();
 		await expect.poll(headings).toEqual([]);
@@ -99,7 +89,7 @@ describe('cards', () => {
 	});
 
 	it('Show all columns ends them too, and keeps a detail chosen before', async () => {
-		await showReporting();
+		await showReporting(orders);
 		await chooser().click();
 		await page
 			.getByRole('menuitemcheckbox', { name: 'Show Status below the row' })
@@ -115,7 +105,7 @@ describe('cards', () => {
 	});
 
 	it('the keyboard reaches the cards button and a column’s', async () => {
-		await showReporting();
+		await showReporting(orders);
 		chooser().element().focus();
 		await userEvent.keyboard('{Enter}');
 		await expect.element(page.getByRole('menu')).toBeVisible();
