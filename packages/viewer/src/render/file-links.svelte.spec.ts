@@ -70,11 +70,25 @@ describe('links to other files', () => {
 		await expect.poll(note).toBeNull();
 	});
 
-	it('name the file in other letter case that is there', async () => {
-		await showDoc(() => ({ missing: true, like: 'docs/setup.md' }));
-		await page.getByRole('link', { name: 'missing' }).click();
-		await expect.poll(note).toMatch(/“docs\/setup\.md” is/);
-		expect(document.querySelector('.au-link-note button')).toBeNull();
+	it('offer each file that differs only in letter case, opening the one picked at the heading', async () => {
+		const asked: string[] = [];
+		await showDoc(
+			(href) =>
+				href === 'setup.md#install'
+					? { several: ['README.md', 'docs/my notes.md'] }
+					: { opened: true },
+			asked
+		);
+		await page.getByRole('link', { name: 'setup' }).click();
+		await expect
+			.poll(note)
+			.toMatch(
+				"“setup.md” isn't in the opened folder; these are, in other letter case:"
+			);
+		expect(document.querySelector('.au-link-note button')).not.toBeNull();
+		await page.getByRole('button', { name: 'docs/my notes.md' }).click();
+		expect(asked).toEqual(['setup.md#install', '/docs/my%20notes.md#install']);
+		await expect.poll(note).toBeNull();
 	});
 
 	it('say a failed create, a path out of the folder, a folder and a document from no folder', async () => {

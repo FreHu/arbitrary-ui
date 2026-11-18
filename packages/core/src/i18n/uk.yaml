@@ -1837,9 +1837,9 @@ link:
   # Under a link in a document to a file the reader clicked, when it isn't in the folder the reader
   # opened. {file} is the path as the link writes it (`nowhere.md`, `../docs/setup.md`).
   missing: '«{file}» немає у відкритій теці'
-  # The same, when a file of that name in other letter case is there. {like} is its path from the
-  # opened folder (`docs/setup.md`).
-  missingLike: '«{file}» немає у відкритій теці; є «{like}», з іншим регістром літер'
+  # The same, when the folder holds no file of that name in the link's letter case and several in
+  # others (`README.md` and `readme.md`): a button follows for each, which opens it.
+  several: '«{file}» немає у відкритій теці; є ці, з іншим регістром літер:'
   # Button beside that message: makes the missing file, empty, and opens it.
   create: 'Створити'
   # In place of that message when making the file failed.

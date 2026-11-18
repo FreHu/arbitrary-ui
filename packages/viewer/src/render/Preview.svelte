@@ -29,7 +29,13 @@
 	import { maximize, onTop } from './maximize';
 	import IconSprite from './IconSprite.svelte';
 	import LinkNote from './LinkNote.svelte';
-	import { goTo, headingIn, shutBecause, type OpenLink } from './links';
+	import {
+		goTo,
+		headingIn,
+		linkFromRoot,
+		shutBecause,
+		type OpenLink
+	} from './links';
 	import { inBackground } from './in-background';
 	import { toast } from './toast';
 	import { urlPath } from '@arbitrary-ui/core/input/folder-path';
@@ -261,6 +267,7 @@
 		anchor: HTMLElement;
 		message: string;
 		create?: () => Promise<boolean>;
+		pick?: { path: string; open: () => void }[];
 	}>();
 
 	/** The link's own address, when it is a path in the document's folder: not `#…`, `https:`, `//host`. */
@@ -313,7 +320,15 @@
 			linkNote = {
 				anchor: a,
 				message,
-				create: 'missing' in r ? r.create : undefined
+				create: 'missing' in r ? r.create : undefined,
+				pick:
+					'several' in r
+						? r.several.map((path) => ({
+								path,
+								open: () =>
+									inBackground(followLink(a, linkFromRoot(path, href), open))
+							}))
+						: undefined
 			};
 	}
 

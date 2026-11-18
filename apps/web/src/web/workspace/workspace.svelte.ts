@@ -20,7 +20,12 @@ import {
 } from '@arbitrary-ui/core/input/decode';
 import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
 import { encodeAs } from '@arbitrary-ui/core/input/encode';
-import { folderOf, folderPath } from '@arbitrary-ui/core/input/folder-path';
+import {
+	folderOf,
+	folderPath,
+	inFolder,
+	type FolderMatch
+} from '@arbitrary-ui/core/input/folder-path';
 import { settleAll } from '@arbitrary-ui/core/input/settle';
 import { dataStem } from '@arbitrary-ui/core/input/sidecar';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -32,6 +37,7 @@ import {
 	duplicateIn,
 	fileAt,
 	holdsName,
+	namesIn,
 	renameIn,
 	listCatalogFiles,
 	listDataFiles,
@@ -359,6 +365,16 @@ export class Workspace {
 		} catch {
 			return { writable: true };
 		}
+	}
+
+	/**
+	 * What `path` names in the opened folder `id`, its letter case aside (core's inFolder), read
+	 * from the folder's listings: alike on a disk that tells case apart and one that doesn't.
+	 */
+	async inFolder(id: string, path: string): Promise<FolderMatch | undefined> {
+		const o = this.opened.find((x) => x.entry.id === id);
+		if (o?.entry.kind !== 'folder' || o.access !== 'granted') return undefined;
+		return inFolder(path, namesIn(o.entry.handle as FileSystemDirectoryHandle));
 	}
 
 	#isFile = (id: string, path: string) =>
@@ -750,10 +766,13 @@ export class Workspace {
 			return undefined;
 		const target = folderPath(folderOf(at), path);
 		if (!target) return undefined;
-		const h = await fileAt(
-			open.entry.handle as FileSystemDirectoryHandle,
-			target
-		);
+		const root = open.entry.handle as FileSystemDirectoryHandle;
+		// In its own letter case at once; else as a link reads it (inFolder): one in another case.
+		let h = await fileAt(root, target);
+		if (!h) {
+			const m = await inFolder(target, namesIn(root));
+			if (m && 'path' in m) h = await fileAt(root, m.path);
+		}
 		return h?.getFile();
 	}
 

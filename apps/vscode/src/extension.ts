@@ -14,7 +14,11 @@ import {
 	sidecarNames
 } from '@arbitrary-ui/core/input/sidecar';
 import { editHints, type HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
-import { folderPath, linkTarget } from '@arbitrary-ui/core/input/folder-path';
+import {
+	folderPath,
+	inFolder,
+	linkTarget
+} from '@arbitrary-ui/core/input/folder-path';
 import { fileTypeOf } from '@arbitrary-ui/core/plugins';
 import {
 	readBeside,
@@ -232,6 +236,18 @@ async function openLinked(
 	const shown = [...editors].filter((e) => e.shows(uri));
 	(shown.find((e) => e.panel.active) ?? shown.at(-1))?.showHeading(fragment);
 }
+/** Lists a folder below `root` by its path ('' for `root`), for core's inFolder; undefined for none. */
+const namesIn =
+	(root: vscode.Uri) =>
+	(path: string): Promise<string[] | undefined> =>
+		Promise.resolve(
+			vscode.workspace.fs.readDirectory(
+				path ? vscode.Uri.joinPath(root, ...path.split('/')) : root
+			)
+		).then(
+			(entries) => entries.map(([name]) => name),
+			() => undefined
+		);
 const same = (a: vscode.Uri, b: vscode.Uri) => a.toString() === b.toString();
 /** A new editor's text, in no file yet (Ctrl+N). */
 const isUntitled = (uri: vscode.Uri) => uri.scheme === 'untitled';
@@ -481,12 +497,17 @@ abstract class Panel {
 		const root = at?.root;
 		const p = at && folderPath(at.fileDir, path);
 		let bytes: Uint8Array<ArrayBuffer> | undefined;
-		if (root && p)
-			try {
-				bytes = await readBytes(vscode.Uri.joinPath(root, ...p.split('/')));
-			} catch {
-				// Not there: the webview says so.
-			}
+		if (root && p) {
+			const read = (path: string) =>
+				readBytes(vscode.Uri.joinPath(root, ...path.split('/'))).then(
+					(b) => b,
+					() => undefined
+				);
+			// In its own letter case at once; else as a link reads it (inFolder): one in another case.
+			bytes = await read(p);
+			const found = bytes ? undefined : await inFolder(p, namesIn(root));
+			if (found && 'path' in found) bytes = await read(found.path);
+		}
 		this.post({
 			type: 'beside',
 			id,
@@ -521,8 +542,15 @@ abstract class Panel {
 		const target = linkTarget(at.fileDir, href);
 		if (!target) return { missing: true };
 		if ('outside' in target) return { outside: true };
-		const uri = target.path
-			? vscode.Uri.joinPath(at.root, ...target.path.split('/'))
+		// As the folder's listing writes it, its letter case aside, and not as the disk reads it:
+		// alike on a disk that tells case apart (Linux) and one that doesn't (Windows).
+		const found = target.path
+			? await inFolder(target.path, namesIn(at.root))
+			: undefined;
+		if (found && 'several' in found) return found;
+		const path = found?.path ?? target.path;
+		const uri = path
+			? vscode.Uri.joinPath(at.root, ...path.split('/'))
 			: at.root;
 		let type: vscode.FileType | undefined;
 		try {

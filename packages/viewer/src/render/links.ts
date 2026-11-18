@@ -7,11 +7,15 @@ export type LinkOpened =
 	/** A folder: `revealed` where the host showed it in its own list of files, else folders don't open. */
 	| { folder: true; revealed?: boolean }
 	/**
-	 * Not in the opened folder; `like`, the path of one that is, its name in other letter case;
-	 * `create` where the host can write there, which makes the file and opens it, resolving to
-	 * whether it did.
+	 * Not in the opened folder in any letter case; `create` where the host can write there, which
+	 * makes the file and opens it, resolving to whether it did.
 	 */
-	| { missing: true; like?: string; create?: () => Promise<boolean> }
+	| { missing: true; create?: () => Promise<boolean> }
+	/**
+	 * Not in its own letter case, and in several others (`README.md` and `readme.md`, on a disk
+	 * that tells them apart): their paths from the opened folder's root, for the reader to pick.
+	 */
+	| { several: string[] }
 	/** There, but not a file the host opens (`LICENSE` in the web app). */
 	| { notShown: true }
 	/** The path climbs out of the opened folder. */
@@ -29,14 +33,21 @@ export type LinkOpened =
 export type OpenLink = (href: string) => LinkOpened | Promise<LinkOpened>;
 
 /**
+ * The link to `path` (from the opened folder's root, as LinkOpened's `several` gives it) at the
+ * heading `href` names: `/docs/My%20notes.md#install`.
+ */
+export function linkFromRoot(path: string, href: string): string {
+	const hash = href.indexOf('#');
+	return `/${path.split('/').map(encodeURIComponent).join('/')}${hash < 0 ? '' : href.slice(hash)}`;
+}
+
+/**
  * What to tell the reader of a link the host kept shut, in their words; undefined when it
  * opened, or showed a folder in its own list. `file` is the path as the link writes it.
  */
 export function shutBecause(r: LinkOpened, file: string): string | undefined {
-	if ('missing' in r)
-		return r.like
-			? t('link.missingLike', { file, like: r.like })
-			: t('link.missing', { file });
+	if ('missing' in r) return t('link.missing', { file });
+	if ('several' in r) return t('link.several', { file });
 	if ('outside' in r) return t('link.outside', { file });
 	if ('noFolder' in r) return t('link.noFolder', { file });
 	if ('notShown' in r) return t('link.notShown', { file });

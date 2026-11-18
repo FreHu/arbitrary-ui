@@ -93,3 +93,36 @@ function climbsOut(fileDir: string, path: string): boolean {
 	}
 	return false;
 }
+
+/** What a path names in a folder, its letter case aside (inFolder). */
+export type FolderMatch =
+	/** The one file or folder it names, as the folder's listing writes it. */
+	| { path: string }
+	/** None in its own letter case, and these several in others: the reader picks. */
+	| { several: string[] };
+
+/**
+ * What `path` (from the root, as folderPath gives it) names in a folder, read from its listings
+ * and not from the disk, so a path reads alike on every disk: the one written in its own letter
+ * case wins; else the only one written in another; else, where a disk that tells case apart
+ * holds several (`README.md` and `readme.md`), none, and which. Undefined when nothing matches.
+ * `namesIn` lists a folder by its path from the root ('' for the root), undefined for no folder.
+ */
+export async function inFolder(
+	path: string,
+	namesIn: (dir: string) => Promise<readonly string[] | undefined>
+): Promise<FolderMatch | undefined> {
+	let found = [''];
+	for (const part of path.split('/')) {
+		const lower = part.toLowerCase();
+		const next: string[] = [];
+		for (const dir of found)
+			for (const name of (await namesIn(dir)) ?? [])
+				if (name.toLowerCase() === lower)
+					next.push(dir ? `${dir}/${name}` : name);
+		if (!next.length) return undefined;
+		found = next;
+	}
+	if (found.includes(path)) return { path };
+	return found.length === 1 ? { path: found[0] } : { several: found.sort() };
+}

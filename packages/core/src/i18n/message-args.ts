@@ -366,11 +366,11 @@ export interface MessageArgs {
 	'link.failed': { file: string | number };
 	'link.folder': { file: string | number };
 	'link.missing': { file: string | number };
-	'link.missingLike': { file: string | number; like: string | number };
 	'link.noFolder': { file: string | number };
 	'link.noHeading': { heading: string | number };
 	'link.notShown': { file: string | number };
 	'link.outside': { file: string | number };
+	'link.several': { file: string | number };
 	'menu.collapse': never;
 	'menu.collapseTitle': never;
 	'menu.colour': never;

@@ -180,6 +180,19 @@ export async function dirAt(
 	return at;
 }
 
+/** Lists a folder below `root` by its path ('' for `root`), for core's inFolder; undefined for none. */
+export const namesIn =
+	(root: FileSystemDirectoryHandle) =>
+	async (path: string): Promise<string[] | undefined> => {
+		try {
+			const names: string[] = [];
+			for await (const n of (await dirAt(root, path)).keys()) names.push(n);
+			return names;
+		} catch {
+			return undefined;
+		}
+	};
+
 /** What a file or folder can't be called: empty, `.` or `..`, or with a character Windows refuses. */
 export const badName = (name: string) =>
 	!name.trim() || name === '.' || name === '..' || /[/\\:*?"<>|]/.test(name);

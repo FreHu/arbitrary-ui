@@ -718,7 +718,7 @@
 	"document.duplicateKeyTitle": "Ukázať posledný z nich v editore",
 	"document.duplicateKeysMore": "{count, plural, one {…a {n} ďalší} few {…a {n} ďalšie} many {…a {n} ďalších} other {…a {n} ďalších}}",
 	"link.missing": "„{file}“ v otvorenom priečinku nie je",
-	"link.missingLike": "„{file}“ v otvorenom priečinku nie je; je tam „{like}“, s inou veľkosťou písmen",
+	"link.several": "„{file}“ v otvorenom priečinku nie je; sú tam tieto, s inou veľkosťou písmen:",
 	"link.create": "Vytvoriť",
 	"link.createFailed": "Súbor sa nepodarilo vytvoriť",
 	"link.outside": "„{file}“ leží mimo otvoreného priečinka a otvorí sa len to, čo je v ňom",

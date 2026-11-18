@@ -1,8 +1,16 @@
 // Links in markdown to other files of the workspace, followed from the preview: a file opens in
 // its own tab, at the heading the link names; a folder shows in the Explorer; a missing file is
-// said in the preview and made on the reader's click.
+// said in the preview and made on the reader's click. Letter case counts only between files that
+// differ in nothing else.
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import {
+	existsSync,
+	mkdirSync,
+	readdirSync,
+	readFileSync,
+	rmSync,
+	writeFileSync
+} from 'node:fs';
 import { join, relative } from 'node:path';
 import { test } from 'node:test';
 import type { FrameLocator, Page } from 'playwright';
@@ -34,6 +42,22 @@ async function follow(page: Page, from: string, name: string) {
 	await preview(page).getByRole('link', { name, exact: true }).first().click();
 }
 
+/** Closes every editor. F1 reaches VS Code from its own parts, not from inside a webview. */
+async function closeAllEditors(page: Page) {
+	await page.locator('.part.statusbar').click({ position: { x: 600, y: 10 } });
+	await runCommand(page, 'View: Close All Editors');
+}
+
+/** Whether the disk under `dir` tells `a` from `A`, as Linux's do and Windows' don't. */
+function tellsCaseApart(dir: string): boolean {
+	const probe = join(dir, `case-probe-${process.pid}`);
+	mkdirSync(probe, { recursive: true });
+	writeFileSync(join(probe, 'a'), '');
+	const apart = !existsSync(join(probe, 'A'));
+	rmSync(probe, { recursive: true });
+	return apart;
+}
+
 /** Waits until the active tab is `name`. */
 const tabIs = (page: Page, name: string) =>
 	page
@@ -57,7 +81,7 @@ test('a link opens the file it names, at its heading; a folder shows in the Expl
 		{
 			files: {
 				'docs/links.md':
-					'# Links\n\n[setup](setup.md) [install](setup.md#install) [data](../data.json) [assets](../assets/) [missing](nowhere.md) [lost heading](setup.md#no-such-heading)\n',
+					'# Links\n\n[setup](setup.md) [install](setup.md#install) [data](../data.json) [assets](../assets/) [missing](nowhere.md) [lost heading](setup.md#no-such-heading) [upper case](../DOCS/SETUP.md)\n',
 				'docs/setup.md': `# Setup\n\n${filler}## Install\n\nRun it.\n`,
 				'data.json': '[{"sku":"A-1","qty":3},{"sku":"B-2","qty":5}]',
 				'assets/logo.svg': '<svg xmlns="http://www.w3.org/2000/svg"/>'
@@ -88,6 +112,16 @@ test('a link opens the file it names, at its heading; a folder shows in the Expl
 			await follow(page, 'links.md', 'lost heading');
 			await tabIs(page, 'setup.md');
 			await previewShows(preview(page), 'No heading “no-such-heading”');
+
+			await step(
+				'click “upper case”: docs/setup.md opens, named as the folder writes it'
+			);
+			await closeAllEditors(page);
+			await openWithArbitraryUi(page, 'links.md');
+			await previewShows(preview(page), 'lost heading');
+			await follow(page, 'links.md', 'upper case');
+			await tabIs(page, 'setup.md');
+			await previewShows(preview(page), 'Run it.');
 
 			await step('click “data”: data.json opens as a table');
 			await follow(page, 'links.md', 'data');
@@ -132,6 +166,47 @@ const shots = join(
 	'vscode'
 );
 
+const scratch = join(repoRoot, '.scratch', 'claude');
+mkdirSync(scratch, { recursive: true });
+
+test(
+	'a link that matches several files in other letter case opens none and offers each',
+	{
+		skip: tellsCaseApart(scratch)
+			? false
+			: 'the disk ignores letter case, so it holds only one of them'
+	},
+	() =>
+		withVSCode(
+			'markdown-links-case',
+			{
+				files: {
+					'links.md': '# Links\n\n[readme](Readme.md)\n',
+					'README.md': '# Upper\n',
+					'readme.md': '# Lower\n'
+				}
+			},
+			async ({ page, step }) => {
+				await step('open links.md with Arbitrary UI');
+				await openWithArbitraryUi(page, 'links.md');
+				const view = preview(page);
+				await previewShows(view, 'readme');
+
+				await step('click “readme”: the preview names both, and opens neither');
+				await follow(page, 'links.md', 'readme');
+				await previewShows(view, 'in other letter case');
+				await tabIs(page, 'links.md');
+
+				await step('pick readme.md: it opens');
+				await view
+					.getByRole('button', { name: 'readme.md', exact: true })
+					.click();
+				await tabIs(page, 'readme.md');
+				await previewShows(preview(page), 'Lower');
+			}
+		)
+);
+
 /** Every file under `dir`, by its path from it. */
 function filesIn(dir: string): Record<string, Uint8Array> {
 	return Object.fromEntries(
@@ -167,11 +242,7 @@ test(
 				for (const [i, name] of names.entries()) {
 					await step(`click “${name}”`);
 					// Each link from links.md alone, whatever the last one opened.
-					// F1 reaches VS Code from its own parts, not from inside a webview.
-					await page
-						.locator('.part.statusbar')
-						.click({ position: { x: 600, y: 10 } });
-					await runCommand(page, 'View: Close All Editors');
+					await closeAllEditors(page);
 					await openWithArbitraryUi(page, 'links.md');
 					await previewShows(preview(page), 'To other files');
 					await preview(page)

@@ -473,26 +473,26 @@
 		const target = linkTarget(folderOf(at.path), href);
 		if (!target) return { missing: true };
 		if ('outside' in target) return { outside: true };
-		const { path, fragment } = target;
+		const { fragment } = target;
+		if (!target.path) return { folder: true };
+		// As the folder's listing writes it, its letter case aside: alike on every disk.
+		const found = await ws.inFolder(at.id, target.path);
+		if (found && 'several' in found) return found;
+		const path = found?.path ?? target.path;
 		if (o.files.some((f) => f.path === path)) {
 			await openLinked(at.id, path, fragment);
 			return { opened: true };
 		}
 		const { kind, writable } = await ws.kindAt(at.id, path);
 		if (kind === 'folder') return { folder: true };
-		const like = o.files.find(
-			(f) => f.path.toLowerCase() === path.toLowerCase()
-		)?.path;
-		// On disk but no data (`LICENSE`), or there only in another letter case on a disk that ignores it.
-		if (kind === 'file')
-			return like ? { missing: true, like } : { notShown: true };
+		// On disk but no data (`LICENSE`).
+		if (kind === 'file') return { notShown: true };
 		const [dir, name] = [folderOf(path), path.slice(path.lastIndexOf('/') + 1)];
 		return {
 			missing: true,
-			like,
 			// Only what opens here: a new `notes.txt` would be made and then not shown.
 			create:
-				writable && !like && isDataFile(name)
+				writable && isDataFile(name)
 					? async () => {
 							if (
 								typeof (await ws.create(at.id, dir, name, 'file')) !== 'string'

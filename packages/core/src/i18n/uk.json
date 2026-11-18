@@ -718,7 +718,7 @@
 	"document.duplicateKeyTitle": "Показати останній із них у редакторі",
 	"document.duplicateKeysMore": "{count, plural, one {…і ще {n}} few {…і ще {n}} many {…і ще {n}} other {…і ще {n}}}",
 	"link.missing": "«{file}» немає у відкритій теці",
-	"link.missingLike": "«{file}» немає у відкритій теці; є «{like}», з іншим регістром літер",
+	"link.several": "«{file}» немає у відкритій теці; є ці, з іншим регістром літер:",
 	"link.create": "Створити",
 	"link.createFailed": "Не вдалося створити файл",
 	"link.outside": "«{file}» лежить поза відкритою текою, а відкривається лише те, що в ній",

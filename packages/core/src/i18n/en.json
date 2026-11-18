@@ -718,7 +718,7 @@
 	"document.duplicateKeyTitle": "Show the last one in the editor",
 	"document.duplicateKeysMore": "{count, plural, one {…and {n} more} other {…and {n} more}}",
 	"link.missing": "“{file}” isn't in the opened folder",
-	"link.missingLike": "“{file}” isn't in the opened folder; “{like}” is, in other letter case",
+	"link.several": "“{file}” isn't in the opened folder; these are, in other letter case:",
 	"link.create": "Create it",
 	"link.createFailed": "Couldn't create the file",
 	"link.outside": "“{file}” lies outside the opened folder, and only what is in it opens",

@@ -201,6 +201,26 @@ describe('the workspace', () => {
 		expect(await (await ws.fileBeside('/assets/logo.png'))?.text()).toBe('PNG');
 		expect(await ws.fileBeside('../../assets/logo.png')).toBeUndefined();
 	});
+	it('finds what a link names in any letter case, and every one where several differ only in it', async () => {
+		// The private file system tells case apart, as Linux's disks do.
+		const docs = await root.getDirectoryHandle('Docs', { create: true });
+		await file(docs, 'setup.md', '# Setup\n');
+		await file(root, 'README.md', '# A\n');
+		await file(root, 'readme.md', '# B\n');
+		await file(root, 'logo.PNG', 'PNG');
+		const ws = await folderWorkspace();
+		expect(await ws.inFolder('f', 'docs/SETUP.md')).toEqual({
+			path: 'Docs/setup.md'
+		});
+		expect(await ws.inFolder('f', 'readme.md')).toEqual({ path: 'readme.md' });
+		expect(await ws.inFolder('f', 'Readme.md')).toEqual({
+			several: ['README.md', 'readme.md']
+		});
+		expect(await ws.inFolder('f', 'nowhere.md')).toBeUndefined();
+		await ws.load({ id: 'f', path: 'Docs/setup.md' });
+		expect(await (await ws.fileBeside('../LOGO.png'))?.text()).toBe('PNG');
+		expect(await ws.fileBeside('../Readme.md')).toBeUndefined();
+	});
 	it('tells what a link leads to: a file of any kind, a folder, or nothing', async () => {
 		const docs = await root.getDirectoryHandle('docs', { create: true });
 		await file(docs, 'links.md', '# Links\n');

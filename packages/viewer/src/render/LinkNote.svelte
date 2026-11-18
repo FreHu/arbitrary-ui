@@ -5,13 +5,14 @@
 
 	/**
 	 * What became of a link the host couldn't open, said under the link; with `create`, a button
-	 * that makes the missing file. Goes by itself unless it offers that, and on Esc or a click
-	 * elsewhere.
+	 * that makes the missing file, with `pick` one per file the link may have meant. Goes by itself
+	 * unless it offers either, and on Esc or a click elsewhere.
 	 */
 	let {
 		anchor,
 		message,
 		create,
+		pick,
 		onclose
 	}: {
 		/** The link clicked. */
@@ -19,12 +20,14 @@
 		message: string;
 		/** Makes the file and opens it, resolving to whether it did. */
 		create?: () => Promise<boolean>;
+		/** The files the link may mean, by their path from the opened folder, each opening it. */
+		pick?: { path: string; open: () => void }[];
 		onclose: () => void;
 	} = $props();
 
 	let busy = $state(false);
 	let failed = $state(false);
-	const offers = $derived(!!create && !failed);
+	const offers = $derived((!!create && !failed) || !!pick?.length);
 
 	$effect(() => {
 		if (offers) return;
@@ -74,7 +77,17 @@
 	use:place={anchor}
 >
 	<span>{failed ? t('link.createFailed') : message}</span>
-	{#if offers}
+	{#each pick ?? [] as p (p.path)}
+		<button
+			type="button"
+			class="secondary-button"
+			onclick={() => {
+				onclose();
+				p.open();
+			}}>{p.path}</button
+		>
+	{/each}
+	{#if create && !failed}
 		<button
 			type="button"
 			class="secondary-button"

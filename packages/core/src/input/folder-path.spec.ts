@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { folderOf, folderPath, linkTarget, urlPath } from './folder-path';
+import {
+	folderOf,
+	folderPath,
+	inFolder,
+	linkTarget,
+	urlPath
+} from './folder-path';
 
 describe('folderPath', () => {
 	it('reads beside the file and below it', () => {
@@ -112,5 +118,49 @@ describe('linkTarget', () => {
 			'docs\\setup.md'
 		])
 			expect(linkTarget('docs', h), h).toBeUndefined();
+	});
+});
+
+describe('inFolder', () => {
+	/** A folder's listings, from the paths of the files in it. */
+	const listing =
+		(...files: string[]) =>
+		(dir: string) => {
+			const below = files
+				.filter((f) => !dir || f.startsWith(`${dir}/`))
+				.map((f) => (dir ? f.slice(dir.length + 1) : f).split('/')[0]);
+			return Promise.resolve(below.length ? [...new Set(below)] : undefined);
+		};
+
+	it('takes the path in its own letter case first', async () => {
+		const names = listing('docs/README.md', 'docs/readme.md');
+		expect(await inFolder('docs/readme.md', names)).toEqual({
+			path: 'docs/readme.md'
+		});
+	});
+
+	it('takes the only one in another letter case, as the listing writes it', async () => {
+		const names = listing('Docs/setup.md', 'LICENSE');
+		expect(await inFolder('docs/SETUP.md', names)).toEqual({
+			path: 'Docs/setup.md'
+		});
+		expect(await inFolder('license', names)).toEqual({ path: 'LICENSE' });
+		expect(await inFolder('DOCS', names)).toEqual({ path: 'Docs' });
+	});
+
+	it('names each one when several differ only in letter case', async () => {
+		const names = listing('README.md', 'readme.md', 'a/x.md', 'A/X.md');
+		expect(await inFolder('Readme.md', names)).toEqual({
+			several: ['README.md', 'readme.md']
+		});
+		expect(await inFolder('a/X.md', names)).toEqual({
+			several: ['A/X.md', 'a/x.md']
+		});
+	});
+
+	it('finds nothing where nothing matches, nor below a file', async () => {
+		const names = listing('docs/setup.md');
+		expect(await inFolder('docs/nowhere.md', names)).toBeUndefined();
+		expect(await inFolder('docs/setup.md/x', names)).toBeUndefined();
 	});
 });
