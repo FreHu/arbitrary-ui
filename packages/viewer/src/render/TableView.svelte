@@ -627,9 +627,17 @@
 	/** Each row's open cell: several rows can be open at once, each showing one of its cells. */
 	const expanded = new SvelteMap<RowKey, ColumnKey>();
 
-	/** Every row of a small table is visible, so search and paging would be noise. */
+	/**
+	 * Every row of a small table is visible, so search and paging would be noise; but columns it
+	 * hides need the columns button to say so.
+	 */
 	const toolbar = $derived(
-		!small || !!pivot || filters.shown.size > 0 || sel.on || maximized
+		!small
+			|| !!pivot
+			|| filters.shown.size > 0
+			|| sel.on
+			|| maximized
+			|| cm.hiddenCount > 0
 	);
 
 	/**

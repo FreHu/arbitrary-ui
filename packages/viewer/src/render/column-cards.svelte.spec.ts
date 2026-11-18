@@ -48,6 +48,14 @@ describe('a column shown below its row from the column chooser', () => {
 		await expect.poll(edits).toEqual([]);
 	});
 
+	it('a small table shows its column chooser while it hides a column, so the reader can tell', async () => {
+		const few = orders.slice(0, 2);
+		await showReporting(few);
+		expect(chooser().query()).toBeNull();
+		await showReporting(few, '{ "status": { "hidden": true } }');
+		await expect.element(chooser()).toBeVisible();
+	});
+
 	it('a hidden column comes back below its row, not as a column', async () => {
 		await showReporting(orders, '{ "status": { "hidden": true } }');
 		await chooser().click();
