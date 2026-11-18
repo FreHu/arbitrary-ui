@@ -132,19 +132,27 @@ const STRIPE_OBJECTS = new Set([
 	'coupon'
 ]);
 
-/** Digits a currency's minor unit has: 2 for USD, 0 for JPY, 3 for KWD. */
-export function minorDigits(currency: string | undefined): number {
-	if (!currency) return 2;
-	try {
-		return (
-			new Intl.NumberFormat('en', {
+const minorUnits = new Map<string, number | undefined>();
+
+/** Digits a currency's minor unit has: 2 for USD, 0 for JPY, 3 for KWD; `fallback` for none or an unknown code. */
+export function minorDigits(
+	currency: string | undefined,
+	fallback = 2
+): number {
+	if (!currency) return fallback;
+	if (!minorUnits.has(currency)) {
+		let d: number | undefined;
+		try {
+			d = new Intl.NumberFormat('en', {
 				style: 'currency',
 				currency
-			}).resolvedOptions().maximumFractionDigits ?? 2
-		);
-	} catch {
-		return 2;
+			}).resolvedOptions().maximumFractionDigits;
+		} catch {
+			d = undefined;
+		}
+		minorUnits.set(currency, d);
 	}
+	return minorUnits.get(currency) ?? fallback;
 }
 
 /**

@@ -1,7 +1,7 @@
 import { finiteNumber, isFiniteNumber } from './guards';
 import { keyWords } from './keys';
 import { columnKey, type ColumnKey, type Row } from './shape';
-import { currencyOf } from './money';
+import { currencyOf, minorDigits } from './money';
 
 /**
  * How to turn a money column into one currency. Either a per-row rate field or a fixed table.
@@ -14,26 +14,6 @@ export interface Conversion {
 	/** Fixed rates keyed by the row's currency: 1 unit of key = value units of `to`. */
 	rates?: Record<string, number>;
 	divide?: boolean;
-}
-
-const minorUnits = new Map<string, number>();
-
-/** Fraction digits the currency is quoted in: 2 for EUR, 0 for JPY. Unknown target: 4. */
-function decimalsFor(currency: string | undefined): number {
-	if (!currency) return 4;
-	let d = minorUnits.get(currency);
-	if (d === undefined) {
-		try {
-			d = new Intl.NumberFormat('en', {
-				style: 'currency',
-				currency
-			}).resolvedOptions().maximumFractionDigits!;
-		} catch {
-			d = 4;
-		}
-		minorUnits.set(currency, d);
-	}
-	return d;
 }
 
 /**
@@ -61,7 +41,7 @@ export function convertValue(
 		out = isFiniteNumber(r) ? n * r : undefined;
 	}
 	if (out === undefined) return undefined;
-	const f = 10 ** decimalsFor(to);
+	const f = 10 ** minorDigits(to, 4);
 	return Math.round(out * f) / f;
 }
 
