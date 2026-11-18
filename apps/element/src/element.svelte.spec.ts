@@ -3,7 +3,7 @@ import type { ArbitraryUiElement, ShowInSourceDetail } from './element';
 import './main';
 
 // A page with rules of its own, some hostile: none of them may reach inside the tag, and the
-// tag's reset (reset.css) may not reach out.
+// viewer's reset the tag carries (`@arbitrary-ui/viewer/render/reset.css`) may not reach out.
 const HOSTILE = `
 * { all: revert; }
 body { font-family: Georgia, serif; }

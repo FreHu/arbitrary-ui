@@ -1,6 +1,7 @@
 // Builds the browser extension into build/extension: load that folder as an unpacked extension.
 // `--mode devtools` builds the DevTools tab alone into build/extension-devtools.
-// `npm run dev:extension` rebuilds on change, and the loaded extension reloads itself.
+// `npm run dev` here (`npm run dev:extension` from the repository's root) rebuilds on change, and
+// the loaded extension reloads itself.
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { shippedLicenses } from '../../scripts/licenses.ts';
 import { createHash } from 'node:crypto';
