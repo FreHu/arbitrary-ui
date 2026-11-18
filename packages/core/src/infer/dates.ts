@@ -1,0 +1,509 @@
+// Dates and time: which keys name a moment, epochs in the unit a key states, ISO dates and
+// date-times with or without a zone, calendar dates as digits or in Chinese, months and weeks,
+// time zones, and dates as a cell shows them, relative or absolute.
+import type { Hint } from './hints';
+import type { DateFormat, Formatted, FormatOptions } from './values';
+import { isDurationUnit, SPAN_ANY, UNIT_MS } from './durations';
+import { MONEY_ANY } from './money';
+import { asWritten } from './number-format';
+import { parsePeriod, periodEnd, type Period } from './periods';
+import { dateFormat, relativeFormat } from '../i18n/intl';
+import { t } from '../i18n/language.svelte';
+
+/** Words anywhere in a key that make an epoch-sized number a point in time: `startMillisUtc`. */
+const MOMENT_ANY = new Set([
+	'epoch',
+	'utc',
+	'gmt',
+	'timestamp',
+	'date',
+	'expires',
+	'deadline'
+]);
+/**
+ * Words a moment's key has, and other numbers' keys too: Ensembl's gene `start`/`end` are base
+ * positions, `rowsUpdated` a count. A date only with a time word beside them (`startTime`,
+ * `end_ts`, `updatedAt`), or, for created/updated/modified, alone (OpenAI's `created`).
+ */
+const WEAK_MOMENT = new Set([
+	'start',
+	'end',
+	'begin',
+	'created',
+	'updated',
+	'modified'
+]);
+const ALONE_MOMENT = new Set(['created', 'updated', 'modified']);
+const TIME_WORDS = new Set([
+	// `lastModified` (a File's, in ms), `lastUpdated`: the last time, not a count.
+	'last',
+	'time',
+	'at',
+	'on',
+	'ts',
+	'date',
+	'timestamp',
+	'epoch',
+	'utc',
+	'gmt',
+	'ms',
+	'millis',
+	'seconds',
+	'secs'
+]);
+
+/** Whether a number's key says it is a moment (an epoch); see WEAK_MOMENT for the weak words. */
+export function namesMoment(words: string[]): boolean {
+	const last = words.at(-1) ?? '';
+	if (words.length === 1 && ALONE_MOMENT.has(last)) return true;
+	if (DATE_LAST.has(last) || words.some((w) => MOMENT_ANY.has(w))) return true;
+	if (
+		words.some((w) => WEAK_MOMENT.has(w))
+		&& words.some((w) => TIME_WORDS.has(w))
+	)
+		return true;
+	// A scale word that only times have (`startMicros`, `timeUnixNano`) states a moment itself,
+	// unless a money word claims the amount (`cost_micros`).
+	return (
+		epochScale(words) !== undefined
+		&& words.some(
+			(w) => TIME_WORDS.has(w) || WEAK_MOMENT.has(w) || w === 'unix'
+		)
+		&& !words.some((w) => MONEY_ANY.has(w))
+	);
+}
+const DATE_LAST = new Set([
+	'at',
+	'time',
+	'timestamp',
+	'ts',
+	'date',
+	'expires',
+	'expiry',
+	'since',
+	'until',
+	'on',
+	// JSON Web Token claims, in epoch seconds.
+	'exp',
+	'iat',
+	'nbf'
+]);
+
+const ISO_DATE =
+	/^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
+/** A date-time without Z or an offset: Python's utcnow().isoformat(), a MySQL DATETIME. */
+const NAIVE_TIME = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/;
+/** A calendar date as digits: `20240105`, or `20240105143000` with its time. */
+const DIGIT_DATE = /^(\d{4})(\d{2})(\d{2})(?:(\d{2})(\d{2})(\d{2}))?$/;
+/** The date Chinese documents write: `2024年3月5日`, `14:30` or `14:30:00` after it. */
+const CHINESE_DATE =
+	/^(\d{4})年(\d{1,2})月(\d{1,2})日(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/;
+
+/** With the micro sign (U+00B5) and the Greek mu (U+03BC) it is often typed as. */
+const EPOCH_MICROS_LAST = new Set([
+	'micro',
+	'micros',
+	'microseconds',
+	'usec',
+	'µs',
+	'μs'
+]);
+const EPOCH_NANOS_LAST = new Set(['nano', 'nanos', 'nanoseconds', 'nsec']);
+/** Before `us` or `ns`, the word that makes them a unit: `time_us`, not `releaseUS` (the market). */
+const EPOCH_UNIT_AFTER = new Set([
+	'time',
+	'ts',
+	'timestamp',
+	'epoch',
+	'start',
+	'end',
+	'at'
+]);
+
+/** Per millisecond: 1000 for a key in microseconds, a million in nanoseconds. */
+function epochScale(words: string[]): number | undefined {
+	const last = words.at(-1) ?? '';
+	const unit = EPOCH_UNIT_AFTER.has(words.at(-2) ?? '');
+	if (EPOCH_MICROS_LAST.has(last) || (last === 'us' && unit)) return 1e3;
+	if (EPOCH_NANOS_LAST.has(last) || (last === 'ns' && unit)) return 1e6;
+	return undefined;
+}
+
+/**
+ * The moment a number under a date hint names: in the unit sourceUnit or the key states
+ * (`startMicros`, `time_ns`), else seconds or milliseconds in the epoch window. Undefined
+ * otherwise: `20231114` isn't 1970, nor a microsecond epoch the year 55,800.
+ */
+function hintedEpoch(n: number, words: string[], hint: Hint): Date | undefined {
+	if (isDurationUnit(hint.sourceUnit))
+		return new Date(n * UNIT_MS[hint.sourceUnit]);
+	const scale = epochScale(words);
+	return scale ? new Date(n / scale) : epochToDate(n);
+}
+
+function formatDate(d: Date, withTime: boolean, o: FormatOptions): string {
+	return dateFormat(o.locale, {
+		dateStyle: 'medium',
+		timeStyle: withTime ? 'short' : undefined,
+		timeZone: withTime ? o.timeZone : 'UTC'
+	}).format(d);
+}
+
+const RELATIVE_STEPS: [Intl.RelativeTimeFormatUnit, number][] = [
+	['second', 60],
+	['minute', 60],
+	['hour', 24],
+	['day', 7],
+	['week', 4.345],
+	['month', 12],
+	['year', Infinity]
+];
+
+/** "3 days ago", "in 2 hours", "yesterday": the largest unit that keeps the number at least 1. */
+export function relativeTime(d: Date, now: number, locale?: string): string {
+	const f = relativeFormat(locale);
+	let v = (d.getTime() - now) / 1000;
+	for (const [unit, size] of RELATIVE_STEPS) {
+		// Months and years round toward zero: 3½ years ago is "3 years ago", not "4".
+		if (Math.abs(v) < size)
+			return f.format(
+				unit === 'month' || unit === 'year' ? Math.trunc(v) : Math.round(v),
+				unit
+			);
+		v /= size;
+	}
+	return f.format(Math.trunc(v), 'year');
+}
+
+/**
+ * A date in the requested style. `hasTime` says whether the source carried a time of day;
+ * the tooltip always holds what the text leaves out (the absolute date, or the raw value).
+ * A `naive` date-time, which states no zone, shows its wall clock (read as UTC by isoDate) and
+ * never as "3 hours ago": its moment is unknown.
+ */
+function dateText(
+	d: Date,
+	hasTime: boolean,
+	raw: string,
+	o: FormatOptions,
+	style: DateFormat | undefined,
+	naive = false
+): Formatted {
+	const s = style ?? (o.dates === 'relative' ? 'relative' : 'auto');
+	if (naive) {
+		const shown = dateText(
+			d,
+			hasTime,
+			raw,
+			{ ...o, timeZone: 'UTC' },
+			s === 'relative' ? 'auto' : s
+		);
+		const unclear = t('value.zoneUnclear');
+		return {
+			...shown,
+			text: s === 'iso' ? shown.text.replace(/Z$/, '') : shown.text,
+			title: `${shown.title} · ${unclear}`,
+			unclear
+		};
+	}
+	const absolute = formatDate(d, hasTime, o);
+	switch (s) {
+		case 'relative':
+			return {
+				kind: 'date',
+				text: relativeTime(d, o.now ?? Date.now(), o.locale),
+				title: absolute,
+				live: true
+			};
+		case 'iso':
+			return {
+				kind: 'date',
+				text: hasTime ? d.toISOString() : d.toISOString().slice(0, 10),
+				title: absolute
+			};
+		case 'date':
+			return {
+				kind: 'date',
+				// A timestamp's calendar day depends on the zone; a bare date string has none.
+				text: dateFormat(o.locale, {
+					dateStyle: 'medium',
+					timeZone: hasTime ? o.timeZone : 'UTC'
+				}).format(d),
+				title: raw
+			};
+		case 'datetime':
+			return {
+				kind: 'date',
+				text: formatDate(d, true, o),
+				title: raw
+			};
+		case 'time':
+			return {
+				kind: 'date',
+				text: dateFormat(o.locale, {
+					timeStyle: 'short',
+					timeZone: o.timeZone
+				}).format(d),
+				title: absolute
+			};
+		default:
+			return {
+				kind: 'date',
+				text: absolute,
+				title: raw
+			};
+	}
+}
+
+/** "Mar 2024"; "Week 10, 2024" with its days in the tooltip. */
+function periodText(p: Period, raw: string, o: FormatOptions): Formatted {
+	if (p.unit === 'month')
+		return {
+			kind: 'date',
+			text: dateFormat(o.locale, {
+				month: 'short',
+				year: 'numeric',
+				timeZone: 'UTC'
+			}).format(p.start),
+			title: raw
+		};
+	const days = dateFormat(o.locale, {
+		dateStyle: 'medium',
+		timeZone: 'UTC'
+	}).formatRange(p.start, periodEnd(p));
+	return {
+		kind: 'date',
+		text: t('value.week', { week: String(p.week), year: String(p.year) }),
+		title: `${raw} · ${days}`
+	};
+}
+
+/**
+ * Epoch seconds or milliseconds from 1973 to 2096. Below that, seconds and milliseconds overlap,
+ * and `20231114`-style dates would read as August 1970.
+ */
+function epochToDate(n: number): Date | undefined {
+	if (n >= 1e8 && n < 4e9) return new Date(n * 1000);
+	if (n >= 1e11 && n < 4e12) return new Date(n);
+	return undefined;
+}
+
+/**
+ * An ISO 8601 date or date-time as a Date. A date alone is its start, and a date-time without an
+ * offset its wall clock, both in UTC: the same for every reader, and shown in UTC as written.
+ */
+function isoDate(s: string): Date {
+	if (s.length === 10) return new Date(`${s}T00:00:00Z`);
+	return new Date(NAIVE_TIME.test(s) ? `${s.replace(' ', 'T')}Z` : s);
+}
+
+/** "UTC", "Europe/Prague": a zone the browser knows. */
+export function isTimeZone(v: unknown): v is string {
+	if (typeof v !== 'string' || !v) return false;
+	try {
+		new Intl.DateTimeFormat('en', { timeZone: v });
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+/** The zone's offset from UTC at that moment, in ms: +2 h for Prague in summer. */
+function zoneOffset(zone: string, at: number): number {
+	const name =
+		dateFormat('en-US', { timeZone: zone, timeZoneName: 'longOffset' })
+			.formatToParts(at)
+			.find((p) => p.type === 'timeZoneName')?.value ?? '';
+	const m = /([+-])(\d{2}):(\d{2})/.exec(name);
+	if (!m) return 0;
+	return (m[1] === '-' ? -1 : 1) * (+m[2] * 60 + +m[3]) * 60_000;
+}
+
+/** A wall clock read as UTC (isoDate), moved to the moment it names in `zone`. */
+function inZone(wall: Date, zone: string): Date {
+	const t = wall.getTime();
+	const guess = t - zoneOffset(zone, t);
+	// Near a daylight-saving change the offset at the guess is the one that holds.
+	return new Date(t - zoneOffset(zone, guess));
+}
+
+/** A calendar date's parts as an ISO string, when they name a real day; undefined otherwise. */
+function isoOfParts(
+	year: string,
+	month: string,
+	day: string,
+	time?: [string, string, string?]
+): string | undefined {
+	const y = Number(year);
+	const m = Number(month);
+	const d = Number(day);
+	if (y < 1900 || y > 2099 || m < 1 || m > 12 || d < 1 || d > 31)
+		return undefined;
+	const at = new Date(
+		Date.UTC(
+			y,
+			m - 1,
+			d,
+			time ? Number(time[0]) : 0,
+			time ? Number(time[1]) : 0,
+			time?.[2] ? Number(time[2]) : 0
+		)
+	);
+	if (at.getUTCMonth() !== m - 1 || at.getUTCDate() !== d) return undefined;
+	const date = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+	return time
+		? `${date}T${time[0].padStart(2, '0')}:${time[1].padStart(2, '0')}${time[2] ? `:${time[2]}` : ''}`
+		: date;
+}
+
+/** `20240105`, `20240105143000` or `2024年3月5日`, as ISO; undefined unless a real day. */
+function isoOfDateLike(s: string, pattern: RegExp): string | undefined {
+	const m = pattern.exec(s);
+	return m
+		? isoOfParts(m[1], m[2], m[3], m[4] ? [m[4], m[5], m[6]] : undefined)
+		: undefined;
+}
+
+/**
+ * A date or date-time string's moment, as its cell shows it, with `naive` for a date-time that
+ * states no zone: its wall clock, unless a `sourceZone` hint names the zone it was written in.
+ */
+function isoDateIn(
+	s: string,
+	hint?: Hint
+): { d: Date; naive: boolean } | undefined {
+	const d = isoDate(s);
+	if (isNaN(d.getTime())) return undefined;
+	if (!NAIVE_TIME.test(s)) return { d, naive: false };
+	return hint?.sourceZone
+		? { d: inZone(d, hint.sourceZone), naive: false }
+		: { d, naive: true };
+}
+
+/**
+ * The moment an ISO 8601 date or date-time names, in ms, as its cell shows it (isoDate);
+ * undefined for anything else, a month or week included.
+ */
+export function isoMoment(s: string): number | undefined {
+	if (!ISO_DATE.test(s)) return undefined;
+	const t = isoDate(s).getTime();
+	return isNaN(t) ? undefined : t;
+}
+
+/**
+ * The moment a value names, read as cells read it: an ISO string or epoch seconds/ms.
+ * A month or week is its first day.
+ */
+export function toDate(v: unknown): Date | undefined {
+	if (typeof v === 'number') return epochToDate(v);
+	if (typeof v !== 'string') return undefined;
+	if (!ISO_DATE.test(v)) return parsePeriod(v)?.start;
+	const d = isoDate(v);
+	return isNaN(d.getTime()) ? undefined : d;
+}
+
+/**
+ * "GMT+02:00 · 3:05 PM there now" for `timeZone: "Europe/Prague"`: the zone's offset and
+ * local time, which its name doesn't say. Undefined when the browser doesn't know the zone.
+ */
+export function zoneNow(
+	words: string[],
+	s: string,
+	o: FormatOptions
+): string | undefined {
+	const last = words.at(-1);
+	if (last !== 'zone' && last !== 'timezone' && last !== 'tz') return undefined;
+	try {
+		const at = o.now ?? Date.now();
+		const offset = dateFormat(o.locale, {
+			timeZone: s,
+			timeZoneName: 'longOffset'
+		})
+			.formatToParts(at)
+			.find((p) => p.type === 'timeZoneName')?.value;
+		const time = dateFormat(o.locale, {
+			timeZone: s,
+			timeStyle: 'short'
+		}).format(at);
+		return t('value.zoneNow', { offset: offset ?? '', time });
+	} catch {
+		return undefined;
+	}
+}
+
+/** `raw` as the calendar date `pattern` reads in it, as its cell shows it; undefined unless a real day. */
+function dateLikeText(
+	raw: string,
+	pattern: RegExp,
+	o: FormatOptions,
+	hint: Hint | undefined
+): Formatted | undefined {
+	const iso = isoOfDateLike(raw, pattern);
+	if (!iso) return undefined;
+	const at = isoDateIn(iso, hint);
+	return (
+		at && dateText(at.d, iso.includes('T'), raw, o, hint?.dateFormat, at.naive)
+	);
+}
+
+/**
+ * A number whose key names a moment, as a date: a calendar date as digits, else epoch seconds or
+ * milliseconds, or the unit its key states. Undefined under a key that measures a span.
+ */
+export function numberAsMoment(
+	n: number,
+	raw: string,
+	words: string[],
+	o: FormatOptions,
+	hint: Hint | undefined
+): Formatted | undefined {
+	if (!namesMoment(words) || words.some((w) => SPAN_ANY.has(w)))
+		return undefined;
+	// A calendar date as digits, before the epoch window can read it as seconds.
+	const digits = dateLikeText(raw, DIGIT_DATE, o, hint);
+	if (digits) return digits;
+	const scale = epochScale(words);
+	const d = epochToDate(scale ? n / scale : n);
+	return d && dateText(d, true, raw, o, hint?.dateFormat);
+}
+
+/** A string as a date: an ISO month or week, a Chinese date, an ISO date or date-time. */
+export function stringAsDate(
+	s: string,
+	o: FormatOptions,
+	hint: Hint | undefined
+): Formatted | undefined {
+	const period = parsePeriod(s);
+	if (period) return periodText(period, s, o);
+	// The date Chinese documents write, with or without its time.
+	const chinese = dateLikeText(s, CHINESE_DATE, o, hint);
+	if (chinese) return chinese;
+	const iso = ISO_DATE.test(s) ? isoDateIn(s, hint) : undefined;
+	if (iso)
+		return dateText(iso.d, s.length > 10, s, o, hint?.dateFormat, iso.naive);
+	return undefined;
+}
+
+/** A value under a date hint; undefined when it is neither an ISO date nor a number. */
+export function hintedDate(
+	value: unknown,
+	n: number | undefined,
+	raw: string,
+	words: string[],
+	o: FormatOptions,
+	hint: Hint
+): Formatted | undefined {
+	if (typeof value === 'string' && ISO_DATE.test(value)) {
+		const iso = isoDateIn(value, hint);
+		return (
+			iso
+			&& dateText(iso.d, value.length > 10, raw, o, hint.dateFormat, iso.naive)
+		);
+	}
+	// "05/03/2024" is May 3 to Date and March 5 in the UK: not read.
+	if (n === undefined || !Number.isFinite(n)) return undefined;
+	const d = hintedEpoch(n, words, hint);
+	return d
+		? dateText(d, true, raw, o, hint.dateFormat)
+		: asWritten(n, t('value.dateUnitUnclear'), o);
+}

@@ -3,7 +3,7 @@
 // (`{ "timestampValue": … }`), and protobuf's `{ seconds, nanos }`.
 import { isPlainObject } from './guards';
 import { keyWords } from './keys';
-import { namesMoment } from './values';
+import { namesMoment } from './dates';
 import { namesSpan } from './durations';
 
 /** Not a wrapper. Distinct from undefined so `{ "NULL": true }` can stand for null. */

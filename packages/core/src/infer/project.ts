@@ -7,7 +7,7 @@ import {
 	isPlainObject,
 	tidySum
 } from './guards';
-import { toDate } from './values';
+import { toDate } from './dates';
 
 /** `customer.address.city` → the value at that path, or undefined. */
 export function getPath(value: unknown, path: string[]): unknown {

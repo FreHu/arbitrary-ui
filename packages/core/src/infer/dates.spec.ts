@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { parseHints } from './hints';
 import { at, EN_UTC } from './testing';
-import { formatValue, relativeTime } from './values';
+import { formatValue } from './values';
+import { relativeTime } from './dates';
 
 const now = Date.parse('2026-10-17T12:00:00Z');
 const o = { ...EN_UTC, now };

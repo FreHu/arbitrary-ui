@@ -23,7 +23,8 @@
 		groupRows,
 		type Aggregate
 	} from '@arbitrary-ui/core/infer/table';
-	import { formatValue, toDate } from '@arbitrary-ui/core/infer/values';
+	import { formatValue } from '@arbitrary-ui/core/infer/values';
+	import { toDate } from '@arbitrary-ui/core/infer/dates';
 	import { calendarUnit, t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { spread } from '@arbitrary-ui/core/infer/spread';
 	import BarChart from './BarChart.svelte';

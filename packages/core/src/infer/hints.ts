@@ -13,12 +13,12 @@ import { columnKey, type ColumnKey } from './shape';
 import { AGGREGATES, type Aggregate, type SortDir } from './table';
 import {
 	DATE_FORMATS,
-	isTimeZone,
 	NAMED_TONES,
 	type DateFormat,
 	type Kind,
 	type Tone
 } from './values';
+import { isTimeZone } from './dates';
 
 export type FormatKind = Exclude<Kind, 'null' | 'multiline'>;
 /** The formats a hint can name, before plugins add theirs. */

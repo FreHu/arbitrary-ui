@@ -43,10 +43,10 @@ import {
 } from '@arbitrary-ui/core/infer/table';
 import {
 	formatValue,
-	toDate,
 	type FormatOptions,
 	formatDerived
 } from '@arbitrary-ui/core/infer/values';
+import { toDate } from '@arbitrary-ui/core/infer/dates';
 import { columnHint, mixedChipColumns } from './render/table-columns';
 
 /** A number as the data holds it, and as the page writes it. */

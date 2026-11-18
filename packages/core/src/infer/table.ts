@@ -17,7 +17,8 @@ import { compareSemver, parseSemver, type Semver } from './semver';
 import { columnKey, isPrimitive, type ColumnKey, type Row } from './shape';
 import type { Hint } from './hints';
 import type { Label } from './keys';
-import { formatValue, isoMoment, type FormatOptions } from './values';
+import { formatValue, type FormatOptions } from './values';
+import { isoMoment } from './dates';
 import { moneyOf } from './money';
 
 export type SortDir = 'asc' | 'desc';

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { parsePeriod, periodEnd } from './periods';
 import { EN_UTC } from './testing';
-import { formatValue, toDate } from './values';
+import { formatValue } from './values';
+import { toDate } from './dates';
 
 const day = (p: ReturnType<typeof parsePeriod>) =>
 	p && [p.start, periodEnd(p)].map((d) => d.toISOString().slice(0, 10));

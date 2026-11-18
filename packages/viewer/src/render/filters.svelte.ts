@@ -25,7 +25,8 @@ import {
 	type Row
 } from '@arbitrary-ui/core/infer/shape';
 import { numericRange, type ColumnKind } from '@arbitrary-ui/core/infer/table';
-import { toDate, type FormatOptions } from '@arbitrary-ui/core/infer/values';
+import { type FormatOptions } from '@arbitrary-ui/core/infer/values';
+import { toDate } from '@arbitrary-ui/core/infer/dates';
 
 /** What a table hands its column filters: its columns and rows, and how it shows a value. */
 export interface FiltersHost {

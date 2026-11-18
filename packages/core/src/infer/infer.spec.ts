@@ -3,13 +3,13 @@ import { humanizeKey, inSentence, keyLabel, keyWords } from './keys';
 import {
 	formatDerived,
 	formatValue,
-	isoMoment,
 	keyTooltip,
 	languageLabel,
 	parseJsonString,
 	toneOf,
 	type FormatOptions
 } from './values';
+import { isoMoment } from './dates';
 import { asTable, cols, EN_UTC, keysOf, labels, rowsOf } from './testing';
 import {
 	columnKey,

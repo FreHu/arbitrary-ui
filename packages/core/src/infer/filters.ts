@@ -10,7 +10,7 @@ import {
 	type FilterValue
 } from './hints';
 import { compareTextIn, rawText, type ColumnKind, type RawText } from './table';
-import { toDate } from './values';
+import { toDate } from './dates';
 
 /**
  * Per-column filters, like a spreadsheet's AutoFilter: a checklist of values for text, a range
