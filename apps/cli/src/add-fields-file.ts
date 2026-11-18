@@ -4,7 +4,7 @@ import {
 	copyWithAddedFields,
 	type DataCopy
 } from '@arbitrary-ui/core/infer/data-copy';
-import { EACH, pathPattern } from '@arbitrary-ui/core/infer/hints';
+import { everyRowPattern } from '@arbitrary-ui/viewer/render/view-edits';
 import { readDocument, type ReadOptions } from './export-file';
 
 export interface AddedFieldsFile {
@@ -51,9 +51,7 @@ export async function addFieldsFile(
 export function addedLines(copy: DataCopy): string[] {
 	const byTable = new Map<string, Set<string>>();
 	for (const a of copy.added) {
-		const key = pathPattern(
-			a.path.map((p) => (typeof p === 'number' ? EACH : p))
-		);
+		const key = everyRowPattern(a.path);
 		const fields = byTable.get(key) ?? new Set();
 		for (const f of a.fields) fields.add(f);
 		byTable.set(key, fields);

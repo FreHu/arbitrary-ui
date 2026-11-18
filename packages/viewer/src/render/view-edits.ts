@@ -25,6 +25,10 @@ import {
 import { GROUP_COUNT, type SortDir } from '@arbitrary-ui/core/infer/table';
 import type { ColumnModel } from './column-model.svelte';
 
+/** A path as a hint's pattern, a row's index as every row's (`*`): `$.orders[*].lines`. */
+export const everyRowPattern = (path: Path) =>
+	pathPattern(path.map((p) => (typeof p === 'number' ? EACH : p)));
+
 /**
  * One option as the reader set it (`undefined` untouched, `null` turned off) against the
  * hints': setting it writes it on this exact path, which outranks the file's other keys;
@@ -44,7 +48,7 @@ export function hintEdit(
 	if (value !== undefined)
 		return [
 			{
-				pattern: pathPattern(at.map((p) => (typeof p === 'number' ? EACH : p))),
+				pattern: everyRowPattern(at),
 				option,
 				value
 			}

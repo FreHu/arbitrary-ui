@@ -7,7 +7,6 @@ import { applyFilters } from '@arbitrary-ui/core/infer/filters';
 import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
 import {
 	EACH,
-	pathPattern,
 	type Hint,
 	type Hints,
 	type Path
@@ -46,6 +45,7 @@ import {
 	hintedFilters,
 	totalText
 } from './render/table-figures';
+import { everyRowPattern } from './render/view-edits';
 /** A number as the data holds it, and as the page writes it. */
 export interface Figure {
 	value: unknown;
@@ -226,7 +226,7 @@ function tableReport(
 	};
 
 	const table: ReportTable = {
-		path: pathPattern(path.map((p) => (typeof p === 'number' ? EACH : p))),
+		path: everyRowPattern(path),
 		rows: rows.length,
 		shown: shown.length,
 		filters: [...filters.keys()].map((c) => ({
