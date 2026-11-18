@@ -230,7 +230,7 @@ describe.each(['light', 'dark'] as const)('what a reader opens, %s', (mode) => {
 		await render(Preview, { value: nested, format });
 		colours();
 		for (const b of document.querySelectorAll<HTMLButtonElement>(
-			'.au-find-opener button'
+			'.au-find-opener button[aria-label="Search the document"]'
 		))
 			b.click();
 		await expect

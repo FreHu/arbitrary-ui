@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-svelte';
+import ValueViewer from '../ValueViewer.svelte';
 import { show } from './table-testing';
 
 const orders = {
@@ -105,13 +107,50 @@ describe("the document's corner buttons", () => {
 			const first = tools().nextElementSibling!.getBoundingClientRect();
 			expect(first.top).toBe(box.top + 8);
 			const corner = tools().getBoundingClientRect();
-			expect(corner.top).toBe(box.top);
-			// In the padding: nothing of the content under them.
-			expect(corner.left).toBeGreaterThanOrEqual(first.right);
+			expect(corner.top).toBe(box.top + 4);
+			// In the gutter: nothing of the content under them, 4px clear of it.
+			expect(corner.left).toBe(first.right + 4);
+			for (const b of tools().querySelectorAll('button')) {
+				const r = b.getBoundingClientRect();
+				expect([r.width, r.height]).toEqual([24, 24]);
+			}
 		} finally {
 			outside.remove();
 		}
 	});
+
+	it.for([360, 800, 1400])(
+		'cover nothing the reader can click, in a host %ipx wide',
+		async (width) => {
+			await page.viewport(width, 800);
+			await render(ValueViewer, {
+				value: orders,
+				settings: {
+					hints: {},
+					format: { locale: 'en-US', timeZone: 'UTC' },
+					theme: '',
+					css: '',
+					language: 'en'
+				}
+			});
+			await expect.poll(() => document.querySelector('.au-table')).toBeTruthy();
+			const corner = tools().getBoundingClientRect();
+			const under = [
+				...root().querySelectorAll('button, a, summary, input, select, th')
+			].filter((e) => {
+				const r = e.getBoundingClientRect();
+				return (
+					!tools().contains(e)
+					&& r.width > 0
+					&& r.right > corner.left
+					&& r.left < corner.right
+					&& r.bottom > corner.top
+					&& r.top < corner.bottom
+				);
+			});
+			expect(under.map((e) => e.outerHTML.slice(0, 80))).toEqual([]);
+		}
+	);
 
 	it('stay shown while the document fills the window, so Restore is there', async () => {
 		const outside = await showPadded();

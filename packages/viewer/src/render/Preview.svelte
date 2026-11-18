@@ -550,6 +550,14 @@
 			position: relative;
 			color: var(--color-ink);
 		}
+		/* The gutter they stand in: 24px buttons and a gap on each side, so they cover none of the
+		   content. It replaces the host's right padding (hence the selector's weight over a host's
+		   class); on paper the buttons are gone and the host's padding stays. */
+		@media screen {
+			.au-root.root:has(> :global(.corner-tools)) {
+				padding-right: 2rem;
+			}
+		}
 		.note {
 			font-size: var(--text-sm);
 			line-height: var(--text-sm--line-height);
