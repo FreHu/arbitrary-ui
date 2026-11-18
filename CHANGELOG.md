@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-18
 
+- Mermaid flowcharts and sequence diagrams read the same character codes in their text: #semi;, #amp;, #lt;, #gt;, #nbsp; and #quot; show as the characters they name in both.
 - The command line's export reads the select hint as the app does: a blank one selects nothing, and a markdown file exports whole instead of failing.
 - The VS Code preview and comparisons read a data file saved as UTF-16 or in an older single-byte encoding, as the web app and command line do.
 - A latitude or longitude beside a partner that isn't a number no longer links to a map.
