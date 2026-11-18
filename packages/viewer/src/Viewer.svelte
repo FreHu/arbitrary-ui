@@ -2,6 +2,7 @@
 	import { locate, pathAt } from '@arbitrary-ui/core/infer/locate';
 	import DuplicateKeys from './render/DuplicateKeys.svelte';
 	import { untrack } from 'svelte';
+	import { debounced } from '@arbitrary-ui/core/input/debounced.svelte';
 	import type { Reveal } from './render/context';
 	import {
 		altClickedValue,
@@ -94,12 +95,12 @@
 	/** Counts Discards: each makes the rendering anew, as the hints describe it. */
 	let run = $state(0);
 	// Saved at once if the reader chose so; a short wait gathers a drag or several clicks.
-	$effect(() => {
-		const edits = viewEdits;
-		if (!doc.savesView || !doc.saveView || !edits.length) return;
-		const id = setTimeout(() => untrack(() => doc.saveView)?.(edits), 300);
-		return () => clearTimeout(id);
-	});
+	debounced(
+		() =>
+			doc.savesView && doc.saveView && viewEdits.length ? viewEdits : undefined,
+		300,
+		(edits) => edits && doc.saveView?.(edits)
+	);
 
 	function showInSource(e: MouseEvent) {
 		const hit = altClickedValue(e, doc.text, textFormat);
