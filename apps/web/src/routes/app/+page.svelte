@@ -148,6 +148,8 @@
 	import FindBox from '@arbitrary-ui/viewer/render/FindBox.svelte';
 	import FindResults from '@arbitrary-ui/viewer/render/FindResults.svelte';
 	import { formatCount, formatList } from '@arbitrary-ui/core/infer/intl';
+	import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
+	import { markdownPlaceName } from '@arbitrary-ui/viewer/render/markdown-names';
 	import { DocumentFind } from '@arbitrary-ui/viewer/render/document-find.svelte.ts';
 	import SaveViewBar from '@arbitrary-ui/viewer/render/SaveViewBar.svelte';
 	import ExampleChangedBar from './ExampleChangedBar.svelte';
@@ -886,6 +888,20 @@
 		pane.tab = 'data';
 		await tick();
 		pane.of.data?.select(range.start, range.end);
+	}
+
+	let outlinePane = $state<HTMLElement>();
+	/**
+	 * A markdown heading picked in the outline pane: brought into view in the preview where one
+	 * shows, else selected in the editor.
+	 */
+	function goToHeading(path: Path, from: Element | undefined) {
+		if (panes.includes('preview') || !from) {
+			reveal = { path, seq: (reveal?.seq ?? 0) + 1 };
+			return;
+		}
+		const range = locate(text, path, textFormat);
+		if (range) inBackground(selectInEditor(range, from));
 	}
 
 	/** What the preview should bring into view: the value at the editor's cursor, or the match found. */
@@ -1919,14 +1935,25 @@
 		{/if}
 		{#if dataShown && cursorPath?.length}
 			{@const at = pathPattern(cursorPath)}
+			{@const named =
+				parsed instanceof MarkdownDoc
+					? markdownPlaceName(parsed, cursorPath, (p) =>
+							typeof p === 'number'
+								? t('find.item', { n: formatCount(p + 1, format.locale) })
+								: p
+						)
+					: undefined}
 			<button
 				class="icon-button cursor-path"
-				use:tooltip={t('app.cursorPathTitle')}
+				class:named
+				use:tooltip={named
+					? t('app.cursorSectionTitle', { path: at })
+					: t('app.cursorPathTitle')}
 				onclick={(e) => {
 					copyText(at, e.currentTarget);
 				}}
 			>
-				{at}
+				{named ?? at}
 			</button>
 		{/if}
 
@@ -2142,6 +2169,7 @@
 						class="pane screen-only {SLOT[i]}"
 						class:faded={error}
 						aria-label={t('app.paneOutline')}
+						bind:this={outlinePane}
 						data-slot={i}
 						onclickcapture={startInBackground(showInEditor)}
 					>
@@ -2152,6 +2180,7 @@
 								{spellings}
 								markPaths
 								{find}
+								ongo={(path) => goToHeading(path, outlinePane)}
 							/>
 						{:else}
 							<p class="empty">{t('app.empty')}</p>
@@ -2395,6 +2424,10 @@
 		.cursor-path {
 			min-width: 0;
 			padding: 0 0.25rem;
+			/* A markdown document's place, by its headings. */
+			&.named {
+				font-family: var(--font-sans);
+			}
 		}
 
 		/* The status bar and the list of matches above it, across the window under the panes. */

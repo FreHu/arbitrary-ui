@@ -2,7 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 import { numberSpellings } from '@arbitrary-ui/core/infer/spelling';
+import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
 import Outline from './Outline.svelte';
+import { currentHeading, headingEntries } from './table-testing';
 import './layout.css';
 
 const doc = {
@@ -295,5 +297,72 @@ describe('Outline', () => {
 		await expect
 			.element(page.getByRole('menuitem', { name: 'Copy path' }))
 			.toBeInTheDocument();
+	});
+});
+
+describe('Outline of a markdown file', () => {
+	const md = parseMarkdown(
+		[
+			'# Changelog',
+			'Intro.',
+			'## 3.4.2',
+			'### Added',
+			'- CSV export',
+			'### Fixed',
+			'```sql\nselect 1\n```',
+			'## 3.4.1',
+			'Text.'
+		].join('\n\n')
+	);
+	const entries = headingEntries;
+	const current = currentHeading;
+
+	it('lists its headings, not the blocks they are read into', async () => {
+		await render(Outline, { value: md });
+		await expect
+			.poll(entries)
+			.toEqual(['Changelog', '3.4.2', 'Added', 'Fixed', '3.4.1']);
+		expect(document.body.textContent).not.toContain('blocks');
+		const indent = (text: string) =>
+			getComputedStyle(
+				[...document.querySelectorAll<HTMLElement>('.au-heading-entry')]
+					.find((e) => e.textContent?.trim() === text)!
+					.closest('li')!
+			).paddingLeft;
+		expect(parseFloat(indent('Added'))).toBeGreaterThan(
+			parseFloat(indent('3.4.2'))
+		);
+	});
+
+	it('marks the heading a revealed place sits under, and goes to one on a click', async () => {
+		const ongo = vi.fn();
+		const { rerender } = await render(Outline, {
+			value: md,
+			markPaths: true,
+			ongo
+		});
+		// The SQL block, under "Fixed".
+		await rerender({ reveal: { path: ['blocks', 0, 'text', 6], seq: 1 } });
+		await expect.poll(current).toBe('Fixed');
+		const entry = page.getByRole('button', { name: '3.4.1' });
+		await expect
+			.element(entry)
+			.toHaveAttribute('data-path', JSON.stringify(['blocks', 0, 'text', 7]));
+		await entry.click();
+		expect(ongo).toHaveBeenCalledWith(['blocks', 0, 'text', 7]);
+		await expect.poll(current).toBe('3.4.1');
+	});
+
+	it('filters its headings', async () => {
+		await render(Outline, { value: md });
+		await userEvent.fill(page.getByRole('searchbox'), '3.4');
+		await expect.poll(entries).toEqual(['3.4.2', '3.4.1']);
+	});
+
+	it('says when there are none', async () => {
+		await render(Outline, { value: parseMarkdown('Just text.\n') });
+		await expect
+			.element(page.getByText('This document has no headings'))
+			.toBeVisible();
 	});
 });

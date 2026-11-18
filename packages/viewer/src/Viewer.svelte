@@ -158,6 +158,10 @@
 			onviewedits={doc.saveView ? (e) => (viewEdits = e) : undefined}
 			openLink={host.openLink}
 			{atHeading}
+			ongo={host.showInSource
+				? (path) =>
+						host.showInSource?.(locate(doc.text, path, textFormat), path)
+				: undefined}
 			view={doc.view}
 		/>
 	{/key}

@@ -47,6 +47,9 @@ app:
   # Tooltip on the path shown in the header, e.g. $.orders[3].customer: where the editor's cursor
   # is in the data. A click copies it; written as a key in the Hints tab, it applies to that value.
   cursorPathTitle: 'Kde v dátach je kurzor. Kliknutím skopírujete; ako kľúč v pokynoch platí pre túto hodnotu'
+  # Tooltip on the same place in a markdown document, where it names the heading the cursor is
+  # under and what it is there ("Install › SQL"). {path} is its path, e.g. $.blocks[3].text[1].
+  cursorSectionTitle: 'Kde v dokumente je kurzor; jeho cesta je {path}. Kliknutím cestu skopírujete; ako kľúč v pokynoch platí pre túto časť'
   # Group heading in the theme picker, above the themes that ship with the app (as opposed to themes
   # found in the user's folders).
   builtInThemes: 'Vstavané'

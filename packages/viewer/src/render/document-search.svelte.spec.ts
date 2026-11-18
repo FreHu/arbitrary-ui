@@ -107,11 +107,18 @@ describe('searching the whole document', () => {
 		await expect.poll(() => document.activeElement === box()).toBe(true);
 		await typeQuery('localhost');
 		await expect.poll(() => hits().length).toBe(3);
+		// Each named by the heading it sits under, though a text block holds two sections.
+		expect(hits().map((h) => h.split(' | ')[0])).toEqual([
+			'orders',
+			'invoices',
+			'refunds'
+		]);
 		await userEvent.click(document.querySelectorAll('.au-find-hit')[2]);
 		await expect.poll(flashed).toBe(JSON.stringify(['blocks', 4, 'text']));
 
 		await typeQuery('invoices_log');
 		await expect.poll(() => hits().length).toBe(1);
+		expect(hits()).toEqual(['invoices › #1 › Table | invoices_log']);
 		await userEvent.click(document.querySelectorAll('.au-find-hit')[0]);
 		await expect
 			.poll(flashed)

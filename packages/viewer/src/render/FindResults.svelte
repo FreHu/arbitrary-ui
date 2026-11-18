@@ -8,6 +8,7 @@
 	import { inBackground } from './in-background';
 	import { hintAt, settings, type RenderSettings } from './context';
 	import type { DocumentFind } from './document-find.svelte';
+	import { markdownHitName } from './markdown-names';
 
 	/**
 	 * What a find found, each match with where it is, the one in view marked; choosing one goes
@@ -45,20 +46,18 @@
 	});
 
 	/** Where a value is, as the preview names it: labels for fields, positions for list items. */
-	function where(path: Path): string {
+	function where(hit: ValueHit): string {
+		const { path } = hit;
 		if (!path.length) return t('find.wholeDocument');
-		return path
-			.map((p, i) =>
-				typeof p === 'number'
-					? t('find.item', { n: fmt(p + 1) })
-					: keyLabel(
-							p,
-							words.format,
-							hintAt(words, path.slice(0, i + 1))?.label
-						)
-			)
-			.join(' › ');
+		return (
+			markdownHitName(find.document, hit, segment)
+			?? path.map((p, i) => segment(p, path.slice(0, i + 1))).join(' › ')
+		);
 	}
+	const segment = (p: string | number, at: Path) =>
+		typeof p === 'number'
+			? t('find.item', { n: fmt(p + 1) })
+			: keyLabel(p, words.format, hintAt(words, at)?.label);
 
 	/**
 	 * Arrows move between the matches as in a menu, Home and End to the first and last; up from
@@ -118,7 +117,7 @@
 					{onkeydown}
 				>
 					<span class="where">
-						{where(hit.path)}
+						{where(hit)}
 					</span>
 					<span class="text">
 						{#if hit.cutStart}…{/if}{#each runs(hit) as r, j (j)}{#if r.match}<mark

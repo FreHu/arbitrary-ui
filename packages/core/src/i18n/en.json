@@ -16,6 +16,7 @@
 	"aggregate.count": "Count",
 	"app.restoring": "Opening your files…",
 	"app.cursorPathTitle": "Where the cursor is in the data. Click to copy; as a key in the hints, it applies to this value",
+	"app.cursorSectionTitle": "Where the cursor is in the document; its path is {path}. Click to copy the path; as a key in the hints, it applies to this part",
 	"app.builtInThemes": "Built in",
 	"app.conflict": "The file changed on disk while you had unsaved edits.",
 	"app.goneFromDisk": "“{name}” is no longer on disk: what shows is its text as last read.",

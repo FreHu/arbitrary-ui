@@ -92,8 +92,12 @@ export class DocumentFind {
 
 	/** The document to search: `source` is text that parses to `value`, cheaper to hand over (see DocSource). */
 	setDocument(value: unknown, source?: DocSource) {
+		this.document = value;
 		this.#search.setDocument(value, source);
 	}
+
+	/** The document searched, for naming where its matches are. */
+	document = $state.raw<unknown>();
 
 	/** Goes to the `i`th match, past the last back to the first. */
 	go(i: number) {

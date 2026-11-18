@@ -34,6 +34,7 @@
 		onviewedits,
 		openLink,
 		atHeading,
+		ongo,
 		view = 'preview'
 	}: {
 		/**
@@ -43,6 +44,8 @@
 		view?: DocumentView;
 		/** Opens a file a link names (see ViewerHost.openLink). */
 		openLink?: OpenLink;
+		/** Goes to a markdown heading picked in the outline, by its path (see MarkdownOutline). */
+		ongo?: (path: Path) => void;
 		/** The heading a link named in the file it opened, brought into view (see Preview). */
 		atHeading?: { fragment: string };
 		/** A button fills the window with the document (see Preview). */
@@ -84,6 +87,7 @@
 			{value}
 			{reveal}
 			{markPaths}
+			{ongo}
 		/>
 	</div>
 {:else if view === 'structure'}

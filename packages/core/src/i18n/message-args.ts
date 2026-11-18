@@ -12,6 +12,7 @@ export interface MessageArgs {
 	'app.conflict': never;
 	'app.copyReport': never;
 	'app.cursorPathTitle': never;
+	'app.cursorSectionTitle': { path: string | number };
 	'app.dateStyle': never;
 	'app.dateStyleTitle': never;
 	'app.discardView': never;

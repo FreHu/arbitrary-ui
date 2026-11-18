@@ -11,6 +11,8 @@
 	import ContextMenu from './ContextMenu.svelte';
 	import { countFormatter, type Reveal } from './context';
 	import type { MenuItem } from './menu';
+	import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
+	import MarkdownOutline from './MarkdownOutline.svelte';
 
 	/**
 	 * The document as it is: keys and values, indented, each object and list closed until opened.
@@ -26,7 +28,8 @@
 		reveal,
 		markPaths = false,
 		spellings,
-		find: shared
+		find: shared,
+		ongo
 	}: {
 		value: unknown;
 		/** A path to open the way to, bring into view and flash. */
@@ -40,6 +43,8 @@
 		spellings?: (path: Path, limit: number) => Map<string, string> | undefined;
 		/** A find shared with other views of the document, which its host gives the document to: no box of the outline's own. */
 		find?: DocumentFind;
+		/** Goes to a markdown heading, by its path, where the host shows the document (see MarkdownOutline). */
+		ongo?: (path: Path) => void;
 	} = $props();
 
 	/** Items a list or object shows before "Show more", and how many each click adds. */
@@ -336,7 +341,7 @@
 		if (el && line) el.dataset.path = JSON.stringify(pathOf(line));
 	}
 
-	let root: HTMLElement;
+	let root = $state<HTMLElement>();
 	$effect(() => {
 		if (!reveal) return;
 		const { path } = reveal;
@@ -385,7 +390,7 @@
 	const find = shared ?? new DocumentFind();
 	const fmt = countFormatter();
 	$effect(() => {
-		if (shared) return;
+		if (shared || value instanceof MarkdownDoc) return;
 		const v = value;
 		untrack(() => find.setDocument(v));
 	});
@@ -540,140 +545,148 @@
 		typeof k === 'number' ? 'au-outline-index quiet' : 'au-outline-key key';
 </script>
 
-<div class="pane">
-	{#if !shared}<div
-			class="au-outline-search search"
-			role="search"
-		>
-			<FindBox
-				bind:query={find.query}
-				bind:regex={find.regex}
-				label={t('outline.search')}
-				status={find.status(fmt)}
-				busy={find.searching}
-				problem={find.problem}
-				canStep={!!found?.paths.length}
-				onstep={(by) => find.step(by)}
-				ondown={() => focusLine(current ?? tabStop)}
-			/>
-		</div>{/if}
+{#if value instanceof MarkdownDoc}
+	<MarkdownOutline
+		doc={value}
+		{reveal}
+		{markPaths}
+		{ongo}
+	/>
+{:else}<div class="pane">
+		{#if !shared}<div
+				class="au-outline-search search"
+				role="search"
+			>
+				<FindBox
+					bind:query={find.query}
+					bind:regex={find.regex}
+					label={t('outline.search')}
+					status={find.status(fmt)}
+					busy={find.searching}
+					problem={find.problem}
+					canStep={!!found?.paths.length}
+					onstep={(by) => find.step(by)}
+					ondown={() => focusLine(current ?? tabStop)}
+				/>
+			</div>{/if}
 
-	<div class="scroller">
-		<!-- Each level indents by one guide's width; the guides are drawn as a background. -->
-		<ul
-			bind:this={root}
-			class="au-outline tree"
-			role="tree"
-			aria-label={t('app.paneOutline')}
-			{oncontextmenu}
-			{onkeydown}
-			{onfocusin}
-			onpointerdowncapture={onpointerdown}
-			{onpointerover}
-			onpointerleave={() => (hover = undefined)}
-		>
-			{#each lines as line, i (line.id)}
-				{@const lights = lit && i >= lit.from && i < lit.to}
-				<li
-					role="none"
-					class="au-outline-guides"
-					class:au-outline-lit={lights}
-					data-i={i}
-					style:--depth={Math.min(line.depth, MAX_INDENT)}
-					style:--lit={lights ? lit.column : undefined}
-				>
-					{#if 'more' in line}
-						<div
-							class="item"
-							role="treeitem"
-							aria-selected={false}
-							aria-level={line.depth + 1}
-							tabindex={line.id === tabStop ? 0 : -1}
-							data-outline={line.id}
-							data-depth={line.depth}
-						>
-							<button
-								class="link more"
-								tabindex={-1}
-								onclick={() => shown.set(line.of, line.limit + STEP)}
+		<div class="scroller">
+			<!-- Each level indents by one guide's width; the guides are drawn as a background. -->
+			<ul
+				bind:this={root}
+				class="au-outline tree"
+				role="tree"
+				aria-label={t('app.paneOutline')}
+				{oncontextmenu}
+				{onkeydown}
+				{onfocusin}
+				onpointerdowncapture={onpointerdown}
+				{onpointerover}
+				onpointerleave={() => (hover = undefined)}
+			>
+				{#each lines as line, i (line.id)}
+					{@const lights = lit && i >= lit.from && i < lit.to}
+					<li
+						role="none"
+						class="au-outline-guides"
+						class:au-outline-lit={lights}
+						data-i={i}
+						style:--depth={Math.min(line.depth, MAX_INDENT)}
+						style:--lit={lights ? lit.column : undefined}
+					>
+						{#if 'more' in line}
+							<div
+								class="item"
+								role="treeitem"
+								aria-selected={false}
+								aria-level={line.depth + 1}
+								tabindex={line.id === tabStop ? 0 : -1}
+								data-outline={line.id}
+								data-depth={line.depth}
 							>
-								{t('value.showMoreOf', {
-									step: String(Math.min(STEP, line.left)),
-									n: String(line.left)
-								})}
-							</button>
-						</div>
-					{:else}
-						<!-- One tab stop for the whole tree: the line, not its buttons, takes focus. -->
-						<div
-							class="au-outline-line item line {tint(line.id)}"
-							role="treeitem"
-							aria-selected={line.id === current}
-							aria-level={line.depth + 1}
-							aria-expanded={line.size ? line.opened : undefined}
-							tabindex={line.id === tabStop ? 0 : -1}
-							data-outline={line.id}
-							data-depth={line.depth}
-						>
-							{#if line.size}
 								<button
-									class="opener"
+									class="link more"
 									tabindex={-1}
-									onclick={() => toggle(line.value as object)}
+									onclick={() => shown.set(line.of, line.limit + STEP)}
 								>
-									<span
-										class="chevron glyph"
-										class:open={line.opened}
-										aria-hidden="true"
-									>
-										›
-									</span>
-									{#if line.key !== undefined}
-										<span class={keyClass(line.key)}>{line.key}</span>
-									{/if}
-									<span class="au-outline-count quiet">
-										{Array.isArray(line.value)
-											? `[${line.size}]`
-											: `{${line.size}}`}
-									</span>
+									{t('value.showMoreOf', {
+										step: String(Math.min(STEP, line.left)),
+										n: String(line.left)
+									})}
 								</button>
-							{:else}
-								<span class="glyph"></span>
-								{#if line.key !== undefined}
-									<!-- The colon by CSS: in the markup, the formatter would part it from the key. -->
-									<span class="named {keyClass(line.key)}">
-										{line.key}
+							</div>
+						{:else}
+							<!-- One tab stop for the whole tree: the line, not its buttons, takes focus. -->
+							<div
+								class="au-outline-line item line {tint(line.id)}"
+								role="treeitem"
+								aria-selected={line.id === current}
+								aria-level={line.depth + 1}
+								aria-expanded={line.size ? line.opened : undefined}
+								tabindex={line.id === tabStop ? 0 : -1}
+								data-outline={line.id}
+								data-depth={line.depth}
+							>
+								{#if line.size}
+									<button
+										class="opener"
+										tabindex={-1}
+										onclick={() => toggle(line.value as object)}
+									>
+										<span
+											class="chevron glyph"
+											class:open={line.opened}
+											aria-hidden="true"
+										>
+											›
+										</span>
+										{#if line.key !== undefined}
+											<span class={keyClass(line.key)}>{line.key}</span>
+										{/if}
+										<span class="au-outline-count quiet">
+											{Array.isArray(line.value)
+												? `[${line.size}]`
+												: `{${line.size}}`}
+										</span>
+									</button>
+								{:else}
+									<span class="glyph"></span>
+									{#if line.key !== undefined}
+										<!-- The colon by CSS: in the markup, the formatter would part it from the key. -->
+										<span class="named {keyClass(line.key)}">
+											{line.key}
+										</span>
+									{/if}
+									<!-- An empty object or list has nothing to open: a value of its own, `{}` or `[]`. -->
+									{@const text = line.spelled ?? leafText(line.value)}
+									{@const cut = text.length > LONG && !full.has(line.id)}
+									<span class="au-outline-value value {leafClass(line.value)}">
+										{cut ? `${text.slice(0, LONG)}…` : text}
+										{#if text.length > LONG}
+											<button
+												class="link chars"
+												tabindex={-1}
+												onclick={() =>
+													cut ? full.add(line.id) : full.delete(line.id)}
+											>
+												{cut
+													? t('value.moreChars', {
+															count: text.length - LONG,
+															n: String(text.length - LONG)
+														})
+													: t('value.showLess')}
+											</button>
+										{/if}
 									</span>
 								{/if}
-								<!-- An empty object or list has nothing to open: a value of its own, `{}` or `[]`. -->
-								{@const text = line.spelled ?? leafText(line.value)}
-								{@const cut = text.length > LONG && !full.has(line.id)}
-								<span class="au-outline-value value {leafClass(line.value)}">
-									{cut ? `${text.slice(0, LONG)}…` : text}
-									{#if text.length > LONG}
-										<button
-											class="link chars"
-											tabindex={-1}
-											onclick={() =>
-												cut ? full.add(line.id) : full.delete(line.id)}
-										>
-											{cut
-												? t('value.moreChars', {
-														count: text.length - LONG,
-														n: String(text.length - LONG)
-													})
-												: t('value.showLess')}
-										</button>
-									{/if}
-								</span>
-							{/if}
-						</div>
-					{/if}
-				</li>
-			{/each}
-		</ul>
+							</div>
+						{/if}
+					</li>
+				{/each}
+			</ul>
+		</div>
 	</div>
-</div>
+{/if}
 {#if menu}
 	<ContextMenu
 		x={menu.x}

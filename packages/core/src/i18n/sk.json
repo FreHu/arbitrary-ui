@@ -16,6 +16,7 @@
 	"aggregate.count": "Počet",
 	"app.restoring": "Otváram vaše súbory…",
 	"app.cursorPathTitle": "Kde v dátach je kurzor. Kliknutím skopírujete; ako kľúč v pokynoch platí pre túto hodnotu",
+	"app.cursorSectionTitle": "Kde v dokumente je kurzor; jeho cesta je {path}. Kliknutím cestu skopírujete; ako kľúč v pokynoch platí pre túto časť",
 	"app.builtInThemes": "Vstavané",
 	"app.conflict": "Súbor sa na disku zmenil, kým ste mali neuložené úpravy.",
 	"app.goneFromDisk": "„{name}“ už na disku nie je: zobrazený text je taký, aký bol naposledy načítaný.",
