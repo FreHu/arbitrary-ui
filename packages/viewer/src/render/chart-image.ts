@@ -143,13 +143,35 @@ export async function svgPng(svg: SVGSVGElement): Promise<Blob> {
 	const g = canvas.getContext('2d')!;
 	g.scale(2, 2);
 	g.drawImage(image, 0, 0, width, height);
-	return new Promise((done, fail) =>
+	return canvasPng(canvas);
+}
+
+/** What a canvas shows, as a PNG. */
+export const canvasPng = (canvas: HTMLCanvasElement): Promise<Blob> =>
+	new Promise((done, fail) =>
 		canvas.toBlob(
 			(b) => (b ? done(b) : fail(new Error('No image'))),
 			'image/png'
 		)
 	);
-}
+
+/** The menu line copying or downloading `png()` as `<file>.png`; a failure is said `near`. */
+export const pngItem = (
+	png: () => Promise<Blob>,
+	file: string,
+	near: HTMLElement | undefined
+): MenuItem =>
+	takeAlong(
+		t('chart.image'),
+		() => {
+			copyImage(png(), near);
+		},
+		() =>
+			inBackground(
+				png().then((b) => downloadFile(`${file}.png`, b, 'image/png')),
+				near
+			)
+	);
 
 /**
  * The menu lines taking a chart along as a picture, PNG and SVG; none for a chart drawn without
@@ -163,19 +185,7 @@ export function imageItems(
 	const svg = () => chartSvg(figure)!;
 	const file = name || 'chart';
 	return [
-		takeAlong(
-			t('chart.image'),
-			() => {
-				copyImage(svgPng(svg()), figure);
-			},
-			() =>
-				inBackground(
-					svgPng(svg()).then((png) =>
-						downloadFile(`${file}.png`, png, 'image/png')
-					),
-					figure
-				)
-		),
+		pngItem(() => svgPng(svg()), file, figure),
 		takeAlong(
 			'SVG',
 			() => {

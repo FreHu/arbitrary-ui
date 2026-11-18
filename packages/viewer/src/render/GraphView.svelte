@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { inBackground } from './in-background';
 	import ChartCloseButton from './ChartCloseButton.svelte';
 	import type { Graph } from '@arbitrary-ui/core/infer/graph';
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
@@ -8,9 +7,8 @@
 	import { fitCanvas, watchSize } from './canvas';
 	import { PointerTip } from './chart.svelte';
 	import ChartTip from './ChartTip.svelte';
-	import { copyImage } from './clipboard';
 	import { countFormatter, settings } from './context';
-	import { downloadFile } from './download';
+	import { canvasPng, pngItem } from './chart-image';
 	import {
 		LAYOUT_MAX_NODES,
 		layoutsOf,
@@ -19,7 +17,7 @@
 		type GraphLayout
 	} from './graph-layout';
 	import { csvItem } from './csv-item';
-	import { openAt, takeAlong, type MenuItem } from './menu';
+	import { openAt, type MenuItem } from './menu';
 	import PointerMenu from './PointerMenu.svelte';
 
 	let {
@@ -52,12 +50,7 @@
 		g.fillStyle = getComputedStyle(canvas!).getPropertyValue('--color-surface');
 		g.fillRect(0, 0, out.width, out.height);
 		g.drawImage(canvas!, 0, 0);
-		return new Promise((done, fail) =>
-			out.toBlob(
-				(b) => (b ? done(b) : fail(new Error('No image'))),
-				'image/png'
-			)
-		);
+		return canvasPng(out);
 	}
 
 	const menuItems = (): MenuItem[] => [
@@ -75,19 +68,7 @@
 					{ separator: true as const }
 				]
 			: []),
-		takeAlong(
-			t('chart.image'),
-			() => {
-				copyImage(png(), canvas);
-			},
-			() =>
-				inBackground(
-					png().then((b) =>
-						downloadFile(`${title || 'graph'}.png`, b, 'image/png')
-					),
-					canvas
-				)
-		),
+		pngItem(png, title || 'graph', canvas),
 		csvItem(title || 'graph', csvRows)
 	];
 
