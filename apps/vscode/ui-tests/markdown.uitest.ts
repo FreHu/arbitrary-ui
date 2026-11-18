@@ -1,51 +1,30 @@
-// Links in markdown to other files of the workspace, followed from the preview: a file opens in
-// its own tab, at the heading the link names; a folder shows in the Explorer; a missing file is
-// said in the preview and made on the reader's click. Letter case counts only between files that
-// differ in nothing else.
+// Markdown files, opened from the Explorer as the web app's sidebar opens them: front matter and
+// tables, the images beside them, and links to other files of the workspace, followed from the
+// preview: a file opens in its own tab, at the heading the link names; a folder shows in the
+// Explorer; a missing file is said in the preview and made on the reader's click. Letter case
+// counts only between files that differ in nothing else.
 import assert from 'node:assert/strict';
-import {
-	existsSync,
-	mkdirSync,
-	readdirSync,
-	readFileSync,
-	rmSync,
-	writeFileSync
-} from 'node:fs';
-import { join, relative } from 'node:path';
-import { test } from 'node:test';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, test } from 'node:test';
 import type { FrameLocator, Page } from 'playwright';
 import {
-	runCommand,
+	closeAllEditors,
 	escape,
 	explorerMenu,
 	explorerRow,
+	headings,
+	openWithArbitraryUi,
 	preview,
 	previewShows,
+	session,
 	withVSCode
 } from './harness.ts';
-
-/** Opens `name` (in the Explorer's visible rows) with Arbitrary UI's editor, from Open With…. */
-async function openWithArbitraryUi(page: Page, name: string) {
-	await explorerMenu(page, name, 'Open With...');
-	await page
-		.locator('.quick-input-list .monaco-list-row', {
-			has: page.getByText('Arbitrary UI', { exact: true })
-		})
-		.first()
-		.click();
-	await page.locator('.tab.active', { hasText: name }).waitFor();
-}
 
 /** Clicks the preview's link called `name`, from the tab `from`. */
 async function follow(page: Page, from: string, name: string) {
 	await page.locator('.tab', { hasText: from }).first().click();
 	await preview(page).getByRole('link', { name, exact: true }).first().click();
-}
-
-/** Closes every editor. F1 reaches VS Code from its own parts, not from inside a webview. */
-async function closeAllEditors(page: Page) {
-	await page.locator('.part.statusbar').click({ position: { x: 600, y: 10 } });
-	await runCommand(page, 'View: Close All Editors');
 }
 
 /** Whether the disk under `dir` tells `a` from `A`, as Linux's do and Windows' don't. */
@@ -73,21 +52,94 @@ const inView = (view: FrameLocator, name: string) =>
 		return top >= 0 && top < innerHeight - 40;
 	});
 
+const notes = `---
+title: Release notes
+version: 2.4.0
+---
+
+# What changed
+
+| Area   | Change              |
+| ------ | ------------------- |
+| Export | Pages open offline  |
+| Tables | Columns pin to edge |
+`;
+
+const square = (fill: string) =>
+	`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="${fill}"/></svg>`;
+
 const filler = 'A paragraph to scroll past.\n\n'.repeat(60);
 
-test('a link opens the file it names, at its heading; a folder shows in the Explorer; a missing file is made on a click', () =>
-	withVSCode(
-		'markdown-links',
-		{
-			files: {
-				'docs/links.md':
-					'# Links\n\n[setup](setup.md) [install](setup.md#install) [data](../data.json) [assets](../assets/) [missing](nowhere.md) [lost heading](setup.md#no-such-heading) [upper case](../DOCS/SETUP.md)\n',
-				'docs/setup.md': `# Setup\n\n${filler}## Install\n\nRun it.\n`,
-				'data.json': '[{"sku":"A-1","qty":3},{"sku":"B-2","qty":5}]',
-				'assets/logo.svg': '<svg xmlns="http://www.w3.org/2000/svg"/>'
-			}
-		},
-		async ({ page, step, folder }) => {
+describe('markdown files', () => {
+	const vs = session('markdown', {
+		files: {
+			'notes.md': notes,
+			'docs/guide.md':
+				'# Guide\n\n![Beside](img/flow.svg) ![Up](../assets/logo.svg) ![Root](/assets/my%20logo.svg) ![Gone](none.svg)\n',
+			'docs/img/flow.svg': square('green'),
+			'assets/logo.svg': square('orange'),
+			'assets/my logo.svg': square('purple'),
+			'docs/links.md':
+				'# Links\n\n[setup](setup.md) [install](setup.md#install) [data](../data.json) [assets](../assets/) [missing](nowhere.md) [lost heading](setup.md#no-such-heading) [upper case](../DOCS/SETUP.md)\n',
+			'docs/setup.md': `# Setup\n\n${filler}## Install\n\nRun it.\n`,
+			'data.json': '[{"sku":"A-1","qty":3},{"sku":"B-2","qty":5}]'
+		}
+	});
+
+	test('a markdown file opens from the Explorer: front matter as fields, its table as a table', () =>
+		vs.run('markdown', async ({ page, step }) => {
+			await step(
+				'right-click notes.md → Open Arbitrary UI Preview to the Side'
+			);
+			await explorerMenu(
+				page,
+				'notes.md',
+				'Open Arbitrary UI Preview to the Side'
+			);
+
+			await step('the front matter, the heading, and the table');
+			const view = preview(page);
+			await previewShows(view, 'Release notes');
+			await previewShows(view, 'What changed');
+			assert.deepEqual(await headings(view), ['Area', 'Change']);
+		}));
+
+	test("a markdown file opens with Arbitrary UI from Open With…, beside VS Code's preview", () =>
+		vs.run('markdown-editor', async ({ page, step }) => {
+			await step('right-click notes.md → Open With… → Arbitrary UI');
+			await openWithArbitraryUi(page, 'notes.md');
+
+			await step('the front matter, the heading, and the table');
+			const view = preview(page);
+			await previewShows(view, 'Release notes');
+			assert.deepEqual(await headings(view), ['Area', 'Change']);
+		}));
+
+	test("a markdown file's images in the workspace folder show: beside it, up with .., from the root with /", () =>
+		vs.run('markdown-images', async ({ page, step }) => {
+			await step(
+				'right-click guide.md → Open Arbitrary UI Preview to the Side'
+			);
+			await explorerRow(page, 'docs').click();
+			await explorerMenu(
+				page,
+				'guide.md',
+				'Open Arbitrary UI Preview to the Side'
+			);
+
+			await step('three images read from the folder; the missing one says so');
+			const view = preview(page);
+			await previewShows(view, 'Missing image: Gone');
+			for (const name of ['Beside', 'Up', 'Root'])
+				await view
+					.getByRole('img', { name, exact: true })
+					.and(view.locator('[src^="blob:"]'))
+					.waitFor({ timeout: 20_000 });
+		}));
+
+	// Last: it makes docs/nowhere.md.
+	test('a link opens the file it names, at its heading; a folder shows in the Explorer; a missing file is made on a click', () =>
+		vs.run('markdown-links', async ({ page, step, folder }) => {
 			await step('open docs/links.md with Arbitrary UI');
 			await explorerRow(page, 'docs').click();
 			await openWithArbitraryUi(page, 'links.md');
@@ -146,27 +198,17 @@ test('a link opens the file it names, at its heading; a folder shows in the Expl
 			await view.getByRole('button', { name: 'Create it' }).click();
 			await tabIs(page, 'nowhere.md');
 			assert.equal(existsSync(join(folder, 'docs', 'nowhere.md')), true);
-		}
-	));
+		}));
+});
 
-const repoRoot = join(import.meta.dirname, '..', '..', '..');
-const trialFolder = join(
-	repoRoot,
+const scratch = join(
+	import.meta.dirname,
 	'..',
-	'research',
-	'trials',
-	'markdown-folder'
-);
-const shots = join(
-	repoRoot,
+	'..',
 	'..',
 	'.scratch',
-	'frederik',
-	'markdown-links-fix',
-	'vscode'
+	'claude'
 );
-
-const scratch = join(repoRoot, '.scratch', 'claude');
 mkdirSync(scratch, { recursive: true });
 
 test(
@@ -203,57 +245,6 @@ test(
 					.click();
 				await tabIs(page, 'readme.md');
 				await previewShows(preview(page), 'Lower');
-			}
-		)
-);
-
-/** Every file under `dir`, by its path from it. */
-function filesIn(dir: string): Record<string, Uint8Array> {
-	return Object.fromEntries(
-		readdirSync(dir, { recursive: true, withFileTypes: true })
-			.filter((e) => e.isFile())
-			.map((e) => {
-				const path = join(e.parentPath, e.name);
-				return [relative(dir, path).replaceAll('\\', '/'), readFileSync(path)];
-			})
-	);
-}
-
-test(
-	'the trial folder: every link to another file, clicked, as a screenshot',
-	{
-		skip: !existsSync(trialFolder)
-	},
-	() =>
-		withVSCode(
-			'markdown-links-trial',
-			{ files: filesIn(trialFolder) },
-			async ({ page, step }) => {
-				mkdirSync(shots, { recursive: true });
-				await step('open docs/links.md with Arbitrary UI');
-				await explorerRow(page, 'docs').click();
-				await openWithArbitraryUi(page, 'links.md');
-				await previewShows(preview(page), 'To other files');
-				const links = await preview(page)
-					.locator('h2', { hasText: 'To other files' })
-					.locator('xpath=following-sibling::ul[1]//a')
-					.all();
-				const names = await Promise.all(links.map((l) => l.innerText()));
-				for (const [i, name] of names.entries()) {
-					await step(`click “${name}”`);
-					// Each link from links.md alone, whatever the last one opened.
-					await closeAllEditors(page);
-					await openWithArbitraryUi(page, 'links.md');
-					await previewShows(preview(page), 'To other files');
-					await preview(page)
-						.locator('h2', { hasText: 'To other files' })
-						.locator('xpath=following-sibling::ul[1]//a')
-						.nth(i)
-						.click();
-					await page.waitForTimeout(1500);
-					const file = `${String(i + 1).padStart(2, '0')}-${name.replace(/[^\w.-]+/g, '-')}.png`;
-					await page.screenshot({ path: join(shots, file) });
-				}
 			}
 		)
 );

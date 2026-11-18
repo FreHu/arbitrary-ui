@@ -1,6 +1,8 @@
 // UI tests: a real VS Code, pinned, with the built extension and a fresh profile, on a folder of
 // files each test writes. They check what VS Code and the preview render together: menus,
-// editors, the webview. Every test is recorded; the videos land in .scratch/frederik/.
+// editors, the webview. A test has a VS Code of its own (`withVSCode`) or shares one with the
+// tests of its `describe` (`session`). Every session is recorded; the videos land in
+// .scratch/frederik/.
 import assert from 'node:assert/strict';
 import {
 	copyFileSync,
@@ -11,6 +13,7 @@ import {
 	writeFileSync
 } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
+import { after, before } from 'node:test';
 import { downloadAndUnzipVSCode } from '@vscode/test-electron';
 import {
 	_electron as electron,
@@ -26,7 +29,7 @@ const VSCODE_VERSION = process.env.UI_VSCODE_VERSION || '1.145.0';
 
 const WINDOW = { width: 1280, height: 800 };
 
-/** A quiet, identical window every run; menus drawn in the page, where Playwright sees them. */
+/** A quiet, identical window every run; menus and dialogs drawn in the page, where Playwright sees them. */
 const USER_SETTINGS = {
 	'workbench.colorTheme': 'Default Dark Modern',
 	'workbench.startupEditor': 'none',
@@ -37,6 +40,7 @@ const USER_SETTINGS = {
 	'window.restoreWindows': 'none',
 	'window.titleBarStyle': 'custom',
 	'window.menuStyle': 'custom',
+	'window.dialogStyle': 'custom',
 	'editor.fontSize': 14,
 	'editor.minimap.enabled': false,
 	'files.autoSave': 'off',
@@ -82,28 +86,45 @@ export const example = (path: string) =>
 export const musicExample = (path: string) =>
 	join(repoRoot, 'packages', 'music', 'src', 'examples', path);
 
+/** The UI tests' own folders, by their path under ui-tests/fixtures: `markdown-folder`. */
+export const fixture = (path: string) =>
+	join(import.meta.dirname, 'fixtures', path);
+
 /** `text` as UTF-16LE with its byte-order mark, as Windows tools save it. */
 export const utf16 = (text: string) =>
 	new Uint8Array([0xff, 0xfe, ...Buffer.from(text, 'utf16le')]);
 
+export interface Options {
+	examples?: string[];
+	files?: Record<string, string | Uint8Array>;
+	settings?: Record<string, unknown>;
+	/** VS Code's display language (`cs`): its own UI stays English, the extension's follows. */
+	locale?: string;
+	/** Leave "open every … file with Arbitrary UI?" to the test instead of answering Not now. */
+	askDefault?: boolean;
+}
+
+/** A started VS Code: what each test gets, and what the harness needs to end it. */
+interface Started {
+	/** The test called `name`'s view of the window: its steps are labelled and timed as its own. */
+	forTest(name: string): VSCode;
+	/** Puts the window as a fresh one has it: no editors (unsaved ones dropped), no notifications, the Explorer folded. */
+	reset(): Promise<void>;
+	/** Screenshots the window as `name` failed it and prints the page's errors since `since`. */
+	failed(name: string, since: number): Promise<void>;
+	/** How many errors the page has logged: `failed` prints those after it. */
+	errorCount(): number;
+	/** Closes VS Code; the video goes to `name`.webm, `.failed` in the name when `failed`. */
+	close(name: string, failed: boolean): Promise<void>;
+}
+
+const outDir = join(repoRoot, '.scratch', 'frederik', 'vscode-ui-tests');
+
 /**
- * Runs `body` against a fresh VS Code on a folder holding copies of `examples` (each by its own
- * name, so a test may change them) and `files` (path → text, or bytes for a binary file). The video goes to
- * .scratch/frederik/vscode-ui-tests/<name>.webm; on failure a screenshot beside it.
+ * Starts a fresh VS Code on a folder holding copies of `examples` (each by its own name, so a
+ * test may change them) and `files` (path → text, or bytes for a binary file), recording it.
  */
-export async function withVSCode(
-	name: string,
-	opts: {
-		examples?: string[];
-		files?: Record<string, string | Uint8Array>;
-		settings?: Record<string, unknown>;
-		/** VS Code's display language (`cs`): its own UI stays English, the extension's follows. */
-		locale?: string;
-		/** Leave "open every … file with Arbitrary UI?" to the test instead of answering Not now. */
-		askDefault?: boolean;
-	},
-	body: (vs: VSCode) => Promise<void>
-) {
+async function start(name: string, opts: Options): Promise<Started> {
 	const stateDir = join(
 		repoRoot,
 		'.scratch',
@@ -111,7 +132,6 @@ export async function withVSCode(
 		'vscode-ui-tests',
 		name
 	);
-	const outDir = join(repoRoot, '.scratch', 'frederik', 'vscode-ui-tests');
 	const folder = join(stateDir, 'workspace');
 	rmSync(stateDir, { recursive: true, force: true });
 	mkdirSync(folder, { recursive: true });
@@ -177,26 +197,6 @@ export async function withVSCode(
 	});
 	page.on('pageerror', (e) => errors.push(e.message));
 
-	const started = performance.now();
-	const step = async (label: string) => {
-		const at = ((performance.now() - started) / 1000).toFixed(1);
-		console.log(`  [${name} +${at}s] ${label}`);
-		await page.evaluate((text) => {
-			let bar = document.getElementById('ui-test-step');
-			if (!bar) {
-				bar = document.createElement('div');
-				bar.id = 'ui-test-step';
-				bar.style.cssText =
-					'position:fixed;left:0;right:0;bottom:22px;z-index:100000;pointer-events:none;'
-					+ 'padding:6px 12px;font:600 15px system-ui;color:#fff;background:#b3006bdd';
-				document.body.append(bar);
-			}
-			bar.textContent = text;
-		}, `${name}: ${label}`);
-		// Long enough to read on the video.
-		await page.waitForTimeout(700);
-	};
-
 	const replaceText = async (text: string) => {
 		await app.evaluate(({ clipboard }, t) => clipboard.writeText(t), text);
 		await page
@@ -207,34 +207,133 @@ export async function withVSCode(
 		await page.keyboard.press('Control+V');
 	};
 
-	let failed = false;
-	try {
-		await body({
+	const forTest = (test: string): VSCode => {
+		const started = performance.now();
+		const step = async (label: string) => {
+			const at = ((performance.now() - started) / 1000).toFixed(1);
+			console.log(`  [${test} +${at}s] ${label}`);
+			await page.evaluate((text) => {
+				let bar = document.getElementById('ui-test-step');
+				if (!bar) {
+					bar = document.createElement('div');
+					bar.id = 'ui-test-step';
+					bar.style.cssText =
+						'position:fixed;left:0;right:0;bottom:22px;z-index:100000;pointer-events:none;'
+						+ 'padding:6px 12px;font:600 15px system-ui;color:#fff;background:#b3006bdd';
+					document.body.append(bar);
+				}
+				bar.textContent = text;
+			}, `${test}: ${label}`);
+			// Long enough to read on the video.
+			await page.waitForTimeout(700);
+		};
+		return {
 			page,
 			folder,
 			userDataDir,
 			step,
 			replaceText
-		});
-	} catch (err) {
-		failed = true;
-		if (errors.length)
-			console.log(`[${name}] console errors:\n${errors.join('\n')}`);
+		};
+	};
+
+	const reset = async () => {
+		await closeAllEditors(page);
+		const dontSave = page
+			.locator('.monaco-dialog-box')
+			.getByRole('button', { name: "Don't Save" });
+		const tabs = page.locator('.editor-group-container .tab');
+		for (let i = 0; (await tabs.count()) > 0; i++) {
+			if (i > 100) throw new Error('reset: the editors stay open');
+			if (await dontSave.isVisible()) await dontSave.click();
+			else await page.waitForTimeout(100);
+		}
+		await runCommand(page, 'Notifications: Clear All Notifications');
+		await runCommand(page, 'Collapse Folders in Explorer');
+	};
+
+	const failed = async (test: string, since: number) => {
+		const own = errors.slice(since);
+		if (own.length) console.log(`[${test}] console errors:\n${own.join('\n')}`);
 		await page
-			.screenshot({ path: join(outDir, `${name}.failed.png`) })
+			.screenshot({ path: join(outDir, `${test}.failed.png`) })
 			.catch(() => {});
-		throw err;
-	} finally {
-		await page.waitForTimeout(failed ? 300 : 1000);
-		const video = page.video();
+	};
+
+	const close = async (video: string, hasFailed: boolean) => {
+		await page.waitForTimeout(hasFailed ? 300 : 1000);
+		const recording = page.video();
 		await app.close();
-		const path = await video?.path();
+		const path = await recording?.path();
 		if (path)
 			copyFileSync(
 				path,
-				join(outDir, `${name}${failed ? '.failed' : ''}.webm`)
+				join(outDir, `${video}${hasFailed ? '.failed' : ''}.webm`)
 			);
+	};
+
+	return {
+		forTest,
+		reset,
+		failed,
+		errorCount: () => errors.length,
+		close
+	};
+}
+
+/**
+ * Runs `body` against a VS Code of its own (see `start`). The video goes to
+ * .scratch/frederik/vscode-ui-tests/<name>.webm; on failure a screenshot beside it.
+ */
+export async function withVSCode(
+	name: string,
+	opts: Options,
+	body: (vs: VSCode) => Promise<void>
+) {
+	const vs = await start(name, opts);
+	let failed = false;
+	try {
+		await body(vs.forTest(name));
+	} catch (err) {
+		failed = true;
+		await vs.failed(name, 0);
+		throw err;
+	} finally {
+		await vs.close(name, failed);
 	}
+}
+
+/**
+ * One VS Code for the tests of a node:test `describe`: called in its body, it starts VS Code
+ * before the first test and closes it after the last. Each test calls `run` with its own name
+ * (its steps and its screenshot on failure); the window is reset between tests (see
+ * `Started.reset`), but the files, the settings and what the extension keeps carry over, in the
+ * order the tests are written. The video is the whole session's: <name>.webm.
+ */
+export function session(name: string, opts: Options) {
+	let vs: Started | undefined;
+	let failed = false;
+	let first = true;
+	before(async () => {
+		vs = await start(name, opts);
+	});
+	after(async () => {
+		await vs?.close(name, failed);
+	});
+	return {
+		async run(test: string, body: (vs: VSCode) => Promise<void>) {
+			if (!vs) throw new Error(`${name}: VS Code didn't start`);
+			const since = vs.errorCount();
+			try {
+				if (!first) await vs.reset();
+				first = false;
+				await body(vs.forTest(test));
+			} catch (err) {
+				failed = true;
+				await vs.failed(test, since);
+				throw err;
+			}
+		}
+	};
 }
 
 /**
@@ -258,7 +357,7 @@ function fakeLanguagePack(userDataDir: string, locale: string) {
 	);
 }
 
-/** Runs a command by its exact label in the Command Palette, e.g. "Open Arbitrary UI Preview to the Side". */
+/** Runs a command by its label in the Command Palette, e.g. "Open Arbitrary UI Preview to the Side"; its category ("View: ") may be left out. */
 export async function runCommand(page: Page, label: string) {
 	await page.keyboard.press('F1');
 	const input = page.locator('.quick-input-widget input');
@@ -266,10 +365,27 @@ export async function runCommand(page: Page, label: string) {
 	await input.fill(`>${label}`);
 	await page
 		.locator('.quick-input-list .monaco-list-row', {
-			has: page.getByText(label, { exact: true })
+			has: page.getByText(new RegExp(`^(.+: )?${escape(label)}$`))
 		})
 		.first()
 		.click();
+}
+
+/** Closes every editor and editor group. F1 reaches VS Code from its own parts, not from inside a webview. */
+export async function closeAllEditors(page: Page) {
+	await runCommand(page, 'View: Close All Editor Groups');
+}
+
+/** Opens `name` (in the Explorer's visible rows) with Arbitrary UI's editor, from Open With…. */
+export async function openWithArbitraryUi(page: Page, name: string) {
+	await explorerMenu(page, name, 'Open With...');
+	await page
+		.locator('.quick-input-list .monaco-list-row', {
+			has: page.getByText('Arbitrary UI', { exact: true })
+		})
+		.first()
+		.click();
+	await page.locator('.tab.active', { hasText: name }).waitFor();
 }
 
 /** Opens a workspace file through Quick Open and waits for its editor. */

@@ -1,7 +1,14 @@
-// Opening a preview, and what it follows. In the web app the reader picks a file in the sidebar
-// and edits it in Monaco; here VS Code's Explorer and editor do both.
+// The preview of a data file, in one VS Code on the examples: opening it, what it follows, the
+// editor and the preview pointing at each other (as Monaco and the web app's preview do), its top
+// line (Show as, the search, the display settings), the hints, CSS and schema beside the data,
+// and the theme setting. In the web app the reader picks a file in the sidebar and edits it in
+// Monaco; here VS Code's Explorer and editor do both. Read-only checks first: what the reader picks
+// in a preview (the view, rows per page) is kept for every later one.
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, test } from 'node:test';
+import type { FrameLocator, Page } from 'playwright';
 import {
 	clickOpenPreview,
 	example,
@@ -11,15 +18,76 @@ import {
 	preview,
 	previewShows,
 	previewText,
-	utf16,
-	withVSCode
+	runCommand,
+	selectsLineWith,
+	session
 } from './harness.ts';
 
-test('the editor title button opens a preview beside the file', () =>
-	withVSCode(
-		'open-from-editor-title',
-		{ examples: [example('01-tables')] },
-		async ({ page, step }) => {
+const scratch = join(
+	import.meta.dirname,
+	'..',
+	'..',
+	'..',
+	'..',
+	'.scratch',
+	'frederik'
+);
+const viewShots = join(scratch, 'vscode-views-settings');
+const topLineShots = join(scratch, 'vscode-top-line');
+mkdirSync(viewShots, { recursive: true });
+mkdirSync(topLineShots, { recursive: true });
+const shoot = (page: Page, name: string) =>
+	page.screenshot({ path: join(viewShots, `${name}.png`) });
+
+/** The top of the preview, the pointer over it (a corner shows on hover). */
+async function shootTop(page: Page, name: string) {
+	const frame = page
+		.locator('iframe.webview.ready')
+		.filter({ visible: true })
+		.first();
+	const box = (await frame.boundingBox())!;
+	await page.mouse.move(box.x + box.width / 2, box.y + 200);
+	await page.waitForTimeout(300);
+	await page.screenshot({
+		path: join(topLineShots, `${name}.png`),
+		clip: {
+			x: box.x,
+			y: box.y,
+			width: box.width,
+			height: 160
+		}
+	});
+}
+
+/** Each of the top line's controls: its height and its middle. */
+const controls = (view: FrameLocator) =>
+	view.locator('.top-line > :is(button, select)').evaluateAll((els) =>
+		els.map((e) => {
+			const r = e.getBoundingClientRect();
+			return {
+				name: e.getAttribute('aria-label') ?? e.textContent?.trim(),
+				height: r.height,
+				middle: r.top + r.height / 2
+			};
+		})
+	);
+
+const openWithPreview = async (page: Page, name: string) => {
+	await openFile(page, name);
+	await clickOpenPreview(page);
+};
+
+describe('the preview of a data file', () => {
+	const vs = session('preview', {
+		examples: [
+			example('01-tables'),
+			example('02-objects'),
+			example('13-markdown')
+		]
+	});
+
+	test('the editor title button opens a preview beside the file', () =>
+		vs.run('open-from-editor-title', async ({ page, step }) => {
 			await step('open 01-orders.json');
 			await openFile(page, '01-orders.json');
 
@@ -40,43 +108,166 @@ test('the editor title button opens a preview beside the file', () =>
 			await step('beside the editor, which keeps its file');
 			assert.equal(await page.locator('.editor-group-container').count(), 2);
 			await page.locator('.tab', { hasText: '01-orders.json' }).waitFor();
-		}
-	));
+		}));
 
-test('the Explorer opens a preview of a YAML file', () =>
-	withVSCode(
-		'open-from-explorer',
-		{ examples: [example('02-objects')] },
-		async ({ page, step }) => {
-			await step('expand 02-objects in the Explorer');
-			await page
-				.locator('.explorer-folders-view .monaco-list-row', {
-					hasText: '02-objects'
-				})
-				.click();
+	test('Alt+click in the preview selects the value in the editor', () =>
+		vs.run('alt-click', async ({ page, step, folder }) => {
+			await step('open 01-orders.json and its preview');
+			await openWithPreview(page, '01-orders.json');
+			const view = preview(page);
+			await previewShows(view, 'ORD-202600003');
+
+			await step('Alt+click ORD-202600003');
+			await view
+				.getByText('ORD-202600003', { exact: true })
+				.first()
+				.click({ modifiers: ['Alt'] });
+
+			await step('the editor selects it, on its line');
+			await selectsLineWith(
+				page,
+				join(folder, '01-tables', '01-orders.json'),
+				'ORD-202600003'
+			);
+		}));
+
+	test('Show as switches the preview to the outline and the structure, and back', () =>
+		vs.run('views', async ({ page, step, folder }) => {
+			await step('open 01-orders.json and its preview');
+			await openWithPreview(page, '01-orders.json');
+			const view = preview(page);
+			await previewShows(view, 'ORD-202600001');
+			const showAs = view.getByRole('combobox', { name: 'Show as' });
+			await shoot(page, 'views-1-preview');
+
+			await step('Show as → Outline');
+			await showAs.selectOption('outline');
+			const outline = view.getByRole('tree', { name: 'Outline' });
+			await outline.waitFor();
+			await shoot(page, 'views-2-outline');
 
 			await step(
-				'right-click 57-kubernetes-manifests.yaml → Open Arbitrary UI Preview to the Side'
+				'click Jan Horvat in the editor: the outline flashes its line'
 			);
-			await explorerMenu(
+			await page.locator('.tab', { hasText: '01-orders.json' }).click();
+			await page
+				.locator('.editor-group-container.active .view-line', {
+					hasText: '"Jan Horvat"'
+				})
+				.getByText('Jan Horvat')
+				.click();
+			const flashed = view.locator('.au-outline-flash');
+			await flashed.first().waitFor({ timeout: 10_000 });
+			assert.match(await flashed.first().innerText(), /Jan Horvat/);
+			await shoot(page, 'views-3-outline-follows-cursor');
+
+			await step('Alt+click a line of the outline: the editor selects it');
+			await outline
+				.getByText('ORD-202600003')
+				.first()
+				.click({ modifiers: ['Alt'] });
+			await selectsLineWith(
 				page,
-				'57-kubernetes-manifests.yaml',
-				'Open Arbitrary UI Preview to the Side'
+				join(folder, '01-tables', '01-orders.json'),
+				'ORD-202600003'
 			);
 
-			await step('the preview shows the manifests');
-			await previewShows(preview(page), 'Deployment');
-		}
-	));
+			await step('Show as → Structure');
+			await showAs.selectOption('structure');
+			await view.locator('.au-structure').waitFor();
+			assert.equal(await outline.count(), 0);
+			await shoot(page, 'views-4-structure');
 
-test('the preview follows the active file, as picking one in the sidebar does', () =>
-	withVSCode(
-		'follows-active-file',
-		{ examples: [example('01-tables'), example('02-objects')] },
-		async ({ page, step }) => {
-			await step('open 01-orders.json and its preview');
+			await step('Show as → Preview: the table again');
+			await showAs.selectOption('preview');
+			await view.locator('.au-table').first().waitFor();
+			await previewShows(view, 'ORD-202600001');
+			await shoot(page, 'views-5-preview-again');
+		}));
+
+	test("the top line holds the document's search, level with Show as and the display settings", () =>
+		vs.run('top-line', async ({ page, step }) => {
+			await step('a markdown file and its preview');
+			await openFile(page, '88-commonmark-and-tables.md');
+			// Markdown's editor title has VS Code's own preview button, not this one.
+			await runCommand(page, 'Open Arbitrary UI Preview to the Side');
+			let view = preview(page);
+			await previewShows(view, 'Receiving');
+			await shootTop(page, 'markdown');
+
+			await step('a JSON file and its preview');
+			await page
+				.locator('.tab[data-resource-name="88-commonmark-and-tables.md"]')
+				.click();
 			await openFile(page, '01-orders.json');
-			await clickOpenPreview(page);
+			view = preview(page);
+			await previewShows(view, 'ORD-202600001');
+			await shootTop(page, 'json');
+
+			await step('the search is on the top line, the preview has no corner');
+			const search = view
+				.locator('.top-line')
+				.getByRole('button', { name: 'Search the document' });
+			await search.waitFor();
+			assert.equal(await view.locator('.au-root .corner-tools').count(), 0);
+			const row = await controls(view);
+			assert.equal(row.length, 3, JSON.stringify(row));
+			for (const c of row) {
+				assert.equal(c.height, row[0].height, JSON.stringify(row));
+				assert.ok(
+					Math.abs(c.middle - row[0].middle) <= 0.5,
+					JSON.stringify(row)
+				);
+			}
+
+			await step('click it: the search opens, the box focused');
+			await search.click();
+			const box = view.getByRole('searchbox', { name: /Search keys/ });
+			await box.waitFor();
+			assert.equal(
+				await box.evaluate((e) => e === document.activeElement),
+				true
+			);
+			await box.fill('Jan Horvat');
+			await view
+				.getByRole('search')
+				.getByText('Jan Horvat')
+				.first()
+				.waitFor({ timeout: 10_000 });
+			await shootTop(page, 'json-search-open');
+
+			await step('Escape closes it, the keyboard back on the button');
+			await page.keyboard.press('Escape');
+			await view.getByRole('search').waitFor({ state: 'hidden' });
+			assert.equal(
+				await search.evaluate((e) => e === document.activeElement),
+				true
+			);
+
+			await step('Ctrl+F in the preview opens it too');
+			await view.locator('.au-table').first().click();
+			await page.keyboard.press('Control+F');
+			await box.waitFor();
+
+			await step(
+				'Show as → Outline: no search button, the outline has its own'
+			);
+			await page.keyboard.press('Escape');
+			const showAs = view.getByRole('combobox', { name: 'Show as' });
+			await showAs.selectOption('outline');
+			await view.getByRole('tree', { name: 'Outline' }).waitFor();
+			assert.equal(await search.count(), 0);
+
+			// The view is kept for every later preview: the tests after this one expect the table.
+			await step('Show as → Preview again');
+			await showAs.selectOption('preview');
+			await view.locator('.au-table').first().waitFor();
+		}));
+
+	test('the preview follows the active file, as picking one in the sidebar does', () =>
+		vs.run('follows-active-file', async ({ page, step }) => {
+			await step('open 01-orders.json and its preview');
+			await openWithPreview(page, '01-orders.json');
 			const view = preview(page);
 			await previewShows(view, 'ORD-202600001');
 
@@ -98,69 +289,190 @@ test('the preview follows the active file, as picking one in the sidebar does', 
 					.count(),
 				1
 			);
-		}
-	));
+		}));
 
-test('the preview shows what is saved: an edit shows on save, not before', () =>
-	withVSCode(
-		'updates-on-save',
-		{
-			files: {
-				'people.json': JSON.stringify(
-					[
-						{ name: 'Ann Berg', city: 'Vienna' },
-						{ name: 'Jan Svoboda', city: 'Brno' }
-					],
-					null,
-					2
-				)
-			}
-		},
-		async ({ page, step, replaceText }) => {
-			await step('open people.json and its preview');
-			await openFile(page, 'people.json');
-			await clickOpenPreview(page);
-			const view = preview(page);
-			await previewShows(view, 'Ann Berg');
+	test('the Explorer opens a preview of a YAML file', () =>
+		vs.run('open-from-explorer', async ({ page, step }) => {
+			await step('expand 02-objects in the Explorer');
+			await page
+				.locator('.explorer-folders-view .monaco-list-row', {
+					hasText: '02-objects'
+				})
+				.click();
 
-			await step('rename Ann to Anna in the editor, unsaved');
-			await page.locator('.tab', { hasText: 'people.json' }).click();
-			await replaceText(
-				JSON.stringify(
-					[
-						{ name: 'Anna Berg', city: 'Vienna' },
-						{ name: 'Jan Svoboda', city: 'Brno' }
-					],
-					null,
-					2
-				)
-			);
-			await page.waitForTimeout(1000);
-			assert.ok(
-				(await previewText(view)).includes('Ann Berg'),
-				'the preview shows unsaved text'
-			);
-
-			await step('save: the preview shows Anna');
-			await page.keyboard.press('Control+S');
-			await previewShows(view, 'Anna Berg');
-		}
-	));
-
-test('a data file saved as UTF-16 shows its text, its encoding found as every host finds it', () =>
-	withVSCode(
-		'preview-utf16',
-		{
-			files: { 'cities.json': utf16('[{ "city": "Plzeň", "people": 168000 }]') }
-		},
-		async ({ page, step }) => {
 			await step(
-				'open cities.json, saved as UTF-16 with a byte-order mark, and its preview'
+				'right-click 57-kubernetes-manifests.yaml → Open Arbitrary UI Preview to the Side'
 			);
-			await openFile(page, 'cities.json');
-			await clickOpenPreview(page);
+			await explorerMenu(
+				page,
+				'57-kubernetes-manifests.yaml',
+				'Open Arbitrary UI Preview to the Side'
+			);
 
-			await step('the preview reads it: Plzeň, not the bytes as UTF-8');
-			await previewShows(preview(page), 'Plzeň');
-		}
-	));
+			await step('the preview shows the manifests');
+			await previewShows(preview(page), 'Deployment');
+		}));
+
+	test("a JSON Schema beside the data names its columns, as the schema's titles say", () =>
+		vs.run('schema-beside', async ({ page, step }) => {
+			await step('open 41-orders-with-schema.json and its preview');
+			await openWithPreview(page, '41-orders-with-schema.json');
+
+			await step('terse keys (ord_no, ts) read as the schema titles them');
+			const columns = await headings(preview(page));
+			assert.ok(columns.includes('Order number'), columns.join(' | '));
+			assert.ok(columns.includes('Placed'), columns.join(' | '));
+		}));
+
+	// Before display-settings: page 7 of the table is page 7 at the rows per page it starts with.
+	test('the value under the cursor comes into view in the preview', () =>
+		vs.run('cursor-follow', async ({ page, step }) => {
+			await step('open 06-large-table.json and its preview');
+			await openWithPreview(page, '06-large-table.json');
+			const view = preview(page);
+			await view.locator('.au-table').first().waitFor({ timeout: 20_000 });
+
+			// Go to Line only scrolls there: a cursor a command moved doesn't move the preview.
+			await step('scroll the editor to order 167, on page 7 of the table');
+			await page.locator('.tab', { hasText: '06-large-table.json' }).click();
+			await page.keyboard.press('Control+G');
+			await page.keyboard.type('1996');
+			await page.keyboard.press('Enter');
+
+			await step('click its order number');
+			await page
+				.locator('.editor-group-container.active .view-line', {
+					hasText: '"ORD-202600167"'
+				})
+				.getByText('ORD-202600167')
+				.click();
+
+			await step('the preview turns to its page and flashes it');
+			const flashed = view.locator('.au-flash');
+			await flashed.first().waitFor({ timeout: 10_000 });
+			assert.match(await flashed.first().innerText(), /ORD-202600167/);
+			assert.ok(await flashed.first().isVisible());
+		}));
+
+	test('the display settings: rows per page holds when the preview closes and opens again', () =>
+		vs.run('display-settings', async ({ page, step }) => {
+			await step('open 06-large-table.json and its preview');
+			await openWithPreview(page, '06-large-table.json');
+			let view = preview(page);
+			const rows = () =>
+				view
+					.locator('.au-table')
+					.first()
+					.locator(':scope > tbody > tr')
+					.count();
+			await view.locator('.au-table').first().waitFor({ timeout: 20_000 });
+			const before = await rows();
+
+			await step('open the display settings: what VS Code sets is left out');
+			await view.getByRole('button', { name: 'Display settings' }).click();
+			const menu = view.getByRole('dialog', { name: 'Display settings' });
+			await menu.waitFor();
+			for (const name of ['Light or dark', 'Language'])
+				assert.equal(
+					await menu.getByRole('combobox', { name, exact: true }).count(),
+					0,
+					name
+				);
+			await shoot(page, 'settings-1-menu');
+
+			await step('Rows per page → 10, and close the menu');
+			const pageSize = menu.getByRole('combobox', { name: 'Rows per page' });
+			await pageSize.selectOption('10');
+			await page.keyboard.press('Escape');
+			await menu.waitFor({ state: 'hidden' });
+			for (let i = 0; i < 50 && (await rows()) !== 10; i++)
+				await page.waitForTimeout(100);
+			assert.equal(await rows(), 10, `${before} rows before`);
+			await shoot(page, 'settings-2-ten-rows');
+
+			await step('close the preview');
+			const previewTab = page.locator('.tab', { hasText: 'Preview' });
+			await previewTab.click();
+			await page.keyboard.press('Control+W');
+			await previewTab.waitFor({ state: 'detached' });
+
+			await step('open it again: 10 rows a page, and 10 in the menu');
+			await page.locator('.tab', { hasText: '06-large-table.json' }).click();
+			await clickOpenPreview(page);
+			view = preview(page);
+			await view.locator('.au-table').first().waitFor({ timeout: 20_000 });
+			assert.equal(await rows(), 10);
+			await view.getByRole('button', { name: 'Display settings' }).click();
+			assert.equal(
+				await view
+					.getByRole('dialog', { name: 'Display settings' })
+					.getByRole('combobox', { name: 'Rows per page' })
+					.inputValue(),
+				'10'
+			);
+			await shoot(page, 'settings-3-reopened');
+		}));
+
+	test("a file's hints and CSS apply to its preview, and an edit to them shows on save", () =>
+		vs.run('hints-and-css', async ({ page, step, replaceText }) => {
+			await step('open 04-orders-with-hints-and-css.json and its preview');
+			await openWithPreview(page, '04-orders-with-hints-and-css.json');
+			const view = preview(page);
+
+			await step("the hints' columns and labels, upper-cased by the CSS");
+			assert.deepEqual(await headings(view), [
+				'ORDER',
+				'CUSTOMER',
+				'STATUS',
+				'QTY',
+				'AMOUNT',
+				'PLACED'
+			]);
+
+			await step('edit the hints: rename Qty to Pieces, save');
+			await page.locator('.editor-group-container').first().click();
+			await openFile(page, '04-orders-with-hints-and-css.hints.json');
+			await replaceText(
+				JSON.stringify({
+					$: { columns: ['orderNumber', 'customer', 'items'] },
+					items: { label: 'Pieces' }
+				})
+			);
+			await page.keyboard.press('Control+S');
+
+			await step('the preview, still on the data, takes the new hints');
+			await view.locator('thead th', { hasText: 'PIECES' }).waitFor();
+			assert.deepEqual(await headings(view), [
+				'ORDER NUMBER',
+				'CUSTOMER',
+				'PIECES'
+			]);
+		}));
+
+	// Last: the setting restyles every preview after it.
+	test('arbitraryUi.theme restyles an open preview', () =>
+		vs.run('theme', async ({ page, step, userDataDir }) => {
+			await step('open 01-orders.json and its preview, plain');
+			await openWithPreview(page, '01-orders.json');
+			const view = preview(page);
+			await previewShows(view, 'ORD-202600001');
+			const root = view.locator('.au-root').first();
+			const font = () => root.evaluate((el) => getComputedStyle(el).fontFamily);
+			assert.doesNotMatch(await font(), /mono/i);
+
+			await step('set arbitraryUi.theme to "terminal" in the settings');
+			const settings = join(userDataDir, 'User', 'settings.json');
+			writeFileSync(
+				settings,
+				JSON.stringify({
+					...JSON.parse(readFileSync(settings, 'utf8')),
+					'arbitraryUi.theme': 'terminal'
+				})
+			);
+
+			await step('the preview turns monospace, green on black');
+			for (let i = 0; i < 50 && !/mono/i.test(await font()); i++)
+				await page.waitForTimeout(200);
+			assert.match(await font(), /mono/i);
+		}));
+});

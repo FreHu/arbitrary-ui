@@ -1,0 +1,142 @@
+// Editing the data and its hints: what the reader sets in the preview's tables saved into the
+// hints file beside the data, as the web app writes it into its Hints tab; the preview following
+// saves, unsaved editors and the hints file's own checking. One VS Code for all of them.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, test } from 'node:test';
+import {
+	clickOpenPreview,
+	headings,
+	openFile,
+	preview,
+	previewShows,
+	previewText,
+	runCommand,
+	session
+} from './harness.ts';
+
+const json = (value: unknown) => JSON.stringify(value, null, 2);
+
+describe('editing the data and its hints', () => {
+	const vs = session('editing', {
+		files: {
+			'people.json': JSON.stringify([
+				{ name: 'Cleo', age: 41 },
+				{ name: 'Ann', age: 29 },
+				{ name: 'Bob', age: 35 }
+			]),
+			'team.json': json([
+				{ name: 'Ann Berg', city: 'Vienna' },
+				{ name: 'Jan Svoboda', city: 'Brno' }
+			]),
+			'crew.json': '[{"name":"Ann"}]',
+			'crew.hints.json': '{}'
+		}
+	});
+
+	test('a sort set in the preview is saved into the hints file, which then opens sorted', () =>
+		vs.run('save-view', async ({ page, folder, step }) => {
+			await step('open people.json and its preview');
+			await openFile(page, 'people.json');
+			await clickOpenPreview(page);
+			const view = preview(page);
+
+			await step('sort by Age: the strip offers to save it');
+			await view
+				.locator('th', { hasText: 'Age' })
+				.locator('button')
+				.first()
+				.click();
+			await view.locator('.au-save-view').waitFor();
+
+			await step('Save to hints: people.hints.json is written');
+			await view.getByRole('button', { name: 'Save to hints' }).click();
+			await view.locator('.au-save-view').waitFor({ state: 'detached' });
+			const hints = JSON.parse(
+				readFileSync(join(folder, 'people.hints.json'), 'utf8')
+			) as unknown;
+			assert.deepEqual(hints, { $: { sort: { by: 'age', dir: 'asc' } } });
+
+			await step('the preview keeps it sorted, now from the hints');
+			assert.equal(
+				await view.locator('th', { hasText: 'Age' }).getAttribute('aria-sort'),
+				'ascending'
+			);
+		}));
+
+	test('the preview shows what is saved: an edit shows on save, not before', () =>
+		vs.run('updates-on-save', async ({ page, step, replaceText }) => {
+			await step('open team.json and its preview');
+			await openFile(page, 'team.json');
+			await clickOpenPreview(page);
+			const view = preview(page);
+			await previewShows(view, 'Ann Berg');
+
+			await step('rename Ann to Anna in the editor, unsaved');
+			await page.locator('.tab', { hasText: 'team.json' }).click();
+			await replaceText(
+				json([
+					{ name: 'Anna Berg', city: 'Vienna' },
+					{ name: 'Jan Svoboda', city: 'Brno' }
+				])
+			);
+			await page.waitForTimeout(1000);
+			assert.ok(
+				(await previewText(view)).includes('Ann Berg'),
+				'the preview shows unsaved text'
+			);
+
+			await step('save: the preview shows Anna');
+			await page.keyboard.press('Control+S');
+			await previewShows(view, 'Anna Berg');
+		}));
+
+	test('*.hints.json files get completion and checking', () =>
+		vs.run('hints-schema', async ({ page, step, replaceText }) => {
+			await step('open crew.hints.json, write an option that does not exist');
+			await openFile(page, 'crew.hints.json');
+			await replaceText('{ "name": { "colour": "red" } }');
+
+			await step('VS Code marks it');
+			await page
+				.locator(
+					'.monaco-editor .squiggly-warning, .monaco-editor .squiggly-error'
+				)
+				.first()
+				.waitFor({ timeout: 15_000 });
+		}));
+
+	test('JSON pasted into a new, unsaved editor previews, as pasting into the web app does', () =>
+		vs.run('untitled', async ({ page, step, replaceText }) => {
+			await step('a new editor (Ctrl+N), JSON pasted in');
+			await page.keyboard.press('Control+N');
+			await page.locator('.tab.active', { hasText: 'Untitled-1' }).waitFor();
+			await replaceText(
+				JSON.stringify([
+					{ sku: 'A-1', price: 10 },
+					{ sku: 'B-2', price: 20 }
+				])
+			);
+
+			await step(
+				'Open Arbitrary UI Preview to the Side from the Command Palette'
+			);
+			await runCommand(page, 'Open Arbitrary UI Preview to the Side');
+
+			await step('a table of the pasted rows');
+			const view = preview(page);
+			assert.deepEqual(await headings(view), ['SKU', 'Price']);
+			await previewShows(view, 'B-2');
+
+			// It has no saved text to wait for: the preview follows what's typed.
+			await step('paste other rows: the preview follows, with nothing to save');
+			await page
+				.locator('.editor-group-container')
+				.first()
+				.locator('.tab')
+				.click();
+			await replaceText(JSON.stringify([{ sku: 'C-3', price: 30 }]));
+			await previewShows(view, 'C-3');
+		}));
+});

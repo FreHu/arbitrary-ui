@@ -162,7 +162,7 @@ export default defineConfig(
 						{
 							from: 'package',
 							package: 'node:test',
-							name: 'test'
+							name: ['test', 'describe']
 						},
 						{
 							from: 'package',

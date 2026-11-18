@@ -3,24 +3,19 @@
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test } from 'node:test';
+import { describe, test } from 'node:test';
 import type { FrameLocator, Page } from 'playwright';
 import {
 	explorerMenu,
 	explorerRow,
 	preview,
 	previewShows,
-	withVSCode
+	fixture,
+	session
 } from './harness.ts';
 
 const repoRoot = join(import.meta.dirname, '..', '..', '..');
-const trialFolder = join(
-	repoRoot,
-	'..',
-	'research',
-	'trials',
-	'markdown-folder'
-);
+const trialFolder = fixture('markdown-folder');
 const shots = join(repoRoot, '..', '.scratch', 'frederik', 'vscode-web-media');
 
 const BADGE = 'https://img.shields.io/badge/Arbitrary_UI-web_media-blue';
@@ -48,11 +43,14 @@ async function webImageLoads(view: FrameLocator) {
 const previewFrame = (page: Page) =>
 	page.locator('iframe.webview.ready').filter({ visible: true }).first();
 
-test('web images show once the reader agrees, and Always turns on arbitraryUi.loadWebMedia', () =>
-	withVSCode(
-		'web-media',
-		{ examples: [trialFolder], files: { 'notes.md': notes } },
-		async ({ page, step, userDataDir }) => {
+describe('images from the web', () => {
+	const vs = session('web-media', {
+		examples: [trialFolder],
+		files: { 'notes.md': notes, 'later.md': notes }
+	});
+
+	test('web images show once the reader agrees, and Always turns on arbitraryUi.loadWebMedia', () =>
+		vs.run('web-media', async ({ page, step, userDataDir }) => {
 			mkdirSync(shots, { recursive: true });
 			await step(
 				'right-click markdown-folder/README.md → Open Arbitrary UI Preview to the Side'
@@ -105,23 +103,18 @@ test('web images show once the reader agrees, and Always turns on arbitraryUi.lo
 				);
 			for (let i = 0; i < 50 && !on(); i++) await page.waitForTimeout(200);
 			assert.ok(on(), 'arbitraryUi.loadWebMedia was not written');
-		}
-	));
+		}));
 
-test('with arbitraryUi.loadWebMedia on, a fresh preview loads web images without asking', () =>
-	withVSCode(
-		'web-media-setting',
-		{
-			files: { 'notes.md': notes },
-			settings: { 'arbitraryUi.loadWebMedia': true }
-		},
-		async ({ page, step }) => {
+	// The setting is the one web-media turned on (read each time a preview opens, as at start-up),
+	// and later.md a file no preview has shown yet.
+	test('with arbitraryUi.loadWebMedia on, a fresh preview loads web images without asking', () =>
+		vs.run('web-media-setting', async ({ page, step }) => {
 			await step(
-				'right-click notes.md → Open Arbitrary UI Preview to the Side'
+				'right-click later.md → Open Arbitrary UI Preview to the Side'
 			);
 			await explorerMenu(
 				page,
-				'notes.md',
+				'later.md',
 				'Open Arbitrary UI Preview to the Side'
 			);
 			const view = preview(page);
@@ -129,5 +122,5 @@ test('with arbitraryUi.loadWebMedia on, a fresh preview loads web images without
 			await step('the image loads, and nothing offers it');
 			await webImageLoads(view);
 			assert.equal(await view.locator('.au-web-images').count(), 0);
-		}
-	));
+		}));
+});
