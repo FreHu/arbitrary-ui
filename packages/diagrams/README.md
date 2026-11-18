@@ -67,13 +67,3 @@ Where it differs from Mermaid, on purpose:
 - **A y range the data doesn't fit is ignored.** When every value of bars and lines lies within it, the range is the scale, as in Mermaid, a start above zero included. When any value lies outside it, the chart draws as if no range were given; Mermaid keeps the range and draws a bar over its top past the plot, over the title, and one under its bottom not at all. Without a range, the scale runs from zero to the highest value of bars and lines (Mermaid starts at the lowest value, so its smallest bar has no height). A range whose start isn't below its end is left out. The y axis' title shows either way.
 
 A block stays its code when a value list has fewer values than there are categories (Mermaid leaves gaps there), when series over a range have different lengths (their points would sit apart), or when a statement doesn't read: text in brackets or letters outside ASCII unquoted, an empty value.
-
-## Inside
-
-- `src/flowchart.ts`, `src/layout.ts`, `src/Flowchart.svelte`: reading a flowchart, placing it with dagre, drawing it.
-- `src/sequence.ts`, `src/sequence-layout.ts`, `src/SequenceDiagram.svelte`: the same for a sequence diagram.
-- `src/pie.ts`, `src/MermaidPie.svelte`: reading a pie, shown by the viewer's `PieChart`.
-- `src/xychart.ts`, `src/MermaidXyChart.svelte`: reading an XY chart, shown by the viewer's `BarChart` (grouped, with lines, axis titles and range).
-- `src/states.ts`: reading a state diagram into a flowchart's nodes, edges and subgraphs, which the flowchart's layout and drawing take from there.
-- `src/Diagram.svelte`, `src/code-toggle.svelte.ts`, `src/measure.ts`, `src/TextLines.svelte`, `src/svg-file.ts`: what every diagram shares: its frame, arrowheads and look, the menu's lines for its code and SVG, its text measured in the page's font.
-- `src/mermaid.ts`, `src/Mermaid.svelte`, `src/viewer.ts`: which ` ```mermaid ` blocks it draws (`ViewerPlugin.fences` with `draws`).

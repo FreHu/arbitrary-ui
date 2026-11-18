@@ -65,10 +65,3 @@ As the app's own ([customizing.md](../../docs/customizing.md#custom-css)):
 ## Translations
 
 Music's words are in [src/i18n](src/i18n/en.yaml), under `music:`, in every language the app ships. A translation of your own can cover them too: copy that section into your `xx.ui.yaml`.
-
-## Inside
-
-- `src/core.ts`: what it recognises (values, structures, files) and its words: all a host without the viewer needs.
-- `src/viewer.ts`: the whole plugin, with its components, icons, the layout of a song's fields and its examples.
-- `src/styles.css`: its global rules (its components' own are in their `<style>`).
-- `src/examples/`: its examples, written by `scripts/generate-examples.ts` (run by `npm run examples`); `scripts/speak-lyrics.ts` writes the spoken one (Windows only).

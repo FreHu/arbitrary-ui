@@ -88,20 +88,18 @@ text → infer/wire.ts parseResponse   (JSON, JSONC, NDJSON, XML, else YAML; mar
                                a heatmap, else by shape → TableView / ObjectView / ListView / charts
 ```
 
-npm workspaces. Dependencies run one way, enforced by lint: `core` ← `viewer` ← plugins (`music`, `pictures`, `math`, `diagrams`) ← `shipped` ← the apps; `examples` beside them. Packages are imported by name (`@arbitrary-ui/core/infer/wire`) and ship as TypeScript source: a specifier is the path under `src/` without `.ts`.
+npm workspaces. Dependencies run one way, enforced by lint: `core` ← `viewer` ← plugins (`music`, `pictures`, `math`, `diagrams`) ← `shipped` ← the apps; `examples` beside them.
 
-- `packages/core/`: reads a document, no components: detection, formatting (`infer/values.ts`), tables, dates, units (`infer/`); opening and combining files, sidecars, decoding bytes (`input/`); the UI's words (`i18n/`).
-- `packages/viewer/`: shows a document, for any host.
-  - Svelte 5 components (runes only) and their browser specs in `render/`; built-in themes in `themes/`.
-  - `Viewer.svelte` takes a `ViewerDoc` and a `ViewerHost`; `mountViewer` is the handle for hosts that aren't Svelte apps (`update`, `reveal`, `search`, `destroy`).
-  - Work that would hold the page goes through `render/worker-channel.ts` (a worker, or the page where a host's policy refuses workers).
-  - The reader's display settings live in `settings.svelte.ts` (`DisplaySettings`) with their menu `render/DisplaySettingsMenu.svelte`: a new setting goes there, not into a host.
-- Plugins: `packages/music/` (sounds, lyrics, notes, playlists), `packages/pictures/` (picture files and their metadata, the gallery), `packages/math/` (formulas in markdown), `packages/diagrams/` (Mermaid's diagrams and charts in markdown); each README says what it does and what's inside. `packages/shipped/` lists the plugins a build ships and holds every host's stylesheet.
-- `packages/examples/`: the app's examples, one file or one folder each, in `NN-category/` folders.
-  - Numbered files are written by `scripts/generate-examples.ts` (made-up data through `scripts/lib/random-data.ts`): edit the script, not the output.
-  - The markdown examples are written by hand.
-  - Data from other projects or people isn't checked in, whatever its licence: generate an example of its shape instead.
-- `apps/web/` (the SvelteKit app and landing page), `apps/vscode/` (the preview, its top line, comparisons), `apps/chrome/` (the side panel and DevTools tab that capture a site's JSON), `apps/cli/` (the `arbitrary-ui` command), `apps/element/` (the tag): what each holds is in [docs/development.md](docs/development.md).
+Packages are imported by name (`@arbitrary-ui/core/infer/wire`) and ship as TypeScript source: a specifier is the path under `src/` without `.ts`. Svelte modules keep their whole name (`@arbitrary-ui/viewer/mount.svelte.ts`, `…/render/Preview.svelte`).
+
+Each package and app has its own `AGENTS.md`: where to start, where each thing lives, its own rules and how to test it. Open it before changing code there.
+
+- `packages/core/`: reads a document, no components: detection and formatting (`infer/`), opening and combining files (`input/`), the UI's words (`i18n/`).
+- `packages/viewer/`: shows a document, for any host. Svelte 5, runes only.
+- `packages/music/`, `packages/pictures/`, `packages/math/`, `packages/diagrams/`: the plugins; each README says what it does for the reader.
+- `packages/shipped/`: the plugins a build ships, and every host's stylesheet.
+- `packages/examples/`: the app's examples, mostly written by `scripts/generate-examples.ts`. Data from other projects or people isn't checked in, whatever its licence: generate an example of its shape instead.
+- `apps/web/` (the app and landing page), `apps/vscode/` (the extension), `apps/chrome/` (the side panel and DevTools tab that capture a site's JSON), `apps/cli/` (the `arbitrary-ui` command), `apps/element/` (the tag).
 - `scripts/`: checks against the running app and the built extension, the examples generator, the licence check.
 
 Across packages:

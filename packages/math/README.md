@@ -16,9 +16,3 @@ Each is drawn as MathML by [Temml](https://temml.org) (MIT): the browser lays it
 Without the plugin, formulas stay as written: `$…$` as text, math blocks as code under the caption "Formula".
 
 `\(…\)` and `\[…\]` aren't read: in markdown `\(` is an escaped bracket, and its backslash is gone before a formula could be found.
-
-## Inside
-
-- `src/syntax.ts`: the micromark constructs that find formulas, written as code the viewer's plugin draws (`<code class="language-math">`).
-- `src/core.ts`: that syntax, all a host without the viewer needs.
-- `src/viewer.ts`, `src/Formula.svelte`: drawing them.
