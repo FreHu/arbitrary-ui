@@ -123,7 +123,7 @@
 	import IconTriangleAlert from '~icons/lucide/triangle-alert';
 	import IconCircleQuestionMark from '~icons/lucide/circle-question-mark';
 	import IconX from '~icons/lucide/x';
-	import { maximize, onTop } from './maximize';
+	import { maximize, restoreOnEscape } from './maximize';
 	import {
 		ARIA_SORT,
 		BUTTON,
@@ -1190,12 +1190,9 @@
 
 <svelte:window
 	onkeydown={(e) => {
-		// Escape restores, unless a menu or the search is taking it, or something lies over it.
-		if (e.key !== 'Escape' || !maximized || menu || filters.popup) return;
-		if (e.defaultPrevented || !onTop(block)) return;
-		if ((e.target as Element).closest?.('input, select, textarea')) return;
-		e.preventDefault();
-		setMaximized(false);
+		// Not while a menu or a column's filter is open: Esc closes that first.
+		if (maximized && !menu && !filters.popup)
+			restoreOnEscape(e, block, () => setMaximized(false));
 	}}
 />
 

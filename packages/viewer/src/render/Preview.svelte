@@ -27,7 +27,7 @@
 	} from './context';
 	import DocumentSearch from './DocumentSearch.svelte';
 	import MaximizeButton from './MaximizeButton.svelte';
-	import { maximize, onTop } from './maximize';
+	import { maximize, restoreOnEscape } from './maximize';
 	import IconSprite from './IconSprite.svelte';
 	import LinkNote from './LinkNote.svelte';
 	import {
@@ -450,13 +450,7 @@
 
 <svelte:window
 	onkeydown={(e) => {
-		// Escape restores, unless something lies over the document (a table maximized in it) or
-		// took the key already (a menu, the search).
-		if (e.key !== 'Escape' || !maximized) return;
-		if (e.defaultPrevented || !onTop(root)) return;
-		if ((e.target as Element).closest?.('input, select, textarea')) return;
-		e.preventDefault();
-		maximized = false;
+		if (maximized) restoreOnEscape(e, root, () => (maximized = false));
 	}}
 />
 

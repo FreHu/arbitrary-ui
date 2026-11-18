@@ -4,8 +4,23 @@ import { overlayParent } from './shadow';
 const shown: HTMLElement[] = [];
 
 /** Whether `node` is the one on top, which Esc restores first. */
-export const onTop = (node: HTMLElement | undefined) =>
+const onTop = (node: HTMLElement | undefined) =>
 	!!node && shown.at(-1) === node;
+
+/**
+ * Esc on the window calls `restore` when `node` is the maximized one on top, unless something
+ * took the key already (a menu, the search) or it was typed into a field.
+ */
+export function restoreOnEscape(
+	e: KeyboardEvent,
+	node: HTMLElement | undefined,
+	restore: () => void
+) {
+	if (e.key !== 'Escape' || e.defaultPrevented || !onTop(node)) return;
+	if ((e.target as Element).closest?.('input, select, textarea')) return;
+	e.preventDefault();
+	restore();
+}
 
 /**
  * Shows the node over the whole window while `on`, then puts it back where it was. The node

@@ -2,7 +2,7 @@
 	import IconWrapText from '~icons/lucide/wrap-text';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { onMount } from 'svelte';
-	import { maximize, onTop } from './maximize';
+	import { maximize, restoreOnEscape } from './maximize';
 	import MaximizeButton from './MaximizeButton.svelte';
 	import { tooltip } from './tooltip';
 
@@ -65,11 +65,7 @@
 
 <svelte:window
 	onkeydown={(e) => {
-		if (e.key !== 'Escape' || !maximized || e.defaultPrevented) return;
-		if (!onTop(frame)) return;
-		if ((e.target as Element).closest?.('input, select, textarea')) return;
-		e.preventDefault();
-		setMaximized(false);
+		if (maximized) restoreOnEscape(e, frame, () => setMaximized(false));
 	}}
 />
 
