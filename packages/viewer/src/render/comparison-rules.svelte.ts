@@ -10,6 +10,7 @@ import {
 } from '@arbitrary-ui/core/infer/hints';
 import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
 import type { RenderSettings } from './context';
+import { offerViewEdits } from './view-edits-offer.svelte';
 
 /** The rules the reader can turn on and off from a comparison's menu. */
 export type Toggle = 'ignoreCase' | 'trim' | 'unordered';
@@ -35,13 +36,7 @@ export class ComparisonRules {
 
 	constructor(o: ComparisonHost) {
 		this.#o = o;
-		$effect(() => {
-			const registry = o.settings.viewEdits;
-			if (!registry) return;
-			const key = {};
-			registry.set(key, this.edits);
-			return () => registry.delete(key);
-		});
+		offerViewEdits(o.settings, () => this.edits);
 	}
 
 	/** The hints' options on the comparison itself. */

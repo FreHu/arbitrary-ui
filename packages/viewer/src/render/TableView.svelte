@@ -155,6 +155,7 @@
 	import { hiddenColumnsTitle } from './table-columns';
 	import { RowView } from './row-view.svelte';
 	import { tableViewEdits } from './view-edits';
+	import { offerViewEdits } from './view-edits-offer.svelte';
 	import { cellPath as cellPathIn, cellRef, formatKey } from './cells';
 	import { followPointer } from './drag';
 	import Sparkline from './Sparkline.svelte';
@@ -653,13 +654,7 @@
 			detail: { rows: cm.rows.length, nested }
 		});
 	});
-	const viewKey = {};
-	$effect(() => {
-		const registry = s.viewEdits;
-		if (!registry) return;
-		registry.set(viewKey, viewEdits);
-		return () => registry.delete(viewKey);
-	});
+	offerViewEdits(s, () => viewEdits);
 	/** The row's open column, if it is still shown and still holds something to open. */
 	const openColumn = (row: Row): ColumnKey | undefined => {
 		const c = expanded.get(row.key);
