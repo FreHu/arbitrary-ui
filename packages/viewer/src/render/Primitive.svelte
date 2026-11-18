@@ -28,7 +28,8 @@
 		cutAt,
 		inOpenApi,
 		markCutAt,
-		settings
+		settings,
+		shownLarge
 	} from './context';
 	import { markdownGlimpse } from '@arbitrary-ui/core/infer/markdown';
 	import { openApiHint } from '@arbitrary-ui/core/infer/openapi';
@@ -85,6 +86,31 @@
 	/** A plugin's kind, shown by its component. */
 	const Plugged = $derived(componentFor(f.kind));
 	let showFull = $state(false);
+	const isLarge = shownLarge();
+	/**
+	 * The picture the document is about (see markShownLarge): fitted to the pane, never past its
+	 * own size, where elsewhere an image is a thumbnail. A click shows it at its own size.
+	 */
+	const large = $derived(
+		f.kind === 'image' && !clamp && !summary && isLarge(key, parent, path)
+	);
+	/** Large and cut down to fit: only then does a click have more to show. */
+	let reduced = $state(false);
+	function fitted(img: HTMLImageElement) {
+		const check = () => {
+			if (!img.naturalWidth) return;
+			reduced =
+				img.naturalWidth > img.clientWidth + 1
+				|| img.naturalHeight > img.clientHeight + 1;
+		};
+		const resized = new ResizeObserver(check);
+		resized.observe(img);
+		img.addEventListener('load', check);
+		return () => {
+			resized.disconnect();
+			img.removeEventListener('load', check);
+		};
+	}
 	/** An image's path beside the data, read from its folder: shown as one in the data is. */
 	const beside = new FileBeside(s, () =>
 		f.kind === 'image' ? f.local : undefined
@@ -308,13 +334,16 @@
 	{:else if f.kind === 'image' && (f.inline || beside.url || webImage)}
 		<!-- An image in the data itself, read from beside it, or from the web once the reader
 	     allowed that: it grows in place. -->
+		{@const still = large && !reduced && !showFull}
+		<!-- Large and already at its own size, a click has nothing more to show. -->
 		<button
-			class="au-image au-inline-image picture"
-			aria-expanded={showFull}
+			class={['au-image au-inline-image picture', large && 'au-image-large']}
+			disabled={still}
+			aria-expanded={still ? undefined : showFull}
 			data-wide={showFull || undefined}
-			use:tooltip={showFull
-				? t('value.clickToShrink')
-				: t('value.clickToEnlarge')}
+			use:tooltip={still
+				? undefined
+				: t(showFull ? 'value.clickToShrink' : 'value.clickToEnlarge')}
 			onclick={() => (showFull = !showFull)}
 		>
 			<img
@@ -324,7 +353,10 @@
 				loading={webImage ? 'lazy' : undefined}
 				onerror={webImage ? () => (webFailed = true) : undefined}
 				class="image"
-				class:whole={showFull}
+				class:whole={showFull && !large}
+				class:fit={large && !showFull}
+				class:own-size={large && showFull}
+				{@attach large && fitted}
 			/>
 			<span class="image-size">
 				{f.text}
@@ -702,6 +734,23 @@
 				max-height: 24rem;
 				max-width: 100%;
 			}
+			/* The whole picture in the pane's width and most of its height (the viewport's outside
+			   a size container), the details starting below it. */
+			&.fit {
+				height: auto;
+				max-height: max(12rem, 70cqh);
+				max-width: 100%;
+			}
+			&.own-size {
+				height: auto;
+				max-width: none;
+			}
+		}
+		/* Its own row's width, scrolling sideways at its own size. */
+		.au-image-large {
+			display: flex;
+			width: 100%;
+			overflow-x: auto;
 		}
 		.image-size {
 			font-size: var(--text-xs);

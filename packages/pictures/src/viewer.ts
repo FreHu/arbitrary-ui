@@ -1,6 +1,8 @@
 import type { ViewerPlugin } from '@arbitrary-ui/viewer/plugins';
+import { markShownLarge } from '@arbitrary-ui/viewer/render/context';
 import IconImages from '~icons/lucide/images';
 import { picturesCore } from './core';
+import { subjectPicture } from './infer/subject';
 import GalleryView from './render/GalleryView.svelte';
 
 /**
@@ -10,5 +12,19 @@ import GalleryView from './render/GalleryView.svelte';
 export const pictures: ViewerPlugin = {
 	...picturesCore,
 	components: { gallery: GalleryView },
-	icons: { gallery: IconImages }
+	icons: { gallery: IconImages },
+	objectLayout: () => {
+		// The picture a document is about (an opened picture file's) shows large, in a row of
+		// its own above its details; a picture anywhere else in the data stays a thumbnail.
+		markShownLarge(
+			(key, parent, path) =>
+				path?.length === 1
+				&& key !== undefined
+				&& key === subjectPicture(parent)
+		);
+		return ({ value, path }) => {
+			const key = path.length === 0 ? subjectPicture(value) : undefined;
+			return key === undefined ? {} : { wholeRow: new Set([key]) };
+		};
+	}
 };

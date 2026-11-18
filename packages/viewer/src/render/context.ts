@@ -265,6 +265,27 @@ export function cutAt(): () => Path | undefined {
 	}
 }
 
+/** Whether an image is what its document is about, by the key, the object holding it and its path. */
+export type ShownLarge = (
+	key: string | undefined,
+	parent: unknown,
+	path: Path | undefined
+) => boolean;
+const [getShownLarge, setShownLarge] = createContext<ShownLarge>();
+/**
+ * Marks which images below are what the document is about (an opened picture file's picture),
+ * for a plugin's object layout: shown fitted to the pane, not as a thumbnail.
+ */
+export const markShownLarge = (is: ShownLarge) => setShownLarge(is);
+/** Whether an image is shown large (see markShownLarge); with no plugin marking any, none is. */
+export function shownLarge(): ShownLarge {
+	try {
+		return getShownLarge() ?? (() => false);
+	} catch {
+		return () => false;
+	}
+}
+
 /** Settings, or defaults when a component renders outside the page (e.g. in tests). */
 export function settings(): RenderSettings {
 	try {
