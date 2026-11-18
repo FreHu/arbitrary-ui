@@ -132,9 +132,9 @@ describe('markdown', () => {
 			value: parseMarkdown(
 				'# Notes\n\n[europe.json](europe.json) and [Albania](#albania)\n\n## Albania\n\nText'
 			),
-			onlink: (href) => {
+			openLink: (href) => {
 				opened.push(href);
-				return true;
+				return { opened: true as const };
 			}
 		});
 		await page.getByRole('link', { name: 'europe.json' }).click();

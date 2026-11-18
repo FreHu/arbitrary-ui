@@ -28,6 +28,8 @@
 	import MaximizeButton from './MaximizeButton.svelte';
 	import { maximize, onTop } from './maximize';
 	import IconSprite from './IconSprite.svelte';
+	import { goTo, headingIn, type OpenLink } from './links';
+	import { inBackground } from './in-background';
 	import { SchemaCheck, type DocSource } from './schema-check.svelte';
 	import { QuerySelect } from './query-select.svelte';
 	import MarkdownDocument from './MarkdownDocument.svelte';
@@ -54,7 +56,7 @@
 		webMedia,
 		paging,
 		onviewedits,
-		onlink,
+		openLink,
 		class: className = ''
 	}: {
 		value: unknown;
@@ -100,8 +102,11 @@
 		 * to them, each time it changes: for a host that can write the hints to save the view.
 		 */
 		onviewedits?: (edits: HintEdit[]) => void;
-		/** A link inside the document to a local file: the page opens it and says whether it did. */
-		onlink?: (href: string) => boolean;
+		/**
+		 * A link inside the document to a path (`setup.md#install`): the host opens it. Without it
+		 * the browser follows the link.
+		 */
+		openLink?: OpenLink;
 		/** On the preview's root: where a theme's background reaches. */
 		class?: string;
 	} = $props();
@@ -244,14 +249,7 @@
 
 	let root: HTMLDivElement;
 
-	const headingSlug = (text: string) =>
-		text
-			.trim()
-			.toLowerCase()
-			.replace(/[^\p{L}\p{N}\s-]/gu, '')
-			.replace(/\s+/g, '-');
-
-	/** A `#heading` link scrolls here; a link to a sibling file goes to the page, if it opens it. */
+	/** A `#heading` link scrolls here; a link to a path goes to the host, when it has the hook. */
 	function onAnchorClick(e: MouseEvent) {
 		if (
 			e.defaultPrevented
@@ -267,25 +265,20 @@
 		const href = a.getAttribute('href') ?? '';
 		if (href.startsWith('#')) {
 			e.preventDefault();
-			const fragment = decodeURIComponent(href.slice(1));
-			let target: HTMLElement | null;
+			let fragment: string;
 			try {
-				target = root.querySelector<HTMLElement>(`#${CSS.escape(fragment)}`);
+				fragment = decodeURIComponent(href.slice(1));
 			} catch {
-				target = null;
+				return;
 			}
-			target ??=
-				[...root.querySelectorAll<HTMLElement>('h1,h2,h3,h4,h5,h6')].find(
-					(h) => headingSlug(h.textContent ?? '') === headingSlug(fragment)
-				) ?? null;
-			if (!target) return;
-			target.setAttribute('tabindex', '-1');
-			target.focus({ preventScroll: true });
-			target.scrollIntoView({ block: 'start' });
+			const target = headingIn(root, fragment);
+			if (target) goTo(target);
 			return;
 		}
-		if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(href)) return;
-		if (onlink?.(href)) e.preventDefault();
+		if (!openLink || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(href)) return;
+		e.preventDefault();
+		const open = openLink;
+		inBackground(Promise.resolve().then(() => open(href)));
 	}
 
 	// A delegated listener, so the preview's root stays a plain element: a link is handled

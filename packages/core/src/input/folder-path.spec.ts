@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { folderOf, folderPath, urlPath } from './folder-path';
+import { folderOf, folderPath, linkTarget, urlPath } from './folder-path';
 
 describe('folderPath', () => {
 	it('reads beside the file and below it', () => {
@@ -64,5 +64,53 @@ describe('urlPath', () => {
 			'%E0%A4%A'
 		])
 			expect(urlPath(h), h).toBeUndefined();
+	});
+});
+
+describe('linkTarget', () => {
+	it('is the path from the root, with the heading the fragment names', () => {
+		expect(linkTarget('docs', 'setup.md')).toEqual({ path: 'docs/setup.md' });
+		expect(linkTarget('docs', './setup.md#install')).toEqual({
+			path: 'docs/setup.md',
+			fragment: 'install'
+		});
+		expect(linkTarget('docs', '../README.md#usage')).toEqual({
+			path: 'README.md',
+			fragment: 'usage'
+		});
+		expect(linkTarget('docs', '/docs/setup.md?plain=1')).toEqual({
+			path: 'docs/setup.md'
+		});
+		expect(linkTarget('docs', '../assets/my%20image.png')).toEqual({
+			path: 'assets/my image.png'
+		});
+		expect(linkTarget('', 'notes.md#caf%C3%A9')).toEqual({
+			path: 'notes.md',
+			fragment: 'café'
+		});
+		expect(linkTarget('docs', '../examples/')).toEqual({ path: 'examples' });
+	});
+
+	it('is the root for a link to the opened folder itself', () => {
+		expect(linkTarget('', './')).toEqual({ path: '' });
+		expect(linkTarget('docs', '../')).toEqual({ path: '' });
+		expect(linkTarget('docs', '/')).toEqual({ path: '' });
+	});
+
+	it('says when a path climbs out of the opened folder', () => {
+		expect(linkTarget('', '../README.md')).toEqual({ outside: true });
+		expect(linkTarget('docs', '../../x.md#a')).toEqual({ outside: true });
+		expect(linkTarget('docs', '/../x.md')).toEqual({ outside: true });
+	});
+
+	it("is undefined for an address that isn't a path in the folder", () => {
+		for (const h of [
+			'https://commonmark.org',
+			'mailto:support@example.com',
+			'//example.com/a.md',
+			'bad%zz.md',
+			'docs\\setup.md'
+		])
+			expect(linkTarget('docs', h), h).toBeUndefined();
 	});
 });

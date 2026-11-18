@@ -4,6 +4,7 @@ import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
 import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 import type { LocalFile, Paging, WebMedia } from './render/context';
+import type { OpenLink } from './render/links';
 
 /** How to show a document, whatever its text. */
 export interface ViewerSettings {
@@ -84,6 +85,13 @@ export interface ViewerHost {
 	 * that folder. The data's links to sounds and images then show them. Without it they stay paths.
 	 */
 	localFile?: LocalFile;
+	/**
+	 * Opens a file a link in the document names by its path (`setup.md#install`), for a host with
+	 * the document's folder; the host resolves it with core's `linkTarget` and says what it did,
+	 * which the viewer tells the reader when the file stayed shut. Without it the browser follows
+	 * the link.
+	 */
+	openLink?: OpenLink;
 	/** The viewer is all the host's window shows (a VS Code panel): no button to fill the window with the document. */
 	fillsWindow?: boolean;
 }

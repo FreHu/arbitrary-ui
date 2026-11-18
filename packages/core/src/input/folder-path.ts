@@ -40,3 +40,56 @@ export function urlPath(href: string): string | undefined {
 		return undefined;
 	}
 }
+
+/** Where a link leads in the opened folder (linkTarget). */
+export type LinkTarget =
+	| {
+			/** From the folder's root, '' for the root itself: a file or a folder, as the disk has it. */
+			path: string;
+			/** The heading the link names, decoded: `install` for `setup.md#install`. */
+			fragment?: string;
+	  }
+	/** Its `..` climb out of the opened folder. */
+	| { outside: true };
+
+/**
+ * Where a link in a document opened from `fileDir` (as in folderPath) leads in the opened folder.
+ * Undefined for an address that isn't a path in it (`https:`, `mailto:`, `//host`, a Windows path)
+ * or doesn't decode.
+ */
+export function linkTarget(
+	fileDir: string,
+	href: string
+): LinkTarget | undefined {
+	const path = urlPath(href);
+	if (path === undefined) return undefined;
+	const fragment = urlFragment(href);
+	const at = folderPath(fileDir, path);
+	if (at) return { path: at, fragment };
+	if (/[\n\\]/.test(path) || path.length > 1024) return undefined;
+	// folderPath names nothing for the root itself (`./` at the top, `/`) nor above it.
+	return climbsOut(fileDir, path) ? { outside: true } : { path: '', fragment };
+}
+
+/** The heading a link's address names after its `#`, decoded; undefined for none. */
+function urlFragment(href: string): string | undefined {
+	const hash = href.indexOf('#');
+	if (hash < 0) return undefined;
+	try {
+		return decodeURIComponent(href.slice(hash + 1)) || undefined;
+	} catch {
+		return undefined;
+	}
+}
+
+/** Whether a path's `..` climb above the opened folder's root. */
+function climbsOut(fileDir: string, path: string): boolean {
+	let depth = 0;
+	const from = path.startsWith('/') ? path : `${fileDir}/${path}`;
+	for (const part of from.split('/')) {
+		if (!part || part === '.') continue;
+		depth += part === '..' ? -1 : 1;
+		if (depth < 0) return true;
+	}
+	return false;
+}

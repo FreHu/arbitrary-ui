@@ -130,7 +130,7 @@ describe('a viewer', () => {
 		);
 		await expect.poll(rows).toBe(2);
 		// A table to sort: numbers by value, not as text.
-		await userEvent.click(heading('ID').querySelector('button')!);
+		await userEvent.click(heading('Id').querySelector('button')!);
 		const ids = () =>
 			[...document.querySelectorAll('.au-table tbody tr td:first-child')].map(
 				(td) => td.textContent?.trim()

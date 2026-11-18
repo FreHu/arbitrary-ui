@@ -153,6 +153,7 @@
 			webMedia={doc.webMedia}
 			maximizable={!host.fillsWindow}
 			onviewedits={doc.saveView ? (e) => (viewEdits = e) : undefined}
+			openLink={host.openLink}
 		/>
 	{/key}
 </div>

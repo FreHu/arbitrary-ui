@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { LocalFile, Reveal, WebMedia } from './render/context';
+	import type { OpenLink } from './render/links';
 	import type { DocSource } from './render/schema-check.svelte';
 	import Preview from './render/Preview.svelte';
 	import PrintedName from './render/PrintedName.svelte';
@@ -27,8 +28,11 @@
 		printedName,
 		scheme,
 		maximizable = true,
-		onviewedits
+		onviewedits,
+		openLink
 	}: {
+		/** Opens a file a link names (see ViewerHost.openLink). */
+		openLink?: OpenLink;
 		/** A button fills the window with the document (see Preview). */
 		maximizable?: boolean;
 		value: unknown;
@@ -79,6 +83,7 @@
 	{webMedia}
 	{maximizable}
 	{onviewedits}
+	{openLink}
 	class="viewer-root {printedName ? 'printed' : ''}"
 />
 {#if printedName}

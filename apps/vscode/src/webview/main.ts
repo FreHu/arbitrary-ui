@@ -9,7 +9,8 @@ import { fileTypeOf } from '@arbitrary-ui/core/plugins';
 import { mountViewer } from '@arbitrary-ui/viewer/mount.svelte.ts';
 import type { ViewerDoc } from '@arbitrary-ui/viewer/types';
 import type { WebMedia } from '@arbitrary-ui/viewer/render/context';
-import type { PanelState, ToHost, ToWebview } from '../protocol';
+import type { LinkAnswer, PanelState, ToHost, ToWebview } from '../protocol';
+import type { LinkOpened } from '@arbitrary-ui/viewer/render/links';
 import { sourceAt } from './sources';
 import { sidecarHints } from '@arbitrary-ui/core/input/sidecar-hints';
 import { builtInTheme } from '@arbitrary-ui/viewer/themes/index';
@@ -93,8 +94,25 @@ function show(doc: ViewerDoc, of: PanelState) {
 		viewer = mountViewer(document.getElementById('app')!, doc, {
 			showInSource: (range, path) => showInSource(range, path),
 			localFile,
+			openLink,
 			fillsWindow: true
 		});
+}
+
+let linksAsked = 0;
+const linkAnswers = new Map<number, (r: LinkAnswer) => void>();
+
+/** A link in the data to a path: the host opens it (see ToHost's `openLink`) and says what it did. */
+function openLink(href: string): Promise<LinkOpened> {
+	return new Promise((answer) => {
+		const id = ++linksAsked;
+		linkAnswers.set(id, answer);
+		host.postMessage({
+			type: 'openLink',
+			id,
+			href
+		});
+	});
 }
 
 /** The shown file's bytes, when it was sent as bytes: what its own document names it by plays from them. */
@@ -142,6 +160,11 @@ window.addEventListener('message', (e: MessageEvent<ToWebview>) =>
 );
 
 async function receive(m: ToWebview) {
+	if (m.type === 'linkOpened') {
+		linkAnswers.get(m.id)?.(m.result);
+		linkAnswers.delete(m.id);
+		return;
+	}
 	if (m.type === 'cursor') {
 		viewer?.revealAt(m.offset);
 		return;

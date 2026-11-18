@@ -59,11 +59,7 @@
 		type PlainKey
 	} from '@arbitrary-ui/core/i18n/index';
 	import { t, useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
-	import {
-		folderOf,
-		folderPath,
-		urlPath
-	} from '@arbitrary-ui/core/input/folder-path';
+	import { folderOf, linkTarget } from '@arbitrary-ui/core/input/folder-path';
 	import { isLabelsFile, sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 	import { sidecarHints } from '@arbitrary-ui/core/input/sidecar-hints';
 	import { fileTypeOf } from '@arbitrary-ui/core/plugins';
@@ -87,6 +83,7 @@
 		withComments
 	} from '@arbitrary-ui/viewer/source';
 	import type { Reveal } from '@arbitrary-ui/viewer/render/context';
+	import type { LinkOpened } from '@arbitrary-ui/viewer/render/links';
 	import {
 		combineFiles,
 		type InputFile,
@@ -452,16 +449,17 @@
 	}
 
 	/** A relative link in the open document: a file in its opened folder opens here. */
-	function openLinkedFile(href: string): boolean {
+	async function openLinkedFile(href: string): Promise<LinkOpened> {
 		const at = ws.current;
-		if (!at?.path) return false;
-		const o = ws.opened.find((x) => x.entry.id === at.id);
-		if (!o?.files) return false;
-		const path = urlPath(href);
-		const target = path && folderPath(folderOf(at.path), path);
-		if (!target || !o.files.some((f) => f.path === target)) return false;
-		inBackground(openDoc({ id: at.id, path: target }));
-		return true;
+		const o = ws.opened.find((x) => x.entry.id === at?.id);
+		if (!at?.path || !o?.files) return { noFolder: true };
+		const target = linkTarget(folderOf(at.path), href);
+		if (!target) return { missing: true };
+		if ('outside' in target) return { outside: true };
+		const { path } = target;
+		if (!o.files.some((f) => f.path === path)) return { missing: true };
+		await openDoc({ id: at.id, path });
+		return { opened: true };
 	}
 
 	function showLoaded(d: Loaded) {
@@ -1666,7 +1664,7 @@
 				{#key previewRun}<Preview
 						value={parsed}
 						onviewedits={(e) => (viewEdits = e)}
-						onlink={openLinkedFile}
+						openLink={openLinkedFile}
 						hints={settings.hints}
 						format={settings.format}
 						paging={settings.paging}

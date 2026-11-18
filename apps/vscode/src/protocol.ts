@@ -2,6 +2,7 @@
 import type { InputFile, SkippedFile } from '@arbitrary-ui/core/input/combine';
 import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
 import type { FileProblem } from '@arbitrary-ui/core/input/sidecar-hints';
+import type { LinkOpened } from '@arbitrary-ui/viewer/render/links';
 
 /**
  * What a preview shows, as the webview keeps it (setState): VS Code hands it back to the
@@ -101,8 +102,19 @@ export interface BesideMessage {
 	bytes?: Uint8Array<ArrayBuffer>;
 }
 
+/** What became of a link to a path (the viewer's LinkOpened, as data). */
+export type LinkAnswer =
+	Exclude<LinkOpened, { missing: true }> | { missing: true };
+
+/** Host → webview: what became of the link the webview sent (`openLink`), answered by `id`. */
+export interface LinkOpenedMessage {
+	type: 'linkOpened';
+	id: number;
+	result: LinkAnswer;
+}
+
 export type ToWebview =
-	DocMessage | FilesMessage | CursorMessage | BesideMessage;
+	DocMessage | FilesMessage | CursorMessage | BesideMessage | LinkOpenedMessage;
 
 export type ToHost =
 	| { type: 'ready' }
@@ -126,4 +138,9 @@ export type ToHost =
 	 * A file the data names by its path from the shown file's folder (`clips/intro.mp3`): its
 	 * bytes, answered by `id`. The webview's policy fetches nothing, so the host reads it.
 	 */
-	| { type: 'readBeside'; id: number; path: string };
+	| { type: 'readBeside'; id: number; path: string }
+	/**
+	 * A link in the shown file to a path, as written (`setup.md#install`): the host opens what it
+	 * names and answers by `id` (`linkOpened`).
+	 */
+	| { type: 'openLink'; id: number; href: string };

@@ -14,7 +14,7 @@ import {
 	sidecarNames
 } from '@arbitrary-ui/core/input/sidecar';
 import { editHints, type HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
-import { folderPath } from '@arbitrary-ui/core/input/folder-path';
+import { folderPath, linkTarget } from '@arbitrary-ui/core/input/folder-path';
 import { fileTypeOf } from '@arbitrary-ui/core/plugins';
 import {
 	readBeside,
@@ -24,7 +24,12 @@ import {
 import '@arbitrary-ui/shipped/install-core';
 import * as vscode from 'vscode';
 import { webviewCsp } from './csp';
-import { isPanelState, type ToHost, type ToWebview } from './protocol';
+import {
+	isPanelState,
+	type LinkAnswer,
+	type ToHost,
+	type ToWebview
+} from './protocol';
 
 /** A save arrives as an event and as a watcher change: one send for both. */
 const SEND_DELAY_MS = 150;
@@ -201,6 +206,27 @@ async function offerAsDefault(
 }
 
 const fileName = (uri: vscode.Uri) => uri.path.split('/').pop()!;
+
+/**
+ * A file a link names, opened in `column`: a file Arbitrary UI reads in its editor, as Open With…
+ * opens it; anything else (an image, a license) in VS Code's own editor for it.
+ */
+async function openLinked(
+	uri: vscode.Uri,
+	column: vscode.ViewColumn | undefined
+) {
+	const name = fileName(uri);
+	if (!isDataFile(name) || fileTypeOf(name)?.mime.startsWith('image/')) {
+		await vscode.commands.executeCommand('vscode.open', uri, column);
+		return;
+	}
+	await vscode.commands.executeCommand(
+		'vscode.openWith',
+		uri,
+		EDITOR_TYPE,
+		column
+	);
+}
 const same = (a: vscode.Uri, b: vscode.Uri) => a.toString() === b.toString();
 /** A new editor's text, in no file yet (Ctrl+N). */
 const isUntitled = (uri: vscode.Uri) => uri.scheme === 'untitled';
@@ -398,6 +424,7 @@ abstract class Panel {
 			if (uri) inBackground(select(uri, m.start, m.end));
 		} else if (m.type === 'readBeside')
 			inBackground(this.readBeside(m.id, m.path));
+		else if (m.type === 'openLink') inBackground(this.openLink(m.id, m.href));
 		// For every file, as the button says: the user's settings, not this workspace's.
 		else if (m.type === 'loadWebMedia')
 			inBackground(
@@ -427,19 +454,26 @@ abstract class Panel {
 	}
 
 	/**
-	 * A file by the data's path to it (folderPath): from the shown one's folder, a leading `/` from
-	 * its workspace folder, nothing out of that (out of its own folder outside a workspace).
+	 * What the data's paths start from: the workspace folder holding the shown file (outside one,
+	 * the file's own folder), which a leading `/` names and nothing gets out of, and the file's
+	 * folder in it ('' at its root). None for a comparison.
 	 */
-	private async readBeside(id: number, path: string) {
+	private within(): { root: vscode.Uri; fileDir: string } | undefined {
 		const dir = this.folder();
-		const root = dir && (vscode.workspace.getWorkspaceFolder(dir)?.uri ?? dir);
-		const p =
-			dir
-			&& root
-			&& folderPath(
-				dir.path === root.path ? '' : dir.path.slice(root.path.length + 1),
-				path
-			);
+		if (!dir) return undefined;
+		const root = vscode.workspace.getWorkspaceFolder(dir)?.uri ?? dir;
+		return {
+			root,
+			fileDir:
+				dir.path === root.path ? '' : dir.path.slice(root.path.length + 1)
+		};
+	}
+
+	/** A file by the data's path to it (folderPath), within `within()`. */
+	private async readBeside(id: number, path: string) {
+		const at = this.within();
+		const root = at?.root;
+		const p = at && folderPath(at.fileDir, path);
 		let bytes: Uint8Array<ArrayBuffer> | undefined;
 		if (root && p)
 			try {
@@ -452,6 +486,45 @@ abstract class Panel {
 			id,
 			bytes
 		});
+	}
+
+	/**
+	 * A link in the shown file to a path (linkTarget), within `within()`: a file opens in a tab of
+	 * its own. Answered by `id`, with what became of it.
+	 */
+	private async openLink(id: number, href: string) {
+		this.post({
+			type: 'linkOpened',
+			id,
+			result: await this.followLink(href).catch((e: unknown): LinkAnswer => {
+				console.error(e);
+				return { failed: true };
+			})
+		});
+	}
+
+	private async followLink(href: string): Promise<LinkAnswer> {
+		const at = this.within();
+		if (!at) return { noFolder: true };
+		const target = linkTarget(at.fileDir, href);
+		if (!target) return { missing: true };
+		if ('outside' in target) return { outside: true };
+		const uri = target.path
+			? vscode.Uri.joinPath(at.root, ...target.path.split('/'))
+			: at.root;
+		let type: vscode.FileType | undefined;
+		try {
+			type = (await vscode.workspace.fs.stat(uri)).type;
+		} catch {
+			type = undefined;
+		}
+		if (type === undefined) return { missing: true };
+		if (type & vscode.FileType.Directory) return { folder: true };
+		// The file with the link stays open: a tab VS Code opened as a preview would give way to it.
+		if (this.panel.active)
+			await vscode.commands.executeCommand('workbench.action.keepEditor');
+		await openLinked(uri, this.panel.viewColumn);
+		return { opened: true };
 	}
 
 	protected sendSoon() {
@@ -481,8 +554,12 @@ abstract class Panel {
 
 	/** Every message to the webview goes through here: VS Code types postMessage's as any. */
 	protected post(m: ToWebview) {
-		// Refused only once the panel is closed, when nobody is left to show it to.
-		this.panel.webview.postMessage(m).then(undefined, () => {});
+		// Refused once the panel is closed, when nobody is left to show it to: at once, or later.
+		try {
+			this.panel.webview.postMessage(m).then(undefined, () => {});
+		} catch {
+			// Disposed.
+		}
 	}
 
 	dispose() {
