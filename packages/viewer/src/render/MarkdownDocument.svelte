@@ -110,11 +110,16 @@
 <style>
 	@layer reset, base, components;
 	@layer components {
+		/* Read as a page: where there's room, a margin beside the text on top of the viewer's own
+		   (1.625rem in all, VS Code's markdown preview's 26px). */
 		.doc {
 			display: flex;
 			min-width: 0;
 			flex-direction: column;
 			gap: 1rem;
+			@media (width >= 48rem) {
+				padding-inline: 0.625rem;
+			}
 		}
 		.wide {
 			display: grid;
