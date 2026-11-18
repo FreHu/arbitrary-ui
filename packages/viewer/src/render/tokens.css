@@ -145,9 +145,9 @@
 		--color-subtle: var(--color-neutral-50);
 		/* Hover, chips, code blocks. */
 		--color-tint: var(--color-neutral-100);
-		/* Code inside a line of markdown text: its background and its colour. */
+		/* Code inside a line of markdown text: set off by its hue, not shouting. */
 		--color-code-background: var(--color-tint);
-		--color-code: currentColor;
+		--color-code: var(--color-accent-900);
 		--color-line-faint: var(--color-neutral-100);
 		--color-line: var(--color-neutral-200);
 		--color-line-strong: var(--color-neutral-300);
@@ -261,6 +261,7 @@
 		--color-syntax-function: var(--color-info-300);
 		--color-syntax-type: var(--color-accent-300);
 		--color-syntax-variable: var(--color-warn-400);
+		--color-code: var(--color-accent-300);
 	}
 
 	:root {

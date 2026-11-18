@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-18
 
+- Code inside a line of markdown text is set off in the theme's accent colour, a darker shade in light mode and a lighter one in dark, so it reads apart from the words around it.
 - Themes restyle code inside a line of markdown text with `--color-code-background` and `--color-code`, apart from code blocks.
 - **Reference** beside the Hints tab shows what the option under the cursor does, each of its values explained and the one you wrote in bold; elsewhere it lists every option.
 - The Hints schema example reads as a reference: each option a card with its description set as markdown, its values listed with what each does.

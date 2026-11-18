@@ -39,6 +39,7 @@
 	--cat-other: #8f9bb0;
 	--scale-pos: #5e81ac;
 	--scale-neg: #bf616a;
+	--color-code: var(--color-accent-700);
 }
 
 :root[data-theme='dark'] & {
@@ -46,4 +47,5 @@
 	--cat-surface: #242933;
 	--cat-other: #4c566a;
 	--scale-pos: #88c0d0;
+	--color-code: var(--color-accent-300);
 }

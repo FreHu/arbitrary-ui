@@ -44,6 +44,7 @@
 	--cat-other: #4a6b4a;
 	--scale-pos: #57d357;
 	--scale-neg: #f05a7a;
+	--color-code: var(--color-accent-700);
 }
 
 :root[data-theme='dark'] & {
@@ -71,6 +72,7 @@
 	--color-accent-900: #143014;
 	--color-accent-950: #0d1f0d;
 	--cat-surface: #050805;
+	--color-code: var(--color-accent-300);
 }
 
 /* A glow on the text, as on an old screen. */

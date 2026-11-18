@@ -58,6 +58,7 @@
 	--cat-other: #a89c85;
 	--scale-pos: #3f6e8c;
 	--scale-neg: #b5443c;
+	--color-code: var(--color-accent-800);
 }
 
 :root[data-theme='dark'] & {
@@ -74,4 +75,5 @@
 	--cat-other: #74684f;
 	--scale-pos: #6f9ebd;
 	--scale-neg: #d9695f;
+	--color-code: var(--color-accent-300);
 }
