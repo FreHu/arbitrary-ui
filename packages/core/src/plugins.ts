@@ -1,5 +1,6 @@
 import type { Extension, HtmlExtension } from 'micromark-util-types';
 import { addMessages } from './i18n/index';
+import { folderPrefix } from './infer/guards';
 import type { Hint } from './infer/hints';
 import type { Formatted, FormatOptions } from './infer/values';
 
@@ -209,8 +210,7 @@ export function togetherIn<F extends { path: string }>(
 	dir: string
 ): { type: FileType; files: F[] }[] {
 	const inDir = files.filter(
-		(f) =>
-			f.path.slice(0, f.path.lastIndexOf('/') + 1) === (dir ? `${dir}/` : '')
+		(f) => folderPrefix(f.path) === (dir ? `${dir}/` : '')
 	);
 	const out: { type: FileType; files: F[] }[] = [];
 	for (const type of fileTypes()) {

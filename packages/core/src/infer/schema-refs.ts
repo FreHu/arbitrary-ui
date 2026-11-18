@@ -1,6 +1,6 @@
 // A schema's `$ref`s: the files they reach, and what each points to. No hints or translations,
 // so a worker that validates can import it without the UI along.
-import { isPlainObject } from './guards';
+import { folderPrefix, isPlainObject, resolvedSegments } from './guards';
 import { parseJson } from './json';
 
 /** The files that parse; one that doesn't leaves its references unresolved. */
@@ -60,20 +60,11 @@ export async function schemaFiles(
  * to one from the folder that holds it: `defs.json` → `schemas/defs.json`.
  */
 export const besideSchema = (schemaPath: string, path: string) =>
-	normalize(
-		`${schemaPath.includes('/') ? schemaPath.slice(0, schemaPath.lastIndexOf('/') + 1) : ''}${path}`
-	);
+	normalize(folderPrefix(schemaPath) + path);
 
 /** `a/b/../c.json` → `a/c.json`; `..` past the start stays, for the host to refuse or allow. */
-function normalize(path: string): string {
-	const out: string[] = [];
-	for (const seg of path.split('/')) {
-		if (seg === '' || seg === '.') continue;
-		if (seg === '..' && out.length && out.at(-1) !== '..') out.pop();
-		else out.push(seg);
-	}
-	return out.join('/');
-}
+const normalize = (path: string): string =>
+	resolvedSegments(path, true)!.join('/');
 
 /**
  * A reference in the file at `from` ('' the schema itself) as one the resolver reads anywhere:
@@ -85,11 +76,8 @@ function canonicalRef(from: string, ref: string): string | undefined {
 	const fragment = hash < 0 ? '' : ref.slice(hash + 1);
 	if (!file) return `${from}#${fragment}`;
 	if (/^[a-z][a-z0-9+.-]*:|^[/\\]|\\/i.test(file)) return undefined;
-	const dir = from.includes('/')
-		? from.slice(0, from.lastIndexOf('/') + 1)
-		: '';
 	try {
-		return `${normalize(decodeURI(dir + file))}#${fragment}`;
+		return `${normalize(decodeURI(folderPrefix(from) + file))}#${fragment}`;
 	} catch {
 		return undefined;
 	}

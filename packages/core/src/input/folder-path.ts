@@ -1,3 +1,5 @@
+import { folderPrefix, resolvedSegments } from '../infer/guards';
+
 /**
  * The file a path in the data names, as a path from the root of the folder the reader opened
  * (`docs/img/flow.png`), or undefined when it names none there. `fileDir` is the data file's
@@ -10,20 +12,16 @@ export function folderPath(fileDir: string, path: string): string | undefined {
 	const p = path.trim();
 	if (!p || p.length > 1024 || /^[a-z][a-z0-9+.-]*:|^\/\/|[\n\\]/i.test(p))
 		return undefined;
-	const out: string[] = [];
-	for (const part of (p.startsWith('/') ? p : `${fileDir}/${p}`).split('/')) {
-		if (!part || part === '.') continue;
-		if (part === '..') {
-			if (!out.length) return undefined;
-			out.pop();
-		} else out.push(part);
-	}
-	return out.length ? out.join('/') : undefined;
+	const out = resolvedSegments(fromRoot(fileDir, p), false);
+	return out?.length ? out.join('/') : undefined;
 }
 
 /** The folder of a path from the root ('' at the root): `docs` for `docs/links.md`. */
-export const folderOf = (path: string) =>
-	path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
+export const folderOf = (path: string) => folderPrefix(path).slice(0, -1);
+
+/** A path from `fileDir`, or from the root when it starts with `/`. */
+const fromRoot = (fileDir: string, path: string) =>
+	path.startsWith('/') ? path : `${fileDir}/${path}`;
 
 /**
  * The path a link's address (`../assets/my%20image.png?v=2#top`) names, as a file name has it:
@@ -83,16 +81,8 @@ function urlFragment(href: string): string | undefined {
 }
 
 /** Whether a path's `..` climb above the opened folder's root. */
-function climbsOut(fileDir: string, path: string): boolean {
-	let depth = 0;
-	const from = path.startsWith('/') ? path : `${fileDir}/${path}`;
-	for (const part of from.split('/')) {
-		if (!part || part === '.') continue;
-		depth += part === '..' ? -1 : 1;
-		if (depth < 0) return true;
-	}
-	return false;
-}
+const climbsOut = (fileDir: string, path: string): boolean =>
+	!resolvedSegments(fromRoot(fileDir, path), false);
 
 /** What a path names in a folder, its letter case aside (inFolder). */
 export type FolderMatch =

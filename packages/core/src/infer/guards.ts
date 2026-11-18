@@ -45,6 +45,29 @@ export function localPath(s: string): string | undefined {
 	return p;
 }
 
+/** The folder part of a `/`-separated path with its slash: `docs/` for `docs/links.md`, '' for none. */
+export const folderPrefix = (path: string) =>
+	path.slice(0, path.lastIndexOf('/') + 1);
+
+/**
+ * A `/`-separated path's segments, empty and `.` ones dropped, each `..` taking back the one
+ * before it. A `..` past the start stays with `keepAbove`, else the path gives undefined.
+ */
+export function resolvedSegments(
+	path: string,
+	keepAbove: boolean
+): string[] | undefined {
+	const out: string[] = [];
+	for (const seg of path.split('/')) {
+		if (seg === '' || seg === '.') continue;
+		if (seg !== '..') out.push(seg);
+		else if (out.length && out.at(-1) !== '..') out.pop();
+		else if (keepAbove) out.push(seg);
+		else return undefined;
+	}
+	return out;
+}
+
 /**
  * A key of our own among the data's (a row-key column, a group's count): it starts with a NUL,
  * which JSON keys practically never do, so it can't collide with a field.
