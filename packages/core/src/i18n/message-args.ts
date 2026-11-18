@@ -21,6 +21,7 @@ export interface MessageArgs {
 	'app.displaySettings': never;
 	'app.displaySettingsTitle': never;
 	'app.dropFiles': never;
+	'app.droppedFolderOnce': { names: string | number };
 	'app.editors': never;
 	'app.empty': never;
 	'app.exactDates': never;
@@ -68,6 +69,12 @@ export interface MessageArgs {
 	'app.layout': never;
 	'app.layoutSide': never;
 	'app.layoutStacked': never;
+	'app.linkMissing': { file: string | number; folder: string | number };
+	'app.linkOpenFolder': never;
+	'app.linkReconnect': { file: string | number; folder: string | number };
+	'app.linkReconnectButton': never;
+	'app.linkUnknownFolder': { file: string | number; folder: string | number };
+	'app.linkUnsupported': { file: string | number; folder: string | number };
 	'app.loadFromDisk': never;
 	'app.localTime': never;
 	'app.misnamed': { names: string | number };

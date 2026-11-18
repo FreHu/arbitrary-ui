@@ -4,6 +4,8 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-18
 
+- The web app's address names the layout, what each pane shows and a file in a remembered folder, so a copied link opens the same view.
+- A folder dropped on the web app opens as Open folder opens it, listed and saving back; a dropped file saves back like one from Open files…
 - The web app opens with the preview on top, taking two thirds of the height, and the editor under it.
 - In the display settings, the choice between light and dark is called **Light or dark** (in Ukrainian **Режим**), no longer **Theme** right above **Themes**.
 - A Mermaid XY chart whose values don't all fit its y range ignores the range and draws on its usual scale, from zero to the highest value, instead of cutting bars and lines at the plot's edge; a range every value fits is still the scale.

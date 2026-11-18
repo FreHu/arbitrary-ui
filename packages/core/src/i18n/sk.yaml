@@ -57,6 +57,13 @@ app:
   conflict: 'Súbor sa na disku zmenil, kým ste mali neuložené úpravy.'
   goneFromDisk: '„{name}“ už na disku nie je: zobrazený text je taký, aký bol naposledy načítaný.'
   rereadFailed: '„{name}“ sa nepodarilo znova načítať: {reason}'
+  linkReconnect: 'Odkaz otvára {file} v priečinku „{folder}“: prehliadač sa pýta, kým stránka priečinok znova prečíta'
+  linkReconnectButton: 'Znova pripojiť'
+  linkUnknownFolder: 'Odkaz otvára {file} v priečinku „{folder}“, ktorý tu otvorený nie je. Otvorte ho a súbor sa zobrazí'
+  linkOpenFolder: 'Otvoriť priečinok…'
+  linkMissing: 'Odkaz otvára {file} v priečinku „{folder}“, taký súbor v ňom však nie je'
+  linkUnsupported: 'Odkaz otvára {file} v priečinku „{folder}“: otvoriť priečinok vie Chrome alebo Edge na počítači'
+  droppedFolderOnce: '{names}: otvorené jednorazovo. Nechať priečinok v zozname a ukladať do jeho súborov vie Chrome alebo Edge na počítači'
   # Button in the warning banner about a page freeze. Copies a technical report to the clipboard.
   copyReport: 'Kopírovať hlásenie'
   # Label above the dropdown that chooses between exact and relative dates.
@@ -84,7 +91,7 @@ app:
   # language, time zone, date style, headings).
   displaySettingsTitle: 'Režim, písmo, jazyk, časové pásmo, dátumy a hlavičky'
   # Overlay shown over the page while the user drags files onto it.
-  dropFiles: 'Presuňte sem súbory a otvoria sa · viac súborov sa zobrazí na porovnanie'
+  dropFiles: 'Presuňte sem súbory alebo priečinky a otvoria sa · viac súborov sa zobrazí na porovnanie'
   # Screen-reader name of the group of editor tabs (Data, Hints, CSS, Labels).
   editors: 'Editory'
   # Placeholder in the empty preview. An example is one of the sample documents in the sidebar.

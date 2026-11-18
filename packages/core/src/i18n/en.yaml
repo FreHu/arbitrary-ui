@@ -64,6 +64,25 @@ app:
   goneFromDisk: '“{name}” is no longer on disk: what shows is its text as last read.'
   # Warning banner: reading the open file again failed, and keeps failing. {reason} is the browser's own words.
   rereadFailed: "Couldn't read “{name}” again: {reason}"
+  # Warning banner: a link to the app names a file in a folder opened here before, and the browser
+  # wants permission again before the page reads it. {file} is the path in the folder
+  # (docs/setup.md), {folder} the folder's name. Followed by the button linkReconnectButton.
+  linkReconnect: 'The link opens {file} in “{folder}”: the browser asks before the page reads that folder again'
+  # Button in the linkReconnect banner: asks the browser for permission to read the folder.
+  linkReconnectButton: 'Reconnect'
+  # Warning banner: a link names a file in a folder this browser hasn't opened. Followed by the
+  # button linkOpenFolder.
+  linkUnknownFolder: "The link opens {file} in a folder called “{folder}”, which isn't open here. Open that folder to show the file"
+  # Button in the linkUnknownFolder banner: opens a folder picker.
+  linkOpenFolder: 'Open folder…'
+  # Warning banner: a link names a file the folder doesn't hold (moved, renamed or deleted).
+  linkMissing: 'The link opens {file} in “{folder}”, which has no such file'
+  # Warning banner: a link names a file in a folder, in a browser that can't open folders.
+  linkUnsupported: 'The link opens {file} in the folder “{folder}”: opening a folder needs Chrome or Edge on a computer'
+  # Brief message after folders were dropped in a browser that can only read them: their files
+  # opened, but the folders aren't listed in the sidebar and nothing saves back. {names} is the
+  # folders' names, listed.
+  droppedFolderOnce: '{names}: opened once. Keeping a folder listed and saving to its files need Chrome or Edge on a computer'
   # Button in the warning banner about a page freeze. Copies a technical report to the clipboard.
   copyReport: 'Copy report'
   # Label above the dropdown that chooses between exact and relative dates.
@@ -106,7 +125,7 @@ app:
   # language, time zone, date style, headings).
   displaySettingsTitle: 'Light or dark, theme, fonts, language, time zone, dates and headings'
   # Overlay shown over the page while the user drags files onto it.
-  dropFiles: 'Drop files to open them · several are combined for comparison'
+  dropFiles: 'Drop files or folders to open them · several files are combined for comparison'
   # Screen-reader name of the group of editor tabs (Data, Hints, CSS, Labels).
   editors: 'Editors'
   # Placeholder in the empty preview. An example is one of the sample documents in the sidebar.

@@ -57,6 +57,13 @@ app:
   conflict: 'Soubor se na disku změnil, zatímco jste měli neuložené úpravy.'
   goneFromDisk: '„{name}“ už na disku není: zobrazený text je takový, jaký byl naposledy načten.'
   rereadFailed: '„{name}“ se nepodařilo znovu načíst: {reason}'
+  linkReconnect: 'Odkaz otevírá {file} ve složce „{folder}“: prohlížeč se ptá, než stránka složku znovu přečte'
+  linkReconnectButton: 'Znovu připojit'
+  linkUnknownFolder: 'Odkaz otevírá {file} ve složce „{folder}“, která tu otevřená není. Otevřete ji a soubor se zobrazí'
+  linkOpenFolder: 'Otevřít složku…'
+  linkMissing: 'Odkaz otevírá {file} ve složce „{folder}“, takový soubor v ní ale není'
+  linkUnsupported: 'Odkaz otevírá {file} ve složce „{folder}“: otevřít složku umí Chrome nebo Edge na počítači'
+  droppedFolderOnce: '{names}: otevřeno jednorázově. Nechat složku v seznamu a ukládat do jejích souborů umí Chrome nebo Edge na počítači'
   # Button in the warning banner about a page freeze. Copies a technical report to the clipboard.
   copyReport: 'Kopírovat hlášení'
   # Label above the dropdown that chooses between exact and relative dates.
@@ -84,7 +91,7 @@ app:
   # language, time zone, date style, headings).
   displaySettingsTitle: 'Režim, písmo, jazyk, časové pásmo, data a záhlaví'
   # Overlay shown over the page while the user drags files onto it.
-  dropFiles: 'Přetáhněte sem soubory a otevřou se · více souborů se zobrazí k porovnání'
+  dropFiles: 'Přetáhněte sem soubory nebo složky a otevřou se · více souborů se zobrazí k porovnání'
   # Screen-reader name of the group of editor tabs (Data, Hints, CSS, Labels).
   editors: 'Editory'
   # Placeholder in the empty preview. An example is one of the sample documents in the sidebar.

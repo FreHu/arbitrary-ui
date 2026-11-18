@@ -57,6 +57,13 @@ app:
   conflict: 'Файл на диску змінився, поки у вас були незбережені зміни.'
   goneFromDisk: '«{name}» більше немає на диску: показано текст, яким він був востаннє прочитаний.'
   rereadFailed: 'Не вдалося знову прочитати «{name}»: {reason}'
+  linkReconnect: 'Посилання відкриває {file} у теці «{folder}»: браузер питає дозволу, перш ніж сторінка знову прочитає теку'
+  linkReconnectButton: 'Підключити знову'
+  linkUnknownFolder: 'Посилання відкриває {file} у теці «{folder}», яку тут не відкрито. Відкрийте цю теку, щоб показати файл'
+  linkOpenFolder: 'Відкрити теку…'
+  linkMissing: 'Посилання відкриває {file} у теці «{folder}», але такого файлу в ній немає'
+  linkUnsupported: 'Посилання відкриває {file} у теці «{folder}»: відкрити теку можна в Chrome або Edge на комп’ютері'
+  droppedFolderOnce: '{names}: відкрито одноразово. Залишати теку в списку й зберігати в її файли можна в Chrome або Edge на комп’ютері'
   # Button in the warning banner about a page freeze. Copies a technical report to the clipboard.
   copyReport: 'Копіювати звіт'
   # Label above the dropdown that chooses between exact and relative dates.
@@ -84,7 +91,7 @@ app:
   # language, time zone, date style, headings).
   displaySettingsTitle: 'Режим, тема, шрифт, мова, часовий пояс, дати й заголовки'
   # Overlay shown over the page while the user drags files onto it.
-  dropFiles: 'Перетягніть файли сюди, щоб відкрити їх · кілька файлів відкриються для порівняння'
+  dropFiles: 'Перетягніть файли або теки сюди, щоб відкрити їх · кілька файлів відкриються для порівняння'
   # Screen-reader name of the group of editor tabs (Data, Hints, CSS, Labels).
   editors: 'Редактори'
   # Placeholder in the empty preview. An example is one of the sample documents in the sidebar.
