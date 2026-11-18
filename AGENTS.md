@@ -24,6 +24,7 @@ npm run format                     # prettier --write over everything, the examp
 npm run build:extension            # apps/chrome/build/extension, loadable unpacked
 npm run build:vscode               # apps/vscode/build; F5 ("VS Code extension") opens the examples with it loaded
 npm run package:vscode             # the same, packed as apps/vscode/vsix/*.vsix for `code --install-extension`
+npm run install:vscode             # the same, installed into this machine's VS Code over the copy there (reload its windows after)
 npm run test:ui:vscode             # the extension in a real VS Code, each test recorded to .scratch/frederik/vscode-ui-tests/
 npm run build:cli                  # apps/cli/build/cli.mjs: `export <file>` writes the page Export saves; pack:cli makes the tarball
 npm run build:element              # apps/element/build/arbitrary-ui.js, the <arbitrary-ui> tag; demo:element serves its demo page on :5331
