@@ -707,8 +707,9 @@ function tickDecimals(parent: unknown): number | undefined {
 }
 
 /**
- * The digits a price or an amount keeps: a row's tick size, else the data's own decimals (a price
- * floors at 2, so 65,414 reads 65,414.00); an amount in a named currency keeps that currency's.
+ * The digits a number keeps: those it is written with (`sourceDecimals`); a price or an amount, a
+ * row's tick size, else the data's own decimals (a price floors at 2, so 65,414 reads 65,414.00);
+ * an amount in a named currency keeps that currency's, or more where it is written with more.
  */
 function digitsFor(
 	hint: Hint | undefined,
@@ -717,24 +718,38 @@ function digitsFor(
 	value: unknown
 ): number | undefined {
 	if (hint?.decimals !== undefined) return undefined;
-	// A key that states its own scale or unit decides its digits: cost_micros, pricePerKg, volumeL.
-	if (words.some((w) => CENTS_LAST.has(w) || MICROS_LAST.has(w)))
-		return undefined;
-	if (unitOf(words)) return undefined;
 	const n = numericOf(value);
 	if (n === undefined) return undefined;
+	// A key that states its own scale decides its digits: cost_micros, price_cents.
+	if (words.some((w) => CENTS_LAST.has(w) || MICROS_LAST.has(w)))
+		return undefined;
+	const written = writtenDigits(hint);
+	// Or its unit: pricePerKg, volumeL.
+	if (unitOf(words)) return written;
 	const price = words.some((w) => PRICE_WORDS.has(w));
 	const money = words.some((w) => MONEY_ANY.has(w));
-	if (!price && !money) return undefined;
+	if (!price && !money) return written;
 	if (price) {
 		const tick = tickDecimals(parent);
-		return tick ?? Math.max(2, ownDecimals(n));
+		return tick ?? Math.max(2, written ?? ownDecimals(n));
 	}
 	// An amount in a named currency uses that currency's minor units; one without is as precise as
 	// the data.
-	return hint?.currency || currencyFor(words, parent)
-		? undefined
-		: ownDecimals(n);
+	const currency = hint?.currency?.toUpperCase() ?? currencyFor(words, parent);
+	if (!currency) return written ?? ownDecimals(n);
+	const usual = isCurrency(currency) ? minorDigits(currency) : 2;
+	return written !== undefined && written > usual ? written : undefined;
+}
+
+/**
+ * The digits the numbers are written with, where they say what is shown: not a percentage's (0.125
+ * is 12.5%) and not under a multiplier.
+ */
+function writtenDigits(hint: Hint | undefined): number | undefined {
+	const d = hint?.sourceDecimals;
+	if (d === undefined || hint?.format === 'percent') return undefined;
+	if (hint?.multiplier !== undefined && hint.multiplier !== 1) return undefined;
+	return d;
 }
 
 /** A large scanned number: 41.7K, 2.7B, 1.31T, in the reader's locale. */
@@ -2097,7 +2112,10 @@ function guess(
 		if (COUNT_LAST.has(last)) {
 			return {
 				kind: 'number',
-				text: numberFormat(o.locale, {}).format(n),
+				text: numberFormat(
+					o.locale,
+					hint?.decimals === undefined ? {} : decimalsOf(hint, 6)
+				).format(n),
 				align: 'right'
 			};
 		}

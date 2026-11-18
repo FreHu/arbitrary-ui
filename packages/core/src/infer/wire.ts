@@ -30,7 +30,7 @@ export interface Parsed {
 	/**
 	 * Hints the text states itself, under the schema's and the reader's: a YAML or XML file's
 	 * comments as descriptions of the keys they sit above (see yamlComments); a CSV's or markdown
-	 * table's headings as written (tableHints).
+	 * table's headings and decimals as written (tableHints).
 	 */
 	comments?: Hints;
 	/** Read as CSV or TSV, split by this. */

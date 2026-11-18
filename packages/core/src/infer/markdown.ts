@@ -52,6 +52,8 @@ export type MarkdownBlock =
 			markup: Record<string, Record<string, string>>;
 			/** Its columns' names, as the rows key them, in the order its header writes them. */
 			names: string[];
+			/** Columns of numbers all written with the same digits after the point (see TypedRows). */
+			decimals: Record<string, number>;
 	  };
 
 export const isMarkdownName = (name: string) => /\.(md|markdown)$/i.test(name);

@@ -186,6 +186,11 @@ export interface Hint {
 	/** What a number counts: a duration's unit, or a percentage's scale. */
 	sourceUnit?: SourceUnit;
 	decimals?: number;
+	/**
+	 * The digits after the decimal point every number is written with (`1004.40`: 2), which they
+	 * keep; a CSV's or markdown table's column states it. `decimals` wins over it.
+	 */
+	sourceDecimals?: number;
 	view?: View;
 	/** Table columns to show, in this order. */
 	columns?: ColumnKey[];
@@ -685,6 +690,7 @@ export function parseHints(text: string): ParsedHints {
 					else bad();
 					break;
 				case 'decimals':
+				case 'sourceDecimals':
 					if (
 						typeof v === 'number'
 						&& Number.isInteger(v)
@@ -1169,6 +1175,13 @@ const HINT_PROPERTIES = {
 		maximum: MAX_DECIMALS,
 		description:
 			'Fixed digits after the decimal point for numbers, money and percentages; not bytes or durations'
+	},
+	sourceDecimals: {
+		type: 'integer',
+		minimum: 0,
+		maximum: MAX_DECIMALS,
+		description:
+			"The digits after the decimal point the numbers are written with (1004.40 has 2), which they keep, and so do their totals and chart labels. A CSV's or markdown table's column whose numbers all have the same digits after the point states it. Money and prices keep at least the digits they would anyway (a price 12.5 still reads 12.50); percentages, bytes and durations go by their own rules; decimals wins over it"
 	},
 	multiplier: {
 		type: 'number',

@@ -90,11 +90,11 @@ describe('CSV and TSV', () => {
 		expect(parseResponse('a\tb\n1\t2').csv).toBe('\t');
 	});
 
-	it('states the headings written for readers, under the reader’s hints', () => {
+	it('states the headings written for readers and the decimals written, under the reader’s hints', () => {
 		expect(
 			parseResponse('Value (CZK),qty\n1004.40,3\n148.00,12\n').comments
 		).toEqual({
-			'$[]["Value (CZK)"]': { label: 'Value (CZK)' }
+			'$[]["Value (CZK)"]': { label: 'Value (CZK)', sourceDecimals: 2 }
 		});
 		expect(
 			parseResponse('order_id,total\n1,12.5\n2,3.25\n')
@@ -103,16 +103,25 @@ describe('CSV and TSV', () => {
 });
 
 describe('markdown', () => {
-	it('states each table’s headings as written', () => {
+	it('states each table’s headings as written, and the decimals written', () => {
 		const r = parseResponse(
 			'# Stock\n\n| Date | Value (CZK) | qty |\n|---|---|---|\n| 2024-01-01 | 1004.40 | 3 |\n| 2024-01-02 | 148.00 | 12 |\n',
 			'stock.md'
 		);
 		expect(r.comments).toEqual({
 			'$.blocks[1].rows[]["Value (CZK)"]': {
-				label: 'Value (CZK)'
+				label: 'Value (CZK)',
+				sourceDecimals: 2
 			},
 			'$.blocks[1].rows[].qty': { label: 'qty' }
+		});
+	});
+});
+
+describe('JSON', () => {
+	it('states no decimals: its numbers are values, not text, once read', () => {
+		expect(parseResponse('[{"value":1004.40},{"value":148.00}]')).toEqual({
+			value: [{ value: 1004.4 }, { value: 148 }]
 		});
 	});
 });

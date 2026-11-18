@@ -1439,3 +1439,66 @@ describe('a trading dashboard', () => {
 		expect(show('x', -0).text).toBe('0');
 	});
 });
+
+describe('decimals as written', () => {
+	const show = (key: string, value: unknown, hint?: Hint, parent?: unknown) =>
+		formatValue(key, value, parent, EN_UTC, hint).text;
+	const two = { sourceDecimals: 2 };
+
+	it('a number keeps the decimals it was written with', () => {
+		expect(show('Value (CZK)', 1004.4, two)).toBe('1,004.40');
+		expect(show('Quantity', 148, two)).toBe('148.00');
+		expect(show('weightKg', 12.5, two)).toBe('12.50 kg');
+		// Without it, as precise as the number.
+		expect(show('Value (CZK)', 1004.4)).toBe('1,004.4');
+	});
+
+	it('a decimals hint wins, a count’s too', () => {
+		expect(show('value', 1004.4, { ...two, decimals: 0 })).toBe('1,004');
+		expect(show('quantity', 12.5, { decimals: 2 })).toBe('12.50');
+		expect(show('quantity', 12.5)).toBe('12.5');
+	});
+
+	it('money and prices keep at least their own digits', () => {
+		// A price floors at 2.
+		expect(show('price', 12.5, { sourceDecimals: 1 })).toBe('12.50');
+		expect(show('price', 0.1234, { sourceDecimals: 4 })).toBe('0.1234');
+		// A currency's minor units, or more where it is written with more.
+		expect(show('amount', 12.5, { sourceDecimals: 1, currency: 'USD' })).toBe(
+			'$12.50'
+		);
+		expect(show('amount', 100, { ...two, currency: 'JPY' })).toBe('¥100.00');
+		expect(show('amount', 1.5, { sourceDecimals: 3, currency: 'EUR' })).toBe(
+			'€1.500'
+		);
+		// An amount in no currency is as written.
+		expect(show('total', 7, two)).toBe('7.00');
+	});
+
+	it('not a percentage’s, nor a stated scale’s, nor under a multiplier', () => {
+		expect(show('discountPct', 12.5, two)).toBe('12.5%');
+		expect(
+			show('conversion', 0.125, {
+				sourceDecimals: 3,
+				format: 'percent',
+				sourceUnit: 'fraction'
+			})
+		).toBe('12.5%');
+		expect(show('cost_micros', 1_500_000, two)).toBe(
+			show('cost_micros', 1_500_000)
+		);
+		expect(show('revenue', 12.5, { ...two, multiplier: 1000 })).toBe(
+			show('revenue', 12.5, { multiplier: 1000 })
+		);
+	});
+
+	it('a total and a tick keep them too', () => {
+		const sample = { value: 1004.4, parent: {} };
+		expect(
+			formatDerived('Value (CZK)', 1152.4, sample, undefined, EN_UTC, two).text
+		).toBe('1,152.40');
+		expect(
+			formatDerived('Value (CZK)', 576.2, sample, undefined, EN_UTC, two).text
+		).toBe('576.20');
+	});
+});

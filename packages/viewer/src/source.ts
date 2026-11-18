@@ -17,7 +17,7 @@ export interface ReadText {
 	/** The parse itself, for what a host asks of it besides (a CSV's separator). */
 	parsed: Parsed;
 	value: unknown;
-	/** Hints the text states itself (see Parsed.comments): comments, a table's headings. */
+	/** Hints the text states itself (see Parsed.comments): comments, a table's headings and decimals. */
 	comments?: Hints;
 	textFormat: TextFormat;
 	/** The text itself, when the value is just that text read as JSON: the schema check copies it instead. */

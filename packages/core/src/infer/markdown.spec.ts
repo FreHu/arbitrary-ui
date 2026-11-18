@@ -92,7 +92,8 @@ describe('parseMarkdown', () => {
 				},
 				Friction: { 'Medium & slow': 'Medium &amp; `slow`' }
 			},
-			names: ['Approach', 'Friction']
+			names: ['Approach', 'Friction'],
+			decimals: {}
 		});
 	});
 

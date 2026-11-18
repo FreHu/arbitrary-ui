@@ -211,6 +211,39 @@ describe('parseDelimited', () => {
 	});
 });
 
+describe('written decimals', () => {
+	const decimals = (text: string) => parseDelimited(text).decimals;
+
+	it('a column of numbers all written with the same decimals keeps how many', () => {
+		expect(
+			decimals('date,value,qty\n2024-01-01,1004.40,3\n2024-01-02,148.00,12\n')
+		).toEqual({ value: 2 });
+		expect(decimals('price\n12.5\n3.0\n')).toEqual({ price: 1 });
+		// Blank cells say nothing.
+		expect(decimals('a,b\n1.250,x\n,y\n0.500,z\n')).toEqual({ a: 3 });
+	});
+
+	it('as a spreadsheet in the reader’s language writes them, groups not counted', () => {
+		expect(decimals('částka;město\n1 234,50;Brno\n-12,00;Praha\n')).toEqual({
+			částka: 2
+		});
+		expect(
+			decimals('amount,city\n"1,234.50",Boston\n"12,345,678.00",Austin\n')
+		).toEqual({ amount: 2 });
+		expect(
+			decimals('amount,city\n"1,234",Boston\n"12,345,678",Austin\n')
+		).toEqual({});
+	});
+
+	it('none where the decimals differ, there are none, or the column isn’t numbers', () => {
+		expect(decimals('a\n12.5\n3.25\n')).toEqual({});
+		expect(decimals('a\n12\n3\n')).toEqual({});
+		expect(decimals('a\n1.50\nn/a\n')).toEqual({});
+		// Versions, kept as text.
+		expect(decimals('version\n1.10\n1.20\n')).toEqual({});
+	});
+});
+
 describe('headings', () => {
 	it('a header with a space or a sign in it was written for readers', () => {
 		for (const h of ['Value (CZK)', 'Unit price', '% change', 'Größe'])
@@ -219,18 +252,19 @@ describe('headings', () => {
 			expect(readsAsProse(h), h).toBe(false);
 	});
 
-	it('hints a table’s rows with the headings written for readers', () => {
+	it('hints a table’s rows with the headings written for readers and the decimals written', () => {
 		const read = parseDelimited(
 			'Value (CZK),unit_price,Date,,note\n1004.40,2.5,2024-01-01,1,x\n148.00,3.25,2024-01-02,2,y\n'
 		);
 		expect(tableHints([], read, readsAsProse)).toEqual({
-			'$[]["Value (CZK)"]': { label: 'Value (CZK)' }
+			'$[]["Value (CZK)"]': { label: 'Value (CZK)', sourceDecimals: 2 }
 		});
 		// Every heading a markdown table writes is for readers; one a key would read the same
 		// needs no label, nor one no one wrote.
 		expect(tableHints(['blocks', 1, 'rows'], read, () => true)).toEqual({
 			'$.blocks[1].rows[]["Value (CZK)"]': {
-				label: 'Value (CZK)'
+				label: 'Value (CZK)',
+				sourceDecimals: 2
 			},
 			'$.blocks[1].rows[].unit_price': { label: 'unit_price' },
 			'$.blocks[1].rows[].note': { label: 'note' }

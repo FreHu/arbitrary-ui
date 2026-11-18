@@ -81,6 +81,11 @@ export interface TypedRows {
 	rows: Record<string, unknown>[];
 	/** The columns' names, as the rows key them (headerNames). */
 	names: string[];
+	/**
+	 * Columns of numbers all written with the same digits after the decimal point, by name:
+	 * `1004.40` and `148.00` are 2. What parsing them as numbers loses.
+	 */
+	decimals: Record<string, number>;
 }
 
 /**
@@ -97,13 +102,60 @@ export function typedRows(
 	const names = headerNames(head);
 	const cells = trimmedColumns(body, names.length);
 	const lists = separators.filter((s) => s !== delimiter);
-	const columns = cells.map((c, i) =>
-		convert(c, body, i, delimiter, lists, namesWrittenAsIs(names[i]))
-	);
+	const decimals: Record<string, number> = {};
+	const columns = cells.map((c, i) => {
+		const typed = convert(
+			c,
+			body,
+			i,
+			delimiter,
+			lists,
+			namesWrittenAsIs(names[i])
+		);
+		const d = writtenDecimals(c.filled, typed);
+		if (d !== undefined) decimals[names[i]] = d;
+		return typed;
+	});
 	return {
 		rows: body.map((_, r) => recordOf(names, (c) => columns[c][r])),
-		names
+		names,
+		decimals
 	};
+}
+
+/**
+ * The digits after the decimal point every cell of a column read as numbers is written with, when
+ * they all have the same and some: `1004.40`, `148.00` are 2; `12.5` beside `3.25`, or whole
+ * numbers, none. Counted as the digits a cell has past its number's whole part, which holds for
+ * every convention localNumbers reads (`1 004,40`, `1,004.40`) and isn't fooled by a group's.
+ */
+function writtenDecimals(
+	filled: string[],
+	typed: unknown[]
+): number | undefined {
+	let d: number | undefined;
+	let i = 0;
+	for (const v of typed) {
+		if (v === undefined) continue;
+		if (typeof v !== 'number') return undefined;
+		const n = digitCount(filled[i++]) - String(Math.trunc(Math.abs(v))).length;
+		if (n < 1 || (d !== undefined && n !== d)) return undefined;
+		d = n;
+	}
+	return d;
+}
+
+const DIGIT = /\p{Nd}/u;
+
+/** The digits in `s`, of any numbering system. */
+function digitCount(s: string): number {
+	let n = 0;
+	for (const c of s) {
+		const code = c.charCodeAt(0);
+		if (code >= 48 && code <= 57) n++;
+		else if (code > 127 && DIGIT.test(c)) n++;
+	}
+	return n;
 }
 
 /**
@@ -113,10 +165,13 @@ export function typedRows(
  */
 export const readsAsProse = (header: string) => /[^\w.:@#$-]/.test(header);
 
-/** Hints a table's own text states, for its rows at `rows`: each heading in `asWritten` as its label. */
+/**
+ * Hints a table's own text states, for its rows at `rows`: each heading in `asWritten` as its label,
+ * each column's written decimals as its `sourceDecimals`.
+ */
 export function tableHints(
 	rows: Path,
-	{ names }: Pick<TypedRows, 'names'>,
+	{ names, decimals }: Pick<TypedRows, 'names' | 'decimals'>,
 	asWritten: (name: string) => boolean
 ): Hints {
 	const out: Hints = {};
@@ -124,7 +179,8 @@ export function tableHints(
 		const hint: Hint = {};
 		if (name !== unnamed(i) && asWritten(name) && humanizeKey(name) !== name)
 			hint.label = name;
-		if (hint.label !== undefined)
+		if (decimals[name] !== undefined) hint.sourceDecimals = decimals[name];
+		if (hint.label !== undefined || hint.sourceDecimals !== undefined)
 			out[pathPattern([...rows, EACH, name])] = hint;
 	}
 	return out;
