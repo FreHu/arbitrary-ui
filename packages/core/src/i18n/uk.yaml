@@ -80,9 +80,9 @@ app:
   resetExampleTitle: 'Повертає прикладу його власні підказки; ваші зміни зникнуть'
   # Screen-reader name of the toolbar button that opens the display settings menu.
   displaySettings: 'Параметри відображення'
-  # Tooltip on the button that opens the display settings menu (theme, fonts, language, time zone,
-  # date style, headings).
-  displaySettingsTitle: 'Тема, шрифт, мова, часовий пояс, дати й заголовки'
+  # Tooltip on the button that opens the display settings menu (light or dark, theme, fonts,
+  # language, time zone, date style, headings).
+  displaySettingsTitle: 'Режим, тема, шрифт, мова, часовий пояс, дати й заголовки'
   # Overlay shown over the page while the user drags files onto it.
   dropFiles: 'Перетягніть файли сюди, щоб відкрити їх · кілька файлів відкриються для порівняння'
   # Screen-reader name of the group of editor tabs (Data, Hints, CSS, Labels).
@@ -269,14 +269,15 @@ app:
   tabLabels: 'Підписи ({lang})'
   # Editor tab label, when the data file has its own labels file holding every language at once.
   tabLabelsAll: 'Підписи (усі мови)'
-  # Label above the dropdown in the display settings that chooses light or dark colours.
-  theme: 'Тема'
-  # Option in the theme dropdown: follow the operating system's light or dark setting.
+  # Label above the dropdown in the display settings that chooses light or dark colours (not the
+  # named theme, which the Themes dropdown below it picks).
+  theme: 'Режим'
+  # Option in the light-or-dark dropdown: follow the operating system's light or dark setting.
   themeSystem: 'Як у системі'
-  # Option in the theme dropdown.
-  themeLight: 'Світла'
-  # Option in the theme dropdown.
-  themeDark: 'Темна'
+  # Option in the light-or-dark dropdown.
+  themeLight: 'Світлий'
+  # Option in the light-or-dark dropdown.
+  themeDark: 'Темний'
   # Label above the dropdown that chooses the time zone used to show dates.
   timeZone: 'Часовий пояс для дат'
 

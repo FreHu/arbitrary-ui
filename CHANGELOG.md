@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-18
 
+- In the display settings, the choice between light and dark is called **Light or dark** (in Ukrainian **Режим**), no longer **Theme** right above **Themes**.
 - A Mermaid XY chart whose values don't all fit its y range ignores the range and draws on its usual scale, from zero to the highest value, instead of cutting bars and lines at the plot's edge; a range every value fits is still the scale.
 - `arbitrary-ui select` and `search` name each match in a markdown file by the headings it sits under, as a `section` field beside its path (`"section": "[3.4.2] - 2026-11-11 › Fixed"`); the path stays as it was, so one from `search` still goes straight into `select`.
 - On a markdown file the Outline (the web app's pane, VS Code's **Show as → Outline**) lists its headings, not the parts it is read into, and places in it are named by the headings they sit under: search's matches ("10:49:37 · clone test ticket 1879 locally › SQL" for "Blocks › #51 › Text") and the web app's header, where the cursor is (the path stays in its tooltip and is what a click copies).

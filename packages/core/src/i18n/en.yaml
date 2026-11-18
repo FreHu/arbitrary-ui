@@ -102,9 +102,9 @@ app:
   resetExampleTitle: "Puts back the example's own hints; what you changed goes"
   # Screen-reader name of the toolbar button that opens the display settings menu.
   displaySettings: 'Display settings'
-  # Tooltip on the button that opens the display settings menu (theme, fonts, language, time zone,
-  # date style, headings).
-  displaySettingsTitle: 'Theme, fonts, language, time zone, dates and headings'
+  # Tooltip on the button that opens the display settings menu (light or dark, theme, fonts,
+  # language, time zone, date style, headings).
+  displaySettingsTitle: 'Light or dark, theme, fonts, language, time zone, dates and headings'
   # Overlay shown over the page while the user drags files onto it.
   dropFiles: 'Drop files to open them · several are combined for comparison'
   # Screen-reader name of the group of editor tabs (Data, Hints, CSS, Labels).
@@ -307,13 +307,14 @@ app:
   tabLabels: 'Labels ({lang})'
   # Editor tab label, when the data file has its own labels file holding every language at once.
   tabLabelsAll: 'Labels (all languages)'
-  # Label above the dropdown in the display settings that chooses light or dark colours.
-  theme: 'Theme'
-  # Option in the theme dropdown: follow the operating system's light or dark setting.
+  # Label above the dropdown in the display settings that chooses light or dark colours (not the
+  # named theme, which the Themes dropdown below it picks).
+  theme: 'Light or dark'
+  # Option in the light-or-dark dropdown: follow the operating system's light or dark setting.
   themeSystem: 'Same as the system'
-  # Option in the theme dropdown.
+  # Option in the light-or-dark dropdown.
   themeLight: 'Light'
-  # Option in the theme dropdown.
+  # Option in the light-or-dark dropdown.
   themeDark: 'Dark'
   # Label above the dropdown that chooses the time zone used to show dates.
   timeZone: 'Time zone for dates'

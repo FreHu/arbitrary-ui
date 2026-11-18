@@ -110,7 +110,7 @@ test('the display settings: rows per page holds when the preview closes and open
 			await view.getByRole('button', { name: 'Display settings' }).click();
 			const menu = view.getByRole('dialog', { name: 'Display settings' });
 			await menu.waitFor();
-			for (const name of ['Theme', 'Language'])
+			for (const name of ['Light or dark', 'Language'])
 				assert.equal(
 					await menu.getByRole('combobox', { name, exact: true }).count(),
 					0,

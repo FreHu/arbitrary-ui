@@ -80,8 +80,8 @@ app:
   resetExampleTitle: 'Vrátí příkladu jeho vlastní pokyny; vaše úpravy zmizí'
   # Screen-reader name of the toolbar button that opens the display settings menu.
   displaySettings: 'Nastavení zobrazení'
-  # Tooltip on the button that opens the display settings menu (theme, fonts, language, time zone,
-  # date style, headings).
+  # Tooltip on the button that opens the display settings menu (light or dark, theme, fonts,
+  # language, time zone, date style, headings).
   displaySettingsTitle: 'Režim, písmo, jazyk, časové pásmo, data a záhlaví'
   # Overlay shown over the page while the user drags files onto it.
   dropFiles: 'Přetáhněte sem soubory a otevřou se · více souborů se zobrazí k porovnání'
@@ -273,13 +273,14 @@ app:
   tabLabels: 'Popisky ({lang})'
   # Editor tab label, when the data file has its own labels file holding every language at once.
   tabLabelsAll: 'Popisky (všechny jazyky)'
-  # Label above the dropdown in the display settings that chooses light or dark colours.
+  # Label above the dropdown in the display settings that chooses light or dark colours (not the
+  # named theme, which the Themes dropdown below it picks).
   theme: 'Režim'
-  # Option in the theme dropdown: follow the operating system's light or dark setting.
+  # Option in the light-or-dark dropdown: follow the operating system's light or dark setting.
   themeSystem: 'Podle systému'
-  # Option in the theme dropdown.
+  # Option in the light-or-dark dropdown.
   themeLight: 'Světlý'
-  # Option in the theme dropdown.
+  # Option in the light-or-dark dropdown.
   themeDark: 'Tmavý'
   # Label above the dropdown that chooses the time zone used to show dates.
   timeZone: 'Časové pásmo pro data'
