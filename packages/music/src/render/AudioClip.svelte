@@ -27,6 +27,7 @@
 	import { FileBeside } from '@arbitrary-ui/viewer/render/file-beside.svelte.ts';
 	import { playbackNearby, queueNearby, type Queue } from './playback.svelte';
 	import { player } from './player.svelte';
+	import { shaderNearby } from './shader-nearby';
 	import LyricText from './LyricText.svelte';
 	import QualityButton from './QualityButton.svelte';
 
@@ -124,6 +125,9 @@
 	});
 
 	const playback = { stop: () => own?.pause() };
+	/** A visualizer the music block around it names, to pick over its picture. */
+	const nearShader = shaderNearby();
+	const shader = $derived(nearShader());
 	const total = $derived(peaks?.duration ?? duration);
 	/** Sibling fields following this sound: synchronized lyrics. */
 	const nearby = playbackNearby();
@@ -354,6 +358,7 @@
 			line={sung}
 			next={nearby?.lines[nearby.current + 1]}
 			time={nearby?.time ?? time}
+			{shader}
 		/>
 	{/if}
 	<!-- The whole document is this song: whether it is the quality it claims. -->

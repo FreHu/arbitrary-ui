@@ -100,6 +100,16 @@ music:
     # Over the block's player, for lines that aren't such a path (a link, a word). {lines} is them
     # as a list, e.g. https://example.com/a.mp3 and notes.txt.
     skipped: 'Not played: {lines}. A music block plays only sound files in the opened folder, by their path'
+  # A visualizer the reader wrote as a fragment shader (a .frag file a music block names), drawn
+  # over a playing song. {name} is its file's name without the extension, e.g. rings.
+  shader:
+    # Over the picture, followed by the graphics driver's error message (stays in English).
+    compile: "{name} didn't compile:"
+    lost: '{name} stopped: the graphics card gave up on it, as it took too long to draw. Pick another picture'
+    unavailable: "{name} can't be drawn: the browser has no graphics card to draw it with"
+    # In a corner of the playing visualizer: frames drawn a second, and the size in pixels it's
+    # drawn at before it's stretched to fit, e.g. 58 fps · 1280 × 720.
+    fps: '{fps} fps · {width} × {height}'
   sidebar:
     # Screen-reader name of the icon button on a folder that holds songs. {name} is the folder name.
     playFolder: 'Play the songs in “{name}”'

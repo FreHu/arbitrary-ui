@@ -5,7 +5,10 @@ What an agent working in this repository reads first. The rules are short, so th
 ```music
 claude-md/read-me-first.wav
 claude-md/read-me-first.lrc
+claude-md/context-rings.frag
 ```
+
+The picture over the song has one choice more than usual, **context-rings**: a visualizer written as a shader, beside the song in `claude-md/context-rings.frag`.
 
 ## Before you change anything
 

@@ -2,7 +2,7 @@
 	import type { FenceProps } from '@arbitrary-ui/viewer/plugins';
 	import { settings } from '@arbitrary-ui/viewer/render/context';
 	import { formatList } from '@arbitrary-ui/core/i18n/intl';
-	import { lyricsFile, songFile } from '../infer/audio';
+	import { lyricsFile, shaderFile, songFile } from '../infer/audio';
 	import { parseLrc, type Lyrics } from '../infer/lrc';
 	import { t } from '../i18n/index';
 	import AudioClip from './AudioClip.svelte';
@@ -12,6 +12,7 @@
 	import Playlist from './Playlist.svelte';
 	import { knownSong, readLyrics, songRow, stem } from './song-files';
 	import { PageSongs } from './page-songs.svelte';
+	import { provideShader, type ShaderSource } from './shader-nearby';
 
 	/**
 	 * A ```music block: the songs it lists by their paths in the opened folder, one as a player in
@@ -29,7 +30,31 @@
 	);
 	const paths = $derived(lines.filter((l) => songFile(l)));
 	const lrcs = $derived(lines.filter((l) => lyricsFile(l)));
-	const skipped = $derived(lines.filter((l) => !songFile(l) && !lyricsFile(l)));
+	const skipped = $derived(
+		lines.filter((l) => !songFile(l) && !lyricsFile(l) && !shaderFile(l))
+	);
+
+	/** The visualizer the block names, read as text: the first one it lists. */
+	const shaderPath = $derived(lines.find((l) => shaderFile(l)));
+	let shader = $state.raw<ShaderSource>();
+	// For every sound under the block: its one song, or each track of its playlist.
+	provideShader(() => shader);
+	$effect(() => {
+		const path = shaderPath;
+		let gone = false;
+		shader = undefined;
+		if (!path) return;
+		Promise.resolve(s.localFile?.(path))
+			.then((file) => file?.text())
+			.then((code) => {
+				if (!gone && code !== undefined)
+					shader = { name: stem(path).split('/').at(-1)!, code };
+			})
+			.catch(() => {});
+		return () => {
+			gone = true;
+		};
+	});
 
 	/** A song's lyrics the block names: by the song's name, or the only ones beside the only song. */
 	function namedLyrics(path: string): string | undefined {

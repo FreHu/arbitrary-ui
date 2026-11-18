@@ -7,10 +7,13 @@ export const musicExamples = examplesFrom({
 		import: 'default'
 	}),
 	// A music block's songs and lyrics, beside the markdown that names them.
-	beside: import.meta.glob<string>(['./*/*/*.wav', './*/*/*.lrc'], {
-		query: '?url',
-		import: 'default'
-	}),
+	beside: import.meta.glob<string>(
+		['./*/*/*.wav', './*/*/*.lrc', './*/*/*.frag'],
+		{
+			query: '?url',
+			import: 'default'
+		}
+	),
 	folderLabels: import.meta.glob<string>(['./labels.json', './*/labels.json'], {
 		query: '?raw',
 		import: 'default'

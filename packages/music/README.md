@@ -56,6 +56,7 @@ songs/02 Afternoon.mp3
 
 - One song plays in the text: its cover, title and artist from its tags, the waveform, and the spectrogram or a visualization once it plays. Its lyrics come from a `.lrc` beside it, or else from its tags, and the line being sung shows under the waveform. It plays on while you edit the markdown, and in the status bar as a playlist does.
 - A `.lrc` the block lists shows in full under its song, each line with its time: the line being sung lights up, and a click on one plays from there. It goes with the song of the same name, or with the only song when there's one. Lyrics the block lists for no song show on their own.
+- A `.frag` or `.glsl` the block lists is a visualizer of your own: one more choice over the song's picture (each track's, when the block is a playlist), named by its file, full screen included. It's a fragment shader in [Shadertoy](https://www.shadertoy.com)'s terms: `mainImage(out vec4 fragColor, in vec2 fragCoord)` with `iTime`, `iResolution` and the sound as `iChannel0`, its spectrum in the top row (`y` 0.25) and its waveform in the bottom one (`y` 0.75), so a Shadertoy audio shader pastes in as it is. It runs on the graphics card, where it can read only the sound and draw only pixels: nothing on the page, in your files or on the web. Full screen draws at most 720p, stretched to fit; a corner says how many frames a second it keeps up and the size it's drawn at. A shader that doesn't compile shows the error, by its own line numbers. With **Reduce motion** on in your system, a visualizer starts only when you pick it, as it may flash.
 - Several songs play as a playlist, which goes on in the status bar as any playlist does.
 - Only files in the opened folder play. A link or anything else that isn't such a path is named over the player as not played, and a block of links alone stays code. A link to a song elsewhere in the text stays a link.
 - Its tags are read from the file's first 8 MB and last 128 bytes, not the whole of it.
@@ -78,6 +79,7 @@ As the app's own ([customizing.md](../../docs/customizing.md#custom-css)):
 | `.au-playlist`, `.au-tracks`, `.au-track`                | A playlist, its list of songs, each song (`aria-current` on the one playing)   |
 | `.au-now-playing`, `.au-now-lyric`                       | The player in the status bar, and the lyric line being sung in it              |
 | `.au-music`                                              | A ` ```music ` block's songs in markdown                                       |
+| `.au-shader`                                             | A visualizer drawn from a `.frag` a music block lists                          |
 | `.au-quality`, `.au-quality-report`                      | A song's quality check, and what it found                                      |
 | `.au-quality-badge`, `.au-quality-picture`               | The verdict's tag (`.good`, `.doubtful`, `.bad`), the whole track's picture    |
 

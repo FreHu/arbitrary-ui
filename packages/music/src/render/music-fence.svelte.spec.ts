@@ -31,6 +31,19 @@ const folder: Record<string, Blob> = {
 	'songs/01 Morning.wav': tone(),
 	'songs/02 Afternoon.wav': tone(),
 	'songs/03 Evening.wav': tone(4),
+	// Brighter as the spectrum's first columns get louder: lit only once the sound reaches it.
+	'songs/glow.frag': new Blob([
+		'void mainImage(out vec4 c, in vec2 p) {\n'
+			+ '\tfloat level = texture(iChannel0, vec2(0.02, 0.25)).x;\n'
+			+ '\tc = vec4(level, 0.5 + 0.5 * sin(iTime), 1.0, 1.0);\n'
+			+ '}\n'
+	]),
+	'songs/broken.frag': new Blob([
+		'void mainImage(out vec4 c, in vec2 p) {\n'
+			+ '\tc = vec4(1.0);\n'
+			+ '\tc.r = notDeclared;\n'
+			+ '}\n'
+	]),
 	'songs/02 Afternoon.lrc': new Blob([
 		'[00:00.00]The sun is high\n[00:00.20]over the harbour'
 	]),
@@ -145,5 +158,101 @@ describe('a music block in markdown', () => {
 			.poll(() => document.querySelector('figure.au-fence pre')?.textContent)
 			.toContain('https://example.com/song.mp3');
 		expect(document.querySelector('.au-music')).toBeNull();
+	});
+});
+
+describe("a music block's visualizer", () => {
+	afterEach(() => localStorage.clear());
+
+	/** Plays the block's song and picks its visualizer, named by its file, over the picture. */
+	async function pickShader(name: string) {
+		await page.getByRole('button', { name: 'Play' }).click();
+		await expect
+			.poll(() => document.querySelector('.au-music .au-sound-picture'))
+			.toBeTruthy();
+		const button = [
+			...document.querySelectorAll<HTMLButtonElement>('.au-music .kind')
+		].find((b) => b.textContent?.trim() === name)!;
+		button.click();
+	}
+
+	it('draws a shader beside the song with the sound handed to it', async () => {
+		await show(block('songs/03 Evening.wav', 'songs/glow.frag'));
+		await pickShader('glow');
+		const canvas = await expect
+			.poll(() =>
+				document.querySelector<HTMLCanvasElement>('.au-shader canvas')
+			)
+			.toBeTruthy()
+			.then(() =>
+				document.querySelector<HTMLCanvasElement>('.au-shader canvas')!
+			);
+		expect(document.querySelector('.au-shader .problem')).toBeNull();
+		// Its blue channel is always full; its red follows the bass, so it moves once the sound plays.
+		const pixel = () => {
+			const copy = document.createElement('canvas');
+			copy.width = canvas.width;
+			copy.height = canvas.height;
+			const g = copy.getContext('2d')!;
+			g.drawImage(canvas, 0, 0);
+			return [...g.getImageData(copy.width >> 1, copy.height >> 1, 1, 1).data];
+		};
+		await expect.poll(() => pixel()[2]).toBe(255);
+		await expect.poll(() => pixel()[0]).toBeGreaterThan(0);
+		// What it costs, measured while it plays.
+		await expect
+			.poll(() => document.querySelector('.au-shader-fps')?.textContent?.trim())
+			.toMatch(/^[1-9]\d* fps · \d+ × \d+$/);
+	});
+
+	it("says where a shader doesn't compile, by its own line", async () => {
+		await show(block('songs/03 Evening.wav', 'songs/broken.frag'));
+		await pickShader('broken');
+		await expect
+			.poll(() => document.querySelector('.au-shader .problem')?.textContent)
+			.toContain("broken didn't compile:");
+		expect(
+			document.querySelector('.au-shader .problem pre')?.textContent
+		).toMatch(/\b0?:?3:.*notDeclared/);
+	});
+
+	it("is there for each of a playlist's tracks", async () => {
+		await show(
+			block('songs/01 Morning.wav', 'songs/03 Evening.wav', 'songs/glow.frag')
+		);
+		await expect
+			.poll(() => document.querySelectorAll('.au-music .au-track').length)
+			.toBe(2);
+		await page.getByRole('button', { name: 'Play', exact: true }).click();
+		await expect
+			.poll(() => document.querySelector('.au-music .au-sound-picture'))
+			.toBeTruthy();
+		[...document.querySelectorAll<HTMLButtonElement>('.au-music .kind')]
+			.find((b) => b.textContent?.trim() === 'glow')!
+			.click();
+		await expect
+			.poll(() => document.querySelector('.au-music .au-shader canvas'))
+			.toBeTruthy();
+		// The next track keeps the picked visualizer.
+		await page.getByRole('button', { name: /Evening/ }).click();
+		await expect
+			.poll(
+				() =>
+					document.querySelector('.au-music .au-track[aria-current] .title')
+						?.textContent
+			)
+			.toContain('Evening');
+		await expect
+			.poll(() => document.querySelector('.au-music .au-shader canvas'))
+			.toBeTruthy();
+		expect(document.querySelector('.au-music .au-shader .problem')).toBeNull();
+	});
+
+	it('is a line of the block, not one it skips', async () => {
+		await show(block('songs/03 Evening.wav', 'songs/glow.frag'));
+		await expect
+			.poll(() => document.querySelector('.au-music .title')?.textContent)
+			.toBeTruthy();
+		expect(document.querySelector('.au-music .skipped')).toBeNull();
 	});
 });

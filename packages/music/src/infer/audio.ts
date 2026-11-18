@@ -122,6 +122,12 @@ function folderPath(line: string): string | undefined {
 	return p;
 }
 
+/** A music block's line naming a visualizer in the opened folder: a fragment shader, `rings.frag`. */
+export const shaderFile = (line: string): string | undefined => {
+	const p = folderPath(line);
+	return p && /\.(frag|glsl)$/i.test(p) ? p : undefined;
+};
+
 /** A music block's line naming synchronized lyrics in the opened folder: `song.lrc`. */
 export const lyricsFile = (line: string): string | undefined => {
 	const p = folderPath(line);

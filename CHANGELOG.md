@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-19
 
+- A ` ```music ` block can name a visualizer of your own, a shader in Shadertoy's terms (`.frag`), as one more picture over its song. The **Claude md with a soundtrack** example has one.
 - Searching a markdown file finds each table cell once, where it shows: matches in how the file keeps a table (its cells again as markdown, a block's kind) are gone, and every match listed opens where it is.
 - In VS Code, a markdown file shows as its page only, with no Outline or Structure to pick, and its folded contents and the search and settings buttons share one line that stays at the top. The preview's top line stays at the top for every file, and the preview takes VS Code's editor background instead of a shade darker.
 

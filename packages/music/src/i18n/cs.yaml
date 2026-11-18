@@ -88,6 +88,11 @@ music:
     couldNotPlay: 'nejde přehrát'
   fence:
     skipped: 'Nepřehráno: {lines}. Hudební blok přehrává jen zvukové soubory v otevřené složce, podle jejich cesty'
+  shader:
+    compile: '{name} nejde přeložit:'
+    lost: '{name} se zastavil: grafická karta ho vzdala, kreslení trvalo moc dlouho. Vyberte jiný obrázek'
+    unavailable: '{name} nejde nakreslit: prohlížeč nemá grafickou kartu, kterou by ho kreslil'
+    fps: '{fps} sn./s · {width} × {height}'
   sidebar:
     # Screen-reader name of the icon button on a folder that holds songs. {name} is the folder name.
     playFolder: 'Přehrát skladby ze složky „{name}“'

@@ -8,10 +8,14 @@
 	import { VISUALS, type VisualKind } from './visuals';
 
 	const KINDS = ['spectrogram', ...VISUALS] as const;
-	type Kind = 'spectrogram' | VisualKind;
+	type Kind = 'spectrogram' | VisualKind | 'shader';
 	const KEY = 'arbitrary-ui:sound-picture';
 	/** One choice for every player on the page, remembered between visits. */
-	let chosen = $state<Kind>(oneOf(load(KEY), KINDS, 'spectrogram'));
+	let chosen = $state<Kind>(
+		oneOf(load(KEY), [...KINDS, 'shader'] as const, 'spectrogram')
+	);
+	/** A visualizer the reader wrote was picked on this page, not only remembered from a visit. */
+	let shaderPickedHere = $state(false);
 </script>
 
 <script lang="ts">
@@ -22,6 +26,7 @@
 	import LyricText from './LyricText.svelte';
 	import Spectrogram from './Spectrogram.svelte';
 	import Visualizer from './Visualizer.svelte';
+	import ShaderPicture from './ShaderPicture.svelte';
 
 	/**
 	 * A playing sound's picture: its spectrogram, or one of the visualizations, picked over it.
@@ -34,8 +39,11 @@
 		caption,
 		line,
 		next,
-		time
+		time,
+		shader
 	}: {
+		/** A visualizer beside the sound (a music block's `.frag`): one more picture to pick. */
+		shader?: { name: string; code: string };
 		analyser: AnalyserNode;
 		running: boolean;
 		tall: boolean;
@@ -48,7 +56,22 @@
 		time: number;
 	} = $props();
 
-	const LABELS: Record<Kind, PlainKey> = {
+	const reduceMotion =
+		typeof matchMedia === 'function'
+		&& matchMedia('(prefers-reduced-motion: reduce)').matches;
+	/**
+	 * What shows: the choice, but a visualizer someone wrote may flash, so for a reader who asked
+	 * for less motion it starts only when picked here, not from a choice remembered from a visit.
+	 */
+	const shown = $derived.by((): Kind => {
+		if (chosen !== 'shader') return chosen;
+		return shader && (shaderPickedHere || !reduceMotion)
+			? 'shader'
+			: 'spectrogram';
+	});
+	const kinds = $derived<Kind[]>(shader ? [...KINDS, 'shader'] : [...KINDS]);
+
+	const LABELS: Record<Exclude<Kind, 'shader'>, PlainKey> = {
 		spectrogram: 'music.spectrogram',
 		bars: 'music.pictureBars',
 		scope: 'music.pictureScope',
@@ -59,6 +82,7 @@
 
 	function pick(k: Kind) {
 		chosen = k;
+		if (k === 'shader') shaderPickedHere = true;
 		save(KEY, k);
 	}
 
@@ -81,17 +105,26 @@
 >
 	<!-- Drawn afresh at the new size when the screen fills or restores. -->
 	{#key full}
-		{#if chosen === 'spectrogram'}
+		{#if shown === 'spectrogram'}
 			<Spectrogram
 				{analyser}
 				{running}
 				{tall}
 				{full}
 			/>
-		{:else}
+		{:else if shown === 'shader' && shader}
+			<ShaderPicture
+				{analyser}
+				code={shader.code}
+				name={shader.name}
+				{running}
+				{tall}
+				{full}
+			/>
+		{:else if shown !== 'shader'}
 			<Visualizer
 				{analyser}
-				kind={chosen}
+				kind={shown}
 				{running}
 				{tall}
 				{full}
@@ -119,13 +152,15 @@
 		role="group"
 		aria-label={t('music.pictureGroup')}
 	>
-		{#each KINDS as k (k)}
+		{#each kinds as k (k)}
 			<button
-				class={['kind', chosen === k && 'on']}
-				aria-pressed={chosen === k}
+				class={['kind', shown === k && 'on']}
+				aria-pressed={shown === k}
 				onclick={() => pick(k)}
 			>
-				{t(LABELS[k])}
+				{k === 'shader' && shader
+					? shader.name
+					: t(LABELS[k as Exclude<Kind, 'shader'>])}
 			</button>
 		{/each}
 		<button

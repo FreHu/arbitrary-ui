@@ -63,6 +63,10 @@ export interface MessageArgs {
 	'music.quality.upsampled': { from: string | number; hz: string | number };
 	'music.resizeSongs': never;
 	'music.seek': never;
+	'music.shader.compile': { name: string | number };
+	'music.shader.fps': { fps: string | number; height: string | number; width: string | number };
+	'music.shader.lost': { name: string | number };
+	'music.shader.unavailable': { name: string | number };
 	'music.sidebar.playFolder': { name: string | number };
 	'music.sidebar.playFolderTitle': never;
 	'music.songs': { count: number; n: string | number };
