@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
+	import { tabAfterKey } from '@arbitrary-ui/viewer/render/tab-keys';
 	import { resolve } from '$app/paths';
 	import { exampleFromLink } from '@arbitrary-ui/core/examples';
 	import { parseHints } from '@arbitrary-ui/core/infer/hints';
@@ -166,10 +167,9 @@
 	});
 
 	function onKeydown(e: KeyboardEvent, i: number) {
-		const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-		if (!step) return;
+		const next = tabAfterKey(e.key, i, DEMOS.length);
+		if (next === undefined) return;
 		e.preventDefault();
-		const next = (i + step + DEMOS.length) % DEMOS.length;
 		current = DEMOS[next].id;
 		tabs[next]?.focus();
 	}
