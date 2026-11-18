@@ -2,7 +2,7 @@
 // same nodes, edges and subgraphs a flowchart has, so dagre places them and the same drawing
 // draws them: by Mermaid's documentation (https://mermaid.js.org/syntax/stateDiagram.html).
 // A line it can't read makes the whole diagram unread, and the block shows as its code.
-import { sourceLines } from './source-lines';
+import { lineBreaks, sourceLines } from './source-lines';
 import type {
 	Direction,
 	FlowCluster,
@@ -27,10 +27,7 @@ const TRANSITION = new RegExp(
 
 /** Mermaid's text: `<br>` a line break, `\n` too in a description. */
 const text = (raw: string) =>
-	raw
-		.trim()
-		.replace(/^"|"$/g, '')
-		.replace(/<br\s*\/?>|\\n/gi, '\n');
+	lineBreaks(raw.trim().replace(/^"|"$/g, '')).replace(/\\n/gi, '\n');
 
 /** The diagram `source` holds, as a flowchart to draw, or undefined when this can't read it whole. */
 export function parseStates(source: string): Flowchart | undefined {

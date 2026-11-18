@@ -4,7 +4,7 @@
 // unquoted text as its words run together (`title Orders per month` is "Orderspermonth"; here it
 // keeps its spaces) and only in ASCII letters, digits and `&+=*#_.-`. A statement it can't read leaves
 // the block as its code.
-import { sourceLines } from './source-lines';
+import { sourceLines, statementsOf } from './source-lines';
 
 export interface XySeries {
 	kind: 'bar' | 'line';
@@ -64,12 +64,6 @@ function items(list: string): string[] | undefined {
 	if (rejoined.length !== list.length || all.some((p) => !p)) return undefined;
 	return all;
 }
-
-/** A source line's statements: `;` ends one too, outside quotes. */
-const statements = (line: string) =>
-	(line.match(/(?:"[^"]*"|[^;"])+/g) ?? [])
-		.map((s) => s.trim())
-		.filter(Boolean);
 
 /** Up to 12 significant digits: a range's steps without float noise (0.30000000000000004). */
 const tidy = (n: number) => String(Number(n.toPrecision(12)));
@@ -132,7 +126,7 @@ export function parseXyChart(source: string): XyChart | undefined {
 			continue;
 		}
 		if (ACC.test(line)) continue;
-		if (!statements(line).every((s) => readStatement(s, chart, x)))
+		if (!statementsOf(line).every((s) => readStatement(s, chart, x)))
 			return undefined;
 	}
 	const labels = xLabels(chart.series, x.categories, x.range);

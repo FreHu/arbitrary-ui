@@ -2,6 +2,7 @@
 // subgraphs: the syntax people and LLMs write, by Mermaid's documentation
 // (https://mermaid.js.org/syntax/flowchart.html). A line it can't read makes the whole chart
 // unread: the block then shows as its code, which is better than a drawing that's wrong.
+import { decodeCodes, lineBreaks, statementsOf } from './source-lines';
 
 export type Direction = 'TB' | 'BT' | 'LR' | 'RL';
 
@@ -83,27 +84,13 @@ export function parseFlowchart(text: string): Flowchart | undefined {
 
 /** The text's statements: one a line, or several split by `;`, comments and blank lines left out. */
 function statements(text: string): string[] {
-	const out: string[] = [];
-	for (const raw of text.replace(/\r\n?/g, '\n').split('\n')) {
-		const line = raw.trim();
-		if (!line || line.startsWith('%%')) continue;
-		let quoted = false;
-		let depth = 0;
-		let from = 0;
-		for (let i = 0; i < line.length; i++) {
-			const c = line[i];
-			if (c === '"') quoted = !quoted;
-			else if (quoted) continue;
-			else if ('[({'.includes(c)) depth++;
-			else if (')]}'.includes(c)) depth = Math.max(0, depth - 1);
-			else if (c === ';' && depth === 0) {
-				out.push(line.slice(from, i).trim());
-				from = i + 1;
-			}
-		}
-		out.push(line.slice(from).trim());
-	}
-	return out.filter((s) => s && !s.startsWith('%%'));
+	return text
+		.replace(/\r\n?/g, '\n')
+		.split('\n')
+		.map((l) => l.trim())
+		.filter((l) => l && !l.startsWith('%%'))
+		.flatMap(statementsOf)
+		.filter((s) => !s.startsWith('%%'));
 }
 
 /** An id: letters and digits in any script, `_`, and `-` or `.` that don't start an edge. */
@@ -282,15 +269,6 @@ function labelledEdge(s: string): Edge | undefined {
 	};
 }
 
-/** Mermaid's named character codes (`#quot;`), which stand in for what its syntax would read. */
-const NAMED_CODES = {
-	quot: '"',
-	amp: '&',
-	lt: '<',
-	gt: '>',
-	nbsp: ' '
-};
-
 /** A label as written: quotes off, `<br>` a line break, Mermaid's `#quot;` codes and markdown marks resolved. */
 function labelText(raw: string): string {
 	let s = raw.trim();
@@ -298,14 +276,7 @@ function labelText(raw: string): string {
 	// A markdown string: "`**bold** text`".
 	if (s.startsWith('`') && s.endsWith('`') && s.length >= 2)
 		s = s.slice(1, -1).replace(/\*\*(.+?)\*\*|\*(.+?)\*|_(.+?)_/g, '$1$2$3');
-	return s
-		.replace(/<br\s*\/?>/gi, '\n')
-		.replace(/<[^>]+>/g, '')
-		.replace(/#(\d+);/g, (_, n: string) => String.fromCodePoint(Number(n)))
-		.replace(
-			/#(quot|amp|lt|gt|nbsp);/g,
-			(_, n: keyof typeof NAMED_CODES) => NAMED_CODES[n]
-		)
+	return decodeCodes(lineBreaks(s).replace(/<[^>]+>/g, ''))
 		.replace(/\bfa[bsr]?:fa-[\w-]+\s*/g, '')
 		.trim();
 }
