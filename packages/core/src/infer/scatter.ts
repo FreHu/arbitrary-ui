@@ -29,12 +29,15 @@ export function correlation(xs: number[], ys: number[]): number | undefined {
 	return sxx && syy ? sxy / Math.sqrt(sxx * syy) : undefined;
 }
 
-/** An axis over the values: round ends just outside them and at most `count` round steps between. */
+/**
+ * An axis over the values: round ends just outside them and at most `count` round steps between,
+ * and the decimals a tick needs to show its step.
+ */
 export function axis(
 	lo: number,
 	hi: number,
 	count = 5
-): { min: number; max: number; ticks: number[] } {
+): { min: number; max: number; ticks: number[]; digits: number } {
 	if (lo === hi) {
 		const pad = Math.abs(lo) / 10 || 1;
 		[lo, hi] = [lo - pad, hi + pad];
@@ -50,6 +53,7 @@ export function axis(
 	return {
 		min,
 		max,
-		ticks
+		ticks,
+		digits
 	};
 }

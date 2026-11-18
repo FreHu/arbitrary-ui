@@ -20,7 +20,8 @@ describe('axis', () => {
 		expect(axis(3, 97)).toEqual({
 			min: 0,
 			max: 100,
-			ticks: [0, 20, 40, 60, 80, 100]
+			ticks: [0, 20, 40, 60, 80, 100],
+			digits: 0
 		});
 		expect(axis(0.12, 0.31).ticks).toEqual([0.1, 0.15, 0.2, 0.25, 0.3, 0.35]);
 	});

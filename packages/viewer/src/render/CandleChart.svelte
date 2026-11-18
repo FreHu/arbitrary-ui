@@ -67,14 +67,11 @@
 		formatValue(column, v, undefined, format, hint).text;
 	const priceText = (v: number) => valueText(candles.columns.close, v);
 	/** An axis price with as many decimals as its step needs: €46, not €46.00. */
-	const tickText = (v: number) => {
-		const step = prices.ticks[1] - prices.ticks[0];
-		const decimals = Math.max(0, -Math.floor(Math.log10(step)));
-		return valueText(candles.columns.close, v, {
+	const tickText = (v: number) =>
+		valueText(candles.columns.close, v, {
 			...hintOf(candles.columns.close),
-			decimals
+			decimals: prices.digits
 		});
-	};
 	const volumeText = (v: number) =>
 		candles.columns.volume ? valueText(candles.columns.volume, v) : '';
 	const timeText = (value: unknown) =>
