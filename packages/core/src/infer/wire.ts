@@ -102,15 +102,11 @@ export function parseResponse(text: string, name?: string): Parsed {
 		}
 		const { value, duplicates } = readYaml(text);
 		if (typeof value === 'object' && value !== null) {
-			const comments = text.includes('#') ? yamlComments(text) : {};
 			return noting(
-				Object.keys(comments).length
-					? {
-							value,
-							yaml: true,
-							comments
-						}
-					: { value, yaml: true },
+				withHints(
+					{ value, yaml: true },
+					text.includes('#') ? yamlComments(text) : {}
+				),
 				duplicates
 			);
 		}
@@ -133,13 +129,7 @@ const withHints = (r: Parsed, hints: Hints): Parsed =>
 
 function readXml(text: string): Parsed {
 	const { value, comments } = parseXml(text);
-	return Object.keys(comments).length
-		? {
-				value,
-				xml: true,
-				comments
-			}
-		: { value, xml: true };
+	return withHints({ value, xml: true }, comments);
 }
 
 /**
