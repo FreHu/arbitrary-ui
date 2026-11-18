@@ -41,14 +41,7 @@
 	$effect(() =>
 		onchange({
 			view,
-			// Numbers, dates and times as VS Code writes them until the reader picks.
-			format: {
-				...settings.format,
-				locale: settings.format.locale ?? navigator.language,
-				timeZone:
-					settings.format.timeZone
-					?? Intl.DateTimeFormat().resolvedOptions().timeZone
-			},
+			format: settings.formatOrBrowser,
 			paging: settings.paging,
 			fonts: settings.fonts
 		})

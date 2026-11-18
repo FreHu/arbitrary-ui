@@ -17,7 +17,10 @@ import { builtInTheme } from '@arbitrary-ui/viewer/themes/index';
 import { flushSync, mount } from 'svelte';
 import { oneOf } from '@arbitrary-ui/core/input/storage';
 import { DOCUMENT_VIEWS, VIEW_KEY } from '@arbitrary-ui/viewer/render/views';
-import { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
+import {
+	browserFormat,
+	DisplaySettings
+} from '@arbitrary-ui/viewer/settings.svelte.ts';
 import { kept } from './kept';
 import Toolbar from './Toolbar.svelte';
 import './webview.css';
@@ -70,10 +73,7 @@ const settings = (m: {
 	theme: string;
 	webMedia: boolean;
 }) => ({
-	format: {
-		locale: navigator.language,
-		timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone
-	},
+	format: browserFormat(),
 	theme: builtInTheme(m.theme)?.css ?? '',
 	language: m.language,
 	webMedia: webMedia(m.webMedia),

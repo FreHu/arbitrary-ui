@@ -79,11 +79,7 @@
 
 	const current = $derived(captures.find((c) => c.id === chosen));
 	const summary = $derived(current && summaries.get(current.id));
-	// Numbers and dates as the browser writes them until the reader picks.
-	const format = $derived({
-		...settings.format,
-		locale: settings.format.locale ?? navigator.language
-	});
+	const format = $derived(settings.formatOrBrowser);
 
 	/** How the picked response is shown, as a pane of the web app shows a document. */
 	let view = $state(oneOf(loadSetting(VIEW_KEY), DOCUMENT_VIEWS, 'preview'));

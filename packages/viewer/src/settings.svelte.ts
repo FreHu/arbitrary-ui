@@ -14,6 +14,12 @@ import { pageVariables } from './themes/page';
 import { cssForPage } from './render/web-css';
 import type { Fonts } from './types';
 
+/** The browser's language and time zone, the format a host shows until the reader picks. */
+export const browserFormat = () => ({
+	locale: navigator.language,
+	timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone
+});
+
 export const THEME_CHOICES = ['system', 'light', 'dark'] as const;
 export type ThemeChoice = (typeof THEME_CHOICES)[number];
 
@@ -119,6 +125,16 @@ export class DisplaySettings {
 		dates: this.dates,
 		keys: this.keys
 	});
+
+	/** `format`, numbers, dates and times as the browser writes them until the reader picks. */
+	get formatOrBrowser() {
+		const browser = browserFormat();
+		return {
+			...this.format,
+			locale: this.format.locale ?? browser.locale,
+			timeZone: this.format.timeZone ?? browser.timeZone
+		};
+	}
 
 	/** How the reader wants tables paged, as the viewer takes it. */
 	readonly paging: Paging = $derived({
