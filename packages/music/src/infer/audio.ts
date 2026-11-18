@@ -7,7 +7,7 @@ import {
 import {
 	HTTP_URL,
 	isFiniteNumber,
-	isPlainObject,
+	keyInEveryRow,
 	localPath
 } from '@arbitrary-ui/core/infer/guards';
 import { keyWords } from '@arbitrary-ui/core/infer/keys';
@@ -168,16 +168,9 @@ export function audioOf(
 
 /** The key every row holds its sound under, for rows to play one after another; else undefined. */
 export function soundColumn(rows: unknown): string | undefined {
-	if (!Array.isArray(rows) || !rows.length) return undefined;
-	const first: unknown = rows[0];
-	if (!isPlainObject(first)) return undefined;
-	return Object.keys(first).find((k) =>
-		rows.every(
-			(r) =>
-				isPlainObject(r)
-				&& typeof r[k] === 'string'
-				&& !!audioOf(r[k], keyWords(k), r)
-		)
+	return keyInEveryRow(
+		rows,
+		(r, k) => typeof r[k] === 'string' && !!audioOf(r[k], keyWords(k), r)
 	);
 }
 

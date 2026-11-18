@@ -11,6 +11,22 @@ export function isPlainObject(v: unknown): v is Record<string, unknown> {
 	return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
 
+/**
+ * The first key of the first row under which every row holds what `holds` accepts: the column a
+ * view of rows plays or shows (a playlist's sounds). Undefined unless they're all objects.
+ */
+export function keyInEveryRow(
+	rows: unknown,
+	holds: (row: Record<string, unknown>, key: string) => boolean
+): string | undefined {
+	if (!Array.isArray(rows) || !rows.length) return undefined;
+	const first: unknown = rows[0];
+	if (!isPlainObject(first)) return undefined;
+	return Object.keys(first).find((k) =>
+		rows.every((r) => isPlainObject(r) && holds(r, k))
+	);
+}
+
 export const HTTP_URL = /^https?:\/\/\S+$/i;
 
 /**
