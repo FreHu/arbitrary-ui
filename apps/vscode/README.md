@@ -18,7 +18,7 @@ Nothing you open leaves your machine: the preview fetches nothing from the inter
 For `orders.json`, the preview also reads:
 
 - `orders.hints.json`: how to show each field (columns, formats, labels, chips, charts). VS Code completes and checks these files.
-- `orders.schema.json`: a JSON Schema, read as hints: titles name fields, descriptions explain them.
+- `orders.schema.json`: a JSON Schema, read as hints: titles name fields, descriptions explain them. **Make JSON Schema from the Data with Arbitrary UI** (Command Palette, or the preview's **…** menu) writes one from the data, as `arbitrary-ui infer-schema` does, and opens it; it asks before replacing one, and names the values it left out as likely mistakes, which the preview flags.
 - `orders.cs.labels.json`: the data worded in one language, used when VS Code is in that language; `orders.labels.json` words it in every language at once.
 - `labels.json` in its folder, or in any folder above it up to the workspace folder (the nearest wins): the wording of every data file there, by field name, in every language. A comparison takes the one of the folder holding all its files.
 - `orders.css`: your own styles on top of the theme.

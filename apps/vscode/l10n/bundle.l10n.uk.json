@@ -14,5 +14,9 @@
 	"Not now": "Не зараз",
 	"Arbitrary UI: that didn't work: {reason}": "Arbitrary UI: не вдалося: {reason}",
 	"Arbitrary UI: what lies beside the data has problems: {files}": "Arbitrary UI: у файлах поруч із даними є помилки: {files}",
-	"Arbitrary UI: couldn't read {name} ({reason}); the preview isn't up to date.": "Arbitrary UI: не вдалося прочитати {name} ({reason}); попередній перегляд застарів."
+	"Arbitrary UI: couldn't read {name} ({reason}); the preview isn't up to date.": "Arbitrary UI: не вдалося прочитати {name} ({reason}); попередній перегляд застарів.",
+	"Replace": "Замінити",
+	"Arbitrary UI: {name} is already beside the data. Write a schema made from the data over it?": "Arbitrary UI: {name} уже лежить поруч із даними. Записати замість нього схему, створену з даних?",
+	"Arbitrary UI: wrote {name}, but couldn't check the data against it: {reason}": "Arbitrary UI: {name} записано, але перевірити дані за нею не вдалося: {reason}",
+	"Arbitrary UI: wrote {name}. Values that look like mistakes are left outside it, and the preview flags them: {values}": "Arbitrary UI: {name} записано. Значення, схожі на помилки, лишилися поза нею, і попередній перегляд їх позначає: {values}"
 }

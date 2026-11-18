@@ -8,5 +8,6 @@
 	"config.theme.plain": "Výchozí vzhled",
 	"config.followCursor.description": "Náhled ukazuje hodnotu, na které stojí kurzor v editoru. Dokud má soubor neuložené změny, nedělá to: náhled ukazuje, co je uložené.",
 	"config.saveViewAutomatically.description": "Co v tabulkách náhledu změníte, se hned zapíše do pokynů souboru (name.hints.json vedle něj). Vypnuto to čeká na „Uložit do pokynů“.",
-	"config.loadWebMedia.description": "Načítat obrázky a zvuky z webu v náhledu bez ptaní. Když se některý načte, jeho web se dozví vaši IP adresu a že jste soubor otevřeli. Vypnuto se každý nejdřív zeptá a markdown nabídne, že své obrázky zobrazí."
+	"config.loadWebMedia.description": "Načítat obrázky a zvuky z webu v náhledu bez ptaní. Když se některý načte, jeho web se dozví vaši IP adresu a že jste soubor otevřeli. Vypnuto se každý nejdřív zeptá a markdown nabídne, že své obrázky zobrazí.",
+	"command.inferSchema": "Vytvořit JSON Schema z dat pomocí Arbitrary UI"
 }

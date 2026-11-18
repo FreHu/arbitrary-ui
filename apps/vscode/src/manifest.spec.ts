@@ -42,7 +42,11 @@ const manifest = JSON.parse(read('../package.json')) as {
 		}[];
 	};
 };
-const host = read('./extension.ts');
+/** The extension host's code: `extension.ts` and the modules beside it. */
+const host = readdirSync(new URL('.', import.meta.url))
+	.filter((f) => f.endsWith('.ts') && !f.endsWith('.spec.ts'))
+	.map((f) => read(`./${f}`))
+	.join('\n');
 
 /** The manifest's words: `package.nls.json` in English, `package.nls.<lang>.json` for each translation. */
 const nls = Object.fromEntries(

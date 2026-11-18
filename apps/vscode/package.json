@@ -95,6 +95,10 @@
 			{
 				"command": "arbitraryUi.previewFolder",
 				"title": "%command.previewFolder%"
+			},
+			{
+				"command": "arbitraryUi.inferSchema",
+				"title": "%command.inferSchema%"
 			}
 		],
 		"customEditors": [
@@ -190,6 +194,10 @@
 				{
 					"command": "arbitraryUi.previewFolder",
 					"when": "false"
+				},
+				{
+					"command": "arbitraryUi.inferSchema",
+					"when": "activeWebviewPanelId == 'arbitraryUi.preview' || resourceFilename =~ /^(?!.*\\.hints\\.json$)(?!(.*\\.)?labels\\.json$)(?![a-z]{2,3}(-[a-z0-9]{2,8})*\\.ui\\.(json|ya?ml)$).*\\.(jsonc?|ya?ml|csv|tsv|log|jsonl|ndjson|xml|rss|atom|lrc)$/i"
 				}
 			],
 			"explorer/context": [
@@ -214,6 +222,11 @@
 					"command": "arbitraryUi.openPreview",
 					"when": "resourceFilename =~ /^(?!.*\\.hints\\.json$)(?!(.*\\.)?labels\\.json$)(?![a-z]{2,3}(-[a-z0-9]{2,8})*\\.ui\\.(json|ya?ml)$).*\\.(jsonc?|ya?ml|csv|tsv|log|jsonl|ndjson|xml|rss|atom|lrc)$/i",
 					"group": "navigation"
+				},
+				{
+					"command": "arbitraryUi.inferSchema",
+					"when": "activeWebviewPanelId == 'arbitraryUi.preview'",
+					"group": "1_schema"
 				}
 			]
 		}

@@ -28,6 +28,7 @@ import {
 import '@arbitrary-ui/shipped/install-core';
 import * as vscode from 'vscode';
 import { webviewCsp } from './csp';
+import { writeDataSchema } from './schema-command';
 import {
 	isPanelState,
 	KEPT_STATE,
@@ -120,6 +121,26 @@ export function activate(context: vscode.ExtensionContext) {
 					.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
 					.map((n) => vscode.Uri.joinPath(folder, n));
 				compare(context, files, fileName(folder));
+			}
+		),
+		// From the preview's own menu, VS Code passes the panel's address: the file it shows. The
+		// preview stays on the data, now checked against the schema, while the schema opens.
+		vscode.commands.registerCommand(
+			'arbitraryUi.inferSchema',
+			(uri?: vscode.Uri) => {
+				const fromPreview = uri?.scheme === 'webview-panel';
+				const data = fromPreview
+					? preview?.uri
+					: (uri
+						?? vscode.window.activeTextEditor?.document.uri
+						?? preview?.uri);
+				if (!data) return;
+				const shown = preview?.shows(data);
+				inBackground(
+					writeDataSchema(data).then(() => {
+						if (shown) preview?.follow(data);
+					})
+				);
 			}
 		),
 		// The webview keeps what it shows as its state; VS Code hands that back after a restart.
@@ -643,7 +664,8 @@ abstract class Panel {
 
 /** The preview: the active data file, with its hints and CSS. */
 class Following extends Panel {
-	private uri!: vscode.Uri;
+	/** The file it shows; `follow` changes it. */
+	uri!: vscode.Uri;
 	private sidecars!: {
 		hints: vscode.Uri;
 		css: vscode.Uri;
