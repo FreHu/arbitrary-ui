@@ -15,7 +15,7 @@ How to change what the preview shows and how it looks. Everything here lives in 
 
 ## Hints
 
-The Hints tab takes a JSON object. Each key says which field it applies to; each value says how to render it. The editor checks and completes it as you type.
+The Hints tab takes a JSON object. Each key says which field it applies to; each value says how to render it. The editor checks and completes it as you type, and **Reference** beside it shows what the option under the cursor does, its values listed with what each does (in the web app; the Hints schema example lists every option the same way).
 
 Most of what a table's menus set can also go into the hints: sort, filters, totals, grouping and its chart, a scatter plot, the page size, hidden, pinned and below-the-row columns, their widths, fields pulled up from nested objects, colour scales, date styles and conversions. A column hidden or shown is written only where it differs from hiding the columns few rows fill. Until they're in the hints, a strip above the preview offers **Save to hints**, which writes them on the table's own path (`"$.orders"`, `"$.orders[].status"`), leaving the rest of the file as it was, **Always save**, which does the same and from then on saves every file's table changes at once, and **Discard**. The settings turn always saving off again (**Save table changes to hints** in the web app, `arbitraryUi.saveViewAutomatically` in VS Code). A table opened inside a list's row is written for every row's (`"$.orders[].lineItems"`), as they share one layout; a pivot's or a grouped table's isn't written.
 

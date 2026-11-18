@@ -1,6 +1,8 @@
 import {
 	applyEdits,
 	findNodeAtLocation,
+	findNodeAtOffset,
+	getNodePath,
 	getNodeValue,
 	modify,
 	parse,
@@ -112,4 +114,31 @@ function layOut(value: unknown, unit: string, depth: number): string {
 		([k, v]) => `${inner}${JSON.stringify(k)}: ${layOut(v, unit, depth + 1)}`
 	);
 	return `{\n${lines.join(',\n')}\n${close}}`;
+}
+
+/**
+ * What the cursor at `offset` in a hints file's text is on: an option of a key (`"view"` in
+ * `"$": { "view": "code" }`) and, on the option's own value, that value. Undefined between keys or
+ * on a key itself (`"$"`).
+ */
+export function optionAt(
+	text: string,
+	offset: number
+): { option: string; value?: unknown } | undefined {
+	const root = parseTree(text, [], {
+		allowTrailingComma: true,
+		disallowComments: false
+	});
+	const node = root && findNodeAtOffset(root, offset, true);
+	if (!node) return undefined;
+	const path = getNodePath(node);
+	if (path.length < 2) return undefined;
+	const isKey =
+		node.parent?.type === 'property' && node.parent.children?.[0] === node;
+	const onValue =
+		path.length === 2
+		&& !isKey
+		&& node.type !== 'object'
+		&& node.type !== 'array';
+	return { option: String(path[1]), ...(onValue && { value: node.value }) };
 }

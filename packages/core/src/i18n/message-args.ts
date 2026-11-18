@@ -60,6 +60,9 @@ export interface MessageArgs {
 	'app.headingsLabels': never;
 	'app.headingsTitle': never;
 	'app.hideDocuments': never;
+	'app.hintReference': never;
+	'app.hintReferencePane': never;
+	'app.hintReferenceTitle': never;
 	'app.hintsError': { error: string | number };
 	'app.keepMine': never;
 	'app.keepMineTitle': never;
@@ -94,6 +97,7 @@ export interface MessageArgs {
 	'app.rereadFailed': { name: string | number; reason: string | number };
 	'app.resetExample': never;
 	'app.resetExampleTitle': never;
+	'app.resizeReference': never;
 	'app.resizeResults': never;
 	'app.resizeRows': never;
 	'app.resizeSidebar': never;

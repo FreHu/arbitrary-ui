@@ -17,7 +17,7 @@
 	"markdownDescription": {
 		"label": "Description"
 	},
-	"$.additionalProperties.properties": {
+	"properties": {
 		"cards": true
 	}
 }

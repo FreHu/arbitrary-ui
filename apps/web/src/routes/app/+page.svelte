@@ -166,6 +166,7 @@
 	import FilesSection from './FilesSection.svelte';
 	import ThemesSection from './ThemesSection.svelte';
 	import Splitter from '@arbitrary-ui/viewer/render/Splitter.svelte';
+	import HintReference from './HintReference.svelte';
 	import {
 		Workspace,
 		isCurrent,
@@ -248,7 +249,9 @@
 		tab: 'arbitrary-ui:tab',
 		sidebar: 'arbitrary-ui:sidebar',
 		current: 'arbitrary-ui:current',
-		exportAs: 'arbitrary-ui:export-as'
+		exportAs: 'arbitrary-ui:export-as',
+		hintReference: 'arbitrary-ui:hint-reference',
+		referenceShare: 'arbitrary-ui:reference-share'
 	};
 
 	/** localStorage holds ~5 MB per origin; bigger documents are not persisted. */
@@ -1021,6 +1024,30 @@
 	const findResults = $props.id();
 	/** Where the data editor's cursor rests, as a path into the data, for the header. */
 	let cursorPath = $state<Path>();
+	/** Where the hints editor's cursor rests, for the reference beside it. */
+	let hintsCursor = $state<number>();
+	/** The hints reference beside the Hints tab, as the reader last left it. */
+	let hintReference = $state(load(STORE.hintReference) === 'on');
+	$effect(() => {
+		if (hintReference) save(STORE.hintReference, 'on');
+		else remove(STORE.hintReference);
+	});
+	/** The reference's share of the hints tab, in percent; under the hints where the tab is narrow. */
+	let referenceShare = $state(
+		Math.min(85, Math.max(15, Number(load(STORE.referenceShare)) || 40))
+	);
+	$effect(() => save(STORE.referenceShare, String(Math.round(referenceShare))));
+	let hintsSplitEl = $state<HTMLElement>();
+	let hintsSplitWidth = $state(0);
+	const referenceStacked = $derived(
+		hintsSplitWidth > 0 && hintsSplitWidth < 640
+	);
+	function referenceAt(e: PointerEvent) {
+		const r = hintsSplitEl!.getBoundingClientRect();
+		return referenceStacked
+			? ((r.bottom - e.clientY) / r.height) * 100
+			: ((r.right - e.clientX) / r.width) * 100;
+	}
 	$effect(() => {
 		void shownName;
 		cursorPath = undefined;
@@ -1592,6 +1619,16 @@
 						{dirty ? t('app.save') : t('app.saved')}
 					</button>
 				{/if}
+				{#if pane.tab === 'hints'}
+					<button
+						class="icon-button reference"
+						aria-pressed={hintReference}
+						use:tooltip={t('app.hintReferenceTitle')}
+						onclick={() => (hintReference = !hintReference)}
+					>
+						{t('app.hintReference')}
+					</button>
+				{/if}
 				<!-- Monaco formats JSON only. -->
 				{#if !(pane.tab === 'data' && textFormat !== 'json')}
 					<button
@@ -1622,23 +1659,55 @@
 							(cursorPath = pathAt(text, offset, textFormat))}
 					/>
 				{:else if id === 'hints'}
-					<MonacoEditor
-						bind:this={pane.of.hints}
-						share="hints"
-						bind:value={hintsText}
-						{dark}
-						look="{display.look} {fonts}"
-						uri={HINTS_URI}
-					/>
-					{#if !hintsText.trim()}
-						<div class="placeholder">
-							{`{
+					<div
+						bind:this={hintsSplitEl}
+						bind:clientWidth={hintsSplitWidth}
+						class="hints-split"
+						class:referenced={hintReference}
+						class:stacked={referenceStacked}
+						style:--reference="{referenceShare}%"
+					>
+						<div class="hints-editor">
+							<MonacoEditor
+								bind:this={pane.of.hints}
+								share="hints"
+								bind:value={hintsText}
+								{dark}
+								look="{display.look} {fonts}"
+								uri={HINTS_URI}
+								oncursor={(offset) => (hintsCursor = offset)}
+							/>
+							{#if !hintsText.trim()}
+								<div class="placeholder">
+									{`{
   "amount": { "format": "money", "currency": "EUR" },
   "$.orders[].internalId": { "hidden": true },
   "orders": { "columns": ["id", "customer", "amount"] }
 }`}
+								</div>
+							{/if}
 						</div>
-					{/if}
+						{#if hintReference}
+							<Splitter
+								bind:value={referenceShare}
+								bind:dragging
+								across={referenceStacked}
+								min={MIN_SPLIT}
+								max={100 - MIN_SPLIT}
+								reset={40}
+								step={2}
+								at={referenceAt}
+								label={t('app.resizeReference')}
+								title={t('app.resizeSplitTitle')}
+							/>
+							<HintReference
+								text={hintsText}
+								offset={hintsCursor}
+								format={settings.format}
+								theme={settings.theme}
+							/>
+						{/if}
+					</div>
 				{:else if id === 'css'}
 					<MonacoEditor
 						bind:this={pane.of.css}
@@ -2772,10 +2841,29 @@
 				}
 			}
 		}
-		.format {
+		.format,
+		.reference {
 			padding: 0.25rem 0.5rem;
 			font-size: var(--text-xs);
 			line-height: var(--text-xs--line-height);
+		}
+		/* The reference beside the hints where the pane is wide, under them where it isn't. */
+		.hints-split {
+			display: grid;
+			grid-template-rows: 100%;
+			height: 100%;
+			&.referenced {
+				grid-template-columns: minmax(0, 1fr) auto minmax(0, var(--reference));
+			}
+			&.referenced.stacked {
+				grid-template-rows: minmax(0, 1fr) auto minmax(0, var(--reference));
+				grid-template-columns: minmax(0, 1fr);
+			}
+		}
+		.hints-editor {
+			position: relative;
+			min-width: 0;
+			min-height: 0;
 		}
 		.placeholder {
 			pointer-events: none;

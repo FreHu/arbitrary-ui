@@ -193,6 +193,9 @@ app:
   format: 'Format'
   # Tooltip on the Format button.
   formatTitle: "Tidy the indentation and spacing of the current tab's text"
+  hintReference: 'Reference'
+  hintReferenceTitle: 'What the option under the cursor does, and each of its values; elsewhere, every option'
+  hintReferencePane: 'Hints reference'
   # Warning at the top of the page. {time} is a clock time, e.g. 14:03:22; {action} is the last
   # thing the user did, e.g. "sort column Price", mostly in English.
   frozeNever: 'The page froze last time ({time} UTC, it never recovered). Last action: {action}.'
@@ -290,6 +293,7 @@ app:
   # Screen-reader name of the draggable divider between the editor (left) and the preview (right).
   resizeSplit: 'Resize editor and preview'
   # Tooltip on the draggable dividers between panes.
+  resizeReference: 'Resize the hints reference'
   resizeSplitTitle: 'Drag to resize, double-click to reset'
   # Button label above the editor. A verb: writes the text to its file on disk.
   save: 'Save'

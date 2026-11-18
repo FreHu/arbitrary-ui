@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { editHints, formatHints } from './hints-edit';
+import { editHints, formatHints, optionAt } from './hints-edit';
 import { parseHints } from './hints';
 
 describe('formatHints', () => {
@@ -130,5 +130,23 @@ describe('editHints', () => {
 					}
 				])
 			).toBe(text);
+	});
+});
+
+describe('optionAt', () => {
+	const text =
+		'{\n\t// orders\n\t"$": { "view": "code", "convert": { "to": "EUR" } }\n}';
+	const at = (s: string, past = 1) => optionAt(text, text.indexOf(s) + past);
+	it('names the option the cursor is on, its key or its value, and the value', () => {
+		expect(at('"view"')).toEqual({ option: 'view' });
+		expect(at('"code"')).toEqual({ option: 'view', value: 'code' });
+		expect(at('"to"')).toEqual({ option: 'convert' });
+		expect(at('"EUR"')).toEqual({ option: 'convert' });
+	});
+	it('nothing on a key of the file, between keys, or in a comment', () => {
+		expect(at('"$"')).toBeUndefined();
+		expect(at('// orders', 3)).toBeUndefined();
+		expect(optionAt(text, 0)).toBeUndefined();
+		expect(optionAt('{ "$": { "view": ', 15)).toEqual({ option: 'view' });
 	});
 });

@@ -146,6 +146,9 @@ app:
   format: 'Formátovat'
   # Tooltip on the Format button.
   formatTitle: 'Upravit odsazení a mezery v textu aktuální karty'
+  hintReference: 'Příručka'
+  hintReferenceTitle: 'Co dělá volba pod kurzorem a každá její hodnota; jinde všechny volby'
+  hintReferencePane: 'Příručka k pokynům'
   # Warning at the top of the page. {time} is a clock time, e.g. 14:03:22; {action} is the last
   # thing the user did, e.g. "sort column Price", mostly in English.
   frozeNever: 'Stránka minule zamrzla ({time} UTC, už se nevzpamatovala). Poslední akce: {action}.'
@@ -244,6 +247,7 @@ app:
   # Screen-reader name of the draggable divider between the editor (left) and the preview (right).
   resizeSplit: 'Změnit poměr editoru a náhledu'
   # Tooltip on the draggable dividers between panes.
+  resizeReference: 'Změnit velikost příručky'
   resizeSplitTitle: 'Tažením změníte velikost, dvojklikem obnovíte'
   # Button label above the editor. A verb: writes the text to its file on disk.
   save: 'Uložit'
