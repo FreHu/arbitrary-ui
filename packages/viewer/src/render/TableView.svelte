@@ -1963,7 +1963,7 @@
 					>
 						<SpriteIcon
 							name="chevron-right"
-							class="au-expand-chevron"
+							class="au-expand-chevron line-icon"
 						/>
 						{refTarget(v, c)!.name}
 					</button>
@@ -1979,7 +1979,7 @@
 					>
 						<SpriteIcon
 							name="chevron-right"
-							class="au-expand-chevron"
+							class="au-expand-chevron line-icon"
 						/>
 						<Primitive
 							key={primitiveKey(row, c)}
@@ -2011,7 +2011,7 @@
 						>
 							<SpriteIcon
 								name="chevron-right"
-								class="au-expand-chevron"
+								class="au-expand-chevron line-icon"
 							/>
 						</button>
 					</span>

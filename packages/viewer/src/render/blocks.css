@@ -184,6 +184,7 @@
 	   baseline, then moves down to centre on the capitals. Moved rather than vertical-align'ed, as
 	   a flex item ignores vertical-align. --line-icon-size sets its size, in em. */
 	.line-icon {
+		display: inline-block;
 		position: relative;
 		top: calc(0.5 * var(--line-icon-size, 1em) - 0.5cap);
 		flex-shrink: 0;

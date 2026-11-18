@@ -236,7 +236,10 @@
 			use:tooltip={t('value.cutValue')}
 			aria-label={t('value.cutValue')}
 		>
-			<IconTriangleAlert aria-hidden="true" />
+			<IconTriangleAlert
+				class="line-icon"
+				aria-hidden="true"
+			/>
 		</span>
 	{/if}
 	{#if summary && (f.aria || f.code)}
@@ -270,7 +273,10 @@
 				use:tooltip={f.warning}
 				aria-label={f.warning}
 			>
-				<IconTriangleAlert aria-hidden="true" />
+				<IconTriangleAlert
+					class="line-icon"
+					aria-hidden="true"
+				/>
 			</span>
 			<span class="mono damaged-text">{f.text}</span>
 		</span>
@@ -608,7 +614,6 @@
 		}
 		.warning {
 			flex-shrink: 0;
-			align-self: center;
 			color: var(--color-warn);
 		}
 		.damaged-text {
@@ -650,13 +655,8 @@
 			margin-left: 0;
 		}
 		.au-cut-value {
-			display: inline-flex;
 			margin-inline-end: 0.25rem;
-			vertical-align: -0.125em;
-			& :global(svg) {
-				width: 0.875em;
-				height: 0.875em;
-			}
+			--line-icon-size: 0.875em;
 		}
 		.opened > .copy {
 			position: absolute;

@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-18
 
+- A section's chevron, a cell's opener chevron and the warning on a damaged or cut-short value centre on their text's capitals in every theme and font.
 - A table's heading icons centre on the heading in every theme and font, and a list of chips in a cell sits on its row's line instead of above it.
 - A field's icon, a yes/no mark and a chip centre on the label's capitals in every theme, with the system's fonts and at any font size; badges such as "not found" take the chips' pill shape, and rows with an ID or `null` are no longer taller than the rest.
 - A list that mixes yes/no values with others (`[true, "left", "right", false]`) shows them as written, `true` and `false`, instead of as a tick and a cross.

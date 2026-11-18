@@ -22,8 +22,8 @@ const order = {
 	notes: null
 };
 
-/** How far apart two things may be: pixel snapping alone moves a box by up to half a pixel. */
-const TOLERANCE = 0.5;
+/** How far apart two things may be: layout positions are fractional, so this is rounding, not a nudge. */
+const TOLERANCE = 0.2;
 
 /** The y of an element's first line's baseline. */
 function baselineOf(el: Element): number {
@@ -126,9 +126,14 @@ const offLine = (text: Element, marks: Iterable<Element>) => {
 };
 
 describe('a table lines up', () => {
-	const rows = [order, {
- ...order, paid: false, status: 'returned' 
-}];
+	const rows = [
+		order,
+		{
+			...order,
+			paid: false,
+			status: 'returned'
+		}
+	];
 	for (const c of CASES) {
 		it(`in ${c.name}: the headings' icons on their capitals, each row's marks and chips on its text's`, async () => {
 			await page.viewport(1400, 1000);
@@ -162,6 +167,39 @@ describe('a table lines up', () => {
 				off.push(...offLine(name, tr.querySelectorAll('.au-bool, .au-chip')));
 			}
 			expect(heads.length).toBeGreaterThan(5);
+			expect(off).toEqual([]);
+		});
+	}
+});
+
+describe('what opens lines up', () => {
+	const doc = {
+		customer: { city: 'Brno', address: { street: 'Main 1' } },
+		orders: [
+			{ id: 1, lines: { pen: 2, ink: 1 } },
+			{ id: 2, lines: { pen: 1, ink: 3 } }
+		]
+	};
+	for (const c of CASES) {
+		it(`in ${c.name}: a section's chevron and a cell's opener on their text's capitals`, async () => {
+			await page.viewport(1400, 1000);
+			if (c.rootPx) document.documentElement.style.fontSize = `${c.rootPx}px`;
+			if (c.fonts) document.documentElement.dataset.fonts = c.fonts;
+			await render(Preview, {
+				value: doc,
+				theme: c.theme ? builtInTheme(c.theme)!.css : undefined
+			});
+			await expect
+				.poll(() => document.querySelector('.au-expand'))
+				.toBeTruthy();
+			await document.fonts.ready;
+			const titles = [...document.querySelectorAll('.au-section-title')];
+			const openers = [...document.querySelectorAll('.au-expand')];
+			expect(titles.length).toBeGreaterThan(1);
+			expect(openers.length).toBe(2);
+			const off = [...titles, ...openers].flatMap((el) =>
+				offLine(el, el.querySelectorAll(':scope > svg'))
+			);
 			expect(off).toEqual([]);
 		});
 	}

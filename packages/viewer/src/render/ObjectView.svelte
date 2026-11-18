@@ -355,7 +355,7 @@
 			>
 				<!-- Turned by its own section only: `group-open` would follow any open section around it. -->
 				<IconChevronRight
-					class="chevron"
+					class="chevron line-icon"
 					aria-hidden="true"
 				/>
 				<span
@@ -494,9 +494,6 @@
 			}
 		}
 		.title :global(.chevron) {
-			width: 0.875rem;
-			height: 0.875rem;
-			align-self: center;
 			color: var(--color-muted);
 		}
 		.step {
