@@ -41,8 +41,9 @@
 {/snippet}
 
 <SidebarSection
-	id="themes"
+	id="theme-list"
 	title={t('sidebar.themes')}
+	startsClosed
 >
 	{#snippet icon()}
 		<IconPalette aria-hidden="true" />

@@ -1,5 +1,5 @@
 <script lang="ts">
-	// A sidebar section whose heading folds it away; it stays folded on the next visit.
+	// A sidebar section whose heading folds it away; the reader's fold stays for the next visit.
 	import { untrack, type Snippet } from 'svelte';
 	import IconChevronRight from '~icons/lucide/chevron-right';
 	import { load, save } from '@arbitrary-ui/core/input/storage';
@@ -7,6 +7,7 @@
 	let {
 		id,
 		title,
+		startsClosed = false,
 		icon,
 		actions,
 		children
@@ -14,6 +15,8 @@
 		/** Names the remembered state. */
 		id: string;
 		title: string;
+		/** Folded until the reader first opens it. */
+		startsClosed?: boolean;
 		icon?: Snippet;
 		/** Buttons at the heading's right end, outside the fold toggle. */
 		actions?: Snippet;
@@ -21,8 +24,13 @@
 	} = $props();
 
 	const key = untrack(() => `arbitrary-ui:sidebar:${id}`);
-	let open = $state(load(key) !== 'closed');
-	$effect(() => save(key, open ? 'open' : 'closed'));
+	const kept = untrack(() => load(key) ?? (startsClosed ? 'closed' : 'open'));
+	let open = $state(kept !== 'closed');
+
+	function toggle() {
+		open = !open;
+		save(key, open ? 'open' : 'closed');
+	}
 </script>
 
 <section aria-label={title}>
@@ -30,7 +38,7 @@
 		<button
 			class="toggle"
 			aria-expanded={open}
-			onclick={() => (open = !open)}
+			onclick={toggle}
 		>
 			<IconChevronRight
 				class="chevron arrow {open ? 'open' : ''}"
