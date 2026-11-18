@@ -227,12 +227,17 @@ export interface MessageArgs {
 	'diff.status': never;
 	'diff.swap': never;
 	'diff.swapTitle': never;
+	'document.contents': never;
 	'document.duplicateKey': { count: number; n: string | number; path: string | number };
 	'document.duplicateKeyTitle': never;
 	'document.duplicateKeys': { count: number; n: string | number };
 	'document.duplicateKeysMore': { count: number; n: string | number };
+	'document.filterHeadings': never;
 	'document.maximize': never;
 	'document.maximizeTitle': never;
+	'document.noHeadingMatches': never;
+	'document.noHeadings': never;
+	'document.onThisPage': never;
 	'document.showAs': never;
 	'editor.loadFailed': never;
 	'editor.loading': never;

@@ -1826,6 +1826,18 @@ document:
   maximize: 'Maximalizovat dokument'
   # Tooltip on that button.
   maximizeTitle: 'Roztáhnout celý dokument na celé okno'
+  # Heading of a markdown document's list of its headings, beside its text; each one a click
+  # away. The reader can close it.
+  onThisPage: 'Na této stránce'
+  # The same list where there is no room beside the text: a heading that opens it above the text.
+  contents: 'Obsah'
+  # Placeholder and screen-reader name of the box above that list that narrows it to the headings
+  # holding the words typed.
+  filterHeadings: 'Filtrovat nadpisy…'
+  # In that list when no heading holds the words typed.
+  noHeadingMatches: 'Žádný nadpis neodpovídá'
+  # In the outline pane for a markdown document without headings.
+  noHeadings: 'Dokument nemá žádné nadpisy'
   # Warning above the document: the file writes the same key more than once in one object (JSON or
   # YAML), and only the last value of each is shown. The keys follow it, each as a path such as
   # $.orders[1].id. {count} is how many keys repeat, {n} the same number formatted.

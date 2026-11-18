@@ -169,9 +169,9 @@ describe('markdown', () => {
 		expect(document.querySelectorAll('section[data-footnotes]')).toHaveLength(
 			1
 		);
-		expect(document.querySelector('.au-markdown-doc')?.lastElementChild).toBe(
-			document.querySelector('section[data-footnotes]')?.closest('.text')
-		);
+		expect(
+			document.querySelector('.au-markdown-doc > .body')?.lastElementChild
+		).toBe(document.querySelector('section[data-footnotes]')?.closest('.text'));
 		const ids = [...document.querySelectorAll('[id]')].map((e) => e.id);
 		expect(new Set(ids).size).toBe(ids.length);
 		const [first] = document.querySelectorAll<HTMLElement>(

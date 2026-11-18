@@ -309,10 +309,84 @@ function read(text: string): { doc: MarkdownDoc; layout: MarkdownLayout } {
 		}
 	}
 	const parsed = blocks(body, text.length - body.length);
+	const doc = new MarkdownDoc(frontMatter, parsed.blocks);
+	PARTS.set(doc, parsed.parts);
 	return {
-		doc: new MarkdownDoc(frontMatter, parsed.blocks),
+		doc,
 		layout: { frontMatter: frontRange, blocks: parsed.layout }
 	};
+}
+
+/**
+ * A text block's top-level element (a heading, a paragraph, a code block), as the rendered text
+ * numbers them: what names a place in the file by the heading it sits under.
+ */
+export interface MarkdownPart {
+	/** micromark's construct: `atxHeading`, `paragraph`, `codeFenced`, … */
+	type: string;
+	/** Where it is in its block's text, end exclusive. */
+	start: number;
+	end: number;
+	/** A heading's level, 1 to 6, and the text it shows (`Install` for `## **Install**`). */
+	level?: number;
+	text?: string;
+	/** A fenced block's language, as its fence names it. */
+	lang?: string;
+}
+
+/** A heading of the file, and where its element is: `['blocks', block, 'text', part]`. */
+export interface MarkdownHeading {
+	level: number;
+	text: string;
+	block: number;
+	part: number;
+	/** Where it starts in its block's text. */
+	start: number;
+}
+
+/** Each block's parts (a table's undefined), as reading the file found them. */
+const PARTS = new WeakMap<MarkdownDoc, (MarkdownPart[] | undefined)[]>();
+const HEADINGS = new WeakMap<MarkdownDoc, MarkdownHeading[]>();
+
+/**
+ * Each block's top-level elements, undefined for a table. A document that wasn't read here (made
+ * from its blocks) has each text block read on its own.
+ */
+export function markdownParts(
+	doc: MarkdownDoc
+): (MarkdownPart[] | undefined)[] {
+	let parts = PARTS.get(doc);
+	if (!parts) {
+		parts = doc.blocks.map((b) =>
+			b.kind === 'text' ? (blocks(b.text, 0).parts[0] ?? []) : undefined
+		);
+		PARTS.set(doc, parts);
+	}
+	return parts;
+}
+
+/** The file's headings in order, each with the place of its element. */
+export function markdownHeadings(doc: MarkdownDoc): MarkdownHeading[] {
+	let headings = HEADINGS.get(doc);
+	if (!headings) {
+		headings = markdownParts(doc).flatMap((parts, block) =>
+			(parts ?? []).flatMap((p, part) =>
+				p.level === undefined
+					? []
+					: [
+							{
+								level: p.level,
+								text: p.text ?? '',
+								block,
+								part,
+								start: p.start
+							}
+						]
+			)
+		);
+		HEADINGS.set(doc, headings);
+	}
+	return headings;
 }
 
 /** A construct an installed plugin adds that renders as one element (MarkdownSyntax.blocks). */
@@ -474,10 +548,15 @@ function blocks(
 	text: string,
 	/** Where `text` starts in the file: front matter comes before it. */
 	base: number
-): { blocks: MarkdownBlock[]; layout: BlockLayout[] } {
+): {
+	blocks: MarkdownBlock[];
+	layout: BlockLayout[];
+	parts: (MarkdownPart[] | undefined)[];
+} {
 	const shown = shownText(text);
 	const out: MarkdownBlock[] = [];
 	const layout: BlockLayout[] = [];
+	const outParts: (MarkdownPart[] | undefined)[] = [];
 	const at = (start: number, end: number) => ({
 		start: base + start,
 		end: base + end
@@ -494,7 +573,28 @@ function blocks(
 	let topType = '';
 	/** The text block's top-level elements so far; the table's body rows. */
 	let parts: TextRange[] = [];
+	/** The same elements, what each is, by where it is in the block's text. */
+	let kinds: MarkdownPart[] = [];
+	/** The element last begun, while tokens inside it come. */
+	let inside: { part: MarkdownPart; end: number } | undefined;
 	let rows: TextRange[] = [];
+	const part = (type: string, start: number, end: number) => {
+		parts.push(at(start, end));
+		const p: MarkdownPart = {
+			type,
+			start: start - from,
+			end: end - from
+		};
+		kinds.push(p);
+		inside = { part: p, end };
+		if (type === 'atxHeading') {
+			p.level = /^ {0,3}(#{1,6})/.exec(text.slice(start, end))?.[1].length;
+			p.text = '';
+		} else if (type === 'setextHeading') {
+			p.level = /=\s*$/.test(text.slice(start, end)) ? 1 : 2;
+			p.text = '';
+		}
+	};
 	/** The text block holds HTML of its own at the top. */
 	let rawHtml = false;
 	/** Elements that HTML opened and hasn't closed yet. */
@@ -525,7 +625,7 @@ function blocks(
 			const lineStart = text.lastIndexOf('\n', start - 1) + 1;
 			// A table inside the text's own HTML (`<details>` around it) stays in it.
 			const lifted = !table && lineStart === start && htmlOpen === 0;
-			if (top && !lifted && !table) parts.push(at(start, end));
+			if (top && !lifted && !table) part('table', start, end);
 			if (!lifted) continue;
 			table = { start, end };
 			head = [];
@@ -535,7 +635,13 @@ function blocks(
 		}
 		if (!table) {
 			if (top && (ELEMENTS.has(token.type) || pluginBlock(token.type)))
-				parts.push(at(start, end));
+				part(token.type, start, end);
+			else if (inside && start < inside.end) {
+				const p = inside.part;
+				if (p.text !== undefined && seen !== undefined) p.text += seen;
+				else if (token.type === 'codeFencedFenceInfo' && p.lang === undefined)
+					p.lang = text.slice(start, end);
+			}
 			continue;
 		}
 		const value = () => text.slice(start, end);
@@ -574,7 +680,11 @@ function blocks(
 	}
 	if (table) flush();
 	textBlock(text.length);
-	return { blocks: out, layout };
+	return {
+		blocks: out,
+		layout,
+		parts: outParts
+	};
 
 	/** The text from the last table to `end`, if there is any. */
 	function textBlock(end: number) {
@@ -587,8 +697,12 @@ function blocks(
 				range: at(from, end),
 				parts: rawHtml ? undefined : parts
 			});
+			for (const k of kinds) if (k.text !== undefined) k.text = k.text.trim();
+			outParts.push(kinds);
 		}
 		parts = [];
+		kinds = [];
+		inside = undefined;
 		rawHtml = false;
 	}
 
@@ -602,6 +716,7 @@ function blocks(
 			rows,
 			columns: names
 		});
+		outParts.push(undefined);
 		const markup: Record<string, Record<string, string>> = {};
 		for (const r of body)
 			r.forEach((c, i) => {

@@ -1836,6 +1836,18 @@ document:
   maximize: 'Розгорнути документ на все вікно'
   # Tooltip on that button.
   maximizeTitle: 'Розгорнути весь документ на все вікно'
+  # Heading of a markdown document's list of its headings, beside its text; each one a click
+  # away. The reader can close it.
+  onThisPage: 'На цій сторінці'
+  # The same list where there is no room beside the text: a heading that opens it above the text.
+  contents: 'Зміст'
+  # Placeholder and screen-reader name of the box above that list that narrows it to the headings
+  # holding the words typed.
+  filterHeadings: 'Фільтрувати заголовки…'
+  # In that list when no heading holds the words typed.
+  noHeadingMatches: 'Жоден заголовок не підходить'
+  # In the outline pane for a markdown document without headings.
+  noHeadings: 'У документі немає заголовків'
   # Warning above the document: the file writes the same key more than once in one object (JSON or
   # YAML), and only the last value of each is shown. The keys follow it, each as a path such as
   # $.orders[1].id. {count} is how many keys repeat, {n} the same number formatted.

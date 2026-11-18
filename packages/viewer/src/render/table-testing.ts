@@ -41,6 +41,18 @@ export async function show(
 export const showMarkdown = (text: string) =>
 	render(Preview, { value: parseMarkdown(text) });
 
+/** The entries of a markdown document's list of headings, as they read. */
+export const headingEntries = () =>
+	[...document.querySelectorAll('.au-heading-entry')].map((e) =>
+		e.textContent?.trim()
+	);
+
+/** The entry marked as the section being read. */
+export const currentHeading = () =>
+	document
+		.querySelector('.au-heading-entry[aria-current]')
+		?.textContent?.trim();
+
 /** A plugin on for the spec file that calls this, off after it. */
 export function withPlugin(plugin: ViewerPlugin) {
 	install(plugin);

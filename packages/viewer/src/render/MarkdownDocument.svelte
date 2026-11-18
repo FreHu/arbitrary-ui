@@ -5,6 +5,7 @@
 	} from '@arbitrary-ui/core/infer/markdown';
 	import { pathAttr, settings } from './context';
 	import Markdown, { markdownOptions } from './Markdown.svelte';
+	import MarkdownContents, { hasContents } from './MarkdownContents.svelte';
 	import MarkdownTable from './MarkdownTable.svelte';
 	import Value from './Value.svelte';
 	import { pageWebImages } from './web-images.svelte';
@@ -14,7 +15,8 @@
 	 * A markdown file: its front matter as fields, then its text in order, each GFM table a table
 	 * like any rows (sorting, filters, charts), the rest rendered, in one pass: references reach
 	 * definitions across tables, and footnotes number through the file and list at its end. Text
-	 * keeps a reading width.
+	 * keeps a reading width. A document with a few headings has an outline of them, beside the
+	 * text or above it (MarkdownContents).
 	 */
 	let { doc }: { doc: MarkdownDoc } = $props();
 
@@ -25,38 +27,83 @@
 	const html = $derived(
 		markdownDocHtml(doc, markdownOptions(s, `${uid}-`, images.shown))
 	);
+	const contents = $derived(hasContents(doc));
+
+	/** Width at which the outline moves beside the text, in rem. */
+	const WIDE = 50;
+	let article = $state<HTMLElement>();
+	let wide = $state(false);
+	function measure(node: HTMLElement) {
+		const rem = () =>
+			parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+		let frame = 0;
+		// Changed a frame later: the outline moving changes the document's height, which the
+		// observer would otherwise be told of in the same frame.
+		const observer = new ResizeObserver(([e]) => {
+			const width = e.contentRect.width;
+			cancelAnimationFrame(frame);
+			frame = requestAnimationFrame(() => (wide = width >= WIDE * rem()));
+		});
+		observer.observe(node);
+		return () => {
+			cancelAnimationFrame(frame);
+			observer.disconnect();
+		};
+	}
 </script>
 
-<article class="au-markdown-doc doc">
-	<WebImagesOffer {images} />
-	{#if doc.frontMatter !== undefined && doc.frontMatter !== null}
-		<Value
-			value={doc.frontMatter}
-			path={['frontMatter']}
+<article
+	bind:this={article}
+	class="au-markdown-doc doc"
+	class:wide={contents && wide}
+	{@attach measure}
+>
+	{#if contents && article && !wide}
+		<MarkdownContents
+			{doc}
+			root={article}
+			wide={false}
 		/>
 	{/if}
-	{#each doc.blocks as block, i (i)}
-		{#if block.kind === 'text'}
-			<div
-				class="text"
-				data-path={pathAttr(s, ['blocks', i, 'text'])}
-			>
-				<Markdown
-					text={{ html: html.blocks[i] ?? '' }}
-					path={['blocks', i, 'text']}
-				/>
-			</div>
-		{:else}
-			<MarkdownTable
-				table={block}
-				path={['blocks', i, 'rows']}
+	<div class="body">
+		<WebImagesOffer {images} />
+		{#if doc.frontMatter !== undefined && doc.frontMatter !== null}
+			<Value
+				value={doc.frontMatter}
+				path={['frontMatter']}
 			/>
 		{/if}
-	{/each}
-	{#if html.footnotes}
-		<div class="text">
-			<Markdown text={{ html: html.footnotes }} />
-		</div>
+		{#each doc.blocks as block, i (i)}
+			{#if block.kind === 'text'}
+				<div
+					class="text"
+					data-block={i}
+					data-path={pathAttr(s, ['blocks', i, 'text'])}
+				>
+					<Markdown
+						text={{ html: html.blocks[i] ?? '' }}
+						path={['blocks', i, 'text']}
+					/>
+				</div>
+			{:else}
+				<MarkdownTable
+					table={block}
+					path={['blocks', i, 'rows']}
+				/>
+			{/if}
+		{/each}
+		{#if html.footnotes}
+			<div class="text">
+				<Markdown text={{ html: html.footnotes }} />
+			</div>
+		{/if}
+	</div>
+	{#if contents && article && wide}
+		<MarkdownContents
+			{doc}
+			root={article}
+			wide
+		/>
 	{/if}
 </article>
 
@@ -69,8 +116,27 @@
 			flex-direction: column;
 			gap: 1rem;
 		}
+		.wide {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
+			gap: 2rem;
+		}
+		.body {
+			display: flex;
+			min-width: 0;
+			flex-direction: column;
+			gap: 1rem;
+		}
 		.text {
 			max-width: 80ch;
+		}
+		.wide > :global(.au-contents:has(.au-heading-list)) {
+			width: 16rem;
+		}
+		@media print {
+			.wide {
+				display: flex;
+			}
 		}
 	}
 </style>
