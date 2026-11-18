@@ -10,6 +10,7 @@ import { stratify, tree } from 'd3-hierarchy';
 import dagre from '@dagrejs/dagre';
 import { MAX_SERIES } from '@arbitrary-ui/core/infer/bars';
 import type { Graph, NodeId } from '@arbitrary-ui/core/infer/graph';
+import { extent } from '@arbitrary-ui/core/infer/guards';
 import { slotVar } from './palette';
 
 /** Past this many nodes without positions, a layout takes longer than the page should freeze for. */
@@ -126,16 +127,8 @@ export function place(
 			node.group === undefined ? -1 : (slotOf.get(node.group) ?? COLOUR_SLOTS);
 	});
 
-	let x0 = Infinity;
-	let x1 = -Infinity;
-	let y0 = Infinity;
-	let y1 = -Infinity;
-	for (let i = 0; i < n; i++) {
-		x0 = Math.min(x0, x[i]);
-		x1 = Math.max(x1, x[i]);
-		y0 = Math.min(y0, y[i]);
-		y1 = Math.max(y1, y[i]);
-	}
+	const xs = extent(x) ?? { min: 0, max: 0 };
+	const ys = extent(y) ?? { min: 0, max: 0 };
 	return {
 		x,
 		y,
@@ -148,10 +141,10 @@ export function place(
 			.map(([group, count]) => ({ group, count })),
 		other: ranked.slice(COLOUR_SLOTS).reduce((sum, [, c]) => sum + c, 0),
 		bounds: {
-			x0,
-			y0,
-			w: x1 - x0 || 1,
-			h: y1 - y0 || 1
+			x0: xs.min,
+			y0: ys.min,
+			w: xs.max - xs.min || 1,
+			h: ys.max - ys.min || 1
 		}
 	};
 }

@@ -4,6 +4,7 @@
 	import type { Graph } from '@arbitrary-ui/core/infer/graph';
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { extent } from '@arbitrary-ui/core/infer/guards';
 	import { fitCanvas, watchSize } from './canvas';
 	import { PointerTip } from './chart.svelte';
 	import ChartTip from './ChartTip.svelte';
@@ -162,7 +163,7 @@
 		g.strokeStyle = css.getPropertyValue('--graph-edge');
 		g.globalAlpha = edges.length / 2 > 2000 ? 0.15 : 0.5;
 		const weights = graph.weights;
-		const top = weights ? Math.max(...weights) : 1;
+		const top = (weights && extent(weights)?.max) ?? 1;
 		// Merged rows: an edge's width grows with how many it stands for, by area.
 		// One row per edge, as in a tree, merges nothing and stays thin.
 		if (weights && top > 1) {

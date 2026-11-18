@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { extent } from '@arbitrary-ui/core/infer/guards';
 	import type { Candles } from '@arbitrary-ui/core/infer/candles';
 	import type { Hint } from '@arbitrary-ui/core/infer/hints';
 	import { axis } from '@arbitrary-ui/core/infer/scatter';
@@ -45,8 +46,8 @@
 	/** Round prices just outside the lowest and highest. */
 	const prices = $derived(
 		axis(
-			Math.min(...bars.map((c) => c.low)),
-			Math.max(...bars.map((c) => c.high))
+			extent(bars.map((c) => c.low))?.min ?? 0,
+			extent(bars.map((c) => c.high))?.max ?? 0
 		)
 	);
 	const min = $derived(prices.min);

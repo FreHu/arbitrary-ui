@@ -4,6 +4,7 @@
 	import { axis } from '@arbitrary-ui/core/infer/scatter';
 	import type { Spread } from '@arbitrary-ui/core/infer/spread';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { extent } from '@arbitrary-ui/core/infer/guards';
 	import { percentScale, PointerTip } from './chart.svelte';
 	import ChartTip from './ChartTip.svelte';
 	import { countFormatter } from './context';
@@ -31,15 +32,24 @@
 	 * The scale spans the whiskers and a little more: one parcel stuck for weeks would otherwise
 	 * squash every box into a sliver. Outliers past it sit at the edge as an arrow.
 	 */
-	const lows = $derived(Math.min(...shown.map((g) => g.spread.low)));
-	const highs = $derived(Math.max(...shown.map((g) => g.spread.high)));
+	const whiskers = $derived(
+		extent(shown.flatMap((g) => [g.spread.low, g.spread.high])) ?? {
+			min: 0,
+			max: 0
+		}
+	);
+	const ends = $derived(
+		extent(shown.flatMap((g) => [g.spread.min, g.spread.max])) ?? {
+			min: 0,
+			max: 0
+		}
+	);
+	const lows = $derived(whiskers.min);
+	const highs = $derived(whiskers.max);
 	const pad = $derived((highs - lows) * 0.15);
 	/** Rounded out to round numbers, so the scale's ends read as such. */
 	const scale = $derived(
-		axis(
-			Math.max(Math.min(...shown.map((g) => g.spread.min)), lows - pad),
-			Math.min(Math.max(...shown.map((g) => g.spread.max)), highs + pad)
-		)
+		axis(Math.max(ends.min, lows - pad), Math.min(ends.max, highs + pad))
 	);
 	const { lo, hi, at } = $derived(percentScale(scale.min, scale.max));
 
