@@ -77,18 +77,7 @@ const TEXT_STYLE_CHOICES: Choice[] = [
 	['italic', 'Italic'],
 	['underline', 'Underlined']
 ];
-const textStyles = () => {
-	const {
-		enum: values,
-		enumDescriptions,
-		markdownEnumDescriptions
-	} = choices('', TEXT_STYLE_CHOICES);
-	return {
-		enum: values,
-		enumDescriptions,
-		markdownEnumDescriptions
-	};
-};
+const textStyles = () => choices('A style', TEXT_STYLE_CHOICES);
 
 /** Each option of Hint, as the schema describes it: a missing or extra one is a type error. */
 const HINT_PROPERTIES = {
