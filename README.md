@@ -195,6 +195,7 @@ A preview beside the editor, rendered the same way. Not on the Marketplace yet (
 - **Open With… → Arbitrary UI** on a markdown file opens it as its page, in a tab of its own; on a sound file, as the web app's player: waveform, spectrogram, its tags, the lyrics of the `.lrc` beside it, the quality check. VS Code keeps its own editor as the default; the first time, it asks whether to open every file of that kind this way. Sounds and images the data names in its workspace folder (`clips/intro.mp3`, `../assets/logo.png`) play and show in the preview too.
 - Images and sounds on the web load only when you agree, as in the web app: markdown offers to show its images, a sound asks before it plays. **Always load from the web** turns on `arbitraryUi.loadWebMedia`, and every preview then loads them without asking.
 - `arbitraryUi.theme` picks a theme. VS Code's language picks the UI's.
+- The **display settings** button on its top line sets the rest as the web app does: rows per page, where the page buttons go, fonts, number and date format, time zone, relative dates, headings as written in the data. Every preview uses them, they stay after VS Code restarts, and Settings Sync carries them; light or dark, the language and the theme stay VS Code's, so the menu leaves them out.
 
 ## In your own page
 

@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-18
 
+- The VS Code preview has the display settings: rows per page, where the page buttons go, fonts, number and date format, time zone, relative dates and headings as written in the data, kept for every preview and after VS Code restarts; light or dark, the language and the theme stay VS Code's.
 - In VS Code, **Make JSON Schema from the Data with Arbitrary UI** (Command Palette, or the preview's **…** menu) writes `orders.schema.json` beside the data, as `arbitrary-ui infer-schema` does, and opens it; it asks before replacing one, names the values it left out as likely mistakes, and the preview, still on the data, flags them.
 - Mermaid XY charts in markdown show as the viewer's own bar and line charts: a ```` ```mermaid ```` block with `xychart-beta` or `xychart` draws its bars as columns (across with `horizontal`) and its lines together in one chart, with the viewer's colours, tooltips and right-click menu, which copies or downloads it as a picture or CSV and shows the code.
 - `arbitrary-ui select <file> <jsonpath>` prints what the query finds, and `arbitrary-ui search <file> <text>` every key and value the app's search finds, as JSON or one a line: each with its path as the app writes it and the line of the file it's on, from JSON, YAML, CSV, XML, logs and markdown alike.
