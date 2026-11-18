@@ -3,6 +3,7 @@ import { isMap, isScalar, isSeq, parseAllDocuments, type Node } from 'yaml';
 import { delimitedLayout, fieldRanges } from './csv';
 import { parseLog } from './logs';
 import { markdownLayout } from './markdown';
+import { memoLong } from './memo';
 import type { Path } from './hints';
 import { locateXml, xmlPathAt } from './xml';
 
@@ -30,8 +31,8 @@ export function yamlDocs(text: string) {
 	return lastYaml.docs;
 }
 
-/** A log's rows, by where they sit in the text. */
-const logRows = (text: string) => parseLog(text)?.ranges ?? [];
+/** A log's rows, by where they sit in the text: read once per text, as a cursor or many paths ask. */
+const logRows = memoLong((text: string) => parseLog(text)?.ranges ?? []);
 
 export function locate(
 	text: string,
@@ -68,7 +69,9 @@ function locateMarkdown(text: string, path: Path): TextRange | undefined {
 	const block = layout.blocks[Number(path[1])];
 	if (!block) return undefined;
 	if (!block.rows) return block.parts?.[Number(path[3])] ?? block.range;
-	// A table's rows sit under `rows`: `['blocks', 1, 'rows', 0, 'Name']`.
+	// A table's rows sit under `rows`: `['blocks', 1, 'rows', 0, 'Name']`; its other parts (its
+	// columns' `names`) are the table's.
+	if (path.length > 2 && path[2] !== 'rows') return block.range;
 	const row = block.rows[Number(path[3])];
 	if (!row) return block.range;
 	const column = path.length > 4 ? block.columns!.indexOf(String(path[4])) : -1;
@@ -114,12 +117,35 @@ function markdownPathAt(text: string, offset: number): Path {
 	return part < 0 ? ['blocks', i, 'text'] : ['blocks', i, 'text', part];
 }
 
+/**
+ * The CSV text last located in, read through at least `rows` data rows: read again only past what
+ * it holds, twice as far each time, so many rows of one text cost one read, not one each.
+ */
+let lastCsv:
+	| { text: string; asked: number; layout: ReturnType<typeof delimitedLayout> }
+	| undefined;
+function delimitedRows(text: string, rows: number) {
+	const held =
+		lastCsv?.text === text
+		&& (rows <= lastCsv.asked || lastCsv.layout.rows.length < lastCsv.asked);
+	if (!held) {
+		const asked = Math.max(
+			rows,
+			lastCsv?.text === text ? lastCsv.asked * 2 : 0
+		);
+		lastCsv = {
+			text,
+			asked,
+			layout: delimitedLayout(text, { rows: asked })
+		};
+	}
+	return lastCsv!.layout;
+}
+
 /** A CSV's row, or the field of it the path names; a column the header doesn't have (computed), the row. */
 function locateDelimited(text: string, path: Path): TextRange | undefined {
 	const index = Number(path[0]);
-	const { rows, names, delimiter } = delimitedLayout(text, {
-		rows: index + 1
-	});
+	const { rows, names, delimiter } = delimitedRows(text, index + 1);
 	const row = rows[index];
 	const column = path.length > 1 ? names.indexOf(String(path[1])) : -1;
 	if (!row || column < 0) return row;
@@ -191,11 +217,22 @@ function yamlPathAt(text: string, offset: number): Path {
 	}
 }
 
+/** The JSON text last located in, parsed: many paths in one text parse it once. */
+let lastJson: { text: string; root: JsonNode | undefined } | undefined;
+function jsonTree(text: string) {
+	if (lastJson?.text !== text)
+		lastJson = {
+			text,
+			root: parseTree(text, [], {
+				allowTrailingComma: true,
+				disallowComments: false
+			})
+		};
+	return lastJson.root;
+}
+
 function locateJson(text: string, path: Path): TextRange | undefined {
-	const root = parseTree(text, [], {
-		allowTrailingComma: true,
-		disallowComments: false
-	});
+	const root = jsonTree(text);
 	if (!root) return undefined;
 	let node: JsonNode = root;
 	let field: JsonNode | undefined;

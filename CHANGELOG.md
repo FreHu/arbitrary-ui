@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-18
 
+- `arbitrary-ui select <file> <jsonpath>` prints what the query finds, and `arbitrary-ui search <file> <text>` every key and value the app's search finds, as JSON or one a line: each with its path as the app writes it and the line of the file it's on, from JSON, YAML, CSV, XML, logs and markdown alike.
 - Export makes a JSON Schema from the data, as `arbitrary-ui infer-schema` does: **JSON Schema of this data** writes `orders.schema.json` beside a file opened from disk, where the page checks the data against it at once (it asks before replacing a schema the data has), or downloads it; a bar lists the values it left out as likely mistakes, each a click from its place in the editor.
 - The browser extension's side panel and DevTools tab show a response in the theme you pick: their display settings list the built-in themes, **Colour-blind safe** among them, as the web app's now do too, and the next panel opens in the one you picked.
 - The VS Code preview shows the document as an outline or as its structure too, picked under **Show as** on its top line as in the browser extension's panel; the outline follows the cursor and Alt+click selects in the editor, and the next preview opens the way you last picked.

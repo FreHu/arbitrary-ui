@@ -4,6 +4,8 @@
 // `arbitrary-ui infer-schema <file>`: a JSON Schema of the data file, inferred from it.
 // `arbitrary-ui diff <a> <b>`: the differences between two data files, as Markdown or a JSON Patch.
 // `arbitrary-ui report <file>`: what the page counts (rows, totals, groups), as JSON.
+// `arbitrary-ui select <file> <jsonpath>`: what the query selects, as JSON.
+// `arbitrary-ui search <file> <text>`: every key and value the app's Find would match, as JSON.
 import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, resolve } from 'node:path';
@@ -17,6 +19,7 @@ import { addedLines, addFieldsFile } from './add-fields-file';
 import { exportFile, type ExportOptions } from './export-file';
 import { COMMENT_PLACES, dataSchemaFile } from './infer-schema';
 import { DIFF_FORMATS, diffFiles } from './diff-files';
+import { searchFile, selectFile } from './query-file';
 import { useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 
 const HELP = `Usage:
@@ -25,6 +28,12 @@ const HELP = `Usage:
                                    What the page counts, as JSON: each table's rows, the rows
                                    its hinted filters keep, its totals, its groups and the
                                    chart's measure per group
+  arbitrary-ui select <data file> <jsonpath> [options]
+                                   What a JSONPath query (RFC 9535) selects, as JSON: each
+                                   match's path, line and value
+  arbitrary-ui search <data file> <text> [options]
+                                   Every key and value matching, as the app's search matches
+                                   them, as JSON: each match's path, line and text
   arbitrary-ui add-fields <data file> [options]
                                    A copy of the data with the columns its hints add as real fields
   arbitrary-ui diff <file> <file> [<name>.hints.json] [options]
@@ -52,6 +61,19 @@ report options:
   -o, --out <file>       Write it there and print its path (default: to stdout)
   --hints, --schema, --no-sidecars, --root, --lang, --locale, --tz, --keys, --select
                          As for export: the numbers are the page's export would write
+
+select options:
+  --values               Print the values only, without paths and lines
+  --lines                One match a line (JSON Lines), for piping
+  -o, --out <file>       Write it there and print its path (default: to stdout)
+  --hints, --no-sidecars As for export: values the hints mask stay masked
+
+search options:
+  --regex                Read <text> as a regular expression, in which case matters
+                         (default: every word, case and accents aside)
+  --select <jsonpath>    Search only what this query finds (default: the select hint)
+  --max <n>              List the first n matches, count the rest (default: 1000)
+  --lines, -o, --hints, --no-sidecars    As for select
 
 add-fields options:
   -o, --out <file>       Where to write the copy (default: <name>.with-fields.<ext> here)
@@ -352,8 +374,103 @@ async function diffCommand(args: string[]) {
 	emit(text, values.out);
 }
 
+/** `items` as one JSON array, or with `lines` as JSON Lines, one item a line. */
+const jsonOut = (items: unknown[], lines: boolean | undefined) =>
+	lines
+		? items.map((i) => `${JSON.stringify(i)}\n`).join('')
+		: `${JSON.stringify(items, null, 2)}\n`;
+
+/** The flags of select and search: what they read, and how they print. */
+const QUERY_FLAGS = {
+	out: { type: 'string', short: 'o' },
+	hints: { type: 'string' },
+	'no-sidecars': { type: 'boolean' },
+	lines: { type: 'boolean' }
+} as const;
+
+/** What a JSONPath query selects, as data: an agent's part of a file, without reading all of it. */
+async function selectCommand(args: string[]) {
+	const { values, positionals } = parseArgs({
+		args,
+		allowPositionals: true,
+		options: { ...QUERY_FLAGS, values: { type: 'boolean' } }
+	});
+	if (positionals.length !== 2)
+		throw new Error(
+			`select takes a data file and a JSONPath query.\n\n${HELP}`
+		);
+	const matches = await selectFile(resolve(positionals[0]), positionals[1], {
+		...readOptions(values),
+		language: 'en'
+	});
+	emit(
+		jsonOut(
+			values.values ? matches.map((m) => m.value) : matches,
+			values.lines
+		),
+		values.out
+	);
+}
+
+/** Every key and value matching, as the app's Find matches them, each with where it is. */
+async function searchCommand(args: string[]) {
+	const { values, positionals } = parseArgs({
+		args,
+		allowPositionals: true,
+		options: {
+			...QUERY_FLAGS,
+			regex: { type: 'boolean' },
+			select: { type: 'string' },
+			max: { type: 'string' }
+		}
+	});
+	if (positionals.length !== 2)
+		throw new Error(
+			`search takes a data file and what to look for.\n\n${HELP}`
+		);
+	const [file, text] = positionals;
+	if (!text.trim()) throw new Error('search: nothing to look for.');
+	const max = values.max === undefined ? 1000 : Number(values.max);
+	if (!Number.isInteger(max) || max < 1)
+		throw new Error(`--max: ${values.max}? A whole number, 1 or more.`);
+	let result;
+	try {
+		result = await searchFile(
+			resolve(file),
+			{
+				text,
+				regex: values.regex,
+				keys: true
+			},
+			{
+				...readOptions(values),
+				language: 'en',
+				select: values.select,
+				max
+			}
+		);
+	} catch (e) {
+		if (e instanceof SyntaxError && values.regex)
+			throw new Error(
+				`--regex: ${text} isn't a regular expression. ${e.message}`,
+				{ cause: e }
+			);
+		throw e;
+	}
+	const { found, total } = result;
+	if (!total)
+		throw new Error(`search: nothing in ${basename(file)} matches ${text}.`);
+	emit(jsonOut(found, values.lines), values.out);
+	if (total > found.length)
+		console.error(
+			`The first ${found.length} of ${total} matches are listed; --max ${total} lists them all.`
+		);
+}
+
 async function main(argv: string[]) {
 	const [command, ...rest] = argv;
+	if (command === 'select') return selectCommand(rest);
+	if (command === 'search') return searchCommand(rest);
 	if (command === 'export') return exportCommand(rest);
 	if (command === 'report') return reportCommand(rest);
 	if (command === 'diff') return diffCommand(rest);

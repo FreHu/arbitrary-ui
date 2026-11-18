@@ -7,6 +7,8 @@ arbitrary-ui export orders.json --open
 arbitrary-ui export orders.json --hints view.hints.json --css view.css --theme paper -o q3.html
 arbitrary-ui infer-schema orders.json -o orders.schema.json
 arbitrary-ui export shop.json --select '$.data.products' --open
+arbitrary-ui select shop.json '$.data.products[?@.price > 100].name'
+arbitrary-ui search shop.json "nováková"
 arbitrary-ui diff config.test.json config.prod.json --format patch
 arbitrary-ui schema > hints.schema.json
 ```
@@ -168,10 +170,36 @@ arbitrary-ui report sales.json --hints sales.hints.json
 - **Grouping by date** groups by the hinted `period`, else by the one the page picks from the dates' span, and says which.
 - It prints the JSON, or with `-o` writes it and prints the path. Warnings go to stderr as export's do.
 
+## Parts of a file as data
+
+`arbitrary-ui select` prints what a JSONPath query selects, and `arbitrary-ui search` every key and value that matches what the app's search box would match. Both read any file `export` reads, with the hints beside it, and print JSON: an agent takes the part of a file it needs, and its place in the file, without reading the rest.
+
+```sh
+arbitrary-ui select shop.json '$.orders[?@.total > 100].customer'
+arbitrary-ui select shop.json '$..sku' --values --lines | sort -u
+arbitrary-ui search shop.json "nováková"
+arbitrary-ui search app.log 'timeout|refused' --regex --lines
+```
+
+```json
+[{ "path": "$.orders[0].customer", "line": 3, "value": "Jana Nováková" }]
+```
+
+- **`select <file> <jsonpath>`**: each match in the [RFC 9535](https://www.rfc-editor.org/rfc/rfc9535) order, as `{ path, line, value }`. `--values` prints the values alone, `--lines` one match a line (JSON Lines). A query that isn't JSONPath stops it with a caret under where it went wrong; one that finds nothing stops it too, exit code 1 both. A filter's `match()` and `search()` run with no time limit, as with export's `--select`.
+- **`search <file> <text>`**: the app's search, the same code: every word of the text, case and accents aside (`novakova` finds `Nováková`, `strasse` finds `Straße`), in values and in field names. `--regex` reads the text as a JavaScript regular expression, in which case matters, as the search box's `.*` button does; one that isn't a regular expression stops it. Each match is `{ path, line, text, ranges }`: `text` is the value, or the 160 characters of a long one around its first match, with `cutStart` or `cutEnd` when it is cut there, and `ranges` where the matches are in it, as `[start, end)`. A field's name that matches comes once per place in the data, after the values, with `"key": true` and `count`, how many rows have it. `--max <n>` lists the first n (1000 by default, as the app lists) and stderr says how many there are in all. Nothing found stops it with exit code 1.
+- **`--select <jsonpath>`** on `search` searches only what the query finds, and a `select` hint on `$` does the same unless it is given, as on the page. Paths stay the file's.
+- **Paths** are written as the app writes them in its status bar and hints: `$.orders[3].customer`, a key with dots or spaces quoted (`$["count.added"]`). In a markdown file they name the parts the app reads it into: its text blocks and tables, between them, `$.blocks[2].text`, a table's row `$.blocks[1].rows[4]` and its cell `$.blocks[1].rows[4].day`; the front matter is `$.frontMatter`.
+- **`line`**, from 1, is the line of the file the value starts on, or where the match is inside a long value. A value the file's text doesn't hold (a file type a plugin reads, as a sound's tags) has none.
+- **The values are the page's**: a field with a `mask` hint prints masked. `--hints` lays more hints over the ones beside the data, `--no-sidecars` reads none. `-o` writes the JSON to a file and prints its path.
+- A file the app can't read (JSON cut short, for one) stops both, exit code 1, with the file's name and where it stopped. The app still reads JSON cut short _inside_ a value (a log's clipped body) and searches it as its text.
+- Output is JSON whether or not stdout is a terminal.
+
 ## For agents
 
 - Have a JSON Schema of the data (a model's, an API's)? Pass it with `--schema` before writing any hints. None? `arbitrary-ui infer-schema <file>` writes one to start from, and its warnings are the values that look like mistakes.
-- A large file and the person wants one part of it? `--select` it rather than writing a new file.
+- A file and a question about it? Take the part the question is about with `arbitrary-ui select <file> '<jsonpath>'` rather than reading the whole file, and look for a name, an id or an error with `arbitrary-ui search <file> <text>`: each answer comes with its path, to `select` next, and its line, to read around or quote. A markdown file's tables are `$.blocks[*].rows`.
+- Not sure of the shape? Search for a field's name: a key that matches comes back once per place with how many rows have it, and its path is the query to select them by (`$.orders[0].email` → `$.orders[*].email`).
+- A large file and the person wants one part of it on the page? `--select` it rather than writing a new file.
 - Export first without hints and look at what the page does on its own; add hints only for what it gets wrong.
 - Write hints to a file beside your work rather than inline: shells quote JSON differently.
 - Treat every `warning:` as a mistake to fix: an ignored hint does nothing on the page.

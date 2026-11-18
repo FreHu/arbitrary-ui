@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { parseMarkdown } from './markdown';
 import {
 	searchValues,
 	ValueList,
@@ -147,6 +148,33 @@ describe('ValueScan', () => {
 		const again = new ValueScan(list, valueMatcher({ text: '99999' })!);
 		expect(again.step()).toBe(true);
 		expect(again.hits[0].path).toEqual([99_999, 'id']);
+	});
+});
+
+describe('searchValues in files of other kinds', () => {
+	it('finds a markdown file’s text and its tables’ cells by the parts the app walks', () => {
+		const md = parseMarkdown(
+			'# Stations\n\n| name | docks |\n|---|---|\n| Nové sady | 11 |\n\nNové sady has no front light.\n'
+		);
+		const { hits } = searchValues({ ...md }, { text: 'nove sady' });
+		expect(paths(hits)).toEqual([
+			['blocks', 1, 'rows', 0, 'name'],
+			['blocks', 2, 'text']
+		]);
+		expect(marked(hits)).toEqual([
+			'[Nové] [sady]',
+			'\n\n[Nové] [sady] has no front light.\n'
+		]);
+	});
+
+	it('matches JSON cut short inside a value as its text, the cut part too', () => {
+		const doc = {
+			body: '{"orders":[{"id":1,"customer":"Jana Nováková"},{"id":2,"na'
+		};
+		expect(marked(searchValues(doc, { text: 'novakova' }).hits)).toEqual([
+			'{"orders":[{"id":1,"customer":"Jana [Nováková]"},{"id":2,"na'
+		]);
+		expect(searchValues(doc, { text: '"na$', regex: true }).total).toBe(1);
 	});
 });
 

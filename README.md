@@ -141,6 +141,8 @@ The arrow beside **Export** offers a **PDF** instead: what is on screen, through
 
 `arbitrary-ui report orders.json` prints, as JSON, the numbers that page counts: each table's rows, what its filters keep, its totals, its groups and the chart's value for each. An agent asked "what was revenue by region?" quotes those, counted by the page's own code over every row, instead of adding up what it read of the file. See [docs/cli.md](docs/cli.md#what-the-page-counts).
 
+`arbitrary-ui select orders.json '$..orders[?@.total > 100]'` prints what a JSONPath query finds, and `arbitrary-ui search orders.json "nováková"` every key and value the app's search would find, each as JSON with its path (`$.orders[3].customer`) and the line of the file it's on, or one a line for a pipe. Any file the app reads, markdown included: an agent with a file and a question takes the part it needs instead of reading the whole file. See [docs/cli.md](docs/cli.md#parts-of-a-file-as-data).
+
 **The data with the added columns** under Export, or `arbitrary-ui add-fields orders.json` from a terminal, writes a copy of the data where the columns the hints add (a customer's name pulled up out of its object, the sum of an order's lines, money converted, the time between two dates) are real fields, for software that can't read the nesting. The copy is in the file's own format (JSON, YAML, CSV, TSV, JSON lines) and holds what the table shows, masks included. See [docs/cli.md](docs/cli.md#a-copy-with-the-added-columns).
 
 ## Making it yours

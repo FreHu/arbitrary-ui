@@ -10,7 +10,8 @@ import { maskValue } from '@arbitrary-ui/core/infer/mask';
 import {
 	pointAt,
 	runQuery,
-	selectedValue
+	selectedValue,
+	type Match
 } from '@arbitrary-ui/core/infer/jsonpath';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import {
@@ -151,8 +152,7 @@ export async function readData(path: string, locale?: string): Promise<string> {
 
 /**
  * What `query` finds in `value`: one match where it sits, several as a list, each item masked
- * by its path in the file (the page masks the list by the list's own). `from` names where the
- * query came from in errors.
+ * by its path in the file (the page masks the list by the list's own).
  */
 function selectPart(
 	value: unknown,
@@ -165,6 +165,22 @@ function selectPart(
 		throw new Error(
 			`${from}: ${name} is markdown, which has no parts to select.`
 		);
+	return selectedValue(queryMatches(value, query, name, from), (m) =>
+		maskValue(m.value, hints, m.path)
+	);
+}
+
+/**
+ * Every part of `value` that `query` finds, in the RFC's order. A query that isn't JSONPath stops
+ * it with a caret under where it went wrong, and so does one that finds nothing. `from` names
+ * where the query came from in errors.
+ */
+export function queryMatches(
+	value: unknown,
+	query: string,
+	name: string,
+	from: string
+): Match[] {
 	const r = runQuery(value, query);
 	if ('error' in r)
 		throw new Error(
@@ -172,7 +188,7 @@ function selectPart(
 		);
 	if (!r.matches.length)
 		throw new Error(`${from}: nothing in ${name} matches ${query}.`);
-	return selectedValue(r.matches, (m) => maskValue(m.value, hints, m.path));
+	return r.matches;
 }
 
 /** The hints without `select` on `$`: the page shows what was selected, and mustn't select again. */
@@ -259,7 +275,15 @@ export async function readDocument(
 	const dir = dirname(path);
 	const warnings: string[] = [];
 	const text = await readData(path, locale);
-	const parsed = parseResponse(text, name);
+	let parsed: Parsed;
+	try {
+		parsed = parseResponse(text, name);
+	} catch (e) {
+		throw new Error(
+			`${name}: couldn't read it. ${e instanceof Error ? e.message : String(e)}`,
+			{ cause: e }
+		);
+	}
 
 	const missingRef = (p: string) =>
 		warnings.push(`Schema: ${p} not found, its $refs left out.`);

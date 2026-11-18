@@ -1,0 +1,183 @@
+import { describe, expect, it } from 'vitest';
+import { REDACTED } from '@arbitrary-ui/core/infer/mask';
+import { type ReadOptions } from './export-file';
+import { options, TempFolder } from './files-testing';
+import { searchFile, selectFile, type SearchOptions } from './query-file';
+
+const folder = new TempFolder();
+const write = (files: Record<string, string>) => folder.write(files);
+const o = options<ReadOptions>;
+const s = (more: Partial<SearchOptions> = {}) =>
+	options<SearchOptions>({ max: 1000, ...more });
+
+const SHOP = `{
+	"orders": [
+		{ "id": 1, "customer": "Jana Nováková", "total": 120 },
+		{ "id": 2, "customer": "Petr Novák", "total": 80, "email": "petr@example.com" }
+	]
+}`;
+
+const LOG = `# Query log
+
+## 09:15 · rides per day
+
+| day | rides |
+|---|---|
+| 2026-10-30 | 1124 |
+| 2026-10-29 | 3012 |
+
+## 09:18 · stations
+
+Station Nové sady has no front light.
+`;
+
+describe('selectFile', () => {
+	it('prints each match’s path as the app writes it, the line it is on and its value', async () => {
+		const path = write({ 'shop.json': SHOP });
+		expect(await selectFile(path, '$.orders[?@.total > 100]', o())).toEqual([
+			{
+				path: '$.orders[0]',
+				line: 3,
+				value: {
+					id: 1,
+					customer: 'Jana Nováková',
+					total: 120
+				}
+			}
+		]);
+		expect(await selectFile(path, '$..total', o())).toEqual([
+			{
+				path: '$.orders[0].total',
+				line: 3,
+				value: 120
+			},
+			{
+				path: '$.orders[1].total',
+				line: 4,
+				value: 80
+			}
+		]);
+	});
+
+	it('keeps masked what the hints mask, as the page carries it', async () => {
+		const path = write({
+			'shop.json': SHOP,
+			'shop.hints.json': '{ "email": { "mask": "redact" } }'
+		});
+		const [m] = await selectFile(path, '$.orders[1]', o());
+		expect(m.value).toMatchObject({ email: REDACTED });
+		const [bare] = await selectFile(path, '$..email', o({ sidecars: false }));
+		expect(bare.value).toBe('petr@example.com');
+	});
+
+	it('selects in a markdown file by the parts the app walks: its blocks and their tables’ rows', async () => {
+		const path = write({ 'query-log.md': LOG });
+		expect(await selectFile(path, '$.blocks[*].rows[*].rides', o())).toEqual([
+			{
+				path: '$.blocks[1].rows[0].rides',
+				line: 7,
+				value: 1124
+			},
+			{
+				path: '$.blocks[1].rows[1].rides',
+				line: 8,
+				value: 3012
+			}
+		]);
+	});
+
+	it('refuses a query that finds nothing, one that isn’t JSONPath, and a file cut short', async () => {
+		const path = write({ 'shop.json': SHOP });
+		await expect(selectFile(path, '$.products', o())).rejects.toThrow(
+			'select: nothing in shop.json matches $.products.'
+		);
+		await expect(selectFile(path, '$.orders[', o())).rejects.toThrow(
+			'select: unexpected end of query\n$.orders[\n         ^'
+		);
+		const cut = write({ 'cut.json': SHOP.slice(0, 80) });
+		await expect(selectFile(cut, '$..id', o())).rejects.toThrow(
+			/^cut\.json: couldn't read it\. /
+		);
+	});
+});
+
+describe('searchFile', () => {
+	it('matches keys and values as the app’s search does: every word, case and accents aside', async () => {
+		const path = write({ 'shop.json': SHOP });
+		const { found, total } = await searchFile(path, { text: 'novak' }, s());
+		expect(total).toBe(2);
+		expect(found).toEqual([
+			{
+				path: '$.orders[0].customer',
+				line: 3,
+				text: 'Jana Nováková',
+				ranges: [[5, 10]]
+			},
+			{
+				path: '$.orders[1].customer',
+				line: 4,
+				text: 'Petr Novák',
+				ranges: [[5, 10]]
+			}
+		]);
+		const keys = await searchFile(path, { text: 'EMAIL', keys: true }, s());
+		expect(keys.found).toEqual([
+			{
+				path: '$.orders[1].email',
+				line: 4,
+				key: true,
+				count: 1,
+				text: 'email',
+				ranges: [[0, 5]]
+			}
+		]);
+	});
+
+	it('reads a regular expression as written, and refuses one that isn’t', async () => {
+		const path = write({ 'shop.json': SHOP });
+		const r = await searchFile(path, { text: '^Petr', regex: true }, s());
+		expect(r.found.map((f) => f.path)).toEqual(['$.orders[1].customer']);
+		expect(
+			(await searchFile(path, { text: '^jana', regex: true }, s())).total
+		).toBe(0);
+		await expect(
+			searchFile(path, { text: '(', regex: true }, s())
+		).rejects.toThrow(SyntaxError);
+	});
+
+	it('lists the first --max and counts them all', async () => {
+		const path = write({ 'shop.json': SHOP });
+		const r = await searchFile(path, { text: 'o' }, s({ max: 1 }));
+		expect(r.found).toHaveLength(1);
+		expect(r.total).toBeGreaterThan(1);
+	});
+
+	it('searches within a selection, each match by its path in the file', async () => {
+		const path = write({ 'shop.json': SHOP });
+		const r = await searchFile(
+			path,
+			{ text: 'nov' },
+			s({ select: '$.orders[1]' })
+		);
+		expect(r.found.map((f) => f.path)).toEqual(['$.orders[1].customer']);
+	});
+
+	it('finds text and table cells in a markdown file, on the lines they’re on', async () => {
+		const path = write({ 'query-log.md': LOG });
+		const cells = await searchFile(path, { text: '3012' }, s());
+		expect(cells.found).toEqual([
+			expect.objectContaining({ path: '$.blocks[1].rows[1].rides', line: 8 })
+		]);
+		const text = await searchFile(path, { text: 'front light' }, s());
+		expect(text.found).toEqual([
+			expect.objectContaining({ path: '$.blocks[2].text', line: 12 })
+		]);
+	});
+
+	it('refuses a file cut short, saying which', async () => {
+		const path = write({ 'cut.json': SHOP.slice(0, 80) });
+		await expect(searchFile(path, { text: 'nov' }, s())).rejects.toThrow(
+			/^cut\.json: couldn't read it\. /
+		);
+	});
+});

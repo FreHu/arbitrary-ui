@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { pathPattern } from './hints';
+import { parseMarkdown } from './markdown';
 import {
 	pointAt,
 	queryError,
@@ -103,6 +104,24 @@ describe('runQuery', () => {
 			matches: [{ value: 3, path: ['diff', 'count.added'] }]
 		});
 		expect(pathPattern(['diff', 'count.added'])).toBe('$.diff["count.added"]');
+	});
+
+	it('reaches a markdown file’s parts as the app walks them: its blocks and their tables’ rows', () => {
+		const doc = parseMarkdown(
+			'# Rides\n\n| day | rides |\n|---|---|\n| 2026-10-30 | 1124 |\n| 2026-10-29 | 3012 |\n\nDone.\n'
+		);
+		expect(
+			runQuery({ ...doc }, '$.blocks[*].rows[?@.rides > 2000].day')
+		).toEqual({
+			matches: [{ value: '2026-10-29', path: ['blocks', 1, 'rows', 1, 'day'] }]
+		});
+	});
+
+	it('reads JSON cut short inside a value as the text it is', () => {
+		const cut = { body: '{"orders":[{"id":1},{"id":2,"na' };
+		expect(runQuery(cut, '$.body')).toEqual({
+			matches: [{ value: cut.body, path: ['body'] }]
+		});
 	});
 
 	it('finds nothing without failing', () => {

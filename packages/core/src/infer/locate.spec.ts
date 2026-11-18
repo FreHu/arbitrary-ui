@@ -71,6 +71,31 @@ describe('locate', () => {
 	});
 });
 
+describe('locate, many paths in one text', () => {
+	it('finds each row of a CSV in any order, and reads a changed text afresh', () => {
+		const rows = Array.from({ length: 50 }, (_, i) => `${i},n${i}`);
+		const csv = `id,name\n${rows.join('\n')}\n`;
+		for (const i of [3, 40, 0, 49, 12, 50])
+			expect(at(csv, [i, 'name'], 'csv'), `row ${i}`).toBe(
+				i < 50 ? `n${i}` : undefined
+			);
+		const edited = csv.replace('n40', 'x40');
+		expect(at(edited, [40, 'name'], 'csv')).toBe('x40');
+	});
+
+	it('reads a changed JSON text afresh', () => {
+		expect(at('{"a": 1}', ['a'])).toBe('"a": 1');
+		expect(at('{"a": 22}', ['a'])).toBe('"a": 22');
+	});
+
+	it('finds a log’s rows as they change', () => {
+		const line = (i: number) => `2026-10-27 11:0${i}:00 INFO started ${i}`;
+		const log = [0, 1, 2].map(line).join('\n');
+		expect(at(log, [2], 'log')).toBe(line(2));
+		expect(at(`${log}\n${line(3)}`, [3], 'log')).toBe(line(3));
+	});
+});
+
 describe('pathAt', () => {
 	/** The path at the first occurrence of `marker` in the text. */
 	const pathOf = (text: string, marker: string, format: TextFormat = 'json') =>
@@ -126,6 +151,12 @@ describe('markdown', () => {
 		const r = locate(md, path, 'markdown');
 		return r && md.slice(r.start, r.end);
 	};
+
+	it('finds a table’s column names as the table, not as one of its rows', () => {
+		expect(at(['blocks', 1, 'names', 1])).toBe(
+			'| Id | Name |\n|---|---|\n| 781 | Ann \\| Bo |\n| 782 | Cy |'
+		);
+	});
 
 	it('finds a front matter field, a text block’s element, a table’s row and cell', () => {
 		expect(at(['frontMatter', 'title'])).toBe('title: Query log');
