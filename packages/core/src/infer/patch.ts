@@ -8,7 +8,7 @@ import { diffRows, rowLists, type TableDiff } from './diff';
 import { isPlainObject } from './guards';
 import type { Hints, Path } from './hints';
 import { stringify } from './json';
-import { identityField } from './shape';
+import { identityField, uniqueIn } from './shape';
 
 /** One difference: where it is in the first side, as a pointer's path and as the reader names it. */
 export interface Change {
@@ -142,22 +142,8 @@ function listChanges(
 }
 
 /** The field a list's items match by: the rules' `by`, else an id field every item has, unique. */
-function matchedBy(lists: unknown[][], by: string | undefined) {
-	const id = identityField(lists);
-	if (by === undefined) return id;
-	return lists.every((l) => {
-		const seen = new Set<unknown>();
-		return l.every((x) => {
-			const v = isPlainObject(x) ? x[by] : undefined;
-			if ((typeof v !== 'string' && typeof v !== 'number') || seen.has(v))
-				return false;
-			seen.add(v);
-			return true;
-		});
-	})
-		? by
-		: id;
-}
+const matchedBy = (lists: unknown[][], by: string | undefined) =>
+	uniqueIn(lists, by) ?? identityField(lists);
 
 /** An added item as a list names it: by its id, else by what it holds. */
 function itemName(x: unknown): string {

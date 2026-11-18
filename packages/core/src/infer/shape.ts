@@ -425,18 +425,7 @@ export function identityField(lists: unknown[][]): string | undefined {
 		|| !lists.every((l) => l.every(isPlainObject))
 	)
 		return;
-	return ID_FIELDS.find((f) =>
-		lists.every((l) => {
-			const seen = new Set<unknown>();
-			return l.every((item) => {
-				const v = item[f];
-				if ((typeof v !== 'string' && typeof v !== 'number') || seen.has(v))
-					return false;
-				seen.add(v);
-				return true;
-			});
-		})
-	);
+	return ID_FIELDS.find((f) => uniqueIn(lists, f) !== undefined);
 }
 
 const ABSENT = Symbol('absent');
@@ -506,7 +495,7 @@ function walkTogether(
 }
 
 /** `field` when every item of every list is an object holding it, text or a number, unique. */
-function uniqueIn(lists: unknown[][], field: string | undefined) {
+export function uniqueIn(lists: unknown[][], field: string | undefined) {
 	if (field === undefined) return undefined;
 	return lists.every((l) => {
 		const seen = new Set<unknown>();
