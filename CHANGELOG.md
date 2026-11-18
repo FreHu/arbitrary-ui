@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-18
 
+- Chips, field icons and yes/no marks share one size and centre on one line: a chip no longer makes its row taller, and a field's icon follows its label's size.
 - A card's chips wrap within the card instead of running past its edge, and a yes/no mark sits level with the words beside it.
 - The Hints schema example shows each option's values as well as the list explaining them.
 - A small table that hides columns shows its column chooser, with how many it hides, instead of leaving them unmentioned.
