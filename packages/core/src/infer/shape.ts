@@ -6,6 +6,7 @@ import {
 	isFiniteNumber,
 	isNumeric,
 	isPlainObject,
+	order,
 	type Brand
 } from './guards';
 import { displayName, formatCount } from '../i18n/intl';
@@ -455,7 +456,7 @@ function walkTogether(
 		rule?.unordered
 			? l
 					.map((item) => [stringify(item), item] as const)
-					.sort(([a], [b]) => (a < b ? -1 : Number(a > b)))
+					.sort(([a], [b]) => order(a, b))
 					.map(([, item]) => item)
 			: l;
 	const children = values.map((v): Map<string, unknown> | undefined => {

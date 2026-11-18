@@ -1,7 +1,7 @@
 import { DATE_BUCKETS, type DateBucket } from './buckets';
 import type { Conversion } from './convert';
 import { CLOCK_READINGS, type ClockReading } from './durations';
-import { internalKey, isOneOf, isPlainObject } from './guards';
+import { internalKey, isOneOf, isPlainObject, order } from './guards';
 import { isLinkTemplate } from './links';
 import { MAX_DECIMALS } from './number-format';
 import { parseJson } from './json';
@@ -570,9 +570,7 @@ export function sameHints(a: string, b: string): boolean {
 function canonical(value: unknown): string {
 	return JSON.stringify(value, (_, v: unknown) =>
 		isPlainObject(v)
-			? Object.fromEntries(
-					Object.entries(v).sort(([p], [q]) => Number(p > q) - Number(p < q))
-				)
+			? Object.fromEntries(Object.entries(v).sort(([p], [q]) => order(p, q)))
 			: v
 	);
 }

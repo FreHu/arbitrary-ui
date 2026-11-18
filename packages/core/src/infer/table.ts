@@ -150,8 +150,6 @@ function shapeOf(text: string): string | undefined {
 	return out;
 }
 
-const byCodeUnit = (a: string, b: string) => order(a, b);
-
 /**
  * Gives each key its text's place among the distinct texts, so a sort's ~20M comparisons
  * compare numbers: the distinct texts are sorted once. By the collator, texts it calls the same
@@ -166,7 +164,7 @@ function rankTexts(keys: SortKey[], compare: (a: string, b: string) => number) {
 	const shape = distinct.length ? shapeOf(distinct[0]) : undefined;
 	const oneShape =
 		shape !== undefined && distinct.every((t) => shapeOf(t) === shape);
-	distinct.sort(oneShape ? byCodeUnit : compare);
+	distinct.sort(oneShape ? order : compare);
 	const ranks = new Map<string, number>();
 	let r = 0;
 	distinct.forEach((t, i) => {
