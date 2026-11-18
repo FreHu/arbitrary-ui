@@ -191,6 +191,10 @@ export function queryMatches(
 	return r.matches;
 }
 
+/** The `select` hint on `$` as the app reads it: trimmed, blank as none, none in markdown, which shows whole. */
+export const selectHint = (hints: Hints, markdown: boolean) =>
+	markdown ? undefined : hints.$?.select?.trim() || undefined;
+
 /** The hints without `select` on `$`: the page shows what was selected, and mustn't select again. */
 function withoutSelect(hints: Hints): Hints {
 	const root = hints.$;
@@ -373,7 +377,8 @@ export async function exportFile(
 	}
 
 	// --select, else the select hint: the page carries only what it finds.
-	const query = o.select ?? hints.$?.select;
+	const query =
+		o.select ?? selectHint(hints, parsed.value instanceof MarkdownDoc);
 	const part =
 		query === undefined
 			? { value: parsed.value }

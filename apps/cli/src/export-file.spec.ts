@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import { REDACTED } from '@arbitrary-ui/core/infer/mask';
 import { exportFile, type ExportOptions } from './export-file';
 import { options, TempFolder } from './files-testing';
@@ -280,6 +281,21 @@ describe('exportFile', () => {
 		await expect(
 			exportFile(path, o({ hints: '{ "$": { "select": "$.orders" } }' }))
 		).rejects.toThrow('"$".select: nothing in shop.json matches $.orders.');
+	});
+
+	it('reads the select hint as the app does: blank is none, and markdown shows whole', async () => {
+		const shop = write({ 'shop.json': '{ "users": [{ "name": "Ann" }] }' });
+		const blank = await exportFile(
+			shop,
+			o({ hints: '{ "$": { "select": " " } }' })
+		);
+		expect(blank.doc.value).toEqual({ users: [{ name: 'Ann' }] });
+		const notes = write({ 'notes.md': '# Notes\n\nText.\n' });
+		const { doc } = await exportFile(
+			notes,
+			o({ hints: '{ "$": { "select": "$.users" } }' })
+		);
+		expect(doc.value).toBeInstanceOf(MarkdownDoc);
 	});
 
 	it('carries the one language it shows', async () => {
