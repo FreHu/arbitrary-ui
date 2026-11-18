@@ -62,6 +62,17 @@ export function schemaBreaks(
 	};
 }
 
+/** The first `limit` breaks as `<path>: <text>` lines, and how many more there are. */
+export function breakLines(
+	{ breaks, more }: SchemaBreaks,
+	limit = breaks.length
+): { lines: string[]; more: number } {
+	return {
+		lines: breaks.slice(0, limit).map((b) => `${b.path}: ${b.text}`),
+		more: more + Math.max(0, breaks.length - limit)
+	};
+}
+
 export interface SchemaFile extends SchemaBreaks {
 	/** The schema as JSON text, indented with tabs, ending in a newline. */
 	text: string;

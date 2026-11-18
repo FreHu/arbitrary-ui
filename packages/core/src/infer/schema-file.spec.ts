@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { schemaBreaks, schemaFile, MAX_SCHEMA_BREAKS } from './schema-file';
+import {
+	breakLines,
+	schemaBreaks,
+	schemaFile,
+	MAX_SCHEMA_BREAKS
+} from './schema-file';
 
 /** Tickets, one with a misspelt priority. */
 const tickets = () =>
@@ -61,5 +66,32 @@ describe('schemaBreaks', () => {
 		expect(breaks).toHaveLength(MAX_SCHEMA_BREAKS);
 		expect(breaks[0].path).toBe('$[0]');
 		expect(more).toBe(5);
+	});
+});
+
+describe('breakLines', () => {
+	const found = {
+		breaks: ['a', 'b', 'c', 'd'].map((p) => ({
+			at: [],
+			path: `$.${p}`,
+			text: 'Expected a number'
+		})),
+		more: 6
+	};
+
+	it('writes each break as its path and text, counting the rest', () => {
+		expect(breakLines(found)).toEqual({
+			lines: [
+				'$.a: Expected a number',
+				'$.b: Expected a number',
+				'$.c: Expected a number',
+				'$.d: Expected a number'
+			],
+			more: 6
+		});
+		expect(breakLines(found, 1)).toEqual({
+			lines: ['$.a: Expected a number'],
+			more: 9
+		});
 	});
 });

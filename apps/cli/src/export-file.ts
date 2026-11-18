@@ -16,6 +16,7 @@ import {
 } from '@arbitrary-ui/core/infer/jsonpath';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import {
+	breakLines,
 	schemaBreaks,
 	type SchemaBreaks
 } from '@arbitrary-ui/core/infer/schema-file';
@@ -127,16 +128,12 @@ export function schemaWarnings(
 }
 
 /** Where the data breaks a schema, one line each, and a line counting the rest. */
-export function breaksText({
-	breaks,
-	more,
-	unchecked
-}: SchemaBreaks): string[] {
-	if (unchecked !== undefined)
-		return [`Schema: couldn't check the data against it. ${unchecked}`];
-	const out = breaks.map((b) => `${b.path}: ${b.text}`);
-	if (more) out.push(`…and ${more} more values that break the schema.`);
-	return out;
+export function breaksText(found: SchemaBreaks): string[] {
+	if (found.unchecked !== undefined)
+		return [`Schema: couldn't check the data against it. ${found.unchecked}`];
+	const { lines, more } = breakLines(found);
+	if (more) lines.push(`…and ${more} more values that break the schema.`);
+	return lines;
 }
 
 /** The data as the app reads it: a plugin's file type from its bytes, with its companion. */
