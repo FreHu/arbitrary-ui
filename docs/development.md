@@ -140,7 +140,9 @@ They check that the extension works as the web app does, with VS Code in the edi
 
 `ui-tests/harness.ts` downloads a pinned VS Code into `.vscode-test/` on the first run (`UI_VSCODE_VERSION` tries another), starts it with a fresh profile and the extension from `apps/vscode/build`, on a folder of copies of the examples a test names (`example('01-tables')`), so a test can edit and save them. Playwright drives the window and reads the preview inside its webview (`preview(page)`).
 
-Every test is recorded: `.scratch/frederik/vscode-ui-tests/<test>.webm`, with the step it is on in a bar at the bottom; a failing one also leaves `<test>.failed.png`. One at a time (`--test-concurrency=1`): each test is its own VS Code window. Run one with `node --test --test-name-pattern="Alt+click" "ui-tests/*.uitest.ts"` from `apps/vscode`, after `npm run build:vscode`.
+Every test is recorded: `.scratch/frederik/vscode-ui-tests/<test>.webm`, with the step it is on in a bar at the bottom; a failing one also leaves `<test>.failed.png`. One at a time (`--test-concurrency=1`): each test is its own VS Code window. Run one with `npm run test:ui:run -- --test-name-pattern="Alt+click" "ui-tests/*.uitest.ts"` from `apps/vscode`, after `npm run build:vscode`.
+
+Every run ends with how long each test and the whole run took, slowest first, and appends the same as one JSON line to `.vscode-test/ui-test-timings.jsonl` (`ui-tests/timings.ts`, a node:test reporter that `test:ui:run` adds). A change to the tests is measured against the last lines there.
 
 ## Plugins
 

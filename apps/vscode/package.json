@@ -235,7 +235,8 @@
 		"build": "vite build && vite build -c vite.host.config.ts",
 		"dev": "vite build -c vite.host.config.ts && vite build --watch",
 		"vscode:prepublish": "npm run build",
-		"test:ui": "npm run build && node --test --test-concurrency=1 \"ui-tests/*.uitest.ts\"",
+		"test:ui": "npm run build && npm run test:ui:run -- \"ui-tests/*.uitest.ts\"",
+		"test:ui:run": "node --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./ui-tests/timings.ts --test-reporter-destination=stdout",
 		"package": "node -e \"require('node:fs').mkdirSync('vsix', { recursive: true })\" && vsce package --no-dependencies --out vsix/"
 	},
 	"devDependencies": {

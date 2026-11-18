@@ -47,6 +47,7 @@ Running, building and the VSIX: [docs/development.md](../../docs/development.md)
 - No browser specs live here; the webview's rendering is covered by the viewer's.
 - `ui-tests/*.uitest.ts` drive a real VS Code with Playwright (`node:test`, one file per feature: preview, compare, links, save view, schema, settings, sidecars, views, web media and so on). Take the browser lock from the parent `AGENTS.md` when running them.
   - All: `npm run test:ui:vscode` (builds first).
-  - One: after `npm run build:vscode`, from `apps/vscode`, `node --test --test-name-pattern="Alt+click" "ui-tests/*.uitest.ts"`.
+  - One: after `npm run build:vscode`, from `apps/vscode`, `npm run test:ui:run -- --test-name-pattern="Alt+click" "ui-tests/*.uitest.ts"`. Flags go before the files: `node --test` ignores what follows them.
+  - Every run prints each test's time and the total, and appends them to `.vscode-test/ui-test-timings.jsonl` (`ui-tests/timings.ts`). Run them through `test:ui:run`, not bare `node --test`, so the times are kept; say the before and after when a change is meant to make them faster.
   - `web-media.uitest.ts` needs the network.
 - `ui-tests/harness.ts` builds a session: `withVSCode` starts a pinned VS Code with a fresh profile and the extension from `build/`, on a folder of copies of the examples (`example('01-tables')`, `musicExample`). Helpers: `openFile`, `runCommand`, `explorerMenu`, `pickContextMenu`, `clickOpenPreview`, `preview(page)` (the webview's frame), `previewText`, `previewShows`, `headings`, `selectsLineWith`, `cursorStatus`, `activeTab`.
