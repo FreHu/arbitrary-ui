@@ -190,11 +190,6 @@ export function deactivate() {
 	for (const c of comparisons.values()) c.dispose();
 }
 
-/**
- * Once per kind of file, the first time one is opened in our editor: open them all with it from
- * now on? Yes writes the reader's own `workbench.editorAssociations`, as VS Code's "Configure
- * default editor" would; not now isn't asked again.
- */
 /** Starts work nobody waits for, saying so if it fails: in place of `void`, which drops the failure. */
 function inBackground(work: Thenable<unknown>) {
 	work.then(undefined, (e: unknown) => {
@@ -207,6 +202,11 @@ function inBackground(work: Thenable<unknown>) {
 	});
 }
 
+/**
+ * Once per kind of file, the first time one is opened in our editor: open them all with it from
+ * now on? Yes writes the reader's own `workbench.editorAssociations`, as VS Code's "Configure
+ * default editor" would; not now isn't asked again.
+ */
 async function offerAsDefault(
 	context: vscode.ExtensionContext,
 	uri: vscode.Uri
