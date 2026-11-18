@@ -19,6 +19,7 @@
 	import {
 		markOpenApi,
 		newLayouts,
+		pathStartsWith,
 		setSettings,
 		type LocalFile,
 		type Paging,
@@ -383,8 +384,7 @@
 		let bestLength = -1;
 		for (const el of root.querySelectorAll<HTMLElement>('[data-path]')) {
 			const p = JSON.parse(el.dataset.path!) as Path;
-			if (p.length <= bestLength || p.length > path.length) continue;
-			if (p.every((s, i) => String(s) === String(path[i])))
+			if (p.length > bestLength && pathStartsWith(path, p))
 				[best, bestLength] = [el, p.length];
 		}
 		return best;

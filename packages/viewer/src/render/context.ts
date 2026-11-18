@@ -155,7 +155,7 @@ export function missingColumnsTitle(
 	for (const { parent, keys } of missing.values()) {
 		if (
 			parent.length !== tablePath.length + 1
-			|| !tablePath.every((p, i) => String(p) === String(parent[i]))
+			|| !pathStartsWith(parent, tablePath)
 		)
 			continue;
 		for (const k of keys)
@@ -166,21 +166,28 @@ export function missingColumnsTitle(
 		: undefined;
 }
 
+/**
+ * Whether `path` runs through `prefix`. Segments compare as text: a list index is a number in
+ * one place and a string in another.
+ */
+export const pathStartsWith = (path: Path, prefix: Path) =>
+	prefix.length <= path.length
+	&& prefix.every((p, i) => String(p) === String(path[i]));
+
+/** Whether two paths name the same place (see pathStartsWith). */
+export const samePath = (a: Path, b: Path) =>
+	a.length === b.length && pathStartsWith(a, b);
+
 /** A `data-path` value: the path as JSON when the page marks paths, else nothing. */
 export const pathAttr = (s: RenderSettings, path: Path) =>
 	s.markPaths ? JSON.stringify(path) : undefined;
 
-/**
- * What of the path to reveal lies below `at`, when it runs through it. Segments compare as text:
- * a list index is a number in one place and a string in another.
- */
+/** What of the path to reveal lies below `at`, when it runs through it. */
 export function revealBelow(
 	reveal: Reveal | undefined,
 	at: Path
 ): Path | undefined {
-	if (!reveal || reveal.path.length < at.length) return undefined;
-	for (let i = 0; i < at.length; i++)
-		if (String(reveal.path[i]) !== String(at[i])) return undefined;
+	if (!reveal || !pathStartsWith(reveal.path, at)) return undefined;
 	return reveal.path.slice(at.length);
 }
 

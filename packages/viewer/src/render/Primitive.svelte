@@ -28,6 +28,7 @@
 		cutAt,
 		inOpenApi,
 		markCutAt,
+		samePath,
 		settings,
 		shownLarge
 	} from './context';
@@ -164,7 +165,10 @@
 
 	/** Cut-short JSON above this value: the path of the value its cut fell inside. */
 	const outerCut = cutAt();
-	const cutHere = $derived(!!path && samePath(outerCut(), path));
+	const cutHere = $derived.by(() => {
+		const cut = path && outerCut();
+		return !!path && !!cut && samePath(cut, path);
+	});
 	markCutAt(() =>
 		f.encoded?.as === 'cut' && f.encoded.at && path
 			? [...path, ...f.encoded.at]
@@ -203,14 +207,6 @@
 			};
 		}
 	);
-
-	function samePath(a: Path | undefined, b: Path): boolean {
-		return (
-			!!a
-			&& a.length === b.length
-			&& a.every((p, i) => String(p) === String(b[i]))
-		);
-	}
 </script>
 
 {#snippet label(text: string)}
