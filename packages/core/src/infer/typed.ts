@@ -3,7 +3,8 @@
 // (`{ "timestampValue": … }`), and protobuf's `{ seconds, nanos }`.
 import { isPlainObject } from './guards';
 import { keyWords } from './keys';
-import { namesMoment, namesSpan } from './values';
+import { namesMoment } from './values';
+import { namesSpan } from './durations';
 
 /** Not a wrapper. Distinct from undefined so `{ "NULL": true }` can stand for null. */
 export const NOT_TYPED = Symbol('not typed');

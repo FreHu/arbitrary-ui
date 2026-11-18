@@ -11,7 +11,7 @@ import {
 	type Sound
 } from './infer/audio';
 import { formatBytes } from '@arbitrary-ui/core/infer/bytes-and-rates';
-import { durationText } from '@arbitrary-ui/core/infer/values';
+import { durationText } from '@arbitrary-ui/core/infer/durations';
 import type { Formatted, FormatOptions } from '@arbitrary-ui/core/infer/values';
 import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 import { keyWords } from '@arbitrary-ui/core/infer/keys';
