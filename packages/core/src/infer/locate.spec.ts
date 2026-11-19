@@ -38,6 +38,10 @@ describe('locate', () => {
 		const docs = 'kind: A\n---\nkind: B\nname: b\n';
 		expect(at(docs, [1, 'name'], 'yaml')).toBe('name: b');
 	});
+	it('a YAML key written as null, by the name parsing gives it', () => {
+		const yaml = '~:\n  port: 80\n';
+		expect(at(yaml, ['', 'port'], 'yaml')).toBe('port: 80');
+	});
 	it('CSV: a row, or a field of it, a quoted line break or delimiter inside it', () => {
 		const csv = 'id,note,n\r\n1,"two\nlines, quoted",3\r\n2,plain,4\r\n';
 		expect(at(csv, [0, 'note'], 'csv')).toBe('"two\nlines, quoted"');
@@ -120,6 +124,7 @@ describe('pathAt', () => {
 		expect(pathOf(yaml, 'ports', 'yaml')).toEqual(['spec', 'ports']);
 		const docs = 'kind: A\n---\nkind: B\nname: b\n';
 		expect(pathOf(docs, 'name', 'yaml')).toEqual([1, 'name']);
+		expect(pathOf('~:\n  port: 80\n', '80', 'yaml')).toEqual(['', 'port']);
 	});
 	it('round trip: what a path locates, its offset finds again', () => {
 		const json = '{ "a": { "b": [1, { "c": true }] } }';

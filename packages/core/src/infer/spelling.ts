@@ -1,8 +1,9 @@
 import { createScanner, type JSONScanner, type SyntaxKind } from 'jsonc-parser';
 import { Token } from './json-tokens';
-import { isMap, isScalar, isSeq, type Node } from 'yaml';
+import { isMap, isScalar, isSeq } from 'yaml';
 import type { Path } from './hints';
-import { yamlDocs } from './locate';
+import { yamlNodeAt } from './locate';
+import { yamlKeyName } from './yaml-keys';
 
 /**
  * Finds how the numbers among an object's or list's first `limit` entries are written in the text, by
@@ -96,27 +97,10 @@ function jsonSpellings(text: string, path: Path, limit: number) {
 }
 
 function yamlSpellings(text: string, path: Path, limit: number) {
-	const docs = yamlDocs(text);
-	if (!docs.length) return undefined;
-	const several = docs.length > 1;
-	let node: Node | null | undefined = several
-		? docs[Number(path[0])]?.contents
-		: docs[0].contents;
-	for (const segment of several ? path.slice(1) : path) {
-		if (isMap(node))
-			node = node.items.findLast(
-				(p) => String(isScalar(p.key) ? p.key.value : p.key) === String(segment)
-			)?.value as Node | null | undefined;
-		else if (isSeq(node))
-			node = node.items[Number(segment)] as Node | undefined;
-		else return undefined;
-	}
+	const node = yamlNodeAt(text, path);
 	if (!isMap(node) && !isSeq(node)) return undefined;
 	const entries: [string, unknown][] = isMap(node)
-		? node.items.map((p) => [
-				String(isScalar(p.key) ? p.key.value : p.key),
-				p.value
-			])
+		? node.items.map((p) => [yamlKeyName(p.key), p.value])
 		: node.items.map((v, i) => [String(i), v]);
 	const out = new Map<string, string>();
 	for (const [key, v] of entries.slice(0, limit)) {

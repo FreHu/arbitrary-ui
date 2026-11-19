@@ -1,6 +1,7 @@
 import { visit } from 'jsonc-parser';
 import { isMap, isScalar, isSeq, type Document } from 'yaml';
 import type { Path } from './hints';
+import { yamlKeyName } from './yaml-keys';
 
 /**
  * Describes a key written more than once in one object. Parsers keep the last and drop the rest without a
@@ -117,15 +118,6 @@ export function jsonDuplicates(
 	return out;
 }
 
-/** Returns a scalar YAML key as toJS names its property; undefined for anything else. */
-function keyText(v: unknown): string | undefined {
-	if (v === null) return '';
-	if (typeof v === 'string') return v;
-	if (typeof v === 'number' || typeof v === 'boolean' || typeof v === 'bigint')
-		return String(v);
-	return undefined;
-}
-
 /** Finds the repeated keys in a YAML document parsed with `uniqueKeys: false`; paths start at `at`. */
 export function yamlDuplicates(doc: Document, at: Path = []): DuplicateKey[] {
 	const out: DuplicateKey[] = [];
@@ -142,10 +134,11 @@ export function yamlDuplicates(doc: Document, at: Path = []): DuplicateKey[] {
 		else if (isMap(node)) {
 			const counts = new Map<string, number>();
 			for (const pair of node.items) {
-				// The key toJS gives the value: a collection as a key has no path to name it by.
+				// A collection, a date or binary as a key has no path to name it by.
 				if (!isScalar(pair.key)) continue;
-				const key = keyText(pair.key.value);
-				if (key === undefined) continue;
+				const v = pair.key.value;
+				if (typeof v === 'object' && v !== null) continue;
+				const key = yamlKeyName(pair.key);
 				counts.set(key, (counts.get(key) ?? 0) + 1);
 				children.push({ node: pair.value, path: [...path, key] });
 			}

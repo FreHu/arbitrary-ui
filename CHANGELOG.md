@@ -2,6 +2,10 @@
 
 What changed in the app, newest first, shown to readers under **What's new** in the web app. One line per change a reader sees, worded as the commit subject is.
 
+## 2026-11-20
+
+- A YAML key written as null is found where the document has it.
+
 ## 2026-11-19
 
 - Beside a folder the second pane shows the file you click, saying so until you do, instead of the folder listing's JSON in the editor.

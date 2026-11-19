@@ -53,7 +53,7 @@ Paths are under `src/`. `infer/` is flat; the groups below are by concern.
 
 ### Small shared helpers
 
-- `infer/guards.ts` (value predicates, branded types, the plain-number and boolean patterns, path segments and URL schemes, `messageOf` for a thrown value), `infer/time-units.ts` (a minute, an hour and a day in ms), `infer/find.ts`, `infer/record.ts` (`recordOf`, `setOwn` safe from `__proto__`), `infer/memo.ts`, `infer/children.ts`, `infer/binary.ts` (header reading for plugins).
+- `infer/guards.ts` (value predicates, branded types, the plain-number and boolean patterns, path segments and URL schemes, `messageOf` for a thrown value), `infer/time-units.ts` (a minute, an hour and a day in ms), `infer/find.ts`, `infer/record.ts` (`recordOf`, `setOwn` safe from `__proto__`), `infer/memo.ts`, `infer/yaml-keys.ts` (the property a YAML key names), `infer/children.ts`, `infer/binary.ts` (header reading for plugins).
 
 ### Reading files: `input/`
 

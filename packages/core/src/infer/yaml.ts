@@ -10,6 +10,7 @@ import {
 } from 'yaml';
 import { EVERY, everyPattern, type EverySegment, type Hints } from './hints';
 import { yamlDuplicates, type DuplicateKey } from './duplicates';
+import { yamlKeyName } from './yaml-keys';
 
 /** Integers beyond 2^53 stay exact as BigInt, the rest are numbers, as with JSON. */
 const toJs = (doc: Document) =>
@@ -106,7 +107,7 @@ export function yamlComments(text: string): Hints {
 		if (isMap(node))
 			node.items.forEach((pair, i) => {
 				if (!isScalar(pair.key)) return;
-				const at = [...path, String(pair.key.value)];
+				const at = [...path, yamlKeyName(pair.key)];
 				const value = pair.value as Node | null;
 				add(
 					at,

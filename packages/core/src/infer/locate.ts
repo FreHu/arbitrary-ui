@@ -1,9 +1,10 @@
 import { getLocation, parseTree, type Node as JsonNode } from 'jsonc-parser';
-import { isMap, isScalar, isSeq, parseAllDocuments, type Node } from 'yaml';
+import { isMap, isSeq, parseAllDocuments, type Node } from 'yaml';
 import { delimitedLayout, fieldRanges } from './csv';
 import { parseLog } from './logs';
 import { markdownLayout } from './markdown';
 import { memoLong } from './memo';
+import { yamlKeyName } from './yaml-keys';
 import type { Path } from './hints';
 import { locateXml, xmlPathAt } from './xml';
 
@@ -205,7 +206,7 @@ function yamlPathAt(text: string, offset: number): Path {
 						&& offset <= ((p.value as Node | null)?.range?.[0] ?? -1))
 			);
 			if (!pair) return path;
-			path.push(String(isScalar(pair.key) ? pair.key.value : pair.key));
+			path.push(yamlKeyName(pair.key));
 			if (!within(pair.value as Node)) return path;
 			node = pair.value as Node;
 		} else if (isSeq(node)) {
@@ -277,7 +278,7 @@ function locateYaml(text: string, path: Path): TextRange | undefined {
 	for (const segment of several ? path.slice(1) : path) {
 		if (isMap(node)) {
 			const pair = node.items.findLast(
-				(p) => String(isScalar(p.key) ? p.key.value : p.key) === String(segment)
+				(p) => yamlKeyName(p.key) === String(segment)
 			);
 			if (!pair || !pair.value) break;
 			node = pair.value as Node;
@@ -351,22 +352,28 @@ function exactJson(text: string, path: Path): TextRange | undefined {
 	return node && { start: node.offset, end: node.offset + node.length };
 }
 
-function exactYaml(text: string, path: Path): TextRange | undefined {
+/** Finds the YAML node at `path`; several documents read as a list of them, the first segment picking one. */
+export function yamlNodeAt(text: string, path: Path): Node | null | undefined {
 	const docs = yamlDocs(text);
 	if (!Array.isArray(docs) || !docs.length) return undefined;
 	const several = docs.length > 1;
-	if (several && !path.length) return { start: 0, end: text.length };
 	let node = (several ? docs[Number(path[0])] : docs[0])?.contents as
 		Node | null | undefined;
 	for (const segment of several ? path.slice(1) : path) {
 		if (isMap(node))
-			node = node.items.findLast(
-				(p) => String(isScalar(p.key) ? p.key.value : p.key) === String(segment)
-			)?.value as Node | null | undefined;
+			node = node.items.findLast((p) => yamlKeyName(p.key) === String(segment))
+				?.value as Node | null | undefined;
 		else if (isSeq(node))
 			node = node.items[Number(segment)] as Node | undefined;
 		else return undefined;
 	}
+	return node;
+}
+
+function exactYaml(text: string, path: Path): TextRange | undefined {
+	if (!path.length && yamlDocs(text).length > 1)
+		return { start: 0, end: text.length };
+	const node = yamlNodeAt(text, path);
 	return node?.range ? { start: node.range[0], end: node.range[1] } : undefined;
 }
 
