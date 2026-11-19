@@ -548,6 +548,7 @@ export interface MessageArgs {
 	'settings.pagerTitle': never;
 	'settings.pagerTop': never;
 	'sidebar.changeFailed': { reason: string | number };
+	'sidebar.changedColumn': never;
 	'sidebar.defaultLook': never;
 	'sidebar.defaultLookTitle': never;
 	'sidebar.delete': never;
@@ -556,7 +557,9 @@ export interface MessageArgs {
 	'sidebar.documents': never;
 	'sidebar.duplicate': never;
 	'sidebar.examples': never;
+	'sidebar.fileColumn': never;
 	'sidebar.files': never;
+	'sidebar.folderColumn': never;
 	'sidebar.forget': { name: string | number };
 	'sidebar.forgetTitle': { name: string | number };
 	'sidebar.listFailedTitle': { name: string | number; reason: string | number };
@@ -577,7 +580,9 @@ export interface MessageArgs {
 	'sidebar.rename': never;
 	'sidebar.renameTo': { name: string | number };
 	'sidebar.searchFiles': never;
+	'sidebar.sizeColumn': never;
 	'sidebar.themes': never;
+	'sidebar.typeColumn': never;
 	'sidebar.unlisted': { names: string | number };
 	'sidebar.unsupported': never;
 	'structure.booleans': never;
@@ -727,6 +732,7 @@ export interface MessageArgs {
 	'value.nestedDeep': { depth: string | number };
 	'value.no': never;
 	'value.nodesAndEdges': never;
+	'value.openFile': { file: string | number };
 	'value.openLink': { host: string | number };
 	'value.openOnMap': { lat: string | number; lng: string | number };
 	'value.percentScaleUnclear': never;

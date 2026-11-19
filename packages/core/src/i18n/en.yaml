@@ -1346,6 +1346,16 @@ settings:
 
 # Left sidebar: the opened files and folders, the examples and the themes.
 sidebar:
+  # Column heading in the file table: the file's path in the folder.
+  fileColumn: 'File'
+  # Column heading in the file table: the file's size.
+  sizeColumn: 'Size'
+  # Column heading in the file table: when the file was last changed.
+  changedColumn: 'Changed'
+  # Column heading in the file table: the file's extension, e.g. json.
+  typeColumn: 'Type'
+  # Column heading in the file table: the subfolder the file is in.
+  folderColumn: 'Folder'
   # Error under the file tree when the browser refused a rename, new file or delete. {reason} is the
   # browser's own message.
   changeFailed: "Couldn't change the folder on disk: {reason}"
@@ -1816,6 +1826,8 @@ value:
   # Tooltip on a value a "linkTemplate" hint made a link. {host} is the site, e.g.
   # store.steampowered.com.
   openLink: '{host} · open in your browser'
+  # Tooltip on a value that links to a file in the opened folder. {file} is its path, e.g. docs/setup.md.
+  openFile: 'Open {file}'
   # Caption above data whose rows are arrays without field names.
   positional: 'positional arrays · no field names'
   # Tooltip on the positional caption. Protobuf is a binary data format and stays as is.

@@ -1,7 +1,7 @@
 // Values that conventionally lead somewhere: coordinates to a map, a bare domain to its site,
 // phone numbers to a call, a value to the page a `linkTemplate` hint names; addresses shortened
 // for a cell.
-import { isFiniteNumber, isPlainObject } from './guards';
+import { hasScheme, isFiniteNumber, isPlainObject, localPath } from './guards';
 import { keyWords } from './keys';
 import { t } from '../i18n/language.svelte';
 
@@ -116,16 +116,23 @@ const LINK_VALUE = '{value}';
 const LINK_SCHEME = /^https?:\/\//i;
 
 /**
- * Whether a template can make a link of a value: it starts with http(s), names `{value}`, and
- * parses. Hints reach the viewer from hosts that skip parseHints, so formatValue asks too.
+ * A template for a path beside the data (`{value}`, `docs/{value}.md`): no scheme, not from the
+ * root. The host opens it as it opens a markdown link to a file.
+ */
+const isPathTemplate = (template: string) =>
+	!hasScheme(template) && !/^[/\\]/.test(template);
+
+/**
+ * Whether a template can make a link of a value: an http(s) address or a path beside the data,
+ * naming `{value}`, that parses. Hints reach the viewer from hosts that skip parseHints, so
+ * formatValue asks too.
  */
 export function isLinkTemplate(template: unknown): template is string {
-	if (
-		typeof template !== 'string'
-		|| !LINK_SCHEME.test(template)
-		|| !template.includes(LINK_VALUE)
-	)
+	if (typeof template !== 'string' || !template.includes(LINK_VALUE))
 		return false;
+	if (isPathTemplate(template))
+		return localPath(template.replaceAll(LINK_VALUE, 'x')) !== undefined;
+	if (!LINK_SCHEME.test(template)) return false;
 	try {
 		new URL(template.replaceAll(LINK_VALUE, 'x'));
 		return true;
@@ -135,9 +142,10 @@ export function isLinkTemplate(template: unknown): template is string {
 }
 
 /**
- * The link a `linkTemplate` hint makes of a value: `{value}` is the value as written, encoded, so
- * it stays one path segment. Undefined for an empty value, a number that isn't finite, a structure
- * or a template that isn't one.
+ * The link a `linkTemplate` hint makes of a value: `{value}` is the value as written, encoded. In
+ * an address it stays one path segment; in a path its slashes stay folders, and one that climbs
+ * out with `..` gets no link. Undefined for an empty value, a number that isn't finite, a
+ * structure or a template that isn't one.
  */
 export function linkFor(
 	template: string,
@@ -150,6 +158,17 @@ export function linkFor(
 	if (!simple || !isLinkTemplate(template)) return undefined;
 	const raw = String(value);
 	if (!raw) return undefined;
+	if (isPathTemplate(template)) {
+		const encoded = raw.split('/').map(encodeURIComponent).join('/');
+		const href = localPath(template.replaceAll(LINK_VALUE, encoded));
+		if (!href) return undefined;
+		return {
+			href,
+			title: t('value.openFile', {
+				file: template.replaceAll(LINK_VALUE, raw)
+			})
+		};
+	}
 	const u = new URL(template.replaceAll(LINK_VALUE, encodeURIComponent(raw)));
 	if (u.protocol !== 'http:' && u.protocol !== 'https:') return undefined;
 	return {

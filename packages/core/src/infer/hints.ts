@@ -173,7 +173,8 @@ export interface Hint {
 	format?: FormatKind;
 	/**
 	 * Make each value a link: `{value}` is the value as written, encoded, in an http(s) template,
-	 * e.g. "https://store.steampowered.com/app/{value}". A template without the token is ignored.
+	 * e.g. "https://store.steampowered.com/app/{value}", or in a path beside the data ("{value}"),
+	 * which the host opens. A template without the token is ignored.
 	 */
 	linkTemplate?: string;
 	/**

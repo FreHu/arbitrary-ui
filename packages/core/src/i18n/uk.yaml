@@ -1285,6 +1285,11 @@ settings:
 
 # Left sidebar: the opened files and folders, the examples and the themes.
 sidebar:
+  fileColumn: 'Файл'
+  sizeColumn: 'Розмір'
+  changedColumn: 'Змінено'
+  typeColumn: 'Тип'
+  folderColumn: 'Тека'
   # Error under the file tree when the browser refused a rename, new file or delete. {reason} is the
   # browser's own message.
   changeFailed: 'Не вдалося змінити папку на диску: {reason}'
@@ -1745,6 +1750,7 @@ value:
   # Підказка до значення, яке читач зробив посиланням у підказках. {host} — це сайт, напр.
   # store.steampowered.com.
   openLink: '{host} · відкрити в браузері'
+  openFile: 'Відкрити {file}'
   # Caption above data whose rows are arrays without field names.
   positional: 'позиційні масиви · без назв полів'
   # Tooltip on the positional caption. Protobuf is a binary data format and stays as is.

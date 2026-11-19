@@ -1279,6 +1279,11 @@ settings:
 
 # Left sidebar: the opened files and folders, the examples and the themes.
 sidebar:
+  fileColumn: 'Súbor'
+  sizeColumn: 'Veľkosť'
+  changedColumn: 'Zmenené'
+  typeColumn: 'Typ'
+  folderColumn: 'Priečinok'
   # Error under the file tree when the browser refused a rename, new file or delete. {reason} is the
   # browser's own message.
   changeFailed: 'Priečinok na disku sa nepodarilo zmeniť: {reason}'
@@ -1736,6 +1741,7 @@ value:
   # Popis hodnoty, ktorú čitateľ urobil odkazom v pokynoch. {host} je web, napr.
   # store.steampowered.com.
   openLink: '{host} · otvoriť v prehliadači'
+  openFile: 'Otvoriť {file}'
   # Caption above data whose rows are arrays without field names.
   positional: 'pozičné polia · bez názvov polí'
   # Tooltip on the positional caption. Protobuf is a binary data format and stays as is.

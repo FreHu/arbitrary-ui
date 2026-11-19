@@ -178,9 +178,9 @@ const HINT_PROPERTIES = {
 	},
 	linkTemplate: {
 		type: 'string',
-		pattern: '^https?://.*[{]value[}]',
+		pattern: '^(?:https?://|(?![a-zA-Z][a-zA-Z0-9+.-]*:|[/\\\\])).*[{]value[}]',
 		description:
-			'Make each value the key matches a link: {value} is the value as written, encoded, e.g. "https://store.steampowered.com/app/{value}". The value still shows as it would; null, an empty string and structures get no link, and neither does a value shown as a chip or an image. Only an http(s) URL counts, a template without {value} is ignored, and nothing is fetched until the link is clicked'
+			'Make each value the key matches a link: {value} is the value as written, encoded, e.g. "https://store.steampowered.com/app/{value}". A path without a scheme ("{value}", "docs/{value}.md") links to a file beside the data, which the app opens, the value\'s slashes kept as folders. The value still shows as it would; null, an empty string and structures get no link, and neither does a value shown as a chip or an image. Only an http(s) URL or a path counts, a path climbing out with .. gets no link, a template without {value} is ignored, and nothing is fetched until the link is clicked'
 	},
 	text: {
 		anyOf: [

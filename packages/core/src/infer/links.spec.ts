@@ -112,6 +112,36 @@ describe('a link template hint', () => {
 			).href
 		).toBeUndefined();
 	});
+	it('links to a path beside the data, its slashes kept as folders', () => {
+		const files = { linkTemplate: '{value}' };
+		expect(
+			formatValue('path', 'exports/my orders.json', undefined, {}, files)
+		).toMatchObject({
+			href: 'exports/my%20orders.json',
+			title: 'Open exports/my orders.json'
+		});
+		expect(
+			formatValue(
+				'id',
+				'setup',
+				undefined,
+				{},
+				{ linkTemplate: 'docs/{value}.md' }
+			).href
+		).toBe('docs/setup.md');
+	});
+	it('no path link out of the folder, from the root, or to a scheme', () => {
+		const files = { linkTemplate: '{value}' };
+		for (const v of ['../secret.json', 'a/../../b', '/etc/passwd'])
+			expect(formatValue('path', v, undefined, {}, files).href).toBeUndefined();
+		expect(
+			formatValue('path', 'javascript:alert(1)', undefined, {}, files).href
+		).toBe('javascript%3Aalert(1)');
+		for (const linkTemplate of ['/{value}', '../{value}', '//{value}'])
+			expect(
+				formatValue('path', 'a.json', undefined, {}, { linkTemplate }).href
+			).toBeUndefined();
+	});
 	it("leaves an image's own address alone", () => {
 		const png =
 			'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
