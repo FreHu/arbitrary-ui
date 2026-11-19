@@ -46,6 +46,10 @@ export interface MessageArgs {
 	'app.exportPageTitle': never;
 	'app.exportPdf': never;
 	'app.exportSchema': never;
+	'app.fileClick': never;
+	'app.fileClickBeside': never;
+	'app.fileClickOpen': never;
+	'app.fileClickTitle': never;
 	'app.fileProblem': { error: string | number; file: string | number };
 	'app.folderDetails': never;
 	'app.folderMode': never;

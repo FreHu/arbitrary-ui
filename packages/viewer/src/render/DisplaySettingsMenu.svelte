@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import IconSlidersHorizontal from '~icons/lucide/sliders-horizontal';
 	import { fallbackChain } from '@arbitrary-ui/core/i18n/index';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -22,8 +23,11 @@
 		addedLanguages = [],
 		savesView = false,
 		omit = [],
+		hostSettings,
 		class: buttonClass = ''
 	}: {
+		/** Settings of the host's own, after the viewer's: what only it does (the web app's folders). */
+		hostSettings?: Snippet;
 		/**
 		 * Settings the host keeps in a place of its own, not offered here: VS Code's colour theme,
 		 * fonts, display language and settings.
@@ -287,6 +291,7 @@
 				{t('app.saveViewSetting')}
 			</label>
 		{/if}
+		{@render hostSettings?.()}
 	</div>
 {/if}
 
@@ -308,12 +313,13 @@
 			gap: 0.75rem;
 			padding: 0.75rem;
 		}
-		.field {
+		/* The host's own settings (hostSettings) take the same look. */
+		.settings :global(.field) {
 			display: flex;
 			flex-direction: column;
 			gap: 0.25rem;
 			color: var(--color-ink-soft);
-			& select {
+			& :global(select) {
 				font-weight: 400;
 				color: var(--color-ink);
 			}

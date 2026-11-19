@@ -982,6 +982,13 @@
 	const folderDetails = new SvelteMap<string, FileDetails>();
 	let folderFailure = $state<string>();
 
+	const FILE_CLICK_KEY = 'arbitrary-ui:file-click';
+	/** What a click on a file in a folder does, the reader's pick: Shift does the other. */
+	let fileClick = $state<'beside' | 'open'>(
+		oneOf(load(FILE_CLICK_KEY), ['beside', 'open'] as const, 'beside')
+	);
+	$effect(() => save(FILE_CLICK_KEY, fileClick));
+
 	const FOLDER_MODE_KEY = 'arbitrary-ui:folder-mode';
 	/** How folders show, the reader's last pick: one level at a time, or as a tree. */
 	let folderMode = $state<FolderMode>(
@@ -2673,8 +2680,9 @@
 												listedOf(shownFolder.id) ?? { files: [] },
 												shownFolder.dir,
 												href,
-												(path, beside) =>
-													beside
+												// The reader's pick for a click, the other with Shift.
+												(path, shift) =>
+													shift === (fileClick === 'open')
 														? inBackground(peekAt(shownFolder.id, path))
 														: openListedFile(shownFolder.id, path),
 												(dir) =>
@@ -2933,7 +2941,23 @@
 				addedLanguages={Object.keys(ws.catalogs)}
 				savesView
 				class="form-control header-button"
-			/>
+			>
+				{#snippet hostSettings()}
+					<label
+						class="field small-label"
+						use:tooltip={t('app.fileClickTitle')}
+					>
+						{t('app.fileClick')}
+						<select
+							bind:value={fileClick}
+							class="form-control"
+						>
+							<option value="beside">{t('app.fileClickBeside')}</option>
+							<option value="open">{t('app.fileClickOpen')}</option>
+						</select>
+					</label>
+				{/snippet}
+			</DisplaySettingsMenu>
 			<div class="export">
 				<button
 					onclick={() => exportNow(exportNext)}

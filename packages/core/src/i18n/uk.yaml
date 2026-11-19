@@ -43,6 +43,10 @@ aggregate:
 
 # Main page of the web app: header toolbar, editor tabs, preview pane, banners and errors.
 app:
+  fileClick: 'Click on a file in a folder'
+  fileClickTitle: 'Shift-click does the other'
+  fileClickBeside: 'Shows it beside the folder'
+  fileClickOpen: 'Opens it'
   home: 'Home'
   iconsSmall: 'S'
   iconsSmallTitle: 'Small icons'

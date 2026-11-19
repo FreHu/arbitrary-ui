@@ -47,6 +47,14 @@ aggregate:
 
 # Main page of the web app: header toolbar, editor tabs, preview pane, banners and errors.
 app:
+  # Display setting: what a click on a file in a folder shown in the preview does.
+  fileClick: 'Click on a file in a folder'
+  # Tooltip of that setting.
+  fileClickTitle: 'Shift-click does the other'
+  # Choice of that setting: the file shows read-only beside the folder, which stays.
+  fileClickBeside: 'Shows it beside the folder'
+  # Choice of that setting: the file opens in place of the folder, in the preview and the editor.
+  fileClickOpen: 'Opens it'
   # The app's home page, first in the path in the top bar: the examples and every folder and file the reader opened, as big icons.
   home: 'Home'
   # Button over a folder in the preview: shows it as small icons. One letter, for Small.
