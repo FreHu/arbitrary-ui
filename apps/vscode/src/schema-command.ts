@@ -4,26 +4,25 @@
 import { useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 import { breakLines, schemaFile } from '@arbitrary-ui/core/infer/schema-file';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
-import { readFile } from '@arbitrary-ui/core/input/decode';
-import { companionName, sidecarNames } from '@arbitrary-ui/core/input/sidecar';
+import { readWithCompanion } from '@arbitrary-ui/core/input/decode';
+import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 import * as vscode from 'vscode';
 import { exists, fileName } from './files';
 
 /** Sets how many values that break the new schema are named in the message. */
 const NAMED = 3;
 
-/** Reads the data file as the app does: a plugin's file type from its bytes, with its companion. */
+/** Reads the data file's text with readWithCompanion. */
 async function readData(uri: vscode.Uri): Promise<string> {
-	const name = fileName(uri);
-	const companion = companionName(name);
-	const beside = companion && vscode.Uri.joinPath(uri, '..', companion);
-	const companionText =
-		beside && (await exists(beside))
-			? new TextDecoder().decode(await vscode.workspace.fs.readFile(beside))
-			: undefined;
 	const bytes = await vscode.workspace.fs.readFile(uri);
-	const file = new File([bytes as Uint8Array<ArrayBuffer>], name);
-	return (await readFile(file, companionText, vscode.env.language)).decoded
+	const file = new File([bytes as Uint8Array<ArrayBuffer>], fileName(uri));
+	const beside = async (name: string) => {
+		const at = vscode.Uri.joinPath(uri, '..', name);
+		return (await exists(at))
+			? new TextDecoder().decode(await vscode.workspace.fs.readFile(at))
+			: undefined;
+	};
+	return (await readWithCompanion(file, beside, vscode.env.language)).decoded
 		.text;
 }
 

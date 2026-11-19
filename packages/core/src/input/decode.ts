@@ -2,6 +2,7 @@ import { analyse } from 'chardet';
 import { fileTypeOfBytes, SNIFF_BYTES } from '../plugins';
 import type { SkippedFile } from './combine';
 import { settleAll } from './settle';
+import { companionName } from './sidecar';
 
 /** Holds a file's bytes as text, and how its encoding was decided. */
 export interface Decoded {
@@ -215,6 +216,19 @@ export async function readFile(
 		bytes,
 		decoded: decodeBytes(bytes, locale)
 	};
+}
+
+/**
+ * Reads a data file with the file beside it that joins its document (a song's `.lrc`), which
+ * `beside` reads by name, undefined when it isn't there.
+ */
+export async function readWithCompanion(
+	file: File,
+	beside: (name: string) => Promise<string | undefined>,
+	locale?: string
+): Promise<ReadFile> {
+	const companion = companionName(file.name);
+	return readFile(file, companion && (await beside(companion)), locale);
 }
 
 /**

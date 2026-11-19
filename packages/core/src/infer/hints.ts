@@ -649,6 +649,10 @@ function objectIn(
 	return isPlainObject(raw) ? { object: raw } : { errors: [t(notObject)] };
 }
 
+/** Returns the `select` hint's query on `$`: trimmed, blank as none, none for markdown, which shows whole. */
+export const selectQuery = (hints: Hints, markdown: boolean) =>
+	markdown ? undefined : hints.$?.select?.trim() || undefined;
+
 /** Parses the hints editor text. Bad entries are dropped and reported, the rest still apply. */
 export function parseHints(text: string): ParsedHints {
 	const read = objectIn(text, 'hints.errorNotObject');

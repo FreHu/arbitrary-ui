@@ -1,7 +1,11 @@
 // Gives a data file's parts as data, for an agent or a pipe: what a JSONPath query selects (`select`),
 // and what a search over every key and value finds, as the app's Find matches (`search`). Each
 // with its path as the app writes it (`$.orders[2].total`) and the line of the file it's on.
-import { pathPattern, type Path } from '@arbitrary-ui/core/infer/hints';
+import {
+	pathPattern,
+	selectQuery,
+	type Path
+} from '@arbitrary-ui/core/infer/hints';
 import { locate } from '@arbitrary-ui/core/infer/locate';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import {
@@ -16,12 +20,7 @@ import {
 } from '@arbitrary-ui/core/infer/value-search';
 import { fileTypeOf } from '@arbitrary-ui/core/plugins';
 import { formatOf } from '@arbitrary-ui/viewer/source';
-import {
-	queryMatches,
-	readDocument,
-	selectHint,
-	type ReadOptions
-} from './export-file';
+import { queryMatches, readDocument, type ReadOptions } from './export-file';
 
 export interface Selected {
 	/** Holds where the value is, as a JSONPath that finds it alone. */
@@ -148,7 +147,7 @@ export async function searchFile(
 	o: SearchOptions
 ): Promise<{ found: Found[]; total: number }> {
 	const read = await readValue(path, o);
-	const select = o.select ?? selectHint(read.hints, read.markdown);
+	const select = o.select ?? selectQuery(read.hints, read.markdown);
 	const parts = select
 		? queryMatches(
 				read.value,

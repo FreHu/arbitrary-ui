@@ -1,5 +1,9 @@
 <script lang="ts">
-	import type { Hints, Path } from '@arbitrary-ui/core/infer/hints';
+	import {
+		selectQuery,
+		type Hints,
+		type Path
+	} from '@arbitrary-ui/core/infer/hints';
 	import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
 	import { SvelteMap } from 'svelte/reactivity';
 	import { codeViewEdits } from './view-edits';
@@ -150,11 +154,7 @@
 	const heading = $derived(hints.$?.heading?.trim());
 
 	/** Holds the select hint's JSONPath query: only what it finds shows. */
-	const query = $derived(
-		value instanceof MarkdownDoc
-			? undefined
-			: hints.$?.select?.trim() || undefined
-	);
+	const query = $derived(selectQuery(hints, value instanceof MarkdownDoc));
 	const querySelect = new QuerySelect();
 	$effect(() => querySelect.run(value, query, source));
 	$effect(() => () => querySelect.stop());

@@ -5,7 +5,11 @@ import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { resolvedCatalog } from '@arbitrary-ui/core/i18n/index';
-import { parseHints, type Hints } from '@arbitrary-ui/core/infer/hints';
+import {
+	parseHints,
+	selectQuery,
+	type Hints
+} from '@arbitrary-ui/core/infer/hints';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
 import { maskValue } from '@arbitrary-ui/core/infer/mask';
 import {
@@ -22,7 +26,7 @@ import {
 } from '@arbitrary-ui/core/infer/schema-file';
 import { parsedFiles, schemaFiles } from '@arbitrary-ui/core/infer/schema-refs';
 import { parseResponse, type Parsed } from '@arbitrary-ui/core/infer/wire';
-import { readFile } from '@arbitrary-ui/core/input/decode';
+import { readWithCompanion } from '@arbitrary-ui/core/input/decode';
 import { fileStem } from '@arbitrary-ui/core/input/file-name';
 import {
 	readBeside,
@@ -30,11 +34,7 @@ import {
 	type Beside,
 	type FolderReader
 } from '@arbitrary-ui/core/input/read-beside';
-import {
-	companionName,
-	sidecarNames,
-	THEME_SUFFIX
-} from '@arbitrary-ui/core/input/sidecar';
+import { sidecarNames, THEME_SUFFIX } from '@arbitrary-ui/core/input/sidecar';
 import { sidecarHints } from '@arbitrary-ui/core/input/sidecar-hints';
 import { pageTitle, type ExportedDoc } from '@arbitrary-ui/viewer/export/page';
 import { withComments } from '@arbitrary-ui/viewer/source';
@@ -136,14 +136,12 @@ export function breaksText(found: SchemaBreaks): string[] {
 	return lines;
 }
 
-/** Reads the data as the app reads it: a plugin's file type from its bytes, with its companion. */
+/** Reads the data file's text with readWithCompanion. */
 export async function readData(path: string, locale?: string): Promise<string> {
-	const name = basename(path);
-	const companion = companionName(name);
-	const companionText = companion && textOf(join(dirname(path), companion));
-	const file = new File([readFileSync(path)], name);
-	return (await readFile(file, companionText || undefined, locale)).decoded
-		.text;
+	const file = new File([readFileSync(path)], basename(path));
+	const beside = async (name: string) =>
+		textOf(join(dirname(path), name)) || undefined;
+	return (await readWithCompanion(file, beside, locale)).decoded.text;
 }
 
 /**
@@ -186,10 +184,6 @@ export function queryMatches(
 		throw new Error(`${from}: nothing in ${name} matches ${query}.`);
 	return r.matches;
 }
-
-/** Reads the `select` hint on `$` as the app does: trimmed, blank as none, none in markdown, which shows whole. */
-export const selectHint = (hints: Hints, markdown: boolean) =>
-	markdown ? undefined : hints.$?.select?.trim() || undefined;
 
 /** Removes `select` on `$` from the hints: the page shows what was selected, and mustn't select again. */
 function withoutSelect(hints: Hints): Hints {
@@ -371,7 +365,7 @@ export async function exportFile(
 
 	// Takes --select, else the select hint: the page carries only what it finds.
 	const query =
-		o.select ?? selectHint(hints, parsed.value instanceof MarkdownDoc);
+		o.select ?? selectQuery(hints, parsed.value instanceof MarkdownDoc);
 	const part =
 		query === undefined
 			? { value: parsed.value }

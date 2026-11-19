@@ -17,6 +17,7 @@ import {
 import {
 	readAs,
 	readFile,
+	readWithCompanion,
 	type ReadFile
 } from '@arbitrary-ui/core/input/decode';
 import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
@@ -29,7 +30,6 @@ import {
 } from '@arbitrary-ui/core/input/folder-path';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import { settleAll } from '@arbitrary-ui/core/input/settle';
-import { companionName } from '@arbitrary-ui/core/input/sidecar';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { themeOf, type Theme } from '@arbitrary-ui/viewer/themes/index';
 import {
@@ -650,12 +650,12 @@ export class Workspace {
 		const f = o.files?.find((x) => x.path === at.path);
 		if (!f) return undefined;
 		const file = await f.handle.getFile();
-		// The file beside it that joins its document (a song's `.lrc`).
-		const companion = companionName(f.name);
-		const beside = companion
-			? await (await fileAt(f.dir, companion))?.getFile().then((l) => l.text())
-			: undefined;
-		const read = await readFile(file, beside, this.textLocale);
+		const read = await readWithCompanion(
+			file,
+			async (name) =>
+				(await fileAt(f.dir, name))?.getFile().then((l) => l.text()),
+			this.textLocale
+		);
 		const text = read.decoded.text;
 		// eslint-disable-next-line no-restricted-syntax -- an open reads the file and its sidecars as one
 		const [sidecars, folders] = await Promise.all([
