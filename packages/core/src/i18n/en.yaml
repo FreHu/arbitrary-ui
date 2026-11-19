@@ -47,6 +47,8 @@ aggregate:
 
 # Main page of the web app: header toolbar, editor tabs, preview pane, banners and errors.
 app:
+  # The app's home page, first in the path in the top bar: the examples and every folder and file the reader opened, as big icons.
+  home: 'Home'
   # Button over a folder in the preview: shows it as small icons. One letter, for Small.
   iconsSmall: 'S'
   # Tooltip of the S button over a folder.

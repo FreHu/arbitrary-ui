@@ -17,6 +17,9 @@ import { confirmRemove, promptRename } from './file-actions';
 /** What `id` names for the examples, which show as folders of their categories; never an opened folder's. */
 export const EXAMPLES_FOLDER = '\u0000examples';
 
+/** What `id` names for the home page: the examples and every folder and file the reader opened. */
+export const HOME_FOLDER = '\u0000home';
+
 /** The folder on show: `dir` under the opened folder `id` (or the examples), '' for itself, in a mode. */
 export interface ShownFolder {
 	id: string;

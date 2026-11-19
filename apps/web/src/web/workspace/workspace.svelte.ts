@@ -51,7 +51,7 @@ import {
 	writeFile,
 	type FolderFile
 } from './folder';
-import { holds } from './tree';
+
 import {
 	catalogLanguage,
 	isDataFile,
@@ -65,6 +65,10 @@ import {
 	putEntry,
 	type Entry
 } from './store';
+
+/** Whether the folder `dir` ('' for the opened folder itself) holds the file at `path`, at any depth. */
+const holds = (dir: string, path: string | undefined) =>
+	!!path && (dir === '' || path.startsWith(`${dir}/`));
 
 /**
  * Whether the page may read the entry now. After a browser restart it asks again, and the

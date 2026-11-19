@@ -43,6 +43,7 @@ aggregate:
 
 # Main page of the web app: header toolbar, editor tabs, preview pane, banners and errors.
 app:
+  home: 'Home'
   iconsSmall: 'S'
   iconsSmallTitle: 'Small icons'
   iconsMedium: 'M'

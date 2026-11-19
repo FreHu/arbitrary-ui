@@ -4,7 +4,7 @@
 		inBackground,
 		startInBackground
 	} from '@arbitrary-ui/viewer/render/in-background';
-	import { MediaQuery, SvelteMap } from 'svelte/reactivity';
+	import { SvelteMap } from 'svelte/reactivity';
 	import type { FolderFile as DiskFile } from '#web/workspace/folder.ts';
 	import {
 		FOLDER_MODES,
@@ -17,6 +17,7 @@
 	} from '#web/workspace/listing.ts';
 	import {
 		EXAMPLES_FOLDER,
+		HOME_FOLDER,
 		isShownFolder,
 		joinPath,
 		folderRowActions,
@@ -29,8 +30,6 @@
 	import IconColumns2 from '~icons/lucide/columns-2';
 	import IconDownload from '~icons/lucide/download';
 	import IconRows2 from '~icons/lucide/rows-2';
-	import IconPanelLeftClose from '~icons/lucide/panel-left-close';
-	import IconPanelLeftOpen from '~icons/lucide/panel-left-open';
 	import IconX from '~icons/lucide/x';
 	import changelogText from '../../../../../CHANGELOG.md?raw';
 	import ChangelogButton from '#web/changelog/ChangelogButton.svelte';
@@ -86,7 +85,7 @@
 		type PlainKey
 	} from '@arbitrary-ui/core/i18n/index';
 	import { t, useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { messageOf } from '@arbitrary-ui/core/infer/guards';
+	import { isPlainObject, messageOf } from '@arbitrary-ui/core/infer/guards';
 	import { folderOf, linkInFolder } from '@arbitrary-ui/core/input/folder-path';
 	import { baseName, fileStem } from '@arbitrary-ui/core/input/file-name';
 	import {
@@ -118,7 +117,8 @@
 	} from '@arbitrary-ui/viewer/source';
 	import type {
 		DocumentText,
-		Reveal
+		Reveal,
+		RowActions
 	} from '@arbitrary-ui/viewer/render/context';
 	import type { LinkOpened } from '@arbitrary-ui/viewer/render/links';
 	import {
@@ -168,7 +168,6 @@
 	import { toast } from '@arbitrary-ui/viewer/render/toast';
 	import { sayFailure } from '@arbitrary-ui/viewer/render/in-background';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
-	import { builtInThemes } from '@arbitrary-ui/viewer/themes/index';
 	import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
 	import DisplaySettingsMenu from '@arbitrary-ui/viewer/render/DisplaySettingsMenu.svelte';
 	import Outline from '@arbitrary-ui/viewer/render/Outline.svelte';
@@ -184,9 +183,6 @@
 	import Banner from './Banner.svelte';
 	import EncodingNotice from './EncodingNotice.svelte';
 	import SharedLabels from './SharedLabels.svelte';
-	import Sidebar from './Sidebar.svelte';
-	import FilesSection from './FilesSection.svelte';
-	import ThemesSection from './ThemesSection.svelte';
 	import Splitter from '@arbitrary-ui/viewer/render/Splitter.svelte';
 	import HintReference from './HintReference.svelte';
 	import {
@@ -268,10 +264,8 @@
 		tab2: 'arbitrary-ui:tab-2',
 		example: 'arbitrary-ui:example',
 		split: 'arbitrary-ui:split',
-		sidebarWidth: 'arbitrary-ui:sidebar-width',
 		resultsHeight: 'arbitrary-ui:results-height',
 		tab: 'arbitrary-ui:tab',
-		sidebar: 'arbitrary-ui:sidebar',
 		current: 'arbitrary-ui:current',
 		exportAs: 'arbitrary-ui:export-as',
 		hintReference: 'arbitrary-ui:hint-reference',
@@ -482,7 +476,10 @@
 	const handedOff =
 		new URLSearchParams(location.search).get('from') === 'extension';
 
-	if (initialExample) {
+	/** A visit the address names nothing for opens on the home page, not on what showed last. */
+	const startsHome = !linkedExample && !linkedFile && !handedOff;
+
+	if (initialExample && !startsHome) {
 		loadExample(initialExample).then(
 			(l) => {
 				// A file from disk opened meanwhile, from the last visit, or the extension handed one over.
@@ -678,6 +675,8 @@
 			},
 			() => toast(t('app.handoffUnreadable'))
 		);
+		// The home page shows at once; the opened folders join it as they list.
+		if (startsHome) showHome();
 		inBackground(
 			(async () => {
 				await ws.init();
@@ -689,6 +688,7 @@
 				// A link's file that can't open yet leaves the page as a visit without it opens.
 				if (
 					lastFile
+					&& !startsHome
 					&& !handedOff
 					&& !linkedExample
 					&& !ws.current
@@ -970,16 +970,99 @@
 	};
 
 	/** What the folder `id` holds: an opened folder's files, or the examples. */
+	/**
+	 * What the home page lists, by name: the examples, then each folder the reader opened, then
+	 * each file opened by itself.
+	 */
+	const homeListing = $derived.by((): Listed => ({
+		emptyDirs: [
+			t('sidebar.examples'),
+			...ws.opened
+				.filter((o) => o.entry.kind === 'folder')
+				.map((o) => o.entry.name)
+		],
+		files: ws.opened
+			.filter((o) => o.entry.kind === 'file')
+			.map((o) => ({ path: o.entry.name, name: o.entry.name })),
+		ordered: true
+	}));
+
+	/** Shows the home page: where the examples and everything the reader opened are a click away. */
+	const showHome = () => showFolder(HOME_FOLDER, '');
+
+	/** Opens what a home page tile names: the examples, an opened folder, or a file opened by itself. */
+	async function openFromHome(name: string) {
+		if (name === t('sidebar.examples')) return showFolder(EXAMPLES_FOLDER, '');
+		const o = ws.opened.find((x) => x.entry.name === name);
+		if (!o) return;
+		const { id, kind } = o.entry;
+		// Kept from a last visit: the browser asks again before the page may read it.
+		if (
+			(o.access !== 'granted' || o.failed)
+			&& (await ws.reconnect(id)) !== 'granted'
+		)
+			return;
+		if (kind === 'folder') showFolder(id, '');
+		else await openDoc({ id });
+	}
+
+	/** A home page tile's menu: forgetting what the reader opened, which stays on disk. */
+	const homeRowActions: RowActions = ([i]) => {
+		const row =
+			Array.isArray(parsed) && typeof i === 'number' ? parsed[i] : undefined;
+		const name =
+			isPlainObject(row) && typeof row.path === 'string' ? row.path : '';
+		const o = ws.opened.find((x) => x.entry.name === name);
+		if (!o) return [];
+		return [
+			{
+				label: t('sidebar.forget', { name }),
+				onclick: () => inBackground(ws.forget(o.entry.id))
+			}
+		];
+	};
+
+	/** The menu of a row of what shows: forgetting on the home page, changing files in a folder, none in the examples. */
+	const shownRowActions = $derived.by((): RowActions | undefined => {
+		const at = shownFolder;
+		if (!at || at.id === EXAMPLES_FOLDER) return undefined;
+		if (at.id === HOME_FOLDER) return homeRowActions;
+		return folderRowActions(
+			ws,
+			at,
+			() => parsed,
+			(e) => (folderFailure = changeFailed(e))
+		);
+	});
+
+	/** Asks for a folder to keep, and shows it. */
+	async function pickFolder() {
+		const o = await ws.pickFolder();
+		if (o) showFolder(o.entry.id, '');
+	}
+
+	/** Asks for files: one opens, several compare; where the browser can't keep them, read once. */
+	async function pickFiles() {
+		if (!supported()) return fileInput.click();
+		const picked = await ws.pickFiles();
+		if (picked.length > 1) {
+			const { read, unreadable } = await ws.readFiles(picked);
+			showFiles(read, unreadable);
+		} else if (picked[0]) await openDoc(picked[0]);
+	}
+
 	function listedOf(id: string): Listed | undefined {
+		if (id === HOME_FOLDER) return homeListing;
 		if (id === EXAMPLES_FOLDER) return exampleFolder;
 		const o = ws.opened.find((x) => x.entry.id === id);
 		return o?.files && { files: o.files, emptyDirs: o.emptyDirs };
 	}
 
-	const folderName = (id: string) =>
-		id === EXAMPLES_FOLDER
-			? t('sidebar.examples')
-			: (ws.opened.find((o) => o.entry.id === id)?.entry.name ?? '');
+	function folderName(id: string) {
+		if (id === HOME_FOLDER) return t('app.home');
+		if (id === EXAMPLES_FOLDER) return t('sidebar.examples');
+		return ws.opened.find((o) => o.entry.id === id)?.entry.name ?? '';
+	}
 
 	/** Opens a file of the folder on show: one on disk, or an example. */
 	function openListedFile(id: string, path: string) {
@@ -1089,10 +1172,14 @@
 	}
 
 	/** Shows `dir` in the folder `id` as a table to open its files from, in the reader's mode. */
-	function showFolder(id: string, dir: string, mode = folderMode) {
+	function showFolder(id: string, dir: string, picked = folderMode) {
 		if (!listedOf(id)) return;
-		folderMode = mode;
-		save(FOLDER_MODE_KEY, mode);
+		// The home page is always big icons; the reader's pick is for folders.
+		const mode = id === HOME_FOLDER ? 'large' : picked;
+		if (id !== HOME_FOLDER) {
+			folderMode = mode;
+			save(FOLDER_MODE_KEY, mode);
+		}
 		const body = listingText({
 			id,
 			dir,
@@ -1133,7 +1220,12 @@
 	/** The folder `dir` of `id` and those above it, the opened folder first, each one to show. */
 	const foldersTo = (id: string, dir: string) => {
 		const parts = dir ? dir.split('/') : [];
+		const home = {
+			name: folderName(HOME_FOLDER),
+			folder: { id: HOME_FOLDER, dir: '' }
+		};
 		return [
+			...(id === HOME_FOLDER ? [] : [home]),
 			{ name: folderName(id), folder: { id, dir: '' } },
 			...parts.map((p, i) => ({
 				name: p,
@@ -1516,11 +1608,6 @@
 		needsPick[kind] = (await ws.saveSidecar(kind, src)) === 'needs-pick';
 	}
 
-	// Open by default on a screen wide enough to spare it.
-	let sidebarOpen = $state(
-		(load(STORE.sidebar) ?? (innerWidth >= 1024 ? 'open' : 'closed')) === 'open'
-	);
-	$effect(() => save(STORE.sidebar, sidebarOpen ? 'open' : 'closed'));
 	// Each opened folder's own themes, offered beside the built-in ones.
 	$effect(() => {
 		display.ownThemes = ws.opened
@@ -1532,17 +1619,6 @@
 			}))
 			.filter((g) => g.themes.length);
 	});
-	/** The sidebar's groups: built in, then each folder with themes of its own. */
-	const themeGroups = $derived([
-		{ label: t('app.builtInThemes'), themes: builtInThemes },
-		...display.ownThemes
-	]);
-	/** Below this the sidebar is a drawer over the content. */
-	const narrow = new MediaQuery('max-width: 767px');
-	/** A drawer gets out of the way once the reader moves on; a sidebar beside the content stays. */
-	function closeDrawer() {
-		if (narrow.current) sidebarOpen = false;
-	}
 	// The address names what shows, so copying it gives a link that shows the same: the example
 	// or the file in a remembered folder (text pasted or files opened once have no address), and
 	// the layout. In place: no history entry per change.
@@ -1861,15 +1937,12 @@
 	let split = $state(Number(load(STORE.split)) || 50);
 	/** One above the other: the first pane's share of the height, in %. */
 	let rows = $state(initial.rows);
-	/** The sidebar's width, in px. */
-	let sidebarWidth = $state(Number(load(STORE.sidebarWidth)) || 224);
 	/** The list of matches' height above the status bar, in px. */
 	let resultsHeight = $state(Number(load(STORE.resultsHeight)) || 224);
 	let statusBar = $state<HTMLElement>();
 	/** A splitter is being dragged: no text gets selected meanwhile. */
 	let dragging = $state(false);
 	let mainEl: HTMLElement;
-	let sidebarEl = $state<HTMLElement>();
 	const round = (n: number) => String(Math.round(n * 10) / 10);
 	$effect(() => save(STORE.split, round(split)));
 	keepLayout(
@@ -1880,7 +1953,6 @@
 		}),
 		initial.fromLink
 	);
-	$effect(() => save(STORE.sidebarWidth, round(sidebarWidth)));
 	$effect(() => save(STORE.resultsHeight, round(resultsHeight)));
 	/** Where the pointer is in the main area, in % of its width or height. */
 	const share = (e: PointerEvent, across: boolean) => {
@@ -2182,24 +2254,47 @@
 			{#if shownFolder}
 				{@const at = shownFolder}
 				<div class="folder-bar modes-only">
-					<div
-						class="folder-modes"
-						role="group"
-						aria-label={t('app.folderMode')}
-					>
-						{#each FOLDER_MODES as mode (mode)}
-							{@const { label, title } = FOLDER_MODE_LABELS[mode]()}
+					{#if at.id === HOME_FOLDER}
+						<div class="folder-modes home-tools">
 							<button
 								class="segment small-label"
-								aria-pressed={at.mode === mode}
-								aria-label={title}
-								use:tooltip={title}
-								onclick={() => showFolder(at.id, at.dir, mode)}
+								use:tooltip={t(
+									supported() ? 'sidebar.openFilesTitle' : 'app.openFilesTitle'
+								)}
+								onclick={startInBackground(pickFiles)}
 							>
-								{label}
+								{t('app.openFiles')}
 							</button>
-						{/each}
-					</div>
+							{#if supported()}
+								<button
+									class="segment small-label"
+									use:tooltip={t('sidebar.openFolderTitle')}
+									onclick={startInBackground(pickFolder)}
+								>
+									{t('sidebar.openFolder')}
+								</button>
+							{/if}
+						</div>
+					{:else}
+						<div
+							class="folder-modes"
+							role="group"
+							aria-label={t('app.folderMode')}
+						>
+							{#each FOLDER_MODES as mode (mode)}
+								{@const { label, title } = FOLDER_MODE_LABELS[mode]()}
+								<button
+									class="segment small-label"
+									aria-pressed={at.mode === mode}
+									aria-label={title}
+									use:tooltip={title}
+									onclick={() => showFolder(at.id, at.dir, mode)}
+								>
+									{label}
+								</button>
+							{/each}
+						</div>
+					{/if}
 				</div>
 				{#if folderFailure}
 					<Banner tone="warn">{folderFailure}</Banner>
@@ -2338,26 +2433,28 @@
 						onviewedits={(e) => (viewEdits = e)}
 						openLink={shownFolder
 							? (href, how) =>
-									openInFolder(
-										listedOf(shownFolder.id) ?? { files: [] },
-										shownFolder.dir,
-										href,
-										(path, beside) =>
-											beside
-												? inBackground(peekAt(shownFolder.id, path))
-												: openListedFile(shownFolder.id, path),
-										(dir) => showFolder(shownFolder.id, dir, shownFolder.mode),
-										how
-									)
+									shownFolder.id === HOME_FOLDER
+										? openInFolder(
+												homeListing,
+												'',
+												href,
+												(name) => inBackground(openFromHome(name)),
+												(name) => inBackground(openFromHome(name))
+											)
+										: openInFolder(
+												listedOf(shownFolder.id) ?? { files: [] },
+												shownFolder.dir,
+												href,
+												(path, beside) =>
+													beside
+														? inBackground(peekAt(shownFolder.id, path))
+														: openListedFile(shownFolder.id, path),
+												(dir) =>
+													showFolder(shownFolder.id, dir, shownFolder.mode),
+												how
+											)
 							: openLinkedFile}
-						rowActions={shownFolder && shownFolder.id !== EXAMPLES_FOLDER
-							? folderRowActions(
-									ws,
-									shownFolder,
-									() => parsed,
-									(e) => (folderFailure = changeFailed(e))
-								)
-							: undefined}
+						rowActions={shownRowActions}
 						atHeading={linkedHeading}
 						hints={settings.hints}
 						format={settings.format}
@@ -2472,32 +2569,16 @@
 		</div>
 	{/if}
 	<header class="header screen-only">
-		<button
-			class="icon-button"
-			onclick={() => (sidebarOpen = !sidebarOpen)}
-			aria-expanded={sidebarOpen}
-			aria-controls="sidebar"
-			use:tooltip={sidebarOpen
-				? t('app.hideDocuments')
-				: t('app.showDocuments')}
-		>
-			{#if sidebarOpen}
-				<IconPanelLeftClose
-					class="header-icon toggle-icon"
-					aria-hidden="true"
-				/>
-			{:else}
-				<IconPanelLeftOpen
-					class="header-icon toggle-icon"
-					aria-hidden="true"
-				/>
-			{/if}
-			<span class="sr-only">{t('sidebar.documents')}</span>
-		</button>
 		<h1 class="title">
+			<!-- The app's home page: the examples and everything opened, as big icons. -->
 			<a
-				href={resolve('/')}
+				href={resolve('/app')}
 				class="home"
+				onclick={(e) => {
+					if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+					e.preventDefault();
+					showHome();
+				}}
 			>
 				<Logo class="logo" />Arbitrary UI
 			</a>
@@ -2661,81 +2742,7 @@
 		class="body"
 		class:dragging
 	>
-		{#if sidebarOpen}
-			<!-- On a narrow screen a drawer over the content, not a column squeezing it. -->
-			<div
-				id="sidebar"
-				bind:this={sidebarEl}
-				style:--sidebar="{sidebarWidth}px"
-				class="sidebar screen-only"
-			>
-				<Sidebar
-					{groups}
-					{exampleId}
-					onpick={(id) => {
-						exampleId = id;
-						inBackground(pickExample(id));
-						closeDrawer();
-					}}
-					folder={shownFolder?.id === EXAMPLES_FOLDER
-						? shownFolder.dir
-						: undefined}
-					onfolder={(category) => {
-						showFolder(EXAMPLES_FOLDER, category);
-						closeDrawer();
-					}}
-				>
-					<FilesSection
-						onopenfiles={() => {
-							fileInput.click();
-							closeDrawer();
-						}}
-						oncompare={startInBackground(async (at) => {
-							const { read, unreadable } = await ws.readFiles(at);
-							showFiles(read, unreadable);
-							closeDrawer();
-						})}
-						{ws}
-						folder={shownFolder}
-						onfolder={(id, dir) => {
-							showFolder(id, dir);
-							closeDrawer();
-						}}
-						onopen={(at) => {
-							inBackground(openDoc(at));
-							closeDrawer();
-						}}
-						ontogether={startInBackground(async (id, dir, type) => {
-							const folder =
-								baseName(dir)
-								|| ws.opened.find((o) => o.entry.id === id)?.entry.name;
-							const { read, unreadable } = await ws.togetherIn(id, dir, type);
-							showFiles(read, unreadable, folder);
-							closeDrawer();
-						})}
-					/>
-					<ThemesSection
-						groups={themeGroups}
-						bind:active={display.look}
-					/>
-				</Sidebar>
-			</div>
-			<Splitter
-				bind:value={sidebarWidth}
-				bind:dragging
-				min={160}
-				max={480}
-				reset={224}
-				step={16}
-				at={(e) => e.clientX - (sidebarEl?.getBoundingClientRect().left ?? 0)}
-				label={t('app.resizeSidebar')}
-				title={t('app.resizeSplitTitle')}
-				class="sidebar-splitter"
-			/>
-		{/if}
-		<!-- Touching the editor or preview puts the drawer away. -->
 		<main
-			onpointerdowncapture={closeDrawer}
 			bind:this={mainEl}
 			style:--split="{split}%"
 			style:--rows="{rows}%"
@@ -3297,26 +3304,6 @@
 				user-select: none;
 			}
 			@media print {
-				display: block;
-			}
-		}
-		.sidebar {
-			width: 14rem;
-			flex-shrink: 0;
-			@media (width < 48rem) {
-				position: absolute;
-				inset-block: 0;
-				left: 0;
-				z-index: 40;
-				box-shadow: var(--shadow-xl);
-			}
-			@media (width >= 48rem) {
-				width: var(--sidebar);
-			}
-		}
-		.body > :global(.sidebar-splitter) {
-			display: none;
-			@media (width >= 48rem) {
 				display: block;
 			}
 		}

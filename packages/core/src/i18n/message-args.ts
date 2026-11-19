@@ -69,6 +69,7 @@ export interface MessageArgs {
 	'app.hintReferencePane': never;
 	'app.hintReferenceTitle': never;
 	'app.hintsError': { error: string | number };
+	'app.home': never;
 	'app.iconsLarge': never;
 	'app.iconsLargeTitle': never;
 	'app.iconsMedium': never;
