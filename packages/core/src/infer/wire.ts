@@ -71,12 +71,22 @@ const JSON_START = /^\s*[[{]/;
  * file's name (isXmlName) or its declaration (`<?xml`), and otherwise text that opens with a tag
  * when it is well-formed: an HTML page, or a syslog line's `<34>`, isn't.
  */
+/** Source code: shown as its text, never read as data (YAML would take `a: b` in it for a field). */
+const CODE_NAME =
+	/\.(?:[cm]?[jt]sx?|py|rb|go|rs|java|kt|swift|c|h|cc|cpp|hpp|cs|php|sh|bash|zsh|ps1|psm1|bat|cmd|css|s[ac]ss|less|html?|svelte|vue|sql|lua|r|pl|scala|dart|ex|exs|clj|hs|ml|fs|zig|nim|graphql|gql|proto|gradle|tf|hcl)$/i;
+
+/** Source code by its name (`app.js`, `build.sh`): its text shows as code, not read as data. */
+export const isCodeFile = (name: string) => CODE_NAME.test(name);
+
 export function parseResponse(text: string, name?: string): Parsed {
 	if (name && isMarkdownName(name)) return readMarkdown(text);
 	if (name && isXmlName(name)) return readXml(text);
 	// A plugin's text file: its text, for the plugin's own value kinds to recognise.
 	const type = name ? fileTypeOf(name) : undefined;
 	if (type && !type.document) return { value: text };
+	// Source code: its text, which shows as code; read as data, YAML would make fields of it.
+	if (name && isCodeFile(name))
+		return { value: text, comments: { $: { format: 'code' } } };
 	if (hasXmlDeclaration(text)) return readXml(text);
 	try {
 		return parseFramed(text);

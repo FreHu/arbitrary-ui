@@ -437,7 +437,13 @@ export function formatValue(
 	// A "linkTemplate" hint makes the cell a link wherever the value is simple enough. An image's
 	// href is its source, so a link would replace the picture.
 	const link =
-		hint?.linkTemplate && f.kind !== 'image'
+		hint?.linkTemplate
+		&& f.kind !== 'image'
+		&& !(
+			hint.linkUnless
+			&& isPlainObject(parent)
+			&& parent[hint.linkUnless] === true
+		)
 			? linkFor(hint.linkTemplate, zeroed)
 			: undefined;
 	// A tooltip repeating what the cell already shows is noise; a named value shows the raw one.

@@ -179,3 +179,15 @@ describe('isPlainJson', () => {
 		expect(isPlainJson(parseResponse('a,b\n1,2'))).toBe(false);
 	});
 });
+
+describe('a code file', () => {
+	it('is its text, by its name, not read as data', () => {
+		const js = 'const a = { b: 1 };\nexport default a;\n';
+		expect(parseResponse(js, 'app.js').value).toBe(js);
+		expect(parseResponse('name: x', 'build.sh').value).toBe('name: x');
+		// The same text under a data name is data.
+		expect(parseResponse('name: x', 'config.yaml').value).toEqual({
+			name: 'x'
+		});
+	});
+});

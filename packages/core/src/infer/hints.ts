@@ -195,6 +195,8 @@ export interface Hint {
 	 * which the host opens. A template without the token is ignored.
 	 */
 	linkTemplate?: string;
+	/** With `linkTemplate`: no link in a row whose value in this column is true (a file that doesn't open). */
+	linkUnless?: ColumnKey;
 	/**
 	 * A simple value as markdown would set it: `h1`–`h6` a heading (in an object, without its
 	 * field's name), `bold`, `italic`, `underline`; several at once, one heading level at most.
@@ -705,6 +707,7 @@ export function parseHints(text: string): ParsedHints {
 				// Hints name columns by their keys.
 				case 'groupBy':
 				case 'tree':
+				case 'linkUnless':
 				case 'measure':
 				case 'split':
 				case 'from':

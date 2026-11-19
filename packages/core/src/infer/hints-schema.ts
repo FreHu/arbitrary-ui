@@ -185,6 +185,11 @@ const HINT_PROPERTIES = {
 		description:
 			'Make each value the key matches a link: {value} is the value as written, encoded, e.g. "https://store.steampowered.com/app/{value}". A path without a scheme ("{value}", "docs/{value}.md") links to a file beside the data, which the app opens, the value\'s slashes kept as folders. The value still shows as it would; null, an empty string and structures get no link, and neither does a value shown as a chip or an image. Only an http(s) URL or a path counts, a path climbing out with .. gets no link, a template without {value} is ignored, and nothing is fetched until the link is clicked'
 	},
+	linkUnless: {
+		type: 'string',
+		description:
+			'With "linkTemplate": the column that says a row gets no link, where its value is true, e.g. a file the app can\'t open'
+	},
 	text: {
 		anyOf: [
 			textStyles(),

@@ -17,6 +17,14 @@ const ANY_LABELS = /(?:^|\.)labels\.json$/i;
 /** A folder's labels: every data file in it and below it, keyed by field name, every language in it. */
 export const FOLDER_LABELS = 'labels.json';
 
+/** Files a folder lists but the app can't show: archives, programs, fonts, office documents, databases. */
+const BINARY =
+	/\.(?:pdf|zip|gz|tgz|bz2|xz|7z|rar|tar|zst|exe|dll|so|dylib|bin|msi|dmg|iso|img|apk|ipa|deb|rpm|class|jar|war|pyc|o|a|lib|obj|wasm|node|woff2?|ttf|otf|eot|docx?|xlsx?|pptx?|odt|ods|odp|psd|ai|sketch|fig|xcf|blend|fbx|glb|db|sqlite3?|mdb|pak)$/i;
+
+/** A file the app can't show (an archive, a program, a font…): listed in a folder, not opened. */
+export const isBinaryFile = (name: string) =>
+	BINARY.test(name) && !fileTypeOf(name);
+
 /** A data file (JSON, YAML, CSV, XML, a log, markdown…), not some data's hints or labels. */
 export const isDataFile = (name: string) =>
 	(DATA.test(name) || !!fileTypeOf(name))

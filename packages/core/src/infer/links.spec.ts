@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { columnKey } from './shape';
 import { formatValue } from './values';
 
 describe('websites without a scheme', () => {
@@ -141,6 +142,16 @@ describe('a link template hint', () => {
 			expect(
 				formatValue('path', 'a.json', undefined, {}, { linkTemplate }).href
 			).toBeUndefined();
+	});
+	it('none in a row its linkUnless column marks', () => {
+		const hint = { linkTemplate: '{value}', linkUnless: columnKey('binary') };
+		expect(
+			formatValue('path', 'a.zip', { path: 'a.zip', binary: true }, {}, hint)
+				.href
+		).toBeUndefined();
+		expect(
+			formatValue('path', 'a.json', { path: 'a.json' }, {}, hint).href
+		).toBe('a.json');
 	});
 	it("leaves an image's own address alone", () => {
 		const png =

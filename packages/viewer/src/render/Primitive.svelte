@@ -875,6 +875,8 @@
 		.code-text {
 			font-family: var(--font-mono);
 			font-size: 0.9em;
+			/* As written: its lines and indents are the code's. */
+			white-space: pre-wrap;
 		}
 	}
 </style>

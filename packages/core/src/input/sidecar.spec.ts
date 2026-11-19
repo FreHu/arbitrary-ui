@@ -3,6 +3,7 @@ import {
 	catalogLanguage,
 	FOLDER_LABELS,
 	folderLabelsPaths,
+	isBinaryFile,
 	isDataFile,
 	isLabelsFile,
 	isOwnLabels,
@@ -92,5 +93,28 @@ describe('isSchemaOfAnother', () => {
 		expect(isSchemaOfAnother('orders.schema.json', names)).toBe(true);
 		expect(isSchemaOfAnother('users.schema.json', names)).toBe(false);
 		expect(isSchemaOfAnother('orders.json', names)).toBe(false);
+	});
+});
+
+describe('a file the app can’t show', () => {
+	it('is an archive, a program, a font or an office document, by its name', () => {
+		for (const name of [
+			'a.zip',
+			'setup.EXE',
+			'Inter.woff2',
+			'report.pdf',
+			'b.xlsx'
+		])
+			expect(isBinaryFile(name)).toBe(true);
+	});
+	it('isn’t data, code, text or a lock file', () => {
+		for (const name of [
+			'a.json',
+			'app.js',
+			'notes.txt',
+			'LICENSE',
+			'yarn.lock'
+		])
+			expect(isBinaryFile(name)).toBe(false);
 	});
 });
