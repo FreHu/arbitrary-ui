@@ -134,16 +134,14 @@ export interface Loaded {
 }
 
 /**
- * A folder is read and written from the start: hints and CSS are saved beside its files as they're
- * typed. A single file only needs reading to open; writing is asked for on the first save, where
- * Chrome's "Save changes to orders.json?" matches what the reader just did.
+ * A file or folder only needs reading to open; writing is asked for on the first change (a save,
+ * a rename, a delete), where Chrome's "Save changes to …?" matches what the reader just did,
+ * rather than when the folder is added and nothing is being changed yet.
  */
-const permission = (entry: Entry, request: boolean) => {
-	const mode = entry.kind === 'folder' ? 'readwrite' : 'read';
-	return request
-		? entry.handle.requestPermission({ mode })
-		: entry.handle.queryPermission({ mode });
-};
+const permission = (entry: Entry, request: boolean) =>
+	request
+		? entry.handle.requestPermission({ mode: 'read' })
+		: entry.handle.queryPermission({ mode: 'read' });
 
 /** Whether `h` may be written, asking the browser when it may not yet: needs a click or key press. */
 async function writable(h: FileSystemHandle) {
@@ -245,9 +243,14 @@ export class Workspace {
 	 * A subfolder (`dir`, '' for itself) of the opened folder `id`, while it may be written. One
 	 * gone since it was listed throws, after the folder is listed again to show what's there.
 	 */
-	async #folder(id: string, dir: string) {
+	/**
+	 * The subfolder `dir` of the folder `id`. `write`: to change something in it, which the
+	 * browser asks about the first time (from the click that asked for the change); refused, none.
+	 */
+	async #folder(id: string, dir: string, write = false) {
 		const o = this.opened.find((x) => x.entry.id === id);
 		if (o?.entry.kind !== 'folder' || o.access !== 'granted') return undefined;
+		if (write && !(await writable(o.entry.handle))) return undefined;
 		try {
 			return await dirAt(o.entry.handle as FileSystemDirectoryHandle, dir);
 		} catch (e) {
@@ -275,7 +278,7 @@ export class Workspace {
 		name: string,
 		kind: 'file' | 'folder'
 	): Promise<string | 'taken' | undefined> {
-		const at = await this.#folder(id, dir);
+		const at = await this.#folder(id, dir, true);
 		if (!at) return undefined;
 		if (await holdsName(at, name)) return 'taken';
 		if (kind === 'file') await at.getFileHandle(name, { create: true });
@@ -294,7 +297,7 @@ export class Workspace {
 		name: string
 	): Promise<string | 'taken' | undefined> {
 		const [dir, was] = splitPath(path);
-		const at = await this.#folder(id, dir);
+		const at = await this.#folder(id, dir, true);
 		if (!at) return undefined;
 		if (name === was) return path;
 		if (name.toLowerCase() !== was.toLowerCase() && (await holdsName(at, name)))
@@ -317,7 +320,7 @@ export class Workspace {
 	/** A copy of the file at `path` beside it, `orders copy.json`, its hints and CSS copied too. */
 	async duplicate(id: string, path: string): Promise<string | undefined> {
 		const [dir, was] = splitPath(path);
-		const at = await this.#folder(id, dir);
+		const at = await this.#folder(id, dir, true);
 		if (!at) return undefined;
 		const name = await copyName(at, was);
 		await duplicateIn(at, was, name);
@@ -338,7 +341,7 @@ export class Workspace {
 	/** Deletes the file at `path`, with what goes with it, or the folder and all in it. */
 	async remove(id: string, path: string) {
 		const [dir, name] = splitPath(path);
-		const at = await this.#folder(id, dir);
+		const at = await this.#folder(id, dir, true);
 		if (!at) return;
 		const along = await this.goesWith(id, path);
 		await at.removeEntry(name, { recursive: true });
@@ -536,21 +539,17 @@ export class Workspace {
 	async pickFolder(): Promise<Opened | undefined> {
 		let handle: FileSystemDirectoryHandle;
 		try {
-			handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+			handle = await window.showDirectoryPicker({ mode: 'read' });
 		} catch {
 			return undefined;
 		}
 		return this.addFolder(handle);
 	}
 
-	/**
-	 * A folder picked or dropped, remembered and listed. A dropped one comes with reading only:
-	 * writing is asked for here, which the browser allows while the drop is fresh.
-	 */
+	/** A folder picked or dropped, remembered and listed; writing it is asked for at the first change. */
 	async addFolder(
 		handle: FileSystemDirectoryHandle
 	): Promise<Opened | undefined> {
-		await writable(handle);
 		const entry = await this.#remember('folder', handle);
 		await this.refreshThemes();
 		return this.opened.find((o) => o.entry.id === entry.id);
@@ -809,6 +808,8 @@ export class Workspace {
 		const open = this.#open;
 		if (!open || text === (diskText(open.disk, kind) ?? '')) return 'unchanged';
 		if (open.dir) {
+			// The first change asks the browser to write the folder, from the typing; refused, a click asks again.
+			if (!(await writable(open.entry.handle))) return 'needs-pick';
 			await writeSidecar(open.dir, sidecarName(open.data.name, kind), text);
 		} else {
 			const h = handleOf(open.entry, kind);
@@ -825,7 +826,14 @@ export class Workspace {
 	/** Picks where a single file's hints, CSS, schema or labels go, beside it by default, and writes there. */
 	async pickSidecar(kind: Sidecar, text: string): Promise<boolean> {
 		const open = this.#open;
-		if (!open || open.dir) return false;
+		if (!open) return false;
+		// In a folder the place is known: only writing it needs asking, from this click.
+		if (open.dir) {
+			if (!(await writable(open.entry.handle))) return false;
+			await writeSidecar(open.dir, sidecarName(open.data.name, kind), text);
+			open.disk = withDiskText(open.disk, kind, text);
+			return true;
+		}
 		// Already has one, picked with the data and only readable: asking to write it is enough.
 		const known = handleOf(open.entry, kind);
 		if (known && (await writable(known))) {
