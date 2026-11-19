@@ -1,12 +1,18 @@
 // An opened folder's files as a document the viewer shows as a table: its subfolders and files
 // one level at a time (details), or every file below it nested by folder (tree).
-import type { Hints, TileIcon } from '@arbitrary-ui/core/infer/hints';
+import {
+	TILE_SIZES,
+	type Hints,
+	type TileIcon
+} from '@arbitrary-ui/core/infer/hints';
+import { isOneOf } from '@arbitrary-ui/core/infer/guards';
 import { columnKey } from '@arbitrary-ui/core/infer/shape';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { settleAll } from '@arbitrary-ui/core/input/settle';
 import type { FolderFile } from './folder.ts';
 
-export const FOLDER_MODES = ['details', 'tree', 'icons'] as const;
+/** One level as a table, every file as a tree, or one level as icons of a size. */
+export const FOLDER_MODES = ['details', 'tree', ...TILE_SIZES] as const;
 export type FolderMode = (typeof FOLDER_MODES)[number];
 
 /**
@@ -191,7 +197,11 @@ export function fileTableHints(mode: FolderMode): Hints {
 		$: {
 			order: ['path', 'type', 'modified', 'files', 'size'].map(columnKey),
 			...(mode === 'tree' && { tree: columnKey('path') }),
-			...(mode === 'icons' && { view: 'tiles', title: 'path' })
+			...(isOneOf(TILE_SIZES, mode) && {
+				view: 'tiles',
+				title: 'path',
+				tileSize: mode
+			})
 		},
 		// Text, so a picture's path is a link to it rather than a picture of its own.
 		path: {

@@ -1055,10 +1055,25 @@
 		};
 	}
 
-	const FOLDER_MODE_LABELS: Record<FolderMode, () => string> = {
-		details: () => t('app.folderDetails'),
-		tree: () => t('table.tree'),
-		icons: () => t('app.folderIcons')
+	/** Each mode's button: its label, and a tooltip where the label is a letter. */
+	const FOLDER_MODE_LABELS: Record<
+		FolderMode,
+		() => { label: string; title?: string }
+	> = {
+		details: () => ({ label: t('app.folderDetails') }),
+		tree: () => ({ label: t('table.tree') }),
+		small: () => ({
+			label: t('app.iconsSmall'),
+			title: t('app.iconsSmallTitle')
+		}),
+		medium: () => ({
+			label: t('app.iconsMedium'),
+			title: t('app.iconsMediumTitle')
+		}),
+		large: () => ({
+			label: t('app.iconsLarge'),
+			title: t('app.iconsLargeTitle')
+		})
 	};
 
 	/** A file a folder's table names by its path from the folder on show: a picture for its tile. */
@@ -2173,12 +2188,15 @@
 						aria-label={t('app.folderMode')}
 					>
 						{#each FOLDER_MODES as mode (mode)}
+							{@const { label, title } = FOLDER_MODE_LABELS[mode]()}
 							<button
 								class="segment small-label"
 								aria-pressed={at.mode === mode}
+								aria-label={title}
+								use:tooltip={title}
 								onclick={() => showFolder(at.id, at.dir, mode)}
 							>
-								{FOLDER_MODE_LABELS[mode]()}
+								{label}
 							</button>
 						{/each}
 					</div>
@@ -3210,31 +3228,27 @@
 				align-items: center;
 				min-width: 0;
 			}
+			/* The folders give way first, so what shows keeps its name longest. */
 			& li {
 				display: flex;
+				flex-shrink: 4;
 				min-width: 0;
 				white-space: nowrap;
-			}
-			/* The folders give way first, so what shows keeps its name. */
-			& li:not(:last-child) {
-				flex-shrink: 1;
-				overflow: hidden;
-				text-overflow: ellipsis;
-			}
-			& li:last-child {
-				flex-shrink: 0;
-				max-width: 60%;
-				overflow: hidden;
-				text-overflow: ellipsis;
+				&:last-child {
+					flex-shrink: 1;
+				}
 			}
 			& li + li::before {
 				content: '›';
 				padding-inline: 0.375rem;
 				color: var(--color-muted);
 			}
-			& .link {
+			& .link,
+			& [aria-current] {
 				overflow: hidden;
 				text-overflow: ellipsis;
+			}
+			& .link {
 				color: var(--color-muted);
 			}
 		}

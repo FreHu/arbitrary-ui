@@ -48,7 +48,6 @@ export interface MessageArgs {
 	'app.exportSchema': never;
 	'app.fileProblem': { error: string | number; file: string | number };
 	'app.folderDetails': never;
-	'app.folderIcons': never;
 	'app.folderMode': never;
 	'app.folderPath': never;
 	'app.fonts': never;
@@ -70,6 +69,12 @@ export interface MessageArgs {
 	'app.hintReferencePane': never;
 	'app.hintReferenceTitle': never;
 	'app.hintsError': { error: string | number };
+	'app.iconsLarge': never;
+	'app.iconsLargeTitle': never;
+	'app.iconsMedium': never;
+	'app.iconsMediumTitle': never;
+	'app.iconsSmall': never;
+	'app.iconsSmallTitle': never;
 	'app.keepMine': never;
 	'app.keepMineTitle': never;
 	'app.labelsAllError': { error: string | number };
@@ -761,10 +766,6 @@ export interface MessageArgs {
 	'value.showPositionsTitle': never;
 	'value.showRaw': never;
 	'value.sparkline': { count: number; first: string | number; last: string | number; max: string | number; min: string | number };
-	'value.tileSize': never;
-	'value.tilesLarge': never;
-	'value.tilesMedium': never;
-	'value.tilesSmall': never;
 	'value.week': { week: string | number; year: string | number };
 	'value.yes': never;
 	'value.zoneNow': { offset: string | number; time: string | number };

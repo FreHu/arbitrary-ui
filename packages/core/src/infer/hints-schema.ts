@@ -16,6 +16,7 @@ import {
 	type NamedTone,
 	TILE_ICONS,
 	type TileIcon,
+	type TileSize,
 	type SourceUnit
 } from './hints';
 import { MAX_DECIMALS } from './number-format';
@@ -413,6 +414,14 @@ const HINT_PROPERTIES = {
 			}
 		}
 	},
+	tileSize: choices(
+		'On a list with "view": "tiles": how big its tiles are; unset, medium',
+		[
+			['small', 'Small: many to a row, small icons'],
+			['medium', 'Medium'],
+			['large', 'Large: pictures big enough to tell apart']
+		] satisfies [TileSize, string][]
+	),
 	icons: {
 		type: 'object',
 		additionalProperties: choices(

@@ -43,7 +43,12 @@ aggregate:
 
 # Main page of the web app: header toolbar, editor tabs, preview pane, banners and errors.
 app:
-  folderIcons: 'Icons'
+  iconsSmall: 'S'
+  iconsSmallTitle: 'Small icons'
+  iconsMedium: 'M'
+  iconsMediumTitle: 'Medium icons'
+  iconsLarge: 'L'
+  iconsLargeTitle: 'Large icons'
   detailOpen: 'Open'
   detailClose: 'Close'
   folderPath: 'Folder path'
@@ -1580,10 +1585,6 @@ table:
 # How a single value is shown in a table cell, an opened row or a list: badges, tooltips, expand
 # and collapse links, screen-reader names.
 value:
-  tileSize: 'Tile size'
-  tilesSmall: 'Small'
-  tilesMedium: 'Medium'
-  tilesLarge: 'Large'
   # Caption of an accessibility tree. ARIA (the web accessibility standard) stays as is; {n} is a
   # node count.
   ariaCaption: |-

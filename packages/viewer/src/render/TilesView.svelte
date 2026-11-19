@@ -13,7 +13,6 @@
 	import IconImage from '~icons/lucide/image';
 	import IconMusic from '~icons/lucide/music';
 	import IconTable from '~icons/lucide/table';
-	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { Hint, Path, TileIcon } from '@arbitrary-ui/core/infer/hints';
 	import { titleRank } from '@arbitrary-ui/core/infer/shape';
 	import { formatValue } from '@arbitrary-ui/core/infer/values';
@@ -22,7 +21,6 @@
 	import type { MenuItem } from './menu';
 	import Primitive from './Primitive.svelte';
 	import TileThumb from './TileThumb.svelte';
-	import { BUTTON } from './table-view';
 
 	let {
 		items,
@@ -49,14 +47,8 @@
 		archive: IconArchive
 	};
 
-	const SIZES = ['small', 'medium', 'large'] as const;
-	let size = $state<(typeof SIZES)[number]>('medium');
-	const SIZE_LABELS = {
-		small: () => t('value.tilesSmall'),
-		medium: () => t('value.tilesMedium'),
-		large: () => t('value.tilesLarge')
-	};
-	const sizeLabel = (option: (typeof SIZES)[number]) => SIZE_LABELS[option]();
+	/** How big the tiles are, as the `tileSize` hint says; medium unset. */
+	const size = $derived(hint?.tileSize ?? 'medium');
 
 	/** Every field the rows have, in the order they first appear. */
 	const keys = $derived([...new Set(items.flatMap((r) => Object.keys(r)))]);
@@ -110,21 +102,6 @@
 </script>
 
 <div class="au-tiles tiles">
-	<div
-		class="sizes"
-		role="group"
-		aria-label={t('value.tileSize')}
-	>
-		{#each SIZES as option (option)}
-			<button
-				class="{BUTTON} size"
-				aria-pressed={size === option}
-				onclick={() => (size = option)}
-			>
-				{sizeLabel(option)}
-			</button>
-		{/each}
-	</div>
 	<ul class="grid {size}">
 		{#each items as row, i (i)}
 			{@const picture = pictureOf(row)}
@@ -175,15 +152,6 @@
 <style>
 	@layer reset, base, components;
 	@layer components {
-		.sizes {
-			display: flex;
-			gap: 0.25rem;
-			margin-bottom: 0.5rem;
-		}
-		.size[aria-pressed='true'] {
-			background-color: var(--color-subtle);
-			color: var(--color-ink);
-		}
 		.grid {
 			--tile: 7rem;
 			--glyph: 3.5rem;

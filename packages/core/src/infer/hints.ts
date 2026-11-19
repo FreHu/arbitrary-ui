@@ -119,6 +119,9 @@ export const TILE_ICONS = [
 	'archive'
 ] as const;
 export type TileIcon = (typeof TILE_ICONS)[number];
+/** How big a tiles view's tiles are (see Hint.tileSize). */
+export const TILE_SIZES = ['small', 'medium', 'large'] as const;
+export type TileSize = (typeof TILE_SIZES)[number];
 /** A built-in view, or one a plugin adds (see plugins.ts). */
 export type View = (typeof VIEWS)[number] | (string & {});
 /** The views a hint can name: the built-in ones and those installed plugins draw on request. */
@@ -256,6 +259,8 @@ export interface Hint {
 	tones?: Record<string, NamedTone>;
 	/** With `view: "tiles"`: the icon a row's tile shows for this column's value, e.g. { "folder": "folder" }. */
 	icons?: Record<string, TileIcon>;
+	/** With `view: "tiles"`: how big the tiles are; unset, medium. */
+	tileSize?: TileSize;
 	/** What a value reads as, e.g. { "P": "Paid" }; the value itself shows on hover. */
 	values?: Record<string, string>;
 	/** What the field means, on hover over its name. */
@@ -845,6 +850,10 @@ export function parseHints(text: string): ParsedHints {
 				case 'add':
 					if (Array.isArray(v) && v.every((c) => typeof c === 'string'))
 						hint[k] = v.map(columnKey);
+					else bad();
+					break;
+				case 'tileSize':
+					if (isOneOf(TILE_SIZES, v)) hint.tileSize = v;
 					else bad();
 					break;
 				case 'icons':
