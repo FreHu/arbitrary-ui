@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
+import type { ComponentProps } from 'svelte';
 import type { Stack } from '@arbitrary-ui/core/infer/bars';
 import BarChart from './BarChart.svelte';
 import { chartSvg } from './chart-image';
@@ -27,7 +28,9 @@ function stackOf(labels: string[], series: Record<string, number[]>): Stack {
 const MONTHS = ['Jul', 'Aug', 'Sep'];
 const format = (n: number) => String(n);
 
-async function drawn(props: Record<string, unknown>) {
+async function drawn(
+	props: Omit<ComponentProps<typeof BarChart>, 'title' | 'format'>
+) {
 	await renderView(BarChart, {
 		title: 'Orders',
 		format,
