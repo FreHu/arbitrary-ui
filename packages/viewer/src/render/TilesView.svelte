@@ -4,6 +4,9 @@
 	// value as a cell shows it, its link too; a right-click offers the host's actions on the row.
 	import type { Component } from 'svelte';
 	import IconArchive from '~icons/lucide/archive';
+	import IconBookOpen from '~icons/lucide/book-open';
+	import IconFilePlus from '~icons/lucide/file-plus';
+	import IconFolderPlus from '~icons/lucide/folder-plus';
 	import IconFile from '~icons/lucide/file';
 	import IconFileCode from '~icons/lucide/file-code';
 	import IconFileJson from '~icons/lucide/file-json';
@@ -44,7 +47,10 @@
 		image: IconImage,
 		music: IconMusic,
 		video: IconFilm,
-		archive: IconArchive
+		archive: IconArchive,
+		'book-open': IconBookOpen,
+		'file-plus': IconFilePlus,
+		'folder-plus': IconFolderPlus
 	};
 
 	/** How big the tiles are, as the `tileSize` hint says; medium unset. */

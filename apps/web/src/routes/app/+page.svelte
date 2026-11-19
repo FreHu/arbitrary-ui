@@ -12,6 +12,9 @@
 		FOLDER_MODES,
 		fileTableHints,
 		folderRows,
+		levelRows,
+		HOME_TYPES,
+		type FileRow,
 		readDetails,
 		type FileDetails,
 		type FolderMode,
@@ -1021,8 +1024,24 @@
 	/** Shows the home page: where the examples and everything the reader opened are a click away. */
 	const showHome = () => showFolder(HOME_FOLDER, '');
 
-	/** Opens what a home page tile names: the examples, an opened folder, or a file opened by itself. */
+	/**
+	 * The home page's tiles: the examples, opening a folder (where the browser can keep one) and
+	 * files, then each folder and file the reader opened.
+	 */
+	const homeRows = (): FileRow[] => [
+		{ path: t('sidebar.examples'), type: HOME_TYPES.examples },
+		...(supported()
+			? [{ path: t('sidebar.openFolder'), type: HOME_TYPES.openFolder }]
+			: []),
+		{ path: t('app.openFiles'), type: HOME_TYPES.openFiles },
+		...levelRows({ ...homeListing, emptyDirs: homeListing.emptyDirs?.slice(1) })
+	];
+
+	/** Opens what a home page tile names: the examples, a picker, an opened folder, or a file opened by itself. */
 	async function openFromHome(name: string) {
+		// The pickers first, before anything waits: the browser opens them only from the click.
+		if (name === t('app.openFiles')) return pickFiles();
+		if (name === t('sidebar.openFolder')) return pickFolder();
 		if (name === t('sidebar.examples')) return showFolder(EXAMPLES_FOLDER, '');
 		const o = ws.opened.find((x) => x.entry.name === name);
 		if (!o) return;
@@ -1035,6 +1054,18 @@
 			return;
 		if (kind === 'folder') showFolder(id, '');
 		else await openDoc({ id });
+	}
+
+	/** A home page tile's link, its name as the table writes it: opened from the click itself. */
+	function openHomeTile(href: string): LinkOpened {
+		let name: string;
+		try {
+			name = decodeURIComponent(href);
+		} catch {
+			return { failed: true };
+		}
+		inBackground(openFromHome(name));
+		return { opened: true };
 	}
 
 	/** A home page tile's menu: forgetting what the reader opened, which stays on disk. */
@@ -1106,12 +1137,14 @@
 
 	const listingText = ({ id, dir, mode }: ShownFolder) =>
 		JSON.stringify(
-			folderRows(
-				mode,
-				listedOf(id) ?? { files: [] },
-				folderDetails.get(id),
-				dir
-			),
+			id === HOME_FOLDER
+				? homeRows()
+				: folderRows(
+						mode,
+						listedOf(id) ?? { files: [] },
+						folderDetails.get(id),
+						dir
+					),
 			null,
 			2
 		);
@@ -2498,73 +2531,8 @@
 					</button>
 				</Banner>
 			{/if}
-			{#if modesAt}
-				{@const at = modesAt}
-				<div class="folder-bar modes-only">
-					{#if at.id === HOME_FOLDER}
-						<div class="folder-modes home-tools">
-							<button
-								class="segment small-label"
-								use:tooltip={t(
-									supported() ? 'sidebar.openFilesTitle' : 'app.openFilesTitle'
-								)}
-								onclick={startInBackground(pickFiles)}
-							>
-								{t('app.openFiles')}
-							</button>
-							{#if supported()}
-								<button
-									class="segment small-label"
-									use:tooltip={t('sidebar.openFolderTitle')}
-									onclick={startInBackground(pickFolder)}
-								>
-									{t('sidebar.openFolder')}
-								</button>
-							{/if}
-						</div>
-					{:else}
-						<div
-							class="folder-modes"
-							role="group"
-							aria-label={t('app.folderMode')}
-						>
-							{#each FOLDER_MODES as mode (mode)}
-								{@const { label, title } = FOLDER_MODE_LABELS[mode]()}
-								<button
-									class="segment small-label"
-									aria-pressed={at.mode === mode}
-									aria-label={title}
-									use:tooltip={title}
-									onclick={() => showFolder(at.id, at.dir, mode)}
-								>
-									{label}
-								</button>
-							{/each}
-							<!-- What its files make together: a click shows it here, Shift beside the table. -->
-							{#each togetherTypes as type (type)}
-								{@const together = type.together!}
-								{@const Icon = iconFor(together.icon)}
-								<button
-									class="segment small-label together-mode"
-									aria-pressed={at.type === type}
-									aria-label={together.label(folderName(at.id))}
-									use:tooltip={together.title()}
-									onclick={(e) =>
-										inBackground(openTogether(at.id, at.dir, type, e.shiftKey))}
-								>
-									{#if Icon}<span
-											class="mode-icon"
-											aria-hidden="true"><Icon /></span
-										>{/if}
-									{together.name?.() ?? ''}
-								</button>
-							{/each}
-						</div>
-					{/if}
-				</div>
-				{#if folderFailure}
-					<Banner tone="warn">{folderFailure}</Banner>
-				{/if}
+			{#if modesAt && folderFailure}
+				<Banner tone="warn">{folderFailure}</Banner>
 			{/if}
 			{#if ws.current && goneFromDisk}
 				<Banner tone="warn">
@@ -2700,13 +2668,7 @@
 						openLink={shownFolder
 							? (href, how) =>
 									shownFolder.id === HOME_FOLDER
-										? openInFolder(
-												homeListing,
-												'',
-												href,
-												(name) => inBackground(openFromHome(name)),
-												(name) => inBackground(openFromHome(name))
-											)
+										? openHomeTile(href)
 										: openInFolder(
 												listedOf(shownFolder.id) ?? { files: [] },
 												shownFolder.dir,
@@ -2753,6 +2715,49 @@
 				</p>
 			{/if}
 		</div>
+		<!-- How the folder shows: at the pane's foot, out of the way of what it shows. -->
+		{#if first && modesAt && modesAt.id !== HOME_FOLDER}
+			{@const at = modesAt}
+			<div class="folder-bar modes-only modes-foot">
+				<div
+					class="folder-modes"
+					role="group"
+					aria-label={t('app.folderMode')}
+				>
+					{#each FOLDER_MODES as mode (mode)}
+						{@const { label, title } = FOLDER_MODE_LABELS[mode]()}
+						<button
+							class="segment small-label"
+							aria-pressed={at.mode === mode}
+							aria-label={title}
+							use:tooltip={title}
+							onclick={() => showFolder(at.id, at.dir, mode)}
+						>
+							{label}
+						</button>
+					{/each}
+					<!-- What its files make together: a click shows it here, Shift beside the table. -->
+					{#each togetherTypes as type (type)}
+						{@const together = type.together!}
+						{@const Icon = iconFor(together.icon)}
+						<button
+							class="segment small-label together-mode"
+							aria-pressed={at.type === type}
+							aria-label={together.label(folderName(at.id))}
+							use:tooltip={together.title()}
+							onclick={(e) =>
+								inBackground(openTogether(at.id, at.dir, type, e.shiftKey))}
+						>
+							{#if Icon}<span
+									class="mode-icon"
+									aria-hidden="true"><Icon /></span
+								>{/if}
+							{together.name?.() ?? ''}
+						</button>
+					{/each}
+				</div>
+			</div>
+		{/if}
 	</section>
 {/snippet}
 
@@ -3472,6 +3477,11 @@
 			gap: 0.5rem;
 			padding: 0.375rem 0.75rem;
 			border-bottom: 1px solid var(--color-line);
+		}
+		.modes-foot {
+			flex-shrink: 0;
+			border-top: 1px solid var(--color-line);
+			border-bottom: none;
 		}
 		.detail-pane {
 			display: flex;

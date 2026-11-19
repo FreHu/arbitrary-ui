@@ -105,7 +105,7 @@ const VIEWS = [
 	'diff',
 	'tiles'
 ] as const;
-/** The icons a tile can show for a value (see Hint.icons): a folder, and files by what they hold. */
+/** The icons a tile can show for a value (see Hint.icons): a folder, files by what they hold, a book, adding a file or folder. */
 export const TILE_ICONS = [
 	'folder',
 	'file',
@@ -116,7 +116,10 @@ export const TILE_ICONS = [
 	'image',
 	'music',
 	'video',
-	'archive'
+	'archive',
+	'book-open',
+	'file-plus',
+	'folder-plus'
 ] as const;
 export type TileIcon = (typeof TILE_ICONS)[number];
 /** How big a tiles view's tiles are (see Hint.tileSize). */

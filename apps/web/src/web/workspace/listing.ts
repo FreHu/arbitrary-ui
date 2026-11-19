@@ -143,6 +143,13 @@ export function levelRows(
 		: [...subfolders.sort(byPath), ...files.sort(byPath)];
 }
 
+/** The home page's own tiles, by their type: what each does is the app's, not a file's. */
+export const HOME_TYPES = {
+	examples: 'examples',
+	openFiles: 'open-files',
+	openFolder: 'open-folder'
+} as const;
+
 /** Whether a row stands for a subfolder rather than a file. */
 export const isFolderRow = (row: FileRow) => row.files !== undefined;
 
@@ -191,7 +198,11 @@ const TYPE_ICONS: Record<string, TileIcon> = {
 			image: 'png jpg jpeg webp gif avif heic heif tif tiff bmp svg',
 			music: 'mp3 wav flac ogg oga opus m4a aac mid midi',
 			video: 'mp4 webm mov mkv',
-			archive: 'zip gz tgz tar 7z rar bz2 xz zst'
+			archive: 'zip gz tgz tar 7z rar bz2 xz zst',
+			// The home page's own tiles (HOME_TYPES).
+			'book-open': 'examples',
+			'file-plus': 'open-files',
+			'folder-plus': 'open-folder'
 		} satisfies Partial<Record<TileIcon, string>>).flatMap(([icon, types]) =>
 			types.split(' ').map((type) => [type, icon as TileIcon])
 		)
