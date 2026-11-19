@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { messageOf } from '@arbitrary-ui/core/infer/guards';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	import {
 		inBackground,
@@ -17,7 +16,8 @@
 		type Opened,
 		type Workspace
 	} from '#web/workspace/workspace.svelte.ts';
-	import { listOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { changeFailed, confirmRemove } from './file-actions';
 	import { loadJson, recordOf, save } from '@arbitrary-ui/core/input/storage';
 	import { baseName } from '@arbitrary-ui/core/input/file-name';
 	import ContextMenu from '@arbitrary-ui/viewer/render/ContextMenu.svelte';
@@ -120,10 +120,7 @@
 	let failure = $state<string>();
 	let menu = $state<{ x: number; y: number; items: MenuItem[] }>();
 
-	const reason = (e: unknown) =>
-		t('sidebar.changeFailed', {
-			reason: messageOf(e)
-		});
+	const reason = changeFailed;
 
 	function startEditing(
 		id: string,
@@ -195,15 +192,7 @@
 
 	async function remove(id: string, path: string, kind: 'file' | 'folder') {
 		failure = undefined;
-		const name = baseName(path);
-		const others = kind === 'file' ? await ws.goesWith(id, path) : [];
-		const question = others.length
-			? t('sidebar.deleteConfirmWith', {
-					name,
-					others: listOf(others, 'conjunction')
-				})
-			: t('sidebar.deleteConfirm', { name, kind });
-		if (!confirm(question)) return;
+		if (!(await confirmRemove(ws, id, path, kind))) return;
 		try {
 			await ws.remove(id, path);
 		} catch (err) {
