@@ -1239,6 +1239,20 @@
 		peek = {
 			at: { id, path },
 			doc: peekDoc(read),
+			// What it names (a video its own file, a picture beside it) from its folder.
+			...(id !== EXAMPLES_FOLDER && {
+				host: {
+					localFile: (p: string) =>
+						inShownFolder(
+							{
+								id,
+								dir: folderOf(path),
+								mode: folderMode
+							},
+							p
+						)
+				}
+			}),
 			open: () => openListedFile(id, path)
 		};
 	}
@@ -3110,7 +3124,6 @@
 			{/if}
 			{#each shownPanes as pane, i (i)}
 				{#if pane === 'detail' && peeking}
-					{@const { open } = peeking}
 					<section
 						class="pane screen-only detail-pane {SLOT[i]}"
 						aria-label={peeking.doc.name}
@@ -3122,6 +3135,8 @@
 								<button
 									class="segment small-label"
 									onclick={() => {
+										// Taken before the pane goes: `peeking` goes with it.
+										const { open } = peeking;
 										peek = undefined;
 										open();
 									}}

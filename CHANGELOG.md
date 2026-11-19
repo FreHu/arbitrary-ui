@@ -4,6 +4,8 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-19
 
+- Open on a file shown beside a folder opens it, rather than closing the pane, and a video shown there plays from its folder.
+
 - A video's own WebM file plays as video, not as a song.
 
 - Clicking a remembered folder or file whose drive is unplugged, or that was moved or deleted, says so in a banner instead of doing nothing.
