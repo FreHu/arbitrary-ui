@@ -165,6 +165,9 @@ export function audioOf(
 			bytes: base64Bytes(s.length - m[0].length),
 			inline: true
 		};
+	// A `video` key's link or file is a video's, though a WebM name fits sound too.
+	if (words.includes('video') && !words.some((w) => AUDIO_KEY.has(w)))
+		return undefined;
 	if (HTTP_URL.test(s)) {
 		const ext = AUDIO_EXT.exec(s)?.[1].toLowerCase();
 		const mime = siblingMime(parent);
