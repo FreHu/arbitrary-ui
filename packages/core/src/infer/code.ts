@@ -169,6 +169,30 @@ export const CODE_NAMES: Record<CodeLang, string> = {
 	sql: 'SQL'
 };
 
+const isCodeLang = (s: string): s is CodeLang => s in CODE_NAMES;
+
+/**
+ * Code in a language its file or hints name (`ts`, `css`): a block labelled by it ("TS · 2 KB"),
+ * coloured where the language is one it knows, as written otherwise. Never guessed past.
+ */
+export function codeAs(
+	s: string,
+	language: string,
+	o: FormatOptions
+): Formatted {
+	const named = language.toLowerCase();
+	const lang = isCodeLang(named) ? named : undefined;
+	return {
+		kind: 'code',
+		text: s,
+		code: {
+			lang,
+			language: named,
+			caption: `${lang ? CODE_NAMES[lang] : language.toUpperCase()} · ${formatBytes(s.length, o.locale)}`
+		}
+	};
+}
+
 /** Code in a string, in a language it knows, as a block with "CSS · 6 KB" to label it. */
 export function codeIn(s: string, o: FormatOptions): Formatted | undefined {
 	const lang = detectCode(s);

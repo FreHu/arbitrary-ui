@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectCode, formatCode } from './code';
+import { codeAs, detectCode, formatCode } from './code';
 
 const css =
 	'.hs-button{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;margin:0;cursor:pointer}'
@@ -88,5 +88,20 @@ describe('code in strings', () => {
 				'order by id'
 			].join('\n')
 		);
+	});
+});
+
+describe('code in a language its file names', () => {
+	// Braces and colons the CSS guess would take for rules.
+	const ts = 'export const a = { b: 1 };\nfunction c() { return { d: 2 }; }\n';
+	it('is taken as said, never guessed: a TypeScript file is TS, uncoloured', () => {
+		expect(codeAs(ts, 'ts', {}).code).toEqual({
+			language: 'ts',
+			lang: undefined,
+			caption: 'TS · 61 B'
+		});
+	});
+	it('is coloured where it is a language the viewer knows', () => {
+		expect(codeAs('a { color: red; }', 'CSS', {}).code?.lang).toBe('css');
 	});
 });

@@ -86,7 +86,15 @@ export function parseResponse(text: string, name?: string): Parsed {
 	if (type && !type.document) return { value: text };
 	// Source code: its text, which shows as code; read as data, YAML would make fields of it.
 	if (name && isCodeFile(name))
-		return { value: text, comments: { $: { format: 'code' } } };
+		return {
+			value: text,
+			comments: {
+				$: {
+					format: 'code',
+					language: name.slice(name.lastIndexOf('.') + 1)
+				}
+			}
+		};
 	if (hasXmlDeclaration(text)) return readXml(text);
 	try {
 		return parseFramed(text);

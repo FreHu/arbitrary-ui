@@ -192,6 +192,8 @@ export interface Hint {
 	/** On the table: every column below its row, each row a card; a column's own `detail` wins. */
 	cards?: boolean;
 	format?: FormatKind;
+	/** With `format: "code"`: the code's language by its file's extension (`ts`, `css`), said rather than guessed. */
+	language?: string;
 	/**
 	 * Make each value a link: `{value}` is the value as written, encoded, in an http(s) template,
 	 * e.g. "https://store.steampowered.com/app/{value}", or in a path beside the data ("{value}"),
@@ -704,6 +706,7 @@ export function parseHints(text: string): ParsedHints {
 				case 'title':
 				case 'currency':
 				case 'description':
+				case 'language':
 					if (typeof v === 'string') hint[k] = v;
 					else bad();
 					break;

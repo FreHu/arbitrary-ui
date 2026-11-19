@@ -185,6 +185,11 @@ const HINT_PROPERTIES = {
 		description:
 			'Make each value the key matches a link: {value} is the value as written, encoded, e.g. "https://store.steampowered.com/app/{value}". A path without a scheme ("{value}", "docs/{value}.md") links to a file beside the data, which the app opens, the value\'s slashes kept as folders. The value still shows as it would; null, an empty string and structures get no link, and neither does a value shown as a chip or an image. Only an http(s) URL or a path counts, a path climbing out with .. gets no link, a template without {value} is ignored, and nothing is fetched until the link is clicked'
 	},
+	language: {
+		type: 'string',
+		description:
+			'With "format": "code": the code\'s language by its file extension, e.g. "ts" or "css", taken as said rather than guessed from the text. CSS, HTML, XML and SQL are coloured; any other is laid out as written'
+	},
 	linkUnless: {
 		type: 'string',
 		description:

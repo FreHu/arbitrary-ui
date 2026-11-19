@@ -167,10 +167,22 @@
 	});
 	/** Code in the string, laid out and coloured: escaped HTML, built only once it's shown. */
 	const codeHtml = $derived.by(() => {
-		if (f.kind !== 'code' || !f.code || !(showFull || open)) return '';
-		const laidOut = formatCode(f.text, f.code.lang);
-		return syntaxHtml(laidOut, f.code.lang) ?? escapeHtml(laidOut);
+		if (f.kind !== 'code' || !f.code || !(showFull || codeOpen)) return '';
+		const lang = f.code.lang;
+		// A language it doesn't lay out (a TypeScript file's): as written, coloured by its grammar.
+		if (!lang)
+			return (
+				(f.code.language && syntaxHtml(f.text, f.code.language))
+				?? escapeHtml(f.text)
+			);
+		const laidOut = formatCode(f.text, lang);
+		return syntaxHtml(laidOut, lang) ?? escapeHtml(laidOut);
 	});
+	/** The code is the whole document (a code file): open, as tall as it is, not a glimpse to open. */
+	const wholeCode = $derived(
+		f.kind === 'code' && !clamp && !summary && path?.length === 0
+	);
+	const codeOpen = $derived(open || wholeCode);
 	const level = $derived(headingLevel(hint));
 	const textClass = $derived(hint?.text?.map((s) => `au-${s}`).join(' '));
 	const LONG = 280;
@@ -462,7 +474,7 @@
 	{:else if f.kind === 'code' && f.code}
 		<!-- Code in a string: a label and a one-line glimpse; opened, laid out one line each. -->
 		<div class="au-code opener-box">
-			{#if open}
+			{#if codeOpen}
 				{@render label(f.code.caption)}
 			{:else}
 				<button
@@ -478,7 +490,7 @@
 					{/if}
 				</button>
 			{/if}
-			{#if showFull || open}
+			{#if showFull || codeOpen}
 				<div class="opened">
 					<div
 						class="code-frame"
@@ -486,7 +498,12 @@
 					>
 						<!-- eslint-disable svelte/no-at-html-tags -- syntaxHtml's output: the text escaped, spans of ours around it -->
 						<pre
-							class={['code-block', 'source', open && 'tall']}
+							class={[
+								'code-block',
+								'source',
+								open && 'tall',
+								wholeCode && 'whole'
+							]}
 							{@attach (node) => {
 								void codeHtml;
 								return decodedToggles(node);
@@ -831,6 +848,10 @@
 			max-height: 24rem;
 			&.tall {
 				max-height: 70vh;
+			}
+			/* The whole document: all of it, the pane scrolling it. */
+			&.whole {
+				max-height: none;
 			}
 		}
 		.tree {

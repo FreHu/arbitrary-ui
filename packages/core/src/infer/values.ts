@@ -12,7 +12,7 @@ import {
 	bytesText,
 	namesBytes
 } from './bytes-and-rates';
-import { codeIn, type CodeLang } from './code';
+import { codeAs, codeIn, type CodeLang } from './code';
 import { repairCutJson } from './cut-json';
 import {
 	hintedDuration,
@@ -114,8 +114,11 @@ export interface Formatted {
 	inline?: boolean;
 	/** An image's path beside the data file (`img/logo.png`), read from its folder when the host can. */
 	local?: string;
-	/** Code in the string (`kind: 'code'`): its language, and "CSS · 6 KB" to label it. */
-	code?: { lang: CodeLang; caption: string };
+	/**
+	 * Code as a block (`kind: 'code'`): the language it lays out (CSS, SQL…), the language its file or hints name
+	 * (`ts`), which colours it where a grammar has it, and "CSS · 6 KB" to label it.
+	 */
+	code?: { lang?: CodeLang; language?: string; caption: string };
 	/** An accessibility tree (`kind: 'aria'`): its nodes, "ARIA · 34 nodes", and its headings. */
 	aria?: { nodes: AriaNode[]; caption: string; glimpse: string };
 	/** What a plugin's kind carries for its component. */
@@ -640,8 +643,10 @@ function formatAs(
 		case 'plain':
 			return { kind: 'plain', text: raw };
 		case 'code':
-			// A language it knows (CSS, SQL…) as a block; anything else, a shell command or an
-			// expression, as it is in the code font.
+			// The language the hints name, as said; else one it knows (CSS, SQL…) as a block, and
+			// anything else, a shell command or an expression, as it is in the code font.
+			if (typeof value === 'string' && hint?.language)
+				return codeAs(value, hint.language, o);
 			return (
 				(typeof value === 'string' && codeIn(value, o)) || {
 					kind: 'code',
