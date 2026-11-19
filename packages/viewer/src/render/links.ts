@@ -30,7 +30,15 @@ export type LinkOpened =
  * as the data writes it: the host resolves it with core's `linkTarget` from the document's folder
  * and says what it did.
  */
-export type OpenLink = (href: string) => LinkOpened | Promise<LinkOpened>;
+export type OpenLink = (
+	href: string,
+	how?: LinkHow
+) => LinkOpened | Promise<LinkOpened>;
+
+/** How the reader asked a link to open: `beside`, Shift held, beside what shows rather than in its place. */
+export interface LinkHow {
+	beside?: boolean;
+}
 
 /**
  * The link to `path` (from the opened folder's root, as LinkOpened's `several` gives it) at the

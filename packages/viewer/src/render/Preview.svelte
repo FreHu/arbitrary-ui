@@ -42,6 +42,7 @@
 		headingIn,
 		linkFromRoot,
 		shutBecause,
+		type LinkHow,
 		type OpenLink
 	} from './links';
 	import { inBackground } from './in-background';
@@ -349,13 +350,18 @@
 		}
 		if (!openLink || pathLink(a) === undefined) return;
 		e.preventDefault();
-		inBackground(followLink(a, href, openLink));
+		inBackground(followLink(a, href, openLink, { beside: e.shiftKey }));
 	}
 
 	/** Asks the host to open a link, and says under it what kept it shut. */
-	async function followLink(a: HTMLElement, href: string, open: OpenLink) {
+	async function followLink(
+		a: HTMLElement,
+		href: string,
+		open: OpenLink,
+		how?: LinkHow
+	) {
 		linkNote = undefined;
-		const r = await open(href);
+		const r = await open(href, how);
 		const message = shutBecause(r, urlPath(href) ?? href);
 		if (message && a.isConnected)
 			linkNote = {
