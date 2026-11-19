@@ -179,6 +179,7 @@ export const musicCore = {
 				hints: { view: 'playlist' },
 				label: (name) => t('music.sidebar.playFolder', { name }),
 				title: () => t('music.sidebar.playFolderTitle'),
+				name: () => t('music.sidebar.mode'),
 				icon: 'playlist'
 			}
 		},

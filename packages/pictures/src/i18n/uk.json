@@ -1,4 +1,5 @@
 {
+	"pictures.sidebar.mode": "Gallery",
 	"pictures.sidebar.showFolder": "Показати зображення з «{name}»",
 	"pictures.sidebar.showFolderTitle": "Усі на одній сторінці як мініатюри, а під ними в таблиці — коли й чим знято кожне",
 	"pictures.gallery.count": "{count, plural, one {{n} зображення} few {{n} зображення} many {{n} зображень} other {{n} зображення}}",

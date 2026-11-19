@@ -47,6 +47,7 @@
 	"music.shader.lost": "{name} se zastavil: grafická karta ho vzdala, kreslení trvalo moc dlouho. Vyberte jiný obrázek",
 	"music.shader.unavailable": "{name} nejde nakreslit: prohlížeč nemá grafickou kartu, kterou by ho kreslil",
 	"music.shader.fps": "{fps} sn./s · {width} × {height}",
+	"music.sidebar.mode": "Playlist",
 	"music.sidebar.playFolder": "Přehrát skladby ze složky „{name}“",
 	"music.sidebar.playFolderTitle": "Přehrát skladby z ní jednu po druhé, v pořadí podle názvů",
 	"music.quality.check": "Zkontrolovat kvalitu",

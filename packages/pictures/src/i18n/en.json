@@ -1,4 +1,5 @@
 {
+	"pictures.sidebar.mode": "Gallery",
 	"pictures.sidebar.showFolder": "Show the pictures in “{name}”",
 	"pictures.sidebar.showFolderTitle": "All of them on one page as thumbnails, with when and with what each was taken in a table under them",
 	"pictures.gallery.count": "{count, plural, one {{n} picture} other {{n} pictures}}",

@@ -1,4 +1,5 @@
 {
+	"pictures.sidebar.mode": "Gallery",
 	"pictures.sidebar.showFolder": "Zobrazit obrázky ze složky „{name}“",
 	"pictures.sidebar.showFolderTitle": "Všechny na jedné stránce jako náhledy, pod nimi v tabulce, kdy a čím byl který pořízen",
 	"pictures.gallery.count": "{count, plural, one {{n} obrázek} few {{n} obrázky} other {{n} obrázků}}",

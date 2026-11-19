@@ -22,6 +22,7 @@ export interface MessageArgs {
 	'pictures.gallery.sortBy': never;
 	'pictures.gallery.taken': never;
 	'pictures.gallery.unreadable': never;
+	'pictures.sidebar.mode': never;
 	'pictures.sidebar.showFolder': { name: string | number };
 	'pictures.sidebar.showFolderTitle': never;
 }

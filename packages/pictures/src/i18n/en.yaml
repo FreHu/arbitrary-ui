@@ -1,6 +1,8 @@
 # Picture files: a folder of them shown as a gallery of thumbnails, with their details in a table.
 pictures:
   sidebar:
+    # Button among a folder's modes (Details, Tree, icons): its pictures as thumbnails.
+    mode: 'Gallery'
     # Screen-reader name of the icon button on a folder that holds pictures. {name} is the folder
     # name.
     showFolder: 'Show the pictures in “{name}”'

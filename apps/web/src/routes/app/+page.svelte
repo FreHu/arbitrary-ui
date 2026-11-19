@@ -95,7 +95,12 @@
 		sidecarNames
 	} from '@arbitrary-ui/core/input/sidecar';
 	import { sidecarHints } from '@arbitrary-ui/core/input/sidecar-hints';
-	import { fileTypeOf } from '@arbitrary-ui/core/plugins';
+	import {
+		fileTypeOf,
+		togetherIn,
+		type FileType
+	} from '@arbitrary-ui/core/plugins';
+	import { iconFor } from '@arbitrary-ui/viewer/plugins';
 	import { exampleFromLink, exampleLink } from '@arbitrary-ui/core/examples';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -161,7 +166,11 @@
 		copyWithAddedFields
 	} from '@arbitrary-ui/core/infer/data-copy';
 	import { pageTitle } from '@arbitrary-ui/viewer/export/page';
-	import type { ViewerDoc, ViewerSettings } from '@arbitrary-ui/viewer/types';
+	import type {
+		ViewerDoc,
+		ViewerHost,
+		ViewerSettings
+	} from '@arbitrary-ui/viewer/types';
 	import Viewer from '@arbitrary-ui/viewer/Viewer.svelte';
 	import { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
 	import { copyText } from '@arbitrary-ui/viewer/render/clipboard';
@@ -1089,7 +1098,32 @@
 	let peek = $state.raw<{
 		at: { id: string; path: string };
 		doc: ViewerDoc;
+		/** What the data names by path: a playlist's songs, a gallery's pictures. */
+		host?: ViewerHost;
+		open: () => void;
 	}>();
+
+	/** A document shown beside the table, as the preview would show it, read-only. */
+	const peekDoc = (read: {
+		text: string;
+		value?: unknown;
+		hints?: string;
+		css?: string;
+		name: string;
+	}): ViewerDoc => ({
+		text: read.text,
+		value: read.value,
+		name: read.name,
+		hints: parseHints(read.hints || '{}').hints,
+		css: read.css ?? '',
+		format,
+		paging: display.paging,
+		theme: display.themeCss,
+		language,
+		mode: theme === 'system' ? undefined : theme,
+		fonts,
+		brand: false
+	});
 	/** It, while the table it came from shows. */
 	const peeking = $derived(
 		shownFolder && peek?.at.id === shownFolder.id ? peek : undefined
@@ -1121,20 +1155,91 @@
 		}
 		peek = {
 			at: { id, path },
-			doc: {
-				text: read.text,
-				value: read.value,
-				name: read.name,
-				hints: parseHints(read.hints || '{}').hints,
-				css: read.css ?? '',
-				format,
-				paging: display.paging,
-				theme: display.themeCss,
-				language,
-				mode: theme === 'system' ? undefined : theme,
-				fonts,
-				brand: false
-			}
+			doc: peekDoc(read),
+			open: () => openListedFile(id, path)
+		};
+	}
+
+	/** What the folder on show can open together, by its files' types: its songs, its pictures. */
+	const togetherTypes = $derived.by((): FileType[] => {
+		const at = modesAt;
+		if (!at || at.id === HOME_FOLDER || at.id === EXAMPLES_FOLDER) return [];
+		const files = ws.opened.find((o) => o.entry.id === at.id)?.files ?? [];
+		return togetherIn(files, at.dir).map((g) => g.type);
+	});
+
+	/** A folder's files opened together, and the text they made: the path in the top bar names them. */
+	let togetherShown = $state.raw<{
+		id: string;
+		dir: string;
+		type: FileType;
+		name: string;
+		text: string;
+	}>();
+	/** It, while the editor still holds what it made. */
+	const togetherOn = $derived(
+		togetherShown && text === togetherShown.text ? togetherShown : undefined
+	);
+
+	/**
+	 * The folder whose modes the switch over the preview offers, and the one on: its table's mode,
+	 * or what its files make together.
+	 */
+	const modesAt = $derived.by(
+		():
+			| { id: string; dir: string; mode?: FolderMode; type?: FileType }
+			| undefined => {
+			if (shownFolder) return shownFolder;
+			const tg = togetherOn;
+			return (
+				tg && {
+					id: tg.id,
+					dir: tg.dir,
+					type: tg.type
+				}
+			);
+		}
+	);
+
+	/**
+	 * A folder's files of a type as one document (a playlist, a gallery): in place of the folder's
+	 * table, or beside it.
+	 */
+	async function openTogether(
+		id: string,
+		dir: string,
+		type: FileType,
+		beside: boolean
+	) {
+		const { read, unreadable } = await ws.togetherIn(id, dir, type);
+		const folder = baseName(dir) || folderName(id);
+		const name = type.together?.name?.() ?? folder;
+		if (!beside) {
+			showFiles(read, unreadable, folder);
+			togetherShown = {
+				id,
+				dir,
+				type,
+				name,
+				text
+			};
+			return;
+		}
+		const c = combineFiles(
+			read.map((f) => ({ name: f.name, text: f.decoded.text }))
+		);
+		if (!c.text) return;
+		peek = {
+			at: { id, path: dir },
+			doc: peekDoc({
+				text: c.text,
+				hints: c.hints,
+				name: folder
+			}),
+			host: {
+				localFile: (p) => Promise.resolve(read.find((f) => f.name === p)?.file)
+			},
+			open: () => inBackground(openTogether(id, dir, type, false))
 		};
 	}
 
@@ -1246,6 +1351,9 @@
 				const steps = foldersTo(at.id, at.dir);
 				return [...steps.slice(0, -1), { name: steps.at(-1)!.name }];
 			}
+			const tg = togetherShown;
+			if (tg && text === tg.text)
+				return [...foldersTo(tg.id, tg.dir), { name: tg.name }];
 			const cur = ws.current;
 			if (cur?.path && listedOf(cur.id)) {
 				const slash = cur.path.lastIndexOf('/');
@@ -2251,8 +2359,8 @@
 					</button>
 				</Banner>
 			{/if}
-			{#if shownFolder}
-				{@const at = shownFolder}
+			{#if modesAt}
+				{@const at = modesAt}
 				<div class="folder-bar modes-only">
 					{#if at.id === HOME_FOLDER}
 						<div class="folder-modes home-tools">
@@ -2291,6 +2399,25 @@
 									onclick={() => showFolder(at.id, at.dir, mode)}
 								>
 									{label}
+								</button>
+							{/each}
+							<!-- What its files make together: a click shows it here, Shift beside the table. -->
+							{#each togetherTypes as type (type)}
+								{@const together = type.together!}
+								{@const Icon = iconFor(together.icon)}
+								<button
+									class="segment small-label together-mode"
+									aria-pressed={at.type === type}
+									aria-label={together.label(folderName(at.id))}
+									use:tooltip={together.title()}
+									onclick={(e) =>
+										inBackground(openTogether(at.id, at.dir, type, e.shiftKey))}
+								>
+									{#if Icon}<span
+											class="mode-icon"
+											aria-hidden="true"><Icon /></span
+										>{/if}
+									{together.name?.() ?? ''}
 								</button>
 							{/each}
 						</div>
@@ -2794,7 +2921,7 @@
 			{/if}
 			{#each shownPanes as pane, i (i)}
 				{#if pane === 'detail' && peeking}
-					{@const at = peeking.at}
+					{@const { open } = peeking}
 					<section
 						class="pane screen-only detail-pane {SLOT[i]}"
 						aria-label={peeking.doc.name}
@@ -2806,9 +2933,8 @@
 								<button
 									class="segment small-label"
 									onclick={() => {
-										const { id, path } = at;
 										peek = undefined;
-										openListedFile(id, path);
+										open();
 									}}
 								>
 									{t('app.detailOpen')}
@@ -2825,7 +2951,10 @@
 						</div>
 						<div class="preview-scroll">
 							{#key peeking.doc}
-								<Viewer doc={peeking.doc} />
+								<Viewer
+									doc={peeking.doc}
+									host={peeking.host}
+								/>
 							{/key}
 						</div>
 					</section>
@@ -3225,6 +3354,15 @@
 		}
 		.modes-only {
 			justify-content: flex-end;
+		}
+		.together-mode {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.25rem;
+			& :global(svg) {
+				width: 0.875rem;
+				height: 0.875rem;
+			}
 		}
 		/* Where what shows sits, in the top bar: the folders first, each a click from showing. */
 		.trail {

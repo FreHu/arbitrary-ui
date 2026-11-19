@@ -34,6 +34,7 @@ export const picturesCore = {
 				hints: { view: 'gallery' },
 				label: (name) => t('pictures.sidebar.showFolder', { name }),
 				title: () => t('pictures.sidebar.showFolderTitle'),
+				name: () => t('pictures.sidebar.mode'),
 				icon: 'gallery'
 			}
 		}

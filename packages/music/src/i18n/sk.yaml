@@ -94,6 +94,7 @@ music:
     unavailable: '{name} sa nedá nakresliť: prehliadač nemá grafickú kartu, ktorou by ho kreslil'
     fps: '{fps} sn./s · {width} × {height}'
   sidebar:
+    mode: 'Playlist'
     # Screen-reader name of the icon button on a folder that holds songs. {name} is the folder name.
     playFolder: 'Prehrať skladby z priečinka „{name}“'
     # Tooltip on that button.

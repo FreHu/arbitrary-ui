@@ -105,6 +105,8 @@ export interface FileType {
 		label(folder: string): string;
 		/** Its tooltip. */
 		title(): string;
+		/** What it makes, in a word, as a folder's mode beside Details and Tree: "Playlist". */
+		name?(): string;
 		/** Its icon, by a name the plugin's viewer half gives one for (ViewerPlugin.icons). */
 		icon?: string;
 	};
