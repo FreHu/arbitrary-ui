@@ -11,6 +11,7 @@ import {
 import { formatCount, numberFormat } from '@arbitrary-ui/core/i18n/intl';
 import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
 import type { PinSide } from './table-columns';
+import type { MenuItem } from './menu';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 import {
 	missingColumnText,
@@ -78,7 +79,15 @@ export interface RenderSettings {
 	readonly text?: DocumentText;
 	/** Values the reader switched to code (`code: true`) or back, by pathKey. Unset, nothing offers the switch. */
 	readonly codeViews?: SvelteMap<string, CodeView>;
+	/** The host's own actions on a table's row, first in its menu (see RowActions). */
+	readonly rowActions?: RowActions;
 }
+
+/**
+ * What a host can do with the row at `path` (`[3]`, `["orders", 3]`), beyond what the viewer
+ * does: rename the file a row names. None, nothing is added.
+ */
+export type RowActions = (path: Path) => MenuItem[];
 
 export interface CodeView {
 	readonly path: Path;

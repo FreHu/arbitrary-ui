@@ -8,6 +8,8 @@ import { uninstall } from '@arbitrary-ui/core/plugins';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 import { install, type ViewerPlugin } from '../plugins';
 import Preview from './Preview.svelte';
+import type { RowActions } from './context';
+import type { OpenLink } from './links';
 import { renderView } from './render-once.svelte';
 // The page's stylesheet (the reset, fonts, hook classes), so cells lay out and align as they do there.
 import './layout.css';
@@ -17,7 +19,12 @@ export async function show(
 	value: unknown,
 	hints: Hints = {},
 	format: FormatOptions = { locale: 'en-US', timeZone: 'UTC' },
-	more: { onviewedits?: (edits: HintEdit[]) => void; log?: boolean } = {}
+	more: {
+		onviewedits?: (edits: HintEdit[]) => void;
+		log?: boolean;
+		rowActions?: RowActions;
+		openLink?: OpenLink;
+	} = {}
 ) {
 	await page.viewport(1400, 1000);
 	// The resize event lands a frame or two after the new size: a menu opened before it would

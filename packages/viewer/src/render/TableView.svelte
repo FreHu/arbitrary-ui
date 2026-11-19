@@ -342,6 +342,8 @@
 		cell?: unknown;
 		/** The right-clicked cell's row, which formats its value (a currency beside an amount). */
 		cells?: Row['cells'];
+		/** The right-clicked row, for the host's own actions on it. */
+		row?: Row['key'];
 		/** Opened from the toolbar's columns button: only the column list. */
 		columns?: true;
 	}>();
@@ -350,7 +352,10 @@
 		if (!menu) return [];
 		return menu.columns
 			? columnList()
-			: buildMenu(menu.column, menu.cell, menu.cells);
+			: [
+					...hostRowItems(menu.row),
+					...buildMenu(menu.column, menu.cell, menu.cells)
+				];
 	});
 	/**
 	 * Whether every value in the menu's column is unique (which turns its count totals off) reads
@@ -382,7 +387,8 @@
 		e: MouseEvent,
 		column: ColumnKey | undefined,
 		cell?: unknown,
-		cells?: Row['cells']
+		cells?: Row['cells'],
+		row?: Row['key']
 	) {
 		e.preventDefault();
 		menu = {
@@ -390,8 +396,16 @@
 			y: e.clientY,
 			column,
 			cell,
-			cells
+			cells,
+			row
 		};
+	}
+
+	/** The host's actions on the right-clicked row, above the viewer's own. */
+	function hostRowItems(row: Row['key'] | undefined): MenuItem[] {
+		if (row === undefined || pivot || !s.rowActions) return [];
+		const items = s.rowActions([...path, row]);
+		return items.length ? [...items, { separator: true }] : [];
 	}
 
 	/**
@@ -1894,7 +1908,7 @@
 					.filter(Boolean)
 					.join('\n') || undefined}
 				class:au-invalid={!!invalid}
-				oncontextmenu={(e) => columnMenu(e, c, v ?? null, row.cells)}
+				oncontextmenu={(e) => columnMenu(e, c, v ?? null, row.cells, row.key)}
 				style:--value={pos === undefined ? undefined : String(v)}
 				style:--t={pos === undefined ? undefined : pos.toFixed(4)}
 				style:--scale-bg={cellScale(c, v, pos, cm.colourRanges[i])}
@@ -2125,7 +2139,14 @@
 					const c = (e.target as Element)
 						.closest('.details > [data-key]')
 						?.getAttribute('data-key');
-					if (c) columnMenu(e, columnKey(c), row.cells[c] ?? null, row.cells);
+					if (c)
+						columnMenu(
+							e,
+							columnKey(c),
+							row.cells[c] ?? null,
+							row.cells,
+							row.key
+						);
 				}}
 			>
 				<div

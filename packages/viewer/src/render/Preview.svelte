@@ -26,6 +26,7 @@
 		type CodeView,
 		type DocumentText,
 		type RenderSettings,
+		type RowActions,
 		type LocalFile,
 		type Paging,
 		type WebMedia,
@@ -77,6 +78,7 @@
 		paging,
 		onviewedits,
 		openLink,
+		rowActions,
 		atHeading,
 		class: className = ''
 	}: {
@@ -135,6 +137,8 @@
 		 * browser follows the link.
 		 */
 		openLink?: OpenLink;
+		/** The host's own actions on a table's row, first in its menu. */
+		rowActions?: RowActions;
 		/** The heading a link named in the file it opened (`install`): brought into view once it shows. */
 		atHeading?: { fragment: string };
 		/** On the preview's root: where a theme's background reaches. */
@@ -276,6 +280,9 @@
 		},
 		get codeViews() {
 			return codeViews;
+		},
+		get rowActions() {
+			return rowActions;
 		}
 	};
 	setSettings(rendering);
