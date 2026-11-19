@@ -14,6 +14,8 @@
 	"aggregate.min": "Min",
 	"aggregate.sum": "Súčet",
 	"aggregate.count": "Počet",
+	"app.detailOpen": "Open",
+	"app.detailClose": "Close",
 	"app.folderPath": "Folder path",
 	"app.folderMode": "Show the folder as",
 	"app.folderDetails": "Details",

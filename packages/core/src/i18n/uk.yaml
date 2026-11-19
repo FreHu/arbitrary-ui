@@ -43,6 +43,8 @@ aggregate:
 
 # Main page of the web app: header toolbar, editor tabs, preview pane, banners and errors.
 app:
+  detailOpen: 'Open'
+  detailClose: 'Close'
   folderPath: 'Folder path'
   folderMode: 'Show the folder as'
   folderDetails: 'Details'

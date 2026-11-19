@@ -17,6 +17,7 @@
 	} from '#web/workspace/listing.ts';
 	import {
 		EXAMPLES_FOLDER,
+		isShownFolder,
 		folderRowActions,
 		openInFolder,
 		type ShownFolder
@@ -159,7 +160,8 @@
 		copyWithAddedFields
 	} from '@arbitrary-ui/core/infer/data-copy';
 	import { pageTitle } from '@arbitrary-ui/viewer/export/page';
-	import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
+	import type { ViewerDoc, ViewerSettings } from '@arbitrary-ui/viewer/types';
+	import Viewer from '@arbitrary-ui/viewer/Viewer.svelte';
 	import { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
 	import { copyText } from '@arbitrary-ui/viewer/render/clipboard';
 	import { toast } from '@arbitrary-ui/viewer/render/toast';
@@ -203,6 +205,8 @@
 		storedLayout,
 		type Pane
 	} from './pane-layout.ts';
+	/** A pane as shown: the reader's kinds, or a file looked at beside a folder's table. */
+	type ShownPane = Pane | 'detail';
 	import { keepLayout } from './keep-layout.svelte.ts';
 	import {
 		addressQuery,
@@ -344,10 +348,17 @@
 	const madeFromFiles = $derived(
 		aboutOpened !== undefined && text === aboutOpened
 	);
-	/** The panes as shown: the reader's, or the preview alone for a document made from files. */
-	const shownPanes = $derived<[Pane, Pane]>(
-		madeFromFiles ? ['none', 'preview'] : panes
-	);
+	/**
+	 * The panes as shown: the reader's, or the preview alone for a document made from files. A
+	 * file looked at beside a folder's table takes the pane beside the preview.
+	 */
+	const shownPanes = $derived.by((): [ShownPane, ShownPane] => {
+		if (madeFromFiles) return ['none', 'preview'];
+		if (!peeking) return panes;
+		return panes[1] === 'preview'
+			? ['detail', 'preview']
+			: ['preview', 'detail'];
+	});
 	const both = $derived(!shownPanes.includes('none'));
 	/** The main area's rows or columns: two panes with the splitter between, or one. */
 	const grid = $derived.by(() => {
@@ -898,8 +909,36 @@
 		editors.tab = 'data';
 	}
 
-	/** The folder the preview shows as a table of its files, with the text that table is. */
-	let folderShown = $state<ShownFolder & { text: string }>();
+	const FOLDER_KEY = 'arbitrary-ui:folder';
+	/**
+	 * The folder the preview shows as a table of its files, with the text that table is. Kept for
+	 * the next visit, which brings the editor's text back: the table's links and rows work again.
+	 */
+	let folderShown = $state<(ShownFolder & { text: string }) | undefined>(
+		untrack(() => {
+			const kept = loadJson<ShownFolder | undefined>(
+				FOLDER_KEY,
+				isShownFolder,
+				undefined
+			);
+			return kept && savedText !== null
+				? { ...kept, text: savedText }
+				: undefined;
+		})
+	);
+	$effect(() => {
+		const at = folderShown;
+		if (at)
+			save(
+				FOLDER_KEY,
+				JSON.stringify({
+					id: at.id,
+					dir: at.dir,
+					mode: at.mode
+				})
+			);
+		else remove(FOLDER_KEY);
+	});
 	/** It, while the editor still holds its table; typing or opening something else leaves it. */
 	const shownFolder = $derived(
 		folderShown && text === folderShown.text ? folderShown : undefined
@@ -962,6 +1001,59 @@
 			2
 		);
 
+	/** A file Shift-clicked in a folder's table, shown read-only beside it; `open` makes it the document. */
+	let peek = $state.raw<{
+		at: { id: string; path: string };
+		doc: ViewerDoc;
+	}>();
+	/** It, while the table it came from shows. */
+	const peeking = $derived(
+		shownFolder && peek?.at.id === shownFolder.id ? peek : undefined
+	);
+
+	/** Reads a file of the folder `id` with its hints and CSS, and shows it beside the table. */
+	async function peekAt(id: string, path: string) {
+		let read: {
+			text: string;
+			value?: unknown;
+			hints?: string;
+			css?: string;
+			name: string;
+		};
+		if (id === EXAMPLES_FOLDER) {
+			const e = allExamples.find(
+				(x) => x.id === exampleFolder.files.find((f) => f.path === path)?.id
+			);
+			if (!e) return;
+			read = { ...(await loadExample(e)), name: e.file ?? e.id };
+		} else {
+			const d = await ws.peek({ id, path });
+			if (!d) return;
+			read = {
+				...d,
+				value: d.file?.value,
+				name: baseName(path)
+			};
+		}
+		peek = {
+			at: { id, path },
+			doc: {
+				text: read.text,
+				value: read.value,
+				name: read.name,
+				hints: parseHints(read.hints || '{}').hints,
+				css: read.css ?? '',
+				format,
+				paging: display.paging,
+				theme: display.themeCss,
+				language,
+				mode: theme === 'system' ? undefined : theme,
+				fonts,
+				brand: false
+			}
+		};
+	}
+
 	/** Shows `dir` in the folder `id` as a table to open its files from, in the reader's mode. */
 	function showFolder(id: string, dir: string, mode = folderMode) {
 		if (!listedOf(id)) return;
@@ -1023,7 +1115,8 @@
 	// The table follows the folder: a file renamed, added or deleted, and sizes once read.
 	$effect(() => {
 		const at = shownFolder;
-		if (!at) return;
+		// Not listed yet (a visit's folders still opening): the kept table stays as it is.
+		if (!at || !listedOf(at.id)) return;
 		const files = ws.opened.find((x) => x.entry.id === at.id)?.files;
 		if (files && detailsRead[at.id] !== files) {
 			detailsRead[at.id] = files;
@@ -2192,13 +2285,17 @@
 						value={parsed}
 						onviewedits={(e) => (viewEdits = e)}
 						openLink={shownFolder
-							? (href) =>
+							? (href, how) =>
 									openInFolder(
 										listedOf(shownFolder.id) ?? { files: [] },
 										shownFolder.dir,
 										href,
-										(path) => openListedFile(shownFolder.id, path),
-										(dir) => showFolder(shownFolder.id, dir, shownFolder.mode)
+										(path, beside) =>
+											beside
+												? inBackground(peekAt(shownFolder.id, path))
+												: openListedFile(shownFolder.id, path),
+										(dir) => showFolder(shownFolder.id, dir, shownFolder.mode),
+										how
 									)
 							: openLinkedFile}
 						rowActions={shownFolder && shownFolder.id !== EXAMPLES_FOLDER
@@ -2605,7 +2702,43 @@
 				{@render previewPane(false, `${SLOT[1]} screen-only`)}
 			{/if}
 			{#each shownPanes as pane, i (i)}
-				{#if pane === 'outline'}
+				{#if pane === 'detail' && peeking}
+					{@const at = peeking.at}
+					<section
+						class="pane screen-only detail-pane {SLOT[i]}"
+						aria-label={peeking.doc.name}
+						data-slot={i}
+					>
+						<div class="folder-bar">
+							<span class="detail-name">{peeking.doc.name}</span>
+							<span class="detail-tools">
+								<button
+									class="segment small-label"
+									onclick={() => {
+										const { id, path } = at;
+										peek = undefined;
+										openListedFile(id, path);
+									}}
+								>
+									{t('app.detailOpen')}
+								</button>
+								<button
+									class="icon-button"
+									use:tooltip={t('app.detailClose')}
+									onclick={() => (peek = undefined)}
+								>
+									<IconX aria-hidden="true" />
+									<span class="sr-only">{t('app.detailClose')}</span>
+								</button>
+							</span>
+						</div>
+						<div class="preview-scroll">
+							{#key peeking.doc}
+								<Viewer doc={peeking.doc} />
+							{/key}
+						</div>
+					</section>
+				{:else if pane === 'outline'}
 					<section
 						class="pane screen-only {SLOT[i]}"
 						class:faded={error}
@@ -2980,6 +3113,24 @@
 			gap: 0.5rem;
 			padding: 0.375rem 0.75rem;
 			border-bottom: 1px solid var(--color-line);
+		}
+		.detail-pane {
+			display: flex;
+			flex-direction: column;
+			min-height: 0;
+		}
+		.detail-name {
+			min-width: 0;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+			font-size: var(--text-sm);
+		}
+		.detail-tools {
+			display: flex;
+			flex-shrink: 0;
+			align-items: center;
+			gap: 0.25rem;
 		}
 		.folder-trail {
 			display: flex;

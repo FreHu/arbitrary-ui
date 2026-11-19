@@ -1,12 +1,16 @@
 // A folder shown in the preview as a table of its files: what its links and rows do.
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
+import { isOneOf, isPlainObject } from '@arbitrary-ui/core/infer/guards';
 import type { Path } from '@arbitrary-ui/core/infer/hints';
 import type { RowActions } from '@arbitrary-ui/viewer/render/context';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
-import type { LinkOpened } from '@arbitrary-ui/viewer/render/links';
+import type { LinkHow, LinkOpened } from '@arbitrary-ui/viewer/render/links';
 import type { MenuItem } from '@arbitrary-ui/viewer/render/menu';
-import type { FolderMode, Listed } from '#web/workspace/listing.ts';
+import {
+	FOLDER_MODES,
+	type FolderMode,
+	type Listed
+} from '#web/workspace/listing.ts';
 import type { Workspace } from '#web/workspace/workspace.svelte.ts';
 import { confirmRemove, promptRename } from './file-actions';
 
@@ -19,6 +23,13 @@ export interface ShownFolder {
 	dir: string;
 	mode: FolderMode;
 }
+
+/** A folder on show as a browser kept it. */
+export const isShownFolder = (v: unknown): v is ShownFolder =>
+	isPlainObject(v)
+	&& typeof v.id === 'string'
+	&& typeof v.dir === 'string'
+	&& isOneOf(FOLDER_MODES, v.mode);
 
 export const joinPath = (dir: string, path: string) =>
 	dir ? `${dir}/${path}` : path;
@@ -47,14 +58,16 @@ function rowTarget(
 
 /**
  * A path link in the listing (`exports/my%20orders.json`, from the folder on show) opens its
- * file, or shows its subfolder in place of this one; one the folder doesn't hold says so.
+ * file (beside the table, with Shift), or shows its subfolder in place of this one; one the
+ * folder doesn't hold says so.
  */
 export function openInFolder(
 	listed: Listed,
 	dir: string,
 	href: string,
-	open: (path: string) => void,
-	enter: (dir: string) => void
+	open: (path: string, beside: boolean) => void,
+	enter: (dir: string) => void,
+	how?: LinkHow
 ): LinkOpened {
 	let path: string;
 	try {
@@ -63,7 +76,7 @@ export function openInFolder(
 		return { failed: true };
 	}
 	if (listed.files.some((f) => f.path === path)) {
-		open(path);
+		open(path, !!how?.beside);
 		return { opened: true };
 	}
 	if (isFolder(listed, path)) {

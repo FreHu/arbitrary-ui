@@ -15,6 +15,8 @@ export interface MessageArgs {
 	'app.cursorSectionTitle': { path: string | number };
 	'app.dateStyle': never;
 	'app.dateStyleTitle': never;
+	'app.detailClose': never;
+	'app.detailOpen': never;
 	'app.discardView': never;
 	'app.discardViewTitle': never;
 	'app.dismiss': never;

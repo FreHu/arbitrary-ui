@@ -665,6 +665,11 @@ export class Workspace {
 	}
 
 	/** The text of a file, with its hints and CSS; undefined while it may not be read. */
+	/** A file with what lies beside it, read to look at: it doesn't become the open file. */
+	async peek(at: Current): Promise<Loaded | undefined> {
+		return (await this.#read(at))?.disk;
+	}
+
 	async load(at: Current): Promise<Loaded | undefined> {
 		const read = await this.#read(at);
 		if (!read) return undefined;

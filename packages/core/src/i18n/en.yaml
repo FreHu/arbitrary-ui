@@ -47,6 +47,10 @@ aggregate:
 
 # Main page of the web app: header toolbar, editor tabs, preview pane, banners and errors.
 app:
+  # Button over a file shown beside a folder's table: opens it as the document, in the preview and the editor.
+  detailOpen: 'Open'
+  # Icon button over a file shown beside a folder's table: puts it away, and the pane shows what it did before.
+  detailClose: 'Close'
   # Screen-reader name of the path above a folder shown in the preview: the folder and those it's in.
   folderPath: 'Folder path'
   # Screen-reader name of the buttons that pick how a folder shows: Details or Tree.
