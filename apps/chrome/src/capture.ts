@@ -12,33 +12,33 @@ export interface Capture {
 	status: number;
 	text: string;
 	at: number;
-	/** How many times the page loaded this exact response. */
+	/** Counts how many times the page loaded this exact response. */
 	count: number;
-	/** The file's name, for the page's own document: read as its kind where only a name tells (`.md`). */
+	/** Holds the file's name, for the page's own document, to read it as its kind where only a name tells (`.md`). */
 	name?: string;
-	/** What the list calls it, where the URL wouldn't tell entries apart: a query's key. */
+	/** Holds what the list calls it, where the URL wouldn't tell entries apart: a query's key. */
 	label?: string;
-	/** The list's tooltip in place of the URL: a query's whole key. */
+	/** Holds the list's tooltip in place of the URL: a query's whole key. */
 	tooltip?: string;
 }
 
-/** How many captures a panel keeps. relay.js keeps as many; capture.spec.ts checks it. */
+/** Sets how many captures a panel keeps. relay.js keeps as many; capture.spec.ts checks it. */
 export const KEEP = 40;
 
 /**
- * A response body, or a page shown as text, longer than this isn't captured. hook.js and relay.js
+ * Sets the size above which a response body, or a page shown as text, isn't captured. hook.js and relay.js
  * have the same; capture.spec.ts checks both.
  */
 export const MAX_BYTES = 20 * 1024 * 1024;
 
 /**
- * The bodies a list holds at most, together: the oldest go first. A page polling a large,
+ * Caps the bodies a list holds together: the oldest go first. A page polling a large,
  * changing response would otherwise keep KEEP of them. relay.js has the same.
  */
 export const MAX_STORED = 32 * 1024 * 1024;
 
 /**
- * Content types whose responses are captured: JSON (`application/json`, `application/problem+json`)
+ * Matches the content types whose responses are captured: JSON (`application/json`, `application/problem+json`)
  * and XML data (`application/xml`, `text/xml`, `application/rss+xml`), not a page's XHTML or an SVG
  * drawing. hook.js has the same; capture.spec.ts checks it.
  */
@@ -48,7 +48,7 @@ export const isCaptured = (type?: string | null) =>
 	CAPTURED_TYPE.test(type ?? '');
 
 /**
- * The list with one more response, newest last. A response the page loaded before, same
+ * Adds one more response to the list, newest last. A response the page loaded before, same
  * method, URL and body, moves to the end with its count raised instead of being listed twice:
  * pages poll. relay.js does the same in the page, in plain JavaScript; capture.spec.ts runs
  * both on the same responses.
@@ -76,7 +76,7 @@ export function withCapture(
 	return trimCaptures([...list.filter((c) => c !== same), capture]);
 }
 
-/** The newest KEEP, then the oldest dropped while the bodies exceed MAX_STORED. relay.js trims the same. */
+/** Keeps the newest KEEP, then drops the oldest while the bodies exceed MAX_STORED. relay.js trims the same. */
 function trimCaptures(list: Capture[]): Capture[] {
 	// The page's own entries aren't relay.js' to trim, and a page writes only so many.
 	const own = list.filter(fromPage);
@@ -86,17 +86,17 @@ function trimCaptures(list: Capture[]): Capture[] {
 	return [...own, ...kept];
 }
 
-/** A JSON response loaded while no panel watched the tab: what it was, not its body. */
+/** Describes a JSON response loaded while no panel watched the tab: what it was, not its body. */
 export interface Missed {
 	method: string;
 	url: string;
 	status: number;
-	/** From `content-length` or the text, when known. */
+	/** Holds the size, from `content-length` or the text, when known. */
 	size?: number;
 	at: number;
 	count: number;
 	/**
-	 * Why it wasn't captured while a panel watched: over MAX_BYTES, or a body the page read as
+	 * Gives why it wasn't captured while a panel watched: over MAX_BYTES, or a body the page read as
 	 * bytes (a blob, an array buffer). Unset: it loaded before a panel watched.
 	 */
 	why?: MissedWhy;
@@ -104,7 +104,7 @@ export interface Missed {
 
 export type MissedWhy = 'tooLarge' | 'notText';
 
-/** The missed list with one more response; a repeat of method and URL counts up, newest last. */
+/** Adds one more response to the missed list; a repeat of method and URL counts up, newest last. */
 export function withMissed(list: Missed[], r: Omit<Missed, 'count'>): Missed[] {
 	const same = list.find((m) => m.method === r.method && m.url === r.url);
 	const missed = { ...r, count: (same?.count ?? 0) + 1 };
@@ -112,7 +112,7 @@ export function withMissed(list: Missed[], r: Omit<Missed, 'count'>): Missed[] {
 }
 
 /**
- * The list a side panel holds, with a capture relay.js sent: a repeat replaces its entry by id.
+ * Adds a capture relay.js sent to the list a side panel holds: a repeat replaces its entry by id.
  * Trimmed as relay.js trims its own, so the two hold the same captures and ids.
  */
 export function withRelayed(list: Capture[], capture: Capture): Capture[] {
@@ -120,7 +120,7 @@ export function withRelayed(list: Capture[], capture: Capture): Capture[] {
 }
 
 /**
- * The missed list a side panel holds, with an entry relay.js sent: it replaces the one for the
+ * Adds an entry relay.js sent to the missed list a side panel holds: it replaces the one for the
  * same method and URL, its count as relay.js counted it, and the list keeps KEEP as relay.js does.
  */
 export function withRelayedMissed(list: Missed[], missed: Missed): Missed[] {
@@ -131,33 +131,33 @@ export function withRelayedMissed(list: Missed[], missed: Missed): Missed[] {
 }
 
 /**
- * The page itself, when the tab shows a file as text instead of an HTML page: `orders.json`
+ * Describes the page itself, when the tab shows a file as text instead of an HTML page: `orders.json`
  * opened by its address. relay.js reads it from the tab as it is, for a panel that watches.
  */
 export interface PageDocument {
 	url: string;
-	/** As the browser has it (`document.contentType`): `text/plain`, `application/json`. */
+	/** Holds the type as the browser has it (`document.contentType`): `text/plain`, `application/json`. */
 	contentType: string;
 	text: string;
 	at: number;
 }
 
 /**
- * Content types the browser shows as text and that may hold data: any `text/` but a page's own
+ * Matches the content types the browser shows as text and that may hold data: any `text/` but a page's own
  * (HTML, styles, scripts), and JSON, YAML and NDJSON under `application/`. relay.js has the same;
  * capture.spec.ts checks it.
  */
 export const TEXT_DOCUMENT =
 	/^text\/(?!html|css|javascript|ecmascript|xml)|\bjson\b|\+json|yaml|ndjson/i;
 
-/** Content types that say data by themselves, whatever the address ends in. */
+/** Matches the content types that say data by themselves, whatever the address ends in. */
 const DATA_TYPE =
 	/\bjson\b|\+json|yaml|ndjson|^text\/(csv|tab-separated-values)/i;
 
-/** The id of the page's own document in a panel's list: relay.js numbers responses from 0. */
+/** Holds the id of the page's own document in a panel's list: relay.js numbers responses from 0. */
 export const DOCUMENT_ID = -1;
 
-/** `https://host/files/orders.json?v=2` → `orders.json`. */
+/** Takes the file name from a URL: `https://host/files/orders.json?v=2` → `orders.json`. */
 function fileName(url: string): string {
 	try {
 		return decodeURIComponent(baseName(new URL(url).pathname));
@@ -167,7 +167,7 @@ function fileName(url: string): string {
 }
 
 /**
- * The page's own document as an entry in the list, when it is data: its content type says so, or
+ * Makes the page's own document an entry in the list, when it is data: its content type says so, or
  * its name is a data file's. A plain-text page with no telling name isn't: the YAML reader takes
  * almost any text, so that it reads proves nothing.
  */
@@ -187,7 +187,7 @@ export function documentCapture(d: PageDocument): Capture | undefined {
 }
 
 /**
- * An HTML page's JSON `<script>` blocks, each as written with its attributes. relay.js reads them
+ * Holds an HTML page's JSON `<script>` blocks, each as written with its attributes. relay.js reads them
  * from the tab, as it reads a file shown as text: a server-rendered page carries its data there.
  */
 export interface PageScripts {
@@ -197,27 +197,27 @@ export interface PageScripts {
 }
 
 export interface PageScript {
-	/** As written: `type`, `id`, `data-url`… */
+	/** Holds the attributes as written: `type`, `id`, `data-url`… */
 	attributes: Record<string, string>;
 	text: string;
 }
 
-/** The selector relay.js reads the blocks by; capture.spec.ts checks it has the same. */
+/** Holds the selector relay.js reads the blocks by; capture.spec.ts checks it has the same. */
 export const SCRIPT_SELECTOR =
 	'script[type="application/ld+json" i], script[type="application/json" i]';
 
-/** The id of the page's JSON-LD in a panel's list, beside DOCUMENT_ID. */
+/** Holds the id of the page's JSON-LD in a panel's list, beside DOCUMENT_ID. */
 export const STRUCTURED_ID = -2;
-/** The id of Next.js' page state, `__NEXT_DATA__`. */
+/** Holds the id of Next.js' page state, `__NEXT_DATA__`. */
 export const NEXT_DATA_ID = -3;
-/** Ids from here down: a page's other entries, in the order it wrote them. */
+/** Starts the ids, counting down, for a page's other entries, in the order it wrote them. */
 const PAGE_IDS = -10;
 
-/** An entry the page wrote into itself, not a response relay.js captured. */
+/** Tells whether an entry is one the page wrote into itself, not a response relay.js captured. */
 const fromPage = (c: Capture) => c.id < 0;
 
 /**
- * The entries a page's JSON scripts make, any that don't parse left out:
+ * Makes the entries a page's JSON scripts give, leaving out any that don't parse:
  * - its JSON-LD (schema.org data for search engines), as one entry listed as `JSON-LD`;
  * - each response SvelteKit's server fetched for the page (`data-sveltekit-fetched`), as the
  *   response it was;
@@ -286,7 +286,7 @@ function parsed(text: string): unknown {
 }
 
 /**
- * SvelteKit's copy of a fetch its server made for the page, `{ status, statusText, headers,
+ * Reads SvelteKit's copy of a fetch its server made for the page, `{ status, statusText, headers,
  * body }` with the body as text. A body written as base64 (`data-b64`) isn't data.
  */
 function svelteKitFetched(
@@ -316,11 +316,11 @@ function svelteKitFetched(
 	};
 }
 
-/** A query key's part longer than this shows as `{…}`, whole in the tooltip. */
+/** Sets the length above which a query key's part shows as `{…}`, whole in the tooltip. */
 const MAX_KEY_PART = 40;
 
 /**
- * The queries a TanStack Query cache carries into the page (`dehydrate()`, put in Next.js' props
+ * Lists the queries a TanStack Query cache carries into the page (`dehydrate()`, put in Next.js' props
  * or page props as `dehydratedState`): each key, short and written out whole, with its data.
  */
 function tanstackQueries(
@@ -358,7 +358,7 @@ function tanstackQueries(
 }
 
 /**
- * The page's JSON-LD as one entry, listed as `JSON-LD` where a response shows its method. One
+ * Makes the page's JSON-LD one entry, listed as `JSON-LD` where a response shows its method. One
  * block as written; several as one `@graph` of all their nodes, as a page's blocks are one
  * dataset, with the `@context` they share on top (a node whose block said another keeps its own).
  * A block that isn't JSON is left out; none left, no entry.
@@ -387,7 +387,7 @@ function structuredCapture(
 	};
 }
 
-/** A block's nodes: its `@graph`, the list it is, or itself. */
+/** Lists a block's nodes: its `@graph`, the list it is, or itself. */
 function nodesOf(block: unknown): unknown[] {
 	if (Array.isArray(block)) return block;
 	if (isPlainObject(block) && Array.isArray(block['@graph']))
@@ -395,7 +395,7 @@ function nodesOf(block: unknown): unknown[] {
 	return [block];
 }
 
-/** Blocks as one `{ "@context", "@graph" }`: each block's nodes, in order. */
+/** Joins blocks into one `{ "@context", "@graph" }`: each block's nodes, in order. */
 function oneGraph(blocks: unknown[]): Record<string, unknown> {
 	const contexts = blocks.map((b) =>
 		isPlainObject(b) ? b['@context'] : undefined
@@ -418,7 +418,7 @@ function oneGraph(blocks: unknown[]): Record<string, unknown> {
 }
 
 /**
- * What hook.js (in the page's world) and relay.js (the extension's) say to each other with
+ * Describes what hook.js (in the page's world) and relay.js (the extension's) say to each other with
  * window.postMessage. Both are plain scripts, checked against these by their JSDoc.
  */
 export type PageMessage =
@@ -426,20 +426,20 @@ export type PageMessage =
 	| ({ arbitraryUi: 'missed' } & MissedResponse)
 	| { arbitraryUi: 'watch'; on: boolean };
 
-/** What hook.js tells of a response it read; relay.js checks each field (CAPTURE_FIELDS). */
+/** Describes what hook.js tells of a response it read; relay.js checks each field (CAPTURE_FIELDS). */
 export type CapturedResponse = Pick<
 	Capture,
 	'method' | 'url' | 'status' | 'text' | 'at'
 >;
 
-/** What hook.js tells of a response it didn't read; relay.js checks each field (MISSED_FIELDS). */
+/** Describes what hook.js tells of a response it didn't read; relay.js checks each field (MISSED_FIELDS). */
 export type MissedResponse = Omit<Missed, 'count'>;
 
-/** The name of the port a side panel opens to a tab's relay.js to watch it. */
+/** Names the port a side panel opens to a tab's relay.js to watch it. */
 export const WATCH_PORT = 'arbitrary-ui-watch';
 
 /**
- * What relay.js sends down that port: the page and what it missed first, then each capture
+ * Describes what relay.js sends down that port: the page and what it missed first, then each capture
  * stored so far and each new one, one per message (Chrome refuses a message over 64 MiB).
  */
 export type RelayMessage =
@@ -447,7 +447,7 @@ export type RelayMessage =
 			type: 'hello';
 			page: string;
 			missed: Missed[];
-			/** The page scripts started after the page did: what it loaded before isn't listed. */
+			/** Tells whether the page scripts started after the page did: what it loaded before isn't listed. */
 			late: boolean;
 	  }
 	| { type: 'capture'; capture: Capture }
@@ -458,21 +458,21 @@ export type RelayMessage =
 	| { type: 'scripts'; scripts: PageScripts };
 
 /**
- * What relay.js asks the extension's worker (background.js): whether a side panel watches its
+ * Describes what relay.js asks the extension's worker (background.js): whether a side panel watches its
  * tab, and to forget that it did. capture.spec.ts runs background.js on them.
  */
 export type BackgroundMessage = { type: 'watched?' } | { type: 'unwatch' };
 
 /**
- * What background.js tells an open side panel: the person clicked the toolbar button on this tab,
+ * Describes what background.js tells an open side panel: the person clicked the toolbar button on this tab,
  * which lends the extension the tab until it leaves the site.
  */
 export type PanelMessage = { type: 'lent'; tab?: number };
 
-/** Every web site, as the manifest's `optional_host_permissions` lists them. */
+/** Lists every web site, as the manifest's `optional_host_permissions` lists them. */
 export const EVERY_SITE = ['https://*/*', 'http://*/*'];
 
-/** The pattern that grants a page's whole site (`https://shop.test/*`); none for a page off the web. */
+/** Builds the pattern that grants a page's whole site (`https://shop.test/*`); none for a page off the web. */
 export function sitePattern(page?: string): string | undefined {
 	try {
 		const u = new URL(page ?? '');
@@ -482,7 +482,7 @@ export function sitePattern(page?: string): string | undefined {
 	}
 }
 
-/** A page's site as a person names it: `shop.test`, the port kept when it has one. */
+/** Gives a page's site as a person names it: `shop.test`, the port kept when it has one. */
 export function siteName(page?: string): string {
 	try {
 		return new URL(page ?? '').host;
@@ -491,18 +491,18 @@ export function siteName(page?: string): string {
 	}
 }
 
-/** The `chrome.storage.session` key saying a side panel watches tab `id`. background.js builds it too. */
+/** Gives the `chrome.storage.session` key saying a side panel watches tab `id`. background.js builds it too. */
 export const watchKey = (id: number) => `watch:${id}`;
 
 export interface Summary {
 	value: unknown;
-	/** Items in the response's list: the array itself, or its biggest array field. */
+	/** Counts the items in the response's list: the array itself, or its biggest array field. */
 	rows: number;
-	/** Fields by position, no names (see isPositional): never opened unasked. */
+	/** Marks fields given by position, with no names (see isPositional): never opened unasked. */
 	positional?: boolean;
-	/** How the JSON was wrapped (a guard, chunk lengths), when it wasn't bare. */
+	/** Says how the JSON was wrapped (a guard, chunk lengths), when it wasn't bare. */
 	framing?: string;
-	/** Read as a log (NDJSON lines). */
+	/** Marks it as read as a log (NDJSON lines). */
 	log?: boolean;
 	error?: string;
 }
@@ -532,7 +532,7 @@ export function summarize(c: Capture): Summary {
 	}
 }
 
-/** `{ data: [...], total }` counts as a list as much as a bare array does. */
+/** Counts the rows in a value: `{ data: [...], total }` counts as a list as much as a bare array does. */
 export function rowCount(value: unknown): number {
 	if (Array.isArray(value)) return value.length;
 	if (value === null || typeof value !== 'object') return 0;
@@ -543,7 +543,7 @@ export function rowCount(value: unknown): number {
 }
 
 /**
- * What the picker should open: the newest list, else the newest response with field names. The
+ * Chooses what the picker should open: the newest list, else the newest response with field names. The
  * page's whole state (`__NEXT_DATA__`) only when no response or query is worth it, its JSON-LD
  * only when nothing else is there: they describe the page, the responses fill it.
  */
@@ -564,7 +564,7 @@ export function pick(
 }
 
 /**
- * A URL split for a one-line label: the last path segment is the part that tells requests
+ * Splits a URL for a one-line label: the last path segment is the part that tells requests
  * apart (`orders`, `sparkles_dark_v4.json`), the rest is context. Another origin keeps its host.
  */
 export function urlParts(
@@ -590,5 +590,5 @@ export function urlParts(
 	}
 }
 
-/** A response's size as cells show sizes: "12.3 KB". */
+/** Formats a response's size as cells show sizes: "12.3 KB". */
 export const size = (text: string) => formatBytes(text.length);

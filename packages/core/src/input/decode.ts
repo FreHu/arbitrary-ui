@@ -3,29 +3,29 @@ import { fileTypeOfBytes, SNIFF_BYTES } from '../plugins';
 import type { SkippedFile } from './combine';
 import { settleAll } from './settle';
 
-/** A file's bytes as text, and how its encoding was decided. */
+/** Holds a file's bytes as text, and how its encoding was decided. */
 export interface Decoded {
 	text: string;
-	/** The encoding it was read as, as TextDecoder names it. */
+	/** Holds the encoding it was read as, as TextDecoder names it. */
 	encoding: string;
-	/** A byte-order mark said so, the bytes are valid UTF-8, a guess, or the reader picked it. */
+	/** Says how the encoding was decided: a byte-order mark said so, the bytes are valid UTF-8, a guess, or the reader picked it. */
 	by: 'bom' | 'utf-8' | 'guess' | 'chosen';
-	/** For a guess: what else the bytes could be, best first, the detector's confidence 0–100. */
+	/** Lists, for a guess, what else the bytes could be, best first, the detector's confidence 0–100. */
 	candidates?: Candidate[];
 }
 
 export interface Candidate {
 	encoding: string;
 	confidence: number;
-	/** The language the detector matched, e.g. `cs`. */
+	/** Holds the language the detector matched, e.g. `cs`. */
 	lang?: string;
 }
 
-/** The UTF-8 byte-order mark, read and written. */
+/** Holds the UTF-8 byte-order mark, read and written. */
 export const UTF8_BOM = [0xef, 0xbb, 0xbf];
 
 /**
- * The encodings a locale's files are written in when they aren't Unicode: the GB family for
+ * Lists the encodings a locale's files are written in when they aren't Unicode: the GB family for
  * Simplified Chinese, Big5 for Traditional, Shift_JIS and EUC-JP for Japanese (Windows exports
  * are Shift_JIS), EUC-KR (which decodes as CP949) for Korean.
  */
@@ -78,7 +78,7 @@ const BOMS: [number[], string][] = [
 /** The detector reads this much; a guess from the first megabyte is as good as from all of it. */
 const SAMPLE = 1 << 20;
 
-/** The name TextDecoder knows an encoding by, or undefined if it can't decode it. */
+/** Returns the name TextDecoder knows an encoding by, or undefined if it can't decode it. */
 function decoderName(label: string): string | undefined {
 	try {
 		return new TextDecoder(label).encoding;
@@ -92,7 +92,7 @@ export function decodeAs(bytes: Uint8Array, encoding: string): string {
 	return new TextDecoder(encoding).decode(bytes);
 }
 
-/** Every encoding a browser's TextDecoder reads (the WHATWG Encoding Standard's), for picking by hand. */
+/** Lists every encoding a browser's TextDecoder reads (the WHATWG Encoding Standard's), for picking by hand. */
 export const ENCODINGS = [
 	'utf-8',
 	'utf-16le',
@@ -137,7 +137,7 @@ const beyondAscii = (line: string) =>
 	[...line].filter((c) => c.charCodeAt(0) > 0x7f).length;
 
 /**
- * Of the first `scan` lines, the one with the most characters beyond ASCII: where a wrong encoding
+ * Picks, of the first `scan` lines, the one with the most characters beyond ASCII: where a wrong encoding
  * shows most (a header often has a letter or two that read the same either way). Cut to `max`.
  */
 export function sampleLine(
@@ -154,24 +154,24 @@ export function sampleLine(
 	return best && (best.length > max ? `${best.slice(0, max)}…` : best);
 }
 
-/** An opened file: its bytes, kept so it can be read again in another encoding. */
+/** Holds an opened file: its bytes, kept so it can be read again in another encoding. */
 export interface ReadFile {
 	name: string;
-	/** Empty for a file read from its bytes (FileType.document), which has `file` instead and is never read as text again. */
+	/** Stays empty for a file read from its bytes (FileType.document), which has `file` instead and is never read as text again. */
 	bytes: Uint8Array;
 	decoded: Decoded;
-	/** A file read from its bytes, itself: its document names it, for the viewer to read back. */
+	/** Holds the file itself, for one read from its bytes: its document names it, for the viewer to read back. */
 	file?: File;
-	/** A file read from its bytes: its document, to show as it is. `decoded.text` is that document as JSON, for the editor. */
+	/** Holds the document of a file read from its bytes, to show as it is. `decoded.text` is that document as JSON, for the editor. */
 	value?: Record<string, unknown>;
-	/** Its bytes are another kind than its name says (`song.mp3` that is a PNG): opened as what they are. */
+	/** Marks a file whose bytes are another kind than its name says (`song.mp3` that is a PNG), opened as what they are. */
 	misnamed?: boolean;
 }
 
 const bytesOf = async (blob: Blob) => new Uint8Array(await blob.arrayBuffer());
 
 /**
- * `companion`: the text of the file beside it that joins its document (FileType.companion).
+ * Reads a file; `companion` is the text of the file beside it that joins its document (FileType.companion).
  * Its first bytes decide its type, its name proposing (fileTypeOfBytes); a type that reads only
  * a large file's ends (FileType.reads) gets those, never the whole.
  */
@@ -218,7 +218,7 @@ export async function readFile(
 }
 
 /**
- * Files opened or dropped together. One the browser can't read (gone from disk since, no
+ * Reads files opened or dropped together. One the browser can't read (gone from disk since, no
  * permission) is skipped with the reason, and the rest still open.
  */
 export function readFiles(
@@ -232,7 +232,7 @@ export function readFiles(
 	);
 }
 
-/** The same file read as the encoding the reader picked; the detector's candidates stay. */
+/** Reads the same file as the encoding the reader picked; the detector's candidates stay. */
 export const readAs = (f: ReadFile, encoding: string): ReadFile => ({
 	...f,
 	decoded: {
@@ -243,7 +243,7 @@ export const readAs = (f: ReadFile, encoding: string): ReadFile => ({
 	}
 });
 
-/** Whether the encoding was a guess or a pick, which the reader should be shown. */
+/** Tells whether the encoding was a guess or a pick, which the reader should be shown. */
 export const uncertain = (d: Decoded) => d.by === 'guess' || d.by === 'chosen';
 
 /**

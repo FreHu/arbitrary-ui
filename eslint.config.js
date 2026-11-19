@@ -8,7 +8,7 @@ import globals from 'globals';
 import ts from 'typescript-eslint';
 import noPromiseHandler from './scripts/eslint/no-promise-handler.js';
 
-/** What core may not import: nothing above it. */
+/** Lists what core may not import: nothing above it. */
 const aboveCore = [
 	{
 		group: [
@@ -122,7 +122,7 @@ export default defineConfig(
 		rules: { 'svelte/prefer-const': 'error' }
 	},
 	{
-		// Rules that need types: everything a tsconfig includes. Of the plain scripts, only the
+		// Runs the rules that need types on everything a tsconfig includes. Of the plain scripts, only the
 		// extension's that apps/chrome/tsconfig.json checks; the site's and dev-reload.js have none.
 		files: [
 			'**/*.ts',
@@ -131,7 +131,7 @@ export default defineConfig(
 			'apps/chrome/public/relay.js',
 			'apps/chrome/public/background.js'
 		],
-		// The same options as components get below: different ones start a second, slower project service.
+		// Uses the same options as components get below: different ones start a second, slower project service.
 		languageOptions: {
 			parserOptions: {
 				projectService: true,
@@ -150,7 +150,7 @@ export default defineConfig(
 				{
 					ignoreVoid: false,
 					checkThenables: true,
-					// What can't fail, or says so itself.
+					// Lists what can't fail, or says so itself.
 					allowForKnownSafeCalls: [
 						{
 							from: 'package',
@@ -203,13 +203,13 @@ export default defineConfig(
 		}
 	},
 	{
-		// no-misused-promises for what it can't see: Svelte's on* attributes and props.
+		// Applies no-misused-promises to what it can't see: Svelte's on* attributes and props.
 		files: ['**/*.svelte'],
 		plugins: { local: { rules: { 'no-promise-handler': noPromiseHandler } } },
 		rules: { 'local/no-promise-handler': 'error' }
 	},
 	{
-		// Not in components: `value = $bindable()` marks a prop bindable, it isn't a default.
+		// Applies only outside components: `value = $bindable()` marks a prop bindable, it isn't a default.
 		files: ['**/*.ts'],
 		rules: { '@typescript-eslint/no-useless-default-assignment': 'error' }
 	},

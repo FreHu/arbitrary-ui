@@ -5,7 +5,7 @@ import Preview from './Preview.svelte';
 import './layout.css';
 
 /**
- * Where the first line of text in `el` sits: an empty inline-block put before it rests on that
+ * Finds where the first line of text in `el` sits: an empty inline-block put before it rests on that
  * line's baseline, whatever the text's size.
  */
 function firstBaseline(el: Element): number {

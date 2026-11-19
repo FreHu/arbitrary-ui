@@ -1,4 +1,4 @@
-// After `vite build`: the pages' Content-Security-Policy as an HTTP header too, in build/_headers
+// Writes, after `vite build`, the pages' Content-Security-Policy as an HTTP header too, in build/_headers
 // for Cloudflare. Taken from the meta tags SvelteKit wrote, so the two can't drift apart. As a
 // header it can also forbid other sites from framing the page, which a meta tag can't.
 // One header covers every page, so it allows each page's hashed inline script: a page's own

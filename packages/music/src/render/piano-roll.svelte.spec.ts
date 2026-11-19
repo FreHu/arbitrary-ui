@@ -9,7 +9,7 @@ import '@arbitrary-ui/viewer/render/layout.css';
 
 install(music);
 
-/** Three notes over 17 seconds. */
+/** Holds three notes over 17 seconds. */
 const notes: Notes = {
 	tracks: ['Melody'],
 	notes: [

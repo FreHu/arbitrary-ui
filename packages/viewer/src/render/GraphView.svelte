@@ -33,7 +33,7 @@
 
 	const s = settings();
 	const count = countFormatter();
-	/** The layout the reader picked from the menu; the graph's own first otherwise. */
+	/** Holds the layout the reader picked from the menu; the graph's own first otherwise. */
 	let layout = $state<GraphLayout>();
 	const layouts = $derived(layoutsOf(graph));
 	const placed = $derived(
@@ -41,7 +41,7 @@
 	);
 	let menu = $state<{ x: number; y: number }>();
 
-	/** The drawing as a PNG, on the page's background so it reads wherever it's pasted. */
+	/** Renders the drawing as a PNG, on the page's background so it reads wherever it's pasted. */
 	function png(): Promise<Blob> {
 		const out = document.createElement('canvas');
 		out.width = canvas!.width;
@@ -72,7 +72,7 @@
 		csvItem(title || 'graph', csvRows)
 	];
 
-	/** Its links as CSV: where each goes from and to, and the rows it stands for when merged. */
+	/** Turns its links into CSV: where each goes from and to, and the rows it stands for when merged. */
 	const csvRows = () => [
 		[
 			t('chart.csvFrom'),
@@ -95,10 +95,10 @@
 	let box = $state<HTMLElement>();
 	let canvas = $state<HTMLCanvasElement>();
 	let width = $state(0);
-	/** Bumped when the size or theme changes, so the drawing follows. */
+	/** Gets bumped when the size or theme changes, so the drawing follows. */
 	let redraw = $state(0);
 
-	/** One scale for both axes, so distances aren't stretched. */
+	/** Sets one scale for both axes, so distances aren't stretched. */
 	const view = $derived.by(() => {
 		if (!placed || !width) return undefined;
 		const { x0, y0, w, h } = placed.bounds;
@@ -200,7 +200,7 @@
 		}
 	}
 
-	/** Most labels that fit: the biggest nodes first, any that would overlap one already drawn skipped. */
+	/** Limits labels to the most that fit: the biggest nodes first, any that would overlap one already drawn skipped. */
 	const MAX_LABELS = 40;
 	function drawLabels(g: CanvasRenderingContext2D, css: CSSStyleDeclaration) {
 		if (!placed) return;
@@ -240,7 +240,7 @@
 
 	const tip = new PointerTip<number>();
 	const active = $derived(tip.active);
-	/** The node under the pointer: the nearest one within its own radius and a few pixels. */
+	/** Finds the node under the pointer: the nearest one within its own radius and a few pixels. */
 	function nodeAt(e: PointerEvent): number | undefined {
 		if (!placed || !view || !box) return undefined;
 		const r = box.getBoundingClientRect();

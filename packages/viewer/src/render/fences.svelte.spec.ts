@@ -8,7 +8,7 @@ import FenceTesting from './FenceTesting.svelte';
 import Preview from './Preview.svelte';
 import './layout.css';
 
-// A plugin that draws `demo` blocks, and Mermaid's.
+// Installs a plugin that draws `demo` blocks, and Mermaid's.
 install({
 	name: 'fences',
 	fences: { demo: FenceTesting, mermaid: FenceTesting }

@@ -24,7 +24,7 @@
 	import { ComparisonRules } from './comparison-rules.svelte';
 
 	/**
-	 * Two lists of rows compared: rows matched by a key column, each marked added, removed,
+	 * Compares two lists of rows: rows matched by a key column, each marked added, removed,
 	 * changed or the same, changed cells showing what they held before. The rows are an ordinary
 	 * table, so they sort, filter, group and page like any other.
 	 */
@@ -34,7 +34,7 @@
 		hint,
 		depth = 0
 	}: {
-		/** The two lists by name, before first: as two files opened together are keyed. */
+		/** Holds the two lists by name, before first: as two files opened together are keyed. */
 		lists: [
 			string,
 			Record<string, unknown>[],
@@ -42,7 +42,7 @@
 			Record<string, unknown>[]
 		];
 		path?: Path;
-		/** The comparison's own hint: its `compare` rules. */
+		/** Holds the comparison's own hint: its `compare` rules. */
 		hint?: Hint;
 		depth?: number;
 	} = $props();
@@ -62,7 +62,7 @@
 		sides: 2
 	});
 	const candidates = $derived(keyCandidates(before, after));
-	/** The reader's key: a column, `null` for by position, unset for the hints' or the best. */
+	/** Holds the reader's key: a column, `null` for by position, unset for the hints' or the best. */
 	let chosen = $state<string | null>();
 	const diff = $derived(
 		diffRows(
@@ -91,7 +91,7 @@
 			cells: { [STATUS]: r.status, ...(r.after ?? r.before) }
 		}))
 	);
-	/** What each changed cell held before. */
+	/** Holds what each changed cell held before. */
 	const previous = $derived(
 		new Map(
 			shown

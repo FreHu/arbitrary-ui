@@ -13,7 +13,7 @@ const RUNTIME_DIR = join(import.meta.dirname, '..', 'web', 'static', 'export');
 const ID = 'virtual:cli-assets';
 
 /**
- * `virtual:cli-assets`: the renderer an exported page inlines, and the hints schema. The
+ * Provides `virtual:cli-assets`: the renderer an exported page inlines, and the hints schema. The
  * renderer's own notices and SBOM go beside the command's, since its packages ship in it too.
  */
 const cliAssets: Plugin = {

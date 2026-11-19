@@ -1,7 +1,7 @@
-// A drawn chart as an SVG file of its own: the page's stylesheet doesn't go along, so each
+// Turns a drawn chart into an SVG file of its own: the page's stylesheet doesn't go along, so each
 // element carries the colours, lines and font the page gave it.
 
-/** What the page's styles set on a chart's parts, written onto each part. */
+/** Lists what the page's styles set on a chart's parts, which are written onto each part. */
 const PROPERTIES = [
 	'fill',
 	'stroke',
@@ -18,12 +18,12 @@ const PROPERTIES = [
 	'fill-opacity'
 ];
 
-/** `svg` as a file: its own namespace, its look written in, as the page shows it now. */
+/** Turns `svg` into a file: its own namespace, its look written in, as the page shows it now. */
 export const svgFile = (svg: SVGSVGElement): string =>
 	new XMLSerializer().serializeToString(standaloneSvg(svg));
 
 /**
- * A copy of `svg` that looks as it does on the page without the page's stylesheet, sized as it's
+ * Copies `svg` so it looks as it does on the page without the page's stylesheet, sized as it's
  * drawn there: to stand on its own or inside another drawing.
  */
 export function standaloneSvg(svg: SVGSVGElement): SVGSVGElement {

@@ -1,4 +1,4 @@
-// A drop no test can make from the system: the items are faked, handing over the handles the
+// Fakes a drop no test can make from the system, handing over the handles the
 // browser's private file system gives, which are the kind a real drop hands over in Chromium.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openDrop, readEntries, takeDrop, type Dropped } from './drop';
@@ -21,7 +21,7 @@ async function file(
 	return h;
 }
 
-/** A drop of `handles`, as Chromium's items hand them over. */
+/** Builds a drop of `handles`, as Chromium's items hand them over. */
 const dropOf = (...handles: FileSystemHandle[]): Dropped => ({
 	items: handles.map(
 		(h) =>
@@ -111,7 +111,7 @@ describe('a drop in a browser that keeps what is dropped', () => {
 	});
 });
 
-/** A file or folder as the older entries API hands one over, over plain files. */
+/** Builds a file or folder as the older entries API hands one over, over plain files. */
 type Tree = { [name: string]: string | Tree };
 function entryOf(name: string, node: string | Tree): FileSystemEntry {
 	if (typeof node === 'string')

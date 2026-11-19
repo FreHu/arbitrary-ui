@@ -1,4 +1,4 @@
-// The JSON Schema of hints files: what the Hints tab and VS Code validate and complete against.
+// Defines the JSON Schema of hints files, which the Hints tab and VS Code validate and complete against.
 import type { ClockReading } from './durations';
 import { isPlainObject } from './guards';
 import {
@@ -24,13 +24,13 @@ import type { Aggregate } from './table';
 import type { DateFormat } from './values';
 import { structureViews, valueKinds } from '../plugins';
 
-/** One value of an option with fixed values, and what it does, in markdown. */
+/** Pairs one value of an option with fixed values with what it does, in markdown. */
 type Choice = readonly [value: string | boolean, text: string];
 
 const plainText = (markdown: string) => markdown.replaceAll('`', '');
 
 /**
- * An option with fixed values, each explained: the editor shows a suggested value's own line
+ * Describes an option with fixed values, each explained: the editor shows a suggested value's own line
  * beside it, and a written one's on hover. `description` lists them all, for tools that read
  * only that.
  */
@@ -52,12 +52,12 @@ function choices(intro: string, values: readonly Choice[]) {
 	};
 }
 
-/** Quoted names and JSON in a description as code: `"amount"`, `{ "by": "amount" }`. */
+/** Matches quoted names and JSON in a description, to set them as code: `"amount"`, `{ "by": "amount" }`. */
 const QUOTED = /[{[][^{}[\]]*"[^{}[\]]*[}\]]|"[^"\n]*"/g;
 const codeSpans = (text: string) => text.replace(QUOTED, (m) => `\`${m}\``);
 
 /**
- * The schema with each description also as markdown, its quoted names and JSON as code, where
+ * Adds to the schema a markdown version of each description, its quoted names and JSON as code, where
  * it has none of its own. Read when asked, so the plugins' formats and views are in it.
  */
 function withMarkdown<T>(schema: T): T {
@@ -82,7 +82,7 @@ const TEXT_STYLE_CHOICES: Choice[] = [
 ];
 const textStyles = () => choices('A style', TEXT_STYLE_CHOICES);
 
-/** Each option of Hint, as the schema describes it: a missing or extra one is a type error. */
+/** Describes each option of Hint for the schema: a missing or extra one is a type error. */
 const HINT_PROPERTIES = {
 	label: {
 		type: 'string',
@@ -658,7 +658,7 @@ const HINT_PROPERTIES = {
 } satisfies Record<keyof Hint, object>;
 
 /**
- * JSON Schema for the hints editor, so Monaco can validate and autocomplete. It names what the
+ * Builds the JSON Schema for the hints editor, so Monaco can validate and autocomplete. It names what the
  * plugins installed when it is made offer: make it after installing them.
  */
 export const hintsSchema = () =>

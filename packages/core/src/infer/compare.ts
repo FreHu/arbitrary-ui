@@ -1,4 +1,4 @@
-// What a comparison lets pass as the same (the `compare` hint): fields not compared, lists in any
+// Decides what a comparison lets pass as the same (the `compare` hint): fields not compared, lists in any
 // order, numbers within a tolerance, text whatever its case or the spaces at its ends. Every kind
 // of comparison asks here: files opened together and pivots (differingCells), diffs of two lists
 // (diffRows), and the differences handed on (patch.ts).
@@ -13,22 +13,22 @@ import {
 } from './hints';
 import { stringify } from './json';
 
-/** The rules at one place in a compared value, the hints above it laid together. */
+/** Holds the rules at one place in a compared value, the hints above it laid together. */
 export interface CompareRule extends CompareHint {
-	/** `false`: the hints leave it out of the comparison. */
+	/** Tells whether the value is compared: `false` when the hints leave it out of the comparison. */
 	compared: boolean;
 }
 
-/** The rule at a path inside one compared side: `[]` is the side itself, `["items", 0]` inside it. */
+/** Gives the rule at a path inside one compared side: `[]` is the side itself, `["items", 0]` inside it. */
 export type CompareRules = (path: Path) => CompareRule;
 
-/** Whether any hint has a `compare`: without one, comparisons take their plain, faster path. */
+/** Decides whether any hint has a `compare`: without one, comparisons take their plain, faster path. */
 export const hasCompareHints = (hints: Hints, comparison?: Hint) =>
 	comparison?.compare !== undefined
 	|| Object.values(hints).some((h) => h.compare !== undefined);
 
 /**
- * The rules of the comparison at `at` (hint `comparison`), each side `sides` levels below it:
+ * Builds the rules of the comparison at `at` (hint `comparison`), each side `sides` levels below it:
  * 1 for files opened together and pivots (`$.<file>.…`), 2 for a diff's rows (`$.<file>[].…`).
  * Hints on a path apply to what it holds too; `by` only to the list it names. Undefined when no
  * hint says anything about comparing.
@@ -68,12 +68,12 @@ function layer(
 	return { ...under, ...over };
 }
 
-/** Values as a comparison without rules sees them: as their JSON, so `{a, b}` and `{b, a}` differ. */
+/** Compares values as a comparison without rules sees them: as their JSON, so `{a, b}` and `{b, a}` differ. */
 const plainSame = (a: unknown, b: unknown) =>
 	a === b
 	|| (a !== undefined && b !== undefined && stringify(a) === stringify(b));
 
-/** Text as the rule reads it: trimmed, its case folded (ß and SS alike). */
+/** Returns text as the rule reads it: trimmed, its case folded (ß and SS alike). */
 function textOf(s: string, r: CompareHint): string {
 	const t = r.trim ? s.trim() : s;
 	return r.ignoreCase ? t.toUpperCase().toLowerCase() : t;
@@ -92,7 +92,7 @@ function closeEnough(a: number, b: number, r: CompareHint): boolean {
 }
 
 /**
- * Whether two values are the same under the rules, at `path` inside a side. `loose`: a simple
+ * Decides whether two values are the same under the rules, at `path` inside a side. `loose`: a simple
  * value compares as its text, as a pivot always has (`1` and `"1"` agree, `null` and `""` too).
  * Without rules, as a comparison always has: by their JSON.
  */
@@ -133,7 +133,7 @@ const isSimple = (v: unknown): v is Simple =>
 	v === null || ['string', 'number', 'boolean', 'bigint'].includes(typeof v);
 const simpleText = (v: Simple) => (v === null ? '' : String(v));
 
-/** Two lists of one length as sets: each item paired with one the same, in any order. */
+/** Compares two lists of one length as sets: each item paired with one the same, in any order. */
 function sameItems(
 	a: unknown[],
 	b: unknown[],

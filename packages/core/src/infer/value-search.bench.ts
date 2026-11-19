@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { searchValues, type ValueQuery } from './value-search';
 
-// One document search over 100,000 rows of 7 fields, its keys collected and not: what matching
+// Measures one document search over 100,000 rows of 7 fields, its keys collected and not: what matching
 // the keys costs. Predicted: up to twice the time with keys, as a table has a key per value.
 //   npx vitest run --project core packages/core/src/infer/value-search.bench.ts
 const rows = Array.from({ length: 100_000 }, (_, i) => ({

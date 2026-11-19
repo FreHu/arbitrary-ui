@@ -1,31 +1,31 @@
-// The schema errors a check found, indexed for the views: by the path of the value each is at,
+// Indexes the schema errors a check found for the views: by the path of the value each is at,
 // and missing required fields by their object's. The forms values under a `oneOf` take, by path.
 import type { Path } from '@arbitrary-ui/core/infer/hints';
 import type { SchemaError } from '@arbitrary-ui/core/infer/validate';
 import type { Branch, Variants } from '@arbitrary-ui/core/infer/variants';
 
-/** A path as the errors are found by: segments as text, so a list index matches either way. */
+/** Turns a path into the key the errors are found by: segments as text, so a list index matches either way. */
 export const pathKey = (path: Path) => JSON.stringify(path.map(String));
 
 export interface SchemaErrors {
-	/** The errors at each failing value, by pathKey. */
+	/** Holds the errors at each failing value, by pathKey. */
 	at: ReadonlyMap<string, SchemaError[]>;
 	/**
-	 * The required fields each object leaves out, by the object's pathKey: they have no element
+	 * Holds the required fields each object leaves out, by the object's pathKey: they have no element
 	 * of their own, so the object's title, or its table's header, carries them.
 	 */
 	missing: ReadonlyMap<string, { parent: Path; keys: string[] }>;
-	/** Every error, past the ones kept. */
+	/** Counts every error, past the ones kept. */
 	total: number;
 }
 
-/** A value under a `oneOf`: the branches the schema offers there, and which it matches. */
+/** Describes a value under a `oneOf`: the branches the schema offers there, and which it matches. */
 export interface VariantAt {
 	branches: Branch[];
 	matched: number[];
 }
 
-/** The values under a `oneOf`, by pathKey. */
+/** Holds the values under a `oneOf`, by pathKey. */
 export type SchemaVariants = ReadonlyMap<string, VariantAt>;
 
 export function indexVariants({ choices, matches }: Variants): SchemaVariants {
@@ -37,7 +37,7 @@ export function indexVariants({ choices, matches }: Variants): SchemaVariants {
 	);
 }
 
-/** The errors by the path of the value they're at, and missing fields by their object's. */
+/** Indexes the errors by the path of the value they're at, and missing fields by their object's. */
 export function indexErrors(
 	errors: SchemaError[],
 	total: number

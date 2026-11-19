@@ -1,5 +1,5 @@
 /**
- * `npm run install:vscode`: packs the VS Code extension (it builds first) and installs the .vsix
+ * Runs `npm run install:vscode`: packs the VS Code extension (it builds first) and installs the .vsix
  * into the VS Code on this machine, over any copy already there. Reload VS Code's windows after.
  *
  *   node scripts/install-vscode.ts

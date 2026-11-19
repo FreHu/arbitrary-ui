@@ -12,7 +12,7 @@
 	import { svgFile } from '@arbitrary-ui/viewer/render/svg-file';
 
 	/**
-	 * A drawn diagram's frame: its SVG, the arrowheads its lines end in (`url(#{uid}-arrow-end)`),
+	 * Frames a drawn diagram: its SVG, the arrowheads its lines end in (`url(#{uid}-arrow-end)`),
 	 * the look every diagram shares, and the right-click menu with the diagram's own lines above
 	 * showing its code and taking it along as SVG. The diagram draws inside; until `svg` is bound
 	 * there's nothing to measure its text against, so it draws nothing.
@@ -30,13 +30,13 @@
 		svg?: SVGSVGElement;
 		/** Starts the arrowheads' ids, unique on the page. */
 		uid: string;
-		/** What it is, for screen readers. */
+		/** Says what it is, for screen readers. */
 		label: string;
 		width: number;
 		height: number;
-		/** The name a download gets: `flowchart.svg`. */
+		/** Holds the name a download gets: `flowchart.svg`. */
 		file: string;
-		/** The diagram's own menu lines. */
+		/** Lists the diagram's own menu lines. */
 		items?: () => MenuItem[];
 		children: Snippet;
 	} = $props();
@@ -55,10 +55,10 @@
 		)
 	];
 
-	/** The ends a line can have, at its start and at its end. */
+	/** Lists the ends a line can have, at its start and at its end. */
 	const ENDS = ['arrow', 'open', 'circle', 'cross'] as const;
 
-	/** Where an end meets its line: a head's point at the line's end, a mark on it centred. */
+	/** Finds where an end meets its line: a head's point at the line's end, a mark on it centred. */
 	function tip(end: (typeof ENDS)[number], side: string): number {
 		if (end === 'circle' || end === 'cross') return 5;
 		return side === 'end' ? 9 : 1;
@@ -138,7 +138,7 @@
 			margin-inline: auto;
 			font-size: var(--text-sm);
 		}
-		/* What each diagram draws inside: its own components' elements, styled alike here. */
+		/* Styles alike what each diagram draws inside: its own components' elements. */
 		svg :global {
 			text {
 				fill: var(--color-ink);
@@ -175,7 +175,7 @@
 			.label {
 				fill: var(--color-ink-soft);
 			}
-			/* A state diagram's start and end, a fork's bar. */
+			/* Styles a state diagram's start and end, a fork's bar. */
 			.dot {
 				fill: var(--color-ink-soft);
 			}

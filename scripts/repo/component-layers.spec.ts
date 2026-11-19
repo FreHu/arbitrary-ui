@@ -10,7 +10,7 @@ const ORDER = '@layer reset, base, components;';
 
 const root = path.resolve(import.meta.dirname, '../..');
 
-/** The <style> blocks of a component that use a layer but don't open with the order. */
+/** Lists the <style> blocks of a component that use a layer but don't open with the order. */
 function unordered(file: string, text: string): string[] {
 	return [...text.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)]
 		.map((m) => m[1].trim())

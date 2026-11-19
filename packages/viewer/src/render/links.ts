@@ -1,22 +1,22 @@
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 
-/** What a host did with a link in the document to a path (ViewerHost.openLink). */
+/** Describes what a host did with a link in the document to a path (ViewerHost.openLink). */
 export type LinkOpened =
 	/** It shows the file now, scrolled to the link's heading. */
 	| { opened: true }
-	/** A folder: `revealed` where the host showed it in its own list of files, else folders don't open. */
+	/** Describes a folder: `revealed` where the host showed it in its own list of files, else folders don't open. */
 	| { folder: true; revealed?: boolean }
 	/**
-	 * Not in the opened folder in any letter case; `create` where the host can write there, which
+	 * Describes a file not in the opened folder in any letter case; `create` where the host can write there, which
 	 * makes the file and opens it, resolving to whether it did.
 	 */
 	| { missing: true; create?: () => Promise<boolean> }
 	/**
-	 * Not in its own letter case, and in several others (`README.md` and `readme.md`, on a disk
+	 * Describes a file not in its own letter case, and in several others (`README.md` and `readme.md`, on a disk
 	 * that tells them apart): their paths from the opened folder's root, for the reader to pick.
 	 */
 	| { several: string[] }
-	/** There, but not a file the host opens (`LICENSE` in the web app). */
+	/** Marks a path that is there, but not a file the host opens (`LICENSE` in the web app). */
 	| { notShown: true }
 	/** The path climbs out of the opened folder. */
 	| { outside: true }
@@ -35,13 +35,13 @@ export type OpenLink = (
 	how?: LinkHow
 ) => LinkOpened | Promise<LinkOpened>;
 
-/** How the reader asked a link to open: `beside`, Shift held, beside what shows rather than in its place. */
+/** Describes how the reader asked a link to open: `beside`, Shift held, beside what shows rather than in its place. */
 export interface LinkHow {
 	beside?: boolean;
 }
 
 /**
- * The link to `path` (from the opened folder's root, as LinkOpened's `several` gives it) at the
+ * Builds the link to `path` (from the opened folder's root, as LinkOpened's `several` gives it) at the
  * heading `href` names: `/docs/My%20notes.md#install`.
  */
 export function linkFromRoot(path: string, href: string): string {
@@ -50,7 +50,7 @@ export function linkFromRoot(path: string, href: string): string {
 }
 
 /**
- * What to tell the reader of a link the host kept shut, in their words; undefined when it
+ * Works out what to tell the reader of a link the host kept shut, in their words; undefined when it
  * opened, or showed a folder in its own list. `file` is the path as the link writes it.
  */
 export function shutBecause(r: LinkOpened, file: string): string | undefined {
@@ -71,7 +71,7 @@ const slug = (text: string) =>
 		.replace(/[^\p{L}\p{N}\s-]/gu, '')
 		.replace(/\s+/g, '-');
 
-/** The element a `#fragment` names in `root`: by its id, else the heading whose slug it is. */
+/** Finds the element a `#fragment` names in `root`: by its id, else the heading whose slug it is. */
 export function headingIn(
 	root: ParentNode,
 	fragment: string

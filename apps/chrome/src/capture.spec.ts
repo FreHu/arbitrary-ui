@@ -37,7 +37,7 @@ const script = (name: string) =>
 
 type Listener = (e: { source: unknown; data: unknown }) => void;
 
-/** hook.js over a stand-in fetch, told `watch` first unless undefined: what it posts for one response. */
+/** Runs hook.js over a stand-in fetch, told `watch` first unless undefined, and returns what it posts for one response. */
 async function hooked(type: string, body: string, watch?: boolean) {
 	const posted: { arbitraryUi: string; text?: string; size?: number }[] = [];
 	const listeners: Listener[] = [];
@@ -72,19 +72,19 @@ async function hooked(type: string, body: string, watch?: boolean) {
 const captured = async (type: string, body: string) =>
 	(await hooked(type, body, true)).some((m) => m.arbitraryUi === 'capture');
 
-/** What the tab shows, for relay.js to read: a file as text (`contentType`, `text`) or a page. */
+/** Describes what the tab shows, for relay.js to read: a file as text (`contentType`, `text`) or a page. */
 interface Shown {
 	href: string;
 	contentType: string;
 	text: string;
-	/** Still loading when relay.js starts and the first panel connects. */
+	/** Marks the tab as still loading when relay.js starts and the first panel connects. */
 	loading?: boolean;
-	/** Each `<script>` SCRIPT_SELECTOR finds. */
+	/** Lists each `<script>` SCRIPT_SELECTOR finds. */
 	scripts?: JsonScript[];
 }
 
 /**
- * relay.js after these messages from hook.js, as a panel connecting then sees it. `shown`: the
+ * Runs relay.js on these messages from hook.js and returns what a panel connecting then sees. `shown`: the
  * tab's own document, loaded (if it was loading) before the second panel connects.
  */
 function relayed(messages: unknown[], shown?: Shown) {
@@ -168,7 +168,7 @@ function relayed(messages: unknown[], shown?: Shown) {
 	};
 }
 
-/** background.js on stand-ins: its answer to `msg` from a page in tab `tab`, and the storage after. */
+/** Describes a page script as background.js registers it. */
 interface PageScript {
 	id: string;
 	js: string[];
@@ -178,7 +178,7 @@ interface PageScript {
 }
 
 /**
- * background.js on stand-ins: the sites granted (`granted`, changed by the test), the page scripts
+ * Runs background.js on stand-ins and gives the sites granted (`granted`, changed by the test), the page scripts
  * it has registered, and its listeners to call.
  */
 function worker(stored: Record<string, unknown> = {}, granted: string[] = []) {
@@ -238,7 +238,7 @@ function worker(stored: Record<string, unknown> = {}, granted: string[] = []) {
 	return {
 		state,
 		click: (tab: { id?: number; windowId?: number }) => onClicked(tab),
-		/** The grants changed: what it has registered once it has caught up. */
+		/** Fires the grants-changed event and returns what it has registered once it has caught up. */
 		async grantsChanged() {
 			onGrants();
 			await new Promise((r) => setTimeout(r));
@@ -252,7 +252,7 @@ function worker(stored: Record<string, unknown> = {}, granted: string[] = []) {
 	};
 }
 
-/** Its answer to `msg` from a page in tab `tab`, and the storage after. */
+/** Gives its answer to `msg` from a page in tab `tab`, and the storage after. */
 const background = (
 	msg: BackgroundMessage,
 	tab: number,

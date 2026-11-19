@@ -1,4 +1,4 @@
-// Time to the first hits on the 100k-row example (20 MB), as the web app searches it: the worker
+// Measures the time to the first hits on the 100k-row example (20 MB), as the web app searches it: the worker
 // handed the text, parsing it on the first search. Prints the times; CPU at full speed (CDP's
 // throttling slows the page and not its workers). Skipped without `npm run examples`.
 import { expect, it } from 'vitest';

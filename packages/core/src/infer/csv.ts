@@ -9,7 +9,7 @@ import { localNumbers } from './numerals';
 import { recordOf } from './record';
 
 /**
- * CSV and TSV as rows of objects keyed by the header. Every cell arrives as text, so each column
+ * Holds CSV and TSV as rows of objects keyed by the header. Every cell arrives as text, so each column
  * converts as a whole and only when all its values agree: numbers that are plainly numbers (not
  * `007`, a ZIP code, a 20-digit ID, versions or codes like `7412.20`), `true`/`false`, dates
  * written as digits (`15.03.2024`) as ISO ones. ISO dates and JSON in a cell stay text: the
@@ -23,11 +23,11 @@ export interface Delimited extends TypedRows {
 const withoutBom = (text: string) =>
 	text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
 
-/** How far Papa looks to guess line endings, and so how far delimiterOf reads. */
+/** Sets how far Papa looks to guess line endings, and so how far delimiterOf reads. */
 const GUESS_SPAN = 1024 * 1024;
 
 /**
- * The delimiter Papa would guess, from the first megabyte. Papa guesses from the first ten rows,
+ * Returns the delimiter Papa would guess, from the first megabyte. Papa guesses from the first ten rows,
  * but to find them splits the whole text, once per candidate (six), when it holds no quotes: at
  * a million rows, 0.4 s of a 1 s parse. Undefined when the first ten rows run past it: Papa then
  * guesses as it does.
@@ -43,10 +43,10 @@ function delimiterOf(text: string): string | undefined {
 		: undefined;
 }
 
-/** A row Papa's `skipEmptyLines: 'greedy'` drops; it joins every row to ask. */
+/** Tells whether a row is one Papa's `skipEmptyLines: 'greedy'` drops; it joins every row to ask. */
 const isBlankRow = (row: string[]) => row.every((c) => !c.trim());
 
-/** The cells as written, the header apart and blank rows left out: one row each of `rows`. */
+/** Returns the cells as written, the header apart and blank rows left out: one row each of `rows`. */
 export function delimitedCells(text: string): {
 	head: string[];
 	body: string[][];
@@ -75,22 +75,22 @@ export function parseDelimited(text: string): Delimited {
 	return { ...typedRows(head, body, delimiter, separators), delimiter };
 }
 
-/** What a column may pack lists with (`gift;priority`, `a | b`). */
+/** Lists what a column may pack lists with (`gift;priority`, `a | b`). */
 const LIST_SEPARATORS = [';', '|'];
 
 export interface TypedRows {
 	rows: Record<string, unknown>[];
-	/** The columns' names, as the rows key them (headerNames). */
+	/** Holds the columns' names, as the rows key them (headerNames). */
 	names: string[];
 	/**
-	 * Columns of numbers all written with the same digits after the decimal point, by name:
+	 * Holds the columns of numbers all written with the same digits after the decimal point, by name:
 	 * `1004.40` and `148.00` are 2. What parsing them as numbers loses.
 	 */
 	decimals: Record<string, number>;
 }
 
 /**
- * Text cells under a header as rows of objects, each column typed as a whole (see Delimited):
+ * Turns text cells under a header into rows of objects, each column typed as a whole (see Delimited):
  * a CSV's, a markdown table's. `delimiter` is what separated the cells, never a list separator;
  * `separators`, the list separators a column may use.
  */
@@ -125,7 +125,7 @@ export function typedRows(
 }
 
 /**
- * The digits after the decimal point every cell of a column read as numbers is written with, when
+ * Finds the digits after the decimal point every cell of a column read as numbers is written with, when
  * they all have the same and some: `1004.40`, `148.00` are 2; `12.5` beside `3.25`, or whole
  * numbers, none. Counted as the digits a cell has past its number's whole part, which holds for
  * every convention localNumbers reads (`1 004,40`, `1,004.40`) and isn't fooled by a group's.
@@ -148,7 +148,7 @@ function writtenDecimals(
 
 const DIGIT = /\p{Nd}/u;
 
-/** The digits in `s`, of any numbering system. */
+/** Counts the digits in `s`, of any numbering system. */
 function digitCount(s: string): number {
 	let n = 0;
 	for (const c of s) {
@@ -160,14 +160,14 @@ function digitCount(s: string): number {
 }
 
 /**
- * A header written for readers, not a field name: it has a space or something keys don't hold
+ * Decides whether a header is written for readers, not a field name: it has a space or something keys don't hold
  * (`Value (CZK)`, `Unit price`, `% change`), so it shows as written. `unit_price`, `UnitPrice`
  * and `Date` are names, read as keys are.
  */
 export const readsAsProse = (header: string) => /[^\w.:@#$-]/.test(header);
 
 /**
- * Hints a table's own text states, for its rows at `rows`: each heading in `asWritten` as its label,
+ * Builds the hints a table's own text states, for its rows at `rows`: each heading in `asWritten` as its label,
  * each column's written decimals as its `sourceDecimals`.
  */
 export function tableHints(
@@ -187,15 +187,15 @@ export function tableHints(
 	return out;
 }
 
-/** A column's cells trimmed, a blank as undefined (a missing value); the filled ones apart. */
+/** Holds a column's cells trimmed, a blank as undefined (a missing value); the filled ones apart. */
 interface Cells {
 	trimmed: unknown[];
 	filled: string[];
-	/** Some cell had spaces around it, which text keeps. */
+	/** Marks that some cell had spaces around it, which text keeps. */
 	padded: boolean;
 }
 
-/** The cells of `width` columns, each read once, row by row: column by column read every row ten times. */
+/** Reads the cells of `width` columns, each read once, row by row: column by column read every row ten times. */
 function trimmedColumns(
 	body: (string | undefined)[][],
 	width: number
@@ -220,10 +220,10 @@ function trimmedColumns(
 	return columns;
 }
 
-/** A blank header's name: no one wrote it. */
+/** Gives a blank header its name: no one wrote it. */
 const unnamed = (i: number) => `column ${i + 1}`;
 
-/** Header cells as keys: blanks named by position, repeats numbered, as spreadsheets do. */
+/** Turns header cells into keys: blanks named by position, repeats numbered, as spreadsheets do. */
 export function headerNames(head: string[]): string[] {
 	const seen = new Map<string, number>();
 	return head.map((h, i) => {
@@ -234,11 +234,11 @@ export function headerNames(head: string[]): string[] {
 	});
 }
 
-/** Last words of a header whose digits name something rather than count it. */
+/** Lists the last words of a header whose digits name something rather than count it. */
 const WRITTEN_AS_IS = new Set(['version', 'ver', 'revision', 'rev', 'code']);
 
 /**
- * A header like `version`, `api_ver`, `Rev.`, `Customs code`, `zipCode`: its `1.10` is not `1.1`
+ * Decides whether a header is like `version`, `api_ver`, `Rev.`, `Customs code`, `zipCode`: its `1.10` is not `1.1`
  * and its `7412.20` not `7412.2`, so no number is read in it.
  */
 export function namesWrittenAsIs(header: string): boolean {
@@ -246,7 +246,7 @@ export function namesWrittenAsIs(header: string): boolean {
 }
 
 /**
- * Numbers with a trailing zero after two or more decimals, and not all with the same count of
+ * Decides whether the cells are numbers with a trailing zero after two or more decimals, and not all with the same count of
  * decimals: `1.10`, `2.0`, `3.00` are versions, whatever the header says. A writer that pads
  * prices pads them all alike (`12.50`, `3.00`).
  */
@@ -270,7 +270,7 @@ function versionsByValue(filled: string[]): boolean {
 
 const COMMA_DECIMAL = /^-?(0|[1-9]\d{0,14}),\d+$/;
 
-/** Column `i` of `body`, typed as a whole (see Delimited); overwrites `cells.trimmed`. */
+/** Types column `i` of `body` as a whole (see Delimited); overwrites `cells.trimmed`. */
 function convert(
 	{ trimmed, filled, padded }: Cells,
 	body: (string | undefined)[][],
@@ -279,7 +279,7 @@ function convert(
 	separators: readonly string[],
 	asWritten: boolean
 ): unknown[] {
-	/** Each filled cell, trimmed, as `f` reads it, in place; blanks stay missing. */
+	/** Reads each filled cell, trimmed, with `f`, in place; blanks stay missing. */
 	const each = (f: (c: string, r: number) => unknown) => {
 		for (let r = 0; r < trimmed.length; r++)
 			if (trimmed[r] !== undefined) trimmed[r] = f(trimmed[r] as string, r);
@@ -324,12 +324,12 @@ function convert(
 	return padded ? each((_, r) => body[r][i]) : trimmed;
 }
 
-/** What a reader in readAll returns for a cell it doesn't read. */
+/** Marks what a reader in readAll returns for a cell it doesn't read. */
 const NO = Symbol('no');
 
 /**
- * Every filled cell as `read` reads it, in one pass (a second pass over the same strings cost as
- * much as the first); undefined at the first it doesn't read, or when no cell is filled.
+ * Reads every filled cell with `read`, in one pass (a second pass over the same strings cost as
+ * much as the first); returns undefined at the first it doesn't read, or when no cell is filled.
  */
 function readAll(
 	trimmed: unknown[],
@@ -348,13 +348,13 @@ function readAll(
 	return any ? out : undefined;
 }
 
-/** Longer than this, a piece reads as prose a semicolon happens to split, not a list item. */
+/** Limits a list item's length: longer than this, a piece reads as prose a semicolon happens to split, not a list item. */
 const ITEM_MAX = 30;
-/** Any of LIST_SEPARATORS. */
+/** Matches any of LIST_SEPARATORS. */
 const ANY_SEPARATOR = /[;|]/;
 
 /**
- * The one of `separators` a column packs lists with, when every cell splits on it into short
+ * Finds the one of `separators` a column packs lists with, when every cell splits on it into short
  * items and some hold more than one.
  */
 function listSeparator(
@@ -385,11 +385,11 @@ function listSeparator(
 
 export const isDelimitedName = (name: string) => /\.(csv|tsv)$/i.test(name);
 
-/** Where each data row sits in the text, header left out; a quoted line break stays in its row. */
+/** Finds where each data row sits in the text, header left out; a quoted line break stays in its row. */
 export const rowRanges = (text: string) => delimitedLayout(text).rows;
 
 /**
- * Where each row sits in the text, and what the header calls its fields, as parseDelimited does.
+ * Finds where each row sits in the text, and what the header calls its fields, as parseDelimited does.
  * `until`: read only as far as needed, through the row that reaches `offset` or the first `rows`
  * data rows; a cursor near the start of a 90 MB file needs its first rows, not all of them.
  */
@@ -439,7 +439,7 @@ export function delimitedLayout(
 	};
 }
 
-/** Where a row's fields sit, quotes included: a delimiter or line break inside quotes is the field's. */
+/** Finds where a row's fields sit, quotes included: a delimiter or line break inside quotes is the field's. */
 export function fieldRanges(
 	text: string,
 	row: { start: number; end: number },
@@ -461,7 +461,7 @@ export function fieldRanges(
 }
 
 /**
- * Whether pasted text reads as CSV or TSV: a header and rows with the same number of fields, at
+ * Decides whether pasted text reads as CSV or TSV: a header and rows with the same number of fields, at
  * least two, and not lines of `key: value` (YAML, which some CSV-like text also passes for).
  */
 export function looksDelimited(text: string): boolean {
@@ -476,7 +476,7 @@ export function looksDelimited(text: string): boolean {
 }
 
 /**
- * The first rows, whole: a sample can end inside a row (a long quoted JSON column), so that row
+ * Reads the first rows, whole: a sample can end inside a row (a long quoted JSON column), so that row
  * is dropped, and a sample with fewer than two whole rows grows. Parsing the whole text instead
  * cost ~100x on the 100k-row example, preview or not.
  */

@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { structureOf, type Field } from './structure';
 
-// How long the structure of a document takes, and how many boxes it comes to: 100,000 rows of
+// Measures how long the structure of a document takes, and how many boxes it comes to: 100,000 rows of
 // 10 fields, and any file named by STRUCTURE_FILE (a big OpenAPI spec, a log) to try it on.
 // Run: npx vitest bench --run --reporter=verbose packages/core/src/infer/structure.bench.ts
 
@@ -18,7 +18,7 @@ const rows = Array.from({ length: 100_000 }, (_, i) => ({
 	...(i % 10 ? {} : { coupon: `C${i}` })
 }));
 
-/** How many boxes the structure draws: one per object, list and map shape. */
+/** Counts the boxes the structure draws: one per object, list and map shape. */
 function boxes(root: Field): number {
 	let n = 0;
 	const todo: Field[] = [root];

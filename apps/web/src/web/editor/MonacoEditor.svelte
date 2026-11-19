@@ -2,7 +2,7 @@
 	lang="ts"
 	module
 >
-	/** The page's colours the editor takes, by their role (`--color-<role>`). */
+	/** Lists the page's colours the editor takes, by their role (`--color-<role>`). */
 	const ROLES = [
 		'surface',
 		'ink',
@@ -17,17 +17,17 @@
 	] as const;
 	type Role = (typeof ROLES)[number];
 
-	/** Models editors share by key, with how many editors use each. */
+	/** Holds models editors share by key, with how many editors use each. */
 	const shared: Record<
 		string,
 		{ model: import('monaco-editor').editor.ITextModel; users: number }
 	> = {};
 
-	/** The colours each theme name was last defined from: Monaco's themes are global. */
+	/** Remembers the colours each theme name was last defined from: Monaco's themes are global. */
 	const defined: Record<string, string> = {};
 
 	/**
-	 * CSS colours as `#rrggbb`, which is all Monaco reads: each painted on a pixel of one canvas,
+	 * Turns CSS colours into `#rrggbb`, which is all Monaco reads: each painted on a pixel of one canvas,
 	 * all read back at once. A read-back waits for the page's pending drawing, so one per colour
 	 * cost ~11 ms each while a big file opened. Blank ones are undefined.
 	 */
@@ -73,16 +73,16 @@
 	}: {
 		value?: string;
 		dark?: boolean;
-		/** The page's theme and fonts, by any value that changes with them: the editor takes its colours and font again. */
+		/** Holds the page's theme and fonts, by any value that changes with them: the editor takes its colours and font again. */
 		look?: string;
 		language?: EditorLanguage;
-		/** Model URI; lets JSON schemas registered for it apply. */
+		/** Sets the model URI; lets JSON schemas registered for it apply. */
 		uri?: string;
 		/** Editors with the same key edit one model: one text, one undo history. */
 		share?: string;
-		/** Alt+click or Alt+Enter: show what's at this text offset elsewhere. */
+		/** Is called on Alt+click or Alt+Enter, to show what's at this text offset elsewhere. */
 		onreveal?: (offset: number) => void;
-		/** The cursor's text offset, once it has rested after moving. */
+		/** Is called with the cursor's text offset, once it has rested after moving. */
 		oncursor?: (offset: number) => void;
 	} = $props();
 
@@ -111,7 +111,7 @@
 	}
 
 	/**
-	 * The editor in the page's palette (layout.css, or a theme's): Monaco's own light or dark,
+	 * Builds the editor's theme in the page's palette (layout.css, or a theme's): Monaco's own light or dark,
 	 * recoloured from the page's variables, so the editor sits in the same colours as the rest.
 	 */
 	function themeOf(dark: boolean) {
@@ -167,7 +167,7 @@
 	let el: HTMLDivElement;
 	let editor = $state<Monaco.editor.IStandaloneCodeEditor>();
 	let api = $state<typeof Monaco>();
-	/** Its code didn't arrive: offline, or the site was updated since this page loaded. */
+	/** Marks that its code didn't arrive: offline, or the site was updated since this page loaded. */
 	let loadFailed = $state(false);
 	let model: Monaco.editor.ITextModel | undefined;
 
@@ -283,13 +283,13 @@
 
 	const JSON_START = /^\s*[[{]/;
 
-	/** Above this, word wrap and undoable replacement cost seconds; profiled at 18 MB. */
+	/** Sets the size above which word wrap and undoable replacement cost seconds; profiled at 18 MB. */
 	const LARGE = 2_000_000;
-	/** In characters. */
+	/** Limits formatted pastes, in characters. */
 	const FORMAT_PASTE_LIMIT = 200_000;
 
 	/**
-	 * Per-bracket extras off for heavy documents. Drawing a 5 MB line, Monaco colours and
+	 * Turns per-bracket extras off for heavy documents. Drawing a 5 MB line, Monaco colours and
 	 * decorates every bracket on it, which froze the page for seconds (profiled). Heavy means
 	 * large, or with a line too long for the extras to show anything useful.
 	 */
@@ -334,7 +334,7 @@
 		};
 	}
 	const wrapFor = (text: string) => (text.length > LARGE ? 'off' : 'on');
-	/** Last text the editor and `value` agreed on; compared instead of re-reading the whole model. */
+	/** Remembers the last text the editor and `value` agreed on, so changes are checked against it instead of re-reading the whole model. */
 	let synced: string | undefined;
 
 	/**

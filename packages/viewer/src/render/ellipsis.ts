@@ -1,7 +1,7 @@
 import { tooltip } from './tooltip';
 
 /**
- * A table cell's value with an ellipsis where it doesn't fit: its first child holds the whole
+ * Shows a table cell's value with an ellipsis where it doesn't fit: its first child holds the whole
  * value, wrapping anywhere but clamped to one line that ends in "…"; while lines are hidden
  * (`data-overflowing`), its `data-end` shows after it (`.au-ellipsis` in hooks.css), so the "…"
  * sits in the middle. The whole value stays one piece of text, so double-clicking, copying and
@@ -39,7 +39,7 @@ const observer =
 				});
 			});
 
-/** `{@attach ellipsis}` on the value's element. */
+/** Attaches as `{@attach ellipsis}` on the value's element. */
 export function ellipsis(el: HTMLElement) {
 	observer?.observe(el);
 	return () => {

@@ -1,4 +1,4 @@
-// Callouts as documentation sites write them, read by micromark as blocks holding markdown:
+// Reads callouts as documentation sites write them, as micromark blocks holding markdown:
 //
 //   ::: warning Ladder needed      VitePress, Docusaurus, markdown-it-container: a fence of three
 //   Zone C's top shelves.          or more colons, the type, a title (`:::note[Title]` too), and
@@ -31,14 +31,14 @@ declare module 'micromark-util-types' {
 	interface TokenTypeMap {
 		calloutFenced: 'calloutFenced';
 		calloutIndented: 'calloutIndented';
-		/** The opening line, or a fenced one's closing line. */
+		/** Marks the opening line, or a fenced one's closing line. */
 		calloutFence: 'calloutFence';
-		/** `:::`, `!!!`, `???`, `???+`. */
+		/** Marks `:::`, `!!!`, `???`, `???+`. */
 		calloutSequence: 'calloutSequence';
 		calloutType: 'calloutType';
 		calloutTitle: 'calloutTitle';
 		calloutTitleMarker: 'calloutTitleMarker';
-		/** What MkDocs reads after the type and title (its classes), shown nowhere. */
+		/** Marks what MkDocs reads after the type and title (its classes), shown nowhere. */
 		calloutRest: 'calloutRest';
 		calloutContent: 'calloutContent';
 	}
@@ -52,7 +52,7 @@ const QUOTE = 34;
 const DASH = 45;
 const UNDERSCORE = 95;
 
-/** Both syntaxes, for micromark's `extensions`. */
+/** Provides both syntaxes for micromark's `extensions`. */
 export const calloutContainers = (): Extension => ({
 	flow: {
 		[COLON]: fenced,
@@ -71,15 +71,15 @@ const indented: Construct = {
 	tokenize: tokenizeIndented,
 	concrete: true
 };
-/** The next line belongs to the block around (a quote, a list) and isn't lazy. */
+/** Matches when the next line belongs to the block around (a quote, a list) and isn't lazy. */
 const nonLazyLine: Construct = { tokenize: tokenizeNonLazyLine, partial: true };
-/** An indented line follows, blank lines between allowed. */
+/** Matches when an indented line follows, blank lines between allowed. */
 const indentedLineAhead: Construct = {
 	tokenize: tokenizeIndentedLineAhead,
 	partial: true
 };
 
-/** The type after the marker: a letter, then letters, digits, `-` and `_`. */
+/** Reads the type after the marker: a letter, then letters, digits, `-` and `_`. */
 function typeName(effects: Effects, ok: State, nok: State): State {
 	return (code) => {
 		if (!asciiAlpha(code)) return nok(code);
@@ -97,7 +97,7 @@ function typeName(effects: Effects, ok: State, nok: State): State {
 	}
 }
 
-/** Text up to `end` (or the line's end) as a title, read as markdown. */
+/** Reads text up to `end` (or the line's end) as a title, as markdown. */
 function titleText(effects: Effects, ok: State, end?: number): State {
 	return (code) => {
 		effects.enter('calloutTitle');
@@ -298,7 +298,7 @@ function tokenizeIndented(
 		effects.enter('calloutRest');
 		return rest(code);
 	}
-	/** Class names, as Python-Markdown takes them: words, nothing else. */
+	/** Reads class names, as Python-Markdown takes them: words, nothing else. */
 	function rest(code: Code): State | undefined {
 		if (code === null || markdownLineEnding(code)) {
 			effects.exit('calloutRest');
@@ -337,7 +337,7 @@ function tokenizeIndented(
 }
 
 /**
- * A container's lines as markdown, each a chunk of one document, from where a line's own text
+ * Reads a container's lines as markdown, each a chunk of one document, from where a line's own text
  * starts: on while `ahead` says the next line belongs, to `nextLine`; else to `done`.
  */
 function documentChunks(
@@ -433,7 +433,7 @@ function tokenizeIndentedLineAhead(
 }
 
 /**
- * The containers as callouts: the same box and title as a quote's `[!type]`
+ * Turns the containers into callouts: the same box and title as a quote's `[!type]`
  * (`calloutsHtml`). `title` words a kind for the reader.
  */
 export function calloutContainersHtml(

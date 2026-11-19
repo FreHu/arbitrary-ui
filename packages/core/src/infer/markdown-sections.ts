@@ -1,4 +1,4 @@
-// A markdown file's places named by the headings they sit under ("Install › Windows"), for
+// Names a markdown file's places by the headings they sit under ("Install › Windows"), for
 // where a path alone (`$.blocks[108].text[2]`) tells a reader nothing. The paths stay as they
 // are: hints and queries name places by them.
 import type { Path } from './hints';
@@ -11,7 +11,7 @@ import {
 } from './markdown';
 
 /**
- * The heading `path` sits under, by its place in `markdownHeadings`; -1 before the first one or
+ * Finds the heading `path` sits under, by its place in `markdownHeadings`; -1 before the first one or
  * outside the blocks (the front matter). `offset` is where in a text block's text, for a path to
  * the whole block (a search matches its text); else its start.
  */
@@ -42,7 +42,7 @@ export function headingIndexAt(
 }
 
 /**
- * The document's title: its one level-1 heading, when it comes first and others follow. Names
+ * Finds the document's title: its one level-1 heading, when it comes first and others follow. Names
  * leave it out, as every place is under it.
  */
 export function titleIndex(headings: MarkdownHeading[]): number {
@@ -50,7 +50,7 @@ export function titleIndex(headings: MarkdownHeading[]): number {
 	return headings.some((h, i) => i > 0 && h.level === 1) ? -1 : 0;
 }
 
-/** The heading at `i` and those it sits under, outermost first, the title left out but alone. */
+/** Lists the heading at `i` and those it sits under, outermost first, the title left out but alone. */
 export function headingTrail(
 	headings: MarkdownHeading[],
 	i: number
@@ -68,7 +68,7 @@ export function headingTrail(
 export const SECTION_SEPARATOR = ' › ';
 
 /**
- * The section a place is in, by its headings ("10:49:37 · clone test ticket › Result"), or
+ * Returns the section a place is in, by its headings ("10:49:37 · clone test ticket › Result"), or
  * undefined above the first heading.
  */
 export function markdownSection(
@@ -86,7 +86,7 @@ export function markdownSection(
 }
 
 /**
- * The text block's element at `path` (`['blocks', 2, 'text', 1]`), or at `offset` in a block's
+ * Finds the text block's element at `path` (`['blocks', 2, 'text', 1]`), or at `offset` in a block's
  * text for a path to the whole block.
  */
 export function markdownPartAt(
@@ -103,7 +103,7 @@ export function markdownPartAt(
 }
 
 /**
- * Where a search's match lies in a text block's text: the hit's text is the whole value or the
+ * Finds where a search's match lies in a text block's text: the hit's text is the whole value or the
  * part around its first match.
  */
 export function matchOffset(

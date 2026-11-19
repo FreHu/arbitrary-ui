@@ -13,7 +13,7 @@
 	import { focusedNear, focusLost, keyboardAt, rootOf } from './shadow';
 
 	/**
-	 * A search over every value of the document, wherever it sits: each value found is listed
+	 * Searches every value of the document, wherever it sits: each value found is listed
 	 * with where it is, and choosing one brings it into view. Ctrl+F (⌘F) opens it while the
 	 * preview has focus, or nothing does; pressed again in the box, the browser's own find opens.
 	 */
@@ -26,17 +26,17 @@
 		opener: hasOpener = true,
 		opens
 	}: {
-		/** More buttons for the document, in the corner before the opener. */
+		/** Adds more buttons for the document, in the corner before the opener. */
 		tools?: Snippet;
-		/** Its own button in the corner; off where the host shows one (and opens it with `opens`). */
+		/** Shows its own button in the corner; off where the host shows one (and opens it with `opens`). */
 		opener?: boolean;
 		/** Each new one opens the search. */
 		opens?: { seq: number };
 		value: unknown;
-		/** Text that parses to `value`, cheaper to hand to the worker (see DocSource). */
+		/** Holds text that parses to `value`, cheaper to hand to the worker (see DocSource). */
 		source?: DocSource;
 		onreveal: (path: Path) => void;
-		/** How long a regular expression may hold the worker (see ValueSearch); for specs. */
+		/** Sets how long a regular expression may hold the worker (see ValueSearch); for specs. */
 		stallMs?: number;
 	} = $props();
 
@@ -55,11 +55,11 @@
 	let open = $state(false);
 	let box = $state<HTMLElement>();
 	let opener = $state<HTMLButtonElement>();
-	/** Its own, so two documents on a page each name their list. */
+	/** Holds its own id, so two documents on a page each name their list. */
 	const results = $props.id();
 	let input = $state<HTMLInputElement>();
 
-	/** Where the keyboard was before the search opened, to go back to when it closes. */
+	/** Remembers where the keyboard was before the search opened, to go back to when it closes. */
 	let before: HTMLElement | undefined;
 
 	async function show() {
@@ -79,7 +79,7 @@
 		before = undefined;
 	}
 
-	// Only one asked for after it mounted: a document shown again keeps the host's last ask.
+	// Responds only to an ask made after it mounted: a document shown again keeps the host's last ask.
 	let asked = untrack(() => opens?.seq);
 	$effect(() => {
 		const seq = opens?.seq;
@@ -88,7 +88,7 @@
 		untrack(() => inBackground(show()));
 	});
 
-	/** Ctrl+F for this preview: focus in it, or on nothing and this the page's first preview. */
+	/** Opens the search on Ctrl+F for this preview: focus in it, or on nothing and this the page's first preview. */
 	function onwindowkey(e: KeyboardEvent) {
 		if (e.key.toLowerCase() !== 'f' || !(e.ctrlKey || e.metaKey)) return;
 		if (e.altKey || e.shiftKey || !box) return;

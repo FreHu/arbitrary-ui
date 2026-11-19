@@ -1,4 +1,4 @@
-// A JSON Schema (draft 2020-12) written from the data itself: types, formats, enums and required
+// Writes a JSON Schema (draft 2020-12) from the data itself: types, formats, enums and required
 // fields, each with a `$comment` saying what it rests on. A rare exception doesn't bend the
 // schema: it is taken for a mistake in the data, left outside the schema and counted in the
 // comment, so validating the data against its own schema flags exactly those values.
@@ -7,31 +7,31 @@ import { isPlainObject } from './guards';
 import { detectShape, holdsPerson, titleRank } from './shape';
 import { formatValue } from './values';
 
-/** At most this many distinct strings make an enum… */
+/** Allows an enum at most this many distinct strings… */
 export const ENUM_MAX_VALUES = 12;
 /** …and only over at least this many strings. */
 export const ENUM_MIN_STRINGS = 50;
 /** Values that break a restriction, up to this share of those it covers, are exceptions. */
 export const EXCEPTION_SHARE = 0.001;
 
-/** The formats JSON Schema defines that the detection recognises, by the kind it gives a value. */
+/** Lists the formats JSON Schema defines that the detection recognises, by the kind it gives a value. */
 const FORMAT_OF_KIND: Record<string, (s: string) => string | undefined> = {
 	date: (s) => (s.length === 10 ? 'date' : 'date-time'),
 	email: () => 'email',
 	url: () => 'uri',
 	duration: () => 'duration'
 };
-/** Kinds whose values can be an enum's: words, not identifiers, numbers or dates. */
+/** Lists the kinds whose values can be an enum's: words, not identifiers, numbers or dates. */
 const ENUM_KINDS = new Set(['chip', 'text', 'bool']);
-/** titleRank of a key that names its object (`name`, `title`) or a person (`username`, `email`). */
+/** Holds the titleRank of a key that names its object (`name`, `title`) or a person (`username`, `email`). */
 const NAME_RANK = 4;
-/** Longer, a value is text, not a category: as long as a chip may be. */
+/** Sets the length past which a value is text, not a category: as long as a chip may be. */
 const ENUM_MAX_LENGTH = 40;
-/** Strings whose format is detected before the most common one is settled. */
+/** Counts the strings whose format is detected before the most common one is settled. */
 const FORMAT_SAMPLE = 1000;
-/** Distinct strings counted per field: past this, no enum. */
+/** Limits the distinct strings counted per field: past this, no enum. */
 const MAX_DISTINCT = 1000;
-/** Exceptions quoted in a comment. */
+/** Limits the exceptions quoted in a comment. */
 const MAX_QUOTED = 3;
 
 type Family = 'null' | 'boolean' | 'number' | 'string' | 'array' | 'object';
@@ -40,28 +40,28 @@ export type JsonSchema = Record<string, unknown>;
 
 export interface DataSchema {
 	schema: JsonSchema;
-	/** Values the schema leaves out as exceptions: each fails validation against it. */
+	/** Counts the values the schema leaves out as exceptions: each fails validation against it. */
 	exceptions: number;
 }
 
-/** What one place in the document held, over every value found there. */
+/** Holds what one place in the document contains, over every value found there. */
 interface Node {
 	seen: number;
 	families: Record<Family, number>;
-	/** The first few values of each family, to quote one an exception. */
+	/** Keeps the first few values of each family, to quote one an exception. */
 	samples: Partial<Record<Family, unknown[]>>;
-	/** Numbers with a fraction. */
+	/** Counts numbers with a fraction. */
 	fractions: number;
-	/** Each string's count; undefined past MAX_DISTINCT. */
+	/** Counts each string; undefined past MAX_DISTINCT. */
 	strings: Map<string, number> | undefined;
-	/** Strings by the format they fit ('' none), with a few of each. */
+	/** Groups strings by the format they fit ('' none), with a few of each. */
 	formats: Map<string, { count: number; samples: string[] }>;
-	/** The format settled after FORMAT_SAMPLE strings; '' none. */
+	/** Holds the format settled after FORMAT_SAMPLE strings; '' none. */
 	format?: string;
-	/** Objects whose keys are names (a keyed table), not fields. */
+	/** Counts objects whose keys are names (a keyed table), not fields. */
 	maps: number;
 	props: Map<string, Node>;
-	/** A map's values. */
+	/** Holds a map's values. */
 	entries?: Node;
 	items?: Node;
 }
@@ -93,14 +93,14 @@ function familyOf(v: unknown): Family {
 	return 'object';
 }
 
-/** The JSON Schema format a string fits, as the detection reads it and the validator agrees. */
+/** Finds the JSON Schema format a string fits, as the detection reads it and the validator agrees. */
 function formatOf(key: string | undefined, s: string, parent: unknown) {
 	const kind = formatValue(key, s, parent).kind;
 	const name = FORMAT_OF_KIND[kind]?.(s);
 	return name && formats[name]?.(s) ? name : '';
 }
 
-/** An object of objects that reads as a table keyed by name: `{ "cs-CZ": {…}, "de-DE": {…} }`. */
+/** Tells whether an object of objects reads as a table keyed by name: `{ "cs-CZ": {…}, "de-DE": {…} }`. */
 const isMap = (o: Record<string, unknown>) => {
 	const values = Object.values(o);
 	return (
@@ -110,7 +110,7 @@ const isMap = (o: Record<string, unknown>) => {
 	);
 };
 
-/** The format a string fits: detected until the field's is settled, then checked against it. */
+/** Finds the format a string fits: detected until the field's is settled, then checked against it. */
 function fitOf(n: Node, key: string | undefined, s: string, parent: unknown) {
 	if (n.format === undefined) return formatOf(key, s, parent);
 	return n.format && formats[n.format](s) ? n.format : '';
@@ -154,11 +154,11 @@ function visit(n: Node, v: unknown, key: string | undefined, parent: unknown) {
 	}
 }
 
-/** Whether `count` values breaking a restriction over `of` are few enough to be exceptions. */
+/** Decides whether `count` values breaking a restriction over `of` are few enough to be exceptions. */
 const rare = (count: number, of: number) =>
 	count <= Math.floor(of * EXCEPTION_SHARE);
 
-/** The format all but a rare few strings fit, with how many don't. */
+/** Finds the format all but a rare few strings fit, with how many don't. */
 function settled(
 	byFormat: Node['formats'],
 	strings: number
@@ -181,7 +181,7 @@ const FAMILY_NAMES: Record<Family, [string, string]> = {
 	object: ['object', 'objects']
 };
 
-/** `2 strings ("12.50", "n/a")`: values a restriction leaves out, a few quoted. */
+/** Describes the values a restriction leaves out, a few quoted: `2 strings ("12.50", "n/a")`. */
 const quoted = (what: string, values: unknown[] = []) =>
 	values.length ? `${what} (${values.map(quote).join(', ')})` : what;
 
@@ -297,7 +297,7 @@ function formatNote(
 	return `${count(fit)} of ${count(strings)} ${fit === 1 ? 'fits' : 'fit'} ${name}, and ${quoted(not, others)}`;
 }
 
-/** An object's fields, required when all but a rare few of its objects have them. */
+/** Describes an object's fields, required when all but a rare few of its objects have them. */
 function fieldsOf(n: Node, noun: string) {
 	const objects = n.families.object;
 	const properties: JsonSchema = {};
@@ -337,7 +337,7 @@ function presenceNote(
 }
 
 /**
- * The strings all but a rare few values are, most common first, when there are at least two and
+ * Finds the strings all but a rare few values are, most common first, when there are at least two and
  * at most ENUM_MAX_VALUES, each a short word: with how many values aren't one of them, and a few
  * of those quoted. One value alone is what this sample happens to hold, not a rule.
  */
@@ -367,7 +367,7 @@ const withNotes = ({ schema, notes }: Emitted): JsonSchema =>
 	notes.length ? { $comment: notes.join('. '), ...schema } : schema;
 
 /**
- * The JSON Schema of `value` as the data shows it, and how many of its values the schema leaves
+ * Builds the JSON Schema of `value` as the data shows it, with how many of its values the schema leaves
  * out. An enum when a field holds 2 to ENUM_MAX_VALUES words over at least ENUM_MIN_STRINGS
  * strings; required when all but EXCEPTION_SHARE of two or more objects have the field; a
  * format when the detection reads one JSON Schema defines and the validator agrees.

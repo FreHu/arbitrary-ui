@@ -5,7 +5,7 @@ import type { Path } from './hints';
 import { yamlDocs } from './locate';
 
 /**
- * How the numbers among an object's or list's first `limit` entries are written in the text, by
+ * Finds how the numbers among an object's or list's first `limit` entries are written in the text, by
  * key or index: `-0`, `1.0`, `1E5` and `0x1F` read as numbers that print otherwise. The text
  * is read only up to the entries asked for, so a list's first rows cost little however long it
  * is. Undefined when the path isn't an object or list in the text.
@@ -21,7 +21,7 @@ export function numberSpellings(
 		: jsonSpellings(text, path, limit);
 }
 
-/** Past the value whose first token is current, to its last token: a container's closing bracket. */
+/** Moves past the value whose first token is current, to its last token: a container's closing bracket. */
 function skipValue(sc: JSONScanner) {
 	let token = sc.getToken();
 	if (token !== Token.OpenBrace && token !== Token.OpenBracket) return;
@@ -35,7 +35,7 @@ function skipValue(sc: JSONScanner) {
 }
 
 /**
- * The entries of the container whose opening bracket is current, one at a time: `each` gets its
+ * Walks the entries of the container whose opening bracket is current, one at a time: `each` gets its
  * key (an index in a list), with the value's first token current, and stops the walk by
  * returning true.
  */

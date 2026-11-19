@@ -1,5 +1,5 @@
 /*
- * What the reader changed in a table against the hints, as edits to the hints file: what Save to
+ * Works out what the reader changed in a table against the hints, as edits to the hints file: what Save to
  * hints writes. Plain functions over what the table holds; the table calls them in one derived
  * value, so they re-run when any of it changes.
  */
@@ -25,12 +25,12 @@ import {
 import { GROUP_COUNT, type SortDir } from '@arbitrary-ui/core/infer/table';
 import type { ColumnModel } from './column-model.svelte';
 
-/** A path as a hint's pattern, a row's index as every row's (`*`): `$.orders[*].lines`. */
+/** Turns a path into a hint's pattern, a row's index as every row's (`*`): `$.orders[*].lines`. */
 export const everyRowPattern = (path: Path) =>
 	pathPattern(path.map((p) => (typeof p === 'number' ? EACH : p)));
 
 /**
- * One option as the reader set it (`undefined` untouched, `null` turned off) against the
+ * Compares one option as the reader set it (`undefined` untouched, `null` turned off) against the
  * hints': setting it writes it on this exact path, which outranks the file's other keys;
  * turning it off takes it off every key that gives it here.
  */
@@ -63,7 +63,7 @@ export function hintEdit(
 }
 
 /**
- * A value the reader switched to code or back, against the hints' view there. Written on its
+ * Compares a value the reader switched to code or back against the hints' view there. Writes it on its
  * exact path, not every row's: a table opened in one row shows as code alone.
  */
 export function codeViewEdits(
@@ -84,23 +84,23 @@ export function codeViewEdits(
 		: hintEdit(hints, path, 'view', null, 'code');
 }
 
-/** What a table's reader set: each `undefined` where they haven't touched it. */
+/** Holds what a table's reader set: each `undefined` where they haven't touched it. */
 export interface TableChoices {
 	sort: { column: ColumnKey; dir: SortDir } | null | undefined;
 	groupBy: ColumnKey | undefined;
-	/** Unset while the period is picked from the dates' span. */
+	/** Holds the period; unset while it is picked from the dates' span. */
 	period: Hint['period'];
 	chart: Hint['chart'];
 	split: ColumnKey | undefined;
 	measure: string;
 	scatter: Hint['scatter'];
-	/** `null` when it is the table's default. */
+	/** Holds the page size; `null` when it is the table's default. */
 	pageSize: number | null;
-	/** The column filters as the reader left them; `null` where they cleared a hinted one. */
+	/** Holds the column filters as the reader left them; `null` where they cleared a hinted one. */
 	filters: ReadonlyMap<ColumnKey, ColumnFilter | null>;
 }
 
-/** Every edit that would make the hints say what the table now shows. */
+/** Lists every edit that would make the hints say what the table now shows. */
 export function tableViewEdits(
 	hints: Hints,
 	path: Path,

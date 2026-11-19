@@ -1,12 +1,12 @@
 import { examplesFrom } from '@arbitrary-ui/core/examples';
 
-/** Music's examples: the category folders beside this file, each loaded when picked. */
+/** Holds music's examples: the category folders beside this file, each loaded when picked. */
 export const musicExamples = examplesFrom({
 	data: import.meta.glob<string>(['./*/*.json', './*/*.md'], {
 		query: '?raw',
 		import: 'default'
 	}),
-	// A music block's songs and lyrics, beside the markdown that names them.
+	// Holds a music block's songs and lyrics, beside the markdown that names them.
 	beside: import.meta.glob<string>(
 		['./*/*/*.wav', './*/*/*.lrc', './*/*/*.frag'],
 		{

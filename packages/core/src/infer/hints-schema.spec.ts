@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { hintsSchema } from './hints-schema';
 
 /**
- * Every property and definition in a JSON Schema without a description, by its path: the
+ * Lists every property and definition in a JSON Schema without a description, by its path: the
  * descriptions are what an editor's tooltips and an agent writing hints read.
  */
 function undescribed(schema: unknown, at = '#'): string[] {

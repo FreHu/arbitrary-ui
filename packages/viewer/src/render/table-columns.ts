@@ -1,5 +1,5 @@
 /*
- * How a table's columns come together, step by step: the data's columns, pulled-up fields after
+ * Builds a table's columns step by step: the data's columns, pulled-up fields after
  * their root column, converted money after its source, then what the hints and the reader show.
  * Plain functions over plain values; TableView keeps one derived value per step, so each step
  * reruns only when what it reads changes.
@@ -31,14 +31,14 @@ import {
 } from '@arbitrary-ui/core/infer/values';
 import { columnKind, type ColumnKind } from '@arbitrary-ui/core/infer/table';
 
-/** How many of the first rows a column's look is judged by. */
+/** Sets how many of the first rows a column's look is judged by. */
 export const SAMPLE_ROWS = 200;
 
-/** The first sampled row where the column has a value. */
+/** Finds the first sampled row where the column has a value. */
 export const firstFilled = (rows: Row[], c: ColumnKey): Row | undefined =>
 	rows.slice(0, SAMPLE_ROWS).find((r) => !isEmpty(r.cells[c]));
 
-/** What a column's totals can be (see aggregatesFor), from its first filled value. */
+/** Works out what a column's totals can be (see aggregatesFor), from its first filled value. */
 export function kindFromFirst(
 	rows: Row[],
 	c: ColumnKey,
@@ -51,7 +51,7 @@ export function kindFromFirst(
 	);
 }
 
-/** A column whose first values format as dates. */
+/** Tells whether a column's first values format as dates. */
 export function isDateColumn(
 	rows: Row[],
 	c: ColumnKey,
@@ -69,9 +69,9 @@ export function isDateColumn(
 }
 
 /**
- * Fields a column can lend the table as columns of their own: an object's fields, a list's
+ * Lists the fields a column can lend the table as columns of their own: an object's fields, a list's
  * items' fields joined or summed and their count, and for a date column the time since the
- * previous row's and until each other date column's. None for a column the data doesn't have.
+ * previous row's and until each other date column's. Returns none for a column the data doesn't have.
  */
 export function addablePaths(
 	rows: Row[],
@@ -95,7 +95,7 @@ export function addablePaths(
 }
 
 /**
- * Columns whose values would come out partly as chips, partly as text: a `status` with an
+ * Finds the columns whose values would come out partly as chips, partly as text: a `status` with an
  * occasional long message. One look per column, so they show as text throughout.
  */
 export function mixedChipColumns(
@@ -123,17 +123,17 @@ export function mixedChipColumns(
 	return out;
 }
 
-/** What a column's hint becomes once the table's own knowledge is layered on. */
+/** Describes what a column's hint becomes once the table's own knowledge is layered on. */
 export interface HintContext {
 	pivot: PivotKind | false | undefined;
 	format: FormatOptions;
-	/** Hints by path, before the table's own additions. */
+	/** Gives hints by path, before the table's own additions. */
 	base: (c: string) => Hint | undefined;
-	/** As `base`, for a column the hints name directly (a converted column's own hint). */
+	/** Works as `base`, for a column the hints name directly (a converted column's own hint). */
 	resolve: (c: ColumnKey) => Hint | undefined;
 	mixedChips: ReadonlySet<string>;
 	dateStyle: (c: string) => DateFormat | undefined;
-	/** Converted column → its source. */
+	/** Maps a converted column to its source. */
 	convertedFrom: ReadonlyMap<string, string>;
 	conversions: ReadonlyMap<string, Conversion>;
 }
@@ -189,14 +189,14 @@ function convertedHint(c: ColumnKey, src: string, o: HintContext): Hint {
 }
 
 /**
- * The columns a `columns` hint allows, in its order (the key column first; a converted column
+ * Lists the columns a `columns` hint allows, in its order (the key column first; a converted column
  * after its source even when the hint lists only the source), or all of them.
  */
 export function hintedOrder(
 	all: ColumnKey[],
 	hinted: ColumnKey[] | undefined,
 	converted: ReadonlyMap<string, ColumnKey>,
-	/** Columns to lead with, the rest following rather than hidden. */
+	/** Names columns to lead with, the rest following rather than hidden. */
 	order?: ColumnKey[]
 ): ColumnKey[] {
 	if (!hinted && order?.length) {
@@ -240,8 +240,8 @@ export function pinnedToEdges(
 const NAMED_HIDDEN = 10;
 
 /**
- * The columns button's tooltip: the hidden columns by their headings, so a rare one the reader
- * came for can be found without opening the menu. None while every column shows.
+ * Writes the columns button's tooltip: the hidden columns by their headings, so a rare one the reader
+ * came for can be found without opening the menu. Returns none while every column shows.
  */
 export function hiddenColumnsTitle(
 	labels: string[],
@@ -263,11 +263,11 @@ export function hiddenColumnsTitle(
 
 /** Below this many rows, a column is rare by chance, not by nature. */
 const RARE_MIN_ROWS = 50;
-/** Filled in fewer than this share of the rows. */
+/** Counts a column as rare when it is filled in fewer than this share of the rows. */
 const RARE_SHARE = 0.05;
 
 /**
- * Columns only a few rows fill, as `cpu` or `bin` in a package lock: hidden to start with,
+ * Finds the columns only a few rows fill, as `cpu` or `bin` in a package lock: hidden to start with,
  * so the columns most rows have fit; the column menu still lists them.
  */
 export function rareColumns(rows: Row[], columns: ColumnKey[]): ColumnKey[] {

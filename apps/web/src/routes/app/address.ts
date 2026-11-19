@@ -5,14 +5,14 @@ import { isOneOf } from '@arbitrary-ui/core/infer/guards';
 import { FOLDER_MODES } from '#web/workspace/listing.ts';
 import { PANES, type LinkedLayout, type Pane } from './pane-layout.ts';
 
-/** A file inside a folder the app remembers: the folder's name, and the path inside it. */
+/** Names a file inside a folder the app remembers: the folder's name, and the path inside it. */
 export interface FolderFile {
 	folder: string;
 	file: string;
 }
 
 /**
- * A folder shown in the preview: a remembered folder by its name, or the examples, `dir` inside
+ * Names a folder shown in the preview: a remembered folder by its name, or the examples, `dir` inside
  * it ('' for itself), and how it shows (`details`, `tree`, an icon size, or what its files make
  * together: `playlist`).
  */
@@ -23,17 +23,17 @@ export interface FolderPlace {
 	mode?: string;
 }
 
-/** What an address names, each part where it names it. */
+/** Holds what an address names, each part where it names it. */
 export interface Address extends LinkedLayout {
-	/** An example, as core's exampleLink names it. */
+	/** Holds an example, as core's exampleLink names it. */
 	example?: string;
-	/** A file in a remembered folder; an example named too wins. */
+	/** Holds a file in a remembered folder; an example named too wins. */
 	inFolder?: FolderFile;
-	/** A folder shown in the preview; a file named too wins. */
+	/** Holds a folder shown in the preview; a file named too wins. */
 	place?: FolderPlace;
 }
 
-/** The parameters, in the order the address writes them. */
+/** Lists the parameters, in the order the address writes them. */
 const PARAMS = [
 	'example',
 	'examples',
@@ -44,7 +44,7 @@ const PARAMS = [
 	'layout',
 	'panes'
 ] as const;
-/** The parameters that say where the reader is, as against how the window is laid out. */
+/** Lists the parameters that say where the reader is, as against how the window is laid out. */
 const PLACE_PARAMS = new Set<string>([
 	'example',
 	'examples',
@@ -87,7 +87,7 @@ export function readAddress(search: string): Address {
 }
 
 /**
- * Where an address says the reader is, without how the window is laid out: two addresses with
+ * Returns where an address says the reader is, without how the window is laid out: two addresses with
  * the same are the same place, and moving between places is a step Back undoes.
  */
 export function placeOf(search: string): string {
@@ -107,7 +107,7 @@ const STACKED: Record<string, boolean | undefined> = {
 	side: false
 };
 
-/** `preview,editor`: the first pane then the second; one name, or `layout=one`, shows one pane. */
+/** Reads panes like `preview,editor`: the first pane then the second; one name, or `layout=one`, shows one pane. */
 function linkedPanes(
 	value: string | null,
 	one: boolean
@@ -119,7 +119,7 @@ function linkedPanes(
 	return [named[0], named[1]];
 }
 
-/** What shows, for the address to name. */
+/** Holds what shows, for the address to name. */
 export interface Shown {
 	example?: string;
 	inFolder?: FolderFile;
@@ -129,7 +129,7 @@ export interface Shown {
 }
 
 /**
- * The query naming what shows, the address's other parameters (`from`) kept as they are. Paths
+ * Builds the query naming what shows, the address's other parameters (`from`) kept as they are. Paths
  * and pane lists keep their `/` and `,` as typed, which a query may hold, so the address reads.
  */
 export function addressQuery(search: string, shown: Shown): string {
@@ -165,7 +165,7 @@ const layoutName = (stacked: boolean) => (stacked ? 'stacked' : 'side');
 const readable = (s: string) =>
 	encodeURIComponent(s).replace(/%2F/gi, '/').replace(/%2C/gi, ',');
 
-/** What a remembered folder holds, as far as finding a link's file in it goes. */
+/** Describes what a remembered folder holds, as far as finding a link's file in it goes. */
 export interface FolderView {
 	entry: { id: string; kind: 'file' | 'folder'; name: string };
 	access: 'granted' | 'prompt' | 'denied';
@@ -174,7 +174,7 @@ export interface FolderView {
 }
 
 /**
- * Where a link's file is among the remembered folders: open it, the folder needs reading again,
+ * Finds where a link's file is among the remembered folders: open it, the folder needs reading again,
  * the folder doesn't have it, or no folder of that name is remembered. Folders sharing the name
  * are looked through in turn, a readable one holding the file first; its letter case aside, as a
  * disk that doesn't tell case apart would find it.

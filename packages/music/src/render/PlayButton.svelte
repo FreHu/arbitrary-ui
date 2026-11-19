@@ -2,7 +2,7 @@
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	import type { Component } from 'svelte';
 
-	/** The round play button of clips and note rolls; the icon (play, pause, stop) says what a click does. */
+	/** Draws the round play button of clips and note rolls; the icon (play, pause, stop) says what a click does. */
 	let {
 		icon: Icon,
 		label,
@@ -22,7 +22,7 @@
 	use:tooltip={title}
 	{onclick}
 >
-	<!-- Filled: solid shapes read better than outlines on the small round button. -->
+	<!-- Fills the icon: solid shapes read better than outlines on the small round button. -->
 	<Icon
 		class="icon"
 		aria-hidden="true"

@@ -1,5 +1,5 @@
 /**
- * Hostile payloads: huge or broken JSON in strings, regex worst cases, huge objects, deep
+ * Tests hostile payloads: huge or broken JSON in strings, regex worst cases, huge objects, deep
  * nesting. Each case has a time budget; one blown means a tab that freezes on real data.
  * Budgets are generous (CI machines are slow); the point is catching quadratic work.
  */

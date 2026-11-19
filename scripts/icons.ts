@@ -1,4 +1,4 @@
-// static/icon.svg as the PNG sizes an installed app needs (192 and 512 px; the manifest and the
+// Renders static/icon.svg as the PNG sizes an installed app needs (192 and 512 px; the manifest and the
 // favicon also take the SVG itself). Run after changing the icon: node scripts/icons.ts
 import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';

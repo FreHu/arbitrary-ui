@@ -13,7 +13,7 @@
 	import TextLines from './TextLines.svelte';
 
 	/**
-	 * A sequence diagram drawn in the viewer's colours: a lifeline per participant, messages going
+	 * Draws a sequence diagram in the viewer's colours: a lifeline per participant, messages going
 	 * down between them, blocks framed around what they hold. Right-click to number the messages,
 	 * leave out the participants at the bottom, show its code or take it along as SVG.
 	 */
@@ -31,7 +31,7 @@
 				measurer(svg)
 			)
 	);
-	/** Its height: down to the participants drawn again at the bottom, or just past the last row. */
+	/** Holds its height: down to the participants drawn again at the bottom, or just past the last row. */
 	const height = $derived.by(() => {
 		if (!placed) return 0;
 		return mirrored ? placed.height : placed.bottom + 10;
@@ -61,24 +61,24 @@
 	const marker = (head: Head, side: 'start' | 'end') =>
 		MARKER[head] && `url(#${uid}-${MARKER[head]}-${side})`;
 
-	/** A message's line: straight across, or out to the right and back for one to itself. */
+	/** Returns a message's line: straight across, or out to the right and back for one to itself. */
 	function path(m: PlacedMessage): string {
 		if (!m.self) return `M${m.x1},${m.y} H${m.x2}`;
 		return `M${m.x1},${m.y} H${m.x1 + 30} V${m.y + 20} H${m.x2}`;
 	}
 
-	/** Where a message's label sits: above its line, or above and right of a loop. */
+	/** Finds where a message's label sits: above its line, or above and right of a loop. */
 	function labelAt(m: PlacedMessage): [number, number] {
 		const y = m.y - m.text.height / 2 - 4;
 		return m.self ? [m.x1 + 8 + m.text.width / 2, y] : [(m.x1 + m.x2) / 2, y];
 	}
 
-	/** Outer frames first, so one inside another is drawn over it. */
+	/** Orders outer frames first, so one inside another is drawn over it. */
 	const frames = $derived(
 		placed ? [...placed.frames].sort((a, b) => a.y - b.y) : []
 	);
 
-	/** A block's kind in its corner tab: `loop`, `alt`… (a `rect` is a tint, with none). */
+	/** Returns a block's kind for its corner tab: `loop`, `alt`… (a `rect` is a tint, with none). */
 	const tab = (f: PlacedFrame) => (f.kind === 'rect' ? '' : f.kind);
 </script>
 
@@ -88,7 +88,7 @@
 		transform="translate({p.x},{y + p.height / 2})"
 	>
 		{#if p.kind === 'actor'}
-			<!-- A figure above the name, as Mermaid draws an actor. -->
+			<!-- Draws a figure above the name, as Mermaid draws an actor. -->
 			<g
 				class="actor"
 				transform="translate(0,{-p.height / 2 + 4})"

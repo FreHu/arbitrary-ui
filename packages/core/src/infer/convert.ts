@@ -4,20 +4,20 @@ import { columnKey, type ColumnKey, type Row } from './shape';
 import { currencyOf, minorDigits } from './money';
 
 /**
- * How to turn a money column into one currency. Either a per-row rate field or a fixed table.
+ * Describes how to turn a money column into one currency. Either a per-row rate field or a fixed table.
  * A rate field multiplies by default (`amount × rate`); `divide` covers "units per target" rates.
  */
 export interface Conversion {
 	to?: string;
-	/** Field on each row holding its rate. */
+	/** Names the field on each row holding its rate. */
 	rate?: string;
-	/** Fixed rates keyed by the row's currency: 1 unit of key = value units of `to`. */
+	/** Holds fixed rates keyed by the row's currency: 1 unit of key = value units of `to`. */
 	rates?: Record<string, number>;
 	divide?: boolean;
 }
 
 /**
- * The value in the target currency, rounded to its minor units like any converted price, or
+ * Returns the value in the target currency, rounded to its minor units like any converted price, or
  * undefined when the row lacks what the conversion needs. Rounding also drops float noise
  * (1595.92 × 0.9213 = 1470.3210960000001) that raw exports would otherwise show.
  */
@@ -45,7 +45,7 @@ export function convertValue(
 	return Math.round(out * f) / f;
 }
 
-/** Key of the column holding `source` converted, e.g. `amount_EUR`. */
+/** Returns the key of the column holding `source` converted, e.g. `amount_EUR`. */
 export const convertedKey = (source: string, c: Conversion): ColumnKey =>
 	columnKey(`${source}_${c.to?.toUpperCase() ?? 'converted'}`);
 
@@ -79,7 +79,7 @@ export function addConvertedColumns(
 
 const FX_WORDS = new Set(['exchange', 'fx', 'conversion', 'currency']);
 
-/** A numeric field named like a per-row exchange rate: `exchangeRate`, `fx_rate`, `fx`. */
+/** Finds a numeric field named like a per-row exchange rate: `exchangeRate`, `fx_rate`, `fx`. */
 export function detectRateField(rows: Row[]): ColumnKey | undefined {
 	const sample = rows.slice(0, 200);
 	const keys = new Set(sample.flatMap((r) => Object.keys(r.cells)));
@@ -99,7 +99,7 @@ export function detectRateField(rows: Row[]): ColumnKey | undefined {
 	return undefined;
 }
 
-/** The currency whose rows carry rate 1, i.e. the base the rates point to. */
+/** Finds the currency whose rows carry rate 1, i.e. the base the rates point to. */
 export function baseCurrency(
 	rows: Row[],
 	rateField: string
@@ -113,7 +113,7 @@ export function baseCurrency(
 	return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
 }
 
-/** Each converted column right after its source, also when the rows already carried it. */
+/** Puts each converted column right after its source, also when the rows already carried it. */
 export function withConversions(
 	columns: ColumnKey[],
 	converted: ReadonlyMap<string, ColumnKey>

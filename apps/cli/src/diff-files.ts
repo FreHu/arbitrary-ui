@@ -1,4 +1,4 @@
-// `arbitrary-ui diff`: two data files compared as the app compares files opened together, under
+// Runs `arbitrary-ui diff`: compares two data files as the app compares files opened together, under
 // the rules of a hints file among them, and the differences written as Markdown or a JSON Patch.
 import { basename } from 'node:path';
 import { parseHints } from '@arbitrary-ui/core/infer/hints';
@@ -15,13 +15,13 @@ import { overFlagHints, readData } from './export-file';
 export const DIFF_FORMATS = ['markdown', 'patch'] as const;
 
 export interface DiffOptions {
-	/** Laid over the hints file among the paths, as `export --hints` is. */
+	/** Lays over the hints file among the paths, as `export --hints` does. */
 	hints?: string;
 	format: (typeof DIFF_FORMATS)[number];
 }
 
 /**
- * The differences between the two data files among `paths`, from the first to the second (in
+ * Finds the differences between the two data files among `paths`, from the first to the second (in
  * the order the app puts them: by name for two lists of rows, else as given).
  */
 export async function diffFiles(

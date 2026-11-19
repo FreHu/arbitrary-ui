@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Under the document, small: who made what shows it. The host's setting (ViewerSettings.brand),
+	// Sits under the document, small: who made what shows it. The host's setting (ViewerSettings.brand),
 	// linking off the page, never to an app route.
 	/* eslint-disable svelte/no-navigation-without-resolve */
 	import { shownBrand } from '../brand';

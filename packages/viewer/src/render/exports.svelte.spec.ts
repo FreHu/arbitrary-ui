@@ -4,7 +4,7 @@ import dynamo from '@arbitrary-ui/examples/07-database-exports/35-dynamodb-scan.
 import firestore from '@arbitrary-ui/examples/07-database-exports/36-firestore-documents.json';
 import { show, table } from './table-testing';
 
-/** A column's cell texts, by heading, in the first table under `root`. */
+/** Reads a column's cell texts, by heading, in the first table under `root`. */
 function column(name: string, root: ParentNode = document): string[] {
 	const t = root.querySelector('.au-table') ?? table();
 	const i = [...t.querySelectorAll('thead th')].findIndex((th) =>

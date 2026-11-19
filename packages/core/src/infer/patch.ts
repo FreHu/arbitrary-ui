@@ -1,4 +1,4 @@
-// A comparison's differences handed on: as a JSON Patch (RFC 6902) that turns the first side into
+// Hands on a comparison's differences: as a JSON Patch (RFC 6902) that turns the first side into
 // the second, and as a short Markdown list a person pastes into a ticket. Both list what the page
 // shows as differing: under the comparison's rules (compare.ts), lists of objects matched by their
 // id as a pivot lines them up, a diff's rows by its key.
@@ -10,24 +10,24 @@ import type { Hints, Path } from './hints';
 import { stringify } from './json';
 import { identityField, uniqueIn } from './shape';
 
-/** One difference: where it is in the first side, as a pointer's path and as the reader names it. */
+/** Describes one difference: where it is in the first side, as a pointer's path and as the reader names it. */
 export interface Change {
 	op: 'add' | 'remove' | 'replace';
-	/** Path in the first side; `-` appends to a list. */
+	/** Locates the difference in the first side; `-` appends to a list. */
 	path: Path;
-	/** The place as the comparison names it: keys, a list item's id, a row's key. */
+	/** Names the place as the comparison does: keys, a list item's id, a row's key. */
 	label: string[];
 	before?: unknown;
 	after?: unknown;
 }
 
-/** RFC 6902's operations, the ones a comparison makes. */
+/** Lists RFC 6902's operations, the ones a comparison makes. */
 export type PatchOperation =
 	| { op: 'add' | 'replace'; path: string; value: unknown }
 	| { op: 'remove'; path: string };
 
 /**
- * What turns `a` into `b`, under `rules` (paths inside a side). Within one list, its items'
+ * Lists what turns `a` into `b`, under `rules` (paths inside a side). Within one list, its items'
  * own changes come first, then removals from the end back, then additions, so every index
  * still points where it did in `a`.
  */
@@ -141,18 +141,18 @@ function listChanges(
 	];
 }
 
-/** The field a list's items match by: the rules' `by`, else an id field every item has, unique. */
+/** Finds the field a list's items match by: the rules' `by`, else an id field every item has, unique. */
 const matchedBy = (lists: unknown[][], by: string | undefined) =>
 	uniqueIn(lists, by) ?? identityField(lists);
 
-/** An added item as a list names it: by its id, else by what it holds. */
+/** Names an added item as a list does: by its id, else by what it holds. */
 function itemName(x: unknown): string {
 	const id = isPlainObject(x) ? identityField([[x]]) : undefined;
 	return id ? String((x as Record<string, unknown>)[id]) : shown(x);
 }
 
 /**
- * A diff's differences, as diffRows found them: each matched row's own (columns only one side
+ * Lists a diff's differences, as diffRows found them: each matched row's own (columns only one side
  * has included, so the patch is whole), then removed rows from the end back, then added rows.
  */
 export function rowChanges(
@@ -196,7 +196,7 @@ export function rowChanges(
 	];
 }
 
-/** A path as a JSON Pointer (RFC 6901): `~` as `~0`, `/` as `~1`. */
+/** Writes a path as a JSON Pointer (RFC 6901): `~` as `~0`, `/` as `~1`. */
 export const pointer = (path: Path) =>
 	path
 		.map((p) => `/${String(p).replace(/~/g, '~0').replace(/\//g, '~1')}`)
@@ -214,16 +214,16 @@ export function jsonPatch(changes: Change[]): PatchOperation[] {
 	);
 }
 
-/** Past this many characters a value in the list ends in `…`. */
+/** Sets the length past which a value in the list is cut and ends in `…`. */
 const SHOWN_LENGTH = 60;
 
-/** A value as the list shows it: text as it is, anything else as JSON, cut short. */
+/** Writes a value as the list shows it: text as it is, anything else as JSON, cut short. */
 function shown(v: unknown): string {
 	const s = typeof v === 'string' ? v : (stringify(v) ?? 'null');
 	return s.length > SHOWN_LENGTH ? `${s.slice(0, SHOWN_LENGTH - 1)}…` : s;
 }
 
-/** Markdown code that holds any text: fenced by more backticks than it runs. */
+/** Wraps any text in a markdown code fence, using more backticks than the longest run inside it. */
 function code(s: string): string {
 	const run = Math.max(0, ...(s.match(/`+/g) ?? []).map((m) => m.length));
 	const fence = '`'.repeat(run + 1);
@@ -232,7 +232,7 @@ function code(s: string): string {
 }
 
 /**
- * The differences as a list to paste into a ticket, headed by what was compared. A diff's
+ * Writes the differences as a list to paste into a ticket, headed by what was compared. A diff's
  * columns only one side has are said once, not on every row.
  */
 export function markdownOf(
@@ -269,17 +269,17 @@ export function markdownOf(
 	return `${heading}\n\n${lines.map((l) => `- ${l}`).join('\n')}\n`;
 }
 
-/** What a comparison hands on: what it compared, and the differences. */
+/** Holds what a comparison hands on: what it compared, and the differences. */
 export interface Compared {
 	before: string;
 	after: string;
 	changes: Change[];
-	/** A diff's columns, for markdownOf. */
+	/** Holds a diff's columns, for markdownOf. */
 	columns?: TableDiff['columns'];
 }
 
 /**
- * The comparison a document is, at its root, as the page shows it: a diff of two lists when the
+ * Finds the comparison a document is, at its root, as the page shows it: a diff of two lists when the
  * hints' `$` asks for one, else two objects side by side. Undefined for anything else, three
  * files among them: a patch goes from one to another.
  */

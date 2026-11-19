@@ -1,7 +1,7 @@
-// Made-up lines for the landing page's live log: what a Node service logs with pino, one JSON
+// Makes up lines for the landing page's live log: what a Node service logs with pino, one JSON
 // object per line, as packages/examples/src/10-logs/43-json-lines.log has them.
 
-/** The demo tab's id: not an example's. */
+/** Holds the demo tab's id: not an example's. */
 export const LIVE = 'live-log';
 
 const ROUTES = [
@@ -40,7 +40,7 @@ const FAILURES = [
 
 let seq = 0;
 
-/** One request's line at `time`; `random` in [0, 1), as Math.random. */
+/** Builds one request's line at `time`; `random` in [0, 1), as Math.random. */
 export function logLine(time: number, random: () => number = Math.random) {
 	const [method, path] = ROUTES[Math.floor(random() ** 1.6 * ROUTES.length)];
 	const failure =
@@ -62,7 +62,7 @@ export function logLine(time: number, random: () => number = Math.random) {
 	});
 }
 
-/** The last `count` lines up to `now`, a few seconds apart. */
+/** Returns the last `count` lines up to `now`, a few seconds apart. */
 export function backlog(now: number, count: number) {
 	return Array.from({ length: count }, (_, i) =>
 		logLine(now - (count - i) * 2500 - Math.floor(Math.random() * 2000))

@@ -1,4 +1,4 @@
-// The main flows from the keyboard alone (WCAG 2.1.1, 2.4.3): what a mouse opens, keys open too, and
+// Covers the main flows from the keyboard alone (WCAG 2.1.1, 2.4.3): what a mouse opens, keys open too, and
 // closing anything puts focus back where it was, not at the top of the page.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';

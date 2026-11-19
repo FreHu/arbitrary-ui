@@ -189,31 +189,31 @@
 		path?: Path;
 		hint?: Hint;
 		depth?: number;
-		/** Header names for synthetic columns, e.g. a grouped view's counts. */
+		/** Sets header names for synthetic columns, e.g. a grouped view's counts. */
 		labels?: Record<string, string>;
-		/** False for a grouped view's own table, which shouldn't be grouped again. */
+		/** Is false for a grouped view's own table, which shouldn't be grouped again. */
 		groupable?: boolean;
-		/** Hints layered over the resolved ones, e.g. a grouped view's already-converted sums. */
+		/** Layers hints over the resolved ones, e.g. a grouped view's already-converted sums. */
 		columnOverrides?: Record<string, Hint>;
 		/** Rows are key paths and columns e.g. languages: absent cells are "missing", the footer counts coverage. */
 		pivot?: PivotKind | false;
-		/** Pivot only: each row key's path segments, for showing keys as a tree. */
+		/** Pivot only: holds each row key's path segments, for showing keys as a tree. */
 		segments?: Map<string, string[]>;
-		/** Pivot only: what the comparison lets pass as the same (the `compare` hints). */
+		/** Pivot only: holds what the comparison lets pass as the same (the `compare` hints). */
 		compareRules?: CompareRules;
-		/** Pivot only: the comparison's own controls, beside its differences toggle. */
+		/** Pivot only: adds the comparison's own controls, beside its differences toggle. */
 		comparisonMenu?: Snippet;
-		/** Set by a grouped view for its own table, which sits where the table would, not in a row. */
+		/** Is set by a grouped view for its own table, which sits where the table would, not in a row. */
 		nested?: boolean;
-		/** Between the toolbar and the table: a grouped view's grouping bar and chart. */
+		/** Shows, between the toolbar and the table, a grouped view's grouping bar and chart. */
 		belowToolbar?: Snippet;
-		/** A diff's changed cells, by row: what each held before, shown struck through. */
+		/** Holds a diff's changed cells, by row: what each held before, shown struck through. */
 		previous?: Map<RowKey, Record<string, unknown>>;
-		/** A diff's rows only one side has: totals count them on that side only. */
+		/** Marks a diff's rows only one side has: totals count them on that side only. */
 		onlyIn?: Map<RowKey, 'before' | 'after'>;
-		/** Columns the caller calculated, e.g. a grouped view's counts and sums: marked as such. */
+		/** Lists columns the caller calculated, e.g. a grouped view's counts and sums: marked as such. */
 		calculated?: ColumnKey[];
-		/** The rows the search and filters leave, each time they change: for a view that shows them too. */
+		/** Reports the rows the search and filters leave, each time they change: for a view that shows them too. */
 		onmatched?: (rows: Row[]) => void;
 		/** Shows the table as the file writes it instead (`view: "code"`); unset, the menu doesn't offer it. */
 		oncode?: () => void;
@@ -236,7 +236,7 @@
 	});
 
 	const s = settings();
-	/** Inside another table's opened row: that table scrolls, this one just grows. */
+	/** Marks a table inside another table's opened row: that table scrolls, this one just grows. */
 	const nested = untrack(() => nestedProp) ?? inTable();
 	markInTable();
 
@@ -256,7 +256,7 @@
 	});
 	const fmtCount = countFormatter();
 	const hiddenTitle = $derived(hiddenColumnsTitle(cm.hiddenLabels, fmtCount));
-	/** A pivot's keys as a tree, else the column a `tree` hint names, split at its slashes. */
+	/** Builds a pivot's keys as a tree, else the column a `tree` hint names, split at its slashes. */
 	const treeSource = $derived.by((): TreeSource | undefined => {
 		if (pivot)
 			return segments
@@ -327,7 +327,7 @@
 	} = cm;
 
 	/**
-	 * Grouping and chart as the hint sets them, until the user picks; a changed hint (edited, or
+	 * Holds grouping and chart as the hint sets them, until the user picks; a changed hint (edited, or
 	 * another document with the same columns) applies again. Primitives, so a new hint object
 	 * with the same values leaves the user's choice alone.
 	 */
@@ -339,7 +339,7 @@
 	const activeGroup = $derived(
 		groupBy && cm.available.includes(groupBy) ? groupBy : undefined
 	);
-	/** The period a date column groups by, as hinted or picked; unset picks one from the dates' span. */
+	/** Holds the period a date column groups by, as hinted or picked; unset picks one from the dates' span. */
 	let dateBucket = $derived<GroupPeriod | undefined>(hint?.period);
 
 	/**
@@ -365,14 +365,14 @@
 		y: number;
 		column?: ColumnKey;
 		cell?: unknown;
-		/** The right-clicked cell's row, which formats its value (a currency beside an amount). */
+		/** Holds the right-clicked cell's row, which formats its value (a currency beside an amount). */
 		cells?: Row['cells'];
-		/** The right-clicked row, for the host's own actions on it. */
+		/** Holds the right-clicked row, for the host's own actions on it. */
 		row?: Row['key'];
-		/** Opened from the toolbar's columns button: only the column list. */
+		/** Marks a menu opened from the toolbar's columns button: only the column list. */
 		columns?: true;
 	}>();
-	// Derived so check marks follow toggles while the menu stays open.
+	// Derives the items so check marks follow toggles while the menu stays open.
 	const menuItems = $derived.by(() => {
 		if (!menu) return [];
 		return menu.columns
@@ -426,7 +426,7 @@
 		};
 	}
 
-	/** The host's actions on the right-clicked row, above the viewer's own. */
+	/** Lists the host's actions on the right-clicked row, above the viewer's own. */
 	function hostRowItems(row: Row['key'] | undefined): MenuItem[] {
 		if (row === undefined || pivot || !s.rowActions) return [];
 		const items = s.rowActions([...path, row]);
@@ -434,7 +434,7 @@
 	}
 
 	/**
-	 * The column's actions, sort and display choices first; copying after; columns to project
+	 * Lists the column's actions, sort and display choices first; copying after; columns to project
 	 * from it last, as the list can run long. A small table has no toolbar, so selecting,
 	 * maximizing and the column list come here instead.
 	 */
@@ -536,7 +536,7 @@
 		rv.query = '';
 	}
 
-	/** The menu's sections about one column: actions, sort, colour, dates, conversion, totals. */
+	/** Lists the menu's sections about one column: actions, sort, colour, dates, conversion, totals. */
 	function columnSections(column: ColumnKey): MenuItem[] {
 		const isNumber = cm.numeric[cm.columns.indexOf(column)];
 		const items: MenuItem[] = [
@@ -604,18 +604,18 @@
 		return items;
 	}
 
-	/** The scroll box's inner width, scrollbar excluded: an open detail row fills exactly this. */
+	/** Holds the scroll box's inner width, scrollbar excluded: an open detail row fills exactly this. */
 	let boxWidth = $state(0);
 	const small = $derived(cm.rows.length <= SMALL_TABLE);
 	/** A list of bare values has no field that names its rows, so show the index. */
 	const showIndex = $derived(
 		cm.columns.length === 1 && cm.columns[0] === VALUE_COLUMN
 	);
-	/** The scrolling box around the table. */
+	/** Holds the scrolling box around the table. */
 	let box = $state<HTMLDivElement>();
-	/** The table itself: a grid, focused while selecting, so the keys reach it. */
+	/** Holds the table itself: a grid, focused while selecting, so the keys reach it. */
 	let grid = $state<HTMLTableElement>();
-	/** Selection mode: a checkbox column, keyboard navigation, actions on the selection. */
+	/** Holds selection mode: a checkbox column, keyboard navigation, actions on the selection. */
 	const sel = new RowSelection({
 		rows: () => navRows,
 		lineOf: (key) => lineIndex.get(key),
@@ -623,7 +623,7 @@
 		goToPage: (p) => (rv.page = p),
 		box: () => grid
 	});
-	/** A row's id while selecting, for the grid to name its active row to a screen reader. */
+	/** Holds a row's id while selecting, for the grid to name its active row to a screen reader. */
 	const gridId = $props.id();
 	const rowId = (key: RowKey) => `${gridId}-${lineIndex.get(key)}`;
 	/**
@@ -637,13 +637,13 @@
 		box.scrollTop = 0;
 		box.querySelector('tbody .au-row')?.scrollIntoView({ block: 'nearest' });
 	}
-	/** Shown over the whole window (see maximize.ts). */
+	/** Marks the table as shown over the whole window (see maximize.ts). */
 	let maximized = $state(false);
 	let block = $state<HTMLElement>();
-	/** The page size before maximizing, given back on restore unless the user picked another. */
+	/** Remembers the page size before maximizing, given back on restore unless the user picked another. */
 	let sizeBefore = $state<number>();
 	const MAXIMIZED_PAGE = 100;
-	/** The page size the reader chose: maximizing's window of rows is for as long as it lasts, not a choice to keep. */
+	/** Holds the page size the reader chose: maximizing's window of rows is for as long as it lasts, not a choice to keep. */
 	const chosenPageSize = $derived(
 		maximized && sizeBefore !== undefined && rv.pageSize === MAXIMIZED_PAGE
 			? sizeBefore
@@ -663,7 +663,7 @@
 		}
 		rv.page = 0;
 	}
-	/** Each row's open cell: several rows can be open at once, each showing one of its cells. */
+	/** Holds each row's open cell: several rows can be open at once, each showing one of its cells. */
 	const expanded = new SvelteMap<RowKey, ColumnKey>();
 
 	/**
@@ -680,7 +680,7 @@
 	);
 
 	/**
-	 * What the reader changed here against the hints, as edits to them. Not a pivot's or a
+	 * Collects what the reader changed here against the hints, as edits to them. Not a pivot's or a
 	 * group's table, which are made from the data rather than read from it.
 	 */
 	const viewEdits = $derived.by((): HintEdit[] =>
@@ -699,7 +699,7 @@
 					filters: filters.all
 				})
 	);
-	// After the DOM update: the rows are on the page. What scripts and profiles wait for (`au:table`).
+	// Runs after the DOM update: the rows are on the page. What scripts and profiles wait for (`au:table`).
 	$effect(() => {
 		void rv.visible;
 		performance.mark('au:table', {
@@ -707,7 +707,7 @@
 		});
 	});
 	offerViewEdits(s, () => viewEdits);
-	/** The row's open column, if it is still shown and still holds something to open. */
+	/** Finds the row's open column, if it is still shown and still holds something to open. */
 	const openColumn = (row: Row): ColumnKey | undefined => {
 		const c = expanded.get(row.key);
 		return c !== undefined
@@ -737,7 +737,7 @@
 	const candles = $derived(candlesOf(cm.rows.slice(-2000), cm.columns));
 
 	/**
-	 * A comparison's key column as wide as its longest key, closed sections included (in rem, at
+	 * Sizes a comparison's key column as wide as its longest key, closed sections included (in rem, at
 	 * the key's monospace size, its indent and padding added): opening a section then can't
 	 * reflow the table, and the columns compared share the rest equally.
 	 */
@@ -757,7 +757,7 @@
 		} else for (const r of cm.rows) measure(String(r.key).length, 1.5);
 		return widest;
 	});
-	/** On hover over a group's line: what each column compared says of that part of the keys. */
+	/** Builds the tooltip on hover over a group's line: what each column compared says of that part of the keys. */
 	function groupNote(g: TreeGroup): string | undefined {
 		const at = groupSegments(g);
 		return joinNotes(
@@ -771,7 +771,7 @@
 
 	let searchOpen = $state(false);
 	/**
-	 * Where the reader wants the page controls. Without a toolbar (a small table) or with the
+	 * Holds where the reader wants the page controls. Without a toolbar (a small table) or with the
 	 * search covering it, the controls sit below whatever the pick, so no table is left unpageable.
 	 */
 	const pagerAbove = $derived((s.paging?.controls ?? 'both') !== 'bottom');
@@ -789,7 +789,7 @@
 		rv.page = 0;
 	}
 
-	/** Whether any cell (in the first rows) opens a detail row. */
+	/** Tells whether any cell (in the first rows) opens a detail row. */
 	const expandable = $derived(
 		cm.rows
 			.slice(0, 100)
@@ -799,10 +799,10 @@
 	const refTarget = (v: unknown, c: ColumnKey) =>
 		cellRef(v, c, s.root, s.ids, s.format.locale);
 
-	/** A diff's row whose cell changed: it has a value from before. */
+	/** Tells whether a diff's row has a changed cell: it has a value from before. */
 	const wasIn = (row: Row, c: ColumnKey) =>
 		!!previous?.get(row.key) && Object.hasOwn(previous.get(row.key)!, c);
-	/** The value from before, as the column shows values; a missing one as a dash. */
+	/** Writes the value from before, as the column shows values; a missing one as a dash. */
 	function wasText(row: Row, c: ColumnKey): string {
 		const old = previous!.get(row.key)![c];
 		if (old === undefined || old === null) return '—';
@@ -820,7 +820,7 @@
 	const deltaOf = (row: Row, c: ColumnKey) =>
 		signed(c, previous?.get(row.key)?.[c], row.cells[c], row.cells);
 
-	/** Why a column isn't in the data as such: converted, calculated, or pulled up from inside a field. */
+	/** Says why a column isn't in the data as such: converted, calculated, or pulled up from inside a field. */
 	function derivedNote(c: ColumnKey): string | undefined {
 		if (cm.convertedFrom.has(c))
 			return t('table.convertedHere', {
@@ -836,7 +836,7 @@
 	const cellPath = (row: Row, c: ColumnKey) => cellPathIn(path, row.key, c);
 
 	/**
-	 * The form a schema's `oneOf` says a cell's object takes, named before its summary; the tabs
+	 * Names the form a schema's `oneOf` says a cell's object takes, before its summary; the tabs
 	 * for all of them show when it opens.
 	 */
 	function formOf(row: Row, c: ColumnKey, summary: string): string | undefined {
@@ -852,7 +852,7 @@
 		return bare(summary).startsWith(bare(name)) ? undefined : name;
 	}
 
-	/** Text too big for its column (see opensBelow): a glimpse in the cell, all of it below. */
+	/** Tells whether text is too big for its column (see opensBelow): a glimpse in the cell, all of it below. */
 	function longText(v: unknown, column: ColumnKey): v is string {
 		return (
 			typeof v === 'string'
@@ -885,8 +885,8 @@
 	}
 
 	/**
-	 * Every row's cell of a column of objects or lists, opened at once or, when all are open,
-	 * closed. Undefined for a column with nothing to open, and in a comparison, where a row
+	 * Opens every row's cell of a column of objects or lists at once or, when all are open,
+	 * closes them. Undefined for a column with nothing to open, and in a comparison, where a row
 	 * opens whole.
 	 */
 	function expandAll(column: ColumnKey) {
@@ -913,7 +913,7 @@
 	}
 
 	const primitiveKey = (row: Row, c: ColumnKey) => formatKey(pivot, row.key, c);
-	/** The field of a cell's object that is the image it wraps (`imageField`). */
+	/** Finds the field of a cell's object that is the image it wraps (`imageField`). */
 	const imageIn = (v: unknown, row: Row, c: ColumnKey) =>
 		imageField(v, primitiveKey(row, c));
 
@@ -926,7 +926,7 @@
 		return small ? 'fit' : 'fit roomy';
 	});
 
-	/** CSV of the given rows; by default every row matching the search, in the current sort. */
+	/** Turns the given rows into CSV; by default every row matching the search, in the current sort. */
 	const csvText = (of: Row[] = rv.sorted) => toCsv(cm.columns, cm.headers, of);
 
 	function downloadCsv(of: Row[] = rv.sorted) {
@@ -949,7 +949,7 @@
 			: undefined
 	);
 
-	/** A column's width in px: dragged to, else as the hints set it; unset sizes to the content. */
+	/** Gives a column's width in px: dragged to, else as the hints set it; unset sizes to the content. */
 	const sizedWidth = (c: ColumnKey) =>
 		userWidths.has(c)
 			? (userWidths.get(c) ?? undefined)
@@ -958,7 +958,7 @@
 		const w = sizedWidth(c);
 		return w === undefined ? undefined : `${w}px`;
 	};
-	/** The column whose edge is being dragged. */
+	/** Holds the column whose edge is being dragged. */
 	let resizing = $state<ColumnKey>();
 	/** The column follows the pointer from the width it had when the drag began. */
 	function startResize(e: PointerEvent, c: ColumnKey) {
@@ -983,11 +983,11 @@
 	// A wide table renders the pinned columns and those near the view; spacers stand in for the
 	// rest, so the scrollbar and the scroll position behave as if every column were there.
 	const windowing = new WindowedColumns();
-	/** Estimated widths by column, for columns not yet measured; only spacers use them. */
+	/** Holds estimated widths by column, for columns not yet measured; only spacers use them. */
 	// A cache, not state: nothing should re-run when it fills.
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity
 	const estimated = new Map<string, number>();
-	/** A column's width: as sized by the user, else as measured once rendered, estimated before. */
+	/** Gives a column's width: as sized by the user, else as measured once rendered, estimated before. */
 	function columnWidth(i: number): number {
 		const c = cm.columns[i];
 		const measured = sizedWidth(c) ?? windowing.widths.get(c);
@@ -1001,10 +1001,10 @@
 	}
 
 	let lastStrip: Strip | undefined;
-	/** Printed and too wide for the page even scaled down: how many of its columns are. */
+	/** Holds how many of a printed table's columns fit, when it is too wide for the page even scaled down. */
 	let printCut = $state<{ shown: number; total: number }>();
 	/**
-	 * The columns rows render, in one derived value. Column names, not objects, and no block per
+	 * Lists the columns rows render, in one derived value. Column names, not objects, and no block per
 	 * cell to tell a spacer from a column; and one value rather than a chain of them: a re-render
 	 * that writes state walks everything derived from it, path by path, and a chain off `columns`
 	 * made that walk take a second in nested tables. The same object comes back while the window
@@ -1026,7 +1026,7 @@
 		return (lastStrip = sameStrip(lastStrip, next) ? lastStrip : next);
 	});
 
-	/** A printed table no wider than the page: scaled down to it, but not below this. */
+	/** Limits how far a printed table is scaled down to the page: not below this. */
 	const MIN_PRINT_SCALE = 0.6;
 	$effect(() =>
 		onPrint(() => {
@@ -1063,7 +1063,7 @@
 	/** A wide table keeps its measured widths: columns out of view render as spacers. */
 	const fixedWidths = $derived(keyColumnRem !== undefined && !strip.windowed);
 	/**
-	 * A comparison no narrower than 10rem per column compared: on a phone the table scrolls
+	 * Keeps a comparison no narrower than 10rem per column compared: on a phone the table scrolls
 	 * sideways, rows and all, rather than squeezing each language to a word.
 	 */
 	const fixedMinRem = $derived(
@@ -1078,7 +1078,7 @@
 				0
 			)
 	);
-	/** Cells in a row: what a full-width cell spans. */
+	/** Counts the cells in a row: what a full-width cell spans. */
 	const span = $derived(
 		strip.lead.length
 			+ strip.shown.length
@@ -1098,11 +1098,11 @@
 		return w === undefined ? undefined : `${w}px`;
 	};
 
-	/** Rows in screen order over all pages; in a pivot tree, the visible leaves. */
+	/** Lists rows in screen order over all pages; in a pivot tree, the visible leaves. */
 	const navRows = $derived(
 		rv.lines.flatMap((l) => (l.kind === 'leaf' ? [l.row] : []))
 	);
-	/** "{selected} of {total} selected" around the bold count: the text before it and after. */
+	/** Splits "{selected} of {total} selected" around the bold count: the text before it and after. */
 	const selectedText = $derived(
 		t('table.selectedOf', {
 			selected: '\u0001',
@@ -1130,7 +1130,7 @@
 		});
 	});
 
-	/** Selection keys first (see RowSelection.handleKey), then the table's own. */
+	/** Reads selection keys first (see RowSelection.handleKey), then the table's own. */
 	function onBoxKey(e: KeyboardEvent) {
 		if (!sel.on || (e.target as Element).closest('input, select, textarea'))
 			return;
@@ -1175,12 +1175,12 @@
 		e.preventDefault();
 	}
 
-	/** Back to the rows after a popup or the search closes, so the keys keep working. */
+	/** Returns focus to the rows after a popup or the search closes, so the keys keep working. */
 	function refocus() {
 		if (sel.on) sel.focus();
 	}
 
-	/** The filter popup under the button or chip that opens it. */
+	/** Opens the filter popup under the button or chip that opens it. */
 	function openFilterUnder(e: MouseEvent, column: ColumnKey) {
 		const { x, y } = below(e.currentTarget as Element);
 		filters.open(column, x, y);
@@ -1191,7 +1191,7 @@
 		rv.page = 0;
 	}
 
-	/** The column's menu, opened under its heading as a right-click there would. */
+	/** Opens the column's menu under its heading as a right-click there would. */
 	async function headerMenu(column: ColumnKey) {
 		const find = () =>
 			box?.querySelector(`th[data-key="${CSS.escape(column)}"]`);

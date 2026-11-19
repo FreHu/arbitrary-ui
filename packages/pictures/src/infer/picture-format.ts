@@ -1,4 +1,4 @@
-// What a picture file's own headers say: its format, size, bit depth, colours, frames and DPI,
+// Reads what a picture file's own headers say: its format, size, bit depth, colours, frames and DPI,
 // and the text a PNG carries (an AI image tool's prompt and settings, a ComfyUI workflow). Read
 // from the bytes by each format's spec: PNG chunks (w3.org/TR/png-3), JPEG markers (ITU T.81)
 // with JFIF's density, GIF blocks (GIF89a), WebP's RIFF chunks, ISO BMFF's `ispe` (AVIF, HEIC),
@@ -25,17 +25,17 @@ export interface PictureFormat {
 		| 'unknown';
 	width?: number;
 	height?: number;
-	/** Bits per channel. */
+	/** Holds the bits per channel. */
 	bitDepth?: number;
-	/** `RGB`, `RGB with alpha`, `grayscale`, `palette`, `CMYK`… */
+	/** Names the colour model: `RGB`, `RGB with alpha`, `grayscale`, `palette`, `CMYK`… */
 	color?: string;
-	/** More than one: an animation's frames. */
+	/** Counts the frames, more than one for an animation. */
 	frames?: number;
-	/** Pixels per inch the file asks to be printed at. */
+	/** Holds the pixels per inch the file asks to be printed at. */
 	dpi?: number;
-	/** A PNG's text chunks (tEXt, zTXt, iTXt), by keyword. */
+	/** Holds a PNG's text chunks (tEXt, zTXt, iTXt), by keyword. */
 	text?: Record<string, string>;
-	/** A block of EXIF (TIFF) data where exifr wouldn't find it itself: a WebP's EXIF chunk. */
+	/** Holds a block of EXIF (TIFF) data where exifr wouldn't find it itself: a WebP's EXIF chunk. */
 	exif?: Uint8Array;
 }
 
@@ -48,7 +48,7 @@ const PNG_COLOR: Record<number, string> = {
 };
 
 /**
- * Whether a file's first bytes are a picture, by its format's signature. A BMP's two letters
+ * Decides whether a file's first bytes are a picture, by its format's signature. A BMP's two letters
  * also need its header's size, or a CSV starting "BMW," would be one.
  */
 export function isPicture(head: Uint8Array): boolean {
@@ -76,7 +76,7 @@ export async function pictureFormat(bytes: Uint8Array): Promise<PictureFormat> {
 	return { format: 'unknown' };
 }
 
-/** zlib-wrapped data (zTXt, a compressed iTXt) inflated; undefined if it won't. */
+/** Inflates zlib-wrapped data (zTXt, a compressed iTXt); returns undefined if it won't. */
 async function inflate(data: Uint8Array): Promise<Uint8Array | undefined> {
 	try {
 		const stream = new Blob([data as Uint8Array<ArrayBuffer>])
@@ -126,7 +126,7 @@ async function png(bytes: Uint8Array): Promise<PictureFormat> {
 	return out;
 }
 
-/** A text chunk's text after its keyword: tEXt as written, zTXt inflated, iTXt as its flag says. */
+/** Reads a text chunk's text after its keyword: tEXt as written, zTXt inflated, iTXt as its flag says. */
 async function chunkText(
 	type: string,
 	rest: Uint8Array,
@@ -200,7 +200,7 @@ function jpeg(bytes: Uint8Array): PictureFormat {
 	return out;
 }
 
-/** GIF: the screen's size, and its frames counted by their image descriptors. */
+/** Reads GIF: the screen's size, and its frames counted by their image descriptors. */
 function gif(bytes: Uint8Array): PictureFormat {
 	const out: PictureFormat = {
 		format: 'GIF',
@@ -263,7 +263,7 @@ function webp(bytes: Uint8Array): PictureFormat {
 	return out;
 }
 
-/** AVIF and HEIC: the brand in `ftyp`, the size in the image's `ispe` property. */
+/** Reads AVIF and HEIC: the brand in `ftyp`, the size in the image's `ispe` property. */
 function isoBmff(bytes: Uint8Array): PictureFormat {
 	const brand = ascii(bytes, 8, 4);
 	const format = brand === 'avif' || brand === 'avis' ? 'AVIF' : 'HEIC';
@@ -278,7 +278,7 @@ function isoBmff(bytes: Uint8Array): PictureFormat {
 	return { format };
 }
 
-/** BMP: its size; the height is negative for a picture stored top down. */
+/** Reads BMP: its size; the height is negative for a picture stored top down. */
 function bmp(bytes: Uint8Array): PictureFormat {
 	return {
 		format: 'BMP',

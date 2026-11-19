@@ -1,4 +1,4 @@
-// Markets: prices keep the instrument's digits, changes are signed, volumes and market caps
+// Formats markets: prices keep the instrument's digits, changes are signed, volumes and market caps
 // are scanned compactly, a leverage is a multiplier.
 import type { Hint } from './hints';
 import type { Formatted, FormatOptions } from './values';
@@ -15,7 +15,7 @@ import { decimalsOf, numericOf, ownDecimals } from './number-format';
 import { unitOf } from './units';
 import { numberFormat } from '../i18n/intl';
 
-/** Keys that name a price: their digits are the instrument's, not a display default. */
+/** Lists keys that name a price: their digits are the instrument's, not a display default. */
 export const PRICE_WORDS = new Set([
 	'price',
 	'last',
@@ -36,7 +36,7 @@ export const PRICE_WORDS = new Set([
 	'settlement',
 	'vwap'
 ]);
-/** Keys that name a change: signed and coloured, unlike a price level. */
+/** Lists keys that name a change: signed and coloured, unlike a price level. */
 export const CHANGE_WORDS = new Set([
 	'change',
 	'delta',
@@ -45,7 +45,7 @@ export const CHANGE_WORDS = new Set([
 	'loss',
 	'profit'
 ]);
-/** Keys whose numbers are scanned compactly: 41.7K, 2.7B, 1.31T. */
+/** Decides whether a key is one whose numbers are scanned compactly: 41.7K, 2.7B, 1.31T. */
 const isCompactKey = (words: string[]): boolean =>
 	words.includes('volume')
 	|| words.includes('turnover')
@@ -53,7 +53,7 @@ const isCompactKey = (words: string[]): boolean =>
 	|| words.includes('fdv')
 	|| (words.includes('fully') && words.includes('valuation'));
 
-/** The decimals a row's own `tickSize` states, for a price: "0.01000000" is 2. */
+/** Finds the decimals a row's own `tickSize` states, for a price: "0.01000000" is 2. */
 function tickDecimals(parent: unknown): number | undefined {
 	if (!isPlainObject(parent)) return undefined;
 	for (const key of ['tickSize', 'tickSz', 'pricePrecision']) {
@@ -69,7 +69,7 @@ function tickDecimals(parent: unknown): number | undefined {
 }
 
 /**
- * The digits a number keeps: those it is written with (`sourceDecimals`); a price or an amount, a
+ * Returns the digits a number keeps: those it is written with (`sourceDecimals`); a price or an amount, a
  * row's tick size, else the data's own decimals (a price floors at 2, so 65,414 reads 65,414.00);
  * an amount in a named currency keeps that currency's, or more where it is written with more.
  */
@@ -104,7 +104,7 @@ export function digitsFor(
 }
 
 /**
- * The digits the numbers are written with, where they say what is shown: not a percentage's (0.125
+ * Returns the digits the numbers are written with, where they say what is shown: not a percentage's (0.125
  * is 12.5%) and not under a multiplier.
  */
 function writtenDigits(hint: Hint | undefined): number | undefined {
@@ -114,14 +114,14 @@ function writtenDigits(hint: Hint | undefined): number | undefined {
 	return d;
 }
 
-/** A large scanned number: 41.7K, 2.7B, 1.31T, in the reader's locale. */
+/** Writes a large scanned number: 41.7K, 2.7B, 1.31T, in the reader's locale. */
 const compactText = (n: number, o: FormatOptions): string =>
 	numberFormat(o.locale, {
 		notation: 'compact',
 		maximumFractionDigits: 2
 	}).format(n);
 
-/** A leverage or a scanned number, by its key; undefined for any other number. */
+/** Formats a leverage or a scanned number, by its key; returns undefined for any other number. */
 export function marketNumber(
 	n: number,
 	raw: string,

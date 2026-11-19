@@ -47,14 +47,14 @@
 	}: { value: Record<string, unknown>; path?: Path; depth?: number } = $props();
 
 	const s = settings();
-	/** The document's own missing fields: nested objects show theirs on their title instead. */
+	/** Holds the document's own missing fields: nested objects show theirs on their title instead. */
 	const rootMissing = $derived(path.length ? undefined : missingTitle(s, path));
-	/** The forms a schema's `oneOf` offers this object: tabs above its fields. */
+	/** Holds the forms a schema's `oneOf` offers this object: tabs above its fields. */
 	const variant = $derived(variantAt(s, path));
 	const open = $derived(variant && openBranch(variant));
 	const uid = $props.id();
 	const tabId = (i: number) => `${uid}-form-${i}`;
-	// Started here, inside this object: a plugin's context reaches its fields.
+	// Starts here, inside this object: a plugin's context reaches its fields.
 	const layouts = objectLayouts();
 
 	/** Fields that render on one line go in the grid; structures get their own section. */
@@ -73,24 +73,24 @@
 	}
 
 	const isCode = (v: unknown) => typeof v === 'string' && !!detectCode(v);
-	/** On hover over a field's name: what it means, when hints or a schema say, then its key. */
+	/** Builds the tooltip on hover over a field's name: what it means, when hints or a schema say, then its key. */
 	const fieldTip = (f: Field, key: string | undefined) =>
 		[f.hint?.description, key].filter(Boolean).join('\n') || undefined;
 
 	interface Field {
-		/** This object's own key for the field; identifies it here. */
+		/** Holds this object's own key for the field; identifies it here. */
 		id: string;
-		/** The key of what renders: the last one when single-key levels were folded. */
+		/** Holds the key of what renders: the last one when single-key levels were folded. */
 		key: string;
 		value: unknown;
 		hint: Hint | undefined;
 		label: string;
-		/** Folded levels, outermost first: `Analytics › Actions › On view`. */
+		/** Lists folded levels, outermost first: `Analytics › Actions › On view`. */
 		labels: string[];
 		path: Path;
 	}
 
-	/** Levels one heading holds at most; more don't read as a heading anyway. */
+	/** Limits how many levels one heading holds; more don't read as a heading anyway. */
 	const FOLDED = 8;
 
 	/**
@@ -149,7 +149,7 @@
 		}
 		return out;
 	});
-	/** With nothing left to show: how many fields the hints hide, so the object doesn't open empty. */
+	/** Counts how many fields the hints hide when nothing is left to show, so the object doesn't open empty. */
 	const hiddenCount = $derived(
 		fields.length
 			? 0
@@ -159,7 +159,7 @@
 	const inlineAll = $derived(
 		shown.filter((f) => isInline(f.value, f.key, f.hint))
 	);
-	/** As the plugins lay out the one-line fields: rows of their own, a column beside them. */
+	/** Holds how the plugins lay out the one-line fields: rows of their own, a column beside them. */
 	const layout = $derived.by(() => {
 		const fields = inlineAll.map((f) => ({ key: f.key, value: f.value }));
 		const wholeRow: string[] = [];
@@ -175,7 +175,7 @@
 		}
 		return { wholeRow, aside };
 	});
-	/** A column of its own, right of the fields where the object is wide enough, else under them. */
+	/** Puts a column of its own right of the fields where the object is wide enough, else under them. */
 	const aside = $derived(
 		layout.aside === undefined
 			? undefined
@@ -216,9 +216,9 @@
 		});
 	});
 
-	/** Sections whose list shows each item's position, turned on from the section's header. */
+	/** Holds the sections whose list shows each item's position, turned on from the section's header. */
 	const indexed = $state<Record<string, boolean>>({});
-	/** A list whose items' positions can mean something: several of them, not plain text (bullets). */
+	/** Tells whether a list's items' positions can mean something: several of them, not plain text (bullets). */
 	function numberable(f: Field): boolean {
 		const v = unwrap(f.value);
 		return (

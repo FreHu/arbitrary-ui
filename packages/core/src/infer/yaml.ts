@@ -23,7 +23,7 @@ const toJs = (doc: Document) =>
 	});
 
 /**
- * YAML 1.2 (core schema: dates stay strings, `yes` stays a string). A file of several
+ * Reads YAML 1.2 (core schema: dates stay strings, `yes` stays a string). A file of several
  * documents (`---`) reads as a list of them. A key a mapping repeats keeps its last value, as
  * JSON.parse does; `duplicates` lists them.
  */
@@ -50,12 +50,12 @@ export const parseYaml = (text: string): unknown => readYaml(text).value;
 
 export const isYamlName = (name: string) => /\.ya?ml$/i.test(name);
 
-/** How many documents (`---`) the text holds: parseYaml reads more than one as a list. */
+/** Counts the documents (`---`) the text holds: parseYaml reads more than one as a list. */
 export const yamlDocumentCount = (text: string) =>
 	parseAllDocuments(text).length;
 
 /**
- * YAML text of `value`; with `documents`, a list's items as documents of their own, as parseYaml
+ * Writes `value` as YAML text; with `documents`, a list's items as documents of their own, as parseYaml
  * read them. Long strings stay on one line.
  */
 export function stringifyYaml(value: unknown, documents = false): string {
@@ -66,7 +66,7 @@ export function stringifyYaml(value: unknown, documents = false): string {
 }
 
 /**
- * A comment as written, its `#` gone: lines kept, each trimmed. Only the paragraph nearest the
+ * Turns a comment into text, its `#` gone: lines kept, each trimmed. Only the paragraph nearest the
  * key: a blank line sets a file's header, or a note about what follows, apart from it.
  */
 const commentText = (c: string | null | undefined) =>
@@ -80,7 +80,7 @@ const commentText = (c: string | null | undefined) =>
 		.trim() || undefined;
 
 /**
- * The comments in a YAML file as descriptions of what they describe, the way a JSON Schema's
+ * Reads the comments in a YAML file as descriptions of what they describe, the way a JSON Schema's
  * `description`s are: a comment above a key, or after its value on the same line, describes that
  * key; above a list item, that item. Keyed by path, as hints. A key inside list items describes
  * that field in every item (`$.orders[*].amount`), so a table's column heading shows it.

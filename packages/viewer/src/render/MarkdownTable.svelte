@@ -5,7 +5,7 @@
 	import Value from './Value.svelte';
 
 	/**
-	 * A markdown file's table: rows of the text its cells show, for sorting and filtering, and
+	 * Renders a markdown file's table: rows of the text its cells show, for sorting and filtering, and
 	 * each cell written with markup rendering it. It stays a table at any size, one row included:
 	 * the writer drew one. A hint's `view` still wins.
 	 */

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { dragSideways, hintsOf, show, text } from './table-testing';
 
-// As Playwright's ariaSnapshot() writes a page: in a run's steps, one per row.
+// Holds a page as Playwright's ariaSnapshot() writes it: in a run's steps, one per row.
 const snapshot = `- banner:
   - link "Home":
     - /url: https://example.com/
@@ -58,7 +58,7 @@ describe('a path or an ID too wide for its column', () => {
 				note: 'Left with a neighbour.'
 			}
 		]);
-		/** What shows: the value, and its end when that's repeated beside it. */
+		/** Reads what shows: the value, and its end when that's repeated beside it. */
 		const shown = () =>
 			[...document.querySelectorAll<HTMLElement>('.au-ellipsis')]
 				.slice(0, 2)

@@ -1,18 +1,18 @@
 /**
- * Freeze recorder, page side: breadcrumbs of what the user did, and a heartbeat carrying
+ * Records freezes, page side: breadcrumbs of what the user did, and a heartbeat carrying
  * resize, frame and long-task counts. The worker (freeze.worker.ts) keeps the record and saves
  * it when the heartbeat stops; the next load reports it.
  */
 import type { Beat, Crumb } from './freeze-store';
 
 const BEAT_MS = 250;
-/** Resize callbacks per second that only a layout feedback loop produces. */
+/** Sets the resize callbacks per second that only a layout feedback loop produces. */
 const RESIZE_STORM = 400;
 
 let worker: Worker | undefined;
 const post = (m: unknown) => worker?.postMessage(m);
 
-/** "button "Bar" in .au-grouped": enough to find the control again. */
+/** Describes an element, e.g. "button "Bar" in .au-grouped": enough to find the control again. */
 function describe(el: Element | null): string {
 	if (!el) return '?';
 	const target =
@@ -29,7 +29,7 @@ function describe(el: Element | null): string {
 	return `${tag}${label ? ` "${label}"` : ''}${where(target)}`;
 }
 
-/** The nearest app class: `.au-bars`, `.au-table-block`… */
+/** Finds the nearest app class: `.au-bars`, `.au-table-block`… */
 function where(el: Element): string {
 	for (let e: Element | null = el; e; e = e.parentElement)
 		for (const c of e.classList) if (c.startsWith('au-')) return ` in .${c}`;

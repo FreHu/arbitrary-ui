@@ -2,7 +2,7 @@ import type { Example } from '@arbitrary-ui/core/examples';
 import { musicExamples } from '@arbitrary-ui/music/examples/index';
 
 /**
- * The shipped plugins' examples, by plugin name: a build lists a plugin's here beside it in
+ * Holds the shipped plugins' examples, by plugin name: a build lists a plugin's here beside it in
  * plugins.ts. Only a host with an example library imports this (the web app): a single-file build
  * (the exported page, the VS Code webview) can't split code, so it would carry every example inlined.
  */

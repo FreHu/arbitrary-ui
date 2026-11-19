@@ -1,5 +1,5 @@
 /**
- * `npm run check` and `npm run lint`: their steps run at once, each timed, then the total. A step's
+ * Runs `npm run check` and `npm run lint`: their steps run at once, each timed, then the total. A step's
  * own output shows only when it found something (an error, a warning, a file to format).
  *
  *   node scripts/check.ts types | lint
@@ -18,11 +18,11 @@ interface Step {
 	cwd?: string;
 	/** Run first, on its own: what the other steps read. */
 	before?: true;
-	/** Its output only when it fails: a passing run's report is noise. */
+	/** Shows its output only when it fails: a passing run's report is noise. */
 	quietWhenPassing?: true;
 }
 
-/** A tsconfig of its own, as the editor reads that package; tsc keeps what it checked for the next run. */
+/** Checks a package against a tsconfig of its own, as the editor reads it; tsc keeps what it checked for the next run. */
 const tscStep = (dir: string): Step => ({
 	name: dir,
 	args: [

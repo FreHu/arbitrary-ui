@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { validate } from './validate';
 
-// The 100k-row orders as the huge example has them, against a schema that checks every field.
+// Validates the 100k-row orders as the huge example has them, against a schema that checks every field.
 const N = 100_000;
 const STATUSES = [
 	'delivered',

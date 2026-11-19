@@ -8,7 +8,7 @@
 	const sound = $derived((f as AudioFormatted).data);
 	const stage = stageDepth();
 
-	/** A sound's title and artist, from the object holding it: what a full-screen picture names. */
+	/** Reads a sound's title and artist from the object holding it: what a full-screen picture names. */
 	function songHeading(of: unknown): string | undefined {
 		if (typeof of !== 'object' || of === null) return undefined;
 		const o = of as Record<string, unknown>;
@@ -19,7 +19,7 @@
 	}
 </script>
 
-<!-- A player per sound: another song in this place starts afresh, its own waveform, time and
+<!-- Makes a player per sound: another song in this place starts afresh, its own waveform, time and
      picture, not the last one's. -->
 {#key sound.src}
 	<AudioClip

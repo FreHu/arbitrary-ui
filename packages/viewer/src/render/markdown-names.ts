@@ -7,7 +7,7 @@ import {
 	SECTION_SEPARATOR
 } from '@arbitrary-ui/core/infer/markdown-sections';
 
-/** Languages that are formats, named in capitals as formats are: `sql` is SQL. */
+/** Lists the languages that are formats, named in capitals as formats are: `sql` is SQL. */
 const FORMATS = new Set([
 	'csv',
 	'css',
@@ -28,7 +28,7 @@ const languageName = (lang: string) =>
 	FORMATS.has(lang.toLowerCase()) ? lang.toUpperCase() : lang;
 
 /**
- * A place in a markdown file named for a reader: the headings it sits under, then what it is
+ * Names a place in a markdown file for a reader: the headings it sits under, then what it is
  * there (a fenced block's language, a table row's place and field, each by `segment`):
  * "10:49:37 · clone test ticket › SQL". Undefined above the first heading and in the front matter,
  * where the path's own labels name it. `offset` is where in a text block's text, for a path to
@@ -54,7 +54,7 @@ export function markdownPlaceName(
 	return [section, ...more].join(SECTION_SEPARATOR);
 }
 
-/** Where a search's match is in a markdown file, by name (see markdownPlaceName). */
+/** Names where a search's match is in a markdown file (see markdownPlaceName). */
 export function markdownHitName(
 	doc: unknown,
 	hit: {

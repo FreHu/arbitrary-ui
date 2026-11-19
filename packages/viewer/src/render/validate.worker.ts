@@ -14,22 +14,22 @@ import {
 
 export interface CheckRequest {
 	id: number;
-	/** The document itself, when there's no `source` for it. */
+	/** Holds the document itself, when there's no `source` for it. */
 	value?: unknown;
 	source?: DocSource;
-	/** The schema's text, and the files its `$ref`s reach by path from its folder. */
+	/** Holds the schema's text, and the files its `$ref`s reach by path from its folder. */
 	schema: string;
 	files: Record<string, string>;
 }
 
-/** Two answers to each request: the errors first, then the forms its values take (variants.ts). */
+/** Gives two answers to each request: the errors first, then the forms its values take (variants.ts). */
 export type CheckResult =
 	| {
 			id: number;
 			kind: 'errors';
 			errors: SchemaError[];
 			total: number;
-			/** Why it couldn't be checked (validate.ts). */
+			/** Says why it couldn't be checked (validate.ts). */
 			unchecked?: string;
 	  }
 	| ({ id: number; kind: 'variants' } & Variants);

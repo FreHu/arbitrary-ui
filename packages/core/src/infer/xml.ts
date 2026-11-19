@@ -1,4 +1,4 @@
-// XML as the app's document model, by Goessner's convention ("Converting Between XML and JSON",
+// Reads XML as the app's document model, by Goessner's convention ("Converting Between XML and JSON",
 // XML.com, 2006), the one fast-xml-parser and xml2js follow too: the root element is the one key,
 // an attribute is `@name`, an element's text beside attributes or elements is `#text`, an element
 // holding text alone is that text, an empty one null. Two choices are the document's, not the
@@ -22,13 +22,13 @@ import {
 import type { TextRange } from './locate';
 import { setOwn } from './record';
 
-/** Files named as XML data: `.xml`, and feeds (`.rss`, `.atom`). SVG is a drawing, not data. */
+/** Tells whether a name is XML data: `.xml`, and feeds (`.rss`, `.atom`). SVG is a drawing, not data. */
 export const isXmlName = (name: string) => /\.(xml|rss|atom)$/i.test(name);
 
-/** Opens with an XML declaration (`<?xml version="1.0"?>`), a byte order mark or blanks before it. */
+/** Tells whether text opens with an XML declaration (`<?xml version="1.0"?>`), a byte order mark or blanks before it. */
 export const hasXmlDeclaration = (text: string) => /^\s*<\?xml[\s?]/.test(text);
 
-/** Opens like markup: a tag, a declaration, a comment or a doctype. */
+/** Tells whether text opens like markup: a tag, a declaration, a comment or a doctype. */
 export const looksXml = (text: string) => /^\s*<[?!A-Za-z_:]/.test(text);
 
 export const ATTRIBUTE_PREFIX = '@';
@@ -38,17 +38,17 @@ interface Element {
 	name: string;
 	attributes: [string, string][];
 	children: Element[];
-	/** Runs of text and CDATA, split where an element comes between them. */
+	/** Holds runs of text and CDATA, split where an element comes between them. */
 	text: string[];
-	/** The comments right above it, among its siblings. */
+	/** Holds the comments right above it, among its siblings. */
 	comments: string[];
-	/** Offsets of its `<`, of its start tag's end, and of its end tag's end. */
+	/** Holds the offsets of its `<`, of its start tag's end, and of its end tag's end. */
 	start: number;
 	tagEnd: number;
 	end: number;
 }
 
-/** The text read as elements. Throws the parser's error on text that isn't well-formed. */
+/** Reads the text as elements. Throws the parser's error on text that isn't well-formed. */
 function parseTree(text: string): Element {
 	const parser = new SaxesParser({ position: true });
 	const stack: Element[] = [];
@@ -107,25 +107,25 @@ function parseTree(text: string): Element {
 	return root;
 }
 
-/** The text of an element: its runs trimmed, the filled ones joined; undefined for none. */
+/** Returns the text of an element: its runs trimmed, the filled ones joined; undefined for none. */
 function textOf(el: Element): string | undefined {
 	const parts = el.text.map((t) => t.trim()).filter(Boolean);
 	return parts.length ? parts.join(' ') : undefined;
 }
 
-/** A path by element names alone, list positions left out: what one table column shares. */
+/** Builds a path by element names alone, list positions left out: what one table column shares. */
 const childKey = (key: string, name: string) => `${key}/${name}`;
 
 interface Shape {
-	/** Paths whose element repeats among its siblings somewhere. */
+	/** Holds the paths whose element repeats among its siblings somewhere. */
 	lists: Set<string>;
-	/** Paths whose element has attributes or elements somewhere. */
+	/** Holds the paths whose element has attributes or elements somewhere. */
 	objects: Set<string>;
-	/** Each attribute's and each text's path: whether every value read as a number, a boolean. */
+	/** Holds each attribute's and each text's path: whether every value read as a number, a boolean. */
 	reads: Map<string, { number: boolean; boolean: boolean }>;
 }
 
-/** What the document's elements share, path by path (see the file's head). */
+/** Finds what the document's elements share, path by path (see the file's head). */
 function shapeOf(root: Element): Shape {
 	const shape: Shape = {
 		lists: new Set(),
@@ -156,7 +156,7 @@ function shapeOf(root: Element): Shape {
 	return shape;
 }
 
-/** The children of an element by name, in the order each name first appears. */
+/** Groups the children of an element by name, in the order each name first appears. */
 function byName(el: Element): Map<string, Element[]> {
 	const groups = new Map<string, Element[]>();
 	for (const child of el.children) {
@@ -194,13 +194,13 @@ function valueOf(el: Element, key: string, shape: Shape): unknown {
 export interface XmlRead {
 	value: Record<string, unknown>;
 	/**
-	 * Hints the file gives itself: its comments, as descriptions of the elements below them
+	 * Holds the hints the file gives itself: its comments, as descriptions of the elements below them
 	 * (see xmlComments), and its third level's sections open (see openBelowRoot).
 	 */
 	comments: Hints;
 }
 
-/** XML text as the document model (see the file's head). Throws on text that isn't well-formed. */
+/** Reads XML text as the document model (see the file's head). Throws on text that isn't well-formed. */
 export function parseXml(text: string): XmlRead {
 	const root = parseTree(text);
 	const shape = shapeOf(root);
@@ -213,7 +213,7 @@ export function parseXml(text: string): XmlRead {
 }
 
 /**
- * The sections a document's top two levels would be if the root element weren't one: a feed's
+ * Lists the sections a document's top two levels would be if the root element weren't one: a feed's
  * items (`$.rss.channel.item`) sit where a JSON feed's would sit one level up, and open as those
  * would. Under a list (`testsuite`, a table's rows) nothing: those are cells.
  */
@@ -232,7 +232,7 @@ function openBelowRoot(root: Element, shape: Shape): string[] {
 }
 
 /**
- * Comments as descriptions of the element right below them, the way YAML's describe the key below:
+ * Turns comments into descriptions of the element right below them, the way YAML's describe the key below:
  * above one item of a list, that item; inside list items, that element in every item, so a
  * table's column heading shows it. Keyed by path, as hints.
  */
@@ -262,7 +262,7 @@ function xmlComments(root: Element, shape: Shape): Hints {
 	return out;
 }
 
-/** The text last asked about, read: a cursor moving through unchanged text doesn't parse it again. */
+/** Remembers the text last asked about, read, so a cursor moving through unchanged text doesn't parse it again. */
 let last: { text: string; root: Element; shape: Shape } | undefined;
 function read(text: string) {
 	if (last?.text !== text) {
@@ -276,7 +276,7 @@ function read(text: string) {
 	return last;
 }
 
-/** Where an attribute sits in its element's start tag: its name and value. */
+/** Finds where an attribute sits in its element's start tag: its name and value. */
 function attributeRange(
 	text: string,
 	el: Element,
@@ -292,7 +292,7 @@ function attributeRange(
 }
 
 /**
- * Where the value at `path` sits in XML text: its element, start tag to end tag, or an attribute
+ * Finds where the value at `path` sits in XML text: its element, start tag to end tag, or an attribute
  * in it. A path the text doesn't have all of lands on the deepest element it does have; text that
  * isn't well-formed, nowhere.
  */
@@ -332,7 +332,7 @@ export function locateXml(text: string, path: Path): TextRange | undefined {
 	return whole(el);
 }
 
-/** The path of the value at `offset` in XML text: the deepest element around it, or its attribute. */
+/** Finds the path of the value at `offset` in XML text: the deepest element around it, or its attribute. */
 export function xmlPathAt(text: string, offset: number): Path {
 	let doc;
 	try {

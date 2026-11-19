@@ -1,5 +1,5 @@
 /**
- * CSV parsing on 10k and 100k rows (the huge example's orders, written as CSV): each step of
+ * Times CSV parsing on 10k and 100k rows (the huge example's orders, written as CSV): each step of
  * reading a pasted or opened file, so a slow one shows by name.
  *
  *   npx vitest bench --run packages/core/src/infer/csv.bench.ts

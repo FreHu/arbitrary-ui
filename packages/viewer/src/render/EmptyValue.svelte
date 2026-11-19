@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { tooltip } from './tooltip';
-	/** An empty list or object, as written, like "" and null: [] and {}. */
+	/** Shows an empty list or object, as written, like "" and null: [] and {}. */
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 
 	let { list }: { list: boolean } = $props();

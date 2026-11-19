@@ -1,23 +1,23 @@
 import { inStore } from '#web/idb.ts';
 
-/** A user action just before a freeze. */
+/** Records a user action just before a freeze. */
 export interface Crumb {
 	t: number;
-	/** click, contextmenu, key, change */
+	/** Names the kind: click, contextmenu, key, change */
 	kind: string;
-	/** What was acted on: "button "Bar" in .au-grouped", "select = 32-midi-song". */
+	/** Describes what was acted on: "button "Bar" in .au-grouped", "select = 32-midi-song". */
 	what: string;
 }
 
-/** The page's pulse, four times a second. */
+/** Records the page's pulse, four times a second. */
 export interface Beat {
 	t: number;
-	/** ResizeObserver callbacks since the last beat. */
+	/** Counts ResizeObserver callbacks since the last beat. */
 	resizes: number;
-	/** Elements those callbacks were about, most first. */
+	/** Lists elements those callbacks were about, most first. */
 	resized: string[];
 	frames: number;
-	/** Longest main-thread task since the last beat, ms. */
+	/** Holds the longest main-thread task since the last beat, ms. */
 	longestTask: number;
 }
 
@@ -27,7 +27,7 @@ export interface Report {
 	url: string;
 	crumbs: Crumb[];
 	beats: Beat[];
-	/** Set when the page answered again; absent when it never did (killed or reloaded). */
+	/** Is set when the page answered again; absent when it never did (killed or reloaded). */
 	recoveredAfterMs?: number;
 }
 
@@ -38,7 +38,7 @@ export async function saveReport(report: Report): Promise<void> {
 	await inStore(DB, STORE, 'readwrite', (s) => s.put(report, 'last'));
 }
 
-/** The last freeze, removed once read so it's reported once. */
+/** Returns the last freeze, removing it once read so it's reported once. */
 export const takeReport = () =>
 	inStore(DB, STORE, 'readwrite', (s) => {
 		const get = s.get('last') as IDBRequest<Report | undefined>;
@@ -46,7 +46,7 @@ export const takeReport = () =>
 		return get;
 	});
 
-/** The report as text to paste into a bug: actions, then the pulse leading up to it. */
+/** Turns the report into text to paste into a bug: actions, then the pulse leading up to it. */
 export function reportText(r: Report): string {
 	const t0 = r.lastBeatAt;
 	const rel = (t: number) => `${((t - t0) / 1000).toFixed(1)}s`;

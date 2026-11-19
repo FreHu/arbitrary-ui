@@ -1,5 +1,5 @@
 /**
- * A short message at the bottom of the window that goes by itself, read out by screen readers.
+ * Shows a short message at the bottom of the window that goes by itself, read out by screen readers.
  * Placed inside the viewer `near` sits in, so it takes that viewer's theme; drawn in the top layer.
  */
 export function toast(message: string, near?: Element | null, ms = 5000) {

@@ -1,5 +1,5 @@
 /**
- * CSS a document brings (the file's own beside it, a theme) as the page may take it: while the
+ * Returns the CSS a document brings (the file's own beside it, a theme) as the page may take it: while the
  * reader hasn't turned web media on (WebMedia), without what would load from the web. Walked as the
  * browser parsed it, so escapes (`u\72l(`), comments and quotes can't hide an address.
  */
@@ -40,7 +40,7 @@ function stripDeclarations(style: CSSStyleDeclaration) {
 
 const namesWebAddress = (css: string) => addressesIn(css).some(isWebAddress);
 
-/** Whether the page would fetch `address` from another site than its own (http or https). */
+/** Tells whether the page would fetch `address` from another site than its own (http or https). */
 function isWebAddress(address: string): boolean {
 	let url: URL;
 	try {
@@ -55,14 +55,14 @@ function isWebAddress(address: string): boolean {
 }
 
 /**
- * Every `url()` and string in a piece of CSS, escapes read as CSS reads them. A string counts
+ * Lists every `url()` and string in a piece of CSS, with escapes read as CSS reads them. A string counts
  * because `image-set("…")`, `@import "…"` and a custom property's value can each be an address.
  */
 export function addressesIn(css: string): string[] {
 	const out: string[] = [];
 	let i = 0;
 	const at = (k = 0) => css[i + k] ?? '';
-	/** The escape at `i` (a backslash), decoded; `i` moves past it. */
+	/** Decodes the escape at `i` (a backslash) and moves `i` past it. */
 	const escape = (): string => {
 		i++;
 		const hex = /^[0-9a-f]{1,6}/i.exec(css.slice(i, i + 6))?.[0];

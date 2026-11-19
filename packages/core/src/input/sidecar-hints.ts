@@ -1,4 +1,4 @@
-// What the files beside the data make of it, as the web app reads them: the hints, with the labels
+// Works out what the files beside the data make of it, as the web app reads them: the hints, with the labels
 // in the reader's language laid over them, and what the data's JSON Schema says beneath. What
 // they say wrong comes with them, by file, for every host to show.
 import {
@@ -14,28 +14,28 @@ import { parseJson } from '../infer/json';
 import { schemaHintsOf } from '../infer/schema';
 import { sidecarNames } from './sidecar';
 
-/** A file beside the data that says something wrong, or was left out for it. */
+/** Describes a file beside the data that says something wrong, or was left out for it. */
 export interface FileProblem {
-	/** The file, as the reader knows it: `orders.cs.labels.json`, `shop/labels.json`. */
+	/** Names the file, as the reader knows it: `orders.cs.labels.json`, `shop/labels.json`. */
 	name: string;
-	/** What's wrong, in English. */
+	/** Says what's wrong, in English. */
 	error: string;
 }
 
 export function sidecarHints(beside: {
-	/** The hints file's text, or hints already parsed (the web app keeps the last that parsed). */
+	/** Holds the hints file's text, or hints already parsed (the web app keeps the last that parsed). */
 	hints?: string | Hints;
-	/** One language's labels files, by language. */
+	/** Holds one language's labels files, by language. */
 	labels: Record<string, string>;
-	/** The data's own labels file in every language. */
+	/** Holds the data's own labels file in every language. */
 	ownLabels?: string;
-	/** The folders' `labels.json`, nearest first. */
+	/** Holds the folders' `labels.json`, nearest first. */
 	folderLabels?: string[];
 	schema?: string;
-	/** The files the schema's `$ref`s reach, by path from its folder (schemaFiles). */
+	/** Holds the files the schema's `$ref`s reach, by path from its folder (schemaFiles). */
 	schemaFiles?: Record<string, string>;
 	language: string;
-	/** The data file's name, for naming what's beside it; and the folders' labels files' paths. */
+	/** Holds the data file's name, for naming what's beside it; and the folders' labels files' paths. */
 	names?: { data: string; folderLabels?: string[]; schema?: string };
 }): { hints: Hints; schemaHints?: Hints; problems: FileProblem[] } {
 	const parsed =

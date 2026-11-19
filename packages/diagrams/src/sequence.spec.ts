@@ -3,7 +3,7 @@ import { parseSequence, type Step } from './sequence';
 
 const read = (body: string) => parseSequence(`sequenceDiagram\n${body}`);
 
-/** A step in a word or two, to compare a diagram's steps at a glance. */
+/** Describes a step in a word or two, to compare a diagram's steps at a glance. */
 function brief(s: Step): string {
 	switch (s.type) {
 		case 'message':

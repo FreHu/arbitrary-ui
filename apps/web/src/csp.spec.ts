@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CSP_DIRECTIVES } from './csp';
 
-// Sources that stay on this machine: the page's own origin, the data itself, local blobs.
+// Lists sources that stay on this machine: the page's own origin, the data itself, local blobs.
 const LOCAL = new Set(['self', 'data:', 'blob:', 'none', 'unsafe-inline']);
 
 describe('the CSP', () => {

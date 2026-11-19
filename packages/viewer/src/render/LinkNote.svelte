@@ -4,7 +4,7 @@
 	import { inBackground } from './in-background';
 
 	/**
-	 * What became of a link the host couldn't open, said under the link; with `create`, a button
+	 * Says what became of a link the host couldn't open, under the link; with `create`, a button
 	 * that makes the missing file, with `pick` one per file the link may have meant. Goes by itself
 	 * unless it offers either, and on Esc or a click elsewhere.
 	 */
@@ -15,12 +15,12 @@
 		pick,
 		onclose
 	}: {
-		/** The link clicked. */
+		/** Holds the link clicked. */
 		anchor: HTMLElement;
 		message: string;
 		/** Makes the file and opens it, resolving to whether it did. */
 		create?: () => Promise<boolean>;
-		/** The files the link may mean, by their path from the opened folder, each opening it. */
+		/** Lists the files the link may mean, by their path from the opened folder, each opening it. */
 		pick?: { path: string; open: () => void }[];
 		onclose: () => void;
 	} = $props();
@@ -44,7 +44,7 @@
 	}
 
 	/**
-	 * In the top layer under the link, kept on the screen. Not `floating`: that closes on any
+	 * Sits in the top layer under the link, kept on the screen. Not `floating`: that closes on any
 	 * scroll or blur, and this says something the reader may need a moment to read.
 	 */
 	function place(node: HTMLElement, link: HTMLElement) {

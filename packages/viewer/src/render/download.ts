@@ -1,4 +1,4 @@
-/** Characters a file name can't hold on Windows, macOS or Linux. */
+/** Matches the characters a file name can't hold on Windows, macOS or Linux. */
 const UNSAFE_NAME = /[\\/:*?"<>|]+/g;
 
 /** Saves text or bytes as a file the browser downloads, named `name` with unsafe characters replaced. */
@@ -11,6 +11,6 @@ export function downloadFile(name: string, data: BlobPart, type: string) {
 	URL.revokeObjectURL(url);
 }
 
-/** CSV saved as a file; the byte-order mark makes Excel read UTF-8 instead of guessing a legacy code page. */
+/** Saves CSV as a file; the byte-order mark makes Excel read UTF-8 instead of guessing a legacy code page. */
 export const downloadCsvFile = (name: string, csv: string) =>
 	downloadFile(name, `\uFEFF${csv}`, 'text/csv;charset=utf-8');

@@ -20,7 +20,7 @@
 	import type { Path } from '@arbitrary-ui/core/infer/hints';
 
 	/**
-	 * A document already read, shown as the app shows it. Without the text there is nothing to
+	 * Shows a document already read, as the app shows it. Without the text there is nothing to
 	 * parse or point back into, so no parser comes along: what an exported page carries.
 	 */
 	let {
@@ -46,7 +46,7 @@
 		view = 'preview'
 	}: {
 		/**
-		 * The preview, or the document as the web app's outline or structure pane shows it: those
+		 * Picks the preview, or the document as the web app's outline or structure pane shows it: those
 		 * read neither hints nor theme, and `reveal` and `markPaths` reach only the outline.
 		 */
 		view?: DocumentView;
@@ -54,37 +54,37 @@
 		openLink?: OpenLink;
 		/** Goes to a markdown heading picked in the outline, by its path (see MarkdownOutline). */
 		ongo?: (path: Path) => void;
-		/** The heading a link named in the file it opened, brought into view (see Preview). */
+		/** Brings into view the heading a link named in the file it opened (see Preview). */
 		atHeading?: { fragment: string };
 		/** A button fills the window with the document (see Preview). */
 		maximizable?: boolean;
-		/** The search's own button (see Preview). */
+		/** Shows the search's own button (see Preview). */
 		searchOpener?: boolean;
 		/** Each new one opens the search (see Preview). */
 		openSearch?: { seq: number };
 		value: unknown;
-		/** Where `value` sits in the document it was selected from (see Preview). */
+		/** Says where `value` sits in the document it was selected from (see Preview). */
 		path?: Path;
 		settings: ViewerSettings;
 		/** The document was read as a log (see Preview). */
 		log?: boolean;
-		/** A path to bring into view and flash, e.g. the editor's cursor; needs `markPaths`. */
+		/** Names a path to bring into view and flash, e.g. the editor's cursor; needs `markPaths`. */
 		reveal?: Reveal;
 		/** Values carry their path, for a host with the text: Alt+click and `reveal` use them. */
 		markPaths?: boolean;
 		/** Reads files beside the document (see ViewerHost.localFile). */
 		localFile?: LocalFile;
-		/** The reader's choice to load images and sounds from the web, which the host keeps; unset, each asks. */
+		/** Holds the reader's choice to load images and sounds from the web, which the host keeps; unset, each asks. */
 		webMedia?: WebMedia;
-		/** Text that parses to `value` (see DocSource): the schema check copies that, not the value. */
+		/** Holds text that parses to `value` (see DocSource): the schema check copies that, not the value. */
 		source?: DocSource;
-		/** The text `value` was read from (see Preview): what a value shown as code shows. */
+		/** Holds the text `value` was read from (see Preview): what a value shown as code shows. */
 		text?: DocumentText;
-		/** The file's name, printed under the document with the date. */
+		/** Holds the file's name, printed under the document with the date. */
 		printedName?: string;
-		/** The element carrying the colour scheme and fonts (`data-theme`); unset, the page's html. */
+		/** Points to the element carrying the colour scheme and fonts (`data-theme`); unset, the page's html. */
 		scheme?: HTMLElement;
-		/** What the reader changed in the tables against the hints, each time it changes (see Preview). */
+		/** Receives what the reader changed in the tables against the hints, each time it changes (see Preview). */
 		onviewedits?: (edits: HintEdit[]) => void;
 	} = $props();
 
@@ -169,7 +169,7 @@
 				min-height: 0;
 			}
 		}
-		/* Above the document, where the viewer's padding would put its first line. */
+		/* Sits above the document, where the viewer's padding would put its first line. */
 		.printed-name {
 			padding: 1rem 0.625rem 0;
 		}

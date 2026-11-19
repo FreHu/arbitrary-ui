@@ -14,7 +14,7 @@
 	import TableView from './TableView.svelte';
 
 	/**
-	 * Objects compared key by key (files opened together, environments, `view: "pivot"`), under
+	 * Compares objects key by key (files opened together, environments, `view: "pivot"`), under
 	 * the comparison's rules: the `compare` hints, and what the reader turns on in its menu.
 	 */
 	let {
@@ -25,7 +25,7 @@
 		depth = 0
 	}: {
 		value: Record<string, unknown>;
-		/** As detected, without the rules. */
+		/** Holds the shape as detected, without the rules. */
 		shape: Extract<Shape, { kind: 'table' }>;
 		path?: Path;
 		hint?: Hint;

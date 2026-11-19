@@ -9,7 +9,7 @@ import { withExif, type ExifFacts } from '../infer/exif-testing';
 
 withPlugin(pictures);
 
-/** A small JPEG of one colour, with EXIF saying what the camera would. */
+/** Builds a small JPEG of one colour, with EXIF saying what the camera would. */
 async function jpeg(colour: string, facts: ExifFacts = {}): Promise<Blob> {
 	const canvas = new OffscreenCanvas(48, 36);
 	const g = canvas.getContext('2d')!;
@@ -20,7 +20,7 @@ async function jpeg(colour: string, facts: ExifFacts = {}): Promise<Blob> {
 	return new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'image/jpeg' });
 }
 
-/** A folder of pictures as their documents name them, and the documents. */
+/** Builds a folder of pictures as their documents name them, and the documents. */
 async function folder() {
 	const files: Record<string, Blob> = {
 		'IMG_10.jpg': await jpeg('red', { taken: '2024:05:02 08:00:00' }),
@@ -58,7 +58,7 @@ const names = () =>
 	);
 const dialog = () => document.querySelector<HTMLDialogElement>('dialog')!;
 
-/** The folder's pictures as a gallery, and `more` the folder lacks. */
+/** Shows the folder's pictures as a gallery, and `more` the folder lacks. */
 async function showGallery(more: Record<string, unknown>[] = []) {
 	const { files, docs } = await folder();
 	await page.viewport(1400, 1000);

@@ -1,5 +1,5 @@
 /*
- * The table's right-click menu, a section at a time. Each builder takes only what its section
+ * Builds the table's right-click menu, a section at a time. Each builder takes only what its section
  * shows and does, so TableView strings them together and the sections can be read (and tested)
  * without the table around them.
  */
@@ -38,7 +38,7 @@ import { DATE_STYLES } from './table-view';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 
 /**
- * Everything copyable on one line: the right-clicked cell's value, the column's values one per
+ * Builds the one line of everything copyable: the right-clicked cell's value, the column's values one per
  * line or comma separated, and the matching rows as CSV, copied or downloaded.
  */
 export function copyItem(o: {
@@ -78,13 +78,13 @@ export function copyItem(o: {
 }
 
 /**
- * The column's filter in one line: a right-clicked cell's value as one (only rows with it, or
- * every row but those), and Clear. Undefined when there is nothing to offer: a heading on an unfiltered column.
+ * Builds the column's filter in one line: a right-clicked cell's value as one (only rows with it, or
+ * every row but those), and Clear. Returns undefined when there is nothing to offer: a heading on an unfiltered column.
  */
 export function filterItem(o: {
-	/** The right-clicked value as its cell shows it, and filtering to it or away from it. */
+	/** Holds the right-clicked value as its cell shows it, and how to filter to it or away from it. */
 	cell?: { value: string; only: () => void; without: () => void };
-	/** This column's filter in words, if it has one, named in Clear's tooltip. */
+	/** Describes this column's filter in words, if it has one, named in Clear's tooltip. */
 	filtered: string | undefined;
 	clear: () => void;
 }): MenuItem | undefined {
@@ -117,7 +117,7 @@ export function filterItem(o: {
 	return { label: t('menu.filter'), options };
 }
 
-/** Selection mode and maximizing, for a small table, which has no toolbar to hold them. */
+/** Builds the selection mode and maximizing items, for a small table, which has no toolbar to hold them. */
 export function rowsItem(o: {
 	selecting: boolean;
 	onselecting: () => void;
@@ -146,9 +146,9 @@ export function rowsItem(o: {
 }
 
 export function sortItem(o: {
-	/** This column's sort direction, if it is the sorted one. */
+	/** Holds this column's sort direction, if it is the sorted one. */
 	dir: SortDir | undefined;
-	/** The column the table is sorted by, named in Clear's tooltip. */
+	/** Names the column the table is sorted by, in Clear's tooltip. */
 	sortedBy: string | undefined;
 	sort: (dir: SortDir | undefined) => void;
 }): MenuItem {
@@ -181,7 +181,7 @@ export function sortItem(o: {
 }
 
 /**
- * Pin to either edge, show below the row, and hide, as icons beside the column's name at the
+ * Adds icons that pin to either edge, show below the row and hide, beside the column's name at the
  * top of its menu.
  */
 export function columnHeaderActions(o: {
@@ -224,17 +224,17 @@ export function columnHeaderActions(o: {
 	];
 }
 
-/** Filter, and where they apply: group, expand, histogram, graph, remove an added column. */
+/** Builds Filter, and the items that apply where they do: group, expand, histogram, graph, remove an added column. */
 export function columnItem(o: {
 	filtered: boolean;
 	filter: () => void;
 	group?: () => void;
-	/** A column of objects or lists: open it on every row at once, or close them all. */
+	/** For a column of objects or lists: opens it on every row at once, or closes them all. */
 	expand?: { all: boolean; toggle: () => void };
 	histogram?: { shown: boolean; toggle: () => void };
-	/** Rows as links between this column's values and a column sharing them, e.g. "Graph: Origin → Destination". */
+	/** Shows rows as links between this column's values and a column sharing them, e.g. "Graph: Origin → Destination". */
 	graph?: { label: string; shown: boolean; toggle: () => void };
-	/** This number column against another, as dots. */
+	/** Plots this number column against another, as dots. */
 	scatter?: { shown: boolean; toggle: () => void };
 	remove?: () => void;
 }): MenuItem {
@@ -289,7 +289,7 @@ export function columnItem(o: {
 	return { label: t('menu.column'), options: actions };
 }
 
-/** A number column's colour scale; `± around 0` only where zero sits inside the values. */
+/** Builds a number column's colour scale; `± around 0` only where zero sits inside the values. */
 export function colourItem(
 	range: Extent,
 	scale: ColorScale | undefined,
@@ -338,15 +338,15 @@ export function datesItem(
 	};
 }
 
-/** Fields a column can lend the table as columns of their own, ticked while shown. */
+/** Lists the fields a column can lend the table as columns of their own, ticked while shown. */
 export function addColumnItems(
 	fields: {
 		label: string;
-		/** The groups to open first, outermost first: Message, Content, then Text. */
+		/** Lists the groups to open first, outermost first: Message, Content, then Text. */
 		groups: string[];
-		/** Shown as a column of its own. */
+		/** Tells whether it is shown as a column of its own. */
 		shown: boolean;
-		/** Shown in full on a line under each row. */
+		/** Tells whether it is shown in full on a line under each row. */
 		detail: boolean;
 		/** The column it makes is calculated (a span, sum or count) rather than a field. */
 		calculated: boolean;
@@ -415,7 +415,7 @@ export function addColumnItems(
 	];
 }
 
-/** Converting a money column by the rows' rate field; the rate's direction is the user's call. */
+/** Converts a money column by the rows' rate field; the rate's direction is the user's call. */
 export function convertItems(o: {
 	to: string | undefined;
 	rateLabel: string;
@@ -465,7 +465,7 @@ export function convertItems(o: {
 const uniqueness = new WeakMap<Row[], Map<ColumnKey, boolean>>();
 
 /**
- * Every row holds a value in the column and no two the same, as the filter's checklist counts them.
+ * Tells whether every row holds a value in the column and no two the same, as the filter's checklist counts them.
  * It stops at the first empty or repeated value, so only a column of unique values (ids) is read
  * whole. Without `work`, only when that has already been found out: undefined until then.
  */
@@ -493,15 +493,15 @@ export function everyValueUnique(
 	return unique;
 }
 
-/** The footer total; one set by a hint stays listed, checked, so it can be seen and turned off. */
+/** Builds the footer total; one set by a hint stays listed, checked, so it can be seen and turned off. */
 export function totalItems(o: {
-	/** Null: turned off from the menu, over a hint. */
+	/** Holds the current total; null: turned off from the menu, over a hint. */
 	current: Aggregate | null | undefined;
 	allowed: Aggregate[];
 	label: (fn: Aggregate) => string;
 	set: (fn: Aggregate | null) => void;
 	/**
-	 * Every row's value, filled and none repeated: counting them, or their distinct values,
+	 * Says every row's value is filled and none repeated: counting them, or their distinct values,
 	 * only gives the number of rows, so both are off and the line says why.
 	 */
 	unique?: { n: string; count: number };
@@ -535,7 +535,7 @@ export function totalItems(o: {
 }
 
 /**
- * Every column, ticked while shown, with a button that shows it below its row instead; the last
+ * Lists every column, ticked while shown, with a button that shows it below its row instead; the last
  * visible one stays. Beside Show all columns, cards: every column below its row.
  */
 export function columnsItems(o: {

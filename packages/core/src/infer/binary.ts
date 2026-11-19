@@ -1,11 +1,11 @@
 // Reading a binary file's header fields: what plugins that read files from their bytes (sound
 // tags and streams, picture headers) share.
 
-/** `n` bytes from `at` as Latin-1 text: a four-character code, a signature. */
+/** Reads `n` bytes from `at` as Latin-1 text: a four-character code, a signature. */
 export const ascii = (b: Uint8Array, at: number, n: number) =>
 	String.fromCharCode(...b.subarray(at, at + n));
 
-/** Where `s` first appears from `from` to before `to`, or -1. */
+/** Finds where `s` first appears between `from` and `to`, or returns -1. */
 export function find(
 	b: Uint8Array,
 	s: string,

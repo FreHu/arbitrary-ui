@@ -2,7 +2,7 @@ import type { MenuItem } from '@arbitrary-ui/viewer/render/menu';
 import { t } from './i18n/index';
 
 /**
- * The menu line "Show the code" for a drawn ```mermaid block: the code shown under the drawing,
+ * Makes the menu line "Show the code" for a drawn ```mermaid block: the code shown under the drawing,
  * or hidden as the viewer hides it. Called as a component starts, with an element of its drawing.
  */
 export function codeToggle(drawn: () => Element | undefined): () => MenuItem {

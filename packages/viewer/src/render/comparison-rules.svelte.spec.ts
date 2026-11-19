@@ -1,4 +1,4 @@
-// A comparison's rules (the `compare` hints and the Ignore… menu): what always differs leaves the
+// Covers a comparison's rules (the `compare` hints and the Ignore… menu): what always differs leaves the
 // differences that matter.
 import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
@@ -11,7 +11,7 @@ import { parseJson } from '@arbitrary-ui/core/infer/json';
 import { hintsOf, renderOnce, show, text } from './table-testing';
 import { focused, tabTo } from './keyboard-testing';
 
-/** The two calls opened together, with the hints file beside them or without it. */
+/** Opens the two calls together, with the hints file beside them or without it. */
 function opened(withRules: boolean) {
 	const c = combineFiles([
 		{ name: 'get-order.first-call.json', text: first },
@@ -21,7 +21,7 @@ function opened(withRules: boolean) {
 	return { value: parseJson(c.text), hints: hintsOf(c.hints!) };
 }
 
-/** The keys of the rows whose cells are marked as differing. */
+/** Lists the keys of the rows whose cells are marked as differing. */
 const differing = () =>
 	[...document.querySelectorAll('.au-table tbody tr')]
 		.filter((tr) => tr.querySelector('td.au-diff'))

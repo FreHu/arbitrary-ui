@@ -1,12 +1,12 @@
-// The part of papaparse core uses: parsing a string. @types/papaparse declares the whole library,
+// Declares the part of papaparse core uses: parsing a string. @types/papaparse declares the whole library,
 // and its Node stream API brings Node's globals into every program that includes core.
 declare module 'papaparse' {
 	interface Meta {
-		/** The delimiter used, given or guessed. */
+		/** Holds the delimiter used, given or guessed. */
 		delimiter: string;
-		/** Where parsing stopped, in characters. */
+		/** Holds where parsing stopped, in characters. */
 		cursor: number;
-		/** Stopped by `preview` before the end of the input. */
+		/** Tells whether `preview` stopped parsing before the end of the input. */
 		truncated: boolean;
 	}
 
@@ -15,12 +15,12 @@ declare module 'papaparse' {
 	}
 
 	interface ParseConfig<T> {
-		/** Unset, guessed from the input. */
+		/** Sets the delimiter; unset, it is guessed from the input. */
 		delimiter?: string;
 		skipEmptyLines?: boolean | 'greedy';
-		/** Rows to parse at most. */
+		/** Limits the rows to parse. */
 		preview?: number;
-		/** Called with each row in turn; the result then holds no rows. */
+		/** Receives each row in turn; the result then holds no rows. */
 		step?: (row: { data: T; meta: Meta }, parser: Parser) => void;
 	}
 

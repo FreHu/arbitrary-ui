@@ -2,7 +2,7 @@
 	module
 	lang="ts"
 >
-	/** A line drawn over the bars: a value per bar, in the bars' order. */
+	/** Holds a line drawn over the bars: a value per bar, in the bars' order. */
 	export interface BarLine {
 		label: string;
 		values: number[];
@@ -40,39 +40,39 @@
 		range,
 		menu
 	}: {
-		/** One series draws plain bars (negatives allowed); more stack, in series order, or stand side by side when `grouped`. */
+		/** Holds the bars: one series draws plain bars (negatives allowed); more stack, in series order, or stand side by side when `grouped`. */
 		stack: Stack;
 		title: string;
 		format: (n: number) => string;
-		/** Columns over time instead of bars across categories. */
+		/** Draws columns over time instead of bars across categories. */
 		vertical?: boolean;
-		/** Several series side by side within each group, not stacked. */
+		/** Puts several series side by side within each group, not stacked. */
 		grouped?: boolean;
-		/** Lines over the bars, on the same scale, each point at the middle of its group. */
+		/** Draws lines over the bars, on the same scale, each point at the middle of its group. */
 		lines?: BarLine[];
-		/** The groups' axis title, and the values' axis title. */
+		/** Holds the groups' axis title, and the values' axis title. */
 		categoryTitle?: string;
 		valueTitle?: string;
-		/** The value axis from `min` to `max`, in place of one fitted to the values; ignored when a value falls outside it. */
+		/** Sets the value axis from `min` to `max`, in place of one fitted to the values; ignored when a value falls outside it. */
 		range?: { min: number; max: number };
-		/** The caller's own lines, above the right-click menu's picture and CSV. */
+		/** Adds the caller's own lines above the right-click menu's picture and CSV. */
 		menu?: () => MenuItem[];
 	} = $props();
 
 	const uid = $props.id();
 
-	/** Beyond this the bars get too thin to point at; the table has the rest. */
+	/** Limits the bars drawn: beyond this they get too thin to point at; the table has the rest. */
 	const LIMIT = $derived(vertical ? 60 : 40);
 	const bars = $derived(stack.bars.slice(0, LIMIT));
 	const more = $derived(stack.bars.length - bars.length);
 	const several = $derived(stack.series.length > 1);
 	const stacked = $derived(several && !grouped);
-	/** Bars side by side in each group: one per series when grouped, else one. */
+	/** Counts the bars side by side in each group: one per series when grouped, else one. */
 	const of = $derived(grouped && several ? stack.series.length : 1);
 	/** The pointer picks a whole group, its tooltip naming every series, when there's more than one figure per group. */
 	const byGroup = $derived(of > 1 || lines.length > 0);
 
-	/** What a bar's height stands for: each value side by side, else the total. */
+	/** Gives what a bar's height stands for: each value side by side, else the total. */
 	const heights = (b: Stack['bars'][number]) => (of > 1 ? b.values : [b.total]);
 	const values = $derived([
 		...bars.flatMap(heights),
@@ -90,35 +90,35 @@
 			? percentScale(fixed.min, fixed.max)
 			: percentScale(Math.min(0, ...values), Math.max(0, ...values))
 	);
-	/** Where bars start: zero, or the range's end nearest to it. */
+	/** Holds where bars start: zero, or the range's end nearest to it. */
 	const base = $derived(Math.min(hi, Math.max(lo, 0)));
 
 	const fill = (j: number) => seriesFill(j, stack.series.length, stack.other);
 	const lineColour = (k: number) =>
 		`var(${slotVar((stack.series.length + k) % MAX_SERIES)})`;
 
-	/** The room between a bar's parts, its rounded end, between bars side by side. */
+	/** Sets the room between a bar's parts, its rounded end, between bars side by side. */
 	const PART_GAP = 2;
 	const RADIUS = 4;
 	const SIDE_GAP = 1;
-	/** Columns' height, the line above them for the top value, the line under them for labels. */
+	/** Sets the columns' height, the line above them for the top value, the line under them for labels. */
 	const PLOT = 192;
 	const TOP = 16;
 	const BOTTOM = 18;
-	/** A line of axis title. */
+	/** Sets the height of a line of axis title. */
 	const TITLE_LINE = 16;
-	/** How thick each of several bars across is. */
+	/** Sets how thick each of several bars across is. */
 	const SIDE = 10;
 
-	// Bars across: the label, the track, the value.
+	// Lays out bars across: the label, the track, the value.
 	const rows = new ChartRows(() => bars.map((b) => b.label));
 	const width = $derived(rows.width);
 
-	/** Hidden text in the axis' style, to measure the labels under columns against. */
+	/** Holds hidden text in the axis' style, to measure the labels under columns against. */
 	let axisText = $state<HTMLElement>();
 	const axisWidth = $derived(textWidth(axisText));
 
-	// Columns: the value axis' title and, when a set range doesn't start at zero, both its ends at the left.
+	// Reserves room, for columns, for the value axis' title and, when a set range doesn't start at zero, both its ends at the left.
 	const titleRoom = $derived(vertical && valueTitle ? TITLE_LINE : 0);
 	const scaleRoom = $derived(
 		vertical && fixed && lo !== 0
@@ -127,7 +127,7 @@
 	);
 	const plotX = $derived(titleRoom + scaleRoom);
 	const plotW = $derived(Math.max(1, width - plotX));
-	// A slot each, labels under them.
+	// Gives each column a slot, with labels under them.
 	const slot = $derived((plotW + PART_GAP) / Math.max(1, bars.length));
 	const columnW = $derived(Math.max(1, slot - PART_GAP));
 	/** Labels under columns thin out so they don't run into each other: every one that fits, with a gap. */
@@ -138,7 +138,7 @@
 	);
 	const columnY = (percent: number) => TOP + PLOT * (1 - percent / 100);
 
-	// Bars across: the groups' title above them, the values' axis under them.
+	// Reserves room, for bars across, for the groups' title above them and the values' axis under them.
 	const head = $derived(!vertical && categoryTitle ? TITLE_LINE : 0);
 	const band = $derived(of > 1 ? of * SIDE + (of - 1) * SIDE_GAP : ROW);
 	const bandY = (i: number) => head + i * (band + ROW_GAP);
@@ -154,7 +154,7 @@
 	);
 
 	/**
-	 * A bar's parts along its length from where it starts, each sized by its value, gaps between:
+	 * Lays out a bar's parts along its length from where it starts, each sized by its value, gaps between:
 	 * `[offset, length]` for each part that isn't zero, under its series' index.
 	 */
 	function parts(values: number[], length: number) {
@@ -177,7 +177,7 @@
 	}
 
 	/**
-	 * Bar `k` of group `i`, from the base to `value`, its box and its parts (`values`, stacked);
+	 * Builds bar `k` of group `i`, from the base to `value`, its box and its parts (`values`, stacked);
 	 * `series` is the series a lone part stands for.
 	 */
 	function barBox(
@@ -242,7 +242,7 @@
 		};
 	}
 
-	/** Each group's bars: one with its stacked parts, or one a series side by side. */
+	/** Builds each group's bars: one with its stacked parts, or one a series side by side. */
 	const boxes = $derived(
 		bars.flatMap((b, i) =>
 			of > 1
@@ -261,7 +261,7 @@
 		)
 	);
 
-	/** The middle of group `i` across the bars, and where value `v` falls along them. */
+	/** Finds the middle of group `i` across the bars, and where value `v` falls along them. */
 	const middle = (i: number) =>
 		vertical ? plotX + i * slot + columnW / 2 : bandY(i) + band / 2;
 	const along = (v: number) => (vertical ? columnY(at(v)) : rows.x(at(v)));
@@ -282,7 +282,7 @@
 		&& (tip.active.bar !== i
 			|| (!byGroup && stacked && tip.active.series !== j));
 
-	/** A group's figures for a screen reader: every series' value, or its total. */
+	/** Gives a group's figures for a screen reader: every series' value, or its total. */
 	const spoken = (b: Stack['bars'][number], i: number) =>
 		byGroup
 			? `${b.label}: ${[
@@ -291,7 +291,7 @@
 				].join(', ')}`
 			: `${b.label} ${format(b.total)}`;
 
-	/** Its values as CSV: a line a group, a column a series and a line. */
+	/** Turns its values into CSV: a line a group, a column a series and a line. */
 	const csvRows = () => stackRows(stack, lines, stacked);
 </script>
 

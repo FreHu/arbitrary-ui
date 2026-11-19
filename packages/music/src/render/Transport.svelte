@@ -6,7 +6,7 @@
 	import IconSkipBack from '~icons/lucide/skip-back';
 	import IconSkipForward from '~icons/lucide/skip-forward';
 
-	/** The song before, play or pause, the song after: the status bar's player and an album's list. */
+	/** Shows the song before, play or pause, the song after: the status bar's player and an album's list. */
 	let {
 		playing,
 		hasNext,

@@ -1,4 +1,4 @@
-// A folder on disk, through the browser's File System Access handles: its data files, and
+// Gives access to a folder on disk, through the browser's File System Access handles: its data files, and
 // reading and writing the text beside them.
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
@@ -19,15 +19,15 @@ import {
 } from '@arbitrary-ui/core/input/read-beside';
 
 export interface FolderFile {
-	/** Path from the folder, segments joined with `/`: `exports/orders.json`. */
+	/** Holds the path from the folder, segments joined with `/`: `exports/orders.json`. */
 	path: string;
 	name: string;
 	handle: FileSystemFileHandle;
-	/** The folder it sits in, where its hints and CSS go. */
+	/** Holds the folder it sits in, where its hints and CSS go. */
 	dir: FileSystemDirectoryHandle;
 }
 
-/** Folders never worth walking into: dependencies, version control, hidden tools. */
+/** Matches folders never worth walking into: dependencies, version control, hidden tools. */
 const SKIP = /^(node_modules|\..*)$/;
 
 interface Limits {
@@ -40,7 +40,7 @@ interface Limits {
 }
 
 /**
- * The folder's files that `accept` takes, sorted by path. Stops at `maxFiles` and `maxDepth`:
+ * Lists the folder's files that `accept` takes, sorted by path. Stops at `maxFiles` and `maxDepth`:
  * a folder opened by mistake (a home directory) mustn't walk the whole disk.
  */
 async function walkFiles(
@@ -92,17 +92,17 @@ async function walkFiles(
 }
 
 /**
- * Every file in the folder, as a file manager lists them: data, code and text open, the rest
+ * Lists every file in the folder, as a file manager lists them: data, code and text open, the rest
  * (isBinaryFile) shows in the list only. A file made elsewhere (`app.js`) doesn't vanish from it.
  */
 export const listFiles = (root: FileSystemDirectoryHandle, limits?: Limits) =>
 	walkFiles(root, () => true, limits);
 
-/** The folder's `name.theme.css` files: themes of the reader's own. */
+/** Lists the folder's `name.theme.css` files: themes of the reader's own. */
 export const listThemeFiles = (root: FileSystemDirectoryHandle) =>
 	walkFiles(root, isThemeFile, { maxFiles: 100 });
 
-/** The folder's `xx.ui.json` files: the UI in languages of the reader's own. */
+/** Lists the folder's `xx.ui.json` files: the UI in languages of the reader's own. */
 export const listCatalogFiles = (root: FileSystemDirectoryHandle) =>
 	walkFiles(root, (n) => catalogLanguage(n) !== undefined, { maxFiles: 50 });
 
@@ -121,7 +121,7 @@ export const readText = async (h: FileSystemFileHandle) =>
 	(await h.getFile()).text();
 
 /**
- * A folder through its handle. A path out of it (`../defs.json`) isn't found: a folder can't
+ * Reads a folder through its handle. A path out of it (`../defs.json`) isn't found: a folder can't
  * reach its parent.
  */
 function reader(dir: FileSystemDirectoryHandle): FolderReader {
@@ -139,23 +139,23 @@ function reader(dir: FileSystemDirectoryHandle): FolderReader {
 	};
 }
 
-/** What lies beside a data file: its hints, CSS, schema and labels. */
+/** Reads what lies beside a data file: its hints, CSS, schema and labels. */
 export async function readSidecars(
 	dir: FileSystemDirectoryHandle,
 	dataName: string,
-	/** The data's text, for a `$schema` it names. */
+	/** Holds the data's text, for a `$schema` it names. */
 	dataText = ''
 ): Promise<Beside> {
 	return readBeside(reader(dir), dataName, dataText);
 }
 
-/** The `labels.json` files from a data file's folder up to the opened one `root`, nearest first. */
+/** Reads the `labels.json` files from a data file's folder up to the opened one `root`, nearest first. */
 export const readFolderLabels = (
 	root: FileSystemDirectoryHandle,
 	dataPath: string
 ) => readFolderLabelsIn(reader(root), dataPath);
 
-/** A file by a `/`-separated path below `dir`. */
+/** Gets a file by a `/`-separated path below `dir`. */
 export async function fileAt(
 	dir: FileSystemDirectoryHandle,
 	path: string
@@ -171,7 +171,7 @@ export async function fileAt(
 }
 
 /**
- * A folder by a `/`-separated path below `root`, '' for `root` itself. Throws when one on the
+ * Gets a folder by a `/`-separated path below `root`, '' for `root` itself. Throws when one on the
  * way is gone (renamed or deleted since it was listed).
  */
 export async function dirAt(
@@ -197,7 +197,7 @@ export const namesIn =
 		}
 	};
 
-/** What a file or folder can't be called: empty, `.` or `..`, or with a character Windows refuses. */
+/** Tells what a file or folder can't be called: empty, `.` or `..`, or with a character Windows refuses. */
 export const badName = (name: string) =>
 	!name.trim() || name === '.' || name === '..' || /[/\\:*?"<>|]/.test(name);
 
@@ -209,7 +209,7 @@ export async function holdsName(dir: FileSystemDirectoryHandle, name: string) {
 }
 
 /**
- * A data file's own files beside it, its hints, CSS, schema and labels, each with the name it
+ * Finds a data file's own files beside it, its hints, CSS, schema and labels, each with the name it
  * takes for the data file called `to`. None when another data file shares its stem
  * (`orders.json` and `orders.csv`): their files are both of theirs.
  */
@@ -299,11 +299,11 @@ export async function renameIn(
 	await dir.removeEntry(from, { recursive: true });
 }
 
-/** A name's stem for a copy; a bare trailing dot goes too, so `notes.` copies to `notes copy.`. */
+/** Strips a name to its stem for a copy; a bare trailing dot goes too, so `notes.` copies to `notes copy.`. */
 const copiedStem = (name: string) =>
 	name.endsWith('.') ? name.slice(0, -1) : fileStem(name);
 
-/** `orders.json` → `orders copy.json`, then `orders copy 2.json`, … whichever is free in `dir`. */
+/** Picks a free name for a copy: `orders.json` → `orders copy.json`, then `orders copy 2.json`, … whichever is free in `dir`. */
 export async function copyName(dir: FileSystemDirectoryHandle, name: string) {
 	const stem = isDataFile(name) ? dataStem(name) : copiedStem(name);
 	const ext = name.slice(stem.length);

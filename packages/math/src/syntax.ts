@@ -1,4 +1,4 @@
-// Formulas in markdown, as GitHub, GitLab, Obsidian, Jupyter and Pandoc write them, in TeX:
+// Reads formulas in markdown, as GitHub, GitLab, Obsidian, Jupyter and Pandoc write them, in TeX:
 //
 //   $x^2$            inline: no space just inside the dollars, no digit right after the closing
 //                    one, so "it costs $5 and $10" stays text (Pandoc's rule, which GitHub follows)
@@ -65,7 +65,7 @@ function tokenizeMathText(
 ): State {
 	let open = 0;
 	let ticks = 0;
-	/** The last character of the formula so far: no space may come before the closing dollar. */
+	/** Holds the last character of the formula so far: no space may come before the closing dollar. */
 	let last: Code = null;
 	return start;
 
@@ -267,7 +267,7 @@ function tokenizeMathFlow(
 	}
 }
 
-/** The formulas as code for the viewer's plugin to draw: TeX, escaped. */
+/** Turns the formulas into code for the viewer's plugin to draw: TeX, escaped. */
 export const mathHtml = (): HtmlExtension => {
 	function buffer(this: CompileContext): undefined {
 		this.buffer();

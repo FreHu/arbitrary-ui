@@ -36,23 +36,23 @@ export interface InputFile {
 }
 
 export interface Combined {
-	/** Data editor text. */
+	/** Holds the data editor's text. */
 	text: string;
-	/** Hints text to apply, or undefined to leave the Hints tab alone. */
+	/** Holds the hints text to apply, or undefined to leave the Hints tab alone. */
 	hints?: string;
-	/** The labels files opened with the data, as they word the document. */
+	/** Holds the labels files opened with the data, as they word the document. */
 	labels: LabelTexts;
 	skipped: SkippedFile[];
-	/** What the labels files opened with the data say wrong, by file: their wording is left out. */
+	/** Lists what the labels files opened with the data say wrong, by file; their wording is left out. */
 	problems: SkippedFile[];
 	/**
-	 * Which input file (its index) is where in `text`: under its `key`, or, keyless, the whole
+	 * Says which input file (its index) is where in `text`: under its `key`, or, keyless, the whole
 	 * text, as is. Maps a path in the combined document back to a file.
 	 */
 	sources: { index: number; key?: string }[];
 }
 
-/** A file left out of a combined document because it isn't JSON, with the reason. */
+/** Records a file left out of a combined document because it isn't JSON, with the reason. */
 export interface SkippedFile {
 	name: string;
 	error: string;
@@ -60,13 +60,13 @@ export interface SkippedFile {
 
 const tokens = (s: string) => s.split(/([.\-_ ])/);
 
+const INTEGER_KEY = /^(0|[1-9]\d*)$/;
+
 /**
- * Keys that tell files apart: the parts of their names that differ. `config.prod.json` and
+ * Builds the keys that tell files apart: the parts of their names that differ. `config.prod.json` and
  * `config.test.json` give `prod` and `test`; `en.json`, `fr.json` stay `en`, `fr`. When stripping
  * would leave a name empty or two names equal, the whole stem is used instead.
  */
-const INTEGER_KEY = /^(0|[1-9]\d*)$/;
-
 export function fileKeys(names: string[]): string[] {
 	const stems = names.map(stem);
 	if (stems.length < 2) return stems;
@@ -110,13 +110,13 @@ function uniqueStems(stems: string[]): string[] {
 const indent = (text: string, by: string) =>
 	text.trim().replace(/\n/g, `\n${by}`);
 
-/** A plugin's text file (lyrics): read as its text, for the plugin's value kinds to recognise. */
+/** Tells whether a plugin's text file (lyrics) is read as its text, for the plugin's value kinds to recognise. */
 function isTextType(name: string) {
 	const type = fileTypeOf(name);
 	return !!type && !type.document;
 }
 
-/** `converted`: not JSON, so written into a combined document as JSON rather than as is. */
+/** Parses a file into a value; `converted` marks one that isn't JSON, so it is written into a combined document as JSON rather than as is. */
 function parseFile(f: InputFile): { value: unknown; converted?: boolean } {
 	if (isMarkdownName(f.name)) throw new Error(t('wire.markdownAlone'));
 	if (isTextType(f.name)) return { value: f.text, converted: true };
@@ -153,7 +153,7 @@ export function combineFiles(files: InputFile[]): Combined {
 	};
 }
 
-/** Each labels file among `files` read as what it is, and what it says wrong. */
+/** Reads each labels file among `files` as what it is, and returns what it says wrong. */
 function labelProblems(files: InputFile[]): SkippedFile[] {
 	const data = files.filter((f) => !isLabelsFile(f.name));
 	return files.flatMap((f) => {
@@ -167,7 +167,7 @@ function labelProblems(files: InputFile[]): SkippedFile[] {
 	});
 }
 
-/** The hints file's text, with the view the files' combining asks for where its `$` names none. */
+/** Returns the hints file's text, with the view the files' combining asks for where its `$` names none. */
 function withViewOf(text: string, generated: string | undefined): string {
 	const view = generated ? (JSON.parse(generated) as Hints).$?.view : undefined;
 	if (!view || parseHints(text).hints.$?.view) return text;
@@ -181,7 +181,7 @@ function withViewOf(text: string, generated: string | undefined): string {
 }
 
 /**
- * The labels the files opened together give their document: a folder's `labels.json` among them,
+ * Builds the labels the files opened together give their document: a folder's `labels.json` among them,
  * and one data file's own, as they are. In a comparison each file's own labels word its part:
  * a path moves under the file's key, a field name becomes the paths it has in that file.
  */
@@ -240,7 +240,7 @@ export function labelsAmong(
 	};
 }
 
-/** A file's pattern for its part of a comparison, under `key`: `$.status` → `$.orders.status`. */
+/** Moves a file's pattern to its part of a comparison, under `key`: `$.status` → `$.orders.status`. */
 function rootPattern(
 	pattern: string,
 	key: string,

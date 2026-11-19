@@ -14,7 +14,7 @@
 	import type { Kept } from './kept';
 
 	/**
-	 * The preview's own line above the document: the document's search, how it shows it, and the
+	 * Shows the preview's own line above the document: the document's search, how it shows it, and the
 	 * reader's display settings. What the reader picks goes to the viewer (`onchange`) and is kept
 	 * for the next preview.
 	 */
@@ -25,9 +25,9 @@
 		onchange,
 		onsearch
 	}: {
-		/** The view it opens in, then the one picked. */
+		/** Holds the view it opens in, then the one picked. */
 		view: DocumentView;
-		/** Kept in `kept`, as the view is. */
+		/** Is kept in `kept`, as the view is. */
 		settings: DisplaySettings;
 		kept: Kept;
 		onchange: (changes: Partial<ViewerDoc>) => void;

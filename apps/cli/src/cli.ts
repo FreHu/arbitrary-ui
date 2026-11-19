@@ -1,4 +1,4 @@
-// The `arbitrary-ui` command: data files as pages, reports, queries, diffs and schemas. HELP lists
+// Runs the `arbitrary-ui` command: data files as pages, reports, queries, diffs and schemas. HELP lists
 // what each command does.
 import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -99,7 +99,7 @@ Export options:
   --open                 Open the page in the default browser
 `;
 
-/** Text from a file, stdin (`-`), or written in place when it looks like JSON (`{…}`). */
+/** Reads text from a file, stdin (`-`), or written in place when it looks like JSON (`{…}`). */
 function textArg(value: string | undefined, inline: boolean) {
 	if (value === undefined) return undefined;
 	if (value === '-') return readFileSync(0, 'utf8');
@@ -107,7 +107,7 @@ function textArg(value: string | undefined, inline: boolean) {
 	return readFileSync(value, 'utf8');
 }
 
-/** A schema as textArg reads it; its `$ref`s resolve from its file's folder, else from here. */
+/** Reads a schema as textArg does; its `$ref`s resolve from its file's folder, else from here. */
 function schemaArg(value: string | undefined) {
 	const text = textArg(value, true);
 	if (value === undefined || text === undefined) return undefined;
@@ -124,7 +124,7 @@ function oneOf<T extends string>(
 	throw new Error(`--${flag}: ${value}? One of ${allowed.join(', ')}.`);
 }
 
-/** The page's brand line from --brand, --brand-link and --no-brand; unset, the product's. */
+/** Builds the page's brand line from --brand, --brand-link and --no-brand; unset, the product's. */
 function brandArg(
 	text: string | undefined,
 	link: string | undefined,
@@ -156,7 +156,7 @@ function open(path: string) {
 	}).unref();
 }
 
-/** The command's arguments: its flags, and the files and text after it. */
+/** Parses the command's arguments: its flags, and the files and text after it. */
 const parse = <O extends ParseArgsOptionsConfig>(args: string[], options: O) =>
 	parseArgs({
 		args,
@@ -164,29 +164,29 @@ const parse = <O extends ParseArgsOptionsConfig>(args: string[], options: O) =>
 		options
 	});
 
-/** The one data file a command takes, resolved. */
+/** Resolves the one data file a command takes. */
 function oneFile(command: string, positionals: string[]) {
 	if (positionals.length !== 1)
 		throw new Error(`${command} takes one data file.\n\n${HELP}`);
 	return resolve(positionals[0]);
 }
 
-/** The system's language, for what the command says when --lang doesn't. */
+/** Returns the system's language, for what the command says when --lang doesn't. */
 const systemLanguage = () => Intl.DateTimeFormat().resolvedOptions().locale;
 
 const OUT_FLAG = { out: { type: 'string', short: 'o' } } as const;
 
-/** The flags of every command that reads a data file with the hints beside it. */
+/** Holds the flags of every command that reads a data file with the hints beside it. */
 const SOURCE_FLAGS = {
 	...OUT_FLAG,
 	hints: { type: 'string' },
 	'no-sidecars': { type: 'boolean' }
 } as const;
 
-/** The flags of every command that reads a data file with everything beside it. */
+/** Holds the flags of every command that reads a data file with everything beside it. */
 const READ_FLAGS = { ...SOURCE_FLAGS, schema: { type: 'string' } } as const;
 
-/** The flags of export and report: how the page reads and words its values. */
+/** Holds the flags of export and report: how the page reads and words its values. */
 const PAGE_FLAGS = {
 	...READ_FLAGS,
 	root: { type: 'string' },
@@ -197,7 +197,7 @@ const PAGE_FLAGS = {
 	select: { type: 'string' }
 } as const;
 
-/** What PAGE_FLAGS ask of the page. */
+/** Turns PAGE_FLAGS into what they ask of the page. */
 const pageOptions = (v: {
 	hints?: string;
 	schema?: string;
@@ -218,7 +218,7 @@ const pageOptions = (v: {
 	select: v.select
 });
 
-/** What READ_FLAGS ask of reading the file. */
+/** Turns READ_FLAGS into what they ask of reading the file. */
 const readOptions = (v: {
 	hints?: string;
 	schema?: string;
@@ -233,7 +233,7 @@ const warn = (warnings: string[]) => {
 	for (const w of warnings) console.error(`warning: ${w}`);
 };
 
-/** `text` to the file `out` names, saying where it went; without one, to stdout. The path written, if any. */
+/** Writes `text` to the file `out` names, saying where it went; without one, to stdout. Returns the path written, if any. */
 function emit(text: string, out: string | undefined): string | undefined {
 	if (!out) {
 		process.stdout.write(text);
@@ -283,7 +283,7 @@ async function exportCommand(args: string[]) {
 }
 
 /**
- * What the page counts, as JSON: an agent quotes these numbers, counted by the page's own code
+ * Counts what the page counts, as JSON: an agent quotes these numbers, counted by the page's own code
  * over every row, rather than adding up what it read of the file.
  */
 async function reportCommand(args: string[]) {
@@ -360,16 +360,16 @@ async function diffCommand(args: string[]) {
 	emit(text, values.out);
 }
 
-/** `items` as one JSON array, or with `lines` as JSON Lines, one item a line. */
+/** Prints `items` as one JSON array, or with `lines` as JSON Lines, one item a line. */
 const jsonOut = (items: unknown[], lines: boolean | undefined) =>
 	lines
 		? items.map((i) => `${JSON.stringify(i)}\n`).join('')
 		: `${JSON.stringify(items, null, 2)}\n`;
 
-/** The flags of select and search: what they read, and how they print. */
+/** Holds the flags of select and search: what they read, and how they print. */
 const QUERY_FLAGS = { ...SOURCE_FLAGS, lines: { type: 'boolean' } } as const;
 
-/** What a JSONPath query selects, as data: an agent's part of a file, without reading all of it. */
+/** Selects what a JSONPath query selects, as data: an agent's part of a file, without reading all of it. */
 async function selectCommand(args: string[]) {
 	const { values, positionals } = parse(args, {
 		...QUERY_FLAGS,
@@ -392,7 +392,7 @@ async function selectCommand(args: string[]) {
 	);
 }
 
-/** Every key and value matching, as the app's Find matches them, each with where it is. */
+/** Finds every key and value matching, as the app's Find matches them, each with where it is. */
 async function searchCommand(args: string[]) {
 	const { values, positionals } = parse(args, {
 		...QUERY_FLAGS,

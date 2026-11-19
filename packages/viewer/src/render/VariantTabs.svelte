@@ -1,5 +1,5 @@
 <!--
-	The forms a schema's `oneOf` offers an object, as tabs: the one it takes open, the others there
+	Shows the forms a schema's `oneOf` offers an object, as tabs: the one it takes open, the others there
 	to show what else it could be, not to open. A value that takes none or several has none open,
 	and a line says so (the schema check flags it too).
 -->
@@ -21,9 +21,9 @@
 	}: {
 		variant: VariantAt;
 		path: Path;
-		/** The id of the element that shows the open form's fields. */
+		/** Holds the id of the element that shows the open form's fields. */
 		panel: string;
-		/** The id of the tab at a position, so the panel can name the open one. */
+		/** Gives the id of the tab at a position, so the panel can name the open one. */
 		tabId: (i: number) => string;
 	} = $props();
 
@@ -31,13 +31,13 @@
 	const names = $derived(branchNames(s, path, variant.branches));
 	const open = $derived(openBranch(variant));
 	const tabs: HTMLElement[] = $state([]);
-	/** Where Tab lands in the list: the open form, else the first. */
+	/** Holds where Tab lands in the list: the open form, else the first. */
 	let focused = $state<number>();
 	const stop = $derived(focused ?? open ?? 0);
 
 	const quoted = (value: string) => t('schemaError.quoted', { value });
 
-	/** On hover or focus: what the form is, and for one the value doesn't take, the fields it would have. */
+	/** Describes, on hover or focus, what the form is, and for one the value doesn't take, the fields it would have. */
 	function describe(i: number): string | undefined {
 		const b = variant.branches[i];
 		const lines = [b.description];

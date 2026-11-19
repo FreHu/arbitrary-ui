@@ -7,21 +7,16 @@ import { memoLong } from './memo';
 import type { Path } from './hints';
 import { locateXml, xmlPathAt } from './xml';
 
-/** Offsets into the document's text, end exclusive. */
+/** Holds offsets into the document's text, end exclusive. */
 export interface TextRange {
 	start: number;
 	end: number;
 }
 
-/**
- * Where a value sits in the text it was parsed from: its key and value for an object's field.
- * A path the text doesn't have all of (a computed column, JSON inside a string) lands on the
- * deepest part it does have. Positions are worked out only when asked, so parsing stays fast.
- */
 export type TextFormat = 'json' | 'yaml' | 'csv' | 'log' | 'markdown' | 'xml';
 
 /**
- * The YAML text last asked about, parsed: a cursor moving through unchanged text walks the same
+ * Remembers the YAML text last asked about, parsed: a cursor moving through unchanged text walks the same
  * documents rather than parsing a megabyte again on each move (~850 ms, locate.bench.ts).
  */
 const parseYaml = (text: string) => parseAllDocuments(text);
@@ -31,9 +26,14 @@ export function yamlDocs(text: string) {
 	return lastYaml.docs;
 }
 
-/** A log's rows, by where they sit in the text: read once per text, as a cursor or many paths ask. */
+/** Reads a log's rows, by where they sit in the text, once per text, as a cursor or many paths ask. */
 const logRows = memoLong((text: string) => parseLog(text)?.ranges ?? []);
 
+/**
+ * Finds where a value sits in the text it was parsed from: its key and value for an object's field.
+ * A path the text doesn't have all of (a computed column, JSON inside a string) lands on the
+ * deepest part it does have. Positions are worked out only when asked, so parsing stays fast.
+ */
 export function locate(
 	text: string,
 	path: Path,
@@ -54,7 +54,7 @@ const holds = (r: TextRange, offset: number) =>
 	offset >= r.start && offset <= r.end;
 
 /**
- * A markdown file's part by its `MarkdownDoc` path: a front matter field, a text block's element
+ * Finds a markdown file's part by its `MarkdownDoc` path: a front matter field, a text block's element
  * (`['blocks', 2, 'text', 1]`, as the rendered text numbers them), a table's row or its cell.
  */
 function locateMarkdown(text: string, path: Path): TextRange | undefined {
@@ -78,7 +78,7 @@ function locateMarkdown(text: string, path: Path): TextRange | undefined {
 	return (column < 0 ? undefined : tableCells(text, row)[column]) ?? row;
 }
 
-/** A table row's cells, between its unescaped pipes, trimmed. */
+/** Finds a table row's cells, between its unescaped pipes, trimmed. */
 function tableCells(text: string, row: TextRange): TextRange[] {
 	const cells: TextRange[] = [];
 	let start = text[row.start] === '|' ? row.start + 1 : row.start;
@@ -97,7 +97,7 @@ function tableCells(text: string, row: TextRange): TextRange[] {
 	return cells;
 }
 
-/** The path of the markdown file's part at `offset`: the deepest `locateMarkdown` finds by. */
+/** Finds the path of the markdown file's part at `offset`: the deepest `locateMarkdown` finds by. */
 function markdownPathAt(text: string, offset: number): Path {
 	const layout = markdownLayout(text);
 	const front = layout.frontMatter;
@@ -118,7 +118,7 @@ function markdownPathAt(text: string, offset: number): Path {
 }
 
 /**
- * The CSV text last located in, read through at least `rows` data rows: read again only past what
+ * Remembers the CSV text last located in, read through at least `rows` data rows: read again only past what
  * it holds, twice as far each time, so many rows of one text cost one read, not one each.
  */
 let lastCsv:
@@ -142,7 +142,7 @@ function delimitedRows(text: string, rows: number) {
 	return lastCsv!.layout;
 }
 
-/** A CSV's row, or the field of it the path names; a column the header doesn't have (computed), the row. */
+/** Finds a CSV's row, or the field of it the path names; a column the header doesn't have (computed), the row. */
 function locateDelimited(text: string, path: Path): TextRange | undefined {
 	const index = Number(path[0]);
 	const { rows, names, delimiter } = delimitedRows(text, index + 1);
@@ -152,7 +152,7 @@ function locateDelimited(text: string, path: Path): TextRange | undefined {
 	return fieldRanges(text, row, delimiter)[column] ?? row;
 }
 
-/** The path of the value at `offset` in the text: the field whose key or value it's on; a CSV's row. */
+/** Finds the path of the value at `offset` in the text: the field whose key or value it's on; a CSV's row. */
 export function pathAt(
 	text: string,
 	offset: number,
@@ -217,7 +217,7 @@ function yamlPathAt(text: string, offset: number): Path {
 	}
 }
 
-/** The JSON text last located in, parsed: many paths in one text parse it once. */
+/** Remembers the JSON text last located in, parsed: many paths in one text parse it once. */
 let lastJson: { text: string; root: JsonNode | undefined } | undefined;
 function jsonTree(text: string) {
 	if (lastJson?.text !== text)
@@ -245,7 +245,7 @@ function locateJson(text: string, path: Path): TextRange | undefined {
 	return { start: from.offset, end: node.offset + node.length };
 }
 
-/** The child at `segment`, with the property (key and value) holding it in an object. */
+/** Finds the child at `segment`, with the property (key and value) holding it in an object. */
 function jsonChild(
 	node: JsonNode,
 	segment: string | number
@@ -293,14 +293,14 @@ function locateYaml(text: string, path: Path): TextRange | undefined {
 	return { start, end: node.range[1] };
 }
 
-/** A value as the text writes it, and the language to colour it in (`highlight.ts`). */
+/** Holds a value as the text writes it, and the language to colour it in (`highlight.ts`). */
 export interface ValueSource {
 	text: string;
 	language: string;
 }
 
 /**
- * The value at `path` as the text writes it: comments, order and spacing kept, without its key,
+ * Finds the value at `path` as the text writes it: comments, order and spacing kept, without its key,
  * its lines indented from its own. Undefined where the text doesn't hold exactly that value (a
  * path it has only part of, a computed column, an XML or log document).
  */
@@ -371,7 +371,7 @@ function exactYaml(text: string, path: Path): TextRange | undefined {
 }
 
 /**
- * The range's text with the lines after its first moved left by the first line's indentation,
+ * Returns the range's text with the lines after its first moved left by the first line's indentation,
  * as the value would be written on its own; trailing blank space dropped.
  */
 function outdented(text: string, { start, end }: TextRange): string {

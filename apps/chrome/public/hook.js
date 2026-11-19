@@ -15,14 +15,14 @@
 	const MAX_BYTES = 20 * 1024 * 1024;
 	/** relay.js answers at once; without it (the extension reloaded) nothing would ever read them. */
 	const UNANSWERED_MS = 3000;
-	/** capture.ts's CAPTURED_TYPE: JSON, and XML that is data. */
+	/** Mirrors capture.ts's CAPTURED_TYPE: JSON, and XML that is data. */
 	const CAPTURED_TYPE =
 		/\bjson\b|\+json|^(?:application|text)\/(?:xml|(?!xhtml\+|svg\+)[\w.-]+\+xml)\s*(?:;|$)/i;
 	/** @param {string | null | undefined} type */
 	const isCaptured = (type) => CAPTURED_TYPE.test(type ?? '');
 
 	/**
-	 * Unknown until relay.js says: bodies are read meanwhile, as a panel may be waiting for them.
+	 * Tells whether a panel watches; unknown until relay.js says, and bodies are read meanwhile, as a panel may be waiting for them.
 	 * @type {boolean | undefined}
 	 */
 	let watching;

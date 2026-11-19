@@ -1,4 +1,4 @@
-// The forms a schema's `oneOf` offers a value, named for the reader (variants.ts in core finds them).
+// Names the forms a schema's `oneOf` offers a value, for the reader (variants.ts in core finds them).
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { Path } from '@arbitrary-ui/core/infer/hints';
 import { keyLabel } from '@arbitrary-ui/core/infer/keys';
@@ -7,7 +7,7 @@ import { hintAt, type RenderSettings } from './context';
 import type { VariantAt } from './schema-index';
 
 /**
- * Each branch's name, by what says most about it: its title; the value its tag field holds there
+ * Names each branch by what says most about it: its title; the value its tag field holds there
  * (`type: "card"`, named as hints name that field's values); the definition it refers to
  * (`BankTransfer`); a field no other branch has; else its position.
  */
@@ -34,6 +34,6 @@ export function branchNames(
 	});
 }
 
-/** The one branch the value matches; undefined when it matches none or several. */
+/** Finds the one branch the value matches; returns undefined when it matches none or several. */
 export const openBranch = (v: VariantAt) =>
 	v.matched.length === 1 ? v.matched[0] : undefined;

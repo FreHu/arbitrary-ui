@@ -8,7 +8,7 @@
 	import CaptureBrowser from './CaptureBrowser.svelte';
 
 	/**
-	 * A tab in DevTools: the inspected page's JSON responses from DevTools' own network log. It
+	 * Adds a tab to DevTools that lists the inspected page's JSON responses from DevTools' own network log. It
 	 * needs nothing in the page, and sees what the page's own code never touches (workers, frames,
 	 * requests sent before its scripts ran), but only since DevTools opened.
 	 */
@@ -25,7 +25,7 @@
 	/** A navigation starts the list afresh, as DevTools' Network tab does. */
 	let loads = $state(0);
 	let next = 0;
-	/** The log's entries already taken: a request can come both from the log and as it finishes. */
+	/** Holds the log's entries already taken: a request can come both from the log and as it finishes. */
 	// Not state: nothing renders from it.
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity
 	const seen = new Set<string>();

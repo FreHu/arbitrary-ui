@@ -1,4 +1,4 @@
-// Building EXIF in specs: a TIFF block as cameras write one, and a JPEG carrying it.
+// Builds EXIF in specs: a TIFF block as cameras write one, and a JPEG carrying it.
 import {
 	bytes,
 	u16be,
@@ -6,17 +6,17 @@ import {
 	u32le
 } from '@arbitrary-ui/core/infer/binary-testing';
 
-/** What a camera writes about a picture; each left out is left out of the block. */
+/** Holds what a camera writes about a picture; each left out is left out of the block. */
 export interface ExifFacts {
 	make?: string;
 	model?: string;
-	/** EXIF's own form: "2024:05:01 14:22:10". */
+	/** Holds the time in EXIF's own form: "2024:05:01 14:22:10". */
 	taken?: string;
-	/** "+02:00". */
+	/** Holds the offset, "+02:00". */
 	offset?: string;
-	/** Exposure 1/250 s, f/2.8, ISO 400, 35 mm. */
+	/** Adds exposure 1/250 s, f/2.8, ISO 400, 35 mm. */
 	exposure?: boolean;
-	/** Whole degrees and minutes north and east, and metres up. */
+	/** Holds whole degrees and minutes north and east, and metres up. */
 	gps?: { lat: [number, number]; lon: [number, number]; altitude: number };
 }
 
@@ -26,7 +26,7 @@ const rational = (...pairs: [number, number][]) =>
 	pairs.flatMap(([n, d]) => [...u32le(n), ...u32le(d)]);
 
 /**
- * A little-endian TIFF block as EXIF writes one: IFD0 (Make, Model, pointers), the EXIF IFD and
+ * Builds a little-endian TIFF block as EXIF writes one: IFD0 (Make, Model, pointers), the EXIF IFD and
  * the GPS IFD, each holding what `facts` gives.
  */
 export function exifBlock(facts: ExifFacts): Uint8Array {
@@ -90,7 +90,7 @@ export function exifBlock(facts: ExifFacts): Uint8Array {
 	);
 }
 
-/** A JPEG with the EXIF put in as an APP1 segment right after its start. */
+/** Puts the EXIF into a JPEG as an APP1 segment right after its start. */
 export function withExif(jpeg: Uint8Array, facts: ExifFacts): Uint8Array {
 	const exif = exifBlock(facts);
 	return bytes(

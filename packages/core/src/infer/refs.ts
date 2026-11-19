@@ -2,7 +2,7 @@ import { isPlainObject } from './guards';
 import { t } from '../i18n/language.svelte';
 
 /**
- * References inside a document, of three kinds:
+ * Describes references inside a document, of three kinds:
  * - JSON Pointer (OpenAPI, JSON Schema): `{ "$ref": "#/components/schemas/Order" }` points at
  *   another place in the same document.
  * - .NET reference preservation (System.Text.Json `ReferenceHandler.Preserve`, Newtonsoft
@@ -12,7 +12,7 @@ import { t } from '../i18n/language.svelte';
  *   alone elsewhere refers to it.
  */
 
-/** The `$ref` or JSON-LD `@id` of an object that is only a reference, else undefined. */
+/** Returns the `$ref` or JSON-LD `@id` of an object that is only a reference, else undefined. */
 export function refOf(v: unknown): string | undefined {
 	if (!isPlainObject(v)) return undefined;
 	const keys = Object.keys(v);
@@ -21,27 +21,27 @@ export function refOf(v: unknown): string | undefined {
 	return typeof ref === 'string' ? ref : undefined;
 }
 
-/** A JSON-LD node's `@id`, when it says more than its id. */
+/** Returns a JSON-LD node's `@id`, when it says more than its id. */
 const nodeId = (o: Record<string, unknown>): string | undefined =>
 	typeof o['@id'] === 'string' && Object.keys(o).length > 1
 		? o['@id']
 		: undefined;
 
-/** How an id shows: .NET's bare numbers as `#3`, an IRI as written. */
+/** Shows an id: .NET's bare numbers as `#3`, an IRI as written. */
 export const idLabel = (id: string) => (isDotnetId(id) ? `#${id}` : id);
 
 export interface Resolved {
 	found: boolean;
 	value?: unknown;
-	/** Short name for the link: the pointer's last segment, or `#1` for a .NET id. */
+	/** Names the link briefly: the pointer's last segment, or `#1` for a .NET id. */
 	label: string;
-	/** A ref to another file or URL: nothing here to open. */
+	/** Marks a ref to another file or URL: nothing here to open. */
 	external?: boolean;
-	/** Where a pointer's target sits in the document. */
+	/** Holds where a pointer's target sits in the document. */
 	path?: string[];
 }
 
-/** RFC 6901 pointer in a URI fragment: `#/paths/~1orders/get` → ['paths', '/orders', 'get']. */
+/** Splits an RFC 6901 pointer in a URI fragment into its segments: `#/paths/~1orders/get` → ['paths', '/orders', 'get']. */
 export function pointerSegments(ref: string): string[] | undefined {
 	if (!ref.startsWith('#')) return undefined;
 	let p = ref.slice(1);
@@ -58,7 +58,7 @@ export function pointerSegments(ref: string): string[] | undefined {
 		.map((s) => s.replace(/~1/g, '/').replace(/~0/g, '~'));
 }
 
-/** A ref's short name without resolving it: `Order` for a pointer, `#1` for a .NET id. */
+/** Names a ref briefly without resolving it: `Order` for a pointer, `#1` for a .NET id. */
 export function refLabel(ref: string): string {
 	const segments = pointerSegments(ref);
 	if (segments) return segments.at(-1) ?? t('value.refDocument');
@@ -100,7 +100,7 @@ export function resolveRef(
 }
 
 /**
- * .NET preserved references, made readable: `{ "$id", "$values": [...] }` becomes the list
+ * Makes .NET preserved references readable: `{ "$id", "$values": [...] }` becomes the list
  * itself, and `ids` maps each `$id` to its object (or list) for `{ "$ref": "1" }` to find.
  * Each JSON-LD node goes in `ids` by its `@id` too, the first where one is written twice.
  * Documents without either come back as they are, uncopied.
@@ -148,7 +148,7 @@ export const isDotnetId = (v: unknown): v is string =>
 const isIdOnly = (o: Record<string, unknown>) =>
 	Object.keys(o).every((k) => k === '$id' || k === '$values');
 
-/** Any object with a .NET `$id` ("1", "2", …) or a JSON-LD node id, looking at the first nodes only. */
+/** Tells whether any object has a .NET `$id` ("1", "2", …) or a JSON-LD node id, looking at the first nodes only. */
 function hasIds(root: unknown): boolean {
 	let budget = 20000;
 	const stack = [root];

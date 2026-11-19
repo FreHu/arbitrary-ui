@@ -1,5 +1,5 @@
 /**
- * How the core holds up as a table grows: the 100k-row example repeated to N rows (fresh ids),
+ * Measures how the core holds up as a table grows: the 100k-row example repeated to N rows (fresh ids),
  * then each step a big file goes through, timed, with the heap after it. Run at 100k and at 1M
  * to see what grows faster than the rows do.
  *

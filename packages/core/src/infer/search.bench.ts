@@ -1,4 +1,4 @@
-// The search index's cost over 100k rows: built on the first keystroke, reused on the next. Czech
+// Measures the search index's cost over 100k rows: built on the first keystroke, reused on the next. Czech
 // names take the slow path of folding letters beyond ASCII. Prints medians of five runs.
 import { expect, test } from 'vitest';
 import { detectShape } from './shape';

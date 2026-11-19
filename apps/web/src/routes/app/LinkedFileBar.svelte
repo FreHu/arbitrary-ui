@@ -4,7 +4,7 @@
 	import type { FolderFile } from './address.ts';
 
 	/**
-	 * Strip above the preview while a link's file in a folder can't open yet: why, and the button
+	 * Shows a strip above the preview while a link's file in a folder can't open yet: why, and the button
 	 * that lets it (reading the folder again, or opening it).
 	 */
 	let {

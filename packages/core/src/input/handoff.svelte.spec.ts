@@ -13,7 +13,7 @@ afterEach(() => {
 	vi.restoreAllMocks();
 });
 
-/** A page the extension opened: `?from=extension`, and an opener to answer. */
+/** Sets up a page the extension opened: `?from=extension`, and an opener to answer. */
 function openedByExtension() {
 	history.replaceState(null, '', '?from=extension');
 	const opener = { postMessage: vi.fn() };

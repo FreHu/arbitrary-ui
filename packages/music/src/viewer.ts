@@ -13,7 +13,7 @@ import MusicFence from './render/MusicFence.svelte';
 import { providePlayback, stageDepth } from './render/playback.svelte';
 import IconListMusic from '~icons/lucide/list-music';
 
-/** Sounds, lyrics, note names, piano rolls, waveforms and playlists, as a plugin. */
+/** Adds sounds, lyrics, note names, piano rolls, waveforms and playlists, as a plugin. */
 export const music: ViewerPlugin = {
 	...musicCore,
 	components: {
@@ -25,7 +25,7 @@ export const music: ViewerPlugin = {
 	},
 	icons: { playlist: IconListMusic },
 	statusBar: NowPlaying,
-	// Songs and lyrics in the opened folder, listed by path; a block of links stays code.
+	// Lists songs and lyrics in the opened folder by path; a block of links stays code.
 	fences: {
 		music: {
 			component: MusicFence,

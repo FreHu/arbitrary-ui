@@ -1,5 +1,5 @@
 /**
- * Screenshots of every example the sidebar offers and of the landing page, compared against a
+ * Screenshots every example the sidebar offers and the landing page, and compares them against a
  * baseline, to catch layouts that break while the styling changes. It flags what changed and by
  * how much; a person decides which changes matter.
  *
@@ -30,14 +30,14 @@ import { fileStem } from '../packages/core/src/input/file-name.ts';
 
 const OUT = join(import.meta.dirname, '..', '.scratch', 'frederik', 'visual');
 const MAX_HEIGHT = 4000;
-/** Per-channel difference (0–255) under which a pixel counts as the same: rounding, not a change. */
+/** Sets the per-channel difference (0–255) under which a pixel counts as the same: rounding, not a change. */
 const TOLERANCE = 8;
 const WORKERS = Number(process.env.WORKERS ?? 6);
 const FIXED_TIME = new Date('2026-06-15T10:00:00Z');
-/** How long nothing may change, in the DOM or on the network, before a page counts as drawn. */
+/** Sets how long nothing may change, in the DOM or on the network, before a page counts as drawn. */
 const QUIET = 400;
 const SETTLE_CAP = 20_000;
-/** A request in flight longer than this no longer holds the wait (see `settled`). */
+/** Sets how long a request in flight holds the wait (see `settled`). */
 const STUCK = 3000;
 
 const VARIANTS = [
@@ -61,13 +61,13 @@ const VARIANTS = [
 interface Shot {
 	name: string;
 	url: string;
-	/** The example the app must say it opened; undefined for the landing page. */
+	/** Names the example the app must say it opened; undefined for the landing page. */
 	example?: string;
 	variant: (typeof VARIANTS)[number];
 }
 
 /**
- * Everything off that moves on its own: animations, transitions, carets, and Monaco's scrollbar
+ * Turns off everything that moves on its own: animations, transitions, carets, and Monaco's scrollbar
  * sliders, which show for a while after the editor scrolls and are caught on or off at random.
  */
 const STILL_CSS = `*, *::before, *::after {
@@ -78,7 +78,7 @@ const STILL_CSS = `*, *::before, *::after {
 .monaco-editor .cursors-layer,
 .monaco-scrollable-element > .scrollbar > .slider { visibility: hidden !important; }`;
 
-/** The sidebar's examples, every category opened: [category, id] in the sidebar's order. */
+/** Lists the sidebar's examples, with every category opened: [category, id] in the sidebar's order. */
 async function listExamples(browser: Browser): Promise<[string, string][]> {
 	const { page } = await openApp(browser);
 	const nav = await documentsNav(page);
@@ -132,7 +132,7 @@ function countChanges() {
 	});
 }
 
-/** When the page's last request started or ended, and those started recently and still in flight. */
+/** Tracks when the page's last request started or ended, and those started recently and still in flight. */
 function trackRequests(page: Page) {
 	const net = { last: performance.now(), pending: new Map<Request, number>() };
 	const end = (r: Request) => {
@@ -177,7 +177,7 @@ async function settled(page: Page, net: ReturnType<typeof trackRequests>) {
 	return quiet;
 }
 
-/** How much taller the viewport would have to be to show all its tallest scrolling pane holds. */
+/** Measures how much taller the viewport would have to be to show all its tallest scrolling pane holds. */
 const hiddenHeight = (page: Page) =>
 	page.evaluate(() => {
 		let most = 0;

@@ -4,7 +4,7 @@
  */
 
 /**
- * Languages the UI can be written in: the bundled catalogs, each with the region a reader picks
+ * Lists the languages the UI can be written in: the bundled catalogs, each with the region a reader picks
  * it by. A tag may carry a region its catalog does not (`en-GB` reads the English catalog).
  */
 export const UI_LANGUAGES = [
@@ -16,7 +16,7 @@ export const UI_LANGUAGES = [
 ] as const;
 
 /**
- * Locales numbers and dates can be written in, translated or not. Chinese is here before the UI is:
+ * Lists the locales numbers and dates can be written in, translated or not. Chinese is here before the UI is:
  * an English reader over Chinese data wants 1,234.5万 and 2024年3月5日, not 1.2M and Mar 5, 2024.
  * It comes in three: the mainland (zh-CN), Taiwan (zh-TW) and Hong Kong (zh-HK), which differ in
  * currency symbols, hour cycle, compact units and sort order.

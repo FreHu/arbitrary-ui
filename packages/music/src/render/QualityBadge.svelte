@@ -2,7 +2,7 @@
 	import { t } from '../i18n/index';
 	import type { Verdict } from '../infer/quality';
 
-	/** A quality verdict as a short tag in its colour: as claimed, doubtful, not as claimed. */
+	/** Shows a quality verdict as a short tag in its colour: as claimed, doubtful, not as claimed. */
 	let { level }: { level: Verdict['level'] } = $props();
 </script>
 

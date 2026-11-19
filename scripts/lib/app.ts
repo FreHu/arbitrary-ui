@@ -1,10 +1,10 @@
 import type { Browser, CDPSession, Page } from 'playwright';
 
-/** The app on the running dev server. */
+/** Points to the app on the running dev server. */
 export const APP_URL = process.env.URL ?? 'http://localhost:5317/app';
 
 /**
- * The app in a new page, desktop-sized unless `viewport` says otherwise, loaded, with a DevTools
+ * Opens the app in a new page, desktop-sized unless `viewport` says otherwise, loaded, with a DevTools
  * session for the heap and its long tasks recorded (see longTasks).
  */
 export async function openApp(
@@ -19,7 +19,7 @@ export async function openApp(
 	return { page, cdp };
 }
 
-/** The sidebar's list of documents, once the app is up, opening the sidebar if it is closed. */
+/** Finds the sidebar's list of documents, once the app is up, opening the sidebar if it is closed. */
 export async function documentsNav(page: Page) {
 	const nav = page.getByRole('navigation', { name: 'Documents' });
 	await page.getByRole('heading', { name: 'Arbitrary UI' }).waitFor();
@@ -65,7 +65,7 @@ export async function trackLongTasks(page: Page) {
 	});
 }
 
-/** The durations of the long tasks since `trackLongTasks`, or since the last `reset`. */
+/** Lists the durations of the long tasks since `trackLongTasks`, or since the last `reset`. */
 export async function longTasks(
 	page: Page,
 	{ reset = false } = {}
@@ -78,7 +78,7 @@ export async function longTasks(
 	}, reset);
 }
 
-/** The page's JS heap after a forced garbage collection, in MB to one decimal. */
+/** Measures the page's JS heap after a forced garbage collection, in MB to one decimal. */
 export async function heapMb(cdp: CDPSession): Promise<number> {
 	await cdp.send('HeapProfiler.collectGarbage');
 	const { usedSize } = await cdp.send('Runtime.getHeapUsage');

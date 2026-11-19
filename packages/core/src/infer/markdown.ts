@@ -30,11 +30,11 @@ import { syntaxHtml } from './highlight';
 import { parseYaml } from './yaml';
 
 /**
- * A markdown file, read for its data: the front matter's fields, and its text in order, with
+ * Reads a markdown file for its data: the front matter's fields, and its text in order, with
  * each GFM table as rows to sort, filter and chart. The rest is CommonMark, shown as written.
  */
 export class MarkdownDoc {
-	/** The `---` YAML block a file may open with (Jekyll, Hugo, Obsidian, docs sites). */
+	/** Holds the `---` YAML block a file may open with (Jekyll, Hugo, Obsidian, docs sites). */
 	readonly frontMatter: unknown;
 	readonly blocks: MarkdownBlock[];
 
@@ -50,24 +50,24 @@ export type MarkdownBlock =
 			kind: 'table';
 			rows: Record<string, unknown>[];
 			/**
-			 * Each column's cells written with markup (`**GitLens**`, a link): the text they show
+			 * Holds each column's cells written with markup (`**GitLens**`, a link): the text they show
 			 * → the markdown to render. The rows hold the text, for sorting and filtering.
 			 */
 			markup: Record<string, Record<string, string>>;
-			/** Its columns' names, as the rows key them, in the order its header writes them. */
+			/** Lists its columns' names, as the rows key them, in the order its header writes them. */
 			names: string[];
-			/** Columns of numbers all written with the same digits after the point (see TypedRows). */
+			/** Holds columns of numbers all written with the same digits after the point (see TypedRows). */
 			decimals: Record<string, number>;
 	  };
 
 export const isMarkdownName = (name: string) => /\.(md|markdown)$/i.test(name);
 
-/** `---`, YAML, `---` (or `...`), at the very start: the front matter convention. */
+/** Matches `---`, YAML, `---` (or `...`), at the very start: the front matter convention. */
 const FRONT_MATTER =
 	/^---[ \t]*\r?\n([\s\S]*?)\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/;
 
 /**
- * GFM as GitHub reads it (tables, strikethrough, task lists, bare links, footnotes), and the
+ * Lists the syntaxes read: GFM as GitHub reads it (tables, strikethrough, task lists, bare links, footnotes), and the
  * callouts documentation sites write as blocks (`:::`, `!!!`).
  */
 const SYNTAX = () => [
@@ -80,9 +80,9 @@ const SYNTAX = () => [
 	...markdownSyntaxes().map((m) => m.syntax())
 ];
 
-/** micromark's image, its attributes already escaped. */
+/** Matches micromark's image, its attributes already escaped. */
 const IMG = /<img src="([^"]*)" alt="([^"]*)"((?: title="[^"]*")?) \/>/g;
-/** An address on another site: `https://…`, `http://…`, `//…`. */
+/** Matches an address on another site: `https://…`, `http://…`, `//…`. */
 const ON_WEB = /^(?:https?:)?\/\//i;
 
 export interface MarkdownHtmlOptions {
@@ -90,11 +90,11 @@ export interface MarkdownHtmlOptions {
 	webImages?: boolean;
 	/** Starts every id the HTML has, to keep them unique on the page: footnotes link by id. */
 	idPrefix?: string;
-	/** The footnotes' heading and links back, in the reader's language. */
+	/** Gives the footnotes' heading and links back, in the reader's language. */
 	footnotes?: Pick<FootnoteOptions, 'label' | 'backLabel'>;
-	/** What a task's checkbox says it is, in the reader's language. */
+	/** Gives what a task's checkbox says it is, in the reader's language. */
 	tasks?: { done: string; open: string };
-	/** A callout's title when its author gave none ("Warning"), in the reader's language. */
+	/** Gives a callout's title when its author gave none ("Warning"), in the reader's language. */
 	calloutTitle?: (kind: CalloutKind) => string;
 	/**
 	 * Keeps the text's own HTML (`<details>`, `<kbd>`), passing the whole through this, which must
@@ -109,7 +109,7 @@ export interface MarkdownHtmlOptions {
 }
 
 /**
- * Fenced blocks of data or drawings other tools render, by the language their fence names:
+ * Lists fenced blocks of data or drawings other tools render, by the language their fence names:
  * shown as code under a caption saying what they are, unless a plugin draws them.
  */
 export const DRAWN_FENCES = [
@@ -136,14 +136,14 @@ export const DRAWN_FENCES = [
 export type DrawnFence = (typeof DRAWN_FENCES)[number];
 
 /**
- * Markdown as HTML. An image on the web is a link to it unless `webImages` (the reader's
+ * Turns markdown into HTML. An image on the web is a link to it unless `webImages` (the reader's
  * choice): an <img> loads the moment it's on the page, telling its site who opened the file.
  */
 export const markdownHtml = (text: string, options: MarkdownHtmlOptions = {}) =>
 	finish(compile(text, options), options);
 
 /**
- * A markdown file's text as HTML, in one pass so footnotes number through the whole file and
+ * Turns a markdown file's text into HTML, in one pass so footnotes number through the whole file and
  * list once, at its end: each text block's HTML by its place in `blocks` (none for a table).
  */
 export function markdownDocHtml(
@@ -168,11 +168,11 @@ export function markdownDocHtml(
 	};
 }
 
-/** Where a table was: a private-use character no text holds alone. */
+/** Marks where a table was: a private-use character no text holds alone. */
 const TABLE_MARK = String.fromCharCode(0xe000);
-/** The task list extension's checkbox. */
+/** Matches the task list extension's checkbox. */
 const TASK = /<input type="checkbox" disabled=""( checked="")? \/>/g;
-/** How the footnotes extension opens the list of notes. */
+/** Holds how the footnotes extension opens the list of notes. */
 const FOOTNOTES = '<section data-footnotes';
 
 function compile(
@@ -215,7 +215,7 @@ function compile(
 }
 
 /**
- * micromark's HTML with web images as links (or not), code coloured by its language, and a
+ * Turns micromark's HTML into HTML with web images as links (or not), code coloured by its language, and a
  * block `fence` names in a figure, for a plugin to draw.
  */
 const finish = (
@@ -245,7 +245,7 @@ const finish = (
 		);
 
 /**
- * A code block as the viewer gives it buttons (viewer's code-blocks.ts): the frame holds the
+ * Wraps a code block as the viewer gives it buttons (viewer's code-blocks.ts): the frame holds the
  * block and its buttons and is what fills the window, the box stays in its place meanwhile.
  * The box is the element in the text's own order; the frame inside it can move, as the HTML's
  * top-level nodes can't.
@@ -253,10 +253,10 @@ const finish = (
 const codeBox = (pre: string) =>
 	`<div class="code-box"><div class="code-frame">${pre}</div></div>`;
 
-/** A code block, fenced, indented or the text's own `<pre>`. */
+/** Matches a code block, fenced, indented or the text's own `<pre>`. */
 const PRE = /<pre>[\s\S]*?<\/pre>/g;
 
-/** micromark's fenced block with a language: `<pre><code class="language-sql">…</code></pre>`. */
+/** Matches micromark's fenced block with a language: `<pre><code class="language-sql">…</code></pre>`. */
 const FENCED =
 	/(<pre><code class="language-([^"]+)">)([\s\S]*?)<\/code><\/pre>/g;
 
@@ -273,11 +273,11 @@ export function parseMarkdown(text: string): MarkdownDoc {
 }
 
 /**
- * Where a markdown file's parts sit in its text, by the paths `MarkdownDoc` gives them: for
+ * Holds where a markdown file's parts sit in its text, by the paths `MarkdownDoc` gives them: for
  * finding a value in the text (Alt+click) and the value at a place in it (a cursor).
  */
 export interface MarkdownLayout {
-	/** The front matter's YAML, without its `---` lines. */
+	/** Holds the front matter's YAML, without its `---` lines. */
 	frontMatter?: TextRange;
 	blocks: BlockLayout[];
 }
@@ -285,16 +285,16 @@ export interface MarkdownLayout {
 export interface BlockLayout {
 	range: TextRange;
 	/**
-	 * A text block's top-level elements (a paragraph, a heading, a code block, a list), in the
+	 * Holds a text block's top-level elements (a paragraph, a heading, a code block, a list), in the
 	 * order the rendered HTML has them as its elements.
 	 */
 	parts?: TextRange[];
-	/** A table's body rows, and its columns' names in the order its cells are written. */
+	/** Holds a table's body rows, and its columns' names in the order its cells are written. */
 	rows?: TextRange[];
 	columns?: string[];
 }
 
-/** The layout of a long text is asked for at every cursor move: worked out once a text. */
+/** Works out the layout of a long text once per text, as it is asked for at every cursor move. */
 export const markdownLayout = memoLong((text: string) => read(text).layout);
 
 function read(text: string): { doc: MarkdownDoc; layout: MarkdownLayout } {
@@ -322,38 +322,38 @@ function read(text: string): { doc: MarkdownDoc; layout: MarkdownLayout } {
 }
 
 /**
- * A text block's top-level element (a heading, a paragraph, a code block), as the rendered text
+ * Holds a text block's top-level element (a heading, a paragraph, a code block), as the rendered text
  * numbers them: what names a place in the file by the heading it sits under.
  */
 export interface MarkdownPart {
-	/** micromark's construct: `atxHeading`, `paragraph`, `codeFenced`, … */
+	/** Names micromark's construct: `atxHeading`, `paragraph`, `codeFenced`, … */
 	type: string;
-	/** Where it is in its block's text, end exclusive. */
+	/** Holds where it is in its block's text, end exclusive. */
 	start: number;
 	end: number;
-	/** A heading's level, 1 to 6, and the text it shows (`Install` for `## **Install**`). */
+	/** Holds a heading's level, 1 to 6, and the text it shows (`Install` for `## **Install**`). */
 	level?: number;
 	text?: string;
-	/** A fenced block's language, as its fence names it. */
+	/** Holds a fenced block's language, as its fence names it. */
 	lang?: string;
 }
 
-/** A heading of the file, and where its element is: `['blocks', block, 'text', part]`. */
+/** Holds a heading of the file, and where its element is: `['blocks', block, 'text', part]`. */
 export interface MarkdownHeading {
 	level: number;
 	text: string;
 	block: number;
 	part: number;
-	/** Where it starts in its block's text. */
+	/** Holds where it starts in its block's text. */
 	start: number;
 }
 
-/** Each block's parts (a table's undefined), as reading the file found them. */
+/** Remembers each block's parts (a table's undefined), as reading the file found them. */
 const PARTS = new WeakMap<MarkdownDoc, (MarkdownPart[] | undefined)[]>();
 const HEADINGS = new WeakMap<MarkdownDoc, MarkdownHeading[]>();
 
 /**
- * Each block's top-level elements, undefined for a table. A document that wasn't read here (made
+ * Lists each block's top-level elements, undefined for a table. A document that wasn't read here (made
  * from its blocks) has each text block read on its own.
  */
 export function markdownParts(
@@ -369,7 +369,7 @@ export function markdownParts(
 	return parts;
 }
 
-/** The file's headings in order, each with the place of its element. */
+/** Lists the file's headings in order, each with the place of its element. */
 export function markdownHeadings(doc: MarkdownDoc): MarkdownHeading[] {
 	let headings = HEADINGS.get(doc);
 	if (!headings) {
@@ -393,11 +393,11 @@ export function markdownHeadings(doc: MarkdownDoc): MarkdownHeading[] {
 	return headings;
 }
 
-/** A construct an installed plugin adds that renders as one element (MarkdownSyntax.blocks). */
+/** Decides whether a construct is one an installed plugin adds that renders as one element (MarkdownSyntax.blocks). */
 const pluginBlock = (type: string) =>
 	markdownSyntaxes().some((m) => m.blocks?.includes(type));
 
-/** Top-level constructs that render as one element each; definitions and raw HTML don't. */
+/** Lists the top-level constructs that render as one element each; definitions and raw HTML don't. */
 const ELEMENTS = new Set([
 	'paragraph',
 	'atxHeading',
@@ -414,7 +414,7 @@ const ELEMENTS = new Set([
 ]);
 
 /**
- * Markdown as a closed cell glimpses it: the text a reader sees, a line per line of it, with no
+ * Turns markdown into what a closed cell glimpses: the text a reader sees, a line per line of it, with no
  * markers (`##`, `**`, `>`), list items as bullets, and each table as `tableCaption` of its rows.
  */
 export function markdownGlimpse(
@@ -457,7 +457,7 @@ export function markdownGlimpse(
 	return out.replace(/\n{2,}/g, '\n').trim();
 }
 
-/** micromark's tokens for `text`: CommonMark with GFM. */
+/** Splits `text` into micromark's tokens: CommonMark with GFM. */
 const tokenize = (text: string) =>
 	postprocess(
 		parse({ extensions: SYNTAX() })
@@ -466,13 +466,13 @@ const tokenize = (text: string) =>
 	);
 
 /**
- * A reader of inline text, fed every token in order (exits too): the text a token shows, or
+ * Reads inline text, fed every token in order (exits too), and returns the text a token shows, or
  * undefined for markers, a link's destination and title, and what isn't inline text.
  */
 function shownText(text: string) {
-	/** Inside a link's `(destination "title")`, a footnote's `[^label]`. */
+	/** Counts the tokens open inside a link's `(destination "title")` or a footnote's `[^label]`. */
 	let hidden = 0;
-	/** A numeric reference's base, from its `#` or `#x` marker; named otherwise. */
+	/** Holds a numeric reference's base, from its `#` or `#x` marker; named otherwise. */
 	let base: number | undefined;
 	return (
 		kind: 'enter' | 'exit',
@@ -502,11 +502,11 @@ function shownText(text: string) {
 	};
 }
 
-/** Elements that have no closing tag. */
+/** Matches elements that have no closing tag. */
 const VOID =
 	/^(?:area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/i;
 
-/** How many more elements `html` opens than it closes: `<details><summary>x</summary>` is 1. */
+/** Counts how many more elements `html` opens than it closes: `<details><summary>x</summary>` is 1. */
 function openedElements(html: string): number {
 	let open = 0;
 	for (const [, close, name, self] of html
@@ -518,20 +518,20 @@ function openedElements(html: string): number {
 	return open;
 }
 
-/** Inline tokens whose text a reader doesn't see. */
+/** Lists the inline tokens whose text a reader doesn't see. */
 const HIDDEN = new Set([
 	'resource',
 	'gfmFootnoteCall',
 	'gfmFootnoteDefinitionLabel'
 ]);
 
-/** A table cell: the text a reader sees, and the markdown it was written as. */
+/** Holds a table cell: the text a reader sees, and the markdown it was written as. */
 interface Cell {
 	text: string;
 	markdown: string;
 }
 
-/** Inline tokens that are text a reader sees; markers, a link's destination and title aren't. */
+/** Lists the inline tokens that are text a reader sees; markers, a link's destination and title aren't. */
 const SHOWN = new Set([
 	'data',
 	'codeTextData',
@@ -544,13 +544,13 @@ const SHOWN = new Set([
 ]);
 
 /**
- * The text in order: what lies between tables as markdown, each table as rows of the text its
+ * Reads the text in order: what lies between tables as markdown, each table as rows of the text its
  * cells show, so sorting and filtering read `GitLens`, not `**GitLens**`. Only a table at the
  * start of its line is lifted out; one inside a list or a quote stays where it is.
  */
 function blocks(
 	text: string,
-	/** Where `text` starts in the file: front matter comes before it. */
+	/** Gives where `text` starts in the file: front matter comes before it. */
 	base: number
 ): {
 	blocks: MarkdownBlock[];
@@ -572,14 +572,14 @@ function blocks(
 	let row: Cell[] | undefined;
 	let cell: Cell | undefined;
 	let inHead = false;
-	/** How deep in the token tree: 0 at the top, where each construct is one element. */
+	/** Counts how deep in the token tree it is: 0 at the top, where each construct is one element. */
 	let depth = 0;
 	let topType = '';
-	/** The text block's top-level elements so far; the table's body rows. */
+	/** Collects the text block's top-level elements so far; the table's body rows. */
 	let parts: TextRange[] = [];
-	/** The same elements, what each is, by where it is in the block's text. */
+	/** Collects the same elements, what each is, by where it is in the block's text. */
 	let kinds: MarkdownPart[] = [];
-	/** The element last begun, while tokens inside it come. */
+	/** Holds the element last begun, while tokens inside it come. */
 	let inside: { part: MarkdownPart; end: number } | undefined;
 	let rows: TextRange[] = [];
 	const part = (type: string, start: number, end: number) => {
@@ -601,7 +601,7 @@ function blocks(
 	};
 	/** The text block holds HTML of its own at the top. */
 	let rawHtml = false;
-	/** Elements that HTML opened and hasn't closed yet. */
+	/** Counts the elements that HTML opened and hasn't closed yet. */
 	let htmlOpen = 0;
 	for (const [kind, token] of tokenize(text)) {
 		const start = token.start.offset;
@@ -690,7 +690,7 @@ function blocks(
 		parts: outParts
 	};
 
-	/** The text from the last table to `end`, if there is any. */
+	/** Takes the text from the last table to `end`, if there is any. */
 	function textBlock(end: number) {
 		const before = text.slice(from, end);
 		if (before.trim()) {

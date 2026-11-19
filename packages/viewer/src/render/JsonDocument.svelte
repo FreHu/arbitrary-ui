@@ -5,7 +5,7 @@
 	import Value from './Value.svelte';
 
 	/**
-	 * JSON carried in a string: a document of its own, so whether it is OpenAPI is its own
+	 * Renders JSON carried in a string: a document of its own, so whether it is OpenAPI is its own
 	 * question (a database row holding an API's spec), not the outer document's.
 	 */
 	let {
@@ -21,7 +21,7 @@
 		path?: Path;
 		hint?: Hint;
 		depth: number;
-		/** Passed on to Value. */
+		/** Passes on to Value. */
 		indexes?: boolean;
 	} = $props();
 

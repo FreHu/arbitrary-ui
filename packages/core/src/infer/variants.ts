@@ -1,4 +1,4 @@
-// Which form a value takes where its JSON Schema says `oneOf` several (a payment is a card, a bank
+// Finds which form a value takes where its JSON Schema says `oneOf` several (a payment is a card, a bank
 // transfer or PayPal): each such value with the branches it matches. Validation alone can't say
 // it: a value that matches exactly one branch breaks nothing, so it leaves no error behind.
 import type { Schema } from '@cfworker/json-schema';
@@ -6,40 +6,40 @@ import { isPlainObject } from './guards';
 import type { Path } from './hints';
 import { validatorFor } from './validate';
 
-/** One branch of a `oneOf`, as much as it says about itself. */
+/** Describes one branch of a `oneOf`, as much as it says about itself. */
 export interface Branch {
 	title?: string;
 	description?: string;
-	/** A field this branch fixes to one value (`"type": { "const": "card" }`): what tells it apart. */
+	/** Names a field this branch fixes to one value (`"type": { "const": "card" }`): what tells it apart. */
 	tag?: { key: string; value: string };
-	/** The definition it refers to: `#/$defs/BankTransfer` → `BankTransfer`. */
+	/** Names the definition it refers to: `#/$defs/BankTransfer` → `BankTransfer`. */
 	ref?: string;
-	/** The JSON type it requires, when one. */
+	/** Names the JSON type it requires, when one. */
 	type?: string;
-	/** The fields it describes, in its order. */
+	/** Lists the fields it describes, in its order. */
 	fields: string[];
 }
 
-/** One `oneOf` in the schema, its branches without the `null` a nullable one adds. */
+/** Describes one `oneOf` in the schema, its branches without the `null` a nullable one adds. */
 export interface Choice {
 	branches: Branch[];
 }
 
 export interface VariantMatch {
 	path: Path;
-	/** Its index in `Variants.choices`. */
+	/** Gives its index in `Variants.choices`. */
 	choice: number;
-	/** The branches the value matches: one when it's valid, none or several when it isn't. */
+	/** Lists the branches the value matches: one when it's valid, none or several when it isn't. */
 	matched: number[];
 }
 
 export interface Variants {
 	choices: Choice[];
-	/** In document order, at most `max` of them. */
+	/** Lists them in document order, at most `max`. */
 	matches: VariantMatch[];
 }
 
-/** A live schema node, as the validator registered it: `$ref`s know their absolute target. */
+/** Describes a live schema node, as the validator registered it: `$ref`s know their absolute target. */
 type Node = Record<string, unknown> & { __absolute_ref__?: string };
 
 /** A short list of named words reads as chips (schema.ts), not as forms to tell apart. */
@@ -52,7 +52,7 @@ const isEnumLike = (alt: unknown[]) =>
 const isNull = (a: unknown) => isPlainObject(a) && a.type === 'null';
 
 /**
- * The values in `value` that sit under a `oneOf` of `schema`, each with the branches it matches.
+ * Finds the values in `value` that sit under a `oneOf` of `schema`, each with the branches it matches.
  * `files`: the parsed files its `$ref`s reach, by path from its folder (schemaFiles reads them).
  */
 export function matchVariants(
@@ -70,7 +70,7 @@ export function matchVariants(
 			? lookup[n.__absolute_ref__ ?? n.$ref]
 			: undefined;
 
-	/** A branch with its `$ref`s followed and `allOf` laid together, for what it says of itself. */
+	/** Flattens a branch, its `$ref`s followed and `allOf` laid together, for what it says of itself. */
 	const flat = (n: unknown, depth = 0): Node => {
 		if (!isPlainObject(n) || depth > 16) return {};
 		const node = n as Node;
@@ -121,7 +121,7 @@ export function matchVariants(
 		return b;
 	};
 
-	/** Whether `inst` matches `branch`, telling a wrong tag at a glance before validating. */
+	/** Decides whether `inst` matches `branch`, telling a wrong tag at a glance before validating. */
 	const matches = (
 		inst: unknown,
 		branch: unknown,
@@ -136,7 +136,7 @@ export function matchVariants(
 		return checker.check(inst, branch as Schema, true).valid;
 	};
 
-	/** By the schema's own `oneOf` list: one choice however many values meet it. */
+	/** Keeps choices by the schema's own `oneOf` list: one choice however many values meet it. */
 	const choices = new Map<unknown[], { index: number; required: boolean[] }>();
 	const choiceOf = (alts: unknown[], real: unknown[]) => {
 		let c = choices.get(alts);
@@ -155,7 +155,7 @@ export function matchVariants(
 		return c;
 	};
 
-	/** `seen`: the nodes this value has met, so a `$ref` back to one stops. */
+	/** `seen` holds the nodes this value has met, so a `$ref` back to one stops. */
 	const walk = (n: unknown, inst: unknown, path: Path, seen: Set<unknown>) => {
 		if (!isPlainObject(n) || seen.has(n) || out.matches.length >= max) return;
 		if (path.length > 64) return;
@@ -215,7 +215,7 @@ export function matchVariants(
 	return out;
 }
 
-/** The one string a schema allows: its `const`, or an `enum` of one. */
+/** Returns the one string a schema allows: its `const`, or an `enum` of one. */
 function fixedValue(s: Record<string, unknown>): string | undefined {
 	if (typeof s.const === 'string') return s.const;
 	if (

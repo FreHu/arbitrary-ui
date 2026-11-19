@@ -158,7 +158,7 @@ describe('opening cells', () => {
 	});
 });
 
-/** "1–25 of 2,000": the pager's range. */
+/** Reads the pager's range, "1–25 of 2,000". */
 const range = () => text().match(/\d[\d,.]*–\d[\d,.]* of [\d,.]+/)?.[0];
 
 describe('paging', () => {
@@ -453,7 +453,7 @@ describe('pinned columns', () => {
 		const box = table().closest<HTMLElement>('.scroll-box')!;
 		const total = () =>
 			table().querySelector<HTMLElement>('th[data-key="total"]')!;
-		/** Gap between the column's right side and the box's visible right edge. */
+		/** Measures the gap between the column's right side and the box's visible right edge. */
 		const gap = () =>
 			Math.round(
 				box.getBoundingClientRect().left
@@ -477,7 +477,7 @@ describe('pinned columns', () => {
 					width: th.getBoundingClientRect().width
 				})
 			);
-		/** How far each sticky cell sits from where the widths before it put it; measured as it resizes. */
+		/** Measures how far each sticky cell sits from where the widths before it put it; measured as it resizes. */
 		const drift = () => {
 			let x = 0;
 			return pinned().map((p) => {

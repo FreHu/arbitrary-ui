@@ -8,7 +8,7 @@
 		class: selectClass = ''
 	}: {
 		view: DocumentView;
-		/** The select's classes, to match the host's other buttons. */
+		/** Sets the select's classes, to match the host's other buttons. */
 		class?: string;
 	} = $props();
 </script>

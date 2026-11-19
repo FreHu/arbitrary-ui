@@ -107,7 +107,7 @@ export async function annotateScreenshot(canvasPage, png, measured, { scale = 1,
 }
 
 /**
- * A blank page to draw and decode in (annotateScreenshot, encodeGif, verifyGif). It is
+ * Opens a blank page to draw and decode in (annotateScreenshot, encodeGif, verifyGif). It is
  * served from a routed https:// origin because verifyGif's ImageDecoder exists only in a
  * secure context, which about:blank is not in headless Chromium. Nothing leaves the machine.
  * @param {import("playwright").BrowserContext} context one with deviceScaleFactor 1
@@ -120,7 +120,7 @@ export async function openCanvasPage(context) {
   return page;
 }
 
-/** Width and height from a PNG's IHDR chunk. */
+/** Reads the width and height from a PNG's IHDR chunk. */
 export function pngSize(png) {
   if (png.readUInt32BE(0) !== 0x89504e47) { throw new Error("not a PNG"); }
   return { width: png.readUInt32BE(16), height: png.readUInt32BE(20) };
@@ -132,7 +132,7 @@ function imageType(bytes) {
   throw new Error("annotateScreenshot takes a PNG or JPEG screenshot");
 }
 
-/** Width and height of a PNG, or of a JPEG from its start-of-frame marker. */
+/** Reads the width and height of a PNG, or of a JPEG from its start-of-frame marker. */
 export function imageSize(bytes) {
   if (imageType(bytes) === "image/png") { return pngSize(bytes); }
   for (let i = 2; i + 9 < bytes.length;) {

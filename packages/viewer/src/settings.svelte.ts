@@ -1,4 +1,4 @@
-// The reader's display settings, for any host that offers them (the web app, the browser
+// Holds the reader's display settings, for any host that offers them (the web app, the browser
 // extension's panels): what they are, where they are kept, and what the viewer takes from them.
 // DisplaySettingsMenu.svelte is the menu that sets them.
 import { load, oneOf, save } from '@arbitrary-ui/core/input/storage';
@@ -14,7 +14,7 @@ import { pageVariables } from './themes/page';
 import { cssForPage } from './render/web-css';
 import { TEXT_SIZES, type Fonts, type TextSize } from './types';
 
-/** The browser's language and time zone, the format a host shows until the reader picks. */
+/** Returns the browser's language and time zone, the format a host shows until the reader picks. */
 export const browserFormat = () => ({
 	locale: navigator.language,
 	timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -24,13 +24,13 @@ export const THEME_CHOICES = ['system', 'light', 'dark'] as const;
 export type ThemeChoice = (typeof THEME_CHOICES)[number];
 
 /**
- * Where the theme choice is kept. The web app's static/theme.js reads it before the first
+ * Names where the theme choice is kept. The web app's static/theme.js reads it before the first
  * paint, outside the build: theme-script.svelte.spec.ts holds the two together.
  */
 export const THEME_KEY = 'arbitrary-ui:theme';
 
 /**
- * Their keys in the store: the page's own storage, so each host (and each origin) has its own,
+ * Holds their keys in the store: the page's own storage, so each host (and each origin) has its own,
  * or one the host keeps (SettingsStore).
  */
 const STORE = {
@@ -49,7 +49,7 @@ const STORE = {
 	pager: 'arbitrary-ui:pager'
 };
 
-/** Rows per page the reader can start tables with; `auto` leaves each table its own. */
+/** Lists the rows per page the reader can start tables with; `auto` leaves each table its own. */
 export const PAGE_SIZE_CHOICES = [
 	'auto',
 	'10',
@@ -61,10 +61,10 @@ export const PAGE_SIZE_CHOICES = [
 ] as const;
 export type PageSizeChoice = (typeof PAGE_SIZE_CHOICES)[number];
 
-/** Settings a host may keep in a place of its own and leave out of the menu (VS Code). */
+/** Names the settings a host may keep in a place of its own and leave out of the menu (VS Code). */
 export type HostSetting = 'theme' | 'look' | 'fonts' | 'language' | 'webMedia';
 
-/** Where a host keeps the settings: the page's own storage, or the host's (a VS Code webview's). */
+/** Describes where a host keeps the settings: the page's own storage, or the host's (a VS Code webview's). */
 export interface SettingsStore {
 	load(key: string): string | null;
 	save(key: string, value: string): void;
@@ -75,42 +75,42 @@ const pageStorage: SettingsStore = { load, save };
 export class DisplaySettings {
 	theme = $state<ThemeChoice>('system');
 
-	/** The preview's theme, by id (`builtin:paper`); empty is the default look. */
+	/** Holds the preview's theme, by id (`builtin:paper`); empty is the default look. */
 	look = $state('');
-	/** Themes the host has beyond the built-in ones, a group each (an opened folder's own). */
+	/** Holds the themes the host has beyond the built-in ones, a group each (an opened folder's own). */
 	ownThemes = $state.raw<{ label: string; themes: Theme[] }[]>([]);
-	/** Every theme the reader can pick, the built-in ones first. */
+	/** Lists every theme the reader can pick, the built-in ones first. */
 	readonly themes: Theme[] = $derived([
 		...builtInThemes,
 		...this.ownThemes.flatMap((g) => g.themes)
 	]);
 
-	/** The picked theme's CSS, as the preview takes it; empty for the default look. */
+	/** Holds the picked theme's CSS, as the preview takes it; empty for the default look. */
 	readonly themeCss = $derived(
 		this.themes.find((t) => t.id === this.look)?.css ?? ''
 	);
 
 	fonts = $state<Fonts>('app');
 	textSize = $state<TextSize>('default');
-	/** The reader's language; empty follows the browser's. */
+	/** Holds the reader's language; empty follows the browser's. */
 	locale = $state('');
-	/** Numbers and dates in another locale than the language; empty follows the language. */
+	/** Holds the locale for numbers and dates when it differs from the language; empty follows the language. */
 	dataLocale = $state('');
-	/** Empty for local time. */
+	/** Holds the time zone; empty for local time. */
 	timeZone = $state('');
 	dates = $state<'absolute' | 'relative'>('absolute');
 
-	/** Headings as readable labels, or as the property names in the data. */
+	/** Chooses headings as readable labels, or as the property names in the data. */
 	keys = $state<'labels' | 'names'>('labels');
 	/** Images and sounds load from the web without asking: off until the reader says so. */
 	webMediaOn = $state(false);
 	/** What the reader changes in a table goes into its file's hints at once, without Save to hints. */
 	savesView = $state(false);
 
-	/** Rows per page a table starts with when its hints don't say. */
+	/** Holds the rows per page a table starts with when its hints don't say. */
 	pageSize = $state<PageSizeChoice>('auto');
 
-	/** Where a table puts its page buttons and the rows-per-page pick. */
+	/** Holds where a table puts its page buttons and the rows-per-page pick. */
 	pager = $state<PagerPlace>('both');
 
 	#systemDark = $state(matchMedia('(prefers-color-scheme: dark)').matches);
@@ -118,9 +118,9 @@ export class DisplaySettings {
 		this.theme === 'dark' || (this.theme === 'system' && this.#systemDark)
 	);
 
-	/** The picked language, else the browser's. */
+	/** Holds the picked language, else the browser's. */
 	readonly language = $derived(this.locale || navigator.language);
-	/** What the viewer formats values by. */
+	/** Holds what the viewer formats values by. */
 	readonly format = $derived({
 		locale: this.dataLocale || this.locale || undefined,
 		timeZone: this.timeZone || undefined,
@@ -128,7 +128,7 @@ export class DisplaySettings {
 		keys: this.keys
 	});
 
-	/** `format`, numbers, dates and times as the browser writes them until the reader picks. */
+	/** Returns `format` with numbers, dates and times as the browser writes them until the reader picks. */
 	get formatOrBrowser() {
 		const browser = browserFormat();
 		return {
@@ -138,18 +138,18 @@ export class DisplaySettings {
 		};
 	}
 
-	/** How the reader wants tables paged, as the viewer takes it. */
+	/** Holds how the reader wants tables paged, as the viewer takes it. */
 	readonly paging: Paging = $derived({
 		pageSize: this.pageSize === 'auto' ? undefined : Number(this.pageSize),
 		controls: this.pager
 	});
 
-	/** The reader's choice about images and sounds on the web, as the viewer takes it. */
+	/** Holds the reader's choice about images and sounds on the web, as the viewer takes it. */
 	readonly webMedia: WebMedia;
 
 	readonly #store: SettingsStore;
 
-	/** `store`: where they are kept; unset, the page's own storage. */
+	/** Takes `store`, where they are kept; unset, the page's own storage. */
 	constructor(store: SettingsStore = pageStorage) {
 		this.#store = store;
 		this.load();
@@ -182,11 +182,11 @@ export class DisplaySettings {
 	}
 
 	/**
-	 * Called once from the host's component: keeps each setting as it changes, and draws the page
+	 * Call once from the host's component; it keeps each setting as it changes, and draws the page
 	 * in the colours and fonts picked (light while printing). The language is the host's to set
 	 * (`useLanguage(settings.language, …)`), as only it knows the catalogs it has.
 	 *
-	 * `surroundingsDark`: what "as the system" means where the page sits inside something with
+	 * `surroundingsDark` says what "as the system" means where the page sits inside something with
 	 * colours of its own (a DevTools tab follows DevTools, not the operating system).
 	 */
 	apply(o: { surroundingsDark?: boolean } = {}) {

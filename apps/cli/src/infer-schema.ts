@@ -1,4 +1,4 @@
-// `arbitrary-ui infer-schema <file>`: a data file's JSON Schema, written from what the viewer detects in
+// Runs `arbitrary-ui infer-schema <file>`: writes a data file's JSON Schema from what the viewer detects in
 // it, with the values it leaves out as exceptions told by path.
 import { basename } from 'node:path';
 import {
@@ -14,11 +14,11 @@ export {
 } from '@arbitrary-ui/core/infer/schema-file';
 
 export interface DataSchemaFile {
-	/** The schema as JSON text, ending in a newline. */
+	/** Holds the schema as JSON text, ending in a newline. */
 	text: string;
-	/** Where the data breaks its own schema: the exceptions the schema's comments count. */
+	/** Lists where the data breaks its own schema: the exceptions the schema's comments count. */
 	warnings: string[];
-	/** With comments `stdout`: each one by the data path it describes (`$[].status: …`). */
+	/** Lists, with comments `stdout`, each one by the data path it describes (`$[].status: …`). */
 	comments: string[];
 }
 

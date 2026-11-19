@@ -1,10 +1,10 @@
-// The few extension APIs the panels use; not worth a dependency on @types/chrome.
+// Declares the few extension APIs the panels use; not worth a dependency on @types/chrome.
 declare namespace chrome {
 	interface Tab {
 		id?: number;
 		windowId?: number;
 	}
-	/** Sites as match patterns: `https://shop.test/*`. */
+	/** Holds sites as match patterns: `https://shop.test/*`. */
 	interface Sites {
 		origins?: string[];
 	}
@@ -40,7 +40,7 @@ declare namespace chrome {
 			msg:
 				import('./capture').BackgroundMessage | import('./capture').PanelMessage
 		): Promise<T>;
-		/** A file packaged with the extension, as a URL a page can fetch. */
+		/** Gives a file packaged with the extension, as a URL a page can fetch. */
 		getURL(path: string): string;
 		reload(): void;
 		onConnect: Event<(port: runtime.Port) => void>;
@@ -64,10 +64,10 @@ declare namespace chrome {
 	};
 	const sidePanel: {
 		setPanelBehavior(o: { openPanelOnActionClick: boolean }): Promise<void>;
-		/** Only within the person's gesture, such as the click on the toolbar button. */
+		/** Works only within the person's gesture, such as the click on the toolbar button. */
 		open(o: { windowId: number }): Promise<void>;
 	};
-	/** The toolbar button. A click on it lends the extension the tab (`activeTab`). */
+	/** Stands for the toolbar button. A click on it lends the extension the tab (`activeTab`). */
 	const action: {
 		onClicked: Event<(tab: Tab) => void>;
 	};
@@ -88,7 +88,7 @@ declare namespace chrome {
 	const permissions: {
 		getAll(): Promise<Sites>;
 		contains(p: Sites): Promise<boolean>;
-		/** Only within the person's gesture; the browser asks them. */
+		/** Works only within the person's gesture; the browser asks them. */
 		request(p: Sites): Promise<boolean>;
 		remove(p: Sites): Promise<boolean>;
 		onAdded: Event<(p: Sites) => void>;
@@ -96,7 +96,7 @@ declare namespace chrome {
 	};
 	/** `getSelf` needs no permission. */
 	const management: {
-		/** `development`: loaded unpacked, as on the developer's machine. */
+		/** Is `development` when loaded unpacked, as on the developer's machine. */
 		getSelf(): Promise<{ installType: string }>;
 	};
 	const tabs: {
@@ -113,7 +113,7 @@ declare namespace chrome {
 	};
 	/** Only in the devtools page and the panels it creates. */
 	namespace devtools {
-		/** A HAR entry, with a way to read its body. */
+		/** Describes a HAR entry, with a way to read its body. */
 		interface Request {
 			startedDateTime: string;
 			request: { method: string; url: string };

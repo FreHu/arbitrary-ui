@@ -1,17 +1,17 @@
-// Colour scales on number columns: how much of which colour a value gets, then that as CSS.
+// Works out colour scales on number columns: how much of which colour a value gets, then that as CSS.
 import type { Extent } from '@arbitrary-ui/core/infer/guards';
 import type { ColorScale } from '@arbitrary-ui/core/infer/hints';
 
 export interface ScaleFill {
-	/** Blue for positive (and every value of a one-hue scale), red below zero. */
+	/** Sets blue for positive (and every value of a one-hue scale), red below zero. */
 	tone: 'pos' | 'neg';
-	/** 0..1: how strong the wash is, or how far the bar reaches. */
+	/** Holds 0..1: how strong the wash is, or how far the bar reaches. */
 	share: number;
 	bar: boolean;
 }
 
 /**
- * Shade: one hue, more colour for more, by the value's place between min and max (`t`).
+ * Works out a value's fill. Shade: one hue, more colour for more, by the value's place between min and max (`t`).
  * Bar: a bar from the left, measured from zero when nothing is negative so the smallest value
  * still has one. Diverge: red below zero, blue above, stronger further from zero.
  */
@@ -43,7 +43,7 @@ export function scaleFill(
 	};
 }
 
-/** The fill as a background layer, under the rows' selection and difference washes. */
+/** Turns the fill into a background layer, under the rows' selection and difference washes. */
 export function scaleLayer(fill: ScaleFill): string {
 	const color = `var(--scale-${fill.tone})`;
 	if (fill.bar)

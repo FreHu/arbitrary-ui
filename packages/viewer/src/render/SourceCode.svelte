@@ -13,7 +13,7 @@
 	import { tooltip } from './tooltip';
 
 	/**
-	 * A value as code, coloured, in the frame markdown's code blocks have: as the file writes it
+	 * Shows a value as code, coloured, in the frame markdown's code blocks have: as the file writes it
 	 * (`view: "code"`), or written out as JSON (`view: "json"`, and `code` without the text: a
 	 * masked or selected document, a host that has none).
 	 */
@@ -25,7 +25,7 @@
 	}: {
 		value: unknown;
 		path: Path;
-		/** The file's own text where it has the value; otherwise JSON. */
+		/** Uses the file's own text where it has the value; otherwise JSON. */
 		asWritten?: boolean;
 		/** Shows it as a table again; unset, no button offers it. */
 		ontable?: () => void;

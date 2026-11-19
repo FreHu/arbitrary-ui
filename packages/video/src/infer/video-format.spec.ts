@@ -3,7 +3,7 @@ import { isVideo } from './video-format';
 import { undecodedPicture, videoDocument } from './video';
 import { matroska, mp4 } from './video-testing';
 
-/** A file's ends as a host reads a large one: `head` bytes of its start, `tail` of its end. */
+/** Cuts a file down to its ends as a host reads a large one: `head` bytes of its start, `tail` of its end. */
 const ends = (b: Uint8Array, head: number, tail: number) =>
 	[
 		b.subarray(0, head),

@@ -1,5 +1,5 @@
 /**
- * A Mermaid diagram's lines after its header, trimmed, blank lines and `%%` comments left out,
+ * Returns a Mermaid diagram's lines after its header, trimmed, blank lines and `%%` comments left out,
  * with what `header` matched in the first; or undefined when it doesn't match.
  */
 export function sourceLines(
@@ -15,7 +15,7 @@ export function sourceLines(
 	return head ? { head, lines } : undefined;
 }
 
-/** A line's statements: split at `;` outside quotes and brackets, trimmed, empty ones left out. */
+/** Splits a line into statements: split at `;` outside quotes and brackets, trimmed, empty ones left out. */
 export function statementsOf(line: string): string[] {
 	const out: string[] = [];
 	let quoted = false;
@@ -36,11 +36,11 @@ export function statementsOf(line: string): string[] {
 	return out.filter(Boolean);
 }
 
-/** `<br>` as a line break. */
+/** Turns `<br>` into a line break. */
 export const lineBreaks = (s: string) => s.replace(/<br\s*\/?>/gi, '\n');
 
 /**
- * Mermaid's names for what its syntax would read (`#quot;`). Its documentation takes any HTML
+ * Maps Mermaid's names for what its syntax would read (`#quot;`). Its documentation takes any HTML
  * character name; these are the ones read here.
  */
 const NAMED_CODES: Record<string, string> = {
@@ -52,7 +52,7 @@ const NAMED_CODES: Record<string, string> = {
 	semi: ';'
 };
 
-/** Mermaid's character codes resolved: `#59;` by number, `#quot;` by name. */
+/** Resolves Mermaid's character codes: `#59;` by number, `#quot;` by name. */
 export const decodeCodes = (s: string) =>
 	s
 		.replace(/#(\d+);/g, (_, n: string) => String.fromCodePoint(Number(n)))

@@ -8,7 +8,7 @@ export function load(key: string): string | null {
 	}
 }
 
-/** Whether it was kept: false where storage is unavailable or full, and the old value stands. */
+/** Tells whether it was kept: false where storage is unavailable or full, and the old value stands. */
 export function trySave(key: string, value: string): boolean {
 	try {
 		localStorage.setItem(key, value);
@@ -31,7 +31,7 @@ export function remove(key: string) {
 }
 
 /**
- * The JSON stored under `key` when `is` takes it, else `fallback`: stored values may be an older
+ * Returns the JSON stored under `key` when `is` takes it, else `fallback`: stored values may be an older
  * build's or edited, and a value of another shape would fail where it is used.
  */
 export function loadJson<T>(
@@ -51,13 +51,13 @@ export function loadJson<T>(
 
 export const isString = (v: unknown): v is string => typeof v === 'string';
 
-/** A guard for an array of what `is` takes. */
+/** Builds a guard for an array of what `is` takes. */
 export const arrayOf =
 	<T>(is: (v: unknown) => v is T) =>
 	(v: unknown): v is T[] =>
 		Array.isArray(v) && v.every(is);
 
-/** A guard for an object whose every value `is` takes. */
+/** Builds a guard for an object whose every value `is` takes. */
 export const recordOf =
 	<T>(is: (v: unknown) => v is T) =>
 	(v: unknown): v is Record<string, T> =>
@@ -66,7 +66,7 @@ export const recordOf =
 		&& !Array.isArray(v)
 		&& Object.values(v).every(is);
 
-/** `raw` when it is one of `allowed`, else `fallback`: stored values may be stale or edited. */
+/** Returns `raw` when it is one of `allowed`, else `fallback`: stored values may be stale or edited. */
 export function oneOf<const T extends string>(
 	raw: string | null,
 	allowed: readonly T[],

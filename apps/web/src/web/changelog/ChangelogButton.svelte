@@ -14,7 +14,7 @@
 	} from './changelog';
 
 	/**
-	 * The version in the status bar, the date of the newest change, with a dot while there are
+	 * Shows the version in the status bar, the date of the newest change, with a dot while there are
 	 * changes the reader hasn't looked at. It opens a dialog listing them, those since the last
 	 * look marked. A first visit has no old version to compare with: nothing is new then.
 	 */
@@ -22,7 +22,7 @@
 
 	const version = $derived(entries[0]?.date);
 	let seen = $state<string | null>(null);
-	/** What had been seen when the dialog opened, for marking what came since. */
+	/** Remembers what had been seen when the dialog opened, for marking what came since. */
 	let since = $state<string | null>(null);
 	let opened = $state(false);
 	const unseen = $derived(entriesAfter(entries, seen).length > 0);
@@ -52,7 +52,7 @@
 			sanitize: (h) => safeHtml(h, { idPrefix: `${uid}-`, webImages: false })
 		});
 
-	/** In the top layer, above sticky headers and a maximized table; Esc closes it. */
+	/** Puts the dialog in the top layer, above sticky headers and a maximized table; Esc closes it. */
 	function modal(node: HTMLDialogElement) {
 		node.showModal();
 	}

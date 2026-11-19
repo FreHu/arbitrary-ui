@@ -3,7 +3,7 @@ import { localNumbers } from './numerals';
 
 const VALUES = [0, 7, 12, -1234.5, 0.25, 100000, 1234567.891, -98765432.1];
 
-/** Every language the browser formats numbers for, and the regions that write them their own way. */
+/** Lists every language the browser formats numbers for, and the regions that write them their own way. */
 const LOCALES = [
 	...Intl.NumberFormat.supportedLocalesOf(
 		Array.from({ length: 26 * 26 }, (_, i) =>

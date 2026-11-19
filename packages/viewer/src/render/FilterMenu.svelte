@@ -36,24 +36,24 @@
 		onchange,
 		onclose
 	}: {
-		/** The column's empty cells by kind, and the filled ones. */
+		/** Counts the column's empty cells by kind, and the filled ones. */
 		empties: EmptyCounts;
 		x: number;
 		y: number;
 		label: string;
 		kind: ColumnKind;
-		/** Distinct values with counts, for a checklist (text, chips, IDs). */
+		/** Lists distinct values with counts, for a checklist (text, chips, IDs). */
 		values: ValueCount[];
-		/** The column's smallest and largest number, as placeholders. */
+		/** Gives the column's smallest and largest number, as placeholders. */
 		range?: Extent;
-		/** The column's first and last calendar day, `yyyy-mm-dd`. */
+		/** Gives the column's first and last calendar day, `yyyy-mm-dd`. */
 		days?: { min: string; max: string };
 		/**
-		 * Set when nearly every value is distinct (an ID column): find values and duplicates
-		 * instead of a checklist. `values` repeat in `rows` rows.
+		 * Switches to finding values and duplicates instead of a checklist when nearly every value
+		 * is distinct (an ID column). `values` repeat in `rows` rows.
 		 */
 		unique?: { values: number; rows: number; distinct: number };
-		/** A value as the column shows it. */
+		/** Writes a value as the column shows it. */
 		format: (v: ValueCount) => string;
 		current: ColumnFilter | undefined;
 		/** `undefined` removes the filter. */
@@ -72,7 +72,7 @@
 			: values
 	);
 	const allKeys = $derived(values.map((v) => v.key));
-	/** The filter as a checklist: an empty or not-empty one ticks what it keeps. */
+	/** Turns the filter into a checklist: an empty or not-empty one ticks what it keeps. */
 	const checklist = $derived(asChecklist(current, allKeys));
 	const kept = (key: RawText) =>
 		checklist?.kind !== 'values' || checklist.keep.has(key);
@@ -92,7 +92,7 @@
 	const emptyTotal = $derived(
 		empties.missing + empties.null + empties.emptyString
 	);
-	/** The kinds of empty the column has: only these are offered. */
+	/** Lists the kinds of empty the column has: only these are offered. */
 	const presentKinds = $derived(EMPTY_KINDS.filter((k) => empties[k] > 0));
 	const KIND_TITLES = {
 		missing: 'filter.missingTitle',

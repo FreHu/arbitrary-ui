@@ -6,7 +6,7 @@ import './render/layout.css';
 import DisplaySettingsMenu from './render/DisplaySettingsMenu.svelte';
 import { DisplaySettings, type SettingsStore } from './settings.svelte';
 
-/** A store of the host's own (VS Code's), and what was saved to it. */
+/** Builds a store of the host's own (VS Code's) and tracks what was saved to it. */
 function hostStore(values: Record<string, string> = {}) {
 	const saved: [string, string][] = [];
 	const store: SettingsStore = {

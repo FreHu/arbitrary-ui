@@ -1,4 +1,4 @@
-// A table's search, built a step at a time so a million rows never hold the page: first each
+// Searches a table, with an index built a step at a time so a million rows never hold the page: first each
 // row's raw text (cheap, and what most searches match: names, ids, statuses), then the text its
 // cells show where that differs ("Jan 15, 2026", "€1,830.91", "Yes"), which costs nine tenths of
 // the work. A matcher per query tests only the rows indexed since it last looked.
@@ -7,16 +7,16 @@ import { isPrimitive, type Row } from './shape';
 import { cellText, rawText } from './table';
 import type { FormatOptions } from './values';
 
-/** Between two columns' text in a row: no search token can reach across it. */
+/** Separates two columns' text in a row: no search token can reach across it. */
 const SEP = '\u0002';
 
 export class SearchIndex {
 	readonly rows: Row[];
 	readonly #columns: string[];
 	readonly #o?: FormatOptions;
-	/** Each row's raw text, folded, as far as `#rawDone`. */
+	/** Holds each row's raw text, folded, as far as `#rawDone`. */
 	readonly #raw: string[] = [];
-	/** Each row's shown text where it differs from the raw, folded ('' where it doesn't), as far as `#shownDone`. */
+	/** Holds each row's shown text where it differs from the raw, folded ('' where it doesn't), as far as `#shownDone`. */
 	readonly #shown: string[] = [];
 	#rawDone = 0;
 	#shownDone = 0;
@@ -27,7 +27,7 @@ export class SearchIndex {
 		this.#o = o;
 	}
 
-	/** Every row's raw text is in: matches on it are complete. */
+	/** Tells whether every row's raw text is in, so matches on it are complete. */
 	get rawDone() {
 		return this.#rawDone === this.rows.length;
 	}
@@ -36,7 +36,7 @@ export class SearchIndex {
 		return this.#shownDone === this.rows.length;
 	}
 
-	/** 0..1, weighted as the two passes cost: the shown text is about nine times the raw. */
+	/** Reports 0..1, weighted as the two passes cost: the shown text is about nine times the raw. */
 	get progress() {
 		const n = this.rows.length;
 		return n ? (this.#rawDone + 9 * this.#shownDone) / (10 * n) : 1;
@@ -75,12 +75,12 @@ export class SearchIndex {
 		}
 	}
 
-	/** The rows matching `query` among those indexed so far, kept up as more are. */
+	/** Tracks the rows matching `query` among those indexed so far, keeping up as more are. */
 	matcher(query: string): SearchMatcher {
 		return new SearchMatcher(this, queryWords(query));
 	}
 
-	/** For SearchMatcher: what's indexed, without handing out the arrays to change. */
+	/** Gives SearchMatcher what's indexed, without handing out the arrays to change. */
 	view() {
 		return {
 			raw: this.#raw,
@@ -104,31 +104,31 @@ export class SearchMatcher {
 		this.#hit = new Uint8Array(index.rows.length);
 	}
 
-	/** Every token in the row's raw or shown text: a token never spans the two. */
+	/** Tests whether every token is in the row's raw or shown text: a token never spans the two. */
 	#test(raw: string, shown: string | undefined) {
 		return this.#tokens.every(
 			(t) => raw.includes(t) || (!!shown && shown.includes(t))
 		);
 	}
 
-	/** Every row indexed so far has been tested. */
+	/** Tells whether every row indexed so far has been tested. */
 	get caughtUp() {
 		const { rawDone, shownDone } = this.#index.view();
 		return this.#rawSeen === rawDone && this.#shownSeen === shownDone;
 	}
 
-	/** Every row's raw text tested: the raw matches are all in. */
+	/** Tells whether every row's raw text has been tested, so the raw matches are all in. */
 	get rawSeen() {
 		return this.#rawSeen === this.#index.rows.length;
 	}
 
-	/** 0..1 of the rows tested, weighted as the index weighs its passes; never ahead of it. */
+	/** Reports 0..1 of the rows tested, weighted as the index weighs its passes; never ahead of it. */
 	get progress() {
 		const n = this.#index.rows.length;
 		return n ? (this.#rawSeen + 9 * this.#shownSeen) / (10 * n) : 1;
 	}
 
-	/** The matching rows, in the table's order, among those tested so far. */
+	/** Returns the matching rows, in the table's order, among those tested so far. */
 	rows(): Row[] {
 		const { rows } = this.#index;
 		if (!this.#tokens.length) return rows;
@@ -137,7 +137,7 @@ export class SearchMatcher {
 		return out;
 	}
 
-	/** advance, then rows. */
+	/** Runs advance, then rows. */
 	update(stop: () => boolean = () => false): Row[] {
 		this.advance(stop);
 		return this.rows();
@@ -174,7 +174,7 @@ export class SearchMatcher {
 }
 
 /**
- * Substring match on raw and shown cell text, ignoring case and accents; tokens are ANDed. Builds
+ * Matches substrings of raw and shown cell text, ignoring case and accents; tokens are ANDed. Builds
  * the whole index at once: for a table on screen, TableSearch builds it a slice at a time.
  */
 export function filterRows(
@@ -189,7 +189,7 @@ export function filterRows(
 	return index.matcher(query).update();
 }
 
-/** One index per rows array, columns and format: a new query reuses it, a new layout starts over. */
+/** Keeps one index per rows array, columns and format: a new query reuses it, a new layout starts over. */
 const indexes = new WeakMap<Row[], { key: string; index: SearchIndex }>();
 
 export function searchIndex(

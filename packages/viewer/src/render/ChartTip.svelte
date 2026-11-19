@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 
 	/**
-	 * Floating tooltip box for charts, positioned in px inside the nearest positioned parent. Its
+	 * Shows a floating tooltip box for charts, positioned in px inside the nearest positioned parent. Its
 	 * lines take `tip-head` (the name or the main figure), `tip-line` (the figures), `tip-note` (what's less important)
 	 * and `tip-key` (a swatch before the words).
 	 */

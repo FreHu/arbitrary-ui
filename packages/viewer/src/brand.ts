@@ -1,14 +1,14 @@
 import { SITE } from '@arbitrary-ui/core/site';
 import type { Brand } from './types';
 
-/** The line a host shows when it sets none: the product's name, linking to its site. */
+/** Holds the line a host shows when it sets none: the product's name, linking to its site. */
 export const PRODUCT_BRAND: Brand = {
 	text: 'Arbitrary UI',
 	link: SITE
 };
 
 /**
- * The line to show under the document: the host's, the product's when unset, none for `false` or
+ * Picks the line to show under the document: the host's, the product's when unset, none for `false` or
  * blank text. A link that isn't http(s) stays text: an exported page's settings are anyone's to
  * edit, and a `javascript:` link there would run in the page.
  */

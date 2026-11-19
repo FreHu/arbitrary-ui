@@ -1,5 +1,5 @@
 <!--
-	The editor's tabs (data, hints, CSS, labels) and their panels. Every panel stays mounted and in
+	Shows the editor's tabs (data, hints, CSS, labels) and their panels. Every panel stays mounted and in
 	layout, only invisible, so each editor keeps its undo history and scroll position.
 -->
 <script
@@ -17,7 +17,7 @@
 	}: {
 		tabs: { id: Id; label: string; badge?: string }[];
 		value: Id;
-		/** Buttons after the tabs, for the open one (save, format). */
+		/** Holds buttons after the tabs, for the open one (save, format). */
 		actions?: Snippet;
 		panel: Snippet<[Id]>;
 	} = $props();

@@ -1,58 +1,58 @@
 /**
- * A document's structure with every list's items merged: one box per kind of object, not per
+ * Builds a document's structure with every list's items merged: one box per kind of object, not per
  * object. A list of 100,000 orders is one shape that says which fields its items have, how many
  * of them fill each, and what the values look like. So the structure's size follows how
  * complex the document is, not how much data it holds.
  *
- * Built in one pass over the document with a stack, not by recursion: depth costs nothing.
+ * Works in one pass over the document with a stack, not by recursion: depth costs nothing.
  */
 import { isBranch } from './find';
 
-/** What an object, list or map holds, merged over every place it occurs. */
+/** Describes what an object, list or map holds, merged over every place it occurs. */
 export type MergedShape = ObjectShape | ListShape | MapShape;
 
 interface ShapeBase {
-	/** How many objects, lists or maps were merged into this shape. */
+	/** Counts the objects, lists or maps merged into this shape. */
 	count: number;
 }
 
 export interface ObjectShape extends ShapeBase {
 	kind: 'object';
-	/** In the order first seen. */
+	/** Lists the fields in the order first seen. */
 	fields: Map<string, Field>;
 }
 
 export interface ListShape extends ShapeBase {
 	kind: 'list';
-	/** Items in all, over every list merged. */
+	/** Counts the items in all, over every list merged. */
 	items: number;
-	/** The shortest and longest list. */
+	/** Holds the shortest and longest list. */
 	minLength: number;
 	maxLength: number;
-	/** What the items are. */
+	/** Describes what the items are. */
 	item: Field;
 }
 
 /**
- * An object used as a dictionary: many keys, each holding the same kind of thing
+ * Describes an object used as a dictionary: many keys, each holding the same kind of thing
  * (`{"user-1": {...}, "user-2": {...}}`, OpenAPI's `paths`). Its keys aren't fields.
  */
 export interface MapShape extends ShapeBase {
 	kind: 'map';
-	/** Keys in all, over every map merged. */
+	/** Counts the keys in all, over every map merged. */
 	keys: number;
-	/** A few of its keys, for the reader to recognise it by. */
+	/** Holds a few of its keys, for the reader to recognise it by. */
 	sampleKeys: string[];
 	value: Field;
 }
 
-/** One field of an object (or a list's items, or a map's values), merged over every place. */
+/** Describes one field of an object (or a list's items, or a map's values), merged over every place. */
 export interface Field {
-	/** How many of the places hold it. */
+	/** Counts the places that hold it. */
 	count: number;
-	/** Values that aren't objects or lists, by type. */
+	/** Counts the values that aren't objects or lists, by type. */
 	values: ValueStats;
-	/** The shapes of the objects, lists and maps it holds. */
+	/** Holds the shapes of the objects, lists and maps it holds. */
 	object?: ObjectShape;
 	list?: ListShape;
 	map?: MapShape;
@@ -63,28 +63,28 @@ export interface ValueStats {
 	number: number;
 	boolean: number;
 	null: number;
-	/** The smallest and largest number. */
+	/** Holds the smallest and largest number. */
 	min?: number;
 	max?: number;
-	/** The shortest and longest text, in characters. */
+	/** Holds the shortest and longest text, in characters. */
 	minLength?: number;
 	maxLength?: number;
-	/** Each text or number seen, with how often, until there are more than `TOP_LIMIT`. */
+	/** Counts each text or number seen, with how often, until there are more than `TOP_LIMIT`. */
 	top?: Map<string, number>;
-	/** More different values than `top` keeps. */
+	/** Marks that there are more different values than `top` keeps. */
 	many?: boolean;
-	/** Every text is a date or a date and time, as ISO 8601 writes it. */
+	/** Marks that every text is a date or a date and time, as ISO 8601 writes it. */
 	dates?: boolean;
 }
 
 const ISO_DATE =
 	/^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
 
-/** Different values kept count of per field; past it, only that there are more. */
+/** Limits the different values counted per field; past it, only that there are more is kept. */
 const TOP_LIMIT = 200;
 /** An object with more keys than this, mostly holding objects or lists, is a map. */
 const MAP_KEYS = 32;
-/** The share of a map's values that are objects or lists. */
+/** Sets the share of a map's values that are objects or lists. */
 const MAP_SHARE = 0.8;
 
 const newStats = (): ValueStats => ({
@@ -171,7 +171,7 @@ function place(field: Field, v: unknown): [MergedShape, object] | undefined {
 	return [object, v];
 }
 
-/** The document's structure, rooted in a field that holds the document once. */
+/** Builds the document's structure, rooted in a field that holds the document once. */
 export function structureOf(value: unknown): Field {
 	const root = newField();
 	const todo: [MergedShape, object][] = [];
@@ -213,7 +213,7 @@ export function structureOf(value: unknown): Field {
 	return root;
 }
 
-/** Every field in the structure once. */
+/** Yields every field in the structure once. */
 function* fieldsOf(root: Field): Generator<Field> {
 	const todo: Field[] = [root];
 	while (todo.length) {
@@ -225,14 +225,14 @@ function* fieldsOf(root: Field): Generator<Field> {
 	}
 }
 
-/** The smaller shape's fields the larger must have, and at least how many. */
+/** Sets what share of the smaller shape's fields the larger must have, and at least how many. */
 const SAME_KIND_OVERLAP = 0.8;
 const SAME_KIND_SHARED = 2;
-/** For `fitsIn`: a shape this small fits into too many others to say it is one of them. */
+/** Limits `fitsIn`: a shape this small fits into too many others to say it is one of them. */
 const FITS_SHARED = 3;
 
 /**
- * Whether `shape` is one of `kind`, as a stricter `sameKind` for shapes in different places: most
+ * Decides whether `shape` is one of `kind`, as a stricter `sameKind` for shapes in different places: most
  * of `shape`'s own fields, at least three, are `kind`'s. An inline schema fits the schemas it is
  * like; a parameter (`name`, `description`, `in`, …) doesn't fit a tag (`name`, `description`).
  */
@@ -245,7 +245,7 @@ export function fitsIn(shape: ObjectShape, kind: ObjectShape): boolean {
 }
 
 /**
- * Whether two object shapes are the same kind of object: most of the smaller one's fields are in
+ * Decides whether two object shapes are the same kind of object: most of the smaller one's fields are in
  * the other (a schema inside a schema, a tree node among its children).
  */
 export function sameKind(a: ObjectShape, b: ObjectShape): boolean {

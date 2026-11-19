@@ -23,7 +23,7 @@ import { moneyOf } from './money';
 
 export type SortDir = 'asc' | 'desc';
 
-/** The text a cell shows (formatted), which search matches alongside its raw text. */
+/** Returns the text a cell shows (formatted), which search matches alongside its raw text. */
 export function cellText(
 	column: string,
 	value: unknown,
@@ -36,7 +36,7 @@ export function cellText(
 }
 
 /**
- * A value's identity as text ("1234.5"), what filters, grouping and duplicates go by; `''` for
+ * Holds a value's identity as text ("1234.5"), what filters, grouping and duplicates go by; `''` for
  * an empty cell. Not what the reader sees ("€1,234.50"), which is formatValue's text.
  */
 export type RawText = Brand<string, 'RawText'>;
@@ -62,7 +62,7 @@ function collatorFor(locale: string | undefined): Intl.Collator {
 }
 
 /**
- * Text in the data locale's order: "9" before "10", case ignored, pinyin for Chinese names. One
+ * Compares text in the data locale's order: "9" before "10", case ignored, pinyin for Chinese names. One
  * collator per locale, since building one costs more than using it for a column's sort.
  */
 export function compareTextIn(
@@ -78,18 +78,18 @@ function rank(v: unknown): number {
 }
 
 /**
- * What comparing a value needs, worked out once: a sort reads each row's key once instead of
+ * Holds what comparing a value needs, worked out once: a sort reads each row's key once instead of
  * parsing both values again in each of its ~20M comparisons.
  */
 interface SortKey {
 	rank: number;
 	value: unknown;
-	/** A number or bigint: compared as one, decided here rather than in each comparison. */
+	/** Marks a number or bigint: compared as one, decided here rather than in each comparison. */
 	numeric: boolean;
-	/** The text's place among the column's distinct texts (rankTexts), when a sort set it. */
+	/** Holds the text's place among the column's distinct texts (rankTexts), when a sort set it. */
 	textRank?: number;
 	money?: number;
-	/** A duration's length: as text "PT45M" would sort after "PT1H30M". */
+	/** Holds a duration's length: as text "PT45M" would sort after "PT1H30M". */
 	ms?: number;
 	version?: Semver;
 	text: RawText;
@@ -137,7 +137,7 @@ function compareKeys(a: SortKey, b: SortKey): number {
 }
 
 /**
- * The text's shape: each ASCII digit as 0, the rest as it is. Undefined beyond ASCII, where
+ * Reduces the text to its shape: each ASCII digit as 0, the rest as it is. Undefined beyond ASCII, where
  * case and accents could tell two shapes apart that the collator calls the same.
  */
 function shapeOf(text: string): string | undefined {
@@ -178,7 +178,7 @@ export const compareValues = (a: unknown, b: unknown): number =>
 	compareKeys(sortKey(a), sortKey(b));
 
 /**
- * Each value's moment, when every filled one is an ISO date or date-time (isoMoment): such a
+ * Reads each value's moment, when every filled one is an ISO date or date-time (isoMoment): such a
  * column sorts by time, so `+01:00` and `Z` fall where they happen. Decided for the whole column,
  * as by time for some pairs and by text for others would contradict itself.
  */
@@ -198,7 +198,7 @@ function moments(
 }
 
 /**
- * Stable sort; empty values stay last in both directions. Each row's value is read once and
+ * Sorts stably; empty values stay last in both directions. Each row's value is read once and
  * the row numbers sorted: a million rows make ~20M comparisons, and looking the cells up in
  * each one cost more than comparing them. A column of plain numbers compares from a typed
  * array, with no type checks per comparison.
@@ -249,7 +249,7 @@ export function sortRows(
 }
 
 /**
- * Each row's place by its currency code, rows without one last; undefined when the rows
+ * Gives each row's place by its currency code, rows without one last; undefined when the rows
  * share one currency (or none), so a plain column pays nothing.
  */
 function currencyBlocks(
@@ -273,7 +273,7 @@ function currencyBlocks(
 	return out;
 }
 
-/** Min and max of a column's numbers across all rows, or undefined when it has none. */
+/** Finds the min and max of a column's numbers across all rows, or undefined when it has none. */
 export function numericRange(rows: Row[], column: string): Extent | undefined {
 	return extent(
 		rows
@@ -282,7 +282,7 @@ export function numericRange(rows: Row[], column: string): Extent | undefined {
 	);
 }
 
-/** Where `v` sits between the column's min (0) and max (1); 0.5 when every value is equal. */
+/** Finds where `v` sits between the column's min (0) and max (1); 0.5 when every value is equal. */
 export function rangePosition(
 	v: unknown,
 	range: Extent | undefined
@@ -303,11 +303,11 @@ export const AGGREGATES = [
 ] as const;
 export type Aggregate = (typeof AGGREGATES)[number];
 
-/** What a column holds, as far as totals go. */
+/** Tells what a column holds, as far as totals go. */
 export type ColumnKind = 'measure' | 'date' | 'other';
 
 /**
- * Totals that mean something for a column: sums and averages for measures, earliest and latest
+ * Lists the totals that mean something for a column: sums and averages for measures, earliest and latest
  * for dates; for IDs, text and flags only counting. Min of a status is just alphabetical order.
  */
 export function aggregatesFor(kind: ColumnKind): Aggregate[] {
@@ -316,14 +316,14 @@ export function aggregatesFor(kind: ColumnKind): Aggregate[] {
 	return ['count', 'distinct'];
 }
 
-/** A column's kind from how its values format: `number`, `money` → measure; `plain` IDs aren't. */
+/** Decides a column's kind from how its values format: `number`, `money` → measure; `plain` IDs aren't. */
 export function columnKind(formattedKind: string | undefined): ColumnKind {
 	if (formattedKind === 'date') return 'date';
 	return formattedKind && MEASURE_KINDS.has(formattedKind)
 		? 'measure'
 		: 'other';
 }
-/** Formatted kinds that are amounts: they sum, average and chart. */
+/** Lists the formatted kinds that are amounts: they sum, average and chart. */
 export const MEASURE_KINDS = new Set([
 	'number',
 	'money',
@@ -371,7 +371,7 @@ export function aggregate(rows: Row[], column: string, fn: Aggregate): unknown {
 	}
 }
 
-/** How many of a column's filled cells a sum or average leaves out: they aren't amounts. */
+/** Counts the column's filled cells a sum or average leaves out: they aren't amounts. */
 export function notAmounts(rows: Row[], column: string): number {
 	let n = 0;
 	for (const r of rows) {
@@ -381,7 +381,7 @@ export function notAmounts(rows: Row[], column: string): number {
 	return n;
 }
 
-/** A column's first number, in its row: what its totals and ticks are formatted like (formatDerived). */
+/** Finds a column's first number, in its row: what its totals and ticks are formatted like (formatDerived). */
 export function sampleOf(
 	rows: Row[],
 	column: ColumnKey
@@ -391,7 +391,7 @@ export function sampleOf(
 }
 
 /**
- * A column of clocks settled on m:ss by one with hours: "45:00" beside "1:00:00" is how players
+ * Settles a column of clocks on m:ss by one with hours: "45:00" beside "1:00:00" is how players
  * and YouTube write lengths, adding hours only when there are some: a hint for the whole column.
  * The hint as given when it states a reading already or no value tells.
  */
@@ -414,7 +414,7 @@ export function clockReadingOf(
 }
 
 /**
- * A percentage column settled on 0-100 by one value above 1, so a CPU percent of 0.4 beside 3
+ * Settles a percentage column on 0-100 by one value above 1, so a CPU percent of 0.4 beside 3
  * reads 0.4%, not 40%: a hint for the whole column. Undefined when the hint states a scale already
  * or no value tells.
  */
@@ -435,7 +435,7 @@ export function percentScaleOf(
 }
 
 /**
- * Primitive fields whose value is the same in every row, e.g. a shared `currency`.
+ * Lists the primitive fields whose value is the same in every row, e.g. a shared `currency`.
  * Used as the "parent" when formatting an aggregate, so sibling hints apply only when they hold.
  */
 export function commonFields(rows: Row[]): Record<string, unknown> {
@@ -449,7 +449,7 @@ export function commonFields(rows: Row[]): Record<string, unknown> {
 }
 
 /**
- * In a pivot row, the columns whose value disagrees with the majority; empty when all agree.
+ * Finds, in a pivot row, the columns whose value disagrees with the majority; empty when all agree.
  * An absent value counts as its own value, so a key one column lacks is a difference.
  * With no majority (every value distinct, or an even split), every column is flagged.
  * `same` tells two present values alike, where the comparison has rules (see compare.ts).
@@ -473,7 +473,7 @@ export function differingCells(
 	return new Set(columns.filter((c) => keyOf(c) !== mode));
 }
 
-/** differingCells with values grouped by `same`, which a tolerance makes no key can stand for. */
+/** Runs differingCells with values grouped by `same`, which a tolerance makes no key can stand for. */
 function differingBy(
 	row: Row,
 	columns: readonly string[],
@@ -502,14 +502,14 @@ function differingBy(
 }
 
 export interface Histogram {
-	/** Bin edges; bin i covers [edges[i], edges[i + 1]), the last bin includes its upper edge. */
+	/** Holds the bin edges; bin i covers [edges[i], edges[i + 1]), the last bin includes its upper edge. */
 	edges: number[];
 	counts: number[];
-	/** Integer data in bins one unit wide: each bin is a single value, labelled under its bar. */
+	/** Marks integer data in bins one unit wide: each bin is a single value, labelled under its bar. */
 	discrete: boolean;
 }
 
-/** A round step near `raw`: 1, 2 or 5 times a power of ten, so bin edges read as round numbers. */
+/** Finds a round step near `raw`: 1, 2 or 5 times a power of ten, so bin edges read as round numbers. */
 export function niceStep(raw: number): number {
 	const p = 10 ** Math.floor(Math.log10(raw));
 	const f = raw / p;
@@ -560,12 +560,12 @@ export function histogram(
 
 export const GROUP_COUNT = columnKey(internalKey('count'));
 export const GROUP_ROWS = columnKey(internalKey('rows'));
-/** Column key for a count/distinct per group, kept apart so it isn't formatted like its source. */
+/** Builds the column key for a count/distinct per group, kept apart so it isn't formatted like its source. */
 export const groupAggKey = (fn: Aggregate, column: string) =>
 	columnKey(internalKey(`${fn}:${column}`));
 
 /**
- * One row per distinct value of `column`, largest group first. Each group row holds the value,
+ * Builds one row per distinct value of `column`, largest group first. Each group row holds the value,
  * a count, the chosen aggregates, and its member rows. Sum/avg/min/max keep the source column's
  * key so they format the same way; fields every member shares (e.g. `currency`) ride along so
  * sibling-aware formatting still applies.
@@ -631,14 +631,14 @@ export function groupRows(
 	};
 }
 
-/** RFC 4180 CSV. Exports raw values so the file round-trips; nested values become JSON. */
+/** Writes RFC 4180 CSV. Exports raw values so the file round-trips; nested values become JSON. */
 export const toCsv = (
 	columns: readonly ColumnKey[],
 	headers: readonly Label[],
 	rows: Row[]
 ) => delimited(columns, headers, rows, csvField, ',', '\r\n');
 
-/** Rows of values as RFC 4180 CSV, the first row the header, written as toCsv writes a table. */
+/** Writes rows of values as RFC 4180 CSV, the first row the header, written as toCsv writes a table. */
 export const rowsToCsv = (rows: readonly (readonly unknown[])[]) =>
 	`${rows.map((r) => line(r, csvField, ',')).join('\r\n')}\r\n`;
 
@@ -669,7 +669,7 @@ const line = (
 ) => values.map((v) => field(rawText(v))).join(separator);
 
 /**
- * One column's values for pasting elsewhere (a list of order IDs into a query or a ticket):
+ * Writes one column's values for pasting elsewhere (a list of order IDs into a query or a ticket):
  * raw text, empty cells left out, joined by `separator`.
  */
 export function columnText(
@@ -687,7 +687,7 @@ export function columnText(
 }
 
 /**
- * Tab-separated rows for the clipboard: spreadsheets split tabs into cells on paste (commas they
+ * Writes tab-separated rows for the clipboard: spreadsheets split tabs into cells on paste (commas they
  * don't). Tabs and line breaks inside a value become spaces so a cell stays one cell.
  */
 export const toTsv = (

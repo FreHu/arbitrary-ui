@@ -24,11 +24,11 @@
 		key?: string;
 		path?: Path;
 		depth?: number;
-		/** Each item's position beside it; off unless the section's header turns it on. */
+		/** Shows each item's position beside it; off unless the section's header turns it on. */
 		indexes?: boolean;
 	} = $props();
 
-	/** Ten first: a long list shouldn't push everything after it off screen. */
+	/** Shows ten first: a long list shouldn't push everything after it off screen. */
 	const FIRST = 10;
 	const STEP = 50;
 	let limit = $state(FIRST);

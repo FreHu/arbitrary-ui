@@ -18,16 +18,16 @@
 		y: number;
 		items: MenuItem[];
 		onclose: () => void;
-		/** The button that opened it, for a menu a button toggles (see floating). */
+		/** Holds the button that opened it, for a menu a button toggles (see floating). */
 		anchor?: HTMLElement;
-		/** What the menu is, where no title item names it. */
+		/** Says what the menu is, where no title item names it. */
 		label?: string;
 	} = $props();
 
-	/** What the arrow keys walk, and the first of it takes the keyboard on opening from it. */
+	/** Matches what the arrow keys walk, and the first of it takes the keyboard on opening from it. */
 	const ITEM = '[role^="menuitem"]:not(:disabled)';
 
-	/** Groups opened in place: an accordion, not a submenu, so a phone has no levels to fly out. */
+	/** Holds the groups opened in place: an accordion, not a submenu, so a phone has no levels to fly out. */
 	let expanded = $state<string[]>([]);
 	const isOpen = (key: string) => expanded.includes(key);
 	const toggle = (key: string) => {

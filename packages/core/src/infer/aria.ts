@@ -2,25 +2,25 @@ import { parse } from 'yaml';
 import { memoLong } from './memo';
 
 /**
- * An accessibility tree as Playwright writes it (`locator.ariaSnapshot()`, the AI mode's refs
+ * Describes an accessibility tree as Playwright writes it (`locator.ariaSnapshot()`, the AI mode's refs
  * too): YAML, a node a list item, `role "name" [attr] [attr=value]`, then `: text` or its
  * children. Children starting with `/` are the node's properties (`/url`, `/placeholder`).
  * https://playwright.dev/docs/aria-snapshots
  */
 export interface AriaNode {
-	/** An ARIA role, or `text` for a run of text. */
+	/** Holds an ARIA role, or `text` for a run of text. */
 	role: string;
-	/** As written: a regex name keeps its slashes. */
+	/** Holds the name as written: a regex name keeps its slashes. */
 	name?: string;
-	/** `[level=1]` is `['level', '1']`, `[checked]` is `['checked']`. */
+	/** Holds the attributes: `[level=1]` is `['level', '1']`, `[checked]` is `['checked']`. */
 	attrs: [key: string, value?: string][];
-	/** The node's text, after its colon. */
+	/** Holds the node's text, after its colon. */
 	text?: string;
 	props: Record<string, string>;
 	children: AriaNode[];
 }
 
-/** WAI-ARIA 1.2's roles and 1.3's text-level ones, which Playwright writes as Chromium reports them. */
+/** Lists WAI-ARIA 1.2's roles and 1.3's text-level ones, which Playwright writes as Chromium reports them. */
 const ROLES = new Set(
 	`alert alertdialog application article banner blockquote button caption cell checkbox code
 	columnheader combobox comment complementary contentinfo definition deletion dialog directory
@@ -35,7 +35,7 @@ const ROLES = new Set(
 const HEADER =
 	/^([a-z][a-z-]*)(?:\s+("(?:[^"\\]|\\.)*"|\/(?:[^/\\]|\\.)+\/))?((?:\s+\[[^\]]*\])*)$/;
 const ATTR = /\[([\w-]+)(?:=([^\]]*))?\]/g;
-/** Every snapshot's first line: a list item whose head reads as a node. */
+/** Matches every snapshot's first line: a list item whose head reads as a node. */
 const FIRST_LINE = /^- '?([a-z][a-z-]*)\b/;
 
 class NotAria extends Error {}
@@ -58,7 +58,7 @@ function header(s: string): Omit<AriaNode, 'text' | 'props' | 'children'> {
 const scalar = (v: unknown) =>
 	typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean';
 
-/** A list's items as nodes, and the properties among them as their parent's. */
+/** Turns a list's items into nodes, and the properties among them into their parent's. */
 function items(list: unknown[], props: Record<string, string>): AriaNode[] {
 	const nodes: AriaNode[] = [];
 	for (const item of list) {
@@ -93,7 +93,7 @@ function items(list: unknown[], props: Record<string, string>): AriaNode[] {
 	return nodes;
 }
 
-/** A string that is an ARIA snapshot, as its nodes; anything else undefined. */
+/** Parses a string that is an ARIA snapshot into its nodes; returns undefined for anything else. */
 export const parseAriaSnapshot = memoLong(
 	(s: string): AriaNode[] | undefined => {
 		const first = FIRST_LINE.exec(s.trimStart());
@@ -111,11 +111,11 @@ export const parseAriaSnapshot = memoLong(
 	200
 );
 
-/** How many nodes, all levels down. */
+/** Counts the nodes on every level. */
 export const ariaCount = (nodes: AriaNode[]): number =>
 	nodes.reduce((n, a) => n + 1 + ariaCount(a.children), 0);
 
-/** What a snapshot is about at a glance: its headings, else its first named nodes. */
+/** Summarises what a snapshot is about at a glance: its headings, else its first named nodes. */
 export function ariaGlimpse(nodes: AriaNode[]): string {
 	const all: AriaNode[] = [];
 	const walk = (ns: AriaNode[]) => {

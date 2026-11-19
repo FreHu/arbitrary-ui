@@ -1,4 +1,4 @@
-// A Svelte event attribute or `on*` prop given a function that returns a promise: a rejection
+// Flags a Svelte event attribute or `on*` prop given a function that returns a promise: a rejection
 // nobody handles, so the click does nothing. typescript-eslint's no-misused-promises doesn't
 // see Svelte's attributes. Start the work through inBackground (viewer/render/in-background.ts)
 // or handle it in the function.

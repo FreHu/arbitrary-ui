@@ -14,7 +14,7 @@ import { render } from 'vitest-browser-svelte';
 import DevtoolsPanel from './DevtoolsPanel.svelte';
 import './panel.css';
 
-/** A request as DevTools' network log hands it over. */
+/** Describes a request as DevTools' network log hands it over. */
 interface Entry {
 	startedDateTime: string;
 	request: { method: string; url: string };
@@ -39,7 +39,7 @@ const logo: Entry = {
 	encoding: 'base64'
 };
 
-/** chrome.devtools as the panel sees it, with the log given and its events fired from here. */
+/** Stubs chrome.devtools as the panel sees it, with the log given and its events fired from here. */
 function devtools(log: Entry[]) {
 	const listeners = {
 		finished: [] as ((r: unknown) => void)[],
@@ -81,7 +81,7 @@ const entries = () => [
 		'[aria-label="Captured responses"] button'
 	)
 ];
-/** The captured responses, a line each, as read: the URL's last part is set apart from the rest. */
+/** Lists the captured responses, a line each, as read: the URL's last part is set apart from the rest. */
 const list = () =>
 	entries().map((b) =>
 		b.textContent.replace(/\s+/g, ' ').replace('/ ', '/').trim()
@@ -90,7 +90,7 @@ const list = () =>
 beforeEach(() => page.viewport(700, 800));
 
 /**
- * The panel, mounted once for the tests of a describe (vitest-browser-svelte's render is gone
+ * Mounts the panel once for the tests of a describe (vitest-browser-svelte's render is gone
  * after each test), on a log that `devtools` stubs until the describe ends.
  */
 function sharedPanel(log: Entry[]) {

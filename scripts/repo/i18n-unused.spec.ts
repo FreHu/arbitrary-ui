@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 
 const root = path.resolve(import.meta.dirname, '../..');
 
-/** Every key the UI may show: the English catalogs, one per package that has one. */
+/** Holds every key the UI may show: the English catalogs, one per package that has one. */
 const defined = new Set<string>();
 for (const file of globSync('packages/*/src/i18n/en.json', { cwd: root })) {
 	for (const key of Object.keys(
@@ -20,7 +20,7 @@ for (const file of globSync('packages/*/src/i18n/en.json', { cwd: root })) {
 
 const slash = (f: string) => f.replaceAll('\\', '/');
 
-/** The code that reads the keys: every package's and app's source, and this repository's scripts. */
+/** Lists the code that reads the keys: every package's and app's source, and this repository's scripts. */
 const sourceFiles = [
 	...globSync('packages/*/src/**/*.{ts,svelte,js,mjs}', { cwd: root }),
 	...globSync('apps/*/src/**/*.{ts,svelte,js,mjs}', { cwd: root }),
@@ -32,7 +32,7 @@ const sourceFiles = [
 		(f) => !/(^|\/)i18n\/([a-z]{2}\.(ya?ml|json)|message-args\.ts)$/.test(f)
 	);
 
-/** A key written out as a literal: `t('app.exportPageTitle')`, a PlainKey lookup, a spec's text. */
+/** Matches a key written out as a literal: `t('app.exportPageTitle')`, a PlainKey lookup, a spec's text. */
 const KEY = /(['"`])([A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+)\1/g;
 const used = new Set<string>();
 for (const file of sourceFiles) {
@@ -43,7 +43,7 @@ for (const file of sourceFiles) {
 const unused = [...defined].filter((k) => !used.has(k)).sort();
 
 /**
- * Keys that only a run-time value can name, so no literal in the source names them. Each group
+ * Lists keys that only a run-time value can name, so no literal in the source names them. Each group
  * lists the keys and the code that builds them, so the next reader can check it still does.
  */
 const UNUSED_ALLOWLIST: ReadonlyArray<{ keys: string[]; reason: string }> = [

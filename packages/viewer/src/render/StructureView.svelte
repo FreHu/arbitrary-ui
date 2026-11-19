@@ -26,7 +26,7 @@
 	} from './structure-layout';
 
 	/**
-	 * The document's structure as boxes: one per kind of object, a list's items merged into one,
+	 * Shows the document's structure as boxes: one per kind of object, a list's items merged into one,
 	 * each field with what its values look like. Its size follows how complex the document is, not
 	 * how big, so a file of 100,000 rows draws as a handful of boxes.
 	 */
@@ -36,18 +36,18 @@
 		locale
 	}: {
 		value: unknown;
-		/** How numbers are written; unset, as the page's settings say (see RenderSettings). */
+		/** Sets how numbers are written; unset, as the page's settings say (see RenderSettings). */
 		locale?: string;
-		/** A find shared with other views of the document, which its host gives the document to: this view marks its matches and follows it. */
+		/** Takes a find shared with other views of the document, which its host gives the document to: this view marks its matches and follows it. */
 		find?: DocumentFind;
 	} = $props();
 
 	const structure = $derived(structureOf(value));
-	/** The shapes drawn as boxes: the first levels, then what the reader opens. */
+	/** Holds the shapes drawn as boxes: the first levels, then what the reader opens. */
 	const drawn = new SvelteSet<MergedShape>();
-	/** Boxes opened to show every row. */
+	/** Holds boxes opened to show every row. */
 	const allRows = new SvelteSet<MergedShape>();
-	/** Rows a search's match brought into a box past its first ones. */
+	/** Holds rows a search's match brought into a box past its first ones. */
 	const alsoRows = new SvelteMap<MergedShape, Set<string>>();
 	$effect.pre(() => {
 		const s = structure;
@@ -65,7 +65,7 @@
 	const n = (x: number) => formatCount(x, numbersIn);
 	const percent = $derived(numberFormat(numbersIn, { style: 'percent' }));
 
-	/** What a box is, after its key: `object`, `100,000 items`, `map · 1,042 keys`. */
+	/** Writes what a box is, after its key: `object`, `100,000 items`, `map · 1,042 keys`. */
 	function headline(box: Box): string {
 		const s = box.shape;
 		if (s.kind === 'list')
@@ -77,7 +77,7 @@
 			: t('structure.object');
 	}
 
-	/** What a field's values look like: its types, and a range or a few values. */
+	/** Describes what a field's values look like: its types, and a range or a few values. */
 	function summary(f: Field): string {
 		const v = f.values;
 		const parts: string[] = [];
@@ -130,7 +130,7 @@
 		return parts.join(' · ');
 	}
 
-	/** The share of the box's objects holding a field, where not all do. */
+	/** Gives the share of the box's objects holding a field, where not all do. */
 	function fill(f: Field, over: number) {
 		if (f.count >= over) return undefined;
 		// A rare field isn't 0%.
@@ -139,7 +139,7 @@
 			: percent.format(f.count / over);
 	}
 
-	// Pan and zoom: the drawing is moved and scaled as a whole.
+	// Lets the drawing pan and zoom: it is moved and scaled as a whole.
 	let pane = $state<HTMLElement>();
 	let scale = $state(1);
 	let dx = $state(16);
@@ -150,7 +150,7 @@
 	/** Smaller than this, a box's text can't be read: the drawing then starts at the top box. */
 	const MIN_FIT = 0.6;
 	/**
-	 * The whole drawing in the pane, where it fits at a size that can be read; else at the
+	 * Fits the whole drawing in the pane, where it fits at a size that can be read; else at the
 	 * smallest such size, the top box at the left, in the middle.
 	 */
 	function fit() {
@@ -167,7 +167,7 @@
 		dx = 16;
 		dy = r.height / 2 - (top.y + top.height / 2) * scale;
 	}
-	// Fitted to the pane when a document is shown.
+	// Fits the drawing to the pane when a document is shown.
 	$effect(() => {
 		void structure;
 		requestAnimationFrame(fit);
@@ -200,7 +200,7 @@
 		zoomAt(factor, r.width / 2, r.height / 2);
 	};
 
-	/** The box just brought into view, flashed. */
+	/** Holds the box just brought into view, flashed. */
 	let flashed = $state<number>();
 	/** Moves the drawing so `box` is in the middle of the pane, and flashes it. */
 	function show(box: Box) {
@@ -211,7 +211,7 @@
 		requestAnimationFrame(() => (flashed = box.id));
 	}
 
-	// Search: the document's, every value and field name, each match counted at the row that
+	// Searches the document, every value and field name, each match counted at the row that
 	// draws it. A shared find steps through the matches; this view's own, through the rows.
 	// svelte-ignore state_referenced_locally
 	const find = shared ?? new DocumentFind();
@@ -220,7 +220,7 @@
 		const v = value;
 		untrack(() => find.setDocument(v));
 	});
-	/** Matches per row, by the shape of its box ('' for a box's own key), and the rows in the order found. */
+	/** Counts matches per row, by the shape of its box ('' for a box's own key), and the rows in the order found. */
 	const tally = $derived.by(() => {
 		// Made anew with each reply and not changed after: not state.
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity
@@ -241,7 +241,7 @@
 	});
 	const hitsAt = (box: Box, row: string) =>
 		tally.byBox.get(box.shape)?.get(row) ?? 0;
-	/** This view's own match in view, by its place in `tally.rows`. */
+	/** Holds this view's own match in view, by its place in `tally.rows`. */
 	let at = $state<number>();
 	$effect(() => {
 		void [find.query, find.regex];
@@ -252,7 +252,7 @@
 		if (!shared && at === undefined && tally.rows.length)
 			untrack(() => inBackground(go(0)));
 	});
-	/** The shared find's match in view, as this view draws it. */
+	/** Holds the shared find's match in view, as this view draws it. */
 	let followed = $state.raw<StructureMatch>();
 	$effect(() => {
 		const c = shared?.current;
@@ -262,14 +262,14 @@
 			if (followed) inBackground(goTo(followed));
 		});
 	});
-	/** The match in view: the shared find's, followed, or this view's own. */
+	/** Picks the match in view: the shared find's, followed, or this view's own. */
 	const current = $derived.by(() => {
 		if (shared) return followed;
 		return at === undefined ? undefined : tally.rows[at];
 	});
 	const isCurrent = (box: Box, row: string) =>
 		current?.path.at(-1) === box.shape && (current.row ?? '') === row;
-	/** A row's or header's background: the match in view, another match, or its own. */
+	/** Picks a row's or header's background: the match in view, another match, or its own. */
 	function tint(box: Box, row: string, own: string) {
 		if (isCurrent(box, row)) return 'au-structure-current current';
 		if (hitsAt(box, row)) return 'au-structure-match match';
@@ -294,7 +294,7 @@
 		const box = boxes.find((b) => b.shape === shape);
 		if (box) show(box);
 	}
-	/** Its own box's status: as every box says it, of rows. */
+	/** Says its own box's status: as every box says it, of rows. */
 	const status = $derived.by(() => {
 		if (!find.found) return '';
 		const rows = n(tally.rows.length);
@@ -303,7 +303,7 @@
 		return t('find.matchAt', { at: n((at ?? 0) + 1), n: rows });
 	});
 
-	// The minimap: every box drawn, small, and the part of the drawing the pane shows.
+	// Shows the minimap: every box drawn, small, and the part of the drawing the pane shows.
 	let paneWidth = $state(0);
 	let paneHeight = $state(0);
 	const MAP_WIDTH = 180;
@@ -311,7 +311,7 @@
 	const mapScale = $derived(
 		width && height ? Math.min(MAP_WIDTH / width, MAP_HEIGHT / height) : 0
 	);
-	/** Only when the drawing doesn't fit the pane: else there is nothing to find on it. */
+	/** Tells whether the minimap shows: only when the drawing doesn't fit the pane, else there is nothing to find on it. */
 	const mapShown = $derived(
 		boxes.length > 1
 			&& (width * scale > paneWidth || height * scale > paneHeight)
@@ -328,7 +328,7 @@
 		dy = paneHeight / 2 - y * scale;
 	}
 
-	/** A line from a row's right edge to the child box's header, curved. */
+	/** Draws a line from a row's right edge to the child box's header, curved. */
 	function edge(child: Box): string {
 		const parent = boxes[child.from!.box];
 		const x1 = parent.x + BOX_WIDTH;

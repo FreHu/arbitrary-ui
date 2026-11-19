@@ -1,4 +1,4 @@
-// Work that would hold the page (a scan, a decode's analysis, a hostile regex) run in a worker,
+// Runs work that would hold the page (a scan, a decode's analysis, a hostile regex) in a worker,
 // or on the page when the host's CSP refuses workers from blob: URLs. The work is one handler,
 // written once: `serve` runs it in the worker file, `WorkerChannel` starts that worker and, when
 // it can't, runs the same handler on the page. Imports nothing, so a worker's inline bundle
@@ -8,7 +8,7 @@
 export type Reply<Out> = (message: Out, transfer?: Transferable[]) => void;
 
 /**
- * The work: given how to reply, what to do with each message. It may keep state between
+ * Describes the work: given how to reply, what to do with each message. It may keep state between
  * messages (a document sent once, then searched). `signal` aborts when the channel restarts, so
  * a long job on the page can stop between steps; in a worker the worker simply ends.
  */
@@ -17,7 +17,7 @@ export type Handler<In, Out> = (
 	signal: AbortSignal
 ) => (message: In) => void | Promise<void>;
 
-/** In the worker file: `serve(handler)` and nothing else. */
+/** Call it in the worker file as `serve(handler)` and nothing else. */
 export function serve<In, Out>(handler: Handler<In, Out>) {
 	const scope = self as unknown as {
 		postMessage(m: Out, transfer?: Transferable[]): void;
@@ -40,28 +40,28 @@ export function serve<In, Out>(handler: Handler<In, Out>) {
 }
 
 export interface ChannelOptions<In, Out> {
-	/** The worker, as Vite builds it: `import W from './x.worker?worker&inline'`, then `() => new W()`. */
+	/** Starts the worker, as Vite builds it: `import W from './x.worker?worker&inline'`, then `() => new W()`. */
 	worker: () => Worker;
 	/**
-	 * The same work, for the page when there is no worker. Left out, work too heavy for the page
+	 * Gives the same work, for the page when there is no worker. Left out, work too heavy for the page
 	 * doesn't run there: no worker means `onLost`.
 	 */
 	handler?: Handler<In, Out>;
 	onReply: (message: Out) => void;
-	/** The work stopped and can't go on: its worker failed after it began, or there is none to run it. */
+	/** Is called when the work stopped and can't go on: its worker failed after it began, or there is none to run it. */
 	onLost?: () => void;
-	/** A copy the worker can receive, when a message can't be cloned (Svelte's `$state.snapshot`). */
+	/** Makes a copy the worker can receive, when a message can't be cloned (Svelte's `$state.snapshot`). */
 	plain?: (message: In) => In;
 }
 
-/** One worker (or the page) doing one kind of work; `restart` drops what it was doing. */
+/** Runs one kind of work in one worker (or the page); `restart` drops what it was doing. */
 export class WorkerChannel<In, Out> {
 	#o: ChannelOptions<In, Out>;
 	#worker?: Worker;
 	#onPage?: (message: In) => void | Promise<void>;
 	#abort = new AbortController();
 	/**
-	 * What this run was sent until the worker first replied, to send again on the page if it
+	 * Holds what this run was sent until the worker first replied, to send again on the page if it
 	 * fails before then; after, a failure loses the work, so nothing more is kept.
 	 */
 	#sent: { message: In; transfer?: Transferable[] }[] = [];
@@ -72,7 +72,7 @@ export class WorkerChannel<In, Out> {
 		this.#o = options;
 	}
 
-	/** The work runs on the page: no worker could start here. */
+	/** Tells whether the work runs on the page: no worker could start here. */
 	get onPage(): boolean {
 		return this.#noWorker;
 	}
@@ -91,7 +91,7 @@ export class WorkerChannel<In, Out> {
 		if (!this.#replied) this.#sent.push({ message, transfer });
 	}
 
-	/** From now on the page does the work (what a worker can't be sent, the page can take). */
+	/** Moves the work to the page from now on (what a worker can't be sent, the page can take). */
 	toPage() {
 		this.restart();
 		this.#noWorker = true;

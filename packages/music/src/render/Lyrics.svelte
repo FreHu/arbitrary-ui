@@ -8,7 +8,7 @@
 	import LyricText from './LyricText.svelte';
 
 	/**
-	 * Synchronized lyrics: every line with its time; beside a sound, the line being sung lights
+	 * Shows synchronized lyrics: every line with its time; beside a sound, the line being sung lights
 	 * up (word by word in enhanced LRC) and stays in view, and a click on a line plays from there.
 	 */
 	let { lyrics }: { lyrics: Lyrics } = $props();
@@ -82,7 +82,7 @@
 <style>
 	@layer reset, base, components;
 	@layer components {
-		/* ol: outweighs the taller .au-aside rule in styles.css. */
+		/* Puts `ol` in the selector so it outweighs the taller .au-aside rule in styles.css. */
 		ol.lyrics {
 			position: relative;
 			max-width: 48rem;

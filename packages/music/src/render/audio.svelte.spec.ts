@@ -22,7 +22,7 @@ import { player } from './player.svelte';
 
 install(music);
 
-/** A short 8-bit mono WAV of a tone, as a data: URI. */
+/** Builds a short 8-bit mono WAV of a tone, as a data: URI. */
 function toneWav(): string {
 	const rate = 8000;
 	return wavUri(

@@ -1,12 +1,12 @@
-// Sound made from numbers: notes synthesized as samples, encoded as WAV or as waveform peaks.
+// Makes sound from numbers: notes synthesized as samples, encoded as WAV or as waveform peaks.
 
-/** Samples per second: low, so a clip fits in a JSON example. */
+/** Holds the samples per second: low, so a clip fits in a JSON example. */
 export const SOUND_RATE = 11025;
 
-/** A MIDI note's frequency: 69 is A4, 440 Hz. */
+/** Returns a MIDI note's frequency: 69 is A4, 440 Hz. */
 export const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 
-/** Plucked notes, each `[midi, start s, length s]`: a quick attack, then a decay, with a little overtone. */
+/** Synthesizes plucked notes, each `[midi, start s, length s]`: a quick attack, then a decay, with a little overtone. */
 export function pluck(notes: [number, number, number][], seconds: number) {
 	const out = new Float32Array(Math.round(seconds * SOUND_RATE));
 	for (const [midi, start, length] of notes) {
@@ -25,14 +25,14 @@ export function pluck(notes: [number, number, number][], seconds: number) {
 	return out;
 }
 
-/** 8-bit mono WAV, base64: small enough to sit in a JSON example. */
+/** Encodes samples as an 8-bit mono WAV in base64, small enough to sit in a JSON example. */
 export const wav = (samples: Float32Array): string =>
 	wavFile(samples).toString('base64');
 
-/** A WAV's LIST/INFO tags, as players write them: `INAM` title, `IART` artist, `IPRD` album. */
+/** Holds a WAV's LIST/INFO tags, as players write them: `INAM` title, `IART` artist, `IPRD` album. */
 export type WavTags = Partial<Record<'INAM' | 'IART' | 'IPRD', string>>;
 
-/** 8-bit mono WAV, its tags in a LIST/INFO chunk before the sound. */
+/** Encodes samples as an 8-bit mono WAV, with its tags in a LIST/INFO chunk before the sound. */
 export function wavFile(samples: Float32Array, tags: WavTags = {}): Buffer {
 	const fmt = Buffer.alloc(24);
 	fmt.write('fmt ', 0);
@@ -74,7 +74,7 @@ function infoChunk(tags: WavTags): Buffer {
 }
 
 /**
- * Each pixel's lowest and highest sample, as 8-bit values in one flat list: the `data` of BBC
+ * Finds each pixel's lowest and highest sample, as 8-bit values in one flat list: the `data` of BBC
  * audiowaveform's JSON.
  */
 export function peaks(

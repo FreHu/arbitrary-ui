@@ -1,7 +1,7 @@
 import { save } from '@arbitrary-ui/core/input/storage';
 import { LAYOUT_STORE } from './pane-layout.ts';
 
-/** The layout as it is kept: what each pane shows, whether they're stacked, the first one's height. */
+/** Describes the layout as it is kept: what each pane shows, whether they're stacked, the first one's height. */
 export interface KeptLayout {
 	panes: string;
 	stacked: string;

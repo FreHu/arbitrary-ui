@@ -3,7 +3,7 @@ import numbers from '@arbitrary-ui/examples/03-text-and-encodings/24-numbers-in-
 import numbersHints from '@arbitrary-ui/examples/03-text-and-encodings/24-numbers-in-disguise.hints.json?raw';
 import { hintsOf, show } from './table-testing';
 
-/** Each cell's colour layer in a column, by row, in whichever table has that heading. */
+/** Lists each cell's colour layer in a column, by row, in whichever table has that heading. */
 function layers(column: string): string[] {
 	const th = [...document.querySelectorAll('thead th')].find((t) =>
 		t.textContent?.trim().startsWith(column)

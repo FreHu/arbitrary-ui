@@ -11,7 +11,7 @@ type Row = Record<string, unknown>;
 const text = (v: unknown) =>
 	typeof v === 'string' || typeof v === 'number' ? String(v) : undefined;
 
-/** A song's title: its own, else its file's name. */
+/** Returns a song's title: its own, else its file's name. */
 export const rowTitle = (row: Row, soundKey: string) =>
 	text(row.title)
 	?? text(row.name)
@@ -27,7 +27,7 @@ export const rowCover = (row: Row) =>
 		: undefined;
 
 /**
- * Songs a page shows (a playlist's rows, a music block's), played by the page's player: they
+ * Holds the songs a page shows (a playlist's rows, a music block's), played by the page's player: they
  * play on when the page that showed them is redrawn or gone. Create it in a component.
  */
 export class PageSongs {
@@ -35,7 +35,7 @@ export class PageSongs {
 	readonly #soundKey: string;
 	readonly #s: RenderSettings;
 
-	/** Each row's sound, and what the player shows of it once this page is gone. */
+	/** Holds each row's sound, and what the player shows of it once this page is gone. */
 	sounds = $derived.by((): { sound?: Sound; song: Song }[] =>
 		this.#rows().map((row) => {
 			const key = this.#soundKey;

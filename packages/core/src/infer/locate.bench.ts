@@ -3,7 +3,7 @@ import { stringify } from 'yaml';
 import { exampleText, hasExample } from '../testing';
 import { pathAt } from './locate';
 
-// What one cursor move costs where the editor shows the path under the cursor: pathAt near the
+// Measures what one cursor move costs where the editor shows the path under the cursor: pathAt near the
 // start, middle and end of the 100k-row example (`npm run examples` writes it), and of YAML.
 const HUGE = '01-tables/07-huge-table.json';
 

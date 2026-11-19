@@ -7,13 +7,13 @@ type Reviver = (
 ) => unknown;
 
 const INT_SOURCE = /^-?\d+$/;
-/** How JSONC starts: an object, a list, or a comment before one. */
+/** Matches how JSONC starts: an object, a list, or a comment before one. */
 const JSONC_START = /^\s*[[{/]/;
 
 const isDigit = (c: number) => c >= 48 && c <= 57;
 
 /**
- * Whether the text holds 16 digits in a row, so it could hold an integer beyond 2^53. Such a
+ * Decides whether the text holds 16 digits in a row, so it could hold an integer beyond 2^53. Such a
  * run covers a position that's a multiple of 16: only those are looked at, and the run around
  * a digit there measured. A fifth of the time /\d{16,}/ takes (201 MB: 41 ms against 199).
  */
@@ -46,7 +46,7 @@ const isSpace = (c: string) =>
 	c === ' ' || c === '\n' || c === '\r' || c === '\t';
 
 /**
- * JSONC as JSON: comments and trailing commas outside strings become spaces, line breaks
+ * Turns JSONC into JSON: comments and trailing commas outside strings become spaces, line breaks
  * stay, so error positions still point at the same place. An unclosed block comment is
  * left for JSON.parse to reject.
  */
@@ -88,7 +88,7 @@ export function stripJsonc(text: string): string {
 }
 
 /**
- * JSON.parse that keeps integers beyond 2^53 exact as BigInt, and reads JSONC.
+ * Parses like JSON.parse, but keeps integers beyond 2^53 exact as BigInt, and reads JSONC.
  * The reviver costs ~2-3x, so it only runs when the text could hold such a number.
  * Plain JSON goes straight through; comments are only looked for once parsing fails.
  */
@@ -106,11 +106,11 @@ export function parseJson(text: string): unknown {
 
 const rawJSON = (JSON as unknown as { rawJSON?: (s: string) => unknown })
 	.rawJSON;
-/** A bare number where the engine can write one (JSON.rawJSON), else its digits as a string. */
+/** Turns a BigInt into a bare number where the engine can write one (JSON.rawJSON), else into its digits as a string. */
 const bigintJson = (v: bigint) =>
 	rawJSON ? rawJSON(v.toString()) : v.toString();
 
-/** JSON.stringify that writes BigInt as a bare number instead of throwing. */
+/** Stringifies like JSON.stringify, but writes BigInt as a bare number instead of throwing. */
 export function stringify(value: unknown, space?: number | string): string {
 	// Without a replacer first: it's faster, and a replacer overflows the stack on deep nesting.
 	// Plain JSON.stringify throws a TypeError only when it meets a BigInt.
@@ -127,7 +127,7 @@ export function stringify(value: unknown, space?: number | string): string {
 }
 
 /**
- * JSON with every array or object that fits in `width` on one line, the rest one item per line.
+ * Writes JSON with every array or object that fits in `width` on one line, the rest one item per line.
  * Deeply nested arrays stay readable instead of running to thousands of lines.
  */
 export function compactJson(
@@ -165,7 +165,7 @@ export function compactJson(
 }
 
 /**
- * The parsed value if `s` is a JSON object or array encoded as a string; a new value each call,
+ * Returns the parsed value if `s` is a JSON object or array encoded as a string; a new value each call,
  * so the caller may change it.
  */
 export function parseJsonStringFresh(s: string): unknown {
@@ -184,7 +184,7 @@ export function parseJsonStringFresh(s: string): unknown {
 }
 
 /**
- * `parseJsonStringFresh`, remembered for long strings: callers of the same string share one
+ * Remembers `parseJsonStringFresh` for long strings: callers of the same string share one
  * value and must not change it.
  */
 export const parseJsonString = memoLong(parseJsonStringFresh);

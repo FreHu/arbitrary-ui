@@ -37,7 +37,7 @@
 	const max = $derived(Math.max(...data.counts, 1));
 	const total = $derived(data.counts.reduce((a, b) => a + b, 0));
 
-	/** About four round gridlines on the count axis. */
+	/** Lists about four round gridlines on the count axis. */
 	const ticks = $derived.by(() => {
 		const step = Math.max(1, niceStep(max / 4));
 		const out: number[] = [];
@@ -48,7 +48,7 @@
 	const y = (v: number) => PAD.top + plotH - (v / yMax) * plotH;
 	const bw = $derived(data.counts.length ? plotW / data.counts.length : 0);
 
-	/** Label only every k-th position so labels never collide (~70px each). */
+	/** Labels only every k-th position so labels never collide (~70px each). */
 	const labelEvery = $derived(labelStride(bw, 70));
 
 	/**
@@ -92,7 +92,7 @@
 		return out;
 	});
 
-	/** Bar path with a 4px rounded top, square at the baseline. */
+	/** Builds a bar path with a 4px rounded top, square at the baseline. */
 	function bar(i: number): string {
 		const x0 = PAD.left + i * bw + GAP / 2;
 		const w = Math.max(1, bw - GAP);
@@ -103,7 +103,7 @@
 	}
 
 	const tip = new PointerTip<number>();
-	/** The bin under the pointer, or tapped. */
+	/** Holds the bin under the pointer, or tapped. */
 	const active = $derived(tip.active);
 	const range = (i: number) => {
 		if (data.discrete) return format(data.edges[i]);
@@ -114,7 +114,7 @@
 	};
 
 	let figure = $state<HTMLElement>();
-	/** Its bins as CSV: where each starts and ends, and how many values fall in it. */
+	/** Turns its bins into CSV: where each starts and ends, and how many values fall in it. */
 	const csvRows = () => [
 		[t('chart.csvFrom'), t('chart.csvTo'), t('chart.csvCount')],
 		...data.counts.map((n, i) => [data.edges[i], data.edges[i + 1], n])

@@ -14,7 +14,7 @@ const above = () =>
 	document.querySelectorAll('.au-table-toolbar .pager').length;
 const below = () => document.querySelectorAll('.pager-row .pager').length;
 
-/** The orders table, started with a page of ten rows. */
+/** Starts the orders table with a page of ten rows. */
 async function tenRows() {
 	const shown = await render(Preview, {
 		value: orders,

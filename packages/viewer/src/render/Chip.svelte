@@ -11,7 +11,7 @@
 		text: string;
 		tone?: Tone;
 		title?: string;
-		/** The value as in the data, for CSS hooks: the same whatever language the text is in. */
+		/** Holds the value as in the data, for CSS hooks: the same whatever language the text is in. */
 		value?: string;
 	} = $props();
 </script>

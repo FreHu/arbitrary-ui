@@ -3,7 +3,7 @@ import { diagramsCore } from './core';
 import Mermaid from './Mermaid.svelte';
 import { readMermaid } from './mermaid';
 
-/** Mermaid's flowcharts in markdown, drawn in the viewer's colours; other diagrams stay code. */
+/** Draws Mermaid's flowcharts in markdown, in the viewer's colours; other diagrams stay code. */
 export const diagrams: ViewerPlugin = {
 	...diagramsCore,
 	fences: {

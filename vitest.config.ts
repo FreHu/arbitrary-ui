@@ -1,4 +1,4 @@
-// Every package's specs from one place: `npm test` here, `--project <name>` for one package's node
+// Runs every package's specs from one place: `npm test` here, `--project <name>` for one package's node
 // specs, `--project browser <path>` for its rendering specs.
 // Pure TypeScript specs (`*.spec.ts`) run in node; specs that render (`*.svelte.spec.ts`) in
 // headless Chromium. The web app's specs use the Svelte plugins alone, without SvelteKit, which
@@ -27,7 +27,7 @@ const node = (name: string, root: string, specs = 'src') => ({
 	}
 });
 
-/** Every package's rendering specs in one Chromium, which takes one port. */
+/** Runs every package's rendering specs in one Chromium, which takes one port. */
 const browser = {
 	plugins: plugins(),
 	// Imported only from the schema check's worker, so Vite finds it mid-run and reloads every

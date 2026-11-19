@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 const root = path.resolve(import.meta.dirname, '../..');
 
 /**
- * The packages whose code runs in a browser. With Node's types in their program, `Buffer` or
+ * Lists the packages whose code runs in a browser. With Node's types in their program, `Buffer` or
  * `node:fs` would type-check and fail only when it runs. A dependency's own types can bring them
  * in (`/// <reference types="node" />`), whatever a tsconfig's `types` says.
  */
@@ -21,7 +21,7 @@ const BROWSER = [
 	'packages/examples'
 ];
 
-/** Every file a package's tsconfig makes TypeScript load, its dependencies' types included. */
+/** Lists every file a package's tsconfig makes TypeScript load, its dependencies' types included. */
 function loaded(dir: string): string[] {
 	const config = ts.getParsedCommandLineOfConfigFile(
 		path.join(root, dir, 'tsconfig.json'),

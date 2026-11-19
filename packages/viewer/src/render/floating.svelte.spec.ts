@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { floating } from './floating';
 
-/** A popup and its anchor, both inside a shadow root, as the `<arbitrary-ui>` tag has them. */
+/** Builds a popup and its anchor, both inside a shadow root, as the `<arbitrary-ui>` tag has them. */
 function inShadow() {
 	const host = document.createElement('div');
 	document.body.append(host);

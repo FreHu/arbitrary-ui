@@ -1,4 +1,4 @@
-// Building video files' headers in specs: Matroska elements and MP4 boxes, as their specs lay
+// Builds video files' headers in specs: Matroska elements and MP4 boxes, as their specs lay
 // them out. Only headers: no frame of picture or sound.
 import {
 	bytes,
@@ -9,7 +9,7 @@ import {
 
 const join = (parts: Uint8Array[]) => bytes(...parts);
 
-/** An EBML element: its ID's bytes, its size as an 8-byte number (or unknown), its content. */
+/** Builds an EBML element: its ID's bytes, its size as an 8-byte number (or unknown), its content. */
 export function el(id: number[], ...content: (Uint8Array | string)[]) {
 	const body = bytes(...content);
 	const size = [
@@ -20,7 +20,7 @@ export function el(id: number[], ...content: (Uint8Array | string)[]) {
 	return bytes(id, size, body);
 }
 
-/** An element whose size the writer didn't know: a live recording's Segment, a MediaRecorder's. */
+/** Builds an element whose size the writer didn't know: a live recording's Segment, a MediaRecorder's. */
 export const unsized = (id: number[], ...content: Uint8Array[]) =>
 	bytes(id, [0x01, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff], join(content));
 
@@ -51,7 +51,7 @@ const TYPES = {
 	subtitle: 17
 };
 
-/** A Tracks element. */
+/** Builds a Tracks element. */
 const trackEntries = (list: MkvTrack[]) =>
 	el(
 		[0x16, 0x54, 0xae, 0x6b],
@@ -72,10 +72,10 @@ const trackEntries = (list: MkvTrack[]) =>
 		)
 	);
 
-/** A Matroska file's start: its header, info and tracks, then a cluster's start. */
+/** Builds a Matroska file's start: its header, info and tracks, then a cluster's start. */
 export function matroska(o: {
 	docType?: string;
-	/** Seconds. */
+	/** Holds the seconds. */
 	duration?: number;
 	tracks: MkvTrack[];
 	unknownSize?: boolean;
@@ -96,14 +96,14 @@ export function matroska(o: {
 		: bytes(header, el([0x18, 0x53, 0x80, 0x67], info, tracks, cluster));
 }
 
-/** A subtitle line in a Matroska file: in a block of its track, at `ms`. */
+/** Describes a subtitle line in a Matroska file: in a block of its track, at `ms`. */
 export interface MkvLine {
 	track: number;
 	ms: number;
 	text: string;
-	/** Milliseconds; a block group carries it, the index does for a simple block. */
+	/** Holds the milliseconds; a block group carries it, the index does for a simple block. */
 	duration?: number;
-	/** In a BlockGroup rather than a SimpleBlock. */
+	/** Puts the line in a BlockGroup rather than a SimpleBlock. */
 	group?: boolean;
 }
 
@@ -131,7 +131,7 @@ const ID = {
 	cueDuration: [0xb2]
 };
 
-/** A block's content: its track (a one-byte number), timecode 0 within its cluster, its data. */
+/** Builds a block's content: its track (a one-byte number), timecode 0 within its cluster, its data. */
 const blockOf = (track: number, data: Uint8Array | string) =>
 	bytes(
 		[0x80 | track, 0, 0, 0x80],
@@ -139,7 +139,7 @@ const blockOf = (track: number, data: Uint8Array | string) =>
 	);
 
 /**
- * A Matroska file with a picture track (number 1) and subtitle lines, one cluster each, every
+ * Builds a Matroska file with a picture track (number 1) and subtitle lines, one cluster each, every
  * cluster led by a picture block of `picture` bytes. Its Cues index points to each line's block
  * (`relative`), to its cluster only (`cluster`), or is left out (`none`), as remuxers do.
  */
@@ -216,7 +216,7 @@ export function matroskaWithLines(o: {
 	return bytes(header, el(ID.segment, ...content));
 }
 
-/** A subtitle line in an MP4 file's timed text track, in milliseconds. */
+/** Describes a subtitle line in an MP4 file's timed text track, in milliseconds. */
 export interface Mp4Line {
 	start: number;
 	end: number;
@@ -224,7 +224,7 @@ export interface Mp4Line {
 }
 
 /**
- * An MP4 file with a timed text track (3GPP, `tx3g`): a sample per line, an empty one for each
+ * Builds an MP4 file with a timed text track (3GPP, `tx3g`): a sample per line, an empty one for each
  * gap between them, each its own chunk in `mdat`, which comes after `moov` or before it.
  */
 export function mp4WithLines(o: {
@@ -302,7 +302,7 @@ export function mp4WithLines(o: {
 	return o.moovAtEnd ? bytes(ftyp, mdat, moov) : bytes(ftyp, moov, mdat);
 }
 
-/** A reader over bytes in memory that counts what it was asked for. */
+/** Makes a reader over bytes in memory that counts what it was asked for. */
 export function counting(file: Uint8Array) {
 	const counted = { reads: 0, bytes: 0 };
 	const read = (at: number, length: number) => {
@@ -314,7 +314,7 @@ export function counting(file: Uint8Array) {
 	return { read, counted };
 }
 
-/** An MP4 box. */
+/** Builds an MP4 box. */
 export const box = (type: string, ...content: (Uint8Array | number[])[]) => {
 	const body = bytes(...content);
 	return bytes(u32be(body.length + 8), type, body);
@@ -350,10 +350,10 @@ function mp4Track(t: Mp4Track) {
 	);
 }
 
-/** An MP4 file: `ftyp`, its picture and sound in `mdat`, and `moov` before or after it. */
+/** Builds an MP4 file: `ftyp`, its picture and sound in `mdat`, and `moov` before or after it. */
 export function mp4(o: {
 	brand?: string;
-	/** Seconds. */
+	/** Holds the seconds. */
 	duration?: number;
 	tracks: Mp4Track[];
 	moovAtEnd?: boolean;

@@ -13,15 +13,15 @@ export function numberFormat(
 	return f;
 }
 
-/** A count with the locale's grouping: 12,000 or 12.000. */
+/** Formats a count with the locale's grouping: 12,000 or 12.000. */
 export const formatCount = (n: number, locale: string | undefined) =>
 	numberFormat(locale, {}).format(n);
 
-/** A locale that names its calendar itself (`th-TH-u-ca-buddhist`). */
+/** Matches a locale that names its calendar itself (`th-TH-u-ca-buddhist`). */
 const NAMES_CALENDAR = /-u-(?:[a-z0-9]+-)*ca-/i;
 
 /**
- * Dates in the Gregorian calendar, whatever the locale's default (Thai reads 2567, Persian 1402):
+ * Formats dates in the Gregorian calendar, whatever the locale's default (Thai reads 2567, Persian 1402):
  * the data, its filters and its date groups are Gregorian, and a label in another calendar names
  * a period the group doesn't span. A locale that names a calendar gets it.
  */
@@ -43,7 +43,7 @@ export function dateFormat(
 const displayNames = new Map<string, Intl.DisplayNames>();
 
 /**
- * The name of a language (`pt-BR`), region (`CZ`) or calendar field (`quarter`, `weekOfYear`),
+ * Returns the name of a language (`pt-BR`), region (`CZ`) or calendar field (`quarter`, `weekOfYear`),
  * or undefined when it names none.
  */
 export function displayName(
@@ -67,7 +67,7 @@ export function displayName(
 
 const listFormats = new Map<string, Intl.ListFormat>();
 
-/** "Prague, Brno and Oslo", "Prague or Brno": the language's own words and punctuation. */
+/** Joins items as "Prague, Brno and Oslo" or "Prague or Brno", in the language's own words and punctuation. */
 export function formatList(
 	locale: string | undefined,
 	type: Intl.ListFormatType,
@@ -82,7 +82,7 @@ export function formatList(
 const durationFormats = new Map<string, Intl.DurationFormat>();
 
 /**
- * A length of time as the language says it aloud, for a screen reader where the page shows a
+ * Writes a length of time the way the language says it aloud, for a screen reader where the page shows a
  * clock's 1:32: "1 minute, 32 seconds". `tenths` keeps a short one's tenths: "2.5 seconds".
  */
 export function spokenDuration(

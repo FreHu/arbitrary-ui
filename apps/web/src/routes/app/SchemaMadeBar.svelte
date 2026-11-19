@@ -7,7 +7,7 @@
 	import Banner from './Banner.svelte';
 
 	/**
-	 * After Export made a schema from the data: where it went, and the values it leaves outside as
+	 * Reports, after Export made a schema from the data, where it went, and the values it leaves outside as
 	 * likely mistakes, each a button that shows it in the editor. Its `$comment`s say the same in
 	 * the file; this says it to the reader.
 	 */
@@ -18,9 +18,9 @@
 		ondismiss
 	}: {
 		made: SchemaBreaks & {
-			/** The schema file's name. */
+			/** Holds the schema file's name. */
 			name: string;
-			/** Written beside the data, where the page reads it, or downloaded. */
+			/** Says whether it was written beside the data, where the page reads it, or downloaded. */
 			beside: boolean;
 		};
 		locale?: string;

@@ -9,17 +9,17 @@
 		analyser: AnalyserNode;
 		/** Scrolls while true; stopped, the picture stays as it was. */
 		running?: boolean;
-		/** The whole document: room to see the notes. */
+		/** Is the whole document: room to see the notes. */
 		tall?: boolean;
-		/** Filling the screen. */
+		/** Fills the screen. */
 		full?: boolean;
 	} = $props();
 
-	/** Log frequency axis up to all the playback rate holds, so an encoder's cutoff shows; guides mark where the ear splits lows, mids and highs. */
+	/** Sets a log frequency axis up to all the playback rate holds, so an encoder's cutoff shows; guides mark where the ear splits lows, mids and highs. */
 	const LO = 40;
 	const HI = $derived(analyser.context.sampleRate / 2);
 	const GUIDES = [200, 2000];
-	/** Scroll speed by the clock, not the frame rate: a 144 Hz screen shows the same picture as a 60 Hz one. */
+	/** Sets the scroll speed by the clock, not the frame rate: a 144 Hz screen shows the same picture as a 60 Hz one. */
 	const PX_PER_SECOND = 60;
 	const MAX_GAP_MS = 200;
 
@@ -30,7 +30,7 @@
 		return `rgb(${r},${g},${b})`;
 	}
 
-	/** Canvas, bins and the pixel-row → bin map, set up once so stopping keeps the picture. */
+	/** Holds the canvas, bins and the pixel-row → bin map, set up once so stopping keeps the picture. */
 	const surface = $derived.by(() => {
 		const c = canvas;
 		const g = c?.getContext('2d');

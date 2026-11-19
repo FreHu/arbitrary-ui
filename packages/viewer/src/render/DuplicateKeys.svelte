@@ -6,7 +6,7 @@
 	import { tooltip } from './tooltip';
 
 	/**
-	 * Strip above the document when its text writes a key twice or more in one object: which keys,
+	 * Shows a strip above the document when its text writes a key twice or more in one object: which keys,
 	 * where, and that only the last of each is shown. With `onreveal`, a key is a button that shows
 	 * it in the host's editor. Printed too: it says something about the data.
 	 */
@@ -21,7 +21,7 @@
 		onreveal?: (path: Path, from: Element) => void;
 	} = $props();
 
-	/** Keys listed before "…and N more". */
+	/** Counts the keys listed before "…and N more". */
 	const SHOWN = 3;
 	const count = (n: number) => formatCount(n, locale);
 	const listed = $derived(

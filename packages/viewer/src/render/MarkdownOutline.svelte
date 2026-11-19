@@ -10,7 +10,7 @@
 	import type { Reveal } from './context';
 
 	/**
-	 * The outline pane on a markdown file: its headings, every level, the one the reveal (the
+	 * Shows the outline pane on a markdown file: its headings, every level, the one the reveal (the
 	 * editor's cursor) is under marked, a click going to one. What the document holds is text, so
 	 * its keys and values (`blocks`) would tell a reader nothing.
 	 */
@@ -30,7 +30,7 @@
 
 	const headings = $derived(markdownHeadings(doc));
 	const every = $derived(headings.map((_, i) => i));
-	/** The heading last clicked or revealed. */
+	/** Holds the heading last clicked or revealed. */
 	let current = $derived(reveal ? headingIndexAt(doc, reveal.path) : -1);
 
 	const pathOf = (i: number): Path => [

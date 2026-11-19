@@ -64,13 +64,13 @@
 		/** In a table cell: long text shows two lines until clicked, a link one line cut short. */
 		clamp?: boolean;
 		/**
-		 * A glimpse of a value too big for a table's column (see opensBelow), nothing clickable in
+		 * Shows a glimpse of a value too big for a table's column (see opensBelow), nothing clickable in
 		 * it: the cell's button opens the rest in the row below.
 		 */
 		summary?: boolean;
-		/** All of it, already open: that row below. */
+		/** Shows all of it, already open: that row below. */
 		open?: boolean;
-		/** Shown instead of the value's own text, which its link and tooltip keep: a tree's leaf names its last segment. */
+		/** Replaces the value's own text, which its link and tooltip keep: a tree's leaf names its last segment. */
 		text?: string;
 	} = $props();
 
@@ -96,20 +96,20 @@
 					title: formatted.title ?? formatted.text
 				};
 	});
-	/** A plugin's kind, shown by its component. */
+	/** Holds the component that shows a plugin's kind. */
 	const Plugged = $derived(componentFor(f.kind));
 	let showFull = $state(false);
 	/** A table cell's two lines hide some of the text: only then does a click show it all. */
 	let clampHides = $state(false);
 	const isLarge = shownLarge();
 	/**
-	 * The picture the document is about (see markShownLarge): fitted to the pane, never past its
+	 * Tells whether this is the picture the document is about (see markShownLarge): fitted to the pane, never past its
 	 * own size, where elsewhere an image is a thumbnail. A click shows it at its own size.
 	 */
 	const large = $derived(
 		f.kind === 'image' && !clamp && !summary && isLarge(key, parent, path)
 	);
-	/** Large and cut down to fit: only then does a click have more to show. */
+	/** Marks an image that is large and cut down to fit: only then does a click have more to show. */
 	let reduced = $state(false);
 	function fitted(img: HTMLImageElement) {
 		const check = () => {
@@ -126,11 +126,11 @@
 			img.removeEventListener('load', check);
 		};
 	}
-	/** An image's path beside the data, read from its folder: shown as one in the data is. */
+	/** Reads an image's path beside the data from its folder: shown as one in the data is. */
 	const beside = new FileBeside(s, () =>
 		f.kind === 'image' ? f.local : undefined
 	);
-	/** Why an image beside the data isn't shown: not there, or there but unreadable. */
+	/** Says why an image beside the data isn't shown: not there, or there but unreadable. */
 	const besideTitle = $derived.by(() => {
 		if (f.kind !== 'image' || !f.local) return undefined;
 		if (beside.failed)
@@ -144,7 +144,7 @@
 	});
 	/** It wouldn't load: shown as the link it is. */
 	let webFailed = $state(false);
-	/** An image on the web, shown because the reader turned that on (WebMedia). */
+	/** Holds an image on the web, shown because the reader turned that on (WebMedia). */
 	const webImage = $derived(
 		f.kind === 'image'
 			&& !f.inline
@@ -154,7 +154,7 @@
 			&& !webFailed
 	);
 	/**
-	 * In a table cell, the characters a value too wide for its column keeps after the "…": a path's
+	 * Counts, in a table cell, the characters a value too wide for its column keeps after the "…": a path's
 	 * or an ID's end unless the `ellipsis` hint says otherwise, none for `end`; undefined where
 	 * the value wraps instead.
 	 */
@@ -165,7 +165,7 @@
 		if (hint?.ellipsis === 'end') return 0;
 		return middleTail(f.text, hint?.ellipsis === 'middle');
 	});
-	/** Code in the string, laid out and coloured: escaped HTML, built only once it's shown. */
+	/** Holds code in the string, laid out and coloured: escaped HTML, built only once it's shown. */
 	const codeHtml = $derived.by(() => {
 		if (f.kind !== 'code' || !f.code || !(showFull || codeOpen)) return '';
 		const lang = f.code.lang;
@@ -187,7 +187,7 @@
 	const textClass = $derived(hint?.text?.map((s) => `au-${s}`).join(' '));
 	const LONG = 280;
 
-	/** Cut-short JSON above this value: the path of the value its cut fell inside. */
+	/** Finds cut-short JSON above this value: the path of the value its cut fell inside. */
 	const outerCut = cutAt();
 	const cutHere = $derived.by(() => {
 		const cut = path && outerCut();

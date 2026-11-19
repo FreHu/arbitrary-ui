@@ -4,7 +4,7 @@
 	import type { ColumnKey } from '@arbitrary-ui/core/infer/shape';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 
-	/** The active filters as chips: click one to change it, ✕ to drop it. */
+	/** Shows the active filters as chips: click one to change it, ✕ to drop it. */
 	let {
 		filters,
 		labelOf,

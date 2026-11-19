@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { show, table } from './table-testing';
 
-/** The links in a column's cells, by heading. */
+/** Reads the links in a column's cells, by heading. */
 function links(column: string): (HTMLAnchorElement | null)[] {
 	const ths = [...table().querySelectorAll('thead th')];
 	const i = ths.findIndex((t) => t.textContent?.trim().startsWith(column));

@@ -1,7 +1,7 @@
 import { niceStep } from './table';
 
 /**
- * Pearson's correlation of paired values: 1 when they rise together in a straight line, -1 when
+ * Computes Pearson's correlation of paired values: 1 when they rise together in a straight line, -1 when
  * one falls as the other rises, near 0 when they don't move together. Undefined with fewer than
  * three pairs or when either side doesn't vary.
  */
@@ -30,7 +30,7 @@ export function correlation(xs: number[], ys: number[]): number | undefined {
 }
 
 /**
- * An axis over the values: round ends just outside them and at most `count` round steps between,
+ * Builds an axis over the values: round ends just outside them and at most `count` round steps between,
  * and the decimals a tick needs to show its step.
  */
 export function axis(

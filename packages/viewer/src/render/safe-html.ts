@@ -1,4 +1,4 @@
-// The HTML a markdown text may hold, as GitHub lets a README hold it: the tags for text and
+// Defines the HTML a markdown text may hold, as GitHub lets a README hold it: the tags for text and
 // layout (`<details>`, `<kbd>`, `<sub>`, `<picture>`, `<img width>`, `align`), and nothing that
 // runs, styles the page or reaches the network unasked. DOMPurify removes the rest.
 import DOMPurify from 'dompurify';
@@ -93,7 +93,7 @@ const ATTRS = [
 	'data-footnotes'
 ];
 
-/** Classes the markdown's own HTML carries; a class of the text's could restyle the page. */
+/** Lists the classes the markdown's own HTML carries; a class of the text's could restyle the page. */
 const OWN_CLASSES = new Set([
 	'au-callout',
 	'au-callout-title',
@@ -102,14 +102,14 @@ const OWN_CLASSES = new Set([
 	'sr-only'
 ]);
 
-/** An address on another site: `https://…`, `http://…`, `//…`. */
+/** Matches an address on another site: `https://…`, `http://…`, `//…`. */
 const ON_WEB = /^(?:https?:)?\/\//i;
 
-/** The ids the call under way keeps: its own prefix's, so the text can't take the page's. */
+/** Holds the ids the call under way keeps: its own prefix's, so the text can't take the page's. */
 let ownIds = '';
 let purifier: ReturnType<typeof DOMPurify> | undefined;
 
-/** Made on first use: without a window (Node, a build step) DOMPurify can't be. */
+/** Builds DOMPurify on first use: without a window (Node, a build step) it can't be built. */
 function purify() {
 	if (purifier) return purifier;
 	purifier = DOMPurify(window);
@@ -134,7 +134,7 @@ function purify() {
 }
 
 /**
- * `html` with only what is safe in the page. Its images load nothing from the page's own
+ * Returns `html` with only what is safe in the page. Its images load nothing from the page's own
  * address. One on the web stays its alt text (a link to it, or text inside the link around it)
  * unless the reader chose to load them (`webImages`): an <img> loads the moment it's on the
  * page, telling its site who opened the file. One by a path in the data's folder (`assets/logo.png`) keeps the path in `data-au-local` (`data-au-local-srcset`
@@ -170,7 +170,7 @@ export function safeHtml(
 const WEB_MARK = 'data-au-web';
 
 /**
- * How many images from the web `html` (safeHtml's) holds and doesn't show. Only a tag starts
+ * Counts the images from the web `html` (safeHtml's) holds and doesn't show. Only a tag starts
  * with `<` in HTML, so no text can count.
  */
 export const countWebImages = (html: string) =>
@@ -178,7 +178,7 @@ export const countWebImages = (html: string) =>
 
 type Address = 'inside' | 'web' | 'folder' | 'none';
 
-/** Where an image's address leads: into the data itself, the web, the data's folder, or nowhere it may. */
+/** Tells where an image's address leads: into the data itself, the web, the data's folder, or nowhere it may. */
 function addressOf(url: string): Address {
 	const u = url.trim();
 	if (!u) return 'none';
@@ -187,7 +187,7 @@ function addressOf(url: string): Address {
 	return /^[a-z][a-z0-9+.-]*:/i.test(u) ? 'none' : 'folder';
 }
 
-/** The candidates in a `srcset` (`a.png 1x, b.png 2x`): each address and what follows it. */
+/** Lists the candidates in a `srcset` (`a.png 1x, b.png 2x`): each address and what follows it. */
 export const srcsetCandidates = (srcset: string) =>
 	srcset.split(/,\s+/).flatMap((c) => {
 		const [url = '', ...descriptors] = c.trim().split(/\s+/);
@@ -231,7 +231,7 @@ function imageAddress(img: HTMLImageElement, webImages: boolean) {
 }
 
 /**
- * An image from the web, not loaded, as its alt text: a link to it, or plain text inside a link
+ * Turns an image from the web, not loaded, into its alt text: a link to it, or plain text inside a link
  * of the text's own (a badge linking to its project), which a click then follows.
  */
 function webImageText(img: HTMLImageElement, src: string) {

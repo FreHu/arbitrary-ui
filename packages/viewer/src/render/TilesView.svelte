@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Objects as tiles in a grid, as a file manager shows icons: each a picture it holds, or the
+	// Shows objects as tiles in a grid, as a file manager shows icons: each a picture it holds, or the
 	// icon a column's `icons` hint gives its value, over its name. The name is the title field's
 	// value as a cell shows it, its link too; a right-click offers the host's actions on the row.
 	import type { Component } from 'svelte';
@@ -53,12 +53,12 @@
 		'folder-plus': IconFolderPlus
 	};
 
-	/** How big the tiles are, as the `tileSize` hint says; medium unset. */
+	/** Sets how big the tiles are, as the `tileSize` hint says; medium unset. */
 	const size = $derived(hint?.tileSize ?? 'medium');
 
-	/** Every field the rows have, in the order they first appear. */
+	/** Lists every field the rows have, in the order they first appear. */
 	const keys = $derived([...new Set(items.flatMap((r) => Object.keys(r)))]);
-	/** The field that names each tile: the `title` hint's, else the one that best reads as a name. */
+	/** Picks the field that names each tile: the `title` hint's, else the one that best reads as a name. */
 	const titleKey = $derived.by(() => {
 		if (hint?.title && keys.includes(hint.title)) return hint.title;
 		let best = keys.find((k) => typeof items[0]?.[k] === 'string');
@@ -67,12 +67,12 @@
 			if (titleRank(k) > rank) [best, rank] = [k, titleRank(k)];
 		return best;
 	});
-	/** Each field's hints, as a table's column has them. */
+	/** Holds each field's hints, as a table's column has them. */
 	const columnHints = $derived(
 		new Map(keys.map((k) => [k, hintAt(s, [...path, 0, k])]))
 	);
 
-	/** The picture a row holds: from the opened folder by its path, or in the data. */
+	/** Finds the picture a row holds: from the opened folder by its path, or in the data. */
 	function pictureOf(row: Record<string, unknown>) {
 		for (const k of keys) {
 			const v = row[k];
@@ -85,7 +85,7 @@
 		return undefined;
 	}
 
-	/** The icon a column's `icons` hint gives one of the row's values; a file's, else. */
+	/** Finds the icon a column's `icons` hint gives one of the row's values; a file's, else. */
 	function iconOf(row: Record<string, unknown>) {
 		for (const k of keys) {
 			const name = columnHints.get(k)?.icons?.[String(row[k])];

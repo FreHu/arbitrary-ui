@@ -1,9 +1,9 @@
-// A diagram's text measured as the page draws it: its font, wrapped as Mermaid wraps it.
+// Measures a diagram's text as the page draws it: its font, wrapped as Mermaid wraps it.
 
-/** Lines of text, as a multiple of the font size apart. */
+/** Sets how far apart lines of text are, as a multiple of the font size. */
 export const LINE = 1.3;
 
-/** A text's lines and the room they take. */
+/** Holds a text's lines and the room they take. */
 export interface Measured {
 	lines: string[];
 	width: number;

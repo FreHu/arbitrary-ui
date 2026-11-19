@@ -3,7 +3,7 @@ import { sameUnder, type CompareRules } from './compare';
 import { titleRank, uniqueIn } from './shape';
 
 /**
- * Two lists of rows compared as a table diff does it: rows matched by a key column, not by
+ * Compares two lists of rows as a table diff does it: rows matched by a key column, not by
  * position, so a reordered file isn't a changed one. Each row is added, removed, changed (with
  * the cells that changed) or the same; columns only one side has are added or removed, not a
  * change on every row.
@@ -12,19 +12,19 @@ export type RowStatus = 'added' | 'removed' | 'changed' | 'same';
 
 export interface RowDiff {
 	status: RowStatus;
-	/** The key column's value, or the position when rows match by position. */
+	/** Holds the key column's value, or the position when rows match by position. */
 	key: string | number;
 	before?: Record<string, unknown>;
 	after?: Record<string, unknown>;
-	/** Columns both sides have whose values differ. */
+	/** Lists the columns both sides have whose values differ. */
 	changed: string[];
 }
 
 export interface TableDiff {
-	/** The column rows match by; undefined when they match by position. */
+	/** Names the column rows match by; undefined when they match by position. */
 	key: string | undefined;
 	columns: { name: string; side: 'both' | 'added' | 'removed' }[];
-	/** Columns the rules leave out of the comparison: shown, never a change. */
+	/** Lists the columns the rules leave out of the comparison: shown, never a change. */
 	notCompared: string[];
 	rows: RowDiff[];
 	counts: Record<RowStatus, number>;
@@ -38,13 +38,13 @@ const columnsOf = (rows: Rows) => {
 	return [...seen];
 };
 
-/** A column whose values tell rows apart in both lists: filled, text or numbers, unique. */
+/** Decides whether a column's values tell rows apart in both lists: filled, text or numbers, unique. */
 const keysBoth = (before: Rows, after: Rows, c: string): boolean =>
 	!before.some((r) => r[c] === '')
 	&& !after.some((r) => r[c] === '')
 	&& uniqueIn([before, after], c) !== undefined;
 
-/** What makes a column a good key: an ID or code beats a handle beats a name, which can change. */
+/** Ranks what makes a column a good key: an ID or code beats a handle beats a name, which can change. */
 const KEY_RANK: Record<number, number> = {
 	2: 4,
 	3: 3,
@@ -52,7 +52,7 @@ const KEY_RANK: Record<number, number> = {
 	5: 1
 };
 
-/** The columns rows could match by, best first: unique in both lists, ID-like names first. */
+/** Lists the columns rows could match by, best first: unique in both lists, ID-like names first. */
 export function keyCandidates(before: Rows, after: Rows): string[] {
 	const both = columnsOf(before).filter((c) => columnsOf(after).includes(c));
 	return both
@@ -146,11 +146,11 @@ export function diffRows(
 	};
 }
 
-/** The hints' `by` when it is one of the candidates; else the best of them. */
+/** Picks the hints' `by` when it is one of the candidates, else the best of them. */
 export const preferredKey = (candidates: string[], by: string | undefined) =>
 	by !== undefined && candidates.includes(by) ? by : candidates[0];
 
-/** Two lists of rows, as two files of them opened together are. */
+/** Builds two lists of rows, as two files of them opened together are. */
 export function rowLists(
 	value: unknown
 ): [string, Rows, string, Rows] | undefined {

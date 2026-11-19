@@ -5,7 +5,7 @@ import { columnKey } from './shape';
 import { parsedFiles, schemaDocs } from './schema-refs';
 
 /**
- * `schemaHints` of a schema file's text; nothing from blank text or a schema that doesn't parse.
+ * Reads a schema file's text with `schemaHints`; gives nothing from blank text or a schema that doesn't parse.
  * `files`: the texts of the files its `$ref`s point to (schemaFiles), by path from its folder.
  */
 export function schemaHintsOf(
@@ -21,7 +21,7 @@ export function schemaHintsOf(
 }
 
 /**
- * A JSON Schema read as hints: what it says for sure about each field, laid under the reader's
+ * Reads a JSON Schema as hints: what it says for sure about each field, laid under the reader's
  * own hints. Titles name fields, descriptions explain them, formats and enums settle what
  * inference guesses, and properties order a table's columns. References resolve within the
  * schema (`#/$defs/…`) and into `files`, the parsed files beside it by path from its folder
@@ -79,13 +79,13 @@ export function schemaHints(
 		return undefined;
 	};
 
-	/** Where `add` writes: the result, or one branch's own while it's read. */
+	/** Holds where `add` writes: the result, or one branch's own while it's read. */
 	let sink = out;
 	const add = (pattern: string, hint: Hint) => {
 		if (Object.keys(hint).length) sink[pattern] = { ...sink[pattern], ...hint };
 	};
 
-	/** `own`: what the node says names the value at `pattern`; a branch's title names the branch, not it. */
+	/** `own` says whether what the node says names the value at `pattern`; a branch's title names the branch, not it. */
 	const visit = (
 		raw: unknown,
 		pattern: string,
@@ -129,7 +129,7 @@ export function schemaHints(
 }
 
 /**
- * What the branches of a `oneOf` say of their fields, where they don't contradict each other: a
+ * Collects what the branches of a `oneOf` say of their fields, where they don't contradict each other: a
  * field one branch titles "Amount" and another "Refunded" gets neither, as hints can't follow
  * which branch a value takes.
  */
@@ -155,7 +155,7 @@ function agreed(branches: Hints[]): Hints {
 	return out;
 }
 
-/** What one field's schema says about showing it. */
+/** Reads what one field's schema says about showing it. */
 function fieldHint(s: Record<string, unknown>): Hint {
 	const h: Hint = {};
 	if (typeof s.title === 'string' && s.title.trim()) h.label = s.title.trim();
@@ -192,7 +192,7 @@ const FORMATS: Record<string, Hint['format']> = {
 	duration: 'duration'
 };
 
-/** What a string's `contentMediaType` says it holds: an image (base64 or a data URI), markdown. */
+/** Reads what a string's `contentMediaType` says it holds: an image (base64 or a data URI), markdown. */
 function mediaFormat(type: unknown): Hint['format'] {
 	if (typeof type !== 'string') return undefined;
 	const t = type.toLowerCase().split(';')[0].trim();
@@ -202,7 +202,7 @@ function mediaFormat(type: unknown): Hint['format'] {
 }
 
 /**
- * Fraction digits a number's schema fixes: none for an integer, as many as `multipleOf` has
+ * Finds the fraction digits a number's schema fixes: none for an integer, as many as `multipleOf` has
  * (0.01 → 2, 0.25 → 2, 5 → 0). Undefined when it fixes none.
  */
 function decimalsOf(s: Record<string, unknown>): number | undefined {
@@ -216,7 +216,7 @@ function decimalsOf(s: Record<string, unknown>): number | undefined {
 }
 
 /**
- * The value → name map of an enum, empty when its values have no names, undefined when it isn't
+ * Builds the value → name map of an enum, empty when its values have no names, undefined when it isn't
  * a short enum of words. Names come from `oneOf: [{ const, title }]` or `x-enumNames`.
  */
 function enumNames(
@@ -249,5 +249,5 @@ const isEnumLike = (alt: unknown[]) =>
 		(a) => isPlainObject(a) && 'const' in a && typeof a.const === 'string'
 	);
 
-/** A key a hint pattern can name: patterns split on dots and brackets. */
+/** Tells whether a key can be named by a hint pattern, which splits on dots and brackets. */
 const plainKey = (k: string) => !/[.[\]*$]/.test(k) && k !== '';

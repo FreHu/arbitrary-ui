@@ -1,4 +1,4 @@
-// The colour-blind-safe theme, held to what it promises: WCAG 2.2 AA contrast for every text and
+// Holds the colour-blind-safe theme to what it promises: WCAG 2.2 AA contrast for every text and
 // every mark that carries meaning, in light and dark, and its meanings apart as readers with each
 // common colour-vision deficiency see them. `VITE_CONTRAST_ALL=1` measures every built-in theme
 // and the default look too, and writes what fails in them to .scratch/frederik/theme-contrast.txt;
@@ -41,7 +41,7 @@ afterEach(() => {
 	delete document.documentElement.dataset.theme;
 });
 
-/** What fails in every theme, with VITE_CONTRAST_ALL: the browser's console doesn't reach the terminal. */
+/** Collects what fails in every theme, with VITE_CONTRAST_ALL: the browser's console doesn't reach the terminal. */
 const written: string[] = [];
 afterAll(async () => {
 	if (ALL)
@@ -54,7 +54,7 @@ afterAll(async () => {
 const frame = () =>
 	new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 
-/** Any CSS colour (oklch, color-mix…) as sRGB and alpha, by painting it. */
+/** Turns any CSS colour (oklch, color-mix…) into sRGB and alpha, by painting it. */
 const paint = (() => {
 	const canvas = document.createElement('canvas');
 	canvas.width = canvas.height = 1;
@@ -69,7 +69,7 @@ const paint = (() => {
 	};
 })();
 
-/** A role's colour as the preview resolves it, e.g. `good` for `--color-good`. */
+/** Resolves a role's colour as the preview does, e.g. `good` for `--color-good`. */
 function role(name: string): Rgb {
 	const probe = document.createElement('span');
 	probe.style.color = `var(--color-${name}, var(--${name}))`;
@@ -81,7 +81,7 @@ function role(name: string): Rgb {
 
 const TEXT = 4.5;
 const MARK = 3;
-/** What sits on what: text at 4.5:1, marks that carry meaning (icons, a flag, focus) at 3:1. */
+/** Lists what sits on what: text at 4.5:1, marks that carry meaning (icons, a flag, focus) at 3:1. */
 const PAIRS: [string, string, number][] = [
 	...['canvas', 'surface', 'subtle', 'tint'].flatMap((bg) =>
 		['ink', 'ink-soft', 'muted'].map(
@@ -155,7 +155,7 @@ const orders = [
 ];
 
 describe('the colour-blind-safe theme', () => {
-	/** The examples that show the most kinds of text: chips, flags, differences, badges, totals. */
+	/** Lists the examples that show the most kinds of text: chips, flags, differences, badges, totals. */
 	const SHOWN = [
 		'Orders with hints and CSS',
 		'Orders with schema',
@@ -242,7 +242,7 @@ describe('the colour-blind-safe theme', () => {
 	}, 120_000);
 
 	/**
-	 * Machado et al.'s simulation at full severity, then the distance in OKLab. 0.1 is five times
+	 * Sets the distance meanings must keep: Machado et al.'s simulation at full severity, then the distance in OKLab. 0.1 is five times
 	 * the 0.02 CSS Color 4 takes for a just-noticeable difference: these are small marks (a sign,
 	 * a check, a word) read at a glance, not swatches compared side by side.
 	 */
@@ -267,7 +267,7 @@ describe('the colour-blind-safe theme', () => {
 			({ rerender } = await renderView(Preview, { value: orders }));
 		});
 
-		/** Each meaning pair's distance in each kind of vision, under the threshold. */
+		/** Lists each meaning pair's distance in each kind of vision, under the threshold. */
 		async function tooClose(theme: Theme) {
 			await rerender({ theme: theme.css });
 			const close: string[] = [];
@@ -355,7 +355,7 @@ async function openColumnMenu() {
 	await expect.element(page.getByRole('menu')).toBeVisible();
 }
 
-/** Every element with text of its own, against what is behind it (translucent layers and a differing cell's wash composited). */
+/** Measures every element with text of its own against what is behind it (translucent layers and a differing cell's wash composited). */
 function measureText() {
 	const out: {
 		fg: string;

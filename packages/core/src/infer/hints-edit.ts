@@ -14,14 +14,14 @@ import {
 import { isPlainObject } from './guards';
 import type { Hint } from './hints';
 
-/** One option of one hints key set to a value, or removed with `undefined`. */
+/** Sets one option of one hints key to a value, or removes it with `undefined`. */
 export interface HintEdit {
 	pattern: string;
 	option: keyof Hint;
 	value: unknown;
 }
 
-/** The file's own indentation, read from its first indented line; tabs for a new file. */
+/** Reads the file's own indentation from its first indented line; uses tabs for a new file. */
 function formattingOf(text: string): FormattingOptions {
 	const indent = /\n([ \t]+)\S/.exec(text)?.[1];
 	if (!indent || indent.startsWith('\t'))
@@ -38,7 +38,7 @@ function formattingOf(text: string): FormattingOptions {
 }
 
 /**
- * The hints text with the edits made, the rest of it (comments, order, layout) as it was. A key
+ * Makes the edits in the hints text and returns it, the rest of it (comments, order, layout) as it was. A key
  * left with no options goes; a key edited is laid out a property per line, as hints files are,
  * unless a comment inside it would be lost. Text that isn't a JSON object is left as it is, as
  * nothing could be written into it without losing it.
@@ -67,7 +67,7 @@ export function editHints(text: string, edits: readonly HintEdit[]): string {
 	return out;
 }
 
-/** The key's value laid out a property per line (see layOut), where it holds no comment to lose. */
+/** Lays out the key's value a property per line (see layOut), where it holds no comment to lose. */
 function laidOutAt(text: string, pattern: string, unit: string): string {
 	const node = findNodeAtLocation(
 		parseTree(text, [], { allowTrailingComma: true })!,
@@ -89,13 +89,13 @@ function hasComment(text: string): boolean {
 	return found;
 }
 
-/** Hints as a file writes them, a property per line (see layOut). */
+/** Writes hints as a file does, a property per line (see layOut). */
 export function formatHints(hints: Readonly<Record<string, unknown>>): string {
 	return `${layOut(hints, '\t', 0)}\n`;
 }
 
 /**
- * JSON as hints files write it: an object a property per line, a list of plain values on one
+ * Writes JSON as hints files do: an object a property per line, a list of plain values on one
  * (`["id", "city"]`), as Prettier leaves them. `depth`: the indentation the value starts at.
  */
 function layOut(value: unknown, unit: string, depth: number): string {
@@ -117,7 +117,7 @@ function layOut(value: unknown, unit: string, depth: number): string {
 }
 
 /**
- * What the cursor at `offset` in a hints file's text is on: an option of a key (`"view"` in
+ * Finds what the cursor at `offset` in a hints file's text is on: an option of a key (`"view"` in
  * `"$": { "view": "code" }`) and, on the option's own value, that value. Undefined between keys or
  * on a key itself (`"$"`).
  */

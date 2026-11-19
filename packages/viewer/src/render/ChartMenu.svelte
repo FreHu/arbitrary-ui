@@ -5,7 +5,7 @@
 	import PointerMenu from './PointerMenu.svelte';
 
 	/**
-	 * A chart's right-click menu: its own lines, then taking it along as a picture and its values
+	 * Shows a chart's right-click menu: its own lines, then taking it along as a picture and its values
 	 * as CSV. `title` names the downloaded files.
 	 */
 	let {
@@ -16,7 +16,7 @@
 	}: {
 		for?: HTMLElement;
 		title: string;
-		/** What it shows as CSV: the header, then a line a value. */
+		/** Gives what it shows as CSV: the header, then a line a value. */
 		rows: () => (string | number)[][];
 		items?: () => MenuItem[];
 	} = $props();

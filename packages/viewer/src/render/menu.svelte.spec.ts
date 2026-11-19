@@ -19,7 +19,7 @@ import {
 } from './table-testing';
 
 /**
- * The frame after the menu shows, and the work it leaves for then: whether the column's values
+ * Waits for the frame after the menu shows, and the work it leaves for then: whether the column's values
  * are all unique, counted once the menu is on screen.
  */
 const settled = () =>
@@ -54,7 +54,7 @@ async function openMenu(text: string) {
 	return menuLines();
 }
 
-/** Where the text in `el` sits: an empty inline-block as its first child rests on its baseline. */
+/** Finds where the text in `el` sits: an empty inline-block as its first child rests on its baseline. */
 function baseline(el: Element): number {
 	const mark = document.createElement('span');
 	mark.style.display = 'inline-block';
@@ -64,7 +64,7 @@ function baseline(el: Element): number {
 	return y;
 }
 
-/** Esc, and the menu gone. */
+/** Presses Esc and waits for the menu to go. */
 async function closeMenu() {
 	await userEvent.keyboard('{Escape}');
 	await expect.poll(() => document.querySelector('[role=menu]')).toBeNull();
@@ -115,7 +115,7 @@ describe('the orders table', () => {
 		});
 	});
 
-	// Each menu whole, so a change to any entry, tick or order shows in the snapshot's diff.
+	// Snapshots each menu whole, so a change to any entry, tick or order shows in the snapshot's diff.
 	describe('the column menu', () => {
 		it('a date column: date styles, time since the previous row', async () => {
 			expect(await openMenu('Created At')).toMatchSnapshot();
@@ -158,7 +158,7 @@ describe('the orders table', () => {
 
 	// Filters the rows: after the menus above, which read the whole table.
 	describe('filtering from a cell', () => {
-		/** The open menu's choice labelled `label`: its tooltip. */
+		/** Returns the tooltip of the open menu's choice labelled `label`. */
 		const titleOf = (label: string) =>
 			[
 				...document.querySelectorAll<HTMLButtonElement>('[role=menuitemradio]')
@@ -234,7 +234,7 @@ describe('the orders table', () => {
 	});
 });
 
-// Each menu whole, so a change to any entry, tick or order shows in the snapshot's diff.
+// Snapshots each menu whole, so a change to any entry, tick or order shows in the snapshot's diff.
 describe('the column menu', () => {
 	it('a column the hints hide is listed, off, and comes back with a click', async () => {
 		await show(orders, hintsOf('{ "status": { "hidden": true } }'));

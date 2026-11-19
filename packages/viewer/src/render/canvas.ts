@@ -29,7 +29,7 @@ export function watchSize(box: HTMLElement, changed: () => void): () => void {
 	};
 }
 
-/** Past this a canvas costs more memory than any screen shows. */
+/** Caps a canvas's pixels: past this it costs more memory than any screen shows. */
 const MAX_PIXELS = 8192;
 
 /** Sizes the canvas buffer to its box at the screen's pixel density; false when there's nothing to draw on. */

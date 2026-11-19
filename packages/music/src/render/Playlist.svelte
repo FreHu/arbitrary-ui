@@ -33,7 +33,7 @@
 	import { findingText, notCheckedText, percentText } from './quality-words';
 
 	/**
-	 * Rows that each hold a sound, played one after another: the track being played across the
+	 * Shows rows that each hold a sound, played one after another: the track being played across the
 	 * page with what it says about itself (and its lyrics), the songs listed under it.
 	 */
 	let {
@@ -56,7 +56,7 @@
 		s
 	);
 	const sounds = $derived(page.sounds);
-	/** The track shown while the player is elsewhere. */
+	/** Holds the track shown while the player is elsewhere. */
 	let shown = $state(0);
 	const at = $derived(page.mine ? player.at : shown);
 
@@ -104,11 +104,11 @@
 	onDestroy(() => album.destroy());
 	let songsBox = $state<HTMLElement>();
 	let playlistEl = $state<HTMLElement>();
-	/** The list's width beside the song, in px, where there's room for both: room for a result line. */
+	/** Sets the list's width beside the song, in px, where there's room for both: room for a result line. */
 	const SONGS_WIDTH = 416;
 	let songsWidth = $state(SONGS_WIDTH);
 
-	/** A sound's bytes: from the opened folder, or from the data; one on the web isn't fetched. */
+	/** Reads a sound's bytes: from the opened folder, or from the data; one on the web isn't fetched. */
 	function reader(sound: Sound): (() => Promise<ArrayBuffer>) | undefined {
 		if (sound.local)
 			return async () => {
@@ -131,7 +131,7 @@
 	const percent = $derived(percentText(album.check.progress, s.format.locale));
 
 	const anyCover = $derived(tracks.some((r) => coverOf(r)));
-	/** The caption as shown, and as a screen reader says it: "48:10" read as a length. */
+	/** Builds the caption as shown, and as a screen reader says it: "48:10" read as a length. */
 	const caption = $derived.by(() => {
 		const count = tracks.length;
 		const n = formatCount(count, s.format.locale);
@@ -156,13 +156,13 @@
 	});
 </script>
 
-<!-- The songs right of the track where there is room, else under it. -->
+<!-- Puts the songs right of the track where there is room, else under it. -->
 <section
 	class="au-playlist playlist"
 	bind:this={playlistEl}
 	style:--songs-width="{songsWidth}px"
 >
-	<!-- Laid out by the playlist's own width: a container can't query itself. -->
+	<!-- Lays it out by the playlist's own width: a container can't query itself. -->
 	<div class="layout">
 		{#key at}
 			<ObjectView
@@ -187,14 +187,14 @@
 			bind:this={songsBox}
 		>
 			{#if coverOf(tracks[at])}
-				<!-- The song playing, as its cover: large, over the list. -->
+				<!-- Shows the song playing as its cover: large, over the list. -->
 				<img
 					class="now-cover"
 					src={coverOf(tracks[at])}
 					alt=""
 				/>
 			{/if}
-			<!-- The songs' own controls, over their list: in reach while the song is scrolled away. -->
+			<!-- Shows the songs' own controls over their list: in reach while the song is scrolled away. -->
 			<div class="head">
 				<div
 					class="transport"
@@ -243,7 +243,7 @@
 									alt=""
 								/>
 							{:else if anyCover}
-								<!-- No art of its own: a note in its place, so the titles still line up. -->
+								<!-- Shows a note where there's no art of its own, so the titles still line up. -->
 								<span class="cover blank"><IconMusic aria-hidden="true" /></span
 								>
 							{/if}
@@ -281,7 +281,7 @@
 					</li>
 				{/each}
 			</ol>
-			<!-- Under the songs, small: a step after listening, not the list's title. -->
+			<!-- Sits under the songs, small: a step after listening, not the list's title. -->
 			<div class="tool-row album-check">
 				{#if album.at >= 0}
 					<span
@@ -330,7 +330,7 @@
 				gap: 1rem;
 			}
 		}
-		/* Only beside the song: stacked, the list takes the whole width. */
+		/* Applies only beside the song: stacked, the list takes the whole width. */
 		.layout > :global(.songs-splitter) {
 			display: none;
 			@container (width >= 64rem) {
@@ -353,7 +353,7 @@
 				overflow-y: auto;
 			}
 		}
-		/* The song playing, large over the list: as wide as the list, never taller than wide. */
+		/* Shows the song playing, large over the list: as wide as the list, never taller than wide. */
 		.now-cover {
 			width: 100%;
 			max-width: 16rem;
@@ -395,7 +395,7 @@
 		/* Stacked over the song, a long album scrolls in its own box, so the player stays near;
 		   beside it, the whole column scrolls instead. */
 		.tracks {
-			/* What its rows' offsetTop is measured from. */
+			/* Marks what its rows' offsetTop is measured from. */
 			position: relative;
 			display: flex;
 			flex-direction: column;

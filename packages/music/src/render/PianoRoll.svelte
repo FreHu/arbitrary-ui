@@ -65,7 +65,7 @@
 	let box = $state<HTMLElement>();
 	let figure = $state<HTMLElement>();
 	let redraw = $state(0);
-	/** Seconds into the song while it plays. */
+	/** Holds the seconds into the song while it plays. */
 	let at = $state<number>();
 	let hover = $state<Note>();
 
@@ -75,7 +75,7 @@
 	};
 	const y = (m: number, h: number) => h - ((m - lo) / (hi - lo)) * h;
 
-	/** The roll's width in CSS pixels, for spacing the time axis. */
+	/** Holds the roll's width in CSS pixels, for spacing the time axis. */
 	let width = $state(0);
 	$effect(() => {
 		const b = box;
@@ -86,11 +86,11 @@
 			});
 	});
 
-	/** Round steps for the time axis, in seconds. */
+	/** Lists round steps for the time axis, in seconds. */
 	const STEPS = [
 		0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600
 	];
-	/** Times under the roll, at least 64 px apart: the first round step that leaves room. */
+	/** Lists the times under the roll, at least 64 px apart: the first round step that leaves room. */
 	const ticks = $derived.by(() => {
 		if (!width) return [];
 		const step = STEPS.find((s) => (s / end) * width >= 64) ?? end;
@@ -100,7 +100,7 @@
 			out.push(Math.round(s * 10) / 10);
 		return out;
 	});
-	/** "2.5 s" under a minute, else "1:30". */
+	/** Formats a time as "2.5 s" under a minute, else "1:30". */
 	const tickLabel = (s: number) =>
 		end < 60 ? `${Number(s.toFixed(1))} s` : clock(s, false);
 
@@ -168,7 +168,7 @@
 		return analyser;
 	}
 
-	/** A plain triangle-wave synth: enough to hear the shape of the notes. */
+	/** Plays on a plain triangle-wave synth: enough to hear the shape of the notes. */
 	function play() {
 		if (at !== undefined) return stop();
 		claimPlayback(playback);
@@ -219,7 +219,7 @@
 	onDestroy(stop);
 </script>
 
-<!-- Full width: time runs across, so a long piece needs every pixel it can get. -->
+<!-- Takes the full width: time runs across, so a long piece needs every pixel it can get. -->
 <figure
 	class="au-piano-roll roll"
 	bind:this={figure}
@@ -291,7 +291,7 @@
 				onpointerleave={() => (hover = undefined)}
 			></canvas>
 			{#if lo + 2 !== hi - 2}
-				<!-- Only with more than one pitch: one pitch isn't named top and bottom. -->
+				<!-- Shows only with more than one pitch: one pitch isn't named top and bottom. -->
 				<span class="axis-label pitch lowest">
 					{nameOf(lo + 2)}
 				</span>
@@ -300,7 +300,7 @@
 				{nameOf(hi - 2)}
 			</span>
 		</div>
-		<!-- Seconds under the roll; the caption says the length to a screen reader. -->
+		<!-- Shows seconds under the roll; the caption says the length to a screen reader. -->
 		<div
 			class="au-time-axis axis-label times"
 			aria-hidden="true"

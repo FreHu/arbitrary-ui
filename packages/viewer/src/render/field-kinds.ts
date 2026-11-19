@@ -1,4 +1,4 @@
-// The kind of value a field holds, as the small icon before its label shows it (a card's lines,
+// Finds the kind of value a field holds, as the small icon before its label shows it (a card's lines,
 // an object's fields): one icon per kind, wherever the field appears.
 import type { Hint } from '@arbitrary-ui/core/infer/hints';
 import { isEmpty } from '@arbitrary-ui/core/infer/guards';
@@ -49,7 +49,7 @@ export const FIELD_ICON: Record<FieldKind, SpriteName> = {
 	other: 'kind-other'
 };
 
-/** Last words of a key that name an identifier: shown as written, read as one. */
+/** Matches the last words of a key that name an identifier: shown as written, read as one. */
 const ID_WORDS = new Set([
 	'id',
 	'ids',
@@ -65,7 +65,7 @@ const ID_WORDS = new Set([
 const isIdKey = (key: string | undefined) =>
 	!!key && ID_WORDS.has(keyWords(key.split('.').at(-1) ?? key).at(-1) ?? '');
 
-/** What a formatted primitive is, by the kind the viewer settled on for it. */
+/** Finds what a formatted primitive is, by the kind the viewer settled on for it. */
 function primitiveKind(
 	key: string | undefined,
 	value: unknown,
@@ -116,7 +116,7 @@ function primitiveKind(
 	}
 }
 
-/** The kind of a field's value; undefined for an empty one, which has none to show. */
+/** Finds the kind of a field's value; returns undefined for an empty one, which has none to show. */
 export function fieldKind(
 	key: string | undefined,
 	value: unknown,

@@ -12,7 +12,7 @@
 	import WebImagesOffer from './WebImagesOffer.svelte';
 
 	/**
-	 * A markdown file: its front matter as fields, then its text in order, each GFM table a table
+	 * Renders a markdown file: its front matter as fields, then its text in order, each GFM table a table
 	 * like any rows (sorting, filters, charts), the rest rendered, in one pass: references reach
 	 * definitions across tables, and footnotes number through the file and list at its end. Text
 	 * keeps a reading width. A document with a few headings has an outline of them, beside the
@@ -22,14 +22,14 @@
 
 	const s = settings();
 	const uid = $props.id();
-	/** Its images from the web, counted over every piece of it, offered once. */
+	/** Holds its images from the web, counted over every piece of it, offered once. */
 	const images = pageWebImages();
 	const html = $derived(
 		markdownDocHtml(doc, markdownOptions(s, `${uid}-`, images.shown))
 	);
 	const contents = $derived(hasContents(doc));
 
-	/** Width at which the outline moves beside the text, in rem. */
+	/** Sets the width at which the outline moves beside the text, in rem. */
 	const WIDE = 50;
 	let article = $state<HTMLElement>();
 	let wide = $state(false);

@@ -14,7 +14,7 @@
 	import { tooltip } from './tooltip';
 
 	/**
-	 * The button that opens the reader's display settings, and the settings: colours, theme, fonts,
+	 * Offers the button that opens the reader's display settings, and the settings: colours, theme, fonts,
 	 * language, how numbers and dates are written, headings, images and sounds from the web. One
 	 * for every host, so the web app and the extension's panels offer the same.
 	 */
@@ -26,25 +26,25 @@
 		hostSettings,
 		class: buttonClass = ''
 	}: {
-		/** Settings of the host's own, after the viewer's: what only it does (the web app's folders). */
+		/** Adds settings of the host's own, after the viewer's: what only it does (the web app's folders). */
 		hostSettings?: Snippet;
 		/**
-		 * Settings the host keeps in a place of its own, not offered here: VS Code's colour theme,
+		 * Lists settings the host keeps in a place of its own, not offered here: VS Code's colour theme,
 		 * fonts, display language and settings.
 		 */
 		omit?: readonly HostSetting[];
 		settings: DisplaySettings;
-		/** Languages the host has beyond the bundled ones (the reader's own `xx.ui.json` files). */
+		/** Lists languages the host has beyond the bundled ones (the reader's own `xx.ui.json` files). */
 		addedLanguages?: string[];
 		/** The host writes table changes into hints, so it offers to do so at once. */
 		savesView?: boolean;
-		/** The button's classes, to match the host's other buttons. */
+		/** Sets the button's classes, to match the host's other buttons. */
 		class?: string;
 	} = $props();
 
 	const offered = (setting: HostSetting) => !omit.includes(setting);
 
-	/** A locale named in its own language: Čeština, Deutsch (Österreich). */
+	/** Names a locale in its own language: Čeština, Deutsch (Österreich). */
 	const endonym = (tag: string) => {
 		try {
 			return new Intl.DisplayNames([tag], { type: 'language' }).of(tag) ?? tag;
@@ -53,7 +53,7 @@
 		}
 	};
 	/**
-	 * UI languages the host can offer: the bundled ones, whatever the reader's own catalogs add, and
+	 * Lists UI languages the host can offer: the bundled ones, whatever the reader's own catalogs add, and
 	 * a pick from before the split (or from a host) that would otherwise leave the picker blank.
 	 */
 	const languages = $derived.by(() => {
@@ -66,19 +66,19 @@
 			if (!UI_LANGUAGES.some((x) => fallbackChain(x).includes(l))) add(l);
 		return offered;
 	});
-	/** Formats the picker offers, and one a host set that isn't among them. */
+	/** Lists the formats the picker offers, and one a host set that isn't among them. */
 	const dataLocales = $derived(
 		settings.dataLocale
 			&& !(DATA_LOCALES as readonly string[]).includes(settings.dataLocale)
 			? [...DATA_LOCALES, settings.dataLocale]
 			: DATA_LOCALES
 	);
-	/** The themes as the picker groups them: built in, then the host's own groups. */
+	/** Lists the themes as the picker groups them: built in, then the host's own groups. */
 	const lookGroups = $derived([
 		{ label: t('app.builtInThemes'), themes: builtInThemes },
 		...settings.ownThemes
 	]);
-	/** Where the popup opens; undefined while it's closed. */
+	/** Holds where the popup opens; undefined while it's closed. */
 	let at = $state<{ x: number; y: number }>();
 	let button = $state<HTMLButtonElement>();
 </script>

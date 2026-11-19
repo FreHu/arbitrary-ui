@@ -1,4 +1,4 @@
-// package.json against the code it describes: the commands, settings, file names and build
+// Checks package.json against the code it describes: the commands, settings, file names and build
 // output it names have to be the ones the extension registers, reads and writes. VS Code
 // says nothing when they part: a menu item does nothing, a setting is ignored.
 import { readdirSync, readFileSync } from 'node:fs';
@@ -42,20 +42,20 @@ const manifest = JSON.parse(read('../package.json')) as {
 		}[];
 	};
 };
-/** The extension host's code: `extension.ts` and the modules beside it. */
+/** Reads the extension host's code: `extension.ts` and the modules beside it. */
 const host = readdirSync(new URL('.', import.meta.url))
 	.filter((f) => f.endsWith('.ts') && !f.endsWith('.spec.ts'))
 	.map((f) => read(`./${f}`))
 	.join('\n');
 
-/** The manifest's words: `package.nls.json` in English, `package.nls.<lang>.json` for each translation. */
+/** Reads the manifest's words: `package.nls.json` in English, `package.nls.<lang>.json` for each translation. */
 const nls = Object.fromEntries(
 	readdirSync(new URL('..', import.meta.url))
 		.filter((f) => /^package\.nls(\.[a-z-]+)?\.json$/.test(f))
 		.map((f) => [f, JSON.parse(read(`../${f}`)) as Record<string, string>])
 );
 const english = nls['package.nls.json'];
-/** `%key%` → its English words; anything else as it is. */
+/** Turns `%key%` into its English words; anything else stays as it is. */
 const inEnglish = (s: string) =>
 	s.replace(/^%(.+)%$/, (_, k: string) => english[k] ?? s);
 const hostBuild = read('../vite.host.config.ts');
@@ -63,7 +63,7 @@ const hostBuild = read('../vite.host.config.ts');
 const declaredCommands = manifest.contributes.commands.map((c) => c.command);
 const settings = manifest.contributes.configuration.properties;
 
-/** `'a'` → a, `true` → true: the literal a call passes. */
+/** Reads the literal a call passes: `'a'` → a, `true` → true. */
 const literal = (source: string) =>
 	JSON.parse(source.replace(/^'(.*)'$/, '"$1"')) as unknown;
 
@@ -84,7 +84,7 @@ describe('commands', () => {
 });
 
 describe('settings', () => {
-	/** Each `getConfiguration('arbitraryUi').get('key', fallback)` in the host. */
+	/** Lists each `getConfiguration('arbitraryUi').get('key', fallback)` in the host. */
 	const reads = [
 		...host.matchAll(
 			/getConfiguration\('arbitraryUi'\)\s*\.get(?:<[^>]*>)?\(\s*'([^']+)',\s*([^)]+?)\s*\)/g
@@ -186,12 +186,12 @@ describe('package.nls files', () => {
 });
 
 describe("the host's messages", () => {
-	/** Each `vscode.l10n.t('…')` message in the host, as written. */
+	/** Lists each `vscode.l10n.t('…')` message in the host, as written. */
 	const calls = [
 		...host.matchAll(/l10n\.t\(\s*(['"])((?:\\.|(?!\1)[^\\])*)\1/g)
 	];
 	const messages = calls.map((m) => m[2].replace(/\\(.)/g, '$1'));
-	/** `l10n/bundle.l10n.json` in English, `bundle.l10n.<lang>.json` for each translation. */
+	/** Reads `l10n/bundle.l10n.json` in English, `bundle.l10n.<lang>.json` for each translation. */
 	const bundles = Object.fromEntries(
 		readdirSync(new URL('../l10n', import.meta.url))
 			.filter((f) => /^bundle\.l10n(\.[a-z-]+)?\.json$/.test(f))
@@ -234,7 +234,7 @@ describe("the host's messages", () => {
 
 describe('Open Preview to the Side', () => {
 	/**
-	 * Names to try the menus' file patterns on: every kind of data the app reads, the files
+	 * Lists names to try the menus' file patterns on: every kind of data the app reads, the files
 	 * beside data that aren't data, and the plugins' file types.
 	 */
 	const names = [
@@ -261,11 +261,11 @@ describe('Open Preview to the Side', () => {
 			'package.json'
 		]);
 
-	/** What the preview shows: data, read as text. Kinds read from their bytes don't open here. */
+	/** Tells whether the preview shows a file: data, read as text. Kinds read from their bytes don't open here. */
 	const previewable = (name: string) =>
 		isDataFile(name) && !fileTypeOf(name)?.document;
 
-	/** The `resourceFilename =~ /…/` of a menu item's `when`, as a RegExp. */
+	/** Gives the `resourceFilename =~ /…/` of a menu item's `when`, as a RegExp. */
 	const pattern = (item: MenuItem) => {
 		const m = /resourceFilename =~ \/(.+)\/([a-z]*)/.exec(item.when ?? '');
 		if (!m) throw new Error(`no file name pattern in ${item.when}`);

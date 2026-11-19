@@ -2,7 +2,7 @@
 	import { t } from '../i18n/index';
 	import { ShaderRun, type ShaderProblem } from './shader';
 
-	/** A visualizer the reader wrote, as a fragment shader (see shader.ts), drawn while the sound plays. */
+	/** Draws a visualizer the reader wrote, as a fragment shader (see shader.ts), while the sound plays. */
 	let {
 		analyser,
 		code,
@@ -13,19 +13,19 @@
 	}: {
 		analyser: AnalyserNode;
 		code: string;
-		/** Its file's name, for its messages. */
+		/** Holds its file's name, for its messages. */
 		name: string;
 		/** Moves while true; stopped, the last frame stays. */
 		running?: boolean;
 		tall?: boolean;
-		/** Filling the screen. */
+		/** Fills the screen. */
 		full?: boolean;
 	} = $props();
 
 	let canvas = $state<HTMLCanvasElement>();
 	let run = $state.raw<ShaderRun>();
 	let lost = $state(false);
-	/** Frames a second while it plays, measured. */
+	/** Holds the frames a second while it plays, measured. */
 	let fps = $state<number>();
 	const problem = $derived<ShaderProblem | undefined>(
 		lost ? { kind: 'lost' } : run?.problem
@@ -88,7 +88,7 @@
 		aria-hidden="true"
 	></canvas>
 	{#if fps !== undefined && canvas}
-		<!-- What it costs this machine, and the size it's drawn at before stretching. -->
+		<!-- Shows what it costs this machine, and the size it's drawn at before stretching. -->
 		<p class="au-shader-fps fps readout">
 			{t('music.shader.fps', {
 				fps,

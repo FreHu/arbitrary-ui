@@ -3,7 +3,7 @@
 
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 
-/** After the page has drawn what a check changed: its cost belongs to the check. */
+/** Waits until the page has drawn what a check changed: its cost belongs to the check. */
 const painted = () =>
 	new Promise<void>((r) => requestAnimationFrame(() => setTimeout(r)));
 
@@ -18,7 +18,7 @@ export function followDisk(
 ): () => void {
 	let stopped = false;
 	let timer: ReturnType<typeof setTimeout> | undefined;
-	/** A check that throws is told once, not every second it keeps throwing. */
+	/** Remembers a check that throws, so it is told once, not every second it keeps throwing. */
 	let failing = false;
 	const run = async () => {
 		const start = performance.now();

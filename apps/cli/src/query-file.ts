@@ -1,4 +1,4 @@
-// A data file's parts as data, for an agent or a pipe: what a JSONPath query selects (`select`),
+// Gives a data file's parts as data, for an agent or a pipe: what a JSONPath query selects (`select`),
 // and what a search over every key and value finds, as the app's Find matches (`search`). Each
 // with its path as the app writes it (`$.orders[2].total`) and the line of the file it's on.
 import { pathPattern, type Path } from '@arbitrary-ui/core/infer/hints';
@@ -24,12 +24,12 @@ import {
 } from './export-file';
 
 export interface Selected {
-	/** Where the value is, as a JSONPath that finds it alone. */
+	/** Holds where the value is, as a JSONPath that finds it alone. */
 	path: string;
-	/** The line of the file it starts on, from 1; unset where the file's text doesn't hold it. */
+	/** Holds the line of the file it starts on, from 1; unset where the file's text doesn't hold it. */
 	line?: number;
 	/**
-	 * In a markdown file, the headings it sits under, outermost first, the title left out
+	 * Lists, in a markdown file, the headings it sits under, outermost first, the title left out
 	 * (`3.4.2 › Fixed`); unset above the first heading.
 	 */
 	section?: string;
@@ -39,14 +39,14 @@ export interface Selected {
 export interface Found {
 	path: string;
 	line?: number;
-	/** In a markdown file, the headings the match sits under (see Selected). */
+	/** Lists, in a markdown file, the headings the match sits under (see Selected). */
 	section?: string;
 	/** The match is a field's name, its first occurrence; `count` says how many times it occurs there. */
 	key?: true;
 	count?: number;
-	/** The value's text, or the part of a long one around its first match. */
+	/** Holds the value's text, or the part of a long one around its first match. */
 	text: string;
-	/** Where the matches are in `text`, as [start, end). */
+	/** Holds where the matches are in `text`, as [start, end). */
 	ranges: [number, number][];
 	/** `text` starts after the value's start, or ends before its end. */
 	cutStart?: true;
@@ -54,14 +54,14 @@ export interface Found {
 }
 
 export interface SearchOptions extends ReadOptions {
-	/** Search only what this JSONPath query finds; unset, what the `select` hint on `$` does. */
+	/** Limits the search to what this JSONPath query finds; unset, what the `select` hint on `$` does. */
 	select?: string;
-	/** Matches listed; past these only counted. */
+	/** Caps the matches listed; past these only counted. */
 	max: number;
 }
 
 /**
- * The file read as export reads it, masked by its hints as the page carries it. A markdown file is
+ * Reads the file as export reads it, masked by its hints as the page carries it. A markdown file is
  * its parts as the app walks them (`$.blocks[2].rows[0].day`), a plain object a query can reach.
  */
 async function readValue(path: string, o: ReadOptions) {
@@ -87,7 +87,7 @@ async function readValue(path: string, o: ReadOptions) {
 }
 
 /**
- * The line of the file a path's value is on, from 1: where `near` (the match) first occurs inside
+ * Finds the line of the file a path's value is on, from 1: where `near` (the match) first occurs inside
  * the value's text, else where the value starts. A plugin's file type is no text to count in.
  */
 function lines(
@@ -122,7 +122,7 @@ function lineStarts(text: string): number[] {
 	return out;
 }
 
-/** What `query` selects in the file, each match masked by its path, in the RFC's order. */
+/** Selects what `query` selects in the file, each match masked by its path, in the RFC's order. */
 export async function selectFile(
 	path: string,
 	query: string,
@@ -138,7 +138,7 @@ export async function selectFile(
 }
 
 /**
- * Every key and value of the file matching `query`, as the app's Find matches them, in the
+ * Finds every key and value of the file matching `query`, as the app's Find matches them, in the
  * file's order: the first `max`, and how many there are. With a selection, only within what it
  * finds, each match still by its path in the file.
  */
@@ -177,7 +177,7 @@ export async function searchFile(
 	return { found, total };
 }
 
-/** The first match's text, to find its line inside a long value. */
+/** Returns the first match's text, to find its line inside a long value. */
 const matched = (hit: ValueHit) =>
 	hit.ranges[0] && hit.text.slice(hit.ranges[0][0], hit.ranges[0][1]);
 

@@ -13,19 +13,19 @@ import type { DocSource } from './render/doc-source';
 import type { DocumentText } from './render/context';
 import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
 
-/** A document's text read as every host reads it, for the viewer. */
+/** Holds a document's text read as every host reads it, for the viewer. */
 export interface ReadText {
-	/** The parse itself, for what a host asks of it besides (a CSV's separator). */
+	/** Holds the parse itself, for what a host asks of it besides (a CSV's separator). */
 	parsed: Parsed;
 	value: unknown;
-	/** Hints the text states itself (see Parsed.comments): comments, a table's headings and decimals. */
+	/** Holds the hints the text states itself (see Parsed.comments): comments, a table's headings and decimals. */
 	comments?: Hints;
 	textFormat: TextFormat;
-	/** The text itself, when the value is just that text read as JSON: the schema check copies it instead. */
+	/** Holds the text itself, when the value is just that text read as JSON: the schema check copies it instead. */
 	source?: DocSource;
-	/** Keys the text writes more than once in an object: the value holds the last of each. */
+	/** Lists the keys the text writes more than once in an object: the value holds the last of each. */
 	duplicates?: DuplicateKey[];
-	/** The text itself and how it was read, for what shows a value as written (Preview's `text`). */
+	/** Holds the text itself and how it was read, for what shows a value as written (Preview's `text`). */
 	text?: DocumentText;
 }
 
@@ -44,14 +44,14 @@ export function readText(text: string, name?: string): ReadText {
 	};
 }
 
-/** What the text states itself (Parsed.comments), under the schema's hints (and the reader's above both). */
+/** Layers what the text states itself (Parsed.comments) under the schema's hints (and the reader's above both). */
 export const withComments = (
 	comments: Hints | undefined,
 	schemaHints: Hints | undefined
 ): Hints | undefined =>
 	comments ? { ...comments, ...schemaHints } : schemaHints;
 
-/** What a parse read the text as: the format `locate` and `pathAt` need to map values to text. */
+/** Returns what a parse read the text as: the format `locate` and `pathAt` need to map values to text. */
 export function formatOf(r: Parsed): TextFormat {
 	if (r.markdown) return 'markdown';
 	if (r.yaml) return 'yaml';
@@ -61,7 +61,7 @@ export function formatOf(r: Parsed): TextFormat {
 }
 
 /**
- * An Alt+click on a rendered value (`data-path`): its path, and where that sits in the text, if
+ * Reads an Alt+click on a rendered value (`data-path`): its path, and where that sits in the text, if
  * anywhere (a converted column's values aren't in it). Undefined for any other click.
  */
 export function altClickedValue(

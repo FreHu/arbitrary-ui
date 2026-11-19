@@ -1,5 +1,5 @@
 <script lang="ts">
-	// A site page's title and what search engines and link previews read about it.
+	// Sets a site page's title and what search engines and link previews read about it.
 	import { PREVIEW_IMAGE, SITE } from './site';
 
 	let {
@@ -9,13 +9,13 @@
 		previewDescription,
 		path
 	}: {
-		/** The browser tab's and the search result's. */
+		/** Sets the browser tab's and the search result's. */
 		title: string;
 		description: string;
-		/** A link preview's, shorter than the search result's. */
+		/** Sets a link preview's, shorter than the search result's. */
 		previewTitle: string;
 		previewDescription: string;
-		/** The page's path under the site, without the leading slash: '' or 'business'. */
+		/** Holds the page's path under the site, without the leading slash: '' or 'business'. */
 		path: string;
 	} = $props();
 

@@ -28,7 +28,7 @@ const outDir = join(
 );
 mkdirSync(outDir, { recursive: true });
 
-/** One callout: an element to point at, its text, and where the label sits. */
+/** Describes one callout: an element to point at, its text, and where the label sits. */
 interface Callout {
 	target: { locator: Locator };
 	text: string;

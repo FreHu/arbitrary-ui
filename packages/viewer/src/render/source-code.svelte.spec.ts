@@ -7,7 +7,7 @@ import Preview from './Preview.svelte';
 import { bodyRows, renderView, rightClick } from './table-testing';
 import './layout.css';
 
-/** `text` read as a host reads it (`name` says markdown), shown with its text; the edits Save to hints would write. */
+/** Reads `text` as a host reads it (`name` says markdown) and shows it with its text; the edits Save to hints would write. */
 async function showText(text: string, hints: Hints = {}, name?: string) {
 	let edits: HintEdit[] = [];
 	const r = readText(text, name);

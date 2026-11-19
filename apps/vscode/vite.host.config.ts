@@ -7,7 +7,7 @@ import { defineConfig, type Plugin } from 'vite';
 import { hintsSchemaJson } from '../../scripts/hints-schema.ts';
 import { shippedLicenses } from '../../scripts/licenses.ts';
 
-/** The schema as the code has it, with what the shipped plugins add, so it can't go stale. */
+/** Emits the schema as the code has it, with what the shipped plugins add, so it can't go stale. */
 const hintsSchema: Plugin = {
 	name: 'hints-schema',
 	async generateBundle() {

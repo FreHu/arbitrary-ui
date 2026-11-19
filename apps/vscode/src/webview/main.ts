@@ -1,4 +1,4 @@
-// The preview webview: shows what the host sends with the viewer, in VS Code's light or dark.
+// Runs the preview webview: shows what the host sends with the viewer, in VS Code's light or dark.
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import { resolvedLanguage } from '@arbitrary-ui/core/i18n/index';
 import type { Path } from '@arbitrary-ui/core/infer/hints';
@@ -34,7 +34,7 @@ declare function acquireVsCodeApi(): {
 
 const host = acquireVsCodeApi();
 
-/** VS Code marks its theme on the body: `vscode-light`, `vscode-dark`, `vscode-high-contrast`… */
+/** Reads the theme VS Code marks on the body: `vscode-light`, `vscode-dark`, `vscode-high-contrast`… */
 const mode = (): 'light' | 'dark' =>
 	document.body.classList.contains('vscode-light')
 	|| document.body.classList.contains('vscode-high-contrast-light')
@@ -43,7 +43,7 @@ const mode = (): 'light' | 'dark' =>
 
 let viewer: ReturnType<typeof mountViewer> | undefined;
 
-/** What an Alt+click selects: in the one file's text, or for a comparison, in one of its files. */
+/** Selects the range an Alt+click points at: in the one file's text, or for a comparison, in one of its files. */
 let showInSource: (range: TextRange | undefined, path: Path) => void = () => {};
 
 new MutationObserver(() => viewer?.update({ mode: mode() })).observe(
@@ -52,7 +52,7 @@ new MutationObserver(() => viewer?.update({ mode: mode() })).observe(
 );
 
 /**
- * The reader's choice to load images and sounds from the web, which the extension keeps in its
+ * Gives the reader's choice to load images and sounds from the web, which the extension keeps in its
  * setting. "Always" turns the setting on; this preview loads them at once, the others once the
  * setting's change reaches them.
  */
@@ -66,7 +66,7 @@ function webMedia(on: boolean): WebMedia {
 	};
 }
 
-/** What the reader picked on the toolbar: every document shows with it. */
+/** Holds what the reader picked on the toolbar: every document shows with it. */
 let chosen: Partial<ViewerDoc> = {};
 
 const settings = (m: {
@@ -86,7 +86,7 @@ const settings = (m: {
 
 const store = kept((m) => host.postMessage(m));
 const display = new DisplaySettings(store);
-/** The file shown is markdown: its page only, whatever view the reader keeps for the others. */
+/** Tells whether the file shown is markdown: its page only, whatever view the reader keeps for the others. */
 let markdownShown = false;
 const toolbar = mount(Toolbar, {
 	target: document.body.insertBefore(
@@ -107,7 +107,7 @@ const toolbar = mount(Toolbar, {
 // Its picks are in before the first document shows.
 flushSync();
 
-/** The files the viewer shows, as the panel's state names them. */
+/** Holds the files the viewer shows, as the panel's state names them. */
 let showing = '';
 
 /**
@@ -155,7 +155,7 @@ function askLink(href: string, create?: boolean): Promise<LinkAnswer> {
 	});
 }
 
-/** A link in the data to a path: the host opens it, and makes a missing file on the reader's click. */
+/** Opens a link in the data to a path, through the host, which makes a missing file on the reader's click. */
 async function openLink(href: string): Promise<LinkOpened> {
 	const r = await askLink(href);
 	if (!('missing' in r)) return r;
@@ -167,12 +167,12 @@ async function openLink(href: string): Promise<LinkOpened> {
 	};
 }
 
-/** The shown file's bytes, when it was sent as bytes: what its own document names it by plays from them. */
+/** Holds the shown file's bytes, when it was sent as bytes: what its own document names it by plays from them. */
 let shown: { name: string; bytes: Uint8Array<ArrayBuffer> } | undefined;
 let asked = 0;
 const answers = new Map<number, (b: Blob | undefined) => void>();
 
-/** A file the data names (`clips/intro.mp3`, or a sound file's own name): the host reads it. */
+/** Reads, through the host, a file the data names (`clips/intro.mp3`, or a sound file's own name). */
 function localFile(path: string): Promise<Blob | undefined> {
 	if (shown && path === shown.name)
 		return Promise.resolve(new Blob([shown.bytes]));
@@ -188,7 +188,7 @@ function localFile(path: string): Promise<Blob | undefined> {
 }
 
 /**
- * The text a file's bytes show as: a document of what they say (a sound file's tags, with the
+ * Turns a file's bytes into the text they show as: a document of what they say (a sound file's tags, with the
  * `companion` beside it joined, its lyrics), or their text in the encoding they're in (a BOM,
  * UTF-8, else the likeliest), as every host reads a data file.
  */
@@ -209,7 +209,7 @@ async function textOf(
 
 let docs = 0;
 
-/** The last document's reading: a heading for it waits until it shows. */
+/** Holds the last document's reading: a heading for it waits until it shows. */
 let reading: Promise<unknown> = Promise.resolve();
 
 window.addEventListener('message', (e: MessageEvent<ToWebview>) => {

@@ -20,10 +20,10 @@ import { isDeepStrictEqual } from 'node:util';
 import { chromium } from 'playwright';
 import { APP_URL, loadExample } from './lib/app.ts';
 
-// core's FOLDER_LABELS; sidecar.ts doesn't load in plain node (its imports name no .ts).
+// Mirrors core's FOLDER_LABELS; sidecar.ts doesn't load in plain node (its imports name no .ts).
 const FOLDER_LABELS = 'labels.json';
 
-/** A folder's labels.json: each field's wording by language. */
+/** Describes a folder's labels.json: each field's wording by language. */
 type Labels = Record<string, Record<string, unknown>>;
 
 const example = process.argv[2] ?? '04-orders-with-hints-and-css';

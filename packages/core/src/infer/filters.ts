@@ -13,26 +13,26 @@ import { compareTextIn, rawText, type ColumnKind, type RawText } from './table';
 import { toDate } from './dates';
 
 /**
- * Per-column filters, like a spreadsheet's AutoFilter: a checklist of values for text, a range
+ * Describes per-column filters, like a spreadsheet's AutoFilter: a checklist of values for text, a range
  * for numbers, a from/to day for dates. Rows pass when every filtered column matches.
  */
 export type ColumnFilter =
-	/** Values to keep, by their raw text; `''` keeps empty cells. */
+	/** Keeps these values, by their raw text; `''` keeps empty cells. */
 	| { kind: 'values'; keep: Set<RawText> }
-	/** Numbers between the bounds, but not those in `except`. */
+	/** Keeps numbers between the bounds, but not those in `except`. */
 	| { kind: 'range'; min?: number; max?: number; except?: number[] }
 	/**
-	 * Inclusive calendar days as `yyyy-mm-dd`, in the display time zone, but not the days in
+	 * Keeps inclusive calendar days as `yyyy-mm-dd`, in the display time zone, but not the days in
 	 * `except`.
 	 */
 	| { kind: 'dates'; from?: string; to?: string; except?: string[] }
-	/** Any of these terms, in the value (or equal to it, `exact`), ignoring case. */
+	/** Matches any of these terms, in the value (or equal to it, `exact`), ignoring case. */
 	| { kind: 'match'; terms: string[]; exact: boolean }
-	/** Rows whose value appears more than once in the column: the find in an ID column. */
+	/** Keeps rows whose value appears more than once in the column: the find in an ID column. */
 	| { kind: 'duplicates' }
-	/** Empty cells, of these kinds only when `of` is set (see emptyKind). */
+	/** Keeps empty cells, of these kinds only when `of` is set (see emptyKind). */
 	| { kind: 'empty'; of?: EmptyKind[] }
-	/** Cells that hold something: none of the empty kinds. */
+	/** Keeps cells that hold something: none of the empty kinds. */
 	| { kind: 'notEmpty' };
 
 export { EMPTY_KINDS, type EmptyKind };
@@ -44,7 +44,7 @@ export function emptyKind(v: unknown): EmptyKind | undefined {
 	return undefined;
 }
 
-/** How many cells of a column are empty, by kind, and how many hold something. */
+/** Counts how many cells of a column are empty, by kind, and how many hold something. */
 export type EmptyCounts = Record<EmptyKind | 'filled', number>;
 
 export function emptyCounts(rows: Row[], column: string): EmptyCounts {
@@ -59,8 +59,8 @@ export function emptyCounts(rows: Row[], column: string): EmptyCounts {
 }
 
 /**
- * An empty or not-empty filter as the checklist it amounts to, so ticking a value in the list
- * starts from what the filter keeps; any other filter as it is.
+ * Turns an empty or not-empty filter into the checklist it amounts to, so ticking a value in the list
+ * starts from what the filter keeps; returns any other filter as it is.
  */
 export function asChecklist(
 	f: ColumnFilter | undefined,
@@ -73,11 +73,11 @@ export function asChecklist(
 	return f;
 }
 
-/** A hinted value as the filter keys it: its raw text, `''` for an empty cell. */
+/** Keys a hinted value as the filter does: its raw text, `''` for an empty cell. */
 const keyOf = (v: FilterValue) => (v === null ? '' : rawText(v)) as RawText;
 
 /**
- * A hints file's filter for a column. `except` alone goes by what the column holds: numbers
+ * Reads a hints file's filter for a column. `except` alone goes by what the column holds: numbers
  * and days left out of a range filter, any other value out of the checklist, which then keeps
  * the column's other values (`all`, asked for only then).
  */
@@ -127,7 +127,7 @@ export function filterFromHint(
 }
 
 /**
- * A filter as a hints file writes it, what filterFromHint reads back. A checklist is written as
+ * Writes a filter as a hints file does, what filterFromHint reads back. A checklist is written as
  * the values it keeps, or as `except` when that names fewer of the column's values (`all`).
  */
 export function hintFromFilter(
@@ -164,7 +164,7 @@ export function hintFromFilter(
 	}
 }
 
-/** Pasted text into terms: one per line, comma or space, e.g. a list of IDs. */
+/** Splits pasted text into terms: one per line, comma or space, e.g. a list of IDs. */
 export function splitTerms(text: string): string[] {
 	return text
 		.split(/[\s,;]+/)
@@ -173,7 +173,7 @@ export function splitTerms(text: string): string[] {
 }
 
 /**
- * A column where nearly every value is distinct (IDs, order numbers): a checklist of all of
+ * Decides whether a column is one where nearly every value is distinct (IDs, order numbers): a checklist of all of
  * them is useless, so its filter finds values and duplicates instead.
  */
 export function isMostlyUnique(distinct: number, rows: number): boolean {
@@ -231,7 +231,7 @@ export function matchesFilter(
 	}
 }
 
-/** Raw texts that occur more than once in a column. */
+/** Finds the raw texts that occur more than once in a column. */
 export function duplicateKeys(rows: Row[], column: string): Set<string> {
 	const seen = new Set<string>();
 	const twice = new Set<string>();
@@ -245,7 +245,7 @@ export function duplicateKeys(rows: Row[], column: string): Set<string> {
 	return twice;
 }
 
-/** A filter that keeps everything: an empty checklist, as above. */
+/** Decides whether a filter keeps everything: an empty checklist, as above. */
 export const filtersNothing = (f: ColumnFilter) =>
 	f.kind === 'values' && f.keep.size === 0;
 
@@ -291,7 +291,7 @@ export function toggleValues(
 }
 
 /**
- * "Select shown" after a search. With no filter every value is already ticked, so it means
+ * Applies "Select shown" after a search. With no filter every value is already ticked, so it means
  * what Excel's "Select all search results" does: keep only what the search found.
  * With a filter, the found values join it.
  */
@@ -306,7 +306,7 @@ export function selectShown(
 }
 
 /**
- * What a values filter groups a cell by: its raw text, or for a list or object what its cell
+ * Returns what a values filter groups a cell by: its raw text, or for a list or object what its cell
  * shows ("3 items", "Cleo Müller"). No two lists of line items are alike, so their JSON would
  * make a checklist of one entry per row.
  */
@@ -315,16 +315,16 @@ export function valueKey(v: unknown): RawText {
 }
 
 export interface ValueCount {
-	/** {@link valueKey}, the filter's key; `''` for empty cells. */
+	/** Holds {@link valueKey}, the filter's key; `''` for empty cells. */
 	key: RawText;
-	/** A cell holding this value, for formatting the checklist entry like the column. */
+	/** Holds a cell with this value, for formatting the checklist entry like the column. */
 	sample: unknown;
 	count: number;
 }
 
 const distinct = new WeakMap<Row[], Map<string, RawText[]>>();
 
-/** Every value key a column holds (see valueKey), counted once per rows array. */
+/** Lists every value key a column holds (see valueKey), counted once per rows array. */
 export function columnValueKeys(rows: Row[], column: string): RawText[] {
 	let byColumn = distinct.get(rows);
 	if (!byColumn) distinct.set(rows, (byColumn = new Map()));
@@ -336,7 +336,7 @@ export function columnValueKeys(rows: Row[], column: string): RawText[] {
 	return keys;
 }
 
-/** Distinct values of a column, most common first; empty cells as one entry. */
+/** Counts the distinct values of a column, most common first; empty cells as one entry. */
 export function valueCounts(
 	rows: Row[],
 	column: string,
@@ -361,7 +361,7 @@ export function valueCounts(
 	);
 }
 
-/** A range's bounds and what it leaves out: "≥ 100 · except 120 and 150". */
+/** Writes a range's bounds and what it leaves out: "≥ 100 · except 120 and 150". */
 function withExcept(bounds: string | undefined, left: string[] = []): string {
 	if (!left.length) return bounds ?? '';
 	const except =
@@ -372,7 +372,7 @@ function withExcept(bounds: string | undefined, left: string[] = []): string {
 }
 
 /**
- * A range or dates filter that also leaves out `value` (a number, or a `yyyy-mm-dd` day). When
+ * Returns a range or dates filter that also leaves out `value` (a number, or a `yyyy-mm-dd` day). When
  * the bounds would then keep nothing (they held only that value), it leaves out just the value.
  */
 export function leaveOut(
@@ -391,14 +391,14 @@ export function leaveOut(
 	return { ...f, except: [...new Set([...(f.except ?? []), value])] };
 }
 
-/** A filter in a few words, for the toolbar: "3 values", "≥ 100", "Mar 1 – Mar 31". */
+/** Describes a filter in a few words, for the toolbar: "3 values", "≥ 100", "Mar 1 – Mar 31". */
 export function describeFilter(
 	f: ColumnFilter,
 	formatNumber: (n: number) => string,
 	formatDay: (day: string) => string,
-	/** A kept value as the column shows it; `''` is an empty cell. */
+	/** Formats a kept value as the column shows it; `''` is an empty cell. */
 	formatKey: (key: RawText) => string = (k) => k,
-	/** Every value the column holds, to name what a filter leaves out when that's shorter. */
+	/** Lists every value the column holds, to name what a filter leaves out when that's shorter. */
 	all?: readonly RawText[]
 ): string {
 	switch (f.kind) {
@@ -458,7 +458,7 @@ export function describeFilter(
 	}
 }
 
-/** An empty kind as the filter names it: "missing", "null", `""`. */
+/** Names an empty kind as the filter does: "missing", "null", `""`. */
 export function emptyKindName(k: EmptyKind): string {
 	if (k === 'missing') return t('filter.missing');
 	return k === 'null' ? 'null' : '""';

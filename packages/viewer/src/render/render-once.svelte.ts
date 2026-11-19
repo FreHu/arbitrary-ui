@@ -1,4 +1,4 @@
-// One render shared by the tests of a `describe`, for specs that check several things of one page.
+// Shares one render among the tests of a `describe`, for specs that check several things of one page.
 import { flushSync, mount, unmount, type Component } from 'svelte';
 import { afterAll, beforeEach } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -6,7 +6,7 @@ import { render } from 'vitest-browser-svelte';
 /** Unmounts what `renderOnce`'s render mounted; set only while it renders. */
 let kept: (() => Promise<void>)[] | undefined;
 
-/** What a render gives back: new props for the component, as vitest-browser-svelte's `rerender`. */
+/** Describes what a render gives back: new props for the component, as vitest-browser-svelte's `rerender`. */
 export interface Rendered<P> {
 	rerender: (props: Partial<P>) => Promise<void>;
 }

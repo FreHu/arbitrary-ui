@@ -1,5 +1,5 @@
 /**
- * `npm run audit`: npm audit, less the advisories someone has reviewed and found not to apply
+ * Runs npm audit (`npm run audit`), less the advisories someone has reviewed and found not to apply
  * here (audit-reviewed.json, each with why). Fails on any other; says which reviewed ones
  * npm no longer reports, so the list can shed them.
  *
@@ -11,9 +11,9 @@ import { join } from 'node:path';
 
 interface Reviewed {
 	package: string;
-	/** Why it doesn't apply here: what the advisory needs, and what this repo does instead. */
+	/** Gives why it doesn't apply here: what the advisory needs, and what this repo does instead. */
 	why: string;
-	/** When it was reviewed (YYYY-MM-DD): a new release of the package is a reason to look again. */
+	/** Gives when it was reviewed (YYYY-MM-DD): a new release of the package is a reason to look again. */
 	reviewed: string;
 }
 
@@ -49,7 +49,7 @@ const report = JSON.parse(run.stdout) as {
 	>;
 };
 
-/** Each advisory once: npm lists one under the package it's in, and names that package from every package depending on it. */
+/** Holds each advisory once: npm lists one under the package it's in, and names that package from every package depending on it. */
 const advisories = new Map<string, Advisory>();
 for (const [name, v] of Object.entries(report.vulnerabilities ?? {}))
 	for (const via of v.via)

@@ -3,7 +3,7 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { tooltip } from './tooltip';
 
-	/** A value that threw while it rendered: as it is in the data, and why in the tooltip. */
+	/** Shows a value that threw while it rendered: as it is in the data, and why in the tooltip. */
 	let { value, error }: { value: unknown; error: unknown } = $props();
 
 	/** Past this, the raw value is cut: the place it stands in is one value's, not the page's. */

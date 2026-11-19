@@ -1,4 +1,4 @@
-// A grid of numbers whose axes are its siblings: { steps: [0, 50, …], rates: [-1, …], counts: [[…], …] }.
+// Recognises a grid of numbers whose axes are its siblings: { steps: [0, 50, …], rates: [-1, …], counts: [[…], …] }.
 import { isFiniteNumber, isPlainObject } from './guards';
 import { recordOf } from './record';
 import { columnKey, type ColumnKey, type Row } from './shape';
@@ -9,9 +9,9 @@ export interface Axis {
 }
 
 export interface GridAxes {
-	/** One value per row of the grid. */
+	/** Holds one value per row of the grid. */
 	rows: Axis;
-	/** One value per column. */
+	/** Holds one value per column. */
 	columns: Axis;
 }
 
@@ -25,7 +25,7 @@ const isNumberGrid = (v: unknown): v is number[][] =>
 			Array.isArray(r) && r.length === v[0].length && r.every(isFiniteNumber)
 	);
 
-/** Strictly rising or falling: a scale, not a coincidence of length. */
+/** Tells whether the array is strictly rising or falling: a scale, not a coincidence of length. */
 const isMonotonic = (v: unknown): v is number[] => {
 	if (!Array.isArray(v) || v.length < 2) return false;
 	if (!v.every(isFiniteNumber)) return false;
@@ -34,7 +34,7 @@ const isMonotonic = (v: unknown): v is number[] => {
 };
 
 /**
- * The sibling arrays that label a number grid's rows and columns: each a scale whose length is the
+ * Finds the sibling arrays that label a number grid's rows and columns: each a scale whose length is the
  * grid's height or width, and the only one of that length. Square grids are left alone, since a
  * pair of same-length scales could go either way.
  */
@@ -53,7 +53,7 @@ export function gridAxes(
 	return rows && columns ? { rows, columns } : undefined;
 }
 
-/** The only sibling of `key` that is a scale `length` long. */
+/** Finds the only sibling of `key` that is a scale `length` long. */
 function siblingScale(
 	parent: Record<string, unknown>,
 	key: string,
@@ -68,7 +68,7 @@ function siblingScale(
 }
 
 /**
- * The grid as a table read against its axes: the row axis as the first column, each column
+ * Turns the grid into a table read against its axes: the row axis as the first column, each column
  * headed by its axis value. `format` writes an axis value as a heading.
  */
 export function axisTable(

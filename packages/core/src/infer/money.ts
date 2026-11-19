@@ -1,4 +1,4 @@
-// Money: an amount's currency (its key, a field beside it, the row's), its stated scale, money
+// Formats money: an amount's currency (its key, a field beside it, the row's), its stated scale, money
 // objects and token amounts, and the amount in its currency's digits.
 import type { Hint } from './hints';
 import type { Formatted, FormatOptions } from './values';
@@ -41,14 +41,14 @@ export const MONEY_ANY = new Set([
 
 const CURRENCY_CODE = /^[A-Z]{3}$/;
 
-/** A string naming a currency code in any case, upper-cased. */
+/** Returns a string naming a currency code in any case, upper-cased. */
 function currencyCode(v: unknown): string | undefined {
 	if (typeof v !== 'string') return undefined;
 	const code = v.toUpperCase();
 	return CURRENCY_CODE.test(code) ? code : undefined;
 }
 
-/** Sibling fields that name a row's currency. */
+/** Lists sibling fields that name a row's currency. */
 export const CURRENCY_KEYS = [
 	'currency',
 	'currencyCode',
@@ -57,7 +57,7 @@ export const CURRENCY_KEYS = [
 	'ccy'
 ];
 
-/** The ISO code a row's currency field holds, if any. */
+/** Finds the ISO code a row's currency field holds, if any. */
 export function currencyOf(parent: unknown): string | undefined {
 	if (!isPlainObject(parent)) return undefined;
 	for (const k of CURRENCY_KEYS) {
@@ -67,11 +67,11 @@ export function currencyOf(parent: unknown): string | undefined {
 	return undefined;
 }
 
-/** A field beside an amount whose name ends in a currency word: `priceCurrency`, `price_currency`. */
+/** Matches a field beside an amount whose name ends in a currency word: `priceCurrency`, `price_currency`. */
 const CURRENCY_FIELD = /(?:^|_)(?:currency|currency_code)$|currency(?:code)?$/i;
 
 /**
- * Fields beside an amount that name its own currency, as schema.org writes an Offer's
+ * Finds fields beside an amount that name its own currency, as schema.org writes an Offer's
  * `priceCurrency` beside its `price` and money-rails a `price_currency` beside `price_cents`.
  * The field's words start the amount key's: the scale word may follow.
  */
@@ -88,7 +88,7 @@ function pairedCurrency(words: string[], parent: unknown): string | undefined {
 	return undefined;
 }
 
-/** The key's own currency (`total_price_usd`) first: it names that amount's, over the row's. */
+/** Finds the key's own currency (`total_price_usd`) first: it names that amount's, over the row's. */
 export function currencyFor(
 	words: string[],
 	parent: unknown
@@ -104,18 +104,18 @@ export function currencyFor(
 	return pairedCurrency(words, parent) ?? currencyOf(parent);
 }
 
-/** Key words stating an amount's scale: money-rails' `price_cents`, Google Ads' `cost_micros`. */
+/** Lists key words stating an amount's scale: money-rails' `price_cents`, Google Ads' `cost_micros`. */
 export const CENTS_LAST = new Set(['cents', 'pence']);
 export const MICROS_LAST = new Set(['micros']);
-/** A key naming a rate (VAT, interest): a currency beside it is the row's, not this number's. */
+/** Decides whether a key names a rate (VAT, interest): a currency beside it is the row's, not this number's. */
 export const namesRate = (last: string) => last === 'rate';
-/** Whether a number is an amount by its key (`total`, not `taxRate`) or a hint's currency. */
+/** Decides whether a number is an amount by its key (`total`, not `taxRate`) or a hint's currency. */
 export const namesAmount = (words: string[], hint?: Hint): boolean =>
 	(words.some((w) => MONEY_ANY.has(w)) && !namesRate(words.at(-1) ?? ''))
 	|| !!hint?.currency;
 
 /**
- * Stripe's objects, by their `object` field: Stripe documents every amount on them as an
+ * Lists Stripe's objects, by their `object` field: Stripe documents every amount on them as an
  * integer in the currency's smallest unit (2000 is $20.00).
  */
 const STRIPE_OBJECTS = new Set([
@@ -139,7 +139,7 @@ const STRIPE_OBJECTS = new Set([
 
 const minorUnits = new Map<string, number | undefined>();
 
-/** Digits a currency's minor unit has: 2 for USD, 0 for JPY, 3 for KWD; `fallback` for none or an unknown code. */
+/** Gives the digits a currency's minor unit has: 2 for USD, 0 for JPY, 3 for KWD; `fallback` for none or an unknown code. */
 export function minorDigits(
 	currency: string | undefined,
 	fallback = 2
@@ -161,7 +161,7 @@ export function minorDigits(
 }
 
 /**
- * What a stated scale divides an amount by, and the words saying so; none when the amount is
+ * Finds what a stated scale divides an amount by, and the words saying so; none when the amount is
  * in whole units, or nothing states otherwise.
  */
 function amountScale(
@@ -188,7 +188,7 @@ function amountScale(
 	return undefined;
 }
 
-/** Currencies the browser can format as such; BTC, ETH and the like it can't, and rounds to cents. */
+/** Remembers the currencies the browser can format as such; BTC, ETH and the like it can't, and rounds to cents. */
 let currencies: Set<string> | undefined;
 export function isCurrency(code: string): boolean {
 	currencies ??= new Set(
@@ -200,7 +200,7 @@ export function isCurrency(code: string): boolean {
 }
 
 /**
- * Currencies a key may end in: `priceUsd`. Not every ISO code: ALL, TOP, PEN and MAD are words,
+ * Lists currencies a key may end in: `priceUsd`. Not every ISO code: ALL, TOP, PEN and MAD are words,
  * and `totalAll` isn't in Albanian lek.
  */
 const KNOWN_CURRENCIES = new Set(
@@ -218,7 +218,7 @@ const MONEY_FIELDS = new Set([
 ]);
 
 /**
- * An amount with its currency as one object, as GraphQL APIs send money (Shopify's MoneyV2:
+ * Reads an amount with its currency as one object, as GraphQL APIs send money (Shopify's MoneyV2:
  * `{ amount: "24.90", currencyCode: "EUR" }`) and schema.org its MonetaryAmount
  * (`{ value: 19.99, currency: "USD" }`). Nothing else may ride along.
  */
@@ -237,7 +237,7 @@ export function moneyOf(
 	return isFiniteNumber(n) ? { amount: n, currency: code } : undefined;
 }
 
-/** `906569258119962241` at 18 decimals, exactly: 0.906569258119962241. */
+/** Writes `906569258119962241` at 18 decimals exactly: 0.906569258119962241. */
 function tokenAmountText(
 	amount: string,
 	decimals: number,
@@ -258,7 +258,7 @@ function tokenAmountText(
 	return `${sign}${wholeText}.${fraction}`;
 }
 
-/** The token a `{ amount, decimals }` object means: a symbol when it names one, `uiAmountString` when Solana sends it. */
+/** Reads the token a `{ amount, decimals }` object means: a symbol when it names one, `uiAmountString` when Solana sends it. */
 export function tokenAmount(
 	value: Record<string, unknown>,
 	o: FormatOptions
@@ -298,7 +298,7 @@ export function tokenAmount(
 }
 
 /**
- * An amount as money, when a currency is stated for it (a hint, the key's suffix, a sibling field,
+ * Formats an amount as money, when a currency is stated for it (a hint, the key's suffix, a sibling field,
  * a money object) or `stated` says the reader asked for money. Nothing stating one, it is a number:
  * a paginator's `total: 194` is not $194.00, and a stated scale (`price_cents`) still applies.
  */

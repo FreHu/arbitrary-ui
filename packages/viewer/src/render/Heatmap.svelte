@@ -33,7 +33,7 @@
 	const cw = $derived(plotW / grid[0].length);
 	const ch = $derived(plotH / grid.length);
 
-	/** Diverging around zero when the values cross it, one hue from the smallest otherwise. */
+	/** Picks fills diverging around zero when the values cross it, one hue from the smallest otherwise. */
 	const fills = $derived.by(() => {
 		const range = extent(grid.flat()) ?? { min: 0, max: 0 };
 		const { min, max } = range;
@@ -69,7 +69,7 @@
 	const active = $derived(tip.active);
 
 	let figure = $state<HTMLElement>();
-	/** Its grid as CSV: the columns' values across the top, each row's down the side. */
+	/** Turns its grid into CSV: the columns' values across the top, each row's down the side. */
 	const csvRows = () => [
 		[`${rowLabel} \\ ${columnLabel}`, ...axes.columns.values],
 		...grid.map((row, i) => [axes.rows.values[i], ...row])

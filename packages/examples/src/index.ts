@@ -16,16 +16,16 @@ export interface LoadedExample {
 	hints: string;
 	css: string;
 	labels: Record<string, string>;
-	/** Its own labels file in every language. */
+	/** Holds its own labels file in every language. */
 	ownLabels?: string;
-	/** The `labels.json` files that word it, nearest first: a folder example's own, its category's, every example's. */
+	/** Lists the `labels.json` files that word it, nearest first: a folder example's own, its category's, every example's. */
 	folderLabels: string[];
-	/** Where each of `folderLabels` sits, in the same order: `labels.json`, `01-tables/labels.json`. */
+	/** Holds where each of `folderLabels` sits, in the same order: `labels.json`, `01-tables/labels.json`. */
 	folderLabelNames: string[];
 	schema: string;
-	/** The files its schema's `$ref`s reach, by name (schemaFiles). */
+	/** Holds the files its schema's `$ref`s reach, by name (schemaFiles). */
 	schemaFiles: Record<string, string>;
-	/** A multi-file example's files, opened together as a comparison. */
+	/** Holds a multi-file example's files, opened together as a comparison. */
 	files?: InputFile[];
 }
 
@@ -94,7 +94,7 @@ const folderFiles = import.meta.glob<string>(
 		import: 'default'
 	}
 );
-/** The app's own UI catalogs (`en.yaml`, `cs.yaml`…), read where they live; the source first. */
+/** Holds the app's own UI catalogs (`en.yaml`, `cs.yaml`…), read where they live; the source first. */
 const catalogFiles = Object.fromEntries(
 	Object.entries(
 		import.meta.glob<string>('../../core/src/i18n/*.yaml', {
@@ -109,7 +109,7 @@ const catalogFiles = Object.fromEntries(
 		)
 );
 
-/** The app's own examples: the folders beside this file, and the app's own files. */
+/** Holds the app's own examples: the folders beside this file, and the app's own files. */
 const own: Example[] = [
 	...examplesFrom({
 		data: files,
@@ -120,7 +120,7 @@ const own: Example[] = [
 		folders: folderFiles,
 		folderLabels: folderLabelFiles
 	}),
-	// This app's UI in the languages it ships, from its catalogs so it can't go stale: a
+	// Builds this app's UI in the languages it ships, from its catalogs so it can't go stale: a
 	// translation table, each message's comment as its note.
 	{
 		id: 'arbitrary-ui-translations',
@@ -128,7 +128,7 @@ const own: Example[] = [
 		category: '09-arbitrary-ui-files',
 		files: catalogFiles
 	},
-	// This repo's package.json and its lock file, read where they live so they can't go stale.
+	// Reads this repo's package.json and its lock file where they live so they can't go stale.
 	{
 		id: 'npm-package',
 		file: 'package.json',
@@ -143,7 +143,7 @@ const own: Example[] = [
 		category: '09-arbitrary-ui-files',
 		load: async () => (await import('../../../package-lock.json?raw')).default
 	},
-	// The JSON Schema the Hints tab validates against, read from the code so it can't go stale,
+	// Reads the JSON Schema the Hints tab validates against from the code so it can't go stale,
 	// with hints of its own: each option a card, its description as markdown.
 	{
 		id: 'hints-schema',
@@ -160,7 +160,7 @@ const own: Example[] = [
 	}
 ];
 
-/** Every example: the app's own and `extra` (the shipped plugins'), in category and example order. */
+/** Lists every example: the app's own and `extra` (the shipped plugins'), in category and example order. */
 export const examples = (extra: Example[] = []): Example[] =>
 	[...own, ...extra].sort(
 		(a, b) => byOrder(a.category, b.category) || byOrder(a.id, b.id)
@@ -172,7 +172,7 @@ export type ExampleGroup = {
 	examples: Example[];
 };
 
-/** The examples by category, in order, each named for display: "05-charts" → "Charts". */
+/** Groups the examples by category, in order, each named for display: "05-charts" → "Charts". */
 export const exampleGroups = (extra: Example[] = []): ExampleGroup[] =>
 	examples(extra).reduce<ExampleGroup[]>((groups, e) => {
 		const last = groups.at(-1);

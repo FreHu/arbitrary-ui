@@ -2,7 +2,7 @@
 	import type { LyricLine } from '../infer/lrc';
 
 	/**
-	 * A lyric line, its words lit as `time` passes them when the LRC times words: in the accent,
+	 * Shows a lyric line, its words lit as `time` passes them when the LRC times words: in the accent,
 	 * or in `--lyric-lit` where a parent sets it.
 	 */
 	let { line, time }: { line: LyricLine; time: number } = $props();

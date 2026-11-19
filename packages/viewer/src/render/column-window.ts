@@ -6,20 +6,20 @@ import type { Strip } from './table-view';
 /** Tables with more columns than this render a window of them; narrower ones render all. */
 export const WINDOW_FROM = 24;
 
-/** The narrowest a column can be dragged, in px: still wide enough to grab its edge again. */
+/** Sets the narrowest a column can be dragged, in px: still wide enough to grab its edge again. */
 export const MIN_COLUMN_WIDTH = 40;
 
 export interface ColumnWindow {
-	/** First unpinned column to render, and one past the last. */
+	/** Holds the first unpinned column to render, and one past the last. */
 	start: number;
 	end: number;
-	/** Width of the columns left out before and after, which spacer cells stand in for. */
+	/** Holds the width of the columns left out before and after, which spacer cells stand in for. */
 	before: number;
 	after: number;
 }
 
 /**
- * The unpinned columns overlapping the scroll box's view, widened by `margin` px on each side
+ * Finds the unpinned columns overlapping the scroll box's view, widened by `margin` px on each side
  * so a scroll doesn't show empty space before they render. `widths` are the unpinned columns'
  * widths in order; `lead` is the width of the columns before them (pinned, index, checkbox).
  */
@@ -59,20 +59,20 @@ export function columnWindow(
 	};
 }
 
-/** Roughly how many characters a value shows: a nested one shows a short summary. */
+/** Estimates how many characters a value shows: a nested one shows a short summary. */
 function textLength(v: unknown): number {
 	if (v === null || v === undefined) return 1;
 	if (!isPrimitive(v)) return 10;
 	return String(v).length;
 }
 
-/** About one character of the table's text, in px; padding and the heading's icons come on top. */
+/** Sets about one character of the table's text, in px; padding and the heading's icons come on top. */
 const CHAR = 7.5;
 const PADDING = 24;
 const HEADING_ICONS = 36;
 
 /**
- * A column's width before it has been on screen, from its heading and some of its values: only
+ * Estimates a column's width before it has been on screen, from its heading and some of its values: only
  * the spacers use it, until the column renders and its real width is measured.
  */
 export function estimateWidth(heading: string, values: unknown[]): number {
@@ -84,7 +84,7 @@ export function estimateWidth(heading: string, values: unknown[]): number {
 }
 
 /**
- * The columns rows render: `cells` (the shown columns, detail ones left out) split into those
+ * Works out the columns rows render: `cells` (the shown columns, detail ones left out) split into those
  * pinned left, the rest, and those pinned right; past WINDOW_FROM columns, only the window of
  * the rest near the view. `width` and `view` are read only for a windowed table, so a narrow
  * one doesn't depend on the scroll position.
@@ -95,7 +95,7 @@ export function columnStrip(
 	pinnedRight: number,
 	width: (i: number) => number,
 	view: () => { scrollLeft: number; width: number },
-	/** Past how many columns it windows: printed, never. */
+	/** Holds the column count past which it windows: printed, never. */
 	windowFrom = WINDOW_FROM
 ): Strip {
 	const lead = cells.slice(0, pinnedLeft);
@@ -134,7 +134,7 @@ export function columnStrip(
 const sameKeys = (a: ColumnKey[], b: ColumnKey[]) =>
 	a.length === b.length && a.every((c, i) => c === b[i]);
 
-/** Whether two strips render the same cells: then the old one is kept, and no row re-checks. */
+/** Tells whether two strips render the same cells: then the old one is kept, and no row re-checks. */
 export function sameStrip(a: Strip | undefined, b: Strip): a is Strip {
 	return (
 		!!a

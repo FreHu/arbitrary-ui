@@ -88,7 +88,7 @@ describe('the view as edits to the hints', () => {
 			]);
 	});
 
-	/** The edits reported over the dates example, grouped by date by the hints. */
+	/** Shows the dates example, reporting its edits grouped by date by the hints. */
 	async function showDates(period?: string) {
 		let edits: HintEdit[] = [];
 		await show(

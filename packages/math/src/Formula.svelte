@@ -14,7 +14,7 @@
 	import { t } from './i18n/index';
 
 	/**
-	 * A formula drawn as MathML, which the browser lays out and reads aloud itself. A block, or
+	 * Draws a formula as MathML, which the browser lays out and reads aloud itself. A block, or
 	 * `$$…$$` in a line, is displayed; `$…$` sits in the line. TeX it can't read shows as written,
 	 * marked, in its place; so does all of it while Temml loads.
 	 */

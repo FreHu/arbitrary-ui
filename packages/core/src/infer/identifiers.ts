@@ -1,4 +1,4 @@
-// Long identifiers shown as people read them: IBANs and card numbers in groups, hashes short.
+// Shows long identifiers as people read them: IBANs and card numbers in groups, hashes short.
 
 const group = (s: string, sizes: number[]) => {
 	const out: string[] = [];
@@ -11,7 +11,7 @@ const group = (s: string, sizes: number[]) => {
 	return out.join(' ');
 };
 
-/** ISO 13616: the country and check digits moved to the end, as a number, leave 1 mod 97. */
+/** Checks an IBAN by ISO 13616: with the country and check digits moved to the end, as a number, it leaves 1 mod 97. */
 function validIban(s: string): boolean {
 	if (!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(s)) return false;
 	const digits = (s.slice(4) + s.slice(0, 4)).replace(/[A-Z]/g, (c) =>
@@ -22,7 +22,7 @@ function validIban(s: string): boolean {
 	return rest === 1;
 }
 
-/** The Luhn checksum every card number carries. */
+/** Checks the Luhn checksum every card number carries. */
 function validLuhn(s: string): boolean {
 	let sum = 0;
 	for (let i = 0; i < s.length; i++) {
@@ -36,7 +36,7 @@ function validLuhn(s: string): boolean {
 const CARD_WORDS = new Set(['card', 'pan', 'cc']);
 
 /**
- * `CZ65 0800 0000 1920 0014 5399` and `4111 1111 1111 1111`, when the key says so and the
+ * Groups an ID as `CZ65 0800 0000 1920 0014 5399` or `4111 1111 1111 1111`, when the key says so and the
  * checksum holds. American Express (15 digits, 34/37) groups 4-6-5.
  */
 export function groupedId(words: string[], s: string): string | undefined {
@@ -66,10 +66,10 @@ const HASH_WORDS = new Set([
 const HASH =
 	/^(?:([a-z0-9-]+):)?([0-9a-f]{32}|[0-9a-f]{40}|[0-9a-f]{64}|[0-9a-f]{128})$/i;
 
-/** Subresource Integrity, as npm locks and `<script integrity>` write it: `sha512-<base64>`. */
+/** Matches Subresource Integrity, as npm locks and `<script integrity>` write it: `sha512-<base64>`. */
 const INTEGRITY = /^(sha256|sha384|sha512)-([A-Za-z0-9+/]{40,}={0,2})$/;
 
-/** `sha512-MGQsmw10ZyI+…` as `sha512 · MGQsmw10ZyI+`: recognisable, one line; the full value goes in the tooltip. */
+/** Shortens `sha512-MGQsmw10ZyI+…` to `sha512 · MGQsmw10ZyI+`: recognisable, one line; the full value goes in the tooltip. */
 export function shortIntegrity(s: string): string | undefined {
 	const m = INTEGRITY.exec(s);
 	return m ? `${m[1]} · ${m[2].slice(0, 12)}` : undefined;
@@ -79,7 +79,7 @@ const PATH = /^[^\s]*[\\/][^\s\\/]+$/;
 const TOKEN = /^(?=.*\d)[\w.:+=~-]+$/;
 
 /**
- * How many characters to keep at the end of a value that's cut in the middle to fit: a path
+ * Tells how many characters to keep at the end of a value that's cut in the middle to fit: a path
  * keeps its file name, an ID (a GUID, a token) its last characters, where two of them differ as
  * often as at the start. Undefined for anything else, which is cut at the
  * end, or not at all: words, sentences, short values. `always` (a hint asks for it): any value
@@ -96,7 +96,7 @@ export function middleTail(s: string, always = false): number | undefined {
 }
 
 /**
- * A digest cut as tools show it: a 40-digit commit SHA to git's 7, others (`sha256:…`, as
+ * Cuts a digest as tools show it: a 40-digit commit SHA to git's 7, others (`sha256:…`, as
  * Docker writes them) to 12. Under a key that names a hash; the full value goes in the tooltip.
  */
 export function shortHash(words: string[], s: string): string | undefined {

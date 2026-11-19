@@ -1,7 +1,7 @@
 import { isPlainObject } from './guards';
 
 /**
- * An array or object with each child replaced by `f(child, key)`; the same one when no child
+ * Returns an array or object with each child replaced by `f(child, key)`; the same one when no child
  * changed, so a walk that changes nothing copies nothing. Anything else as it is.
  */
 export function mapChildren(

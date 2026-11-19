@@ -5,7 +5,7 @@ import { decodeBytes } from '@arbitrary-ui/core/input/decode';
 import EncodingNotice from './EncodingNotice.svelte';
 import '@arbitrary-ui/viewer/render/layout.css';
 
-/** Czech in Windows-1250, encoded from that encoding's own decoding table. */
+/** Holds Czech in Windows-1250, encoded from that encoding's own decoding table. */
 function cp1250(text: string): Uint8Array {
 	const table = new TextDecoder('windows-1250').decode(
 		Uint8Array.from({ length: 256 }, (_, i) => i)

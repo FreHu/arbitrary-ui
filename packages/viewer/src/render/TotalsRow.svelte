@@ -5,7 +5,7 @@
 	import { t as tr } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { countFormatter } from './context';
 
-	/** The footer row: each column's total, labelled, sticking to the bottom while rows scroll. */
+	/** Shows the footer row: each column's total, labelled, sticking to the bottom while rows scroll. */
 	let {
 		strip,
 		totals,
@@ -20,13 +20,13 @@
 		oncontextmenu
 	}: {
 		strip: Strip;
-		/** Per column, in order; undefined where a column has no total. */
+		/** Holds the totals per column, in order; undefined where a column has no total. */
 		totals: (Total | undefined)[];
-		/** Per column: whether it holds numbers, which line up right. */
+		/** Tells per column whether it holds numbers, which line up right. */
 		numeric: boolean[];
 		selecting: boolean;
 		showIndex: boolean;
-		/** Sticky `left` and `right` of a pinned cell (see PinOffsets). */
+		/** Gives the sticky `left` and `right` of a pinned cell (see PinOffsets). */
 		pin: (key: ColumnKey) => string | undefined;
 		pinRight: (key: ColumnKey) => string | undefined;
 		lastPinned: ColumnKey | undefined;
@@ -40,7 +40,7 @@
 	/** Numbers, and counts of anything, line up right. */
 	const alignRight = (i: number, t: Total | undefined) =>
 		numeric[i] || t?.fn === 'count' || t?.fn === 'distinct';
-	/** Why a total isn't the plain sum of what shows above it: mixed currencies, cells left out. */
+	/** Says why a total isn't the plain sum of what shows above it: mixed currencies, cells left out. */
 	function totalTitle(t: Total | undefined) {
 		if (t?.mixed) return tr('table.mixedCurrenciesTotal');
 		if (t?.leftOut)

@@ -1,4 +1,4 @@
-// A chart's values taken along as CSV, from its right-click menu.
+// Takes a chart's values along as CSV, from its right-click menu.
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { Stack } from '@arbitrary-ui/core/infer/bars';
 import { rowsToCsv } from '@arbitrary-ui/core/infer/table';
@@ -7,7 +7,7 @@ import { downloadCsvFile } from './download';
 import { takeAlong, type MenuItem } from './menu';
 
 /**
- * A bar or line chart's values: a line a group or period, a column a series, then a column a
+ * Turns a bar or line chart's values into CSV: a line a group or period, a column a series, then a column a
  * line drawn over bars, and the series' total when `total`.
  */
 export function stackRows(
@@ -32,7 +32,7 @@ export function stackRows(
 }
 
 /**
- * The line `CSV: Copy · Download` for what a chart shows: its header and rows, asked for when
+ * Builds the line `CSV: Copy · Download` for what a chart shows: its header and rows, asked for when
  * clicked; `name` names the downloaded file.
  */
 export function csvItem(

@@ -11,7 +11,7 @@ const hints = (h: unknown): Hints => {
 	expect(parsed.errors).toEqual([]);
 	return parsed.hints;
 };
-/** The rules of a comparison on `$` whose sides are one level down, as files opened together. */
+/** Builds the rules of a comparison on `$` whose sides are one level down, as files opened together. */
 const rulesOf = (h: unknown, sides: 1 | 2 = 1) => {
 	const hs = hints(h);
 	return compareRules(hs, [], hs.$, sides)!;

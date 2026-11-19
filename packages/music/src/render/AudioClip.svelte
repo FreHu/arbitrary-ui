@@ -44,9 +44,9 @@
 		caption: string;
 		/** The whole document is this sound (an opened .mp3): drawn across the page, large. */
 		stage?: boolean;
-		/** Its title and artist, when the data says: what a full-screen picture names. */
+		/** Holds its title and artist, when the data says: what a full-screen picture names. */
 		heading?: string;
-		/** Named above it (a music block's title): the caption shows only to say what went wrong. */
+		/** Marks it as named above (a music block's title): the caption shows only to say what went wrong. */
 		named?: boolean;
 		/** The page's player plays it, for a page that hands it over itself (a music block). */
 		queue?: Queue;
@@ -58,10 +58,10 @@
 	 */
 	const MAX_DECODE = 400 * 1024 * 1024;
 
-	/** In a playlist, set when this track's sound plays across the page. */
+	/** Is set in a playlist when this track's sound plays across the page. */
 	const nearQueue = queueNearby();
 	const queue = $derived(given ?? (stage ? nearQueue : undefined));
-	/** The track the page's player plays: shown here, played by it, not by an <audio> of its own. */
+	/** Holds the track the page's player plays: shown here, played by it, not by an <audio> of its own. */
 	const shared = $derived(queue?.playing ? player : undefined);
 
 	let own = $state<HTMLAudioElement>();
@@ -94,9 +94,9 @@
 		sound.local && (wanted || !inCell) ? sound.src : undefined
 	);
 	const onWeb = $derived(!sound.inline && !sound.local);
-	/** A sound on the web the reader agreed to load: until then the <audio> has nothing to fetch. */
+	/** Marks a sound on the web the reader agreed to load: until then the <audio> has nothing to fetch. */
 	let webAllowed = $state(false);
-	/** What the <audio> plays: the sound itself, the copy read from beside the data, or nothing yet. */
+	/** Picks what the <audio> plays: the sound itself, the copy read from beside the data, or nothing yet. */
 	const src = $derived.by(() => {
 		if (sound.local) return beside.url;
 		return onWeb && !webAllowed ? undefined : sound.src;
@@ -107,12 +107,12 @@
 	/** It couldn't play: a link that's gone, a format the browser can't read. */
 	let ownFailed = $state(false);
 	const failed = $derived(shared ? shared.failed : ownFailed);
-	/** Named above it and nothing wrong: no caption in its row. */
+	/** Is true when it is named above and nothing is wrong: no caption in its row. */
 	const quiet = $derived(
 		named && !beside.missing && !beside.failed && !failed && !playedLink
 	);
 
-	/** Why there's nothing to draw: a file not in the folder, or a link played from where it lives. */
+	/** Says why there's nothing to draw: a file not in the folder, or a link played from where it lives. */
 	const captionTitle = $derived.by(() => {
 		if (beside.missing) return appT('value.localMissing', { path: sound.src });
 		if (beside.failed)
@@ -126,11 +126,11 @@
 	});
 
 	const playback = { stop: () => own?.pause() };
-	/** A visualizer the music block around it names, to pick over its picture. */
+	/** Holds a visualizer the music block around it names, to pick over its picture. */
 	const nearShader = shaderNearby();
 	const shader = $derived(nearShader());
 	const total = $derived(peaks?.duration ?? duration);
-	/** Sibling fields following this sound: synchronized lyrics. */
+	/** Holds the sibling fields following this sound: synchronized lyrics. */
 	const nearby = playbackNearby();
 	const seekHere = (seconds: number) => {
 		if (shared) return shared.seek(seconds);
@@ -167,7 +167,7 @@
 		tick();
 		return () => cancelAnimationFrame(frame);
 	});
-	/** Where the lyrics' lines start, as ticks on the waveform. */
+	/** Marks where the lyrics' lines start, as ticks on the waveform. */
 	const marks = $derived(
 		nearby && Number.isFinite(total) && total > 0
 			? nearby.lines.filter((l) => l.text).map((l) => l.time / total)
@@ -175,7 +175,7 @@
 	);
 	const sung = $derived(nearby?.lines[nearby.current]);
 
-	/** The waveform under `key`: drawn before, or read with `bytes` and decoded now. */
+	/** Gets the waveform under `key`: drawn before, or read with `bytes` and decoded now. */
 	async function draw(key: string, bytes: () => Promise<ArrayBuffer>) {
 		const had = knownPeaks(key);
 		if (had) {
@@ -269,7 +269,7 @@
 		}
 	}
 
-	/** The sound's bytes, for its quality check: from the data, or from the file beside it. */
+	/** Reads the sound's bytes, for its quality check: from the data, or from the file beside it. */
 	async function readBytes(): Promise<ArrayBuffer> {
 		if (beside.blob) return beside.blob.arrayBuffer();
 		return (await fetch(sound.src)).arrayBuffer();
@@ -316,7 +316,7 @@
 		</span>
 	{/snippet}
 	{#if stage}
-		<!-- On the page-wide player, what's playing and where, over the waveform, which then
+		<!-- Shows, on the page-wide player, what's playing and where, over the waveform, which then
 		     gets the row to itself. Indented past the play button, to start where it does. -->
 		<div class="heading">
 			{@render captionText()}
@@ -344,7 +344,7 @@
 			{#if !quiet}{@render captionText()}{/if}
 		{/if}
 	</div>
-	<!-- The lyric line being sung. Its room is kept while there are lyrics, so the spectrogram
+	<!-- Shows the lyric line being sung. Its room is kept while there are lyrics, so the spectrogram
 	     doesn't jump between lines. -->
 	{#if nearby?.lines.length}
 		<p class="au-sung sung">
@@ -354,7 +354,7 @@
 				/>{/if}
 		</p>
 	{/if}
-	<!-- Open from the first play on; it holds the last picture while stopped. -->
+	<!-- Stays open from the first play on; it holds the last picture while stopped. -->
 	{#if analyser && !inCell}
 		<SoundPicture
 			{analyser}

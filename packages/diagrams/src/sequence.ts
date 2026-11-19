@@ -1,4 +1,4 @@
-// Mermaid's sequence diagrams (```mermaid with `sequenceDiagram`), read into participants and the
+// Reads Mermaid's sequence diagrams (```mermaid with `sequenceDiagram`) into participants and the
 // messages, notes and blocks between them, in order: the syntax by Mermaid's documentation
 // (https://mermaid.js.org/syntax/sequenceDiagram.html). A line it can't read makes the whole
 // diagram unread, and the block shows as its code.
@@ -11,7 +11,7 @@ export interface Participant {
 	kind: 'participant' | 'actor';
 }
 
-/** How a message's arrow ends: `->>` an arrowhead, `-x` a cross, `-)` an open head, `->` none. */
+/** Says how a message's arrow ends: `->>` an arrowhead, `-x` a cross, `-)` an open head, `->` none. */
 export type Head = 'none' | 'arrow' | 'cross' | 'open';
 
 export type BlockKind =
@@ -25,33 +25,33 @@ export type Step =
 			text: string;
 			line: 'solid' | 'dotted';
 			head: Head;
-			/** `<<->>`: heads at both ends. */
+			/** Marks `<<->>`: heads at both ends. */
 			both: boolean;
 	  }
 	| {
 			type: 'note';
 			side: 'left' | 'right' | 'over';
-			/** One participant, or two for a note over both. */
+			/** Holds one participant, or two for a note over both. */
 			of: string[];
 			text: string;
 	  }
 	| { type: 'activate' | 'deactivate'; who: string }
 	| { type: 'start'; kind: BlockKind; label: string }
-	/** `else`, `and`, `option`: the next part of the block. */
+	/** Starts the next part of the block: `else`, `and`, `option`. */
 	| { type: 'part'; label: string }
 	| { type: 'end' };
 
 export interface Sequence {
 	participants: Participant[];
 	steps: Step[];
-	/** `autonumber`: each message numbered. */
+	/** Marks `autonumber`: each message numbered. */
 	numbered: boolean;
 }
 
-/** Lines that describe it for screen readers or link its participants elsewhere: read and left out. */
+/** Matches lines that describe it for screen readers or link its participants elsewhere: read and left out. */
 const IGNORED = /^(?:title|accTitle|accDescr|links?|properties|details)\b/;
 
-/** An arrow, longest first: `-->>` before `->>` before `-->` before `->`. */
+/** Lists arrows, longest first: `-->>` before `->>` before `-->` before `->`. */
 const ARROWS: [
 	arrow: string,
 	line: 'solid' | 'dotted',
@@ -70,7 +70,7 @@ const ARROWS: [
 	['->', 'solid', 'none', false]
 ];
 
-/** A participant's id: anything up to the arrow or the colon, as Mermaid reads it. */
+/** Matches a participant's id: anything up to the arrow or the colon, as Mermaid reads it. */
 const NAME = '[^\\s:;,+\\-<>()]+(?:[ \\t]+[^\\s:;,+\\-<>()]+)*?';
 
 const BLOCKS: Record<string, BlockKind> = {
@@ -82,23 +82,23 @@ const BLOCKS: Record<string, BlockKind> = {
 	break: 'break',
 	rect: 'rect'
 };
-/** What opens each block's next part. */
+/** Maps what opens each block's next part. */
 const PARTS: Record<string, BlockKind[]> = {
 	else: ['alt'],
 	and: ['par'],
 	option: ['critical']
 };
 
-/** Text as Mermaid writes it: `<br>` a line break, `#59;` a code for what its syntax would read. */
+/** Reads text as Mermaid writes it: `<br>` a line break, `#59;` a code for what its syntax would read. */
 const text = (raw: string) => decodeCodes(lineBreaks(raw.trim()));
 
-/** The diagram `source` holds, or undefined when it isn't a sequence diagram this reads whole. */
+/** Returns the diagram `source` holds, or undefined when it isn't a sequence diagram this reads whole. */
 export function parseSequence(source: string): Sequence | undefined {
 	const lines = sourceLines(source, /^sequenceDiagram\b\s*$/)?.lines;
 	if (!lines) return undefined;
 	const participants = new Map<string, Participant>();
 	const steps: Step[] = [];
-	/** The open blocks, a `box` among them (drawn as nothing of its own). */
+	/** Holds the open blocks, a `box` among them (drawn as nothing of its own). */
 	const open: (BlockKind | 'box')[] = [];
 	let numbered = false;
 	const meet = (id: string) => {
@@ -196,14 +196,14 @@ export function parseSequence(source: string): Sequence | undefined {
 }
 
 /**
- * A message's line. The arrows are tried longest first, so `-->>-` is `-->>` then a `-` ending
+ * Matches a message's line. The arrows are tried longest first, so `-->>-` is `-->>` then a `-` ending
  * an activation, and `-x` a cross rather than a dash before a name.
  */
 const MESSAGE = new RegExp(
 	`^(${NAME})[ \\t]*(${ARROWS.map(([a]) => a.replace(/[)]/g, '\\)')).join('|')})[ \\t]*([+-]?)[ \\t]*(${NAME})[ \\t]*:(.*)$`
 );
 
-/** `A->>+B: text`: who, to whom, the arrow, and whether it starts or ends an activation. */
+/** Reads `A->>+B: text`: who, to whom, the arrow, and whether it starts or ends an activation. */
 function readMessage(line: string) {
 	const m = MESSAGE.exec(line);
 	if (!m) return undefined;

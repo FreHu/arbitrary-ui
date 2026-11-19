@@ -12,7 +12,7 @@ import { notCheckedText } from './quality-words';
 install(music);
 
 /**
- * A second of 16-bit 44.1 kHz WAV whose content stops at `top`, as random-phase sines 25 Hz
+ * Builds a second of 16-bit 44.1 kHz WAV whose content stops at `top`, as random-phase sines 25 Hz
  * apart: a lossless file made from a lossy one, when `top` is an encoder's cutoff.
  */
 function wav(top: number): string {

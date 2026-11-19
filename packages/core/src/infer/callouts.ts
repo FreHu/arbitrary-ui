@@ -1,9 +1,9 @@
-// Callouts: a quote whose first line is `[!type]`, as GitHub (alerts: NOTE, TIP, IMPORTANT,
+// Reads callouts: a quote whose first line is `[!type]`, as GitHub (alerts: NOTE, TIP, IMPORTANT,
 // WARNING, CAUTION) and Obsidian (any type, a title after it, `-` folded or `+` foldable) write
 // them. Read from micromark's HTML, where the quote is already one element.
 import { escapeHtml } from './escape-html';
 
-/** Each type a callout may name, by the kind it is drawn as: Obsidian's aliases, GitHub's five. */
+/** Maps each type a callout may name to the kind it is drawn as: Obsidian's aliases, GitHub's five. */
 const KINDS = {
 	note: 'note',
 	abstract: 'abstract',
@@ -37,7 +37,7 @@ const KINDS = {
 
 export type CalloutKind = (typeof KINDS)[keyof typeof KINDS];
 
-/** The kind a type is drawn as, and whether it's one of ours: a type of the author's own is a note. */
+/** Returns the kind a type is drawn as, and whether it's one of ours: a type of the author's own is a note. */
 export function calloutKind(type: string): {
 	kind: CalloutKind;
 	known: boolean;
@@ -49,7 +49,7 @@ export function calloutKind(type: string): {
 }
 
 /**
- * A callout's opening tags and its closing one: a box, or a `<details>` when it folds (open when
+ * Builds a callout's opening tags and its closing one: a box, or a `<details>` when it folds (open when
  * `fold` is `+`). Without `heading`, the kind's title in the reader's words, or the author's type.
  */
 export function calloutBox(
@@ -77,14 +77,14 @@ export function calloutBox(
 }
 
 /**
- * A quote's opening as micromark writes it, when its first line is a callout's: `[!type]`, a fold
+ * Matches a quote's opening as micromark writes it, when its first line is a callout's: `[!type]`, a fold
  * marker, a title. The line ends the paragraph or goes on in it.
  */
 const START =
 	/^\n<p>\[!([a-z][\w-]*)\]([+-]?)(?:[ \t]+([^\n]*?))?[ \t]*(\n|(?=<\/p>))/i;
 
 /**
- * Each quote that opens with `[!type]` as a callout: a box of its kind with a title, a `<details>`
+ * Turns each quote that opens with `[!type]` into a callout: a box of its kind with a title, a `<details>`
  * when it folds. `title` words a kind for the reader; a type of the author's own is its title.
  */
 export function calloutsHtml(

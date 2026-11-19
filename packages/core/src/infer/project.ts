@@ -9,7 +9,7 @@ import {
 } from './guards';
 import { toDate } from './dates';
 
-/** `customer.address.city` → the value at that path, or undefined. */
+/** Reads the value at a path such as `customer.address.city`, or returns undefined. */
 export function getPath(value: unknown, path: string[]): unknown {
 	let v = value;
 	for (const k of path) {
@@ -20,7 +20,7 @@ export function getPath(value: unknown, path: string[]): unknown {
 }
 
 /**
- * Dotted paths of primitive fields inside a column's object values, e.g. `customer.name`,
+ * Lists the dotted paths of primitive fields inside a column's object values, e.g. `customer.name`,
  * `customer.address.city`, and a nested list's fields as a joined column (`message.content[].text`).
  * Sampled from the first rows; a few levels down, not the whole tree.
  */
@@ -59,7 +59,7 @@ export function leafPaths(
 	return [...out].slice(0, limit).map(columnKey);
 }
 
-/** The column a projection is read from: `customer.name` → `customer`, if the table has it. */
+/** Names the column a projection is read from: `customer.name` → `customer`, if the table has it. */
 export function projectionRoot(
 	path: string,
 	columns: readonly string[]
@@ -80,16 +80,16 @@ export function projectionRoot(
 }
 
 /**
- * A projection through a list: `lineItems[].name` joins the items' names, `lineItems[].total:sum`
+ * Describes a projection through a list: `lineItems[].name` joins the items' names, `lineItems[].total:sum`
  * adds up their totals, `lineItems[]:count` counts them. The list may sit deeper
  * (`order.lines[].sku`), and the field too (`lines[].product.name`).
  */
 export interface ListProjection {
-	/** Path to the list, from the row. */
+	/** Gives the path to the list, from the row. */
 	list: string[];
-	/** Path to the field in each item; empty for a count. */
+	/** Gives the path to the field in each item; empty for a count. */
 	field: string[];
-	/** `span`: from the earliest date in the items to the latest, in milliseconds. */
+	/** Picks what to compute; `span` is from the earliest date in the items to the latest, in milliseconds. */
 	of: 'list' | 'sum' | 'count' | 'span';
 }
 
@@ -116,7 +116,7 @@ export function listProjection(path: string): ListProjection | undefined {
 }
 
 /**
- * Time between dates, in milliseconds: `at:since` is each row's time since the previous one in
+ * Measures time between dates, in milliseconds: `at:since` is each row's time since the previous one in
  * time order (an event log's gaps, whatever the table is sorted by), `placedAt→deliveredAt`
  * the time from one column to another in the same row.
  */
@@ -141,7 +141,7 @@ export const sinceKey = (column: string) => columnKey(`${column}:since`);
 export const betweenKey = (from: string, to: string) =>
 	columnKey(`${from}${ARROW}${to}`);
 
-/** Derived columns that hold a time span in milliseconds, so they format as durations. */
+/** Tells whether a derived column holds a time span in milliseconds, so it formats as a duration. */
 export function isDurationPath(path: string): boolean {
 	return !!timeProjection(path) || listProjection(path)?.of === 'span';
 }
@@ -183,7 +183,7 @@ function projectTimes(
 	}
 }
 
-/** A list projection's heading: `Line Items · Name`, `Line Items · Σ Total`, `Line Items · Count`. */
+/** Builds a list projection's heading: `Line Items · Name`, `Line Items · Σ Total`, `Line Items · Count`. */
 export function listLabel(
 	p: ListProjection,
 	name: (key: string) => string
@@ -195,7 +195,7 @@ export function listLabel(
 	return `${list} · ${p.of === 'sum' ? `Σ ${field}` : field}`;
 }
 
-/** Separator for a list projection's values: reads as a list, splits back on ", ". */
+/** Separates a list projection's values so they read as a list and split back on ", ". */
 const LIST_SEPARATOR = ', ';
 
 function projectList(
@@ -229,7 +229,7 @@ function projectList(
 }
 
 /**
- * What a column of lists can lend the table: each primitive field of its items as a joined list,
+ * Lists what a column of lists can lend the table: each primitive field of its items as a joined list,
  * numeric ones also as a sum, and the item count. Sampled from the first rows.
  */
 export function listPaths(
@@ -334,7 +334,7 @@ export function addProjectedColumns(
 }
 
 /**
- * The fields a table's hint pulls up as columns (`columns` and `add`), with `extra` ones (the
+ * Lists the fields a table's hint pulls up as columns (`columns` and `add`), with `extra` ones (the
  * reader's), each once: those the data lacks and can be read from one of its columns.
  */
 export function hintedProjections(
@@ -349,7 +349,7 @@ export function hintedProjections(
 		.filter((p) => !base.includes(p) && projectionRoot(p, base));
 }
 
-/** Source columns with each projection right after its root column. */
+/** Orders the source columns with each projection right after its root column. */
 export function withProjections(
 	base: ColumnKey[],
 	projections: ColumnKey[]

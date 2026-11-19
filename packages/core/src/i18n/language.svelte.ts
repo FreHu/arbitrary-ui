@@ -8,19 +8,19 @@ import {
 	type TranslateFor
 } from './index';
 
-// One language for the whole UI at a time, as state: whatever reads `t` while rendering or in a
+// Holds one language for the whole UI at a time, as state: whatever reads `t` while rendering or in a
 // derived re-renders when the language changes, plain .ts helpers included.
 let current = $state<Translate>(translator(SOURCE));
 let locale = $state(SOURCE);
 
-/** The UI's words in the current language. */
+/** Translates the UI's words into the current language. */
 export const t: Translate = (key, ...values) => current(key, ...values);
 
-/** `t` for a plugin's own messages, typed by its `message-args.ts`: `translateFor<MessageArgs>()`. */
+/** Gives `t` for a plugin's own messages, typed by its `message-args.ts`: `translateFor<MessageArgs>()`. */
 export const translateFor = <Args>() => t as unknown as TranslateFor<Args>;
 
 /**
- * A plugin's words: its `t`, typed by its `message-args.ts`, and its catalogs, from its JSON as
+ * Gives a plugin's words: its `t`, typed by its `message-args.ts`, and its catalogs, from its JSON as
  * `import.meta.glob('./*.json', { eager: true, import: 'default' })` gives them.
  */
 export const pluginWords = <Args>(
@@ -46,17 +46,17 @@ export function useLanguage(next: string, extra: Record<string, Catalog> = {}) {
 }
 
 /**
- * Items joined as the UI's language joins them, from the browser rather than the catalogs:
+ * Joins items as the UI's language joins them, from the browser rather than the catalogs:
  * "Prague and Brno" (`conjunction`), "Prague or Brno" (`disjunction`), "a, b" (`unit`).
  */
 export const listOf = (items: string[], type: Intl.ListFormatType) =>
 	formatList(locale, type, items);
 
-/** A length of time as the UI's language says it aloud: "1 minute, 32 seconds", "2.5 seconds". */
+/** Says a length of time as the UI's language says it aloud: "1 minute, 32 seconds", "2.5 seconds". */
 export const spokenLength = (seconds: number, tenths: boolean) =>
 	spokenDuration(locale, seconds, tenths);
 
-/** A calendar unit's name in the UI's language: `quarter` → "quarter", "čtvrtletí". */
+/** Names a calendar unit in the UI's language: `quarter` → "quarter", "čtvrtletí". */
 export const calendarUnit = (
 	unit: 'day' | 'week' | 'month' | 'quarter' | 'year'
 ) =>

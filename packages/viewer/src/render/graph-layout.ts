@@ -1,4 +1,4 @@
-// Where each node of a graph is drawn, how big, in which colour slot.
+// Decides where each node of a graph is drawn, how big, in which colour slot.
 import {
 	forceCenter,
 	forceLink,
@@ -22,12 +22,12 @@ export const LAYOUT_MAX_NODES = 3000;
 export const LAYERED_MAX_NODES = 200;
 
 /**
- * Where the dots go: where the data puts them, as a tree (children below their parent), spread
+ * Chooses where the dots go: where the data puts them, as a tree (children below their parent), spread
  * out by a force layout, or in layers, each link pointing down (dagre's layered layout).
  */
 export type GraphLayout = 'data' | 'tree' | 'force' | 'layered';
 
-/** The layouts a graph can have, the one it opens with first. */
+/** Lists the layouts a graph can have, the one it opens with first. */
 export function layoutsOf(graph: Graph): GraphLayout[] {
 	const n = graph.nodes.length;
 	const out: GraphLayout[] = [];
@@ -43,23 +43,23 @@ const COLOUR_SLOTS = MAX_SERIES - 1;
 export interface Placed {
 	x: Float64Array;
 	y: Float64Array;
-	/** Edges as node indices. */
+	/** Holds edges as node indices. */
 	edges: Int32Array;
 	degree: Int32Array;
-	/** Rows through each node, when edges were merged from a table; the degree otherwise. */
+	/** Holds the rows through each node, when edges were merged from a table; the degree otherwise. */
 	weight: Float64Array;
-	/** Colour slot per node: 0 … COLOUR_SLOTS-1, COLOUR_SLOTS for "Other", -1 when ungrouped. */
+	/** Holds the colour slot per node: 0 … COLOUR_SLOTS-1, COLOUR_SLOTS for "Other", -1 when ungrouped. */
 	slot: Int8Array;
-	/** The group in each slot, most frequent first, and how many nodes it has. */
+	/** Holds the group in each slot, most frequent first, and how many nodes it has. */
 	legend: { group: string | number; count: number }[];
-	/** Nodes folded into "Other". */
+	/** Counts the nodes folded into "Other". */
 	other: number;
 	bounds: { x0: number; y0: number; w: number; h: number };
 }
 
 /**
- * Positions as the data gives them, or from a force layout run to rest: linked nodes pull
- * together, all push apart. Undefined for a graph too big to lay out.
+ * Finds positions as the data gives them, or from a force layout run to rest: linked nodes pull
+ * together, all push apart. Returns undefined for a graph too big to lay out.
  */
 export function place(
 	graph: Graph,
@@ -150,7 +150,7 @@ export function place(
 }
 
 /**
- * Each link pointing down a layer, crossings kept few: dagre's layered layout. A tree's links go
+ * Lays out each link pointing down a layer, crossings kept few: dagre's layered layout. A tree's links go
  * from child to parent, so they're turned round to put parents above.
  */
 function layLayers(graph: Graph, x: Float64Array, y: Float64Array) {
@@ -181,7 +181,7 @@ function layLayers(graph: Graph, x: Float64Array, y: Float64Array) {
 const ABOVE_ROOTS = '\u0000';
 
 /**
- * Children below their parent, one row per depth, siblings side by side. False when the links
+ * Lays out children below their parent, one row per depth, siblings side by side. Returns false when the links
  * don't form a tree after all (a cycle), and the caller falls back to a force layout.
  */
 function layTree(graph: Graph, x: Float64Array, y: Float64Array): boolean {

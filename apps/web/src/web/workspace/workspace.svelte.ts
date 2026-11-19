@@ -1,4 +1,4 @@
-// The reader's files and folders as the sidebar shows them: remembered across visits, listed
+// Holds the reader's files and folders as the sidebar shows them: remembered across visits, listed
 // when the browser still lets the page read them, and loaded with what lies beside them.
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import {
@@ -66,12 +66,12 @@ import {
 	type Entry
 } from './store';
 
-/** Whether the folder `dir` ('' for the opened folder itself) holds the file at `path`, at any depth. */
+/** Tells whether the folder `dir` ('' for the opened folder itself) holds the file at `path`, at any depth. */
 const holds = (dir: string, path: string | undefined) =>
 	!!path && (dir === '' || path.startsWith(`${dir}/`));
 
 /**
- * Whether the page may read the entry now. After a browser restart it asks again, and the
+ * Tells whether the page may read the entry now. After a browser restart it asks again, and the
  * browser only shows that question after a click: until then the entry waits to be reconnected.
  */
 export type Access = 'granted' | 'prompt' | 'denied';
@@ -79,27 +79,27 @@ export type Access = 'granted' | 'prompt' | 'denied';
 export interface Opened {
 	entry: Entry;
 	access: Access;
-	/** A folder's data files, once it may be read. */
+	/** Lists a folder's data files, once it may be read. */
 	files?: FolderFile[];
-	/** And its subfolders with nothing in them, by path. */
+	/** Lists its subfolders with nothing in them, by path. */
 	emptyDirs?: string[];
-	/** And its themes. */
+	/** Lists its themes. */
 	themeFiles?: FolderFile[];
-	/** And the UI in more languages. */
+	/** Lists the UI in more languages. */
 	catalogFiles?: FolderFile[];
-	/** And its subfolders that couldn't be listed, with why. */
+	/** Lists its subfolders that couldn't be listed, with why. */
 	unlisted?: SkippedFile[];
-	/** Why the folder itself couldn't be listed (gone, or refused): it shows as needing Reconnect. */
+	/** Says why the folder itself couldn't be listed (gone, or refused): it shows as needing Reconnect. */
 	failed?: string;
-	/** It isn't where it was: its drive disconnected, or it was moved or deleted. */
+	/** Marks that it isn't where it was: its drive disconnected, or it was moved or deleted. */
 	gone?: true;
 }
 
-/** A file or folder that isn't there any more: a drive taken away, a move, a delete. */
+/** Tells whether a file or folder isn't there any more: a drive taken away, a move, a delete. */
 const isGone = (e: unknown) =>
 	e instanceof DOMException && e.name === 'NotFoundError';
 
-/** An entry that couldn't be read, with why. */
+/** Builds the view of an entry that couldn't be read, with why. */
 const failedView = (entry: Entry, access: Access, e: unknown): Opened => ({
 	entry,
 	access,
@@ -107,7 +107,7 @@ const failedView = (entry: Entry, access: Access, e: unknown): Opened => ({
 	...(isGone(e) && { gone: true as const })
 });
 
-/** What is open in the editor: a file, or a file in a folder by its path. */
+/** Names what is open in the editor: a file, or a file in a folder by its path. */
 export interface Current {
 	id: string;
 	path?: string;
@@ -120,30 +120,30 @@ export const isCurrent = (v: unknown): v is Current =>
 	&& ['string', 'undefined'].includes(typeof (v as Current).path);
 
 /**
- * A file's version: when it was last modified, and its size. The size too, as an append doesn't
+ * Builds a file's version: when it was last modified, and its size. The size too, as an append doesn't
  * always move the time: the browser's own file system keeps it, FAT counts in 2 s steps.
  */
 const versionOf = (f: File) => `${f.lastModified} ${f.size}`;
 
 export interface Loaded {
 	text: string;
-	/** The data file as read, its bytes kept for reading again in another encoding. */
+	/** Holds the data file as read, its bytes kept for reading again in another encoding. */
 	file?: ReadFile;
 	hints?: string;
 	css?: string;
-	/** Labels files' text, by language. */
+	/** Holds the labels files' text, by language. */
 	labels?: Record<string, string>;
-	/** Its own labels file in every language. */
+	/** Holds its own labels file in every language. */
 	ownLabels?: string;
-	/** The `labels.json` of its folder and those above it in the opened folder, nearest first. */
+	/** Holds the `labels.json` of its folder and those above it in the opened folder, nearest first. */
 	folderLabels?: string[];
-	/** Where each of `folderLabels` sits in the opened folder, in the same order. */
+	/** Says where each of `folderLabels` sits in the opened folder, in the same order. */
 	folderLabelNames?: string[];
-	/** The data's JSON Schema, read beside it or where its `$schema` points. */
+	/** Holds the data's JSON Schema, read beside it or where its `$schema` points. */
 	schema?: string;
-	/** The files the schema's `$ref`s reach, by path from its folder. */
+	/** Holds the files the schema's `$ref`s reach, by path from its folder. */
 	schemaFiles?: Record<string, string>;
-	/** Files remembered beside it that couldn't be read (gone since), opened without, with why. */
+	/** Lists files remembered beside it that couldn't be read (gone since), opened without, with why. */
 	unreadable?: SkippedFile[];
 }
 
@@ -157,7 +157,7 @@ const permission = (entry: Entry, request: boolean) =>
 		? entry.handle.requestPermission({ mode: 'read' })
 		: entry.handle.queryPermission({ mode: 'read' });
 
-/** Whether `h` may be written, asking the browser when it may not yet: needs a click or key press. */
+/** Tells whether `h` may be written, asking the browser when it may not yet: needs a click or key press. */
 async function writable(h: FileSystemHandle) {
 	if ((await h.queryPermission({ mode: 'readwrite' })) === 'granted')
 		return true;
@@ -168,7 +168,7 @@ async function writable(h: FileSystemHandle) {
 	}
 }
 
-/** What the file picker offers: the app's own kinds of data, and what installed plugins open. */
+/** Lists what the file picker offers: the app's own kinds of data, and what installed plugins open. */
 function pickerAccept(): Record<string, string[]> {
 	const accept: Record<string, string[]> = {
 		'application/json': ['.json', '.jsonc'],
@@ -186,20 +186,20 @@ function pickerAccept(): Record<string, string[]> {
 	return accept;
 }
 
-/** File System Access exists in Chromium browsers only. */
+/** Tells whether File System Access exists; it does in Chromium browsers only. */
 export const supported = () =>
 	typeof window !== 'undefined' && 'showOpenFilePicker' in window;
 
 export class Workspace {
 	opened = $state<Opened[]>([]);
 	current = $state<Current>();
-	/** Themes from `.theme.css` files in the opened folders. */
+	/** Holds themes from `.theme.css` files in the opened folders. */
 	themes = $state<Theme[]>([]);
-	/** The UI's words from `xx.ui.json` files in the opened folders, by language. */
+	/** Holds the UI's words from `xx.ui.json` files in the opened folders, by language. */
 	catalogs = $state<Record<string, Catalog>>({});
-	/** The reader's data locale, which breaks a tie between Chinese encodings (see decodeBytes). */
+	/** Holds the reader's data locale, which breaks a tie between Chinese encodings (see decodeBytes). */
 	textLocale = '';
-	/** True until the folders remembered from the last visit are listed. */
+	/** Stays true until the folders remembered from the last visit are listed. */
 	loading = $state(true);
 
 	async init() {
@@ -251,11 +251,11 @@ export class Workspace {
 	}
 
 	/**
-	 * A subfolder (`dir`, '' for itself) of the opened folder `id`, while it may be written. One
+	 * Gets a subfolder (`dir`, '' for itself) of the opened folder `id`, while it may be written. One
 	 * gone since it was listed throws, after the folder is listed again to show what's there.
 	 */
 	/**
-	 * The subfolder `dir` of the folder `id`. `write`: to change something in it, which the
+	 * Gets the subfolder `dir` of the folder `id`. `write`: to change something in it, which the
 	 * browser asks about the first time (from the click that asked for the change); refused, none.
 	 */
 	async #folder(id: string, dir: string, write = false) {
@@ -270,7 +270,7 @@ export class Workspace {
 		}
 	}
 
-	/** The folder `id` listed again, after a change to what's in it. */
+	/** Lists the folder `id` again, after a change to what's in it. */
 	async #relist(id: string) {
 		const o = this.opened.find((x) => x.entry.id === id);
 		if (!o) return;
@@ -328,7 +328,7 @@ export class Workspace {
 		return to;
 	}
 
-	/** A copy of the file at `path` beside it, `orders copy.json`, its hints and CSS copied too. */
+	/** Copies the file at `path` beside it, `orders copy.json`, its hints and CSS copied too. */
 	async duplicate(id: string, path: string): Promise<string | undefined> {
 		const [dir, was] = splitPath(path);
 		const at = await this.#folder(id, dir, true);
@@ -341,7 +341,7 @@ export class Workspace {
 		return joinPath(dir, name);
 	}
 
-	/** The names of what deleting `path` takes with it: a data file's hints, CSS, schema and labels. */
+	/** Lists the names of what deleting `path` takes with it: a data file's hints, CSS, schema and labels. */
 	async goesWith(id: string, path: string): Promise<string[]> {
 		const [dir, name] = splitPath(path);
 		const at = await this.#folder(id, dir);
@@ -366,7 +366,7 @@ export class Workspace {
 	}
 
 	/**
-	 * What lies at `path` in the opened folder `id` ('' for the folder itself), as the disk has
+	 * Finds what lies at `path` in the opened folder `id` ('' for the folder itself), as the disk has
 	 * it: a file of any kind, a folder, or nothing. `writable`: a file may be created there.
 	 */
 	async kindAt(
@@ -388,7 +388,7 @@ export class Workspace {
 	}
 
 	/**
-	 * What `path` names in the opened folder `id`, its letter case aside (core's inFolder), read
+	 * Finds what `path` names in the opened folder `id`, its letter case aside (core's inFolder), read
 	 * from the folder's listings: alike on a disk that tells case apart and one that doesn't.
 	 */
 	async inFolder(id: string, path: string): Promise<FolderMatch | undefined> {
@@ -402,7 +402,7 @@ export class Workspace {
 			.find((o) => o.entry.id === id)
 			?.files?.some((f) => f.path === path);
 
-	/** The open file at its new path: the handle it was read from moved, its text in the editor stays. */
+	/** Reopens the open file at its new path: the handle it was read from moved, its text in the editor stays. */
 	async #reopen(at: Current) {
 		const f = this.opened
 			.find((o) => o.entry.id === at.id)
@@ -418,8 +418,8 @@ export class Workspace {
 	}
 
 	/**
-	 * The `.theme.css` and `xx.ui.json` files in the folders that may be read, as themes and UI
-	 * languages, read afresh.
+	 * Reads afresh the `.theme.css` and `xx.ui.json` files in the folders that may be read, as themes and UI
+	 * languages.
 	 */
 	async refreshThemes() {
 		const themeFiles = this.opened.flatMap((o) =>
@@ -488,7 +488,7 @@ export class Workspace {
 	}
 
 	/**
-	 * Data files picked one by one; a `.hints.json` or `.css` picked with its data file is
+	 * Picks data files one by one; a `.hints.json` or `.css` picked with its data file is
 	 * remembered as that file's. Returns each data file picked, to open or compare them.
 	 */
 	async pickFiles(): Promise<Current[]> {
@@ -509,7 +509,7 @@ export class Workspace {
 		return this.addFiles(handles);
 	}
 
-	/** Files picked or dropped, remembered as pickFiles does. */
+	/** Remembers files picked or dropped, as pickFiles does. */
 	async addFiles(handles: FileSystemFileHandle[]): Promise<Current[]> {
 		const named = (name: string) => handles.find((h) => h.name === name);
 		const picked: Current[] = [];
@@ -534,7 +534,7 @@ export class Workspace {
 		return picked;
 	}
 
-	/** Remembered single files read as they are now: several picked together, to compare. */
+	/** Reads remembered single files as they are now: several picked together, to compare. */
 	readFiles(at: Current[]) {
 		const handles = at.flatMap((c) => {
 			const e = this.opened.find((o) => o.entry.id === c.id)?.entry;
@@ -557,7 +557,7 @@ export class Workspace {
 		return this.addFolder(handle);
 	}
 
-	/** A folder picked or dropped, remembered and listed; writing it is asked for at the first change. */
+	/** Remembers and lists a folder picked or dropped; writing it is asked for at the first change. */
 	async addFolder(
 		handle: FileSystemDirectoryHandle
 	): Promise<Opened | undefined> {
@@ -583,13 +583,13 @@ export class Workspace {
 		await this.refreshThemes();
 	}
 
-	/** The open file as last read or written, to tell the reader's edits from changes on disk. */
+	/** Holds the open file as last read or written, to tell the reader's edits from changes on disk. */
 	#open?: {
 		entry: Entry;
 		data: FileSystemFileHandle;
-		/** A folder's file: its hints and CSS are written beside it without asking. */
+		/** Marks a folder's file: its hints and CSS are written beside it without asking. */
 		dir?: FileSystemDirectoryHandle;
-		/** When it was last read or written, as versionOf says: a change on disk is a new one. */
+		/** Records when it was last read or written, as versionOf says: a change on disk is a new one. */
 		version: string;
 		disk: Loaded;
 	};
@@ -678,8 +678,8 @@ export class Workspace {
 		};
 	}
 
-	/** The text of a file, with its hints and CSS; undefined while it may not be read. */
-	/** A file with what lies beside it, read to look at: it doesn't become the open file. */
+	/** Reads the text of a file, with its hints and CSS; undefined while it may not be read. */
+	/** Reads a file with what lies beside it, to look at: it doesn't become the open file. */
 	async peek(at: Current): Promise<Loaded | undefined> {
 		return (await this.#read(at))?.disk;
 	}
@@ -692,7 +692,7 @@ export class Workspace {
 		return read.disk;
 	}
 
-	/** The open file again, when it changed on disk since it was read or written; `gone` once it isn't there. */
+	/** Reads the open file again, when it changed on disk since it was read or written; `gone` once it isn't there. */
 	async changedOnDisk(): Promise<Loaded | 'gone' | undefined> {
 		if (!this.#open || !this.current) return undefined;
 		let file: File;
@@ -706,7 +706,7 @@ export class Workspace {
 		return this.load(this.current);
 	}
 
-	/** The open file read again as another encoding, which saving then writes. */
+	/** Reads the open file again as another encoding, which saving then writes. */
 	readAs(encoding: string): ReadFile | undefined {
 		const open = this.#open;
 		const f = open?.disk.file;
@@ -771,7 +771,7 @@ export class Workspace {
 		};
 	}
 
-	/** A subfolder's (`dir`, '' for the folder itself) files of a type that open together, with their companions (togetherIn). */
+	/** Lists a subfolder's (`dir`, '' for the folder itself) files of a type that open together, with their companions (togetherIn). */
 	togetherIn(id: string, dir: string, type: FileType) {
 		const files = this.opened.find((o) => o.entry.id === id)?.files ?? [];
 		const group = togetherIn(files, dir).find((g) => g.type === type);
@@ -784,7 +784,7 @@ export class Workspace {
 	}
 
 	/**
-	 * A file by its path from the open file (`clips/intro.mp3`, `../assets/logo.png`, `/img/a.png`
+	 * Gets a file by its path from the open file (`clips/intro.mp3`, `../assets/logo.png`, `/img/a.png`
 	 * from the opened folder's root), within the opened folder (folderPath): what the data's links
 	 * to sounds and images read. Undefined for a single file, which has no folder.
 	 */
@@ -806,7 +806,7 @@ export class Workspace {
 	}
 
 	/**
-	 * Hints, CSS, a schema or a labels file written beside the open file: in a folder without asking, for a
+	 * Writes hints, CSS, a schema or a labels file beside the open file: in a folder without asking, for a
 	 * single file to the file picked or saved for it. `needs-pick` when a single file has none
 	 * yet, or one it may only read, which only a click on {@link pickSidecar} can settle.
 	 */
@@ -871,7 +871,7 @@ export class Workspace {
 	}
 }
 
-/** `exports/orders.json` → `exports`, `orders.json`. */
+/** Splits a path: `exports/orders.json` → `exports`, `orders.json`. */
 const splitPath = (path: string): [dir: string, name: string] => [
 	folderOf(path),
 	baseName(path)
@@ -879,13 +879,13 @@ const splitPath = (path: string): [dir: string, name: string] => [
 const joinPath = (dir: string, name: string) => (dir ? `${dir}/${name}` : name);
 
 /**
- * What can sit beside a data file: its hints, its CSS, its JSON Schema, its own labels in every
+ * Names what can sit beside a data file: its hints, its CSS, its JSON Schema, its own labels in every
  * language (`ownLabels`), or its labels in one language.
  */
 export type Sidecar =
 	'hints' | 'css' | 'schema' | 'ownLabels' | `labels:${string}`;
 
-/** What the save picker offers for a sidecar: its kind of file, by name and extension. */
+/** Names what the save picker offers for a sidecar: its kind of file, by name and extension. */
 function pickerType(kind: Sidecar): FilePickerAcceptType {
 	if (kind === 'css')
 		return { description: 'CSS', accept: { 'text/css': ['.css'] } };

@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { decodeBytes, readAs, readFile, readFiles, sampleLine } from './decode';
 import { install, uninstall } from '../plugins';
 
-/** Text as a single-byte encoding writes it, from that encoding's own decoding table. */
+/** Encodes text as a single-byte encoding writes it, from that encoding's own decoding table. */
 function encode(text: string, encoding: string): Uint8Array {
 	const table = new TextDecoder(encoding).decode(
 		Uint8Array.from({ length: 256 }, (_, i) => i)
@@ -54,13 +54,13 @@ describe('decodeBytes', () => {
 		expect(again.decoded.text).not.toBe(CSV);
 	});
 
-	// "姓名,金额\n张三,100\n" in GBK: short enough that the detector can't separate the scripts.
+	// Holds "姓名,金额\n张三,100\n" in GBK: short enough that the detector can't separate the scripts.
 	const GBK_SAMPLE = Uint8Array.from([
 		0xd0, 0xd5, 0xc3, 0xfb, 0x2c, 0xbd, 0xf0, 0xb6, 0xee, 0x0a, 0xd5, 0xc5,
 		0xc8, 0xfd, 0x2c, 0x31, 0x30, 0x30, 0x0a
 	]);
 
-	/** The encodings the detector rates as sure as its best. */
+	/** Lists the encodings the detector rates as sure as its best. */
 	const tiedAtTop = (bytes: Uint8Array) => {
 		const { candidates } = decodeBytes(bytes);
 		return candidates!
@@ -85,7 +85,7 @@ describe('decodeBytes', () => {
 		expect(decodeBytes(GBK_SAMPLE, 'en-US').encoding).toBe(plain.encoding);
 	});
 
-	// "日本語\n" in EUC-JP: Big5, EUC-JP, EUC-KR and GB18030 all fit equally.
+	// Holds "日本語\n" in EUC-JP: Big5, EUC-JP, EUC-KR and GB18030 all fit equally.
 	const EUC_JP_SAMPLE = Uint8Array.from([
 		0xc6, 0xfc, 0xcb, 0xdc, 0xb8, 0xec, 0x0a
 	]);
@@ -148,7 +148,7 @@ describe('readFiles', () => {
 });
 
 describe('readFile: the bytes decide, the name proposes', () => {
-	/** Two kinds a `.blob` may be, each knowing its own first byte, and one that reads only the ends. */
+	/** Builds one of two kinds a `.blob` may be, each knowing its own first byte, or one that reads only the ends. */
 	const kind = (
 		name: string,
 		first: number,

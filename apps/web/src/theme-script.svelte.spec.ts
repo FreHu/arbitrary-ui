@@ -12,7 +12,7 @@ afterEach(() => {
 	delete document.documentElement.dataset.theme;
 });
 
-/** What theme.js sets, run as the page runs it, with `choice` kept. */
+/** Runs theme.js as the page runs it, with `choice` kept, and returns what it sets. */
 function themeFor(choice: string) {
 	localStorage.setItem(THEME_KEY, choice);
 	new Function(script)();

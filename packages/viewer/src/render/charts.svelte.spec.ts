@@ -223,7 +223,7 @@ describe('scatter plot', () => {
 	});
 });
 
-/** What the next copy puts on the clipboard. */
+/** Reads what the next copy puts on the clipboard. */
 const copied = () => {
 	let text = '';
 	navigator.clipboard.writeText = async (t: string) => {

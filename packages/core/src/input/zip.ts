@@ -1,9 +1,9 @@
-// A zip archive (PKWARE's APPNOTE.TXT), written without a library: each file deflated by the
+// Writes a zip archive (PKWARE's APPNOTE.TXT) without a library: each file deflated by the
 // browser's own CompressionStream, or stored when that doesn't make it smaller. No zip64, so
 // under 4 GB and 65,535 files; no encryption.
 
 export interface ZipFile {
-	/** Its path in the archive, with `/` between folders. */
+	/** Holds its path in the archive, with `/` between folders. */
 	name: string;
 	data: string | Uint8Array;
 }
@@ -18,7 +18,7 @@ const CRC_TABLE = (() => {
 	return t;
 })();
 
-/** The CRC-32 a zip stores of each file (the one gzip and PNG use). */
+/** Computes the CRC-32 a zip stores of each file (the one gzip and PNG use). */
 export function crc32(bytes: Uint8Array): number {
 	let c = 0xffffffff;
 	for (let i = 0; i < bytes.length; i++)
@@ -33,7 +33,7 @@ async function deflateRaw(bytes: Uint8Array<ArrayBuffer>): Promise<Uint8Array> {
 	return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
-/** MS-DOS date and time, as zip keeps them: local time, to two seconds, from 1980. */
+/** Turns a date into the MS-DOS date and time, as zip keeps them: local time, to two seconds, from 1980. */
 function dosTime(d: Date): { time: number; date: number } {
 	const year = Math.max(1980, d.getFullYear());
 	return {
@@ -42,12 +42,12 @@ function dosTime(d: Date): { time: number; date: number } {
 	};
 }
 
-/** Bit 11: names and comments are UTF-8. */
+/** Marks names and comments as UTF-8: bit 11. */
 const UTF8 = 0x0800;
 const STORED = 0;
 const DEFLATED = 8;
 
-/** The files as one zip archive, each dated `at`. */
+/** Packs the files into one zip archive, each dated `at`. */
 export async function zip(
 	files: ZipFile[],
 	at = new Date()

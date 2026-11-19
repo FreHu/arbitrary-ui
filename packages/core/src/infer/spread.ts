@@ -1,4 +1,4 @@
-/** How a group's values spread: the middle half in a box, whiskers to the rest, outliers apart. */
+/** Describes how a group's values spread: the middle half in a box, whiskers to the rest, outliers apart. */
 export interface Spread {
 	count: number;
 	min: number;
@@ -6,14 +6,14 @@ export interface Spread {
 	median: number;
 	q3: number;
 	max: number;
-	/** The furthest values within 1.5 box-lengths of the box (Tukey's fences). */
+	/** Holds the furthest values within 1.5 box-lengths of the box (Tukey's fences). */
 	low: number;
 	high: number;
-	/** Values beyond the fences. */
+	/** Holds values beyond the fences. */
 	outliers: number[];
 }
 
-/** Quantile by linear interpolation between the closest ranks, of values sorted ascending. */
+/** Computes a quantile by linear interpolation between the closest ranks, of values sorted ascending. */
 function quantile(sorted: number[], q: number): number {
 	const at = (sorted.length - 1) * q;
 	const i = Math.floor(at);
@@ -23,7 +23,7 @@ function quantile(sorted: number[], q: number): number {
 	);
 }
 
-/** Undefined without a finite value. */
+/** Returns undefined without a finite value. */
 export function spread(values: number[]): Spread | undefined {
 	const sorted = values.filter(Number.isFinite).sort((a, b) => a - b);
 	if (!sorted.length) return undefined;

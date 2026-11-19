@@ -1,15 +1,16 @@
 import { isMap, isScalar, parseDocument, visit, type Node } from 'yaml';
 
+/** Matches words YAML 1.1 (PyYAML, older tools) reads as booleans or null: `no:` becomes the key `false`. */
+const YAML_1_1_WORDS = /^(y|n|yes|no|on|off|true|false|null|~)$/i;
+
 /**
- * A catalog's source as translators write it, `en.yaml`: messages grouped in sections (`app:`,
+ * Reads a catalog's source as translators write it, `en.yaml`: messages grouped in sections (`app:`,
  * `chart:`), comments for context, long messages over several lines. `scripts/i18n.ts` writes
  * the `en.json` the app reads, keys flattened back to `app.empty`.
  *
  * Every message is quoted or a block (`|`, `>`): unquoted, YAML reads an ICU message's leading
  * `{` as a mapping and ` #` as the start of a comment, and cuts the message short without a word.
  */
-/** Words YAML 1.1 (PyYAML, older tools) reads as booleans or null: `no:` becomes the key `false`. */
-const YAML_1_1_WORDS = /^(y|n|yes|no|on|off|true|false|null|~)$/i;
 
 export function catalogFromYaml(text: string): {
 	messages: Record<string, string>;

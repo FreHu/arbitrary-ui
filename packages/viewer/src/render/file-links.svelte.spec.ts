@@ -9,7 +9,7 @@ import './layout.css';
 const DOC =
 	'# Links\n\n[setup](setup.md#install) [missing](nowhere.md) [up](../../x.md) [docs](./) [web](https://example.com/)\n';
 
-/** Whether a click on the link reached the browser: the page didn't take it. */
+/** Tells whether a click on the link reached the browser: the page didn't take it. */
 function followed() {
 	const seen: boolean[] = [];
 	const listen = (e: MouseEvent) => seen.push(!e.defaultPrevented);
@@ -19,7 +19,7 @@ function followed() {
 	return seen;
 }
 
-/** DOC, with every link answered by `answer`; `asked` gets each address. */
+/** Renders DOC, with every link answered by `answer`; `asked` gets each address. */
 function showDoc(answer: (href: string) => LinkOpened, asked: string[] = []) {
 	return render(Preview, {
 		value: parseMarkdown(DOC),
@@ -30,7 +30,7 @@ function showDoc(answer: (href: string) => LinkOpened, asked: string[] = []) {
 	});
 }
 
-/** The note under a link, its text; null while there is none. */
+/** Reads the note under a link, its text; null while there is none. */
 const note = () =>
 	document.querySelector('.au-link-note[role=status]')?.textContent ?? null;
 

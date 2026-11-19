@@ -8,9 +8,9 @@
 	export interface Slice {
 		label: string;
 		value: number;
-		/** Formatted value for the legend and tooltip. */
+		/** Holds the value formatted for the legend and tooltip. */
 		display: string;
-		/** The folded tail, drawn neutral. */
+		/** Marks the folded tail, drawn neutral. */
 		other?: boolean;
 	}
 
@@ -51,7 +51,7 @@
 	import './palette.css';
 
 	/**
-	 * A pie, its legend beside it. Right-click to put the slices largest first or take it along as
+	 * Draws a pie, its legend beside it. Right-click to put the slices largest first or take it along as
 	 * a picture or its values as CSV; `menu` adds the caller's own lines above those.
 	 */
 	let {
@@ -67,7 +67,7 @@
 	let largestFirst = $state(false);
 	let figure = $state<HTMLElement>();
 
-	/** The slices in the order the reader chose, "Other" last whatever the order. */
+	/** Lists the slices in the order the reader chose, "Other" last whatever the order. */
 	const slices = $derived(
 		largestFirst
 			? [...given].sort(
@@ -76,7 +76,7 @@
 			: given
 	);
 
-	/** The slices as CSV: each one's name, amount and share of the whole. */
+	/** Turns the slices into CSV: each one's name, amount and share of the whole. */
 	const csvRows = () => [
 		[t('chart.pieSlice'), t('chart.pieValue'), t('chart.pieShare')],
 		...slices.map((s) => [s.label, s.value, pct(s.value)])
@@ -100,7 +100,7 @@
 	const total = $derived(slices.reduce((n, s) => n + s.value, 0));
 	const hasOther = $derived(!!slices.at(-1)?.other);
 
-	/** Slot colour by position; colours follow the fixed categorical order, "Other" is neutral. */
+	/** Picks the slot colour by position; colours follow the fixed categorical order, "Other" is neutral. */
 	const fill = (i: number) => seriesFill(i, slices.length, !!hasOther);
 
 	const arcs = $derived.by(() => {

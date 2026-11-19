@@ -1,11 +1,11 @@
 <script lang="ts">
-	// The site's pages' header: the name home, their sections, and the way into the app.
+	// Shows the site's pages' header: the name home, their sections, and the way into the app.
 	import { resolve } from '$app/paths';
 	import Logo from '@arbitrary-ui/viewer/render/Logo.svelte';
 
 	export interface SiteLink {
 		route: '/' | '/business';
-		/** A section on that page. */
+		/** Names a section on that page. */
 		hash?: string;
 		label: string;
 	}

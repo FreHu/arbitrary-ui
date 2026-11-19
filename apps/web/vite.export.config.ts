@@ -7,7 +7,7 @@ import Icons from 'unplugin-icons/vite';
 import { defineConfig, type Plugin } from 'vite';
 import { RUNTIME_FILES, RUNTIME_NAME } from './src/export/runtime-files.ts';
 
-/** An exported page carries its own language's messages (see page.ts): the bundled catalogs stay out. */
+/** Leaves the bundled catalogs out: an exported page carries its own language's messages (see page.ts). */
 const noBundledCatalogs: Plugin = {
 	name: 'no-bundled-catalogs',
 	enforce: 'pre',

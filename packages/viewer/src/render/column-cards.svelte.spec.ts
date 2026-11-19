@@ -5,12 +5,12 @@ import nested from '@arbitrary-ui/examples/01-tables/02-orders-with-nested-objec
 import { menuLines, rightClick, showReporting, table } from './table-testing';
 
 const chooser = () => page.getByRole('button', { name: /^Choose columns/ });
-/** The outer table's headings, not those of tables inside it. */
+/** Reads the outer table's headings, not those of tables inside it. */
 const headings = () =>
 	[...table().querySelectorAll(':scope > thead th[data-key]')].map((th) =>
 		th.getAttribute('data-key')
 	);
-/** Each row's details, the keys of the fields under it. */
+/** Reads each row's details: the keys of the fields under it. */
 const detailKeys = () =>
 	[...table().querySelectorAll(':scope > tbody > tr.au-detail')].map((tr) =>
 		[...tr.querySelectorAll('.details > [data-key]')].map((d) =>

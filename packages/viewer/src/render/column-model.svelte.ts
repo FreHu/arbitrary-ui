@@ -73,26 +73,26 @@ import { signedChange } from './comparison';
 import { fieldKind } from './field-kinds';
 import { aggregateLabel, type Delta } from './table-view';
 
-/** What a table hands its columns: its data and hints, and where it sits in the document. */
+/** Holds what a table hands its columns: its data and hints, and where it sits in the document. */
 export interface ColumnModelHost {
-	/** The rows as given, before projections and conversions. */
+	/** Holds the rows as given, before projections and conversions. */
 	rows: () => Row[];
-	/** The data's own columns. */
+	/** Holds the data's own columns. */
 	columns: () => ColumnKey[];
 	hint: () => Hint | undefined;
 	path: () => Path;
-	/** Hints layered over the resolved ones, e.g. a grouped view's already-converted sums. */
+	/** Layers hints over the resolved ones, e.g. a grouped view's already-converted sums. */
 	overrides: () => Record<string, Hint> | undefined;
 	pivot: () => PivotKind | false;
-	/** Header names for synthetic columns, e.g. a grouped view's counts. */
+	/** Gives header names to synthetic columns, e.g. a grouped view's counts. */
 	labels: () => Record<string, string> | undefined;
 	settings: RenderSettings;
-	/** This table's place in the document (see layoutKey): what the reader changed is kept under it. */
+	/** Holds this table's place in the document (see layoutKey): what the reader changed is kept under it. */
 	layout: string;
 }
 
 /**
- * A table's columns: the data's, fields pulled up, money converted; which show, in what order,
+ * Holds a table's columns: the data's, fields pulled up, money converted; which show, in what order,
  * pinned or as details; their hints, labels, kinds and ranges; and what the reader changed of
  * them from the menu, over the hints. Works on all the rows, never on what a search or filter
  * leaves, so a column doesn't change as the reader narrows the rows.
@@ -105,24 +105,24 @@ export class ColumnModel {
 	 * from dotted paths in a `columns` hint or from the right-click menu.
 	 */
 	userProjections = $state<string[]>([]);
-	/** Menu choices of date style per column, layered over the hints. */
+	/** Holds menu choices of date style per column, layered over the hints. */
 	readonly userDateFormats = new SvelteMap<string, DateFormat>();
-	/** Menu choices; `null` turns off a conversion that came from a hint. */
+	/** Holds menu choices; `null` turns off a conversion that came from a hint. */
 	readonly userConversions = new SvelteMap<string, Conversion | null>();
-	/** Hidden (`true`) or shown from the menu: over the hints, and the rare-column rule. */
+	/** Marks a column hidden (`true`) or shown from the menu, over the hints, and the rare-column rule. */
 	readonly userHidden: SvelteMap<string, boolean>;
-	/** Pins from the menu; a hint's `pinned` otherwise, and a comparison's key column. */
+	/** Holds pins from the menu; a hint's `pinned` otherwise, and a comparison's key column. */
 	readonly userPins: SvelteMap<string, PinSide | false>;
-	/** Detail columns from the menu; a hint's `detail` otherwise. */
+	/** Holds detail columns from the menu; a hint's `detail` otherwise. */
 	readonly userDetails: SvelteMap<string, boolean>;
-	/** Widths in px a column's edge was dragged to; `null`, fitted to its content by a double-click. */
+	/** Holds the widths in px a column's edge was dragged to; `null`, fitted to its content by a double-click. */
 	readonly userWidths: SvelteMap<string, number | null>;
-	/** Menu choices; `null` turns off an aggregate that came from a hint. */
+	/** Holds menu choices; `null` turns off an aggregate that came from a hint. */
 	readonly userAggregates = new SvelteMap<string, Aggregate | null>();
-	/** Colour scales from the menu; `null` turns off one a hint set. */
+	/** Holds colour scales from the menu; `null` turns off one a hint set. */
 	readonly userScales = new SvelteMap<string, ColorScale | null>();
 	/**
-	 * The data's own columns that few rows fill, hidden to start with (rareColumns); added ones
+	 * Holds the data's own columns that few rows fill, hidden to start with (rareColumns); added ones
 	 * (conversions, projections) aren't in the rows yet.
 	 */
 	readonly #rare: Set<ColumnKey>;
@@ -154,7 +154,7 @@ export class ColumnModel {
 		});
 	}
 
-	/** Per-column hint, resolved for "any row" so index-specific rules don't hit whole columns. */
+	/** Resolves the per-column hint for "any row" so index-specific rules don't hit whole columns. */
 	resolveColumnHint = (c: ColumnKey): Hint | undefined => {
 		const resolved =
 			c === KEY_COLUMN || c === VALUE_COLUMN
@@ -172,7 +172,7 @@ export class ColumnModel {
 		)
 	);
 
-	/** Pulled up by the hints rather than the menu. */
+	/** Lists the projections pulled up by the hints rather than the menu. */
 	readonly hintedProjections: string[] = $derived.by(() => {
 		const hint = this.#host.hint();
 		return [...(hint?.columns ?? []), ...(hint?.add ?? [])];
@@ -186,11 +186,11 @@ export class ColumnModel {
 		orderWithProjections(this.#host.columns(), this.projections)
 	);
 
-	/** The object a projected cell came from, so its siblings (e.g. `currency`) apply. */
+	/** Finds the object a projected cell came from, so its siblings (e.g. `currency`) apply. */
 	parentOf = (row: Row, c: ColumnKey) =>
 		this.projected.parents.get(row.key)?.get(c) ?? row.cells;
 
-	/** A joined list's items, each formatted like its field; undefined for other cells. */
+	/** Formats a joined list's items, each like its field; returns undefined for other cells. */
 	listShown = (row: Row, c: ColumnKey): string | undefined => {
 		const values = this.projected.items.get(row.key)?.get(c);
 		const list = values && listProjection(c);
@@ -222,7 +222,7 @@ export class ColumnModel {
 		)
 	);
 
-	/** A column whose first values format as dates. */
+	/** Tells whether a column's first values format as dates. */
 	isDateColumn = (c: ColumnKey): boolean =>
 		isDateColumn(
 			this.rows,
@@ -250,7 +250,7 @@ export class ColumnModel {
 		addConvertedColumns(this.projected.rows, this.conversions)
 	);
 
-	/** Every row, with its pulled-up fields and converted amounts. */
+	/** Holds every row, with its pulled-up fields and converted amounts. */
 	readonly rows = $derived(this.converted.rows);
 	readonly convertedFrom = $derived(
 		new Map([...this.converted.columns].map(([src, key]) => [key, src]))
@@ -300,7 +300,7 @@ export class ColumnModel {
 		return rows.every((r) => r.cells.__typename === first);
 	});
 
-	/** The table's columns, in hint order, hidden ones too (see isHidden): the column menu lists them all. */
+	/** Lists the table's columns, in hint order, hidden ones too (see isHidden): the column menu lists them all. */
 	readonly available = $derived.by(() => {
 		const hint = this.#host.hint();
 		const ordered = hintedOrder(
@@ -317,13 +317,13 @@ export class ColumnModel {
 		);
 	});
 
-	/** Few rows fill it, so it starts hidden (see rareColumns). */
+	/** Tells whether few rows fill the column, so it starts hidden (see rareColumns). */
 	isRare = (c: ColumnKey) => this.#rare.has(c);
-	/** Hidden: by the menu, else by the hints, else as a rare column. Listed in the menu either way. */
+	/** Tells whether a column is hidden: by the menu, else by the hints, else as a rare column. Listed in the menu either way. */
 	isHidden = (c: ColumnKey) =>
 		this.userHidden.get(c) ?? this.columnHints.get(c)?.hidden ?? this.isRare(c);
 
-	/** Shown in full on a line under each row instead of in a column of its own. */
+	/** Tells whether a column is shown in full on a line under each row instead of in a column of its own. */
 	isDetail = (c: ColumnKey) =>
 		this.userDetails.get(c)
 		?? this.columnHints.get(c)?.detail
@@ -340,7 +340,7 @@ export class ColumnModel {
 	};
 
 	/**
-	 * Every column, detail ones last: search, sorting and filters see them all, while the header
+	 * Lists every column, detail ones last: search, sorting and filters see them all, while the header
 	 * and the cells stop before the details (see `details`), so indexes into this stay aligned.
 	 */
 	readonly columns = $derived.by(() => {
@@ -355,12 +355,12 @@ export class ColumnModel {
 	});
 
 	readonly details = $derived(this.columns.filter(this.isDetail));
-	/** Every shown column below its row: each row reads as a card of fields. */
+	/** Tells whether every shown column sits below its row, so each row reads as a card of fields. */
 	readonly cards = $derived(
 		this.columns.length > 0 && this.details.length === this.columns.length
 	);
 
-	/** Per detail column, the kind its icon shows: its first filled value's, the same in every row. */
+	/** Holds, per detail column, the kind its icon shows: its first filled value's, the same in every row. */
 	readonly detailKinds = $derived.by(
 		() =>
 			new Map(
@@ -381,10 +381,10 @@ export class ColumnModel {
 			)
 	);
 
-	/** The detail choices before cards were turned on, for turning them off again. */
+	/** Remembers the detail choices from before cards were turned on, for turning them off again. */
 	#beforeCards: [string, boolean][] | undefined;
 
-	/** Cards on: every shown column a detail. Off: the choices from before, else every one a column. */
+	/** Turns cards on (every shown column a detail) or off (the choices from before, else every one a column). */
 	setCards = (on: boolean) => {
 		if (on) {
 			this.#beforeCards = [...this.userDetails];
@@ -402,7 +402,7 @@ export class ColumnModel {
 			for (const c of this.columns) this.userDetails.set(c, false);
 	};
 
-	/** Hidden → shown as a detail; a detail → a column; a column → a detail. */
+	/** Cycles a column: hidden → shown as a detail; a detail → a column; a column → a detail. */
 	toggleDetail = (c: ColumnKey) => {
 		if (this.isHidden(c)) {
 			this.userHidden.set(c, false);
@@ -419,7 +419,7 @@ export class ColumnModel {
 	);
 
 	readonly hiddenCount = $derived(this.available.length - this.columns.length);
-	/** The hidden columns' headings, in the menu's order. */
+	/** Lists the hidden columns' headings, in the menu's order. */
 	readonly hiddenLabels = $derived(
 		this.available.filter(this.isHidden).map((c) => this.labelOf(c))
 	);
@@ -432,7 +432,7 @@ export class ColumnModel {
 			? (this.userScales.get(c) ?? undefined)
 			: this.columnHints.get(c)?.scale;
 
-	/** A cell's colour by value (see scale.ts), for the cells of a column with a scale. */
+	/** Gives a cell's colour by value (see scale.ts), for the cells of a column with a scale. */
 	cellScale = (
 		c: ColumnKey,
 		v: unknown,
@@ -463,7 +463,7 @@ export class ColumnModel {
 		if (c === NOTE_COLUMN) return t('table.note');
 	}
 
-	/** A column's heading: given by the caller, ours, a derived column's, or its hint's or key's. */
+	/** Finds a column's heading: given by the caller, ours, a derived column's, or its hint's or key's. */
 	labelOf = (c: ColumnKey): Label => {
 		const given =
 			this.#host.labels()?.[c] ?? this.#ownLabel(c) ?? this.#derivedLabel(c);
@@ -472,12 +472,12 @@ export class ColumnModel {
 			: asLabel(given);
 	};
 
-	/** A field's heading as its own column would show it, labels files included. */
+	/** Finds a field's heading as its own column would show it, labels files included. */
 	#fieldLabel = (k: string) =>
 		this.#host.labels()?.[k]
 		?? keyLabel(k, this.#host.settings.format, this.baseHints.get(k)?.label);
 
-	/** A list or time projection's own heading, unless a hint names it or names are shown raw. */
+	/** Finds a list or time projection's own heading, unless a hint names it or names are shown raw. */
 	#derivedLabel(c: ColumnKey): string | undefined {
 		if (
 			this.columnHints.get(c)?.label
@@ -495,7 +495,7 @@ export class ColumnModel {
 		this.userProjections = this.userProjections.filter((p) => p !== column);
 	}
 
-	/** The fields `column` can lend the table, ticked while shown as columns. */
+	/** Lists the fields `column` can lend the table, ticked while shown as columns. */
 	addableFields(column: ColumnKey) {
 		const paths = addablePaths(
 			this.#host.rows(),
@@ -575,7 +575,7 @@ export class ColumnModel {
 	}
 
 	readonly headers = $derived(this.columns.map(this.labelOf));
-	/** The schema's required columns that no row holds: no cell can carry their flag. */
+	/** Lists the schema's required columns that no row holds: no cell can carry their flag. */
 	readonly missingColumns = $derived.by(() =>
 		this.#host.pivot()
 			? undefined
@@ -586,7 +586,7 @@ export class ColumnModel {
 				)
 	);
 
-	/** Per column, what its totals can be (see aggregatesFor), from its first filled value. */
+	/** Works out, per column, what its totals can be (see aggregatesFor), from its first filled value. */
 	readonly #kinds = $derived.by(
 		() =>
 			new Map(
@@ -604,7 +604,7 @@ export class ColumnModel {
 
 	kindOf = (c: ColumnKey): ColumnKind => this.#kinds.get(c) ?? 'other';
 
-	/** Per shown column, whether it holds amounts: right-aligned, coloured, charted. */
+	/** Decides, per shown column, whether it holds amounts: right-aligned, coloured, charted. */
 	readonly numeric = $derived(
 		this.columns.map((c) => {
 			const f = this.columnHints.get(c)?.format;
@@ -640,7 +640,7 @@ export class ColumnModel {
 	);
 
 	/**
-	 * Per shown column, why its values show only as written, when they may mean more (a duration
+	 * Explains, per shown column, why its values show only as written, when they may mean more (a duration
 	 * without a unit): its heading says so once, rather than every cell. Judged on the first value.
 	 */
 	readonly unclear = $derived(
@@ -660,14 +660,14 @@ export class ColumnModel {
 		})
 	);
 
-	/** Per numeric column, over all rows so a cell's colour doesn't shift between pages. */
+	/** Holds the range per numeric column, over all rows so a cell's colour doesn't shift between pages. */
 	readonly ranges = $derived(
 		this.columns.map((c, i) =>
 			this.numeric[i] ? numericRange(this.rows, c) : undefined
 		)
 	);
 
-	/** What a column's colour runs over: its `range` hint (a schema's minimum and maximum), else its values. */
+	/** Finds what a column's colour runs over: its `range` hint (a schema's minimum and maximum), else its values. */
 	readonly colourRanges = $derived(
 		this.columns.map((c, i) => {
 			const r = this.columnHints.get(c)?.range;
@@ -675,13 +675,13 @@ export class ColumnModel {
 		})
 	);
 
-	/** A value's place in its column's colour range, held to it: data past a schema's bounds stays at an end. */
+	/** Finds a value's place in its column's colour range, held to it: data past a schema's bounds stays at an end. */
 	colourPosition = (v: unknown, i: number) => {
 		const p = rangePosition(v, this.colourRanges[i]);
 		return p === undefined ? undefined : clamp01(p);
 	};
 
-	/** How much a number moved, signed, formatted as `c` formats values; none when it didn't. */
+	/** Formats how much a number moved, signed, as `c` formats values; none when it didn't. */
 	signed = (
 		c: ColumnKey | 'count',
 		old: unknown,
@@ -702,7 +702,7 @@ export class ColumnModel {
 		);
 
 	/**
-	 * A money column whose rows don't share one currency, so its sums add unlike amounts. Judged on
+	 * Finds a money column whose rows don't share one currency, so its sums add unlike amounts. Judged on
 	 * the rows that are summed: filtered to EUR, a column of mixed currencies sums plainly.
 	 */
 	mixedMoney = (c: ColumnKey, of: Row[]): boolean => {

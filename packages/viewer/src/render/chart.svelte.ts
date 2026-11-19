@@ -1,11 +1,11 @@
 import { slotVar } from './palette';
 
-/** `v` as a share of `of`: one decimal under 10%, none above; a dash when there is no total. */
+/** Turns `v` into a share of `of`: one decimal under 10%, none above; a dash when there is no total. */
 export const share = (v: number, of: number) =>
 	of ? `${((v / of) * 100).toFixed(v / of < 0.1 ? 1 : 0)}%` : '—';
 
 /**
- * A value axis from `lo` to `hi` in percent of the plot: `at` places a value, `span` sizes a
+ * Builds a value axis from `lo` to `hi` in percent of the plot: `at` places a value, `span` sizes a
  * length. An empty range counts as 1 wide.
  */
 export function percentScale(lo: number, hi: number) {
@@ -22,12 +22,12 @@ export function percentScale(lo: number, hi: number) {
 export const labelStride = (slot: number, gap: number) =>
 	Math.max(1, Math.ceil(gap / Math.max(slot, 0.001)));
 
-/** Palette slot by position; the last one is the neutral "Other" when the series fold into it. */
+/** Picks the palette slot by position; the last one is the neutral "Other" when the series fold into it. */
 export const seriesFill = (i: number, count: number, other: boolean) =>
 	`var(${slotVar(other && i === count - 1 ? 'other' : i)})`;
 
 /**
- * What the pointer is over and where, relative to `box`, for a chart's tooltip. A mouse shows it
+ * Tracks what the pointer is over and where, relative to `box`, for a chart's tooltip. A mouse shows it
  * by hovering. A finger has no hover: a tap shows it and it stays after the finger lifts, until a
  * tap on another mark or anywhere outside `box`. A finger dragging over the chart is scrolling.
  */
@@ -43,7 +43,7 @@ export class PointerTip<T> {
 			this.leave();
 	};
 
-	/** The pointer handlers for one mark; `follow: false` for one whose tooltip doesn't move. */
+	/** Builds the pointer handlers for one mark; `follow: false` for one whose tooltip doesn't move. */
 	on(active: T, follow = true) {
 		return {
 			onpointermove: (e: PointerEvent) => {

@@ -1,4 +1,4 @@
-// The quality check's work, the same in its worker (quality.worker.ts) and on the page when
+// Does the quality check's work, the same in its worker (quality.worker.ts) and on the page when
 // there is none: decoded samples in, chunk by chunk, what they show out. Imports no UI, so the
 // worker's inline bundle stays small.
 import type { Handler } from '@arbitrary-ui/viewer/render/worker-channel';
@@ -17,7 +17,7 @@ export type QualityOut =
 	| { type: 'progress'; samples: number }
 	| { type: 'done'; analysis: QualityAnalysis };
 
-/** Samples read between replies: a progress step, and on the page a pause to draw it. */
+/** Sets the samples read between replies: a progress step, and on the page a pause to draw it. */
 const STEP = 1 << 20;
 
 export const qualityWork: Handler<QualityIn, QualityOut> = (reply, signal) => {

@@ -30,7 +30,7 @@ const doc = {
 };
 
 const paths = (hits: ValueHit[]) => hits.map((h) => h.path);
-/** Each hit's text with its matches in brackets. */
+/** Writes each hit's text with its matches in brackets. */
 const marked = (hits: ValueHit[]) =>
 	hits.map(({ text, ranges, cutStart, cutEnd }) => {
 		let out = '';

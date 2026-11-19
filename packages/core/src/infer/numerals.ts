@@ -1,12 +1,12 @@
 /**
- * Numbers written the way a locale writes them, read back: `1 234,56` (Czech), `1.234.567,8`
+ * Reads back numbers written the way a locale writes them: `1 234,56` (Czech), `1.234.567,8`
  * (German), `1’234.5` (Swiss), `1,23,456` (Indian), `١٬٢٣٤٫٥` (Arabic), with any numbering system's
  * digits. What locales write is CLDR's, as the browser's Intl.NumberFormat formats it; the spec
  * reads back what every locale it knows writes.
  */
 import { escapeRegExp } from './guards';
 
-/** The digits of every numbering system the browser formats, as their values. */
+/** Holds the digits of every numbering system the browser formats, as their values. */
 const DIGITS = (() => {
 	const m = new Map<string, string>();
 	for (const ns of Intl.supportedValuesOf('numberingSystem')) {
@@ -21,12 +21,12 @@ const DIGITS = (() => {
 
 const GROUPS = [',', '.', ' ', '\u00a0', '\u202f', "'", '’', '٬'];
 const DECIMALS = ['.', ',', '٫'];
-/** Direction marks some locales put before a minus. */
+/** Matches the direction marks some locales put before a minus. */
 const BIDI_MARKS = /[\u200e\u200f\u061c]/g;
 const OTHER_DIGIT = /\P{ASCII}/gu;
 const STARTS_AS_NUMBER = /^[\u200e\u200f\u061c]*[-−]?\p{Nd}/u;
 
-/** A cell with ASCII digits and an ASCII minus; its separators as they were. */
+/** Rewrites a cell with ASCII digits and an ASCII minus, its separators as they were. */
 const normalize = (cell: string) =>
 	cell
 		.replace(BIDI_MARKS, '')
@@ -39,7 +39,7 @@ interface Convention {
 }
 
 /**
- * Groups of three, or India's (the last three, then twos), or none; no leading zero, which an ID
+ * Lists the ways to group digits: groups of three, or India's (the last three, then twos), or none; no leading zero, which an ID
  * or a ZIP code has. At most 15 digits before the decimal, as JSON numbers stay exact.
  */
 const CONVENTIONS: Convention[] = DECIMALS.flatMap((decimal) =>
@@ -58,7 +58,7 @@ const read = (cell: string, c: Convention) =>
 	Number(cell.split(c.group).join('').replace(c.decimal, '.'));
 
 /**
- * A column's cells as numbers, when every cell reads as a number by one convention and every
+ * Reads a column's cells as numbers, when every cell reads as a number by one convention and every
  * convention that reads them all agrees on the values: `1,234` alone could be a thousand or a
  * decimal, so it stays text. A column of same-length grouped numbers without decimals stays
  * text too: `777 123 456` is a phone number, not an amount. `commaDecimal: false` where a comma

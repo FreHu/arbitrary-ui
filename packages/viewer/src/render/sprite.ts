@@ -1,5 +1,5 @@
-// Icons a table repeats in every row or column (a boolean's mark, each heading's sort and filter,
-// the kind before each field's label): defined once per page in IconSprite and drawn by SpriteIcon
+// Defines the icons a table repeats in every row or column (a boolean's mark, each heading's sort and filter,
+// the kind before each field's label) once per page in IconSprite, drawn by SpriteIcon
 // with <use>, instead of a copy of the same paths in each cell. A 25-row page carried 13 KB of them.
 import IconAtSign from '~icons/lucide/at-sign';
 import IconBanknote from '~icons/lucide/banknote';

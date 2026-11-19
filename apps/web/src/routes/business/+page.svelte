@@ -11,7 +11,7 @@
 	import Prose from '../Prose.svelte';
 	import SiteHeader from '../SiteHeader.svelte';
 
-	/** What a company stops paying for, in the people who'd otherwise do it. */
+	/** Lists what a company stops paying for, in the people who'd otherwise do it. */
 	const VALUE = [
 		{
 			title: 'Fewer “can you look at this JSON” tickets',
@@ -82,7 +82,7 @@
 		}
 	];
 
-	/** The short version of docs/security.md, each fact something the code does and a test holds. */
+	/** Holds the short version of docs/security.md, each fact something the code does and a test holds. */
 	const SECURITY = [
 		'No backend, no account, no analytics. Files are read and shown in the browser.',
 		'The page’s Content Security Policy forbids sending data to any other site.',

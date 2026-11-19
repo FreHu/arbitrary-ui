@@ -1,4 +1,4 @@
-// What a sound file says about itself: its tags (title, artist, album, cover…) and its stream
+// Reads what a sound file says about itself: its tags (title, artist, album, cover…) and its stream
 // (sample rate, channels, bit depth, length), read from the bytes without a library. The formats
 // are small and specified: ID3v2 (id3.org, v2.2 to v2.4) and ID3v1 in MP3s, metadata blocks in
 // FLAC (xiph.org/flac/format.html) with Vorbis comments, Vorbis comments in Ogg Vorbis and Opus,
@@ -19,26 +19,26 @@ export interface SoundTags {
 	albumArtist?: string;
 	composer?: string;
 	year?: string;
-	/** "8/9": the track, and the album's count when known. */
+	/** Holds the track as "8/9", with the album's count when known. */
 	track?: string;
 	genre?: string;
 	comment?: string;
-	/** The front cover, else the first picture, as a data: URI. */
+	/** Holds the front cover, else the first picture, as a data: URI. */
 	cover?: string;
 	sampleRate?: number;
 	channels?: number;
 	bitDepth?: number;
-	/** In seconds, where the stream says (FLAC, WAV); an MP3 doesn't without reading its frames. */
+	/** Holds the length in seconds, where the stream says (FLAC, WAV); an MP3 doesn't without reading its frames. */
 	duration?: number;
-	/** As LRC where the file times them (ID3 SYLT), else as written. */
+	/** Holds lyrics as LRC where the file times them (ID3 SYLT), else as written. */
 	lyrics?: string;
-	/** Every other tag as written: Vorbis comment names, ID3 frame IDs. */
+	/** Holds every other tag as written: Vorbis comment names, ID3 frame IDs. */
 	tags?: Record<string, string>;
 }
 
 type Field = Exclude<keyof SoundTags, 'tags' | 'cover'>;
 
-/** ID3v2.3/2.4 frame IDs, and v2.2's three-letter ones, for the fields every format shares. */
+/** Maps ID3v2.3/2.4 frame IDs, and v2.2's three-letter ones, to the fields every format shares. */
 const ID3_FIELDS: Record<string, Field> = {
 	TIT2: 'title',
 	TT2: 'title',
@@ -59,7 +59,7 @@ const ID3_FIELDS: Record<string, Field> = {
 	TCO: 'genre'
 };
 
-/** Vorbis comment names (case doesn't matter) for the same fields. */
+/** Maps Vorbis comment names (case doesn't matter) to the same fields. */
 const VORBIS_FIELDS: Record<string, Field> = {
 	TITLE: 'title',
 	ARTIST: 'artist',
@@ -77,7 +77,7 @@ const VORBIS_FIELDS: Record<string, Field> = {
 	UNSYNCEDLYRICS: 'lyrics'
 };
 
-/** RIFF INFO chunk IDs. */
+/** Maps RIFF INFO chunk IDs to fields. */
 const INFO_FIELDS: Record<string, Field> = {
 	INAM: 'title',
 	IART: 'artist',
@@ -87,7 +87,7 @@ const INFO_FIELDS: Record<string, Field> = {
 	IGNR: 'genre',
 	ICMT: 'comment'
 };
-/** The other INFO IDs a tool writes, by what they mean: `ISFT` is the encoder. */
+/** Names the other INFO IDs a tool writes, by what they mean: `ISFT` is the encoder. */
 const INFO_NAMES: Record<string, string> = {
 	ISFT: 'software',
 	ICOP: 'copyright',
@@ -98,15 +98,15 @@ const INFO_NAMES: Record<string, string> = {
 	ILNG: 'language'
 };
 
-/** ID3's 28-bit sizes: 7 bits a byte, the top bit always 0. */
+/** Reads ID3's 28-bit sizes: 7 bits a byte, the top bit always 0. */
 export const syncsafe = (b: Uint8Array, at: number) =>
 	(b[at] << 21) | (b[at + 1] << 14) | (b[at + 2] << 7) | b[at + 3];
 
-/** Without a byte-order mark at the start, nulls at the end, or space around. */
+/** Strips a byte-order mark at the start, nulls at the end, and space around. */
 const cleaned = (s: string) =>
 	(s.charCodeAt(0) === 0xfeff ? s.slice(1) : s).replace(/\0+$/, '').trim();
 
-/** Text in one of ID3's encodings: Latin-1, UTF-16 with a BOM, UTF-16BE, UTF-8. */
+/** Decodes text in one of ID3's encodings: Latin-1, UTF-16 with a BOM, UTF-16BE, UTF-8. */
 function id3Text(b: Uint8Array, encoding: number): string {
 	const label = ['latin1', 'utf-16', 'utf-16be', 'utf-8'][encoding] ?? 'latin1';
 	const text =
@@ -117,7 +117,7 @@ function id3Text(b: Uint8Array, encoding: number): string {
 	return cleaned(text).split('\0').map(cleaned).filter(Boolean).join(' / ');
 }
 
-/** Where a terminated string ends in an ID3 frame: one null, or two for UTF-16. */
+/** Finds where a terminated string ends in an ID3 frame: one null, or two for UTF-16. */
 function textEnd(b: Uint8Array, from: number, encoding: number): number {
 	const wide = encoding === 1 || encoding === 2;
 	for (let i = from; i < b.length; i += wide ? 2 : 1)
@@ -128,13 +128,13 @@ function textEnd(b: Uint8Array, from: number, encoding: number): number {
 const dataUri = (mime: string, bytes: Uint8Array) =>
 	`data:${mime || 'image/jpeg'};base64,${bytesToBase64(bytes)}`;
 
-/** A frame's size: three bytes in v2.2, four in v2.3, four syncsafe ones in v2.4. */
+/** Reads a frame's size: three bytes in v2.2, four in v2.3, four syncsafe ones in v2.4. */
 function frameSize(b: Uint8Array, at: number, version: number): number {
 	if (version === 2) return (b[at + 3] << 16) | (b[at + 4] << 8) | b[at + 5];
 	return version === 4 ? syncsafe(b, at + 4) : u32be(b, at + 4);
 }
 
-/** ID3v2, from its header at the file's start. */
+/** Reads ID3v2, from its header at the file's start. */
 function readId3v2(
 	b: Uint8Array,
 	out: SoundTags,
@@ -215,7 +215,7 @@ function readId3v2(
 	if (synced) out.lyrics = synced;
 }
 
-/** Lyrics' text in an ID3 encoding, its lines kept: `\r\n` and `\r` as `\n`. */
+/** Decodes lyrics' text in an ID3 encoding, keeping its lines: `\r\n` and `\r` as `\n`. */
 const decodeLyrics = (b: Uint8Array, encoding: number) => {
 	const text =
 		encoding === 1 && b[0] === 0xfe
@@ -235,7 +235,7 @@ const lrcStamp = (ms: number) => {
 };
 
 /**
- * A SYLT frame as LRC: encoding, language, time format (2 = milliseconds; 1, MPEG frames, can't
+ * Turns a SYLT frame into LRC: encoding, language, time format (2 = milliseconds; 1, MPEG frames, can't
  * be timed without decoding), content type, descriptor, then a text and a 32-bit time per entry.
  * An entry starting with a line break starts a line, the rest of its line timed word by word;
  * without breaks, each entry is a line.
@@ -272,7 +272,7 @@ function syltToLrc(frame: Uint8Array): string | undefined {
 		.join('\n');
 }
 
-/** ID3v1: the last 128 bytes, fixed-width Latin-1, for what ID3v2 didn't say. */
+/** Reads ID3v1: the last 128 bytes, fixed-width Latin-1, for what ID3v2 didn't say. */
 function readId3v1(b: Uint8Array, out: SoundTags) {
 	const t = b.subarray(b.length - 128);
 	if (ascii(t, 0, 3) !== 'TAG') return;
@@ -286,7 +286,7 @@ function readId3v1(b: Uint8Array, out: SoundTags) {
 	if (t[125] === 0 && t[126]) out.track ||= String(t[126]);
 }
 
-/** FLAC's metadata blocks, after its `fLaC` marker. */
+/** Reads FLAC's metadata blocks, after its `fLaC` marker. */
 function readFlac(b: Uint8Array, out: SoundTags, rest: Record<string, string>) {
 	let at = 4;
 	let total: number | undefined;
@@ -310,13 +310,13 @@ function readFlac(b: Uint8Array, out: SoundTags, rest: Record<string, string>) {
 	if (total && out.sampleRate) out.duration = total / out.sampleRate;
 }
 
-/** "8" and a count of 9 as "8/9". */
+/** Joins "8" and a count of 9 as "8/9". */
 function withTrackCount(out: SoundTags, tracks: string | undefined) {
 	if (out.track && tracks && !out.track.includes('/'))
 		out.track = `${out.track}/${tracks}`;
 }
 
-/** A FLAC picture block (type, MIME, description, size, colours, then the image) as a data: URI. */
+/** Turns a FLAC picture block (type, MIME, description, size, colours, then the image) into a data: URI. */
 function flacPicture(block: Uint8Array): string {
 	let p = 4;
 	const mimeLength = u32be(block, p);
@@ -328,7 +328,7 @@ function flacPicture(block: Uint8Array): string {
 }
 
 /**
- * Vorbis comments (xiph.org/vorbis/doc/v-comment.html), as FLAC, Ogg Vorbis and Opus carry them:
+ * Reads Vorbis comments (xiph.org/vorbis/doc/v-comment.html), as FLAC, Ogg Vorbis and Opus carry them:
  * a vendor string, then `NAME=value` entries. Returns the album's track count, when written.
  */
 function readVorbisComment(
@@ -366,7 +366,7 @@ function readVorbisComment(
 }
 
 /**
- * Ogg (rfc3533): pages of lacing segments that join into packets. The comment header is the
+ * Reads Ogg (rfc3533): pages of lacing segments that join into packets. The comment header is the
  * second packet, `\x03vorbis` or `OpusTags` then Vorbis comments; it spans pages when it holds a
  * cover.
  */
@@ -401,7 +401,7 @@ function readOgg(b: Uint8Array, out: SoundTags, rest: Record<string, string>) {
 		);
 }
 
-/** iTunes-style MP4 tags: atoms under `ilst` named as these, each holding a `data` atom. */
+/** Maps iTunes-style MP4 tags: atoms under `ilst` named as these, each holding a `data` atom. */
 const MP4_FIELDS: Record<string, Field> = {
 	'\xa9nam': 'title',
 	'\xa9ART': 'artist',
@@ -415,7 +415,7 @@ const MP4_FIELDS: Record<string, Field> = {
 };
 
 /**
- * MP4 and M4A: `moov/udta/meta/ilst`, found by its name (the moov may sit at the end). A `data`
+ * Reads MP4 and M4A: `moov/udta/meta/ilst`, found by its name (the moov may sit at the end). A `data`
  * atom is its size, `data`, a type (1: UTF-8, 13: JPEG, 14: PNG, 0: binary), a locale, the value.
  * `trkn` is binary: two pad bytes, the track, the count. `----` is a free-form tag named by its
  * `name` atom.
@@ -470,7 +470,7 @@ function readMp4(b: Uint8Array, out: SoundTags, rest: Record<string, string>) {
 	}
 }
 
-/** WAV's chunks: `fmt ` for the stream, `LIST`/`INFO` for tags, `data` for the length. */
+/** Reads WAV's chunks: `fmt ` for the stream, `LIST`/`INFO` for tags, `data` for the length. */
 function readWav(b: Uint8Array, out: SoundTags, rest: Record<string, string>) {
 	let at = 12;
 	let bytesPerSecond = 0;
@@ -502,7 +502,7 @@ function readWav(b: Uint8Array, out: SoundTags, rest: Record<string, string>) {
 	}
 }
 
-/** The order a sound document lists its fields in: what it is, then how it's encoded. */
+/** Sets the order a sound document lists its fields in: what it is, then how it's encoded. */
 const ORDER: Exclude<Field, 'lyrics'>[] = [
 	'title',
 	'artist',
@@ -520,7 +520,7 @@ const ORDER: Exclude<Field, 'lyrics'>[] = [
 ];
 
 /**
- * An opened sound file as a document: the sound itself by its name, a path the host reads it
+ * Turns an opened sound file into a document: the sound itself by its name, a path the host reads it
  * back by (so the bytes never pass through the text), then what the file says about itself.
  * `stream` reads what the tags leave out from the stream itself (an MP3's or a WebM's length).
  */
@@ -546,7 +546,7 @@ export function soundDocument(
 	return doc;
 }
 
-/** What a sound file's bytes say about it; empty for a format these readers don't know. */
+/** Reads what a sound file's bytes say about it; returns empty for a format these readers don't know. */
 export function soundTags(bytes: Uint8Array): SoundTags {
 	const out: SoundTags = {};
 	const rest: Record<string, string> = {};

@@ -1,4 +1,4 @@
-// Sound and lyrics files, opened from the Explorer as the web app's sidebar opens them: a lyrics
+// Tests sound and lyrics files, opened from the Explorer as the web app's sidebar opens them: a lyrics
 // file as a preview, a sound file in Arbitrary UI's editor, a sound file beside the data. One VS
 // Code for all of them.
 import assert from 'node:assert/strict';
@@ -14,7 +14,7 @@ import {
 	session
 } from './harness.ts';
 
-/** A second of a 440 Hz tone, 16-bit mono WAV at 8 kHz. */
+/** Builds a second of a 440 Hz tone, 16-bit mono WAV at 8 kHz. */
 function toneWav(): Uint8Array {
 	const rate = 8000;
 	const b = Buffer.alloc(44 + rate * 2);

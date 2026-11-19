@@ -1,5 +1,5 @@
 /**
- * Where CSV parsing time goes, at any size: the library (Papa.parse) against our part (typedRows),
+ * Measures where CSV parsing time goes, at any size: the library (Papa.parse) against our part (typedRows),
  * and our part per column. ROWS repeats the huge example's orders up to that many rows.
  *
  *   ROWS=1000000 NODE_OPTIONS=--max-old-space-size=12000 npx vitest bench --run --reporter=verbose packages/core/src/infer/csv-scaling.bench.ts

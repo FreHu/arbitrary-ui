@@ -4,7 +4,7 @@ import { flushSync, mount, unmount } from 'svelte';
 import ExportChoices from './ExportChoices.svelte';
 import '@arbitrary-ui/viewer/render/layout.css';
 
-/** The menu, mounted once for the whole file: vitest-browser-svelte's render is gone after each test. */
+/** Mounts the menu once for the whole file: vitest-browser-svelte's render is gone after each test. */
 function setup() {
 	const chosen: string[] = [];
 	const props = {

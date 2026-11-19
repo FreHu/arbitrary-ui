@@ -1,8 +1,8 @@
-// Reaching controls from the keyboard alone, for the render specs.
+// Reaches controls from the keyboard alone, for the render specs.
 import { expect } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
-/** What has the keyboard. */
+/** Returns what has the keyboard. */
 export const focused = () => document.activeElement;
 
 /** Tabs forward until `target` has focus: the keyboard reaches it, in at most `most` steps. */

@@ -26,7 +26,7 @@
 		candles: Candles;
 		format: FormatOptions;
 		labelOf: (column: string) => string;
-		/** A column's hints, so prices read as the table shows them: `€46.20`. */
+		/** Gives a column's hints, so prices read as the table shows them: `€46.20`. */
 		hintOf: (column: string) => Hint | undefined;
 		onclose: () => void;
 	} = $props();
@@ -43,7 +43,7 @@
 	const TOP = 6;
 
 	const bars = $derived(candles.candles);
-	/** Round prices just outside the lowest and highest. */
+	/** Lists round prices just outside the lowest and highest. */
 	const prices = $derived(
 		axis(
 			extent(bars.map((c) => c.low))?.min ?? 0,
@@ -66,7 +66,7 @@
 	const valueText = (column: string, v: unknown, hint = hintOf(column)) =>
 		formatValue(column, v, undefined, format, hint).text;
 	const priceText = (v: number) => valueText(candles.columns.close, v);
-	/** An axis price with as many decimals as its step needs: €46, not €46.00. */
+	/** Writes an axis price with as many decimals as its step needs: €46, not €46.00. */
 	const tickText = (v: number) =>
 		valueText(candles.columns.close, v, {
 			...hintOf(candles.columns.close),
@@ -77,7 +77,7 @@
 	const timeText = (value: unknown) =>
 		candles.columns.time ? valueText(candles.columns.time, value) : '';
 
-	/** The candle under the pointer: the slot it's in, across the whole height. */
+	/** Tracks the candle under the pointer: the slot it's in, across the whole height. */
 	const tip = new PointerTip<number>();
 	const candleAt = (e: PointerEvent) => {
 		const r = tip.box!.getBoundingClientRect();
@@ -85,7 +85,7 @@
 		return clampIndex(i, bars.length);
 	};
 	const on = (e: PointerEvent) => tip.on(candleAt(e));
-	/** The tooltip's lines: each price and the volume under the data's own column names. */
+	/** Builds the tooltip's lines: each price and the volume under the data's own column names. */
 	const tipLines = (c: (typeof bars)[number]) => {
 		const { open, high, low, close, volume } = candles.columns;
 		return [
@@ -100,7 +100,7 @@
 	};
 
 	let figure = $state<HTMLElement>();
-	/** Its candles as CSV, under the data's own column names. */
+	/** Turns its candles into CSV, under the data's own column names. */
 	const csvRows = () => {
 		const { open, high, low, close, time, volume } = candles.columns;
 		const names = [time, open, high, low, close, volume].filter(

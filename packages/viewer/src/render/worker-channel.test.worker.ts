@@ -1,4 +1,4 @@
-// A worker for worker-channel's spec: doubles numbers, after `wait` ms if asked, and says where
+// Runs as a worker for worker-channel's spec: doubles numbers, after `wait` ms if asked, and says where
 // it ran and how long a sent buffer was.
 import { serve, type Handler } from './worker-channel';
 

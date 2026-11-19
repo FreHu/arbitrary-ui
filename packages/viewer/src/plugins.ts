@@ -7,27 +7,27 @@ import {
 import type { Hint, Path } from '@arbitrary-ui/core/infer/hints';
 import type { Formatted } from '@arbitrary-ui/core/infer/values';
 
-/** What a plugin's component for a kind of value is given: the value, formatted, and where it sits. */
+/** Describes what a plugin's component for a kind of value is given: the value, formatted, and where it sits. */
 export interface ValueProps {
 	f: Formatted;
 	key?: string;
 	value: unknown;
-	/** The object or list holding the value. */
+	/** Points to the object or list holding the value. */
 	parent?: unknown;
 	path?: Path;
 	hint?: Hint;
 	depth: number;
-	/** In a table cell, kept short. */
+	/** Marks a value in a table cell, kept short. */
 	clamp: boolean;
-	/** A table cell's glimpse of a value that opens below (see ValueKind.opensBelow): nothing clickable. */
+	/** Marks a table cell's glimpse of a value that opens below (see ValueKind.opensBelow): nothing clickable. */
 	summary: boolean;
-	/** All of it, in the row below a table's cell. */
+	/** Marks showing all of it, in the row below a table's cell. */
 	open: boolean;
 }
 
-/** What a plugin's component for a structure view is given: what the view recognised, and where. */
+/** Describes what a plugin's component for a structure view is given: what the view recognised, and where. */
 export interface ViewProps<Model = unknown> {
-	/** What StructureView.detect or .hinted returned. */
+	/** Holds what StructureView.detect or .hinted returned. */
 	model: Model;
 	value: unknown;
 	key?: string;
@@ -41,17 +41,17 @@ export interface ViewProps<Model = unknown> {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyViewComponent = Component<ViewProps<any>>;
 
-/** An object's field that fits on one line, as an object layout sees it. */
+/** Describes an object's field that fits on one line, as an object layout sees it. */
 export interface ObjectField {
 	key: string;
 	value: unknown;
 }
 
-/** How a plugin lays out an object's one-line fields; keys not its own are ignored. */
+/** Describes how a plugin lays out an object's one-line fields; keys not its own are ignored. */
 export interface ObjectLayout {
-	/** Fields that take their row whole, their label read only by screen readers. */
+	/** Lists fields that take their row whole, their label read only by screen readers. */
 	wholeRow?: ReadonlySet<string>;
-	/** A field in a column of its own beside the others where there's room, else under them. */
+	/** Names a field to put in a column of its own beside the others where there's room, else under them. */
 	aside?: string;
 }
 
@@ -62,25 +62,25 @@ export type LayOutObject = (o: {
 	fields: ObjectField[];
 }) => ObjectLayout;
 
-/** What a plugin's component for a fenced block in markdown is given. */
+/** Describes what a plugin's component for a fenced block in markdown is given. */
 export interface FenceProps {
-	/** The block's text, as written between its fences. */
+	/** Holds the block's text, as written between its fences. */
 	code: string;
-	/** The language its fence names, lower case: `mermaid`. */
+	/** Holds the language its fence names, lower case: `mermaid`. */
 	lang: string;
-	/** Code in a line (`inlineCode`), not a block of its own. */
+	/** Marks code in a line (`inlineCode`), not a block of its own. */
 	inline?: boolean;
 }
 
-/** A fenced block's drawing that reads only some of its language's blocks: the rest stay code. */
+/** Describes a fenced block's drawing that reads only some of its language's blocks: the rest stay code. */
 export interface FenceDrawing {
 	component: Component<FenceProps>;
 	draws(code: string): boolean;
 }
 
-/** A plugin as the viewer takes it, with the components that show its kinds of value and views. */
+/** Describes a plugin as the viewer takes it, with the components that show its kinds of value and views. */
 export interface ViewerPlugin extends Plugin {
-	/** By kind (ValueKind.kind) or view (StructureView.name). */
+	/** Holds the components by kind (ValueKind.kind) or view (StructureView.name). */
 	components?: Record<string, Component<ValueProps> | AnyViewComponent>;
 	/**
 	 * Draws markdown's fenced blocks, by the language their fence names (`mermaid`, `math`): the
@@ -97,17 +97,17 @@ export interface ViewerPlugin extends Plugin {
 	 * fields (a sound and its lyrics sharing where the sound is). Returns how to lay it out.
 	 */
 	objectLayout?: () => LayOutObject;
-	/** Icons by the names its core half uses (FileType.together.icon). */
+	/** Holds icons by the names its core half uses (FileType.together.icon). */
 	icons?: Record<string, Component<{ class?: string }>>;
 	/**
-	 * Shown in the status bar of a host that has one (the web app), for as long as the page
+	 * Appears in the status bar of a host that has one (the web app), for as long as the page
 	 * lives, whatever document is open: what goes on while the reader works (a song playing).
 	 * Hosts without one show nothing; the plugin works without it.
 	 */
 	statusBar?: Component;
 }
 
-/** What installed plugins show in a host's status bar. */
+/** Lists what installed plugins show in a host's status bar. */
 export const statusBarItems = (): Component[] =>
 	(plugins() as ViewerPlugin[]).flatMap((p) =>
 		p.statusBar ? [p.statusBar] : []
@@ -130,16 +130,16 @@ function componentNamed(name: string) {
 	return undefined;
 }
 
-/** The component an installed plugin shows a kind of value with. */
+/** Finds the component an installed plugin shows a kind of value with. */
 export const componentFor = (kind: string) =>
 	componentNamed(kind) as Component<ValueProps> | undefined;
 
-/** The component an installed plugin draws a structure view with. */
+/** Finds the component an installed plugin draws a structure view with. */
 export const viewComponentFor = (view: string) =>
 	componentNamed(view) as Component<ViewProps> | undefined;
 
 /**
- * The component an installed plugin draws a fenced block of `lang` with, or inline code. With
+ * Finds the component an installed plugin draws a fenced block of `lang` with, or inline code. With
  * `code`, only one that draws that block.
  */
 export function fenceComponentFor(
@@ -155,7 +155,7 @@ export function fenceComponentFor(
 	return undefined;
 }
 
-/** The icon an installed plugin gives under `name`. */
+/** Finds the icon an installed plugin gives under `name`. */
 export function iconFor(
 	name: string | undefined
 ): Component<{ class?: string }> | undefined {

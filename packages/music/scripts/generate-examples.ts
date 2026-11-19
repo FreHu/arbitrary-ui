@@ -14,7 +14,7 @@ const ARPEGGIO: [number, number, number][] = [
 	60, 64, 67, 72, 76, 72, 67, 64, 62, 65, 69, 74, 77, 74, 69, 65
 ].map((m, i) => [m, i * 0.16, 0.9]);
 
-/** A TTS-style response, a chime as a data URI, and a table of short clips. */
+/** Builds a TTS-style response, a chime as a data URI, and a table of short clips. */
 function audioExample() {
 	const clip = (notes: [number, number, number][], s: number) =>
 		`data:audio/wav;base64,${wav(pluck(notes, s))}`;
@@ -65,7 +65,7 @@ function audioExample() {
 	};
 }
 
-/** BBC audiowaveform JSON (version 2) of the arpeggio. */
+/** Builds BBC audiowaveform JSON (version 2) of the arpeggio. */
 function waveformPeaks() {
 	const spp = 64;
 	const data = peaks(pluck(ARPEGGIO, 3.4), spp);
@@ -80,7 +80,7 @@ function waveformPeaks() {
 	};
 }
 
-/** Tone.js MIDI JSON: melody, bass and chords over C–G–Am–F, twice. */
+/** Builds Tone.js MIDI JSON: melody, bass and chords over C–G–Am–F, twice. */
 function midiSong() {
 	const r = random(31);
 	const beat = 60 / 110;
@@ -150,16 +150,16 @@ function midiSong() {
 }
 
 const examples: { file: string; data: unknown }[] = [
-	// Base64 WAV as a TTS response's audioContent, a data URI, and a table of clips: play, seek, spectrogram.
+	// Holds a base64 WAV as a TTS response's audioContent, a data URI, and a table of clips: play, seek, spectrogram.
 	{ file: '06-audio/30-audio', data: audioExample() },
-	// BBC audiowaveform JSON: drawn, not listed.
+	// Draws BBC audiowaveform JSON rather than listing it.
 	{ file: '06-audio/31-waveform-peaks', data: waveformPeaks() },
-	// Tone.js MIDI JSON: a piano roll that plays on a small synth.
+	// Shows Tone.js MIDI JSON as a piano roll that plays on a small synth.
 	{ file: '06-audio/32-midi-song', data: midiSong() }
 ];
 
 /**
- * The soundtrack of 33-claude-md-with-a-soundtrack.md, beside it in claude-md/: a plucked
+ * Builds the soundtrack of 33-claude-md-with-a-soundtrack.md, beside it in claude-md/: a plucked
  * I–V–vi–IV loop with a bass under it, tagged as a song, and its lyrics as enhanced LRC, word by
  * word on the eighth notes. Both from one table, so the words land where the bars do.
  */

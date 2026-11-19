@@ -1,5 +1,5 @@
 /**
- * The examples package's files, for specs that check the parsers against the examples. By path
+ * Holds the examples package's files, for specs that check the parsers against the examples. By path
  * rather than by import: core depends on nothing above it. Each is read only when asked for, as
  * the huge example is ~20 MB.
  */

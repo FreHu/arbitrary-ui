@@ -22,7 +22,7 @@ const doc = {
 	meta: { owner: { name: 'Ana' } }
 };
 
-/** The drawn line at `path`: each segment the next line one level deeper with that key. */
+/** Finds the drawn line at `path`: each segment is the next line one level deeper with that key. */
 function lineOf(path: (string | number)[]): HTMLElement | null {
 	const lines = [...document.querySelectorAll<HTMLElement>('[data-outline]')];
 	let at = 0;

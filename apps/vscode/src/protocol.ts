@@ -1,18 +1,18 @@
-// What the extension host and the preview webview say to each other.
+// Describes what the extension host and the preview webview say to each other.
 import type { InputFile, SkippedFile } from '@arbitrary-ui/core/input/combine';
 import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
 import type { FileProblem } from '@arbitrary-ui/core/input/sidecar-hints';
 import type { LinkOpened } from '@arbitrary-ui/viewer/render/links';
 
 /**
- * What a preview shows, as the webview keeps it (setState): VS Code hands it back to the
+ * Describes what a preview shows, as the webview keeps it (setState): VS Code hands it back to the
  * extension after a restart, to show the same again.
  */
 export type PanelState =
 	| { kind: 'follow'; uri: string }
 	| { kind: 'compare'; uris: string[]; title: string };
 
-/** A state VS Code hands back, from whichever version of the extension saved it. */
+/** Tells whether a value is a state VS Code hands back, from whichever version of the extension saved it. */
 export function isPanelState(v: unknown): v is PanelState {
 	if (typeof v !== 'object' || v === null) return false;
 	const s = v as Record<string, unknown>;
@@ -23,7 +23,7 @@ export function isPanelState(v: unknown): v is PanelState {
 }
 
 /**
- * Each kind of state and what it must hold. Keyed by PanelState's kinds: a new kind doesn't
+ * Lists each kind of state and what it must hold. Keyed by PanelState's kinds: a new kind doesn't
  * compile until it's here, and a field added to one belongs in its check.
  */
 const PANEL_STATES: {
@@ -36,66 +36,66 @@ const PANEL_STATES: {
 		&& s.uris.every((u) => typeof u === 'string')
 };
 
-/** Host → webview: one data file's text and what lies beside it, whenever any of it changes. */
+/** Carries, host → webview, one data file's text and what lies beside it, whenever any of it changes. */
 export interface DocMessage {
 	type: 'doc';
 	/**
-	 * The saved file's bytes, UTF-8, decoded in the webview: VS Code sends bytes as they are but
+	 * Holds the saved file's bytes, UTF-8, decoded in the webview: VS Code sends bytes as they are but
 	 * JSON-escapes a string, seconds for a 200 MB file. An untitled document's text is a string.
 	 */
 	text: string | Uint8Array<ArrayBuffer>;
-	/** The file's name: a `.md` file reads as markdown by it. */
+	/** Holds the file's name: a `.md` file reads as markdown by it. */
 	name: string;
-	/** The `.hints.json` beside the data, if there is one. */
+	/** Holds the `.hints.json` beside the data, if there is one. */
 	hints?: string;
-	/** The `.css` beside the data, if there is one. */
+	/** Holds the `.css` beside the data, if there is one. */
 	css?: string;
-	/** Its JSON Schema: where its `"$schema"` points beside it, else `name.schema.json`. */
+	/** Holds its JSON Schema: where its `"$schema"` points beside it, else `name.schema.json`. */
 	schema?: string;
-	/** The files the schema's `$ref`s reach, by path from its folder (core's schemaFiles). */
+	/** Holds the files the schema's `$ref`s reach, by path from its folder (core's schemaFiles). */
 	schemaFiles?: Record<string, string>;
-	/** Its labels files, by language: `name.cs.labels.json` under `cs`. */
+	/** Holds its labels files, by language: `name.cs.labels.json` under `cs`. */
 	labels: Record<string, string>;
-	/** Its own labels in every language: `name.labels.json`. */
+	/** Holds its own labels in every language: `name.labels.json`. */
 	ownLabels?: string;
-	/** The `labels.json` of its folder and those above it in its workspace folder, nearest first. */
+	/** Holds the `labels.json` of its folder and those above it in its workspace folder, nearest first. */
 	folderLabels?: string[];
-	/** The file of its name that its type joins to its document, as text: `song.lrc` beside `song.mp3`. */
+	/** Holds the file of its name that its type joins to its document, as text: `song.lrc` beside `song.mp3`. */
 	companion?: string;
-	/** The built-in theme picked in the settings (`paper`, `nord`…), empty for none. */
+	/** Holds the built-in theme picked in the settings (`paper`, `nord`…), empty for none. */
 	theme: string;
-	/** VS Code's display language: `en`, `cs`, `pt-br`. */
+	/** Holds VS Code's display language: `en`, `cs`, `pt-br`. */
 	language: string;
-	/** Table changes go into the hints at once (the setting), for a file the hints can go beside. */
+	/** Tells whether table changes go into the hints at once (the setting), for a file the hints can go beside. */
 	savesView: boolean;
-	/** Images and sounds load from the web without asking (the setting); off, each asks. */
+	/** Tells whether images and sounds load from the web without asking (the setting); off, each asks. */
 	webMedia: boolean;
-	/** What the webview keeps for the next session. */
+	/** Holds what the webview keeps for the next session. */
 	state: PanelState;
 }
 
-/** Host → webview: files to compare, combined there (see combineFiles), whenever one changes. */
+/** Carries, host → webview, files to compare, combined there (see combineFiles), whenever one changes. */
 export interface FilesMessage {
 	type: 'files';
-	/** The files compared, then the labels files beside them (combineFiles sets those aside). */
+	/** Holds the files compared, then the labels files beside them (combineFiles sets those aside). */
 	files: InputFile[];
-	/** The `labels.json` of the folder that holds them all and those above it, nearest first. */
+	/** Holds the `labels.json` of the folder that holds them all and those above it, nearest first. */
 	folderLabels?: string[];
 	theme: string;
 	language: string;
-	/** Images and sounds load from the web without asking (the setting); off, each asks. */
+	/** Tells whether images and sounds load from the web without asking (the setting); off, each asks. */
 	webMedia: boolean;
-	/** What the webview keeps for the next session. */
+	/** Holds what the webview keeps for the next session. */
 	state: PanelState;
 }
 
-/** Host → webview: the editor's cursor moved, in the shown file's saved text. */
+/** Tells, host → webview, that the editor's cursor moved, in the shown file's saved text. */
 export interface CursorMessage {
 	type: 'cursor';
 	offset: number;
 }
 
-/** Host → webview: a file beside the shown one that the webview asked for (`readBeside`); none when it isn't there. */
+/** Carries, host → webview, a file beside the shown one that the webview asked for (`readBeside`); none when it isn't there. */
 export interface BesideMessage {
 	type: 'beside';
 	id: number;
@@ -103,21 +103,21 @@ export interface BesideMessage {
 }
 
 /**
- * What became of a link to a path (the viewer's LinkOpened): `canCreate`, the file is missing and
+ * Describes what became of a link to a path (the viewer's LinkOpened): `canCreate`, the file is missing and
  * the host can make it, which the webview asks for with `openLink`'s `create`.
  */
 export type LinkAnswer =
 	| Exclude<LinkOpened, { missing: true }>
 	| { missing: true; canCreate?: boolean };
 
-/** Host → webview: what became of the link the webview sent (`openLink`), answered by `id`. */
+/** Carries, host → webview, what became of the link the webview sent (`openLink`), answered by `id`. */
 export interface LinkOpenedMessage {
 	type: 'linkOpened';
 	id: number;
 	result: LinkAnswer;
 }
 
-/** Host → webview: a link opened the shown file at this heading (`install`): bring it into view. */
+/** Tells, host → webview, that a link opened the shown file at this heading (`install`): bring it into view. */
 export interface HeadingMessage {
 	type: 'heading';
 	fragment: string;
@@ -132,7 +132,7 @@ export type ToWebview =
 	| HeadingMessage
 	| KeptMessage;
 
-/** Host → webview: another preview changed what previews keep (`keep`): all of it now. */
+/** Tells, host → webview, that another preview changed what previews keep (`keep`): all of it now. */
 export interface KeptMessage {
 	type: 'kept';
 	values: Record<string, string>;
@@ -173,5 +173,5 @@ export type ToHost =
 	 */
 	| { type: 'keep'; key: string; value: string };
 
-/** Where the extension's global state holds what previews keep (`keep`), by the webview's keys. */
+/** Names where the extension's global state holds what previews keep (`keep`), by the webview's keys. */
 export const KEPT_STATE = 'arbitraryUi.kept';

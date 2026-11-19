@@ -1,4 +1,4 @@
-// Dates written as digits, in the order a spreadsheet's locale writes them: `15.03.2024`,
+// Reads dates written as digits, in the order a spreadsheet's locale writes them: `15.03.2024`,
 // `15. 3. 2024`, `15/03/2024 14:30`, `15-03-2024`, `3/15/2024`. A cell alone can't say which part
 // is the month in `03/04/2024`, so a column reads only when one order fits every cell, as
 // localNumbers does for `1,234`. Dots are day first wherever they are used.
@@ -10,7 +10,7 @@ const DOTTED = new RegExp(
 );
 const SLASHED = new RegExp(`^(\\d{1,2})([/-])(\\d{1,2})\\2(\\d{4})${TIME}$`);
 
-/** `2024-03-15` or `2024-03-15T14:30`, when the parts name a real day and time. */
+/** Returns `2024-03-15` or `2024-03-15T14:30`, when the parts name a real day and time. */
 export function isoOfParts(
 	year: number,
 	month: number,
@@ -30,7 +30,7 @@ export function isoOfParts(
 
 type Order = 'dmy' | 'mdy';
 
-/** Each cell's date for one order of day and month, undefined at the first it can't be. */
+/** Returns each cell's date for one order of day and month, or undefined at the first it can't be. */
 function read(cells: string[], order: Order): string[] | undefined {
 	const out: string[] = [];
 	let separator: string | undefined;
@@ -64,7 +64,7 @@ function read(cells: string[], order: Order): string[] | undefined {
 }
 
 /**
- * A column's cells as ISO dates, when every cell is a date written as digits and one order of day
+ * Turns a column's cells into ISO dates, when every cell is a date written as digits and one order of day
  * and month fits them all: dotted ones are day first; slashed or dashed ones read by the order
  * the cells prove (`15/03/2024` is day first, `03/15/2024` month first), and a column that
  * fits both (`03/04/2024` alone) stays text. Undefined for anything else, one cell in another

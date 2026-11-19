@@ -1,5 +1,5 @@
 /**
- * In-place radix-2 FFT; `re.length` a power of two. Hand-written: a quality check runs a few
+ * Runs an in-place radix-2 FFT; `re.length` must be a power of two. Hand-written: a quality check runs a few
  * thousand transforms of 4096 points, well under a second, not worth a shipped dependency.
  */
 export function fft(re: Float64Array, im: Float64Array) {

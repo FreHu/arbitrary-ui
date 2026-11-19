@@ -1,4 +1,4 @@
-// One IndexedDB object store, opened for each use and closed after.
+// Wraps one IndexedDB object store, opened for each use and closed after.
 
 /**
  * Runs `act` on `store` of database `name` in one transaction and resolves with its request's

@@ -1,4 +1,4 @@
-// The extension host's side: opens previews, sends them the files they show as those are saved,
+// Runs the extension host's side: opens previews, sends them the files they show as those are saved,
 // and selects in the editor what a preview points at (Alt+click). Two kinds:
 // - the preview: like the Markdown preview there is one, and it follows whichever data file is
 //   active, with its sidecars (hints, CSS);
@@ -43,22 +43,22 @@ import {
 	type ToWebview
 } from './protocol';
 
-/** A save arrives as an event and as a watcher change: one send for both. */
+/** Delays the send, since a save arrives as an event and as a watcher change: one send for both. */
 const SEND_DELAY_MS = 150;
 /**
- * At most this long between a change and its send while changes keep coming: a log written to
- * faster than SEND_DELAY_MS never went quiet, and the preview stood still until it did.
+ * Caps the wait between a change and its send while changes keep coming: a log written to
+ * faster than SEND_DELAY_MS would never go quiet, and the preview would stand still until it did.
  */
 const SEND_MAX_WAIT_MS = 1000;
 
 /** The cursor comes to rest before the preview follows it: no scrolling at every keystroke. */
 const CURSOR_DELAY_MS = 200;
 
-/** Every preview's; package.json's onWebviewPanel activation names it too. */
+/** Holds every preview's view type; package.json's onWebviewPanel activation names it too. */
 const VIEW_TYPE = 'arbitraryUi.preview';
 
 /**
- * The editor for files read from their bytes (a sound file) and for markdown: a choice in "Reopen
+ * Names the editor for files read from their bytes (a sound file) and for markdown: a choice in "Reopen
  * Editor With", never the default unless the reader makes it one. package.json's customEditors
  * names it.
  */
@@ -66,7 +66,7 @@ const EDITOR_TYPE = 'arbitraryUi.file';
 
 let preview: Following | undefined;
 const comparisons = new Map<string, Comparison>();
-/** The files opened in that editor, one per tab. */
+/** Holds the files opened in that editor, one per tab. */
 const editors = new Set<Following>();
 
 export function activate(context: vscode.ExtensionContext) {
@@ -203,7 +203,7 @@ function inBackground(work: Thenable<unknown>) {
 }
 
 /**
- * Once per kind of file, the first time one is opened in our editor: open them all with it from
+ * Asks, once per kind of file and the first time one is opened in our editor: open them all with it from
  * now on? Yes writes the reader's own `workbench.editorAssociations`, as VS Code's "Configure
  * default editor" would; not now isn't asked again.
  */
@@ -240,7 +240,7 @@ async function offerAsDefault(
 }
 
 /**
- * A file a link names, opened in `column`: a file Arbitrary UI reads in its editor, as Open With…
+ * Opens a file a link names, in `column`: a file Arbitrary UI reads in its editor, as Open With…
  * opens it, at `fragment`'s heading; anything else (an image, a license) in VS Code's own editor
  * for it.
  */
@@ -283,26 +283,26 @@ const namesIn =
 			() => undefined
 		);
 const same = (a: vscode.Uri, b: vscode.Uri) => a.toString() === b.toString();
-/** A new editor's text, in no file yet (Ctrl+N). */
+/** Tells whether a URI is a new editor's text, in no file yet (Ctrl+N). */
 const isUntitled = (uri: vscode.Uri) => uri.scheme === 'untitled';
 
-/** The built-in theme picked in the settings, by name: `paper`, `nord`…; empty for the plain look. */
+/** Gives the built-in theme picked in the settings, by name: `paper`, `nord`…; empty for the plain look. */
 const themeSetting = () =>
 	vscode.workspace.getConfiguration('arbitraryUi').get<string>('theme', '');
 
-/** What the reader changes in the preview's tables goes into the hints without Save to hints. */
+/** Tells whether what the reader changes in the preview's tables goes into the hints without Save to hints. */
 const savesViewSetting = () =>
 	vscode.workspace
 		.getConfiguration('arbitraryUi')
 		.get<boolean>('saveViewAutomatically', false);
 
-/** Images and sounds load from the web in the preview without asking. */
+/** Tells whether images and sounds load from the web in the preview without asking. */
 const webMediaSetting = () =>
 	vscode.workspace
 		.getConfiguration('arbitraryUi')
 		.get<boolean>('loadWebMedia', false);
 
-/** The files of `uris` still on disk. */
+/** Lists the files of `uris` still on disk. */
 async function existing(uris: string[]): Promise<vscode.Uri[]> {
 	const all = uris.map((u) => vscode.Uri.parse(u));
 	const found = await Promise.all(all.map(exists));
@@ -310,7 +310,7 @@ async function existing(uris: string[]): Promise<vscode.Uri[]> {
 }
 
 /**
- * Data, and not the schema of another file among `names` (that one describes it), as the web app
+ * Tells whether a file is data and not the schema of another file among `names` (that one describes it), as the web app
  * has it; or a hints file, which says how they compare (see combineFiles).
  */
 const isComparedFile = (name: string, names: string[]) =>
@@ -338,27 +338,27 @@ function compare(
 		comparisons.set(key, new Comparison(context, files, title, key, restored));
 }
 
-/** A webview panel showing the viewer, and what keeps it up to date. */
+/** Shows the viewer in a webview panel and keeps it up to date. */
 abstract class Panel {
 	readonly panel: vscode.WebviewPanel;
-	/** What watches the shown files on disk. */
+	/** Holds what watches the shown files on disk. */
 	private watching: vscode.Disposable[] = [];
 	private watched: vscode.Uri[] = [];
 	private patterns: vscode.RelativePattern[] = [];
 	protected readonly disposables: vscode.Disposable[] = [];
 	private timer: ReturnType<typeof setTimeout> | undefined;
-	/** When the first change not yet sent came: the send waits no longer than SEND_MAX_WAIT_MS after it. */
+	/** Remembers when the first change not yet sent came: the send waits no longer than SEND_MAX_WAIT_MS after it. */
 	private pendingSince: number | undefined;
-	/** Whether the webview has loaded and said so. */
+	/** Tells whether the webview has loaded and said so. */
 	private ready = false;
-	/** What was read for the webview before it loaded. */
+	/** Holds what was read for the webview before it loaded. */
 	private early: Promise<ToWebview | undefined> | undefined;
-	/** The problems last warned of, so a re-read that finds the same says nothing. */
+	/** Remembers the problems last warned of, so a re-read that finds the same says nothing. */
 	private problems = '';
-	/** The file last said to be unreadable, and why, said once until it reads again. */
+	/** Remembers the file last said to be unreadable, and why, said once until it reads again. */
 	protected unreadable = '';
 
-	/** The shown file can't be read (deleted, renamed, locked): the preview is no longer current. */
+	/** Says the shown file can't be read (deleted, renamed, locked): the preview is no longer current. */
 	protected sayUnreadable(uri: vscode.Uri, reason: string) {
 		const said = `${uri.toString()} ${reason}`;
 		if (said === this.unreadable) return;
@@ -374,7 +374,7 @@ abstract class Panel {
 	private readonly context: vscode.ExtensionContext;
 
 	/**
-	 * `restored`: a panel VS Code brought back from the last session, to show in again, or gave
+	 * Takes `restored`: a panel VS Code brought back from the last session, to show in again, or gave
 	 * a custom editor. `title` undefined: VS Code names it (a custom editor's tab is its file).
 	 */
 	constructor(
@@ -456,10 +456,10 @@ abstract class Panel {
 		this.sendSoon();
 	}
 
-	/** The file an Alt+click points into: the shown one, or for a comparison the `index`th. */
+	/** Gives the file an Alt+click points into: the shown one, or for a comparison the `index`th. */
 	protected abstract fileAt(index: number | undefined): vscode.Uri | undefined;
 
-	/** What the webview shows now, read from disk; undefined when there's nothing to show. */
+	/** Reads from disk what the webview shows now; undefined when there's nothing to show. */
 	protected abstract message(): Promise<ToWebview | undefined>;
 
 	protected receive(m: ToHost) {
@@ -505,13 +505,13 @@ abstract class Panel {
 		}
 	}
 
-	/** The shown file's folder, which the data's paths to files start from; none for a comparison. */
+	/** Gives the shown file's folder, which the data's paths to files start from; none for a comparison. */
 	protected folder(): vscode.Uri | undefined {
 		return undefined;
 	}
 
 	/**
-	 * What the data's paths start from: the workspace folder holding the shown file (outside one,
+	 * Gives what the data's paths start from: the workspace folder holding the shown file (outside one,
 	 * the file's own folder), which a leading `/` names and nothing gets out of, and the file's
 	 * folder in it ('' at its root). None for a comparison.
 	 */
@@ -526,7 +526,7 @@ abstract class Panel {
 		};
 	}
 
-	/** A file by the data's path to it (folderPath), within `within()`. */
+	/** Reads a file by the data's path to it (folderPath), within `within()`. */
 	private async readBeside(id: number, path: string) {
 		const at = this.within();
 		const bytes =
@@ -549,7 +549,7 @@ abstract class Panel {
 	}
 
 	/**
-	 * A link in the shown file to a path (linkTarget), within `within()`: a file opens in a tab of
+	 * Opens a link in the shown file to a path (linkTarget), within `within()`: a file opens in a tab of
 	 * its own at the heading the link names, a folder shows in the Explorer. A missing file is made,
 	 * empty, only when the reader asked (`create`). Answered by `id`, with what became of it.
 	 */
@@ -603,9 +603,9 @@ abstract class Panel {
 		return { opened: true };
 	}
 
-	/** The webview has shown what it was last sent. */
+	/** Tells whether the webview has shown what it was last sent. */
 	private shownOnce = false;
-	/** A heading to bring into view once the file shows. */
+	/** Holds a heading to bring into view once the file shows. */
 	private heading: string | undefined;
 
 	/** Brings the heading a link named into view, once the file shows. */
@@ -643,7 +643,7 @@ abstract class Panel {
 		this.heading = undefined;
 	}
 
-	/** Every message to the webview goes through here: VS Code types postMessage's as any. */
+	/** Sends every message to the webview, all through here: VS Code types postMessage's as any. */
 	protected post(m: ToWebview) {
 		// Refused once the panel is closed, when nobody is left to show it to: at once, or later.
 		try {
@@ -661,27 +661,27 @@ abstract class Panel {
 	}
 }
 
-/** The preview: the active data file, with its hints and CSS. */
+/** Shows the preview: the active data file, with its hints and CSS. */
 class Following extends Panel {
 	/** The file it shows; `follow` changes it. */
 	uri!: vscode.Uri;
 	private sidecars!: {
 		hints: vscode.Uri;
 		css: vscode.Uri;
-		/** `name.schema.json`: the schema when the data's `"$schema"` names none beside it. */
+		/** Points to `name.schema.json`, the schema when the data's `"$schema"` names none beside it. */
 		schema: vscode.Uri;
-		/** Where the data's own `"$schema"` points, when that's a file beside it. */
+		/** Holds where the data's own `"$schema"` points, when that's a file beside it. */
 		namedSchema?: vscode.Uri;
 		ownLabels: vscode.Uri;
 		folderLabels: vscode.Uri[];
-		/** The file of its name that its type joins to its document: `song.lrc` beside `song.mp3`. */
+		/** Holds the file of its name that its type joins to its document: `song.lrc` beside `song.mp3`. */
 		companion?: vscode.Uri;
 	};
 
 	private readonly pinned: boolean;
 
 	/**
-	 * `pinned`: the file's own editor (a sound file opened with Arbitrary UI): it shows only that
+	 * Takes `pinned`: the file's own editor (a sound file opened with Arbitrary UI): it shows only that
 	 * file, in a tab VS Code names, and isn't the preview that follows the active editor.
 	 */
 	constructor(
@@ -706,7 +706,7 @@ class Following extends Panel {
 	private cursorTimer: ReturnType<typeof setTimeout> | undefined;
 
 	/**
-	 * The editor's cursor in the shown file: its value comes into view. Not while the file has
+	 * Brings the value at the editor's cursor in the shown file into view. Not while the file has
 	 * unsaved edits (the preview shows the saved text, so offsets would point elsewhere; an
 	 * untitled one's is the text shown), nor for a selection made by a command, such as Alt+click
 	 * in the preview selecting the value.
@@ -731,7 +731,7 @@ class Following extends Panel {
 	}
 
 	/** Shows another data file, with its own sidecars. */
-	/** Whether it shows `uri`. */
+	/** Tells whether it shows `uri`. */
 	shows(uri: vscode.Uri) {
 		return same(this.uri, uri);
 	}
@@ -760,7 +760,7 @@ class Following extends Panel {
 		this.sendSoon();
 	}
 
-	/** The data, its sidecars, its labels files in every language and its folders'. */
+	/** Watches the data, its sidecars, its labels files in every language and its folders'. */
 	private watchSidecars() {
 		const {
 			hints,
@@ -895,9 +895,9 @@ class Following extends Panel {
 	}
 }
 
-/** Several files as one document, the way the web app opens files dropped together. */
+/** Shows several files as one document, the way the web app opens files dropped together. */
 class Comparison extends Panel {
-	/** The names of the files last left out, so a save doesn't repeat the warning. */
+	/** Remembers the names of the files last left out, so a save doesn't repeat the warning. */
 	private skipped = '';
 	private readonly files: vscode.Uri[];
 	private readonly title: string;
@@ -935,10 +935,10 @@ class Comparison extends Panel {
 		);
 	}
 
-	/** The `labels.json` files above the compared ones: of the folder holding them all, and up. */
+	/** Holds the `labels.json` files above the compared ones: of the folder holding them all, and up. */
 	private readonly folderLabels: vscode.Uri[];
 
-	/** The compared files that could be read, in the order sent: an Alt+click's index is into these. */
+	/** Holds the compared files that could be read, in the order sent: an Alt+click's index is into these. */
 	private sent: vscode.Uri[] = [];
 
 	protected fileAt(index: number | undefined) {
@@ -1023,7 +1023,7 @@ async function select(uri: vscode.Uri, start: number, end: number) {
 }
 
 /**
- * A file's bytes as the webview is sent them: VS Code reads a Node Buffer, whose toJSON would
+ * Reads a file's bytes as the webview is sent them: VS Code reads a Node Buffer, whose toJSON would
  * send a list of numbers; a plain view over its memory (an ArrayBuffer, never shared) goes as binary.
  */
 async function readBytes(uri: vscode.Uri): Promise<Uint8Array<ArrayBuffer>> {
@@ -1032,7 +1032,7 @@ async function readBytes(uri: vscode.Uri): Promise<Uint8Array<ArrayBuffer>> {
 }
 
 /**
- * What `read` makes of the file, else an untitled or unsaved editor's text, else why it can't be
+ * Returns what `read` makes of the file, else an untitled or unsaved editor's text, else why it can't be
  * read: gone from disk, or locked.
  */
 async function readOrWhy<T>(
@@ -1049,23 +1049,19 @@ async function readOrWhy<T>(
 	}
 }
 
-/** A saved file's bytes as they are (the webview decodes them), as readOrWhy reads. */
+/** Reads a saved file's bytes as they are (the webview decodes them), as readOrWhy reads. */
 const readSaved = (uri: vscode.Uri) => readOrWhy(uri, readBytes);
 
-/** The start of a file, enough for its `"$schema"` (localSchemaPath reads 4096 characters). */
+/** Takes the start of a file, enough for its `"$schema"` (localSchemaPath reads 4096 characters). */
 const head = (text: string | Uint8Array) =>
 	typeof text === 'string'
 		? text
 		: new TextDecoder().decode(text.subarray(0, 4 * 4096));
 
 /**
- * A file's text as saved: the preview shows what's on disk, not every keystroke. An untitled
- * document has none, so its editor text; undefined if missing.
- */
-/**
- * Save to hints: the edits made to the hints file as an editor edit, so Undo takes them back and
- * an open editor shows them, then saved. A file with unsaved changes of its own is left unsaved:
- * saving would save those too. True once saved.
+ * Saves to hints: makes the edits to the hints file as an editor edit, so Undo takes them back and
+ * an open editor shows them, then saves it. A file with unsaved changes of its own is left unsaved:
+ * saving would save those too. Returns true once saved.
  */
 async function writeHints(
 	uri: vscode.Uri,
@@ -1113,7 +1109,7 @@ async function writeHints(
 	return doc.save();
 }
 
-/** A sidecar's text, as UTF-8; undefined if it can't be read. */
+/** Reads a sidecar's text, as UTF-8; undefined if it can't be read. */
 async function readText(uri: vscode.Uri): Promise<string | undefined> {
 	const read = await readOrWhy(uri, async (u) =>
 		new TextDecoder().decode(await readBytes(u))
@@ -1122,7 +1118,7 @@ async function readText(uri: vscode.Uri): Promise<string | undefined> {
 }
 
 /**
- * A data file's text in the encoding it is in (a BOM, UTF-8, else the likeliest), as every host
+ * Reads a data file's text in the encoding it is in (a BOM, UTF-8, else the likeliest), as every host
  * reads one, or why it can't be read: for the files a reader asked to see.
  */
 const readDataOrWhy = (uri: vscode.Uri) =>
@@ -1131,13 +1127,13 @@ const readDataOrWhy = (uri: vscode.Uri) =>
 		async (u) => decodeBytes(await readBytes(u), vscode.env.language).text
 	);
 
-/** The texts of those of `uris` that exist, in order. */
+/** Reads the texts of those of `uris` that exist, in order. */
 async function readAll(uris: vscode.Uri[]): Promise<string[]> {
 	const texts = await Promise.all(uris.map(readText));
 	return texts.filter((t) => t !== undefined);
 }
 
-/** The labels files beside the data file `uri`: by language, and its own in every language. */
+/** Reads the labels files beside the data file `uri`: by language, and its own in every language. */
 async function labelFilesBeside(
 	uri: vscode.Uri
 ): Promise<{ name: string; text: string }[]> {
@@ -1161,7 +1157,7 @@ async function labelFilesBeside(
 }
 
 /**
- * Where the `labels.json` files for a data file at `uri` can be, nearest first: its folder and those
+ * Lists where the `labels.json` files for a data file at `uri` can be, nearest first: its folder and those
  * above it, up to its workspace folder and never above it, as the web app stops at the opened
  * folder. Outside a workspace folder, none.
  */
@@ -1172,7 +1168,7 @@ function folderLabelsOf(uri: vscode.Uri): vscode.Uri[] {
 	return folderLabelsPaths(path).map((p) => vscode.Uri.joinPath(root, p));
 }
 
-/** The folder that holds all of `uris`. */
+/** Finds the folder that holds all of `uris`. */
 function commonFolder(uris: vscode.Uri[]): vscode.Uri {
 	const dirs = uris.map((u) => vscode.Uri.joinPath(u, '..'));
 	const parts = dirs.map((d) => d.path.split('/'));
@@ -1187,7 +1183,7 @@ function commonFolder(uris: vscode.Uri[]): vscode.Uri {
 }
 
 /**
- * The folder of the data file `data`, read as far as its workspace folder goes (outside one, the
+ * Reads the folder of the data file `data`, as far as its workspace folder goes (outside one, the
  * folder itself): a schema's `$ref` reaches no further.
  */
 function folderOf(data: vscode.Uri): FolderReader {
@@ -1205,7 +1201,7 @@ function folderOf(data: vscode.Uri): FolderReader {
 	};
 }
 
-/** `target`'s text, if it lies in the workspace folder holding `data` (or, outside one, beside it). */
+/** Reads `target`'s text, if it lies in the workspace folder holding `data` (or, outside one, beside it). */
 async function readWithin(
 	data: vscode.Uri,
 	target: vscode.Uri
@@ -1219,14 +1215,14 @@ async function readWithin(
 	return inside ? readText(target) : undefined;
 }
 
-/** Every preview, comparison and file editor open. */
+/** Lists every preview, comparison and file editor open. */
 const openPanels = (): Panel[] => [
 	...(preview ? [preview] : []),
 	...comparisons.values(),
 	...editors
 ];
 
-/** What previews keep for the next one (see ToHost's `keep`). */
+/** Reads what previews keep for the next one (see ToHost's `keep`). */
 function keptOf(context: vscode.ExtensionContext): Record<string, string> {
 	return context.globalState.get<Record<string, string>>(KEPT_STATE) ?? {};
 }

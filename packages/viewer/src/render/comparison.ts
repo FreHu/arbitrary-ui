@@ -1,4 +1,4 @@
-// What a table marks when it compares: a pivot's cells that disagree or are missing, and how a
+// Finds what a table marks when it compares: a pivot's cells that disagree or are missing, and how a
 // value moved between two versions of the rows.
 import type { ColumnKey, Row, RowKey } from '@arbitrary-ui/core/infer/shape';
 import { differingCells } from '@arbitrary-ui/core/infer/table';
@@ -6,7 +6,7 @@ import { sameUnder, type CompareRules } from '@arbitrary-ui/core/infer/compare';
 import type { Delta } from './table-view';
 
 /**
- * Per row, the cells worth a look. A `differs` pivot flags values that disagree with the
+ * Finds, per row, the cells worth a look. A `differs` pivot flags values that disagree with the
  * majority, under the comparison's `rules` (a row's place in each side from `segments`); a
  * `missing` pivot (translations) flags the columns lacking the key.
  */
@@ -35,7 +35,7 @@ export function pivotDiffs(
 	);
 }
 
-/** A pivot row the comparison's rules leave out: shown, never a difference. */
+/** Tells whether a pivot row is one the comparison's rules leave out: shown, never a difference. */
 export const notCompared = (
 	row: Row,
 	rules: CompareRules | undefined,
@@ -44,11 +44,11 @@ export const notCompared = (
 	!!rules
 	&& !rules(segments?.get(String(row.key)) ?? [String(row.key)]).compared;
 
-/** Rows with at least one flagged cell. */
+/** Counts the rows with at least one flagged cell. */
 export const flaggedCount = (diffs: Map<RowKey, Set<string>>) =>
 	[...diffs.values()].filter((d) => d.size).length;
 
-/** How much a number moved, signed, its size as `format` writes it; none when it didn't. */
+/** Formats how much a number moved, signed, its size as `format` writes it; none when it didn't. */
 export function signedChange(
 	old: unknown,
 	now: unknown,

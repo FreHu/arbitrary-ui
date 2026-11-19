@@ -1,4 +1,4 @@
-// A chart as one picture: its title, its plot and its legend, which the page lays out as HTML
+// Turns a chart into one picture: its title, its plot and its legend, which the page lays out as HTML
 // around the plot's SVG, drawn together as one SVG, or a PNG of it.
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { copyImage, copyText } from './clipboard';
@@ -10,13 +10,13 @@ import { standaloneSvg } from './svg-file';
 const NS = 'http://www.w3.org/2000/svg';
 const PAD = 12;
 const SWATCH = 10;
-/** Room between legend items in a row, and between a swatch and its words. */
+/** Sets the room between legend items in a row, and between a swatch and its words. */
 const GAP = 16;
 
-/** The legend's items as every chart writes them: a swatch and its words. */
+/** Matches the legend's items as every chart writes them: a swatch and its words. */
 const LEGEND = '.legend-item, .entry';
 
-/** The chart's drawing: its largest SVG, not a button's icon. */
+/** Finds the chart's drawing: its largest SVG, not a button's icon. */
 function plotOf(figure: HTMLElement): SVGSVGElement | undefined {
 	const area = (svg: SVGSVGElement) => {
 		const { width, height } = svg.getBoundingClientRect();
@@ -28,9 +28,9 @@ function plotOf(figure: HTMLElement): SVGSVGElement | undefined {
 }
 
 /**
- * The chart in `figure` as a standalone SVG: its title above, the plot as drawn, the legend's
+ * Builds the chart in `figure` as a standalone SVG: its title above, the plot as drawn, the legend's
  * items below in rows as wide as the plot, on the page's background, in the page's colours.
- * Undefined for a chart with no SVG to draw from.
+ * Returns undefined for a chart with no SVG to draw from.
  */
 export function chartSvg(figure: HTMLElement): SVGSVGElement | undefined {
 	const plot = plotOf(figure);
@@ -128,7 +128,7 @@ export function chartSvg(figure: HTMLElement): SVGSVGElement | undefined {
 	return svg;
 }
 
-/** An SVG drawn as a PNG, twice its size so it stays sharp on a dense screen. */
+/** Draws an SVG as a PNG, twice its size so it stays sharp on a dense screen. */
 export async function svgPng(svg: SVGSVGElement): Promise<Blob> {
 	const width = Number(svg.getAttribute('width'));
 	const height = Number(svg.getAttribute('height'));
@@ -146,7 +146,7 @@ export async function svgPng(svg: SVGSVGElement): Promise<Blob> {
 	return canvasPng(canvas);
 }
 
-/** What a canvas shows, as a PNG. */
+/** Turns what a canvas shows into a PNG. */
 export const canvasPng = (canvas: HTMLCanvasElement): Promise<Blob> =>
 	new Promise((done, fail) =>
 		canvas.toBlob(
@@ -155,7 +155,7 @@ export const canvasPng = (canvas: HTMLCanvasElement): Promise<Blob> =>
 		)
 	);
 
-/** The menu line copying or downloading `png()` as `<file>.png`; a failure is said `near`. */
+/** Builds the menu line that copies or downloads `png()` as `<file>.png`; a failure is said `near`. */
 export const pngItem = (
 	png: () => Promise<Blob>,
 	file: string,
@@ -174,7 +174,7 @@ export const pngItem = (
 	);
 
 /**
- * The menu lines taking a chart along as a picture, PNG and SVG; none for a chart drawn without
+ * Builds the menu lines that take a chart along as a picture, PNG and SVG; none for a chart drawn without
  * an SVG. `name` names the downloaded files.
  */
 export function imageItems(

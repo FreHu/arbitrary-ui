@@ -1,4 +1,4 @@
-// The checks every package's catalogs are held to, for its i18n spec to run on its own files:
+// Holds the checks every package's catalogs are held to, for its i18n spec to run on its own files:
 // what npm run i18n writes stays what the YAML says, and each language has English's messages.
 import { describe, expect, it } from 'vitest';
 import { argumentKinds, messageArgsModule } from './arguments';
@@ -6,7 +6,7 @@ import { catalogFromYaml } from './source';
 import { SOURCE } from './index';
 
 /**
- * Specs for a package's catalogs: each `xx.yaml` with its `xx.json`, and `message-args.ts`.
+ * Defines specs for a package's catalogs: each `xx.yaml` with its `xx.json`, and `message-args.ts`.
  * `files`: their text by path (`./cs.yaml`), as the package's spec globs them.
  */
 export function catalogSpecs(files: Record<string, string>) {
@@ -48,7 +48,7 @@ export function catalogSpecs(files: Record<string, string>) {
 }
 
 /**
- * A plugin's catalogs held to catalogSpecs, and every key under its name (`music.play`), as
+ * Holds a plugin's catalogs to catalogSpecs, and every key under its name (`music.play`), as
  * installing it joins them to the app's.
  */
 export function pluginCatalogSpecs(

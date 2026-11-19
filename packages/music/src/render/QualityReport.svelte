@@ -4,7 +4,7 @@
 	import { findingText, formatLine } from './quality-words';
 	import QualityBadge from './QualityBadge.svelte';
 
-	/** What a quality check found: the verdict and its findings, the format, the picture as evidence. */
+	/** Shows what a quality check found: the verdict and its findings, the format, the picture as evidence. */
 	let {
 		result,
 		locale

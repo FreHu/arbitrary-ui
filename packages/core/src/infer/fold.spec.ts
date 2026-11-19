@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { everyWordIn, fold } from './fold';
 
-// Unicode's own case folding, a third-party file kept as the reference (see unicode/README.md).
+// Imports Unicode's own case folding, a third-party file kept as the reference (see unicode/README.md).
 import CASE_FOLDING from './unicode/CaseFolding.txt?raw';
 
 const chars = (hex: string) =>

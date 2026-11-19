@@ -1,4 +1,4 @@
-// Values that conventionally lead somewhere: coordinates to a map, a bare domain to its site,
+// Links values that conventionally lead somewhere: coordinates to a map, a bare domain to its site,
 // phone numbers to a call, a value to the page a `linkTemplate` hint names; addresses shortened
 // for a cell.
 import { hasScheme, isFiniteNumber, isPlainObject, localPath } from './guards';
@@ -8,10 +8,10 @@ import { t } from '../i18n/language.svelte';
 const LAT = new Set(['lat', 'latitude']);
 const LNG = new Set(['lng', 'lon', 'long', 'longitude']);
 
-/** A coordinate in units of 10⁻⁷, as Google Takeout's `latitudeE7`/`longitudeE7` write one. */
+/** Matches a coordinate in units of 10⁻⁷, as Google Takeout's `latitudeE7`/`longitudeE7` write one. */
 const E7 = /^e(\d{1,2})$/;
 
-/** A key's coordinate word and the divisor its key states: `latitudeE7` → latitude, ×10⁷. */
+/** Finds a key's coordinate word and the divisor its key states: `latitudeE7` → latitude, ×10⁷. */
 function coordinateKey(words: string[]): {
 	name: string;
 	divide: number;
@@ -31,7 +31,7 @@ const isCoordinateKey = (words: string[]) => {
 	return LAT.has(name) || LNG.has(name);
 };
 
-/** What a coordinate's key divides its value by: 10⁷ for `latitudeE7`, 1 when it states none. */
+/** Tells what a coordinate's key divides its value by: 10⁷ for `latitudeE7`, 1 when it states none. */
 export function coordinateDivisor(words: string[]): number {
 	const key = isCoordinateKey(words) ? coordinateKey(words) : undefined;
 	return key ? key.divide : 1;
@@ -44,7 +44,7 @@ const coordinate = (v: unknown, limit: number, divide = 1) => {
 };
 
 /**
- * A latitude or longitude with its partner beside it (`lat`/`lng`, `startLat`/`startLon`):
+ * Links a latitude or longitude with its partner beside it (`lat`/`lng`, `startLat`/`startLon`):
  * both as an OpenStreetMap link. Google Takeout's E7 fields are read at their stated scale.
  */
 export function mapLink(
@@ -88,7 +88,7 @@ const SITE_WORDS = new Set([
 const DOMAIN =
 	/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?:[/?#]\S*)?$/i;
 
-/** `example.com`, `www.example.com/about` under a website key: the site, over https. */
+/** Links `example.com`, `www.example.com/about` under a website key to the site, over https. */
 export function siteLink(words: string[], s: string): string | undefined {
 	return words.some((w) => SITE_WORDS.has(w)) && DOMAIN.test(s)
 		? `https://${s}`
@@ -98,7 +98,7 @@ export function siteLink(words: string[], s: string): string | undefined {
 const PHONE_WORDS = new Set(['phone', 'tel', 'telephone', 'mobile', 'fax']);
 const PHONE = /^\+?[\d\s().\-/]+$/;
 
-/** `+420 777 123 456`, `(555) 010-9999` under a phone key, as a `tel:` link. */
+/** Links `+420 777 123 456`, `(555) 010-9999` under a phone key as a `tel:` link. */
 export function telLink(
 	words: string[],
 	s: string
@@ -110,20 +110,20 @@ export function telLink(
 	return { href: `tel:${s.trim().startsWith('+') ? '+' : ''}${digits}` };
 }
 
-/** The token a `linkTemplate` hint replaces with the value. */
+/** Marks the token a `linkTemplate` hint replaces with the value. */
 const LINK_VALUE = '{value}';
-/** A template's own scheme, before the value goes in, so a value can't choose one. */
+/** Matches a template's own scheme, before the value goes in, so a value can't choose one. */
 const LINK_SCHEME = /^https?:\/\//i;
 
 /**
- * A template for a path beside the data (`{value}`, `docs/{value}.md`): no scheme, not from the
+ * Decides whether a template is for a path beside the data (`{value}`, `docs/{value}.md`): no scheme, not from the
  * root. The host opens it as it opens a markdown link to a file.
  */
 const isPathTemplate = (template: string) =>
 	!hasScheme(template) && !/^[/\\]/.test(template);
 
 /**
- * Whether a template can make a link of a value: an http(s) address or a path beside the data,
+ * Decides whether a template can make a link of a value: an http(s) address or a path beside the data,
  * naming `{value}`, that parses. Hints reach the viewer from hosts that skip parseHints, so
  * formatValue asks too.
  */
@@ -142,7 +142,7 @@ export function isLinkTemplate(template: unknown): template is string {
 }
 
 /**
- * The link a `linkTemplate` hint makes of a value: `{value}` is the value as written, encoded. In
+ * Builds the link a `linkTemplate` hint makes of a value: `{value}` is the value as written, encoded. In
  * an address it stays one path segment; in a path its slashes stay folders, and one that climbs
  * out with `..` gets no link. Undefined for an empty value, a number that isn't finite, a
  * structure or a template that isn't one.
@@ -177,7 +177,7 @@ export function linkFor(
 	};
 }
 
-/** The address without its scheme and query; the fragment stays, as it can be all that tells two apart (JSON-LD's `/#organization` and `/#website`). */
+/** Returns the address without its scheme and query; the fragment stays, as it can be all that tells two apart (JSON-LD's `/#organization` and `/#website`). */
 export function shortUrl(s: string): string {
 	try {
 		const u = new URL(s);

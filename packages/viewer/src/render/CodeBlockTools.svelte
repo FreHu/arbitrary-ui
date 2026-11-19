@@ -7,14 +7,14 @@
 	import { tooltip } from './tooltip';
 
 	/**
-	 * A code block's buttons, shown while a line is wider than the block: wrap its lines, fill the
+	 * Offers a code block's buttons, shown while a line is wider than the block: wrap its lines, fill the
 	 * window with it (maximize.ts, as a table does; Esc restores). See code-blocks.ts.
 	 */
 	let {
 		frame,
 		pre
 	}: {
-		/** What fills the window: the block and these buttons. */
+		/** Holds what fills the window: the block and these buttons. */
 		frame: HTMLElement;
 		pre: HTMLElement;
 	} = $props();
@@ -24,7 +24,7 @@
 	let maximized = $state(false);
 	let shown: ReturnType<typeof maximize> | undefined;
 
-	/** Wrapped, no line is wider: the buttons stay for as long as it is. */
+	/** Keeps the buttons for as long as a line is wider than the block; once wrapped, none is. */
 	function measure() {
 		if (!wrapped) overflowing = pre.scrollWidth > pre.clientWidth;
 	}

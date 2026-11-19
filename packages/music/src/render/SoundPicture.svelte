@@ -10,7 +10,7 @@
 	const KINDS = ['spectrogram', ...VISUALS] as const;
 	type Kind = 'spectrogram' | VisualKind | 'shader';
 	const KEY = 'arbitrary-ui:sound-picture';
-	/** One choice for every player on the page, remembered between visits. */
+	/** Holds one choice for every player on the page, remembered between visits. */
 	let chosen = $state<Kind>(
 		oneOf(load(KEY), [...KINDS, 'shader'] as const, 'spectrogram')
 	);
@@ -29,7 +29,7 @@
 	import ShaderPicture from './ShaderPicture.svelte';
 
 	/**
-	 * A playing sound's picture: its spectrogram, or one of the visualizations, picked over it.
+	 * Draws a playing sound's picture: its spectrogram, or one of the visualizations, picked over it.
 	 * Full screen, the lyrics beside the sound are sung over it.
 	 */
 	let {
@@ -42,17 +42,17 @@
 		time,
 		shader
 	}: {
-		/** A visualizer beside the sound (a music block's `.frag`): one more picture to pick. */
+		/** Holds a visualizer beside the sound (a music block's `.frag`): one more picture to pick. */
 		shader?: { name: string; code: string };
 		analyser: AnalyserNode;
 		running: boolean;
 		tall: boolean;
-		/** What's playing, named in a corner when full screen. */
+		/** Holds what's playing, named in a corner when full screen. */
 		caption: string;
-		/** The lyric line being sung, and the one after it. */
+		/** Holds the lyric line being sung, and the one after it. */
 		line?: LyricLine;
 		next?: LyricLine;
-		/** Seconds into the sound, for lighting the line's words. */
+		/** Holds the seconds into the sound, for lighting the line's words. */
 		time: number;
 	} = $props();
 
@@ -60,7 +60,7 @@
 		typeof matchMedia === 'function'
 		&& matchMedia('(prefers-reduced-motion: reduce)').matches;
 	/**
-	 * What shows: the choice, but a visualizer someone wrote may flash, so for a reader who asked
+	 * Picks what shows: the choice, but a visualizer someone wrote may flash, so for a reader who asked
 	 * for less motion it starts only when picked here, not from a choice remembered from a visit.
 	 */
 	const shown = $derived.by((): Kind => {
@@ -103,7 +103,7 @@
 	bind:this={box}
 	class={['au-sound-picture picture', full && 'full']}
 >
-	<!-- Drawn afresh at the new size when the screen fills or restores. -->
+	<!-- Draws it afresh at the new size when the screen fills or restores. -->
 	{#key full}
 		{#if shown === 'spectrogram'}
 			<Spectrogram

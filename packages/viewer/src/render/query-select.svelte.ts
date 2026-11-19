@@ -1,4 +1,4 @@
-// The select hint's query, run in a worker (select.worker.ts): a hostile filter regex there
+// Runs the select hint's query in a worker (select.worker.ts): a hostile filter regex there
 // can't freeze the page, and a newer query or document stops it. Inline, so every host's
 // single-file bundle carries it. A host whose CSP refuses workers from blob: URLs (a Chromium
 // extension's pages) runs it on the page.
@@ -13,7 +13,7 @@ import SelectWorker from './select.worker?worker&inline';
 import { WorkerChannel } from './worker-channel';
 
 export class QuerySelect {
-	/** The last finished query and what it found; kept while the next runs on a newer document. */
+	/** Holds the last finished query and what it found, kept while the next runs on a newer document. */
 	result = $state.raw<{ query: string; result: QueryResult }>();
 	#id = 0;
 	#last?: SelectRequest;

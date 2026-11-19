@@ -1,4 +1,4 @@
-// Where data breaks its JSON Schema: each value that fails, by path, with what the schema says
+// Finds where data breaks its JSON Schema: each value that fails, by path, with what the schema says
 // there. @cfworker/json-schema does the validating; it interprets the schema rather than
 // compiling it to code, which the pages' CSP (no eval) needs.
 import {
@@ -14,30 +14,30 @@ import type { Path } from './hints';
 import { schemaDocs, withoutDeadRefs } from './schema-refs';
 
 export interface SchemaError {
-	/** The value that fails; for a missing required field, where it would be. */
+	/** Locates the value that fails; for a missing required field, where it would be. */
 	path: Path;
-	/** The keyword it fails: `type`, `minimum`, `required`; `false` for a field the schema allows no room for. */
+	/** Names the keyword it fails: `type`, `minimum`, `required`; `false` for a field the schema allows no room for. */
 	keyword: string;
-	/** What the keyword says there: the type, the limit, the allowed values, the pattern. */
+	/** Gives what the keyword says there: the type, the limit, the allowed values, the pattern. */
 	expected?: unknown;
-	/** The value's own type, for a `type` error. */
+	/** Names the value's own type, for a `type` error. */
 	actual?: string;
 }
 
 export interface Validation {
-	/** The first `max` errors, in document order. */
+	/** Lists the first `max` errors, in document order. */
 	errors: SchemaError[];
-	/** Every error, counted past `max`. */
+	/** Counts every error, past `max`. */
 	total: number;
-	/** Why the data couldn't be checked: then no errors says nothing about it. */
+	/** Says why the data couldn't be checked: then no errors says nothing about it. */
 	unchecked?: string;
 }
 
-/** Where the schema and its files are registered, so `$ref`s resolve by their paths from its folder. */
+/** Holds where the schema and its files are registered, so `$ref`s resolve by their paths from its folder. */
 const BASE = 'https://schema.invalid/';
 const ROOT = `${BASE}__schema__.json`;
 
-/** Keywords whose error only says something below them failed: the error below is the one to show. */
+/** Lists keywords whose error only says something below them failed: the error below is the one to show. */
 const WRAPPERS = new Set([
 	'items',
 	'prefixItems',
@@ -59,10 +59,10 @@ const WRAPPERS = new Set([
 	'else'
 ]);
 
-/** Keywords that try subschemas: the tries' errors are theirs, not the value's. */
+/** Matches keywords that try subschemas: the tries' errors are theirs, not the value's. */
 const TRIES = /\/(?:anyOf|oneOf)\/\d+(?:\/|$)|\/(?:not|contains|if)(?:\/|$)/;
 
-/** The draft the schema names in `$schema`; 2020-12 when it names none. */
+/** Finds the draft the schema names in `$schema`; 2020-12 when it names none. */
 function draftOf(schema: unknown): SchemaDraft {
 	const s =
 		isPlainObject(schema) && typeof schema.$schema === 'string'
@@ -74,7 +74,7 @@ function draftOf(schema: unknown): SchemaDraft {
 	return '2020-12';
 }
 
-/** `#/rows/0/a~1b` → `['rows', 0, 'a/b']`, numbers where the value holds a list. */
+/** Turns a keyword location (`#/rows/0/a~1b`) into a path (`['rows', 0, 'a/b']`), with numbers where the value holds a list. */
 function pathOf(location: string, value: unknown): Path {
 	const out: (string | number)[] = [];
 	let at = value;
@@ -96,7 +96,7 @@ const valueAt = (value: unknown, path: Path) =>
 		value
 	);
 
-/** JSON's name for a value's type, as `type` keywords name them. */
+/** Gives JSON's name for a value's type, as `type` keywords name them. */
 function typeName(v: unknown): string {
 	if (v === null) return 'null';
 	if (Array.isArray(v)) return 'array';
@@ -105,7 +105,7 @@ function typeName(v: unknown): string {
 	return typeof v;
 }
 
-/** The schema node at a keyword location's parent, following each `$ref` the location passes through. */
+/** Finds the schema node at a keyword location's parent, following each `$ref` the location passes through. */
 function nodeAt(
 	location: string,
 	root: unknown,
@@ -124,11 +124,11 @@ function nodeAt(
 }
 
 export interface Checker {
-	/** The schema as registered: each `$ref` knows its target in `lookup`. */
+	/** Holds the schema as registered: each `$ref` knows its target in `lookup`. */
 	schema: Schema | boolean;
-	/** Every registered schema node, by its absolute URI. */
+	/** Holds every registered schema node, by its absolute URI. */
 	lookup: Record<string, Schema | boolean>;
-	/** The schema and what its canonical references point to (schemaDocs). */
+	/** Holds the schema and what its canonical references point to (schemaDocs). */
 	root: unknown;
 	target: (ref: string) => unknown;
 	/** Checks `value` against `under`, a node of `schema`; `shortCircuit` stops at the first error, for a yes or no. */
@@ -140,7 +140,7 @@ export interface Checker {
 }
 
 /**
- * A checker for `schema`, with the files its `$ref`s reach registered by their paths from its
+ * Builds a checker for `schema`, with the files its `$ref`s reach registered by their paths from its
  * folder; a reference that reaches nothing is dropped, so it fails nothing. Undefined for what
  * isn't a schema.
  */
@@ -155,7 +155,7 @@ export function validatorFor(
 	}
 }
 
-/** validatorFor, throwing why there's nothing to check against. */
+/** Runs validatorFor, throwing why there's nothing to check against. */
 function checkerFor(schema: unknown, files: Record<string, unknown>): Checker {
 	if (!isPlainObject(schema) && typeof schema !== 'boolean')
 		throw new Error('It is not a JSON Schema: an object or true/false.');
@@ -185,7 +185,7 @@ function checkerFor(schema: unknown, files: Record<string, unknown>): Checker {
 }
 
 /**
- * Where `value` breaks `schema`. `files`: the parsed files its `$ref`s reach, by path from its
+ * Finds where `value` breaks `schema`. `files`: the parsed files its `$ref`s reach, by path from its
  * folder (schemaFiles reads them). A reference that reaches nothing fails nothing.
  */
 export function validate(
@@ -209,7 +209,7 @@ export function validate(
 	const { root, target } = checker;
 	const errors: SchemaError[] = [];
 	let total = 0;
-	/** How many of an object's missing required fields have had their error. */
+	/** Counts how many of an object's missing required fields have had their error. */
 	const missingSeen = new Map<string, number>();
 	for (const u of units) {
 		if (WRAPPERS.has(u.keyword) || TRIES.test(u.keywordLocation)) continue;

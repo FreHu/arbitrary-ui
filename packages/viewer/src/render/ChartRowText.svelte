@@ -4,7 +4,7 @@
 	import { ROW, rowY, type ChartRows } from './chart-rows.svelte';
 	import { tooltip } from './tooltip';
 
-	/** A row chart's words: each row's name, cut to fit with its whole in a tooltip, and its figure. */
+	/** Writes a row chart's words: each row's name, cut to fit with its whole in a tooltip, and its figure. */
 	let {
 		layout,
 		rows,
@@ -12,7 +12,7 @@
 	}: {
 		layout: ChartRows;
 		rows: { name: string; value: string }[];
-		/** Where row `i`'s words sit, down the chart: the middle of its row. */
+		/** Gives where row `i`'s words sit, down the chart: the middle of its row. */
 		mid?: (i: number) => number;
 	} = $props();
 </script>

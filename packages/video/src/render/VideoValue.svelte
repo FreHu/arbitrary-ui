@@ -10,7 +10,7 @@
 	import { displayName, numberFormat } from '@arbitrary-ui/core/i18n/intl';
 
 	/**
-	 * A video file in the opened folder, played from it: the browser streams it as it plays, the
+	 * Plays a video file from the opened folder: the browser streams it as it plays, the
 	 * whole file is never read at once. In a table cell, its path only.
 	 */
 	let { f, parent, clamp }: ValueProps = $props();
@@ -19,7 +19,7 @@
 	const s = settings();
 	const file = new FileBeside(s, () => (clamp ? undefined : src));
 	const undecoded = $derived(undecodedPicture(parent));
-	/** The size its headers give, so the pane doesn't jump when the picture arrives. */
+	/** Holds the size its headers give, so the pane doesn't jump when the picture arrives. */
 	const ratio = $derived.by(() => {
 		const p = parent as Record<string, unknown> | undefined;
 		return typeof p?.width === 'number' && typeof p.height === 'number'
@@ -42,7 +42,7 @@
 	);
 	const percent = $derived(numberFormat(s.format.locale, { style: 'percent' }));
 
-	/** The name the captions menu shows: the track's own, else its language's, else its number. */
+	/** Returns the name the captions menu shows: the track's own, else its language's, else its number. */
 	const nameOf = (track: SubtitleTrack, i: number) =>
 		track.name
 		?? (track.language
@@ -50,7 +50,7 @@
 		?? track.language
 		?? t('video.player.subtitleTrack', { n: i + 1 });
 
-	/** Its name, numbered when another track has the same (two "English", one with sound effects). */
+	/** Returns its name, numbered when another track has the same (two "English", one with sound effects). */
 	function subtitleLabel(
 		track: SubtitleTrack,
 		i: number,
@@ -74,7 +74,7 @@
 		{#if file.missing || file.failed}
 			<p class="note">{t('video.player.unreadable')}</p>
 		{:else}
-			<!-- A new <video> per file: the subtitle tracks added to one stay on it. -->
+			<!-- Makes a new <video> per file: the subtitle tracks added to one stay on it. -->
 			{#key file.url}
 				<!-- Its captions are the file's own subtitles, added as tracks once read (PlayerSubtitles). -->
 				<!-- svelte-ignore a11y_media_has_caption -->

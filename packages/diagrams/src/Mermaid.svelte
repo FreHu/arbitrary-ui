@@ -8,12 +8,12 @@
 	import MermaidXyChart from './MermaidXyChart.svelte';
 	import SequenceDiagram from './SequenceDiagram.svelte';
 
-	/** A ```mermaid block this plugin reads (mermaid.ts), drawn; the viewer shows any other as code. */
+	/** Draws a ```mermaid block this plugin reads (mermaid.ts); the viewer shows any other as code. */
 	let { code }: FenceProps = $props();
 
 	const read = $derived(readMermaid(code));
 
-	/** A state diagram's states, composite ones too: not its start and end dots, bars or notes. */
+	/** Lists a state diagram's states, composite ones too: not its start and end dots, bars or notes. */
 	const states = (chart: Chart) =>
 		chart.nodes.filter(
 			(n) => !['start', 'end', 'fork', 'note'].includes(n.shape)

@@ -1,7 +1,7 @@
 import { tooltip } from './tooltip';
 
 /**
- * For `syntaxHtml`'s output inside `node`: each "base64 JSON" badge gets its tooltip, and a
+ * Sets up `syntaxHtml`'s output inside `node`: each "base64 JSON" badge gets its tooltip, and a
  * click on it swaps the decoded JSON for the literal as written, and back. Returns the cleanup.
  */
 export function decodedToggles(node: HTMLElement): () => void {

@@ -1,5 +1,5 @@
 <!--
-	The hints schema beside the Hints tab, drawn by the viewer as the Hints schema example draws it:
+	Shows the hints schema beside the Hints tab, drawn by the viewer as the Hints schema example draws it:
 	the option under the cursor, its value's line marked; elsewhere, every option.
 -->
 <script lang="ts">
@@ -17,9 +17,9 @@
 		format,
 		theme
 	}: {
-		/** The hints file's text. */
+		/** Holds the hints file's text. */
 		text: string;
-		/** The cursor's offset in it; unset before the cursor first rests. */
+		/** Holds the cursor's offset in it; unset before the cursor first rests. */
 		offset: number | undefined;
 		format: FormatOptions;
 		theme: string;
@@ -44,7 +44,7 @@
 		at && Object.hasOwn(options, at.option) ? options[at.option] : undefined
 	);
 
-	/** The value's line in the option's list of values, in bold. */
+	/** Puts the value's line in the option's list of values in bold. */
 	function marked(e: Entry, value: unknown): Entry {
 		const line = `- \`${JSON.stringify(value)}\`:`;
 		const md = e.markdownDescription;

@@ -1,8 +1,8 @@
-// A captured response handed from the browser extension to the web app, tab to tab, without a
+// Hands a captured response from the browser extension to the web app, tab to tab, without a
 // server: the extension opens the app with `?from=extension`, the app tells it it's ready, and
 // the extension posts the text. Messages between tabs, so the app's no-network policy allows it.
 
-// A published format: an extension built from an older commit opens the deployed site, which
+// Keep this format as published: an extension built from an older commit opens the deployed site, which
 // moves on with every push. handoff.svelte.spec.ts pins these strings and the fields.
 import { SITE } from '../site';
 
@@ -12,11 +12,11 @@ export const OPEN = 'arbitrary-ui:open';
 export interface Handoff {
 	type: typeof OPEN;
 	text: string;
-	/** Where the response came from, a URL. */
+	/** Holds where the response came from, a URL. */
 	source: string;
 }
 
-/** Where the extension opens the app: the deployed site, or a dev server on this machine. */
+/** Lists where the extension opens the app: the deployed site, or a dev server on this machine. */
 export const APP_URLS = {
 	web: `${SITE}app`,
 	local: 'http://localhost:5317/app'
@@ -37,7 +37,7 @@ export const isHandoff = (v: unknown): v is Handoff =>
 export const fromExtension = (origin: string) =>
 	origin.startsWith('chrome-extension://');
 
-/** Extension side: opens the app and sends it `text` once it says it's ready. */
+/** Opens the app and sends it `text` once it says it's ready: the extension's side. */
 export function sendToApp(target: AppTarget, text: string, source: string) {
 	const url = new URL(APP_URLS[target]);
 	url.searchParams.set('from', 'extension');
@@ -59,7 +59,7 @@ export function sendToApp(target: AppTarget, text: string, source: string) {
 }
 
 /**
- * App side: when opened by the extension, says it's ready and passes on what it's sent. The
+ * Says, when opened by the extension, that it's ready and passes on what it's sent: the app's side. The
  * `from` parameter is dropped from the address, so a reload doesn't wait for it again.
  * `onUnreadable`: the extension sent something else, likely from a version that hands over
  * another shape.

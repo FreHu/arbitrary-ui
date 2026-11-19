@@ -14,7 +14,7 @@ import { Workspace } from './workspace.svelte';
 import { install } from '@arbitrary-ui/core/plugins';
 import { decks } from './test-plugin';
 
-// A plugin's files: read from their bytes, a companion beside them.
+// Defines a plugin's files: read from their bytes, a companion beside them.
 install(decks);
 
 let root: FileSystemDirectoryHandle;
@@ -31,7 +31,7 @@ async function file(
 	return h;
 }
 
-/** A workspace started with `entry` remembered, as if opened before. */
+/** Starts a workspace with `entry` remembered, as if opened before. */
 async function workspaceWith(entry: Omit<Entry, 'openedAt'>) {
 	await putEntry({ ...entry, openedAt: 1 });
 	const ws = new Workspace();
@@ -39,7 +39,7 @@ async function workspaceWith(entry: Omit<Entry, 'openedAt'>) {
 	return ws;
 }
 
-/** A workspace with the folder `ws` remembered, as if opened before. */
+/** Starts a workspace with the folder `ws` remembered, as if opened before. */
 const folderWorkspace = () =>
 	workspaceWith({
 		id: 'f',
@@ -48,7 +48,7 @@ const folderWorkspace = () =>
 		handle: root
 	});
 
-/** A workspace with `a.json` remembered as a single file, `a.hints.json` picked with it. */
+/** Starts a workspace with `a.json` remembered as a single file, `a.hints.json` picked with it. */
 async function fileWithHints() {
 	const data = await file(root, 'a.json', '{}');
 	const hints = await file(root, 'a.hints.json', '{"x":{}}');
@@ -61,13 +61,13 @@ async function fileWithHints() {
 	});
 }
 
-/** The open file's text, when it changed on disk; `gone` once it isn't there. */
+/** Returns the open file's text, when it changed on disk; `gone` once it isn't there. */
 async function textOnDisk(ws: Workspace) {
 	const fresh = await ws.changedOnDisk();
 	return fresh === 'gone' ? fresh : fresh?.text;
 }
 
-/** A workspace with one file `name` opened by itself, as its own entry, and loaded. */
+/** Starts a workspace with one file `name` opened by itself, as its own entry, and loaded. */
 async function openedFile(
 	name: string,
 	text: string | Uint8Array<ArrayBuffer>,
@@ -84,7 +84,7 @@ async function openedFile(
 	return { ws, handle };
 }
 
-/** An empty folder `ws`, and nothing remembered. */
+/** Makes an empty folder `ws`, with nothing remembered. */
 async function fresh() {
 	const opfs = await navigator.storage.getDirectory();
 	await opfs.removeEntry('ws', { recursive: true }).catch(() => {});
@@ -613,7 +613,7 @@ type Pickers = Pick<
 >;
 
 /**
- * The browser's pickers answered by `stubs` while `run` runs, as a reader would: a picker opens
+ * Answers the browser's pickers with `stubs` while `run` runs, as a reader would: a picker opens
  * a dialog of the system's, which no test can click through, but what it hands back is the same
  * kind of handle the private file system gives.
  */

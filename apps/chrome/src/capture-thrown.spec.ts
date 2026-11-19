@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { summarize } from './capture';
 
-// A reading whose failure isn't an Error: a library's `throw 'text'`.
+// Mocks a reading whose failure isn't an Error: a library's `throw 'text'`.
 vi.mock('@arbitrary-ui/core/infer/wire', async (original) => ({
 	...(await original<typeof import('@arbitrary-ui/core/infer/wire')>()),
 	parseResponse: () => {

@@ -12,13 +12,13 @@
 	import { BUTTON } from './table-view';
 
 	/**
-	 * A comparison's "Copy differences…" button: what differs under its rules, as a Markdown list
+	 * Offers a comparison's "Copy differences…" button: what differs under its rules, as a Markdown list
 	 * for a ticket or a JSON Patch (RFC 6902) from the first side to the second.
 	 */
 	let {
 		compared
 	}: {
-		/** Worked out when asked for: a big comparison's patch costs nothing until then. */
+		/** Works out the comparison when asked for: a big comparison's patch costs nothing until then. */
 		compared: () => Compared;
 	} = $props();
 

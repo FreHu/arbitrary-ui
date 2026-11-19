@@ -12,7 +12,7 @@
 	import { markdownHitName } from './markdown-names';
 
 	/**
-	 * What a find found, each match with where it is, the one in view marked; choosing one goes
+	 * Lists what a find found, each match with where it is, the one in view marked; choosing one goes
 	 * there. Under a FindBox, in its `below`.
 	 */
 	let {
@@ -22,11 +22,11 @@
 		rows = false
 	}: {
 		find: DocumentFind;
-		/** For the box's `aria-controls`. */
+		/** Fills the box's `aria-controls`. */
 		id: string;
-		/** How fields are named: their labels and the reader's format. A host outside the preview passes its own. */
+		/** Sets how fields are named: their labels and the reader's format. A host outside the preview passes its own. */
 		words?: Pick<RenderSettings, 'hints' | 'schemaHints' | 'format'>;
-		/** A match a line, where it is beside its text: for a list as wide as the window. */
+		/** Puts a match on a line, where it is beside its text: for a list as wide as the window. */
 		rows?: boolean;
 	} = $props();
 
@@ -46,7 +46,7 @@
 		);
 	});
 
-	/** Where a value is, as the preview names it: labels for fields, positions for list items. */
+	/** Says where a value is, as the preview names it: labels for fields, positions for list items. */
 	function where(hit: ValueHit): string {
 		const { path } = hit;
 		if (!path.length) return t('find.wholeDocument');
@@ -85,7 +85,7 @@
 		next?.focus();
 	}
 
-	/** A hit's text cut into plain and matched runs. */
+	/** Cuts a hit's text into plain and matched runs. */
 	function runs({ text, ranges }: ValueHit) {
 		const out: { text: string; match: boolean }[] = [];
 		let from = 0;

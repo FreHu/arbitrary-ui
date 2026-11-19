@@ -4,7 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import Preview from './Preview.svelte';
 import './layout.css';
 
-/** `{ a: { a: … { a: 'end' } } }`, `depth` objects deep. */
+/** Builds `{ a: { a: … { a: 'end' } } }`, `depth` objects deep. */
 function chain(depth: number): unknown {
 	let v: unknown = 'end';
 	for (let i = 0; i < depth; i++) v = { a: v };

@@ -16,7 +16,7 @@ const webImages = () =>
 	);
 const turnedOn = (on: boolean) => ({ on, turnOn: () => {} });
 
-/** The document, with the reader's choice when a host keeps one. */
+/** Shows the document, with the reader's choice when a host keeps one. */
 const showDoc = (webMedia?: ReturnType<typeof turnedOn>) =>
 	render(Preview, {
 		value: doc,
@@ -24,7 +24,7 @@ const showDoc = (webMedia?: ReturnType<typeof turnedOn>) =>
 		webMedia
 	});
 
-/** Both images show as links, nothing loaded from the web; what a link's tooltip says. */
+/** Shows both images as links, nothing loaded from the web, and returns what a link's tooltip says. */
 async function linkTooltip() {
 	await expect
 		.poll(() => document.querySelectorAll('a.au-image-link').length)

@@ -1,4 +1,4 @@
-// How a sound file is encoded, from its bytes: the codec, whether it is lossless, the rate it
+// Reads how a sound file is encoded, from its bytes: the codec, whether it is lossless, the rate it
 // decodes at, and for MP3 the bitrate and the encoder's tag. Containers by their specs: MPEG audio
 // frame headers with Xing/Info and LAME tags, FLAC and WAV through soundTags, Ogg (Opus, Vorbis),
 // Matroska/WebM by its codec ID, MP4 by its sample entry, raw AAC by its ADTS header.
@@ -11,22 +11,22 @@ export interface SoundFormat {
 	lossless?: boolean;
 	sampleRate?: number;
 	channels?: number;
-	/** Bits per sample, for a lossless file. */
+	/** Holds the bits per sample, for a lossless file. */
 	bitDepth?: number;
-	/** Seconds, where the file says or its bitrate tells. */
+	/** Holds the seconds, where the file says or its bitrate tells. */
 	duration?: number;
-	/** Average, over the whole file. */
+	/** Holds the average over the whole file. */
 	kbps?: number;
 	vbr?: boolean;
-	/** The encoder's own tag: `LAME3.100`, `Lavc58.54`. */
+	/** Holds the encoder's own tag: `LAME3.100`, `Lavc58.54`. */
 	encoder?: string;
 }
 
-/** A Matroska track's CodecID that is a picture: such a WebM is a video, not a song. */
+/** Matches a Matroska track's CodecID that is a picture: such a WebM is a video, not a song. */
 const VIDEO_CODECS = /V_(VP8|VP9|AV1|MPEG|THEORA|MS\/|QUICKTIME|UNCOMPRESSED)/;
 
 /**
- * Whether a file's first bytes are sound, by its container's signature and an audio codec in it:
+ * Decides whether a file's first bytes are sound, by its container's signature and an audio codec in it:
  * a WebM with a picture track is a video's. MP3 and raw AAC count only by a frame at the very
  * start (or an ID3 tag, which only sound files begin with): a frame header's 11 bits also turn
  * up inside any other binary file.
@@ -45,7 +45,7 @@ export function isSound(head: Uint8Array): boolean {
 	return head[0] === 0xff && (head[1] & 0xe0) === 0xe0 && frameAt(head, 0);
 }
 
-/** A valid MPEG audio or ADTS frame header at `p`: sync, a known version, layer, bitrate and rate. */
+/** Checks for a valid MPEG audio or ADTS frame header at `p`: sync, a known version, layer, bitrate and rate. */
 function frameAt(b: Uint8Array, p: number): boolean {
 	const version = (b[p + 1] >> 3) & 3;
 	const layer = (b[p + 1] >> 1) & 3;
@@ -70,7 +70,7 @@ export function soundFormat(bytes: Uint8Array): SoundFormat {
 	return mpeg(bytes);
 }
 
-/** Its length, and the average bitrate the file's size gives over it. */
+/** Fills in its length, and the average bitrate the file's size gives over it. */
 function withLength(
 	f: SoundFormat,
 	seconds: number | undefined,
@@ -86,7 +86,7 @@ function withLength(
 }
 
 /**
- * The last page's granule position: samples at 48 kHz for Opus (less the pre-skip its head
+ * Reads the last page's granule position: samples at 48 kHz for Opus (less the pre-skip its head
  * names), at the stream's rate for Vorbis.
  */
 function oggSeconds(bytes: Uint8Array): number | undefined {
@@ -110,7 +110,7 @@ function oggSeconds(bytes: Uint8Array): number | undefined {
 	return undefined;
 }
 
-/** Big-endian, as Matroska's elements store them. */
+/** Reads big-endian, as Matroska's elements store them. */
 const uintBe = (b: Uint8Array, at: number, n: number) => {
 	let v = 0;
 	for (let i = 0; i < n; i++) v = v * 256 + b[at + i];
@@ -118,7 +118,7 @@ const uintBe = (b: Uint8Array, at: number, n: number) => {
 };
 
 /**
- * The segment's Duration (EBML ID 0x4489, a float) in ticks of its TimecodeScale (0x2AD7B1,
+ * Reads the segment's Duration (EBML ID 0x4489, a float) in ticks of its TimecodeScale (0x2AD7B1,
  * nanoseconds, 1 ms unless written), both in its Info near the start.
  */
 function matroskaSeconds(bytes: Uint8Array): number | undefined {
@@ -134,7 +134,7 @@ function matroskaSeconds(bytes: Uint8Array): number | undefined {
 	return (ticks * scale) / 1e9;
 }
 
-/** The movie header (`mvhd`): its duration in its timescale's units. */
+/** Reads the movie header (`mvhd`): its duration in its timescale's units. */
 function mp4Seconds(bytes: Uint8Array): number | undefined {
 	const at = find(bytes, 'mvhd');
 	if (at < 0) return undefined;
@@ -198,7 +198,7 @@ function matroska(bytes: Uint8Array): SoundFormat {
 	return { codec: 'unknown' };
 }
 
-/** MP4/M4A: the sample entry under `stsd` says the codec, its channels and rate. */
+/** Reads MP4/M4A: the sample entry under `stsd` says the codec, its channels and rate. */
 function mp4(bytes: Uint8Array): SoundFormat {
 	const stsd = find(bytes, 'stsd');
 	if (stsd < 0) return { codec: 'unknown' };
@@ -252,7 +252,7 @@ const MP3_RATES = {
 	2: [22050, 24000, 16000],
 	25: [11025, 12000, 8000]
 };
-/** The header's version bits: 3 MPEG-1, 2 MPEG-2, 0 MPEG-2.5 (1 is reserved). */
+/** Maps the header's version bits: 3 MPEG-1, 2 MPEG-2, 0 MPEG-2.5 (1 is reserved). */
 const MPEG_VERSION: Record<number, 1 | 2 | 25> = {
 	3: 1,
 	2: 2,
@@ -263,7 +263,7 @@ const ADTS_RATES = [
 	8000, 7350
 ];
 
-/** An MP3 (MPEG audio layer III) or raw AAC (ADTS), by its first frame after any ID3v2 tag. */
+/** Reads an MP3 (MPEG audio layer III) or raw AAC (ADTS), by its first frame after any ID3v2 tag. */
 function mpeg(bytes: Uint8Array): SoundFormat {
 	let p = 0;
 	if (ascii(bytes, 0, 3) === 'ID3') p = 10 + syncsafe(bytes, 6);

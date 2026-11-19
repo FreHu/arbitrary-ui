@@ -1,4 +1,4 @@
-// Whether a sound file is the quality it claims: where its content stops (a lossy encoder cuts
+// Checks whether a sound file is the quality it claims: where its content stops (a lossy encoder cuts
 // everything above a frequency, the "wall"), whether that wall came from this file's own codec or
 // from an earlier lossy copy, whether a hi-res file was upsampled, whether 24 bits carry more than
 // 16, and whether it clips. Fed decoded samples in chunks (a long recording never sits in memory
@@ -8,27 +8,27 @@ import { fft } from './fft';
 import type { SoundFormat } from './sound-format';
 
 export const FFT_SIZE = 4096;
-/** Transforms per column of the picture: the mean of several, so a column stands for its stretch. */
+/** Sets the transforms per column of the picture: the mean of several, so a column stands for its stretch. */
 const PER_COLUMN = 4;
-/** The picture's levels: 0 dBFS bright, this far below dark. */
+/** Sets the picture's levels: 0 dBFS bright, this far below dark. */
 export const FLOOR_DB = -120;
 
 export interface QualitySetup {
 	sampleRate: number;
 	channels: number;
-	/** Samples per channel, as far as known before decoding: frames are spread over this many. */
+	/** Holds the samples per channel, as far as known before decoding: frames are spread over this many. */
 	length: number;
-	/** The picture's size. */
+	/** Holds the picture's size. */
 	width: number;
 	height: number;
-	/** The file's bits per sample: past 16, whether the low bits carry anything is checked. */
+	/** Holds the file's bits per sample: past 16, whether the low bits carry anything is checked. */
 	bitDepth?: number;
 }
 
 export interface Wall {
-	/** Where the content stops. */
+	/** Holds where the content stops. */
 	hz: number;
-	/** The spectrum just below the wall, and above it, in dB under the 1–4 kHz level. */
+	/** Holds the spectrum just below the wall, and above it, in dB under the 1–4 kHz level. */
 	below: number;
 	above: number;
 }
@@ -36,17 +36,17 @@ export interface Wall {
 export interface QualityAnalysis {
 	sampleRate: number;
 	seconds: number;
-	/** The mean spectrum over the track, dB per FFT bin. */
+	/** Holds the mean spectrum over the track, dB per FFT bin. */
 	spectrum: Float32Array;
 	wall?: Wall;
-	/** The highest frequency within 60 dB of the 1–4 kHz level. */
+	/** Holds the highest frequency within 60 dB of the 1–4 kHz level. */
 	topHz: number;
 	peakDb: number;
-	/** Places where the samples sit at full scale for 3 or more in a row. */
+	/** Counts the places where the samples sit at full scale for 3 or more in a row. */
 	clips: number;
-	/** Of the samples a 24-bit file holds, the share whose low 8 bits aren't zero. */
+	/** Holds the share of a 24-bit file's samples whose low 8 bits aren't zero. */
 	lowBits?: number;
-	/** The picture: `width × height` levels 0–255, row 0 the highest frequency. */
+	/** Holds the picture: `width × height` levels 0–255, row 0 the highest frequency. */
 	image: Uint8Array;
 	width: number;
 	height: number;
@@ -56,17 +56,17 @@ const hann = Float64Array.from(
 	{ length: FFT_SIZE },
 	(_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / FFT_SIZE)
 );
-/** A full-scale sine's power in its bin, so levels read in dBFS. */
+/** Holds a full-scale sine's power in its bin, so levels read in dBFS. */
 const FULL_SCALE = (hann.reduce((a, b) => a + b, 0) / 2) ** 2;
 
 /** Takes the decoded samples in order, chunk by chunk; `finish` says what they show. */
 export class QualityMeter {
 	#s: QualitySetup;
 	#frames: number;
-	/** Where each frame starts, in samples. */
+	/** Holds where each frame starts, in samples. */
 	#starts: Float64Array;
 	#next = 0;
-	/** The mono mix not yet past: the tail a frame starting in one chunk needs from the next. */
+	/** Holds the mono mix not yet past: the tail a frame starting in one chunk needs from the next. */
 	#mono = new Float32Array(0);
 	#monoAt = 0;
 	#sum: Float64Array;
@@ -216,7 +216,7 @@ export class QualityMeter {
 	}
 }
 
-/** Where the content stops: a wall (a sharp drop), and the highest frequency still well heard. */
+/** Finds where the content stops: a wall (a sharp drop), and the highest frequency still well heard. */
 export function edges(
 	spectrum: Float32Array,
 	sampleRate: number
@@ -273,14 +273,14 @@ export type Finding =
 	| { kind: 'clipped'; places: number };
 
 export interface Verdict {
-	/** How it compares with what it claims: as claimed, doubtful, or not. */
+	/** Says how it compares with what it claims: as claimed, doubtful, or not. */
 	level: 'good' | 'doubtful' | 'bad';
-	/** The headline first, then notes. */
+	/** Lists the headline first, then notes. */
 	findings: Finding[];
 }
 
 /**
- * Lowest cutoff a lossy encoder keeps at a bitrate, from a full-band source: LAME's lowpass
+ * Returns the lowest cutoff a lossy encoder keeps at a bitrate, from a full-band source: LAME's lowpass
  * table (128 kbps ≈ 17 kHz … 320 ≈ 20.5 kHz), AAC and Vorbis about the same, Opus 20 kHz from
  * 64 kbps up. A wall well below it came from an earlier copy.
  */

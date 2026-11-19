@@ -1,4 +1,4 @@
-// Mermaid's pie charts (```mermaid with `pie`), read into a title and its slices for the viewer's
+// Reads Mermaid's pie charts (```mermaid with `pie`) into a title and its slices for the viewer's
 // own pie chart: by Mermaid's documentation (https://mermaid.js.org/syntax/pie.html). A line it
 // can't read leaves the block as its code.
 import { sourceLines } from './source-lines';
@@ -8,10 +8,10 @@ export interface Pie {
 	slices: { label: string; value: number; written: string }[];
 }
 
-/** Lines that describe it for screen readers: read and left out. */
+/** Matches lines that describe it for screen readers: read and left out. */
 const IGNORED = /^(?:accTitle|accDescr)\b/;
 
-/** The pie `source` holds, or undefined when it isn't one this reads whole. */
+/** Returns the pie `source` holds, or undefined when it isn't one this reads whole. */
 export function parsePie(source: string): Pie | undefined {
 	// `pie`, `pie showData`, `pie title Fruit`, `pie showData title Fruit`.
 	const read = sourceLines(source, /^pie(?:\s+showData)?(?:\s+title\s+(.*))?$/);

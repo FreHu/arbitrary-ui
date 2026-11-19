@@ -1,5 +1,5 @@
 /**
- * A theme's colours for the page around the preview: the variables it sets on `&`, and on
+ * Returns a theme's colours for the page around the preview: the variables it sets on `&`, and on
  * `:root[…] &` for dark mode, set on `:root` instead, where a host's own header and sidebar read
  * the same palette. Only variables cross over: a theme's rules still reach the preview only.
  * Read through the browser's CSS parser, so a theme's syntax is taken as the preview takes it.
@@ -41,7 +41,7 @@ export function pageVariables(themeCss: string): string {
 	return out.join('\n');
 }
 
-/** `&` → `:root`, `:root[data-theme='dark'] &` → `:root[data-theme='dark']`; any other context, none. */
+/** Turns `&` into `:root` and `:root[data-theme='dark'] &` into `:root[data-theme='dark']`; any other context, none. */
 function pageSelector(selector: string): string | undefined {
 	const parts = selector
 		.split(',')

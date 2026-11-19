@@ -1,4 +1,4 @@
-// "Make JSON Schema from the Data": writes `<name>.schema.json` beside a data file, the schema the
+// Runs "Make JSON Schema from the Data": writes `<name>.schema.json` beside a data file, the schema the
 // command line's `infer-schema` writes, and opens it. The preview reads it as the data's schema at
 // once and flags the values it leaves out; the message names the first of them.
 import { useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -9,10 +9,10 @@ import { companionName, sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 import * as vscode from 'vscode';
 import { exists, fileName } from './files';
 
-/** Values that break the new schema, named in the message. */
+/** Sets how many values that break the new schema are named in the message. */
 const NAMED = 3;
 
-/** The data file as the app reads it: a plugin's file type from its bytes, with its companion. */
+/** Reads the data file as the app does: a plugin's file type from its bytes, with its companion. */
 async function readData(uri: vscode.Uri): Promise<string> {
 	const name = fileName(uri);
 	const companion = companionName(name);

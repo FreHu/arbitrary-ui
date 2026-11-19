@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 
-	/** Strip above the preview: an error is announced at once, a warning when the reader is idle. */
+	/** Shows a strip above the preview: an error is announced at once, a warning when the reader is idle. */
 	let {
 		tone,
 		mono = false,

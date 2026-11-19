@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import type { Plugin } from 'vite';
 
 /**
- * Licenses whose terms let us ship a package inside software sold under our own license: each
+ * Lists the licenses whose terms let us ship a package inside software sold under our own license: each
  * asks at most for its notice to come along, which THIRD-PARTY-NOTICES.txt does. A copyleft
  * license (GPL, LGPL, MPL, EUPL…) or a non-commercial one would bind what we ship, so a package
  * under one fails the build until someone decides about it.
@@ -22,7 +22,7 @@ const ALLOWED = new Set([
 	'Zlib'
 ]);
 
-/** Whether an SPDX expression lets us ship: one side of an OR is enough, every side of an AND must pass. */
+/** Tells whether an SPDX expression lets us ship: one side of an OR is enough, every side of an AND must pass. */
 export function allowed(expression: string): boolean {
 	const e = expression.trim().replace(/^\((.*)\)$/, '$1');
 	if (/ OR /i.test(e)) return e.split(/ OR /i).some(allowed);
@@ -37,7 +37,7 @@ export interface Shipped {
 	text: string;
 }
 
-/** The package a file of node_modules belongs to: its folder, `@scope/name` or `name`. */
+/** Finds the package a file of node_modules belongs to: its folder, `@scope/name` or `name`. */
 function packageDir(file: string): string | undefined {
 	const path = file.replace(/\\/g, '/').replace(/^\0/, '').split('?')[0];
 	const m = /^(.*\/node_modules\/(?:@[^/]+\/)?[^/]+)\//.exec(path);
@@ -45,7 +45,7 @@ function packageDir(file: string): string | undefined {
 }
 
 /**
- * Packages whose own build carries others inside its files, where no module id names them:
+ * Lists the packages whose own build carries others inside its files, where no module id names them:
  * they ship with it. Not every dependency (Svelte's compiler's never reach the page), only
  * those found in the package's dist (json-p3's says `// node_modules/iregexp-check/…`).
  */
@@ -53,7 +53,7 @@ const BUNDLED_INSIDE: Record<string, string[]> = {
 	'json-p3': ['iregexp-check']
 };
 
-/** unplugin-icons' virtual modules: `~icons/lucide/search.svelte` is drawn from `@iconify-json/lucide`. */
+/** Finds the package behind unplugin-icons' virtual modules: `~icons/lucide/search.svelte` is drawn from `@iconify-json/lucide`. */
 const iconCollection = (id: string) => /~icons\/([a-z0-9-]+)\//.exec(id)?.[1];
 
 function read(dir: string): Shipped {
@@ -80,12 +80,12 @@ function read(dir: string): Shipped {
 	};
 }
 
-/** The npm package URL CycloneDX and vulnerability databases key on: `pkg:npm/%40scope/name@1.0.0`. */
+/** Builds the npm package URL CycloneDX and vulnerability databases key on: `pkg:npm/%40scope/name@1.0.0`. */
 const purl = (p: Shipped) =>
 	`pkg:npm/${p.name.replace(/^@/, '%40')}@${encodeURIComponent(p.version)}`;
 
 /**
- * A CycloneDX 1.6 SBOM of what a build ships: our app, under our license, and each package in it.
+ * Builds a CycloneDX 1.6 SBOM of what a build ships: our app, under our license, and each package in it.
  * No timestamp or serial number, so an unchanged build writes the same file.
  */
 export function cycloneDx(shipped: Shipped[], root: string): string {
@@ -132,7 +132,7 @@ export function cycloneDx(shipped: Shipped[], root: string): string {
 	);
 }
 
-/** `@import 'x'` and `@import url("x")` in a stylesheet. */
+/** Matches `@import 'x'` and `@import url("x")` in a stylesheet. */
 const CSS_IMPORT = /@import\s+(?:url\(\s*)?['"]([^'"]+)['"]/g;
 
 /**
@@ -144,7 +144,7 @@ const CSS_IMPORT = /@import\s+(?:url\(\s*)?['"]([^'"]+)['"]/g;
  */
 export function shippedLicenses({ server = false } = {}): Plugin {
 	const root = join(import.meta.dirname, '..');
-	/** Per build: files reached through stylesheets' @imports, which Vite inlines before any hook sees them. */
+	/** Holds, per build, the files reached through stylesheets' @imports, which Vite inlines before any hook sees them. */
 	const viaCss = new Map<string, Set<string>>();
 	return {
 		name: 'shipped-licenses',

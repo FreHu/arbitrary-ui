@@ -1,4 +1,4 @@
-// MP4 and QuickTime boxes (ISO/IEC 14496-12): reading them from bytes in memory.
+// Reads MP4 and QuickTime boxes (ISO/IEC 14496-12) from bytes in memory.
 import { ascii, u32be } from '@arbitrary-ui/core/infer/binary';
 
 export interface Box {
@@ -7,7 +7,7 @@ export interface Box {
 	end: number;
 }
 
-/** The boxes from `from` to `to` of `b`. */
+/** Yields the boxes from `from` to `to` of `b`. */
 export function* boxes(b: Uint8Array, from: number, to: number) {
 	let at = from;
 	while (at + 8 <= to) {
@@ -27,7 +27,7 @@ export function* boxes(b: Uint8Array, from: number, to: number) {
 	}
 }
 
-/** The box down `path` from `box`: `child(b, trak, 'mdia', 'hdlr')`. */
+/** Finds the box down `path` from `box`: `child(b, trak, 'mdia', 'hdlr')`. */
 export function child(
 	b: Uint8Array,
 	box: Box,
@@ -39,14 +39,14 @@ export function child(
 	return at;
 }
 
-/** A file's bytes where they were read: its start, and its end for a large file. */
+/** Holds a file's bytes where they were read: its start, and its end for a large file. */
 export interface Ends {
 	head: Uint8Array;
 	tail?: Uint8Array;
 	size: number;
 }
 
-/** `length` bytes from `at` in the file, when they were read. */
+/** Returns `length` bytes from `at` in the file, when they were read. */
 export function slice(
 	r: Ends,
 	at: number,
@@ -59,7 +59,7 @@ export function slice(
 	return undefined;
 }
 
-/** The `moov` box of a file, as its own bytes, when it lies in what was read. */
+/** Returns the `moov` box of a file, as its own bytes, when it lies in what was read. */
 export function moovOf(r: Ends): Uint8Array | undefined {
 	let at = 0;
 	while (at + 16 <= r.size) {
@@ -75,13 +75,13 @@ export function moovOf(r: Ends): Uint8Array | undefined {
 	return undefined;
 }
 
-/** A track's handler: `vide`, `soun`, `sbtl`, `text`… */
+/** Returns a track's handler: `vide`, `soun`, `sbtl`, `text`… */
 export const handlerOf = (b: Uint8Array, trak: Box) => {
 	const hdlr = child(b, trak, 'mdia', 'hdlr');
 	return hdlr && ascii(b, hdlr.start + 8, 4);
 };
 
-/** A track's language from its `mdhd` box (ISO 639-2), unless it is `und`. */
+/** Reads a track's language from its `mdhd` box (ISO 639-2), unless it is `und`. */
 export function languageOf(b: Uint8Array, trak: Box): string | undefined {
 	const mdhd = child(b, trak, 'mdia', 'mdhd');
 	if (!mdhd) return undefined;
@@ -93,5 +93,5 @@ export function languageOf(b: Uint8Array, trak: Box): string | undefined {
 	return /^[a-z]{3}$/.test(lang) && lang !== 'und' ? lang : undefined;
 }
 
-/** Subtitle tracks' handlers: 3GPP timed text, QuickTime text, closed captions. */
+/** Matches subtitle tracks' handlers: 3GPP timed text, QuickTime text, closed captions. */
 export const SUBTITLE_HANDLERS = /^(sbtl|subt|text|clcp)$/;

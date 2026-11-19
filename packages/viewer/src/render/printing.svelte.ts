@@ -1,18 +1,18 @@
 import { flushSync } from 'svelte';
 
 /**
- * Printing: what the components lay out differently on paper. `on` from the browser's
+ * Holds the print state: what the components lay out differently on paper. `on` from the browser's
  * `beforeprint` to its `afterprint`; the components react to it at once (flushSync), so the print
  * lays out what they render for paper, then each registered `fit` runs on that layout.
  */
 export const printing = $state({ on: false, landscape: false });
 
-/** Printable width, in CSS pixels, with layout.css' 12 mm margins: the narrower of A4 and Letter. */
+/** Holds the printable width, in CSS pixels, with layout.css' 12 mm margins: the narrower of A4 and Letter. */
 export const PORTRAIT_PX = ((210 - 24) * 96) / 25.4;
 export const LANDSCAPE_PX = ((279.4 - 24) * 96) / 25.4;
 
 type Fit = () => void;
-// Callbacks, not state: nothing renders from it.
+// Holds callbacks, not state: nothing renders from it.
 // eslint-disable-next-line svelte/prefer-svelte-reactivity
 const fits = new Set<Fit>();
 
@@ -26,7 +26,7 @@ export function onPrint(fit: Fit): () => void {
 }
 
 /**
- * The sheets' page number, bottom right. Any margin box replaces the browser's own header and
+ * Puts the sheets' page number at the bottom right. Any margin box replaces the browser's own header and
  * footer, which would print the page's address and title.
  */
 const PAGE_NUMBER = `@page { @bottom-right {

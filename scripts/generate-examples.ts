@@ -63,24 +63,24 @@ type Hints = Parameters<typeof formatHints>[0];
 interface Example {
 	file: string;
 	data?: unknown;
-	/** Raw JSON, for content a JS value can't hold (duplicate keys, exact big integers). */
+	/** Holds raw JSON, for content a JS value can't hold (duplicate keys, exact big integers). */
 	text?: string;
 	hints?: unknown;
 	css?: string;
-	/** A JSON Schema written beside the data as `name.schema.json`. */
+	/** Holds a JSON Schema written beside the data as `name.schema.json`. */
 	schema?: unknown;
-	/** Schema files its `$ref`s point to, written beside it by name; examples may share one. */
+	/** Holds the schema files its `$ref`s point to, written beside it by name; examples may share one. */
 	schemaFiles?: Record<string, unknown>;
-	/** Data in another format, written as is with its extension: `name.csv`, `name.log`. */
+	/** Holds data in another format, written as is with its extension: `name.csv`, `name.log`. */
 	raw?: { ext: string; text: string };
-	/** Its own labels in every language, written beside the data as `name.labels.json`. */
+	/** Holds its own labels in every language, written beside the data as `name.labels.json`. */
 	labels?: unknown;
-	/** A folder of files by name, loaded together as one comparison. */
+	/** Holds a folder of files by name, loaded together as one comparison. */
 	files?: Record<string, unknown>;
 }
 
 /**
- * `name` worded for a thing (a product, a file). The tables' `labels.json` words it for a person,
+ * Words `name` for a thing (a product, a file). The tables' `labels.json` words it for a person,
  * as most of their names are; an example of things says so in its own labels.
  */
 const THING_NAME = {
@@ -91,7 +91,7 @@ const THING_NAME = {
 	}
 };
 
-/** Most common first: `pick` favours the start of a list. */
+/** Lists statuses most common first, since `pick` favours the start of a list. */
 const STATUSES = [
 	'delivered',
 	'shipped',
@@ -119,7 +119,7 @@ function orders(count: number) {
 }
 
 /**
- * The same order fetched twice from an API, as a regression check compares the calls: the request
+ * Generates the same order fetched twice from an API, as a regression check compares the calls: the request
  * id and the time always differ, the warehouses and the lines come back in another order, a price
  * picks up a rounding error, the status its capitals and a note a trailing space. The hints file
  * beside them says each of those doesn't count; what's left is the delivery date that moved.
@@ -180,7 +180,7 @@ function apiResponsesCompared() {
 }
 
 /**
- * A shop's orders and the invoices made from them, sharing their fields' names, worded in English,
+ * Generates a shop's orders and the invoices made from them, sharing their fields' names, worded in English,
  * Czech and Slovak by one labels.json for the folder, over the examples' shared one (customer,
  * status, amount…); orders.labels.json words the orders' status its own way. The invoices come with the date they were issued, so the two aren't compared row by row.
  */
@@ -247,7 +247,7 @@ function ordersAndInvoices() {
 }
 
 /**
- * The welcome page. Every section is plain JSON that the page lays out by itself, and says so;
+ * Generates the welcome page. Every section is plain JSON that the page lays out by itself, and says so;
  * the hints file renames one section and draws the chart.
  */
 function welcome() {
@@ -360,7 +360,7 @@ function mongoOrders() {
 	}));
 }
 
-/** The same orders as a DynamoDB Scan returns them: every value tagged with its type. */
+/** Generates the same orders as a DynamoDB Scan returns them: every value tagged with its type. */
 function dynamoScan() {
 	const items = orders(6).map((o) => ({
 		pk: { S: `ORDER#${o.orderNumber}` },
@@ -381,7 +381,7 @@ function dynamoScan() {
 	};
 }
 
-/** The same orders from Firestore's REST API: documents with typed fields one level down. */
+/** Generates the same orders from Firestore's REST API: documents with typed fields one level down. */
 function firestoreDocuments() {
 	const place = [
 		[50.0755, 14.4378],
@@ -415,7 +415,7 @@ function firestoreDocuments() {
 	};
 }
 
-/** Sales lines for the chart examples: uneven regions and channels, so the bars differ. */
+/** Generates sales lines for the chart examples: uneven regions and channels, so the bars differ. */
 function sales(count: number) {
 	const r = random(23);
 	const { weighted } = r;
@@ -445,7 +445,7 @@ function sales(count: number) {
 	});
 }
 /**
- * A site's daily visitors per channel over four months: weekends dip, organic grows, a paid
+ * Generates a site's daily visitors per channel over four months: weekends dip, organic grows, a paid
  * campaign spikes for two weeks. Too many periods for columns to read; lines do.
  */
 function dailyTraffic() {
@@ -481,7 +481,7 @@ function dailyTraffic() {
 }
 
 /**
- * Flats for sale: price rises with floor area, at a different rate per city, so the dots form a
+ * Generates flats for sale: price rises with floor area, at a different rate per city, so the dots form a
  * band per colour. A few overpriced outliers stand apart.
  */
 function flats() {
@@ -512,7 +512,7 @@ function flats() {
 	});
 }
 
-/** A watchlist: each stock's last 30 closing prices, a random walk with its own drift and swing. */
+/** Generates a watchlist: each stock's last 30 closing prices, a random walk with its own drift and swing. */
 function watchlist() {
 	const r = random(39);
 	const stocks: [string, string, number, number, number][] = [
@@ -540,7 +540,7 @@ function watchlist() {
 }
 
 /**
- * A made-up stock's trading days as an exchange's API sends them: the day, the first, highest,
+ * Generates a made-up stock's trading days as an exchange's API sends them: the day, the first, highest,
  * lowest and last price, and how many shares changed hands, more on days that moved a lot.
  */
 function dailyCandles() {
@@ -569,7 +569,7 @@ function dailyCandles() {
 }
 
 /**
- * Parcel deliveries: each carrier with its own typical time and how much it varies, a few parcels
+ * Generates parcel deliveries: each carrier with its own typical time and how much it varies, a few parcels
  * stuck for days. A sum or an average per carrier would hide all of that.
  */
 function deliveries() {
@@ -599,7 +599,7 @@ function deliveries() {
 }
 
 /**
- * A shop's order export with three mistakes in 1,200 rows, as exports have them: a misspelt
+ * Generates a shop's order export with three mistakes in 1,200 rows, as exports have them: a misspelt
  * status, an order without its customer's email, an amount left null. The schema written from it
  * holds anyway and names them.
  */
@@ -650,7 +650,7 @@ function exportedOrders() {
 
 const EXPORTED_ORDERS = exportedOrders();
 
-/** An old system's order export: terse keys and one-letter codes, readable only with its schema. */
+/** Generates an old system's order export: terse keys and one-letter codes, readable only with its schema. */
 function legacyOrders() {
 	const r = random(41);
 	const { pick } = r;
@@ -722,7 +722,7 @@ const LEGACY_ORDERS_SCHEMA = {
 };
 
 /**
- * An accounting system's definitions, shared by its exports' schemas as `common.schema.json`:
+ * Holds an accounting system's definitions, shared by its exports' schemas as `common.schema.json`:
  * generated schemas split this way, each type once, referred to from every document that uses it.
  */
 const ACCOUNTING_COMMON_SCHEMA = {
@@ -779,7 +779,7 @@ const ACCOUNTING_COMMON_SCHEMA = {
 
 const COMMON = 'common.schema.json#/$defs';
 
-/** A customer as the accounting export writes one: terse keys, an address nested in it. */
+/** Generates a customer as the accounting export writes one: terse keys, an address nested in it. */
 function accountingParty(r: Random) {
 	const p = r.person();
 	const ctry = r.pick(['CZ', 'CZ', 'SK', 'AT', 'DE']);
@@ -790,7 +790,7 @@ function accountingParty(r: Random) {
 	};
 }
 
-/** Issued invoices from an accounting system, readable through a schema that shares its types. */
+/** Generates issued invoices from an accounting system, readable through a schema that shares its types. */
 function invoices() {
 	const r = random(58);
 	const start = Date.UTC(2026, 1, 1);
@@ -837,7 +837,7 @@ const INVOICES_SCHEMA = {
 	}
 };
 
-/** Credit notes from the same system: other fields, the same shared types. */
+/** Generates credit notes from the same system: other fields, the same shared types. */
 function creditNotes() {
 	const r = random(59);
 	const start = Date.UTC(2026, 2, 1);
@@ -886,7 +886,7 @@ const CREDIT_NOTES_SCHEMA = {
 };
 
 /**
- * A page of a shipping API's response. Its schema is one line pointing into the API's own
+ * Generates a page of a shipping API's response. Its schema is one line pointing into the API's own
  * definitions, kept as an OpenAPI document keeps them, under `components/schemas`.
  */
 function shipmentPage() {
@@ -915,7 +915,7 @@ function shipmentPage() {
 }
 
 /**
- * A marketplace's sellers, rated out of 5. Ratings run high, as they do on every marketplace,
+ * Generates a marketplace's sellers, rated out of 5. Ratings run high, as they do on every marketplace,
  * so by their own spread the worst-rated shop would look terrible; the schema's 1 to 5 says otherwise.
  */
 function sellerRatings() {
@@ -982,7 +982,7 @@ const SELLER_RATINGS_SCHEMA = {
 };
 
 /**
- * A shop's payments, each paid by card, bank transfer or PayPal: one `method` field whose fields
+ * Generates a shop's payments, each paid by card, bank transfer or PayPal: one `method` field whose fields
  * depend on which. One was taken in cash, which the schema doesn't allow.
  */
 function paymentsByMethod() {
@@ -1125,7 +1125,7 @@ const PAYMENTS_SCHEMA = {
 };
 
 /**
- * A webhook endpoint's recent deliveries, each carrying one event. Each event type has its own
+ * Generates a webhook endpoint's recent deliveries, each carrying one event. Each event type has its own
  * fields under `data`, so the schema gives each type a branch; one event is of a type it doesn't know.
  */
 function webhookDeliveries() {
@@ -1402,7 +1402,7 @@ const SHIPPING_API_SCHEMA = {
 };
 
 /**
- * An e-shop's order export as a spreadsheet would save it: a byte-order mark, quoted fields,
+ * Generates an e-shop's order export as a spreadsheet would save it: a byte-order mark, quoted fields,
  * tags packed with semicolons, JSON in a metadata column, ZIP codes with leading zeros.
  */
 function shopExportCsv(): string {
@@ -1456,7 +1456,7 @@ function shopExportCsv(): string {
 	return `${String.fromCharCode(0xfeff)}${csv([header, ...rows])}`;
 }
 
-/** A Node service logging with pino: one JSON object per line. */
+/** Generates a Node service logging with pino: one JSON object per line. */
 function jsonLinesLog(): string {
 	const r = random(43);
 	const { pick } = r;
@@ -1510,7 +1510,7 @@ function jsonLinesLog(): string {
 	return `${lines.map((l) => JSON.stringify(l)).join('\n')}\n`;
 }
 
-/** An Nginx access log in the Combined Log Format. */
+/** Generates an Nginx access log in the Combined Log Format. */
 function accessLog(): string {
 	const r = random(44);
 	const { pick } = r;
@@ -1554,7 +1554,7 @@ function accessLog(): string {
 	return `${lines.join('\n')}\n`;
 }
 
-/** A Linux server's syslog (RFC 3164): logins, cron, the kernel, services restarting. */
+/** Generates a Linux server's syslog (RFC 3164): logins, cron, the kernel, services restarting. */
 function syslogLog(): string {
 	const r = random(45);
 	const { pick } = r;
@@ -1576,7 +1576,7 @@ function syslogLog(): string {
 	return `${times.map((t) => `${syslogTime(t)} web1 ${pick(events)()}`).join('\n')}\n`;
 }
 
-/** A Spring service's Logback log: thread, logger, and a stack trace under each error. */
+/** Generates a Spring service's Logback log: thread, logger, and a stack trace under each error. */
 function javaLog(): string {
 	const r = random(46);
 	const times = logTimes(r, 70, Date.UTC(2026, 9, 27, 8));
@@ -1613,7 +1613,7 @@ function javaLog(): string {
 	return `${lines.join('\n')}\n`;
 }
 
-/** A Go service logging with slog's text handler: logfmt. */
+/** Generates a Go service logging with slog's text handler: logfmt. */
 function logfmtLog(): string {
 	const r = random(47);
 	const { pick } = r;
@@ -1643,7 +1643,7 @@ function logfmtLog(): string {
 }
 
 /**
- * A shop's price list exported in September and October: prices move, stock changes, two
+ * Generates a shop's price list exported in September and October: prices move, stock changes, two
  * products are discontinued, three are new, the rows come out in another order, and October
  * adds a discount column.
  */
@@ -1817,7 +1817,7 @@ const problemText = `{
 const b64url = (o: unknown) =>
 	Buffer.from(JSON.stringify(o)).toString('base64url');
 
-/** A product page's schema.org block: `<script type="application/ld+json">` as SEO plugins write it. */
+/** Generates a product page's schema.org block: `<script type="application/ld+json">` as SEO plugins write it. */
 function pageStructuredData() {
 	const site = 'https://shop.example.com/';
 	const page = `${site}kettles/stillwater-1-7l/`;
@@ -1924,7 +1924,7 @@ function pageStructuredData() {
 	};
 }
 
-/** A shop search the way a GraphQL storefront API answers it. */
+/** Generates a shop search the way a GraphQL storefront API answers it. */
 function graphqlShop() {
 	const r = random(21);
 	const products = [
@@ -1992,7 +1992,7 @@ function graphqlShop() {
 	};
 }
 
-/** Strings that hold something else: a token, base64 JSON, images, CSS, SQL, HTML. */
+/** Generates strings that hold something else: a token, base64 JSON, images, CSS, SQL, HTML. */
 function stringsWithContent() {
 	const token = [
 		b64url({
@@ -2013,7 +2013,7 @@ function stringsWithContent() {
 	].join('.');
 	const svg =
 		'<svg xmlns="http://www.w3.org/2000/svg" width="120" height="60"><rect width="120" height="60" rx="8" fill="#3987e5"/><text x="60" y="38" font-family="sans-serif" font-size="22" fill="#fff" text-anchor="middle">logo</text></svg>';
-	// A 2×2 red PNG, as bare base64 with no data: prefix.
+	// Holds a 2×2 red PNG, as bare base64 with no data: prefix.
 	const png =
 		'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFElEQVR4nGP4z8DwHwyBNAMDAwMAQ+ID/TbTWNsAAAAASUVORK5CYII=';
 	return {
@@ -2044,7 +2044,7 @@ function stringsWithContent() {
 	};
 }
 
-/** Numbers that are really dates, durations, sizes and IDs; and gains with losses. */
+/** Generates numbers that are really dates, durations, sizes and IDs; and gains with losses. */
 function numbersInDisguise() {
 	const start = Date.UTC(2026, 9, 19, 9, 0);
 	return {
@@ -2082,7 +2082,7 @@ function numbersInDisguise() {
 	};
 }
 
-/** Units sold per product and month over two years: a row per product, a column per month. */
+/** Generates units sold per product and month over two years: a row per product, a column per month. */
 function monthlyUnits() {
 	const r = random(33);
 	return PRODUCTS.map(([sku, name]) => {
@@ -2097,10 +2097,10 @@ function monthlyUnits() {
 	});
 }
 
-/** Rows of the wide export that repeat an earlier order, by row index. */
+/** Maps the rows of the wide export that repeat an earlier order, by row index. */
 const REPEATED_ORDERS: Record<number, number> = { 40: 10007, 90: 10063 };
 
-/** A BI-style export: 120 columns, and a few order IDs that appear twice. */
+/** Generates a BI-style export: 120 columns, and a few order IDs that appear twice. */
 function wideExport() {
 	const r = random(25);
 	return Array.from({ length: 150 }, (_, i) => {
@@ -2118,7 +2118,7 @@ function wideExport() {
 	});
 }
 
-/** An address book where a few old entries still have a fax: rarer than 1 in 20, so it starts hidden. */
+/** Generates an address book where a few old entries still have a fax: rarer than 1 in 20, so it starts hidden. */
 function contacts() {
 	const r = random(62);
 	const COMPANIES = [
@@ -2146,7 +2146,7 @@ function contacts() {
 }
 
 /**
- * Customers from a CRM's API whose phone is empty three ways: never asked (no field), cleared
+ * Generates customers from a CRM's API whose phone is empty three ways: never asked (no field), cleared
  * by support (`null`), left blank on a form (`""`).
  */
 function customersWithPhones() {
@@ -2180,7 +2180,7 @@ const LOG_LEVEL = {
 };
 
 /**
- * Ten levels of tables inside tables: company → departments → projects → epics → sprints →
+ * Generates ten levels of tables inside tables: company → departments → projects → epics → sprints →
  * tasks → subtasks → commits → changed files → line diffs. Every level has a few rows, so
  * opening one row of the first table opens a table, which opens a table, all the way down.
  */
@@ -2315,7 +2315,7 @@ function deepNesting() {
 }
 
 /**
- * A shareholder register where every column wants a different reading: short commit-style hashes,
+ * Generates a shareholder register where every column wants a different reading: short commit-style hashes,
  * notes in Markdown (tables and lists, over several lines), an amount whose currency changes row
  * by row (yen without decimals), and a JSON dump of past transfers.
  */
@@ -2382,7 +2382,7 @@ function shareholderRegistryCsv(): string {
 }
 
 /**
- * One column per kind of value a spreadsheet rewrites when it opens a CSV, one row per column:
+ * Generates one column per kind of value a spreadsheet rewrites when it opens a CSV, one row per column:
  * the row's Note says what Excel does to its value in that column (Excel for Microsoft 365,
  * default settings, opened and saved back). The other cells are more values of the same kinds.
  */
@@ -2482,14 +2482,14 @@ function spreadsheetChangesCsv(): string {
 	return csv([[...columns.map((c) => c.name), 'Note'], ...rows]);
 }
 
-/** `count` different full names, in the order drawn. */
+/** Draws `count` different full names, in the order drawn. */
 function names(r: ReturnType<typeof random>, count: number): string[] {
 	const seen = new Set<string>();
 	while (seen.size < count) seen.add(r.person().name);
 	return [...seen];
 }
 
-/** A novel's characters as d3's force examples write them: `{ nodes, links }`, ids are names. */
+/** Generates a novel's characters as d3's force examples write them: `{ nodes, links }`, ids are names. */
 function characterNetwork() {
 	const r = random(51);
 	const groups = [9, 12, 7, 10, 6, 8];
@@ -2516,7 +2516,7 @@ function characterNetwork() {
 	return { nodes, links };
 }
 
-/** A NetworkX node-link export (`json_graph.node_link_data`): numeric ids, the graph's own fields. */
+/** Generates a NetworkX node-link export (`json_graph.node_link_data`): numeric ids, the graph's own fields. */
 function volunteerNetwork() {
 	const r = random(52);
 	const nodes = Array.from({ length: 30 }, (_, id) => ({
@@ -2539,7 +2539,7 @@ function volunteerNetwork() {
 	};
 }
 
-/** A metro's lines as Cytoscape desktop exports them: stations placed on the map, an edge per hop. */
+/** Generates a metro's lines as Cytoscape desktop exports them: stations placed on the map, an edge per hop. */
 function metroMap() {
 	const r = random(53);
 	const PARTS = [
@@ -2612,7 +2612,7 @@ function metroMap() {
 	};
 }
 
-/** A collaboration network as graphology serializes it: `key` and `attributes`, placed by a layout. */
+/** Generates a collaboration network as graphology serializes it: `key` and `attributes`, placed by a layout. */
 function researchNetwork() {
 	const r = random(54);
 	const COUNTRIES = [
@@ -2678,7 +2678,7 @@ const PARTS_OF_NAMES = [
 	'Technical'
 ];
 
-/** Airports with where they are: a flight's distance is the great circle between them. */
+/** Lists airports with where they are: a flight's distance is the great circle between them. */
 const AIRPORTS: [string, number, number][] = [
 	['FRA', 50.03, 8.57],
 	['AMS', 52.31, 4.76],
@@ -2702,7 +2702,7 @@ const AIRPORTS: [string, number, number][] = [
 	['LJU', 46.22, 14.46]
 ];
 
-/** Flights as a table: origin and destination share their airports, so the rows make a network. */
+/** Generates flights as a table: origin and destination share their airports, so the rows make a network. */
 function flights() {
 	const r = random(55);
 	const start = Date.UTC(2026, 0, 1);
@@ -2736,7 +2736,7 @@ function flights() {
 	});
 }
 
-/** A discussion thread from a search API: each comment names its parent, the first ones the story. */
+/** Generates a discussion thread from a search API: each comment names its parent, the first ones the story. */
 function commentThread() {
 	const r = random(56);
 	const story = 4100;
@@ -2789,7 +2789,7 @@ function commentThread() {
 const XML_DECLARATION = '<?xml version="1.0" encoding="UTF-8"?>';
 
 /**
- * An RSS 2.0 feed (rssboard.org's specification): the channel's own fields, then items with a
+ * Generates an RSS 2.0 feed (rssboard.org's specification): the channel's own fields, then items with a
  * GUID, categories (several on some), an author in Dublin Core and, on the podcast episodes, an
  * enclosure. Descriptions hold HTML, escaped or in CDATA, as feeds write it.
  */
@@ -2874,7 +2874,7 @@ function rssFeed(): string {
 }
 
 /**
- * A JUnit XML report as Maven Surefire and Gradle write it: suites with their counts and times as
+ * Generates a JUnit XML report as Maven Surefire and Gradle write it: suites with their counts and times as
  * attributes, cases that passed (empty), failed (a message, a type, the stack trace as text) or
  * were skipped, and a suite's captured output.
  */
@@ -3024,7 +3024,7 @@ function junitReport(): string {
 	)}\n`;
 }
 
-/** A sitemap (sitemaps.org protocol 0.9): one `url` a page, its last change, how often and how much it matters. */
+/** Generates a sitemap (sitemaps.org protocol 0.9): one `url` a page, its last change, how often and how much it matters. */
 function sitemap(): string {
 	const r = random(75);
 	const sections: [string, string[], string, number][] = [
@@ -3088,7 +3088,7 @@ function sitemap(): string {
 }
 
 /**
- * A Maven project file (POM 4.0.0): coordinates, properties, dependencies with their scopes, and
+ * Generates a Maven project file (POM 4.0.0): coordinates, properties, dependencies with their scopes, and
  * build plugins with their configuration. Its comments explain the elements under them.
  */
 function mavenPom(): string {
@@ -3189,7 +3189,7 @@ function mavenPom(): string {
 	return `${XML_DECLARATION}\n${project}\n`;
 }
 
-/** Kubernetes manifests, several documents in one file, the comments explaining the keys under them. */
+/** Holds Kubernetes manifests, several documents in one file, the comments explaining the keys under them. */
 const KUBERNETES_MANIFESTS = `# The shop's web front end and the cache behind it.
 apiVersion: v1
 kind: Service
@@ -3297,7 +3297,7 @@ spec:
     tier: frontend
 `;
 
-/** Too big for the repository; written locally and gitignored. */
+/** Lists examples too big for the repository; written locally and gitignored. */
 const HUGE = ['01-tables/07-huge-table.json'];
 
 const examples: Example[] = [
@@ -4753,7 +4753,7 @@ const examples: Example[] = [
 	...damagedData()
 ];
 
-/** Formatted by the repo's Prettier config, so regenerating doesn't fight `npm run format`. */
+/** Writes a file formatted by the repo's Prettier config, so regenerating doesn't fight `npm run format`. */
 async function write(path: string, text: string) {
 	const options = await resolveConfig(path);
 	writeFileSync(path, await format(text, { ...options, filepath: path }));
@@ -4803,7 +4803,7 @@ for (const pkg of readdirSync(join(import.meta.dirname, '..', 'packages'))) {
 }
 
 /**
- * Damaged data: values and files that aren't valid as they arrive (cut short, wrapped,
+ * Generates damaged data: values and files that aren't valid as they arrive (cut short, wrapped,
  * framed, commented, repeated, garbled) and still read. Each is the defect as a real tool
  * leaves it, on made-up data.
  */
@@ -4843,7 +4843,7 @@ function damagedData(): Example[] {
 	];
 }
 
-/** What support learned about a ticket, the kind of list a database keeps as one JSON column. */
+/** Generates what support learned about a ticket, the kind of list a database keeps as one JSON column. */
 function ticketFacts(ticket: number): Record<string, unknown>[] {
 	const facts: [string, string, string, Record<string, unknown>?][] = [
 		[
@@ -4886,7 +4886,7 @@ function ticketFacts(ticket: number): Record<string, unknown>[] {
 	}));
 }
 
-/** Base64 as PostgreSQL's encode(), MySQL's TO_BASE64() and GNU base64 write it: 76 a line. */
+/** Encodes base64 as PostgreSQL's encode(), MySQL's TO_BASE64() and GNU base64 write it: 76 a line. */
 function base64Lines(text: string, width = 76): string {
 	return Buffer.from(text)
 		.toString('base64')
@@ -4895,11 +4895,11 @@ function base64Lines(text: string, width = 76): string {
 }
 
 /**
- * Rows a query tool returned: `left(Facts, n)` cut the JSON where it was told to, and the
+ * Generates rows a query tool returned: `left(Facts, n)` cut the JSON where it was told to, and the
  * tool clipped the base64 cell to its first 200 characters, its line breaks drawn as ⏎.
  */
 function cutShortQueryResults() {
-	// Where each row's cut falls: inside a string, inside a number, between two facts.
+	// Lists where each row's cut falls: inside a string, inside a number, between two facts.
 	const cuts: [number, (json: string) => number][] = [
 		[946, (j) => j.indexOf('no manual') + 'no man'.length],
 		[926, (j) => j.indexOf('1274.5') + '127'.length],
@@ -4916,7 +4916,7 @@ function cutShortQueryResults() {
 	});
 }
 
-/** Settings a database export wrote as base64 in lines, and one a tool clipped too short to close. */
+/** Generates settings a database export wrote as base64 in lines, and one a tool clipped too short to close. */
 function base64FromADatabase() {
 	const settings = (theme: string, pageSize: number) =>
 		JSON.stringify({
@@ -4943,9 +4943,9 @@ function base64FromADatabase() {
 	];
 }
 
-/** One small PNG, as three exports wrote its bytes into text. */
+/** Generates one small PNG, as three exports wrote its bytes into text. */
 function imagesDamagedInExport() {
-	// A 2×2 red PNG.
+	// Holds a 2×2 red PNG.
 	const png = Buffer.from(
 		'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFElEQVR4nGP4z8DwHwyBNAMDAwMAQ+ID/TbTWNsAAAAASUVORK5CYII=',
 		'base64'
@@ -4970,7 +4970,7 @@ function imagesDamagedInExport() {
 	];
 }
 
-/** A response with the prefix some APIs put first so a script tag can't run it as JavaScript. */
+/** Generates a response with the prefix some APIs put first so a script tag can't run it as JavaScript. */
 function guardedApiResponse() {
 	const body = {
 		orders: [
@@ -4992,7 +4992,7 @@ function guardedApiResponse() {
 	return `)]}'\n${JSON.stringify(body, null, 2)}\n`;
 }
 
-/** A response body saved from the wire with its HTTP chunk sizes still in it. */
+/** Generates a response body saved from the wire with its HTTP chunk sizes still in it. */
 function chunkedResponseBody() {
 	const json = JSON.stringify(
 		{
@@ -5022,7 +5022,7 @@ function chunkedResponseBody() {
 		.join('')}0\r\n\r\n`;
 }
 
-/** A config file with comments and trailing commas, as editors and many tools allow (JSONC). */
+/** Generates a config file with comments and trailing commas, as editors and many tools allow (JSONC). */
 function configWithComments() {
 	return `{
 	// Where the shop's API lives; staging until the launch.
@@ -5041,7 +5041,7 @@ function configWithComments() {
 `;
 }
 
-/** A YAML config where a key is written twice, which most YAML parsers refuse. */
+/** Generates a YAML config where a key is written twice, which most YAML parsers refuse. */
 function repeatedKeysYaml() {
 	return `service: order-sync
 schedule: "*/15 * * * *"
@@ -5056,7 +5056,7 @@ timeoutSeconds: 120
 `;
 }
 
-/** A spreadsheet export: a byte-order mark, a blank and a repeated header, a blank line. */
+/** Generates a spreadsheet export: a byte-order mark, a blank and a repeated header, a blank line. */
 function csvWithGaps() {
 	return `\uFEFFOrder,Customer,,Total,Total,Status
 40213,Ana Horvat,gift,1274.50,EUR,shipped
@@ -5067,7 +5067,7 @@ function csvWithGaps() {
 `;
 }
 
-/** JSON lines with what else a process prints between them: a banner, a stack trace. */
+/** Generates JSON lines with what else a process prints between them: a banner, a stack trace. */
 function logWithStrayLines() {
 	const line = (time: string, level: string, msg: string, extra = {}) =>
 		JSON.stringify({

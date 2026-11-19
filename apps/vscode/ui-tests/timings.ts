@@ -1,4 +1,4 @@
-// A node:test reporter: how long each UI test and the whole run took, printed at the end and
+// Reports, as a node:test reporter, how long each UI test and the whole run took, printed at the end and
 // appended to .vscode-test/ui-test-timings.jsonl (one line per run), so the next change to the
 // tests can be measured against the last runs.
 import { appendFileSync, mkdirSync } from 'node:fs';
@@ -37,7 +37,7 @@ const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 export default async function* timings(source: AsyncIterable<TestEvent>) {
 	const started = Date.now();
 	const timed: Timed[] = [];
-	// A `describe` sharing one VS Code (`session` in harness.ts): its time holds the start-up and
+	// Holds each `describe` sharing one VS Code (`session` in harness.ts): its time holds the start-up and
 	// the resets between its tests, which theirs leave out.
 	const sessions: Timed[] = [];
 	for await (const { type, data } of source) {

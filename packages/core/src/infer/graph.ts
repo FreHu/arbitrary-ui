@@ -1,5 +1,5 @@
-// A network in any of the JSON shapes graph tools write: d3 and NetworkX `{ nodes, links }`, JSON Graph
-// Format, Cytoscape elements and graphology exports; or one made from a table's rows (edgeTable).
+// Reads a network in any of the JSON shapes graph tools write: d3 and NetworkX `{ nodes, links }`, JSON Graph
+// Format, Cytoscape elements and graphology exports; or builds one from a table's rows (edgeTable).
 import { isFiniteNumber, isPlainObject } from './guards';
 import { recordOf } from './record';
 import { titleOf } from './shape';
@@ -9,12 +9,12 @@ export type NodeId = string | number;
 export interface GraphNode {
 	id: NodeId;
 	label?: string;
-	/** Where the data puts it; absent when the graph has to be laid out. */
+	/** Holds where the data puts it; absent when the graph has to be laid out. */
 	x?: number;
 	y?: number;
-	/** What it is coloured by: a group, community or club the data names. */
+	/** Holds what it is coloured by: a group, community or club the data names. */
 	group?: string | number;
-	/** The node's own fields, for the tooltip. */
+	/** Holds the node's own fields, for the tooltip. */
 	fields: Record<string, unknown>;
 }
 
@@ -23,11 +23,11 @@ export interface Graph {
 	edges: [NodeId, NodeId][];
 	/** Every node has a position, so no layout is needed. */
 	placed: boolean;
-	/** The field `group` came from, to name it in the legend. */
+	/** Names the field `group` came from, to name it in the legend. */
 	groupBy?: string;
-	/** How many rows each edge stands for, when edges were merged from a table. */
+	/** Counts how many rows each edge stands for, when edges were merged from a table. */
 	weights?: number[];
-	/** Per edge, when merged from a table: every row went from its first end to its second. */
+	/** Marks per edge, when merged from a table, that every row went from its first end to its second. */
 	oneWay?: boolean[];
 	/** Every node has at most one parent: edges point from child to parent. */
 	tree?: boolean;
@@ -35,7 +35,7 @@ export interface Graph {
 
 const NODE_LISTS = ['nodes', 'vertices'];
 const EDGE_LISTS = ['edges', 'links'];
-/** Field names that say which group a node belongs to, most explicit first. */
+/** Lists field names that say which group a node belongs to, most explicit first. */
 const GROUP_FIELDS = [
 	'group',
 	'community',
@@ -47,7 +47,7 @@ const GROUP_FIELDS = [
 ];
 const MIN_NODES = 2;
 
-/** A node's or edge's fields, wherever the format nests them: Cytoscape `data`, graphology `attributes`, JGF `metadata`. */
+/** Finds a node's or edge's fields, wherever the format nests them: Cytoscape `data`, graphology `attributes`, JGF `metadata`. */
 function fieldsOf(item: Record<string, unknown>): Record<string, unknown> {
 	const out: Record<string, unknown> = { ...item };
 	for (const nest of ['data', 'attributes', 'metadata'])
@@ -63,7 +63,7 @@ const isId = (v: unknown): v is NodeId =>
 const num = (v: unknown) => (isFiniteNumber(v) ? v : undefined);
 
 /**
- * The node and edge lists on the value itself, or one Cytoscape element list. A wrapper such as
+ * Finds the node and edge lists on the value itself, or one Cytoscape element list. A wrapper such as
  * JGF's `graph` or Cytoscape's `elements` isn't looked into: its content is found on its own, and
  * drawn once.
  */
@@ -90,7 +90,7 @@ function lists(value: unknown): { nodes: unknown; edges: unknown } | undefined {
 		: { nodes, edges };
 }
 
-/** Nodes as objects, or JGF's object keyed by id. */
+/** Reads nodes given as objects, or JGF's object keyed by id. */
 function namedNodes(nodes: unknown): GraphNode[] | undefined {
 	let entries: [NodeId | undefined, unknown][] = [];
 	if (Array.isArray(nodes)) entries = nodes.map((n) => [undefined, n]);
@@ -134,7 +134,7 @@ function edgeEnds(edges: unknown): [NodeId, NodeId][] | undefined {
 }
 
 /**
- * The named group field most nodes carry, with more than one value and fewer than one per node.
+ * Finds the named group field most nodes carry, with more than one value and fewer than one per node.
  * Cytoscape's `group: "nodes"` on every element has one value, so it is passed over.
  */
 function groupField(nodes: GraphNode[]): string | undefined {
@@ -150,7 +150,7 @@ function groupField(nodes: GraphNode[]): string | undefined {
 }
 
 /**
- * The value as a network: a node list and an edge list whose every end names a node. Positions
+ * Reads the value as a network: a node list and an edge list whose every end names a node. Positions
  * come from `x`/`y` or `position` when every node has them; otherwise the view lays it out.
  */
 export function graphOf(value: unknown): Graph | undefined {
@@ -183,11 +183,11 @@ export function graphOf(value: unknown): Graph | undefined {
 
 type Rows = readonly { cells: Record<string, unknown> }[];
 
-/** A value as an id: by its text, since one column's `"8864"` names another's `8864`. */
+/** Turns a value into an id: by its text, since one column's `"8864"` names another's `8864`. */
 const idText = (v: unknown) => (isId(v) && v !== '' ? String(v) : undefined);
 
 /**
- * A table whose rows each join two values, `from` and `to`, as a network of those values. Rows
+ * Turns a table whose rows each join two values, `from` and `to`, into a network of those values. Rows
  * between the same two values, either way round, merge into one edge weighted by their count;
  * an edge whose rows all went the same way is marked one-way.
  *
@@ -204,7 +204,7 @@ export function edgeTable(
 	const nodes: GraphNode[] = [];
 	const weight = new Map<string, number>();
 	const ends = new Map<string, [NodeId, NodeId]>();
-	/** Links with rows in both directions. */
+	/** Holds links with rows in both directions. */
 	const twoWay = new Set<string>();
 	const node = (id: string) => {
 		if (!index.has(id)) {
@@ -272,7 +272,7 @@ function labelRows(
 }
 
 /**
- * Each column's ids, kept per rows: a column menu asks `pairedColumns` on every open, and on
+ * Keeps each column's ids per rows: a column menu asks `pairedColumns` on every open, and on
  * 100k rows reading every column again cost ~50 ms a time.
  */
 const ids = new WeakMap<
@@ -281,7 +281,7 @@ const ids = new WeakMap<
 >();
 
 /**
- * A column's ids, read once per rows and kept. A table reads its columns' ahead, when the page is
+ * Reads a column's ids once per rows and keeps them. A table reads its columns' ahead, when the page is
  * idle, so the menu's `pairedColumns` finds them ready.
  */
 export function idsIn(rows: Rows, column: string) {
@@ -307,7 +307,7 @@ export function idsIn(rows: Rows, column: string) {
 const MIN_OVERLAP = 0.5;
 
 /**
- * The two columns `column` makes a graph with, `from` first, when another column mostly shares
+ * Finds the two columns `column` makes a graph with, `from` first, when another column mostly shares
  * its values. Two columns that both repeat their values join values of one kind, as `origin`
  * does `destination`. A column of unique ids and one whose values are mostly among them make a
  * tree, as `id` and `parentId` do, `from` being the ids. Anything else is unrelated: a column

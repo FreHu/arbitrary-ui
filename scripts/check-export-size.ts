@@ -21,7 +21,7 @@ const config = join(
 );
 const outDir = mkdtempSync(join(tmpdir(), 'arbitrary-ui-export-size-'));
 
-/** Each module's size in the bundle, minified on its own: close to its share of runtime.js. */
+/** Holds each module's size in the bundle, minified on its own: close to its share of runtime.js. */
 const modules: [string, number][] = [];
 const measure: Plugin = {
 	name: 'measure-modules',
@@ -42,7 +42,7 @@ await build({
 });
 
 const kb = (n: number) => `${(n / 1024).toFixed(1).padStart(7)} KB`;
-/** `node_modules/@scope/name/…` → `@scope/name`; our own files by their workspace folder. */
+/** Names the owner of a module: `node_modules/@scope/name/…` → `@scope/name`; our own files by their workspace folder. */
 function owner(id: string): string {
 	const path = id.replaceAll('\\', '/').replace(/^\0/, '');
 	const dep = /node_modules\/((?:@[^/]+\/)?[^/]+)/.exec(path);

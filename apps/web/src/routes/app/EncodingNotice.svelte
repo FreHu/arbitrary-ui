@@ -10,7 +10,7 @@
 	import Banner from './Banner.svelte';
 
 	/**
-	 * Files that weren't UTF-8: what each was read as, a line where a wrong guess shows, and the
+	 * Lists the files that weren't UTF-8: what each was read as, a line where a wrong guess shows, and the
 	 * encodings to read it as instead. A guess is never silent: short texts fool the detector.
 	 */
 	let {

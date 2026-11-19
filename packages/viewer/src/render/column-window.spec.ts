@@ -8,7 +8,7 @@ import {
 	WINDOW_FROM
 } from './column-window';
 
-/** Ten columns of 100 px after a 50 px lead (index and pinned columns). */
+/** Holds ten columns of 100 px after a 50 px lead (index and pinned columns). */
 const widths = Array(10).fill(100);
 
 describe('the columns a wide table renders', () => {

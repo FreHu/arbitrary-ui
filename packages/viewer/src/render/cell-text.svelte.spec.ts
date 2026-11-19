@@ -3,7 +3,7 @@ import { show } from './table-testing';
 
 const fits =
 	'Labels, formats, hidden columns and charts; saved beside the file as name.hints.json';
-/** Three lines, short of the four that open text in the row below: two show. */
+/** Holds three lines, short of the four that open text in the row below: two show. */
 const cut =
 	'Three lines of it:\nLabels and formats\nhidden columns and charts, saved beside the file';
 

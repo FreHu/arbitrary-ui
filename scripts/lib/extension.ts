@@ -24,17 +24,17 @@ export const serviceWorker = async (ctx: BrowserContext) =>
 interface LaunchOptions {
 	channel?: string;
 	headless?: boolean;
-	/** `false`: the same browser without it, for a probe's control run. */
+	/** Set to `false` to run the same browser without it, for a probe's control run. */
 	extension?: boolean;
 	/**
-	 * Sites the extension reads from a page's first response, as a person grants them with
+	 * Lists the sites the extension reads from a page's first response, as a person grants them with
 	 * "Always on": `https://shop.test`. Playwright can't answer the browser's own question, so a
 	 * copy of the build is loaded with them written into its manifest.
 	 */
 	sites?: string[];
 }
 
-/** The build as it is, or a copy whose manifest has `sites` granted from the start. */
+/** Gives the build as it is, or a copy whose manifest has `sites` granted from the start. */
 function extensionDir(sites: string[] = []): string {
 	if (!sites.length) return EXT_DIR;
 	const dir = mkdtempSync(join(tmpdir(), 'arbitrary-ui-extension-'));
@@ -46,7 +46,7 @@ function extensionDir(sites: string[] = []): string {
 	return dir;
 }
 
-/** How every probe launches its browser: with build/extension loaded unless told not to. */
+/** Sets how every probe launches its browser: with build/extension loaded unless told not to. */
 export function launchOptions(o: LaunchOptions = {}) {
 	const dir = o.extension === false ? undefined : extensionDir(o.sites);
 	return {
@@ -70,7 +70,7 @@ export async function pageScriptsRegistered(worker: Worker) {
 	throw new Error('The extension registered no page scripts');
 }
 
-/** A browser with build/extension loaded, its service worker and the extension's id. */
+/** Launches a browser with build/extension loaded, and returns it with its service worker and the extension's id. */
 export async function launchExtension(
 	o: Omit<LaunchOptions, 'extension'> = {}
 ) {
@@ -85,7 +85,7 @@ export async function launchExtension(
 }
 
 /**
- * The side panel, opened as a page that watches the active tab (`sidepanel.html?tab=<id>`):
+ * Opens the side panel as a page that watches the active tab (`sidepanel.html?tab=<id>`):
  * Playwright can't open the browser's own side panel, nor click the toolbar button that lends
  * the extension a tab, so the tab's site has to be granted (`sites`).
  */

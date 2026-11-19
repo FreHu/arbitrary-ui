@@ -12,18 +12,18 @@
 		onseek
 	}: {
 		peaks: Peaks;
-		/** 0…1 of the way through; that part draws in the played colour. */
+		/** Holds 0…1 of the way through; that part draws in the played colour. */
 		progress?: number;
-		/** 0…1 places to tick along the bottom: where lyric lines start. */
+		/** Holds 0…1 places to tick along the bottom: where lyric lines start. */
 		marks?: number[];
-		/** A class the caller sizes it by; 12rem by 2rem without one. */
+		/** Holds a class the caller sizes it by; it is 12rem by 2rem without one. */
 		class?: string;
 		onseek?: (fraction: number) => void;
 	} = $props();
 
 	let box = $state<HTMLElement>();
 	let canvas = $state<HTMLCanvasElement>();
-	/** Bumped when the size or theme changes, so the drawing follows. */
+	/** Counts up when the size or theme changes, so the drawing follows. */
 	let redraw = $state(0);
 
 	$effect(() => {

@@ -15,11 +15,11 @@
 		format,
 		menu
 	}: {
-		/** Periods in time order; a line per series, not stacked. */
+		/** Holds periods in time order; a line per series, not stacked. */
 		stack: Stack;
 		title: string;
 		format: (n: number) => string;
-		/** The caller's own lines, above the right-click menu's picture and CSV. */
+		/** Adds the caller's own lines above the right-click menu's picture and CSV. */
 		menu?: () => MenuItem[];
 	} = $props();
 
@@ -28,7 +28,7 @@
 	const { lo, hi, at } = $derived(
 		percentScale(Math.min(0, ...all), Math.max(0, ...all))
 	);
-	/** Position in percent of the plot: x by period, y by value from the bottom. */
+	/** Gives position in percent of the plot: x by period, y by value from the bottom. */
 	const x = (i: number) =>
 		points.length > 1 ? (i / (points.length - 1)) * 100 : 50;
 	const y = (v: number) => 100 - at(v);
@@ -40,7 +40,7 @@
 	/** Labels under the plot thin out so they don't run into each other. */
 	const every = $derived(Math.ceil(points.length / 8));
 
-	/** The period under the pointer, and where the pointer is in the plot. */
+	/** Tracks the period under the pointer, and where the pointer is in the plot. */
 	const tip = new PointerTip<number>();
 	const periodAt = (e: PointerEvent) => {
 		const r = tip.box!.getBoundingClientRect();
@@ -53,7 +53,7 @@
 	const active = $derived(tip.active);
 
 	let figure = $state<HTMLElement>();
-	/** Its values as CSV: a line a period, a column a series. */
+	/** Turns its values into CSV: a line a period, a column a series. */
 	const csvRows = () => stackRows(stack);
 </script>
 

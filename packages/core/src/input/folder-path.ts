@@ -1,7 +1,7 @@
 import { folderPrefix, hasScheme, resolvedSegments } from '../infer/guards';
 
 /**
- * The file a path in the data names, as a path from the root of the folder the reader opened
+ * Finds the file a path in the data names, as a path from the root of the folder the reader opened
  * (`docs/img/flow.png`), or undefined when it names none there. `fileDir` is the data file's
  * folder from that root ('' at the root). As GitHub resolves a README's paths: relative to the
  * data file's folder, a leading `/` from the root, `..` as long as it stays inside the root. A
@@ -13,7 +13,7 @@ export function folderPath(fileDir: string, path: string): string | undefined {
 	return out?.length ? out.join('/') : undefined;
 }
 
-/** folderPath's segments, none for the root itself; null when its `..` climb out of the root. */
+/** Lists folderPath's segments, none for the root itself, or null when its `..` climb out of the root. */
 function segmentsIn(
 	fileDir: string,
 	path: string
@@ -24,15 +24,15 @@ function segmentsIn(
 	return resolvedSegments(fromRoot(fileDir, p), false) ?? null;
 }
 
-/** The folder of a path from the root ('' at the root): `docs` for `docs/links.md`. */
+/** Returns the folder of a path from the root ('' at the root): `docs` for `docs/links.md`. */
 export const folderOf = (path: string) => folderPrefix(path).slice(0, -1);
 
-/** A path from `fileDir`, or from the root when it starts with `/`. */
+/** Resolves a path from `fileDir`, or from the root when it starts with `/`. */
 const fromRoot = (fileDir: string, path: string) =>
 	path.startsWith('/') ? path : `${fileDir}/${path}`;
 
 /**
- * The path a link's address (`../assets/my%20image.png?v=2#top`) names, as a file name has it:
+ * Finds the path a link's address (`../assets/my%20image.png?v=2#top`) names, as a file name has it:
  * without its query and fragment, percent-escapes decoded. Undefined for an address that isn't
  * a path (`https:`, `mailto:`, `//host`) or doesn't decode.
  */
@@ -46,19 +46,19 @@ export function urlPath(href: string): string | undefined {
 	}
 }
 
-/** Where a link leads in the opened folder (linkTarget). */
+/** Says where a link leads in the opened folder (linkTarget). */
 export type LinkTarget =
 	| {
-			/** From the folder's root, '' for the root itself: a file or a folder, as the disk has it. */
+			/** Holds the path from the folder's root, '' for the root itself: a file or a folder, as the disk has it. */
 			path: string;
-			/** The heading the link names, decoded: `install` for `setup.md#install`. */
+			/** Holds the heading the link names, decoded: `install` for `setup.md#install`. */
 			fragment?: string;
 	  }
-	/** Its `..` climb out of the opened folder. */
+	/** Marks a link whose `..` climb out of the opened folder. */
 	| { outside: true };
 
 /**
- * Where a link in a document opened from `fileDir` (as in folderPath) leads in the opened folder.
+ * Finds where a link in a document opened from `fileDir` (as in folderPath) leads in the opened folder.
  * Undefined for an address that isn't a path in it (`https:`, `mailto:`, `//host`, a Windows path)
  * or doesn't decode.
  */
@@ -75,7 +75,7 @@ export function linkTarget(
 }
 
 /**
- * Where a link leads (linkTarget), its path as the folder's listing writes it, its letter case
+ * Finds where a link leads (linkTarget), its path as the folder's listing writes it, its letter case
  * aside: alike on a disk that tells case apart and one that doesn't. `several` when it could be
  * more than one; a path no listing has stays as the link wrote it. `find` is the host's inFolder.
  */
@@ -91,7 +91,7 @@ export async function linkInFolder(
 	return { path: found?.path ?? target.path, fragment: target.fragment };
 }
 
-/** The heading a link's address names after its `#`, decoded; undefined for none. */
+/** Returns the heading a link's address names after its `#`, decoded; undefined for none. */
 function urlFragment(href: string): string | undefined {
 	const hash = href.indexOf('#');
 	if (hash < 0) return undefined;
@@ -102,15 +102,15 @@ function urlFragment(href: string): string | undefined {
 	}
 }
 
-/** What a path names in a folder, its letter case aside (inFolder). */
+/** Says what a path names in a folder, its letter case aside (inFolder). */
 export type FolderMatch =
-	/** The one file or folder it names, as the folder's listing writes it. */
+	/** Holds the one file or folder it names, as the folder's listing writes it. */
 	| { path: string }
-	/** None in its own letter case, and these several in others: the reader picks. */
+	/** Lists the several it names in other letter cases when none matches its own: the reader picks. */
 	| { several: string[] };
 
 /**
- * What `path` (from the root, as folderPath gives it) names in a folder, read from its listings
+ * Finds what `path` (from the root, as folderPath gives it) names in a folder, read from its listings
  * and not from the disk, so a path reads alike on every disk: the one written in its own letter
  * case wins; else the only one written in another; else, where a disk that tells case apart
  * holds several (`README.md` and `readme.md`), none, and which. Undefined when nothing matches.
@@ -136,7 +136,7 @@ export async function inFolder(
 }
 
 /**
- * The file a path in the data names (folderPath from `fileDir`), as the host's `read` gives it:
+ * Reads the file a path in the data names (folderPath from `fileDir`), as the host's `read` gives it:
  * in its own letter case at once, else the one inFolder finds in another. Undefined for none,
  * or several in other cases. `read` gives undefined for no such file.
  */

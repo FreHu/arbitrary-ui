@@ -1,22 +1,22 @@
-// A table's rows as a scatter's dots: what TableView hands ScatterChart.
+// Turns a table's rows into a scatter's dots: what TableView hands ScatterChart.
 import { MAX_SERIES } from '@arbitrary-ui/core/infer/bars';
 import { finiteNumber } from '@arbitrary-ui/core/infer/guards';
 import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
 
-/** Palette slots run out: past them, the rarer values share the neutral "Other". */
+/** Counts the palette slots before they run out: past them, the rarer values share the neutral "Other". */
 export const SCATTER_SERIES = MAX_SERIES - 1;
 
 export interface ScatterPoint {
 	x: number;
 	y: number;
-	/** The colour slot: an index into `series`; 0 without a colour column. */
+	/** Holds the colour slot: an index into `series`; 0 without a colour column. */
 	series: number;
-	/** What the row is, for the tooltip. */
+	/** Names what the row is, for the tooltip. */
 	label: string;
 }
 
 /**
- * One dot per row with a number in both columns. With `colourOf`, dots are coloured by its text:
+ * Makes one dot per row with a number in both columns. With `colourOf`, dots are coloured by its text:
  * the commonest values get a slot each, the rest share the last one, named `other`.
  */
 export function scatterPoints(

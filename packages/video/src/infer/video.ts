@@ -2,15 +2,15 @@ import { localPath } from '@arbitrary-ui/core/infer/guards';
 import { videoFormat, type Track } from './video-format';
 
 /**
- * Video files the plugin opens: the containers Chromium plays. Whether it plays one depends on
+ * Lists the video files the plugin opens: the containers Chromium plays. Whether it plays one depends on
  * the codecs inside. A `.webm` of sound alone stays a song's (its sniff).
  */
 export const VIDEO_EXTENSIONS = ['.mkv', '.webm', '.mp4', '.m4v', '.mov'];
 
-/** Enough of a file's start for a Matroska file's tracks, of its end for an MP4's `moov` box. */
+/** Sets enough of a file's start for a Matroska file's tracks, of its end for an MP4's `moov` box. */
 export const VIDEO_READS = { head: 1 << 20, tail: 8 << 20 };
 
-/** A path in the opened folder to a video file. */
+/** Returns a path in the opened folder to a video file. */
 export function videoPath(s: string): string | undefined {
 	const p = localPath(s);
 	const lower = p?.toLowerCase();
@@ -20,7 +20,7 @@ export function videoPath(s: string): string | undefined {
 }
 
 /**
- * An opened video file's document: the file itself, which the viewer plays, then what its
+ * Builds an opened video file's document: the file itself, which the viewer plays, then what its
  * headers say. A codec appears once per kind of track; a file with several sound tracks or any
  * subtitles lists them.
  */
@@ -56,7 +56,7 @@ const described = (t: Track) => ({
 });
 
 /**
- * The picture codec of an opened video's document that no Chromium decodes (MPEG-2, MPEG-4
+ * Finds the picture codec of an opened video's document that no Chromium decodes (MPEG-2, MPEG-4
  * Part 2 as DivX and Xvid write it, ProRes, Theora): why a video the browser refused failed.
  * Sound is left out: whether Dolby or DTS plays depends on the browser and the computer (some
  * decode it through Windows), which only playing it tells.

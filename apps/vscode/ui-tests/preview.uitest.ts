@@ -1,4 +1,4 @@
-// The preview of a data file, in one VS Code on the examples: opening it, what it follows, the
+// Tests the preview of a data file, in one VS Code on the examples: opening it, what it follows, the
 // editor and the preview pointing at each other (as Monaco and the web app's preview do), its top
 // line (Show as, the search, the display settings), the hints, CSS and schema beside the data,
 // and the theme setting. In the web app the reader picks a file in the sidebar and edits it in
@@ -39,7 +39,7 @@ mkdirSync(topLineShots, { recursive: true });
 const shoot = (page: Page, name: string) =>
 	page.screenshot({ path: join(viewShots, `${name}.png`) });
 
-/** The top of the preview, the pointer over it (a corner shows on hover). */
+/** Screenshots the top of the preview, the pointer over it (a corner shows on hover). */
 async function shootTop(page: Page, name: string) {
 	const frame = page
 		.locator('iframe.webview.ready')
@@ -59,7 +59,7 @@ async function shootTop(page: Page, name: string) {
 	});
 }
 
-/** Each of the top line's controls: its height and its middle. */
+/** Lists each of the top line's controls: its height and its middle. */
 const controls = (view: FrameLocator) =>
 	view.locator('.top-line > :is(button, select)').evaluateAll((els) =>
 		els.map((e) => {

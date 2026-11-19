@@ -1,4 +1,4 @@
-// A data file's JSON Schema as a file to write: the schema the data shows (schemaFromData), its
+// Builds a data file's JSON Schema as a file to write: the schema the data shows (schemaFromData), its
 // `$comment`s kept, listed apart or left out, and the values that break it, each by its path. The
 // command line's `infer-schema`, the web app's Export and VS Code's command all write this.
 import { pathPattern, type Path } from './hints';
@@ -6,33 +6,33 @@ import { schemaErrorText } from './schema-errors';
 import { schemaFromData, type JsonSchema } from './schema-from-data';
 import { validate } from './validate';
 
-/** Where the `$comment`s saying what each rule rests on go: in the schema, listed apart, or nowhere. */
+/** Lists where the `$comment`s saying what each rule rests on go: in the schema, listed apart, or nowhere. */
 export const COMMENT_PLACES = ['schema', 'stdout', 'none'] as const;
 export type CommentPlace = (typeof COMMENT_PLACES)[number];
 
-/** At most this many values that break a schema told; the rest counted. */
+/** Limits how many values that break a schema are told; the rest are counted. */
 export const MAX_SCHEMA_BREAKS = 20;
 
 export interface SchemaBreak {
-	/** Where the value is, to find it in the text. */
+	/** Locates the value, to find it in the text. */
 	at: Path;
-	/** The value's path, as hints name it: `$[211].status`. */
+	/** Names the value's path as hints do: `$[211].status`. */
 	path: string;
-	/** What the schema expects there, in the reader's language. */
+	/** Says what the schema expects there, in the reader's language. */
 	text: string;
 }
 
 export interface SchemaBreaks {
-	/** The first MAX_SCHEMA_BREAKS. */
+	/** Holds the first MAX_SCHEMA_BREAKS. */
 	breaks: SchemaBreak[];
-	/** How many more there are. */
+	/** Counts how many more there are. */
 	more: number;
-	/** Why the data couldn't be checked against the schema at all. */
+	/** Says why the data couldn't be checked against the schema at all. */
 	unchecked?: string;
 }
 
 /**
- * Where `value` breaks `schema`, by path: the first MAX_SCHEMA_BREAKS and a count of the rest.
+ * Finds where `value` breaks `schema`, by path: the first MAX_SCHEMA_BREAKS and a count of the rest.
  * `files`: the parsed files the schema's `$ref`s reach.
  */
 export function schemaBreaks(
@@ -62,7 +62,7 @@ export function schemaBreaks(
 	};
 }
 
-/** The first `limit` breaks as `<path>: <text>` lines, and how many more there are. */
+/** Lists the first `limit` breaks as `<path>: <text>` lines, and how many more there are. */
 export function breakLines(
 	{ breaks, more }: SchemaBreaks,
 	limit = breaks.length
@@ -74,14 +74,14 @@ export function breakLines(
 }
 
 export interface SchemaFile extends SchemaBreaks {
-	/** The schema as JSON text, indented with tabs, ending in a newline. */
+	/** Holds the schema as JSON text, indented with tabs, ending in a newline. */
 	text: string;
-	/** With comments `stdout`: each one by the data path it describes (`$[].status: …`). */
+	/** Holds, with comments `stdout`, each one by the data path it describes (`$[].status: …`). */
 	comments: string[];
 }
 
 /**
- * The schema of `value` as a file's text, and where the data breaks it: the values the schema
+ * Writes the schema of `value` as a file's text, and where the data breaks it: the values the schema
  * leaves out as likely mistakes, which its comments count.
  */
 export function schemaFile(
@@ -99,10 +99,10 @@ export function schemaFile(
 	};
 }
 
-/** The schema's own note that its comments say what each rule rests on: not a rule's. */
+/** Matches the schema's own note that its comments say what each rule rests on: not a rule's. */
 const ABOUT = /^Written by Arbitrary UI from the data: [^.]*\.?\s*/;
 
-/** `schema` without its `$comment`s, each pushed to `out` as `<data path>: <comment>`. */
+/** Copies `schema` without its `$comment`s, pushing each to `out` as `<data path>: <comment>`. */
 function withoutComments(
 	schema: JsonSchema,
 	path: string,
@@ -129,6 +129,6 @@ function withoutComments(
 	return rest;
 }
 
-/** A key in a data path: `.status`, or `["app.kubernetes.io/name"]` when it needs quoting. */
+/** Writes a key in a data path: `.status`, or `["app.kubernetes.io/name"]` when it needs quoting. */
 const key = (k: string) =>
 	/^[A-Za-z_$][\w$-]*$/.test(k) ? `.${k}` : `[${JSON.stringify(k)}]`;

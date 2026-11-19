@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The product's mark: JSON braces around table rows. The same drawing as the web app's icon.svg.
+	// Draws the product's mark: JSON braces around table rows. The same drawing as the web app's icon.svg.
 	let { class: className = '' }: { class?: string } = $props();
 </script>
 

@@ -1,4 +1,4 @@
-// A data file on disk, with what lies beside it, as the page the web app's Export button saves:
+// Turns a data file on disk, with what lies beside it, into the page the web app's Export button saves:
 // the same parsing, the same sidecars, laid together the same way. An agent's own hints and CSS
 // go over the sidecars'.
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
@@ -46,51 +46,51 @@ import {
 import type { Brand, Fonts } from '@arbitrary-ui/viewer/types';
 
 export interface ReadOptions {
-	/** The agent's hints, as text: laid over the sidecar hints, pattern by pattern. */
+	/** Holds the agent's hints, as text: laid over the sidecar hints, pattern by pattern. */
 	hints?: string;
-	/** A JSON Schema of the data, in place of the one beside it; `$ref`s resolve from `dir`. */
+	/** Replaces the one beside the data with a JSON Schema of the data; `$ref`s resolve from `dir`. */
 	schema?: { text: string; dir: string };
 	/** Read the hints, CSS, labels and schema beside the data. */
 	sidecars: boolean;
 	/**
-	 * The folder whose `labels.json`, and its subfolders' down to the data's, word the data, as an
+	 * Names the folder whose `labels.json`, and its subfolders' down to the data's, word the data, as an
 	 * opened folder's do in the app. Unset, the data's own folder only: nothing above it is read.
 	 */
 	root?: string;
-	/** The UI's language, and the labels file read. */
+	/** Holds the UI's language, and the labels file read. */
 	language: string;
 }
 
 export interface ExportOptions extends ReadOptions {
-	/** The agent's CSS: after the sidecar CSS, so it wins. */
+	/** Holds the agent's CSS: after the sidecar CSS, so it wins. */
 	css?: string;
-	/** A built-in theme's name (`paper`), a `.theme.css` beside the data by its name, or a path to one. */
+	/** Names a built-in theme (`paper`), a `.theme.css` beside the data by its name, or a path to one. */
 	theme?: string;
-	/** Numbers and dates in this locale; unset, the reader's. */
+	/** Formats numbers and dates in this locale; unset, the reader's. */
 	locale?: string;
-	/** Unset, the reader's. */
+	/** Sets the time zone; unset, the reader's. */
 	timeZone?: string;
 	dates?: 'absolute' | 'relative';
 	keys?: 'labels' | 'names';
 	mode?: 'light' | 'dark';
 	fonts?: Fonts;
 	title?: string;
-	/** A JSONPath query (RFC 9535): the page shows and carries only what it finds. */
+	/** Holds a JSONPath query (RFC 9535): the page shows and carries only what it finds. */
 	select?: string;
-	/** The line under the page: unset, the product's name; `false`, none (see ViewerSettings.brand). */
+	/** Sets the line under the page: unset, the product's name; `false`, none (see ViewerSettings.brand). */
 	brand?: Brand | false;
 }
 
 export interface Exported {
 	doc: ExportedDoc;
-	/** What the reader would see flagged in the app: hint errors, a theme not found. */
+	/** Lists what the reader would see flagged in the app: hint errors, a theme not found. */
 	warnings: string[];
 }
 
 const textOf = (path: string) =>
 	existsSync(path) ? readFileSync(path, 'utf8') : undefined;
 
-/** `over`'s hints win, option by option, where both have a pattern. */
+/** Lets `over`'s hints win, option by option, where both have a pattern. */
 export function overHints(base: Hints, over: Hints): Hints {
 	const out: Hints = { ...base };
 	for (const [pattern, h] of Object.entries(over))
@@ -99,8 +99,8 @@ export function overHints(base: Hints, over: Hints): Hints {
 }
 
 /**
- * `hints` with the --hints flag's laid over them (overHints), its mistakes added to `warnings`;
- * hints that aren't JSON are refused.
+ * Lays the --hints flag's hints over `hints` (overHints), adding its mistakes to `warnings`;
+ * refuses hints that aren't JSON.
  */
 export function overFlagHints(
 	hints: Hints,
@@ -116,8 +116,8 @@ export function overFlagHints(
 }
 
 /**
- * Where `value` breaks `schema`, as warning lines: by path, the first few and a count of the
- * rest. `files`: the parsed files the schema's `$ref`s reach.
+ * Finds where `value` breaks `schema`, as warning lines: by path, the first few and a count of the
+ * rest. `files` holds the parsed files the schema's `$ref`s reach.
  */
 export function schemaWarnings(
 	value: unknown,
@@ -127,7 +127,7 @@ export function schemaWarnings(
 	return breaksText(schemaBreaks(value, schema, files));
 }
 
-/** Where the data breaks a schema, one line each, and a line counting the rest. */
+/** Lists where the data breaks a schema, one line each, and a line counting the rest. */
 export function breaksText(found: SchemaBreaks): string[] {
 	if (found.unchecked !== undefined)
 		return [`Schema: couldn't check the data against it. ${found.unchecked}`];
@@ -136,7 +136,7 @@ export function breaksText(found: SchemaBreaks): string[] {
 	return lines;
 }
 
-/** The data as the app reads it: a plugin's file type from its bytes, with its companion. */
+/** Reads the data as the app reads it: a plugin's file type from its bytes, with its companion. */
 export async function readData(path: string, locale?: string): Promise<string> {
 	const name = basename(path);
 	const companion = companionName(name);
@@ -147,7 +147,7 @@ export async function readData(path: string, locale?: string): Promise<string> {
 }
 
 /**
- * What `query` finds in `value`: one match where it sits, several as a list, each item masked
+ * Finds what `query` finds in `value`: one match where it sits, several as a list, each item masked
  * by its path in the file (the page masks the list by the list's own).
  */
 function selectPart(
@@ -167,7 +167,7 @@ function selectPart(
 }
 
 /**
- * Every part of `value` that `query` finds, in the RFC's order. A query that isn't JSONPath stops
+ * Lists every part of `value` that `query` finds, in the RFC's order. A query that isn't JSONPath stops
  * it with a caret under where it went wrong, and so does one that finds nothing. `from` names
  * where the query came from in errors.
  */
@@ -187,11 +187,11 @@ export function queryMatches(
 	return r.matches;
 }
 
-/** The `select` hint on `$` as the app reads it: trimmed, blank as none, none in markdown, which shows whole. */
+/** Reads the `select` hint on `$` as the app does: trimmed, blank as none, none in markdown, which shows whole. */
 export const selectHint = (hints: Hints, markdown: boolean) =>
 	markdown ? undefined : hints.$?.select?.trim() || undefined;
 
-/** The hints without `select` on `$`: the page shows what was selected, and mustn't select again. */
+/** Removes `select` on `$` from the hints: the page shows what was selected, and mustn't select again. */
 function withoutSelect(hints: Hints): Hints {
 	const root = hints.$;
 	if (root?.select === undefined) return hints;
@@ -219,25 +219,25 @@ function themeCss(
 	return '';
 }
 
-/** A data file read as the app reads it, with its hints laid together as the app lays them. */
+/** Holds a data file read as the app reads it, with its hints laid together as the app lays them. */
 export interface ReadDocument {
 	name: string;
 	dir: string;
 	text: string;
 	parsed: Parsed;
 	hints: Hints;
-	/** A schema's hints and a YAML file's comments, beneath `hints`. */
+	/** Holds a schema's hints and a YAML file's comments, beneath `hints`. */
 	schemaHints?: Hints;
 	schema?: { text: string; dir: string };
 	schemaRefs: Record<string, string>;
-	/** The CSS beside the data. */
+	/** Holds the CSS beside the data. */
 	css?: string;
-	/** Hint errors, schema files not found. */
+	/** Lists hint errors and schema files not found. */
 	warnings: string[];
 }
 
 /**
- * The `labels.json` files from the data's folder up to `root`, nearest first, by their paths. A
+ * Reads the `labels.json` files from the data's folder up to `root`, nearest first, by their paths. A
  * data file outside `root` takes its own folder's only.
  */
 async function folderLabelsOf(
@@ -260,7 +260,7 @@ async function folderLabelsOf(
 	return files.map((f) => ({ text: f.text, path: join(root, f.path) }));
 }
 
-/** A folder on disk. A `$ref` may reach anywhere the user can read: the command runs as them. */
+/** Reads a folder on disk. A `$ref` may reach anywhere the user can read: the command runs as them. */
 const fsReader = (dir: string): FolderReader => ({
 	read: (p) => Promise.resolve(textOf(join(dir, p))),
 	names: () => Promise.resolve(readdirSync(dir))
@@ -284,7 +284,7 @@ export async function readDocument(
 
 	const missingRef = (p: string) =>
 		warnings.push(`Schema: ${p} not found, its $refs left out.`);
-	// The caller's schema, else what lies beside the data.
+	// Takes the caller's schema, else what lies beside the data.
 	const beside: Beside = o.sidecars
 		? await readBeside(fsReader(dir), name, text, {
 				schema: !o.schema,
@@ -355,7 +355,7 @@ export async function exportFile(
 	const warnings = [...read.warnings];
 	const css = [read.css, o.css].filter((c) => c?.trim()).join('\n');
 
-	// Where the data breaks the schema: the page flags it, and the caller hears it here.
+	// Finds where the data breaks the schema: the page flags it, and the caller hears it here.
 	if (schema) {
 		let parsedSchema: unknown;
 		try {
@@ -369,7 +369,7 @@ export async function exportFile(
 			);
 	}
 
-	// --select, else the select hint: the page carries only what it finds.
+	// Takes --select, else the select hint: the page carries only what it finds.
 	const query =
 		o.select ?? selectHint(hints, parsed.value instanceof MarkdownDoc);
 	const part =

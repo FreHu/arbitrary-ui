@@ -1,4 +1,4 @@
-// What axe (Deque's accessibility engine) can check of WCAG 2.0, 2.1 and 2.2, levels A and AA: every
+// Audits what axe (Deque's accessibility engine) can check of WCAG 2.0, 2.1 and 2.2, levels A and AA: every
 // example rendered as a host renders it, in light and dark, and the states only a reader's action
 // opens (menus, dialogs, the search, the outline). Colour contrast is reported, not held to here:
 // the themes' spec owns it. What axe can't judge is listed for a person with a screen reader.
@@ -37,7 +37,7 @@ const TAGS = [
 	'wcag22aa'
 ];
 
-/** Violations left open on purpose, by rule and page: each needs a design decision first. */
+/** Lists violations left open on purpose, by rule and page: each needs a design decision first. */
 const KNOWN: { rule: string; pages: RegExp; why: string }[] = [
 	{
 		rule: 'target-size',
@@ -46,10 +46,10 @@ const KNOWN: { rule: string; pages: RegExp; why: string }[] = [
 	}
 ];
 
-/** Rules reported, not held to (see the file's first comment). */
+/** Lists rules reported, not held to (see the file's first comment). */
 const REPORTED = new Set(['color-contrast']);
 
-/** Until the page stops changing: a select hint, a schema check or a chart may land a frame late. */
+/** Waits until the page stops changing: a select hint, a schema check or a chart may land a frame late. */
 function settled(quiet = 150, most = 5000) {
 	return new Promise<void>((done) => {
 		let timer = setTimeout(finish, quiet);
@@ -74,7 +74,7 @@ function settled(quiet = 150, most = 5000) {
 }
 
 /**
- * What changed since the page was last audited: `changed` waits for it to settle; `restyled` (only
+ * Says what changed since the page was last audited: `changed` waits for it to settle; `restyled` (only
  * the colour scheme switched on a page already settled) waits for the canvases to redraw, the
  * frame after the switch.
  */
@@ -84,7 +84,7 @@ const nextFrames = () =>
 	new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 
 /**
- * The page's violations as lines (`rule: element — what's wrong`), less the known ones and the
+ * Returns the page's violations as lines (`rule: element — what's wrong`), less the known ones and the
  * reported ones, which go to `report`.
  */
 async function audit(
@@ -110,7 +110,7 @@ async function audit(
 	return lines;
 }
 
-/** The known violations found so far, and the pages checked. */
+/** Holds the known violations found so far, and the pages checked. */
 const happened = new Set<(typeof KNOWN)[number]>();
 const seen = new Set<string>();
 
@@ -134,12 +134,12 @@ beforeAll(() => {
 	document.body.style.color = 'var(--color-ink)';
 });
 
-/** Every example but the 20 MB one, which tests how large data behaves, not how it reads. */
+/** Lists every example but the 20 MB one, which tests how large data behaves, not how it reads. */
 const all = examples(Object.values(shippedExamples).flat()).filter(
 	(e) => e.id !== '07-huge-table'
 );
 
-/** An example as a host shows it: its hints, labels, schema and CSS. */
+/** Shows an example as a host shows it: its hints, labels, schema and CSS. */
 async function showExample(e: Example, mode: 'light' | 'dark') {
 	await page.viewport(1400, 1000);
 	const l = await loadExample(e);
@@ -173,7 +173,7 @@ const example = (id: string) => all.find((e) => e.id === id)!;
  */
 const scheme = (mode: 'light' | 'dark') => followColorScheme(mode)();
 
-// Each example rendered once: audited in light, then in dark on the same page.
+// Renders each example once, audited in light, then in dark on the same page.
 describe.for(all.map((e) => [e.id, e] as const))(
 	'every example, %s',
 	([id, e]) => {
@@ -192,7 +192,7 @@ describe.for(all.map((e) => [e.id, e] as const))(
 );
 
 /**
- * A state a reader's action opens, audited in light, then in dark: `open` brings it about on the
+ * Audits a state a reader's action opens, in light, then in dark: `open` brings it about on the
  * page its `describe` rendered, once; `close` puts the page back for the next state.
  */
 function inLightAndDark(
@@ -215,7 +215,7 @@ function inLightAndDark(
 	});
 }
 
-/** Esc, and what it closes gone. */
+/** Presses Esc and expects what it closes to be gone. */
 async function escape(gone: string) {
 	await userEvent.keyboard('{Escape}');
 	await expect.poll(() => document.querySelector(gone)).toBeNull();

@@ -7,7 +7,7 @@ import Preview from './Preview.svelte';
 import ThrowsTesting from './ThrowsTesting.svelte';
 import './layout.css';
 
-// A plugin whose view throws for any object holding `explode`.
+// Installs a plugin whose view throws for any object holding `explode`.
 install({
 	name: 'throws',
 	views: [

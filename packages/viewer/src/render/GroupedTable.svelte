@@ -30,7 +30,7 @@
 	import { aggregatedColumns, groupBucket, groupedRows } from './table-figures';
 
 	/**
-	 * A table grouped by one column: one row per value (or per period of a date column), its
+	 * Groups a table by one column: one row per value (or per period of a date column), its
 	 * toolbar, a chart of a measure over the groups, and the groups as a table of their own that
 	 * sorts, searches and pages. The choices are the table's, bound here, so they outlast
 	 * ungrouping.
@@ -60,9 +60,9 @@
 		children
 	}: {
 		group: ColumnKey;
-		/** Every row, for counting and for what the bars can stack by. */
+		/** Holds every row, for counting and for what the bars can stack by. */
 		rows: Row[];
-		/** The rows on show: what's filtered or searched out is in no group. */
+		/** Holds the rows on show: what's filtered or searched out is in no group. */
 		filtered: Row[];
 		columns: ColumnKey[];
 		aggregateOf: (c: ColumnKey) => Aggregate | null | undefined;
@@ -70,16 +70,16 @@
 		labelOf: (c: ColumnKey) => string;
 		isDateColumn: (c: ColumnKey) => boolean;
 		hintOf: (c: string) => Hint | undefined;
-		/** A money column whose rows don't share one currency. */
+		/** Tells whether a money column has rows that don't share one currency. */
 		mixedMoney: (c: ColumnKey) => boolean;
-		/** Hints the groups' table takes over its own (see TableView's columnOverrides). */
+		/** Holds hints the groups' table takes over as its own (see TableView's columnOverrides). */
 		overrides: Record<string, Hint>;
-		/** The table's hinted page size: the groups page by it too. */
+		/** Holds the table's hinted page size: the groups page by it too. */
 		pageSize: number | undefined;
 		path: Path;
 		depth: number;
 		nested: boolean;
-		/** The user's period; unset picks one from the dates' span. */
+		/** Holds the user's period; unset picks one from the dates' span. */
 		dateBucket: DateBucket | 'exact' | undefined;
 		chart: ChartKind | undefined;
 		split: ColumnKey | undefined;
@@ -87,7 +87,7 @@
 		onungroup: () => void;
 		/** Groups by another column instead. */
 		ongroup: (c: ColumnKey) => void;
-		/** More of the toolbar's row: maximizing, the filters. */
+		/** Adds more of the toolbar's row: maximizing, the filters. */
 		children: Snippet;
 	} = $props();
 
@@ -138,7 +138,7 @@
 		};
 	});
 
-	/** The rows' number columns: what a spread can show per group, and what the other charts sum. */
+	/** Lists the rows' number columns: what a spread can show per group, and what the other charts sum. */
 	const numberColumns = $derived(
 		columns
 			.filter(
@@ -152,7 +152,7 @@
 			.map((c) => ({ key: c, label: labelOf(c) }))
 	);
 	/**
-	 * Count, plus the sum of every number column: the chart sums one whether or not the table
+	 * Lists count, plus the sum of every number column: the chart sums one whether or not the table
 	 * shows its total.
 	 */
 	const measures = $derived([
@@ -201,7 +201,7 @@
 		};
 	});
 	/**
-	 * Each group's count and sums drawn as bars in their own cells, so the table reads as its
+	 * Draws each group's count and sums as bars in their own cells, so the table reads as its
 	 * chart. Mixed currencies are left alone: their bars would compare what can't be compared.
 	 * A scale the hints or the menu chose wins.
 	 */
@@ -218,7 +218,7 @@
 		)
 	});
 
-	/** A group's count, or its sum of a column: the table's total if it shows one, else added up here. */
+	/** Gives a group's count, or its sum of a column: the table's total if it shows one, else added up here. */
 	function measureOf(r: Row, key: ColumnKey): number {
 		if (key === GROUP_COUNT || aggregateOf(key) === 'sum')
 			return finiteNumber(r.cells[key]) ?? NaN;
@@ -227,7 +227,7 @@
 			sum += finiteNumber(m[key]) ?? 0;
 		return sum;
 	}
-	/** A chart's measure as text: a count plainly, an amount the way its column shows it. */
+	/** Writes a chart's measure as text: a count plainly, an amount the way its column shows it. */
 	function measureText(key: string, n: number, cells: unknown): string {
 		return key === GROUP_COUNT
 			? count(n)
@@ -264,7 +264,7 @@
 	/** A line runs over time: grouped by anything else, the same choice draws bars. */
 	const drawn = $derived(chart === 'line' && !bucket ? 'bars' : chart);
 
-	/** Columns the bars can stack by, or the lines split by: a handful of values, and the measure is in the rows. */
+	/** Lists columns the bars can stack by, or the lines split by: a handful of values, and the measure is in the rows. */
 	const splits = $derived.by(() => {
 		if (drawn !== 'bars' && drawn !== 'line') return [];
 		const m = chartMeasure.key;

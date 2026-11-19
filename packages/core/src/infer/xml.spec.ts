@@ -4,7 +4,7 @@ import { locate, pathAt } from './locate';
 import { parseResponse } from './wire';
 import { parseXml } from './xml';
 
-// The shape of the RSS 2.0 specification's sample feed (rssboard.org): a channel's fields, then
+// Mirrors the shape of the RSS 2.0 specification's sample feed (rssboard.org): a channel's fields, then
 // items, one of them with no title.
 const RSS = `<?xml version="1.0"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">
@@ -31,7 +31,7 @@ const RSS = `<?xml version="1.0"?>
   </channel>
 </rss>`;
 
-// The shape JUnit's XML report takes as Maven Surefire, Gradle and pytest write it: suites with
+// Mirrors the shape JUnit's XML report takes as Maven Surefire, Gradle and pytest write it: suites with
 // counts and times as attributes, cases that may hold a failure (message attribute, stack trace as
 // text), a skip, or nothing.
 const JUNIT = `<?xml version="1.0" encoding="UTF-8"?>

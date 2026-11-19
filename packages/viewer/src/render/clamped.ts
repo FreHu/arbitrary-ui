@@ -1,5 +1,5 @@
 /**
- * Whether a line-clamped element hides any of its text, told to `onchange` now and whenever its
+ * Tells `onchange` whether a line-clamped element hides any of its text, now and whenever its
  * size changes (a column resized, the window narrowed). One observer for every such element.
  */
 const listeners = new WeakMap<Element, (clamped: boolean) => void>();
@@ -14,7 +14,7 @@ const observer =
 				}
 			});
 
-/** `{@attach clamped((c) => …)}` on the clamped element. */
+/** Attaches as `{@attach clamped((c) => …)}` on the clamped element. */
 export function clamped(onchange: (clamped: boolean) => void) {
 	return (el: HTMLElement) => {
 		listeners.set(el, onchange);

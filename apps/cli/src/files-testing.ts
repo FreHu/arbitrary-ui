@@ -1,4 +1,4 @@
-// A fresh folder on disk for each spec, and data files written into it.
+// Makes a fresh folder on disk for each spec, and writes data files into it.
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -6,7 +6,7 @@ import { beforeEach } from 'vitest';
 import type { ReadOptions } from './export-file';
 
 export class TempFolder {
-	/** Where `write` puts files: a new folder before each spec; a spec may point it below. */
+	/** Holds where `write` puts files: a new folder before each spec; a spec may point it below. */
 	dir = '';
 
 	constructor() {
@@ -23,7 +23,7 @@ export class TempFolder {
 	}
 }
 
-/** Reading options with the sidecars on and the UI in English, and `more` over them. */
+/** Builds reading options with the sidecars on and the UI in English, and `more` over them. */
 export const options = <O extends ReadOptions>(more: Partial<O> = {}): O =>
 	({
 		sidecars: true,

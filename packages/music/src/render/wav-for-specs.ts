@@ -1,6 +1,6 @@
-// Sound for the browser specs: PCM WAV made in the page, as a data: URI the player reads.
+// Makes sound for the browser specs: PCM WAV made in the page, as a data: URI the player reads.
 
-/** Mono PCM WAV of `samples` (−1 to 1), 8 or 16 bits. */
+/** Encodes `samples` (−1 to 1) as a mono PCM WAV, 8 or 16 bits. */
 export function wavUri(
 	samples: ArrayLike<number>,
 	rate: number,

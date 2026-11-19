@@ -3,18 +3,18 @@ import { isMap, isScalar, isSeq, type Document } from 'yaml';
 import type { Path } from './hints';
 
 /**
- * A key written more than once in one object. Parsers keep the last and drop the rest without a
+ * Describes a key written more than once in one object. Parsers keep the last and drop the rest without a
  * word: JSON.parse does, and YAML does once told to (parseYaml).
  */
 export interface DuplicateKey {
-	/** The object's path; the key's own is this and `key`. */
+	/** Gives the object's path; the key's own is this and `key`. */
 	path: Path;
 	key: string;
-	/** How many times the object holds it, 2 or more. */
+	/** Counts how many times the object holds it, 2 or more. */
 	count: number;
 }
 
-/** How many times `pattern` (global) matches, a slice at a time: one array of every match costs memory. */
+/** Counts how many times `pattern` (global) matches, a slice at a time: one array of every match costs memory. */
 function count(text: string, pattern: RegExp): number {
 	const SLICE = 1 << 16;
 	let n = 0;
@@ -24,7 +24,7 @@ function count(text: string, pattern: RegExp): number {
 }
 
 /**
- * How many strings, keys included, the value holds: in its JSON text, each is two quotes. A
+ * Counts how many strings, keys included, the value holds: in its JSON text, each is two quotes. A
  * stack, not recursion: JSON.parse reads nesting deeper than the call stack allows.
  */
 function stringsIn(value: unknown): number {
@@ -48,7 +48,7 @@ function stringsIn(value: unknown): number {
 }
 
 /**
- * Whether the text can't hold a repeated key: its quotes, less the escaped ones (`\"`), number
+ * Decides whether the text can't hold a repeated key: its quotes, less the escaped ones (`\"`), number
  * exactly two for each of the value's strings and keys, so no key, nor any value under one, was
  * dropped. On 20 MB (duplicates.bench.ts) the full scan takes 6-8x as long as JSON.parse,
  * this about 0.4x; counting colons instead (each key has one, strings' own counted in the
@@ -62,14 +62,14 @@ function provablyUnique(text: string, value: unknown): boolean {
 	return count(text, /"/g) - escaped === 2 * stringsIn(value);
 }
 
-/** Each object's keys so far, and those already seen twice, in the order they first repeated. */
+/** Holds each object's keys so far, and those already seen twice, in the order they first repeated. */
 interface Frame {
 	seen: Map<string, number>;
 	repeated: Map<string, DuplicateKey>;
 }
 
 /**
- * The keys `text`, JSON or JSONC that parsed to `value`, writes more than once in an object,
+ * Finds the keys `text`, JSON or JSONC that parsed to `value`, writes more than once in an object,
  * in the order they first repeat; paths start at `at`.
  */
 export function jsonDuplicates(
@@ -117,7 +117,7 @@ export function jsonDuplicates(
 	return out;
 }
 
-/** A scalar YAML key as toJS names its property; undefined for anything else. */
+/** Returns a scalar YAML key as toJS names its property; undefined for anything else. */
 function keyText(v: unknown): string | undefined {
 	if (v === null) return '';
 	if (typeof v === 'string') return v;
@@ -126,7 +126,7 @@ function keyText(v: unknown): string | undefined {
 	return undefined;
 }
 
-/** The repeated keys in a YAML document parsed with `uniqueKeys: false`; paths start at `at`. */
+/** Finds the repeated keys in a YAML document parsed with `uniqueKeys: false`; paths start at `at`. */
 export function yamlDuplicates(doc: Document, at: Path = []): DuplicateKey[] {
 	const out: DuplicateKey[] = [];
 	const stack: { node: unknown; path: Path }[] = [

@@ -11,7 +11,7 @@
 	}: {
 		values: number[];
 		format: (n: number) => string;
-		/** The latest value beside the line, as a table cell reads it. */
+		/** Shows the latest value beside the line, as a table cell reads it. */
 		last?: boolean;
 	} = $props();
 
@@ -25,7 +25,7 @@
 	};
 	const points = $derived(values.map((v, i) => at(v, i).join(',')).join(' '));
 	const end = $derived(at(values.at(-1)!, values.length - 1));
-	/** Shown on hover: every value, up to a screenful. */
+	/** Sets how many values show on hover: every value, up to a screenful. */
 	const SHOWN = 60;
 	const listed = $derived(
 		values.slice(0, SHOWN).map(format).join(', ')

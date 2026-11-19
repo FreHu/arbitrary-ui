@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { soundTags } from '../infer/sound-tags';
 import { tagBytes } from './song-files';
 
-/** One byte a character, as MP4 writes its box names (`©nam`). */
+/** Encodes one byte a character, as MP4 writes its box names (`©nam`). */
 const latin1 = (s: string) => Uint8Array.from(s, (c) => c.charCodeAt(0));
 const box = (type: string, ...body: Uint8Array[]) => {
 	const size = 8 + body.reduce((n, b) => n + b.length, 0);

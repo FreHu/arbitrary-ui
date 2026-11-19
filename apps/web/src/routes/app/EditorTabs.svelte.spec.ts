@@ -8,7 +8,7 @@ const panel = createRawSnippet((id: () => string) => ({
 	render: () => `<textarea aria-label="${id()} editor"></textarea>`
 }));
 
-/** The tabs, mounted once for the whole file: vitest-browser-svelte's render is gone after each test. */
+/** Mounts the tabs once for the whole file: vitest-browser-svelte's render is gone after each test. */
 function setup() {
 	const props = $state({
 		tabs: [

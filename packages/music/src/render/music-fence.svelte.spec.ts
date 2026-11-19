@@ -70,7 +70,7 @@ const block = (...lines: string[]) =>
 describe('a music block in markdown', () => {
 	it('draws its waveform again, as the markdown is edited, without reading the song again', async () => {
 		await page.viewport(1200, 900);
-		/** A song that counts how often its whole bytes are read. */
+		/** Counts how often a song's whole bytes are read. */
 		class Counted extends Blob {
 			reads = 0;
 			override arrayBuffer() {

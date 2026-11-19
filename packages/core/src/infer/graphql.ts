@@ -13,7 +13,7 @@ const CONNECTION_KEYS = new Set([
 	'__typename'
 ]);
 
-/** The items of a connection, or undefined when `v` isn't one. */
+/** Returns the items of a connection, or undefined when `v` isn't one. */
 export function connectionItems(v: unknown): unknown[] | undefined {
 	if (!isPlainObject(v)) return undefined;
 	const keys = Object.keys(v);
@@ -31,7 +31,7 @@ export function connectionItems(v: unknown): unknown[] | undefined {
 
 const GID = /^gid:\/\/[\w.-]+\/([\w.-]+)\/([^/?#\s]+)$/;
 
-/** `gid://shopify/Product/154079` → { type: 'Product', id: '154079' }. */
+/** Splits `gid://shopify/Product/154079` into { type: 'Product', id: '154079' }. */
 export function globalId(s: string): { type: string; id: string } | undefined {
 	const m = GID.exec(s);
 	return m ? { type: m[1], id: decodeURIComponent(m[2]) } : undefined;

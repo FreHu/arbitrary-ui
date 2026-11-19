@@ -1,4 +1,4 @@
-// Mermaid's XY charts (```mermaid with `xychart` or `xychart-beta`), read into series of bars and
+// Reads Mermaid's XY charts (```mermaid with `xychart` or `xychart-beta`) into series of bars and
 // lines over one x axis for the viewer's own charts: by Mermaid's documentation
 // (https://mermaid.js.org/syntax/xyChart.html) and its grammar (xychart.jison), which reads an
 // unquoted text as its words run together (`title Orders per month` is "Orderspermonth"; here it
@@ -8,25 +8,25 @@ import { sourceLines, statementsOf } from './source-lines';
 
 export interface XySeries {
 	kind: 'bar' | 'line';
-	/** Empty when the code names none. */
+	/** Is empty when the code names none. */
 	name: string;
 	values: number[];
 }
 
 export interface XyChart {
 	title: string;
-	/** Bars across, categories down the side. */
+	/** Is true for bars across, categories down the side. */
 	horizontal: boolean;
-	/** A label per point: the categories, or the numbers of a range `a --> b` spread over the points. */
+	/** Holds a label per point: the categories, or the numbers of a range `a --> b` spread over the points. */
 	x: { title: string; labels: string[] };
 	y: { title: string; range?: { min: number; max: number } };
 	series: XySeries[];
 }
 
 const NUMBER = String.raw`[+-]?(?:\d+(?:\.\d+)?|\.\d+)`;
-/** A text: quoted, a markdown string (`"`…`"`, shown plain), or unquoted words. */
+/** Matches a text: quoted, a markdown string (`"`…`"`, shown plain), or unquoted words. */
 const TEXT = String.raw`"\`[^\`]*\`"|"[^"]*"|[A-Za-z0-9&+=*#_.-]+(?:\s+[A-Za-z0-9&+=*#_.-]+)*`;
-/** A title before an axis' data: numbers there are the range, so its words hold no digits. */
+/** Matches a title before an axis' data: numbers there are the range, so its words hold no digits. */
 const AXIS_TITLE = String.raw`"\`[^\`]*\`"|"[^"]*"|[A-Za-z&+=*#_.-]+(?:\s+[A-Za-z&+=*#_.-]+)*`;
 const RANGE = String.raw`(${NUMBER})\s*-->\s*(${NUMBER})`;
 
@@ -45,18 +45,18 @@ const PLOT = new RegExp(
 	'i'
 );
 const POINT = new RegExp(String.raw`^(${NUMBER})(?:\s*"[^"]*")?$`);
-/** Lines that describe it for screen readers: read and left out. */
+/** Matches lines that describe it for screen readers: read and left out. */
 const ACC = /^acc(?:Title|Descr)\s*:/;
 const ACC_BLOCK = /^accDescr\s*\{/;
 
-/** A text unquoted, or its words one space apart (Mermaid runs them together). */
+/** Unquotes a text, or puts its words one space apart (Mermaid runs them together). */
 function text(raw: string | undefined): string {
 	if (raw === undefined) return '';
 	const quoted = /^"`([^`]*)`"$/.exec(raw) ?? /^"([^"]*)"$/.exec(raw);
 	return (quoted ? quoted[1] : raw.replace(/\s+/g, ' ')).trim();
 }
 
-/** Split at commas outside quotes; undefined when a piece is empty. */
+/** Splits at commas outside quotes; returns undefined when a piece is empty. */
 function items(list: string): string[] | undefined {
 	const parts = list.match(/(?:"[^"]*"|[^,"])+/g) ?? [];
 	const all = parts.map((p) => p.trim());
@@ -65,10 +65,10 @@ function items(list: string): string[] | undefined {
 	return all;
 }
 
-/** Up to 12 significant digits: a range's steps without float noise (0.30000000000000004). */
+/** Keeps up to 12 significant digits: a range's steps without float noise (0.30000000000000004). */
 const tidy = (n: number) => String(Number(n.toPrecision(12)));
 
-/** What the x axis holds: categories or a range, the last `x-axis` written. */
+/** Describes what the x axis holds: categories or a range, the last `x-axis` written. */
 interface XAxis {
 	categories?: string[];
 	range?: { min: number; max: number };
@@ -76,7 +76,7 @@ interface XAxis {
 
 const CATEGORY = new RegExp(`^(?:${TEXT})$`);
 
-/** One statement read into `chart` and `x`; false when it doesn't read. */
+/** Reads one statement into `chart` and `x`; returns false when it doesn't read. */
 function readStatement(statement: string, chart: XyChart, x: XAxis): boolean {
 	let m: RegExpExecArray | null;
 	if ((m = TITLE.exec(statement))) chart.title = text(m[1]);
@@ -107,7 +107,7 @@ function readStatement(statement: string, chart: XyChart, x: XAxis): boolean {
 	return true;
 }
 
-/** The chart `source` holds, or undefined when it isn't one this reads whole. */
+/** Returns the chart `source` holds, or undefined when it isn't one this reads whole. */
 export function parseXyChart(source: string): XyChart | undefined {
 	const read = sourceLines(source, HEADER);
 	if (!read) return undefined;
@@ -138,7 +138,7 @@ export function parseXyChart(source: string): XyChart | undefined {
 }
 
 /**
- * A label per point, the same for every series; undefined when the series don't share them:
+ * Returns a label per point, the same for every series; undefined when the series don't share them:
  * fewer values than categories, or lengths that place a range's points apart.
  */
 function xLabels(

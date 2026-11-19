@@ -1,7 +1,7 @@
 import { isOneOf } from '@arbitrary-ui/core/infer/guards';
 import { load } from '@arbitrary-ui/core/input/storage';
 
-/** What a pane of the main area shows; 'none' leaves the pane out. */
+/** Names what a pane of the main area shows; 'none' leaves the pane out. */
 export type Pane = 'editor' | 'preview' | 'outline' | 'structure' | 'none';
 
 export const PANES: Pane[] = [
@@ -12,10 +12,10 @@ export const PANES: Pane[] = [
 	'none'
 ];
 
-/** One above the other: the first pane's share of the height, in %, until the reader drags it. */
+/** Sets the first pane's share of the height, in %, when one is above the other, until the reader drags it. */
 export const DEFAULT_ROWS = 67;
 
-/** The arrangement the layout buttons used to pick, for a reader who picked one. */
+/** Maps the arrangement the layout buttons picked to its panes, for a reader who picked one. */
 const OLD_LAYOUT: Record<string, [Pane, Pane]> = {
 	side: ['editor', 'preview'],
 	below: ['editor', 'preview'],
@@ -23,16 +23,16 @@ const OLD_LAYOUT: Record<string, [Pane, Pane]> = {
 	editor: ['editor', 'none']
 };
 
-/** What the browser kept of the reader's layout; null where they never chose. */
+/** Holds what the browser kept of the reader's layout; null where they never chose. */
 export type StoredLayout = {
 	panes: string | null;
 	stacked: string | null;
 	rows: string | null;
-	/** The layout buttons' choice before panes and stacked replaced it. */
+	/** Holds the layout buttons' choice, which panes and stacked replaced. */
 	layout: string | null;
 };
 
-/** Where the reader's layout is kept, once they change it. */
+/** Holds where the reader's layout is kept, once they change it. */
 export const LAYOUT_STORE = {
 	panes: 'arbitrary-ui:panes',
 	stacked: 'arbitrary-ui:stacked',
@@ -47,14 +47,14 @@ export const storedLayout = (): StoredLayout => ({
 	layout: load(LAYOUT_STORE.layout)
 });
 
-/** The layout a link opens with, where it names one (see readAddress). */
+/** Describes the layout a link opens with, where it names one (see readAddress). */
 export interface LinkedLayout {
 	panes?: [Pane, Pane];
 	stacked?: boolean;
 }
 
 /**
- * The main area as a link names it, else as the reader left it, else as a viewer opens: the
+ * Picks the main area as a link names it, else as the reader left it, else as a viewer opens: the
  * preview on top with most of the height and the editor under it. A phone has no room for the
  * editor: it starts without it. `fromLink`: the link shows it otherwise than the reader would
  * have it, so what shows isn't theirs to keep until they change it.

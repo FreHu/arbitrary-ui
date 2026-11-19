@@ -27,10 +27,10 @@ const order = {
 	notes: null
 };
 
-/** How far apart two things may be: layout positions are fractional, so this is rounding, not a nudge. */
+/** Holds how far apart two things may be: layout positions are fractional, so this is rounding, not a nudge. */
 const TOLERANCE = 0.2;
 
-/** The y of an element's first line's baseline. */
+/** Returns the y of an element's first line's baseline. */
 function baselineOf(el: Element): number {
 	const probe = document.createElement('span');
 	probe.style.cssText = 'display:inline-block;width:0;height:0';
@@ -42,7 +42,7 @@ function baselineOf(el: Element): number {
 
 const canvas = document.createElement('canvas').getContext('2d')!;
 
-/** The y of the middle of `el`'s capitals, from its font's own cap height. */
+/** Returns the y of the middle of `el`'s capitals, from its font's own cap height. */
 function capMiddle(el: Element): number {
 	const cs = getComputedStyle(el);
 	canvas.font = `${cs.fontWeight} 1000px ${cs.fontFamily}`;
@@ -57,7 +57,7 @@ const middle = (el: Element) => {
 	return (r.top + r.bottom) / 2;
 };
 
-/** Per field, how far each mark's centre is from the label's capitals' middle. */
+/** Measures, per field, how far each mark's centre is from the label's capitals' middle. */
 function offsets() {
 	return [...document.querySelectorAll('.au-field')].flatMap((field) => {
 		const line = capMiddle(field.querySelector('.au-label')!);
@@ -127,7 +127,7 @@ describe('a field list lines up', () => {
 	}
 });
 
-/** How far each of `marks` is from the middle of `text`'s capitals, past the tolerance. */
+/** Measures how far each of `marks` is from the middle of `text`'s capitals, past the tolerance. */
 const offLine = (text: Element, marks: Iterable<Element>) => {
 	const line = capMiddle(text);
 	return [...marks]

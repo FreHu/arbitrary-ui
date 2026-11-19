@@ -212,7 +212,7 @@ describe('soundTags', () => {
 					return [le32(utf8.length), utf8];
 				})
 			);
-		/** A page holding `data` whole, its lacing ending the packet unless `open`. */
+		/** Builds a page holding `data` whole, its lacing ending the packet unless `open`. */
 		const page = (data: Uint8Array, open = false) => {
 			const lacing = Array<number>(Math.floor(data.length / 255)).fill(255);
 			if (!open) lacing.push(data.length % 255);

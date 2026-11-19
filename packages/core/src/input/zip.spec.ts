@@ -11,7 +11,7 @@ const inflateRaw = async (body: Uint8Array) =>
 	);
 
 /**
- * The archive's files, read through its central directory as an unzip tool does. The CRC is
+ * Reads the archive's files through its central directory as an unzip tool does. The CRC is
  * checked with core's own, which the last spec holds to the standard check value.
  */
 async function unzip(bytes: Uint8Array) {

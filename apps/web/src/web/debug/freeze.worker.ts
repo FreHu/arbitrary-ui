@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 /**
- * Flight recorder for main-thread freezes. The page posts heartbeats and breadcrumbs; a frozen
+ * Records main-thread freezes as a flight recorder. The page posts heartbeats and breadcrumbs; a frozen
  * page stops posting, and this worker, still running, writes down what led up to it.
  */
 import {
@@ -11,7 +11,7 @@ import {
 	type Report
 } from './freeze-store';
 
-/** Saved in the browser for the next load, and in dev handed to the server straight away. */
+/** Saves a report in the browser for the next load, and in dev hands it to the server straight away. */
 function keep(r: Report) {
 	saveReport(r).catch((e: unknown) =>
 		console.error("Freeze recorder: couldn't keep the report", e)
@@ -22,7 +22,7 @@ function keep(r: Report) {
 		);
 }
 
-/** Silence this long, with the tab visible, counts as a freeze. */
+/** Sets how long silence, with the tab visible, counts as a freeze. */
 const STALL_MS = 3000;
 const KEEP_CRUMBS = 40;
 const KEEP_BEATS = 24;

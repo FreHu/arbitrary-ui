@@ -5,7 +5,7 @@ import { hintsOf, show } from './table-testing';
 import ValueViewer from '../ValueViewer.svelte';
 import './layout.css';
 
-/** The reader's display settings, numbers written as in German: 1.200, not 1,200. */
+/** Holds the reader's display settings, numbers written as in German: 1.200, not 1,200. */
 const german = {
 	hints: {},
 	format: { locale: 'de-DE', timeZone: 'UTC' },

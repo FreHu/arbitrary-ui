@@ -8,7 +8,7 @@ import {
 } from './table-testing';
 import './layout.css';
 
-/** A long document: a title, twelve sections each with a subsection, text enough to scroll. */
+/** Holds a long document: a title, twelve sections each with a subsection, text enough to scroll. */
 const LONG = [
 	'# Release notes',
 	...Array.from({ length: 12 }, (_, i) =>

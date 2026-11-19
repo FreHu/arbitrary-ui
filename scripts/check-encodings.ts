@@ -40,7 +40,7 @@ async function corpus(): Promise<string[]> {
 	return JSON.parse(readFileSync(list, 'utf8'));
 }
 
-/** The text as its real encoding reads it; undefined where the browser can't decode that one. */
+/** Reads the text as its real encoding does; undefined where the browser can't decode that one. */
 function truth(bytes: Uint8Array, label: string): string | undefined {
 	try {
 		return new TextDecoder(label).decode(bytes);
@@ -49,7 +49,7 @@ function truth(bytes: Uint8Array, label: string): string | undefined {
 	}
 }
 
-/** Per part of the corpus: texts read right, of those the browser could read right at all. */
+/** Counts, per part of the corpus, texts read right, of those the browser could read right at all. */
 const tally = new Map<string, { right: number; possible: number }>();
 const rows: string[] = [];
 for (const path of await corpus()) {

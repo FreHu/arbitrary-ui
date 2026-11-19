@@ -2,7 +2,7 @@
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 
-	/** Strip above an example whose hints this browser changed: Reset puts its own back. */
+	/** Shows a strip above an example whose hints this browser changed: Reset puts its own back. */
 	let { onreset }: { onreset: () => void } = $props();
 </script>
 

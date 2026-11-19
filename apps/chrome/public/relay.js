@@ -36,13 +36,13 @@
 		window.postMessage(msg, location.origin);
 	};
 	const MAX_BYTES = 20 * 1024 * 1024;
-	/** capture.ts's TEXT_DOCUMENT: what the browser shows as text and may be data. */
+	/** Mirrors capture.ts's TEXT_DOCUMENT: what the browser shows as text and may be data. */
 	const TEXT_DOCUMENT =
 		/^text\/(?!html|css|javascript|ecmascript|xml)|\bjson\b|\+json|yaml|ndjson/i;
 
 	/**
-	 * The page itself, when the tab shows a file as text and not an HTML page (`orders.json` opened
-	 * by its address): read from the tab as it is, so nothing is fetched and a late start misses
+	 * Reads the page itself, when the tab shows a file as text and not an HTML page (`orders.json` opened
+	 * by its address), from the tab as it is, so nothing is fetched and a late start misses
 	 * nothing. Read afresh for each panel, not kept. The panel decides whether it is data.
 	 * @returns {PageDocument | undefined}
 	 */
@@ -74,12 +74,12 @@
 			at: Date.now()
 		};
 	}
-	/** capture.ts's SCRIPT_SELECTOR. */
+	/** Mirrors capture.ts's SCRIPT_SELECTOR. */
 	const SCRIPT_SELECTOR =
 		'script[type="application/ld+json" i], script[type="application/json" i]';
 
 	/**
-	 * An HTML page's JSON `<script>` blocks, with their attributes, as written, up to MAX_BYTES
+	 * Reads an HTML page's JSON `<script>` blocks, with their attributes, as written, up to MAX_BYTES
 	 * together. Read afresh for each panel, as the page itself is; the panel decides what each is.
 	 * @returns {PageScripts | undefined}
 	 */
@@ -183,7 +183,7 @@
 	/** @param {unknown} v */
 	const isNumber = (v) => typeof v === 'number' && Number.isFinite(v);
 
-	// A check for every field of the message, and only those: a field added to the type fails
+	// Holds a check for every field of the message, and only those: a field added to the type fails
 	// npm run check until it is checked here.
 	/** @type {{ [K in keyof CapturedResponse]-?: (v: unknown) => boolean }} */
 	const CAPTURE_FIELDS = {

@@ -23,7 +23,7 @@ import { APP_URL as URL, loadExample } from './lib/app.ts';
 
 const example = process.argv[2] ?? '25-wide-export';
 const pageSize = process.argv[3] ?? '100';
-/** A 60 Hz frame, plus 2 ms for timer jitter: slower frames count as missed. */
+/** Sets the budget to a 60 Hz frame, plus 2 ms for timer jitter: slower frames count as missed. */
 const BUDGET = 1000 / 60 + 2;
 
 const variants: Record<string, string> = {

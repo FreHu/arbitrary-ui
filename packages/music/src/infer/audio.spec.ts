@@ -12,7 +12,7 @@ import { keyWords } from '@arbitrary-ui/core/infer/keys';
 import { parseHints } from '@arbitrary-ui/core/infer/hints';
 import { formatValue } from '@arbitrary-ui/core/infer/values';
 
-/** Base64 of a file that opens with `head`, padded out past the length checks. */
+/** Builds the base64 of a file that opens with `head`, padded out past the length checks. */
 const file = (head: string) =>
 	btoa(head + '\0'.repeat(400 - head.length)).replace(/=+$/, '');
 

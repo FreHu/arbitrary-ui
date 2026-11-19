@@ -33,17 +33,17 @@
 		onclose
 	}: {
 		points: ScatterPoint[];
-		/** The colour column's values, in palette order; empty without one. */
+		/** Lists the colour column's values, in palette order; empty without one. */
 		series: string[];
 		title: string;
 		xLabel: string;
 		yLabel: string;
 		formatX: (n: number) => string;
 		formatY: (n: number) => string;
-		/** The columns the vertical axis can show. */
+		/** Lists the columns the vertical axis can show. */
 		yOptions: { key: string; label: string }[];
 		y: string;
-		/** The columns the dots can be coloured by. */
+		/** Lists the columns the dots can be coloured by. */
 		colorOptions: { key: string; label: string }[];
 		color: string | undefined;
 		onclose?: () => void;
@@ -97,7 +97,7 @@
 	const tip = new PointerTip<number>();
 
 	let figure = $state<HTMLElement>();
-	/** Its dots as CSV: a line a dot, with the colour column's value when there is one. */
+	/** Turns its dots into CSV: a line a dot, with the colour column's value when there is one. */
 	const csvRows = () => {
 		const by = colorOptions.find((o) => o.key === color)?.label;
 		return [

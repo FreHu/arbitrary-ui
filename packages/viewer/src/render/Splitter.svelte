@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	/**
-	 * A draggable line between two panes (the WAI-ARIA window splitter): drag it, or focus it and
+	 * Draws a draggable line between two panes (the WAI-ARIA window splitter): drag it, or focus it and
 	 * use the arrow keys; double-click puts it back. `at` turns the pointer into a value, in
 	 * whatever unit the caller keeps (a percentage, pixels).
 	 */
@@ -21,12 +21,12 @@
 		value: number;
 		min: number;
 		max: number;
-		/** What a double-click puts it back to. */
+		/** Sets what a double-click puts it back to. */
 		reset: number;
-		/** How far an arrow key moves it. */
+		/** Sets how far an arrow key moves it. */
 		step: number;
 		at: (e: PointerEvent) => number;
-		/** A line across the page, between panes above and below; else a line down, between columns. */
+		/** Draws a line across the page, between panes above and below; else a line down, between columns. */
 		across?: boolean;
 		label: string;
 		title: string;

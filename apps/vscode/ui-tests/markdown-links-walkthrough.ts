@@ -1,4 +1,4 @@
-// A walk-through to look at, not a test: every link from the markdown trial folder's
+// Walks through links to look at, not as a test: every link from the markdown trial folder's
 // docs/links.md to another file, clicked in a real VS Code, one screenshot each, into
 // .scratch/frederik/markdown-links-walkthrough/. After `npm run build:vscode`, from apps/vscode:
 //   node ui-tests/markdown-links-walkthrough.ts
@@ -25,7 +25,7 @@ const shots = join(
 	'markdown-links-walkthrough'
 );
 
-/** Every file under `dir`, by its path from it: the folder is the workspace itself. */
+/** Reads every file under `dir`, by its path from it: the folder is the workspace itself. */
 function filesIn(dir: string): Record<string, Uint8Array> {
 	return Object.fromEntries(
 		readdirSync(dir, { recursive: true, withFileTypes: true })

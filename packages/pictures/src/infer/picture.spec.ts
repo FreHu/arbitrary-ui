@@ -11,11 +11,11 @@ import { isPicture, pictureFormat } from './picture-format';
 import { pictureDocument } from './picture';
 import { exifBlock } from './exif-testing';
 
-/** A PNG chunk; the CRC isn't checked by the reader, so zeros stand in for it. */
+/** Builds a PNG chunk; the CRC isn't checked by the reader, so zeros stand in for it. */
 const chunk = (type: string, data: number[] | Uint8Array) =>
 	bytes(u32be(data.length), type, data, [0, 0, 0, 0]);
 
-/** A PNG: its signature, a W×H header of the bit depth and colour type, `more` chunks, its end. */
+/** Builds a PNG: its signature, a W×H header of the bit depth and colour type, `more` chunks, its end. */
 const png = (
 	w: number,
 	h: number,
@@ -30,7 +30,7 @@ const png = (
 		chunk('IEND', [])
 	);
 
-/** A JPEG's start of frame: 8-bit, H×W, three components. */
+/** Builds a JPEG's start of frame: 8-bit, H×W, three components. */
 const frame = (h: number, w: number) =>
 	bytes(
 		[0xff, 0xc0],

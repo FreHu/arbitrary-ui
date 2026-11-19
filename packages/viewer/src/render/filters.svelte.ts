@@ -29,28 +29,28 @@ import { numericRange, type ColumnKind } from '@arbitrary-ui/core/infer/table';
 import { type FormatOptions } from '@arbitrary-ui/core/infer/values';
 import { toDate } from '@arbitrary-ui/core/infer/dates';
 
-/** What a table hands its column filters: its columns and rows, and how it shows a value. */
+/** Holds what a table hands its column filters: its columns and rows, and how it shows a value. */
 export interface FiltersHost {
-	/** Columns the data has: a filter naming another (left from other data) is ignored. */
+	/** Lists the columns the data has: a filter naming another (left from other data) is ignored. */
 	available: () => ColumnKey[];
-	/** The rows before any filter. */
+	/** Holds the rows before any filter. */
 	rows: () => Row[];
 	kindOf: (c: ColumnKey) => ColumnKind;
 	format: () => FormatOptions;
-	/** A value as its column shows it: `true` as "Yes", a status as its chip's text. */
+	/** Formats a value as its column shows it: `true` as "Yes", a status as its chip's text. */
 	shown: (c: ColumnKey, value: unknown, cells: Row['cells']) => string;
-	/** The filters the hints open the table with, which the reader's own replace. */
+	/** Holds the filters the hints open the table with, which the reader's own replace. */
 	hinted: () => ReadonlyMap<ColumnKey, ColumnFilter>;
 }
 
-/** What the menu's filter line offers: see `filterItem`. */
+/** Describes what the menu's filter line offers: see `filterItem`. */
 export interface CellFilterLine {
 	cell?: { value: string; only: () => void; without: () => void };
 	filtered: string | undefined;
 	clear: () => void;
 }
 
-/** The filters `keep` accepts, as a new map: derived each time, never changed in place. */
+/** Builds the filters `keep` accepts, as a new map: derived each time, never changed in place. */
 function only(
 	filters: Iterable<readonly [ColumnKey, ColumnFilter]>,
 	keep: (c: ColumnKey, f: ColumnFilter) => boolean
@@ -59,20 +59,20 @@ function only(
 }
 
 /*
- * The header funnels' filters, one per column, and the popup that edits one. The popup offers
+ * Holds the header funnels' filters, one per column, and the popup that edits one. The popup offers
  * the values the other filters leave, like a spreadsheet's.
  */
 export class ColumnFilters {
 	/**
-	 * The reader's filters, by column, also ones this data's columns lack; `null` where they
+	 * Holds the reader's filters, by column, also ones this data's columns lack; `null` where they
 	 * cleared a hinted one.
 	 */
 	readonly all = new SvelteMap<ColumnKey, ColumnFilter | null>();
-	/** The popup, at the button or chip that opened it. */
+	/** Holds the popup, at the button or chip that opened it. */
 	popup = $state<{ column: ColumnKey; x: number; y: number }>();
 	#host: FiltersHost;
 
-	/** The filters on columns this data has: the hinted ones, with the reader's over them. */
+	/** Holds the filters on columns this data has: the hinted ones, with the reader's over them. */
 	readonly active = $derived.by(() => {
 		const hinted = [...this.#host.hinted()].filter(([c]) => !this.all.has(c));
 		const own = [...this.all].filter(
@@ -81,9 +81,9 @@ export class ColumnFilters {
 		return only([...hinted, ...own], (c) => this.#host.available().includes(c));
 	});
 
-	/** Filters that actually narrow the rows: chips and blue funnels. */
+	/** Lists the filters that actually narrow the rows: chips and blue funnels. */
 	readonly shown = $derived(only(this.active, (_, f) => !filtersNothing(f)));
-	/** What the popup offers for its column. */
+	/** Works out what the popup offers for its column. */
 	readonly choices = $derived.by(() => {
 		if (!this.popup) return undefined;
 		const c = this.popup.column;
@@ -154,7 +154,7 @@ export class ColumnFilters {
 	}
 
 	/**
-	 * The column's line in the right-click menu: filtering to the right-clicked value or away
+	 * Builds the column's line in the right-click menu: filtering to the right-clicked value or away
 	 * from it, and clearing what the column has. Undefined for a column this data lacks.
 	 */
 	menuLine(
@@ -243,7 +243,7 @@ export class ColumnFilters {
 		};
 	}
 
-	/** A filter in words, its values as the column shows them. */
+	/** Words a filter, its values as the column shows them. */
 	describe(c: ColumnKey, f: ColumnFilter): string {
 		const format = this.#host.format();
 		const rows = this.#host.rows();

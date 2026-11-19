@@ -5,22 +5,22 @@ import { clampIndex } from './clamp';
 import type { Row, RowKey } from '@arbitrary-ui/core/infer/shape';
 import { toggleIn, type JumpKey } from './table-view';
 
-/** What a table hands its selection: its rows and paging, and the element holding the rows. */
+/** Describes what a table hands its selection: its rows and paging, and the element holding the rows. */
 export interface SelectionHost {
-	/** Rows in screen order over all pages; in a pivot tree, the visible leaves. */
+	/** Lists rows in screen order over all pages; in a pivot tree, the visible leaves. */
 	rows: () => Row[];
-	/** A row's line among all pages' lines, for paging to it. */
+	/** Finds a row's line among all pages' lines, for paging to it. */
 	lineOf: (key: RowKey) => number | undefined;
 	pageSize: () => number;
 	goToPage: (page: number) => void;
 	box: () => HTMLElement | undefined;
 }
 
-/** Each row's position on screen; rebuilt when the rows change, never changed in place. */
+/** Maps each row to its position on screen; rebuilt when the rows change, never changed in place. */
 const positions = (rows: Row[]) => new Map(rows.map((r, i) => [r.key, i]));
 
 /*
- * Selection mode: a checkbox column, an active row the keyboard moves (across pages), and a bar
+ * Runs selection mode: a checkbox column, an active row the keyboard moves (across pages), and a bar
  * that acts on the selection. Keys are row keys, so a selection survives sorting and search;
  * rows no longer present simply drop out.
  */
@@ -32,12 +32,12 @@ export class RowSelection {
 	#host: SelectionHost;
 
 	readonly #index = $derived(positions(this.#rowsNow()));
-	/** The selected rows, in screen order. */
+	/** Holds the selected rows, in screen order. */
 	readonly rows = $derived(
 		this.#rowsNow().filter((r) => this.selected.has(r.key))
 	);
 
-	/** The active row, if it is still shown. */
+	/** Finds the active row, if it is still shown. */
 	readonly activeRow = $derived(
 		this.active === undefined
 			? undefined
@@ -60,7 +60,7 @@ export class RowSelection {
 		} else inBackground(tick().then(() => this.focus()));
 	}
 
-	/** Back to the rows, so the keys reach them. */
+	/** Moves focus back to the rows, so the keys reach them. */
 	focus() {
 		this.#host.box()?.focus({ preventScroll: true });
 	}
@@ -110,7 +110,7 @@ export class RowSelection {
 		);
 	}
 
-	/** A page or to an end, from the active row: the keys, and the pager's buttons. */
+	/** Moves a page or to an end, from the active row: the keys, and the pager's buttons. */
 	jump(key: JumpKey, extend = false) {
 		const i = this.#activeIndex();
 		const size = this.#host.pageSize();
@@ -119,7 +119,7 @@ export class RowSelection {
 		else this.#moveTo(key === 'PageDown' ? i + size : i - size, extend);
 	}
 
-	/** A click on a row's cells; links, buttons and inputs in it do their own thing. */
+	/** Selects from a click on a row's cells; links, buttons and inputs in it do their own thing. */
 	clickRow(e: MouseEvent, row: Row) {
 		if (!this.on) return;
 		if ((e.target as Element).closest('a, button, input, select')) return;
@@ -141,7 +141,7 @@ export class RowSelection {
 	}
 
 	/**
-	 * Moving and selecting by key: arrows, page keys, Space, Ctrl+A, Escape. Whether it handled
+	 * Moves and selects by key: arrows, page keys, Space, Ctrl+A, Escape. Returns whether it handled
 	 * the key; the table's own keys (opening a cell, copying, searching) are the caller's.
 	 */
 	handleKey(e: KeyboardEvent): boolean {

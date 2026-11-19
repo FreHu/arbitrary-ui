@@ -11,7 +11,7 @@ import { wavUri } from './wav-for-specs';
 
 install(music);
 
-/** Two seconds of a quiet tone, long enough to still play when the checks look. */
+/** Builds two seconds of a quiet tone, long enough to still play when the checks look. */
 const tone = () => {
 	const rate = 8000;
 	return wavUri(

@@ -1,5 +1,5 @@
 <script lang="ts">
-	// A line of the site's copy, with what sits between backticks shown as code: `<arbitrary-ui>`.
+	// Shows a line of the site's copy, with what sits between backticks shown as code: `<arbitrary-ui>`.
 	let { text }: { text: string } = $props();
 
 	const parts = $derived(text.split(/(`[^`]+`)/));

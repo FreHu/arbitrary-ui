@@ -1,4 +1,4 @@
-// A flowchart placed by dagre's layered layout (ranks along its direction, crossings kept few):
+// Places a flowchart by dagre's layered layout (ranks along its direction, crossings kept few):
 // where each node, subgraph, edge and edge label goes, in pixels.
 import dagre from '@dagrejs/dagre';
 import type {
@@ -42,12 +42,12 @@ export interface Placed {
 
 const PAD_X = 16;
 const PAD_Y = 10;
-/** Room above a subgraph's nodes for its title. */
+/** Sets the room above a subgraph's nodes for its title. */
 const TITLE = 24;
 const MARGIN = 8;
 
 /**
- * A node's box around its text, by its shape: a diamond and a circle need more than a rectangle.
+ * Returns a node's box around its text, by its shape: a diamond and a circle need more than a rectangle.
  * A state diagram's dots and bars have no text, and a bar lies across the way it runs.
  */
 function box(
@@ -93,23 +93,23 @@ function box(
 
 export type Spacing = 'compact' | 'normal' | 'roomy';
 
-/** Room between boxes side by side, and between ranks. */
+/** Sets the room between boxes side by side, and between ranks. */
 const SPACING: Record<Spacing, { nodesep: number; ranksep: number }> = {
 	compact: { nodesep: 20, ranksep: 28 },
 	normal: { nodesep: 36, ranksep: 48 },
 	roomy: { nodesep: 60, ranksep: 84 }
 };
 
-/** How the reader asked for it laid out, over what the chart says. */
+/** Holds how the reader asked for it laid out, over what the chart says. */
 export interface LayoutChoices {
 	direction?: Direction;
 	spacing?: Spacing;
-	/** The edges' labels: without them, ranks close up. */
+	/** Shows the edges' labels: without them, ranks close up. */
 	labels?: boolean;
 }
 
 /**
- * Where everything in `chart` goes. `measure` gives a text's lines (wrapped as it chooses) and size;
+ * Finds where everything in `chart` goes. `measure` gives a text's lines (wrapped as it chooses) and size;
  * the page's font decides those, so the caller measures.
  */
 export function placeFlowchart(
@@ -243,7 +243,7 @@ export function placeFlowchart(
 }
 
 /**
- * The edge's end on the node's outline rather than its bounding box: dagre ends edges on the box,
+ * Moves the edge's end onto the node's outline rather than its bounding box: dagre ends edges on the box,
  * which leaves a gap before a diamond's or a circle's edge.
  */
 function clip(

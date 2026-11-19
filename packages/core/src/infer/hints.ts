@@ -28,7 +28,7 @@ import {
 import { isTimeZone } from './dates';
 
 export type FormatKind = Exclude<Kind, 'null' | 'multiline'>;
-/** The formats a hint can name, before plugins add theirs. */
+/** Lists the formats a hint can name, before plugins add theirs. */
 const FORMATS = [
 	'text',
 	'plain',
@@ -48,14 +48,14 @@ const FORMATS = [
 	'markdown',
 	'code'
 ] as const satisfies readonly FormatKind[];
-/** The formats a hint can name: the built-in ones and those installed plugins format on request. */
+/** Lists the formats a hint can name: the built-in ones and those installed plugins format on request. */
 export const formats = (): FormatKind[] => [
 	...FORMATS,
 	...valueKinds()
 		.filter((k) => k.hinted)
 		.map((k) => k.kind)
 ];
-/** As markdown names them: a heading level, and emphasis (markdown writes underline as `<u>`). */
+/** Names the text styles as markdown does: a heading level, and emphasis (markdown writes underline as `<u>`). */
 export const TEXT_STYLES = [
 	'h1',
 	'h2',
@@ -69,7 +69,7 @@ export const TEXT_STYLES = [
 ] as const;
 export type TextStyle = (typeof TEXT_STYLES)[number];
 
-/** The heading level a field's `text` hint gives it, 1–6. */
+/** Returns the heading level a field's `text` hint gives it, 1–6. */
 export function headingLevel(hint: Hint | undefined): number | undefined {
 	const h = hint?.text?.find((s) => s.startsWith('h'));
 	return h && Number(h.slice(1));
@@ -77,21 +77,21 @@ export function headingLevel(hint: Hint | undefined): number | undefined {
 
 const ELLIPSES = ['middle', 'end', 'none'] as const;
 export type Ellipsis = (typeof ELLIPSES)[number];
-/** What a duration's number counts: the data rarely says, and 180 is 3 minutes or 0.18 s. */
+/** Names what a duration's number counts: the data rarely says, and 180 is 3 minutes or 0.18 s. */
 export const DURATION_UNITS = ['ms', 's', 'min', 'h'] as const;
 export type DurationUnit = (typeof DURATION_UNITS)[number];
-/** What a percentage's number counts: 0.15 as a fraction and 15 as a percent are both 15%. */
+/** Names what a percentage's number counts: 0.15 as a fraction and 15 as a percent are both 15%. */
 export const PERCENT_SCALES = ['fraction', 'percent'] as const;
 export type PercentScale = (typeof PERCENT_SCALES)[number];
-/** What a bitrate's number counts: Subsonic's bitRate 320 is kbps, ffprobe's bit_rate bps. */
+/** Names what a bitrate's number counts: Subsonic's bitRate 320 is kbps, ffprobe's bit_rate bps. */
 export const BITRATE_UNITS = ['bps', 'kbps', 'Mbps'] as const;
 export type BitrateUnit = (typeof BITRATE_UNITS)[number];
-/** What a basis point's number counts: 30 with `bp` is 30 bp, or 0.30%. */
+/** Names what a basis point's number counts: 30 with `bp` is 30 bp, or 0.30%. */
 export const BASIS_POINT_UNITS = ['bp'] as const;
 export type BasisPointUnit = (typeof BASIS_POINT_UNITS)[number];
 export type SourceUnit =
 	DurationUnit | PercentScale | BitrateUnit | BasisPointUnit;
-/** The views a hint can name, before plugins add theirs. */
+/** Lists the views a hint can name, before plugins add theirs. */
 const VIEWS = [
 	'auto',
 	'table',
@@ -105,7 +105,7 @@ const VIEWS = [
 	'diff',
 	'tiles'
 ] as const;
-/** The icons a tile can show for a value (see Hint.icons): a folder, files by what they hold, a book, adding a file or folder. */
+/** Lists the icons a tile can show for a value (see Hint.icons): a folder, files by what they hold, a book, adding a file or folder. */
 export const TILE_ICONS = [
 	'folder',
 	'file',
@@ -122,12 +122,12 @@ export const TILE_ICONS = [
 	'folder-plus'
 ] as const;
 export type TileIcon = (typeof TILE_ICONS)[number];
-/** How big a tiles view's tiles are (see Hint.tileSize). */
+/** Lists how big a tiles view's tiles can be (see Hint.tileSize). */
 export const TILE_SIZES = ['small', 'medium', 'large'] as const;
 export type TileSize = (typeof TILE_SIZES)[number];
-/** A built-in view, or one a plugin adds (see plugins.ts). */
+/** Names a built-in view, or one a plugin adds (see plugins.ts). */
 export type View = (typeof VIEWS)[number] | (string & {});
-/** The views a hint can name: the built-in ones and those installed plugins draw on request. */
+/** Lists the views a hint can name: the built-in ones and those installed plugins draw on request. */
 export const views = (): View[] => [
 	...VIEWS,
 	...structureViews()
@@ -136,21 +136,21 @@ export const views = (): View[] => [
 ];
 const SCALES = ['shade', 'bar', 'diverge'] as const;
 export type ColorScale = (typeof SCALES)[number];
-/** How a value is masked (mask.ts): `redact` whole, `ends` but for its last characters, `prefix` a secret but for its kind, `email` but for its first letter and domain. */
+/** Lists how a value is masked (mask.ts): `redact` whole, `ends` but for its last characters, `prefix` a secret but for its kind, `email` but for its first letter and domain. */
 export const MASKS = ['redact', 'ends', 'prefix', 'email'] as const;
 export type Mask = (typeof MASKS)[number];
 const CHARTS = ['bars', 'line', 'pie', 'spread'] as const;
 export type ChartKind = (typeof CHARTS)[number];
-/** What a date column's groups span: a calendar period, or each timestamp its own group. */
+/** Lists what a date column's groups can span: a calendar period, or each timestamp its own group. */
 export const PERIODS = [...DATE_BUCKETS, 'exact'] as const;
 export type GroupPeriod = DateBucket | 'exact';
 export type NamedTone = Exclude<Tone, number>;
 
-/** The rows a table page may hold, by the `pageSize` hint: parseHints and the schema take this. */
+/** Sets the rows a table page may hold, by the `pageSize` hint: parseHints and the schema take this. */
 export const PAGE_SIZES = { min: 1, max: 1000 } as const;
 
 /**
- * The hinted page size, if it's one a table can use. Hosts and sidecars hand hints over without
+ * Returns the hinted page size, if it's one a table can use. Hosts and sidecars hand hints over without
  * parseHints: 0 would make every page empty.
  */
 export function pageSizeOf(hint: Hint | undefined): number | undefined {
@@ -160,39 +160,39 @@ export function pageSizeOf(hint: Hint | undefined): number | undefined {
 		: undefined;
 }
 
-/** Rendering hints for one field, keyed in {@link Hints} by field name or path pattern. */
+/** Holds rendering hints for one field, keyed in {@link Hints} by field name or path pattern. */
 export interface Hint {
 	label?: string;
 	/**
-	 * The document's heading, big above everything, whatever the data holds; an exported page's
+	 * Sets the document's heading, big above everything, whatever the data holds; an exported page's
 	 * title too. On the root `$` only.
 	 */
 	heading?: string;
 	/**
-	 * A JSONPath query (RFC 9535): only what it finds shows, one match where it sits in the
+	 * Selects with a JSONPath query (RFC 9535): only what it finds shows, one match where it sits in the
 	 * document, several as a list of them. On the root `$` only.
 	 */
 	select?: string;
-	/** How dates show: `relative` ("3 days ago"), `date`, `datetime`, `time`, `iso`, or `auto`. */
+	/** Sets how dates show: `relative` ("3 days ago"), `date`, `datetime`, `time`, `iso`, or `auto`. */
 	dateFormat?: DateFormat;
-	/** The IANA zone a date-time without an offset was written in: "UTC", "Europe/Prague". */
+	/** Names the IANA zone a date-time without an offset was written in: "UTC", "Europe/Prague". */
 	sourceZone?: string;
-	/** What a two-part clock counts: a flight's 2:15 is h:mm, a track's m:ss. */
+	/** Says what a two-part clock counts: a flight's 2:15 is h:mm, a track's m:ss. */
 	sourceClock?: ClockReading;
-	/** Field that names these objects in summaries and detail labels, e.g. "method". */
+	/** Picks the field that names these objects in summaries and detail labels, e.g. "method". */
 	title?: string;
-	/** Not shown; a table column starts hidden and stays listed. `false` shows a rare column. */
+	/** Hides the field; a table column starts hidden and stays listed. `false` shows a rare column. */
 	hidden?: boolean;
-	/** Masked in the value itself: shown, searched, copied and exported only as its mask. */
+	/** Masks the value itself: shown, searched, copied and exported only as its mask. */
 	mask?: Mask;
-	/** Table column kept at an edge while the table scrolls sideways; `true` is the left. */
+	/** Keeps a table column at an edge while the table scrolls sideways; `true` is the left. */
 	pinned?: boolean | 'left' | 'right';
-	/** Table column shown in full on a line of its own under each row, rather than as a column. */
+	/** Shows a table column in full on a line of its own under each row, rather than as a column. */
 	detail?: boolean;
-	/** On the table: every column below its row, each row a card; a column's own `detail` wins. */
+	/** On the table, puts every column below its row, each row a card; a column's own `detail` wins. */
 	cards?: boolean;
 	format?: FormatKind;
-	/** With `format: "code"`: the code's language by its file's extension (`ts`, `css`), said rather than guessed. */
+	/** With `format: "code"`: names the code's language by its file's extension (`ts`, `css`), said rather than guessed. */
 	language?: string;
 	/**
 	 * Make each value a link: `{value}` is the value as written, encoded, in an http(s) template,
@@ -200,15 +200,15 @@ export interface Hint {
 	 * which the host opens. A template without the token is ignored.
 	 */
 	linkTemplate?: string;
-	/** With `linkTemplate`: no link in a row whose value in this column is true (a file that doesn't open). */
+	/** With `linkTemplate`: leaves out the link in a row whose value in this column is true (a file that doesn't open). */
 	linkUnless?: ColumnKey;
 	/**
-	 * A simple value as markdown would set it: `h1`–`h6` a heading (in an object, without its
+	 * Sets a simple value as markdown would: `h1`–`h6` a heading (in an object, without its
 	 * field's name), `bold`, `italic`, `underline`; several at once, one heading level at most.
 	 */
 	text?: TextStyle[];
 	/**
-	 * Where a table cell's value too wide for its column loses characters: `middle` keeps its end
+	 * Sets where a table cell's value too wide for its column loses characters: `middle` keeps its end
 	 * (a path's file name, an ID's last characters), `end` its start, `none` wraps it whole.
 	 * Unset, paths and IDs lose their middle and other text wraps.
 	 */
@@ -219,79 +219,79 @@ export interface Hint {
 	 * (`10000` reads 1,234 as 12,340,000). The tooltip keeps the value as the data has it.
 	 */
 	multiplier?: number;
-	/** What a number counts: a duration's unit, or a percentage's scale. */
+	/** Says what a number counts: a duration's unit, or a percentage's scale. */
 	sourceUnit?: SourceUnit;
 	decimals?: number;
 	/**
-	 * The digits after the decimal point every number is written with (`1004.40`: 2), which they
+	 * Gives the digits after the decimal point every number is written with (`1004.40`: 2), which they
 	 * keep; a CSV's or markdown table's column states it. `decimals` wins over it.
 	 */
 	sourceDecimals?: number;
 	view?: View;
-	/** Table columns to show, in this order. */
+	/** Lists the table columns to show, in this order. */
 	columns?: ColumnKey[];
-	/** Nested fields pulled up as table columns, beside the field they come from; the rest still show. */
+	/** Pulls nested fields up as table columns, beside the field they come from; the rest still show. */
 	add?: ColumnKey[];
-	/** A table column's width in px, as dragging its edge sets it. */
+	/** Holds a table column's width in px, as dragging its edge sets it. */
 	width?: number;
 	pageSize?: number;
 	collapsed?: boolean;
-	/** Table column total shown in the footer row. */
+	/** Shows a total of a table column in the footer row. */
 	aggregate?: Aggregate;
-	/** Number column coloured by value: shaded cells, a bar, or blue/red around zero. */
+	/** Colours a number column by value: shaded cells, a bar, or blue/red around zero. */
 	scale?: ColorScale;
-	/** The values the colour scale runs between, low to high; unset, the column's own lowest and highest. */
+	/** Gives the values the colour scale runs between, low to high; unset, the column's own lowest and highest. */
 	range?: [number, number];
 	/** Convert a money column to one currency for totals, sorting and charts. */
 	convert?: Conversion;
-	/** Table grouped by this column when it opens. */
+	/** Groups the table by this column when it opens. */
 	groupBy?: ColumnKey;
 	/**
-	 * Table rows nested by this column's `/`-separated paths (`docs/setup.md`): each folder a line
+	 * Nests table rows by this column's `/`-separated paths (`docs/setup.md`): each folder a line
 	 * that opens and shuts, each row under it named by its last segment.
 	 */
 	tree?: ColumnKey;
-	/** The period a date `groupBy` column's rows are grouped by; unset, one picked from the dates' span. */
+	/** Sets the period a date `groupBy` column's rows are grouped by; unset, one picked from the dates' span. */
 	period?: GroupPeriod;
-	/** Chart shown above a grouped table. */
+	/** Shows a chart above a grouped table. */
 	chart?: ChartKind;
-	/** Number column the chart sums per group; a row count without one. A spread's number column. */
+	/** Picks the number column the chart sums per group; a row count without one. A spread's number column. */
 	measure?: ColumnKey;
-	/** Column whose values stack within each bar. */
+	/** Picks the column whose values stack within each bar. */
 	split?: ColumnKey;
-	/** With `view: "graph"`: the columns each row joins, e.g. "origin" and "destination". */
+	/** With `view: "graph"`: names the columns each row joins, e.g. "origin" and "destination". */
 	from?: ColumnKey;
 	to?: ColumnKey;
-	/** Chip colour per value, e.g. { "on hold": "warn" }. */
+	/** Gives a chip colour per value, e.g. { "on hold": "warn" }. */
 	tones?: Record<string, NamedTone>;
-	/** With `view: "tiles"`: the icon a row's tile shows for this column's value, e.g. { "folder": "folder" }. */
+	/** With `view: "tiles"`: picks the icon a row's tile shows for this column's value, e.g. { "folder": "folder" }. */
 	icons?: Record<string, TileIcon>;
-	/** With `view: "tiles"`: how big the tiles are; unset, medium. */
+	/** With `view: "tiles"`: sets how big the tiles are; unset, medium. */
 	tileSize?: TileSize;
-	/** What a value reads as, e.g. { "P": "Paid" }; the value itself shows on hover. */
+	/** Gives what a value reads as, e.g. { "P": "Paid" }; the value itself shows on hover. */
 	values?: Record<string, string>;
-	/** What the field means, on hover over its name. */
+	/** Says what the field means, on hover over its name. */
 	description?: string;
-	/** Table columns first, in this order; columns it doesn't name follow, unlike `columns`. */
+	/** Puts table columns first, in this order; columns it doesn't name follow, unlike `columns`. */
 	order?: ColumnKey[];
-	/** A table's rows as dots: one number column across, another up, optionally coloured by a third. */
+	/** Draws a table's rows as dots: one number column across, another up, optionally coloured by a third. */
 	scatter?: { x: ColumnKey; y: ColumnKey; color?: ColumnKey };
-	/** The table's sort when it opens. */
+	/** Sorts the table when it opens. */
 	sort?: SortHint;
-	/** The column's filter when the table opens (filterFromHint reads it against the column). */
+	/** Filters the column when the table opens (filterFromHint reads it against the column). */
 	filter?: FilterHint;
 	/**
-	 * How a comparison (`view: "pivot"` or `"diff"`, files opened together) compares this and
+	 * Sets how a comparison (`view: "pivot"` or `"diff"`, files opened together) compares this and
 	 * everything inside it; `false`: not compared, still shown. On the comparison itself, every value.
 	 */
 	compare?: false | CompareHint;
 }
 
-/** What a comparison lets pass as the same; see {@link Hint.compare}. */
+/** Lists what a comparison lets pass as the same; see {@link Hint.compare}. */
 export interface CompareHint {
-	/** A list compared as a set: the same items in any order. */
+	/** Compares a list as a set: the same items in any order. */
 	unordered?: boolean;
-	/** A list's items matched by this field, in any order; on the list itself, not inherited. */
+	/** Matches a list's items by this field, in any order; on the list itself, not inherited. */
 	by?: string;
 	/** Numbers this far apart are the same. */
 	tolerance?: number;
@@ -306,7 +306,7 @@ export interface CompareHint {
 const COMPARE_FLAGS = ['unordered', 'ignoreCase', 'trim'] as const;
 const COMPARE_NUMBERS = ['tolerance', 'relative'] as const;
 
-/** `false`, or an object of {@link CompareHint}'s options, each of its type. */
+/** Holds `false`, or an object of {@link CompareHint}'s options, each of its type. */
 export function parseCompare(v: unknown): false | CompareHint | undefined {
 	if (v === false) return false;
 	if (!isPlainObject(v)) return undefined;
@@ -332,7 +332,7 @@ export interface SortHint {
 }
 
 /**
- * How a cell is empty, as the table shows it: no such field (—), `null`, or `""`. An API may
+ * Names how a cell is empty, as the table shows it: no such field (—), `null`, or `""`. An API may
  * mean different things by them (not sent, cleared, typed blank); a CSV can only have `""`.
  */
 export type EmptyKind = 'missing' | 'null' | 'emptyString';
@@ -342,11 +342,11 @@ export const EMPTY_KINDS: readonly EmptyKind[] = [
 	'emptyString'
 ];
 
-/** A value a filter names: as the data holds it, `null` for an empty cell. */
+/** Holds a value a filter names: as the data holds it, `null` for an empty cell. */
 export type FilterValue = string | number | boolean | null;
 
 /**
- * A column's filter as a hints file writes it: the values to keep (`["paid", "shipped"]`),
+ * Describes a column's filter as a hints file writes it: the values to keep (`["paid", "shipped"]`),
  * `"duplicates"`, or one object: a number range (`min`, `max`), a day range (`from`, `to`, as
  * `yyyy-mm-dd`), either with values left out (`except`), or `except` alone, or terms the value
  * contains (`contains`) or equals (`equals`), or `"empty"`, `"notEmpty"`, or `empty` with the kinds
@@ -371,25 +371,25 @@ export type FilterHint =
 export type Hints = Record<string, Hint>;
 export type Path = readonly (string | number)[];
 
-/** The widest a column's `width` hint may set it, in px. */
+/** Caps the width a column's `width` hint may set, in px. */
 export const MAX_WIDTH = 4000;
 
-/** Path segment for "every row" when resolving a table column's hint. Matches only `*`. */
+/** Marks "every row" as a path segment when resolving a table column's hint. Matches only `*`. */
 export const EACH = internalKey('*');
 
 interface Rule {
-	/** Undefined for a bare field name, which matches at any depth. */
+	/** Stays undefined for a bare field name, which matches at any depth. */
 	segments?: string[];
 	specificity: number;
 	hint: Hint;
 }
 
-/** A JSONPath segment: `['a.b']` or `["a.b"]` (a key with dots), `[2]`, `[*]`, `[]`, or `.name`. */
+/** Matches a JSONPath segment: `['a.b']` or `["a.b"]` (a key with dots), `[2]`, `[*]`, `[]`, or `.name`. */
 const SEGMENT =
 	/\[(['"])((?:\\.|(?!\1)[^\\])*)\1\]|\[(\d*|\*)\]|\.?([^.[\]]+)/y;
 
 /**
- * `$.orders[].amount`, `orders.*.amount`, `orders[2].id` → segments; `amount` → name rule.
+ * Turns `$.orders[].amount`, `orders.*.amount` and `orders[2].id` into segments, and `amount` into a name rule.
  * A key with dots or brackets in it is quoted, as JSONPath (RFC 9535) writes it: `$.diff['count.added']`.
  */
 export function parsePattern(pattern: string): string[] | undefined {
@@ -417,7 +417,7 @@ export function parsePattern(pattern: string): string[] | undefined {
 }
 
 /**
- * A path as a pattern that matches it alone: `["orders", 0, "a.b"]` → `$.orders[0]["a.b"]`;
+ * Turns a path into a pattern that matches it alone: `["orders", 0, "a.b"]` → `$.orders[0]["a.b"]`;
  * EACH, a table's every row, as `[]`.
  */
 export function pathPattern(path: Path): string {
@@ -430,11 +430,11 @@ export function pathPattern(path: Path): string {
 	return `$${path.map(segment).join('')}`;
 }
 
-/** A path segment for every item of a list, `[*]` in a hint key. */
+/** Stands for every item of a list as a path segment, `[*]` in a hint key. */
 export const EVERY = Symbol('every item');
 export type EverySegment = string | number | typeof EVERY;
 
-/** The hint key of a path that may say every item of a list: `$.orders[*].amount`. */
+/** Builds the hint key of a path that may say every item of a list: `$.orders[*].amount`. */
 export const everyPattern = (path: EverySegment[]): string =>
 	`$${path.map((s) => (s === EVERY ? '[*]' : pathPattern([s]).slice(1))).join('')}`;
 
@@ -489,7 +489,7 @@ export function resolveHint(
 	return out;
 }
 
-/** One hint over another, option by option: the reader's over a schema's. `values` merge. */
+/** Lays one hint over another, option by option: the reader's over a schema's. `values` merge. */
 export function layered(under: Hint | undefined, over: Hint | undefined) {
 	if (!under) return over;
 	if (!over) return under;
@@ -502,7 +502,7 @@ export function layered(under: Hint | undefined, over: Hint | undefined) {
 	};
 }
 
-/** The keys whose hints apply to `path`, as resolveHint finds them; `"$"` for the root. */
+/** Lists the keys whose hints apply to `path`, as resolveHint finds them; `"$"` for the root. */
 export function matchingKeys(hints: Hints, path: Path): string[] {
 	if (path.length === 0) return '$' in hints ? ['$'] : [];
 	const last = path[path.length - 1];
@@ -536,7 +536,7 @@ function parseConversion(o: unknown): Conversion | undefined {
 	return c.rate || c.rates ? c : undefined;
 }
 
-/** `"amount"` (ascending) or `{ "by": "amount", "dir": "desc" }`. */
+/** Parses `"amount"` (ascending) or `{ "by": "amount", "dir": "desc" }`. */
 function parseSort(v: unknown): SortHint | undefined {
 	if (typeof v === 'string' && v) return { by: columnKey(v), dir: 'asc' };
 	if (
@@ -567,7 +567,7 @@ const isFilterValue = (x: unknown): x is FilterValue =>
 const isTextList = (x: unknown): x is string[] =>
 	Array.isArray(x) && x.length > 0 && x.every((s) => typeof s === 'string');
 
-/** A filter hint as FilterHint describes it; one kind of filter per object, never two mixed. */
+/** Parses a filter hint as FilterHint describes it; one kind of filter per object, never two mixed. */
 function parseFilter(v: unknown): FilterHint | undefined {
 	if (v === 'duplicates' || v === 'empty' || v === 'notEmpty') return v;
 	if (Array.isArray(v)) return v.every(isFilterValue) ? v : undefined;
@@ -608,7 +608,7 @@ function parseFilter(v: unknown): FilterHint | undefined {
 }
 
 /**
- * Whether two hints texts say the same: the same text, or both read to the same hints however
+ * Decides whether two hints texts say the same: the same text, or both read to the same hints however
  * written (`{}` and nothing, keys in another order, other spacing). Text that doesn't read is
  * the same only as itself.
  */
@@ -619,7 +619,7 @@ export function sameHints(a: string, b: string): boolean {
 	return canonical(x.hints) === canonical(y.hints);
 }
 
-/** JSON with every object's keys sorted. */
+/** Writes JSON with every object's keys sorted. */
 function canonical(value: unknown): string {
 	return JSON.stringify(value, (_, v: unknown) =>
 		isPlainObject(v)
@@ -629,7 +629,7 @@ function canonical(value: unknown): string {
 }
 
 /**
- * A hints or labels file's text as the object it has to hold, else what's wrong with it: empty
+ * Reads a hints or labels file's text as the object it has to hold, or says what's wrong with it: empty
  * text is nothing wrong, text that isn't JSON is `invalid` (the last good parse stays).
  */
 function objectIn(
@@ -931,7 +931,7 @@ const isTextMap = (v: unknown): v is Record<string, string> =>
 	isPlainObject(v) && Object.values(v).every((t) => typeof t === 'string');
 
 /**
- * A labels file: one language's wording for the data, keyed like hints. A field's label alone
+ * Holds a labels file: one language's wording for the data, keyed like hints. A field's label alone
  * (`"amount": "Částka"`), or with what its values read as
  * (`"status": { "label": "Stav", "values": { "paid": "Zaplaceno" } }`).
  */
@@ -949,7 +949,7 @@ export function parseLabels(text: string): ParsedHints {
 	return { hints, errors };
 }
 
-/** One field's wording in one language: its label, or `{ "label", "values" }`. */
+/** Holds one field's wording in one language: its label, or `{ "label", "values" }`. */
 function labelHint(v: unknown): Hint | undefined {
 	if (typeof v === 'string') return { label: v };
 	if (
@@ -965,14 +965,14 @@ function labelHint(v: unknown): Hint | undefined {
 const LANGUAGE_ONLY = new RegExp(`^${LANGUAGE_TAG}$`, 'i');
 
 export interface ParsedAllLanguages {
-	/** Each language's wording, as one language's labels file would give it. */
+	/** Holds each language's wording, as one language's labels file would give it. */
 	byLanguage: Record<string, Hints>;
 	errors: string[];
 	invalid?: boolean;
 }
 
 /**
- * Labels in every language: each key's wording by language, as one language's file words it
+ * Holds labels in every language: each key's wording by language, as one language's file words it
  * (`"status": { "en": "Status", "cs": { "label": "Stav", "values": { "paid": "zaplaceno" } } }`).
  * A data file's own (`orders.labels.json`) is keyed like hints; a folder's (`labels.json`) by
  * field name, as it words every file in the folder: `keys: 'name'` reports a path among them.
@@ -1007,18 +1007,18 @@ export function parseAllLanguages(
 	return { byLanguage, errors };
 }
 
-/** Where a document's labels come from, as each file's text. */
+/** Holds the text of each file a document's labels come from. */
 export interface LabelTexts {
-	/** One language's files beside the data (`orders.cs.labels.json`), by language. */
+	/** Holds one language's files beside the data (`orders.cs.labels.json`), by language. */
 	byLanguage?: Record<string, string>;
-	/** The data's own file in every language: `orders.labels.json`. */
+	/** Holds the data's own file in every language: `orders.labels.json`. */
 	own?: string;
-	/** The `labels.json` of the data's folder and of those above it, nearest first. */
+	/** Holds the `labels.json` of the data's folder and of those above it, nearest first. */
 	folders?: string[];
 }
 
 /**
- * The wording in the reader's language, from every labels file there is. The closest language
+ * Picks the wording in the reader's language from every labels file there is. The closest language
  * wins (cs-CZ, then cs, then English); within one language, the narrower file: a folder's
  * `labels.json` under one nearer to the data, under the data's own file in every language, under
  * its file in that one language.
@@ -1047,17 +1047,17 @@ export function labelsFor(files: LabelTexts, language: string): Hints {
 	return out;
 }
 
-/** One field of the document as a shared `labels.json` words it, and which file that is. */
+/** Holds one field of the document as a shared `labels.json` words it, and which file that is. */
 export interface SharedLabel {
 	field: string;
-	/** Its name in the reader's language; undefined when the file words only its values. */
+	/** Holds its name in the reader's language; undefined when the file words only its values. */
 	label?: string;
-	/** The file's path, e.g. `01-tables/labels.json`. */
+	/** Holds the file's path, e.g. `01-tables/labels.json`. */
 	from: string;
 }
 
 /**
- * The fields of the document that a folder's `labels.json` words in the reader's language, the
+ * Lists the fields of the document that a folder's `labels.json` words in the reader's language, the
  * nearest file winning, with the file each comes from. Fields `own` already words are left out:
  * the Labels tab shows those in its editor.
  */
@@ -1085,10 +1085,10 @@ export function sharedLabels(
 	return out;
 }
 
-/** Most items of a list looked at for its fields: a big table's rows share them. */
+/** Limits how many items of a list are looked at for its fields: a big table's rows share them. */
 const FIELD_SAMPLE = 200;
 
-/** The field names in a document, in the order first met; a list's first items stand for the rest. */
+/** Lists the field names in a document, in the order first met; a list's first items stand for the rest. */
 export function fieldNamesOf(value: unknown): Set<string> {
 	const names = new Set<string>();
 	const walk = (v: unknown) => {
@@ -1103,7 +1103,7 @@ export function fieldNamesOf(value: unknown): Set<string> {
 	return names;
 }
 
-/** The labels file in the reader's language, the nearest there is (cs-CZ, then cs), parsed. */
+/** Reads and parses the labels file in the reader's language, the nearest there is (cs-CZ, then cs). */
 export function labelsIn(
 	texts: Record<string, string>,
 	language: string
@@ -1115,7 +1115,7 @@ export function labelsIn(
 	return lang === undefined ? undefined : { lang, ...parseLabels(texts[lang]) };
 }
 
-/** Hints with a labels file's wording laid over them; a value's own words merge with the hints'. */
+/** Lays a labels file's wording over hints; a value's own words merge with the hints'. */
 export function withLabels(hints: Hints, labels: Hints): Hints {
 	const out: Hints = { ...hints };
 	for (const [pattern, l] of Object.entries(labels)) {

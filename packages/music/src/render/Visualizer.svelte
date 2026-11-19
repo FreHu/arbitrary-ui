@@ -13,7 +13,7 @@
 		/** Moves while true; stopped, the last frame stays. */
 		running?: boolean;
 		tall?: boolean;
-		/** Filling the screen. */
+		/** Fills the screen. */
 		full?: boolean;
 	} = $props();
 

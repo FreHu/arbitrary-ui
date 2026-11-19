@@ -1,4 +1,4 @@
-// Editing the data and its hints: what the reader sets in the preview's tables saved into the
+// Tests editing the data and its hints: what the reader sets in the preview's tables saved into the
 // hints file beside the data, as the web app writes it into its Hints tab; the preview following
 // saves, unsaved editors and the hints file's own checking. One VS Code for all of them.
 import assert from 'node:assert/strict';

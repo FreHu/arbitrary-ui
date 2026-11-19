@@ -4,7 +4,7 @@ import { videoPath } from './infer/video';
 import VideoValue from './render/VideoValue.svelte';
 
 /**
- * Video files as the video and what their headers say: the document names the file, which plays
+ * Shows video files as the video and what their headers say: the document names the file, which plays
  * across the pane above its details, streamed from the file.
  */
 export const video: ViewerPlugin = {

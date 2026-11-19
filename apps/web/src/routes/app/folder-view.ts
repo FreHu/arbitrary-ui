@@ -1,4 +1,4 @@
-// A folder shown in the preview as a table of its files: what its links and rows do.
+// Shows a folder in the preview as a table of its files: what its links and rows do.
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { isOneOf, isPlainObject } from '@arbitrary-ui/core/infer/guards';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
@@ -16,20 +16,20 @@ import {
 import type { Workspace } from '#web/workspace/workspace.svelte.ts';
 import { confirmRemove, promptRename } from './file-actions';
 
-/** What `id` names for the examples, which show as folders of their categories; never an opened folder's. */
+/** Holds the `id` that names the examples, which show as folders of their categories; never an opened folder's. */
 export const EXAMPLES_FOLDER = '\u0000examples';
 
-/** What `id` names for the home page: the examples and every folder and file the reader opened. */
+/** Holds the `id` that names the home page: the examples and every folder and file the reader opened. */
 export const HOME_FOLDER = '\u0000home';
 
-/** The folder on show: `dir` under the opened folder `id` (or the examples), '' for itself, in a mode. */
+/** Describes the folder on show: `dir` under the opened folder `id` (or the examples), '' for itself, in a mode. */
 export interface ShownFolder {
 	id: string;
 	dir: string;
 	mode: FolderMode;
 }
 
-/** A folder on show as a browser kept it. */
+/** Tells whether a value is a folder on show as a browser kept it. */
 export const isShownFolder = (v: unknown): v is ShownFolder =>
 	isPlainObject(v)
 	&& typeof v.id === 'string'
@@ -39,12 +39,12 @@ export const isShownFolder = (v: unknown): v is ShownFolder =>
 export const joinPath = (dir: string, path: string) =>
 	dir ? `${dir}/${path}` : path;
 
-/** Whether a listing holds a subfolder at `path`, with files in it or empty. */
+/** Tells whether a listing holds a subfolder at `path`, with files in it or empty. */
 const isFolder = (listed: Listed, path: string) =>
 	listed.files.some((f) => f.path.startsWith(`${path}/`))
 	|| !!listed.emptyDirs?.some((d) => d === path || d.startsWith(`${path}/`));
 
-/** What a row names, from the opened folder's root: the document's rows, as shown. */
+/** Finds what a row names, from the opened folder's root: the document's rows, as shown. */
 function rowTarget(
 	doc: unknown,
 	rowPath: Path,
@@ -92,7 +92,7 @@ export function openInFolder(
 	return { missing: true };
 }
 
-/** A row's file or subfolder renamed, copied or deleted from its menu; `failed` hears what went wrong. */
+/** Renames, copies or deletes a row's file or subfolder from its menu; `failed` hears what went wrong. */
 export function folderRowActions(
 	ws: Workspace,
 	at: ShownFolder,

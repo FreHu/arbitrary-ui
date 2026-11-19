@@ -1,18 +1,18 @@
-// Themes: CSS for the preview, between the default look and a file's own CSS. The built-in ones
+// Defines themes: CSS for the preview, between the default look and a file's own CSS. The built-in ones
 // are every `name.theme.css` next to this file; a reader's own come from `.theme.css` files in an
 // opened folder. See paper.theme.css for what a theme can set.
 import { THEME_SUFFIX } from '@arbitrary-ui/core/input/sidecar';
 
 export interface Theme {
-	/** `builtin:paper`, or `folder:<entry id>:<path>` for a reader's own. */
+	/** Holds `builtin:paper`, or `folder:<entry id>:<path>` for a reader's own. */
 	id: string;
 	name: string;
-	/** From the file's first comment: `Paper: warm paper and ink` describes after the colon. */
+	/** Holds the description from the file's first comment: `Paper: warm paper and ink` describes after the colon. */
 	description?: string;
 	css: string;
 }
 
-/** `ocean-blue.theme.css` → "Ocean blue"; the first comment's `Name:` wins when there is one. */
+/** Turns `ocean-blue.theme.css` into "Ocean blue"; the first comment's `Name:` wins when there is one. */
 export function themeOf(id: string, fileName: string, css: string): Theme {
 	const first = /^\s*\/\*\s*([^:*]+?)\s*:\s*([^*]*?)\s*\*\//.exec(css);
 	const stem = fileName.replace(THEME_SUFFIX, '').replace(/[-_]+/g, ' ');
@@ -25,7 +25,7 @@ export function themeOf(id: string, fileName: string, css: string): Theme {
 }
 
 /**
- * Three colours to show a theme by in a list: its surface, its accent and its first chart
+ * Picks three colours to show a theme by in a list: its surface, its accent and its first chart
  * colour, as its light version sets them. Ones it leaves alone show the default look's.
  */
 export function swatch(css: string): [string, string, string] {
@@ -53,10 +53,10 @@ export const builtInThemes: Theme[] = Object.entries(files)
 	})
 	.sort((a, b) => a.name.localeCompare(b.name));
 
-/** A built-in theme's short name, as a setting or a flag gives it (`paper`); undefined for a reader's own. */
+/** Returns a built-in theme's short name, as a setting or a flag gives it (`paper`); undefined for a reader's own. */
 export const builtInName = (t: Theme): string | undefined =>
 	t.id.startsWith(BUILT_IN) ? t.id.slice(BUILT_IN.length) : undefined;
 
-/** The built-in theme by its short name (`paper`). */
+/** Finds the built-in theme by its short name (`paper`). */
 export const builtInTheme = (name: string): Theme | undefined =>
 	builtInThemes.find((t) => t.id === `${BUILT_IN}${name}`);

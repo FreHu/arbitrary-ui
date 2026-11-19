@@ -9,27 +9,27 @@ import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
 import { withoutFonts, withUsedFonts } from './fonts';
 
 /**
- * What an exported page shows: the document as read, and how the app was showing it. The value
+ * Describes what an exported page shows: the document as read, and how the app was showing it. The value
  * rather than the text, so the page needs no parser for YAML, CSV or logs; integers beyond 2^53
  * stay exact (written bare, read back by parseJson). `catalogs` holds the one language shown.
  */
 export interface ExportedDoc extends ViewerSettings {
 	title: string;
-	/** The file the document was read from (`orders.csv`, `a + b` for a comparison), printed under it. */
+	/** Names the file the document was read from (`orders.csv`, `a + b` for a comparison), printed under it. */
 	fileName?: string;
 	value: unknown;
-	/** Where `value` sits in the document it was selected from (`--select`); unset, it is the document. */
+	/** Says where `value` sits in the document it was selected from (`--select`); unset, it is the document. */
 	path?: Path;
-	/** The value was read from a log (see Preview's `log`). */
+	/** Marks that the value was read from a log (see Preview's `log`). */
 	log?: boolean;
-	/** The value is a markdown file's parts (MarkdownDoc), which JSON carries as a plain object. */
+	/** Marks that the value is a markdown file's parts (MarkdownDoc), which JSON carries as a plain object. */
 	markdown?: boolean;
-	/** Where `value` holds Infinity or NaN, which JSON writes as null: put back after reading. */
+	/** Lists where `value` holds Infinity or NaN, which JSON writes as null, to put back after reading. */
 	nonFinite?: NonFinite[];
 }
 
 /**
- * `true` when every value of T survives JSON.stringify and JSON.parse as itself: no Map, Set,
+ * Is `true` when every value of T survives JSON.stringify and JSON.parse as itself: no Map, Set,
  * Date, RegExp, function or BigInt anywhere in it. page.spec.ts holds ExportedDoc's settings to it.
  */
 export type JsonSafe<T> = false extends JsonSafeEach<T> ? false : true;
@@ -52,13 +52,13 @@ type JsonSafeEach<T> = T extends string | number | boolean | null | undefined
 					: true
 				: false;
 
-/** A non-finite number (YAML's `.inf`, `.nan`) at a path of keys and indexes into the value. */
+/** Locates a non-finite number (YAML's `.inf`, `.nan`) at a path of keys and indexes into the value. */
 export type NonFinite = [
 	path: (string | number)[],
 	number: 'Infinity' | '-Infinity' | 'NaN'
 ];
 
-/** The value's non-finite numbers, for {@link withNonFinite} to put back. */
+/** Lists the value's non-finite numbers, for {@link withNonFinite} to put back. */
 export function nonFiniteOf(value: unknown): NonFinite[] {
 	const out: NonFinite[] = [];
 	const walk = (v: unknown, path: (string | number)[]) => {
@@ -72,7 +72,7 @@ export function nonFiniteOf(value: unknown): NonFinite[] {
 	return out;
 }
 
-/** The value read back from JSON, with its non-finite numbers where they were. */
+/** Returns the value read back from JSON, with its non-finite numbers where they were. */
 export function withNonFinite(
 	value: unknown,
 	nonFinite: NonFinite[] = []
@@ -86,7 +86,7 @@ export function withNonFinite(
 	return value;
 }
 
-/** The value an exported page carries, read back as the app had it. */
+/** Reads back the value an exported page carries, as the app had it. */
 export function exportedValue(
 	doc: Pick<ExportedDoc, 'value' | 'nonFinite' | 'markdown'>
 ): unknown {
@@ -96,23 +96,23 @@ export function exportedValue(
 	return new MarkdownDoc(frontMatter, blocks);
 }
 
-/** An exported page's title, and its file's name: the `heading` hint, else the document's name. */
+/** Gives an exported page's title, and its file's name: the `heading` hint, else the document's name. */
 export const pageTitle = (hints: Hints, name: string) =>
 	hints.$?.heading?.trim() || name;
 
-/** The element the page's document sits in, as JSON. */
+/** Names the element the page's document sits in, as JSON. */
 export const DOC_ID = 'au-doc';
-/** The element the renderer's code sits in, packed. */
+/** Names the element the renderer's code sits in, packed. */
 export const CODE_ID = 'au-code';
 
 /**
- * JSON that can't end the script element it sits in: `<` is escaped, so neither `</script>` nor
+ * Writes JSON that can't end the script element it sits in: `<` is escaped, so neither `</script>` nor
  * `<!--` survives in it.
  */
 export const scriptJson = (value: unknown) =>
 	stringify(value).replaceAll('<', '\\' + 'u003c');
 
-/** The script type of a document packed as gzip in base64 text. */
+/** Holds the script type of a document packed as gzip in base64 text. */
 export const PACKED_TYPE = 'application/gzip+base64';
 
 function toBase64(bytes: Uint8Array): string {
@@ -132,7 +132,7 @@ const through = async (
 	stream: CompressionStream | DecompressionStream
 ) => new Response(new Blob([bytes]).stream().pipeThrough(stream));
 
-/** `text` gzipped, as base64. */
+/** Gzips `text`, as base64. */
 export async function pack(text: string): Promise<string> {
 	const r = await through(text, new CompressionStream('gzip'));
 	return toBase64(new Uint8Array(await r.arrayBuffer()));
@@ -148,7 +148,7 @@ const b=Uint8Array.fromBase64?Uint8Array.fromBase64(t):Uint8Array.from(atob(t),c
 new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).blob().then(js=>{
 const s=document.createElement('script');s.src=URL.createObjectURL(new Blob([js],{type:'text/javascript'}));document.body.append(s)})})()`;
 
-/** A packed script's text, or a plain one's as it is. */
+/** Returns a packed script's text, or a plain one's as it is. */
 export async function docText(
 	script: Pick<HTMLElement, 'textContent' | 'getAttribute'>
 ): Promise<string> {
@@ -159,7 +159,7 @@ export async function docText(
 }
 
 /**
- * One self-contained page: the renderer's styles inline, its code gzipped, the document beside
+ * Builds one self-contained page: the renderer's styles inline, its code gzipped, the document beside
  * them, gzipped too (a fifth of the size, and no slower to open: measured on 100k and 1M rows)
  * unless `readable`, which leaves it as JSON a text editor can read.
  */

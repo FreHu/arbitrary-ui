@@ -22,7 +22,7 @@ const order = {
 	notes: null
 };
 
-/** Each field's kind, as its icon names it; `''` for one that shows none. */
+/** Reads each field's kind, as its icon names it; `''` for one that shows none. */
 const EXPECTED = {
 	orderId: 'id',
 	name: 'text',
@@ -39,7 +39,7 @@ const EXPECTED = {
 	tags: 'chip'
 };
 
-/** Per field in `within`, the kind its icon shows. */
+/** Reads, per field in `within`, the kind its icon shows. */
 const kinds = (within: Element, field: string) =>
 	Object.fromEntries(
 		[...within.querySelectorAll(field)].map((f) => [
@@ -48,7 +48,7 @@ const kinds = (within: Element, field: string) =>
 		])
 	);
 
-/** The heights of the fields' lines, with the icons shown and then taken away. */
+/** Measures the heights of the fields' lines, with the icons shown and then taken away. */
 function heightsWithAndWithout(lines: () => Element[]) {
 	const heights = () => lines().map((l) => l.getBoundingClientRect().height);
 	const shown = heights();

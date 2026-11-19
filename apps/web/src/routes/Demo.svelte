@@ -13,7 +13,7 @@
 	import { jsonTokens, type Token } from './json-tokens';
 	import { backlog, LIVE, logLine } from './live-log';
 
-	/** The app's own examples by their link names, shown as the app shows them, and a log that grows. */
+	/** Lists the app's own examples by their link names, shown as the app shows them, and a log that grows. */
 	const DEMOS = [
 		{ id: 'orders-with-nested-objects', label: 'Tables' },
 		{ id: 'translations', label: 'Comparisons' },
@@ -25,7 +25,7 @@
 	] as const;
 	const ALL = examples(Object.values(shippedExamples).flat());
 	/**
-	 * Newest first, so a new line shows at the top and not on the last page; to the second, as
+	 * Holds hints that sort newest first, so a new line shows at the top and not on the last page; to the second, as
 	 * lines arrive seconds apart; without the fields every line shares.
 	 */
 	const LIVE_HINTS = parseHints(
@@ -51,11 +51,11 @@
 
 	let current = $state<(typeof DEMOS)[number]['id']>(DEMOS[0].id);
 	let doc = $state.raw<ViewerDoc>();
-	/** The page's light or dark, read before the viewer sets its own on the html element. */
+	/** Holds the page's light or dark, read before the viewer sets its own on the html element. */
 	let mode = $state<'light' | 'dark'>();
 	const tabs = $state<HTMLButtonElement[]>([]);
 	let panel = $state<HTMLElement>();
-	/** The box on screen and the page's tab shown: the live log only grows while someone can see it. */
+	/** Tells whether the box is on screen and the page's tab shown: the live log only grows while someone can see it. */
 	let inView = $state(false);
 	let pageShown = $state(true);
 
@@ -139,7 +139,7 @@
 		return () => clearInterval(timer);
 	});
 
-	/** The file as the reader would have it, without the number that orders the examples. */
+	/** Names the file as the reader would have it, without the number that orders the examples. */
 	const fileName = $derived(doc?.name?.replace(/^\d+[-_ ]/, ''));
 	const KB = new Intl.NumberFormat('en', {
 		style: 'unit',
@@ -149,12 +149,12 @@
 	const size = $derived(
 		doc && KB.format(Math.max(1, new Blob([doc.text]).size / 1000))
 	);
-	/** The page or the text it was made from: the demo has no editor to show the text beside it. */
+	/** Chooses the page or the text it was made from: the demo has no editor to show the text beside it. */
 	let showText = $state(false);
 	const LONG_LINE = 200;
-	/** What the file view showed last: kept while it fades out, not re-coloured on every live line then. */
+	/** Holds what the file view showed last, kept while it fades out, not re-coloured on every live line then. */
 	let lastTokens: Token[] = [];
-	/** The text, coloured, each line cut short: a sound inside the data is one line of 200,000 characters. */
+	/** Colours the text, each line cut short: a sound inside the data is one line of 200,000 characters. */
 	const tokens = $derived.by(() => {
 		if (!showText || !doc) return lastTokens;
 		lastTokens = jsonTokens(

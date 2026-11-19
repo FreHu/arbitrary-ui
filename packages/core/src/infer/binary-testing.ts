@@ -1,7 +1,7 @@
 // Building binary files in specs, part by part: text as Latin-1, numbers as the bytes a format
 // writes them in.
 
-/** Parts joined: a string's characters as bytes, number lists and byte arrays as they are. */
+/** Joins parts: a string's characters as bytes, number lists and byte arrays as they are. */
 export function bytes(
 	...parts: (string | number[] | Uint8Array)[]
 ): Uint8Array {

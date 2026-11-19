@@ -1,4 +1,4 @@
-// A quality check's findings and format in the reader's words and number format.
+// Writes a quality check's findings and format in the reader's words and number format.
 import { formatCount, numberFormat } from '@arbitrary-ui/core/i18n/intl';
 import { t } from '../i18n/index';
 import type { Finding } from '../infer/quality';
@@ -9,11 +9,11 @@ export function kHz(hz: number, locale: string | undefined): string {
 	return `${numberFormat(locale, { maximumFractionDigits: 1, minimumFractionDigits: 1 }).format(hz / 1000)} kHz`;
 }
 
-/** A check's progress, 0 to 1, as the reader's percent: 42 %. */
+/** Formats a check's progress, 0 to 1, as the reader's percent: 42 %. */
 export const percentText = (progress: number, locale: string | undefined) =>
 	numberFormat(locale, { style: 'percent' }).format(progress);
 
-/** Why a song has no verdict, in the reader's words. */
+/** Says why a song has no verdict, in the reader's words. */
 export function notCheckedText(
 	q: NotChecked,
 	locale: string | undefined
@@ -48,7 +48,7 @@ export function findingText(f: Finding, locale: string | undefined): string {
 	}
 }
 
-/** `FLAC · 44.1 kHz · 24-bit`, `MP3 · 44.1 kHz · 320 kbps · LAME3.100`. */
+/** Formats the format as `FLAC · 44.1 kHz · 24-bit`, `MP3 · 44.1 kHz · 320 kbps · LAME3.100`. */
 export function formatLine(f: SoundFormat, locale: string | undefined): string {
 	return [
 		f.codec === 'unknown' ? undefined : f.codec,

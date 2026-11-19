@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 const root = path.resolve(import.meta.dirname, '../..');
 
 /**
- * Every file git tracks or would, by its path from the repository's root: a new one not yet added
+ * Lists every file git tracks or would, by its path from the repository's root: a new one not yet added
  * counts, build outputs (ignored) don't.
  */
 const tracked = execFileSync(
@@ -28,41 +28,41 @@ const folders = new Set(
 	)
 );
 
-/** The docs: every AGENTS.md and README.md, and docs/. Test fixtures name files on purpose. */
+/** Selects the docs: every AGENTS.md and README.md, and docs/. Test fixtures name files on purpose. */
 const docs = tracked.filter(
 	(f) =>
 		/(^|\/)(AGENTS|README)\.md$|^docs\/.*\.md$/.test(f)
 		&& !f.includes('/fixtures/')
 );
 
-/** Named but not in the repository, on purpose: what a build writes. */
+/** Lists what is named but not in the repository, on purpose: what a build writes. */
 const BUILT: Record<string, string> = {
 	'cli.mjs': 'npm run build:cli writes apps/cli/build/cli.mjs'
 };
 
 /**
- * Source files, which a name in backticks points to. Example names don't: data (`orders.json`),
+ * Matches source files, which a name in backticks points to. Example names don't: data (`orders.json`),
  * and a file's own stylesheet or theme (`orders.css`), so a bare stylesheet is checked only as a path.
  */
 const CODE = /\.(?:svelte|ts|js|mjs|cjs)$/;
 const STYLESHEET_PATH = /\/[^/]+\.css$/;
-/** Not a file's name: an extension alone, a path cut short with `…`, a pattern, a package, an alias. */
+/** Matches what is not a file's name: an extension alone, a path cut short with `…`, a pattern, a package, an alias. */
 const NOT_A_NAME = /^\.[a-z]+$|…|[*{}<>]|^[@~#]|^\.scratch\//;
-/** Written from the folder above the repository. */
+/** Matches paths written from the folder above the repository. */
 const REPO_PREFIX = /^product\//;
-/** Where a build writes: gitignored. */
+/** Matches where a build writes: gitignored. */
 const BUILD_OUTPUT = /(?:^|\/)build\//;
 
 const exists = (p: string) => trackedSet.has(p) || folders.has(p);
 
-/** A path from the root, `..` and `.` resolved; outside the repository, undefined. */
+/** Gives a path from the root, with `..` and `.` resolved; outside the repository, undefined. */
 function fromRoot(dir: string, name: string): string | undefined {
 	const p = path.posix.normalize(path.posix.join(dir, name));
 	if (p.startsWith('../')) return p === '../AGENTS.md' ? '' : undefined;
 	return p.replace(/\/$/, '');
 }
 
-/** Where a source file named in prose may be: beside the doc, under its src/, or any path ending so. */
+/** Tells whether a source file named in prose exists where it may be: beside the doc, under its src/, or any path ending so. */
 function anywhere(dir: string, name: string): boolean {
 	const bare = name.replace(/^\.\//, '');
 	for (const base of [dir, `${dir}/src`, '', 'packages', 'apps'])

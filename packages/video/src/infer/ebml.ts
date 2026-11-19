@@ -1,6 +1,6 @@
-// Matroska's EBML elements (matroska.org's spec, RFC 8794): reading them from bytes in memory.
+// Reads Matroska's EBML elements (matroska.org's spec, RFC 8794) from bytes in memory.
 
-/** An EBML variable-length number at `at`: its value and length; `value` -1 is "unknown". */
+/** Reads an EBML variable-length number at `at`: its value and length; `value` -1 is "unknown". */
 export function vint(
 	b: Uint8Array,
 	at: number,
@@ -21,14 +21,14 @@ export function vint(
 
 export interface Element {
 	id: number;
-	/** Where its content starts and ends; an unknown size runs to the end of what was read. */
+	/** Holds where its content starts and ends; an unknown size runs to the end of what was read. */
 	start: number;
 	end: number;
-	/** Its size as written; -1 when the writer didn't know it. */
+	/** Holds its size as written; -1 when the writer didn't know it. */
 	size: number;
 }
 
-/** The element whose header is at `at`, if its header is all there. */
+/** Reads the element whose header is at `at`, if its header is all there. */
 export function elementAt(
 	b: Uint8Array,
 	at: number,
@@ -47,7 +47,7 @@ export function elementAt(
 	};
 }
 
-/** The elements from `from` to `to`, in order, as far as the bytes go. */
+/** Yields the elements from `from` to `to`, in order, as far as the bytes go. */
 export function* elements(b: Uint8Array, from: number, to: number) {
 	let at = from;
 	while (at < to) {

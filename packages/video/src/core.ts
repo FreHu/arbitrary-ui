@@ -10,20 +10,20 @@ import {
 	videoPath
 } from './infer/video';
 
-/** `kind: 'video'`: a video file in the opened folder, to play; `text` is its path. */
+/** Describes `kind: 'video'`: a video file in the opened folder, to play; `text` is its path. */
 export type VideoFormatted = Formatted & {
 	kind: 'video';
 	data: { src: string };
 };
 
-/** An object naming a video file: an opened video's document. */
+/** Decides whether an object names a video file: an opened video's document. */
 const besideVideo = (parent: unknown) =>
 	typeof parent === 'object'
 	&& parent !== null
 	&& typeof (parent as Record<string, unknown>).video === 'string'
 	&& !!videoPath((parent as Record<string, string>).video);
 
-/** Video's core half: what a host without the viewer needs. */
+/** Holds video's core half: what a host without the viewer needs. */
 export const videoCore = {
 	name: 'video',
 	messages,
@@ -44,7 +44,7 @@ export const videoCore = {
 		},
 		{
 			kind: 'videoLength',
-			// An opened video's `duration`, which its document gives in seconds.
+			// Reads an opened video's `duration`, which its document gives in seconds.
 			number: (n, c) =>
 				c.words.at(-1) === 'duration' && besideVideo(c.parent)
 					? durationText(n * 1000, c.o)

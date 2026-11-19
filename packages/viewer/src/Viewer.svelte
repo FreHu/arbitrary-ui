@@ -17,7 +17,7 @@
 	import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
 
 	/**
-	 * A document rendered for any host: reads the text, shows it as the app does, and says where
+	 * Renders a document for any host: reads the text, shows it as the app does, and says where
 	 * an Alt+clicked value sits in the text. Text that doesn't parse (mid-edit) leaves the last
 	 * good rendering up, with the error above it.
 	 */
@@ -30,27 +30,27 @@
 		openSearch,
 		scheme
 	}: {
-		/** The heading a link named in this file, brought into view once it shows. */
+		/** Brings into view the heading a link named in this file, once it shows. */
 		atHeading?: { fragment: string };
 		/** Each new one opens the document's search (see ViewerHost.opensSearch). */
 		openSearch?: { seq: number };
 		doc: ViewerDoc;
 		host?: ViewerHost;
-		/** A path to bring into view and flash, e.g. the editor's cursor. */
+		/** Names a path to bring into view and flash, e.g. the editor's cursor. */
 		reveal?: Reveal;
 		/**
-		 * A place in the text to bring its value into view, e.g. the editor's cursor: found here, in
+		 * Names a place in the text to bring its value into view, e.g. the editor's cursor: found here, in
 		 * the format the text was read as. A new place in the same value doesn't flash it again.
 		 */
 		revealAt?: { offset: number; seq: number };
-		/** The element carrying the colour scheme and fonts; unset, the page's html (see ValueViewer). */
+		/** Points to the element carrying the colour scheme and fonts; unset, the page's html (see ValueViewer). */
 		scheme?: HTMLElement;
 	} = $props();
 
 	type Read = Omit<ReadText, 'parsed'>;
-	/** The last text that parsed, shown while the current one doesn't. Not state: only `read` reads it. */
+	/** Holds the last text that parsed, shown while the current one doesn't. Not state: only `read` reads it. */
 	let lastGood: Read = { value: undefined, textFormat: 'json' };
-	// A derived, not an effect that writes state: an effect writing what the whole document reads
+	// Derives it rather than writing state from an effect: an effect writing what the whole document reads
 	// makes Svelte walk every reader of it on each new text.
 	const read = $derived.by((): Read & { error?: string } => {
 		if (doc.value !== undefined)
@@ -76,12 +76,12 @@
 			: doc
 	);
 
-	/** The latest of the two ways to reveal: a path, or a place in the text. */
+	/** Holds the latest of the two ways to reveal: a path, or a place in the text. */
 	let shown = $state<Reveal>();
 	$effect(() => {
 		if (reveal) shown = reveal;
 	});
-	/** The path last revealed from a place in the text. */
+	/** Holds the path last revealed from a place in the text. */
 	let cursorPath: string | undefined;
 	$effect(() => {
 		if (!revealAt) return;
@@ -92,11 +92,11 @@
 		shown = { path, seq: (untrack(() => shown)?.seq ?? 0) + 1 };
 	});
 
-	/** What the reader changed in the tables, for a document whose host can save it. */
+	/** Holds what the reader changed in the tables, for a document whose host can save it. */
 	let viewEdits = $state.raw<HintEdit[]>([]);
 	/** Counts Discards: each makes the rendering anew, as the hints describe it. */
 	let run = $state(0);
-	// Saved at once if the reader chose so; a short wait gathers a drag or several clicks.
+	// Saves at once if the reader chose so; a short wait gathers a drag or several clicks.
 	debounced(
 		() =>
 			doc.savesView && doc.saveView && viewEdits.length ? viewEdits : undefined,
@@ -173,7 +173,7 @@
 		.parse-error {
 			font-family: var(--font-mono);
 		}
-		/* The last good rendering, while the text doesn't parse. */
+		/* Shows the last good rendering, while the text doesn't parse. */
 		.stale {
 			opacity: 0.5;
 		}

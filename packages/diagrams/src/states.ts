@@ -1,4 +1,4 @@
-// Mermaid's state diagrams (```mermaid with `stateDiagram-v2` or `stateDiagram`), read into the
+// Reads Mermaid's state diagrams (```mermaid with `stateDiagram-v2` or `stateDiagram`) into the
 // same nodes, edges and subgraphs a flowchart has, so dagre places them and the same drawing
 // draws them: by Mermaid's documentation (https://mermaid.js.org/syntax/stateDiagram.html).
 // A line it can't read makes the whole diagram unread, and the block shows as its code.
@@ -13,11 +13,11 @@ import type {
 
 const HEADER = /^stateDiagram(?:-v2)?\s*$/;
 
-/** Lines that style it or say how big to draw it: read and left out. */
+/** Matches lines that style it or say how big to draw it: read and left out. */
 const IGNORED =
 	/^(?:classDef|class|style|scale|hide empty description|accTitle|accDescr)\b/;
 
-/** A state's id: letters, digits, `_`, `-` and `.`, a `:::class` after it left out. */
+/** Matches a state's id: letters, digits, `_`, `-` and `.`, a `:::class` after it left out. */
 const ID = '(?:\\[\\*\\]|[\\p{L}\\p{N}_.-]+)(?::::[\\w-]+)?';
 
 const TRANSITION = new RegExp(
@@ -25,11 +25,11 @@ const TRANSITION = new RegExp(
 	'u'
 );
 
-/** Mermaid's text: `<br>` a line break, `\n` too in a description. */
+/** Reads Mermaid's text: `<br>` a line break, `\n` too in a description. */
 const text = (raw: string) =>
 	lineBreaks(raw.trim().replace(/^"|"$/g, '')).replace(/\\n/gi, '\n');
 
-/** The diagram `source` holds, as a flowchart to draw, or undefined when this can't read it whole. */
+/** Returns the diagram `source` holds, as a flowchart to draw, or undefined when this can't read it whole. */
 export function parseStates(source: string): Flowchart | undefined {
 	const lines = sourceLines(source, HEADER)?.lines;
 	if (!lines) return undefined;
@@ -45,7 +45,7 @@ export function parseStates(source: string): Flowchart | undefined {
 	}[] = [];
 	const notes: { of: string; text: string }[] = [];
 	const descriptions = new Map<string, string[]>();
-	/** The composite states open around the line being read. */
+	/** Holds the composite states open around the line being read. */
 	const open: string[] = [];
 	const scope = () => open.at(-1);
 	const state = (raw: string) => {
@@ -175,7 +175,7 @@ export function parseStates(source: string): Flowchart | undefined {
 	const children = (cluster: string) =>
 		[...nodes.values(), ...ends.values()].filter((n) => n.parent === cluster);
 	/**
-	 * Where an edge to or from a composite state goes: dagre draws none to a frame, so to its own
+	 * Finds where an edge to or from a composite state goes: dagre draws none to a frame, so to its own
 	 * start (or first state) going in, from its end (or last state) coming out.
 	 */
 	const into = (id: string, side: 'in' | 'out') => {

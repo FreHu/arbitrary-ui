@@ -1,4 +1,4 @@
-// Sizes and rates: bytes in decimal units, bits per second, basis points.
+// Formats sizes and rates: bytes in decimal units, bits per second, basis points.
 import type { BitrateUnit, Hint, SourceUnit } from './hints';
 import type { Formatted, FormatOptions } from './values';
 import { asWritten, decimalsOf, percentText } from './number-format';
@@ -6,8 +6,8 @@ import { numberFormat } from '../i18n/intl';
 import { t } from '../i18n/language.svelte';
 
 /**
- * Bytes in decimal units, as their names say: 1,000,000,000 is 1 GB, as macOS and disk makers
- * write it. Scaled by 1024 under these names it read 953.7 MB, 7% short at GB.
+ * Writes bytes in decimal units, as their names say: 1,000,000,000 is 1 GB, as macOS and disk makers
+ * write it. Scaling by 1024 under these names would read 953.7 MB, 7% short at GB.
  */
 export function formatBytes(n: number, locale?: string): string {
 	const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB'];
@@ -45,7 +45,7 @@ export const bytesText = (
 
 const BYTES_LAST = new Set(['bytes', 'filesize']);
 /**
- * What a `size` is in bytes only after: `fileSize`, `diskSize`, `downloadSize`. A bare `size` is
+ * Lists what a `size` is in bytes only after: `fileSize`, `diskSize`, `downloadSize`. A bare `size` is
  * GitHub's repository size in KB, an Elasticsearch page of hits, a shoe: shown as written.
  * `contentLength` is HTTP's, which states bytes.
  */
@@ -69,7 +69,7 @@ const STORED_ANY = new Set([
 	'request'
 ]);
 
-/** Whether a number's key says it counts bytes: `bytes`, `fileSize`, `contentLength`. */
+/** Decides whether a number's key says it counts bytes: `bytes`, `fileSize`, `contentLength`. */
 export const namesBytes = (words: string[]): boolean => {
 	const last = words.at(-1) ?? '';
 	return (
@@ -80,7 +80,7 @@ export const namesBytes = (words: string[]): boolean => {
 };
 
 const BIT_ANY = new Set(['bit', 'bits']);
-/** Bits per second in each unit a key or hint can state. */
+/** Holds the bits per second in each unit a key or hint can state. */
 const BIT_SCALE: Record<BitrateUnit, number> = {
 	bps: 1,
 	kbps: 1e3,
@@ -90,7 +90,7 @@ const isBitrateUnit = (u: SourceUnit | undefined): u is BitrateUnit =>
 	u !== undefined && u in BIT_SCALE;
 
 /**
- * The unit a key states for a bitrate: `bitsPerSecond`, `bitrateKbps`, `downlinkMbps`. A bare
+ * Finds the unit a key states for a bitrate: `bitsPerSecond`, `bitrateKbps`, `downlinkMbps`. A bare
  * `bps` is not one: it is bits per second or basis points, so the value stays as written.
  */
 function statedBitrate(words: string[]): BitrateUnit | undefined {
@@ -106,11 +106,11 @@ function statedBitrate(words: string[]): BitrateUnit | undefined {
 	return undefined;
 }
 
-/** A key that may be basis points: `basisPoints` (unambiguous), a hint, or a bare `bp` (base pairs too). */
+/** Decides whether a key may be basis points: `basisPoints` (unambiguous), a hint, or a bare `bp` (base pairs too). */
 const isBasisPoint = (words: string[], hint?: Hint): boolean =>
 	convertsBasisPoints(words, hint) || words.at(-1) === 'bp';
 
-/** Whether the value is known to be basis points, not just written with the `bp` unit. */
+/** Decides whether the value is known to be basis points, not just written with the `bp` unit. */
 function convertsBasisPoints(words: string[], hint?: Hint): boolean {
 	return (
 		hint?.sourceUnit === 'bp'
@@ -118,7 +118,7 @@ function convertsBasisPoints(words: string[], hint?: Hint): boolean {
 	);
 }
 
-/** Bits per second in the largest unit that keeps the number at least 1: 32.4 kb/s, 1.2 Mb/s. */
+/** Writes bits per second in the largest unit that keeps the number at least 1: 32.4 kb/s, 1.2 Mb/s. */
 function formatBitrate(n: number, locale?: string): string {
 	const units = [
 		[1e9, 'gigabit-per-second'],
@@ -136,7 +136,7 @@ function formatBitrate(n: number, locale?: string): string {
 	}).format(n / scale);
 }
 
-/** `30 bp`, with the percent it means on hover when the key or hint says basis points. */
+/** Writes `30 bp`, with the percent it means on hover when the key or hint says basis points. */
 function basisPointText(
 	n: number,
 	raw: string,
@@ -157,7 +157,7 @@ function basisPointText(
 	};
 }
 
-/** A bitrate in the unit its key or hint states; a bare `bitrate` may be bps or kbps. */
+/** Reads a bitrate in the unit its key or hint states; a bare `bitrate` may be bps or kbps. */
 export function bitrateOf(
 	n: number,
 	raw: string,
@@ -185,7 +185,7 @@ export function bitrateOf(
 	return undefined;
 }
 
-/** Basis points, when the key or hint may mean them. */
+/** Reads basis points, when the key or hint may mean them. */
 export function basisPointsOf(
 	n: number,
 	raw: string,

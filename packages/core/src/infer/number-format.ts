@@ -1,15 +1,15 @@
-// Numbers as a cell shows them: grouped decimals, hinted digits, percentages, and as written.
+// Formats numbers as a cell shows them: grouped decimals, hinted digits, percentages, and as written.
 import type { Hint, PercentScale } from './hints';
 import type { Formatted, FormatOptions } from './values';
 import { amountOf } from './guards';
 import { numberFormat } from '../i18n/intl';
 
-/** A number, or a string that is only a number; a bigint past a double's range is Infinity. */
+/** Reads a number from a number or a string that is only one; a bigint past a double's range is Infinity. */
 export const numericOf = (value: unknown): number | undefined =>
 	typeof value === 'bigint' ? Number(value) : amountOf(value);
 
 /**
- * Digits after the point a number has, to the 15 significant digits a double holds: 0.000135
+ * Counts the digits after the point a number has, to the 15 significant digits a double holds: 0.000135
  * has 6, 1.5e-7 has 8, and a sum's float noise (28424.850000000002) is 28424.85's 2.
  */
 export function ownDecimals(n: number): number {
@@ -18,7 +18,7 @@ export function ownDecimals(n: number): number {
 	return m ? Math.min(12, (m[1]?.length ?? 0) + Number(m[2] ?? 0)) : 0;
 }
 
-/** Grouped decimals, or scientific notation where fixed digits would show 0 or hundreds of digits. */
+/** Formats a number as grouped decimals, or scientific notation where fixed digits would show 0 or hundreds of digits. */
 export function formatNumber(
 	n: number,
 	o: FormatOptions,
@@ -33,7 +33,7 @@ export function formatNumber(
 	return numberFormat(o.locale, decimalsOf(hint, 6)).format(n);
 }
 
-/** The most fraction digits Intl.NumberFormat takes; more throws a RangeError. */
+/** Holds the most fraction digits Intl.NumberFormat takes; more throws a RangeError. */
 export const MAX_DECIMALS = 100;
 
 export function decimalsOf(
@@ -46,7 +46,7 @@ export function decimalsOf(
 	return { minimumFractionDigits: d, maximumFractionDigits: d };
 }
 
-/** A number shown as written, its column marked with why. */
+/** Shows a number as written, marking its column with why. */
 export const asWritten = (
 	n: number,
 	unclear: string,

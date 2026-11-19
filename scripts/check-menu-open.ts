@@ -15,9 +15,9 @@ import { median } from './lib/stats.ts';
 const CLICKS = 8;
 
 interface Timing {
-	/** From the contextmenu event to the frame after the one that painted the menu. */
+	/** Holds the time from the contextmenu event to the frame after the one that painted the menu. */
 	shown: number;
-	/** Until the page answers again: work the menu left for after it showed included. */
+	/** Holds the time until the page answers again: work the menu left for after it showed included. */
 	free: number;
 }
 

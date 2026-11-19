@@ -15,38 +15,38 @@ import { isMarkdownName, parseMarkdown } from './markdown';
 import { fileTypeOf } from '../plugins';
 import { hasXmlDeclaration, isXmlName, looksXml, parseXml } from './xml';
 
-/** Guards some APIs put before JSON so a <script> tag can't run it: Google's `)]}'`, `for(;;);`, `while(1);`. */
+/** Matches guards some APIs put before JSON so a <script> tag can't run it: Google's `)]}'`, `for(;;);`, `while(1);`. */
 const GUARD =
 	/^\s*(?:\)\]\}'|for\s*\(\s*;\s*;\s*\)\s*;|while\s*\(\s*1\s*\)\s*;)/;
-/** A chunk size: hex in HTTP chunked encoding (Reddit), decimal in Google's batchexecute. */
+/** Matches a chunk size: hex in HTTP chunked encoding (Reddit), decimal in Google's batchexecute. */
 const SIZE = /^[0-9a-f]+$/i;
 
 export interface Parsed {
 	value: unknown;
-	/** How the JSON was wrapped, when it wasn't bare. */
+	/** Tells how the JSON was wrapped, when it wasn't bare. */
 	framing?: string;
-	/** Read as YAML. */
+	/** Marks text read as YAML. */
 	yaml?: boolean;
 	/**
-	 * Hints the text states itself, under the schema's and the reader's: a YAML or XML file's
+	 * Holds the hints the text states itself, under the schema's and the reader's: a YAML or XML file's
 	 * comments as descriptions of the keys they sit above (see yamlComments); a CSV's or markdown
 	 * table's headings and decimals as written (tableHints).
 	 */
 	comments?: Hints;
-	/** Read as CSV or TSV, split by this. */
+	/** Marks text read as CSV or TSV, split by this. */
 	csv?: string;
-	/** Read as a log, in this format. */
+	/** Marks text read as a log, in this format. */
 	log?: LogFormat;
-	/** Read as markdown, by its file's name: `value` is a MarkdownDoc. */
+	/** Marks text read as markdown, by its file's name: `value` is a MarkdownDoc. */
 	markdown?: boolean;
-	/** Read as XML (see parseXml); `comments` are its comments. */
+	/** Marks text read as XML (see parseXml); `comments` are its comments. */
 	xml?: boolean;
-	/** Keys the JSON or YAML text writes twice or more in one object: `value` holds the last of each. */
+	/** Lists the keys the JSON or YAML text writes twice or more in one object: `value` holds the last of each. */
 	duplicates?: DuplicateKey[];
 }
 
 /**
- * Whether `r.value` is its text read as bare JSON (parseJson), nothing unwrapped or converted:
+ * Decides whether `r.value` is its text read as bare JSON (parseJson), nothing unwrapped or converted:
  * then the text alone stands for the value, a far cheaper copy to hand a worker.
  */
 export const isPlainJson = (r: Parsed) =>
@@ -61,39 +61,28 @@ export const isPlainJson = (r: Parsed) =>
 
 const JSON_START = /^\s*[[{]/;
 
-/**
- * JSON, framed as `parseFramed` reads it, else a log (see parseLog), else CSV or TSV, else YAML
- * that holds an object or list. Text that opens like JSON stays JSON: read as YAML, a half-typed
- * `{"a": }` would pass as `a: null`. Logs and CSV go before YAML, which takes a syslog line or a
- * row like `1,Ann: CEO` for a mapping.
- *
- * Markdown only by its file's name (`.md`): text is never guessed to be markdown. XML by its
- * file's name (isXmlName) or its declaration (`<?xml`), and otherwise text that opens with a tag
- * when it is well-formed: an HTML page, or a syslog line's `<34>`, isn't. A file named as text
- * (`notes.txt`, `LICENSE`) is its text unless it plainly is data (readText).
- */
-/** Source code: shown as its text, never read as data (YAML would take `a: b` in it for a field). */
+/** Matches source code: shown as its text, never read as data (YAML would take `a: b` in it for a field). */
 const CODE_NAME =
 	/\.(?:[cm]?[jt]sx?|py|rb|go|rs|java|kt|swift|c|h|cc|cpp|hpp|cs|php|sh|bash|zsh|ps1|psm1|bat|cmd|css|s[ac]ss|less|html?|svelte|vue|sql|lua|r|pl|scala|dart|ex|exs|clj|hs|ml|fs|zig|nim|graphql|gql|proto|gradle|tf|hcl)$/i;
 
-/** Source code by its name (`app.js`, `build.sh`): its text shows as code, not read as data. */
+/** Tells whether a name is source code (`app.js`, `build.sh`): its text shows as code, not read as data. */
 export const isCodeFile = (name: string) => CODE_NAME.test(name);
 
-/** Names that say the file holds data, read as such and its mistakes shown. */
+/** Matches names that say the file holds data, read as such and its mistakes shown. */
 const DATA_NAME =
 	/\.(?:jsonc?|json5|ya?ml|csv|tsv|ndjson|jsonl|geojson|har|ipynb|log)$/i;
-/** A name with an extension: `notes.txt`. A captured response's (`orders`) has none. */
+/** Matches a name with an extension: `notes.txt`. A captured response's (`orders`) has none. */
 const EXTENSION = /\.[^./\\]+$/;
-/** Text files that go without one. */
+/** Matches text files that go without one. */
 const TEXT_NAME =
 	/(?:^|[/\\])(?:LICEN[CS]E|COPYING|README|NOTICE|AUTHORS|CONTRIBUTORS|CHANGELOG)$/i;
 
-/** A file named as text, not data: `notes.txt`, `info.nfo`, `LICENSE`. */
+/** Tells whether a file is named as text, not data: `notes.txt`, `info.nfo`, `LICENSE`. */
 const isTextName = (name: string) =>
 	!DATA_NAME.test(name) && (EXTENSION.test(name) || TEXT_NAME.test(name));
 
 /**
- * A file whose name doesn't say it holds data (`notes.txt`, `info.nfo`, `LICENSE`): data only when
+ * Reads a file whose name doesn't say it holds data (`notes.txt`, `info.nfo`, `LICENSE`): data only when
  * it plainly is (JSON, a log, CSV, well-formed XML), else its text. Never YAML, which takes any
  * line with a colon for a field, and never an error.
  */
@@ -121,6 +110,17 @@ function readText(text: string): Parsed {
 	return { value: text, comments: { $: { format: 'text' } } };
 }
 
+/**
+ * Reads text as JSON, framed as `parseFramed` reads it, else a log (see parseLog), else CSV or TSV, else YAML
+ * that holds an object or list. Text that opens like JSON stays JSON: read as YAML, a half-typed
+ * `{"a": }` would pass as `a: null`. Logs and CSV go before YAML, which takes a syslog line or a
+ * row like `1,Ann: CEO` for a mapping.
+ *
+ * Markdown only by its file's name (`.md`): text is never guessed to be markdown. XML by its
+ * file's name (isXmlName) or its declaration (`<?xml`), and otherwise text that opens with a tag
+ * when it is well-formed: an HTML page, or a syslog line's `<34>`, isn't. A file named as text
+ * (`notes.txt`, `LICENSE`) is its text unless it plainly is data (readText).
+ */
 export function parseResponse(text: string, name?: string): Parsed {
 	if (name && isMarkdownName(name)) return readMarkdown(text);
 	if (name && isXmlName(name)) return readXml(text);
@@ -176,7 +176,7 @@ export function parseResponse(text: string, name?: string): Parsed {
 	}
 }
 
-/** A markdown file, its tables' headings as written: they were written for readers. */
+/** Reads a markdown file, its tables' headings as written: they were written for readers. */
 function readMarkdown(text: string): Parsed {
 	const doc = parseMarkdown(text);
 	const hints = doc.blocks.map((b, i) =>
@@ -185,7 +185,7 @@ function readMarkdown(text: string): Parsed {
 	return withHints({ value: doc, markdown: true }, Object.assign({}, ...hints));
 }
 
-/** `r` with the hints its text states, when it states any. */
+/** Adds to `r` the hints its text states, when it states any. */
 const withHints = (r: Parsed, hints: Hints): Parsed =>
 	Object.keys(hints).length ? { ...r, comments: hints } : r;
 
@@ -195,7 +195,7 @@ function readXml(text: string): Parsed {
 }
 
 /**
- * A response body as JSON, also when it's guarded (`)]}'`), still in HTTP chunked encoding
+ * Reads a response body as JSON, also when it's guarded (`)]}'`), still in HTTP chunked encoding
  * (Reddit's Matrix sync), streamed one value per line, or with a size line before each chunk
  * (Google batchexecute). Several values come back as a list.
  */
@@ -266,18 +266,18 @@ function parseFramed(text: string): Parsed {
 	}
 }
 
-/** JSON or JSONC (parseJson), with the keys it repeats. */
+/** Reads JSON or JSONC (parseJson), with the keys it repeats. */
 function json(text: string): Parsed {
 	const value = parseJson(text);
 	return noting({ value }, jsonDuplicates(text, value));
 }
 
-/** `r` with the keys its text repeats; none adds no field. */
+/** Adds to `r` the keys its text repeats; none adds no field. */
 const noting = (r: Parsed, duplicates: DuplicateKey[]): Parsed =>
 	duplicates.length ? { ...r, duplicates } : r;
 
 /**
- * The data of an HTTP chunked body (`<hex size>\r\n<data>\r\n`, …, `0\r\n\r\n`), or undefined
+ * Returns the data of an HTTP chunked body (`<hex size>\r\n<data>\r\n`, …, `0\r\n\r\n`), or undefined
  * unless every size matches its chunk exactly. Sizes count UTF-8 bytes.
  */
 function dechunk(text: string): string | undefined {

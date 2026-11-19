@@ -1,4 +1,4 @@
-// Images on the web in the preview: off until the reader agrees, as in the web app; "Always" is
+// Tests images on the web in the preview: off until the reader agrees, as in the web app; "Always" is
 // the extension's setting. Needs the network: the image comes from img.shields.io.
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -21,7 +21,7 @@ const shots = join(repoRoot, '..', '.scratch', 'frederik', 'vscode-web-media');
 const BADGE = 'https://img.shields.io/badge/Arbitrary_UI-web_media-blue';
 const notes = `# Notes\n\n![Badge](${BADGE})\n`;
 
-/** Images in the preview whose address is on the web. */
+/** Finds the images in the preview whose address is on the web. */
 const webImages = (view: FrameLocator) => view.locator('img[src^="https:"]');
 
 /** Waits until the first web image has loaded: the policy let it in and the site answered. */

@@ -1,6 +1,6 @@
 import { UTF8_BOM, type Decoded } from './decode';
 
-/** Text as bytes, or the first character the encoding has no bytes for. */
+/** Holds text as bytes, or the first character the encoding has no bytes for. */
 export type Encoded =
 	| { bytes: Uint8Array<ArrayBuffer>; missing?: undefined }
 	| { bytes?: undefined; missing: string };
@@ -17,7 +17,7 @@ const MULTI_BYTE = new Set([
 const range = (from: number, to: number) =>
 	Array.from({ length: to - from + 1 }, (_, i) => from + i);
 
-/** Every sequence taking one byte from each range in turn. */
+/** Lists every sequence taking one byte from each range in turn. */
 const product = (...ranges: number[][]): number[][] =>
 	ranges.reduce<number[][]>(
 		(acc, r) => acc.flatMap((s) => r.map((b) => [...s, b])),
@@ -25,7 +25,7 @@ const product = (...ranges: number[][]): number[][] =>
 	);
 
 /**
- * The lead bytes in the order their characters are taken, first one wins where several byte
+ * Lists the lead bytes in the order their characters are taken, first one wins where several byte
  * sequences read as the same character: as the WHATWG encoders choose, Shift_JIS's NEC-selected
  * IBM rows (0xED, 0xEE) after the IBM ones, Big5's HKSCS rows (below 0xA1) after Big5's own.
  */
@@ -38,7 +38,7 @@ function leads(encoding: string): number[] {
 }
 
 /**
- * Every byte sequence of the encoding's shapes, decoded at once: each followed by a line feed,
+ * Decodes every byte sequence of the encoding's shapes at once: each followed by a line feed,
  * which no lead or trail byte is, so a sequence that doesn't decode can't eat the next one.
  */
 function decodeAll(encoding: string, sequences: number[][]): string[] {
@@ -52,12 +52,12 @@ function decodeAll(encoding: string, sequences: number[][]): string[] {
 	return new TextDecoder(encoding).decode(buf).split('\n');
 }
 
-/** What a decoder reads bytes it can't decode as. */
+/** Holds what a decoder reads bytes it can't decode as. */
 const REPLACEMENT = String.fromCodePoint(0xfffd);
 
 const tables = new Map<string, Map<string, number[]>>();
 
-/** What each character the encoding decodes was read from, by inverting the browser's decoder. */
+/** Maps each character the encoding decodes to what it was read from, by inverting the browser's decoder. */
 function table(encoding: string): Map<string, number[]> {
 	const known = tables.get(encoding);
 	if (known) return known;
@@ -100,7 +100,7 @@ function gb18030Supplementary(cp: number): number[] {
 const ESC_ASCII = [0x1b, 0x28, 0x42];
 const ESC_JIS0208 = [0x1b, 0x24, 0x42];
 
-/** ISO-2022-JP: ASCII, and JIS X 0208 (EUC-JP's two-byte rows less 0x80) between escapes. */
+/** Encodes ISO-2022-JP: ASCII, and JIS X 0208 (EUC-JP's two-byte rows less 0x80) between escapes. */
 function iso2022jp(text: string): Encoded {
 	const euc = table('euc-jp');
 	const out: number[] = [];
@@ -134,7 +134,7 @@ function utf16(text: string, bigEndian: boolean, bom: boolean): Encoded {
 }
 
 /**
- * Text as the bytes of the encoding it was read as, with the byte-order mark it had. Browsers
+ * Writes text as the bytes of the encoding it was read as, with the byte-order mark it had. Browsers
  * only encode UTF-8, so the other encodings write what their decoders read: a file saved
  * unchanged keeps its bytes.
  */

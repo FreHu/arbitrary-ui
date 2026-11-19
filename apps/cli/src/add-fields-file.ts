@@ -1,5 +1,5 @@
-// A data file on disk again, with the columns its hints add written in as real fields (see
-// core's data-copy.ts): the same hints the export would use, nothing beside the copy.
+// Writes a data file back to disk with the columns its hints add as real fields (see
+// core's data-copy.ts), using the same hints the export would, and nothing beside the copy.
 import {
 	copyWithAddedFields,
 	type DataCopy
@@ -9,7 +9,7 @@ import { readDocument, type ReadOptions } from './export-file';
 
 export interface AddedFieldsFile {
 	copy: DataCopy;
-	/** Hint errors, and what the copy leaves out of the file. */
+	/** Holds hint errors, and what the copy leaves out of the file. */
 	warnings: string[];
 }
 
@@ -45,7 +45,7 @@ export async function addFieldsFile(
 }
 
 /**
- * What the tables gained, a line per table, the tables in every row as one:
+ * Lists what the tables gained, a line per table, the tables in every row as one:
  * `$.orders: customer.name`, `$.orders[].lines: total_EUR`.
  */
 export function addedLines(copy: DataCopy): string[] {

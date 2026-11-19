@@ -1,8 +1,8 @@
-// A visualizer written as a fragment shader, in Shadertoy's terms: `mainImage(out vec4, in vec2)`
+// Runs a visualizer written as a fragment shader, in Shadertoy's terms: `mainImage(out vec4, in vec2)`
 // reading `iTime`, `iResolution` and the sound as `iChannel0`. It runs on the GPU, where it can
 // read only what it's handed and write only pixels: no page, no files, no network.
 
-/** The sound as Shadertoy hands it: 512 × 2, the spectrum in the top row, the waveform under it. */
+/** Holds the width of the sound as Shadertoy hands it: 512 × 2, the spectrum in the top row, the waveform under it. */
 export const SOUND_WIDTH = 512;
 
 const HEADER = `#version 300 es
@@ -38,7 +38,7 @@ const MAX_PIXELS = 1280 * 720;
 export type ShaderProblem =
 	{ kind: 'compile'; log: string } | { kind: 'unavailable' } | { kind: 'lost' };
 
-/** A shader drawing on a canvas, fed the sound each frame. */
+/** Runs a shader drawing on a canvas, fed the sound each frame. */
 export class ShaderRun {
 	readonly problem: ShaderProblem | undefined;
 	#gl: WebGL2RenderingContext | undefined;
@@ -162,7 +162,7 @@ export class ShaderRun {
 		gl.drawArrays(gl.TRIANGLES, 0, 3);
 	}
 
-	/** The spectrum squeezed into 512 columns (the loudest of each run of bins), the waveform's first 512 samples. */
+	/** Reads the spectrum squeezed into 512 columns (the loudest of each run of bins), the waveform's first 512 samples. */
 	#readSound() {
 		const a = this.analyser;
 		a.getByteFrequencyData(this.#bins);

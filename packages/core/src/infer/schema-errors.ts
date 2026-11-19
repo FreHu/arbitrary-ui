@@ -1,8 +1,8 @@
-// A schema error (validate.ts) in the reader's language: what the schema expects at the value.
+// Words a schema error (validate.ts) in the reader's language: what the schema expects at the value.
 import { listOf, t } from '../i18n/language.svelte';
 import type { SchemaError } from './validate';
 
-/** At most this many allowed values named; past it, the list ends in "…". */
+/** Limits the allowed values named; past it, the list ends in "…". */
 const MAX_NAMED = 8;
 
 const TYPES = {
@@ -20,7 +20,7 @@ const typeName = (type: unknown) =>
 		? t(TYPES[type as keyof typeof TYPES])
 		: String(type);
 
-/** An allowed value as the reader reads it: text quoted, anything else as JSON writes it. */
+/** Writes an allowed value as the reader reads it: text quoted, anything else as JSON writes it. */
 const allowedValue = (v: unknown) =>
 	typeof v === 'string'
 		? t('schemaError.quoted', { value: v })
@@ -32,7 +32,7 @@ function allowed(values: unknown[]): string {
 	return listOf(named, 'disjunction');
 }
 
-/** Required fields an object leaves out, for its title: “id” and “status”. */
+/** Names the required fields an object leaves out, for its title: “id” and “status”. */
 export const missingFieldsText = (keys: string[]) =>
 	t('schemaError.missingFields', {
 		fields: listOf(
@@ -42,7 +42,7 @@ export const missingFieldsText = (keys: string[]) =>
 		count: keys.length
 	});
 
-/** A required column a table's rows leave out, for its header: how many rows lack it. */
+/** Names a required column a table's rows leave out, for its header, saying how many rows lack it. */
 export const missingColumnText = (key: string, rows: number) =>
 	t('schemaError.missingColumn', {
 		column: t('schemaError.quoted', { value: key }),

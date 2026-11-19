@@ -1,4 +1,4 @@
-// XML examples as a host shows them: read by name, and laid out by the same views JSON gets.
+// Checks XML examples as a host shows them: read by name, and laid out by the same views JSON gets.
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
@@ -23,7 +23,7 @@ const doc = (text: string, name: string): ViewerDoc => ({
 	language: 'en'
 });
 
-/** Each table on the page: its headings, and how many rows it shows. */
+/** Lists each table on the page: its headings, and how many rows it shows. */
 const tables = () =>
 	[...document.querySelectorAll<HTMLTableElement>('.au-table')].map((t) => ({
 		headings: [...t.querySelectorAll('thead th')]
@@ -32,7 +32,7 @@ const tables = () =>
 		rows: t.querySelectorAll(':scope > tbody > tr').length
 	}));
 
-/** The table whose headings include all of `names`. */
+/** Finds the table whose headings include all of `names`. */
 const tableWith = (...names: string[]) =>
 	tables().find((t) =>
 		names.every((n) => t.headings.some((h) => h.startsWith(n)))

@@ -1,4 +1,4 @@
-// Files and media in values: media types, file names beside a stated type, images by link, by
+// Recognises files and media in values: media types, file names beside a stated type, images by link, by
 // path or carried in the string.
 import { binaryImageOf, imageOf } from './encoded';
 import { formatBytes } from './bytes-and-rates';
@@ -8,7 +8,7 @@ import { t } from '../i18n/language.svelte';
 
 const IMAGE_EXT = /\.(png|jpe?g|gif|webp|avif|svg|bmp|ico)(\?.*)?$/i;
 
-/** Fields beside a file's path that state its media type (`image/jpeg`). */
+/** Lists the fields beside a file's path that state its media type (`image/jpeg`). */
 const MEDIA_TYPE_KEYS = [
 	'mimeType',
 	'mime_type',
@@ -18,13 +18,13 @@ const MEDIA_TYPE_KEYS = [
 	'type'
 ];
 const MEDIA_TYPE = /^[a-z]+\/[a-z0-9][\w.+-]*$/i;
-/** A media type itself (`image/webp`): a type field's value, never a path to a file. */
+/** Decides whether a string is a media type itself (`image/webp`): a type field's value, never a path to a file. */
 export const isMediaType = (s: string) => MEDIA_TYPE.test(s);
-/** A value a stated type speaks for: a file's name, with an extension (`holiday.mp3`), not a media type or a caption (`Kettle`). */
+/** Decides whether a value is one a stated type speaks for: a file's name, with an extension (`holiday.mp3`), not a media type or a caption (`Kettle`). */
 export const asFile = (s: string) =>
 	/\.[a-z0-9]{1,5}$/i.test(s) && !isMediaType(s);
 
-/** The media type an object states for the file it names, beside it; `type: "admin"` isn't one. */
+/** Finds the media type an object states for the file it names, beside it; `type: "admin"` isn't one. */
 export function statedType(parent: unknown): string | undefined {
 	if (typeof parent !== 'object' || parent === null) return undefined;
 	const p = parent as Record<string, unknown>;
@@ -34,7 +34,7 @@ export function statedType(parent: unknown): string | undefined {
 	}
 }
 
-/** `video/mp4; codecs="avc1.64001F"`: a registered top-level type, a subtype, parameters. */
+/** Matches `video/mp4; codecs="avc1.64001F"`: a registered top-level type, a subtype, parameters. */
 export const MIME_RE =
 	/^(application|audio|font|image|message|model|multipart|text|video)\/[\w.+-]{1,100}(\s*;[^\n]{0,500})?$/i;
 
@@ -52,11 +52,11 @@ const IMAGE_KEY = new Set([
 	'banner'
 ]);
 
-/** Whether a web address is a picture's: by its extension, or a key that names one (`avatar`). */
+/** Decides whether a web address is a picture's: by its extension, or a key that names one (`avatar`). */
 export const isImageLink = (s: string, words: string[]): boolean =>
 	IMAGE_EXT.test(s) || words.some((w) => IMAGE_KEY.has(w));
 
-/** A picture's path beside the data file, read from its folder when the host can. */
+/** Formats a picture's path beside the data file, read from its folder when the host can. */
 export function localImage(s: string, parent: unknown): Formatted | undefined {
 	const local = localPath(s);
 	const stated = asFile(s) ? statedType(parent) : undefined;
@@ -71,7 +71,7 @@ export function localImage(s: string, parent: unknown): Formatted | undefined {
 	return undefined;
 }
 
-/** An image carried in the string itself, captioned "PNG · 126 KB" instead of its base64. */
+/** Formats an image carried in the string itself, captioned "PNG · 126 KB" instead of its base64. */
 export function imageFormatted(
 	s: string,
 	o: FormatOptions

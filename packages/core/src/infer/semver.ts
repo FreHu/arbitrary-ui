@@ -1,4 +1,4 @@
-// Semantic versions (`1.4.2`, `v2.0.0-rc.1+build.5`), compared by semver's precedence rules.
+// Compares semantic versions (`1.4.2`, `v2.0.0-rc.1+build.5`), compared by semver's precedence rules.
 
 const SEMVER =
 	/^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9a-z-]+(?:\.[0-9a-z-]+)*))?(?:\+[0-9a-z-]+(?:\.[0-9a-z-]+)*)?$/i;
@@ -17,12 +17,12 @@ export function parseSemver(s: string): Semver | undefined {
 	};
 }
 
-/** One comparator of a range: `^1.2.3`, `~1.2`, `>=18`, `1.x`, `*`. */
+/** Matches one comparator of a range: `^1.2.3`, `~1.2`, `>=18`, `1.x`, `*`. */
 const COMPARATOR =
 	/^(?:[~^]|[<>]=?|=)?v?(?:\d+|[x*])(?:\.(?:\d+|[x*])){0,2}(?:-[0-9a-z.-]+)?(?:\+[0-9a-z.-]+)?$/i;
 
 /**
- * What a dependency list pins a package to: a version or a range of them, as npm and composer
+ * Decides whether a string pins a package to a version or a range of them, as npm and composer
  * write it (`^1.2.3`, `>=1.2 <2`, `1.x || 2.x`, `1.0 - 2.0`, `*`, `latest`, `workspace:^`).
  */
 export function isVersionSpec(s: string): boolean {
@@ -40,7 +40,7 @@ export function isVersionSpec(s: string): boolean {
 const isNumeric = (p: string) => /^\d+$/.test(p);
 
 /**
- * Major, minor, patch as numbers; a pre-release before its release (`1.0.0-rc.1` < `1.0.0`);
+ * Compares major, minor, patch as numbers; a pre-release before its release (`1.0.0-rc.1` < `1.0.0`);
  * pre-release parts numerically when numbers, which come before words. Build data doesn't count.
  */
 export function compareSemver(a: Semver, b: Semver): number {

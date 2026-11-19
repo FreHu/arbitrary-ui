@@ -1,24 +1,24 @@
 import { onEscape } from './floating';
 import { shadowOf } from './shadow';
 
-/** How long a pointer rests on an element, and the page rests from scrolling, before its tooltip shows. */
+/** Sets how long a pointer rests on an element, and the page rests from scrolling, before its tooltip shows. */
 export const DELAY = 300;
 /** Moving from one tooltip to the next within this shows the next at once. */
 const SKIP_DELAY = 400;
 /** A finger held this long shows the tooltip. */
 const LONG_PRESS = 500;
 const GAP = 6;
-/** Elements whose list opens below them, where their tooltip goes above. */
+/** Selects elements whose list opens below them, where their tooltip goes above. */
 const FIELDS = 'select, input, textarea';
 const EDGE = 8;
 
-/** When the pointer last left a shown tooltip's element: the next one then shows at once. */
+/** Records when the pointer last left a shown tooltip's element: the next one then shows at once. */
 let lastLeft = 0;
-/** When anything on the page last scrolled. */
+/** Records when anything on the page last scrolled. */
 let scrolledAt = 0;
 let watching = false;
 
-/** One listener for every tooltip: while the page scrolls, elements pass under a still pointer. */
+/** Adds one listener for every tooltip: while the page scrolls, elements pass under a still pointer. */
 function watchScrolling() {
 	if (watching) return;
 	watching = true;
@@ -28,7 +28,7 @@ function watchScrolling() {
 }
 
 /**
- * A tooltip that shows on hover, on keyboard focus and on a long press, unlike `title`, which
+ * Adds a tooltip that shows on hover, on keyboard focus and on a long press, unlike `title`, which
  * shows on hover alone. Esc hides it. It never takes a click or the pointer: what is under it stays
  * reachable. Drawn in the top layer inside the nearest `.au-root`, so it takes that viewer's
  * theme, and inside a shadow root when the viewer is in one. Screen readers get the text as the

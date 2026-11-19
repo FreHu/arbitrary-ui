@@ -13,17 +13,17 @@ export type CodeLang = 'css' | 'html' | 'xml' | 'sql';
 const MIN_LENGTH = 80;
 
 /**
- * A selector and its body, both bounded: unbounded, a long run without a brace makes the regex
+ * Matches a selector and its body, both bounded: unbounded, a long run without a brace makes the regex
  * retry from every position, and two million characters take minutes.
  */
 const CSS_RULE = /[^{};]{1,300}\{([^{}]{0,2000})\}/g;
 const DECLARATION = /[a-z-]+\s*:/i;
 /**
- * A rule opening the string with three declarations: one rule can run past what is read
+ * Matches a rule opening the string with three declarations: one rule can run past what is read
  * (a theme's thousands of custom properties), so its closing brace is never seen.
  */
 const OPENING_RULE = /^[^{};]{1,300}\{(?:\s*[\w-]+\s*:[^;{}]{1,500};){3}/;
-/** Enough to recognise code by; the checks never read further. */
+/** Limits how much is read to recognise code by; the checks never read further. */
 const HEAD = 4000;
 const SQL_START =
 	/^\s*(select\b[\s\S]+\bfrom\b|with\s+\w+\s+as\s*\(|insert\s+into\b|update\s+\S+\s+set\b|delete\s+from\b|create\s+(or\s+replace\s+)?(table|view|index|function|procedure)\b|alter\s+table\b)/i;
@@ -123,7 +123,7 @@ const VOID = new Set([
 	'wbr'
 ]);
 
-/** One tag per line, nested tags indented; text between tags on its own line. */
+/** Puts one tag per line with nested tags indented, and text between tags on its own line. */
 function formatMarkup(s: string): string {
 	const out: string[] = [];
 	let depth = 0;
@@ -148,7 +148,7 @@ function formatMarkup(s: string): string {
 const SQL_CLAUSE =
 	/\b(select|from|where|group by|order by|having|limit|offset|union( all)?|values|set|returning|(left |right |full |inner |cross |outer )*join|on conflict)\b/gi;
 
-/** A new line before each clause, outside quoted strings. */
+/** Starts a new line before each clause, outside quoted strings. */
 function formatSql(s: string): string {
 	const parts = s.split(/('(?:[^']|'')*'|"(?:[^"]|"")*")/);
 	return parts
@@ -172,7 +172,7 @@ export const CODE_NAMES: Record<CodeLang, string> = {
 const isCodeLang = (s: string): s is CodeLang => s in CODE_NAMES;
 
 /**
- * Code in a language its file or hints name (`ts`, `css`): a block labelled by it ("TS · 2 KB"),
+ * Shows code in a language its file or hints name (`ts`, `css`) as a block labelled by it ("TS · 2 KB"),
  * coloured where the language is one it knows, as written otherwise. Never guessed past.
  */
 export function codeAs(
@@ -193,7 +193,7 @@ export function codeAs(
 	};
 }
 
-/** Code in a string, in a language it knows, as a block with "CSS · 6 KB" to label it. */
+/** Shows code in a string, in a language it knows, as a block with "CSS · 6 KB" to label it. */
 export function codeIn(s: string, o: FormatOptions): Formatted | undefined {
 	const lang = detectCode(s);
 	if (!lang) return undefined;

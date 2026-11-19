@@ -3,7 +3,7 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 
 	/**
-	 * Strip above the preview while what the reader changed in its tables isn't in the hints:
+	 * Shows a strip above the preview while what the reader changed in its tables isn't in the hints:
 	 * Save to hints writes it there, Always save does so and turns on saving at once for every
 	 * file, Discard goes back to what the hints say.
 	 */
@@ -16,7 +16,7 @@
 		/** The hints aren't JSON, so nothing can be written into them. */
 		invalid?: boolean;
 		onsave: () => void;
-		/** Unset where the host keeps no such setting. */
+		/** Is left unset where the host keeps no such setting. */
 		onalways?: () => void;
 		ondiscard: () => void;
 	} = $props();

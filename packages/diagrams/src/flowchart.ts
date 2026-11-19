@@ -1,4 +1,4 @@
-// Mermaid's flowcharts (```mermaid with `flowchart` or `graph`), read into nodes, edges and
+// Reads Mermaid's flowcharts (```mermaid with `flowchart` or `graph`) into nodes, edges and
 // subgraphs: the syntax people and LLMs write, by Mermaid's documentation
 // (https://mermaid.js.org/syntax/flowchart.html). A line it can't read makes the whole chart
 // unread: the block then shows as its code, which is better than a drawing that's wrong.
@@ -21,7 +21,7 @@ export type Shape =
 	| 'parallelogram-alt'
 	| 'trapezoid'
 	| 'trapezoid-alt'
-	// A state diagram's (states.ts): its start dot, end bullseye, fork or join bar, and a note.
+	// Marks a state diagram's (states.ts) shapes: its start dot, end bullseye, fork or join bar, and a note.
 	| 'start'
 	| 'end'
 	| 'fork'
@@ -29,14 +29,14 @@ export type Shape =
 
 export interface FlowNode {
 	id: string;
-	/** Its text, lines split where the source breaks them (`<br>`). */
+	/** Holds its text, lines split where the source breaks them (`<br>`). */
 	label: string;
 	shape: Shape;
-	/** The subgraph it's in. */
+	/** Names the subgraph it's in. */
 	parent?: string;
 }
 
-/** How an edge ends: `-->` an arrow, `--o` a circle, `--x` a cross, `---` nothing. */
+/** Says how an edge ends: `-->` an arrow, `--o` a circle, `--x` a cross, `---` nothing. */
 export type EdgeEnd = 'none' | 'arrow' | 'circle' | 'cross';
 
 export interface FlowEdge {
@@ -46,7 +46,7 @@ export interface FlowEdge {
 	line: 'solid' | 'dotted' | 'thick' | 'invisible';
 	start: EdgeEnd;
 	end: EdgeEnd;
-	/** Ranks it spans at least: `-->` 1, `--->` 2. */
+	/** Holds the ranks it spans at least: `-->` 1, `--->` 2. */
 	length: number;
 }
 
@@ -66,11 +66,11 @@ export interface Flowchart {
 const HEADER =
 	/^(?:flowchart|graph)(?:[ \t]+(TB|TD|BT|RL|LR))?[ \t]*;?[ \t]*$/i;
 
-/** Lines that style or link what's drawn, or describe it for screen readers: read and left out. */
+/** Matches lines that style or link what's drawn, or describe it for screen readers: read and left out. */
 const IGNORED =
 	/^(?:classDef|class|style|linkStyle|click|accTitle|accDescr|direction)\b/;
 
-/** The chart `text` holds, or undefined when it isn't a flowchart this reads whole. */
+/** Returns the chart `text` holds, or undefined when it isn't a flowchart this reads whole. */
 export function parseFlowchart(text: string): Flowchart | undefined {
 	const lines = statements(text);
 	const header = HEADER.exec(lines.shift() ?? '');
@@ -82,7 +82,7 @@ export function parseFlowchart(text: string): Flowchart | undefined {
 	return chart.done();
 }
 
-/** The text's statements: one a line, or several split by `;`, comments and blank lines left out. */
+/** Splits the text into statements: one a line, or several split by `;`, comments and blank lines left out. */
 function statements(text: string): string[] {
 	return text
 		.replace(/\r\n?/g, '\n')
@@ -93,10 +93,10 @@ function statements(text: string): string[] {
 		.filter((s) => !s.startsWith('%%'));
 }
 
-/** An id: letters and digits in any script, `_`, and `-` or `.` that don't start an edge. */
+/** Matches an id: letters and digits in any script, `_`, and `-` or `.` that don't start an edge. */
 const ID = /^[\p{L}\p{N}_](?:[\p{L}\p{N}_]|-(?![-.>])|\.(?![-.]))*/u;
 
-/** A shape's brackets, longest first so `((` isn't read as `(`. */
+/** Lists a shape's brackets, longest first so `((` isn't read as `(`. */
 const SHAPES: [open: string, close: string, shape: Shape][] = [
 	['(((', ')))', 'double-circle'],
 	['([', '])', 'stadium'],
@@ -115,7 +115,7 @@ const SHAPES: [open: string, close: string, shape: Shape][] = [
 ];
 
 /**
- * The shape `s` opens with `open`, closed by whichever of that opening's closings comes first:
+ * Returns the shape `s` opens with `open`, closed by whichever of that opening's closings comes first:
  * `[/Trap\]` is a trapezoid, though a `/]` comes later in the line.
  */
 function closedShape(
@@ -141,7 +141,7 @@ function closedShape(
 	return best;
 }
 
-/** The `@{ shape: … }` names, by the shape they're drawn as; any other is a rectangle. */
+/** Maps the `@{ shape: … }` names to the shape they're drawn as; any other is a rectangle. */
 const NAMED_SHAPES: Record<string, Shape> = {
 	rect: 'rect',
 	rounded: 'round',
@@ -190,11 +190,11 @@ interface Edge {
 	end: EdgeEnd;
 	length: number;
 	label?: string;
-	/** Characters it took. */
+	/** Counts the characters it took. */
 	size: number;
 }
 
-/** An edge at the start of `s`: `-->`, `-.->`, `==>`, `~~~`, with markers, labels inside or after. */
+/** Reads an edge at the start of `s`: `-->`, `-.->`, `==>`, `~~~`, with markers, labels inside or after. */
 function readEdge(s: string): Edge | undefined {
 	const edge = plainEdge(s) ?? labelledEdge(s);
 	// A start marker is one only where an end marker matches it (`<-->`, `o--o`): else `o` is a node.
@@ -210,7 +210,7 @@ function readEdge(s: string): Edge | undefined {
 
 const marker = (m: string | undefined): EdgeEnd => (m ? MARKER[m] : 'none');
 
-/** `-->`, `---`, `-.->`, `==>`, `~~~`; `--` and `==` alone open a label instead. */
+/** Reads `-->`, `---`, `-.->`, `==>`, `~~~`; `--` and `==` alone open a label instead. */
 function plainEdge(s: string): Edge | undefined {
 	let m: RegExpExecArray | null;
 	if ((m = /^~{3,}/.exec(s)))
@@ -243,7 +243,7 @@ function plainEdge(s: string): Edge | undefined {
 	return undefined;
 }
 
-/** An edge with its label inside: `-- text -->`, `-. text .->`, `== text ==>`. */
+/** Reads an edge with its label inside: `-- text -->`, `-. text .->`, `== text ==>`. */
 function labelledEdge(s: string): Edge | undefined {
 	const m =
 		/^([<ox])?(--|-\.|==)[ \t]+([^\s\-=.>][^]*?)[ \t]+(?:(-{2,})|\.(-+)|(={2,}))([>ox])?(?=[\s\p{L}\p{N}_"&]|$)/u.exec(
@@ -269,7 +269,7 @@ function labelledEdge(s: string): Edge | undefined {
 	};
 }
 
-/** A label as written: quotes off, `<br>` a line break, Mermaid's `#quot;` codes and markdown marks resolved. */
+/** Reads a label as written: quotes off, `<br>` a line break, Mermaid's `#quot;` codes and markdown marks resolved. */
 function labelText(raw: string): string {
 	let s = raw.trim();
 	if (s.startsWith('"') && s.endsWith('"') && s.length >= 2) s = s.slice(1, -1);
@@ -320,7 +320,7 @@ class Builder {
 		return true;
 	}
 
-	/** `A & B --> C -.-> D`: groups of nodes joined by edges, each group to the next. */
+	/** Reads `A & B --> C -.-> D`: groups of nodes joined by edges, each group to the next. */
 	private chain(line: string): boolean {
 		let rest = line;
 		let previous: string[] | undefined;
@@ -348,7 +348,7 @@ class Builder {
 		}
 	}
 
-	/** A node at the start of `s`: its id, a shape and text, a `:::class`; declared the first time. */
+	/** Reads a node at the start of `s`: its id, a shape and text, a `:::class`; declared the first time. */
 	private node(s: string): { id: string; size: number } | undefined {
 		const id = ID.exec(s)?.[0];
 		if (!id || this.clusters.some((c) => c.id === id)) return undefined;

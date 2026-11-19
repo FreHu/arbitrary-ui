@@ -12,26 +12,26 @@ import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
 import type { RenderSettings } from './context';
 import { offerViewEdits } from './view-edits-offer.svelte';
 
-/** The rules the reader can turn on and off from a comparison's menu. */
+/** Names the rules the reader can turn on and off from a comparison's menu. */
 export type Toggle = 'ignoreCase' | 'trim' | 'unordered';
 export const TOGGLES: readonly Toggle[] = ['ignoreCase', 'trim', 'unordered'];
 
 export interface ComparisonHost {
 	settings: RenderSettings;
-	/** Where the comparison is, and its hint. */
+	/** Holds where the comparison is, and its hint. */
 	path: () => Path;
 	hint: () => Hint | undefined;
-	/** How far below the comparison each compared side's values sit (see compareRules). */
+	/** Holds how far below the comparison each compared side's values sit (see compareRules). */
 	sides: 1 | 2;
 }
 
 /**
- * A comparison's rules: the hints' `compare` on it, with what the reader changed from its menu
+ * Holds a comparison's rules: the hints' `compare` on it, with what the reader changed from its menu
  * over them until Save to hints writes it there.
  */
 export class ComparisonRules {
 	#o: ComparisonHost;
-	/** What the reader changed, over the hints' options; `undefined` or `false` takes one out. */
+	/** Holds what the reader changed, over the hints' options; `undefined` or `false` takes one out. */
 	changed = $state<Partial<Record<keyof CompareHint, unknown>>>({});
 
 	constructor(o: ComparisonHost) {
@@ -39,13 +39,13 @@ export class ComparisonRules {
 		offerViewEdits(o.settings, () => this.edits);
 	}
 
-	/** The hints' options on the comparison itself. */
+	/** Holds the hints' options on the comparison itself. */
 	readonly hinted = $derived.by((): CompareHint => {
 		const c = this.#o.hint()?.compare;
 		return c ? c : {};
 	});
 
-	/** The options in force: the hints', with the reader's over them. */
+	/** Works out the options in force: the hints', with the reader's over them. */
 	readonly current = $derived.by((): CompareHint => {
 		const out: Record<string, unknown> = { ...this.hinted };
 		for (const [k, v] of Object.entries(this.changed))
@@ -64,7 +64,7 @@ export class ComparisonRules {
 		);
 	});
 
-	/** How many of the menu's rules are on. */
+	/** Counts the menu's rules that are on. */
 	readonly count = $derived(
 		TOGGLES.filter((k) => this.current[k]).length
 			+ (this.current.tolerance !== undefined ? 1 : 0)
@@ -74,7 +74,7 @@ export class ComparisonRules {
 		this.changed = { ...this.changed, [option]: value };
 	}
 
-	/** The reader's changes as an edit to the hints: the comparison's `compare`, whole. */
+	/** Turns the reader's changes into an edit to the hints: the comparison's `compare`, whole. */
 	readonly edits = $derived.by((): HintEdit[] => {
 		if (this.#o.hint()?.compare === false) return [];
 		const was = JSON.stringify(sorted(this.hinted));

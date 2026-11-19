@@ -1,4 +1,4 @@
-// A value as the page's table shows it: whether it shows as a table at all, and the columns its
+// Reads a value as the page's table shows it: whether it shows as a table at all, and the columns its
 // hints add (pulled-up fields, then converted money), as ColumnModel builds them. What reads a
 // document the way the page does (the report, the data copy with added fields) starts here.
 import { structureViewOf } from '../plugins';
@@ -26,14 +26,14 @@ import {
 import { normalizeRefs } from './refs';
 import { shapeFor, type ColumnKey, type Row, type Shape } from './shape';
 
-/** Past this, nesting isn't searched for tables: none sits this deep. */
+/** Limits how deep nesting is searched for tables: none sits this deep. */
 export const MAX_TABLE_DEPTH = 500;
 
-/** Each place's hint, the page's over `under`'s. */
+/** Gives each place's hint, the page's over `under`'s. */
 export type HintAt = (path: Path) => Hint | undefined;
 
 /**
- * `value` read as the viewer reads it (masks applied, wrappers unwrapped), and the hint at each
+ * Reads `value` as the viewer does (masks applied, wrappers unwrapped), and gives the hint at each
  * place. `under` is a schema's hints and a YAML file's comments, which `hints` override.
  */
 export function readAsShown(
@@ -53,20 +53,20 @@ export function readAsShown(
 export interface ShownTable {
 	shape: Extract<Shape, { kind: 'table' }>;
 	hint: Hint | undefined;
-	/** The data's columns with the pulled-up fields among them, before any conversion. */
+	/** Lists the data's columns with the pulled-up fields among them, before any conversion. */
 	ordered: ColumnKey[];
-	/** The columns hinted to convert, by column. */
+	/** Holds the columns hinted to convert, by column. */
 	conversions: Map<string, Conversion>;
-	/** Every row with the fields pulled up and converted. */
+	/** Holds every row with the fields pulled up and converted. */
 	rows: Row[];
-	/** Each converted column, by the column it converts. */
+	/** Holds each converted column, by the column it converts. */
 	converted: Map<string, ColumnKey>;
-	/** Every column, in the table's order. */
+	/** Lists every column, in the table's order. */
 	columns: ColumnKey[];
 }
 
 /**
- * The table `value` shows as at `path`, or undefined when it shows some other way: a plugin's
+ * Finds the table `value` shows as at `path`, or undefined when it shows some other way: a plugin's
  * view in its place, a comparison, not a table at all, or a pivot.
  */
 export function shownTable(

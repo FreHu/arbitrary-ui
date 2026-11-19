@@ -23,7 +23,7 @@
 
 	const count = countFormatter();
 
-	/** Beyond this the rows get too thin to compare; the table has the rest. */
+	/** Limits the rows drawn: beyond this they get too thin to compare; the table has the rest. */
 	const LIMIT = 40;
 	const shown = $derived(groups.slice(0, LIMIT));
 	const more = $derived(groups.length - shown.length);
@@ -47,13 +47,13 @@
 	const lows = $derived(whiskers.min);
 	const highs = $derived(whiskers.max);
 	const pad = $derived((highs - lows) * 0.15);
-	/** Rounded out to round numbers, so the scale's ends read as such. */
+	/** Rounds out to round numbers, so the scale's ends read as such. */
 	const scale = $derived(
 		axis(Math.max(ends.min, lows - pad), Math.min(ends.max, highs + pad))
 	);
 	const { lo, hi, at } = $derived(percentScale(scale.min, scale.max));
 
-	/** Label, track, median; the scale's ends under the tracks. */
+	/** Lays out label, track, median; the scale's ends under the tracks. */
 	const rows = new ChartRows(() => shown.map((g) => g.label));
 	const x = (v: number) => rows.x(at(v));
 	const mid = (i: number) => rowY(i) + ROW / 2;
@@ -62,7 +62,7 @@
 
 	const tip = new PointerTip<number>();
 
-	/** Its figures as CSV: a line a group. */
+	/** Turns its figures into CSV: a line a group. */
 	const csvRows = () => [
 		[
 			t('chart.csvGroup'),

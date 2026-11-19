@@ -1,4 +1,4 @@
-// Units a key ends in (`weightKg`, `distance_km`, `tempC`), as the units Intl can format.
+// Reads the units a key ends in (`weightKg`, `distance_km`, `tempC`), as the units Intl can format.
 
 const UNITS: Record<string, string> = {
 	kg: 'kilogram',
@@ -70,7 +70,7 @@ const TEMPERATURE = ['temp', 'temperature'];
 const VOLUME = ['volume', 'capacity', 'fuel', 'water'];
 
 /**
- * One-letter units, each only after a word for what it measures: `weightG` but not `colorG` (a
+ * Lists one-letter units, each only after a word for what it measures: `weightG` but not `colorG` (a
  * channel), `elevationM` but not `populationM` (millions) or `delayM` (minutes).
  */
 const ONE_LETTER: Record<string, [unit: string, after: Set<string>]> = {
@@ -92,11 +92,11 @@ const GALLONS: Record<string, Unit> = {
 	imperial: { label: 'imp gal' }
 };
 
-/** A unit Intl formats, or a label shown as written after the number. */
+/** Describes a unit Intl formats, or a label shown as written after the number. */
 export type Unit = { intl: string } | { label: string };
 
 /**
- * The unit a key's last word names, as a suffix: `weightKg`, not `kg` alone. A one-letter unit
+ * Finds the unit a key's last word names, as a suffix: `weightKg`, not `kg` alone. A one-letter unit
  * needs a word for its dimension before it (ONE_LETTER); a gallon that doesn't say which shows
  * as written.
  */

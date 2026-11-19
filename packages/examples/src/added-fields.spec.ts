@@ -1,4 +1,4 @@
-// The copy with added fields over real examples: what the table adds is in every row, and what
+// Checks the copy with added fields over real examples: what the table adds is in every row, and what
 // the file held is still there.
 import { describe, expect, it } from 'vitest';
 import { copyWithAddedFields } from '@arbitrary-ui/core/infer/data-copy';

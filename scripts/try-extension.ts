@@ -17,7 +17,7 @@ import type { Page } from 'playwright';
 import { launchExtension, openSidePanel } from './lib/extension.ts';
 
 const root = join(import.meta.dirname, '..');
-/** Granted, as "Always on" grants a site. */
+/** Is granted, as "Always on" grants a site. */
 const SITE = 'https://shop.test';
 const OTHER = 'https://other.test';
 
@@ -47,7 +47,7 @@ const page = `<!doctype html><title>Old shop admin</title>
 </script>`;
 
 /**
- * A server-rendered product page: it loads no JSON, and its schema.org blocks are all the data it
+ * Holds a server-rendered product page: it loads no JSON, and its schema.org blocks are all the data it
  * has. Two blocks, as a page with two plugins writes them, nodes naming each other by @id; and a
  * third that isn't JSON.
  */
@@ -77,7 +77,7 @@ const product = `<!doctype html><title>Kettle</title><h1>Stillwater kettle</h1>
 <script type="application/ld+json">{"@type": "Broken",}</script>`;
 
 /**
- * A server-rendered page that wrote its state in: Next.js' `__NEXT_DATA__` with a TanStack Query
+ * Holds a server-rendered page that wrote its state in: Next.js' `__NEXT_DATA__` with a TanStack Query
  * cache in its page props (as rohlik.cz does), and SvelteKit's copy of a fetch its server made
  * (as huggingface.co/chat does). Neither is a request the page made.
  */
@@ -172,7 +172,7 @@ await ctx.route(`${SITE}/**`, (route) => {
 	return route.fulfill({ contentType: 'text/html', body: page });
 });
 
-/** `fetch` as the browser made it: no script of the extension's has wrapped it. */
+/** Gives `fetch` as the browser made it: no script of the extension's has wrapped it. */
 const untouched = (p: Page) =>
 	p.evaluate(() => String(window.fetch).includes('[native code]'));
 

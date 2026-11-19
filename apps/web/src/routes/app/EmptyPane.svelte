@@ -3,7 +3,7 @@
 	import IconInfo from '~icons/lucide/info';
 
 	/**
-	 * A pane with nothing in it yet, saying what will be there: a large badge, its explanation under
+	 * Shows a pane with nothing in it yet, saying what will be there: a large badge, its explanation under
 	 * it, both centered. `icon` is the badge (information by default).
 	 */
 	let {

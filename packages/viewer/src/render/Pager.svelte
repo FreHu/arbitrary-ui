@@ -9,7 +9,7 @@
 	import IconChevronsRight from '~icons/lucide/chevrons-right';
 
 	/**
-	 * Page buttons, the range shown and rows per page. While selecting, each button names its key
+	 * Shows page buttons, the range shown and rows per page. While selecting, each button names its key
 	 * and does what the key does, moving the active row a page at a time.
 	 */
 	let {
@@ -27,12 +27,12 @@
 		current: number;
 		pageCount: number;
 		rangeText: string;
-		/** Lines in all pages; few enough and there's no size to pick. */
+		/** Counts lines in all pages; few enough and there's no size to pick. */
 		lineCount: number;
 		pageSizes: number[];
 		pageSize: number;
 		selecting: boolean;
-		/** While selecting: there are rows to move between. */
+		/** Marks that, while selecting, there are rows to move between. */
 		canJump: boolean;
 		onpage: (page: number) => void;
 		onjump: (key: JumpKey) => void;

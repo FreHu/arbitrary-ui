@@ -11,7 +11,7 @@
 	import { notCheckedText, percentText } from './quality-words';
 
 	/**
-	 * A song's quality check: a button, then its progress, then what it found; at once when the
+	 * Shows a song's quality check: a button, then its progress, then what it found; at once when the
 	 * list it is in was checked. `src` is the sound as the data writes it.
 	 */
 	let { read, src }: { read: () => Promise<ArrayBuffer>; src: string } =
@@ -25,7 +25,7 @@
 	const result = $derived(
 		known?.phase === 'done' ? known.result : check.result
 	);
-	/** Why there's no verdict: from the list's check, or this one's. */
+	/** Says why there's no verdict: from the list's check, or this one's. */
 	const notChecked = $derived.by((): NotChecked | undefined => {
 		if (known && known.phase !== 'done') return known;
 		if (check.phase === 'failed')
@@ -103,7 +103,7 @@
 			gap: 0.5rem;
 			min-width: 0;
 		}
-		/* At the song's right edge, out of the way of what it says about itself. */
+		/* Sits at the song's right edge, out of the way of what it says about itself. */
 		.tool-row {
 			justify-content: flex-end;
 		}

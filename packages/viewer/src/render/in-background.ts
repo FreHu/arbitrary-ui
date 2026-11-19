@@ -16,7 +16,7 @@ export function inBackground(work: Promise<unknown>, near?: Element | null) {
 }
 
 /**
- * `fn` as an on* handler that starts it in the background: its failure is said near the element
+ * Wraps `fn` as an on* handler that starts it in the background: its failure is said near the element
  * the event came from.
  */
 export function startInBackground<A extends unknown[]>(

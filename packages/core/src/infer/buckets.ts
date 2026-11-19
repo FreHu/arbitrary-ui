@@ -17,7 +17,7 @@ export const DATE_BUCKETS: readonly DateBucket[] = [
 	'year'
 ];
 
-/** The period that gives a handful to a few dozen groups over this span of dates. */
+/** Picks the period that gives a handful to a few dozen groups over this span of dates. */
 export function pickBucket(dates: Date[]): DateBucket {
 	if (dates.length < 2) return 'day';
 	const { min, max } = extent(dates.map((d) => d.getTime()))!;
@@ -29,7 +29,7 @@ export function pickBucket(dates: Date[]): DateBucket {
 	return 'year';
 }
 
-/** Calendar year, month and day of `d` where the reader is (or in `timeZone`). */
+/** Returns the calendar year, month and day of `d` where the reader is (or in `timeZone`). */
 function calendar(d: Date, timeZone?: string) {
 	const f = dateFormat('en-US', {
 		timeZone,
@@ -47,7 +47,7 @@ function calendar(d: Date, timeZone?: string) {
 	};
 }
 
-/** ISO 8601 week: weeks start on Monday, week 1 holds the year's first Thursday. */
+/** Computes the ISO 8601 week: weeks start on Monday, week 1 holds the year's first Thursday. */
 function isoWeek(
 	y: number,
 	m: number,
@@ -85,7 +85,7 @@ export function bucketKey(
 	}
 }
 
-/** `2026-03` → "Mar 2026", `2026-W11` → "Week 11, 2026", in the reader's language. */
+/** Turns `2026-03` into "Mar 2026" and `2026-W11` into "Week 11, 2026", in the reader's language. */
 export function bucketLabel(
 	key: string,
 	bucket: DateBucket,

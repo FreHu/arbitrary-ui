@@ -1,5 +1,5 @@
 /**
- * How fast a search can read every string and number of a large document with no index: a
+ * Measures how fast a search can read every string and number of a large document with no index: a
  * substring (case-sensitive and not) and regular expressions, over the parsed tree each time and
  * over a flat array of the values collected once. Runs in node, then in Chromium in a worker and
  * on the page's main thread, at full speed and with the CPU slowed 4×. Prints medians.
@@ -58,7 +58,7 @@ function bench(text: string, runs: number): Report {
 		else for (const k in v) n += walk((v as Record<string, unknown>)[k], test);
 		return n;
 	};
-	/** Each value as text; with `where`, also the object or array holding it and its key there, to point at a hit. */
+	/** Collects each value as text; with `where`, also the object or array holding it and its key there, to point at a hit. */
 	const collect = (where: boolean) => {
 		const texts: string[] = [];
 		const owners: object[] = [];

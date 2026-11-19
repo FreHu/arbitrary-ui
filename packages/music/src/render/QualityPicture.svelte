@@ -5,7 +5,7 @@
 	import { kHz } from './quality-words';
 
 	/**
-	 * The whole track as a spectrogram: time across, frequency up from 0 to the file's Nyquist
+	 * Draws the whole track as a spectrogram: time across, frequency up from 0 to the file's Nyquist
 	 * frequency on a linear scale, where encoders' cutoffs stand apart; the wall marked.
 	 */
 	let {
@@ -15,7 +15,7 @@
 
 	let canvas = $state<HTMLCanvasElement>();
 	const top = $derived(analysis.sampleRate / 2);
-	/** Lines every 2 kHz, or 5 for a hi-res file, labelled. */
+	/** Lists lines every 2 kHz, or 5 for a hi-res file, labelled. */
 	const ticks = $derived.by(() => {
 		const step = top > 30000 ? 5000 : 2000;
 		const out: number[] = [];
@@ -86,7 +86,7 @@
 			right: 0;
 			border-top: 1px solid rgb(255 255 255 / 0.12);
 			pointer-events: none;
-			/* On a dark chip: over a loud stretch the picture behind is as bright as any text. */
+			/* Sits on a dark chip: over a loud stretch the picture behind is as bright as any text. */
 			& > .axis-label {
 				position: absolute;
 				left: 0.375rem;

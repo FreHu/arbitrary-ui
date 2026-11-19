@@ -1,4 +1,4 @@
-// A data file's text again, with the fields the hints add to its tables written in (see
+// Writes a data file's text again, with the fields the hints add to its tables written in (see
 // added-fields.ts), in the file's own format where that can be written: JSON, YAML, CSV and TSV,
 // JSON lines. A CSV's and a JSON-lines file's own cells are kept as written.
 import { fileTypeOf } from '../plugins';
@@ -15,9 +15,9 @@ import { stringifyYaml, yamlDocumentCount } from './yaml';
 
 export type CopyFormat = 'json' | 'yaml' | 'csv' | 'ndjson';
 
-/** What the copy can't carry over from the file. */
+/** Names what the copy can't carry over from the file. */
 export type CopyLoss =
-	/** JSONC's or YAML's comments; YAML's anchors and quoting too. */
+	/** Marks JSONC's or YAML's comments; YAML's anchors and quoting too. */
 	| 'comments'
 	/** The file's own format can't be written: the copy is JSON or JSON lines. */
 	| 'format';
@@ -25,9 +25,9 @@ export type CopyLoss =
 export interface DataCopy {
 	text: string;
 	format: CopyFormat;
-	/** The copy's file name: the original's stem, `.with-fields`, the format's extension. */
+	/** Gives the copy's file name: the original's stem, `.with-fields`, the format's extension. */
 	name: string;
-	/** The tables that gained fields; none, and the copy holds the data as it was. */
+	/** Lists the tables that gained fields; none, and the copy holds the data as it was. */
 	added: AddedFields[];
 	lost: CopyLoss[];
 }
@@ -37,7 +37,7 @@ export const canCopyWithAddedFields = (name: string) =>
 	!isMarkdownName(name) && !fileTypeOf(name);
 
 /**
- * `text`, read as the app reads a file named `name`, again as text with the columns `hints` add
+ * Reads `text` as the app reads a file named `name` and returns it again as text with the columns `hints` add
  * written into the rows as real fields (see withAddedFields). Undefined for a file it can't copy
  * (canCopyWithAddedFields). Throws as parseResponse does on text it can't read.
  */
@@ -98,14 +98,14 @@ export function copyWithAddedFields(
 	);
 }
 
-/** The indent the text's first nested line uses; none for JSON on one line. */
+/** Finds the indent the text's first nested line uses; none for JSON on one line. */
 function jsonIndent(text: string): string | undefined {
 	const m = /^\s*[[{][ \t]*\r?\n([ \t]+)\S/.exec(text);
 	if (m) return m[1];
 	return /^\s*[[{][ \t]*\r?\n/.test(text) ? '' : undefined;
 }
 
-/** Read as JSONC: plain JSON.parse refuses its comments or trailing commas. */
+/** Decides whether the text must be read as JSONC: plain JSON.parse refuses its comments or trailing commas. */
 function isJsonc(text: string): boolean {
 	try {
 		JSON.parse(text);
@@ -115,7 +115,7 @@ function isJsonc(text: string): boolean {
 	}
 }
 
-/** `values` of the root table's new fields for row `i`. */
+/** Returns the `values` of the root table's new fields for row `i`. */
 function rowValues(rows: unknown[], i: number, fields: readonly string[]) {
 	const row = rows[i];
 	const out: Record<string, unknown> = {};
@@ -123,7 +123,7 @@ function rowValues(rows: unknown[], i: number, fields: readonly string[]) {
 	return out;
 }
 
-/** A CSV or TSV with its cells as written, masked ones replaced, new columns beside their source. */
+/** Writes a CSV or TSV with its cells as written, masked ones replaced, new columns beside their source. */
 function delimitedCopy(
 	text: string,
 	parsed: Parsed,
@@ -161,7 +161,7 @@ function delimitedCopy(
 }
 
 /**
- * JSON lines, one row each: a JSON-lines file's own lines with their fields as written (a pino
+ * Writes JSON lines, one row each: a JSON-lines file's own lines with their fields as written (a pino
  * level stays a number), other logs' rows as the app reads them.
  */
 function jsonLines(

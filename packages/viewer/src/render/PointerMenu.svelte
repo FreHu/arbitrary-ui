@@ -3,7 +3,7 @@
 	import { openAt, type MenuItem } from './menu';
 
 	/**
-	 * A right-click menu where the pointer is, for a chart or a drawing: on `for` (its figure), or
+	 * Shows a right-click menu where the pointer is, for a chart or a drawing: on `for` (its figure), or
 	 * wherever the caller sets `at` (`openAt`). The lines are asked for as it opens, so they show
 	 * what's chosen now; with none, the browser's own menu opens instead.
 	 */

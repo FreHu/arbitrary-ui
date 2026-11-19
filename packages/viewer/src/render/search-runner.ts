@@ -1,4 +1,4 @@
-// What answers a search over every value of a document (see value-search.ts), message by message:
+// Answers a search over every value of a document (see value-search.ts), message by message:
 // in a worker (search.worker.ts), or on the page where a host refuses workers. A slice at a time,
 // so a newer query is read between slices and replaces the one running.
 import {
@@ -12,32 +12,32 @@ import {
 import { documentOf, type DocSource } from './doc-source';
 
 export type SearchRequest =
-	/** The document to search: the value itself, or text that parses to it (see DocSource). */
+	/** Hands over the document to search: the value itself, or text that parses to it (see DocSource). */
 	| { type: 'doc'; value?: unknown; source?: DocSource }
 	/** Drops the search running, if any, and starts this one. */
 	| { type: 'search'; id: number; query: ValueQuery; keep: number }
 	| { type: 'stop' };
 
 export type SearchReply =
-	/** The document is read; from here on each slice ends with a reply. */
+	/** Says the document is read; from here on each slice ends with a reply. */
 	| { type: 'ready' }
 	| {
 			type: 'hits';
 			id: number;
-			/** Found since the last reply for this search. */
+			/** Holds what was found since the last reply for this search. */
 			hits: ValueHit[];
 			total: number;
-			/** The places in the shape whose count changed since the last reply (see ValuePlace). */
+			/** Lists the places in the shape whose count changed since the last reply (see ValuePlace). */
 			places: ValuePlace[];
 			done: boolean;
-			/** The query is a regular expression that isn't one. */
+			/** Says the query is a regular expression that isn't one. */
 			invalid?: boolean;
 	  };
 
-/** How long a slice scans before it replies with what it found and looks for a newer query. */
+/** Sets how long a slice scans before it replies with what it found and looks for a newer query. */
 const SLICE_MS = 12;
 
-/** A handler for SearchRequests that answers through `post`. */
+/** Answers SearchRequests through `post`. */
 export function searcher(
 	post: (r: SearchReply) => void
 ): (r: SearchRequest) => void {

@@ -3,7 +3,7 @@
 	import Lyrics from './Lyrics.svelte';
 	import { providePlayback } from './playback.svelte';
 
-	/** Lyrics with no sound beside them: their lines and times, following nothing. */
+	/** Shows lyrics with no sound beside them: their lines and times, following nothing. */
 	let { lyrics }: { lyrics: Lrc } = $props();
 
 	providePlayback();

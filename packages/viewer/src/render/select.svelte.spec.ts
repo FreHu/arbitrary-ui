@@ -9,7 +9,7 @@ import './layout.css';
 
 const format = { locale: 'en-US', timeZone: 'UTC' };
 
-/** The path of the first rendered element whose path ends at `key`. */
+/** Finds the path of the first rendered element whose path ends at `key`. */
 const pathOf = (key: string) =>
 	[...document.querySelectorAll<HTMLElement>('[data-path]')]
 		.map((el) => JSON.parse(el.dataset.path!) as unknown[])

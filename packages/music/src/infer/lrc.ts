@@ -1,32 +1,32 @@
-// Synchronized lyrics in LRC, the format players and lyric sites write (lrclib's `syncedLyrics`,
+// Reads synchronized lyrics in LRC, the format players and lyric sites write (lrclib's `syncedLyrics`,
 // Musixmatch exports, `song.lrc` beside `song.mp3`): `[mm:ss.xx]` before each line, header tags
 // (`[ar:]`, `[ti:]`, `[offset:]`), and in enhanced LRC `<mm:ss.xx>` before each word.
 
 export interface LyricWord {
-	/** Seconds from the start of the song. */
+	/** Holds the seconds from the start of the song. */
 	time: number;
 	text: string;
 }
 
 export interface LyricLine {
-	/** Seconds from the start of the song, the offset applied. */
+	/** Holds the seconds from the start of the song, the offset applied. */
 	time: number;
-	/** Blank for a gap: an instrumental passage, the end of a verse. */
+	/** Is blank for a gap: an instrumental passage, the end of a verse. */
 	text: string;
-	/** Enhanced LRC's timing of each word, when the line has it. */
+	/** Holds enhanced LRC's timing of each word, when the line has it. */
 	words?: LyricWord[];
 }
 
 export interface Lyrics {
-	/** In time order; a line with several timestamps (a chorus) is here once per time. */
+	/** Lists lines in time order; a line with several timestamps (a chorus) is here once per time. */
 	lines: LyricLine[];
-	/** Header tags by name: `ar` artist, `ti` title, `al` album, `length`, `by` who timed it… */
+	/** Holds header tags by name: `ar` artist, `ti` title, `al` album, `length`, `by` who timed it… */
 	tags: Record<string, string>;
 }
 
-/** A line's timestamp: `[01:23.45]`, `[01:23.456]`, `[01:23]`, or `[01:23:45]` as some tools write it. */
+/** Matches a line's timestamp: `[01:23.45]`, `[01:23.456]`, `[01:23]`, or `[01:23:45]` as some tools write it. */
 const LINE_TIME = /\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]/y;
-/** A word's timestamp in enhanced LRC. */
+/** Matches a word's timestamp in enhanced LRC. */
 const WORD_TIME = /<(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?>/g;
 const TAG = /^\[([a-z#]+):([^\]]*)\]\s*$/i;
 const TIMED = /^\s*\[\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?\]/;
@@ -34,7 +34,7 @@ const TIMED = /^\s*\[\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?\]/;
 const seconds = (m: string, s: string, fraction = '') =>
 	Number(m) * 60 + Number(s) + (fraction ? Number(`0.${fraction}`) : 0);
 
-/** Whether text is LRC: two or more lines that open with a timestamp. */
+/** Decides whether text is LRC: two or more lines that open with a timestamp. */
 export function isLrc(text: string): boolean {
 	let timed = 0;
 	for (const line of text.split('\n', 2000))
@@ -42,7 +42,7 @@ export function isLrc(text: string): boolean {
 	return false;
 }
 
-/** LRC as lines in time order with header tags; undefined for text that isn't LRC. */
+/** Parses LRC into lines in time order with header tags; returns undefined for text that isn't LRC. */
 export function parseLrc(text: string): Lyrics | undefined {
 	if (!isLrc(text)) return undefined;
 	const tags: Record<string, string> = {};
@@ -81,7 +81,7 @@ export function parseLrc(text: string): Lyrics | undefined {
 	return { lines, tags };
 }
 
-/** Enhanced LRC's words: each `<mm:ss.xx>` starts the text up to the next one. */
+/** Reads enhanced LRC's words: each `<mm:ss.xx>` starts the text up to the next one. */
 function wordsOf(rest: string, shift: number): LyricWord[] | undefined {
 	const marks = [...rest.matchAll(WORD_TIME)];
 	if (!marks.length) return undefined;

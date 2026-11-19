@@ -1,9 +1,9 @@
 import { wrapIndex } from './clamp';
 
 /**
- * The tab a key moves to in a row of `count` tabs from the one at `at`, as a tab list's keys
+ * Finds the tab a key moves to in a row of `count` tabs from the one at `at`, as a tab list's keys
  * do: arrows to the next or previous (round the ends), Home and End to the first or last.
- * Undefined for any other key.
+ * Returns undefined for any other key.
  */
 export function tabAfterKey(
 	key: string,

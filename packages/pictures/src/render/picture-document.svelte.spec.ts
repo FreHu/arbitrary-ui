@@ -8,7 +8,7 @@ import { pictureDocument } from '../infer/picture';
 
 withPlugin(pictures);
 
-/** A PNG of one colour, `width` × `height`. */
+/** Makes a PNG of one colour, `width` × `height`. */
 async function png(width: number, height: number): Promise<Blob> {
 	const canvas = new OffscreenCanvas(width, height);
 	const g = canvas.getContext('2d')!;
@@ -17,7 +17,7 @@ async function png(width: number, height: number): Promise<Blob> {
 	return canvas.convertToBlob({ type: 'image/png' });
 }
 
-/** `value` in the preview, the files it names read from beside it, once every image has loaded. */
+/** Shows `value` in the preview, the files it names read from beside it, once every image has loaded. */
 async function show(value: unknown, files: Record<string, Blob>) {
 	await showWithFiles(value, files);
 	await expect
@@ -28,7 +28,7 @@ async function show(value: unknown, files: Record<string, Blob>) {
 		.toBe(true);
 }
 
-/** An opened picture file's document, as the pictures plugin reads it. */
+/** Builds an opened picture file's document, as the pictures plugin reads it. */
 async function opened(name: string, width: number, height: number) {
 	const blob = await png(width, height);
 	const doc = await pictureDocument(

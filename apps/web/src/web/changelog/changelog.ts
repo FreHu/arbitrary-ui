@@ -1,17 +1,17 @@
-// What changed in the app, from CHANGELOG.md at the repository's root: a dated heading
+// Reads what changed in the app from CHANGELOG.md at the repository's root: a dated heading
 // (`## 2026-11-17`) per release, newest first, a bullet under it for each change a reader sees.
 import { load, save } from '@arbitrary-ui/core/input/storage';
 
 export interface ChangelogEntry {
-	/** `2026-11-17`: the release's date, which names the version. */
+	/** Holds the release's date, `2026-11-17`, which names the version. */
 	date: string;
-	/** The markdown under its heading. */
+	/** Holds the markdown under its heading. */
 	markdown: string;
 }
 
 const HEADING = /^##[ \t]+(\d{4}-\d{2}-\d{2})[ \t]*$/;
 
-/** The entries in the file's order. Text before the first dated heading is ignored. */
+/** Lists the entries in the file's order. Text before the first dated heading is ignored. */
 export function parseChangelog(text: string): ChangelogEntry[] {
 	const entries: { date: string; lines: string[] }[] = [];
 	let open: string[] | undefined;
@@ -28,7 +28,7 @@ export function parseChangelog(text: string): ChangelogEntry[] {
 		.filter((e) => e.markdown !== '');
 }
 
-/** The entries newer than the one last seen; none for a reader who has seen nothing yet. */
+/** Lists the entries newer than the one last seen; none for a reader who has seen nothing yet. */
 export function entriesAfter(
 	entries: ChangelogEntry[],
 	seen: string | null
@@ -39,7 +39,7 @@ export function entriesAfter(
 
 const SEEN = 'arbitrary-ui:changelog-seen';
 
-/** The newest entry's date this browser has shown the reader, or null on a first visit. */
+/** Returns the newest entry's date this browser has shown the reader, or null on a first visit. */
 export const seenChangelog = () => load(SEEN);
 
 export const markChangelogSeen = (date: string) => save(SEEN, date);

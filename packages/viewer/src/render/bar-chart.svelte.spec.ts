@@ -45,7 +45,7 @@ async function drawn(
 const boxes = (figure: Element, selector: string) =>
 	[...figure.querySelectorAll(selector)].map((e) => e.getBoundingClientRect());
 
-/** A polyline's points on the page. */
+/** Reads a polyline's points on the page. */
 function pointsOf(figure: Element, n = 0) {
 	const line = figure.querySelectorAll<SVGPolylineElement>('polyline')[n];
 	const svg = line.ownerSVGElement!.getBoundingClientRect();
@@ -58,7 +58,7 @@ const tipText = () =>
 		?.textContent?.replace(/\s+/g, ' ')
 		.trim();
 
-/** One series of columns and a line over them. */
+/** Holds one series of columns and a line over them. */
 const ordersWithTarget = {
 	vertical: true,
 	stack: stackOf(MONTHS, { Orders: [100, 200, 300] }),

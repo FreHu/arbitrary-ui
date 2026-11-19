@@ -1,4 +1,4 @@
-// Rendering a document as the page does, without the editor, for the render specs.
+// Renders a document as the page does, without the editor, for the render specs.
 import { afterAll, expect } from 'vitest';
 import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
 import { page } from 'vitest/browser';
@@ -11,10 +11,10 @@ import Preview from './Preview.svelte';
 import type { RowActions } from './context';
 import type { OpenLink } from './links';
 import { renderView } from './render-once.svelte';
-// The page's stylesheet (the reset, fonts, hook classes), so cells lay out and align as they do there.
+// Loads the page's stylesheet (the reset, fonts, hook classes), so cells lay out and align as they do there.
 import './layout.css';
 
-/** A desktop-sized window: the tables lay out as they do for a reader at a screen. */
+/** Shows `value` in a desktop-sized window: the tables lay out as they do for a reader at a screen. */
 export async function show(
 	value: unknown,
 	hints: Hints = {},
@@ -46,7 +46,7 @@ export async function show(
 	return shown;
 }
 
-/** `value` in the preview at 1200×900, the files it names read from `files` by their path. */
+/** Shows `value` in the preview at 1200×900, the files it names read from `files` by their path. */
 export async function showWithFiles(
 	value: unknown,
 	files: Record<string, Blob>
@@ -58,38 +58,38 @@ export async function showWithFiles(
 	});
 }
 
-/** A markdown file as the page shows it. */
+/** Shows a markdown file as the page does. */
 export const showMarkdown = (text: string) =>
 	renderView(Preview, { value: parseMarkdown(text) });
 
 export { renderOnce, renderView } from './render-once.svelte';
 
-/** The entries of a markdown document's list of headings, as they read. */
+/** Lists the entries of a markdown document's list of headings, as they read. */
 export const headingEntries = () =>
 	[...document.querySelectorAll('.au-heading-entry')].map((e) =>
 		e.textContent?.trim()
 	);
 
-/** The entry marked as the section being read. */
+/** Finds the entry marked as the section being read. */
 export const currentHeading = () =>
 	document
 		.querySelector('.au-heading-entry[aria-current]')
 		?.textContent?.trim();
 
-/** A plugin on for the spec file that calls this, off after it. */
+/** Turns a plugin on for the spec file that calls this, and off after it. */
 export function withPlugin(plugin: ViewerPlugin) {
 	install(plugin);
 	afterAll(() => uninstall(plugin.name));
 }
 
-/** An example's hints file (imported with `?raw`), parsed as the page parses the hints tab. */
+/** Parses an example's hints file (imported with `?raw`) as the page parses the hints tab. */
 export function hintsOf(raw: string): Hints {
 	const { hints, errors } = parseHints(raw);
 	if (errors.length) throw new Error(errors.join('\n'));
 	return hints;
 }
 
-/** `data` shown with `hints`; the edits Save to hints would write, read when asked. */
+/** Shows `data` with `hints`; the edits Save to hints would write, read when asked. */
 export async function showReporting(data: unknown, hints = '{}') {
 	let edits: HintEdit[] = [];
 	await show(data, hintsOf(hints), undefined, {
@@ -98,11 +98,11 @@ export async function showReporting(data: unknown, hints = '{}') {
 	return () => edits;
 }
 
-/** The outermost table. */
+/** Finds the outermost table. */
 export const table = () =>
 	document.querySelector<HTMLTableElement>('.au-table')!;
 
-/** A heading of the outermost table, by its text. */
+/** Finds a heading of the outermost table, by its text. */
 export function heading(text: string): HTMLTableCellElement {
 	const th = [
 		...table().querySelectorAll<HTMLTableCellElement>('thead th')
@@ -140,7 +140,7 @@ export function dragSideways(el: Element, dx: number) {
 	el.dispatchEvent(new PointerEvent('pointerup', at(x0 + dx)));
 }
 
-/** The first line of the tooltip on the element whose text is `text`: a field's description. */
+/** Returns the first line of the tooltip on the element whose text is `text`: a field's description. */
 export const tooltipOf = (text: string) =>
 	[...document.querySelectorAll<HTMLElement>('[data-tooltip]')]
 		.find((e) => e.textContent?.trim() === text)
@@ -150,10 +150,10 @@ export const bodyRows = () => [...table().querySelectorAll('tbody tr')];
 export const selectedCount = () =>
 	table().querySelectorAll('tbody tr.au-selected').length;
 
-/** The page's visible text, whitespace collapsed: toolbars, pager, chips and cells alike. */
+/** Returns the page's visible text, whitespace collapsed: toolbars, pager, chips and cells alike. */
 export const text = () => document.body.innerText.replace(/\s+/g, ' ');
 
-/** The open context menu, a line per entry, with ticks and disabled entries marked. */
+/** Lists the open context menu, a line per entry, with ticks and disabled entries marked. */
 export function menuLines(): string[] {
 	const m = document.querySelector('[role=menu]');
 	if (!m) throw new Error('no menu open');
@@ -192,7 +192,7 @@ export function menuLines(): string[] {
 	});
 }
 
-/** A pointer event of `pointerType` (`mouse`, `touch`) at the middle of `target`. */
+/** Fires a pointer event of `pointerType` (`mouse`, `touch`) at the middle of `target`. */
 export function pointer(target: Element, type: string, pointerType: string) {
 	const r = target.getBoundingClientRect();
 	target.dispatchEvent(

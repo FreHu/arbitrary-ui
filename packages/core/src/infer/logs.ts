@@ -1,5 +1,5 @@
 /**
- * Log files as rows: one entry per line in the formats logs are written in, or several lines for
+ * Reads log files as rows: one entry per line in the formats logs are written in, or several lines for
  * an entry that runs on (a stack trace under its error). Detection looks at the first lines; a
  * line the format doesn't fit still shows, as a message, rather than failing the file.
  *
@@ -17,7 +17,7 @@ export type LogFormat = 'json' | 'logfmt' | 'access' | 'syslog' | 'plain';
 export interface ParsedLog {
 	format: LogFormat;
 	rows: Record<string, unknown>[];
-	/** Where each row's lines sit in the text, for jumping between the two. */
+	/** Holds where each row's lines sit in the text, for jumping between the two. */
 	ranges: { start: number; end: number }[];
 }
 
@@ -69,7 +69,7 @@ export function parseLog(text: string): ParsedLog | undefined {
 	};
 }
 
-/** Formats whose entries run on over lines that don't start a new one. */
+/** Lists the formats whose entries run on over lines that don't start a new one. */
 const RUNS_ON = new Set<LogFormat>(['plain', 'syslog']);
 
 function splitLines(text: string) {
@@ -94,7 +94,7 @@ const json: LineReader = (line) => {
 	return isPlainObject(v) ? v : undefined;
 };
 
-/** `key=value`, `key="quoted \" value"`, or a bare `key`, between spaces. */
+/** Matches `key=value`, `key="quoted \" value"`, or a bare `key`, between spaces. */
 const LOGFMT_PAIR = /([^\s=]+)(?:=("(?:[^"\\]|\\.)*"|\S*))?/g;
 const logfmt: LineReader = (line) => {
 	const out: Record<string, unknown> = {};
@@ -112,7 +112,7 @@ const logfmt: LineReader = (line) => {
 	return pairs >= 2 && pairs * 2 >= Object.keys(out).length ? out : undefined;
 };
 
-/** A plain number or boolean as such; the rest stays text (IDs with leading zeros too). */
+/** Turns a plain number or boolean into one; the rest stays text (IDs with leading zeros too). */
 function scalar(s: string): unknown {
 	if (NUMBER.test(s)) return Number(s);
 	if (s === 'true' || s === 'false') return s === 'true';
@@ -121,7 +121,7 @@ function scalar(s: string): unknown {
 
 const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
 
-/** `27/Oct/2026:10:00:00 +0000` → ISO 8601. */
+/** Turns `27/Oct/2026:10:00:00 +0000` into ISO 8601. */
 function accessTime(s: string): string {
 	const m =
 		/^(\d{2})\/(\w{3})\/(\d{4}):(\d{2}:\d{2}:\d{2}) ([+-]\d{2})(\d{2})$/.exec(
@@ -156,7 +156,7 @@ const access: LineReader = (line) => {
 	return out;
 };
 
-/** Syslog severities by number, as the priority's lowest three bits give them. */
+/** Names syslog severities by number, as the priority's lowest three bits give them. */
 const SEVERITIES = [
 	'emergency',
 	'alert',
@@ -227,7 +227,7 @@ const plain: LineReader = (line) => {
 	return out;
 };
 
-/** Tried in this order: the stricter shapes first, so a looser one doesn't claim their lines. */
+/** Holds the line readers, tried in this order: the stricter shapes first, so a looser one doesn't claim their lines. */
 const READERS: Record<LogFormat, LineReader> = {
 	json,
 	access,

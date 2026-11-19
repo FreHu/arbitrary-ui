@@ -22,7 +22,7 @@
 	import PictureImage from './PictureImage.svelte';
 
 	/**
-	 * Rows that each hold a picture: their thumbnails, a click opening one large over the page,
+	 * Shows rows that each hold a picture: their thumbnails, a click opening one large over the page,
 	 * and their details in a table under them, whose search and filters narrow the thumbnails.
 	 */
 	let {
@@ -37,13 +37,13 @@
 		depth?: number;
 	} = $props();
 
-	/** The table's names as text: the thumbnails above already show each picture. */
+	/** Shows the table's names as text: the thumbnails above already show each picture. */
 	const NAME_AS_TEXT = { name: { format: 'text' } } as const;
 	const s = settings();
 	const uid = $props.id();
 	const sortLabel = `${uid}-sort`;
 	let order = $state<GalleryOrder>('name');
-	/** The rows the table's search and filters leave; unset while they leave every one. */
+	/** Holds the rows the table's search and filters leave; unset while they leave every one. */
 	let matched = $state.raw<ReadonlySet<number>>();
 
 	const names = $derived(
@@ -77,9 +77,9 @@
 				})
 	);
 
-	/** Thumbnails scrolled near enough to read their file. */
+	/** Marks thumbnails scrolled near enough to read their file. */
 	const near = $state<Record<number, boolean>>({});
-	/** The thumbnails' buttons by their picture's index, to give focus back to. */
+	/** Holds the thumbnails' buttons by their picture's index, to give focus back to. */
 	const thumbs: Record<number, HTMLElement | undefined> = {};
 	let observer: IntersectionObserver | undefined;
 	$effect(() => () => observer?.disconnect());
@@ -108,7 +108,7 @@
 	}
 
 	let dialog = $state<HTMLDialogElement>();
-	/** The picture shown large, by its index among the rows. */
+	/** Holds the picture shown large, by its index among the rows. */
 	let open = $state<number>();
 	const at = $derived(open === undefined ? -1 : shown.indexOf(open));
 
@@ -122,7 +122,7 @@
 		open = shown[(at + by + shown.length) % shown.length];
 	}
 
-	/** Closed by Esc, the button or the form: focus goes back to the thumbnail it shows. */
+	/** Gives focus back to the thumbnail it shows when Esc, the button or the form closes it. */
 	function closed() {
 		const i = open;
 		open = undefined;
@@ -137,7 +137,7 @@
 		e.preventDefault();
 	}
 
-	/** What the large picture's details show: everything its row holds but the picture itself. */
+	/** Returns what the large picture's details show: everything its row holds but the picture itself. */
 	const details = (i: number) =>
 		Object.fromEntries(
 			Object.entries(pictures[i]).filter(([k]) => k !== pictureKey)
@@ -359,7 +359,7 @@
 		.position {
 			margin-right: 0.5rem;
 		}
-		/* The picture beside its details where there's room, else above them. */
+		/* Puts the picture beside its details where there's room, else above them. */
 		.body {
 			flex: 1;
 			min-height: 0;

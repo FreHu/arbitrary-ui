@@ -6,7 +6,7 @@ import { subjectPicture } from './infer/subject';
 import GalleryView from './render/GalleryView.svelte';
 
 /**
- * Picture files as the picture and what their file says about it: the document names the file,
+ * Shows picture files as the picture and what their file says about it: the document names the file,
  * which the viewer shows as an image beside the data. Several open as a gallery.
  */
 export const pictures: ViewerPlugin = {

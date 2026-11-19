@@ -13,12 +13,12 @@ const JWT = /^[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]*$/;
 
 const standard = (s: string) => s.replace(/-/g, '+').replace(/_/g, '/');
 
-/** `atob` for standard or URL-safe base64: one character per byte. Throws where atob does. */
+/** Runs `atob` on standard or URL-safe base64, giving one character per byte. Throws where atob does. */
 const binaryOf = (s: string): string => atob(standard(s));
 
 const bytesOf = (s: string): Uint8Array => base64ToBytes(standard(s));
 
-/** Standard or URL-safe base64, padded or not, as UTF-8 text. */
+/** Decodes standard or URL-safe base64, padded or not, as UTF-8 text. */
 export function decodeBase64(s: string): string | undefined {
 	const bare = s.replace(/=+$/, '');
 	if (bare.length % 4 === 1) return undefined;
@@ -34,7 +34,7 @@ export function decodeBase64(s: string): string | undefined {
 }
 
 /**
- * Whether base64 starts with `{` or `[` (after whitespace) once decoded, from its first eight
+ * Decides whether base64 starts with `{` or `[` (after whitespace) once decoded, from its first eight
  * characters. A long base64 file (a PDF, an image) fails here without decoding it all.
  */
 function looksLikeJsonStart(s: string): boolean {
@@ -48,7 +48,7 @@ function looksLikeJsonStart(s: string): boolean {
 	}
 }
 
-/** A JSON object or array encoded as base64; plain text is left alone, since most IDs decode too. */
+/** Parses a JSON object or array encoded as base64; plain text is left alone, since most IDs decode too. */
 export const parseBase64Json = memoLong((written: string): unknown => {
 	// Wrapped every 76 characters (or 64) by PostgreSQL's and MySQL's encoders, GNU base64 and
 	// OpenSSL: RFC 2045 has decoders ignore the line breaks.
@@ -60,11 +60,11 @@ export const parseBase64Json = memoLong((written: string): unknown => {
 	return text === undefined ? undefined : parseJsonString(text);
 });
 
-/** Line breaks, and the marks tools draw for them where a line can't break (a table cell). */
+/** Matches line breaks, and the marks tools draw for them where a line can't break (a table cell). */
 const LINE_BREAKS = /[\r\n⏎↵␤]+/g;
 
 /**
- * The start of the JSON that base64 cut short by a tool holds (a cell clipped to its first
+ * Returns the start of the JSON that base64 cut short by a tool holds (a cell clipped to its first
  * 200 characters and an `…`), or undefined. Only a start that opens a JSON object or array
  * counts: most IDs decode too.
  */
@@ -87,18 +87,18 @@ export const cutShortBase64Json = memoLong((s: string): string | undefined => {
 });
 
 export interface InlineImage {
-	/** Something an <img> can show: the data URI itself, or one built for bare base64. */
+	/** Holds something an <img> can show: the data URI itself, or one built for bare base64. */
 	src: string;
-	/** "PNG", "JPEG", "SVG"… */
+	/** Names the format: "PNG", "JPEG", "SVG"… */
 	format: string;
-	/** Decoded size in bytes, from the base64 length. */
+	/** Gives the decoded size in bytes, from the base64 length. */
 	bytes: number;
 }
 
 const DATA_IMAGE = base64DataUri('image');
-/** Subtypes whose name isn't the format's: `svg+xml` is SVG, `jpg` is JPEG. */
+/** Maps subtypes whose name isn't the format's: `svg+xml` is SVG, `jpg` is JPEG. */
 const IMAGE_FORMAT: Record<string, string> = { 'svg+xml': 'SVG', jpg: 'JPEG' };
-/** How each format's first bytes read in base64. */
+/** Lists how each format's first bytes read in base64. */
 const MAGIC: [prefix: string, mime: string, format: string][] = [
 	['iVBORw0KGgo', 'image/png', 'PNG'],
 	['/9j/', 'image/jpeg', 'JPEG'],
@@ -107,7 +107,7 @@ const MAGIC: [prefix: string, mime: string, format: string][] = [
 ];
 
 /**
- * An image carried in a string: a `data:image/…;base64,` URI, or bare base64 that starts the
+ * Finds an image carried in a string: a `data:image/…;base64,` URI, or bare base64 that starts the
  * way PNG, JPEG, GIF or WebP files do. Shown with an <img>, where an SVG's scripts don't run.
  */
 export function imageOf(s: string): InlineImage | undefined {
@@ -139,7 +139,7 @@ export function imageOf(s: string): InlineImage | undefined {
 }
 
 /**
- * Image files by their first bytes, and what must follow to be sure: the PNG header chunk, a
+ * Lists image files by their first bytes, and what must follow to be sure: the PNG header chunk, a
  * JPEG's JFIF or Exif marker, WebP's name after the RIFF size.
  */
 const BINARY_SIGNATURES: {
@@ -184,11 +184,11 @@ const REPLACEMENT = '�';
  */
 // eslint-disable-next-line no-control-regex
 const BINARY_HEAD = /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\xff�]/;
-/** PostgreSQL's bytea as text: `\x` and two hex digits a byte. */
+/** Matches PostgreSQL's bytea as text: `\x` and two hex digits a byte. */
 const PG_HEX = /^\\x(?:[0-9a-f]{2})+$/i;
 
 /**
- * An image file that reached the string as its bytes rather than as base64: PostgreSQL's hex
+ * Finds an image file that reached the string as its bytes rather than as base64: PostgreSQL's hex
  * form (`\x89504e47…`), a character per byte (Latin-1, lossless, so it shows), or decoded as
  * UTF-8, where every byte that isn't valid UTF-8 became U+FFFD. A PNG's first byte never is, so
  * that copy is damaged for good: said, rather than shown as a screen of garbage.
@@ -209,7 +209,7 @@ export const binaryImageOf = memoLong(
 	}
 );
 
-/** Whether a string of bytes, or its UTF-8-decoded copy (U+FFFD for bytes ≥ 0x80), starts so. */
+/** Decides whether a string of bytes, or its UTF-8-decoded copy (U+FFFD for bytes ≥ 0x80), starts so. */
 function startsWith(
 	s: string,
 	{ bytes, then }: (typeof BINARY_SIGNATURES)[number]
@@ -247,7 +247,7 @@ export interface Jwt {
 /** A token's header is a few fields; a longer first part isn't one. */
 const MAX_HEADER = 2000;
 
-/** Header and payload of a JSON Web Token. The signature is not checked. */
+/** Parses the header and payload of a JSON Web Token. The signature is not checked. */
 export const parseJwt = memoLong((s: string): Jwt | undefined => {
 	const dot = s.indexOf('.');
 	if (

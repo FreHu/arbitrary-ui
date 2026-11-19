@@ -1,4 +1,4 @@
-// A sequence diagram placed: a column per participant, wide enough for the messages and notes
+// Places a sequence diagram: a column per participant, wide enough for the messages and notes
 // between them, and a row per step going down. No layout library: the order is the diagram's.
 import type { Measured } from './measure';
 import type { BlockKind, Head, Participant, Sequence } from './sequence';
@@ -13,7 +13,7 @@ export interface PlacedParticipant extends Participant {
 export interface PlacedMessage {
 	from: number;
 	to: number;
-	/** Where it leaves and arrives: a lifeline, or the edge of an activation on it. */
+	/** Holds where it leaves and arrives: a lifeline, or the edge of an activation on it. */
 	x1: number;
 	x2: number;
 	y: number;
@@ -21,9 +21,9 @@ export interface PlacedMessage {
 	line: 'solid' | 'dotted';
 	head: Head;
 	both: boolean;
-	/** Back to the one it left: a loop out to the right. */
+	/** Is true when it goes back to the one it left: a loop out to the right. */
 	self: boolean;
-	/** Its number, when the diagram numbers them. */
+	/** Holds its number, when the diagram numbers them. */
 	n?: number;
 }
 
@@ -42,12 +42,12 @@ export interface PlacedFrame {
 	width: number;
 	height: number;
 	label: Measured;
-	/** Its later parts (`else`), where each starts and what it says. */
+	/** Holds its later parts (`else`), where each starts and what it says. */
 	parts: { y: number; label: Measured }[];
 }
 
 export interface PlacedActivation {
-	/** Whose lifeline it's on. */
+	/** Holds whose lifeline it's on. */
 	who: number;
 	x: number;
 	y: number;
@@ -56,7 +56,7 @@ export interface PlacedActivation {
 
 export interface PlacedSequence {
 	participants: PlacedParticipant[];
-	/** Where the participants' boxes stand at the top and again at the bottom. */
+	/** Holds where the participants' boxes stand at the top and again at the bottom. */
 	top: number;
 	bottom: number;
 	messages: PlacedMessage[];
@@ -70,18 +70,18 @@ export interface PlacedSequence {
 const PAD_X = 16;
 const PAD_Y = 10;
 const MARGIN = 10;
-/** Room between two participants' boxes, at the least. */
+/** Sets the room between two participants' boxes, at the least. */
 const GAP = 40;
-/** A message's label clear of the lifelines on each side. */
+/** Sets room for a message's label clear of the lifelines on each side. */
 const LABEL_ROOM = 24;
-/** An actor's figure above its name. */
+/** Sets room for an actor's figure above its name. */
 const FIGURE = 34;
-/** An activation's bar, and how far a nested one sits over. */
+/** Sets an activation's bar, and how far a nested one sits over. */
 const BAR = 10;
-/** How far a self message's loop reaches right of its lifeline. */
+/** Sets how far a self message's loop reaches right of its lifeline. */
 const LOOP = 30;
 const NOTE_PAD = 8;
-/** Room between a frame and what it holds, a nested one inside its outer one. */
+/** Sets the room between a frame and what it holds, a nested one inside its outer one. */
 const FRAME_PAD = 12;
 const FRAME_TITLE = 22;
 
@@ -103,14 +103,14 @@ export function placeSequence(
 	const gaps = widths.slice(1).map((w, i) => widths[i] / 2 + w / 2 + GAP);
 	let left = 0;
 	let right = 0;
-	/** Gaps from `a` to `b` together at least `need` wide, any shortfall spread over them. */
+	/** Widens the gaps from `a` to `b` together to at least `need`, spreading any shortfall over them. */
 	const widen = (a: number, b: number, need: number) => {
 		if (a === b) return;
 		const have = gaps.slice(a, b).reduce((s, g) => s + g, 0);
 		if (have >= need) return;
 		for (let i = a; i < b; i++) gaps[i] += (need - have) / (b - a);
 	};
-	/** Room right of participant `i`: in the gap after it, or past the last. */
+	/** Returns the room right of participant `i`: in the gap after it, or past the last. */
 	const roomRight = (i: number, need: number) => {
 		if (i < n - 1) widen(i, i + 1, need + widths[i + 1] / 2);
 		else right = Math.max(right, need);
@@ -155,14 +155,14 @@ export function placeSequence(
 	const notes: PlacedNote[] = [];
 	const frames: PlacedFrame[] = [];
 	const activations: PlacedActivation[] = [];
-	/** Each participant's open activations: where each starts. */
+	/** Holds each participant's open activations: where each starts. */
 	const active: number[][] = diagram.participants.map(() => []);
 	const open: { frame: PlacedFrame; used: Set<number> }[] = [];
 	const use = (...who: number[]) => {
 		for (const o of open) for (const w of who) o.used.add(w);
 	};
 	let number = 0;
-	/** The row of the message just placed: an activation it starts or ends meets it there. */
+	/** Holds the row of the message just placed: an activation it starts or ends meets it there. */
 	let messageY: number | undefined;
 	const bar = (who: number, start: number, end: number, depth: number) =>
 		activations.push({

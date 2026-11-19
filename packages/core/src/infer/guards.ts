@@ -1,8 +1,8 @@
-// Small value helpers shared across the infer modules; this file imports nothing.
+// Holds small value helpers shared across the infer modules; this file imports nothing.
 
 declare const brand: unique symbol;
 /**
- * A string that means one thing, so the compiler stops it being passed for another: a column key
+ * Marks a string as meaning one thing, so the compiler stops it being passed for another: a column key
  * where a heading belongs. Made by a function that knows it is one, read as a plain string.
  */
 export type Brand<T, Name extends string> = T & { readonly [brand]: Name };
@@ -12,7 +12,7 @@ export function isPlainObject(v: unknown): v is Record<string, unknown> {
 }
 
 /**
- * The first key of the first row under which every row holds what `holds` accepts: the column a
+ * Finds the first key of the first row under which every row holds what `holds` accepts: the column a
  * view of rows plays or shows (a playlist's sounds). Undefined unless they're all objects.
  */
 export function keyInEveryRow(
@@ -29,25 +29,25 @@ export function keyInEveryRow(
 
 export const HTTP_URL = /^https?:\/\/\S+$/i;
 
-/** A BCP 47 language tag as a regex source, `cs`, `pt-BR`, `zh-Hant-TW`: to match with the `i` flag. */
+/** Holds a BCP 47 language tag as a regex source, `cs`, `pt-BR`, `zh-Hant-TW`: to match with the `i` flag. */
 export const LANGUAGE_TAG = '[a-z]{2,3}(?:-[a-z0-9]{2,8})*';
 
-/** `7` → `07`: a date or time part in two digits. */
+/** Writes a date or time part in two digits: `7` → `07`. */
 export const twoDigits = (n: number) => String(n).padStart(2, '0');
 
-/** Text matched literally inside a RegExp. */
+/** Escapes text so it matches literally inside a RegExp. */
 export const escapeRegExp = (s: string) =>
 	s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** What a thrown value says: an Error's message, else the value as text. */
+/** Returns what a thrown value says: an Error's message, else the value as text. */
 export const messageOf = (e: unknown) =>
 	e instanceof Error ? e.message : String(e);
 
-/** Whether text opens with a URL scheme: `https:`, `data:`, `mailto:`. */
+/** Decides whether text opens with a URL scheme: `https:`, `data:`, `mailto:`. */
 export const hasScheme = (s: string) => /^[a-z][a-z0-9+.-]*:/i.test(s);
 
 /**
- * A path to a file beside the data or below it: `clips/a.mp3`, `./img/logo.png`. A URL
+ * Reads a path to a file beside the data or below it: `clips/a.mp3`, `./img/logo.png`. A URL
  * (`https:`, `data:`), an absolute path, or one climbing out with `..` isn't: the page reads
  * only from the folder the reader opened, and fetches nothing.
  */
@@ -63,12 +63,12 @@ export function localPath(s: string): string | undefined {
 	return p;
 }
 
-/** The folder part of a `/`-separated path with its slash: `docs/` for `docs/links.md`, '' for none. */
+/** Returns the folder part of a `/`-separated path with its slash: `docs/` for `docs/links.md`, '' for none. */
 export const folderPrefix = (path: string) =>
 	path.slice(0, path.lastIndexOf('/') + 1);
 
 /**
- * A `/`-separated path's segments, empty and `.` ones dropped, each `..` taking back the one
+ * Returns a `/`-separated path's segments, empty and `.` ones dropped, each `..` taking back the one
  * before it. A `..` past the start stays with `keepAbove`, else the path gives undefined.
  */
 export function resolvedSegments(
@@ -87,26 +87,26 @@ export function resolvedSegments(
 }
 
 /**
- * A key of our own among the data's (a row-key column, a group's count): it starts with a NUL,
+ * Builds a key of our own among the data's (a row-key column, a group's count): it starts with a NUL,
  * which JSON keys practically never do, so it can't collide with a field.
  */
 export const internalKey = (name: string) => `\u0000${name}`;
 export const isInternalKey = (key: string) => key.startsWith('\u0000');
 
-/** Whether `v` is one of the listed strings, narrowing it to their union. */
+/** Decides whether `v` is one of the listed strings, narrowing it to their union. */
 export const isOneOf = <T extends string>(
 	list: readonly T[],
 	v: unknown
 ): v is T => typeof v === 'string' && (list as readonly string[]).includes(v);
 
-/** -1, 0 or 1 for a sort, by `<` and `>`: numbers, bigints and strings alike. */
+/** Returns -1, 0 or 1 for a sort, by `<` and `>`: numbers, bigints and strings alike. */
 export const order = <T extends number | bigint | string>(a: T, b: T) =>
 	Number(a > b) - Number(a < b);
 
 export const isNumeric = (v: unknown): v is number | bigint =>
 	typeof v === 'number' || typeof v === 'bigint';
 
-/** A cell with nothing in it: missing, null or the empty string. */
+/** Decides whether a cell has nothing in it: missing, null or the empty string. */
 export const isEmpty = (v: unknown): v is undefined | null | '' =>
 	v === undefined || v === null || v === '';
 
@@ -115,7 +115,7 @@ export interface Extent {
 	max: number;
 }
 
-/** Smallest and largest of the numbers, or undefined when there are none. */
+/** Finds the smallest and largest of the numbers, or returns undefined when there are none. */
 export function extent(nums: Iterable<number>): Extent | undefined {
 	let min = Infinity;
 	let max = -Infinity;
@@ -126,30 +126,30 @@ export function extent(nums: Iterable<number>): Extent | undefined {
 	return min <= max ? { min, max } : undefined;
 }
 
-/** A sum without float noise: 0.1 + 0.2 is 0.3, not 0.30000000000000004. Integers stay exact. */
+/** Removes float noise from a sum: 0.1 + 0.2 is 0.3, not 0.30000000000000004. Integers stay exact. */
 export const tidySum = (n: number) =>
 	Number.isInteger(n) ? n : Math.round(n * 1e9) / 1e9;
 
-/** A number that isn't NaN or an infinity; a bigint isn't one. */
+/** Decides whether a value is a number that isn't NaN or an infinity; a bigint isn't one. */
 export const isFiniteNumber = (v: unknown): v is number =>
 	typeof v === 'number' && Number.isFinite(v);
 
-/** A number or bigint as a finite number; anything else, NaN and infinities are undefined. */
+/** Turns a number or bigint into a finite number; anything else, NaN and infinities give undefined. */
 export function finiteNumber(v: unknown): number | undefined {
 	const n = typeof v === 'bigint' ? Number(v) : v;
 	return isFiniteNumber(n) ? n : undefined;
 }
 
-/** Digits with an optional sign and decimals, as APIs write amounts in strings ("19.99"). */
+/** Matches digits with an optional sign and decimals, as APIs write amounts in strings ("19.99"). */
 export const NUMERIC_STRING = /^-?\d+(?:\.\d+)?$/;
 
-/** Text that is plainly a number: not `007`, nor an integer part past 15 digits (an ID). */
+/** Matches text that is plainly a number: not `007`, nor an integer part past 15 digits (an ID). */
 export const NUMBER = /^-?(0|[1-9]\d{0,14})(\.\d+)?$/;
-/** `true` or `false`, in any case. */
+/** Matches `true` or `false`, in any case. */
 export const BOOLEAN = /^(true|false)$/i;
 
 /**
- * An amount to sum, average or chart: a number, or a string of plain digits, which a cell shows
+ * Reads an amount to sum, average or chart: a number, or a string of plain digits, which a cell shows
  * as the number it is (a price written "19.99"). Anything else is undefined.
  */
 export function amountOf(v: unknown): number | undefined {

@@ -17,7 +17,7 @@ const data = Array.from({ length: N }, (_, i) => ({
 }));
 const json = JSON.stringify(data);
 /**
- * The first rows as `[header, ...rows]`, and as a grid without the header. Fewer: past 5000
+ * Takes the first rows as `[header, ...rows]`, and as a grid without the header. Fewer: past 5000
  * rows isPositional's budget reads an array of arrays as positional, and no table is built.
  */
 const flat = Object.keys(data[0]).filter((k) => k !== 'tags');

@@ -1,4 +1,4 @@
-// What a table cell points at, where it sits in the document, and the key its value formats by.
+// Finds what a table cell points at, where it sits in the document, and the key its value formats by.
 import type { Path } from '@arbitrary-ui/core/infer/hints';
 import { refOf, resolveRef } from '@arbitrary-ui/core/infer/refs';
 import {
@@ -15,7 +15,7 @@ import {
 const REF_COLUMN = columnKey('$ref');
 
 /**
- * What a reference cell points at, when it's in this document; it opens in the row below.
+ * Finds what a reference cell points at, when it's in this document; it opens in the row below.
  * A reference is `{ "$ref": … }`, or the string in a `$ref` column (one beside other fields).
  * `locale` writes the counts in a name.
  */
@@ -42,13 +42,13 @@ export function cellRef(
 	};
 }
 
-/** Where a cell's value sits in the document; a column the data doesn't have lands on the row. */
+/** Finds where a cell's value sits in the document; a column the data doesn't have lands on the row. */
 export function cellPath(table: Path, row: RowKey, c: ColumnKey): Path {
 	if (c === KEY_COLUMN || c === VALUE_COLUMN) return [...table, row];
 	return [...table, row, c];
 }
 
-/** The key a cell's value formats by: a pivot's row key names the field there. */
+/** Finds the key a cell's value formats by: a pivot's row key names the field there. */
 export function formatKey(
 	pivot: PivotKind | false,
 	row: RowKey,

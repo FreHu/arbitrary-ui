@@ -10,7 +10,7 @@ import {
 	type PatchOperation
 } from './patch';
 
-/** RFC 6902's add, remove and replace, applied to a copy, as a patch's reader would. */
+/** Applies RFC 6902's add, remove and replace to a copy, as a patch's reader would. */
 function apply(doc: unknown, ops: PatchOperation[]): unknown {
 	const root = { doc: structuredClone<unknown>(doc) };
 	for (const op of ops) {

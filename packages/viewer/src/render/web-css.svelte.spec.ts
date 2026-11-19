@@ -4,7 +4,7 @@ import Preview from './Preview.svelte';
 import { addressesIn, cssForPage } from './web-css';
 import './layout.css';
 
-/** Another site than the page's: the same server by another name, so a request to it is answered. */
+/** Names another site than the page's: the same server by another name, so a request to it is answered. */
 const OTHER = location.hostname === '127.0.0.1' ? 'localhost' : '127.0.0.1';
 const WEB = `${location.protocol}//${OTHER}:${location.port}`;
 
@@ -17,7 +17,7 @@ beforeEach(() => {
 	performance.clearResourceTimings();
 });
 
-/** The page's requests whose address holds `mark`. */
+/** Lists the page's requests whose address holds `mark`. */
 const requested = (mark: string) =>
 	performance
 		.getEntriesByType('resource')
@@ -26,7 +26,7 @@ const requested = (mark: string) =>
 
 const BOX = "content: ''; display: block; width: 4px; height: 4px;";
 
-/** A file's CSS naming web addresses each way CSS can, and one local image to show it applied. */
+/** Builds a file's CSS naming web addresses each way CSS can, and one local image to show it applied. */
 function fileCss(mark: string) {
 	return `@import url(${WEB}/${mark}-import.css);
 background-image: url(/${mark}-local.png);

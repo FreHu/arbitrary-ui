@@ -1,4 +1,4 @@
-// A schema's `$ref`s: the files they reach, and what each points to. No hints or translations,
+// Resolves a schema's `$ref`s: the files they reach, and what each points to. No hints or translations,
 // so a worker that validates can import it without the UI along.
 import {
 	folderPrefix,
@@ -8,7 +8,7 @@ import {
 } from './guards';
 import { parseJson } from './json';
 
-/** The files that parse; one that doesn't leaves its references unresolved. */
+/** Keeps the files that parse; one that doesn't leaves its references unresolved. */
 export function parsedFiles(
 	files: Record<string, string>
 ): Record<string, unknown> {
@@ -22,11 +22,11 @@ export function parsedFiles(
 	return out;
 }
 
-/** At most this many files a schema's references reach, counting through each other. */
+/** Limits the files a schema's references reach, counting through each other. */
 const MAX_FILES = 32;
 
 /**
- * The texts of the files a schema's `$ref`s reach (`defs.json#/$defs/money`), and theirs in
+ * Collects the texts of the files a schema's `$ref`s reach (`defs.json#/$defs/money`), and theirs in
  * turn, by path from the schema's folder. `read` takes such a path and gives the file's text,
  * or undefined when it can't be read or lies outside what the host lets it read. URLs and
  * absolute paths are left alone: the page fetches nothing.
@@ -61,18 +61,18 @@ export async function schemaFiles(
 }
 
 /**
- * A path schemaFiles asks for, from the folder of the schema at `schemaPath` (`schemas/orders.json`)
- * to one from the folder that holds it: `defs.json` → `schemas/defs.json`.
+ * Turns a path schemaFiles asks for, from the folder of the schema at `schemaPath` (`schemas/orders.json`)
+ * into one from the folder that holds it: `defs.json` → `schemas/defs.json`.
  */
 export const besideSchema = (schemaPath: string, path: string) =>
 	normalize(folderPrefix(schemaPath) + path);
 
-/** `a/b/../c.json` → `a/c.json`; `..` past the start stays, for the host to refuse or allow. */
+/** Resolves `..` in a path (`a/b/../c.json` → `a/c.json`); one past the start stays, for the host to refuse or allow. */
 const normalize = (path: string): string =>
 	resolvedSegments(path, true)!.join('/');
 
 /**
- * A reference in the file at `from` ('' the schema itself) as one the resolver reads anywhere:
+ * Rewrites a reference in the file at `from` ('' the schema itself) as one the resolver reads anywhere:
  * `file#pointer`, the file by path from the schema's folder. Undefined for a URL or an absolute path.
  */
 function canonicalRef(from: string, ref: string): string | undefined {
@@ -88,7 +88,7 @@ function canonicalRef(from: string, ref: string): string | undefined {
 	}
 }
 
-/** The other files the `$ref`s in `doc` (the file at `from`) point to. */
+/** Lists the other files the `$ref`s in `doc` (the file at `from`) point to. */
 function fileRefs(doc: unknown, from: string): string[] {
 	const out = new Set<string>();
 	mapRefs(doc, (ref) => {
@@ -100,7 +100,7 @@ function fileRefs(doc: unknown, from: string): string[] {
 	return [...out];
 }
 
-/** A copy of `v` with each `$ref` as `ref` gives it, left out where that gives undefined. */
+/** Copies `v` with each `$ref` as `ref` gives it, left out where that gives undefined. */
 function mapRefs(
 	v: unknown,
 	ref: (ref: string) => string | undefined,
@@ -120,7 +120,7 @@ function mapRefs(
 }
 
 /**
- * `doc` (the file at `from`) without the `$ref`s that reach nothing: a missing file, a URL, a
+ * Copies `doc` (the file at `from`) without the `$ref`s that reach nothing: a missing file, a URL, a
  * pointer to nowhere. A validator then checks nothing there, rather than failing on them.
  */
 export const withoutDeadRefs = (
@@ -133,12 +133,12 @@ export const withoutDeadRefs = (
 		return c !== undefined && target(c) !== undefined ? ref : undefined;
 	});
 
-/** `doc` with each `$ref` canonical (canonicalRef), so it resolves the same from any file. */
+/** Copies `doc` with each `$ref` canonical (canonicalRef), so it resolves the same from any file. */
 const withCanonicalRefs = (v: unknown, from: string): unknown =>
 	mapRefs(v, (ref) => canonicalRef(from, ref) ?? ref);
 
 /**
- * A schema and the files beside it with every `$ref` canonical, and what a canonical
+ * Gives a schema and the files beside it with every `$ref` canonical, and what a canonical
  * reference (`file#pointer`, the file by path from the schema's folder) points to.
  */
 export function schemaDocs(

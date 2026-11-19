@@ -8,54 +8,54 @@ import {
 } from './audio';
 import { Playback } from './playback.svelte';
 
-/** A song of an album, as the player needs it once the page that listed it is gone. */
+/** Describes a song of an album, as the player needs it once the page that listed it is gone. */
 export interface Song {
-	/** What the data names: a path beside it, a `data:` or `blob:` URL, a link. */
+	/** Holds what the data names: a path beside it, a `data:` or `blob:` URL, a link. */
 	src: string;
 	title: string;
 	artist?: string;
 	album?: string;
-	/** A `data:image/…` URL. */
+	/** Holds a `data:image/…` URL. */
 	cover?: string;
-	/** Its synchronized lyrics as LRC, when it has them. */
+	/** Holds its synchronized lyrics as LRC, when it has them. */
 	lyrics?: string;
 	local: boolean;
 	onWeb: boolean;
 }
 
-/** A playlist handed to the player: its songs, and how to reach their files. */
+/** Describes a playlist handed to the player: its songs, and how to reach their files. */
 export interface Album {
 	/** The same songs give the same id, so a page showing them again knows they're playing. */
 	id: string;
 	songs: Song[];
-	/** A song beside the data, by its path: a file from disk, read only while it plays. */
+	/** Reads a song beside the data, by its path: a file from disk, read only while it plays. */
 	file(src: string): Promise<Blob | undefined>;
-	/** Whether a song on the web may load: the reader's setting, else they're asked. */
+	/** Decides whether a song on the web may load: the reader's setting, else they're asked. */
 	mayLoad(src: string): Promise<boolean>;
 }
 
 export const albumId = (songs: Song[]) =>
 	JSON.stringify(songs.map((s) => [s.src, s.title]));
 
-/** A row's synchronized lyrics: its first text that is LRC. */
+/** Finds a row's synchronized lyrics: its first text that is LRC. */
 export const lyricsIn = (row: Record<string, unknown>) =>
 	Object.values(row).find(
 		(v): v is string => typeof v === 'string' && v.includes('\n') && isLrc(v)
 	);
 
 /**
- * The album playing, for the whole page: one <audio>, which the playlist's page and the status
+ * Holds the album playing, for the whole page: one <audio>, which the playlist's page and the status
  * bar both drive, so the songs go on while the reader opens other files. Holds the songs' files,
  * not their bytes: only the one playing is read, as the browser streams it.
  */
 export class Player {
 	album = $state.raw<Album>();
 	at = $state(0);
-	/** Where the song is and its lyrics: the line being sung, and seeking from a line. */
+	/** Tracks where the song is and its lyrics: the line being sung, and seeking from a line. */
 	readonly playback = new Playback();
 	/** The song couldn't be read or played. */
 	failed = $state(false);
-	/** Status bars showing the player: with none, leaving the playlist stops it. */
+	/** Counts the status bars showing the player: with none, leaving the playlist stops it. */
 	shownIn = $state(0);
 	analyser = $state.raw<AnalyserNode>();
 
@@ -64,7 +64,7 @@ export class Player {
 
 	#el: HTMLAudioElement | undefined;
 	#url: string | undefined;
-	/** The files beside the data, found when the album started: the page that knew the folder may go. */
+	/** Holds the files beside the data, found when the album started: the page that knew the folder may go. */
 	#files: (Blob | undefined)[] = [];
 	#loading = 0;
 	readonly #claim = { stop: () => this.#el?.pause() };
@@ -73,7 +73,7 @@ export class Player {
 		this.playback.seek = (s) => this.seek(s);
 	}
 
-	/** The one element that plays, made on the first play. */
+	/** Returns the one element that plays, made on the first play. */
 	get el(): HTMLAudioElement {
 		if (this.#el) return this.#el;
 		const a = new Audio();
@@ -163,7 +163,7 @@ export class Player {
 		if (this.hasNext) inBackground(this.go(this.at + 1));
 	}
 
-	/** Back to the song's start, or to the one before when it has only just begun, as players do. */
+	/** Goes back to the start of the song, or to the previous song if this one has only just started, as players do. */
 	previous() {
 		if (this.playback.time > 3 || this.at === 0) this.seek(0);
 		else inBackground(this.go(this.at - 1));
@@ -176,7 +176,7 @@ export class Player {
 		if (this.#el.paused) inBackground(this.play());
 	}
 
-	/** Its sound through an analyser, for a picture of it; once, as an element feeds only one. */
+	/** Routes its sound through an analyser, for a picture of it; once, as an element feeds only one. */
 	connect(): AnalyserNode | undefined {
 		if (this.analyser || this.song?.onWeb) return this.analyser;
 		try {
@@ -216,7 +216,7 @@ export class Player {
 	}
 }
 
-/** The keyboard's and the system's media keys. */
+/** Wires the keyboard's and the system's media keys. */
 function mediaKeys(p: Player) {
 	if (!('mediaSession' in navigator)) return;
 	const m = navigator.mediaSession;
@@ -229,7 +229,7 @@ function mediaKeys(p: Player) {
 	});
 }
 
-/** What the system shows for the song: its media controls, the lock screen. */
+/** Sets what the system shows for the song: its media controls, the lock screen. */
 function setMetadata(song: Song) {
 	if (!('mediaSession' in navigator)) return;
 	navigator.mediaSession.metadata = new MediaMetadata({
@@ -240,5 +240,5 @@ function setMetadata(song: Song) {
 	});
 }
 
-/** The page's one player. */
+/** Holds the page's one player. */
 export const player = new Player();

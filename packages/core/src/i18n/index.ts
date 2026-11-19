@@ -7,7 +7,7 @@ import uk from './uk.json';
 import type { MessageArgs } from './message-args';
 
 /**
- * The UI's words. Messages are ICU MessageFormat (`{n, plural, one {# item} other {# items}}`),
+ * Names a message in the UI's words. Messages are ICU MessageFormat (`{n, plural, one {# item} other {# items}}`),
  * so each language says plurals and word order its own way. English is the source: every key
  * exists there. More languages come as `xx.ui.json` files a reader adds at runtime.
  */
@@ -22,20 +22,20 @@ export const BUNDLED: Record<string, Catalog> = {
 	uk
 };
 
-/** What a message of a catalog takes, by its `message-args.ts`: nothing, or each of its arguments. */
+/** Gives what a message of a catalog takes, by its `message-args.ts`: nothing, or each of its arguments. */
 export type ValuesIn<Args, K extends keyof Args> = [Args[K]] extends [never]
 	? []
 	: [values: Args[K]];
 
-/** What a message takes (`message-args.ts`, from en.yaml). */
+/** Gives what a message takes (`message-args.ts`, from en.yaml). */
 export type ValuesOf<K extends MessageKey> = ValuesIn<MessageArgs, K>;
 
-/** A catalog's messages that take no arguments, for keys chosen at run time. */
+/** Picks a catalog's messages that take no arguments, for keys chosen at run time. */
 export type PlainKeyOf<Args> = {
 	[K in keyof Args]: [Args[K]] extends [never] ? K : never;
 }[keyof Args];
 
-/** A message that takes no arguments, for keys chosen at run time (a tab's label). */
+/** Names a message that takes no arguments, for keys chosen at run time (a tab's label). */
 export type PlainKey = PlainKeyOf<MessageArgs>;
 
 export type Translate = <K extends MessageKey>(
@@ -44,7 +44,7 @@ export type Translate = <K extends MessageKey>(
 ) => string;
 
 /**
- * A plugin's catalogs by language, from its `i18n/` folder's JSON as
+ * Groups a plugin's catalogs by language, from its `i18n/` folder's JSON as
  * `import.meta.glob('./*.json', { eager: true, import: 'default' })` gives them: `./cs.json` is `cs`.
  */
 export const catalogsByLanguage = (
@@ -57,14 +57,14 @@ export const catalogsByLanguage = (
 		])
 	);
 
-/** `t` for a plugin's messages, by its own `message-args.ts` (see translateFor). */
+/** Gives `t` for a plugin's messages, by its own `message-args.ts` (see translateFor). */
 export type TranslateFor<Args> = <K extends keyof Args & string>(
 	key: K,
 	...values: ValuesIn<Args, K>
 ) => string;
 
 /**
- * A plugin's messages, by language, joined to the bundled catalogs. Each key starts with the
+ * Joins a plugin's messages, by language, to the bundled catalogs. Each key starts with the
  * plugin's name and a dot (`music.play`), so no plugin takes another's words or the app's.
  */
 export function addMessages(
@@ -83,7 +83,7 @@ export function addMessages(
 }
 
 /**
- * A reader's catalog without the messages whose placeholders English doesn't have (`{totl}`
+ * Returns a reader's catalog without the messages whose placeholders English doesn't have (`{totl}`
  * for `{total}`): those show from the next language in line, as a message that doesn't parse does.
  */
 export function withSourceArguments(catalog: Catalog): Catalog {
@@ -96,14 +96,14 @@ export function withSourceArguments(catalog: Catalog): Catalog {
 				const allowed = new Set(argumentsOf(english));
 				return argumentsOf(message).every((a) => allowed.has(a));
 			} catch {
-				// Doesn't parse: translator shows it as written, as before.
+				// Doesn't parse: translator shows it as written.
 				return true;
 			}
 		})
 	);
 }
 
-/** A reader's catalog file: its text messages, whatever else it holds left out. */
+/** Reads a reader's catalog file: its text messages, leaving out whatever else it holds. */
 export function readCatalog(text: string): Catalog {
 	try {
 		const raw: unknown = JSON.parse(text);
@@ -117,7 +117,7 @@ export function readCatalog(text: string): Catalog {
 	}
 }
 
-/** `cs-CZ` → cs-CZ, cs, then English: the most specific catalog that has the key wins. */
+/** Turns `cs-CZ` into cs-CZ, cs, then English: the most specific catalog that has the key wins. */
 export function fallbackChain(locale: string): string[] {
 	const chain: string[] = [];
 	const parts = locale.split('-');
@@ -127,17 +127,17 @@ export function fallbackChain(locale: string): string[] {
 	return chain;
 }
 
-/** The catalogs `locale` reads from, first the most specific: a reader's own before the bundled. */
+/** Lists the catalogs `locale` reads from, first the most specific: a reader's own before the bundled. */
 const catalogsFor = (locale: string, extra: Record<string, Catalog>) =>
 	fallbackChain(locale)
 		.flatMap((l) => [extra[l], BUNDLED[l]])
 		.filter((c): c is Catalog => !!c);
 
-/** The first catalog in the chain that has the message wins; none has it, the key itself. */
+/** Returns the message from the first catalog in the chain that has it, or the key itself when none does. */
 const messageFrom = (catalogs: Catalog[], key: MessageKey): string =>
 	catalogs.find((c) => c[key] !== undefined)?.[key] ?? key;
 
-/** Every message as `locale` reads it, in one catalog: for a page that carries one language only. */
+/** Gathers every message as `locale` reads it into one catalog: for a page that carries one language only. */
 export function resolvedCatalog(
 	locale: string,
 	extra: Record<string, Catalog> = {}
@@ -152,7 +152,7 @@ export function resolvedCatalog(
 }
 
 /**
- * The language whose catalog the UI actually reads: the first in `locale`'s fallback chain that
+ * Finds the language whose catalog the UI actually reads: the first in `locale`'s fallback chain that
  * has one, English when none does. A host writes it to the page's `lang`, so the words on the page
  * are declared as the language they are in, not as the tag that was asked for.
  */
@@ -167,7 +167,7 @@ export function resolvedLanguage(
 	);
 }
 
-/** Messages in `locale`, from its own catalogs (`extra` beside the bundled ones) or the next in line. */
+/** Translates messages into `locale`, from its own catalogs (`extra` beside the bundled ones) or the next in line. */
 export function translator(
 	locale: string,
 	extra: Record<string, Catalog> = {}

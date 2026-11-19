@@ -2,7 +2,7 @@
 	import { FIELD_ICON, type FieldKind } from './field-kinds';
 
 	/**
-	 * The kind of value a field holds, as a small icon before its label; from the page's IconSprite.
+	 * Shows the kind of value a field holds, as a small icon before its label; from the page's IconSprite.
 	 * An empty field keeps the space blank, so its label lines up with the others.
 	 */
 	let { kind }: { kind: FieldKind | undefined } = $props();

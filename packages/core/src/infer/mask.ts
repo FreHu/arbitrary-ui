@@ -1,4 +1,4 @@
-// Masking a document's values as its `mask` hints say, in the value itself rather than in how
+// Masks a document's values as its `mask` hints say, in the value itself rather than in how
 // it's drawn: what's masked is then masked everywhere downstream, in search, copies, charts and
 // exported pages, which carry the document as JSON.
 import { mapChildren } from './children';
@@ -11,18 +11,18 @@ import {
 } from './hints';
 
 /**
- * What a redacted value becomes: always the same length, so the mask says nothing of the
+ * Holds what a redacted value becomes: always the same length, so the mask says nothing of the
  * value's own (a 4-digit PIN and a 40-character key look alike).
  */
 export const REDACTED = '••••••••';
 
 const ALNUM = /[\p{L}\p{N}]/u;
 
-/** A quarter of the letters and digits, at most 4: a card or IBAN shows 4, a short code next to none. */
+/** Gives a quarter of the letters and digits, at most 4: a card or IBAN shows 4, a short code next to none. */
 const shown = (n: number) => Math.min(4, Math.floor(n / 4));
 
 /**
- * `•••• •••• •••• 4242`: the last letters and digits kept (see shown), the rest bulleted, the
+ * Turns a value into `•••• •••• •••• 4242`: the last letters and digits kept (see shown), the rest bulleted, the
  * separators where they were, so the value is still recognisable by its end and its layout.
  */
 function keepEnd(s: string): string {
@@ -36,11 +36,11 @@ function keepEnd(s: string): string {
 	return chars.join('');
 }
 
-/** A secret's kind, as services write it before the secret: `sk_live_`, `ghp_`, `xoxb-`. */
+/** Matches a secret's kind, as services write it before the secret: `sk_live_`, `ghp_`, `xoxb-`. */
 const SECRET_KIND = /^(?:[A-Za-z]{1,12}[_-])+/;
 
 /**
- * `sk_live_51Hx…`: the kind of secret and its first few characters (see shown), then a fixed
+ * Turns a secret into `sk_live_51Hx…`: the kind of secret and its first few characters (see shown), then a fixed
  * ending, so which key it is shows and how long it is doesn't. Without a kind, just the first few.
  */
 function keepPrefix(s: string): string {
@@ -49,14 +49,14 @@ function keepPrefix(s: string): string {
 	return `${kind}${body.slice(0, shown(body.length)).join('')}…`;
 }
 
-/** `j•••@example.com`: the first letter and the domain; anything else that isn't an email, redacted. */
+/** Turns an email into `j•••@example.com`: the first letter and the domain; anything else that isn't an email is redacted. */
 function keepEmail(s: string): string {
 	const at = s.lastIndexOf('@');
 	if (at < 1 || at === s.length - 1) return REDACTED;
 	return `${[...s][0]}•••${s.slice(at)}`;
 }
 
-/** One value as its mask says; not called on an empty one. */
+/** Masks one value as its mask says; not called on an empty one. */
 function maskOne(v: unknown, mask: Mask): string {
 	const s =
 		typeof v === 'string' || typeof v === 'number' || typeof v === 'bigint'
@@ -70,7 +70,7 @@ function maskOne(v: unknown, mask: Mask): string {
 }
 
 /**
- * `value` with every value a `mask` hint covers replaced, a list or object whole; an empty value
+ * Returns `value` with every value a `mask` hint covers replaced, a list or object whole; an empty value
  * (null, missing, '') stays empty, as it hides nothing. A new value where anything is masked;
  * `value` itself, untouched, where nothing is. `path`: where `value` sits in the document the
  * hints name, when it is a part selected from one.

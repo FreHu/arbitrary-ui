@@ -7,32 +7,32 @@ import type { LocalFile, Paging, WebMedia } from './render/context';
 import type { OpenLink } from './render/links';
 import type { DocumentView } from './render/views';
 
-/** How to show a document, whatever its text. */
+/** Describes how to show a document, whatever its text. */
 export interface ViewerSettings {
 	hints: Hints;
-	/** What the document's JSON Schema says, under `hints`. */
+	/** Holds what the document's JSON Schema says, under `hints`. */
 	schemaHints?: Hints;
-	/** The JSON Schema's text, which values are checked against and flagged where they break it. */
+	/** Holds the JSON Schema's text, which values are checked against and flagged where they break it. */
 	schema?: string;
-	/** The files the schema's `$ref`s reach, by path from its folder (schemaFiles). */
+	/** Holds the files the schema's `$ref`s reach, by path from its folder (schemaFiles). */
 	schemaFiles?: Record<string, string>;
 	format: Omit<FormatOptions, 'now'>;
-	/** How the reader wants tables paged; unset, each table's own default and both controls. */
+	/** Holds how the reader wants tables paged; unset, each table's own default and both controls. */
 	paging?: Paging;
-	/** A theme's CSS, then the file's own. */
+	/** Holds a theme's CSS, then the file's own. */
 	theme: string;
 	css: string;
-	/** The UI's language, and catalogs beyond the bundled ones. */
+	/** Holds the UI's language, and catalogs beyond the bundled ones. */
 	language: string;
 	catalogs?: Record<string, Catalog>;
 	/** Unset follows the reader's light or dark mode. */
 	mode?: 'light' | 'dark';
-	/** `system`: the reader's own fonts, and an export carries none. Unset: Inter and JetBrains Mono. */
+	/** Picks the fonts: `system` is the reader's own fonts, and an export carries none. Unset: Inter and JetBrains Mono. */
 	fonts?: Fonts;
-	/** Unset: the page's own size. */
+	/** Picks the text size. Unset: the page's own size. */
 	textSize?: TextSize;
 	/**
-	 * The small line under the document: unset, the product's name linking to the web app; `false`,
+	 * Sets the small line under the document: unset, the product's name linking to the web app; `false`,
 	 * none. The host's to set, never the document's: a hint lives beside the data, where anyone can
 	 * change it.
 	 */
@@ -41,25 +41,25 @@ export interface ViewerSettings {
 
 export type Fonts = 'app' | 'system';
 
-/** The text's size against the page's own (the browser's, or VS Code's editor's): every size scales with it. */
+/** Lists the text's sizes against the page's own (the browser's, or VS Code's editor's): every size scales with it. */
 export const TEXT_SIZES = ['small', 'default', 'large', 'larger'] as const;
 export type TextSize = (typeof TEXT_SIZES)[number];
 
-/** Who made what shows the document: a name, and where it links (http or https only). */
+/** Credits who made what shows the document: a name, and where it links (http or https only). */
 export interface Brand {
 	text: string;
 	link?: string;
 }
 
-/** What a viewer shows: the text as opened, and how to show it. */
+/** Describes what a viewer shows: the text as opened, and how to show it. */
 export interface ViewerDoc extends ViewerSettings {
 	text: string;
 	/**
-	 * The document already read (a file read from its bytes): shown as it is, `text` unread. Alt+click
+	 * Holds the document already read (a file read from its bytes), shown as it is, `text` unread. Alt+click
 	 * and the cursor still point into `text`.
 	 */
 	value?: unknown;
-	/** The file's name, when there is one: a `.md` file reads as markdown, and only by its name. */
+	/** Holds the file's name, when there is one: a `.md` file reads as markdown, and only by its name. */
 	name?: string;
 	/**
 	 * Writes what the reader changed in the tables into this document's hints file, for a host
@@ -70,21 +70,21 @@ export interface ViewerDoc extends ViewerSettings {
 	/** The reader chose to save table changes at once: `saveView` is called without asking. */
 	savesView?: boolean;
 	/**
-	 * The reader's choice to load images and sounds from the web, which the host keeps (see
+	 * Holds the reader's choice to load images and sounds from the web, which the host keeps (see
 	 * WebMedia); unset, each asks and there's no "Always".
 	 */
 	webMedia?: WebMedia;
 	/**
-	 * The preview (unset), or the outline or structure, for a host without panes that offers them
+	 * Picks the preview (unset), or the outline or structure, for a host without panes that offers them
 	 * (see ViewPicker): the outline follows `reveal` and Alt+click as the preview does.
 	 */
 	view?: DocumentView;
 }
 
-/** What a viewer asks of whatever hosts it: a page, a webview, an editor. */
+/** Describes what a viewer asks of whatever hosts it: a page, a webview, an editor. */
 export interface ViewerHost {
 	/**
-	 * Alt+click on a value: where it sits in the document's text, for a host that has the text in
+	 * Receives an Alt+click on a value: where it sits in the document's text, for a host that has the text in
 	 * an editor to select there, and its path, for a host that made the text from other files (a
 	 * comparison). The range is unset for a value the text doesn't have (a converted column's).
 	 * Without it the click does nothing.

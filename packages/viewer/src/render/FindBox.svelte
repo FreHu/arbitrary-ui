@@ -8,7 +8,7 @@
 	import { tooltip } from './tooltip';
 
 	/**
-	 * The search box every view finds with: the query, the `.*` switch for a regular expression,
+	 * Offers the search box every view finds with: the query, the `.*` switch for a regular expression,
 	 * what was found, previous and next, and the same keys everywhere (Enter, Shift+Enter, Esc).
 	 * Where it sits and what a match is stays the view's.
 	 */
@@ -31,29 +31,29 @@
 	}: {
 		query?: string;
 		regex?: boolean;
-		/** What the box finds, as its placeholder and name. */
+		/** Names what the box finds, as its placeholder and name. */
 		label: string;
-		/** What was found so far, shown once something is typed: "3 of 12", "No matches". */
+		/** Tells what was found so far, shown once something is typed: "3 of 12", "No matches". */
 		status: string;
 		/** More matches may come. */
 		busy?: boolean;
-		/** Why nothing can be found: a pattern that isn't one, one that ran too long. */
+		/** Says why nothing can be found: a pattern that isn't one, one that ran too long. */
 		problem?: string;
 		canStep: boolean;
-		/** Nothing shown it could find in: the box can't be typed in. */
+		/** Disables typing in the box when nothing is shown that it could find in. */
 		disabled?: boolean;
-		/** Enter, ▼: +1; Shift+Enter, ▲: -1. */
+		/** Steps to the next match with Enter, ▼ (+1), and to the previous with Shift+Enter, ▲ (-1). */
 		onstep: (by: 1 | -1) => void;
-		/** Esc: the view's own; empties the box when not given. */
+		/** Runs on Esc: the view's own; empties the box when not given. */
 		onescape?: () => void;
-		/** ↓ from the box, into what the view shows. */
+		/** Moves ↓ from the box, into what the view shows. */
 		ondown?: () => void;
-		/** A close button, for a box the reader opened. */
+		/** Shows a close button, for a box the reader opened. */
 		onclose?: () => void;
-		/** The id of a list of results the box drives. */
+		/** Holds the id of a list of results the box drives. */
 		controls?: string;
 		input?: HTMLInputElement;
-		/** A list of what was found, under the box. */
+		/** Shows a list of what was found, under the box. */
 		below?: Snippet;
 	} = $props();
 

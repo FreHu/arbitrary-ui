@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { arrayOf, isString, loadJson, recordOf, trySave } from './storage';
 
-/** localStorage holding `stored`, by key. */
+/** Stubs localStorage so it holds `stored`, by key. */
 function storing(stored: Record<string, string>) {
 	vi.stubGlobal('localStorage', {
 		getItem: (k: string) => stored[k] ?? null

@@ -1,5 +1,5 @@
 /**
- * What the extension costs a page that no panel watches: a page fetches a ~2.5 MB JSON response
+ * Measures what the extension costs a page that no panel watches: a page fetches a ~2.5 MB JSON response
  * 100 times (a changing URL, so nothing merges) and parses each, CPU throttled 4x. Compares
  * Chromium without the extension, with it on a site that isn't granted (no script of its in the
  * page), on a granted site with no panel, and with a side panel watching the tab: median time per
@@ -43,7 +43,7 @@ async function launch(extension: boolean, granted: boolean) {
 	return ctx;
 }
 
-/** Median ms per fetch-and-parse, and heap MB after GC. */
+/** Measures median ms per fetch-and-parse, and heap MB after GC. */
 async function measure(ctx: BrowserContext, site: Page) {
 	const cdp = await ctx.newCDPSession(site);
 	await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });

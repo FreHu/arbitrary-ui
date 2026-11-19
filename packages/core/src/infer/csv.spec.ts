@@ -9,7 +9,7 @@ import {
 	typedRows
 } from './csv';
 
-/** The byte-order mark spreadsheet exports start with. */
+/** Holds the byte-order mark spreadsheet exports start with. */
 const BOM = String.fromCharCode(0xfeff);
 const withoutBomForSpec = (text: string) =>
 	text.startsWith(BOM) ? text.slice(1) : text;

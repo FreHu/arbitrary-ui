@@ -1,4 +1,4 @@
-// Where the shown document breaks its JSON Schema, found in a worker (validate.worker.ts) so the
+// Finds where the shown document breaks its JSON Schema, in a worker (validate.worker.ts) so the
 // page renders without waiting. Inline, so every host's single-file bundle carries it; a host
 // whose CSP refuses workers from blob: URLs gets `unchecked`, not a clean result.
 import {
@@ -13,18 +13,18 @@ import type { CheckRequest, CheckResult } from './validate.worker';
 import { WorkerChannel } from './worker-channel';
 
 export class SchemaCheck {
-	/** The last finished check; kept while the next runs, so flags don't blink as text is typed. */
+	/** Holds the last finished check, kept while the next runs, so flags don't blink as text is typed. */
 	result = $state.raw<SchemaErrors>();
-	/** The forms its values under a `oneOf` take, from the same check; kept the same way. */
+	/** Holds the forms its values under a `oneOf` take, from the same check; kept the same way. */
 	variants = $state.raw<SchemaVariants>();
 	/**
-	 * Why the last check said nothing about the data: the schema or the library's reason, or
+	 * Says why the last check said nothing about the data: the schema or the library's reason, or
 	 * `lost` where the check couldn't run (no worker in this host, or it died).
 	 */
 	unchecked = $state.raw<{ reason: string } | 'lost'>();
 	#id = 0;
 	#running = false;
-	// No page handler: half a second of checking 100k rows would hold the page.
+	// Has no page handler: half a second of checking 100k rows would hold the page.
 	#channel = new WorkerChannel<CheckRequest, CheckResult>({
 		worker: () => new CheckWorker(),
 		onReply: (r) => {

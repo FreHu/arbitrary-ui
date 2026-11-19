@@ -27,13 +27,13 @@ import {
 } from '@arbitrary-ui/core/infer/values';
 import { scatterPoints } from './scatter-points';
 
-/** What a table hands its charts: its rows and columns, and how it names and shows them. */
+/** Describes what a table hands its charts: its rows and columns, and how it names and shows them. */
 export interface ChartsHost {
 	hint: () => Hint | undefined;
-	/** The rows as the table was given them, before projections and conversions. */
+	/** Gives the rows as the table was given them, before projections and conversions. */
 	input: () => Row[];
 	rows: () => Row[];
-	/** The rows matching the search and filters: what the charts draw. */
+	/** Gives the rows matching the search and filters: what the charts draw. */
 	filtered: () => Row[];
 	columns: () => ColumnKey[];
 	numberColumns: () => ColumnKey[];
@@ -41,7 +41,7 @@ export interface ChartsHost {
 	labelOf: (c: ColumnKey) => Label;
 	columnHint: (c: ColumnKey) => Hint | undefined;
 	format: () => FormatOptions;
-	/** Whether the column's amounts are in more than one currency. */
+	/** Tells whether the column's amounts are in more than one currency. */
 	mixedMoney: (c: ColumnKey) => boolean;
 }
 
@@ -68,14 +68,14 @@ function whenIdle(jobs: (() => void)[]): () => void {
 type Ends = [ColumnKey, ColumnKey];
 type Scatter = { x: ColumnKey; y: ColumnKey; color?: ColumnKey };
 
-/** The charts a table opens above itself: a histogram, a scatter plot, a graph of its rows. */
+/** Holds the charts a table opens above itself: a histogram, a scatter plot, a graph of its rows. */
 export class TableChartState {
 	#host: ChartsHost;
 
 	histColumn = $state<ColumnKey>();
-	/** The rows as dots, one number column against another; the hint can open it. */
+	/** Holds the rows as dots, one number column against another; the hint can open it. */
 	scatterOf = $state<Scatter>();
-	/** The two columns each row joins when the rows show as a graph; a hint can open it. */
+	/** Holds the two columns each row joins when the rows show as a graph; a hint can open it. */
 	graphEnds = $derived.by((): Ends | undefined => {
 		const hint = this.#host.hint();
 		return hint?.view === 'graph' && hint.from && hint.to
@@ -104,7 +104,7 @@ export class TableChartState {
 		});
 	}
 
-	/** The rows matching the search and filters, as links between the two columns' values. */
+	/** Holds the rows matching the search and filters, as links between the two columns' values. */
 	readonly graph = $derived.by(
 		() =>
 			this.graphEnds
@@ -116,7 +116,7 @@ export class TableChartState {
 			)
 	);
 
-	/** The columns `column` would make a graph with, `from` first; amounts never pair. */
+	/** Finds the columns `column` would make a graph with, `from` first; amounts never pair. */
 	graphPair(column: ColumnKey) {
 		const h = this.#host;
 		return h.kindOf(column) === 'measure'
@@ -128,7 +128,7 @@ export class TableChartState {
 				) as { ends: Ends; tree: boolean } | undefined);
 	}
 
-	/** "Graph: Origin → Destination" for links, "Tree: Object ID → Parent ID" for rows pointing at their parent. */
+	/** Writes the title: "Graph: Origin → Destination" for links, "Tree: Object ID → Parent ID" for rows pointing at their parent. */
 	graphTitle([from, to]: Ends, tree: boolean) {
 		return t(tree ? 'table.treeTitle' : 'table.graphTitle', {
 			from: this.#host.labelOf(from),
@@ -136,7 +136,7 @@ export class TableChartState {
 		});
 	}
 
-	/** The column menu's graph line: the graph `column` is in, or the one it would make. */
+	/** Builds the column menu's graph line: the graph `column` is in, or the one it would make. */
 	graphMenu(column: ColumnKey) {
 		const ends = this.graphEnds;
 		const shown = !!ends?.includes(column);
@@ -152,7 +152,7 @@ export class TableChartState {
 		};
 	}
 
-	/** The column menu's histogram line. */
+	/** Builds the column menu's histogram line. */
 	histogramMenu(column: ColumnKey) {
 		return {
 			shown: this.histColumn === column,
@@ -161,7 +161,7 @@ export class TableChartState {
 		};
 	}
 
-	/** The column menu's scatter line: against the next number column, wrapping round. */
+	/** Builds the column menu's scatter line: against the next number column, wrapping round. */
 	scatterMenu(column: ColumnKey) {
 		const numbers = this.#host.numberColumns();
 		if (numbers.length < 2) return undefined;
@@ -179,7 +179,7 @@ export class TableChartState {
 		};
 	}
 
-	/** Distribution of one numeric column over the rows matching the search. */
+	/** Counts the distribution of one numeric column over the rows matching the search. */
 	readonly hist = $derived.by(() => {
 		const h = this.#host;
 		const c = this.histColumn;
@@ -203,7 +203,7 @@ export class TableChartState {
 		};
 	});
 
-	/** The columns a scatter can colour its dots by: a handful of values each. */
+	/** Lists the columns a scatter can colour its dots by: a handful of values each. */
 	readonly colourColumns = $derived.by(() => {
 		const sc = this.scatterOf;
 		return sc

@@ -1,4 +1,4 @@
-// The text subtitles inside a video file, as cues for the player: Matroska's SRT, ASS and WebVTT
+// Reads the text subtitles inside a video file as cues for the player: Matroska's SRT, ASS and WebVTT
 // tracks (matroska.org's subtitle spec), MP4's 3GPP timed text and WebVTT (ISO/IEC 14496-30).
 // Read from the file on demand, a track at a time: a Matroska file's lines lie between its
 // pictures throughout the file, which its Cues index points to, or a read of the whole file finds.
@@ -15,10 +15,10 @@ import {
 import { elementAt, elements, MKV, uint, vint, type Element } from './ebml';
 import { matroskaHeaders, sampleEntryOf } from './video-format';
 
-/** `length` bytes of the file from `at` (fewer at its end). */
+/** Reads `length` bytes of the file from `at` (fewer at its end). */
 export type Reader = (at: number, length: number) => Promise<Uint8Array>;
 
-/** One line on screen, in seconds, as WebVTT cue text (`<i>` and `<b>` kept). */
+/** Describes one line on screen, in seconds, as WebVTT cue text (`<i>` and `<b>` kept). */
 export interface Cue {
 	start: number;
 	end: number;
@@ -28,24 +28,24 @@ export interface Cue {
 export interface SubtitleTrack {
 	language?: string;
 	name?: string;
-	/** Shown whatever the reader picked: signs, a line in another language. */
+	/** Marks a track shown whatever the reader picked: signs, a line in another language. */
 	forced: boolean;
 	/**
-	 * Its lines. `progress` hears the share of the file read so far when the whole file has to be
+	 * Reads its lines. `progress` hears the share of the file read so far when the whole file has to be
 	 * (a Matroska file whose index doesn't point to its subtitles).
 	 */
 	cues(progress?: (share: number) => void): Promise<Cue[]>;
 }
 
-/** What a file's headers need: a Matroska file's tracks, an MP4's `moov` at either end. */
+/** Sets what a file's headers need: a Matroska file's tracks, an MP4's `moov` at either end. */
 const HEAD = 1 << 20;
 const TAIL = 8 << 20;
-/** How much of a Matroska file one read takes when the whole file is read. */
+/** Sets how much of a Matroska file one read takes when the whole file is read. */
 const CHUNK = 4 << 20;
 /** A line shown longer than this was left without an end. */
 const LONGEST = 10;
 
-/** The text subtitle tracks of a video file; picture subtitles (PGS, VobSub) aren't among them. */
+/** Lists the text subtitle tracks of a video file; picture subtitles (PGS, VobSub) aren't among them. */
 export async function subtitleTracks(
 	read: Reader,
 	size: number
@@ -68,11 +68,11 @@ export async function subtitleTracks(
 
 const TEXT_CODECS = new Set(['SRT', 'ASS', 'WebVTT']);
 
-/** Where the Cues index says a track's block is: positions from the Segment's start. */
+/** Holds where the Cues index says a track's block is: positions from the Segment's start. */
 interface CueRef {
 	time: number;
 	cluster: number;
-	/** From the Cluster's content start; without it the whole Cluster is searched. */
+	/** Holds the position from the Cluster's content start; without it the whole Cluster is searched. */
 	relative?: number;
 	duration?: number;
 }
@@ -113,7 +113,7 @@ function matroskaSubtitles(
 		}));
 }
 
-/** The Cues index's entries for `tracks`, by track. */
+/** Reads the Cues index's entries for `tracks`, by track. */
 async function readIndex(
 	read: Reader,
 	at: number,
@@ -140,7 +140,7 @@ async function readIndex(
 	return out;
 }
 
-/** A CueTrackPositions element: the track it is of, and where. */
+/** Reads a CueTrackPositions element: the track it is of, and where. */
 function cueTrackPosition(
 	b: Uint8Array,
 	e: Element,
@@ -158,7 +158,7 @@ function cueTrackPosition(
 	return { track, ref };
 }
 
-/** A block's track, timecode and payload, from the bytes from its content's start. */
+/** Reads a block's track, timecode and payload from the bytes from its content's start. */
 function blockIn(b: Uint8Array, start: number, end: number) {
 	const track = vint(b, start, false);
 	if (!track || start + track.length + 3 > end) return undefined;
@@ -171,13 +171,13 @@ function blockIn(b: Uint8Array, start: number, end: number) {
 	};
 }
 
-/** Reading subtitle blocks from a Matroska file, by its index or by reading all of it. */
+/** Reads subtitle blocks from a Matroska file, by its index or by reading all of it. */
 class MatroskaBlocks {
 	private headers = new Map<number, Promise<number>>();
 	private read: Reader;
-	/** The Segment's content start, which positions count from. */
+	/** Holds the Segment's content start, which positions count from. */
 	private base: number;
-	/** Seconds per tick. */
+	/** Holds the seconds per tick. */
 	private scale: number;
 	private codecs: Map<number, string>;
 
@@ -193,7 +193,7 @@ class MatroskaBlocks {
 		this.codecs = codecs;
 	}
 
-	/** One block's or block group's cue, from the element's bytes. */
+	/** Reads one block's or block group's cue from the element's bytes. */
 	private cue(
 		b: Uint8Array,
 		id: number,
@@ -227,7 +227,7 @@ class MatroskaBlocks {
 		};
 	}
 
-	/** Where a Cluster's content starts, from its position. */
+	/** Finds where a Cluster's content starts, from its position. */
 	private contentStart(cluster: number) {
 		let known = this.headers.get(cluster);
 		if (!known) {
@@ -287,7 +287,7 @@ class MatroskaBlocks {
 		return found.flat();
 	}
 
-	/** Every subtitle block in the file, read through once from the Segment's start, by track. */
+	/** Reads every subtitle block in the file through once from the Segment's start, by track. */
 	async scan(
 		size: number,
 		progress?: (share: number) => void
@@ -295,7 +295,7 @@ class MatroskaBlocks {
 		const out = new Map<number, Cue[]>();
 		let buf: Uint8Array = new Uint8Array(0);
 		let bufAt = 0;
-		/** `length` bytes from `at` into the window, unless they're in it already. */
+		/** Reads `length` bytes from `at` into the window, unless they're in it already. */
 		const have = async (at: number, length: number) => {
 			if (at >= bufAt && at + length <= bufAt + buf.length) return;
 			buf = await this.read(at, Math.min(Math.max(CHUNK, length), size - at));
@@ -350,7 +350,7 @@ class MatroskaBlocks {
 
 // --- MP4 ---
 
-/** Where each sample of a track is in the file and when it shows, from its sample tables. */
+/** Finds where each sample of a track is in the file and when it shows, from its sample tables. */
 function samplesOf(b: Uint8Array, trak: Box) {
 	const stbl = child(b, trak, 'mdia', 'minf', 'stbl');
 	const mdhd = child(b, trak, 'mdia', 'mdhd');
@@ -413,7 +413,7 @@ function samplesOf(b: Uint8Array, trak: Box) {
 	return out;
 }
 
-/** A timed text sample's text: 3GPP and QuickTime (a length, then the text), or WebVTT's boxes. */
+/** Reads a timed text sample's text: 3GPP and QuickTime (a length, then the text), or WebVTT's boxes. */
 function sampleText(type: string, b: Uint8Array): string {
 	if (type === 'wvtt') {
 		for (const box of boxes(b, 0, b.length))
@@ -470,11 +470,11 @@ function mp4Subtitles(read: Reader, b: Uint8Array): SubtitleTrack[] {
 
 // --- Text ---
 
-/** `&` and a `<` that starts no tag, as cue text needs them. */
+/** Escapes `&` and a `<` that starts no tag, as cue text needs them. */
 const escaped = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
 /**
- * A subtitle block's text as WebVTT cue text: SRT's and ASS's italics, bold and underline kept,
+ * Turns a subtitle block's text into WebVTT cue text: SRT's and ASS's italics, bold and underline kept,
  * their other tags (fonts, colours, positions) dropped. A WebVTT track's text already is.
  */
 export function cueText(codec: string, payload: Uint8Array): string {
@@ -509,7 +509,7 @@ function ended(cues: Cue[]): Cue[] {
 	return sorted;
 }
 
-/** `fn` over `items`, `n` at a time, in their order. */
+/** Runs `fn` over `items`, `n` at a time, in their order. */
 async function inBatches<T, R>(
 	items: T[],
 	n: number,

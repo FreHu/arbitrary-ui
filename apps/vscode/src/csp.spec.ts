@@ -12,7 +12,7 @@ const directives = new Map(
 		})
 );
 
-/** A source that reaches past the extension's own files and the page's data: a site, a scheme, any. */
+/** Tells whether a source reaches past the extension's own files and the page's data: a site, a scheme, any. */
 const remote = (s: string) => s !== OWN && /^(https?:|wss?:|\*)/.test(s);
 
 describe("the preview's security policy", () => {

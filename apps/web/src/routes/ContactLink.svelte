@@ -1,5 +1,5 @@
 <script lang="ts">
-	// A link that writes to the person selling licenses: the one place the address is.
+	// Links to write to the person selling licenses: the one place the address is.
 	import type { Snippet } from 'svelte';
 
 	let {

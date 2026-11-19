@@ -11,7 +11,7 @@ const RAW = new RegExp(`(?<![\\w-])--color-(?:${HUES})-\\d+\\b`, 'g');
 
 const root = path.resolve(import.meta.dirname, '../..');
 
-/** `file:line: match` for every raw hue in a package's or a host's sources. */
+/** Lists `file:line: match` for every raw hue in a package's or a host's sources. */
 function rawColours(file: string, text: string): string[] {
 	return text
 		.split('\n')

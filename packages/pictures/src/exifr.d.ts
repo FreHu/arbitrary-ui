@@ -2,7 +2,7 @@
 // scripts/repo/node-types.spec.ts): what this plugin uses of its browser build, declared here.
 declare module 'exifr/dist/full.esm.mjs' {
 	interface Exifr {
-		/** The file's metadata, its tags by name, undefined when it holds none. */
+		/** Returns the file's metadata, its tags by name, or undefined when it holds none. */
 		parse(
 			data: Uint8Array | ArrayBuffer,
 			options?: Record<string, unknown>

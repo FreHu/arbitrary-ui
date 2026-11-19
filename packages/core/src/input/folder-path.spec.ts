@@ -118,7 +118,7 @@ describe('linkTarget', () => {
 });
 
 describe('inFolder', () => {
-	/** A folder's listings, from the paths of the files in it. */
+	/** Builds a folder's listings, from the paths of the files in it. */
 	const listing =
 		(...files: string[]) =>
 		(dir: string) => {

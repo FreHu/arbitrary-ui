@@ -1,5 +1,5 @@
 <script lang="ts">
-	// On paper, above the document: which file, and what it was exported from. Always rendered and
+	// Prints, above the document on paper: which file, and what it was exported from. Always rendered and
 	// shown by print CSS alone: `window.print()` pauses the page, where no new block can render.
 	/* eslint-disable svelte/no-navigation-without-resolve */
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';

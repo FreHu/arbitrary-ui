@@ -85,26 +85,26 @@
 	}: {
 		value: unknown;
 		/**
-		 * Where `value` sits in the document it was selected from: hints, paths and `reveal` name it
+		 * Says where `value` sits in the document it was selected from: hints, paths and `reveal` name it
 		 * from there.
 		 */
 		path?: Path;
 		hints?: Hints;
 		format?: FormatOptions;
-		/** A theme's CSS, applied before the file's own. */
+		/** Holds a theme's CSS, applied before the file's own. */
 		theme?: string;
 		css?: string;
-		/** A path to bring into view and flash. */
+		/** Gives a path to bring into view and flash. */
 		reveal?: Reveal;
-		/** What the document's JSON Schema says, under `hints`. */
+		/** Holds what the document's JSON Schema says, under `hints`. */
 		schemaHints?: Hints;
-		/** The JSON Schema's text: values that break it are flagged, once a worker has checked them. */
+		/** Holds the JSON Schema's text: values that break it are flagged, once a worker has checked them. */
 		schema?: string;
-		/** The files the schema's `$ref`s reach, by path from its folder. */
+		/** Holds the files the schema's `$ref`s reach, by path from its folder. */
 		schemaFiles?: Record<string, string>;
-		/** Text that parses to `value` as bare JSON, when the host has it: the schema check copies that, not the value. */
+		/** Holds text that parses to `value` as bare JSON, when the host has it: the schema check copies that, not the value. */
 		source?: DocSource;
-		/** The text `value` was read from, when the host has it: a value shown as code shows it as written. */
+		/** Holds the text `value` was read from, when the host has it: a value shown as code shows it as written. */
 		text?: DocumentText;
 		/**
 		 * Values carry their path (`data-path`): for a host with the document's text, where Alt+click
@@ -113,43 +113,43 @@
 		markPaths?: boolean;
 		/** The document was read as a log: no column starts hidden for being rare. */
 		log?: boolean;
-		/** The preview's own search box; off where its host finds across several views. */
+		/** Shows the preview's own search box; off where its host finds across several views. */
 		ownSearch?: boolean;
 		/** A button fills the window with the document; off where the preview is all the window shows. */
 		maximizable?: boolean;
-		/** The search's button in the document's corner; off where the host shows its own. */
+		/** Shows the search's button in the document's corner; off where the host shows its own. */
 		searchOpener?: boolean;
 		/** Each new one opens the search: the host's own button. */
 		openSearch?: { seq: number };
 		/** Reads files beside the data, so its relative links to sounds and images show them. */
 		localFile?: LocalFile;
-		/** The reader's choice to load images and sounds from the web, which the host keeps; unset, each asks. */
+		/** Holds the reader's choice to load images and sounds from the web, which the host keeps; unset, each asks. */
 		webMedia?: WebMedia;
-		/** How the reader wants tables paged; unset, each starts with its own default and both controls. */
+		/** Sets how the reader wants tables paged; unset, each starts with its own default and both controls. */
 		paging?: Paging;
 		/**
-		 * What the reader changed in the tables (sort, filters, totals, grouping, columns…) against the hints, as edits
+		 * Reports what the reader changed in the tables (sort, filters, totals, grouping, columns…) against the hints, as edits
 		 * to them, each time it changes: for a host that can write the hints to save the view.
 		 */
 		onviewedits?: (edits: HintEdit[]) => void;
 		/**
-		 * A link inside the document to a path (`setup.md#install`): the host opens it and says what
+		 * Hands a link inside the document to a path (`setup.md#install`) to the host: it opens it and says what
 		 * it did, which the preview tells the reader when it kept the file shut. Without it the
 		 * browser follows the link.
 		 */
 		openLink?: OpenLink;
-		/** The host's own actions on a table's row, first in its menu. */
+		/** Adds the host's own actions on a table's row, first in its menu. */
 		rowActions?: RowActions;
-		/** The heading a link named in the file it opened (`install`): brought into view once it shows. */
+		/** Holds the heading a link named in the file it opened (`install`): brought into view once it shows. */
 		atHeading?: { fragment: string };
-		/** On the preview's root: where a theme's background reaches. */
+		/** Sets classes on the preview's root: where a theme's background reaches. */
 		class?: string;
 	} = $props();
 
-	/** The reader's heading for the whole document, whatever the data holds. */
+	/** Holds the reader's heading for the whole document, whatever the data holds. */
 	const heading = $derived(hints.$?.heading?.trim());
 
-	/** The select hint's JSONPath query: only what it finds shows. */
+	/** Holds the select hint's JSONPath query: only what it finds shows. */
 	const query = $derived(
 		value instanceof MarkdownDoc
 			? undefined
@@ -160,7 +160,7 @@
 	$effect(() => () => querySelect.stop());
 
 	/**
-	 * What shows, and where it sits in the document. Several matches are a list with no place in
+	 * Picks what shows, and where it sits in the document. Several matches are a list with no place in
 	 * it (`path` unset): paths inside it are the list's own.
 	 */
 	const shown = $derived.by(
@@ -185,7 +185,7 @@
 	);
 	const shownValue = $derived('value' in shown ? shown.value : undefined);
 	const shownPath = $derived('value' in shown ? (shown.path ?? []) : []);
-	/** Several matches: their list has no place in the document to point back to. */
+	/** Tells whether there are several matches: their list has no place in the document to point back to. */
 	const listed = $derived('value' in shown && shown.path === undefined);
 
 	// GraphQL connections and .NET `$values` wrappers become plain lists; `$ref`s resolve against
@@ -195,7 +195,7 @@
 			? { value: shownValue as unknown, ids: new Map<string, unknown>() }
 			: normalizeRefs(normalize(maskValue(shownValue, hints, shownPath)))
 	);
-	/** The field the value is, for what a field's name tells (`tags` as chips). */
+	/** Holds the field the value is, for what a field's name tells (`tags` as chips). */
 	const key = $derived(
 		typeof shownPath.at(-1) === 'string'
 			? (shownPath.at(-1) as string)
@@ -207,7 +207,7 @@
 		return newLayouts();
 	});
 
-	/** The latest of the host's reveals and the document search's. */
+	/** Holds the latest of the host's reveals and the document search's. */
 	let revealed = $state.raw<Reveal>();
 	$effect.pre(() => {
 		if (reveal) revealed = reveal;
@@ -221,7 +221,7 @@
 	/** The source text describes the shown value only where masking and unwrapping changed nothing. */
 	const searchSource = $derived(doc.value === value ? source : undefined);
 
-	// The value as read, not as shown: the schema describes the file, wrappers and all.
+	// Checks the value as read, not as shown: the schema describes the file, wrappers and all.
 	const check = new SchemaCheck();
 	$effect(() => {
 		if (value instanceof MarkdownDoc) check.run(undefined, undefined);
@@ -288,7 +288,7 @@
 	};
 	setSettings(rendering);
 
-	/** Each table's edits, for Save view; a document's own, so another starts with none. */
+	/** Holds each table's edits, for Save view; a document's own, so another starts with none. */
 	const viewEdits = new SvelteMap<object, readonly HintEdit[]>();
 	/** Like layouts, the switches belong to one document. */
 	const codeViews = $derived.by(() => {
@@ -304,7 +304,7 @@
 
 	let root: HTMLDivElement;
 
-	/** What became of the last link the host couldn't open, said under it. */
+	/** Holds what became of the last link the host couldn't open, said under it. */
 	let linkNote = $state<{
 		anchor: HTMLElement;
 		message: string;
@@ -312,7 +312,7 @@
 		pick?: { path: string; open: () => void }[];
 	}>();
 
-	/** The link's own address, when it is a path in the document's folder: not `#…`, `https:`, `//host`. */
+	/** Gives the link's own address, when it is a path in the document's folder: not `#…`, `https:`, `//host`. */
 	const pathLink = (a: HTMLAnchorElement) => {
 		const href = a.getAttribute('href') ?? '';
 		return href.startsWith('#') || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(href)
@@ -320,7 +320,7 @@
 			: href;
 	};
 
-	/** The link `e` landed on, in this preview. */
+	/** Finds the link `e` landed on, in this preview. */
 	const linkOf = (e: MouseEvent) => {
 		const a = (e.target as Element).closest<HTMLAnchorElement>('a[href]');
 		return a && root.contains(a) ? a : undefined;
@@ -379,7 +379,7 @@
 			};
 	}
 
-	// A delegated listener, so the preview's root stays a plain element: a link is handled
+	// Listens by delegation, so the preview's root stays a plain element: a link is handled
 	// wherever it is written, in a paragraph or a table cell. A middle click on a path would
 	// open the page's own server's answer in a tab: the host has it instead.
 	$effect(() => {
@@ -399,7 +399,7 @@
 		};
 	});
 
-	// The heading a link named, once the file it opened shows: sections and tables render over
+	// Brings the heading a link named into view once the file it opened shows: sections and tables render over
 	// a few frames, so it is looked for until it is there or they have passed.
 	$effect(() => {
 		const fragment = atHeading?.fragment;
@@ -413,10 +413,10 @@
 		});
 		return () => cancelAnimationFrame(id);
 	});
-	/** The whole document shown over the window (see maximize.ts); a table in it can lie over that. */
+	/** Marks whether the whole document is shown over the window (see maximize.ts); a table in it can lie over that. */
 	let maximized = $state(false);
 
-	/** The rendered element for the longest part of `path` there is one for. */
+	/** Finds the rendered element for the longest part of `path` there is one for. */
 	function deepest(path: Path): HTMLElement | undefined {
 		let best: HTMLElement | undefined;
 		let bestLength = -1;
@@ -452,7 +452,7 @@
 		return () => cancelAnimationFrame(id);
 	});
 
-	// The theme, then the file's own CSS: later in the page, so the file's wins a tie. Both are
+	// Applies the theme, then the file's own CSS: later in the page, so the file's wins a tie. Both are
 	// nested under .au-root, so bare selectors only reach the preview. textContent (not
 	// innerHTML) means a stray </style> can't escape into markup. What they'd load from the web
 	// waits for the reader's web media setting.

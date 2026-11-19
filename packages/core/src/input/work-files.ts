@@ -5,30 +5,30 @@ import { maskValue } from '../infer/mask';
 import { dataStem, FOLDER_LABELS, sidecarNames } from './sidecar';
 import type { ZipFile } from './zip';
 
-/** A document as the app holds it: the data's text and what lies beside it. */
+/** Holds a document as the app holds it: the data's text and what lies beside it. */
 export interface WorkDoc {
-	/** The data file's name, `orders.csv`. */
+	/** Holds the data file's name, `orders.csv`. */
 	name: string;
 	text: string;
-	/** The data as read, for masking. */
+	/** Holds the data as read, for masking. */
 	value: unknown;
-	/** The hints that apply, the schema's included: they say what is masked. */
+	/** Holds the hints that apply, the schema's included: they say what is masked. */
 	hints: Hints;
-	/** The Hints, CSS and schema tabs' text, as written. */
+	/** Holds the Hints, CSS and schema tabs' text, as written. */
 	hintsText: string;
 	css: string;
 	schema: string;
-	/** Files the schema's `$ref`s reach, by path from the data's folder. */
+	/** Holds the files the schema's `$ref`s reach, by path from the data's folder. */
 	schemaFiles: Record<string, string>;
-	/** Labels files' text, by language. */
+	/** Holds the labels files' text, by language. */
 	labels: Record<string, string>;
-	/** Its own labels file in every language. */
+	/** Holds its own labels file in every language. */
 	ownLabels?: string;
-	/** The folders' `labels.json`, nearest first: handed over as one. */
+	/** Holds the folders' `labels.json`, nearest first: handed over as one. */
 	folderLabels?: string[];
 }
 
-/** Folders' labels as one `labels.json`: for each field and language, the nearest folder's. */
+/** Merges folders' labels into one `labels.json`: for each field and language, the nearest folder's. */
 function oneFolderLabels(texts: string[]): string {
 	if (texts.length < 2) return texts[0] ?? '';
 	const out: Record<string, Record<string, unknown>> = {};
@@ -47,7 +47,7 @@ function oneFolderLabels(texts: string[]): string {
 }
 
 /**
- * The files to hand over for someone to keep working on: the data and its hints, CSS, labels
+ * Builds the files to hand over for someone to keep working on: the data and its hints, CSS, labels
  * and schema, under the names the app finds them by. Data a `mask` hint covers goes masked,
  * as JSON (a CSV or YAML file can't be masked as itself); otherwise as written.
  */
@@ -83,16 +83,16 @@ export function workFiles(doc: WorkDoc): ZipFile[] {
 	);
 }
 
-/** Several files opened as one comparison: the files, and the text and hints combining them made. */
+/** Holds several files opened as one comparison: the files, and the text and hints combining them made. */
 export interface Comparison {
-	/** Every file opened together, sidecars included, as read. */
+	/** Holds every file opened together, sidecars included, as read. */
 	files: ZipFile[];
 	text: string;
 	hints: string;
 }
 
 /**
- * What to hand over of a comparison: the files compared, each with the sidecars opened beside
+ * Builds what to hand over of a comparison: the files compared, each with the sidecars opened beside
  * it, for someone to open together again. Once the data, hints or CSS were changed, or a `mask`
  * hides something, the files no longer say what is shown: then the combined document, as
  * {@link workFiles} writes it.

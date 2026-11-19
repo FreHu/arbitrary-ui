@@ -63,7 +63,7 @@
 		type LoadedExample
 	} from '@arbitrary-ui/examples';
 	import { shippedExamples } from '@arbitrary-ui/shipped/examples';
-	// The app's examples and the shipped plugins'.
+	// Loads the app's examples and the shipped plugins'.
 	const changelog = parseChangelog(changelogText);
 	const pluginExamples = Object.values(shippedExamples).flat();
 	const allExamples = examples(pluginExamples);
@@ -223,7 +223,7 @@
 		storedLayout,
 		type Pane
 	} from './pane-layout.ts';
-	/** A pane as shown: the reader's kinds, or a file looked at beside a folder's table. */
+	/** Names a pane as shown: the reader's kinds, or a file looked at beside a folder's table. */
 	type ShownPane = Pane | 'detail';
 	import { keepLayout } from './keep-layout.svelte.ts';
 	import {
@@ -238,7 +238,7 @@
 	import LinkedFileBar from './LinkedFileBar.svelte';
 
 	type Tab = 'data' | 'hints' | 'css' | 'labels';
-	/** An editor pane: the tab it shows and its editors, one per tab. */
+	/** Holds an editor pane: the tab it shows and its editors, one per tab. */
 	class Editors {
 		tab = $state<Tab>('data');
 		of: Partial<Record<Tab, MonacoEditor>> = $state({});
@@ -246,7 +246,7 @@
 			this.tab = tab;
 		}
 	}
-	/** A freeze the recorder caught on an earlier visit, shown once. */
+	/** Holds a freeze the recorder caught on an earlier visit, shown once. */
 	let frozeLast = $state<Report>();
 	onMount(() => {
 		takeReport()
@@ -299,7 +299,7 @@
 	/** localStorage holds ~5 MB per origin; bigger documents are not persisted. */
 	const MAX_SAVED_CHARS = 2_000_000;
 
-	/** What the address names: the file to open and the layout to show it in (see address.ts). */
+	/** Holds what the address names: the file to open and the layout to show it in (see address.ts). */
 	const address = readAddress(location.search);
 	/** `?example=huge-table`: a link to one example opens it, as if this browser had nothing open. */
 	const linkedExample = address.example
@@ -322,7 +322,7 @@
 		structure: 'app.paneStructure',
 		none: 'app.paneNothing'
 	};
-	/** Each select's name, by where its pane is. */
+	/** Names each select, by where its pane is. */
 	const PANE_NAME: Record<'side' | 'stacked', [PlainKey, PlainKey]> = {
 		side: ['app.paneLeft', 'app.paneRight'],
 		stacked: ['app.paneTop', 'app.paneBottom']
@@ -349,13 +349,13 @@
 	wideQuery.addEventListener('change', (e) => (wide = e.matches));
 	// A link's layout shows for this visit; the reader's own stays kept (see keepLayout).
 	const initial = initialLayout(storedLayout(), wideQuery.matches, address);
-	/** The main area's two panes: left and right, or top and bottom. */
+	/** Holds the main area's two panes: left and right, or top and bottom. */
 	let panes = $state(initial.panes);
-	/** The panes one above the other rather than side by side. */
+	/** Says whether the panes are one above the other rather than side by side. */
 	let stackedChoice = $state(initial.stacked);
 	const stacked = $derived(stackedChoice || !wide);
 	/**
-	 * A document about files picked or dropped (a song, a playlist): it names them, and only they
+	 * Holds a document about files picked or dropped (a song, a playlist): it names them, and only they
 	 * can play it, so it isn't kept for the next visit, when they're gone.
 	 */
 	let aboutOpened = $state<string>();
@@ -368,7 +368,7 @@
 		aboutOpened !== undefined && text === aboutOpened
 	);
 	/**
-	 * The panes as shown: the reader's, or the preview alone for a document made from files. A
+	 * Picks the panes as shown: the reader's, or the preview alone for a document made from files. A
 	 * file looked at beside a folder's table takes the pane beside the preview.
 	 */
 	const shownPanes = $derived.by((): [ShownPane, ShownPane] => {
@@ -382,17 +382,17 @@
 		return previewAt ? [other, 'preview'] : ['preview', other];
 	});
 	const both = $derived(!shownPanes.includes('none'));
-	/** The main area's rows or columns: two panes with the splitter between, or one. */
+	/** Lays out the main area's rows or columns: two panes with the splitter between, or one. */
 	const grid = $derived.by(() => {
 		if (!both) return 'one';
 		return stacked ? 'stacked' : 'side';
 	});
-	/** Where a pane goes: the first before the splitter, the second after it. */
+	/** Places a pane: the first before the splitter, the second after it. */
 	const SLOT = ['slot-1', 'slot-3'];
 	const editors = new Editors(
 		oneOf<Tab>(load(STORE.tab), ['data', 'hints', 'css', 'labels'], 'data')
 	);
-	/** The second editor pane, when both panes are editors. */
+	/** Holds the second editor pane, when both panes are editors. */
 	const editors2 = new Editors(
 		oneOf<Tab>(
 			load(STORE.tab2),
@@ -401,7 +401,7 @@
 		)
 	);
 	/**
-	 * The panes with `kind` shown in one of them: in the empty one, else in place of the pane
+	 * Returns the panes with `kind` shown in one of them: in the empty one, else in place of the pane
 	 * other than `keep` (the one clicked in), else the editor in the first and anything else in
 	 * the second.
 	 */
@@ -416,57 +416,57 @@
 	function setPane(i: number, kind: Pane) {
 		panes = panes.with(i, kind) as [Pane, Pane];
 	}
-	/** Example the editor still matches; '' once the text is edited away from it. */
+	/** Holds the example the editor still matches; '' once the text is edited away from it. */
 	let exampleId = $state(initialExample?.id ?? '');
 	/**
-	 * The example last picked, edited or not, until something else opens: the files beside it are
+	 * Holds the example last picked, edited or not, until something else opens: the files beside it are
 	 * what its data names by path (a music block's songs).
 	 */
 	let besideExample = $state.raw(initialExample);
-	/** Text of the picked example; undefined while it is still loading. */
+	/** Holds the text of the picked example; undefined while it is still loading. */
 	let loadedText: string | undefined;
-	/** The picked example's own hints, to tell the reader's changes from them and to reset to. */
+	/** Holds the picked example's own hints, to tell the reader's changes from them and to reset to. */
 	let exampleHints = $state<string>();
-	/** Where an example's hints, as this browser changed them, are kept: they come back with it. */
+	/** Names where an example's hints, as this browser changed them, are kept: they come back with it. */
 	const exampleHintsKey = (id: string) => `arbitrary-ui:example-hints:${id}`;
 
-	/** The reader's files and folders on disk. */
+	/** Holds the reader's files and folders on disk. */
 	const ws = new Workspace();
 
-	/** The last text put in the editor whole, by opening an example or a file rather than typing. */
+	/** Remembers the last text put in the editor whole, by opening an example or a file rather than typing. */
 	let arrived: string | undefined;
-	/** The hints that came with it: they apply as it shows, not after the typing pause. */
+	/** Holds the hints that came with it: they apply as it shows, not after the typing pause. */
 	let arrivedHints: string | undefined;
-	/** The data's JSON Schema, from beside it (see schemaHints). */
+	/** Holds the data's JSON Schema, from beside it (see schemaHints). */
 	let schemaText = $state('');
-	/** The files its `$ref`s reach, by path from its folder. */
+	/** Holds the files its `$ref`s reach, by path from its folder. */
 	let schemaRefFiles = $state.raw<Record<string, string>>({});
-	/** Labels files beside what's open, by language (see labelsFor). */
+	/** Holds the labels files beside what's open, by language (see labelsFor). */
 	let labelsTexts = $state<Record<string, string>>(
 		loadJson(STORE.labels, recordOf(isString), {})
 	);
-	/** Its own labels file in every language, when it has one. */
+	/** Holds its own labels file in every language, when it has one. */
 	let ownLabelsText = $state<string | undefined>(
 		loadJson<string | undefined>(STORE.ownLabels, isString, undefined)
 	);
-	/** The `labels.json` of its folder and those above it, nearest first. */
+	/** Holds the `labels.json` of its folder and those above it, nearest first. */
 	let folderLabelsTexts = $state.raw<string[]>(
 		loadJson(STORE.folderLabels, arrayOf(isString), [])
 	);
-	/** Where each of those sits (`01-tables/labels.json`), in the same order. */
+	/** Says where each of those sits (`01-tables/labels.json`), in the same order. */
 	let folderLabelNames = $state.raw<string[]>(
 		loadJson(STORE.folderLabelNames, arrayOf(isString), [])
 	);
 
-	/** Several files open as one comparison: what Export > the files zips while it's unchanged. */
+	/** Holds several files open as one comparison: what Export > the files zips while it's unchanged. */
 	let comparison = $state.raw<Compared>();
 	interface Compared {
-		/** Every file opened together, sidecars and those left out included. */
+		/** Lists every file opened together, sidecars and those left out included. */
 		files: (ReadFile | InputFile)[];
 		text: string;
 		hints: string;
 	}
-	/** A file's bytes as read; a file read from its bytes (a sound) keeps them in `file`. */
+	/** Returns a file's bytes as read; a file read from its bytes (a sound) keeps them in `file`. */
 	async function zipped(f: ReadFile | InputFile): Promise<ZipFile> {
 		if ('text' in f) return { name: f.name, data: f.text };
 		if (f.file && !f.bytes.length)
@@ -474,7 +474,7 @@
 		return { name: f.name, data: f.bytes };
 	}
 	/**
-	 * An example's text as the editor will hold it: without a byte-order mark (a spreadsheet's CSV
+	 * Returns an example's text as the editor will hold it: without a byte-order mark (a spreadsheet's CSV
 	 * starts with one), which the editor drops, so the example would read as edited away.
 	 */
 	const editorText = (s: string) => s.replace(/^\uFEFF/, '');
@@ -502,7 +502,7 @@
 		schemaRefFiles = l.schemaFiles;
 	}
 
-	/** Opened by the browser extension to show a response it captured: that wins over the rest. */
+	/** Marks a visit opened by the browser extension to show a response it captured: that wins over the rest. */
 	const handedOff =
 		new URLSearchParams(location.search).get('from') === 'extension';
 
@@ -543,17 +543,17 @@
 		editors.tab = 'data';
 	}
 
-	/** The heading a link named in the file it opened, for the preview to scroll to. */
+	/** Holds the heading a link named in the file it opened, for the preview to scroll to. */
 	let linkedHeading = $state<{ fragment: string }>();
 
-	/** A file in the open document's folder, opened here from a link, at the heading it names. */
+	/** Opens a file in the open document's folder from a link, at the heading it names. */
 	async function openLinked(id: string, path: string, fragment?: string) {
 		await openDoc({ id, path });
 		linkedHeading = fragment ? { fragment } : undefined;
 	}
 
 	/**
-	 * A relative link in the open document: a file in its opened folder opens here; else the
+	 * Follows a relative link in the open document: a file in its opened folder opens here; else the
 	 * preview says why not, offering to create a missing one.
 	 */
 	async function openLinkedFile(href: string): Promise<LinkOpened> {
@@ -617,7 +617,7 @@
 		schemaRefFiles = d.schemaFiles ?? {};
 	}
 
-	/** The open file's data as on disk, to tell whether the editor holds unsaved edits. */
+	/** Holds the open file's data as on disk, to tell whether the editor holds unsaved edits. */
 	let diskText = $state<string>();
 	// A file read from its bytes shows as a document about it, not something to save back (see readFile).
 	const dirty = $derived(
@@ -626,9 +626,9 @@
 			&& diskText !== undefined
 			&& text !== diskText
 	);
-	/** A single file's hints or CSS with nowhere to go until the reader picks a file for them. */
+	/** Marks a single file's hints or CSS with nowhere to go until the reader picks a file for them. */
 	let needsPick = $state<Partial<Record<Sidecar, boolean>>>({});
-	/** The open file as changed on disk while the editor held unsaved edits. */
+	/** Holds the open file as changed on disk while the editor held unsaved edits. */
 	let conflict = $state<Loaded>();
 	/** The last save fell back to UTF-8: the file's encoding has no such character. */
 	let savedAsUtf8 = $state<{ file: string; encoding: string; char: string }>();
@@ -648,17 +648,17 @@
 		};
 	}
 
-	/** Back on the page: the open file read again if it changed meanwhile. */
+	/** Reads the open file again on returning to the page, if it changed meanwhile. */
 	async function recheck() {
 		// A theme file edited in another editor shows as soon as the page is back.
 		inBackground(ws.refreshThemes());
 		await reloadIfChanged();
 	}
 
-	/** The open file read again if it changed on disk; with unsaved edits, the reader decides. */
+	/** Reads the open file again if it changed on disk; with unsaved edits, the reader decides. */
 	/** The open file isn't on disk any more: what shows is the text as last read. */
 	let goneFromDisk = $state(false);
-	/** Why reading the open file again failed, while it keeps failing (a sidecar deleted mid-read). */
+	/** Holds why reading the open file again failed, while it keeps failing (a sidecar deleted mid-read). */
 	let rereadFailed = $state<string>();
 	async function reloadIfChanged() {
 		let fresh;
@@ -743,7 +743,7 @@
 		else remove(STORE.current);
 	});
 
-	/** The open file's folder and path, when it is a file in a remembered folder. */
+	/** Names the open file's folder and path, when it is a file in a remembered folder. */
 	const shownInFolder = $derived.by((): FolderFile | undefined => {
 		const at = ws.current;
 		const o = ws.opened.find((x) => x.entry.id === at?.id);
@@ -751,18 +751,18 @@
 			? { folder: o.entry.name, file: at.path }
 			: undefined;
 	});
-	/** Why a link's file in a folder couldn't open yet. */
+	/** Describes why a link's file in a folder couldn't open yet. */
 	interface Waiting {
 		link: FolderFile;
 		problem: 'reconnect' | 'unknown' | 'missing' | 'unsupported';
-		/** The remembered folder to read again. */
+		/** Names the remembered folder to read again. */
 		id?: string;
 	}
-	/** What shows, to tell when the reader opens something else. */
+	/** Builds a key for what shows, to tell when the reader opens something else. */
 	const shownKey = () =>
 		JSON.stringify([ws.current ?? null, exampleId, opened.length]);
 	/**
-	 * A link's file that couldn't open yet: the banner says why, and the address keeps naming it
+	 * Holds a link's file that couldn't open yet: the banner says why, and the address keeps naming it
 	 * until the reader opens something else.
 	 */
 	let linkWaiting = $state<Waiting & { over: string }>();
@@ -771,7 +771,7 @@
 	$effect(() => {
 		if (linkWaiting && shownKey() !== linkWaiting.over) linkWaiting = undefined;
 	});
-	/** A link's file in a folder, opened where the folder is remembered and may be read; else why not. */
+	/** Opens a link's file in a folder where the folder is remembered and may be read; else says why not. */
 	async function openFolderFile(
 		link: FolderFile
 	): Promise<Waiting | undefined> {
@@ -789,7 +789,7 @@
 			};
 		return { link, problem: 'missing' in found ? 'missing' : 'unknown' };
 	}
-	/** The waiting link's button: the folder read again, or picked, then its file opened. */
+	/** Reads the folder again, or picks it, then opens the file of the waiting link: the button's action. */
 	async function letLinkOpen() {
 		const w = linkWaiting;
 		if (!w) return;
@@ -819,18 +819,18 @@
 		}
 	}
 
-	/** Files that couldn't be read as JSON on the last open or drop. */
+	/** Lists the files that couldn't be read as JSON on the last open or drop. */
 	let skippedFiles = $state<SkippedFile[]>([]);
-	/** What the labels files compared along with the data say wrong: their wording in the comparison is gone. */
+	/** Lists what the labels files compared along with the data say wrong: their wording in the comparison is gone. */
 	let comparedProblems = $state<SkippedFile[]>([]);
 	let dropping = $state(false);
 	let fileInput: HTMLInputElement;
 
-	/** The files last opened or dropped, kept to read one again in another encoding. */
+	/** Holds the files last opened or dropped, kept to read one again in another encoding. */
 	let opened = $state.raw<ReadFile[]>([]);
-	/** The folder they are, when they were played together from one (see showFiles). */
+	/** Names the folder they are, when they were played together from one (see showFiles). */
 	let openedFolder = $state<string>();
-	/** Shown files whose encoding was guessed or picked rather than known. */
+	/** Lists shown files whose encoding was guessed or picked rather than known. */
 	let guessed = $state.raw<ReadFile[]>([]);
 
 	async function openFiles(list: FileList | File[], folder?: string) {
@@ -839,7 +839,7 @@
 	}
 
 	/**
-	 * What was dropped: a folder as Open folder opens it, files as Open files… does; where the
+	 * Opens what was dropped: a folder as Open folder opens it, files as Open files… does; where the
 	 * browser can't keep them, read once, and a folder's files said to be.
 	 */
 	async function openDropped(drop: Drop) {
@@ -953,7 +953,7 @@
 
 	const FOLDER_KEY = 'arbitrary-ui:folder';
 	/**
-	 * The folder the preview shows as a table of its files, with the text that table is. Kept for
+	 * Holds the folder the preview shows as a table of its files, with the text that table is. Kept for
 	 * the next visit, which brings the editor's text back: the table's links and rows work again.
 	 */
 	let folderShown = $state<(ShownFolder & { text: string }) | undefined>(
@@ -981,29 +981,29 @@
 			);
 		else remove(FOLDER_KEY);
 	});
-	/** It, while the editor still holds its table; typing or opening something else leaves it. */
+	/** Holds the folder on show while the editor still holds its table; typing or opening something else leaves it. */
 	const shownFolder = $derived(
 		folderShown && text === folderShown.text ? folderShown : undefined
 	);
-	/** Each opened folder's sizes and dates, once read, by its id. */
+	/** Holds each opened folder's sizes and dates, once read, by its id. */
 	const folderDetails = new SvelteMap<string, FileDetails>();
 	let folderFailure = $state<string>();
 
 	const FILE_CLICK_KEY = 'arbitrary-ui:file-click';
-	/** What a click on a file in a folder does, the reader's pick: Shift does the other. */
+	/** Holds what a click on a file in a folder does, the reader's pick: Shift does the other. */
 	let fileClick = $state<'beside' | 'open'>(
 		oneOf(load(FILE_CLICK_KEY), ['beside', 'open'] as const, 'beside')
 	);
 	$effect(() => save(FILE_CLICK_KEY, fileClick));
 
 	const FOLDER_MODE_KEY = 'arbitrary-ui:folder-mode';
-	/** How folders show, the reader's last pick: one level at a time, or as a tree. */
+	/** Holds how folders show, the reader's last pick: one level at a time, or as a tree. */
 	let folderMode = $state<FolderMode>(
 		oneOf(load(FOLDER_MODE_KEY), FOLDER_MODES, 'details')
 	);
 
 	/**
-	 * The examples as a folder of their categories, each example a file in one, named as the
+	 * Lists the examples as a folder of their categories, each example a file in one, named as the
 	 * sidebar names them and in its order; each file says which example it is.
 	 */
 	const exampleFolder = {
@@ -1017,9 +1017,9 @@
 		ordered: true
 	};
 
-	/** What the folder `id` holds: an opened folder's files, or the examples. */
+	/** Lists what the folder `id` holds: an opened folder's files, or the examples. */
 	/**
-	 * What the home page lists, by name: the examples, then each folder the reader opened, then
+	 * Lists the home page's entries, by name: the examples, then each folder the reader opened, then
 	 * each file opened by itself.
 	 */
 	const homeListing = $derived.by((): Listed => ({
@@ -1039,7 +1039,7 @@
 	const showHome = () => showFolder(HOME_FOLDER, '');
 
 	/**
-	 * The home page's tiles: the examples, opening a folder (where the browser can keep one) and
+	 * Lists the home page's tiles: the examples, opening a folder (where the browser can keep one) and
 	 * files, then each folder and file the reader opened.
 	 */
 	const homeRows = (): FileRow[] => [
@@ -1051,7 +1051,7 @@
 		...levelRows({ ...homeListing, emptyDirs: homeListing.emptyDirs?.slice(1) })
 	];
 
-	/** Why a remembered file or folder still can't be opened after asking again, if it can't. */
+	/** Says why a remembered file or folder still can't be opened after asking again, if it can't. */
 	function whyClosed(o: Opened): string | undefined {
 		const { name, kind } = o.entry;
 		if (o.gone) return t('app.openedGone', { name, kind });
@@ -1088,7 +1088,7 @@
 		else await openDoc({ id });
 	}
 
-	/** A home page tile's link, its name as the table writes it: opened from the click itself. */
+	/** Opens a home page tile's link, its name as the table writes it, from the click itself. */
 	function openHomeTile(href: string): LinkOpened {
 		let name: string;
 		try {
@@ -1100,7 +1100,7 @@
 		return { opened: true };
 	}
 
-	/** A home page tile's menu: forgetting what the reader opened, which stays on disk. */
+	/** Builds a home page tile's menu: forgetting what the reader opened, which stays on disk. */
 	const homeRowActions: RowActions = ([i]) => {
 		const row =
 			Array.isArray(parsed) && typeof i === 'number' ? parsed[i] : undefined;
@@ -1116,7 +1116,7 @@
 		];
 	};
 
-	/** The menu of a row of what shows: forgetting on the home page, changing files in a folder, none in the examples. */
+	/** Builds the menu of a row of what shows: forgetting on the home page, changing files in a folder, none in the examples. */
 	const shownRowActions = $derived.by((): RowActions | undefined => {
 		const at = shownFolder;
 		if (!at || at.id === EXAMPLES_FOLDER) return undefined;
@@ -1181,16 +1181,16 @@
 			2
 		);
 
-	/** A file Shift-clicked in a folder's table, shown read-only beside it; `open` makes it the document. */
+	/** Holds a file Shift-clicked in a folder's table, shown read-only beside it; `open` makes it the document. */
 	let peek = $state.raw<{
 		at: { id: string; path: string };
 		doc: ViewerDoc;
-		/** What the data names by path: a playlist's songs, a gallery's pictures. */
+		/** Reads what the data names by path: a playlist's songs, a gallery's pictures. */
 		host?: ViewerHost;
 		open: () => void;
 	}>();
 
-	/** A document shown beside the table, as the preview would show it, read-only. */
+	/** Builds a document shown beside the table, as the preview would show it, read-only. */
 	const peekDoc = (read: {
 		text: string;
 		value?: unknown;
@@ -1211,7 +1211,7 @@
 		fonts,
 		brand: false
 	});
-	/** It, while the table it came from shows. */
+	/** Holds the file shown beside the table, while the table it came from shows. */
 	const peeking = $derived(
 		shownFolder && peek?.at.id === shownFolder.id ? peek : undefined
 	);
@@ -1261,19 +1261,19 @@
 		};
 	}
 
-	/** What the folder on show can open together, by its files' types: its songs, its pictures. */
+	/** Lists what the folder on show can open together, by its files' types: its songs, its pictures. */
 	const togetherTypes = $derived.by(() => {
 		const at = modesAt;
 		return at ? togetherTypesIn(at.id, at.dir) : [];
 	});
-	/** What `dir` of the folder `id` can open together; nothing for the home page or the examples. */
+	/** Lists what `dir` of the folder `id` can open together; nothing for the home page or the examples. */
 	function togetherTypesIn(id: string, dir: string): FileType[] {
 		if (id === HOME_FOLDER || id === EXAMPLES_FOLDER) return [];
 		const files = ws.opened.find((o) => o.entry.id === id)?.files ?? [];
 		return togetherIn(files, dir).map((g) => g.type);
 	}
 
-	/** Where the preview is, for the address to name: a folder or the examples, how it shows. */
+	/** Tells where the preview is, for the address to name: a folder or the examples, how it shows. */
 	const shownPlace = $derived.by((): FolderPlace | undefined => {
 		const at = modesAt;
 		if (!at || at.id === HOME_FOLDER) return undefined;
@@ -1328,7 +1328,7 @@
 		showHome();
 	}
 
-	/** A folder's files opened together, and the text they made: the path in the top bar names them. */
+	/** Holds a folder's files opened together, and the text they made: the path in the top bar names them. */
 	let togetherShown = $state.raw<{
 		id: string;
 		dir: string;
@@ -1336,13 +1336,13 @@
 		name: string;
 		text: string;
 	}>();
-	/** It, while the editor still holds what it made. */
+	/** Holds the files opened together while the editor still holds what they made. */
 	const togetherOn = $derived(
 		togetherShown && text === togetherShown.text ? togetherShown : undefined
 	);
 
 	/**
-	 * The folder whose modes the switch over the preview offers, and the one on: its table's mode,
+	 * Picks the folder whose modes the switch over the preview offers, and the one on: its table's mode,
 	 * or what its files make together.
 	 */
 	const modesAt = $derived.by(
@@ -1362,7 +1362,7 @@
 	);
 
 	/**
-	 * A folder's files of a type as one document (a playlist, a gallery): in place of the folder's
+	 * Opens a folder's files of a type as one document (a playlist, a gallery): in place of the folder's
 	 * table, or beside it.
 	 */
 	async function openTogether(
@@ -1403,7 +1403,7 @@
 		};
 	}
 
-	/** Each mode's button: its label, and a tooltip where the label is a letter. */
+	/** Gives each mode's button its label, and a tooltip where the label is a letter. */
 	const FOLDER_MODE_LABELS: Record<
 		FolderMode,
 		() => { label: string; title?: string }
@@ -1424,7 +1424,7 @@
 		})
 	};
 
-	/** A file a folder's table names by its path from the folder on show: a picture for its tile. */
+	/** Finds a file a folder's table names by its path from the folder on show: a picture for its tile. */
 	async function inShownFolder(
 		at: ShownFolder,
 		path: string
@@ -1482,8 +1482,8 @@
 		};
 	}
 
-	/** The folder on show and those above it, the opened folder first: where the reader can go up to. */
-	/** The folder `dir` of `id` and those above it, the opened folder first, each one to show. */
+	/** Lists the folder on show and those above it, the opened folder first: where the reader can go up to. */
+	/** Lists the folder `dir` of `id` and those above it, the opened folder first, each one to show. */
 	const foldersTo = (id: string, dir: string) => {
 		const parts = dir ? dir.split('/') : [];
 		const home = {
@@ -1501,7 +1501,7 @@
 	};
 
 	/**
-	 * Where what shows sits, for the top bar: the folder on show, a file opened from a folder or
+	 * Lists where what shows sits, for the top bar: the folder on show, a file opened from a folder or
 	 * an example, after the folders it's in, each of those a click from showing. The last is
 	 * what shows; empty for anything not in a folder.
 	 */
@@ -1538,7 +1538,7 @@
 		}
 	);
 
-	/** The list of files each folder's details were last read for, by its id; not state. */
+	/** Remembers the list of files each folder's details were last read for, by its id; not state. */
 	const detailsRead: Record<string, readonly DiskFile[] | undefined> = {};
 
 	// The table follows the folder: a file renamed, added or deleted, and sizes once read.
@@ -1567,11 +1567,11 @@
 	// Raw: the document is never mutated, and deep proxies made walking 100k rows ~100x slower.
 	let parsed = $state.raw<unknown>(undefined);
 	let comments = $state.raw<Hints>();
-	/** The text itself, when `parsed` is just that text read as JSON: the schema check copies it instead. */
+	/** Holds the text itself, when `parsed` is just that text read as JSON: the schema check copies it instead. */
 	let parsedSource = $state.raw<{ text: string }>();
-	/** The text `parsed` was read from and how: a value shown as code shows it as written. */
+	/** Holds the text `parsed` was read from and how: a value shown as code shows it as written. */
 	let parsedText = $state.raw<DocumentText>();
-	/** The text the data was parsed from, where the outline can read its numbers as written. */
+	/** Holds the text the data was parsed from, where the outline can read its numbers as written. */
 	let spelledFrom = $state.raw<{ text: string; format: 'json' | 'yaml' }>();
 	const spellings = $derived.by(() => {
 		const from = spelledFrom;
@@ -1583,21 +1583,21 @@
 	});
 	let hasValue = $state(false);
 	let error = $state<string>();
-	/** Keys the text writes more than once in an object: the document shows the last of each. */
+	/** Lists keys the text writes more than once in an object: the document shows the last of each. */
 	let duplicates = $state.raw<DuplicateKey[]>();
-	/** What the data was last read as; it stays while half-typed text fails to parse. */
+	/** Holds what the data was last read as; it stays while half-typed text fails to parse. */
 	let textFormat = $state<TextFormat>('json');
-	/** Tab-separated, for the file name shown. */
+	/** Marks tab-separated data, for the file name shown. */
 	let tabs = $state(false);
 
-	/** The open file's name: in a folder by its path, a single file by its own. */
+	/** Names the open file: in a folder by its path, a single file by its own. */
 	const currentName = $derived.by(() => {
 		const at = ws.current;
 		if (!at) return undefined;
 		if (at.path !== undefined) return baseName(at.path);
 		return ws.opened.find((o) => o.entry.id === at.id)?.entry.name;
 	});
-	/** What the header names: the open file, the example, the folder played, or the files dropped or picked. */
+	/** Gives the name the header shows: the open file, the example, the folder played, or the files dropped or picked. */
 	const shownName = $derived(
 		currentName
 			?? (exampleId
@@ -1605,7 +1605,7 @@
 				: (openedFolder
 					?? (opened.map((f) => f.name).join(' + ') || undefined)))
 	);
-	/** The shown file's name, for what only a name says: a `.md` file is markdown. */
+	/** Holds the shown file's name, for what only a name says: a `.md` file is markdown. */
 	const dataName = $derived(
 		currentName
 			?? allExamples.find((e) => e.id === exampleId)?.file
@@ -1613,7 +1613,7 @@
 	);
 	/** Source code shows as its text: the editor neither colours it as data nor formats it as JSON. */
 	const codeFile = $derived(!!dataName && isCodeFile(dataName));
-	/** What the data editor colours the text as. */
+	/** Picks what the data editor colours the text as. */
 	const dataLanguage = $derived.by((): EditorLanguage => {
 		if (codeFile) {
 			const ext = dataName?.split('.').pop()?.toLowerCase();
@@ -1628,7 +1628,7 @@
 	});
 
 	/**
-	 * The last file read from its bytes: its document shows as read while the editor holds its
+	 * Holds the last file read from its bytes: its document shows as read while the editor holds its
 	 * text unchanged; edited, the text is read instead.
 	 */
 	let fromBytes: { text: string; value: unknown } | undefined;
@@ -1706,7 +1706,7 @@
 
 	let outlinePane = $state<HTMLElement>();
 	/**
-	 * A markdown heading picked in the outline pane: brought into view in the preview where one
+	 * Brings a markdown heading picked in the outline pane into view in the preview where one
 	 * shows, else selected in the editor.
 	 */
 	function goToHeading(path: Path, from: Element | undefined) {
@@ -1718,10 +1718,10 @@
 		if (range) inBackground(selectInEditor(range, from));
 	}
 
-	/** What the preview should bring into view: the value at the editor's cursor, or the match found. */
+	/** Holds what the preview should bring into view: the value at the editor's cursor, or the match found. */
 	let reveal = $state<Reveal>();
 	/**
-	 * One find over the document for every pane that shows it: the preview, the outline and the
+	 * Runs one find over the document for every pane that shows it: the preview, the outline and the
 	 * structure mark its matches and follow the one gone to. The editor keeps its own Ctrl+F.
 	 */
 	const find = new DocumentFind();
@@ -1742,22 +1742,22 @@
 	);
 	let findInput = $state<HTMLInputElement>();
 	/**
-	 * The list of matches above the status bar's box: opened by typing or going into the box, it
+	 * Holds the list of matches above the status bar's box: opened by typing or going into the box, it
 	 * covers nothing, so it stays while the reader looks at the data; Esc or its button puts it away.
 	 */
 	let findListOpen = $state(false);
 	const findResults = $props.id();
-	/** Where the data editor's cursor rests, as a path into the data, for the header. */
+	/** Holds where the data editor's cursor rests, as a path into the data, for the header. */
 	let cursorPath = $state<Path>();
-	/** Where the hints editor's cursor rests, for the reference beside it. */
+	/** Holds where the hints editor's cursor rests, for the reference beside it. */
 	let hintsCursor = $state<number>();
-	/** The hints reference beside the Hints tab, as the reader last left it. */
+	/** Holds whether the hints reference beside the Hints tab is shown, as the reader last left it. */
 	let hintReference = $state(load(STORE.hintReference) === 'on');
 	$effect(() => {
 		if (hintReference) save(STORE.hintReference, 'on');
 		else remove(STORE.hintReference);
 	});
-	/** The reference's share of the hints tab, in percent; under the hints where the tab is narrow. */
+	/** Holds the reference's share of the hints tab, in percent; under the hints where the tab is narrow. */
 	let referenceShare = $state(
 		Math.min(85, Math.max(15, Number(load(STORE.referenceShare)) || 40))
 	);
@@ -1824,16 +1824,16 @@
 		untrack(() => parse(text));
 	});
 
-	/** What the reader changed in the preview's tables against the hints: Save to hints writes it. */
+	/** Holds what the reader changed in the preview's tables against the hints: Save to hints writes it. */
 	let viewEdits = $state.raw<HintEdit[]>([]);
 	/** Counts Discards: each makes the preview anew, as the hints describe it. */
 	let previewRun = $state(0);
 
 	// Hints and CSS are small and edited in short bursts; a short debounce keeps typing smooth.
 	let hints = $state(parseHints(untrack(() => hintsText)));
-	/** The hints text `hints` was read from: the same text again is read once. */
+	/** Remembers the hints text `hints` was read from: the same text again is read once. */
 	let hintsFrom = untrack(() => hintsText);
-	/** Hints text as the preview reads it; half-typed JSON keeps the last that parsed. */
+	/** Applies hints text as the preview reads it; half-typed JSON keeps the last that parsed. */
 	function applyHints(src: string) {
 		if (src === hintsFrom) return;
 		hintsFrom = src;
@@ -1869,7 +1869,7 @@
 		}
 	);
 
-	/** The reader's display settings: the viewer package keeps them, as it does for the extension's panels. */
+	/** Holds the reader's display settings: the viewer package keeps them, as it does for the extension's panels. */
 	const display = new DisplaySettings();
 	display.apply();
 
@@ -1907,7 +1907,7 @@
 		needsPick[kind] = (await ws.saveSidecar(kind, src)) === 'needs-pick';
 	}
 
-	// Each opened folder's own themes, offered beside the built-in ones.
+	// Offers each opened folder's own themes beside the built-in ones.
 	$effect(() => {
 		display.ownThemes = ws.opened
 			.map((o) => ({
@@ -1918,11 +1918,11 @@
 			}))
 			.filter((g) => g.themes.length);
 	});
-	/** Where the current history entry is: going somewhere else is a step Back undoes. */
+	/** Holds where the current history entry is: going somewhere else is a step Back undoes. */
 	let placeNow = placeOf(location.search);
 	/** The address was written once since the visit began. */
 	let addressWritten = false;
-	/** Where Back or Forward went, while it opens: the address already names it, so it isn't written. */
+	/** Holds where Back or Forward went, while it opens: the address already names it, so it isn't written. */
 	let goingTo = $state<string>();
 	// Back and Forward show what the address they land on names.
 	onMount(() => {
@@ -1984,13 +1984,13 @@
 	const fonts = $derived(display.fonts);
 	const webMedia = display.webMedia;
 	const format = $derived(display.format);
-	/** The reader's language: the picked locale, else the browser's. */
+	/** Holds the reader's language: the picked locale, else the browser's. */
 	const language = $derived(display.language);
 	/** The Labels tab edits the data's own file in every language, when it has one. */
 	const editsOwnLabels = $derived(ownLabelsText !== undefined);
 	/**
-	 * Otherwise the labels file in the reader's language, regional or not, else a new one for the
-	 * language without its region. Another language's file only fills in for display.
+	 * Otherwise picks the labels file to edit: the one in the reader's language, regional or not, else
+	 * a new one for the language without its region. Another language's file only fills in for display.
 	 */
 	const labelsLang = $derived.by(() => {
 		const base = language.split('-')[0];
@@ -2003,11 +2003,11 @@
 	const labelsText = $derived(
 		editsOwnLabels ? (ownLabelsText ?? '') : (labelsTexts[labelsLang] ?? '')
 	);
-	/** The file the Labels tab edits. */
+	/** Names the file the Labels tab edits. */
 	const labelsSidecar = $derived<Sidecar>(
 		editsOwnLabels ? 'ownLabels' : `labels:${labelsLang}`
 	);
-	/** That file parsed: its errors show under the preview. */
+	/** Parses that file: its errors show under the preview. */
 	const editedLabels = $derived(
 		editsOwnLabels
 			? parseAllLanguages(labelsText)
@@ -2025,11 +2025,11 @@
 	);
 	$effect(() => save(STORE.folderLabels, JSON.stringify(folderLabelsTexts)));
 	$effect(() => save(STORE.folderLabelNames, JSON.stringify(folderLabelNames)));
-	/** What the data's own labels files word, in the reader's language: the Labels tab edits these. */
+	/** Holds what the data's own labels files word, in the reader's language: the Labels tab edits these. */
 	const ownLabels = $derived(
 		labelsFor({ byLanguage: labelsTexts, own: ownLabelsText }, language)
 	);
-	/** The fields the folders' shared labels.json word, and which file: shown read only beside them. */
+	/** Lists the fields the folders' shared labels.json word, and which file: shown read only beside them. */
 	const shared = $derived(
 		sharedLabels(
 			folderLabelsTexts.map((text, i) => ({
@@ -2041,7 +2041,7 @@
 			ownLabels
 		)
 	);
-	/** The hints with every labels file's wording in the reader's language, and the schema's beneath. */
+	/** Combines the hints with every labels file's wording in the reader's language, and the schema's beneath. */
 	const fromSidecars = $derived(
 		sidecarHints({
 			hints: hints.hints,
@@ -2057,7 +2057,7 @@
 			}
 		})
 	);
-	/** What the files beside the data say wrong, but the labels file being edited: its errors show apart. */
+	/** Lists what the files beside the data say wrong, but the labels file being edited: its errors show apart. */
 	const sidecarProblems = $derived.by(() => {
 		const names = sidecarNames(currentName ?? 'data.json');
 		const edited = editsOwnLabels ? names.ownLabels : names.labels(labelsLang);
@@ -2067,9 +2067,9 @@
 		];
 	});
 	const shownHints = $derived(fromSidecars.hints);
-	/** Under the reader's hints: the schema's, and a YAML file's comments as descriptions. */
+	/** Holds what goes under the reader's hints: the schema's, and a YAML file's comments as descriptions. */
 	const underHints = $derived(withComments(comments, fromSidecars.schemaHints));
-	/** The names of the files last opened by picking or dropping, for naming an export. */
+	/** Holds the names of the files last opened by picking or dropping, for naming an export. */
 	let openedName = $state('');
 	const docName = $derived(
 		(currentName && fileStem(currentName))
@@ -2077,9 +2077,9 @@
 			|| openedName
 			|| 'Arbitrary UI'
 	);
-	/** The name printed under the document, and carried in an export for its print. */
+	/** Holds the name printed under the document, and carried in an export for its print. */
 	const printedName = $derived(currentName || docName);
-	/** How the preview shows the document, and so how an export of it shows it too. */
+	/** Holds how the preview shows the document, and so how an export of it shows it too. */
 	const settings: ViewerSettings = $derived({
 		hints: shownHints,
 		schemaHints: underHints,
@@ -2109,7 +2109,7 @@
 			exporting = false;
 		}
 	}
-	/** The data and what lies beside it, zipped, as the app holds them now. */
+	/** Zips the data and what lies beside it, as the app holds them now. */
 	async function exportFiles() {
 		exporting = true;
 		try {
@@ -2140,13 +2140,13 @@
 			exporting = false;
 		}
 	}
-	/** The data's file name, for what only a name says (markdown) and for naming a copy. */
+	/** Holds the data's file name, for what only a name says (markdown) and for naming a copy. */
 	const exportName = $derived(dataName ?? `${docName}.${textFormat}`);
 	/** A copy needs text that reads: half-typed, there's only the last good rendering. */
 	const canExportFields = $derived(
 		!error && canCopyWithAddedFields(exportName)
 	);
-	/** The data again, in its format, with the columns its hints add as real fields. */
+	/** Exports the data again, in its format, with the columns its hints add as real fields. */
 	function exportAddedFields() {
 		const copy = copyWithAddedFields(text, exportName, shownHints, underHints);
 		if (copy) downloadDataCopy(copy);
@@ -2155,12 +2155,12 @@
 	const canExportSchema = $derived(
 		!error && !comparison && textFormat !== 'markdown'
 	);
-	/** The schema Export made last, for the bar that says where it went and what it leaves out. */
+	/** Holds the schema Export made last, for the bar that says where it went and what it leaves out. */
 	let schemaMade = $state.raw<
 		SchemaBreaks & { name: string; beside: boolean; of: string }
 	>();
 	/**
-	 * The data's JSON Schema, as `infer-schema` writes it: beside the open file, where the page reads
+	 * Exports the data's JSON Schema, as `infer-schema` writes it: beside the open file, where the page reads
 	 * it at once, else downloaded.
 	 */
 	async function exportSchema() {
@@ -2191,7 +2191,7 @@
 	}
 	const EXPORT_AS = ['page', 'pdf', 'files', 'fields', 'schema'] as const;
 	type ExportAs = (typeof EXPORT_AS)[number];
-	/** What Export does: the choice made last time. */
+	/** Holds what Export does: the choice made last time. */
 	let exportAs = $state<ExportAs>(
 		oneOf<ExportAs>(load(STORE.exportAs), EXPORT_AS, 'page')
 	);
@@ -2203,11 +2203,11 @@
 		fields: canExportFields,
 		schema: canExportSchema
 	});
-	/** The choice made last time, unless this document can't be exported so: then the page. */
+	/** Picks the choice made last time, unless this document can't be exported so: then the page. */
 	const exportNext = $derived<ExportAs>(
 		canExportAs[exportAs] ? exportAs : 'page'
 	);
-	/** Each choice as the menu lists it, and as the Export button reads once it's picked. */
+	/** Describes each choice as the menu lists it, and as the Export button reads once it's picked. */
 	const exportChoices = $derived({
 		page: {
 			label: t('app.exportAsPage'),
@@ -2260,13 +2260,13 @@
 		ws.textLocale = format.locale ?? language;
 	});
 
-	/** No pane narrower or shorter than this share of the main area. */
+	/** Sets the share of the main area below which no pane gets narrower or shorter. */
 	const MIN_SPLIT = 15;
-	/** Side by side: the editor's share of the width, in %. */
+	/** Holds the editor's share of the width, in %, when side by side. */
 	let split = $state(Number(load(STORE.split)) || 50);
-	/** One above the other: the first pane's share of the height, in %. */
+	/** Holds the first pane's share of the height, in %, when one is above the other. */
 	let rows = $state(initial.rows);
-	/** The list of matches' height above the status bar, in px. */
+	/** Holds the list of matches' height above the status bar, in px. */
 	let resultsHeight = $state(Number(load(STORE.resultsHeight)) || 224);
 	let statusBar = $state<HTMLElement>();
 	/** A splitter is being dragged: no text gets selected meanwhile. */
@@ -2283,7 +2283,7 @@
 		initial.fromLink
 	);
 	$effect(() => save(STORE.resultsHeight, round(resultsHeight)));
-	/** Where the pointer is in the main area, in % of its width or height. */
+	/** Gives where the pointer is in the main area, in % of its width or height. */
 	const share = (e: PointerEvent, across: boolean) => {
 		const r = mainEl.getBoundingClientRect();
 		return across
@@ -2297,16 +2297,16 @@
 		{ id: 'css', label: 'app.tabCss' },
 		{ id: 'labels', label: 'app.tabLabels' }
 	];
-	/** The tab's file beside the data. */
+	/** Names the tab's file beside the data. */
 	const sidecarOf = (tab: Exclude<Tab, 'data'>): Sidecar =>
 		tab === 'labels' ? labelsSidecar : tab;
-	/** The Labels tab's name: which file it edits. */
+	/** Names the Labels tab: which file it edits. */
 	const labelsTabName = $derived(
 		editsOwnLabels
 			? t('app.tabLabelsAll')
 			: t('app.tabLabels', { lang: labelsLang })
 	);
-	/** How many hints apply; nothing when there are none. */
+	/** Counts how many hints apply; nothing when there are none. */
 	function hintCount(of: object | undefined) {
 		const n = of ? Object.keys(of).length : 0;
 		return n ? String(n) : undefined;

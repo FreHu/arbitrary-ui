@@ -1,4 +1,4 @@
-<!-- For specs: a plugin view that throws while it renders its value, as one with a bug would. -->
+<!-- Throws while it renders its value, for specs, as a plugin view with a bug would. -->
 <script lang="ts">
 	import type { ViewProps } from '../plugins';
 

@@ -1,4 +1,4 @@
-// The Mermaid diagrams this plugin draws: flowcharts, sequence and state diagrams, most of what's
+// Reads the Mermaid diagrams this plugin draws: flowcharts, sequence and state diagrams, most of what's
 // written, and pie and XY charts, which the viewer already draws. Any other kind, and one it can't
 // read whole, stays the code it is.
 import { parseFlowchart, type Flowchart } from './flowchart';
@@ -13,10 +13,10 @@ export type MermaidDiagram =
 	| { kind: 'pie'; pie: Pie }
 	| { kind: 'xychart'; chart: XyChart };
 
-/** Read once a text: the viewer asks whether it draws a block, then the component draws it. */
+/** Remembers each text it reads, so it reads once: the viewer asks whether it draws a block, then the component draws it. */
 const read = new Map<string, MermaidDiagram | undefined>();
 
-/** The diagram a ```mermaid block holds, when it's one this draws. */
+/** Returns the diagram a ```mermaid block holds, when it's one this draws. */
 export function readMermaid(code: string): MermaidDiagram | undefined {
 	if (read.has(code)) return read.get(code);
 	// Front matter (`---\ntitle: …\n---`) says how to draw it, not what: left out.

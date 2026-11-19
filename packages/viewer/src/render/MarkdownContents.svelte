@@ -8,12 +8,12 @@
 	} from '@arbitrary-ui/core/infer/markdown';
 	import { titleIndex } from '@arbitrary-ui/core/infer/markdown-sections';
 
-	/** Headings past the title a document needs before it gets an outline: two read at a glance. */
+	/** Sets how many headings past the title a document needs before it gets an outline: two read at a glance. */
 	const AT_LEAST = 3;
-	/** Entries past which the outline has a box to filter them. */
+	/** Sets the entry count past which the outline has a box to filter them. */
 	const FILTER_FROM = 10;
 
-	/** The headings an outline lists, by their place in `markdownHeadings`: all but the title. */
+	/** Picks the headings an outline lists, by their place in `markdownHeadings`: all but the title. */
 	export function contentsOf(doc: MarkdownDoc): number[] {
 		const headings = markdownHeadings(doc);
 		const title = titleIndex(headings);
@@ -36,7 +36,7 @@
 	import { shadowOf } from './shadow';
 
 	/**
-	 * A markdown document's outline, part of the document: "On this page" beside the text when
+	 * Shows a markdown document's outline, part of the document: "On this page" beside the text when
 	 * there is room, a "Contents" that opens above it when there isn't. It marks the section being
 	 * read as the text scrolls and goes to a heading on a click. It lists the two levels under the
 	 * title, the second only in the section being read, and every heading once filtered.
@@ -47,9 +47,9 @@
 		wide
 	}: {
 		doc: MarkdownDoc;
-		/** The rendered document, holding the headings. */
+		/** Points at the rendered document, holding the headings. */
 		root: HTMLElement;
-		/** Beside the text, else above it. */
+		/** Puts the outline beside the text, else above it. */
 		wide: boolean;
 	} = $props();
 
@@ -57,9 +57,9 @@
 	const headings = $derived(markdownHeadings(doc));
 	const all = $derived(contentsOf(doc));
 	const top = $derived(Math.min(...all.map((i) => headings[i].level)));
-	/** The listed levels' headings; deeper ones are found by filtering. */
+	/** Holds the listed levels' headings; deeper ones are found by filtering. */
 	const candidates = $derived(all.filter((i) => headings[i].level <= top + 1));
-	/** Each heading's section at the top level, by its place: the nearest top-level heading up to it. */
+	/** Finds each heading's section at the top level, by its place: the nearest top-level heading up to it. */
 	const topOf = $derived.by(() => {
 		const out: number[] = [];
 		let last = -1;
@@ -71,9 +71,9 @@
 		return out;
 	});
 
-	/** The heading whose section is being read, by its place in `headings`. */
+	/** Holds the heading whose section is being read, by its place in `headings`. */
 	let reading = $state(-1);
-	/** The listed entry for it: itself, or the heading it sits under. */
+	/** Finds the listed entry for it: itself, or the heading it sits under. */
 	const marked = $derived.by(() => {
 		const listed = new Set(candidates);
 		for (let i = reading; i >= 0; i--) if (listed.has(i)) return i;
@@ -86,7 +86,7 @@
 		)
 	);
 
-	/** The element a heading renders as: by its place among its block's elements. */
+	/** Finds the element a heading renders as, by its place among its block's elements. */
 	function headingElement(i: number): HTMLElement | undefined {
 		const h = headings[i];
 		const box = root.querySelector(`[data-block="${h.block}"] .au-markdown`);
@@ -102,7 +102,7 @@
 			HTMLElement | undefined;
 	}
 
-	/** The nearest box the document scrolls in; undefined when it's the window. */
+	/** Finds the nearest box the document scrolls in; undefined when it's the window. */
 	function scrollerOf(el: HTMLElement): HTMLElement | undefined {
 		let at: Element | null = el.parentElement;
 		while (at) {
@@ -116,7 +116,7 @@
 
 	let height = $state<number>();
 
-	// The section being read: the last heading above a line a quarter down the visible text, or
+	// Tracks the section being read: the last heading above a line a quarter down the visible text, or
 	// the last on screen once the text is scrolled to its end.
 	$effect(() => {
 		void headings;

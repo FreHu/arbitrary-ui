@@ -12,7 +12,7 @@ const FORMAT: FormatOptions = { locale: 'en-US', timeZone: 'UTC' };
 const squash = (s: string | null | undefined) =>
 	(s ?? '').replace(/\s+/g, ' ').trim();
 
-/** The outermost table's totals row: each column's total as it reads. */
+/** Reads the outermost table's totals row: each column's total as it reads. */
 const shownTotals = () =>
 	new Map(
 		[...document.querySelectorAll<HTMLElement>('.au-tf[data-aggregate]')].map(

@@ -2,7 +2,7 @@
 	import { SPRITE } from './sprite';
 </script>
 
-<!-- The symbols SpriteIcon draws; out of the layout, still there for <use> to reach. -->
+<!-- Holds the symbols SpriteIcon draws; out of the layout, still there for <use> to reach. -->
 <svg
 	class="au-sprite"
 	aria-hidden="true"

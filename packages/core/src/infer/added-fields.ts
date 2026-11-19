@@ -1,5 +1,5 @@
-// The columns hints add to a table (fields pulled up from nested objects and lists, time spans,
-// converted money) written into the data as real fields, for software that can't read the
+// Writes the columns hints add to a table (fields pulled up from nested objects and lists, time spans,
+// converted money) into the data as real fields, for software that can't read the
 // nesting. Computed by the code that fills the table, so the copy holds what the table shows.
 import { isPlainObject } from './guards';
 import type { Hints, Path } from './hints';
@@ -12,26 +12,26 @@ import {
 	type HintAt
 } from './shown-table';
 
-/** The fields one table gained, and where each goes in its rows. */
+/** Holds the fields one table gained, and where each goes in its rows. */
 export interface AddedFields {
-	/** The table's place in the document. */
+	/** Gives the table's place in the document. */
 	path: Path;
-	/** The new fields, in the table's column order. */
+	/** Lists the new fields, in the table's column order. */
 	fields: ColumnKey[];
-	/** Each of the data's own columns, with the new fields that follow it. */
+	/** Maps each of the data's own columns to the new fields that follow it. */
 	after: Map<string, ColumnKey[]>;
 }
 
 export interface WithAddedFields {
-	/** The document with the new fields in every row of their tables. */
+	/** Holds the document with the new fields in every row of their tables. */
 	value: unknown;
-	/** The tables that gained fields, outer before inner. */
+	/** Lists the tables that gained fields, outer before inner. */
 	added: AddedFields[];
 }
 
 /**
- * `value` read as the viewer reads it (masks applied, wrappers unwrapped) with each column the
- * hints add to a table written into that table's rows, right after the field it comes from. The
+ * Reads `value` as the viewer reads it (masks applied, wrappers unwrapped) and writes each column the
+ * hints add to a table into that table's rows, right after the field it comes from. The
  * rows' own fields stay. A cell the table shows empty is `null`, so every row has every field.
  * `under` is a schema's hints and a YAML file's comments, which `hints` override.
  */
@@ -91,7 +91,7 @@ export function withAddedFields(
 	return { value: out, added };
 }
 
-/** The values a table adds to each row, when the value at `path` shows as one and gains any. */
+/** Returns the values a table adds to each row, when the value at `path` shows as one and gains any. */
 function tableFields(
 	value: unknown,
 	key: string | undefined,
@@ -132,7 +132,7 @@ function tableFields(
 }
 
 /**
- * `item`'s fields in their order, each followed by the new fields `after` puts there; new fields
+ * Returns `item`'s fields in their order, each followed by the new fields `after` puts there; new fields
  * whose column this row lacks go last.
  */
 export function withFields(

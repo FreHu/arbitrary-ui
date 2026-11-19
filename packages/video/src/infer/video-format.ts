@@ -1,4 +1,4 @@
-// What a video file's headers say: its container, length, size in pixels and the codecs of its
+// Reads what a video file's headers say: its container, length, size in pixels and the codecs of its
 // tracks. Matroska and WebM by their EBML elements (matroska.org's spec), MP4 and QuickTime by
 // their boxes (ISO/IEC 14496-12). Only the file's ends are read: a Matroska file's tracks sit at
 // its start, an MP4's `moov` box at its start or its end.
@@ -16,20 +16,20 @@ import { elements, float, MKV, text, uint, type Element } from './ebml';
 
 export interface Track {
 	codec: string;
-	/** ISO 639-2 (`eng`) or BCP 47 (`en-GB`), as the file names it. */
+	/** Holds the language, ISO 639-2 (`eng`) or BCP 47 (`en-GB`), as the file names it. */
 	language?: string;
-	/** The track's own title: `Director's commentary`, `SDH`. */
+	/** Holds the track's own title: `Director's commentary`, `SDH`. */
 	name?: string;
 	channels?: number;
-	/** Matroska's TrackNumber, which its blocks name. */
+	/** Holds Matroska's TrackNumber, which its blocks name. */
 	number?: number;
-	/** Matroska's FlagForced: shown whatever the reader picked (signs, a foreign line). */
+	/** Holds Matroska's FlagForced: shown whatever the reader picked (signs, a foreign line). */
 	forced?: boolean;
 }
 
 export interface VideoFormat {
 	format: 'Matroska' | 'WebM' | 'MP4' | 'QuickTime' | 'unknown';
-	/** Seconds. */
+	/** Holds the seconds. */
 	duration?: number;
 	width?: number;
 	height?: number;
@@ -41,7 +41,7 @@ export interface VideoFormat {
 const EBML = '\x1a\x45\xdf\xa3';
 
 /**
- * Whether a file's first bytes are a video: Matroska with a picture track (or no track read yet),
+ * Decides whether a file's first bytes are a video: Matroska with a picture track (or no track read yet),
  * MP4 or QuickTime that isn't an audio-only brand. A WebM of sound alone is a song's.
  */
 export function isVideo(head: Uint8Array): boolean {
@@ -55,7 +55,7 @@ export function isVideo(head: Uint8Array): boolean {
 }
 
 /**
- * What the headers say, from a file's start and (for a file larger than both) its end: `tail`
+ * Reads what the headers say, from a file's start and (for a file larger than both) its end: `tail`
  * holds its last bytes and `size` the whole file's length.
  */
 export function videoFormat(
@@ -80,7 +80,7 @@ const empty = (format: VideoFormat['format']): VideoFormat => ({
 
 // --- Matroska ---
 
-/** Matroska's CodecIDs by the names people know them by. */
+/** Maps Matroska's CodecIDs to the names people know them by. */
 const MKV_CODECS: [RegExp, string][] = [
 	[/^V_MPEG4\/ISO\/AVC/, 'H.264'],
 	[/^V_MPEGH\/ISO\/HEVC/, 'HEVC'],
@@ -110,13 +110,13 @@ const MKV_CODECS: [RegExp, string][] = [
 const mkvCodec = (id: string) =>
 	MKV_CODECS.find(([re]) => re.test(id))?.[1] ?? id;
 
-/** A Matroska file's headers, and where its Segment's content starts (positions count from it). */
+/** Reads a Matroska file's headers, and where its Segment's content starts (positions count from it). */
 export function matroskaHeaders(b: Uint8Array): {
 	format: VideoFormat;
 	segment?: Element;
-	/** Ticks per second of its timestamps. */
+	/** Holds the ticks per second of its timestamps. */
 	scale: number;
-	/** Where the SeekHead says each top-level element is, by ID, from the Segment's start. */
+	/** Holds where the SeekHead says each top-level element is, by ID, from the Segment's start. */
 	seeks: Map<number, number>;
 } {
 	const top = [...elements(b, 0, b.length)];
@@ -157,7 +157,7 @@ export function matroskaHeaders(b: Uint8Array): {
 	};
 }
 
-/** A Seek entry: the ID of the element it points to, and its position from the Segment's start. */
+/** Reads a Seek entry: the ID of the element it points to, and its position from the Segment's start. */
 function seekOf(b: Uint8Array, seek: Element): [number, number] {
 	let id = 0;
 	let at = -1;
@@ -176,7 +176,7 @@ function docTypeOf(b: Uint8Array, header: Element) {
 	return undefined;
 }
 
-/** A TrackEntry's TrackType: the list it goes in. */
+/** Maps a TrackEntry's TrackType to the list it goes in. */
 const MKV_TRACK_TYPES: Record<number, 'video' | 'audio' | 'subtitles'> = {
 	1: 'video',
 	2: 'audio',
@@ -215,7 +215,7 @@ function mkvTrack(b: Uint8Array, entry: Element, out: VideoFormat) {
 
 // --- MP4 and QuickTime ---
 
-/** Sample entries by the names people know them by. */
+/** Maps sample entries to the names people know them by. */
 const MP4_CODECS: Record<string, string> = {
 	avc1: 'H.264',
 	avc3: 'H.264',
@@ -275,7 +275,7 @@ function readMoov(b: Uint8Array, out: VideoFormat) {
 		if (trak.type === 'trak') mp4Track(b, trak, out);
 }
 
-/** A track's first sample entry's type (`avc1`, `mp4a`, `tx3g`) and where it starts. */
+/** Finds a track's first sample entry's type (`avc1`, `mp4a`, `tx3g`) and where it starts. */
 export function sampleEntryOf(b: Uint8Array, trak: Box) {
 	const stsd = child(b, trak, 'mdia', 'minf', 'stbl', 'stsd');
 	if (!stsd) return undefined;

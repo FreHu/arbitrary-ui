@@ -1,4 +1,4 @@
-// ISO 8601 months (`2024-03`) and weeks (`2024-W10`): dates that name a whole period.
+// Reads ISO 8601 months (`2024-03`) and weeks (`2024-W10`): dates that name a whole period.
 import { DAY_MS } from './time-units';
 
 export type Period =
@@ -34,7 +34,7 @@ export function parsePeriod(s: string): Period | undefined {
 	};
 }
 
-/** The period's last day. */
+/** Returns the period's last day. */
 export function periodEnd(p: Period): Date {
 	if (p.unit === 'week') return new Date(p.start.getTime() + 6 * DAY_MS);
 	const s = p.start;

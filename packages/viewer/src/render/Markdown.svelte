@@ -13,7 +13,7 @@
 	import type { RenderSettings } from './context';
 	import { safeHtml } from './safe-html';
 
-	/** A fenced block a plugin draws, or one of a format other tools draw, under what it is. */
+	/** Gives the caption of a fenced block a plugin draws, or one of a format other tools draw, under what it is. */
 	function fence(lang: string) {
 		const lower = lang.toLowerCase();
 		const known = (DRAWN_FENCES as readonly string[]).includes(lower);
@@ -28,7 +28,7 @@
 	}
 
 	/**
-	 * How markdown renders here: web images as the reader chose (or `showWeb`, this page's answer
+	 * Sets how markdown renders here: web images as the reader chose (or `showWeb`, this page's answer
 	 * to the offer), its words in their language, the text's own HTML kept where it is safe,
 	 * fenced blocks a plugin draws in figures.
 	 */
@@ -76,7 +76,7 @@
 	import WebImagesOffer from './WebImagesOffer.svelte';
 
 	/**
-	 * Markdown from the data, as CommonMark with GFM and the callouts docs sites write. The text's
+	 * Renders markdown from the data, as CommonMark with GFM and the callouts docs sites write. The text's
 	 * own HTML is kept only as far as it's safe (safe-html.ts): it can't run or restyle the page.
 	 * Its images on the web show when the reader turned that on (WebMedia) or answers the offer to;
 	 * else their alt text. Its images by a path in the data's folder show, read through the host.
@@ -85,10 +85,10 @@
 		text,
 		path
 	}: {
-		/** The markdown, or its HTML when rendered with more of the file (markdownDocHtml). */
+		/** Holds the markdown, or its HTML when rendered with more of the file (markdownDocHtml). */
 		text: string | { html: string };
 		/**
-		 * A markdown file's text block: each top-level element (a paragraph, a heading, a code
+		 * Holds the path of a markdown file's text block: each top-level element (a paragraph, a heading, a code
 		 * block) is the path's next part, by its position, as the file's layout numbers them.
 		 */
 		path?: Path;
@@ -97,7 +97,7 @@
 	const s = settings();
 	const uid = $props.id();
 	const enclosing = enclosingWebImages();
-	/** Its images from the web: the page's when it's part of one (MarkdownDocument), else its own. */
+	/** Holds its images from the web: the page's when it's part of one (MarkdownDocument), else its own. */
 	const images = enclosing ?? new WebImages();
 	const html = $derived(
 		typeof text === 'string'
@@ -107,7 +107,7 @@
 	images.hold(() => countWebImages(html));
 
 	/**
-	 * Images by a path in the data's folder (safe-html.ts marks them), their bytes read through the
+	 * Loads images by a path in the data's folder (safe-html.ts marks them), their bytes read through the
 	 * host as blob: URLs: the page never asks its own address for them. One the host can't give
 	 * shows its alt text and says why, in the box safe-html put around it.
 	 */
@@ -115,7 +115,7 @@
 		void html;
 		const made: string[] = [];
 		let gone = false;
-		/** A blob: URL for the file `raw` names, its fragment kept (`#gh-dark-mode-only`). */
+		/** Makes a blob: URL for the file `raw` names, keeping its fragment (`#gh-dark-mode-only`). */
 		const read = async (raw: string) => {
 			const path = urlPath(raw);
 			const blob = path === undefined ? undefined : await s.localFile?.(path);
@@ -191,7 +191,7 @@
 	const contexts = getAllContexts();
 
 	/**
-	 * A fenced block a plugin draws, drawn inside its figure, with the page's context: the code
+	 * Draws a plugin's fenced block inside its figure, with the page's context: the code
 	 * stays beside it, hidden, for search and copying. The figure is the HTML's, not Svelte's.
 	 */
 	function drawnFences(node: HTMLElement) {

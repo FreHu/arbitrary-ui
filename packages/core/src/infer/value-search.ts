@@ -1,4 +1,4 @@
-// A search over every value of a document, wherever it sits. The values are collected once into
+// Searches every value of a document, wherever it sits. The values are collected once into
 // flat arrays (each one's text, and where it sits as its parent and key), then scanned on each
 // search, with no index: on 900,000 values a scan takes 12 to 35 ms (scripts/check-search.ts),
 // and an index would do nothing for a regular expression. Collecting and scanning run a slice at
@@ -8,7 +8,7 @@ import { fold, hasEveryWord, queryWords } from './fold';
 import type { Path } from './hints';
 
 /**
- * A markdown file (`MarkdownDoc`), or its copy in a worker, which keeps no class: by its two
+ * Tells whether a value is a markdown file (`MarkdownDoc`), or its copy in a worker, which keeps no class: by its two
  * fields, so the search doesn't load the markdown parser.
  */
 const isMarkdownShaped = (v: unknown): boolean =>
@@ -18,76 +18,76 @@ const isMarkdownShaped = (v: unknown): boolean =>
 	&& 'frontMatter' in v
 	&& Array.isArray((v as { blocks?: unknown }).blocks);
 
-/** What the reader looks for: every word of `text`, case and accents aside, or a regular expression. */
+/** Describes what the reader looks for: every word of `text`, case and accents aside, or a regular expression. */
 export interface ValueQuery {
 	text: string;
 	regex?: boolean;
-	/** Field names match too, not only values. */
+	/** Makes field names match too, not only values. */
 	keys?: boolean;
 }
 
 export interface ValueHit {
 	path: Path;
-	/** The match is a field's name, the last key of `path`, its first occurrence; `count` says how many rows have it. */
+	/** Marks a match that is a field's name, the last key of `path`, its first occurrence; `count` says how many rows have it. */
 	key?: true;
 	count?: number;
-	/** The value's text, or the part of a long one around its first match. */
+	/** Holds the value's text, or the part of a long one around its first match. */
 	text: string;
-	/** Where the matches are in `text`, as [start, end). */
+	/** Locates the matches in `text`, as [start, end). */
 	ranges: [number, number][];
 	/** `text` starts after the value's start, or ends before its end. */
 	cutStart: boolean;
 	cutEnd: boolean;
 }
 
-/** A field at one place in the document's shape: its name, its first occurrence, how many there are. */
+/** Describes a field at one place in the document's shape: its name, its first occurrence, how many there are. */
 export interface ValueField {
 	name: string;
-	/** Where it first occurs, as ValueList walked it. */
+	/** Locates where it first occurs, as ValueList walked it. */
 	entry: number;
 	count: number;
-	/** Its place in the shape (see ValuePlace). */
+	/** Gives its place in the shape (see ValuePlace). */
 	place: number;
 }
 
 /**
- * The matches at one place in the document's shape (`$[].city`, however many rows): where a view
+ * Counts the matches at one place in the document's shape (`$[].city`, however many rows): where a view
  * that draws the shape, not each row, counts them. Every match counts, the ones past `keep` too.
  */
 export interface ValuePlace {
 	place: number;
-	/** The first match's path there. */
+	/** Holds the first match's path there. */
 	path: Path;
 	count: number;
 }
 
-/** Every value a document holds, as text, collected a slice at a time in document order. */
+/** Collects every value a document holds, as text, a slice at a time in document order. */
 export class ValueList {
-	/** Every branch and value walked: its parent's place in these two, and its key there. */
+	/** Holds every branch and value walked: its parent's place in these two, and its key there. */
 	readonly #parent: number[] = [];
 	readonly #key: (string | number)[] = [];
-	/** Per value: its place in #parent and #key, its text, and its text folded once searched. */
+	/** Holds, per value, its place in #parent and #key, its text, and its text folded once searched. */
 	readonly #entry: number[] = [];
 	readonly texts: string[] = [];
 	readonly #folded: (string | undefined)[] = [];
 	/**
-	 * Each field once per place in the document's shape (`$[].city`, however many rows), with its
+	 * Lists each field once per place in the document's shape (`$[].city`, however many rows), with its
 	 * first occurrence and how many there are: a key search matches the field, not each row.
 	 */
 	readonly fields: ValueField[] = [];
-	/** Per walked entry, its place in the shape; per place, its children's and its field. */
+	/** Holds, per walked entry, its place in the shape; per place, its children's and its field. */
 	readonly #shape: number[] = [];
 	readonly #named: Map<string, number>[] = [new Map()];
 	readonly #listed: number[] = [-1];
 	readonly #fieldOf: number[] = [-1];
-	/** What's left to walk, as three stacks: an object per entry costs a third more. */
+	/** Holds what's left to walk, as three stacks: an object per entry costs a third more. */
 	readonly #todo: unknown[];
 	readonly #todoParent: number[] = [-1];
 	readonly #todoKey: (string | number)[] = [''];
 	/** Field names are entries too, each before its value. */
 	readonly keys: boolean;
 	/**
-	 * A markdown file: the reader sees its front matter, its text blocks' text and its tables'
+	 * Marks a markdown file: the reader sees its front matter, its text blocks' text and its tables'
 	 * rows, not how it keeps them (a block's kind, a table's column names, its cells again as
 	 * markdown keyed by their text). Per walked entry, its depth and whether it's in the front
 	 * matter, to tell the two apart; only collected for a markdown file.
@@ -102,7 +102,7 @@ export class ValueList {
 		this.#markdown = isMarkdownShaped(root);
 	}
 
-	/** For a markdown file, where `at` sits: kept structure (`kept`), and a block whose fields are hidden. */
+	/** Finds, for a markdown file, where `at` sits: kept structure (`kept`), and a block whose fields are hidden. */
 	#markdownPart(at: number, parent: number, key: string | number) {
 		const depth = parent === -1 ? 0 : this.#depth[parent] + 1;
 		const front =
@@ -120,7 +120,7 @@ export class ValueList {
 		return !this.#todo.length;
 	}
 
-	/** The values collected so far. */
+	/** Counts the values collected so far. */
 	get size() {
 		return this.texts.length;
 	}
@@ -175,7 +175,7 @@ export class ValueList {
 	}
 
 	/**
-	 * Where the walked entry `at` sits in the document's shape, and its field counted. A `kept`
+	 * Finds where the walked entry `at` sits in the document's shape, and counts its field. A `kept`
 	 * key (a markdown file's own structure) has its place but is no field to find.
 	 */
 	#place(at: number, parent: number, key: string | number, kept = false) {
@@ -218,7 +218,7 @@ export class ValueList {
 		return this.#fieldOf.length - 1;
 	}
 
-	/** The value's text as search compares it; folded on first use, as a regular expression never needs it. */
+	/** Returns the value's text as search compares it; folded on first use, as a regular expression never needs it. */
 	folded(i: number): string {
 		return (this.#folded[i] ??= fold(this.texts[i]));
 	}
@@ -227,12 +227,12 @@ export class ValueList {
 		return this.pathOf(this.#entry[i]);
 	}
 
-	/** The value's place in the document's shape; collected only with `keys`. */
+	/** Returns the value's place in the document's shape; collected only with `keys`. */
 	placeOf(i: number): number | undefined {
 		return this.#shape[this.#entry[i]];
 	}
 
-	/** The path to a walked entry, a value's or a field's. */
+	/** Returns the path to a walked entry, a value's or a field's. */
 	pathOf(entry: number): Path {
 		const path: (string | number)[] = [];
 		for (let e = entry; this.#parent[e] !== -1; e = this.#parent[e])
@@ -241,18 +241,18 @@ export class ValueList {
 	}
 }
 
-/** A compiled query: whether the value at `i` matches, and where in a text. */
+/** Holds a compiled query: whether the value at `i` matches, and where in a text. */
 export interface ValueMatcher {
 	test(list: ValueList, i: number): boolean;
-	/** Whether a field's name matches; asked only when `keys`. */
+	/** Decides whether a field's name matches; asked only when `keys`. */
 	name(text: string): boolean;
 	keys: boolean;
-	/** The matches in `text`, the first `max` of them. */
+	/** Finds the matches in `text`, the first `max` of them. */
 	ranges(text: string, max: number): [number, number][];
 }
 
 /**
- * The query compiled, or undefined when there's nothing to look for. Throws a SyntaxError for a
+ * Compiles the query, or returns undefined when there's nothing to look for. Throws a SyntaxError for a
  * regular expression that isn't one.
  */
 export function valueMatcher(q: ValueQuery): ValueMatcher | undefined {
@@ -297,7 +297,7 @@ export function valueMatcher(q: ValueQuery): ValueMatcher | undefined {
 const ASCII = /^[\0-\x7f]$/;
 
 /**
- * Where `words` (folded) occur in `text`, in its own offsets: folding can change a text's length
+ * Finds where `words` (folded) occur in `text`, in its own offsets: folding can change a text's length
  * ("ß" folds to "ss"), so each folded character remembers the character it came from. A match
  * that takes part of one ("s" of "ß") covers all of it.
  */
@@ -339,13 +339,13 @@ function foldedRanges(
 	return out;
 }
 
-/** How much of a long value a hit shows, and how much of it before the first match. */
+/** Sets how much of a long value a hit shows, and how much of it before the first match. */
 const SNIPPET = 160;
 const LEAD = 40;
-/** The matches marked in one value. */
+/** Limits the matches marked in one value. */
 const MAX_RANGES = 20;
 
-/** The hit for the value at `i`: its path, and its text cut down to the part around the first match. */
+/** Builds the hit for the value at `i`: its path, and its text cut down to the part around the first match. */
 export function valueHit(
 	list: ValueList,
 	i: number,
@@ -379,19 +379,19 @@ export function valueHit(
 }
 
 /**
- * One search over a ValueList, a slice at a time: `step` collects what's missing as it goes and
+ * Runs one search over a ValueList, a slice at a time: `step` collects what's missing as it goes and
  * scans what's collected; `take` hands over the hits found since it was last called.
  */
 export class ValueScan {
 	readonly hits: ValueHit[] = [];
-	/** Every match so far, the ones past `keep` included. */
+	/** Counts every match so far, the ones past `keep` included. */
 	total = 0;
 	readonly #list: ValueList;
 	readonly #matcher: ValueMatcher;
 	readonly #keep: number;
 	#next = 0;
 	#taken = 0;
-	/** Matches per place in the shape, and the places changed since `takePlaces`. */
+	/** Holds matches per place in the shape, and the places changed since `takePlaces`. */
 	readonly #places = new Map<number, ValuePlace>();
 	readonly #changed = new Set<number>();
 	#fieldsDone = false;
@@ -406,7 +406,7 @@ export class ValueScan {
 		return this.#list.done && this.#next === this.#list.size;
 	}
 
-	/** The values tested so far. */
+	/** Counts the values tested so far. */
 	get scanned() {
 		return this.#next;
 	}
@@ -437,7 +437,7 @@ export class ValueScan {
 		}
 	}
 
-	/** Each field whose name matches, once, after the values: its count is known only once all are in. */
+	/** Collects each field whose name matches, once, after the values: its count is known only once all are in. */
 	#matchFields() {
 		if (this.#fieldsDone) return;
 		this.#fieldsDone = true;
@@ -459,7 +459,7 @@ export class ValueScan {
 		}
 	}
 
-	/** The value at `i` matches: kept while there's room, and counted at its place. */
+	/** Records that the value at `i` matches: kept while there's room, and counted at its place. */
 	#found(i: number) {
 		const list = this.#list;
 		if (this.total++ < this.#keep)
@@ -480,14 +480,14 @@ export class ValueScan {
 		this.#changed.add(place);
 	}
 
-	/** The places whose count changed since the last call, with their counts so far. */
+	/** Returns the places whose count changed since the last call, with their counts so far. */
 	takePlaces(): ValuePlace[] {
 		const out = [...this.#changed].map((p) => ({ ...this.#places.get(p)! }));
 		this.#changed.clear();
 		return out;
 	}
 
-	/** The hits found since the last call. */
+	/** Returns the hits found since the last call. */
 	take(): ValueHit[] {
 		const out = this.hits.slice(this.#taken);
 		this.#taken = this.hits.length;
@@ -495,7 +495,7 @@ export class ValueScan {
 	}
 }
 
-/** Every value of `doc` matching `query`, at once: the first `keep` hits and how many there are. */
+/** Finds every value of `doc` matching `query`, at once: the first `keep` hits and how many there are. */
 export function searchValues(
 	doc: unknown,
 	query: ValueQuery,

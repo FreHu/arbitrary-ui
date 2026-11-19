@@ -13,7 +13,7 @@ const orders = {
 	}))
 };
 
-/** What lies over the window, bottom to top: the document's root, a table's block. */
+/** Lists what lies over the window, bottom to top: the document's root, a table's block. */
 const shown = () =>
 	[...document.querySelectorAll('.au-maximized')].map((o) =>
 		o.firstElementChild?.classList.contains('au-table-block')

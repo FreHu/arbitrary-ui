@@ -1,10 +1,10 @@
-// The hints schema as the code has it, with what the shipped plugins add, for a build that writes
+// Gives the hints schema as the code has it, with what the shipped plugins add, for a build that writes
 // it out (the command line's assets, the VS Code extension's jsonValidation file).
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import Icons from 'unplugin-icons/vite';
 import { runnerImport, type Plugin } from 'vite';
 
-/** Stylesheets imported by the shipped plugins' components: nothing, where only their names count. */
+/** Stubs stylesheets imported by the shipped plugins' components: nothing, where only their names count. */
 const noStyles: Plugin = {
 	name: 'no-styles',
 	enforce: 'pre',
@@ -13,7 +13,7 @@ const noStyles: Plugin = {
 };
 
 /**
- * The schema as JSON text. Installing the plugins loads their components: Svelte and its icons
+ * Gives the schema as JSON text. Installing the plugins loads their components: Svelte and its icons
  * compile them, styles left out.
  */
 export async function hintsSchemaJson(): Promise<string> {

@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { ArbitraryUiElement, ShowInSourceDetail } from './element';
 import './main';
 
-// A page with rules of its own, some hostile: none of them may reach inside the tag, and the
+// Gives the page rules of its own, some hostile: none of them may reach inside the tag, and the
 // viewer's reset the tag carries (`@arbitrary-ui/viewer/render/reset.css`) may not reach out.
 const HOSTILE = `
 * { all: revert; }

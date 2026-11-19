@@ -1,4 +1,4 @@
-<!-- The chevron beside Export and the ways to export it lists: picking one exports that way and makes it the button's. -->
+<!-- Shows the chevron beside Export and the ways to export it lists: picking one exports that way and makes it the button's. -->
 <script
 	lang="ts"
 	generics="Id extends string"
@@ -17,18 +17,18 @@
 		class: buttonClass = ''
 	}: {
 		choices: { id: Id; label: string; hint: string; disabled?: boolean }[];
-		/** What Export does now. */
+		/** Holds what Export does now. */
 		value: Id;
 		onchoose: (id: Id) => void;
-		/** The button's and the menu's name. */
+		/** Holds the button's and the menu's name. */
 		label: string;
 		disabled?: boolean;
 		class?: string;
 	} = $props();
 
-	/** The menu's width, which its right edge lines up with the button's by. */
+	/** Sets the menu's width, which its right edge lines up with the button's by. */
 	const WIDTH = 288;
-	/** Where the menu opens; undefined while it's closed. */
+	/** Holds where the menu opens; undefined while it's closed. */
 	let at = $state<{ x: number; y: number }>();
 	let button = $state<HTMLButtonElement>();
 

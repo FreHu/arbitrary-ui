@@ -7,7 +7,7 @@
 	import type { PictureSource } from '../infer/gallery';
 
 	/**
-	 * One picture as an image: from the data, or read from the opened folder as a blob: URL once
+	 * Shows one picture as an image: from the data, or read from the opened folder as a blob: URL once
 	 * `wanted` (a thumbnail scrolled near), never from the web.
 	 */
 	let {

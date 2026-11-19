@@ -11,7 +11,7 @@ export function setOwn(o: object, k: string | number, value: unknown): void {
 }
 
 /**
- * An object of `keys`, each holding `valueAt(i)`; an undefined value leaves its key out. Assigned
+ * Builds an object of `keys`, each holding `valueAt(i)`; an undefined value leaves its key out. Assigns
  * in a loop: Object.fromEntries over a pair per field costs ~7x as much, per row of a table.
  */
 export function recordOf(

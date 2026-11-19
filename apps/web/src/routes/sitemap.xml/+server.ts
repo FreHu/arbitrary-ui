@@ -1,4 +1,4 @@
-// The site's pages for search engines, written out at build time from the routes themselves.
+// Lists the site's pages for search engines, written out at build time from the routes themselves.
 import { publicPages, SITE } from '../site';
 
 export const prerender = true;

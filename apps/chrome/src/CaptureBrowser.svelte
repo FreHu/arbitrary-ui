@@ -33,7 +33,7 @@
 	} from './capture';
 
 	/**
-	 * Captured responses, newest first, and the one picked rendered below them: the side panel's
+	 * Lists the captured responses, newest first, with the one picked rendered below them: the side panel's
 	 * and the DevTools panel's shared body. Ids must stay unique while it is mounted; a new page
 	 * whose ids start over gets a new one ({#key}).
 	 */
@@ -44,15 +44,15 @@
 		empty
 	}: {
 		captures: Capture[];
-		/** The inspected page's URL: requests to its own origin are listed without the host. */
+		/** Holds the inspected page's URL: requests to its own origin are listed without the host. */
 		page?: string;
-		/** The reader's display settings, which the panel holds: their menu is among the buttons here. */
+		/** Takes the reader's display settings, which the panel holds: their menu is among the buttons here. */
 		settings: DisplaySettings;
-		/** Shown while nothing is captured. */
+		/** Renders while nothing is captured. */
 		empty: Snippet;
 	} = $props();
 
-	/** Parsed once per capture; responses can be megabytes. */
+	/** Holds each capture parsed once, because responses can be megabytes. */
 	// A cache, not state: `summaries` fills it while deriving.
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity
 	const parsed = new Map<number, Summary>();
@@ -65,7 +65,7 @@
 	let picked = $state<number>();
 	const chosen = $derived(picked ?? pick(captures, summaries)?.id);
 
-	/** Words the URL (or method) must all contain, any case or accent: `orders get` finds GET …/orders. */
+	/** Holds the words the URL (or method) must all contain, any case or accent: `orders get` finds GET …/orders. */
 	let query = $state('');
 	const listed = $derived.by(() => {
 		const holds = everyWordIn(query);
@@ -79,12 +79,12 @@
 	const summary = $derived(current && summaries.get(current.id));
 	const format = $derived(settings.formatOrBrowser);
 
-	/** How the picked response is shown, as a pane of the web app shows a document. */
+	/** Holds how the picked response is shown, as a pane of the web app shows a document. */
 	let view = $state(oneOf(loadSetting(VIEW_KEY), DOCUMENT_VIEWS, 'preview'));
 	$effect(() => saveSetting(VIEW_KEY, view));
 
 	/**
-	 * Loaded unpacked: the developer's own copy, which may open "Open in app" in a dev server on
+	 * Tells whether the extension is loaded unpacked: the developer's own copy, which may open "Open in app" in a dev server on
 	 * this machine. Everyone else's goes to the deployed app, with no choice to show.
 	 */
 	let developing = $state(false);
@@ -94,7 +94,7 @@
 				.getSelf()
 				.then((self) => (developing = self.installType === 'development'))
 		);
-	/** Where "Open in app" goes: the deployed app, or a dev server on this machine. */
+	/** Holds where "Open in app" goes: the deployed app, or a dev server on this machine. */
 	let chosenTarget = $state<AppTarget>(
 		oneOf(loadSetting('arbitrary-ui:app-target'), ['local', 'web'], 'web')
 	);
@@ -104,7 +104,7 @@
 	const btn = 'tool-button compact action';
 
 	/**
-	 * The captured text in a tab of its own, as a blob URL: the browser's JSON viewer (with its
+	 * Opens the captured text in a tab of its own, as a blob URL: the browser's JSON viewer (with its
 	 * pretty-print toggle) takes over from there.
 	 */
 	function openRaw(c: Capture) {

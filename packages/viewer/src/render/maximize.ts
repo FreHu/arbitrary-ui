@@ -1,9 +1,9 @@
 import { overlayParent } from './shadow';
 
-/** The nodes shown over the window, the last on top: a table maximized inside a maximized document. */
+/** Holds the nodes shown over the window, the last on top: a table maximized inside a maximized document. */
 const shown: HTMLElement[] = [];
 
-/** Whether `node` is the one on top, which Esc restores first. */
+/** Tells whether `node` is the one on top, which Esc restores first. */
 const onTop = (node: HTMLElement | undefined) =>
 	!!node && shown.at(-1) === node;
 

@@ -5,12 +5,12 @@
 	import { below, floating } from './floating';
 
 	/**
-	 * A comparison's "Ignore…" button and its menu: letter case, spaces at the ends of text, the
+	 * Offers a comparison's "Ignore…" button and its menu: letter case, spaces at the ends of text, the
 	 * order of lists, small differences in numbers. Fields not compared go in the hints.
 	 */
 	let { rules }: { rules: ComparisonRules } = $props();
 
-	/** Where the popup opens; undefined while it's closed. */
+	/** Holds where the popup opens; undefined while it's closed. */
 	let at = $state<{ x: number; y: number }>();
 	let button = $state<HTMLButtonElement>();
 	const labels = {

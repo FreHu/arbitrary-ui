@@ -12,7 +12,7 @@
 	import TextLines from './TextLines.svelte';
 
 	/**
-	 * A flowchart drawn in the viewer's colours: dagre places it, SVG draws it, the page's font
+	 * Draws a flowchart in the viewer's colours: dagre places it, SVG draws it, the page's font
 	 * sizes its text. Its words stay text, for search and copying. Right-click to lay it out
 	 * another way, show its code, or take it along as SVG.
 	 */
@@ -22,9 +22,9 @@
 		file = 'flowchart.svg'
 	}: {
 		chart: Flowchart;
-		/** What it is, for screen readers, when it's not a flowchart: a state diagram drawn as one. */
+		/** Says what it is, for screen readers, when it's not a flowchart: a state diagram drawn as one. */
 		label?: string;
-		/** The name a download gets. */
+		/** Holds the name a download gets. */
 		file?: string;
 	} = $props();
 
@@ -89,7 +89,7 @@
 		];
 	}
 
-	/** The outline of a node's shape, around its centre. */
+	/** Returns the outline of a node's shape, around its centre. */
 	function outline(n: PlacedNode): string {
 		const w = n.width / 2;
 		const h = n.height / 2;
@@ -114,13 +114,13 @@
 		}
 	}
 
-	/** A box's corner radius: rounded more, a stadium's ends whole half-circles. */
+	/** Returns a box's corner radius: rounded more, a stadium's ends whole half-circles. */
 	function corner(n: PlacedNode): number {
 		if (n.shape === 'stadium') return n.height / 2;
 		return n.shape === 'round' ? 8 : 3;
 	}
 
-	/** An edge's line through its points, smoothed at each bend unless the reader asked for straight. */
+	/** Returns an edge's line through its points, smoothed at each bend unless the reader asked for straight. */
 	function line(points: { x: number; y: number }[]): string {
 		if (points.length < 3 || !curved)
 			return points.map((p, i) => `${i ? 'L' : 'M'}${p.x},${p.y}`).join(' ');

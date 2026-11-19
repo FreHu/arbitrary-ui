@@ -6,7 +6,7 @@
 	import { inBackground } from './in-background';
 
 	/**
-	 * A markdown file's headings as a list to go to, indented by level, the one being read marked,
+	 * Shows a markdown file's headings as a list to go to, indented by level, the one being read marked,
 	 * with a box that filters them by their words for a long document.
 	 */
 	let {
@@ -20,17 +20,17 @@
 		label
 	}: {
 		headings: MarkdownHeading[];
-		/** Which to list, by their place in `headings`, with nothing typed in the box. */
+		/** Picks which to list, by their place in `headings`, with nothing typed in the box. */
 		listed: number[];
-		/** Which the box filters, by their place in `headings`. */
+		/** Picks which the box filters, by their place in `headings`. */
 		all?: number[];
-		/** The one marked as being read, by its place in `headings`. */
+		/** Holds the one marked as being read, by its place in `headings`. */
 		current?: number;
 		filterable?: boolean;
-		/** Its `data-path`, for Alt+click to find it in the text. */
+		/** Gives its `data-path`, for Alt+click to find it in the text. */
 		pathOf?: (i: number) => string | undefined;
 		onpick: (i: number) => void;
-		/** What the list is, for a screen reader. */
+		/** Says what the list is, for a screen reader. */
 		label: string;
 	} = $props();
 

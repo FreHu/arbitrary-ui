@@ -3,7 +3,7 @@ import type { Measured } from './measure';
 import { parseSequence } from './sequence';
 import { placeSequence } from './sequence-layout';
 
-/** Text as a page would measure it: 7 px a character, 16 px a line. */
+/** Measures text as a page would: 7 px a character, 16 px a line. */
 const measure = (text: string): Measured => {
 	const lines = text.split('\n');
 	return {

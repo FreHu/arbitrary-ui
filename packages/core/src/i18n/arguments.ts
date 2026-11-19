@@ -1,7 +1,7 @@
 import { IntlMessageFormat } from 'intl-messageformat';
 
 /**
- * What a message does with an argument: counts it (`plural`, `number`), picks a branch by it
+ * Says what a message does with an argument: counts it (`plural`, `number`), picks a branch by it
  * (`select`, with its options other than `other`), or shows it as given.
  */
 export type ArgumentKind =
@@ -28,7 +28,7 @@ const kindOf = (n: Node): ArgumentKind => {
 	return { kind: 'text' };
 };
 
-/** Each argument a message takes, by name, sorted, with what the message does with it. */
+/** Lists each argument a message takes, by name, sorted, with what the message does with it. */
 export function argumentKinds(message: string): Record<string, ArgumentKind> {
 	const kinds: Record<string, ArgumentKind> = {};
 	const walk = (nodes: unknown[]) => {
@@ -49,7 +49,7 @@ export function argumentKinds(message: string): Record<string, ArgumentKind> {
 	);
 }
 
-/** The names a message takes as arguments: `{n}`, `{count, plural, …}`, sorted. */
+/** Lists the names a message takes as arguments: `{n}`, `{count, plural, …}`, sorted. */
 export const argumentsOf = (message: string): string[] =>
 	Object.keys(argumentKinds(message));
 
@@ -60,7 +60,7 @@ const typeOf = (k: ArgumentKind) => {
 };
 
 /**
- * `message-args.ts` for the source catalog: each key's arguments, which `Translate` takes, so a
+ * Builds `message-args.ts` for the source catalog: each key's arguments, which `Translate` takes, so a
  * call that leaves one out, misspells it, gives a count as text or a select a value it doesn't
  * name doesn't compile. `npm run i18n` writes it.
  */

@@ -20,7 +20,7 @@
 	import { toggleIn } from './table-view';
 
 	/**
-	 * The document as it is: keys and values, indented, each object and list closed until opened.
+	 * Shows the document as it is: keys and values, indented, each object and list closed until opened.
 	 * Nothing is guessed about its shape, so it reads every document the same way.
 	 *
 	 * Drawn as one flat list of lines, worked out with a stack rather than by recursion, and
@@ -37,48 +37,48 @@
 		ongo,
 		locale
 	}: {
-		/** How numbers are written; unset, as the page's settings say (see RenderSettings). */
+		/** Sets how numbers are written; unset, as the page's settings say (see RenderSettings). */
 		locale?: string;
 		value: unknown;
-		/** A path to open the way to, bring into view and flash. */
+		/** Gives a path to open the way to, bring into view and flash. */
 		reveal?: Reveal;
 		/** A line carries its path (`data-path`) once Alt is held on it, for Alt+click to find it in the text. */
 		markPaths?: boolean;
 		/**
-		 * How the numbers among an object's or list's first `limit` entries are written in the text
+		 * Holds how the numbers among an object's or list's first `limit` entries are written in the text
 		 * it was read from, by key; shown in place of the value's own printing (`-0`, `1.0`).
 		 */
 		spellings?: (path: Path, limit: number) => Map<string, string> | undefined;
-		/** A find shared with other views of the document, which its host gives the document to: no box of the outline's own. */
+		/** Takes a find shared with other views of the document, which its host gives the document to: no box of the outline's own. */
 		find?: DocumentFind;
 		/** Goes to a markdown heading, by its path, where the host shows the document (see MarkdownOutline). */
 		ongo?: (path: Path) => void;
 	} = $props();
 
-	/** Items a list or object shows before "Show more", and how many each click adds. */
+	/** Counts the items a list or object shows before "Show more", and how many each click adds. */
 	const STEP = 100;
 	/** A top level this small opens its children too. */
 	const SMALL_TOP = 20;
 	/** Longer values show this many characters until opened in full. */
 	const LONG = 280;
-	/** Levels of indent drawn; deeper lines indent no further, or they'd run off the pane. */
+	/** Caps the levels of indent drawn; deeper lines indent no further, or they'd run off the pane. */
 	const MAX_INDENT = 48;
 
-	/** Opened objects and lists. A parsed document holds no object twice, so each is one place. */
+	/** Holds opened objects and lists. A parsed document holds no object twice, so each is one place. */
 	const open = new SvelteSet<object>();
-	/** How many entries an opened object or list shows; STEP when it isn't here. */
+	/** Holds how many entries an opened object or list shows; STEP when it isn't here. */
 	const shown = new SvelteMap<object, number>();
-	/** Long values shown in full, by line id. */
+	/** Holds long values shown in full, by line id. */
 	const full = new SvelteSet<string>();
 	/**
-	 * Spellings already read, by object and how many entries were asked for. A cache, not state:
+	 * Holds spellings already read, by object and how many entries were asked for. A cache, not state:
 	 * filled while the lines are worked out, so it must not make them work out again.
 	 */
 	let written = new WeakMap<
 		object,
 		Map<number, Map<string, string> | undefined>
 	>();
-	/** A number for each object and list, for short line ids. */
+	/** Holds a number for each object and list, for short line ids. */
 	let ids = new WeakMap<object, number>();
 	let nextId = 1;
 	function idOf(o: object) {
@@ -87,12 +87,12 @@
 		return id;
 	}
 
-	/** How many entries an object or list has; 0 for anything else. */
+	/** Counts the entries an object or list has; 0 for anything else. */
 	function sizeOf(v: unknown) {
 		if (!isBranch(v)) return 0;
 		return Array.isArray(v) ? v.length : Object.keys(v).length;
 	}
-	/** An object's or list's first `limit` entries. */
+	/** Returns an object's or list's first `limit` entries. */
 	function firstEntries(
 		v: object,
 		limit: number
@@ -134,15 +134,15 @@
 	}
 
 	interface Line {
-		/** Short and unique: the parent's number and the key. */
+		/** Holds a short, unique id: the parent's number and the key. */
 		id: string;
 		parent?: Line;
 		depth: number;
 		key?: string | number;
 		value: unknown;
-		/** The number as the text writes it. */
+		/** Holds the number as the text writes it. */
 		spelled?: string;
-		/** Entries, for an object or list with any. */
+		/** Counts entries, for an object or list with any. */
 		size: number;
 		opened: boolean;
 	}
@@ -162,7 +162,7 @@
 		return path.reverse();
 	}
 
-	/** How the numbers of an object's shown entries are written, if any of them is a number. */
+	/** Finds how the numbers of an object's shown entries are written, if any of them is a number. */
 	function spellingsOf(line: Line, limit: number) {
 		if (!spellings) return undefined;
 		const o = line.value as object;
@@ -179,7 +179,7 @@
 		return byLimit.get(limit);
 	}
 
-	/** Every line to draw, in order: a stack of what is still to visit, last pushed first out. */
+	/** Lists every line to draw, in order: a stack of what is still to visit, last pushed first out. */
 	const lines = $derived.by(() => {
 		const out: (Line | More)[] = [];
 		const size = sizeOf(value);
@@ -227,7 +227,7 @@
 		return out;
 	});
 
-	/** The objects and lists below `v`, as far as each one's shown entries reach, `v` included. */
+	/** Yields the objects and lists below `v`, as far as each one's shown entries reach, `v` included. */
 	function* below(v: unknown) {
 		const todo: unknown[] = [v];
 		while (todo.length) {
@@ -251,10 +251,10 @@
 	const lineById = (id: string | undefined) =>
 		lines.find((l): l is Line => !('more' in l) && l.id === id);
 
-	/** The line under the pointer, by its place in `lines`. */
+	/** Holds the line under the pointer, by its place in `lines`. */
 	let hover = $state<number>();
 	/**
-	 * The guide to light up for the hovered line: its own children's when it is opened, else its
+	 * Finds the guide to light up for the hovered line: its own children's when it is opened, else its
 	 * parent's. A block's lines follow its own line without a gap, so it runs until the depth
 	 * drops back.
 	 */
@@ -334,7 +334,7 @@
 			el
 		};
 	}
-	/** Before the click that follows: Alt+click finds the value by the line's `data-path`. */
+	/** Runs before the click that follows, so Alt+click finds the value by the line's `data-path`. */
 	function onpointerdown(e: PointerEvent) {
 		if (!markPaths || !e.altKey) return;
 		const el = lineEl(e);
@@ -350,7 +350,7 @@
 	});
 	/**
 	 * Walks `path` through the document as far as it goes; `each` gets every object or list on the
-	 * way and the entry's position in it. The id of the line it ends on.
+	 * way and the entry's position in it. Returns the id of the line it ends on.
 	 */
 	function walk(path: Path, each?: (o: object, at: number) => void) {
 		let node: unknown = value;
@@ -397,7 +397,7 @@
 		untrack(() => find.setDocument(v));
 	});
 	const found = $derived(find.found);
-	/** Lines that match, by id, for the shown matches. */
+	/** Holds the lines that match, by id, for the shown matches. */
 	const paths = $derived(found?.paths);
 	const matched = $derived(new Set(paths?.map((p) => walk(p)) ?? []));
 	const current = $derived(
@@ -414,7 +414,7 @@
 				active = walk(c.path);
 			});
 	});
-	/** A line's background: the match in view, another match, or none but on hover. */
+	/** Picks a line's background: the match in view, another match, or none but on hover. */
 	function tint(id: string) {
 		if (id === current) return 'au-outline-current current';
 		if (matched.has(id)) return 'au-outline-match match';
@@ -422,7 +422,7 @@
 	}
 
 	/**
-	 * The line the keyboard is on: the outline's one tab stop, as in a file tree. Falls back to
+	 * Finds the line the keyboard is on: the outline's one tab stop, as in a file tree. Falls back to
 	 * the first line when it's gone (closed away, or another document).
 	 */
 	let active = $state<string>();
@@ -447,10 +447,10 @@
 		if (id !== undefined) active = id;
 	}
 
-	/** How far Page Up and Page Down move, in lines. */
+	/** Sets how far Page Up and Page Down move, in lines. */
 	const PAGE = 20;
 	/**
-	 * Keys as a file tree takes them: Up and Down move, Right opens or steps into the first child,
+	 * Reads keys as a file tree takes them: Up and Down move, Right opens or steps into the first child,
 	 * Left closes or steps out to the parent, Home and End go to the ends, Enter and Space open or
 	 * close, Shift+F10 or the menu key opens the line's menu.
 	 */
@@ -520,7 +520,7 @@
 		e.preventDefault();
 	}
 
-	/** A value that isn't an object or list, as JSON writes it. */
+	/** Writes a value that isn't an object or list as JSON does. */
 	function leafText(v: unknown) {
 		if (v instanceof Date) return v.toISOString();
 		if (v === undefined) return 'undefined';
@@ -530,7 +530,7 @@
 		// Undefined only for what JSON can't hold: a function, a symbol.
 		return JSON.stringify(v) ?? typeof v;
 	}
-	/** Each kind of value in its own colour, so text, numbers and the rest tell apart at a glance. */
+	/** Gives each kind of value its own colour, so text, numbers and the rest tell apart at a glance. */
 	function leafClass(v: unknown) {
 		if (typeof v === 'string' || v instanceof Date)
 			return 'au-outline-string string';
@@ -540,7 +540,7 @@
 		if (isBranch(v)) return 'au-outline-empty quiet';
 		return 'au-outline-null quiet null';
 	}
-	/** A name in an object, or a position in a list, which reads quieter. */
+	/** Styles a name in an object, or a position in a list, to read quieter. */
 	const keyClass = (k: string | number) =>
 		typeof k === 'number' ? 'au-outline-index quiet' : 'au-outline-key key';
 </script>

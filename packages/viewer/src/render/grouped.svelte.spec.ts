@@ -24,7 +24,7 @@ import {
 
 const groupedBy = () => page.getByRole('combobox', { name: 'Grouped by' });
 const byPeriod = () => page.getByRole('combobox', { name: 'Group dates by' });
-/** The groups: one row each, holding the grouped column. */
+/** Reads the groups: one row each, holding the grouped column. */
 const groups = (column: string) =>
 	document.querySelectorAll(`.au-grouped ~ * tbody td[data-key="${column}"]`)
 		.length;

@@ -7,7 +7,7 @@ import { untrack } from 'svelte';
  * with the key they stand for.
  */
 export class PinOffsets {
-	/** The header row; bind it with `bind:this`. */
+	/** Holds the header row; bind it with `bind:this`. */
 	headRow = $state<HTMLTableRowElement>();
 	#left = $state<Record<string, number>>({});
 	#right = $state<Record<string, number>>({});
@@ -44,20 +44,20 @@ export class PinOffsets {
 		});
 	}
 
-	/** Sticky placement for a leading cell, keyed like the header's `data-pin`. */
+	/** Returns sticky placement for a leading cell, keyed like the header's `data-pin`. */
 	left(key: string): string | undefined {
 		const x = this.#left[key];
 		return x === undefined ? undefined : `${x}px`;
 	}
 
-	/** Sticky placement for a trailing cell, keyed like the header's `data-pin-right`. */
+	/** Returns sticky placement for a trailing cell, keyed like the header's `data-pin-right`. */
 	right(key: string): string | undefined {
 		const x = this.#right[key];
 		return x === undefined ? undefined : `${x}px`;
 	}
 }
 
-/** Each marked cell's distance from the edge `cells` start at, up to the first unmarked one. */
+/** Measures each marked cell's distance from the edge `cells` start at, up to the first unmarked one. */
 function offsets(
 	cells: HTMLElement[],
 	keyOf: (th: HTMLElement) => string | undefined

@@ -21,9 +21,9 @@ import { HTTP_URL } from '@arbitrary-ui/core/infer/guards';
 import { soundDocument } from './infer/sound-tags';
 import { isSound, soundFormat } from './infer/sound-format';
 
-/** `kind: 'audio'`: the sound to play; `text` is its caption. */
+/** Describes `kind: 'audio'`: the sound to play; `text` is its caption. */
 export type AudioFormatted = Formatted & { kind: 'audio'; data: Sound };
-/** `kind: 'lyrics'`: synchronized lyrics, from LRC; `text` is their caption. */
+/** Describes `kind: 'lyrics'`: synchronized lyrics, from LRC; `text` is their caption. */
 export type LyricsFormatted = Formatted & { kind: 'lyrics'; data: Lyrics };
 
 function audioFormatted(
@@ -35,7 +35,7 @@ function audioFormatted(
 		a.bytes === undefined ? undefined : formatBytes(a.bytes, o.locale);
 	return {
 		kind: 'audio',
-		// A file beside the data is named by its path: which clip it is says more than "MP3".
+		// Names a file beside the data by its path: which clip it is says more than "MP3".
 		text: a.local
 			? a.src
 			: [a.format, size].filter(Boolean).join(' · ') || t('music.value.audio'),
@@ -59,14 +59,14 @@ const NOTE_NAMES = [
 	'A♯',
 	'B'
 ];
-/** A MIDI note number's name, in scientific pitch: 60 → "C4". */
+/** Returns a MIDI note number's name, in scientific pitch: 60 → "C4". */
 export const midiName = (n: number) =>
 	`${NOTE_NAMES[n % 12]}${Math.floor(n / 12) - 1}`;
 
 const PITCH_LAST = new Set(['pitch', 'note', 'key']);
 
 /**
- * A MIDI note number's name, 60 → "C4": always under a `midi` key, and under `pitch`, `note`
+ * Returns a MIDI note number's name, 60 → "C4": always under a `midi` key, and under `pitch`, `note`
  * or `key` in an object that also has a duration, like a note in a song.
  */
 function noteName(
@@ -84,7 +84,7 @@ function noteName(
 	return midiName(n);
 }
 
-/** An object holding a sound: a song's document, a playlist's row. */
+/** Decides whether an object holds a sound: a song's document, a playlist's row. */
 function besideSound(parent: unknown): boolean {
 	if (typeof parent !== 'object' || parent === null) return false;
 	return Object.entries(parent).some(
@@ -99,7 +99,7 @@ export const musicCore = {
 		{
 			kind: 'audio',
 			string: (s, c) => audioFormatted(audioOf(s, c.words, c.parent), c.o),
-			// Hinted as sound: any link plays, as well as what's recognised anyway.
+			// Plays any link when hinted as sound, as well as what's recognised anyway.
 			hinted: (value, c) =>
 				typeof value === 'string'
 					? audioFormatted(
@@ -115,7 +115,7 @@ export const musicCore = {
 		},
 		{
 			kind: 'lyrics',
-			// LRC: lrclib's `syncedLyrics`, a `lyrics` field, a song's LYRICS tag.
+			// Detects LRC in lrclib's `syncedLyrics`, a `lyrics` field, a song's LYRICS tag.
 			string: (s, c): LyricsFormatted | undefined => {
 				const lyrics = s.includes('\n') ? parseLrc(s) : undefined;
 				if (!lyrics) return undefined;
@@ -133,7 +133,7 @@ export const musicCore = {
 		},
 		{
 			kind: 'songLength',
-			// A song's `duration`, beside its sound: the documents this plugin writes give it in
+			// Reads a song's `duration` beside its sound: the documents this plugin writes give it in
 			// seconds, as tag formats and players do. Elsewhere a bare duration's unit is unknown.
 			number: (n, c) =>
 				c.words.at(-1) === 'duration' && besideSound(c.parent)
@@ -169,12 +169,12 @@ export const musicCore = {
 			sniff: isSound,
 			mime: 'audio/*',
 			document: (name, bytes) => soundDocument(name, bytes, soundFormat),
-			// The song's lyrics, over any in its tags.
+			// Takes the song's lyrics over any in its tags.
 			companion: {
 				extension: '.lrc',
 				join: (doc, lyrics) => ({ ...doc, lyrics })
 			},
-			// Songs opened together: a playlist, in the order their names give (`01 Intro`, `02 …`).
+			// Makes songs opened together a playlist, in the order their names give (`01 Intro`, `02 …`).
 			together: {
 				hints: { view: 'playlist' },
 				label: (name) => t('music.sidebar.playFolder', { name }),
@@ -183,12 +183,12 @@ export const musicCore = {
 				icon: 'playlist'
 			}
 		},
-		// Lyrics: shown as such by their own detection (see `lyrics`). Only by name: `[12:34:56]
+		// Shows lyrics as such by their own detection (see `lyrics`). Only by name: `[12:34:56]
 		// started` opens many a log line, and reads as LRC.
 		{ extensions: ['.lrc'], mime: 'text/plain' }
 	],
 	views: [
-		// The notes drawn and playable, the data itself below.
+		// Draws the notes and makes them playable, the data itself below.
 		{
 			name: 'notes',
 			detect: (v): Notes | undefined => notesOf(v),
@@ -202,7 +202,7 @@ export const musicCore = {
 		},
 		{
 			name: 'playlist',
-			/** The key each row's sound is under. */
+			/** Finds the key each row's sound is under. */
 			hinted: (v): string | undefined => soundColumn(v),
 			description: 'plays rows that each hold a sound one after another',
 			placement: 'instead'

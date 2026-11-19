@@ -1,4 +1,4 @@
-// The parts of the File System Access API that only Chromium ships, which TypeScript's DOM
+// Declares the parts of the File System Access API that only Chromium ships, which TypeScript's DOM
 // types leave out: the pickers, and asking for permission again on a remembered handle.
 
 interface FilePickerAcceptType {
@@ -23,7 +23,7 @@ interface FileSystemHandle {
 }
 
 interface DataTransferItem {
-	/** What was dropped, as a handle: a folder too, which `getAsFile` can't give. */
+	/** Gets what was dropped, as a handle: a folder too, which `getAsFile` can't give. */
 	getAsFileSystemHandle?(): Promise<FileSystemHandle | null>;
 }
 

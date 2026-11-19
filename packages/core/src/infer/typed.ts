@@ -1,4 +1,4 @@
-// Values a database export wraps in a one-field object to say their type, read as the value:
+// Reads values a database export wraps in a one-field object to say their type, as the value:
 // MongoDB Extended JSON (`{ "$date": … }`), DynamoDB (`{ "N": "12" }`), Firestore REST
 // (`{ "timestampValue": … }`), and protobuf's `{ seconds, nanos }`.
 import { isPlainObject } from './guards';
@@ -6,19 +6,19 @@ import { keyWords } from './keys';
 import { namesMoment } from './dates';
 import { namesSpan } from './durations';
 
-/** Not a wrapper. Distinct from undefined so `{ "NULL": true }` can stand for null. */
+/** Marks a value that is not a wrapper. Distinct from undefined so `{ "NULL": true }` can stand for null. */
 export const NOT_TYPED = Symbol('not typed');
 
 const INTEGER = /^-?\d+$/;
 const DECIMAL = /^-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?$/i;
 
-/** An integer as a number, or as BigInt past 2^53 where a number would round it. */
+/** Reads an integer as a number, or as BigInt past 2^53 where a number would round it. */
 function integer(s: string): number | bigint {
 	const n = Number(s);
 	return Number.isSafeInteger(n) ? n : BigInt(s);
 }
 
-/** A number written as text: exact integers stay exact; decimals become numbers. */
+/** Reads a number written as text: exact integers stay exact; decimals become numbers. */
 function numeric(s: unknown): number | bigint | typeof NOT_TYPED {
 	if (typeof s === 'number') return s;
 	if (typeof s !== 'string') return NOT_TYPED;
@@ -36,7 +36,7 @@ const iso = (ms: number) => {
 	return isNaN(d.getTime()) ? NOT_TYPED : d.toISOString();
 };
 
-/** `{ "$date": "2024-…Z" }`, or `{ "$date": { "$numberLong": "<ms>" } }` outside 1970–9999. */
+/** Reads `{ "$date": "2024-…Z" }`, or `{ "$date": { "$numberLong": "<ms>" } }` outside 1970–9999. */
 function mongoDate(v: unknown): unknown {
 	if (typeof v === 'string') return v;
 	if (typeof v === 'number') return iso(v);
@@ -108,7 +108,7 @@ const READERS = {
 const DOCUMENT_KEYS = new Set(['name', 'fields', 'createTime', 'updateTime']);
 
 /**
- * A Firestore document as one record: its id (the path's last segment), its fields, then its
+ * Turns a Firestore document into one record: its id (the path's last segment), its fields, then its
  * times. As sent, the fields sit one level down, so a list of documents is a column of objects.
  */
 function firestoreDocument(v: Record<string, unknown>): unknown {
@@ -129,7 +129,7 @@ function firestoreDocument(v: Record<string, unknown>): unknown {
 }
 
 /**
- * Protobuf's `{ seconds, nanos }`, as Go's encoding/json writes both a Timestamp and a Duration:
+ * Reads protobuf's `{ seconds, nanos }`, as Go's encoding/json writes both a Timestamp and a Duration:
  * a moment when the seconds fall in the epoch window (1973-2096) or the key names a time, an
  * ISO 8601 duration under a span key (`timeout`), else NOT_TYPED, to show as written.
  */
@@ -151,7 +151,7 @@ function protobufTime(
 }
 
 /**
- * The value a type wrapper holds, or NOT_TYPED when `v` isn't one. `key`, the field it sits
+ * Returns the value a type wrapper holds, or NOT_TYPED when `v` isn't one. `key`, the field it sits
  * under, tells protobuf's moments from its spans.
  */
 export function typedValue(v: unknown, key?: string): unknown {

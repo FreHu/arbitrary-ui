@@ -15,21 +15,21 @@ import { keyWords } from '@arbitrary-ui/core/infer/keys';
 import { asFile, statedType } from '@arbitrary-ui/core/infer/media';
 
 export interface Sound {
-	/** Something an <audio> can play: a link, a data URI, or one built for bare base64. */
+	/** Holds something an <audio> can play: a link, a data URI, or one built for bare base64. */
 	src: string;
-	/** "MP3", "WAV", "OGG"…; undefined for a link without an extension. */
+	/** Names the format: "MP3", "WAV", "OGG"…; undefined for a link without an extension. */
 	format?: string;
-	/** Decoded size, for audio in the data itself. */
+	/** Holds the decoded size, for audio in the data itself. */
 	bytes?: number;
-	/** In the data (a data URI or base64), so its samples can always be read. */
+	/** Marks sound in the data (a data URI or base64), so its samples can always be read. */
 	inline: boolean;
-	/** A path to a file beside the data (`src`), read from its folder when the host can. */
+	/** Holds a path to a file beside the data (`src`), read from its folder when the host can. */
 	local?: true;
 }
 
 const DATA_AUDIO = base64DataUri('audio');
 /**
- * WebM too: a download of a video's sound (Opus in WebM) plays in <audio>, its picture unused.
+ * Lists sound extensions, WebM too: a download of a video's sound (Opus in WebM) plays in <audio>, its picture unused.
  * `.mpeg` and `.mpga` are what browsers and converter sites save `audio/mpeg` as (`song.mp3.mpeg`).
  */
 export const SOUND_EXTENSIONS = [
@@ -50,7 +50,7 @@ const AUDIO_EXT = new RegExp(
 	`\\.(${SOUND_EXTENSIONS.map((e) => e.slice(1)).join('|')})(?:\\?.*)?$`,
 	'i'
 );
-/** Words in a key that make its link sound: `audio`, `voiceUrl`, `recording`… */
+/** Holds the words in a key that make its link sound: `audio`, `voiceUrl`, `recording`… */
 const AUDIO_KEY = new Set([
 	'audio',
 	'sound',
@@ -59,9 +59,9 @@ const AUDIO_KEY = new Set([
 	'podcast',
 	'enclosure'
 ]);
-/** …and these only beside a track's fields: a track's `previewUrl`. */
+/** Holds the words that make a link sound only beside a track's fields: a track's `previewUrl`. */
 const PREVIEW_KEY = new Set(['preview', 'sample', 'clip']);
-/** Sibling fields that name what a link points at. */
+/** Lists sibling fields that name what a link points at. */
 const MIME_KEYS = ['type', 'mimeType', 'mime_type', 'contentType', 'mime'];
 
 const FORMAT: Record<string, string> = {
@@ -81,7 +81,7 @@ const FORMAT: Record<string, string> = {
 	weba: 'WEBM'
 };
 
-/** What a file's opening bytes say it is: an ID3 tag or an MP3 frame, RIFF WAVE, OggS, fLaC. */
+/** Reads what a file's opening bytes say it is: an ID3 tag or an MP3 frame, RIFF WAVE, OggS, fLaC. */
 function sniff(s: string): [mime: string, format: string] | undefined {
 	const h = base64Head(s, 12);
 	if (!h) return undefined;
@@ -94,7 +94,7 @@ function sniff(s: string): [mime: string, format: string] | undefined {
 	if (h.startsWith('fLaC')) return ['audio/flac', 'FLAC'];
 }
 
-/** A music track or episode: Spotify's `{ preview_url, artists, duration_ms }`, Deezer's `{ preview, artist }`. */
+/** Marks a music track or episode: Spotify's `{ preview_url, artists, duration_ms }`, Deezer's `{ preview, artist }`. */
 const TRACK_KEY = new Set(['artist', 'artists', 'album', 'track', 'episode']);
 function isTrack(parent: unknown): boolean {
 	if (typeof parent !== 'object' || parent === null) return false;
@@ -110,11 +110,11 @@ function siblingMime(parent: unknown): string | undefined {
 }
 
 /**
- * Sound in a string: a `data:audio/…` URI, bare base64 that opens like an audio file
+ * Finds sound in a string: a `data:audio/…` URI, bare base64 that opens like an audio file
  * (Google TTS `audioContent`, ElevenLabs `audio_base64`), or a link that is audio by its
  * extension, its key (`previewUrl` of a track, `audio`) or a sibling `audio/*` type.
  */
-/** A line naming a file by its path in the opened folder; a URL isn't one. */
+/** Finds the file a line names by its path in the opened folder; a URL isn't one. */
 function folderPath(line: string): string | undefined {
 	const p = line.trim();
 	if (!p || hasScheme(p) || p.startsWith('//') || p.includes('\\'))
@@ -122,20 +122,20 @@ function folderPath(line: string): string | undefined {
 	return p;
 }
 
-/** A music block's line naming a visualizer in the opened folder: a fragment shader, `rings.frag`. */
+/** Reads a music block's line naming a visualizer in the opened folder: a fragment shader, `rings.frag`. */
 export const shaderFile = (line: string): string | undefined => {
 	const p = folderPath(line);
 	return p && /\.(frag|glsl)$/i.test(p) ? p : undefined;
 };
 
-/** A music block's line naming synchronized lyrics in the opened folder: `song.lrc`. */
+/** Reads a music block's line naming synchronized lyrics in the opened folder: `song.lrc`. */
 export const lyricsFile = (line: string): string | undefined => {
 	const p = folderPath(line);
 	return p && /\.lrc$/i.test(p) ? p : undefined;
 };
 
 /**
- * A sound file named by a path in the opened folder, as a music block lists them: `song.mp3`,
+ * Reads a sound file named by a path in the opened folder, as a music block lists them: `song.mp3`,
  * `../music/song.flac`, `/music/song.mp3` from the folder's root. A link or any other URL isn't:
  * the block plays only what the reader opened.
  */
@@ -153,7 +153,7 @@ export function songFile(line: string): Sound | undefined {
 
 export function audioOf(
 	s: string,
-	/** The key's words (see keyWords). */
+	/** Holds the key's words (see keyWords). */
 	words: string[] = [],
 	parent?: unknown
 ): Sound | undefined {
@@ -207,7 +207,7 @@ export function audioOf(
 		};
 }
 
-/** The key every row holds its sound under, for rows to play one after another; else undefined. */
+/** Finds the key every row holds its sound under, for rows to play one after another; else undefined. */
 export function soundColumn(rows: unknown): string | undefined {
 	return keyInEveryRow(
 		rows,
@@ -215,18 +215,18 @@ export function soundColumn(rows: unknown): string | undefined {
 	);
 }
 
-/** A waveform overview: per column, the lowest and highest sample, scaled to -1…1. */
+/** Holds a waveform overview: per column, the lowest and highest sample, scaled to -1…1. */
 export interface Peaks {
 	min: number[];
 	max: number[];
-	/** Seconds, when the data says. */
+	/** Holds the seconds, when the data says. */
 	duration?: number;
 }
 
 const PEAKS_KEY = new Set(['peaks', 'waveform']);
 
 /**
- * A waveform in the data: BBC audiowaveform JSON (`{ sample_rate, samples_per_pixel, bits,
+ * Finds a waveform in the data: BBC audiowaveform JSON (`{ sample_rate, samples_per_pixel, bits,
  * data: [min, max, …] }`, channels interleaved), or a `peaks` / `waveform` list of levels.
  */
 export function peaksOf(value: unknown, key?: string): Peaks | undefined {
@@ -276,10 +276,10 @@ export function peaksOf(value: unknown, key?: string): Peaks | undefined {
 }
 
 export interface Note {
-	/** Seconds from the start. */
+	/** Holds the seconds from the start. */
 	time: number;
 	duration: number;
-	/** MIDI note number: 60 is middle C. */
+	/** Holds the MIDI note number: 60 is middle C. */
 	midi: number;
 	velocity?: number;
 	track: string;
@@ -287,7 +287,7 @@ export interface Note {
 
 export interface Notes {
 	notes: Note[];
-	/** In order of first appearance. */
+	/** Lists the tracks in order of first appearance. */
 	tracks: string[];
 }
 
@@ -295,7 +295,7 @@ const TIME_KEYS = ['time', 't', 'start', 'startTime', 'start_time', 'onset'];
 const DURATION_KEYS = ['duration', 'd', 'dur', 'length'];
 const PITCH_KEYS = ['midi', 'pitch', 'note', 'value', 'key'];
 const TRACK_KEYS = ['track', 'channel', 'instrument', 'voice', 'part'];
-/** A note's track as named in its field: `piano`, channel `2`; anything else is unnamed. */
+/** Reads a note's track as named in its field: `piano`, channel `2`; anything else is unnamed. */
 const trackName = (v: unknown) =>
 	typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean'
 		? String(v)
@@ -319,7 +319,7 @@ const SEMITONE: Record<string, number> = {
 /** Below this, a list with a time and a number is more likely something else. */
 const MIN_NOTES = 8;
 
-/** A pitch as a MIDI number: `60`, or a name like `C4`, `f#3`, `Eb5`. */
+/** Turns a pitch into a MIDI number: `60`, or a name like `C4`, `f#3`, `Eb5`. */
 export function midiOf(v: unknown): number | undefined {
 	if (isFiniteNumber(v)) return v >= 0 && v <= 127 ? v : undefined;
 	if (typeof v !== 'string') return undefined;
@@ -363,7 +363,7 @@ function eventsOf(
 }
 
 /**
- * Notes to draw as a piano roll: a list of `{ time, duration, midi | pitch | note }` events
+ * Finds notes to draw as a piano roll: a list of `{ time, duration, midi | pitch | note }` events
  * (`C4` names are fine), or Tone.js MIDI JSON, `{ tracks: [{ name, notes: [...] }] }`.
  */
 export function notesOf(value: unknown): Notes | undefined {

@@ -1,9 +1,9 @@
-// What the site's pages share: where they live, and which of them a search should find.
+// Holds what the site's pages share: where they live, and which of them a search should find.
 import { SITE } from '@arbitrary-ui/core/site';
 
 export { SITE };
 
-/** Written by scripts/og-image.ts from the landing page. */
+/** Names the image that scripts/og-image.ts writes from the landing page. */
 export const PREVIEW_IMAGE = `${SITE}og.png`;
 
 const pages = import.meta.glob<{ ssr?: boolean; prerender?: boolean }>(
@@ -12,7 +12,7 @@ const pages = import.meta.glob<{ ssr?: boolean; prerender?: boolean }>(
 );
 
 /**
- * The pages written out as HTML at build time, by address (`/`, `/business`): a page to find
+ * Lists the pages written out as HTML at build time, by address (`/`, `/business`): a page to find
  * from a search. The app is written out as an empty shell and isn't one.
  */
 export const publicPages = Object.entries(pages)

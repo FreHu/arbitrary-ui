@@ -11,7 +11,7 @@ import { decodeBase64, parseBase64Json } from './encoded';
 import { escapeHtml } from './escape-html';
 
 /**
- * Code coloured by what each piece is: a fenced block in markdown, a query in a string. The
+ * Colours code by what each piece is: a fenced block in markdown, a query in a string. The
  * grammars are speed-highlight's, run synchronously over the languages bundled here.
  */
 export type SyntaxKind =
@@ -33,7 +33,7 @@ export type SyntaxKind =
 export interface SyntaxToken {
 	text: string;
 	kind?: SyntaxKind;
-	/** A string literal holding base64 JSON: the JSON, indented and coloured, to show instead. */
+	/** Holds the JSON of a string literal of base64 JSON, indented and coloured, to show instead. */
 	decoded?: SyntaxToken[];
 }
 
@@ -56,7 +56,7 @@ const KINDS: Record<ShjToken, SyntaxKind> = {
 };
 
 /**
- * speed-highlight's SQL, with any name before `(` a function (`JSON_VALUE(…)`, not only its
+ * Extends speed-highlight's SQL so that any name before `(` a function (`JSON_VALUE(…)`, not only its
  * short list), `NULL` a literal rather than a number, and `@name` a variable without the comma
  * after it.
  */
@@ -71,7 +71,7 @@ const sql: ShjGrammar = [
 
 const GRAMMARS: Record<string, ShjLanguageData> = { ...languages, sql };
 
-/** A fence's info string, or a code language's name, to the grammar that reads it. */
+/** Maps a fence's info string, or a code language's name, to the grammar that reads it. */
 const ALIASES: Record<string, string> = {
 	javascript: 'js',
 	jsx: 'js',
@@ -126,7 +126,7 @@ const ALIASES: Record<string, string> = {
 	snowflake: 'sql'
 };
 
-/** Grammars the others call on, not languages a reader names. */
+/** Lists the grammars the others call on, which are not languages a reader names. */
 const INTERNAL = new Set(['todo', 'jsdoc', 'plain', 'leanpub-md']);
 
 export function syntaxLanguage(name: string): string | undefined {
@@ -135,7 +135,7 @@ export function syntaxLanguage(name: string): string | undefined {
 	return lang in GRAMMARS && !INTERNAL.has(lang) ? lang : undefined;
 }
 
-/** The code in coloured pieces; undefined for a language there's no grammar for. */
+/** Splits code into coloured pieces; returns undefined for a language there's no grammar for. */
 export function syntaxTokens(
 	text: string,
 	language: string
@@ -161,11 +161,11 @@ export function syntaxTokens(
 	return out;
 }
 
-/** A quoted literal of base64, at least as long as `{"a":1}` encodes to. */
+/** Matches a quoted literal of base64, at least as long as `{"a":1}` encodes to. */
 const QUOTED_BASE64 = /^(['"`])([A-Za-z0-9+/_-]{12,}={0,2})\1$/;
 
 /**
- * The JSON a string literal holds as base64 (`from_base64('eyJ…')`), indented as written:
+ * Decodes the JSON a string literal holds as base64 (`from_base64('eyJ…')`), indented as written:
  * re-serialized, a number past 2^53 would change. Plain text stays encoded, as values' does:
  * most IDs decode too.
  */
@@ -202,7 +202,7 @@ const tokensHtml = (tokens: SyntaxToken[]): string =>
 const MAX_COLOURED = 200_000;
 
 /**
- * The code as HTML: its text escaped, each coloured piece in an `au-syntax-<kind>` span.
+ * Turns code into HTML: its text escaped, each coloured piece in an `au-syntax-<kind>` span.
  * Undefined for a language without a grammar, or for code past `MAX_COLOURED`.
  */
 export function syntaxHtml(text: string, language: string): string | undefined {

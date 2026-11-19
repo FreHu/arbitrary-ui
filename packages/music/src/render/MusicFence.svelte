@@ -15,7 +15,7 @@
 	import { provideShader, type ShaderSource } from './shader-nearby';
 
 	/**
-	 * A ```music block: the songs it lists by their paths in the opened folder, one as a player in
+	 * Shows a ```music block: the songs it lists by their paths in the opened folder, one as a player in
 	 * the text, several as a playlist. A `.lrc` it lists shows in full beside its song, or alone.
 	 * Lines that aren't such a path are named as skipped.
 	 */
@@ -34,7 +34,7 @@
 		lines.filter((l) => !songFile(l) && !lyricsFile(l) && !shaderFile(l))
 	);
 
-	/** The visualizer the block names, read as text: the first one it lists. */
+	/** Finds the visualizer the block names, read as text: the first one it lists. */
 	const shaderPath = $derived(lines.find((l) => shaderFile(l)));
 	let shader = $state.raw<ShaderSource>();
 	// For every sound under the block: its one song, or each track of its playlist.
@@ -56,13 +56,13 @@
 		};
 	});
 
-	/** A song's lyrics the block names: by the song's name, or the only ones beside the only song. */
+	/** Finds a song's lyrics the block names: by the song's name, or the only ones beside the only song. */
 	function namedLyrics(path: string): string | undefined {
 		const named = lrcs.find((l) => stem(l) === stem(path));
 		if (named) return named;
 		return paths.length === 1 && lrcs.length === 1 ? lrcs[0] : undefined;
 	}
-	/** Lyrics the block names for no song of its own: shown on their own. */
+	/** Holds lyrics the block names for no song of its own, shown on their own. */
 	const alone = $derived(
 		lrcs.filter((l) => !paths.some((p) => namedLyrics(p) === l))
 	);
@@ -203,7 +203,7 @@
 			line-height: var(--text-xs--line-height);
 			color: var(--color-muted);
 		}
-		/* The cover and one column centred in the text: the player, its picture and the lyrics all
+		/* Centres the cover and one column in the text: the player, its picture and the lyrics all
 		   as wide as it, so they line up. Shrunk to fit instead, the picture would shrink too. */
 		.song {
 			display: flex;

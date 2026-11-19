@@ -15,7 +15,7 @@ const text = `{
 	]
 }`;
 
-/** The text a rendered element's path points at. */
+/** Returns the text a rendered element's path points at. */
 const source = (el: Element | null) => {
 	const path = el?.closest<HTMLElement>('[data-path]')?.dataset.path;
 	if (!path) return undefined;

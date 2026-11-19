@@ -10,19 +10,19 @@ import Preview from './Preview.svelte';
 import './layout.css';
 
 const STATUS = new Set(['added', 'removed', 'changed', 'same']);
-/** Each row's status chip (the status column's key is internal, which CSS can't name). */
+/** Reads each row's status chip (the status column's key is internal, which CSS can't name). */
 const statuses = () =>
 	[...document.querySelectorAll('.au-diff-view tbody .au-chip')]
 		.map((c) => c.getAttribute('data-value'))
 		.filter((v) => STATUS.has(v ?? ''));
 
-/** A column's sum straight from the CSV text (these files have no quoting). */
+/** Sums a column straight from the CSV text (these files have no quoting). */
 const sumOf = (csv: string, column: string) => {
 	const [head, ...lines] = csv.trim().split('\n');
 	const i = head.split(',').indexOf(column);
 	return lines.reduce((sum, l) => sum + Number(l.split(',')[i]), 0);
 };
-/** A price as the table shows it: a number with the column's two decimals, as the list states no currency. */
+/** Formats a price as the table shows it: a number with the column's two decimals, as the list states no currency. */
 const amount = (n: number) =>
 	n.toLocaleString('en', {
 		minimumFractionDigits: 2,

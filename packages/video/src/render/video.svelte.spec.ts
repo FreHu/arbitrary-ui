@@ -13,7 +13,7 @@ import { matroskaWithLines } from '../infer/video-testing';
 withPlugin(video);
 
 /**
- * A short WebM the browser records itself (VP8 or VP9): Playwright's Chromium decodes those, not
+ * Records a short WebM with the browser itself (VP8 or VP9): Playwright's Chromium decodes those, not
  * H.264, HEVC or AAC.
  */
 async function recorded(ms = 600): Promise<Blob> {

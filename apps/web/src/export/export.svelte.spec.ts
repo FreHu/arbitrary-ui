@@ -5,7 +5,7 @@ import enText from '@arbitrary-ui/core/i18n/en.json?raw';
 import ValueViewer from '@arbitrary-ui/viewer/ValueViewer.svelte';
 import '@arbitrary-ui/viewer/render/layout.css';
 
-// As vite.export.config.ts builds the page: the bundled catalogs empty, the page's own language
+// Builds the page as vite.export.config.ts does: the bundled catalogs empty, the page's own language
 // carried in the document.
 vi.mock('@arbitrary-ui/core/i18n/en.json', () => ({ default: {} }));
 vi.mock('@arbitrary-ui/core/i18n/cs.json', () => ({ default: {} }));

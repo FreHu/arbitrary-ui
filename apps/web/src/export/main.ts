@@ -1,4 +1,4 @@
-// The renderer of an exported page: reads the document the page carries and shows it.
+// Renders an exported page: reads the document the page carries and shows it.
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
 import ValueViewer from '@arbitrary-ui/viewer/ValueViewer.svelte';

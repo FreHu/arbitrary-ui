@@ -1,4 +1,4 @@
-// UI tests: a real VS Code, pinned, with the built extension and a fresh profile, on a folder of
+// Runs UI tests in a real VS Code, pinned, with the built extension and a fresh profile, on a folder of
 // files each test writes. They check what VS Code and the preview render together: menus,
 // editors, the webview. A test has a VS Code of its own (`withVSCode`) or shares one with the
 // tests of its `describe` (`session`). Every session is recorded; the videos land in
@@ -24,12 +24,12 @@ import {
 const extensionRoot = join(import.meta.dirname, '..');
 const repoRoot = join(extensionRoot, '..', '..');
 
-/** Pinned so a run doesn't change with VS Code releases; `UI_VSCODE_VERSION` tries another. */
+/** Pins the VS Code version so a run doesn't change with releases; `UI_VSCODE_VERSION` tries another. */
 const VSCODE_VERSION = process.env.UI_VSCODE_VERSION || '1.145.0';
 
 const WINDOW = { width: 1280, height: 800 };
 
-/** A quiet, identical window every run; menus and dialogs drawn in the page, where Playwright sees them. */
+/** Gives a quiet, identical window every run; menus and dialogs drawn in the page, where Playwright sees them. */
 const USER_SETTINGS = {
 	'workbench.colorTheme': 'Default Dark Modern',
 	'workbench.startupEditor': 'none',
@@ -66,9 +66,9 @@ const cleanEnv = () =>
 
 export interface VSCode {
 	page: Page;
-	/** The workspace folder, with the test's files in it. */
+	/** Holds the workspace folder, with the test's files in it. */
 	folder: string;
-	/** VS Code's profile: `User/settings.json` changes the settings of the running window. */
+	/** Holds VS Code's profile: `User/settings.json` changes the settings of the running window. */
 	userDataDir: string;
 	/** Shows what the test is doing in a bar over the window (and the video), and logs it. */
 	step(label: string): Promise<void>;
@@ -79,18 +79,18 @@ export interface VSCode {
 	replaceText(text: string): Promise<void>;
 }
 
-/** The app's examples, by their path under packages/examples/src: `01-tables`, `04-comparisons/17-appsettings`. */
+/** Resolves the app's examples, by their path under packages/examples/src: `01-tables`, `04-comparisons/17-appsettings`. */
 export const example = (path: string) =>
 	join(repoRoot, 'packages', 'examples', 'src', path);
-/** Music's examples, by their path under packages/music/src/examples. */
+/** Resolves Music's examples, by their path under packages/music/src/examples. */
 export const musicExample = (path: string) =>
 	join(repoRoot, 'packages', 'music', 'src', 'examples', path);
 
-/** The UI tests' own folders, by their path under ui-tests/fixtures: `markdown-folder`. */
+/** Resolves the UI tests' own folders, by their path under ui-tests/fixtures: `markdown-folder`. */
 export const fixture = (path: string) =>
 	join(import.meta.dirname, 'fixtures', path);
 
-/** `text` as UTF-16LE with its byte-order mark, as Windows tools save it. */
+/** Encodes `text` as UTF-16LE with its byte-order mark, as Windows tools save it. */
 export const utf16 = (text: string) =>
 	new Uint8Array([0xff, 0xfe, ...Buffer.from(text, 'utf16le')]);
 
@@ -98,21 +98,21 @@ export interface Options {
 	examples?: string[];
 	files?: Record<string, string | Uint8Array>;
 	settings?: Record<string, unknown>;
-	/** VS Code's display language (`cs`): its own UI stays English, the extension's follows. */
+	/** Sets VS Code's display language (`cs`): its own UI stays English, the extension's follows. */
 	locale?: string;
 	/** Leave "open every … file with Arbitrary UI?" to the test instead of answering Not now. */
 	askDefault?: boolean;
 }
 
-/** A started VS Code: what each test gets, and what the harness needs to end it. */
+/** Describes a started VS Code: what each test gets, and what the harness needs to end it. */
 interface Started {
-	/** The test called `name`'s view of the window: its steps are labelled and timed as its own. */
+	/** Gives the test called `name`'s view of the window: its steps are labelled and timed as its own. */
 	forTest(name: string): VSCode;
 	/** Puts the window as a fresh one has it: no editors (unsaved ones dropped), no notifications, the Explorer folded. */
 	reset(): Promise<void>;
 	/** Screenshots the window as `name` failed it and prints the page's errors since `since`. */
 	failed(name: string, since: number): Promise<void>;
-	/** How many errors the page has logged: `failed` prints those after it. */
+	/** Counts the errors the page has logged: `failed` prints those after it. */
 	errorCount(): number;
 	/** Closes VS Code; the video goes to `name`.webm, `.failed` in the name when `failed`. */
 	close(name: string, failed: boolean): Promise<void>;
@@ -190,7 +190,7 @@ async function start(name: string, opts: Options): Promise<Started> {
 				.filter({ hasText: 'with Arbitrary UI from now on?' }),
 			(toast) => toast.getByRole('button', { name: 'Not now' }).click()
 		);
-	// The preview's errors and CSP refusals, printed when a test fails.
+	// Holds the preview's errors and CSP refusals, printed when a test fails.
 	const errors: string[] = [];
 	page.on('console', (m) => {
 		if (m.type() === 'error') errors.push(m.text());
@@ -303,7 +303,7 @@ export async function withVSCode(
 }
 
 /**
- * One VS Code for the tests of a node:test `describe`: called in its body, it starts VS Code
+ * Gives one VS Code to the tests of a node:test `describe`: called in its body, it starts VS Code
  * before the first test and closes it after the last. Each test calls `run` with its own name
  * (its steps and its screenshot on failure); the window is reset between tests (see
  * `Started.reset`), but the files, the settings and what the extension keeps carry over, in the
@@ -421,7 +421,7 @@ export const clickOpenPreview = (page: Page) =>
 		.first()
 		.click();
 
-/** A file's row in the Explorer. */
+/** Finds a file's row in the Explorer. */
 export const explorerRow = (page: Page, name: string) =>
 	page.locator('.explorer-folders-view .monaco-list-row', {
 		has: page.locator('.label-name', {
@@ -467,7 +467,7 @@ export async function pickContextMenu(page: Page, item: string) {
 	await page.locator('.context-view .monaco-menu').waitFor({ state: 'hidden' });
 }
 
-/** The visible preview's page: the viewer, in the inner frame of VS Code's webview frame. */
+/** Finds the visible preview's page: the viewer, in the inner frame of VS Code's webview frame. */
 export const preview = (page: Page): FrameLocator =>
 	page
 		.locator('iframe.webview.ready')
@@ -477,14 +477,14 @@ export const preview = (page: Page): FrameLocator =>
 		.locator('iframe#active-frame')
 		.contentFrame();
 
-/** The outermost table's column headings in the preview, once it shows one. */
+/** Reads the outermost table's column headings in the preview, once it shows one. */
 export async function headings(view: FrameLocator): Promise<string[]> {
 	const th = view.locator('.au-table').first().locator(':scope > thead th');
 	await th.first().waitFor({ timeout: 20_000 });
 	return (await th.allInnerTexts()).map((t) => t.trim()).filter(Boolean);
 }
 
-/** The preview's visible text, whitespace collapsed. */
+/** Reads the preview's visible text, with whitespace collapsed. */
 export const previewText = async (view: FrameLocator) =>
 	(await view.locator('body').innerText()).replace(/\s+/g, ' ');
 
@@ -496,7 +496,7 @@ export async function previewShows(view: FrameLocator, text: string) {
 		.waitFor({ timeout: 20_000 });
 }
 
-/** The status bar's cursor position: `Ln 4, Col 18 (13 selected)`. */
+/** Reads the status bar's cursor position: `Ln 4, Col 18 (13 selected)`. */
 export const cursorStatus = (page: Page) =>
 	page.locator('[id="status.editor.selection"]').innerText();
 
@@ -510,7 +510,7 @@ export async function selectsLineWith(page: Page, file: string, text: string) {
 	assert.match(await cursorStatus(page), /selected/);
 }
 
-/** The active editor tab's label. */
+/** Reads the active editor tab's label. */
 export const activeTab = (page: Page) =>
 	page.locator('.tab.active .label-name');
 

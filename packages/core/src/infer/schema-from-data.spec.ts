@@ -4,7 +4,7 @@ import { validate } from './validate';
 
 const STATUSES = ['paid', 'shipped', 'delivered', 'cancelled'];
 
-/** `n` orders, each field filled the same way, `change` laying mistakes over them. */
+/** Builds `n` orders, each field filled the same way, with `change` laying mistakes over them. */
 function orders(
 	n: number,
 	change: (rows: Record<string, unknown>[]) => void = () => {}
@@ -32,7 +32,7 @@ const fieldsOf = (schema: JsonSchema) =>
 const requiredOf = (schema: JsonSchema) =>
 	(schema.items as JsonSchema).required as string[];
 
-/** The places where the data breaks its own schema: one per value, however many keywords it fails. */
+/** Lists the places where the data breaks its own schema: one per value, however many keywords it fails. */
 function breaks(value: unknown, schema: JsonSchema) {
 	const { errors } = validate(value, schema, {}, 100_000);
 	return new Set(errors.map((e) => JSON.stringify(e.path))).size;

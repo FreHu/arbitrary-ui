@@ -18,7 +18,7 @@
 
 	const DESCRIPTION =
 		'Drop in JSON, YAML, CSV, XML or a log and read it like a page: tables that sort, charts, diffs. All in your browser. Your data never leaves it.';
-	/** What the page is, for search engines that show apps as apps. */
+	/** Describes what the page is, for search engines that show apps as apps. */
 	const STRUCTURED = JSON.stringify({
 		'@context': 'https://schema.org',
 		'@type': 'SoftwareApplication',
@@ -52,7 +52,7 @@
 		'Sound files'
 	];
 
-	/** The rebuttal to "an LLM reads the file for me", from the product strategy's comparison. */
+	/** Holds the rebuttal to "an LLM reads the file for me", from the product strategy's comparison. */
 	const AI = [
 		{
 			title: 'Four clicks beat a prompt.',
@@ -84,7 +84,7 @@
 		text: string;
 		points: string[];
 		opensApp?: boolean;
-		/** Not released, but the examples at the top of this page are it at work. */
+		/** Says it is not released, but the examples at the top of this page are it at work. */
 		showsDemo?: boolean;
 	}[] = [
 		{

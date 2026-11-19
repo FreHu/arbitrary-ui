@@ -5,7 +5,7 @@ import Preview from './Preview.svelte';
 import { hintsOf } from './table-testing';
 import './layout.css';
 
-/** Whether a section's own chevron is turned, as an open one's is. */
+/** Tells whether a section's own chevron is turned, as an open one's is. */
 const turned = (section: Element) =>
 	getComputedStyle(section.querySelector(':scope > summary > svg')!).rotate
 		!== 'none'

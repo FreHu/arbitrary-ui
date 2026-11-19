@@ -1,5 +1,5 @@
 /**
- * Where the page's main thread goes while it opens N orders as CSV: a CPU profile from picking
+ * Shows where the page's main thread goes while it opens N orders as CSV: a CPU profile from picking
  * the file until the table is up, summed by function, self time and time including callees.
  * Pairs with check-csv-load.ts, which only times it.
  *

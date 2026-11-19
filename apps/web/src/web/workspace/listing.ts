@@ -1,4 +1,4 @@
-// An opened folder's files as a document the viewer shows as a table: its subfolders and files
+// Lists an opened folder's files as a document the viewer shows as a table: its subfolders and files
 // one level at a time (details), or every file below it nested by folder (tree).
 import {
 	TILE_SIZES,
@@ -12,12 +12,12 @@ import { settleAll } from '@arbitrary-ui/core/input/settle';
 import { isBinaryFile } from '@arbitrary-ui/core/input/sidecar';
 import type { FolderFile } from './folder.ts';
 
-/** One level as a table, every file as a tree, or one level as icons of a size. */
+/** Lists the modes: one level as a table, every file as a tree, or one level as icons of a size. */
 export const FOLDER_MODES = ['details', 'tree', ...TILE_SIZES] as const;
 export type FolderMode = (typeof FOLDER_MODES)[number];
 
 /**
- * A row: a file, or (in details) a subfolder, `type` "folder". `path` is from the folder on
+ * Holds a row: a file, or (in details) a subfolder, `type` "folder". `path` is from the folder on
  * show; `size` and `modified` once a file's details are read, `files` what a subfolder holds.
  */
 export interface FileRow {
@@ -27,25 +27,25 @@ export interface FileRow {
 	modified?: string;
 	files?: number;
 	folder?: string;
-	/** A file the app lists but can't show (an archive, a program): its name is no link. */
+	/** Marks a file the app lists but can't show (an archive, a program): its name is no link. */
 	binary?: true;
 }
 
-/** What reading a file's details tells beyond its name, by path. */
+/** Holds what reading a file's details tells beyond its name, by path. */
 export type FileDetails = Map<string, { size: number; modified: string }>;
 
-/** A file in a listing: its path from the folder's root, and its name, which gives its type. */
+/** Holds a file in a listing: its path from the folder's root, and its name, which gives its type. */
 export interface ListedFile {
 	path: string;
 	name: string;
 }
 
-/** A folder's listing: an opened folder's files, or the examples as folders of their categories. */
+/** Holds a folder's listing: an opened folder's files, or the examples as folders of their categories. */
 export interface Listed {
 	files: readonly ListedFile[];
-	/** Subfolders with nothing in them, by path. */
+	/** Lists subfolders with nothing in them, by path. */
 	emptyDirs?: readonly string[];
-	/** The files are in the order to show them, folders first (the examples, by their numbers). */
+	/** Says the files are in the order to show them, folders first (the examples, by their numbers). */
 	ordered?: boolean;
 }
 
@@ -56,14 +56,14 @@ const typeOf = (name: string) => {
 	return dot > 0 ? name.slice(dot + 1).toLowerCase() : '';
 };
 
-/** A file the app can't show, marked so its row has no link. */
+/** Marks a file the app can't show, so its row has no link. */
 const unopened = (name: string) =>
 	isBinaryFile(name) ? { binary: true as const } : {};
 
 const byPath = (a: { path: string }, b: { path: string }) =>
 	a.path.localeCompare(b.path);
 
-/** By path, a folder's subfolders before its files at every level, as file managers list them. */
+/** Orders by path a folder's subfolders before its files at every level, as file managers list them. */
 function foldersFirst(a: { path: string }, b: { path: string }) {
 	const as = a.path.split('/');
 	const bs = b.path.split('/');
@@ -78,7 +78,7 @@ function foldersFirst(a: { path: string }, b: { path: string }) {
 }
 
 /**
- * Every file in `dir` ('' for the opened folder itself), at any depth, its path from `dir`,
+ * Lists every file in `dir` ('' for the opened folder itself), at any depth, its path from `dir`,
  * by path, each folder's subfolders first.
  */
 export function fileRows(
@@ -103,7 +103,7 @@ export function fileRows(
 	});
 }
 
-/** What `dir` holds itself: its subfolders first, with how many files each holds, then its files. */
+/** Lists what `dir` holds itself: its subfolders first, with how many files each holds, then its files. */
 export function levelRows(
 	listed: Listed,
 	details: FileDetails = new Map(),
@@ -143,7 +143,7 @@ export function levelRows(
 		: [...subfolders.sort(byPath), ...files.sort(byPath)];
 }
 
-/** The home page's own tiles, by their type: what each does is the app's, not a file's. */
+/** Types the home page's own tiles: what each does is the app's, not a file's. */
 export const HOME_TYPES = {
 	examples: 'examples',
 	openFiles: 'open-files',
@@ -153,7 +153,7 @@ export const HOME_TYPES = {
 /** Whether a row stands for a subfolder rather than a file. */
 export const isFolderRow = (row: FileRow) => row.files !== undefined;
 
-/** The rows a mode shows of `dir`. */
+/** Picks the rows a mode shows of `dir`. */
 export const folderRows = (
 	mode: FolderMode,
 	listed: Listed,
@@ -164,7 +164,7 @@ export const folderRows = (
 		? fileRows(listed, details, dir)
 		: levelRows(listed, details, dir);
 
-/** Each file's size and when it last changed; a file gone since it was listed is left out. */
+/** Reads each file's size and when it last changed; a file gone since it was listed is left out. */
 export async function readDetails(
 	files: readonly FolderFile[]
 ): Promise<FileDetails> {
@@ -185,7 +185,7 @@ export async function readDetails(
 	return new Map(read);
 }
 
-/** The icon a file's tile shows by its type: a folder, and files by what they hold. */
+/** Picks the icon a file's tile shows by its type: a folder, and files by what they hold. */
 const TYPE_ICONS: Record<string, TileIcon> = {
 	folder: 'folder',
 	...Object.fromEntries(
@@ -210,7 +210,7 @@ const TYPE_ICONS: Record<string, TileIcon> = {
 };
 
 /**
- * How the rows show: each path a link to its file or subfolder; in the tree, nested by its
+ * Sets how the rows show: each path a link to its file or subfolder; in the tree, nested by its
  * folders, the folder column there to group by.
  */
 export function fileTableHints(mode: FolderMode): Hints {

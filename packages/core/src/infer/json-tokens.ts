@@ -1,6 +1,6 @@
 import type { ScanError, SyntaxKind } from 'jsonc-parser';
 
-/** jsonc-parser's const enums, which this build can't read from its declarations. */
+/** Holds jsonc-parser's const enums, which this build can't read from its declarations. */
 export const Token = {
 	OpenBrace: 1 as SyntaxKind,
 	CloseBrace: 2 as SyntaxKind,
@@ -13,7 +13,7 @@ export const Token = {
 	EOF: 17 as SyntaxKind
 };
 
-/** Comments, line breaks and whitespace. */
+/** Lists the tokens for comments, line breaks and whitespace. */
 export const TRIVIA: ReadonlySet<SyntaxKind> = new Set([
 	12, 13, 14, 15
 ] as SyntaxKind[]);

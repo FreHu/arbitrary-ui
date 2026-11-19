@@ -51,7 +51,7 @@ chrome.runtime.onStartup.addListener(register);
 chrome.permissions.onAdded.addListener(register);
 chrome.permissions.onRemoved.addListener(register);
 
-// Which tabs a side panel watches, written by the panel (capture.ts watchKey). A page's relay.js
+// Records which tabs a side panel watches, written by the panel (capture.ts watchKey). A page's relay.js
 // asks as it starts, so a reload the panel asked for is read from its first response. Session
 // storage, because this worker sleeps when idle and forgets.
 /** @param {number} id The key capture.ts's watchKey builds; capture.spec.ts checks they agree. */

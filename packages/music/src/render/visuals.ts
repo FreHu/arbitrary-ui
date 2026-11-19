@@ -1,23 +1,23 @@
-// Pictures of a playing sound, drawn each frame from what an analyser hears, after the music
+// Draws pictures of a playing sound, each frame from what an analyser hears, after the music
 // players' visualizations: Winamp's spectrum bars, a phosphor oscilloscope, MilkDrop's feedback
 // tunnel (each frame is the last one zoomed, turned and faded, with the new sound drawn on top),
 // a starfield the beat flies through, and a flock of birds the beat startles. Canvas 2D only,
 // nothing to install.
 
-/** What the sound is doing this frame, shared by every picture. */
+/** Holds what the sound is doing this frame, shared by every picture. */
 export class Listener {
-	/** The waveform, -1…1. */
+	/** Holds the waveform, -1…1. */
 	readonly wave: Float32Array<ArrayBuffer>;
-	/** Loudness per frequency bin, 0…255. */
+	/** Holds the loudness per frequency bin, 0…255. */
 	readonly bins: Uint8Array<ArrayBuffer>;
-	/** Each band's loudness, 0…1. */
+	/** Holds each band's loudness, 0…1. */
 	bass = 0;
 	mid = 0;
 	treble = 0;
-	/** The bass jumped well above its recent level: a kick drum, a downbeat. */
+	/** Is true when the bass jumped well above its recent level: a kick drum, a downbeat. */
 	beat = false;
 	/**
-	 * How long this frame took, in 60ths of a second: what a picture moves per frame is
+	 * Holds how long this frame took, in 60ths of a second: what a picture moves per frame is
 	 * multiplied by it, so a 144 Hz screen shows the same speed as a 60 Hz one.
 	 */
 	step = 1;
@@ -52,7 +52,7 @@ export class Listener {
 		if (this.beat) this.#lastBeat = now;
 	}
 
-	/** The mean loudness from `lo` to `hi` Hz, 0…1. */
+	/** Returns the mean loudness from `lo` to `hi` Hz, 0…1. */
 	band(lo: number, hi: number): number {
 		const from = Math.max(1, Math.floor(lo / this.#hzPerBin));
 		const to = Math.min(this.bins.length, Math.ceil(hi / this.#hzPerBin));
@@ -61,7 +61,7 @@ export class Listener {
 		return to > from ? sum / (to - from) / 255 : 0;
 	}
 
-	/** The loudest bin from `lo` to `hi` Hz, 0…1. */
+	/** Returns the loudest bin from `lo` to `hi` Hz, 0…1. */
 	peak(lo: number, hi: number): number {
 		const from = Math.max(1, Math.floor(lo / this.#hzPerBin));
 		const to = Math.max(from + 1, Math.ceil(hi / this.#hzPerBin));
@@ -73,7 +73,7 @@ export class Listener {
 }
 
 export interface Visual {
-	/** Canvas pixels per CSS pixel: the feedback pictures draw coarser, which also softens them. */
+	/** Holds the canvas pixels per CSS pixel: the feedback pictures draw coarser, which also softens them. */
 	readonly scale: number;
 	draw(g: CanvasRenderingContext2D, w: number, h: number, l: Listener): void;
 }
@@ -98,13 +98,13 @@ export function createVisual(kind: VisualKind): Visual {
 
 const BG = '#100f0c';
 
-/** How opaque to paint over the last frame so it fades by `perFrame` each 60th of a second. */
+/** Returns how opaque to paint over the last frame so it fades by `perFrame` each 60th of a second. */
 const fade = (perFrame: number, step: number) => 1 - (1 - perFrame) ** step;
 const LO = 40;
 const HI = 16000;
 
 /**
- * Each band's level on a log frequency axis from 40 Hz to 16 kHz, 0…1, into `level` (one entry a
+ * Writes each band's level on a log frequency axis from 40 Hz to 16 kHz, 0…1, into `level` (one entry a
  * band): up at once with the sound, down slowly, as a spectrum analyser's bars move.
  */
 function spectrum(l: Listener, level: Float32Array) {
@@ -118,7 +118,7 @@ function spectrum(l: Listener, level: Float32Array) {
 	}
 }
 
-/** Winamp's spectrum: bars on a log frequency axis, lit in LED segments, caps that fall slowly. */
+/** Draws Winamp's spectrum: bars on a log frequency axis, lit in LED segments, caps that fall slowly. */
 function bars(): Visual {
 	const N = 48;
 	const level = new Float32Array(N);
@@ -163,7 +163,7 @@ function bars(): Visual {
 	};
 }
 
-/** An oscilloscope with a phosphor's afterglow, held still on the wave's rising edge. */
+/** Draws an oscilloscope with a phosphor's afterglow, held still on the wave's rising edge. */
 function scope(): Visual {
 	return {
 		scale: 1,
@@ -205,7 +205,7 @@ function scope(): Visual {
 }
 
 /**
- * MilkDrop's trick: the last frame comes back zoomed in, turned and faded, and the sound is drawn
+ * Draws MilkDrop's trick: the last frame comes back zoomed in, turned and faded, and the sound is drawn
  * over it as a ring, so every ring flies outward as a tunnel. The bass pushes the zoom, the mids
  * the turn; a beat kicks both and shifts the colour.
  */
@@ -262,13 +262,13 @@ function tunnel(): Visual {
 	};
 }
 
-/** The waveform bent into a closed ring (an ellipse when stretched) around (cx, cy). */
+/** Bends the waveform into a closed ring (an ellipse when stretched) around (cx, cy). */
 function ring(
 	g: CanvasRenderingContext2D,
 	cx: number,
 	cy: number,
 	radius: number,
-	/** Horizontal over vertical radius. */
+	/** Holds the horizontal over vertical radius. */
 	stretch: number,
 	wave: Float32Array,
 	from: number,
@@ -291,7 +291,7 @@ function ring(
 	g.stroke();
 }
 
-/** Flying through stars: the louder, the faster, a beat a jolt forward; each streak coloured by its direction. */
+/** Draws flying through stars: the louder, the faster, a beat a jolt forward; each streak coloured by its direction. */
 function stars(): Visual {
 	const N = 500;
 	const x = new Float32Array(N);
@@ -347,7 +347,7 @@ function stars(): Visual {
 }
 
 /**
- * Birds at dusk, a small flock for each band of the spectrum, coloured from red (bass) to violet
+ * Draws birds at dusk, a small flock for each band of the spectrum, coloured from red (bass) to violet
  * (highs), after Reynolds' boids: each bird keeps apart from every other, and flies with and
  * toward the birds of its own flock. The spectrum moves them as it moves the bars:
  * - each flock has its place across the sky, low to high frequencies left to right, and flies up
@@ -366,12 +366,12 @@ function birds(): Visual {
 	const vx = new Float32Array(N);
 	const vy = new Float32Array(N);
 	const flap = new Float32Array(N);
-	/** How far into a bank each bird is, 0…1: it turns and shows more wing. */
+	/** Holds how far into a bank each bird is, 0…1: it turns and shows more wing. */
 	const bank = new Float32Array(N);
 	const level = new Float32Array(BANDS);
 	const bandX = new Float32Array(BANDS);
 	const bandY = new Float32Array(BANDS);
-	/** Neighbours found through a grid of cells the size of a bird's sight: chains per cell. */
+	/** Finds neighbours through a grid of cells the size of a bird's sight: chains per cell. */
 	const next = new Int32Array(N);
 	const cells = new Int32Array(9);
 	let head = new Int32Array(0);
@@ -387,13 +387,13 @@ function birds(): Visual {
 		y: number;
 		radius: number;
 		strength: number;
-		/** Which way and how hard the birds it passes turn, in radians a frame. */
+		/** Holds which way and how hard the birds it passes turn, in radians a frame. */
 		turn: number;
 	}[] = [];
 	let wander = Math.random() * 100;
 	const bandOf = (i: number) => Math.floor(i / PER_BAND);
 	const hue = (b: number) => (b / (BANDS - 1)) * 280;
-	/** Painted once per size: two gradients over the whole picture each frame cost a frame in two at 6× throttling. */
+	/** Paints once per size: two gradients over the whole picture each frame cost a frame in two at 6× throttling. */
 	const sky = document.createElement('canvas');
 	const sun = document.createElement('canvas');
 	function paintSky(w: number, h: number) {
@@ -422,7 +422,7 @@ function birds(): Visual {
 		draw(g, w, h, l) {
 			const s = Math.min(w, h) / 300;
 			const margin = Math.min(w, h) * 0.1;
-			/** Where a band's flock lives across the sky. */
+			/** Returns where a band's flock lives across the sky. */
 			const slot = (b: number) =>
 				margin + ((b + 0.5) / BANDS) * (w - 2 * margin);
 			if (w !== width || h !== height) {

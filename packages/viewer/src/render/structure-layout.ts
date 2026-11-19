@@ -9,42 +9,42 @@ import {
 } from '@arbitrary-ui/core/infer/structure';
 
 /**
- * The structure as boxes laid out left to right, one column per level: a box is what one field
+ * Describes the structure as boxes laid out left to right, one column per level: a box is what one field
  * holds (an object, a list's items, a map's values), its rows the fields inside, and a row
  * whose field holds more joins the box it holds.
  */
 export interface Box {
 	id: number;
-	/** The key that leads here; undefined at the top. */
+	/** Holds the key that leads here; undefined at the top. */
 	key?: string;
-	/** What this is: the object, list or map shape it shows. */
+	/** Says what this is: the object, list or map shape it shows. */
 	shape: ObjectShape | ListShape | MapShape;
-	/** How many objects (a list's items, a map's values) the rows were counted over. */
+	/** Counts the objects (a list's items, a map's values) the rows were counted over. */
 	over: number;
 	rows: Row[];
-	/** Rows past those shown. */
+	/** Counts the rows past those shown. */
 	hidden: number;
 	x: number;
 	y: number;
 	height: number;
-	/** The row of the parent box it hangs from. */
+	/** Points to the row of the parent box it hangs from. */
 	from?: { box: number; row: number };
 }
 
 export interface Row {
 	key: string;
 	field: Field;
-	/** The box its object, list or map is drawn in. */
+	/** Points to the box its object, list or map is drawn in. */
 	child?: number;
-	/** Its object, list or map, when not drawn: a click draws it. */
+	/** Holds its object, list or map, when not drawn: a click draws it. */
 	closed?: MergedShape;
-	/** The box it repeats, drawn already: recursion, folded into one box. */
+	/** Points to the box it repeats, drawn already: recursion, folded into one box. */
 	back?: number;
 }
 
 export type MergedShape = ObjectShape | ListShape | MapShape;
 
-/** Boxes drawn at first: whole levels from the top while they come to no more than this. */
+/** Limits the boxes drawn at first: whole levels from the top while they come to no more than this. */
 const FIRST_BOXES = 30;
 
 export const BOX_WIDTH = 280;
@@ -52,15 +52,15 @@ export const ROW_HEIGHT = 20;
 export const HEADER_HEIGHT = 26;
 const GAP_X = 72;
 const GAP_Y = 16;
-/** Rows a box shows until opened for more. */
+/** Sets how many rows a box shows until opened for more. */
 export const ROWS_SHOWN = 24;
 
-/** What a field holds that gets a box: its object, else its list's or map's insides. */
+/** Finds what a field holds that gets a box: its object, else its list's or map's insides. */
 function boxedShape(f: Field) {
 	return f.object ?? f.list ?? f.map;
 }
 
-/** The fields a box lists, and how many objects they were counted over. */
+/** Finds the fields a box lists, and how many objects they were counted over. */
 function rowsOf(shape: ObjectShape | ListShape | MapShape): {
 	fields: [string, Field][];
 	over: number;
@@ -74,15 +74,15 @@ function rowsOf(shape: ObjectShape | ListShape | MapShape): {
 	return { fields: [['', inner]], over: inner.count };
 }
 
-/** The object whose fields a box lists: its own, or its list's items', or its map's values'. */
+/** Finds the object whose fields a box lists: its own, or its list's items', or its map's values'. */
 function objectIn(shape: MergedShape): ObjectShape | undefined {
 	if (shape.kind === 'object') return shape;
 	return (shape.kind === 'list' ? shape.item : shape.value).object;
 }
 
 /**
- * Recursion: the nearest of `above` (a box and those it hangs from, nearest first) that `shape`
- * repeats, as a schema inside a schema or a tree node's `children` do. Its index in `above`.
+ * Finds the recursion: the nearest of `above` (a box and those it hangs from, nearest first) that `shape`
+ * repeats, as a schema inside a schema or a tree node's `children` do. Returns its index in `above`.
  */
 function repeated(
 	shape: MergedShape,
@@ -93,7 +93,7 @@ function repeated(
 	return above.findIndex((a) => a && (a === o || sameKind(a, o)));
 }
 
-/** The shapes a box's rows lead to, in order. */
+/** Lists the shapes a box's rows lead to, in order. */
 function childShapes(shape: MergedShape): MergedShape[] {
 	return rowsOf(shape)
 		.fields.slice(0, ROWS_SHOWN)
@@ -104,7 +104,7 @@ function childShapes(shape: MergedShape): MergedShape[] {
 }
 
 /**
- * The shapes to draw at first: the top and its children, then each further level whole while
+ * Picks the shapes to draw at first: the top and its children, then each further level whole while
  * the boxes come to no more than FIRST_BOXES. A big structure starts as its outline, opened a
  * box at a time from there. Shapes that repeat one above them aren't drawn: they point back.
  */
@@ -136,7 +136,7 @@ export function layOut(
 	root: Field,
 	drawn: Pick<ReadonlySet<MergedShape>, 'has'>,
 	allRows: Pick<ReadonlySet<MergedShape>, 'has'> = new Set(),
-	/** Rows shown past a box's first ones, by key: a search's match far down a long box. */
+	/** Lists rows shown past a box's first ones, by key: a search's match far down a long box. */
 	alsoRows: ReadonlyMap<MergedShape, ReadonlySet<string>> = new Map()
 ): Box[] {
 	const boxes: Box[] = [];
@@ -244,7 +244,7 @@ export function layOut(
 }
 
 /**
- * Where a value of the document is drawn: the boxes down to the one that lists it, and its row.
+ * Finds where a value of the document is drawn: the boxes down to the one that lists it, and its row.
  * A list's index or a map's key stays in its box (the box stands for every item); a field's name
  * picks the row; what follows goes on in that row's own box.
  */
@@ -283,10 +283,10 @@ export function matchAt(root: Field, path: Path): StructureMatch | undefined {
 	return { path: shapes, row };
 }
 
-/** A box or row that matches a search, and the boxes that lead to it, from the top. */
+/** Describes a box or row that matches a search, and the boxes that lead to it, from the top. */
 export interface StructureMatch {
-	/** The shapes of the boxes from the top down to the one that holds the match. */
+	/** Lists the shapes of the boxes from the top down to the one that holds the match. */
 	path: MergedShape[];
-	/** The matching row's key; undefined where the box's own key matches. */
+	/** Holds the matching row's key; undefined where the box's own key matches. */
 	row?: string;
 }

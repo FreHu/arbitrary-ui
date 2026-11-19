@@ -17,7 +17,7 @@
 	import { BUTTON, SELECT } from './table-view';
 
 	/**
-	 * Above a grouped table: the column it's grouped by, picked among the others, the period for a
+	 * Shows, above a grouped table, the column it's grouped by, picked among the others, the period for a
 	 * date column, ungrouping, and the chart (kind, measure, stacking). `children` follow in the
 	 * same row.
 	 */
@@ -42,7 +42,7 @@
 		children
 	}: {
 		group: ColumnKey;
-		/** The columns it can be grouped by instead. */
+		/** Lists the columns it can be grouped by instead. */
 		groupable: ColumnKey[];
 		labelOf: (c: ColumnKey) => string;
 		ongroup: (c: ColumnKey) => void;

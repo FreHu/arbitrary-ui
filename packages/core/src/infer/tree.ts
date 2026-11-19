@@ -2,12 +2,12 @@ import type { Row } from './shape';
 
 export interface TreeGroup {
 	kind: 'group';
-	/** Stable across renders and filters: the segments up to here. */
+	/** Identifies the group, stable across renders and filters: the segments up to here. */
 	id: string;
-	/** Segments this line stands for; several when single-child chains were merged. */
+	/** Lists the segments this line stands for; several when single-child chains were merged. */
 	label: string[];
 	depth: number;
-	/** Leaves underneath, and how many of them are flagged (differ, or miss a value). */
+	/** Counts the leaves underneath, and how many of them are flagged (differ, or miss a value). */
 	size: number;
 	flagged: number;
 	children: TreeNode[];
@@ -29,7 +29,7 @@ interface Draft {
 
 const SEP = '\u0000';
 
-/** The key segments a group stands for, from the root: `["app"]`, `["paths", "/orders"]`. */
+/** Lists the key segments a group stands for, from the root: `["app"]`, `["paths", "/orders"]`. */
 export const groupSegments = (g: TreeGroup) => g.id.split(SEP);
 
 /**
@@ -109,7 +109,7 @@ function collectLeaves(nodes: TreeNode[]): Row[] {
 	);
 }
 
-/** The lines on screen: groups, and the children of open ones. */
+/** Lists the lines on screen: groups, and the children of open ones. */
 export function visibleNodes(
 	nodes: TreeNode[],
 	isOpen: (g: TreeGroup) => boolean

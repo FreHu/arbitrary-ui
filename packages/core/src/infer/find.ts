@@ -1,9 +1,9 @@
-// What a search walks into and what it reads as text: shared by every search over a document.
+// Decides what a search walks into and what it reads as text: shared by every search over a document.
 
 export const isBranch = (v: unknown): v is object =>
 	typeof v === 'object' && v !== null && !(v instanceof Date);
 
-/** A value that isn't an object or list, as text to search. */
+/** Turns a value that isn't an object or list into text to search. */
 export function leafText(v: unknown): string | undefined {
 	if (typeof v === 'string') return v;
 	if (typeof v === 'number' || typeof v === 'bigint' || typeof v === 'boolean')

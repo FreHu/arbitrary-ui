@@ -1,4 +1,4 @@
-// Rows that each hold a picture, as a gallery shows them: which field holds it, in which order,
+// Reads rows that each hold a picture, as a gallery shows them: which field holds it, in which order,
 // and what the table under the thumbnails says of each.
 import { isPlainObject, keyInEveryRow } from '@arbitrary-ui/core/infer/guards';
 import {
@@ -12,10 +12,10 @@ import { t } from '../i18n/index';
 
 type Picture = Record<string, unknown>;
 
-/** A picture as an image the page may show: from the opened folder by its path, or in the data. */
+/** Describes a picture as an image the page may show: from the opened folder by its path, or in the data. */
 export type PictureSource = { local: string } | { inline: string };
 
-/** Where a row's picture comes from; one on the web isn't shown, as showing it would fetch it. */
+/** Finds where a row's picture comes from; one on the web isn't shown, as showing it would fetch it. */
 export function pictureSource(
 	row: unknown,
 	key: string
@@ -31,14 +31,14 @@ export function pictureSource(
 }
 
 /**
- * The key every row holds its picture under, by a path in the opened folder or in the data
+ * Finds the key every row holds its picture under, by a path in the opened folder or in the data
  * itself (a data URI, base64): what a gallery shows. Else undefined.
  */
 export const pictureColumn = (rows: unknown): string | undefined =>
 	keyInEveryRow(rows, (r, k) => !!pictureSource(r, k));
 
 /**
- * What a picture is called: its file's name without the folders before it, else (one in the
+ * Returns what a picture is called: its file's name without the folders before it, else (one in the
  * data) the row's name or title, else its number.
  */
 export function pictureName(row: Picture, key: string, i: number): string {
@@ -49,14 +49,14 @@ export function pictureName(row: Picture, key: string, i: number): string {
 	return String(i + 1);
 }
 
-/** When it was taken, as written: ISO 8601, which sorts as text but for the offset. */
+/** Returns when it was taken, as written: ISO 8601, which sorts as text but for the offset. */
 const takenOf = (row: Picture) =>
 	typeof row.taken === 'string' ? row.taken : undefined;
 
 export type GalleryOrder = 'name' | 'taken';
 
 /**
- * The rows' indices in the order asked: by the file's name (`IMG_2` before `IMG_10`), or by
+ * Returns the rows' indices in the order asked: by the file's name (`IMG_2` before `IMG_10`), or by
  * when each was taken, the ones without a date last, by name.
  */
 export function galleryOrder(
@@ -95,7 +95,7 @@ export const DETAIL_COLUMNS = [
 	'location'
 ].map(columnKey);
 
-/** The table under the thumbnails: one row per picture, keyed by its index among them. */
+/** Builds the table under the thumbnails: one row per picture, keyed by its index among them. */
 export function detailRows(
 	rows: Picture[],
 	key: string,
@@ -141,7 +141,7 @@ export function detailRows(
 	});
 }
 
-/** The table's column headings, in the reader's language. */
+/** Returns the table's column headings, in the reader's language. */
 export const detailLabels = (): Record<string, string> => ({
 	name: t('pictures.gallery.name'),
 	taken: t('pictures.gallery.taken'),

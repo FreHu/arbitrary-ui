@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readBeside, readFolderLabels, type FolderReader } from './read-beside';
 
-/** A folder of the given files, by path; a path with `..` isn't reached. */
+/** Builds a folder of the given files, by path; a path with `..` isn't reached. */
 const folder = (files: Record<string, string>): FolderReader => ({
 	read: (p) => Promise.resolve(p.startsWith('..') ? undefined : files[p]),
 	names: () =>

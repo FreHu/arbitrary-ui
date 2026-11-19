@@ -1,4 +1,4 @@
-// A sound file's quality check, from its bytes to its verdict: the page reads and decodes (the
+// Checks a sound file's quality, from its bytes to its verdict: the page reads and decodes (the
 // browser decodes off the main thread), a worker analyses (quality-work.ts). An MP3 too long to
 // hold decoded is decoded a slice at a time; another format that long isn't checked.
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
@@ -17,7 +17,7 @@ export type QualityPhase =
 	'idle' | 'reading' | 'decoding' | 'analysing' | 'done' | 'failed' | 'tooLong';
 
 /**
- * Why a check failed: its bytes couldn't be read (not in the folder, a read error), the browser
+ * Says why a check failed: its bytes couldn't be read (not in the folder, a read error), the browser
  * couldn't decode them, or the analysis stopped before it was through.
  */
 export interface QualityFailure {
@@ -34,19 +34,19 @@ export interface QualityResult {
 	verdict: Verdict;
 }
 
-/** The picture's rows: frequency from 0 to the file's Nyquist frequency. */
+/** Sets the picture's rows: frequency from 0 to the file's Nyquist frequency. */
 export const PICTURE_ROWS = 256;
 
-/** The picture's width for a box `cssWidth` wide (800 before it is laid out): its device pixels, 320 to 2400. */
+/** Returns the picture's width for a box `cssWidth` wide (800 before it is laid out): its device pixels, 320 to 2400. */
 export function pictureWidth(cssWidth: number | undefined): number {
 	const width = Math.round((cssWidth ?? 800) * (devicePixelRatio || 1));
 	return Math.max(320, Math.min(2400, width));
 }
-/** An MP3 slice decoded at a time: about 3 minutes at 320 kbps, 70 MB decoded. */
+/** Sets the MP3 slice decoded at a time: about 3 minutes at 320 kbps, 70 MB decoded. */
 const SLICE = 8 * 1024 * 1024;
 
 /**
- * What decoding may take: an eighth of the device's memory as the browser reports it (Chrome
+ * Returns what decoding may take: an eighth of the device's memory as the browser reports it (Chrome
  * reports up to 8 GB; elsewhere 4 is assumed), so 1 GB on most computers.
  */
 function memoryBudget(): number {
@@ -59,12 +59,12 @@ const decodeAt = (bytes: ArrayBuffer, rate: number) =>
 
 export class QualityCheck {
 	phase = $state<QualityPhase>('idle');
-	/** Of the analysis, 0 to 1. */
+	/** Holds the progress of the analysis, 0 to 1. */
 	progress = $state(0);
 	result = $state.raw<QualityResult>();
-	/** What decoding would have taken, when it was too much. */
+	/** Holds what decoding would have taken, when it was too much. */
 	needed = $state(0);
-	/** Why it failed, when it did. */
+	/** Holds why it failed, when it did. */
 	failure = $state.raw<QualityFailure>();
 
 	#channel: WorkerChannel<QualityIn, QualityOut>;

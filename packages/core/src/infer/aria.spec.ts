@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ariaCount, ariaGlimpse, parseAriaSnapshot } from './aria';
 
-// Written by Playwright 1.64's `locator.ariaSnapshot()` of a page with a form, a list, a table.
+// Holds what Playwright 1.64's `locator.ariaSnapshot()` wrote for a page with a form, a list, a table.
 const SNAPSHOT = `- banner:
   - navigation "Main":
     - link "Home":
@@ -23,7 +23,7 @@ const SNAPSHOT = `- banner:
     - listitem: "Second: with colon"
 - contentinfo: © 2026`;
 
-// The same page in its AI mode: every node a ref to act on.
+// Holds the same page in its AI mode: every node a ref to act on.
 const WITH_REFS = `- generic [active] [ref=e1]:
   - main [ref=e6]:
     - heading "Orders" [level=1] [ref=e7]

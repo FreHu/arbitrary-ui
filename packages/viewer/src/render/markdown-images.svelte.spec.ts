@@ -12,7 +12,7 @@ const picture = () =>
 		type: 'image/svg+xml'
 	});
 
-/** A folder as a host holds it: its files by their path from its root. */
+/** Holds a folder as a host holds it: its files by their path from its root. */
 const FOLDER = new Set([
 	'docs/beside.png',
 	'docs/img/flow.png',
@@ -21,7 +21,7 @@ const FOLDER = new Set([
 ]);
 
 /**
- * `text` as the markdown file at `file` in FOLDER, read as a host reads what it names (folderPath);
+ * Shows `text` as the markdown file at `file` in FOLDER, read as a host reads what it names (folderPath);
  * `asked` gets each path the viewer asks for.
  */
 function showFile(
@@ -47,7 +47,7 @@ function showFile(
 	});
 }
 
-/** The page's images, by their alt text, once each has its address. */
+/** Returns the page's images, by their alt text, once each has its address. */
 async function imagesShown(...names: string[]) {
 	for (const name of names)
 		await expect
@@ -55,7 +55,7 @@ async function imagesShown(...names: string[]) {
 			.toHaveAttribute('src', expect.stringMatching(/^blob:/));
 }
 
-/** Requests the page made for any of `paths` from its own address. */
+/** Lists the requests the page made for any of `paths` from its own address. */
 const requested = (paths: string[]) =>
 	performance
 		.getEntriesByType('resource')

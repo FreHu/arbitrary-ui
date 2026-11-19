@@ -3,7 +3,7 @@ import { formatValue } from '@arbitrary-ui/core/infer/values';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { examples, loadExample } from './index';
 
-/** An example of the Damaged data category, parsed as the app opens it. */
+/** Parses an example of the Damaged data category as the app opens it. */
 async function open(id: string) {
 	const e = examples().find((x) => x.id === id)!;
 	const text = (await loadExample(e)).text;

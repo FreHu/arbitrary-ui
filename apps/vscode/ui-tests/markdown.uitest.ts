@@ -1,4 +1,4 @@
-// Markdown files, opened from the Explorer as the web app's sidebar opens them: front matter and
+// Tests Markdown files, opened from the Explorer as the web app's sidebar opens them: front matter and
 // tables, the images beside them, and links to other files of the workspace, followed from the
 // preview: a file opens in its own tab, at the heading the link names; a folder shows in the
 // Explorer; a missing file is said in the preview and made on the reader's click. Letter case
@@ -27,7 +27,7 @@ async function follow(page: Page, from: string, name: string) {
 	await preview(page).getByRole('link', { name, exact: true }).first().click();
 }
 
-/** Whether the disk under `dir` tells `a` from `A`, as Linux's do and Windows' don't. */
+/** Checks whether the disk under `dir` tells `a` from `A`, as Linux's do and Windows' don't. */
 function tellsCaseApart(dir: string): boolean {
 	const probe = join(dir, `case-probe-${process.pid}`);
 	mkdirSync(probe, { recursive: true });
@@ -45,7 +45,7 @@ const tabIs = (page: Page, name: string) =>
 		})
 		.waitFor({ timeout: 20_000 });
 
-/** Whether `el`'s top lies in the preview's window. */
+/** Tells whether `el`'s top lies in the preview's window. */
 const inView = (view: FrameLocator, name: string) =>
 	view.getByRole('heading', { name, exact: true }).evaluate((el) => {
 		const top = el.getBoundingClientRect().top;

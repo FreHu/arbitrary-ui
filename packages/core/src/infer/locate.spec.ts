@@ -97,7 +97,7 @@ describe('locate, many paths in one text', () => {
 });
 
 describe('pathAt', () => {
-	/** The path at the first occurrence of `marker` in the text. */
+	/** Finds the path at the first occurrence of `marker` in the text. */
 	const pathOf = (text: string, marker: string, format: TextFormat = 'json') =>
 		pathAt(text, text.indexOf(marker), format);
 

@@ -34,7 +34,7 @@ async function typeQuery(text: string) {
 	await userEvent.fill(box()!, text);
 }
 
-/** The document shown, with the find box open and focused. */
+/** Shows the document, with the find box open and focused. */
 async function openSearch(hints: Hints = {}) {
 	await page.viewport(1200, 800);
 	await renderView(Preview, {

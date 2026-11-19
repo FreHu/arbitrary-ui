@@ -1,4 +1,4 @@
-// Where an Alt+clicked value of a comparison sits: in which of the files, and where in its text.
+// Finds where an Alt+clicked value of a comparison sits: in which of the files, and where in its text.
 import { isDelimitedName } from '@arbitrary-ui/core/infer/csv';
 import type { Path } from '@arbitrary-ui/core/infer/hints';
 import {
@@ -19,7 +19,7 @@ function formatOfName(name: string): TextFormat {
 }
 
 /**
- * A path in the combined document → the file (its index among `files`) and the range in its own
+ * Maps a path in the combined document to the file (its index among `files`) and the range in its own
  * text: under a file's key the rest of the path is that file's. Undefined off every file.
  */
 export function sourceAt(

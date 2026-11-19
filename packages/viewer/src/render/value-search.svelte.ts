@@ -1,4 +1,4 @@
-// A search over every value of the shown document, run in a worker (search.worker.ts) so the page
+// Searches every value of the shown document in a worker (search.worker.ts) so the page
 // never waits on it. Inline, so every host's single-file bundle carries it. A regular expression
 // that holds the worker past STALL_MS gets the worker ended and a new one started on the next
 // search. A host whose CSP refuses workers searches on the page, a slice at a time.
@@ -16,28 +16,28 @@ import SearchWorker from './search.worker?worker&inline';
 import { WorkerChannel } from './worker-channel';
 import type { DocSource } from './doc-source';
 
-/** How long a regular expression may keep the worker from replying: a slice takes a few ms. */
+/** Sets how long a regular expression may keep the worker from replying: a slice takes a few ms. */
 export const STALL_MS = 1000;
-/** Hits listed; past these only counted. */
+/** Limits the hits listed; past these only counted. */
 export const KEEP = 1000;
 const NO_PLACES: ReadonlyMap<number, ValuePlace> = new Map();
 
 export class ValueSearch {
-	/** The hits so far, in document order, the first KEEP. */
+	/** Holds the hits so far, in document order, the first KEEP. */
 	hits = $state.raw<ValueHit[]>([]);
-	/** Every match so far. */
+	/** Counts every match so far. */
 	total = $state(0);
-	/** Every match so far by its place in the document's shape (see ValuePlace). */
+	/** Counts every match so far by its place in the document's shape (see ValuePlace). */
 	places = $state.raw<ReadonlyMap<number, ValuePlace>>(NO_PLACES);
 	/** The scan is still going: more hits may come. */
 	searching = $state(false);
-	/** `invalid`: the pattern is no regular expression; `slow`: it ran too long and was stopped. */
+	/** Says what is wrong with the search. `invalid`: the pattern is no regular expression; `slow`: it ran too long and was stopped. */
 	problem = $state<'invalid' | 'slow'>();
 
 	#doc: { value: unknown; source?: DocSource } = { value: undefined };
 	#query?: ValueQuery;
 	#id = 0;
-	/** The searcher in its worker, or on the page where a worker is refused before it read anything. */
+	/** Runs the searcher in its worker, or on the page where a worker is refused before it read anything. */
 	#channel = new WorkerChannel<SearchRequest, SearchReply>({
 		worker: () => new SearchWorker(),
 		handler: (reply) => searcher(reply),
@@ -59,7 +59,7 @@ export class ValueSearch {
 		this.#stallMs = stallMs;
 	}
 
-	/** The document to search: `source` is text that parses to `value`, cheaper to hand over (see DocSource). */
+	/** Sets the document to search: `source` is text that parses to `value`, cheaper to hand over (see DocSource). */
 	setDocument(value: unknown, source?: DocSource) {
 		if (value === this.#doc.value && source?.text === this.#doc.source?.text)
 			return;

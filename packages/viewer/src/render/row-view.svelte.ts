@@ -43,31 +43,31 @@ export interface TreeSource {
 	segments: (r: Row) => string[];
 }
 
-/** What a table hands its rows: its columns, its hints, and what a comparison or diff adds. */
+/** Describes what a table hands its rows: its columns, its hints, and what a comparison or diff adds. */
 export interface RowViewHost {
 	columns: ColumnModel;
 	hint: () => Hint | undefined;
 	pivot: () => PivotKind | false;
-	/** Pivot only: each row key's path segments, for showing keys as a tree. */
+	/** Pivot only: gives each row key's path segments, for showing keys as a tree. */
 	segments: () => Map<string, string[]> | undefined;
 	/**
-	 * Rows as a tree: the column that names each row in it, and each row's path segments. A
+	 * Describes rows as a tree: the column that names each row in it, and each row's path segments. A
 	 * pivot's keys, or the column a `tree` hint names.
 	 */
 	tree: () => TreeSource | undefined;
-	/** Pivot only: what the comparison lets pass as the same (the `compare` hints). */
+	/** Pivot only: says what the comparison lets pass as the same (the `compare` hints). */
 	compareRules: () => CompareRules | undefined;
-	/** A diff's changed cells, by row: what each held before. */
+	/** Gives a diff's changed cells, by row: what each held before. */
 	previous: () => Map<RowKey, Record<string, unknown>> | undefined;
-	/** A diff's rows only one side has: totals count them on that side only. */
+	/** Lists a diff's rows only one side has: totals count them on that side only. */
 	onlyIn: () => Map<RowKey, 'before' | 'after'> | undefined;
 	settings: RenderSettings;
-	/** A count as the reader's language writes it. */
+	/** Writes a count as the reader's language writes it. */
 	count: (n: number) => string;
 }
 
 /**
- * The rows a table shows: searched, filtered, differences only, sorted, as a tree of keys, and
+ * Holds the rows a table shows: searched, filtered, differences only, sorted, as a tree of keys, and
  * paged; and the totals over what matched. Reads the columns from the ColumnModel; what to do
  * with the screen (scrolling, focus, maximizing) stays with the table.
  */
@@ -75,16 +75,16 @@ export class RowView {
 	#host: RowViewHost;
 
 	query = $state('');
-	/** The reader's sort; unset follows the hints', `null` is none. */
+	/** Holds the reader's sort; unset follows the hints', `null` is none. */
 	sort = $state<{ column: ColumnKey; dir: SortDir } | null>();
 	pageSize = $state(25);
 	page = $state(0);
 	differencesOnly = $state(false);
-	/** Rows as a tree of their path segments (see RowViewHost.tree); off when its column is hidden. */
+	/** Shows rows as a tree of their path segments (see RowViewHost.tree); off when its column is hidden. */
 	treeMode = $state(true);
-	/** Groups the user flipped away from their default state. */
+	/** Holds the groups the user flipped away from their default state. */
 	readonly toggled = new SvelteSet<string>();
-	/** Per-column filters (the header's funnel) and the popup that edits one. */
+	/** Holds the per-column filters (the header's funnel) and the popup that edits one. */
 	readonly filters: ColumnFilters;
 	// Search goes over the table's own rows, so its index lasts while column filters come and go;
 	// they and the differences toggle narrow what it matched. A big table's matches stream in.
@@ -128,7 +128,7 @@ export class RowView {
 	}
 
 	/**
-	 * The reader's pick, else: a pivot's tree pages by many lines, any other table by 25, which most
+	 * Returns the reader's pick, else: a pivot's tree pages by many lines, any other table by 25, which most
 	 * fit on one page.
 	 */
 	defaultPageSize() {
@@ -153,7 +153,7 @@ export class RowView {
 	}
 
 	/**
-	 * Pivot only: per row, the cells worth a look. A `differs` pivot flags values that disagree
+	 * Pivot only: finds, per row, the cells worth a look. A `differs` pivot flags values that disagree
 	 * with the majority; a `missing` pivot (translations) flags the columns lacking the key.
 	 */
 	readonly diffs = $derived.by(() => {
@@ -186,7 +186,7 @@ export class RowView {
 			: t('table.differencesOnly', { n });
 	});
 
-	/** The filters the column hints open the table with. */
+	/** Holds the filters the column hints open the table with. */
 	readonly #hintedFilters: ReadonlyMap<ColumnKey, ColumnFilter> = $derived.by(
 		() => {
 			const cm = this.#host.columns;
@@ -208,7 +208,7 @@ export class RowView {
 		)
 	);
 
-	/** The rows matching the search, the filters and the differences toggle. */
+	/** Holds the rows matching the search, the filters and the differences toggle. */
 	readonly filtered = $derived.by(() =>
 		applyFilters(
 			this.differencesOnly && this.diffs
@@ -219,11 +219,11 @@ export class RowView {
 		)
 	);
 
-	/** Whether the column's matching rows mix currencies, so their sum adds unlike amounts. */
+	/** Tells whether the column's matching rows mix currencies, so their sum adds unlike amounts. */
 	mixedMoney = (c: ColumnKey) =>
 		this.#host.columns.mixedMoney(c, this.filtered);
 
-	/** A diff's matching rows as each side has them, for totals that compare. */
+	/** Holds a diff's matching rows as each side has them, for totals that compare. */
 	readonly #sides = $derived.by(() => {
 		const previous = this.#host.previous();
 		const onlyIn = this.#host.onlyIn();
@@ -242,7 +242,7 @@ export class RowView {
 		);
 	});
 
-	/** Footer totals over every matching row, not just the visible page; a diff's over the rows after. */
+	/** Computes footer totals over every matching row, not just the visible page; a diff's over the rows after. */
 	readonly totals = $derived.by((): (Total | undefined)[] | undefined => {
 		const cm = this.#host.columns;
 		const format = this.#host.settings.format;
@@ -298,12 +298,12 @@ export class RowView {
 			: undefined;
 	});
 
-	/** The column whose filter shows only duplicates, if any. */
+	/** Finds the column whose filter shows only duplicates, if any. */
 	readonly #dupColumn = $derived.by(
 		() => [...this.filters.active].find(([, f]) => f.kind === 'duplicates')?.[0]
 	);
 
-	/** The sorted column's rows mix currencies, so they sort by currency, then by amount. */
+	/** Tells whether the sorted column's rows mix currencies, so they sort by currency, then by amount. */
 	readonly sortedByCurrency = $derived(
 		!!this.activeSort && this.mixedMoney(this.activeSort.column)
 	);
@@ -330,7 +330,7 @@ export class RowView {
 		return this.filtered;
 	});
 
-	/** The column that names each row in the tree, while the rows show as one. */
+	/** Finds the column that names each row in the tree, while the rows show as one. */
 	readonly treeColumn = $derived.by(() => {
 		const tree = this.#host.tree();
 		return tree
@@ -358,7 +358,7 @@ export class RowView {
 
 	isOpen = (g: TreeGroup) => this.#openByDefault(g) !== this.toggled.has(g.id);
 	toggleGroup = (g: TreeGroup) => toggleIn(this.toggled, g.id);
-	/** What gets paged: tree lines, or plain rows. */
+	/** Holds what gets paged: tree lines, or plain rows. */
 	readonly lines = $derived.by((): TreeNode[] =>
 		this.tree
 			? visibleNodes(this.tree, this.isOpen)

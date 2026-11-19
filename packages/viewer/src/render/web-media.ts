@@ -5,7 +5,7 @@ import WebMediaDialog from './WebMediaDialog.svelte';
 export type MediaKind = 'image' | 'sound' | 'video';
 export type WebMediaAnswer = 'once' | 'always' | 'no';
 
-/** The site a link is on, as the dialog names it: `cdn.example.com`. */
+/** Returns the site a link is on, as the dialog names it: `cdn.example.com`. */
 export function siteOf(url: string): string {
 	try {
 		return new URL(url).host || url;
@@ -15,7 +15,7 @@ export function siteOf(url: string): string {
 }
 
 /**
- * Whether `url` may load: at once when the reader turned web media on, else after asking them.
+ * Decides whether `url` may load: at once when the reader turned web media on, else after asking them.
  * "Always" turns it on through the host. Never loads anything itself.
  */
 export function mayLoad(

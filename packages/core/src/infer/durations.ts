@@ -1,5 +1,5 @@
-// Durations: written as text (ISO 8601 `PT1H30M`, Go `1h30m`, clocks `01:23:45`) or as a number
-// in the unit its key or hint states, and formatted.
+// Reads durations: written as text (ISO 8601 `PT1H30M`, Go `1h30m`, clocks `01:23:45`) or as a number
+// in the unit its key or hint states, and formats them.
 import type { DurationUnit, Hint, SourceUnit } from './hints';
 import type { Formatted, FormatOptions } from './values';
 import { NUMERIC_STRING } from './guards';
@@ -10,7 +10,7 @@ import { t } from '../i18n/language.svelte';
 
 export interface TextDuration {
 	ms: number;
-	/** Years or months: no fixed length, so `ms` is an estimate and the parts show as written. */
+	/** Holds years or months: no fixed length, so `ms` is an estimate and the parts show as written. */
 	calendar?: string;
 }
 
@@ -29,7 +29,7 @@ const ISO_UNITS: [ms: number, unit: string][] = [
 	[1000, 's']
 ];
 
-/** `PT1H30M`, `P3D`, `-PT0.5S`, `P1Y2M`; not `P` or `PT` alone. */
+/** Parses `PT1H30M`, `P3D`, `-PT0.5S`, `P1Y2M`; not `P` or `PT` alone. */
 export function parseIsoDuration(s: string): TextDuration | undefined {
 	const m = ISO.exec(s);
 	if (!m || /T$/i.test(s) || m.slice(2).every((p) => p === undefined))
@@ -60,7 +60,7 @@ const GO_UNITS: Record<string, number> = {
 };
 const GO = /^-?(?:\d+(?:\.\d+)?(?:h|ms|m|s|us|µs|ns))+$/;
 
-/** `1h30m`, `250ms`, `1.5s`: Go's `time.Duration` as text. */
+/** Parses `1h30m`, `250ms`, `1.5s`: Go's `time.Duration` as text. */
 export function parseGoDuration(s: string): TextDuration | undefined {
 	if (!GO.test(s)) return undefined;
 	let ms = 0;
@@ -71,15 +71,15 @@ export function parseGoDuration(s: string): TextDuration | undefined {
 
 const CLOCK = /^(-)?(?:(\d+)\.)?(\d+):([0-5]\d)(?::([0-5]\d(?:\.\d+)?))?$/;
 
-/** `2:15`: minutes and seconds for a track, hours and minutes for a flight or a timesheet. */
+/** Matches `2:15`: minutes and seconds for a track, hours and minutes for a flight or a timesheet. */
 export const isTwoPartClock = (s: string) => /^-?\d+:[0-5]\d$/.test(s);
 
-/** What a two-part clock's parts count. */
+/** Lists what a two-part clock's parts count. */
 export const CLOCK_READINGS = ['h:mm', 'm:ss'] as const;
 export type ClockReading = (typeof CLOCK_READINGS)[number];
 
 /**
- * `01:23:45`, `1.02:03:04.5` (.NET TimeSpan, with days), and a two-part clock as `twoPart`
+ * Parses `01:23:45`, `1.02:03:04.5` (.NET TimeSpan, with days), and a two-part clock as `twoPart`
  * reads it: `3:45` is a track's 3 min 45 s, a flight's 3 h 45 min. Without it, undefined.
  */
 export function parseClock(
@@ -99,7 +99,7 @@ export function parseClock(
 }
 
 /**
- * The duration a string names. Clocks need a key that says duration, since `12:30` is also a
+ * Returns the duration a string names. Clocks need a key that says duration, since `12:30` is also a
  * time of day; ISO's `P…` stands on its own. Go's units need `go` too: a `length` of `12m`
  * is metres. A two-part clock needs `twoPart` (parseClock).
  */
@@ -115,7 +115,7 @@ export function parseDuration(
 	);
 }
 
-/** Words that make a number's key measure a span, not a moment: `durationMillis`, `uptimeSeconds`. */
+/** Lists words that make a number's key measure a span, not a moment: `durationMillis`, `uptimeSeconds`. */
 export const SPAN_ANY = new Set([
 	'duration',
 	'elapsed',
@@ -125,10 +125,10 @@ export const SPAN_ANY = new Set([
 	'timeout',
 	'interval'
 ]);
-/** Durations that don't say their unit: 180 is 3 minutes in one API and 0.18 s in another, and a
+/** Lists durations that don't say their unit: 180 is 3 minutes in one API and 0.18 s in another, and a
  * fraction may be hours. Shown as written unless a hint names the unit. */
 const UNITLESS_DURATION = new Set([...SPAN_ANY, 'delay']);
-/** Milliseconds in each unit word a key ends in: `durationMs`, `retentionInDays`, `elapsedMicros`. */
+/** Holds the milliseconds in each unit word a key ends in: `durationMs`, `retentionInDays`, `elapsedMicros`. */
 const UNIT_MS_LAST: Record<string, number> = {
 	ms: 1,
 	millis: 1,
@@ -151,7 +151,7 @@ const UNIT_MS_LAST: Record<string, number> = {
 };
 
 /**
- * Milliseconds in the unit a key's last word states, for a number or a digit string. A bare
+ * Returns the milliseconds in the unit a key's last word states, for a number or a digit string. A bare
  * `micros` also states money's scale (Google Ads' `cost_micros`), so it needs a span word beside
  * it (`elapsedMicros`); a single letter states too little in a key (`h`, `d`, `s`).
  */
@@ -163,18 +163,18 @@ function statedUnitMs(words: string[]): number | undefined {
 		return undefined;
 	return ms;
 }
-/** Whether a hint names a unit of time. */
+/** Decides whether a hint names a unit of time. */
 export const isDurationUnit = (u: SourceUnit | undefined): u is DurationUnit =>
 	u !== undefined && u in UNIT_MS;
 
-/** Milliseconds in each unit a hint can name. */
+/** Holds the milliseconds in each unit a hint can name. */
 export const UNIT_MS: Record<DurationUnit, number> = {
 	ms: 1,
 	s: 1000,
 	min: MINUTE_MS,
 	h: HOUR_MS
 };
-/** Words that make `1h30m` and `3:45` durations rather than text or a time of day. */
+/** Lists words that make `1h30m` and `3:45` durations rather than text or a time of day. */
 const DURATION_TEXT_ANY = new Set([
 	...SPAN_ANY,
 	'runtime',
@@ -188,7 +188,7 @@ const GO_TEXT_ANY = new Set(
 	[...DURATION_TEXT_ANY].filter((w) => w !== 'length')
 );
 
-/** Whether a key says its value is a span of time: `timeout`, `retryDelay`, `uptime`. */
+/** Decides whether a key says its value is a span of time: `timeout`, `retryDelay`, `uptime`. */
 export const namesSpan = (words: string[]) =>
 	words.some((w) => GO_TEXT_ANY.has(w));
 
@@ -201,7 +201,7 @@ const DURATION_UNITS: [number, string][] = [
 ];
 
 /**
- * A duration's tooltip: exact in its largest units, then the milliseconds it came as,
+ * Writes a duration's tooltip: exact in its largest units, then the milliseconds it came as,
  * "1 d 12 h · 129,600,000 ms". The cell's rounded "1.5 d" can hide the hours.
  */
 function durationTitle(ms: number, locale?: string): string {
@@ -223,7 +223,7 @@ function durationTitle(ms: number, locale?: string): string {
 	return `${exact} · ${numberFormat(locale, {}).format(ms)} ms`;
 }
 
-/** `ms` in its largest unit; zero in `unitMs`, the unit the data is written in: "0 h", not "0 µs". */
+/** Writes `ms` in its largest unit; zero in `unitMs`, the unit the data is written in: "0 h", not "0 µs". */
 function formatDuration(ms: number, locale?: string, unitMs = 1): string {
 	if (ms === 0)
 		return `0 ${DURATION_UNITS.find(([size]) => size <= unitMs)?.[1] ?? 'µs'}`;
@@ -239,7 +239,7 @@ function formatDuration(ms: number, locale?: string, unitMs = 1): string {
 	return `${f(ms / DAY_MS)} d`;
 }
 
-/** `2:15` under a duration: 2 hours 15 or 2 minutes 15, which the data doesn't say. */
+/** Writes `2:15` under a duration: 2 hours 15 or 2 minutes 15, which the data doesn't say. */
 function clockAsWritten(s: string): Formatted {
 	const unclear = t('value.clockUnclear');
 	return {
@@ -251,7 +251,7 @@ function clockAsWritten(s: string): Formatted {
 	};
 }
 
-/** A duration written as text; years and months stay as written, having no fixed length. */
+/** Reads a duration written as text; years and months stay as written, having no fixed length. */
 function textDuration(
 	span: TextDuration,
 	raw: string,
@@ -272,7 +272,7 @@ function textDuration(
 			};
 }
 
-/** A length of time in milliseconds, formatted: for a plugin that knows its data's unit. */
+/** Formats a length of time in milliseconds: for a plugin that knows its data's unit. */
 export const durationText = (
 	ms: number,
 	o: FormatOptions,
@@ -284,7 +284,7 @@ export const durationText = (
 	align: 'right'
 });
 
-/** A number as a duration in the unit a hint or its key states; one whose key leaves it unsaid, marked. */
+/** Reads a number as a duration in the unit a hint or its key states; one whose key leaves it unsaid, marked. */
 export function numberAsDuration(
 	n: number,
 	words: string[],
@@ -305,7 +305,7 @@ export function numberAsDuration(
 	return undefined;
 }
 
-/** A string as a duration: digits in the unit its key states, or text that says one. */
+/** Reads a string as a duration: digits in the unit its key states, or text that says one. */
 export function stringAsDuration(
 	s: string,
 	words: string[],
@@ -326,7 +326,7 @@ export function stringAsDuration(
 	return undefined;
 }
 
-/** A value under a duration hint; undefined when it is neither a duration's text nor a number. */
+/** Reads a value under a duration hint; returns undefined when it is neither a duration's text nor a number. */
 export function hintedDuration(
 	value: unknown,
 	n: number | undefined,

@@ -4,7 +4,7 @@
 	import type { WebImages } from './web-images.svelte';
 
 	/**
-	 * Over markdown whose images from the web don't show (WebMedia off): how many, what loading
+	 * Appears over markdown whose images from the web don't show (WebMedia off): how many, what loading
 	 * them tells, and the choice to show them now or always.
 	 */
 	let { images }: { images: WebImages } = $props();

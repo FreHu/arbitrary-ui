@@ -4,7 +4,7 @@ import { downloadFile } from '@arbitrary-ui/viewer/render/download';
 import { zip, type ZipFile } from '@arbitrary-ui/core/input/zip';
 import type { DataCopy } from '@arbitrary-ui/core/infer/data-copy';
 
-/** The renderer `npm run build:export` writes, served beside the app. */
+/** Loads the renderer `npm run build:export` writes, served beside the app. */
 async function runtime(): Promise<{ js: string; css: string }> {
 	const [js, css] = await Promise.all(
 		[RUNTIME_FILES.js, RUNTIME_FILES.css].map(async (f) => {

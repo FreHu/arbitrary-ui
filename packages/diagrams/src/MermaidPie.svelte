@@ -7,7 +7,7 @@
 	import type { Pie } from './pie';
 
 	/**
-	 * A Mermaid pie as the viewer's own pie chart: its colours, legend and tooltips, and its
+	 * Draws a Mermaid pie as the viewer's own pie chart: its colours, legend and tooltips, and its
 	 * right-click menu (order, CSV), with "Show the code" added.
 	 */
 	let { pie }: { pie: Pie } = $props();

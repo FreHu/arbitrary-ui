@@ -84,51 +84,51 @@ type BuiltinKind =
 	| 'markdown'
 	| 'multiline'
 	| 'text';
-/** A built-in kind, or one a plugin adds (see plugins.ts). */
+/** Names a built-in kind, or one a plugin adds (see plugins.ts). */
 export type Kind = BuiltinKind | (string & {});
 
 export const NAMED_TONES = ['good', 'bad', 'warn', 'neutral'] as const;
-/** A named tone, or a category hue for values that are just different from each other. */
+/** Names a tone, or a category hue for values that are just different from each other. */
 export type Tone = (typeof NAMED_TONES)[number] | number;
 
 export interface Formatted {
 	kind: Kind;
 	text: string;
-	/** Original value, for tooltips. */
+	/** Holds the original value, for tooltips. */
 	title?: string;
 	href?: string;
 	tone?: Tone;
 	align?: 'right';
-	/** Parsed payload of a JSON string. */
+	/** Holds the parsed payload of a JSON string. */
 	parsed?: unknown;
-	/** How the JSON was wrapped, when it wasn't plain text: base64, or a token's payload. */
+	/** Tells how the JSON was wrapped, when it wasn't plain text: base64, or a token's payload. */
 	encoded?:
 		| { as: 'base64' }
 		| { as: 'jwt'; header: Record<string, unknown> }
 		/**
-		 * JSON (or base64 JSON) cut short and closed where it stopped (`repairCutJson`): `at`, the
+		 * Marks JSON (or base64 JSON) cut short and closed where it stopped (`repairCutJson`): `at`, the
 		 * path within `parsed` of the value the cut fell inside.
 		 */
 		| { as: 'cut'; base64?: true; at?: (string | number)[] };
-	/** An image carried in the value (a data URI): no link to open, `text` is its caption. */
+	/** Marks an image carried in the value (a data URI): no link to open, `text` is its caption. */
 	inline?: boolean;
-	/** An image's path beside the data file (`img/logo.png`), read from its folder when the host can. */
+	/** Holds an image's path beside the data file (`img/logo.png`), read from its folder when the host can. */
 	local?: string;
 	/**
-	 * Code as a block (`kind: 'code'`): the language it lays out (CSS, SQL…), the language its file or hints name
+	 * Holds code as a block (`kind: 'code'`): the language it lays out (CSS, SQL…), the language its file or hints name
 	 * (`ts`), which colours it where a grammar has it, and "CSS · 6 KB" to label it.
 	 */
 	code?: { lang?: CodeLang; language?: string; caption: string };
-	/** An accessibility tree (`kind: 'aria'`): its nodes, "ARIA · 34 nodes", and its headings. */
+	/** Holds an accessibility tree (`kind: 'aria'`): its nodes, "ARIA · 34 nodes", and its headings. */
 	aria?: { nodes: AriaNode[]; caption: string; glimpse: string };
-	/** What a plugin's kind carries for its component. */
+	/** Holds what a plugin's kind carries for its component. */
 	data?: unknown;
-	/** The truth value behind `kind: 'bool'`. */
+	/** Holds the truth value behind `kind: 'bool'`. */
 	bool?: boolean;
-	/** Text or title that goes stale as time passes ("3 days ago"): format it again now and then. */
+	/** Marks text or title that goes stale as time passes ("3 days ago"): format it again now and then. */
 	live?: true;
 	/**
-	 * Why it shows only as written, though it may mean more: a duration that doesn't say its unit.
+	 * Says why it shows only as written, though it may mean more: a duration that doesn't say its unit.
 	 * The viewer marks its column.
 	 */
 	unclear?: string;
@@ -137,7 +137,7 @@ export interface Formatted {
 	 * a tool cut short): why, for a warning mark beside it.
 	 */
 	warning?: string;
-	/** A percentage's scale, which a total or a chart's tick from its column keeps. */
+	/** Holds a percentage's scale, which a total or a chart's tick from its column keeps. */
 	scale?: PercentScale;
 }
 
@@ -154,11 +154,11 @@ export type DateFormat = (typeof DATE_FORMATS)[number];
 export interface FormatOptions {
 	locale?: string;
 	timeZone?: string;
-	/** Style for date columns without their own `dateFormat` hint. */
+	/** Sets the style for date columns without their own `dateFormat` hint. */
 	dates?: 'absolute' | 'relative';
-	/** "Now" for relative dates, in ms; fixed in tests, else the moment of formatting. */
+	/** Sets "now" for relative dates, in ms; fixed in tests, else the moment of formatting. */
 	now?: number;
-	/** Headings as readable labels ("Order Number") or the property names ("orderNumber"). */
+	/** Chooses headings as readable labels ("Order Number") or the property names ("orderNumber"). */
 	keys?: 'labels' | 'names';
 }
 
@@ -209,9 +209,9 @@ const PLAIN_LAST = new Set([
 ]);
 const COUNT_LAST = new Set(['count', 'qty', 'quantity', 'items', 'n']);
 const PERCENT_ANY = new Set(['percent', 'percentage', 'pct']);
-/** A number that is a fraction of one by its name; a bare share or progress may be 0-100. */
+/** Lists the words that make a number a fraction of one by its name; a bare share or progress may be 0-100. */
 const FRACTION_LAST = new Set(['ratio', 'probability', 'confidence']);
-/** A rate that is a fraction: conversionRate. A bare rate is interest, tax, a price or per second. */
+/** Lists the rates that are fractions: conversionRate. A bare rate is interest, tax, a price or per second. */
 const RATE_OF = new Set([
 	'conversion',
 	'error',
@@ -294,14 +294,14 @@ const WARN = new Set(
 	)
 );
 
-/** `12.5%`, `12.5 %` or `12.5％`: a percentage written into the text. */
+/** Matches a percentage written into the text: `12.5%`, `12.5 %` or `12.5％`. */
 const PERCENT_STRING = /^(-?\d+(?:\.\d+)?)\s*[%％]$/;
-/** `1,234.56`, `1.234,56`, `1,234,567`: never the ambiguous `1,234` or `1.234`, which stay text. */
+/** Matches grouped numbers (`1,234.56`, `1.234,56`, `1,234,567`), never the ambiguous `1,234` or `1.234`, which stay text. */
 const GROUPED_NUMBER =
 	/^-?\d{1,3}(?:[,.]\d{3}){2,}(?:[.,]\d+)?$|^-?\d{1,3}(?:[,.]\d{3})+(?:[.,]\d+)$/;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
-/** `#f80`, `#ff8800cc`, `rgb(255 136 0)`, `hsl(32, 100%, 50%)`, `oklch(0.75 0.18 60 / 50%)`. */
+/** Matches colours: `#f80`, `#ff8800cc`, `rgb(255 136 0)`, `hsl(32, 100%, 50%)`, `oklch(0.75 0.18 60 / 50%)`. */
 const COLOR_RE = (() => {
 	const hex = '#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})';
 	const n = '[-+]?[\\d.]+(?:e-?\\d+)?(?:%|deg|turn|rad|grad)?';
@@ -329,7 +329,7 @@ const COLOR_WORDS = new Set([
 	'fg'
 ]);
 
-/** Hues for categorical chips, kept clear of the red/green/amber used for status tones. */
+/** Lists hues for categorical chips, kept clear of the red/green/amber used for status tones. */
 const CATEGORY_HUES = [190, 215, 240, 265, 290, 315, 340];
 
 export function toneOf(text: string): Tone {
@@ -348,7 +348,7 @@ export function toneOf(text: string): Tone {
 /** JSON this short (`[""]`, `{"a":1}`) reads best as written, so it isn't opened up. */
 const SHORT_JSON = 32;
 
-/** The JSON a string holds, when it's long enough to be worth showing as structure. */
+/** Returns the JSON a string holds, when it's long enough to be worth showing as structure. */
 export function nestedJson(s: string): unknown {
 	return s.length > SHORT_JSON ? parseJsonString(s) : undefined;
 }
@@ -359,7 +359,7 @@ export function isChipListKey(key: string | undefined): boolean {
 	return !!last && (CHIP_LIST_LAST.has(last) || CHIP_LAST.has(last));
 }
 
-/** A money object as one amount: €24.90. */
+/** Formats a money object as one amount: €24.90. */
 export function formatMoneyObject(
 	m: { amount: number; currency: string },
 	o: FormatOptions = {}
@@ -372,7 +372,7 @@ const LONG_TEXT = 280;
 const LONG_LINES = 4;
 
 /**
- * A value too big for a table's column (an ARIA snapshot, code, paragraphs): a table shows a
+ * Tells whether a value is too big for a table's column (an ARIA snapshot, code, paragraphs): a table shows a
  * glimpse in the cell and all of it in the row below.
  */
 export const opensBelow = (f: Formatted) =>
@@ -470,7 +470,7 @@ export function formatValue(
 }
 
 /**
- * Words before an ISO 3166 country code. A bare `region` isn't one: it is a market (NA, LATAM),
+ * Lists the words before an ISO 3166 country code. A bare `region` isn't one: it is a market (NA, LATAM),
  * a game server, a cloud region or a state (`addressRegion: "CA"` is California, not Canada);
  * `regionCode` is a country, as YouTube and Google use it.
  */
@@ -481,7 +481,7 @@ const namesCountry = (words: string[]) =>
 	words.some((w) => COUNTRY_WORDS.has(w))
 	|| (words.at(-1) === 'code' && words.at(-2) === 'region');
 
-/** "Czechia" for `country: "CZ"`, "French" for `lang: "fr"`: the name behind a code. */
+/** Finds the name behind a code: "Czechia" for `country: "CZ"`, "French" for `lang: "fr"`. */
 function codeName(
 	words: string[],
 	s: string,
@@ -497,14 +497,14 @@ function codeName(
 	return undefined;
 }
 
-/** "French (fr)" for a locale code, in the UI locale; the bare code when it isn't a language. */
+/** Labels a locale code ("French (fr)") in the UI locale; the bare code when it isn't a language. */
 export function languageLabel(code: string, locale?: string): string {
 	const name = displayName(locale, 'language', code);
 	return name ? `${name} (${code})` : code;
 }
 
 /**
- * The raw key, as a tooltip for its label, only when the label hides it: "Qty" for `items`
+ * Returns the raw key, as a tooltip for its label, only when the label hides it: "Qty" for `items`
  * shows `items`; "Order number" for `orderNumber` shows nothing.
  */
 export function keyTooltip(key: string, label: string): string | undefined {
@@ -522,7 +522,7 @@ const boolText = (b: boolean): Formatted => ({
 });
 
 /**
- * The scale a percentage's number is on: the hint's, a stated range's, or 0-100 above 1. At 1 or
+ * Finds the scale a percentage's number is on: the hint's, a stated range's, or 0-100 above 1. At 1 or
  * below it may be either, 0.5 being half or half a percent: undefined.
  */
 function percentScale(n: number, hint?: Hint): PercentScale | undefined {
@@ -533,7 +533,7 @@ function percentScale(n: number, hint?: Hint): PercentScale | undefined {
 	return Math.abs(n) > 1 ? 'percent' : undefined;
 }
 
-/** A percentage on its scale; one whose scale its value can't tell shows as written, marked. */
+/** Formats a percentage on its scale; one whose scale its value can't tell shows as written, marked. */
 function percentOf(
 	n: number,
 	raw: string,
@@ -549,7 +549,7 @@ function percentOf(
 }
 
 /**
- * A number computed from a column (its total, an average, a chart's tick), in the kind and scale
+ * Formats a number computed from a column (its total, an average, a chart's tick), in the kind and scale
  * the column's values settled on: `sample`, one of them in its row. Guessed afresh from its own
  * size it crossed the cutoffs a guess goes by: sizes of 500 and 700 totalled "1.2 KB", percents
  * of 0.5 and 0.7 "1.2%", ten gene positions a date in 1976.
@@ -611,7 +611,7 @@ export function formatDerived(
 	}
 }
 
-/** `ann@example.com` or `mailto:ann@example.com`, shown as the address. */
+/** Shows `ann@example.com` or `mailto:ann@example.com` as the address. */
 function emailText(s: string): Formatted {
 	const address = s.replace(/^mailto:/i, '');
 	return {
@@ -1050,7 +1050,7 @@ function guess(
 	return { kind: 'text', text: summarize(value, hint?.title, o.locale) };
 }
 
-/** The first installed plugin's reading of the value, in the order they were installed. */
+/** Returns the first installed plugin's reading of the value, in the order they were installed. */
 function claim<T extends 'string' | 'number'>(
 	as: T,
 	value: T extends 'string' ? string : number,

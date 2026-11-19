@@ -3,7 +3,7 @@
 // so one the page can't show is dropped; characters it would have drawn fall back to the next
 // font in the stack, never vanish.
 
-/** `U+0-FF,U+131,U+4??` → [from, to] code point pairs. */
+/** Turns `U+0-FF,U+131,U+4??` into [from, to] code point pairs. */
 export function unicodeRanges(range: string): [number, number][] {
 	return range.split(',').map((part) => {
 		const [from, to = from] = part.trim().replace(/^U\+/i, '').split('-');
@@ -17,7 +17,7 @@ export function unicodeRanges(range: string): [number, number][] {
 const covers = (ranges: [number, number][], cp: number) =>
 	ranges.some(([from, to]) => cp >= from && cp <= to);
 
-/** Whether text in `locale` (its dates, numbers, words) is written in the Latin script. */
+/** Tells whether text in `locale` (its dates, numbers, words) is written in the Latin script. */
 const latinScript = (locale: string) => {
 	try {
 		return new Intl.Locale(locale).maximize().script === 'Latn';
@@ -27,7 +27,7 @@ const latinScript = (locale: string) => {
 };
 
 /**
- * `css` without the @font-face subsets nothing on the page can use. Latin and Latin Extended
+ * Returns `css` without the @font-face subsets nothing on the page can use. Latin and Latin Extended
  * always stay: the UI is written in them, and Intl may write a currency sign the data doesn't
  * hold. Another script's subset stays when `content` has a character of it, or when a locale
  * the page formats or speaks in isn't written in Latin, as Russian dates are not.
@@ -50,6 +50,6 @@ export function withUsedFonts(
 	});
 }
 
-/** `css` without any @font-face: a page drawn in the reader's own fonts carries none. */
+/** Returns `css` without any @font-face: a page drawn in the reader's own fonts carries none. */
 export const withoutFonts = (css: string) =>
 	css.replace(/@font-face\{[^}]*\}/g, '');

@@ -1,4 +1,4 @@
-// What the page counts, as data: each table's rows, the rows its hinted filters keep, the totals
+// Reports what the page counts, as data: each table's rows, the rows its hinted filters keep, the totals
 // its hints ask for and its groups with the chart's measure. Computed by the same steps a table
 // takes (see ColumnModel, RowView, GroupedTable) through the same functions (table-columns.ts,
 // table-figures.ts), so an agent that quotes these numbers quotes what the page shows.
@@ -46,7 +46,7 @@ import {
 	totalText
 } from './render/table-figures';
 import { everyRowPattern } from './render/view-edits';
-/** A number as the data holds it, and as the page writes it. */
+/** Holds a number as the data holds it, and as the page writes it. */
 export interface Figure {
 	value: unknown;
 	text: string;
@@ -56,42 +56,42 @@ export interface ReportTotal extends Figure {
 	column: string;
 	label: string;
 	aggregate: Aggregate;
-	/** A money total over rows in more than one currency: the page marks it, it is not one amount. */
+	/** Marks a money total over rows in more than one currency: the page marks it, it is not one amount. */
 	mixedCurrencies?: true;
 }
 
 export interface ReportGroup {
-	/** The group's value as the page heads it: the value, or its period ("March 2026"). */
+	/** Holds the group's value as the page heads it: the value, or its period ("March 2026"). */
 	label: string;
 	rows: number;
-	/** The chart's bar or slice for this group: the measure's sum, or the row count. */
+	/** Holds the chart's bar or slice for this group: the measure's sum, or the row count. */
 	measure: Figure;
 	totals: ReportTotal[];
 }
 
 export interface ReportTable {
-	/** Where the table sits: `$` for the document, `$.orders` for a list inside it. */
+	/** Says where the table sits: `$` for the document, `$.orders` for a list inside it. */
 	path: string;
 	rows: number;
-	/** Rows the hinted filters keep; what the totals and groups count. */
+	/** Counts the rows the hinted filters keep; what the totals and groups count. */
 	shown: number;
-	/** The columns the hints filter, and how (as the hints write it). */
+	/** Lists the columns the hints filter, and how (as the hints write it). */
 	filters: { column: string; filter: unknown }[];
 	totals: ReportTotal[];
 	groups?: {
 		by: string;
 		label: string;
-		/** A date column groups by period: the one hinted, or the one the page picks from the dates' span. */
+		/** Names the period a date column groups by: the one hinted, or the one the page picks from the dates' span. */
 		period?: string;
 		chart?: string;
-		/** What each group's `measure` is: `count`, or the column summed. */
+		/** Says what each group's `measure` is: `count`, or the column summed. */
 		measure: string;
 		list: ReportGroup[];
 	};
 }
 
 /**
- * Every table the page shows at the top of the document's nesting (a table inside a table's rows
+ * Lists every table the page shows at the top of the document's nesting (a table inside a table's rows
  * is the reader's to open, one row at a time, and is not reported), with what it counts.
  * `value` is the document as read; `hints` and `schemaHints` as the page has them; `at`, where
  * `value` sits in the document it was selected from (`--select`), so hints by path still apply.
@@ -246,7 +246,7 @@ function tableReport(
 	return table;
 }
 
-/** The groups as GroupedTable makes them, with what its chart draws for each. */
+/** Builds the groups as GroupedTable makes them, with what its chart draws for each. */
 function groupsOf(
 	group: ColumnKey,
 	hint: Hint,

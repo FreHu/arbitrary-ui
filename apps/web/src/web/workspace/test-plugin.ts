@@ -1,7 +1,7 @@
 import type { Plugin } from '@arbitrary-ui/core/plugins';
 
 /**
- * A made-up plugin for the web app's specs: `.deck` files read from their bytes, a `.notes` file
+ * Defines a made-up plugin for the web app's specs: `.deck` files read from their bytes, a `.notes` file
  * of the same name joining one, several in a folder opened as one list. The specs check the
  * app's plumbing for any plugin's files, whichever plugins a build ships.
  */

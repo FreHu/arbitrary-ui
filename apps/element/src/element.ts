@@ -1,4 +1,4 @@
-// <arbitrary-ui>: the viewer as a tag for someone else's page (docs/embedding.md). A host like the
+// Defines <arbitrary-ui>: the viewer as a tag for someone else's page (docs/embedding.md). A host like the
 // others, around mountViewer, in a shadow root: the page's styles don't reach the viewer, and the
 // viewer's reset and theme don't reach the page.
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
@@ -18,16 +18,16 @@ import { documentRules, PAGE_CLASS, scoped } from './styles';
 
 export const TAG = 'arbitrary-ui';
 
-/** What an Alt+click on a value tells the page: where it sits in `text`, and its path. */
+/** Tells the page what an Alt+click on a value means: where it sits in `text`, and its path. */
 export interface ShowInSourceDetail {
-	/** Unset for a value the text doesn't have (a column the hints add). */
+	/** Marks a value the text doesn't have (a column the hints add). */
 	range?: TextRange;
 	path: Path;
 }
 
 const THEMES = new Map(builtInThemes.map((t) => [builtInName(t), t.css]));
 
-/** One stylesheet for every tag on the page; the rules only the document honours go there once. */
+/** Holds one stylesheet for every tag on the page; the rules only the document honours go there once. */
 let sheet: CSSStyleSheet | undefined;
 function viewerSheet(): CSSStyleSheet {
 	if (sheet) return sheet;
@@ -80,7 +80,7 @@ export class ArbitraryUiElement extends HTMLElement {
 		root.append(this.#page);
 	}
 
-	/** The document's text: JSON, JSONC, YAML, CSV, NDJSON, a log; markdown with a `.md` `name`. */
+	/** Holds the document's text: JSON, JSONC, YAML, CSV, NDJSON, a log; markdown with a `.md` `name`. */
 	get text() {
 		return this.#text;
 	}
@@ -91,7 +91,7 @@ export class ArbitraryUiElement extends HTMLElement {
 		this.#changed();
 	}
 
-	/** Data already read (an object from `fetch().json()`): shown as it is, no text parsed. */
+	/** Holds data already read (an object from `fetch().json()`): shown as it is, no text parsed. */
 	get value() {
 		return this.#value;
 	}
@@ -102,7 +102,7 @@ export class ArbitraryUiElement extends HTMLElement {
 		this.#changed();
 	}
 
-	/** The document's file name: `notes.md` reads as markdown. */
+	/** Names the document's file: `notes.md` reads as markdown. */
 	get name() {
 		return this.#name;
 	}
@@ -112,7 +112,7 @@ export class ArbitraryUiElement extends HTMLElement {
 		this.#changed();
 	}
 
-	/** Hints, as a hints file holds them: an object, or its JSON text. */
+	/** Holds hints, as a hints file holds them: an object, or its JSON text. */
 	get hints(): Hints {
 		return this.#hints;
 	}
@@ -126,7 +126,7 @@ export class ArbitraryUiElement extends HTMLElement {
 		this.#changed();
 	}
 
-	/** CSS for the view, as a data file's own `.css` (nested under `.au-root`). */
+	/** Holds CSS for the view, as a data file's own `.css` (nested under `.au-root`). */
 	get css() {
 		return this.#css;
 	}
@@ -137,7 +137,7 @@ export class ArbitraryUiElement extends HTMLElement {
 	}
 
 	/**
-	 * The line under the document: `{ text, link }`, `false` for none; unset, the product's name.
+	 * Sets the line under the document: `{ text, link }`, `false` for none; unset, the product's name.
 	 * The `brand`, `brand-link` and `no-brand` attributes win over it.
 	 */
 	get brand(): Brand | false | undefined {

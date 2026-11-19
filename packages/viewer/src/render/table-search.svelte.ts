@@ -1,4 +1,4 @@
-// A table's search as the page runs it: the index (core's search.ts) built a slice at a time,
+// Runs a table's search as the page does: the index (core's search.ts) built a slice at a time,
 // yielding to the browser between slices, so a million rows never hold the page. Matches stream
 // in as rows are indexed; a small table is done within the first slice.
 import { fold } from '@arbitrary-ui/core/infer/fold';
@@ -7,13 +7,13 @@ import type { Row } from '@arbitrary-ui/core/infer/shape';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 import { inBackground } from './in-background';
 
-/** Work between two chances for the page to paint and take input. */
+/** Limits the work between two chances for the page to paint and take input. */
 const SLICE_MS = 8;
-/** At most this often streamed matches reach the table: each new list re-sorts and redraws it. */
+/** Limits how often streamed matches reach the table, at most this often: each new list re-sorts and redraws it. */
 const PUBLISH_MS = 250;
 
 /**
- * Back to the browser until it has nothing more pressing: a background task, so timers, a
+ * Hands control back to the browser until it has nothing more pressing: a background task, so timers, a
  * worker's answer and the rest of the page go first. Not scheduler.yield, whose continuation
  * goes ahead of them and holds them off until the whole search is built.
  */
@@ -36,9 +36,9 @@ const within = (ms: number) => {
 };
 
 export interface Searched {
-	/** The matching rows, as far as the search has got. */
+	/** Holds the matching rows, as far as the search has got. */
 	rows: Row[];
-	/** 0..1 while the search is still going through the rows; undefined once it has them all. */
+	/** Holds 0..1 while the search is still going through the rows; undefined once it has them all. */
 	progress?: number;
 }
 
@@ -52,14 +52,14 @@ interface Run extends Searched {
 }
 
 export class TableSearch {
-	/** What the slices after the first found: read by `results`, so the table follows them. */
+	/** Holds what the slices after the first found: read by `results`, so the table follows them. */
 	#published = $state.raw<Searched & { id: number }>();
-	/** The search under way; plain, not state: `results` sets it while a $derived reads it. */
+	/** Holds the search under way; plain, not state: `results` sets it while a $derived reads it. */
 	#run?: Run;
 	#id = 0;
 
 	/**
-	 * The rows matching `query`, for a $derived: the first slice now, so the table never
+	 * Returns the rows matching `query`, for a $derived: the first slice now, so the table never
 	 * draws without them; the rest after, a slice at a time. Same arguments, same search.
 	 */
 	results(

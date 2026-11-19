@@ -24,7 +24,7 @@ const doc = (text: string, more: Partial<ViewerDoc> = {}): ViewerDoc => ({
 
 const rows = () => document.querySelectorAll('.au-table tbody tr').length;
 
-/** The repeated-keys warning: what it says, then each key and the count of the rest. */
+/** Reads the repeated-keys warning: what it says, then each key and the count of the rest. */
 const warningLines = () =>
 	[
 		...(document.querySelector('.au-duplicate-keys[role=status]')?.children
@@ -32,7 +32,7 @@ const warningLines = () =>
 	].map((c) => c.textContent.trim());
 
 /**
- * The viewer mounted as a host mounts it, in an element of its own, and taken off the page when
+ * Mounts the viewer as a host does, in an element of its own, and takes it off the page when
  * the test ends, passed or failed: a viewer left behind is what the next test's queries find.
  */
 function mounted(d: ViewerDoc) {

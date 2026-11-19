@@ -1,5 +1,5 @@
 /*
- * What a table counts: the filters its hints open it with, its totals and its groups. Plain
+ * Works out what a table counts: the filters its hints open it with, its totals and its groups. Plain
  * functions that the table (RowView, GroupedTable) and the agents' report (report.ts) both call,
  * so the report quotes what the page shows.
  */
@@ -29,7 +29,7 @@ import {
 	type FormatOptions
 } from '@arbitrary-ui/core/infer/values';
 
-/** The filters the column hints open the table with. */
+/** Builds the filters the column hints open the table with. */
 export function hintedFilters(
 	columns: readonly ColumnKey[],
 	rows: Row[],
@@ -45,7 +45,7 @@ export function hintedFilters(
 	return out;
 }
 
-/** The columns that have a total, with it. */
+/** Lists the columns that have a total, with it. */
 export const aggregatedColumns = (
 	columns: readonly ColumnKey[],
 	aggregateOf: (c: ColumnKey) => Aggregate | null | undefined
@@ -56,7 +56,7 @@ export const aggregatedColumns = (
 	});
 
 /**
- * A total `v` of column `c` as the footer writes it. `rows` are the rows it is over, `shared`
+ * Writes a total `v` of column `c` as the footer writes it. `rows` are the rows it is over, `shared`
  * their commonFields. `mixed`: a money total over rows in more than one currency, not one amount.
  */
 export function totalText(
@@ -82,8 +82,8 @@ export function totalText(
 }
 
 /**
- * The period a date column groups by: the one asked for, else one picked from the dates' span.
- * None for `exact` or a column that isn't dates: by exact timestamp, every row is its own group.
+ * Picks the period a date column groups by: the one asked for, else one picked from the dates' span.
+ * Returns none for `exact` or a column that isn't dates: by exact timestamp, every row is its own group.
  */
 export function groupBucket(
 	rows: Row[],
@@ -97,7 +97,7 @@ export function groupBucket(
 	);
 }
 
-/** The rows grouped by `group`'s value, or by its period when there is a `bucket`. */
+/** Groups the rows by `group`'s value, or by its period when there is a `bucket`. */
 export const groupedRows = (
 	rows: Row[],
 	group: ColumnKey,

@@ -1,7 +1,7 @@
 import { keyWords } from './keys';
 import type { Row } from './shape';
 
-/** One bar: prices as numbers, its time and volume as the row has them. */
+/** Holds one bar: prices as numbers, its time and volume as the row has them. */
 export interface Candle {
 	open: number;
 	high: number;
@@ -11,7 +11,7 @@ export interface Candle {
 	volume?: number;
 }
 
-/** The columns a candle table uses: the four prices, and the time and volume when present. */
+/** Names the columns a candle table uses: the four prices, and the time and volume when present. */
 export interface CandleColumns {
 	open: string;
 	high: string;
@@ -28,7 +28,7 @@ export interface Candles {
 
 const TIME_WORDS = new Set(['time', 'timestamp', 'date', 'ts']);
 
-/** A number, or a numeric string, as a venue sends prices; anything else is no bar. */
+/** Reads a number, or a numeric string, as a venue sends prices; anything else is no bar. */
 function numberOf(value: unknown): number | undefined {
 	if (typeof value === 'number')
 		return Number.isFinite(value) ? value : undefined;
@@ -37,7 +37,7 @@ function numberOf(value: unknown): number | undefined {
 	return undefined;
 }
 
-/** The column whose key names `word`, preferring the plainest: `open` over `openPrice`, not `openTime`. */
+/** Finds the column whose key names `word`, preferring the plainest: `open` over `openPrice`, not `openTime`. */
 function priceColumn(columns: string[], word: string): string | undefined {
 	const found = columns.filter((c) => {
 		const words = keyWords(c);
@@ -46,7 +46,7 @@ function priceColumn(columns: string[], word: string): string | undefined {
 	return found.sort((a, b) => keyWords(a).length - keyWords(b).length)[0];
 }
 
-/** A column that carries a moment, for the axis: `time`, `timestamp`, `openTime`. */
+/** Finds the column that carries a moment, for the axis: `time`, `timestamp`, `openTime`. */
 function timeColumn(columns: string[]): string | undefined {
 	const found = columns.filter((c) =>
 		keyWords(c).some((w) => TIME_WORDS.has(w))
@@ -55,7 +55,7 @@ function timeColumn(columns: string[]): string | undefined {
 	return plain[0] ?? found[0];
 }
 
-/** Base volume, not quote volume: the bars are quantities of the asset. */
+/** Finds the base volume column, not quote volume: the bars are quantities of the asset. */
 function volumeColumn(columns: string[]): string | undefined {
 	return columns.find((c) => {
 		const words = keyWords(c);
@@ -64,7 +64,7 @@ function volumeColumn(columns: string[]): string | undefined {
 }
 
 /**
- * A table of OHLC bars, when every price column is there and its rows are numbers. Positional
+ * Reads a table of OHLC bars, when every price column is there and its rows are numbers. Positional
  * candle arrays are venue-specific and are left to a hint. Two bars are the minimum for a chart.
  */
 export function candlesOf(rows: Row[], columns: string[]): Candles | undefined {

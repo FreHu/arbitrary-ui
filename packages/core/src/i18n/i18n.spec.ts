@@ -128,7 +128,7 @@ describe('translator', () => {
 	});
 });
 
-/** The message the chain picks, read the long way: each catalog in order, bundled after the reader's. */
+/** Reads the message the chain picks the long way: each catalog in order, bundled after the reader's. */
 const catalogMessage = (
 	key: keyof Catalog,
 	locale: string,

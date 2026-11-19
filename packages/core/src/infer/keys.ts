@@ -28,7 +28,7 @@ const ACRONYMS = new Set([
 	'pom'
 ]);
 
-/** Words with a spelling of their own, neither title nor upper case. */
+/** Holds words with a spelling of their own, neither title nor upper case. */
 const SPELLED: Record<string, string> = {
 	graphql: 'GraphQL',
 	junit: 'JUnit',
@@ -48,7 +48,7 @@ export function keyWords(key: string): string[] {
 	return writtenWords(key).map((w) => w.toLowerCase());
 }
 
-/** keyWords with the key's capitals kept. */
+/** Splits a key like keyWords does, with the key's capitals kept. */
 const writtenWords = (key: string) =>
 	key
 		.replace(/([a-z0-9])([A-Z])/g, '$1 $2')
@@ -56,10 +56,10 @@ const writtenWords = (key: string) =>
 		.split(/[\s_\-.:@#]+/)
 		.filter(Boolean);
 
-/** Two capitals or more and nothing lower case: `CZK` in `priceCZK`, `SKU` in `SKU_code`. */
+/** Matches two capitals or more and nothing lower case: `CZK` in `priceCZK`, `SKU` in `SKU_code`. */
 const CAPITALS = /^[A-Z\d]*[A-Z][A-Z\d]*[A-Z][A-Z\d]*$/;
 
-/** Joiners that stay lowercase mid-label. `at` and `by` aren't: in keys they name the field. */
+/** Lists joiners that stay lowercase mid-label. `at` and `by` aren't: in keys they name the field. */
 const MINOR = new Set([
 	'a',
 	'an',
@@ -77,7 +77,7 @@ const MINOR = new Set([
 ]);
 
 /**
- * Title case, as keys read as names: `createdAt` → "Created At", `pricePerUnit` → "Price per Unit".
+ * Turns a key into title case, as keys read as names: `createdAt` → "Created At", `pricePerUnit` → "Price per Unit".
  * A word in capitals keeps them where the key has lower case too (`priceCZK` → "Price CZK"); a key
  * all in capitals (`MAX_RETRIES`, a database export's `NAME`) is shouted, not spelled, and reads in
  * title case.
@@ -100,11 +100,11 @@ export function humanizeKey(key: string): string {
 		.join(' ');
 }
 
-/** Text shown to the reader for a column or field: a heading, never a key to look values up by. */
+/** Marks text shown to the reader for a column or field: a heading, never a key to look values up by. */
 export type Label = Brand<string, 'Label'>;
 export const asLabel = (text: string) => text as Label;
 
-/** A field's heading: its hint's label or a readable one, or with `names` the property name as is. */
+/** Gives a field's heading: its hint's label or a readable one, or with `names` the property name as is. */
 export function keyLabel(
 	key: string,
 	o: Pick<FormatOptions, 'keys'> | undefined,
@@ -113,7 +113,7 @@ export function keyLabel(
 	return asLabel(o?.keys === 'names' ? key : (label ?? humanizeKey(key)));
 }
 
-/** A label mid-sentence ("Sum of order total"): title-cased words lowered, acronyms kept. */
+/** Lowers a label for mid-sentence use ("Sum of order total"): title-cased words lowered, acronyms kept. */
 export function inSentence(label: string): string {
 	return label.replace(/\b[A-Z][a-z]+\b/g, (w) => w.toLowerCase());
 }

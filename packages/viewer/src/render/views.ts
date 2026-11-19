@@ -1,4 +1,4 @@
-// The ways a host without panes shows one document (the browser extension's panels, VS Code's
+// Lists the ways a host without panes shows one document (the browser extension's panels, VS Code's
 // preview), as a pane of the web app shows it. ViewPicker.svelte is their select.
 import type { PlainKey } from '@arbitrary-ui/core/i18n/index';
 
@@ -11,5 +11,5 @@ export const VIEW_LABEL: Record<DocumentView, PlainKey> = {
 	structure: 'app.paneStructure'
 };
 
-/** Where a host keeps the view last picked, which the next document opens in. */
+/** Names the key where a host keeps the view last picked, which the next document opens in. */
 export const VIEW_KEY = 'arbitrary-ui:panel-view';

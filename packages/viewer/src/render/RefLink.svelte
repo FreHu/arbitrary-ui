@@ -23,7 +23,7 @@
 			? summarize(target.value, undefined, s.format.locale)
 			: target.label
 	);
-	/** Opened in place: the target may sit in a closed section or on another table page. */
+	/** Marks it opened in place: the target may sit in a closed section or on another table page. */
 	let open = $state(false);
 </script>
 

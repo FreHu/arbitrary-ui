@@ -1,4 +1,4 @@
-// The quality check over a list of songs, one after another, and what each turned out to be,
+// Runs the quality check over a list of songs, one after another, and what each turned out to be,
 // shared with the player of whichever song is open (QualityButton shows it without checking again).
 import { getContext, setContext } from 'svelte';
 import {
@@ -10,7 +10,7 @@ import {
 export type TrackQuality =
 	{ phase: 'done'; result: QualityResult } | NotChecked;
 
-/** Why a song has no verdict: it failed, it's too long, or it's a link on the web. */
+/** Says why a song has no verdict: it failed, it's too long, or it's a link on the web. */
 export type NotChecked =
 	| { phase: 'failed'; failure?: QualityFailure }
 	| { phase: 'tooLong'; needed: number }
@@ -19,9 +19,9 @@ export type NotChecked =
 const KEY = Symbol('quality');
 
 export class AlbumCheck {
-	/** By song, in the list's order; undefined until checked. */
+	/** Holds results by song, in the list's order; undefined until checked. */
 	results = $state.raw<(TrackQuality | undefined)[]>([]);
-	/** The song being checked, or -1. */
+	/** Holds the song being checked, or -1. */
 	at = $state(-1);
 	readonly check = new QualityCheck();
 	#srcs: string[] = [];
@@ -63,7 +63,7 @@ export class AlbumCheck {
 		this.check.destroy();
 	}
 
-	/** A song's result, by its sound as the data writes it. */
+	/** Returns a song's result, by its sound as the data writes it. */
 	of(src: string): TrackQuality | undefined {
 		// Read first, so a reader asking before the check began hears when it is through.
 		const results = this.results;

@@ -15,11 +15,11 @@
 	}: {
 		maximized: boolean;
 		onclick: () => void;
-		/** Its look: a toolbar's tool button unless it sits elsewhere (a code block's corner). */
+		/** Sets its look: a toolbar's tool button unless it sits elsewhere (a code block's corner). */
 		class?: string;
-		/** The button's name while it maximizes. */
+		/** Sets the button's name while it maximizes. */
 		label?: string;
-		/** Its tooltip then. */
+		/** Sets its tooltip then. */
 		title?: string;
 	} = $props();
 </script>

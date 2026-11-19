@@ -1,15 +1,15 @@
-// What the sidebar asks before it changes a file in an opened folder.
+// Holds the questions the sidebar asks before it changes a file in an opened folder.
 import { listOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import { badName } from '#web/workspace/folder.ts';
 import type { Workspace } from '#web/workspace/workspace.svelte.ts';
 
-/** Why a change to a folder failed, in the reader's words. */
+/** Explains why a change to a folder failed, in the reader's words. */
 export const changeFailed = (e: unknown) =>
 	t('sidebar.changeFailed', { reason: messageOf(e) });
 
-/** Whether the reader agrees to delete `path`, told what goes with a data file. */
+/** Asks whether the reader agrees to delete `path`, told what goes with a data file. */
 export async function confirmRemove(
 	ws: Workspace,
 	id: string,
@@ -30,7 +30,7 @@ export async function confirmRemove(
 
 /**
  * Asks for a new name for `path` and renames it, asking again while the name can't be used.
- * The new path, or undefined when the reader gave up or kept the name.
+ * Returns the new path, or undefined when the reader gave up or kept the name.
  */
 export async function promptRename(
 	ws: Workspace,

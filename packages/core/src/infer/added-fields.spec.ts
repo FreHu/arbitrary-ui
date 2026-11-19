@@ -27,7 +27,7 @@ const orders = [
 	}
 ];
 
-/** Hints as a reader writes them: column keys as plain strings. */
+/** Adds fields from hints as a reader writes them: column keys as plain strings. */
 const addFields = (value: unknown, hints: object, under?: object) =>
 	withAddedFields(value, hints as Hints, under as Hints | undefined);
 

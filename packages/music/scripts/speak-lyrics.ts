@@ -24,7 +24,7 @@ const LINES = [
 	'Every value, everything,',
 	'drawn in waves of sound and light.'
 ];
-/** Between lines, as a singer breathes. */
+/** Sets the pause between lines, as a singer breathes. */
 const PAUSE_MS = 500;
 
 const dir = mkdtempSync(join(tmpdir(), 'speak-lyrics-'));
@@ -109,7 +109,7 @@ $words | ConvertTo-Json -Compress
 	rmSync(dir, { recursive: true, force: true });
 }
 
-/** A 16 kHz 16-bit mono WAV as 8 kHz 8-bit: every other sample, its top byte, unsigned. */
+/** Turns a 16 kHz 16-bit mono WAV into 8 kHz 8-bit: every other sample, its top byte, unsigned. */
 function shrink(wav: Buffer): Buffer {
 	let at = 12;
 	while (wav.toString('latin1', at, at + 4) !== 'data')

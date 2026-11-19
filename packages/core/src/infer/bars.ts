@@ -3,11 +3,11 @@ import { amountOf, internalKey } from './guards';
 import { rawText } from './table';
 import { isPrimitive } from './shape';
 
-/** One colour per validated palette slot; past that, the smallest series fold into "Other". */
+/** Limits series to one colour per validated palette slot; past that, the smallest series fold into "Other". */
 export const MAX_SERIES = 8;
-/** A split column with more values than this makes a legend nobody can match to colours. */
+/** Limits a split column's values: more than this makes a legend nobody can match to colours. */
 const MAX_SPLIT_VALUES = 12;
-/** Rows splitCandidates reads. */
+/** Counts the rows splitCandidates reads. */
 export const SPLIT_SAMPLE = 2000;
 
 export interface Series {
@@ -17,7 +17,7 @@ export interface Series {
 
 export interface Bar {
 	label: string;
-	/** One per series, in series order. */
+	/** Holds one per series, in series order. */
 	values: number[];
 	total: number;
 }
@@ -25,11 +25,11 @@ export interface Bar {
 export interface Stack {
 	series: Series[];
 	bars: Bar[];
-	/** The last series is "Other", drawn neutral. */
+	/** Marks that the last series is "Other", drawn neutral. */
 	other: boolean;
-	/** Negative amounts can't stack, so they were left out. */
+	/** Marks that negative amounts were left out, since they can't stack. */
 	clipped: boolean;
-	/** Values of the measure that aren't amounts ("n/a", null) were left out. */
+	/** Marks that values of the measure that aren't amounts ("n/a", null) were left out. */
 	notAmounts: boolean;
 }
 
@@ -38,14 +38,14 @@ export interface Group {
 	members: Record<string, unknown>[];
 }
 
-/** A member's share of the measure: one for a count, else its amount in `measure`, if it has one. */
+/** Returns a member's share of the measure: one for a count, else its amount in `measure`, if it has one. */
 function amount(m: Record<string, unknown>, measure: string | undefined) {
 	if (measure === undefined) return 1;
 	return amountOf(m[measure]);
 }
 
 /**
- * Each group's members split by `split`: one segment per value, the values ordered by their
+ * Splits each group's members by `split` into one segment per value, the values ordered by their
  * total, largest first, so the biggest series sits on the baseline where it reads best.
  */
 export function stackBars(
@@ -112,7 +112,7 @@ export function stackBars(
 	};
 }
 
-/** Columns worth splitting bars by: a handful of distinct plain values. */
+/** Finds columns worth splitting bars by: a handful of distinct plain values. */
 export function splitCandidates<C extends string>(
 	rows: Record<string, unknown>[],
 	columns: C[]

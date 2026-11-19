@@ -1,4 +1,4 @@
-// Examples as the app lists them, from files named by convention: the app's own (packages/examples)
+// Lists the examples the app shows, from files named by convention: the app's own (packages/examples)
 // and each plugin's, which a plugin builds with examplesFrom over its own folder.
 import { humanizeKey, inSentence } from './infer/keys';
 import { baseName } from './input/file-name';
@@ -12,33 +12,33 @@ import {
 type Loader = () => Promise<string>;
 
 export interface Example {
-	/** File or folder name without its extension. */
+	/** Holds the file or folder name without its extension. */
 	id: string;
 	name: string;
-	/** The category folder it sits in, e.g. "05-charts". */
+	/** Names the category folder it sits in, e.g. "05-charts". */
 	category: string;
-	/** A single-file example's file name, e.g. `55-flights.json`. */
+	/** Holds a single-file example's file name, e.g. `55-flights.json`. */
 	file?: string;
-	/** A single-file example's data. */
+	/** Loads a single-file example's data. */
 	load?: Loader;
-	/** A folder example's files by name, combined as if opened together. */
+	/** Holds a folder example's files by name, combined as if opened together. */
 	files?: Record<string, Loader>;
 	hints?: Loader;
 	css?: Loader;
-	/** Labels files by language: `name.cs.labels.json`. */
+	/** Holds the labels files by language: `name.cs.labels.json`. */
 	labels?: Record<string, Loader>;
-	/** Its own labels in every language: `name.labels.json`. */
+	/** Loads its own labels in every language: `name.labels.json`. */
 	ownLabels?: Loader;
-	/** The `labels.json` of its category and of the folder of categories, nearest first. */
+	/** Loads the `labels.json` of its category and of the folder of categories, nearest first. */
 	folderLabels?: Loader[];
-	/** Where each of `folderLabels` sits, in the same order: `01-tables/labels.json`. */
+	/** Names where each of `folderLabels` sits, in the same order: `01-tables/labels.json`. */
 	folderLabelNames?: string[];
-	/** Its JSON Schema: `name.schema.json`. */
+	/** Loads its JSON Schema: `name.schema.json`. */
 	schema?: Loader;
-	/** The category's other schema files by name, for its schema's `$ref`s: `common.schema.json`. */
+	/** Holds the category's other schema files by name, for its schema's `$ref`s: `common.schema.json`. */
 	schemaFiles?: Record<string, Loader>;
 	/**
-	 * Files in folders of its category that its data names by path (`claude-md/song.wav`, a music
+	 * Holds files in folders of its category that its data names by path (`claude-md/song.wav`, a music
 	 * block's), read as an opened folder's would be.
 	 */
 	beside?: Record<string, () => Promise<Blob>>;
@@ -46,11 +46,11 @@ export interface Example {
 
 const ORDER_PREFIX = /^(\d+)[-_ ]/;
 
-/** An example's name in a link (`?example=huge-table`): its id without the number that orders it, so renumbering keeps links. */
+/** Builds an example's name for a link (`?example=huge-table`): its id without the number that orders it, so renumbering keeps links. */
 export const exampleLink = (e: Pick<Example, 'id'>) =>
 	e.id.replace(ORDER_PREFIX, '');
 
-/** The example a link names: its id as written, else the one example whose link it is. */
+/** Finds the example a link names: its id as written, else the one example whose link it is. */
 export function exampleFromLink<E extends Pick<Example, 'id'>>(
 	list: readonly E[],
 	link: string
@@ -61,7 +61,7 @@ export function exampleFromLink<E extends Pick<Example, 'id'>>(
 	return named.length === 1 ? named[0] : undefined;
 }
 
-/** `03-orders-with-hints` → "Orders with hints"; a name without separators (`1MB`) stays as written. */
+/** Turns `03-orders-with-hints` into "Orders with hints"; a name without separators (`1MB`) stays as written. */
 export function displayName(id: string): string {
 	const bare = id.replace(ORDER_PREFIX, '');
 	// One word: as a heading spells it (`xml` → "XML").
@@ -73,7 +73,7 @@ export function displayName(id: string): string {
 	return [first, ...rest.map(inSentence)].join(' ');
 }
 
-/** Numbered first, in number order; the rest alphabetically after them. */
+/** Sorts numbered names first, in number order, and the rest alphabetically after them. */
 export function byOrder(a: string, b: string): number {
 	const na = ORDER_PREFIX.exec(a)?.[1];
 	const nb = ORDER_PREFIX.exec(b)?.[1];
@@ -83,7 +83,7 @@ export function byOrder(a: string, b: string): number {
 }
 
 /**
- * Examples from `import.meta.glob` results over a folder of categories, paths as `./NN-category/…`:
+ * Builds examples from `import.meta.glob` results over a folder of categories, paths as `./NN-category/…`:
  * every data file is an example, `name.hints.json`, `name.css`, `name.cs.labels.json`, `name.labels.json` and
  * `name.schema.json` beside it its sidecars; a folder of data files inside a category is one
  * example, its files opened together. A `labels.json` in a category words its examples, one beside
@@ -96,9 +96,9 @@ export function examplesFrom(globs: {
 	labels?: Record<string, Loader>;
 	schemas?: Record<string, Loader>;
 	folders?: Record<string, Loader>;
-	/** `./labels.json` and `./NN-category/labels.json`. */
+	/** Holds `./labels.json` and `./NN-category/labels.json`. */
 	folderLabels?: Record<string, Loader>;
-	/** `./NN-category/folder/file`: files the category's examples name by path, as URLs (`?url`). */
+	/** Holds the files at `./NN-category/folder/file` that the category's examples name by path, as URLs (`?url`). */
 	beside?: Record<string, Loader>;
 }): Example[] {
 	const {

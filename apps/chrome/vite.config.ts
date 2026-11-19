@@ -38,11 +38,11 @@ function devReload(): Plugin {
 	};
 }
 
-/** What only the side panel needs: its page, and the scripts that read a page for it. */
+/** Lists what only the side panel needs: its page, and the scripts that read a page for it. */
 const SIDE_PANEL_ONLY = ['hook.js', 'relay.js', 'background.js'];
 
 /**
- * `vite build --mode devtools`: the DevTools tab alone, for a company whose review allows no
+ * Builds the DevTools tab alone (`vite build --mode devtools`), for a company whose review allows no
  * extension that can read a page. No side panel, no toolbar button, no script that could go into
  * a page, and a manifest that asks for nothing: the tab reads DevTools' own network log.
  */

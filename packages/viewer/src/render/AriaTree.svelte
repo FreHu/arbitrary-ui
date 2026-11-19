@@ -5,7 +5,7 @@
 	import { HTTP_URL } from '@arbitrary-ui/core/infer/guards';
 
 	/**
-	 * An accessibility tree as an outline: each node's role, then its name, attributes
+	 * Shows an accessibility tree as an outline: each node's role, then its name, attributes
 	 * (`level=1`, `checked`, the AI mode's `ref=e5`) and text; its properties (`/url`) under it.
 	 */
 	let { nodes }: { nodes: AriaNode[] } = $props();

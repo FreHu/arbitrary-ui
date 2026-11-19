@@ -10,7 +10,7 @@
 	import Transport from './Transport.svelte';
 
 	/**
-	 * The song the page's player is on, in the status bar while the reader works on other files:
+	 * Shows the song the page's player is on, in the status bar while the reader works on other files:
 	 * play and pause, the song before and after, where it is, and the lyric line being sung where
 	 * the bar has room for it.
 	 */
@@ -118,7 +118,7 @@
 			width: 1rem;
 			height: 1rem;
 		}
-		/* The song before only where the bar has room for it. */
+		/* Shows the song before only where the bar has room for it. */
 		.now :global(.au-transport-previous) {
 			display: none;
 			@container (width >= 16rem) {
@@ -154,7 +154,7 @@
 				content: ' · ';
 			}
 		}
-		/* A thin line: how far the song is, a click or a drag moves it. */
+		/* Draws a thin line showing how far the song is; a click or a drag moves it. */
 		.progress {
 			appearance: none;
 			width: 100%;
@@ -211,7 +211,7 @@
 				white-space: nowrap;
 			}
 		}
-		/* The line being sung, where it has room to read: cut short past that, never wrapped. */
+		/* Shows the line being sung where it has room to read: cut short past that, never wrapped. */
 		@container (width >= 40rem) {
 			.lyric {
 				display: block;

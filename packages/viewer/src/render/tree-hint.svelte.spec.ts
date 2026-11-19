@@ -15,7 +15,7 @@ const tree = {
 	path: { linkTemplate: '{value}' }
 };
 
-/** The group lines' labels, in order. */
+/** Lists the group lines' labels, in order. */
 const groups = () =>
 	[...document.querySelectorAll('.au-group .group-label')].map((g) =>
 		g.textContent?.trim()

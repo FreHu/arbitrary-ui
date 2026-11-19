@@ -6,7 +6,7 @@ import {
 	MAX_SCHEMA_BREAKS
 } from './schema-file';
 
-/** Tickets, one with a misspelt priority. */
+/** Builds tickets, one with a misspelt priority. */
 const tickets = () =>
 	Array.from({ length: 2000 }, (_, n) => ({
 		key: `OPS-${n + 1}`,

@@ -1,5 +1,5 @@
 /**
- * The app with a table of N rows (the 100k-row example repeated, fresh ids), as a reader meets
+ * Measures the app with a table of N rows (the 100k-row example repeated, fresh ids), as a reader meets
  * it: opened through the file input until the table counts every row, then a search and two
  * sorts, each timed until the next painted frame, with the longest main-thread task meanwhile
  * (how long the page froze) and the tab's heap.

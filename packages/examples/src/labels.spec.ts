@@ -3,7 +3,7 @@ import { labelsFor, parseAllLanguages } from '@arbitrary-ui/core/infer/hints';
 import { humanizeKey } from '@arbitrary-ui/core/infer/keys';
 import { examples, loadExample } from './index';
 
-/** The examples' shared labels: every example's, and a category's. */
+/** Holds the examples' shared labels: every example's, and a category's. */
 const shared = import.meta.glob<string>(['./labels.json', './*/labels.json'], {
 	query: '?raw',
 	import: 'default',

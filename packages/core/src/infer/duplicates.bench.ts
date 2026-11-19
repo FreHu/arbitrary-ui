@@ -3,7 +3,7 @@ import { exampleText, hasExample } from '../testing';
 import { jsonDuplicates } from './duplicates';
 import { parseJson } from './json';
 
-// What looking for repeated keys adds to reading JSON, on the 100k-row example (`npm run
+// Measures what looking for repeated keys adds to reading JSON, on the 100k-row example (`npm run
 // examples` writes it) and the wide one. The full scan is what text that fails the colon count
 // pays: a key repeated near the end makes the huge example do so.
 const HUGE = '01-tables/07-huge-table.json';

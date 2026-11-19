@@ -2,12 +2,12 @@ import { tick } from 'svelte';
 import { inBackground } from './in-background';
 import { focusLost, keyboardAt } from './shadow';
 
-/** A keydown listener that calls `f` on Esc. */
+/** Returns a keydown listener that calls `f` on Esc. */
 export const onEscape = (f: () => void) => (e: KeyboardEvent) => {
 	if (e.key === 'Escape') f();
 };
 
-/** Where a popup opened from `anchor` goes: under it, from its left edge. */
+/** Finds where a popup opened from `anchor` goes: under it, from its left edge. */
 export function below(anchor: Element): { x: number; y: number } {
 	const r = anchor.getBoundingClientRect();
 	return { x: r.left, y: r.bottom + 4 };
@@ -27,9 +27,9 @@ export function floating(
 		x: number;
 		y: number;
 		onclose: () => void;
-		/** The button that opened it: a tap there toggles it rather than counting as outside. */
+		/** Holds the button that opened it: a tap there toggles it rather than counting as outside. */
 		anchor?: HTMLElement;
-		/** What takes the keyboard when it opens: the first element inside matching this selector. */
+		/** Selects what takes the keyboard when it opens: the first element inside matching this selector. */
 		focus?: string;
 		/**
 		 * Opened with the mouse, the popup itself takes the keyboard, not `focus`: a menu of buttons,

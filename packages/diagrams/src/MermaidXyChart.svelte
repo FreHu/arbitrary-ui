@@ -7,7 +7,7 @@
 	import type { XyChart, XySeries } from './xychart';
 
 	/**
-	 * A Mermaid XY chart as the viewer's own bar chart: its bars side by side in each category, its
+	 * Draws a Mermaid XY chart as the viewer's own bar chart: its bars side by side in each category, its
 	 * lines over them on the same scale, with the axis titles and the y range. The right-click menu
 	 * (picture, CSV) has "Show the code" added.
 	 */
@@ -22,7 +22,7 @@
 	const bars = $derived(chart.series.filter((s) => s.kind === 'bar'));
 	const lines = $derived(chart.series.filter((s) => s.kind === 'line'));
 
-	/** A series' name: its own, the y axis' when it's the only one, else its place. */
+	/** Returns a series' name: its own, the y axis' when it's the only one, else its place. */
 	const nameOf = (s: XySeries) =>
 		s.name
 		|| (chart.series.length === 1 && chart.y.title)

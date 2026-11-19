@@ -27,7 +27,7 @@
 	} from './capture';
 	import CaptureBrowser from './CaptureBrowser.svelte';
 
-	/** The reader's display settings, as the web app has them: its menu is in CaptureBrowser. */
+	/** Holds the reader's display settings, as the web app has them: its menu is in CaptureBrowser. */
 	const settings = new DisplaySettings();
 	settings.apply();
 	// Before rendering, so the panel doesn't draw once in the old language.
@@ -36,9 +36,9 @@
 	let tabId = $state<number>();
 	let page = $state<string>();
 	let captures = $state.raw<Capture[]>([]);
-	/** JSON the page loaded before this panel watched it: listed, its bodies never read. */
+	/** Holds the JSON the page loaded before this panel watched it: listed, its bodies never read. */
 	let missed = $state.raw<Missed[]>([]);
-	/** Why one in the missed list wasn't captured, as it says beside it. */
+	/** Gives why one in the missed list wasn't captured, as it says beside it. */
 	const WHY = {
 		before: 'extension.missedBefore',
 		tooLarge: 'extension.missedTooLarge',
@@ -132,7 +132,7 @@
 	const MAX_RETRIES = 40;
 
 	/**
-	 * While the tab loads, tries again shortly: a lent tab's new page gets its scripts as soon as
+	 * Tries again shortly while the tab loads: a lent tab's new page gets its scripts as soon as
 	 * it is there, without waiting for it to finish (or for another click on the button).
 	 */
 	function retryWhileLoading(tab: number): boolean {

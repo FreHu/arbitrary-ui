@@ -3,7 +3,7 @@ import CodeBlockTools from './CodeBlockTools.svelte';
 import { inBackground } from './in-background';
 
 /**
- * Wrapping and filling the window, for each code block in `root` (or `root` itself): a
+ * Wraps and fills the window, for each code block in `root` (or `root` itself): a
  * `.code-frame` holding the `<pre>` and, optionally, a `.code-tools` row of its own buttons
  * (Copy) the new ones go before. Markdown's blocks are HTML (core's markdownHtml writes the
  * frame), so the buttons are mounted into it, as drawn fences are; a drawn fence's code is hidden

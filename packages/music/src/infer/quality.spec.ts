@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { QualityMeter, verdict, type QualityAnalysis } from './quality';
 import type { SoundFormat } from './sound-format';
 
-/** A seeded random, so a failure repeats. */
+/** Makes a seeded random, so a failure repeats. */
 function seeded(seed: number) {
 	return () => {
 		seed = (seed * 1664525 + 1013904223) >>> 0;
@@ -11,7 +11,7 @@ function seeded(seed: number) {
 }
 
 /**
- * Flat content from 50 Hz up to `top`, as random-phase sines 25 Hz apart, peaking near 0.5;
+ * Builds flat content from 50 Hz up to `top`, as random-phase sines 25 Hz apart, peaking near 0.5;
  * `above` adds the same up to `aboveTo`, this many dB quieter (an earlier copy's noise).
  */
 function content(

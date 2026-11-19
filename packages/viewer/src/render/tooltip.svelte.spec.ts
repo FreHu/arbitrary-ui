@@ -9,7 +9,7 @@ afterEach(() => {
 	cleanup = [];
 });
 
-/** A field to Tab from, then a button with a tooltip, inside `parent`. */
+/** Builds a field to Tab from, then a button with a tooltip, inside `parent`. */
 function setup(text: string, parent: ParentNode = document.body, label = 'Go') {
 	const before = document.createElement('input');
 	const button = document.createElement('button');
@@ -38,13 +38,13 @@ function setup(text: string, parent: ParentNode = document.body, label = 'Go') {
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** The pointer, driven synchronously: a real move is a round trip of unbounded length. */
+/** Drives the pointer synchronously: a real move is a round trip of unbounded length. */
 const enter = (el: Element) =>
 	el.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
 const leave = (el: Element) =>
 	el.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }));
 const scroll = () => dispatchEvent(new Event('scroll'));
-/** Checked often: how soon it shows after the delay is part of what these test. */
+/** Polls often: how soon it shows after the delay is part of what these test. */
 const SLOW = { interval: 25 };
 
 describe('a tooltip', () => {

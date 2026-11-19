@@ -31,7 +31,7 @@ const doc = (value: unknown): ExportedDoc => ({
 	language: 'en'
 });
 
-/** One of the page's scripts, as a browser would read it: up to the first `</script`. */
+/** Reads one of the page's scripts as a browser would: up to the first `</script`. */
 function docScript(html: string, id = DOC_ID) {
 	const m = new RegExp(`<script type="([^"]+)" id="${id}">`).exec(html)!;
 	const start = m.index + m[0].length;
@@ -41,7 +41,7 @@ function docScript(html: string, id = DOC_ID) {
 		getAttribute: (name: string) => (name === 'type' ? m[1] : null)
 	};
 }
-/** The page's document as JSON text, unpacked as the page does. */
+/** Returns the page's document as JSON text, unpacked as the page does. */
 const docOf = (html: string) => docText(docScript(html));
 const readBack = async (html: string): Promise<unknown> =>
 	JSON.parse(await docOf(html));

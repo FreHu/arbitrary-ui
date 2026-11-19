@@ -52,10 +52,10 @@
 		key?: string;
 		parent?: unknown;
 		path?: Path;
-		/** Already resolved by the parent; resolved here when absent. */
+		/** Holds the hint, already resolved by the parent; resolved here when absent. */
 		hint?: Hint;
 		depth?: number;
-		/** For a list: each item's position beside it. */
+		/** Shows, for a list, each item's position beside it. */
 		indexes?: boolean;
 	} = $props();
 
@@ -63,7 +63,7 @@
 	const hinted = $derived(
 		given ?? (path.length === 0 ? rootHintOf(s) : hintAt(s, path))
 	);
-	/** The reader's switch to code or back, over what the hints say. */
+	/** Holds the reader's switch to code or back, over what the hints say. */
 	const chosen = $derived(s.codeViews?.get(pathKey(path))?.code);
 	const hint = $derived(
 		chosen === undefined || chosen === (hinted?.view === 'code')
@@ -82,9 +82,9 @@
 				)
 			: found;
 	});
-	/** Drawn from the data itself; a view hint asks for something else. */
+	/** Tells whether it's drawn from the data itself; a view hint asks for something else. */
 	const asIs = $derived(!hint?.view || hint.view === 'auto');
-	/** A plugin's view of it, and the component that draws it. */
+	/** Finds a plugin's view of it, and the component that draws it. */
 	const plugged = $derived.by(() => {
 		if (hint?.view === 'code') return undefined;
 		const found = structureViewOf(value, {
@@ -97,7 +97,7 @@
 	});
 	const axes = $derived(asIs ? gridAxes(value, key, parent) : undefined);
 	const graph = $derived(asIs ? graphOf(value) : undefined);
-	/** Two lists of rows to compare, row by row, when the hints ask for a diff. */
+	/** Finds two lists of rows to compare, row by row, when the hints ask for a diff. */
 	const diffOf = $derived(hint?.view === 'diff' ? rowLists(value) : undefined);
 	/** Collapsed sections render nothing, so a graph's rows cost nothing until asked for. */
 	let graphData = $state(false);

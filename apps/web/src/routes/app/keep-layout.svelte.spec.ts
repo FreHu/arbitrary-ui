@@ -14,7 +14,7 @@ const kept = () =>
 		])
 	);
 
-/** The app's layout opened at `search`, kept as the app keeps it. */
+/** Opens the app's layout at `search`, kept as the app keeps it. */
 function opened(search: string) {
 	const initial = initialLayout(storedLayout(), true, readAddress(search));
 	const shown = $state({

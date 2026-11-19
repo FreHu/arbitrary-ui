@@ -1,4 +1,4 @@
-// How a colour reads: its WCAG contrast against another, and how it looks to a reader with one of
+// Measures how a colour reads: its WCAG contrast against another, and how it looks to a reader with one of
 // the common colour-vision deficiencies. For the theme specs; colours are sRGB, 0–255.
 import { clamp01 } from '../render/clamp';
 
@@ -14,26 +14,26 @@ const encoded = (v: number) => {
 	return 255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
 };
 
-/** `#rrggbb` → sRGB. */
+/** Turns `#rrggbb` into sRGB. */
 export function hex(h: string): Rgb {
 	const n = parseInt(h.replace('#', ''), 16);
 	return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-/** WCAG 2.2 relative luminance. */
+/** Computes WCAG 2.2 relative luminance. */
 export function luminance(c: Rgb): number {
 	const [r, g, b] = c.map(linear);
 	return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-/** WCAG 2.2 contrast ratio, 1 to 21. */
+/** Computes the WCAG 2.2 contrast ratio, 1 to 21. */
 export function contrast(a: Rgb, b: Rgb): number {
 	const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
 	return (x + 0.05) / (y + 0.05);
 }
 
 /**
- * Machado, Oliveira & Fernandes (2009), "A physiologically-based model for simulation of color
+ * Holds Machado, Oliveira & Fernandes (2009), "A physiologically-based model for simulation of color
  * vision deficiency", severity 1.0: the full dichromacy. Applied to linear RGB.
  */
 const MACHADO: Record<Deficiency, number[][]> = {
@@ -54,7 +54,7 @@ const MACHADO: Record<Deficiency, number[][]> = {
 	]
 };
 
-/** The colour as a reader with `kind` sees it. */
+/** Returns the colour as a reader with `kind` sees it. */
 export function simulate(c: Rgb, kind: Deficiency): Rgb {
 	const l = c.map(linear);
 	return MACHADO[kind].map((row) =>
@@ -62,7 +62,7 @@ export function simulate(c: Rgb, kind: Deficiency): Rgb {
 	) as Rgb;
 }
 
-/** Björn Ottosson's OKLab (2020): L 0–1, a and b around 0. */
+/** Converts to Björn Ottosson's OKLab (2020): L 0–1, a and b around 0. */
 export function oklab(c: Rgb): [number, number, number] {
 	const [r, g, b] = c.map(linear);
 	const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
@@ -75,13 +75,13 @@ export function oklab(c: Rgb): [number, number, number] {
 	];
 }
 
-/** Euclidean distance in OKLab (CSS Color 4's deltaEOK); about 0.02 is a just-noticeable difference. */
+/** Computes the Euclidean distance in OKLab (CSS Color 4's deltaEOK); about 0.02 is a just-noticeable difference. */
 export function deltaE(a: Rgb, b: Rgb): number {
 	const [p, q] = [oklab(a), oklab(b)];
 	return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
 }
 
-/** `top` with opacity `alpha` over `under`. */
+/** Composites `top` with opacity `alpha` over `under`. */
 export function over(top: Rgb, alpha: number, under: Rgb): Rgb {
 	return top.map((v, i) => v * alpha + under[i] * (1 - alpha)) as Rgb;
 }

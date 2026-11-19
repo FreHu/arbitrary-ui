@@ -1,6 +1,6 @@
 // eslint-disable-next-line @typescript-eslint/triple-slash-reference -- the declaration is no module to import: this brings it into every program that reads picture.ts
 /// <reference path="../exifr.d.ts" />
-// An opened picture file as a document: the picture itself by its name (the host reads it back
+// Turns an opened picture file into a document: the picture itself by its name (the host reads it back
 // by it), then what its file says: its format and size from its headers (picture-format.ts),
 // and from its EXIF what took it, how, when and where.
 import { finiteNumber } from '@arbitrary-ui/core/infer/guards';
@@ -26,14 +26,14 @@ const MEDIA_TYPES: Record<
 const text = (v: unknown) =>
 	typeof v === 'string' && v.trim() ? v.trim() : undefined;
 
-/** "1/250 s", "2 s": an exposure as photographers write it. */
+/** Formats an exposure as photographers write it: "1/250 s", "2 s". */
 function exposure(seconds: number): string {
 	if (seconds >= 1) return `${+seconds.toFixed(1)} s`;
 	return `1/${Math.round(1 / seconds)} s`;
 }
 
 /**
- * EXIF's "2023:05:01 14:22:10" as ISO 8601, with its offset when the file gives one
+ * Turns EXIF's "2023:05:01 14:22:10" into ISO 8601, with its offset when the file gives one
  * (OffsetTimeOriginal). Without one it stays a local time: EXIF doesn't say which zone.
  */
 function taken(t: Tags): string | undefined {
@@ -45,7 +45,7 @@ function taken(t: Tags): string | undefined {
 	return `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}${/^[+-]\d\d:\d\d$/.test(offset) ? offset : ''}`;
 }
 
-/** What took it, how, when and where, from its EXIF. */
+/** Reads what took it, how, when and where, from its EXIF. */
 function fromExif(t: Tags): Tags {
 	const doc: Tags = {};
 	const make = text(t.Make);
@@ -88,7 +88,7 @@ function fromExif(t: Tags): Tags {
 	return doc;
 }
 
-/** The tags read: TIFF/EXIF, GPS (as decimal degrees), XMP, ICC and IPTC; raw dates. */
+/** Lists the tags read: TIFF/EXIF, GPS (as decimal degrees), XMP, ICC and IPTC; raw dates. */
 const READ = {
 	tiff: true,
 	exif: true,
@@ -101,7 +101,7 @@ const READ = {
 };
 
 /**
- * An opened picture file as a document. EXIF that won't parse leaves what the headers said:
+ * Turns an opened picture file into a document. EXIF that won't parse leaves what the headers said:
  * a damaged tag never keeps the picture from opening.
  */
 export async function pictureDocument(
