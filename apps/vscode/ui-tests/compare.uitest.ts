@@ -1,5 +1,5 @@
-// Tests several files as one document, as dropping them together on the web app does: picked in the
-// Explorer, or a whole folder; and files saved as UTF-16, compared or alone. One VS Code for all.
+// Several files as one document: picked in the Explorer, or a whole folder; and files saved as
+// UTF-16, compared or alone.
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import {

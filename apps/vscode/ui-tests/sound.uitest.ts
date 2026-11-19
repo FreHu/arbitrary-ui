@@ -1,6 +1,5 @@
-// Tests sound and lyrics files, opened from the Explorer as the web app's sidebar opens them: a lyrics
-// file as a preview, a sound file in Arbitrary UI's editor, a sound file beside the data. One VS
-// Code for all of them.
+// Sound and lyrics files opened from the Explorer: a lyrics file as a preview, a sound file in
+// Arbitrary UI's editor, a sound file beside the data.
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';

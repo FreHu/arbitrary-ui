@@ -1,8 +1,8 @@
-// Tests Markdown files, opened from the Explorer as the web app's sidebar opens them: front matter and
-// tables, the images beside them, and links to other files of the workspace, followed from the
-// preview: a file opens in its own tab, at the heading the link names; a folder shows in the
-// Explorer; a missing file is said in the preview and made on the reader's click. Letter case
-// counts only between files that differ in nothing else.
+// Markdown files opened from the Explorer: front matter and tables, the images beside them, and
+// links to other files of the workspace, followed from the preview: a file opens in its own tab, at
+// the heading the link names; a folder shows in the Explorer; a missing file is said in the preview
+// and made on the reader's click. Letter case counts only between files that differ in nothing
+// else.
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

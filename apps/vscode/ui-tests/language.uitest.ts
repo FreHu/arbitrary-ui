@@ -1,4 +1,4 @@
-// Tests VS Code's display language: the extension's menus, its panel titles and the preview follow it.
+// VS Code's display language: the extension's menus, its panel titles and the preview follow it.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { explorerMenu, preview, previewShows, withVSCode } from './harness.ts';

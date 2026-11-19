@@ -1,4 +1,4 @@
-// Audits what axe (Deque's accessibility engine) can check of WCAG 2.0, 2.1 and 2.2, levels A and AA: every
+// What axe (Deque's accessibility engine) can check of WCAG 2.0, 2.1 and 2.2, levels A and AA: every
 // example rendered as a host renders it, in light and dark, and the states only a reader's action
 // opens (menus, dialogs, the search, the outline). Colour contrast is reported, not held to here:
 // the themes' spec owns it. What axe can't judge is listed for a person with a screen reader.

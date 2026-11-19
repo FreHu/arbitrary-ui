@@ -1,4 +1,4 @@
-// Checks package.json against the code it describes: the commands, settings, file names and build
+// package.json against the code it describes: the commands, settings, file names and build
 // output it names have to be the ones the extension registers, reads and writes. VS Code
 // says nothing when they part: a menu item does nothing, a setting is ignored.
 import { readdirSync, readFileSync } from 'node:fs';

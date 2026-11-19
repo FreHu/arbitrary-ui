@@ -1,6 +1,6 @@
-// Tests editing the data and its hints: what the reader sets in the preview's tables saved into the
-// hints file beside the data, as the web app writes it into its Hints tab; the preview following
-// saves, unsaved editors and the hints file's own checking. One VS Code for all of them.
+// Editing the data and its hints: what the reader sets in the preview's tables saved into the hints
+// file beside the data; the preview following saves, unsaved editors and the hints file's own
+// checking.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

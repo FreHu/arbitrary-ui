@@ -1,5 +1,5 @@
-// Tests images on the web in the preview: off until the reader agrees, as in the web app; "Always" is
-// the extension's setting. Needs the network: the image comes from img.shields.io.
+// Images on the web in the preview: off until the reader agrees; "Always" is the extension's
+// setting. Needs the network: the image comes from img.shields.io.
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';

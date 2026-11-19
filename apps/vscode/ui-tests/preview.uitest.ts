@@ -1,9 +1,7 @@
-// Tests the preview of a data file, in one VS Code on the examples: opening it, what it follows, the
-// editor and the preview pointing at each other (as Monaco and the web app's preview do), its top
-// line (Show as, the search, the display settings), the hints, CSS and schema beside the data,
-// and the theme setting. In the web app the reader picks a file in the sidebar and edits it in
-// Monaco; here VS Code's Explorer and editor do both. Read-only checks first: what the reader picks
-// in a preview (the view, rows per page) is kept for every later one.
+// The preview of a data file, on the examples: opening it, what it follows, the editor and the
+// preview pointing at each other, its top line (Show as, the search, the display settings), the
+// hints, CSS and schema beside the data, and the theme setting. Read-only checks first: what the
+// reader picks in a preview (the view, rows per page) is kept for every later one.
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

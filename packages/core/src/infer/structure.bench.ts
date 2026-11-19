@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { structureOf, type Field } from './structure';
 
-// Measures how long the structure of a document takes, and how many boxes it comes to: 100,000 rows of
+// How long the structure of a document takes, and how many boxes it comes to: 100,000 rows of
 // 10 fields, and any file named by STRUCTURE_FILE (a big OpenAPI spec, a log) to try it on.
 // Run: npx vitest bench --run --reporter=verbose packages/core/src/infer/structure.bench.ts
 

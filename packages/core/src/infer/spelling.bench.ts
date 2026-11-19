@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { numberSpellings } from './spelling';
 
-// Measures how long the outline waits for an opened row's number spellings in 100,000 rows: the top
+// How long the outline waits for an opened row's number spellings in 100,000 rows: the top
 // level, the first row, and the last, which the scan reaches only past every row before it.
 const text = JSON.stringify(
 	Array.from({ length: 100_000 }, (_, i) => ({

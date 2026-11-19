@@ -1,4 +1,4 @@
-// Covers a comparison's rules (the `compare` hints and the Ignore… menu): what always differs leaves the
+// A comparison's rules (the `compare` hints and the Ignore… menu): what always differs leaves the
 // differences that matter.
 import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';

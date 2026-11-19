@@ -1,4 +1,4 @@
-// Checks XML examples as a host shows them: read by name, and laid out by the same views JSON gets.
+// XML examples as a host shows them: read by name, and laid out by the same views JSON gets.
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';

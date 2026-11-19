@@ -1,7 +1,6 @@
-// Tests schemas and labels beside the data: a schema's checks and $refs, a folder's labels.json, and
-// Make JSON Schema from the Data (the schema `infer-schema` writes, beside the data file, opened,
-// and read at once as the data's schema by the preview, which flags the value it leaves out). One
-// VS Code for all of them.
+// Schemas and labels beside the data: a schema's checks and $refs, a folder's labels.json, and Make
+// JSON Schema from the Data (the schema `infer-schema` writes, beside the data file, opened, and
+// read at once as the data's schema by the preview, which flags the value it leaves out).
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
