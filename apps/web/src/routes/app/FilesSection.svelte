@@ -63,7 +63,9 @@
 		folder?.id === id && folder.dir === dir;
 	/** A folder's click shows its files in the preview, opened; on show already, it opens or shuts. */
 	function pickFolder(id: string, dir: string) {
-		if (!onfolder || isShown(id, dir) || !isOpen(id, dir)) toggle(id, dir);
+		if (!onfolder || isShown(id, dir)) toggle(id, dir);
+		// Kept open by the reader's toggle: it opened only around the file on show, which goes.
+		else toggled = { ...toggled, [dir ? `${id}/${dir}` : id]: true };
 		onfolder?.(id, dir);
 	}
 

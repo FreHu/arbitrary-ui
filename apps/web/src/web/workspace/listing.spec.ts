@@ -17,7 +17,7 @@ describe("a folder's files as rows", () => {
 	);
 
 	it('lists every file at any depth by path, subfolders first, with its type and folder', () => {
-		expect(fileRows(files).map((r) => [r.path, r.type, r.folder])).toEqual([
+		expect(fileRows({ files }).map((r) => [r.path, r.type, r.folder])).toEqual([
 			['exports/2026/March.CSV', 'csv', 'exports/2026'],
 			['exports/a.yaml', 'yaml', 'exports'],
 			['b.json', 'json', ''],
@@ -26,11 +26,10 @@ describe("a folder's files as rows", () => {
 	});
 
 	it("a subfolder's files, their paths from it", () => {
-		expect(fileRows(files, new Map(), 'exports').map((r) => r.path)).toEqual([
-			'2026/March.CSV',
-			'a.yaml'
-		]);
-		expect(fileRows(files, new Map(), 'export')).toEqual([]);
+		expect(
+			fileRows({ files }, new Map(), 'exports').map((r) => r.path)
+		).toEqual(['2026/March.CSV', 'a.yaml']);
+		expect(fileRows({ files }, new Map(), 'export')).toEqual([]);
 	});
 
 	it("one level: a folder's subfolders first, with what they hold, then its files", () => {
@@ -55,7 +54,7 @@ describe("a folder's files as rows", () => {
 			['b.json', { size: 12, modified: '2026-11-19T10:00:00.000Z' }]
 		]);
 		expect(
-			fileRows(files, details).find((r) => r.path === 'b.json')
+			fileRows({ files }, details).find((r) => r.path === 'b.json')
 		).toMatchObject({
 			size: 12,
 			modified: '2026-11-19T10:00:00.000Z'

@@ -5,16 +5,18 @@
 		startInBackground
 	} from '@arbitrary-ui/viewer/render/in-background';
 	import { MediaQuery, SvelteMap } from 'svelte/reactivity';
-	import type { FolderFile as ListedFile } from '#web/workspace/folder.ts';
+	import type { FolderFile as DiskFile } from '#web/workspace/folder.ts';
 	import {
 		FOLDER_MODES,
 		fileTableHints,
 		folderRows,
 		readDetails,
 		type FileDetails,
-		type FolderMode
+		type FolderMode,
+		type Listed
 	} from '#web/workspace/listing.ts';
 	import {
+		EXAMPLES_FOLDER,
 		folderRowActions,
 		openInFolder,
 		type ShownFolder
@@ -912,24 +914,57 @@
 		oneOf(load(FOLDER_MODE_KEY), FOLDER_MODES, 'details')
 	);
 
-	const listingText = ({ id, dir, mode }: ShownFolder) => {
+	/**
+	 * The examples as a folder of their categories, each example a file in one, named as the
+	 * sidebar names them and in its order; each file says which example it is.
+	 */
+	const exampleFolder = {
+		files: groups.flatMap((g) =>
+			g.examples.map((e) => ({
+				path: `${g.name}/${e.name}`,
+				name: e.file ?? e.id,
+				id: e.id
+			}))
+		),
+		ordered: true
+	};
+
+	/** What the folder `id` holds: an opened folder's files, or the examples. */
+	function listedOf(id: string): Listed | undefined {
+		if (id === EXAMPLES_FOLDER) return exampleFolder;
 		const o = ws.opened.find((x) => x.entry.id === id);
-		return JSON.stringify(
+		return o?.files && { files: o.files, emptyDirs: o.emptyDirs };
+	}
+
+	const folderName = (id: string) =>
+		id === EXAMPLES_FOLDER
+			? t('sidebar.examples')
+			: (ws.opened.find((o) => o.entry.id === id)?.entry.name ?? '');
+
+	/** Opens a file of the folder on show: one on disk, or an example. */
+	function openListedFile(id: string, path: string) {
+		if (id !== EXAMPLES_FOLDER) return inBackground(openDoc({ id, path }));
+		const example = exampleFolder.files.find((f) => f.path === path)?.id;
+		if (!example) return;
+		exampleId = example;
+		inBackground(pickExample(example));
+	}
+
+	const listingText = ({ id, dir, mode }: ShownFolder) =>
+		JSON.stringify(
 			folderRows(
 				mode,
-				{ files: o?.files ?? [], emptyDirs: o?.emptyDirs },
+				listedOf(id) ?? { files: [] },
 				folderDetails.get(id),
 				dir
 			),
 			null,
 			2
 		);
-	};
 
-	/** Shows `dir` in the opened folder `id` as a table to open its files from, in the reader's mode. */
+	/** Shows `dir` in the folder `id` as a table to open its files from, in the reader's mode. */
 	function showFolder(id: string, dir: string, mode = folderMode) {
-		const o = ws.opened.find((x) => x.entry.id === id);
-		if (!o?.files) return;
+		if (!listedOf(id)) return;
 		folderMode = mode;
 		save(FOLDER_MODE_KEY, mode);
 		const body = listingText({
@@ -946,7 +981,7 @@
 		ws.current = undefined;
 		exampleId = '';
 		besideExample = undefined;
-		openedName = baseName(dir) || o.entry.name;
+		openedName = baseName(dir) || folderName(id);
 		loadedText = undefined;
 		aboutOpened = undefined;
 		arrived = body;
@@ -972,10 +1007,9 @@
 	const folderTrail = $derived.by(() => {
 		const at = shownFolder;
 		if (!at) return [];
-		const name = ws.opened.find((o) => o.entry.id === at.id)?.entry.name ?? '';
 		const parts = at.dir ? at.dir.split('/') : [];
 		return [
-			{ name, dir: '' },
+			{ name: folderName(at.id), dir: '' },
 			...parts.map((p, i) => ({
 				name: p,
 				dir: parts.slice(0, i + 1).join('/')
@@ -984,7 +1018,7 @@
 	});
 
 	/** The list of files each folder's details were last read for, by its id; not state. */
-	const detailsRead: Record<string, readonly ListedFile[] | undefined> = {};
+	const detailsRead: Record<string, readonly DiskFile[] | undefined> = {};
 
 	// The table follows the folder: a file renamed, added or deleted, and sizes once read.
 	$effect(() => {
@@ -2160,20 +2194,21 @@
 						openLink={shownFolder
 							? (href) =>
 									openInFolder(
-										ws,
-										shownFolder,
+										listedOf(shownFolder.id) ?? { files: [] },
+										shownFolder.dir,
 										href,
-										(at) => inBackground(openDoc(at)),
+										(path) => openListedFile(shownFolder.id, path),
 										(dir) => showFolder(shownFolder.id, dir, shownFolder.mode)
 									)
 							: openLinkedFile}
-						rowActions={shownFolder
-							&& folderRowActions(
-								ws,
-								shownFolder,
-								() => parsed,
-								(e) => (folderFailure = changeFailed(e))
-							)}
+						rowActions={shownFolder && shownFolder.id !== EXAMPLES_FOLDER
+							? folderRowActions(
+									ws,
+									shownFolder,
+									() => parsed,
+									(e) => (folderFailure = changeFailed(e))
+								)
+							: undefined}
 						atHeading={linkedHeading}
 						hints={settings.hints}
 						format={settings.format}
@@ -2459,6 +2494,13 @@
 					onpick={(id) => {
 						exampleId = id;
 						inBackground(pickExample(id));
+						closeDrawer();
+					}}
+					folder={shownFolder?.id === EXAMPLES_FOLDER
+						? shownFolder.dir
+						: undefined}
+					onfolder={(category) => {
+						showFolder(EXAMPLES_FOLDER, category);
 						closeDrawer();
 					}}
 				>

@@ -25,11 +25,19 @@ export interface FileRow {
 /** What reading a file's details tells beyond its name, by path. */
 export type FileDetails = Map<string, { size: number; modified: string }>;
 
-/** A folder's listing as the workspace has it. */
+/** A file in a listing: its path from the folder's root, and its name, which gives its type. */
+export interface ListedFile {
+	path: string;
+	name: string;
+}
+
+/** A folder's listing: an opened folder's files, or the examples as folders of their categories. */
 export interface Listed {
-	files: readonly FolderFile[];
+	files: readonly ListedFile[];
 	/** Subfolders with nothing in them, by path. */
 	emptyDirs?: readonly string[];
+	/** The files are in the order to show them, folders first (the examples, by their numbers). */
+	ordered?: boolean;
 }
 
 const FOLDER = 'folder';
@@ -61,25 +69,24 @@ function foldersFirst(a: { path: string }, b: { path: string }) {
  * by path, each folder's subfolders first.
  */
 export function fileRows(
-	files: readonly FolderFile[],
+	listed: Listed,
 	details: FileDetails = new Map(),
 	dir = ''
 ): FileRow[] {
 	const prefix = dir ? `${dir}/` : '';
-	return files
+	const inDir = listed.files
 		.filter((f) => f.path.startsWith(prefix))
-		.map((f) => ({ f, path: f.path.slice(prefix.length) }))
-		.sort(foldersFirst)
-		.map(({ f }) => {
-			const path = f.path.slice(prefix.length);
-			const slash = path.lastIndexOf('/');
-			return {
-				path,
-				...details.get(f.path),
-				type: typeOf(f.name),
-				folder: slash < 0 ? '' : path.slice(0, slash)
-			};
-		});
+		.map((f) => ({ f, path: f.path.slice(prefix.length) }));
+	return (listed.ordered ? inDir : inDir.sort(foldersFirst)).map(({ f }) => {
+		const path = f.path.slice(prefix.length);
+		const slash = path.lastIndexOf('/');
+		return {
+			path,
+			...details.get(f.path),
+			type: typeOf(f.name),
+			folder: slash < 0 ? '' : path.slice(0, slash)
+		};
+	});
 }
 
 /** What `dir` holds itself: its subfolders first, with how many files each holds, then its files. */
@@ -111,16 +118,14 @@ export function levelRows(
 		const name = d.slice(prefix.length).split('/')[0];
 		if (name && !folders.has(name)) folders.set(name, 0);
 	}
-	return [
-		...[...folders]
-			.map(([path, count]) => ({
-				path,
-				type: FOLDER,
-				files: count
-			}))
-			.sort(byPath),
-		...files.sort(byPath)
-	];
+	const subfolders = [...folders].map(([path, count]) => ({
+		path,
+		type: FOLDER,
+		files: count
+	}));
+	return listed.ordered
+		? [...subfolders, ...files]
+		: [...subfolders.sort(byPath), ...files.sort(byPath)];
 }
 
 /** Whether a row stands for a subfolder rather than a file. */
@@ -134,7 +139,7 @@ export const folderRows = (
 	dir = ''
 ) =>
 	mode === 'tree'
-		? fileRows(listed.files, details, dir)
+		? fileRows(listed, details, dir)
 		: levelRows(listed, details, dir);
 
 /** Each file's size and when it last changed; a file gone since it was listed is left out. */

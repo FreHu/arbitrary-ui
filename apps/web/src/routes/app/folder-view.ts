@@ -6,11 +6,14 @@ import type { RowActions } from '@arbitrary-ui/viewer/render/context';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import type { LinkOpened } from '@arbitrary-ui/viewer/render/links';
 import type { MenuItem } from '@arbitrary-ui/viewer/render/menu';
-import type { FolderMode } from '#web/workspace/listing.ts';
-import type { Current, Workspace } from '#web/workspace/workspace.svelte.ts';
+import type { FolderMode, Listed } from '#web/workspace/listing.ts';
+import type { Workspace } from '#web/workspace/workspace.svelte.ts';
 import { confirmRemove, promptRename } from './file-actions';
 
-/** The folder on show: `dir` under the opened folder `id`, '' for itself, in a mode. */
+/** What `id` names for the examples, which show as folders of their categories; never an opened folder's. */
+export const EXAMPLES_FOLDER = '\u0000examples';
+
+/** The folder on show: `dir` under the opened folder `id` (or the examples), '' for itself, in a mode. */
 export interface ShownFolder {
 	id: string;
 	dir: string;
@@ -20,14 +23,10 @@ export interface ShownFolder {
 export const joinPath = (dir: string, path: string) =>
 	dir ? `${dir}/${path}` : path;
 
-/** Whether the opened folder `id` holds a subfolder at `path`, with files in it or empty. */
-function isFolder(ws: Workspace, id: string, path: string) {
-	const o = ws.opened.find((x) => x.entry.id === id);
-	return (
-		!!o?.files?.some((f) => f.path.startsWith(`${path}/`))
-		|| !!o?.emptyDirs?.some((d) => d === path || d.startsWith(`${path}/`))
-	);
-}
+/** Whether a listing holds a subfolder at `path`, with files in it or empty. */
+const isFolder = (listed: Listed, path: string) =>
+	listed.files.some((f) => f.path.startsWith(`${path}/`))
+	|| !!listed.emptyDirs?.some((d) => d === path || d.startsWith(`${path}/`));
 
 /** What a row names, from the opened folder's root: the document's rows, as shown. */
 function rowTarget(
@@ -51,24 +50,23 @@ function rowTarget(
  * file, or shows its subfolder in place of this one; one the folder doesn't hold says so.
  */
 export function openInFolder(
-	ws: Workspace,
-	at: ShownFolder,
+	listed: Listed,
+	dir: string,
 	href: string,
-	open: (at: Current) => void,
+	open: (path: string) => void,
 	enter: (dir: string) => void
 ): LinkOpened {
 	let path: string;
 	try {
-		path = joinPath(at.dir, href.split('/').map(decodeURIComponent).join('/'));
+		path = joinPath(dir, href.split('/').map(decodeURIComponent).join('/'));
 	} catch {
 		return { failed: true };
 	}
-	const o = ws.opened.find((x) => x.entry.id === at.id);
-	if (o?.files?.some((f) => f.path === path)) {
-		open({ id: at.id, path });
+	if (listed.files.some((f) => f.path === path)) {
+		open(path);
 		return { opened: true };
 	}
-	if (isFolder(ws, at.id, path)) {
+	if (isFolder(listed, path)) {
 		enter(path);
 		return { folder: true, revealed: true };
 	}

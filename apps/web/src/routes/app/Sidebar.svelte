@@ -12,12 +12,18 @@
 		groups,
 		exampleId,
 		onpick,
+		onfolder,
+		folder,
 		children
 	}: {
 		groups: ExampleGroup[];
 		/** The example the editor still matches; '' when it shows something else. */
 		exampleId: string;
 		onpick: (id: string) => void;
+		/** Shows a category's examples in the preview, as a folder's files are. */
+		onfolder?: (category: string) => void;
+		/** The category the preview shows, by name, marked as the example on show is. */
+		folder?: string;
 		/** Sections above the examples: the reader's own files. */
 		children?: Snippet;
 	} = $props();
@@ -26,6 +32,12 @@
 	const toggled = $state<Record<string, boolean>>({});
 	const isOpen = (g: (typeof groups)[number]) =>
 		toggled[g.category] ?? g.examples.some((e) => e.id === exampleId);
+	/** A category's click shows it in the preview, opened; on show already, it opens or shuts. */
+	function pickCategory(g: (typeof groups)[number]) {
+		// Kept open by the reader's toggle: it opened only around the example on show, which goes.
+		toggled[g.category] = !onfolder || folder === g.name ? !isOpen(g) : true;
+		onfolder?.(g.name);
+	}
 </script>
 
 <nav
@@ -46,8 +58,9 @@
 				<li>
 					<button
 						class="side-item category"
+						class:on={folder === g.name}
 						aria-expanded={open}
-						onclick={() => (toggled[g.category] = !open)}
+						onclick={() => pickCategory(g)}
 					>
 						<IconChevronRight
 							class="chevron arrow {open ? 'open' : ''}"
