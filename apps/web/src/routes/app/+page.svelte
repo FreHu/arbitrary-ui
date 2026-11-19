@@ -4,7 +4,20 @@
 		inBackground,
 		startInBackground
 	} from '@arbitrary-ui/viewer/render/in-background';
-	import { MediaQuery } from 'svelte/reactivity';
+	import { MediaQuery, SvelteMap } from 'svelte/reactivity';
+	import type { FolderFile as ListedFile } from '#web/workspace/folder.ts';
+	import {
+		fileRows,
+		fileTableHints,
+		readDetails,
+		type FileDetails
+	} from '#web/workspace/listing.ts';
+	import {
+		folderRowActions,
+		openInFolder,
+		type ShownFolder
+	} from './folder-view';
+	import { changeFailed } from './file-actions';
 	import PrintedName from '@arbitrary-ui/viewer/render/PrintedName.svelte';
 	import { printPage } from '@arbitrary-ui/viewer/render/printing.svelte.ts';
 	import IconColumns2 from '~icons/lucide/columns-2';
@@ -880,6 +893,85 @@
 		schemaRefFiles = {};
 		editors.tab = 'data';
 	}
+
+	/** The folder the preview shows as a table of its files, with the text that table is. */
+	let folderShown = $state<ShownFolder & { text: string }>();
+	/** It, while the editor still holds its table; typing or opening something else leaves it. */
+	const shownFolder = $derived(
+		folderShown && text === folderShown.text ? folderShown : undefined
+	);
+	/** Each opened folder's sizes and dates, once read, by its id. */
+	const folderDetails = new SvelteMap<string, FileDetails>();
+	let folderFailure = $state<string>();
+
+	const listingText = (id: string, dir: string) =>
+		JSON.stringify(
+			fileRows(
+				ws.opened.find((o) => o.entry.id === id)?.files ?? [],
+				folderDetails.get(id),
+				dir
+			),
+			null,
+			2
+		);
+
+	/** Shows the files of `dir` in the opened folder `id`, at any depth, as a table to open them from. */
+	function showFolder(id: string, dir: string) {
+		const o = ws.opened.find((x) => x.entry.id === id);
+		if (!o?.files) return;
+		const body = listingText(id, dir);
+		opened = [];
+		openedFolder = undefined;
+		guessed = [];
+		skippedFiles = [];
+		comparedProblems = [];
+		comparison = undefined;
+		ws.current = undefined;
+		exampleId = '';
+		besideExample = undefined;
+		openedName = baseName(dir) || o.entry.name;
+		loadedText = undefined;
+		aboutOpened = undefined;
+		arrived = body;
+		text = body;
+		hintsText = JSON.stringify(fileTableHints(), null, 2);
+		css = '';
+		labelsTexts = {};
+		ownLabelsText = undefined;
+		folderLabelsTexts = [];
+		folderLabelNames = [];
+		schemaText = '';
+		schemaRefFiles = {};
+		folderFailure = undefined;
+		folderShown = {
+			id,
+			dir,
+			text: body
+		};
+	}
+
+	/** The list of files each folder's details were last read for, by its id; not state. */
+	const detailsRead: Record<string, readonly ListedFile[] | undefined> = {};
+
+	// The table follows the folder: a file renamed, added or deleted, and sizes once read.
+	$effect(() => {
+		const at = shownFolder;
+		if (!at) return;
+		const files = ws.opened.find((x) => x.entry.id === at.id)?.files;
+		if (files && detailsRead[at.id] !== files) {
+			detailsRead[at.id] = files;
+			inBackground(
+				readDetails(files).then((d) => {
+					if (detailsRead[at.id] === files) folderDetails.set(at.id, d);
+				})
+			);
+		}
+		const body = listingText(at.id, at.dir);
+		if (body === untrack(() => text)) return;
+		arrived = body;
+		text = body;
+		folderShown = { ...at, text: body };
+	});
 
 	const hasFiles = (e: DragEvent) => !!e.dataTransfer?.types.includes('Files');
 
@@ -1859,6 +1951,9 @@
 					</button>
 				</Banner>
 			{/if}
+			{#if shownFolder && folderFailure}
+				<Banner tone="warn">{folderFailure}</Banner>
+			{/if}
 			{#if ws.current && goneFromDisk}
 				<Banner tone="warn">
 					{t('app.goneFromDisk', { name: printedName })}
@@ -1990,7 +2085,19 @@
 				{#key previewRun}<Preview
 						value={parsed}
 						onviewedits={(e) => (viewEdits = e)}
-						openLink={openLinkedFile}
+						openLink={shownFolder
+							? (href) =>
+									openInFolder(ws, shownFolder, href, (at) =>
+										inBackground(openDoc(at))
+									)
+							: openLinkedFile}
+						rowActions={shownFolder
+							&& folderRowActions(
+								ws,
+								shownFolder,
+								() => parsed,
+								(e) => (folderFailure = changeFailed(e))
+							)}
 						atHeading={linkedHeading}
 						hints={settings.hints}
 						format={settings.format}
@@ -2290,6 +2397,11 @@
 							closeDrawer();
 						})}
 						{ws}
+						folder={shownFolder}
+						onfolder={(id, dir) => {
+							showFolder(id, dir);
+							closeDrawer();
+						}}
 						onopen={(at) => {
 							inBackground(openDoc(at));
 							closeDrawer();

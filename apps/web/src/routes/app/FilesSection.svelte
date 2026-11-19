@@ -39,7 +39,9 @@
 		onopenfiles,
 		oncompare,
 		onopen,
-		ontogether
+		ontogether,
+		onfolder,
+		folder
 	}: {
 		ws: Workspace;
 		/** Opens files once, read and not remembered: for browsers that can't keep them. */
@@ -49,10 +51,21 @@
 		onopen: (at: Current) => void;
 		/** Opens a folder's files of a type as one (`dir` under the opened one, '' for itself): a playlist of its songs. */
 		ontogether: (id: string, dir: string, type: FileType) => void;
+		/** Shows a folder's files in the preview (`dir` under the opened one, '' for itself). */
+		onfolder?: (id: string, dir: string) => void;
+		/** The folder the preview shows, marked as the file on show is. */
+		folder?: { id: string; dir: string };
 	} = $props();
 
 	const isCurrent = (id: string, path?: string) =>
 		ws.current?.id === id && ws.current.path === path;
+	const isShown = (id: string, dir: string) =>
+		folder?.id === id && folder.dir === dir;
+	/** A folder's click shows its files in the preview, opened; on show already, it opens or shuts. */
+	function pickFolder(id: string, dir: string) {
+		if (!onfolder || isShown(id, dir) || !isOpen(id, dir)) toggle(id, dir);
+		onfolder?.(id, dir);
+	}
 
 	/** An entry's tooltip: its name, or why it can't be read and that a click tries again. */
 	function entryTitle({ entry: { name }, access, failed }: Opened) {
@@ -368,9 +381,10 @@
 					<div class="row">
 						<button
 							class="side-item"
+							class:on={isShown(id, d.path)}
 							aria-expanded={shown}
 							use:tooltip={d.path}
-							onclick={() => toggle(id, d.path)}
+							onclick={() => pickFolder(id, d.path)}
 							oncontextmenu={(e) => openMenu(e, itemsFor(id, d.path, 'folder'))}
 							onkeydown={(e) => onItemKey(e, id, d.path, 'folder')}
 						>
@@ -470,13 +484,13 @@
 					<div class="row">
 						<button
 							class="side-item"
-							class:on={kind === 'file' && isCurrent(id)}
+							class:on={kind === 'file' ? isCurrent(id) : isShown(id, '')}
 							class:faded={!ready}
 							use:tooltip={entryTitle(o)}
 							aria-expanded={kind === 'folder' && ready ? shown : undefined}
 							onclick={() =>
 								kind === 'folder' && ready
-									? toggle(id)
+									? pickFolder(id, '')
 									: inBackground(open({ id }))}
 							oncontextmenu={kind === 'folder' && ready
 								? (e) => openMenu(e, itemsFor(id, '', 'folder', true))
