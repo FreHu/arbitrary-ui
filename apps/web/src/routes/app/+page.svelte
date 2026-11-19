@@ -210,6 +210,7 @@
 		supported,
 		type Current,
 		type Loaded,
+		type Opened,
 		type Sidecar
 	} from '#web/workspace/workspace.svelte.ts';
 	import { followDisk } from '#web/workspace/follow.ts';
@@ -789,8 +790,10 @@
 		const w = linkWaiting;
 		if (!w) return;
 		if (w.id) {
-			if ((await ws.reconnect(w.id)) === 'granted')
-				waitFor(await openFolderFile(w.link));
+			const view = await ws.reconnect(w.id);
+			const why = view && whyClosed(view);
+			if (why) toast(why);
+			else waitFor(await openFolderFile(w.link));
 			return;
 		}
 		const o = await ws.pickFolder();
@@ -1044,6 +1047,21 @@
 		...levelRows({ ...homeListing, emptyDirs: homeListing.emptyDirs?.slice(1) })
 	];
 
+	/** Why a remembered file or folder still can't be opened after asking again, if it can't. */
+	function whyClosed(o: Opened): string | undefined {
+		const { name, kind } = o.entry;
+		if (o.gone) return t('app.openedGone', { name, kind });
+		if (o.failed)
+			return t('app.openedUnreadable', {
+				name,
+				kind,
+				reason: o.failed
+			});
+		if (o.access !== 'granted')
+			return t('app.openedNotAllowed', { name, kind });
+		return undefined;
+	}
+
 	/** Opens what a home page tile names: the examples, a picker, an opened folder, or a file opened by itself. */
 	async function openFromHome(name: string) {
 		// The pickers first, before anything waits: the browser opens them only from the click.
@@ -1054,11 +1072,14 @@
 		if (!o) return;
 		const { id, kind } = o.entry;
 		// Kept from a last visit: the browser asks again before the page may read it.
-		if (
-			(o.access !== 'granted' || o.failed)
-			&& (await ws.reconnect(id)) !== 'granted'
-		)
-			return;
+		if (o.access !== 'granted' || o.failed) {
+			const view = await ws.reconnect(id);
+			const why = view && whyClosed(view);
+			if (why) {
+				folderFailure = why;
+				return;
+			}
+		}
 		if (kind === 'folder') showFolder(id, '');
 		else await openDoc({ id });
 	}

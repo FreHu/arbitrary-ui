@@ -96,6 +96,13 @@ app:
   goneFromDisk: '“{name}” is no longer on disk: what shows is its text as last read.'
   # Warning banner: reading the open file again failed, and keeps failing. {reason} is the browser's own words.
   rereadFailed: "Couldn't read “{name}” again: {reason}"
+  # Warning banner after a click on a file or folder opened here before, whose disk isn't there:
+  # an unplugged drive, or it was moved or deleted. {kind} is folder or file.
+  openedGone: "{kind, select, folder {The folder “{name}” isn't where it was: connect the drive it's on, or forget it from its menu.} file {The file “{name}” isn't where it was: connect the drive it's on, or forget it from its menu.} other {The file “{name}” isn't where it was: connect the drive it's on, or forget it from its menu.}}"
+  # The same, when reading it failed another way. {reason} is the browser's own words.
+  openedUnreadable: "{kind, select, folder {Couldn't open the folder “{name}”: {reason}} file {Couldn't open the file “{name}”: {reason}} other {Couldn't open the file “{name}”: {reason}}}"
+  # The same, when the reader didn't let the browser read it. Clicking it asks again.
+  openedNotAllowed: '{kind, select, folder {The browser may not read the folder “{name}”: click it again to be asked.} file {The browser may not read the file “{name}”: click it again to be asked.} other {The browser may not read the file “{name}”: click it again to be asked.}}'
   # Warning banner: a link to the app names a file in a folder opened here before, and the browser
   # wants permission again before the page reads it. {file} is the path in the folder
   # (docs/setup.md), {folder} the folder's name. Followed by the button linkReconnectButton.

@@ -313,8 +313,10 @@ describe('the workspace', () => {
 			handle: kept
 		});
 		const byId = Object.fromEntries(ws.opened.map((o) => [o.entry.id, o]));
-		expect(byId.g.failed).toBeTruthy();
+		expect(byId.g).toMatchObject({ failed: expect.any(String), gone: true });
 		expect(byId.k.files?.map((f) => f.path)).toEqual(['orders.json']);
+		// Clicked, as a drive left unplugged: still gone, which the page says.
+		expect(await ws.reconnect('g')).toMatchObject({ gone: true });
 	});
 
 	it('a subfolder the system won’t list is left out and named, and the rest is listed', async () => {

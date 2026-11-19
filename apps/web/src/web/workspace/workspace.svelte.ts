@@ -91,7 +91,21 @@ export interface Opened {
 	unlisted?: SkippedFile[];
 	/** Why the folder itself couldn't be listed (gone, or refused): it shows as needing Reconnect. */
 	failed?: string;
+	/** It isn't where it was: its drive disconnected, or it was moved or deleted. */
+	gone?: true;
 }
+
+/** A file or folder that isn't there any more: a drive taken away, a move, a delete. */
+const isGone = (e: unknown) =>
+	e instanceof DOMException && e.name === 'NotFoundError';
+
+/** An entry that couldn't be read, with why. */
+const failedView = (entry: Entry, access: Access, e: unknown): Opened => ({
+	entry,
+	access,
+	failed: messageOf(e),
+	...(isGone(e) && { gone: true as const })
+});
 
 /** What is open in the editor: a file, or a file in a folder by its path. */
 export interface Current {
@@ -204,8 +218,9 @@ export class Workspace {
 		let access: Access;
 		try {
 			access = await permission(entry, request);
-		} catch {
-			// Asking without a click throws; it stays to be reconnected.
+		} catch (e) {
+			// Asking without a click throws; it stays to be reconnected. From a click, it failed.
+			if (request) return failedView(entry, 'prompt', e);
 			access = 'prompt';
 		}
 		if (access !== 'granted' || entry.kind !== 'folder')
@@ -231,11 +246,7 @@ export class Workspace {
 				catalogFiles
 			};
 		} catch (e) {
-			return {
-				entry,
-				access,
-				failed: messageOf(e)
-			};
+			return failedView(entry, access, e);
 		}
 	}
 
@@ -555,14 +566,14 @@ export class Workspace {
 		return this.opened.find((o) => o.entry.id === entry.id);
 	}
 
-	/** Asks the browser again, from a click on the entry. */
-	async reconnect(id: string): Promise<Access> {
+	/** Asks the browser again, from a click on the entry: what it may read now, or why not. */
+	async reconnect(id: string): Promise<Opened | undefined> {
 		const o = this.opened.find((x) => x.entry.id === id);
-		if (!o) return 'denied';
+		if (!o) return undefined;
 		const view = await this.#view(o.entry, true);
 		this.opened = this.opened.map((x) => (x.entry.id === id ? view : x));
 		await this.refreshThemes();
-		return view.access;
+		return view;
 	}
 
 	async forget(id: string) {
@@ -689,9 +700,7 @@ export class Workspace {
 			file = await this.#open.data.getFile();
 		} catch (e) {
 			// Deleted, moved or rotated away; any other failure may pass by the next check.
-			return e instanceof DOMException && e.name === 'NotFoundError'
-				? 'gone'
-				: undefined;
+			return isGone(e) ? 'gone' : undefined;
 		}
 		if (versionOf(file) === this.#open.version) return undefined;
 		return this.load(this.current);

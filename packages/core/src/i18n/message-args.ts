@@ -101,6 +101,9 @@ export interface MessageArgs {
 	'app.moreErrors': { count: number };
 	'app.openFiles': never;
 	'app.openFilesTitle': never;
+	'app.openedGone': { kind: 'file' | 'folder'; name: string | number };
+	'app.openedNotAllowed': { kind: 'file' | 'folder'; name: string | number };
+	'app.openedUnreadable': { kind: 'file' | 'folder'; name: string | number; reason: string | number };
 	'app.paneBottom': never;
 	'app.paneEditor': never;
 	'app.paneLeft': never;
