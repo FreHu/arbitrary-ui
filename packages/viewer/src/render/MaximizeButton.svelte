@@ -9,8 +9,8 @@
 	let {
 		maximized,
 		onclick,
-		label = t('table.maximize'),
-		title = t('table.maximizeTitle'),
+		label = t('common.maximize'),
+		title = t('common.maximizeTitle'),
 		class: className = ICON_BUTTON
 	}: {
 		maximized: boolean;

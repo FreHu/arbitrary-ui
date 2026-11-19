@@ -20,7 +20,7 @@
 		class="au-web-images offer"
 		role="note"
 	>
-		<p>{t('webMedia.imagesOffer', { count, n })}</p>
+		<p>{t('webMedia.privacy')} {t('webMedia.imagesOffer', { count, n })}</p>
 		<div class="answers">
 			<button
 				class="secondary-button"

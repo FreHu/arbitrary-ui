@@ -21,6 +21,8 @@ common:
   # A table's rows, a noun: heading of the column listing each group's rows, and the submenu
   # with row selection and maximizing in a small table.
   rows: 'Рядки'
+  maximize: 'Розгорнути'
+  maximizeTitle: 'Розгорнути цю частину'
 
 # Names of the calculations (sum, average, …) a user can pick for a column when grouping rows.
 aggregate:
@@ -65,10 +67,10 @@ app:
   restoring: 'Відкриваю ваші файли…'
   # Tooltip on the path shown in the header, e.g. $.orders[3].customer: where the editor's cursor
   # is in the data. A click copies it; written as a key in the Hints tab, it applies to that value.
-  cursorPathTitle: 'Де в даних курсор. Клацніть, щоб скопіювати; як ключ у підказках він стосується цього значення'
+  cursorPathTitle: 'Де в даних курсор. Клацніть, щоб скопіювати; вкладка «Підказки» використає це, щоб назвати це значення.'
   # Tooltip on the same place in a markdown document, where it names the heading the cursor is
   # under and what it is there ("Install › SQL"). {path} is its path, e.g. $.blocks[3].text[1].
-  cursorSectionTitle: 'Де в документі курсор; його шлях — {path}. Клацніть, щоб скопіювати шлях; як ключ у підказках він стосується цієї частини'
+  cursorSectionTitle: 'Де в документі курсор: {path}. Клацніть, щоб скопіювати; вкладка «Підказки» використає це, щоб назвати цю частину.'
   # Group heading in the theme picker, above the themes that ship with the app (as opposed to themes
   # found in the user's folders).
   builtInThemes: 'Вбудовані'
@@ -124,13 +126,13 @@ app:
   # document as a standalone page.
   exportPage: 'Експортувати'
   # Tooltip on the Export button. "Hints" and "CSS" are names of the app's tabs.
-  exportPageTitle: 'Зберегти як одну HTML-сторінку, що показує цей документ таким, яким він виглядає тут, з його підказками, CSS і темою: вона сортує, фільтрує й відкриває рядки без застосунку, офлайн'
+  exportPageTitle: 'Зберегти як одну HTML-сторінку, що показує цей документ таким, яким він виглядає тут: вона сортує, фільтрує й відкриває рядки без застосунку, офлайн'
   # Screen-reader name and tooltip of the arrow beside Export that opens what to export as.
   exportChoices: 'Експортувати як…'
   # Export choice: the document as one HTML page that sorts and filters.
-  exportAsPage: 'Сторінка для дослідження'
+  exportAsPage: 'Інтерактивна сторінка'
   # Under that choice: what it is and who it's for.
-  exportAsPageHint: 'Один файл, який відкривається в будь-якому браузері. Хто його отримає, може сам сортувати, фільтрувати й будувати з нього графіки. Якщо пошта не пропускає HTML-файли, спершу запакуйте його в ZIP.'
+  exportAsPageHint: 'Один файл, що відкривається в будь-якому браузері й далі сортує, фільтрує та будує графіки.'
   # Export choice: what is on screen, through the browser’s print dialog.
   exportAsPdf: 'PDF'
   # Under that choice, and the Export button’s tooltip once it is picked.
@@ -138,14 +140,14 @@ app:
   # Export choice: the data and its hints, labels and CSS as separate files, zipped.
   exportAsFiles: 'Файли для подальшої роботи'
   # Under that choice, and the Export button’s tooltip once it is picked.
-  exportAsFilesHint: 'Дані з підказками, підписами й CSS в одному ZIP. Для того, хто користується Arbitrary UI. Замасковані значення лишаються замаскованими.'
+  exportAsFilesHint: 'Дані з файлами, які їх налаштовують, в одному ZIP. Замасковані значення лишаються замаскованими.'
   # The Export button’s label once the files are picked.
   exportFiles: 'ZIP'
   exportAsFields: 'Дані з доданими стовпцями'
-  exportAsFieldsHint: 'Копія файлу даних у його форматі, де стовпці, додані підказками, стають справжніми полями. Для електронних таблиць та інших програм. Підказки, CSS і коментарі до неї не потрапляють. Замасковані значення лишаються замаскованими.'
+  exportAsFieldsHint: 'Копія даних із доданими стовпцями, записаними як справжні поля, для електронних таблиць та інших програм. Замасковані значення лишаються замаскованими.'
   exportFields: 'Дані'
   exportAsSchema: 'JSON Schema цих даних'
-  exportAsSchemaHint: 'Що містить кожне поле і які поля має кожен рядок, і на чому ґрунтується кожне правило. Якщо відкрито папку з даними, схему буде збережено поруч із ними, і дані перевірятимуться за нею. Значення, схожі на помилки, лишаються поза нею.'
+  exportAsSchemaHint: 'Створено з того, що розпізнав застосунок. Значення, схожі на помилки, лишаються поза нею.'
   exportSchema: 'Схема'
   schemaReplace: 'Дані вже мають схему. Записати схему, створену з даних, замість «{name}»?'
   schemaWritten: '«{name}» збережено поруч із даними. Сторінка тепер перевіряє дані за нею.'
@@ -236,8 +238,6 @@ app:
   moreErrors: '{count, plural, other {…і ще #}}'
   # Header button with a tooltip next to it. A verb: opens the file picker.
   openFiles: 'Відкрити файли…'
-  # Tooltip on the Open files button.
-  openFilesTitle: 'Відкрити файли з диска. Виберіть кілька, щоб порівняти їх поруч.'
   # Screen-reader name of the dropdown that picks what the bottom pane shows.
   paneBottom: 'Нижня панель'
   # Option in each pane's dropdown: the pane shows the editors for the data, hints, CSS and labels.
@@ -661,7 +661,7 @@ extension:
   openInApp: 'Відкрити в застосунку'
   # Tooltip of the Open in app button. {url} is the app's address, e.g. https://example.org; hints
   # are display settings the user can add.
-  openInAppTitle: 'Відкрити цю відповідь у застосунку Arbitrary UI ({url}), щоб редагувати її та додати підказки, CSS і тему. Вона передається просто з вкладки у вкладку, без жодного сервера.'
+  openInAppTitle: 'Відкрити цю відповідь у застосунку Arbitrary UI ({url}), щоб редагувати її та змінити її вигляд. Вона передається просто з вкладки у вкладку, без жодного сервера.'
   # Button opening the response's unformatted text in a new browser tab.
   openRaw: 'Відкрити текст'
   openRawTitle: 'Відкрити текст відповіді в новій вкладці'
@@ -697,7 +697,7 @@ extension:
 # Names of file types in the browser's file-open dialog.
 files:
   # File type description in the browser's open-file dialog.
-  pickerData: 'Файли даних з їхніми підказками, CSS і підписами'
+  pickerData: 'Файли даних'
   # File type description in the browser's open-file dialog. Labels are translated column titles.
   pickerLabels: 'Підписи'
 
@@ -997,10 +997,6 @@ menu:
   # Item in a column's menu: shows a chart of how the column's numbers are distributed (bars by
   # range).
   histogram: 'Гістограма'
-  # Item in the Rows submenu: makes the table fill the window. 'Maximize' is a verb.
-  maximize: 'На весь екран'
-  # Tooltip of the Maximize item in the Rows submenu; Esc is the key.
-  maximizeTitle: 'Розгорнути цю таблицю на все вікно; Esc повертає назад'
   # Icon button at the top of a column's menu: keeps the column at the table's left edge while the
   # table scrolls sideways. 'Pin' is a verb. Its name, read by screen readers.
   pinLeft: 'Закріпити ліворуч'
@@ -1288,7 +1284,7 @@ settings:
   # Option in that dropdown: each table keeps its own default.
   pageSizeAuto: 'Автоматично'
   # Tooltip on that dropdown: what it sets, and what overrides it.
-  pageSizeTitle: 'Скільки рядків таблиця показує на сторінці спочатку, якщо підказки не кажуть іншого'
+  pageSizeTitle: 'Скільки рядків таблиця показує на сторінці спочатку, якщо не налаштовано інакше.'
   # Label above the dropdown that chooses where a table puts its page buttons.
   pager: 'Керування сторінками'
   # Option in that dropdown: the page buttons sit above the table.
@@ -1325,14 +1321,6 @@ sidebar:
   nameInvalid: 'Виберіть назву без / \ : * ? " < > |'
   # Error under a name field: a file or folder of that name is already in the folder.
   nameTaken: '«{name}» уже існує: виберіть іншу назву'
-  # Context menu item on a folder: a field opens in it to type the new file's name.
-  newFile: 'Новий файл…'
-  # Screen-reader name of the field where the new file's name is typed.
-  newFileName: 'Назва нового файлу'
-  # Context menu item on a folder: a field opens in it to type the new subfolder's name.
-  newFolder: 'Нова папка…'
-  # Screen-reader name of the field where the new folder's name is typed.
-  newFolderName: 'Назва нової папки'
   # Context menu item on a file or folder: its name turns into a field to type a new one.
   rename: 'Перейменувати…'
   # Screen-reader name of the field where a file or folder's new name is typed. {name} is the
@@ -1340,45 +1328,13 @@ sidebar:
   renameTo: 'Нова назва для «{name}»'
   # Entry in the theme list: the preview with no theme applied.
   defaultLook: 'Стандартний вигляд'
-  # Tooltip on the Default look entry. CSS is the style sheet language; keep it.
-  defaultLookTitle: "Прев'ю без теми; власний CSS файлу діє й далі"
   # Heading of the sidebar section listing sample documents.
   examples: 'Приклади'
   # Screen-reader name of an icon button. A verb: removes {name} from the list. {name} is a file or
   # folder name, e.g. orders.csv.
   forget: 'Забути {name}'
-  # Tooltip on the icon button that removes {name} from the list. {name} is a file or folder name,
-  # e.g. orders.csv.
-  forgetTitle: 'Забути {name}: файл залишиться на диску'
-  # Message under an opened folder that contains no JSON, YAML or similar data files.
-  noDataFiles: 'Немає файлів даних'
-  # Message when the search box matches no file.
-  noMatchingFiles: 'Немає відповідних файлів'
-  # Message in the Files section while nothing is opened.
-  noneOpened: 'Відкрийте файл або папку, і вони залишаться тут до наступного візиту.'
-  # Tooltip on the Open files… button where the browser lets the page keep opened files (Chrome,
-  # Edge). Hints and CSS are the app's side files.
-  openFilesTitle: 'Вони лишаються в списку між відвідуваннями, а їхні підказки та CSS зберігаються поруч із ними. Виберіть кілька, щоб порівняти їх поруч.'
   # Screen-reader name of an icon button. A verb: opens a folder picker.
   openFolder: 'Відкрити папку'
-  # Tooltip on the icon button that opens a folder picker. Hints and CSS are the app's side files.
-  openFolderTitle: 'Відкрити папку: її файли даних, кожен із підказками та CSS поруч'
-  # Small label at the end of a file or folder entry. The browser lost access to it; clicking
-  # restores access. A verb.
-  reconnect: "під'єднати знову"
-  # Tooltip on a file or folder entry whose access was lost. {name} is a file or folder name, e.g.
-  # orders.csv.
-  reconnectTitle: '{name}: клацніть, щоб сторінка знову могла його читати'
-  listFailedTitle: '{name}: не вдалося показати вміст теки ({reason}). Клацніть, щоб спробувати ще раз, або приберіть її зі списку'
-  unlisted: 'Не вдалося показати вміст {names}: пропущено'
-  # Placeholder of the search box in the Files section.
-  searchFiles: 'Шукати файли…'
-  # Message in the Files section where the browser only reads the files picked with Open files…
-  # (Safari, Firefox, any phone): it can't keep them listed, open a folder or write to a file.
-  unsupported: "Файли тут відкриваються лише раз: цей браузер не запам'ятовує їх, не відкриває папок і не зберігає в них змін. Chrome або Edge на комп'ютері це вміють."
-  # Screen-reader name of the sidebar listing files and examples, and of the icon button that
-  # shows or hides it.
-  documents: 'Документи'
 
 # Table view: toolbar, search, pager, column headings, footer totals, selection mode and grouped
 # (tree or comparison) rows.
@@ -1472,10 +1428,6 @@ table:
   # Column heading for the names (keys) of an object's entries, next to the Value column.
   key: 'Ключ'
   lastPage: 'Остання сторінка'
-  # Screen-reader name of the toolbar button that makes the table fill the window.
-  maximize: 'Розгорнути таблицю на все вікно'
-  # Tooltip of the toolbar button that makes the table fill the window.
-  maximizeTitle: 'Розгорнути цю таблицю на все вікно'
   # Badge shown in a cell of a translation table where a value does not exist.
   missingCell: 'бракує'
   # Toggle that hides complete rows of a translation table. {n} is the number of rows with something
@@ -1610,11 +1562,6 @@ value:
   clickToShorten: 'Клацніть, щоб скоротити'
   # Tooltip on an inline image that is currently enlarged: clicking makes it small again.
   clickToShrink: 'Клацніть, щоб зменшити'
-  # Icon button in the corner of a code block wider than its box: fills the window with the block.
-  # Its name, read by screen readers.
-  codeMaximize: 'Розгорнути блок коду на все вікно'
-  # Tooltip on that button.
-  codeMaximizeTitle: 'Розгорнути цей блок коду на все вікно'
   # Toggle button in the corner of a code block wider than its box: breaks its long lines to fit.
   # Its name, read by screen readers.
   codeWrap: 'Переносити рядки'
@@ -1628,7 +1575,7 @@ value:
   damagedImage: 'Зображення {format}, пошкоджене під час експорту'
   # Tooltip on a damaged image. The export is the program that produced the data file; base64 and
   # hex are encodings and stay as is.
-  damagedImageTitle: 'Експорт записав байти зображення як текст і втратив ті, що не є допустимим текстом. Експортуйте стовпець як base64 або hex, щоб побачити зображення.'
+  damagedImageTitle: 'Експорт записав байти зображення як текст і втратив ті, що не є допустимим текстом: його не можна показати.'
   # Tooltip on a number under a key that only says "duration" (or elapsed, latency), and on the
   # mark on its column's heading: the data doesn't say whether it counts seconds or milliseconds.
   # "sourceUnit" is the hint's name and stays as is.
@@ -1666,7 +1613,7 @@ value:
   imageNotLoaded: 'Зображення в інтернеті, не завантажене: відкриття файлу нічого не завантажує з інтернету. Відкривається у браузері: {url}'
   # The same, where the display settings can turn images from the web on. The setting is quoted
   # as its checkbox reads.
-  imageNotLoadedSetting: 'Зображення в інтернеті, не завантажене: його завантаження повідомило б цьому сайту вашу IP-адресу і те, що ви відкрили цей файл. Щоб такі зображення показувалися тут, увімкніть «Завантажувати медіа з URL-адрес у відкритих файлах» у налаштуваннях. Відкривається у браузері: {url}'
+  imageNotLoadedSetting: 'Зображення в інтернеті, не завантажене. Щоб такі зображення показувалися тут, увімкніть «Завантажувати медіа з URL-адрес у відкритих файлах» у налаштуваннях. Відкривається у браузері: {url}'
   # Small link after a decoded value; hides the original encoded text. Lowercase on purpose.
   hideRaw: 'сховати вихідний'
   # Tooltip: a text that looks like JSON is displayed as plain text, not parsed.
@@ -1750,7 +1697,7 @@ value:
   # Marker at the end of a truncated list. {n} is how many items are not shown.
   moreItems: '… ще {n}'
   # An opened object whose every field the hints hide. {n} is how many, formatted.
-  allFieldsHidden: '{count, plural, one {Його єдине поле приховують підказки} few {Усі {n} його поля приховують підказки} many {Усі {n} його полів приховують підказки} other {Усі {n} його поля приховують підказки}}'
+  allFieldsHidden: '{count, plural, one {Його єдине поле приховане} few {Усі {n} його поля приховані} many {Усі {n} його полів приховано} other {Усі {n} його поля приховані}}'
   # Link text for deeply nested data. {depth} is a number, e.g. 8; "show" is a verb that expands it.
   nestedDeep: 'Вкладено на {depth}+ рівнів · показати'
   renderFailed: 'Не вдалося показати це значення, тому воно таке, як у даних: {reason}'
@@ -1838,10 +1785,12 @@ wire:
 
 # Images, sounds and videos the data links to on the web.
 webMedia:
+  # Shown before what loads from the web: why the app asks first.
+  privacy: 'Завантаження файлів із сайтів надсилає їм вашу IP-адресу та який файл ви завантажили.'
   # Title of the dialog before an image, sound or video loads from the web. {host} is the site, e.g. example.com.
   title: 'Завантажити із сайту {host}?'
   # {kind} is image, sound or video; {host} the site it is on.
-  body: '{kind, select, image {Це зображення} video {Це відео} sound {Цей звук} other {Цей звук}} розміщено на сайті {host}, а не у вашому файлі. Якщо його завантажити, цей сайт дізнається вашу IP-адресу і те, що ви відкрили цей файл.'
+  body: '{kind, select, image {Це зображення} video {Це відео} sound {Цей звук} other {Цей звук}} розміщено на сайті {host}, а не у вашому файлі.'
   # Button: loads just this one. {kind} as above.
   once: '{kind, select, image {Показати лише це} video {Відтворити лише це} sound {Відтворити лише цей} other {Відтворити лише цей}}'
   # Button: turns on loading images and sounds from the web for every file.
@@ -1853,13 +1802,13 @@ webMedia:
   # Checkbox in the display settings.
   setting: 'Завантажувати медіа з URL-адрес у відкритих файлах'
   # Tooltip on that checkbox.
-  settingTitle: 'Вимкнено: кожне спершу запитує, бо завантаження повідомляє його сайту вашу IP-адресу і те, що ви відкрили цей файл'
+  settingTitle: 'Вимкнено: кожне спершу запитує.'
   imagesOffer: |-
     {count, plural,
-      one {{n} зображення з інтернету не показано: його завантаження повідомить сайту вашу IP-адресу і те, що ви відкрили цей файл.}
-      few {{n} зображення з інтернету не показано: їх завантаження повідомить їхнім сайтам вашу IP-адресу і те, що ви відкрили цей файл.}
-      many {{n} зображень з інтернету не показано: їх завантаження повідомить їхнім сайтам вашу IP-адресу і те, що ви відкрили цей файл.}
-      other {{n} зображення з інтернету не показано: їх завантаження повідомить їхнім сайтам вашу IP-адресу і те, що ви відкрили цей файл.}}
+      one {{n} зображення з інтернету не показано.}
+      few {{n} зображення з інтернету не показано.}
+      many {{n} зображень з інтернету не показано.}
+      other {{n} зображення з інтернету не показано.}}
   imagesShow: '{count, plural, one {Показати його} other {Показати їх}}'
 
 # The list of what changed in the app, opened from the version in the status bar.
@@ -1881,10 +1830,6 @@ changelog:
 document:
   # Name of the list of ways to show the document: Preview, Outline, Structure.
   showAs: 'Показати як'
-  # Screen-reader name of the button above the document that makes it fill the window.
-  maximize: 'Розгорнути документ на все вікно'
-  # Tooltip on that button.
-  maximizeTitle: 'Розгорнути весь документ на все вікно'
   # Heading of a markdown document's list of its headings, beside its text; each one a click
   # away. The reader can close it.
   onThisPage: 'На цій сторінці'

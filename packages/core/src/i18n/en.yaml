@@ -25,6 +25,10 @@ common:
   # A table's rows, a noun: heading of the column listing each group's rows, and the submenu
   # with row selection and maximizing in a small table.
   rows: 'Rows'
+  # A verb: the button that shows a table, a code block or the document over the whole view.
+  maximize: 'Maximize'
+  # Its tooltip; 'this part' is what it shows.
+  maximizeTitle: 'Maximize this part'
 
 # Names of the calculations (sum, average, …) a user can pick for a column when grouping rows.
 aggregate:
@@ -88,11 +92,11 @@ app:
   # Status strip while the page restores the folders and the file opened last time.
   restoring: 'Opening your files…'
   # Tooltip on the path shown in the header, e.g. $.orders[3].customer: where the editor's cursor
-  # is in the data. A click copies it; written as a key in the Hints tab, it applies to that value.
-  cursorPathTitle: 'Where the cursor is in the data. Click to copy; as a key in the hints, it applies to this value'
+  # is in the data. A click copies it; in the Hints tab it names this value.
+  cursorPathTitle: 'Where the cursor is in the data. Click to copy; the Hints tab uses it to name this value.'
   # Tooltip on the same place in a markdown document, where it names the heading the cursor is
   # under and what it is there ("Install › SQL"). {path} is its path, e.g. $.blocks[3].text[1].
-  cursorSectionTitle: 'Where the cursor is in the document; its path is {path}. Click to copy the path; as a key in the hints, it applies to this part'
+  cursorSectionTitle: 'Where the cursor is in the document: {path}. Click to copy; the Hints tab uses it to name this part.'
   # Group heading in the theme picker, above the themes that ship with the app (as opposed to themes
   # found in the user's folders).
   builtInThemes: 'Built in'
@@ -180,14 +184,14 @@ app:
   # Toolbar button label (hidden on narrow screens, where only its icon shows). A verb: saves the
   # document as a standalone page.
   exportPage: 'Export'
-  # Tooltip on the Export button. "Hints" and "CSS" are names of the app's tabs.
-  exportPageTitle: 'Save as one HTML page that shows this document as it looks here, with its hints, CSS and theme: it sorts, filters and opens rows without the app, offline'
+  # Tooltip on the Export button.
+  exportPageTitle: 'Save as one HTML page that shows this document as it looks here: it sorts, filters and opens rows without the app, offline'
   # Screen-reader name and tooltip of the arrow beside Export that opens what to export as.
   exportChoices: 'Export as…'
   # Export choice: the document as one HTML page that sorts and filters.
-  exportAsPage: 'A page to explore'
-  # Under that choice: what it is and who it's for.
-  exportAsPageHint: 'One file that opens in any browser. Whoever gets it can sort, filter and chart it themselves. If your mail refuses HTML files, zip it first.'
+  exportAsPage: 'Interactive page'
+  # Under that choice.
+  exportAsPageHint: 'One file that opens in any browser, and still sorts, filters and charts.'
   # Export choice: what is on screen, through the browser’s print dialog.
   exportAsPdf: 'PDF'
   # Under that choice, and the Export button’s tooltip once it is picked.
@@ -195,19 +199,19 @@ app:
   # Export choice: the data and its hints, labels and CSS as separate files, zipped.
   exportAsFiles: 'The files, to keep working on'
   # Under that choice, and the Export button’s tooltip once it is picked.
-  exportAsFilesHint: 'The data with its hints, labels and CSS, zipped. For someone who uses Arbitrary UI. Masked values stay masked.'
+  exportAsFilesHint: 'The data with the files that customize it, zipped. Masked values stay masked.'
   # The Export button’s label once the files are picked.
   exportFiles: 'ZIP'
   # Export choice: a copy of the data file with the columns the hints add written in as fields.
   exportAsFields: 'The data with the added columns'
   # Under that choice, and the Export button’s tooltip once it is picked.
-  exportAsFieldsHint: 'A copy of the data file in its own format, the columns your hints add written in as real fields, for spreadsheets and other programs. No hints, CSS or comments go with it. Masked values stay masked.'
+  exportAsFieldsHint: 'A copy of the data with the added columns written in as real fields, for spreadsheets and other programs. Masked values stay masked.'
   # The Export button’s label once the copy of the data is picked.
   exportFields: 'Data'
   # Export choice: a JSON Schema written from the data (types, allowed values, required fields).
   exportAsSchema: 'JSON Schema of this data'
   # Under that choice, and the Export button’s tooltip once it is picked.
-  exportAsSchemaHint: 'What each field holds and which fields every row has, each rule saying what it rests on. Saved beside the data when its folder is open, and the data is checked against it. Values that look like mistakes are left outside it.'
+  exportAsSchemaHint: 'Written from what the viewer detected. Values that look like mistakes are left outside it.'
   # The Export button’s label once the schema is picked.
   exportSchema: 'Schema'
   # Asked before a schema made from the data replaces the data's schema file.
@@ -313,8 +317,6 @@ app:
   moreErrors: '{count, plural, other {…and # more}}'
   # Header button with a tooltip next to it. A verb: opens the file picker.
   openFiles: 'Open files…'
-  # Tooltip on the Open files button.
-  openFilesTitle: 'Open files from your disk. Pick several to compare them side by side.'
   # Screen-reader name of the dropdown that picks what the bottom pane shows.
   paneBottom: 'Bottom pane'
   # Option in each pane's dropdown: the pane shows the editors for the data, hints, CSS and labels.
@@ -733,9 +735,8 @@ extension:
   object: 'object'
   # Button opening the response in the full Arbitrary UI app. The app name stays as is.
   openInApp: 'Open in app'
-  # Tooltip of the Open in app button. {url} is the app's address, e.g. https://example.org; hints
-  # are display settings the user can add.
-  openInAppTitle: 'Open this response in the Arbitrary UI app ({url}), to edit it and give it hints, CSS and a theme. It passes straight from tab to tab, through no server.'
+  # Tooltip of the Open in app button. {url} is the app's address, e.g. https://example.org.
+  openInAppTitle: 'Open this response in the Arbitrary UI app ({url}), to edit it and change how it looks. It passes straight from tab to tab, through no server.'
   # Button opening the response's unformatted text in a new browser tab.
   openRaw: 'Open raw'
   openRawTitle: 'Open the response text in a new tab'
@@ -769,7 +770,7 @@ extension:
 # Names of file types in the browser's file-open dialog.
 files:
   # File type description in the browser's open-file dialog.
-  pickerData: 'Data files, with their hints, CSS and labels'
+  pickerData: 'Data files'
   # File type description in the browser's open-file dialog. Labels are translated column titles.
   pickerLabels: 'Labels'
 
@@ -1069,10 +1070,6 @@ menu:
   # Item in a column's menu: shows a chart of how the column's numbers are distributed (bars by
   # range).
   histogram: 'Histogram'
-  # Item in the Rows submenu: makes the table fill the window. 'Maximize' is a verb.
-  maximize: 'Maximize'
-  # Tooltip of the Maximize item in the Rows submenu; Esc is the key.
-  maximizeTitle: 'Fill the window with this table; Esc restores it'
   # Icon button at the top of a column's menu: keeps the column at the table's left edge while the
   # table scrolls sideways. 'Pin' is a verb. Its name, read by screen readers.
   pinLeft: 'Pin left'
@@ -1374,7 +1371,7 @@ settings:
   # Option in that dropdown: each table keeps its own default.
   pageSizeAuto: 'Automatic'
   # Tooltip on that dropdown: what it sets, and what overrides it.
-  pageSizeTitle: 'How many rows a table starts with on a page, unless its hints say otherwise'
+  pageSizeTitle: 'How many rows a table starts with on a page, unless configured otherwise.'
   # Label above the dropdown that chooses where a table puts its page buttons.
   pager: 'Page controls'
   # Option in that dropdown: the page buttons sit above the table.
@@ -1417,14 +1414,6 @@ sidebar:
   nameInvalid: 'Pick a name without / \ : * ? " < > |'
   # Error under a name field: a file or folder of that name is already in the folder.
   nameTaken: '“{name}” is already here: pick another name'
-  # Context menu item on a folder: a field opens in it to type the new file's name.
-  newFile: 'New file…'
-  # Screen-reader name of the field where the new file's name is typed.
-  newFileName: 'Name of the new file'
-  # Context menu item on a folder: a field opens in it to type the new subfolder's name.
-  newFolder: 'New folder…'
-  # Screen-reader name of the field where the new folder's name is typed.
-  newFolderName: 'Name of the new folder'
   # Context menu item on a file or folder: its name turns into a field to type a new one.
   rename: 'Rename…'
   # Screen-reader name of the field where a file or folder's new name is typed. {name} is the
@@ -1432,50 +1421,13 @@ sidebar:
   renameTo: 'New name for “{name}”'
   # Entry in the theme list: the preview with no theme applied.
   defaultLook: 'Default look'
-  # Tooltip on the Default look entry. CSS is the style sheet language; keep it.
-  defaultLookTitle: "The preview as it comes; a file's own CSS still applies"
   # Heading of the sidebar section listing sample documents.
   examples: 'Examples'
   # Screen-reader name of an icon button. A verb: removes {name} from the list. {name} is a file or
   # folder name, e.g. orders.csv.
   forget: 'Forget {name}'
-  # Tooltip on the icon button that removes {name} from the list. {name} is a file or folder name,
-  # e.g. orders.csv.
-  forgetTitle: 'Forget {name}: the file stays on disk'
-  # Message under an opened folder that contains no JSON, YAML or similar data files.
-  noDataFiles: 'No data files'
-  # Message when the search box matches no file.
-  noMatchingFiles: 'No matching files'
-  # Message in the Files section while nothing is opened.
-  noneOpened: 'Open a file or folder to keep it here between visits.'
-  # Tooltip on the Open files… button where the browser lets the page keep opened files (Chrome,
-  # Edge). Hints and CSS are the app's side files.
-  openFilesTitle: 'They stay listed between visits, with their hints and CSS saved beside them. Pick several to compare them side by side.'
   # Screen-reader name of an icon button. A verb: opens a folder picker.
   openFolder: 'Open folder'
-  # Tooltip on the icon button that opens a folder picker. Hints and CSS are the app's side files.
-  openFolderTitle: 'Open a folder: its data files, each with hints and CSS beside it'
-  # Small label at the end of a file or folder entry. The browser lost access to it; clicking
-  # restores access. A verb.
-  reconnect: 'reconnect'
-  # Tooltip on a file or folder entry whose access was lost. {name} is a file or folder name, e.g.
-  # orders.csv.
-  reconnectTitle: '{name}: click to let the page read it again'
-  # Tooltip on a folder entry that couldn't be listed: gone, renamed or refused since the last
-  # visit. {name} is the folder's name; {reason} the browser's, in English.
-  listFailedTitle: "{name}: couldn't list it ({reason}). Click to try again, or remove it from the list"
-  # Line under an opened folder naming its subfolders that couldn't be listed (the system refused,
-  # as Windows does for the old "My Music" links in Documents); the rest of the folder is listed.
-  # {names} are the subfolders' paths, comma-separated.
-  unlisted: "Couldn't list {names}: left out"
-  # Placeholder of the search box in the Files section.
-  searchFiles: 'Search files…'
-  # Message in the Files section where the browser only reads the files picked with Open files…
-  # (Safari, Firefox, any phone): it can't keep them listed, open a folder or write to a file.
-  unsupported: "Files open here once: this browser can't keep them listed, open a folder or save back to them. Chrome or Edge on a computer can."
-  # Screen-reader name of the sidebar listing files and examples, and of the icon button that
-  # shows or hides it.
-  documents: 'Documents'
 
 # Table view: toolbar, search, pager, column headings, footer totals, selection mode and grouped
 # (tree or comparison) rows.
@@ -1562,10 +1514,6 @@ table:
   # Column heading for the names (keys) of an object's entries, next to the Value column.
   key: 'Key'
   lastPage: 'Last page'
-  # Screen-reader name of the toolbar button that makes the table fill the window.
-  maximize: 'Maximize table'
-  # Tooltip of the toolbar button that makes the table fill the window.
-  maximizeTitle: 'Fill the window with this table'
   # Badge shown in a cell of a translation table where a value does not exist.
   missingCell: 'missing'
   # Toggle that hides complete rows of a translation table. {n} is the number of rows with something
@@ -1699,11 +1647,6 @@ value:
   clickToShorten: 'Click to shorten'
   # Tooltip on an inline image that is currently enlarged: clicking makes it small again.
   clickToShrink: 'Click to shrink'
-  # Icon button in the corner of a code block wider than its box: fills the window with the block.
-  # Its name, read by screen readers.
-  codeMaximize: 'Maximize code block'
-  # Tooltip on that button.
-  codeMaximizeTitle: 'Fill the window with this code block'
   # Toggle button in the corner of a code block wider than its box: breaks its long lines to fit.
   # Its name, read by screen readers.
   codeWrap: 'Wrap lines'
@@ -1715,9 +1658,8 @@ value:
   showAsTableTitle: 'Show the rows as a table, not as the file writes them'
   # Placeholder where an image could not be shown. {format} is the image type, e.g. PNG.
   damagedImage: '{format} image, damaged in export'
-  # Tooltip on a damaged image. The export is the program that produced the data file; base64 and
-  # hex are encodings and stay as is.
-  damagedImageTitle: "The export wrote the image's bytes as text and lost those that aren't valid text. Export the column as base64 or hex to see the image."
+  # Tooltip on a damaged image. The export is the program that produced the data file.
+  damagedImageTitle: "The export wrote the image's bytes as text and lost those that aren't valid text: it can't be shown."
   # Tooltip on a number under a key that only says "duration" (or elapsed, latency), and on the
   # mark on its column's heading: the data doesn't say whether it counts seconds or milliseconds.
   # "sourceUnit" is the hint's name and stays as is.
@@ -1755,7 +1697,7 @@ value:
   imageNotLoaded: 'An image online, not loaded: opening a file fetches nothing from the internet. Opens in your browser: {url}'
   # The same, where the display settings can turn images from the web on. The setting is quoted
   # as its checkbox reads.
-  imageNotLoadedSetting: 'An image on the web, not loaded: loading it would tell that site your IP address and that you opened this file. To show such images here, turn on “Load media from URLs in opened files” in the settings. Opens in your browser: {url}'
+  imageNotLoadedSetting: 'An image on the web, not loaded. To show such images here, turn on “Load media from URLs in opened files” in the settings. Opens in your browser: {url}'
   # Small link after a decoded value; hides the original encoded text. Lowercase on purpose.
   hideRaw: 'hide raw'
   # Tooltip: a text that looks like JSON is displayed as plain text, not parsed.
@@ -1850,7 +1792,7 @@ value:
   # Marker at the end of a truncated list. {n} is how many items are not shown.
   moreItems: '… {n} more'
   # An opened object whose every field the hints hide. {n} is how many, formatted.
-  allFieldsHidden: '{count, plural, one {Its only field is hidden by the hints} other {All {n} of its fields are hidden by the hints}}'
+  allFieldsHidden: '{count, plural, one {Its only field is hidden} other {All {n} of its fields are hidden}}'
   # Link text for deeply nested data. {depth} is a number, e.g. 8; "show" is a verb that expands it.
   nestedDeep: 'Nested {depth}+ levels deep · show'
   # Tooltip on a value shown as it is in the data because showing it properly failed. {reason} is the
@@ -1949,10 +1891,12 @@ wire:
 
 # Images, sounds and videos the data links to on the web.
 webMedia:
+  # Shown before what loads from the web: why the app asks first.
+  privacy: 'Loading files from sites sends them your IP and which file you loaded.'
   # Title of the dialog before an image, sound or video loads from the web. {host} is the site, e.g. example.com.
   title: 'Load from {host}?'
   # {kind} is image, sound or video; {host} the site it is on.
-  body: '{kind, select, image {This image} video {This video} sound {This sound} other {This sound}} is on {host}, not in your file. Loading it tells that site your IP address and that you opened this file.'
+  body: '{kind, select, image {This image} video {This video} sound {This sound} other {This sound}} is on {host}, not in your file.'
   # Button: loads just this one. {kind} as above.
   once: '{kind, select, image {Show this one} video {Play this one} sound {Play this one} other {Play this one}}'
   # Button: turns on loading images and sounds from the web for every file.
@@ -1964,12 +1908,12 @@ webMedia:
   # Checkbox in the display settings.
   setting: 'Load media from URLs in opened files'
   # Tooltip on that checkbox.
-  settingTitle: 'Off, each one asks first: loading it tells its site your IP address and that you opened this file'
+  settingTitle: 'Off, each one asks first.'
   # Over markdown whose images from the web aren't loaded. {n} is the count, formatted.
   imagesOffer: |-
     {count, plural,
-      one {{n} image from the web isn't shown: loading it tells its site your IP address and that you opened this file.}
-      other {{n} images from the web aren't shown: loading them tells their sites your IP address and that you opened this file.}}
+      one {{n} image from the web isn't shown.}
+      other {{n} images from the web aren't shown.}}
   # Button beside it: shows them on this page.
   imagesShow: '{count, plural, one {Show it} other {Show them}}'
 
@@ -1992,10 +1936,6 @@ changelog:
 document:
   # Name of the list of ways to show the document: Preview, Outline, Structure.
   showAs: 'Show as'
-  # Screen-reader name of the button above the document that makes it fill the window.
-  maximize: 'Maximize document'
-  # Tooltip on that button.
-  maximizeTitle: 'Fill the window with the whole document'
   # Heading of a markdown document's list of its headings, beside its text; each one a click
   # away. The reader can close it.
   onThisPage: 'On this page'

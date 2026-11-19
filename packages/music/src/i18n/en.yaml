@@ -168,7 +168,3 @@ music:
     bits: '{n}-bit'
     # Read by screen readers: the picture of the whole track. {top} is its highest frequency.
     picture: 'Spectrogram of the whole track, from 0 to {top}'
-    # Column headings of the songs' results.
-    song: 'Song'
-    format: 'Format'
-    result: 'Result'

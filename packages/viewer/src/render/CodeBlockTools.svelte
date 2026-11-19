@@ -85,8 +85,6 @@
 	<MaximizeButton
 		class="code-tool fill"
 		{maximized}
-		label={t('value.codeMaximize')}
-		title={t('value.codeMaximizeTitle')}
 		onclick={() => setMaximized(!maximized)}
 	/>
 {/if}

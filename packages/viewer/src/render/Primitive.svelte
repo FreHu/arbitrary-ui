@@ -408,10 +408,9 @@
 			href={f.href}
 			target="_blank"
 			rel="noreferrer noopener"
-			use:tooltip={t(
-				s.webMedia ? 'value.imageNotLoadedSetting' : 'value.imageNotLoaded',
-				{ url: f.title ?? f.href ?? '' }
-			)}
+			use:tooltip={s.webMedia
+				? `${t('webMedia.privacy')} ${t('value.imageNotLoadedSetting', { url: f.title ?? f.href ?? '' })}`
+				: t('value.imageNotLoaded', { url: f.title ?? f.href ?? '' })}
 		>
 			<IconImage
 				class="icon"

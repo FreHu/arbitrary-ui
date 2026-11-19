@@ -268,7 +268,7 @@
 		{#if offered('webMedia')}
 			<label
 				class="check-label check"
-				use:tooltip={t('webMedia.settingTitle')}
+				use:tooltip={`${t('webMedia.privacy')} ${t('webMedia.settingTitle')}`}
 			>
 				<input
 					type="checkbox"

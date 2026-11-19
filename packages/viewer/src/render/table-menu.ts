@@ -135,9 +135,9 @@ export function rowsItem(o: {
 				onclick: o.onselecting
 			},
 			{
-				label: o.maximized ? t('table.restoreSize') : t('menu.maximize'),
+				label: o.maximized ? t('table.restoreSize') : t('common.maximize'),
 				icon: o.maximized ? IconMinimize : IconMaximize,
-				title: t('menu.maximizeTitle'),
+				title: t('common.maximizeTitle'),
 				checked: o.maximized,
 				onclick: o.onmaximized
 			}

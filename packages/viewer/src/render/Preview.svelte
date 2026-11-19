@@ -480,8 +480,6 @@
 	<MaximizeButton
 		{maximized}
 		onclick={() => (maximized = !maximized)}
-		label={t('document.maximize')}
-		title={t('document.maximizeTitle')}
 		class="code-tool"
 	/>
 {/snippet}

@@ -146,7 +146,3 @@ music:
     bits: '{n} bitů'
     # Read by screen readers: the picture of the whole track. {top} is its highest frequency.
     picture: 'Spektrogram celé skladby, od 0 do {top}'
-    # Column headings of the songs' results.
-    song: 'Skladba'
-    format: 'Formát'
-    result: 'Výsledek'

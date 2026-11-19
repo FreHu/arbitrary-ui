@@ -146,7 +146,3 @@ music:
     bits: '{n} біт'
     # Read by screen readers: the picture of the whole track. {top} is its highest frequency.
     picture: 'Спектрограма всієї пісні, від 0 до {top}'
-    # Column headings of the songs' results.
-    song: 'Пісня'
-    format: 'Формат'
-    result: 'Результат'

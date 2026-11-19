@@ -84,9 +84,7 @@ describe('code blocks', () => {
 	it('fills the window with a block, and Esc puts it back', async () => {
 		const sql = frames()[0];
 		await userEvent.click(
-			page
-				.elementLocator(sql)
-				.getByRole('button', { name: 'Maximize code block' })
+			page.elementLocator(sql).getByRole('button', { name: 'Maximize' })
 		);
 		await expect.poll(maximized).toBe(sql);
 		expect(sql.getBoundingClientRect().width).toBeGreaterThan(850);
@@ -114,13 +112,13 @@ describe('code in a string', () => {
 					(b) => b.getAttribute('aria-label') ?? b.textContent?.trim()
 				)
 			)
-			.toEqual(['Wrap lines', 'Maximize code block', 'Copy']);
+			.toEqual(['Wrap lines', 'Maximize', 'Copy']);
 
 		await userEvent.click(page.getByRole('button', { name: 'Wrap lines' }));
 		expect(scrollsSideways(preOf(frame))).toBe(false);
 
 		await userEvent.click(
-			page.getByRole('button', { name: 'Maximize code block' })
+			page.elementLocator(frame).getByRole('button', { name: 'Maximize' })
 		);
 		await expect.poll(maximized).toBe(frame);
 		await userEvent.keyboard('{Escape}');

@@ -21,6 +21,15 @@ const shown = () =>
 			: 'document'
 	);
 
+const documentMaximize = () =>
+	page
+		.elementLocator(document.querySelector<HTMLElement>('.au-doc-tools')!)
+		.getByRole('button', { name: 'Maximize' });
+const tableMaximize = () =>
+	page
+		.elementLocator(document.querySelector<HTMLElement>('.au-table-block')!)
+		.getByRole('button', { name: 'Maximize' });
+
 describe('maximizing', () => {
 	const edits: unknown[][] = [];
 	renderOnce(() =>
@@ -28,7 +37,7 @@ describe('maximizing', () => {
 	);
 
 	it('keeps the larger page a maximized table shows out of the view’s changes: nothing to save', async () => {
-		await userEvent.click(page.getByRole('button', { name: 'Maximize table' }));
+		await userEvent.click(tableMaximize());
 		await expect
 			.poll(() => document.querySelector('.au-maximized'))
 			.toBeTruthy();
@@ -39,12 +48,10 @@ describe('maximizing', () => {
 	});
 
 	it('fills the window with the document; a table maximized in it lies over it, and Esc restores one at a time', async () => {
-		await userEvent.click(
-			page.getByRole('button', { name: 'Maximize document' })
-		);
+		await userEvent.click(documentMaximize());
 		expect(shown()).toEqual(['document']);
 
-		await userEvent.click(page.getByRole('button', { name: 'Maximize table' }));
+		await userEvent.click(tableMaximize());
 		expect(shown()).toEqual(['document', 'table']);
 
 		await userEvent.keyboard('{Escape}');
@@ -59,9 +66,7 @@ describe('maximizing', () => {
 	});
 
 	it('restores the document by its button too', async () => {
-		await userEvent.click(
-			page.getByRole('button', { name: 'Maximize document' })
-		);
+		await userEvent.click(documentMaximize());
 		await userEvent.click(page.getByRole('button', { name: 'Restore size' }));
 		expect(shown()).toEqual([]);
 	});
@@ -113,9 +118,7 @@ describe("the document's corner buttons", () => {
 
 		it('stay shown while the document fills the window, so Restore is there', async () => {
 			try {
-				await userEvent.click(
-					page.getByRole('button', { name: 'Maximize document' })
-				);
+				await userEvent.click(documentMaximize());
 				expect(shown()).toEqual(['document']);
 				// The pointer off the document (in the overlay's padding) and the keyboard off them.
 				await userEvent.hover(document.querySelector('.au-maximized')!, {

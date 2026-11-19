@@ -80,7 +80,7 @@ describe('a viewer', () => {
 
 	it('offers to fill the window with the document, except where it is all the window shows', async () => {
 		const maximize = () =>
-			document.querySelectorAll('[aria-label="Maximize document"]').length;
+			document.querySelectorAll('.au-doc-tools [aria-label="Maximize"]').length;
 		const shown = await render(Viewer, { doc: doc(CSV), host: {} });
 		await expect.poll(rows).toBe(3);
 		expect(maximize()).toBe(1);

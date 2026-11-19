@@ -45,7 +45,10 @@
 	>
 		{t('webMedia.title', { host })}
 	</h2>
-	<p class="body">{t('webMedia.body', { host, kind })}</p>
+	<p class="body">
+		{t('webMedia.privacy')}
+		{t('webMedia.body', { host, kind })}
+	</p>
 	<div class="answers">
 		<button
 			class="primary-button once"

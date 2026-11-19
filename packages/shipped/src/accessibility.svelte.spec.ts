@@ -276,7 +276,12 @@ describe('what a reader opens', () => {
 			async () => {
 				await page.getByRole('button', { name: 'Select rows' }).click();
 				await userEvent.keyboard('{ArrowDown}{Shift>}{ArrowDown}{/Shift}');
-				await page.getByRole('button', { name: 'Maximize table' }).click();
+				await page
+					.elementLocator(
+						document.querySelector<HTMLElement>('.au-table-block')!
+					)
+					.getByRole('button', { name: 'Maximize' })
+					.click();
 			}
 		);
 	});

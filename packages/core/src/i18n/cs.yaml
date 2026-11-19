@@ -21,6 +21,8 @@ common:
   # A table's rows, a noun: heading of the column listing each group's rows, and the submenu
   # with row selection and maximizing in a small table.
   rows: 'Řádky'
+  maximize: 'Maximalizovat'
+  maximizeTitle: 'Maximalizovat tuto část'
 
 # Names of the calculations (sum, average, …) a user can pick for a column when grouping rows.
 aggregate:
@@ -65,10 +67,10 @@ app:
   restoring: 'Otevírám vaše soubory…'
   # Tooltip on the path shown in the header, e.g. $.orders[3].customer: where the editor's cursor
   # is in the data. A click copies it; written as a key in the Hints tab, it applies to that value.
-  cursorPathTitle: 'Kde v datech je kurzor. Kliknutím zkopírujete; jako klíč v pokynech platí pro tuto hodnotu'
+  cursorPathTitle: 'Kde v datech je kurzor. Kliknutím zkopírujete; karta Pokyny to použije k pojmenování této hodnoty.'
   # Tooltip on the same place in a markdown document, where it names the heading the cursor is
   # under and what it is there ("Install › SQL"). {path} is its path, e.g. $.blocks[3].text[1].
-  cursorSectionTitle: 'Kde v dokumentu je kurzor; jeho cesta je {path}. Kliknutím cestu zkopírujete; jako klíč v pokynech platí pro tuto část'
+  cursorSectionTitle: 'Kde v dokumentu je kurzor: {path}. Kliknutím zkopírujete; karta Pokyny to použije k pojmenování této části.'
   # Group heading in the theme picker, above the themes that ship with the app (as opposed to themes
   # found in the user's folders).
   builtInThemes: 'Vestavěné'
@@ -124,13 +126,13 @@ app:
   # document as a standalone page.
   exportPage: 'Exportovat'
   # Tooltip on the Export button. "Hints" and "CSS" are names of the app's tabs.
-  exportPageTitle: 'Uložit jako jednu HTML stránku, která ukazuje tento dokument tak, jak vypadá tady, s nápovědami, CSS a motivem: řadí, filtruje a otevírá řádky i bez aplikace, offline'
+  exportPageTitle: 'Uložit jako jednu HTML stránku, která ukazuje tento dokument tak, jak vypadá tady: řadí, filtruje a otevírá řádky i bez aplikace, offline'
   # Screen-reader name and tooltip of the arrow beside Export that opens what to export as.
   exportChoices: 'Exportovat jako…'
   # Export choice: the document as one HTML page that sorts and filters.
-  exportAsPage: 'Stránka k prozkoumání'
+  exportAsPage: 'Interaktivní stránka'
   # Under that choice: what it is and who it's for.
-  exportAsPageHint: 'Jeden soubor, který otevře každý prohlížeč. Kdo ho dostane, může si ho sám řadit, filtrovat a kreslit z něj grafy. Když vám pošta HTML soubory nepropustí, nejdřív ho zazipujte.'
+  exportAsPageHint: 'Jeden soubor, který otevře každý prohlížeč, a přesto se v něm dá řadit, filtrovat a kreslit grafy.'
   # Export choice: what is on screen, through the browser’s print dialog.
   exportAsPdf: 'PDF'
   # Under that choice, and the Export button’s tooltip once it is picked.
@@ -138,14 +140,14 @@ app:
   # Export choice: the data and its hints, labels and CSS as separate files, zipped.
   exportAsFiles: 'Soubory k další práci'
   # Under that choice, and the Export button’s tooltip once it is picked.
-  exportAsFilesHint: 'Data s nápovědami, popisky a CSS v jednom ZIPu. Pro někoho, kdo používá Arbitrary UI. Maskované hodnoty zůstanou maskované.'
+  exportAsFilesHint: 'Data se soubory, které je upravují, v jednom ZIPu. Maskované hodnoty zůstanou maskované.'
   # The Export button’s label once the files are picked.
   exportFiles: 'ZIP'
   exportAsFields: 'Data s přidanými sloupci'
-  exportAsFieldsHint: 'Kopie datového souboru v jeho formátu, ve které jsou sloupce přidané nápovědami skutečnými poli. Pro tabulkové procesory a jiné programy. Nápovědy, CSS ani komentáře se nepřenesou. Maskované hodnoty zůstanou maskované.'
+  exportAsFieldsHint: 'Kopie dat s přidanými sloupci zapsanými jako skutečná pole, pro tabulkové procesory a jiné programy. Maskované hodnoty zůstanou maskované.'
   exportFields: 'Data'
   exportAsSchema: 'JSON Schema těchto dat'
-  exportAsSchemaHint: 'Co obsahuje které pole a která pole má každý řádek, u každého pravidla i z čeho vychází. Je-li otevřená složka s daty, uloží se vedle nich a data se podle něj kontrolují. Hodnoty, které vypadají jako chyby, zůstanou mimo.'
+  exportAsSchemaHint: 'Vytvořeno z toho, co aplikace rozpoznala. Hodnoty, které vypadají jako chyby, zůstanou mimo.'
   exportSchema: 'Schéma'
   schemaReplace: 'Data už schéma mají. Přepsat „{name}“ schématem vytvořeným z dat?'
   schemaWritten: '„{name}“ je uložené vedle dat. Stránka podle něj teď data kontroluje.'
@@ -240,8 +242,6 @@ app:
       other {…a # dalších}}
   # Header button with a tooltip next to it. A verb: opens the file picker.
   openFiles: 'Otevřít soubory…'
-  # Tooltip on the Open files button.
-  openFilesTitle: 'Otevřít soubory z disku. Vyberte jich víc a porovnejte je vedle sebe.'
   # Screen-reader name of the dropdown that picks what the bottom pane shows.
   paneBottom: 'Dolní panel'
   # Option in each pane's dropdown: the pane shows the editors for the data, hints, CSS and labels.
@@ -658,7 +658,7 @@ extension:
   openInApp: 'Otevřít v aplikaci'
   # Tooltip of the Open in app button. {url} is the app's address, e.g. https://example.org; hints
   # are display settings the user can add.
-  openInAppTitle: 'Otevřít tuto odpověď v aplikaci Arbitrary UI ({url}), kde ji můžete upravit a přidat pokyny, CSS a motiv. Předá se přímo z karty do karty, bez serveru.'
+  openInAppTitle: 'Otevřít tuto odpověď v aplikaci Arbitrary UI ({url}), kde ji můžete upravit a změnit, jak vypadá. Předá se přímo z karty do karty, bez serveru.'
   # Button opening the response's unformatted text in a new browser tab.
   openRaw: 'Otevřít text'
   openRawTitle: 'Otevřít text odpovědi na nové kartě'
@@ -693,7 +693,7 @@ extension:
 # Names of file types in the browser's file-open dialog.
 files:
   # File type description in the browser's open-file dialog.
-  pickerData: 'Datové soubory s pokyny, CSS a popisky'
+  pickerData: 'Datové soubory'
   # File type description in the browser's open-file dialog. Labels are translated column titles.
   pickerLabels: 'Popisky'
 
@@ -989,10 +989,6 @@ menu:
   # Item in a column's menu: shows a chart of how the column's numbers are distributed (bars by
   # range).
   histogram: 'Histogram'
-  # Item in the Rows submenu: makes the table fill the window. 'Maximize' is a verb.
-  maximize: 'Maximalizovat'
-  # Tooltip of the Maximize item in the Rows submenu; Esc is the key.
-  maximizeTitle: 'Roztáhnout tabulku na celé okno; Esc ji vrátí'
   # Icon button at the top of a column's menu: keeps the column at the table's left edge while the
   # table scrolls sideways. 'Pin' is a verb. Its name, read by screen readers.
   pinLeft: 'Připnout vlevo'
@@ -1282,7 +1278,7 @@ settings:
   # Option in that dropdown: each table keeps its own default.
   pageSizeAuto: 'Automaticky'
   # Tooltip on that dropdown: what it sets, and what overrides it.
-  pageSizeTitle: 'Kolik řádků má stránka tabulky na začátku, pokud pokyny neříkají jinak'
+  pageSizeTitle: 'Kolik řádků má stránka tabulky na začátku, pokud není nastaveno jinak.'
   # Label above the dropdown that chooses where a table puts its page buttons.
   pager: 'Ovládání stránek'
   # Option in that dropdown: the page buttons sit above the table.
@@ -1319,14 +1315,6 @@ sidebar:
   nameInvalid: 'Zvolte název bez / \ : * ? " < > |'
   # Error under a name field: a file or folder of that name is already in the folder.
   nameTaken: '„{name}“ už tu je: zvolte jiný název'
-  # Context menu item on a folder: a field opens in it to type the new file's name.
-  newFile: 'Nový soubor…'
-  # Screen-reader name of the field where the new file's name is typed.
-  newFileName: 'Název nového souboru'
-  # Context menu item on a folder: a field opens in it to type the new subfolder's name.
-  newFolder: 'Nová složka…'
-  # Screen-reader name of the field where the new folder's name is typed.
-  newFolderName: 'Název nové složky'
   # Context menu item on a file or folder: its name turns into a field to type a new one.
   rename: 'Přejmenovat…'
   # Screen-reader name of the field where a file or folder's new name is typed. {name} is the
@@ -1334,45 +1322,13 @@ sidebar:
   renameTo: 'Nový název pro „{name}“'
   # Entry in the theme list: the preview with no theme applied.
   defaultLook: 'Výchozí vzhled'
-  # Tooltip on the Default look entry. CSS is the style sheet language; keep it.
-  defaultLookTitle: 'Náhled tak, jak je; vlastní CSS souboru platí dál'
   # Heading of the sidebar section listing sample documents.
   examples: 'Příklady'
   # Screen-reader name of an icon button. A verb: removes {name} from the list. {name} is a file or
   # folder name, e.g. orders.csv.
   forget: 'Zapomenout {name}'
-  # Tooltip on the icon button that removes {name} from the list. {name} is a file or folder name,
-  # e.g. orders.csv.
-  forgetTitle: 'Zapomenout {name}: soubor na disku zůstane'
-  # Message under an opened folder that contains no JSON, YAML or similar data files.
-  noDataFiles: 'Žádné datové soubory'
-  # Message when the search box matches no file.
-  noMatchingFiles: 'Žádné odpovídající soubory'
-  # Message in the Files section while nothing is opened.
-  noneOpened: 'Otevřete soubor nebo složku a zůstanou tu i při další návštěvě.'
-  # Tooltip on the Open files… button where the browser lets the page keep opened files (Chrome,
-  # Edge). Hints and CSS are the app's side files.
-  openFilesTitle: 'Zůstanou v seznamu i při další návštěvě a jejich pokyny a CSS se ukládají vedle nich. Vyberte jich víc a porovnejte je vedle sebe.'
   # Screen-reader name of an icon button. A verb: opens a folder picker.
   openFolder: 'Otevřít složku'
-  # Tooltip on the icon button that opens a folder picker. Hints and CSS are the app's side files.
-  openFolderTitle: 'Otevřít složku: její datové soubory, každý s pokyny a CSS vedle sebe'
-  # Small label at the end of a file or folder entry. The browser lost access to it; clicking
-  # restores access. A verb.
-  reconnect: 'znovu připojit'
-  # Tooltip on a file or folder entry whose access was lost. {name} is a file or folder name, e.g.
-  # orders.csv.
-  reconnectTitle: '{name}: kliknutím povolíte stránce soubor znovu číst'
-  listFailedTitle: '{name}: složku se nepodařilo vypsat ({reason}). Kliknutím to zkusíte znovu, nebo ji ze seznamu odeberte'
-  unlisted: 'Nepodařilo se vypsat {names}: vynecháno'
-  # Placeholder of the search box in the Files section.
-  searchFiles: 'Hledat soubory…'
-  # Message in the Files section where the browser only reads the files picked with Open files…
-  # (Safari, Firefox, any phone): it can't keep them listed, open a folder or write to a file.
-  unsupported: 'Soubory se tu otevřou jen jednou: tento prohlížeč si je nezapamatuje, neotevře složku a neuloží do nich změny. Chrome nebo Edge na počítači to umí.'
-  # Screen-reader name of the sidebar listing files and examples, and of the icon button that
-  # shows or hides it.
-  documents: 'Dokumenty'
 
 # Table view: toolbar, search, pager, column headings, footer totals, selection mode and grouped
 # (tree or comparison) rows.
@@ -1468,10 +1424,6 @@ table:
   # Column heading for the names (keys) of an object's entries, next to the Value column.
   key: 'Klíč'
   lastPage: 'Poslední stránka'
-  # Screen-reader name of the toolbar button that makes the table fill the window.
-  maximize: 'Maximalizovat tabulku'
-  # Tooltip of the toolbar button that makes the table fill the window.
-  maximizeTitle: 'Roztáhnout tabulku na celé okno'
   # Badge shown in a cell of a translation table where a value does not exist.
   missingCell: 'chybí'
   # Toggle that hides complete rows of a translation table. {n} is the number of rows with something
@@ -1603,11 +1555,6 @@ value:
   clickToShorten: 'Kliknutím zkrátíte'
   # Tooltip on an inline image that is currently enlarged: clicking makes it small again.
   clickToShrink: 'Kliknutím zmenšíte'
-  # Icon button in the corner of a code block wider than its box: fills the window with the block.
-  # Its name, read by screen readers.
-  codeMaximize: 'Maximalizovat blok kódu'
-  # Tooltip on that button.
-  codeMaximizeTitle: 'Roztáhnout blok kódu na celé okno'
   # Toggle button in the corner of a code block wider than its box: breaks its long lines to fit.
   # Its name, read by screen readers.
   codeWrap: 'Zalamovat řádky'
@@ -1621,7 +1568,7 @@ value:
   damagedImage: 'Obrázek {format}, poškozený při exportu'
   # Tooltip on a damaged image. The export is the program that produced the data file; base64 and
   # hex are encodings and stay as is.
-  damagedImageTitle: 'Export zapsal bajty obrázku jako text a ztratil ty, které nejsou platným textem. Exportujte sloupec jako base64 nebo hex, abyste obrázek viděli.'
+  damagedImageTitle: 'Export zapsal bajty obrázku jako text a ztratil ty, které nejsou platným textem: nelze ho zobrazit.'
   # Tooltip on a number under a key that only says "duration" (or elapsed, latency), and on the
   # mark on its column's heading: the data doesn't say whether it counts seconds or milliseconds.
   # "sourceUnit" is the hint's name and stays as is.
@@ -1659,7 +1606,7 @@ value:
   imageNotLoaded: 'Obrázek na internetu, nenačtený: otevření souboru nic z internetu nestahuje. Otevře se v prohlížeči: {url}'
   # The same, where the display settings can turn images from the web on. The setting is quoted
   # as its checkbox reads.
-  imageNotLoadedSetting: 'Obrázek na webu, nenačtený: jeho načtení by tomu webu prozradilo vaši IP adresu a že jste tento soubor otevřeli. Aby se takové obrázky zobrazovaly tady, zapněte v nastavení „Načítat média z adres URL v otevřených souborech“. Otevře se v prohlížeči: {url}'
+  imageNotLoadedSetting: 'Obrázek na webu, nenačtený. Aby se takové obrázky zobrazovaly tady, zapněte v nastavení „Načítat média z adres URL v otevřených souborech“. Otevře se v prohlížeči: {url}'
   # Small link after a decoded value; hides the original encoded text. Lowercase on purpose.
   hideRaw: 'skrýt původní'
   # Tooltip: a text that looks like JSON is displayed as plain text, not parsed.
@@ -1741,7 +1688,7 @@ value:
   # Marker at the end of a truncated list. {n} is how many items are not shown.
   moreItems: '… dalších {n}'
   # An opened object whose every field the hints hide. {n} is how many, formatted.
-  allFieldsHidden: '{count, plural, one {Jeho jediné pole skrývají pokyny} few {Všechna {n} jeho pole skrývají pokyny} many {Všech {n} jeho polí skrývají pokyny} other {Všech {n} jeho polí skrývají pokyny}}'
+  allFieldsHidden: '{count, plural, one {Jeho jediné pole je skryté} few {Všechna {n} jeho pole jsou skrytá} many {Všech {n} jeho polí je skrytých} other {Všech {n} jeho polí je skrytých}}'
   # Link text for deeply nested data. {depth} is a number, e.g. 8; "show" is a verb that expands it.
   nestedDeep: 'Vnořeno {depth}+ úrovní · zobrazit'
   renderFailed: 'Tuto hodnotu se nepodařilo zobrazit, proto je taková, jak ji mají data: {reason}'
@@ -1829,10 +1776,12 @@ wire:
 
 # Images, sounds and videos the data links to on the web.
 webMedia:
+  # Shown before what loads from the web: why the app asks first.
+  privacy: 'Načítání souborů z webů jim posílá vaši IP adresu a který soubor jste načetli.'
   # Title of the dialog before an image, sound or video loads from the web. {host} is the site, e.g. example.com.
   title: 'Načíst z webu {host}?'
   # {kind} is image, sound or video; {host} the site it is on.
-  body: '{kind, select, image {Tento obrázek} video {Toto video} sound {Tento zvuk} other {Tento zvuk}} je na webu {host}, ne ve vašem souboru. Když ho načtete, ten web se dozví vaši IP adresu a že jste tento soubor otevřeli.'
+  body: '{kind, select, image {Tento obrázek} video {Toto video} sound {Tento zvuk} other {Tento zvuk}} je na webu {host}, ne ve vašem souboru.'
   # Button: loads just this one. {kind} as above.
   once: '{kind, select, image {Zobrazit jen tento} video {Přehrát jen toto} sound {Přehrát jen tento} other {Přehrát jen tento}}'
   # Button: turns on loading images and sounds from the web for every file.
@@ -1844,12 +1793,12 @@ webMedia:
   # Checkbox in the display settings.
   setting: 'Načítat média z adres URL v otevřených souborech'
   # Tooltip on that checkbox.
-  settingTitle: 'Vypnuto se každý nejdřív zeptá: když se načte, jeho web se dozví vaši IP adresu a že jste tento soubor otevřeli'
+  settingTitle: 'Vypnuto se každý nejdřív zeptá.'
   imagesOffer: |-
     {count, plural,
-      one {{n} obrázek z webu se nezobrazuje: když se načte, jeho web se dozví vaši IP adresu a že jste tento soubor otevřeli.}
-      few {{n} obrázky z webu se nezobrazují: když se načtou, jejich weby se dozví vaši IP adresu a že jste tento soubor otevřeli.}
-      other {{n} obrázků z webu se nezobrazuje: když se načtou, jejich weby se dozví vaši IP adresu a že jste tento soubor otevřeli.}}
+      one {{n} obrázek z webu se nezobrazuje.}
+      few {{n} obrázky z webu se nezobrazují.}
+      other {{n} obrázků z webu se nezobrazuje.}}
   imagesShow: '{count, plural, one {Zobrazit ho} other {Zobrazit je}}'
 
 # The list of what changed in the app, opened from the version in the status bar.
@@ -1871,10 +1820,6 @@ changelog:
 document:
   # Name of the list of ways to show the document: Preview, Outline, Structure.
   showAs: 'Zobrazit jako'
-  # Screen-reader name of the button above the document that makes it fill the window.
-  maximize: 'Maximalizovat dokument'
-  # Tooltip on that button.
-  maximizeTitle: 'Roztáhnout celý dokument na celé okno'
   # Heading of a markdown document's list of its headings, beside its text; each one a click
   # away. The reader can close it.
   onThisPage: 'Na této stránce'
