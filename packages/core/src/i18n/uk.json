@@ -147,6 +147,7 @@
 	"app.save": "Зберегти",
 	"app.saveBeside": "Зберегти поруч із файлом…",
 	"app.saveBesideTitle": "Браузер запитає, де зберегти ці {kind, select, hints {підказки} labels {підписи} css {стилі} other {стилі}}, і запропонує місце поруч із файлом. Далі вони зберігатимуться під час введення.",
+	"app.saveInFolderTitle": "The browser asks to let the app change files in this folder, then these {kind, select, hints {hints} labels {labels} css {styles} other {styles}} save beside the file as you type.",
 	"app.saved": "Збережено",
 	"app.savedTitle": "Дані збігаються з файлом",
 	"app.saveTitle": "Записати дані у файл (Ctrl+S)",

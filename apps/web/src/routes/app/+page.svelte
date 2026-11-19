@@ -5,6 +5,8 @@
 		startInBackground
 	} from '@arbitrary-ui/viewer/render/in-background';
 	import { SvelteMap } from 'svelte/reactivity';
+	import { isCodeFile } from '@arbitrary-ui/core/infer/wire';
+	import type { EditorLanguage } from '#web/editor/languages.ts';
 	import type { FolderFile as DiskFile } from '#web/workspace/folder.ts';
 	import {
 		FOLDER_MODES,
@@ -93,6 +95,7 @@
 	import { folderOf, linkInFolder } from '@arbitrary-ui/core/input/folder-path';
 	import { baseName, fileStem } from '@arbitrary-ui/core/input/file-name';
 	import {
+		isBinaryFile,
 		isDataFile,
 		isLabelsFile,
 		isSchemaOfAnother,
@@ -558,6 +561,8 @@
 		const { path, fragment } = target;
 		if (!path) return { folder: true };
 		if (o.files.some((f) => f.path === path)) {
+			// Listed, but nothing the app can show (a PDF, an archive).
+			if (isBinaryFile(baseName(path))) return { notShown: true };
 			await openLinked(at.id, path, fragment);
 			return { opened: true };
 		}
@@ -713,6 +718,7 @@
 				if (
 					lastFile
 					&& !startsHome
+					&& !address.place
 					&& !handedOff
 					&& !linkedExample
 					&& !ws.current
@@ -1526,6 +1532,21 @@
 			?? allExamples.find((e) => e.id === exampleId)?.file
 			?? (opened.length === 1 ? opened[0].name : undefined)
 	);
+	/** Source code shows as its text: the editor neither colours it as data nor formats it as JSON. */
+	const codeFile = $derived(!!dataName && isCodeFile(dataName));
+	/** What the data editor colours the text as. */
+	const dataLanguage = $derived.by((): EditorLanguage => {
+		if (codeFile) {
+			const ext = dataName?.split('.').pop()?.toLowerCase();
+			return ext === 'css' || ext === 'sql' ? ext : 'plaintext';
+		}
+		return textFormat === 'json'
+			|| textFormat === 'yaml'
+			|| textFormat === 'xml'
+			|| textFormat === 'markdown'
+			? textFormat
+			: 'plaintext';
+	});
 
 	/**
 	 * The last file read from its bytes: its document shows as read while the editor holds its
@@ -1820,6 +1841,8 @@
 	});
 	/** Where the current history entry is: going somewhere else is a step Back undoes. */
 	let placeNow = placeOf(location.search);
+	/** The address was written once since the visit began. */
+	let addressWritten = false;
 	/** Where Back or Forward went, while it opens: the address already names it, so it isn't written. */
 	let goingTo = $state<string>();
 	// Back and Forward show what the address they land on names.
@@ -1842,6 +1865,8 @@
 	// address), and the layout. Somewhere else is a new history entry, for Back; the layout changes
 	// in place.
 	$effect(() => {
+		// Until the remembered folders are listed, a folder on show has no name to write yet.
+		if (restoring) return;
 		const e = allExamples.find((x) => x.id === exampleId);
 		const search = addressQuery(location.search, {
 			example: linkWaiting || !e ? undefined : exampleLink(e),
@@ -1852,7 +1877,9 @@
 		});
 		if (goingTo !== undefined || search === location.search) return;
 		const place = placeOf(search);
-		const step = place !== placeNow && !restoring;
+		// What the visit opened on corrects the address it came with; only moving on is a step.
+		const step = place !== placeNow && addressWritten;
+		addressWritten = true;
 		placeNow = place;
 		// The page's own address with only its query changed: already resolved, and resolve() takes no query.
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
@@ -2241,7 +2268,9 @@
 				{#if ws.current && tab !== 'data' && needsPick[sidecarOf(tab)]}
 					<button
 						class="file-action small-label"
-						use:tooltip={t('app.saveBesideTitle', { kind: tab })}
+						use:tooltip={shownInFolder
+							? t('app.saveInFolderTitle', { kind: tab })
+							: t('app.saveBesideTitle', { kind: tab })}
 						onclick={startInBackground(async () => {
 							const side = tab;
 							const kind = sidecarOf(side);
@@ -2277,7 +2306,7 @@
 					</button>
 				{/if}
 				<!-- Monaco formats JSON only. -->
-				{#if !(tab === 'data' && textFormat !== 'json')}
+				{#if !(tab === 'data' && (textFormat !== 'json' || codeFile))}
 					<button
 						onclick={() => pane.of[tab]?.format()}
 						class="icon-button format"
@@ -2295,12 +2324,7 @@
 						bind:value={text}
 						{dark}
 						look="{display.look} {fonts}"
-						language={textFormat === 'json'
-						|| textFormat === 'yaml'
-						|| textFormat === 'xml'
-						|| textFormat === 'markdown'
-							? textFormat
-							: 'plaintext'}
+						language={dataLanguage}
 						onreveal={showInPreview}
 						oncursor={(offset) =>
 							(cursorPath = pathAt(text, offset, textFormat))}

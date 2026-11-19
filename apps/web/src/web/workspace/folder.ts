@@ -91,10 +91,12 @@ async function walkFiles(
 	return out.sort((a, b) => a.path.localeCompare(b.path));
 }
 
-export const listDataFiles = (
-	root: FileSystemDirectoryHandle,
-	limits?: Limits
-) => walkFiles(root, isDataFile, limits);
+/**
+ * Every file in the folder, as a file manager lists them: data, code and text open, the rest
+ * (isBinaryFile) shows in the list only. A file made elsewhere (`app.js`) doesn't vanish from it.
+ */
+export const listFiles = (root: FileSystemDirectoryHandle, limits?: Limits) =>
+	walkFiles(root, () => true, limits);
 
 /** The folder's `name.theme.css` files: themes of the reader's own. */
 export const listThemeFiles = (root: FileSystemDirectoryHandle) =>

@@ -147,6 +147,7 @@
 	"app.save": "Save",
 	"app.saveBeside": "Save beside the file…",
 	"app.saveBesideTitle": "The browser asks where to save these {kind, select, hints {hints} labels {labels} css {styles} other {styles}}, starting beside the file. After that they save as you type.",
+	"app.saveInFolderTitle": "The browser asks to let the app change files in this folder, then these {kind, select, hints {hints} labels {labels} css {styles} other {styles}} save beside the file as you type.",
 	"app.saved": "Saved",
 	"app.savedTitle": "The data matches its file",
 	"app.saveTitle": "Write the data to its file (Ctrl+S)",

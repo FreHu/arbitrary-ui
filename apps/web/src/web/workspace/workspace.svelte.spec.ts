@@ -1,7 +1,7 @@
 // The browser's private file system (OPFS) hands out the same handles as a folder a reader
 // picks, so folder logic runs here against it, without a picker.
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { listDataFiles, readSidecars, readText, writeSidecar } from './folder';
+import { listFiles, readSidecars, readText, writeSidecar } from './folder';
 import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 import {
 	deleteEntry,
@@ -95,26 +95,30 @@ async function fresh() {
 describe('a folder', () => {
 	beforeEach(fresh);
 
-	it('lists its data files, not their hints, CSS, or what lies in node_modules', async () => {
+	it('lists every file, its hints, CSS and code too, but not what lies in node_modules', async () => {
 		await file(root, 'orders.json', '[]');
 		await file(root, 'orders.hints.json', '{}');
 		await file(root, 'orders.css', '');
+		await file(root, 'app.js', '');
 		const sub = await root.getDirectoryHandle('exports', { create: true });
 		await file(sub, 'customers.json', '[]');
 		const deps = await root.getDirectoryHandle('node_modules', {
 			create: true
 		});
 		await file(deps, 'package.json', '{}');
-		const files = await listDataFiles(root);
+		const files = await listFiles(root);
 		expect(files.map((f) => f.path)).toEqual([
+			'app.js',
 			'exports/customers.json',
+			'orders.css',
+			'orders.hints.json',
 			'orders.json'
 		]);
-		expect(await files[0].dir.isSameEntry(sub)).toBe(true);
+		expect(await files[1].dir.isSameEntry(sub)).toBe(true);
 	});
 	it('stops at a file limit, for a folder opened by mistake', async () => {
 		for (let i = 0; i < 5; i++) await file(root, `f${i}.json`, '[]');
-		expect(await listDataFiles(root, { maxFiles: 3 })).toHaveLength(3);
+		expect(await listFiles(root, { maxFiles: 3 })).toHaveLength(3);
 	});
 	it('reads and writes hints and CSS beside a data file, and reads its labels by language', async () => {
 		await file(root, 'orders.json', '[]');
@@ -266,7 +270,11 @@ describe('the workspace', () => {
 		await file(root, 'orders.css', 'td{}');
 		const ws = await folderWorkspace();
 		expect(ws.opened[0]).toMatchObject({ access: 'granted' });
-		expect(ws.opened[0].files?.map((f) => f.path)).toEqual(['orders.json']);
+		expect(ws.opened[0].files?.map((f) => f.path)).toEqual([
+			'orders.css',
+			'orders.hints.json',
+			'orders.json'
+		]);
 		expect(await ws.load({ id: 'f', path: 'orders.json' })).toEqual({
 			text: '[1]',
 			file: expect.objectContaining({
@@ -434,8 +442,12 @@ describe('the workspace', () => {
 		await file(q3, 'orders.labels.json', '{"$[].id":{"cs":"Číslo"}}');
 		await file(q3, 'labels.json', '{"id":{"cs":"Kód"}}');
 		const ws = await folderWorkspace();
+		// Every file is listed; the labels open as files of their own, and still word the data.
 		expect(ws.opened[0].files?.map((f) => f.path)).toEqual([
-			'2026/q3/orders.json'
+			'2026/q3/labels.json',
+			'2026/q3/orders.json',
+			'2026/q3/orders.labels.json',
+			'labels.json'
 		]);
 		const read = await ws.load({ id: 'f', path: '2026/q3/orders.json' });
 		expect(read?.ownLabels).toBe('{"$[].id":{"cs":"Číslo"}}');

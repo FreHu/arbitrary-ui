@@ -147,6 +147,7 @@
 	"app.save": "Uložit",
 	"app.saveBeside": "Uložit vedle souboru…",
 	"app.saveBesideTitle": "Prohlížeč se zeptá, kam {kind, select, hints {pokyny} labels {popisky} css {styly} other {styly}} uložit, a nabídne místo vedle souboru. Potom se ukládají průběžně při psaní.",
+	"app.saveInFolderTitle": "The browser asks to let the app change files in this folder, then these {kind, select, hints {hints} labels {labels} css {styles} other {styles}} save beside the file as you type.",
 	"app.saved": "Uloženo",
 	"app.savedTitle": "Data odpovídají souboru",
 	"app.saveTitle": "Zapsat data do souboru (Ctrl+S)",

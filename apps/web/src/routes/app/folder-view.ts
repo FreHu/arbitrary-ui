@@ -1,6 +1,8 @@
 // A folder shown in the preview as a table of its files: what its links and rows do.
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { isOneOf, isPlainObject } from '@arbitrary-ui/core/infer/guards';
+import { baseName } from '@arbitrary-ui/core/input/file-name';
+import { isBinaryFile } from '@arbitrary-ui/core/input/sidecar';
 import type { Path } from '@arbitrary-ui/core/infer/hints';
 import type { RowActions } from '@arbitrary-ui/viewer/render/context';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
@@ -79,6 +81,7 @@ export function openInFolder(
 		return { failed: true };
 	}
 	if (listed.files.some((f) => f.path === path)) {
+		if (isBinaryFile(baseName(path))) return { notShown: true };
 		open(path, !!how?.beside);
 		return { opened: true };
 	}

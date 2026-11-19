@@ -276,6 +276,7 @@ app:
   # Tooltip on the Save beside the file button. {kind} chooses the word for what is saved: hints,
   # labels, or styles (CSS).
   saveBesideTitle: 'Prohlížeč se zeptá, kam {kind, select, hints {pokyny} labels {popisky} css {styly} other {styly}} uložit, a nabídne místo vedle souboru. Potom se ukládají průběžně při psaní.'
+  saveInFolderTitle: 'The browser asks to let the app change files in this folder, then these {kind, select, hints {hints} labels {labels} css {styles} other {styles}} save beside the file as you type.'
   # Button label above the editor, disabled: there is nothing to save. An adjective, not an action.
   saved: 'Uloženo'
   # Tooltip on the disabled Saved button.

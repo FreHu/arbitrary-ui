@@ -42,7 +42,7 @@ import {
 	namesIn,
 	renameIn,
 	listCatalogFiles,
-	listDataFiles,
+	listFiles,
 	listThemeFiles,
 	readFolderLabels,
 	readSidecars,
@@ -217,7 +217,7 @@ export class Workspace {
 			// One folder's three listings: what fails one fails them all.
 			// eslint-disable-next-line no-restricted-syntax
 			const [files, themeFiles, catalogFiles] = await Promise.all([
-				listDataFiles(dir, { emptyDirs, unlisted }),
+				listFiles(dir, { emptyDirs, unlisted }),
 				listThemeFiles(dir),
 				listCatalogFiles(dir)
 			]);

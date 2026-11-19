@@ -9,6 +9,7 @@ import { isOneOf } from '@arbitrary-ui/core/infer/guards';
 import { columnKey } from '@arbitrary-ui/core/infer/shape';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { settleAll } from '@arbitrary-ui/core/input/settle';
+import { isBinaryFile } from '@arbitrary-ui/core/input/sidecar';
 import type { FolderFile } from './folder.ts';
 
 /** One level as a table, every file as a tree, or one level as icons of a size. */
@@ -26,6 +27,8 @@ export interface FileRow {
 	modified?: string;
 	files?: number;
 	folder?: string;
+	/** A file the app lists but can't show (an archive, a program): its name is no link. */
+	binary?: true;
 }
 
 /** What reading a file's details tells beyond its name, by path. */
@@ -52,6 +55,10 @@ const typeOf = (name: string) => {
 	const dot = name.lastIndexOf('.');
 	return dot > 0 ? name.slice(dot + 1).toLowerCase() : '';
 };
+
+/** A file the app can't show, marked so its row has no link. */
+const unopened = (name: string) =>
+	isBinaryFile(name) ? { binary: true as const } : {};
 
 const byPath = (a: { path: string }, b: { path: string }) =>
 	a.path.localeCompare(b.path);
@@ -90,6 +97,7 @@ export function fileRows(
 			path,
 			...details.get(f.path),
 			type: typeOf(f.name),
+			...unopened(f.name),
 			folder: slash < 0 ? '' : path.slice(0, slash)
 		};
 	});
@@ -112,7 +120,8 @@ export function levelRows(
 			files.push({
 				path: rest,
 				...details.get(f.path),
-				type: typeOf(f.name)
+				type: typeOf(f.name),
+				...unopened(f.name)
 			});
 		else {
 			const name = rest.slice(0, slash);
@@ -175,13 +184,14 @@ const TYPE_ICONS: Record<string, TileIcon> = {
 	...Object.fromEntries(
 		Object.entries({
 			'file-json': 'json jsonc json5 ndjson jsonl geojson ipynb har',
-			'file-code': 'yaml yml xml toml ini html htm css js ts graphql gql sql',
-			table: 'csv tsv xlsx',
-			'file-text': 'md markdown txt log',
+			'file-code':
+				'yaml yml xml toml ini html htm css scss less js mjs cjs jsx ts mts cts tsx svelte vue graphql gql sql py rb go rs java kt c h cpp cs php sh ps1 bat lua',
+			table: 'csv tsv xlsx xls ods',
+			'file-text': 'md markdown txt log pdf docx doc odt rtf',
 			image: 'png jpg jpeg webp gif avif heic heif tif tiff bmp svg',
 			music: 'mp3 wav flac ogg oga opus m4a aac mid midi',
 			video: 'mp4 webm mov mkv',
-			archive: 'zip gz tar 7z'
+			archive: 'zip gz tgz tar 7z rar bz2 xz zst'
 		} satisfies Partial<Record<TileIcon, string>>).flatMap(([icon, types]) =>
 			types.split(' ').map((type) => [type, icon as TileIcon])
 		)
@@ -207,12 +217,14 @@ export function fileTableHints(mode: FolderMode): Hints {
 		path: {
 			label: t('sidebar.fileColumn'),
 			format: 'text',
-			linkTemplate: '{value}'
+			linkTemplate: '{value}',
+			linkUnless: columnKey('binary')
 		},
 		type: { label: t('sidebar.typeColumn'), icons: TYPE_ICONS },
 		modified: { label: t('sidebar.changedColumn'), dateFormat: 'relative' },
 		files: { label: t('sidebar.filesColumn') },
 		size: { label: t('sidebar.sizeColumn'), format: 'bytes' },
-		folder: { label: t('sidebar.folderColumn'), hidden: true }
+		folder: { label: t('sidebar.folderColumn'), hidden: true },
+		binary: { hidden: true }
 	};
 }

@@ -120,6 +120,7 @@ export interface MessageArgs {
 	'app.save': never;
 	'app.saveBeside': never;
 	'app.saveBesideTitle': { kind: 'css' | 'hints' | 'labels' };
+	'app.saveInFolderTitle': { kind: 'css' | 'hints' | 'labels' };
 	'app.saveTitle': never;
 	'app.saveView': never;
 	'app.saveViewAlways': never;
