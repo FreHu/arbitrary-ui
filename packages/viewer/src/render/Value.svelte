@@ -31,6 +31,7 @@
 	import { gridNumberFormat, hintAt, rootHintOf, settings } from './context';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import ListView from './ListView.svelte';
+	import TilesView from './TilesView.svelte';
 	import ObjectView from './ObjectView.svelte';
 	import Primitive from './Primitive.svelte';
 	import { pathKey } from './schema-index';
@@ -335,6 +336,12 @@
 				/>
 			{/if}
 		{/key}
+	{:else if shape.kind === 'tiles'}
+		<TilesView
+			items={value as Record<string, unknown>[]}
+			{path}
+			{hint}
+		/>
 	{:else if shape.kind === 'list'}
 		<ListView
 			items={value as unknown[]}

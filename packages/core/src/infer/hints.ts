@@ -102,8 +102,23 @@ const VIEWS = [
 	'json',
 	'code',
 	'graph',
-	'diff'
+	'diff',
+	'tiles'
 ] as const;
+/** The icons a tile can show for a value (see Hint.icons): a folder, and files by what they hold. */
+export const TILE_ICONS = [
+	'folder',
+	'file',
+	'file-text',
+	'file-json',
+	'file-code',
+	'table',
+	'image',
+	'music',
+	'video',
+	'archive'
+] as const;
+export type TileIcon = (typeof TILE_ICONS)[number];
 /** A built-in view, or one a plugin adds (see plugins.ts). */
 export type View = (typeof VIEWS)[number] | (string & {});
 /** The views a hint can name: the built-in ones and those installed plugins draw on request. */
@@ -239,6 +254,8 @@ export interface Hint {
 	to?: ColumnKey;
 	/** Chip colour per value, e.g. { "on hold": "warn" }. */
 	tones?: Record<string, NamedTone>;
+	/** With `view: "tiles"`: the icon a row's tile shows for this column's value, e.g. { "folder": "folder" }. */
+	icons?: Record<string, TileIcon>;
 	/** What a value reads as, e.g. { "P": "Paid" }; the value itself shows on hover. */
 	values?: Record<string, string>;
 	/** What the field means, on hover over its name. */
@@ -828,6 +845,14 @@ export function parseHints(text: string): ParsedHints {
 				case 'add':
 					if (Array.isArray(v) && v.every((c) => typeof c === 'string'))
 						hint[k] = v.map(columnKey);
+					else bad();
+					break;
+				case 'icons':
+					if (
+						isPlainObject(v)
+						&& Object.values(v).every((i) => isOneOf(TILE_ICONS, i))
+					)
+						hint.icons = v as Record<string, TileIcon>;
 					else bad();
 					break;
 				case 'tones':

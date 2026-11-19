@@ -14,6 +14,8 @@ import {
 	type Hint,
 	type Mask,
 	type NamedTone,
+	TILE_ICONS,
+	type TileIcon,
 	type SourceUnit
 } from './hints';
 import { MAX_DECIMALS } from './number-format';
@@ -261,6 +263,10 @@ const HINT_PROPERTIES = {
 				['object', 'Fields and their values'],
 				['chips', 'A list of simple values as chips'],
 				[
+					'tiles',
+					'A list of objects as tiles in a grid, as a file manager shows icons: each named by its `"title"` field, with a picture it holds or the icon its `"icons"` hint gives'
+				],
+				[
 					'json',
 					"Written out as JSON, coloured, with Copy, whatever the file's format"
 				],
@@ -406,6 +412,15 @@ const HINT_PROPERTIES = {
 					'A fixed table keyed by the currency the row\'s currency field names (currency, currencyCode, currency_code, curr, ccy): 1 unit of it is this many units of "to", e.g. { "CZK": 0.04 }'
 			}
 		}
+	},
+	icons: {
+		type: 'object',
+		additionalProperties: choices(
+			'The icon of the tiles with this value',
+			TILE_ICONS.map((i) => [i, i] as [TileIcon, string])
+		),
+		description:
+			'On a column, with "view": "tiles" on the list: the icon a row\'s tile shows for each value of it, e.g. { "folder": "folder", "json": "file-json" }; a tile whose row holds a picture shows the picture instead'
 	},
 	tones: {
 		type: 'object',

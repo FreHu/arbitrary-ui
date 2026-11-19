@@ -37,6 +37,8 @@ export type Shape =
 	/** `{ amount, currencyCode }`: one amount, shown as money (see moneyOf). */
 	| { kind: 'money' }
 	| { kind: 'list' }
+	/** Objects as tiles in a grid, as a file manager's icons (`view: "tiles"` only). */
+	| { kind: 'tiles' }
 	/** Shown as JSON text; `positional` when the data has no field names to show (see isPositional). */
 	| { kind: 'json'; positional?: boolean }
 	/** Written out as the file writes it (locate.ts sourceOf). */
@@ -334,6 +336,10 @@ export function shapeFor(
 		case 'chips':
 			return Array.isArray(value) && value.every(isPrimitive)
 				? { kind: 'chips' }
+				: auto;
+		case 'tiles':
+			return Array.isArray(value) && value.every(isPlainObject)
+				? { kind: 'tiles' }
 				: auto;
 		case 'table':
 		case 'graph':
