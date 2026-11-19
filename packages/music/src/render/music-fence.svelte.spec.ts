@@ -68,6 +68,41 @@ const block = (...lines: string[]) =>
 	`# Notes\n\n\`\`\`music\n${lines.join('\n')}\n\`\`\`\n`;
 
 describe('a music block in markdown', () => {
+	it('draws its waveform again, as the markdown is edited, without reading the song again', async () => {
+		await page.viewport(1200, 900);
+		/** A song that counts how often its whole bytes are read. */
+		class Counted extends Blob {
+			reads = 0;
+			override arrayBuffer() {
+				this.reads++;
+				return super.arrayBuffer();
+			}
+		}
+		const song = new Counted([await tone(1).arrayBuffer()]);
+		const localFile = (path: string) =>
+			Promise.resolve(path === 'night.wav' ? song : undefined);
+		const doc = (words: string) =>
+			parseMarkdown(`${words}\n\n${block('night.wav')}`);
+		const { rerender } = await render(Preview, {
+			value: doc('First draft'),
+			localFile
+		});
+		await expect
+			.poll(() => document.querySelector('.au-music .au-waveform'))
+			.toBeTruthy();
+		const before = song.reads;
+		const drawn = document.querySelector('.au-music .au-waveform');
+
+		await rerender({ value: doc('Second draft') });
+		await expect
+			.poll(() => document.querySelector('.au-music .au-waveform'))
+			.not.toBe(drawn);
+		await expect
+			.poll(() => document.querySelector('.au-music .au-waveform'))
+			.toBeTruthy();
+		expect(song.reads).toBe(before);
+	});
+
 	it('plays on while the markdown around it is edited', async () => {
 		await page.viewport(1200, 900);
 		// The status bar's player, which the web app shows: with none, the song stops with its page.
@@ -142,6 +177,61 @@ describe('a music block in markdown', () => {
 		await expect
 			.poll(() => document.querySelectorAll('.au-music .au-track').length)
 			.toBe(2);
+		// In the text's column, narrower than the page: the song keeps its width, the list goes
+		// above it, and the page's own list style stays out of the song list.
+		const song = document.querySelector('.au-music .au-audio')!;
+		const list = document.querySelector<HTMLElement>('.au-music .au-tracks')!;
+		expect(song.getBoundingClientRect().width).toBeGreaterThan(400);
+		expect(list.getBoundingClientRect().bottom).toBeLessThan(
+			song.getBoundingClientRect().top
+		);
+		expect(getComputedStyle(list).listStyleType).toBe('none');
+	});
+
+	it('plays, pauses and steps through the songs from over their list', async () => {
+		await show(block('songs/01 Morning.wav', 'songs/03 Evening.wav'));
+		const controls = page.getByRole('group', { name: 'Song playing' });
+		const current = () =>
+			document
+				.querySelector('.au-music .au-track[aria-current] .title')
+				?.textContent?.trim();
+		await expect.poll(current).toBe('01 Morning');
+		await controls.getByRole('button', { name: 'Next song' }).click();
+		await expect.poll(current).toBe('03 Evening');
+		await expect.poll(() => !player.el.paused || null).toBeTruthy();
+		await expect
+			.element(controls.getByRole('button', { name: 'Next song' }))
+			.toBeDisabled();
+		await controls.getByRole('button', { name: 'Pause' }).click();
+		await expect.poll(() => player.el.paused).toBe(true);
+	});
+
+	it('scrolls a long album in its own box above the song, the one playing kept in view', async () => {
+		const album = Array.from(
+			{ length: 16 },
+			(_, i) => `album/${String(i + 1).padStart(2, '0')}.wav`
+		);
+		const one = tone();
+		await page.viewport(1200, 900);
+		await render(Preview, {
+			value: parseMarkdown(block(...album)),
+			localFile: (path: string) =>
+				Promise.resolve(path.startsWith('album/') ? one : undefined)
+		});
+		const list = await expect
+			.poll(() => document.querySelectorAll('.au-music .au-track').length)
+			.toBe(16)
+			.then(() => document.querySelector<HTMLElement>('.au-music .au-tracks')!);
+		const song = document.querySelector('.au-music .au-audio')!;
+		// Its box ends well before sixteen rows would, and the song follows close under it.
+		expect(list.clientHeight).toBeLessThan(list.scrollHeight);
+		expect(song.getBoundingClientRect().top).toBeLessThan(700);
+
+		list.scrollTop = list.scrollHeight;
+		list.querySelectorAll<HTMLButtonElement>('.au-track')[15].click();
+		list.scrollTop = 0;
+		// The last one playing: the list brings it back into view.
+		await expect.poll(() => list.scrollTop).toBeGreaterThan(0);
 	});
 
 	it('plays only files in the opened folder: a link is named as skipped, never asked for', async () => {
@@ -223,7 +313,11 @@ describe("a music block's visualizer", () => {
 		await expect
 			.poll(() => document.querySelectorAll('.au-music .au-track').length)
 			.toBe(2);
-		await page.getByRole('button', { name: 'Play', exact: true }).click();
+		// The play over the list of songs, not the track's own.
+		await page
+			.getByRole('group', { name: 'Song playing' })
+			.getByRole('button', { name: 'Play' })
+			.click();
 		await expect
 			.poll(() => document.querySelector('.au-music .au-sound-picture'))
 			.toBeTruthy();

@@ -28,6 +28,7 @@
 	import { playbackNearby, queueNearby, type Queue } from './playback.svelte';
 	import { player } from './player.svelte';
 	import { shaderNearby } from './shader-nearby';
+	import { fileKey, inlineKey, keepPeaks, knownPeaks } from './peaks-cache';
 	import LyricText from './LyricText.svelte';
 	import QualityButton from './QualityButton.svelte';
 
@@ -174,31 +175,36 @@
 	);
 	const sung = $derived(nearby?.lines[nearby.current]);
 
-	async function draw(b: ArrayBuffer) {
-		if (b.byteLength <= MAX_DECODE)
-			try {
-				peaks = peaksFromBuffer(await decode(b));
-			} catch {
-				// Undecodable here (an unsupported codec): it may still play.
-			}
+	/** The waveform under `key`: drawn before, or read with `bytes` and decoded now. */
+	async function draw(key: string, bytes: () => Promise<ArrayBuffer>) {
+		const had = knownPeaks(key);
+		if (had) {
+			peaks = had;
+			return;
+		}
+		const b = await bytes();
+		if (b.byteLength > MAX_DECODE) return;
+		try {
+			peaks = peaksFromBuffer(await decode(b));
+			keepPeaks(key, peaks);
+		} catch {
+			// Undecodable here (an unsupported codec): it may still play.
+		}
 	}
 
 	// Audio in the data: its bytes from its data: or blob: URL.
 	$effect(() => {
 		if (!sound.inline || fetched) return;
 		fetched = true;
-		fetch(sound.src)
-			.then((r) => r.arrayBuffer())
-			.then(draw)
-			.catch(() => {});
+		const src = sound.src;
+		draw(inlineKey(src), async () => (await fetch(src)).arrayBuffer()).catch(
+			() => {}
+		);
 	});
 	// A file beside the data, once read.
 	$effect(() => {
 		const b = beside.blob;
-		if (b)
-			b.arrayBuffer()
-				.then(draw)
-				.catch(() => {});
+		if (b) draw(fileKey(sound.src, b), () => b.arrayBuffer()).catch(() => {});
 	});
 	// A play asked for before the file was read starts once it is.
 	$effect(() => {

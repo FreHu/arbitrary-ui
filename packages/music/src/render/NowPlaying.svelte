@@ -6,11 +6,8 @@
 	import ClockTime from './ClockTime.svelte';
 	import LyricText from './LyricText.svelte';
 	import { player } from './player.svelte';
-	import IconPause from '~icons/lucide/pause';
-	import IconPlay from '~icons/lucide/play';
-	import IconSkipBack from '~icons/lucide/skip-back';
-	import IconSkipForward from '~icons/lucide/skip-forward';
 	import IconX from '~icons/lucide/x';
+	import Transport from './Transport.svelte';
 
 	/**
 	 * The song the page's player is on, in the status bar while the reader works on other files:
@@ -46,31 +43,13 @@
 				alt=""
 			/>
 		{/if}
-		<button
-			class="icon-button previous"
-			aria-label={t('music.bar.previous')}
-			use:tooltip={t('music.bar.previousTitle')}
-			onclick={() => player.previous()}
-		>
-			<IconSkipBack aria-hidden="true" />
-		</button>
-		<button
-			class="icon-button"
-			aria-label={p.playing ? t('music.pause') : t('music.play')}
-			onclick={() => player.toggle()}
-		>
-			{#if p.playing}<IconPause aria-hidden="true" />{:else}<IconPlay
-					aria-hidden="true"
-				/>{/if}
-		</button>
-		<button
-			class="icon-button"
-			aria-label={t('music.bar.next')}
-			disabled={!player.hasNext}
-			onclick={() => player.next()}
-		>
-			<IconSkipForward aria-hidden="true" />
-		</button>
+		<Transport
+			playing={p.playing}
+			hasNext={player.hasNext}
+			onprevious={() => player.previous()}
+			ontoggle={() => player.toggle()}
+			onnext={() => player.next()}
+		/>
 		<div class="what">
 			<span
 				class="names"
@@ -139,6 +118,13 @@
 			width: 1rem;
 			height: 1rem;
 		}
+		/* The song before only where the bar has room for it. */
+		.now :global(.au-transport-previous) {
+			display: none;
+			@container (width >= 16rem) {
+				display: block;
+			}
+		}
 		.cover {
 			flex-shrink: 0;
 			width: 1.5rem;
@@ -205,8 +191,7 @@
 		.what,
 		.clock,
 		.lyric,
-		.cover,
-		.previous {
+		.cover {
 			display: none;
 		}
 		@container (width >= 12rem) {
@@ -215,7 +200,6 @@
 			}
 		}
 		@container (width >= 16rem) {
-			.previous,
 			.cover {
 				display: block;
 			}

@@ -24,6 +24,8 @@
 	import { onDestroy, untrack } from 'svelte';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	import IconAudioWaveform from '~icons/lucide/audio-waveform';
+	import IconMusic from '~icons/lucide/music';
+	import Transport from './Transport.svelte';
 	import type { Sound } from '../infer/audio';
 	import { AlbumCheck, provideAlbumCheck } from './quality-album.svelte';
 	import { pictureWidth } from './quality-check.svelte';
@@ -57,6 +59,24 @@
 	/** The track shown while the player is elsewhere. */
 	let shown = $state(0);
 	const at = $derived(page.mine ? player.at : shown);
+
+	let trackList = $state<HTMLElement>();
+	// The song playing stays in view where the list scrolls on its own, the next one too as one
+	// ends: the list's own scroll, never the page's, away from where the reader is.
+	$effect(() => {
+		const list = trackList;
+		const row = list?.children[at] as HTMLElement | undefined;
+		if (!list || !row || list.scrollHeight <= list.clientHeight) return;
+		const top = row.offsetTop;
+		if (
+			top < list.scrollTop
+			|| top + row.offsetHeight > list.scrollTop + list.clientHeight
+		)
+			list.scrollTo({
+				top: top - (list.clientHeight - row.offsetHeight) / 2,
+				behavior: 'smooth'
+			});
+	});
 
 	function play(i: number) {
 		shown = i;
@@ -142,123 +162,151 @@
 	bind:this={playlistEl}
 	style:--songs-width="{songsWidth}px"
 >
-	{#key at}
-		<ObjectView
-			value={tracks[at]}
-			path={[...path, at]}
-			depth={depth + 1}
-		/>
-	{/key}
-	<Splitter
-		bind:value={songsWidth}
-		min={240}
-		max={720}
-		reset={SONGS_WIDTH}
-		step={16}
-		at={(e) => (playlistEl?.getBoundingClientRect().right ?? 0) - e.clientX}
-		label={t('music.resizeSongs')}
-		title={appT('app.resizeSplitTitle')}
-		class="songs-splitter"
-	/>
-	<div
-		class="songs"
-		bind:this={songsBox}
-	>
-		{#if coverOf(tracks[at])}
-			<!-- The song playing, as its cover: large, over the list. -->
-			<img
-				class="now-cover"
-				src={coverOf(tracks[at])}
-				alt=""
+	<!-- Laid out by the playlist's own width: a container can't query itself. -->
+	<div class="layout">
+		{#key at}
+			<ObjectView
+				value={tracks[at]}
+				path={[...path, at]}
+				depth={depth + 1}
 			/>
-		{/if}
-		<p class="count">
-			<span aria-hidden="true">{caption.shown}</span>
-			<span class="sr-only">{caption.said}</span>
-		</p>
-		<ol class="au-tracks tracks">
-			{#each tracks as row, i (i)}
-				{@const cover = coverOf(row)}
-				{@const byline = bylineOf(row)}
-				{@const length = lengthOf(row)}
-				<li>
-					<button
-						class={['au-track track', i === at && 'current']}
-						aria-current={i === at || undefined}
-						onclick={() => play(i)}
-					>
-						<span class="number readout">
-							{#if i === at}<IconAudioLines
-									class="playing"
-									aria-hidden="true"
-								/>{:else}{i + 1}{/if}
-						</span>
-						<!-- A track without a cover keeps its slot, so the titles line up. -->
-						{#if cover}
-							<img
-								class="cover"
-								src={cover}
-								alt=""
-							/>
-						{:else if anyCover}
-							<span class="cover blank"></span>
-						{/if}
-						<span class="names">
-							<span class="title">
-								{titleOf(row)}
+		{/key}
+		<Splitter
+			bind:value={songsWidth}
+			min={240}
+			max={720}
+			reset={SONGS_WIDTH}
+			step={16}
+			at={(e) => (playlistEl?.getBoundingClientRect().right ?? 0) - e.clientX}
+			label={t('music.resizeSongs')}
+			title={appT('app.resizeSplitTitle')}
+			class="songs-splitter"
+		/>
+		<div
+			class="songs"
+			bind:this={songsBox}
+		>
+			{#if coverOf(tracks[at])}
+				<!-- The song playing, as its cover: large, over the list. -->
+				<img
+					class="now-cover"
+					src={coverOf(tracks[at])}
+					alt=""
+				/>
+			{/if}
+			<!-- The songs' own controls, over their list: in reach while the song is scrolled away. -->
+			<div class="head">
+				<div
+					class="transport"
+					role="group"
+					aria-label={t('music.bar.label')}
+				>
+					<Transport
+						playing={page.mine && player.playback.playing}
+						hasNext={at < tracks.length - 1}
+						onprevious={() =>
+							page.mine ? player.previous() : play(Math.max(0, at - 1))}
+						ontoggle={() => (page.mine ? player.toggle() : play(at))}
+						onnext={() => (page.mine ? player.next() : play(at + 1))}
+					/>
+				</div>
+				<p class="count">
+					<span aria-hidden="true">{caption.shown}</span>
+					<span class="sr-only">{caption.said}</span>
+				</p>
+			</div>
+			<ol
+				class="au-tracks tracks"
+				bind:this={trackList}
+			>
+				{#each tracks as row, i (i)}
+					{@const cover = coverOf(row)}
+					{@const byline = bylineOf(row)}
+					{@const length = lengthOf(row)}
+					<li>
+						<button
+							class={['au-track track', i === at && 'current']}
+							aria-current={i === at || undefined}
+							onclick={() => play(i)}
+						>
+							<span class="number readout">
+								{#if i === at}<IconAudioLines
+										class="playing"
+										aria-hidden="true"
+									/>{:else}{i + 1}{/if}
 							</span>
-							{#if byline}
-								<span class="byline">{byline}</span>
+							<!-- A track without a cover keeps its slot, so the titles line up. -->
+							{#if cover}
+								<img
+									class="cover"
+									src={cover}
+									alt=""
+								/>
+							{:else if anyCover}
+								<!-- No art of its own: a note in its place, so the titles still line up. -->
+								<span class="cover blank"><IconMusic aria-hidden="true" /></span
+								>
 							{/if}
-							{#if album.results[i]}
-								{@const q = album.results[i]}
-								<span class="quality">
-									{#if q.phase === 'done'}
-										<QualityBadge level={q.result.verdict.level} />
-										{findingText(q.result.verdict.findings[0], s.format.locale)}
-									{:else}
-										{notCheckedText(q, s.format.locale)}
-									{/if}
+							<span class="names">
+								<span class="title">
+									{titleOf(row)}
+								</span>
+								{#if byline}
+									<span class="byline">{byline}</span>
+								{/if}
+								{#if album.results[i]}
+									{@const q = album.results[i]}
+									<span class="quality">
+										{#if q.phase === 'done'}
+											<QualityBadge level={q.result.verdict.level} />
+											{findingText(
+												q.result.verdict.findings[0],
+												s.format.locale
+											)}
+										{:else}
+											{notCheckedText(q, s.format.locale)}
+										{/if}
+									</span>
+								{/if}
+							</span>
+							{#if length !== undefined}
+								<span class="length readout">
+									<ClockTime
+										seconds={length}
+										short={false}
+									/>
 								</span>
 							{/if}
-						</span>
-						{#if length !== undefined}
-							<span class="length readout">
-								<ClockTime
-									seconds={length}
-									short={false}
-								/>
-							</span>
-						{/if}
-					</button>
-				</li>
-			{/each}
-		</ol>
-		<!-- Under the songs, small: a step after listening, not the list's title. -->
-		<div class="tool-row album-check">
-			{#if album.at >= 0}
-				<span
-					class="readout"
-					aria-live="polite"
-					>{t('music.quality.checking', {
-						n: album.at + 1,
-						total: tracks.length
-					})}{album.check.phase === 'analysing' ? ` · ${percent}` : ''}</span
-				>
-				<button
-					class="tool-button compact"
-					onclick={() => album.cancel()}>{t('music.quality.cancel')}</button
-				>
-			{:else}
-				<button
-					class="check tool-button tool-icon-button compact"
-					use:tooltip={t('music.quality.checkAllTitle')}
-					onclick={checkAll}
-					><IconAudioWaveform aria-hidden="true" />{t(
-						'music.quality.checkAll'
-					)}</button
-				>
-			{/if}
+						</button>
+					</li>
+				{/each}
+			</ol>
+			<!-- Under the songs, small: a step after listening, not the list's title. -->
+			<div class="tool-row album-check">
+				{#if album.at >= 0}
+					<span
+						class="readout"
+						aria-live="polite"
+						>{t('music.quality.checking', {
+							n: album.at + 1,
+							total: tracks.length
+						})}{album.check.phase === 'analysing' ? ` · ${percent}` : ''}</span
+					>
+					<button
+						class="tool-button compact"
+						onclick={() => album.cancel()}>{t('music.quality.cancel')}</button
+					>
+				{:else}
+					<button
+						class="check tool-button tool-icon-button compact"
+						use:tooltip={t('music.quality.checkAllTitle')}
+						onclick={checkAll}
+						><IconAudioWaveform aria-hidden="true" />{t(
+							'music.quality.checkAll'
+						)}</button
+					>
+				{/if}
+			</div>
 		</div>
 	</div>
 </section>
@@ -268,6 +316,9 @@
 	@layer components {
 		.playlist {
 			container-type: inline-size;
+			min-width: 0;
+		}
+		.layout {
 			display: flex;
 			flex-direction: column;
 			gap: 1.5rem;
@@ -280,19 +331,22 @@
 			}
 		}
 		/* Only beside the song: stacked, the list takes the whole width. */
-		.playlist > :global(.songs-splitter) {
+		.layout > :global(.songs-splitter) {
 			display: none;
 			@container (width >= 64rem) {
 				display: block;
 				align-self: stretch;
 			}
 		}
+		/* Stacked, the songs come first, the one playing under them; beside it, they're right of it. */
 		.songs {
+			order: -1;
 			display: flex;
 			flex-direction: column;
 			gap: 0.25rem;
 			min-width: 0;
 			@container (width >= 64rem) {
+				order: 0;
 				position: sticky;
 				top: 0.5rem;
 				max-height: calc(100vh - 4rem);
@@ -323,15 +377,35 @@
 			line-height: var(--text-xs--line-height);
 			color: var(--color-ink-soft);
 		}
+		.head {
+			display: flex;
+			align-items: center;
+			gap: 0.5rem;
+			padding-inline: 0.25rem;
+		}
+		.transport {
+			display: flex;
+			gap: 0.125rem;
+		}
 		.count {
 			font-size: var(--text-xs);
 			line-height: var(--text-xs--line-height);
 			color: var(--color-muted);
 		}
+		/* Stacked over the song, a long album scrolls in its own box, so the player stays near;
+		   beside it, the whole column scrolls instead. */
 		.tracks {
+			/* What its rows' offsetTop is measured from. */
+			position: relative;
 			display: flex;
 			flex-direction: column;
 			max-width: 48rem;
+			max-height: 20rem;
+			overflow-y: auto;
+			@container (width >= 64rem) {
+				max-height: none;
+				overflow-y: visible;
+			}
 		}
 		.track {
 			display: flex;
@@ -368,7 +442,14 @@
 			border-radius: var(--radius-sm);
 			object-fit: cover;
 			&.blank {
+				display: grid;
+				place-items: center;
 				background-color: var(--color-tint);
+				color: var(--color-faint);
+				:global(svg) {
+					width: 45%;
+					height: 45%;
+				}
 			}
 		}
 		.names {

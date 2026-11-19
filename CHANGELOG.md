@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-19
 
+- A playlist in a markdown page shows its song and its list of songs in step at any width, instead of squeezing the song into a sliver beside the list, and without the page's list numbers. Where there's no room beside the song, the list comes first, the song playing under it, and a long album scrolls in its own box that keeps the song playing in view. A playlist has play, pause and the song before and after over its list, and a song without a cover shows a note in its place. A song's waveform comes back at once when the page is drawn again as you edit, rather than reading the whole song again.
 - A ` ```music ` block can name a visualizer of your own, a shader in Shadertoy's terms (`.frag`), as one more picture over its song. The **Claude md with a soundtrack** example has one.
 - Searching a markdown file finds each table cell once, where it shows: matches in how the file keeps a table (its cells again as markdown, a block's kind) are gone, and every match listed opens where it is.
 - In VS Code, a markdown file shows as its page only, with no Outline or Structure to pick, and its folded contents and the search and settings buttons share one line that stays at the top. The preview's top line stays at the top for every file, and the preview takes VS Code's editor background instead of a shade darker.
