@@ -8,6 +8,7 @@ import {
 import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
 import { video } from '../viewer';
 import { videoDocument } from '../infer/video';
+import { matroskaWithLines } from '../infer/video-testing';
 
 withPlugin(video);
 
@@ -122,5 +123,96 @@ describe('a video named in a table', () => {
 		await expect.element(page.getByText('S01E02.mkv')).toBeVisible();
 		expect(player()).toBeNull();
 		expect(reads).toBe(0);
+	});
+});
+
+describe('the subtitles inside a video file', () => {
+	const file = () =>
+		new Blob([
+			// Copied into a buffer of its own, which a Blob takes.
+			new Uint8Array(
+				matroskaWithLines({
+					tracks: [
+						{
+							type: 'subtitle',
+							codec: 'S_TEXT/UTF8',
+							number: 2,
+							language: 'en',
+							name: 'Signs',
+							forced: true
+						},
+						{
+							type: 'subtitle',
+							codec: 'S_TEXT/UTF8',
+							number: 3,
+							language: 'cs'
+						},
+						{
+							type: 'subtitle',
+							codec: 'S_TEXT/UTF8',
+							number: 4,
+							language: 'cze'
+						},
+						{
+							type: 'subtitle',
+							codec: 'S_TEXT/UTF8',
+							number: 5,
+							language: 'und'
+						}
+					],
+					lines: [
+						{
+							track: 2,
+							ms: 500,
+							text: 'HOTEL',
+							duration: 1000
+						},
+						{
+							track: 3,
+							ms: 1000,
+							text: 'Dobrý večer.',
+							duration: 1500
+						},
+						{
+							track: 4,
+							ms: 2000,
+							text: '<i>Kde je?</i>',
+							duration: 1000
+						}
+					]
+				})
+			)
+		]);
+	const tracks = () => [...(player()?.textTracks ?? [])];
+
+	it('are the player’s subtitle tracks by name or language, a forced one shown and read at once', async () => {
+		await show({ video: 'episode.mkv' }, { 'episode.mkv': file() });
+		await expect.poll(() => tracks().length).toBe(4);
+		expect(tracks().map((t) => [t.label, t.language, t.mode])).toEqual([
+			['Signs', 'en', 'showing'],
+			// Two named Czech: numbered.
+			['Czech (1)', 'cs', 'disabled'],
+			['Czech (2)', 'cze', 'disabled'],
+			['Subtitles 4', '', 'disabled']
+		]);
+		await expect.poll(() => tracks()[0].cues?.length).toBe(1);
+		expect(tracks()[0].cues![0]).toMatchObject({
+			startTime: 0.5,
+			endTime: 1.5,
+			text: 'HOTEL'
+		});
+	});
+
+	it('read a track from the file when the reader picks it', async () => {
+		await show({ video: 'episode.mkv' }, { 'episode.mkv': file() });
+		await expect.poll(() => tracks().length).toBe(4);
+		expect(tracks()[2].cues?.length ?? 0).toBe(0);
+		tracks()[2].mode = 'showing';
+		await expect.poll(() => tracks()[2].cues?.length).toBe(1);
+		expect(tracks()[2].cues![0]).toMatchObject({
+			startTime: 2,
+			endTime: 3,
+			text: '<i>Kde je?</i>'
+		});
 	});
 });

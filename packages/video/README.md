@@ -9,7 +9,7 @@ A plugin for Arbitrary UI ([what plugins are](../../docs/plugins.md)): a video f
   - the codecs of its picture and sound, and the sound's channels
   - every sound track and subtitle track, with its language and title, when there are several or any subtitles
 - What plays is what the browser decodes: H.264, VP8, VP9 and AV1 pictures, HEVC where the graphics card decodes it; AAC, Opus, Vorbis, FLAC and MP3 sound. A picture in MPEG-2, DivX/Xvid or ProRes doesn't play, and a note under the player says so. Dolby (AC-3, E-AC-3) and DTS sound play where the browser decodes them, which some do through Windows: the details name the codec either way.
-- Subtitles inside the file are listed, not shown in the player.
+- **Subtitles inside the file** (SRT, ASS and WebVTT in MKV; timed text and WebVTT in MP4) are in the player's captions menu, named by their title or language. A track is read from the file when you pick it, in a fraction of a second through the file's index; a forced track (signs, a line in another language) shows on its own. An MKV whose index leaves its subtitles out is read through once, with how much is done under the player. Picture subtitles (PGS, VobSub) are listed in the details only.
 - A `.webm` holding only sound opens as a song (the Music plugin's).
 - A path to a video file in data, in the opened folder, plays the same way; in a table cell it stays the path.
 

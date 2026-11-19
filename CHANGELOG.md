@@ -4,6 +4,8 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-19
 
+- A video's subtitles inside the file (SRT, ASS and WebVTT in MKV, timed text in MP4) are in the player's captions menu, each read from the file when picked; a forced track shows on its own.
+
 - A video file (MKV, WebM, MP4, MOV) plays in the preview, streamed from the file, above its length, size, codecs and subtitle tracks; a note says when the browser can't play it.
 
 - A video in a folder (MKV, MP4, MOV, AVI…) shows in its list without a link, rather than opening as text and failing as JSON.

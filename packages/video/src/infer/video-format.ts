@@ -3,6 +3,16 @@
 // their boxes (ISO/IEC 14496-12). Only the file's ends are read: a Matroska file's tracks sit at
 // its start, an MP4's `moov` box at its start or its end.
 import { ascii, u16be, u32be } from '@arbitrary-ui/core/infer/binary';
+import {
+	child,
+	boxes,
+	handlerOf,
+	languageOf,
+	moovOf,
+	SUBTITLE_HANDLERS,
+	type Box
+} from './boxes';
+import { elements, float, MKV, text, uint, type Element } from './ebml';
 
 export interface Track {
 	codec: string;
@@ -11,6 +21,10 @@ export interface Track {
 	/** The track's own title: `Director's commentary`, `SDH`. */
 	name?: string;
 	channels?: number;
+	/** Matroska's TrackNumber, which its blocks name. */
+	number?: number;
+	/** Matroska's FlagForced: shown whatever the reader picked (signs, a foreign line). */
+	forced?: boolean;
 }
 
 export interface VideoFormat {
@@ -66,86 +80,6 @@ const empty = (format: VideoFormat['format']): VideoFormat => ({
 
 // --- Matroska ---
 
-/** An EBML variable-length number at `at`: its value and length; `value` -1 is "unknown". */
-function vint(
-	b: Uint8Array,
-	at: number,
-	keepMarker: boolean
-): { value: number; length: number } | undefined {
-	const first = b[at];
-	if (first === undefined || first === 0) return undefined;
-	const length = Math.clz32(first) - 23;
-	if (at + length > b.length) return undefined;
-	let value = keepMarker ? first : first & (0xff >> length);
-	let allOnes = value === 0xff >> length;
-	for (let i = 1; i < length; i++) {
-		value = value * 256 + b[at + i];
-		allOnes &&= b[at + i] === 0xff;
-	}
-	return { value: !keepMarker && allOnes ? -1 : value, length };
-}
-
-interface Element {
-	id: number;
-	/** Where its content starts and ends; an unknown size runs to the end of what was read. */
-	start: number;
-	end: number;
-}
-
-/** The elements from `from` to `to`, in order, as far as the bytes go. */
-function* elements(b: Uint8Array, from: number, to: number) {
-	let at = from;
-	while (at < to) {
-		const id = vint(b, at, true);
-		const size = id && vint(b, at + id.length, false);
-		if (!id || !size) return;
-		const start = at + id.length + size.length;
-		const end = size.value < 0 ? to : Math.min(start + size.value, to);
-		yield {
-			id: id.value,
-			start,
-			end
-		} satisfies Element;
-		if (size.value < 0) return;
-		at = start + size.value;
-	}
-}
-
-const uint = (b: Uint8Array, e: Element) => {
-	let n = 0;
-	for (let i = e.start; i < e.end; i++) n = n * 256 + b[i];
-	return n;
-};
-
-const float = (b: Uint8Array, e: Element) => {
-	const v = new DataView(b.buffer, b.byteOffset + e.start, e.end - e.start);
-	return e.end - e.start === 4 ? v.getFloat32(0) : v.getFloat64(0);
-};
-
-const text = (b: Uint8Array, e: Element) =>
-	new TextDecoder().decode(b.subarray(e.start, e.end)).replace(/\0+$/, '');
-
-const MKV = {
-	docType: 0x4282,
-	segment: 0x18538067,
-	info: 0x1549a966,
-	timecodeScale: 0x2ad7b1,
-	duration: 0x4489,
-	tracks: 0x1654ae6b,
-	trackEntry: 0xae,
-	trackType: 0x83,
-	codecId: 0x86,
-	language: 0x22b59c,
-	languageBcp47: 0x22b59d,
-	name: 0x536e,
-	video: 0xe0,
-	pixelWidth: 0xb0,
-	pixelHeight: 0xba,
-	audio: 0xe1,
-	channels: 0x9f,
-	cluster: 0x1f43b675
-};
-
 /** Matroska's CodecIDs by the names people know them by. */
 const MKV_CODECS: [RegExp, string][] = [
 	[/^V_MPEG4\/ISO\/AVC/, 'H.264'],
@@ -176,13 +110,27 @@ const MKV_CODECS: [RegExp, string][] = [
 const mkvCodec = (id: string) =>
 	MKV_CODECS.find(([re]) => re.test(id))?.[1] ?? id;
 
-function matroska(b: Uint8Array): VideoFormat {
+/** A Matroska file's headers, and where its Segment's content starts (positions count from it). */
+export function matroskaHeaders(b: Uint8Array): {
+	format: VideoFormat;
+	segment?: Element;
+	/** Ticks per second of its timestamps. */
+	scale: number;
+	/** Where the SeekHead says each top-level element is, by ID, from the Segment's start. */
+	seeks: Map<number, number>;
+} {
 	const top = [...elements(b, 0, b.length)];
-	const docType = top[0]?.id === 0x1a45dfa3 ? docTypeOf(b, top[0]) : undefined;
+	const docType = top[0]?.id === MKV.header ? docTypeOf(b, top[0]) : undefined;
 	const out = empty(docType === 'webm' ? 'WebM' : 'Matroska');
 	const segment = top.find((e) => e.id === MKV.segment);
-	if (!segment) return out;
 	let scale = 1_000_000;
+	const seeks = new Map<number, number>();
+	if (!segment)
+		return {
+			format: out,
+			scale,
+			seeks
+		};
 	let duration: number | undefined;
 	for (const e of elements(b, segment.start, segment.end)) {
 		if (e.id === MKV.cluster) break;
@@ -194,10 +142,33 @@ function matroska(b: Uint8Array): VideoFormat {
 		if (e.id === MKV.tracks)
 			for (const t of elements(b, e.start, e.end))
 				if (t.id === MKV.trackEntry) mkvTrack(b, t, out);
+		if (e.id === MKV.seekHead)
+			for (const s of elements(b, e.start, e.end)) {
+				const [id, at] = seekOf(b, s);
+				if (id && at >= 0) seeks.set(id, at);
+			}
 	}
 	if (duration) out.duration = round((duration * scale) / 1e9);
-	return out;
+	return {
+		format: out,
+		segment,
+		scale: scale / 1e9,
+		seeks
+	};
 }
+
+/** A Seek entry: the ID of the element it points to, and its position from the Segment's start. */
+function seekOf(b: Uint8Array, seek: Element): [number, number] {
+	let id = 0;
+	let at = -1;
+	for (const f of elements(b, seek.start, seek.end)) {
+		if (f.id === MKV.seekId) id = uint(b, f);
+		if (f.id === MKV.seekPosition) at = uint(b, f);
+	}
+	return [id, at];
+}
+
+const matroska = (b: Uint8Array) => matroskaHeaders(b).format;
 
 function docTypeOf(b: Uint8Array, header: Element) {
 	for (const e of elements(b, header.start, header.end))
@@ -219,6 +190,9 @@ function mkvTrack(b: Uint8Array, entry: Element, out: VideoFormat) {
 	let bcp47: string | undefined;
 	for (const e of elements(b, entry.start, entry.end)) {
 		if (e.id === MKV.trackType) type = uint(b, e);
+		else if (e.id === MKV.trackNumber) track.number = uint(b, e);
+		else if (e.id === MKV.flagForced)
+			track.forced = uint(b, e) === 1 || undefined;
 		else if (e.id === MKV.codecId) track.codec = mkvCodec(text(b, e));
 		else if (e.id === MKV.language) language = text(b, e);
 		else if (e.id === MKV.languageBcp47) bcp47 = text(b, e);
@@ -240,55 +214,6 @@ function mkvTrack(b: Uint8Array, entry: Element, out: VideoFormat) {
 }
 
 // --- MP4 and QuickTime ---
-
-/** A file's bytes where they were read: its start, and its end for a large file. */
-interface Read {
-	head: Uint8Array;
-	tail?: Uint8Array;
-	size: number;
-}
-
-/** `length` bytes from `at` in the file, when they were read. */
-function slice(r: Read, at: number, length: number): Uint8Array | undefined {
-	if (at + length <= r.head.length) return r.head.subarray(at, at + length);
-	const tailFrom = r.size - (r.tail?.length ?? 0);
-	if (r.tail && at >= tailFrom && at + length <= r.size)
-		return r.tail.subarray(at - tailFrom, at - tailFrom + length);
-	return undefined;
-}
-
-interface Box {
-	type: string;
-	start: number;
-	end: number;
-}
-
-/** The boxes from `from` to `to` of `b`. */
-function* boxes(b: Uint8Array, from: number, to: number) {
-	let at = from;
-	while (at + 8 <= to) {
-		let size = u32be(b, at);
-		let header = 8;
-		if (size === 1) {
-			size = u32be(b, at + 8) * 2 ** 32 + u32be(b, at + 12);
-			header = 16;
-		} else if (size === 0) size = to - at;
-		if (size < header) return;
-		yield {
-			type: ascii(b, at + 4, 4),
-			start: at + header,
-			end: Math.min(at + size, to)
-		} satisfies Box;
-		at += size;
-	}
-}
-
-const child = (b: Uint8Array, box: Box, ...path: string[]): Box | undefined => {
-	let at: Box | undefined = box;
-	for (const type of path)
-		at &&= [...boxes(b, at.start, at.end)].find((x) => x.type === type);
-	return at;
-};
 
 /** Sample entries by the names people know them by. */
 const MP4_CODECS: Record<string, string> = {
@@ -325,27 +250,13 @@ function mp4(
 	head: Uint8Array,
 	end?: { tail: Uint8Array; size: number }
 ): VideoFormat {
-	const r: Read = {
+	const out = empty(ascii(head, 8, 4) === 'qt  ' ? 'QuickTime' : 'MP4');
+	const moov = moovOf({
 		head,
 		tail: end?.tail,
 		size: end?.size ?? head.length
-	};
-	const out = empty(ascii(head, 8, 4) === 'qt  ' ? 'QuickTime' : 'MP4');
-	let at = 0;
-	while (at + 16 <= r.size) {
-		const h = slice(r, at, 16);
-		if (!h) return out;
-		let size = u32be(h, 0);
-		if (size === 1) size = u32be(h, 8) * 2 ** 32 + u32be(h, 12);
-		else if (size === 0) size = r.size - at;
-		if (size < 8) return out;
-		if (ascii(h, 4, 4) === 'moov') {
-			const moov = slice(r, at, size);
-			if (moov) readMoov(moov, out);
-			return out;
-		}
-		at += size;
-	}
+	});
+	if (moov) readMoov(moov, out);
 	return out;
 }
 
@@ -364,22 +275,22 @@ function readMoov(b: Uint8Array, out: VideoFormat) {
 		if (trak.type === 'trak') mp4Track(b, trak, out);
 }
 
-function mp4Track(b: Uint8Array, trak: Box, out: VideoFormat) {
-	const hdlr = child(b, trak, 'mdia', 'hdlr');
+/** A track's first sample entry's type (`avc1`, `mp4a`, `tx3g`) and where it starts. */
+export function sampleEntryOf(b: Uint8Array, trak: Box) {
 	const stsd = child(b, trak, 'mdia', 'minf', 'stbl', 'stsd');
-	if (!hdlr || !stsd) return;
-	const handler = ascii(b, hdlr.start + 8, 4);
-	const entry = stsd.start + 8;
-	const type = ascii(b, entry + 4, 4);
-	const track: Track = { codec: MP4_CODECS[type] ?? type.trim() };
-	const mdhd = child(b, trak, 'mdia', 'mdhd');
-	if (mdhd) {
-		const packed = u16be(b, mdhd.start + (b[mdhd.start] === 1 ? 32 : 20));
-		const lang = [10, 5, 0]
-			.map((s) => String.fromCharCode(((packed >> s) & 31) + 0x60))
-			.join('');
-		if (/^[a-z]{3}$/.test(lang) && lang !== 'und') track.language = lang;
-	}
+	if (!stsd) return undefined;
+	const at = stsd.start + 8;
+	return { type: ascii(b, at + 4, 4), at };
+}
+
+function mp4Track(b: Uint8Array, trak: Box, out: VideoFormat) {
+	const handler = handlerOf(b, trak);
+	const entry = sampleEntryOf(b, trak);
+	if (!handler || !entry) return;
+	const track: Track = {
+		codec: MP4_CODECS[entry.type] ?? entry.type.trim(),
+		language: languageOf(b, trak)
+	};
 	if (handler === 'vide') {
 		const tkhd = child(b, trak, 'tkhd');
 		if (tkhd && out.width === undefined) {
@@ -387,11 +298,12 @@ function mp4Track(b: Uint8Array, trak: Box, out: VideoFormat) {
 			out.width = u32be(b, at) / 65536 || undefined;
 			out.height = u32be(b, at + 4) / 65536 || undefined;
 		}
-		out.video.push(track);
+		out.video.push(withoutEmpty(track));
 	} else if (handler === 'soun') {
-		track.channels = u16be(b, entry + 24) || undefined;
+		track.channels = u16be(b, entry.at + 24) || undefined;
 		out.audio.push(withoutEmpty(track));
-	} else if (/^(sbtl|subt|text|clcp)$/.test(handler)) out.subtitles.push(track);
+	} else if (SUBTITLE_HANDLERS.test(handler))
+		out.subtitles.push(withoutEmpty(track));
 }
 
 const round = (s: number) => Math.round(s * 1000) / 1000;

@@ -9,3 +9,13 @@ video:
     cantPlayPicture: "The browser can't play this video: its picture is {codec}, which it doesn't decode"
     # Under the player when only the sound plays.
     noPicture: "The browser plays only this video's sound: it can't decode its picture on this computer"
+    # Under the player while the subtitles the reader picked are read from the file.
+    subtitlesLoading: 'Loading subtitles…'
+    # The same, when the whole file has to be read to find them. {done} is how much, e.g. 40%.
+    subtitlesReading: 'Reading the whole file for its subtitles: {done}'
+    # Under the player when the subtitles inside the file couldn't be read.
+    subtitlesFailed: "Couldn't read the subtitles inside this file"
+    # A subtitle track in the player's captions menu that has no name or language. {n} is its number.
+    subtitleTrack: 'Subtitles {n}'
+    # The same name as another track's, numbered. {name} is the name, e.g. English; {n} its number among them.
+    subtitleTrackNumbered: '{name} ({n})'

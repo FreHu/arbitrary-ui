@@ -5,6 +5,9 @@
 	import type { VideoFormatted } from '../core';
 	import { t } from '../i18n/index';
 	import { undecodedPicture } from '../infer/video';
+	import type { SubtitleTrack } from '../infer/subtitles';
+	import { PlayerSubtitles } from './player-subtitles.svelte';
+	import { displayName, numberFormat } from '@arbitrary-ui/core/i18n/intl';
 
 	/**
 	 * A video file in the opened folder, played from it: the browser streams it as it plays, the
@@ -30,6 +33,38 @@
 		failed = false;
 		noPicture = false;
 	});
+
+	let player = $state<HTMLVideoElement>();
+	const subtitles = new PlayerSubtitles(
+		() => file.blob,
+		() => player,
+		subtitleLabel
+	);
+	const percent = $derived(numberFormat(s.format.locale, { style: 'percent' }));
+
+	/** The name the captions menu shows: the track's own, else its language's, else its number. */
+	const nameOf = (track: SubtitleTrack, i: number) =>
+		track.name
+		?? (track.language
+			&& displayName(s.format.locale, 'language', track.language))
+		?? track.language
+		?? t('video.player.subtitleTrack', { n: i + 1 });
+
+	/** Its name, numbered when another track has the same (two "English", one with sound effects). */
+	function subtitleLabel(
+		track: SubtitleTrack,
+		i: number,
+		all: SubtitleTrack[]
+	) {
+		const name = nameOf(track, i);
+		const same = all.filter((other, k) => nameOf(other, k) === name);
+		return same.length > 1
+			? t('video.player.subtitleTrackNumbered', {
+					name,
+					n: same.indexOf(track) + 1
+				})
+			: name;
+	}
 </script>
 
 {#if clamp}
@@ -39,16 +74,40 @@
 		{#if file.missing || file.failed}
 			<p class="note">{t('video.player.unreadable')}</p>
 		{:else}
-			<!-- Subtitles inside the file aren't read yet. -->
-			<!-- svelte-ignore a11y_media_has_caption -->
-			<video
-				controls
-				preload="metadata"
-				src={file.url}
-				style:aspect-ratio={ratio}
-				onerror={() => (failed = true)}
-				onloadedmetadata={(e) => (noPicture = e.currentTarget.videoWidth === 0)}
-			></video>
+			<!-- A new <video> per file: the subtitle tracks added to one stay on it. -->
+			{#key file.url}
+				<!-- Its captions are the file's own subtitles, added as tracks once read (PlayerSubtitles). -->
+				<!-- svelte-ignore a11y_media_has_caption -->
+				<video
+					bind:this={player}
+					controls
+					preload="metadata"
+					src={file.url}
+					style:aspect-ratio={ratio}
+					onerror={() => (failed = true)}
+					onloadedmetadata={(e) =>
+						(noPicture = e.currentTarget.videoWidth === 0)}
+				></video>
+			{/key}
+			{#if subtitles.loading}
+				<p
+					class="note"
+					role="status"
+				>
+					{subtitles.loading.share === undefined
+						? t('video.player.subtitlesLoading')
+						: t('video.player.subtitlesReading', {
+								done: percent.format(subtitles.loading.share)
+							})}
+				</p>
+			{:else if subtitles.failed}
+				<p
+					class="note"
+					role="status"
+				>
+					{t('video.player.subtitlesFailed')}
+				</p>
+			{/if}
 			{#if failed}
 				<p
 					class="note"

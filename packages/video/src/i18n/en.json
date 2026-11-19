@@ -2,5 +2,10 @@
 	"video.player.unreadable": "Couldn't read this video from the opened folder",
 	"video.player.cantPlay": "The browser can't play this video",
 	"video.player.cantPlayPicture": "The browser can't play this video: its picture is {codec}, which it doesn't decode",
-	"video.player.noPicture": "The browser plays only this video's sound: it can't decode its picture on this computer"
+	"video.player.noPicture": "The browser plays only this video's sound: it can't decode its picture on this computer",
+	"video.player.subtitlesLoading": "Loading subtitles…",
+	"video.player.subtitlesReading": "Reading the whole file for its subtitles: {done}",
+	"video.player.subtitlesFailed": "Couldn't read the subtitles inside this file",
+	"video.player.subtitleTrack": "Subtitles {n}",
+	"video.player.subtitleTrackNumbered": "{name} ({n})"
 }

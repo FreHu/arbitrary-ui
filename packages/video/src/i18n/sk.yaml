@@ -4,3 +4,8 @@ video:
     cantPlay: 'Prehliadač toto video nevie prehrať'
     cantPlayPicture: 'Prehliadač toto video nevie prehrať: obraz je vo formáte {codec}, ktorý nedekóduje'
     noPicture: 'Prehliadač prehráva iba zvuk tohto videa: jeho obraz na tomto počítači dekódovať nevie'
+    subtitlesLoading: 'Načítavajú sa titulky…'
+    subtitlesReading: 'Titulky sa hľadajú v celom súbore: {done}'
+    subtitlesFailed: 'Titulky v tomto súbore sa nepodarilo načítať'
+    subtitleTrack: 'Titulky {n}'
+    subtitleTrackNumbered: '{name} ({n})'

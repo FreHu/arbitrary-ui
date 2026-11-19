@@ -8,7 +8,9 @@ What it does for the reader is in [README.md](README.md); what a plugin may do i
 - `src/viewer.ts`: the plugin for the viewer: the player, and an opened video's layout (the player across the pane, its details below).
 - `src/infer/video-format.ts`: what the headers say, Matroska/WebM by EBML elements, MP4/QuickTime by boxes; `src/infer/video.ts`: the document, the extensions, the codecs Chromium doesn't decode.
 - `src/render/VideoValue.svelte`: the player, streaming the file through the host (`localFile`); `src/i18n/`: its words.
-- `src/infer/video-testing.ts`: builds Matroska and MP4 headers in specs.
+- `src/infer/subtitles.ts`: the text subtitles inside a file, read a track at a time: Matroska by its Cues index (else one read of the whole file), MP4 by its sample tables; `src/render/attach-subtitles.ts` adds them to the player as its own tracks, `player-subtitles.svelte.ts` keeps whether one is being read.
+- `src/infer/ebml.ts`, `src/infer/boxes.ts`: reading Matroska elements and MP4 boxes, for the headers and the subtitles.
+- `src/infer/video-testing.ts`: builds Matroska and MP4 files in specs, headers and subtitle lines (`matroskaWithLines`, `mp4WithLines`), and a reader that counts what it reads.
 
 ## Rules here
 

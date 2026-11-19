@@ -3,5 +3,10 @@ export interface MessageArgs {
 	'video.player.cantPlay': never;
 	'video.player.cantPlayPicture': { codec: string | number };
 	'video.player.noPicture': never;
+	'video.player.subtitleTrack': { n: string | number };
+	'video.player.subtitleTrackNumbered': { n: string | number; name: string | number };
+	'video.player.subtitlesFailed': never;
+	'video.player.subtitlesLoading': never;
+	'video.player.subtitlesReading': { done: string | number };
 	'video.player.unreadable': never;
 }
