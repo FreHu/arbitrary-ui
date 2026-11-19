@@ -40,6 +40,9 @@ declare namespace chrome {
 			msg:
 				import('./capture').BackgroundMessage | import('./capture').PanelMessage
 		): Promise<T>;
+		/** A file packaged with the extension, as a URL a page can fetch. */
+		getURL(path: string): string;
+		reload(): void;
 		onConnect: Event<(port: runtime.Port) => void>;
 		onInstalled: Event<() => void>;
 		onStartup: Event<() => void>;
