@@ -97,13 +97,15 @@ describe('isSchemaOfAnother', () => {
 });
 
 describe('a file the app can’t show', () => {
-	it('is an archive, a program, a font or an office document, by its name', () => {
+	it('is an archive, a program, a font, an office document or a video, by its name', () => {
 		for (const name of [
 			'a.zip',
 			'setup.EXE',
 			'Inter.woff2',
 			'report.pdf',
-			'b.xlsx'
+			'b.xlsx',
+			'The Night Manager - S02E05.mkv',
+			'clip.MP4'
 		])
 			expect(isBinaryFile(name)).toBe(true);
 	});

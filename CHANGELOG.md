@@ -4,6 +4,8 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-19
 
+- A video in a folder (MKV, MP4, MOV, AVI…) shows in its list without a link, rather than opening as text and failing as JSON.
+
 - Ogg Vorbis, Opus and M4A songs show their title, artist, album, track, cover and lyrics from their tags, as MP3 and FLAC songs do, in a playlist too when an M4A keeps its tags at the end of a long file.
 - **Text size** in the display settings makes everything in the preview larger or smaller, its tables and charts too, still lined up; in VS Code it scales the editor's font size.
 - A playlist in a markdown page shows its song and its list of songs in step at any width, instead of squeezing the song into a sliver beside the list, and without the page's list numbers. Where there's no room beside the song, the list comes first, the song playing under it, and a long album scrolls in its own box that keeps the song playing in view. A playlist has play, pause and the song before and after over its list, and a song without a cover shows a note in its place. A song's waveform comes back at once when the page is drawn again as you edit, rather than reading the whole song again.
