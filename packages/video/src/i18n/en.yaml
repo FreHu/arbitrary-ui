@@ -1,0 +1,11 @@
+# Video files: an opened video plays above what its file says about it.
+video:
+  player:
+    # Under the player when the file couldn't be read from the opened folder.
+    unreadable: "Couldn't read this video from the opened folder"
+    # Under the player when the browser can't play the file at all.
+    cantPlay: "The browser can't play this video"
+    # The same, when the reason is known. {codec} is the picture's format, e.g. MPEG-2.
+    cantPlayPicture: "The browser can't play this video: its picture is {codec}, which it doesn't decode"
+    # Under the player when only the sound plays.
+    noPicture: "The browser plays only this video's sound: it can't decode its picture on this computer"

@@ -1,0 +1,14 @@
+{
+	"name": "@arbitrary-ui/video",
+	"private": true,
+	"version": "0.0.1",
+	"type": "module",
+	"description": "A plugin: opens video files (MKV, WebM, MP4, MOV) as the video, streamed from the file, with what its headers say: length, size in pixels, the codecs of its picture, sound and subtitle tracks. `./core` for a host without the viewer, `./viewer` for one with it.",
+	"exports": {
+		"./*": "./src/*.ts"
+	},
+	"dependencies": {
+		"@arbitrary-ui/core": "*",
+		"@arbitrary-ui/viewer": "*"
+	}
+}

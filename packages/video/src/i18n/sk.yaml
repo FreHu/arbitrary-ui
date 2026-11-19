@@ -1,0 +1,6 @@
+video:
+  player:
+    unreadable: 'Toto video sa nepodarilo načítať z otvoreného priečinka'
+    cantPlay: 'Prehliadač toto video nevie prehrať'
+    cantPlayPicture: 'Prehliadač toto video nevie prehrať: obraz je vo formáte {codec}, ktorý nedekóduje'
+    noPicture: 'Prehliadač prehráva iba zvuk tohto videa: jeho obraz na tomto počítači dekódovať nevie'

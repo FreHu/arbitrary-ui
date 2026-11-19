@@ -250,7 +250,13 @@ async function openLinked(
 	column: vscode.ViewColumn | undefined
 ) {
 	const name = fileName(uri);
-	if (!isDataFile(name) || fileTypeOf(name)?.mime.startsWith('image/')) {
+	const mime = fileTypeOf(name)?.mime;
+	// A video goes to VS Code's own player: the webview would get the whole file as one message.
+	if (
+		!isDataFile(name)
+		|| mime?.startsWith('image/')
+		|| mime?.startsWith('video/')
+	) {
 		await vscode.commands.executeCommand('vscode.open', uri, column);
 		return;
 	}

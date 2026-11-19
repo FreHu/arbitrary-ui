@@ -303,10 +303,11 @@ describe('the editor in Open With…', () => {
 	});
 
 	// Markdown sits beside VS Code's own preview in Open With…; other text data has no such list.
-	it('opens markdown and each kind of file a shipped plugin reads from its bytes, and nothing else', () => {
+	// Not videos: the webview gets a file as one message, and a video is gigabytes.
+	it('opens markdown and each kind of file a shipped plugin reads from its bytes, but videos, and nothing else', () => {
 		const byBytes = shippedCore
 			.flatMap((p) => p.files ?? [])
-			.filter((f) => f.document)
+			.filter((f) => f.document && !f.mime.startsWith('video/'))
 			.flatMap((f) => f.extensions);
 		expect(editor.selector.map((s) => s.filenamePattern).sort()).toEqual(
 			[...byBytes, '.md', '.markdown'].map((e) => `*${e}`).sort()

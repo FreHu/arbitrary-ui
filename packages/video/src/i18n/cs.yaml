@@ -1,0 +1,6 @@
+video:
+  player:
+    unreadable: 'Toto video se nepodařilo načíst z otevřené složky'
+    cantPlay: 'Prohlížeč toto video neumí přehrát'
+    cantPlayPicture: 'Prohlížeč toto video neumí přehrát: obraz je ve formátu {codec}, který nedekóduje'
+    noPicture: 'Prohlížeč přehrává jen zvuk tohoto videa: jeho obraz na tomto počítači dekódovat neumí'

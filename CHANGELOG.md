@@ -4,6 +4,8 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-19
 
+- A video file (MKV, WebM, MP4, MOV) plays in the preview, streamed from the file, above its length, size, codecs and subtitle tracks; a note says when the browser can't play it.
+
 - A video in a folder (MKV, MP4, MOV, AVI…) shows in its list without a link, rather than opening as text and failing as JSON.
 
 - Ogg Vorbis, Opus and M4A songs show their title, artist, album, track, cover and lyrics from their tags, as MP3 and FLAC songs do, in a playlist too when an M4A keeps its tags at the end of a long file.
