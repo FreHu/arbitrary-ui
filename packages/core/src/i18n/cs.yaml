@@ -43,6 +43,9 @@ aggregate:
 
 # Main page of the web app: header toolbar, editor tabs, preview pane, banners and errors.
 app:
+  folderPath: 'Folder path'
+  folderMode: 'Show the folder as'
+  folderDetails: 'Details'
   restoring: 'Otevírám vaše soubory…'
   # Tooltip on the path shown in the header, e.g. $.orders[3].customer: where the editor's cursor
   # is in the data. A click copies it; written as a key in the Hints tab, it applies to that value.
@@ -1279,6 +1282,7 @@ settings:
 
 # Left sidebar: the opened files and folders, the examples and the themes.
 sidebar:
+  filesColumn: 'Files'
   fileColumn: 'Soubor'
   sizeColumn: 'Velikost'
   changedColumn: 'Změněno'

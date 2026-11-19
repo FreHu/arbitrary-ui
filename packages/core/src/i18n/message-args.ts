@@ -45,6 +45,9 @@ export interface MessageArgs {
 	'app.exportPdf': never;
 	'app.exportSchema': never;
 	'app.fileProblem': { error: string | number; file: string | number };
+	'app.folderDetails': never;
+	'app.folderMode': never;
+	'app.folderPath': never;
 	'app.fonts': never;
 	'app.fontsApp': never;
 	'app.fontsSystem': never;
@@ -559,6 +562,7 @@ export interface MessageArgs {
 	'sidebar.examples': never;
 	'sidebar.fileColumn': never;
 	'sidebar.files': never;
+	'sidebar.filesColumn': never;
 	'sidebar.folderColumn': never;
 	'sidebar.forget': { name: string | number };
 	'sidebar.forgetTitle': { name: string | number };

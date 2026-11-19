@@ -7,10 +7,12 @@
 	import { MediaQuery, SvelteMap } from 'svelte/reactivity';
 	import type { FolderFile as ListedFile } from '#web/workspace/folder.ts';
 	import {
-		fileRows,
+		FOLDER_MODES,
 		fileTableHints,
+		folderRows,
 		readDetails,
-		type FileDetails
+		type FileDetails,
+		type FolderMode
 	} from '#web/workspace/listing.ts';
 	import {
 		folderRowActions,
@@ -904,22 +906,37 @@
 	const folderDetails = new SvelteMap<string, FileDetails>();
 	let folderFailure = $state<string>();
 
-	const listingText = (id: string, dir: string) =>
-		JSON.stringify(
-			fileRows(
-				ws.opened.find((o) => o.entry.id === id)?.files ?? [],
+	const FOLDER_MODE_KEY = 'arbitrary-ui:folder-mode';
+	/** How folders show, the reader's last pick: one level at a time, or as a tree. */
+	let folderMode = $state<FolderMode>(
+		oneOf(load(FOLDER_MODE_KEY), FOLDER_MODES, 'details')
+	);
+
+	const listingText = ({ id, dir, mode }: ShownFolder) => {
+		const o = ws.opened.find((x) => x.entry.id === id);
+		return JSON.stringify(
+			folderRows(
+				mode,
+				{ files: o?.files ?? [], emptyDirs: o?.emptyDirs },
 				folderDetails.get(id),
 				dir
 			),
 			null,
 			2
 		);
+	};
 
-	/** Shows the files of `dir` in the opened folder `id`, at any depth, as a table to open them from. */
-	function showFolder(id: string, dir: string) {
+	/** Shows `dir` in the opened folder `id` as a table to open its files from, in the reader's mode. */
+	function showFolder(id: string, dir: string, mode = folderMode) {
 		const o = ws.opened.find((x) => x.entry.id === id);
 		if (!o?.files) return;
-		const body = listingText(id, dir);
+		folderMode = mode;
+		save(FOLDER_MODE_KEY, mode);
+		const body = listingText({
+			id,
+			dir,
+			mode
+		});
 		opened = [];
 		openedFolder = undefined;
 		guessed = [];
@@ -934,7 +951,7 @@
 		aboutOpened = undefined;
 		arrived = body;
 		text = body;
-		hintsText = JSON.stringify(fileTableHints(), null, 2);
+		hintsText = JSON.stringify(fileTableHints(mode), null, 2);
 		css = '';
 		labelsTexts = {};
 		ownLabelsText = undefined;
@@ -946,9 +963,25 @@
 		folderShown = {
 			id,
 			dir,
+			mode,
 			text: body
 		};
 	}
+
+	/** The folder on show and those above it, the opened folder first: where the reader can go up to. */
+	const folderTrail = $derived.by(() => {
+		const at = shownFolder;
+		if (!at) return [];
+		const name = ws.opened.find((o) => o.entry.id === at.id)?.entry.name ?? '';
+		const parts = at.dir ? at.dir.split('/') : [];
+		return [
+			{ name, dir: '' },
+			...parts.map((p, i) => ({
+				name: p,
+				dir: parts.slice(0, i + 1).join('/')
+			}))
+		];
+	});
 
 	/** The list of files each folder's details were last read for, by its id; not state. */
 	const detailsRead: Record<string, readonly ListedFile[] | undefined> = {};
@@ -966,7 +999,7 @@
 				})
 			);
 		}
-		const body = listingText(at.id, at.dir);
+		const body = listingText(at);
 		if (body === untrack(() => text)) return;
 		arrived = body;
 		text = body;
@@ -1951,8 +1984,47 @@
 					</button>
 				</Banner>
 			{/if}
-			{#if shownFolder && folderFailure}
-				<Banner tone="warn">{folderFailure}</Banner>
+			{#if shownFolder}
+				{@const at = shownFolder}
+				<nav
+					class="folder-bar"
+					aria-label={t('app.folderPath')}
+				>
+					<ol class="folder-trail">
+						{#each folderTrail as step, i (step.dir)}
+							<li>
+								{#if i === folderTrail.length - 1}
+									<span aria-current="page">{step.name}</span>
+								{:else}
+									<button
+										class="link"
+										onclick={() => showFolder(at.id, step.dir, at.mode)}
+									>
+										{step.name}
+									</button>
+								{/if}
+							</li>
+						{/each}
+					</ol>
+					<div
+						class="folder-modes"
+						role="group"
+						aria-label={t('app.folderMode')}
+					>
+						{#each FOLDER_MODES as mode (mode)}
+							<button
+								class="segment small-label"
+								aria-pressed={at.mode === mode}
+								onclick={() => showFolder(at.id, at.dir, mode)}
+							>
+								{mode === 'tree' ? t('table.tree') : t('app.folderDetails')}
+							</button>
+						{/each}
+					</div>
+				</nav>
+				{#if folderFailure}
+					<Banner tone="warn">{folderFailure}</Banner>
+				{/if}
 			{/if}
 			{#if ws.current && goneFromDisk}
 				<Banner tone="warn">
@@ -2087,8 +2159,12 @@
 						onviewedits={(e) => (viewEdits = e)}
 						openLink={shownFolder
 							? (href) =>
-									openInFolder(ws, shownFolder, href, (at) =>
-										inBackground(openDoc(at))
+									openInFolder(
+										ws,
+										shownFolder,
+										href,
+										(at) => inBackground(openDoc(at)),
+										(dir) => showFolder(shownFolder.id, dir, shownFolder.mode)
 									)
 							: openLinkedFile}
 						rowActions={shownFolder
@@ -2854,6 +2930,29 @@
 			display: flex;
 			align-items: center;
 			gap: 0.375rem;
+		}
+		.folder-bar {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 0.5rem;
+			padding: 0.375rem 0.75rem;
+			border-bottom: 1px solid var(--color-line);
+		}
+		.folder-trail {
+			display: flex;
+			flex-wrap: wrap;
+			min-width: 0;
+			font-size: var(--text-sm);
+			& li + li::before {
+				content: '›';
+				padding-inline: 0.375rem;
+				color: var(--color-muted);
+			}
+		}
+		.folder-modes {
+			display: flex;
+			flex-shrink: 0;
 		}
 		.arrangements {
 			display: none;

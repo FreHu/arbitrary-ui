@@ -47,6 +47,12 @@ aggregate:
 
 # Main page of the web app: header toolbar, editor tabs, preview pane, banners and errors.
 app:
+  # Screen-reader name of the path above a folder shown in the preview: the folder and those it's in.
+  folderPath: 'Folder path'
+  # Screen-reader name of the buttons that pick how a folder shows: Details or Tree.
+  folderMode: 'Show the folder as'
+  # Button: shows a folder's own files and subfolders as a table, one level at a time.
+  folderDetails: 'Details'
   # Status strip while the page restores the folders and the file opened last time.
   restoring: 'Opening your files…'
   # Tooltip on the path shown in the header, e.g. $.orders[3].customer: where the editor's cursor
@@ -1346,6 +1352,8 @@ settings:
 
 # Left sidebar: the opened files and folders, the examples and the themes.
 sidebar:
+  # Column heading in the file table: how many files a subfolder holds.
+  filesColumn: 'Files'
   # Column heading in the file table: the file's path in the folder.
   fileColumn: 'File'
   # Column heading in the file table: the file's size.
