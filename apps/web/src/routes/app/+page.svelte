@@ -18,6 +18,7 @@
 	import {
 		EXAMPLES_FOLDER,
 		isShownFolder,
+		joinPath,
 		folderRowActions,
 		openInFolder,
 		type ShownFolder
@@ -1052,6 +1053,24 @@
 				brand: false
 			}
 		};
+	}
+
+	const FOLDER_MODE_LABELS: Record<FolderMode, () => string> = {
+		details: () => t('app.folderDetails'),
+		tree: () => t('table.tree'),
+		icons: () => t('app.folderIcons')
+	};
+
+	/** A file a folder's table names by its path from the folder on show: a picture for its tile. */
+	async function inShownFolder(
+		at: ShownFolder,
+		path: string
+	): Promise<Blob | undefined> {
+		const full = joinPath(at.dir, path.replace(/^\.\//, ''));
+		const f = ws.opened
+			.find((o) => o.entry.id === at.id)
+			?.files?.find((x) => x.path === full);
+		return f?.handle.getFile();
 	}
 
 	/** Shows `dir` in the folder `id` as a table to open its files from, in the reader's mode. */
@@ -2144,7 +2163,7 @@
 								aria-pressed={at.mode === mode}
 								onclick={() => showFolder(at.id, at.dir, mode)}
 							>
-								{mode === 'tree' ? t('table.tree') : t('app.folderDetails')}
+								{FOLDER_MODE_LABELS[mode]()}
 							</button>
 						{/each}
 					</div>
@@ -2322,10 +2341,14 @@
 						log={textFormat === 'log'}
 						ownSearch={false}
 						{webMedia}
-						localFile={async (path) =>
-							opened.find((f) => f.name === path)?.file
-							?? (await ws.fileBeside(path))
-							?? (await besideExample?.beside?.[path.replace(/^\.\//, '')]?.())}
+						localFile={shownFolder
+							? (path) => inShownFolder(shownFolder, path)
+							: async (path) =>
+									opened.find((f) => f.name === path)?.file
+									?? (await ws.fileBeside(path))
+									?? (await besideExample?.beside?.[
+										path.replace(/^\.\//, '')
+									]?.())}
 						class="preview-fill"
 					/>{/key}
 			{:else}

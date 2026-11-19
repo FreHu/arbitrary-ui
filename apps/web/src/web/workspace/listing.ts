@@ -1,12 +1,12 @@
 // An opened folder's files as a document the viewer shows as a table: its subfolders and files
 // one level at a time (details), or every file below it nested by folder (tree).
-import type { Hints } from '@arbitrary-ui/core/infer/hints';
+import type { Hints, TileIcon } from '@arbitrary-ui/core/infer/hints';
 import { columnKey } from '@arbitrary-ui/core/infer/shape';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { settleAll } from '@arbitrary-ui/core/input/settle';
 import type { FolderFile } from './folder.ts';
 
-export const FOLDER_MODES = ['details', 'tree'] as const;
+export const FOLDER_MODES = ['details', 'tree', 'icons'] as const;
 export type FolderMode = (typeof FOLDER_MODES)[number];
 
 /**
@@ -163,6 +163,25 @@ export async function readDetails(
 	return new Map(read);
 }
 
+/** The icon a file's tile shows by its type: a folder, and files by what they hold. */
+const TYPE_ICONS: Record<string, TileIcon> = {
+	folder: 'folder',
+	...Object.fromEntries(
+		Object.entries({
+			'file-json': 'json jsonc json5 ndjson jsonl geojson ipynb har',
+			'file-code': 'yaml yml xml toml ini html htm css js ts graphql gql sql',
+			table: 'csv tsv xlsx',
+			'file-text': 'md markdown txt log',
+			image: 'png jpg jpeg webp gif avif heic heif tif tiff bmp svg',
+			music: 'mp3 wav flac ogg oga opus m4a aac mid midi',
+			video: 'mp4 webm mov mkv',
+			archive: 'zip gz tar 7z'
+		} satisfies Partial<Record<TileIcon, string>>).flatMap(([icon, types]) =>
+			types.split(' ').map((type) => [type, icon as TileIcon])
+		)
+	)
+};
+
 /**
  * How the rows show: each path a link to its file or subfolder; in the tree, nested by its
  * folders, the folder column there to group by.
@@ -171,7 +190,8 @@ export function fileTableHints(mode: FolderMode): Hints {
 	return {
 		$: {
 			order: ['path', 'type', 'modified', 'files', 'size'].map(columnKey),
-			...(mode === 'tree' && { tree: columnKey('path') })
+			...(mode === 'tree' && { tree: columnKey('path') }),
+			...(mode === 'icons' && { view: 'tiles', title: 'path' })
 		},
 		// Text, so a picture's path is a link to it rather than a picture of its own.
 		path: {
@@ -179,7 +199,7 @@ export function fileTableHints(mode: FolderMode): Hints {
 			format: 'text',
 			linkTemplate: '{value}'
 		},
-		type: { label: t('sidebar.typeColumn') },
+		type: { label: t('sidebar.typeColumn'), icons: TYPE_ICONS },
 		modified: { label: t('sidebar.changedColumn'), dateFormat: 'relative' },
 		files: { label: t('sidebar.filesColumn') },
 		size: { label: t('sidebar.sizeColumn'), format: 'bytes' },
