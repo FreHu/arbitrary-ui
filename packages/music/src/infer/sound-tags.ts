@@ -1,9 +1,16 @@
 // What a sound file says about itself: its tags (title, artist, album, cover…) and its stream
 // (sample rate, channels, bit depth, length), read from the bytes without a library. The formats
 // are small and specified: ID3v2 (id3.org, v2.2 to v2.4) and ID3v1 in MP3s, metadata blocks in
-// FLAC (xiph.org/flac/format.html) with Vorbis comments, and chunks in WAV (RIFF INFO).
-import { bytesToBase64 } from '@arbitrary-ui/core/infer/base64';
-import { ascii, u16le, u32be, u32le } from '@arbitrary-ui/core/infer/binary';
+// FLAC (xiph.org/flac/format.html) with Vorbis comments, Vorbis comments in Ogg Vorbis and Opus,
+// iTunes atoms in MP4/M4A, and chunks in WAV (RIFF INFO).
+import { base64ToBytes, bytesToBase64 } from '@arbitrary-ui/core/infer/base64';
+import {
+	ascii,
+	find,
+	u16le,
+	u32be,
+	u32le
+} from '@arbitrary-ui/core/infer/binary';
 
 export interface SoundTags {
 	title?: string;
@@ -295,41 +302,172 @@ function readFlac(b: Uint8Array, out: SoundTags, rest: Record<string, string>) {
 			out.channels = ((block[12] >> 1) & 7) + 1;
 			out.bitDepth = (((block[12] & 1) << 4) | (block[13] >> 4)) + 1;
 			total = (block[13] & 0x0f) * 2 ** 32 + u32be(block, 14);
-		} else if (type === 4) {
-			let p = 4 + u32le(block, 0);
-			const count = u32le(block, p);
-			p += 4;
-			for (let i = 0; i < count && p + 4 <= block.length; i++) {
-				const n = u32le(block, p);
-				const entry = new TextDecoder().decode(
-					block.subarray(p + 4, p + 4 + n)
-				);
-				p += 4 + n;
-				const eq = entry.indexOf('=');
-				if (eq < 1) continue;
-				const name = entry.slice(0, eq);
-				const value = entry.slice(eq + 1).trim();
-				if (!value) continue;
-				const key = name.toUpperCase();
-				const field = VORBIS_FIELDS[key];
-				if (key === 'TRACKTOTAL' || key === 'TOTALTRACKS') tracks = value;
-				else if (field && !out[field]) Object.assign(out, { [field]: value });
-				else if (!field) rest[name.toLowerCase()] = value;
-			}
-		} else if (type === 6 && !out.cover) {
-			let p = 4;
-			const mimeLength = u32be(block, p);
-			const mime = ascii(block, p + 4, mimeLength);
-			p += 4 + mimeLength;
-			p += 4 + u32be(block, p) + 16;
-			const size = u32be(block, p);
-			out.cover = dataUri(mime, block.subarray(p + 4, p + 4 + size));
-		}
+		} else if (type === 4) tracks = readVorbisComment(block, out, rest);
+		else if (type === 6) out.cover ??= flacPicture(block);
 		if (last) break;
 	}
+	withTrackCount(out, tracks);
+	if (total && out.sampleRate) out.duration = total / out.sampleRate;
+}
+
+/** "8" and a count of 9 as "8/9". */
+function withTrackCount(out: SoundTags, tracks: string | undefined) {
 	if (out.track && tracks && !out.track.includes('/'))
 		out.track = `${out.track}/${tracks}`;
-	if (total && out.sampleRate) out.duration = total / out.sampleRate;
+}
+
+/** A FLAC picture block (type, MIME, description, size, colours, then the image) as a data: URI. */
+function flacPicture(block: Uint8Array): string {
+	let p = 4;
+	const mimeLength = u32be(block, p);
+	const mime = ascii(block, p + 4, mimeLength);
+	p += 4 + mimeLength;
+	p += 4 + u32be(block, p) + 16;
+	const size = u32be(block, p);
+	return dataUri(mime, block.subarray(p + 4, p + 4 + size));
+}
+
+/**
+ * Vorbis comments (xiph.org/vorbis/doc/v-comment.html), as FLAC, Ogg Vorbis and Opus carry them:
+ * a vendor string, then `NAME=value` entries. Returns the album's track count, when written.
+ */
+function readVorbisComment(
+	block: Uint8Array,
+	out: SoundTags,
+	rest: Record<string, string>
+): string | undefined {
+	let tracks: string | undefined;
+	let p = 4 + u32le(block, 0);
+	const count = u32le(block, p);
+	p += 4;
+	for (let i = 0; i < count && p + 4 <= block.length; i++) {
+		const n = u32le(block, p);
+		const entry = new TextDecoder().decode(block.subarray(p + 4, p + 4 + n));
+		p += 4 + n;
+		const eq = entry.indexOf('=');
+		if (eq < 1) continue;
+		const name = entry.slice(0, eq);
+		const value = entry.slice(eq + 1).trim();
+		if (!value) continue;
+		const key = name.toUpperCase();
+		const field = VORBIS_FIELDS[key];
+		if (key === 'TRACKTOTAL' || key === 'TOTALTRACKS') tracks = value;
+		// Ogg's cover: a FLAC picture block in base64.
+		else if (key === 'METADATA_BLOCK_PICTURE') {
+			try {
+				out.cover ??= flacPicture(base64ToBytes(value));
+			} catch {
+				// Not base64: no cover.
+			}
+		} else if (field && !out[field]) Object.assign(out, { [field]: value });
+		else if (!field) rest[name.toLowerCase()] = value;
+	}
+	return tracks;
+}
+
+/**
+ * Ogg (rfc3533): pages of lacing segments that join into packets. The comment header is the
+ * second packet, `\x03vorbis` or `OpusTags` then Vorbis comments; it spans pages when it holds a
+ * cover.
+ */
+function readOgg(b: Uint8Array, out: SoundTags, rest: Record<string, string>) {
+	const packets: Uint8Array[] = [];
+	let packet: number[] = [];
+	for (let at = 0; packets.length < 2 && ascii(b, at, 4) === 'OggS';) {
+		const segments = b[at + 26];
+		let p = at + 27 + segments;
+		for (let s = 0; s < segments && packets.length < 2; s++) {
+			const n = b[at + 27 + s];
+			// Spread in slices: a cover runs to megabytes, past what one push takes as arguments.
+			for (let i = p; i < p + n; i += 0x8000)
+				packet.push(...b.subarray(i, Math.min(p + n, i + 0x8000)));
+			p += n;
+			if (n < 255) {
+				packets.push(Uint8Array.from(packet));
+				packet = [];
+			}
+		}
+		at = p;
+	}
+	const head = packets[1];
+	if (!head) return;
+	const marker = ['\x03vorbis', 'OpusTags'].find(
+		(m) => ascii(head, 0, m.length) === m
+	);
+	if (marker)
+		withTrackCount(
+			out,
+			readVorbisComment(head.subarray(marker.length), out, rest)
+		);
+}
+
+/** iTunes-style MP4 tags: atoms under `ilst` named as these, each holding a `data` atom. */
+const MP4_FIELDS: Record<string, Field> = {
+	'\xa9nam': 'title',
+	'\xa9ART': 'artist',
+	'\xa9alb': 'album',
+	aART: 'albumArtist',
+	'\xa9wrt': 'composer',
+	'\xa9day': 'year',
+	'\xa9gen': 'genre',
+	'\xa9cmt': 'comment',
+	'\xa9lyr': 'lyrics'
+};
+
+/**
+ * MP4 and M4A: `moov/udta/meta/ilst`, found by its name (the moov may sit at the end). A `data`
+ * atom is its size, `data`, a type (1: UTF-8, 13: JPEG, 14: PNG, 0: binary), a locale, the value.
+ * `trkn` is binary: two pad bytes, the track, the count. `----` is a free-form tag named by its
+ * `name` atom.
+ */
+function readMp4(b: Uint8Array, out: SoundTags, rest: Record<string, string>) {
+	// `meta`'s handler (`hdlr`) comes between: four letters inside the audio data aren't a tag.
+	let ilst = find(b, 'ilst');
+	while (ilst >= 0 && find(b, 'meta', ilst - 64, ilst) < 0)
+		ilst = find(b, 'ilst', ilst + 4);
+	if (ilst < 4) return;
+	const end = Math.min(b.length, ilst - 4 + u32be(b, ilst - 4));
+	for (let at = ilst + 4; at + 8 <= end;) {
+		const size = u32be(b, at);
+		if (size < 8) break;
+		const name = ascii(b, at + 4, 4);
+		const atom = b.subarray(at + 8, at + size);
+		at += size;
+		let tag = name;
+		let data: Uint8Array | undefined;
+		for (let p = 0; p + 8 <= atom.length;) {
+			const n = u32be(atom, p);
+			if (n < 8) break;
+			const kind = ascii(atom, p + 4, 4);
+			if (kind === 'name')
+				tag = new TextDecoder().decode(atom.subarray(p + 12, p + n));
+			else if (kind === 'data') data ??= atom.subarray(p + 8, p + n);
+			p += n;
+		}
+		if (!data || data.length < 8) continue;
+		const type = u32be(data, 0) & 0xffffff;
+		const value = data.subarray(8);
+		if (name === 'covr') {
+			out.cover ??= dataUri(type === 14 ? 'image/png' : 'image/jpeg', value);
+			continue;
+		}
+		if (name === 'trkn' || name === 'disk') {
+			if (value.length < 6) continue;
+			const n = (value[2] << 8) | value[3];
+			const of = (value[4] << 8) | value[5];
+			const text = of ? `${n}/${of}` : String(n);
+			if (name === 'trkn') out.track ??= text;
+			else rest.disc = text;
+			continue;
+		}
+		if (type !== 1) continue;
+		const text = new TextDecoder().decode(value).replace(/\r\n?/g, '\n').trim();
+		if (!text) continue;
+		const field = MP4_FIELDS[name];
+		if (field) {
+			if (!out[field]) Object.assign(out, { [field]: text });
+		} else rest[tag] = text;
+	}
 }
 
 /** WAV's chunks: `fmt ` for the stream, `LIST`/`INFO` for tags, `data` for the length. */
@@ -417,6 +555,8 @@ export function soundTags(bytes: Uint8Array): SoundTags {
 		else if (ascii(bytes, 0, 4) === 'fLaC') readFlac(bytes, out, rest);
 		else if (ascii(bytes, 0, 4) === 'RIFF' && ascii(bytes, 8, 4) === 'WAVE')
 			readWav(bytes, out, rest);
+		else if (ascii(bytes, 0, 4) === 'OggS') readOgg(bytes, out, rest);
+		else if (ascii(bytes, 4, 4) === 'ftyp') readMp4(bytes, out, rest);
 		if (bytes.length > 128 && !out.title) readId3v1(bytes, out);
 	} catch {
 		// A tag cut short: what was read so far stands.

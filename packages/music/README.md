@@ -12,7 +12,7 @@ A plugin for Arbitrary UI ([what plugins are](../../docs/plugins.md)): sound fil
   - its stream: length, sample rate, bit depth, channels
   - **Check quality**: whether the file is the quality it claims. It reads and decodes the whole file (seconds; a long MP3 a slice at a time, so a 66-minute one takes about 10) and says what it found: lossless, sound up to 21.9 kHz; a "lossless" file made from a lossy one, nothing above 20 kHz; a hi-res file upsampled from 48 kHz; a lossy file re-encoded from another; 24 bits that hold only 16; where it clips. The whole track draws under it as evidence, frequency linear up to the file's own top, where an encoder's cutoff stands out, marked.
 
-  Tags are read from MP3 (ID3), FLAC and WAV. A 150 MB FLAC plays and draws in seconds, and nothing is written back to the file.
+  Tags are read from MP3 (ID3), FLAC, Ogg Vorbis, Opus, M4A and WAV. A 150 MB FLAC plays and draws in seconds, and nothing is written back to the file.
 
 - **Sounds inside data** play too: `data:audio/…` URIs, base64 from text-to-speech APIs, and links to audio on the web, which play from where they live, once the reader agrees: each asks before it first plays, as loading it tells that site the reader's IP address, unless **Load images and sounds from the web** is on in the display settings.
 - **Paths to sound files beside the data** (`clips/voice_123.mp3`, as a dataset lists its clips) play when the data is opened from a folder.
@@ -40,7 +40,7 @@ Open several songs together, or use the play button on a sidebar folder that hol
   - On a wide page they take a column of their own.
 - Lyrics come from:
   - a field in the data
-  - the song's own tags (ID3 `SYLT`/`USLT`, FLAC `LYRICS`)
+  - the song's own tags (ID3 `SYLT`/`USLT`, `LYRICS` in FLAC, Ogg and Opus, M4A `©lyr`)
   - a `song.lrc` beside `song.mp3`, which wins over the tags
 - The **Spoken lyrics** example is read aloud by Windows' speech engine, so you can hear the timing match.
 

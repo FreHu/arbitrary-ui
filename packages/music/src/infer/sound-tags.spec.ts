@@ -201,6 +201,119 @@ describe('soundTags', () => {
 		});
 	});
 
+	describe('Ogg', () => {
+		const comments = (...entries: string[]) =>
+			bytes(
+				le32(4),
+				'test',
+				le32(entries.length),
+				...entries.flatMap((e) => {
+					const utf8 = new TextEncoder().encode(e);
+					return [le32(utf8.length), utf8];
+				})
+			);
+		/** A page holding `data` whole, its lacing ending the packet unless `open`. */
+		const page = (data: Uint8Array, open = false) => {
+			const lacing = Array<number>(Math.floor(data.length / 255)).fill(255);
+			if (!open) lacing.push(data.length % 255);
+			return bytes(
+				'OggS',
+				[0, 0],
+				new Uint8Array(20),
+				[lacing.length],
+				lacing,
+				data
+			);
+		};
+
+		it('reads Vorbis comments split over pages, with a cover in METADATA_BLOCK_PICTURE', () => {
+			const picture = bytes(
+				be32(3),
+				be32(9),
+				'image/png',
+				be32(0),
+				new Uint8Array(16),
+				be32(PICTURE.length),
+				PICTURE
+			);
+			const comment = bytes(
+				'\x03vorbis',
+				comments(
+					'TITLE=Sports',
+					'ARTIST=Viagra Boys',
+					'TRACKNUMBER=2',
+					'TRACKTOTAL=12',
+					`METADATA_BLOCK_PICTURE=${btoa(String.fromCharCode(...picture))}`,
+					`ENCODER=${'x'.repeat(300)}`
+				),
+				[1]
+			);
+			const file = bytes(
+				page(bytes('\x01vorbis', new Uint8Array(23))),
+				page(comment.subarray(0, 255), true),
+				page(comment.subarray(255))
+			);
+			expect(soundTags(file)).toEqual({
+				title: 'Sports',
+				artist: 'Viagra Boys',
+				track: '2/12',
+				cover: `data:image/png;base64,${btoa('\x89PNG')}`,
+				tags: { encoder: 'x'.repeat(300) }
+			});
+		});
+
+		it("reads Opus's OpusTags", () => {
+			const file = bytes(
+				page(bytes('OpusHead', new Uint8Array(11))),
+				page(
+					bytes('OpusTags', comments('title=Ain’t Nice', 'album=Welfare Jazz'))
+				)
+			);
+			expect(soundTags(file)).toEqual({
+				title: 'Ain’t Nice',
+				album: 'Welfare Jazz'
+			});
+		});
+	});
+
+	it("reads an M4A's iTunes atoms: texts, the track and its count, the cover, a free-form tag", () => {
+		const box = (type: string, ...body: (number[] | Uint8Array | string)[]) => {
+			const inner = bytes(...body);
+			return bytes(be32(inner.length + 8), type, inner);
+		};
+		const data = (type: number, ...value: (number[] | Uint8Array | string)[]) =>
+			box('data', be32(type), be32(0), ...value);
+		const utf8 = (s: string) => new TextEncoder().encode(s);
+		const ilst = box(
+			'ilst',
+			box('\xa9nam', data(1, utf8('Creatures'))),
+			box('\xa9ART', data(1, utf8('Viagra Boys'))),
+			box('trkn', data(0, [0, 0, 0, 6, 0, 12, 0, 0])),
+			box('covr', data(14, PICTURE)),
+			box(
+				'----',
+				box('mean', [0, 0, 0, 0], 'com.apple.iTunes'),
+				box('name', [0, 0, 0, 0], 'MOOD'),
+				data(1, 'Grim')
+			)
+		);
+		const file = bytes(
+			box('ftyp', 'M4A ', be32(0)),
+			box('mdat', 'ilst inside the audio'),
+			box(
+				'moov',
+				box('udta', box('meta', be32(0), box('hdlr', new Uint8Array(25)), ilst))
+			)
+		);
+		expect(soundTags(file)).toEqual({
+			title: 'Creatures',
+			artist: 'Viagra Boys',
+			track: '6/12',
+			cover: `data:image/png;base64,${btoa('\x89PNG')}`,
+			tags: { MOOD: 'Grim' }
+		});
+	});
+
 	it("says nothing of a format it doesn't know", () => {
 		expect(soundTags(bytes('OggS', new Uint8Array(40)))).toEqual({});
 	});

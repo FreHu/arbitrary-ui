@@ -3,21 +3,44 @@ import { isLrc } from '../infer/lrc';
 import { soundDocument } from '../infer/sound-tags';
 
 /**
- * What a song's tags take: ID3v2 and FLAC's blocks open the file, cover included; ID3v1 is its
- * last 128 bytes. The sound between is never read for them.
+ * What a song's tags take: ID3v2, FLAC's blocks and Ogg's comment header open the file, cover
+ * included; ID3v1 is its last 128 bytes; an MP4's `moov` may sit anywhere, often last. The sound
+ * between is never read for them.
  */
 const HEAD = 8 * 1024 * 1024;
 const TAIL = 128;
 
-async function tagBytes(file: Blob): Promise<Uint8Array> {
-	if (file.size <= HEAD + TAIL) return new Uint8Array(await file.arrayBuffer());
+const bytesOf = async (file: Blob, from: number, to: number) =>
+	new Uint8Array(await file.slice(from, to).arrayBuffer());
+
+/** An MP4's `moov` box, found by stepping over the top-level boxes' headers. */
+async function mp4Movie(file: Blob): Promise<Uint8Array | undefined> {
+	for (let at = 0; at + 16 <= file.size;) {
+		const h = await bytesOf(file, at, at + 16);
+		const view = new DataView(h.buffer);
+		let size = view.getUint32(0);
+		if (size === 1) size = Number(view.getBigUint64(8));
+		else if (size === 0) size = file.size - at;
+		if (size < 8) return undefined;
+		if (String.fromCharCode(...h.subarray(4, 8)) === 'moov')
+			return size > HEAD ? undefined : bytesOf(file, at, at + size);
+		at += size;
+	}
+	return undefined;
+}
+
+export async function tagBytes(file: Blob): Promise<Uint8Array> {
+	if (file.size <= HEAD + TAIL) return bytesOf(file, 0, file.size);
 	const [head, tail] = await Promise.all([
-		file.slice(0, HEAD).arrayBuffer(),
-		file.slice(file.size - TAIL).arrayBuffer()
+		bytesOf(file, 0, HEAD),
+		bytesOf(file, file.size - TAIL, file.size)
 	]);
-	const out = new Uint8Array(HEAD + TAIL);
-	out.set(new Uint8Array(head));
-	out.set(new Uint8Array(tail), HEAD);
+	const mp4 = String.fromCharCode(...head.subarray(4, 8)) === 'ftyp';
+	const movie = mp4 ? await mp4Movie(file) : undefined;
+	const out = new Uint8Array(HEAD + (movie?.length ?? 0) + TAIL);
+	out.set(head);
+	if (movie) out.set(movie, HEAD);
+	out.set(tail, HEAD + (movie?.length ?? 0));
 	return out;
 }
 
