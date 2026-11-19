@@ -46,6 +46,18 @@ export async function show(
 	return shown;
 }
 
+/** `value` in the preview at 1200×900, the files it names read from `files` by their path. */
+export async function showWithFiles(
+	value: unknown,
+	files: Record<string, Blob>
+) {
+	await page.viewport(1200, 900);
+	return renderView(Preview, {
+		value,
+		localFile: (path: string) => Promise.resolve(files[path])
+	});
+}
+
 /** A markdown file as the page shows it. */
 export const showMarkdown = (text: string) =>
 	renderView(Preview, { value: parseMarkdown(text) });

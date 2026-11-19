@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { page } from 'vitest/browser';
-import { render } from 'vitest-browser-svelte';
-import { withPlugin } from '@arbitrary-ui/viewer/render/table-testing';
-import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
+import {
+	showWithFiles,
+	withPlugin
+} from '@arbitrary-ui/viewer/render/table-testing';
 import { pictures } from '../viewer';
 import { pictureDocument } from '../infer/picture';
 
@@ -19,11 +19,7 @@ async function png(width: number, height: number): Promise<Blob> {
 
 /** `value` in the preview, the files it names read from beside it, once every image has loaded. */
 async function show(value: unknown, files: Record<string, Blob>) {
-	await page.viewport(1200, 900);
-	await render(Preview, {
-		value,
-		localFile: (path: string) => Promise.resolve(files[path])
-	});
+	await showWithFiles(value, files);
 	await expect
 		.poll(() => {
 			const images = [...document.querySelectorAll('img')];
