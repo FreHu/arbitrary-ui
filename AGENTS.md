@@ -17,6 +17,7 @@ Keep them in step with the code:
 - A hint option or CSS hook gets a line in customizing.md.
 - A new permission, CSP source or network request changes security.md.
 - A plugin's features go in its own README (`packages/music/README.md`), which the README's **Built-in plugins** links.
+- **A change leaves no doc stale**, even when that touches files it otherwise wouldn't: every doc it makes wrong is fixed in the same change (another package's `AGENTS.md`, a README, `docs/`, a catalog's note to translators), and so is a stale line come across on the way. A removed feature takes its catalog keys with it. `scripts/repo/doc-paths.spec.ts` fails on a doc that links to a file, or names a source file, that doesn't exist; what it can't see (a feature described that is gone) is the change's to find: search the docs for the names it removed or renamed.
 
 ## What the product is
 
