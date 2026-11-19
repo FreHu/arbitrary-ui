@@ -69,7 +69,9 @@ export default defineConfig({
 			node('cli', 'apps/cli'),
 			node('element', 'apps/element'),
 			// Checks on the repository's files rather than a package's code, with Node's types.
-			node('repo', '.', 'scripts/repo'),
+			// Rooted below the config's folder: rooted at it, a shell that names the drive `d:` (Git
+			// Bash's `/d/…`) loads vitest twice, and every spec fails to find its suite.
+			node('repo', 'scripts', 'repo'),
 			browser
 		]
 	}
