@@ -81,7 +81,7 @@ npm test
 ## Layout
 
 ```
-text → infer/wire.ts parseResponse   (JSON, JSONC, NDJSON, XML, else YAML; markdown by file name)
+text → infer/wire.ts parseResponse   (JSON, JSONC, NDJSON, XML, else YAML; markdown, code and text files by name)
      → infer/shape.ts detectShape    (table, pivot, keyed table, numbers, chips, list, object, …)
      + infer/hints.ts parseHints     (the Hints tab; hints-schema.ts's schema drives the editor's validation)
      → render/Preview.svelte → render/Value.svelte, per value: a plugin's view, a graph, the diff view,

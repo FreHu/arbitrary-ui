@@ -180,6 +180,35 @@ describe('isPlainJson', () => {
 	});
 });
 
+describe('a file whose name doesn’t say it holds data', () => {
+	it('is its text, not an error, when it isn’t plainly data', () => {
+		const note =
+			'Torrent downloaded from prostylex - https://prostylex.org/\r\n';
+		expect(parseResponse(note, 'Torrent_downloaded.txt')).toEqual({
+			value: note,
+			comments: { $: { format: 'text' } }
+		});
+		// A colon makes no field of it, as YAML would.
+		expect(
+			parseResponse('Note: rip from the original CD', 'info.nfo').value
+		).toBe('Note: rip from the original CD');
+		expect(parseResponse('MIT License\n\nCopyright…', 'LICENSE').value).toBe(
+			'MIT License\n\nCopyright…'
+		);
+	});
+
+	it('is data when it plainly is: JSON, CSV', () => {
+		expect(parseResponse('{"a": 1}', 'export.txt').value).toEqual({ a: 1 });
+		expect(parseResponse('a,b\n1,2\n3,4', 'table.txt').csv).toBe(',');
+	});
+
+	it('keeps its mistakes shown under a data name, or a captured response’s', () => {
+		expect(() => parseResponse('Torrent downloaded', 'orders.json')).toThrow();
+		// Named from its URL, no extension: JSON cut short is still a mistake to show.
+		expect(() => parseResponse('{"orders": [1, 2', 'orders')).toThrow();
+	});
+});
+
 describe('a code file', () => {
 	it('is its text, by its name, not read as data', () => {
 		const js = 'const a = { b: 1 };\nexport default a;\n';

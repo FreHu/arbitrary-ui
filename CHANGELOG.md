@@ -4,6 +4,8 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-19
 
+- A text file (.txt, .nfo, LICENSE…) shows its text rather than an error about JSON; it opens as data only when it plainly is JSON, a log or CSV.
+
 - Open on a file shown beside a folder opens it, rather than closing the pane, and a video shown there plays from its folder.
 
 - A video's own WebM file plays as video, not as a song.

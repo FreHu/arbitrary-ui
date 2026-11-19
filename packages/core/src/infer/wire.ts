@@ -69,7 +69,8 @@ const JSON_START = /^\s*[[{]/;
  *
  * Markdown only by its file's name (`.md`): text is never guessed to be markdown. XML by its
  * file's name (isXmlName) or its declaration (`<?xml`), and otherwise text that opens with a tag
- * when it is well-formed: an HTML page, or a syslog line's `<34>`, isn't.
+ * when it is well-formed: an HTML page, or a syslog line's `<34>`, isn't. A file named as text
+ * (`notes.txt`, `LICENSE`) is its text unless it plainly is data (readText).
  */
 /** Source code: shown as its text, never read as data (YAML would take `a: b` in it for a field). */
 const CODE_NAME =
@@ -77,6 +78,48 @@ const CODE_NAME =
 
 /** Source code by its name (`app.js`, `build.sh`): its text shows as code, not read as data. */
 export const isCodeFile = (name: string) => CODE_NAME.test(name);
+
+/** Names that say the file holds data, read as such and its mistakes shown. */
+const DATA_NAME =
+	/\.(?:jsonc?|json5|ya?ml|csv|tsv|ndjson|jsonl|geojson|har|ipynb|log)$/i;
+/** A name with an extension: `notes.txt`. A captured response's (`orders`) has none. */
+const EXTENSION = /\.[^./\\]+$/;
+/** Text files that go without one. */
+const TEXT_NAME =
+	/(?:^|[/\\])(?:LICEN[CS]E|COPYING|README|NOTICE|AUTHORS|CONTRIBUTORS|CHANGELOG)$/i;
+
+/** A file named as text, not data: `notes.txt`, `info.nfo`, `LICENSE`. */
+const isTextName = (name: string) =>
+	!DATA_NAME.test(name) && (EXTENSION.test(name) || TEXT_NAME.test(name));
+
+/**
+ * A file whose name doesn't say it holds data (`notes.txt`, `info.nfo`, `LICENSE`): data only when
+ * it plainly is (JSON, a log, CSV, well-formed XML), else its text. Never YAML, which takes any
+ * line with a colon for a field, and never an error.
+ */
+function readText(text: string): Parsed {
+	try {
+		return parseFramed(text);
+	} catch {
+		// Not JSON: the stricter readings below, else the text itself.
+	}
+	const log = parseLog(text);
+	if (log) return { value: log.rows, log: log.format };
+	if (looksXml(text))
+		try {
+			return readXml(text);
+		} catch {
+			// Not well-formed: text.
+		}
+	if (looksDelimited(text)) {
+		const read = parseDelimited(text);
+		return withHints(
+			{ value: read.rows, csv: read.delimiter },
+			tableHints([], read, readsAsProse)
+		);
+	}
+	return { value: text, comments: { $: { format: 'text' } } };
+}
 
 export function parseResponse(text: string, name?: string): Parsed {
 	if (name && isMarkdownName(name)) return readMarkdown(text);
@@ -96,6 +139,7 @@ export function parseResponse(text: string, name?: string): Parsed {
 			}
 		};
 	if (hasXmlDeclaration(text)) return readXml(text);
+	if (name && isTextName(name)) return readText(text);
 	try {
 		return parseFramed(text);
 	} catch (e) {
