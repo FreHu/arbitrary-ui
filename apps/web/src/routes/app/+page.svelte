@@ -417,6 +417,8 @@
 
 	/** The last text put in the editor whole, by opening an example or a file rather than typing. */
 	let arrived: string | undefined;
+	/** The hints that came with it: they apply as it shows, not after the typing pause. */
+	let arrivedHints: string | undefined;
 	/** The data's JSON Schema, from beside it (see schemaHints). */
 	let schemaText = $state('');
 	/** The files its `$ref`s reach, by path from its folder. */
@@ -472,6 +474,7 @@
 		text = body;
 		exampleHints = l.hints;
 		hintsText = (exampleId && load(exampleHintsKey(exampleId))) || l.hints;
+		arrivedHints = hintsText;
 		css = l.css;
 		labelsTexts = l.labels;
 		ownLabelsText = l.ownLabels;
@@ -583,6 +586,7 @@
 		arrived = d.text;
 		text = d.text;
 		hintsText = d.hints ?? '';
+		arrivedHints = hintsText;
 		css = d.css ?? '';
 		labelsTexts = d.labels ?? {};
 		ownLabelsText = d.ownLabels;
@@ -908,6 +912,7 @@
 		arrived = c.text;
 		text = c.text;
 		hintsText = c.hints ?? '';
+		arrivedHints = hintsText;
 		css = '';
 		labelsTexts = c.labels.byLanguage ?? {};
 		ownLabelsText = c.labels.own;
@@ -1305,6 +1310,7 @@
 		arrived = body;
 		text = body;
 		hintsText = JSON.stringify(fileTableHints(mode), null, 2);
+		arrivedHints = hintsText;
 		css = '';
 		labelsTexts = {};
 		ownLabelsText = undefined;
@@ -1617,6 +1623,13 @@
 		// Text that arrived whole, from an example or a file, isn't being typed: no wait.
 		(src) => (src === arrived ? 0 : 150 + Math.min(1000, src.length / 20_000)),
 		(src) => {
+			// Its own hints with it: drawn once, not first with the last document's hints.
+			if (
+				src === arrived
+				&& arrivedHints !== undefined
+				&& arrivedHints === hintsText
+			)
+				applyHints(arrivedHints);
 			parse(src);
 			if (loadedText !== undefined && src !== loadedText) exampleId = '';
 			// Not kept (too big, storage full, or about files the next visit won't have): the older
@@ -1648,18 +1661,26 @@
 
 	// Hints and CSS are small and edited in short bursts; a short debounce keeps typing smooth.
 	let hints = $state(parseHints(untrack(() => hintsText)));
+	/** The hints text `hints` was read from: the same text again is read once. */
+	let hintsFrom = untrack(() => hintsText);
+	/** Hints text as the preview reads it; half-typed JSON keeps the last that parsed. */
+	function applyHints(src: string) {
+		if (src === hintsFrom) return;
+		hintsFrom = src;
+		const next = parseHints(src);
+		hints = next.invalid
+			? { ...next, hints: untrack(() => hints.hints) }
+			: next;
+	}
 	let appliedCss = $state(untrack(() => css));
 	debounced(
 		() => hintsText,
 		200,
 		(src) => {
-			const next = parseHints(src);
-			hints = next.invalid
-				? { ...next, hints: untrack(() => hints.hints) }
-				: next;
+			applyHints(src);
 			save(STORE.hints, src);
 			// Beside an open file only once they parse: half-typed JSON there would break its reader.
-			if (!next.invalid) inBackground(saveBeside('hints', src));
+			if (!hints.invalid) inBackground(saveBeside('hints', src));
 			const id = untrack(() => exampleId);
 			const own = untrack(() => exampleHints);
 			if (id && own !== undefined) {
