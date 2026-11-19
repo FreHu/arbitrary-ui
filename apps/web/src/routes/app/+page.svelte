@@ -200,6 +200,7 @@
 	import SaveViewBar from '@arbitrary-ui/viewer/render/SaveViewBar.svelte';
 	import ExampleChangedBar from './ExampleChangedBar.svelte';
 	import Banner from './Banner.svelte';
+	import EmptyPane from './EmptyPane.svelte';
 	import EncodingNotice from './EncodingNotice.svelte';
 	import SharedLabels from './SharedLabels.svelte';
 	import Splitter from '@arbitrary-ui/viewer/render/Splitter.svelte';
@@ -372,10 +373,13 @@
 	 */
 	const shownPanes = $derived.by((): [ShownPane, ShownPane] => {
 		if (madeFromFiles) return ['none', 'preview'];
-		if (!peeking) return panes;
-		return panes[1] === 'preview'
-			? ['detail', 'preview']
-			: ['preview', 'detail'];
+		if (!shownFolder) return panes;
+		// A folder's listing has no text worth editing: the other pane is the clicked file's,
+		// waiting for a click when the layout has two panes, there once a file is clicked.
+		const previewAt = panes[1] === 'preview' ? 1 : 0;
+		const other: ShownPane =
+			peeking || panes[1 - previewAt] !== 'none' ? 'detail' : 'none';
+		return previewAt ? [other, 'preview'] : ['preview', other];
 	});
 	const both = $derived(!shownPanes.includes('none'));
 	/** The main area's rows or columns: two panes with the splitter between, or one. */
@@ -3047,22 +3051,33 @@
 					{/each}
 				</div>
 				{#each panes as pane, i (i)}
-					<select
-						class="form-control"
-						aria-label={t(PANE_NAME[stacked ? 'stacked' : 'side'][i])}
-						value={pane}
-						onchange={(e) => setPane(i, e.currentTarget.value as Pane)}
+					{@const clicked = shownPanes[i] === 'detail'}
+					<!-- In a folder the pane beside it shows the clicked file: nothing else to pick. -->
+					<span
+						class="pane-picker"
+						use:tooltip={clicked ? t('app.paneClickedFileTitle') : undefined}
 					>
-						{#each PANES as p (p)}
-							<!-- One pane always shows something. -->
-							<option
-								value={p}
-								disabled={p === 'none' && panes[1 - i] === 'none'}
-							>
-								{t(PANE_LABEL[p])}
-							</option>
-						{/each}
-					</select>
+						<select
+							class="form-control"
+							aria-label={t(PANE_NAME[stacked ? 'stacked' : 'side'][i])}
+							value={clicked ? 'detail' : pane}
+							disabled={clicked}
+							onchange={(e) => setPane(i, e.currentTarget.value as Pane)}
+						>
+							{#if clicked}
+								<option value="detail">{t('app.paneClickedFile')}</option>
+							{/if}
+							{#each PANES as p (p)}
+								<!-- One pane always shows something. -->
+								<option
+									value={p}
+									disabled={p === 'none' && panes[1 - i] === 'none'}
+								>
+									{t(PANE_LABEL[p])}
+								</option>
+							{/each}
+						</select>
+					</span>
 				{/each}
 			</div>
 		</div>
@@ -3161,6 +3176,14 @@
 								/>
 							{/key}
 						</div>
+					</section>
+				{:else if pane === 'detail'}
+					<section
+						class="pane screen-only detail-pane detail-empty {SLOT[i]}"
+						aria-label={t('app.paneClickedFile')}
+						data-slot={i}
+					>
+						<EmptyPane>{t('app.detailEmpty', { click: fileClick })}</EmptyPane>
 					</section>
 				{:else if pane === 'outline'}
 					<section
@@ -3702,6 +3725,11 @@
 		.faded {
 			opacity: 0.5;
 		}
+		/* Beside a folder: the clicked file's pane, nothing to pick. */
+		.pane-picker select:disabled {
+			opacity: 0.6;
+		}
+
 		.empty {
 			font-size: var(--text-sm);
 			line-height: var(--text-sm--line-height);

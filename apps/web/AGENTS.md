@@ -11,6 +11,7 @@ The front door is `src/routes/app/+page.svelte`: the whole app's state and layou
 - The main area's panes, stacking and sizes: `pane-layout.ts` (types, defaults, what a browser kept); `keep-layout.svelte.ts` saves a change once the reader makes it.
 - What the address names (example, folder file, layout) and how it is read and written: `address.ts`.
 - The sidebar: `Sidebar.svelte` with `SidebarSection.svelte`; its sections are `FilesSection.svelte` (the reader's files and folders) and `ThemesSection.svelte`; the examples list is in `Sidebar.svelte`. Shared look: `sidebar.css`.
+- A pane with nothing in it yet, saying what will be there (a large badge, the explanation under it): `EmptyPane.svelte`.
 - Strips above the preview: `Banner.svelte` (the shared strip), `LinkedFileBar.svelte`, `ExampleChangedBar.svelte`, `SchemaMadeBar.svelte`, `EncodingNotice.svelte`.
 - The editor's tabs (data, hints, CSS, labels, schema): `EditorTabs.svelte`; read-only shared labels: `SharedLabels.svelte`.
 - The download menu: `ExportChoices.svelte`.

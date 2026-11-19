@@ -73,6 +73,12 @@ app:
   detailOpen: 'Open'
   # Icon button over a file shown beside a folder's table: puts it away, and the pane shows what it did before.
   detailClose: 'Close'
+  # The pane beside a folder's table, as its pane picker names it: it shows the file clicked in the table.
+  paneClickedFile: 'Clicked file'
+  # Tooltip on that pane picker, which can't be changed while a folder shows.
+  paneClickedFileTitle: 'Beside a folder this pane shows the file you click: there is no text to edit or outline'
+  # In that pane before a file is clicked. {click} is what a plain click does: beside (shows it here) or open (opens it in place).
+  detailEmpty: '{click, select, beside {Click a file to see it here; Shift-click opens it.} open {Shift-click a file to see it here; a click opens it.} other {Shift-click a file to see it here; a click opens it.}}'
   # Screen-reader name of the path above a folder shown in the preview: the folder and those it's in.
   folderPath: 'Folder path'
   # Screen-reader name of the buttons that pick how a folder shows: Details or Tree.

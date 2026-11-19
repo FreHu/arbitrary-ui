@@ -16,6 +16,7 @@ export interface MessageArgs {
 	'app.dateStyle': never;
 	'app.dateStyleTitle': never;
 	'app.detailClose': never;
+	'app.detailEmpty': { click: 'beside' | 'open' };
 	'app.detailOpen': never;
 	'app.discardView': never;
 	'app.discardViewTitle': never;
@@ -105,6 +106,8 @@ export interface MessageArgs {
 	'app.openedNotAllowed': { kind: 'file' | 'folder'; name: string | number };
 	'app.openedUnreadable': { kind: 'file' | 'folder'; name: string | number; reason: string | number };
 	'app.paneBottom': never;
+	'app.paneClickedFile': never;
+	'app.paneClickedFileTitle': never;
 	'app.paneEditor': never;
 	'app.paneLeft': never;
 	'app.paneNothing': never;
