@@ -1115,18 +1115,52 @@
 	}
 
 	/** The folder on show and those above it, the opened folder first: where the reader can go up to. */
-	const folderTrail = $derived.by(() => {
-		const at = shownFolder;
-		if (!at) return [];
-		const parts = at.dir ? at.dir.split('/') : [];
+	/** The folder `dir` of `id` and those above it, the opened folder first, each one to show. */
+	const foldersTo = (id: string, dir: string) => {
+		const parts = dir ? dir.split('/') : [];
 		return [
-			{ name: folderName(at.id), dir: '' },
+			{ name: folderName(id), folder: { id, dir: '' } },
 			...parts.map((p, i) => ({
 				name: p,
-				dir: parts.slice(0, i + 1).join('/')
+				folder: { id, dir: parts.slice(0, i + 1).join('/') }
 			}))
 		];
-	});
+	};
+
+	/**
+	 * Where what shows sits, for the top bar: the folder on show, a file opened from a folder or
+	 * an example, after the folders it's in, each of those a click from showing. The last is
+	 * what shows; empty for anything not in a folder.
+	 */
+	const trail = $derived.by(
+		(): { name: string; folder?: { id: string; dir: string } }[] => {
+			const at = shownFolder;
+			if (at) {
+				const steps = foldersTo(at.id, at.dir);
+				return [...steps.slice(0, -1), { name: steps.at(-1)!.name }];
+			}
+			const cur = ws.current;
+			if (cur?.path && listedOf(cur.id)) {
+				const slash = cur.path.lastIndexOf('/');
+				return [
+					...foldersTo(cur.id, slash < 0 ? '' : cur.path.slice(0, slash)),
+					{ name: cur.path.slice(slash + 1) }
+				];
+			}
+			const g =
+				exampleId
+				&& groups.find((x) => x.examples.some((e) => e.id === exampleId));
+			if (g)
+				return [
+					...foldersTo(EXAMPLES_FOLDER, g.name),
+					// As the examples' folder names it.
+					{
+						name: g.examples.find((e) => e.id === exampleId)?.name ?? exampleId
+					}
+				];
+			return [];
+		}
+	);
 
 	/** The list of files each folder's details were last read for, by its id; not state. */
 	const detailsRead: Record<string, readonly DiskFile[] | undefined> = {};
@@ -2132,26 +2166,7 @@
 			{/if}
 			{#if shownFolder}
 				{@const at = shownFolder}
-				<nav
-					class="folder-bar"
-					aria-label={t('app.folderPath')}
-				>
-					<ol class="folder-trail">
-						{#each folderTrail as step, i (step.dir)}
-							<li>
-								{#if i === folderTrail.length - 1}
-									<span aria-current="page">{step.name}</span>
-								{:else}
-									<button
-										class="link"
-										onclick={() => showFolder(at.id, step.dir, at.mode)}
-									>
-										{step.name}
-									</button>
-								{/if}
-							</li>
-						{/each}
-					</ol>
+				<div class="folder-bar modes-only">
 					<div
 						class="folder-modes"
 						role="group"
@@ -2167,7 +2182,7 @@
 							</button>
 						{/each}
 					</div>
-				</nav>
+				</div>
 				{#if folderFailure}
 					<Banner tone="warn">{folderFailure}</Banner>
 				{/if}
@@ -2469,7 +2484,35 @@
 				<Logo class="logo" />Arbitrary UI
 			</a>
 		</h1>
-		{#if shownName}
+		{#if trail.length}
+			<nav
+				class="trail"
+				aria-label={t('app.folderPath')}
+			>
+				<ol>
+					{#each trail as step, i (i)}
+						<li>
+							{#if step.folder}
+								{@const to = step.folder}
+								<button
+									class="link"
+									onclick={() => showFolder(to.id, to.dir)}
+								>
+									{step.name}
+								</button>
+							{:else}
+								<span
+									aria-current="page"
+									use:tooltip={ws.current?.path}
+								>
+									{step.name}
+								</span>
+							{/if}
+						</li>
+					{/each}
+				</ol>
+			</nav>
+		{:else if shownName}
 			<span
 				class="file-name"
 				use:tooltip={ws.current?.path}
@@ -3155,14 +3198,43 @@
 			align-items: center;
 			gap: 0.25rem;
 		}
-		.folder-trail {
-			display: flex;
-			flex-wrap: wrap;
+		.modes-only {
+			justify-content: flex-end;
+		}
+		/* Where what shows sits, in the top bar: the folders first, each a click from showing. */
+		.trail {
 			min-width: 0;
-			font-size: var(--text-sm);
+			overflow: hidden;
+			& ol {
+				display: flex;
+				align-items: center;
+				min-width: 0;
+			}
+			& li {
+				display: flex;
+				min-width: 0;
+				white-space: nowrap;
+			}
+			/* The folders give way first, so what shows keeps its name. */
+			& li:not(:last-child) {
+				flex-shrink: 1;
+				overflow: hidden;
+				text-overflow: ellipsis;
+			}
+			& li:last-child {
+				flex-shrink: 0;
+				max-width: 60%;
+				overflow: hidden;
+				text-overflow: ellipsis;
+			}
 			& li + li::before {
 				content: '›';
 				padding-inline: 0.375rem;
+				color: var(--color-muted);
+			}
+			& .link {
+				overflow: hidden;
+				text-overflow: ellipsis;
 				color: var(--color-muted);
 			}
 		}
