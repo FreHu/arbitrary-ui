@@ -34,11 +34,14 @@ import { parseYaml } from './yaml';
  * each GFM table as rows to sort, filter and chart. The rest is CommonMark, shown as written.
  */
 export class MarkdownDoc {
-	constructor(
-		/** The `---` YAML block a file may open with (Jekyll, Hugo, Obsidian, docs sites). */
-		readonly frontMatter: unknown,
-		readonly blocks: MarkdownBlock[]
-	) {}
+	/** The `---` YAML block a file may open with (Jekyll, Hugo, Obsidian, docs sites). */
+	readonly frontMatter: unknown;
+	readonly blocks: MarkdownBlock[];
+
+	constructor(frontMatter: unknown, blocks: MarkdownBlock[]) {
+		this.frontMatter = frontMatter;
+		this.blocks = blocks;
+	}
 }
 
 export type MarkdownBlock =

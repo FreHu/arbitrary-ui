@@ -286,8 +286,11 @@ class Builder {
 	private edges: FlowEdge[] = [];
 	private clusters: FlowCluster[] = [];
 	private open: string[] = [];
+	private direction: Direction;
 
-	constructor(private direction: Direction) {}
+	constructor(direction: Direction) {
+		this.direction = direction;
+	}
 
 	statement(line: string): boolean {
 		if (IGNORED.test(line)) return true;

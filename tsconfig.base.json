@@ -15,9 +15,10 @@
 		"noEmit": true,
 		"resolveJsonModule": true,
 		"skipLibCheck": true,
-		"sourceMap": true,
 		"strict": true,
 		"target": "esnext",
-		"verbatimModuleSyntax": true
+		"verbatimModuleSyntax": true,
+		"allowArbitraryExtensions": true,
+		"erasableSyntaxOnly": true
 	}
 }

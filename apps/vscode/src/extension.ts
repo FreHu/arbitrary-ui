@@ -365,15 +365,18 @@ abstract class Panel {
 		);
 	}
 
+	private readonly context: vscode.ExtensionContext;
+
 	/**
 	 * `restored`: a panel VS Code brought back from the last session, to show in again, or gave
 	 * a custom editor. `title` undefined: VS Code names it (a custom editor's tab is its file).
 	 */
 	constructor(
-		private readonly context: vscode.ExtensionContext,
+		context: vscode.ExtensionContext,
 		title: string | undefined,
 		restored?: vscode.WebviewPanel
 	) {
+		this.context = context;
 		const assets = vscode.Uri.joinPath(
 			context.extensionUri,
 			'build',
@@ -669,6 +672,8 @@ class Following extends Panel {
 		companion?: vscode.Uri;
 	};
 
+	private readonly pinned: boolean;
+
 	/**
 	 * `pinned`: the file's own editor (a sound file opened with Arbitrary UI): it shows only that
 	 * file, in a tab VS Code names, and isn't the preview that follows the active editor.
@@ -677,9 +682,10 @@ class Following extends Panel {
 		context: vscode.ExtensionContext,
 		uri: vscode.Uri,
 		restored?: vscode.WebviewPanel,
-		private readonly pinned = false
+		pinned = false
 	) {
 		super(context, pinned ? undefined : vscode.l10n.t('Preview'), restored);
+		this.pinned = pinned;
 		this.follow(uri);
 		this.disposables.push(
 			vscode.window.onDidChangeTextEditorSelection((e) => this.cursorMoved(e)),
@@ -887,15 +893,21 @@ class Following extends Panel {
 class Comparison extends Panel {
 	/** The names of the files last left out, so a save doesn't repeat the warning. */
 	private skipped = '';
+	private readonly files: vscode.Uri[];
+	private readonly title: string;
+	private readonly key: string;
 
 	constructor(
 		context: vscode.ExtensionContext,
-		private readonly files: vscode.Uri[],
-		private readonly title: string,
-		private readonly key: string,
+		files: vscode.Uri[],
+		title: string,
+		key: string,
 		restored?: vscode.WebviewPanel
 	) {
 		super(context, vscode.l10n.t('Compare {title}', { title }), restored);
+		this.files = files;
+		this.title = title;
+		this.key = key;
 		this.folderLabels = folderLabelsOf(
 			vscode.Uri.joinPath(commonFolder(files), '*')
 		);

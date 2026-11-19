@@ -25,8 +25,10 @@ export class Listener {
 	#bassAverage = 0;
 	#lastBeat = 0;
 	#last = 0;
+	private analyser: AnalyserNode;
 
-	constructor(private analyser: AnalyserNode) {
+	constructor(analyser: AnalyserNode) {
+		this.analyser = analyser;
 		this.wave = new Float32Array(analyser.fftSize);
 		this.bins = new Uint8Array(analyser.frequencyBinCount);
 		this.#hzPerBin = analyser.context.sampleRate / analyser.fftSize;

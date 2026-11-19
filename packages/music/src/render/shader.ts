@@ -50,12 +50,12 @@ export class ShaderRun {
 	#time = 0;
 	#frame = 0;
 	#u: Record<string, WebGLUniformLocation | null> = {};
+	readonly canvas: HTMLCanvasElement;
+	private analyser: AnalyserNode;
 
-	constructor(
-		readonly canvas: HTMLCanvasElement,
-		code: string,
-		private analyser: AnalyserNode
-	) {
+	constructor(canvas: HTMLCanvasElement, code: string, analyser: AnalyserNode) {
+		this.canvas = canvas;
+		this.analyser = analyser;
 		this.#bins = new Uint8Array(analyser.frequencyBinCount);
 		this.#wave = new Uint8Array(analyser.fftSize);
 		this.problem = this.#start(code);
