@@ -156,6 +156,21 @@
 				</select>
 			</label>
 		{/if}
+		<label
+			class="field small-label"
+			use:tooltip={t('app.textSizeTitle')}
+		>
+			{t('app.textSize')}
+			<select
+				bind:value={settings.textSize}
+				class="form-control"
+			>
+				<option value="small">{t('app.textSizeSmall')}</option>
+				<option value="default">{t('app.textSizeDefault')}</option>
+				<option value="large">{t('app.textSizeLarge')}</option>
+				<option value="larger">{t('app.textSizeLarger')}</option>
+			</select>
+		</label>
 		{#if offered('language')}
 			<label class="field small-label">
 				{t('settings.language')}

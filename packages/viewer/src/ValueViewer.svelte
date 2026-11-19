@@ -14,7 +14,7 @@
 	import type { DocumentView } from './render/views';
 	import PrintedName from './render/PrintedName.svelte';
 	import BrandLine from './render/BrandLine.svelte';
-	import { followColorScheme, useFonts } from './colorScheme';
+	import { followColorScheme, useFonts, useTextSize } from './colorScheme';
 	import type { ViewerSettings } from './types';
 	import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
 	import type { Path } from '@arbitrary-ui/core/infer/hints';
@@ -91,6 +91,7 @@
 	$effect.pre(() => useLanguage(settings.language, settings.catalogs));
 	$effect(() => followColorScheme(settings.mode, scheme));
 	$effect(() => useFonts(settings.fonts, scheme));
+	$effect(() => useTextSize(settings.textSize, scheme));
 </script>
 
 <!-- The outline and the structure fill a height and scroll inside it: the outline under its find

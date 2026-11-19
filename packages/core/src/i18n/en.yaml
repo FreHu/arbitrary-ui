@@ -191,6 +191,15 @@ app:
   fontsSystem: 'System fonts'
   # Tooltip on the fonts dropdown. An exported page is the standalone HTML page the Export button saves.
   fontsTitle: 'System fonts use the fonts on your device; exported pages then carry no fonts, so they are smaller'
+  # Label above the dropdown in the display settings that picks how large the text is.
+  textSize: 'Text size'
+  # Tooltip on that dropdown.
+  textSizeTitle: 'Everything in the preview grows or shrinks with it, the tables and charts too'
+  # Options in that dropdown, smallest to largest.
+  textSizeSmall: 'Small'
+  textSizeDefault: 'Default'
+  textSizeLarge: 'Large'
+  textSizeLarger: 'Larger'
   # Button label above the editor. A verb: reformats the text.
   format: 'Format'
   # Tooltip on the Format button.

@@ -82,6 +82,7 @@ const heights = () =>
 afterEach(() => {
 	document.documentElement.style.fontSize = '';
 	delete document.documentElement.dataset.fonts;
+	delete document.documentElement.dataset.textSize;
 });
 
 const CASES: {
@@ -89,13 +90,15 @@ const CASES: {
 	theme?: string;
 	rootPx?: number;
 	fonts?: string;
+	textSize?: string;
 }[] = [
 	{ name: 'the default look' },
 	{ name: 'the reader’s system fonts', fonts: 'system' },
 	{ name: 'Paper’s serif', theme: 'paper' },
 	{ name: 'Terminal’s monospace', theme: 'terminal' },
 	{ name: 'a smaller page font', rootPx: 12 },
-	{ name: 'a larger page font', rootPx: 20 }
+	{ name: 'a larger page font', rootPx: 20 },
+	{ name: 'the largest text size', textSize: 'larger' }
 ];
 
 describe('a field list lines up', () => {
@@ -103,6 +106,7 @@ describe('a field list lines up', () => {
 		it(`in ${c.name}: icons, marks and chips on the capitals, every row as tall`, async () => {
 			await page.viewport(1400, 1000);
 			if (c.rootPx) document.documentElement.style.fontSize = `${c.rootPx}px`;
+			if (c.textSize) document.documentElement.dataset.textSize = c.textSize;
 			if (c.fonts) document.documentElement.dataset.fonts = c.fonts;
 			await render(Preview, {
 				value: order,
@@ -114,6 +118,11 @@ describe('a field list lines up', () => {
 			expect(off.length).toBeGreaterThan(10);
 			expect(off.filter((o) => o.off > TOLERANCE)).toEqual([]);
 			expect(heights().size).toBe(1);
+			// The largest text size takes the 14px label to 17.5px.
+			if (c.textSize)
+				expect(
+					getComputedStyle(document.querySelector('.au-label')!).fontSize
+				).toBe('17.5px');
 		});
 	}
 });
@@ -143,6 +152,7 @@ describe('a table lines up', () => {
 		it(`in ${c.name}: the headings' icons on their capitals, each row's marks and chips on its text's`, async () => {
 			await page.viewport(1400, 1000);
 			if (c.rootPx) document.documentElement.style.fontSize = `${c.rootPx}px`;
+			if (c.textSize) document.documentElement.dataset.textSize = c.textSize;
 			if (c.fonts) document.documentElement.dataset.fonts = c.fonts;
 			await render(Preview, {
 				value: rows,
@@ -181,6 +191,7 @@ describe('a task list lines up', () => {
 	for (const c of CASES) {
 		it(`in ${c.name}: each checkbox on its item's capitals`, async () => {
 			if (c.rootPx) document.documentElement.style.fontSize = `${c.rootPx}px`;
+			if (c.textSize) document.documentElement.dataset.textSize = c.textSize;
 			if (c.fonts) document.documentElement.dataset.fonts = c.fonts;
 			await render(Preview, {
 				value: parseMarkdown('- [x] Packed\n- [ ] Shipped\n'),
@@ -202,6 +213,7 @@ describe('the display settings line up', () => {
 	for (const c of CASES.filter((c) => !c.theme)) {
 		it(`in ${c.name}: each checkbox on its label's first line, however many it takes`, async () => {
 			if (c.rootPx) document.documentElement.style.fontSize = `${c.rootPx}px`;
+			if (c.textSize) document.documentElement.dataset.textSize = c.textSize;
 			if (c.fonts) document.documentElement.dataset.fonts = c.fonts;
 			await render(DisplaySettingsMenu, {
 				settings: new DisplaySettings(),
@@ -231,6 +243,7 @@ describe('the outline and the contents line up', () => {
 		it(`in ${c.name}: each chevron on its line's capitals, turned while open`, async () => {
 			await page.viewport(1400, 1000);
 			if (c.rootPx) document.documentElement.style.fontSize = `${c.rootPx}px`;
+			if (c.textSize) document.documentElement.dataset.textSize = c.textSize;
 			if (c.fonts) document.documentElement.dataset.fonts = c.fonts;
 			const outline = await render(Outline, {
 				value: { customer: { city: 'Brno', tags: ['a', 'b'] }, id: 7 }
@@ -268,6 +281,7 @@ describe('what opens lines up', () => {
 		it(`in ${c.name}: a section's chevron and a cell's opener on their text's capitals`, async () => {
 			await page.viewport(1400, 1000);
 			if (c.rootPx) document.documentElement.style.fontSize = `${c.rootPx}px`;
+			if (c.textSize) document.documentElement.dataset.textSize = c.textSize;
 			if (c.fonts) document.documentElement.dataset.fonts = c.fonts;
 			await render(Preview, {
 				value: doc,
@@ -293,6 +307,7 @@ describe('the line under the document lines up', () => {
 	for (const c of CASES.filter((c) => !c.theme)) {
 		it(`in ${c.name}: the logo on its text's capitals`, async () => {
 			if (c.rootPx) document.documentElement.style.fontSize = `${c.rootPx}px`;
+			if (c.textSize) document.documentElement.dataset.textSize = c.textSize;
 			if (c.fonts) document.documentElement.dataset.fonts = c.fonts;
 			await render(BrandLine, {});
 			await document.fonts.ready;

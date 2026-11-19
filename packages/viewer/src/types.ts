@@ -29,6 +29,8 @@ export interface ViewerSettings {
 	mode?: 'light' | 'dark';
 	/** `system`: the reader's own fonts, and an export carries none. Unset: Inter and JetBrains Mono. */
 	fonts?: Fonts;
+	/** Unset: the page's own size. */
+	textSize?: TextSize;
 	/**
 	 * The small line under the document: unset, the product's name linking to the web app; `false`,
 	 * none. The host's to set, never the document's: a hint lives beside the data, where anyone can
@@ -38,6 +40,10 @@ export interface ViewerSettings {
 }
 
 export type Fonts = 'app' | 'system';
+
+/** The text's size against the page's own (the browser's, or VS Code's editor's): every size scales with it. */
+export const TEXT_SIZES = ['small', 'default', 'large', 'larger'] as const;
+export type TextSize = (typeof TEXT_SIZES)[number];
 
 /** Who made what shows the document: a name, and where it links (http or https only). */
 export interface Brand {

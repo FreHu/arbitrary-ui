@@ -76,7 +76,7 @@ An icon, a mark or a badge in a line of text centres on the middle of that text'
 - A badge or a chip: the shared `.badge` rule ([Shared classes](#shared-classes)). Its text is trimmed to the capitals and the baseline (`text-box`), centred in a pill of `--inline-height`, and the pill is shifted onto the surrounding text's capitals (`--line-cap`).
 - Text in another font inside a line (monospace at `0.92em`) gets `line-height: 1`, so its taller ascent and descent don't stretch the line.
 - Several chips are a line of text (inline, spaced by margin), not a flex box: a box has no line for them to sit on, so they'd sit at its top instead of on the text beside them.
-- Sizes inside a line are in `em` and `cap`, sizes of the page in `rem`. A reader's page font size changes the `html` font size, so both scale together.
+- Sizes inside a line are in `em` and `cap`, sizes of the page in `rem`. The **Text size** setting (`data-text-size`, `--text-scale` in `tokens.css`) and the browser's own font size change the `html` font size, so both scale together.
 
 `packages/viewer/src/render/alignment.svelte.spec.ts` holds a field list, a table, section titles, cell openers, a task list, the outline, the contents and the display settings' checkboxes to it in each look, with the system's fonts and at two page font sizes: every icon, mark and chip within 0.2px of the capitals' middle, every row of fields as tall.
 

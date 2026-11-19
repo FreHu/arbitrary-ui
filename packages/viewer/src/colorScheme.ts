@@ -1,4 +1,4 @@
-import type { Fonts } from './types';
+import type { Fonts, TextSize } from './types';
 
 // `root` carries the scheme: the page's html, or a viewer's own element in a shadow root.
 
@@ -8,6 +8,14 @@ export function useFonts(
 	root: HTMLElement = document.documentElement
 ) {
 	root.dataset.fonts = fonts;
+}
+
+/** Sets the text's size (`data-text-size`, which tokens.css scales the page's font size by). */
+export function useTextSize(
+	size: TextSize = 'default',
+	root: HTMLElement = document.documentElement
+) {
+	root.dataset.textSize = size;
 }
 
 /**

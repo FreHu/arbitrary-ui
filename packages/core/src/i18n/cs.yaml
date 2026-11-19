@@ -143,6 +143,12 @@ app:
   fontsSystem: 'Systémové písmo'
   # Tooltip on the fonts dropdown. An exported page is the standalone HTML page the Export button saves.
   fontsTitle: 'Systémové písmo použije písma vašeho zařízení; exportované stránky pak žádná písma neobsahují, a jsou proto menší'
+  textSize: 'Velikost textu'
+  textSizeTitle: 'S ním se zvětší nebo zmenší všechno v náhledu, i tabulky a grafy'
+  textSizeSmall: 'Malá'
+  textSizeDefault: 'Výchozí'
+  textSizeLarge: 'Velká'
+  textSizeLarger: 'Větší'
   # Button label above the editor. A verb: reformats the text.
   format: 'Formátovat'
   # Tooltip on the Format button.

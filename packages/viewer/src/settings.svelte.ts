@@ -2,7 +2,7 @@
 // extension's panels): what they are, where they are kept, and what the viewer takes from them.
 // DisplaySettingsMenu.svelte is the menu that sets them.
 import { load, oneOf, save } from '@arbitrary-ui/core/input/storage';
-import { lightWhilePrinting, useFonts } from './colorScheme';
+import { lightWhilePrinting, useFonts, useTextSize } from './colorScheme';
 import {
 	PAGER_PLACES,
 	type PagerPlace,
@@ -12,7 +12,7 @@ import {
 import { builtInThemes, type Theme } from './themes/index';
 import { pageVariables } from './themes/page';
 import { cssForPage } from './render/web-css';
-import type { Fonts } from './types';
+import { TEXT_SIZES, type Fonts, type TextSize } from './types';
 
 /** The browser's language and time zone, the format a host shows until the reader picks. */
 export const browserFormat = () => ({
@@ -37,6 +37,7 @@ const STORE = {
 	theme: THEME_KEY,
 	look: 'arbitrary-ui:look',
 	fonts: 'arbitrary-ui:fonts',
+	textSize: 'arbitrary-ui:text-size',
 	locale: 'arbitrary-ui:locale',
 	dataLocale: 'arbitrary-ui:data-locale',
 	timeZone: 'arbitrary-ui:tz',
@@ -90,6 +91,7 @@ export class DisplaySettings {
 	);
 
 	fonts = $state<Fonts>('app');
+	textSize = $state<TextSize>('default');
 	/** The reader's language; empty follows the browser's. */
 	locale = $state('');
 	/** Numbers and dates in another locale than the language; empty follows the language. */
@@ -167,6 +169,7 @@ export class DisplaySettings {
 		this.theme = oneOf(read(STORE.theme), THEME_CHOICES, 'system');
 		this.look = read(STORE.look) ?? '';
 		this.fonts = oneOf(read(STORE.fonts), ['app', 'system'], 'app');
+		this.textSize = oneOf(read(STORE.textSize), TEXT_SIZES, 'default');
 		this.locale = read(STORE.locale) ?? '';
 		this.dataLocale = read(STORE.dataLocale) ?? '';
 		this.timeZone = read(STORE.timeZone) ?? '';
@@ -211,6 +214,7 @@ export class DisplaySettings {
 			return () => el.remove();
 		});
 		$effect(() => useFonts(this.fonts));
+		$effect(() => useTextSize(this.textSize));
 		this.keep();
 	}
 
@@ -223,6 +227,7 @@ export class DisplaySettings {
 		$effect(() => save(STORE.theme, this.theme));
 		$effect(() => save(STORE.look, this.look));
 		$effect(() => save(STORE.fonts, this.fonts));
+		$effect(() => save(STORE.textSize, this.textSize));
 		$effect(() => save(STORE.locale, this.locale));
 		$effect(() => save(STORE.dataLocale, this.dataLocale));
 		$effect(() => save(STORE.timeZone, this.timeZone));

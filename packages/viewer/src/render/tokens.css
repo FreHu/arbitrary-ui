@@ -282,6 +282,20 @@
 	:root[data-theme='dark'] {
 		color-scheme: dark;
 	}
+	/* The reader's text size: the page's font size scaled, which every size (in rem or em) follows. */
+	:root {
+		--text-scale: 1;
+		font-size: calc(100% * var(--text-scale));
+	}
+	:root[data-text-size='small'] {
+		--text-scale: 0.875;
+	}
+	:root[data-text-size='large'] {
+		--text-scale: 1.125;
+	}
+	:root[data-text-size='larger'] {
+		--text-scale: 1.25;
+	}
 	/* The reader's own fonts, in place of the bundled ones. */
 	:root[data-fonts='system'] {
 		--font-sans: system-ui, sans-serif;

@@ -143,6 +143,12 @@ app:
   fontsSystem: 'Системний шрифт'
   # Tooltip on the fonts dropdown. An exported page is the standalone HTML page the Export button saves.
   fontsTitle: 'Системний шрифт бере шрифти вашого пристрою; експортовані сторінки тоді не містять шрифтів і тому менші'
+  textSize: 'Розмір тексту'
+  textSizeTitle: 'З ним більшає чи меншає все в перегляді, і таблиці, і графіки'
+  textSizeSmall: 'Малий'
+  textSizeDefault: 'Типовий'
+  textSizeLarge: 'Великий'
+  textSizeLarger: 'Більший'
   # Button label above the editor. A verb: reformats the text.
   format: 'Форматувати'
   # Tooltip on the Format button.

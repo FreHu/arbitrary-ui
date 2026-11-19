@@ -2,7 +2,8 @@
 
 /* VS Code's fonts, always (the build leaves the bundled ones out): its own font for the text, the
    reader's editor font for code, and the editor's font size for the body text (--text-sm,
-   0.875rem, comes out at it; every size is in rem or em, so the rest scales with it). */
+   0.875rem, comes out at it; every size is in rem or em, so the rest scales with it), times the
+   text size picked in the display settings. */
 :root {
 	--font-sans: var(--vscode-font-family, system-ui, sans-serif);
 	--font-mono: var(
@@ -11,7 +12,9 @@
 		'Cascadia Code',
 		monospace
 	);
-	font-size: calc(var(--vscode-editor-font-size, 14px) / 0.875);
+	font-size: calc(
+		var(--vscode-editor-font-size, 14px) / 0.875 * var(--text-scale, 1)
+	);
 }
 
 /* A markdown file whose contents fold above it (MarkdownContents' narrow box): the top line sits on

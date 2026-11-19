@@ -47,7 +47,7 @@ describe('display settings kept by the host', () => {
 	it('leave out of the menu what the host sets in its own place', async () => {
 		await render(DisplaySettingsMenu, {
 			settings: new DisplaySettings(hostStore().store),
-			omit: ['theme', 'look', 'language', 'webMedia']
+			omit: ['theme', 'look', 'fonts', 'language', 'webMedia']
 		});
 		await page.getByRole('button', { name: 'Display settings' }).click();
 		const menu = page.getByRole('dialog', { name: 'Display settings' });

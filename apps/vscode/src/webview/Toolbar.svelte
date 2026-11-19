@@ -50,7 +50,8 @@
 			view,
 			format: settings.formatOrBrowser,
 			paging: settings.paging,
-			fonts: settings.fonts
+			fonts: settings.fonts,
+			textSize: settings.textSize
 		})
 	);
 </script>

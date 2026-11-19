@@ -134,6 +134,12 @@ export interface MessageArgs {
 	'app.tabData': never;
 	'app.tabLabels': { lang: string | number };
 	'app.tabLabelsAll': never;
+	'app.textSize': never;
+	'app.textSizeDefault': never;
+	'app.textSizeLarge': never;
+	'app.textSizeLarger': never;
+	'app.textSizeSmall': never;
+	'app.textSizeTitle': never;
 	'app.theme': never;
 	'app.themeDark': never;
 	'app.themeLight': never;
