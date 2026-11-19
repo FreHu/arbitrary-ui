@@ -168,6 +168,7 @@
 			}
 		}
 		.tile {
+			position: relative;
 			display: flex;
 			flex-direction: column;
 			align-items: center;
@@ -180,6 +181,20 @@
 				&:hover {
 					background-color: var(--color-subtle);
 				}
+			}
+			/* The name's link covers the whole tile: a click on the picture opens it too. */
+			& .name :global(a)::after {
+				content: '';
+				position: absolute;
+				inset: 0;
+				border-radius: inherit;
+			}
+			&:has(.name :global(a)) {
+				cursor: pointer;
+			}
+			&:has(.name :global(a:focus-visible)) {
+				outline: 2px solid var(--color-accent-solid);
+				outline-offset: -2px;
 			}
 		}
 		.glyph {

@@ -36,6 +36,15 @@ describe('the tiles view', () => {
 		]);
 		await page.getByRole('link', { name: 'orders.json' }).click();
 		expect(asked).toEqual(['orders.json']);
+		// Anywhere on the tile, the icon too, opens it.
+		const icon = tiles()[0].querySelector('.glyph')!.getBoundingClientRect();
+		await page.elementLocator(document.body).click({
+			position: {
+				x: icon.left + icon.width / 2,
+				y: icon.top + icon.height / 2
+			}
+		});
+		expect(asked).toEqual(['orders.json', 'docs']);
 	});
 
 	it("shows a row's picture, from the folder, in place of its icon", async () => {
