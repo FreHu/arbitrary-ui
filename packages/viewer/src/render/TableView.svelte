@@ -154,7 +154,7 @@
 	import { TableChartState } from './table-charts.svelte';
 	import { ColumnModel } from './column-model.svelte';
 	import { hiddenColumnsTitle } from './table-columns';
-	import { RowView } from './row-view.svelte';
+	import { RowView, type TreeSource } from './row-view.svelte';
 	import { tableViewEdits } from './view-edits';
 	import { offerViewEdits } from './view-edits-offer.svelte';
 	import { cellPath as cellPathIn, cellRef, formatKey } from './cells';
@@ -256,11 +256,36 @@
 	});
 	const fmtCount = countFormatter();
 	const hiddenTitle = $derived(hiddenColumnsTitle(cm.hiddenLabels, fmtCount));
+	/** A pivot's keys as a tree, else the column a `tree` hint names, split at its slashes. */
+	const treeSource = $derived.by((): TreeSource | undefined => {
+		if (pivot)
+			return segments
+				? {
+						column: KEY_COLUMN,
+						segments: (r) => segments.get(String(r.key)) ?? [String(r.key)]
+					}
+				: undefined;
+		const column = hint?.tree;
+		return column
+			? {
+					column,
+					segments: (r) => {
+						const v = r.cells[column];
+						const parts =
+							typeof v === 'string' || typeof v === 'number'
+								? String(v).split('/').filter(Boolean)
+								: [];
+						return parts.length ? parts : [String(r.key)];
+					}
+				}
+			: undefined;
+	});
 	const rv = new RowView({
 		columns: cm,
 		hint: () => hint,
 		pivot: () => pivot,
 		segments: () => segments,
+		tree: () => treeSource,
 		compareRules: () => compareRules,
 		previous: () => previous,
 		onlyIn: () => onlyIn,
@@ -1401,7 +1426,7 @@
 						</button>
 						{@render comparisonMenu?.()}
 					{/if}
-					{#if pivot && segments && cm.columns.includes(KEY_COLUMN)}
+					{#if treeSource && cm.columns.includes(treeSource.column)}
 						<button
 							class="{BUTTON} tree-mode"
 							onclick={() => {
@@ -1743,7 +1768,7 @@
 												{line.label.join(' › ')}
 											</span>
 											<span class="group-size">
-												{t('table.groupKeys', {
+												{t(pivot ? 'table.groupKeys' : 'count.rows', {
 													count: line.size,
 													n: fmtCount(line.size)
 												})}
@@ -1913,7 +1938,7 @@
 				style:--t={pos === undefined ? undefined : pos.toFixed(4)}
 				style:--scale-bg={cellScale(c, v, pos, cm.colourRanges[i])}
 				class:au-scaled={!!scaleOf(c) && pos !== undefined}
-				style:padding-left={rv.treeOn && c === KEY_COLUMN
+				style:padding-left={c === rv.treeColumn
 					? `${0.75 + line.depth * 1.25 + 1.125}rem`
 					: undefined}
 				class:au-diff={(pivot !== 'missing' && rv.diffs?.get(row.key)?.has(c))
@@ -2065,6 +2090,7 @@
 					<Primitive
 						key={primitiveKey(row, c)}
 						value={v}
+						text={c === rv.treeColumn ? line.label.join(' › ') : undefined}
 						parent={parentOf(row, c)}
 						path={[...path, row.key, c]}
 						hint={cm.columnHints.get(c)}

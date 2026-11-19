@@ -221,6 +221,11 @@ export interface Hint {
 	convert?: Conversion;
 	/** Table grouped by this column when it opens. */
 	groupBy?: ColumnKey;
+	/**
+	 * Table rows nested by this column's `/`-separated paths (`docs/setup.md`): each folder a line
+	 * that opens and shuts, each row under it named by its last segment.
+	 */
+	tree?: ColumnKey;
 	/** The period a date `groupBy` column's rows are grouped by; unset, one picked from the dates' span. */
 	period?: GroupPeriod;
 	/** Chart shown above a grouped table. */
@@ -677,6 +682,7 @@ export function parseHints(text: string): ParsedHints {
 					break;
 				// Hints name columns by their keys.
 				case 'groupBy':
+				case 'tree':
 				case 'measure':
 				case 'split':
 				case 'from':

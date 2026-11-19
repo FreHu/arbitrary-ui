@@ -9,7 +9,6 @@ import {
 import { pageSizeOf, type Hint } from '@arbitrary-ui/core/infer/hints';
 import {
 	isComparedColumn,
-	KEY_COLUMN,
 	type ColumnKey,
 	type PivotKind,
 	type Row,
@@ -39,6 +38,11 @@ import { TableSearch } from './table-search.svelte';
 import { hintedFilters, totalText } from './table-figures';
 import { PAGE_SIZES, toggleIn, type Total } from './table-view';
 
+export interface TreeSource {
+	column: ColumnKey;
+	segments: (r: Row) => string[];
+}
+
 /** What a table hands its rows: its columns, its hints, and what a comparison or diff adds. */
 export interface RowViewHost {
 	columns: ColumnModel;
@@ -46,6 +50,11 @@ export interface RowViewHost {
 	pivot: () => PivotKind | false;
 	/** Pivot only: each row key's path segments, for showing keys as a tree. */
 	segments: () => Map<string, string[]> | undefined;
+	/**
+	 * Rows as a tree: the column that names each row in it, and each row's path segments. A
+	 * pivot's keys, or the column a `tree` hint names.
+	 */
+	tree: () => TreeSource | undefined;
 	/** Pivot only: what the comparison lets pass as the same (the `compare` hints). */
 	compareRules: () => CompareRules | undefined;
 	/** A diff's changed cells, by row: what each held before. */
@@ -71,7 +80,7 @@ export class RowView {
 	pageSize = $state(25);
 	page = $state(0);
 	differencesOnly = $state(false);
-	/** Pivot keys as a tree of their path segments; off when the key column is hidden. */
+	/** Rows as a tree of their path segments (see RowViewHost.tree); off when its column is hidden. */
 	treeMode = $state(true);
 	/** Groups the user flipped away from their default state. */
 	readonly toggled = new SvelteSet<string>();
@@ -124,8 +133,7 @@ export class RowView {
 	 */
 	defaultPageSize() {
 		return (
-			this.#host.settings.paging?.pageSize
-			?? (this.#host.pivot() && this.#host.segments() ? 100 : 25)
+			this.#host.settings.paging?.pageSize ?? (this.#host.tree() ? 100 : 25)
 		);
 	}
 
@@ -322,22 +330,22 @@ export class RowView {
 		return this.filtered;
 	});
 
-	readonly treeOn = $derived.by(
-		() =>
-			!!this.#host.pivot()
-			&& !!this.#host.segments()
+	/** The column that names each row in the tree, while the rows show as one. */
+	readonly treeColumn = $derived.by(() => {
+		const tree = this.#host.tree();
+		return tree
 			&& this.treeMode
-			&& this.#host.columns.columns.includes(KEY_COLUMN)
-	);
+			&& this.#host.columns.columns.includes(tree.column)
+			? tree.column
+			: undefined;
+	});
+
+	readonly treeOn = $derived(this.treeColumn !== undefined);
 
 	readonly tree = $derived.by(() => {
-		if (!this.treeOn) return undefined;
-		const segments = this.#host.segments();
-		return buildTree(
-			this.sorted,
-			(r) => segments?.get(String(r.key)) ?? [String(r.key)],
-			this.differs
-		);
+		const tree = this.#host.tree();
+		if (!this.treeOn || !tree) return undefined;
+		return buildTree(this.sorted, tree.segments, this.differs);
 	});
 
 	/**

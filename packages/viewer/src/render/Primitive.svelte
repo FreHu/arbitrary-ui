@@ -52,7 +52,8 @@
 		depth = 0,
 		clamp = false,
 		summary = false,
-		open = false
+		open = false,
+		text
 	}: {
 		key?: string;
 		value: unknown;
@@ -69,6 +70,8 @@
 		summary?: boolean;
 		/** All of it, already open: that row below. */
 		open?: boolean;
+		/** Shown instead of the value's own text, which its link and tooltip keep: a tree's leaf names its last segment. */
+		text?: string;
 	} = $props();
 
 	const s = settings();
@@ -85,7 +88,13 @@
 			openApi() ? openApiHint(key, hint) : hint
 		);
 		if (formatted.live) everyMinute();
-		return formatted;
+		return text === undefined
+			? formatted
+			: {
+					...formatted,
+					text,
+					title: formatted.title ?? formatted.text
+				};
 	});
 	/** A plugin's kind, shown by its component. */
 	const Plugged = $derived(componentFor(f.kind));

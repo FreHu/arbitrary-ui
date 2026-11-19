@@ -444,6 +444,11 @@ const HINT_PROPERTIES = {
 		description:
 			'On the table: the column it opens grouped by, one row per value. "chart", "measure" and "split" need it'
 	},
+	tree: {
+		type: 'string',
+		description:
+			'On the table: the column whose /-separated paths ("docs/setup.md") nest its rows as a tree, each folder a line that opens and shuts, each row named by its last segment; a button switches between the tree and the flat table'
+	},
 	period: choices(
 		'With `"groupBy"` naming a date column: the period each group spans, in the time zone the dates are shown in; the chart above draws one bar or point per period, in time order. Unset, the period that gives a handful to a few dozen groups over the dates\' span (day up to 45 days, week up to 26 weeks, month up to 4 years, quarter up to 12, then year). Ignored unless the grouped column holds dates',
 		[
