@@ -10,7 +10,7 @@ Music is built exactly that way. It is a package (`packages/music`) that the app
 
 ### Why not just edit the code
 
-A feature like music touches the function that decides what a value is, the component that shows values, the one that lays out objects, the code that reads files, the web app's file picker and sidebar, the VS Code extension, and the translation files. Written straight into those, a buyer's feature would sit in the same lines as our next release's changes, and every update would conflict there. Two teams changing the same lines, each correctly, is the arrangement that lost the Mars Climate Orbiter: each side's work checked out, and the combination still crashed. Plugins keep a buyer's lines and ours apart.
+A feature like music touches the function that decides what a value is, the component that shows values, the one that lays out objects, the code that reads files, the web app's file picker and folder listing, the VS Code extension, and the translation files. Written straight into those, a buyer's feature would sit in the same lines as our next release's changes, and every update would conflict there. Two teams changing the same lines, each correctly, is the arrangement that lost the Mars Climate Orbiter: each side's work checked out, and the combination still crashed. Plugins keep a buyer's lines and ours apart.
 
 ## What a plugin can add
 
@@ -61,7 +61,7 @@ What a buyer would still trip on, most likely first.
 
 - **Three lists for one plugin.** Adding a plugin means `plugins.ts`, `core.ts` and `layout.css` in `packages/shipped`. A spec catches the first two disagreeing; nothing catches a missing stylesheet, whose only symptom is unstyled components. A plugin package with fixed export names (`core`, `viewer`, `styles.css`) would let one list generate the rest.
 - **No stable contract.** The hooks are our internal interfaces. When we change one, a buyer's plugin stops compiling and nothing warned them. Wanted: a version number for the plugin contract, and a spec plugin that exercises every hook, so a change that breaks plugins fails our build first.
-- **Hooks a buyer will ask for next.** Hint options of their own (not only `format` and `view` names), charts, actions in the web app's sidebar or toolbar, settings, behaviour in the Chrome extension's capture or the VS Code extension's Node side.
+- **Hooks a buyer will ask for next.** Hint options of their own (not only `format` and `view` names), charts, actions in the web app's folder listing or toolbar, settings, behaviour in the Chrome extension's capture or the VS Code extension's Node side.
 - **Untyped payloads.** A plugin's value carries its data as `unknown` and a view's model as `any`; components cast them back. Typing them by kind would catch a mismatch at compile time.
 - **Order is fixed.** The first installed plugin wins a value, and plugins only ever run at their fixed points. Two plugins wanting the same values, or one wanting to go before a built-in rule, need a priority.
 - **Install first, or words go missing.** A message looked up before its plugin is installed is cached as its key. Every host installs at its entry, before anything shows; a warning when `t` runs before installing would make the mistake visible.

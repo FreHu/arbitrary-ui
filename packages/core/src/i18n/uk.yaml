@@ -194,8 +194,6 @@ app:
   headingsLabels: 'Підписи'
   # Tooltip on the Headings dropdown.
   headingsTitle: 'Заголовки як зрозумілі підписи або як назви властивостей у даних'
-  # Tooltip on the icon button that closes the sidebar.
-  hideDocuments: 'Сховати документи'
   # Error line under the editor. {error} is a validation message, in English.
   hintsError: 'Підказки: {error}'
   # Button in the file-conflict banner: keep the user's unsaved edits.
@@ -267,8 +265,6 @@ app:
   resizeRows: "Змінити розмір редактора й прев'ю, розташованих один над одним"
   # Screen-reader name of the line above the list of matches, dragged to make the list taller.
   resizeResults: 'Змінити висоту списку збігів'
-  # Screen-reader name of the draggable divider at the right edge of the sidebar.
-  resizeSidebar: 'Змінити розмір бічної панелі'
   # Screen-reader name of the draggable divider between the editor (left) and the preview (right).
   resizeSplit: "Змінити розмір редактора й прев'ю"
   # Tooltip on the draggable dividers between panes.
@@ -289,8 +285,6 @@ app:
   savedTitle: 'Дані збігаються з файлом'
   # Tooltip on the Save button. Ctrl+S is the keyboard shortcut.
   saveTitle: 'Записати дані у файл (Ctrl+S)'
-  # Tooltip on the icon button that opens the sidebar.
-  showDocuments: 'Показати документи'
   # Warning line. {name} is a file name, e.g. orders.csv, shown in bold; {error} is the reason, in
   # English.
   skippedFile: 'Пропущено {name}: не вдалося прочитати ({error})'
@@ -1350,8 +1344,6 @@ sidebar:
   defaultLookTitle: "Прев'ю без теми; власний CSS файлу діє й далі"
   # Heading of the sidebar section listing sample documents.
   examples: 'Приклади'
-  # Heading of the sidebar section listing opened files and folders from the user's disk.
-  files: 'Файли'
   # Screen-reader name of an icon button. A verb: removes {name} from the list. {name} is a file or
   # folder name, e.g. orders.csv.
   forget: 'Забути {name}'
@@ -1381,8 +1373,6 @@ sidebar:
   unlisted: 'Не вдалося показати вміст {names}: пропущено'
   # Placeholder of the search box in the Files section.
   searchFiles: 'Шукати файли…'
-  # Heading of the sidebar section listing themes (visual styles for the preview).
-  themes: 'Теми'
   # Message in the Files section where the browser only reads the files picked with Open files…
   # (Safari, Firefox, any phone): it can't keep them listed, open a folder or write to a file.
   unsupported: "Файли тут відкриваються лише раз: цей браузер не запам'ятовує їх, не відкриває папок і не зберігає в них змін. Chrome або Edge на комп'ютері це вміють."

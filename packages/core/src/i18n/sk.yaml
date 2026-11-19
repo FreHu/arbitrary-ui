@@ -194,8 +194,6 @@ app:
   headingsLabels: 'Popisky'
   # Tooltip on the Headings dropdown.
   headingsTitle: 'Hlavičky ako čitateľné popisky alebo názvy vlastností ako v dátach'
-  # Tooltip on the icon button that closes the sidebar.
-  hideDocuments: 'Skryť dokumenty'
   # Error line under the editor. {error} is a validation message, in English.
   hintsError: 'Pokyny: {error}'
   # Button in the file-conflict banner: keep the user's unsaved edits.
@@ -271,8 +269,6 @@ app:
   resizeRows: 'Zmeniť pomer editora a náhľadu nad sebou'
   # Screen-reader name of the line above the list of matches, dragged to make the list taller.
   resizeResults: 'Zmeniť výšku zoznamu zhôd'
-  # Screen-reader name of the draggable divider at the right edge of the sidebar.
-  resizeSidebar: 'Zmeniť šírku bočného panela'
   # Screen-reader name of the draggable divider between the editor (left) and the preview (right).
   resizeSplit: 'Zmeniť pomer editora a náhľadu'
   # Tooltip on the draggable dividers between panes.
@@ -293,8 +289,6 @@ app:
   savedTitle: 'Dáta zodpovedajú súboru'
   # Tooltip on the Save button. Ctrl+S is the keyboard shortcut.
   saveTitle: 'Zapísať dáta do súboru (Ctrl+S)'
-  # Tooltip on the icon button that opens the sidebar.
-  showDocuments: 'Zobraziť dokumenty'
   # Warning line. {name} is a file name, e.g. orders.csv, shown in bold; {error} is the reason, in
   # English.
   skippedFile: 'Preskočené {name}: nepodarilo sa prečítať ({error})'
@@ -1344,8 +1338,6 @@ sidebar:
   defaultLookTitle: 'Náhľad tak, ako je; vlastné CSS súboru platí ďalej'
   # Heading of the sidebar section listing sample documents.
   examples: 'Príklady'
-  # Heading of the sidebar section listing opened files and folders from the user's disk.
-  files: 'Súbory'
   # Screen-reader name of an icon button. A verb: removes {name} from the list. {name} is a file or
   # folder name, e.g. orders.csv.
   forget: 'Zabudnúť {name}'
@@ -1375,8 +1367,6 @@ sidebar:
   unlisted: 'Nepodarilo sa vypísať {names}: vynechané'
   # Placeholder of the search box in the Files section.
   searchFiles: 'Hľadať súbory…'
-  # Heading of the sidebar section listing themes (visual styles for the preview).
-  themes: 'Motívy'
   # Message in the Files section where the browser only reads the files picked with Open files…
   # (Safari, Firefox, any phone): it can't keep them listed, open a folder or write to a file.
   unsupported: 'Súbory sa tu otvoria len raz: tento prehliadač si ich nezapamätá, neotvorí priečinok a neuloží do nich zmeny. Chrome alebo Edge na počítači to vedia.'

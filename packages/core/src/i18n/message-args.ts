@@ -69,7 +69,6 @@ export interface MessageArgs {
 	'app.headings': never;
 	'app.headingsLabels': never;
 	'app.headingsTitle': never;
-	'app.hideDocuments': never;
 	'app.hintReference': never;
 	'app.hintReferencePane': never;
 	'app.hintReferenceTitle': never;
@@ -123,7 +122,6 @@ export interface MessageArgs {
 	'app.resizeReference': never;
 	'app.resizeResults': never;
 	'app.resizeRows': never;
-	'app.resizeSidebar': never;
 	'app.resizeSplit': never;
 	'app.resizeSplitTitle': never;
 	'app.restoring': never;
@@ -151,7 +149,6 @@ export interface MessageArgs {
 	'app.sharedLabels': { count: number; n: string | number };
 	'app.sharedLabelsNote': never;
 	'app.sharedLabelsValues': never;
-	'app.showDocuments': never;
 	'app.skippedFile': { error: string | number; name: string | number };
 	'app.tabCss': never;
 	'app.tabData': never;
@@ -581,7 +578,6 @@ export interface MessageArgs {
 	'sidebar.duplicate': never;
 	'sidebar.examples': never;
 	'sidebar.fileColumn': never;
-	'sidebar.files': never;
 	'sidebar.filesColumn': never;
 	'sidebar.folderColumn': never;
 	'sidebar.forget': { name: string | number };
@@ -605,7 +601,6 @@ export interface MessageArgs {
 	'sidebar.renameTo': { name: string | number };
 	'sidebar.searchFiles': never;
 	'sidebar.sizeColumn': never;
-	'sidebar.themes': never;
 	'sidebar.typeColumn': never;
 	'sidebar.unlisted': { names: string | number };
 	'sidebar.unsupported': never;

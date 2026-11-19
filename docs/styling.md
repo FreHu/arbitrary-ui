@@ -18,7 +18,6 @@ Every host imports one stylesheet, `@arbitrary-ui/shipped/layout.css`: the viewe
 | `packages/viewer/src/render/blocks.css`   | Boxes and labels several components draw alike: popups, banners, badges, small figures                                                        |
 | `packages/viewer/src/render/charts.css`   | What the charts draw alike: the frame, the title, the legend, the axes' labels                                                                |
 | `apps/web/src/routes/site.css`            | What the landing page and the business page draw alike                                                                                        |
-| `apps/web/src/routes/app/sidebar.css`     | The app's sidebar entries                                                                                                                     |
 | `apps/chrome/src/panel.css`               | The Chrome extension's stylesheet: the viewer's, then what its two panels draw alike                                                          |
 | `packages/viewer/src/render/palette.css`  | Chart colours (`--cat-1` … `--cat-8`, `--cat-other`, `--scale-pos`, `--scale-neg`), imported by the charts themselves                         |
 | `packages/viewer/src/themes/*.theme.css`  | The built-in themes                                                                                                                           |
@@ -156,7 +155,7 @@ What several components draw alike, as one class each. The element takes the sha
 | `.tool-icon-button`         | A tool button led by an icon                                                                      | TableView, MaximizeButton                                                                                                                                        |
 | `.tool-select`              | A select among tool buttons, drawn like them; the page draws its list                             | DiffView, GroupToolbar, Pager, ScatterChart                                                                                                                      |
 | `.code-tool`                | A small button in a code block's corner or the document's; `aria-pressed="true"` accents it       | CodeBlockTools, MaximizeButton (there), Primitive (Copy), Preview and DocumentSearch (the document's corner)                                                     |
-| `.icon-button`              | A button with no frame until hovered, mostly an icon alone; `aria-pressed="true"` keeps it tinted | FindBox, the app's +page (the sidebar toggle, the Format button, the cursor path), FilesSection, ObjectView, ChartCloseButton                                    |
+| `.icon-button`              | A button with no frame until hovered, mostly an icon alone; `aria-pressed="true"` keeps it tinted | FindBox, the app's +page (the hints reference, the Format button, the cursor path, the clicked file's Close), ChangelogButton, ObjectView, ChartCloseButton      |
 | `.primary-button`           | The action a dialog or a page asks for                                                            | WebMediaDialog, SiteHeader, the business page                                                                                                                    |
 | `.secondary-button`         | The action beside it                                                                              | WebMediaDialog, the business page                                                                                                                                |
 | `.menu-item`                | A choice in a menu, lit under the pointer and the keyboard                                        | ContextMenu, ExportChoices                                                                                                                                       |
@@ -207,19 +206,17 @@ What several components draw alike, as one class each. The element takes the sha
 
 ### The apps' own
 
-| Class                                                | What it is                                                | Used by                              |
-| ---------------------------------------------------- | --------------------------------------------------------- | ------------------------------------ |
-| `.site-page` (`site.css`)                            | The whole page under the header and the footer            | the landing page, the business page  |
-| `.site-title`, `.site-intro`                         | The page's heading and the paragraph under it             | the landing page, the business page  |
-| `.site-section`, `.site-band`                        | A section's column; the band behind one that stands apart | the landing page, the business page  |
-| `.site-heading`, `.site-lead`                        | A section's heading and the paragraph under it            | the landing page, the business page  |
-| `.site-card`, `.site-card.featured`                  | A box in a section's grid                                 | the landing page, the business page  |
-| `.site-card-head`, `.site-card-text`, `.site-points` | A card's icon and title in a row; its text; its bullets   | the landing page, the business page  |
-| `.site-plans`, `.site-price`                         | The three plans side by side; a plan's price              | the landing page, the business page  |
-| `.side-item`, `.side-item.on` (`sidebar.css`)        | An entry in the app's sidebar; `.on` the one on show      | Sidebar, FilesSection, ThemesSection |
-| `.side-children` (`sidebar.css`)                     | The entries inside an opened category or folder           | Sidebar, FilesSection                |
-| `.panel-page` (`panel.css`)                          | A Chrome extension panel's column                         | SidePanel, DevtoolsPanel             |
-| `.request-method`, `.request-size` (`panel.css`)     | A request's method, and its size at the line's end        | CaptureBrowser, SidePanel            |
+| Class                                                | What it is                                                | Used by                             |
+| ---------------------------------------------------- | --------------------------------------------------------- | ----------------------------------- |
+| `.site-page` (`site.css`)                            | The whole page under the header and the footer            | the landing page, the business page |
+| `.site-title`, `.site-intro`                         | The page's heading and the paragraph under it             | the landing page, the business page |
+| `.site-section`, `.site-band`                        | A section's column; the band behind one that stands apart | the landing page, the business page |
+| `.site-heading`, `.site-lead`                        | A section's heading and the paragraph under it            | the landing page, the business page |
+| `.site-card`, `.site-card.featured`                  | A box in a section's grid                                 | the landing page, the business page |
+| `.site-card-head`, `.site-card-text`, `.site-points` | A card's icon and title in a row; its text; its bullets   | the landing page, the business page |
+| `.site-plans`, `.site-price`                         | The three plans side by side; a plan's price              | the landing page, the business page |
+| `.panel-page` (`panel.css`)                          | A Chrome extension panel's column                         | SidePanel, DevtoolsPanel            |
+| `.request-method`, `.request-size` (`panel.css`)     | A request's method, and its size at the line's end        | CaptureBrowser, SidePanel           |
 
 The price cards are written out on each of the two pages, drawn by the `site-*` classes.
 

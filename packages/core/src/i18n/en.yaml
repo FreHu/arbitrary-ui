@@ -173,7 +173,7 @@ app:
   dropFiles: 'Drop files or folders to open them · several files are combined for comparison'
   # Screen-reader name of the group of editor tabs (Data, Hints, CSS, Labels).
   editors: 'Editors'
-  # Placeholder in the empty preview. An example is one of the sample documents in the sidebar.
+  # Placeholder in the empty preview. An example is one of the sample documents on the home page.
   empty: 'Paste data into the editor, or pick an example.'
   # Option in the date style dropdown: dates shown in full, e.g. 12 March 2025.
   exactDates: 'Exact dates'
@@ -268,8 +268,6 @@ app:
   headingsLabels: 'Labels'
   # Tooltip on the Headings dropdown.
   headingsTitle: 'Headings as readable labels, or the property names as in the data'
-  # Tooltip on the icon button that closes the sidebar.
-  hideDocuments: 'Hide documents'
   # Error line under the editor. {error} is a validation message, in English.
   hintsError: 'Hints: {error}'
   # Button in the file-conflict banner: keep the user's unsaved edits.
@@ -344,8 +342,6 @@ app:
   resizeRows: 'Resize editor and preview, one above the other'
   # Screen-reader name of the line above the list of matches, dragged to make the list taller.
   resizeResults: 'Resize the list of matches'
-  # Screen-reader name of the draggable divider at the right edge of the sidebar.
-  resizeSidebar: 'Resize the sidebar'
   # Screen-reader name of the draggable divider between the editor (left) and the preview (right).
   resizeSplit: 'Resize editor and preview'
   # Tooltip on the draggable dividers between panes.
@@ -368,8 +364,6 @@ app:
   savedTitle: 'The data matches its file'
   # Tooltip on the Save button. Ctrl+S is the keyboard shortcut.
   saveTitle: 'Write the data to its file (Ctrl+S)'
-  # Tooltip on the icon button that opens the sidebar.
-  showDocuments: 'Show documents'
   # Warning line. {name} is a file name, e.g. orders.csv, shown in bold; {error} is the reason, in
   # English.
   skippedFile: "Skipped {name}: couldn't read it ({error})"
@@ -1442,8 +1436,6 @@ sidebar:
   defaultLookTitle: "The preview as it comes; a file's own CSS still applies"
   # Heading of the sidebar section listing sample documents.
   examples: 'Examples'
-  # Heading of the sidebar section listing opened files and folders from the user's disk.
-  files: 'Files'
   # Screen-reader name of an icon button. A verb: removes {name} from the list. {name} is a file or
   # folder name, e.g. orders.csv.
   forget: 'Forget {name}'
@@ -1478,8 +1470,6 @@ sidebar:
   unlisted: "Couldn't list {names}: left out"
   # Placeholder of the search box in the Files section.
   searchFiles: 'Search files…'
-  # Heading of the sidebar section listing themes (visual styles for the preview).
-  themes: 'Themes'
   # Message in the Files section where the browser only reads the files picked with Open files…
   # (Safari, Firefox, any phone): it can't keep them listed, open a folder or write to a file.
   unsupported: "Files open here once: this browser can't keep them listed, open a folder or save back to them. Chrome or Edge on a computer can."

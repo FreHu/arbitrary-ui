@@ -10,7 +10,7 @@ The front door is `src/routes/app/+page.svelte`: the whole app's state and layou
 
 - The main area's panes, stacking and sizes: `pane-layout.ts` (types, defaults, what a browser kept); `keep-layout.svelte.ts` saves a change once the reader makes it.
 - What the address names (example, folder file, layout) and how it is read and written: `address.ts`.
-- The sidebar: `Sidebar.svelte` with `SidebarSection.svelte`; its sections are `FilesSection.svelte` (the reader's files and folders) and `ThemesSection.svelte`; the examples list is in `Sidebar.svelte`. Shared look: `sidebar.css`.
+- The home page, where the app opens: the examples, Open files…, Open folder and every file and folder the reader opened, as big icons. It is a folder listing like any other (`homeRows` and `openFromHome` in `+page.svelte`); a folder's own themes join the display settings' theme picker (`ownThemes`).
 - A pane with nothing in it yet, saying what will be there (a large badge, the explanation under it): `EmptyPane.svelte`.
 - Strips above the preview: `Banner.svelte` (the shared strip), `LinkedFileBar.svelte`, `ExampleChangedBar.svelte`, `SchemaMadeBar.svelte`, `EncodingNotice.svelte`.
 - The editor's tabs (data, hints, CSS, labels, schema): `EditorTabs.svelte`; read-only shared labels: `SharedLabels.svelte`.
@@ -51,7 +51,7 @@ The front door is `src/routes/app/+page.svelte`: the whole app's state and layou
 
 ## Rules here
 
-- Everything under `src/web/workspace/` reads files with `settleAll` (`core/input/settle.ts`), not `Promise.all`: one file gone since it was listed must not sink the rest (`eslint.config.js`).
+- Everything under `src/web/workspace/` reads files with `settleAll` (`packages/core/src/input/settle.ts`), not `Promise.all`: one file gone since it was listed must not sink the rest (`eslint.config.js`).
 - `src/export/` must not import `@arbitrary-ui/shipped/examples`: the exported page is a single-file build and would carry every example inlined (`eslint.config.js`).
 - The CSP keeps every source local except images and sounds (`csp.spec.ts`); a new remote source fails it. Document the reason in [docs/security.md](../../docs/security.md).
 - `ssr` is off for the whole app (`+layout.ts`); only a page that sets `ssr` and `prerender` in its own `+page.ts` is written out as HTML and listed as public. `/app` is prerendered as an empty shell only.
