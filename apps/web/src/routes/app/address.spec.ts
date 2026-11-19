@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	addressQuery,
 	findLinked,
+	placeOf,
 	readAddress,
 	type FolderView
 } from './address';
@@ -99,8 +100,67 @@ describe('addressQuery', () => {
 		};
 		expect(readAddress(addressQuery('', shown))).toEqual({
 			example: undefined,
+			place: undefined,
 			...shown
 		});
+	});
+
+	it('names a folder shown in the preview, the examples too, and reads them back', () => {
+		const folder = {
+			...layout,
+			place: {
+				folder: 'demo',
+				dir: 'research/2026',
+				mode: 'tree'
+			}
+		};
+		expect(addressQuery('', folder)).toBe(
+			'?folder=demo&dir=research/2026&mode=tree&layout=stacked&panes=preview,editor'
+		);
+		expect(readAddress(addressQuery('', folder)).place).toEqual(folder.place);
+		const examples = {
+			...layout,
+			place: {
+				examples: true as const,
+				dir: 'Charts',
+				mode: 'large'
+			}
+		};
+		expect(addressQuery('', examples)).toBe(
+			'?examples&dir=Charts&mode=large&layout=stacked&panes=preview,editor'
+		);
+		expect(readAddress(addressQuery('', examples)).place).toEqual(
+			examples.place
+		);
+		// A folder's own root has no `dir`.
+		expect(readAddress('?folder=demo').place).toEqual({
+			folder: 'demo',
+			dir: '',
+			mode: undefined
+		});
+	});
+
+	it('a file in a folder is not the folder itself', () => {
+		expect(readAddress('?folder=demo&file=a.json').place).toBeUndefined();
+	});
+});
+
+describe('placeOf', () => {
+	it('is where the reader is, whatever the layout', () => {
+		expect(placeOf('?folder=demo&dir=a&layout=side&panes=preview')).toBe(
+			placeOf('?folder=demo&dir=a&layout=stacked')
+		);
+		expect(placeOf('?folder=demo&dir=a')).not.toBe(placeOf('?folder=demo'));
+		expect(placeOf('?layout=side&from=extension')).toBe('');
+	});
+
+	it('is the same place in Details, Tree or as icons; a playlist is somewhere else', () => {
+		expect(placeOf('?folder=demo&mode=details')).toBe(
+			placeOf('?folder=demo&mode=large')
+		);
+		expect(placeOf('?folder=demo&mode=playlist')).not.toBe(
+			placeOf('?folder=demo&mode=details')
+		);
 	});
 });
 

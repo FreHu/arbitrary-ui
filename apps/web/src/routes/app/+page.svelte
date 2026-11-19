@@ -85,7 +85,11 @@
 		type PlainKey
 	} from '@arbitrary-ui/core/i18n/index';
 	import { t, useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { isPlainObject, messageOf } from '@arbitrary-ui/core/infer/guards';
+	import {
+		isOneOf,
+		isPlainObject,
+		messageOf
+	} from '@arbitrary-ui/core/infer/guards';
 	import { folderOf, linkInFolder } from '@arbitrary-ui/core/input/folder-path';
 	import { baseName, fileStem } from '@arbitrary-ui/core/input/file-name';
 	import {
@@ -216,6 +220,9 @@
 	import { keepLayout } from './keep-layout.svelte.ts';
 	import {
 		addressQuery,
+		placeOf,
+		type Address,
+		type FolderPlace,
 		findLinked,
 		readAddress,
 		type FolderFile
@@ -489,7 +496,8 @@
 		new URLSearchParams(location.search).get('from') === 'extension';
 
 	/** A visit the address names nothing for opens on the home page, not on what showed last. */
-	const startsHome = !linkedExample && !linkedFile && !handedOff;
+	const startsHome =
+		!linkedExample && !linkedFile && !address.place && !handedOff;
 
 	if (initialExample && !startsHome) {
 		loadExample(initialExample).then(
@@ -698,6 +706,9 @@
 					linkedFile && !handedOff && !ws.current && !opened.length
 						? await openFolderFile(linkedFile)
 						: undefined;
+				// A link to a folder shows it once the folders are listed.
+				if (address.place && !handedOff && !linkedExample)
+					await showAddress(address);
 				// A link's file that can't open yet leaves the page as a visit without it opens.
 				if (
 					lastFile
@@ -1166,12 +1177,71 @@
 	}
 
 	/** What the folder on show can open together, by its files' types: its songs, its pictures. */
-	const togetherTypes = $derived.by((): FileType[] => {
+	const togetherTypes = $derived.by(() => {
 		const at = modesAt;
-		if (!at || at.id === HOME_FOLDER || at.id === EXAMPLES_FOLDER) return [];
-		const files = ws.opened.find((o) => o.entry.id === at.id)?.files ?? [];
-		return togetherIn(files, at.dir).map((g) => g.type);
+		return at ? togetherTypesIn(at.id, at.dir) : [];
 	});
+	/** What `dir` of the folder `id` can open together; nothing for the home page or the examples. */
+	function togetherTypesIn(id: string, dir: string): FileType[] {
+		if (id === HOME_FOLDER || id === EXAMPLES_FOLDER) return [];
+		const files = ws.opened.find((o) => o.entry.id === id)?.files ?? [];
+		return togetherIn(files, dir).map((g) => g.type);
+	}
+
+	/** Where the preview is, for the address to name: a folder or the examples, how it shows. */
+	const shownPlace = $derived.by((): FolderPlace | undefined => {
+		const at = modesAt;
+		if (!at || at.id === HOME_FOLDER) return undefined;
+		const mode = at.mode ?? at.type?.together?.hints.view;
+		if (at.id === EXAMPLES_FOLDER)
+			return {
+				examples: true,
+				dir: at.dir,
+				mode
+			};
+		return {
+			folder: folderName(at.id),
+			dir: at.dir,
+			mode
+		};
+	});
+
+	/** Shows a folder an address names, as it was shown; false where there's no such folder now. */
+	async function showPlace(p: FolderPlace): Promise<boolean> {
+		const id = p.examples
+			? EXAMPLES_FOLDER
+			: ws.opened.find(
+					(o) => o.entry.kind === 'folder' && o.entry.name === p.folder
+				)?.entry.id;
+		if (!id || !listedOf(id)) return false;
+		const type = togetherTypesIn(id, p.dir).find(
+			(t) => t.together?.hints.view === p.mode
+		);
+		if (type) await openTogether(id, p.dir, type, false);
+		else
+			showFolder(
+				id,
+				p.dir,
+				isOneOf(FOLDER_MODES, p.mode) ? p.mode : folderMode
+			);
+		return true;
+	}
+
+	/** Shows what an address names: an example, a file in a folder, a folder; else the home page. */
+	async function showAddress(a: Address) {
+		const e = a.example && exampleFromLink(allExamples, a.example);
+		if (e) {
+			exampleId = e.id;
+			await pickExample(e.id);
+			return;
+		}
+		if (a.inFolder) {
+			waitFor(await openFolderFile(a.inFolder));
+			return;
+		}
+		if (a.place && (await showPlace(a.place))) return;
+		showHome();
+	}
 
 	/** A folder's files opened together, and the text they made: the path in the top bar names them. */
 	let togetherShown = $state.raw<{
@@ -1748,24 +1818,48 @@
 			}))
 			.filter((g) => g.themes.length);
 	});
-	// The address names what shows, so copying it gives a link that shows the same: the example
-	// or the file in a remembered folder (text pasted or files opened once have no address), and
-	// the layout. In place: no history entry per change.
+	/** Where the current history entry is: going somewhere else is a step Back undoes. */
+	let placeNow = placeOf(location.search);
+	/** Where Back or Forward went, while it opens: the address already names it, so it isn't written. */
+	let goingTo = $state<string>();
+	// Back and Forward show what the address they land on names.
+	onMount(() => {
+		const went = () => {
+			const to = placeOf(location.search);
+			goingTo = to;
+			placeNow = to;
+			inBackground(
+				showAddress(readAddress(location.search)).finally(() => {
+					goingTo = undefined;
+				})
+			);
+		};
+		addEventListener('popstate', went);
+		return () => removeEventListener('popstate', went);
+	});
+	// The address names what shows, so copying it gives a link that shows the same: the example,
+	// the file in a remembered folder or the folder shown (text pasted or files opened once have no
+	// address), and the layout. Somewhere else is a new history entry, for Back; the layout changes
+	// in place.
 	$effect(() => {
 		const e = allExamples.find((x) => x.id === exampleId);
 		const search = addressQuery(location.search, {
 			example: linkWaiting || !e ? undefined : exampleLink(e),
 			inFolder: linkWaiting?.link ?? shownInFolder,
+			place: shownPlace,
 			panes,
 			stacked
 		});
-		if (search === location.search) return;
+		if (goingTo !== undefined || search === location.search) return;
+		const place = placeOf(search);
+		const step = place !== placeNow && !restoring;
+		placeNow = place;
 		// The page's own address with only its query changed: already resolved, and resolve() takes no query.
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
 		goto(`${location.pathname}${search}${location.hash}`, {
 			state: page.state,
 			shallow: true,
-			replace: true
+			replace: !step
 		});
 	});
 	$effect(() => save(STORE.example, exampleId));

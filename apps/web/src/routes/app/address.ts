@@ -2,6 +2,7 @@
 // file in a folder the app remembers) and the layout. `?example=orders&layout=stacked&panes=preview,editor`,
 // `?folder=handbook&file=docs/setup.md&layout=one&panes=preview`.
 import { isOneOf } from '@arbitrary-ui/core/infer/guards';
+import { FOLDER_MODES } from '#web/workspace/listing.ts';
 import { PANES, type LinkedLayout, type Pane } from './pane-layout.ts';
 
 /** A file inside a folder the app remembers: the folder's name, and the path inside it. */
@@ -10,16 +11,48 @@ export interface FolderFile {
 	file: string;
 }
 
+/**
+ * A folder shown in the preview: a remembered folder by its name, or the examples, `dir` inside
+ * it ('' for itself), and how it shows (`details`, `tree`, an icon size, or what its files make
+ * together: `playlist`).
+ */
+export interface FolderPlace {
+	folder?: string;
+	examples?: true;
+	dir: string;
+	mode?: string;
+}
+
 /** What an address names, each part where it names it. */
 export interface Address extends LinkedLayout {
 	/** An example, as core's exampleLink names it. */
 	example?: string;
 	/** A file in a remembered folder; an example named too wins. */
 	inFolder?: FolderFile;
+	/** A folder shown in the preview; a file named too wins. */
+	place?: FolderPlace;
 }
 
 /** The parameters, in the order the address writes them. */
-const PARAMS = ['example', 'folder', 'file', 'layout', 'panes'] as const;
+const PARAMS = [
+	'example',
+	'examples',
+	'folder',
+	'dir',
+	'file',
+	'mode',
+	'layout',
+	'panes'
+] as const;
+/** The parameters that say where the reader is, as against how the window is laid out. */
+const PLACE_PARAMS = new Set<string>([
+	'example',
+	'examples',
+	'folder',
+	'dir',
+	'file',
+	'mode'
+]);
 
 export function readAddress(search: string): Address {
 	const q = new URLSearchParams(search);
@@ -27,12 +60,46 @@ export function readAddress(search: string): Address {
 	const folder = q.get('folder');
 	const file = q.get('file')?.replace(/^\/+/, '');
 	const layout = q.get('layout');
+	const dir = q.get('dir')?.replace(/^\/+|\/+$/g, '') ?? '';
+	const mode = q.get('mode') || undefined;
+	let place: FolderPlace | undefined;
+	if (!example && !file) {
+		if (q.has('examples'))
+			place = {
+				examples: true,
+				dir,
+				mode
+			};
+		else if (folder)
+			place = {
+				folder,
+				dir,
+				mode
+			};
+	}
 	return {
 		example,
 		inFolder: !example && folder && file ? { folder, file } : undefined,
+		place,
 		panes: linkedPanes(q.get('panes'), layout === 'one'),
 		stacked: STACKED[layout ?? '']
 	};
+}
+
+/**
+ * Where an address says the reader is, without how the window is laid out: two addresses with
+ * the same are the same place, and moving between places is a step Back undoes.
+ */
+export function placeOf(search: string): string {
+	const q = new URLSearchParams(search);
+	return (
+		[...q]
+			.filter(([k]) => PLACE_PARAMS.has(k))
+			// How a folder shows (Details, Tree, icons) is a view of the same place; a playlist isn't.
+			.filter(([k, v]) => k !== 'mode' || !isOneOf(FOLDER_MODES, v))
+			.map(([k, v]) => `${k}=${v}`)
+			.join('&')
+	);
 }
 
 const STACKED: Record<string, boolean | undefined> = {
@@ -56,6 +123,7 @@ function linkedPanes(
 export interface Shown {
 	example?: string;
 	inFolder?: FolderFile;
+	place?: FolderPlace;
 	panes: [Pane, Pane];
 	stacked: boolean;
 }
@@ -68,18 +136,26 @@ export function addressQuery(search: string, shown: Shown): string {
 	const rest = new URLSearchParams(search);
 	for (const p of PARAMS) rest.delete(p);
 	const one = shown.panes.includes('none');
+	const file = shown.example ? undefined : shown.inFolder;
+	const place = shown.example || file ? undefined : shown.place;
 	const ours: Record<(typeof PARAMS)[number], string | undefined> = {
 		example: shown.example,
-		folder: shown.example ? undefined : shown.inFolder?.folder,
-		file: shown.example ? undefined : shown.inFolder?.file,
+		examples: place?.examples ? '' : undefined,
+		folder: file?.folder ?? place?.folder,
+		dir: place?.dir || undefined,
+		file: file?.file,
+		mode: place?.mode,
 		layout: one ? 'one' : layoutName(shown.stacked),
 		panes: one ? shown.panes.find((p) => p !== 'none') : shown.panes.join(',')
 	};
 	const parts = [
 		rest.toString(),
-		...PARAMS.flatMap((p) =>
-			ours[p] === undefined ? [] : [`${p}=${readable(ours[p])}`]
-		)
+		...PARAMS.flatMap((p) => {
+			const v = ours[p];
+			if (v === undefined) return [];
+			// `?examples`, a flag.
+			return [v === '' ? p : `${p}=${readable(v)}`];
+		})
 	].filter(Boolean);
 	return parts.length ? `?${parts.join('&')}` : '';
 }
