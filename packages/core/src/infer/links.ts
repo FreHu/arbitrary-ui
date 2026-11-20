@@ -177,6 +177,15 @@ export function linkFor(
 	};
 }
 
+/** Returns the site a link is on as a person names it, `shop.test:8080`; undefined for what isn't a URL with a host. */
+export function siteOf(url: string | undefined): string | undefined {
+	try {
+		return new URL(url ?? '').host || undefined;
+	} catch {
+		return undefined;
+	}
+}
+
 /** Returns the address without its scheme and query; the fragment stays, as it can be all that tells two apart (JSON-LD's `/#organization` and `/#website`). */
 export function shortUrl(s: string): string {
 	try {

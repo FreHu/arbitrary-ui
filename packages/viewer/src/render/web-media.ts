@@ -1,18 +1,10 @@
+import { siteOf } from '@arbitrary-ui/core/infer/links';
 import { mount, unmount } from 'svelte';
 import type { RenderSettings } from './context';
 import WebMediaDialog from './WebMediaDialog.svelte';
 
 export type MediaKind = 'image' | 'sound' | 'video';
 export type WebMediaAnswer = 'once' | 'always' | 'no';
-
-/** Returns the site a link is on, as the dialog names it: `cdn.example.com`. */
-export function siteOf(url: string): string {
-	try {
-		return new URL(url).host || url;
-	} catch {
-		return url;
-	}
-}
 
 /**
  * Decides whether `url` may load: at once when the reader turned web media on, else after asking them.
@@ -28,7 +20,7 @@ export function mayLoad(
 		const dialog = mount(WebMediaDialog, {
 			target: document.body,
 			props: {
-				host: siteOf(url),
+				host: siteOf(url) ?? url,
 				kind,
 				canAlways: !!s.webMedia,
 				onanswer: (a: WebMediaAnswer) => {

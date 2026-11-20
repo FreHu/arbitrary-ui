@@ -1,6 +1,7 @@
 import { isPlainObject, messageOf } from '@arbitrary-ui/core/infer/guards';
 import { isPositional } from '@arbitrary-ui/core/infer/shape';
 import { formatBytes } from '@arbitrary-ui/core/infer/bytes-and-rates';
+import { siteOf } from '@arbitrary-ui/core/infer/links';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import { isDataFile } from '@arbitrary-ui/core/input/sidecar';
@@ -482,14 +483,8 @@ export function sitePattern(page?: string): string | undefined {
 	}
 }
 
-/** Gives a page's site as a person names it: `shop.test`, the port kept when it has one. */
-export function siteName(page?: string): string {
-	try {
-		return new URL(page ?? '').host;
-	} catch {
-		return '';
-	}
-}
+/** Gives a page's site with core's siteOf, `''` when it has none: for the messages that name it. */
+export const siteName = (page?: string) => siteOf(page) ?? '';
 
 /** Gives the `chrome.storage.session` key saying a side panel watches tab `id`. background.js builds it too. */
 export const watchKey = (id: number) => `watch:${id}`;
