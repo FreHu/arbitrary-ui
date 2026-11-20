@@ -133,9 +133,13 @@ describe('markdown', () => {
 		]);
 		const sample = full.slice(0, full.indexOf('2 db ja') + '2 db ja'.length);
 		await render(Preview, { value: { id: 946, sample } });
-		await expect
-			.element(page.getByText('JSON, cut short'))
-			.toHaveAttribute('data-tooltip', expect.stringMatching(/stops partway/));
+		// The field's icon says the JSON was cut short; no badge says it again.
+		expect(
+			document
+				.querySelector('.au-kind[data-kind="cut"]')
+				?.getAttribute('data-tooltip')
+		).toMatch(/^JSON, cut short/);
+		expect(document.querySelector('.badge.encoding')).toBeNull();
 		await expect
 			.element(page.getByText('2 db ja', { exact: true }))
 			.toBeVisible();
@@ -143,14 +147,33 @@ describe('markdown', () => {
 			.element(page.getByRole('img', { name: /cut here/ }))
 			.toBeVisible();
 		expect(document.querySelectorAll('.au-cut-value')).toHaveLength(1);
-		// The badge shows the value as written, and hides it again.
-		const badge = page.getByRole('button', { name: 'JSON, cut short' });
-		await badge.click();
-		await expect.element(badge).toHaveAttribute('aria-pressed', 'true');
-		expect(document.querySelector('.raw')?.textContent).toContain(sample);
-		await badge.click();
-		await expect.element(badge).toHaveAttribute('aria-pressed', 'false');
-		expect(document.querySelector('.raw')).toBeNull();
+	});
+
+	it('names JSON written as text by its field’s icon, without a badge', async () => {
+		await render(Preview, {
+			value: {
+				id: 1,
+				payload: JSON.stringify([
+					{
+						at: '2026-10-20T15:54:21Z',
+						by: 'customer',
+						quote: 'two'
+					},
+					{
+						at: '2026-10-21T08:00:00Z',
+						by: 'operator',
+						quote: 'none'
+					}
+				])
+			}
+		});
+		await expect.element(page.getByText('two', { exact: true })).toBeVisible();
+		expect(
+			document
+				.querySelector('.au-kind[data-kind="json"]')
+				?.getAttribute('data-tooltip')
+		).toBe('JSON written as text');
+		expect(document.querySelector('.badge.encoding')).toBeNull();
 	});
 
 	it('colours a query held in a string once it is opened', async () => {

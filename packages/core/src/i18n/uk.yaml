@@ -1626,12 +1626,10 @@ value:
   emptyObject: "Порожній об'єкт"
   # Badge on a text cell that holds JSON encoded as base64; base64 and JSON stay as is.
   encodedBase64Json: 'base64 JSON'
-  # Badge on a text value holding JSON that stops partway, shown closed up. JSON stays as is.
+  # Summary in a table cell of a text value holding JSON that stops partway. JSON stays as is.
   cutJsonBadge: 'JSON, обрізаний'
-  # The same badge, when the JSON was encoded as base64. base64 and JSON stay as is.
+  # The same summary, when the JSON was encoded as base64. base64 and JSON stay as is.
   cutBase64JsonBadge: 'base64 JSON, обрізаний'
-  # Tooltip on that badge.
-  cutJsonTitle: 'Цей JSON уривається: решту обрізало те, що створило значення. Його показано закритим там, де він уривається. Натисніть, щоб побачити його таким, як записано'
   # Tooltip on the warning mark beside the one value in cut-short JSON that the cut fell inside.
   cutValue: 'Тут JSON обрізано: це значення може бути неповним'
   # Tooltip on the warning mark beside the decoded start of base64 JSON that arrived cut short
@@ -1651,8 +1649,6 @@ value:
   imageNotLoadedSetting: 'Зображення в інтернеті, не завантажене. Щоб такі зображення показувалися тут, увімкніть «Завантажувати медіа з URL-адрес у відкритих файлах» у налаштуваннях. Відкривається у браузері: {url}'
   # Tooltip: a text that looks like JSON is displayed as plain text, not parsed.
   jsonStringAsWritten: 'Рядок JSON, показаний так, як записаний'
-  # Badge on a text cell that contains JSON written as a string; JSON stays as is.
-  jsonStringBadge: 'рядок JSON'
   # Badge on a cell holding a JSON Web Token. {alg} is the token's algorithm, e.g. HS256; JWT stays
   # as is.
   jwtBadge: 'JWT · {alg}'
@@ -1709,6 +1705,8 @@ value:
       picture {Зображення}
       object {Об’єкт}
       list {Список}
+      json {JSON, записаний як текст}
+      cut {JSON, обрізаний: решту обрізало те, що створило значення, і його показано закритим там, де він уривається}
       other {Інше}}
   markdownFence: |-
     {lang, select,

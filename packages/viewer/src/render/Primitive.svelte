@@ -200,38 +200,29 @@
 			: outerCut()
 	);
 
-	const badge = $derived.by(
-		(): { text: string; title?: string; warn?: boolean } => {
-			const e = f.encoded;
-			if (e?.as === 'cut')
-				return {
-					text: e.base64
-						? t('value.cutBase64JsonBadge')
-						: t('value.cutJsonBadge'),
-					title: t('value.cutJsonTitle'),
-					warn: true
-				};
-			if (e?.as === 'jwt') {
-				const { alg, typ, kid } = e.header;
-				return {
-					text: t('value.jwtBadge', { alg: String(alg) }),
-					title: t('value.jwtTitle', {
-						header: JSON.stringify({
-							alg,
-							typ,
-							kid
-						})
+	/** Names what the JSON was decoded from; plain or cut-short JSON text has its field's icon instead. */
+	const badge = $derived.by((): { text: string; title: string } | undefined => {
+		const e = f.encoded;
+		if (e?.as === 'jwt') {
+			const { alg, typ, kid } = e.header;
+			return {
+				text: t('value.jwtBadge', { alg: String(alg) }),
+				title: t('value.jwtTitle', {
+					header: JSON.stringify({
+						alg,
+						typ,
+						kid
 					})
-				};
-			}
-			if (e?.as === 'base64')
-				return {
-					text: t('value.encodedBase64Json'),
-					title: t('value.decodedInCode')
-				};
-			return { text: t('value.jsonStringBadge') };
+				})
+			};
 		}
-	);
+		if (e?.as === 'base64' || (e?.as === 'cut' && e.base64))
+			return {
+				text: t('value.encodedBase64Json'),
+				title: t('value.decodedInCode')
+			};
+		return undefined;
+	});
 </script>
 
 {#snippet label(text: string)}
@@ -428,24 +419,13 @@
 		</span>
 	{:else if f.kind === 'json'}
 		<div class="au-json-string json-string">
-			<div class="encoding-row">
-				{#snippet badgeText()}
-					{#if badge.warn}
-						<CutMark />
-					{/if}
-					{badge.text}
-				{/snippet}
-				{#if f.encoded}
+			{#if badge}
+				<div class="encoding-row">
 					<!-- The badge shows the value as the file writes it, and hides it again. A span acting
 					     as the button: a <button> centres its content its own way, which moves the pill
 					     off the line the badge's own rules align it to. -->
 					<span
-						class={[
-							'badge',
-							'encoding',
-							'raw-toggle',
-							badge.warn ? 'warn' : ['info', 'kind']
-						]}
+						class="badge encoding raw-toggle info kind"
 						role="button"
 						tabindex="0"
 						aria-pressed={showFull}
@@ -457,22 +437,11 @@
 							showFull = !showFull;
 						}}
 					>
-						{@render badgeText()}
+						{badge.text}
 					</span>
-				{:else}
-					<span
-						class={[
-							'badge',
-							'encoding',
-							badge.warn ? 'warn' : ['info', 'kind']
-						]}
-						use:tooltip={badge.title}
-					>
-						{@render badgeText()}
-					</span>
-				{/if}
-			</div>
-			{#if f.encoded && showFull}
+				</div>
+			{/if}
+			{#if badge && showFull}
 				<div class="raw">
 					{f.text}
 				</div>
@@ -687,10 +656,6 @@
 			align-items: baseline;
 			gap: 0.25rem 0.5rem;
 			margin-bottom: 0.25rem;
-		}
-		/* A warning reads as a badge's text does; the small-caps label (.kind) is for the others. */
-		.encoding :global(.line-icon) {
-			margin-inline-end: 0.25rem;
 		}
 		/* A badge that shows the raw text: pressable, pressed while it shows. */
 		.raw-toggle {

@@ -26,6 +26,8 @@ export const FIELD_KINDS = [
 	'picture',
 	'object',
 	'list',
+	'json',
+	'cut',
 	'other'
 ] as const;
 export type FieldKind = (typeof FIELD_KINDS)[number];
@@ -46,6 +48,8 @@ export const FIELD_ICON: Record<FieldKind, SpriteName> = {
 	picture: 'kind-picture',
 	object: 'kind-object',
 	list: 'kind-list',
+	json: 'kind-json',
+	cut: 'kind-cut',
 	other: 'kind-other'
 };
 
@@ -109,6 +113,9 @@ function primitiveKind(
 		case 'image':
 			return 'picture';
 		case 'json':
+			// Text that holds JSON names it; decoded base64 or a token reads as what it holds.
+			if (!f.encoded) return 'json';
+			if (f.encoded.as === 'cut') return 'cut';
 			return Array.isArray(f.parsed) ? 'list' : 'object';
 		default:
 			// A plugin's kind: a sound, lyrics, a note.

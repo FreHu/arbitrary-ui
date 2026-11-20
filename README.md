@@ -39,8 +39,8 @@ Values are recognised and formatted:
 - Dates, as dates or as "3 days ago".
 - Statuses and tags as coloured chips.
 - Links, emails and colours.
-- JSON inside a string, base64, and JSON Web Tokens, decoded (signatures aren't checked).
-- JSON cut short (a query's `left(json, 700)`, a cell a tool clipped with `…`, the last cell of a CSV export that stops inside its quotes), plain or base64, closed where it stops so it shows like any JSON, under a **JSON, cut short** warning badge; the value the cut fell inside gets a warning mark of its own, as it may be incomplete (`12.5` cut to `1`). Too little to close up, base64 shows the start it decodes to, marked.
+- JSON inside a string, base64, and JSON Web Tokens, decoded (signatures aren't checked); a field holding JSON as text says so by its icon, base64 and tokens by a badge that shows the value as written when clicked.
+- JSON cut short (a query's `left(json, 700)`, a cell a tool clipped with `…`, the last cell of a CSV export that stops inside its quotes), plain or base64, closed where it stops so it shows like any JSON, its field's icon the warning mark `⌇`; the value the cut fell inside gets a warning mark of its own, as it may be incomplete (`12.5` cut to `1`). Too little to close up, base64 shows the start it decodes to, marked.
 - Images in the data (`data:image/…` or bare base64) as thumbnails. Image links show as links: nothing is downloaded.
 - An object that wraps one image (`{ url, width, height, alt }`, as schema.org, Shopify, Contentful and Strapi write one) shows in a table cell as that image, the rest of it opening below. One with a name (a product and its picture) is still named by it.
 - Images a database export wrote as bytes (PostgreSQL's `\x89504e47…`). Ones the export already damaged say so instead of showing garbage.
@@ -60,7 +60,7 @@ Structures get a layout that fits them:
   - **Empty only** and **Not empty only** in every column's filter; empty only tells a missing field, `null` and `""` apart when a column has more than one of them
   - group and total, pin columns to either edge, drag their edges to resize them
   - pull nested fields up as columns
-  - the column chooser shows, hides or moves each column below its row; **Show as cards** puts every column below its row, so each row reads as a card of its fields. In cards and an object's fields, each label starts with a small icon for the kind of value it holds (text, number, money, date, yes/no, link, list…), the same icon wherever the field appears, its kind named when you hover it
+  - the column chooser shows, hides or moves each column below its row; **Show as cards** puts every column below its row, so each row reads as a card of its fields. In cards and an object's fields, each label starts with a small icon for the kind of value it holds (text, number, money, date, yes/no, link, list, JSON written as text, JSON cut short…), the same icon wherever the field appears, its kind named when you hover it
   - a column fewer than 1 in 20 rows fill (an old `fax`) starts hidden, so the rest fit; the columns button's tooltip names every hidden column
   - page through 100,000 items; the display settings pick how many items a page starts with (**Items per page**, over a table's `pageSize` hint) and where the page buttons sit: above the table, below it, or both
   - long cells show a glimpse and open in full under the row

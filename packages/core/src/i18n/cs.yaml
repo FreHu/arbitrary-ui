@@ -1620,12 +1620,10 @@ value:
   emptyObject: 'Prázdný objekt'
   # Badge on a text cell that holds JSON encoded as base64; base64 and JSON stay as is.
   encodedBase64Json: 'base64 JSON'
-  # Badge on a text value holding JSON that stops partway, shown closed up. JSON stays as is.
+  # Summary in a table cell of a text value holding JSON that stops partway. JSON stays as is.
   cutJsonBadge: 'JSON, useknutý'
-  # The same badge, when the JSON was encoded as base64. base64 and JSON stay as is.
+  # The same summary, when the JSON was encoded as base64. base64 and JSON stay as is.
   cutBase64JsonBadge: 'base64 JSON, useknutý'
-  # Tooltip on that badge.
-  cutJsonTitle: 'Tento JSON končí v půli: zbytek odřízlo to, co hodnotu vytvořilo. Je zobrazený uzavřený tam, kde končí. Kliknutím ho ukážete, jak je zapsaný'
   # Tooltip on the warning mark beside the one value in cut-short JSON that the cut fell inside.
   cutValue: 'Tady byl JSON useknut: tato hodnota nemusí být úplná'
   # Tooltip on the warning mark beside the decoded start of base64 JSON that arrived cut short
@@ -1645,8 +1643,6 @@ value:
   imageNotLoadedSetting: 'Obrázek na webu, nenačtený. Aby se takové obrázky zobrazovaly tady, zapněte v nastavení „Načítat média z adres URL v otevřených souborech“. Otevře se v prohlížeči: {url}'
   # Tooltip: a text that looks like JSON is displayed as plain text, not parsed.
   jsonStringAsWritten: 'Řetězec JSON, zobrazený tak, jak je zapsán'
-  # Badge on a text cell that contains JSON written as a string; JSON stays as is.
-  jsonStringBadge: 'řetězec JSON'
   # Badge on a cell holding a JSON Web Token. {alg} is the token's algorithm, e.g. HS256; JWT stays
   # as is.
   jwtBadge: 'JWT · {alg}'
@@ -1703,6 +1699,8 @@ value:
       picture {Obrázek}
       object {Objekt}
       list {Seznam}
+      json {JSON zapsaný jako text}
+      cut {JSON, useknutý: zbytek odřízlo to, co hodnotu vytvořilo, a je zobrazený uzavřený tam, kde končí}
       other {Jiné}}
   markdownFence: |-
     {lang, select,

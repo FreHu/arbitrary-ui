@@ -337,6 +337,10 @@
 
 	{#each nested as f (f.id)}
 		{@const sectionInvalid = objectInvalidTitle(s, f.path)}
+		<!-- A section over text that holds JSON says so by the icon a field of it would have. -->
+		{@const asText =
+			typeof f.value === 'string'
+			&& fieldKind(f.key, f.value, value, s.format, f.hint)}
 		<details
 			open={isOpen(f)}
 			ontoggle={(e) => (toggled[f.id] = e.currentTarget.open)}
@@ -358,6 +362,9 @@
 					class="chevron line-icon"
 					aria-hidden="true"
 				/>
+				{#if asText === 'json' || asText === 'cut'}
+					<FieldIcon kind={asText} />
+				{/if}
 				<span
 					use:tooltip={fieldTip(
 						f,

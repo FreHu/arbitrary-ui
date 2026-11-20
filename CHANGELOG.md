@@ -4,8 +4,9 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-21
 
-- A decoded value's badge (JSON, cut short; base64 JSON; JWT) shows the value as written when clicked, and hides it again: the raw link beside it is gone.
+- A decoded value's badge (base64 JSON, JWT) shows the value as written when clicked, and hides it again: the raw link beside it is gone.
 - The icon before a field's name says the kind of value it holds when you hover it: Date and time, Category, Amount of money.
+- A field holding JSON as text, or JSON cut short, says so by the icon before its name instead of a badge over its value.
 
 ## 2026-11-20
 

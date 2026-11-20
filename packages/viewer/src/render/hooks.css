@@ -396,6 +396,10 @@
 		vertical-align: calc(0.5cap - 0.5em);
 		color: var(--color-faint);
 	}
+	/* JSON cut short warns, as the mark on the value its cut fell in does. */
+	.au-kind[data-kind='cut'] {
+		color: var(--color-warn);
+	}
 	.au-label {
 		overflow: hidden;
 		text-overflow: ellipsis;

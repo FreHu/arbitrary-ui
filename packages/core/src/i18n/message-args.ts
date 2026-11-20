@@ -703,7 +703,6 @@ export interface MessageArgs {
 	'value.copyOriginal': never;
 	'value.cutBase64JsonBadge': never;
 	'value.cutJsonBadge': never;
-	'value.cutJsonTitle': never;
 	'value.cutValue': never;
 	'value.damagedImage': { format: string | number };
 	'value.damagedImageTitle': never;
@@ -714,12 +713,11 @@ export interface MessageArgs {
 	'value.emptyObject': never;
 	'value.encodedBase64Json': never;
 	'value.encodedJwt': never;
-	'value.fieldKind': { kind: 'bool' | 'chip' | 'code' | 'colour' | 'date' | 'duration' | 'email' | 'id' | 'link' | 'list' | 'money' | 'number' | 'object' | 'picture' | 'text' };
+	'value.fieldKind': { kind: 'bool' | 'chip' | 'code' | 'colour' | 'cut' | 'date' | 'duration' | 'email' | 'id' | 'json' | 'link' | 'list' | 'money' | 'number' | 'object' | 'picture' | 'text' };
 	'value.hidePositions': never;
 	'value.imageNotLoaded': { url: string | number };
 	'value.imageNotLoadedSetting': { url: string | number };
 	'value.jsonStringAsWritten': never;
-	'value.jsonStringBadge': never;
 	'value.jwtBadge': { alg: string | number };
 	'value.jwtTitle': { header: string | number };
 	'value.keyColumn': { prefix: string | number };

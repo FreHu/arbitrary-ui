@@ -11,6 +11,7 @@ import IconCheck from '~icons/lucide/check';
 import IconChevronRight from '~icons/lucide/chevron-right';
 import IconChevronsUpDown from '~icons/lucide/chevrons-up-down';
 import IconCode from '~icons/lucide/code';
+import IconFileBraces from '~icons/lucide/file-braces';
 import IconFingerprint from '~icons/lucide/fingerprint-pattern';
 import IconFunnel from '~icons/lucide/funnel';
 import IconImage from '~icons/lucide/image';
@@ -22,6 +23,7 @@ import IconTag from '~icons/lucide/tag';
 import IconText from '~icons/lucide/text';
 import IconTimer from '~icons/lucide/timer';
 import IconX from '~icons/lucide/x';
+import CutIcon from './CutIcon.svelte';
 
 export const SPRITE = {
 	check: IconCheck,
@@ -44,6 +46,8 @@ export const SPRITE = {
 	'kind-picture': IconImage,
 	'kind-object': IconBraces,
 	'kind-list': IconList,
+	'kind-json': IconFileBraces,
+	'kind-cut': CutIcon,
 	'kind-other': IconBox
 };
 
