@@ -147,8 +147,10 @@
 					<text
 						class="tab-text"
 						x={f.x + 6}
-						y={f.y + 10}>{tab(f)}</text
+						y={f.y + 10}
 					>
+						{tab(f)}
+					</text>
 					{#if f.label.lines.join('')}
 						<g transform="translate({f.x + f.width / 2},{f.y + 12})">
 							<TextLines
@@ -240,8 +242,10 @@
 					<text
 						class="number-text"
 						x={m.x1}
-						y={m.y}>{m.n}</text
+						y={m.y}
 					>
+						{m.n}
+					</text>
 				{/if}
 			</g>
 		{/each}

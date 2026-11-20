@@ -13,7 +13,9 @@
 	{#each lines as l, k (k)}
 		<tspan
 			x="0"
-			dy={k ? `${LINE}em` : undefined}>{l}</tspan
+			dy={k ? `${LINE}em` : undefined}
 		>
+			{l}
+		</tspan>
 	{/each}
 </text>

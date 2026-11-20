@@ -2798,8 +2798,10 @@
 						>
 							{#if Icon}<span
 									class="mode-icon"
-									aria-hidden="true"><Icon /></span
-								>{/if}
+									aria-hidden="true"
+								>
+									<Icon />
+								</span>{/if}
 							{together.name?.() ?? ''}
 						</button>
 					{/each}

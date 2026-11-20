@@ -58,16 +58,19 @@
 		<span
 			class="tick"
 			style:top={at(hz)}
-			aria-hidden="true"><span class="axis-label">{kHz(hz, locale)}</span></span
+			aria-hidden="true"
 		>
+			<span class="axis-label">{kHz(hz, locale)}</span>
+		</span>
 	{/each}
 	{#if analysis.wall}
 		<span
 			class="wall"
 			style:top={at(analysis.wall.hz)}
 			aria-hidden="true"
-			><span class="axis-label">{kHz(analysis.wall.hz, locale)}</span></span
 		>
+			<span class="axis-label">{kHz(analysis.wall.hz, locale)}</span>
+		</span>
 	{/if}
 </figure>
 

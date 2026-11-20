@@ -43,8 +43,10 @@
 	{:else}
 		<code
 			class="unreadable"
-			title={t('math.unreadable')}>{code}</code
+			title={t('math.unreadable')}
 		>
+			{code}
+		</code>
 	{/if}
 {/await}
 

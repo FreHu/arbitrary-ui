@@ -166,8 +166,10 @@
 				<text
 					class="frame-title"
 					x={c.x + c.width / 2}
-					y={c.y + 16}>{c.title}</text
+					y={c.y + 16}
 				>
+					{c.title}
+				</text>
 			</g>
 		{/each}
 		{#each placed.edges as e, i (i)}

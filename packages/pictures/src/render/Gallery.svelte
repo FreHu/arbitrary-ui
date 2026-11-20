@@ -154,20 +154,25 @@
 		>
 			<span
 				id={sortLabel}
-				class="sort-label">{t('pictures.gallery.sortBy')}</span
+				class="sort-label"
 			>
+				{t('pictures.gallery.sortBy')}
+			</span>
 			<button
 				class={['tool-button compact', order === 'name' && 'on']}
 				aria-pressed={order === 'name'}
-				onclick={() => (order = 'name')}>{t('pictures.gallery.byName')}</button
+				onclick={() => (order = 'name')}
 			>
+				{t('pictures.gallery.byName')}
+			</button>
 			<button
 				class={['tool-button compact', order === 'taken' && 'on']}
 				aria-pressed={order === 'taken'}
 				use:tooltip={t('pictures.gallery.byTakenTitle')}
 				onclick={() => (order = 'taken')}
-				>{t('pictures.gallery.byTaken')}</button
 			>
+				{t('pictures.gallery.byTaken')}
+			</button>
 		</div>
 	</div>
 	<ul class="au-gallery-grid grid">
@@ -215,31 +220,37 @@
 		<div class="bar">
 			<h2 class="title">{names[open]}</h2>
 			{#if at >= 0}
-				<span class="position readout"
-					>{t('pictures.gallery.position', {
+				<span class="position readout">
+					{t('pictures.gallery.position', {
 						at: formatCount(at + 1, s.format.locale),
 						total: formatCount(shown.length, s.format.locale)
-					})}</span
-				>
+					})}
+				</span>
 			{/if}
 			<button
 				class="tool-button tool-icon-button compact"
 				aria-label={t('pictures.gallery.previous')}
 				use:tooltip={t('pictures.gallery.previousTitle')}
-				onclick={() => step(-1)}><IconChevronLeft aria-hidden="true" /></button
+				onclick={() => step(-1)}
 			>
+				<IconChevronLeft aria-hidden="true" />
+			</button>
 			<button
 				class="tool-button tool-icon-button compact"
 				aria-label={t('pictures.gallery.next')}
 				use:tooltip={t('pictures.gallery.nextTitle')}
-				onclick={() => step(1)}><IconChevronRight aria-hidden="true" /></button
+				onclick={() => step(1)}
 			>
+				<IconChevronRight aria-hidden="true" />
+			</button>
 			<button
 				class="tool-button tool-icon-button compact"
 				aria-label={t('pictures.gallery.close')}
 				use:tooltip={t('pictures.gallery.closeTitle')}
-				onclick={() => dialog?.close()}><IconX aria-hidden="true" /></button
+				onclick={() => dialog?.close()}
 			>
+				<IconX aria-hidden="true" />
+			</button>
 		</div>
 		{#key open}
 			<div class="body">

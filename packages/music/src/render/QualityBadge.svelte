@@ -6,9 +6,9 @@
 	let { level }: { level: Verdict['level'] } = $props();
 </script>
 
-<span class={['au-quality-badge badge', level]}
-	>{t(`music.quality.${level}`)}</span
->
+<span class={['au-quality-badge badge', level]}>
+	{t(`music.quality.${level}`)}
+</span>
 
 <style>
 	@layer reset, base, components;

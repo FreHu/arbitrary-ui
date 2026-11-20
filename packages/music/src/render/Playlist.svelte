@@ -244,8 +244,9 @@
 								/>
 							{:else if anyCover}
 								<!-- Shows a note where there's no art of its own, so the titles still line up. -->
-								<span class="cover blank"><IconMusic aria-hidden="true" /></span
-								>
+								<span class="cover blank">
+									<IconMusic aria-hidden="true" />
+								</span>
 							{/if}
 							<span class="names">
 								<span class="title">
@@ -287,24 +288,28 @@
 					<span
 						class="readout"
 						aria-live="polite"
-						>{t('music.quality.checking', {
+					>
+						{t('music.quality.checking', {
 							n: album.at + 1,
 							total: tracks.length
-						})}{album.check.phase === 'analysing' ? ` · ${percent}` : ''}</span
-					>
+						})}{album.check.phase === 'analysing' ? ` · ${percent}` : ''}
+					</span>
 					<button
 						class="tool-button compact"
-						onclick={() => album.cancel()}>{t('music.quality.cancel')}</button
+						onclick={() => album.cancel()}
 					>
+						{t('music.quality.cancel')}
+					</button>
 				{:else}
 					<button
 						class="check tool-button tool-icon-button compact"
 						use:tooltip={t('music.quality.checkAllTitle')}
 						onclick={checkAll}
-						><IconAudioWaveform aria-hidden="true" />{t(
-							'music.quality.checkAll'
-						)}</button
 					>
+						<IconAudioWaveform aria-hidden="true" />{t(
+							'music.quality.checkAll'
+						)}
+					</button>
 				{/if}
 			</div>
 		</div>

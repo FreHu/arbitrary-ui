@@ -82,16 +82,20 @@
 			onclick={() => {
 				onclose();
 				p.open();
-			}}>{p.path}</button
+			}}
 		>
+			{p.path}
+		</button>
 	{/each}
 	{#if create && !failed}
 		<button
 			type="button"
 			class="secondary-button"
 			disabled={busy}
-			onclick={() => inBackground(make())}>{t('link.create')}</button
+			onclick={() => inBackground(make())}
 		>
+			{t('link.create')}
+		</button>
 	{/if}
 </div>
 

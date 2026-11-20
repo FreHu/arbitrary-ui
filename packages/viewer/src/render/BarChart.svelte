@@ -336,8 +336,10 @@
 	<span
 		class="probe axis-label"
 		bind:this={axisText}
-		aria-hidden="true">0</span
+		aria-hidden="true"
 	>
+		0
+	</span>
 
 	<div
 		class="plot"
@@ -370,8 +372,10 @@
 							transform="translate({TITLE_LINE / 2}, {TOP
 								+ PLOT / 2}) rotate(-90)"
 							text-anchor="middle"
-							dominant-baseline="central">{valueTitle}</text
+							dominant-baseline="central"
 						>
+							{valueTitle}
+						</text>
 					{/if}
 					{#if scaleRoom}
 						<text
@@ -379,21 +383,27 @@
 							x={plotX - 6}
 							y={TOP}
 							text-anchor="end"
-							dominant-baseline="central">{format(hi)}</text
+							dominant-baseline="central"
 						>
+							{format(hi)}
+						</text>
 						<text
 							class="axis"
 							x={plotX - 6}
 							y={TOP + PLOT}
 							text-anchor="end"
-							dominant-baseline="central">{format(lo)}</text
+							dominant-baseline="central"
 						>
+							{format(lo)}
+						</text>
 					{:else}
 						<text
 							class="axis"
 							x={plotX}
-							y={TOP - 6}>{format(hi)}</text
+							y={TOP - 6}
 						>
+							{format(hi)}
+						</text>
 					{/if}
 					<line
 						class="baseline"
@@ -409,8 +419,10 @@
 									class="axis"
 									x={middle(i)}
 									y={TOP + PLOT + 13}
-									text-anchor="middle">{b.label}</text
+									text-anchor="middle"
 								>
+									{b.label}
+								</text>
 							{/if}
 						{/each}
 					</g>
@@ -420,8 +432,10 @@
 							x={plotX + plotW / 2}
 							y={TOP + PLOT + BOTTOM + TITLE_LINE / 2}
 							text-anchor="middle"
-							dominant-baseline="central">{categoryTitle}</text
+							dominant-baseline="central"
 						>
+							{categoryTitle}
+						</text>
 					{/if}
 				{:else}
 					{#if categoryTitle}
@@ -429,8 +443,10 @@
 							class="axis-title"
 							x="0"
 							y={TITLE_LINE / 2}
-							dominant-baseline="central">{categoryTitle}</text
+							dominant-baseline="central"
 						>
+							{categoryTitle}
+						</text>
 					{/if}
 					<ChartRowText
 						layout={rows}
@@ -455,24 +471,30 @@
 								class="axis"
 								x={rows.x(0)}
 								y={rowsEnd + foot / 2 + 2}
-								dominant-baseline="central">{format(lo)}</text
+								dominant-baseline="central"
 							>
+								{format(lo)}
+							</text>
 							{#if valueTitle}
 								<text
 									class="axis-title"
 									x={rows.x(50)}
 									y={rowsEnd + foot / 2 + 2}
 									text-anchor="middle"
-									dominant-baseline="central">{valueTitle}</text
+									dominant-baseline="central"
 								>
+									{valueTitle}
+								</text>
 							{/if}
 							<text
 								class="axis"
 								x={rows.x(100)}
 								y={rowsEnd + foot / 2 + 2}
 								text-anchor="end"
-								dominant-baseline="central">{format(hi)}</text
+								dominant-baseline="central"
 							>
+								{format(hi)}
+							</text>
 						</g>
 					{/if}
 				{/if}

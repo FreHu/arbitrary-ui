@@ -20,15 +20,19 @@
 <text
 	class="row-name probe"
 	bind:this={layout.probe}
-	aria-hidden="true">0</text
+	aria-hidden="true"
 >
+	0
+</text>
 {#each rows as row, i (i)}
 	<text
 		class="row-name"
 		x="0"
 		y={mid(i)}
-		use:tooltip={row.name}>{layout.fit(row.name)}</text
+		use:tooltip={row.name}
 	>
+		{layout.fit(row.name)}
+	</text>
 {/each}
 <g bind:this={layout.values}>
 	{#each rows as row, i (i)}
@@ -36,8 +40,10 @@
 			class="row-value"
 			x={layout.width}
 			y={mid(i)}
-			text-anchor="end">{row.value}</text
+			text-anchor="end"
 		>
+			{row.value}
+		</text>
 	{/each}
 </g>
 

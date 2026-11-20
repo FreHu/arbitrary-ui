@@ -9,5 +9,7 @@
 
 <output
 	class="fence-testing"
-	data-context={context}>{lang}: {code}</output
+	data-context={context}
 >
+	{lang}: {code}
+</output>

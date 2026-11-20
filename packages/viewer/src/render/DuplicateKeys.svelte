@@ -64,9 +64,9 @@
 		{/if}
 	{/each}
 	{#if more > 0}
-		<span
-			>{t('document.duplicateKeysMore', { count: more, n: count(more) })}</span
-		>
+		<span>
+			{t('document.duplicateKeysMore', { count: more, n: count(more) })}
+		</span>
 	{/if}
 </div>
 

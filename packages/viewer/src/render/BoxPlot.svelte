@@ -165,16 +165,20 @@
 							<text
 								class="beyond"
 								x={rows.trackX + rows.trackW + 2}
-								{y}>›</text
+								{y}
 							>
+								›
+							</text>
 						{/if}
 						{#if s.outliers.some((o) => o < lo)}
 							<text
 								class="beyond"
 								x={rows.trackX - 2}
 								{y}
-								text-anchor="end">‹</text
+								text-anchor="end"
 							>
+								‹
+							</text>
 						{/if}
 						<rect
 							class="hit"
@@ -191,14 +195,18 @@
 				<text
 					class="axis"
 					x={rows.trackX}
-					y={height - 2}>{format(lo)}</text
+					y={height - 2}
 				>
+					{format(lo)}
+				</text>
 				<text
 					class="axis"
 					x={rows.trackX + rows.trackW}
 					y={height - 2}
-					text-anchor="end">{format(hi)}</text
+					text-anchor="end"
 				>
+					{format(hi)}
+				</text>
 			</svg>
 		{/if}
 	</div>

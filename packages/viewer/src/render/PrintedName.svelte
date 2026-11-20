@@ -20,8 +20,10 @@
 				href={shown.href}
 				target="_blank"
 				rel="noopener noreferrer"
-				class="from">{from}</a
+				class="from"
 			>
+				{from}
+			</a>
 		{:else}
 			<span class="from">{from}</span>
 		{/if}

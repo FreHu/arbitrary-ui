@@ -71,17 +71,18 @@
 			</span>
 			<button
 				class="tool-button compact"
-				onclick={() => check.cancel()}>{t('music.quality.cancel')}</button
+				onclick={() => check.cancel()}
 			>
+				{t('music.quality.cancel')}
+			</button>
 		{:else if phase !== 'done'}
 			<button
 				class="check tool-button tool-icon-button compact"
 				use:tooltip={t('music.quality.checkTitle')}
 				onclick={start}
-				><IconAudioWaveform aria-hidden="true" />{t(
-					'music.quality.check'
-				)}</button
 			>
+				<IconAudioWaveform aria-hidden="true" />{t('music.quality.check')}
+			</button>
 		{/if}
 	</div>
 	{#if notChecked}
