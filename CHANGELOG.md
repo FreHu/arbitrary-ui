@@ -9,6 +9,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 - A field holding JSON as text, or JSON cut short, says so by the icon before its name instead of a badge over its value.
 - Markdown text in a field has its own icon before the field's name, apart from plain text.
 - An unsorted column's sort arrows show only while its heading is hovered or focused; the sorted column keeps its arrow.
+- A column of objects sorts by what its cells show (a name, a title), tags by their text, and lists of items by how many, instead of by the objects' JSON text.
 
 ## 2026-11-20
 

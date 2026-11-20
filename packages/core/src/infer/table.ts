@@ -14,7 +14,14 @@ import { csvField } from './csv-field';
 import { isTwoPartClock, parseClock, parseDuration } from './durations';
 import { stringify } from './json';
 import { compareSemver, parseSemver, type Semver } from './semver';
-import { columnKey, isPrimitive, type ColumnKey, type Row } from './shape';
+import {
+	columnKey,
+	isPrimitive,
+	summarize,
+	UNSUMMARIZED,
+	type ColumnKey,
+	type Row
+} from './shape';
 import type { Hint } from './hints';
 import type { Label } from './keys';
 import { formatValue, type FormatOptions } from './values';
@@ -92,10 +99,25 @@ interface SortKey {
 	/** Holds a duration's length: as text "PT45M" would sort after "PT1H30M". */
 	ms?: number;
 	version?: Semver;
+	/** Holds a list of objects' length: its cell reads "3 items", so it sorts by how many. */
+	count?: number;
+	/** Holds the text the value sorts by: as written, or for an object or a list of values the text its cell shows. */
 	text: RawText;
 }
 
-function sortKey(value: unknown): SortKey {
+/**
+ * Finds the text an object or a list sorts by: what its table cell shows, so the order matches
+ * what the reader sees. A list of plain values (chips) reads as its values, in order; an object
+ * as its summary (title, name, its one or two fields). Its JSON text where the summary says nothing.
+ */
+function shownText(value: object, title?: string, locale?: string): RawText {
+	if (Array.isArray(value)) return value.map(rawText).join(', ') as RawText;
+	const summary = summarize(value, title, locale);
+	return (summary === UNSUMMARIZED ? rawText(value) : summary) as RawText;
+}
+
+/** Works out what comparing a value needs; `title` and `locale` read an object as its cell does. */
+function sortKey(value: unknown, title?: string, locale?: string): SortKey {
 	const r = rank(value);
 	if (r === 3)
 		return {
@@ -105,11 +127,28 @@ function sortKey(value: unknown): SortKey {
 			text: '' as RawText
 		};
 	const text = typeof value === 'string';
+	const money = moneyOf(value)?.amount;
+	if (r === 2 && money === undefined) {
+		const items =
+			Array.isArray(value) && !value.every(isPrimitive)
+				? value.length
+				: undefined;
+		return {
+			rank: r,
+			value,
+			numeric: false,
+			count: items,
+			text:
+				items === undefined
+					? shownText(value as object, title, locale)
+					: ('' as RawText)
+		};
+	}
 	return {
 		rank: r,
 		value,
 		numeric: isNumeric(value),
-		money: moneyOf(value)?.amount,
+		money,
 		ms: text ? parseDuration(value, true, { twoPart: 'm:ss' })?.ms : undefined,
 		version: text ? parseSemver(value) : undefined,
 		text: rawText(value)
@@ -130,7 +169,7 @@ function compareKeys(a: SortKey, b: SortKey): number {
 	if (a.version && b.version) return compareSemver(a.version, b.version);
 	if (typeof x === 'boolean' && typeof y === 'boolean')
 		return Number(x) - Number(y);
-	if (Array.isArray(x) && Array.isArray(y)) return x.length - y.length;
+	if (a.count !== undefined && b.count !== undefined) return a.count - b.count;
 	if (a.textRank !== undefined && b.textRank !== undefined)
 		return a.textRank - b.textRank;
 	return collatorFor(undefined).compare(a.text, b.text);
@@ -205,14 +244,16 @@ function moments(
  *
  * Amounts in different currencies don't compare: money objects, and a column whose currency
  * `currencyOf` reads from each row, sort by currency code (in both directions), then by amount
- * within it. Rows of no currency come after the rest. `locale` orders text (the data locale).
+ * within it. Rows of no currency come after the rest. `locale` orders text (the data locale);
+ * objects sort by the text their cells show, read with the column's `title` hint.
  */
 export function sortRows(
 	rows: Row[],
 	column: string,
 	dir: SortDir,
 	currencyOf?: (row: Row) => string | undefined,
-	locale?: string
+	locale?: string,
+	title?: string
 ): Row[] {
 	const sign = dir === 'asc' ? 1 : -1;
 	const values = rows.map((r) => r.cells[column]);
@@ -228,7 +269,7 @@ export function sortRows(
 	} else if (times) {
 		by = (i, j) => times[i] - times[j];
 	} else {
-		const k = (keys = values.map(sortKey));
+		const k = (keys = values.map((v) => sortKey(v, title, locale)));
 		rankTexts(k, compareTextIn(locale));
 		by = (i, j) => compareKeys(k[i], k[j]);
 	}
@@ -360,7 +401,7 @@ export function aggregate(rows: Row[], column: string, fn: Aggregate): unknown {
 				for (const v of comparable) if (fn === 'min' ? v < m : v > m) m = v;
 				return m;
 			}
-			const keys = comparable.map(sortKey);
+			const keys = comparable.map((v) => sortKey(v));
 			let best = 0;
 			for (let i = 1; i < keys.length; i++) {
 				const c = compareKeys(keys[i], keys[best]);

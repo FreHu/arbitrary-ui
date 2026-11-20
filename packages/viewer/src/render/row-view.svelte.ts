@@ -313,7 +313,8 @@ export class RowView {
 				on.column,
 				on.dir,
 				this.sortedByCurrency ? (r) => currencyOf(r.cells) : undefined,
-				this.#host.settings.format.locale
+				this.#host.settings.format.locale,
+				this.#host.columns.columnHints.get(on.column)?.title
 			);
 		// Duplicates found: sorted by that column, so each value's rows sit together.
 		if (this.#dupColumn)

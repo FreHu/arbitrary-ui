@@ -1105,6 +1105,32 @@ describe('table ops', () => {
 		const mixed = rowsOf([{ v: 'b' }, { v: 10 }, { v: 'a' }, { v: 9 }]);
 		expect(keysOf(sortRows(mixed, 'v', 'asc'))).toEqual([3, 1, 2, 0]);
 	});
+	it('sorts objects and lists by what their cells show', () => {
+		// An object by its name, whichever field the data lists first.
+		const people = rowsOf([
+			{ who: { id: 1, name: 'Cyril' } },
+			{ who: { name: 'Ann', id: 2 } },
+			{ who: { id: 3, name: 'Bea' } }
+		]);
+		expect(keysOf(sortRows(people, 'who', 'asc'))).toEqual([1, 2, 0]);
+		// The title hint picks the field the cell shows.
+		const titled = rowsOf([
+			{ who: { name: 'Ann', city: 'Praha' } },
+			{ who: { name: 'Bea', city: 'Brno' } }
+		]);
+		expect(
+			keysOf(sortRows(titled, 'who', 'asc', undefined, undefined, 'city'))
+		).toEqual([1, 0]);
+		// Chips by their values; a list of objects by how many.
+		const tags = rowsOf([
+			{ t: ['urgent'] },
+			{ t: ['gift', 'express'] },
+			{ t: ['gift'] }
+		]);
+		expect(keysOf(sortRows(tags, 't', 'asc'))).toEqual([2, 1, 0]);
+		const lines = rowsOf([{ l: [{ a: 1 }, { a: 2 }] }, { l: [{ a: 3 }] }]);
+		expect(keysOf(sortRows(lines, 'l', 'asc'))).toEqual([1, 0]);
+	});
 	it('filters by raw and formatted text, tokens ANDed', () => {
 		expect(keysOf(filterRows(rows, ['name', 'n', 's'], 'alpha paid'))).toEqual([
 			3
