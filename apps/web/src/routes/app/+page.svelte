@@ -4,32 +4,10 @@
 		inBackground,
 		startInBackground
 	} from '@arbitrary-ui/viewer/render/in-background';
-	import { SvelteMap } from 'svelte/reactivity';
 	import { isCodeFile } from '@arbitrary-ui/core/infer/wire';
 	import type { EditorLanguage } from '#web/editor/languages.ts';
-	import type { FolderFile as DiskFile } from '#web/workspace/folder.ts';
-	import {
-		FOLDER_MODES,
-		fileTableHints,
-		folderRows,
-		levelRows,
-		HOME_TYPES,
-		type FileRow,
-		readDetails,
-		type FileDetails,
-		type FolderMode,
-		type Listed
-	} from '#web/workspace/listing.ts';
-	import {
-		EXAMPLES_FOLDER,
-		HOME_FOLDER,
-		isShownFolder,
-		joinPath,
-		folderRowActions,
-		openInFolder,
-		type ShownFolder
-	} from './folder-view';
-	import { changeFailed } from './file-actions';
+	import { FOLDER_MODES, type FolderMode } from '#web/workspace/listing.ts';
+	import { HOME_FOLDER, openInFolder } from './folder-view';
 	import PrintedName from '@arbitrary-ui/viewer/render/PrintedName.svelte';
 	import { printPage } from '@arbitrary-ui/viewer/render/printing.svelte.ts';
 	import IconX from '~icons/lucide/x';
@@ -48,6 +26,7 @@
 	import ExportMenu, { type ExportAs } from './ExportMenu.svelte';
 	import LayoutMenu from './LayoutMenu.svelte';
 	import { FileOnDisk } from './file-on-disk.svelte.ts';
+	import { Folders, whyClosed } from './folders.svelte.ts';
 	import SchemaMadeBar from './SchemaMadeBar.svelte';
 	import {
 		schemaFile,
@@ -89,11 +68,7 @@
 		type PlainKey
 	} from '@arbitrary-ui/core/i18n/index';
 	import { t, useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
-	import {
-		isOneOf,
-		isPlainObject,
-		messageOf
-	} from '@arbitrary-ui/core/infer/guards';
+	import { messageOf } from '@arbitrary-ui/core/infer/guards';
 	import { folderOf, linkInFolder } from '@arbitrary-ui/core/input/folder-path';
 	import { baseName, fileStem } from '@arbitrary-ui/core/input/file-name';
 	import {
@@ -105,7 +80,6 @@
 		sidecarNames
 	} from '@arbitrary-ui/core/input/sidecar';
 	import { sidecarHints } from '@arbitrary-ui/core/input/sidecar-hints';
-	import { togetherIn, type FileType } from '@arbitrary-ui/core/plugins';
 	import { iconFor } from '@arbitrary-ui/viewer/plugins';
 	import { exampleFromLink, exampleLink } from '@arbitrary-ui/core/examples';
 	import { goto } from '$app/navigation';
@@ -128,8 +102,7 @@
 	} from '@arbitrary-ui/viewer/source';
 	import type {
 		DocumentText,
-		Reveal,
-		RowActions
+		Reveal
 	} from '@arbitrary-ui/viewer/render/context';
 	import type { LinkOpened } from '@arbitrary-ui/viewer/render/links';
 	import {
@@ -172,11 +145,7 @@
 		copyWithAddedFields
 	} from '@arbitrary-ui/core/infer/data-copy';
 	import { pageTitle } from '@arbitrary-ui/viewer/export/page';
-	import type {
-		ViewerDoc,
-		ViewerHost,
-		ViewerSettings
-	} from '@arbitrary-ui/viewer/types';
+	import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
 	import Viewer from '@arbitrary-ui/viewer/Viewer.svelte';
 	import { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
 	import { copyText } from '@arbitrary-ui/viewer/render/clipboard';
@@ -207,7 +176,6 @@
 		supported,
 		type Current,
 		type Loaded,
-		type Opened,
 		type Sidecar
 	} from '#web/workspace/workspace.svelte.ts';
 	import { openDrop, takeDrop, type Drop } from '#web/workspace/drop.ts';
@@ -224,7 +192,6 @@
 		addressQuery,
 		placeOf,
 		type Address,
-		type FolderPlace,
 		findLinked,
 		readAddress,
 		type FolderFile
@@ -286,10 +253,7 @@
 		tab: 'arbitrary-ui:tab',
 		current: 'arbitrary-ui:current',
 		hintReference: 'arbitrary-ui:hint-reference',
-		referenceShare: 'arbitrary-ui:reference-share',
-		folder: 'arbitrary-ui:folder',
-		fileClick: 'arbitrary-ui:file-click',
-		folderMode: 'arbitrary-ui:folder-mode'
+		referenceShare: 'arbitrary-ui:reference-share'
 	};
 
 	/** localStorage holds ~5 MB per origin; bigger documents are not persisted. */
@@ -341,12 +305,12 @@
 	 */
 	const shownPanes = $derived.by((): [ShownPane, ShownPane] => {
 		if (madeFromFiles) return ['none', 'preview'];
-		if (!shownFolder) return panes;
+		if (!folders.onShow) return panes;
 		// A folder's listing has no text worth editing: the other pane is the clicked file's,
 		// waiting for a click when the layout has two panes, there once a file is clicked.
 		const previewAt = panes[1] === 'preview' ? 1 : 0;
 		const other: ShownPane =
-			peeking || panes[1 - previewAt] !== 'none' ? 'detail' : 'none';
+			folders.peeking || panes[1 - previewAt] !== 'none' ? 'detail' : 'none';
 		return previewAt ? [other, 'preview'] : ['preview', other];
 	});
 	const both = $derived(!shownPanes.includes('none'));
@@ -490,7 +454,7 @@
 		skippedFiles = [];
 		comparedProblems = [];
 		onDisk.forget();
-		folderFailure = undefined;
+		folders.failure = undefined;
 	}
 
 	function apply(l: LoadedExample) {
@@ -625,7 +589,7 @@
 			() => toast(t('app.handoffUnreadable'))
 		);
 		// The home page shows at once; the opened folders join it as they list.
-		if (startsHome) showHome();
+		if (startsHome) folders.showHome();
 		inBackground(
 			(async () => {
 				await ws.init();
@@ -867,186 +831,49 @@
 		editors.tab = 'data';
 	}
 
-	/**
-	 * Holds the folder the preview shows as a table of its files, with the text that table is. Kept for
-	 * the next visit, which brings the editor's text back: the table's links and rows work again.
-	 */
-	let folderShown = $state<(ShownFolder & { text: string }) | undefined>(
-		untrack(() => {
-			const kept = loadJson<ShownFolder | undefined>(
-				STORE.folder,
-				isShownFolder,
-				undefined
-			);
-			return kept && savedText !== null
-				? { ...kept, text: savedText }
-				: undefined;
-		})
+	/** Shows folders as tables of their files: the home page, the examples, a folder opened. */
+	const folders = new Folders(
+		ws,
+		{
+			text: () => text,
+			parsed: () => parsed,
+			exampleId: () => exampleId,
+			showListing: (body, hints, name) => {
+				ws.current = undefined;
+				forgetShown();
+				openedName = name;
+				showContent({ text: body, hints });
+			},
+			updateListing: (body) => {
+				arrived = body;
+				text = body;
+			},
+			openDoc,
+			openExample: (id) => {
+				exampleId = id;
+				return pickExample(id);
+			},
+			showFiles,
+			pickFiles,
+			peekDoc: (read) => ({
+				text: read.text,
+				value: read.value,
+				name: read.name,
+				hints: parseHints(read.hints || '{}').hints,
+				css: read.css ?? '',
+				format,
+				paging: display.paging,
+				theme: display.themeCss,
+				language,
+				mode: theme === 'system' ? undefined : theme,
+				fonts,
+				brand: false
+			})
+		},
+		groups,
+		allExamples,
+		savedText
 	);
-	$effect(() => {
-		const at = folderShown;
-		if (at)
-			save(
-				STORE.folder,
-				JSON.stringify({
-					id: at.id,
-					dir: at.dir,
-					mode: at.mode
-				})
-			);
-		else remove(STORE.folder);
-	});
-	/** Holds the folder on show while the editor still holds its table; typing or opening something else leaves it. */
-	const shownFolder = $derived(
-		folderShown && text === folderShown.text ? folderShown : undefined
-	);
-	/** Holds each opened folder's sizes and dates, once read, by its id. */
-	const folderDetails = new SvelteMap<string, FileDetails>();
-	let folderFailure = $state<string>();
-
-	/** Holds what a click on a file in a folder does, the reader's pick: Shift does the other. */
-	let fileClick = $state<'beside' | 'open'>(
-		oneOf(load(STORE.fileClick), ['beside', 'open'] as const, 'beside')
-	);
-	$effect(() => save(STORE.fileClick, fileClick));
-
-	/** Holds how folders show, the reader's last pick: one level at a time, or as a tree. */
-	let folderMode = $state<FolderMode>(
-		oneOf(load(STORE.folderMode), FOLDER_MODES, 'details')
-	);
-
-	/**
-	 * Lists the examples as a folder of their categories, each example a file in one, named as the
-	 * sidebar names them and in its order; each file says which example it is.
-	 */
-	const exampleFolder = {
-		files: groups.flatMap((g) =>
-			g.examples.map((e) => ({
-				path: `${g.name}/${e.name}`,
-				name: e.file ?? e.id,
-				id: e.id
-			}))
-		),
-		ordered: true
-	};
-
-	/** Lists what the folder `id` holds: an opened folder's files, or the examples. */
-	/**
-	 * Lists the home page's entries, by name: the examples, then each folder the reader opened, then
-	 * each file opened by itself.
-	 */
-	const homeListing = $derived.by((): Listed => ({
-		emptyDirs: [
-			t('sidebar.examples'),
-			...ws.opened
-				.filter((o) => o.entry.kind === 'folder')
-				.map((o) => o.entry.name)
-		],
-		files: ws.opened
-			.filter((o) => o.entry.kind === 'file')
-			.map((o) => ({ path: o.entry.name, name: o.entry.name })),
-		ordered: true
-	}));
-
-	/** Shows the home page: where the examples and everything the reader opened are a click away. */
-	const showHome = () => showFolder(HOME_FOLDER, '');
-
-	/**
-	 * Lists the home page's tiles: the examples, opening a folder (where the browser can keep one) and
-	 * files, then each folder and file the reader opened.
-	 */
-	const homeRows = (): FileRow[] => [
-		{ path: t('sidebar.examples'), type: HOME_TYPES.examples },
-		...(supported()
-			? [{ path: t('sidebar.openFolder'), type: HOME_TYPES.openFolder }]
-			: []),
-		{ path: t('app.openFiles'), type: HOME_TYPES.openFiles },
-		...levelRows({ ...homeListing, emptyDirs: homeListing.emptyDirs?.slice(1) })
-	];
-
-	/** Says why a remembered file or folder still can't be opened after asking again, if it can't. */
-	function whyClosed(o: Opened): string | undefined {
-		const { name, kind } = o.entry;
-		if (o.gone) return t('app.openedGone', { name, kind });
-		if (o.failed)
-			return t('app.openedUnreadable', {
-				name,
-				kind,
-				reason: o.failed
-			});
-		if (o.access !== 'granted')
-			return t('app.openedNotAllowed', { name, kind });
-		return undefined;
-	}
-
-	/** Opens what a home page tile names: the examples, a picker, an opened folder, or a file opened by itself. */
-	async function openFromHome(name: string) {
-		// The pickers first, before anything waits: the browser opens them only from the click.
-		if (name === t('app.openFiles')) return pickFiles();
-		if (name === t('sidebar.openFolder')) return pickFolder();
-		if (name === t('sidebar.examples')) return showFolder(EXAMPLES_FOLDER, '');
-		const o = ws.opened.find((x) => x.entry.name === name);
-		if (!o) return;
-		const { id, kind } = o.entry;
-		// Kept from a last visit: the browser asks again before the page may read it.
-		if (o.access !== 'granted' || o.failed) {
-			const view = await ws.reconnect(id);
-			const why = view && whyClosed(view);
-			if (why) {
-				folderFailure = why;
-				return;
-			}
-		}
-		if (kind === 'folder') showFolder(id, '');
-		else await openDoc({ id });
-	}
-
-	/** Opens a home page tile's link, its name as the table writes it, from the click itself. */
-	function openHomeTile(href: string): LinkOpened {
-		let name: string;
-		try {
-			name = decodeURIComponent(href);
-		} catch {
-			return { failed: true };
-		}
-		inBackground(openFromHome(name));
-		return { opened: true };
-	}
-
-	/** Builds a home page tile's menu: forgetting what the reader opened, which stays on disk. */
-	const homeRowActions: RowActions = ([i]) => {
-		const row =
-			Array.isArray(parsed) && typeof i === 'number' ? parsed[i] : undefined;
-		const name =
-			isPlainObject(row) && typeof row.path === 'string' ? row.path : '';
-		const o = ws.opened.find((x) => x.entry.name === name);
-		if (!o) return [];
-		return [
-			{
-				label: t('sidebar.forget', { name }),
-				onclick: () => inBackground(ws.forget(o.entry.id))
-			}
-		];
-	};
-
-	/** Builds the menu of a row of what shows: forgetting on the home page, changing files in a folder, none in the examples. */
-	const shownRowActions = $derived.by((): RowActions | undefined => {
-		const at = shownFolder;
-		if (!at || at.id === EXAMPLES_FOLDER) return undefined;
-		if (at.id === HOME_FOLDER) return homeRowActions;
-		return folderRowActions(
-			ws,
-			at,
-			() => parsed,
-			(e) => (folderFailure = changeFailed(e))
-		);
-	});
-
-	/** Asks for a folder to keep, and shows it. */
-	async function pickFolder() {
-		const o = await ws.pickFolder();
-		if (o) showFolder(o.entry.id, '');
-	}
 
 	/** Asks for files: one opens, several compare; where the browser can't keep them, read once. */
 	async function pickFiles() {
@@ -1056,173 +883,6 @@
 			const { read, unreadable } = await ws.readFiles(picked);
 			showFiles(read, unreadable);
 		} else if (picked[0]) await openDoc(picked[0]);
-	}
-
-	function listedOf(id: string): Listed | undefined {
-		if (id === HOME_FOLDER) return homeListing;
-		if (id === EXAMPLES_FOLDER) return exampleFolder;
-		const o = ws.openedOf(id);
-		return o?.files && { files: o.files, emptyDirs: o.emptyDirs };
-	}
-
-	function folderName(id: string) {
-		if (id === HOME_FOLDER) return t('app.home');
-		if (id === EXAMPLES_FOLDER) return t('sidebar.examples');
-		return ws.openedOf(id)?.entry.name ?? '';
-	}
-
-	/** Opens a file of the folder on show: one on disk, or an example. */
-	function openListedFile(id: string, path: string) {
-		if (id !== EXAMPLES_FOLDER) return inBackground(openDoc({ id, path }));
-		const example = exampleFolder.files.find((f) => f.path === path)?.id;
-		if (!example) return;
-		exampleId = example;
-		inBackground(pickExample(example));
-	}
-
-	const listingText = ({ id, dir, mode }: ShownFolder) =>
-		JSON.stringify(
-			id === HOME_FOLDER
-				? homeRows()
-				: folderRows(
-						mode,
-						listedOf(id) ?? { files: [] },
-						folderDetails.get(id),
-						dir
-					),
-			null,
-			2
-		);
-
-	/** Holds a file Shift-clicked in a folder's table, shown read-only beside it; `open` makes it the document. */
-	let peek = $state.raw<{
-		at: { id: string; path: string };
-		doc: ViewerDoc;
-		/** Reads what the data names by path: a playlist's songs, a gallery's pictures. */
-		host?: ViewerHost;
-		open: () => void;
-	}>();
-
-	/** Builds a document shown beside the table, as the preview would show it, read-only. */
-	const peekDoc = (read: {
-		text: string;
-		value?: unknown;
-		hints?: string;
-		css?: string;
-		name: string;
-	}): ViewerDoc => ({
-		text: read.text,
-		value: read.value,
-		name: read.name,
-		hints: parseHints(read.hints || '{}').hints,
-		css: read.css ?? '',
-		format,
-		paging: display.paging,
-		theme: display.themeCss,
-		language,
-		mode: theme === 'system' ? undefined : theme,
-		fonts,
-		brand: false
-	});
-	/** Holds the file shown beside the table, while the table it came from shows. */
-	const peeking = $derived(
-		shownFolder && peek?.at.id === shownFolder.id ? peek : undefined
-	);
-
-	/** Reads a file of the folder `id` with its hints and CSS, and shows it beside the table. */
-	async function peekAt(id: string, path: string) {
-		let read: {
-			text: string;
-			value?: unknown;
-			hints?: string;
-			css?: string;
-			name: string;
-		};
-		if (id === EXAMPLES_FOLDER) {
-			const e = allExamples.find(
-				(x) => x.id === exampleFolder.files.find((f) => f.path === path)?.id
-			);
-			if (!e) return;
-			read = { ...(await loadExample(e)), name: e.file ?? e.id };
-		} else {
-			const d = await ws.peek({ id, path });
-			if (!d) return;
-			read = {
-				...d,
-				value: d.file?.value,
-				name: baseName(path)
-			};
-		}
-		peek = {
-			at: { id, path },
-			doc: peekDoc(read),
-			// What it names (a video its own file, a picture beside it) from its folder.
-			...(id !== EXAMPLES_FOLDER && {
-				host: {
-					localFile: (p: string) =>
-						inShownFolder(
-							{
-								id,
-								dir: folderOf(path),
-								mode: folderMode
-							},
-							p
-						)
-				}
-			}),
-			open: () => openListedFile(id, path)
-		};
-	}
-
-	/** Lists what the folder on show can open together, by its files' types: its songs, its pictures. */
-	const togetherTypes = $derived.by(() => {
-		const at = modesAt;
-		return at ? togetherTypesIn(at.id, at.dir) : [];
-	});
-	/** Lists what `dir` of the folder `id` can open together; nothing for the home page or the examples. */
-	function togetherTypesIn(id: string, dir: string): FileType[] {
-		if (id === HOME_FOLDER || id === EXAMPLES_FOLDER) return [];
-		const files = ws.openedOf(id)?.files ?? [];
-		return togetherIn(files, dir).map((g) => g.type);
-	}
-
-	/** Tells where the preview is, for the address to name: a folder or the examples, how it shows. */
-	const shownPlace = $derived.by((): FolderPlace | undefined => {
-		const at = modesAt;
-		if (!at || at.id === HOME_FOLDER) return undefined;
-		const mode = at.mode ?? at.type?.together?.hints.view;
-		if (at.id === EXAMPLES_FOLDER)
-			return {
-				examples: true,
-				dir: at.dir,
-				mode
-			};
-		return {
-			folder: folderName(at.id),
-			dir: at.dir,
-			mode
-		};
-	});
-
-	/** Shows a folder an address names, as it was shown; false where there's no such folder now. */
-	async function showPlace(p: FolderPlace): Promise<boolean> {
-		const id = p.examples
-			? EXAMPLES_FOLDER
-			: ws.opened.find(
-					(o) => o.entry.kind === 'folder' && o.entry.name === p.folder
-				)?.entry.id;
-		if (!id || !listedOf(id)) return false;
-		const type = togetherTypesIn(id, p.dir).find(
-			(t) => t.together?.hints.view === p.mode
-		);
-		if (type) await openTogether(id, p.dir, type, false);
-		else
-			showFolder(
-				id,
-				p.dir,
-				isOneOf(FOLDER_MODES, p.mode) ? p.mode : folderMode
-			);
-		return true;
 	}
 
 	/** Shows what an address names: an example, a file in a folder, a folder; else the home page. */
@@ -1237,83 +897,8 @@
 			waitFor(await openFolderFile(a.inFolder));
 			return;
 		}
-		if (a.place && (await showPlace(a.place))) return;
-		showHome();
-	}
-
-	/** Holds a folder's files opened together, and the text they made: the path in the top bar names them. */
-	let togetherShown = $state.raw<{
-		id: string;
-		dir: string;
-		type: FileType;
-		name: string;
-		text: string;
-	}>();
-	/** Holds the files opened together while the editor still holds what they made. */
-	const togetherOn = $derived(
-		togetherShown && text === togetherShown.text ? togetherShown : undefined
-	);
-
-	/**
-	 * Picks the folder whose modes the switch over the preview offers, and the one on: its table's mode,
-	 * or what its files make together.
-	 */
-	const modesAt = $derived.by(
-		():
-			| { id: string; dir: string; mode?: FolderMode; type?: FileType }
-			| undefined => {
-			if (shownFolder) return shownFolder;
-			const tg = togetherOn;
-			return (
-				tg && {
-					id: tg.id,
-					dir: tg.dir,
-					type: tg.type
-				}
-			);
-		}
-	);
-
-	/**
-	 * Opens a folder's files of a type as one document (a playlist, a gallery): in place of the folder's
-	 * table, or beside it.
-	 */
-	async function openTogether(
-		id: string,
-		dir: string,
-		type: FileType,
-		beside: boolean
-	) {
-		const { read, unreadable } = await ws.togetherIn(id, dir, type);
-		const folder = baseName(dir) || folderName(id);
-		const name = type.together?.name?.() ?? folder;
-		if (!beside) {
-			showFiles(read, unreadable, folder);
-			togetherShown = {
-				id,
-				dir,
-				type,
-				name,
-				text
-			};
-			return;
-		}
-		const c = combineFiles(
-			read.map((f) => ({ name: f.name, text: f.decoded.text }))
-		);
-		if (!c.text) return;
-		peek = {
-			at: { id, path: dir },
-			doc: peekDoc({
-				text: c.text,
-				hints: c.hints,
-				name: folder
-			}),
-			host: {
-				localFile: (p) => Promise.resolve(read.find((f) => f.name === p)?.file)
-			},
-			open: () => inBackground(openTogether(id, dir, type, false))
-		};
+		if (a.place && (await folders.showPlace(a.place))) return;
+		folders.showHome();
 	}
 
 	/** Gives each mode's button its label, and a tooltip where the label is a letter. */
@@ -1336,125 +921,6 @@
 			title: t('app.iconsLargeTitle')
 		})
 	};
-
-	/** Finds a file a folder's table names by its path from the folder on show: a picture for its tile. */
-	async function inShownFolder(
-		at: ShownFolder,
-		path: string
-	): Promise<Blob | undefined> {
-		const full = joinPath(at.dir, path.replace(/^\.\//, ''));
-		const f = ws.openedOf(at.id)?.files?.find((x) => x.path === full);
-		return f?.handle.getFile();
-	}
-
-	/** Shows `dir` in the folder `id` as a table to open its files from, in the reader's mode. */
-	function showFolder(id: string, dir: string, picked = folderMode) {
-		if (!listedOf(id)) return;
-		// The home page is always big icons; the reader's pick is for folders.
-		const mode = id === HOME_FOLDER ? 'large' : picked;
-		if (id !== HOME_FOLDER) {
-			folderMode = mode;
-			save(STORE.folderMode, mode);
-		}
-		const body = listingText({
-			id,
-			dir,
-			mode
-		});
-		ws.current = undefined;
-		forgetShown();
-		openedName = baseName(dir) || folderName(id);
-		showContent({
-			text: body,
-			hints: JSON.stringify(fileTableHints(mode), null, 2)
-		});
-		folderShown = {
-			id,
-			dir,
-			mode,
-			text: body
-		};
-	}
-
-	/** Lists the folder on show and those above it, the opened folder first: where the reader can go up to. */
-	/** Lists the folder `dir` of `id` and those above it, the opened folder first, each one to show. */
-	const foldersTo = (id: string, dir: string) => {
-		const parts = dir ? dir.split('/') : [];
-		const home = {
-			name: folderName(HOME_FOLDER),
-			folder: { id: HOME_FOLDER, dir: '' }
-		};
-		return [
-			...(id === HOME_FOLDER ? [] : [home]),
-			{ name: folderName(id), folder: { id, dir: '' } },
-			...parts.map((p, i) => ({
-				name: p,
-				folder: { id, dir: parts.slice(0, i + 1).join('/') }
-			}))
-		];
-	};
-
-	/**
-	 * Lists where what shows sits, for the top bar: the folder on show, a file opened from a folder or
-	 * an example, after the folders it's in, each of those a click from showing. The last is
-	 * what shows; empty for anything not in a folder.
-	 */
-	const trail = $derived.by(
-		(): { name: string; folder?: { id: string; dir: string } }[] => {
-			const at = shownFolder;
-			if (at) {
-				const steps = foldersTo(at.id, at.dir);
-				return [...steps.slice(0, -1), { name: steps.at(-1)!.name }];
-			}
-			const tg = togetherShown;
-			if (tg && text === tg.text)
-				return [...foldersTo(tg.id, tg.dir), { name: tg.name }];
-			const cur = ws.current;
-			if (cur?.path && listedOf(cur.id)) {
-				const slash = cur.path.lastIndexOf('/');
-				return [
-					...foldersTo(cur.id, slash < 0 ? '' : cur.path.slice(0, slash)),
-					{ name: cur.path.slice(slash + 1) }
-				];
-			}
-			const g =
-				exampleId
-				&& groups.find((x) => x.examples.some((e) => e.id === exampleId));
-			if (g)
-				return [
-					...foldersTo(EXAMPLES_FOLDER, g.name),
-					// As the examples' folder names it.
-					{
-						name: g.examples.find((e) => e.id === exampleId)?.name ?? exampleId
-					}
-				];
-			return [];
-		}
-	);
-
-	/** Remembers the list of files each folder's details were last read for, by its id; not state. */
-	const detailsRead: Record<string, readonly DiskFile[] | undefined> = {};
-
-	// The table follows the folder: a file renamed, added or deleted, and sizes once read.
-	$effect(() => {
-		const at = shownFolder;
-		// Not listed yet (a visit's folders still opening): the kept table stays as it is.
-		if (!at || !listedOf(at.id)) return;
-		const files = ws.openedOf(at.id)?.files;
-		if (files && detailsRead[at.id] !== files) {
-			detailsRead[at.id] = files;
-			inBackground(
-				readDetails(files).then((d) => {
-					if (detailsRead[at.id] === files) folderDetails.set(at.id, d);
-				})
-			);
-		}
-		const body = listingText(at);
-		if (body === untrack(() => text)) return;
-		arrived = body;
-		text = body;
-		folderShown = { ...at, text: body };
-	});
 
 	const hasFiles = (e: DragEvent) => !!e.dataTransfer?.types.includes('Files');
 
@@ -1840,7 +1306,7 @@
 		const search = addressQuery(location.search, {
 			example: linkWaiting || !e ? undefined : exampleLink(e),
 			inFolder: linkWaiting?.link ?? shownInFolder,
-			place: shownPlace,
+			place: folders.place,
 			panes,
 			stacked
 		});
@@ -2412,8 +1878,8 @@
 					</button>
 				</Banner>
 			{/if}
-			{#if modesAt && folderFailure}
-				<Banner tone="warn">{folderFailure}</Banner>
+			{#if folders.modesAt && folders.failure}
+				<Banner tone="warn">{folders.failure}</Banner>
 			{/if}
 			{#if ws.current && onDisk.gone}
 				<Banner tone="warn">
@@ -2538,30 +2004,30 @@
 				<PrintedName name={printedName} />
 			{/if}
 			{#if hasValue}
+				{@const shown = folders.onShow}
 				<!-- Out into the pane's padding, so a theme's background fills the pane;
 			     the content stays where the padding puts it. -->
 				{#key previewRun}<Preview
 						value={parsed}
 						onviewedits={(e) => (viewEdits = e)}
-						openLink={shownFolder
+						openLink={shown
 							? (href, how) =>
-									shownFolder.id === HOME_FOLDER
-										? openHomeTile(href)
+									shown.id === HOME_FOLDER
+										? folders.openHomeTile(href)
 										: openInFolder(
-												listedOf(shownFolder.id) ?? { files: [] },
-												shownFolder.dir,
+												folders.listedOf(shown.id) ?? { files: [] },
+												shown.dir,
 												href,
 												// The reader's pick for a click, the other with Shift.
 												(path, shift) =>
-													shift === (fileClick === 'open')
-														? inBackground(peekAt(shownFolder.id, path))
-														: openListedFile(shownFolder.id, path),
-												(dir) =>
-													showFolder(shownFolder.id, dir, shownFolder.mode),
+													shift === (folders.fileClick === 'open')
+														? inBackground(folders.peekAt(shown.id, path))
+														: folders.openListedFile(shown.id, path),
+												(dir) => folders.show(shown.id, dir, shown.mode),
 												how
 											)
 							: openLinkedFile}
-						rowActions={shownRowActions}
+						rowActions={folders.rowActions}
 						atHeading={linkedHeading}
 						hints={settings.hints}
 						format={settings.format}
@@ -2578,8 +2044,8 @@
 						log={textFormat === 'log'}
 						ownSearch={false}
 						{webMedia}
-						localFile={shownFolder
-							? (path) => inShownFolder(shownFolder, path)
+						localFile={shown
+							? (path) => folders.inShownFolder(shown, path)
 							: async (path) =>
 									opened.find((f) => f.name === path)?.file
 									?? (await ws.fileBeside(path))
@@ -2595,8 +2061,8 @@
 			{/if}
 		</div>
 		<!-- How the folder shows: at the pane's foot, out of the way of what it shows. -->
-		{#if first && modesAt && modesAt.id !== HOME_FOLDER}
-			{@const at = modesAt}
+		{#if first && folders.modesAt && folders.modesAt.id !== HOME_FOLDER}
+			{@const at = folders.modesAt}
 			<div class="folder-bar modes-only modes-foot">
 				<div
 					class="folder-modes"
@@ -2610,22 +2076,24 @@
 							aria-pressed={at.mode === mode}
 							aria-label={title}
 							use:tooltip={title}
-							onclick={() => showFolder(at.id, at.dir, mode)}
+							onclick={() => folders.show(at.id, at.dir, mode)}
 						>
 							{label}
 						</button>
 					{/each}
 					<!-- What its files make together: a click shows it here, Shift beside the table. -->
-					{#each togetherTypes as type (type)}
+					{#each folders.togetherTypes as type (type)}
 						{@const together = type.together!}
 						{@const Icon = iconFor(together.icon)}
 						<button
 							class="segment small-label together-mode"
 							aria-pressed={at.type === type}
-							aria-label={together.label(folderName(at.id))}
+							aria-label={together.label(folders.name(at.id))}
 							use:tooltip={together.title()}
 							onclick={(e) =>
-								inBackground(openTogether(at.id, at.dir, type, e.shiftKey))}
+								inBackground(
+									folders.openTogether(at.id, at.dir, type, e.shiftKey)
+								)}
 						>
 							{#if Icon}<span
 									class="mode-icon"
@@ -2729,25 +2197,25 @@
 				onclick={(e) => {
 					if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
 					e.preventDefault();
-					showHome();
+					folders.showHome();
 				}}
 			>
 				<Logo class="logo" />Arbitrary UI
 			</a>
 		</h1>
-		{#if trail.length}
+		{#if folders.trail.length}
 			<nav
 				class="trail"
 				aria-label={t('app.folderPath')}
 			>
 				<ol>
-					{#each trail as step, i (i)}
+					{#each folders.trail as step, i (i)}
 						<li>
 							{#if step.folder}
 								{@const to = step.folder}
 								<button
 									class="link"
-									onclick={() => showFolder(to.id, to.dir)}
+									onclick={() => folders.show(to.id, to.dir)}
 								>
 									{step.name}
 								</button>
@@ -2822,7 +2290,7 @@
 					>
 						{t('app.fileClick')}
 						<select
-							bind:value={fileClick}
+							bind:value={folders.fileClick}
 							class="form-control"
 						>
 							<option value="beside">{t('app.fileClickBeside')}</option>
@@ -2902,7 +2370,8 @@
 				{@render previewPane(false, `${SLOT[1]} screen-only`)}
 			{/if}
 			{#each shownPanes as pane, i (i)}
-				{#if pane === 'detail' && peeking}
+				{#if pane === 'detail' && folders.peeking}
+					{@const peeking = folders.peeking}
 					<section
 						class="pane screen-only detail-pane {SLOT[i]}"
 						aria-label={peeking.doc.name}
@@ -2916,7 +2385,7 @@
 									onclick={() => {
 										// Taken before the pane goes: `peeking` goes with it.
 										const { open } = peeking;
-										peek = undefined;
+										folders.peek = undefined;
 										open();
 									}}
 								>
@@ -2925,7 +2394,7 @@
 								<button
 									class="icon-button"
 									use:tooltip={t('app.detailClose')}
-									onclick={() => (peek = undefined)}
+									onclick={() => (folders.peek = undefined)}
 								>
 									<IconX aria-hidden="true" />
 									<span class="sr-only">{t('app.detailClose')}</span>
@@ -2947,7 +2416,9 @@
 						aria-label={t('app.paneClickedFile')}
 						data-slot={i}
 					>
-						<EmptyPane>{t('app.detailEmpty', { click: fileClick })}</EmptyPane>
+						<EmptyPane>
+							{t('app.detailEmpty', { click: folders.fileClick })}
+						</EmptyPane>
 					</section>
 				{:else if pane === 'outline'}
 					<section

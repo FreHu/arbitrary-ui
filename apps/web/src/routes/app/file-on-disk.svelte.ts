@@ -44,10 +44,12 @@ export class FileOnDisk {
 		);
 	});
 
-	constructor(
-		private ws: Workspace,
-		private host: FileOnDiskHost
-	) {
+	readonly ws: Workspace;
+	readonly host: FileOnDiskHost;
+
+	constructor(ws: Workspace, host: FileOnDiskHost) {
+		this.ws = ws;
+		this.host = host;
 		// A file something else writes to, a log, follows along while the page is in view.
 		$effect(() => followDisk(() => this.reloadIfChanged()));
 	}

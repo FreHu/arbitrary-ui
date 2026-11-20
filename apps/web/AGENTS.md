@@ -11,7 +11,7 @@ The front door is `src/routes/app/+page.svelte`: the whole app's state and layou
 - The open file and its copy on disk (saving, reading it again when it changes, a conflict with unsaved edits, a file gone): `file-on-disk.svelte.ts` (`FileOnDisk`).
 - The main area's panes, stacking and sizes: `pane-layout.ts` (types, defaults, what a browser kept); `keep-layout.svelte.ts` saves a change once the reader makes it; the header's controls for them `LayoutMenu.svelte`.
 - What the address names (example, folder file, layout) and how it is read and written: `address.ts`.
-- The home page, where the app opens: the examples, Open files…, Open folder and every file and folder the reader opened, as big icons. It is a folder listing like any other (`homeRows` and `openFromHome` in `+page.svelte`); a folder's own themes join the display settings' theme picker (`ownThemes`).
+- The home page, where the app opens: the examples, Open files…, Open folder and every file and folder the reader opened, as big icons. It is a folder listing like any other (`Folders` in `folders.svelte.ts`, which also shows the examples and the folders opened as tables, a file clicked beside the table, files opened together and the path above it; `folder-view.ts` holds what a table's links and rows do); a folder's own themes join the display settings' theme picker (`ownThemes`).
 - A pane with nothing in it yet, saying what will be there (a large badge, the explanation under it): `EmptyPane.svelte`.
 - Strips above the preview: `Banner.svelte` (the shared strip), `LinkedFileBar.svelte`, `ExampleChangedBar.svelte`, `SchemaMadeBar.svelte`, `EncodingNotice.svelte`.
 - The editor's tabs (data, hints, CSS, labels, schema): `EditorTabs.svelte`; read-only shared labels: `SharedLabels.svelte`.
