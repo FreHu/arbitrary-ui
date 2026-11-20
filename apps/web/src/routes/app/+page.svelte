@@ -1696,22 +1696,27 @@
 		pane.of.data?.select(range.start, range.end);
 	}
 
+	/** Selects the value at `path` in the data editor, as selectInEditor does, where the text has it. */
+	function selectPathInEditor(path: Path, from: Element) {
+		const range = locate(text, path, textFormat);
+		if (range) inBackground(selectInEditor(range, from));
+	}
+
 	let outlinePane = $state<HTMLElement>();
 	/**
 	 * Brings a markdown heading picked in the outline pane into view in the preview where one
 	 * shows, else selected in the editor.
 	 */
 	function goToHeading(path: Path, from: Element | undefined) {
-		if (shownPanes.includes('preview') || !from) {
-			reveal = { path, seq: (reveal?.seq ?? 0) + 1 };
-			return;
-		}
-		const range = locate(text, path, textFormat);
-		if (range) inBackground(selectInEditor(range, from));
+		if (shownPanes.includes('preview') || !from) revealPath(path);
+		else selectPathInEditor(path, from);
 	}
 
 	/** Holds what the preview should bring into view: the value at the editor's cursor, or the match found. */
 	let reveal = $state<Reveal>();
+	/** Brings `path` into view in the preview, again if it is already the one shown. */
+	const revealPath = (path: Path) =>
+		(reveal = { path, seq: untrack(() => reveal?.seq ?? 0) + 1 });
 	/**
 	 * Runs one find over the document for every pane that shows it: the preview, the outline and the
 	 * structure mark its matches and follow the one gone to. The editor keeps its own Ctrl+F.
@@ -1723,8 +1728,7 @@
 	});
 	$effect(() => {
 		const c = find.current;
-		if (c)
-			untrack(() => (reveal = { path: c.path, seq: (reveal?.seq ?? 0) + 1 }));
+		if (c) untrack(() => revealPath(c.path));
 	});
 	/** A pane shows the data, not only an editor: the header's find has something to find in. */
 	const findable = $derived(
@@ -1772,10 +1776,7 @@
 	function showInPreview(offset: number) {
 		// The outline follows the cursor as well as the preview does.
 		if (!panes.includes('outline')) panes = withPane('preview');
-		reveal = {
-			path: pathAt(text, offset, textFormat),
-			seq: (reveal?.seq ?? 0) + 1
-		};
+		revealPath(pathAt(text, offset, textFormat));
 	}
 
 	parse(untrack(() => text));
@@ -2529,10 +2530,7 @@
 				<DuplicateKeys
 					{duplicates}
 					locale={format.locale}
-					onreveal={(path, from) => {
-						const range = locate(text, path, textFormat);
-						if (range) inBackground(selectInEditor(range, from));
-					}}
+					onreveal={selectPathInEditor}
 				/>
 			{/if}
 			{#if linkWaiting}
@@ -2641,10 +2639,7 @@
 				<SchemaMadeBar
 					made={schemaMade}
 					locale={format.locale}
-					onreveal={(path, from) => {
-						const range = locate(text, path, textFormat);
-						if (range) inBackground(selectInEditor(range, from));
-					}}
+					onreveal={selectPathInEditor}
 					ondismiss={() => (schemaMade = undefined)}
 				/>
 			{/if}
