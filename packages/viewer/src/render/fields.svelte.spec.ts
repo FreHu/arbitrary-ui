@@ -158,7 +158,7 @@ describe('an object whose every field the hints hide', () => {
 			}
 		});
 		await expect
-			.element(page.getByText('All 2 of its fields are hidden by the hints'))
+			.element(page.getByText('All 2 of its fields are hidden'))
 			.toBeVisible();
 	});
 });

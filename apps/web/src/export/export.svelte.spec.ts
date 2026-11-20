@@ -40,28 +40,28 @@ describe('an exported page', () => {
 		);
 	});
 
-	it('prints the line naming its file and date under the document', async () => {
-		const screen = await render(ValueViewer, {
+	it('heads the printed page with its file’s name and where it was exported from, above the document', async () => {
+		await render(ValueViewer, {
 			value: [{ id: 1 }],
 			printedName: 'orders.csv',
 			settings: {
 				hints: {},
-				format: { locale: 'en', timeZone: 'UTC' },
+				format: { locale: 'en' },
 				theme: '',
 				css: '',
 				language: 'en',
 				catalogs: { en: JSON.parse(enText) as Catalog }
 			}
 		});
-		const line = screen.getByText(/^orders\.csv · /);
-		await expect.element(line).not.toBeInTheDocument();
-		dispatchEvent(new Event('beforeprint'));
-		try {
-			await expect.element(line).toBeInTheDocument();
-			const year = String(new Date().getUTCFullYear());
-			expect(line.element().textContent).toContain(year);
-		} finally {
-			dispatchEvent(new Event('afterprint'));
-		}
+		// Always rendered, shown by print CSS: printing pauses the page, where no new block renders.
+		const header = document.querySelector('header.printed')!;
+		expect(header.querySelector('h1')!.textContent).toBe('orders.csv');
+		expect(header.querySelector('.from')!.textContent.trim()).toBe(
+			'Exported from Arbitrary UI'
+		);
+		const doc = document.querySelector('.au-root.viewer-root')!;
+		expect(
+			header.compareDocumentPosition(doc) & Node.DOCUMENT_POSITION_FOLLOWING
+		).toBeTruthy();
 	});
 });
