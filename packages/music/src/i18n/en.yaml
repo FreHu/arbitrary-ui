@@ -110,10 +110,10 @@ music:
     # In a corner of the playing visualizer: frames drawn a second, and the size in pixels it's
     # drawn at before it's stretched to fit, e.g. 58 fps · 1280 × 720.
     fps: '{fps} fps · {width} × {height}'
-  sidebar:
+  folder:
     # Button among a folder's modes (Details, Tree, icons): plays its songs one after another.
     mode: 'Playlist'
-    # Screen-reader name of the icon button on a folder that holds songs. {name} is the folder name.
+    # Screen-reader name of that button. {name} is the folder name.
     playFolder: 'Play the songs in “{name}”'
     # Tooltip on that button.
     playFolderTitle: 'Play the songs in it one after another, in the order of their names'

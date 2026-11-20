@@ -307,6 +307,8 @@ app:
   # Label above the dropdown in the display settings that chooses light or dark colours (not the
   # named theme, which the Themes dropdown below it picks).
   theme: 'Режим'
+  # Entry in the theme list: the preview with no theme applied.
+  defaultLook: 'Стандартний вигляд'
   # Option in the light-or-dark dropdown: follow the operating system's light or dark setting.
   themeSystem: 'Як у системі'
   # Option in the light-or-dark dropdown.
@@ -1296,16 +1298,17 @@ settings:
   # Tooltip on that dropdown: what the page buttons hold.
   pagerTitle: 'Де таблиця тримає кнопки сторінок і вибір кількості рядків на сторінці'
 
-# Left sidebar: the opened files and folders, the examples and the themes.
-sidebar:
+# Folder tables: the home page, the examples and an opened folder shown as a table of its files,
+# and the menu on a file or folder in one.
+folders:
   filesColumn: 'Files'
   fileColumn: 'Файл'
   sizeColumn: 'Розмір'
   changedColumn: 'Змінено'
   typeColumn: 'Тип'
   folderColumn: 'Тека'
-  # Error under the file tree when the browser refused a rename, new file or delete. {reason} is the
-  # browser's own message.
+  # Banner over a folder's table when the browser refused a rename, new file or delete. {reason} is
+  # the browser's own message.
   changeFailed: 'Не вдалося змінити папку на диску: {reason}'
   # Context menu item on a file or folder in an opened folder: deletes it from disk after asking.
   delete: 'Видалити…'
@@ -1317,23 +1320,23 @@ sidebar:
   deleteConfirmWith: 'Видалити «{name}» разом із {others}? Їх буде видалено з диска, а не переміщено в кошик.'
   # Context menu item on a file: makes a copy beside it, named e.g. orders copy.json.
   duplicate: 'Дублювати'
-  # Error under a name field: the typed name is empty or has a character file names can't have.
+  # Line over the name question, asked again: the typed name is empty or has a character file
+  # names can't have.
   nameInvalid: 'Виберіть назву без / \ : * ? " < > |'
-  # Error under a name field: a file or folder of that name is already in the folder.
+  # Line over the name question, asked again: a file or folder of that name is already in the
+  # folder.
   nameTaken: '«{name}» уже існує: виберіть іншу назву'
-  # Context menu item on a file or folder: its name turns into a field to type a new one.
+  # Context menu item on a file or folder: asks for a new name in a browser dialog.
   rename: 'Перейменувати…'
-  # Screen-reader name of the field where a file or folder's new name is typed. {name} is the
+  # Question in the browser dialog that asks for a file or folder's new name. {name} is the
   # current name.
   renameTo: 'Нова назва для «{name}»'
-  # Entry in the theme list: the preview with no theme applied.
-  defaultLook: 'Стандартний вигляд'
-  # Heading of the sidebar section listing sample documents.
+  # Name of the home page's tile that shows the sample documents, and of that folder.
   examples: 'Приклади'
-  # Screen-reader name of an icon button. A verb: removes {name} from the list. {name} is a file or
-  # folder name, e.g. orders.csv.
+  # Context menu item on a home page tile. A verb: removes {name} from the home page; it stays on
+  # disk. {name} is a file or folder name, e.g. orders.csv.
   forget: 'Забути {name}'
-  # Screen-reader name of an icon button. A verb: opens a folder picker.
+  # Name of the home page's tile that opens a folder picker. A verb.
   openFolder: 'Відкрити папку'
 
 # Table view: toolbar, search, pager, column headings, footer totals, selection mode and grouped

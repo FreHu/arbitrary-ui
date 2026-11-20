@@ -129,7 +129,7 @@
 					bind:value={settings.look}
 					class="form-control"
 				>
-					<option value="">{t('sidebar.defaultLook')}</option>
+					<option value="">{t('app.defaultLook')}</option>
 					<!-- Grouped only when the reader has themes of their own: built in says nothing alone. -->
 					{#if settings.ownThemes.length}
 						{#each lookGroups as g (g.label)}<optgroup label={g.label}>

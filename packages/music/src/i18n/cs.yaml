@@ -93,9 +93,9 @@ music:
     lost: '{name} se zastavil: grafická karta ho vzdala, kreslení trvalo moc dlouho. Vyberte jiný obrázek'
     unavailable: '{name} nejde nakreslit: prohlížeč nemá grafickou kartu, kterou by ho kreslil'
     fps: '{fps} sn./s · {width} × {height}'
-  sidebar:
+  folder:
     mode: 'Playlist'
-    # Screen-reader name of the icon button on a folder that holds songs. {name} is the folder name.
+    # Screen-reader name of that button. {name} is the folder name.
     playFolder: 'Přehrát skladby ze složky „{name}“'
     # Tooltip on that button.
     playFolderTitle: 'Přehrát skladby z ní jednu po druhé, v pořadí podle názvů'

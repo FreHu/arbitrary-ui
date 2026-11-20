@@ -32,9 +32,9 @@ export const picturesCore = {
 			// Makes pictures opened together a gallery, in the order their names give.
 			together: {
 				hints: { view: 'gallery' },
-				label: (name) => t('pictures.sidebar.showFolder', { name }),
-				title: () => t('pictures.sidebar.showFolderTitle'),
-				name: () => t('pictures.sidebar.mode'),
+				label: (name) => t('pictures.folder.showFolder', { name }),
+				title: () => t('pictures.folder.showFolderTitle'),
+				name: () => t('pictures.folder.mode'),
 				icon: 'gallery'
 			}
 		}

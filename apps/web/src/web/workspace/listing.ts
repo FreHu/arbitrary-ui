@@ -224,16 +224,16 @@ export function fileTableHints(mode: FolderMode): Hints {
 		},
 		// Text, so a picture's path is a link to it rather than a picture of its own.
 		path: {
-			label: t('sidebar.fileColumn'),
+			label: t('folders.fileColumn'),
 			format: 'text',
 			linkTemplate: '{value}',
 			linkUnless: columnKey('binary')
 		},
-		type: { label: t('sidebar.typeColumn'), icons: TYPE_ICONS },
-		modified: { label: t('sidebar.changedColumn'), dateFormat: 'relative' },
-		files: { label: t('sidebar.filesColumn') },
-		size: { label: t('sidebar.sizeColumn'), format: 'bytes' },
-		folder: { label: t('sidebar.folderColumn'), hidden: true },
+		type: { label: t('folders.typeColumn'), icons: TYPE_ICONS },
+		modified: { label: t('folders.changedColumn'), dateFormat: 'relative' },
+		files: { label: t('folders.filesColumn') },
+		size: { label: t('folders.sizeColumn'), format: 'bytes' },
+		folder: { label: t('folders.folderColumn'), hidden: true },
 		binary: { hidden: true }
 	};
 }

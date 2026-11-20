@@ -1,5 +1,5 @@
 pictures:
-  sidebar:
+  folder:
     mode: 'Gallery'
     showFolder: 'Показати зображення з «{name}»'
     showFolderTitle: 'Усі на одній сторінці як мініатюри, а під ними в таблиці — коли й чим знято кожне'

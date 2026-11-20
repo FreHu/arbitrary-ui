@@ -93,9 +93,9 @@ music:
     lost: '{name} зупинився: відеокарта відмовилася від нього, бо малювання тривало задовго. Виберіть інше зображення'
     unavailable: '{name} неможливо намалювати: браузер не має відеокарти, якою б його малював'
     fps: '{fps} кадр./с · {width} × {height}'
-  sidebar:
+  folder:
     mode: 'Playlist'
-    # Screen-reader name of the icon button on a folder that holds songs. {name} is the folder name.
+    # Screen-reader name of that button. {name} is the folder name.
     playFolder: 'Відтворити пісні з «{name}»'
     # Tooltip on that button.
     playFolderTitle: 'Відтворити пісні з неї одну за одною, за порядком назв'

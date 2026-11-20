@@ -137,7 +137,7 @@ describe('settings', () => {
 			.sort();
 		expect(offered).toEqual(
 			[
-				['', BUNDLED[SOURCE]['sidebar.defaultLook']],
+				['', BUNDLED[SOURCE]['app.defaultLook']],
 				...builtInThemes.map((t) => [builtInName(t), t.name])
 			].sort()
 		);
@@ -179,7 +179,7 @@ describe('package.nls files', () => {
 		for (const [file, words] of Object.entries(nls)) {
 			const lang = /^package\.nls\.([a-z-]+)\.json$/.exec(file)?.[1] ?? SOURCE;
 			expect(words['config.theme.plain'], file).toBe(
-				BUNDLED[lang]['sidebar.defaultLook']
+				BUNDLED[lang]['app.defaultLook']
 			);
 		}
 	});

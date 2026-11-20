@@ -105,17 +105,17 @@ export function folderRowActions(
 		const { path, kind } = target;
 		const items: MenuItem[] = [
 			{
-				label: t('sidebar.rename'),
+				label: t('folders.rename'),
 				onclick: attempt(() => promptRename(ws, at.id, path))
 			}
 		];
 		if (kind === 'file')
 			items.push({
-				label: t('sidebar.duplicate'),
+				label: t('folders.duplicate'),
 				onclick: attempt(() => ws.duplicate(at.id, path))
 			});
 		items.push({
-			label: t('sidebar.delete'),
+			label: t('folders.delete'),
 			onclick: attempt(async () => {
 				if (await confirmRemove(ws, at.id, path, kind))
 					await ws.remove(at.id, path);

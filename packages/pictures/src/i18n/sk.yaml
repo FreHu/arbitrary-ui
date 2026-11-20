@@ -1,5 +1,5 @@
 pictures:
-  sidebar:
+  folder:
     mode: 'Gallery'
     showFolder: 'Zobraziť obrázky z priečinka „{name}“'
     showFolderTitle: 'Všetky na jednej stránke ako náhľady, pod nimi v tabuľke, kedy a čím bol ktorý odfotený'

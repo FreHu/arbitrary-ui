@@ -1,7 +1,7 @@
 {
-	"pictures.sidebar.mode": "Gallery",
-	"pictures.sidebar.showFolder": "Показати зображення з «{name}»",
-	"pictures.sidebar.showFolderTitle": "Усі на одній сторінці як мініатюри, а під ними в таблиці — коли й чим знято кожне",
+	"pictures.folder.mode": "Gallery",
+	"pictures.folder.showFolder": "Показати зображення з «{name}»",
+	"pictures.folder.showFolderTitle": "Усі на одній сторінці як мініатюри, а під ними в таблиці — коли й чим знято кожне",
 	"pictures.gallery.count": "{count, plural, one {{n} зображення} few {{n} зображення} many {{n} зображень} other {{n} зображення}}",
 	"pictures.gallery.countOf": "{n} з {total} зображень",
 	"pictures.gallery.sortBy": "Упорядкувати за",

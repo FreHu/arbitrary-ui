@@ -13,6 +13,9 @@ export interface MessageArgs {
 	'music.elapsedOf': { length: string | number; time: string | number };
 	'music.exitFullScreen': never;
 	'music.fence.skipped': { lines: string | number };
+	'music.folder.mode': never;
+	'music.folder.playFolder': { name: string | number };
+	'music.folder.playFolderTitle': never;
 	'music.fullScreen': never;
 	'music.fullScreenTitle': never;
 	'music.linkTitle': never;
@@ -64,9 +67,6 @@ export interface MessageArgs {
 	'music.shader.fps': { fps: string | number; height: string | number; width: string | number };
 	'music.shader.lost': { name: string | number };
 	'music.shader.unavailable': { name: string | number };
-	'music.sidebar.mode': never;
-	'music.sidebar.playFolder': { name: string | number };
-	'music.sidebar.playFolderTitle': never;
 	'music.songs': { count: number; n: string | number };
 	'music.songsLength': { count: number; length: string | number; n: string | number };
 	'music.spectrogram': never;

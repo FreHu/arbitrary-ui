@@ -1,7 +1,7 @@
 {
-	"pictures.sidebar.mode": "Gallery",
-	"pictures.sidebar.showFolder": "Show the pictures in “{name}”",
-	"pictures.sidebar.showFolderTitle": "All of them on one page as thumbnails, with when and with what each was taken in a table under them",
+	"pictures.folder.mode": "Gallery",
+	"pictures.folder.showFolder": "Show the pictures in “{name}”",
+	"pictures.folder.showFolderTitle": "All of them on one page as thumbnails, with when and with what each was taken in a table under them",
 	"pictures.gallery.count": "{count, plural, one {{n} picture} other {{n} pictures}}",
 	"pictures.gallery.countOf": "{n} of {total} pictures",
 	"pictures.gallery.sortBy": "Sort by",

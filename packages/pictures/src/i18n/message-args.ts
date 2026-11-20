@@ -1,5 +1,8 @@
 // Written by `npm run i18n` from en.yaml: each message's arguments, `never` for none.
 export interface MessageArgs {
+	'pictures.folder.mode': never;
+	'pictures.folder.showFolder': { name: string | number };
+	'pictures.folder.showFolderTitle': never;
 	'pictures.gallery.byName': never;
 	'pictures.gallery.byTaken': never;
 	'pictures.gallery.byTakenTitle': never;
@@ -22,7 +25,4 @@ export interface MessageArgs {
 	'pictures.gallery.sortBy': never;
 	'pictures.gallery.taken': never;
 	'pictures.gallery.unreadable': never;
-	'pictures.sidebar.mode': never;
-	'pictures.sidebar.showFolder': { name: string | number };
-	'pictures.sidebar.showFolderTitle': never;
 }

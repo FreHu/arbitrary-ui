@@ -7,7 +7,7 @@ import type { Workspace } from '#web/workspace/workspace.svelte.ts';
 
 /** Explains why a change to a folder failed, in the reader's words. */
 export const changeFailed = (e: unknown) =>
-	t('sidebar.changeFailed', { reason: messageOf(e) });
+	t('folders.changeFailed', { reason: messageOf(e) });
 
 /** Asks whether the reader agrees to delete `path`, told what goes with a data file. */
 export async function confirmRemove(
@@ -20,11 +20,11 @@ export async function confirmRemove(
 	const others = kind === 'file' ? await ws.goesWith(id, path) : [];
 	return confirm(
 		others.length
-			? t('sidebar.deleteConfirmWith', {
+			? t('folders.deleteConfirmWith', {
 					name,
 					others: listOf(others, 'conjunction')
 				})
-			: t('sidebar.deleteConfirm', { name, kind })
+			: t('folders.deleteConfirm', { name, kind })
 	);
 }
 
@@ -42,7 +42,7 @@ export async function promptRename(
 	let typed = was;
 	for (;;) {
 		const answer = prompt(
-			[problem, t('sidebar.renameTo', { name: was })]
+			[problem, t('folders.renameTo', { name: was })]
 				.filter(Boolean)
 				.join('\n'),
 			typed
@@ -51,11 +51,11 @@ export async function promptRename(
 		if (!name || name === was) return undefined;
 		typed = name;
 		if (badName(name)) {
-			problem = t('sidebar.nameInvalid');
+			problem = t('folders.nameInvalid');
 			continue;
 		}
 		const done = await ws.rename(id, path, name);
 		if (done !== 'taken') return done;
-		problem = t('sidebar.nameTaken', { name });
+		problem = t('folders.nameTaken', { name });
 	}
 }

@@ -177,9 +177,9 @@ export const musicCore = {
 			// Makes songs opened together a playlist, in the order their names give (`01 Intro`, `02 …`).
 			together: {
 				hints: { view: 'playlist' },
-				label: (name) => t('music.sidebar.playFolder', { name }),
-				title: () => t('music.sidebar.playFolderTitle'),
-				name: () => t('music.sidebar.mode'),
+				label: (name) => t('music.folder.playFolder', { name }),
+				title: () => t('music.folder.playFolderTitle'),
+				name: () => t('music.folder.mode'),
 				icon: 'playlist'
 			}
 		},

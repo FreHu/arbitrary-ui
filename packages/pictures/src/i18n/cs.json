@@ -1,7 +1,7 @@
 {
-	"pictures.sidebar.mode": "Gallery",
-	"pictures.sidebar.showFolder": "Zobrazit obrázky ze složky „{name}“",
-	"pictures.sidebar.showFolderTitle": "Všechny na jedné stránce jako náhledy, pod nimi v tabulce, kdy a čím byl který pořízen",
+	"pictures.folder.mode": "Gallery",
+	"pictures.folder.showFolder": "Zobrazit obrázky ze složky „{name}“",
+	"pictures.folder.showFolderTitle": "Všechny na jedné stránce jako náhledy, pod nimi v tabulce, kdy a čím byl který pořízen",
 	"pictures.gallery.count": "{count, plural, one {{n} obrázek} few {{n} obrázky} other {{n} obrázků}}",
 	"pictures.gallery.countOf": "{n} z {total} obrázků",
 	"pictures.gallery.sortBy": "Seřadit podle",

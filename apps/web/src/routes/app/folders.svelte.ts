@@ -284,7 +284,7 @@ export class Folders {
 	 */
 	readonly #home = $derived.by((): Listed => ({
 		emptyDirs: [
-			t('sidebar.examples'),
+			t('folders.examples'),
 			...this.ws.opened
 				.filter((o) => o.entry.kind === 'folder')
 				.map((o) => o.entry.name)
@@ -363,7 +363,7 @@ export class Folders {
 	/** Names the folder `id`: Home, the examples, or the folder the reader opened. */
 	name(id: string) {
 		if (id === HOME_FOLDER) return t('app.home');
-		if (id === EXAMPLES_FOLDER) return t('sidebar.examples');
+		if (id === EXAMPLES_FOLDER) return t('folders.examples');
 		return this.ws.openedOf(id)?.entry.name ?? '';
 	}
 
@@ -540,9 +540,9 @@ export class Folders {
 	 * files, then each folder and file the reader opened.
 	 */
 	#homeRows = (): FileRow[] => [
-		{ path: t('sidebar.examples'), type: HOME_TYPES.examples },
+		{ path: t('folders.examples'), type: HOME_TYPES.examples },
 		...(supported()
-			? [{ path: t('sidebar.openFolder'), type: HOME_TYPES.openFolder }]
+			? [{ path: t('folders.openFolder'), type: HOME_TYPES.openFolder }]
 			: []),
 		{ path: t('app.openFiles'), type: HOME_TYPES.openFiles },
 		...levelRows({ ...this.#home, emptyDirs: this.#home.emptyDirs?.slice(1) })
@@ -566,8 +566,8 @@ export class Folders {
 	async #openFromHome(name: string) {
 		// The pickers first, before anything waits: the browser opens them only from the click.
 		if (name === t('app.openFiles')) return this.host.pickFiles();
-		if (name === t('sidebar.openFolder')) return this.pickFolder();
-		if (name === t('sidebar.examples')) return this.show(EXAMPLES_FOLDER, '');
+		if (name === t('folders.openFolder')) return this.pickFolder();
+		if (name === t('folders.examples')) return this.show(EXAMPLES_FOLDER, '');
 		const o = this.ws.opened.find((x) => x.entry.name === name);
 		if (!o) return;
 		const { id, kind } = o.entry;
@@ -595,7 +595,7 @@ export class Folders {
 		if (!o) return [];
 		return [
 			{
-				label: t('sidebar.forget', { name }),
+				label: t('folders.forget', { name }),
 				onclick: () => inBackground(this.ws.forget(o.entry.id))
 			}
 		];
