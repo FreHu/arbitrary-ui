@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-20
 
+- A markdown file's block of base64 that an export's length limit cut off shows as the JSON or CSV it decodes to, as far as it goes.
 - **Show as code** is under the column list of a table's columns button too, not only in the right-click menu.
 - A markdown file's block of base64 alone shows as the JSON or CSV it decodes to, saying so.
 - A CSV export cut off inside its last quoted cell shows that cell as the text it holds, its quotes no longer doubled, so JSON in it reads as JSON, cut short.

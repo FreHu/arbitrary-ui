@@ -244,6 +244,39 @@ describe('parseMarkdown', () => {
 		]);
 	});
 
+	it('decodes base64 an export cut off at a length limit, as far as it goes, a split character dropped', () => {
+		const whole = btoa(
+			'id,fact\n926,"{""by"":""support""}"\n946,"{""by"":""customer"",""quote"":""There was no manual in the box.""}"\n'
+		);
+		// Cut at an odd length, as a column's limit falls anywhere.
+		const cut = whole.slice(0, 85);
+		const doc = parseMarkdown(`\`\`\`text\n${cut}\n\`\`\`\n`);
+		expect(doc.blocks).toMatchObject([
+			{
+				kind: 'data',
+				lang: 'csv',
+				decoded: 'base64',
+				value: [
+					{ id: 926, fact: '{"by":"support"}' },
+					{
+						id: 946,
+						// Unescaped as far as the cut: the row stops inside its quoted cell.
+						fact: '{"by":"customer","'
+					}
+				]
+			}
+		]);
+		// Binary cut short isn't text: it stays code.
+		const binary = btoa(
+			String.fromCharCode(...Array.from({ length: 60 }, (_, i) => i))
+		);
+		expect(
+			parseMarkdown(`\`\`\`text\n${binary.slice(0, 41)}\n\`\`\`\n`).blocks.map(
+				(b) => b.kind
+			)
+		).toEqual(['text']);
+	});
+
 	it('leaves base64 that decodes to plain text as code, and base64 in a fence naming another language', () => {
 		const doc = parseMarkdown(
 			`\`\`\`text\n${btoa('just a sentence, nothing more')}\n\`\`\`\n\n\`\`\`js\n${btoa('{"id": 946}')}\n\`\`\`\n`

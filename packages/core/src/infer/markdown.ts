@@ -26,6 +26,7 @@ import {
 	typedRows,
 	type TypedRows
 } from './csv';
+import { base64ToBytes } from './base64';
 import { decodeBase64 } from './encoded';
 import { parseJson } from './json';
 import type { TextRange } from './locate';
@@ -121,6 +122,26 @@ function readData(
 	}
 }
 
+/** Matches a control character plain text doesn't hold: binary decoded as if it were text. */
+// eslint-disable-next-line no-control-regex
+const CONTROL = /[\0-\x08\x0B\x0C\x0E-\x1F\x7F]/;
+
+/**
+ * Decodes base64 an export cut off at a length limit, as far as it goes: its whole groups of four,
+ * a character the cut split in two dropped. Undefined unless that reads as plain text.
+ */
+function cutBase64Text(b64: string): string | undefined {
+	const whole = b64.slice(0, b64.length - (b64.length % 4));
+	let text: string;
+	try {
+		const bytes = base64ToBytes(whole.replace(/-/g, '+').replace(/_/g, '/'));
+		text = new TextDecoder().decode(bytes).replace(/�+$/, '');
+	} catch {
+		return undefined;
+	}
+	return text && !text.includes('�') && !CONTROL.test(text) ? text : undefined;
+}
+
 /**
  * Decodes a block of base64 alone (a note's pasted export) and reads it as JSON or CSV, by how the
  * text it decodes to starts; undefined when it isn't base64 or decodes to neither. Plain text that
@@ -133,7 +154,7 @@ function base64Data(
 	| undefined {
 	const b64 = code.replace(/\s+/g, '');
 	if (b64.length < 16 || !BASE64.test(b64)) return undefined;
-	const text = decodeBase64(b64);
+	const text = decodeBase64(b64) ?? cutBase64Text(b64);
 	if (text === undefined) return undefined;
 	const start = text.trimStart()[0];
 	let lang: DataFence | undefined;
