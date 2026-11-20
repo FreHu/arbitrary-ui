@@ -3,7 +3,7 @@
 	import IconChevronRight from '~icons/lucide/chevron-right';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import { pathPattern, type Path } from '@arbitrary-ui/core/infer/hints';
-	import { isBranch } from '@arbitrary-ui/core/infer/find';
+	import { isBranch, leafText } from '@arbitrary-ui/core/infer/find';
 	import { stringify } from '@arbitrary-ui/core/infer/json';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { inBackground } from './in-background';
@@ -313,7 +313,7 @@
 						line.spelled
 							?? (typeof line.value === 'string'
 								? line.value
-								: (stringify(line.value, 2) ?? leafText(line.value))),
+								: (stringify(line.value, 2) ?? shownText(line.value))),
 						el
 					);
 				}
@@ -520,15 +520,11 @@
 		e.preventDefault();
 	}
 
-	/** Writes a value that isn't an object or list as JSON does. */
-	function leafText(v: unknown) {
-		if (v instanceof Date) return v.toISOString();
-		if (v === undefined) return 'undefined';
-		if (typeof v === 'bigint') return String(v);
-		// JSON.stringify writes it as 0.
-		if (Object.is(v, -0)) return '-0';
-		// Undefined only for what JSON can't hold: a function, a symbol.
-		return JSON.stringify(v) ?? typeof v;
+	/** Writes a value with nothing to open with core's leafText, a string quoted and an empty object or list as in JSON. */
+	function shownText(v: unknown) {
+		if (typeof v === 'string') return JSON.stringify(v);
+		// A function or a symbol has no text: its kind stands in.
+		return leafText(v) ?? JSON.stringify(v) ?? typeof v;
 	}
 	/** Gives each kind of value its own colour, so text, numbers and the rest tell apart at a glance. */
 	function leafClass(v: unknown) {
@@ -655,7 +651,7 @@
 										</span>
 									{/if}
 									<!-- An empty object or list has nothing to open: a value of its own, `{}` or `[]`. -->
-									{@const text = line.spelled ?? leafText(line.value)}
+									{@const text = line.spelled ?? shownText(line.value)}
 									{@const cut = text.length > LONG && !full.has(line.id)}
 									<span class="au-outline-value value {leafClass(line.value)}">
 										{cut ? `${text.slice(0, LONG)}…` : text}

@@ -80,6 +80,12 @@ describe('Outline', () => {
 		expect(lineOf(['zero'])?.textContent).toContain('-0');
 	});
 
+	it('writes NaN and Infinity as they are, as the search reads them', async () => {
+		await render(Outline, { value: { nan: NaN, inf: -Infinity } });
+		expect(lineOf(['nan'])?.textContent).toContain('NaN');
+		expect(lineOf(['inf'])?.textContent).toContain('-Infinity');
+	});
+
 	it('shows an empty object or list as a value, with nothing to open', async () => {
 		await render(Outline, { value: { tags: [], extra: {} } });
 		// The colon after the key is CSS, not text.
