@@ -91,7 +91,7 @@
 			icon: IconGlobe,
 			title: 'Web app',
 			status: 'available',
-			text: 'Your data and a live page, side by side. Your folders in the sidebar. A pile of examples to play with.',
+			text: 'Your data and a live page, side by side. Your folders a click away on the home page. A pile of examples to play with.',
 			points: [
 				'Install it and it works offline, laptop or phone',
 				'Opens folders and saves your files in Chrome and Edge'
