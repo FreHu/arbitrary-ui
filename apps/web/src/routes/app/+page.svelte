@@ -47,6 +47,7 @@
 	import EditorTabs from './EditorTabs.svelte';
 	import ExportMenu, { type ExportAs } from './ExportMenu.svelte';
 	import LayoutMenu from './LayoutMenu.svelte';
+	import { FileOnDisk } from './file-on-disk.svelte.ts';
 	import SchemaMadeBar from './SchemaMadeBar.svelte';
 	import {
 		schemaFile,
@@ -104,11 +105,7 @@
 		sidecarNames
 	} from '@arbitrary-ui/core/input/sidecar';
 	import { sidecarHints } from '@arbitrary-ui/core/input/sidecar-hints';
-	import {
-		fileTypeOf,
-		togetherIn,
-		type FileType
-	} from '@arbitrary-ui/core/plugins';
+	import { togetherIn, type FileType } from '@arbitrary-ui/core/plugins';
 	import { iconFor } from '@arbitrary-ui/viewer/plugins';
 	import { exampleFromLink, exampleLink } from '@arbitrary-ui/core/examples';
 	import { goto } from '$app/navigation';
@@ -213,7 +210,6 @@
 		type Opened,
 		type Sidecar
 	} from '#web/workspace/workspace.svelte.ts';
-	import { followDisk } from '#web/workspace/follow.ts';
 	import { openDrop, takeDrop, type Drop } from '#web/workspace/drop.ts';
 	import {
 		DEFAULT_ROWS,
@@ -493,12 +489,7 @@
 		linkedHeading = undefined;
 		skippedFiles = [];
 		comparedProblems = [];
-		diskText = undefined;
-		savedAsUtf8 = undefined;
-		conflict = undefined;
-		goneFromDisk = false;
-		rereadFailed = undefined;
-		needsPick = {};
+		onDisk.forget();
 		folderFailure = undefined;
 	}
 
@@ -607,70 +598,16 @@
 	function showLoaded(d: Loaded) {
 		readFromBytes(d.file);
 		guessed = d.file && uncertain(d.file.decoded) ? [d.file] : [];
-		savedAsUtf8 = undefined;
-		diskText = d.text;
+		onDisk.read(d);
 		showContent(d);
 	}
 
-	/** Holds the open file's data as on disk, to tell whether the editor holds unsaved edits. */
-	let diskText = $state<string>();
-	// A file read from its bytes shows as a document about it, not something to save back (see readFile).
-	const dirty = $derived(
-		!!ws.current
-			&& !fileTypeOf(ws.current.path ?? '')?.document
-			&& diskText !== undefined
-			&& text !== diskText
-	);
-	/** Marks a single file's hints or CSS with nowhere to go until the reader picks a file for them. */
-	let needsPick = $state<Partial<Record<Sidecar, boolean>>>({});
-	/** Holds the open file as changed on disk while the editor held unsaved edits. */
-	let conflict = $state<Loaded>();
-	/** The last save fell back to UTF-8: the file's encoding has no such character. */
-	let savedAsUtf8 = $state<{ file: string; encoding: string; char: string }>();
-
-	async function saveFile() {
-		if (!dirty) return;
-		const t = text;
-		const saved = await ws.saveData(t);
-		// Writing was refused in the browser's question: the edits stay unsaved.
-		if (saved === 'refused') return;
-		diskText = t;
-		if (!saved) return;
-		guessed = uncertain(saved.file.decoded) ? [saved.file] : [];
-		savedAsUtf8 = saved.missing && {
-			file: saved.file.name,
-			...saved.missing
-		};
-	}
-
-	/** Reads the open file again on returning to the page, if it changed meanwhile. */
-	async function recheck() {
-		// A theme file edited in another editor shows as soon as the page is back.
-		inBackground(ws.refreshThemes());
-		await reloadIfChanged();
-	}
-
-	/** Reads the open file again if it changed on disk; with unsaved edits, the reader decides. */
-	/** The open file isn't on disk any more: what shows is the text as last read. */
-	let goneFromDisk = $state(false);
-	/** Holds why reading the open file again failed, while it keeps failing (a sidecar deleted mid-read). */
-	let rereadFailed = $state<string>();
-	async function reloadIfChanged() {
-		let fresh;
-		try {
-			fresh = await ws.changedOnDisk();
-		} catch (e) {
-			rereadFailed = messageOf(e);
-			return;
-		}
-		rereadFailed = undefined;
-		goneFromDisk = fresh === 'gone';
-		if (!fresh || fresh === 'gone') return;
-		if (dirty) conflict = fresh;
-		else showLoaded(fresh);
-	}
-	// A file something else writes to, a log, follows along while the page is in view.
-	$effect(() => followDisk(reloadIfChanged));
+	/** Keeps the open file in step with its copy on disk. */
+	const onDisk = new FileOnDisk(ws, {
+		text: () => text,
+		show: showLoaded,
+		guessed: (files) => (guessed = files)
+	});
 
 	// The file open last time opens again, read fresh from disk, when the browser still allows it.
 	// Read before the effect below runs, which clears it while nothing is open yet.
@@ -846,7 +783,7 @@
 			const f = ws.readAs(encoding);
 			if (!f) return;
 			guessed = [f];
-			diskText = f.decoded.text;
+			onDisk.text = f.decoded.text;
 			arrived = f.decoded.text;
 			text = f.decoded.text;
 			return;
@@ -1808,7 +1745,7 @@
 			applyHints(src);
 			save(STORE.hints, src);
 			// Beside an open file only once they parse: half-typed JSON there would break its reader.
-			if (!hints.invalid) inBackground(saveBeside('hints', src));
+			if (!hints.invalid) inBackground(onDisk.saveBeside('hints', src));
 			const id = untrack(() => exampleId);
 			const own = untrack(() => exampleHints);
 			if (id && own !== undefined) {
@@ -1823,7 +1760,7 @@
 		(src) => {
 			appliedCss = src;
 			save(STORE.css, src);
-			inBackground(saveBeside('css', src));
+			inBackground(onDisk.saveBeside('css', src));
 		}
 	);
 
@@ -1858,11 +1795,6 @@
 		hintsText = exampleHints;
 		remove(exampleHintsKey(exampleId));
 		previewRun++;
-	}
-
-	async function saveBeside(kind: Sidecar, src: string) {
-		if (!ws.current) return;
-		needsPick[kind] = (await ws.saveSidecar(kind, src)) === 'needs-pick';
 	}
 
 	// Offers each opened folder's own themes beside the built-in ones.
@@ -1978,7 +1910,8 @@
 			save(STORE.labels, JSON.stringify(labelsTexts));
 			save(STORE.ownLabels, JSON.stringify(ownLabelsText ?? null));
 			// Beside an open file only once they parse, as hints.
-			if (!editedLabels.invalid) inBackground(saveBeside(labelsSidecar, src));
+			if (!editedLabels.invalid)
+				inBackground(onDisk.saveBeside(labelsSidecar, src));
 		}
 	);
 	$effect(() => save(STORE.folderLabels, JSON.stringify(folderLabelsTexts)));
@@ -2231,7 +2164,7 @@
 	});
 </script>
 
-<svelte:head><title>{dirty ? '• ' : ''}Arbitrary UI</title></svelte:head>
+<svelte:head><title>{onDisk.dirty ? '• ' : ''}Arbitrary UI</title></svelte:head>
 
 {#snippet editorPane(pane: Editors, cls: string)}
 	<section
@@ -2250,7 +2183,7 @@
 		>
 			{#snippet actions()}
 				{@const tab = tabOf(pane)}
-				{#if ws.current && tab !== 'data' && needsPick[sidecarOf(tab)]}
+				{#if ws.current && tab !== 'data' && onDisk.needsPick[sidecarOf(tab)]}
 					<button
 						class="file-action small-label"
 						use:tooltip={shownInFolder
@@ -2264,7 +2197,7 @@
 								css,
 								labels: labelsText
 							}[side];
-							if (await ws.pickSidecar(kind, src)) needsPick[kind] = false;
+							await onDisk.pickBeside(kind, src);
 						})}
 					>
 						{t('app.saveBeside')}
@@ -2273,11 +2206,13 @@
 				{#if ws.current}
 					<button
 						class="file-action small-label"
-						disabled={!dirty}
-						use:tooltip={dirty ? t('app.saveTitle') : t('app.savedTitle')}
-						onclick={startInBackground(saveFile)}
+						disabled={!onDisk.dirty}
+						use:tooltip={onDisk.dirty
+							? t('app.saveTitle')
+							: t('app.savedTitle')}
+						onclick={startInBackground(() => onDisk.save())}
 					>
-						{dirty ? t('app.save') : t('app.saved')}
+						{onDisk.dirty ? t('app.save') : t('app.saved')}
 					</button>
 				{/if}
 				{#if tab === 'hints'}
@@ -2454,7 +2389,7 @@
 					ondismiss={() => (linkWaiting = undefined)}
 				/>
 			{/if}
-			{#if conflict}
+			{#if onDisk.conflict}
 				<Banner
 					tone="warn"
 					class="banner-row centred"
@@ -2464,17 +2399,14 @@
 					</span>
 					<button
 						class="banner-action"
-						onclick={() => {
-							showLoaded(conflict!);
-							conflict = undefined;
-						}}
+						onclick={() => onDisk.takeConflict()}
 					>
 						{t('app.loadFromDisk')}
 					</button>
 					<button
 						class="banner-action"
 						use:tooltip={t('app.keepMineTitle')}
-						onclick={() => (conflict = undefined)}
+						onclick={() => (onDisk.conflict = undefined)}
 					>
 						{t('app.keepMine')}
 					</button>
@@ -2483,15 +2415,15 @@
 			{#if modesAt && folderFailure}
 				<Banner tone="warn">{folderFailure}</Banner>
 			{/if}
-			{#if ws.current && goneFromDisk}
+			{#if ws.current && onDisk.gone}
 				<Banner tone="warn">
 					{t('app.goneFromDisk', { name: printedName })}
 				</Banner>
-			{:else if ws.current && rereadFailed}
+			{:else if ws.current && onDisk.rereadFailed}
 				<Banner tone="warn">
 					{t('app.rereadFailed', {
 						name: printedName,
-						reason: rereadFailed
+						reason: onDisk.rereadFailed
 					})}
 				</Banner>
 			{/if}
@@ -2502,20 +2434,20 @@
 					onpick={pickEncoding}
 				/>
 			{/if}
-			{#if savedAsUtf8 && ws.current}
+			{#if onDisk.savedAsUtf8 && ws.current}
 				<Banner
 					tone="warn"
 					class="banner-row"
 				>
 					<div class="banner-text">
 						{t('encoding.savedAsUtf8', {
-							...savedAsUtf8,
-							code: `U+${savedAsUtf8.char.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}`
+							...onDisk.savedAsUtf8,
+							code: `U+${onDisk.savedAsUtf8.char.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}`
 						})}
 					</div>
 					<button
 						class="banner-action"
-						onclick={() => (savedAsUtf8 = undefined)}
+						onclick={() => (onDisk.savedAsUtf8 = undefined)}
 					>
 						{t('app.dismiss')}
 					</button>
@@ -2716,7 +2648,7 @@
 		const key = e.key.toLowerCase();
 		if (key === 's' && ws.current) {
 			e.preventDefault();
-			inBackground(saveFile());
+			inBackground(onDisk.save());
 		}
 		// Ctrl+F: the header's find, but in the editor (its own find, over the file's text) and in
 		// the header's box itself (the browser's find, for the words around the values).
@@ -2728,7 +2660,7 @@
 			findInput.select();
 		}
 	}}
-	onfocus={startInBackground(recheck)}
+	onfocus={startInBackground(() => onDisk.recheck())}
 />
 
 <!-- Dropping JSON files anywhere opens them; several at once are combined for comparison. -->
