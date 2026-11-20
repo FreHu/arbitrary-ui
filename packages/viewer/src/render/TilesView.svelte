@@ -256,6 +256,7 @@
 				role={sel.on ? 'option' : undefined}
 				aria-selected={sel.on ? sel.selected.has(i) : undefined}
 				oncontextmenu={(e) => openMenu(e, i)}
+				onmousedown={(e) => sel.holdText(e)}
 				onclickcapture={(e) => {
 					// The rename field takes its own clicks.
 					if ((e.target as Element).closest('.rename')) return;

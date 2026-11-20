@@ -281,6 +281,8 @@ describe('selecting rows', () => {
 		await userEvent.click(bodyRows()[0]);
 		await userEvent.click(bodyRows()[3], { modifiers: ['Shift'] });
 		expect(selectedCount()).toBe(4);
+		// …without the text on the way selected too, which the browser would offer to copy.
+		expect(document.getSelection()?.isCollapsed).toBe(true);
 		await userEvent.click(bodyRows()[5]);
 		expect(selectedCount()).toBe(5);
 		await userEvent.keyboard('{Control>}a{/Control}');

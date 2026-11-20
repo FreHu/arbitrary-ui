@@ -1894,6 +1894,7 @@
 		id={sel.on ? rowId(row.key) : undefined}
 		aria-selected={sel.on ? sel.selected.has(row.key) : undefined}
 		onclickcapture={(e) => runClick(e, commandsOn(row.key), editOn(row.key))}
+		onmousedown={(e) => sel.holdText(e)}
 		onclick={(e) => sel.clickRow(e, row)}
 		onkeydown={(e) => runKey(e, commandsOn(row.key), editOn(row.key))}
 	>

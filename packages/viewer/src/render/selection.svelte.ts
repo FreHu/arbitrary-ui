@@ -133,6 +133,14 @@ export class RowSelection {
 		this.focus();
 	}
 
+	/**
+	 * Keeps a Shift-click that picks up to a row from also selecting the text on the way, which
+	 * the browser would otherwise do, then offer its menu for (Edge's Copy, Search…) over the rows.
+	 */
+	holdText(e: MouseEvent) {
+		if (this.on && e.shiftKey && e.button === 0) e.preventDefault();
+	}
+
 	clickCheckbox(e: MouseEvent, row: Row) {
 		if (e.shiftKey && this.#anchor !== undefined) e.preventDefault();
 		this.#pick(e, row);
