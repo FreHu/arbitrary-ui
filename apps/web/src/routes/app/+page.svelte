@@ -33,7 +33,6 @@
 	import PrintedName from '@arbitrary-ui/viewer/render/PrintedName.svelte';
 	import { printPage } from '@arbitrary-ui/viewer/render/printing.svelte.ts';
 	import IconColumns2 from '~icons/lucide/columns-2';
-	import IconDownload from '~icons/lucide/download';
 	import IconRows2 from '~icons/lucide/rows-2';
 	import IconX from '~icons/lucide/x';
 	import changelogText from '../../../../../CHANGELOG.md?raw';
@@ -48,7 +47,7 @@
 	} from '#web/debug/freeze-store.ts';
 	import MonacoEditor from '#web/editor/MonacoEditor.svelte';
 	import EditorTabs from './EditorTabs.svelte';
-	import ExportChoices from './ExportChoices.svelte';
+	import ExportMenu, { type ExportAs } from './ExportMenu.svelte';
 	import SchemaMadeBar from './SchemaMadeBar.svelte';
 	import {
 		schemaFile,
@@ -292,7 +291,6 @@
 		resultsHeight: 'arbitrary-ui:results-height',
 		tab: 'arbitrary-ui:tab',
 		current: 'arbitrary-ui:current',
-		exportAs: 'arbitrary-ui:export-as',
 		hintReference: 'arbitrary-ui:hint-reference',
 		referenceShare: 'arbitrary-ui:reference-share',
 		folder: 'arbitrary-ui:folder',
@@ -2182,59 +2180,7 @@
 			of: exportName
 		};
 	}
-	const EXPORT_AS = ['page', 'pdf', 'files', 'fields', 'schema'] as const;
-	type ExportAs = (typeof EXPORT_AS)[number];
-	/** Holds what Export does: the choice made last time. */
-	let exportAs = $state<ExportAs>(
-		oneOf<ExportAs>(load(STORE.exportAs), EXPORT_AS, 'page')
-	);
-	$effect(() => save(STORE.exportAs, exportAs));
-	const canExportAs = $derived<Record<ExportAs, boolean>>({
-		page: true,
-		pdf: true,
-		files: true,
-		fields: canExportFields,
-		schema: canExportSchema
-	});
-	/** Picks the choice made last time, unless this document can't be exported so: then the page. */
-	const exportNext = $derived<ExportAs>(
-		canExportAs[exportAs] ? exportAs : 'page'
-	);
-	/** Describes each choice as the menu lists it, and as the Export button reads once it's picked. */
-	const exportChoices = $derived({
-		page: {
-			label: t('app.exportAsPage'),
-			hint: t('app.exportAsPageHint'),
-			button: t('app.exportPage'),
-			title: t('app.exportPageTitle')
-		},
-		pdf: {
-			label: t('app.exportAsPdf'),
-			hint: t('app.exportAsPdfHint'),
-			button: t('app.exportPdf'),
-			title: t('app.exportAsPdfHint')
-		},
-		files: {
-			label: t('app.exportAsFiles'),
-			hint: t('app.exportAsFilesHint'),
-			button: t('app.exportFiles'),
-			title: t('app.exportAsFilesHint')
-		},
-		fields: {
-			label: t('app.exportAsFields'),
-			hint: t('app.exportAsFieldsHint'),
-			button: t('app.exportFields'),
-			title: t('app.exportAsFieldsHint')
-		},
-		schema: {
-			label: t('app.exportAsSchema'),
-			hint: t('app.exportAsSchemaHint'),
-			button: t('app.exportSchema'),
-			title: t('app.exportAsSchemaHint')
-		}
-	} satisfies Record<ExportAs, Record<string, string>>);
 	function exportNow(as: ExportAs) {
-		exportAs = as;
 		// The browser's print dialog saves the PDF.
 		if (as === 'pdf') printPage();
 		else if (as === 'files') inBackground(exportFiles());
@@ -2986,35 +2932,11 @@
 					</label>
 				{/snippet}
 			</DisplaySettingsMenu>
-			<div class="export">
-				<button
-					onclick={() => exportNow(exportNext)}
-					disabled={!hasValue || exporting}
-					class="form-control header-button export-now"
-					use:tooltip={exportChoices[exportNext].title}
-				>
-					<IconDownload
-						class="header-icon"
-						aria-hidden="true"
-					/>
-					<span class="export-label">
-						{exportChoices[exportNext].button}
-					</span>
-				</button>
-				<ExportChoices
-					choices={EXPORT_AS.map((as) => ({
-						id: as,
-						label: exportChoices[as].label,
-						hint: exportChoices[as].hint,
-						disabled: !canExportAs[as]
-					}))}
-					value={exportNext}
-					onchoose={exportNow}
-					label={t('app.exportChoices')}
-					disabled={!hasValue || exporting}
-					class="form-control header-button export-more"
-				/>
-			</div>
+			<ExportMenu
+				can={{ fields: canExportFields, schema: canExportSchema }}
+				disabled={!hasValue || exporting}
+				onexport={exportNow}
+			/>
 			<!-- A document made from files shows only as a preview: no panes to arrange. -->
 			<div
 				class="layout"
@@ -3506,36 +3428,6 @@
 					background-color: var(--color-subtle);
 				}
 			}
-		}
-		.export {
-			display: flex;
-		}
-		.export-now {
-			display: inline-flex;
-			align-items: center;
-			gap: 0.375rem;
-			border-top-right-radius: 0;
-			border-bottom-right-radius: 0;
-		}
-		.export-label {
-			@media (width < 48rem) {
-				position: absolute;
-				width: 1px;
-				height: 1px;
-				padding: 0;
-				margin: -1px;
-				overflow: hidden;
-				clip-path: inset(50%);
-				white-space: nowrap;
-				border-width: 0;
-			}
-		}
-		.export :global(.export-more) {
-			display: inline-flex;
-			align-items: center;
-			margin-left: -1px;
-			border-top-left-radius: 0;
-			border-bottom-left-radius: 0;
 		}
 		.layout {
 			display: flex;

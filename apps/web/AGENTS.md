@@ -14,7 +14,7 @@ The front door is `src/routes/app/+page.svelte`: the whole app's state and layou
 - A pane with nothing in it yet, saying what will be there (a large badge, the explanation under it): `EmptyPane.svelte`.
 - Strips above the preview: `Banner.svelte` (the shared strip), `LinkedFileBar.svelte`, `ExampleChangedBar.svelte`, `SchemaMadeBar.svelte`, `EncodingNotice.svelte`.
 - The editor's tabs (data, hints, CSS, labels, schema): `EditorTabs.svelte`; read-only shared labels: `SharedLabels.svelte`.
-- The download menu: `ExportChoices.svelte`.
+- Export: `ExportMenu.svelte` (the button, the ways to export and the one picked last), its menu `ExportChoices.svelte`; the page does the exporting.
 
 **Opened files and folders (`src/web/workspace/`)**
 
