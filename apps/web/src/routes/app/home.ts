@@ -52,25 +52,34 @@ export function homeRows(
 		...kind('folder').map((o) => ({
 			key: o.entry.id,
 			path: o.entry.id,
-			type: 'folder'
+			type: 'folder',
+			...stateField(o)
 		})),
 		...kind('file').map((o) => ({
 			key: o.entry.id,
 			path: o.entry.id,
-			type: typeOf(o.entry.name)
+			type: typeOf(o.entry.name),
+			...stateField(o)
 		}))
 	];
 }
 
-/** Names an entry's tile: its name, and why the page can't read it yet where it can't. */
-function tileName(o: Opened): string {
-	const { name } = o.entry;
-	if (o.gone) return t('folders.tileClosed', { name, state: 'gone' });
-	if (o.failed) return t('folders.tileClosed', { name, state: 'failed' });
-	if (o.access !== 'granted')
-		return t('folders.tileClosed', { name, state: 'reconnect' });
-	return name;
+/** Lists why the page can't read an entry yet, each a badge on its tile (see homeHints). */
+const TILE_STATES = ['gone', 'failed', 'reconnect'] as const;
+
+/** Says why the page can't read an entry yet, where it can't: gone, unreadable, or waiting for a click. */
+function stateOf(o: Opened): (typeof TILE_STATES)[number] | undefined {
+	if (o.gone) return 'gone';
+	if (o.failed) return 'failed';
+	if (o.access !== 'granted') return 'reconnect';
+	return undefined;
 }
+
+/** Holds a tile's badge, where the page can't read its entry yet. */
+const stateField = (o: Opened) => {
+	const state = stateOf(o);
+	return state ? { state } : {};
+};
 
 /**
  * Builds the home page's kind: its tiles open (the examples, a picker, an opened folder, a file
@@ -146,14 +155,27 @@ export function homeHints(opened: readonly Opened[]): Hints {
 	const hints = fileTableHints('large');
 	return {
 		...hints,
+		// Why an entry can't be read yet marks its tile, its name left as it is.
+		$: { ...hints.$, badge: 'state' },
 		path: {
 			...hints.path,
 			values: {
 				[HOME_TILES.examples]: t('folders.examples'),
 				[HOME_TILES.openFolder]: t('folders.openFolder'),
 				[HOME_TILES.openFiles]: t('app.openFiles'),
-				...Object.fromEntries(opened.map((o) => [o.entry.id, tileName(o)]))
+				...Object.fromEntries(opened.map((o) => [o.entry.id, o.entry.name]))
 			}
+		},
+		state: {
+			hidden: true,
+			icons: {
+				gone: 'alert',
+				failed: 'alert',
+				reconnect: 'lock'
+			},
+			values: Object.fromEntries(
+				TILE_STATES.map((state) => [state, t('folders.tileState', { state })])
+			)
 		}
 	};
 }

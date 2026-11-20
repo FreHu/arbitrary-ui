@@ -31,6 +31,8 @@ export interface FileRow {
 	folder?: string;
 	/** Marks a file the app lists but can't show (an archive, a program): its name is no link. */
 	binary?: true;
+	/** Says why the page can't read a home page tile's entry yet, its badge (home.ts). */
+	state?: 'gone' | 'failed' | 'reconnect';
 }
 
 /** Holds what reading a file's details tells beyond its name, by path. */

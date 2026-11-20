@@ -1441,10 +1441,6 @@ folders:
   # Banner over an opened folder's table when it has subfolders deeper than the app lists. {n} is
   # how many; {depth} how many levels down the app lists, e.g. 4.
   deeper: "{count, plural, one {{n} folder more than {depth} levels down isn't listed: open it as a folder of its own to see it} other {{n} folders more than {depth} levels down aren't listed: open one as a folder of its own to see it}}"
-  # Name under a home page tile of a folder or file the page can't read yet. {name} is its name;
-  # {state} is gone (moved, deleted or its drive taken away), failed (couldn't be read) or
-  # reconnect (the browser asks again before the page may read it, after a click).
-  tileClosed: "{state, select, gone {{name} · Not there} failed {{name} · Can't be read} reconnect {{name} · Click to reconnect} other {{name} · Click to reconnect}}"
   # Button under an opened folder's table: asks for a name and makes an empty file of it there.
   newFile: 'New file…'
   # Question in the browser dialog that asks for the new file's name.
@@ -1462,6 +1458,10 @@ folders:
   deleteConfirmPicked: "{count, plural, one {Delete the picked file or folder, and everything in it? It's deleted from disk, not moved to the recycle bin.} other {Delete the {n} picked files and folders, and everything in the folders? They're deleted from disk, not moved to the recycle bin.}}"
   # Button in the selection bar over the home page's tiles: removes the picked folders and files from the home page; they stay on disk. A verb.
   forgetPicked: 'Forget'
+  # Name on hover of the small icon on a home page tile of a folder or file the page can't read yet.
+  # {state} is gone (moved, deleted or its drive taken away), failed (couldn't be read) or
+  # reconnect (the browser asks again before the page may read it, after a click).
+  tileState: "{state, select, gone {Not there: moved, deleted, or on a drive that isn't plugged in} failed {Can't be read} reconnect {Click to let the page read it again} other {Click to let the page read it again}}"
 
 # Table view: toolbar, search, pager, column headings, footer totals, selection mode and grouped
 # (tree or comparison) rows.

@@ -1342,10 +1342,6 @@ folders:
   # Banner over an opened folder's table when it has subfolders deeper than the app lists. {n} is
   # how many; {depth} how many levels down the app lists, e.g. 4.
   deeper: '{count, plural, one {{n} složka hlouběji než {depth} úrovně se nevypisuje: otevřete ji jako samostatnou složku} few {{n} složky hlouběji než {depth} úrovně se nevypisují: otevřete některou jako samostatnou složku} many {{n} složky hlouběji než {depth} úrovně se nevypisuje: otevřete některou jako samostatnou složku} other {{n} složek hlouběji než {depth} úrovně se nevypisuje: otevřete některou jako samostatnou složku}}'
-  # Name under a home page tile of a folder or file the page can't read yet. {name} is its name;
-  # {state} is gone (moved, deleted or its drive taken away), failed (couldn't be read) or
-  # reconnect (the browser asks again before the page may read it, after a click).
-  tileClosed: '{state, select, gone {{name} · Není k nalezení} failed {{name} · Nejde přečíst} reconnect {{name} · Kliknutím znovu připojíte} other {{name} · Kliknutím znovu připojíte}}'
   # Button under an opened folder's table: asks for a name and makes an empty file of it there.
   newFile: 'Nový soubor…'
   # Question in the browser dialog that asks for the new file's name.
@@ -1363,6 +1359,10 @@ folders:
   deleteConfirmPicked: '{count, plural, one {Smazat vybraný soubor nebo složku se vším, co obsahuje? Smaže se z disku, nepřesune se do koše.} few {Smazat {n} vybrané soubory a složky i se vším, co složky obsahují? Smažou se z disku, nepřesunou se do koše.} many {Smazat {n} vybraného souboru a složky i se vším, co složky obsahují? Smažou se z disku, nepřesunou se do koše.} other {Smazat {n} vybraných souborů a složek i se vším, co složky obsahují? Smažou se z disku, nepřesunou se do koše.}}'
   # Button in the selection bar over the home page's tiles: removes the picked folders and files from the home page; they stay on disk. A verb.
   forgetPicked: 'Zapomenout'
+  # Name on hover of the small icon on a home page tile of a folder or file the page can't read yet.
+  # {state} is gone (moved, deleted or its drive taken away), failed (couldn't be read) or
+  # reconnect (the browser asks again before the page may read it, after a click).
+  tileState: '{state, select, gone {Není k nalezení: přesunuto, smazáno nebo na odpojeném disku} failed {Nejde přečíst} reconnect {Kliknutím povolíte stránce znovu číst} other {Kliknutím povolíte stránce znovu číst}}'
 
 # Table view: toolbar, search, pager, column headings, footer totals, selection mode and grouped
 # (tree or comparison) rows.

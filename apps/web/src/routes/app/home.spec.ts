@@ -44,15 +44,25 @@ describe('the home page', () => {
 		);
 	});
 
-	it('names each tile, saying which the page may not read yet and why', () => {
-		const names = homeHints(entries).path?.values;
-		expect(names).toMatchObject({
+	it('names each tile as it is called, and marks one the page may not read yet with why', () => {
+		const hints = homeHints(entries);
+		expect(hints.path?.values).toMatchObject({
 			[HOME_TILES.examples]: 'Examples',
 			a: 'docs',
 			b: 'docs',
 			c: 'orders.csv',
-			d: 'music · Click to reconnect',
-			e: 'usb · Not there'
+			d: 'music',
+			e: 'usb'
 		});
+		const rows = homeRows(entries, true);
+		expect(rows.find((r) => r.key === 'a')?.state).toBeUndefined();
+		expect(rows.find((r) => r.key === 'd')?.state).toBe('reconnect');
+		expect(rows.find((r) => r.key === 'e')?.state).toBe('gone');
+		expect(hints.$?.badge).toBe('state');
+		expect(hints.state?.icons).toMatchObject({
+			gone: 'alert',
+			reconnect: 'lock'
+		});
+		expect(hints.state?.values?.gone).toMatch(/^Not there/);
 	});
 });

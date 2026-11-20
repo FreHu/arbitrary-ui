@@ -1348,10 +1348,6 @@ folders:
   # Banner over an opened folder's table when it has subfolders deeper than the app lists. {n} is
   # how many; {depth} how many levels down the app lists, e.g. 4.
   deeper: '{count, plural, one {{n} тека глибше ніж {depth} рівні не показується: відкрийте її як окрему теку} few {{n} теки глибше ніж {depth} рівні не показуються: відкрийте одну з них як окрему теку} many {{n} тек глибше ніж {depth} рівні не показуються: відкрийте одну з них як окрему теку} other {{n} теки глибше ніж {depth} рівні не показуються: відкрийте одну з них як окрему теку}}'
-  # Name under a home page tile of a folder or file the page can't read yet. {name} is its name;
-  # {state} is gone (moved, deleted or its drive taken away), failed (couldn't be read) or
-  # reconnect (the browser asks again before the page may read it, after a click).
-  tileClosed: '{state, select, gone {{name} · Не знайдено} failed {{name} · Не вдається прочитати} reconnect {{name} · Клацніть, щоб під’єднати знову} other {{name} · Клацніть, щоб під’єднати знову}}'
   # Button under an opened folder's table: asks for a name and makes an empty file of it there.
   newFile: 'Новий файл…'
   # Question in the browser dialog that asks for the new file's name.
@@ -1369,6 +1365,10 @@ folders:
   deleteConfirmPicked: '{count, plural, one {Видалити {n} вибраний файл чи теку з усім вмістом? Їх буде видалено з диска, а не переміщено в кошик.} few {Видалити {n} вибрані файли й теки з усім, що в теках? Їх буде видалено з диска, а не переміщено в кошик.} many {Видалити {n} вибраних файлів і тек з усім, що в теках? Їх буде видалено з диска, а не переміщено в кошик.} other {Видалити {n} вибраного файлу й теки з усім, що в теках? Їх буде видалено з диска, а не переміщено в кошик.}}'
   # Button in the selection bar over the home page's tiles: removes the picked folders and files from the home page; they stay on disk. A verb.
   forgetPicked: 'Забути'
+  # Name on hover of the small icon on a home page tile of a folder or file the page can't read yet.
+  # {state} is gone (moved, deleted or its drive taken away), failed (couldn't be read) or
+  # reconnect (the browser asks again before the page may read it, after a click).
+  tileState: '{state, select, gone {Не знайдено: переміщено, видалено або на від’єднаному диску} failed {Не вдається прочитати} reconnect {Клацніть, щоб сторінка знову могла читати} other {Клацніть, щоб сторінка знову могла читати}}'
 
 # Table view: toolbar, search, pager, column headings, footer totals, selection mode and grouped
 # (tree or comparison) rows.

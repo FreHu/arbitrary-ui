@@ -105,7 +105,7 @@ const VIEWS = [
 	'diff',
 	'tiles'
 ] as const;
-/** Lists the icons a tile can show for a value (see Hint.icons): a folder, files by what they hold, a book, adding a file or folder. */
+/** Lists the icons a tile can show for a value (see Hint.icons): a folder, files by what they hold, a book, adding a file or folder, and for a badge (Hint.badge) a warning and a lock. */
 export const TILE_ICONS = [
 	'folder',
 	'file',
@@ -119,7 +119,9 @@ export const TILE_ICONS = [
 	'archive',
 	'book-open',
 	'file-plus',
-	'folder-plus'
+	'folder-plus',
+	'alert',
+	'lock'
 ] as const;
 export type TileIcon = (typeof TILE_ICONS)[number];
 /** Lists how big a tiles view's tiles can be (see Hint.tileSize). */
@@ -268,6 +270,8 @@ export interface Hint {
 	icons?: Record<string, TileIcon>;
 	/** With `view: "tiles"`: sets how big the tiles are; unset, medium. */
 	tileSize?: TileSize;
+	/** With `view: "tiles"`: names the field whose value, where a row has one, marks its tile with that value's icon (its `icons` hint) and name (its `values` hint) on hover: a folder that isn't there. */
+	badge?: string;
 	/** Gives what a value reads as, e.g. { "P": "Paid" }; the value itself shows on hover. */
 	values?: Record<string, string>;
 	/** Says what the field means, on hover over its name. */
@@ -713,6 +717,7 @@ export function parseHints(text: string): ParsedHints {
 				}
 				case 'label':
 				case 'title':
+				case 'badge':
 				case 'currency':
 				case 'description':
 				case 'language':

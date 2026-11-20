@@ -131,6 +131,36 @@ describe('the tiles view', () => {
 		expect(ran.at(-1)).toEqual([[0], [2]]);
 	});
 
+	it('marks a tile with its badge field’s icon, named on hover, its name left as it is', async () => {
+		await render(Preview, {
+			value: [
+				{
+					path: 'docs',
+					type: 'folder',
+					state: 'gone'
+				},
+				{ path: 'orders.json', type: 'json' }
+			],
+			hints: {
+				...hints,
+				$: { ...hints.$, badge: 'state' },
+				state: {
+					hidden: true,
+					icons: { gone: 'alert' as const },
+					values: { gone: 'Not there' }
+				}
+			}
+		});
+		const tiles = () => [...document.querySelectorAll('.au-tile')];
+		await expect.poll(() => tiles().length).toBe(2);
+		expect(tiles()[0].querySelector('.name')?.textContent?.trim()).toBe('docs');
+		const badge = tiles()[0].querySelector('[role=img]');
+		expect(badge?.getAttribute('aria-label')).toBe('Not there');
+		expect(tiles()[1].querySelector('[role=img]')).toBeNull();
+		// The badge's icon marks the tile; the folder's stays its glyph.
+		expect(tiles()[0].querySelectorAll('svg').length).toBe(2);
+	});
+
 	it('offers no picking where the host can do nothing with picked tiles', async () => {
 		await render(Preview, { value: files, hints });
 		await expect

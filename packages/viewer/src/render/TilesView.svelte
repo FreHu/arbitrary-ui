@@ -7,6 +7,8 @@
 	import IconBookOpen from '~icons/lucide/book-open';
 	import IconFilePlus from '~icons/lucide/file-plus';
 	import IconFolderPlus from '~icons/lucide/folder-plus';
+	import IconCircleAlert from '~icons/lucide/circle-alert';
+	import IconLock from '~icons/lucide/lock';
 	import IconFile from '~icons/lucide/file';
 	import IconFileCode from '~icons/lucide/file-code';
 	import IconFileJson from '~icons/lucide/file-json';
@@ -25,6 +27,7 @@
 	import { commandItems, runClick, runKey } from './row-commands';
 	import { RowSelection } from './selection.svelte';
 	import SelectionActions from './SelectionActions.svelte';
+	import { tooltip } from './tooltip';
 	import { BUTTON } from './table-view';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import Primitive from './Primitive.svelte';
@@ -55,7 +58,9 @@
 		archive: IconArchive,
 		'book-open': IconBookOpen,
 		'file-plus': IconFilePlus,
-		'folder-plus': IconFolderPlus
+		'folder-plus': IconFolderPlus,
+		alert: IconCircleAlert,
+		lock: IconLock
 	};
 
 	/** Sets how big the tiles are, as the `tileSize` hint says; medium unset. */
@@ -93,10 +98,31 @@
 	/** Finds the icon a column's `icons` hint gives one of the row's values; a file's, else. */
 	function iconOf(row: Record<string, unknown>) {
 		for (const k of keys) {
+			// The badge's icon marks the tile; it doesn't stand for it.
+			if (k === hint?.badge) continue;
 			const name = columnHints.get(k)?.icons?.[String(row[k])];
 			if (name) return ICONS[name];
 		}
 		return IconFile;
+	}
+
+	/**
+	 * Finds the badge a row's tile wears (the `badge` hint's field, where the row has a value there):
+	 * the icon that field's `icons` hint gives the value, and what its `values` hint calls it.
+	 */
+	function badgeOf(row: Record<string, unknown>) {
+		const k = hint?.badge;
+		const raw = k === undefined ? undefined : row[k];
+		// A word or number marks it; anything else (a structure) is no badge.
+		if ((typeof raw !== 'string' && typeof raw !== 'number') || raw === '')
+			return undefined;
+		const v = String(raw);
+		const own = columnHints.get(k!);
+		const name = own?.icons?.[v];
+		return {
+			Icon: name ? ICONS[name] : IconCircleAlert,
+			text: own?.values?.[v] ?? v
+		};
 	}
 
 	/** Lists the host's commands on the tile at `i`. */
@@ -210,6 +236,7 @@
 		{#each items as row, i (i)}
 			{@const picture = pictureOf(row)}
 			{@const Icon = iconOf(row)}
+			{@const badge = badgeOf(row)}
 			<!-- The keys and clicks come from the tile's link, which takes the focus; while picking, from the grid. -->
 			<li
 				class="au-tile tile"
@@ -252,6 +279,19 @@
 						{@render icon()}
 					{/if}
 				</div>
+				{#if badge}
+					<span
+						class="tile-mark"
+						role="img"
+						aria-label={badge.text}
+						use:tooltip={badge.text}
+					>
+						<badge.Icon
+							class="tile-mark-icon"
+							aria-hidden="true"
+						/>
+					</span>
+				{/if}
 				{#if titleKey}
 					<div class="name">
 						<Primitive
@@ -337,6 +377,32 @@
 				width: 100%;
 				height: 100%;
 				stroke-width: 1.25;
+			}
+		}
+		/* What the tile is marked with (a folder that isn't there): in the tile's corner, clear of its icon, over the name's link so it can be hovered. */
+		.tile-mark {
+			position: absolute;
+			z-index: 1;
+			top: 0.375rem;
+			right: 0.375rem;
+			display: flex;
+			color: var(--color-warn);
+			& :global(.tile-mark-icon) {
+				width: 1rem;
+				height: 1rem;
+			}
+		}
+		.grid.large .tile-mark :global(.tile-mark-icon) {
+			width: 1.25rem;
+			height: 1.25rem;
+		}
+		/* Small tiles have little room beside their icon. */
+		.grid.small .tile-mark {
+			top: 0.25rem;
+			right: 0.25rem;
+			& :global(.tile-mark-icon) {
+				width: 0.75rem;
+				height: 0.75rem;
 			}
 		}
 		.name {

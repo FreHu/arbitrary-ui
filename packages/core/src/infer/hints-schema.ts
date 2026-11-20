@@ -432,6 +432,11 @@ const HINT_PROPERTIES = {
 			['large', 'Large: pictures big enough to tell apart']
 		] satisfies [TileSize, string][]
 	),
+	badge: {
+		type: 'string',
+		description:
+			'On a list with "view": "tiles": the field whose value, where a row has one, marks its tile with a small icon (that field\'s "icons" hint) and a name on hover (its "values" hint), e.g. "state" with { "gone": "alert" }'
+	},
 	icons: {
 		type: 'object',
 		additionalProperties: choices(

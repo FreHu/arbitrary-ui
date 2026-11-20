@@ -1342,10 +1342,6 @@ folders:
   # Banner over an opened folder's table when it has subfolders deeper than the app lists. {n} is
   # how many; {depth} how many levels down the app lists, e.g. 4.
   deeper: '{count, plural, one {{n} priečinok hlbšie ako {depth} úrovne sa nevypisuje: otvorte ho ako samostatný priečinok} few {{n} priečinky hlbšie ako {depth} úrovne sa nevypisujú: otvorte niektorý ako samostatný priečinok} many {{n} priečinka hlbšie ako {depth} úrovne sa nevypisuje: otvorte niektorý ako samostatný priečinok} other {{n} priečinkov hlbšie ako {depth} úrovne sa nevypisuje: otvorte niektorý ako samostatný priečinok}}'
-  # Name under a home page tile of a folder or file the page can't read yet. {name} is its name;
-  # {state} is gone (moved, deleted or its drive taken away), failed (couldn't be read) or
-  # reconnect (the browser asks again before the page may read it, after a click).
-  tileClosed: '{state, select, gone {{name} · Nedá sa nájsť} failed {{name} · Nedá sa prečítať} reconnect {{name} · Kliknutím znova pripojíte} other {{name} · Kliknutím znova pripojíte}}'
   # Button under an opened folder's table: asks for a name and makes an empty file of it there.
   newFile: 'Nový súbor…'
   # Question in the browser dialog that asks for the new file's name.
@@ -1363,6 +1359,10 @@ folders:
   deleteConfirmPicked: '{count, plural, one {Zmazať vybraný súbor alebo priečinok so všetkým, čo obsahuje? Zmaže sa z disku, nepresunie sa do koša.} few {Zmazať {n} vybrané súbory a priečinky aj so všetkým, čo priečinky obsahujú? Zmažú sa z disku, nepresunú sa do koša.} many {Zmazať {n} vybraného súboru a priečinka aj so všetkým, čo priečinky obsahujú? Zmažú sa z disku, nepresunú sa do koša.} other {Zmazať {n} vybraných súborov a priečinkov aj so všetkým, čo priečinky obsahujú? Zmažú sa z disku, nepresunú sa do koša.}}'
   # Button in the selection bar over the home page's tiles: removes the picked folders and files from the home page; they stay on disk. A verb.
   forgetPicked: 'Zabudnúť'
+  # Name on hover of the small icon on a home page tile of a folder or file the page can't read yet.
+  # {state} is gone (moved, deleted or its drive taken away), failed (couldn't be read) or
+  # reconnect (the browser asks again before the page may read it, after a click).
+  tileState: '{state, select, gone {Nedá sa nájsť: presunuté, zmazané alebo na odpojenom disku} failed {Nedá sa prečítať} reconnect {Kliknutím povolíte stránke znova čítať} other {Kliknutím povolíte stránke znova čítať}}'
 
 # Table view: toolbar, search, pager, column headings, footer totals, selection mode and grouped
 # (tree or comparison) rows.

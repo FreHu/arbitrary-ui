@@ -410,7 +410,7 @@ export interface MessageArgs {
 	'folders.renameTo': { name: string | number };
 	'folders.showBeside': never;
 	'folders.sizeColumn': never;
-	'folders.tileClosed': { name: string | number; state: 'failed' | 'gone' | 'reconnect' };
+	'folders.tileState': { state: 'failed' | 'gone' | 'reconnect' };
 	'folders.typeColumn': never;
 	'folders.unlisted': { names: string | number };
 	'group.aggregateOf': { aggregate: string | number; column: string | number };
