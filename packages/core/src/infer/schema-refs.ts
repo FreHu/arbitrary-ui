@@ -156,11 +156,15 @@ export function schemaDocs(
 	return { root: docs.get(''), target };
 }
 
+/** Decodes one segment of a JSON pointer in a URI fragment: percent-escapes, then `~1` as `/` and `~0` as `~`. */
+export const pointerSegment = (raw: string) =>
+	decodeURIComponent(raw).replace(/~1/g, '/').replace(/~0/g, '~');
+
 function pointer(root: unknown, ref: string): unknown {
 	if (!ref.startsWith('#')) return undefined;
 	let at = root;
 	for (const raw of ref.slice(1).split('/').slice(1)) {
-		const seg = decodeURIComponent(raw).replace(/~1/g, '/').replace(/~0/g, '~');
+		const seg = pointerSegment(raw);
 		if (!isPlainObject(at) && !Array.isArray(at)) return undefined;
 		at = (at as Record<string, unknown>)[seg];
 	}

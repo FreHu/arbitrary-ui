@@ -11,7 +11,7 @@ import {
 } from '@cfworker/json-schema';
 import { isPlainObject, messageOf } from './guards';
 import type { Path } from './hints';
-import { schemaDocs, withoutDeadRefs } from './schema-refs';
+import { pointerSegment, schemaDocs, withoutDeadRefs } from './schema-refs';
 
 export interface SchemaError {
 	/** Locates the value that fails; for a missing required field, where it would be. */
@@ -79,7 +79,7 @@ function pathOf(location: string, value: unknown): Path {
 	const out: (string | number)[] = [];
 	let at = value;
 	for (const raw of location.split('/').slice(1)) {
-		const seg = decodeURIComponent(raw).replace(/~1/g, '/').replace(/~0/g, '~');
+		const seg = pointerSegment(raw);
 		const key = Array.isArray(at) && /^\d+$/.test(seg) ? Number(seg) : seg;
 		out.push(key);
 		at =
@@ -115,7 +115,7 @@ function nodeAt(
 	const segs = location.split('/').slice(1, -1);
 	for (const raw of segs) {
 		if (!isPlainObject(at) && !Array.isArray(at)) return undefined;
-		const seg = decodeURIComponent(raw).replace(/~1/g, '/').replace(/~0/g, '~');
+		const seg = pointerSegment(raw);
 		if (seg === '$ref' && isPlainObject(at) && typeof at.$ref === 'string')
 			at = target(at.$ref);
 		else at = (at as Record<string, unknown>)[seg];
