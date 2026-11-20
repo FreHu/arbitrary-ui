@@ -1,6 +1,6 @@
 // Shows a folder in the preview as a table of its files: what its links and rows do.
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import { isOneOf, isPlainObject } from '@arbitrary-ui/core/infer/guards';
+import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import { joinPath } from '@arbitrary-ui/core/input/folder-path';
 import { isBinaryFile } from '@arbitrary-ui/core/input/sidecar';
@@ -9,11 +9,7 @@ import type { RowActions } from '@arbitrary-ui/viewer/render/context';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import type { LinkHow, LinkOpened } from '@arbitrary-ui/viewer/render/links';
 import type { MenuItem } from '@arbitrary-ui/viewer/render/menu';
-import {
-	FOLDER_MODES,
-	type FolderMode,
-	type Listed
-} from '#web/workspace/listing.ts';
+import { type FolderMode, type Listed } from '#web/workspace/listing.ts';
 import type { Workspace } from '#web/workspace/workspace.svelte.ts';
 import { confirmRemove, promptRename } from './file-actions';
 
@@ -29,13 +25,6 @@ export interface ShownFolder {
 	dir: string;
 	mode: FolderMode;
 }
-
-/** Tells whether a value is a folder on show as a browser kept it. */
-export const isShownFolder = (v: unknown): v is ShownFolder =>
-	isPlainObject(v)
-	&& typeof v.id === 'string'
-	&& typeof v.dir === 'string'
-	&& isOneOf(FOLDER_MODES, v.mode);
 
 /** Tells whether a listing holds a subfolder at `path`, with files in it or empty. */
 const isFolder = (listed: Listed, path: string) =>

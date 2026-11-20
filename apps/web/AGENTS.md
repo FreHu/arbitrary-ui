@@ -17,7 +17,8 @@ running + building: [docs/development.md](../../docs/development.md).
 - main area's panes, stacking, sizes: `pane-layout.ts` (types, defaults, what a browser kept). `keep-layout.svelte.ts` saves a change once the reader makes it. header controls: `LayoutMenu.svelte`.
 - what the address names (example, folder file, layout) + reading/writing it: `address.ts`.
 - home page (where app opens): examples, Open files…, Open folder, every opened file/folder as big icons.
-  - a folder listing like any other: `Folders` in `folders.svelte.ts`. also shows examples + opened folders as tables, a file clicked beside the table, files opened together, path above.
+  - folders as tables: `Folders` in `folders.svelte.ts`. home page, examples, opened folders; a file clicked beside the table, files opened together, path above.
+    - table = folder's rows shown as a value, never editor text (page's `showValue`). reader's sorts, groups, columns kept per folder in localStorage, never written into the folder.
   - `folder-view.ts`: what a table's links + rows do.
   - folder's own themes join display settings' theme picker (`ownThemes`).
 - empty pane saying what will be there (large badge + explanation): `EmptyPane.svelte`.

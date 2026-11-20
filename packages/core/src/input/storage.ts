@@ -30,6 +30,16 @@ export function remove(key: string) {
 	}
 }
 
+/** Removes every key that starts with `prefix`: what was kept for something now gone. */
+export function removeStarting(prefix: string) {
+	try {
+		const keys = Object.keys(localStorage).filter((k) => k.startsWith(prefix));
+		for (const k of keys) localStorage.removeItem(k);
+	} catch {
+		/* storage unavailable */
+	}
+}
+
 /**
  * Returns the JSON stored under `key` when `is` takes it, else `fallback`: stored values may be an older
  * build's or edited, and a value of another shape would fail where it is used.

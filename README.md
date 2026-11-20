@@ -116,7 +116,7 @@ Features built as plugins ([what that means](docs/plugins.md)). This build ships
 
 - **Open files…** in the header, or drop files anywhere on the page. Nothing is written back.
 - **A link to an example** opens it: `https://arbitrary-ui.idempotent.space/app?example=csv-export`. The address follows the example shown, so it can be copied and sent, or put in a page that embeds websites; it never names a file of yours.
-- **Folders** you open stay on the home page between visits. Their files open with a click, and hints, CSS and labels are saved beside the file you're looking at.
+- **Folders** you open stay on the home page between visits. Their files open with a click, and hints, CSS and labels are saved beside the file you're looking at. A folder's table keeps how you sorted, grouped and arranged it, per folder, in this browser: nothing is written into the folder for it.
 - **A file another program writes to**, a log, follows along about once a second while the page is in view, in the VS Code preview too. With unsaved edits in the editor, you choose which to keep.
 - **New file…** and **New folder…** under an opened folder's table make one there; **right-click** a file or folder in it to rename, duplicate or delete it. A data file's hints, CSS, schema and labels files are renamed, copied and deleted with it. Deleting asks first and skips the recycle bin.
 - **Paths to files beside the data** (`img/logo.png`) show when the data is opened from a folder.

@@ -212,6 +212,29 @@ describe('a folder', { timeout: 60_000 }, () => {
 		}
 	});
 
+	it('is no text in the editor, and keeps a column sorted for the next time it shows', async () => {
+		await rememberFolder(FILES);
+		await openApp({ folder: 'page-spec' });
+		// The File heading's sort button; "Files" is the subfolders' count.
+		const sortByFile = page.getByRole('button', { name: 'File', exact: true });
+		const sorted = () =>
+			sortByFile.query()?.closest('th')?.getAttribute('aria-sort');
+		await sortByFile.click();
+		await expect.poll(sorted).toBe('ascending');
+		await expect
+			.poll(() => localStorage.getItem('arbitrary-ui:folder-hints:f:'))
+			.toContain('sort');
+		await page.getByRole('button', { name: 'Home' }).click();
+		await page.getByRole('link', { name: 'page-spec' }).click();
+		await expect.poll(sorted).toBe('ascending');
+		expect(localStorage.getItem('arbitrary-ui:text') ?? '').not.toContain(
+			'cities.json'
+		);
+		await expect
+			.element(page.getByRole('button', { name: 'Export', exact: true }))
+			.toBeDisabled();
+	});
+
 	it('shows the way picked under it, kept in the address', async () => {
 		await rememberFolder(FILES);
 		await openApp({ folder: 'page-spec' });

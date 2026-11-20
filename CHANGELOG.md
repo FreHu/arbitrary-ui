@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-20
 
+- A folder's table is never data in the editor, and keeps how you sorted, grouped and arranged it, per folder, in this browser.
 - Duplicating a big file in a folder (a film) copies it without first reading all of it into the page.
 - An opened folder's table follows what another program changed in it, listed again when you come back to the page.
 - New file… and New folder… under an opened folder's table make one there, asking its name.

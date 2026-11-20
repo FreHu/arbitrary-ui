@@ -444,6 +444,8 @@
 		skippedFiles = [];
 		comparedProblems = [];
 		onDisk.forget();
+		fromBytes = undefined;
+		folders.leave();
 		folders.failure = undefined;
 	}
 
@@ -828,19 +830,19 @@
 			text: () => text,
 			parsed: () => parsed,
 			exampleId: () => exampleId,
-			showListing: (body, hints, name) => {
+			showListing: (rows, hints, name) => {
 				ws.current = undefined;
 				forgetShown();
 				openedName = name;
-				showContent({ text: body, hints });
+				showContent({ text: '', hints });
+				showValue(rows, hints);
 			},
-			updateListing: (body, hints) => {
-				arrived = body;
-				text = body;
-				if (hints !== undefined) {
+			updateListing: (rows, hints) => {
+				if (hints !== hintsText) {
 					hintsText = hints;
 					arrivedHints = hints;
 				}
+				showValue(rows, hints);
 			},
 			openDoc,
 			openExample: (id) => {
@@ -865,8 +867,7 @@
 			})
 		},
 		groups,
-		allExamples,
-		savedText
+		allExamples
 	);
 
 	/** Asks for files: one opens, several compare; where the browser can't keep them, read once. */
@@ -982,10 +983,17 @@
 	});
 
 	/**
-	 * Holds the last file read from its bytes: its document shows as read while the editor holds its
-	 * text unchanged; edited, the text is read instead.
+	 * Holds a document that shows as a value rather than as the editor's text: a file read from its
+	 * bytes, while the editor holds its text unchanged (edited, the text is read instead), or a
+	 * folder's rows, with no text at all.
 	 */
 	let fromBytes: { text: string; value: unknown } | undefined;
+	/** Shows `value` with `hints` as the document, the editor's text left empty: a folder's table. */
+	function showValue(value: unknown, hints: string) {
+		fromBytes = { text: '', value };
+		applyHints(hints);
+		parse(text);
+	}
 	/** A pane on a document made from files shows Hints for Data; its choice comes back after. */
 	const tabOf = (pane: Editors): Tab =>
 		madeFromFiles && pane.tab === 'data' ? 'hints' : pane.tab;
@@ -1229,19 +1237,22 @@
 	display.apply();
 
 	// An example keeps what the reader changes in its tables at once: there's no file to write, and
-	// its own hints are a click away (ExampleChangedBar). A file waits for Save to hints, unless the
-	// reader chose to save at once.
+	// its own hints are a click away (ExampleChangedBar). So does a folder's table, per folder in
+	// this browser: a file written into the folder for a column sorted would litter it. A file
+	// waits for Save to hints, unless the reader chose to save at once.
 	const keepsView = $derived(
-		(!!exampleId || display.savesView) && !hints.invalid
+		(!!exampleId || !!folders.onShow || display.savesView) && !hints.invalid
 	);
 	$effect(() => {
 		const edits = viewEdits;
 		if (!keepsView || !edits.length) return;
 		const id = setTimeout(() => {
-			hintsText = editHints(
-				untrack(() => hintsText),
-				edits
-			);
+			hintsText = folders.onShow
+				? folders.keepEdits(edits)
+				: editHints(
+						untrack(() => hintsText),
+						edits
+					);
 		}, 300);
 		return () => clearTimeout(id);
 	});
@@ -2314,7 +2325,7 @@
 			</DisplaySettingsMenu>
 			<ExportMenu
 				can={{ fields: canExportFields, schema: canExportSchema }}
-				disabled={!hasValue || exporting}
+				disabled={!hasValue || exporting || !!folders.onShow}
 				onexport={exportNow}
 			/>
 			<!-- A document made from files shows only as a preview: no panes to arrange. -->

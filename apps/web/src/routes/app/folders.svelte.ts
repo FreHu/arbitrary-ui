@@ -1,7 +1,7 @@
 // Shows folders in the preview as tables of their files: the home page, the examples, a folder the
 // reader opened; a file clicked shown beside the table, files of a type opened together, and the
-// path above it all.
-import { untrack } from 'svelte';
+// path above it all. A folder's table is its rows, never text in the editor; what the reader
+// changes in it is kept per folder in this browser.
 import { SvelteMap } from 'svelte/reactivity';
 import {
 	loadExample,
@@ -10,6 +10,8 @@ import {
 } from '@arbitrary-ui/examples';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { isOneOf, isPlainObject } from '@arbitrary-ui/core/infer/guards';
+import type { Hints } from '@arbitrary-ui/core/infer/hints';
+import { editHints, type HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
 import {
 	combineFiles,
 	type SkippedFile
@@ -19,9 +21,8 @@ import { baseName } from '@arbitrary-ui/core/input/file-name';
 import { folderOf, joinPath } from '@arbitrary-ui/core/input/folder-path';
 import {
 	load,
-	loadJson,
 	oneOf,
-	remove,
+	removeStarting,
 	save
 } from '@arbitrary-ui/core/input/storage';
 import { togetherIn, type FileType } from '@arbitrary-ui/core/plugins';
@@ -54,7 +55,6 @@ import {
 	EXAMPLES_FOLDER,
 	HOME_FOLDER,
 	folderRowActions,
-	isShownFolder,
 	type ShownFolder
 } from './folder-view';
 import { HOME_TILES, homeHints, homeRows } from './home';
@@ -63,9 +63,10 @@ import { HOME_TILES, homeHints, homeRows } from './home';
 const NO_FILES: Listed = { files: [] };
 
 const STORE = {
-	folder: 'arbitrary-ui:folder',
 	fileClick: 'arbitrary-ui:file-click',
-	folderMode: 'arbitrary-ui:folder-mode'
+	folderMode: 'arbitrary-ui:folder-mode',
+	/** Starts the keys of the reader's hints for each folder, see hintsKey. */
+	folderHints: 'arbitrary-ui:folder-hints:'
 };
 
 /** Describes a file read to show beside a folder's table. */
@@ -85,10 +86,10 @@ export interface FoldersHost {
 	parsed(): unknown;
 	/** Returns the example the editor holds, '' for none. */
 	exampleId(): string;
-	/** Puts a folder's table in the editor in place of what showed, the document named `name`. */
-	showListing(text: string, hints: string, name: string): void;
-	/** Puts the folder's table, read again, in the editor, and `hints` where given: the rest stays as it is. */
-	updateListing(text: string, hints?: string): void;
+	/** Shows a folder's rows with `hints` in place of what showed, the document named `name`; the editor's text stays out of it. */
+	showListing(rows: unknown, hints: string, name: string): void;
+	/** Shows the folder's rows again, listed anew, and its hints where they changed. */
+	updateListing(rows: unknown, hints: string): void;
 	openDoc(at: Current): Promise<void>;
 	openExample(id: string): Promise<void>;
 	showFiles(read: ReadFile[], unreadable: SkippedFile[], folder?: string): void;
@@ -127,17 +128,46 @@ const examplesListing = (groups: ExampleGroup[]) => ({
 	ordered: true
 });
 
+/** Names where the reader's changes to a folder's table are kept: per opened folder and subfolder. */
+const hintsKey = (id: string, dir: string) =>
+	`${STORE.folderHints}${KEPT_AS[id] ?? id}:${dir}`;
+
+/** Names the home page and the examples in a storage key, in place of their ids' control character. */
+const KEPT_AS: Record<string, string> = {
+	[HOME_FOLDER]: 'home',
+	[EXAMPLES_FOLDER]: 'examples'
+};
+
+/**
+ * Lays the reader's hints for a folder (`own`, as kept) over the ones its table is made with: an
+ * option of theirs wins, and one they set to null takes the table's away.
+ */
+function layered(base: Hints, own: string | null): string {
+	let mine: unknown;
+	try {
+		mine = JSON.parse(own ?? '{}');
+	} catch {
+		mine = {};
+	}
+	const out: Record<string, unknown> = { ...base };
+	if (isPlainObject(mine))
+		for (const [key, options] of Object.entries(mine)) {
+			if (!isPlainObject(options)) continue;
+			const merged: Record<string, unknown> = {
+				...(base[key] as Record<string, unknown> | undefined)
+			};
+			for (const [o, v] of Object.entries(options))
+				if (v === null) delete merged[o];
+				else merged[o] = v;
+			out[key] = merged;
+		}
+	return JSON.stringify(out, null, 2);
+}
+
 export class Folders {
-	/**
-	 * Holds the folder the preview shows as a table of its files, with the text that table is. Kept for
-	 * the next visit, which brings the editor's text back: the table's links and rows work again.
-	 */
-	#shown = $state<(ShownFolder & { text: string }) | undefined>();
-	/** Holds the folder on show while the editor still holds its table; typing or opening something else leaves it. */
-	readonly onShow = $derived.by(() => {
-		const at = this.#shown;
-		return at && this.host.text() === at.text ? at : undefined;
-	});
+	/** Holds the folder the preview shows as a table of its files, until something else opens (leave). */
+	#shown = $state<ShownFolder>();
+	readonly onShow = $derived(this.#shown);
 
 	/** Holds each opened folder's sizes and dates, once read, by its id. */
 	#details = new SvelteMap<string, FileDetails>();
@@ -161,7 +191,9 @@ export class Folders {
 	 */
 	#peekAsked = 0;
 
-	/** Remembers the home page's hints last put in the editor, to tell when its names changed; not state. */
+	/** Remembers the rows last shown, as JSON, to tell when a relist changed them; not state. */
+	#rowsShown: string | undefined;
+	/** Remembers the hints last shown, to tell when the home page's names changed; not state. */
 	#hintsShown: string | undefined;
 
 	/** Holds a file clicked in a folder's table, shown read-only beside it; `open` makes it the document. */
@@ -344,41 +376,18 @@ export class Folders {
 	readonly groups: ExampleGroup[];
 	readonly all: Example[];
 
-	/**
-	 * `kept` is the editor's text the last visit left, whose table (if it was one) shows again.
-	 * Call it where effects may start: a component's script.
-	 */
+	/** Call it where effects may start: a component's script. */
 	constructor(
 		ws: Workspace,
 		host: FoldersHost,
 		groups: ExampleGroup[],
-		all: Example[],
-		kept: string | null
+		all: Example[]
 	) {
 		this.ws = ws;
 		this.host = host;
 		this.groups = groups;
 		this.all = all;
 		this.#examples = examplesListing(groups);
-		const was = loadJson<ShownFolder | undefined>(
-			STORE.folder,
-			isShownFolder,
-			undefined
-		);
-		this.#shown = was && kept !== null ? { ...was, text: kept } : undefined;
-		$effect(() => {
-			const at = this.#shown;
-			if (at)
-				save(
-					STORE.folder,
-					JSON.stringify({
-						id: at.id,
-						dir: at.dir,
-						mode: at.mode
-					})
-				);
-			else remove(STORE.folder);
-		});
 		$effect(() => save(STORE.fileClick, this.fileClick));
 		// Back from another program, the folder on show is listed again: a file it saved, moved or deleted.
 		$effect(() => {
@@ -397,7 +406,7 @@ export class Folders {
 		// The table follows the folder: a file renamed, added or deleted, and sizes once read.
 		$effect(() => {
 			const at = this.onShow;
-			// Not listed yet (a visit's folders still opening): the kept table stays as it is.
+			// Not listed yet (a visit's folders still opening): the table stays as it is.
 			if (!at || !this.listedOf(at.id)) return;
 			const files = this.ws.openedOf(at.id)?.files;
 			if (files && this.#detailsRead[at.id] !== files) {
@@ -408,18 +417,42 @@ export class Folders {
 					})
 				);
 			}
-			const body = this.#listingText(at);
+			const rows = this.#rows(at);
+			const json = JSON.stringify(rows);
 			// The home page's names change on their own: a folder reconnected, or found gone.
 			const hints = this.#hintsText(at);
-			if (
-				body === untrack(() => this.host.text())
-				&& hints === this.#hintsShown
-			)
-				return;
-			this.host.updateListing(body, hints);
+			if (json === this.#rowsShown && hints === this.#hintsShown) return;
+			this.#rowsShown = json;
 			this.#hintsShown = hints;
-			this.#shown = { ...at, text: body };
+			this.host.updateListing(rows, hints);
 		});
+	}
+
+	/** Lets go of the folder on show: something else opens in its place. */
+	leave() {
+		this.#shown = undefined;
+	}
+
+	/**
+	 * Keeps what the reader changed in the folder's table (a column sorted, a group picked) for this
+	 * folder, in this browser, and returns its hints with them.
+	 */
+	keepEdits(edits: readonly HintEdit[]): string {
+		const at = this.#shown;
+		if (!at) return '';
+		const key = hintsKey(at.id, at.dir);
+		const base = this.#baseHints(at) as Record<string, Record<string, unknown>>;
+		// An option the table is made with, taken away, is kept as null: else the table's comes back.
+		const own = editHints(
+			load(key) ?? '{}',
+			edits.map((e) =>
+				e.value === undefined && base[e.pattern]?.[e.option] !== undefined
+					? { ...e, value: null }
+					: e
+			)
+		);
+		save(key, own);
+		return (this.#hintsShown = this.#hintsText(at));
 	}
 
 	/** Lists what the folder `id` holds: an opened folder's files, or the examples; the home page holds no files of its own. */
@@ -446,27 +479,20 @@ export class Folders {
 			this.mode = mode;
 			save(STORE.folderMode, mode);
 		}
-		const body = this.#listingText({
+		const at = {
 			id,
 			dir,
 			mode
-		});
-		this.#hintsShown = this.#hintsText({
-			id,
-			dir,
-			mode
-		});
+		};
+		const rows = this.#rows(at);
+		this.#rowsShown = JSON.stringify(rows);
+		this.#hintsShown = this.#hintsText(at);
 		this.host.showListing(
-			body,
-			this.#hintsShown ?? JSON.stringify(fileTableHints(mode), null, 2),
+			rows,
+			this.#hintsShown,
 			baseName(dir) || this.name(id)
 		);
-		this.#shown = {
-			id,
-			dir,
-			mode,
-			text: body
-		};
+		this.#shown = at;
 	}
 
 	/** Shows the home page: where the examples and everything the reader opened are a click away. */
@@ -625,24 +651,24 @@ export class Folders {
 	}
 
 	/** Writes the home page's hints, which name each of its tiles; undefined for a folder, whose hints stay the reader's. */
-	#hintsText = ({ id }: ShownFolder) =>
-		id === HOME_FOLDER
-			? JSON.stringify(homeHints(this.ws.opened), null, 2)
-			: undefined;
+	/** Builds the hints a folder's table is made with: the home page names its tiles, a folder shows in its mode. */
+	#baseHints = ({ id, mode }: ShownFolder): Hints =>
+		id === HOME_FOLDER ? homeHints(this.ws.opened) : fileTableHints(mode);
 
-	#listingText = ({ id, dir, mode }: ShownFolder) =>
-		JSON.stringify(
-			id === HOME_FOLDER
-				? homeRows(this.ws.opened, supported())
-				: folderRows(
-						mode,
-						this.listedOf(id) ?? { files: [] },
-						this.#details.get(id),
-						dir
-					),
-			null,
-			2
-		);
+	/** Writes the hints a folder's table shows with: what it's made with, the reader's own kept over them. */
+	#hintsText = (at: ShownFolder) =>
+		layered(this.#baseHints(at), load(hintsKey(at.id, at.dir)));
+
+	/** Lists the rows the table shows: the home page's tiles, or the folder's files in its mode. */
+	#rows = ({ id, dir, mode }: ShownFolder) =>
+		id === HOME_FOLDER
+			? homeRows(this.ws.opened, supported())
+			: folderRows(
+					mode,
+					this.listedOf(id) ?? NO_FILES,
+					this.#details.get(id),
+					dir
+				);
 
 	/** Opens what a home page tile is keyed by: the examples, a picker, an opened folder, or a file opened by itself. */
 	async #openFromHome(key: string) {
@@ -678,7 +704,10 @@ export class Folders {
 		return [
 			{
 				label: t('folders.forget', { name: o.entry.name }),
-				onclick: () => inBackground(this.ws.forget(o.entry.id))
+				onclick: () => {
+					removeStarting(hintsKey(o.entry.id, ''));
+					inBackground(this.ws.forget(o.entry.id));
+				}
 			}
 		];
 	};
