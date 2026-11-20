@@ -4,7 +4,10 @@ import { toast } from './toast';
 
 /** Tells the reader something they started failed, near `near`. */
 export function sayFailure(e: unknown, near?: Element | null) {
-	toast(t('common.failed', { reason: messageOf(e) }), near, 8000);
+	toast(t('common.failed', { reason: messageOf(e) }), near, {
+		ms: 8000,
+		tone: 'error'
+	});
 }
 
 /** Starts work nobody waits for, saying so if it fails: in place of `void`, which drops the failure. */

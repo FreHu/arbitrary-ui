@@ -484,7 +484,7 @@
 					exampleHints = l.hints;
 				}
 			},
-			() => toast(t('app.exampleLoadFailed'))
+			() => toast(t('app.exampleLoadFailed'), undefined, { tone: 'error' })
 		);
 	}
 
@@ -579,7 +579,7 @@
 				showContent({ text: h.text });
 				editors.tab = 'data';
 			},
-			() => toast(t('app.handoffUnreadable'))
+			() => toast(t('app.handoffUnreadable'), undefined, { tone: 'error' })
 		);
 		// The home page shows at once; the opened folders join it as they list.
 		if (startsHome) folders.showHome();
@@ -668,7 +668,7 @@
 		if (w.id) {
 			const view = await ws.reconnect(w.id);
 			const why = view && whyClosed(view);
-			if (why) toast(why);
+			if (why) toast(why, undefined, { tone: 'warn' });
 			else waitFor(await openFolderFile(w.link));
 			return;
 		}
@@ -688,7 +688,7 @@
 			const l = await loadExample(e);
 			if (exampleId === id) apply(l);
 		} catch {
-			toast(t('app.exampleLoadFailed'));
+			toast(t('app.exampleLoadFailed'), undefined, { tone: 'error' });
 		}
 	}
 
@@ -729,7 +729,9 @@
 				toast(
 					t('app.droppedFolderOnce', {
 						names: formatList(format.locale, 'conjunction', folders)
-					})
+					}),
+					undefined,
+					{ tone: 'warn' }
 				);
 		}
 	}
@@ -769,7 +771,9 @@
 			toast(
 				t('app.misnamed', {
 					names: formatList(format.locale, 'conjunction', misnamed)
-				})
+				}),
+				undefined,
+				{ tone: 'warn' }
 			);
 		const all = read.map((f) => ({ name: f.name, text: f.decoded.text }));
 		// Labels files dropped with their data apply to it rather than being data themselves.

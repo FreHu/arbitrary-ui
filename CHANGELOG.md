@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-20
 
+- A note at the bottom of the window is in the colours of what it says: a warning amber, a failure red, as a banner of it is.
 - A home page tile whose folder isn't there, can't be read or needs a click shows it as a small icon with the reason on hover, its name left as it is.
 - Beside a folder the layout menu offers only what can show: the folder's pane is its preview, the other the clicked file or nothing.
 - Tiles are picked as a table's rows are: Select rows over a folder's icons or the home page, arrows and Space, then act on the picked ones.

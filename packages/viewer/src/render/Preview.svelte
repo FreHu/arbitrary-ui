@@ -411,7 +411,10 @@
 			const target = headingIn(root, fragment);
 			if (target) goTo(target);
 			else if (++frames < 30) id = requestAnimationFrame(step);
-			else toast(t('link.noHeading', { heading: fragment }), root);
+			else
+				toast(t('link.noHeading', { heading: fragment }), root, {
+					tone: 'warn'
+				});
 		});
 		return () => cancelAnimationFrame(id);
 	});

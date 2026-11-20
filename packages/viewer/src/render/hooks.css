@@ -28,6 +28,24 @@
 		font-size: var(--text-sm);
 		line-height: var(--text-sm--line-height);
 		box-shadow: var(--shadow-lg);
+		/* In the tone of what it says, as a banner is: a warning, a failure. The tint over the surface,
+		   which stays opaque over what the toast covers. */
+		&.warn {
+			border-color: var(--color-warn-line);
+			background-image: linear-gradient(
+				var(--color-warn-soft),
+				var(--color-warn-soft)
+			);
+			color: var(--color-warn-ink);
+		}
+		&.error {
+			border-color: var(--color-bad-line);
+			background-image: linear-gradient(
+				var(--color-bad-soft),
+				var(--color-bad-soft)
+			);
+			color: var(--color-bad-ink);
+		}
 	}
 	/* A tooltip (tooltip.ts): grows out of the control it explains. */
 	.au-tooltip {

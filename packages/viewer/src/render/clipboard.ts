@@ -10,7 +10,7 @@ export async function copyText(text: string, near?: Element | null) {
 		if (!navigator.clipboard) throw new Error('No clipboard API');
 		await navigator.clipboard.writeText(text);
 	} catch {
-		toast(t('common.copyFailed'), near);
+		toast(t('common.copyFailed'), near, { tone: 'error' });
 	}
 }
 
@@ -21,6 +21,6 @@ export async function copyImage(png: Promise<Blob>, near?: Element | null) {
 		// The promise itself, so Safari keeps the click's permission while the image is made.
 		await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
 	} catch {
-		toast(t('common.copyFailed'), near);
+		toast(t('common.copyFailed'), near, { tone: 'error' });
 	}
 }
