@@ -130,7 +130,7 @@ export async function readEntries(
 		if (e.isDirectory) folders.push(e.name);
 		await walk(e, '', 0);
 	}
-	// A folder's, as its listing in the sidebar would order them.
+	// A folder's, by name, as a folder table orders them.
 	if (folders.length) once.sort((a, b) => a.name.localeCompare(b.name));
 	return { once, folders };
 }

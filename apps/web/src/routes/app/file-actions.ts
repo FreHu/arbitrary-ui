@@ -1,4 +1,4 @@
-// Holds the questions the sidebar asks before it changes a file in an opened folder.
+// Holds the questions asked before it changes a file in an opened folder.
 import { listOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import { messageOf } from '@arbitrary-ui/core/infer/guards';

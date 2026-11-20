@@ -28,7 +28,7 @@ running + building: [docs/development.md](../../docs/development.md).
 **Opened files + folders (`src/web/workspace/`)**
 
 - remembered files/folders (IndexedDB handles): `store.ts`, via `src/web/idb.ts` (`inStore`: one store, opened per use) - freeze recorder's `debug/freeze-store.ts` uses it too.
-- reading a folder + text beside a file: `folder.ts`. folder tree + its search: `tree.ts`.
+- reading a folder + text beside a file: `folder.ts`. a folder's files as table rows (details, tree, icons): `listing.ts`.
 - state of what's open, access prompts, saving, sidecars: `workspace.svelte.ts` (`Workspace`).
 - drag + drop: `drop.ts`. following a file something else writes: `follow.ts`.
 - `fs-access.d.ts`: File System Access types the DOM lib lacks.

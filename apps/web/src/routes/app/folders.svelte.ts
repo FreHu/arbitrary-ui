@@ -110,7 +110,7 @@ export function whyClosed(o: Opened): string | undefined {
 
 /**
  * Lists the examples as a folder of their categories, each example a file in one, named as the
- * sidebar names them and in its order; each file says which example it is.
+ * examples package names them and in its order; each file says which example it is.
  */
 const examplesListing = (groups: ExampleGroup[]) => ({
 	files: groups.flatMap((g) =>

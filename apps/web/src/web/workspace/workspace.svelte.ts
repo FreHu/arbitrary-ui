@@ -1,4 +1,4 @@
-// Holds the reader's files and folders as the sidebar shows them: remembered across visits, listed
+// Holds the reader's files and folders as the home page and folder tables show them: remembered across visits, listed
 // when the browser still lets the page read them, and loaded with what lies beside them.
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import {
@@ -255,12 +255,9 @@ export class Workspace {
 	}
 
 	/**
-	 * Gets a subfolder (`dir`, '' for itself) of the opened folder `id`, while it may be written. One
-	 * gone since it was listed throws, after the folder is listed again to show what's there.
-	 */
-	/**
-	 * Gets the subfolder `dir` of the folder `id`. `write`: to change something in it, which the
-	 * browser asks about the first time (from the click that asked for the change); refused, none.
+	 * Gets the subfolder `dir` ('' for itself) of the opened folder `id`. `write`: to change something
+	 * in it, which the browser asks about the first time (from the click that asked for the change);
+	 * refused, none. One gone since it was listed throws, after the folder is listed again.
 	 */
 	async #folder(id: string, dir: string, write = false) {
 		const o = this.openedOf(id);
@@ -680,7 +677,6 @@ export class Workspace {
 		};
 	}
 
-	/** Reads the text of a file, with its hints and CSS; undefined while it may not be read. */
 	/** Reads a file with what lies beside it, to look at: it doesn't become the open file. */
 	async peek(at: Current): Promise<Loaded | undefined> {
 		return (await this.#read(at))?.disk;
