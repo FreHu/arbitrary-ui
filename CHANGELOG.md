@@ -8,6 +8,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 - The icon before a field's name says the kind of value it holds when you hover it: Date and time, Category, Amount of money.
 - A field holding JSON as text, or JSON cut short, says so by the icon before its name instead of a badge over its value.
 - Markdown text in a field has its own icon before the field's name, apart from plain text.
+- An unsorted column's sort arrows show only while its heading is hovered or focused; the sorted column keeps its arrow.
 
 ## 2026-11-20
 

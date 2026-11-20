@@ -207,8 +207,14 @@
 		align-items: baseline;
 		gap: 0.25rem;
 	}
+	/* An unsorted column's arrows: hidden, their room kept so the heading doesn't move, until the
+	   heading is hovered or its sort button has focus. The sorted column's arrow always shows. */
 	.au-th-sort-icon {
 		color: var(--color-faint);
+		opacity: 0;
+	}
+	.au-th-sort:focus-visible .au-th-sort-icon {
+		opacity: 1;
 	}
 	@media (hover: hover) {
 		.au-th-sort:hover {
@@ -217,7 +223,8 @@
 		.au-th-sort:hover .au-th-sort-icon {
 			color: var(--color-muted);
 		}
-		.au-th:hover .au-th-filter {
+		.au-th:hover .au-th-filter,
+		.au-th:hover .au-th-sort-icon {
 			opacity: 1;
 		}
 	}

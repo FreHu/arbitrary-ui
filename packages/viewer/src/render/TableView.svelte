@@ -1690,7 +1690,7 @@
 													</span>
 												{/if}
 											{:else}
-												<!-- Unsorted: both arrows, faint, so every header reads as sortable. -->
+												<!-- Unsorted: both arrows, shown while the heading is hovered or focused. -->
 												<SpriteIcon
 													name="chevrons-up-down"
 													class="au-th-sort-icon line-icon"
