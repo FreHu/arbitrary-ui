@@ -101,17 +101,28 @@ const CASES: {
 	{ name: 'the largest text size', textSize: 'larger' }
 ];
 
+type Case = (typeof CASES)[number];
+
+/** Sets the page's font size, text size and fonts as `c` asks. */
+function applyCase(c: Case) {
+	if (c.rootPx) document.documentElement.style.fontSize = `${c.rootPx}px`;
+	if (c.textSize) document.documentElement.dataset.textSize = c.textSize;
+	if (c.fonts) document.documentElement.dataset.fonts = c.fonts;
+}
+
+const themeOf = (c: Case) => (c.theme ? builtInTheme(c.theme)!.css : undefined);
+
+/** Renders `value` in a 1400×1000 window, in `c`'s theme and sizes. */
+async function showCase(c: Case, value: unknown) {
+	await page.viewport(1400, 1000);
+	applyCase(c);
+	return render(Preview, { value, theme: themeOf(c) });
+}
+
 describe('a field list lines up', () => {
 	for (const c of CASES) {
 		it(`in ${c.name}: icons, marks and chips on the capitals, every row as tall`, async () => {
-			await page.viewport(1400, 1000);
-			if (c.rootPx) document.documentElement.style.fontSize = `${c.rootPx}px`;
-			if (c.textSize) document.documentElement.dataset.textSize = c.textSize;
-			if (c.fonts) document.documentElement.dataset.fonts = c.fonts;
-			await render(Preview, {
-				value: order,
-				theme: c.theme ? builtInTheme(c.theme)!.css : undefined
-			});
+			await showCase(c, order);
 			await expect.poll(() => document.querySelector('.badge')).toBeTruthy();
 			await document.fonts.ready;
 			const off = offsets();
@@ -150,14 +161,7 @@ describe('a table lines up', () => {
 	];
 	for (const c of CASES) {
 		it(`in ${c.name}: the headings' icons on their capitals, each row's marks and chips on its text's`, async () => {
-			await page.viewport(1400, 1000);
-			if (c.rootPx) document.documentElement.style.fontSize = `${c.rootPx}px`;
-			if (c.textSize) document.documentElement.dataset.textSize = c.textSize;
-			if (c.fonts) document.documentElement.dataset.fonts = c.fonts;
-			await render(Preview, {
-				value: rows,
-				theme: c.theme ? builtInTheme(c.theme)!.css : undefined
-			});
+			await showCase(c, rows);
 			await expect
 				.poll(() => document.querySelector('.au-th-sort'))
 				.toBeTruthy();
@@ -190,12 +194,10 @@ describe('a table lines up', () => {
 describe('a task list lines up', () => {
 	for (const c of CASES) {
 		it(`in ${c.name}: each checkbox on its item's capitals`, async () => {
-			if (c.rootPx) document.documentElement.style.fontSize = `${c.rootPx}px`;
-			if (c.textSize) document.documentElement.dataset.textSize = c.textSize;
-			if (c.fonts) document.documentElement.dataset.fonts = c.fonts;
+			applyCase(c);
 			await render(Preview, {
 				value: parseMarkdown('- [x] Packed\n- [ ] Shipped\n'),
-				theme: c.theme ? builtInTheme(c.theme)!.css : undefined
+				theme: themeOf(c)
 			});
 			await expect.poll(() => document.querySelector('li input')).toBeTruthy();
 			await document.fonts.ready;
@@ -212,9 +214,7 @@ describe('a task list lines up', () => {
 describe('the display settings line up', () => {
 	for (const c of CASES.filter((c) => !c.theme)) {
 		it(`in ${c.name}: each checkbox on its label's first line, however many it takes`, async () => {
-			if (c.rootPx) document.documentElement.style.fontSize = `${c.rootPx}px`;
-			if (c.textSize) document.documentElement.dataset.textSize = c.textSize;
-			if (c.fonts) document.documentElement.dataset.fonts = c.fonts;
+			applyCase(c);
 			await render(DisplaySettingsMenu, {
 				settings: new DisplaySettings(),
 				savesView: true
@@ -242,9 +242,7 @@ describe('the outline and the contents line up', () => {
 	for (const c of CASES.filter((c) => !c.theme)) {
 		it(`in ${c.name}: each chevron on its line's capitals, turned while open`, async () => {
 			await page.viewport(1400, 1000);
-			if (c.rootPx) document.documentElement.style.fontSize = `${c.rootPx}px`;
-			if (c.textSize) document.documentElement.dataset.textSize = c.textSize;
-			if (c.fonts) document.documentElement.dataset.fonts = c.fonts;
+			applyCase(c);
 			const outline = await render(Outline, {
 				value: { customer: { city: 'Brno', tags: ['a', 'b'] }, id: 7 }
 			});
@@ -279,14 +277,7 @@ describe('what opens lines up', () => {
 	};
 	for (const c of CASES) {
 		it(`in ${c.name}: a section's chevron and a cell's opener on their text's capitals`, async () => {
-			await page.viewport(1400, 1000);
-			if (c.rootPx) document.documentElement.style.fontSize = `${c.rootPx}px`;
-			if (c.textSize) document.documentElement.dataset.textSize = c.textSize;
-			if (c.fonts) document.documentElement.dataset.fonts = c.fonts;
-			await render(Preview, {
-				value: doc,
-				theme: c.theme ? builtInTheme(c.theme)!.css : undefined
-			});
+			await showCase(c, doc);
 			await expect
 				.poll(() => document.querySelector('.au-expand'))
 				.toBeTruthy();
@@ -306,9 +297,7 @@ describe('what opens lines up', () => {
 describe('the line under the document lines up', () => {
 	for (const c of CASES.filter((c) => !c.theme)) {
 		it(`in ${c.name}: the logo on its text's capitals`, async () => {
-			if (c.rootPx) document.documentElement.style.fontSize = `${c.rootPx}px`;
-			if (c.textSize) document.documentElement.dataset.textSize = c.textSize;
-			if (c.fonts) document.documentElement.dataset.fonts = c.fonts;
+			applyCase(c);
 			await render(BrandLine, {});
 			await document.fonts.ready;
 			const line = document.querySelector('.au-brand a')!;
