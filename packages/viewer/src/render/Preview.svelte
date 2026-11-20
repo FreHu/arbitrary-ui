@@ -30,7 +30,6 @@
 		type CodeView,
 		type DocumentText,
 		type RenderSettings,
-		type RowActions,
 		type LocalFile,
 		type Paging,
 		type WebMedia,
@@ -49,6 +48,7 @@
 		type LinkHow,
 		type OpenLink
 	} from './links';
+	import type { RowCommands } from './row-commands';
 	import { inBackground } from './in-background';
 	import { toast } from './toast';
 	import { urlFragment, urlPath } from '@arbitrary-ui/core/input/folder-path';
@@ -83,7 +83,7 @@
 		paging,
 		onviewedits,
 		openLink,
-		rowActions,
+		rowCommands,
 		atHeading,
 		class: className = ''
 	}: {
@@ -142,8 +142,8 @@
 		 * browser follows the link.
 		 */
 		openLink?: OpenLink;
-		/** Adds the host's own actions on a table's row, first in its menu. */
-		rowActions?: RowActions;
+		/** Gives the host's commands on a table's or tiles' row: first in its menu, on their keys, on its link. */
+		rowCommands?: RowCommands;
 		/** Holds the heading a link named in the file it opened (`install`): brought into view once it shows. */
 		atHeading?: { fragment: string };
 		/** Sets classes on the preview's root: where a theme's background reaches. */
@@ -282,8 +282,8 @@
 		get codeViews() {
 			return codeViews;
 		},
-		get rowActions() {
-			return rowActions;
+		get rowCommands() {
+			return rowCommands;
 		}
 	};
 	setSettings(rendering);

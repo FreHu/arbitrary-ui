@@ -26,9 +26,11 @@ import {
 	save
 } from '@arbitrary-ui/core/input/storage';
 import { togetherIn, type FileType } from '@arbitrary-ui/core/plugins';
-import type { RowActions } from '@arbitrary-ui/viewer/render/context';
+import type {
+	RowCommand,
+	RowCommands
+} from '@arbitrary-ui/viewer/render/row-commands';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
-import type { LinkOpened } from '@arbitrary-ui/viewer/render/links';
 import type { ViewerDoc, ViewerHost } from '@arbitrary-ui/viewer/types';
 import {
 	LIST_LIMITS,
@@ -55,7 +57,7 @@ import { changeFailed, promptCreate } from './file-actions';
 import {
 	EXAMPLES_FOLDER,
 	HOME_FOLDER,
-	folderRowActions,
+	folderRowCommands,
 	rowAt,
 	type ShownFolder
 } from './folder-view';
@@ -324,18 +326,39 @@ export class Folders {
 		}
 	}
 
-	/** Builds the menu of a row of what shows: forgetting on the home page, changing files in a folder, none in the examples. */
-	readonly rowActions = $derived.by((): RowActions | undefined => {
+	/**
+	 * Builds the commands on a row of what shows, on its menu, its keys and a click on its name: open
+	 * and forget on the home page; open, and change files in a folder; open in the examples.
+	 */
+	readonly rowCommands = $derived.by((): RowCommands | undefined => {
 		const at = this.onShow;
-		if (!at || at.id === EXAMPLES_FOLDER) return undefined;
-		if (at.id === HOME_FOLDER) return this.#homeRowActions;
-		return folderRowActions(
-			this.ws,
-			at,
-			() => this.#shownRows,
-			(e) => (this.failure = changeFailed(e))
-		);
+		if (!at) return undefined;
+		if (at.id === HOME_FOLDER) return this.#homeCommands;
+		const { id, mode } = at;
+		return folderRowCommands(() => this.#shownRows, {
+			open: (path, beside) =>
+				beside
+					? inBackground(this.peekAt(id, path))
+					: this.openListedFile(id, path),
+			enter: (path) => this.show(id, path, mode),
+			fileClick: () => this.fileClick,
+			...(id !== EXAMPLES_FOLDER && {
+				changes: {
+					ws: this.ws,
+					id,
+					failed: (e) => (this.failure = changeFailed(e))
+				}
+			})
+		});
 	});
+
+	/** Goes up a folder from the one on show, to the home page from an opened folder or the examples (Backspace). */
+	up() {
+		const at = this.onShow;
+		if (!at || at.id === HOME_FOLDER) return;
+		if (at.dir) this.show(at.id, folderOf(at.dir), at.mode);
+		else this.showHome();
+	}
 
 	/**
 	 * Lists where what shows sits, for the top bar: the folder on show, a file opened from a folder or
@@ -531,18 +554,6 @@ export class Folders {
 		if (o) this.show(o.entry.id, '');
 	}
 
-	/** Opens a home page tile's link, its key as the table writes it, from the click itself. */
-	openHomeTile(href: string): LinkOpened {
-		let key: string;
-		try {
-			key = decodeURIComponent(href);
-		} catch {
-			return { failed: true };
-		}
-		inBackground(this.#openFromHome(key));
-		return { opened: true };
-	}
-
 	/** Opens a file of the folder on show: one on disk, or an example. */
 	openListedFile(id: string, path: string) {
 		if (id !== EXAMPLES_FOLDER)
@@ -696,14 +707,24 @@ export class Folders {
 		else await this.host.openDoc({ id });
 	}
 
-	/** Builds a home page tile's menu: forgetting what the reader opened, which stays on disk. */
-	#homeRowActions: RowActions = (rowPath) => {
-		const o = this.ws.openedOf(rowAt(this.#shownRows, rowPath)?.key);
-		if (!o) return [];
+	/** Builds a home page tile's commands: open it (Enter, a click), forget what the reader opened, which stays on disk (Delete). */
+	#homeCommands: RowCommands = (rowPath) => {
+		const key = rowAt(this.#shownRows, rowPath)?.key;
+		if (key === undefined) return [];
+		// From the click or key itself: the pickers open only from one.
+		const open: RowCommand = {
+			label: t('folders.open'),
+			key: 'Enter',
+			run: () => inBackground(this.#openFromHome(key))
+		};
+		const o = this.ws.openedOf(key);
+		if (!o) return [open];
 		return [
+			open,
 			{
 				label: t('folders.forget', { name: o.entry.name }),
-				onclick: () => {
+				key: 'Delete',
+				run: () => {
 					removeStarting(hintsKey(o.entry.id, ''));
 					inBackground(this.ws.forget(o.entry.id));
 				}

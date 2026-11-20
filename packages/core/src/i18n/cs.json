@@ -580,6 +580,8 @@
 	"folders.newFileName": "Název nového souboru",
 	"folders.newFolder": "Nová složka…",
 	"folders.newFolderName": "Název nové složky",
+	"folders.open": "Otevřít",
+	"folders.showBeside": "Zobrazit vedle",
 	"table.before": "Předtím",
 	"table.calculated": "Vypočteno",
 	"table.calculatedHere": "Vypočteno zde, v datech jako sloupec není",

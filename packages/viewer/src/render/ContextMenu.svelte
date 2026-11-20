@@ -87,6 +87,7 @@
 		<button
 			role={item.checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
 			aria-checked={item.checked}
+			aria-keyshortcuts={item.shortcut}
 			disabled={item.disabled}
 			onclick={() => {
 				item.onclick();
@@ -116,6 +117,15 @@
 				</span>
 			{/if}
 			<span class="item-label">{item.label}</span>
+			{#if item.shortcut}
+				<!-- aria-keyshortcuts names the key to a screen reader: not again in the label. -->
+				<kbd
+					class="item-shortcut"
+					aria-hidden="true"
+				>
+					{item.shortcut}
+				</kbd>
+			{/if}
 		</button>
 	{/snippet}
 	{#each lines(items) as { item, depth }, i (i)}
@@ -416,6 +426,14 @@
 			overflow: hidden;
 			text-overflow: ellipsis;
 			white-space: nowrap;
+		}
+		/* The key that does the same, at the line's end. */
+		.item-shortcut {
+			margin-inline-start: auto;
+			padding-inline-start: 1rem;
+			font: inherit;
+			font-size: var(--text-xs);
+			color: var(--color-muted);
 		}
 	}
 </style>

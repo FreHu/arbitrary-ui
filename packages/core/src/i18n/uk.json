@@ -580,6 +580,8 @@
 	"folders.newFileName": "Назва нового файлу",
 	"folders.newFolder": "Нова тека…",
 	"folders.newFolderName": "Назва нової теки",
+	"folders.open": "Відкрити",
+	"folders.showBeside": "Показати поруч",
 	"table.before": "Раніше",
 	"table.calculated": "Обчислено",
 	"table.calculatedHere": "Обчислено тут, у даних такого стовпця немає",

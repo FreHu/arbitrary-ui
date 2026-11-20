@@ -580,6 +580,8 @@
 	"folders.newFileName": "Name of the new file",
 	"folders.newFolder": "New folder…",
 	"folders.newFolderName": "Name of the new folder",
+	"folders.open": "Open",
+	"folders.showBeside": "Show beside",
 	"table.before": "Before",
 	"table.calculated": "Calculated",
 	"table.calculatedHere": "Calculated here, not in the data as a column",

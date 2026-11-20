@@ -7,7 +7,7 @@
 	import { isCodeFile } from '@arbitrary-ui/core/infer/wire';
 	import type { EditorLanguage } from '#web/editor/languages.ts';
 	import { FOLDER_MODES, type FolderMode } from '#web/workspace/listing.ts';
-	import { HOME_FOLDER, openInFolder } from './folder-view';
+	import { HOME_FOLDER } from './folder-view';
 	import PrintedName from '@arbitrary-ui/viewer/render/PrintedName.svelte';
 	import { printPage } from '@arbitrary-ui/viewer/render/printing.svelte.ts';
 	import IconX from '~icons/lucide/x';
@@ -1039,6 +1039,31 @@
 	}
 
 	/** Alt+click on a value selects it in the data editor, opening the editor if it's hidden. */
+	/**
+	 * Goes up a folder on Backspace while a folder's table shows, as a file manager does; not while
+	 * typing (the table's search, a filter).
+	 */
+	function upAFolder(e: KeyboardEvent) {
+		if (
+			e.key !== 'Backspace'
+			|| e.ctrlKey
+			|| e.metaKey
+			|| e.altKey
+			|| e.shiftKey
+			|| e.defaultPrevented
+			|| !folders.onShow
+		)
+			return;
+		const at = e.target;
+		if (
+			at instanceof HTMLElement
+			&& (at.isContentEditable || at.matches('input, textarea, select'))
+		)
+			return;
+		e.preventDefault();
+		folders.up();
+	}
+
 	async function showInEditor(e: MouseEvent) {
 		const hit = altClickedValue(e, text, textFormat);
 		if (!hit) return;
@@ -2002,10 +2027,13 @@
 			{/if}
 		{/if}
 		<!-- A size container, so a table can fill the pane's height (cqh) and scroll inside it. -->
+		<!-- Backspace comes from what has focus inside: a folder table's row. -->
+		<!-- svelte-ignore a11y_no_static_element_interactions -->
 		<div
 			class="preview-scroll"
 			class:faded={error}
 			onclickcapture={startInBackground(showInEditor)}
+			onkeydown={upAFolder}
 		>
 			{#if first}
 				<PrintedName name={printedName} />
@@ -2018,23 +2046,10 @@
 						value={parsed}
 						onviewedits={(e) => (viewEdits = e)}
 						openLink={shown
-							? (href, how) =>
-									shown.id === HOME_FOLDER
-										? folders.openHomeTile(href)
-										: openInFolder(
-												folders.listedOf(shown.id) ?? { files: [] },
-												shown.dir,
-												href,
-												// The reader's pick for a click, the other with Shift.
-												(path, shift) =>
-													shift === (folders.fileClick === 'open')
-														? inBackground(folders.peekAt(shown.id, path))
-														: folders.openListedFile(shown.id, path),
-												(dir) => folders.show(shown.id, dir, shown.mode),
-												how
-											)
+							? // A row's name opens by its commands (Enter, Shift+Enter); a click they don't take (Ctrl) opens nothing.
+								() => ({ failed: true })
 							: openLinkedFile}
-						rowActions={folders.rowActions}
+						rowCommands={folders.rowCommands}
 						atHeading={linkedHeading}
 						hints={settings.hints}
 						format={settings.format}

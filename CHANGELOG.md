@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-20
 
+- A folder's files take a file manager's keys: Enter opens, Shift+Enter the other way, F2 renames, Delete deletes, Backspace goes up; the menu names each key.
 - A folder holding one file shows it as a row of its table, with its menu, not as that file's details.
 - A folder's table is never data in the editor, and keeps how you sorted, grouped and arranged it, per folder, in this browser.
 - Duplicating a big file in a folder (a film) copies it without first reading all of it into the page.

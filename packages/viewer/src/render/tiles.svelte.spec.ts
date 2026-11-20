@@ -64,12 +64,12 @@ describe('the tiles view', () => {
 		expect(document.querySelectorAll('.au-tile svg').length).toBe(2);
 	});
 
-	it("offers the host's actions on a tile's row", async () => {
+	it("offers the host's commands on a tile's row", async () => {
 		await render(Preview, {
 			value: files,
 			hints,
-			rowActions: (path: Path) => [
-				{ label: `Rename ${String(path[0])}`, onclick: () => {} }
+			rowCommands: (path: Path) => [
+				{ label: `Rename ${String(path[0])}`, run: () => {} }
 			]
 		});
 		await expect

@@ -402,9 +402,11 @@ export interface MessageArgs {
 	'folders.newFileName': never;
 	'folders.newFolder': never;
 	'folders.newFolderName': never;
+	'folders.open': never;
 	'folders.openFolder': never;
 	'folders.rename': never;
 	'folders.renameTo': { name: string | number };
+	'folders.showBeside': never;
 	'folders.sizeColumn': never;
 	'folders.tileClosed': { name: string | number; state: 'failed' | 'gone' | 'reconnect' };
 	'folders.typeColumn': never;

@@ -1,18 +1,13 @@
-// Shows a folder in the preview as a table of its files: what its links and rows do.
+// Shows a folder in the preview as a table of its files: what each row's commands do, on its menu,
+// its keys and a click on its name.
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import { baseName } from '@arbitrary-ui/core/input/file-name';
-import { joinPath } from '@arbitrary-ui/core/input/folder-path';
-import { isBinaryFile } from '@arbitrary-ui/core/input/sidecar';
 import type { Path } from '@arbitrary-ui/core/infer/hints';
-import type { RowActions } from '@arbitrary-ui/viewer/render/context';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
-import type { LinkHow, LinkOpened } from '@arbitrary-ui/viewer/render/links';
-import type { MenuItem } from '@arbitrary-ui/viewer/render/menu';
-import {
-	type FileRow,
-	type FolderMode,
-	type Listed
-} from '#web/workspace/listing.ts';
+import type {
+	RowCommand,
+	RowCommands
+} from '@arbitrary-ui/viewer/render/row-commands';
+import type { FileRow, FolderMode } from '#web/workspace/listing.ts';
 import type { Workspace } from '#web/workspace/workspace.svelte.ts';
 import { confirmRemove, promptRename } from './file-actions';
 
@@ -29,11 +24,6 @@ export interface ShownFolder {
 	mode: FolderMode;
 }
 
-/** Tells whether a listing holds a subfolder at `path`, with files in it or empty. */
-const isFolder = (listed: Listed, path: string) =>
-	listed.files.some((f) => f.path.startsWith(`${path}/`))
-	|| !!listed.emptyDirs?.some((d) => d === path || d.startsWith(`${path}/`));
-
 /** Finds the row the table names by `rowPath`, its place among the rows it was given. */
 export const rowAt = (
 	rows: readonly FileRow[],
@@ -41,69 +31,77 @@ export const rowAt = (
 ): FileRow | undefined =>
 	typeof rowPath[0] === 'number' ? rows[rowPath[0]] : undefined;
 
-/**
- * A path link in the listing (`exports/my%20orders.json`, from the folder on show) opens its
- * file (beside the table, with Shift), or shows its subfolder in place of this one; one the
- * folder doesn't hold says so.
- */
-export function openInFolder(
-	listed: Listed,
-	dir: string,
-	href: string,
-	open: (path: string, beside: boolean) => void,
-	enter: (dir: string) => void,
-	how?: LinkHow
-): LinkOpened {
-	let path: string;
-	try {
-		path = joinPath(dir, href.split('/').map(decodeURIComponent).join('/'));
-	} catch {
-		return { failed: true };
-	}
-	if (listed.files.some((f) => f.path === path)) {
-		if (isBinaryFile(baseName(path))) return { notShown: true };
-		open(path, !!how?.beside);
-		return { opened: true };
-	}
-	if (isFolder(listed, path)) {
-		enter(path);
-		return { folder: true, revealed: true };
-	}
-	return { missing: true };
+/** Describes what a folder's rows do, which Folders lends: open a file, go into a subfolder. */
+export interface FolderDoes {
+	/** Opens the file at `path` from the opened folder's root, in place of the table or beside it. */
+	open(path: string, beside: boolean): void;
+	/** Shows the subfolder at `path` in place of this one. */
+	enter(path: string): void;
+	/** Says what Enter and a click on a file do, the reader's pick; Shift does the other. */
+	fileClick(): 'beside' | 'open';
+	/** Changes files on disk (rename, duplicate, delete), where the folder is the reader's own; not in the examples. */
+	changes?: { ws: Workspace; id: string; failed: (e: unknown) => void };
 }
 
-/** Renames, copies or deletes a row's file or subfolder from its menu; `failed` hears what went wrong. */
-export function folderRowActions(
-	ws: Workspace,
-	at: ShownFolder,
+/**
+ * Lists a row's commands: open it (Enter, a click), the other way for a file (Shift+Enter, a
+ * Shift-click), then rename (F2), duplicate and delete (Delete) where the folder may be changed.
+ */
+export function folderRowCommands(
 	rows: () => readonly FileRow[],
-	failed: (e: unknown) => void
-): RowActions {
-	const attempt = (work: () => Promise<unknown>) => () =>
-		inBackground(work().catch(failed));
+	does: FolderDoes
+): RowCommands {
 	return (rowPath) => {
 		const row = rowAt(rows(), rowPath);
 		if (!row) return [];
 		const path = row.key;
-		const kind = row.files === undefined ? 'file' : 'folder';
-		const items: MenuItem[] = [
-			{
-				label: t('folders.rename'),
-				onclick: attempt(() => promptRename(ws, at.id, path))
-			}
-		];
-		if (kind === 'file')
-			items.push({
-				label: t('folders.duplicate'),
-				onclick: attempt(() => ws.duplicate(at.id, path))
+		const folder = row.files !== undefined;
+		const out: RowCommand[] = [];
+		if (folder)
+			out.push({
+				label: t('folders.open'),
+				key: 'Enter',
+				run: () => does.enter(path)
 			});
-		items.push({
+		else if (!row.binary) {
+			const beside = does.fileClick() === 'beside';
+			const way = (b: boolean) => t(b ? 'folders.showBeside' : 'folders.open');
+			out.push(
+				{
+					label: way(beside),
+					key: 'Enter',
+					run: () => does.open(path, beside)
+				},
+				{
+					label: way(!beside),
+					key: 'Shift+Enter',
+					run: () => does.open(path, !beside)
+				}
+			);
+		}
+		const c = does.changes;
+		if (!c) return out;
+		const attempt = (work: () => Promise<unknown>) => () =>
+			inBackground(work().catch(c.failed));
+		out.push({
+			label: t('folders.rename'),
+			key: 'F2',
+			run: attempt(() => promptRename(c.ws, c.id, path))
+		});
+		if (!folder)
+			out.push({
+				label: t('folders.duplicate'),
+				run: attempt(() => c.ws.duplicate(c.id, path))
+			});
+		out.push({
 			label: t('folders.delete'),
-			onclick: attempt(async () => {
-				if (await confirmRemove(ws, at.id, path, kind))
-					await ws.remove(at.id, path);
+			key: 'Delete',
+			run: attempt(async () => {
+				const kind = folder ? 'folder' : 'file';
+				if (await confirmRemove(c.ws, c.id, path, kind))
+					await c.ws.remove(c.id, path);
 			})
 		});
-		return items;
+		return out;
 	};
 }

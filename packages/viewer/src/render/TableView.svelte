@@ -110,6 +110,7 @@
 	} from './table-menu';
 	import ContextMenu from './ContextMenu.svelte';
 	import type { MenuItem } from './menu';
+	import { commandItems, runClick, runKey } from './row-commands';
 	import IconCalculator from '~icons/lucide/calculator';
 	import IconCornerDownRight from '~icons/lucide/corner-down-right';
 	import IconChevronDown from '~icons/lucide/chevron-down';
@@ -425,10 +426,14 @@
 		};
 	}
 
-	/** Lists the host's actions on the right-clicked row, above the viewer's own. */
+	/** Lists the host's commands on a row; none in a pivot, whose rows are no row of the data. */
+	const commandsOn = (row: Row['key']) =>
+		pivot || !s.rowCommands ? [] : s.rowCommands([...path, row]);
+
+	/** Lists the host's commands on the right-clicked row, above the viewer's own. */
 	function hostRowItems(row: Row['key'] | undefined): MenuItem[] {
-		if (row === undefined || pivot || !s.rowActions) return [];
-		const items = s.rowActions([...path, row]);
+		if (row === undefined) return [];
+		const items = commandItems(commandsOn(row));
 		return items.length ? [...items, { separator: true }] : [];
 	}
 
@@ -1875,7 +1880,9 @@
 		data-row={row.key}
 		id={sel.on ? rowId(row.key) : undefined}
 		aria-selected={sel.on ? sel.selected.has(row.key) : undefined}
+		onclickcapture={(e) => runClick(e, commandsOn(row.key))}
 		onclick={(e) => sel.clickRow(e, row)}
+		onkeydown={(e) => runKey(e, commandsOn(row.key))}
 	>
 		{#if sel.on}
 			<td

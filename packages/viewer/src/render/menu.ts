@@ -22,6 +22,8 @@ export type MenuItem =
 			disabled?: boolean;
 			/** Shows a check mark slot; `true` draws the mark. */
 			checked?: boolean;
+			/** Names the key that does the same, shown beside the label: 'F2', 'Shift+Enter'. */
+			shortcut?: string;
 			/** Keep the menu open after clicking, for toggles. */
 			keepOpen?: boolean;
 			/** Adds a button at the end of the line, e.g. pulling a field up below the rows instead. */

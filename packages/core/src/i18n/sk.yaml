@@ -1354,6 +1354,10 @@ folders:
   newFolder: 'Nový priečinok…'
   # Question in the browser dialog that asks for the new folder's name.
   newFolderName: 'Názov nového priečinka'
+  # Menu item on a file or folder in a folder's table, and on a home page tile: opens it (a folder shows in place). A verb.
+  open: 'Otvoriť'
+  # Menu item on a file in a folder's table: shows it read-only beside the table, which stays.
+  showBeside: 'Zobraziť vedľa'
 
 # Table view: toolbar, search, pager, column headings, footer totals, selection mode and grouped
 # (tree or comparison) rows.

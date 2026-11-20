@@ -22,6 +22,7 @@
 	import ContextMenu from './ContextMenu.svelte';
 	import { hintAt, settings } from './context';
 	import type { MenuItem } from './menu';
+	import { commandItems, runClick, runKey } from './row-commands';
 	import Primitive from './Primitive.svelte';
 	import TileThumb from './TileThumb.svelte';
 
@@ -94,9 +95,12 @@
 		return IconFile;
 	}
 
+	/** Lists the host's commands on the tile at `i`. */
+	const commandsOn = (i: number) => s.rowCommands?.([...path, i]) ?? [];
+
 	let menu = $state<{ x: number; y: number; items: MenuItem[] }>();
 	function openMenu(e: MouseEvent, i: number) {
-		const items = s.rowActions?.([...path, i]) ?? [];
+		const items = commandItems(commandsOn(i));
 		if (!items.length) return;
 		e.preventDefault();
 		menu = {
@@ -112,9 +116,13 @@
 		{#each items as row, i (i)}
 			{@const picture = pictureOf(row)}
 			{@const Icon = iconOf(row)}
+			<!-- The keys and clicks come from the tile's link, which takes the focus. -->
+			<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 			<li
 				class="au-tile tile"
 				oncontextmenu={(e) => openMenu(e, i)}
+				onclickcapture={(e) => runClick(e, commandsOn(i))}
+				onkeydown={(e) => runKey(e, commandsOn(i))}
 			>
 				<div class="glyph">
 					{#snippet icon()}

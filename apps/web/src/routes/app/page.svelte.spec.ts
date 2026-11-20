@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { deleteEntry, listEntries, putEntry } from '#web/workspace/store.ts';
 import Page from './+page.svelte';
@@ -237,6 +237,37 @@ describe('a folder', { timeout: 60_000 }, () => {
 			await expect(notes.getFileHandle('steps.json')).resolves.toBeTruthy();
 		} finally {
 			asked.mockRestore();
+		}
+	});
+
+	it('takes a file manager’s keys: F2 renames, Delete deletes after asking, Backspace goes up', async () => {
+		await rememberFolder({ ...FILES, 'notes/old.json': '[]' });
+		await openApp({ folder: 'page-spec', dir: 'notes' });
+		const asked = vi.spyOn(window, 'prompt').mockReturnValue('steps.json');
+		const sure = vi.spyOn(window, 'confirm').mockReturnValue(true);
+		try {
+			const focusOn = async (name: string) => {
+				const link = page.getByRole('link', { name });
+				await expect.element(link).toBeVisible();
+				link.element().focus();
+			};
+			await focusOn('plan.json');
+			await userEvent.keyboard('{F2}');
+			await expect
+				.element(page.getByRole('link', { name: 'steps.json' }))
+				.toBeVisible();
+			await focusOn('old.json');
+			await userEvent.keyboard('{Delete}');
+			await expect
+				.element(page.getByRole('link', { name: 'old.json' }))
+				.not.toBeInTheDocument();
+			expect(sure).toHaveBeenCalledOnce();
+			await focusOn('steps.json');
+			await userEvent.keyboard('{Backspace}');
+			await expect.poll(trailNames).toEqual(['Home', 'page-spec']);
+		} finally {
+			asked.mockRestore();
+			sure.mockRestore();
 		}
 	});
 
