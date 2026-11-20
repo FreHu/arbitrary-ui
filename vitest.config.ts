@@ -3,6 +3,7 @@
 // Pure TypeScript specs (`*.spec.ts`) run in node; specs that render (`*.svelte.spec.ts`) in
 // headless Chromium. The web app's specs use the Svelte plugins alone, without SvelteKit, which
 // wants to be started from the app's own folder.
+import { fileURLToPath } from 'node:url';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { playwright } from '@vitest/browser-playwright';
 import Icons from 'unplugin-icons/vite';
@@ -34,6 +35,15 @@ const browser = {
 	// Vite finds them mid-run and reloads every spec's page: on a cold cache (CI) a spec file then
 	// never starts.
 	optimizeDeps: { include: ['@cfworker/json-schema', 'temml'] },
+	// SvelteKit's modules, for the app page's spec: stand-ins that use the browser's history.
+	resolve: {
+		alias: Object.fromEntries(
+			['navigation', 'paths', 'state'].map((m) => [
+				`$app/${m}`,
+				fileURLToPath(new URL(`apps/web/src/kit-testing/${m}.ts`, import.meta.url))
+			])
+		)
+	},
 	test: {
 		name: 'browser',
 		// A poll waits as long as `expect.element` does (Playwright's default), not vitest's 1 s: work

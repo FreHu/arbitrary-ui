@@ -64,6 +64,7 @@ The front door is `src/routes/app/+page.svelte`: the whole app's state and layou
 
 - Specs sit beside their code. `*.spec.ts` run in node (`--project web`); `*.svelte.spec.ts` render in Chromium (`--project browser`).
 - `web/workspace/workspace.svelte.spec.ts` runs folder logic against the browser's private file system (OPFS), which hands out the same handles as a picked folder, so no picker is needed.
+- `routes/app/page.svelte.spec.ts` renders the whole app page: one document replacing another leaves nothing of it behind. The browser specs run without SvelteKit, so `src/kit-testing/` stands in for `$app/navigation`, `$app/paths` and `$app/state` (aliased in `vitest.config.ts`); `goto` writes to the frame's history.
 - `web/workspace/test-plugin.ts` is a made-up plugin (`decks`: `.deck` files with a `.notes` companion, several opened as one list) for specs of the app's plumbing, independent of the plugins a build ships.
 - `export/bundle.spec.ts` shells out to `git check-ignore` to confirm the export bundle is ignored.
 

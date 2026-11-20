@@ -480,6 +480,60 @@
 	 */
 	const editorText = (s: string) => s.replace(/^\uFEFF/, '');
 
+	/** Holds a document's text and what came beside it: an example's, a file's, files opened together. */
+	interface Content {
+		text: string;
+		hints?: string;
+		css?: string;
+		labels?: Record<string, string>;
+		ownLabels?: string;
+		folderLabels?: string[];
+		folderLabelNames?: string[];
+		schema?: string;
+		schemaFiles?: Record<string, string>;
+	}
+
+	/** Puts `c` in the editors whole: what isn't in it is empty, not left from before. */
+	function showContent(c: Content) {
+		arrived = c.text;
+		text = c.text;
+		hintsText = c.hints ?? '';
+		arrivedHints = hintsText;
+		css = c.css ?? '';
+		labelsTexts = c.labels ?? {};
+		ownLabelsText = c.ownLabels;
+		folderLabelsTexts = c.folderLabels ?? [];
+		folderLabelNames = c.folderLabelNames ?? [];
+		schemaText = c.schema ?? '';
+		schemaRefFiles = c.schemaFiles ?? {};
+	}
+
+	/**
+	 * Forgets what belonged to the document shown before something else opens: its files, example,
+	 * name, and the banners about them. Leaves `ws.current` to the caller, as `ws.load` sets it.
+	 */
+	function forgetShown() {
+		opened = [];
+		openedFolder = undefined;
+		openedName = '';
+		aboutOpened = undefined;
+		comparison = undefined;
+		guessed = [];
+		exampleId = '';
+		besideExample = undefined;
+		loadedText = undefined;
+		linkedHeading = undefined;
+		skippedFiles = [];
+		comparedProblems = [];
+		diskText = undefined;
+		savedAsUtf8 = undefined;
+		conflict = undefined;
+		goneFromDisk = false;
+		rereadFailed = undefined;
+		needsPick = {};
+		folderFailure = undefined;
+	}
+
 	function apply(l: LoadedExample) {
 		comparison = l.files && {
 			files: l.files,
@@ -489,18 +543,10 @@
 		guessed = [];
 		const body = editorText(l.text);
 		loadedText = body;
-		arrived = body;
-		text = body;
+		showContent({ ...l, text: body });
 		exampleHints = l.hints;
 		hintsText = (exampleId && load(exampleHintsKey(exampleId))) || l.hints;
 		arrivedHints = hintsText;
-		css = l.css;
-		labelsTexts = l.labels;
-		ownLabelsText = l.ownLabels;
-		folderLabelsTexts = l.folderLabels;
-		folderLabelNames = l.folderLabelNames;
-		schemaText = l.schema;
-		schemaRefFiles = l.schemaFiles;
 	}
 
 	/** Marks a visit opened by the browser extension to show a response it captured: that wins over the rest. */
@@ -530,16 +576,8 @@
 	async function openDoc(at: Current) {
 		const d = await ws.load(at);
 		if (!d) return;
-		exampleId = '';
-		besideExample = undefined;
-		linkedHeading = undefined;
-		loadedText = undefined;
+		forgetShown();
 		skippedFiles = d.unreadable ?? [];
-		comparedProblems = [];
-		conflict = undefined;
-		goneFromDisk = false;
-		rereadFailed = undefined;
-		needsPick = {};
 		showLoaded(d);
 		editors.tab = 'data';
 	}
@@ -597,25 +635,13 @@
 		};
 	}
 
+	/** Shows the open file as read from disk: on opening it, and again when it changed there. */
 	function showLoaded(d: Loaded) {
 		readFromBytes(d.file);
-		opened = [];
-		openedFolder = undefined;
-		comparison = undefined;
 		guessed = d.file && uncertain(d.file.decoded) ? [d.file] : [];
 		savedAsUtf8 = undefined;
 		diskText = d.text;
-		arrived = d.text;
-		text = d.text;
-		hintsText = d.hints ?? '';
-		arrivedHints = hintsText;
-		css = d.css ?? '';
-		labelsTexts = d.labels ?? {};
-		ownLabelsText = d.ownLabels;
-		folderLabelsTexts = d.folderLabels ?? [];
-		folderLabelNames = d.folderLabelNames ?? [];
-		schemaText = d.schema ?? '';
-		schemaRefFiles = d.schemaFiles ?? {};
+		showContent(d);
 	}
 
 	/** Holds the open file's data as on disk, to tell whether the editor holds unsaved edits. */
@@ -687,25 +713,8 @@
 		const stop = receiveFromExtension(
 			(h) => {
 				ws.current = undefined;
-				opened = [];
-				openedFolder = undefined;
-				comparison = undefined;
-				guessed = [];
-				exampleId = '';
-				besideExample = undefined;
-				loadedText = undefined;
-				skippedFiles = [];
-				comparedProblems = [];
-				arrived = h.text;
-				text = h.text;
-				hintsText = '';
-				css = '';
-				labelsTexts = {};
-				ownLabelsText = undefined;
-				folderLabelsTexts = [];
-				folderLabelNames = [];
-				schemaText = '';
-				schemaRefFiles = {};
+				forgetShown();
+				showContent({ text: h.text });
 				editors.tab = 'data';
 			},
 			() => toast(t('app.handoffUnreadable'))
@@ -809,9 +818,10 @@
 	async function pickExample(id: string) {
 		const e = allExamples.find((x) => x.id === id);
 		if (!e) return;
-		besideExample = e;
 		ws.current = undefined;
-		loadedText = undefined;
+		forgetShown();
+		exampleId = id;
+		besideExample = e;
 		try {
 			const l = await loadExample(e);
 			if (exampleId === id) apply(l);
@@ -899,9 +909,6 @@
 					names: formatList(format.locale, 'conjunction', misnamed)
 				})
 			);
-		opened = read;
-		openedFolder = folder;
-		guessed = read.filter((f) => uncertain(f.decoded));
 		const all = read.map((f) => ({ name: f.name, text: f.decoded.text }));
 		// Labels files dropped with their data apply to it rather than being data themselves.
 		// A schema dropped with its data describes it; dropped alone, it's data to look at.
@@ -919,10 +926,19 @@
 			...files,
 			...all.filter((f) => isLabelsFile(f.name))
 		]);
-		skippedFiles = [...unreadable, ...c.skipped];
+		const skipped = [...unreadable, ...c.skipped];
+		if (!c.text) {
+			skippedFiles = skipped;
+			return;
+		}
+		ws.current = undefined;
+		forgetShown();
+		opened = read;
+		openedFolder = folder;
+		guessed = read.filter((f) => uncertain(f.decoded));
+		skippedFiles = skipped;
 		// One data file keeps its labels files as they are: their problems come with the rest beside it.
 		comparedProblems = c.sources.length > 1 ? c.problems : [];
-		if (!c.text) return;
 		comparison =
 			c.sources.length > 1
 				? {
@@ -931,24 +947,18 @@
 						hints: c.hints ?? ''
 					}
 				: undefined;
-		ws.current = undefined;
-		exampleId = '';
-		besideExample = undefined;
 		openedName = folder ?? files.map((f) => fileStem(f.name)).join(' + ');
-		loadedText = undefined;
 		aboutOpened = read.some((f) => f.value) ? c.text : undefined;
-		arrived = c.text;
-		text = c.text;
-		hintsText = c.hints ?? '';
-		arrivedHints = hintsText;
-		css = '';
-		labelsTexts = c.labels.byLanguage ?? {};
-		ownLabelsText = c.labels.own;
-		folderLabelsTexts = c.labels.folders ?? [];
-		folderLabelNames = folderLabelsTexts.map(() => FOLDER_LABELS);
-		schemaText =
-			files.length === 1 ? (schemaOf(files[0].name)?.text ?? '') : '';
-		schemaRefFiles = {};
+		const folderLabels = c.labels.folders ?? [];
+		showContent({
+			text: c.text,
+			hints: c.hints,
+			labels: c.labels.byLanguage,
+			ownLabels: c.labels.own,
+			folderLabels,
+			folderLabelNames: folderLabels.map(() => FOLDER_LABELS),
+			schema: files.length === 1 ? schemaOf(files[0].name)?.text : undefined
+		});
 		editors.tab = 'data';
 	}
 
@@ -1451,30 +1461,13 @@
 			dir,
 			mode
 		});
-		opened = [];
-		openedFolder = undefined;
-		guessed = [];
-		skippedFiles = [];
-		comparedProblems = [];
-		comparison = undefined;
 		ws.current = undefined;
-		exampleId = '';
-		besideExample = undefined;
+		forgetShown();
 		openedName = baseName(dir) || folderName(id);
-		loadedText = undefined;
-		aboutOpened = undefined;
-		arrived = body;
-		text = body;
-		hintsText = JSON.stringify(fileTableHints(mode), null, 2);
-		arrivedHints = hintsText;
-		css = '';
-		labelsTexts = {};
-		ownLabelsText = undefined;
-		folderLabelsTexts = [];
-		folderLabelNames = [];
-		schemaText = '';
-		schemaRefFiles = {};
-		folderFailure = undefined;
+		showContent({
+			text: body,
+			hints: JSON.stringify(fileTableHints(mode), null, 2)
+		});
 		folderShown = {
 			id,
 			dir,
