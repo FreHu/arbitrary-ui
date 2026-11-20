@@ -65,8 +65,10 @@ const STEPS: Record<string, Step[]> = {
 			name: 'packages + apps/element',
 			args: [svelteCheck, '--tsconfig', 'tsconfig.browser.json']
 		},
-		...['apps/chrome', 'apps/vscode', 'apps/cli'].map(svelteStep),
+		...['apps/vscode', 'apps/cli'].map(svelteStep),
 		...[
+			// Its components are in apps/web's program; this covers the plain scripts in public/.
+			'apps/chrome',
 			'packages/core',
 			'packages/examples',
 			'apps/web/src/service-worker',
