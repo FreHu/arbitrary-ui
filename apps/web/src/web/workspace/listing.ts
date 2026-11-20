@@ -90,17 +90,18 @@ export function fileRows(
 	const inDir = listed.files
 		.filter((f) => f.path.startsWith(prefix))
 		.map((f) => ({ f, path: f.path.slice(prefix.length) }));
-	return (listed.ordered ? inDir : inDir.sort(foldersFirst)).map(({ f }) => {
-		const path = f.path.slice(prefix.length);
-		const slash = path.lastIndexOf('/');
-		return {
-			path,
-			...details.get(f.path),
-			type: typeOf(f.name),
-			...unopened(f.name),
-			folder: slash < 0 ? '' : path.slice(0, slash)
-		};
-	});
+	return (listed.ordered ? inDir : inDir.sort(foldersFirst)).map(
+		({ f, path }) => {
+			const slash = path.lastIndexOf('/');
+			return {
+				path,
+				...details.get(f.path),
+				type: typeOf(f.name),
+				...unopened(f.name),
+				folder: slash < 0 ? '' : path.slice(0, slash)
+			};
+		}
+	);
 }
 
 /** Lists what `dir` holds itself: its subfolders first, with how many files each holds, then its files. */
@@ -149,9 +150,6 @@ export const HOME_TYPES = {
 	openFiles: 'open-files',
 	openFolder: 'open-folder'
 } as const;
-
-/** Whether a row stands for a subfolder rather than a file. */
-export const isFolderRow = (row: FileRow) => row.files !== undefined;
 
 /** Picks the rows a mode shows of `dir`. */
 export const folderRows = (

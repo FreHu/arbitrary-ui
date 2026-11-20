@@ -2,6 +2,7 @@
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { isOneOf, isPlainObject } from '@arbitrary-ui/core/infer/guards';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
+import { joinPath } from '@arbitrary-ui/core/input/folder-path';
 import { isBinaryFile } from '@arbitrary-ui/core/input/sidecar';
 import type { Path } from '@arbitrary-ui/core/infer/hints';
 import type { RowActions } from '@arbitrary-ui/viewer/render/context';
@@ -35,9 +36,6 @@ export const isShownFolder = (v: unknown): v is ShownFolder =>
 	&& typeof v.id === 'string'
 	&& typeof v.dir === 'string'
 	&& isOneOf(FOLDER_MODES, v.mode);
-
-export const joinPath = (dir: string, path: string) =>
-	dir ? `${dir}/${path}` : path;
 
 /** Tells whether a listing holds a subfolder at `path`, with files in it or empty. */
 const isFolder = (listed: Listed, path: string) =>

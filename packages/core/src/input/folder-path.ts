@@ -1,4 +1,5 @@
 import { folderPrefix, hasScheme, resolvedSegments } from '../infer/guards';
+import { baseName } from './file-name';
 
 /**
  * Finds the file a path in the data names, as a path from the root of the folder the reader opened
@@ -26,6 +27,20 @@ function segmentsIn(
 
 /** Returns the folder of a path from the root ('' at the root): `docs` for `docs/links.md`. */
 export const folderOf = (path: string) => folderPrefix(path).slice(0, -1);
+
+/** Joins a name to the folder `dir` ('' for the root): `docs` + `links.md` → `docs/links.md`. */
+export const joinPath = (dir: string, name: string) =>
+	dir ? `${dir}/${name}` : name;
+
+/** Splits a path into its folder and name: `exports/orders.json` → `exports`, `orders.json`. */
+export const splitPath = (path: string): [dir: string, name: string] => [
+	folderOf(path),
+	baseName(path)
+];
+
+/** Tells whether the folder `dir` ('' for the root) holds the file at `path`, at any depth. */
+export const isInFolder = (dir: string, path: string | undefined) =>
+	!!path && (dir === '' || path.startsWith(`${dir}/`));
 
 /** Resolves a path from `fileDir`, or from the root when it starts with `/`. */
 const fromRoot = (fileDir: string, path: string) =>

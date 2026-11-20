@@ -3,7 +3,10 @@ import {
 	folderOf,
 	folderPath,
 	inFolder,
+	isInFolder,
+	joinPath,
 	linkInFolder,
+	splitPath,
 	linkTarget,
 	readInFolder,
 	urlPath
@@ -53,6 +56,22 @@ describe('folderOf', () => {
 	it('is the folder of a path from the root', () => {
 		expect(folderOf('docs/links.md')).toBe('docs');
 		expect(folderOf('README.md')).toBe('');
+	});
+});
+
+describe('joinPath, splitPath and isInFolder', () => {
+	it('join and split a path at its last folder', () => {
+		expect(joinPath('docs', 'links.md')).toBe('docs/links.md');
+		expect(joinPath('', 'README.md')).toBe('README.md');
+		expect(splitPath('a/b/c.json')).toEqual(['a/b', 'c.json']);
+		expect(splitPath('c.json')).toEqual(['', 'c.json']);
+	});
+
+	it('tells a file below a folder from one beside it', () => {
+		expect(isInFolder('docs', 'docs/a/b.md')).toBe(true);
+		expect(isInFolder('', 'b.md')).toBe(true);
+		expect(isInFolder('docs', 'docs-old/b.md')).toBe(false);
+		expect(isInFolder('docs', undefined)).toBe(false);
 	});
 });
 

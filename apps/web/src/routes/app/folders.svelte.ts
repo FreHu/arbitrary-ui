@@ -16,7 +16,7 @@ import {
 } from '@arbitrary-ui/core/input/combine';
 import type { ReadFile } from '@arbitrary-ui/core/input/decode';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
-import { folderOf } from '@arbitrary-ui/core/input/folder-path';
+import { folderOf, joinPath } from '@arbitrary-ui/core/input/folder-path';
 import {
 	load,
 	loadJson,
@@ -55,7 +55,6 @@ import {
 	HOME_FOLDER,
 	folderRowActions,
 	isShownFolder,
-	joinPath,
 	type ShownFolder
 } from './folder-view';
 

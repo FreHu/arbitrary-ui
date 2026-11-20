@@ -25,10 +25,12 @@ import { encodeAs } from '@arbitrary-ui/core/input/encode';
 import {
 	folderOf,
 	inFolder,
+	isInFolder,
+	joinPath,
+	splitPath,
 	readInFolder,
 	type FolderMatch
 } from '@arbitrary-ui/core/input/folder-path';
-import { baseName } from '@arbitrary-ui/core/input/file-name';
 import { settleAll } from '@arbitrary-ui/core/input/settle';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { themeOf, type Theme } from '@arbitrary-ui/viewer/themes/index';
@@ -65,10 +67,6 @@ import {
 	putEntry,
 	type Entry
 } from './store';
-
-/** Tells whether the folder `dir` ('' for the opened folder itself) holds the file at `path`, at any depth. */
-const holds = (dir: string, path: string | undefined) =>
-	!!path && (dir === '' || path.startsWith(`${dir}/`));
 
 /**
  * Tells whether the page may read the entry now. After a browser restart it asks again, and the
@@ -325,7 +323,9 @@ export class Workspace {
 		for (const [from, to] of along) await renameIn(at, from, to);
 		const to = joinPath(dir, name);
 		const moved = (p: string) =>
-			p === path || (!isFile && holds(path, p)) ? to + p.slice(path.length) : p;
+			p === path || (!isFile && isInFolder(path, p))
+				? to + p.slice(path.length)
+				: p;
 		await this.#relist(id);
 		if (this.current?.id === id && this.current.path) {
 			const now = moved(this.current.path);
@@ -364,7 +364,7 @@ export class Workspace {
 		await at.removeEntry(name, { recursive: true });
 		for (const n of along) await at.removeEntry(n);
 		const was = this.current?.path;
-		if (this.current?.id === id && (was === path || holds(path, was))) {
+		if (this.current?.id === id && (was === path || isInFolder(path, was))) {
 			this.current = undefined;
 			this.#open = undefined;
 		}
@@ -872,13 +872,6 @@ export class Workspace {
 		return true;
 	}
 }
-
-/** Splits a path: `exports/orders.json` → `exports`, `orders.json`. */
-const splitPath = (path: string): [dir: string, name: string] => [
-	folderOf(path),
-	baseName(path)
-];
-const joinPath = (dir: string, name: string) => (dir ? `${dir}/${name}` : name);
 
 /**
  * Names what can sit beside a data file: its hints, its CSS, its JSON Schema, its own labels in every
