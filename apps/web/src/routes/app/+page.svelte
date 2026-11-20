@@ -294,7 +294,10 @@
 		current: 'arbitrary-ui:current',
 		exportAs: 'arbitrary-ui:export-as',
 		hintReference: 'arbitrary-ui:hint-reference',
-		referenceShare: 'arbitrary-ui:reference-share'
+		referenceShare: 'arbitrary-ui:reference-share',
+		folder: 'arbitrary-ui:folder',
+		fileClick: 'arbitrary-ui:file-click',
+		folderMode: 'arbitrary-ui:folder-mode'
 	};
 
 	/** localStorage holds ~5 MB per origin; bigger documents are not persisted. */
@@ -962,7 +965,6 @@
 		editors.tab = 'data';
 	}
 
-	const FOLDER_KEY = 'arbitrary-ui:folder';
 	/**
 	 * Holds the folder the preview shows as a table of its files, with the text that table is. Kept for
 	 * the next visit, which brings the editor's text back: the table's links and rows work again.
@@ -970,7 +972,7 @@
 	let folderShown = $state<(ShownFolder & { text: string }) | undefined>(
 		untrack(() => {
 			const kept = loadJson<ShownFolder | undefined>(
-				FOLDER_KEY,
+				STORE.folder,
 				isShownFolder,
 				undefined
 			);
@@ -983,14 +985,14 @@
 		const at = folderShown;
 		if (at)
 			save(
-				FOLDER_KEY,
+				STORE.folder,
 				JSON.stringify({
 					id: at.id,
 					dir: at.dir,
 					mode: at.mode
 				})
 			);
-		else remove(FOLDER_KEY);
+		else remove(STORE.folder);
 	});
 	/** Holds the folder on show while the editor still holds its table; typing or opening something else leaves it. */
 	const shownFolder = $derived(
@@ -1000,17 +1002,15 @@
 	const folderDetails = new SvelteMap<string, FileDetails>();
 	let folderFailure = $state<string>();
 
-	const FILE_CLICK_KEY = 'arbitrary-ui:file-click';
 	/** Holds what a click on a file in a folder does, the reader's pick: Shift does the other. */
 	let fileClick = $state<'beside' | 'open'>(
-		oneOf(load(FILE_CLICK_KEY), ['beside', 'open'] as const, 'beside')
+		oneOf(load(STORE.fileClick), ['beside', 'open'] as const, 'beside')
 	);
-	$effect(() => save(FILE_CLICK_KEY, fileClick));
+	$effect(() => save(STORE.fileClick, fileClick));
 
-	const FOLDER_MODE_KEY = 'arbitrary-ui:folder-mode';
 	/** Holds how folders show, the reader's last pick: one level at a time, or as a tree. */
 	let folderMode = $state<FolderMode>(
-		oneOf(load(FOLDER_MODE_KEY), FOLDER_MODES, 'details')
+		oneOf(load(STORE.folderMode), FOLDER_MODES, 'details')
 	);
 
 	/**
@@ -1452,7 +1452,7 @@
 		const mode = id === HOME_FOLDER ? 'large' : picked;
 		if (id !== HOME_FOLDER) {
 			folderMode = mode;
-			save(FOLDER_MODE_KEY, mode);
+			save(STORE.folderMode, mode);
 		}
 		const body = listingText({
 			id,
