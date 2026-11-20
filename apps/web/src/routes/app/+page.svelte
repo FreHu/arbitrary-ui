@@ -2356,7 +2356,8 @@
 				bind:panes
 				bind:stackedChoice
 				{stacked}
-				clicked={[shownPanes[0] === 'detail', shownPanes[1] === 'detail']}
+				folder={!!folders.onShow}
+				shown={shownPanes}
 				hidden={madeFromFiles}
 			/>
 		</div>

@@ -315,6 +315,26 @@ describe('a folder', { timeout: 60_000 }, () => {
 			.toBeDisabled();
 	});
 
+	it('offers beside it only what can show there: the file clicked, or nothing', async () => {
+		await rememberFolder(FILES);
+		await openApp({ folder: 'page-spec' });
+		const select = (id: string) =>
+			page.elementLocator(document.getElementById(id)!);
+		const options = (id: string) =>
+			[...(document.getElementById(id) as HTMLSelectElement).options].map((o) =>
+				o.textContent.trim()
+			);
+		await expect.element(select('pane-1')).toBeDisabled();
+		expect(options('pane-1')).toEqual(['Preview']);
+		expect(options('pane-2')).toEqual(['Clicked file', 'Nothing']);
+		await select('pane-2').selectOptions('none');
+		await expect.poll(() => document.querySelector('.detail-pane')).toBeNull();
+		await select('pane-2').selectOptions('detail');
+		await expect
+			.poll(() => document.querySelector('.detail-pane'))
+			.not.toBeNull();
+	});
+
 	it('shows the way picked under it, kept in the address', async () => {
 		await rememberFolder(FILES);
 		await openApp({ folder: 'page-spec' });
