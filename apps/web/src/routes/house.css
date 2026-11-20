@@ -1,0 +1,110 @@
+/* The landing page's paper and ink: one ink colour for the drawing and the word "file", red only
+   where data breaks, a book serif as the human voice. Imported by the landing page alone, so the
+   app and the business page keep the viewer's colours.
+
+   The viewer mixes its roles (lines, muted text, tints) from a few base colours on :root, so a
+   base colour changed here would not reach them: .house declares the roles again from its own
+   base. The demo's viewer declares its colours on .au-root and keeps them. */
+@layer reset, base, components;
+
+@layer base {
+	.house {
+		--house-ink: oklch(36% 0.14 268);
+		--house-cut: oklch(54% 0.18 38);
+		--house-stroke: 2px;
+		--house-serif:
+			'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia,
+			serif;
+
+		--color-canvas: oklch(96.5% 0.012 90);
+		--color-ink: oklch(22% 0.01 90);
+		--color-accent: var(--house-ink);
+		--color-surface: color-mix(in oklab, var(--color-canvas), white 55%);
+	}
+	:root[data-theme='dark'] .house {
+		--house-ink: oklch(78% 0.1 268);
+		--house-cut: oklch(72% 0.16 40);
+
+		--color-canvas: oklch(17% 0.008 90);
+		--color-ink: oklch(93% 0.012 90);
+		--color-accent: var(--house-ink);
+		--color-on-accent: var(--color-canvas);
+		--color-surface: color-mix(
+			in oklab,
+			var(--color-canvas),
+			var(--color-ink) 5%
+		);
+	}
+	.house {
+		--color-subtle: color-mix(
+			in oklab,
+			var(--color-surface),
+			var(--color-ink) 3%
+		);
+		--color-tint: color-mix(
+			in oklab,
+			var(--color-surface),
+			var(--color-ink) 6%
+		);
+		--color-line-faint: color-mix(
+			in oklab,
+			var(--color-surface),
+			var(--color-ink) 7%
+		);
+		--color-line: color-mix(
+			in oklab,
+			var(--color-surface),
+			var(--color-ink) 13%
+		);
+		--color-ink-soft: color-mix(
+			in oklab,
+			var(--color-ink) 82%,
+			var(--color-surface)
+		);
+		--color-muted: color-mix(
+			in oklab,
+			var(--color-ink) 64%,
+			var(--color-surface)
+		);
+		--color-accent-solid: var(--color-accent);
+		--color-accent-soft: color-mix(
+			in oklab,
+			var(--color-accent) 12%,
+			var(--color-surface)
+		);
+		--color-accent-line: color-mix(
+			in oklab,
+			var(--color-accent) 40%,
+			var(--color-surface)
+		);
+	}
+}
+
+@layer components {
+	/* The human voice: a line in the book serif, in ink. */
+	.house-voice {
+		margin-top: 1rem;
+		max-width: 40rem;
+		font-family: var(--house-serif);
+		font-style: italic;
+		font-size: var(--text-2xl);
+		line-height: 1.3;
+		color: var(--house-ink);
+	}
+	/* The one word that is always in ink. */
+	.file-word {
+		color: var(--house-ink);
+	}
+
+	/* Each floor of the descent arrives as it scrolls into view. */
+	@media (prefers-reduced-motion: no-preference) {
+		@supports (animation-timeline: view()) {
+			.house .circle,
+			.house .drawing {
+				animation: site-rise linear both;
+				animation-timeline: view();
+				animation-range: entry 0% entry 60%;
+			}
+		}
+	}
+}

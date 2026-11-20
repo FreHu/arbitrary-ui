@@ -5,6 +5,9 @@
 	import IconGlobe from '~icons/lucide/globe';
 	import IconLock from '~icons/lucide/lock';
 	import Demo from './Demo.svelte';
+	import Descent from './Descent.svelte';
+	import FileHouse from './FileHouse.svelte';
+	import './house.css';
 	import PageMeta from './PageMeta.svelte';
 	import SiteFooter from './SiteFooter.svelte';
 	import Prose from './Prose.svelte';
@@ -88,7 +91,7 @@
 	{@html STRUCTURED_TAG}
 </svelte:head>
 
-<div class="site-page">
+<div class="site-page house">
 	<SiteHeader
 		links={[
 			{
@@ -112,18 +115,38 @@
 
 	<main>
 		<section class="site-section hero">
-			<h1 class="site-title title">Arbitrary input, reasonable output.</h1>
-			<p class="site-intro">
-				Drop in your data file and get a readable UI. In a split second, without
-				code, and nothing leaves your machine.
-			</p>
+			<div>
+				<h1 class="site-title title">
+					Think of the worst <span class="file-word">file</span> you’ve ever had to
+					deal with.
+				</h1>
+				<p class="house-voice">Still have it? Open it here.</p>
+				<p class="site-intro"></p>
+				<div class="hero-actions">
+					<a
+						href={APP}
+						class="primary-button"
+					>
+						Open your worst file
+					</a>
+					<a
+						href="#demo"
+						class="link"
+					>
+						Or try ours
+					</a>
+				</div>
+			</div>
+			<FileHouse class="hero-house" />
 		</section>
+
+		<Descent />
 
 		<section
 			id="demo"
 			class="site-section demo-section"
-			aria-label="Live example"
 		>
+			<h2 class="site-heading">Or try ours</h2>
 			<p class="demo-note">
 				This is an embed, not a screenshot. Click around. The full version has
 				more examples, a full text editor and can be tried on your own files.
@@ -206,7 +229,7 @@
 						href="#demo"
 						class="link"
 					>
-						examples up top
+						examples above
 					</a>.
 				</p>
 			</div>
@@ -308,21 +331,38 @@
 	@layer reset, base, components;
 	@layer components {
 		.hero {
-			padding-top: 4rem;
-			padding-bottom: 2.5rem;
-			@media (width >= 40rem) {
-				padding-top: 6rem;
+			display: grid;
+			gap: 2rem;
+			align-items: center;
+			padding-top: 3rem;
+			/* Room under the buttons before the line that opens the descent. */
+			padding-bottom: 3rem;
+			@media (width >= 48rem) {
+				grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+				padding-top: 4rem;
 			}
 		}
 		.title {
-			max-width: 48rem;
+			max-width: 40rem;
+		}
+		.hero-actions {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 1.25rem;
+			margin-top: 2rem;
+		}
+		.hero :global(.hero-house) {
+			max-width: 32rem;
+			justify-self: center;
 		}
 
 		.demo-section {
 			scroll-margin-top: 4rem;
-			padding-top: 0;
+			padding-top: 1rem;
 		}
 		.demo-note {
+			margin-top: 0.75rem;
 			margin-bottom: 0.75rem;
 			font-size: var(--text-sm);
 			line-height: var(--text-sm--line-height);

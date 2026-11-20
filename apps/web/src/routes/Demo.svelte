@@ -9,7 +9,8 @@
 	import Viewer from '@arbitrary-ui/viewer/Viewer.svelte';
 	import type { ViewerDoc } from '@arbitrary-ui/viewer/types';
 	import { onMount, untrack } from 'svelte';
-	import IconFile from '~icons/lucide/file';
+	import CrossFade from './CrossFade.svelte';
+	import FileBar from './FileBar.svelte';
 	import { jsonTokens, type Token } from './json-tokens';
 	import { backlog, LIVE, logLine } from './live-log';
 
@@ -210,38 +211,25 @@
 		aria-labelledby="demo-tab-{current}"
 	>
 		{#if fileName}
-			<div class="file-bar">
-				<IconFile class="file-icon" />
-				<span class="file-name">{fileName}</span>
-				<button
-					class="switch"
-					aria-pressed={showText}
-					onclick={() => (showText = !showText)}
-				>
-					{showText ? 'Show the page' : 'Show the file'}
-				</button>
-			</div>
+			<FileBar
+				name={fileName}
+				bind:showText
+			/>
 		{/if}
 		<!-- Both stay in place and cross-fade: the page keeps its sort and paging while the file shows. -->
 		<div class="stage">
-			<div
-				class="demo layer"
-				class:off={showText}
-				inert={showText}
-			>
-				{#if doc}
-					<Viewer {doc} />
-				{/if}
-			</div>
-			<div
-				class="layer"
-				class:off={!showText}
-				inert={!showText}
-			>
-				<pre class="text">{#each tokens as t, i (i)}{#if t.kind}<span
-								class={t.kind}>{t.text}</span
-							>{:else}{t.text}{/if}{/each}</pre>
-			</div>
+			<CrossFade {showText}>
+				{#snippet page()}
+					{#if doc}
+						<Viewer {doc} />
+					{/if}
+				{/snippet}
+				{#snippet file()}
+					<pre class="text">{#each tokens as t, i (i)}{#if t.kind}<span
+									class={t.kind}>{t.text}</span
+								>{:else}{t.text}{/if}{/each}</pre>
+				{/snippet}
+			</CrossFade>
 		</div>
 	</div>
 </div>
@@ -293,55 +281,8 @@
 		.status {
 			color: var(--color-muted);
 		}
-		.file-bar {
-			display: flex;
-			align-items: center;
-			gap: 0.5rem;
-			padding: 0.375rem 1rem;
-			border-bottom: 1px solid var(--color-line-faint);
-			background-color: var(--color-subtle);
-			font-size: var(--text-sm);
-			line-height: var(--text-sm--line-height);
-		}
-		.file-bar :global(.file-icon) {
-			width: 1rem;
-			height: 1rem;
-			color: var(--color-muted);
-		}
-		.file-name {
-			font-family: var(--font-mono);
-		}
-		.switch {
-			margin-left: auto;
-			padding: 0.125rem 0.5rem;
-			border-radius: var(--radius-md);
-			color: var(--color-accent);
-			@media (hover: hover) {
-				&:hover {
-					background-color: var(--color-tint);
-				}
-			}
-		}
 		.stage {
-			position: relative;
 			height: 44rem;
-		}
-		.layer {
-			position: absolute;
-			inset: 0;
-			overflow: auto;
-			transition-property: opacity, scale, filter;
-			transition-duration: 300ms;
-			transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
-			&.off {
-				pointer-events: none;
-				opacity: 0;
-				scale: 0.98;
-				filter: blur(8px);
-			}
-			@media (prefers-reduced-motion: reduce) {
-				transition: none;
-			}
 		}
 		.text {
 			padding: 0.75rem 1rem;
@@ -366,10 +307,6 @@
 		}
 		.text .punct {
 			color: var(--color-muted);
-		}
-		/* The viewer fills the window as a page of its own; in this box its brand line follows the document. */
-		.demo :global(.au-root) {
-			min-height: 0;
 		}
 	}
 </style>
