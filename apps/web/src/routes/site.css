@@ -71,16 +71,12 @@
 	}
 	.site-card-text {
 		margin-top: 0.75rem;
-		font-size: var(--text-sm);
-		line-height: var(--text-sm--line-height);
 		color: var(--color-ink-soft);
 	}
 	/* A card's bulleted points; the space between them is the page's. */
 	.site-points {
 		padding-left: 1.25rem;
 		list-style-type: disc;
-		font-size: var(--text-sm);
-		line-height: var(--text-sm--line-height);
 		color: var(--color-ink-soft);
 	}
 
@@ -91,13 +87,14 @@
 		color: var(--color-ink);
 	}
 
-	/* The three plans and their prices. */
+	/* The plans side by side, one column each, and their prices. */
 	.site-plans {
 		display: grid;
 		gap: 1rem;
 		margin-top: 2.5rem;
 		@media (width >= 48rem) {
-			grid-template-columns: repeat(3, minmax(0, 1fr));
+			grid-auto-flow: column;
+			grid-auto-columns: minmax(0, 1fr);
 		}
 	}
 	.site-price {
@@ -105,5 +102,28 @@
 		font-size: var(--text-2xl);
 		line-height: var(--text-2xl--line-height);
 		font-weight: 600;
+	}
+
+	/* Glides to a section the header links to, and lifts cards and headings in as they scroll into
+	   view. The app's page has no .site-page, so it keeps jumping. Browsers without scroll-driven
+	   animations show everything at once. */
+	@media (prefers-reduced-motion: no-preference) {
+		:root:has(.site-page) {
+			scroll-behavior: smooth;
+		}
+		@supports (animation-timeline: view()) {
+			.site-card,
+			.site-heading {
+				animation: site-rise linear both;
+				animation-timeline: view();
+				animation-range: entry 0% entry 70%;
+			}
+		}
+	}
+	@keyframes site-rise {
+		from {
+			opacity: 0;
+			translate: 0 1.5rem;
+		}
 	}
 }

@@ -215,7 +215,7 @@ What several components draw alike, as one class each. The element takes the sha
 | `.site-heading`, `.site-lead`                        | A section's heading and the paragraph under it            | the landing page, the business page |
 | `.site-card`, `.site-card.featured`                  | A box in a section's grid                                 | the landing page, the business page |
 | `.site-card-head`, `.site-card-text`, `.site-points` | A card's icon and title in a row; its text; its bullets   | the landing page, the business page |
-| `.site-plans`, `.site-price`                         | The three plans side by side; a plan's price              | the landing page, the business page |
+| `.site-plans`, `.site-price`                         | The plans side by side; a plan's price                    | the landing page, the business page |
 | `.panel-page` (`panel.css`)                          | A Chrome extension panel's column                         | SidePanel, DevtoolsPanel            |
 | `.request-method`, `.request-size` (`panel.css`)     | A request's method, and its size at the line's end        | CaptureBrowser, SidePanel           |
 

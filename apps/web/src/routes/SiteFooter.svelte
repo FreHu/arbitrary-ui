@@ -6,9 +6,12 @@
 
 <footer class="footer">
 	<div class="row">
-		<span class="name">
+		<a
+			class="name footer-link"
+			href={resolve('/')}
+		>
 			<Logo class="logo" />Arbitrary UI
-		</span>
+		</a>
 		<a
 			class="footer-link"
 			href={resolve('/business')}

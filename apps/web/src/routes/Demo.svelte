@@ -141,14 +141,6 @@
 
 	/** Names the file as the reader would have it, without the number that orders the examples. */
 	const fileName = $derived(doc?.name?.replace(/^\d+[-_ ]/, ''));
-	const KB = new Intl.NumberFormat('en', {
-		style: 'unit',
-		unit: 'kilobyte',
-		maximumFractionDigits: 0
-	});
-	const size = $derived(
-		doc && KB.format(Math.max(1, new Blob([doc.text]).size / 1000))
-	);
 	/** Chooses the page or the text it was made from: the demo has no editor to show the text beside it. */
 	let showText = $state(false);
 	const LONG_LINE = 200;
@@ -221,7 +213,6 @@
 			<div class="file-bar">
 				<IconFile class="file-icon" />
 				<span class="file-name">{fileName}</span>
-				<span class="file-size">· {size}</span>
 				<button
 					class="switch"
 					aria-pressed={showText}
@@ -260,10 +251,8 @@
 	@layer components {
 		.demo-box {
 			overflow: hidden;
-			border: 1px solid var(--color-line);
 			border-radius: var(--radius-xl);
 			background-color: var(--color-surface);
-			box-shadow: var(--shadow-sm);
 		}
 		.bar {
 			display: flex;
@@ -321,9 +310,6 @@
 		}
 		.file-name {
 			font-family: var(--font-mono);
-		}
-		.file-size {
-			color: var(--color-muted);
 		}
 		.switch {
 			margin-left: auto;

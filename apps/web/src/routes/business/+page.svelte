@@ -31,7 +31,16 @@
 		}
 	];
 
-	const PILLARS = [
+	type Pillar = {
+		id: string;
+		icon: typeof IconServer;
+		title: string;
+		lead: string;
+		points: string[];
+	};
+
+	/** Lists where the viewer can run: the company's servers, the company's tools. */
+	const PLACES: Pillar[] = [
 		{
 			id: 'self-hosting',
 			icon: IconServer,
@@ -54,7 +63,11 @@
 				'Your name under it, or nothing.',
 				'Building it into a product you sell or hand to your customers is a separate agreement. Ask.'
 			]
-		},
+		}
+	];
+
+	/** Lists who can read what it shows: readers in other languages, readers with other needs. */
+	const READERS: Pillar[] = [
 		{
 			id: 'localization',
 			icon: IconLanguages,
@@ -113,10 +126,16 @@
 <div class="site-page">
 	<SiteHeader
 		links={[
+			{ route: '/', label: 'Home' },
 			{
 				route: '/business',
-				hash: 'deploy',
-				label: 'Deploy'
+				hash: 'where',
+				label: 'Where it goes'
+			},
+			{
+				route: '/business',
+				hash: 'who',
+				label: 'Who it thinks of'
 			},
 			{
 				route: '/business',
@@ -167,13 +186,9 @@
 			</div>
 		</section>
 
-		<section
-			id="deploy"
-			class="site-section anchored"
-		>
-			<h2 class="site-heading">Fits how your company works</h2>
+		{#snippet pillars(list: Pillar[])}
 			<div class="pillars">
-				{#each PILLARS as p (p.id)}
+				{#each list as p (p.id)}
 					<article
 						id={p.id}
 						class="site-card pillar"
@@ -190,6 +205,24 @@
 						</ul>
 					</article>
 				{/each}
+			</div>
+		{/snippet}
+
+		<section
+			id="where"
+			class="site-section anchored"
+		>
+			<h2 class="site-heading">Where it goes</h2>
+			{@render pillars(PLACES)}
+		</section>
+
+		<section
+			id="who"
+			class="anchored who"
+		>
+			<div class="site-section">
+				<h2 class="site-heading">Who it thinks of</h2>
+				{@render pillars(READERS)}
 			</div>
 		</section>
 
@@ -327,6 +360,9 @@
 	@layer components {
 		.anchored {
 			scroll-margin-top: 4rem;
+		}
+		.who {
+			border-top: 1px solid var(--color-line);
 		}
 		.hero {
 			padding-block: 4rem;

@@ -84,11 +84,18 @@
 			font-size: var(--text-sm);
 			line-height: var(--text-sm--line-height);
 			color: var(--color-muted);
-			@media (width >= 40rem) {
+			/* Wide enough for the business page's five links on one line with the name and button. */
+			@media (width >= 52rem) {
 				display: flex;
 			}
 		}
+		.home,
+		.section,
+		.open {
+			white-space: nowrap;
+		}
 		.section {
+			transition: color 150ms;
 			@media (hover: hover) {
 				&:hover {
 					color: var(--color-ink);

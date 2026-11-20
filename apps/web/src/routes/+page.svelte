@@ -2,11 +2,8 @@
 	import ContactLink from './ContactLink.svelte';
 	import { browser } from '$app/env';
 	import { resolve } from '$app/paths';
-	import IconBlocks from '~icons/lucide/blocks';
-	import IconCode from '~icons/lucide/code';
 	import IconGlobe from '~icons/lucide/globe';
 	import IconLock from '~icons/lucide/lock';
-	import IconTerminal from '~icons/lucide/terminal';
 	import Demo from './Demo.svelte';
 	import PageMeta from './PageMeta.svelte';
 	import SiteFooter from './SiteFooter.svelte';
@@ -73,72 +70,6 @@
 		{
 			title: 'Or use both.',
 			text: 'An AI can drive it from the command line, a local model too if the data must stay in the building. It doesn’t write a page: to turn a bar chart into a pie, it changes `"chart": "bars"` to `"chart": "pie"` in the hints. The AI decides what to show; code does the counting and the drawing. Less for it to get wrong, less to pay for, and a mistake costs a wrong look, never a broken page.'
-		}
-	];
-
-	type Status = 'available' | 'soon';
-	const SURFACES: {
-		icon: typeof IconGlobe;
-		title: string;
-		status: Status;
-		text: string;
-		points: string[];
-		opensApp?: boolean;
-		/** Says it is not released, but the examples at the top of this page are it at work. */
-		showsDemo?: boolean;
-	}[] = [
-		{
-			icon: IconGlobe,
-			title: 'Web app',
-			status: 'available',
-			text: 'Your data and a live page, side by side. Your folders a click away on the home page. A pile of examples to play with.',
-			points: [
-				'Install it and it works offline, laptop or phone',
-				'Opens folders and saves your files in Chrome and Edge'
-			],
-			opensApp: true
-		},
-		{
-			icon: IconBlocks,
-			title: 'Browser extension',
-			status: 'soon',
-			text: 'The JSON a website loads, as tables. That ancient admin page with the useless grid? Now it sorts, filters and searches.',
-			points: [
-				'Installs with access to no site. You turn it on where you want it',
-				'Reads responses, never changes them'
-			]
-		},
-		{
-			icon: IconCode,
-			title: 'VS Code extension',
-			status: 'soon',
-			text: 'A live preview next to your data file, like the Markdown preview. Move the cursor and the preview follows.',
-			points: [
-				'Alt+click a value to jump to it in the file',
-				'Compare a few files, or a whole folder'
-			]
-		},
-		{
-			icon: IconTerminal,
-			title: 'Command line',
-			status: 'soon',
-			text: 'Make pages from a script. Or let your agent make them.',
-			points: [
-				'export: any data file as a page, your hints and theme included',
-				'diff: what changed, as Markdown or a JSON Patch',
-				'infer-schema: a JSON Schema from your data, every rule with its evidence'
-			]
-		},
-		{
-			icon: IconCode,
-			title: 'In your own page',
-			status: 'soon',
-			text: 'One script, one tag: `<arbitrary-ui>`. Works in any page, whatever it’s built with.',
-			points: [
-				'Your styles stay out. Its styles stay in',
-				'Licensed? Put your own name under it, or nothing'
-			],
-			showsDemo: true
 		}
 	];
 </script>
@@ -244,46 +175,40 @@
 			<div class="site-section">
 				<h2 class="site-heading">Wherever you need it</h2>
 				<p class="site-lead">
-					Browser, phone, desktop, editor. Pick whichever works for you. And a
-					CLI for your agent.
+					Browser, phone, desktop: the web app runs on all of them.
 				</p>
-				<div class="surfaces">
-					{#each SURFACES as s (s.title)}
-						<article class="site-card surface">
-							<div class="site-card-head">
-								<s.icon />
-								<h3 class="card-title">{s.title}</h3>
-								<span
-									class="status"
-									class:available={s.status === 'available'}
-								>
-									{s.status === 'available' ? 'Available' : 'Coming soon'}
-								</span>
-							</div>
-							<p class="site-card-text"><Prose text={s.text} /></p>
-							<ul class="site-points points">
-								{#each s.points as p (p)}
-									<li>{p}</li>
-								{/each}
-							</ul>
-							{#if s.opensApp}
-								<a
-									href={APP}
-									class="link surface-link"
-								>
-									Open the app
-								</a>
-							{:else if s.showsDemo}
-								<a
-									href="#demo"
-									class="link surface-link"
-								>
-									You’ve already seen it working, up top
-								</a>
-							{/if}
-						</article>
-					{/each}
-				</div>
+				<article class="site-card surface">
+					<div class="site-card-head">
+						<IconGlobe />
+						<h3 class="card-title">Web app</h3>
+					</div>
+					<p class="site-card-text">
+						Your data and a live page, side by side. Your folders a click away
+						on the home page. A pile of examples to play with.
+					</p>
+					<ul class="site-points points">
+						<li>Install it and it works offline, laptop or phone</li>
+						<li>Opens folders and saves your files in Chrome and Edge</li>
+					</ul>
+					<a
+						href={APP}
+						class="link surface-link"
+					>
+						Open the app
+					</a>
+				</article>
+				<p class="coming">
+					Coming next: a browser extension, a preview inside VS Code, a CLI for
+					your scripts and agent, and a version you can embed in your own
+					product.
+					<br /><br />The embedded version already powers the
+					<a
+						href="#demo"
+						class="link"
+					>
+						examples up top
+					</a>.
+				</p>
 			</div>
 		</section>
 
@@ -334,19 +259,12 @@
 				</p>
 				<div class="site-plans">
 					<article class="site-card">
-						<h3 class="card-title">Personal and nonprofit</h3>
+						<h3 class="card-title">Personal, nonprofit and small companies</h3>
 						<p class="site-price">Free</p>
 						<p class="site-card-text">
 							Side projects, study, tinkering. Charities, schools, research and
-							public institutions too, whatever their size.
-						</p>
-					</article>
-					<article class="site-card">
-						<h3 class="card-title">Small companies</h3>
-						<p class="site-price">Free</p>
-						<p class="site-card-text">
-							Under 100 people and under $1 million in revenue last year. That’s
-							it.
+							public institutions too, whatever their size. Companies under 100
+							people and under $1 million in revenue last year. That’s it.
 						</p>
 					</article>
 					<article class="site-card featured">
@@ -412,7 +330,6 @@
 		}
 		.demo-placeholder {
 			height: 49rem;
-			border: 1px solid var(--color-line);
 			border-radius: var(--radius-xl);
 			background-color: var(--color-surface);
 		}
@@ -461,37 +378,12 @@
 			color: var(--color-ink-soft);
 		}
 
-		.surfaces {
-			display: grid;
-			gap: 1rem;
-			margin-top: 2.5rem;
-			@media (width >= 48rem) {
-				grid-template-columns: repeat(2, minmax(0, 1fr));
-			}
-			@media (width >= 64rem) {
-				grid-template-columns: repeat(3, minmax(0, 1fr));
-			}
-		}
 		.surface {
-			display: flex;
-			flex-direction: column;
+			max-width: 36rem;
+			margin-top: 2.5rem;
 		}
 		.card-title {
 			font-weight: 500;
-		}
-		.status {
-			margin-left: auto;
-			padding: 0.125rem 0.5rem;
-			border-radius: 9999px;
-			background-color: var(--color-tint);
-			font-size: var(--text-xs);
-			line-height: var(--text-xs--line-height);
-			font-weight: 500;
-			color: var(--color-muted);
-			&.available {
-				background-color: var(--color-good-tint);
-				color: var(--color-good-ink);
-			}
 		}
 		.points {
 			margin-top: 0.75rem;
@@ -500,11 +392,16 @@
 			}
 		}
 		.surface-link {
-			margin-top: auto;
+			display: inline-block;
 			padding-top: 1rem;
 			font-size: var(--text-sm);
 			line-height: var(--text-sm--line-height);
 			font-weight: 500;
+		}
+		.coming {
+			margin-top: 1.5rem;
+			max-width: 42rem;
+			color: var(--color-ink-soft);
 		}
 
 		.privacy {
