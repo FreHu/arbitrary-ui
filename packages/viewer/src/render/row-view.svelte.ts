@@ -27,7 +27,6 @@ import {
 	type TreeGroup,
 	type TreeNode
 } from '@arbitrary-ui/core/infer/tree';
-import { formatValue } from '@arbitrary-ui/core/infer/values';
 import { currencyOf } from '@arbitrary-ui/core/infer/money';
 import type { ColumnModel } from './column-model.svelte';
 import type { CompareRules } from '@arbitrary-ui/core/infer/compare';
@@ -120,9 +119,7 @@ export class RowView {
 			rows: () => cm.rows,
 			kindOf: (c) => cm.kindOf(c),
 			format: () => host.settings.format,
-			shown: (c, v, cells) =>
-				formatValue(c, v, cells, host.settings.format, cm.columnHints.get(c))
-					.text,
+			shown: (c, v, cells) => cm.formatted(c, v, cells).text,
 			hinted: () => this.#hintedFilters
 		});
 	}

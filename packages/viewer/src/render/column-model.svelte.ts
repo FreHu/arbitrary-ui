@@ -293,6 +293,17 @@ export class ColumnModel {
 		);
 	});
 
+	/** Formats `v` as column `c` shows its values: the reader's format and the column's hints; `cells` is its row, for the fields beside it. */
+	formatted(c: ColumnKey, v: unknown, cells?: unknown) {
+		return formatValue(
+			c,
+			v,
+			cells,
+			this.#host.settings.format,
+			this.columnHints.get(c)
+		);
+	}
+
 	/** GraphQL's `__typename` with one value in every row says nothing a column should repeat. */
 	readonly #sameTypename = $derived.by(() => {
 		const rows = this.#host.rows();
@@ -627,15 +638,7 @@ export class ColumnModel {
 			if (filled && money / filled > 0.8) return true;
 			if (!first || nums / filled <= 0.8) return false;
 			// Epoch timestamps are numbers but read as dates, left-aligned like other dates.
-			return (
-				formatValue(
-					c,
-					first.cells[c],
-					first.cells,
-					this.#host.settings.format,
-					this.columnHints.get(c)
-				).kind !== 'date'
-			);
+			return this.formatted(c, first.cells[c], first.cells).kind !== 'date';
 		})
 	);
 
@@ -648,15 +651,7 @@ export class ColumnModel {
 			const r = this.rows.find(
 				(x) => x.cells[c] !== null && x.cells[c] !== undefined
 			);
-			return r
-				? formatValue(
-						c,
-						r.cells[c],
-						r.cells,
-						this.#host.settings.format,
-						this.columnHints.get(c)
-					).unclear
-				: undefined;
+			return r ? this.formatted(c, r.cells[c], r.cells).unclear : undefined;
 		})
 	);
 

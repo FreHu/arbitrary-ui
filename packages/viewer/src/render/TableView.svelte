@@ -57,7 +57,6 @@
 	} from '@arbitrary-ui/core/infer/hints';
 	import { isEmpty } from '@arbitrary-ui/core/infer/guards';
 	import {
-		formatValue,
 		keyTooltip,
 		nestedJson,
 		opensBelow
@@ -807,13 +806,7 @@
 		const old = previous!.get(row.key)![c];
 		if (old === undefined || old === null) return '—';
 		return isPrimitive(old)
-			? formatValue(
-					c,
-					old,
-					previous!.get(row.key),
-					s.format,
-					cm.columnHints.get(c)
-				).text
+			? cm.formatted(c, old, previous!.get(row.key)).text
 			: summarize(old, undefined, s.format.locale);
 	}
 
@@ -857,9 +850,7 @@
 		return (
 			typeof v === 'string'
 			&& v.length >= LONG_TEXT
-			&& opensBelow(
-				formatValue(column, v, undefined, s.format, cm.columnHints.get(column))
-			)
+			&& opensBelow(cm.formatted(column, v))
 		);
 	}
 
@@ -1858,10 +1849,7 @@
 			unique={filters.choices.unique}
 			empties={filters.choices.empties}
 			format={(v) =>
-				isPrimitive(v.sample)
-					? formatValue(c, v.sample, undefined, s.format, cm.columnHints.get(c))
-							.text
-					: v.key}
+				isPrimitive(v.sample) ? cm.formatted(c, v.sample).text : v.key}
 			current={filters.active.get(c)}
 			onchange={(f) => {
 				filters.set(c, f);
@@ -1981,9 +1969,7 @@
 					<!-- A series reads as its shape and where it ended; every value on hover. -->
 					<Sparkline
 						values={v}
-						format={(n) =>
-							formatValue(c, n, row.cells, s.format, cm.columnHints.get(c))
-								.text}
+						format={(n) => cm.formatted(c, n, row.cells).text}
 					/>
 				{:else if refTarget(v, c)}
 					{@const open =
