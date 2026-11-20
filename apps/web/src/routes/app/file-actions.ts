@@ -29,33 +29,55 @@ export async function confirmRemove(
 }
 
 /**
- * Asks for a new name for `path` and renames it, asking again while the name can't be used.
- * Returns the new path, or undefined when the reader gave up or kept the name.
+ * Asks `question` for a name, starting from `typed`, and hands it to `use`, asking again while the
+ * name can't be used (`use` answers `taken`). Returns what `use` did, or undefined when the reader
+ * gave up or kept `typed`.
  */
-export async function promptRename(
-	ws: Workspace,
-	id: string,
-	path: string
+async function askName(
+	question: string,
+	typed: string,
+	use: (name: string) => Promise<string | 'taken' | undefined>
 ): Promise<string | undefined> {
-	const was = baseName(path);
+	const was = typed;
 	let problem = '';
-	let typed = was;
 	for (;;) {
-		const answer = prompt(
-			[problem, t('folders.renameTo', { name: was })]
-				.filter(Boolean)
-				.join('\n'),
+		const name = prompt(
+			[problem, question].filter(Boolean).join('\n'),
 			typed
-		);
-		const name = answer?.trim();
+		)?.trim();
 		if (!name || name === was) return undefined;
 		typed = name;
 		if (badName(name)) {
 			problem = t('folders.nameInvalid');
 			continue;
 		}
-		const done = await ws.rename(id, path, name);
+		const done = await use(name);
 		if (done !== 'taken') return done;
 		problem = t('folders.nameTaken', { name });
 	}
+}
+
+/**
+ * Asks for a new name for `path` and renames it. Returns the new path, or undefined when the reader
+ * gave up or kept the name.
+ */
+export function promptRename(ws: Workspace, id: string, path: string) {
+	const was = baseName(path);
+	return askName(t('folders.renameTo', { name: was }), was, (name) =>
+		ws.rename(id, path, name)
+	);
+}
+
+/** Asks for a name and makes an empty file or folder of it in `dir`. Returns its path, or undefined when the reader gave up. */
+export function promptCreate(
+	ws: Workspace,
+	id: string,
+	dir: string,
+	kind: 'file' | 'folder'
+) {
+	return askName(
+		t(kind === 'file' ? 'folders.newFileName' : 'folders.newFolderName'),
+		'',
+		(name) => ws.create(id, dir, name, kind)
+	);
 }

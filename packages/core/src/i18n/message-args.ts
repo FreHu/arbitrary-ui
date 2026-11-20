@@ -398,6 +398,10 @@ export interface MessageArgs {
 	'folders.forget': { name: string | number };
 	'folders.nameInvalid': never;
 	'folders.nameTaken': { name: string | number };
+	'folders.newFile': never;
+	'folders.newFileName': never;
+	'folders.newFolder': never;
+	'folders.newFolderName': never;
 	'folders.openFolder': never;
 	'folders.rename': never;
 	'folders.renameTo': { name: string | number };

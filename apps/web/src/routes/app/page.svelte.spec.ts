@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { deleteEntry, listEntries, putEntry } from '#web/workspace/store.ts';
@@ -185,6 +185,31 @@ describe('a folder', { timeout: 60_000 }, () => {
 		await expect
 			.element(page.getByRole('link', { name: 'cities.json' }))
 			.toBeVisible();
+	});
+
+	it('makes a file and a folder in the folder on show, asking their names', async () => {
+		await rememberFolder(FILES);
+		await openApp({ folder: 'page-spec' });
+		const answers = ['made.json', 'drafts'];
+		const asked = vi
+			.spyOn(window, 'prompt')
+			.mockImplementation(() => answers.shift() ?? null);
+		try {
+			await page.getByRole('button', { name: 'New file…' }).click();
+			await expect
+				.element(page.getByRole('link', { name: 'made.json' }))
+				.toBeVisible();
+			await page.getByRole('button', { name: 'New folder…' }).click();
+			await expect
+				.element(page.getByRole('link', { name: 'drafts' }))
+				.toBeVisible();
+			expect(asked.mock.calls.map(([q]) => q)).toEqual([
+				'Name of the new file',
+				'Name of the new folder'
+			]);
+		} finally {
+			asked.mockRestore();
+		}
 	});
 
 	it('shows the way picked under it, kept in the address', async () => {

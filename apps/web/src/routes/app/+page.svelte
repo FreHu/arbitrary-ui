@@ -2061,6 +2061,22 @@
 		{#if first && folders.modesAt && folders.modesAt.id !== HOME_FOLDER}
 			{@const at = folders.modesAt}
 			<div class="folder-bar modes-only modes-foot">
+				{#if folders.changeable}
+					<div class="folder-make">
+						<button
+							class="segment small-label"
+							onclick={() => inBackground(folders.create('file'))}
+						>
+							{t('folders.newFile')}
+						</button>
+						<button
+							class="segment small-label"
+							onclick={() => inBackground(folders.create('folder'))}
+						>
+							{t('folders.newFolder')}
+						</button>
+					</div>
+				{/if}
 				<div
 					class="folder-modes"
 					role="group"
@@ -2829,6 +2845,12 @@
 		.folder-modes {
 			display: flex;
 			flex-shrink: 0;
+		}
+		/* Making a file or folder: at the start of the bar, the modes keep the end. */
+		.folder-make {
+			display: flex;
+			flex-shrink: 0;
+			margin-right: auto;
 		}
 		/* Buttons in a row drawn as one control: here and in LayoutMenu. */
 		.app :global {

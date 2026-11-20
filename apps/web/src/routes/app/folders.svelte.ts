@@ -49,7 +49,7 @@ import {
 	type Workspace
 } from '#web/workspace/workspace.svelte.ts';
 import type { FolderPlace } from './address.ts';
-import { changeFailed } from './file-actions';
+import { changeFailed, promptCreate } from './file-actions';
 import {
 	EXAMPLES_FOLDER,
 	HOME_FOLDER,
@@ -268,6 +268,27 @@ export class Folders {
 			mode
 		};
 	});
+
+	/** Holds the opened folder on show, where files and folders may be made; none on the home page or in the examples. */
+	readonly changeable = $derived(
+		this.onShow
+			&& this.onShow.id !== HOME_FOLDER
+			&& this.onShow.id !== EXAMPLES_FOLDER
+			? this.onShow
+			: undefined
+	);
+
+	/** Asks for a name and makes an empty file or folder of it in the folder on show. */
+	async create(kind: 'file' | 'folder') {
+		const at = this.changeable;
+		if (!at) return;
+		this.failure = undefined;
+		try {
+			await promptCreate(this.ws, at.id, at.dir, kind);
+		} catch (e) {
+			this.failure = changeFailed(e);
+		}
+	}
 
 	/** Builds the menu of a row of what shows: forgetting on the home page, changing files in a folder, none in the examples. */
 	readonly rowActions = $derived.by((): RowActions | undefined => {
