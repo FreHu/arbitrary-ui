@@ -465,32 +465,30 @@
 	.au-chip-good {
 		background-color: var(--color-good-tint);
 		color: var(--color-good-ink);
-		--chip-ring: color-mix(in oklab, var(--color-good-600) 20%, transparent);
+		--chip-ring: color-mix(in oklab, var(--color-good) 20%, transparent);
 	}
 	.au-chip-bad {
 		background-color: var(--color-bad-tint);
 		color: var(--color-bad-ink);
-		--chip-ring: color-mix(in oklab, var(--color-bad-600) 20%, transparent);
+		--chip-ring: color-mix(in oklab, var(--color-bad) 20%, transparent);
 	}
 	.au-chip-warn {
 		background-color: var(--color-warn-tint);
 		color: var(--color-warn-ink);
-		--chip-ring: color-mix(in oklab, var(--color-warn-600) 25%, transparent);
+		--chip-ring: color-mix(in oklab, var(--color-warn) 25%, transparent);
 	}
 	.au-chip-neutral {
 		background-color: var(--color-tint);
 		color: var(--color-ink-soft);
-		--chip-ring: color-mix(in oklab, var(--color-neutral-500) 20%, transparent);
+		--chip-ring: color-mix(in oklab, var(--color-muted) 20%, transparent);
 	}
-	/* A chip coloured by its text's hue (--h), for values with no tone of their own. */
+	/* A chip coloured by its text's hue (--h), for values with no tone of their own: the hue mixed
+	   into the surface and the ink as a meaning's chip is, so it sits in any theme, light or dark. */
 	.au-chip-hue {
-		background: oklch(0.95 0.04 var(--h));
-		color: oklch(0.4 0.1 var(--h));
-		--chip-ring: oklch(0.6 0.1 var(--h) / 0.25);
-	}
-	[data-theme='dark'] .au-chip-hue {
-		background: oklch(0.28 0.06 var(--h));
-		color: oklch(0.86 0.08 var(--h));
+		--hue: oklch(0.6 0.14 var(--h));
+		background: color-mix(in oklab, var(--hue) 16%, var(--color-surface));
+		color: color-mix(in oklab, var(--hue) 55%, var(--color-ink));
+		--chip-ring: color-mix(in oklab, var(--hue) 30%, transparent);
 	}
 	/* Code coloured by what each piece is: a markdown code block, a query in a string. */
 	.au-syntax-keyword,
@@ -934,25 +932,25 @@
 				var(--scale-bg, linear-gradient(transparent, transparent));
 			--hover-cell: var(
 				--cell-hover,
-				color-mix(in oklab, var(--color-accent-500) 10%, transparent)
+				color-mix(in oklab, var(--color-accent) 10%, transparent)
 			);
 		}
 	}
 
 	/* Selection mode: selected rows washed, the keyboard's row outlined. */
 	.au-selected > td {
-		--wash: color-mix(in oklab, var(--color-accent-500) 12%, transparent);
+		--wash: color-mix(in oklab, var(--color-accent) 12%, transparent);
 	}
 	.au-active > td {
 		box-shadow:
-			inset 0 1px 0 var(--color-accent-500),
-			inset 0 -1px 0 var(--color-accent-500);
+			inset 0 1px 0 var(--color-accent-solid),
+			inset 0 -1px 0 var(--color-accent-solid);
 	}
 	.au-active > td:first-child {
 		box-shadow:
-			inset 2px 0 0 var(--color-accent-500),
-			inset 0 1px 0 var(--color-accent-500),
-			inset 0 -1px 0 var(--color-accent-500);
+			inset 2px 0 0 var(--color-accent-solid),
+			inset 0 1px 0 var(--color-accent-solid),
+			inset 0 -1px 0 var(--color-accent-solid);
 	}
 	.au-selected,
 	.au-active {
@@ -960,23 +958,16 @@
 	}
 	/*
  * The { } and [ ] around an expandable cell's label: a hint of its shape, quiet by its hue
- * rather than faint, as faint text falls under WCAG's 4.5:1. The lightest accent that passes.
+ * rather than faint, as faint text falls under WCAG's 4.5:1. Deeper toward the text when open.
  */
 	.au-bracket {
 		font-family: var(--font-mono);
 		font-size: 0.85em;
-		color: var(--color-accent-700);
+		color: var(--color-accent);
 	}
 	.au-expand:hover .au-bracket,
 	.au-expand[aria-expanded='true'] .au-bracket {
-		color: var(--color-accent-800);
-	}
-	[data-theme='dark'] .au-bracket {
-		color: var(--color-accent-600);
-	}
-	[data-theme='dark'] .au-expand:hover .au-bracket,
-	[data-theme='dark'] .au-expand[aria-expanded='true'] .au-bracket {
-		color: var(--color-accent-400);
+		color: var(--color-key);
 	}
 
 	/* Scrolling a row into view stops short of the sticky header and totals. */
@@ -986,7 +977,7 @@
 
 	.au-table-box {
 		--edge-bg: var(--color-subtle);
-		--edge-line: var(--color-neutral-200);
+		--edge-line: var(--color-line);
 		--body-bg: var(--color-canvas);
 		/* Positioned, so it clips what's absolutely positioned inside it too: hidden screen-reader
 	   text in a far-right column otherwise stretched the whole page sideways. */
@@ -1016,9 +1007,6 @@
 	/* Maximized: the window's height, less the overlay's padding and the toolbar above. */
 	.au-table-box.maximized {
 		max-height: calc(100vh - 5rem);
-	}
-	[data-theme='dark'] .au-table-box {
-		--edge-line: var(--color-neutral-800);
 	}
 	/* A table that is a section's whole content takes its full width: the section's card, or its
    guide line further down, frames it, so it has no frame of its own and reaches past the inset

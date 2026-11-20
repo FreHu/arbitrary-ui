@@ -231,7 +231,7 @@
 			width: 1px;
 			background-color: color-mix(
 				in oklab,
-				var(--color-neutral-400) 60%,
+				var(--color-faint) 60%,
 				transparent
 			);
 			pointer-events: none;

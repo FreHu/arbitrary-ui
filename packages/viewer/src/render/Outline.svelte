@@ -808,10 +808,7 @@
 			font-style: italic;
 		}
 		.key {
-			color: var(--color-accent-800);
-		}
-		:global([data-theme='dark']) .key {
-			color: var(--color-accent-300);
+			color: var(--color-key);
 		}
 		/* The colon by CSS: in the markup, the formatter would part it from the key. */
 		.named {
@@ -849,7 +846,7 @@
 		from {
 			background-color: color-mix(
 				in oklab,
-				var(--color-accent-500) 25%,
+				var(--color-accent) 25%,
 				transparent
 			);
 		}

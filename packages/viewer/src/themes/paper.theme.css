@@ -3,49 +3,29 @@
 /*
  * A theme is CSS for the preview, applied after the default look and before a file's own CSS.
  * It is nested inside the preview's root (.au-root): `&` is that root, other rules reach what's
- * inside it. The preview's colours come from variables, so most of a theme is these, on `&`; a host
- * that shows more than the preview (the web app's header, sidebar and editor) takes them too:
- *   --color-neutral-50 … --color-neutral-950   the neutral scale: surfaces, borders, text
- *   --color-accent-50 … --color-accent-950     the accent: links, selection, active controls
- *   --color-good-*, -bad-*, -warn-*, -info-*   what a value means: good, bad, a warning, a note
- *   --cat-1 … --cat-8, --cat-other             chart colours
- *   --scale-pos, --scale-neg                   colour scales
- * Dark mode reads further down the same scales, so a scale set once serves both. Roles pick a
- * step of a scale and can be set on their own: --color-canvas, -surface (tables and cards),
- * -subtle, -tint, -line-faint, -line, -line-strong, -ink, -ink-soft, -muted, -faint, -accent,
- * -accent-solid, -accent-soft, -accent-line, -on-accent, and for each meaning -good, -good-tint,
- * -bad-soft, -warn-ink, -changed, -added, -removed and the rest (tokens.css has them all, with
- * their defaults). A role set in `&`
- * applies to dark mode too; the dark version goes in `:root[data-theme='dark'] & { … }`.
+ * inside it. Most of a theme is a few colours on `&`; every other colour is mixed from them
+ * (tokens.css), and a host that shows more than the preview (the web app's header, sidebar and
+ * editor) takes them too:
+ *   --color-canvas       the page
+ *   --color-ink          text
+ *   --color-accent       links, selection, active controls, filled buttons, focus
+ *   --color-on-accent    text on a filled accent button (white by default)
+ *   --color-good, -bad, -warn, -info    what a value means (optional)
+ *   --cat-1 … --cat-8, --cat-other, --scale-pos, --scale-neg    chart colours (optional)
+ * Each in `&` for light and again in `:root[data-theme='dark'] & { … }` for dark; one set only in
+ * `&` serves both. Any mixed role can be set too, where the mix isn't what the theme wants:
+ * --color-surface (tables and cards), -subtle, -tint, -line, -muted, -accent-soft, -good-tint and
+ * the rest (tokens.css lists them).
  */
 
 & {
 	font-family:
 		Charter, 'Bitstream Charter', 'Sitka Text', Cambria, Georgia, serif;
 	background: var(--color-canvas);
+	--color-canvas: #fbf8f1;
 	--color-surface: #fffdf7;
-	--color-neutral-50: #fbf8f1;
-	--color-neutral-100: #f3eee2;
-	--color-neutral-200: #e6dfcf;
-	--color-neutral-300: #d2c8b3;
-	--color-neutral-400: #a89c85;
-	--color-neutral-500: #74684f;
-	--color-neutral-600: #5f5443;
-	--color-neutral-700: #4a4134;
-	--color-neutral-800: #362f26;
-	--color-neutral-900: #241f19;
-	--color-neutral-950: #16120e;
-	--color-accent-50: #fdf3ec;
-	--color-accent-100: #fae3d3;
-	--color-accent-200: #f3c4a6;
-	--color-accent-300: #e99f74;
-	--color-accent-400: #db7a4a;
-	--color-accent-500: #c45f2e;
-	--color-accent-600: #a54b22;
-	--color-accent-700: #843c1d;
-	--color-accent-800: #66301a;
-	--color-accent-900: #4d2516;
-	--color-accent-950: #2d140b;
+	--color-ink: #241f19;
+	--color-accent: #843c1d;
 	--cat-surface: #fbf8f1;
 	--cat-1: #a54b22;
 	--cat-2: #3f6e8c;
@@ -58,11 +38,14 @@
 	--cat-other: #a89c85;
 	--scale-pos: #3f6e8c;
 	--scale-neg: #b5443c;
-	--color-code: var(--color-accent-800);
 }
 
 :root[data-theme='dark'] & {
+	--color-canvas: #16120e;
 	--color-surface: #1c1813;
+	--color-ink: #f3eee2;
+	--color-accent: #db7a4a;
+	--color-on-accent: #16120e;
 	--cat-surface: #16120e;
 	--cat-1: #db7a4a;
 	--cat-2: #6f9ebd;
@@ -75,5 +58,4 @@
 	--cat-other: #74684f;
 	--scale-pos: #6f9ebd;
 	--scale-neg: #d9695f;
-	--color-code: var(--color-accent-300);
 }

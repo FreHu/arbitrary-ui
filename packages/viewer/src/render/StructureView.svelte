@@ -644,7 +644,7 @@
 			text-overflow: ellipsis;
 			white-space: nowrap;
 			font-weight: 600;
-			color: var(--color-accent-800);
+			color: var(--color-key);
 		}
 		.hits {
 			margin-left: auto;
@@ -655,10 +655,7 @@
 			font-family: var(--font-sans);
 			line-height: 1rem;
 			font-variant-numeric: tabular-nums;
-			color: var(--color-accent-800);
-		}
-		:global([data-theme='dark']) :is(.key, .hits) {
-			color: var(--color-accent-300);
+			color: var(--color-key);
 		}
 		.aside {
 			flex-shrink: 0;
@@ -749,7 +746,7 @@
 		}
 		@keyframes au-structure-flash {
 			from {
-				box-shadow: 0 0 0 3px var(--color-accent-500);
+				box-shadow: 0 0 0 3px var(--color-accent-solid);
 			}
 		}
 	}

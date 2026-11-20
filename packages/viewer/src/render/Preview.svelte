@@ -619,10 +619,10 @@
 		}
 		@keyframes au-flash {
 			from {
-				box-shadow: 0 0 0 2px var(--color-accent-500);
+				box-shadow: 0 0 0 2px var(--color-accent-solid);
 				background-color: color-mix(
 					in oklab,
-					var(--color-accent-500) 18%,
+					var(--color-accent) 18%,
 					transparent
 				);
 			}

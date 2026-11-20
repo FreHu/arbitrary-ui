@@ -463,57 +463,54 @@ A theme restyles the preview, and its colours carry to the page around it: the w
 - Your own: put a `name.theme.css` in a folder you opened, and the display settings list it under that folder's name. The page reads it again when you switch back to it.
 - The first comment names the theme in the picker; what follows a colon is its tooltip.
 
-A theme is the same kind of CSS as the CSS tab. Most of it is variables on `&`:
+A theme is the same kind of CSS as the CSS tab. Most of it is a few colours on `&`; every other colour of the preview is mixed from them:
 
-| Variable                                     | Drives                                                        |
-| -------------------------------------------- | ------------------------------------------------------------- |
-| `--color-neutral-50` … `--color-neutral-950` | The neutral scale: surfaces, borders, text                    |
-| `--color-accent-50` … `--color-accent-950`   | The accent: links, selection, active controls                 |
-| `--color-good-50` … `--color-good-950`       | Good: yes, a good chip, a number that went up                 |
-| `--color-bad-50` … `--color-bad-950`         | Bad: errors, invalid values, a number that went down          |
-| `--color-warn-50` … `--color-warn-950`       | Warnings, and where compared files differ                     |
-| `--color-info-50` … `--color-info-950`       | What the app worked out: calculated columns, JSON in a string |
-| `--cat-1` … `--cat-8`, `--cat-other`         | Chart colours (`--cat-surface` is what they sit on)           |
-| `--scale-pos`, `--scale-neg`                 | Colour scales: above and below zero                           |
-| `--cell-hover`                               | The tint on the table cell under the pointer                  |
+| Variable                                                      | Drives                                                                                                                                                                              |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--color-canvas`                                              | The page, behind everything                                                                                                                                                         |
+| `--color-ink`                                                 | Text                                                                                                                                                                                |
+| `--color-accent`                                              | Links, selection, active controls, filled buttons, focus                                                                                                                            |
+| `--color-on-accent`                                           | Text on a filled accent button (white, or the page in dark mode, by default)                                                                                                        |
+| `--color-good`, `--color-bad`, `--color-warn`, `--color-info` | What a value means: yes and a number that went up; errors, invalid values and a number that went down; warnings and where compared files differ; what the app worked out (optional) |
+| `--cat-1` … `--cat-8`, `--cat-other`                          | Chart colours (`--cat-surface` is what they sit on; optional)                                                                                                                       |
+| `--scale-pos`, `--scale-neg`                                  | Colour scales: above and below zero (optional)                                                                                                                                      |
+| `--cell-hover`                                                | The tint on the table cell under the pointer (optional)                                                                                                                             |
 
-The scales are named for what they mean, not their hue, so a theme for readers who can't tell red from green sets `--color-good-*` to a blue and leaves the rest. Dark mode reads further down the same scales, so a scale set once serves both. For finer control, set a role on its own; each picks a step of a scale, a different one in dark mode:
+The meanings are named for what they mean, not their hue, so a theme for readers who can't tell red from green sets `--color-good` to a blue and leaves the rest. Each colour set in `&` serves dark mode too; give it its dark value in `:root[data-theme='dark'] & { … }`.
 
-| Role                                                            | Light → dark                                               | Drives                                              |
-| --------------------------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------- |
-| `--color-canvas`                                                | neutral 50→950                                             | Behind everything                                   |
-| `--color-surface`                                               | white → 900                                                | Tables, cards, menus                                |
-| `--color-subtle`, `--color-tint`                                | 50→900, 100→800                                            | Table heads; hover, chips, code                     |
-| `--color-code-background`, `--color-code`                       | `--color-tint`, accent 900→300                             | Code inside a line of markdown text                 |
-| `--color-line-faint`, `--color-line`, `--color-line-strong`     | 100→800, 200→700, 300→600                                  | Borders and rules                                   |
-| `--color-ink`, `--color-ink-soft`                               | 900→100, 700→300                                           | Text                                                |
-| `--color-muted`, `--color-faint`                                | 500→400, 400→600                                           | Secondary text; placeholders, icons                 |
-| `--color-accent`, `--color-accent-solid`                        | accent 700→400, 600→500                                    | Links; filled controls, focus                       |
-| `--color-accent-soft`, `--color-accent-line`                    | accent 50→950, 300→800                                     | Selected items, their border                        |
-| `--color-on-accent`                                             | white → neutral 950                                        | Text on filled controls                             |
-| `--color-good`, `--color-bad`, `--color-warn`                   | 700→400                                                    | Text and icons that carry the meaning               |
-| `--color-info`, `--color-bad-solid`                             | info 600→400, bad 600→400                                  | A calculated column's icon; an invalid value's flag |
-| `--color-bad-soft`, `--color-warn-soft`                         | 50→950                                                     | Error and warning strips                            |
-| `--color-good-tint`, `-bad-tint`, `-warn-tint`, `-info-tint`    | 100→950                                                    | Chips and badges                                    |
-| `--color-good-ink`, `-bad-ink`, `-info-ink`; `--color-warn-ink` | 800→300; 900→300                                           | Text on a strip, a chip or a badge                  |
-| `--color-bad-line`, `--color-warn-line`                         | 300→800                                                    | A strip's border                                    |
-| `--color-changed`                                               | warn 400                                                   | A row that differs, the cells that do               |
-| `--color-changed-soft`, `-tint`, `-ink`, `-line`                | warn, as the warn roles                                    | Differences only, the badges counting them          |
-| `--color-added`, `--color-removed`                              | good 700→400, bad 700→400                                  | A number that went up or down; a value struck out   |
-| `--color-syntax-string`, `-number`, `-boolean`                  | good 700→400, warn 700→300, info 700→300                   | The outline's values by type, and coloured code     |
-| `--color-syntax-keyword`, `-function`, `-type`, `-variable`     | accent 700→400, info 700→300, accent 800→300, warn 800→400 | Coloured code                                       |
+Every other colour is a role mixed from these, so a theme gets them for free. Where a mix isn't what a theme wants, it sets the role itself:
 
-A role set in `&` applies to dark mode too; give it its dark value in the dark block.
+| Role                                                                      | Mixed from                                                    | Drives                                              |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------- |
+| `--color-surface`                                                         | the canvas, lifted toward white (dark: toward the ink)        | Tables, cards, menus                                |
+| `--color-subtle`, `--color-tint`                                          | the surface with 3% and 6% of the ink                         | Table heads; hover, chips, code                     |
+| `--color-line-faint`, `--color-line`, `--color-line-strong`               | the surface with 7%, 13% and 24% of the ink                   | Borders and rules                                   |
+| `--color-ink-soft`, `--color-muted`, `--color-faint`                      | the ink at 82%, 64% and 42% over the surface                  | Softer text; secondary text; placeholders and icons |
+| `--color-accent-solid`                                                    | the accent                                                    | Filled controls, focus                              |
+| `--color-accent-soft`, `--color-accent-line`                              | the accent at 12% and 40% over the surface                    | Selected items, their border                        |
+| `--color-code-background`, `--color-code`, `--color-key`                  | the tint; the accent deepened toward the ink                  | Code inside a line of markdown text; keys           |
+| `--color-good-tint`, `-bad-tint`, `-warn-tint`, `-info-tint`              | the meaning at 15% over the surface                           | Chips and badges                                    |
+| `--color-good-ink`, `-bad-ink`, `-warn-ink`, `-info-ink`                  | the meaning at 65% with the ink                               | Text on a strip, a chip or a badge                  |
+| `--color-bad-soft`, `--color-warn-soft`; `--color-bad-line`, `-warn-line` | the meaning at 7% and 40% over the surface                    | Error and warning strips; their border              |
+| `--color-bad-solid`                                                       | bad                                                           | An invalid value's flag                             |
+| `--color-changed`, and its `-soft`, `-tint`, `-ink`, `-line`              | warn, lighter; warn's                                         | A row that differs, the cells that do, the badges   |
+| `--color-added`, `--color-removed`                                        | good, bad                                                     | A number that went up or down; a value struck out   |
+| `--color-syntax-string`, `-number`, `-boolean`                            | good, warn, info                                              | The outline's values by type, and coloured code     |
+| `--color-syntax-keyword`, `-function`, `-type`, `-variable`               | the accent, info, the accent and warn deepened toward the ink | Coloured code                                       |
 
 ```css
 /* Ocean: deep blues. */
 & {
-	--color-accent-600: #0b5cad;
-	--color-surface: #f4f9ff;
+	--color-canvas: #f4f9ff;
+	--color-ink: #0b1a2a;
+	--color-accent: #0b5cad;
 	background: var(--color-canvas);
 }
 :root[data-theme='dark'] & {
-	--color-surface: #0b1a2a;
+	--color-canvas: #0b1a2a;
+	--color-ink: #e6f0fa;
+	--color-accent: #6fb0f0;
+	--color-on-accent: #0b1a2a;
 }
 .au-th {
 	letter-spacing: 0.04em;

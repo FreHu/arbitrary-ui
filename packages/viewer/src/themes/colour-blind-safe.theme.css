@@ -5,9 +5,9 @@
  * set ("Color Universal Design: how to make figures and presentations that are friendly to
  * colorblind people", Masataka Okabe and Kei Ito, 2002): good is their blue, bad their
  * vermillion, a warning their orange, a note their bluish green, the accent their reddish purple;
- * the charts take all eight. Each scale keeps its hue and steps its OKLCH lightness, so a step's
- * contrast is about the same in every meaning. Where two meanings' hues look alike to a reader
- * (a warning's orange and a note's green, without red or green cones), they sit a step apart.
+ * the charts take all eight. Each is darkened (light) or lightened (dark) to the same contrast
+ * against the page. Where two meanings' hues look alike to a reader (a warning's orange and a
+ * note's green, without red or green cones), they sit apart in lightness too.
  * themes/accessible.svelte.spec.ts holds it to WCAG 2.2 AA in light and dark (4.5:1 for text,
  * 3:1 for large text and for marks that carry meaning) and keeps the meanings apart as
  * protanopia, deuteranopia and tritanopia see them.
@@ -15,78 +15,23 @@
 
 & {
 	background: var(--color-canvas);
-	--color-neutral-50: #f8fafe;
-	--color-neutral-100: #f2f3f7;
-	--color-neutral-200: #e4e6ea;
-	--color-neutral-300: #d2d4d8;
-	--color-neutral-400: #8a8c8f;
-	--color-neutral-500: #67696c;
-	--color-neutral-600: #515255;
-	--color-neutral-700: #3e4042;
-	--color-neutral-800: #202224;
-	--color-neutral-900: #17181b;
-	--color-neutral-950: #090a0c;
-	--color-accent-50: #fff3f9;
-	--color-accent-100: #fee5f1;
-	--color-accent-200: #fecce5;
-	--color-accent-300: #f7aad4;
-	--color-accent-400: #e588bc;
-	--color-accent-500: #c86ea1;
-	--color-accent-600: #ac5487;
-	--color-accent-700: #903f6f;
-	--color-accent-800: #763059;
-	--color-accent-900: #5e2346;
-	--color-accent-950: #40132e;
-	--color-good-50: #f0f8ff;
-	--color-good-100: #deefff;
-	--color-good-200: #bee1ff;
-	--color-good-300: #91cdfe;
-	--color-good-400: #4db3ff;
-	--color-good-500: #2c98e2;
-	--color-good-600: #017ec3;
-	--color-good-700: #02669f;
-	--color-good-800: #005181;
-	--color-good-900: #003f66;
-	--color-good-950: #002944;
-	--color-bad-50: #fef4f0;
-	--color-bad-100: #ffe7dc;
-	--color-bad-200: #ffd1bb;
-	--color-bad-300: #ffb189;
-	--color-bad-400: #ff843d;
-	--color-bad-500: #e46501;
-	--color-bad-600: #be5300;
-	--color-bad-700: #9b4201;
-	--color-bad-800: #7d3400;
-	--color-bad-900: #632800;
-	--color-bad-950: #421800;
-	--color-warn-50: #fff5e8;
-	--color-warn-100: #feeacd;
-	--color-warn-200: #fdd59b;
-	--color-warn-300: #f8b952;
-	--color-warn-400: #e19b04;
-	--color-warn-500: #bf8404;
-	--color-warn-600: #9e6c00;
-	--color-warn-700: #815700;
-	--color-warn-800: #684501;
-	--color-warn-900: #513600;
-	--color-warn-950: #362200;
-	--color-info-50: #edfbf4;
-	--color-info-100: #d8f5e7;
-	--color-info-200: #b0ecd1;
-	--color-info-300: #77ddb4;
-	--color-info-400: #31c795;
-	--color-info-500: #03aa7c;
-	--color-info-600: #038d66;
-	--color-info-700: #037f5c;
-	--color-info-800: #025c41;
-	--color-info-900: #014832;
-	--color-info-950: #002f20;
-	/* A warning and a note, a step apart in lightness as well as hue: a reader without red or
-	   green cones sees these two hues alike. */
-	--color-warn: var(--color-warn-800);
-	--color-info: var(--color-info-700);
+	--color-canvas: #f8fafe;
+	--color-ink: #17181b;
+	--color-accent: #903f6f;
+	--color-good: #02669f;
+	--color-bad: #9b4201;
+	/* A warning and a note, apart in lightness as well as hue: a reader without red or green
+	   cones sees these two hues alike. */
+	--color-warn: #684501;
+	--color-info: #037f5c;
 	/* The mark on a row that differs is a part that carries meaning: 3:1 against the table. */
-	--color-changed: var(--color-warn-600);
+	--color-changed: #9e6c00;
+	/* Icons that must be seen: 3:1 on every surface. */
+	--color-faint: color-mix(
+		in oklab,
+		var(--color-ink) 50%,
+		var(--color-surface)
+	);
 	--cat-surface: #f8fafe;
 	/* Okabe–Ito, darkened where the original is under 3:1 on a light surface. Their sky blue and
 	   yellow come last: on light they are below 3:1. */
@@ -104,11 +49,15 @@
 }
 
 :root[data-theme='dark'] & {
-	/* Icons that must be seen, at 3:1 on the dark table. */
-	--color-faint: var(--color-neutral-500);
-	--color-warn: var(--color-warn-400);
-	--color-info: var(--color-info-400);
-	--color-changed: var(--color-warn-400);
+	--color-canvas: #090a0c;
+	--color-ink: #f2f3f7;
+	--color-accent: #e588bc;
+	--color-on-accent: #090a0c;
+	--color-good: #4db3ff;
+	--color-bad: #ff843d;
+	--color-warn: #e19b04;
+	--color-info: #31c795;
+	--color-changed: #e19b04;
 	--cat-surface: #090a0c;
 	--cat-1: #56b4e9;
 	--cat-2: #d55e00;
@@ -125,7 +74,7 @@
 
 /* A differing cell keeps the light wash: the darker mark colour would wash its text under 4.5:1. */
 .au-diff {
-	--wash: color-mix(in oklab, var(--color-warn-400) 14%, transparent);
+	--wash: color-mix(in oklab, #e19b04 14%, transparent);
 }
 
 /* The brackets around a list or an object say which it is: text, at 4.5:1. */

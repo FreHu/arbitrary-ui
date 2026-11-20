@@ -367,10 +367,7 @@
 			color: var(--color-ink-soft);
 		}
 		.text .key {
-			color: var(--color-accent-800);
-		}
-		:global([data-theme='dark']) .text .key {
-			color: var(--color-accent-300);
+			color: var(--color-key);
 		}
 		.text .string {
 			color: var(--color-syntax-string);

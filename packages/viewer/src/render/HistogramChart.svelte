@@ -242,12 +242,9 @@
 		.hist {
 			position: relative;
 			--hist-bar: var(--cat-1);
-			--hist-grid: var(--color-neutral-200);
+			--hist-grid: var(--color-line);
 			--hist-axis: var(--color-faint);
 			--hist-text: var(--color-muted);
-		}
-		:global([data-theme='dark']) .hist {
-			--hist-grid: var(--color-neutral-800);
 		}
 		.header {
 			margin-bottom: 0.25rem;

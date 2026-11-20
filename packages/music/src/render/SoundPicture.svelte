@@ -205,7 +205,11 @@
 			color: color-mix(in oklab, var(--color-white) 70%, transparent);
 		}
 		.sung {
-			--lyric-lit: var(--color-accent-300);
+			--lyric-lit: color-mix(
+				in oklab,
+				var(--color-accent) 55%,
+				var(--color-white)
+			);
 			pointer-events: none;
 			position: absolute;
 			inset-inline: 2rem;

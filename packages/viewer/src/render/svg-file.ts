@@ -18,6 +18,32 @@ const PROPERTIES = [
 	'fill-opacity'
 ];
 
+/** Lists the properties holding a colour, written as plain sRGB (see `srgb`). */
+const COLOURS = new Set(['fill', 'stroke']);
+
+let pixel: CanvasRenderingContext2D | null | undefined;
+
+/**
+ * Turns a CSS colour into `rgb()` or `rgba()`, by painting it: the page's colours are mixed in
+ * OKLab (tokens.css), which many programs that open an SVG file can't read. Leaves `none`, a
+ * `url(…)` and anything unpaintable as it is.
+ */
+export function srgb(colour: string): string {
+	if (!colour || colour === 'none' || colour.startsWith('url(')) return colour;
+	pixel ??= document
+		.createElement('canvas')
+		.getContext('2d', { willReadFrequently: true });
+	if (!pixel) return colour;
+	pixel.canvas.width = pixel.canvas.height = 1;
+	pixel.clearRect(0, 0, 1, 1);
+	pixel.fillStyle = colour;
+	pixel.fillRect(0, 0, 1, 1);
+	const [r, g, b, a] = pixel.getImageData(0, 0, 1, 1).data;
+	return a === 255
+		? `rgb(${r}, ${g}, ${b})`
+		: `rgba(${r}, ${g}, ${b}, ${Math.round((a / 255) * 1000) / 1000})`;
+}
+
 /** Turns `svg` into a file: its own namespace, its look written in, as the page shows it now. */
 export const svgFile = (svg: SVGSVGElement): string =>
 	new XMLSerializer().serializeToString(standaloneSvg(svg));
@@ -36,7 +62,10 @@ export function standaloneSvg(svg: SVGSVGElement): SVGSVGElement {
 		target.removeAttribute('class');
 		target.setAttribute(
 			'style',
-			PROPERTIES.map((p) => `${p}:${style.getPropertyValue(p)}`).join(';')
+			PROPERTIES.map((p) => {
+				const value = style.getPropertyValue(p);
+				return `${p}:${COLOURS.has(p) ? srgb(value) : value}`;
+			}).join(';')
 		);
 	});
 	copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');

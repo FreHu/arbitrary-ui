@@ -5,7 +5,7 @@ import { copyImage, copyText } from './clipboard';
 import { inBackground } from './in-background';
 import { downloadFile } from './download';
 import { takeAlong, type MenuItem } from './menu';
-import { standaloneSvg } from './svg-file';
+import { srgb, standaloneSvg } from './svg-file';
 
 const NS = 'http://www.w3.org/2000/svg';
 const PAD = 12;
@@ -82,7 +82,7 @@ export function chartSvg(figure: HTMLElement): SVGSVGElement | undefined {
 		'style',
 		`font-family:${style.fontFamily};font-size:${style.fontSize}`
 	);
-	const ink = style.color;
+	const ink = srgb(style.color);
 	const add = (name: string, attrs: Record<string, string | number>) => {
 		const el = document.createElementNS(NS, name);
 		for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
@@ -92,7 +92,7 @@ export function chartSvg(figure: HTMLElement): SVGSVGElement | undefined {
 	add('rect', {
 		width: total.width,
 		height: total.height,
-		fill: style.getPropertyValue('--color-surface').trim() || 'white'
+		fill: srgb(style.getPropertyValue('--color-surface').trim()) || 'white'
 	});
 	if (title)
 		add('text', {
@@ -115,7 +115,7 @@ export function chartSvg(figure: HTMLElement): SVGSVGElement | undefined {
 					width: SWATCH,
 					height: SWATCH,
 					rx: 2,
-					fill: item.colour
+					fill: srgb(item.colour)
 				});
 			add('text', {
 				x: PAD + at + SWATCH + 6,

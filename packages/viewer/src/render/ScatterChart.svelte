@@ -276,7 +276,7 @@
 			stroke: var(--color-line);
 		}
 		.tick {
-			fill: var(--color-neutral-500);
+			fill: var(--color-muted);
 			font-size: 10px;
 			font-variant-numeric: tabular-nums;
 		}

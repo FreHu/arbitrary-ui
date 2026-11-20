@@ -342,16 +342,13 @@
 	@layer reset, base, components;
 	@layer components {
 		.roll {
-			--grid: var(--color-neutral-200);
+			--grid: var(--color-line);
 			display: flex;
 			flex-direction: column;
 			gap: 0.5rem;
 			width: 100%;
 			min-width: 0;
 			color: var(--color-ink);
-		}
-		:global([data-theme='dark']) .roll {
-			--grid: var(--color-neutral-800);
 		}
 		.caption {
 			display: flex;

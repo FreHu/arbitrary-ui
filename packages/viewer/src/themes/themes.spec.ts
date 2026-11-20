@@ -11,14 +11,16 @@ describe('themes', () => {
 			description: undefined
 		});
 	});
-	it('show by their surface, accent and first chart colour, the default where unset', () => {
-		expect(
-			swatch('& { --color-neutral-50: #fbf8f1; --cat-1: #a54b22; }')
-		).toEqual(['#fbf8f1', '#0284c7', '#a54b22']);
+	it('show by their page, accent and first chart colour, the default where unset', () => {
+		expect(swatch('& { --color-canvas: #fbf8f1; --cat-1: #a54b22; }')).toEqual([
+			'#fbf8f1',
+			'oklch(50% 0.134 242.749)',
+			'#a54b22'
+		]);
 		// The light version: the first value wins over a dark one later in the file.
 		expect(
 			swatch(
-				'& { --color-accent-600: #111; } :root[data-theme=dark] & { --color-accent-600: #eee; }'
+				'& { --color-accent: #111; } :root[data-theme=dark] & { --color-accent: #eee; }'
 			)[1]
 		).toBe('#111');
 	});

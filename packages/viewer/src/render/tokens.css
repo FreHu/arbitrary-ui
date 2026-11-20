@@ -68,212 +68,216 @@
 
 		--color-white: #fff;
 		--color-black: #000;
-
-		/* Six scales a theme can re-tune; dark mode reads further down the same scale. */
-		--color-neutral-50: oklch(98.5% 0 none);
-		--color-neutral-100: oklch(96.7% 0.001 286.375);
-		--color-neutral-200: oklch(92% 0.004 286.32);
-		--color-neutral-300: oklch(87.1% 0.006 286.286);
-		--color-neutral-400: oklch(70.5% 0.015 286.067);
-		--color-neutral-500: oklch(55.2% 0.016 285.938);
-		--color-neutral-600: oklch(44.2% 0.017 285.786);
-		--color-neutral-700: oklch(37% 0.013 285.805);
-		--color-neutral-800: oklch(27.4% 0.006 286.033);
-		--color-neutral-900: oklch(21% 0.006 285.885);
-		--color-neutral-950: oklch(14.1% 0.005 285.823);
-
-		--color-accent-50: oklch(97.7% 0.013 236.62);
-		--color-accent-100: oklch(95.1% 0.026 236.824);
-		--color-accent-200: oklch(90.1% 0.058 230.902);
-		--color-accent-300: oklch(82.8% 0.111 230.318);
-		--color-accent-400: oklch(74.6% 0.16 232.661);
-		--color-accent-500: oklch(68.5% 0.169 237.323);
-		--color-accent-600: oklch(58.8% 0.158 241.966);
-		--color-accent-700: oklch(50% 0.134 242.749);
-		--color-accent-800: oklch(44.3% 0.11 240.79);
-		--color-accent-900: oklch(39.1% 0.09 240.876);
-		--color-accent-950: oklch(29.3% 0.066 243.157);
-
-		/* What a value means: good, bad, a warning, a note. Named for the meaning, not the hue, so
-		   a theme can recolour one (blue for good, for a reader who can't tell red from green). */
-		--color-good-50: oklch(97.9% 0.021 166.113);
-		--color-good-100: oklch(95% 0.052 163.051);
-		--color-good-200: oklch(90.5% 0.093 164.15);
-		--color-good-300: oklch(84.5% 0.143 164.978);
-		--color-good-400: oklch(76.5% 0.177 163.223);
-		--color-good-500: oklch(69.6% 0.17 162.48);
-		--color-good-600: oklch(59.6% 0.145 163.225);
-		--color-good-700: oklch(50.8% 0.118 165.612);
-		--color-good-800: oklch(43.2% 0.095 166.913);
-		--color-good-900: oklch(37.8% 0.077 168.94);
-		--color-good-950: oklch(26.2% 0.051 172.552);
-
-		--color-bad-50: oklch(97.1% 0.013 17.38);
-		--color-bad-100: oklch(93.6% 0.032 17.717);
-		--color-bad-200: oklch(88.5% 0.062 18.334);
-		--color-bad-300: oklch(80.8% 0.114 19.571);
-		--color-bad-400: oklch(70.4% 0.191 22.216);
-		--color-bad-500: oklch(63.7% 0.237 25.331);
-		--color-bad-600: oklch(57.7% 0.245 27.325);
-		--color-bad-700: oklch(50.5% 0.213 27.518);
-		--color-bad-800: oklch(44.4% 0.177 26.899);
-		--color-bad-900: oklch(39.6% 0.141 25.723);
-		--color-bad-950: oklch(25.8% 0.092 26.042);
-
-		--color-warn-50: oklch(98.7% 0.022 95.277);
-		--color-warn-100: oklch(96.2% 0.059 95.617);
-		--color-warn-200: oklch(92.4% 0.12 95.746);
-		--color-warn-300: oklch(87.9% 0.169 91.605);
-		--color-warn-400: oklch(82.8% 0.189 84.429);
-		--color-warn-500: oklch(76.9% 0.188 70.08);
-		--color-warn-600: oklch(66.6% 0.179 58.318);
-		--color-warn-700: oklch(55.5% 0.163 48.998);
-		--color-warn-800: oklch(47.3% 0.137 46.201);
-		--color-warn-900: oklch(41.4% 0.112 45.904);
-		--color-warn-950: oklch(27.9% 0.077 45.635);
-
-		--color-info-50: oklch(96.9% 0.016 293.756);
-		--color-info-100: oklch(94.3% 0.029 294.588);
-		--color-info-200: oklch(89.4% 0.057 293.283);
-		--color-info-300: oklch(81.1% 0.111 293.571);
-		--color-info-400: oklch(70.2% 0.183 293.541);
-		--color-info-500: oklch(60.6% 0.25 292.717);
-		--color-info-600: oklch(54.1% 0.281 293.009);
-		--color-info-700: oklch(49.1% 0.27 292.581);
-		--color-info-800: oklch(43.2% 0.232 292.759);
-		--color-info-900: oklch(38% 0.189 293.745);
-		--color-info-950: oklch(28.3% 0.141 291.089);
 	}
 
-	/* The roles components colour by, each a step of a scale in light and in dark. On .au-root
-	   too: a theme sets the scales there, and a role declared only on :root would resolve its
-	   var() there, before the theme. */
+	/*
+	 * What a theme sets: a handful of colours, each with a dark value. Every other colour is mixed
+	 * from them below, so a theme needs only these (and may set any role below to its own).
+	 * Declared on .au-root too: a theme sets them there, and a role declared only on :root would
+	 * mix them there, before the theme.
+	 */
 	:root,
 	.au-root {
-		--color-canvas: var(--color-neutral-50);
-		/* Tables and cards. */
-		--color-surface: var(--color-white);
-		/* Table heads, toolbars. */
-		--color-subtle: var(--color-neutral-50);
-		/* Hover, chips, code blocks. */
-		--color-tint: var(--color-neutral-100);
-		/* Code inside a line of markdown text: set off by its hue, not shouting. */
-		--color-code-background: var(--color-tint);
-		--color-code: var(--color-accent-900);
-		--color-line-faint: var(--color-neutral-100);
-		--color-line: var(--color-neutral-200);
-		--color-line-strong: var(--color-neutral-300);
-		--color-ink: var(--color-neutral-900);
-		--color-ink-soft: var(--color-neutral-700);
-		/* Secondary text that still meets WCAG AA (4.5:1) on this app's surfaces in both modes
-		   (scripts/check-contrast.ts). */
-		--color-muted: var(--color-neutral-500);
-		/* Placeholders, separators, idle icons: not for text that must be read. */
-		--color-faint: var(--color-neutral-400);
-		/* Links, active text. */
-		--color-accent: var(--color-accent-700);
-		/* Filled buttons, checkboxes, focus. */
-		--color-accent-solid: var(--color-accent-600);
-		/* Selected items. */
-		--color-accent-soft: var(--color-accent-50);
-		--color-accent-line: var(--color-accent-300);
-		/* Text and icons on --color-accent-solid. */
+		/* The page. */
+		--color-canvas: oklch(98.5% 0 none);
+		/* Text. */
+		--color-ink: oklch(21% 0.006 285.885);
+		/* Links, selection, active controls, filled buttons, focus. */
+		--color-accent: oklch(50% 0.134 242.749);
+		/* Text and icons on a filled accent button. */
 		--color-on-accent: var(--color-white);
-
-		/* Each meaning in the same steps: the bare name for text and icons, -soft for a strip's
-		   background, -tint for a chip's or a badge's, -ink for text on either, -line for a border. */
-		/* A yes, a good chip, a check that passed. */
-		--color-good: var(--color-good-700);
-		--color-good-tint: var(--color-good-100);
-		--color-good-ink: var(--color-good-800);
-		/* Errors, values that break the schema, a bad chip. */
-		--color-bad: var(--color-bad-700);
-		/* The invalid value's flag. */
-		--color-bad-solid: var(--color-bad-600);
-		--color-bad-soft: var(--color-bad-50);
-		--color-bad-tint: var(--color-bad-100);
-		--color-bad-ink: var(--color-bad-800);
-		--color-bad-line: var(--color-bad-300);
-		/* Warnings: a total over mixed units, a chart that can't answer. */
-		--color-warn: var(--color-warn-700);
-		--color-warn-soft: var(--color-warn-50);
-		--color-warn-tint: var(--color-warn-100);
-		--color-warn-ink: var(--color-warn-900);
-		--color-warn-line: var(--color-warn-300);
-		/* What the app worked out rather than read: a calculated column, JSON inside a string. */
-		--color-info: var(--color-info-600);
-		--color-info-tint: var(--color-info-100);
-		--color-info-ink: var(--color-info-800);
-		/* Where compared files differ; the bare name marks the row and washes the cell. */
-		--color-changed: var(--color-warn-400);
-		--color-changed-soft: var(--color-warn-50);
-		--color-changed-tint: var(--color-warn-100);
-		--color-changed-ink: var(--color-warn-900);
-		--color-changed-line: var(--color-warn-300);
-		/* A number that went up or down since the version compared with, a value struck out. */
-		--color-added: var(--color-good-700);
-		--color-removed: var(--color-bad-700);
-		/* The outline's values by type. */
-		--color-syntax-string: var(--color-good-700);
-		--color-syntax-number: var(--color-warn-700);
-		--color-syntax-boolean: var(--color-info-700);
-		/* Code: keywords, function names, types, variables; comments are --color-muted. */
-		--color-syntax-keyword: var(--color-accent-700);
-		--color-syntax-function: var(--color-info-700);
-		--color-syntax-type: var(--color-accent-800);
-		--color-syntax-variable: var(--color-warn-800);
+		/* What a value means, named for the meaning, not the hue, so a theme can recolour one (blue
+		   for good, for a reader who can't tell red from green). */
+		--color-good: oklch(50.8% 0.118 165.612);
+		--color-bad: oklch(50.5% 0.213 27.518);
+		--color-warn: oklch(55.5% 0.163 48.998);
+		--color-info: oklch(54.1% 0.281 293.009);
+		/* Tables and cards: the page lifted toward white. */
+		--color-surface: color-mix(in oklab, var(--color-canvas), white 70%);
 	}
 	:root[data-theme='dark'],
 	:root[data-theme='dark'] .au-root {
-		--color-canvas: var(--color-neutral-950);
-		--color-surface: var(--color-neutral-900);
-		--color-subtle: var(--color-neutral-900);
-		--color-tint: var(--color-neutral-800);
-		--color-line-faint: var(--color-neutral-800);
-		--color-line: var(--color-neutral-700);
-		--color-line-strong: var(--color-neutral-600);
-		--color-ink: var(--color-neutral-100);
-		--color-ink-soft: var(--color-neutral-300);
-		--color-muted: var(--color-neutral-400);
-		--color-faint: var(--color-neutral-600);
-		--color-accent: var(--color-accent-400);
-		--color-accent-solid: var(--color-accent-500);
-		--color-accent-soft: var(--color-accent-950);
-		--color-accent-line: var(--color-accent-800);
-		--color-on-accent: var(--color-neutral-950);
+		--color-canvas: oklch(14.1% 0.005 285.823);
+		--color-ink: oklch(96.7% 0.001 286.375);
+		--color-accent: oklch(74.6% 0.16 232.661);
+		--color-on-accent: var(--color-canvas);
+		--color-good: oklch(76.5% 0.177 163.223);
+		--color-bad: oklch(70.4% 0.191 22.216);
+		--color-warn: oklch(82.8% 0.189 84.429);
+		--color-info: oklch(70.2% 0.183 293.541);
+		/* Tables and cards: the page lifted toward the text. */
+		--color-surface: color-mix(
+			in oklab,
+			var(--color-canvas),
+			var(--color-ink) 5%
+		);
+	}
 
-		--color-good: var(--color-good-400);
-		--color-good-tint: var(--color-good-950);
-		--color-good-ink: var(--color-good-300);
-		--color-bad: var(--color-bad-400);
-		--color-bad-solid: var(--color-bad-400);
-		--color-bad-soft: var(--color-bad-950);
-		--color-bad-tint: var(--color-bad-950);
-		--color-bad-ink: var(--color-bad-300);
-		--color-bad-line: var(--color-bad-800);
-		--color-warn: var(--color-warn-400);
-		--color-warn-soft: var(--color-warn-950);
-		--color-warn-tint: var(--color-warn-950);
-		--color-warn-ink: var(--color-warn-300);
-		--color-warn-line: var(--color-warn-800);
-		--color-info: var(--color-info-400);
-		--color-info-tint: var(--color-info-950);
-		--color-info-ink: var(--color-info-300);
-		--color-changed: var(--color-warn-400);
-		--color-changed-soft: var(--color-warn-950);
-		--color-changed-tint: var(--color-warn-950);
-		--color-changed-ink: var(--color-warn-300);
-		--color-changed-line: var(--color-warn-800);
-		--color-added: var(--color-good-400);
-		--color-removed: var(--color-bad-400);
-		--color-syntax-string: var(--color-good-400);
-		--color-syntax-number: var(--color-warn-300);
-		--color-syntax-boolean: var(--color-info-300);
-		--color-syntax-keyword: var(--color-accent-400);
-		--color-syntax-function: var(--color-info-300);
-		--color-syntax-type: var(--color-accent-300);
-		--color-syntax-variable: var(--color-warn-400);
-		--color-code: var(--color-accent-300);
+	/* The roles components colour by, mixed from the colours above, the same in light and dark. */
+	:root,
+	.au-root {
+		/* Table heads, toolbars. */
+		--color-subtle: color-mix(
+			in oklab,
+			var(--color-surface),
+			var(--color-ink) 3%
+		);
+		/* Hover, chips, code blocks. */
+		--color-tint: color-mix(
+			in oklab,
+			var(--color-surface),
+			var(--color-ink) 6%
+		);
+		--color-line-faint: color-mix(
+			in oklab,
+			var(--color-surface),
+			var(--color-ink) 7%
+		);
+		--color-line: color-mix(
+			in oklab,
+			var(--color-surface),
+			var(--color-ink) 13%
+		);
+		--color-line-strong: color-mix(
+			in oklab,
+			var(--color-surface),
+			var(--color-ink) 24%
+		);
+		--color-ink-soft: color-mix(
+			in oklab,
+			var(--color-ink) 82%,
+			var(--color-surface)
+		);
+		/* Secondary text that still meets WCAG AA (4.5:1) on the surfaces, in every theme
+		   (themes/accessible.svelte.spec.ts). */
+		--color-muted: color-mix(
+			in oklab,
+			var(--color-ink) 64%,
+			var(--color-surface)
+		);
+		/* Placeholders, separators, idle icons: not for text that must be read. */
+		--color-faint: color-mix(
+			in oklab,
+			var(--color-ink) 42%,
+			var(--color-surface)
+		);
+		/* Filled buttons, checkboxes, focus. */
+		--color-accent-solid: var(--color-accent);
+		/* Selected items. */
+		--color-accent-soft: color-mix(
+			in oklab,
+			var(--color-accent) 12%,
+			var(--color-surface)
+		);
+		--color-accent-line: color-mix(
+			in oklab,
+			var(--color-accent) 40%,
+			var(--color-surface)
+		);
+		/* Code inside a line of markdown text: set off by its hue, not shouting. */
+		--color-code-background: var(--color-tint);
+		--color-code: color-mix(
+			in oklab,
+			var(--color-accent) 70%,
+			var(--color-ink)
+		);
+		/* A key in the outline and the structure, a bracket opened: the accent, deepened toward the text. */
+		--color-key: var(--color-code);
+
+		/* Each meaning in the same steps: the bare name for text and icons, -soft for a strip's
+		   background, -tint for a chip's or a badge's, -ink for text on either, -line for a border. */
+		--color-good-tint: color-mix(
+			in oklab,
+			var(--color-good) 15%,
+			var(--color-surface)
+		);
+		--color-good-ink: color-mix(
+			in oklab,
+			var(--color-good) 65%,
+			var(--color-ink)
+		);
+		/* The invalid value's flag. */
+		--color-bad-solid: var(--color-bad);
+		--color-bad-soft: color-mix(
+			in oklab,
+			var(--color-bad) 7%,
+			var(--color-surface)
+		);
+		--color-bad-tint: color-mix(
+			in oklab,
+			var(--color-bad) 15%,
+			var(--color-surface)
+		);
+		--color-bad-ink: color-mix(
+			in oklab,
+			var(--color-bad) 65%,
+			var(--color-ink)
+		);
+		--color-bad-line: color-mix(
+			in oklab,
+			var(--color-bad) 40%,
+			var(--color-surface)
+		);
+		--color-warn-soft: color-mix(
+			in oklab,
+			var(--color-warn) 7%,
+			var(--color-surface)
+		);
+		--color-warn-tint: color-mix(
+			in oklab,
+			var(--color-warn) 15%,
+			var(--color-surface)
+		);
+		--color-warn-ink: color-mix(
+			in oklab,
+			var(--color-warn) 65%,
+			var(--color-ink)
+		);
+		--color-warn-line: color-mix(
+			in oklab,
+			var(--color-warn) 40%,
+			var(--color-surface)
+		);
+		--color-info-tint: color-mix(
+			in oklab,
+			var(--color-info) 15%,
+			var(--color-surface)
+		);
+		--color-info-ink: color-mix(
+			in oklab,
+			var(--color-info) 65%,
+			var(--color-ink)
+		);
+		/* Where compared files differ; the bare name marks the row and washes the cell. */
+		--color-changed: color-mix(
+			in oklab,
+			var(--color-warn) 75%,
+			var(--color-surface)
+		);
+		--color-changed-soft: var(--color-warn-soft);
+		--color-changed-tint: var(--color-warn-tint);
+		--color-changed-ink: var(--color-warn-ink);
+		--color-changed-line: var(--color-warn-line);
+		/* A number that went up or down since the version compared with, a value struck out. */
+		--color-added: var(--color-good);
+		--color-removed: var(--color-bad);
+		/* The outline's values by type. */
+		--color-syntax-string: var(--color-good);
+		--color-syntax-number: var(--color-warn);
+		--color-syntax-boolean: var(--color-info);
+		/* Code: keywords, function names, types, variables; comments are --color-muted. */
+		--color-syntax-keyword: var(--color-accent);
+		--color-syntax-function: var(--color-info);
+		--color-syntax-type: color-mix(
+			in oklab,
+			var(--color-accent) 70%,
+			var(--color-ink)
+		);
+		--color-syntax-variable: color-mix(
+			in oklab,
+			var(--color-warn) 75%,
+			var(--color-ink)
+		);
 	}
 
 	:root {

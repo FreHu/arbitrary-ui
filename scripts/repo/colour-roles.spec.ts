@@ -2,12 +2,10 @@ import { globSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-// Components colour by meaning (`--color-bad`, `--color-warn-soft`; tokens.css defines them), so a
-// theme restyles a meaning and not a hue. tokens.css has no variable for a hue: `--color-red-500`
-// would draw nothing.
-const HUES =
-	'red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|slate|gray|zinc|stone';
-const RAW = new RegExp(`(?<![\\w-])--color-(?:${HUES})-\\d+\\b`, 'g');
+// Components colour by role (`--color-bad`, `--color-warn-soft`; tokens.css mixes them from a few
+// colours a theme sets), so a theme restyles a meaning and not a hue. tokens.css has no scale of
+// steps: `--color-red-500` or `--color-accent-700` would draw nothing.
+const RAW = /(?<![\w-])--color-[a-z]+-\d+\b/g;
 
 const root = path.resolve(import.meta.dirname, '../..');
 
@@ -21,7 +19,7 @@ function rawColours(file: string, text: string): string[] {
 }
 
 describe('colours', () => {
-	it('find a raw hue in a variable', () => {
+	it('find a step of a scale in a variable', () => {
 		expect(
 			rawColours(
 				'x.svelte',
@@ -30,7 +28,8 @@ describe('colours', () => {
 		).toEqual(['x.svelte:1: --color-violet-300']);
 		expect(
 			rawColours('x.css', 'color: var(--color-accent-700); --color-ink: #000;')
-		).toEqual([]);
+		).toEqual(['x.css:1: --color-accent-700']);
+		expect(rawColours('x.css', 'color: var(--color-accent-soft);')).toEqual([]);
 	});
 
 	it('come from roles in components, stylesheets and hosts', () => {

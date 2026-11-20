@@ -456,12 +456,12 @@
 		.tile.au-selected {
 			background-color: color-mix(
 				in oklab,
-				var(--color-accent-500) 12%,
+				var(--color-accent) 12%,
 				transparent
 			);
 		}
 		.tile.au-active {
-			box-shadow: inset 0 0 0 1px var(--color-accent-500);
+			box-shadow: inset 0 0 0 1px var(--color-accent-solid);
 		}
 	}
 </style>

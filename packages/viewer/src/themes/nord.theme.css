@@ -1,32 +1,13 @@
 /* Nord: cool arctic blues and greys, after the Nord palette. */
 
-/* See paper.theme.css for what a theme can set. */
+/* See paper.theme.css for what a theme can set. Dark mode takes Nord's aurora for the meanings. */
 
 & {
 	background: var(--color-canvas);
+	--color-canvas: #eceff4;
 	--color-surface: #f5f7fa;
-	--color-neutral-50: #eceff4;
-	--color-neutral-100: #e5e9f0;
-	--color-neutral-200: #d8dee9;
-	--color-neutral-300: #c0c8d6;
-	--color-neutral-400: #8f9bb0;
-	--color-neutral-500: #5b6780;
-	--color-neutral-600: #4c566a;
-	--color-neutral-700: #434c5e;
-	--color-neutral-800: #3b4252;
-	--color-neutral-900: #2e3440;
-	--color-neutral-950: #242933;
-	--color-accent-50: #f0f7fa;
-	--color-accent-100: #ddeef4;
-	--color-accent-200: #bfdfe9;
-	--color-accent-300: #88c0d0;
-	--color-accent-400: #81a1c1;
-	--color-accent-500: #5e81ac;
-	--color-accent-600: #4c6f99;
-	--color-accent-700: #3f5d82;
-	--color-accent-800: #344d6b;
-	--color-accent-900: #2a3e56;
-	--color-accent-950: #1b2838;
+	--color-ink: #2e3440;
+	--color-accent: #3f5d82;
 	--cat-surface: #eceff4;
 	--cat-1: #5e81ac;
 	--cat-2: #d08770;
@@ -39,13 +20,19 @@
 	--cat-other: #8f9bb0;
 	--scale-pos: #5e81ac;
 	--scale-neg: #bf616a;
-	--color-code: var(--color-accent-700);
 }
 
 :root[data-theme='dark'] & {
+	--color-canvas: #242933;
 	--color-surface: #2e3440;
+	--color-ink: #e5e9f0;
+	--color-accent: #88c0d0;
+	--color-on-accent: #242933;
+	--color-good: #a3be8c;
+	--color-bad: #e0868e;
+	--color-warn: #ebcb8b;
+	--color-info: #c4a3bf;
 	--cat-surface: #242933;
 	--cat-other: #4c566a;
 	--scale-pos: #88c0d0;
-	--color-code: var(--color-accent-300);
 }

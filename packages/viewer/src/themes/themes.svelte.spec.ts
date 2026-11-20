@@ -92,11 +92,9 @@ describe('a theme on the page around the preview', () => {
 	it('sets its colours on the page, light and dark, and the page’s roles follow them', () => {
 		const el = apply(paper.css);
 		try {
-			expect(page().getPropertyValue('--color-neutral-50')).toBe('#fbf8f1');
-			// A role picks its step of the theme's scale, as in the preview.
-			expect(page().getPropertyValue('--color-canvas').trim()).toBe(
-				page().getPropertyValue('--color-neutral-50')
-			);
+			expect(page().getPropertyValue('--color-canvas')).toBe('#fbf8f1');
+			// A role mixed from the theme's colours, as in the preview.
+			expect(page().getPropertyValue('--color-tint')).toContain('#241f19');
 			const light = page().getPropertyValue('--color-surface');
 			document.documentElement.dataset.theme = 'dark';
 			expect(page().getPropertyValue('--color-surface')).not.toBe(light);

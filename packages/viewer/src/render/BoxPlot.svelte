@@ -268,11 +268,11 @@
 			opacity: 0.4;
 		}
 		.whisker {
-			stroke: var(--color-neutral-400);
+			stroke: var(--color-faint);
 			stroke-width: 1;
 		}
 		:global([data-theme='dark']) .whisker {
-			stroke: var(--color-neutral-500);
+			stroke: var(--color-muted);
 		}
 		.box {
 			stroke: var(--cat-1);
