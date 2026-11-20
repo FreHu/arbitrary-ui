@@ -176,12 +176,19 @@ export function parseResponse(text: string, name?: string): Parsed {
 	}
 }
 
-/** Reads a markdown file, its tables' headings as written: they were written for readers. */
+/**
+ * Reads a markdown file, its tables' headings as written: they were written for readers. A CSV in a
+ * fenced block keeps its headings as a CSV file does.
+ */
 function readMarkdown(text: string): Parsed {
 	const doc = parseMarkdown(text);
-	const hints = doc.blocks.map((b, i) =>
-		b.kind === 'table' ? tableHints(['blocks', i, 'rows'], b, () => true) : {}
-	);
+	const hints = doc.blocks.map((b, i) => {
+		if (b.kind === 'table')
+			return tableHints(['blocks', i, 'rows'], b, () => true);
+		if (b.kind === 'data' && b.table)
+			return tableHints(['blocks', i, 'value'], b.table, readsAsProse);
+		return {};
+	});
 	return withHints({ value: doc, markdown: true }, Object.assign({}, ...hints));
 }
 

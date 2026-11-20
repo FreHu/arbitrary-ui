@@ -6,6 +6,7 @@
 	import { pathAttr, settings } from './context';
 	import Markdown, { markdownOptions } from './Markdown.svelte';
 	import MarkdownContents, { hasContents } from './MarkdownContents.svelte';
+	import MarkdownData from './MarkdownData.svelte';
 	import MarkdownTable from './MarkdownTable.svelte';
 	import Value from './Value.svelte';
 	import { pageWebImages } from './web-images.svelte';
@@ -13,7 +14,8 @@
 
 	/**
 	 * Renders a markdown file: its front matter as fields, then its text in order, each GFM table a table
-	 * like any rows (sorting, filters, charts), the rest rendered, in one pass: references reach
+	 * like any rows (sorting, filters, charts), each fenced block of JSON or CSV as its data
+	 * (MarkdownData), the rest rendered, in one pass: references reach
 	 * definitions across tables, and footnotes number through the file and list at its end. Text
 	 * keeps a reading width. A document with a few headings has an outline of them, beside the
 	 * text or above it (MarkdownContents).
@@ -85,10 +87,15 @@
 						path={['blocks', i, 'text']}
 					/>
 				</div>
-			{:else}
+			{:else if block.kind === 'table'}
 				<MarkdownTable
 					table={block}
 					path={['blocks', i, 'rows']}
+				/>
+			{:else}
+				<MarkdownData
+					{block}
+					path={['blocks', i, 'value']}
 				/>
 			{/if}
 		{/each}

@@ -38,6 +38,29 @@ describe('markdown', () => {
 		expect(document.querySelector('.au-markdown')).toBeNull();
 	});
 
+	it('shows a fenced block of JSON or CSV as its data, and as written on request', async () => {
+		await render(Preview, {
+			value: parseMarkdown(
+				'# Order\n\n```json\n{"customer": "Ann Novak", "status": "shipped"}\n```\n\n```csv\nid,total\n946,1274.50\n926,89.90\n```\n'
+			)
+		});
+		// The JSON as fields, the CSV as a table's rows.
+		await expect
+			.element(page.getByText('Ann Novak', { exact: true }))
+			.toBeVisible();
+		await expect.element(page.getByRole('table')).toBeVisible();
+		expect(page.getByRole('row').elements().length).toBeGreaterThanOrEqual(3);
+		expect(document.querySelector('pre')).toBeNull();
+
+		await page.getByRole('button', { name: 'As written' }).first().click();
+		await expect
+			.element(page.getByRole('button', { name: 'As written' }).first())
+			.toHaveAttribute('aria-pressed', 'true');
+		expect(document.querySelector('pre')?.textContent).toContain(
+			'"customer": "Ann Novak"'
+		);
+	});
+
 	it('colours a fenced code block by its language', async () => {
 		await render(Preview, {
 			value: parseMarkdown('# Query\n\n```sql\nselect count(*) from t\n```\n')

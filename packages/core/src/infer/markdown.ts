@@ -19,7 +19,8 @@ import {
 } from 'micromark-extension-gfm-task-list-item';
 import { decodeNamedCharacterReference } from 'decode-named-character-reference';
 import { decodeNumericCharacterReference } from 'micromark-util-decode-numeric-character-reference';
-import { headerNames, typedRows } from './csv';
+import { headerNames, parseDelimited, typedRows, type TypedRows } from './csv';
+import { parseJson } from './json';
 import type { TextRange } from './locate';
 import { memoLong } from './memo';
 import { calloutContainers, calloutContainersHtml } from './callout-containers';
@@ -31,7 +32,8 @@ import { parseYaml } from './yaml';
 
 /**
  * Reads a markdown file for its data: the front matter's fields, and its text in order, with
- * each GFM table as rows to sort, filter and chart. The rest is CommonMark, shown as written.
+ * each GFM table as rows to sort, filter and chart, and each fenced block of JSON or CSV as the data
+ * it holds. The rest is CommonMark, shown as written.
  */
 export class MarkdownDoc {
 	/** Holds the `---` YAML block a file may open with (Jekyll, Hugo, Obsidian, docs sites). */
@@ -58,9 +60,75 @@ export type MarkdownBlock =
 			names: string[];
 			/** Holds columns of numbers all written with the same digits after the point (see TypedRows). */
 			decimals: Record<string, number>;
+	  }
+	| {
+			/** A fenced block of data (```json, ```csv) that reads as its language says: shown as the data. */
+			kind: 'data';
+			/** Holds the language its fence names, lower case: `json`, `csv`. */
+			lang: DataFence;
+			/** Holds the block's text as written between its fences, to show it as code on request. */
+			code: string;
+			value: unknown;
+			/** Holds a CSV's or TSV's columns as its header writes them, and their written decimals. */
+			table?: Pick<TypedRows, 'names' | 'decimals'>;
 	  };
 
+/** Lists the fence languages whose blocks are read as data, not shown as code. */
+export const DATA_FENCES = ['json', 'jsonc', 'csv', 'tsv'] as const;
+export type DataFence = (typeof DATA_FENCES)[number];
+
 export const isMarkdownName = (name: string) => /\.(md|markdown)$/i.test(name);
+
+/** Matches a fence's opening line: its indent, its fence, the language its info string starts with. */
+const FENCE_OPEN = /^( {0,3})(`{3,}|~{3,})[ \t]*([^\s`{]*)[^\n]*(?:\n|$)/;
+
+/**
+ * Reads a fenced block of data (```json, ```csv) as the data it holds, or undefined when its language
+ * isn't one of DATA_FENCES or its text doesn't read as that language: then it stays code. `written`
+ * is the block as written, fences included; the closing fence may be missing, as at a file's end.
+ */
+function dataFence(
+	written: string
+): Extract<MarkdownBlock, { kind: 'data' }> | undefined {
+	const open = FENCE_OPEN.exec(written);
+	if (!open) return undefined;
+	const lang = open[3].toLowerCase() as DataFence;
+	if (!DATA_FENCES.includes(lang)) return undefined;
+	const [, indent, fence] = open;
+	let lines = written.slice(open[0].length).replaceAll('\r', '').split('\n');
+	const close = new RegExp(`^ {0,3}${fence[0]}{${fence.length},}[ \\t]*$`);
+	if (close.test(lines.at(-1) ?? '')) lines = lines.slice(0, -1);
+	// CommonMark takes the opening fence's indent off each line of the block, as far as it has it.
+	const unindent = new RegExp(`^ {0,${indent.length}}`);
+	const code = lines.map((l) => l.replace(unindent, '')).join('\n');
+	if (!code.trim()) return undefined;
+	try {
+		if (lang === 'json' || lang === 'jsonc') {
+			const value = parseJson(code);
+			// A lone number or string says nothing a code block doesn't.
+			return value !== null && typeof value === 'object'
+				? {
+						kind: 'data',
+						lang,
+						code,
+						value
+					}
+				: undefined;
+		}
+		const { rows, names, decimals } = parseDelimited(code);
+		return rows.length && names.length
+			? {
+					kind: 'data',
+					lang,
+					code,
+					value: rows,
+					table: { names, decimals }
+				}
+			: undefined;
+	} catch {
+		return undefined;
+	}
+}
 
 /** Matches `---`, YAML, `---` (or `...`), at the very start: the front matter convention. */
 const FRONT_MATTER =
@@ -144,13 +212,13 @@ export const markdownHtml = (text: string, options: MarkdownHtmlOptions = {}) =>
 
 /**
  * Turns a markdown file's text into HTML, in one pass so footnotes number through the whole file and
- * list once, at its end: each text block's HTML by its place in `blocks` (none for a table).
+ * list once, at its end: each text block's HTML by its place in `blocks` (none for a table or a block of data).
  */
 export function markdownDocHtml(
 	doc: MarkdownDoc,
 	options: MarkdownHtmlOptions = {}
 ): { blocks: (string | undefined)[]; footnotes?: string } {
-	// Each text block is the text between two tables as written: with a mark for each table, the
+	// Each text block is the text between two tables or data blocks as written: with a mark for each, the
 	// file's text again. Blank lines around a mark make it a paragraph of its own.
 	const marked = doc.blocks
 		.map((b) => (b.kind === 'text' ? b.text : `\n\n${TABLE_MARK}\n\n`))
@@ -162,13 +230,13 @@ export function markdownDocHtml(
 	let tables = 0;
 	return {
 		blocks: doc.blocks.map((b) =>
-			b.kind === 'table' ? void tables++ : finish(between[tables], options)
+			b.kind === 'text' ? finish(between[tables], options) : void tables++
 		),
 		footnotes: notesAt < 0 ? undefined : finish(html.slice(notesAt), options)
 	};
 }
 
-/** Marks where a table was: a private-use character no text holds alone. */
+/** Marks where a table or a data block was: a private-use character no text holds alone. */
 const TABLE_MARK = String.fromCharCode(0xe000);
 /** Matches the task list extension's checkbox. */
 const TASK = /<input type="checkbox" disabled=""( checked="")? \/>/g;
@@ -348,12 +416,12 @@ export interface MarkdownHeading {
 	start: number;
 }
 
-/** Remembers each block's parts (a table's undefined), as reading the file found them. */
+/** Remembers each block's parts (a table's or a data block's undefined), as reading the file found them. */
 const PARTS = new WeakMap<MarkdownDoc, (MarkdownPart[] | undefined)[]>();
 const HEADINGS = new WeakMap<MarkdownDoc, MarkdownHeading[]>();
 
 /**
- * Lists each block's top-level elements, undefined for a table. A document that wasn't read here (made
+ * Lists each block's top-level elements, undefined for a table or a data block. A document that wasn't read here (made
  * from its blocks) has each text block read on its own.
  */
 export function markdownParts(
@@ -546,7 +614,8 @@ const SHOWN = new Set([
 /**
  * Reads the text in order: what lies between tables as markdown, each table as rows of the text its
  * cells show, so sorting and filtering read `GitLens`, not `**GitLens**`. Only a table at the
- * start of its line is lifted out; one inside a list or a quote stays where it is.
+ * start of its line is lifted out; one inside a list or a quote stays where it is. A fenced block
+ * of data at the top (DATA_FENCES) that reads as its language is lifted out as that data.
  */
 function blocks(
 	text: string,
@@ -603,6 +672,8 @@ function blocks(
 	let rawHtml = false;
 	/** Counts the elements that HTML opened and hasn't closed yet. */
 	let htmlOpen = 0;
+	/** Holds where the data block last lifted out ends: the tokens inside it are its own. */
+	let dataEnd: number | undefined;
 	for (const [kind, token] of tokenize(text)) {
 		const start = token.start.offset;
 		const end = token.end.offset;
@@ -636,6 +707,20 @@ function blocks(
 			body = [];
 			rows = [];
 			continue;
+		}
+		if (dataEnd !== undefined && start < dataEnd) continue;
+		// A fenced block of data at the top is lifted out as the data it holds, as a table is.
+		if (atTop && !table && htmlOpen === 0 && token.type === 'codeFenced') {
+			const data = dataFence(text.slice(start, end));
+			if (data) {
+				textBlock(start);
+				layout.push({ range: at(start, end) });
+				outParts.push(undefined);
+				out.push(data);
+				from = end;
+				dataEnd = end;
+				continue;
+			}
 		}
 		if (!table) {
 			if (top && (ELEMENTS.has(token.type) || pluginBlock(token.type)))
@@ -690,7 +775,7 @@ function blocks(
 		parts: outParts
 	};
 
-	/** Takes the text from the last table to `end`, if there is any. */
+	/** Takes the text from the last table or data block to `end`, if there is any. */
 	function textBlock(end: number) {
 		const before = text.slice(from, end);
 		if (before.trim()) {

@@ -1780,6 +1780,11 @@ value:
       quote {Quote}
       note {Note}
       other {Note}}
+  # Switch over a fenced block of JSON or CSV in Markdown text, shown as the data it holds: pressed,
+  # it shows the block's text as the file writes it.
+  markdownDataWritten: 'As written'
+  # Tooltip of that switch. JSON and CSV stay as is.
+  markdownDataWrittenTitle: 'Show this block as the file writes it, not as the data it holds'
   # Caption over a fenced block in Markdown text that another tool would draw, shown as its code
   # unless a plugin draws it. {lang} is the fence's language; names in brackets are the formats'.
   markdownFence: |-

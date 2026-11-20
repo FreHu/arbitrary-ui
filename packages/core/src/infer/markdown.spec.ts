@@ -159,6 +159,69 @@ describe('parseMarkdown', () => {
 		expect(Object.values(html).join()).not.toContain('');
 	});
 
+	it('lifts a fenced block of JSON or CSV out as the data it holds, keeping it as written', () => {
+		const doc = parseMarkdown(
+			'# Order\n\n```json\n{"id": 946, "by": "customer"}\n```\n\nAs a row:\n\n~~~csv\nid,"Unit price"\n946,1274.50\n~~~\n'
+		);
+		expect(doc.blocks.map((b) => b.kind)).toEqual([
+			'text',
+			'data',
+			'text',
+			'data'
+		]);
+		expect(doc.blocks[1]).toEqual({
+			kind: 'data',
+			lang: 'json',
+			code: '{"id": 946, "by": "customer"}',
+			value: { id: 946, by: 'customer' }
+		});
+		expect(doc.blocks[3]).toEqual({
+			kind: 'data',
+			lang: 'csv',
+			code: 'id,"Unit price"\n946,1274.50',
+			value: [{ id: 946, 'Unit price': 1274.5 }],
+			table: { names: ['id', 'Unit price'], decimals: { 'Unit price': 2 } }
+		});
+		const html = markdownDocHtml(doc);
+		expect(html.blocks[1]).toBeUndefined();
+		expect(html.blocks[2]).toContain('As a row:');
+		// A CSV keeps its heading written for readers, and its decimals, as a CSV file does.
+		expect(
+			parseResponse(`\`\`\`csv\nid,"Unit price"\n946,1274.50\n\`\`\`\n`, 'a.md')
+				.comments
+		).toMatchObject({
+			'$.blocks[0].value[]["Unit price"]': {
+				label: 'Unit price',
+				sourceDecimals: 2
+			}
+		});
+	});
+
+	it('leaves code as code: other languages, blocks that don’t read as their language, a lone value, a block inside a list', () => {
+		const doc = parseMarkdown(
+			'```js\nlet a = {"x": 1}\n```\n\n```json\n{"cut": "There was no man\n```\n\n```json\n42\n```\n\n- item\n\n  ```json\n  {"x": 1}\n  ```\n'
+		);
+		expect(doc.blocks.map((b) => b.kind)).toEqual(['text']);
+	});
+
+	it('reads the block as its fence encloses it: indented, a longer fence, no closing fence at the end', () => {
+		const doc = parseMarkdown(
+			'  ````jsonc\n  {\n    // a comment\n    "a": "```"\n  }\n  ````\n\n```csv\na,b\n1,2'
+		);
+		expect(doc.blocks).toMatchObject([
+			{
+				kind: 'data',
+				lang: 'jsonc',
+				value: { a: '```' }
+			},
+			{
+				kind: 'data',
+				lang: 'csv',
+				value: [{ a: 1, b: 2 }]
+			}
+		]);
+	});
+
 	it('is chosen by the file’s name only, never guessed from text', () => {
 		expect(parseResponse(DOC, 'notes.md').value).toBeInstanceOf(MarkdownDoc);
 		// Without the name it's text that isn't data, not markdown guessed at.

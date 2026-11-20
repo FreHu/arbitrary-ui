@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-20
 
+- A markdown file's fenced blocks of JSON and CSV show as the data they hold, a CSV as a table, with **As written** to see the code.
 - A theme is a few colours: the page, the text, the accent and, if it wants, what good, bad, a warning and a note look like; every other colour is mixed from them, in light and dark. The built-in themes are rewritten this way, and a value's chip with no meaning of its own takes the theme's colours too.
 - The status bar's search names what it searches and, beside a folder's table, searches the pane last clicked: the folder or the file clicked beside it, which has no search of its own.
 - Shift-clicking to pick items up to one no longer selects their text, so the browser's Copy menu stays away.

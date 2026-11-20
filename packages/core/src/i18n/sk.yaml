@@ -1681,6 +1681,8 @@ value:
       quote {Citát}
       note {Poznámka}
       other {Poznámka}}
+  markdownDataWritten: 'Ako je zapísané'
+  markdownDataWrittenTitle: 'Ukázať blok tak, ako ho súbor zapisuje, nie ako dáta, ktoré obsahuje'
   markdownFence: |-
     {lang, select,
       abc {Noty (ABC)}

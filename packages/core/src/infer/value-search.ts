@@ -7,6 +7,12 @@ import { isBranch, leafText } from './find';
 import { fold, hasEveryWord, queryWords } from './fold';
 import type { Path } from './hints';
 
+/** Names the field of each markdown block that holds what the reader sees; a text block's is `text`. */
+const MARKDOWN_BLOCK_VALUE: Record<string, string> = {
+	table: 'rows',
+	data: 'value'
+};
+
 /**
  * Tells whether a value is a markdown file (`MarkdownDoc`), or its copy in a worker, which keeps no class: by its two
  * fields, so the search doesn't load the markdown parser.
@@ -162,7 +168,7 @@ export class ValueList {
 				}
 			else {
 				const keys = md?.block
-					? [(value as { kind?: unknown }).kind === 'table' ? 'rows' : 'text']
+					? [MARKDOWN_BLOCK_VALUE[(value as { kind: string }).kind] ?? 'text']
 					: Object.keys(value);
 				for (let i = keys.length - 1; i >= 0; i--) {
 					todo.push((value as Record<string, unknown>)[keys[i]]);
