@@ -32,8 +32,6 @@
 	import { changeFailed } from './file-actions';
 	import PrintedName from '@arbitrary-ui/viewer/render/PrintedName.svelte';
 	import { printPage } from '@arbitrary-ui/viewer/render/printing.svelte.ts';
-	import IconColumns2 from '~icons/lucide/columns-2';
-	import IconRows2 from '~icons/lucide/rows-2';
 	import IconX from '~icons/lucide/x';
 	import changelogText from '../../../../../CHANGELOG.md?raw';
 	import ChangelogButton from '#web/changelog/ChangelogButton.svelte';
@@ -48,6 +46,7 @@
 	import MonacoEditor from '#web/editor/MonacoEditor.svelte';
 	import EditorTabs from './EditorTabs.svelte';
 	import ExportMenu, { type ExportAs } from './ExportMenu.svelte';
+	import LayoutMenu from './LayoutMenu.svelte';
 	import SchemaMadeBar from './SchemaMadeBar.svelte';
 	import {
 		schemaFile,
@@ -219,7 +218,6 @@
 	import {
 		DEFAULT_ROWS,
 		initialLayout,
-		PANES,
 		storedLayout,
 		type Pane
 	} from './pane-layout.ts';
@@ -317,34 +315,6 @@
 	let text = $state(savedText ?? '');
 	let hintsText = $state(load(STORE.hints) ?? '');
 	let css = $state(load(STORE.css) ?? '');
-	const PANE_LABEL: Record<Pane, PlainKey> = {
-		editor: 'app.paneEditor',
-		preview: 'app.preview',
-		outline: 'app.paneOutline',
-		structure: 'app.paneStructure',
-		none: 'app.paneNothing'
-	};
-	/** Names each select, by where its pane is. */
-	const PANE_NAME: Record<'side' | 'stacked', [PlainKey, PlainKey]> = {
-		side: ['app.paneLeft', 'app.paneRight'],
-		stacked: ['app.paneTop', 'app.paneBottom']
-	};
-	const ARRANGEMENTS: {
-		stacked: boolean;
-		label: PlainKey;
-		icon: typeof IconColumns2;
-	}[] = [
-		{
-			stacked: false,
-			label: 'app.layoutSide',
-			icon: IconColumns2
-		},
-		{
-			stacked: true,
-			label: 'app.layoutStacked',
-			icon: IconRows2
-		}
-	];
 	/** The screen is wide enough for panes side by side. */
 	const wideQuery = matchMedia('(min-width: 768px)');
 	let wide = $state(wideQuery.matches);
@@ -414,9 +384,6 @@
 		if (keep === 0 || keep === 1)
 			return panes.with(1 - keep, kind) as [Pane, Pane];
 		return kind === 'editor' ? [kind, panes[1]] : [panes[0], kind];
-	}
-	function setPane(i: number, kind: Pane) {
-		panes = panes.with(i, kind) as [Pane, Pane];
 	}
 	/** Holds the example the editor still matches; '' once the text is edited away from it. */
 	let exampleId = $state(initialExample?.id ?? '');
@@ -2938,59 +2905,13 @@
 				onexport={exportNow}
 			/>
 			<!-- A document made from files shows only as a preview: no panes to arrange. -->
-			<div
-				class="layout"
-				role="group"
-				aria-label={t('app.layout')}
+			<LayoutMenu
+				bind:panes
+				bind:stackedChoice
+				{stacked}
+				clicked={[shownPanes[0] === 'detail', shownPanes[1] === 'detail']}
 				hidden={madeFromFiles}
-			>
-				<!-- A phone has no room side by side: there the panes are always one above the other. -->
-				<div class="arrangements">
-					{#each ARRANGEMENTS as a (a.label)}
-						<button
-							class="segment small-label"
-							aria-pressed={stackedChoice === a.stacked}
-							use:tooltip={t(a.label)}
-							onclick={() => (stackedChoice = a.stacked)}
-						>
-							<a.icon
-								class="header-icon"
-								aria-hidden="true"
-							/>
-							<span class="sr-only">{t(a.label)}</span>
-						</button>
-					{/each}
-				</div>
-				{#each panes as pane, i (i)}
-					{@const clicked = shownPanes[i] === 'detail'}
-					<!-- In a folder the pane beside it shows the clicked file: nothing else to pick. -->
-					<span
-						class="pane-picker"
-						use:tooltip={clicked ? t('app.paneClickedFileTitle') : undefined}
-					>
-						<select
-							class="form-control"
-							aria-label={t(PANE_NAME[stacked ? 'stacked' : 'side'][i])}
-							value={clicked ? 'detail' : pane}
-							disabled={clicked}
-							onchange={(e) => setPane(i, e.currentTarget.value as Pane)}
-						>
-							{#if clicked}
-								<option value="detail">{t('app.paneClickedFile')}</option>
-							{/if}
-							{#each PANES as p (p)}
-								<!-- One pane always shows something. -->
-								<option
-									value={p}
-									disabled={p === 'none' && panes[1 - i] === 'none'}
-								>
-									{t(PANE_LABEL[p])}
-								</option>
-							{/each}
-						</select>
-					</span>
-				{/each}
-			</div>
+			/>
 		</div>
 	</header>
 
@@ -3429,11 +3350,6 @@
 				}
 			}
 		}
-		.layout {
-			display: flex;
-			align-items: center;
-			gap: 0.375rem;
-		}
 		.folder-bar {
 			display: flex;
 			align-items: center;
@@ -3514,34 +3430,31 @@
 			display: flex;
 			flex-shrink: 0;
 		}
-		.arrangements {
-			display: none;
-			@media (width >= 48rem) {
-				display: flex;
-			}
-		}
-		.segment {
-			margin-left: -1px;
-			padding: 0.25rem 0.625rem;
-			border: 1px solid var(--color-line);
-			background-color: var(--color-surface);
-			color: var(--color-ink-soft);
-			&:first-child {
-				margin-left: 0;
-				border-top-left-radius: var(--radius-md);
-				border-bottom-left-radius: var(--radius-md);
-			}
-			&:last-child {
-				border-top-right-radius: var(--radius-md);
-				border-bottom-right-radius: var(--radius-md);
-			}
-			&[aria-pressed='true'] {
-				background-color: var(--color-ink);
-				color: var(--color-surface);
-			}
-			@media (hover: hover) {
-				&:not([aria-pressed='true']):hover {
-					background-color: var(--color-subtle);
+		/* Buttons in a row drawn as one control: here and in LayoutMenu. */
+		.app :global {
+			.segment {
+				margin-left: -1px;
+				padding: 0.25rem 0.625rem;
+				border: 1px solid var(--color-line);
+				background-color: var(--color-surface);
+				color: var(--color-ink-soft);
+				&:first-child {
+					margin-left: 0;
+					border-top-left-radius: var(--radius-md);
+					border-bottom-left-radius: var(--radius-md);
+				}
+				&:last-child {
+					border-top-right-radius: var(--radius-md);
+					border-bottom-right-radius: var(--radius-md);
+				}
+				&[aria-pressed='true'] {
+					background-color: var(--color-ink);
+					color: var(--color-surface);
+				}
+				@media (hover: hover) {
+					&:not([aria-pressed='true']):hover {
+						background-color: var(--color-subtle);
+					}
 				}
 			}
 		}
@@ -3605,10 +3518,6 @@
 		}
 		.faded {
 			opacity: 0.5;
-		}
-		/* Beside a folder: the clicked file's pane, nothing to pick. */
-		.pane-picker select:disabled {
-			opacity: 0.6;
 		}
 
 		.empty {

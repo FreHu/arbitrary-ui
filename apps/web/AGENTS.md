@@ -8,7 +8,7 @@ The front door is `src/routes/app/+page.svelte`: the whole app's state and layou
 
 **The app page (`src/routes/app/`)**
 
-- The main area's panes, stacking and sizes: `pane-layout.ts` (types, defaults, what a browser kept); `keep-layout.svelte.ts` saves a change once the reader makes it.
+- The main area's panes, stacking and sizes: `pane-layout.ts` (types, defaults, what a browser kept); `keep-layout.svelte.ts` saves a change once the reader makes it; the header's controls for them `LayoutMenu.svelte`.
 - What the address names (example, folder file, layout) and how it is read and written: `address.ts`.
 - The home page, where the app opens: the examples, Open files…, Open folder and every file and folder the reader opened, as big icons. It is a folder listing like any other (`homeRows` and `openFromHome` in `+page.svelte`); a folder's own themes join the display settings' theme picker (`ownThemes`).
 - A pane with nothing in it yet, saying what will be there (a large badge, the explanation under it): `EmptyPane.svelte`.
