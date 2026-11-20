@@ -711,6 +711,13 @@ export function encodedKind(v: unknown): string | undefined {
 			: t('value.cutBase64JsonBadge');
 }
 
+/** Tells whether a string holds JSON cut short, plain or base64, as encodedKind reads it. */
+export function isCutShort(v: unknown): boolean {
+	if (typeof v !== 'string' || parseJwt(v) || parseBase64Json(v) !== undefined)
+		return false;
+	return !!repairCutJson(cutShortBase64Json(v) ?? v);
+}
+
 /** Describes a nested value briefly inline, used in table cells; a list's count in `locale`. */
 export function summarize(
 	v: unknown,

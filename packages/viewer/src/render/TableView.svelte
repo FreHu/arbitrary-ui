@@ -13,6 +13,7 @@
 
 	import {
 		encodedKind,
+		isCutShort,
 		isPrimitive,
 		isSeries,
 		isComparedColumn,
@@ -118,6 +119,7 @@
 	import IconChevronDown from '~icons/lucide/chevron-down';
 	import IconChevronRight from '~icons/lucide/chevron-right';
 	import SpriteIcon from './SpriteIcon.svelte';
+	import CutMark from './CutMark.svelte';
 	import IconChevronUp from '~icons/lucide/chevron-up';
 	import IconColumns from '~icons/lucide/columns-3';
 	import IconListChecks from '~icons/lucide/list-checks';
@@ -2097,7 +2099,9 @@
 						<!-- Brackets as a quiet cue (the label carries the meaning): light and tight. -->
 						<span class="au-bracket">{list ? '[' : '{'}</span>
 						<span>
-							{#if form}<span class="au-variant-name variant-name">
+							{#if isCutShort(v)}<CutMark />{/if}{#if form}<span
+									class="au-variant-name variant-name"
+								>
 									{form} ·
 								</span>{/if}{summary}
 						</span>

@@ -21,6 +21,7 @@
 	import SpriteIcon from './SpriteIcon.svelte';
 	import IconImage from '~icons/lucide/image';
 	import IconTriangleAlert from '~icons/lucide/triangle-alert';
+	import CutMark from './CutMark.svelte';
 	import AriaTree from './AriaTree.svelte';
 	import { componentFor } from '../plugins';
 	import { FileBeside } from './file-beside.svelte';
@@ -254,16 +255,8 @@
 {#snippet shown()}
 	{#if cutHere}
 		<!-- The value cut-short JSON stopped inside: a mark says it may be incomplete. -->
-		<span
-			class="au-cut-value warning"
-			role="img"
-			use:tooltip={t('value.cutValue')}
-			aria-label={t('value.cutValue')}
-		>
-			<IconTriangleAlert
-				class="line-icon"
-				aria-hidden="true"
-			/>
+		<span class="au-cut-value">
+			<CutMark label={t('value.cutValue')} />
 		</span>
 	{/if}
 	{#if summary && (f.aria || f.code)}
@@ -441,10 +434,7 @@
 					use:tooltip={badge.title}
 				>
 					{#if badge.warn}
-						<IconTriangleAlert
-							class="line-icon"
-							aria-hidden="true"
-						/>
+						<CutMark />
 					{/if}
 					{badge.text}
 				</span>
@@ -679,10 +669,6 @@
 		}
 		.encoding-row .more {
 			margin-left: 0;
-		}
-		.au-cut-value {
-			margin-inline-end: 0.25rem;
-			--line-icon-size: 0.875em;
 		}
 		.opened > .copy {
 			position: absolute;
