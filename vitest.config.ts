@@ -30,9 +30,10 @@ const node = (name: string, root: string, specs = 'src') => ({
 /** Runs every package's rendering specs in one Chromium, which takes one port. */
 const browser = {
 	plugins: plugins(),
-	// Imported only from the schema check's worker, so Vite finds it mid-run and reloads every
-	// spec's page: on a cold cache (CI) a spec file then never starts.
-	optimizeDeps: { include: ['@cfworker/json-schema'] },
+	// Imported only from the schema check's worker, or the first time a formula is drawn (temml), so
+	// Vite finds them mid-run and reloads every spec's page: on a cold cache (CI) a spec file then
+	// never starts.
+	optimizeDeps: { include: ['@cfworker/json-schema', 'temml'] },
 	test: {
 		name: 'browser',
 		// A poll waits as long as `expect.element` does (Playwright's default), not vitest's 1 s: work
