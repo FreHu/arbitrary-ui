@@ -50,6 +50,36 @@ function openFiles(files: Record<string, string>) {
 	input.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
+/** Remembers the folder `page-spec` holding `files` (by path), as if opened on a visit before. */
+async function rememberFolder(files: Record<string, string>) {
+	const root = await navigator.storage.getDirectory();
+	await root.removeEntry('page-spec', { recursive: true }).catch(() => {});
+	const top = await root.getDirectoryHandle('page-spec', { create: true });
+	for (const [path, text] of Object.entries(files)) {
+		const parts = path.split('/');
+		let dir = top;
+		for (const p of parts.slice(0, -1))
+			dir = await dir.getDirectoryHandle(p, { create: true });
+		const h = await dir.getFileHandle(parts.at(-1)!, { create: true });
+		const w = await h.createWritable();
+		await w.write(text);
+		await w.close();
+	}
+	await putEntry({
+		id: 'f',
+		kind: 'folder',
+		name: 'page-spec',
+		handle: top,
+		openedAt: 1
+	});
+}
+
+/** Returns the names in the path above a folder's table, the last the one on show. */
+const trailNames = () =>
+	[...document.querySelectorAll('nav.trail li')].map((li) =>
+		li.textContent.trim()
+	);
+
 const skipped = () => page.getByText(/^Skipped/);
 
 const ORDERS = 'Orders';
@@ -71,19 +101,7 @@ describe('what opens replaces what showed', { timeout: 60_000 }, () => {
 	});
 
 	it('a file in a remembered folder, then files picked: the folder’s file is no longer the open one', async () => {
-		const root = await navigator.storage.getDirectory();
-		const dir = await root.getDirectoryHandle('page-spec', { create: true });
-		const h = await dir.getFileHandle('cities.json', { create: true });
-		const w = await h.createWritable();
-		await w.write('[{"city":"Brno"}]');
-		await w.close();
-		await putEntry({
-			id: 'f',
-			kind: 'folder',
-			name: 'page-spec',
-			handle: dir,
-			openedAt: 1
-		});
+		await rememberFolder({ 'cities.json': '[{"city":"Brno"}]' });
 		await openApp({ folder: 'page-spec', file: 'cities.json' });
 		await expect.poll(printedName).toBe('cities.json');
 		await expect.poll(() => location.search).toContain('file=cities.json');
@@ -113,5 +131,64 @@ describe('what opens replaces what showed', { timeout: 60_000 }, () => {
 		);
 		await expect.element(page.getByText('handed-over')).toBeVisible();
 		expect(printedName()).toBe('Arbitrary UI');
+	});
+});
+
+describe('a folder', { timeout: 60_000 }, () => {
+	const FILES = {
+		'cities.json': '[{"city":"Brno"}]',
+		'notes/plan.json': '{"step":"pack"}'
+	};
+
+	it('opens from the home page as a table of its files, the path above it, its name in the address', async () => {
+		await rememberFolder(FILES);
+		await openApp();
+		await page.getByRole('link', { name: 'page-spec' }).click();
+		await expect
+			.element(page.getByRole('link', { name: 'cities.json' }))
+			.toBeVisible();
+		await expect.poll(trailNames).toEqual(['Home', 'page-spec']);
+		await expect.poll(() => location.search).toContain('folder=page-spec');
+	});
+
+	it('shows a file clicked beside the table; Shift-click opens it', async () => {
+		await rememberFolder(FILES);
+		await openApp({ folder: 'page-spec' });
+		const city = page.getByRole('link', { name: 'cities.json' });
+		await city.click();
+		await expect.element(page.getByText('Brno')).toBeVisible();
+		expect(printedName()).toBe('page-spec');
+		await city.click({ modifiers: ['Shift'] });
+		await expect.poll(printedName).toBe('cities.json');
+		await expect.poll(trailNames).toEqual(['Home', 'page-spec', 'cities.json']);
+	});
+
+	it('opens a subfolder in place, and the path above goes back up', async () => {
+		await rememberFolder(FILES);
+		await openApp({ folder: 'page-spec' });
+		await page.getByRole('link', { name: 'notes' }).click();
+		await expect
+			.element(page.getByRole('link', { name: 'plan.json' }))
+			.toBeVisible();
+		await expect.poll(trailNames).toEqual(['Home', 'page-spec', 'notes']);
+		await page.getByRole('button', { name: 'page-spec' }).click();
+		await expect
+			.element(page.getByRole('link', { name: 'cities.json' }))
+			.toBeVisible();
+	});
+
+	it('shows the way picked under it, kept in the address', async () => {
+		await rememberFolder(FILES);
+		await openApp({ folder: 'page-spec' });
+		const tree = page.getByRole('button', { name: 'Tree', exact: true });
+		await tree.click();
+		await expect.poll(() => location.search).toContain('mode=tree');
+		await expect.element(tree).toHaveAttribute('aria-pressed', 'true');
+	});
+
+	it('the examples open from the home page as a folder too', async () => {
+		await openApp();
+		await page.getByRole('link', { name: 'Examples' }).click();
+		await expect.poll(trailNames).toEqual(['Home', 'Examples']);
 	});
 });
