@@ -13,7 +13,7 @@ npm run dev        # http://localhost:5317: the landing page, the app at /app
 | Command            | Does                                                                                                                                                                   |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm test`         | Every test project: pure TypeScript in node, rendering specs in headless Chromium                                                                                      |
-| `npm run check`    | svelte-check over everything and each package on its own tsconfig, all at once, each step timed                                                                        |
+| `npm run check`    | svelte-check over everything, the packages again without Node's types, all at once, each step timed                                                                    |
 | `npm run lint`     | prettier, ESLint with type-aware rules and jscpd, at once, each timed: jscpd fails on copied code `.jscpd-baseline.json` doesn't list                                  |
 | `npm run audit`    | npm audit, less the advisories `audit-reviewed.json` lists with why each doesn't apply here; fails on any other. Upgrade past a new one, or review it and add it there |
 | `npm run format`   | prettier --write over everything                                                                                                                                       |

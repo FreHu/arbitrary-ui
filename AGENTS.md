@@ -46,7 +46,7 @@ npm run dev                        # http://localhost:5317, the app at /app (scr
 npm test                           # every project: node specs, and rendering specs in headless Chromium
 npx vitest run --project core      # one package's node specs (core, viewer, music, shipped, examples, web, vscode, chrome, cli, element; repo: checks on the repository's files)
 npx vitest run --project browser packages/viewer   # rendering specs, all packages in one Chromium; a path narrows them
-npm run check                      # svelte-check over everything and each package on its own tsconfig
+npm run check                      # svelte-check over everything, and the packages again without Node's types (tsconfig.browser.json)
 npm run lint                       # prettier, ESLint with type-aware rules, jscpd (copied code)
 npm run audit                      # npm audit less the advisories audit-reviewed.json says don't apply here
 npm run format                     # prettier --write over everything, the examples included

@@ -1,0 +1,19 @@
+{
+	"extends": "./tsconfig.base.json",
+	"compilerOptions": {
+		"types": ["vite/client", "unplugin-icons/types/svelte5"]
+	},
+	// The code that runs in a page, checked in one program without Node's types: what each package's
+	// own tsconfig checks, for `npm run check`. The apps with Node code and the SvelteKit app, whose
+	// types bring Node in through Vite's, are checked on their own.
+	"include": [
+		"packages/viewer/src",
+		"packages/music/src",
+		"packages/pictures/src",
+		"packages/video/src",
+		"packages/math/src",
+		"packages/diagrams/src",
+		"packages/shipped/src",
+		"apps/element/src"
+	]
+}

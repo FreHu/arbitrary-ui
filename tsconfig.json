@@ -9,6 +9,7 @@
 		"scripts",
 		"packages/*/scripts",
 		"apps/chrome/src/chrome.d.ts",
+		"apps/element/vite.config.ts",
 		"vitest.config.ts",
 		"eslint.config.js",
 		"prettier.config.js"

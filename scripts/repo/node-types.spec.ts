@@ -19,12 +19,12 @@ const BROWSER = [
 	'packages/diagrams',
 	'packages/shipped',
 	'packages/examples'
-];
+].map((dir) => `${dir}/tsconfig.json`);
 
-/** Lists every file a package's tsconfig makes TypeScript load, its dependencies' types included. */
-function loaded(dir: string): string[] {
+/** Lists every file a tsconfig makes TypeScript load, its dependencies' types included. */
+function loaded(tsconfig: string): string[] {
 	const config = ts.getParsedCommandLineOfConfigFile(
-		path.join(root, dir, 'tsconfig.json'),
+		path.join(root, tsconfig),
 		{},
 		{
 			...ts.sys,
@@ -40,12 +40,13 @@ function loaded(dir: string): string[] {
 }
 
 describe("Node's types", () => {
-	it.each(BROWSER)(
+	// tsconfig.browser.json: the packages together, as `npm run check` checks them.
+	it.each([...BROWSER, 'tsconfig.browser.json'])(
 		'stay out of %s',
-		(dir) => {
-			expect(loaded(dir).filter((f) => f.includes('/@types/node/'))).toEqual(
-				[]
-			);
+		(tsconfig) => {
+			expect(
+				loaded(tsconfig).filter((f) => f.includes('/@types/node/'))
+			).toEqual([]);
 		},
 		60_000
 	);

@@ -60,19 +60,12 @@ const STEPS: Record<string, Step[]> = {
 			],
 			cwd: join(root, 'apps/web')
 		},
-		...[
-			'packages/viewer',
-			'packages/music',
-			'packages/pictures',
-			'packages/video',
-			'packages/math',
-			'packages/diagrams',
-			'packages/shipped',
-			'apps/chrome',
-			'apps/vscode',
-			'apps/cli',
-			'apps/element'
-		].map(svelteStep),
+		// The packages, without Node's types, in one program, so the code they share is checked once.
+		{
+			name: 'packages + apps/element',
+			args: [svelteCheck, '--tsconfig', 'tsconfig.browser.json']
+		},
+		...['apps/chrome', 'apps/vscode', 'apps/cli'].map(svelteStep),
 		...[
 			'packages/core',
 			'packages/examples',
