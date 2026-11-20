@@ -1785,6 +1785,15 @@ value:
   markdownDataWritten: 'As written'
   # Tooltip of that switch. JSON and CSV stay as is.
   markdownDataWrittenTitle: 'Show this block as the file writes it, not as the data it holds'
+  # Note beside the "As written" switch over a fenced block of base64 in Markdown text, shown as
+  # the data it decodes to. {lang} is what it was read as; JSON, CSV, TSV and base64 stay as is.
+  markdownDataDecoded: |-
+    {lang, select,
+      json {JSON, decoded from base64}
+      jsonc {JSON, decoded from base64}
+      csv {CSV, decoded from base64}
+      tsv {TSV, decoded from base64}
+      other {JSON, decoded from base64}}
   # Caption over a fenced block in Markdown text that another tool would draw, shown as its code
   # unless a plugin draws it. {lang} is the fence's language; names in brackets are the formats'.
   markdownFence: |-

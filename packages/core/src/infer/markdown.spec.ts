@@ -172,12 +172,14 @@ describe('parseMarkdown', () => {
 		expect(doc.blocks[1]).toEqual({
 			kind: 'data',
 			lang: 'json',
+			fence: 'json',
 			code: '{"id": 946, "by": "customer"}',
 			value: { id: 946, by: 'customer' }
 		});
 		expect(doc.blocks[3]).toEqual({
 			kind: 'data',
 			lang: 'csv',
+			fence: 'csv',
 			code: 'id,"Unit price"\n946,1274.50',
 			value: [{ id: 946, 'Unit price': 1274.5 }],
 			table: { names: ['id', 'Unit price'], decimals: { 'Unit price': 2 } }
@@ -220,6 +222,40 @@ describe('parseMarkdown', () => {
 				value: [{ a: 1, b: 2 }]
 			}
 		]);
+	});
+
+	it('decodes a block of base64 alone, in a fence naming no language of its own, when it holds JSON or CSV', () => {
+		const csv = btoa('id,fact\n946,"{""quote"":""There was no man');
+		// Wrapped as base64 encoders wrap it.
+		const wrapped = csv.replace(/.{20}/g, '$&\n');
+		const json = btoa('{"id": 946}');
+		const doc = parseMarkdown(
+			`\`\`\`text\n${wrapped}\n\`\`\`\n\n\`\`\`\n${json}\n\`\`\`\n`
+		);
+		expect(doc.blocks).toMatchObject([
+			{
+				kind: 'data',
+				lang: 'csv',
+				fence: 'text',
+				decoded: 'base64',
+				code: wrapped,
+				value: [{ id: 946, fact: '{"quote":"There was no man' }]
+			},
+			{
+				kind: 'data',
+				lang: 'json',
+				fence: '',
+				decoded: 'base64',
+				value: { id: 946 }
+			}
+		]);
+	});
+
+	it('leaves base64 that decodes to plain text as code, and base64 in a fence naming another language', () => {
+		const doc = parseMarkdown(
+			`\`\`\`text\n${btoa('just a sentence, nothing more')}\n\`\`\`\n\n\`\`\`js\n${btoa('{"id": 946}')}\n\`\`\`\n`
+		);
+		expect(doc.blocks.map((b) => b.kind)).toEqual(['text']);
 	});
 
 	it('is chosen by the file’s name only, never guessed from text', () => {

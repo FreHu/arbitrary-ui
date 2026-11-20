@@ -61,6 +61,22 @@ describe('markdown', () => {
 		);
 	});
 
+	it('shows a block of base64 alone as the CSV it decodes to, says so, and shows the base64 as written', async () => {
+		const b64 = btoa('id,customer\n946,Ann Novak\n926,Dan Smith\n');
+		await render(Preview, {
+			value: parseMarkdown(`# Export\n\n\`\`\`text\n${b64}\n\`\`\`\n`)
+		});
+		await expect
+			.element(page.getByText('Ann Novak', { exact: true }))
+			.toBeVisible();
+		await expect
+			.element(page.getByText('CSV, decoded from base64'))
+			.toBeVisible();
+		await page.getByRole('button', { name: 'As written' }).click();
+		expect(document.querySelector('pre')?.textContent).toContain(b64);
+		expect(document.body.textContent).not.toContain('decoded from base64');
+	});
+
 	it('colours a fenced code block by its language', async () => {
 		await render(Preview, {
 			value: parseMarkdown('# Query\n\n```sql\nselect count(*) from t\n```\n')

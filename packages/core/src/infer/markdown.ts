@@ -19,7 +19,14 @@ import {
 } from 'micromark-extension-gfm-task-list-item';
 import { decodeNamedCharacterReference } from 'decode-named-character-reference';
 import { decodeNumericCharacterReference } from 'micromark-util-decode-numeric-character-reference';
-import { headerNames, parseDelimited, typedRows, type TypedRows } from './csv';
+import {
+	headerNames,
+	looksDelimited,
+	parseDelimited,
+	typedRows,
+	type TypedRows
+} from './csv';
+import { decodeBase64 } from './encoded';
 import { parseJson } from './json';
 import type { TextRange } from './locate';
 import { memoLong } from './memo';
@@ -62,12 +69,19 @@ export type MarkdownBlock =
 			decimals: Record<string, number>;
 	  }
 	| {
-			/** A fenced block of data (```json, ```csv) that reads as its language says: shown as the data. */
+			/**
+			 * A fenced block of data (```json, ```csv) that reads as its language says, or one of base64
+			 * alone that decodes to such data: shown as the data.
+			 */
 			kind: 'data';
-			/** Holds the language its fence names, lower case: `json`, `csv`. */
+			/** Holds what the data was read as: `json`, `csv`. */
 			lang: DataFence;
+			/** Holds the language its fence names as written, lower case, `''` for none: `json`, `text`. */
+			fence: string;
 			/** Holds the block's text as written between its fences, to show it as code on request. */
 			code: string;
+			/** Tells that the block's text is base64, decoded to the data. */
+			decoded?: 'base64';
 			value: unknown;
 			/** Holds a CSV's or TSV's columns as its header writes them, and their written decimals. */
 			table?: Pick<TypedRows, 'names' | 'decimals'>;
@@ -82,18 +96,71 @@ export const isMarkdownName = (name: string) => /\.(md|markdown)$/i.test(name);
 /** Matches a fence's opening line: its indent, its fence, the language its info string starts with. */
 const FENCE_OPEN = /^( {0,3})(`{3,}|~{3,})[ \t]*([^\s`{]*)[^\n]*(?:\n|$)/;
 
+/** Lists the fence languages that say nothing of what a block holds: one of base64 alone may be data. */
+const PLAIN_FENCES = new Set(['', 'text', 'txt', 'plaintext', 'base64', 'b64']);
+/** Matches base64, standard or URL-safe, its line breaks taken out. */
+const BASE64 = /^[A-Za-z0-9+/_-]+={0,2}$/;
+
+/** Reads `text` as `lang` says: a JSON object or array, or a CSV's rows; undefined if it doesn't read so. */
+function readData(
+	lang: DataFence,
+	text: string
+):
+	| Pick<Extract<MarkdownBlock, { kind: 'data' }>, 'value' | 'table'>
+	| undefined {
+	try {
+		if (lang === 'json' || lang === 'jsonc') {
+			const value = parseJson(text);
+			// A lone number or string says nothing a code block doesn't.
+			return value !== null && typeof value === 'object'
+				? { value }
+				: undefined;
+		}
+		const { rows, names, decimals } = parseDelimited(text);
+		return rows.length && names.length
+			? { value: rows, table: { names, decimals } }
+			: undefined;
+	} catch {
+		return undefined;
+	}
+}
+
 /**
- * Reads a fenced block of data (```json, ```csv) as the data it holds, or undefined when its language
- * isn't one of DATA_FENCES or its text doesn't read as that language: then it stays code. `written`
- * is the block as written, fences included; the closing fence may be missing, as at a file's end.
+ * Decodes a block of base64 alone (a note's pasted export) and reads it as JSON or CSV, by how the
+ * text it decodes to starts; undefined when it isn't base64 or decodes to neither. Plain text that
+ * happens to decode stays code, as most IDs do.
+ */
+function base64Data(
+	code: string
+):
+	| { lang: DataFence; read: NonNullable<ReturnType<typeof readData>> }
+	| undefined {
+	const b64 = code.replace(/\s+/g, '');
+	if (b64.length < 16 || !BASE64.test(b64)) return undefined;
+	const text = decodeBase64(b64);
+	if (text === undefined) return undefined;
+	const start = text.trimStart()[0];
+	let lang: DataFence | undefined;
+	if (start === '{' || start === '[') lang = 'json';
+	else if (looksDelimited(text)) lang = 'csv';
+	const read = lang && readData(lang, text);
+	return lang && read ? { lang, read } : undefined;
+}
+
+/**
+ * Reads a fenced block of data (```json, ```csv), or of base64 alone in a fence that names no
+ * language of its own, as the data it holds; undefined when it doesn't read as such: then it stays
+ * code. `written` is the block as written, fences included; the closing fence may be missing, as
+ * at a file's end.
  */
 function dataFence(
 	written: string
 ): Extract<MarkdownBlock, { kind: 'data' }> | undefined {
 	const open = FENCE_OPEN.exec(written);
 	if (!open) return undefined;
-	const lang = open[3].toLowerCase() as DataFence;
-	if (!DATA_FENCES.includes(lang)) return undefined;
+	const named = open[3].toLowerCase();
+	const isData = (DATA_FENCES as readonly string[]).includes(named);
+	if (!isData && !PLAIN_FENCES.has(named)) return undefined;
 	const [, indent, fence] = open;
 	let lines = written.slice(open[0].length).replaceAll('\r', '').split('\n');
 	const close = new RegExp(`^ {0,3}${fence[0]}{${fence.length},}[ \\t]*$`);
@@ -102,32 +169,30 @@ function dataFence(
 	const unindent = new RegExp(`^ {0,${indent.length}}`);
 	const code = lines.map((l) => l.replace(unindent, '')).join('\n');
 	if (!code.trim()) return undefined;
-	try {
-		if (lang === 'json' || lang === 'jsonc') {
-			const value = parseJson(code);
-			// A lone number or string says nothing a code block doesn't.
-			return value !== null && typeof value === 'object'
-				? {
-						kind: 'data',
-						lang,
-						code,
-						value
-					}
-				: undefined;
-		}
-		const { rows, names, decimals } = parseDelimited(code);
-		return rows.length && names.length
-			? {
-					kind: 'data',
-					lang,
-					code,
-					value: rows,
-					table: { names, decimals }
-				}
-			: undefined;
-	} catch {
-		return undefined;
+	if (isData) {
+		const lang = named as DataFence;
+		const read = readData(lang, code);
+		return (
+			read && {
+				kind: 'data',
+				lang,
+				fence: named,
+				code,
+				...read
+			}
+		);
 	}
+	const found = base64Data(code);
+	return (
+		found && {
+			kind: 'data',
+			lang: found.lang,
+			fence: named,
+			code,
+			decoded: 'base64',
+			...found.read
+		}
+	);
 }
 
 /** Matches `---`, YAML, `---` (or `...`), at the very start: the front matter convention. */

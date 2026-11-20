@@ -1689,6 +1689,13 @@ value:
       other {Примітка}}
   markdownDataWritten: 'Як записано'
   markdownDataWrittenTitle: 'Показати блок так, як його записано у файлі, а не як дані, які він містить'
+  markdownDataDecoded: |-
+    {lang, select,
+      json {JSON, декодований з base64}
+      jsonc {JSON, декодований з base64}
+      csv {CSV, декодований з base64}
+      tsv {TSV, декодований з base64}
+      other {JSON, декодований з base64}}
   markdownFence: |-
     {lang, select,
       abc {Ноти (ABC)}

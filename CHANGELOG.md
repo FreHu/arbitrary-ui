@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-20
 
+- A markdown file's block of base64 alone shows as the JSON or CSV it decodes to, saying so, with **As written** to see the base64.
 - A CSV export cut off inside its last quoted cell shows that cell as the text it holds, its quotes no longer doubled, so JSON in it reads as JSON, cut short.
 - A markdown file's fenced blocks of JSON and CSV show as the data they hold, a CSV as a table, with **As written** to see the code.
 - A theme is a few colours: the page, the text, the accent and, if it wants, what good, bad, a warning and a note look like; every other colour is mixed from them, in light and dark. The built-in themes are rewritten this way, and a value's chip with no meaning of its own takes the theme's colours too.

@@ -33,20 +33,27 @@
 			...(block.code.match(/`+/g) ?? []).map((run) => run.length)
 		);
 		const fence = '`'.repeat(Math.max(3, longest + 1));
-		return `${fence}${block.lang}\n${block.code}\n${fence}`;
+		return `${fence}${block.fence}\n${block.code}\n${fence}`;
 	});
 </script>
 
 <div class="au-markdown-data data">
-	<button
-		class="tool-button compact as-written"
-		class:on={written}
-		aria-pressed={written}
-		use:tooltip={t('value.markdownDataWrittenTitle')}
-		onclick={() => (written = !written)}
-	>
-		{t('value.markdownDataWritten')}
-	</button>
+	<div class="bar">
+		{#if block.decoded && !written}
+			<span class="decoded">
+				{t('value.markdownDataDecoded', { lang: block.lang })}
+			</span>
+		{/if}
+		<button
+			class="tool-button compact"
+			class:on={written}
+			aria-pressed={written}
+			use:tooltip={t('value.markdownDataWrittenTitle')}
+			onclick={() => (written = !written)}
+		>
+			{t('value.markdownDataWritten')}
+		</button>
+	</div>
 	{#if written}
 		<Markdown text={fenced} />
 	{:else}
@@ -67,8 +74,17 @@
 			flex-direction: column;
 			gap: 0.5rem;
 		}
-		.as-written {
-			align-self: flex-end;
+		/* The switch at the end of its line, a note on what was decoded before it. */
+		.bar {
+			display: flex;
+			align-items: center;
+			justify-content: flex-end;
+			gap: 0.75rem;
+		}
+		.decoded {
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			color: var(--color-muted);
 		}
 	}
 </style>

@@ -1683,6 +1683,13 @@ value:
       other {Poznámka}}
   markdownDataWritten: 'Ako je zapísané'
   markdownDataWrittenTitle: 'Ukázať blok tak, ako ho súbor zapisuje, nie ako dáta, ktoré obsahuje'
+  markdownDataDecoded: |-
+    {lang, select,
+      json {JSON, dekódovaný z base64}
+      jsonc {JSON, dekódovaný z base64}
+      csv {CSV, dekódované z base64}
+      tsv {TSV, dekódované z base64}
+      other {JSON, dekódovaný z base64}}
   markdownFence: |-
     {lang, select,
       abc {Noty (ABC)}
