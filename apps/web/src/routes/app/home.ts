@@ -1,15 +1,19 @@
 // Lists the home page as a folder table's rows: the app's own tiles (the examples, Open folder,
 // Open files…), then each folder and file the reader opened. A tile is keyed by what it opens, an
 // opened entry by its id, so two folders of the same name are two tiles; the names it shows come
-// from the path column's `values` hint.
+// from the path column's `values` hint. Its kind (homeKind) is what its tiles do.
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import type { Hints } from '@arbitrary-ui/core/infer/hints';
+import type { Hints, Path } from '@arbitrary-ui/core/infer/hints';
+import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
+import type { RowCommand } from '@arbitrary-ui/viewer/render/row-commands';
 import {
 	fileTableHints,
 	typeOf,
 	type FileRow
 } from '#web/workspace/listing.ts';
-import type { Opened } from '#web/workspace/workspace.svelte.ts';
+import { supported, type Opened } from '#web/workspace/workspace.svelte.ts';
+import { whyClosed, type FolderKind, type KindHost } from './folder-kinds';
+import { EXAMPLES_FOLDER, HOME_FOLDER, rowAt } from './folder-view';
 
 /** Keys the home page's own tiles. An opened entry's id is a UUID, never one of these. */
 export const HOME_TILES = {
@@ -66,6 +70,75 @@ function tileName(o: Opened): string {
 	if (o.access !== 'granted')
 		return t('folders.tileClosed', { name, state: 'reconnect' });
 	return name;
+}
+
+/**
+ * Builds the home page's kind: its tiles open (the examples, a picker, an opened folder, a file
+ * opened by itself), and what the reader opened is forgotten, staying on disk. Always big icons.
+ */
+export function homeKind(h: KindHost): FolderKind {
+	const rowKey = (rows: readonly FileRow[], p: Path) => rowAt(rows, p)?.key;
+	/** Opens what a tile is keyed by, from the click or key itself: the pickers open only from one. */
+	async function open(key: string) {
+		if (key === HOME_TILES.openFiles) return h.host.pickFiles();
+		if (key === HOME_TILES.openFolder) return h.pickFolder();
+		if (key === HOME_TILES.examples) return h.show(EXAMPLES_FOLDER, '');
+		const o = h.ws.openedOf(key);
+		if (!o) return;
+		const { id, kind } = o.entry;
+		// Kept from a last visit: the browser asks again before the page may read it.
+		if (o.access !== 'granted' || o.failed) {
+			const view = await h.ws.reconnect(id);
+			const why = view && whyClosed(view);
+			if (why) return h.fail(why);
+		}
+		if (kind === 'folder') h.show(id, '');
+		else await h.host.openDoc({ id });
+	}
+	return {
+		id: HOME_FOLDER,
+		onDisk: false,
+		fixedMode: 'large',
+		name: () => t('app.home'),
+		listed: () => ({ files: [] }),
+		rows: () => homeRows(h.ws.opened, supported()),
+		baseHints: () => homeHints(h.ws.opened),
+		commands: (rows) => (rowPath) => {
+			const key = rowKey(rows(), rowPath);
+			if (key === undefined) return [];
+			const opening: RowCommand = {
+				label: t('folders.open'),
+				key: 'Enter',
+				run: () => inBackground(open(key))
+			};
+			const o = h.ws.openedOf(key);
+			if (!o) return [opening];
+			return [
+				opening,
+				{
+					label: t('folders.forget', { name: o.entry.name }),
+					key: 'Delete',
+					run: () => h.forget([o])
+				}
+			];
+		},
+		picked: (rows) => (paths) => {
+			const opened = paths
+				.map((p) => h.ws.openedOf(rowKey(rows(), p)))
+				.filter((o): o is Opened => !!o);
+			if (!opened.length) return [];
+			return [
+				{
+					label: t('folders.forgetPicked'),
+					key: 'Delete',
+					run: () => h.forget(opened)
+				}
+			];
+		},
+		open: (key) => inBackground(open(key)),
+		read: () => Promise.resolve(undefined),
+		place: () => undefined
+	};
 }
 
 /** Sets how the home page shows: big icons, each named as the reader knows it. */

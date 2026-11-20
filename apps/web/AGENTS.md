@@ -17,9 +17,10 @@ running + building: [docs/development.md](../../docs/development.md).
 - main area's panes, stacking, sizes: `pane-layout.ts` (types, defaults, what a browser kept). `keep-layout.svelte.ts` saves a change once the reader makes it. header controls: `LayoutMenu.svelte`.
 - what the address names (example, folder file, layout) + reading/writing it: `address.ts`.
 - home page (where app opens): examples, Open files…, Open folder, every opened file/folder as big icons.
-  - folders as tables: `Folders` in `folders.svelte.ts`. home page, examples, opened folders; a file clicked beside the table, files opened together, path above.
+  - folders as tables: `Folders` in `folders.svelte.ts` holds what shows: folder on show, file clicked beside table, files opened together, path above.
     - table = folder's rows shown as a value, never editor text (page's `showValue`). reader's sorts, groups, columns kept per folder in localStorage, never written into the folder.
-  - `folder-view.ts`: what a table's links + rows do.
+  - what each kind of folder is + does (name, rows, hints, commands, opening a file, address): `folder-kinds.ts` (`FolderKind`; opened folder, examples), home page's in `home.ts`.
+  - `folder-view.ts`: what a folder's rows do (commands on a row, on rows picked together).
   - folder's own themes join display settings' theme picker (`ownThemes`).
 - empty pane saying what will be there (large badge + explanation): `EmptyPane.svelte`.
 - strips above preview: `Banner.svelte` (shared strip), `LinkedFileBar.svelte`, `ExampleChangedBar.svelte`, `SchemaMadeBar.svelte`, `EncodingNotice.svelte`.

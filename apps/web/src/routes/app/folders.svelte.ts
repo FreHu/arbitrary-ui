@@ -1,24 +1,17 @@
 // Shows folders in the preview as tables of their files: the home page, the examples, a folder the
 // reader opened; a file clicked shown beside the table, files of a type opened together, and the
 // path above it all. A folder's table is its rows, never text in the editor; what the reader
-// changes in it is kept per folder in this browser.
+// changes in it is kept per folder in this browser. What each kind of folder does is its kind's
+// (folder-kinds.ts, home.ts); this holds what shows.
 import { SvelteMap } from 'svelte/reactivity';
-import {
-	loadExample,
-	type Example,
-	type ExampleGroup
-} from '@arbitrary-ui/examples';
+import type { Example, ExampleGroup } from '@arbitrary-ui/examples';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { isOneOf, isPlainObject } from '@arbitrary-ui/core/infer/guards';
 import type { Hints } from '@arbitrary-ui/core/infer/hints';
 import { editHints, type HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
-import {
-	combineFiles,
-	type SkippedFile
-} from '@arbitrary-ui/core/input/combine';
-import type { ReadFile } from '@arbitrary-ui/core/input/decode';
+import { combineFiles } from '@arbitrary-ui/core/input/combine';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
-import { folderOf, joinPath } from '@arbitrary-ui/core/input/folder-path';
+import { folderOf } from '@arbitrary-ui/core/input/folder-path';
 import {
 	load,
 	oneOf,
@@ -28,7 +21,6 @@ import {
 import { togetherIn, type FileType } from '@arbitrary-ui/core/plugins';
 import type {
 	PickedCommands,
-	RowCommand,
 	RowCommands
 } from '@arbitrary-ui/viewer/render/row-commands';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
@@ -39,35 +31,25 @@ import {
 } from '#web/workspace/folder.ts';
 import {
 	FOLDER_MODES,
-	fileTableHints,
-	folderRows,
 	readDetails,
 	type FileDetails,
 	type FileRow,
 	type FolderMode,
 	type Listed
 } from '#web/workspace/listing.ts';
-import {
-	supported,
-	type Current,
-	type Opened,
-	type Workspace
-} from '#web/workspace/workspace.svelte.ts';
+import type { Opened, Workspace } from '#web/workspace/workspace.svelte.ts';
 import type { FolderPlace } from './address.ts';
 import { changeFailed, promptCreate } from './file-actions';
 import {
-	EXAMPLES_FOLDER,
-	HOME_FOLDER,
-	folderPickedCommands,
-	folderRowCommands,
-	rowAt,
-	type FolderDoes,
-	type ShownFolder
-} from './folder-view';
-import { HOME_TILES, homeHints, homeRows } from './home';
-
-/** Holds the home page's listing: it shows tiles, not files of a folder. */
-const NO_FILES: Listed = { files: [] };
+	examplesKind,
+	openedKind,
+	type ExamplesKind,
+	type FolderKind,
+	type FoldersHost,
+	type KindHost
+} from './folder-kinds';
+import { EXAMPLES_FOLDER, HOME_FOLDER, type ShownFolder } from './folder-view';
+import { homeKind } from './home';
 
 const STORE = {
 	fileClick: 'arbitrary-ui:file-click',
@@ -75,63 +57,6 @@ const STORE = {
 	/** Starts the keys of the reader's hints for each folder, see hintsKey. */
 	folderHints: 'arbitrary-ui:folder-hints:'
 };
-
-/** Describes a file read to show beside a folder's table. */
-export interface PeekRead {
-	text: string;
-	value?: unknown;
-	hints?: string;
-	css?: string;
-	name: string;
-}
-
-/** Describes what the page lends: its document, and how it opens what a folder names. */
-export interface FoldersHost {
-	/** Returns the editor's text. */
-	text(): string;
-	/** Returns the example the editor holds, '' for none. */
-	exampleId(): string;
-	/** Shows a folder's rows with `hints` in place of what showed, the document named `name`; the editor's text stays out of it. */
-	showListing(rows: unknown, hints: string, name: string): void;
-	/** Shows the folder's rows again, listed anew, and its hints where they changed. */
-	updateListing(rows: unknown, hints: string): void;
-	openDoc(at: Current): Promise<void>;
-	openExample(id: string): Promise<void>;
-	showFiles(read: ReadFile[], unreadable: SkippedFile[], folder?: string): void;
-	/** Asks for files to open, from a click. */
-	pickFiles(): Promise<void>;
-	/** Builds a document shown beside the table, as the preview would show it, read-only. */
-	peekDoc(read: PeekRead): ViewerDoc;
-}
-
-/** Says why a remembered file or folder still can't be opened after asking again, if it can't. */
-export function whyClosed(o: Opened): string | undefined {
-	const { name, kind } = o.entry;
-	if (o.gone) return t('app.openedGone', { name, kind });
-	if (o.failed)
-		return t('app.openedUnreadable', {
-			name,
-			kind,
-			reason: o.failed
-		});
-	if (o.access !== 'granted') return t('app.openedNotAllowed', { name, kind });
-	return undefined;
-}
-
-/**
- * Lists the examples as a folder of their categories, each example a file in one, named as the
- * examples package names them and in its order; each file says which example it is.
- */
-const examplesListing = (groups: ExampleGroup[]) => ({
-	files: groups.flatMap((g) =>
-		g.examples.map((e) => ({
-			path: `${g.name}/${e.name}`,
-			name: e.file ?? e.id,
-			id: e.id
-		}))
-	),
-	ordered: true
-});
 
 /** Names where the reader's changes to a folder's table are kept: per opened folder and subfolder. */
 const hintsKey = (id: string, dir: string) =>
@@ -169,7 +94,7 @@ function layered(base: Hints, own: string | null): string {
 	return JSON.stringify(out, null, 2);
 }
 
-export class Folders {
+export class Folders implements KindHost {
 	/** Holds the folder the preview shows as a table of its files, until something else opens (leave). */
 	#shown = $state<ShownFolder>();
 	readonly onShow = $derived(this.#shown);
@@ -212,13 +137,16 @@ export class Folders {
 		open: () => void;
 	}>();
 
+	/** Holds the kind of the folder on show: what it is called, holds and does. */
+	readonly #kind = $derived(this.onShow && this.kindOf(this.onShow.id));
+
 	/**
 	 * Lists what the opened folder on show leaves out, for notes over its table: subfolders the system
 	 * refused, files past the listing's limit, folders too deep to list.
 	 */
 	readonly notices = $derived.by((): string[] => {
-		const o = this.onShow && this.ws.openedOf(this.onShow.id);
-		if (!o?.files) return [];
+		const o = this.#kind?.onDisk && this.ws.openedOf(this.#kind.id);
+		if (!o || !o.files) return [];
 		const out: string[] = [];
 		if (o.unlisted?.length)
 			out.push(
@@ -293,29 +221,17 @@ export class Folders {
 	/** Tells where the preview is, for the address to name: a folder or the examples, how it shows. */
 	readonly place = $derived.by((): FolderPlace | undefined => {
 		const at = this.modesAt;
-		if (!at || at.id === HOME_FOLDER) return undefined;
-		const mode = at.mode ?? at.type?.together?.hints.view;
-		if (at.id === EXAMPLES_FOLDER)
-			return {
-				examples: true,
-				dir: at.dir,
-				mode
-			};
-		return {
-			folder: this.name(at.id),
-			dir: at.dir,
-			mode
-		};
+		return (
+			at
+			&& this.kindOf(at.id).place(
+				at.dir,
+				at.mode ?? at.type?.together?.hints.view
+			)
+		);
 	});
 
 	/** Holds the opened folder on show, where files and folders may be made; none on the home page or in the examples. */
-	readonly changeable = $derived(
-		this.onShow
-			&& this.onShow.id !== HOME_FOLDER
-			&& this.onShow.id !== EXAMPLES_FOLDER
-			? this.onShow
-			: undefined
-	);
+	readonly changeable = $derived(this.#kind?.onDisk ? this.onShow : undefined);
 
 	/** Asks for a name and makes an empty file or folder of it in the folder on show. */
 	async create(kind: 'file' | 'folder') {
@@ -329,43 +245,16 @@ export class Folders {
 		}
 	}
 
-	/**
-	 * Builds the commands on a row of what shows, on its menu, its keys and a click on its name: open
-	 * and forget on the home page; open, and change files in a folder; open in the examples.
-	 */
+	/** Builds the commands on a row of what shows, on its menu, its keys and a click on its name: the kind's. */
 	readonly rowCommands = $derived.by((): RowCommands | undefined => {
-		if (this.onShow?.id === HOME_FOLDER) return this.#homeCommands;
-		const does = this.#does;
-		return does && folderRowCommands(() => this.#shownRows, does);
-	});
-
-	/** Builds the commands on several rows picked at once: forget on the home page; duplicate and delete in a folder. */
-	readonly pickedCommands = $derived.by((): PickedCommands | undefined => {
-		if (this.onShow?.id === HOME_FOLDER) return this.#homePicked;
-		const does = this.#does;
-		return does && folderPickedCommands(() => this.#shownRows, does);
-	});
-
-	/** Holds what the rows of the folder on show (or the examples) do; none on the home page. */
-	readonly #does = $derived.by((): FolderDoes | undefined => {
 		const at = this.onShow;
-		if (!at || at.id === HOME_FOLDER) return undefined;
-		const { id, mode } = at;
-		return {
-			open: (path, beside) =>
-				beside
-					? inBackground(this.peekAt(id, path))
-					: this.openListedFile(id, path),
-			enter: (path) => this.show(id, path, mode),
-			fileClick: () => this.fileClick,
-			...(id !== EXAMPLES_FOLDER && {
-				changes: {
-					ws: this.ws,
-					id,
-					failed: (e: unknown) => (this.failure = changeFailed(e))
-				}
-			})
-		};
+		return at && this.#kind?.commands(() => this.#shownRows, at);
+	});
+
+	/** Builds the commands on several rows picked at once: the kind's. */
+	readonly pickedCommands = $derived.by((): PickedCommands | undefined => {
+		const at = this.onShow;
+		return at && this.#kind?.picked(() => this.#shownRows, at);
 	});
 
 	/** Goes up a folder from the one on show, to the home page from an opened folder or the examples (Backspace). */
@@ -398,24 +287,20 @@ export class Folders {
 					{ name: cur.path.slice(slash + 1) }
 				];
 			}
-			const id = this.host.exampleId();
-			const g =
-				id && this.groups.find((x) => x.examples.some((e) => e.id === id));
-			if (g)
-				return [
-					...this.#foldersTo(EXAMPLES_FOLDER, g.name),
-					// As the examples' folder names it.
-					{ name: g.examples.find((e) => e.id === id)?.name ?? id }
-				];
-			return [];
+			const example = this.#examples.whereIs(this.host.exampleId());
+			return example
+				? [
+						...this.#foldersTo(EXAMPLES_FOLDER, example.dir),
+						{ name: example.name }
+					]
+				: [];
 		}
 	);
 
-	readonly #examples: ReturnType<typeof examplesListing>;
 	readonly ws: Workspace;
 	readonly host: FoldersHost;
-	readonly groups: ExampleGroup[];
-	readonly all: Example[];
+	readonly #home: FolderKind;
+	readonly #examples: ExamplesKind;
 
 	/** Call it where effects may start: a component's script. */
 	constructor(
@@ -426,9 +311,8 @@ export class Folders {
 	) {
 		this.ws = ws;
 		this.host = host;
-		this.groups = groups;
-		this.all = all;
-		this.#examples = examplesListing(groups);
+		this.#home = homeKind(this);
+		this.#examples = examplesKind(this, groups, all);
 		$effect(() => save(STORE.fileClick, this.fileClick));
 		// Back from another program, the folder on show is listed again: a file it saved, moved or deleted.
 		$effect(() => {
@@ -447,9 +331,10 @@ export class Folders {
 		// The table follows the folder: a file renamed, added or deleted, and sizes once read.
 		$effect(() => {
 			const at = this.onShow;
+			const kind = this.#kind;
 			// Not listed yet (a visit's folders still opening): the table stays as it is.
-			if (!at || !this.listedOf(at.id)) return;
-			const files = this.ws.openedOf(at.id)?.files;
+			if (!at || !kind?.listed()) return;
+			const files = kind.onDisk ? this.ws.openedOf(at.id)?.files : undefined;
 			if (files && this.#detailsRead[at.id] !== files) {
 				this.#detailsRead[at.id] = files;
 				inBackground(
@@ -458,16 +343,23 @@ export class Folders {
 					})
 				);
 			}
-			const rows = this.#rowsOf(at);
+			const rows = kind.rows(at.dir, at.mode);
 			const json = JSON.stringify(rows);
 			// The home page's names change on their own: a folder reconnected, or found gone.
-			const hints = this.#hintsText(at);
+			const hints = this.#hintsText(kind, at);
 			if (json === this.#rowsShown && hints === this.#hintsShown) return;
 			this.#rowsShown = json;
 			this.#shownRows = rows;
 			this.#hintsShown = hints;
 			this.host.updateListing(rows, hints);
 		});
+	}
+
+	/** Finds the kind of the folder `id`: the home page, the examples, or a folder the reader opened. */
+	kindOf(id: string): FolderKind {
+		if (id === HOME_FOLDER) return this.#home;
+		if (id === EXAMPLES_FOLDER) return this.#examples;
+		return openedKind(this, id);
 	}
 
 	/** Lets go of the folder on show: something else opens in its place. */
@@ -481,9 +373,13 @@ export class Folders {
 	 */
 	keepEdits(edits: readonly HintEdit[]): string {
 		const at = this.#shown;
-		if (!at) return '';
+		const kind = this.#kind;
+		if (!at || !kind) return '';
 		const key = hintsKey(at.id, at.dir);
-		const base = this.#baseHints(at) as Record<string, Record<string, unknown>>;
+		const base = kind.baseHints(at.mode) as Record<
+			string,
+			Record<string, unknown>
+		>;
 		// An option the table is made with, taken away, is kept as null: else the table's comes back.
 		const own = editHints(
 			load(key) ?? '{}',
@@ -494,30 +390,35 @@ export class Folders {
 			)
 		);
 		save(key, own);
-		return (this.#hintsShown = this.#hintsText(at));
+		return (this.#hintsShown = this.#hintsText(kind, at));
 	}
 
 	/** Lists what the folder `id` holds: an opened folder's files, or the examples; the home page holds no files of its own. */
 	listedOf(id: string): Listed | undefined {
-		if (id === HOME_FOLDER) return NO_FILES;
-		if (id === EXAMPLES_FOLDER) return this.#examples;
-		const o = this.ws.openedOf(id);
-		return o?.files && { files: o.files, emptyDirs: o.emptyDirs };
+		return this.kindOf(id).listed();
 	}
 
 	/** Names the folder `id`: Home, the examples, or the folder the reader opened. */
 	name(id: string) {
-		if (id === HOME_FOLDER) return t('app.home');
-		if (id === EXAMPLES_FOLDER) return t('folders.examples');
-		return this.ws.openedOf(id)?.entry.name ?? '';
+		return this.kindOf(id).name();
 	}
 
-	/** Shows `dir` in the folder `id` as a table to open its files from, in the reader's mode. */
+	/** Holds the sizes and dates read of the opened folder `id`'s files. */
+	details(id: string) {
+		return this.#details.get(id);
+	}
+
+	/** Says, over the table, why something the reader asked for failed. */
+	fail(message: string) {
+		this.failure = message;
+	}
+
+	/** Shows `dir` in the folder `id` as a table to open its files from, in the reader's mode or its kind's own. */
 	show(id: string, dir: string, picked = this.mode) {
-		if (!this.listedOf(id)) return;
-		// The home page is always big icons; the reader's pick is for folders.
-		const mode = id === HOME_FOLDER ? 'large' : picked;
-		if (id !== HOME_FOLDER) {
+		const kind = this.kindOf(id);
+		if (!kind.listed()) return;
+		const mode = kind.fixedMode ?? picked;
+		if (!kind.fixedMode) {
 			this.mode = mode;
 			save(STORE.folderMode, mode);
 		}
@@ -526,15 +427,11 @@ export class Folders {
 			dir,
 			mode
 		};
-		const rows = this.#rowsOf(at);
+		const rows = kind.rows(dir, mode);
 		this.#shownRows = rows;
 		this.#rowsShown = JSON.stringify(rows);
-		this.#hintsShown = this.#hintsText(at);
-		this.host.showListing(
-			rows,
-			this.#hintsShown,
-			baseName(dir) || this.name(id)
-		);
+		this.#hintsShown = this.#hintsText(kind, at);
+		this.host.showListing(rows, this.#hintsShown, baseName(dir) || kind.name());
 		this.#shown = at;
 	}
 
@@ -570,52 +467,21 @@ export class Folders {
 		if (o) this.show(o.entry.id, '');
 	}
 
-	/** Opens a file of the folder on show: one on disk, or an example. */
-	openListedFile(id: string, path: string) {
-		if (id !== EXAMPLES_FOLDER)
-			return inBackground(this.host.openDoc({ id, path }));
-		const example = this.#examples.files.find((f) => f.path === path)?.id;
-		if (example) inBackground(this.host.openExample(example));
-	}
-
 	/** Reads a file of the folder `id` with its hints and CSS, and shows it beside the table. */
 	async peekAt(id: string, path: string) {
 		const asked = ++this.#peekAsked;
-		let read: PeekRead;
-		if (id === EXAMPLES_FOLDER) {
-			const e = this.all.find(
-				(x) => x.id === this.#examples.files.find((f) => f.path === path)?.id
-			);
-			if (!e) return;
-			read = { ...(await loadExample(e)), name: e.file ?? e.id };
-		} else {
-			const d = await this.ws.peek({ id, path });
-			if (!d) return;
-			read = {
-				...d,
-				value: d.file?.value,
-				name: baseName(path)
-			};
-		}
-		if (asked !== this.#peekAsked) return;
+		const kind = this.kindOf(id);
+		const read = await kind.read(path);
+		if (!read || asked !== this.#peekAsked) return;
+		const localFile = kind.localFile?.bind(kind);
 		this.peek = {
 			at: { id, path },
 			doc: this.host.peekDoc(read),
 			// What it names (a video its own file, a picture beside it) from its folder.
-			...(id !== EXAMPLES_FOLDER && {
-				host: {
-					localFile: (p: string) =>
-						this.inShownFolder(
-							{
-								id,
-								dir: folderOf(path),
-								mode: this.mode
-							},
-							p
-						)
-				}
+			...(localFile && {
+				host: { localFile: (p: string) => localFile(folderOf(path), p) }
 			}),
-			open: () => this.openListedFile(id, path)
+			open: () => kind.open(path)
 		};
 	}
 
@@ -625,9 +491,9 @@ export class Folders {
 		this.peek = undefined;
 	}
 
-	/** Lists what `dir` of the folder `id` can open together; nothing for the home page or the examples. */
+	/** Lists what `dir` of the folder `id` can open together; only an opened folder's files do. */
 	togetherTypesIn(id: string, dir: string): FileType[] {
-		if (id === HOME_FOLDER || id === EXAMPLES_FOLDER) return [];
+		if (!this.kindOf(id).onDisk) return [];
 		const files = this.ws.openedOf(id)?.files ?? [];
 		return togetherIn(files, dir).map((g) => g.type);
 	}
@@ -676,92 +542,11 @@ export class Folders {
 		at: ShownFolder,
 		path: string
 	): Promise<Blob | undefined> {
-		const full = joinPath(at.dir, path.replace(/^\.\//, ''));
-		const f = this.ws.openedOf(at.id)?.files?.find((x) => x.path === full);
-		return f?.handle.getFile();
+		return this.kindOf(at.id).localFile?.(at.dir, path);
 	}
-
-	/** Writes the home page's hints, which name each of its tiles; undefined for a folder, whose hints stay the reader's. */
-	/** Builds the hints a folder's table is made with: the home page names its tiles, a folder shows in its mode. */
-	#baseHints = ({ id, mode }: ShownFolder): Hints =>
-		id === HOME_FOLDER ? homeHints(this.ws.opened) : fileTableHints(mode);
-
-	/** Writes the hints a folder's table shows with: what it's made with, the reader's own kept over them. */
-	#hintsText = (at: ShownFolder) =>
-		layered(this.#baseHints(at), load(hintsKey(at.id, at.dir)));
-
-	/** Lists the rows the table shows: the home page's tiles, or the folder's files in its mode. */
-	#rowsOf = ({ id, dir, mode }: ShownFolder): FileRow[] =>
-		id === HOME_FOLDER
-			? homeRows(this.ws.opened, supported())
-			: folderRows(
-					mode,
-					this.listedOf(id) ?? NO_FILES,
-					this.#details.get(id),
-					dir
-				);
-
-	/** Opens what a home page tile is keyed by: the examples, a picker, an opened folder, or a file opened by itself. */
-	async #openFromHome(key: string) {
-		// The pickers first, before anything waits: the browser opens them only from the click.
-		if (key === HOME_TILES.openFiles) return this.host.pickFiles();
-		if (key === HOME_TILES.openFolder) return this.pickFolder();
-		if (key === HOME_TILES.examples) return this.show(EXAMPLES_FOLDER, '');
-		const o = this.ws.openedOf(key);
-		if (!o) return;
-		const { id, kind } = o.entry;
-		// Kept from a last visit: the browser asks again before the page may read it.
-		if (o.access !== 'granted' || o.failed) {
-			const view = await this.ws.reconnect(id);
-			const why = view && whyClosed(view);
-			if (why) {
-				this.failure = why;
-				return;
-			}
-		}
-		if (kind === 'folder') this.show(id, '');
-		else await this.host.openDoc({ id });
-	}
-
-	/** Builds a home page tile's commands: open it (Enter, a click), forget what the reader opened, which stays on disk (Delete). */
-	#homeCommands: RowCommands = (rowPath) => {
-		const key = rowAt(this.#shownRows, rowPath)?.key;
-		if (key === undefined) return [];
-		// From the click or key itself: the pickers open only from one.
-		const open: RowCommand = {
-			label: t('folders.open'),
-			key: 'Enter',
-			run: () => inBackground(this.#openFromHome(key))
-		};
-		const o = this.ws.openedOf(key);
-		if (!o) return [open];
-		return [
-			open,
-			{
-				label: t('folders.forget', { name: o.entry.name }),
-				key: 'Delete',
-				run: () => this.#forget([o])
-			}
-		];
-	};
-
-	/** Builds the commands on home page tiles picked at once: forget the folders and files among them (Delete). */
-	#homePicked: PickedCommands = (paths) => {
-		const opened = paths
-			.map((p) => this.ws.openedOf(rowAt(this.#shownRows, p)?.key))
-			.filter((o): o is Opened => !!o);
-		if (!opened.length) return [];
-		return [
-			{
-				label: t('folders.forgetPicked'),
-				key: 'Delete',
-				run: () => this.#forget(opened)
-			}
-		];
-	};
 
 	/** Forgets folders and files the reader opened, and what was kept for their tables; they stay on disk. */
-	#forget(opened: readonly Opened[]) {
+	forget(opened: readonly Opened[]) {
 		inBackground(
 			(async () => {
 				for (const o of opened) {
@@ -771,6 +556,10 @@ export class Folders {
 			})()
 		);
 	}
+
+	/** Writes the hints a folder's table shows with: what its kind makes it with, the reader's own kept over them. */
+	#hintsText = (kind: FolderKind, at: ShownFolder) =>
+		layered(kind.baseHints(at.mode), load(hintsKey(at.id, at.dir)));
 
 	/** Lists the folder `dir` of `id` and those above it, the opened folder first, each one to show. */
 	#foldersTo = (id: string, dir: string) => {

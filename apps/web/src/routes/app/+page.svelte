@@ -26,7 +26,8 @@
 	import ExportMenu, { type ExportAs } from './ExportMenu.svelte';
 	import LayoutMenu from './LayoutMenu.svelte';
 	import { FileOnDisk } from './file-on-disk.svelte.ts';
-	import { Folders, whyClosed } from './folders.svelte.ts';
+	import { whyClosed } from './folder-kinds';
+	import { Folders } from './folders.svelte.ts';
 	import SchemaMadeBar from './SchemaMadeBar.svelte';
 	import {
 		schemaFile,
