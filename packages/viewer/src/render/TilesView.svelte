@@ -24,7 +24,8 @@
 	import ContextMenu from './ContextMenu.svelte';
 	import { hintAt, settings } from './context';
 	import type { MenuItem } from './menu';
-	import { commandItems, runClick, runKey } from './row-commands';
+	import { commandItems, runClick, runKey, type RowEdit } from './row-commands';
+	import RenameField from './RenameField.svelte';
 	import { RowSelection } from './selection.svelte';
 	import SelectionActions from './SelectionActions.svelte';
 	import { tooltip } from './tooltip';
@@ -125,6 +126,11 @@
 		};
 	}
 
+	/** Holds a tile's name turned into a field by a host's command (a file renamed in place). */
+	let editing = $state<{ i: number; edit: RowEdit }>();
+	/** Opens a host's edit on the tile `i`. */
+	const editOn = (i: number) => (edit: RowEdit) => (editing = { i, edit });
+
 	/** Lists the host's commands on the tile at `i`. */
 	const commandsOn = (i: number) => s.rowCommands?.([...path, i]) ?? [];
 
@@ -166,7 +172,10 @@
 		else if (!sel.handleKey(e)) {
 			// The host's keys: on the picked tiles together, else on the active one.
 			if (sel.rows.length) runKey(e, pickedOn(sel.rows));
-			else if (sel.activeRow) runKey(e, commandsOn(Number(sel.activeRow.key)));
+			else if (sel.activeRow) {
+				const i = Number(sel.activeRow.key);
+				runKey(e, commandsOn(i), editOn(i));
+			}
 			return;
 		}
 		e.preventDefault();
@@ -184,7 +193,7 @@
 
 	let menu = $state<{ x: number; y: number; items: MenuItem[] }>();
 	function openMenu(e: MouseEvent, i: number) {
-		const items = commandItems(commandsOn(i));
+		const items = commandItems(commandsOn(i), editOn(i));
 		if (!items.length) return;
 		e.preventDefault();
 		menu = {
@@ -248,14 +257,16 @@
 				aria-selected={sel.on ? sel.selected.has(i) : undefined}
 				oncontextmenu={(e) => openMenu(e, i)}
 				onclickcapture={(e) => {
-					if (!sel.on) return void runClick(e, commandsOn(i));
+					// The rename field takes its own clicks.
+					if ((e.target as Element).closest('.rename')) return;
+					if (!sel.on) return void runClick(e, commandsOn(i), editOn(i));
 					// While picking, a click picks the tile (Shift: up to it) rather than opening it.
 					e.preventDefault();
 					e.stopPropagation();
 					sel.clickCheckbox(e, rows[i]);
 					sel.focus();
 				}}
-				onkeydown={(e) => runKey(e, commandsOn(i))}
+				onkeydown={(e) => runKey(e, commandsOn(i), editOn(i))}
 			>
 				{#if sel.on}
 					<input
@@ -294,14 +305,22 @@
 				{/if}
 				{#if titleKey}
 					<div class="name">
-						<Primitive
-							key={titleKey}
-							value={row[titleKey]}
-							parent={row}
-							path={[...path, i, titleKey]}
-							hint={columnHints.get(titleKey)}
-							clamp
-						/>
+						{#if editing?.i === i && editing.edit.column === titleKey}
+							{@const edit = editing.edit}
+							<RenameField
+								{edit}
+								ondone={() => (editing = undefined)}
+							/>
+						{:else}
+							<Primitive
+								key={titleKey}
+								value={row[titleKey]}
+								parent={row}
+								path={[...path, i, titleKey]}
+								hint={columnHints.get(titleKey)}
+								clamp
+							/>
+						{/if}
 					</div>
 				{/if}
 			</li>

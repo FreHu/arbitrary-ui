@@ -111,7 +111,8 @@
 	} from './table-menu';
 	import ContextMenu from './ContextMenu.svelte';
 	import type { MenuItem } from './menu';
-	import { commandItems, runClick, runKey } from './row-commands';
+	import { commandItems, runClick, runKey, type RowEdit } from './row-commands';
+	import RenameField from './RenameField.svelte';
 	import IconCalculator from '~icons/lucide/calculator';
 	import IconCornerDownRight from '~icons/lucide/corner-down-right';
 	import IconChevronDown from '~icons/lucide/chevron-down';
@@ -427,6 +428,12 @@
 		};
 	}
 
+	/** Holds a row's cell turned into a field by a host's command (a file renamed in place). */
+	let editing = $state<{ row: Row['key']; edit: RowEdit }>();
+	/** Opens a host's edit in the row `row`. */
+	const editOn = (row: Row['key']) => (edit: RowEdit) =>
+		(editing = { row, edit });
+
 	/** Lists the host's commands on a row; none in a pivot, whose rows are no row of the data. */
 	const commandsOn = (row: Row['key']) =>
 		pivot || !s.rowCommands ? [] : s.rowCommands([...path, row]);
@@ -440,7 +447,7 @@
 	/** Lists the host's commands on the right-clicked row, above the viewer's own. */
 	function hostRowItems(row: Row['key'] | undefined): MenuItem[] {
 		if (row === undefined) return [];
-		const items = commandItems(commandsOn(row));
+		const items = commandItems(commandsOn(row), editOn(row));
 		return items.length ? [...items, { separator: true }] : [];
 	}
 
@@ -1145,7 +1152,8 @@
 		if (
 			sel.rows.length
 				? runKey(e, pickedOn(sel.rows))
-				: sel.activeRow && runKey(e, commandsOn(sel.activeRow.key))
+				: sel.activeRow
+					&& runKey(e, commandsOn(sel.activeRow.key), editOn(sel.activeRow.key))
 		)
 			return;
 		// On a focused button inside a cell, Enter presses the button.
@@ -1885,9 +1893,9 @@
 		data-row={row.key}
 		id={sel.on ? rowId(row.key) : undefined}
 		aria-selected={sel.on ? sel.selected.has(row.key) : undefined}
-		onclickcapture={(e) => runClick(e, commandsOn(row.key))}
+		onclickcapture={(e) => runClick(e, commandsOn(row.key), editOn(row.key))}
 		onclick={(e) => sel.clickRow(e, row)}
-		onkeydown={(e) => runKey(e, commandsOn(row.key))}
+		onkeydown={(e) => runKey(e, commandsOn(row.key), editOn(row.key))}
 	>
 		{#if sel.on}
 			<td
@@ -1960,7 +1968,16 @@
 						{wasText(row, c)}
 					</span>
 				{/if}
-				{#if rv.treeOn && c === KEY_COLUMN}
+				{#if editing && editing.row === row.key && c === columnKey(editing.edit.column)}
+					{@const edit = editing.edit}
+					<RenameField
+						{edit}
+						ondone={() => {
+							editing = undefined;
+							refocus();
+						}}
+					/>
+				{:else if rv.treeOn && c === KEY_COLUMN}
 					<!-- The group lines above carry the rest of the path. -->
 					<span
 						class="key-path"

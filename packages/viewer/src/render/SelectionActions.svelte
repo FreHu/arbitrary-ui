@@ -22,7 +22,7 @@
 		class={BUTTON}
 		aria-keyshortcuts={c.key}
 		use:tooltip={c.key}
-		onclick={() => c.run()}
+		onclick={() => c.run?.()}
 	>
 		{c.label}
 	</button>

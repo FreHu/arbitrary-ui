@@ -1312,7 +1312,7 @@ folders:
   changeFailed: 'Не вдалося змінити папку на диску: {reason}'
   # Context menu item on a file or folder in an opened folder: deletes it from disk after asking.
   delete: 'Видалити…'
-  # Question before deleting, in a browser dialog with OK and Cancel. {name} is the file or folder
+  # Question in the dialog before deleting, with Delete and Cancel. {name} is the file or folder
   # name; {kind} is folder or file.
   deleteConfirm: '{kind, select, folder {Видалити папку «{name}» з усім умістом? Її буде видалено з диска, а не переміщено в кошик.} file {Видалити «{name}»? Його буде видалено з диска, а не переміщено в кошик.} other {Видалити «{name}»? Його буде видалено з диска, а не переміщено в кошик.}}'
   # Question before deleting a data file that has files of its own beside it (its hints, CSS,
@@ -1320,16 +1320,15 @@ folders:
   deleteConfirmWith: 'Видалити «{name}» разом із {others}? Їх буде видалено з диска, а не переміщено в кошик.'
   # Context menu item on a file: makes a copy beside it, named e.g. orders copy.json.
   duplicate: 'Дублювати'
-  # Line over the name question, asked again: the typed name is empty or has a character file
-  # names can't have.
+  # Under the field a name is typed into: the typed name is empty or has a character file names
+  # can't have.
   nameInvalid: 'Виберіть назву без / \ : * ? " < > |'
-  # Line over the name question, asked again: a file or folder of that name is already in the
-  # folder.
+  # Under the field a name is typed into: a file or folder of that name is already in the folder.
   nameTaken: '«{name}» уже існує: виберіть іншу назву'
-  # Context menu item on a file or folder: asks for a new name in a browser dialog.
+  # Context menu item on a file or folder: its name turns into a field to type a new one.
   rename: 'Перейменувати…'
-  # Question in the browser dialog that asks for a file or folder's new name. {name} is the
-  # current name.
+  # Screen-reader name of the field a file or folder's new name is typed into, in place of its
+  # name. {name} is the current name.
   renameTo: 'Нова назва для «{name}»'
   # Name of the home page's tile that shows the sample documents, and of that folder.
   examples: 'Приклади'
@@ -1360,8 +1359,8 @@ folders:
   open: 'Відкрити'
   # Menu item on a file in a folder's table: shows it read-only beside the table, which stays.
   showBeside: 'Показати поруч'
-  # Question before deleting several files and folders picked in a folder's table, in a browser
-  # dialog with OK and Cancel. {n} is how many were picked.
+  # Question in the dialog before deleting several files and folders picked in a folder's table,
+  # with Delete and Cancel. {n} is how many were picked.
   deleteConfirmPicked: '{count, plural, one {Видалити {n} вибраний файл чи теку з усім вмістом? Їх буде видалено з диска, а не переміщено в кошик.} few {Видалити {n} вибрані файли й теки з усім, що в теках? Їх буде видалено з диска, а не переміщено в кошик.} many {Видалити {n} вибраних файлів і тек з усім, що в теках? Їх буде видалено з диска, а не переміщено в кошик.} other {Видалити {n} вибраного файлу й теки з усім, що в теках? Їх буде видалено з диска, а не переміщено в кошик.}}'
   # Button in the selection bar over the home page's tiles: removes the picked folders and files from the home page; they stay on disk. A verb.
   forgetPicked: 'Забути'
@@ -1369,6 +1368,12 @@ folders:
   # {state} is gone (moved, deleted or its drive taken away), failed (couldn't be read) or
   # reconnect (the browser asks again before the page may read it, after a click).
   tileState: '{state, select, gone {Не знайдено: переміщено, видалено або на від’єднаному диску} failed {Не вдається прочитати} reconnect {Клацніть, щоб сторінка знову могла читати} other {Клацніть, щоб сторінка знову могла читати}}'
+  # Heading of the dialog that asks before files or folders are deleted from disk.
+  deleteTitle: 'Видалити з диска?'
+  # Button in that dialog: deletes them. A verb.
+  deleteNow: 'Видалити'
+  # Button in that dialog: closes it, nothing deleted.
+  keep: 'Скасувати'
 
 # Table view: toolbar, search, pager, column headings, footer totals, selection mode and grouped
 # (tree or comparison) rows.

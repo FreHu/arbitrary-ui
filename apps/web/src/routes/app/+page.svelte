@@ -28,6 +28,7 @@
 	import { FileOnDisk } from './file-on-disk.svelte.ts';
 	import { whyClosed } from './folder-kinds';
 	import { Folders } from './folders.svelte.ts';
+	import DeleteDialog from './DeleteDialog.svelte';
 	import SchemaMadeBar from './SchemaMadeBar.svelte';
 	import {
 		schemaFile,
@@ -2600,6 +2601,8 @@
 			<ChangelogButton entries={changelog} />
 		</footer>
 	</div>
+	<!-- Asks before files or folders are deleted: one question at a time, above everything. -->
+	<DeleteDialog />
 </div>
 
 <style>

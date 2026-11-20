@@ -161,6 +161,38 @@ describe('the tiles view', () => {
 		expect(tiles()[0].querySelectorAll('svg').length).toBe(2);
 	});
 
+	it('renames a tile in place, its name a field, as a table’s row', async () => {
+		const saved: string[] = [];
+		await render(Preview, {
+			value: files,
+			hints,
+			rowCommands: (path: Path) => [
+				{
+					label: 'Rename…',
+					key: 'F2',
+					edit: {
+						column: 'path',
+						value: String(files[path[0] as number].path),
+						label: 'New name',
+						save: (v: string) => {
+							saved.push(v);
+							return Promise.resolve(undefined);
+						}
+					}
+				}
+			]
+		});
+		const link = page.getByRole('link', { name: 'orders.json' });
+		await expect.element(link).toBeVisible();
+		link.element().focus();
+		await userEvent.keyboard('{F2}');
+		const field = page.getByRole('textbox', { name: 'New name' });
+		await expect.element(field).toHaveFocus();
+		await userEvent.keyboard('{Control>}a{/Control}sales.json{Enter}');
+		await expect.element(field).not.toBeInTheDocument();
+		expect(saved).toEqual(['sales.json']);
+	});
+
 	it('offers no picking where the host can do nothing with picked tiles', async () => {
 		await render(Preview, { value: files, hints });
 		await expect

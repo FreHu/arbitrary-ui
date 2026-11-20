@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-20
 
+- A file or folder is renamed in place, its name a field with the part before the extension picked, and deleting asks in the app's own dialog.
 - Opening a home page tile whose folder isn't there says so in a warning note that goes by itself, not a banner that stays.
 - A note at the bottom of the window is in the colours of what it says: a warning amber, a failure red, as a banner of it is.
 - A home page tile whose folder isn't there, can't be read or needs a click shows it as a small icon with the reason on hover, its name left as it is.

@@ -35,17 +35,17 @@
 <!-- A modal in the top layer: above sticky headers, popups and a maximized table. Esc cancels. -->
 <dialog
 	bind:this={dialog}
-	class="au-web-media modal dialog"
+	class="au-web-media modal question"
 	aria-labelledby={title}
 	onclose={() => answer('no')}
 >
 	<h2
 		id={title}
-		class="title"
+		class="question-title"
 	>
 		{t('webMedia.title', { host })}
 	</h2>
-	<p class="body">
+	<p class="question-body">
 		{t('webMedia.privacy')}
 		{t('webMedia.body', { host, kind })}
 	</p>
@@ -77,20 +77,6 @@
 <style>
 	@layer reset, base, components;
 	@layer components {
-		.dialog {
-			width: min(26rem, calc(100vw - 2rem));
-			padding: 1rem;
-		}
-		.title {
-			margin-bottom: 0.5rem;
-			font-size: var(--text-base);
-			line-height: var(--text-base--line-height);
-			font-weight: 600;
-		}
-		.body {
-			margin-bottom: 1rem;
-			color: var(--color-ink-soft);
-		}
 		.answers {
 			display: flex;
 			flex-direction: column;

@@ -13,8 +13,28 @@ export interface RowCommand {
 	 * what a Shift-click does.
 	 */
 	key?: string;
-	run(): void;
+	/** Does it. A command with `edit` instead turns the row's name into a field. */
+	run?(): void;
+	/** Turns a cell of the row into a field to change it in place: a file renamed where it shows. */
+	edit?: RowEdit;
 }
+
+/** Describes a row's cell turned into a field: which, what it starts as, what saving does. */
+export interface RowEdit {
+	/** Names the column (a tile's: its title field) whose cell becomes the field. */
+	column: string;
+	value: string;
+	/** Names the field to a screen reader: "New name for “orders.json”". */
+	label: string;
+	/** Selects this much of the value as the field opens, [start, end]: a file's name without its extension. */
+	select?: [number, number];
+	/** Saves what was typed; resolves to what's wrong with it, shown under the field, or undefined once done. */
+	save(value: string): Promise<string | undefined>;
+}
+
+/** Runs a command, or starts its edit where the view shows the field (`onEdit`). */
+const perform = (c: RowCommand, onEdit?: (edit: RowEdit) => void) =>
+	c.edit ? onEdit?.(c.edit) : c.run?.();
 
 /** Lists what a host can do with the row at `path` (`[3]`, `["orders", 3]`). None, nothing is added. */
 export type RowCommands = (path: Path) => RowCommand[];
@@ -93,13 +113,17 @@ const typingIn = (target: EventTarget | null) =>
 		));
 
 /** Runs the command the key names, if the row has one; true when it ran (the key is then used up). */
-export function runKey(e: KeyboardEvent, commands: readonly RowCommand[]) {
+export function runKey(
+	e: KeyboardEvent,
+	commands: readonly RowCommand[],
+	onEdit?: (edit: RowEdit) => void
+) {
 	if (e.defaultPrevented || typingIn(e.target)) return false;
 	const c = commandOn(commands, keyOf(e, e.key));
 	if (!c) return false;
 	e.preventDefault();
 	e.stopPropagation();
-	c.run();
+	perform(c, onEdit);
 	return true;
 }
 
@@ -107,24 +131,31 @@ export function runKey(e: KeyboardEvent, commands: readonly RowCommand[]) {
  * Runs, for a click on a link in the row, the command its Enter would with the same keys held; true
  * when it ran, and the link doesn't open as a link.
  */
-export function runClick(e: MouseEvent, commands: readonly RowCommand[]) {
+export function runClick(
+	e: MouseEvent,
+	commands: readonly RowCommand[],
+	onEdit?: (edit: RowEdit) => void
+) {
 	if (e.button !== 0 || !(e.target instanceof Element)) return false;
 	if (!e.target.closest('a[href]')) return false;
 	const c = commandOn(commands, keyOf(e, 'Enter'));
 	if (!c) return false;
 	e.preventDefault();
 	e.stopPropagation();
-	c.run();
+	perform(c, onEdit);
 	return true;
 }
 
-/** Builds the row's menu lines from its commands, each with its key beside it. */
-export const commandItems = (commands: readonly RowCommand[]): MenuItem[] =>
+/** Builds the row's menu lines from its commands, each with its key beside it; an edit opens where `onEdit` shows it. */
+export const commandItems = (
+	commands: readonly RowCommand[],
+	onEdit?: (edit: RowEdit) => void
+): MenuItem[] =>
 	commands.map((c) => {
 		const shortcut = keyFor(c);
 		return {
 			label: c.label,
-			onclick: () => c.run(),
+			onclick: () => perform(c, onEdit),
 			...(shortcut && { shortcut })
 		};
 	});

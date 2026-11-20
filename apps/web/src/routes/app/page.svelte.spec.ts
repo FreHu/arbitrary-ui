@@ -3,6 +3,7 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { deleteEntry, listEntries, putEntry } from '#web/workspace/store.ts';
 import Page from './+page.svelte';
+import { deleteAsk } from './ask-delete.svelte';
 
 /*
  * The app page as a whole: what opens replaces what showed, and nothing of the document before
@@ -12,6 +13,8 @@ import Page from './+page.svelte';
 const testAddress = location.href;
 
 afterEach(async () => {
+	// A question left open would open again over the next test's page.
+	deleteAsk.current?.answer(false);
 	history.replaceState(null, '', testAddress);
 	localStorage.clear();
 	for (const e of await listEntries()) await deleteEntry(e.id);
@@ -82,6 +85,24 @@ async function rememberFolder(
 		handle: top,
 		openedAt: 1
 	});
+}
+
+/** Finds the dialog that asks before a delete, once it shows, and checks its heading. */
+async function deleteDialog() {
+	await expect
+		.poll(() => document.querySelector('dialog h2')?.textContent)
+		.toBe('Delete from disk?');
+	const dialog = document.querySelector('dialog')!;
+	return {
+		text: () => dialog.textContent,
+		focused: () => document.activeElement?.textContent.trim(),
+		button: (name: string) =>
+			page.elementLocator(
+				[...dialog.querySelectorAll('button')].find(
+					(b) => b.textContent.trim() === name
+				)!
+			)
+	};
 }
 
 /** Returns the names in the path above a folder's table, the last the one on show. */
@@ -212,84 +233,94 @@ describe('a folder', { timeout: 60_000 }, () => {
 		}
 	});
 
-	it('renames a file in a subfolder from its row, where the file is', async () => {
+	it('renames a file in a subfolder in place, its name a field, where the file is', async () => {
 		// notes holds one file: still a table, its row a menu.
 		await rememberFolder(FILES);
 		await openApp({ folder: 'page-spec', dir: 'notes' });
-		const asked = vi.spyOn(window, 'prompt').mockReturnValue('steps.json');
-		try {
-			const plan = page.getByRole('link', { name: 'plan.json' });
-			await expect.element(plan).toBeVisible();
-			plan
-				.element()
-				.dispatchEvent(
-					new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
-				);
-			await page.getByRole('menuitem', { name: 'Rename…' }).click();
-			await expect
-				.element(page.getByRole('link', { name: 'steps.json' }))
-				.toBeVisible();
-			const notes = await (
-				await navigator.storage.getDirectory()
-			)
-				.getDirectoryHandle('page-spec')
-				.then((d) => d.getDirectoryHandle('notes'));
-			await expect(notes.getFileHandle('steps.json')).resolves.toBeTruthy();
-		} finally {
-			asked.mockRestore();
-		}
+		const plan = page.getByRole('link', { name: 'plan.json' });
+		await expect.element(plan).toBeVisible();
+		plan
+			.element()
+			.dispatchEvent(
+				new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
+			);
+		await page.getByRole('menuitem', { name: 'Rename…' }).click();
+		const field = page.getByRole('textbox', {
+			name: 'New name for “plan.json”'
+		});
+		await expect.element(field).toHaveFocus();
+		// The name without its extension is picked: typing keeps .json.
+		await userEvent.keyboard('steps{Enter}');
+		await expect
+			.element(page.getByRole('link', { name: 'steps.json' }))
+			.toBeVisible();
+		const notes = await (
+			await navigator.storage.getDirectory()
+		)
+			.getDirectoryHandle('page-spec')
+			.then((d) => d.getDirectoryHandle('notes'));
+		await expect(notes.getFileHandle('steps.json')).resolves.toBeTruthy();
+	});
+
+	it('says under the field a name that is taken, and keeps it open; Escape leaves the name', async () => {
+		await rememberFolder({ ...FILES, 'notes/old.json': '[]' });
+		await openApp({ folder: 'page-spec', dir: 'notes' });
+		const link = page.getByRole('link', { name: 'plan.json' });
+		await expect.element(link).toBeVisible();
+		link.element().focus();
+		await userEvent.keyboard('{F2}old{Enter}');
+		await expect
+			.element(page.getByText('“old.json” is already here', { exact: false }))
+			.toBeVisible();
+		await userEvent.keyboard('{Escape}');
+		await expect
+			.element(page.getByRole('link', { name: 'plan.json' }))
+			.toBeVisible();
 	});
 
 	it('takes a file manager’s keys: F2 renames, Delete deletes after asking, Backspace goes up', async () => {
 		await rememberFolder({ ...FILES, 'notes/old.json': '[]' });
 		await openApp({ folder: 'page-spec', dir: 'notes' });
-		const asked = vi.spyOn(window, 'prompt').mockReturnValue('steps.json');
-		const sure = vi.spyOn(window, 'confirm').mockReturnValue(true);
-		try {
-			const focusOn = async (name: string) => {
-				const link = page.getByRole('link', { name });
-				await expect.element(link).toBeVisible();
-				link.element().focus();
-			};
-			await focusOn('plan.json');
-			await userEvent.keyboard('{F2}');
-			await expect
-				.element(page.getByRole('link', { name: 'steps.json' }))
-				.toBeVisible();
-			await focusOn('old.json');
-			await userEvent.keyboard('{Delete}');
-			await expect
-				.element(page.getByRole('link', { name: 'old.json' }))
-				.not.toBeInTheDocument();
-			expect(sure).toHaveBeenCalledOnce();
-			await focusOn('steps.json');
-			await userEvent.keyboard('{Backspace}');
-			await expect.poll(trailNames).toEqual(['Home', 'page-spec']);
-		} finally {
-			asked.mockRestore();
-			sure.mockRestore();
-		}
+		const focusOn = async (name: string) => {
+			const link = page.getByRole('link', { name });
+			await expect.element(link).toBeVisible();
+			link.element().focus();
+		};
+		await focusOn('plan.json');
+		await userEvent.keyboard('{F2}steps{Enter}');
+		await expect
+			.element(page.getByRole('link', { name: 'steps.json' }))
+			.toBeVisible();
+		await focusOn('old.json');
+		await userEvent.keyboard('{Delete}');
+		const dialog = await deleteDialog();
+		expect(dialog.text()).toContain('Delete “old.json”?');
+		// Cancel has the focus: Enter alone deletes nothing.
+		await expect.poll(dialog.focused).toBe('Cancel');
+		await dialog.button('Delete').click();
+		await expect
+			.element(page.getByRole('link', { name: 'old.json' }))
+			.not.toBeInTheDocument();
+		await focusOn('steps.json');
+		await userEvent.keyboard('{Backspace}');
+		await expect.poll(trailNames).toEqual(['Home', 'page-spec']);
 	});
 
 	it('deletes the files picked together, asking once', async () => {
 		await rememberFolder({ ...FILES, 'notes/old.json': '[]' });
 		await openApp({ folder: 'page-spec', dir: 'notes' });
-		const sure = vi.spyOn(window, 'confirm').mockReturnValue(true);
-		try {
-			await page.getByRole('button', { name: 'Select rows' }).click();
-			await userEvent.keyboard('{ArrowDown} {Shift>}{ArrowDown}{/Shift}');
-			await page.getByRole('button', { name: 'Delete…' }).click();
-			await expect
-				.element(page.getByRole('link', { name: 'plan.json' }))
-				.not.toBeInTheDocument();
-			await expect
-				.element(page.getByRole('link', { name: 'old.json' }))
-				.not.toBeInTheDocument();
-			expect(sure).toHaveBeenCalledOnce();
-			expect(String(sure.mock.calls[0][0])).toContain('2 picked');
-		} finally {
-			sure.mockRestore();
-		}
+		await page.getByRole('button', { name: 'Select rows' }).click();
+		await userEvent.keyboard('{ArrowDown} {Shift>}{ArrowDown}{/Shift}');
+		await page.getByRole('button', { name: 'Delete…' }).click();
+		const dialog = await deleteDialog();
+		expect(dialog.text()).toContain('2 picked');
+		await dialog.button('Delete').click();
+		await expect
+			.element(page.getByRole('link', { name: 'plan.json' }))
+			.not.toBeInTheDocument();
+		await expect
+			.element(page.getByRole('link', { name: 'old.json' }))
+			.not.toBeInTheDocument();
 	});
 
 	it('is no text in the editor, and keeps a column sorted for the next time it shows', async () => {

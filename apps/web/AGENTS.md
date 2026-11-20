@@ -21,6 +21,7 @@ running + building: [docs/development.md](../../docs/development.md).
     - table = folder's rows shown as a value, never editor text (page's `showValue`). reader's sorts, groups, columns kept per folder in localStorage, never written into the folder.
   - what each kind of folder is + does (name, rows, hints, commands, opening a file, address): `folder-kinds.ts` (`FolderKind`; opened folder, examples), home page's in `home.ts`.
   - `folder-view.ts`: what a folder's rows do (commands on a row, on rows picked together).
+  - asking before a delete, in the app's own dialog: `askToDelete` in `ask-delete.svelte.ts`, shown by `DeleteDialog.svelte`; renaming in place: `renameEdit` in `file-actions.ts`.
   - folder's own themes join display settings' theme picker (`ownThemes`).
 - empty pane saying what will be there (large badge + explanation): `EmptyPane.svelte`.
 - strips above preview: `Banner.svelte` (shared strip), `LinkedFileBar.svelte`, `ExampleChangedBar.svelte`, `SchemaMadeBar.svelte`, `EncodingNotice.svelte`.

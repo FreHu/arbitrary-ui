@@ -31,6 +31,23 @@
 		}
 	}
 
+	/* A modal asking one thing: a heading, what it means, the answers (WebMediaDialog, the web app's delete). */
+	.question {
+		width: min(26rem, calc(100vw - 2rem));
+		padding: 1rem;
+	}
+	.question-title {
+		margin-bottom: 0.5rem;
+		font-size: var(--text-base);
+		line-height: var(--text-base--line-height);
+		font-weight: 600;
+	}
+	.question-body {
+		margin-bottom: 1rem;
+		overflow-wrap: anywhere;
+		color: var(--color-ink-soft);
+	}
+
 	/* The box the search's field and its list of matches open in. */
 	.find-panel {
 		display: flex;

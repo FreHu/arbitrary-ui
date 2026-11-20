@@ -11,7 +11,8 @@ import type {
 } from '@arbitrary-ui/viewer/render/row-commands';
 import type { FileRow, FolderMode } from '#web/workspace/listing.ts';
 import type { Workspace } from '#web/workspace/workspace.svelte.ts';
-import { confirmRemove, promptRename } from './file-actions';
+import { askToDelete } from './ask-delete.svelte';
+import { confirmRemove, renameEdit } from './file-actions';
 
 /** Holds the `id` that names the examples, which show as folders of their categories; never an opened folder's. */
 export const EXAMPLES_FOLDER = '\u0000examples';
@@ -88,7 +89,7 @@ export function folderRowCommands(
 		out.push({
 			label: t('folders.rename'),
 			key: 'F2',
-			run: attempt(() => promptRename(c.ws, c.id, path))
+			edit: renameEdit(c.ws, c.id, path)
 		});
 		if (!folder)
 			out.push({
@@ -152,12 +153,12 @@ export function folderPickedCommands(
 				}
 				const n = top.length;
 				if (
-					!confirm(
+					!(await askToDelete(
 						t('folders.deleteConfirmPicked', {
 							count: n,
 							n: n.toLocaleString()
 						})
-					)
+					))
 				)
 					return;
 				for (const r of top) await c.ws.remove(c.id, r.key);

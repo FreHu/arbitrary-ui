@@ -135,6 +135,45 @@ describe("a host's commands on a row", () => {
 		]);
 	});
 
+	it('an edit command turns the row’s cell into a field: its part picked, a problem said under it, Escape leaving it', async () => {
+		const saved: string[] = [];
+		await show(files, { path: { linkTemplate: '{value}' } }, undefined, {
+			rowCommands: (path) => [
+				{
+					label: 'Rename…',
+					key: 'F2',
+					edit: {
+						column: 'path',
+						value: String(files[path[0] as number].path),
+						label: 'New name',
+						select: [0, 6],
+						save: (v) => {
+							saved.push(v);
+							return Promise.resolve(
+								v === 'taken.json' ? 'Already here' : undefined
+							);
+						}
+					}
+				}
+			]
+		});
+		page.getByRole('link', { name: 'orders.json' }).element().focus();
+		await userEvent.keyboard('{F2}');
+		const field = page.getByRole('textbox', { name: 'New name' });
+		await expect.element(field).toHaveFocus();
+		const input = field.element() as HTMLInputElement;
+		expect([input.selectionStart, input.selectionEnd]).toEqual([0, 6]);
+		await userEvent.keyboard('taken{Enter}');
+		await expect.element(page.getByText('Already here')).toBeVisible();
+		await expect.element(field).toBeVisible();
+		await userEvent.keyboard('{Escape}');
+		await expect.element(field).not.toBeInTheDocument();
+		expect(saved).toEqual(['taken.json']);
+		await expect
+			.element(page.getByRole('link', { name: 'orders.json' }))
+			.toBeVisible();
+	});
+
 	it('a click on the row’s link runs its Enter, a Shift-click its Shift+Enter, not the link', async () => {
 		const ran: string[] = [];
 		await showWithCommands(ran);

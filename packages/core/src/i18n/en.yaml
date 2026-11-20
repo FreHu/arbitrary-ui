@@ -1405,7 +1405,7 @@ folders:
   changeFailed: "Couldn't change the folder on disk: {reason}"
   # Context menu item on a file or folder in an opened folder: deletes it from disk after asking.
   delete: 'Delete…'
-  # Question before deleting, in a browser dialog with OK and Cancel. {name} is the file or folder
+  # Question in the dialog before deleting, with Delete and Cancel. {name} is the file or folder
   # name; {kind} is folder or file.
   deleteConfirm: "{kind, select, folder {Delete the folder “{name}” and everything in it? It's deleted from disk, not moved to the recycle bin.} file {Delete “{name}”? It's deleted from disk, not moved to the recycle bin.} other {Delete “{name}”? It's deleted from disk, not moved to the recycle bin.}}"
   # Question before deleting a data file that has files of its own beside it (its hints, CSS,
@@ -1413,16 +1413,15 @@ folders:
   deleteConfirmWith: "Delete “{name}” with {others}? They're deleted from disk, not moved to the recycle bin."
   # Context menu item on a file: makes a copy beside it, named e.g. orders copy.json.
   duplicate: 'Duplicate'
-  # Line over the name question, asked again: the typed name is empty or has a character file
-  # names can't have.
+  # Under the field a name is typed into: the typed name is empty or has a character file names
+  # can't have.
   nameInvalid: 'Pick a name without / \ : * ? " < > |'
-  # Line over the name question, asked again: a file or folder of that name is already in the
-  # folder.
+  # Under the field a name is typed into: a file or folder of that name is already in the folder.
   nameTaken: '“{name}” is already here: pick another name'
-  # Context menu item on a file or folder: asks for a new name in a browser dialog.
+  # Context menu item on a file or folder: its name turns into a field to type a new one.
   rename: 'Rename…'
-  # Question in the browser dialog that asks for a file or folder's new name. {name} is the
-  # current name.
+  # Screen-reader name of the field a file or folder's new name is typed into, in place of its
+  # name. {name} is the current name.
   renameTo: 'New name for “{name}”'
   # Name of the home page's tile that shows the sample documents, and of that folder.
   examples: 'Examples'
@@ -1453,8 +1452,8 @@ folders:
   open: 'Open'
   # Menu item on a file in a folder's table: shows it read-only beside the table, which stays.
   showBeside: 'Show beside'
-  # Question before deleting several files and folders picked in a folder's table, in a browser
-  # dialog with OK and Cancel. {n} is how many were picked.
+  # Question in the dialog before deleting several files and folders picked in a folder's table,
+  # with Delete and Cancel. {n} is how many were picked.
   deleteConfirmPicked: "{count, plural, one {Delete the picked file or folder, and everything in it? It's deleted from disk, not moved to the recycle bin.} other {Delete the {n} picked files and folders, and everything in the folders? They're deleted from disk, not moved to the recycle bin.}}"
   # Button in the selection bar over the home page's tiles: removes the picked folders and files from the home page; they stay on disk. A verb.
   forgetPicked: 'Forget'
@@ -1462,6 +1461,12 @@ folders:
   # {state} is gone (moved, deleted or its drive taken away), failed (couldn't be read) or
   # reconnect (the browser asks again before the page may read it, after a click).
   tileState: "{state, select, gone {Not there: moved, deleted, or on a drive that isn't plugged in} failed {Can't be read} reconnect {Click to let the page read it again} other {Click to let the page read it again}}"
+  # Heading of the dialog that asks before files or folders are deleted from disk.
+  deleteTitle: 'Delete from disk?'
+  # Button in that dialog: deletes them. A verb.
+  deleteNow: 'Delete'
+  # Button in that dialog: closes it, nothing deleted.
+  keep: 'Cancel'
 
 # Table view: toolbar, search, pager, column headings, footer totals, selection mode and grouped
 # (tree or comparison) rows.

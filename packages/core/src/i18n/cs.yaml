@@ -1306,7 +1306,7 @@ folders:
   changeFailed: 'Složku na disku se nepodařilo změnit: {reason}'
   # Context menu item on a file or folder in an opened folder: deletes it from disk after asking.
   delete: 'Smazat…'
-  # Question before deleting, in a browser dialog with OK and Cancel. {name} is the file or folder
+  # Question in the dialog before deleting, with Delete and Cancel. {name} is the file or folder
   # name; {kind} is folder or file.
   deleteConfirm: '{kind, select, folder {Smazat složku „{name}“ se vším, co obsahuje? Smaže se z disku, nepřesune se do koše.} file {Smazat „{name}“? Smaže se z disku, nepřesune se do koše.} other {Smazat „{name}“? Smaže se z disku, nepřesune se do koše.}}'
   # Question before deleting a data file that has files of its own beside it (its hints, CSS,
@@ -1314,16 +1314,15 @@ folders:
   deleteConfirmWith: 'Smazat „{name}“ i {others}? Smažou se z disku, nepřesunou se do koše.'
   # Context menu item on a file: makes a copy beside it, named e.g. orders copy.json.
   duplicate: 'Duplikovat'
-  # Line over the name question, asked again: the typed name is empty or has a character file
-  # names can't have.
+  # Under the field a name is typed into: the typed name is empty or has a character file names
+  # can't have.
   nameInvalid: 'Zvolte název bez / \ : * ? " < > |'
-  # Line over the name question, asked again: a file or folder of that name is already in the
-  # folder.
+  # Under the field a name is typed into: a file or folder of that name is already in the folder.
   nameTaken: '„{name}“ už tu je: zvolte jiný název'
-  # Context menu item on a file or folder: asks for a new name in a browser dialog.
+  # Context menu item on a file or folder: its name turns into a field to type a new one.
   rename: 'Přejmenovat…'
-  # Question in the browser dialog that asks for a file or folder's new name. {name} is the
-  # current name.
+  # Screen-reader name of the field a file or folder's new name is typed into, in place of its
+  # name. {name} is the current name.
   renameTo: 'Nový název pro „{name}“'
   # Name of the home page's tile that shows the sample documents, and of that folder.
   examples: 'Příklady'
@@ -1354,8 +1353,8 @@ folders:
   open: 'Otevřít'
   # Menu item on a file in a folder's table: shows it read-only beside the table, which stays.
   showBeside: 'Zobrazit vedle'
-  # Question before deleting several files and folders picked in a folder's table, in a browser
-  # dialog with OK and Cancel. {n} is how many were picked.
+  # Question in the dialog before deleting several files and folders picked in a folder's table,
+  # with Delete and Cancel. {n} is how many were picked.
   deleteConfirmPicked: '{count, plural, one {Smazat vybraný soubor nebo složku se vším, co obsahuje? Smaže se z disku, nepřesune se do koše.} few {Smazat {n} vybrané soubory a složky i se vším, co složky obsahují? Smažou se z disku, nepřesunou se do koše.} many {Smazat {n} vybraného souboru a složky i se vším, co složky obsahují? Smažou se z disku, nepřesunou se do koše.} other {Smazat {n} vybraných souborů a složek i se vším, co složky obsahují? Smažou se z disku, nepřesunou se do koše.}}'
   # Button in the selection bar over the home page's tiles: removes the picked folders and files from the home page; they stay on disk. A verb.
   forgetPicked: 'Zapomenout'
@@ -1363,6 +1362,12 @@ folders:
   # {state} is gone (moved, deleted or its drive taken away), failed (couldn't be read) or
   # reconnect (the browser asks again before the page may read it, after a click).
   tileState: '{state, select, gone {Není k nalezení: přesunuto, smazáno nebo na odpojeném disku} failed {Nejde přečíst} reconnect {Kliknutím povolíte stránce znovu číst} other {Kliknutím povolíte stránce znovu číst}}'
+  # Heading of the dialog that asks before files or folders are deleted from disk.
+  deleteTitle: 'Smazat z disku?'
+  # Button in that dialog: deletes them. A verb.
+  deleteNow: 'Smazat'
+  # Button in that dialog: closes it, nothing deleted.
+  keep: 'Zrušit'
 
 # Table view: toolbar, search, pager, column headings, footer totals, selection mode and grouped
 # (tree or comparison) rows.

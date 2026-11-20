@@ -3,6 +3,8 @@ import { listOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import { badName } from '#web/workspace/folder.ts';
+import { askToDelete } from './ask-delete.svelte';
+import type { RowEdit } from '@arbitrary-ui/viewer/render/row-commands';
 import type { Workspace } from '#web/workspace/workspace.svelte.ts';
 
 /** Explains why a change to a folder failed, in the reader's words. */
@@ -18,7 +20,7 @@ export async function confirmRemove(
 ): Promise<boolean> {
 	const name = baseName(path);
 	const others = kind === 'file' ? await ws.goesWith(id, path) : [];
-	return confirm(
+	return askToDelete(
 		others.length
 			? t('folders.deleteConfirmWith', {
 					name,
@@ -58,14 +60,27 @@ async function askName(
 }
 
 /**
- * Asks for a new name for `path` and renames it. Returns the new path, or undefined when the reader
- * gave up or kept the name.
+ * Builds the field that renames `path` in place, in the folder table's `path` column: the name with
+ * its part before the extension picked, a taken or impossible name said under it.
  */
-export function promptRename(ws: Workspace, id: string, path: string) {
+export function renameEdit(ws: Workspace, id: string, path: string): RowEdit {
 	const was = baseName(path);
-	return askName(t('folders.renameTo', { name: was }), was, (name) =>
-		ws.rename(id, path, name)
-	);
+	const dot = was.lastIndexOf('.');
+	return {
+		column: 'path',
+		value: was,
+		label: t('folders.renameTo', { name: was }),
+		select: [0, dot > 0 ? dot : was.length],
+		async save(name) {
+			if (badName(name)) return t('folders.nameInvalid');
+			try {
+				const done = await ws.rename(id, path, name);
+				return done === 'taken' ? t('folders.nameTaken', { name }) : undefined;
+			} catch (e) {
+				return changeFailed(e);
+			}
+		}
+	};
 }
 
 /** Asks for a name and makes an empty file or folder of it in `dir`. Returns its path, or undefined when the reader gave up. */
