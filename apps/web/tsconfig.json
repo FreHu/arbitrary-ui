@@ -2,6 +2,9 @@
 	"extends": "$app/tsconfig",
 	"compilerOptions": {
 		"strict": true,
+		// SvelteKit's config leaves it out. Without it, VS Code's Svelte plugin rejects a component
+		// imported by package name into a .ts file (`@arbitrary-ui/viewer/ValueViewer.svelte`).
+		"allowArbitraryExtensions": true,
 		"types": ["$app/types", "node"]
 	},
 	// One program for everything, so one check covers the packages and both apps.
