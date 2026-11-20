@@ -473,6 +473,12 @@ function matches(segments: string[], path: Path): boolean {
 	});
 }
 
+/** Returns the field name a name rule matches at `path`: its last segment, when that is a field and not a list's items. */
+function fieldName(path: Path): string | undefined {
+	const last = path[path.length - 1];
+	return typeof last === 'string' && last !== EACH ? last : undefined;
+}
+
 /** Merges every hint that applies to `path`: name rules first, then path rules, most specific last. */
 export function resolveHint(
 	hints: Hints | undefined,
@@ -480,9 +486,8 @@ export function resolveHint(
 ): Hint | undefined {
 	if (!hints || path.length === 0) return undefined;
 	const { names, paths } = compile(hints);
-	const last = path[path.length - 1];
-	const byName =
-		typeof last === 'string' && last !== EACH ? names.get(last) : undefined;
+	const name = fieldName(path);
+	const byName = name === undefined ? undefined : names.get(name);
 	let out: Hint | undefined = byName ? { ...byName } : undefined;
 	for (const r of paths)
 		if (matches(r.segments!, path)) out = { ...out, ...r.hint };
@@ -505,11 +510,11 @@ export function layered(under: Hint | undefined, over: Hint | undefined) {
 /** Lists the keys whose hints apply to `path`, as resolveHint finds them; `"$"` for the root. */
 export function matchingKeys(hints: Hints, path: Path): string[] {
 	if (path.length === 0) return '$' in hints ? ['$'] : [];
-	const last = path[path.length - 1];
+	const name = fieldName(path);
 	return Object.keys(hints).filter((pattern) => {
 		const segments = parsePattern(pattern);
 		if (segments) return matches(segments, path);
-		return typeof last === 'string' && last !== EACH && pattern.trim() === last;
+		return name !== undefined && pattern.trim() === name;
 	});
 }
 
