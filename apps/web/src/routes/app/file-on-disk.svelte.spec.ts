@@ -27,13 +27,17 @@ function fileOnDisk(
 	return { file, show };
 }
 
+/** Starts with `{"a":1}` read from disk and in the editor, `{"a":2}` on disk when read again. */
+function changedOnDisk() {
+	const text = { now: '{"a":1}' };
+	const started = fileOnDisk(text, () => Promise.resolve({ text: '{"a":2}' }));
+	started.file.read({ text: '{"a":1}' });
+	return { ...started, text };
+}
+
 describe('the open file and its copy on disk', () => {
 	it('shows what changed on disk while the editor holds no edits', async () => {
-		const text = { now: '{"a":1}' };
-		const { file, show } = fileOnDisk(text, () =>
-			Promise.resolve({ text: '{"a":2}' })
-		);
-		file.read({ text: '{"a":1}' });
+		const { file, show } = changedOnDisk();
 		expect(file.dirty).toBe(false);
 		await file.reloadIfChanged();
 		expect(show).toHaveBeenCalledWith({ text: '{"a":2}' });
@@ -41,11 +45,7 @@ describe('the open file and its copy on disk', () => {
 	});
 
 	it('with edits in the editor, leaves the choice to the reader; taking the disk’s shows it', async () => {
-		const text = { now: '{"a":1}' };
-		const { file, show } = fileOnDisk(text, () =>
-			Promise.resolve({ text: '{"a":2}' })
-		);
-		file.read({ text: '{"a":1}' });
+		const { file, show, text } = changedOnDisk();
 		text.now = '{"a":"mine"}';
 		expect(file.dirty).toBe(true);
 		await file.reloadIfChanged();

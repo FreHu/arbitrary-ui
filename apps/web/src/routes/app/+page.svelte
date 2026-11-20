@@ -409,17 +409,7 @@
 	const editorText = (s: string) => s.replace(/^\uFEFF/, '');
 
 	/** Holds a document's text and what came beside it: an example's, a file's, files opened together. */
-	interface Content {
-		text: string;
-		hints?: string;
-		css?: string;
-		labels?: Record<string, string>;
-		ownLabels?: string;
-		folderLabels?: string[];
-		folderLabelNames?: string[];
-		schema?: string;
-		schemaFiles?: Record<string, string>;
-	}
+	type Content = Omit<Loaded, 'file' | 'unreadable'>;
 
 	/** Puts `c` in the editors whole: what isn't in it is empty, not left from before. */
 	function showContent(c: Content) {
