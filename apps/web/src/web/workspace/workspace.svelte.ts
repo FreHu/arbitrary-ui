@@ -195,6 +195,12 @@ export class Workspace {
 	current = $state<Current>();
 	/** Holds themes from `.theme.css` files in the opened folders. */
 	themes = $state<Theme[]>([]);
+
+	/** Finds the opened file or folder `id` names. */
+	openedOf(id: string | undefined): Opened | undefined {
+		return this.opened.find((o) => o.entry.id === id);
+	}
+
 	/** Holds the UI's words from `xx.ui.json` files in the opened folders, by language. */
 	catalogs = $state<Record<string, Catalog>>({});
 	/** Holds the reader's data locale, which breaks a tie between Chinese encodings (see decodeBytes). */
@@ -259,7 +265,7 @@ export class Workspace {
 	 * browser asks about the first time (from the click that asked for the change); refused, none.
 	 */
 	async #folder(id: string, dir: string, write = false) {
-		const o = this.opened.find((x) => x.entry.id === id);
+		const o = this.openedOf(id);
 		if (o?.entry.kind !== 'folder' || o.access !== 'granted') return undefined;
 		if (write && !(await writable(o.entry.handle))) return undefined;
 		try {
@@ -272,7 +278,7 @@ export class Workspace {
 
 	/** Lists the folder `id` again, after a change to what's in it. */
 	async #relist(id: string) {
-		const o = this.opened.find((x) => x.entry.id === id);
+		const o = this.openedOf(id);
 		if (!o) return;
 		const view = await this.#view(o.entry, false);
 		this.opened = this.opened.map((x) => (x.entry.id === id ? view : x));
@@ -373,7 +379,7 @@ export class Workspace {
 		id: string,
 		path: string
 	): Promise<{ kind?: 'file' | 'folder'; writable: boolean }> {
-		const o = this.opened.find((x) => x.entry.id === id);
+		const o = this.openedOf(id);
 		if (o?.entry.kind !== 'folder' || o.access !== 'granted')
 			return { writable: false };
 		const root = o.entry.handle as FileSystemDirectoryHandle;
@@ -392,21 +398,17 @@ export class Workspace {
 	 * from the folder's listings: alike on a disk that tells case apart and one that doesn't.
 	 */
 	async inFolder(id: string, path: string): Promise<FolderMatch | undefined> {
-		const o = this.opened.find((x) => x.entry.id === id);
+		const o = this.openedOf(id);
 		if (o?.entry.kind !== 'folder' || o.access !== 'granted') return undefined;
 		return inFolder(path, namesIn(o.entry.handle as FileSystemDirectoryHandle));
 	}
 
 	#isFile = (id: string, path: string) =>
-		!!this.opened
-			.find((o) => o.entry.id === id)
-			?.files?.some((f) => f.path === path);
+		!!this.openedOf(id)?.files?.some((f) => f.path === path);
 
 	/** Reopens the open file at its new path: the handle it was read from moved, its text in the editor stays. */
 	async #reopen(at: Current) {
-		const f = this.opened
-			.find((o) => o.entry.id === at.id)
-			?.files?.find((x) => x.path === at.path);
+		const f = this.openedOf(at.id)?.files?.find((x) => x.path === at.path);
 		if (!f || !this.#open) return;
 		this.#open = {
 			...this.#open,
@@ -537,7 +539,7 @@ export class Workspace {
 	/** Reads remembered single files as they are now: several picked together, to compare. */
 	readFiles(at: Current[]) {
 		const handles = at.flatMap((c) => {
-			const e = this.opened.find((o) => o.entry.id === c.id)?.entry;
+			const e = this.openedOf(c.id)?.entry;
 			return e?.kind === 'file' ? [e.handle as FileSystemFileHandle] : [];
 		});
 		return settleAll(
@@ -563,12 +565,12 @@ export class Workspace {
 	): Promise<Opened | undefined> {
 		const entry = await this.#remember('folder', handle);
 		await this.refreshThemes();
-		return this.opened.find((o) => o.entry.id === entry.id);
+		return this.openedOf(entry.id);
 	}
 
 	/** Asks the browser again, from a click on the entry: what it may read now, or why not. */
 	async reconnect(id: string): Promise<Opened | undefined> {
-		const o = this.opened.find((x) => x.entry.id === id);
+		const o = this.openedOf(id);
 		if (!o) return undefined;
 		const view = await this.#view(o.entry, true);
 		this.opened = this.opened.map((x) => (x.entry.id === id ? view : x));
@@ -595,7 +597,7 @@ export class Workspace {
 	};
 
 	async #read(at: Current) {
-		const o = this.opened.find((x) => x.entry.id === at.id);
+		const o = this.openedOf(at.id);
 		if (!o || o.access !== 'granted') return undefined;
 		if (o.entry.kind === 'file') {
 			const data = o.entry.handle as FileSystemFileHandle;
@@ -773,7 +775,7 @@ export class Workspace {
 
 	/** Lists a subfolder's (`dir`, '' for the folder itself) files of a type that open together, with their companions (togetherIn). */
 	togetherIn(id: string, dir: string, type: FileType) {
-		const files = this.opened.find((o) => o.entry.id === id)?.files ?? [];
+		const files = this.openedOf(id)?.files ?? [];
 		const group = togetherIn(files, dir).find((g) => g.type === type);
 		return settleAll(
 			group?.files ?? [],

@@ -597,7 +597,7 @@
 	 */
 	async function openLinkedFile(href: string): Promise<LinkOpened> {
 		const at = ws.current;
-		const o = ws.opened.find((x) => x.entry.id === at?.id);
+		const o = ws.openedOf(at?.id);
 		if (!at?.path || !o?.files) return { noFolder: true };
 		const target = await linkInFolder(folderOf(at.path), href, (p) =>
 			ws.inFolder(at.id, p)
@@ -756,7 +756,7 @@
 	/** Names the open file's folder and path, when it is a file in a remembered folder. */
 	const shownInFolder = $derived.by((): FolderFile | undefined => {
 		const at = ws.current;
-		const o = ws.opened.find((x) => x.entry.id === at?.id);
+		const o = ws.openedOf(at?.id);
 		return at?.path && o?.entry.kind === 'folder'
 			? { folder: o.entry.name, file: at.path }
 			: undefined;
@@ -1159,14 +1159,14 @@
 	function listedOf(id: string): Listed | undefined {
 		if (id === HOME_FOLDER) return homeListing;
 		if (id === EXAMPLES_FOLDER) return exampleFolder;
-		const o = ws.opened.find((x) => x.entry.id === id);
+		const o = ws.openedOf(id);
 		return o?.files && { files: o.files, emptyDirs: o.emptyDirs };
 	}
 
 	function folderName(id: string) {
 		if (id === HOME_FOLDER) return t('app.home');
 		if (id === EXAMPLES_FOLDER) return t('sidebar.examples');
-		return ws.opened.find((o) => o.entry.id === id)?.entry.name ?? '';
+		return ws.openedOf(id)?.entry.name ?? '';
 	}
 
 	/** Opens a file of the folder on show: one on disk, or an example. */
@@ -1280,7 +1280,7 @@
 	/** Lists what `dir` of the folder `id` can open together; nothing for the home page or the examples. */
 	function togetherTypesIn(id: string, dir: string): FileType[] {
 		if (id === HOME_FOLDER || id === EXAMPLES_FOLDER) return [];
-		const files = ws.opened.find((o) => o.entry.id === id)?.files ?? [];
+		const files = ws.openedOf(id)?.files ?? [];
 		return togetherIn(files, dir).map((g) => g.type);
 	}
 
@@ -1441,9 +1441,7 @@
 		path: string
 	): Promise<Blob | undefined> {
 		const full = joinPath(at.dir, path.replace(/^\.\//, ''));
-		const f = ws.opened
-			.find((o) => o.entry.id === at.id)
-			?.files?.find((x) => x.path === full);
+		const f = ws.openedOf(at.id)?.files?.find((x) => x.path === full);
 		return f?.handle.getFile();
 	}
 
@@ -1540,7 +1538,7 @@
 		const at = shownFolder;
 		// Not listed yet (a visit's folders still opening): the kept table stays as it is.
 		if (!at || !listedOf(at.id)) return;
-		const files = ws.opened.find((x) => x.entry.id === at.id)?.files;
+		const files = ws.openedOf(at.id)?.files;
 		if (files && detailsRead[at.id] !== files) {
 			detailsRead[at.id] = files;
 			inBackground(
@@ -1589,7 +1587,7 @@
 		const at = ws.current;
 		if (!at) return undefined;
 		if (at.path !== undefined) return baseName(at.path);
-		return ws.opened.find((o) => o.entry.id === at.id)?.entry.name;
+		return ws.openedOf(at.id)?.entry.name;
 	});
 	/** Gives the name the header shows: the open file, the example, the folder played, or the files dropped or picked. */
 	const shownName = $derived(
