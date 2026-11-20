@@ -10,6 +10,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 - Markdown text in a field has its own icon before the field's name, apart from plain text.
 - An unsorted column's sort arrows show only while its heading is hovered or focused; the sorted column keeps its arrow.
 - A column of objects sorts by what its cells show (a name, a title), tags by their text, and lists of items by how many, instead of by the objects' JSON text.
+- The welcome page is a markdown file now: it explains the app in its text and shows it on the data in its code blocks.
 
 ## 2026-11-20
 

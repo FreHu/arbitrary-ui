@@ -246,43 +246,101 @@ function ordersAndInvoices() {
 	};
 }
 
+/** Holds one fenced block of a generated markdown page (`json`, `csv`), with the hints for it. */
+interface MarkdownBlock {
+	fence: string;
+	text: string;
+	hints?: unknown;
+	/** Holds hints for a column of the block's table, by its key: `$.blocks[3].value[].duration`. */
+	columns?: Record<string, unknown>;
+}
+
 /**
- * Generates the welcome page. Every section is plain JSON that the page lays out by itself, and says so;
- * the hints file renames one section and draws the chart.
+ * Writes a markdown page from its text and its blocks, and the hints that reach each block: a
+ * block's hints sit at its place among the page's blocks (`$.blocks[3].value`), where the text
+ * between two blocks is one block of its own. Counted here, so editing the text can't move them;
+ * the text holds no markdown table, which would be a block of its own the count misses.
  */
-function welcome() {
-	return {
-		whatThisIs:
-			'Arbitrary UI turns data into a page you can read: tables, formatted numbers and dates, charts. This page is a JSON file too: the text behind it is under this page, and the two pane pickers at the top right put it beside the page or instead of it, or show two parts of it at once.',
-		whatItReads:
-			'JSON and JSONC, YAML, CSV and TSV, and logs: JSON lines, logfmt, web server access logs, syslog. Opened, dropped or pasted. Markdown files too, opened or dropped: their tables become tables.',
-		yourDataStaysWithYou:
-			'There is no server. Files you open are read and saved by your browser, on your own disk. Nothing is uploaded, and the page is not allowed to send anything anywhere.',
-		howMuchItHandles:
-			'It is tested on a table of 100,000 rows, a 20 MB file, and stays smooth: scrolling, sorting, searching. Bigger files likely work too; they just are not tested yet.',
-		gettingStarted: [
-			{
-				do: 'Paste or type data in the Data tab',
-				see: 'The preview follows as you type'
-			},
-			{
-				do: 'Open files from the sidebar',
-				see: 'Any browser shows them. In Chrome or Edge on a computer they stay listed between visits, a whole folder opens too, and Ctrl+S saves your edits back to the file'
-			},
-			{
-				do: 'Pick several files together, or drop them on the page',
-				see: 'They are compared side by side, differences marked'
-			},
-			{
-				do: 'Write hints in the Hints tab',
-				see: 'Labels, formats, hidden columns and charts; saved beside the file as name.hints.json'
-			},
-			{
-				do: 'Install it: the install button in the address bar of Chrome or Edge, Add to Home Screen in the browser menu on Android, Share > Add to Home Screen on an iPhone or iPad',
-				see: 'Its own window or icon, and it works offline'
-			}
-		],
-		readByName: {
+function markdownPage(parts: (string | MarkdownBlock)[]) {
+	let text = '';
+	const hints: Record<string, unknown> = {};
+	let index = -1;
+	let inText = false;
+	for (const part of parts) {
+		if (typeof part === 'string') {
+			if (!inText) index++;
+			inText = true;
+			text += `${part.trim()}\n\n`;
+			continue;
+		}
+		index++;
+		inText = false;
+		text += `\`\`\`${part.fence}\n${part.text.trim()}\n\`\`\`\n\n`;
+		if (part.hints) hints[`$.blocks[${index}].value`] = part.hints;
+		for (const [key, hint] of Object.entries(part.columns ?? {}))
+			hints[`$.blocks[${index}].value[].${key}`] = hint;
+	}
+	return { text: `${text.trimEnd()}\n`, hints };
+}
+
+const json = (value: unknown): MarkdownBlock => ({
+	fence: 'json',
+	text: JSON.stringify(value, null, 2)
+});
+
+/**
+ * Generates the welcome page: a markdown file that explains the app in its text and shows it
+ * on the data in its code blocks, each drawn as a file of it would be. The hints file draws
+ * the chart and formats its revenue.
+ */
+function welcome(): Example {
+	const sold = sales(16).map((s) => ({
+		date: s.date,
+		channel: s.channel,
+		product: s.product,
+		revenue: s.revenue
+	}));
+	// Values whose names don't settle what they are: no unit, no zone, no scale.
+	const jobs = [
+		['backup', '2026-03-05 02:00:00', 5400, 0.42],
+		['reindex', '2026-03-05 02:30:00', 1260, 0.87],
+		['report', '2026-03-05 03:15:00', 95, 0.08],
+		['cleanup', '2026-03-05 04:00:00', 30, 0.03]
+	].map(([job, startedAt, duration, cpuPercent]) => ({
+		job,
+		startedAt,
+		duration,
+		cpuPercent
+	}));
+	const page = markdownPage([
+		`# Welcome to Arbitrary UI
+
+Arbitrary UI turns data into a page you can read: tables, formatted numbers and dates, charts. Open a file, drop one on the page or paste its text, and it lays itself out. Nothing to set up, no code to write.
+
+This page is a file too: a markdown file, its text written as text and its data in code blocks, each drawn as the file it holds would be. The text behind it is under this page; the two pane pickers at the top right put it beside the page or instead of it.
+
+## What it reads
+
+- **JSON** and JSONC, **YAML**, **CSV** and TSV, XML.
+- **Logs**: JSON lines, logfmt, web server access logs, syslog.
+- **Markdown**: its tables become tables, and JSON, CSV or YAML in a code block shows as its data, as on this page.
+
+## Your data stays with you
+
+There is no server. Files you open are read and saved by your browser, on your own disk. Nothing is uploaded, and the page is not allowed to send anything anywhere.
+
+## Getting started
+
+- **Paste or type data** in the Data tab. The page follows as you type.
+- **Open files** from the sidebar. Any browser shows them; in Chrome or Edge on a computer they stay listed between visits, a whole folder opens too, and Ctrl+S saves your edits back to the file.
+- **Pick several files together**, or drop them on the page. They are compared side by side, differences marked.
+- **Arrange it** with clicks: sort, hide or move columns, group, draw a chart. **Save to hints** keeps the layout in a file beside the data, \`name.hints.json\`, so it opens that way next time; one setting saves every change as you make it. The Hints tab shows that file, to read or write by hand.
+- **Install it**: the install button in the address bar of Chrome or Edge, Add to Home Screen on Android, Share › Add to Home Screen on an iPhone. It gets its own window or icon, and works offline.
+
+## Values read by their names
+
+The block below is one order as an online shop might store it, every value a plain string or number. Nobody said what any of them is. The page reads it from the names: \`placedAt\` is a date, \`total\` an amount in the \`currency\` beside it, \`deliveryTime\` a duration, \`brandColor\` a colour, \`tags\` a few labels.`,
+		json({
 			orderNumber: 'ORD-202600042',
 			status: 'shipped',
 			placedAt: '2026-03-05T14:30:00Z',
@@ -295,48 +353,83 @@ function welcome() {
 			phone: '+420 777 123 456',
 			tags: ['gift', 'express'],
 			brandColor: '#0ea5e9'
+		}),
+		`Hover a name for the field as the data writes it; the icon before it says what kind of value it holds.
+
+## When the names don't say
+
+Names only go so far. These are a night's jobs as a scheduler logs them. \`duration\` is 5400, but 5400 what: seconds, milliseconds? \`startedAt\` names no time zone. \`cpuPercent\` at 0.42 could be 42% or under half a percent. The page doesn't guess: it shows each as written and puts a question mark beside its column's name. Hover it for what is missing.`,
+		json(jobs),
+		`Say it once and it stays said. The same jobs again, with three hints for what the data leaves out: the durations are seconds, the times were written in Prague, the percentages are fractions of one.`,
+		{
+			...json(jobs),
+			columns: {
+				duration: { sourceUnit: 's' },
+				startedAt: { sourceZone: 'Europe/Prague' },
+				cpuPercent: { sourceUnit: 'fraction' }
+			}
 		},
-		tables: orders(6).map((o) => ({
-			orderNumber: o.orderNumber,
-			customer: o.customer,
-			city: o.city,
-			status: o.status,
-			amount: o.amount,
-			currency: o.currency,
-			createdAt: o.createdAt
-		})),
-		sales: sales(16).map((s) => ({
-			date: s.date,
-			channel: s.channel,
-			product: s.product,
-			revenue: s.revenue
-		})),
-		tryThis: [
-			'Click a column heading to sort; click it again to reverse',
-			'Right-click a heading for its menu: filter, group, totals, colour scales, pin',
-			'The magnifier above a table searches every column',
-			'Pick an example in the sidebar: each shows what the page makes of a different shape of data'
-		]
+		`Hints like these, for what the data can't say, are the ones written by hand; the Hints tab shows this page's.
+
+## Tables
+
+A list of objects that share their fields is a table. Click a heading to sort, click it again to reverse. Right-click one for its menu: filter, group, totals, colour scales, pinning. The magnifier above the table searches every column.`,
+		json(
+			orders(6).map((o) => ({
+				orderNumber: o.orderNumber,
+				customer: o.customer,
+				city: o.city,
+				status: o.status,
+				amount: o.amount,
+				currency: o.currency,
+				createdAt: o.createdAt
+			}))
+		),
+		`In the data, \`amount\` is only a number: 1830.91, nothing more. The page looked around it, found a field named \`currency\` in the same order, and wrote each amount in that currency: €1,830.91 beside CZK 915.17. Most software stops at the number. Sorting by amount groups the orders by currency first, as euros and crowns don't compare.
+
+## Charts
+
+Sales by day. Grouped by channel, the revenue drawn as bars: arranged with the buttons above the chart and saved, so the hints beside this file hold the layout. Under the chart, each channel's line opens to its days.`,
+		{
+			...json(sold),
+			hints: {
+				groupBy: 'channel',
+				chart: 'bars',
+				measure: 'revenue'
+			}
+		},
+		`## CSV, pasted
+
+What a spreadsheet copies is CSV, and it reads the same. A few products, as one would copy them:`,
+		{
+			fence: 'csv',
+			text: [
+				'product,units,revenue',
+				'Desk lamp,42,1260.00',
+				'Notebook,310,1550.00',
+				'Headphones,18,1440.00',
+				'Water bottle,96,1152.00'
+			].join('\n')
+		},
+		`## Try this next
+
+- Pick an example in the sidebar: each shows what the page makes of a different shape of data.
+- Open a file of your own and arrange it: what you save opens the same way next time.
+- Show the text beside this page and edit it: the page follows.`
+	]);
+	return {
+		file: '00-getting-started/00-welcome',
+		raw: { ext: 'md', text: page.text },
+		hints: {
+			...page.hints,
+			revenue: {
+				format: 'money',
+				currency: 'EUR',
+				aggregate: 'sum'
+			}
+		}
 	};
 }
-
-const welcomeHints = {
-	readByName: {
-		label: 'Read by name: each field formatted for what its name says it is'
-	},
-	tables: { label: 'Tables: sort, filter, group and total' },
-	sales: {
-		label: 'Charts: revenue by channel, from a few lines in the Hints tab',
-		groupBy: 'channel',
-		chart: 'bars',
-		measure: 'revenue'
-	},
-	revenue: {
-		format: 'money',
-		currency: 'EUR',
-		aggregate: 'sum'
-	}
-};
 
 /** Orders as `mongoexport` writes them: Extended JSON for ids, dates and exact numbers. */
 function mongoOrders() {
@@ -3302,11 +3395,7 @@ const HUGE = ['01-tables/07-huge-table.json'];
 
 const examples: Example[] = [
 	// The first thing a visitor sees: the app explained by a document it lays out.
-	{
-		file: '00-getting-started/00-welcome',
-		data: welcome(),
-		hints: welcomeHints
-	},
+	welcome(),
 	{
 		file: '01-tables/01-orders',
 		data: orders(8).map((o, i) => ({

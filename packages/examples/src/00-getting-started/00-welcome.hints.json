@@ -1,12 +1,14 @@
 {
-	"readByName": {
-		"label": "Read by name: each field formatted for what its name says it is"
+	"$.blocks[5].value[].duration": {
+		"sourceUnit": "s"
 	},
-	"tables": {
-		"label": "Tables: sort, filter, group and total"
+	"$.blocks[5].value[].startedAt": {
+		"sourceZone": "Europe/Prague"
 	},
-	"sales": {
-		"label": "Charts: revenue by channel, from a few lines in the Hints tab",
+	"$.blocks[5].value[].cpuPercent": {
+		"sourceUnit": "fraction"
+	},
+	"$.blocks[9].value": {
 		"groupBy": "channel",
 		"chart": "bars",
 		"measure": "revenue"
