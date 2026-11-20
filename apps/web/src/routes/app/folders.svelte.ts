@@ -152,7 +152,13 @@ export class Folders {
 		oneOf(load(STORE.folderMode), FOLDER_MODES, 'details')
 	);
 
-	/** Holds a file Shift-clicked in a folder's table, shown read-only beside it; `open` makes it the document. */
+	/**
+	 * Counts what was asked to show beside the table, so a read that ends after a later click (or
+	 * after the pane was closed) shows nothing; not state.
+	 */
+	#peekAsked = 0;
+
+	/** Holds a file clicked in a folder's table, shown read-only beside it; `open` makes it the document. */
 	peek = $state.raw<{
 		at: { id: string; path: string };
 		doc: ViewerDoc;
@@ -436,6 +442,7 @@ export class Folders {
 
 	/** Reads a file of the folder `id` with its hints and CSS, and shows it beside the table. */
 	async peekAt(id: string, path: string) {
+		const asked = ++this.#peekAsked;
 		let read: PeekRead;
 		if (id === EXAMPLES_FOLDER) {
 			const e = this.all.find(
@@ -452,6 +459,7 @@ export class Folders {
 				name: baseName(path)
 			};
 		}
+		if (asked !== this.#peekAsked) return;
 		this.peek = {
 			at: { id, path },
 			doc: this.host.peekDoc(read),
@@ -473,6 +481,12 @@ export class Folders {
 		};
 	}
 
+	/** Closes what shows beside the table, and anything still being read to show there. */
+	closePeek() {
+		this.#peekAsked++;
+		this.peek = undefined;
+	}
+
 	/** Lists what `dir` of the folder `id` can open together; nothing for the home page or the examples. */
 	togetherTypesIn(id: string, dir: string): FileType[] {
 		if (id === HOME_FOLDER || id === EXAMPLES_FOLDER) return [];
@@ -485,7 +499,9 @@ export class Folders {
 	 * table, or beside it.
 	 */
 	async openTogether(id: string, dir: string, type: FileType, beside: boolean) {
+		const asked = beside ? ++this.#peekAsked : undefined;
 		const { read, unreadable } = await this.ws.togetherIn(id, dir, type);
+		if (asked !== undefined && asked !== this.#peekAsked) return;
 		const folder = baseName(dir) || this.name(id);
 		const name = type.together?.name?.() ?? folder;
 		if (!beside) {

@@ -2379,7 +2379,7 @@
 									onclick={() => {
 										// Taken before the pane goes: `peeking` goes with it.
 										const { open } = peeking;
-										folders.peek = undefined;
+										folders.closePeek();
 										open();
 									}}
 								>
@@ -2388,7 +2388,7 @@
 								<button
 									class="icon-button"
 									use:tooltip={t('app.detailClose')}
-									onclick={() => (folders.peek = undefined)}
+									onclick={() => folders.closePeek()}
 								>
 									<IconX aria-hidden="true" />
 									<span class="sr-only">{t('app.detailClose')}</span>
