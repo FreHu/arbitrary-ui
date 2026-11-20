@@ -51,7 +51,7 @@
 	} from './links';
 	import { inBackground } from './in-background';
 	import { toast } from './toast';
-	import { urlPath } from '@arbitrary-ui/core/input/folder-path';
+	import { urlFragment, urlPath } from '@arbitrary-ui/core/input/folder-path';
 	import { SchemaCheck } from './schema-check.svelte';
 	import type { DocSource } from './doc-source';
 	import { QuerySelect } from './query-select.svelte';
@@ -338,12 +338,8 @@
 		if (href.startsWith('#')) {
 			if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 			e.preventDefault();
-			let fragment: string;
-			try {
-				fragment = decodeURIComponent(href.slice(1));
-			} catch {
-				return;
-			}
+			const fragment = urlFragment(href);
+			if (fragment === undefined) return;
 			const target = headingIn(root, fragment);
 			if (target) goTo(target);
 			return;

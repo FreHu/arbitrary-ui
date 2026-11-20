@@ -98,6 +98,7 @@
 	import { folderOf, linkInFolder } from '@arbitrary-ui/core/input/folder-path';
 	import { baseName, fileStem } from '@arbitrary-ui/core/input/file-name';
 	import {
+		FOLDER_LABELS,
 		isBinaryFile,
 		isDataFile,
 		isLabelsFile,
@@ -944,7 +945,7 @@
 		labelsTexts = c.labels.byLanguage ?? {};
 		ownLabelsText = c.labels.own;
 		folderLabelsTexts = c.labels.folders ?? [];
-		folderLabelNames = folderLabelsTexts.map(() => 'labels.json');
+		folderLabelNames = folderLabelsTexts.map(() => FOLDER_LABELS);
 		schemaText =
 			files.length === 1 ? (schemaOf(files[0].name)?.text ?? '') : '';
 		schemaRefFiles = {};
@@ -2033,7 +2034,7 @@
 	const shared = $derived(
 		sharedLabels(
 			folderLabelsTexts.map((text, i) => ({
-				name: folderLabelNames[i] ?? 'labels.json',
+				name: folderLabelNames[i] ?? FOLDER_LABELS,
 				text
 			})),
 			language,

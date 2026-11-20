@@ -92,7 +92,7 @@ export async function linkInFolder(
 }
 
 /** Returns the heading a link's address names after its `#`, decoded; undefined for none. */
-function urlFragment(href: string): string | undefined {
+export function urlFragment(href: string): string | undefined {
 	const hash = href.indexOf('#');
 	if (hash < 0) return undefined;
 	try {
