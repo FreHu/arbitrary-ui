@@ -51,7 +51,8 @@ export interface Listed {
 
 const FOLDER = 'folder';
 
-const typeOf = (name: string) => {
+/** Reads a file's type from its name: its extension in lower case, '' for none. */
+export const typeOf = (name: string) => {
 	const dot = name.lastIndexOf('.');
 	return dot > 0 ? name.slice(dot + 1).toLowerCase() : '';
 };
@@ -144,13 +145,6 @@ export function levelRows(
 		: [...subfolders.sort(byPath), ...files.sort(byPath)];
 }
 
-/** Types the home page's own tiles: what each does is the app's, not a file's. */
-export const HOME_TYPES = {
-	examples: 'examples',
-	openFiles: 'open-files',
-	openFolder: 'open-folder'
-} as const;
-
 /** Picks the rows a mode shows of `dir`. */
 export const folderRows = (
 	mode: FolderMode,
@@ -197,7 +191,7 @@ const TYPE_ICONS: Record<string, TileIcon> = {
 			music: 'mp3 wav flac ogg oga opus m4a aac mid midi',
 			video: 'mp4 webm mov mkv',
 			archive: 'zip gz tgz tar 7z rar bz2 xz zst',
-			// The home page's own tiles (HOME_TYPES).
+			// The home page's own tiles (HOME_TILES in routes/app/home.ts).
 			'book-open': 'examples',
 			'file-plus': 'open-files',
 			'folder-plus': 'open-folder'

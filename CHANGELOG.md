@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-20
 
+- Two opened folders of the same name are two tiles on the home page, each opening its own files; a folder called Examples opens itself.
 - What opens clears what the document before it left: no "Skipped …" about earlier files, and a handed-over response is not named after them.
 - A YAML key written as null is found where the document has it.
 - The outline writes NaN and Infinity as they are, where it wrote null, and the search finds a negative zero as `-0`.

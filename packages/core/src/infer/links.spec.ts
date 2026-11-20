@@ -73,6 +73,21 @@ describe('a link template hint', () => {
 			).href
 		).toBe('https://archive.example/save/example.com');
 	});
+	it('names a path link by what the value reads as, linking the value itself', () => {
+		const f = formatValue(
+			'path',
+			'a1',
+			undefined,
+			{},
+			{
+				linkTemplate: '{value}',
+				values: { a1: 'docs' }
+			}
+		);
+		expect(f).toMatchObject({ text: 'docs', href: 'a1' });
+		expect(f.title).toContain('docs');
+		expect(f.title).not.toContain('a1');
+	});
 	it('none for an empty value, a structure, a non-http template or one without the token', () => {
 		expect(formatValue('x', '', undefined, {}, apps).href).toBeUndefined();
 		expect(formatValue('x', null, undefined, {}, apps).href).toBeUndefined();

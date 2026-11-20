@@ -34,11 +34,8 @@ import {
 	FOLDER_MODES,
 	fileTableHints,
 	folderRows,
-	levelRows,
-	HOME_TYPES,
 	readDetails,
 	type FileDetails,
-	type FileRow,
 	type FolderMode,
 	type Listed
 } from '#web/workspace/listing.ts';
@@ -57,6 +54,10 @@ import {
 	isShownFolder,
 	type ShownFolder
 } from './folder-view';
+import { HOME_TILES, homeHints, homeRows } from './home';
+
+/** Holds the home page's listing: it shows tiles, not files of a folder. */
+const NO_FILES: Listed = { files: [] };
 
 const STORE = {
 	folder: 'arbitrary-ui:folder',
@@ -83,8 +84,8 @@ export interface FoldersHost {
 	exampleId(): string;
 	/** Puts a folder's table in the editor in place of what showed, the document named `name`. */
 	showListing(text: string, hints: string, name: string): void;
-	/** Puts the folder's table, read again, in the editor: the rest stays as it is. */
-	updateListing(text: string): void;
+	/** Puts the folder's table, read again, in the editor, and `hints` where given: the rest stays as it is. */
+	updateListing(text: string, hints?: string): void;
 	openDoc(at: Current): Promise<void>;
 	openExample(id: string): Promise<void>;
 	showFiles(read: ReadFile[], unreadable: SkippedFile[], folder?: string): void;
@@ -279,23 +280,6 @@ export class Folders {
 	readonly all: Example[];
 
 	/**
-	 * Lists the home page's entries, by name: the examples, then each folder the reader opened, then
-	 * each file opened by itself.
-	 */
-	readonly #home = $derived.by((): Listed => ({
-		emptyDirs: [
-			t('folders.examples'),
-			...this.ws.opened
-				.filter((o) => o.entry.kind === 'folder')
-				.map((o) => o.entry.name)
-		],
-		files: this.ws.opened
-			.filter((o) => o.entry.kind === 'file')
-			.map((o) => ({ path: o.entry.name, name: o.entry.name })),
-		ordered: true
-	}));
-
-	/**
 	 * `kept` is the editor's text the last visit left, whose table (if it was one) shows again.
 	 * Call it where effects may start: a component's script.
 	 */
@@ -347,14 +331,14 @@ export class Folders {
 			}
 			const body = this.#listingText(at);
 			if (body === untrack(() => this.host.text())) return;
-			this.host.updateListing(body);
+			this.host.updateListing(body, this.#hintsText(at));
 			this.#shown = { ...at, text: body };
 		});
 	}
 
-	/** Lists what the folder `id` holds: an opened folder's files, the examples, or the home page's entries. */
+	/** Lists what the folder `id` holds: an opened folder's files, or the examples; the home page holds no files of its own. */
 	listedOf(id: string): Listed | undefined {
-		if (id === HOME_FOLDER) return this.#home;
+		if (id === HOME_FOLDER) return NO_FILES;
 		if (id === EXAMPLES_FOLDER) return this.#examples;
 		const o = this.ws.openedOf(id);
 		return o?.files && { files: o.files, emptyDirs: o.emptyDirs };
@@ -383,7 +367,11 @@ export class Folders {
 		});
 		this.host.showListing(
 			body,
-			JSON.stringify(fileTableHints(mode), null, 2),
+			this.#hintsText({
+				id,
+				dir,
+				mode
+			}) ?? JSON.stringify(fileTableHints(mode), null, 2),
 			baseName(dir) || this.name(id)
 		);
 		this.#shown = {
@@ -403,8 +391,12 @@ export class Folders {
 	async showPlace(p: FolderPlace): Promise<boolean> {
 		const id = p.examples
 			? EXAMPLES_FOLDER
-			: this.ws.opened.find(
-					(o) => o.entry.kind === 'folder' && o.entry.name === p.folder
+			: // Of folders sharing the name, the first that can be listed.
+				this.ws.opened.find(
+					(o) =>
+						o.entry.kind === 'folder'
+						&& o.entry.name === p.folder
+						&& this.listedOf(o.entry.id)
 				)?.entry.id;
 		if (!id || !this.listedOf(id)) return false;
 		const type = this.togetherTypesIn(id, p.dir).find(
@@ -422,15 +414,15 @@ export class Folders {
 		if (o) this.show(o.entry.id, '');
 	}
 
-	/** Opens a home page tile's link, its name as the table writes it, from the click itself. */
+	/** Opens a home page tile's link, its key as the table writes it, from the click itself. */
 	openHomeTile(href: string): LinkOpened {
-		let name: string;
+		let key: string;
 		try {
-			name = decodeURIComponent(href);
+			key = decodeURIComponent(href);
 		} catch {
 			return { failed: true };
 		}
-		inBackground(this.#openFromHome(name));
+		inBackground(this.#openFromHome(key));
 		return { opened: true };
 	}
 
@@ -535,23 +527,16 @@ export class Folders {
 		return f?.handle.getFile();
 	}
 
-	/**
-	 * Lists the home page's tiles: the examples, opening a folder (where the browser can keep one) and
-	 * files, then each folder and file the reader opened.
-	 */
-	#homeRows = (): FileRow[] => [
-		{ path: t('folders.examples'), type: HOME_TYPES.examples },
-		...(supported()
-			? [{ path: t('folders.openFolder'), type: HOME_TYPES.openFolder }]
-			: []),
-		{ path: t('app.openFiles'), type: HOME_TYPES.openFiles },
-		...levelRows({ ...this.#home, emptyDirs: this.#home.emptyDirs?.slice(1) })
-	];
+	/** Writes the home page's hints, which name each of its tiles; undefined for a folder, whose hints stay the reader's. */
+	#hintsText = ({ id }: ShownFolder) =>
+		id === HOME_FOLDER
+			? JSON.stringify(homeHints(this.ws.opened), null, 2)
+			: undefined;
 
 	#listingText = ({ id, dir, mode }: ShownFolder) =>
 		JSON.stringify(
 			id === HOME_FOLDER
-				? this.#homeRows()
+				? homeRows(this.ws.opened, supported())
 				: folderRows(
 						mode,
 						this.listedOf(id) ?? { files: [] },
@@ -562,13 +547,13 @@ export class Folders {
 			2
 		);
 
-	/** Opens what a home page tile names: the examples, a picker, an opened folder, or a file opened by itself. */
-	async #openFromHome(name: string) {
+	/** Opens what a home page tile is keyed by: the examples, a picker, an opened folder, or a file opened by itself. */
+	async #openFromHome(key: string) {
 		// The pickers first, before anything waits: the browser opens them only from the click.
-		if (name === t('app.openFiles')) return this.host.pickFiles();
-		if (name === t('folders.openFolder')) return this.pickFolder();
-		if (name === t('folders.examples')) return this.show(EXAMPLES_FOLDER, '');
-		const o = this.ws.opened.find((x) => x.entry.name === name);
+		if (key === HOME_TILES.openFiles) return this.host.pickFiles();
+		if (key === HOME_TILES.openFolder) return this.pickFolder();
+		if (key === HOME_TILES.examples) return this.show(EXAMPLES_FOLDER, '');
+		const o = this.ws.openedOf(key);
 		if (!o) return;
 		const { id, kind } = o.entry;
 		// Kept from a last visit: the browser asks again before the page may read it.
@@ -589,13 +574,13 @@ export class Folders {
 		const parsed = this.host.parsed();
 		const row =
 			Array.isArray(parsed) && typeof i === 'number' ? parsed[i] : undefined;
-		const name =
-			isPlainObject(row) && typeof row.path === 'string' ? row.path : '';
-		const o = this.ws.opened.find((x) => x.entry.name === name);
+		const o = this.ws.openedOf(
+			isPlainObject(row) && typeof row.path === 'string' ? row.path : undefined
+		);
 		if (!o) return [];
 		return [
 			{
-				label: t('folders.forget', { name }),
+				label: t('folders.forget', { name: o.entry.name }),
 				onclick: () => inBackground(this.ws.forget(o.entry.id))
 			}
 		];

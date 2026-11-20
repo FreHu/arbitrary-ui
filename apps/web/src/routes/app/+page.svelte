@@ -834,9 +834,13 @@
 				openedName = name;
 				showContent({ text: body, hints });
 			},
-			updateListing: (body) => {
+			updateListing: (body, hints) => {
 				arrived = body;
 				text = body;
+				if (hints !== undefined) {
+					hintsText = hints;
+					arrivedHints = hints;
+				}
 			},
 			openDoc,
 			openExample: (id) => {

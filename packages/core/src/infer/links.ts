@@ -144,12 +144,14 @@ export function isLinkTemplate(template: unknown): template is string {
 /**
  * Builds the link a `linkTemplate` hint makes of a value: `{value}` is the value as written, encoded. In
  * an address it stays one path segment; in a path its slashes stay folders, and one that climbs
- * out with `..` gets no link. Undefined for an empty value, a number that isn't finite, a
+ * out with `..` gets no link. `shown` is what the value reads as (a `values` hint's name), which a
+ * path's tooltip names instead. Undefined for an empty value, a number that isn't finite, a
  * structure or a template that isn't one.
  */
 export function linkFor(
 	template: string,
-	value: unknown
+	value: unknown,
+	shown?: string
 ): { href: string; title: string } | undefined {
 	const simple =
 		typeof value === 'string'
@@ -165,7 +167,7 @@ export function linkFor(
 		return {
 			href,
 			title: t('value.openFile', {
-				file: template.replaceAll(LINK_VALUE, raw)
+				file: template.replaceAll(LINK_VALUE, shown ?? raw)
 			})
 		};
 	}

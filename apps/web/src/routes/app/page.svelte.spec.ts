@@ -50,11 +50,21 @@ function openFiles(files: Record<string, string>) {
 	input.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
-/** Remembers the folder `page-spec` holding `files` (by path), as if opened on a visit before. */
-async function rememberFolder(files: Record<string, string>) {
+/**
+ * Remembers a folder holding `files` (by path), as if opened on a visit before: `page-spec`, unless
+ * `as` names another place in the browser's private files and the id and name it's kept under.
+ */
+async function rememberFolder(
+	files: Record<string, string>,
+	as = {
+		dir: 'page-spec',
+		id: 'f',
+		name: 'page-spec'
+	}
+) {
 	const root = await navigator.storage.getDirectory();
-	await root.removeEntry('page-spec', { recursive: true }).catch(() => {});
-	const top = await root.getDirectoryHandle('page-spec', { create: true });
+	await root.removeEntry(as.dir, { recursive: true }).catch(() => {});
+	const top = await root.getDirectoryHandle(as.dir, { create: true });
 	for (const [path, text] of Object.entries(files)) {
 		const parts = path.split('/');
 		let dir = top;
@@ -66,9 +76,9 @@ async function rememberFolder(files: Record<string, string>) {
 		await w.close();
 	}
 	await putEntry({
-		id: 'f',
+		id: as.id,
 		kind: 'folder',
-		name: 'page-spec',
+		name: as.name,
 		handle: top,
 		openedAt: 1
 	});
@@ -184,6 +194,42 @@ describe('a folder', { timeout: 60_000 }, () => {
 		await tree.click();
 		await expect.poll(() => location.search).toContain('mode=tree');
 		await expect.element(tree).toHaveAttribute('aria-pressed', 'true');
+	});
+
+	it('two folders of the same name are two tiles, each opening its own files', async () => {
+		await rememberFolder({ 'one.json': '[1]' });
+		await rememberFolder(
+			{ 'two.json': '[2]' },
+			{
+				dir: 'page-spec-2',
+				id: 'g',
+				name: 'page-spec'
+			}
+		);
+		// A folder named as an app tile is that folder, not the examples.
+		await rememberFolder(
+			{ 'three.json': '[3]' },
+			{
+				dir: 'page-spec-3',
+				id: 'h',
+				name: 'Examples'
+			}
+		);
+		await openApp();
+		const tiles = page.getByRole('link', { name: 'page-spec', exact: true });
+		await expect.poll(() => tiles.elements().length).toBe(2);
+		await tiles.nth(1).click();
+		await expect
+			.element(page.getByRole('link', { name: 'two.json' }))
+			.toBeVisible();
+		await page.getByRole('button', { name: 'Home' }).click();
+		await page
+			.getByRole('link', { name: 'Examples', exact: true })
+			.nth(1)
+			.click();
+		await expect
+			.element(page.getByRole('link', { name: 'three.json' }))
+			.toBeVisible();
 	});
 
 	it('the examples open from the home page as a folder too', async () => {

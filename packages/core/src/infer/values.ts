@@ -447,7 +447,7 @@ export function formatValue(
 			&& isPlainObject(parent)
 			&& parent[hint.linkUnless] === true
 		)
-			? linkFor(hint.linkTemplate, zeroed)
+			? linkFor(hint.linkTemplate, zeroed, named)
 			: undefined;
 	// A tooltip repeating what the cell already shows is noise; a named value shows the raw one.
 	let title = named !== undefined ? f.text : f.title;
