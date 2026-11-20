@@ -214,6 +214,8 @@ export function fileTableHints(mode: FolderMode): Hints {
 	return {
 		$: {
 			order: ['path', 'type', 'modified', 'files', 'size'].map(columnKey),
+			// A table even of one file, which would otherwise show as that row's fields.
+			...(!isOneOf(TILE_SIZES, mode) && { view: 'table' }),
 			...(mode === 'tree' && { tree: columnKey('path') }),
 			...(isOneOf(TILE_SIZES, mode) && {
 				view: 'tiles',

@@ -212,6 +212,34 @@ describe('a folder', { timeout: 60_000 }, () => {
 		}
 	});
 
+	it('renames a file in a subfolder from its row, where the file is', async () => {
+		// notes holds one file: still a table, its row a menu.
+		await rememberFolder(FILES);
+		await openApp({ folder: 'page-spec', dir: 'notes' });
+		const asked = vi.spyOn(window, 'prompt').mockReturnValue('steps.json');
+		try {
+			const plan = page.getByRole('link', { name: 'plan.json' });
+			await expect.element(plan).toBeVisible();
+			plan
+				.element()
+				.dispatchEvent(
+					new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
+				);
+			await page.getByRole('menuitem', { name: 'Rename…' }).click();
+			await expect
+				.element(page.getByRole('link', { name: 'steps.json' }))
+				.toBeVisible();
+			const notes = await (
+				await navigator.storage.getDirectory()
+			)
+				.getDirectoryHandle('page-spec')
+				.then((d) => d.getDirectoryHandle('notes'));
+			await expect(notes.getFileHandle('steps.json')).resolves.toBeTruthy();
+		} finally {
+			asked.mockRestore();
+		}
+	});
+
 	it('is no text in the editor, and keeps a column sorted for the next time it shows', async () => {
 		await rememberFolder(FILES);
 		await openApp({ folder: 'page-spec' });
