@@ -90,6 +90,7 @@
 	} from './printing.svelte';
 
 	import { RowSelection } from './selection.svelte';
+	import SelectionActions from './SelectionActions.svelte';
 
 	import TotalsRow from './TotalsRow.svelte';
 
@@ -1485,30 +1486,10 @@
 					>
 						{t('table.downloadCsv')}
 					</button>
-					<!-- The host's commands on the picked rows: delete them, forget them. -->
-					{#each pickedOn(sel.rows) as c (c.label)}
-						<button
-							class={BUTTON}
-							aria-keyshortcuts={c.key}
-							use:tooltip={c.key}
-							onclick={() => c.run()}
-						>
-							{c.label}
-						</button>
-					{/each}
-					<button
-						class={BUTTON}
-						disabled={!sel.selected.size}
-						onclick={() => sel.selected.clear()}
-					>
-						{t('table.clearSelection')}
-					</button>
-					<button
-						class={BUTTON}
-						onclick={() => sel.setOn(false)}
-					>
-						{t('table.doneSelecting')}
-					</button>
+					<SelectionActions
+						{sel}
+						commands={pickedOn(sel.rows)}
+					/>
 					<span class="keys">
 						{t('table.selectionKeys')}
 					</span>

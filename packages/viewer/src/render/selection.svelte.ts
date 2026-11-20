@@ -104,10 +104,16 @@ export class RowSelection {
 			tick().then(() =>
 				this.#host
 					.box()
-					?.querySelector(`tr[data-row="${CSS.escape(String(r.key))}"]`)
+					?.querySelector(`[data-row="${CSS.escape(String(r.key))}"]`)
 					?.scrollIntoView({ block: 'nearest' })
 			)
 		);
+	}
+
+	/** Moves the active row `delta` rows on, extending the range with Shift: the tiles step by a line of them. */
+	step(delta: number, extend = false) {
+		const i = this.#activeIndex();
+		this.#moveTo(i < 0 ? 0 : i + delta, extend);
 	}
 
 	/** Moves a page or to an end, from the active row: the keys, and the pager's buttons. */

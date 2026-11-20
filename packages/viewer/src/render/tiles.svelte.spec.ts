@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import type { Path } from '@arbitrary-ui/core/infer/hints';
 import Preview from './Preview.svelte';
@@ -88,5 +88,56 @@ describe('the tiles view', () => {
 		await expect
 			.element(page.getByRole('menuitem', { name: 'Rename 1' }))
 			.toBeVisible();
+	});
+
+	it('picks tiles as a table picks rows, for the host’s commands on them all', async () => {
+		const ran: Path[][] = [];
+		const opened: string[] = [];
+		await render(Preview, {
+			value: files,
+			hints,
+			openLink: (href: string) => {
+				opened.push(href);
+				return { opened: true };
+			},
+			pickedCommands: (paths: Path[]) => [
+				{
+					label: 'Delete…',
+					key: 'Delete',
+					run: () => ran.push(paths)
+				}
+			]
+		});
+		await page.getByRole('button', { name: 'Select rows' }).click();
+		const tiles = () => [...document.querySelectorAll('.au-tile')];
+		await expect.poll(() => document.activeElement?.role).toBe('listbox');
+		// A click picks the tile rather than opening it; Shift picks up to the one clicked.
+		await page.getByRole('link', { name: 'docs' }).click();
+		await page
+			.getByRole('link', { name: 'logo.png' })
+			.click({ modifiers: ['Shift'] });
+		expect(opened).toEqual([]);
+		expect(tiles().map((t) => t.getAttribute('aria-selected'))).toEqual([
+			'true',
+			'true',
+			'true'
+		]);
+		await userEvent.keyboard('{Delete}');
+		expect(ran).toEqual([[[0], [1], [2]]]);
+		// The arrows move the keyboard's tile, Space picks and unpicks it.
+		await userEvent.keyboard('{ArrowLeft} ');
+		expect(tiles()[1].getAttribute('aria-selected')).toBe('false');
+		await page.getByRole('button', { name: 'Delete…' }).click();
+		expect(ran.at(-1)).toEqual([[0], [2]]);
+	});
+
+	it('offers no picking where the host can do nothing with picked tiles', async () => {
+		await render(Preview, { value: files, hints });
+		await expect
+			.poll(() => document.querySelectorAll('.au-tile').length)
+			.toBe(3);
+		expect(
+			page.getByRole('button', { name: 'Select rows' }).query()
+		).toBeNull();
 	});
 });

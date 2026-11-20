@@ -17,12 +17,16 @@
 	import IconMusic from '~icons/lucide/music';
 	import IconTable from '~icons/lucide/table';
 	import type { Hint, Path, TileIcon } from '@arbitrary-ui/core/infer/hints';
-	import { titleRank } from '@arbitrary-ui/core/infer/shape';
+	import { titleRank, type Row } from '@arbitrary-ui/core/infer/shape';
 	import { formatValue } from '@arbitrary-ui/core/infer/values';
 	import ContextMenu from './ContextMenu.svelte';
 	import { hintAt, settings } from './context';
 	import type { MenuItem } from './menu';
 	import { commandItems, runClick, runKey } from './row-commands';
+	import { RowSelection } from './selection.svelte';
+	import SelectionActions from './SelectionActions.svelte';
+	import { BUTTON } from './table-view';
+	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import Primitive from './Primitive.svelte';
 	import TileThumb from './TileThumb.svelte';
 
@@ -98,6 +102,60 @@
 	/** Lists the host's commands on the tile at `i`. */
 	const commandsOn = (i: number) => s.rowCommands?.([...path, i]) ?? [];
 
+	/** Holds the tiles as rows, keyed by their place, for the selection the table has too. */
+	const rows = $derived(items.map((cells, key): Row => ({ key, cells })));
+	let grid = $state<HTMLUListElement>();
+	const sel = new RowSelection({
+		rows: () => rows,
+		lineOf: (key) => (typeof key === 'number' ? key : undefined),
+		pageSize: () => Math.max(1, rows.length),
+		goToPage: () => {},
+		box: () => grid
+	});
+	/** Says whether tiles can be picked: only where the host can do something with them. */
+	const picking = $derived(!!s.pickedCommands);
+	/** Lists the host's commands on the picked tiles. */
+	const pickedOn = (picked: readonly Row[]) =>
+		picked.length
+			? (s.pickedCommands?.(picked.map((r) => [...path, r.key])) ?? [])
+			: [];
+	/** Counts the tiles on a line of the grid, for Up and Down to step a line. */
+	function perLine() {
+		const tiles = grid ? [...grid.children] : [];
+		const top = (tiles[0] as HTMLElement | undefined)?.offsetTop;
+		const n = tiles.findIndex((t) => (t as HTMLElement).offsetTop !== top);
+		return n < 0 ? tiles.length || 1 : n;
+	}
+	/** Moves and picks by key while picking, as the table does; arrows step a tile, Up and Down a line. */
+	function onGridKey(e: KeyboardEvent) {
+		if (!sel.on || (e.target as Element).closest('input, select, textarea'))
+			return;
+		const step = {
+			ArrowLeft: -1,
+			ArrowRight: 1,
+			ArrowUp: -perLine(),
+			ArrowDown: perLine()
+		}[e.key];
+		if (step !== undefined) sel.step(step, e.shiftKey);
+		else if (!sel.handleKey(e)) {
+			// The host's keys: on the picked tiles together, else on the active one.
+			if (sel.rows.length) runKey(e, pickedOn(sel.rows));
+			else if (sel.activeRow) runKey(e, commandsOn(Number(sel.activeRow.key)));
+			return;
+		}
+		e.preventDefault();
+	}
+
+	/** Names the tiles' ids, unique on the page, for the grid to name the active one. */
+	const tileId = $props.id();
+	/** Splits "{selected} of {total} selected" around the bold count, as the table's bar says it. */
+	const selectedText = $derived(
+		t('table.selectedOf', {
+			selected: '\u0001',
+			total: rows.length.toLocaleString()
+		}).split('\u0001')
+	);
+
 	let menu = $state<{ x: number; y: number; items: MenuItem[] }>();
 	function openMenu(e: MouseEvent, i: number) {
 		const items = commandItems(commandsOn(i));
@@ -112,18 +170,75 @@
 </script>
 
 <div class="au-tiles tiles">
-	<ul class="grid {size}">
+	{#if picking}
+		<!-- Picking tiles to act on them together, as a table picks its rows. -->
+		<div class="au-selection pick-bar">
+			<button
+				class={BUTTON}
+				aria-pressed={sel.on}
+				onclick={() => sel.setOn(!sel.on)}
+			>
+				{t('table.selectRows')}
+			</button>
+			{#if sel.on}
+				<span class="selected">
+					{selectedText[0]}<strong class="selected-count">
+						{sel.rows.length.toLocaleString()}
+					</strong>{selectedText[1]}
+				</span>
+				<SelectionActions
+					{sel}
+					commands={pickedOn(sel.rows)}
+				/>
+			{/if}
+		</div>
+	{/if}
+	<!-- While picking, the grid has the keyboard (arrows, Space) and names the tile they reached. -->
+	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+	<ul
+		class="grid {size}"
+		bind:this={grid}
+		role={sel.on ? 'listbox' : undefined}
+		aria-multiselectable={sel.on || undefined}
+		aria-label={sel.on ? t('table.selectRows') : undefined}
+		aria-activedescendant={sel.on && sel.activeRow
+			? `${tileId}-${sel.activeRow.key}`
+			: undefined}
+		tabindex={sel.on ? 0 : undefined}
+		onkeydown={onGridKey}
+	>
 		{#each items as row, i (i)}
 			{@const picture = pictureOf(row)}
 			{@const Icon = iconOf(row)}
-			<!-- The keys and clicks come from the tile's link, which takes the focus. -->
-			<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+			<!-- The keys and clicks come from the tile's link, which takes the focus; while picking, from the grid. -->
 			<li
 				class="au-tile tile"
+				class:au-selected={sel.on && sel.selected.has(i)}
+				class:au-active={sel.on && sel.active === i}
+				data-row={i}
+				id={sel.on ? `${tileId}-${i}` : undefined}
+				role={sel.on ? 'option' : undefined}
+				aria-selected={sel.on ? sel.selected.has(i) : undefined}
 				oncontextmenu={(e) => openMenu(e, i)}
-				onclickcapture={(e) => runClick(e, commandsOn(i))}
+				onclickcapture={(e) => {
+					if (!sel.on) return void runClick(e, commandsOn(i));
+					// While picking, a click picks the tile (Shift: up to it) rather than opening it.
+					e.preventDefault();
+					e.stopPropagation();
+					sel.clickCheckbox(e, rows[i]);
+					sel.focus();
+				}}
 				onkeydown={(e) => runKey(e, commandsOn(i))}
 			>
+				{#if sel.on}
+					<input
+						type="checkbox"
+						class="pick checkbox"
+						tabindex="-1"
+						aria-hidden="true"
+						checked={sel.selected.has(i)}
+					/>
+				{/if}
 				<div class="glyph">
 					{#snippet icon()}
 						<Icon class="icon" />
@@ -228,6 +343,39 @@
 			max-width: 100%;
 			overflow-wrap: anywhere;
 			font-size: var(--text-sm);
+		}
+		/* Picking tiles: the bar over them, a box on each, picked tiles washed, the keyboard's outlined, as a table's rows. */
+		.pick-bar {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 0.375rem;
+			margin-bottom: 0.5rem;
+			font-size: var(--text-sm);
+		}
+		.selected-count {
+			font-weight: 600;
+			color: var(--color-ink-soft);
+		}
+		.grid:focus-visible {
+			outline: 2px solid var(--color-accent-solid);
+			outline-offset: 2px;
+		}
+		.pick {
+			position: absolute;
+			top: 0.375rem;
+			left: 0.375rem;
+			pointer-events: none;
+		}
+		.tile.au-selected {
+			background-color: color-mix(
+				in oklab,
+				var(--color-accent-500) 12%,
+				transparent
+			);
+		}
+		.tile.au-active {
+			box-shadow: inset 0 0 0 1px var(--color-accent-500);
 		}
 	}
 </style>
