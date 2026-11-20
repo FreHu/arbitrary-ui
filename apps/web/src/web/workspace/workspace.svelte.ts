@@ -87,6 +87,10 @@ export interface Opened {
 	catalogFiles?: FolderFile[];
 	/** Lists its subfolders that couldn't be listed, with why. */
 	unlisted?: SkippedFile[];
+	/** Lists its subfolders too deep to list, by path. */
+	deeper?: string[];
+	/** Marks a folder with more files than are listed. */
+	capped?: true;
 	/** Says why the folder itself couldn't be listed (gone, or refused): it shows as needing Reconnect. */
 	failed?: string;
 	/** Marks that it isn't where it was: its drive disconnected, or it was moved or deleted. */
@@ -232,11 +236,15 @@ export class Workspace {
 		const dir = entry.handle as FileSystemDirectoryHandle;
 		const emptyDirs: string[] = [];
 		const unlisted: SkippedFile[] = [];
+		const deeper: string[] = [];
+		const capped = { reached: false };
 		try {
 			// One folder's three listings: what fails one fails them all.
 			// eslint-disable-next-line no-restricted-syntax
 			const [files, themeFiles, catalogFiles] = await Promise.all([
-				listFiles(dir, { emptyDirs, unlisted }),
+				listFiles(dir, {
+ emptyDirs, unlisted, deeper, capped 
+}),
 				listThemeFiles(dir),
 				listCatalogFiles(dir)
 			]);
@@ -246,6 +254,8 @@ export class Workspace {
 				files,
 				emptyDirs,
 				unlisted,
+				deeper,
+				...(capped.reached && { capped: true as const }),
 				themeFiles,
 				catalogFiles
 			};

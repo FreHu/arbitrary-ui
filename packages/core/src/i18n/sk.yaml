@@ -1332,6 +1332,16 @@ folders:
   forget: 'Zabudnúť {name}'
   # Name of the home page's tile that opens a folder picker. A verb.
   openFolder: 'Otvoriť priečinok'
+  # Banner over an opened folder's table naming its subfolders that couldn't be listed (the system
+  # refused, as Windows does for the old "My Music" links in Documents); the rest of the folder is
+  # listed. {names} are the subfolders' paths, comma-separated.
+  unlisted: 'Nepodarilo sa vypísať {names}: vynechané'
+  # Banner over an opened folder's table when it holds more files than the app lists. {n} is how
+  # many it lists, e.g. 1,000.
+  capped: '{count, plural, one {Vypisuje sa prvý súbor} few {Vypisujú sa prvé {n} súbory} many {Vypisuje sa prvých {n} súboru} other {Vypisuje sa prvých {n} súborov}}: priečinok ich obsahuje viac. Zvyšok uvidíte, keď otvoríte priečinok v ňom'
+  # Banner over an opened folder's table when it has subfolders deeper than the app lists. {n} is
+  # how many; {depth} how many levels down the app lists, e.g. 4.
+  deeper: '{count, plural, one {{n} priečinok hlbšie ako {depth} úrovne sa nevypisuje: otvorte ho ako samostatný priečinok} few {{n} priečinky hlbšie ako {depth} úrovne sa nevypisujú: otvorte niektorý ako samostatný priečinok} many {{n} priečinka hlbšie ako {depth} úrovne sa nevypisuje: otvorte niektorý ako samostatný priečinok} other {{n} priečinkov hlbšie ako {depth} úrovne sa nevypisuje: otvorte niektorý ako samostatný priečinok}}'
 
 # Table view: toolbar, search, pager, column headings, footer totals, selection mode and grouped
 # (tree or comparison) rows.

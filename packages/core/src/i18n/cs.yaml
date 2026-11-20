@@ -1332,6 +1332,16 @@ folders:
   forget: 'Zapomenout {name}'
   # Name of the home page's tile that opens a folder picker. A verb.
   openFolder: 'Otevřít složku'
+  # Banner over an opened folder's table naming its subfolders that couldn't be listed (the system
+  # refused, as Windows does for the old "My Music" links in Documents); the rest of the folder is
+  # listed. {names} are the subfolders' paths, comma-separated.
+  unlisted: 'Nepodařilo se vypsat {names}: vynecháno'
+  # Banner over an opened folder's table when it holds more files than the app lists. {n} is how
+  # many it lists, e.g. 1,000.
+  capped: '{count, plural, one {Vypisuje se první soubor} few {Vypisují se první {n} soubory} many {Vypisuje se prvních {n} souboru} other {Vypisuje se prvních {n} souborů}}: složka jich obsahuje víc. Zbytek uvidíte, když otevřete složku uvnitř ní'
+  # Banner over an opened folder's table when it has subfolders deeper than the app lists. {n} is
+  # how many; {depth} how many levels down the app lists, e.g. 4.
+  deeper: '{count, plural, one {{n} složka hlouběji než {depth} úrovně se nevypisuje: otevřete ji jako samostatnou složku} few {{n} složky hlouběji než {depth} úrovně se nevypisují: otevřete některou jako samostatnou složku} many {{n} složky hlouběji než {depth} úrovně se nevypisuje: otevřete některou jako samostatnou složku} other {{n} složek hlouběji než {depth} úrovně se nevypisuje: otevřete některou jako samostatnou složku}}'
 
 # Table view: toolbar, search, pager, column headings, footer totals, selection mode and grouped
 # (tree or comparison) rows.

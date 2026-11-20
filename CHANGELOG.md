@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-20
 
+- A folder's table says what it leaves out: subfolders the system refused, files past the first 1,000, folders more than 4 levels down.
 - Beside a folder the second pane shows the last file clicked, even when an earlier one took longer to read, and stays closed once closed.
 - Two opened folders of the same name are two tiles on the home page, each opening its own files; a folder called Examples opens itself.
 - What opens clears what the document before it left: no "Skipped …" about earlier files, and a handed-over response is not named after them.

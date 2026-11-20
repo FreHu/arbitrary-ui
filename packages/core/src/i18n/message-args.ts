@@ -383,8 +383,10 @@ export interface MessageArgs {
 	'find.searching': { n: string | number };
 	'find.slow': never;
 	'find.wholeDocument': never;
+	'folders.capped': { count: number; n: string | number };
 	'folders.changeFailed': { reason: string | number };
 	'folders.changedColumn': never;
+	'folders.deeper': { count: number; depth: string | number; n: string | number };
 	'folders.delete': never;
 	'folders.deleteConfirm': { kind: 'file' | 'folder'; name: string | number };
 	'folders.deleteConfirmWith': { name: string | number; others: string | number };
@@ -401,6 +403,7 @@ export interface MessageArgs {
 	'folders.renameTo': { name: string | number };
 	'folders.sizeColumn': never;
 	'folders.typeColumn': never;
+	'folders.unlisted': { names: string | number };
 	'group.aggregateOf': { aggregate: string | number; column: string | number };
 	'group.bars': never;
 	'group.bucketedColumn': { bucket: string | number; column: string | number };

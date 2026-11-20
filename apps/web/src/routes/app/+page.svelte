@@ -1875,6 +1875,9 @@
 			{#if folders.modesAt && folders.failure}
 				<Banner tone="warn">{folders.failure}</Banner>
 			{/if}
+			{#each folders.notices as notice (notice)}
+				<Banner tone="note">{notice}</Banner>
+			{/each}
 			{#if ws.current && onDisk.gone}
 				<Banner tone="warn">
 					{t('app.goneFromDisk', { name: printedName })}

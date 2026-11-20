@@ -29,7 +29,10 @@ import type { RowActions } from '@arbitrary-ui/viewer/render/context';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import type { LinkOpened } from '@arbitrary-ui/viewer/render/links';
 import type { ViewerDoc, ViewerHost } from '@arbitrary-ui/viewer/types';
-import type { FolderFile as DiskFile } from '#web/workspace/folder.ts';
+import {
+	LIST_LIMITS,
+	type FolderFile as DiskFile
+} from '#web/workspace/folder.ts';
 import {
 	FOLDER_MODES,
 	fileTableHints,
@@ -166,6 +169,38 @@ export class Folders {
 		host?: ViewerHost;
 		open: () => void;
 	}>();
+
+	/**
+	 * Lists what the opened folder on show leaves out, for notes over its table: subfolders the system
+	 * refused, files past the listing's limit, folders too deep to list.
+	 */
+	readonly notices = $derived.by((): string[] => {
+		const o = this.onShow && this.ws.openedOf(this.onShow.id);
+		if (!o?.files) return [];
+		const out: string[] = [];
+		if (o.unlisted?.length)
+			out.push(
+				t('folders.unlisted', {
+					names: o.unlisted.map((u) => u.name).join(', ')
+				})
+			);
+		if (o.capped)
+			out.push(
+				t('folders.capped', {
+					count: LIST_LIMITS.files,
+					n: LIST_LIMITS.files.toLocaleString()
+				})
+			);
+		if (o.deeper?.length)
+			out.push(
+				t('folders.deeper', {
+					count: o.deeper.length,
+					n: o.deeper.length.toLocaleString(),
+					depth: LIST_LIMITS.depth
+				})
+			);
+		return out;
+	});
 
 	/** Holds the file shown beside the table, while the table it came from shows. */
 	readonly peeking = $derived.by(() =>

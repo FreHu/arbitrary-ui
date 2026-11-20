@@ -116,9 +116,24 @@ describe('a folder', () => {
 		]);
 		expect(await files[1].dir.isSameEntry(sub)).toBe(true);
 	});
-	it('stops at a file limit, for a folder opened by mistake', async () => {
+	it('stops at a file limit, for a folder opened by mistake, and says it did', async () => {
 		for (let i = 0; i < 5; i++) await file(root, `f${i}.json`, '[]');
-		expect(await listFiles(root, { maxFiles: 3 })).toHaveLength(3);
+		const capped = { reached: false };
+		expect(await listFiles(root, { maxFiles: 3, capped })).toHaveLength(3);
+		expect(capped.reached).toBe(true);
+		const exact = { reached: false };
+		await listFiles(root, { maxFiles: 5, capped: exact });
+		expect(exact.reached).toBe(false);
+	});
+	it('names the folders below its depth limit, not those it skips', async () => {
+		const a = await root.getDirectoryHandle('a', { create: true });
+		const b = await a.getDirectoryHandle('b', { create: true });
+		await file(b, 'deep.json', '[]');
+		await root.getDirectoryHandle('.git', { create: true });
+		const deeper: string[] = [];
+		const files = await listFiles(root, { maxDepth: 1, deeper });
+		expect(files).toEqual([]);
+		expect(deeper).toEqual(['a/b']);
 	});
 	it('reads and writes hints and CSS beside a data file, and reads its labels by language', async () => {
 		await file(root, 'orders.json', '[]');

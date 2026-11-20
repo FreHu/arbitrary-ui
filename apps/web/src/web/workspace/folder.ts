@@ -30,6 +30,9 @@ export interface FolderFile {
 /** Matches folders never worth walking into: dependencies, version control, hidden tools. */
 const SKIP = /^(node_modules|\..*)$/;
 
+/** Sets how far a folder is listed: a folder opened by mistake (a home directory) mustn't walk the whole disk. */
+export const LIST_LIMITS = { files: 1000, depth: 4 } as const;
+
 interface Limits {
 	maxFiles?: number;
 	maxDepth?: number;
@@ -37,16 +40,27 @@ interface Limits {
 	emptyDirs?: string[];
 	/** Collects the subfolders that couldn't be listed (a junction Windows refuses), with why. */
 	unlisted?: SkippedFile[];
+	/** Collects the subfolders left unlisted at `maxDepth`, by path. */
+	deeper?: string[];
+	/** Notes that files were left out at `maxFiles`. */
+	capped?: { reached: boolean };
 }
 
 /**
- * Lists the folder's files that `accept` takes, sorted by path. Stops at `maxFiles` and `maxDepth`:
- * a folder opened by mistake (a home directory) mustn't walk the whole disk.
+ * Lists the folder's files that `accept` takes, sorted by path. Stops at `maxFiles` and `maxDepth`
+ * (LIST_LIMITS unless given).
  */
 async function walkFiles(
 	root: FileSystemDirectoryHandle,
 	accept: (name: string) => boolean,
-	{ maxFiles = 1000, maxDepth = 4, emptyDirs, unlisted }: Limits = {}
+	{
+		maxFiles = LIST_LIMITS.files,
+		maxDepth = LIST_LIMITS.depth,
+		emptyDirs,
+		unlisted,
+		deeper,
+		capped
+	}: Limits = {}
 ): Promise<FolderFile[]> {
 	const out: FolderFile[] = [];
 	const walk = async (
@@ -73,7 +87,10 @@ async function walkFiles(
 		let empty = true;
 		for await (const h of dir.values()) {
 			empty = false;
-			if (out.length >= maxFiles) return;
+			if (out.length >= maxFiles) {
+				if (capped) capped.reached = true;
+				return;
+			}
 			if (h.kind === 'file') {
 				if (accept(h.name))
 					out.push({
@@ -82,8 +99,10 @@ async function walkFiles(
 						handle: h,
 						dir
 					});
-			} else if (depth < maxDepth && !SKIP.test(h.name))
+			} else if (SKIP.test(h.name)) continue;
+			else if (depth < maxDepth)
 				await walk(h, `${prefix}${h.name}/`, depth + 1);
+			else deeper?.push(prefix + h.name);
 		}
 		if (empty && prefix) emptyDirs?.push(prefix.slice(0, -1));
 	};
