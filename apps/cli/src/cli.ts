@@ -99,20 +99,23 @@ Export options:
   --open                 Open the page in the default browser
 `;
 
-/** Reads text from a file, stdin (`-`), or written in place when it looks like JSON (`{…}`). */
+/** Tells whether an argument is JSON written in place (`{…}`) rather than a file's name. */
+const writtenInPlace = (value: string) => value.trimStart().startsWith('{');
+
+/** Reads text from a file, stdin (`-`), or written in place when `inline` allows it. */
 function textArg(value: string | undefined, inline: boolean) {
 	if (value === undefined) return undefined;
 	if (value === '-') return readFileSync(0, 'utf8');
-	if (inline && value.trimStart().startsWith('{')) return value;
+	if (inline && writtenInPlace(value)) return value;
 	return readFileSync(value, 'utf8');
 }
 
-/** Reads a schema as textArg does; its `$ref`s resolve from its file's folder, else from here. */
+/** Reads a schema with textArg; its `$ref`s resolve from its file's folder, else from here. */
 function schemaArg(value: string | undefined) {
 	const text = textArg(value, true);
 	if (value === undefined || text === undefined) return undefined;
-	const inPlace = value === '-' || value.trimStart().startsWith('{');
-	return { text, dir: inPlace ? process.cwd() : dirname(resolve(value)) };
+	const fromFile = value !== '-' && !writtenInPlace(value);
+	return { text, dir: fromFile ? dirname(resolve(value)) : process.cwd() };
 }
 
 function oneOf<T extends string>(
