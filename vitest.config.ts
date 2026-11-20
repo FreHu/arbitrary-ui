@@ -40,7 +40,9 @@ const browser = {
 		alias: Object.fromEntries(
 			['navigation', 'paths', 'state'].map((m) => [
 				`$app/${m}`,
-				fileURLToPath(new URL(`apps/web/src/kit-testing/${m}.ts`, import.meta.url))
+				fileURLToPath(
+					new URL(`apps/web/src/kit-testing/${m}.ts`, import.meta.url)
+				)
 			])
 		)
 	},
