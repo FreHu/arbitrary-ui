@@ -511,6 +511,18 @@ describe('the workspace', () => {
 		).rejects.toThrow();
 		expect(ws.opened[0].files).toEqual([]);
 	});
+	it('duplicates a file byte for byte beside it, its hints along', async () => {
+		const bytes = new Uint8Array([0, 255, 10, 13, 128]);
+		await file(root, 'clip.json', bytes);
+		await file(root, 'clip.hints.json', '{"a":{}}');
+		const ws = await folderWorkspace();
+		expect(await ws.duplicate('f', 'clip.json')).toBe('clip copy.json');
+		const copy = await (await root.getFileHandle('clip copy.json')).getFile();
+		expect(new Uint8Array(await copy.arrayBuffer())).toEqual(bytes);
+		expect(
+			await readText(await root.getFileHandle('clip copy.hints.json'))
+		).toBe('{"a":{}}');
+	});
 	it('lists a folder again for what changed on disk outside the page', async () => {
 		await file(root, 'a.json', '[]');
 		const ws = await folderWorkspace();

@@ -263,10 +263,8 @@ async function copyFile(
 	name: string
 ) {
 	const h = await dir.getFileHandle(name, { create: true });
-	await writeFile(
-		h,
-		new Uint8Array(await (await from.getFile()).arrayBuffer())
-	);
+	// As the File itself, not its bytes: the page doesn't hold a film's gigabytes to copy it.
+	await writeFile(h, await from.getFile());
 	return h;
 }
 
@@ -334,7 +332,7 @@ export async function copyName(dir: FileSystemDirectoryHandle, name: string) {
 
 export async function writeFile(
 	h: FileSystemFileHandle,
-	data: string | Uint8Array<ArrayBuffer>
+	data: string | Uint8Array<ArrayBuffer> | Blob
 ) {
 	const w = await h.createWritable();
 	await w.write(data);
