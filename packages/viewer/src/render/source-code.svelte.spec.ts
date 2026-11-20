@@ -57,6 +57,22 @@ describe('a table shown as code', () => {
 		await expect.poll(edits).toEqual([]);
 	});
 
+	it('the columns button offers it too, under the column list', async () => {
+		const many = JSON.stringify({
+			orders: Array.from({ length: 30 }, (_, i) => ({
+				id: i + 1,
+				city: 'Brno'
+			}))
+		});
+		await showText(many);
+		await expect.poll(() => bodyRows().length).toBeGreaterThan(5);
+		await page.getByRole('button', { name: /^Choose columns/ }).click();
+		await page.getByRole('menuitem', { name: 'Show as code' }).click();
+		// The file's own text: written without spaces.
+		await expect.poll(code).toContain('"city":"Brno"');
+		expect(document.querySelector('.au-table')).toBeNull();
+	});
+
 	it('a markdown table hinted as code shows its pipes; back to a table takes the hint off', async () => {
 		const md = '# Prices\n\n| Item | Price |\n|:--|--:|\n| Tea | 3.50 |\n';
 		const edits = await showText(

@@ -1687,8 +1687,6 @@ value:
       quote {Цитата}
       note {Примітка}
       other {Примітка}}
-  markdownDataWritten: 'Як записано'
-  markdownDataWrittenTitle: 'Показати блок так, як його записано у файлі, а не як дані, які він містить'
   markdownDataDecoded: |-
     {lang, select,
       json {JSON, декодований з base64}

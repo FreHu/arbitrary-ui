@@ -159,7 +159,7 @@ describe('parseMarkdown', () => {
 		expect(Object.values(html).join()).not.toContain('');
 	});
 
-	it('lifts a fenced block of JSON or CSV out as the data it holds, keeping it as written', () => {
+	it('lifts a fenced block of JSON or CSV out as the data it holds', () => {
 		const doc = parseMarkdown(
 			'# Order\n\n```json\n{"id": 946, "by": "customer"}\n```\n\nAs a row:\n\n~~~csv\nid,"Unit price"\n946,1274.50\n~~~\n'
 		);
@@ -172,15 +172,11 @@ describe('parseMarkdown', () => {
 		expect(doc.blocks[1]).toEqual({
 			kind: 'data',
 			lang: 'json',
-			fence: 'json',
-			code: '{"id": 946, "by": "customer"}',
 			value: { id: 946, by: 'customer' }
 		});
 		expect(doc.blocks[3]).toEqual({
 			kind: 'data',
 			lang: 'csv',
-			fence: 'csv',
-			code: 'id,"Unit price"\n946,1274.50',
 			value: [{ id: 946, 'Unit price': 1274.5 }],
 			table: { names: ['id', 'Unit price'], decimals: { 'Unit price': 2 } }
 		});
@@ -236,15 +232,12 @@ describe('parseMarkdown', () => {
 			{
 				kind: 'data',
 				lang: 'csv',
-				fence: 'text',
 				decoded: 'base64',
-				code: wrapped,
 				value: [{ id: 946, fact: '{"quote":"There was no man' }]
 			},
 			{
 				kind: 'data',
 				lang: 'json',
-				fence: '',
 				decoded: 'base64',
 				value: { id: 946 }
 			}

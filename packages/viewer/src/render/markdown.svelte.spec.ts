@@ -38,7 +38,7 @@ describe('markdown', () => {
 		expect(document.querySelector('.au-markdown')).toBeNull();
 	});
 
-	it('shows a fenced block of JSON or CSV as its data, and as written on request', async () => {
+	it('shows a fenced block of JSON or CSV as its data', async () => {
 		await render(Preview, {
 			value: parseMarkdown(
 				'# Order\n\n```json\n{"customer": "Ann Novak", "status": "shipped"}\n```\n\n```csv\nid,total\n946,1274.50\n926,89.90\n```\n'
@@ -51,17 +51,9 @@ describe('markdown', () => {
 		await expect.element(page.getByRole('table')).toBeVisible();
 		expect(page.getByRole('row').elements().length).toBeGreaterThanOrEqual(3);
 		expect(document.querySelector('pre')).toBeNull();
-
-		await page.getByRole('button', { name: 'As written' }).first().click();
-		await expect
-			.element(page.getByRole('button', { name: 'As written' }).first())
-			.toHaveAttribute('aria-pressed', 'true');
-		expect(document.querySelector('pre')?.textContent).toContain(
-			'"customer": "Ann Novak"'
-		);
 	});
 
-	it('shows a block of base64 alone as the CSV it decodes to, says so, and shows the base64 as written', async () => {
+	it('shows a block of base64 alone as the CSV it decodes to, and says so', async () => {
 		const b64 = btoa('id,customer\n946,Ann Novak\n926,Dan Smith\n');
 		await render(Preview, {
 			value: parseMarkdown(`# Export\n\n\`\`\`text\n${b64}\n\`\`\`\n`)
@@ -72,9 +64,7 @@ describe('markdown', () => {
 		await expect
 			.element(page.getByText('CSV, decoded from base64'))
 			.toBeVisible();
-		await page.getByRole('button', { name: 'As written' }).click();
-		expect(document.querySelector('pre')?.textContent).toContain(b64);
-		expect(document.body.textContent).not.toContain('decoded from base64');
+		expect(document.querySelector('pre')).toBeNull();
 	});
 
 	it('colours a fenced code block by its language', async () => {

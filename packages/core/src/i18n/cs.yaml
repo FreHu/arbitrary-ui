@@ -1681,8 +1681,6 @@ value:
       quote {Citace}
       note {Poznámka}
       other {Poznámka}}
-  markdownDataWritten: 'Jak je zapsáno'
-  markdownDataWrittenTitle: 'Ukázat blok tak, jak ho soubor zapisuje, ne jako data, která obsahuje'
   markdownDataDecoded: |-
     {lang, select,
       json {JSON, dekódovaný z base64}

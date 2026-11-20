@@ -727,8 +727,6 @@ export interface MessageArgs {
 	'value.localUnreadable': { path: string | number; reason: string | number };
 	'value.markdownCallout': { kind: 'abstract' | 'bug' | 'caution' | 'danger' | 'example' | 'failure' | 'important' | 'info' | 'note' | 'question' | 'quote' | 'success' | 'tip' | 'todo' | 'warning' };
 	'value.markdownDataDecoded': { lang: 'csv' | 'json' | 'jsonc' | 'tsv' };
-	'value.markdownDataWritten': never;
-	'value.markdownDataWrittenTitle': never;
 	'value.markdownFence': { lang: 'abc' | 'chart' | 'd2' | 'dot' | 'flow' | 'geojson' | 'graphviz' | 'markmap' | 'math' | 'mermaid' | 'nomnoml' | 'plantuml' | 'stl' | 'svgbob' | 'topojson' | 'vega' | 'vegalite' | 'wavedrom' };
 	'value.markdownFootnoteBack': { n: string | number };
 	'value.markdownFootnoteBackAgain': { m: string | number; n: string | number };

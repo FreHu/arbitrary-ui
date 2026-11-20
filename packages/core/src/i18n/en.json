@@ -703,8 +703,6 @@
 	"value.markdownImageMissing": "Missing image: {name}",
 	"value.markdownImageUnreadable": "Couldn't read image: {name}",
 	"value.markdownCallout": "{kind, select,\n  abstract {Abstract}\n  info {Info}\n  todo {To do}\n  tip {Tip}\n  important {Important}\n  success {Success}\n  question {Question}\n  warning {Warning}\n  caution {Caution}\n  failure {Failure}\n  danger {Danger}\n  bug {Bug}\n  example {Example}\n  quote {Quote}\n  note {Note}\n  other {Note}}",
-	"value.markdownDataWritten": "As written",
-	"value.markdownDataWrittenTitle": "Show this block as the file writes it, not as the data it holds",
 	"value.markdownDataDecoded": "{lang, select,\n  json {JSON, decoded from base64}\n  jsonc {JSON, decoded from base64}\n  csv {CSV, decoded from base64}\n  tsv {TSV, decoded from base64}\n  other {JSON, decoded from base64}}",
 	"value.markdownFence": "{lang, select,\n  abc {Sheet music (ABC)}\n  chart {Chart}\n  d2 {D2 diagram}\n  dot {Graphviz diagram}\n  graphviz {Graphviz diagram}\n  flow {Flowchart}\n  geojson {Map (GeoJSON)}\n  topojson {Map (TopoJSON)}\n  markmap {Mind map}\n  math {Formula}\n  mermaid {Mermaid diagram}\n  nomnoml {UML diagram (nomnoml)}\n  plantuml {PlantUML diagram}\n  stl {3D model (STL)}\n  svgbob {ASCII drawing (Svgbob)}\n  vega {Chart (Vega)}\n  vegalite {Chart (Vega-Lite)}\n  wavedrom {Timing diagram (WaveDrom)}\n  other {Drawing}}",
 	"value.markdownFootnoteBack": "Back to footnote {n} in the text",

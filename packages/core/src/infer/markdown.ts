@@ -76,10 +76,6 @@ export type MarkdownBlock =
 			kind: 'data';
 			/** Holds what the data was read as: `json`, `csv`. */
 			lang: DataFence;
-			/** Holds the language its fence names as written, lower case, `''` for none: `json`, `text`. */
-			fence: string;
-			/** Holds the block's text as written between its fences, to show it as code on request. */
-			code: string;
 			/** Tells that the block's text is base64, decoded to the data. */
 			decoded?: 'base64';
 			value: unknown;
@@ -172,23 +168,19 @@ function dataFence(
 	if (isData) {
 		const lang = named as DataFence;
 		const read = readData(lang, code);
-		return (
-			read && {
-				kind: 'data',
-				lang,
-				fence: named,
-				code,
-				...read
-			}
-		);
+		if (!read) return undefined;
+		const block: Extract<MarkdownBlock, { kind: 'data' }> = {
+			kind: 'data',
+			lang,
+			...read
+		};
+		return block;
 	}
 	const found = base64Data(code);
 	return (
 		found && {
 			kind: 'data',
 			lang: found.lang,
-			fence: named,
-			code,
 			decoded: 'base64',
 			...found.read
 		}
