@@ -12,6 +12,7 @@ import type { SpriteName } from './sprite';
 
 export const FIELD_KINDS = [
 	'text',
+	'markdown',
 	'number',
 	'money',
 	'date',
@@ -34,6 +35,7 @@ export type FieldKind = (typeof FIELD_KINDS)[number];
 
 export const FIELD_ICON: Record<FieldKind, SpriteName> = {
 	text: 'kind-text',
+	markdown: 'kind-markdown',
 	number: 'kind-number',
 	money: 'kind-money',
 	date: 'kind-date',
@@ -85,8 +87,9 @@ function primitiveKind(
 			return isIdKey(key) ? 'id' : 'text';
 		case 'text':
 		case 'multiline':
-		case 'markdown':
 			return 'text';
+		case 'markdown':
+			return 'markdown';
 		case 'number':
 		case 'percent':
 		case 'bytes':

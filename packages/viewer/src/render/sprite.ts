@@ -16,6 +16,7 @@ import IconFingerprint from '~icons/lucide/fingerprint-pattern';
 import IconFunnel from '~icons/lucide/funnel';
 import IconImage from '~icons/lucide/image';
 import IconLink from '~icons/lucide/link';
+import IconLetterText from '~icons/lucide/letter-text';
 import IconList from '~icons/lucide/list';
 import IconPalette from '~icons/lucide/palette';
 import IconSquareCheck from '~icons/lucide/square-check';
@@ -32,6 +33,7 @@ export const SPRITE = {
 	funnel: IconFunnel,
 	'chevron-right': IconChevronRight,
 	'kind-text': IconText,
+	'kind-markdown': IconLetterText,
 	'kind-number': IconBinary,
 	'kind-money': IconBanknote,
 	'kind-date': IconCalendar,

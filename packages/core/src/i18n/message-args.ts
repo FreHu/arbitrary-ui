@@ -713,7 +713,7 @@ export interface MessageArgs {
 	'value.emptyObject': never;
 	'value.encodedBase64Json': never;
 	'value.encodedJwt': never;
-	'value.fieldKind': { kind: 'bool' | 'chip' | 'code' | 'colour' | 'cut' | 'date' | 'duration' | 'email' | 'id' | 'json' | 'link' | 'list' | 'money' | 'number' | 'object' | 'picture' | 'text' };
+	'value.fieldKind': { kind: 'bool' | 'chip' | 'code' | 'colour' | 'cut' | 'date' | 'duration' | 'email' | 'id' | 'json' | 'link' | 'list' | 'markdown' | 'money' | 'number' | 'object' | 'picture' | 'text' };
 	'value.hidePositions': never;
 	'value.imageNotLoaded': { url: string | number };
 	'value.imageNotLoadedSetting': { url: string | number };

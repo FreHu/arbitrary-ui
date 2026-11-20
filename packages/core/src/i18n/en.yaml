@@ -1788,6 +1788,7 @@ value:
   fieldKind: |-
     {kind, select,
       text {Text}
+      markdown {Markdown}
       number {Number}
       money {Amount of money}
       date {Date and time}

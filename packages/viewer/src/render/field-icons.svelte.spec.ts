@@ -8,6 +8,7 @@ import './layout.css';
 const order = {
 	orderId: 'ORD-5000',
 	name: 'Ann Novak',
+	markdownDescription: 'Ships **today**',
 	placedAt: '2026-04-13T18:28:47.376Z',
 	paid: true,
 	status: 'delivered',
@@ -26,6 +27,7 @@ const order = {
 const EXPECTED = {
 	orderId: 'id',
 	name: 'text',
+	markdownDescription: 'markdown',
 	placedAt: 'date',
 	paid: 'bool',
 	status: 'chip',

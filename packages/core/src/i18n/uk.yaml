@@ -1691,6 +1691,7 @@ value:
   fieldKind: |-
     {kind, select,
       text {Текст}
+      markdown {Markdown}
       number {Число}
       money {Сума грошей}
       date {Дата й час}

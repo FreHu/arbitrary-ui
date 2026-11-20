@@ -1685,6 +1685,7 @@ value:
   fieldKind: |-
     {kind, select,
       text {Text}
+      markdown {Markdown}
       number {Číslo}
       money {Suma}
       date {Dátum a čas}
