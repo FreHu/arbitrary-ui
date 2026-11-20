@@ -69,7 +69,7 @@ describe('two exports of a table', () => {
 		).toBe(true);
 
 		await userEvent.click(
-			page.getByRole('checkbox', { name: 'Show unchanged rows' })
+			page.getByRole('checkbox', { name: 'Show unchanged items' })
 		);
 		await expect.poll(() => statuses().length).toBe(21);
 

@@ -183,7 +183,7 @@ describe('scatter plot', () => {
 			.poll(() => document.querySelectorAll('figure.au-scatter circle').length)
 			.toBe(300);
 		expect(caption()).toMatch(
-			/^Area \(m²\) against price · 300 rows · correlation 0\.\d\d/
+			/^Area \(m²\) against price · 300 items · correlation 0\.\d\d/
 		);
 		expect(
 			[...document.querySelectorAll('figure.au-scatter li')].map((li) =>
@@ -208,7 +208,7 @@ describe('scatter plot', () => {
 			y: i % 1000
 		}));
 		await show(rows, hintsOf('{"$": {"scatter": {"x": "x", "y": "y"}}}'));
-		await expect.poll(caption).toMatch(/^X against Y · 300,000 rows/);
+		await expect.poll(caption).toMatch(/^X against Y · 300,000 items/);
 		expect(
 			document.querySelectorAll('figure.au-scatter circle').length
 		).toBeGreaterThan(0);

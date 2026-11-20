@@ -1387,8 +1387,8 @@
 						<button
 							class="{ICON_BUTTON} tool search-rows"
 							onclick={() => (searchOpen = true)}
-							aria-label={t('table.searchRows')}
-							use:tooltip={t('table.searchRows')}
+							aria-label={t('table.searchItems')}
+							use:tooltip={t('table.searchItems')}
 						>
 							<IconSearch aria-hidden="true" />
 						</button>
@@ -1397,8 +1397,8 @@
 							class:on={sel.on}
 							aria-pressed={sel.on}
 							onclick={() => sel.setOn(!sel.on)}
-							aria-label={t('table.selectRows')}
-							use:tooltip={t('table.selectRowsTitle')}
+							aria-label={t('table.selectItems')}
+							use:tooltip={t('table.selectItemsTitle')}
 						>
 							<IconListChecks aria-hidden="true" />
 						</button>
@@ -1562,7 +1562,7 @@
 								>
 									<input
 										type="checkbox"
-										aria-label={t('table.selectAllRows')}
+										aria-label={t('table.selectAllItems')}
 										checked={all}
 										indeterminate={!all && sel.rows.length > 0}
 										onchange={() => {
@@ -1777,7 +1777,7 @@
 												{line.label.join(' › ')}
 											</span>
 											<span class="group-size">
-												{t(pivot ? 'table.groupKeys' : 'count.rows', {
+												{t(pivot ? 'table.groupKeys' : 'count.items', {
 													count: line.size,
 													n: fmtCount(line.size)
 												})}
@@ -1905,7 +1905,7 @@
 			>
 				<input
 					type="checkbox"
-					aria-label={t('table.selectRow')}
+					aria-label={t('table.selectItem')}
 					tabindex="-1"
 					checked={sel.selected.has(row.key)}
 					onclick={(e) => sel.clickCheckbox(e, row)}
@@ -2075,7 +2075,7 @@
 					{@const list = Array.isArray(unwrap(v))}
 					{@const summary =
 						c === GROUP_ROWS && Array.isArray(v)
-							? t('count.rows', { count: v.length, n: fmtCount(v.length) })
+							? t('count.items', { count: v.length, n: fmtCount(v.length) })
 							: summarize(v, cm.columnHints.get(c)?.title, s.format.locale)}
 					{@const form = list ? undefined : formOf(row, c, summary)}
 					<!-- An object reads { its title }, a list [ its count ]: what opens, before it does. -->

@@ -281,8 +281,8 @@
 							· {t('filter.duplicateCounts', {
 								count: unique.values,
 								n: count(unique.values),
-								rowCount: unique.rows,
-								rows: count(unique.rows)
+								itemCount: unique.rows,
+								items: count(unique.rows)
 							})}
 						</span>
 					</span>

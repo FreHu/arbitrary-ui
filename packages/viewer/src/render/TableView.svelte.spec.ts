@@ -277,7 +277,7 @@ describe('sorting', () => {
 describe('selecting rows', () => {
 	it('clicks and shift-clicks select; Ctrl+A all; Escape clears, then leaves', async () => {
 		await show(orders);
-		await page.getByRole('button', { name: 'Select rows' }).click();
+		await page.getByRole('button', { name: 'Select items' }).click();
 		await userEvent.click(bodyRows()[0]);
 		await userEvent.click(bodyRows()[3], { modifiers: ['Shift'] });
 		expect(selectedCount()).toBe(4);
@@ -295,7 +295,7 @@ describe('selecting rows', () => {
 
 	it('arrows move the active row, Space ticks it, Shift+arrow extends; the table is the grid that has focus, and names the row the arrows reached', async () => {
 		await show(orders);
-		await page.getByRole('button', { name: 'Select rows' }).click();
+		await page.getByRole('button', { name: 'Select items' }).click();
 		await expect.poll(() => document.activeElement).toBe(table());
 		expect(table().getAttribute('role')).toBe('grid');
 		await userEvent.keyboard('{ArrowDown}{ArrowDown}');
@@ -322,12 +322,12 @@ describe('paging', () => {
 		await page.getByRole('button', { name: 'Last page' }).first().click();
 		expect(range()).toBe('1,976–2,000 of 2,000');
 		await page
-			.getByRole('combobox', { name: 'Rows per page' })
+			.getByRole('combobox', { name: 'Items per page' })
 			.first()
 			.selectOptions('100');
 		expect(range()).toBe('1–100 of 2,000');
 
-		await page.getByRole('button', { name: 'Select rows' }).click();
+		await page.getByRole('button', { name: 'Select items' }).click();
 		const end = page.getByRole('button', { name: 'Last page' }).first();
 		await expect.element(end).toHaveTextContent('End');
 		await end.click();
@@ -488,7 +488,7 @@ describe('pinned columns', () => {
 		};
 		await expect.poll(drift).toEqual([0, 0]);
 
-		await page.getByRole('button', { name: 'Select rows' }).click();
+		await page.getByRole('button', { name: 'Select items' }).click();
 		await expect.poll(drift).toEqual([0, 0, 0]);
 	});
 });

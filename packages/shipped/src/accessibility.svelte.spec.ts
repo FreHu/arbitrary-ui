@@ -274,7 +274,7 @@ describe('what a reader opens', () => {
 			'rows selectable, two selected, the table maximized',
 			'state-selecting-maximized',
 			async () => {
-				await page.getByRole('button', { name: 'Select rows' }).click();
+				await page.getByRole('button', { name: 'Select items' }).click();
 				await userEvent.keyboard('{ArrowDown}{Shift>}{ArrowDown}{/Shift}');
 				await page
 					.elementLocator(
@@ -306,7 +306,7 @@ describe('what a reader opens', () => {
 				document
 					.querySelector<HTMLButtonElement>('.au-table .au-expand')!
 					.click();
-				await page.getByRole('button', { name: 'Search rows' }).click();
+				await page.getByRole('button', { name: 'Search items' }).click();
 				await userEvent.keyboard('a');
 			}
 		);

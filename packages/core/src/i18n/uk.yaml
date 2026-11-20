@@ -18,9 +18,10 @@ common:
   # Option for table headings: the property names exactly as in the data, e.g. order_date,
   # rather than readable labels.
   propertyNames: 'Назви властивостей'
-  # A table's rows, a noun: heading of the column listing each group's rows, and the submenu
-  # with row selection and maximizing in a small table.
-  rows: 'Рядки'
+  # A table's items (its records), a noun: heading of the column listing each group's items, and
+  # the submenu with item selection and maximizing in a small table, and the CSV header of how many
+  # items a graph's link stands for.
+  items: 'Елементи'
   maximize: 'Розгорнути'
   maximizeTitle: 'Розгорнути цю частину'
 
@@ -126,7 +127,7 @@ app:
   # document as a standalone page.
   exportPage: 'Експортувати'
   # Tooltip on the Export button. "Hints" and "CSS" are names of the app's tabs.
-  exportPageTitle: 'Зберегти як одну HTML-сторінку, що показує цей документ таким, яким він виглядає тут: вона сортує, фільтрує й відкриває рядки без застосунку, офлайн'
+  exportPageTitle: 'Зберегти як одну HTML-сторінку, що показує цей документ таким, яким він виглядає тут: вона сортує, фільтрує й відкриває елементи без застосунку, офлайн'
   # Screen-reader name and tooltip of the arrow beside Export that opens what to export as.
   exportChoices: 'Експортувати як…'
   # Export choice: the document as one HTML page that sorts and filters.
@@ -136,7 +137,7 @@ app:
   # Export choice: what is on screen, through the browser’s print dialog.
   exportAsPdf: 'PDF'
   # Under that choice, and the Export button’s tooltip once it is picked.
-  exportAsPdfHint: 'Те, що зараз на екрані, як PDF або на папері. Містить лише показані рядки й підсумки.'
+  exportAsPdfHint: 'Те, що зараз на екрані, як PDF або на папері. Містить лише показані елементи й підсумки.'
   # Export choice: the data and its hints, labels and CSS as separate files, zipped.
   exportAsFiles: 'Файли для подальшої роботи'
   # Under that choice, and the Export button’s tooltip once it is picked.
@@ -410,7 +411,6 @@ chart:
   csvLowest: 'Найменше'
   csvMedian: 'Медіана'
   csvName: 'Назва'
-  csvRows: 'Рядки'
   csvTo: 'До'
   csvTotal: 'Разом'
   csvUpperQuartile: 'Верхній квартиль'
@@ -434,7 +434,7 @@ chart:
   scatterAgainst: 'Вертикальна вісь'
   # Screen-reader description of a scatter chart. {title} is its heading, {count} the number of
   # dots, {x} and {y} the column names on the horizontal and vertical axes.
-  scatterLabel: '{title}: {count, plural, one {# рядок} few {# рядки} many {# рядків} other {# рядка}}, {x} по горизонталі, {y} по вертикалі'
+  scatterLabel: '{title}: {count, plural, one {# елемент} few {# елементи} many {# елементів} other {# елемента}}, {x} по горизонталі, {y} по вертикалі'
   # Heading of a scatter chart. {x} is the column on the horizontal axis and {y} the one on the
   # vertical axis, e.g. Price against Weight.
   scatterTitle: '{x} відносно {y}'
@@ -498,28 +498,21 @@ compare:
   columnNotCompared: '{column} (не порівнюється)'
 # Short counts of things shown inside table cells.
 count:
-  # Cell summary of a list. {count} entries, already formatted as {n}.
+  # A number of items, already formatted as {n}, e.g. 1,200 items: a list's entries in its cell,
+  # a table's in its toolbar, under a scatter chart, in a graph node's tooltip.
   items: |-
     {count, plural,
       one {{n} елемент}
       few {{n} елементи}
       many {{n} елементів}
       other {{n} елемента}}
-  # A number of rows, already formatted as {n}, e.g. 1,200 rows: in a table's toolbar, under a
-  # scatter chart, in a graph node's tooltip.
-  rows: |-
-    {count, plural,
-      one {{n} рядок}
-      few {{n} рядки}
-      many {{n} рядків}
-      other {{n} рядка}}
 
 # Comparison of two opened files shown row by row: before and after, with each row marked added,
 # removed, changed or same.
 diff:
   # Status label of a row that exists only in the second file.
   added: 'додано'
-  # Option in the 'Rows matched by' drop-down: rows are paired by their order (first with first),
+  # Option in the 'Items matched by' drop-down: items are paired by their order (first with first),
   # not by a column's value.
   byPosition: 'порядком'
   # Status label of a row present in both files whose values differ.
@@ -562,8 +555,8 @@ diff:
       few {{n} однакові}
       many {{n} однакових}
       other {{n} однакового}}
-  # Label of a drop-down: the column used to pair rows from the two files.
-  matchedBy: 'Зіставляти рядки за'
+  # Label of a drop-down: the column used to pair items from the two files.
+  matchedBy: 'Зіставляти елементи за'
   # Message shown when the two files have no differing rows.
   noChanges: 'Відмінностей немає.'
   # Status label of a row that exists only in the first file.
@@ -571,7 +564,7 @@ diff:
   # Status label of a row identical in both files.
   same: 'без змін'
   # Checkbox label: also list rows that did not change.
-  showSame: 'Показати незмінені рядки'
+  showSame: 'Показати незмінені елементи'
   # Column heading of the column holding each row's status (added, removed, changed, same).
   status: 'Зміна'
   # Button: exchanges which file is before and which is after. 'Swap' is a verb.
@@ -670,13 +663,13 @@ extension:
   # Short label on a captured response whose rows are arrays without field names, like serialized
   # protobuf.
   positional: 'позиційний'
-  # Short label on a captured response that is a table; {count} is the row count.
-  rows: |-
+  # Short label on a captured response that is a table; {count} is the number of its items.
+  items: |-
     {count, plural,
-      one {# рядок}
-      few {# рядки}
-      many {# рядків}
-      other {# рядка}}
+      one {# елемент}
+      few {# елементи}
+      many {# елементів}
+      other {# елемента}}
   # Side panel note on a tab the extension may not read yet. The button is the
   # extension's own, in the browser's toolbar; the product name stays as is.
   noAccess: 'Натисніть кнопку Arbitrary UI на панелі браузера, щоб побачити JSON, який завантажує ця вкладка.'
@@ -727,9 +720,9 @@ filter:
   clearShown: 'Зняти показані'
   # Filter chip text: cells contain a text. {term} is the text, e.g. contains Prague or Brno.
   contains: 'містить {term}'
-  # Detail next to the duplicates-only checkbox: {n} values that repeat, across {rows} rows, e.g. 4
-  # values in 12 rows.
-  duplicateCounts: '{count, plural, one {{n} значення} few {{n} значення} many {{n} значень} other {{n} значення}} у {rowCount, plural, one {{rows} рядку} few {{rows} рядках} many {{rows} рядках} other {{rows} рядка}}'
+  # Detail next to the duplicates-only checkbox: {n} values that repeat, across {items} items, e.g. 4
+  # values in 12 items.
+  duplicateCounts: '{count, plural, one {{n} значення} few {{n} значення} many {{n} значень} other {{n} значення}} у {itemCount, plural, one {{items} елементі} few {{items} елементах} many {{items} елементах} other {{items} елемента}}'
   # Filter chip text: only values that appear more than once are kept.
   duplicates: 'дублікати'
   # Checkbox in the filter popup: keep only rows whose value appears more than once in the column.
@@ -763,7 +756,7 @@ filter:
   # — in the table).
   missing: 'бракує'
   # Tooltip of the "missing" entry under "Empty only".
-  missingTitle: 'Рядок не має такого поля; таблиця показує —'
+  missingTitle: 'Елемент не має такого поля; таблиця показує —'
   # Note under the value list: {n} further values are not listed; the user must search to reach
   # them, e.g. 250 more.
   moreValues: |-
@@ -948,7 +941,7 @@ menu:
   # Item in the Copy submenu: copies the matching rows as CSV; CSV is the file format.
   copyCsv: 'CSV'
   # Tooltip of the CSV item in the Copy submenu.
-  copyCsvTitle: 'Копіювати відповідні рядки як CSV'
+  copyCsvTitle: 'Копіювати відповідні елементи як CSV'
   # Item in the Copy submenu: copies the column's values, each on its own line.
   copyOnePerLine: 'По одному в рядку'
   # Item in the Copy submenu: copies the value of the cell that was right-clicked.
@@ -973,7 +966,7 @@ menu:
   # Item in the Copy submenu: saves the matching rows as a CSV file. 'Download' is a verb.
   download: 'Завантажити'
   # Tooltip of the Download item in the Copy submenu.
-  downloadTitle: 'Завантажити відповідні рядки як файл CSV'
+  downloadTitle: 'Завантажити відповідні елементи як файл CSV'
   # Item in a column's menu: opens the nested values (objects or lists) of this column on every row.
   expand: 'Розгорнути'
   # Tooltip of the Expand item in a column's menu.
@@ -981,17 +974,17 @@ menu:
   # Item in a column's menu: opens the filter popup for this column. 'Filter' is a verb.
   filter: 'Фільтрувати'
   filterOnly: 'Лише це значення'
-  filterOnlyTitle: 'Залишити лише рядки з «{value}»'
+  filterOnlyTitle: 'Залишити лише елементи з «{value}»'
   filterWithout: 'Без цього значення'
-  filterWithoutTitle: 'Пропустити рядки з «{value}»'
+  filterWithoutTitle: 'Пропустити елементи з «{value}»'
   filterClear: 'Скинути'
   # Tooltip of the graph item in a column's menu (the item's label is e.g. Graph: Origin →
   # Destination).
-  graphTitle: "Кожен рядок як зв'язок між двома значеннями"
-  # Item in a column's menu: groups rows by this column. 'Group' is a verb.
+  graphTitle: "Кожен елемент як зв'язок між двома значеннями"
+  # Item in a column's menu: groups items by this column. 'Group' is a verb.
   group: 'Згрупувати'
   # Tooltip of the Group item in a column's menu.
-  groupTitle: 'Згрупувати рядки за цим стовпцем'
+  groupTitle: 'Згрупувати елементи за цим стовпцем'
   # Item in a column's menu: hides the column. 'Hide' is a verb.
   hide: 'Сховати'
   # Tooltip of the Hide item in a column's menu.
@@ -1028,12 +1021,12 @@ menu:
   # Item in a column's menu: shows a scatter chart (dots) of this column against another.
   scatter: 'Точкова діаграма'
   # Tooltip of the Scatter item in a column's menu.
-  scatterTitle: 'Кожен рядок як точка: цей стовпець по горизонталі, інший числовий стовпець по вертикалі'
-  # Item in the Rows submenu: turns on row selection mode (checkboxes). The ellipsis shows that more
+  scatterTitle: 'Кожен елемент як точка: цей стовпець по горизонталі, інший числовий стовпець по вертикалі'
+  # Item in the Items submenu: turns on row selection mode (checkboxes). The ellipsis shows that more
   # follows.
   select: 'Вибрати…'
-  # Tooltip of the Select item in the Rows submenu.
-  selectTitle: 'Чекбокси та переміщення між рядками клавішами зі стрілками'
+  # Tooltip of the Select item in the Items submenu.
+  selectTitle: 'Чекбокси та переміщення між елементами клавішами зі стрілками'
   # Item in the column menu: shows every hidden column again. Disabled when none is hidden.
   showAllColumns: 'Показати всі стовпці'
   showAsCode: 'Показати як код'
@@ -1047,7 +1040,7 @@ menu:
   sortClearTitle: 'Скинути сортування за «{column}»'
   # Option in the Sort submenu: largest or Z first.
   sortDescending: 'За спаданням'
-  # Item in the Rows submenu: turns off row selection mode.
+  # Item in the Items submenu: turns off row selection mode.
   stopSelecting: 'Завершити вибір'
   # Submenu in a number column's menu: choose which total (sum, average and so on) shows in the
   # table's footer. 'Total' is a noun.
@@ -1120,10 +1113,10 @@ schemaError:
   minimum: 'Схема очікує щонайменше {limit, number}'
   missingColumn: |-
     {column} бракує в {count, plural,
-      one {# рядку}
-      few {# рядках}
-      many {# рядках}
-      other {# рядка}}: схема його вимагає
+      one {# елементі}
+      few {# елементах}
+      many {# елементах}
+      other {# елемента}}: схема його вимагає
   missingFields: |-
     Бракує {fields}: схема {count, plural,
       one {його}
@@ -1281,12 +1274,12 @@ settings:
   formatsAsLanguage: 'Як у мові інтерфейсу'
   # Label above the dropdown that chooses the app's language.
   language: 'Мова'
-  # Label above the dropdown that chooses how many rows a table's page starts with.
-  pageSize: 'Рядків на сторінці'
+  # Label above the dropdown that chooses how many items a table's page starts with.
+  pageSize: 'Елементів на сторінці'
   # Option in that dropdown: each table keeps its own default.
   pageSizeAuto: 'Автоматично'
   # Tooltip on that dropdown: what it sets, and what overrides it.
-  pageSizeTitle: 'Скільки рядків таблиця показує на сторінці спочатку, якщо не налаштовано інакше.'
+  pageSizeTitle: 'Скільки елементів таблиця показує на сторінці спочатку, якщо не налаштовано інакше.'
   # Label above the dropdown that chooses where a table puts its page buttons.
   pager: 'Керування сторінками'
   # Option in that dropdown: the page buttons sit above the table.
@@ -1296,7 +1289,7 @@ settings:
   # Option in that dropdown: the page buttons sit above and below the table.
   pagerBoth: 'Над таблицею і під нею'
   # Tooltip on that dropdown: what the page buttons hold.
-  pagerTitle: 'Де таблиця тримає кнопки сторінок і вибір кількості рядків на сторінці'
+  pagerTitle: 'Де таблиця тримає кнопки сторінок і вибір кількості елементів на сторінці'
 
 # Folder tables: the home page, the examples and an opened folder shown as a table of its files,
 # and the menu on a file or folder in one.
@@ -1474,7 +1467,7 @@ table:
   missingOnly: 'Лише неповні ({n})'
   # Tooltip on a footer total: the column mixes currencies, so the total adds amounts without
   # converting them.
-  mixedCurrenciesTotal: 'Рядки мають різні валюти; це проста сума.'
+  mixedCurrenciesTotal: 'Елементи мають різні валюти; це проста сума.'
   totalLeftOut: |-
     {count, plural,
       one {{n} значення не є числом і пропущене.}
@@ -1519,45 +1512,45 @@ table:
   restoreSizeTitle: 'Відновити розмір (Esc)'
   # Label for the top-level entry of a tree, which has no key of its own.
   rootValue: '(значення)'
-  # Count in the toolbar of a table whose rows are grouped into sections, the same whichever
-  # sections are open, e.g. 18 rows · 4 groups. {n} and {groups} are formatted counts.
-  rowsInGroups: |-
-    {count, plural, one {{n} рядок} few {{n} рядки} many {{n} рядків} other {{n} рядка}} · {groupCount, plural, one {{groups} група} few {{groups} групи} many {{groups} груп} other {{groups} групи}}
-  # Tooltip and screen-reader name of the drop-down choosing how many rows each page shows.
-  rowsPerPage: 'Рядків на сторінці'
+  # Count in the toolbar of a table whose items are grouped into sections, the same whichever
+  # sections are open, e.g. 18 items · 4 groups. {n} and {groups} are formatted counts.
+  itemsInGroups: |-
+    {count, plural, one {{n} елемент} few {{n} елементи} many {{n} елементів} other {{n} елемента}} · {groupCount, plural, one {{groups} група} few {{groups} групи} many {{groups} груп} other {{groups} групи}}
+  # Tooltip and screen-reader name of the drop-down choosing how many items each page shows.
+  itemsPerPage: 'Елементів на сторінці'
   # Under a printed table too wide for the page: {shown} of its {total} columns are printed,
   # from the left, already formatted.
   printedColumns: 'Стовпці на папері: {shown} з {total}; решта не вміщається по ширині сторінки'
   # Search result count: {matched} rows match out of {total} rows, e.g. 12 of 1,200.
   searchMatches: '{matched} з {total}'
   searchingMatches: '{matched} з {total} · шукаю {percent, number, percent}'
-  # Placeholder of the table's search box. {n} is the number of rows searched, e.g. Search 1,200
-  # rows…
+  # Placeholder of the table's search box. {n} is the number of items searched, e.g. Search 1,200
+  # items…
   searchPlaceholder: |-
     {count, plural,
-      one {Шукати в {n} рядку…}
-      few {Шукати в {n} рядках…}
-      many {Шукати в {n} рядках…}
-      other {Шукати в {n} рядка…}}
-  # Toolbar icon button (tooltip and screen-reader name): opens a search box for the table's rows.
-  searchRows: 'Шукати в рядках'
-  # Screen-reader name of the checkbox in the heading that selects every row.
-  selectAllRows: 'Вибрати всі рядки'
+      one {Шукати в {n} елементі…}
+      few {Шукати в {n} елементах…}
+      many {Шукати в {n} елементах…}
+      other {Шукати в {n} елемента…}}
+  # Toolbar icon button (tooltip and screen-reader name): opens a search box for the table's items.
+  searchItems: 'Шукати в елементах'
+  # Screen-reader name of the checkbox in the heading that selects every item.
+  selectAllItems: 'Вибрати всі елементи'
   # Selection bar status: {selected} is the selected count, shown in bold, {total} the number of
   # rows, e.g. 3 of 120 selected.
   selectedOf: 'Вибрано {selected} з {total}'
   # Keyboard help line shown in selection mode, listing keys and what each does; keep the key names
   # (Space, Shift, Ctrl, Enter).
   selectionKeys: '↑↓ переміщення · Space вибирає · Shift розширює · Ctrl+A усе · Ctrl+C копіює · Enter відкриває'
-  # Screen-reader name of a row's checkbox.
-  selectRow: 'Вибрати рядок'
+  # Screen-reader name of an item's checkbox.
+  selectItem: 'Вибрати елемент'
   # Tooltip of the grip at the edge of a column's heading.
   resizeTitle: 'Перетягніть, щоб змінити ширину; двічі клацніть, щоб підігнати під вміст'
-  # Screen-reader name of the toolbar button that turns on row selection mode.
-  selectRows: 'Вибрати рядки'
-  # Tooltip of the toolbar button that turns on row selection mode; the part in brackets lists
+  # Screen-reader name of the toolbar button that turns on item selection mode.
+  selectItems: 'Вибрати елементи'
+  # Tooltip of the toolbar button that turns on item selection mode; the part in brackets lists
   # keyboard shortcuts (F, 1–9 are keys).
-  selectRowsTitle: 'Вибрати рядки (керування з клавіатури: F — пошук, 1–9 відкривають меню стовпця)'
+  selectItemsTitle: 'Вибрати елементи (керування з клавіатури: F — пошук, 1–9 відкривають меню стовпця)'
   # Name of a calculated column: the sum of a column. {column} is a heading, e.g. Σ Revenue.
   sumOf: 'Σ {column}'
   # Short symbol (Σ) beside a footer total meaning 'sum'; keep as the sum sign unless your language
@@ -1609,7 +1602,7 @@ value:
   # Tooltip of the Copy button: copies the text as it is in the file, not as displayed.
   copyOriginal: 'Копіювати оригінал'
   showAsTable: 'Показати як таблицю'
-  showAsTableTitle: 'Показати рядки як таблицю, а не так, як їх записано у файлі'
+  showAsTableTitle: 'Показати елементи як таблицю, а не так, як їх записано у файлі'
   # Placeholder where an image could not be shown. {format} is the image type, e.g. PNG.
   damagedImage: 'Зображення {format}, пошкоджене під час експорту'
   # Tooltip on a damaged image. The export is the program that produced the data file; base64 and

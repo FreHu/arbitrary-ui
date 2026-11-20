@@ -122,7 +122,7 @@
 		if (s?.error) return t('extension.notJson');
 		if (s?.positional) return t('extension.positional');
 		return s?.rows
-			? t('extension.rows', { count: s.rows })
+			? t('extension.items', { count: s.rows })
 			: t('extension.object');
 	}
 </script>

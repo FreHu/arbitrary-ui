@@ -47,7 +47,7 @@ describe('grouped tables', () => {
 					b.textContent?.replace(/\s+/g, ' ').trim()
 				)
 			)
-			.toEqual(['[ 1,100 rows ]', '[ 100 rows ]']);
+			.toEqual(['[ 1,100 items ]', '[ 100 items ]']);
 	});
 
 	it('stacked bars: a legend per channel, a tooltip with the share; unstacking', async () => {

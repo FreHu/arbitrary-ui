@@ -169,7 +169,7 @@ describe('a gallery', () => {
 				() => document.querySelectorAll('.au-gallery-thumb .unreadable').length
 			)
 			.toBe(3);
-		await page.getByRole('button', { name: 'Search rows' }).click();
+		await page.getByRole('button', { name: 'Search items' }).click();
 		await userEvent.keyboard('Fujifilm');
 		await expect.poll(names).toEqual(['IMG_1.jpg', 'IMG_10.jpg']);
 		expect(document.querySelector('.au-gallery')?.textContent).toContain(

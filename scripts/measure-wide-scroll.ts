@@ -43,7 +43,7 @@ try {
 		await loadExample(page, example);
 		await page.locator('.au-table').first().waitFor();
 		await page
-			.locator('select[aria-label="Rows per page"]')
+			.locator('select[aria-label="Items per page"]')
 			.first()
 			.selectOption(pageSize)
 			.catch(() => {});

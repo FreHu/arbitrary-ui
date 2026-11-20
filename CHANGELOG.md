@@ -4,14 +4,15 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-20
 
+- Tables, folders and tiles call what they hold items, not rows: Select items, Items per page, Search items, 1,200 items.
 - A grouped table's group headings are a 24-pixel target to click, its rows as tall as before.
 - A file or folder is renamed in place, its name a field with the part before the extension picked, and deleting asks in the app's own dialog.
 - Opening a home page tile whose folder isn't there says so in a warning note that goes by itself, not a banner that stays.
 - A note at the bottom of the window is in the colours of what it says: a warning amber, a failure red, as a banner of it is.
 - A home page tile whose folder isn't there, can't be read or needs a click shows it as a small icon with the reason on hover, its name left as it is.
 - Beside a folder the layout menu offers only what can show: the folder's pane is its preview, the other the clicked file or nothing.
-- Tiles are picked as a table's rows are: Select rows over a folder's icons or the home page, arrows and Space, then act on the picked ones.
-- Several files picked in a folder's table (Select rows) are duplicated or deleted at once, asked about once; picked home page tiles are forgotten together.
+- Tiles are picked as a table's rows are: Select items over a folder's icons or the home page, arrows and Space, then act on the picked ones.
+- Several files picked in a folder's table (Select items) are duplicated or deleted at once, asked about once; picked home page tiles are forgotten together.
 - A folder's files take a file manager's keys: Enter opens, Shift+Enter the other way, F2 renames, Delete deletes, Backspace goes up; the menu names each key.
 - A folder holding one file shows it as a row of its table, with its menu, not as that file's details.
 - A folder's table is never data in the editor, and keeps how you sorted, grouped and arranged it, per folder, in this browser.

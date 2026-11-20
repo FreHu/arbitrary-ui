@@ -213,7 +213,7 @@
 				aria-pressed={sel.on}
 				onclick={() => sel.setOn(!sel.on)}
 			>
-				{t('table.selectRows')}
+				{t('table.selectItems')}
 			</button>
 			{#if sel.on}
 				<span class="selected">
@@ -235,7 +235,7 @@
 		bind:this={grid}
 		role={sel.on ? 'listbox' : undefined}
 		aria-multiselectable={sel.on || undefined}
-		aria-label={sel.on ? t('table.selectRows') : undefined}
+		aria-label={sel.on ? t('table.selectItems') : undefined}
 		aria-activedescendant={sel.on && sel.activeRow
 			? `${tileId}-${sel.activeRow.key}`
 			: undefined}

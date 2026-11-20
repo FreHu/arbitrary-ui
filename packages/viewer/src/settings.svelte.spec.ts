@@ -52,7 +52,7 @@ describe('display settings kept by the host', () => {
 		await page.getByRole('button', { name: 'Display settings' }).click();
 		const menu = page.getByRole('dialog', { name: 'Display settings' });
 		await expect
-			.element(menu.getByRole('combobox', { name: 'Rows per page' }))
+			.element(menu.getByRole('combobox', { name: 'Items per page' }))
 			.toBeVisible();
 		expect(menu.getByRole('combobox').elements()).toHaveLength(7);
 		expect(menu.getByRole('checkbox').elements()).toHaveLength(0);

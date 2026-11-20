@@ -502,7 +502,7 @@ describe('a viewer', () => {
 			);
 		const closed = widths();
 		// The count is the data's, not what's open.
-		const count = page.getByText('4 rows · 2 groups', { exact: true });
+		const count = page.getByText('4 items · 2 groups', { exact: true });
 		await expect.element(count).toBeVisible();
 		await page.getByRole('button', { name: /^long/ }).click();
 		await expect.poll(rows).toBe(4);
@@ -619,7 +619,7 @@ describe('a viewer', () => {
 		expect(detail.previousElementSibling?.classList).toContain('au-has-detail');
 
 		// Search still reads it: the row and its detail line are what's left.
-		await page.getByRole('button', { name: 'Search rows' }).click();
+		await page.getByRole('button', { name: 'Search items' }).click();
 		await userEvent.keyboard('spins');
 		await expect.poll(rows).toBe(2);
 		await userEvent.keyboard('{Escape}');

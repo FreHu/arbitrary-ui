@@ -22,9 +22,10 @@ common:
   # Option for table headings: the property names exactly as in the data, e.g. order_date,
   # rather than readable labels.
   propertyNames: 'Property names'
-  # A table's rows, a noun: heading of the column listing each group's rows, and the submenu
-  # with row selection and maximizing in a small table.
-  rows: 'Rows'
+  # A table's items (its records), a noun: heading of the column listing each group's items, and
+  # the submenu with item selection and maximizing in a small table, and the CSV header of how many
+  # items a graph's link stands for.
+  items: 'Items'
   # A verb: the button that shows a table, a code block or the document over the whole view.
   maximize: 'Maximize'
   # Its tooltip; 'this part' is what it shows.
@@ -185,7 +186,7 @@ app:
   # document as a standalone page.
   exportPage: 'Export'
   # Tooltip on the Export button.
-  exportPageTitle: 'Save as one HTML page that shows this document as it looks here: it sorts, filters and opens rows without the app, offline'
+  exportPageTitle: 'Save as one HTML page that shows this document as it looks here: it sorts, filters and opens items without the app, offline'
   # Screen-reader name and tooltip of the arrow beside Export that opens what to export as.
   exportChoices: 'Export as…'
   # Export choice: the document as one HTML page that sorts and filters.
@@ -195,7 +196,7 @@ app:
   # Export choice: what is on screen, through the browser’s print dialog.
   exportAsPdf: 'PDF'
   # Under that choice, and the Export button’s tooltip once it is picked.
-  exportAsPdfHint: 'What is on screen now, as a PDF or on paper. It holds only the rows and totals shown.'
+  exportAsPdfHint: 'What is on screen now, as a PDF or on paper. It holds only the items and totals shown.'
   # Export choice: the data and its hints, labels and CSS as separate files, zipped.
   exportAsFiles: 'The files, to keep working on'
   # Under that choice, and the Export button’s tooltip once it is picked.
@@ -487,7 +488,7 @@ chart:
   # A choice on a pie chart's Order line: slices in the data's own order.
   pieWritten: 'As written'
   # Column headers in a chart copied or downloaded as CSV (its right-click menu): a group or
-  # name, a bin's or link's ends (From, To), a box plot's figures, the rows a link stands for.
+  # name, a bin's or link's ends (From, To), a box plot's figures.
   csvCount: 'Count'
   csvFrom: 'From'
   csvGroup: 'Group'
@@ -496,7 +497,6 @@ chart:
   csvLowest: 'Lowest'
   csvMedian: 'Median'
   csvName: 'Name'
-  csvRows: 'Rows'
   csvTo: 'To'
   csvTotal: 'Total'
   csvUpperQuartile: 'Upper quartile'
@@ -525,7 +525,7 @@ chart:
   scatterAgainst: 'Vertical axis'
   # Screen-reader description of a scatter chart. {title} is its heading, {count} the number of
   # dots, {x} and {y} the column names on the horizontal and vertical axes.
-  scatterLabel: '{title}: {count, plural, one {# row} other {# rows}}, {x} across, {y} up'
+  scatterLabel: '{title}: {count, plural, one {# item} other {# items}}, {x} across, {y} up'
   # Heading of a scatter chart. {x} is the column on the horizontal axis and {y} the one on the
   # vertical axis, e.g. Price against Weight.
   scatterTitle: '{x} against {y}'
@@ -587,24 +587,19 @@ compare:
   columnNotCompared: '{column} (not compared)'
 # Short counts of things shown inside table cells.
 count:
-  # Cell summary of a list. {count} entries, already formatted as {n}.
+  # A number of items, already formatted as {n}, e.g. 1,200 items: a list's entries in its cell,
+  # a table's in its toolbar, under a scatter chart, in a graph node's tooltip.
   items: |-
     {count, plural,
       one {{n} item}
       other {{n} items}}
-  # A number of rows, already formatted as {n}, e.g. 1,200 rows: in a table's toolbar, under a
-  # scatter chart, in a graph node's tooltip.
-  rows: |-
-    {count, plural,
-      one {{n} row}
-      other {{n} rows}}
 
 # Comparison of two opened files shown row by row: before and after, with each row marked added,
 # removed, changed or same.
 diff:
   # Status label of a row that exists only in the second file.
   added: 'added'
-  # Option in the 'Rows matched by' drop-down: rows are paired by their order (first with first),
+  # Option in the 'Items matched by' drop-down: items are paired by their order (first with first),
   # not by a column's value.
   byPosition: 'position'
   # Status label of a row present in both files whose values differ.
@@ -639,8 +634,8 @@ diff:
     {count, plural,
       one {{n} the same}
       other {{n} the same}}
-  # Label of a drop-down: the column used to pair rows from the two files.
-  matchedBy: 'Rows matched by'
+  # Label of a drop-down: the column used to pair items from the two files.
+  matchedBy: 'Items matched by'
   # Message shown when the two files have no differing rows.
   noChanges: 'No differences.'
   # Status label of a row that exists only in the first file.
@@ -648,7 +643,7 @@ diff:
   # Status label of a row identical in both files.
   same: 'same'
   # Checkbox label: also list rows that did not change.
-  showSame: 'Show unchanged rows'
+  showSame: 'Show unchanged items'
   # Column heading of the column holding each row's status (added, removed, changed, same).
   status: 'Change'
   # Button: exchanges which file is before and which is after. 'Swap' is a verb.
@@ -745,11 +740,11 @@ extension:
   # Short label on a captured response whose rows are arrays without field names, like serialized
   # protobuf.
   positional: 'positional'
-  # Short label on a captured response that is a table; {count} is the row count.
-  rows: |-
+  # Short label on a captured response that is a table; {count} is the number of its items.
+  items: |-
     {count, plural,
-      one {# row}
-      other {# rows}}
+      one {# item}
+      other {# items}}
   # Side panel note on a tab the extension may not read yet. The button is the
   # extension's own, in the browser's toolbar; the product name stays as is.
   noAccess: 'Click the Arbitrary UI button in the toolbar to see the JSON this tab loads.'
@@ -799,9 +794,9 @@ filter:
   clearShown: 'Clear shown'
   # Filter chip text: cells contain a text. {term} is the text, e.g. contains Prague or Brno.
   contains: 'contains {term}'
-  # Detail next to the duplicates-only checkbox: {n} values that repeat, across {rows} rows, e.g. 4
-  # values in 12 rows.
-  duplicateCounts: '{count, plural, one {{n} value} other {{n} values}} in {rowCount, plural, one {{rows} row} other {{rows} rows}}'
+  # Detail next to the duplicates-only checkbox: {n} values that repeat, across {items} items, e.g. 4
+  # values in 12 items.
+  duplicateCounts: '{count, plural, one {{n} value} other {{n} values}} in {itemCount, plural, one {{items} item} other {{items} items}}'
   # Filter chip text: only values that appear more than once are kept.
   duplicates: 'duplicates'
   # Checkbox in the filter popup: keep only rows whose value appears more than once in the column.
@@ -836,7 +831,7 @@ filter:
   # — in the table).
   missing: 'missing'
   # Tooltip of the "missing" entry under "Empty only".
-  missingTitle: 'The row has no such field; the table shows —'
+  missingTitle: 'The item has no such field; the table shows —'
   # Note under the value list: {n} further values are not listed; the user must search to reach
   # them, e.g. 250 more.
   moreValues: '{count, plural, other {{n} more; search to find them.}}'
@@ -1012,7 +1007,7 @@ menu:
   # Item in the Copy submenu: copies the matching rows as CSV; CSV is the file format.
   copyCsv: 'CSV'
   # Tooltip of the CSV item in the Copy submenu.
-  copyCsvTitle: 'Copy the matching rows as CSV'
+  copyCsvTitle: 'Copy the matching items as CSV'
   # Item in the Copy submenu: copies the column's values, each on its own line.
   copyOnePerLine: 'One per line'
   # Item in the Copy submenu: copies the value of the cell that was right-clicked.
@@ -1037,7 +1032,7 @@ menu:
   # Item in the Copy submenu: saves the matching rows as a CSV file. 'Download' is a verb.
   download: 'Download'
   # Tooltip of the Download item in the Copy submenu.
-  downloadTitle: 'Download the matching rows as a CSV file'
+  downloadTitle: 'Download the matching items as a CSV file'
   # Item in a column's menu: opens the nested values (objects or lists) of this column on every row.
   expand: 'Expand'
   # Tooltip of the Expand item in a column's menu.
@@ -1048,23 +1043,23 @@ menu:
   # value.
   filterOnly: 'Only this value'
   # Tooltip of filterOnly. {value} is the cell's value as shown, e.g. Keep only rows with “Prague”.
-  filterOnlyTitle: 'Keep only rows with “{value}”'
+  filterOnlyTitle: 'Keep only items with “{value}”'
   # Option in the Filter line of a cell's right-click menu: show every row but those with the
   # right-clicked value.
   filterWithout: 'Without this value'
   # Tooltip of filterWithout. {value} is the cell's value as shown, e.g. Leave out rows with
   # “Prague”.
-  filterWithoutTitle: 'Leave out rows with “{value}”'
+  filterWithoutTitle: 'Leave out items with “{value}”'
   # Option in the Filter line of a column's right-click menu: removes this column's filter. 'Clear'
   # is a verb.
   filterClear: 'Clear'
   # Tooltip of the graph item in a column's menu (the item's label is e.g. Graph: Origin →
   # Destination).
-  graphTitle: 'Each row as a link between the two values'
-  # Item in a column's menu: groups rows by this column. 'Group' is a verb.
+  graphTitle: 'Each item as a link between the two values'
+  # Item in a column's menu: groups items by this column. 'Group' is a verb.
   group: 'Group'
   # Tooltip of the Group item in a column's menu.
-  groupTitle: 'Group the rows by this column'
+  groupTitle: 'Group the items by this column'
   # Item in a column's menu: hides the column. 'Hide' is a verb.
   hide: 'Hide'
   # Tooltip of the Hide item in a column's menu.
@@ -1107,12 +1102,12 @@ menu:
   # Item in a column's menu: shows a scatter chart (dots) of this column against another.
   scatter: 'Scatter'
   # Tooltip of the Scatter item in a column's menu.
-  scatterTitle: 'Each row as a dot: this column across, another number column up'
-  # Item in the Rows submenu: turns on row selection mode (checkboxes). The ellipsis shows that more
+  scatterTitle: 'Each item as a dot: this column across, another number column up'
+  # Item in the Items submenu: turns on row selection mode (checkboxes). The ellipsis shows that more
   # follows.
   select: 'Select…'
-  # Tooltip of the Select item in the Rows submenu.
-  selectTitle: 'Checkboxes, and arrow keys to move between rows'
+  # Tooltip of the Select item in the Items submenu.
+  selectTitle: 'Checkboxes, and arrow keys to move between items'
   # Item in the column menu: shows every hidden column again. Disabled when none is hidden.
   showAllColumns: 'Show all columns'
   showAsCode: 'Show as code'
@@ -1126,7 +1121,7 @@ menu:
   sortClearTitle: 'Clear the sort by “{column}”'
   # Option in the Sort submenu: largest or Z first.
   sortDescending: 'Descending'
-  # Item in the Rows submenu: turns off row selection mode.
+  # Item in the Items submenu: turns off row selection mode.
   stopSelecting: 'Stop selecting'
   # Submenu in a number column's menu: choose which total (sum, average and so on) shows in the
   # table's footer. 'Total' is a noun.
@@ -1198,8 +1193,8 @@ schemaError:
   # out, so it has no cells to flag. {column} is its name, quoted, e.g. “id”.
   missingColumn: |-
     {column} is missing from {count, plural,
-      one {# row}
-      other {# rows}}: the schema requires it
+      one {# item}
+      other {# items}}: the schema requires it
   # Tooltip on an object's title, or a line above its fields, when it leaves out fields the
   # schema requires. {fields} lists them, quoted, e.g. “id” and “status”.
   missingFields: |-
@@ -1368,12 +1363,12 @@ settings:
   formatsAsLanguage: 'Same as the language'
   # Label above the dropdown that chooses the app's language.
   language: 'Language'
-  # Label above the dropdown that chooses how many rows a table's page starts with.
-  pageSize: 'Rows per page'
+  # Label above the dropdown that chooses how many items a table's page starts with.
+  pageSize: 'Items per page'
   # Option in that dropdown: each table keeps its own default.
   pageSizeAuto: 'Automatic'
   # Tooltip on that dropdown: what it sets, and what overrides it.
-  pageSizeTitle: 'How many rows a table starts with on a page, unless configured otherwise.'
+  pageSizeTitle: 'How many items a table starts with on a page, unless configured otherwise.'
   # Label above the dropdown that chooses where a table puts its page buttons.
   pager: 'Page controls'
   # Option in that dropdown: the page buttons sit above the table.
@@ -1383,7 +1378,7 @@ settings:
   # Option in that dropdown: the page buttons sit above and below the table.
   pagerBoth: 'Above and below the table'
   # Tooltip on that dropdown: what the page buttons hold.
-  pagerTitle: 'Where a table puts its page buttons and the choice of rows per page'
+  pagerTitle: 'Where a table puts its page buttons and the choice of items per page'
 
 # Folder tables: the home page, the examples and an opened folder shown as a table of its files,
 # and the menu on a file or folder in one.
@@ -1560,7 +1555,7 @@ table:
   missingOnly: 'Missing only ({n})'
   # Tooltip on a footer total: the column mixes currencies, so the total adds amounts without
   # converting them.
-  mixedCurrenciesTotal: 'Rows use different currencies; this is a raw sum.'
+  mixedCurrenciesTotal: 'Items use different currencies; this is a raw sum.'
   # Tooltip on a footer sum or average: some filled cells aren't numbers ("n/a", "TBD") and aren't
   # counted. {n} is how many, formatted.
   totalLeftOut: |-
@@ -1606,12 +1601,12 @@ table:
   restoreSizeTitle: 'Restore size (Esc)'
   # Label for the top-level entry of a tree, which has no key of its own.
   rootValue: '(value)'
-  # Count in the toolbar of a table whose rows are grouped into sections, the same whichever
-  # sections are open, e.g. 18 rows · 4 groups. {n} and {groups} are formatted counts.
-  rowsInGroups: |-
-    {count, plural, one {{n} row} other {{n} rows}} · {groupCount, plural, one {{groups} group} other {{groups} groups}}
-  # Tooltip and screen-reader name of the drop-down choosing how many rows each page shows.
-  rowsPerPage: 'Rows per page'
+  # Count in the toolbar of a table whose items are grouped into sections, the same whichever
+  # sections are open, e.g. 18 items · 4 groups. {n} and {groups} are formatted counts.
+  itemsInGroups: |-
+    {count, plural, one {{n} item} other {{n} items}} · {groupCount, plural, one {{groups} group} other {{groups} groups}}
+  # Tooltip and screen-reader name of the drop-down choosing how many items each page shows.
+  itemsPerPage: 'Items per page'
   # Under a printed table too wide for the page: {shown} of its {total} columns are printed,
   # from the left, already formatted.
   printedColumns: "Columns on paper: {shown} of {total}; the rest don't fit across the page"
@@ -1620,31 +1615,31 @@ table:
   # Search result count while a big table is still being searched: {matched} rows found so far
   # out of {total}, and how much of the search is done, e.g. 12 of 1,200 · searching 40%.
   searchingMatches: '{matched} of {total} · searching {percent, number, percent}'
-  # Placeholder of the table's search box. {n} is the number of rows searched, e.g. Search 1,200
-  # rows…
+  # Placeholder of the table's search box. {n} is the number of items searched, e.g. Search 1,200
+  # items…
   searchPlaceholder: |-
     {count, plural,
-      one {Search {n} row…}
-      other {Search {n} rows…}}
-  # Toolbar icon button (tooltip and screen-reader name): opens a search box for the table's rows.
-  searchRows: 'Search rows'
-  # Screen-reader name of the checkbox in the heading that selects every row.
-  selectAllRows: 'Select all rows'
+      one {Search {n} item…}
+      other {Search {n} items…}}
+  # Toolbar icon button (tooltip and screen-reader name): opens a search box for the table's items.
+  searchItems: 'Search items'
+  # Screen-reader name of the checkbox in the heading that selects every item.
+  selectAllItems: 'Select all items'
   # Selection bar status: {selected} is the selected count, shown in bold, {total} the number of
   # rows, e.g. 3 of 120 selected.
   selectedOf: '{selected} of {total} selected'
   # Keyboard help line shown in selection mode, listing keys and what each does; keep the key names
   # (Space, Shift, Ctrl, Enter).
   selectionKeys: '↑↓ move · Space selects · Shift extends · Ctrl+A all · Ctrl+C copies · Enter opens'
-  # Screen-reader name of a row's checkbox.
-  selectRow: 'Select row'
+  # Screen-reader name of an item's checkbox.
+  selectItem: 'Select item'
   # Tooltip of the grip at the edge of a column's heading.
   resizeTitle: 'Drag to resize; double-click fits the content'
-  # Screen-reader name of the toolbar button that turns on row selection mode.
-  selectRows: 'Select rows'
-  # Tooltip of the toolbar button that turns on row selection mode; the part in brackets lists
+  # Screen-reader name of the toolbar button that turns on item selection mode.
+  selectItems: 'Select items'
+  # Tooltip of the toolbar button that turns on item selection mode; the part in brackets lists
   # keyboard shortcuts (F, 1–9 are keys).
-  selectRowsTitle: "Select rows (keyboard navigation: F searches, 1–9 open a column's menu)"
+  selectItemsTitle: "Select items (keyboard navigation: F searches, 1–9 open a column's menu)"
   # Name of a calculated column: the sum of a column. {column} is a heading, e.g. Σ Revenue.
   sumOf: 'Σ {column}'
   # Short symbol (Σ) beside a footer total meaning 'sum'; keep as the sum sign unless your language
@@ -1694,7 +1689,7 @@ value:
   # Tooltip of the Copy button: copies the text as it is in the file, not as displayed.
   copyOriginal: 'Copy the original'
   showAsTable: 'Show as table'
-  showAsTableTitle: 'Show the rows as a table, not as the file writes them'
+  showAsTableTitle: 'Show the items as a table, not as the file writes them'
   # Placeholder where an image could not be shown. {format} is the image type, e.g. PNG.
   damagedImage: '{format} image, damaged in export'
   # Tooltip on a damaged image. The export is the program that produced the data file.

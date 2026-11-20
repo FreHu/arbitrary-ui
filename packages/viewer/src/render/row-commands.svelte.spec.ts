@@ -107,7 +107,7 @@ describe("a host's commands on a row", () => {
 
 	it('on rows picked, the selection bar offers the host’s commands on them all, their keys too', async () => {
 		const ran: Path[][] = [];
-		// More rows than a small table shows without a toolbar, whose Select rows this is.
+		// More rows than a small table shows without a toolbar, whose Select items this is.
 		const many = Array.from({ length: 6 }, (_, i) => ({
 			path: `f${i}.json`,
 			size: i
@@ -122,7 +122,7 @@ describe("a host's commands on a row", () => {
 				}
 			]
 		});
-		await page.getByRole('button', { name: 'Select rows' }).click();
+		await page.getByRole('button', { name: 'Select items' }).click();
 		await userEvent.keyboard('{ArrowDown} {Shift>}{ArrowDown}{/Shift}');
 		const button = page.getByRole('button', { name: 'Delete…' });
 		await expect.element(button).toHaveAttribute('aria-keyshortcuts', 'Delete');

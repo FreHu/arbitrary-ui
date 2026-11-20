@@ -110,7 +110,7 @@
 		const g = groupedRows(filtered, group, aggs, b, s.format);
 		const names: Record<string, string> = {
 			[GROUP_COUNT]: t('aggregate.count'),
-			[GROUP_ROWS]: t('common.rows')
+			[GROUP_ROWS]: t('common.items')
 		};
 		if (b)
 			names[group] = t('group.bucketedColumn', {

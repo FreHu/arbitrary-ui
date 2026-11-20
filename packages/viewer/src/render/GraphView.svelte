@@ -77,7 +77,7 @@
 		[
 			t('chart.csvFrom'),
 			t('chart.csvTo'),
-			...(graph.weights ? [t('chart.csvRows')] : [])
+			...(graph.weights ? [t('common.items')] : [])
 		],
 		...graph.edges.map(([a, b], i) => [
 			nameOfId(a),
@@ -337,7 +337,7 @@
 							n: count(placed.degree[active])
 						})}
 						{#if graph.weights}
-							· {t('count.rows', {
+							· {t('count.items', {
 								count: placed.weight[active],
 								n: count(placed.weight[active])
 							})}

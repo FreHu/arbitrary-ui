@@ -378,8 +378,8 @@ describe('the preview of a data file', () => {
 				);
 			await shoot(page, 'settings-1-menu');
 
-			await step('Rows per page → 10, and close the menu');
-			const pageSize = menu.getByRole('combobox', { name: 'Rows per page' });
+			await step('Items per page → 10, and close the menu');
+			const pageSize = menu.getByRole('combobox', { name: 'Items per page' });
 			await pageSize.selectOption('10');
 			await page.keyboard.press('Escape');
 			await menu.waitFor({ state: 'hidden' });
@@ -404,7 +404,7 @@ describe('the preview of a data file', () => {
 			assert.equal(
 				await view
 					.getByRole('dialog', { name: 'Display settings' })
-					.getByRole('combobox', { name: 'Rows per page' })
+					.getByRole('combobox', { name: 'Items per page' })
 					.inputValue(),
 				'10'
 			);

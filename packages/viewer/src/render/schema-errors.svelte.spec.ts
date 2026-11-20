@@ -75,7 +75,7 @@ describe('values that break the schema', () => {
 				.tooltip;
 		await expect
 			.poll(header)
-			.toBe('“total” is missing from 3 rows: the schema requires it');
+			.toBe('“total” is missing from 3 items: the schema requires it');
 		// `status` has a column: its two empty cells carry the flag.
 		expect(flagged().filter(([k]) => k === 'status')).toHaveLength(2);
 	});

@@ -108,7 +108,7 @@ describe('the tiles view', () => {
 				}
 			]
 		});
-		await page.getByRole('button', { name: 'Select rows' }).click();
+		await page.getByRole('button', { name: 'Select items' }).click();
 		const tiles = () => [...document.querySelectorAll('.au-tile')];
 		await expect.poll(() => document.activeElement?.role).toBe('listbox');
 		// A click picks the tile rather than opening it; Shift picks up to the one clicked.
@@ -199,7 +199,7 @@ describe('the tiles view', () => {
 			.poll(() => document.querySelectorAll('.au-tile').length)
 			.toBe(3);
 		expect(
-			page.getByRole('button', { name: 'Select rows' }).query()
+			page.getByRole('button', { name: 'Select items' }).query()
 		).toBeNull();
 	});
 });

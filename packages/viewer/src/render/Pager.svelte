@@ -76,8 +76,8 @@
 		<select
 			bind:value={pageSize}
 			onchange={() => onpage(0)}
-			aria-label={t('table.rowsPerPage')}
-			use:tooltip={t('table.rowsPerPage')}
+			aria-label={t('table.itemsPerPage')}
+			use:tooltip={t('table.itemsPerPage')}
 			class="{SELECT} page-size"
 		>
 			{#each pageSizes as size (size)}<option value={size}>

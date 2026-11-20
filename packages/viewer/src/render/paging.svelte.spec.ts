@@ -86,7 +86,7 @@ describe('where the page controls sit', () => {
 		});
 		await expect.poll(above).toBe(1);
 		expect(below()).toBe(0);
-		await page.getByRole('button', { name: 'Search rows' }).click();
+		await page.getByRole('button', { name: 'Search items' }).click();
 		await expect.poll(below).toBe(1);
 		expect(above()).toBe(0);
 	});

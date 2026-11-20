@@ -173,9 +173,9 @@ describe('the orders table', () => {
 				'  Clear (off)'
 			]);
 			// The value is named once, in the tooltips.
-			expect(titleOf('Only this value')).toBe('Keep only rows with “Vienna”');
+			expect(titleOf('Only this value')).toBe('Keep only items with “Vienna”');
 			expect(titleOf('Without this value')).toBe(
-				'Leave out rows with “Vienna”'
+				'Leave out items with “Vienna”'
 			);
 			await choose('Only this value');
 			await expect

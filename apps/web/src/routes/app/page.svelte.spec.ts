@@ -309,7 +309,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 	it('deletes the files picked together, asking once', async () => {
 		await rememberFolder({ ...FILES, 'notes/old.json': '[]' });
 		await openApp({ folder: 'page-spec', dir: 'notes' });
-		await page.getByRole('button', { name: 'Select rows' }).click();
+		await page.getByRole('button', { name: 'Select items' }).click();
 		await userEvent.keyboard('{ArrowDown} {Shift>}{ArrowDown}{/Shift}');
 		await page.getByRole('button', { name: 'Delete…' }).click();
 		const dialog = await deleteDialog();
@@ -438,7 +438,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 			}
 		);
 		await openApp();
-		await page.getByRole('button', { name: 'Select rows' }).click();
+		await page.getByRole('button', { name: 'Select items' }).click();
 		await page.getByRole('link', { name: 'page-spec' }).click();
 		await page.getByRole('link', { name: 'second' }).click();
 		await page.getByRole('button', { name: 'Forget', exact: true }).click();

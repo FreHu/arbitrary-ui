@@ -192,7 +192,6 @@ export interface MessageArgs {
 	'chart.csvLowest': never;
 	'chart.csvMedian': never;
 	'chart.csvName': never;
-	'chart.csvRows': never;
 	'chart.csvTo': never;
 	'chart.csvTotal': never;
 	'chart.csvUpperQuartile': never;
@@ -234,10 +233,10 @@ export interface MessageArgs {
 	'common.empty': never;
 	'common.failed': { reason: string | number };
 	'common.hints': never;
+	'common.items': never;
 	'common.maximize': never;
 	'common.maximizeTitle': never;
 	'common.propertyNames': never;
-	'common.rows': never;
 	'compare.columnNotCompared': { column: string | number };
 	'compare.ignore': never;
 	'compare.ignoreCase': never;
@@ -248,7 +247,6 @@ export interface MessageArgs {
 	'compare.trim': never;
 	'compare.unordered': never;
 	'count.items': { count: number; n: string | number };
-	'count.rows': { count: number; n: string | number };
 	'diff.added': never;
 	'diff.byPosition': never;
 	'diff.changed': never;
@@ -298,6 +296,7 @@ export interface MessageArgs {
 	'extension.everySiteTitle': never;
 	'extension.filter': never;
 	'extension.framing': { framing: string | number };
+	'extension.items': { count: number };
 	'extension.loadedBefore': never;
 	'extension.loadedTimes': { count: number };
 	'extension.missed': { count: number; n: string | number };
@@ -317,7 +316,6 @@ export interface MessageArgs {
 	'extension.positional': never;
 	'extension.reloadToCapture': never;
 	'extension.reloadToCaptureTitle': never;
-	'extension.rows': { count: number };
 	'extension.thisTab': never;
 	'extension.turnOff': never;
 	'extension.turnOffTitle': { site: string | number };
@@ -331,7 +329,7 @@ export interface MessageArgs {
 	'filter.clearAll': never;
 	'filter.clearShown': never;
 	'filter.contains': { term: string | number };
-	'filter.duplicateCounts': { count: number; n: string | number; rowCount: number; rows: string | number };
+	'filter.duplicateCounts': { count: number; itemCount: number; items: string | number; n: string | number };
 	'filter.duplicates': never;
 	'filter.duplicatesOnly': never;
 	'filter.empty': never;
@@ -645,6 +643,8 @@ export interface MessageArgs {
 	'table.groupDiffer': { n: string | number };
 	'table.groupKeys': { count: number; n: string | number };
 	'table.groupMissing': { n: string | number };
+	'table.itemsInGroups': { count: number; groupCount: number; groups: string | number; n: string | number };
+	'table.itemsPerPage': never;
 	'table.key': never;
 	'table.lastPage': never;
 	'table.missingCell': never;
@@ -668,16 +668,14 @@ export interface MessageArgs {
 	'table.restoreSize': never;
 	'table.restoreSizeTitle': never;
 	'table.rootValue': never;
-	'table.rowsInGroups': { count: number; groupCount: number; groups: string | number; n: string | number };
-	'table.rowsPerPage': never;
+	'table.searchItems': never;
 	'table.searchMatches': { matched: string | number; total: string | number };
 	'table.searchPlaceholder': { count: number; n: string | number };
-	'table.searchRows': never;
 	'table.searchingMatches': { matched: string | number; percent: number; total: string | number };
-	'table.selectAllRows': never;
-	'table.selectRow': never;
-	'table.selectRows': never;
-	'table.selectRowsTitle': never;
+	'table.selectAllItems': never;
+	'table.selectItem': never;
+	'table.selectItems': never;
+	'table.selectItemsTitle': never;
 	'table.selectedOf': { selected: string | number; total: string | number };
 	'table.selectionKeys': never;
 	'table.sortedByCurrency': never;

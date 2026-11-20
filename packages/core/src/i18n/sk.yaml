@@ -18,9 +18,10 @@ common:
   # Option for table headings: the property names exactly as in the data, e.g. order_date,
   # rather than readable labels.
   propertyNames: 'Názvy vlastností'
-  # A table's rows, a noun: heading of the column listing each group's rows, and the submenu
-  # with row selection and maximizing in a small table.
-  rows: 'Riadky'
+  # A table's items (its records), a noun: heading of the column listing each group's items, and
+  # the submenu with item selection and maximizing in a small table, and the CSV header of how many
+  # items a graph's link stands for.
+  items: 'Položky'
   maximize: 'Maximalizovať'
   maximizeTitle: 'Maximalizovať túto časť'
 
@@ -126,7 +127,7 @@ app:
   # document as a standalone page.
   exportPage: 'Exportovať'
   # Tooltip on the Export button. "Hints" and "CSS" are names of the app's tabs.
-  exportPageTitle: 'Uložiť ako jednu HTML stránku, ktorá ukazuje tento dokument tak, ako vyzerá tu: radí, filtruje a otvára riadky aj bez aplikácie, offline'
+  exportPageTitle: 'Uložiť ako jednu HTML stránku, ktorá ukazuje tento dokument tak, ako vyzerá tu: radí, filtruje a otvára položky aj bez aplikácie, offline'
   # Screen-reader name and tooltip of the arrow beside Export that opens what to export as.
   exportChoices: 'Exportovať ako…'
   # Export choice: the document as one HTML page that sorts and filters.
@@ -136,7 +137,7 @@ app:
   # Export choice: what is on screen, through the browser’s print dialog.
   exportAsPdf: 'PDF'
   # Under that choice, and the Export button’s tooltip once it is picked.
-  exportAsPdfHint: 'To, čo je teraz na obrazovke, ako PDF alebo na papier. Obsahuje len zobrazené riadky a súčty.'
+  exportAsPdfHint: 'To, čo je teraz na obrazovke, ako PDF alebo na papier. Obsahuje len zobrazené položky a súčty.'
   # Export choice: the data and its hints, labels and CSS as separate files, zipped.
   exportAsFiles: 'Súbory na ďalšiu prácu'
   # Under that choice, and the Export button’s tooltip once it is picked.
@@ -412,7 +413,6 @@ chart:
   csvLowest: 'Najnižšia'
   csvMedian: 'Medián'
   csvName: 'Názov'
-  csvRows: 'Riadky'
   csvTo: 'Do'
   csvTotal: 'Spolu'
   csvUpperQuartile: 'Horný kvartil'
@@ -436,7 +436,7 @@ chart:
   scatterAgainst: 'Zvislo'
   # Screen-reader description of a scatter chart. {title} is its heading, {count} the number of
   # dots, {x} and {y} the column names on the horizontal and vertical axes.
-  scatterLabel: '{title}: {count, plural, one {# riadok} few {# riadky} other {# riadkov}}, {x} vodorovne, {y} zvislo'
+  scatterLabel: '{title}: {count, plural, one {# položka} few {# položky} other {# položiek}}, {x} vodorovne, {y} zvislo'
   # Heading of a scatter chart. {x} is the column on the horizontal axis and {y} the one on the
   # vertical axis, e.g. Price against Weight.
   scatterTitle: '{x} oproti {y}'
@@ -499,26 +499,20 @@ compare:
   columnNotCompared: '{column} (neporovnáva sa)'
 # Short counts of things shown inside table cells.
 count:
-  # Cell summary of a list. {count} entries, already formatted as {n}.
+  # A number of items, already formatted as {n}, e.g. 1,200 items: a list's entries in its cell,
+  # a table's in its toolbar, under a scatter chart, in a graph node's tooltip.
   items: |-
     {count, plural,
       one {{n} položka}
       few {{n} položky}
       other {{n} položiek}}
-  # A number of rows, already formatted as {n}, e.g. 1,200 rows: in a table's toolbar, under a
-  # scatter chart, in a graph node's tooltip.
-  rows: |-
-    {count, plural,
-      one {{n} riadok}
-      few {{n} riadky}
-      other {{n} riadkov}}
 
 # Comparison of two opened files shown row by row: before and after, with each row marked added,
 # removed, changed or same.
 diff:
   # Status label of a row that exists only in the second file.
   added: 'pridané'
-  # Option in the 'Rows matched by' drop-down: rows are paired by their order (first with first),
+  # Option in the 'Items matched by' drop-down: items are paired by their order (first with first),
   # not by a column's value.
   byPosition: 'poradia'
   # Status label of a row present in both files whose values differ.
@@ -557,8 +551,8 @@ diff:
       one {{n} bez zmeny}
       few {{n} bez zmeny}
       other {{n} bez zmeny}}
-  # Label of a drop-down: the column used to pair rows from the two files.
-  matchedBy: 'Riadky spárované podľa'
+  # Label of a drop-down: the column used to pair items from the two files.
+  matchedBy: 'Položky spárované podľa'
   # Message shown when the two files have no differing rows.
   noChanges: 'Žiadne rozdiely.'
   # Status label of a row that exists only in the first file.
@@ -566,7 +560,7 @@ diff:
   # Status label of a row identical in both files.
   same: 'bez zmeny'
   # Checkbox label: also list rows that did not change.
-  showSame: 'Zobraziť nezmenené riadky'
+  showSame: 'Zobraziť nezmenené položky'
   # Column heading of the column holding each row's status (added, removed, changed, same).
   status: 'Zmena'
   # Button: exchanges which file is before and which is after. 'Swap' is a verb.
@@ -667,12 +661,12 @@ extension:
   # Short label on a captured response whose rows are arrays without field names, like serialized
   # protobuf.
   positional: 'pozičné'
-  # Short label on a captured response that is a table; {count} is the row count.
-  rows: |-
+  # Short label on a captured response that is a table; {count} is the number of its items.
+  items: |-
     {count, plural,
-      one {# riadok}
-      few {# riadky}
-      other {# riadkov}}
+      one {# položka}
+      few {# položky}
+      other {# položiek}}
   # Side panel note on a tab the extension may not read yet. The button is the
   # extension's own, in the browser's toolbar; the product name stays as is.
   noAccess: 'Kliknite na tlačidlo Arbitrary UI na paneli prehliadača a uvidíte JSON, ktorý táto karta načítava.'
@@ -722,9 +716,9 @@ filter:
   clearShown: 'Zrušiť zobrazené'
   # Filter chip text: cells contain a text. {term} is the text, e.g. contains Prague or Brno.
   contains: 'obsahuje {term}'
-  # Detail next to the duplicates-only checkbox: {n} values that repeat, across {rows} rows, e.g. 4
-  # values in 12 rows.
-  duplicateCounts: '{count, plural, one {{n} hodnota} few {{n} hodnoty} other {{n} hodnôt}} v {rowCount, plural, one {{rows} riadku} other {{rows} riadkoch}}'
+  # Detail next to the duplicates-only checkbox: {n} values that repeat, across {items} items, e.g. 4
+  # values in 12 items.
+  duplicateCounts: '{count, plural, one {{n} hodnota} few {{n} hodnoty} other {{n} hodnôt}} v {itemCount, plural, one {{items} položke} other {{items} položkách}}'
   # Filter chip text: only values that appear more than once are kept.
   duplicates: 'duplicity'
   # Checkbox in the filter popup: keep only rows whose value appears more than once in the column.
@@ -758,7 +752,7 @@ filter:
   # — in the table).
   missing: 'chýba'
   # Tooltip of the "missing" entry under "Empty only".
-  missingTitle: 'Riadok také pole nemá; tabuľka ukazuje —'
+  missingTitle: 'Položka také pole nemá; tabuľka ukazuje —'
   # Note under the value list: {n} further values are not listed; the user must search to reach
   # them, e.g. 250 more.
   moreValues: |-
@@ -940,7 +934,7 @@ menu:
   # Item in the Copy submenu: copies the matching rows as CSV; CSV is the file format.
   copyCsv: 'CSV'
   # Tooltip of the CSV item in the Copy submenu.
-  copyCsvTitle: 'Skopírovať zodpovedajúce riadky ako CSV'
+  copyCsvTitle: 'Skopírovať zodpovedajúce položky ako CSV'
   # Item in the Copy submenu: copies the column's values, each on its own line.
   copyOnePerLine: 'Jedna na riadok'
   # Item in the Copy submenu: copies the value of the cell that was right-clicked.
@@ -965,7 +959,7 @@ menu:
   # Item in the Copy submenu: saves the matching rows as a CSV file. 'Download' is a verb.
   download: 'Stiahnuť'
   # Tooltip of the Download item in the Copy submenu.
-  downloadTitle: 'Stiahnuť zodpovedajúce riadky ako súbor CSV'
+  downloadTitle: 'Stiahnuť zodpovedajúce položky ako súbor CSV'
   # Item in a column's menu: opens the nested values (objects or lists) of this column on every row.
   expand: 'Rozbaliť'
   # Tooltip of the Expand item in a column's menu.
@@ -973,17 +967,17 @@ menu:
   # Item in a column's menu: opens the filter popup for this column. 'Filter' is a verb.
   filter: 'Filter'
   filterOnly: 'Len táto hodnota'
-  filterOnlyTitle: 'Ponechať len riadky s „{value}“'
+  filterOnlyTitle: 'Ponechať len položky s „{value}“'
   filterWithout: 'Bez tejto hodnoty'
-  filterWithoutTitle: 'Vynechať riadky s „{value}“'
+  filterWithoutTitle: 'Vynechať položky s „{value}“'
   filterClear: 'Zrušiť'
   # Tooltip of the graph item in a column's menu (the item's label is e.g. Graph: Origin →
   # Destination).
-  graphTitle: 'Každý riadok ako spojenie medzi oboma hodnotami'
-  # Item in a column's menu: groups rows by this column. 'Group' is a verb.
+  graphTitle: 'Každá položka ako spojenie medzi oboma hodnotami'
+  # Item in a column's menu: groups items by this column. 'Group' is a verb.
   group: 'Zoskupiť'
   # Tooltip of the Group item in a column's menu.
-  groupTitle: 'Zoskupiť riadky podľa tohto stĺpca'
+  groupTitle: 'Zoskupiť položky podľa tohto stĺpca'
   # Item in a column's menu: hides the column. 'Hide' is a verb.
   hide: 'Skryť'
   # Tooltip of the Hide item in a column's menu.
@@ -1020,12 +1014,12 @@ menu:
   # Item in a column's menu: shows a scatter chart (dots) of this column against another.
   scatter: 'Bodový graf'
   # Tooltip of the Scatter item in a column's menu.
-  scatterTitle: 'Každý riadok ako bod: tento stĺpec vodorovne, iný číselný stĺpec zvislo'
-  # Item in the Rows submenu: turns on row selection mode (checkboxes). The ellipsis shows that more
+  scatterTitle: 'Každá položka ako bod: tento stĺpec vodorovne, iný číselný stĺpec zvislo'
+  # Item in the Items submenu: turns on row selection mode (checkboxes). The ellipsis shows that more
   # follows.
   select: 'Vybrať…'
-  # Tooltip of the Select item in the Rows submenu.
-  selectTitle: 'Checkboxy a pohyb medzi riadkami šípkami'
+  # Tooltip of the Select item in the Items submenu.
+  selectTitle: 'Checkboxy a pohyb medzi položkami šípkami'
   # Item in the column menu: shows every hidden column again. Disabled when none is hidden.
   showAllColumns: 'Zobraziť všetky stĺpce'
   showAsCode: 'Zobraziť ako kód'
@@ -1039,7 +1033,7 @@ menu:
   sortClearTitle: 'Zrušiť radenie podľa „{column}“'
   # Option in the Sort submenu: largest or Z first.
   sortDescending: 'Zostupne'
-  # Item in the Rows submenu: turns off row selection mode.
+  # Item in the Items submenu: turns off row selection mode.
   stopSelecting: 'Ukončiť výber'
   # Submenu in a number column's menu: choose which total (sum, average and so on) shows in the
   # table's footer. 'Total' is a noun.
@@ -1112,10 +1106,10 @@ schemaError:
   minimum: 'Schéma očakáva aspoň {limit, number}'
   missingColumn: |-
     {column} chýba v {count, plural,
-      one {# riadku}
-      few {# riadkoch}
-      many {# riadku}
-      other {# riadkoch}}: schéma ho vyžaduje
+      one {# položke}
+      few {# položkách}
+      many {# položky}
+      other {# položkách}}: schéma ho vyžaduje
   missingFields: |-
     {count, plural,
       one {Chýba}
@@ -1275,12 +1269,12 @@ settings:
   formatsAsLanguage: 'Podľa jazyka'
   # Label above the dropdown that chooses the app's language.
   language: 'Jazyk'
-  # Label above the dropdown that chooses how many rows a table's page starts with.
-  pageSize: 'Riadkov na stránku'
+  # Label above the dropdown that chooses how many items a table's page starts with.
+  pageSize: 'Položiek na stránku'
   # Option in that dropdown: each table keeps its own default.
   pageSizeAuto: 'Automaticky'
   # Tooltip on that dropdown: what it sets, and what overrides it.
-  pageSizeTitle: 'Koľko riadkov má stránka tabuľky na začiatku, ak nie je nastavené inak.'
+  pageSizeTitle: 'Koľko položiek má stránka tabuľky na začiatku, ak nie je nastavené inak.'
   # Label above the dropdown that chooses where a table puts its page buttons.
   pager: 'Ovládanie strán'
   # Option in that dropdown: the page buttons sit above the table.
@@ -1290,7 +1284,7 @@ settings:
   # Option in that dropdown: the page buttons sit above and below the table.
   pagerBoth: 'Nad tabuľkou aj pod ňou'
   # Tooltip on that dropdown: what the page buttons hold.
-  pagerTitle: 'Kde má tabuľka tlačidlá strán a výber počtu riadkov na stránku'
+  pagerTitle: 'Kde má tabuľka tlačidlá strán a výber počtu položiek na stránku'
 
 # Folder tables: the home page, the examples and an opened folder shown as a table of its files,
 # and the menu on a file or folder in one.
@@ -1470,7 +1464,7 @@ table:
   missingOnly: 'Len chýbajúce ({n})'
   # Tooltip on a footer total: the column mixes currencies, so the total adds amounts without
   # converting them.
-  mixedCurrenciesTotal: 'Riadky majú rôzne meny; toto je prostý súčet.'
+  mixedCurrenciesTotal: 'Položky majú rôzne meny; toto je prostý súčet.'
   totalLeftOut: |-
     {count, plural,
       one {{n} hodnota nie je číslo a je vynechaná.}
@@ -1514,44 +1508,44 @@ table:
   restoreSizeTitle: 'Obnoviť veľkosť (Esc)'
   # Label for the top-level entry of a tree, which has no key of its own.
   rootValue: '(hodnota)'
-  # Count in the toolbar of a table whose rows are grouped into sections, the same whichever
-  # sections are open, e.g. 18 rows · 4 groups. {n} and {groups} are formatted counts.
-  rowsInGroups: |-
-    {count, plural, one {{n} riadok} few {{n} riadky} other {{n} riadkov}} · {groupCount, plural, one {{groups} skupina} few {{groups} skupiny} other {{groups} skupín}}
-  # Tooltip and screen-reader name of the drop-down choosing how many rows each page shows.
-  rowsPerPage: 'Riadkov na stránku'
+  # Count in the toolbar of a table whose items are grouped into sections, the same whichever
+  # sections are open, e.g. 18 items · 4 groups. {n} and {groups} are formatted counts.
+  itemsInGroups: |-
+    {count, plural, one {{n} položka} few {{n} položky} other {{n} položiek}} · {groupCount, plural, one {{groups} skupina} few {{groups} skupiny} other {{groups} skupín}}
+  # Tooltip and screen-reader name of the drop-down choosing how many items each page shows.
+  itemsPerPage: 'Položiek na stránku'
   # Under a printed table too wide for the page: {shown} of its {total} columns are printed,
   # from the left, already formatted.
   printedColumns: 'Stĺpce na papieri: {shown} z {total}; ostatné sa na šírku strany nezmestia'
   # Search result count: {matched} rows match out of {total} rows, e.g. 12 of 1,200.
   searchMatches: '{matched} z {total}'
   searchingMatches: '{matched} z {total} · hľadám {percent, number, percent}'
-  # Placeholder of the table's search box. {n} is the number of rows searched, e.g. Search 1,200
-  # rows…
+  # Placeholder of the table's search box. {n} is the number of items searched, e.g. Search 1,200
+  # items…
   searchPlaceholder: |-
     {count, plural,
-      one {Hľadať v {n} riadku…}
-      few {Hľadať v {n} riadkoch…}
-      other {Hľadať v {n} riadkoch…}}
-  # Toolbar icon button (tooltip and screen-reader name): opens a search box for the table's rows.
-  searchRows: 'Hľadať v riadkoch'
-  # Screen-reader name of the checkbox in the heading that selects every row.
-  selectAllRows: 'Vybrať všetky riadky'
+      one {Hľadať v {n} položke…}
+      few {Hľadať v {n} položkách…}
+      other {Hľadať v {n} položkách…}}
+  # Toolbar icon button (tooltip and screen-reader name): opens a search box for the table's items.
+  searchItems: 'Hľadať v položkách'
+  # Screen-reader name of the checkbox in the heading that selects every item.
+  selectAllItems: 'Vybrať všetky položky'
   # Selection bar status: {selected} is the selected count, shown in bold, {total} the number of
   # rows, e.g. 3 of 120 selected.
   selectedOf: 'Vybrané {selected} z {total}'
   # Keyboard help line shown in selection mode, listing keys and what each does; keep the key names
   # (Space, Shift, Ctrl, Enter).
   selectionKeys: '↑↓ pohyb · Medzerník vyberie · Shift rozšíri · Ctrl+A všetko · Ctrl+C skopíruje · Enter otvorí'
-  # Screen-reader name of a row's checkbox.
-  selectRow: 'Vybrať riadok'
+  # Screen-reader name of an item's checkbox.
+  selectItem: 'Vybrať položku'
   # Tooltip of the grip at the edge of a column's heading.
   resizeTitle: 'Ťahaním zmeníte šírku, dvojklikom ju prispôsobíte obsahu'
-  # Screen-reader name of the toolbar button that turns on row selection mode.
-  selectRows: 'Vybrať riadky'
-  # Tooltip of the toolbar button that turns on row selection mode; the part in brackets lists
+  # Screen-reader name of the toolbar button that turns on item selection mode.
+  selectItems: 'Vybrať položky'
+  # Tooltip of the toolbar button that turns on item selection mode; the part in brackets lists
   # keyboard shortcuts (F, 1–9 are keys).
-  selectRowsTitle: 'Vybrať riadky (ovládanie klávesnicou: F hľadá, 1–9 otvorí ponuku stĺpca)'
+  selectItemsTitle: 'Vybrať položky (ovládanie klávesnicou: F hľadá, 1–9 otvorí ponuku stĺpca)'
   # Name of a calculated column: the sum of a column. {column} is a heading, e.g. Σ Revenue.
   sumOf: 'Σ {column}'
   # Short symbol (Σ) beside a footer total meaning 'sum'; keep as the sum sign unless your language
@@ -1602,7 +1596,7 @@ value:
   # Tooltip of the Copy button: copies the text as it is in the file, not as displayed.
   copyOriginal: 'Skopírovať originál'
   showAsTable: 'Zobraziť ako tabuľku'
-  showAsTableTitle: 'Zobraziť riadky ako tabuľku, nie tak, ako sú zapísané v súbore'
+  showAsTableTitle: 'Zobraziť položky ako tabuľku, nie tak, ako sú zapísané v súbore'
   # Placeholder where an image could not be shown. {format} is the image type, e.g. PNG.
   damagedImage: 'Obrázok {format}, poškodený pri exporte'
   # Tooltip on a damaged image. The export is the program that produced the data file; base64 and

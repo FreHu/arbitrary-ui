@@ -21,7 +21,7 @@ describe('a masked column', () => {
 		expect(
 			table.querySelectorAll('td[data-key="iban"]')[0].textContent?.trim()
 		).toBe(REDACTED);
-		await page.getByRole('button', { name: 'Search rows' }).click();
+		await page.getByRole('button', { name: 'Search items' }).click();
 		await userEvent.keyboard('1920');
 		await expect.poll(rows).toEqual(['No matches']);
 	});

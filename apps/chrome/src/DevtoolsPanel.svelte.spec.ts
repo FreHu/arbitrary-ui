@@ -121,7 +121,7 @@ describe('the DevTools panel', () => {
 		await render(DevtoolsPanel);
 		await expect.poll(list).toHaveLength(1);
 		// The inspected page's own site goes without saying.
-		expect(list()[0]).toBe('GET /api/orders 12 rows · 255 B');
+		expect(list()[0]).toBe('GET /api/orders 12 items · 255 B');
 	});
 
 	it('shows the response in the theme picked in the display settings, and keeps it for the next panel', async () => {

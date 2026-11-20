@@ -122,7 +122,7 @@ describe('a tooltip', () => {
 	it('a select’s opens above it, clear of the list that opens below', async () => {
 		const select = document.body.appendChild(document.createElement('select'));
 		select.append(new Option('10'), new Option('15'));
-		const action = tooltip(select, 'Rows per page');
+		const action = tooltip(select, 'Items per page');
 		cleanup.push(() => {
 			action.destroy();
 			select.remove();

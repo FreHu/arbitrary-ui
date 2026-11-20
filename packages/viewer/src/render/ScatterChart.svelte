@@ -125,7 +125,7 @@
 	<div class="chart-header">
 		<span class="chart-title">{title}</span>
 		<span>
-			· {t('count.rows', { count: points.length, n: count(points.length) })}
+			· {t('count.items', { count: points.length, n: count(points.length) })}
 			{#if r !== undefined}
 				· {t('chart.correlation', { r: r.toFixed(2) })}
 			{/if}

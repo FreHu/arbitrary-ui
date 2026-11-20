@@ -401,11 +401,11 @@ export class RowView {
 		// The data's size, not what's open: opening a section doesn't change it.
 		const rows = { count: this.sorted.length, n: fmt(this.sorted.length) };
 		return this.groupCount
-			? t('table.rowsInGroups', {
+			? t('table.itemsInGroups', {
 					...rows,
 					groupCount: this.groupCount,
 					groups: fmt(this.groupCount)
 				})
-			: t('count.rows', rows);
+			: t('count.items', rows);
 	});
 }

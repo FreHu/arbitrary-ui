@@ -125,7 +125,7 @@ export function rowsItem(o: {
 	onmaximized: () => void;
 }): MenuItem {
 	return {
-		label: t('common.rows'),
+		label: t('common.items'),
 		options: [
 			{
 				label: o.selecting ? t('menu.stopSelecting') : t('menu.select'),
