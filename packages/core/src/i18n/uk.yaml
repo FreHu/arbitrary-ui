@@ -1694,6 +1694,24 @@ value:
       csv {CSV, декодований з base64}
       tsv {TSV, декодований з base64}
       other {JSON, декодований з base64}}
+  fieldKind: |-
+    {kind, select,
+      text {Текст}
+      number {Число}
+      money {Сума грошей}
+      date {Дата й час}
+      duration {Тривалість}
+      bool {Так або ні}
+      chip {Категорія}
+      email {Адреса електронної пошти}
+      link {Посилання}
+      id {Ідентифікатор}
+      code {Код}
+      colour {Колір}
+      picture {Зображення}
+      object {Об’єкт}
+      list {Список}
+      other {Інше}}
   markdownFence: |-
     {lang, select,
       abc {Ноти (ABC)}

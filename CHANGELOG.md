@@ -2,6 +2,10 @@
 
 What changed in the app, newest first, shown to readers under **What's new** in the web app. One line per change a reader sees, worded as the commit subject is.
 
+## 2026-11-21
+
+- The icon before a field's name says the kind of value it holds when you hover it: Date and time, Category, Amount of money.
+
 ## 2026-11-20
 
 - JSON cut short is marked with a wavy line where it broke off, on its badge, its chip in a table and the value the cut fell in, in place of a warning triangle.

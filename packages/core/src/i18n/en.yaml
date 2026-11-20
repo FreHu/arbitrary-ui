@@ -1789,6 +1789,26 @@ value:
       csv {CSV, decoded from base64}
       tsv {TSV, decoded from base64}
       other {JSON, decoded from base64}}
+  # Tooltip on the small icon before a field's name: what kind of value it holds. {kind} picks the
+  # line; "Category" is a value from a short set (a status, a type).
+  fieldKind: |-
+    {kind, select,
+      text {Text}
+      number {Number}
+      money {Amount of money}
+      date {Date and time}
+      duration {Duration}
+      bool {Yes or no}
+      chip {Category}
+      email {Email address}
+      link {Link}
+      id {Identifier}
+      code {Code}
+      colour {Colour}
+      picture {Picture}
+      object {Object}
+      list {List}
+      other {Other}}
   # Caption over a fenced block in Markdown text that another tool would draw, shown as its code
   # unless a plugin draws it. {lang} is the fence's language; names in brackets are the formats'.
   markdownFence: |-

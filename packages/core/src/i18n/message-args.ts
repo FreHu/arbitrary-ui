@@ -714,6 +714,7 @@ export interface MessageArgs {
 	'value.emptyObject': never;
 	'value.encodedBase64Json': never;
 	'value.encodedJwt': never;
+	'value.fieldKind': { kind: 'bool' | 'chip' | 'code' | 'colour' | 'date' | 'duration' | 'email' | 'id' | 'link' | 'list' | 'money' | 'number' | 'object' | 'picture' | 'text' };
 	'value.hidePositions': never;
 	'value.hideRaw': never;
 	'value.imageNotLoaded': { url: string | number };

@@ -1688,6 +1688,24 @@ value:
       csv {CSV, dekódované z base64}
       tsv {TSV, dekódované z base64}
       other {JSON, dekódovaný z base64}}
+  fieldKind: |-
+    {kind, select,
+      text {Text}
+      number {Číslo}
+      money {Částka}
+      date {Datum a čas}
+      duration {Doba trvání}
+      bool {Ano nebo ne}
+      chip {Kategorie}
+      email {E-mailová adresa}
+      link {Odkaz}
+      id {Identifikátor}
+      code {Kód}
+      colour {Barva}
+      picture {Obrázek}
+      object {Objekt}
+      list {Seznam}
+      other {Jiné}}
   markdownFence: |-
     {lang, select,
       abc {Noty (ABC)}

@@ -113,4 +113,20 @@ describe('the kind of each field, as an icon before its label', () => {
 		]);
 		expect(shown).toEqual(hidden);
 	});
+
+	it('names its kind when hovered; an empty field’s blank icon names none', async () => {
+		await render(Preview, {
+			value: order,
+			format: { locale: 'en-US', timeZone: 'UTC' }
+		});
+		await expect.poll(() => document.querySelector('.au-fields')).toBeTruthy();
+		const named = (key: string) =>
+			document
+				.querySelector(`.au-fields > .au-field[data-key="${key}"] .au-kind`)
+				?.getAttribute('data-tooltip');
+		expect(named('placedAt')).toBe('Date and time');
+		expect(named('status')).toBe('Category');
+		expect(named('amount')).toBe('Amount of money');
+		expect(named('notes')).toBeNull();
+	});
 });
