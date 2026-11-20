@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest';
+import type { Opened } from '#web/workspace/workspace.svelte.ts';
+import { HOME_TILES, homeHints, homeRows } from './home';
+
+/** Builds an opened entry; the home page reads only its id, kind, name and whether it may be read. */
+const opened = (
+	id: string,
+	kind: 'file' | 'folder',
+	name: string,
+	more: Partial<Opened> = {}
+) =>
+	({
+		entry: {
+			id,
+			kind,
+			name
+		},
+		access: 'granted',
+		...more
+	}) as unknown as Opened;
+
+describe('the home page', () => {
+	const entries = [
+		opened('a', 'folder', 'docs'),
+		opened('b', 'folder', 'docs'),
+		opened('c', 'file', 'orders.csv'),
+		opened('d', 'folder', 'music', { access: 'prompt' }),
+		opened('e', 'folder', 'usb', { failed: 'gone', gone: true })
+	];
+
+	it('keys each tile by what it opens, two folders of one name two tiles', () => {
+		expect(homeRows(entries, true).map((r) => [r.path, r.type])).toEqual([
+			[HOME_TILES.examples, 'examples'],
+			[HOME_TILES.openFolder, 'open-folder'],
+			[HOME_TILES.openFiles, 'open-files'],
+			['a', 'folder'],
+			['b', 'folder'],
+			['d', 'folder'],
+			['e', 'folder'],
+			['c', 'csv']
+		]);
+		expect(homeRows([], false).map((r) => r.path)).not.toContain(
+			HOME_TILES.openFolder
+		);
+	});
+
+	it('names each tile, saying which the page may not read yet and why', () => {
+		const names = homeHints(entries).path?.values;
+		expect(names).toMatchObject({
+			[HOME_TILES.examples]: 'Examples',
+			a: 'docs',
+			b: 'docs',
+			c: 'orders.csv',
+			d: 'music · Click to reconnect',
+			e: 'usb · Not there'
+		});
+	});
+});

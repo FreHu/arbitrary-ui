@@ -39,6 +39,16 @@ export function homeRows(
 	];
 }
 
+/** Names an entry's tile: its name, and why the page can't read it yet where it can't. */
+function tileName(o: Opened): string {
+	const { name } = o.entry;
+	if (o.gone) return t('folders.tileClosed', { name, state: 'gone' });
+	if (o.failed) return t('folders.tileClosed', { name, state: 'failed' });
+	if (o.access !== 'granted')
+		return t('folders.tileClosed', { name, state: 'reconnect' });
+	return name;
+}
+
 /** Sets how the home page shows: big icons, each named as the reader knows it. */
 export function homeHints(opened: readonly Opened[]): Hints {
 	const hints = fileTableHints('large');
@@ -50,7 +60,7 @@ export function homeHints(opened: readonly Opened[]): Hints {
 				[HOME_TILES.examples]: t('folders.examples'),
 				[HOME_TILES.openFolder]: t('folders.openFolder'),
 				[HOME_TILES.openFiles]: t('app.openFiles'),
-				...Object.fromEntries(opened.map((o) => [o.entry.id, o.entry.name]))
+				...Object.fromEntries(opened.map((o) => [o.entry.id, tileName(o)]))
 			}
 		}
 	};

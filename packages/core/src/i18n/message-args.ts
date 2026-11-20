@@ -402,6 +402,7 @@ export interface MessageArgs {
 	'folders.rename': never;
 	'folders.renameTo': { name: string | number };
 	'folders.sizeColumn': never;
+	'folders.tileClosed': { name: string | number; state: 'failed' | 'gone' | 'reconnect' };
 	'folders.typeColumn': never;
 	'folders.unlisted': { names: string | number };
 	'group.aggregateOf': { aggregate: string | number; column: string | number };

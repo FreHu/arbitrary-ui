@@ -1441,6 +1441,10 @@ folders:
   # Banner over an opened folder's table when it has subfolders deeper than the app lists. {n} is
   # how many; {depth} how many levels down the app lists, e.g. 4.
   deeper: "{count, plural, one {{n} folder more than {depth} levels down isn't listed: open it as a folder of its own to see it} other {{n} folders more than {depth} levels down aren't listed: open one as a folder of its own to see it}}"
+  # Name under a home page tile of a folder or file the page can't read yet. {name} is its name;
+  # {state} is gone (moved, deleted or its drive taken away), failed (couldn't be read) or
+  # reconnect (the browser asks again before the page may read it, after a click).
+  tileClosed: "{state, select, gone {{name} · Not there} failed {{name} · Can't be read} reconnect {{name} · Click to reconnect} other {{name} · Click to reconnect}}"
 
 # Table view: toolbar, search, pager, column headings, footer totals, selection mode and grouped
 # (tree or comparison) rows.

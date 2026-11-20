@@ -161,6 +161,9 @@ export class Folders {
 	 */
 	#peekAsked = 0;
 
+	/** Remembers the home page's hints last put in the editor, to tell when its names changed; not state. */
+	#hintsShown: string | undefined;
+
 	/** Holds a file clicked in a folder's table, shown read-only beside it; `open` makes it the document. */
 	peek = $state.raw<{
 		at: { id: string; path: string };
@@ -371,8 +374,15 @@ export class Folders {
 				);
 			}
 			const body = this.#listingText(at);
-			if (body === untrack(() => this.host.text())) return;
-			this.host.updateListing(body, this.#hintsText(at));
+			// The home page's names change on their own: a folder reconnected, or found gone.
+			const hints = this.#hintsText(at);
+			if (
+				body === untrack(() => this.host.text())
+				&& hints === this.#hintsShown
+			)
+				return;
+			this.host.updateListing(body, hints);
+			this.#hintsShown = hints;
 			this.#shown = { ...at, text: body };
 		});
 	}
@@ -406,13 +416,14 @@ export class Folders {
 			dir,
 			mode
 		});
+		this.#hintsShown = this.#hintsText({
+			id,
+			dir,
+			mode
+		});
 		this.host.showListing(
 			body,
-			this.#hintsText({
-				id,
-				dir,
-				mode
-			}) ?? JSON.stringify(fileTableHints(mode), null, 2),
+			this.#hintsShown ?? JSON.stringify(fileTableHints(mode), null, 2),
 			baseName(dir) || this.name(id)
 		);
 		this.#shown = {

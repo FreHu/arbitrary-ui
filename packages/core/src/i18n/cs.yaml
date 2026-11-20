@@ -1342,6 +1342,18 @@ folders:
   # Banner over an opened folder's table when it has subfolders deeper than the app lists. {n} is
   # how many; {depth} how many levels down the app lists, e.g. 4.
   deeper: '{count, plural, one {{n} složka hlouběji než {depth} úrovně se nevypisuje: otevřete ji jako samostatnou složku} few {{n} složky hlouběji než {depth} úrovně se nevypisují: otevřete některou jako samostatnou složku} many {{n} složky hlouběji než {depth} úrovně se nevypisuje: otevřete některou jako samostatnou složku} other {{n} složek hlouběji než {depth} úrovně se nevypisuje: otevřete některou jako samostatnou složku}}'
+  # Name under a home page tile of a folder or file the page can't read yet. {name} is its name;
+  # {state} is gone (moved, deleted or its drive taken away), failed (couldn't be read) or
+  # reconnect (the browser asks again before the page may read it, after a click).
+  tileClosed: '{state, select, gone {{name} · Není k nalezení} failed {{name} · Nejde přečíst} reconnect {{name} · Kliknutím znovu připojíte} other {{name} · Kliknutím znovu připojíte}}'
+  # Button under an opened folder's table: asks for a name and makes an empty file of it there.
+  newFile: 'Nový soubor…'
+  # Question in the browser dialog that asks for the new file's name.
+  newFileName: 'Název nového souboru'
+  # Button under an opened folder's table: asks for a name and makes an empty subfolder of it there.
+  newFolder: 'Nová složka…'
+  # Question in the browser dialog that asks for the new folder's name.
+  newFolderName: 'Název nové složky'
 
 # Table view: toolbar, search, pager, column headings, footer totals, selection mode and grouped
 # (tree or comparison) rows.
