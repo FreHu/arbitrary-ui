@@ -582,6 +582,8 @@
 	"folders.newFolderName": "Názov nového priečinka",
 	"folders.open": "Otvoriť",
 	"folders.showBeside": "Zobraziť vedľa",
+	"folders.deleteConfirmPicked": "{count, plural, one {Zmazať vybraný súbor alebo priečinok so všetkým, čo obsahuje? Zmaže sa z disku, nepresunie sa do koša.} few {Zmazať {n} vybrané súbory a priečinky aj so všetkým, čo priečinky obsahujú? Zmažú sa z disku, nepresunú sa do koša.} many {Zmazať {n} vybraného súboru a priečinka aj so všetkým, čo priečinky obsahujú? Zmažú sa z disku, nepresunú sa do koša.} other {Zmazať {n} vybraných súborov a priečinkov aj so všetkým, čo priečinky obsahujú? Zmažú sa z disku, nepresunú sa do koša.}}",
+	"folders.forgetPicked": "Zabudnúť",
 	"table.before": "Predtým",
 	"table.calculated": "Vypočítané",
 	"table.calculatedHere": "Vypočítané tu, v dátach ako stĺpec nie je",

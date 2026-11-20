@@ -430,6 +430,12 @@
 	const commandsOn = (row: Row['key']) =>
 		pivot || !s.rowCommands ? [] : s.rowCommands([...path, row]);
 
+	/** Lists the host's commands on several picked rows at once. */
+	const pickedOn = (rows: readonly Row[]) =>
+		pivot || !s.pickedCommands || !rows.length
+			? []
+			: s.pickedCommands(rows.map((r) => [...path, r.key]));
+
 	/** Lists the host's commands on the right-clicked row, above the viewer's own. */
 	function hostRowItems(row: Row['key'] | undefined): MenuItem[] {
 		if (row === undefined) return [];
@@ -1134,6 +1140,13 @@
 			e.preventDefault();
 			return;
 		}
+		// The host's keys: on the picked rows together, else on the active row.
+		if (
+			sel.rows.length
+				? runKey(e, pickedOn(sel.rows))
+				: sel.activeRow && runKey(e, commandsOn(sel.activeRow.key))
+		)
+			return;
 		// On a focused button inside a cell, Enter presses the button.
 		const onControl = e.target !== grid;
 		const row = sel.activeRow;
@@ -1472,6 +1485,17 @@
 					>
 						{t('table.downloadCsv')}
 					</button>
+					<!-- The host's commands on the picked rows: delete them, forget them. -->
+					{#each pickedOn(sel.rows) as c (c.label)}
+						<button
+							class={BUTTON}
+							aria-keyshortcuts={c.key}
+							use:tooltip={c.key}
+							onclick={() => c.run()}
+						>
+							{c.label}
+						</button>
+					{/each}
 					<button
 						class={BUTTON}
 						disabled={!sel.selected.size}

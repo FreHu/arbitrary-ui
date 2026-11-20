@@ -1,4 +1,4 @@
-// Holds the questions asked before it changes a file in an opened folder.
+// Asks before a file or folder in an opened folder changes: its new name, a new one, a delete.
 import { listOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import { messageOf } from '@arbitrary-ui/core/infer/guards';

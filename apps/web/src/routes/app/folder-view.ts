@@ -1,9 +1,11 @@
 // Shows a folder in the preview as a table of its files: what each row's commands do, on its menu,
 // its keys and a click on its name.
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { isInFolder } from '@arbitrary-ui/core/input/folder-path';
 import type { Path } from '@arbitrary-ui/core/infer/hints';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import type {
+	PickedCommands,
 	RowCommand,
 	RowCommands
 } from '@arbitrary-ui/viewer/render/row-commands';
@@ -100,6 +102,65 @@ export function folderRowCommands(
 				const kind = folder ? 'folder' : 'file';
 				if (await confirmRemove(c.ws, c.id, path, kind))
 					await c.ws.remove(c.id, path);
+			})
+		});
+		return out;
+	};
+}
+
+/**
+ * Lists the commands on several rows picked at once, where the folder may be changed: duplicate them
+ * when all are files, delete them (Delete), asking once.
+ */
+export function folderPickedCommands(
+	rows: () => readonly FileRow[],
+	does: FolderDoes
+): PickedCommands {
+	return (paths) => {
+		const c = does.changes;
+		const picked = paths
+			.map((p) => rowAt(rows(), p))
+			.filter((r): r is FileRow => !!r);
+		if (!c || !picked.length) return [];
+		// A file or folder inside a picked folder goes with it.
+		const top = picked.filter(
+			(r) =>
+				!picked.some(
+					(o) => o !== r && o.files !== undefined && isInFolder(o.key, r.key)
+				)
+		);
+		const attempt = (work: () => Promise<unknown>) => () =>
+			inBackground(work().catch(c.failed));
+		const out: RowCommand[] = [];
+		if (top.every((r) => r.files === undefined))
+			out.push({
+				label: t('folders.duplicate'),
+				run: attempt(async () => {
+					for (const r of top) await c.ws.duplicate(c.id, r.key);
+				})
+			});
+		out.push({
+			label: t('folders.delete'),
+			key: 'Delete',
+			run: attempt(async () => {
+				if (top.length === 1) {
+					const [r] = top;
+					const kind = r.files === undefined ? 'file' : 'folder';
+					if (await confirmRemove(c.ws, c.id, r.key, kind))
+						await c.ws.remove(c.id, r.key);
+					return;
+				}
+				const n = top.length;
+				if (
+					!confirm(
+						t('folders.deleteConfirmPicked', {
+							count: n,
+							n: n.toLocaleString()
+						})
+					)
+				)
+					return;
+				for (const r of top) await c.ws.remove(c.id, r.key);
 			})
 		});
 		return out;

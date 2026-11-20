@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import type { Path } from '@arbitrary-ui/core/infer/hints';
 import type { RowCommand } from './row-commands';
-import { show } from './table-testing';
+import { show, table } from './table-testing';
 
 const files = [
 	{ path: 'orders.json', size: 120 },
@@ -103,6 +103,36 @@ describe("a host's commands on a row", () => {
 		} finally {
 			warns.mockRestore();
 		}
+	});
+
+	it('on rows picked, the selection bar offers the host’s commands on them all, their keys too', async () => {
+		const ran: Path[][] = [];
+		// More rows than a small table shows without a toolbar, whose Select rows this is.
+		const many = Array.from({ length: 6 }, (_, i) => ({
+			path: `f${i}.json`,
+			size: i
+		}));
+		await show(many, {}, undefined, {
+			rowCommands: () => [],
+			pickedCommands: (paths) => [
+				{
+					label: 'Delete…',
+					key: 'Delete',
+					run: () => ran.push(paths)
+				}
+			]
+		});
+		await page.getByRole('button', { name: 'Select rows' }).click();
+		await userEvent.keyboard('{ArrowDown} {Shift>}{ArrowDown}{/Shift}');
+		const button = page.getByRole('button', { name: 'Delete…' });
+		await expect.element(button).toHaveAttribute('aria-keyshortcuts', 'Delete');
+		await button.click();
+		table().focus();
+		await userEvent.keyboard('{Delete}');
+		expect(ran).toEqual([
+			[[0], [1]],
+			[[0], [1]]
+		]);
 	});
 
 	it('a click on the row’s link runs its Enter, a Shift-click its Shift+Enter, not the link', async () => {

@@ -27,6 +27,7 @@ import {
 } from '@arbitrary-ui/core/input/storage';
 import { togetherIn, type FileType } from '@arbitrary-ui/core/plugins';
 import type {
+	PickedCommands,
 	RowCommand,
 	RowCommands
 } from '@arbitrary-ui/viewer/render/row-commands';
@@ -57,8 +58,10 @@ import { changeFailed, promptCreate } from './file-actions';
 import {
 	EXAMPLES_FOLDER,
 	HOME_FOLDER,
+	folderPickedCommands,
 	folderRowCommands,
 	rowAt,
+	type FolderDoes,
 	type ShownFolder
 } from './folder-view';
 import { HOME_TILES, homeHints, homeRows } from './home';
@@ -331,11 +334,24 @@ export class Folders {
 	 * and forget on the home page; open, and change files in a folder; open in the examples.
 	 */
 	readonly rowCommands = $derived.by((): RowCommands | undefined => {
+		if (this.onShow?.id === HOME_FOLDER) return this.#homeCommands;
+		const does = this.#does;
+		return does && folderRowCommands(() => this.#shownRows, does);
+	});
+
+	/** Builds the commands on several rows picked at once: forget on the home page; duplicate and delete in a folder. */
+	readonly pickedCommands = $derived.by((): PickedCommands | undefined => {
+		if (this.onShow?.id === HOME_FOLDER) return this.#homePicked;
+		const does = this.#does;
+		return does && folderPickedCommands(() => this.#shownRows, does);
+	});
+
+	/** Holds what the rows of the folder on show (or the examples) do; none on the home page. */
+	readonly #does = $derived.by((): FolderDoes | undefined => {
 		const at = this.onShow;
-		if (!at) return undefined;
-		if (at.id === HOME_FOLDER) return this.#homeCommands;
+		if (!at || at.id === HOME_FOLDER) return undefined;
 		const { id, mode } = at;
-		return folderRowCommands(() => this.#shownRows, {
+		return {
 			open: (path, beside) =>
 				beside
 					? inBackground(this.peekAt(id, path))
@@ -346,10 +362,10 @@ export class Folders {
 				changes: {
 					ws: this.ws,
 					id,
-					failed: (e) => (this.failure = changeFailed(e))
+					failed: (e: unknown) => (this.failure = changeFailed(e))
 				}
 			})
-		});
+		};
 	});
 
 	/** Goes up a folder from the one on show, to the home page from an opened folder or the examples (Backspace). */
@@ -724,13 +740,37 @@ export class Folders {
 			{
 				label: t('folders.forget', { name: o.entry.name }),
 				key: 'Delete',
-				run: () => {
-					removeStarting(hintsKey(o.entry.id, ''));
-					inBackground(this.ws.forget(o.entry.id));
-				}
+				run: () => this.#forget([o])
 			}
 		];
 	};
+
+	/** Builds the commands on home page tiles picked at once: forget the folders and files among them (Delete). */
+	#homePicked: PickedCommands = (paths) => {
+		const opened = paths
+			.map((p) => this.ws.openedOf(rowAt(this.#shownRows, p)?.key))
+			.filter((o): o is Opened => !!o);
+		if (!opened.length) return [];
+		return [
+			{
+				label: t('folders.forgetPicked'),
+				key: 'Delete',
+				run: () => this.#forget(opened)
+			}
+		];
+	};
+
+	/** Forgets folders and files the reader opened, and what was kept for their tables; they stay on disk. */
+	#forget(opened: readonly Opened[]) {
+		inBackground(
+			(async () => {
+				for (const o of opened) {
+					removeStarting(hintsKey(o.entry.id, ''));
+					await this.ws.forget(o.entry.id);
+				}
+			})()
+		);
+	}
 
 	/** Lists the folder `dir` of `id` and those above it, the opened folder first, each one to show. */
 	#foldersTo = (id: string, dir: string) => {

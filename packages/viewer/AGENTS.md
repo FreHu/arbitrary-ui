@@ -33,7 +33,7 @@ Tables:
   - wide tables render a window of columns: `column-window.ts`, `column-window.svelte.ts`.
   - pinned columns: `pins.svelte.ts`.
 - rows (sort, filter, comparison marks): `row-view.svelte.ts`, `filters.svelte.ts`. selection: `selection.svelte.ts`. paging: `Pager.svelte`, `context.ts` (paging settings). search: `table-search.svelte.ts`.
-- filter UI: `FilterMenu.svelte` (column's filter), `FilterChips.svelte`. header + cell menu: `table-menu.ts`, `ContextMenu.svelte`. host's commands on a row (its menu, its keys, a click on its link; table + tiles): `row-commands.ts`. cell contents: `cells.ts`, `ellipsis.ts`, `RefLink.svelte`, `Chip.svelte`, `Sparkline.svelte`, `scale.ts` (colour scales on number columns).
+- filter UI: `FilterMenu.svelte` (column's filter), `FilterChips.svelte`. header + cell menu: `table-menu.ts`, `ContextMenu.svelte`. host's commands on a row (its menu, its keys, a click on its link; table + tiles), and on rows picked together (selection bar): `row-commands.ts`. cell contents: `cells.ts`, `ellipsis.ts`, `RefLink.svelte`, `Chip.svelte`, `Sparkline.svelte`, `scale.ts` (colour scales on number columns).
 - what a table counts (hinted filters, totals, date groups), shared with `report.ts`: `table-figures.ts`. totals: `TotalsRow.svelte`. grouping: `GroupedTable.svelte`, `GroupToolbar.svelte`. charts under a table: `TableCharts.svelte`, `table-charts.svelte.ts`, `scatter-points.ts`.
 - comparisons + diffs: `comparison.ts` (what is marked), `comparison-rules.svelte.ts`, `CompareMenu.svelte`, `CopyDifferences.svelte`, `DiffView.svelte`.
 - save what reader changed to the hints: `view-edits.ts` (the edits), `view-edits-offer.svelte.ts` (a view offers its edits), `SaveViewBar.svelte`.

@@ -48,7 +48,7 @@
 		type LinkHow,
 		type OpenLink
 	} from './links';
-	import type { RowCommands } from './row-commands';
+	import type { PickedCommands, RowCommands } from './row-commands';
 	import { inBackground } from './in-background';
 	import { toast } from './toast';
 	import { urlFragment, urlPath } from '@arbitrary-ui/core/input/folder-path';
@@ -84,6 +84,7 @@
 		onviewedits,
 		openLink,
 		rowCommands,
+		pickedCommands,
 		atHeading,
 		class: className = ''
 	}: {
@@ -144,6 +145,8 @@
 		openLink?: OpenLink;
 		/** Gives the host's commands on a table's or tiles' row: first in its menu, on their keys, on its link. */
 		rowCommands?: RowCommands;
+		/** Gives the host's commands on several picked rows: the selection bar's, and their keys. */
+		pickedCommands?: PickedCommands;
 		/** Holds the heading a link named in the file it opened (`install`): brought into view once it shows. */
 		atHeading?: { fragment: string };
 		/** Sets classes on the preview's root: where a theme's background reaches. */
@@ -284,6 +287,9 @@
 		},
 		get rowCommands() {
 			return rowCommands;
+		},
+		get pickedCommands() {
+			return pickedCommands;
 		}
 	};
 	setSettings(rendering);

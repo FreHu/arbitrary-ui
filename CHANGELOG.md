@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-20
 
+- Several files picked in a folder's table (Select rows) are duplicated or deleted at once, asked about once; picked home page tiles are forgotten together.
 - A folder's files take a file manager's keys: Enter opens, Shift+Enter the other way, F2 renames, Delete deletes, Backspace goes up; the menu names each key.
 - A folder holding one file shows it as a row of its table, with its menu, not as that file's details.
 - A folder's table is never data in the editor, and keeps how you sorted, grouped and arranged it, per folder, in this browser.

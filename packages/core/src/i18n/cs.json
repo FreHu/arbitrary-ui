@@ -582,6 +582,8 @@
 	"folders.newFolderName": "Název nové složky",
 	"folders.open": "Otevřít",
 	"folders.showBeside": "Zobrazit vedle",
+	"folders.deleteConfirmPicked": "{count, plural, one {Smazat vybraný soubor nebo složku se vším, co obsahuje? Smaže se z disku, nepřesune se do koše.} few {Smazat {n} vybrané soubory a složky i se vším, co složky obsahují? Smažou se z disku, nepřesunou se do koše.} many {Smazat {n} vybraného souboru a složky i se vším, co složky obsahují? Smažou se z disku, nepřesunou se do koše.} other {Smazat {n} vybraných souborů a složek i se vším, co složky obsahují? Smažou se z disku, nepřesunou se do koše.}}",
+	"folders.forgetPicked": "Zapomenout",
 	"table.before": "Předtím",
 	"table.calculated": "Vypočteno",
 	"table.calculatedHere": "Vypočteno zde, v datech jako sloupec není",

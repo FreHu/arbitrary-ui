@@ -582,6 +582,8 @@
 	"folders.newFolderName": "Name of the new folder",
 	"folders.open": "Open",
 	"folders.showBeside": "Show beside",
+	"folders.deleteConfirmPicked": "{count, plural, one {Delete the picked file or folder, and everything in it? It's deleted from disk, not moved to the recycle bin.} other {Delete the {n} picked files and folders, and everything in the folders? They're deleted from disk, not moved to the recycle bin.}}",
+	"folders.forgetPicked": "Forget",
 	"table.before": "Before",
 	"table.calculated": "Calculated",
 	"table.calculatedHere": "Calculated here, not in the data as a column",

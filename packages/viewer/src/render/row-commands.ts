@@ -20,6 +20,12 @@ export interface RowCommand {
 export type RowCommands = (path: Path) => RowCommand[];
 
 /**
+ * Lists what a host can do with several rows picked at once (`[[3], [5]]`): in the table's selection
+ * bar, and on their keys while rows are picked. One command for them all, so a delete asks once.
+ */
+export type PickedCommands = (paths: Path[]) => RowCommand[];
+
+/**
  * Lists the keys the table and tiles keep for themselves (moving, menus, selecting, leaving): a host
  * command naming one is left off it, and the console says so once (keyFor).
  */

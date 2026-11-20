@@ -271,6 +271,27 @@ describe('a folder', { timeout: 60_000 }, () => {
 		}
 	});
 
+	it('deletes the files picked together, asking once', async () => {
+		await rememberFolder({ ...FILES, 'notes/old.json': '[]' });
+		await openApp({ folder: 'page-spec', dir: 'notes' });
+		const sure = vi.spyOn(window, 'confirm').mockReturnValue(true);
+		try {
+			await page.getByRole('button', { name: 'Select rows' }).click();
+			await userEvent.keyboard('{ArrowDown} {Shift>}{ArrowDown}{/Shift}');
+			await page.getByRole('button', { name: 'Delete…' }).click();
+			await expect
+				.element(page.getByRole('link', { name: 'plan.json' }))
+				.not.toBeInTheDocument();
+			await expect
+				.element(page.getByRole('link', { name: 'old.json' }))
+				.not.toBeInTheDocument();
+			expect(sure).toHaveBeenCalledOnce();
+			expect(String(sure.mock.calls[0][0])).toContain('2 picked');
+		} finally {
+			sure.mockRestore();
+		}
+	});
+
 	it('is no text in the editor, and keeps a column sorted for the next time it shows', async () => {
 		await rememberFolder(FILES);
 		await openApp({ folder: 'page-spec' });

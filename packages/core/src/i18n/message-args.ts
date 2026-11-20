@@ -389,6 +389,7 @@ export interface MessageArgs {
 	'folders.deeper': { count: number; depth: string | number; n: string | number };
 	'folders.delete': never;
 	'folders.deleteConfirm': { kind: 'file' | 'folder'; name: string | number };
+	'folders.deleteConfirmPicked': { count: number; n: string | number };
 	'folders.deleteConfirmWith': { name: string | number; others: string | number };
 	'folders.duplicate': never;
 	'folders.examples': never;
@@ -396,6 +397,7 @@ export interface MessageArgs {
 	'folders.filesColumn': never;
 	'folders.folderColumn': never;
 	'folders.forget': { name: string | number };
+	'folders.forgetPicked': never;
 	'folders.nameInvalid': never;
 	'folders.nameTaken': { name: string | number };
 	'folders.newFile': never;

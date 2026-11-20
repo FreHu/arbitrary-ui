@@ -2050,6 +2050,7 @@
 								() => ({ failed: true })
 							: openLinkedFile}
 						rowCommands={folders.rowCommands}
+						pickedCommands={folders.pickedCommands}
 						atHeading={linkedHeading}
 						hints={settings.hints}
 						format={settings.format}

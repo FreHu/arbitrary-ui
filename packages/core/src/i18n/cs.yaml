@@ -1358,6 +1358,11 @@ folders:
   open: 'Otevřít'
   # Menu item on a file in a folder's table: shows it read-only beside the table, which stays.
   showBeside: 'Zobrazit vedle'
+  # Question before deleting several files and folders picked in a folder's table, in a browser
+  # dialog with OK and Cancel. {n} is how many were picked.
+  deleteConfirmPicked: '{count, plural, one {Smazat vybraný soubor nebo složku se vším, co obsahuje? Smaže se z disku, nepřesune se do koše.} few {Smazat {n} vybrané soubory a složky i se vším, co složky obsahují? Smažou se z disku, nepřesunou se do koše.} many {Smazat {n} vybraného souboru a složky i se vším, co složky obsahují? Smažou se z disku, nepřesunou se do koše.} other {Smazat {n} vybraných souborů a složek i se vším, co složky obsahují? Smažou se z disku, nepřesunou se do koše.}}'
+  # Button in the selection bar over the home page's tiles: removes the picked folders and files from the home page; they stay on disk. A verb.
+  forgetPicked: 'Zapomenout'
 
 # Table view: toolbar, search, pager, column headings, footer totals, selection mode and grouped
 # (tree or comparison) rows.

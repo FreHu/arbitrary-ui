@@ -8,7 +8,7 @@ import { uninstall } from '@arbitrary-ui/core/plugins';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 import { install, type ViewerPlugin } from '../plugins';
 import Preview from './Preview.svelte';
-import type { RowCommands } from './row-commands';
+import type { PickedCommands, RowCommands } from './row-commands';
 import type { OpenLink } from './links';
 import { renderView } from './render-once.svelte';
 // Loads the page's stylesheet (the reset, fonts, hook classes), so cells lay out and align as they do there.
@@ -23,6 +23,7 @@ export async function show(
 		onviewedits?: (edits: HintEdit[]) => void;
 		log?: boolean;
 		rowCommands?: RowCommands;
+		pickedCommands?: PickedCommands;
 		openLink?: OpenLink;
 	} = {}
 ) {
