@@ -2495,7 +2495,7 @@
 		}
 
 		.group-cell {
-			padding-block: 0.25rem;
+			padding-block: 0.125rem;
 			padding-right: 0.75rem;
 			border-bottom: 1px solid var(--color-line-faint);
 			background-color: color-mix(
@@ -2507,8 +2507,10 @@
 		.group-toggle {
 			position: sticky;
 			display: inline-flex;
-			align-items: baseline;
+			align-items: center;
 			gap: 0.375rem;
+			/* WCAG 2.5.8's least target, whatever the rows around it. */
+			min-height: 1.5rem;
 			text-align: left;
 		}
 		.group-chevron {
