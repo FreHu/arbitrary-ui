@@ -224,12 +224,12 @@
 					})
 				};
 			}
-			return {
-				text:
-					e?.as === 'base64'
-						? t('value.encodedBase64Json')
-						: t('value.jsonStringBadge')
-			};
+			if (e?.as === 'base64')
+				return {
+					text: t('value.encodedBase64Json'),
+					title: t('value.decodedInCode')
+				};
+			return { text: t('value.jsonStringBadge') };
 		}
 	);
 </script>
@@ -429,22 +429,47 @@
 	{:else if f.kind === 'json'}
 		<div class="au-json-string json-string">
 			<div class="encoding-row">
-				<span
-					class={['badge', 'encoding', badge.warn ? 'warn' : ['info', 'kind']]}
-					use:tooltip={badge.title}
-				>
+				{#snippet badgeText()}
 					{#if badge.warn}
 						<CutMark />
 					{/if}
 					{badge.text}
-				</span>
+				{/snippet}
 				{#if f.encoded}
-					<button
-						class="link more"
+					<!-- The badge shows the value as the file writes it, and hides it again. A span acting
+					     as the button: a <button> centres its content its own way, which moves the pill
+					     off the line the badge's own rules align it to. -->
+					<span
+						class={[
+							'badge',
+							'encoding',
+							'raw-toggle',
+							badge.warn ? 'warn' : ['info', 'kind']
+						]}
+						role="button"
+						tabindex="0"
+						aria-pressed={showFull}
+						use:tooltip={badge.title}
 						onclick={() => (showFull = !showFull)}
+						onkeydown={(e) => {
+							if (e.key !== 'Enter' && e.key !== ' ') return;
+							e.preventDefault();
+							showFull = !showFull;
+						}}
 					>
-						{showFull ? t('value.hideRaw') : t('value.showRaw')}
-					</button>
+						{@render badgeText()}
+					</span>
+				{:else}
+					<span
+						class={[
+							'badge',
+							'encoding',
+							badge.warn ? 'warn' : ['info', 'kind']
+						]}
+						use:tooltip={badge.title}
+					>
+						{@render badgeText()}
+					</span>
 				{/if}
 			</div>
 			{#if f.encoded && showFull}
@@ -667,8 +692,17 @@
 		.encoding :global(.line-icon) {
 			margin-inline-end: 0.25rem;
 		}
-		.encoding-row .more {
-			margin-left: 0;
+		/* A badge that shows the raw text: pressable, pressed while it shows. */
+		.raw-toggle {
+			cursor: pointer;
+			@media (hover: hover) {
+				&:hover {
+					filter: brightness(0.95);
+				}
+			}
+			&[aria-pressed='true'] {
+				box-shadow: inset 0 0 0 1px currentColor;
+			}
 		}
 		.opened > .copy {
 			position: absolute;

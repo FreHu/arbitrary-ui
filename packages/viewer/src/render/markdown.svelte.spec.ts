@@ -143,6 +143,14 @@ describe('markdown', () => {
 			.element(page.getByRole('img', { name: /cut here/ }))
 			.toBeVisible();
 		expect(document.querySelectorAll('.au-cut-value')).toHaveLength(1);
+		// The badge shows the value as written, and hides it again.
+		const badge = page.getByRole('button', { name: 'JSON, cut short' });
+		await badge.click();
+		await expect.element(badge).toHaveAttribute('aria-pressed', 'true');
+		expect(document.querySelector('.raw')?.textContent).toContain(sample);
+		await badge.click();
+		await expect.element(badge).toHaveAttribute('aria-pressed', 'false');
+		expect(document.querySelector('.raw')).toBeNull();
 	});
 
 	it('colours a query held in a string once it is opened', async () => {

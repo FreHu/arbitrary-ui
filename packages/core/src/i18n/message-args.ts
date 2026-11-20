@@ -716,7 +716,6 @@ export interface MessageArgs {
 	'value.encodedJwt': never;
 	'value.fieldKind': { kind: 'bool' | 'chip' | 'code' | 'colour' | 'date' | 'duration' | 'email' | 'id' | 'link' | 'list' | 'money' | 'number' | 'object' | 'picture' | 'text' };
 	'value.hidePositions': never;
-	'value.hideRaw': never;
 	'value.imageNotLoaded': { url: string | number };
 	'value.imageNotLoadedSetting': { url: string | number };
 	'value.jsonStringAsWritten': never;
@@ -762,7 +761,6 @@ export interface MessageArgs {
 	'value.showMoreOf': { n: string | number; step: string | number };
 	'value.showPositions': never;
 	'value.showPositionsTitle': never;
-	'value.showRaw': never;
 	'value.sparkline': { count: number; first: string | number; last: string | number; max: string | number; min: string | number };
 	'value.week': { week: string | number; year: string | number };
 	'value.yes': never;

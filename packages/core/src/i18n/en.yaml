@@ -1717,13 +1717,13 @@ value:
   # The same badge, when the JSON was encoded as base64. base64 and JSON stay as is.
   cutBase64JsonBadge: 'base64 JSON, cut short'
   # Tooltip on that badge.
-  cutJsonTitle: 'This JSON stops partway: whatever produced the value cut off the rest. It is shown closed where it stops'
+  cutJsonTitle: 'This JSON stops partway: whatever produced the value cut off the rest. It is shown closed where it stops. Click to show it as written'
   # Tooltip on the warning mark beside the one value in cut-short JSON that the cut fell inside.
   cutValue: 'The JSON was cut here: this value may be incomplete'
   # Tooltip on the warning mark beside the decoded start of base64 JSON that arrived cut short
   # (it ended in …). base64 and JSON stay as is.
   base64CutShort: 'Only the start of this base64 JSON is here: whatever produced the value cut off the rest'
-  # Tooltip on the "base64 JSON" badge in code: a string literal shown decoded. base64 stays as is.
+  # Tooltip on a "base64 JSON" badge, in code or over a value shown decoded; a click shows the base64. base64 stays as is.
   decodedInCode: 'Decoded so you can read it: the file has it as base64. Click to show it as written'
   # Name of an encoding in a column description. JWT (JSON Web Token) stays as is.
   encodedJwt: 'JWT'
@@ -1735,8 +1735,6 @@ value:
   # The same, where the display settings can turn images from the web on. The setting is quoted
   # as its checkbox reads.
   imageNotLoadedSetting: 'An image on the web, not loaded. To show such images here, turn on “Load media from URLs in opened files” in the settings. Opens in your browser: {url}'
-  # Small link after a decoded value; hides the original encoded text. Lowercase on purpose.
-  hideRaw: 'hide raw'
   # Tooltip: a text that looks like JSON is displayed as plain text, not parsed.
   jsonStringAsWritten: 'A JSON string, shown as written'
   # Badge on a text cell that contains JSON written as a string; JSON stays as is.
@@ -1745,7 +1743,7 @@ value:
   # as is.
   jwtBadge: 'JWT · {alg}'
   # Tooltip on a JWT badge. {header} is a small JSON object, e.g. {"alg":"HS256"}; JWT stays as is.
-  jwtTitle: 'JSON Web Token payload. Header: {header}. The signature is not checked.'
+  jwtTitle: 'JSON Web Token payload. Header: {header}. The signature is not checked. Click to show it as written.'
   # Heading of the first column of a table built from an object's keys. {prefix} is the part all
   # keys start with, e.g. "user_"; the ellipsis follows it.
   keyColumn: 'Key: {prefix}…'
@@ -1906,8 +1904,6 @@ value:
   showPositions: 'Show positions'
   # Tooltip of the same toggle: position is the item's index in the list.
   showPositionsTitle: "Show each item's position"
-  # Small link after a decoded value; shows the original encoded text. Lowercase on purpose.
-  showRaw: 'raw'
   # Screen-reader-only description of a small line chart. {count} is the number of values; {first},
   # {last}, {min}, {max} are formatted values, e.g. $12.50.
   sparkline: '{count, plural, one {# value} other {# values}} from {first} to {last}, between {min} and {max}'

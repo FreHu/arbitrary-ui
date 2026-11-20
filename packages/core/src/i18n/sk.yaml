@@ -1625,7 +1625,7 @@ value:
   # The same badge, when the JSON was encoded as base64. base64 and JSON stay as is.
   cutBase64JsonBadge: 'base64 JSON, odseknutý'
   # Tooltip on that badge.
-  cutJsonTitle: 'Tento JSON končí v polovici: zvyšok odrezalo to, čo hodnotu vytvorilo. Je zobrazený uzavretý tam, kde končí'
+  cutJsonTitle: 'Tento JSON končí v polovici: zvyšok odrezalo to, čo hodnotu vytvorilo. Je zobrazený uzavretý tam, kde končí. Kliknutím ho ukážete, ako je zapísaný'
   # Tooltip on the warning mark beside the one value in cut-short JSON that the cut fell inside.
   cutValue: 'Tu bol JSON odseknutý: táto hodnota nemusí byť úplná'
   # Tooltip on the warning mark beside the decoded start of base64 JSON that arrived cut short
@@ -1643,8 +1643,6 @@ value:
   # The same, where the display settings can turn images from the web on. The setting is quoted
   # as its checkbox reads.
   imageNotLoadedSetting: 'Obrázok na webe, nenačítaný. Aby sa také obrázky zobrazovali tu, zapnite v nastaveniach „Načítavať médiá z adries URL v otvorených súboroch“. Otvorí sa v prehliadači: {url}'
-  # Small link after a decoded value; hides the original encoded text. Lowercase on purpose.
-  hideRaw: 'skryť pôvodné'
   # Tooltip: a text that looks like JSON is displayed as plain text, not parsed.
   jsonStringAsWritten: 'Reťazec JSON, zobrazený tak, ako je zapísaný'
   # Badge on a text cell that contains JSON written as a string; JSON stays as is.
@@ -1653,7 +1651,7 @@ value:
   # as is.
   jwtBadge: 'JWT · {alg}'
   # Tooltip on a JWT badge. {header} is a small JSON object, e.g. {"alg":"HS256"}; JWT stays as is.
-  jwtTitle: 'Obsah tokenu JSON Web Token. Hlavička: {header}. Podpis sa neoveruje.'
+  jwtTitle: 'Obsah tokenu JSON Web Token. Hlavička: {header}. Podpis sa neoveruje. Kliknutím ho ukážete, ako je zapísaný.'
   # Heading of the first column of a table built from an object's keys. {prefix} is the part all
   # keys start with, e.g. "user_"; the ellipsis follows it.
   keyColumn: 'Kľúč: {prefix}…'
@@ -1794,8 +1792,6 @@ value:
   showPositions: 'Zobraziť pozície'
   # Tooltip of the same toggle: position is the item's index in the list.
   showPositionsTitle: 'Zobraziť pozíciu každej položky'
-  # Small link after a decoded value; shows the original encoded text. Lowercase on purpose.
-  showRaw: 'pôvodné'
   # Screen-reader-only description of a small line chart. {count} is the number of values; {first},
   # {last}, {min}, {max} are formatted values, e.g. $12.50.
   sparkline: '{count, plural, one {# hodnota} few {# hodnoty} other {# hodnôt}} od {first} do {last}, v rozmedzí {min} až {max}'
