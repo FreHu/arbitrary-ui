@@ -46,6 +46,17 @@ function delimiterOf(text: string): string | undefined {
 /** Tells whether a row is one Papa's `skipEmptyLines: 'greedy'` drops; it joins every row to ask. */
 const isBlankRow = (row: string[]) => row.every((c) => !c.trim());
 
+/**
+ * Reads the last cell of a file cut off inside a quoted field as the text it holds: Papa drops the
+ * opening quote of a field never closed but leaves its quotes doubled (`{""at"":""…`). A quoted
+ * field runs to the file's end once it isn't closed, so it is always the last row's last cell.
+ */
+function unquoteCutField(rows: string[][]) {
+	const last = rows.at(-1);
+	if (last?.length)
+		last[last.length - 1] = last[last.length - 1].replaceAll('""', '"');
+}
+
 /** Returns the cells as written, the header apart and blank rows left out: one row each of `rows`. */
 export function delimitedCells(text: string): {
 	head: string[];
@@ -56,6 +67,8 @@ export function delimitedCells(text: string): {
 	const result = Papa.parse<string[]>(input, {
 		delimiter: delimiterOf(input)
 	});
+	if (result.errors.some((e) => e.code === 'MissingQuotes'))
+		unquoteCutField(result.data);
 	// Copied only to drop blank rows; most files have none, and the header comes off in place.
 	const body = result.data.some(isBlankRow)
 		? result.data.filter((r) => !isBlankRow(r))

@@ -24,8 +24,17 @@ declare module 'papaparse' {
 		step?: (row: { data: T; meta: Meta }, parser: Parser) => void;
 	}
 
+	/** Describes a problem found while parsing: `MissingQuotes` is a quoted field never closed. */
+	interface ParseError {
+		type: string;
+		code: string;
+		/** Holds the row it was found in, counted from 0. */
+		row?: number;
+	}
+
 	interface ParseResult<T> {
 		data: T[];
+		errors: ParseError[];
 		meta: Meta;
 	}
 

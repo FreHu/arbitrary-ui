@@ -15,6 +15,16 @@ const withoutBomForSpec = (text: string) =>
 	text.startsWith(BOM) ? text.slice(1) : text;
 
 describe('parseDelimited', () => {
+	it('reads the last cell of a file cut off inside its quotes as the text it holds', () => {
+		const { rows } = parseDelimited(
+			'id,fact\n926,"{""by"":""support""}"\n946,"{""by"":""customer"",""quote"":""There was no man'
+		);
+		expect(rows).toEqual([
+			{ id: 926, fact: '{"by":"support"}' },
+			{ id: 946, fact: '{"by":"customer","quote":"There was no man' }
+		]);
+	});
+
 	it('rows keyed by the header; columns convert only when every value agrees', () => {
 		const { rows, delimiter } = parseDelimited(
 			`${BOM}id,zip,amount,paid,note,placed\n`
