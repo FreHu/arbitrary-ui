@@ -380,6 +380,22 @@ describe('a folder', { timeout: 60_000 }, () => {
 			.toBeVisible();
 	});
 
+	it('a tile whose folder is gone says so in a note that goes by itself, not a banner that stays', async () => {
+		await rememberFolder(FILES);
+		const root = await navigator.storage.getDirectory();
+		await root.removeEntry('page-spec', { recursive: true });
+		await openApp();
+		await page.getByRole('link', { name: 'page-spec' }).click();
+		await expect
+			.poll(() => document.querySelector('.au-toast')?.textContent ?? '')
+			.toContain("isn't where it was");
+		// In a warning's colours, as a banner of it was.
+		expect(
+			document.querySelector('.au-toast')?.classList.contains('warn')
+		).toBe(true);
+		expect(document.querySelector('.banner')).toBeNull();
+	});
+
 	it('forgets the home page tiles picked together; they stay on disk', async () => {
 		await rememberFolder({ 'one.json': '[1]' });
 		await rememberFolder(

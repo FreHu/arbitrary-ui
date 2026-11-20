@@ -5,6 +5,7 @@
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { Hints, Path } from '@arbitrary-ui/core/infer/hints';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
+import { toast } from '@arbitrary-ui/viewer/render/toast';
 import type { RowCommand } from '@arbitrary-ui/viewer/render/row-commands';
 import {
 	fileTableHints,
@@ -99,7 +100,8 @@ export function homeKind(h: KindHost): FolderKind {
 		if (o.access !== 'granted' || o.failed) {
 			const view = await h.ws.reconnect(id);
 			const why = view && whyClosed(view);
-			if (why) return h.fail(why);
+			// A note that goes by itself: the tile's mark keeps saying why.
+			if (why) return toast(why, undefined, { tone: 'warn' });
 		}
 		if (kind === 'folder') h.show(id, '');
 		else await h.host.openDoc({ id });

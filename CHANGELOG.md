@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-20
 
+- Opening a home page tile whose folder isn't there says so in a warning note that goes by itself, not a banner that stays.
 - A note at the bottom of the window is in the colours of what it says: a warning amber, a failure red, as a banner of it is.
 - A home page tile whose folder isn't there, can't be read or needs a click shows it as a small icon with the reason on hover, its name left as it is.
 - Beside a folder the layout menu offers only what can show: the folder's pane is its preview, the other the clicked file or nothing.
