@@ -1,6 +1,5 @@
 // Shows a folder in the preview as a table of its files: what its links and rows do.
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import { joinPath } from '@arbitrary-ui/core/input/folder-path';
 import { isBinaryFile } from '@arbitrary-ui/core/input/sidecar';
@@ -9,7 +8,11 @@ import type { RowActions } from '@arbitrary-ui/viewer/render/context';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import type { LinkHow, LinkOpened } from '@arbitrary-ui/viewer/render/links';
 import type { MenuItem } from '@arbitrary-ui/viewer/render/menu';
-import { type FolderMode, type Listed } from '#web/workspace/listing.ts';
+import {
+	type FileRow,
+	type FolderMode,
+	type Listed
+} from '#web/workspace/listing.ts';
 import type { Workspace } from '#web/workspace/workspace.svelte.ts';
 import { confirmRemove, promptRename } from './file-actions';
 
@@ -31,22 +34,12 @@ const isFolder = (listed: Listed, path: string) =>
 	listed.files.some((f) => f.path.startsWith(`${path}/`))
 	|| !!listed.emptyDirs?.some((d) => d === path || d.startsWith(`${path}/`));
 
-/** Finds what a row names, from the opened folder's root: the document's rows, as shown. */
-function rowTarget(
-	doc: unknown,
-	rowPath: Path,
-	dir: string
-): { path: string; kind: 'file' | 'folder' } | undefined {
-	const row =
-		Array.isArray(doc) && typeof rowPath[0] === 'number'
-			? doc[rowPath[0]]
-			: undefined;
-	if (!isPlainObject(row) || typeof row.path !== 'string') return undefined;
-	return {
-		path: joinPath(dir, row.path),
-		kind: row.files === undefined ? 'file' : 'folder'
-	};
-}
+/** Finds the row the table names by `rowPath`, its place among the rows it was given. */
+export const rowAt = (
+	rows: readonly FileRow[],
+	rowPath: Path
+): FileRow | undefined =>
+	typeof rowPath[0] === 'number' ? rows[rowPath[0]] : undefined;
 
 /**
  * A path link in the listing (`exports/my%20orders.json`, from the folder on show) opens its
@@ -83,15 +76,16 @@ export function openInFolder(
 export function folderRowActions(
 	ws: Workspace,
 	at: ShownFolder,
-	doc: () => unknown,
+	rows: () => readonly FileRow[],
 	failed: (e: unknown) => void
 ): RowActions {
 	const attempt = (work: () => Promise<unknown>) => () =>
 		inBackground(work().catch(failed));
 	return (rowPath) => {
-		const target = rowTarget(doc(), rowPath, at.dir);
-		if (!target) return [];
-		const { path, kind } = target;
+		const row = rowAt(rows(), rowPath);
+		if (!row) return [];
+		const path = row.key;
+		const kind = row.files === undefined ? 'file' : 'folder';
 		const items: MenuItem[] = [
 			{
 				label: t('folders.rename'),

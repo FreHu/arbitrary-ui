@@ -40,6 +40,7 @@ import {
 	folderRows,
 	readDetails,
 	type FileDetails,
+	type FileRow,
 	type FolderMode,
 	type Listed
 } from '#web/workspace/listing.ts';
@@ -55,6 +56,7 @@ import {
 	EXAMPLES_FOLDER,
 	HOME_FOLDER,
 	folderRowActions,
+	rowAt,
 	type ShownFolder
 } from './folder-view';
 import { HOME_TILES, homeHints, homeRows } from './home';
@@ -82,8 +84,6 @@ export interface PeekRead {
 export interface FoldersHost {
 	/** Returns the editor's text. */
 	text(): string;
-	/** Returns the document as read from the text. */
-	parsed(): unknown;
 	/** Returns the example the editor holds, '' for none. */
 	exampleId(): string;
 	/** Shows a folder's rows with `hints` in place of what showed, the document named `name`; the editor's text stays out of it. */
@@ -191,6 +191,8 @@ export class Folders {
 	 */
 	#peekAsked = 0;
 
+	/** Holds the rows the table shows: a row the table names by its place is found here; not state. */
+	#shownRows: FileRow[] = [];
 	/** Remembers the rows last shown, as JSON, to tell when a relist changed them; not state. */
 	#rowsShown: string | undefined;
 	/** Remembers the hints last shown, to tell when the home page's names changed; not state. */
@@ -330,7 +332,7 @@ export class Folders {
 		return folderRowActions(
 			this.ws,
 			at,
-			() => this.host.parsed(),
+			() => this.#shownRows,
 			(e) => (this.failure = changeFailed(e))
 		);
 	});
@@ -417,12 +419,13 @@ export class Folders {
 					})
 				);
 			}
-			const rows = this.#rows(at);
+			const rows = this.#rowsOf(at);
 			const json = JSON.stringify(rows);
 			// The home page's names change on their own: a folder reconnected, or found gone.
 			const hints = this.#hintsText(at);
 			if (json === this.#rowsShown && hints === this.#hintsShown) return;
 			this.#rowsShown = json;
+			this.#shownRows = rows;
 			this.#hintsShown = hints;
 			this.host.updateListing(rows, hints);
 		});
@@ -484,7 +487,8 @@ export class Folders {
 			dir,
 			mode
 		};
-		const rows = this.#rows(at);
+		const rows = this.#rowsOf(at);
+		this.#shownRows = rows;
 		this.#rowsShown = JSON.stringify(rows);
 		this.#hintsShown = this.#hintsText(at);
 		this.host.showListing(
@@ -660,7 +664,7 @@ export class Folders {
 		layered(this.#baseHints(at), load(hintsKey(at.id, at.dir)));
 
 	/** Lists the rows the table shows: the home page's tiles, or the folder's files in its mode. */
-	#rows = ({ id, dir, mode }: ShownFolder) =>
+	#rowsOf = ({ id, dir, mode }: ShownFolder): FileRow[] =>
 		id === HOME_FOLDER
 			? homeRows(this.ws.opened, supported())
 			: folderRows(
@@ -693,13 +697,8 @@ export class Folders {
 	}
 
 	/** Builds a home page tile's menu: forgetting what the reader opened, which stays on disk. */
-	#homeRowActions: RowActions = ([i]) => {
-		const parsed = this.host.parsed();
-		const row =
-			Array.isArray(parsed) && typeof i === 'number' ? parsed[i] : undefined;
-		const o = this.ws.openedOf(
-			isPlainObject(row) && typeof row.path === 'string' ? row.path : undefined
-		);
+	#homeRowActions: RowActions = (rowPath) => {
+		const o = this.ws.openedOf(rowAt(this.#shownRows, rowPath)?.key);
 		if (!o) return [];
 		return [
 			{

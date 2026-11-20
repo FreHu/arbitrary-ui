@@ -828,7 +828,6 @@
 		ws,
 		{
 			text: () => text,
-			parsed: () => parsed,
 			exampleId: () => exampleId,
 			showListing: (rows, hints, name) => {
 				ws.current = undefined;

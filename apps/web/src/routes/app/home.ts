@@ -26,13 +26,32 @@ export function homeRows(
 	const kind = (k: 'file' | 'folder') =>
 		opened.filter((o) => o.entry.kind === k);
 	return [
-		{ path: HOME_TILES.examples, type: HOME_TILES.examples },
+		{
+			key: HOME_TILES.examples,
+			path: HOME_TILES.examples,
+			type: HOME_TILES.examples
+		},
 		...(canOpenFolder
-			? [{ path: HOME_TILES.openFolder, type: HOME_TILES.openFolder }]
+			? [
+					{
+						key: HOME_TILES.openFolder,
+						path: HOME_TILES.openFolder,
+						type: HOME_TILES.openFolder
+					}
+				]
 			: []),
-		{ path: HOME_TILES.openFiles, type: HOME_TILES.openFiles },
-		...kind('folder').map((o) => ({ path: o.entry.id, type: 'folder' })),
+		{
+			key: HOME_TILES.openFiles,
+			path: HOME_TILES.openFiles,
+			type: HOME_TILES.openFiles
+		},
+		...kind('folder').map((o) => ({
+			key: o.entry.id,
+			path: o.entry.id,
+			type: 'folder'
+		})),
 		...kind('file').map((o) => ({
+			key: o.entry.id,
 			path: o.entry.id,
 			type: typeOf(o.entry.name)
 		}))

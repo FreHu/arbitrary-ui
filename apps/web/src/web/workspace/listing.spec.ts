@@ -49,6 +49,19 @@ describe("a folder's files as rows", () => {
 		).toEqual(['2026', 'old', 'a.yaml']);
 	});
 
+	it("keys each row by its path from the opened folder's root, whatever folder shows", () => {
+		expect(
+			levelRows(
+				{ files, emptyDirs: ['exports/old'] },
+				new Map(),
+				'exports'
+			).map((r) => r.key)
+		).toEqual(['exports/2026', 'exports/old', 'exports/a.yaml']);
+		expect(fileRows({ files }, new Map(), 'exports').map((r) => r.key)).toEqual(
+			['exports/2026/March.CSV', 'exports/a.yaml']
+		);
+	});
+
 	it('the size and date once read', () => {
 		const details = new Map([
 			['b.json', { size: 12, modified: '2026-11-19T10:00:00.000Z' }]

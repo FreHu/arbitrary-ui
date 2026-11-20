@@ -21,6 +21,8 @@ export type FolderMode = (typeof FOLDER_MODES)[number];
  * show; `size` and `modified` once a file's details are read, `files` what a subfolder holds.
  */
 export interface FileRow {
+	/** Names what the row stands for, hidden: its path from the opened folder's root, or what a home page tile opens. */
+	key: string;
 	path: string;
 	type: string;
 	size?: number;
@@ -95,6 +97,7 @@ export function fileRows(
 		({ f, path }) => {
 			const slash = path.lastIndexOf('/');
 			return {
+				key: f.path,
 				path,
 				...details.get(f.path),
 				type: typeOf(f.name),
@@ -120,6 +123,7 @@ export function levelRows(
 		const slash = rest.indexOf('/');
 		if (slash < 0)
 			files.push({
+				key: f.path,
 				path: rest,
 				...details.get(f.path),
 				type: typeOf(f.name),
@@ -136,6 +140,7 @@ export function levelRows(
 		if (name && !folders.has(name)) folders.set(name, 0);
 	}
 	const subfolders = [...folders].map(([path, count]) => ({
+		key: prefix + path,
 		path,
 		type: FOLDER,
 		files: count
@@ -228,6 +233,7 @@ export function fileTableHints(mode: FolderMode): Hints {
 		files: { label: t('folders.filesColumn') },
 		size: { label: t('folders.sizeColumn'), format: 'bytes' },
 		folder: { label: t('folders.folderColumn'), hidden: true },
-		binary: { hidden: true }
+		binary: { hidden: true },
+		key: { hidden: true }
 	};
 }
