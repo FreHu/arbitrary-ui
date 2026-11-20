@@ -69,6 +69,7 @@
 	<div class="arrangements">
 		{#each ARRANGEMENTS as a (a.label)}
 			<button
+				id={a.stacked ? 'layout-stacked' : 'layout-side'}
 				class="segment small-label"
 				aria-pressed={stackedChoice === a.stacked}
 				use:tooltip={t(a.label)}
@@ -89,6 +90,7 @@
 			use:tooltip={clicked[i] ? t('app.paneClickedFileTitle') : undefined}
 		>
 			<select
+				id="pane-{i + 1}"
 				class="form-control"
 				aria-label={t(PANE_NAME[stacked ? 'stacked' : 'side'][i])}
 				value={clicked[i] ? 'detail' : pane}

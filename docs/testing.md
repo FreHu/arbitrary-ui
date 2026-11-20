@@ -57,6 +57,8 @@ Code that only specs use goes in a file named for it: `*-testing.ts`, `*-testing
 
 A plugin's specs install the plugin themselves (`install(plugin)`, or `withPlugin(plugin)` in rendering specs), and check the app without it where that matters (`uninstall`).
 
+Find elements by role and name (`getByRole('button', { name: 'Export', exact: true })`): it checks a screen reader can name them too. The web app's controls that are once on its page carry an id as well (`#home`, `#export`, `#pane-1`, `#folder-new-file`…: search the app's components for `id=`), for a spec or a script driving the app where a name is ambiguous or changes with the language. The viewer's elements carry none: a page can show several viewers, each maybe in a shadow root.
+
 ## Tests that share one setup
 
 Rendering a large page or starting VS Code is slow, so the tests of one file may share it: `renderOnce` in the viewer's specs, `session()` in the VS Code UI tests. Shared state carries from one test to the next, so:

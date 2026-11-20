@@ -231,7 +231,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 			'cities.json'
 		);
 		await expect
-			.element(page.getByRole('button', { name: 'Export', exact: true }))
+			.element(page.elementLocator(document.getElementById('export')!))
 			.toBeDisabled();
 	});
 

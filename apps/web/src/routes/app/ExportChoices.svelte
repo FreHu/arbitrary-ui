@@ -14,7 +14,8 @@
 		onchoose,
 		label,
 		disabled = false,
-		class: buttonClass = ''
+		class: buttonClass = '',
+		id
 	}: {
 		choices: { id: Id; label: string; hint: string; disabled?: boolean }[];
 		/** Holds what Export does now. */
@@ -24,6 +25,8 @@
 		label: string;
 		disabled?: boolean;
 		class?: string;
+		/** Gives the button an id, where it is once on the page. */
+		id?: string;
 	} = $props();
 
 	/** Sets the menu's width, which its right edge lines up with the button's by. */
@@ -56,6 +59,7 @@
 
 <button
 	bind:this={button}
+	{id}
 	{disabled}
 	class="opener {buttonClass}"
 	aria-label={label}

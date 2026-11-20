@@ -2075,12 +2075,14 @@
 				{#if folders.changeable}
 					<div class="folder-make">
 						<button
+							id="folder-new-file"
 							class="segment small-label"
 							onclick={() => inBackground(folders.create('file'))}
 						>
 							{t('folders.newFile')}
 						</button>
 						<button
+							id="folder-new-folder"
 							class="segment small-label"
 							onclick={() => inBackground(folders.create('folder'))}
 						>
@@ -2096,6 +2098,7 @@
 					{#each FOLDER_MODES as mode (mode)}
 						{@const { label, title } = FOLDER_MODE_LABELS[mode]()}
 						<button
+							id="folder-mode-{mode}"
 							class="segment small-label"
 							aria-pressed={at.mode === mode}
 							aria-label={title}
@@ -2216,6 +2219,7 @@
 		<h1 class="title">
 			<!-- The app's home page: the examples and everything opened, as big icons. -->
 			<a
+				id="home"
 				href={resolve('/app')}
 				class="home"
 				onclick={(e) => {
@@ -2229,6 +2233,7 @@
 		</h1>
 		{#if folders.trail.length}
 			<nav
+				id="trail"
 				class="trail"
 				aria-label={t('app.folderPath')}
 			>
@@ -2293,6 +2298,7 @@
 			bind:this={fileInput}
 			type="file"
 			multiple
+			id="file-input"
 			class="file-input"
 			onchange={(e) => {
 				const input = e.currentTarget;
@@ -2314,6 +2320,7 @@
 					>
 						{t('app.fileClick')}
 						<select
+							id="file-click"
 							bind:value={folders.fileClick}
 							class="form-control"
 						>
@@ -2405,6 +2412,7 @@
 							<span class="detail-name">{peeking.doc.name}</span>
 							<span class="detail-tools">
 								<button
+									id="detail-open"
 									class="segment small-label"
 									onclick={() => {
 										// Taken before the pane goes: `peeking` goes with it.
@@ -2416,6 +2424,7 @@
 									{t('app.detailOpen')}
 								</button>
 								<button
+									id="detail-close"
 									class="icon-button"
 									use:tooltip={t('app.detailClose')}
 									onclick={() => folders.closePeek()}

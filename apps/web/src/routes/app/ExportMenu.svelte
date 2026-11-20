@@ -86,6 +86,7 @@
 
 <div class="export">
 	<button
+		id="export"
 		onclick={() => exportAs(next)}
 		{disabled}
 		class="form-control header-button export-now"
@@ -109,6 +110,7 @@
 		value={next}
 		onchoose={exportAs}
 		label={t('app.exportChoices')}
+		id="export-as"
 		{disabled}
 		class="form-control header-button export-more"
 	/>
