@@ -380,6 +380,20 @@ export class Folders {
 			else remove(STORE.folder);
 		});
 		$effect(() => save(STORE.fileClick, this.fileClick));
+		// Back from another program, the folder on show is listed again: a file it saved, moved or deleted.
+		$effect(() => {
+			const refresh = () => {
+				const id = this.changeable?.id;
+				if (id && document.visibilityState === 'visible')
+					inBackground(this.ws.refresh(id));
+			};
+			addEventListener('focus', refresh);
+			document.addEventListener('visibilitychange', refresh);
+			return () => {
+				removeEventListener('focus', refresh);
+				document.removeEventListener('visibilitychange', refresh);
+			};
+		});
 		// The table follows the folder: a file renamed, added or deleted, and sizes once read.
 		$effect(() => {
 			const at = this.onShow;

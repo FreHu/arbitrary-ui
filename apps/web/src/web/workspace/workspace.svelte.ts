@@ -243,8 +243,11 @@ export class Workspace {
 			// eslint-disable-next-line no-restricted-syntax
 			const [files, themeFiles, catalogFiles] = await Promise.all([
 				listFiles(dir, {
- emptyDirs, unlisted, deeper, capped 
-}),
+					emptyDirs,
+					unlisted,
+					deeper,
+					capped
+				}),
 				listThemeFiles(dir),
 				listCatalogFiles(dir)
 			]);
@@ -281,13 +284,28 @@ export class Workspace {
 		}
 	}
 
+	/** Counts each folder's listings asked for, by id, so one that ends after a later one is dropped; not state. */
+	#relists: Record<string, number> = {};
+
 	/** Lists the folder `id` again, after a change to what's in it. */
 	async #relist(id: string) {
 		const o = this.openedOf(id);
 		if (!o) return;
+		const asked = (this.#relists[id] = (this.#relists[id] ?? 0) + 1);
 		const view = await this.#view(o.entry, false);
+		if (asked !== this.#relists[id] || !this.openedOf(id)) return;
 		this.opened = this.opened.map((x) => (x.entry.id === id ? view : x));
 		await this.refreshThemes();
+	}
+
+	/**
+	 * Lists the folder `id` again for what changed on disk outside the page, while it may be read; a
+	 * folder waiting to be reconnected stays waiting.
+	 */
+	async refresh(id: string) {
+		const o = this.openedOf(id);
+		if (o?.entry.kind === 'folder' && o.access === 'granted' && !o.failed)
+			await this.#relist(id);
 	}
 
 	/**

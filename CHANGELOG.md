@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-20
 
+- An opened folder's table follows what another program changed in it, listed again when you come back to the page.
 - New file… and New folder… under an opened folder's table make one there, asking its name.
 - A home page tile says when its folder or file needs a click to reconnect, isn't there or can't be read.
 - A folder's table says what it leaves out: subfolders the system refused, files past the first 1,000, folders more than 4 levels down.

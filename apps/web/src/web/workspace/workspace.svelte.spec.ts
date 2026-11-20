@@ -511,6 +511,14 @@ describe('the workspace', () => {
 		).rejects.toThrow();
 		expect(ws.opened[0].files).toEqual([]);
 	});
+	it('lists a folder again for what changed on disk outside the page', async () => {
+		await file(root, 'a.json', '[]');
+		const ws = await folderWorkspace();
+		await file(root, 'b.json', '[]');
+		await root.removeEntry('a.json');
+		await ws.refresh('f');
+		expect(ws.opened[0].files?.map((f) => f.path)).toEqual(['b.json']);
+	});
 	it('a single file without a hints file needs one picked first', async () => {
 		const { ws } = await openedFile('a.json', '{}');
 		expect(await ws.saveSidecar('schema', '{}')).toBe('needs-pick');
