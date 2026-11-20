@@ -492,6 +492,7 @@
 	"find.open": "Hledat v dokumentu",
 	"find.openTitle": "Všechny hodnoty v dokumentu, ve všech tabulkách a seznamech · Ctrl+F",
 	"find.placeholder": "Hledat v klíčích a hodnotách…",
+	"find.placeholderIn": "Hledat v {name}…",
 	"find.regex": "Regulární výraz",
 	"find.regexTitle": "Číst hledaný text jako regulární výraz, ve kterém záleží na velikosti písmen",
 	"find.close": "Zavřít hledání",

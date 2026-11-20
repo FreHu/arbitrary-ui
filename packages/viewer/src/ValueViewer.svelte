@@ -38,6 +38,7 @@
 		scheme,
 		maximizable = true,
 		searchOpener = true,
+		ownSearch = true,
 		openSearch,
 		onviewedits,
 		openLink,
@@ -60,6 +61,8 @@
 		maximizable?: boolean;
 		/** Shows the search's own button (see Preview). */
 		searchOpener?: boolean;
+		/** Shows the document's own search; off where the host searches it from a box of its own (see Preview). */
+		ownSearch?: boolean;
 		/** Each new one opens the search (see Preview). */
 		openSearch?: { seq: number };
 		value: unknown;
@@ -141,6 +144,7 @@
 		{webMedia}
 		{maximizable}
 		{searchOpener}
+		{ownSearch}
 		{openSearch}
 		{onviewedits}
 		{openLink}

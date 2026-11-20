@@ -1155,6 +1155,9 @@ find:
   openTitle: 'Všechny hodnoty v dokumentu, ve všech tabulkách a seznamech · Ctrl+F'
   # Placeholder and screen-reader name of the search box.
   placeholder: 'Hledat v klíčích a hodnotách…'
+  # The same, naming what the box searches: the folder or file on show, or the file clicked beside
+  # a folder's table, e.g. Search orders.json…
+  placeholderIn: 'Hledat v {name}…'
   # Screen-reader name of the toggle that reads the search as a regular expression.
   regex: 'Regulární výraz'
   # Tooltip on that toggle: what changes when it is on.

@@ -12,6 +12,7 @@
 		type ReadText
 	} from './source';
 	import type { ViewerDoc, ViewerHost } from './types';
+	import type { DocSource } from './render/doc-source';
 	import ValueViewer from './ValueViewer.svelte';
 	import SaveViewBar from './render/SaveViewBar.svelte';
 	import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
@@ -28,8 +29,17 @@
 		revealAt,
 		atHeading,
 		openSearch,
+		ownSearch = true,
+		onread,
 		scheme
 	}: {
+		/** Shows the document's own search; off where the host searches it from a box of its own. */
+		ownSearch?: boolean;
+		/**
+		 * Receives the document each time its text is read anew, with text that parses to it (see
+		 * DocSource): for a host that searches it from a box of its own.
+		 */
+		onread?: (value: unknown, source?: DocSource) => void;
 		/** Brings into view the heading a link named in this file, once it shows. */
 		atHeading?: { fragment: string };
 		/** Each new one opens the document's search (see ViewerHost.opensSearch). */
@@ -69,6 +79,10 @@
 	const text = $derived(read.text);
 	const error = $derived(read.error);
 	const duplicates = $derived(read.duplicates);
+	$effect(() => {
+		const [v, src] = [value, source];
+		untrack(() => onread?.(v, src));
+	});
 
 	const settings = $derived(
 		comments
@@ -154,6 +168,7 @@
 			webMedia={doc.webMedia}
 			maximizable={!host.fillsWindow}
 			searchOpener={!host.opensSearch}
+			{ownSearch}
 			{openSearch}
 			onviewedits={doc.saveView ? (e) => (viewEdits = e) : undefined}
 			openLink={host.openLink}

@@ -1249,6 +1249,9 @@ find:
   openTitle: 'Every value in the document, in every table and list · Ctrl+F'
   # Placeholder and screen-reader name of the search box.
   placeholder: 'Search keys and values…'
+  # The same, naming what the box searches: the folder or file on show, or the file clicked beside
+  # a folder's table, e.g. Search orders.json…
+  placeholderIn: 'Search {name}…'
   # Screen-reader name of the toggle that reads the search as a regular expression.
   regex: 'Regular expression'
   # Tooltip on that toggle: what changes when it is on.

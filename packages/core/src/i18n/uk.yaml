@@ -1160,6 +1160,9 @@ find:
   openTitle: 'Усі значення в документі, у всіх таблицях і списках · Ctrl+F'
   # Placeholder and screen-reader name of the search box.
   placeholder: 'Шукати в ключах і значеннях…'
+  # The same, naming what the box searches: the folder or file on show, or the file clicked beside
+  # a folder's table, e.g. Search orders.json…
+  placeholderIn: 'Шукати в {name}…'
   # Screen-reader name of the toggle that reads the search as a regular expression.
   regex: 'Регулярний вираз'
   # Tooltip on that toggle: what changes when it is on.

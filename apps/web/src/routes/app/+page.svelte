@@ -1130,11 +1130,49 @@
 		const c = find.current;
 		if (c) untrack(() => revealPath(c.path));
 	});
-	/** A pane shows the data, not only an editor: the header's find has something to find in. */
+	/** Runs the find over the file clicked beside a folder's table, as its pane read it. */
+	const peekFind = new DocumentFind();
+	/** Holds what the clicked file's pane should bring into view: the match found. */
+	let peekReveal = $state<Reveal>();
+	$effect(() => {
+		const c = peekFind.current;
+		if (c)
+			untrack(
+				() => (peekReveal = { path: c.path, seq: (peekReveal?.seq ?? 0) + 1 })
+			);
+	});
+	/** Remembers whether the pane last clicked or gone into is the clicked file's: the status bar's find searches that. */
+	let findsPeek = $state(false);
+	/** Holds the find the status bar's box drives: the clicked file's while it was last in use, else the document's. */
+	const finding = $derived(findsPeek && folders.peeking ? peekFind : find);
+	// What was typed goes along to the other document; the one left stops searching and marking.
+	let lastFinding = untrack(() => finding);
+	$effect(() => {
+		const now = finding;
+		untrack(() => {
+			if (now === lastFinding) return;
+			now.regex = lastFinding.regex;
+			now.query = lastFinding.query;
+			lastFinding.query = '';
+			lastFinding = now;
+		});
+	});
+	/** Names what the status bar's find searches, for its box: the folder or file on show, or the file clicked beside it. */
+	const findingName = $derived(
+		finding === peekFind
+			? folders.peeking?.doc.name
+			: (folders.trail.at(-1)?.name ?? shownName)
+	);
+	/** Notes which pane a click or the keyboard went into, for the status bar's find. */
+	function notePane(e: Event) {
+		findsPeek = !!(e.target as Element).closest('.detail-pane');
+	}
+	/** A pane shows the data, not only an editor: the status bar's find has something to find in. */
 	const findable = $derived(
-		shownPanes.some(
-			(p) => p === 'preview' || p === 'outline' || p === 'structure'
-		)
+		!!folders.peeking
+			|| shownPanes.some(
+				(p) => p === 'preview' || p === 'outline' || p === 'structure'
+			)
 	);
 	let findInput = $state<HTMLInputElement>();
 	/**
@@ -2166,8 +2204,8 @@
 			e.preventDefault();
 			inBackground(onDisk.save());
 		}
-		// Ctrl+F: the header's find, but in the editor (its own find, over the file's text) and in
-		// the header's box itself (the browser's find, for the words around the values).
+		// Ctrl+F: the status bar's find, but in the editor (its own find, over the file's text) and in
+		// the status bar's box itself (the browser's find, for the words around the values).
 		if (key === 'f' && findable && findInput) {
 			const focused = document.activeElement;
 			if (focused === findInput || focused?.closest('.monaco-editor')) return;
@@ -2377,6 +2415,8 @@
 			style:--split="{split}%"
 			style:--rows="{rows}%"
 			class="main {grid}"
+			onpointerdowncapture={notePane}
+			onfocusincapture={notePane}
 		>
 			<!-- Hidden, not removed, when not shown: each editor keeps its undo history; order puts each in its pane. -->
 			{@render editorPane(
@@ -2461,6 +2501,9 @@
 								<Viewer
 									doc={peeking.doc}
 									host={peeking.host}
+									reveal={peekReveal}
+									ownSearch={false}
+									onread={(v, src) => peekFind.setDocument(v, src)}
 								/>
 							{/key}
 						</div>
@@ -2527,7 +2570,7 @@
 		onfocusin={() => (findListOpen = true)}
 		oninput={() => (findListOpen = true)}
 	>
-		{#if findListOpen && find.found?.hits.length}
+		{#if findListOpen && finding.found?.hits.length}
 			<Splitter
 				bind:value={resultsHeight}
 				bind:dragging
@@ -2546,9 +2589,11 @@
 				style:max-height="min({resultsHeight}px, 50dvh)"
 			>
 				<FindResults
-					{find}
+					find={finding}
 					id={findResults}
-					words={settings}
+					words={finding === peekFind && folders.peeking
+						? folders.peeking.doc
+						: settings}
 					rows
 				/>
 				<button
@@ -2567,21 +2612,24 @@
 		>
 			<div class="au-status-find find">
 				<FindBox
-					bind:query={find.query}
-					bind:regex={find.regex}
+					bind:query={finding.query}
+					bind:regex={finding.regex}
 					bind:input={findInput}
-					label={t('find.placeholder')}
-					status={find.status((n) => formatCount(n, format.locale))}
-					busy={find.searching}
-					problem={find.problem}
-					canStep={!!find.found?.paths.length}
+					label={findingName
+						? t('find.placeholderIn', { name: findingName })
+						: t('find.placeholder')}
+					status={finding.status((n) => formatCount(n, format.locale))}
+					busy={finding.searching}
+					problem={finding.problem}
+					canStep={!!finding.found?.paths.length}
 					onstep={(by) => {
 						findListOpen = true;
-						find.step(by);
+						finding.step(by);
 					}}
 					onescape={() => {
-						if (findListOpen && find.found?.hits.length) findListOpen = false;
-						else find.query = '';
+						if (findListOpen && finding.found?.hits.length)
+							findListOpen = false;
+						else finding.query = '';
 					}}
 					ondown={() => {
 						findListOpen = true;
@@ -2591,7 +2639,7 @@
 							?.querySelector<HTMLElement>('.au-find-current, .au-find-hit')
 							?.focus();
 					}}
-					controls={findListOpen && find.found?.hits.length
+					controls={findListOpen && finding.found?.hits.length
 						? findResults
 						: undefined}
 					disabled={!findable}
@@ -2669,13 +2717,8 @@
 			}
 			@media (hover: hover) {
 				&:hover {
-					background-color: var(--color-warn-100);
+					background-color: var(--color-warn-tint);
 				}
-			}
-		}
-		@media (hover: hover) {
-			:global([data-theme='dark']) .freeze-action:hover {
-				background-color: var(--color-warn-900);
 			}
 		}
 

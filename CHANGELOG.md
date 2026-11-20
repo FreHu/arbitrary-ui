@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-20
 
+- The status bar's search names what it searches and, beside a folder's table, searches the pane last clicked: the folder or the file clicked beside it, which has no search of its own.
 - Shift-clicking to pick items up to one no longer selects their text, so the browser's Copy menu stays away.
 - Tables, folders and tiles call what they hold items, not rows: Select items, Items per page, Search items, 1,200 items.
 - A grouped table's group headings are a 24-pixel target to click, its rows as tall as before.

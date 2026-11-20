@@ -373,6 +373,7 @@ export interface MessageArgs {
 	'find.open': never;
 	'find.openTitle': never;
 	'find.placeholder': never;
+	'find.placeholderIn': { name: string | number };
 	'find.previousMatch': never;
 	'find.previousMatchTitle': never;
 	'find.regex': never;

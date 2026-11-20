@@ -194,6 +194,39 @@ describe('a folder', { timeout: 60_000 }, () => {
 		await expect.poll(trailNames).toEqual(['Home', 'page-spec', 'cities.json']);
 	});
 
+	it('searches, from the status bar, the pane last clicked: the folder, or the file clicked beside it, named in the box', async () => {
+		await rememberFolder(FILES);
+		await openApp({ folder: 'page-spec' });
+		await page.getByRole('link', { name: 'cities.json' }).click();
+		const brno = page.getByText('Brno');
+		await expect.element(brno).toBeVisible();
+		// The file's pane has no search of its own: the status bar's is the one.
+		const pane = document.querySelector('.detail-pane')!;
+		expect(
+			pane.querySelector('[aria-label="Search the document"]')
+		).toBeNull();
+		await expect
+			.element(page.getByPlaceholder('Search page-spec…'))
+			.toBeVisible();
+		await brno.click();
+		const box = page.getByPlaceholder('Search cities.json…');
+		await expect.element(box).toBeVisible();
+		await box.fill('Brno');
+		const hits = () =>
+			[...document.querySelectorAll('.au-find-panel .au-find-hit')].map(
+				(h) => h.textContent ?? ''
+			);
+		await expect.poll(hits).toHaveLength(1);
+		expect(hits()[0]).toContain('Brno');
+		// Back in the folder's table, the words typed search it instead.
+		await page.getByRole('link', { name: 'cities.json' }).click({
+			modifiers: ['Control']
+		});
+		await expect
+			.element(page.getByPlaceholder('Search page-spec…'))
+			.toHaveValue('Brno');
+	});
+
 	it('opens a subfolder in place, and the path above goes back up', async () => {
 		await rememberFolder(FILES);
 		await openApp({ folder: 'page-spec' });
