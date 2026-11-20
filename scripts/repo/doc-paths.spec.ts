@@ -48,8 +48,6 @@ const CODE = /\.(?:svelte|ts|js|mjs|cjs)$/;
 const STYLESHEET_PATH = /\/[^/]+\.css$/;
 /** Matches what is not a file's name: an extension alone, a path cut short with `…`, a pattern, a package, an alias. */
 const NOT_A_NAME = /^\.[a-z]+$|…|[*{}<>]|^[@~#]|^\.scratch\//;
-/** Matches paths written from the folder above the repository. */
-const REPO_PREFIX = /^product\//;
 /** Matches where a build writes: gitignored. */
 const BUILD_OUTPUT = /(?:^|\/)build\//;
 
@@ -58,8 +56,7 @@ const exists = (p: string) => trackedSet.has(p) || folders.has(p);
 /** Gives a path from the root, with `..` and `.` resolved; outside the repository, undefined. */
 function fromRoot(dir: string, name: string): string | undefined {
 	const p = path.posix.normalize(path.posix.join(dir, name));
-	if (p.startsWith('../')) return p === '../AGENTS.md' ? '' : undefined;
-	return p.replace(/\/$/, '');
+	return p.startsWith('../') ? undefined : p.replace(/\/$/, '');
 }
 
 /** Tells whether a source file named in prose exists where it may be: beside the doc, under its src/, or any path ending so. */
@@ -74,18 +71,18 @@ function missingIn(doc: string): string[] {
 	const text = readFileSync(path.join(root, doc), 'utf8');
 	const dir = path.posix.dirname(doc) === '.' ? '' : path.posix.dirname(doc);
 	const missing: string[] = [];
-	// Links resolve from the doc, as GitHub and an editor follow them.
+	// Links resolve from the doc, as GitHub and an editor follow them. One that leaves the repository
+	// counts as missing: a fresh clone has nothing there, whatever sits beside this checkout.
 	for (const [, target] of text.matchAll(/\]\(([^)\s#]+)(?:#[^)]*)?\)/g)) {
 		if (/^[a-z]+:/i.test(target)) continue;
 		const p = fromRoot(dir, decodeURIComponent(target));
-		if (p !== undefined && p !== '' && !exists(p)) missing.push(target);
+		if (p === undefined || !exists(p)) missing.push(target);
 	}
-	for (const [, written] of text.matchAll(/`([^`\s]+)`/g)) {
-		const name = written.replace(REPO_PREFIX, '');
+	for (const [, name] of text.matchAll(/`([^`\s]+)`/g)) {
 		if (!CODE.test(name) && !STYLESHEET_PATH.test(name)) continue;
 		if (NOT_A_NAME.test(name) || BUILD_OUTPUT.test(name) || name in BUILT)
 			continue;
-		if (!anywhere(dir, name)) missing.push(written);
+		if (!anywhere(dir, name)) missing.push(name);
 	}
 	return [...new Set(missing)];
 }

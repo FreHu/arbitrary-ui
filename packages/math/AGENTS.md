@@ -1,14 +1,9 @@
 # Math plugin
 
-What it does for the reader is in [README.md](README.md); what a plugin may do in [docs/plugins.md](../../docs/plugins.md).
+What it does for reader: [README.md](README.md). Plugin layout + what a plugin may do: [docs/plugins.md](../../docs/plugins.md). Specs: [docs/testing.md](../../docs/testing.md).
 
 ## Where things are
 
-- `src/syntax.ts`: the micromark constructs that find formulas, written as code the viewer's plugin draws (`<code class="language-math">`).
-- `src/core.ts`: that syntax, all a host without the viewer needs.
+- `src/syntax.ts`: micromark constructs that find formulas, written as code viewer's plugin draws (`<code class="language-math">`).
+- `src/core.ts`: that syntax - all a host without viewer needs.
 - `src/viewer.ts`, `src/Formula.svelte`: drawing them.
-
-## Testing
-
-- Node specs (`*.spec.ts`): `npx vitest run --project math`.
-- Rendering specs (`*.svelte.spec.ts`): `npx vitest run --project browser packages/math`, under the browser lock when other agents run.

@@ -4,7 +4,7 @@
  * main thread's long tasks meanwhile and the tab's heap after. A slow CSV step shows as the gap
  * between the two; a file the tab can't hold, as a crash or a timeout.
  *
- *   node scripts/check-csv-load.ts [rows]     (dev server, default 100000; URL=http://localhost:5320 for a build)
+ *   node scripts/measure-csv-load.ts [rows]     (dev server, default 100000; URL=http://localhost:5320 for a build)
  */
 import { mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

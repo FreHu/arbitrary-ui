@@ -1,6 +1,6 @@
 /**
  * Shows where a sort on the wide export spends its time: a CPU profile around one click, summed by
- * function (self time), top entries printed. Pairs with check-wide-sort.ts, which only times it.
+ * function (self time), top entries printed. Pairs with measure-wide-sort.ts, which only times it.
  *
  *   node scripts/profile-wide-sort.ts          (URL=http://localhost:5320 for a build)
  */

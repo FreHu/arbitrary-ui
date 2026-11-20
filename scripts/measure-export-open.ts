@@ -4,7 +4,7 @@
  * the CPU 4× slower. Fails on a page error.
  *
  *   npm run build:cli
- *   node scripts/check-export-open.ts [data file] [text the page shows once loaded]
+ *   node scripts/measure-export-open.ts [data file] [text the page shows once loaded]
  */
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, statSync } from 'node:fs';

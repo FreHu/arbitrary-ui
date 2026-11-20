@@ -3,7 +3,7 @@
  * frames over budget, cells in the DOM. Each variant switches one suspect off with injected CSS,
  * so the cost can be pinned on cell count, sticky cells or shadows rather than guessed.
  *
- *   node scripts/check-wide-scroll.ts [example] [rows per page]
+ *   node scripts/measure-wide-scroll.ts [example] [rows per page]
  *
  * Baseline, 2026-10-17, headless Chromium at 1400×900, before any virtualization. Sluggish
  * scrolling was reported once but couldn't be reproduced, here or by the reporter:

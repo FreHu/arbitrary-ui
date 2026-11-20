@@ -4,9 +4,9 @@
  * speed and with the CPU slowed down. The menu is the same size on both: a difference is work done
  * over the column's rows. The first open on a column counts its distinct values.
  *
- *   node scripts/check-menu-open.ts            (dev server; URL=http://localhost:5320 for a build)
- *   SLOWDOWN=4 node scripts/check-menu-open.ts (one CPU slowdown only; default 1 then 4)
- *   WAIT=3000 node scripts/check-menu-open.ts  (a pause after the table shows, as a reader takes)
+ *   node scripts/measure-menu-open.ts            (dev server; URL=http://localhost:5320 for a build)
+ *   SLOWDOWN=4 node scripts/measure-menu-open.ts (one CPU slowdown only; default 1 then 4)
+ *   WAIT=3000 node scripts/measure-menu-open.ts  (a pause after the table shows, as a reader takes)
  */
 import { chromium, type Page } from 'playwright';
 import { APP_URL as URL } from './lib/app.ts';

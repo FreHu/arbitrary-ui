@@ -3,7 +3,7 @@
  * then each step a big file goes through, timed, with the heap after it. Run at 100k and at 1M
  * to see what grows faster than the rows do.
  *
- *   node --expose-gc scripts/check-million.ts [rows]      (default 1000000; needs `npm run examples`)
+ *   node --expose-gc scripts/measure-million.ts [rows]      (default 1000000; needs `npm run examples`)
  */
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { runnerImport } from 'vite';

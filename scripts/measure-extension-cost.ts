@@ -5,7 +5,7 @@
  * page), on a granted site with no panel, and with a side panel watching the tab: median time per
  * request (fetch and json()), and the tab's JS heap after a forced GC.
  *
- * Run `npm run build:extension` first, then `node scripts/check-extension-cost.ts`.
+ * Run `npm run build:extension` first, then `node scripts/measure-extension-cost.ts`.
  */
 import { chromium, type BrowserContext, type Page } from 'playwright';
 import { heapMb } from './lib/app.ts';

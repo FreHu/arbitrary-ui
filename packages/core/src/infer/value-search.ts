@@ -1,6 +1,6 @@
 // Searches every value of a document, wherever it sits. The values are collected once into
 // flat arrays (each one's text, and where it sits as its parent and key), then scanned on each
-// search, with no index: on 900,000 values a scan takes 12 to 35 ms (scripts/check-search.ts),
+// search, with no index: on 900,000 values a scan takes 12 to 35 ms (scripts/measure-search.ts),
 // and an index would do nothing for a regular expression. Collecting and scanning run a slice at
 // a time, so the first hits show while the rest of a large document is still being read.
 import { isBranch, leafText } from './find';

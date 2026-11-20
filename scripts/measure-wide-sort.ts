@@ -2,7 +2,7 @@
  * Times a sort on the wide export: from the click on a heading until the next painted frame,
  * at full speed and with the CPU slowed down, as a phone would run it. A phone froze 4.6 s here.
  *
- *   node scripts/check-wide-sort.ts            (dev server; URL=http://localhost:5320 for a build)
+ *   node scripts/measure-wide-sort.ts            (dev server; URL=http://localhost:5320 for a build)
  */
 import { chromium } from 'playwright';
 import { APP_URL as URL, loadExample, painted } from './lib/app.ts';

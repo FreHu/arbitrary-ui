@@ -4,7 +4,7 @@
  * over a flat array of the values collected once. Runs in node, then in Chromium in a worker and
  * on the page's main thread, at full speed and with the CPU slowed 4×. Prints medians.
  *
- *   node scripts/check-search.ts [rows]      (default the 100k-row example; a row count repeats it; needs `npm run examples`)
+ *   node scripts/measure-search.ts [rows]      (default the 100k-row example; a row count repeats it; needs `npm run examples`)
  */
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';

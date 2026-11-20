@@ -4,7 +4,7 @@
  * sorts, each timed until the next painted frame, with the longest main-thread task meanwhile
  * (how long the page froze) and the tab's heap.
  *
- *   node scripts/check-million-app.ts [rows]      (dev server; default 1000000; `npm run examples` first)
+ *   node scripts/measure-million-app.ts [rows]      (dev server; default 1000000; `npm run examples` first)
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

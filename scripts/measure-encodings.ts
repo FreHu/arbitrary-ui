@@ -3,7 +3,7 @@
  * hold) through decodeBytes and reports, per file, what it was read as and whether the text came
  * out right. Downloaded once into scripts/.cache, at a fixed commit.
  *
- *   node scripts/check-encodings.ts
+ *   node scripts/measure-encodings.ts
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';

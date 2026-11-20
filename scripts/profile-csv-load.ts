@@ -1,7 +1,7 @@
 /**
  * Shows where the page's main thread goes while it opens N orders as CSV: a CPU profile from picking
  * the file until the table is up, summed by function, self time and time including callees.
- * Pairs with check-csv-load.ts, which only times it.
+ * Pairs with measure-csv-load.ts, which only times it.
  *
  *   node scripts/profile-csv-load.ts [rows]     (dev server, default 1000000; URL=http://localhost:5320 for a build)
  */

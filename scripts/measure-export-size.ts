@@ -3,7 +3,7 @@
  * folder and says where its bytes go: the script by package and by largest module, the
  * stylesheet split into inlined fonts and images versus rules.
  *
- *   node scripts/check-export-size.ts
+ *   node scripts/measure-export-size.ts
  */
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';

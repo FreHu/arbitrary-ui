@@ -38,7 +38,20 @@ A feature like music touches the function that decides what a value is, the comp
 4. List it in `packages/shipped`: the whole plugin in `plugins.ts`, its core half in `core.ts`, its stylesheet in `layout.css`, its examples in `examples.ts`. Every host (web page, exported page, Chrome extension, VS Code extension) installs the plugin list; only the web app, which has the example library, imports the examples (lint holds the single-file builds to it). The README's **Built-in plugins** gets a line linking its README. Nothing else changes.
 5. Its specs install it themselves (`install(plugin)`), and check the app without it where that matters (`uninstall`).
 
-[development.md](development.md#plugins) has the hooks, and music is the worked example of each.
+[How it fits together](#how-it-fits-together) has the hooks, and music is the worked example of each.
+
+### Inside a plugin's package
+
+Every plugin we ship is laid out the same way, so its own `AGENTS.md` lists only the files particular to it.
+
+- `README.md`: what it does for a reader. `AGENTS.md`: where its code is, for whoever changes it.
+- `src/core.ts`: its core half, all a host without the viewer needs (the command line, the VS Code extension's Node side).
+- `src/viewer.ts`: the whole plugin, with its components and icons.
+- `src/i18n/`: its words, every key under its name.
+- `src/styles.css`, when it has global rules.
+- `src/examples/` and `scripts/generate-examples.ts`, when it has examples.
+- Larger plugins split their code into `src/infer/` (reading, no components) and `src/render/` (components), as core and the viewer do.
+- Its specs follow [testing.md](testing.md): node specs in a project named after its folder (`npx vitest run --project music`), rendering specs under `--project browser packages/music`.
 
 ## Leaving one out
 
@@ -50,8 +63,17 @@ A build without a plugin takes it out of the same four places in `packages/shipp
 core  ←  viewer  ←  plugins (music, a buyer's)  ←  shipped  ←  apps (web, Chrome, VS Code)
 ```
 
-- **core** (`packages/core/src/plugins.ts`): the registry and the hooks that need no components: `ValueKind`, `StructureView`, `FileType`, `messages`. `install()` turns plugins on for the whole page, in order; the first plugin to claim a value has it.
-- **viewer** (`packages/viewer/src/plugins.ts`): `ViewerPlugin` adds components by kind or view name, a `statusBar` component, `fences` (a component per language of markdown's fenced blocks, given `FenceProps`: it shows in place of the code; a `FenceDrawing` with `draws` takes only the blocks it reads), icons, and `objectLayout`, which runs inside each object view so its Svelte context reaches the object's fields. An object layout can mark which image the document is about (`markShownLarge` from `viewer/render/context`); the viewer shows it fitted to the pane instead of as a thumbnail.
+- **core** (`packages/core/src/plugins.ts`): the registry and the hooks that need no components, on `Plugin`. `install()` turns plugins on for the whole page, in order; the first plugin to claim a value has it.
+  - `ValueKind`: detectors for strings and numbers, a `hinted` formatter, `opensBelow`. A detector returns a `Formatted` whose `kind` is the plugin's own, its payload in `data`.
+  - `StructureView`: `detect` for data whose hints ask for no view, `hinted` for `"view": name` (its `description` goes into the hints schema), drawn `above` the data or `instead` of it. Either returns the view's model.
+  - `FileType`: extensions and the MIME type the open dialog offers them under. A text type opens as its text, for the plugin's value kinds to recognise (lyrics); one with `document` opens as what its bytes say (a sound file) and is never saved back. `companion` joins a same-named file's text to it (`song.lrc` by `song.mp3`), `together` gives the hints for several opened at once (a playlist).
+  - `messages`: its words.
+- **viewer** (`packages/viewer/src/plugins.ts`): `ViewerPlugin` adds
+  - `components` by kind or view name, given `ValueProps` or `ViewProps` (with the model);
+  - `fences`: a component per language a markdown fenced block names (`mermaid`), given `FenceProps` and mounted in the block's figure with the page's context, in place of the code; a `FenceDrawing` with `draws` takes only the blocks it reads;
+  - `objectLayout`: runs as each object view starts, so Svelte context it sets reaches the object's fields; says which one-line fields take their row whole and which one goes in a column beside them (`.au-aside`), and can mark which image the document is about (`markShownLarge` from `viewer/render/context`), which the viewer then shows fitted to the pane instead of as a thumbnail;
+  - `statusBar`: a component the web app shows in its status bar for as long as the page lives, whatever document is open (music's player, `NowPlaying.svelte`). Hosts without a status bar leave it out, so a plugin must work without it;
+  - icons.
 - **shipped** (`packages/shipped`): what this build ships. `install.ts` is imported by every host's entry, `layout.css` by every host's stylesheet, `core.ts` by the VS Code extension's Node side (which needs file types, not components), `hints-schema.ts` by the step that writes the VS Code hints schema.
 - **Translations**: a plugin's catalogs live in its package, every key under its name (`music.play`), typed by its own generated `message-args.ts`. `npm run i18n` writes every package's.
 

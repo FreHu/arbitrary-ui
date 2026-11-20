@@ -140,7 +140,7 @@ export async function pack(text: string): Promise<string> {
 
 /**
  * Runs the packed code as a `blob:` script. Opens faster than the same code inline (0.80 s against
- * 0.91 s at a 4× slower CPU, scripts/check-export-open.ts), the file 0.5 MB smaller. Kept in step
+ * 0.91 s at a 4× slower CPU, scripts/measure-export-open.ts), the file 0.5 MB smaller. Kept in step
  * with fromBase64 and docText.
  */
 const LOADER = `(()=>{const t=document.getElementById('${CODE_ID}').textContent.trim();
