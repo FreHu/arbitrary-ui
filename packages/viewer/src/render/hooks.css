@@ -279,6 +279,23 @@
 		right: auto;
 		left: 0;
 	}
+	/* A faint divider where the grip is, so it can be found before it's hovered; the last heading's
+	   edge is the table's own. */
+	.au-resize::before {
+		content: '';
+		position: absolute;
+		inset-block: 0.5rem;
+		right: 0;
+		width: 1px;
+		background-color: var(--color-line-faint);
+	}
+	.au-resize.au-resize-start::before {
+		right: auto;
+		left: 0;
+	}
+	th:last-child > .au-resize:not(.au-resize-start)::before {
+		content: none;
+	}
 	.au-resize:hover,
 	.au-resize.au-resizing {
 		background-color: color-mix(

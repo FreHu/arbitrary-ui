@@ -26,6 +26,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 - The Orders with nested objects example has no notes column: mostly empty lists that only made the table wider.
 - A new theme, Raw: black on white, square, rules in the ink, links blue and underlined, a hard shadow under buttons. It replaces Outline, which changed little.
 - Opening your files says which folder it is listing and how far it has got, and after a few seconds offers Skip; each remembered folder joins the home page as soon as it is listed.
+- A table's column headings have a faint divider at each edge where a drag resizes the column, so the grip can be found before it's hovered.
 
 ## 2026-11-20
 
