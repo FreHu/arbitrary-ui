@@ -1,12 +1,10 @@
-/* eslint-disable svelte/prefer-svelte-reactivity -- the Maps and Sets here are derived values, built whole and never changed in place */
-import { untrack } from 'svelte';
 import { SvelteSet } from 'svelte/reactivity';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import {
 	applyFilters,
 	type ColumnFilter
 } from '@arbitrary-ui/core/infer/filters';
-import { pageSizeOf, type Hint } from '@arbitrary-ui/core/infer/hints';
+import type { Hint } from '@arbitrary-ui/core/infer/hints';
 import {
 	isComparedColumn,
 	type ColumnKey,
@@ -35,7 +33,8 @@ import type { RenderSettings } from './context';
 import { ColumnFilters } from './filters.svelte';
 import { TableSearch } from './table-search.svelte';
 import { hintedFilters, totalText } from './table-figures';
-import { PAGE_SIZES, toggleIn, type Total } from './table-view';
+import { Paged } from './paged.svelte';
+import { toggleIn, type Total } from './table-view';
 
 export interface TreeSource {
 	column: ColumnKey;
@@ -76,8 +75,27 @@ export class RowView {
 	query = $state('');
 	/** Holds the reader's sort; unset follows the hints', `null` is none. */
 	sort = $state<{ column: ColumnKey; dir: SortDir } | null>();
-	pageSize = $state(25);
-	page = $state(0);
+	readonly #paged: Paged;
+	get pageSize() {
+		return this.#paged.size;
+	}
+
+	set pageSize(size: number) {
+		this.#paged.size = size;
+	}
+
+	get page() {
+		return this.#paged.page;
+	}
+
+	set page(page: number) {
+		this.#paged.page = page;
+	}
+
+	get pageSizes() {
+		return this.#paged.sizes;
+	}
+
 	differencesOnly = $state(false);
 	/** Shows rows as a tree of their path segments (see RowViewHost.tree); off when its column is hidden. */
 	treeMode = $state(true);
@@ -92,26 +110,11 @@ export class RowView {
 	constructor(host: RowViewHost) {
 		this.#host = host;
 		const cm = host.columns;
-		let hinted = untrack(() => pageSizeOf(host.hint()));
-		this.pageSize = untrack(() => hinted ?? this.defaultPageSize());
-		// A hint that changes its size, or drops it, wins over the reader's pick; other hint edits
-		// leave the pick alone.
-		$effect(() => {
-			const size = pageSizeOf(host.hint());
-			if (size === hinted) return;
-			hinted = size;
-			this.pageSize = size ?? untrack(() => this.defaultPageSize());
-		});
-		// The reader's default changing moves the tables that still have the default, not the ones
-		// where they picked a size.
-		let defaulted = untrack(() => this.defaultPageSize());
-		$effect(() => {
-			const next = this.defaultPageSize();
-			untrack(() => {
-				if (hinted === undefined && this.pageSize === defaulted)
-					this.pageSize = next;
-				defaulted = next;
-			});
+		this.#paged = new Paged({
+			hint: host.hint,
+			defaultSize: () => this.defaultPageSize(),
+			count: () => this.lines.length,
+			format: host.count
 		});
 		$effect(() => () => this.#search.stop());
 		this.filters = new ColumnFilters({
@@ -133,10 +136,6 @@ export class RowView {
 			this.#host.settings.paging?.pageSize ?? (this.#host.tree() ? 100 : 25)
 		);
 	}
-
-	readonly pageSizes = $derived.by(() =>
-		[...new Set([...PAGE_SIZES, this.pageSize])].sort((a, b) => a - b)
-	);
 
 	setSort(column: ColumnKey | undefined, dir: SortDir = 'asc') {
 		this.sort = column ? { column, dir } : null;
@@ -375,30 +374,19 @@ export class RowView {
 			: 0
 	);
 
-	readonly pageCount = $derived(
-		Math.max(1, Math.ceil(this.lines.length / this.pageSize))
-	);
+	get pageCount() {
+		return this.#paged.count;
+	}
 
-	readonly current = $derived(Math.min(this.page, this.pageCount - 1));
-	readonly visible = $derived(
-		this.lines.slice(
-			this.current * this.pageSize,
-			(this.current + 1) * this.pageSize
-		)
-	);
+	get current() {
+		return this.#paged.current;
+	}
+
+	readonly visible = $derived.by(() => this.#paged.slice(this.lines));
 
 	readonly rangeText = $derived.by(() => {
 		const fmt = this.#host.count;
-		const n = this.lines.length;
-		if (this.pageCount > 1) {
-			const first = this.current * this.pageSize + 1;
-			const last = Math.min(n, (this.current + 1) * this.pageSize);
-			return t('table.range', {
-				first: fmt(first),
-				last: fmt(last),
-				total: fmt(n)
-			});
-		}
+		if (this.pageCount > 1) return this.#paged.rangeText;
 		// The data's size, not what's open: opening a section doesn't change it.
 		const rows = { count: this.sorted.length, n: fmt(this.sorted.length) };
 		return this.groupCount
