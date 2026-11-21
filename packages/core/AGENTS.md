@@ -13,7 +13,7 @@ Paths under `src/`. `infer/` is flat; groups below are by concern.
 
 ### What a document is
 
-- parsing text into a document: `infer/json.ts` (JSON, JSONC, big integers; `cut-json.ts` closes text that stopped partway), `infer/yaml.ts`, `infer/csv.ts` (reading; `csv-field.ts` writes), `infer/xml.ts`, `infer/logs.ts`, `infer/markdown.ts` (`MarkdownDoc`, with `markdown-sections.ts`, `callouts.ts`, `callout-containers.ts`), `infer/graphql.ts`, `infer/openapi.ts`, `infer/aria.ts` (accessibility snapshots), `infer/code.ts` + `infer/highlight.ts` (code in strings, syntax tokens).
+- parsing text into a document: `infer/json.ts` (JSON, JSONC, big integers; `cut-json.ts` closes text that stopped partway), `infer/yaml.ts`, `infer/csv.ts` (reading; `csv-field.ts` writes), `infer/xml.ts`, `infer/logs.ts`, `infer/markdown.ts` (`MarkdownDoc`, with `markdown-sections.ts`, `callouts.ts`, `callout-containers.ts`; `markdown-hints.ts` lets hints name a block, ` ```csv #sales ` as `$.blocks.sales`), `infer/graphql.ts`, `infer/openapi.ts`, `infer/aria.ts` (accessibility snapshots), `infer/code.ts` + `infer/highlight.ts` (code in strings, syntax tokens).
 - wrappers replaced by what they wrap before anything shows: `infer/normalize.ts` (calls `typed.ts` for MongoDB, DynamoDB, Firestore, protobuf values; `graphql.ts` for connections), `infer/wire.ts` (guards + chunking before JSON), `infer/encoded.ts` + `infer/base64.ts` (base64, JWT, embedded JSON).
 - which view a value gets: `infer/shape.ts` (`detectShape`, `ViewShape`, pivots, positional lists, titles, summaries).
   - `infer/structure.ts` is a different thing, similar name: outline of whole document, every list's items merged into one box per kind of object, built in one pass for structure panel.

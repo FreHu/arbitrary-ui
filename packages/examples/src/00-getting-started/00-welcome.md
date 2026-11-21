@@ -83,7 +83,7 @@ Names only go so far. These are a night's jobs as a scheduler logs them. `durati
 
 Say it once and it stays said. The same jobs again, with three hints for what the data leaves out: the durations are seconds, the times were written in Prague, the percentages are fractions of one.
 
-```json
+```json #jobs-hinted
 [
   {
     "job": "backup",

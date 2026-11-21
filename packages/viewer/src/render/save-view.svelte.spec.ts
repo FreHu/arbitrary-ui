@@ -5,6 +5,7 @@ import nested from '@arbitrary-ui/examples/01-tables/02-orders-with-nested-objec
 import large from '@arbitrary-ui/examples/01-tables/06-large-table.json';
 import overTime from '@arbitrary-ui/examples/05-charts/28-columns-over-time.json';
 import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
+import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
 import {
 	bodyRows,
 	heading,
@@ -46,6 +47,34 @@ describe('the view as edits to the hints', () => {
 				pattern: '$[].city',
 				option: 'filter',
 				value: ['Vienna']
+			}
+		]);
+	});
+
+	it('a markdown file’s block is written by the name on its fence, and its named hints apply', async () => {
+		const md = parseMarkdown(
+			[
+				'Intro.',
+				'',
+				'```csv #sales',
+				'city,items',
+				'Brno,3',
+				'Vienna,1',
+				'```',
+				''
+			].join('\n')
+		);
+		const edits = await showReporting(
+			md,
+			'{"$.blocks.sales[].city": {"label": "Town"}}'
+		);
+		await expect.element(heading('Town')).toBeVisible();
+		await userEvent.click(heading('Items').querySelector('button')!);
+		await expect.poll(edits).toEqual([
+			{
+				pattern: '$.blocks.sales',
+				option: 'sort',
+				value: { by: 'items', dir: 'asc' }
 			}
 		]);
 	});

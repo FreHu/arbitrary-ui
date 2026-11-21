@@ -10,6 +10,10 @@
 	import { styleParent } from './shadow';
 	import { cssForPage } from './web-css';
 	import { maskValue } from '@arbitrary-ui/core/infer/mask';
+	import {
+		blockEditPattern,
+		placeBlockHints
+	} from '@arbitrary-ui/core/infer/markdown-hints';
 	import { normalize } from '@arbitrary-ui/core/infer/normalize';
 	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 	import {
@@ -62,7 +66,7 @@
 	let {
 		value,
 		path = [],
-		hints = {},
+		hints: givenHints = {},
 		format = {},
 		theme = '',
 		css = '',
@@ -152,6 +156,13 @@
 		/** Sets classes on the preview's root: where a theme's background reaches. */
 		class?: string;
 	} = $props();
+
+	/** Holds the hints with a markdown file's block names (`$.blocks.sales`) turned into the blocks' places. */
+	const hints = $derived(
+		value instanceof MarkdownDoc
+			? placeBlockHints(givenHints, value)
+			: givenHints
+	);
 
 	/** Holds the reader's heading for the whole document, whatever the data holds. */
 	const heading = $derived(hints.$?.heading?.trim());
@@ -309,7 +320,19 @@
 			codeViewEdits(hints, path, code, hintAt(rendering, path)?.view)
 		)
 	);
-	$effect(() => onviewedits?.([...viewEdits.values(), codeEdits].flat()));
+	// A markdown file's block is saved under the key its hints already use, else by its name, which editing
+	// the text can't move.
+	$effect(() => {
+		const edits = [...viewEdits.values(), codeEdits].flat();
+		onviewedits?.(
+			value instanceof MarkdownDoc
+				? edits.map((e) => ({
+						...e,
+						pattern: blockEditPattern(e.pattern, givenHints, value)
+					}))
+				: edits
+		);
+	});
 
 	let root: HTMLDivElement;
 

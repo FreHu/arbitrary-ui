@@ -79,6 +79,8 @@ export type MarkdownBlock =
 			lang: DataFence;
 			/** Tells that the block's text is base64, decoded to the data. */
 			decoded?: 'base64';
+			/** Holds the name its fence gives it (` ```csv #sales `), which hints reach it by: `$.blocks.sales`. */
+			name?: string;
 			value: unknown;
 			/** Holds a CSV's or TSV's columns as its header writes them, and their written decimals. */
 			table?: Pick<TypedRows, 'names' | 'decimals'>;
@@ -90,8 +92,13 @@ export type DataFence = (typeof DATA_FENCES)[number];
 
 export const isMarkdownName = (name: string) => /\.(md|markdown)$/i.test(name);
 
-/** Matches a fence's opening line: its indent, its fence, the language its info string starts with. */
-const FENCE_OPEN = /^( {0,3})(`{3,}|~{3,})[ \t]*([^\s`{]*)[^\n]*(?:\n|$)/;
+/** Matches a fence's opening line: its indent, its fence, the language its info string starts with, the rest. */
+const FENCE_OPEN = /^( {0,3})(`{3,}|~{3,})[ \t]*([^\s`{]*)([^\n]*)(?:\n|$)/;
+/**
+ * Finds a block's name in what follows its language: `#sales`, or Pandoc's `{#sales}`. Renderers show
+ * the language alone; the ones that read the rest take this as the block's id.
+ */
+const FENCE_NAME = /(?:^|[\s{])#([\p{L}\p{N}_-]+)/u;
 
 /** Lists the fence languages that say nothing of what a block holds: one of base64 alone may be data. */
 const PLAIN_FENCES = new Set(['', 'text', 'txt', 'plaintext', 'base64', 'b64']);
@@ -186,6 +193,7 @@ function dataFence(
 	const unindent = new RegExp(`^ {0,${indent.length}}`);
 	const code = lines.map((l) => l.replace(unindent, '')).join('\n');
 	if (!code.trim()) return undefined;
+	const name = FENCE_NAME.exec(open[4])?.[1];
 	if (isData) {
 		const lang = named as DataFence;
 		const read = readData(lang, code);
@@ -195,6 +203,7 @@ function dataFence(
 			lang,
 			...read
 		};
+		if (name) block.name = name;
 		return block;
 	}
 	const found = base64Data(code);
@@ -203,7 +212,8 @@ function dataFence(
 			kind: 'data',
 			lang: found.lang,
 			decoded: 'base64',
-			...found.read
+			...found.read,
+			...(name && { name })
 		}
 	);
 }

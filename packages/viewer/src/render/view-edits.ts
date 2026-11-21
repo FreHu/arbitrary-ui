@@ -25,9 +25,22 @@ import {
 import { GROUP_COUNT, type SortDir } from '@arbitrary-ui/core/infer/table';
 import type { ColumnModel } from './column-model.svelte';
 
-/** Turns a path into a hint's pattern, a row's index as every row's (`*`): `$.orders[*].lines`. */
+/**
+ * Turns a path into a hint's pattern, a row's index as every row's (`*`): `$.orders[*].lines`. A markdown
+ * file's block keeps its place (`$.blocks[3].value`): the blocks are the file's parts, not rows of one table.
+ */
 export const everyRowPattern = (path: Path) =>
-	pathPattern(path.map((p) => (typeof p === 'number' ? EACH : p)));
+	pathPattern(
+		path.map((p, i) =>
+			typeof p === 'number' && !(i === 1 && isBlockPath(path)) ? EACH : p
+		)
+	);
+
+/** Tells whether a path is in a markdown file's table or data block: `['blocks', 3, 'value', …]`. */
+const isBlockPath = (path: Path) =>
+	path[0] === 'blocks'
+	&& typeof path[1] === 'number'
+	&& (path[2] === 'value' || path[2] === 'rows');
 
 /**
  * Compares one option as the reader set it (`undefined` untouched, `null` turned off) against the

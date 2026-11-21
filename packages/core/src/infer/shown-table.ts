@@ -17,6 +17,8 @@ import {
 	type Path
 } from './hints';
 import { maskValue } from './mask';
+import { MarkdownDoc } from './markdown';
+import { placeBlockHints } from './markdown-hints';
 import { normalize } from './normalize';
 import {
 	addProjectedColumns,
@@ -41,6 +43,8 @@ export function readAsShown(
 	hints: Hints,
 	under?: Hints
 ): { doc: unknown; hintAt: HintAt } {
+	// A markdown file's blocks named in the hints (`$.blocks.sales`) are read at their places.
+	if (value instanceof MarkdownDoc) hints = placeBlockHints(hints, value);
 	return {
 		doc: normalizeRefs(normalize(maskValue(value, hints))).value,
 		hintAt: (path) =>

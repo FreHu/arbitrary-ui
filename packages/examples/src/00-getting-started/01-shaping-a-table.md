@@ -511,7 +511,7 @@ The same orders, arranged with a few clicks, each saved to the hints beside this
 - **The order's subtotal is a column**, Line Items · Σ Total: under the Line Items heading's **Pull up**, the lines' totals summed, marked as calculated. Nothing in the file holds that number.
 - **The e-mail is masked**: the one step that is a hint written by hand, `"mask": "ends"` on `customer.email`. It shows only its end, and so does everything made from this page: search, copies, exports.
 
-```json
+```json #arranged
 [
   {
     "orderNumber": "ORD-5000",

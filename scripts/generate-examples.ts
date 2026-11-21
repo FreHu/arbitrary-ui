@@ -250,35 +250,32 @@ function ordersAndInvoices() {
 interface MarkdownBlock {
 	fence: string;
 	text: string;
+	/** Names the block on its fence (` ```csv #sales `), which its hints reach it by: `$.blocks.sales`. */
+	name?: string;
 	hints?: unknown;
-	/** Holds hints for a column of the block's table, by its key: `$.blocks[3].value[].duration`. */
+	/** Holds hints for a column of the block's table, by its key: `$.blocks.jobs[].duration`. */
 	columns?: Record<string, unknown>;
 }
 
 /**
- * Writes a markdown page from its text and its blocks, and the hints that reach each block: a
- * block's hints sit at its place among the page's blocks (`$.blocks[3].value`), where the text
- * between two blocks is one block of its own. Counted here, so editing the text can't move them;
- * the text holds no markdown table, which would be a block of its own the count misses.
+ * Writes a markdown page from its text and its blocks, and the hints that reach each block by the
+ * name on its fence: `$.blocks.sales`, which editing the text around it can't move.
  */
 function markdownPage(parts: (string | MarkdownBlock)[]) {
 	let text = '';
 	const hints: Record<string, unknown> = {};
-	let index = -1;
-	let inText = false;
 	for (const part of parts) {
 		if (typeof part === 'string') {
-			if (!inText) index++;
-			inText = true;
 			text += `${part.trim()}\n\n`;
 			continue;
 		}
-		index++;
-		inText = false;
-		text += `\`\`\`${part.fence}\n${part.text.trim()}\n\`\`\`\n\n`;
-		if (part.hints) hints[`$.blocks[${index}].value`] = part.hints;
+		const fence = part.name ? `${part.fence} #${part.name}` : part.fence;
+		text += `\`\`\`${fence}\n${part.text.trim()}\n\`\`\`\n\n`;
+		if (!part.hints && !part.columns) continue;
+		if (!part.name) throw new Error('A block with hints needs a name');
+		if (part.hints) hints[`$.blocks.${part.name}`] = part.hints;
 		for (const [key, hint] of Object.entries(part.columns ?? {}))
-			hints[`$.blocks[${index}].value[].${key}`] = hint;
+			hints[`$.blocks.${part.name}[].${key}`] = hint;
 	}
 	return { text: `${text.trimEnd()}\n`, hints };
 }
@@ -357,6 +354,7 @@ Names only go so far. These are a night's jobs as a scheduler logs them. \`durat
 		`Say it once and it stays said. The same jobs again, with three hints for what the data leaves out: the durations are seconds, the times were written in Prague, the percentages are fractions of one.`,
 		{
 			...json(jobs),
+			name: 'jobs-hinted',
 			columns: {
 				duration: { sourceUnit: 's' },
 				startedAt: { sourceZone: 'Europe/Prague' },
@@ -457,6 +455,7 @@ There is no chart editor here. A chart is a table grouped by one of its columns:
 Sixty sales from a year and a half, as a spreadsheet would copy them. Grouped by region, the revenue added up and drawn as bars, each bar stacked by sales channel.`,
 		{
 			...salesCsv,
+			name: 'by-region',
 			hints: {
 				groupBy: 'region',
 				chart: 'bars',
@@ -471,6 +470,7 @@ Sixty sales from a year and a half, as a spreadsheet would copy them. Grouped by
 The same sales grouped by their date. A date column groups by a stretch of time, picked to give a handful to a few dozen groups; here by quarter, the units sold drawn as columns in time order and stacked by channel.`,
 		{
 			...salesCsv,
+			name: 'by-quarter',
 			hints: {
 				groupBy: 'date',
 				period: 'quarter',
@@ -486,6 +486,7 @@ The same sales grouped by their date. A date column groups by a stretch of time,
 Eighty flats for sale in four cities. Does the price follow the floor area, and does it the same way everywhere? A scatter puts every flat at its area and price, coloured by city, with how closely the two move together.`,
 		{
 			...flatsCsv,
+			name: 'flats',
 			hints: {
 				scatter: {
 					x: 'area',
@@ -552,6 +553,7 @@ The same orders, arranged with a few clicks, each saved to the hints beside this
 - **The e-mail is masked**: the one step that is a hint written by hand, \`"mask": "ends"\` on \`customer.email\`. It shows only its end, and so does everything made from this page: search, copies, exports.`,
 		{
 			...json(nested),
+			name: 'arranged',
 			hints: {
 				add: ['customer.name', 'customer.email', 'lineItems[].total:sum']
 			},

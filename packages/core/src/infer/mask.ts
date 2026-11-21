@@ -3,6 +3,7 @@
 // exported pages, which carry the document as JSON.
 import { mapChildren } from './children';
 import { MarkdownDoc, type MarkdownBlock } from './markdown';
+import { placeBlockHints } from './markdown-hints';
 import {
 	parsePattern,
 	resolveHint,
@@ -82,6 +83,8 @@ export function maskValue(
 	path: Path = []
 ): unknown {
 	if (!hints) return value;
+	// A markdown file's blocks named in the hints (`$.blocks.sales`) are masked at their places.
+	if (value instanceof MarkdownDoc) hints = placeBlockHints(hints, value);
 	const names = new Set<string>();
 	let byPath = false;
 	for (const [pattern, hint] of Object.entries(hints)) {

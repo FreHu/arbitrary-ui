@@ -6,7 +6,7 @@ There is no chart editor here. A chart is a table grouped by one of its columns:
 
 Sixty sales from a year and a half, as a spreadsheet would copy them. Grouped by region, the revenue added up and drawn as bars, each bar stacked by sales channel.
 
-```csv
+```csv #by-region
 date,region,channel,product,units,revenue
 2025-11-03,Nordics,Store,Wireless Headphones,3,493.05
 2025-04-23,Balkans,Online,Wireless Headphones,5,747.31
@@ -76,7 +76,7 @@ To get here from the plain table: right-click the Region heading, **Group by**. 
 
 The same sales grouped by their date. A date column groups by a stretch of time, picked to give a handful to a few dozen groups; here by quarter, the units sold drawn as columns in time order and stacked by channel.
 
-```csv
+```csv #by-quarter
 date,region,channel,product,units,revenue
 2025-11-03,Nordics,Store,Wireless Headphones,3,493.05
 2025-04-23,Balkans,Online,Wireless Headphones,5,747.31
@@ -146,7 +146,7 @@ The toolbar switches the stretch (**By quarter**: by day, week, month, year) and
 
 Eighty flats for sale in four cities. Does the price follow the floor area, and does it the same way everywhere? A scatter puts every flat at its area and price, coloured by city, with how closely the two move together.
 
-```csv
+```csv #flats
 city,rooms,area,price
 Prague,3,93,514000
 Ostrava,2,75,122800

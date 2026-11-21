@@ -55,6 +55,16 @@ Most of what a table's menus set can also go into the hints: sort, filters, tota
 - Table column options go on the field name or on a `[]`/`*` path (`"orders[].amount"`).
 - Inside a table, keys with a specific index (`orders[2].amount`) are ignored. They apply only where items show as a list or as objects.
 
+### Keys in a markdown file
+
+A markdown file's tables and code blocks of data are reached by name, so editing the text around them doesn't move the hints off them:
+
+- **The name on the fence**, after the language: ` ```csv #sales ` (or Pandoc's `{#sales}`) is `"$.blocks.sales"`, its column `"$.blocks.sales[].city"`. GitHub and other renderers show the language alone and ignore the name.
+- **The heading above it**: the first table or code block under `## Over time` is `"$.blocks[\"#over-time\"]"`, the heading's anchor as GitHub links to it. A renamed heading loses its hints.
+- **Its place**, counting the text between blocks as blocks too: `"$.blocks[3].value"` for a code block, `"$.blocks[5].rows"` for a table. Adding a paragraph above it moves it.
+
+**Save to hints** writes a block by its fence name, else by its heading, and by its place only when it has neither.
+
 ### Options
 
 What a field is called and whether it shows:

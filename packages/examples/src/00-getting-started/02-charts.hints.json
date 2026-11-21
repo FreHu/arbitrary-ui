@@ -1,18 +1,18 @@
 {
-	"$.blocks[1].value": {
+	"$.blocks.by-region": {
 		"groupBy": "region",
 		"chart": "bars",
 		"measure": "revenue",
 		"split": "channel"
 	},
-	"$.blocks[3].value": {
+	"$.blocks.by-quarter": {
 		"groupBy": "date",
 		"period": "quarter",
 		"chart": "bars",
 		"measure": "units",
 		"split": "channel"
 	},
-	"$.blocks[5].value": {
+	"$.blocks.flats": {
 		"scatter": {
 			"x": "area",
 			"y": "price",
