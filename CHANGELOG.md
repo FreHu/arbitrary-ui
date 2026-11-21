@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-21
 
+- A big file opened from the home page shows at once: it was first drawn with the home page's view, every row as a tile, which froze the page for 40 seconds at 100,000 rows.
 - A folder's table can show what .gitignore leaves out (Ignored), a picture's dimensions, when and with what it was taken, and a song's artist, album and length: hidden at first, read only once shown and only for the files on show.
 - A table with page buttons below it fits the pane with them: the buttons no longer push the pane into a scrollbar of its own.
 - A folder's page buttons sit under its files only, in every view of it; a table's `pager` hint puts them above, below or both, whatever the display settings say.

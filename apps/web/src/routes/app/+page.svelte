@@ -1225,6 +1225,19 @@
 		revealPath(pathAt(text, offset, textFormat));
 	}
 
+	/**
+	 * Parses `src` with its own hints when it arrived with them, so it is drawn once and never with
+	 * the last document's: a big table under the home page's `tiles` view built every row as a tile.
+	 */
+	function parseWithOwnHints(src: string) {
+		if (
+			src === arrived
+			&& arrivedHints !== undefined
+			&& arrivedHints === hintsText
+		)
+			applyHints(arrivedHints);
+		parse(src);
+	}
 	parse(untrack(() => text));
 	debounced(
 		() => text,
@@ -1232,14 +1245,7 @@
 		// Text that arrived whole, from an example or a file, isn't being typed: no wait.
 		(src) => (src === arrived ? 0 : 150 + Math.min(1000, src.length / 20_000)),
 		(src) => {
-			// Its own hints with it: drawn once, not first with the last document's hints.
-			if (
-				src === arrived
-				&& arrivedHints !== undefined
-				&& arrivedHints === hintsText
-			)
-				applyHints(arrivedHints);
-			parse(src);
+			parseWithOwnHints(src);
 			if (loadedText !== undefined && src !== loadedText) exampleId = '';
 			// Not kept (too big, storage full, or about files the next visit won't have): the older
 			// text mustn't come back on the next visit.
@@ -1260,7 +1266,7 @@
 		const name = dataName;
 		if (name === parsedName) return;
 		parsedName = name;
-		untrack(() => parse(text));
+		untrack(() => parseWithOwnHints(text));
 	});
 
 	/** Holds what the reader changed in the preview's tables against the hints: Save to hints writes it. */
