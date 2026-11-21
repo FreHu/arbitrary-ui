@@ -333,10 +333,11 @@ const HINT_PROPERTIES = {
 		type: 'integer',
 		minimum: PAGE_SIZES.min,
 		maximum: PAGE_SIZES.max,
-		description: 'On the table: rows per page. Unset, 25'
+		description:
+			"On the table or tiles: items per page. Unset, the reader's Items per page, else 25 (tiles 100)"
 	},
 	pager: choices(
-		"On the table: where its page buttons sit, whatever the reader's display settings say. Unset, as they say",
+		"On the table or tiles: where the page buttons sit, whatever the reader's display settings say. Unset, as they say",
 		[
 			['top', 'Above the table'],
 			['bottom', 'Below the table, the row count shown even on one page'],
