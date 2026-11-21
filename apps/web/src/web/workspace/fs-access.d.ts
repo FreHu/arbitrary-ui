@@ -1,5 +1,16 @@
 // Declares the parts of the File System Access API that only Chromium ships, which TypeScript's DOM
-// types leave out: the pickers, and asking for permission again on a remembered handle.
+// types leave out: the pickers, asking for permission again on a remembered handle, and the files
+// the system opens with the installed app (the File Handling API's launch queue).
+
+/** Holds what a launch of the installed app brings: the files the system opened with it. */
+interface LaunchParams {
+	readonly files: readonly FileSystemHandle[];
+}
+
+interface LaunchQueue {
+	/** Takes each launch, the one that opened the page and each later one sent to it. */
+	setConsumer(consumer: (params: LaunchParams) => void): void;
+}
 
 interface FilePickerAcceptType {
 	description?: string;
@@ -28,6 +39,8 @@ interface DataTransferItem {
 }
 
 interface Window {
+	/** Hands over files opened with the installed app from the system; absent where it can't be. */
+	launchQueue?: LaunchQueue;
 	showOpenFilePicker(o?: {
 		/** Names the picker, so the browser opens it where the last one of that name was left. */
 		id?: string;

@@ -34,6 +34,7 @@ running + building: [docs/development.md](../../docs/development.md).
 - reading a folder (one level, or a walk below it that skips `.git` + what `.gitignore` names, `gitignore.ts`) + text beside a file: `folder.ts`. what is listed so far of a folder, merged a level at a time: `levels.ts`. a folder's files as table rows (details, tree, icons): `listing.ts`.
 - state of what's open, access prompts, saving, sidecars: `workspace.svelte.ts` (`Workspace`).
 - drag + drop: `drop.ts`. following a file something else writes: `follow.ts`.
+- files the system opens with the installed app (Open with): `file_handlers` in `static/manifest.webmanifest` (held by `src/manifest.spec.ts` to what the app opens), taken from `window.launchQueue` by the app page's `openLaunched`, then as files picked (`Workspace.addFiles`).
 - `fs-access.d.ts`: File System Access types the DOM lib lacks.
 
 **Editor (`src/web/editor/`)**

@@ -16,7 +16,28 @@
 	"file_handlers": [
 		{
 			"action": "/app",
-			"accept": { "application/json": [".json"] }
+			"accept": {
+				"application/json": [".json", ".jsonc"],
+				"application/x-ndjson": [".ndjson", ".jsonl"],
+				"application/yaml": [".yaml", ".yml"],
+				"text/csv": [".csv"],
+				"text/tab-separated-values": [".tsv"],
+				"application/xml": [".xml"],
+				"text/plain": [".log"],
+				"text/markdown": [".md", ".markdown"]
+			}
+		},
+		{
+			"action": "/app",
+			"accept": {
+				"audio/mpeg": [".mp3", ".mpga"],
+				"audio/wav": [".wav"],
+				"audio/ogg": [".ogg", ".oga", ".opus"],
+				"audio/flac": [".flac"],
+				"audio/aac": [".aac"],
+				"audio/mp4": [".m4a"],
+				"audio/webm": [".weba"]
+			}
 		}
 	],
 	"launch_handler": { "client_mode": "focus-existing" }

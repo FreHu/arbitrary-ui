@@ -47,6 +47,8 @@ npx vitest bench --run --reporter=verbose packages/core/src/infer/validate.bench
 
 The landing page is at `/`, the app at `/app`, both from `apps/web`. Where each part of it lives (the app page, opened files, the editor, the exported page's renderer): [apps/web/AGENTS.md](../apps/web/AGENTS.md).
 
+**Open with, from the system.** The installed app is listed in the system's Open with for the kinds of file `file_handlers` in `apps/web/static/manifest.webmanifest` names; the page takes each launch's files from `window.launchQueue`. To try it, install the app from the dev server (Chrome or Edge, `localhost` counts as secure: the install button in the address bar), then right-click a `.csv` in Explorer → Open with → Arbitrary UI. The system learns the list when the app is installed: after changing it, uninstall and install again rather than wait for the browser to read the manifest anew. No test drives the system's own menu; `page.svelte.spec.ts` hands the page files as a launch would.
+
 ## Examples
 
 The examples in the picker live in category folders of `packages/examples/src/`, each with its hints, CSS and labels beside it. Most are written by `npm run examples` (`scripts/generate-examples.ts`): edit the script, not the files, and run it again. How a file becomes an example, and how to add one: [packages/examples/AGENTS.md](../packages/examples/AGENTS.md).

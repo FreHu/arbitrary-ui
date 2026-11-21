@@ -121,6 +121,53 @@ const skipped = () => page.getByText(/^Skipped/);
 
 const ORDERS = 'Orders';
 
+describe('files the system opens with the installed app', () => {
+	it('opens each launch’s file, the first and one sent later, remembered as a file picked is', async () => {
+		const root = await navigator.storage.getDirectory();
+		await root.removeEntry('launch-spec', { recursive: true }).catch(() => {});
+		const dir = await root.getDirectoryHandle('launch-spec', { create: true });
+		const write = async (name: string, text: string) => {
+			const h = await dir.getFileHandle(name, { create: true });
+			const w = await h.createWritable();
+			await w.write(text);
+			await w.close();
+			return h;
+		};
+		const orders = await write(
+			'orders.json',
+			'[{"id":1,"city":"Brno"},{"id":2,"city":"Vienna"}]'
+		);
+		const people = await write('people.csv', 'name,age\nAnn,41\nBob,37\n');
+		let consumer: ((p: LaunchParams) => void) | undefined;
+		// Chromium's own is a getter on the prototype: this one, on the window, stands over it.
+		const queue: LaunchQueue = { setConsumer: (c) => (consumer = c) };
+		Object.defineProperty(window, 'launchQueue', {
+			value: queue,
+			configurable: true
+		});
+		try {
+			await openApp();
+			await expect.poll(() => consumer).toBeTruthy();
+			// A folder can't come this way from the system; one that did is left out.
+			consumer!({ files: [orders, dir] });
+			await expect
+				.element(page.getByText('Vienna', { exact: true }))
+				.toBeVisible();
+			await expect
+				.poll(async () => (await listEntries()).map((e) => e.name))
+				.toEqual(['orders.json']);
+			// Opened again while the app is open: the same window takes it.
+			consumer!({ files: [people] });
+			await expect
+				.element(page.getByText('Ann', { exact: true }))
+				.toBeVisible();
+			expect(page.getByText('Vienna', { exact: true }).query()).toBeNull();
+		} finally {
+			Reflect.deleteProperty(window, 'launchQueue');
+		}
+	});
+});
+
 describe('what opens replaces what showed', { timeout: 60_000 }, () => {
 	it('an example after files opened together: its name, and no word about a file skipped among them', async () => {
 		await openApp({ example: 'orders' });

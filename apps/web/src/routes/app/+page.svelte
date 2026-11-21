@@ -587,6 +587,10 @@
 		);
 		// The home page shows at once; the opened folders join it as they list.
 		if (startsHome) folders.showHome();
+		// The launch that opened the page waits in the queue until this takes it; later ones come here too.
+		window.launchQueue?.setConsumer(({ files }) =>
+			inBackground(openLaunched(files))
+		);
 		inBackground(
 			(async () => {
 				await ws.init();
@@ -886,11 +890,21 @@
 	/** Asks for files: one opens, several compare; where the browser can't keep them, read once. */
 	async function pickFiles() {
 		if (!supported()) return fileInput.click();
-		const picked = await ws.pickFiles();
+		await openPicked(await ws.pickFiles());
+	}
+	/** Opens remembered files: one as itself, several together. */
+	async function openPicked(picked: Current[]) {
 		if (picked.length > 1) {
 			const { read, unreadable } = await ws.readFiles(picked);
 			showFiles(read, unreadable);
 		} else if (picked[0]) await openDoc(picked[0]);
+	}
+	/** Opens files the system opened with the installed app ("Open with"), as files picked here are. */
+	async function openLaunched(handles: readonly FileSystemHandle[]) {
+		const files = handles.filter(
+			(h): h is FileSystemFileHandle => h.kind === 'file'
+		);
+		if (files.length) await openPicked(await ws.addFiles(files));
 	}
 
 	/** Shows what an address names: an example, a file in a folder, a folder; else the home page. */
