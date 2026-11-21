@@ -2782,9 +2782,11 @@
 					}
 				}
 			}
+			/* As tall as the line's tallest card, its fields at the top rather than spread over it. */
 			& .details {
 				position: static;
 				height: 100%;
+				align-content: start;
 			}
 			& .card-corner {
 				position: absolute;

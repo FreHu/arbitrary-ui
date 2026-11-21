@@ -183,6 +183,16 @@ describe('cards', () => {
 			expect(onFirstLine()).toBe(3);
 			const [a, b] = cards().map((c) => c.getBoundingClientRect().width);
 			expect(Math.abs(a - b)).toBeLessThan(2);
+			// A card shorter than the line's tallest keeps its fields together at the top.
+			const fieldGaps = cards()
+				.slice(0, 3)
+				.map((c) => {
+					const [first, second] = [
+						...c.querySelectorAll('.details > [data-key]')
+					].map((f) => f.getBoundingClientRect().top);
+					return Math.round(second - first);
+				});
+			expect(new Set(fieldGaps).size).toBe(1);
 		});
 
 		it('fewer where the pane is too narrow for them', async () => {
