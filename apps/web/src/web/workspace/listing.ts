@@ -18,7 +18,7 @@ export type FolderMode = (typeof FOLDER_MODES)[number];
 
 /**
  * Holds a row: a file, or (in details) a subfolder, `type` "folder". `path` is from the folder on
- * show; `size` and `modified` once a file's details are read, `files` what a subfolder holds.
+ * show; `size` and `modified` once a file's details are read.
  */
 export interface FileRow {
 	/** Names what the row stands for, hidden: its path from the opened folder's root, or what a home page tile opens. */
@@ -27,7 +27,6 @@ export interface FileRow {
 	type: string;
 	size?: number;
 	modified?: string;
-	files?: number;
 	folder?: string;
 	/** Marks a file the app lists but can't show (an archive, a program): its name is no link. */
 	binary?: true;
@@ -44,16 +43,31 @@ export interface ListedFile {
 	name: string;
 }
 
-/** Holds a folder's listing: an opened folder's files, or the examples as folders of their categories. */
+/**
+ * Holds a folder's listing: an opened folder's files as far as its folders are listed, or the
+ * examples as folders of their categories.
+ */
 export interface Listed {
 	files: readonly ListedFile[];
-	/** Lists subfolders with nothing in them, by path. */
-	emptyDirs?: readonly string[];
+	/** Lists subfolders by path, also those whose files aren't listed (yet) or that hold none. */
+	dirs?: readonly string[];
+	/** Lists what the tree leaves out by path, a folder with all in it: what `.gitignore` names. */
+	skipped?: readonly string[];
 	/** Says the files are in the order to show them, folders first (the examples, by their numbers). */
 	ordered?: boolean;
 }
 
 const FOLDER = 'folder';
+
+/** Tells whether a row stands for a subfolder. */
+export const isFolderRow = (row: FileRow) => row.type === FOLDER;
+
+/** Tells whether `path` or a folder it's in is among `skipped`. */
+function underSkipped(skipped: ReadonlySet<string>, path: string) {
+	for (let p = path; p; p = p.slice(0, Math.max(0, p.lastIndexOf('/'))))
+		if (skipped.has(p)) return true;
+	return false;
+}
 
 /** Reads a file's type from its name: its extension in lower case, '' for none. */
 export const typeOf = (name: string) => {
@@ -84,7 +98,7 @@ function foldersFirst(a: { path: string }, b: { path: string }) {
 
 /**
  * Lists every file in `dir` ('' for the opened folder itself), at any depth, its path from `dir`,
- * by path, each folder's subfolders first.
+ * by path, each folder's subfolders first; none `listed.skipped` leaves out.
  */
 export function fileRows(
 	listed: Listed,
@@ -92,8 +106,13 @@ export function fileRows(
 	dir = ''
 ): FileRow[] {
 	const prefix = dir ? `${dir}/` : '';
+	const skipped = new Set(listed.skipped);
 	const inDir = listed.files
-		.filter((f) => f.path.startsWith(prefix))
+		.filter(
+			(f) =>
+				f.path.startsWith(prefix)
+				&& !(skipped.size && underSkipped(skipped, f.path))
+		)
 		.map((f) => ({ f, path: f.path.slice(prefix.length) }));
 	return (listed.ordered ? inDir : inDir.sort(foldersFirst)).map(
 		({ f, path }) => {
@@ -110,14 +129,14 @@ export function fileRows(
 	);
 }
 
-/** Lists what `dir` holds itself: its subfolders first, with how many files each holds, then its files. */
+/** Lists what `dir` holds itself: its subfolders first, then its files. */
 export function levelRows(
 	listed: Listed,
 	details: FileDetails = new Map(),
 	dir = ''
 ): FileRow[] {
 	const prefix = dir ? `${dir}/` : '';
-	const folders = new Map<string, number>();
+	const folders = new Set<string>();
 	const files: FileRow[] = [];
 	for (const f of listed.files) {
 		if (!f.path.startsWith(prefix)) continue;
@@ -131,21 +150,17 @@ export function levelRows(
 				type: typeOf(f.name),
 				...unopened(f.name)
 			});
-		else {
-			const name = rest.slice(0, slash);
-			folders.set(name, (folders.get(name) ?? 0) + 1);
-		}
+		else folders.add(rest.slice(0, slash));
 	}
-	for (const d of listed.emptyDirs ?? []) {
+	for (const d of listed.dirs ?? []) {
 		if (!d.startsWith(prefix)) continue;
 		const name = d.slice(prefix.length).split('/')[0];
-		if (name && !folders.has(name)) folders.set(name, 0);
+		if (name) folders.add(name);
 	}
-	const subfolders = [...folders].map(([path, count]) => ({
+	const subfolders = [...folders].map((path) => ({
 		key: prefix + path,
 		path,
-		type: FOLDER,
-		files: count
+		type: FOLDER
 	}));
 	return listed.ordered
 		? [...subfolders, ...files]
@@ -215,7 +230,7 @@ const TYPE_ICONS: Record<string, TileIcon> = {
 export function fileTableHints(mode: FolderMode): Hints {
 	return {
 		$: {
-			order: ['path', 'type', 'modified', 'files', 'size'].map(columnKey),
+			order: ['path', 'type', 'modified', 'size'].map(columnKey),
 			// A table even of one file, which would otherwise show as that row's fields.
 			...(!isOneOf(TILE_SIZES, mode) && { view: 'table' }),
 			...(mode === 'tree' && { tree: columnKey('path') }),
@@ -234,7 +249,6 @@ export function fileTableHints(mode: FolderMode): Hints {
 		},
 		type: { label: t('folders.typeColumn'), icons: TYPE_ICONS },
 		modified: { label: t('folders.changedColumn'), dateFormat: 'relative' },
-		files: { label: t('folders.filesColumn') },
 		size: { label: t('folders.sizeColumn'), format: 'bytes' },
 		folder: { label: t('folders.folderColumn'), hidden: true },
 		binary: { hidden: true },

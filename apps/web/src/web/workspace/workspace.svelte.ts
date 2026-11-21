@@ -22,6 +22,7 @@ import {
 } from '@arbitrary-ui/core/input/decode';
 import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
 import { encodeAs } from '@arbitrary-ui/core/input/encode';
+import { baseName } from '@arbitrary-ui/core/input/file-name';
 import {
 	folderOf,
 	inFolder,
@@ -43,15 +44,17 @@ import {
 	holdsName,
 	namesIn,
 	renameIn,
-	listCatalogFiles,
-	listFiles,
-	listThemeFiles,
+	catalogFilesIn,
+	listLevel,
 	readFolderLabels,
 	readSidecars,
 	readText,
+	themeFilesIn,
+	walkBelow,
 	writeSidecar,
 	writeFile,
-	type FolderFile
+	type FolderFile,
+	type Level
 } from './folder';
 
 import {
@@ -67,6 +70,16 @@ import {
 	putEntry,
 	type Entry
 } from './store';
+import {
+	atOrIn,
+	treeOf,
+	withLevels,
+	withoutLevels,
+	type Listing,
+	type Tree
+} from './levels.ts';
+
+export { treeOf, type Tree };
 
 /**
  * Tells whether the page may read the entry now. After a browser restart it asks again, and the
@@ -74,28 +87,28 @@ import {
  */
 export type Access = 'granted' | 'prompt' | 'denied';
 
-export interface Opened {
+/**
+ * Holds a remembered file or folder as the page may read it now. A folder is listed a folder at a
+ * time, as the reader shows them, as a file manager does: never the whole of it up front. Its
+ * listing is there once it may be read.
+ */
+export interface Opened extends Listing {
 	entry: Entry;
 	access: Access;
-	/** Lists a folder's data files, once it may be read. */
-	files?: FolderFile[];
-	/** Lists its subfolders with nothing in them, by path. */
-	emptyDirs?: string[];
-	/** Lists its themes. */
+	/** Lists its own themes. */
 	themeFiles?: FolderFile[];
-	/** Lists the UI in more languages. */
+	/** Lists the UI in more languages, its own files. */
 	catalogFiles?: FolderFile[];
 	/** Lists its subfolders that couldn't be listed, with why. */
 	unlisted?: SkippedFile[];
-	/** Lists its subfolders too deep to list, by path. */
-	deeper?: string[];
-	/** Marks a folder with more files than are listed. */
-	capped?: true;
 	/** Says why the folder itself couldn't be listed (gone, or refused): it shows as needing Reconnect. */
 	failed?: string;
 	/** Marks that it isn't where it was: its drive disconnected, or it was moved or deleted. */
 	gone?: true;
 }
+
+/** Sets how long a tree's walk gathers folders before the table shows them, in milliseconds. */
+const SHOW_EVERY = 200;
 
 /** Tells whether a file or folder isn't there any more: a drive taken away, a move, a delete. */
 const isGone = (e: unknown) =>
@@ -193,7 +206,8 @@ export const supported = () =>
 	typeof window !== 'undefined' && 'showOpenFilePicker' in window;
 
 export class Workspace {
-	opened = $state<Opened[]>([]);
+	/** Holds what the reader opened; raw, as a folder's files can number tens of thousands. */
+	opened = $state.raw<Opened[]>([]);
 	current = $state<Current>();
 	/** Holds themes from `.theme.css` files in the opened folders. */
 	themes = $state<Theme[]>([]);
@@ -214,6 +228,9 @@ export class Workspace {
 	 * the listing has seen, for the page to say what it waits on.
 	 */
 	listing = $state<Record<string, { name: string; seen: number }>>({});
+	/** Holds the listings under way, by folder id and path, so one asked for twice runs once; not state. */
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- never shown: what is under way, not state
+	#underWay = new Map<string, Promise<void>>();
 
 	async init() {
 		try {
@@ -239,7 +256,7 @@ export class Workspace {
 		}
 	}
 
-	/** Lists an opened folder; `track`: says so in `listing` while it does. */
+	/** Lists what an opened folder holds itself; `track`: says so in `listing` while it does. */
 	async #view(entry: Entry, request: boolean, track = false): Promise<Opened> {
 		let access: Access;
 		try {
@@ -252,39 +269,19 @@ export class Workspace {
 		if (access !== 'granted' || entry.kind !== 'folder')
 			return { entry, access };
 		const dir = entry.handle as FileSystemDirectoryHandle;
-		const emptyDirs: string[] = [];
-		const unlisted: SkippedFile[] = [];
-		const deeper: string[] = [];
-		const capped = { reached: false };
 		if (track) this.listing[entry.id] = { name: entry.name, seen: 0 };
-		const progress = (seen: number) => {
-			const shown = this.listing[entry.id];
-			if (shown) shown.seen = seen;
-		};
 		try {
-			// One folder's three listings: what fails one fails them all.
-			// eslint-disable-next-line no-restricted-syntax
-			const [files, themeFiles, catalogFiles] = await Promise.all([
-				listFiles(dir, {
-					emptyDirs,
-					unlisted,
-					deeper,
-					capped,
-					...(track && { progress })
-				}),
-				listThemeFiles(dir),
-				listCatalogFiles(dir)
-			]);
+			const level = await listLevel(dir, '');
 			return {
 				entry,
 				access,
-				files,
-				emptyDirs,
-				unlisted,
-				deeper,
-				...(capped.reached && { capped: true as const }),
-				themeFiles,
-				catalogFiles
+				files: level.files,
+				dirs: level.dirs,
+				levels: [''],
+				trees: {},
+				unlisted: [],
+				themeFiles: themeFilesIn(level),
+				catalogFiles: catalogFilesIn(level)
 			};
 		} catch (e) {
 			return failedView(entry, access, e);
@@ -305,33 +302,210 @@ export class Workspace {
 		try {
 			return await dirAt(o.entry.handle as FileSystemDirectoryHandle, dir);
 		} catch (e) {
-			await this.#relist(id);
+			await this.#relistLevel(id, dir);
 			throw e;
 		}
 	}
 
-	/** Counts each folder's listings asked for, by id, so one that ends after a later one is dropped; not state. */
+	/** Counts each folder's refreshes asked for, by id, so one that ends after a later one is dropped; not state. */
 	#relists: Record<string, number> = {};
 
-	/** Lists the folder `id` again, after a change to what's in it. */
-	async #relist(id: string) {
+	#put(o: Opened) {
+		this.opened = this.opened.map((x) => (x.entry.id === o.entry.id ? o : x));
+	}
+
+	/** Tells whether `dir` of the opened folder `id` has its own files and subfolders listed. */
+	levelListed(id: string, dir: string) {
+		return !!this.openedOf(id)?.levels?.includes(dir);
+	}
+
+	/** Finds the tree listing every file below `dir` of the folder `id`, if one is listed or being listed. */
+	treeOf(id: string, dir: string) {
+		return treeOf(this.openedOf(id), dir);
+	}
+
+	/** Runs the listing `key` names once, however often it's asked for while it runs. */
+	#once(key: string, run: () => Promise<void>): Promise<void> {
+		const known = this.#underWay.get(key);
+		if (known) return known;
+		const p = run().finally(() => this.#underWay.delete(key));
+		this.#underWay.set(key, p);
+		return p;
+	}
+
+	/** Lists what `dir` of the folder `id` holds itself, unless it is listed already. */
+	ensureLevel(id: string, dir: string): Promise<void> {
+		if (this.levelListed(id, dir)) return Promise.resolve();
+		return this.#once(`${id}\n${dir}`, () => this.#relistLevel(id, dir));
+	}
+
+	/**
+	 * Lists every file below `dir` of the folder `id`, unless a tree already does, a folder at a time
+	 * into the folder's files: the table fills as it goes.
+	 */
+	ensureTree(id: string, dir: string): Promise<void> {
+		if (this.treeOf(id, dir)) return Promise.resolve();
+		return this.#once(`${id}\n${dir}\ntree`, () => this.#walk(id, dir));
+	}
+
+	/** Lists `dir` of the folder `id` again, in place of what was known of it; one gone lists its folder again. */
+	async #relistLevel(id: string, dir: string): Promise<void> {
 		const o = this.openedOf(id);
-		if (!o) return;
-		const asked = (this.#relists[id] = (this.#relists[id] ?? 0) + 1);
-		const view = await this.#view(o.entry, false);
-		if (asked !== this.#relists[id] || !this.openedOf(id)) return;
-		this.opened = this.opened.map((x) => (x.entry.id === id ? view : x));
-		await this.refreshThemes();
+		if (o?.entry.kind !== 'folder' || o.access !== 'granted' || !o.files)
+			return;
+		const root = o.entry.handle as FileSystemDirectoryHandle;
+		let level: Level;
+		try {
+			level = await listLevel(await dirAt(root, dir), dir);
+		} catch (e) {
+			if (!dir) return this.#put(failedView(o.entry, o.access, e));
+			if (isGone(e)) await this.#relistLevel(id, folderOf(dir));
+			const now = this.openedOf(id);
+			if (!now?.files) return;
+			// Listed as empty, so the table doesn't ask again in a loop; a refused one is named over it.
+			return this.#put({
+				...withLevels(now, [[dir, { files: [], dirs: [] }]]),
+				...(!isGone(e) && {
+					unlisted: [
+						...(now.unlisted ?? []).filter((u) => u.name !== dir),
+						{ name: dir, error: messageOf(e) }
+					]
+				})
+			});
+		}
+		const now = this.openedOf(id);
+		if (!now?.files) return;
+		this.#put({
+			...withLevels(now, [[dir, level]]),
+			...(!dir && {
+				themeFiles: themeFilesIn(level),
+				catalogFiles: catalogFilesIn(level)
+			})
+		});
+	}
+
+	/**
+	 * Walks below `dir` of the folder `id` into the tree at `at` (`dir` itself unless it's in another
+	 * folder's tree), showing what it found every SHOW_EVERY ms. Stops once the tree is no longer
+	 * wanted: the folder forgotten or listed afresh.
+	 */
+	async #walk(id: string, dir: string, at = dir) {
+		const o = this.openedOf(id);
+		if (o?.entry.kind !== 'folder' || o.access !== 'granted' || !o.files)
+			return;
+		const root = o.entry.handle as FileSystemDirectoryHandle;
+		const asked = this.#relists[id] ?? 0;
+		const own = at === dir;
+		let seen = 0;
+		const skipped: string[] = [];
+		const unlisted: SkippedFile[] = [];
+		let batch: [string, Level][] = [];
+		let shown = performance.now();
+		const show = (done: boolean) => {
+			const now = this.openedOf(id);
+			if (!now?.files) return;
+			const merged = withLevels(now, batch);
+			const was = merged.trees?.[at];
+			// What the tree left out before stays left out until this walk is through `dir`.
+			const before = (was?.skipped ?? []).filter(
+				(s) => !done || !atOrIn(dir, s)
+			);
+			this.#put({
+				...merged,
+				trees: {
+					...merged.trees,
+					[at]: {
+						done: own ? done : !!was?.done,
+						seen: (own ? 0 : (was?.seen ?? 0)) + seen,
+						// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a local value built whole, not state
+						skipped: [...new Set([...before, ...skipped])]
+					}
+				},
+				unlisted: [
+					...(now.unlisted ?? []).filter((u) => !atOrIn(dir, u.name)),
+					...unlisted
+				]
+			});
+			if (!own) seen = 0;
+			batch = [];
+			shown = performance.now();
+		};
+		if (own) show(false);
+		const stopped = () =>
+			asked !== (this.#relists[id] ?? 0) || !this.openedOf(id)?.trees?.[at];
+		try {
+			await walkBelow(root, dir, {
+				level: (path, level) => {
+					batch.push([path, level]);
+					seen += level.files.length;
+					if (performance.now() - shown > SHOW_EVERY) show(false);
+				},
+				skipped,
+				unlisted,
+				stopped
+			});
+		} catch {
+			// The folder itself gone or refused: listed again, which says so.
+			await this.#relistLevel(id, dir);
+		}
+		if (!stopped()) show(true);
+	}
+
+	/**
+	 * Lists what changed in `dir` of the folder `id`, after the page changed it: that folder again, and
+	 * a folder renamed or made in it walked into the tree it is in.
+	 */
+	async #relist(id: string, dir: string, made?: string) {
+		await this.#relistLevel(id, dir);
+		if (!dir) await this.refreshThemes();
+		const tree = made && this.treeOf(id, dir);
+		const o = this.openedOf(id);
+		if (tree && made && o?.dirs?.includes(made))
+			await this.#walk(id, made, tree.at);
 	}
 
 	/**
 	 * Lists the folder `id` again for what changed on disk outside the page, while it may be read; a
-	 * folder waiting to be reconnected stays waiting.
+	 * folder waiting to be reconnected stays waiting. Lists only what `shown` shows (its folder, its
+	 * tree): the rest is let go, and listed again when shown again.
 	 */
-	async refresh(id: string) {
+	async refresh(
+		id: string,
+		shown: { dir: string; tree: boolean } = { dir: '', tree: false }
+	) {
 		const o = this.openedOf(id);
-		if (o?.entry.kind === 'folder' && o.access === 'granted' && !o.failed)
-			await this.#relist(id);
+		if (o?.entry.kind !== 'folder' || o.access !== 'granted' || o.failed)
+			return;
+		const asked = (this.#relists[id] = (this.#relists[id] ?? 0) + 1);
+		const tree = shown.tree ? this.treeOf(id, shown.dir) : undefined;
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a local value built whole, not state
+		const keep = new Set(['', shown.dir]);
+		await this.#relistLevel(id, '');
+		if (shown.dir) await this.#relistLevel(id, shown.dir);
+		// Walked again in place: what the table shows stays until its folder is listed anew.
+		if (tree) await this.#walk(id, tree.at);
+		const now = this.openedOf(id);
+		if (asked !== this.#relists[id] || !now?.files) return;
+		const walked = tree && now.trees?.[tree.at];
+		if (tree && walked)
+			for (const l of now.levels ?? [])
+				if (atOrIn(tree.at, l) && !walked.skipped.some((s) => atOrIn(s, l)))
+					keep.add(l);
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a local value built whole, not state
+		const forgotten = new Set((now.levels ?? []).filter((l) => !keep.has(l)));
+		// A tree not walked again goes too: a walk this refresh stopped would stay half done.
+		this.#put({
+			...withoutLevels(now, forgotten),
+			trees: tree && walked ? { [tree.at]: walked } : {}
+		});
+		await this.refreshThemes();
+	}
+
+	/** Gets the file at `path` in the opened folder `id`, from the disk, listed or not. */
+	async fileIn(id: string, path: string) {
+		const o = this.openedOf(id);
+		if (o?.entry.kind !== 'folder' || o.access !== 'granted') return undefined;
+		return fileAt(o.entry.handle as FileSystemDirectoryHandle, path);
 	}
 
 	/**
@@ -349,8 +523,9 @@ export class Workspace {
 		if (await holdsName(at, name)) return 'taken';
 		if (kind === 'file') await at.getFileHandle(name, { create: true });
 		else await at.getDirectoryHandle(name, { create: true });
-		await this.#relist(id);
-		return joinPath(dir, name);
+		const path = joinPath(dir, name);
+		await this.#relist(id, dir, kind === 'folder' ? path : undefined);
+		return path;
 	}
 
 	/**
@@ -368,7 +543,7 @@ export class Workspace {
 		if (name === was) return path;
 		if (name.toLowerCase() !== was.toLowerCase() && (await holdsName(at, name)))
 			return 'taken';
-		const isFile = this.#isFile(id, path);
+		const isFile = !!(await fileAt(at, was));
 		const along = isFile ? await companions(at, was, name) : [];
 		await renameIn(at, was, name);
 		for (const [from, to] of along) await renameIn(at, from, to);
@@ -377,7 +552,7 @@ export class Workspace {
 			p === path || (!isFile && isInFolder(path, p))
 				? to + p.slice(path.length)
 				: p;
-		await this.#relist(id);
+		await this.#relist(id, dir, isFile ? undefined : to);
 		if (this.current?.id === id && this.current.path) {
 			const now = moved(this.current.path);
 			if (now !== this.current.path) await this.#reopen({ id, path: now });
@@ -394,7 +569,7 @@ export class Workspace {
 		await duplicateIn(at, was, name);
 		for (const [from, to] of await companions(at, was, name))
 			await duplicateIn(at, from, to);
-		await this.#relist(id);
+		await this.#relist(id, dir);
 		return joinPath(dir, name);
 	}
 
@@ -402,7 +577,7 @@ export class Workspace {
 	async goesWith(id: string, path: string): Promise<string[]> {
 		const [dir, name] = splitPath(path);
 		const at = await this.#folder(id, dir);
-		if (!at || !this.#isFile(id, path)) return [];
+		if (!at || !(await fileAt(at, name))) return [];
 		return (await companions(at, name)).map(([from]) => from);
 	}
 
@@ -419,7 +594,7 @@ export class Workspace {
 			this.current = undefined;
 			this.#open = undefined;
 		}
-		await this.#relist(id);
+		await this.#relist(id, dir);
 	}
 
 	/**
@@ -454,12 +629,30 @@ export class Workspace {
 		return inFolder(path, namesIn(o.entry.handle as FileSystemDirectoryHandle));
 	}
 
-	#isFile = (id: string, path: string) =>
-		!!this.openedOf(id)?.files?.some((f) => f.path === path);
+	/** Finds the file at `path` in the opened folder `id` on disk, with the folder it's in; listed or not. */
+	async #fileOf(id: string, path: string): Promise<FolderFile | undefined> {
+		const o = this.openedOf(id);
+		if (o?.entry.kind !== 'folder' || o.access !== 'granted') return undefined;
+		try {
+			const dir = await dirAt(
+				o.entry.handle as FileSystemDirectoryHandle,
+				folderOf(path)
+			);
+			const name = baseName(path);
+			return {
+				path,
+				name,
+				handle: await dir.getFileHandle(name),
+				dir
+			};
+		} catch {
+			return undefined;
+		}
+	}
 
 	/** Reopens the open file at its new path: the handle it was read from moved, its text in the editor stays. */
 	async #reopen(at: Current) {
-		const f = this.openedOf(at.id)?.files?.find((x) => x.path === at.path);
+		const f = at.path ? await this.#fileOf(at.id, at.path) : undefined;
 		if (!f || !this.#open) return;
 		this.#open = {
 			...this.#open,
@@ -603,7 +796,9 @@ export class Workspace {
 	async pickFolder(): Promise<Opened | undefined> {
 		let handle: FileSystemDirectoryHandle;
 		try {
-			handle = await window.showDirectoryPicker({ mode: 'read' });
+			handle = await window.showDirectoryPicker({
+				mode: 'read'
+			});
 		} catch {
 			return undefined;
 		}
@@ -700,7 +895,7 @@ export class Workspace {
 				disk
 			};
 		}
-		const f = o.files?.find((x) => x.path === at.path);
+		const f = at.path ? await this.#fileOf(at.id, at.path) : undefined;
 		if (!f) return undefined;
 		const file = await f.handle.getFile();
 		const read = await readWithCompanion(
@@ -824,7 +1019,8 @@ export class Workspace {
 	}
 
 	/** Lists a subfolder's (`dir`, '' for the folder itself) files of a type that open together, with their companions (togetherIn). */
-	togetherIn(id: string, dir: string, type: FileType) {
+	async togetherIn(id: string, dir: string, type: FileType) {
+		await this.ensureLevel(id, dir);
 		const files = this.openedOf(id)?.files ?? [];
 		const group = togetherIn(files, dir).find((g) => g.type === type);
 		return settleAll(

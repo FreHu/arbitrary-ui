@@ -406,6 +406,24 @@ describe('a folder', { timeout: 60_000 }, () => {
 		await expect.element(tree).toHaveAttribute('aria-pressed', 'true');
 	});
 
+	it('as a tree, lists the files of every folder below but what .gitignore leaves out, which one level still shows', async () => {
+		await rememberFolder({
+			...FILES,
+			'.gitignore': 'node_modules/\n',
+			'node_modules/lib/index.json': '{}',
+			'notes/deep/later.json': '[]'
+		});
+		await openApp({ folder: 'page-spec' });
+		await expect
+			.element(page.getByRole('link', { name: 'node_modules' }))
+			.toBeVisible();
+		await page.getByRole('button', { name: 'Tree', exact: true }).click();
+		const table = () => document.querySelector('.au-table')?.textContent ?? '';
+		// `notes` holds plan.json and, a folder further down, later.json.
+		await expect.poll(table).toMatch(/notes\s*2 items/);
+		expect(table()).not.toContain('node_modules');
+	});
+
 	it('two folders of the same name are two tiles, each opening its own files', async () => {
 		await rememberFolder({ 'one.json': '[1]' });
 		await rememberFolder(

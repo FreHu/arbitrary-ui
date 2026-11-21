@@ -2,6 +2,7 @@
 // file in a folder the app remembers) and the layout. `?example=orders&layout=stacked&panes=preview,editor`,
 // `?folder=handbook&file=docs/setup.md&layout=one&panes=preview`.
 import { isOneOf } from '@arbitrary-ui/core/infer/guards';
+import type { FolderMatch } from '@arbitrary-ui/core/input/folder-path';
 import { FOLDER_MODES } from '#web/workspace/listing.ts';
 import { PANES, type LinkedLayout, type Pane } from './pane-layout.ts';
 
@@ -165,39 +166,38 @@ const layoutName = (stacked: boolean) => (stacked ? 'stacked' : 'side');
 const readable = (s: string) =>
 	encodeURIComponent(s).replace(/%2F/gi, '/').replace(/%2C/gi, ',');
 
-/** Describes what a remembered folder holds, as far as finding a link's file in it goes. */
+/** Describes a remembered file or folder, as far as finding a link's file in it goes. */
 export interface FolderView {
 	entry: { id: string; kind: 'file' | 'folder'; name: string };
 	access: 'granted' | 'prompt' | 'denied';
 	failed?: string;
-	files?: { path: string }[];
 }
 
 /**
  * Finds where a link's file is among the remembered folders: open it, the folder needs reading again,
  * the folder doesn't have it, or no folder of that name is remembered. Folders sharing the name
- * are looked through in turn, a readable one holding the file first; its letter case aside, as a
- * disk that doesn't tell case apart would find it.
+ * are looked through in turn, a readable one holding the file first; `find` looks in one on disk,
+ * its letter case aside (core's inFolder), the first of several in other cases taken.
  */
-export function findLinked(
+export async function findLinked(
 	opened: readonly FolderView[],
-	link: FolderFile
-):
+	link: FolderFile,
+	find: (id: string, path: string) => Promise<FolderMatch | undefined>
+): Promise<
 	| { open: { id: string; path: string } }
 	| { reconnect: string }
 	| { missing: true }
-	| { unknown: true } {
+	| { unknown: true }
+> {
 	const named = opened.filter(
 		(o) => o.entry.kind === 'folder' && o.entry.name === link.folder
 	);
 	if (!named.length) return { unknown: true };
-	const lower = link.file.toLowerCase();
 	for (const o of named) {
-		if (o.access !== 'granted' || o.failed || !o.files) continue;
-		const f =
-			o.files.find((x) => x.path === link.file)
-			?? o.files.find((x) => x.path.toLowerCase() === lower);
-		if (f) return { open: { id: o.entry.id, path: f.path } };
+		if (o.access !== 'granted' || o.failed) continue;
+		const m = await find(o.entry.id, link.file);
+		const path = m && ('path' in m ? m.path : m.several[0]);
+		if (path) return { open: { id: o.entry.id, path } };
 	}
 	const closed = named.find((o) => o.access !== 'granted' || o.failed);
 	return closed ? { reconnect: closed.entry.id } : { missing: true };

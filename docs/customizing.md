@@ -360,7 +360,7 @@ Which wording shows:
 
 - The header's first picker sets the UI's language. The one beside it sets how numbers and dates are written and the order text sorts in, following the language unless picked; its list includes locales the UI has no words for, such as Chinese (Simplified and Traditional), so English words can sit over `1,234.5万`, `2024年3月5日` and pinyin-sorted names.
 - English, Czech, Slovak and Ukrainian are built in.
-- Another language comes from an `xx.ui.yaml` file (`de.ui.yaml`, `pt-BR.ui.yaml`) in an opened folder: a copy of [en.yaml](../packages/core/src/i18n/en.yaml), whose comments say where each message appears, with the messages translated. `xx.ui.json` with flat keys works too.
+- Another language comes from an `xx.ui.yaml` file (`de.ui.yaml`, `pt-BR.ui.yaml`) directly in an opened folder, not in a folder inside it: a copy of [en.yaml](../packages/core/src/i18n/en.yaml), whose comments say where each message appears, with the messages translated. `xx.ui.json` with flat keys works too.
 - A message the file leaves out shows from the nearest language that has it: `de-AT`, then `de`, then English.
 - [The translator's guide](../packages/core/src/i18n/README.md) covers plurals, quoting and wording.
 
@@ -471,7 +471,7 @@ A theme restyles the preview, and its colours carry to the page around it: the w
 
 - Built-in themes are the `*.theme.css` files in [packages/viewer/src/themes/](../packages/viewer/src/themes/).
 - **Colour-blind safe** is the one to point to for accessibility: all text meets WCAG 2.2 AA contrast (4.5:1, 3:1 for large text), and so do the marks that carry meaning (icons, an invalid value's flag, a differing row's mark, the focus ring, chart colours). Its hues are Okabe and Ito's colour-blind-safe set: good is blue, bad vermillion, so good and bad, added and removed, a warning and a note stay apart for readers with protanopia, deuteranopia or tritanopia. A spec (`themes/accessible.svelte.spec.ts`) holds it there: it renders the examples in light and dark and measures every text against what is behind it, checks each pair of roles, and simulates the three colour-vision deficiencies (Machado et al., 2009) to keep each pair of meanings at least 0.1 apart in OKLab, five times a just-noticeable difference. `VITE_CONTRAST_ALL=1 npx vitest run --project browser packages/viewer/src/themes/accessible` runs the same over every built-in theme and writes what fails in them to `.scratch/frederik/theme-contrast.txt`.
-- Your own: put a `name.theme.css` in a folder you opened, and the display settings list it under that folder's name. The page reads it again when you switch back to it.
+- Your own: put a `name.theme.css` directly in a folder you opened (not in a folder inside it), and the display settings list it under that folder's name. The page reads it again when you switch back to it.
 - The first comment names the theme in the picker; what follows a colon is its tooltip.
 
 A theme is the same kind of CSS as the CSS tab. Most of it is a few colours on `&`; every other colour of the preview is mixed from them:

@@ -1304,7 +1304,6 @@ settings:
 # Folder tables: the home page, the examples and an opened folder shown as a table of its files,
 # and the menu on a file or folder in one.
 folders:
-  filesColumn: 'Files'
   fileColumn: 'Файл'
   sizeColumn: 'Розмір'
   changedColumn: 'Змінено'
@@ -1344,12 +1343,9 @@ folders:
   # refused, as Windows does for the old "My Music" links in Documents); the rest of the folder is
   # listed. {names} are the subfolders' paths, comma-separated.
   unlisted: 'Не вдалося показати вміст {names}: пропущено'
-  # Banner over an opened folder's table when it holds more files than the app lists. {n} is how
-  # many it lists, e.g. 1,000.
-  capped: '{count, plural, one {Показано перший файл} few {Показано перші {n} файли} many {Показано перші {n} файлів} other {Показано перші {n} файлу}}: у теці їх більше. Решту побачите, якщо відкриєте теку всередині неї'
-  # Banner over an opened folder's table when it has subfolders deeper than the app lists. {n} is
-  # how many; {depth} how many levels down the app lists, e.g. 4.
-  deeper: '{count, plural, one {{n} тека глибше ніж {depth} рівні не показується: відкрийте її як окрему теку} few {{n} теки глибше ніж {depth} рівні не показуються: відкрийте одну з них як окрему теку} many {{n} тек глибше ніж {depth} рівні не показуються: відкрийте одну з них як окрему теку} other {{n} теки глибше ніж {depth} рівні не показуються: відкрийте одну з них як окрему теку}}'
+  # Banner over a folder's table shown as a tree while the app is still listing every file below
+  # it, what .gitignore names left out. {n} is how many files it has listed so far.
+  walking: '{count, plural, =0 {Показуємо файли з усіх тек нижче…} other {Показуємо файли з усіх тек нижче: поки що {n}…}}'
   # Button under an opened folder's table: asks for a name and makes an empty file of it there.
   newFile: 'Новий файл…'
   # Question in the browser dialog that asks for the new file's name.

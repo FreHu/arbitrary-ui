@@ -162,10 +162,14 @@ export function openedKind(h: KindHost, id: string): FolderKind {
 		name: () => h.ws.openedOf(id)?.entry.name ?? '',
 		listed() {
 			const o = h.ws.openedOf(id);
-			return o?.files && { files: o.files, emptyDirs: o.emptyDirs };
+			return o?.files && { files: o.files, dirs: o.dirs };
 		},
-		rows: (dir, mode) =>
-			folderRows(mode, kind.listed() ?? { files: [] }, h.details(id), dir),
+		rows(dir, mode) {
+			const listed = kind.listed() ?? { files: [] };
+			const skipped =
+				mode === 'tree' ? h.ws.treeOf(id, dir)?.tree.skipped : undefined;
+			return folderRows(mode, { ...listed, skipped }, h.details(id), dir);
+		},
 		baseHints: fileTableHints,
 		commands: (rows, at) => folderRowCommands(rows, doesFor(h, kind, at, true)),
 		picked: (rows, at) =>
@@ -183,8 +187,7 @@ export function openedKind(h: KindHost, id: string): FolderKind {
 		},
 		async localFile(dir, path) {
 			const full = joinPath(dir, path.replace(/^\.\//, ''));
-			const f = h.ws.openedOf(id)?.files?.find((x) => x.path === full);
-			return f?.handle.getFile();
+			return (await h.ws.fileIn(id, full))?.getFile();
 		},
 		place: (dir, mode) => ({
 			folder: kind.name(),

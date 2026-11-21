@@ -17,6 +17,7 @@ import {
 	type Beside,
 	type FolderReader
 } from '@arbitrary-ui/core/input/read-beside';
+import { ignored, readIgnore, type IgnoreFile } from './gitignore.ts';
 
 export interface FolderFile {
 	/** Holds the path from the folder, segments joined with `/`: `exports/orders.json`. */
@@ -27,111 +28,124 @@ export interface FolderFile {
 	dir: FileSystemDirectoryHandle;
 }
 
-/** Matches folders never worth walking into: dependencies, version control, hidden tools. */
-const SKIP = /^(node_modules|\..*)$/;
-
-/** Sets how far a folder is listed: a folder opened by mistake (a home directory) mustn't walk the whole disk. */
-export const LIST_LIMITS = { files: 1000, depth: 4 } as const;
-
-interface Limits {
-	maxFiles?: number;
-	maxDepth?: number;
-	/** Collects the paths of subfolders with nothing in them. */
-	emptyDirs?: string[];
-	/** Collects the subfolders that couldn't be listed (a junction Windows refuses), with why. */
-	unlisted?: SkippedFile[];
-	/** Collects the subfolders left unlisted at `maxDepth`, by path. */
-	deeper?: string[];
-	/** Notes that files were left out at `maxFiles`. */
-	capped?: { reached: boolean };
-	/** Hears how many entries (files and folders) the walk has seen so far, every few dozen. */
-	progress?: (seen: number) => void;
+/**
+ * Holds what one folder holds itself, by paths from the opened folder: every file, as a file manager
+ * lists them (data, code and text open, the rest shows in the list only), sorted by path, and its
+ * subfolders.
+ */
+export interface Level {
+	files: FolderFile[];
+	dirs: string[];
 }
 
-/** Sets how many entries a walk sees between two progress reports. */
-const PROGRESS_EVERY = 25;
-
-/**
- * Lists the folder's files that `accept` takes, sorted by path. Stops at `maxFiles` and `maxDepth`
- * (LIST_LIMITS unless given).
- */
-async function walkFiles(
-	root: FileSystemDirectoryHandle,
-	accept: (name: string) => boolean,
-	{
-		maxFiles = LIST_LIMITS.files,
-		maxDepth = LIST_LIMITS.depth,
-		emptyDirs,
-		unlisted,
-		deeper,
-		capped,
-		progress
-	}: Limits = {}
-): Promise<FolderFile[]> {
-	const out: FolderFile[] = [];
-	let seen = 0;
-	const walk = async (
-		dir: FileSystemDirectoryHandle,
-		prefix: string,
-		depth: number
-	) => {
-		if (!prefix) return list(dir, prefix, depth);
-		try {
-			await list(dir, prefix, depth);
-		} catch (e) {
-			// One subfolder refused costs only itself; the folder itself refused fails the walk.
-			unlisted?.push({
-				name: prefix.slice(0, -1),
-				error: messageOf(e)
+/** Reads what the folder `dir`, at `path` in the opened folder, holds itself, its subfolders' handles too. */
+async function readLevel(dir: FileSystemDirectoryHandle, path: string) {
+	const prefix = path ? `${path}/` : '';
+	const files: FolderFile[] = [];
+	const subfolders: [string, FileSystemDirectoryHandle][] = [];
+	for await (const h of dir.values())
+		if (h.kind === 'file')
+			files.push({
+				path: prefix + h.name,
+				name: h.name,
+				handle: h,
+				dir
 			});
-		}
-	};
-	const list = async (
-		dir: FileSystemDirectoryHandle,
-		prefix: string,
-		depth: number
-	) => {
-		let empty = true;
-		for await (const h of dir.values()) {
-			empty = false;
-			if (++seen % PROGRESS_EVERY === 0) progress?.(seen);
-			if (out.length >= maxFiles) {
-				if (capped) capped.reached = true;
-				return;
-			}
-			if (h.kind === 'file') {
-				if (accept(h.name))
-					out.push({
-						path: prefix + h.name,
-						name: h.name,
-						handle: h,
-						dir
-					});
-			} else if (SKIP.test(h.name)) continue;
-			else if (depth < maxDepth)
-				await walk(h, `${prefix}${h.name}/`, depth + 1);
-			else deeper?.push(prefix + h.name);
-		}
-		if (empty && prefix) emptyDirs?.push(prefix.slice(0, -1));
-	};
-	await walk(root, '', 0);
-	return out.sort((a, b) => a.path.localeCompare(b.path));
+		else subfolders.push([prefix + h.name, h]);
+	files.sort((a, b) => a.path.localeCompare(b.path));
+	return { files, subfolders };
+}
+
+/** Lists what the folder `dir`, at `path` in the opened folder ('' for that one), holds itself. */
+export async function listLevel(
+	dir: FileSystemDirectoryHandle,
+	path: string
+): Promise<Level> {
+	const { files, subfolders } = await readLevel(dir, path);
+	return { files, dirs: subfolders.map(([p]) => p) };
+}
+
+/** Lists the opened folder's own `name.theme.css` files: themes of the reader's own. */
+export const themeFilesIn = (level: Level) =>
+	level.files.filter((f) => isThemeFile(f.name));
+
+/** Lists the opened folder's own `xx.ui.json` files: the UI in languages of the reader's own. */
+export const catalogFilesIn = (level: Level) =>
+	level.files.filter((f) => catalogLanguage(f.name) !== undefined);
+
+/** Names git's own store, walked by no tree: no `.gitignore` names it. */
+const GIT = '.git';
+
+/** Describes a walk below a folder: who hears what it lists, and what it collects. */
+export interface Walk {
+	/** Hears each folder's level as it's listed, everything in it, what `.gitignore` leaves out too. */
+	level(path: string, level: Level): void;
+	/** Collects the paths of the files and folders left out: `.git`, and what `.gitignore` files name. */
+	skipped: string[];
+	/** Collects the subfolders that couldn't be listed (a junction Windows refuses), with why. */
+	unlisted: SkippedFile[];
+	/** Tells the walk to stop: what it lists is no longer wanted. */
+	stopped(): boolean;
+}
+
+/** Reads the `.gitignore` files in `root` and each folder down to the one holding `path`, nearest last. */
+async function ignoreFilesAbove(
+	root: FileSystemDirectoryHandle,
+	path: string
+): Promise<IgnoreFile[]> {
+	const out: IgnoreFile[] = [];
+	const parts = path ? path.split('/') : [];
+	for (let i = 0; i < parts.length; i++) {
+		const at = parts.slice(0, i).join('/');
+		const h = await fileAt(root, at ? `${at}/.gitignore` : '.gitignore');
+		if (h) out.push(readIgnore(at, await readText(h)));
+	}
+	return out;
 }
 
 /**
- * Lists every file in the folder, as a file manager lists them: data, code and text open, the rest
- * (isBinaryFile) shows in the list only. A file made elsewhere (`app.js`) doesn't vanish from it.
+ * Lists every folder below `path` in the opened folder `root`, `path` included, as `w` asks: a
+ * folder at a time, each level whole, but walks into no folder `.git` or a `.gitignore` leaves out.
+ * A folder that is itself left out (`node_modules`), walked anyway, follows only its own files' rules.
  */
-export const listFiles = (root: FileSystemDirectoryHandle, limits?: Limits) =>
-	walkFiles(root, () => true, limits);
+export async function walkBelow(
+	root: FileSystemDirectoryHandle,
+	path: string,
+	w: Walk
+) {
+	const start = await dirAt(root, path);
+	const above = await ignoreFilesAbove(root, path);
+	await walkIn(start, path, path && ignored(above, path, true) ? [] : above, w);
+}
 
-/** Lists the folder's `name.theme.css` files: themes of the reader's own. */
-export const listThemeFiles = (root: FileSystemDirectoryHandle) =>
-	walkFiles(root, isThemeFile, { maxFiles: 100 });
-
-/** Lists the folder's `xx.ui.json` files: the UI in languages of the reader's own. */
-export const listCatalogFiles = (root: FileSystemDirectoryHandle) =>
-	walkFiles(root, (n) => catalogLanguage(n) !== undefined, { maxFiles: 50 });
+async function walkIn(
+	dir: FileSystemDirectoryHandle,
+	path: string,
+	rules: readonly IgnoreFile[],
+	w: Walk
+) {
+	if (w.stopped()) return;
+	const { files, subfolders } = await readLevel(dir, path);
+	const own = files.find((f) => f.name === '.gitignore');
+	const here = own
+		? [...rules, readIgnore(path, await readText(own.handle))]
+		: rules;
+	w.level(path, { files, dirs: subfolders.map(([p]) => p) });
+	for (const f of files)
+		if (ignored(here, f.path, false)) w.skipped.push(f.path);
+	for (const [p, h] of subfolders) {
+		if (h.name === GIT || ignored(here, p, true)) {
+			w.skipped.push(p);
+			continue;
+		}
+		try {
+			await walkIn(h, p, here, w);
+		} catch (e) {
+			// One subfolder refused costs only itself.
+			w.unlisted.push({ name: p, error: messageOf(e) });
+		}
+	}
+}
 
 async function fileIn(
 	dir: FileSystemDirectoryHandle,

@@ -1299,7 +1299,6 @@ settings:
 # Folder tables: the home page, the examples and an opened folder shown as a table of its files,
 # and the menu on a file or folder in one.
 folders:
-  filesColumn: 'Files'
   fileColumn: 'Súbor'
   sizeColumn: 'Veľkosť'
   changedColumn: 'Zmenené'
@@ -1339,12 +1338,9 @@ folders:
   # refused, as Windows does for the old "My Music" links in Documents); the rest of the folder is
   # listed. {names} are the subfolders' paths, comma-separated.
   unlisted: 'Nepodarilo sa vypísať {names}: vynechané'
-  # Banner over an opened folder's table when it holds more files than the app lists. {n} is how
-  # many it lists, e.g. 1,000.
-  capped: '{count, plural, one {Vypisuje sa prvý súbor} few {Vypisujú sa prvé {n} súbory} many {Vypisuje sa prvých {n} súboru} other {Vypisuje sa prvých {n} súborov}}: priečinok ich obsahuje viac. Zvyšok uvidíte, keď otvoríte priečinok v ňom'
-  # Banner over an opened folder's table when it has subfolders deeper than the app lists. {n} is
-  # how many; {depth} how many levels down the app lists, e.g. 4.
-  deeper: '{count, plural, one {{n} priečinok hlbšie ako {depth} úrovne sa nevypisuje: otvorte ho ako samostatný priečinok} few {{n} priečinky hlbšie ako {depth} úrovne sa nevypisujú: otvorte niektorý ako samostatný priečinok} many {{n} priečinka hlbšie ako {depth} úrovne sa nevypisuje: otvorte niektorý ako samostatný priečinok} other {{n} priečinkov hlbšie ako {depth} úrovne sa nevypisuje: otvorte niektorý ako samostatný priečinok}}'
+  # Banner over a folder's table shown as a tree while the app is still listing every file below
+  # it, what .gitignore names left out. {n} is how many files it has listed so far.
+  walking: '{count, plural, =0 {Vypisujú sa súbory zo všetkých priečinkov nižšie…} other {Vypisujú sa súbory zo všetkých priečinkov nižšie: zatiaľ {n}…}}'
   # Button under an opened folder's table: asks for a name and makes an empty file of it there.
   newFile: 'Nový súbor…'
   # Question in the browser dialog that asks for the new file's name.

@@ -524,16 +524,14 @@
 		if ('several' in target) return target;
 		const { path, fragment } = target;
 		if (!path) return { folder: true };
-		if (o.files.some((f) => f.path === path)) {
-			// Listed, but nothing the app can show (a PDF, an archive).
+		const { kind, writable } = await ws.kindAt(at.id, path);
+		if (kind === 'folder') return { folder: true };
+		if (kind === 'file') {
+			// On disk, but nothing the app can show (a PDF, an archive).
 			if (isBinaryFile(baseName(path))) return { notShown: true };
 			await openLinked(at.id, path, fragment);
 			return { opened: true };
 		}
-		const { kind, writable } = await ws.kindAt(at.id, path);
-		if (kind === 'folder') return { folder: true };
-		// On disk but no data (`LICENSE`).
-		if (kind === 'file') return { notShown: true };
 		const [dir, name] = [folderOf(path), baseName(path)];
 		return {
 			missing: true,
@@ -657,7 +655,9 @@
 		link: FolderFile
 	): Promise<Waiting | undefined> {
 		if (!supported()) return { link, problem: 'unsupported' };
-		const found = findLinked(ws.opened, link);
+		const found = await findLinked(ws.opened, link, (id, p) =>
+			ws.inFolder(id, p)
+		);
 		if ('open' in found) {
 			await openDoc(found.open);
 			return undefined;

@@ -55,10 +55,9 @@ describe('a drop in a browser that keeps what is dropped', () => {
 		await ws.init();
 		const opens = await openDrop(ws, takeDrop(dropOf(root), true));
 		const folder = ws.opened.find((o) => o.entry.name === DIR);
-		expect(folder?.files?.map((f) => f.path)).toEqual([
-			'b.json',
-			'docs/a.json'
-		]);
+		// Its own files; a subfolder's once it's shown.
+		expect(folder?.files?.map((f) => f.path)).toEqual(['b.json']);
+		expect(folder?.dirs).toEqual(['docs']);
 		expect(opens).toEqual({ open: { id: folder!.entry.id, path: 'b.json' } });
 		expect((await listEntries()).map((e) => e.name)).toContain(DIR);
 

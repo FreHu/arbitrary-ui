@@ -1,7 +1,14 @@
 // The browser's private file system (OPFS) hands out the same handles as a folder a reader
 // picks, so folder logic runs here against it, without a picker.
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { listFiles, readSidecars, readText, writeSidecar } from './folder';
+import {
+	listLevel,
+	readSidecars,
+	readText,
+	walkBelow,
+	writeSidecar,
+	type Level
+} from './folder';
 import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 import {
 	deleteEntry,
@@ -95,45 +102,94 @@ async function fresh() {
 describe('a folder', () => {
 	beforeEach(fresh);
 
-	it('lists every file, its hints, CSS and code too, but not what lies in node_modules', async () => {
+	/** Makes a project: data, code, dependencies, git's store, and `.gitignore` files at two levels. */
+	async function project() {
 		await file(root, 'orders.json', '[]');
-		await file(root, 'orders.hints.json', '{}');
-		await file(root, 'orders.css', '');
 		await file(root, 'app.js', '');
+		await file(root, 'debug.log', '');
+		await file(root, '.gitignore', 'node_modules/\n*.log\n');
 		const sub = await root.getDirectoryHandle('exports', { create: true });
 		await file(sub, 'customers.json', '[]');
+		await file(sub, 'keep.log', '');
+		await file(sub, '.gitignore', '!keep.log\n');
 		const deps = await root.getDirectoryHandle('node_modules', {
 			create: true
 		});
-		await file(deps, 'package.json', '{}');
-		const files = await listFiles(root);
-		expect(files.map((f) => f.path)).toEqual([
+		const lib = await deps.getDirectoryHandle('lib', { create: true });
+		await file(lib, 'package.json', '{}');
+		await file(deps, '.gitignore', 'lib/\n');
+		const git = await root.getDirectoryHandle('.git', { create: true });
+		await file(git, 'HEAD', '');
+		return sub;
+	}
+
+	/** Walks below `path` of the folder, collecting each level's paths and what it left out. */
+	async function walked(path: string) {
+		const listed: string[] = [];
+		const w = {
+			level: (_: string, l: Level) =>
+				listed.push(...l.files.map((f) => f.path), ...l.dirs),
+			skipped: [] as string[],
+			unlisted: [],
+			stopped: () => false
+		};
+		await walkBelow(root, path, w);
+		return { listed: listed.sort(), skipped: w.skipped.sort() };
+	}
+
+	it('lists what it holds itself, every file and subfolder: dependencies and dot folders too', async () => {
+		const sub = await project();
+		const level = await listLevel(root, '');
+		expect(level.files.map((f) => f.path)).toEqual([
+			'.gitignore',
 			'app.js',
-			'exports/customers.json',
-			'orders.css',
-			'orders.hints.json',
+			'debug.log',
 			'orders.json'
 		]);
-		expect(await files[1].dir.isSameEntry(sub)).toBe(true);
+		expect(level.dirs.sort()).toEqual(['.git', 'exports', 'node_modules']);
+		const inSub = await listLevel(sub, 'exports');
+		expect(inSub.files.map((f) => f.path)).toContain('exports/customers.json');
+		expect(await inSub.files[0].dir.isSameEntry(sub)).toBe(true);
 	});
-	it('stops at a file limit, for a folder opened by mistake, and says it did', async () => {
-		for (let i = 0; i < 5; i++) await file(root, `f${i}.json`, '[]');
-		const capped = { reached: false };
-		expect(await listFiles(root, { maxFiles: 3, capped })).toHaveLength(3);
-		expect(capped.reached).toBe(true);
-		const exact = { reached: false };
-		await listFiles(root, { maxFiles: 5, capped: exact });
-		expect(exact.reached).toBe(false);
+
+	it('walks every folder below, but not into .git or what .gitignore files leave out, the nearest one deciding', async () => {
+		await project();
+		const { listed, skipped } = await walked('');
+		expect(skipped).toEqual(['.git', 'debug.log', 'node_modules']);
+		expect(listed).toContain('exports/keep.log');
+		expect(listed).not.toContain('node_modules/lib');
+		expect(listed).not.toContain('.git/HEAD');
 	});
-	it('names the folders below its depth limit, not those it skips', async () => {
-		const a = await root.getDirectoryHandle('a', { create: true });
-		const b = await a.getDirectoryHandle('b', { create: true });
-		await file(b, 'deep.json', '[]');
-		await root.getDirectoryHandle('.git', { create: true });
-		const deeper: string[] = [];
-		const files = await listFiles(root, { maxDepth: 1, deeper });
-		expect(files).toEqual([]);
-		expect(deeper).toEqual(['a/b']);
+
+	it('walks a folder .gitignore leaves out by its own rules only, when asked for it', async () => {
+		await project();
+		const { listed, skipped } = await walked('node_modules');
+		expect(listed).toEqual(['node_modules/.gitignore', 'node_modules/lib']);
+		expect(skipped).toEqual(['node_modules/lib']);
+	});
+
+	it('lists a folder a folder at a time: its own files first, a subfolder when shown, every file below for its tree', async () => {
+		await project();
+		const ws = await folderWorkspace();
+		const paths = () => ws.opened[0].files?.map((f) => f.path).sort();
+		expect(paths()).toEqual([
+			'.gitignore',
+			'app.js',
+			'debug.log',
+			'orders.json'
+		]);
+		expect(ws.levelListed('f', 'exports')).toBe(false);
+		await ws.ensureLevel('f', 'node_modules');
+		expect(ws.opened[0].dirs).toContain('node_modules/lib');
+		await ws.ensureTree('f', '');
+		expect(paths()).toContain('exports/customers.json');
+		expect(paths()).not.toContain('node_modules/lib/package.json');
+		expect(ws.treeOf('f', 'exports')).toEqual({
+			at: '',
+			tree: expect.objectContaining({ done: true, seen: 7 })
+		});
+		// Below a folder the tree left out, a tree of its own.
+		expect(ws.treeOf('f', 'node_modules')).toBeUndefined();
 	});
 	it('reads and writes hints and CSS beside a data file, and reads its labels by language', async () => {
 		await file(root, 'orders.json', '[]');
@@ -351,8 +407,16 @@ describe('the workspace', () => {
 				name: 'ws',
 				handle: root
 			});
+			await ws.ensureTree('f', '');
 			expect(ws.opened[0].failed).toBeUndefined();
 			expect(ws.opened[0].files?.map((f) => f.path)).toEqual(['orders.json']);
+			expect(ws.opened[0].unlisted).toEqual([
+				{ name: 'My Music', error: 'Refused' }
+			]);
+			expect(ws.treeOf('f', '')?.tree.done).toBe(true);
+			// Shown by itself, it lists as empty, and says why.
+			await ws.ensureLevel('f', 'My Music');
+			expect(ws.levelListed('f', 'My Music')).toBe(true);
 			expect(ws.opened[0].unlisted).toEqual([
 				{ name: 'My Music', error: 'Refused' }
 			]);
@@ -370,16 +434,17 @@ describe('the workspace', () => {
 		expect(ws.themes.map((t) => t.name)).toEqual(['B']);
 	});
 
-	it('reads a folder’s .theme.css files as themes, named and read afresh', async () => {
+	it('reads a folder’s own .theme.css files as themes, named and read afresh, not its subfolders’', async () => {
 		await file(root, 'orders.json', '[]');
+		await file(root, 'ocean.theme.css', '/* Ocean: deep blues. */ & {}');
 		const sub = await root.getDirectoryHandle('looks', { create: true });
-		await file(sub, 'ocean.theme.css', '/* Ocean: deep blues. */ & {}');
+		await file(sub, 'forest.theme.css', '/* Forest */ & {}');
 		const ws = await folderWorkspace();
 		expect(ws.themes).toMatchObject([
-			{ id: 'folder:f:looks/ocean.theme.css', name: 'Ocean' }
+			{ id: 'folder:f:ocean.theme.css', name: 'Ocean' }
 		]);
 		await file(
-			sub,
+			root,
 			'ocean.theme.css',
 			'/* Ocean: deeper. */ & { color: navy }'
 		);
@@ -459,8 +524,9 @@ describe('the workspace', () => {
 		await file(q3, 'orders.labels.json', '{"$[].id":{"cs":"Číslo"}}');
 		await file(q3, 'labels.json', '{"id":{"cs":"Kód"}}');
 		const ws = await folderWorkspace();
-		// Every file is listed; the labels open as files of their own, and still word the data.
-		expect(ws.opened[0].files?.map((f) => f.path)).toEqual([
+		// The labels open as files of their own, and still word the data.
+		await ws.ensureTree('f', '');
+		expect(ws.opened[0].files?.map((f) => f.path).sort()).toEqual([
 			'2026/q3/labels.json',
 			'2026/q3/orders.json',
 			'2026/q3/orders.labels.json',
@@ -502,6 +568,7 @@ describe('the workspace', () => {
 		const sub = await root.getDirectoryHandle('exports', { create: true });
 		await file(sub, 'orders.json', '[]');
 		const ws = await folderWorkspace();
+		await ws.ensureLevel('f', 'exports');
 		expect(ws.opened[0].files?.map((f) => f.path)).toEqual([
 			'exports/orders.json'
 		]);

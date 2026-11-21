@@ -9,7 +9,11 @@ import type {
 	RowCommand,
 	RowCommands
 } from '@arbitrary-ui/viewer/render/row-commands';
-import type { FileRow, FolderMode } from '#web/workspace/listing.ts';
+import {
+	isFolderRow,
+	type FileRow,
+	type FolderMode
+} from '#web/workspace/listing.ts';
 import type { Workspace } from '#web/workspace/workspace.svelte.ts';
 import { askToDelete } from './ask-delete.svelte';
 import { confirmRemove, renameEdit } from './file-actions';
@@ -58,7 +62,7 @@ export function folderRowCommands(
 		const row = rowAt(rows(), rowPath);
 		if (!row) return [];
 		const path = row.key;
-		const folder = row.files !== undefined;
+		const folder = isFolderRow(row);
 		const out: RowCommand[] = [];
 		if (folder)
 			out.push({
@@ -127,13 +131,13 @@ export function folderPickedCommands(
 		const top = picked.filter(
 			(r) =>
 				!picked.some(
-					(o) => o !== r && o.files !== undefined && isInFolder(o.key, r.key)
+					(o) => o !== r && isFolderRow(o) && isInFolder(o.key, r.key)
 				)
 		);
 		const attempt = (work: () => Promise<unknown>) => () =>
 			inBackground(work().catch(c.failed));
 		const out: RowCommand[] = [];
-		if (top.every((r) => r.files === undefined))
+		if (!top.some(isFolderRow))
 			out.push({
 				label: t('folders.duplicate'),
 				run: attempt(async () => {
@@ -146,7 +150,7 @@ export function folderPickedCommands(
 			run: attempt(async () => {
 				if (top.length === 1) {
 					const [r] = top;
-					const kind = r.files === undefined ? 'file' : 'folder';
+					const kind = isFolderRow(r) ? 'folder' : 'file';
 					if (await confirmRemove(c.ws, c.id, r.key, kind))
 						await c.ws.remove(c.id, r.key);
 					return;

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { inFolder } from '@arbitrary-ui/core/input/folder-path';
 import {
 	addressQuery,
 	findLinked,
@@ -165,7 +166,9 @@ describe('placeOf', () => {
 });
 
 describe('findLinked', () => {
-	const folder = (id: string, over: Partial<FolderView> = {}): FolderView => ({
+	/** Describes a remembered folder with the files on its disk. */
+	type OnDisk = FolderView & { files?: { path: string }[] };
+	const folder = (id: string, over: Partial<OnDisk> = {}): OnDisk => ({
 		entry: {
 			id,
 			kind: 'folder',
@@ -176,49 +179,60 @@ describe('findLinked', () => {
 		...over
 	});
 	const link = { folder: 'handbook', file: 'docs/setup.md' };
+	/** Looks in a folder's files as core's inFolder looks on a disk. */
+	const linked = (views: OnDisk[], l = link) =>
+		findLinked(views, l, (id, path) => {
+			const files = views.find((v) => v.entry.id === id)?.files ?? [];
+			return inFolder(path, async (dir) => {
+				const prefix = dir ? `${dir}/` : '';
+				const names = new Set(
+					files
+						.filter((f) => f.path.startsWith(prefix))
+						.map((f) => f.path.slice(prefix.length).split('/')[0])
+				);
+				return names.size || !dir ? [...names] : undefined;
+			});
+		});
 
-	it('opens the file, its letter case aside', () => {
-		expect(findLinked([folder('a')], link)).toEqual({
+	it('opens the file, its letter case aside', async () => {
+		expect(await linked([folder('a')])).toEqual({
 			open: { id: 'a', path: 'docs/Setup.md' }
 		});
 	});
 
-	it('asks for the folder again where the browser no longer lets the page read it', () => {
-		expect(
-			findLinked([folder('a', { access: 'prompt', files: undefined })], link)
-		).toEqual({ reconnect: 'a' });
+	it('asks for the folder again where the browser no longer lets the page read it', async () => {
+		expect(await linked([folder('a', { access: 'prompt' })])).toEqual({
+			reconnect: 'a'
+		});
 	});
 
-	it('looks through folders of the same name for the one holding the file', () => {
+	it('looks through folders of the same name for the one holding the file', async () => {
 		expect(
-			findLinked(
-				[folder('a', { files: [{ path: 'other.json' }] }), folder('b')],
-				link
-			)
+			await linked([
+				folder('a', { files: [{ path: 'other.json' }] }),
+				folder('b')
+			])
 		).toEqual({ open: { id: 'b', path: 'docs/Setup.md' } });
 	});
 
-	it('says when the folder hasn’t the file, or isn’t remembered', () => {
+	it('says when the folder hasn’t the file, or isn’t remembered', async () => {
 		expect(
-			findLinked([folder('a', { files: [{ path: 'x.json' }] })], link)
+			await linked([folder('a', { files: [{ path: 'x.json' }] })])
 		).toEqual({ missing: true });
-		expect(findLinked([folder('a')], { ...link, folder: 'other' })).toEqual({
+		expect(await linked([folder('a')], { ...link, folder: 'other' })).toEqual({
 			unknown: true
 		});
 		expect(
-			findLinked(
-				[
-					{
-						...folder('a'),
-						entry: {
-							id: 'a',
-							kind: 'file',
-							name: 'handbook'
-						}
+			await linked([
+				{
+					...folder('a'),
+					entry: {
+						id: 'a',
+						kind: 'file',
+						name: 'handbook'
 					}
-				],
-				link
-			)
+				}
+			])
 		).toEqual({ unknown: true });
 	});
 });

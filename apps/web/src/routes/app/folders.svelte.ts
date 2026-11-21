@@ -3,6 +3,7 @@
 // path above it all. A folder's table is its rows, never text in the editor; what the reader
 // changes in it is kept per folder in this browser. What each kind of folder does is its kind's
 // (folder-kinds.ts, home.ts); this holds what shows.
+import { untrack } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import type { Example, ExampleGroup } from '@arbitrary-ui/examples';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -25,19 +26,21 @@ import type {
 } from '@arbitrary-ui/viewer/render/row-commands';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import type { ViewerDoc, ViewerHost } from '@arbitrary-ui/viewer/types';
-import {
-	LIST_LIMITS,
-	type FolderFile as DiskFile
-} from '#web/workspace/folder.ts';
+import type { FolderFile as DiskFile } from '#web/workspace/folder.ts';
 import {
 	FOLDER_MODES,
+	isFolderRow,
 	readDetails,
 	type FileDetails,
 	type FileRow,
 	type FolderMode,
 	type Listed
 } from '#web/workspace/listing.ts';
-import type { Opened, Workspace } from '#web/workspace/workspace.svelte.ts';
+import {
+	treeOf,
+	type Opened,
+	type Workspace
+} from '#web/workspace/workspace.svelte.ts';
 import type { FolderPlace } from './address.ts';
 import { changeFailed, promptCreate } from './file-actions';
 import {
@@ -99,10 +102,19 @@ export class Folders implements KindHost {
 	#shown = $state<ShownFolder>();
 	readonly onShow = $derived(this.#shown);
 
-	/** Holds each opened folder's sizes and dates, once read, by its id. */
-	#details = new SvelteMap<string, FileDetails>();
-	/** Remembers the list of files each folder's details were last read for, by its id; not state. */
-	#detailsRead: Record<string, readonly DiskFile[] | undefined> = {};
+	/**
+	 * Holds the sizes and dates read of the files shown, by folder id, then by the file as listed: a
+	 * file listed again (after a change on disk) is read again.
+	 */
+	#details = new SvelteMap<
+		string,
+		Map<DiskFile, { size: number; modified: string }>
+	>();
+
+	/** Holds the files whose details are being read or were; not state. */
+	#detailsAsked = new WeakSet<DiskFile>();
+	/** Counts what was asked to show, so a folder listed after another click shows nothing; not state. */
+	#showAsked = 0;
 	/** Holds why opening or changing something in a folder failed, for the banner over its table. */
 	failure = $state<string>();
 	/** Holds what a click on a file in a folder does, the reader's pick: Shift does the other. */
@@ -141,12 +153,13 @@ export class Folders implements KindHost {
 	readonly #kind = $derived(this.onShow && this.kindOf(this.onShow.id));
 
 	/**
-	 * Lists what the opened folder on show leaves out, for notes over its table: subfolders the system
-	 * refused, files past the listing's limit, folders too deep to list.
+	 * Lists what to note over the opened folder's table: subfolders the system refused, and a tree
+	 * still being listed.
 	 */
 	readonly notices = $derived.by((): string[] => {
+		const at = this.onShow;
 		const o = this.#kind?.onDisk && this.ws.openedOf(this.#kind.id);
-		if (!o || !o.files) return [];
+		if (!at || !o || !o.files) return [];
 		const out: string[] = [];
 		if (o.unlisted?.length)
 			out.push(
@@ -154,19 +167,12 @@ export class Folders implements KindHost {
 					names: o.unlisted.map((u) => u.name).join(', ')
 				})
 			);
-		if (o.capped)
+		const tree = at.mode === 'tree' && treeOf(o, at.dir)?.tree;
+		if (tree && !tree.done)
 			out.push(
-				t('folders.capped', {
-					count: LIST_LIMITS.files,
-					n: LIST_LIMITS.files.toLocaleString()
-				})
-			);
-		if (o.deeper?.length)
-			out.push(
-				t('folders.deeper', {
-					count: o.deeper.length,
-					n: o.deeper.length.toLocaleString(),
-					depth: LIST_LIMITS.depth
+				t('folders.walking', {
+					count: tree.seen,
+					n: tree.seen.toLocaleString()
 				})
 			);
 		return out;
@@ -317,9 +323,11 @@ export class Folders implements KindHost {
 		// Back from another program, the folder on show is listed again: a file it saved, moved or deleted.
 		$effect(() => {
 			const refresh = () => {
-				const id = this.changeable?.id;
-				if (id && document.visibilityState === 'visible')
-					inBackground(this.ws.refresh(id));
+				const at = this.changeable;
+				if (at && document.visibilityState === 'visible')
+					inBackground(
+						this.ws.refresh(at.id, { dir: at.dir, tree: at.mode === 'tree' })
+					);
 			};
 			addEventListener('focus', refresh);
 			document.addEventListener('visibilitychange', refresh);
@@ -328,22 +336,23 @@ export class Folders implements KindHost {
 				document.removeEventListener('visibilitychange', refresh);
 			};
 		});
-		// The table follows the folder: a file renamed, added or deleted, and sizes once read.
+		// The table follows the folder: a file renamed, added or deleted, a tree as it's listed, and
+		// sizes once read.
 		$effect(() => {
 			const at = this.onShow;
 			const kind = this.#kind;
 			// Not listed yet (a visit's folders still opening): the table stays as it is.
 			if (!at || !kind?.listed()) return;
-			const files = kind.onDisk ? this.ws.openedOf(at.id)?.files : undefined;
-			if (files && this.#detailsRead[at.id] !== files) {
-				this.#detailsRead[at.id] = files;
-				inBackground(
-					readDetails(files).then((d) => {
-						if (this.#detailsRead[at.id] === files) this.#details.set(at.id, d);
-					})
-				);
+			if (kind.onDisk) {
+				if (!this.ws.levelListed(at.id, at.dir)) {
+					untrack(() => inBackground(this.ws.ensureLevel(at.id, at.dir)));
+					return;
+				}
+				if (at.mode === 'tree')
+					untrack(() => inBackground(this.ws.ensureTree(at.id, at.dir)));
 			}
 			const rows = kind.rows(at.dir, at.mode);
+			if (kind.onDisk) untrack(() => this.#readDetails(at.id, rows));
 			const json = JSON.stringify(rows);
 			// The home page's names change on their own: a folder reconnected, or found gone.
 			const hints = this.#hintsText(kind, at);
@@ -403,9 +412,44 @@ export class Folders implements KindHost {
 		return this.kindOf(id).name();
 	}
 
-	/** Holds the sizes and dates read of the opened folder `id`'s files. */
-	details(id: string) {
-		return this.#details.get(id);
+	/** Holds the sizes and dates read of the opened folder `id`'s files, by path. */
+	details(id: string): FileDetails {
+		const known = this.#details.get(id);
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a local value built whole, not state
+		const out: FileDetails = new Map();
+		if (known)
+			for (const f of this.ws.openedOf(id)?.files ?? []) {
+				const d = known.get(f);
+				if (d) out.set(f.path, d);
+			}
+		return out;
+	}
+
+	/** Reads the sizes and dates of the files among `rows` of the folder `id` not read yet. */
+	#readDetails(id: string, rows: readonly FileRow[]) {
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a local value built whole, not state
+		const keys = new Set(rows.flatMap((r) => (isFolderRow(r) ? [] : [r.key])));
+		const files = (this.ws.openedOf(id)?.files ?? []).filter(
+			(f) => keys.has(f.path) && !this.#detailsAsked.has(f)
+		);
+		if (!files.length) return;
+		for (const f of files) this.#detailsAsked.add(f);
+		inBackground(
+			readDetails(files).then((d) => {
+				// Files listed again since let go of what was read of them.
+				// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a local value built whole, not state
+				const listed = new Set(this.ws.openedOf(id)?.files);
+				// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a local value built whole, not state
+				const next = new Map(
+					[...(this.#details.get(id) ?? [])].filter(([f]) => listed.has(f))
+				);
+				for (const f of files) {
+					const read = d.get(f.path);
+					if (read && listed.has(f)) next.set(f, read);
+				}
+				this.#details.set(id, next);
+			})
+		);
 	}
 
 	/** Says, over the table, why something the reader asked for failed. */
@@ -417,6 +461,17 @@ export class Folders implements KindHost {
 	show(id: string, dir: string, picked = this.mode) {
 		const kind = this.kindOf(id);
 		if (!kind.listed()) return;
+		const asked = ++this.#showAsked;
+		// A subfolder not listed yet shows once it is, the table on show staying until then.
+		if (kind.onDisk && !this.ws.levelListed(id, dir)) {
+			inBackground(
+				this.ws.ensureLevel(id, dir).then(() => {
+					if (asked === this.#showAsked && this.ws.levelListed(id, dir))
+						this.show(id, dir, picked);
+				})
+			);
+			return;
+		}
 		const mode = kind.fixedMode ?? picked;
 		if (!kind.fixedMode) {
 			this.mode = mode;

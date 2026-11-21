@@ -388,10 +388,8 @@ export interface MessageArgs {
 	'find.searching': { n: string | number };
 	'find.slow': never;
 	'find.wholeDocument': never;
-	'folders.capped': { count: number; n: string | number };
 	'folders.changeFailed': { reason: string | number };
 	'folders.changedColumn': never;
-	'folders.deeper': { count: number; depth: string | number; n: string | number };
 	'folders.delete': never;
 	'folders.deleteConfirm': { kind: 'file' | 'folder'; name: string | number };
 	'folders.deleteConfirmPicked': { count: number; n: string | number };
@@ -401,7 +399,6 @@ export interface MessageArgs {
 	'folders.duplicate': never;
 	'folders.examples': never;
 	'folders.fileColumn': never;
-	'folders.filesColumn': never;
 	'folders.folderColumn': never;
 	'folders.forget': { name: string | number };
 	'folders.forgetPicked': never;
@@ -421,6 +418,7 @@ export interface MessageArgs {
 	'folders.tileState': { state: 'failed' | 'gone' | 'reconnect' };
 	'folders.typeColumn': never;
 	'folders.unlisted': { names: string | number };
+	'folders.walking': { count: number; n: string | number };
 	'group.aggregateOf': { aggregate: string | number; column: string | number };
 	'group.bars': never;
 	'group.bucketedColumn': { bucket: string | number; column: string | number };
