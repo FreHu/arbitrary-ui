@@ -528,6 +528,80 @@ Eighty flats for sale in four cities. Does the price follow the floor area, and 
 }
 
 /**
+ * Generates the page on what spreadsheets do to a CSV they open: the values of SPREADSHEET_TRAPS a
+ * table per kind of damage, narrow enough to read, each with what Excel does to them.
+ */
+function whatToolsGetWrong(): Example {
+	const byName = new Map(SPREADSHEET_TRAPS.map((c) => [c.name, c]));
+	/** Writes the named columns as a CSV block, as many rows as the longest has values. */
+	const table = (names: string[]): MarkdownBlock => {
+		const columns = names.map((n) => byName.get(n)!);
+		const rows = Math.max(...columns.map((c) => c.values.length));
+		return {
+			fence: 'csv',
+			text: csv([
+				names,
+				...Array.from({ length: rows }, (_, r) =>
+					columns.map((c) => c.values[r % c.values.length])
+				)
+			])
+		};
+	};
+	/** Lists what Excel does to each named column, a line each. */
+	const notes = (names: string[]) =>
+		names.map((n) => `- ${byName.get(n)!.note}`).join('\n');
+	const section = (heading: string, text: string, names: string[]) => [
+		`## ${heading}\n\n${text}`,
+		table(names),
+		`What Excel does to them, opened and saved back:\n\n${notes(names)}`
+	];
+	const page = markdownPage([
+		`# What tools get wrong
+
+A CSV is text. Every value in it is written the way the program that made it meant it: a ZIP code with its leading zeros, an order number nineteen digits long, a gene called MARCH1. Open it in a spreadsheet and the spreadsheet decides what each value is, before you see it, and often decides wrong. Save it back and the damage is in the file.
+
+The tables below are those values, a kind of damage each, as CSV blocks in this page. This page reads them as they are written, and the notes under each table say what Excel does to them instead (Excel for Microsoft 365, default settings; Google Sheets and LibreOffice do most of the same). A column here becomes numbers, dates or yes/no only when every value in it agrees.`,
+		...section(
+			'Identifiers that look like numbers',
+			'A ZIP code, an order number, a card, a phone number: digits, but nobody adds them up. Leading zeros, every digit past the fifteenth and the + of a phone number are part of them.',
+			['ZIP', 'Order ID', 'Card', 'Phone']
+		),
+		...section(
+			'Codes that look like numbers',
+			'A product code with an E in it and a version with a trailing zero are names, not quantities.',
+			['Product code', 'Version']
+		),
+		...section(
+			'Codes that look like dates',
+			'A part number with a dash, a gene name, a size in inches: each reads as a day of the year to a spreadsheet.',
+			['Part no.', 'Gene', 'Size']
+		),
+		...section(
+			'Dates and times',
+			'A date written the way the world agrees on stays as it is here, shown in your own format. One written month first is read month first only where the computer is set that way.',
+			['Date', 'US date', 'Time']
+		),
+		...section(
+			'Values rewritten in another style',
+			'Nothing is lost here, but the file no longer says what it said.',
+			['Discount', 'Active']
+		),
+		...section(
+			'Text that runs',
+			'A note that starts with = or - is a formula to a spreadsheet. Here it is the text it is, and nothing in a file ever runs.',
+			['Comment']
+		),
+		`## The same file in one table
+
+All of it together, a column per kind and a note on each row, is the **What spreadsheets change** example under Tables.`
+	]);
+	return {
+		file: '00-getting-started/03-what-tools-get-wrong',
+		raw: { ext: 'md', text: page.text }
+	};
+}
+
+/**
  * Generates the page on shaping a table: orders with their customer and lines nested inside,
  * first as they come, then with the order number pinned, the customer's name and e-mail and
  * the lines' total pulled up as columns, and the e-mail masked; then what each export keeps.
@@ -2622,97 +2696,99 @@ function shareholderRegistryCsv(): string {
 }
 
 /**
+ * Lists the kinds of value a spreadsheet rewrites when it opens a CSV, a column each, with values of
+ * that kind and a note on what Excel does to the first (Excel for Microsoft 365, default settings,
+ * opened and saved back).
+ */
+const SPREADSHEET_TRAPS: { name: string; values: string[]; note: string }[] = [
+	{
+		name: 'ZIP',
+		values: ['00100', '01067', '10115', '02134'],
+		note: 'ZIP 00100: Excel drops the leading zeros and writes 100.'
+	},
+	{
+		name: 'Order ID',
+		values: [
+			'1234567890123456789',
+			'9876543210987654321',
+			'1000000000000000001'
+		],
+		note: 'Order ID 1234567890123456789: Excel keeps 15 digits and shows 1.23457E+18; saved back, the last four digits are zeros.'
+	},
+	{
+		name: 'Card',
+		values: ['4111111111111111', '5500005555555559', '6011000000000004'],
+		note: 'Card 4111111111111111: Excel shows 4.11111E+15, and saved back the last digit is a zero.'
+	},
+	{
+		name: 'Phone',
+		values: ['+421900123456', '+420777123456', '+14155550123', '+442071234567'],
+		note: 'Phone +421900123456: Excel reads a number, drops the + and shows 4.219E+11.'
+	},
+	{
+		name: 'Date',
+		values: ['2026-07-01', '2026-12-24', '2027-01-31', '2026-02-28'],
+		note: 'Date 2026-07-01: Excel rewrites it in the computer’s own format, 7/1/2026 in the US.'
+	},
+	{
+		name: 'US date',
+		values: ['3/4/2026', '1/2/2026', '12/31/2026', '2/28/2026'],
+		note: 'US date 3/4/2026: on a computer set to day-first dates Excel reads 3 April, not March 4; 12/31/2026 stays text there.'
+	},
+	{
+		name: 'Part no.',
+		values: ['03-04', '11-12', '01-02', '09-10'],
+		note: 'Part no. 03-04: Excel reads a date and writes 4-Mar.'
+	},
+	{
+		name: 'Gene',
+		values: ['MARCH1', 'SEPT2', 'DEC1', 'OCT4'],
+		note: 'Gene MARCH1: Excel writes 1-Mar. Geneticists renamed MARCH1 to MARCHF1 and SEPT2 to SEPTIN2 in 2020 because of it.'
+	},
+	{
+		name: 'Product code',
+		values: ['1E5', '2E3', '7E2', '9E1'],
+		note: 'Product code 1E5: Excel reads 1 × 10⁵ and writes 1.00E+05.'
+	},
+	{
+		name: 'Version',
+		values: ['1.10', '2.0', '10.20', '3.00'],
+		note: 'Version 1.10: Excel writes 1.1, and 3.00 as 3: a different version.'
+	},
+	{
+		name: 'Size',
+		values: ['1/2', '3/4', '5/8', '7/16'],
+		note: 'Size 1/2: Excel reads a date and writes 2-Jan.'
+	},
+	{
+		name: 'Time',
+		values: ['08:05', '12:30', '23:59', '00:00'],
+		note: 'Time 08:05: Excel writes 8:05.'
+	},
+	{
+		name: 'Discount',
+		values: ['12.5%', '5%', '100%', '0.5%'],
+		note: 'Discount 12.5%: Excel stores 0.125 and writes 12.50%.'
+	},
+	{
+		name: 'Active',
+		values: ['true', 'false'],
+		note: 'Active true: Excel writes TRUE.'
+	},
+	{
+		name: 'Comment',
+		values: ['=1+1', '-foo', 'call before 5pm', '=A1'],
+		note: 'Comment =1+1: Excel runs it as a formula and writes 2. A comment starting with - (-foo) becomes #NAME?.'
+	}
+];
+
+/**
  * Generates one column per kind of value a spreadsheet rewrites when it opens a CSV, one row per column:
- * the row's Note says what Excel does to its value in that column (Excel for Microsoft 365,
- * default settings, opened and saved back). The other cells are more values of the same kinds.
+ * the row's Note says what Excel does to its value in that column. The other cells are more values
+ * of the same kinds.
  */
 function spreadsheetChangesCsv(): string {
-	const columns: { name: string; values: string[]; note: string }[] = [
-		{
-			name: 'ZIP',
-			values: ['00100', '01067', '10115', '02134'],
-			note: 'ZIP 00100: Excel drops the leading zeros and writes 100.'
-		},
-		{
-			name: 'Order ID',
-			values: [
-				'1234567890123456789',
-				'9876543210987654321',
-				'1000000000000000001'
-			],
-			note: 'Order ID 1234567890123456789: Excel keeps 15 digits and shows 1.23457E+18; saved back, the last four digits are zeros.'
-		},
-		{
-			name: 'Card',
-			values: ['4111111111111111', '5500005555555559', '6011000000000004'],
-			note: 'Card 4111111111111111: Excel shows 4.11111E+15, and saved back the last digit is a zero.'
-		},
-		{
-			name: 'Phone',
-			values: [
-				'+421900123456',
-				'+420777123456',
-				'+14155550123',
-				'+442071234567'
-			],
-			note: 'Phone +421900123456: Excel reads a number, drops the + and shows 4.219E+11.'
-		},
-		{
-			name: 'Date',
-			values: ['2026-07-01', '2026-12-24', '2027-01-31', '2026-02-28'],
-			note: 'Date 2026-07-01: Excel rewrites it in the computer’s own format, 7/1/2026 in the US.'
-		},
-		{
-			name: 'US date',
-			values: ['3/4/2026', '1/2/2026', '12/31/2026', '2/28/2026'],
-			note: 'US date 3/4/2026: on a computer set to day-first dates Excel reads 3 April, not March 4; 12/31/2026 stays text there.'
-		},
-		{
-			name: 'Part no.',
-			values: ['03-04', '11-12', '01-02', '09-10'],
-			note: 'Part no. 03-04: Excel reads a date and writes 4-Mar.'
-		},
-		{
-			name: 'Gene',
-			values: ['MARCH1', 'SEPT2', 'DEC1', 'OCT4'],
-			note: 'Gene MARCH1: Excel writes 1-Mar. Geneticists renamed MARCH1 to MARCHF1 and SEPT2 to SEPTIN2 in 2020 because of it.'
-		},
-		{
-			name: 'Product code',
-			values: ['1E5', '2E3', '7E2', '9E1'],
-			note: 'Product code 1E5: Excel reads 1 × 10⁵ and writes 1.00E+05.'
-		},
-		{
-			name: 'Version',
-			values: ['1.10', '2.0', '10.20', '3.00'],
-			note: 'Version 1.10: Excel writes 1.1, and 3.00 as 3: a different version.'
-		},
-		{
-			name: 'Size',
-			values: ['1/2', '3/4', '5/8', '7/16'],
-			note: 'Size 1/2: Excel reads a date and writes 2-Jan.'
-		},
-		{
-			name: 'Time',
-			values: ['08:05', '12:30', '23:59', '00:00'],
-			note: 'Time 08:05: Excel writes 8:05.'
-		},
-		{
-			name: 'Discount',
-			values: ['12.5%', '5%', '100%', '0.5%'],
-			note: 'Discount 12.5%: Excel stores 0.125 and writes 12.50%.'
-		},
-		{
-			name: 'Active',
-			values: ['true', 'false'],
-			note: 'Active true: Excel writes TRUE.'
-		},
-		{
-			name: 'Comment',
-			values: ['=1+1', '-foo', 'call before 5pm', '=A1'],
-			note: 'Comment =1+1: Excel runs it as a formula and writes 2. A comment starting with - (-foo) becomes #NAME?.'
-		}
-	];
+	const columns = SPREADSHEET_TRAPS;
 	const rows = columns.map((_, row) => [
 		...columns.map(
 			(c, col) => c.values[(row - col + c.values.length * 15) % c.values.length]
@@ -3545,6 +3621,7 @@ const examples: Example[] = [
 	welcome(),
 	shapingATable(),
 	chartsTutorial(),
+	whatToolsGetWrong(),
 	{
 		file: '01-tables/01-orders',
 		data: orders(8).map((o, i) => ({

@@ -20,6 +20,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 - The outline beside a markdown page has no caption over it: the headings alone. A button in the document's corner hides it or shows it again, and the corner's buttons stay in sight as the document scrolls.
 - A click on a heading in the outline scrolls the document's own box, and no longer the page around it, where a page's header could cover the heading.
 - A document filling the window keeps the colour it sat on (an embed's box, a panel) instead of the viewer's page colour.
+- A new example, What tools get wrong: the values a spreadsheet rewrites when it opens a CSV (ZIP codes, long IDs, gene names, versions, formulas), a table per kind of damage, read here as written, with what Excel does to each.
 
 ## 2026-11-20
 

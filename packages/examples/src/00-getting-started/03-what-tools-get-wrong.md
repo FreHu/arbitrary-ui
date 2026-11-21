@@ -1,0 +1,114 @@
+# What tools get wrong
+
+A CSV is text. Every value in it is written the way the program that made it meant it: a ZIP code with its leading zeros, an order number nineteen digits long, a gene called MARCH1. Open it in a spreadsheet and the spreadsheet decides what each value is, before you see it, and often decides wrong. Save it back and the damage is in the file.
+
+The tables below are those values, a kind of damage each, as CSV blocks in this page. This page reads them as they are written, and the notes under each table say what Excel does to them instead (Excel for Microsoft 365, default settings; Google Sheets and LibreOffice do most of the same). A column here becomes numbers, dates or yes/no only when every value in it agrees.
+
+## Identifiers that look like numbers
+
+A ZIP code, an order number, a card, a phone number: digits, but nobody adds them up. Leading zeros, every digit past the fifteenth and the + of a phone number are part of them.
+
+```csv
+ZIP,Order ID,Card,Phone
+00100,1234567890123456789,4111111111111111,+421900123456
+01067,9876543210987654321,5500005555555559,+420777123456
+10115,1000000000000000001,6011000000000004,+14155550123
+02134,1234567890123456789,4111111111111111,+442071234567
+```
+
+What Excel does to them, opened and saved back:
+
+- ZIP 00100: Excel drops the leading zeros and writes 100.
+- Order ID 1234567890123456789: Excel keeps 15 digits and shows 1.23457E+18; saved back, the last four digits are zeros.
+- Card 4111111111111111: Excel shows 4.11111E+15, and saved back the last digit is a zero.
+- Phone +421900123456: Excel reads a number, drops the + and shows 4.219E+11.
+
+## Codes that look like numbers
+
+A product code with an E in it and a version with a trailing zero are names, not quantities.
+
+```csv
+Product code,Version
+1E5,1.10
+2E3,2.0
+7E2,10.20
+9E1,3.00
+```
+
+What Excel does to them, opened and saved back:
+
+- Product code 1E5: Excel reads 1 × 10⁵ and writes 1.00E+05.
+- Version 1.10: Excel writes 1.1, and 3.00 as 3: a different version.
+
+## Codes that look like dates
+
+A part number with a dash, a gene name, a size in inches: each reads as a day of the year to a spreadsheet.
+
+```csv
+Part no.,Gene,Size
+03-04,MARCH1,1/2
+11-12,SEPT2,3/4
+01-02,DEC1,5/8
+09-10,OCT4,7/16
+```
+
+What Excel does to them, opened and saved back:
+
+- Part no. 03-04: Excel reads a date and writes 4-Mar.
+- Gene MARCH1: Excel writes 1-Mar. Geneticists renamed MARCH1 to MARCHF1 and SEPT2 to SEPTIN2 in 2020 because of it.
+- Size 1/2: Excel reads a date and writes 2-Jan.
+
+## Dates and times
+
+A date written the way the world agrees on stays as it is here, shown in your own format. One written month first is read month first only where the computer is set that way.
+
+```csv
+Date,US date,Time
+2026-07-01,3/4/2026,08:05
+2026-12-24,1/2/2026,12:30
+2027-01-31,12/31/2026,23:59
+2026-02-28,2/28/2026,00:00
+```
+
+What Excel does to them, opened and saved back:
+
+- Date 2026-07-01: Excel rewrites it in the computer’s own format, 7/1/2026 in the US.
+- US date 3/4/2026: on a computer set to day-first dates Excel reads 3 April, not March 4; 12/31/2026 stays text there.
+- Time 08:05: Excel writes 8:05.
+
+## Values rewritten in another style
+
+Nothing is lost here, but the file no longer says what it said.
+
+```csv
+Discount,Active
+12.5%,true
+5%,false
+100%,true
+0.5%,false
+```
+
+What Excel does to them, opened and saved back:
+
+- Discount 12.5%: Excel stores 0.125 and writes 12.50%.
+- Active true: Excel writes TRUE.
+
+## Text that runs
+
+A note that starts with = or - is a formula to a spreadsheet. Here it is the text it is, and nothing in a file ever runs.
+
+```csv
+Comment
+=1+1
+-foo
+call before 5pm
+=A1
+```
+
+What Excel does to them, opened and saved back:
+
+- Comment =1+1: Excel runs it as a formula and writes 2. A comment starting with - (-foo) becomes #NAME?.
+
+## The same file in one table
+
+All of it together, a column per kind and a note on each row, is the **What spreadsheets change** example under Tables.
