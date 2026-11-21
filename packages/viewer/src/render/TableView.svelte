@@ -1326,7 +1326,6 @@
 		{/if}
 		<TableCharts
 			{charts}
-			{numberColumns}
 			{labelOf}
 		/>
 		<!-- Sized to content up to the pane width: a full-width table strands narrow columns at the far

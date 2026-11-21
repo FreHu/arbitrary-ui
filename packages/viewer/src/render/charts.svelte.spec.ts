@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import Preview from './Preview.svelte';
 import flats from '@arbitrary-ui/examples/05-charts/38-scatter-plot.json';
@@ -275,6 +275,35 @@ describe('a number column’s menu, on a table of flats', () => {
 			.slice(1, -1)
 			.map((l) => Number(l.split(',')[2]));
 		expect(counts.reduce((a, b) => a + b, 0)).toBe(flats.length);
+	});
+});
+
+describe('a scatter from the menu, on a table with an ID', () => {
+	renderOnce(() =>
+		show(
+			Array.from({ length: 6 }, (_, i) => ({
+				id: 100000 + i,
+				items: 1 + (i % 3),
+				amount: 20 + i * 7
+			}))
+		)
+	);
+
+	it('plots an amount against the next amount, not the ID', async () => {
+		rightClick(heading('Amount'));
+		await page.getByRole('menuitemradio', { name: 'Scatter' }).click();
+		await expect.poll(caption).toMatch(/^Amount against items/);
+	});
+
+	it('offers no scatter of an ID', async () => {
+		rightClick(heading('ID'));
+		await expect
+			.element(page.getByRole('menuitemradio', { name: 'Histogram' }))
+			.toBeVisible();
+		expect(
+			page.getByRole('menuitemradio', { name: 'Scatter' }).query()
+		).toBeNull();
+		await userEvent.keyboard('{Escape}');
 	});
 });
 

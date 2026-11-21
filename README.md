@@ -97,7 +97,7 @@ Open several files together (**Open files…**, or drop them on the page) and th
   - pie; right-click it to put its slices largest first, or to copy or download its values as CSV
   - box plots (**Spread**) of a number per group
 - **Histogram** of a number column, from its menu.
-- **Scatter** of two number columns, coloured by a third, with the correlation.
+- **Scatter** of two number columns, coloured by a third, with the correlation; from a number column's menu, against the next one (an ID or a code isn't offered).
 - **Colour scales** behind a number column: shade, bars, or red and blue around zero.
 
 The **Charts** examples show each.

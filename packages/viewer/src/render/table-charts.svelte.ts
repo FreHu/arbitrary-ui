@@ -161,10 +161,13 @@ export class TableChartState {
 		};
 	}
 
-	/** Builds the column menu's scatter line: against the next number column, wrapping round. */
+	/**
+	 * Builds the column menu's scatter line, for a column of amounts in a table with another: against the
+	 * next one, wrapping round. An ID or a code is a number nobody plots.
+	 */
 	scatterMenu(column: ColumnKey) {
-		const numbers = this.#host.numberColumns();
-		if (numbers.length < 2) return undefined;
+		const measures = this.plottable();
+		if (!measures.includes(column) || measures.length < 2) return undefined;
 		return {
 			shown: this.scatterOf?.x === column,
 			toggle: () =>
@@ -174,9 +177,16 @@ export class TableChartState {
 						: {
 								x: column,
 								// Columns tend to sit by what they relate to.
-								y: numbers[(numbers.indexOf(column) + 1) % numbers.length]
+								y: measures[(measures.indexOf(column) + 1) % measures.length]
 							})
 		};
+	}
+
+	/** Lists the number columns a scatter offers: amounts, not identifiers. */
+	plottable(): ColumnKey[] {
+		return this.#host
+			.numberColumns()
+			.filter((c) => this.#host.kindOf(c) === 'measure');
 	}
 
 	/** Counts the distribution of one numeric column over the rows matching the search. */

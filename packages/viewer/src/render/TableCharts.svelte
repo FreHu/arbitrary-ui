@@ -9,11 +9,9 @@
 
 	let {
 		charts,
-		numberColumns,
 		labelOf
 	}: {
 		charts: TableChartState;
-		numberColumns: ColumnKey[];
 		labelOf: (c: ColumnKey) => Label;
 	} = $props();
 
@@ -42,7 +40,8 @@
 		yLabel={labelOf(scatter.y)}
 		formatX={scatter.formatX}
 		formatY={scatter.formatY}
-		yOptions={numberColumns
+		yOptions={charts
+			.plottable()
 			.filter((c) => c !== scatter.x)
 			.map((c) => ({ key: c, label: labelOf(c) }))}
 		bind:y={
