@@ -294,12 +294,6 @@ const json = (value: unknown): MarkdownBlock => ({
  * the chart and formats its revenue.
  */
 function welcome(): Example {
-	const sold = sales(16).map((s) => ({
-		date: s.date,
-		channel: s.channel,
-		product: s.product,
-		revenue: s.revenue
-	}));
 	// Values whose names don't settle what they are: no unit, no zone, no scale.
 	const jobs = [
 		['backup', '2026-03-05 02:00:00', 5400, 0.42],
@@ -389,16 +383,9 @@ A list of objects that share their fields is a table. Click a heading to sort, c
 
 ## Charts
 
-Sales by day. Grouped by channel, the revenue drawn as bars: arranged with the buttons above the chart and saved, so the hints beside this file hold the layout. Under the chart, each channel's line opens to its days.`,
-		{
-			...json(sold),
-			hints: {
-				groupBy: 'channel',
-				chart: 'bars',
-				measure: 'revenue'
-			}
-		},
-		`## CSV, pasted
+A table grouped by one of its columns draws a chart of its groups: bars, lines over time, a pie, how values spread. The **Charts** page in Getting started walks through them.
+
+## CSV, pasted
 
 What a spreadsheet copies is CSV, and it reads the same. A few products, as one would copy them:`,
 		{
@@ -427,6 +414,114 @@ What a spreadsheet copies is CSV, and it reads the same. A few products, as one 
 				currency: 'EUR',
 				aggregate: 'sum'
 			}
+		}
+	};
+}
+
+/**
+ * Generates the page on charts: the same sales grouped as bars by region and as columns over
+ * time, flats as a scatter, then what draws from a column's menu and what an agent reads.
+ */
+function chartsTutorial(): Example {
+	const sold = sales(60);
+	const salesCsv: MarkdownBlock = {
+		fence: 'csv',
+		text: csv([
+			['date', 'region', 'channel', 'product', 'units', 'revenue'],
+			...sold.map((s) => [
+				s.date,
+				s.region,
+				s.channel,
+				s.product,
+				s.units,
+				s.revenue.toFixed(2)
+			])
+		])
+	};
+	const flatsCsv: MarkdownBlock = {
+		fence: 'csv',
+		text: csv([
+			['city', 'rooms', 'area', 'price'],
+			...flats()
+				.slice(0, 80)
+				.map((f) => [f.city, f.rooms, f.area, f.price])
+		])
+	};
+	const page = markdownPage([
+		`# Charts
+
+There is no chart editor here. A chart is a table grouped by one of its columns: pick what to group by, what to add up, how to draw it. All of it from the table's own menus and the toolbar over it, and **Save to hints** keeps it.
+
+## A total per group
+
+Sixty sales from a year and a half, as a spreadsheet would copy them. Grouped by region, the revenue added up and drawn as bars, each bar stacked by sales channel.`,
+		{
+			...salesCsv,
+			hints: {
+				groupBy: 'region',
+				chart: 'bars',
+				measure: 'revenue',
+				split: 'channel'
+			}
+		},
+		`To get here from the plain table: right-click the Region heading, **Group by**. The toolbar over the chart then picks what each bar adds up (**Σ Revenue**), how it is drawn (**Bar**, **Pie**, **Spread**) and what stacks it (**Stacked by channel**). **Pie** shows each region's share; **Spread** draws how the single sales in each region spread out, the typical one and the outliers. Under the chart, each region opens to its rows.
+
+## Over time
+
+The same sales grouped by their date. A date column groups by a stretch of time, picked to give a handful to a few dozen groups; here by quarter, the units sold drawn as columns in time order and stacked by channel.`,
+		{
+			...salesCsv,
+			hints: {
+				groupBy: 'date',
+				period: 'quarter',
+				chart: 'bars',
+				measure: 'units',
+				split: 'channel'
+			}
+		},
+		`The toolbar switches the stretch (**By quarter**: by day, week, month, year) and draws a **Line** instead of **Column**s, where daily figures would make columns too thin to read.
+
+## One number against another
+
+Eighty flats for sale in four cities. Does the price follow the floor area, and does it the same way everywhere? A scatter puts every flat at its area and price, coloured by city, with how closely the two move together.`,
+		{
+			...flatsCsv,
+			hints: {
+				scatter: {
+					x: 'area',
+					y: 'price',
+					color: 'city'
+				}
+			}
+		},
+		`To draw one yourself: right-click the heading of the number that goes across (Area), **Scatter** in the menu's first row. The vertical axis starts as the next number column, here Price; the drop-down beside the chart's title picks another, and the one beside it a column to colour by (City).
+
+## From a column's menu
+
+- **Histogram**: how a number column's values spread, in bands.
+- **Colour**: **Shade** behind each number, a **Bar** for its size, or **± around 0** for a change, one colour below zero and another above.
+- **Total**: a sum, an average, a count or the largest, in the footer row.
+
+## For an agent
+
+\`arbitrary-ui report sales.csv\` prints, as JSON, the numbers the page counts: each group's total, each bar's parts, every row counted by the page's own code. An agent asked "what did the Nordics sell online?" quotes them instead of adding up what it read of the file.`
+	]);
+	return {
+		file: '00-getting-started/02-charts',
+		raw: { ext: 'md', text: page.text },
+		hints: {
+			...page.hints,
+			revenue: {
+				format: 'money',
+				currency: 'EUR',
+				aggregate: 'sum'
+			},
+			price: {
+				format: 'money',
+				currency: 'EUR',
+				decimals: 0
+			},
+			area: { label: 'Area (m²)' }
 		}
 	};
 }
@@ -3447,6 +3542,7 @@ const examples: Example[] = [
 	// The first thing a visitor sees: the app explained by a document it lays out.
 	welcome(),
 	shapingATable(),
+	chartsTutorial(),
 	{
 		file: '01-tables/01-orders',
 		data: orders(8).map((o, i) => ({

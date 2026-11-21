@@ -13,6 +13,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 - The welcome page is a markdown file now: it explains the app in its text and shows it on the data in its code blocks.
 - A `mask` hint reaches the data in a markdown file too: its code blocks, its tables and its front matter.
 - A new example, Shaping a table: orders with nested customers and lines, the order number pinned, the customer's name and e-mail and the subtotal pulled up as columns, the e-mail masked, and what each export keeps.
+- A new example, Charts: a table grouped into bars, columns over time and a scatter, step by step; the welcome page leaves its chart to it.
 
 ## 2026-11-20
 

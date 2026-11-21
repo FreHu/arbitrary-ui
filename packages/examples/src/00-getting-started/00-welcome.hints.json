@@ -8,11 +8,6 @@
 	"$.blocks[5].value[].cpuPercent": {
 		"sourceUnit": "fraction"
 	},
-	"$.blocks[9].value": {
-		"groupBy": "channel",
-		"chart": "bars",
-		"measure": "revenue"
-	},
 	"revenue": {
 		"format": "money",
 		"currency": "EUR",
