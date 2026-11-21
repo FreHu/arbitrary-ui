@@ -561,6 +561,7 @@
 	"folders.changedColumn": "Changed",
 	"folders.typeColumn": "Type",
 	"folders.folderColumn": "Folder",
+	"folders.ignoredColumn": "Ignored",
 	"folders.changeFailed": "Couldn't change the folder on disk: {reason}",
 	"folders.delete": "Delete…",
 	"folders.deleteConfirm": "{kind, select, folder {Delete the folder “{name}” and everything in it? It's deleted from disk, not moved to the recycle bin.} file {Delete “{name}”? It's deleted from disk, not moved to the recycle bin.} other {Delete “{name}”? It's deleted from disk, not moved to the recycle bin.}}",

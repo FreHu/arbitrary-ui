@@ -561,6 +561,7 @@
 	"folders.changedColumn": "Změněno",
 	"folders.typeColumn": "Typ",
 	"folders.folderColumn": "Složka",
+	"folders.ignoredColumn": "Ignorováno",
 	"folders.changeFailed": "Složku na disku se nepodařilo změnit: {reason}",
 	"folders.delete": "Smazat…",
 	"folders.deleteConfirm": "{kind, select, folder {Smazat složku „{name}“ se vším, co obsahuje? Smaže se z disku, nepřesune se do koše.} file {Smazat „{name}“? Smaže se z disku, nepřesune se do koše.} other {Smazat „{name}“? Smaže se z disku, nepřesune se do koše.}}",

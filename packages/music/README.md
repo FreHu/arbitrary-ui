@@ -19,6 +19,10 @@ A plugin for Arbitrary UI ([what plugins are](../../docs/plugins.md)): sound fil
 - **Waveforms** in the data (BBC audiowaveform JSON, a `peaks` or `waveform` list of levels) are drawn, not listed.
 - **Notes** (`{ time, duration, midi }` events, Tone.js MIDI JSON) draw as a piano roll that plays on a small synth. A MIDI number under a `midi` key, or a `pitch` beside a duration, reads as a note name: 60 is C4.
 
+## In a folder's table
+
+A folder's table in the web app can show **Artist**, **Album** and **Length** for its songs: hidden at first, shown from the column list. They're read from each song's tags at its start and its last 64 KB, never the audio between: a folder of FLAC files lists as quickly as one of MP3s.
+
 ## Playlists
 
 Open several songs together, or pick **Playlist** among the modes of a folder that holds songs, beside Details and Tree. The list is in file-name order:

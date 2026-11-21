@@ -23,5 +23,8 @@
 	"pictures.gallery.dimensions": "Dimensions",
 	"pictures.gallery.location": "Location",
 	"pictures.gallery.pixels": "{width} × {height}",
-	"pictures.gallery.place": "{latitude}, {longitude}"
+	"pictures.gallery.place": "{latitude}, {longitude}",
+	"pictures.column.dimensions": "Dimensions",
+	"pictures.column.taken": "Taken",
+	"pictures.column.camera": "Camera"
 }

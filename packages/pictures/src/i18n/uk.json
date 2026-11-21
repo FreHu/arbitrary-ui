@@ -23,5 +23,8 @@
 	"pictures.gallery.dimensions": "Розміри",
 	"pictures.gallery.location": "Місце",
 	"pictures.gallery.pixels": "{width} × {height}",
-	"pictures.gallery.place": "{latitude}; {longitude}"
+	"pictures.gallery.place": "{latitude}; {longitude}",
+	"pictures.column.dimensions": "Розміри",
+	"pictures.column.taken": "Знято",
+	"pictures.column.camera": "Камера"
 }

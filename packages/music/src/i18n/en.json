@@ -76,5 +76,8 @@
 	"music.quality.padded": "24 bits that hold only 16",
 	"music.quality.clipped": "{count, plural, one {Clips in {n} place} other {Clips in {n} places}}",
 	"music.quality.bits": "{n}-bit",
-	"music.quality.picture": "Spectrogram of the whole track, from 0 to {top}"
+	"music.quality.picture": "Spectrogram of the whole track, from 0 to {top}",
+	"music.column.artist": "Artist",
+	"music.column.album": "Album",
+	"music.column.length": "Length"
 }

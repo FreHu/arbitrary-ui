@@ -561,6 +561,7 @@
 	"folders.changedColumn": "Змінено",
 	"folders.typeColumn": "Тип",
 	"folders.folderColumn": "Тека",
+	"folders.ignoredColumn": "Ігнорується",
 	"folders.changeFailed": "Не вдалося змінити папку на диску: {reason}",
 	"folders.delete": "Видалити…",
 	"folders.deleteConfirm": "{kind, select, folder {Видалити папку «{name}» з усім умістом? Її буде видалено з диска, а не переміщено в кошик.} file {Видалити «{name}»? Його буде видалено з диска, а не переміщено в кошик.} other {Видалити «{name}»? Його буде видалено з диска, а не переміщено в кошик.}}",

@@ -561,6 +561,7 @@
 	"folders.changedColumn": "Zmenené",
 	"folders.typeColumn": "Typ",
 	"folders.folderColumn": "Priečinok",
+	"folders.ignoredColumn": "Ignorované",
 	"folders.changeFailed": "Priečinok na disku sa nepodarilo zmeniť: {reason}",
 	"folders.delete": "Odstrániť…",
 	"folders.deleteConfirm": "{kind, select, folder {Odstrániť priečinok „{name}“ so všetkým, čo obsahuje? Odstráni sa z disku, nepresunie sa do koša.} file {Odstrániť „{name}“? Odstráni sa z disku, nepresunie sa do koša.} other {Odstrániť „{name}“? Odstráni sa z disku, nepresunie sa do koša.}}",

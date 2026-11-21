@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
+import { install, uninstall } from '@arbitrary-ui/core/plugins';
+import { picturesCore } from '../core';
 import {
 	bytes,
 	u16be,
@@ -8,7 +10,7 @@ import {
 	u32le
 } from '@arbitrary-ui/core/infer/binary-testing';
 import { isPicture, pictureFormat } from './picture-format';
-import { pictureDocument } from './picture';
+import { pictureColumns, pictureDocument } from './picture';
 import { exifBlock } from './exif-testing';
 
 /** Builds a PNG chunk; the CRC isn't checked by the reader, so zeros stand in for it. */
@@ -180,6 +182,49 @@ describe('isPicture', () => {
 		// A CSV of cars starts with the same two letters.
 		expect(isPicture(bytes('BMW,320d,2019\nAudi,A4,2020\n'))).toBe(false);
 		expect(isPicture(bytes('{"a":1}'))).toBe(false);
+	});
+});
+
+describe("a picture's columns in a folder's table", () => {
+	// Its words: the dimensions are a message.
+	install(picturesCore);
+	afterAll(() => uninstall('pictures'));
+
+	it('reads its dimensions, when and with what it was taken, from its start alone', async () => {
+		const exif = exifBlock({
+			make: 'Fujifilm',
+			model: 'X-T4',
+			taken: '2024:05:01 14:22:10'
+		});
+		const head = bytes(
+			[0xff, 0xd8],
+			[0xff, 0xe1],
+			u16be(2 + 6 + exif.length),
+			'Exif\0\0',
+			exif,
+			frame(3000, 4000)
+		);
+		// The picture's own data, megabytes of it, isn't read.
+		const file = new Blob([
+			head as Uint8Array<ArrayBuffer>,
+			new Uint8Array(5 * 1024 * 1024),
+			new Uint8Array([0xff, 0xd9])
+		]);
+		let read = 0;
+		const spy = {
+			size: file.size,
+			slice(start = 0, end = file.size) {
+				read += Math.min(end, file.size) - start;
+				return file.slice(start, end);
+			}
+		} as Blob;
+		const got = await pictureColumns(spy);
+		expect(got).toEqual({
+			dimensions: expect.stringMatching(/^4\D?000 × 3\D?000$/),
+			taken: '2024-05-01T14:22:10',
+			camera: 'Fujifilm X-T4'
+		});
+		expect(read).toBeLessThanOrEqual(256 * 1024);
 	});
 });
 

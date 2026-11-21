@@ -146,3 +146,8 @@ music:
     bits: '{n} bitov'
     # Read by screen readers: the picture of the whole track. {top} is its highest frequency.
     picture: 'Spektrogram celej skladby, od 0 do {top}'
+  # Column headings a folder's table can show for songs, hidden until shown: what their tags say.
+  column:
+    artist: 'Interpret'
+    album: 'Album'
+    length: 'Dĺžka'

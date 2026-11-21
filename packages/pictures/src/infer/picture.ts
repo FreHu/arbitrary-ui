@@ -4,6 +4,8 @@
 // by it), then what its file says: its format and size from its headers (picture-format.ts),
 // and from its EXIF what took it, how, when and where.
 import { finiteNumber } from '@arbitrary-ui/core/infer/guards';
+import { formatCount } from '@arbitrary-ui/core/i18n/intl';
+import { t } from '../i18n/index';
 import exifr from 'exifr/dist/full.esm.mjs';
 import { pictureFormat, type PictureFormat } from './picture-format';
 
@@ -99,6 +101,26 @@ const READ = {
 	reviveValues: false,
 	translateValues: true
 };
+
+/** Sets how much of a picture a folder's table reads: its headers and EXIF sit at the start. */
+const COLUMNS_READ = 256 * 1024;
+
+/** Reads what a folder's table shows of a picture (its dimensions, when and with what it was taken) from its start. */
+export async function pictureColumns(
+	file: Blob
+): Promise<Record<string, unknown>> {
+	const head = new Uint8Array(await file.slice(0, COLUMNS_READ).arrayBuffer());
+	const doc = await pictureDocument('', head);
+	const out: Record<string, unknown> = {};
+	if (typeof doc.width === 'number' && typeof doc.height === 'number')
+		out.dimensions = t('pictures.gallery.pixels', {
+			width: formatCount(doc.width, undefined),
+			height: formatCount(doc.height, undefined)
+		});
+	for (const k of ['taken', 'camera'])
+		if (doc[k] !== undefined) out[k] = doc[k];
+	return out;
+}
 
 /**
  * Turns an opened picture file into a document. EXIF that won't parse leaves what the headers said:

@@ -1,7 +1,7 @@
 import type { Plugin } from '@arbitrary-ui/core/plugins';
 import { messages, t } from './i18n/index';
 import { pictureColumn } from './infer/gallery';
-import { pictureDocument } from './infer/picture';
+import { pictureColumns, pictureDocument } from './infer/picture';
 import { isPicture } from './infer/picture-format';
 
 /** Lists picture files' extensions: the formats a browser shows and their metadata is read from. */
@@ -29,6 +29,21 @@ export const picturesCore = {
 			mime: 'image/*',
 			sniff: isPicture,
 			document: (name, bytes) => pictureDocument(name, bytes),
+			columns: {
+				columns: [
+					{
+						key: 'dimensions',
+						label: () => t('pictures.column.dimensions')
+					},
+					{
+						key: 'taken',
+						label: () => t('pictures.column.taken'),
+						hint: { format: 'date' }
+					},
+					{ key: 'camera', label: () => t('pictures.column.camera') }
+				],
+				read: pictureColumns
+			},
 			// Makes pictures opened together a gallery, in the order their names give.
 			together: {
 				hints: { view: 'gallery' },

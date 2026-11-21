@@ -110,6 +110,31 @@ export interface FileType {
 		/** Names its icon, by a name the plugin's viewer half gives one for (ViewerPlugin.icons). */
 		icon?: string;
 	};
+	/**
+	 * Adds columns to a folder's table for files of this kind (a picture's dimensions, a song's
+	 * length), hidden until the reader shows one: only then are the files read, those on show.
+	 */
+	columns?: FileColumns;
+}
+
+/** Describes columns a kind of file adds to a folder's table, and how they're read from the file. */
+export interface FileColumns {
+	/** Lists them, in order; a key shared with another kind of file is one column (`width`). */
+	columns: FileColumn[];
+	/**
+	 * Reads their values from the file, by key, from as few of its bytes as tell them (`file.slice`):
+	 * a folder of songs mustn't be read whole for their lengths.
+	 */
+	read(file: Blob): Promise<Record<string, unknown>>;
+}
+
+export interface FileColumn {
+	/** Names the field the column shows, apart from a folder table's own (path, type, size…). */
+	key: string;
+	/** Gives its heading, in the reader's language. */
+	label(): string;
+	/** Holds how its values show: `{ "format": "duration", "sourceUnit": "s" }`. */
+	hint?: Hint;
 }
 
 /** Describes what a build adds to the app: kinds of value, ways to draw structures, kinds of file. */
@@ -168,6 +193,15 @@ export const structureViews = (): StructureView[] =>
 
 export const fileTypes = (): FileType[] =>
 	installed.flatMap((p) => p.files ?? []);
+
+/** Lists the columns installed kinds of file add to a folder's table, each key once. */
+export function fileColumns(): FileColumn[] {
+	const out = new Map<string, FileColumn>();
+	for (const t of fileTypes())
+		for (const c of t.columns?.columns ?? [])
+			if (!out.has(c.key)) out.set(c.key, c);
+	return [...out.values()];
+}
 
 export const markdownSyntaxes = (): MarkdownSyntax[] =>
 	installed.flatMap((p) => (p.markdown ? [p.markdown] : []));

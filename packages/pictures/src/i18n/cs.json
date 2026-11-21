@@ -23,5 +23,8 @@
 	"pictures.gallery.dimensions": "Rozměry",
 	"pictures.gallery.location": "Místo",
 	"pictures.gallery.pixels": "{width} × {height}",
-	"pictures.gallery.place": "{latitude}; {longitude}"
+	"pictures.gallery.place": "{latitude}; {longitude}",
+	"pictures.column.dimensions": "Rozměry",
+	"pictures.column.taken": "Pořízeno",
+	"pictures.column.camera": "Fotoaparát"
 }

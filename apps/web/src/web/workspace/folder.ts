@@ -2,7 +2,7 @@
 // reading and writing the text beside them.
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
-import { fileStem } from '@arbitrary-ui/core/input/file-name';
+import { baseName, fileStem } from '@arbitrary-ui/core/input/file-name';
 import {
 	catalogLanguage,
 	dataStem,
@@ -100,6 +100,36 @@ async function ignoreFilesAbove(
 		const h = await fileAt(root, at ? `${at}/.gitignore` : '.gitignore');
 		if (h) out.push(readIgnore(at, await readText(h)));
 	}
+	return out;
+}
+
+/**
+ * Finds what in the folder at `path` (its `level`) `.git` or a `.gitignore` leaves out, by path: those
+ * of the folders above it and its own, as a walk would skip them. A file or folder inside one left out
+ * is too: git never looks in.
+ */
+export async function ignoredIn(
+	root: FileSystemDirectoryHandle,
+	path: string,
+	level: Level
+): Promise<Set<string>> {
+	const out = new Set<string>();
+	const parts = path ? path.split('/') : [];
+	// Inside `.git`, or a folder named left out, everything is.
+	for (let i = 1; i <= parts.length; i++) {
+		const at = parts.slice(0, i).join('/');
+		const above = await ignoreFilesAbove(root, at);
+		if (parts[i - 1] === GIT || ignored(above, at, true)) {
+			for (const f of level.files) out.add(f.path);
+			for (const d of level.dirs) out.add(d);
+			return out;
+		}
+	}
+	const rules = await ignoreFilesAbove(root, path ? `${path}/x` : 'x');
+	for (const f of level.files)
+		if (ignored(rules, f.path, false)) out.add(f.path);
+	for (const d of level.dirs)
+		if (baseName(d) === GIT || ignored(rules, d, true)) out.add(d);
 	return out;
 }
 

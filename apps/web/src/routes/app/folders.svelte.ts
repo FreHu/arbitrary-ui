@@ -19,7 +19,11 @@ import {
 	removeStarting,
 	save
 } from '@arbitrary-ui/core/input/storage';
-import { togetherIn, type FileType } from '@arbitrary-ui/core/plugins';
+import {
+	fileColumns,
+	togetherIn,
+	type FileType
+} from '@arbitrary-ui/core/plugins';
 import type {
 	PickedCommands,
 	RowCommands
@@ -30,7 +34,9 @@ import type { FolderFile as DiskFile } from '#web/workspace/folder.ts';
 import {
 	FOLDER_MODES,
 	isFolderRow,
+	readColumns,
 	readDetails,
+	readOnShow,
 	type FileDetails,
 	type FileRow,
 	type FolderMode,
@@ -97,22 +103,41 @@ function layered(base: Hints, own: string | null): string {
 	return JSON.stringify(out, null, 2);
 }
 
+/** Lists the files `dir` of `o` holds itself, as listed now. */
+const levelFiles = (o: Opened, dir: string) =>
+	(o.files ?? []).filter((f) => folderOf(f.path) === dir);
+
+/** Tells whether two lists hold the same files as listed, in the same order: a folder not listed again since. */
+const sameFiles = (a: readonly DiskFile[], b: readonly DiskFile[]) =>
+	a.length === b.length && a.every((f, i) => f === b[i]);
+
 export class Folders implements KindHost {
 	/** Holds the folder the preview shows as a table of its files, until something else opens (leave). */
 	#shown = $state<ShownFolder>();
 	readonly onShow = $derived(this.#shown);
 
 	/**
-	 * Holds the sizes and dates read of the files shown, by folder id, then by the file as listed: a
-	 * file listed again (after a change on disk) is read again.
+	 * Holds what was read of the files shown (sizes and dates, their kind's own columns), by folder id,
+	 * then by the file as listed: a file listed again (after a change on disk) is read again.
 	 */
-	#details = new SvelteMap<
+	#details = new SvelteMap<string, Map<DiskFile, Record<string, unknown>>>();
+
+	/** Holds the files whose sizes and dates are being read or were; not state. */
+	#detailsAsked = new WeakSet<DiskFile>();
+	/** Holds the files whose kind's own columns are being read or were; not state. */
+	#columnsAsked = new WeakSet<DiskFile>();
+	/**
+	 * Holds what `.gitignore` leaves out of each folder read for its Ignored column, by folder id and
+	 * path: the folder's files as they were listed then, and the paths left out.
+	 */
+	#ignored = new SvelteMap<
 		string,
-		Map<DiskFile, { size: number; modified: string }>
+		{ files: readonly DiskFile[]; paths: ReadonlySet<string> }
 	>();
 
-	/** Holds the files whose details are being read or were; not state. */
-	#detailsAsked = new WeakSet<DiskFile>();
+	/** Holds the folders being read for their Ignored column, with their files as listed then; not state. */
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- never shown: what is under way, not state
+	#ignoredAsked = new Map<string, readonly DiskFile[]>();
 	/** Counts what was asked to show, so a folder listed after another click shows nothing; not state. */
 	#showAsked = 0;
 	/** Holds why opening or changing something in a folder failed, for the banner over its table. */
@@ -352,7 +377,11 @@ export class Folders implements KindHost {
 					untrack(() => inBackground(this.ws.ensureTree(at.id, at.dir)));
 			}
 			const rows = kind.rows(at.dir, at.mode);
-			if (kind.onDisk) untrack(() => this.#readDetails(at.id, rows));
+			if (kind.onDisk)
+				untrack(() => {
+					this.#readFiles(at.id, rows, this.#detailsAsked, readDetails);
+					this.#readShownColumns(kind, at, rows);
+				});
 			const json = JSON.stringify(rows);
 			// The home page's names change on their own: a folder reconnected, or found gone.
 			const hints = this.#hintsText(kind, at);
@@ -399,6 +428,8 @@ export class Folders implements KindHost {
 			)
 		);
 		save(key, own);
+		// A column read only once shown, shown now, is read.
+		if (kind.onDisk) this.#readShownColumns(kind, at, this.#shownRows);
 		return (this.#hintsShown = this.#hintsText(kind, at));
 	}
 
@@ -412,30 +443,53 @@ export class Folders implements KindHost {
 		return this.kindOf(id).name();
 	}
 
-	/** Holds the sizes and dates read of the opened folder `id`'s files, by path. */
+	/**
+	 * Holds what was read of the opened folder `id`'s files and folders, by path: sizes and dates,
+	 * their kind's own columns, whether `.gitignore` leaves them out.
+	 */
 	details(id: string): FileDetails {
+		const o = this.ws.openedOf(id);
 		const known = this.#details.get(id);
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a local value built whole, not state
 		const out: FileDetails = new Map();
+		const add = (path: string, d: Record<string, unknown>) =>
+			out.set(path, { ...out.get(path), ...d });
 		if (known)
-			for (const f of this.ws.openedOf(id)?.files ?? []) {
+			for (const f of o?.files ?? []) {
 				const d = known.get(f);
-				if (d) out.set(f.path, d);
+				if (d) add(f.path, d);
 			}
+		for (const [key, read] of this.#ignored) {
+			const [of, dir] = key.split('\n');
+			if (of !== id || !o || !sameFiles(read.files, levelFiles(o, dir)))
+				continue;
+			for (const f of read.files)
+				add(f.path, { ignored: read.paths.has(f.path) });
+			for (const d of o.dirs ?? [])
+				if (folderOf(d) === dir) add(d, { ignored: read.paths.has(d) });
+		}
 		return out;
 	}
 
-	/** Reads the sizes and dates of the files among `rows` of the folder `id` not read yet. */
-	#readDetails(id: string, rows: readonly FileRow[]) {
+	/**
+	 * Reads with `read` what the files among `rows` of the folder `id` haven't had read yet (`asked`
+	 * holds those that have), and keeps it with what was read of them before.
+	 */
+	#readFiles(
+		id: string,
+		rows: readonly FileRow[],
+		asked: WeakSet<DiskFile>,
+		read: (files: readonly DiskFile[]) => Promise<FileDetails>
+	) {
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a local value built whole, not state
 		const keys = new Set(rows.flatMap((r) => (isFolderRow(r) ? [] : [r.key])));
 		const files = (this.ws.openedOf(id)?.files ?? []).filter(
-			(f) => keys.has(f.path) && !this.#detailsAsked.has(f)
+			(f) => keys.has(f.path) && !asked.has(f)
 		);
 		if (!files.length) return;
-		for (const f of files) this.#detailsAsked.add(f);
+		for (const f of files) asked.add(f);
 		inBackground(
-			readDetails(files).then((d) => {
+			read(files).then((d) => {
 				// Files listed again since let go of what was read of them.
 				// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a local value built whole, not state
 				const listed = new Set(this.ws.openedOf(id)?.files);
@@ -444,10 +498,61 @@ export class Folders implements KindHost {
 					[...(this.#details.get(id) ?? [])].filter(([f]) => listed.has(f))
 				);
 				for (const f of files) {
-					const read = d.get(f.path);
-					if (read && listed.has(f)) next.set(f, read);
+					const got = d.get(f.path);
+					if (got && listed.has(f)) next.set(f, { ...next.get(f), ...got });
 				}
 				this.#details.set(id, next);
+			})
+		);
+	}
+
+	/** Lists the columns read only once shown (readOnShow) that the table at `at` shows. */
+	#shownOnRead(kind: FolderKind, at: ShownFolder): Set<string> {
+		let hints: Record<string, { hidden?: unknown } | undefined> = {};
+		try {
+			hints = JSON.parse(this.#hintsText(kind, at));
+		} catch {
+			// The kind's own hints are JSON; a broken keep of the reader's falls back to them.
+		}
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a local value built whole, not state
+		return new Set(readOnShow().filter((k) => hints[k]?.hidden !== true));
+	}
+
+	/**
+	 * Reads what the columns shown only once asked for need, for the rows on show: whether the
+	 * folder's `.gitignore` leaves each out (the tree shows none it does), each file kind's own.
+	 */
+	#readShownColumns(
+		kind: FolderKind,
+		at: ShownFolder,
+		rows: readonly FileRow[]
+	) {
+		const shown = this.#shownOnRead(kind, at);
+		if (shown.has('ignored') && at.mode !== 'tree')
+			this.#readIgnored(at.id, at.dir);
+		if (fileColumns().some((c) => shown.has(c.key)))
+			this.#readFiles(at.id, rows, this.#columnsAsked, readColumns);
+	}
+
+	/** Reads what `.gitignore` leaves out of `dir` of the folder `id`, unless read for it as listed now. */
+	#readIgnored(id: string, dir: string) {
+		const o = this.ws.openedOf(id);
+		if (!o?.files) return;
+		const key = `${id}\n${dir}`;
+		const files = levelFiles(o, dir);
+		const known = this.#ignored.get(key)?.files;
+		const asked = this.#ignoredAsked.get(key);
+		if (
+			(known && sameFiles(known, files))
+			|| (asked && sameFiles(asked, files))
+		)
+			return;
+		this.#ignoredAsked.set(key, files);
+		inBackground(
+			this.ws.ignoredIn(id, dir).then((paths) => {
+				if (this.#ignoredAsked.get(key) !== files) return;
+				this.#ignoredAsked.delete(key);
+				if (paths) this.#ignored.set(key, { files, paths });
 			})
 		);
 	}

@@ -20,6 +20,7 @@ import { parseLrc, type Lyrics } from './infer/lrc';
 import { HTTP_URL } from '@arbitrary-ui/core/infer/guards';
 import { soundDocument } from './infer/sound-tags';
 import { isSound, soundFormat } from './infer/sound-format';
+import { soundColumns } from './infer/sound-columns';
 
 /** Describes `kind: 'audio'`: the sound to play; `text` is its caption. */
 export type AudioFormatted = Formatted & { kind: 'audio'; data: Sound };
@@ -169,6 +170,18 @@ export const musicCore = {
 			sniff: isSound,
 			mime: 'audio/*',
 			document: (name, bytes) => soundDocument(name, bytes, soundFormat),
+			columns: {
+				columns: [
+					{ key: 'artist', label: () => t('music.column.artist') },
+					{ key: 'album', label: () => t('music.column.album') },
+					{
+						key: 'length',
+						label: () => t('music.column.length'),
+						hint: { format: 'duration', sourceUnit: 's' }
+					}
+				],
+				read: soundColumns
+			},
 			// Takes the song's lyrics over any in its tags.
 			companion: {
 				extension: '.lrc',

@@ -76,5 +76,8 @@
 	"music.quality.padded": "24 біти, що несуть лише 16",
 	"music.quality.clipped": "{count, plural, one {Обрізається в {n} місці} few {Обрізається в {n} місцях} many {Обрізається в {n} місцях} other {Обрізається в {n} місця}}",
 	"music.quality.bits": "{n} біт",
-	"music.quality.picture": "Спектрограма всієї пісні, від 0 до {top}"
+	"music.quality.picture": "Спектрограма всієї пісні, від 0 до {top}",
+	"music.column.artist": "Виконавець",
+	"music.column.album": "Альбом",
+	"music.column.length": "Тривалість"
 }

@@ -26,3 +26,8 @@ pictures:
     location: 'Miesto'
     pixels: '{width} × {height}'
     place: '{latitude}; {longitude}'
+  # Column headings a folder's table can show for pictures, hidden until shown: what their headers and EXIF say.
+  column:
+    dimensions: 'Rozmery'
+    taken: 'Nasnímané'
+    camera: 'Fotoaparát'

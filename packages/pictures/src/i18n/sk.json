@@ -23,5 +23,8 @@
 	"pictures.gallery.dimensions": "Rozmery",
 	"pictures.gallery.location": "Miesto",
 	"pictures.gallery.pixels": "{width} × {height}",
-	"pictures.gallery.place": "{latitude}; {longitude}"
+	"pictures.gallery.place": "{latitude}; {longitude}",
+	"pictures.column.dimensions": "Rozmery",
+	"pictures.column.taken": "Nasnímané",
+	"pictures.column.camera": "Fotoaparát"
 }

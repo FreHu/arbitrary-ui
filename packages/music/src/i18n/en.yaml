@@ -168,3 +168,8 @@ music:
     bits: '{n}-bit'
     # Read by screen readers: the picture of the whole track. {top} is its highest frequency.
     picture: 'Spectrogram of the whole track, from 0 to {top}'
+  # Column headings a folder's table can show for songs, hidden until shown: what their tags say.
+  column:
+    artist: 'Artist'
+    album: 'Album'
+    length: 'Length'

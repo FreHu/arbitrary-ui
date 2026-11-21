@@ -56,18 +56,30 @@ function frameAt(b: Uint8Array, p: number): boolean {
 	return version !== 1 && rate !== 3 && bitrate !== 0 && bitrate !== 15;
 }
 
-export function soundFormat(bytes: Uint8Array): SoundFormat {
+/**
+ * Reads how a sound file is encoded. `bytes` may be only its start, `whole` then saying how big the
+ * file is and holding its last bytes: where an Ogg's length is (its last page), and an MP4's when its
+ * index sits at the end.
+ */
+export function soundFormat(
+	bytes: Uint8Array,
+	whole: { size: number; tail: Uint8Array } = {
+		size: bytes.length,
+		tail: bytes
+	}
+): SoundFormat {
 	const head = ascii(bytes, 0, 4);
+	const { size, tail } = whole;
 	if (head === 'fLaC') return fromTags(bytes, 'FLAC');
 	if (head === 'RIFF' && ascii(bytes, 8, 4) === 'WAVE')
 		return fromTags(bytes, 'WAV');
 	if (head === 'OggS')
-		return withLength(ogg(bytes), oggSeconds(bytes), bytes.length);
+		return withLength(ogg(bytes), oggSeconds(bytes, tail), size);
 	if (head === '\x1a\x45\xdf\xa3')
-		return withLength(matroska(bytes), matroskaSeconds(bytes), bytes.length);
+		return withLength(matroska(bytes), matroskaSeconds(bytes), size);
 	if (ascii(bytes, 4, 4) === 'ftyp')
-		return withLength(mp4(bytes), mp4Seconds(bytes), bytes.length);
-	return mpeg(bytes);
+		return withLength(mp4(bytes), mp4Seconds(bytes) ?? mp4Seconds(tail), size);
+	return mpeg(bytes, size);
 }
 
 /** Fills in its length, and the average bitrate the file's size gives over it. */
@@ -86,22 +98,18 @@ function withLength(
 }
 
 /**
- * Reads the last page's granule position: samples at 48 kHz for Opus (less the pre-skip its head
- * names), at the stream's rate for Vorbis.
+ * Reads the last page's granule position, from the file's `tail`: samples at 48 kHz for Opus (less
+ * the pre-skip its head names), at the stream's rate for Vorbis, which its start (`bytes`) names.
  */
-function oggSeconds(bytes: Uint8Array): number | undefined {
+function oggSeconds(bytes: Uint8Array, tail: Uint8Array): number | undefined {
 	let last = -1;
-	for (
-		let i = bytes.length - 27;
-		i >= Math.max(0, bytes.length - (1 << 16));
-		i--
-	)
-		if (bytes[i] === 0x4f && ascii(bytes, i, 4) === 'OggS') {
+	for (let i = tail.length - 27; i >= Math.max(0, tail.length - (1 << 16)); i--)
+		if (tail[i] === 0x4f && ascii(tail, i, 4) === 'OggS') {
 			last = i;
 			break;
 		}
 	if (last < 0) return undefined;
-	const granule = u32le(bytes, last + 6) + u32le(bytes, last + 10) * 2 ** 32;
+	const granule = u32le(tail, last + 6) + u32le(tail, last + 10) * 2 ** 32;
 	const opus = find(bytes, 'OpusHead', 0, 512);
 	if (opus >= 0)
 		return (granule - (bytes[opus + 10] | (bytes[opus + 11] << 8))) / 48000;
@@ -264,7 +272,7 @@ const ADTS_RATES = [
 ];
 
 /** Reads an MP3 (MPEG audio layer III) or raw AAC (ADTS), by its first frame after any ID3v2 tag. */
-function mpeg(bytes: Uint8Array): SoundFormat {
+function mpeg(bytes: Uint8Array, size = bytes.length): SoundFormat {
 	let p = 0;
 	if (ascii(bytes, 0, 3) === 'ID3') p = 10 + syncsafe(bytes, 6);
 	const end = Math.min(bytes.length - 4, p + (1 << 16));
@@ -287,7 +295,7 @@ function mpeg(bytes: Uint8Array): SoundFormat {
 			MP3_RATES[MPEG_VERSION[version]][(bytes[p + 2] >> 2) & 3];
 		if (!kbps || !sampleRate) continue;
 		const channels = bytes[p + 3] >> 6 === 3 ? 1 : 2;
-		const audio = bytes.length - p;
+		const audio = size - p;
 		const xing = Math.max(
 			find(bytes, 'Xing', p, p + 64),
 			find(bytes, 'Info', p, p + 64)

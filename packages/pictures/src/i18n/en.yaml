@@ -43,3 +43,8 @@ pictures:
     pixels: '{width} × {height}'
     # Where it was taken in that table. {latitude} and {longitude} are degrees, e.g. 50.08333.
     place: '{latitude}, {longitude}'
+  # Column headings a folder's table can show for pictures, hidden until shown: what their headers and EXIF say.
+  column:
+    dimensions: 'Dimensions'
+    taken: 'Taken'
+    camera: 'Camera'

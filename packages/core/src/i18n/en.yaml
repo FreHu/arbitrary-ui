@@ -1403,6 +1403,9 @@ folders:
   typeColumn: 'Type'
   # Column heading in the file table: the subfolder the file is in.
   folderColumn: 'Folder'
+  # Column heading in the file table, hidden until shown: whether the folder's .gitignore files
+  # leave the file or folder out (yes or no).
+  ignoredColumn: 'Ignored'
   # Banner over a folder's table when the browser refused a rename, new file or delete. {reason} is
   # the browser's own message.
   changeFailed: "Couldn't change the folder on disk: {reason}"

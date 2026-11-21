@@ -76,5 +76,8 @@
 	"music.quality.padded": "24 bitov, ktoré nesú len 16",
 	"music.quality.clipped": "{count, plural, one {Orezáva sa na {n} mieste} few {Orezáva sa na {n} miestach} other {Orezáva sa na {n} miestach}}",
 	"music.quality.bits": "{n} bitov",
-	"music.quality.picture": "Spektrogram celej skladby, od 0 do {top}"
+	"music.quality.picture": "Spektrogram celej skladby, od 0 do {top}",
+	"music.column.artist": "Interpret",
+	"music.column.album": "Album",
+	"music.column.length": "Dĺžka"
 }

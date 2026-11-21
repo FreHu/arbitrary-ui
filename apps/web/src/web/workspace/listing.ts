@@ -10,6 +10,7 @@ import { columnKey } from '@arbitrary-ui/core/infer/shape';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { settleAll } from '@arbitrary-ui/core/input/settle';
 import { isBinaryFile } from '@arbitrary-ui/core/input/sidecar';
+import { fileColumns, fileTypeOf } from '@arbitrary-ui/core/plugins';
 import type { FolderFile } from './folder.ts';
 
 /** Lists the modes: one level as a table, every file as a tree, or one level as icons of a size. */
@@ -28,14 +29,21 @@ export interface FileRow {
 	size?: number;
 	modified?: string;
 	folder?: string;
+	/** Says whether the folder's `.gitignore` files leave it out, once read (its column shown). */
+	ignored?: boolean;
+	/** Holds what a kind of file's own columns show (a picture's dimensions), once read: see FileColumns. */
+	[column: string]: unknown;
 	/** Marks a file the app lists but can't show (an archive, a program): its name is no link. */
 	binary?: true;
 	/** Says why the page can't read a home page tile's entry yet, its badge (home.ts). */
 	state?: 'gone' | 'failed' | 'reconnect';
 }
 
-/** Holds what reading a file's details tells beyond its name, by path. */
-export type FileDetails = Map<string, { size: number; modified: string }>;
+/**
+ * Holds what reading a file or folder tells beyond its name, by path: a file's size and date, whether
+ * `.gitignore` leaves it out, its kind's own columns.
+ */
+export type FileDetails = Map<string, Record<string, unknown>>;
 
 /** Holds a file in a listing: its path from the folder's root, and its name, which gives its type. */
 export interface ListedFile {
@@ -160,6 +168,7 @@ export function levelRows(
 	const subfolders = [...folders].map((path) => ({
 		key: prefix + path,
 		path,
+		...details.get(prefix + path),
 		type: FOLDER
 	}));
 	return listed.ordered
@@ -199,6 +208,28 @@ export async function readDetails(
 	return new Map(read);
 }
 
+/**
+ * Reads the columns each file's kind adds (FileColumns), for files whose kind adds any; a file gone
+ * since it was listed, or one its kind can't read, is left out.
+ */
+export async function readColumns(
+	files: readonly FolderFile[]
+): Promise<FileDetails> {
+	const { read } = await settleAll(
+		files.filter((f) => fileTypeOf(f.name)?.columns),
+		(f) => f.path,
+		async (f) =>
+			[
+				f.path,
+				await fileTypeOf(f.name)!.columns!.read(await f.handle.getFile())
+			] as const
+	);
+	return new Map(read);
+}
+
+/** Lists the keys of the columns that start hidden and are read only once shown. */
+export const readOnShow = () => ['ignored', ...fileColumns().map((c) => c.key)];
+
 /** Picks the icon a file's tile shows by its type: a folder, and files by what they hold. */
 const TYPE_ICONS: Record<string, TileIcon> = {
 	folder: 'folder',
@@ -228,9 +259,17 @@ const TYPE_ICONS: Record<string, TileIcon> = {
  * folders, the folder column there to group by.
  */
 export function fileTableHints(mode: FolderMode): Hints {
+	const kinds = fileColumns();
 	return {
 		$: {
-			order: ['path', 'type', 'modified', 'size'].map(columnKey),
+			order: [
+				'path',
+				'type',
+				'modified',
+				'size',
+				'ignored',
+				...kinds.map((c) => c.key)
+			].map(columnKey),
 			// Page controls under the files, as a file manager's status bar sits.
 			pager: 'bottom',
 			// A table even of one file, which would otherwise show as that row's fields.
@@ -252,6 +291,22 @@ export function fileTableHints(mode: FolderMode): Hints {
 		type: { label: t('folders.typeColumn'), icons: TYPE_ICONS },
 		modified: { label: t('folders.changedColumn'), dateFormat: 'relative' },
 		size: { label: t('folders.sizeColumn'), format: 'bytes' },
+		// Read only once shown (readOnShow): a folder's .gitignore files, a kind of file's own.
+		ignored: {
+			label: t('folders.ignoredColumn'),
+			format: 'bool',
+			hidden: true
+		},
+		...Object.fromEntries(
+			kinds.map((c) => [
+				c.key,
+				{
+					...c.hint,
+					label: c.label(),
+					hidden: true
+				}
+			])
+		),
 		folder: { label: t('folders.folderColumn'), hidden: true },
 		binary: { hidden: true },
 		key: { hidden: true }

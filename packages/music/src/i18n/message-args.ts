@@ -8,6 +8,9 @@ export interface MessageArgs {
 	'music.bar.previousTitle': never;
 	'music.bar.stop': never;
 	'music.bar.stopTitle': never;
+	'music.column.album': never;
+	'music.column.artist': never;
+	'music.column.length': never;
 	'music.couldNotPlay': { caption: string | number };
 	'music.couldNotPlayTitle': { src: string | number };
 	'music.elapsedOf': { length: string | number; time: string | number };

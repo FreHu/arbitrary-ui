@@ -42,6 +42,7 @@ import {
 	duplicateIn,
 	fileAt,
 	holdsName,
+	ignoredIn,
 	namesIn,
 	renameIn,
 	catalogFilesIn,
@@ -499,6 +500,29 @@ export class Workspace {
 			trees: tree && walked ? { [tree.at]: walked } : {}
 		});
 		await this.refreshThemes();
+	}
+
+	/**
+	 * Finds what `.git` or a `.gitignore` leaves out of `dir` of the opened folder `id`, by path, as
+	 * listed now; undefined while it isn't listed or can't be read.
+	 */
+	async ignoredIn(id: string, dir: string): Promise<Set<string> | undefined> {
+		const o = this.openedOf(id);
+		if (o?.entry.kind !== 'folder' || !o.files || !this.levelListed(id, dir))
+			return undefined;
+		const level = {
+			files: o.files.filter((f) => folderOf(f.path) === dir),
+			dirs: (o.dirs ?? []).filter((d) => folderOf(d) === dir)
+		};
+		try {
+			return await ignoredIn(
+				o.entry.handle as FileSystemDirectoryHandle,
+				dir,
+				level
+			);
+		} catch {
+			return undefined;
+		}
 	}
 
 	/** Gets the file at `path` in the opened folder `id`, from the disk, listed or not. */

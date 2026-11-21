@@ -20,6 +20,13 @@ export const decks: Plugin = {
 				hints: { view: 'list' },
 				label: (folder) => `Open the decks in “${folder}”`,
 				title: () => 'Open them as one list'
+			},
+			// A slide a byte, read from its first line, for a folder's table.
+			columns: {
+				columns: [{ key: 'slides', label: () => 'Slides' }],
+				read: async (file) => ({
+					slides: (await file.slice(0, 64).text()).split('\n')[0].length
+				})
 			}
 		},
 		{ extensions: ['.notes'], mime: 'text/plain' }

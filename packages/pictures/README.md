@@ -20,5 +20,6 @@ In VS Code, **Open With… → Arbitrary UI** on a picture opens it this way; VS
 - A folder holding two or more pictures offers **Gallery** among its modes in the web app, beside Details and Tree: they open together as a gallery, in the order of their names.
 - Thumbnails, ordered by name or by date taken (pictures without a date last), read from the files themselves as they scroll into view; nothing is fetched from the web.
 - A click shows one large over the page with all its details; the arrow keys step to the previous and next, Esc closes.
+- A folder's table in the web app can show **Dimensions**, **Taken** and **Camera** for its pictures: hidden at first, shown from the column list, read from each picture's first 256 KB.
 - Below them a table of each picture's name, date taken, camera, size, dimensions and location (as numbers, no map): its search and filters narrow the thumbnails.
 - Any data whose rows each hold a picture (a path in the opened folder, or one in the data) shows this way under `"view": "gallery"`.

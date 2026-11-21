@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { install, uninstall } from '@arbitrary-ui/core/plugins';
 import { deleteEntry, listEntries, putEntry } from '#web/workspace/store.ts';
+import { decks } from '#web/workspace/test-plugin.ts';
 import Page from './+page.svelte';
 import { deleteAsk } from './ask-delete.svelte';
 
@@ -21,12 +23,16 @@ afterEach(async () => {
 	Reflect.deleteProperty(window, 'opener');
 });
 
-/** Opens the app at `query` added to the address, as a fresh visit. */
-async function openApp(query: Record<string, string> = {}) {
+/** Opens the app at `query` added to the address, as a fresh visit, the browser keeping `kept`. */
+async function openApp(
+	query: Record<string, string> = {},
+	kept: Record<string, string> = {}
+) {
 	const url = new URL(testAddress);
 	for (const [k, v] of Object.entries(query)) url.searchParams.set(k, v);
 	history.replaceState(null, '', url);
 	localStorage.clear();
+	for (const [k, v] of Object.entries(kept)) localStorage.setItem(k, v);
 	await page.viewport(1400, 1000);
 	await render(Page);
 }
@@ -422,6 +428,53 @@ describe('a folder', { timeout: 60_000 }, () => {
 		// `notes` holds plan.json and, a folder further down, later.json.
 		await expect.poll(table).toMatch(/notes\s*2 items/);
 		expect(table()).not.toContain('node_modules');
+	});
+
+	it('reads the columns that start hidden once shown: what .gitignore leaves out, and a kind of file’s own', async () => {
+		install(decks);
+		try {
+			await rememberFolder({
+				'.gitignore': 'build/\n*.log\n',
+				'talk.deck': 'abcde\nthe rest',
+				'debug.log': '',
+				'build/out.json': '{}'
+			});
+			await openApp(
+				{ folder: 'page-spec' },
+				{
+					'arbitrary-ui:folder-hints:f:': JSON.stringify({
+						ignored: { hidden: false },
+						slides: { hidden: false }
+					})
+				}
+			);
+			const row = (name: string) =>
+				[...document.querySelectorAll('.au-table tbody tr')].find((tr) =>
+					tr.textContent?.includes(name)
+				)?.textContent ?? '';
+			await expect.poll(() => row('talk.deck')).toMatch(/No\s*5/);
+			await expect.poll(() => row('debug.log')).toContain('Yes');
+			expect(row('build')).toContain('Yes');
+		} finally {
+			uninstall('decks');
+		}
+	});
+
+	it('reads none of a kind of file’s own columns while they stay hidden', async () => {
+		install(decks);
+		const read = vi.spyOn(decks.files![0].columns!, 'read');
+		try {
+			await rememberFolder({ 'talk.deck': 'abcde' });
+			await openApp({ folder: 'page-spec' });
+			// Its size shows: what the table reads of the files is read.
+			await expect
+				.poll(() => document.querySelector('.au-table tbody')?.textContent)
+				.toMatch(/5 B/);
+			expect(read).not.toHaveBeenCalled();
+		} finally {
+			read.mockRestore();
+			uninstall('decks');
+		}
 	});
 
 	it('two folders of the same name are two tiles, each opening its own files', async () => {
