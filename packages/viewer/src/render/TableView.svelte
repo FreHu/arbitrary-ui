@@ -636,6 +636,8 @@
 
 	/** Holds the scroll box's inner width, scrollbar excluded: an open detail row fills exactly this. */
 	let boxWidth = $state(0);
+	/** Holds the height of the page controls under the table, 0 when there are none: the box leaves room for them. */
+	let pagerRowHeight = $state(0);
 	const small = $derived(cm.rows.length <= SMALL_TABLE);
 	/** A list of bare values has no field that names its rows, so show the index. */
 	const showIndex = $derived(
@@ -1521,6 +1523,9 @@
 				class:nested
 				class:fill
 				class:maximized
+				style:--below-box={pagerRowHeight
+					? `calc(${pagerRowHeight}px + 0.5rem)`
+					: undefined}
 				bind:clientWidth={boxWidth}
 				onscroll={strip.windowed ? windowing.onscroll : undefined}
 			>
@@ -1844,6 +1849,7 @@
 
 			{#if pagerBelow && (rv.pageCount > 1 || pagerAlways)}<div
 					class="screen-only pager-row"
+					bind:offsetHeight={pagerRowHeight}
 				>
 					{@render pager()}
 				</div>{/if}

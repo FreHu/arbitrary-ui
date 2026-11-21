@@ -1011,9 +1011,10 @@
 		/* Positioned, so it clips what's absolutely positioned inside it too: hidden screen-reader
 	   text in a far-right column otherwise stretched the whole page sideways. */
 		position: relative;
-		/* Up to the pane's height (the viewport's, outside a size container): scrolled to, it fills
-	   the view instead of stopping short and scrolling inside itself. */
-		max-height: max(20rem, calc(100cqh - 2.75rem));
+		/* Up to the pane's height (the viewport's, outside a size container), less the toolbar above
+	   and the page controls below (--below-box): scrolled to, it fills the view instead of stopping
+	   short and scrolling inside itself, and the page controls stay in view under it. */
+		max-height: max(20rem, calc(100cqh - 2.75rem - var(--below-box, 0px)));
 		overflow: auto;
 	}
 	/* On a touch screen a long press opens the column menu; selecting the text under the finger
@@ -1031,11 +1032,12 @@
 	}
 	/* A table that fills the pane gets the full height back, even nested. */
 	.au-table-box.fill {
-		max-height: max(20rem, calc(100cqh - 2.75rem));
+		max-height: max(20rem, calc(100cqh - 2.75rem - var(--below-box, 0px)));
 	}
-	/* Maximized: the window's height, less the overlay's padding and the toolbar above. */
+	/* Maximized: the window's height, less the overlay's padding, the toolbar above and the page
+	   controls below. */
 	.au-table-box.maximized {
-		max-height: calc(100vh - 5rem);
+		max-height: calc(100vh - 5rem - var(--below-box, 0px));
 	}
 	/* A table that is a section's whole content takes its full width: the section's card, or its
    guide line further down, frames it, so it has no frame of its own and reaches past the inset
