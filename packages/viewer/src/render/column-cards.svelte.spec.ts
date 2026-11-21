@@ -142,6 +142,27 @@ describe('cards', () => {
 		]);
 	});
 
+	it('an object or list goes under its label, indented; a plain value stays beside it', async () => {
+		await showReporting(nested, '{ "$": { "cards": true } }');
+		await expect
+			.poll(() => table().querySelector('.details > .structured'))
+			.toBeTruthy();
+		const card = table().querySelector('.details')!;
+		const box = (key: string, part: string) =>
+			card
+				.querySelector(`:scope > [data-key="${key}"] > ${part}`)!
+				.getBoundingClientRect();
+		const label = box('customer', '.detail-label');
+		const value = box('customer', '.detail-value');
+		expect(value.top).toBeGreaterThanOrEqual(label.bottom - 1);
+		expect(value.left).toBeGreaterThan(label.left);
+		expect(value.left - label.left).toBeLessThan(40);
+		const plainLabel = box('orderNumber', '.detail-label');
+		const plainValue = box('orderNumber', '.detail-value');
+		expect(Math.abs(plainValue.top - plainLabel.top)).toBeLessThan(4);
+		expect(plainValue.left).toBeGreaterThan(plainLabel.right);
+	});
+
 	describe('chips', () => {
 		const tags = Array.from({ length: 40 }, (_, i) => `tag-number-${i}`);
 		const rows = [

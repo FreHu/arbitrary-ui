@@ -2222,7 +2222,10 @@
 					style:max-width={boxWidth ? `${boxWidth - 24}px` : undefined}
 				>
 					{#each detailed as c (c)}
-						<div data-key={c}>
+						<div
+							data-key={c}
+							class:structured={!isPrimitive(row.cells[c])}
+						>
 							{#if cm.details.length > 1 || cm.cards}
 								<span class="detail-label">
 									<FieldIcon kind={cm.detailKinds.get(c)} />{cm.headers[
@@ -2688,6 +2691,16 @@
 					display: grid;
 					grid-template-columns: subgrid;
 					grid-column: 1 / -1;
+				}
+				/* An object, list or table goes under its label, on a guide line as a nested
+				   section does, rather than squeezed into the value column. */
+				& > div.structured {
+					display: block;
+					& > .detail-value {
+						margin: 0.25rem 0 0.25rem 0.375rem;
+						padding: 0.125rem 0 0.125rem 1rem;
+						border-left: 1px solid var(--color-line);
+					}
 				}
 			}
 			& .detail-label {
