@@ -111,7 +111,7 @@ Tables:
 - `order`: the columns to lead with; the others follow instead of hiding.
 - `pinned`: keep a column at an edge while the table scrolls sideways: `true` or `"left"` for the left, `"right"` for the right (a total, a status). Also from the column's menu.
 - `detail`: show a column in full on a line under each row instead of as a column (a description, a message). Search, sort and filters still use it.
-- `cards`, on the table: `true` shows every column below its row, so each row reads as a card of fields (an object, list or table under its label, indented), as the column chooser's **Show as cards** does, and Save to hints writes it so. A column's own `"detail": false` keeps it a column.
+- `cards`, on the table: `true` shows every column below its row, so each row reads as a card of fields (an object, list or table under its label, indented); `cardsPerRow` lays up to that many side by side, fewer where the pane is too narrow for them, as the column chooser's **Show as cards** does, and Save to hints writes it so. A column's own `"detail": false` keeps it a column.
 - `pageSize`: items per page. Unset, the reader's **Items per page** in the display settings, else 25.
 - `pager`: where the page buttons sit: `"top"`, `"bottom"` (the row count shown even on one page) or `"both"`. Unset, as the reader's display settings say; set, it wins over them for this table. Folder tables in the web app set `"bottom"`.
 - `sort`, on the table (`$` for a root list, `orders` for a list inside): the column it opens sorted by, `"amount"`, or `{ "by": "amount", "dir": "desc" }`.

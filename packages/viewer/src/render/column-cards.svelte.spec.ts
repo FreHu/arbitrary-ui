@@ -163,6 +163,54 @@ describe('cards', () => {
 		expect(plainValue.left).toBeGreaterThan(plainLabel.right);
 	});
 
+	describe('side by side', () => {
+		const cards = () => [
+			...table().querySelectorAll(':scope > tbody > tr.au-detail')
+		];
+		/** Counts the cards on the first line: those as high up as the first. */
+		const onFirstLine = () => {
+			const top = cards()[0].getBoundingClientRect().top;
+			return cards().filter(
+				(c) => Math.abs(c.getBoundingClientRect().top - top) < 2
+			).length;
+		};
+		const perRow = (n: number) =>
+			JSON.stringify({ $: { cards: true, cardsPerRow: n } });
+
+		it('as many on a line as cardsPerRow says, each as wide', async () => {
+			await showReporting(nested, perRow(3));
+			await expect.poll(() => cards().length).toBeGreaterThan(3);
+			expect(onFirstLine()).toBe(3);
+			const [a, b] = cards().map((c) => c.getBoundingClientRect().width);
+			expect(Math.abs(a - b)).toBeLessThan(2);
+		});
+
+		it('fewer where the pane is too narrow for them', async () => {
+			await showReporting(nested, perRow(6));
+			await expect.poll(() => cards().length).toBeGreaterThan(3);
+			await page.viewport(700, 900);
+			await expect.poll(onFirstLine).toBeLessThan(6);
+			expect(onFirstLine()).toBeGreaterThanOrEqual(1);
+			await page.viewport(1400, 1000);
+		});
+
+		it('ignored without cards', async () => {
+			await showReporting(nested, '{ "$": { "cardsPerRow": 3 } }');
+			await expect.poll(() => headings().length).toBeGreaterThan(3);
+			expect(table().classList).not.toContain('au-cards-grid');
+		});
+
+		it('a card carries its checkbox while picking', async () => {
+			await showReporting(nested, perRow(2));
+			await page.getByRole('button', { name: 'Select items' }).click();
+			await expect
+				.poll(() => cards()[0].querySelector('.card-corner input'))
+				.toBeTruthy();
+			await userEvent.click(cards()[1].querySelector('.card-corner input')!);
+			await expect.poll(() => cards()[1].classList).toContain('au-selected');
+		});
+	});
+
 	describe('chips', () => {
 		const tags = Array.from({ length: 40 }, (_, i) => `tag-number-${i}`);
 		const rows = [

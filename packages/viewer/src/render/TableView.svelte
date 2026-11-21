@@ -643,6 +643,8 @@
 	const showIndex = $derived(
 		cm.columns.length === 1 && cm.columns[0] === VALUE_COLUMN
 	);
+	/** Counts the cards side by side, as the `cardsPerRow` hint says: one unless cards are on. */
+	const cardsPerRow = $derived(cm.cards ? (hint?.cardsPerRow ?? 1) : 1);
 	/** Holds the scrolling box around the table. */
 	let box = $state<HTMLDivElement>();
 	/** Holds the table itself: a grid, focused while selecting, so the keys reach it. */
@@ -1537,6 +1539,8 @@
 					class="au-table rows-table"
 					class:au-fixed={fixedWidths}
 					class:au-cards={cm.cards}
+					class:au-cards-grid={cardsPerRow > 1}
+					style:--cards-per-row={cardsPerRow > 1 ? cardsPerRow : undefined}
 					style:min-width={fixedWidths ? `${fixedMinRem}rem` : undefined}
 					tabindex={sel.on ? 0 : undefined}
 					onkeydown={onBoxKey}
@@ -2193,6 +2197,8 @@
 		<!-- Detail columns in full, across the table; held to the visible width as it scrolls. -->
 		<tr
 			class="au-detail"
+			class:au-selected={cardsPerRow > 1 && sel.on && sel.selected.has(row.key)}
+			class:au-active={cardsPerRow > 1 && sel.on && sel.active === row.key}
 			data-row={row.key}
 		>
 			<!-- A detail's column menu, as its heading would open it: the detail has no heading. -->
@@ -2217,9 +2223,27 @@
 						);
 				}}
 			>
+				{#if cardsPerRow > 1 && (sel.on || showIndex)}
+					<!-- Side by side, a card can't have the row above it: its checkbox and index go in its corner. -->
+					<div class="card-corner">
+						{#if sel.on}
+							<input
+								type="checkbox"
+								aria-label={t('table.selectItem')}
+								tabindex="-1"
+								checked={sel.selected.has(row.key)}
+								onclick={(e) => sel.clickCheckbox(e, row)}
+								class="checkbox"
+							/>
+						{/if}
+						{#if showIndex}<span class="readout">{row.key}</span>{/if}
+					</div>
+				{/if}
 				<div
 					class="details"
-					style:max-width={boxWidth ? `${boxWidth - 24}px` : undefined}
+					style:max-width={boxWidth && cardsPerRow === 1
+						? `${boxWidth - 24}px`
+						: undefined}
 				>
 					{#each detailed as c (c)}
 						<div
@@ -2710,6 +2734,67 @@
 			& .detail-value {
 				display: block;
 				min-width: 0;
+			}
+		}
+		/* Cards side by side: at most --cards-per-row on a line, fewer where each would be
+		   narrower than 16rem. The rows above the cards, and their own checkbox cells, don't show:
+		   a card carries its checkbox and index in its corner. */
+		.au-cards-grid {
+			--cards-gap: 0.75rem;
+			display: block;
+			& > tbody {
+				display: grid;
+				grid-template-columns: repeat(
+					auto-fill,
+					minmax(
+						max(
+							16rem,
+							calc(
+								(100% - (var(--cards-per-row) - 1) * var(--cards-gap)) /
+									var(--cards-per-row)
+							)
+						),
+						1fr
+					)
+				);
+				gap: var(--cards-gap);
+				& > tr {
+					display: block;
+					grid-column: 1 / -1;
+				}
+				& > tr.au-row {
+					display: none;
+				}
+				& > tr.au-detail {
+					position: relative;
+					grid-column: auto;
+					& > td {
+						display: block;
+						height: 100%;
+						padding: 0;
+					}
+				}
+			}
+			& .details {
+				position: static;
+				height: 100%;
+			}
+			& .card-corner {
+				position: absolute;
+				top: 0.5rem;
+				right: 0.625rem;
+				display: flex;
+				align-items: center;
+				gap: 0.375rem;
+				color: var(--color-faint);
+				font-size: var(--text-xs);
+			}
+			& .au-selected .details {
+				border-color: var(--color-accent);
+			}
+			& .au-active .details {
+				outline: 2px solid var(--color-accent);
+				outline-offset: -1px;
 			}
 		}
 		/* An opened row's cells, set apart from the rows around them. */

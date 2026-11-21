@@ -196,6 +196,8 @@ export interface Hint {
 	detail?: boolean;
 	/** On the table, puts every column below its row, each row a card; a column's own `detail` wins. */
 	cards?: boolean;
+	/** With `cards`: lays at most this many cards side by side; a narrow pane fits fewer. Unset, one. */
+	cardsPerRow?: number;
 	format?: FormatKind;
 	/** With `format: "code"`: names the code's language by its file's extension (`ts`, `css`), said rather than guessed. */
 	language?: string;
@@ -382,6 +384,8 @@ export type Path = readonly (string | number)[];
 
 /** Caps the width a column's `width` hint may set, in px. */
 export const MAX_WIDTH = 4000;
+/** Caps the `cardsPerRow` hint: past this a card is narrower than its labels on any screen. */
+export const MAX_CARDS_PER_ROW = 12;
 
 /** Marks "every row" as a path segment when resolving a table column's hint. Matches only `*`. */
 export const EACH = internalKey('*');
@@ -792,6 +796,16 @@ export function parseHints(text: string): ParsedHints {
 						&& Number.isInteger(v)
 						&& v >= PAGE_SIZES.min
 						&& v <= PAGE_SIZES.max
+					)
+						hint[k] = v;
+					else bad();
+					break;
+				case 'cardsPerRow':
+					if (
+						typeof v === 'number'
+						&& Number.isInteger(v)
+						&& v >= 1
+						&& v <= MAX_CARDS_PER_ROW
 					)
 						hint[k] = v;
 					else bad();

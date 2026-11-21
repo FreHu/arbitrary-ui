@@ -4,6 +4,7 @@ import { isPlainObject } from './guards';
 import {
 	DAY,
 	MAX_WIDTH,
+	MAX_CARDS_PER_ROW,
 	PAGE_SIZES,
 	TEXT_STYLES,
 	type ChartKind,
@@ -130,6 +131,13 @@ const HINT_PROPERTIES = {
 		type: 'boolean',
 		description:
 			'On the table: true shows every column below its row, so each row reads as a card of fields, as the column chooser\'s Show as cards does. A column\'s own "detail": false keeps it a column'
+	},
+	cardsPerRow: {
+		type: 'integer',
+		minimum: 1,
+		maximum: MAX_CARDS_PER_ROW,
+		description:
+			'On the table, with cards: at most this many cards side by side; a narrow pane fits fewer. Unset, one'
 	},
 	get format() {
 		return choices(
