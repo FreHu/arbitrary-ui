@@ -17,9 +17,9 @@
 	/** Lists the app's own examples by their link names, shown as the app shows them, and a log that grows. */
 	const DEMOS = [
 		{ id: 'orders-with-nested-objects', label: 'Tables' },
-		{ id: 'translations', label: 'Comparisons' },
 		{ id: 'charts', label: 'Charts' },
 		{ id: 'what-tools-get-wrong', label: 'What tools get wrong' },
+		{ id: 'translations', label: 'Comparisons' },
 		{ id: 'songs-and-notes', label: 'Songs and notes' },
 		{ id: LIVE, label: 'Live data' }
 	] as const;

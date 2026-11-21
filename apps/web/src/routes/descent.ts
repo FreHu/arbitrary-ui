@@ -141,13 +141,6 @@ Certainly! Here's a clear, structured overview of the help desk export issue, so
 
 The nightly export appears to have encountered a data formatting challenge. As records moved through several systems (JSON, CSV, database storage and export), encoding and length-related inconsistencies may have been introduced.
 
-**Key considerations**
-
-- Data integrity is essential for a seamless customer experience.
-- Escaped quotation marks are a common and expected part of CSV workflows.
-- Base64 encoding helps ensure data is stored safely and reliably.
-- Field length limits can sometimes affect exported values.
-
 **Recommended next steps**
 
 1. Review the data below.
